@@ -3,6 +3,26 @@
   "title": "Build Backend Conformance",
   "description": "Language-agnostic contract every build backend must satisfy behind the neutral interface: a workspace of stub tasks, scenarios over it, and the closed shapes of what a run reports.",
   "definitions": {
+    "PlannedPairs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["backend", "scenario"],
+        "properties": { "backend": { "$ref": "#/definitions/Id" }, "scenario": { "$ref": "#/definitions/Id" } }
+      }
+    },
+    "ScenarioListing": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "capability", "title", "claims", "evidence"],
+        "properties": {
+          "id": { "$ref": "#/definitions/Id" },
+          "capability": { "$ref": "#/definitions/Scenario/properties/capability" },
+          "title": { "type": "string", "minLength": 1 },
+          "claims": { "type": "object", "propertyNames": { "$ref": "#/definitions/Id" }, "additionalProperties": { "$ref": "#/definitions/Row/properties/claim" } },
+          "evidence": { "$ref": "#/definitions/Scenario/properties/evidence" }
+        }
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,

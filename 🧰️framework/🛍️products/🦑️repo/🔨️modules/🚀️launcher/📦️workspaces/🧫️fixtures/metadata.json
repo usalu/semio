@@ -1,0 +1,42 @@
+[
+  {
+    "id": "identical",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"m\"}}}}",
+    "accepted": true
+  },
+  {
+    "id": "independent-property",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"m\"}}},\"title\":\"image schema\"}",
+    "accepted": true
+  },
+  {
+    "id": "nested-independent-property",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"m\",\"imageSize\":42}}}}",
+    "accepted": true
+  },
+  {
+    "id": "changed-mount",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"x\"}}}}",
+    "accepted": false
+  },
+  {
+    "id": "missing",
+    "source": "{}",
+    "accepted": false
+  },
+  {
+    "id": "wrong-type",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":1}}}}",
+    "accepted": false
+  },
+  {
+    "id": "duplicate",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"m\",\"mountDirectory\":\"m\"}}}}",
+    "accepted": false
+  },
+  {
+    "id": "invalid",
+    "source": "{\"definitions\":{\"ImageProtocol\":{\"const\":{\"mountDirectory\":\"m\"}}}",
+    "accepted": false
+  }
+]

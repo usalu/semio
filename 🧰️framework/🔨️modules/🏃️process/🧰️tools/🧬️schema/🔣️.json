@@ -294,6 +294,7 @@
         "toolMissing",
         "callerRefused",
         "cancelled",
+        "outputLimit",
         "failed",
         "execUsage",
         "listHeader",
@@ -309,6 +310,9 @@
           "$ref": "#/definitions/Text"
         },
         "callerRefused": {
+          "$ref": "#/definitions/Text"
+        },
+        "outputLimit": {
           "$ref": "#/definitions/Text"
         },
         "cancelled": {
@@ -1042,7 +1046,10 @@
         "command": {
           "enum": [
             "go",
-            "gofmt"
+            "gofmt",
+            "cargo",
+            "rustc",
+            "rustfmt"
           ]
         },
         "arguments": {
@@ -1054,6 +1061,7 @@
         "operation": {
           "enum": [
             "command",
+            "cargo",
             "tool-format",
             "tool-query"
           ]

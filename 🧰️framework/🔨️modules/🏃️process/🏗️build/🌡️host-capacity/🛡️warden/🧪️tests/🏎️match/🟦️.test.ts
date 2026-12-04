@@ -24,6 +24,19 @@ test("the classification of every command line equals the independent oracle, em
  expect(expected.includes(null),"the corpus holds command lines that are no subject").toBe(true);
 });
 
+test("runtime tools are the executable program, not a later wrapper argument",()=>{
+ const rows=sample.runtimeCases.map((item,index)=>rowOf(1000+index,item.command));
+ const expected=sample.runtimeCases.map(item=>item.kind);
+ expect(model<string|null>("runtime")).toEqual(expected);
+ expect(kindsOf(rows)).toEqual(expected);
+});
+
+test("the repo launcher remains a root while its actual child is classified",()=>{
+ const launcher={...rowOf(1100,sample.runtimeCases[0]!.command),parent:1};
+ const child={...rowOf(1101,"/usr/bin/node /work/semio/node_modules/vite/bin/vite.js --host"),parent:1100};
+ expect(classifyWardenSubjectsV1([init,launcher,child],HOST_WARDEN_TABLES_V1,{workspaces:[sample.workspace]}).map(subject=>[subject.pid,subject.kind])).toEqual([[1101,"vite"]]);
+});
+
 test("a command line is judged once: the second classification of the same table evaluates nothing",()=>{
  const tables={...HOST_WARDEN_TABLES_V1};
  const first=hostWardenMatchEvaluationsV1();

@@ -1,0 +1,72 @@
+[
+  {
+    "rowState": "expired",
+    "signedState": "running",
+    "matching": true,
+    "dry": true,
+    "finished": null,
+    "classState": null,
+    "terminal": false,
+    "usable": false
+  },
+  {
+    "rowState": "done",
+    "signedState": "done",
+    "matching": true,
+    "dry": true,
+    "finished": 24,
+    "classState": "dry-run",
+    "terminal": true,
+    "usable": true
+  },
+  {
+    "rowState": "cancelled",
+    "signedState": "cancelled",
+    "matching": true,
+    "dry": true,
+    "finished": 24,
+    "classState": "dry-run",
+    "terminal": true,
+    "usable": false
+  },
+  {
+    "rowState": "refused",
+    "signedState": "refused",
+    "matching": true,
+    "dry": true,
+    "finished": 24,
+    "classState": null,
+    "terminal": true,
+    "usable": false
+  },
+  {
+    "rowState": "done",
+    "signedState": "done",
+    "matching": true,
+    "dry": true,
+    "finished": 24,
+    "classState": "failed",
+    "terminal": true,
+    "usable": false
+  },
+  {
+    "rowState": "done",
+    "signedState": "done",
+    "matching": false,
+    "dry": true,
+    "finished": 24,
+    "classState": "dry-run",
+    "terminal": false,
+    "usable": false
+  },
+  {
+    "rowState": "done",
+    "signedState": "done",
+    "matching": true,
+    "dry": false,
+    "finished": 24,
+    "classState": "dry-run",
+    "terminal": false,
+    "usable": false
+  }
+]

@@ -56,3 +56,28 @@ impl Drop for RetainedWireBytesDecode{fn drop(&mut self){assert!(std::thread::pa
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
+
+#[doc(hidden)]
+pub struct RetainedWireBytesRetirement(RetainedWireBytesDecode);
+impl semio_framework_value::retirement::RetirementCursor for RetainedWireBytesRetirement {
+ fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.0.close_demands(body)}
+ fn next_computational_work(&self,_:usize)->Result<u64,ValueError>{Ok(u64::from(!self.0.terminal_is_empty()))}
+ fn close_into<'reply>(&mut self,_body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,reply:semio_framework_value::retained_clone::OriginalEffectReply<'reply,semio_framework_value::retirement::RetirementStep,semio_framework_value::OriginalRetirementFailure>)->Result<semio_framework_value::retained_clone::OriginalEffectReplyComplete<'reply,semio_framework_value::retirement::RetirementStep,semio_framework_value::OriginalRetirementFailure>,ValueError>{
+  if effect.invocation().is_none(){return Err(ValueError::invariant("native retirement requires its original producer invocation"))}
+  self.0.cancel();self.0.take_receipt();
+  let result=self.0.close_step(effect);let work=u128::from(self.0.last_turn_work());
+  let step=match result{Ok(_)=>{let progress=self.0.take_receipt().map_or(Default::default(),|(_,p)|p);if work==0&&!self.0.terminal_is_empty(){semio_framework_value::retirement::RetirementStep::BudgetExhausted}else{semio_framework_value::retirement::RetirementStep::Progress(progress,work)}},Err(error)=>semio_framework_value::retirement::RetirementStep::Failure(error,work)};
+  Ok(match step{semio_framework_value::retirement::RetirementStep::Failure(error,_)=>reply.complete(Err(error)),step=>reply.complete(Ok(step))})
+ }
+ fn terminal_is_empty(&self)->bool{self.0.terminal_is_empty()}
+ fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(usize::from(!self.terminal_is_empty()))}
+ fn next_close_byte_demand(&self)->Option<usize>{self.0.close_demands(0).ok().map(|d|d.release_bytes)}
+ fn next_birth_bytes(&self,_:usize)->Option<usize>{Some(0)}
+ fn terminal_release_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self>())}
+}
+impl semio_framework_value::retirement::RetireOwned for RetainedWireBytesDecode {
+ type RetirementCursor=RetainedWireBytesRetirement;
+ fn retirement_seed(mut self)->Self::RetirementCursor{self.cancel();self.take_receipt();RetainedWireBytesRetirement(self)}
+ fn retirement_birth_bytes(&self)->Option<usize>{Some(std::mem::size_of::<RetainedWireBytesRetirement>())}
+ fn controlled_retirement_supported()->bool{true}
+}

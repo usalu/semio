@@ -272,18 +272,23 @@ impl SnapshotReadLeaseRegistry {
         }
     }
 
-    pub fn publish_authority(&self, generation: u64, revision: [u8; 32]) -> bool {
+    /// 🎟️ Publishes the exact authority or preserves a typed, allocation-free contention or terminal refusal.
+    pub fn try_publish_authority(&self, generation: u64, revision: [u8; 32]) -> Result<(), SnapshotReadLeaseRefusal> {
         let sequence = self.authority_sequence.load(std::sync::atomic::Ordering::Acquire);
-        let Some(terminal_sequence) = sequence.checked_add(2) else { return false };
+        let Some(terminal_sequence) = sequence.checked_add(2) else { return Err(SnapshotReadLeaseRefusal::Admission(ValueError::invariant("snapshot read commit authority is revoked or exhausted"))) };
         if sequence & 1 != 0 || self.authority_sequence.compare_exchange(sequence, sequence + 1, std::sync::atomic::Ordering::AcqRel, std::sync::atomic::Ordering::Acquire).is_err() {
-            return false;
+            return Err(SnapshotReadLeaseRefusal::Busy);
         }
         self.authority_generation.store(generation, std::sync::atomic::Ordering::Relaxed);
         for (word, bytes) in self.authority_revision.iter().zip(revision.as_chunks::<8>().0.iter()) {
             word.store(u64::from_le_bytes(*bytes), std::sync::atomic::Ordering::Relaxed);
         }
         self.authority_sequence.store(terminal_sequence, std::sync::atomic::Ordering::Release);
-        true
+        Ok(())
+    }
+
+    pub fn publish_authority(&self, generation: u64, revision: [u8; 32]) -> bool {
+        self.try_publish_authority(generation, revision).is_ok()
     }
 
     /// 🚫️ Revokes the published commit authority for good: every outstanding lease then reads [`Self::authority_matches`] as false and no later publication succeeds. A displaced store revokes before it retires, so a holder that polls its authority learns to return its lease instead of holding the close forever.
@@ -508,6 +513,10 @@ impl SnapshotReadLeaseRegistryOwner {
     pub fn from_original(registry:SnapshotReadRegistryHandle)->Self{Self(Some(SnapshotReadRegistryAliasRetirement::new(registry)))}
     /// 🧳️ Borrows the alias only while it still holds a registry, because a funded-closed alias has no registry left to read.
     fn live(&self)->Option<&SnapshotReadRegistryAliasRetirement>{self.0.as_ref().filter(|owner|!owner.closed())}
+    /// 🪪️ Checks the exact live issuer without dereferencing a retiring registry alias.
+    pub fn owns_read<T: ?Sized>(&self, read: &SnapshotRead<T>) -> bool {
+        self.0.as_ref().is_some_and(|owner| read.lease.as_ref().is_some_and(|lease| owner.ptr_eq(&lease.registry)))
+    }
     pub fn returned_count(&self) -> usize { self.live().map_or(0, |owner| owner.returned_count()) }
     pub fn returned_under_pressure(&self)->bool{self.live().is_some_and(|owner|owner.returned_under_pressure())}
     pub fn has_headroom(&self)->bool{self.live().is_none_or(|owner|owner.has_headroom())}
@@ -626,6 +635,11 @@ impl<T: ?Sized> SnapshotRead<T> {
 
     pub fn new(owner: Arc<T>, lease: SnapshotReadLease) -> Self {
         Self { owner: Some(owner), lease: Some(lease) }
+    }
+
+    /// 🪶️ Borrows the original alias only while it is still held by this read.
+    pub fn try_get(&self) -> Option<&T> {
+        self.owner.as_deref()
     }
 
     /// 🗿️ Borrows the captured immutable value without exposing its owner.

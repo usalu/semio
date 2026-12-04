@@ -1,3 +1,10 @@
+import { writeFile } from "node:fs/promises";
+import { runCadContext } from "./cad-journey-context.ts";
+import { runCadEditing } from "./cad-journey-editing.ts";
+import { runCadIo } from "./cad-journey-io.ts";
+import { runCadViewer } from "./cad-journey-viewer.ts";
+import { runChildHistory } from "./cad-child-history-probe.ts";
+import { runObjRoundTrip } from "./cad-obj-roundtrip-journey.ts";
 import { BAD, assert, boot, cad, names, timings, panelNames, runJourneys, session, observeArchiveLoads, readArchiveLoads, type Browser } from "./journey-kit.ts";
 
 /** 📐️ Cad surfaces journey (6020): boot without faults, the four windows render non-blank, the artifact tree lists objects, select and hover, language applied; English and German.
@@ -65,4 +72,15 @@ async function journey(browser: Browser, language: "en" | "de") {
     });
   } finally { await s.context.close(); }
 }
-await runJourneys("cad-journey", journey);
+const started = process.env.SEMIO_CAD_JOURNEY_STARTED;
+if (started) await writeFile(started, String(process.pid), { flag: "wx" });
+
+await runJourneys("cad-journey", async (browser, language) => {
+  await journey(browser, language);
+  await runObjRoundTrip(browser, language);
+  await runChildHistory(browser, language);
+  await runCadIo(browser, language, "managed");
+  await runCadEditing(browser, language);
+  await runCadContext(browser, language, false);
+  await runCadViewer(browser, language);
+});

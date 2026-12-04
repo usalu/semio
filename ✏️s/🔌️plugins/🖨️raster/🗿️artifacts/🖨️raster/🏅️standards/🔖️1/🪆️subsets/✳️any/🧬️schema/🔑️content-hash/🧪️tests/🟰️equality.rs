@@ -34,7 +34,7 @@ fn exact_image_equality_distinguishes_absent_and_empty_profiles() {
 
 #[test]
 fn empty_canonical_fields_and_large_equal_prefixes_still_yield() {
-    use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageMetadataEntry;
+    use semio_s_artifact_raster_raster_model::SemioImageMetadataEntry;
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🟰️equality.json")).unwrap();
     let entries=fixture["emptyMetadataEntries"].as_u64().unwrap() as usize;
     let mut left=semio_image_from_rgba8(16_384,1,vec![7;65_536]);

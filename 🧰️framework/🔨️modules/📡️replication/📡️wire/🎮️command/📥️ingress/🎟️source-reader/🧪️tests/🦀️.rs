@@ -65,7 +65,24 @@ fn borrowed_binary_source_keeps_original_input_and_debits_actual_work(){
   let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(field);for _ in 0..32{if owner.terminal_is_empty(){break}let(turn,heap)=stepped(&mut owner,stock);let p=turn.progress();assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));}assert!(owner.terminal_is_empty());
  }
  let mut wire=vec![8];wire.extend_from_slice(&input[1..]);let mut offset=0;let mut field=OriginalCommandField::default();let mut text=None;
- for _ in 0..256{if field.bytes().is_some(){break}let(turn,heap)=observed(||field.step(&mut OriginalBinarySlice::new(&wire,&mut offset).unwrap(),8,true,stock,32));assert!(turn.work<=32);let p=turn.result.unwrap().progress();assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));}assert_eq!(field.characters(),Some(4));assert_eq!(offset,wire.len());let(turn,heap)=observed(||field.transfer_text_source_step(&mut text,stock,1));assert_eq!(heap,(0,0));assert!(turn.result.is_ok());assert_eq!(text.as_deref(),Some("Aé🦀Z"));
+ for _ in 0..256{
+  if field.bytes().is_some(){break}
+  let(d,work)=field.borrowed_next_demand();
+  let exact=Grant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
+  let short=Grant{maximum_copy_bytes:d.copy_bytes-1,..exact};
+  let prior=offset;
+  let(denied,heap)=observed(||field.step(&mut OriginalBinarySlice::new(&wire,&mut offset).unwrap(),8,true,short,work));
+  assert_eq!(denied.work,0);assert_eq!(denied.result.unwrap().progress(),Progress::default());assert_eq!(heap,(0,0));assert_eq!(offset,prior);
+  let(turn,heap)=observed(||field.step(&mut OriginalBinarySlice::new(&wire,&mut offset).unwrap(),8,true,exact,work));
+  assert_eq!(turn.work,u128::from(work));let p=turn.result.unwrap().progress();
+  assert_eq!(p.copied_bytes,d.copy_bytes);assert!(p.fits(exact));assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));
+ }
+ assert_eq!(field.characters(),Some(4));assert_eq!(offset,wire.len());
+ let(d,work)=field.borrowed_next_demand();
+ let exact=Grant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
+ let(turn,heap)=observed(||field.transfer_text_source_step(&mut text,exact,work));
+ assert_eq!(heap,(0,0));assert_eq!(turn.work,u128::from(work));assert_eq!(turn.result.unwrap().progress().copied_bytes,d.copy_bytes);
+ assert_eq!(text.as_deref(),Some(std::str::from_utf8(&wire[1..]).unwrap()));
  let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain((field,text));for _ in 0..128{if owner.terminal_is_empty(){break}let(turn,heap)=stepped(&mut owner,stock);let p=turn.progress();assert_eq!(heap,(p.retained_capacity_bytes,p.released_bytes));}assert!(owner.terminal_is_empty());
 }
 

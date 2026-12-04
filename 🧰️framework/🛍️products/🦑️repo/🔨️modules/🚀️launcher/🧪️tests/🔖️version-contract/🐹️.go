@@ -10,11 +10,77 @@ package launcher
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestSharedNativeVersionReports(t *testing.T) {
+	var fixture struct {
+		MissingRepository []string
+		Cases             []struct {
+			Args           []string
+			Environment    map[string]string
+			Ready          bool
+			Implementation *string
+			Lines          []string
+		}
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests/🔖️version-contract/🔣️.json", &fixture)
+	missing, missingLog := recordingHost(t, map[string]string{"SEMIO_WORKSPACE_ROOT": emptyWorkspace(t)})
+	if code := missing.Main(context.Background(), []string{"-V"}); code != 0 || lines(missingLog.out) != lines(fixture.MissingRepository) {
+		t.Fatalf("missing repository: %d %q", code, missingLog.out)
+	}
+	for _, row := range fixture.Cases {
+		setup := seededHost(t, row.Environment, row.Ready)
+		root := launcherSandbox(t)
+		runtimeRegistry := loadRegistry(t)
+		protocol, err := os.ReadFile(filepath.Join(setup.root, runtimeRegistry.Language.Protocol))
+		if err != nil {
+			t.Fatal(err)
+		}
+		runtimeRegistry.Language.Protocol = "language.json"
+		source := "version.json"
+		runtimeRegistry.Implementation.Version.File = source
+		registryBytes, err := json.Marshal(runtimeRegistry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		write := func(name string, data []byte) {
+			t.Helper()
+			file := filepath.Join(root, name)
+			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		write(RootMarkers[0], []byte("{}"))
+		write(RootMarkers[1], []byte(`{"workspaces":[]}`))
+		write(RegistryPath, registryBytes)
+		write(runtimeRegistry.Language.Protocol, protocol)
+		if row.Implementation != nil {
+			document, err := json.Marshal(map[string]string{"version": *row.Implementation})
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(source, document)
+		}
+		row.Environment["SEMIO_WORKSPACE_ROOT"] = root
+		var expected []string
+		for _, line := range row.Lines {
+			expected = append(expected, Format(line, map[string]string{
+				"runtimeVersion": runtimeRegistry.Runtimes["bun"].Version, "source": source, "executable": setup.exe,
+			}))
+		}
+		if code := setup.host.Main(context.Background(), row.Args); code != 0 || setup.log.calls != 0 || lines(setup.log.out) != lines(expected) {
+			t.Fatalf("%q: code=%d got %q want %q stderr %q", row.Args, code, setup.log.out, expected, setup.log.err)
+		}
+	}
+}
 
 // 🔖️Version names launcher, runtime and implementation in the chosen language and never fetches the runtime.
 func TestVersionReport(t *testing.T) {

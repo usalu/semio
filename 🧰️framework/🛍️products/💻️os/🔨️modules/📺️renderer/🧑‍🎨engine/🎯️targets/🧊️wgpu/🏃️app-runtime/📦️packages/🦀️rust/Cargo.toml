@@ -82,3 +82,5 @@ winit = { version = "0.30.12", default-features = false, features = ["rwh_06"] }
 winit = { version = "0.30.12", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"] }
 
 [dev-dependencies]
+semio-framework-canvas = { path = "../../../../../../../../../../🔨️modules/🖼️canvas/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true, features = ["testkit"] }

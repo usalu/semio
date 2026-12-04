@@ -11,6 +11,28 @@ impl present_share::PresentBudget for semio_framework_job::StepContext<'_> {
     fn charge(&mut self) { self.consume_fuel(1); }
 }
 
+/// 🎟️ Records measured copy debits where a frame opportunity approaches its received stock.
+fn trace_frame_copy<T>(
+    cx: &mut semio_framework_job::StepContext<'_>,
+    stage: &'static str,
+    run: impl FnOnce(&mut semio_framework_job::StepContext<'_>) -> Result<T, semio_framework_job::OriginalTurnFailure>,
+) -> Result<T, semio_framework_job::OriginalTurnFailure> {
+    let offered = cx.retained_grant().maximum_copy_bytes;
+    if offered >= 65_536 || !semio_framework_job::runtime_diagnostics_enabled() {
+        return run(cx);
+    }
+    let before = cx.retained_progress().copied_bytes;
+    let result = run(cx);
+    let spent = cx.retained_progress().copied_bytes.saturating_sub(before);
+    if spent != 0 || result.is_err() {
+        semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+            "[TRACE] renderer frame copy stage={stage} offered={offered} spent={spent} remaining={} refused={}",
+            cx.retained_grant().maximum_copy_bytes, result.is_err()
+        ));
+    }
+    result
+}
+
 /// ⏱️ P1e: this process has exactly one renderer frame callback (`OsHost::redraw`, below) — one
 /// `OperationId` allocated once, lazily, on first frame, rather than a fresh one per call (an
 /// `OperationId` names a logical operation across its `Generation`s, not one single call).
@@ -270,12 +292,12 @@ impl OsHost {
     pub fn redraw_offscreen_worker(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<crate::os_host::BrowserRedrawOutcome>,semio_framework_job::OriginalTurnFailure>{
         let invalidated=self.scheduler.should_render(self.clock.now_seconds()).is_some();
         let demand=self.frame_demand(invalidated);
-        if demand.is_demanded(){self.prepare_redraw(cx)?;}
-        if !self.snapshot_sink.publish_on_original_caller(cx)?{return Ok(None)}
-        if demand.is_demanded(){self.build_and_publish_snapshot_on_original_caller(cx,demand)?;}
-        if !self.snapshot_sink.publish_on_original_caller(cx)?{return Ok(None)}
-        let _=self.present_snapshot(self.clock.now_seconds());
-        let Some(snapshot)=self.snapshot_sink.acquire_output_on_original_caller(cx)?else{return Ok(None)};
+        if demand.is_demanded() { trace_frame_copy(cx, "prepare redraw", |cx| self.prepare_redraw(cx))?; }
+        if !trace_frame_copy(cx, "publish prior snapshot", |cx| self.snapshot_sink.publish_on_original_caller(cx))? { return Ok(None); }
+        if demand.is_demanded() { trace_frame_copy(cx, "build and present", |cx| self.build_and_publish_snapshot_on_original_caller(cx, demand))?; }
+        if !trace_frame_copy(cx, "publish current snapshot", |cx| self.snapshot_sink.publish_on_original_caller(cx))? { return Ok(None); }
+        let _ = self.present_snapshot(self.clock.now_seconds());
+        let Some(snapshot) = trace_frame_copy(cx, "borrow snapshot output", |cx| self.snapshot_sink.acquire_output_on_original_caller(cx))? else { return Ok(None); };
         let cursor_css=semio_ui_wgpu_hosting::cursor::semio_cursor_css(snapshot.snapshot().accepted_cursor,snapshot.snapshot().accepted_theme_dark);
         Ok(Some(crate::os_host::BrowserRedrawOutcome{cursor_css,media_slots:snapshot}))
     }
@@ -365,7 +387,7 @@ impl OsHost {
     /// 🎟️ Business authority is lent unchanged while presentation generation only selects freshness.
     fn build_and_publish_snapshot_on_original_caller(&mut self,cx:&mut semio_framework_job::StepContext<'_>,demand:FrameDemand)->Result<(),semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(())}
-        self.pump_frame_inputs(cx)?;
+        trace_frame_copy(cx, "pending input", |cx| self.pump_frame_inputs(cx))?;
         self.presenter.note_pending_input(!self.events.is_empty()||self.runtime.has_pending_applies());
         if !crate::os_host::component_surface_close_pending(){
             let inputs=self.runtime.frame_inputs(semio_renderer_wgpu_host_base::app_now_ms());
@@ -373,11 +395,16 @@ impl OsHost {
             self.runtime.observe_presentation_input_generation(generation.0);
             let runtime=self.runtime.clone();
             let mut failure=None;let mut produced=false;let live_before=self.frame_build.has_live_session();let frame_build=&mut self.frame_build;
-            let _=self.presenter.admit_next_frame(||match frame_build.poll_runtime_on_original_caller(runtime,inputs,generation,cx){Ok(frame)=>{produced=frame.is_some();frame},Err(original)=>{failure=Some(original);None}});
+            let _=self.presenter.admit_next_frame(||match trace_frame_copy(cx, "frame job", |cx| frame_build.poll_runtime_on_original_caller(runtime, inputs, generation, cx)){Ok(frame)=>{produced=frame.is_some();frame},Err(original)=>{failure=Some(original);None}});
+            if let Some((unit, phase, offered, posted, reserved_delta)) = semio_renderer_wgpu_frame_job::take_frame_copy_failure() {
+                semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+                    "[TRACE] renderer frame copy unit={unit} phase={phase} offered={offered} posted={posted} reserved_delta={reserved_delta}"
+                ));
+            }
             if !live_before&&(produced||self.frame_build.has_live_session()){semio_renderer_wgpu_host_base::log_debug(&frame_build_admitted_line(generation.0,demand));}
             if let Some(original)=failure{return Err(original)}
         }
-        self.publish_presented_snapshot_on_original_caller(cx)?;
+        trace_frame_copy(cx, "snapshot candidate", |cx| self.publish_presented_snapshot_on_original_caller(cx))?;
         Ok(())
     }
 
@@ -392,7 +419,7 @@ impl OsHost {
         let present_fuel=cx.fuel_remaining();let mut presented=None;
         cx.with_original_work_loan(present_fuel,present_deadline_us,|present_cx|{
             presented=present_share::drive_present_share(present_cx,|present_cx|{
-                let result=self.presenter.present_step(present_cx);
+                let result = trace_frame_copy(present_cx, "presenter opportunity", |cx| self.presenter.present_step(cx));
                 let again=matches!(&result,Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Pending));
                 let publication=matches!(&result,Ok(semio_renderer_wgpu_frame_presentation::AppPresentStep::Complete{..}));
                 (result,again,publication)
@@ -475,6 +502,8 @@ pub(super) fn ime_event_from_winit(ime: &winit::event::Ime) -> ImeEvent {
 /// 🚀️ The native entry: installs the runtime assets and the host temporal formatter, then runs the winit event loop with a [`WinitApp`] until it exits. Lives beside [`WinitApp`], the one item it needs from above the probe crate.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run_native(plugin_filter: &str, plugin_modules_root: std::path::PathBuf, services:Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>) {
+    let locale = semio_framework_runtime_language::host_language(&["en", "de"], &|name| std::env::var(name).ok(), semio_framework_runtime_language::system_languages);
+    semio_renderer_wgpu_host_base::set_host_locale(locale.unwrap_or_default());
     semio_renderer_wgpu_host_base::runtime_assets::install_native_runtime_assets();
     semio_renderer_wgpu_native_platform::install_native_host_temporal_formatter(std::sync::Arc::new(semio_renderer_wgpu_native_platform::native_temporal::SystemTemporalFormatter::default()));
     let event_loop = winit::event_loop::EventLoop::<HostUserEvent>::with_user_event().build().expect("event loop");

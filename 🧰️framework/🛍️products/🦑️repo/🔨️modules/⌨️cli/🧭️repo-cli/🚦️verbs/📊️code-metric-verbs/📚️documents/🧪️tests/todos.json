@@ -1,0 +1,17 @@
+{
+  "technology":"Drawing",
+  "files":{
+    "draw/README.md":"---\nname: Drawing\nkind: user\n---\n",
+    "draw/model/.todos.md":"- TODO Curves: Test tangency\n",
+    "draw/model/core.rs":"// TODO Rust: Eigentümer prüfen",
+    "draw/model/main.ts":"// TODO Snap: Keep the cursor stable\n",
+    "draw/model/ignored.ts":"// TODO Ignore: Ignore this item\n",
+    "draw/model/build/output.ts":"// TODO Generated: Ignore generated files\n",
+    ".gitignore":"ignored.ts\n"
+  },
+  "expected":[
+    ["draw/model/.todos.md", "Curves", "Test tangency"],
+    ["draw/model/core.rs", "Rust", "Eigentümer prüfen"],
+    ["draw/model/main.ts", "Snap", "Keep the cursor stable"]
+  ]
+}

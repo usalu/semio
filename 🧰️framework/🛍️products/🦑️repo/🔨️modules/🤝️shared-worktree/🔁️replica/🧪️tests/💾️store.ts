@@ -1,4 +1,5 @@
 import {afterAll,expect,mock,spyOn,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import * as real from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
@@ -6,6 +7,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {appendEventsV1,blobPathV1,formatHlcV1,readFlatHeadsV1,storePathsV1,writeBlobV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
 import type {ReplicaEventV1,ReplicaOptionsV1,ReplicaV1} from "../🟦️.ts";
+import wantsFixture from "./🧫️fixtures/🩹️wants.json" with {type:"json"};
 
 type Hook=(op:string,path:string)=>void|Promise<void>;
 const originals={...real},seen:{op:string;path:string}[]=[];
@@ -51,7 +53,7 @@ test("three replicas converge through the flat heads, and an idle round never to
  write(b,"y.txt","from b");await publish(b);await follow(a);await follow(c);
  expect([read(a,"y.txt"),read(b,"x.txt"),read(c,"x.txt"),read(c,"y.txt")]).toEqual(["from b","from a","from a","from b"]);
  expect(readdirSync(storePathsV1(store).heads).map(name=>name.split("_")[0]).sort()).toEqual(["a","b"]);
- for(let round=0;round<3;round++){await follow(c);await Bun.sleep(40);}
+ for(let round=0;round<wantsFixture.rounds;round++){await follow(c);await Bun.sleep(40);}
  seen.length=0;counting=true;
  for(let round=0;round<5;round++){await follow(c);await Bun.sleep(5);}
  counting=false;
@@ -201,3 +203,43 @@ test("a large file reports progress while it is published and applied, and cance
  appendFileSync(at(a,"big.bin"),"");
  for(const who of [a,b])await shut(who);
 },120000);
+
+
+test("source wants displace Git wants and every source is announced within bounded rounds",async()=>{
+ const {machines:[a]}=await fleet(["a"]) as {store:string;machines:[Machine]};
+ const {wantBlob,wanted,tendBlobsV1}=await import("../🛬️materialise/🟦️.ts");
+ const replica=a.replica!,hash=(n:number)=>n.toString(16).padStart(64,"0");
+ const sourceEnd=wantsFixture.gitWants+wantsFixture.sourceWants;
+ const spareSourceCount=wantsFixture.recordLimit-1,gitEnd=spareSourceCount+wantsFixture.gitFairnessWants;
+ const oracle=new Database(":memory:");
+ const paths=oracle.query<{path:string},[string,number,number]>(
+  "WITH RECURSIVE ids(id) AS (SELECT ?2 UNION ALL SELECT id+1 FROM ids WHERE id+1 < ?3) SELECT ?1 || id AS path FROM ids ORDER BY path",
+ );
+ const expectedSource=paths.all("source/",wantsFixture.gitWants,sourceEnd).map(row=>row.path);
+ const expectedGit=paths.all(".git/objects/",spareSourceCount,gitEnd).map(row=>row.path);
+ oracle.close();
+ for(let n=0;n<wantsFixture.gitWants;n++)wantBlob(replica,`.git/objects/${n}`,hash(n));
+ for(let n=wantsFixture.gitWants;n<sourceEnd;n++)wantBlob(replica,`source/${n}`,hash(n));
+ expect(wanted.get(replica)!.size).toBe(wantsFixture.queueLimit);
+ wantBlob(replica,".git/objects/duplicate",hash(wantsFixture.gitWants));
+ expect(wanted.get(replica)!.get(hash(wantsFixture.gitWants))).toBe(`source/${wantsFixture.gitWants}`);
+ const observed=new Set<string>();
+ for(let round=0;round<wantsFixture.rounds;round++){
+  await tendBlobsV1(replica);
+  const record=JSON.parse(readFileSync(join(storePathsV1(replica.settings.storeRoot).origins,replica.settings.originId,"wants.json"),"utf8"));
+  expect(record.wants.length).toBeLessThanOrEqual(wantsFixture.recordLimit);
+  for(const entry of record.wants)if(entry.path.startsWith("source/"))observed.add(entry.path);
+ }
+ expect([...observed].sort()).toEqual(expectedSource);
+ wanted.get(replica)!.clear();
+ for(let n=0;n<spareSourceCount;n++)wantBlob(replica,`source/${n}`,hash(n));
+ for(let n=spareSourceCount;n<gitEnd;n++)wantBlob(replica,`.git/objects/${n}`,hash(n));
+ const gitObserved=new Set<string>();
+ for(let round=0;round<wantsFixture.gitFairnessWants;round++){
+  await tendBlobsV1(replica);
+  const record=JSON.parse(readFileSync(join(storePathsV1(replica.settings.storeRoot).origins,replica.settings.originId,"wants.json"),"utf8"));
+  for(const entry of record.wants)if(entry.path.startsWith(".git/"))gitObserved.add(entry.path);
+ }
+ expect([...gitObserved].sort()).toEqual(expectedGit);
+ await shut(a);
+},60000);

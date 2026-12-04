@@ -1,0 +1,14 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:async:with-deadline:tests:v1",
+ "title": "A call under a deadline ends by its work, its deadline or the outer abort and leaves no abort listener behind",
+ "description": "Each row runs `turns` calls in a row on one outer signal; the work of a call finishes after `workMilliseconds` (null: only when its signal aborts), the deadline is `deadlineMilliseconds` (null: none), `abortAfterMilliseconds` aborts the outer signal during the last call (null: never) and `aborted` aborts it before the first. `expected.endedBy` is what ended the last call (`work`, `timeout`, `abort`) and `expected.listenersLeft` the abort listeners still registered on the outer signal afterwards. The times are far apart so that no row depends on the precision of a clock.",
+ "rows": [
+  {"name": "work that finishes first ends the call", "workMilliseconds": 5, "deadlineMilliseconds": 60000, "abortAfterMilliseconds": null, "aborted": false, "turns": 1, "expected": {"endedBy": "work", "listenersLeft": 0}},
+  {"name": "a deadline ends work that never finishes", "workMilliseconds": null, "deadlineMilliseconds": 10, "abortAfterMilliseconds": null, "aborted": false, "turns": 1, "expected": {"endedBy": "timeout", "listenersLeft": 0}},
+  {"name": "an outer abort ends the call before its deadline", "workMilliseconds": null, "deadlineMilliseconds": 60000, "abortAfterMilliseconds": 5, "aborted": false, "turns": 1, "expected": {"endedBy": "abort", "listenersLeft": 0}},
+  {"name": "an outer signal aborted before the call ends it at once", "workMilliseconds": null, "deadlineMilliseconds": 60000, "abortAfterMilliseconds": null, "aborted": true, "turns": 1, "expected": {"endedBy": "abort", "listenersLeft": 0}},
+  {"name": "a thousand calls whose work finishes leave no listener on the live signal", "workMilliseconds": 0, "deadlineMilliseconds": 60000, "abortAfterMilliseconds": null, "aborted": false, "turns": 1000, "expected": {"endedBy": "work", "listenersLeft": 0}},
+  {"name": "a thousand calls ended by their deadline leave no listener on the live signal", "workMilliseconds": null, "deadlineMilliseconds": 0, "abortAfterMilliseconds": null, "aborted": false, "turns": 1000, "expected": {"endedBy": "timeout", "listenersLeft": 0}}
+ ]
+}

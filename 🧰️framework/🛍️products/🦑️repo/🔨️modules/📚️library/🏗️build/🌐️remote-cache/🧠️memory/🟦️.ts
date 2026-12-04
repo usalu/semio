@@ -6,8 +6,8 @@ const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.cons
 /** 🧠️ The numbers of the memory bounds, as authored in `./🧬️schema/🔣️.json`. */
 export const REMOTE_CACHE_MEMORY_POLICY_V1=Object.freeze({...policy});
 
-/** 📏️ The byte bounds of one host: where the governor starts to collect and to admit fewer exchanges (`softBytes`), where it collects at once, drops its caches and admits one exchange at a time (`hardBytes`) and what the sealed exchanges in flight may hold together (`bufferBytes`). */
-export type RemoteCacheMemoryBoundsV1=Readonly<{softBytes:number;hardBytes:number;bufferBytes:number}>;
+/** 📏️ The byte bounds of one host: where the governor starts to collect and to admit fewer exchanges (`softBytes`), where it collects at once, drops its caches and admits one exchange at a time (`hardBytes`), what the sealed exchanges in flight may hold together (`bufferBytes`) and what the index of the store may take (`indexBytes`, `indexPercentOfSoft` of the soft bound: the store holds at most as many entries as rows of its measured size fit, so the retained set stays below the soft bound whatever the directory holds). */
+export type RemoteCacheMemoryBoundsV1=Readonly<{softBytes:number;hardBytes:number;bufferBytes:number;indexBytes:number}>;
 
 /** 🚦️ How much the server holds back: `0` normal, `1` above the soft bound, `2` above the hard bound. */
 export type RemoteCacheMemoryLevelV1=0|1|2;
@@ -19,11 +19,12 @@ export type RemoteCacheMemoryRecordV1=Readonly<{version:1;stage:"soft"|"hard"|"c
 const share=(bytes:number,percent:number):number=>Math.floor(bytes*percent/100);
 const size=(bytes:number):string=>bytes>=1073741824?`${Math.round(bytes/1073741824*100)/100} GiB`:`${Math.round(bytes/1048576)} MiB`;
 
-/** 📐️ Derives the bounds from the memory of the host: soft = max(floor, share), hard = min(ceiling, max(share, soft)), soft at most hard; the buffer bound is a share with a floor.
+/** 📐️ Derives the bounds from the memory of the host: soft = max(floor, share), hard = min(ceiling, max(share, soft)), soft at most hard; the buffer bound is a share with a floor, the index bound a share of soft.
  * @see ./🧪️tests/🐍️.py */
 export function remoteCacheMemoryBoundsV1(hostBytes:number):RemoteCacheMemoryBoundsV1{
  const wanted=Math.max(policy.softFloorBytes,share(hostBytes,policy.softPercentOfHost)),hardBytes=Math.min(policy.hardCeilingBytes,Math.max(share(hostBytes,policy.hardPercentOfHost),wanted));
- return Object.freeze({softBytes:Math.min(wanted,hardBytes),hardBytes,bufferBytes:Math.max(policy.bufferFloorBytes,share(hostBytes,policy.bufferPercentOfHost))});
+ const softBytes=Math.min(wanted,hardBytes);
+ return Object.freeze({softBytes,hardBytes,bufferBytes:Math.max(policy.bufferFloorBytes,share(hostBytes,policy.bufferPercentOfHost)),indexBytes:share(softBytes,policy.indexPercentOfSoft)});
 }
 
 /** 🗣️ One sentence of the memory texts in both languages, `English / Deutsch`. */

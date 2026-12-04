@@ -37,3 +37,7 @@ semio-framework-test-fixtures = { path = "../../../../../🧪️test/🧲️fixt
 
 semio-framework-value-testing-effect-bank = { path = "../../../../🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../🧪️testing/📦️packages/🦀️rust" }
+
+[[test]]
+name = "source-laws"
+path = "../../🧪️tests/🪪️source-laws/🦀️.rs"

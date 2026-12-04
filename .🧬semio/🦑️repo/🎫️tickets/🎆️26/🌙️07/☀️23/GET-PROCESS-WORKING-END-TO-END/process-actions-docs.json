@@ -8,9 +8,9 @@
  },
  {
   "name": "D0 demo document loaded: Timber Beam stock with 4 steps",
-  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__doc=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}};await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');const d=await window.__doc();h.ok(d.rows.includes('Timber Beam')&&Math.abs(d.steps.vol-0.174)<1e-3,'demo '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<1e-3,150000,'demo steps');window.__doc=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}};await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');const d=await window.__doc();h.ok(d.rows.includes('Timber Beam')&&Math.abs(d.steps.vol-0.174)<1e-3,'demo '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
-  "timeoutMs": 170000,
+  "timeoutMs": 210000,
   "capture": true,
   "minCanvasPixels": 200
  },
@@ -55,7 +55,7 @@
  },
  {
   "name": "D5 plate document is active: Plate stock with 4 steps",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&d.rows.includes('Plate')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===4&&d.rows.includes('Plate')),'timeout waiting for plate: '+h.json(d));h.ok(d.rows.includes('Plate')&&!d.rows.includes('Timber Beam')&&d.steps.n===4,'plate '+h.json(d));window.__plate=d.steps;return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.0192)<=0.0001&&d.rows.includes('Plate')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.0192)<=0.0001&&d.rows.includes('Plate')),'timeout waiting for plate: '+h.json(d));h.ok(d.rows.includes('Plate')&&!d.rows.includes('Timber Beam')&&d.steps.n===4,'plate '+h.json(d));window.__plate=d.steps;return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -73,7 +73,7 @@
  },
  {
   "name": "D7 timber document is active: Timber Beam stock, 4 steps, 0.1740 m³",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for timber: '+h.json(d));h.ok(d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')&&Math.abs(d.steps.vol-0.174)<1e-3,'timber '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for timber: '+h.json(d));h.ok(d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')&&Math.abs(d.steps.vol-0.174)<1e-3,'timber '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -86,7 +86,7 @@
  },
  {
   "name": "D9 forest document is active: forest stock with 7 steps",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.rows.includes('Hexagonal Cut Concrete Forest Left')&&d.steps.n===7,'forest '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===7&&Number.isFinite(d.steps.vol)&&d.steps.vol>0&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===7&&Number.isFinite(d.steps.vol)&&d.steps.vol>0&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.rows.includes('Hexagonal Cut Concrete Forest Left')&&d.steps.n===7,'forest '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -111,7 +111,7 @@
  },
  {
   "name": "D12 navbar Concrete Forest loads the forest document",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&d.rows.includes('Hexagonal Cut Concrete Forest Left'),'forest '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&Number.isFinite(d.steps.vol)&&d.steps.vol>0&&d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&Number.isFinite(d.steps.vol)&&d.steps.vol>0&&d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for forest: '+h.json(d));h.ok(d.picker==='Concrete Forest'&&d.steps&&d.steps.n===7&&Number.isFinite(d.steps.vol)&&d.steps.vol>0&&d.rows.includes('Hexagonal Cut Concrete Forest Left'),'forest '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -131,7 +131,7 @@
  },
  {
   "name": "D15 navbar Demo loads the timber document",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for demo: '+h.json(d));h.ok(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for demo: '+h.json(d));h.ok(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,
@@ -151,7 +151,7 @@
  },
  {
   "name": "D18 No example clears the active document to the empty default document",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='No example'&&(!d.steps||d.steps.n===0)&&!d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='No example'&&(!d.steps||d.steps.n===0)&&!d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for empty: '+h.json(d));h.ok(d.picker==='No example','picker '+d.picker);h.ok(!d.rows.includes('Hexagonal Cut Concrete Forest Left')&&!d.rows.includes('Timber Beam')&&!d.rows.includes('Plate'),'old stock still present '+h.json(d));h.ok(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3,'empty default is a 1 m box with 0 steps '+h.json(d.steps));h.ok(d.rows.includes('Stock'),'default stock label '+h.json(d.rows));await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');await h.wait(1500);const inst=window.__installedNow?window.__installedNow():null;const l=h.labels();const hdr=['WOOD','METAL','CONCRETE','ROBOTIC'].map(x=>l.indexOf(x)).filter(i=>i>=0);const installed=l.slice(0,hdr.length?Math.min(...hdr):l.length).filter(x=>x!=='MACHINES'&&x!=='WORKSHOP');h.ok(['Generic Saw','Generic Drill','Generic Attacher'].every(m=>installed.includes(m))&&!installed.some(m=>['Circular Saw','Table Saw','Diamond Saw','Wall Saw','Core Drill'].includes(m)),'workshop resets to the generic machines '+h.json(l));await h.panel('Artifact');return h.json({d,installed})})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='No example'&&d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3&&d.rows.includes('Stock')&&!d.rows.includes('Hexagonal Cut Concrete Forest Left')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.picker==='No example'&&d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3&&d.rows.includes('Stock')&&!d.rows.includes('Hexagonal Cut Concrete Forest Left')),'timeout waiting for empty: '+h.json(d));h.ok(d.picker==='No example','picker '+d.picker);h.ok(!d.rows.includes('Hexagonal Cut Concrete Forest Left')&&!d.rows.includes('Timber Beam')&&!d.rows.includes('Plate'),'old stock still present '+h.json(d));h.ok(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3,'empty default is a 1 m box with 0 steps '+h.json(d.steps));h.ok(d.rows.includes('Stock'),'default stock label '+h.json(d.rows));await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');await h.wait(1500);const inst=window.__installedNow?window.__installedNow():null;const l=h.labels();const hdr=['WOOD','METAL','CONCRETE','ROBOTIC'].map(x=>l.indexOf(x)).filter(i=>i>=0);const installed=l.slice(0,hdr.length?Math.min(...hdr):l.length).filter(x=>x!=='MACHINES'&&x!=='WORKSHOP');h.ok(['Generic Saw','Generic Drill','Generic Attacher'].every(m=>installed.includes(m))&&!installed.some(m=>['Circular Saw','Table Saw','Diamond Saw','Wall Saw','Core Drill'].includes(m)),'workshop resets to the generic machines '+h.json(l));await h.panel('Artifact');return h.json({d,installed})})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true
@@ -170,7 +170,7 @@
  },
  {
   "name": "D21 Demo document is back",
-  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&d.rows.includes('Timber Beam')),'timeout waiting for demo again: '+h.json(d));h.ok(d.picker==='Demo'&&d.steps.n===4&&d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<100000){try{d=await window.__doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')))break}catch(e){}await h.wait(1000)}h.ok(d&&!/Loading document/.test(document.body.innerText)&&(d.picker==='Demo'&&d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')),'timeout waiting for demo again: '+h.json(d));h.ok(d.picker==='Demo'&&d.steps.n===4&&d.rows.includes('Timber Beam'),'demo '+h.json(d));return h.json(d)})()",
   "settleMs": 300,
   "timeoutMs": 430000,
   "capture": true,

@@ -1,0 +1,77 @@
+# Hub Trusted Composition Roster Producer
+
+## Observed boundary
+
+The descriptor-pinned `TrustedArtifactCodec` validates and applies root pairs; `TrustedArtifactReplayCodec` replays committed envelopes. The verified guest binding calls those operations through the interpreter, but `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📜️codec.wit` has no composition query. A Check In's `ReplayingArtifactAuthority::materialize_check_in` resolves the full descriptor identity, validates the base pair, replays its supplied ledger, validates the resulting pair and binds the candidate checkpoint to the supplied head. Its request is not itself proof that the ledger was read at the current head or that a write gate remains held through a subsequent member commit.
+
+`ChildRestoreProjection::from_snapshot` visits a decoded typed parent's actual declared child fields, with 64-reference, 256-byte-field and 256-visit-step limits. Each row has distinct child and artifact IDs and the artifact kind, standard and subset. Its `admits_member` compares slot and artifact reference, but not child ID; it cannot alone authorize an exact edge. `OwnedDocumentClosure` compares all edge fields and dialect against separately supplied typed snapshots and owner references. It is local closure validation, not proof that Hub obtained any snapshot from a committed pair.
+
+A root pair can prove its immediate child fields only. An owner path below a child needs that child's own authenticated committed pair and exact frontier, recursively. A root frontier alone does not bind changes in a child journal. A producer that promises a recursive roster from only the root pair would falsely authorize stale nested edges.
+
+## Required contracts
+
+1. Extend the schema-first codec interface with a pure, bounded, cancellable query of a validated pair for **immediate** child rows. Its typed guest implementation decodes the pair through that exact artifact codec and visits `ChildRestoreProjection`; it returns slot, child ID, resolved artifact ID and the complete dialect. It must refuse malformed/duplicate rows and over-budget traversal, and report progress. The WIT, guest dispatch, host interpreter, native codec and descriptor-pinned catalog adapter must agree; unsupported codecs refuse rather than returning an invented empty roster.
+2. The Hub derives the pair from its own active checkpoint and the exact durable ledger through the selected frontier, using the verified codec's replay and validation. A roster result carries the full scope, descriptor identity/digest, checkpoint identity, pair digest, and exact frontier including chain hash. Neither client-supplied rows nor an arbitrary caller-provided pair are authority.
+3. Member admission acquires the same parent write serialization used for root commits, reads/revalidates the full current frontier under that fence, verifies the exact row including child ID and all dialect fields, and retains the fence through lane commit. Expensive materialization may occur outside the gate only if its bound frontier is compared again under the gate; any change refuses or restarts. Authenticated scope, actor and write authorization remain mandatory.
+4. Nested resolution traverses one committed immediate edge at a time, retaining or revalidating every ancestor's binding and frontier in a deterministic lock order through the final commit. Bound depth, total references, bytes and work; refuse cycles, duplicate artifacts, mixed frontiers, foreign scopes, stale or rebound edges and cancellation. The current root-only member journal/transport/bootstrap cannot implement this contract yet.
+
+## First independently validated increment
+
+Build the guest immediate-row query end to end before integrating authorization. A language-neutral fixture must include distinct child and artifact IDs, multiple slots, complete dialect, duplicate child/artifact rejection, malformed pairs, limit/cancellation, wrong codec identity and wrong dialect. Exercise the actual CAD typed snapshot and verified guest codec; compare rows to an independent schema/fixture oracle. Then materialize a real committed pair and prove exact head/pair binding and stale/rebound rejection under the root gate. Only after these pass should any member lane be admitted. Existing typed snapshot laws and neutral lane schema tests do not establish this producer or shared CAD end to end.
+
+No production files were changed in this audit. The cross-owner WIT, interpreter and write-gate changes are necessary for the first safe producer; a mock catalog or client-supplied projection would not satisfy it. No compiler was run.
+
+## Typed guest implementation feasibility
+
+The shared guest table is `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/🦀️.rs`. Its `artifact_codec_table<A: ArtifactApp>` captures app-specific type functions and `artifact_pair_snapshot::<A::Snapshot, A::Mutation>` parses the pair and folds its live snapshot. A single additional typed thunk can invoke `A::child_restore_projection`, copy the bounded exact fields into owned output, and retire the original snapshot under the proper ownership contract. This avoids requiring every snapshot to implement `ArtifactCompositionFields`: the app hook explicitly refuses by default. `EditorApp` forwards that hook, and CAD's selected editor at `✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs` implements it with `cad_child_restore_projection`. The runtime selects an editor ahead of a viewer for the codec identity. Snapshot/output ownership, paid retirement, cancellation and pair dialect validation still require a real implementation and tests.
+
+The exact paired surface crosses `🔌️plugin/🧬️schema/📜️codec.wit`, `🔌️plugin/🧬️schema/🎟️actor-input/🦀️.rs`, `🔌️plugin/📣️macros/⚛️wp4-reactor/🦀️.rs`, `🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs`, the typed table above, the Wasmtime guest runtime and codec dispatch, and `🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🗜️guest-codec/🦀️.rs`. The separate native Store codec's erased table and factory do not currently require the composition trait; linked native codecs need their own explicit equivalent or must refuse. Adding only a WIT declaration would break generated bindings without producing or consuming authoritative rows, so no partial export was written.
+
+## Pair snapshot ownership blocker
+
+The typed table hook cannot safely call the existing `artifact_pair_snapshot` as a new producer yet. It calls `parse_document_pack -> parse_document_spr` with `DecodeOptions::default()`, no work grant, cancellation, progress, output admission or retirement admission. That path decodes the complete history, allocates vectors, replays the document and copies the pack. `ParsedDocumentText::into_snapshot` discards the envelope and may clone the entire snapshot if its Arc is shared; it returns a naked `P` with no retained snapshot owner or funded retirement contract. The 64-row visitor bound does not bound this work or its cleanup. Even a refused app projection must dispose of that source.
+
+The first safe implementation is a retained, budgeted pair-to-live-snapshot owner: it must admit pair decode and replay, expose progress and cancellation, preserve the original snapshot through projection and admitted bounded output handoff, and retire all source and rejected/partial output on every outcome. The typed table can then invoke `A::child_restore_projection` within that owner, with default refusal intact. No table thunk, fixture claiming that operation, or network authority was added while the required ownership contract is absent.
+
+## Borrowed projection cursor increment
+
+Archive reload already owns bounded decoding and replay: `ActiveDocumentArchiveLoad` drives `RetainedHistoryDecode` and `RetainedPersistedDocumentHydration` to a Store or envelope. The admitted Store can retain its replayed snapshot; no Hub binding or codec call has yet been connected to that owner.
+
+`ChildRestoreCursor` now borrows a typed `ChildRestoreProjection` without taking or cloning the snapshot. It quotes the next row's exact UTF-8 field copy bytes and calls the recipient only with sufficient byte authority. A recipient refusal leaves the cursor on the same row; success advances exactly one row. The recipient remains responsible for capacity, retirement and failure-atomic output. The cursor does not bind a scope, frontier, dialect authority or source lifetime beyond Rust's borrow, and is not network authorization.
+
+The neutral fixture schema names the new primitive. Its Rust law uses the existing distinct-child/artifact fixture and checks the one-below grant, refusal/retry, exact fields and completion. An independent JavaScript fixture oracle matched all 17 cases and calculated 27 bytes for the distinct-ID row. `repo test-file --dry-run` identified the focused `composition-admission-neutral` test target; it was not compiled or run under the no-heavy-build instruction.
+
+## Retained Store projection bridge
+
+Archive load's `RetainedHistoryDecode` and `RetainedPersistedDocumentHydration` can yield the actual replayed `ArtifactStore`; its `snapshot_read_original` issues a typed `SnapshotRead` whose exact Store registry retains retirement custody. `artifact_app_child_projection<A>` now borrows that Store and read, uses the Store issuer owner’s non-dereferencing `owns_read` check to refuse an unavailable or foreign issuer, checks the exact current snapshot pointer and Store generation/revision before invoking `A::child_restore_projection`, and checks the authority again afterwards. The returned projection is lifetime-bound to both Store and read and can create the existing borrowed cursor. The query owner still has to revalidate before publishing and return its read to the original Store's funded retirement pump. Store generation/revision are not the authenticated Hub frontier; pair hydration, outer committed-frontier binding and routing remain open.
+
+`SnapshotRead::try_get` permits refusal if its original alias has already been released. Focused Rust laws cover absent alias, distinct child/artifact/dialect, foreign issuer even with equal metadata and shared pointer, foreign root, stale generation and revision. `repo test-file --dry-run` identified `semio-framework-value-snapshot-read --lib` and `semio-plugin-decl-surface --lib`; neither was compiled or run under the no-heavy-build instruction.
+
+
+## Native composition verification
+
+The complete composition admission fixture passed four of four native laws with the pinned Rust compiler and a 256 MiB Repo grant. The focused runner compiled the two dependency crates and current admission implementation from their live source paths, then compiled the existing integration test as authored. It reused only the warm third-party serde_json runtime and its companion full metadata. Supplying only the rlib or only the rmeta failed. Supplying both exact files passed. Input source hashes agreed before and after compilation. The direct Cargo suite route and the newer retained Store issuer-bridge laws are separate and have not received a verdict from this run.
+
+[Focused runner](verify-composition-cursor.py)
+
+## Exact issuer closure law and owned row seam
+
+The Store registry owner now has a focused law that checks a foreign issuer with the same snapshot Arc and identical generation/revision, then closes both registry owners through funded `close_custody_step` turns. The test is written but was not run in this slice.
+
+The existing reusable paid recipient is `SnapshotReadFieldClone<T,U>`: it stages the original captured read, admits and copies one native field, and retires partial output and the source through controlled cursors. It requires a `RetainedNativeFieldProjection<T,U>` whose static accessor returns a stable actual native field. A composition projection instead enumerates dynamic rows of borrowed `&str` values; the accessor has no row index and cannot yield a stable owned `String` field. `NativeStringReceiver` likewise requires an issuer-bound `RetainedCloneRef<NativeValueSource>`, an original receiver action and retained partial closure. Connecting them requires an index-aware original source/witness and a six-field receiving owner. No unadmitted string copies, unowned snapshot aliases, owned roster, WIT or network route were introduced in this slice.
+
+## Fixed-inline row recipient substep
+
+`InlineChildRowRecipient` holds an existing borrowed `ChildRestoreCursor` and at most one fixed-size inline six-field row. It quotes its construction/copy and handoff, checks item/copy/depth and original work before changing the cursor or slot, reports its copy progress, and requires a paid transfer or clear before drop. It allocates no heap strings. Its effect-bank laws cover one-below copy and handoff, retry, occupied refusal, paid clear, exact distinct child/artifact/dialect and an independent serde JSON comparison. A separate cursor law covers bounded resume and visitor-step reporting. The existing typed Store bridge's issuer and stale-root laws remain separate.
+
+This is a recipient substep, not yet a complete Store query owner: Rust cannot store its borrowed projection beside the read that owns that same projection without an appropriate retained original-source continuation. The enclosing query must retain the exact Store/read and revalidate it before copying or handing off. No Hub frontier, WIT or network route was enabled. The new Rust laws were not run; `repo test-file --dry-run` identified the surface lib and composition neutral targets. `repo limits` passed with no over-limit findings and reported the surface unit near its line ceiling.
+
+The sole lock change adds the existing test-only `semio-framework-value-testing-effect-bank` workspace package to the root `Cargo.lock` entry for `semio-plugin-decl-surface`. The manifest's declared workspace resolves to the repository root; the package and version 0.1.0 were already in that lock with no registry source. No lock regeneration or build was run.
+
+The native composition runtime suite passed five of five against the updated source, including the new cursor resume law that refuses a different projection. This is separate from the inline owned recipient tests, the Store issuer law and an actual committed Hub roster query.
+
+## Store-bound handoff comparison
+
+`InlineChildRow::matches_projection` compares the slot, child ID, artifact ID, kind, standard and subset at one exact projection index. `artifact_app_child_row_matches<A>` requires the caller's captured Store generation and revision, obtains a fresh typed projection from the actual Store/read, compares the row, and checks generation, revision, exact issuer, current root pointer and read authority again before returning. The caller must bind the supplied generation/revision at copy time, retain the read, keep the commit fence and revalidate the Hub committed frontier; this helper does not itself prove or atomically commit that frontier.
+
+The inline row law now checks a wrong index and independently changes each of its six fields to verify mismatch refusal. The Store/read stale-issuer test remains a separate law. No Rust test was run in this slice. `repo limits` passed with no over-limit findings and reported the surface unit at 3572/4000 active lines; `repo test-file --dry-run` identified `semio-plugin-decl-surface --lib`. No inbound history, Hub, WIT or network source was changed.

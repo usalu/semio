@@ -1,4 +1,5 @@
 import {lstat,mkdir,open,readdir,readFile,rename,rmdir,stat,unlink,writeFile} from "node:fs/promises";
+import {randomBytes} from "node:crypto";
 import {setTimeout as sleep} from "node:timers/promises";
 import {basename,dirname,join} from "node:path";
 import type {FileHandle} from "node:fs/promises";
@@ -58,25 +59,23 @@ async function acquire(root:string,policy:CasPolicyV1,nowMs:number,pid:number,op
  const lock=join(root,"v1","gc.lock");await mkdir(join(root,"v1"),{recursive:true});
  for(let attempt=0;attempt<2;attempt++){
   try{
-   const handle=await openLock(lock);
-   try{await handle.writeFile(JSON.stringify({...processIdentityForPidV1(pid),atMs:nowMs}));}catch(error){await handle.close().catch(()=>undefined);await unlink(lock).catch(()=>undefined);if(fullDisk(error))return{release:withoutLock,beat:noBeat,lockless:true};throw error;}
-   await handle.close();
+   const identity=processIdentityForPidV1(pid),nonce=randomBytes(16).toString("hex"),handle=await openLock(lock);
+   try{await handle.writeFile(JSON.stringify({...identity,nonce,atMs:nowMs}));}catch(error){let owned=false;try{const opened=await handle.stat(),named=await lstat(lock);owned=opened.dev===named.dev&&opened.ino===named.ino;if(owned)await unlink(lock);}catch{}await handle.close().catch(()=>undefined);if(fullDisk(error)){if(owned)return{release:withoutLock,beat:noBeat,lockless:true};throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");}throw error;}
+   const current=async():Promise<boolean>=>{try{const[opened,named,text]=await Promise.all([handle.stat(),lstat(lock),readFile(lock,"utf8")]),row=JSON.parse(text) as {pid?:number;startMs?:number;nonce?:string};return opened.dev===named.dev&&opened.ino===named.ino&&row.pid===identity.pid&&row.startMs===identity.startMs&&row.nonce===nonce;}catch{return false;}};
    let last=-1;
-   return{release:async()=>{await unlink(lock).catch(()=>undefined);},lockless:false,beat:async(progress,atMs)=>{
-    if(progress===last)return;last=progress;
-    try{
-     if((JSON.parse(await readFile(lock,"utf8")) as {pid:number}).pid!==pid)return;
-     const temporary=`${lock}.${pid}.tmp`;await writeFile(temporary,JSON.stringify({...processIdentityForPidV1(pid),atMs}));await rename(temporary,lock);
-    }catch{}
+   return{release:async()=>{try{if(await current())await unlink(lock).catch(()=>undefined);}finally{await handle.close().catch(()=>undefined);}},lockless:false,beat:async(progress,atMs)=>{
+    if(progress===last)return;if(!await current())throw Error("CAS collector lock custody lost / CAS-Sammler hat die Sperre verloren");last=progress;
+    const bytes=Buffer.from(JSON.stringify({...identity,nonce,atMs}));await handle.write(bytes,0,bytes.length,0);await handle.truncate(bytes.length);
    }};
   }catch(error){
    if(fullDisk(error))return{release:withoutLock,beat:noBeat,lockless:true};
    if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
    try{
-    const held=JSON.parse(await readFile(lock,"utf8")) as {pid:number;startMs:number;atMs:number},holder=parseProcessIdentityV1(held);
-    if(holder!==undefined&&processHolderAliveV1(holder)&&nowMs-held.atMs<policy.lockStaleMs)return undefined;
-   }catch{}
-   await unlink(lock).catch(()=>undefined);
+    const before=await lstat(lock);if(!before.isFile()||before.isSymbolicLink())return undefined;const text=await readFile(lock,"utf8");let holder;try{holder=parseProcessIdentityV1(JSON.parse(text));}catch{}
+    if(holder===undefined?nowMs-before.mtimeMs<policy.lockStaleMs:processHolderAliveV1(holder))return undefined;
+    const after=await lstat(lock);if(before.dev!==after.dev||before.ino!==after.ino||before.mtimeMs!==after.mtimeMs||before.size!==after.size||await readFile(lock,"utf8")!==text)return undefined;
+    await unlink(lock).catch(()=>undefined);
+   }catch{return undefined;}
   }
  }
  return undefined;
@@ -168,7 +167,7 @@ async function sweepTemporary(root:string,policy:CasPolicyV1,nowMs:number):Promi
  for(const name of names)try{if(nowMs-(await lstat(join(directory,name))).mtimeMs>age)await unlink(join(directory,name));}catch{}
 }
 
-/** ⏳️ Takes the lock, and while another live collector holds it waits up to `waitMs` (polling, cancellable) so that a manual collection joins the next free window instead of being refused; the holder's heartbeat proves its progress, so only a collector that stops progressing is taken over. */
+/** ⏳️ Takes the lock, waits cancellably for a live holder, and reclaims a dead holder without using heartbeat age as evidence of death. */
 async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:number,openLock:(path:string)=>Promise<FileHandle>,waitMs:number,signal?:AbortSignal):Promise<LockV1|undefined>{
  const deadline=Date.now()+waitMs;
  for(;;){
@@ -184,11 +183,11 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
  if(!options.dryRun)await sweepTemporary(options.root,policy,now());
  const lock=await acquireWithin(options.root,policy,now,pid,options.openLock??(path=>open(path,"wx")),options.waitMs??0,signal)??(options.unreferencedOnly===true?{release:withoutLock,beat:noBeat,lockless:true}:undefined),release=lock?.release;
  if(!lock||!release){const lockedBy=await readLockHolderV1(options.root,now());return{status:"locked",partial:false,dryRun:options.dryRun===true,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:zero,byReason:{age:0,area:0,host:0},...lockedBy?{lockedBy}:{}};}
- const views=new Map<string,CasShardViewV1>();let scanned=0,evicted=0,freed=0,busy=0,skipped=0,used=0,graphClosureBytes=0,lastReport=-Infinity,partial=false;const byReason:Record<CasReasonV1,number>={age:0,area:0,host:0};
+ const views=new Map<string,CasShardViewV1>();let scanned=0,reviewed=0,evicted=0,freed=0,busy=0,skipped=0,used=0,graphClosureBytes=0,lastReport=-Infinity,partial=false;const byReason:Record<CasReasonV1,number>={age:0,area:0,host:0};
  const report=async(stage:CasProgressV1["stage"],force=false):Promise<void>=>{
   signal?.throwIfAborted();const at=now();
   if(!force&&at-lastReport<policy.progressMs)return;
-  lastReport=at;await lock.beat(scanned+evicted+busy+skipped,at);await options.progress?.({stage,entries:scanned,usedBytes:used,freedBytes:freed});signal?.throwIfAborted();
+  lastReport=at;await lock.beat(scanned+reviewed+evicted+busy+skipped,at);await options.progress?.({stage,entries:scanned+reviewed,usedBytes:used,freedBytes:freed});signal?.throwIfAborted();
  };
  try{
   const scope=lock.lockless?undefined:await options.automaticScope?.();
@@ -240,10 +239,13 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
    };
    for await(const entry of totals.plannedBytes>0?entries(options,policy,pins,started,views,transients,held.digests):nothing()){
     if(entry.shard!==currentShard){await flush();currentShard=entry.shard;pins=await readCasPinsV1(options.root,now());{const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}view=entry.shard?views.get(entry.shard):undefined;}
-    if(entry.protectedEntry)continue;
-    const reason=evaluator.decide(entry.area,entry.access,entry.size,entry.expired);
+    const reason=entry.protectedEntry?null:evaluator.decide(entry.area,entry.access,entry.size,entry.expired);
+    if(options.dryRun){
+     if(reason!==null){evicted++;freed+=entry.size;byReason[reason]++;}
+     if(++reviewed%policy.checkEvery===0)await report("evict");
+     continue;
+    }
     if(reason===null)continue;
-    if(options.dryRun){evicted++;freed+=entry.size;byReason[reason]++;continue;}
     await options.beforeEvict?.(entry.path);
     pending.push({entry,reason,view});
     if(pending.length>=policy.checkEvery)await flush();
@@ -255,7 +257,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
    holders=row;evicted+=row.evictedBlobs;freed+=row.freedBytes;used-=row.freedBytes;
   }catch(error){if(signal?.aborted)partial=true;else throw error;}
   if(!partial&&!options.dryRun){await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(used);if(census&&!holders?.evictedBlobs)await writeCasCensusV1(options.root,census);}
-  await options.progress?.({stage:"evict",entries:scanned,usedBytes:used,freedBytes:freed});
+  await options.progress?.({stage:"evict",entries:scanned+reviewed,usedBytes:used,freedBytes:freed});
   return{status:"collected",partial,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
  }finally{await release();}
 }

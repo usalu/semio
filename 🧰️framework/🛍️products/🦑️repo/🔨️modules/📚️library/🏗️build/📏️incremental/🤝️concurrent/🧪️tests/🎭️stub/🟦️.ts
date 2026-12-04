@@ -5,7 +5,7 @@ import {join} from "node:path";
 /** 🎭️ A stand-in for the build CLI of a checkout copy, driven by `stub.json` in the working directory: it takes the real lease module's locks (so waits are real contention between processes), prints the CLI's own progress rows, Bazel's wait line and optionally the lease trace, executes and restores tasks against a content-addressed cache with or without deduplication, and reports what it executed through the task report file. */
 type SpecV1={leases?:{resource:string;mode:"shared"|"exclusive";holdMs:number}[];bazelWaitMs?:number;tasks?:{id:string;inputs:string[];ms:number}[];stdout?:string;counter?:boolean;exit?:number;workMs?:number};
 const root=process.cwd(),config=JSON.parse(readFileSync(join(root,"stub.json"),"utf8")) as {live:string;lease:string;dedupe:boolean;trace?:boolean;commands:Record<string,SpecV1>;default:SpecV1};
-const rest=process.argv.slice(3).filter(argument=>!argument.startsWith("--tool=")),key=rest[0]==="run"?`run:${rest[1]}`:rest.join(" "),spec=config.commands[key]??config.default;
+const rest=process.argv.slice(process.argv.indexOf("--repo")+2).filter(argument=>!argument.startsWith("--tool=")),key=rest[0]==="run"?`run:${rest[1]}`:rest.join(" "),spec=config.commands[key]??config.default;
 const lease=await import(join(config.live,config.lease)) as {acquireResourceLease(options:{directory:string;resource:string;mode:"shared"|"exclusive";signal:AbortSignal;onWait(progress:{resource:string;mode:"shared"|"exclusive";elapsedMs:number}):void}):Promise<{release():void}>};
 if(!config.trace)delete process.env.SEMIO_LEASE_TRACE;
 const controller=new AbortController(),sleep=(milliseconds:number)=>new Promise<void>(accept=>setTimeout(accept,milliseconds));

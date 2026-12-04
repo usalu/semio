@@ -471,7 +471,7 @@ async fn wit_effect_to_kernel(effect: wit_effects::Effect) -> Result<semio_frame
             K::invoke_extension(semio_framework::kernel::RequestId(inner.req), inner.params.extension_id, inner.params.capability, String::from_utf8_lossy(&inner.params.payload).into_owned())
         }
         E::Notify(inner) => K::Notify { message: inner.message },
-        E::ClipboardWrite(inner) => K::ClipboardWrite { fragment: decode_json(&inner.fragment).await.ok_or_else(|| "clipboard-write-effect.fragment failed to decode as JSON ClipboardFragment".to_string())? },
+        E::ClipboardWrite(inner) => K::ClipboardWrite { fragment: semio_plugin_host_wit::conversion::decode_clipboard_pack(&inner.fragment).ok_or_else(|| "clipboard-write-effect.fragment failed to decode as Pack ClipboardFragment".to_string())? },
         E::Navigate(inner) => K::Navigate { uri: inner.uri },
         E::OpenExternalUrl(inner) => K::OpenExternalUrl { url: inner.url },
         E::SetPanel(inner) => K::SetPanel { panel_json: inner.panel_json },

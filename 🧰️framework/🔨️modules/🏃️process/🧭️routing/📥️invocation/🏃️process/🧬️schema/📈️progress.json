@@ -474,8 +474,8 @@
     },
     "dependencyWork": {
       "minimumPublicationMilliseconds": 5000,
-      "maximumPendingRows": 11,
-      "maximumObservationRank": 10,
+      "maximumPendingRows": 12,
+      "maximumObservationRank": 11,
       "maximumCompleted": 9007199254740991,
       "maximumElapsedMilliseconds": 9007199254740991,
       "maximumResourceCharacters": 128,
@@ -559,6 +559,13 @@
           "id": "preservation",
           "family": "preservation",
           "resourcePrefix": "javascript-preserving-source:",
+          "mode": "exclusive",
+          "counter": true
+        },
+        {
+          "id": "preservation-recheck",
+          "family": "preservation",
+          "resourcePrefix": "javascript-rechecking-preservation-source:",
           "mode": "exclusive",
           "counter": true
         }

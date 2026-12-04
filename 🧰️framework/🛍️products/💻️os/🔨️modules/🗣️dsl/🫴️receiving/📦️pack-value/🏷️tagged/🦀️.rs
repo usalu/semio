@@ -32,6 +32,8 @@ type Binding<M> = NativeSourceReceiving<TaggedValue, M, TaggedOrigin>;
 pub struct OriginalTaggedPackValueReceiving<M: SourceReceived<TaggedValue>> {
     wire: OriginalPackValueReceiving<DslValue>,
     binding: Option<Binding<M>>,
+    discriminator: Option<&'static str>,
+    checked_fields: usize,
     output: OwnedSlot<M>,
     took: bool,
     closing: bool,
@@ -54,10 +56,19 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
     pub fn admit(
         source: &[u8], range: (usize, usize), protocol: &'static str, grant: RetainedCloneGrant,
     ) -> RetainedWorkOutcome<Option<(Self, RetainedCloneProgress)>> {
-        let turn = OriginalPackValueReceiving::admit_tagged_key(source, range, protocol, grant);
+        Self::admit_mode(source,range,protocol,None,grant)
+    }
+
+    /// 🎟️ Admits a field-tagged operation whose protocol tag owns the named discriminator.
+    pub fn admit_field(source:&[u8],range:(usize,usize),protocol:&'static str,field:&'static str,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
+        Self::admit_mode(source,range,protocol,Some(field),grant)
+    }
+
+    fn admit_mode(source:&[u8],range:(usize,usize),protocol:&'static str,discriminator:Option<&'static str>,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
+        let turn = OriginalPackValueReceiving::admit_tagged(source, range, protocol, grant);
         RetainedWorkOutcome {
             result: turn.result.map(|ready| ready.map(|(wire, progress)| (
-                Self { wire, binding: None, output: Default::default(), took: false, closing: false, closed: false, failed: false },
+                Self { wire, binding: None, discriminator, checked_fields:0, output: Default::default(), took: false, closing: false, closed: false, failed: false },
                 progress,
             ))),
             work: turn.work,
@@ -67,6 +78,12 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
     fn kind(&self) -> Result<&'static str, ValueError> {
         self.wire.tagged.as_ref().and_then(TaggedPackOperation::selected)
             .ok_or_else(|| ValueError::invariant("tagged Pack operation has no selected variant"))
+    }
+
+    fn body_discriminator(&self)->Result<Option<(&str,&'static str)>,ValueError>{
+        let Some(field)=self.discriminator else{return Ok(None)};
+        let Some(DslValue::Object(fields))=self.wire.value.value.as_ref() else{return Err(invalid("field-tagged Pack payload must be an object"))};
+        Ok(fields.get(self.checked_fields).map(|(name,_)|(name.as_str(),field)))
     }
 
     fn demands_inner(&self, source: &[u8], body: usize) -> Result<RetirementDemand, ValueError> {
@@ -82,6 +99,10 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
         }
         if let Some(binding) = &self.binding {
             return if binding.is_ready() { Ok(metadata::<()>()) } else { binding.demands(&None, body) };
+        }
+        if let Some((name,field))=self.body_discriminator()?{
+            let bytes=if name.len()==field.len(){field.len()}else{0};
+            return Ok(RetirementDemand{copy_bytes:size_of::<usize>()+bytes,depth:1,..Default::default()});
         }
         let length = self.kind()?.len();
         Ok(RetirementDemand { copy_bytes: length, capacity_bytes: length, depth: 1, ..Default::default() })
@@ -104,13 +125,18 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
             }
             native.checkpoint()?;
             perform(effect, 1)?;
+            if let Some((name,field))=self.body_discriminator()?{
+                if name==field{return Err(invalid("field-tagged Pack payload repeats its discriminator").into())}
+                self.checked_fields+=1;
+                return Ok(receipt(demand));
+            }
             let kind = self.kind()?;
             if self.wire.value.value.is_none() {
                 return Err(ValueError::invariant("original Pack payload is absent").into());
             }
             let mut name = String::new();
-            name.try_reserve_exact(kind.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "tagged Pack variant allocation failed"))?;
-            tagged_value_binary::write_case(kind, true, &mut name);
+            name.try_reserve_exact(demand.capacity_bytes).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "tagged Pack variant allocation failed"))?;
+            name.push_str(kind);
             let bytes = name.capacity();
             *effect.actual() = Some(bytes);
             let value = self.wire.value.value.take().expect("original Pack payload checked before allocation");

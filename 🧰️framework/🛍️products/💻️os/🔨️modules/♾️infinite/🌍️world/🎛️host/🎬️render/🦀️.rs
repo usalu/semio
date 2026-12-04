@@ -346,7 +346,7 @@ pub fn render_world_3d(
     if !state.scene.meshes.contains_key(GUMBALL_PLANE_MESH) {
         begin_world_placeholder_mesh(&mut state.session, &mut state.authority, &mut state.retirement, &mut state.scene, GUMBALL_PLANE_MESH, WorldPlaceholderKind::Plane);
     }
-    if !state.selection.selected_ids.is_empty() && state.session.active_utility == "select" && world3d_offers_transform_gumball(&state.session) {
+    if !state.selection.selected_ids.is_empty() && state.selection.interaction_mode != "paint" && world3d_transform_gumball_is_active(&state.session, &state.gumball) {
         append_gumball_geometry(&mut line_vertices, &mut translucent_draws, gpu, &state.selection, &state.gumball, &state.scene, &camera, &state.scene.meshes, &state.scene.mesh_versions);
     }
     let paint_shadow_role = world3d_shadow_role(World3dShadowGeometry::Paint, shadow.enabled);

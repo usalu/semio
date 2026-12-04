@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {fleetDiskLawsV1,fleetFirstTaskV1,fleetHostV1,fleetReadyV1,fleetMemoryLawsV1,fleetOutcomeV1,fleetScenarioIssuesV1,fleetScenariosV1,fleetSchemaV1,fleetTwinV1,fleetWarmV1} from "../🟦️.ts";
-import {runFleetScenarioChildV1} from "../🏃️runner/🟦️.ts";
+import {fleetLiveRunCommandV1,runFleetScenarioChildV1} from "../🏃️runner/🟦️.ts";
 import slo from "../../🎯️slo/🔣️.json" with {type:"json"};
 
 const oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),ajv=new Ajv({strict:false,allErrors:true}),schema=fleetSchemaV1 as unknown as {definitions:Record<string,unknown>};
@@ -69,6 +69,11 @@ test("under forced local pressure a unit completes on another worker, and with t
  expect((await scratchRun("offload-fallback")).values.fallbackMs!).toBeLessThan(60000);
 },300000);
 
+test("fleet scenarios launch the selected public repo",async()=>{
+ const absent=join(tmpdir(),"absent-probe-repo-"+process.pid);
+ await expect(runFleetScenarioChildV1("host-16g",new AbortController().signal,{...process.env,SEMIO_REPO_BINARY:absent})).rejects.toMatchObject({code:"ENOENT"});
+});
+
 test("an unknown scenario and a cancelled run are refused",async()=>{
  await expect(scratchRun("nope")).rejects.toThrow(/Unbekanntes|Unknown/u);
  const controller=new AbortController();controller.abort(Error("stop"));
@@ -96,4 +101,9 @@ test("fleet readiness and the time to the first task equal the Python model, an 
  expect(python("firsttask",fixture.firstTask)).toEqual(fixture.firstTask.map(row=>row.expected));
  for(const row of fixture.badFirstTask)expect(()=>fleetFirstTaskV1(row.lines,row.wallMs)).toThrow(/task|Task/u);
  expect(python("firsttask",fixture.badFirstTask)).toEqual([null]);
+});
+
+test("live fleet build selects the build launcher and workspace",()=>{
+ const [command,args,env]=fleetLiveRunCommandV1("/checkout","project:test",{SEMIO_REPO_BINARY:"chosen-repo",SEMIO_WORKSPACE_ROOT:"/old",REPO_ROOT:"/old"});
+ expect(command).toBe("chosen-repo");expect(args).toEqual(["run","project:test","--tool=nx"]);expect(env.SEMIO_WORKSPACE_ROOT).toBe("/checkout");expect(env.REPO_ROOT).toBe("/checkout");
 });

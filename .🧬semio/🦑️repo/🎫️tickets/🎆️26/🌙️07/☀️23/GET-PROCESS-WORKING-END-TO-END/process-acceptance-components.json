@@ -1,0 +1,37 @@
+[
+  {
+    "pluginId": "process",
+    "directoryName": "🏭️process",
+    "packageName": "semio-hub-process-component",
+    "workspace": "🌎️hub",
+    "manifest": "🧩️compositions/🏭️process/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  },
+  {
+    "pluginId": "process-extension-robotic",
+    "directoryName": "🤖️process-extension-robotic",
+    "packageName": "semio-s-plugin-process-robotic-component",
+    "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic",
+    "manifest": "🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  },
+  {
+    "pluginId": "process-extension-wood",
+    "directoryName": "🪓️process-extension-wood",
+    "packageName": "semio-s-plugin-process-wood-component",
+    "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood",
+    "manifest": "🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  },
+  {
+    "pluginId": "process-extension-concrete",
+    "directoryName": "🏙️process-extension-concrete",
+    "packageName": "semio-s-plugin-process-concrete-component",
+    "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete",
+    "manifest": "🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  },
+  {
+    "pluginId": "process-extension-metal",
+    "directoryName": "🔩️process-extension-metal",
+    "packageName": "semio-s-plugin-process-metal-component",
+    "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal",
+    "manifest": "🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  }
+]

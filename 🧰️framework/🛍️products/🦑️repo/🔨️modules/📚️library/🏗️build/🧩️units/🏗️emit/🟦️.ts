@@ -1,3 +1,4 @@
+import bazelRule from "./⚖️rule/🔣️.json" with {type:"json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {sortedCodePointsV1, type UnitPlanV1, type UnitV1, type UnitsPolicyV1} from "../🕸️graph/🟦️.ts";
 
@@ -45,52 +46,7 @@ export function nxUnitTargetsV1(plan: UnitPlanV1, options: {readonly outputRoot:
 const quote = (value: string): string => JSON.stringify(value);
 const list = (values: readonly string[]): string => values.length ? "[" + values.map(quote).join(", ") + "]" : "[]";
 /** ⚖️ The Starlark rule every unit uses. A unit consumes the `iface.json` of each interface dependency (direct only: the file carries the closure) and the `out.json` files of the whole implementation closure of each implementation dependency, so Bazel's own action cache cuts off at an unchanged interface. `dep_srcs` lists dependency sources for tools that read them (policy `bazel: sources`). */
-export const UNITS_BZL_V1 = `UnitInfo = provider(fields = ["iface", "out", "outs"])
-
-def _unit_impl(ctx):
-    out = ctx.actions.declare_file(ctx.label.name + "/out.json")
-    iface = ctx.actions.declare_file(ctx.label.name + "/iface.json") if ctx.attr.has_interface else None
-    iface_files = [dep[UnitInfo].iface for dep in ctx.attr.iface_deps]
-    impl_outs = depset(transitive = [dep[UnitInfo].outs for dep in ctx.attr.impl_deps])
-    args = ctx.actions.args()
-    args.add_all(["units", "exec", "--spec", ctx.file.spec, "--out", out])
-    if iface:
-        args.add_all(["--iface", iface])
-    args.add_all(iface_files, before_each = "--iface-dep")
-    args.add_all(impl_outs, before_each = "--impl-dep")
-    inputs = depset(
-        ctx.files.srcs + ctx.files.dep_srcs + [ctx.file.spec] + iface_files,
-        transitive = [impl_outs],
-    )
-    ctx.actions.run(
-        executable = ctx.executable.runner,
-        arguments = [args],
-        inputs = inputs,
-        outputs = [out] + ([iface] if iface else []),
-        env = ctx.attr.env,
-        use_default_shell_env = True,
-        mnemonic = "RepoUnit",
-        progress_message = "Unit " + ctx.attr.unit,
-    )
-    all_outs = depset([out], transitive = [dep[UnitInfo].outs for dep in ctx.attr.iface_deps + ctx.attr.impl_deps])
-    return [DefaultInfo(files = depset([out] + ([iface] if iface else []))), UnitInfo(iface = iface if iface else out, out = out, outs = all_outs)]
-
-repo_unit = rule(
-    implementation = _unit_impl,
-    attrs = {
-        "unit": attr.string(mandatory = True),
-        "spec": attr.label(allow_single_file = True, mandatory = True),
-        "srcs": attr.label_list(allow_files = True),
-        "dep_srcs": attr.label_list(allow_files = True),
-        "iface_deps": attr.label_list(providers = [UnitInfo]),
-        "impl_deps": attr.label_list(providers = [UnitInfo]),
-        "has_interface": attr.bool(default = False),
-        "toolchain": attr.string(mandatory = True),
-        "env": attr.string_dict(),
-        "runner": attr.label(allow_single_file = True, executable = True, cfg = "exec", mandatory = True),
-    },
-)
-`;
+export const UNITS_BZL_V1 = bazelRule.source;
 /** 🏗️ Emits a BUILD file text with one `repo_unit` per unit, in dependency order. Sources and inputs are file labels relative to the package (the BUILD file sits at the workspace root). `declared` edges order and select in this model but add no Bazel dependency: they never enter the inputs. A unit marked `SEMIO_BAZEL_INPUTS=sources` in its environment (or, unmarked, whose dependencies have an interface kind with `bazel: sources`) also lists the sources of its whole dependency closure; `extraInputs` adds files a tool needs without keying them (Go: go.mod); `environment` is the process environment of every action (the language of the texts); the unit's own environment travels in its spec. */
 export function bazelUnitsV1(plan: UnitPlanV1, options: {readonly runner: string; readonly load: string; readonly specRoot: string; readonly policy: UnitsPolicyV1; readonly environment?: Readonly<Record<string, string>>; readonly extraInputs?: (unit: UnitV1) => readonly string[]}): string {
   const lines = [`load(${quote(options.load)}, "repo_unit")`, ""], extra = options.extraInputs ?? (() => []);

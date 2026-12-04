@@ -1,0 +1,9 @@
+# Graph worker 87136 heartbeat audit
+
+At 22:31:55 UTC the first-party slice-memory file had an interval report at 22:31:37 for PID 87136. The report itself is fresh even though its recorded phase remains `facts-hold` 2/600; it lists a `script.ts` child PID 87166 and approximately 2054 MiB process RSS. Repo capacity reports the graph host's 7536 MiB grant remains held and the warden calm with no current trigger. A current host hold is not evidenced.
+
+Current reporter source stores the last phase supplied to `noteSliceReportPhaseV1` in the memory receipt; the interval report's new timestamp does not refresh that phase. Consequently the repeated 2/600 is a stale last progress event, not an actual observation that the active step remains two seconds old. A live periodic receipt argues against a continuously blocked event loop but does not identify why phase events stopped or distinguish awaited I/O, an asynchronous child, intermittent computation or another wait. The current source's fact-hold implementation can wait on closure settlement or individual verification, but no sampled evidence selects either as the bottleneck, and the active worker's loaded source is not authenticated by this inspection.
+
+A verified plan answer or exact owned failure/exit, followed by ordinary custody release, remains the distinguishing terminal. No graph operation, process signal or source edit was initiated.
+
+The coordinator sampled the same PID twice. Its reported CPU time advanced from 13:24.80 to 13:52.07 and `ps` continued to report a live, non-stopped process. The exact child argv names Repo’s termination reaper for parent PID 87136. It is not evidence of another build or active fact verifier. The normal CAD launch and strict Stdio watcher remained live behind the graph owner. The managed browser has an independent, fresh-owned activation requirement and verifies the selected CAD component receipt and all published core bytes before browser interaction.

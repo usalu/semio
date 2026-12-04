@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import type {offloadCheckoutTestV1} from "../../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
-import {renderTestFileResultV1,validateTestFileDocumentV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1} from "../../🟦️.ts";
+import {testFileArgumentsV1,renderTestFileResultV1,validateTestFileDocumentV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1} from "../../🟦️.ts";
 import policy from "../../🔣️.json" with {type:"json"};
 import {runTestFileCliV1} from "../../⌨️command/🟦️.ts";
 import {runTestFileRoutesV1} from "../../🏃️run/🟦️.ts";
@@ -135,19 +135,19 @@ test("H44: the live output of a remote file is prefixed with its position and ma
 test("H44: several files of one run go out in parallel up to the width of the port, rows come back in the order of the routes, a width of one or bail keeps them one after the other, and live output reaches stderr as it arrives",async()=>{
  const run=async(parallel:number|undefined,bail=false)=>{
   let active=0,peak=0;
-  const asked:string[]=[],remote:TestFileRemoteV1=Object.assign(async(file:string,_budget:number,call:Parameters<TestFileRemoteV1>[2])=>{
+  const asked:string[]=[],finished:string[]=[],remote:TestFileRemoteV1=Object.assign(async(file:string,_budget:number,call:Parameters<TestFileRemoteV1>[2])=>{
    asked.push(file);active++;peak=Math.max(peak,active);
    call.output?.(`[${call.tag}g1-m0${file.charCodeAt(0)-96}] live ${file}\n`);
-   await new Promise(done=>setTimeout(done,file==="a.ts"?600:300));
-   active--;
+   await new Promise<void>(done=>setImmediate(done));
+   if(file==="a.ts")await new Promise<void>(done=>setImmediate(done));
+   active--;finished.push(file);
    return{kind:"ran",origin:"g1-m0"+(file.charCodeAt(0)-96),seconds:0.1,result:passed(file),output:"tail of "+file+"\n"} as const;
   },parallel===undefined?{}:{parallel});
   const printed:string[]=[],write=process.stderr.write;
   process.stderr.write=((chunk:unknown)=>{printed.push(String(chunk));return true;}) as typeof process.stderr.write;
-  const started=Date.now();
   let result;
   try{result=await runTestFileRoutesV1(root,[route("a.ts"),route("b.ts"),route("c.ts")],{bail,json:false,language:"en"},{remote,notice:()=>{},tables:new Map()});}finally{process.stderr.write=write;}
-  return{result,peak,printed:printed.join(""),asked,elapsed:Date.now()-started};
+  return{result,peak,printed:printed.join(""),asked,finished};
  };
  const wide=await run(3);
  expect(wide.peak).toBe(3);
@@ -156,7 +156,7 @@ test("H44: several files of one run go out in parallel up to the width of the po
  expect(wide.printed).toContain("[3/3 g1-m03] live c.ts\n");
  expect(wide.printed.endsWith("tail of c.ts\n")).toBe(true);
  expect(wide.printed.indexOf("tail of a.ts")).toBeLessThan(wide.printed.indexOf("tail of b.ts"));
- expect(wide.elapsed,"three files of 600/300/300 ms in parallel take about the longest, not the sum (1200 ms one after the other)").toBeLessThan(1000);
+ expect(wide.finished).toEqual(["b.ts","c.ts","a.ts"]);
  const narrow=await run(2);
  expect(narrow.peak).toBe(2);
  expect(narrow.result.files.map(row=>row.file)).toEqual(["a.ts","b.ts","c.ts"]);
@@ -221,12 +221,29 @@ test("cargo test-file funding extends the compiler route and keeps other test ce
  }finally{oracle.close();}
 });
 
-test("cargo test-file funding reaches the remote offer with the running slack",async()=>{
+test("cargo test-file funding offers preparation, test execution and running slack",async()=>{
  const cargo=route("native.rs","cargo:fixture",{mode:"cargo",runner:"cargo-test",environment:"native",budgetMs:3_600_000});
  const rules={...policy,native:{...policy.native,cargo:{...policy.native.cargo,maximumFundedMs:cargo.budgetMs}}};
  const calls:number[]=[];
  const remote:TestFileRemoteV1=async(file,budget)=>{calls.push(budget);return{kind:"ran",origin:"g1-test",seconds:1,result:passed(file,cargo.suite),output:""};};
  const result=await runTestFileRoutesV1(root,[cargo],{bail:false,json:true,language:"en"},{remote,policy:rules,notice:()=>{},tables:new Map()});
- expect(calls).toEqual([cargo.budgetMs+policy.elapsedSlackMs]);
+ expect(calls).toEqual([rules.native.cargo.maximumFundedMs+cargo.budgetMs+rules.elapsedSlackMs]);
  expect(result.status).toBe("passed");
 });
+
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import remoteOnlyCases from "./📡️remote-only.json" with {type:"json"};
+test("remote-only never enters local execution on no worker, capacity or lost response",async()=>{expect(new Ajv().validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",minItems:1}},additionalProperties:false},remoteOnlyCases)).toBe(true);const db=new Database(":memory:");try{db.exec("create table cases(id text,failed integer)");for(const item of remoteOnlyCases.cases){db.query("insert into cases values(?,?)").run(item.id,Number(item.failed));let local=0;const remote:TestFileRemoteV1=async file=>{if(item.kind==="throw")throw Error(item.reason);if(item.kind==="ran")return{kind:"ran",origin:"worker",seconds:1,result:passed(file),output:""};return{kind:"local",reason:item.reason,detail:"",attempted:item.attempted};};const result=await runTestFileRoutesV1(root,[route("a.ts","one"),route("a.ts","two")],{bail:false,json:true,language:"en",remoteOnly:true},{remote,notice:()=>{},tables:new Map(),ensureWarden:()=>{local++;},capacity:async()=>{local++;throw Error("local capacity must not run");}});expect(local,item.id).toBe(0);expect(result.status,item.id).toBe((db.query("select failed from cases where id=?").get(item.id) as {failed:number}).failed?"failed":"passed");expect(validateTestFileDocumentV1("Result",result),item.id).toEqual([]);if(item.failed)expect(result.files[0]?.error).toContain(item.kind==="throw"?"lost response":item.reason);}}finally{db.close();}});
+
+test("remote-only is an explicit closed test-file option",()=>{expect(testFileArgumentsV1(["--remote-only","--","a.rs"]).remoteOnly).toBe(true);expect(testFileArgumentsV1(["a.rs"]).remoteOnly).toBeUndefined();expect(()=>testFileArgumentsV1(["--remote-only=maybe","a.rs"])).toThrow();});
+
+test("remote-only CLI returns a structured refusal without local capacity",async()=>{const file="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/🟦️.ts",lines:string[]=[];let local=0;const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-idle-machine",detail:"",attempted:false});const code=await runTestFileCliV1(root,["--remote-only","--json",file],{...process.env,SEMIO_LANGUAGE:"en"},line=>lines.push(line),{notice:()=>{},run:{remote,ensureWarden:()=>{local++;},capacity:async()=>{local++;throw Error("local capacity must not run");}}});expect(code).toBe(1);expect(local).toBe(0);const result=JSON.parse(lines.join("\n")) as TestFileResultV1;expect(validateTestFileDocumentV1("Result",result)).toEqual([]);expect(result.files[0]?.status).toBe("failed");expect(result.files[0]?.error).toContain("no-idle-machine");});
+
+test("remote-only fails closed without a remote port or eligible route",async()=>{let local=0;for(const selected of [route("a.ts"),route("b.ts",undefined,{runsOnHost:false})]){const result=await runTestFileRoutesV1(root,[selected],{bail:false,json:true,language:"en",remoteOnly:true},{notice:()=>{},tables:new Map(),ensureWarden:()=>{local++;}});expect(result.status).toBe("failed");expect(result.files[0]?.error).toContain(selected.runsOnHost?"remote-port-unavailable":"route-not-runnable");expect(validateTestFileDocumentV1("Result",result)).toEqual([]);}expect(local).toBe(0);});
+
+test("remote-only parallel offers never fall through on lost or refused workers",async()=>{let local=0;const remote:TestFileRemoteV1=Object.assign(async(file:string)=>{if(file==="b.ts")throw Error("transport lost");return {kind:"local",reason:"no-idle-machine",detail:"",attempted:false} as const;},{parallel:3});const result=await runTestFileRoutesV1(root,[route("a.ts"),route("b.ts"),route("c.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{remote,notice:()=>{},tables:new Map(),ensureWarden:()=>{local++;},capacity:async()=>{local++;throw Error("local capacity must not run");}});expect(local).toBe(0);expect(result.status).toBe("failed");expect(result.files.map(row=>row.status)).toEqual(["failed","failed","failed"]);expect(result.files.find(row=>row.file==="b.ts")?.error).toContain("transport lost");expect(validateTestFileDocumentV1("Result",result)).toEqual([]);});
+
+test("forced remote offer is attempted even when the local host admits work",async()=>{let calls=0;const offload=(async()=>{calls++;return{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always"},{host:async()=>"admit",idle:async()=>1,offload}))!;expect(await remote("a.ts",1000,input())).toMatchObject({kind:"local",attempted:true});expect(calls).toBe(1);});
+
+test("remote-only never provisions local declared tools after worker refusal",async()=>{const rules={...policy,needs:{...policy.needs,files:[{file:"n.ts",managed:["cargo-nextest"],system:["hdiutil"]}]}} as unknown as TestFilePolicyV1;let calls=0;const needs={platform:"darwin" as const,present:async()=>{calls++;return[];},provision:async()=>{calls++;},system:async()=>{calls++;return false;},condition:async()=>{calls++;return false;}};const remote:TestFileRemoteV1=async()=>({kind:"local",reason:"no-capable-worker",detail:"",attempted:true});const result=await runTestFileRoutesV1(root,[route("n.ts")],{bail:false,json:true,language:"en",remoteOnly:true},{policy:rules,remote,needs,notice:()=>{},tables:new Map()});expect(result.status).toBe("failed");expect(calls).toBe(0);});

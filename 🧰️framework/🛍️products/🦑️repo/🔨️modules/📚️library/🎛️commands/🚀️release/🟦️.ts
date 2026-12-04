@@ -33,8 +33,17 @@ export class PublishScript extends Script {
 //#endregion 🔖️PublishScript
 
 //#region 🔖️ComponentsScript
-/** 🧩️ `components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser]` writes the committed semantic descriptor
- * pairs from freshly built bytes (`describe --write`; shipped bytes through one build driver run); `components iterate <plugin-id> [--snapshot-sources]` is the single-plugin `prototype`
+export function parseComponentIterationV1(args: string[]): { pluginId: string; snapshotSources?: true | string } | undefined {
+  const [pluginId, flag, source] = args;
+  if (!pluginId || pluginId.startsWith("-")) return;
+  if (args.length === 1) return { pluginId };
+  if (args.length === 2 && flag === "--snapshot-sources") return { pluginId, snapshotSources: true };
+  if (args.length === 3 && flag === "--source-snapshot" && source?.trim() && !source.startsWith("-")) return { pluginId, snapshotSources: source };
+  return undefined;
+}
+
+/** 🧩️ `components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>]` writes the committed semantic descriptor
+ * pairs from freshly built bytes (`describe --write`; shipped bytes through one build driver run); `components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>]` is the single-plugin `prototype`
  * browser loop; `components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…>` proves a semantic descriptor is
  * equal under both profiles. Every subcommand is cancellable (SIGINT/SIGTERM).
  * `--facet model|browser` (default `model`) selects the facet the describe stage builds.
@@ -42,10 +51,9 @@ export class PublishScript extends Script {
 export class ComponentsScript extends Script {
   async run(segments: string[]): Promise<void> {
     const [subcommand, ...rest] = segments;
-    const snapshotSources = rest.length === 2 && rest[1] === "--snapshot-sources" ? true : undefined;
-    const validIteration = subcommand === "iterate" && rest[0] && !rest[0].startsWith("-") && (rest.length === 1 || snapshotSources);
-    if (subcommand !== "describe" && subcommand !== "profile-independence" && !validIteration) {
-      throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] | components iterate <plugin-id> [--snapshot-sources] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…>");
+    const iteration = subcommand === "iterate" ? parseComponentIterationV1(rest) : undefined;
+    if (subcommand !== "describe" && subcommand !== "profile-independence" && !iteration) {
+      throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]");
     }
     const [{ withRepositoryCompilerRuntimeEntriesV1 }, { readNativeCallerAuthorityV1 }] = await Promise.all([
       import("../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"),
@@ -66,7 +74,7 @@ export class ComponentsScript extends Script {
         return describeComponentsV1(this.repoRoot, invocation, rest, control, network);
       }
       const { iterateComponentV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/📦️materialization/🟦️.ts");
-      return iterateComponentV1(this.repoRoot, invocation, rest[0]!, control, network, snapshotSources);
+      return iterateComponentV1(this.repoRoot, invocation, iteration!.pluginId, control, network, iteration!.snapshotSources);
     });
   }
 }

@@ -1,5 +1,5 @@
 import {existsSync,readFileSync} from "node:fs";
-import {dirname,isAbsolute,posix as unix,relative,resolve,sep} from "node:path";
+import {isAbsolute,posix as unix,relative,resolve,sep} from "node:path";
 import {compileGlobV1} from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/🌐️glob/🟦️.ts";
 import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
@@ -9,8 +9,8 @@ import {cachedTestFileVitestLoadV1} from "./🧠️selection-cache/🟦️.ts";
 /** 🧪️ The Vitest configuration that owns a file: the project directory (checkout-relative) and the declared config module below it (project-relative) and the environment the config runs its files in.
  * @see ../🧬️schema/🔣️.json */
 export type TestFileVitestOwnerV1=Readonly<{root:string;config:string;environment:TestFileEnvironmentV1}>;
-/** 📥️ What a Vitest config selects: the root its patterns resolve against (checkout-relative) its `test.include` and `test.exclude` globs and its environment (a browser provider is `browser`, jsdom and happy-dom are `dom`, any other is `node`). */
-export type TestFileVitestSelectionV1=Readonly<{root:string;include:readonly string[];exclude:readonly string[];environment:TestFileEnvironmentV1}>;
+/** 📥️ Checkout-relative search directory, regular and in-source include patterns, exclusions, and the environment selected by the Vitest configuration. */
+export type TestFileVitestSelectionV1=Readonly<{root:string;include:readonly string[];includeSource?:readonly string[];exclude:readonly string[];environment:TestFileEnvironmentV1}>;
 /** 🎛️ How a declared config is read; tests replace it. */
 export type TestFileVitestLoadV1=(checkout:string,project:string,config:string)=>Promise<TestFileVitestSelectionV1>;
 
@@ -35,24 +35,42 @@ export function testFileVitestDeclarationsV1(root:string,file:string,rules:Pick<
  return Object.freeze(found);
 }
 
-/** 🧮️ Tells whether a Vitest selection includes a checkout-relative file: its path from the selection root (which may climb out of it, as the patterns of a config beside the module tree do) matches an include glob and no exclude glob. */
-export function testFileVitestSelectsV1(selection:TestFileVitestSelectionV1,file:string):boolean{
- const inside=unix.relative(selection.root,file),matches=(patterns:readonly string[])=>patterns.some(pattern=>compileGlobV1(unix.normalize(pattern)).match(inside));
- return inside!==""&&!isAbsolute(inside)&&matches(selection.include)&&!matches(selection.exclude);
+/** 🧩️ Maps optional literal extension groups in Vitest globs to portable brace alternatives. */
+function selectionGlob(pattern:string):string{
+ return pattern.replace(/\\[\s\S]|\[(?:\\[\s\S]|[^\]\\])*\]|\?\(([\w-]+(?:\|[\w-]+)*)\)/gu,(token:string,alternatives?:string)=>alternatives===undefined?token:"{,"+alternatives.replaceAll("|",",")+"}");
 }
 
-/** 📥️ Loads a declared config natively under the project's Vitest policy, resolved the way Vitest resolves it (a config function is called in test mode), and reads what it selects. */
-export const loadTestFileVitestSelectionV1:TestFileVitestLoadV1=async(checkout,project,config)=>{
+/** 🧮️ Tells whether a Vitest selection includes a checkout-relative file: its path from the selection root (which may climb out of it, as the patterns of a config beside the module tree do) matches an include glob and no exclude glob. */
+export function testFileVitestSelectsV1(selection:TestFileVitestSelectionV1,file:string,source?:()=>string):boolean{
+ const inside=unix.relative(selection.root,file),parents=/^(?:\.\.\/)+/u.exec(inside)?.[0]??"";
+ const matches=(patterns:readonly string[])=>patterns.some(raw=>{
+  const pattern=unix.normalize(raw);
+  return pattern.startsWith(parents)&&compileGlobV1(selectionGlob(pattern)).match(inside);
+ });
+ return inside!==""&&!isAbsolute(inside)&&!matches(selection.exclude)&&(matches(selection.include)||(matches(selection.includeSource??[])&&source?.().includes("import.meta.vitest")===true));
+}
+
+const evaluateSelection:TestFileVitestLoadV1=async(checkout,project,config)=>{
  const {repositoryVitestPolicyV1}=await import("../../../🏃️process/📋️context/🔣️policy/🟦️.ts"),directory=resolve(checkout,project),path=resolve(directory,config),previous=process.env.SEMIO_VITEST_POLICY,previousLevel=process.env.SEMIO_TEST_LEVEL;
  process.env.SEMIO_VITEST_POLICY=JSON.stringify(repositoryVitestPolicyV1(directory));process.env.SEMIO_TEST_LEVEL??="long";
  try{
-  const {loadConfigFromFile}=await import("vite"),loaded=await loadConfigFromFile({command:"serve",mode:"test",isSsrBuild:false,isPreview:false},path,directory,"silent",undefined,"native");
+  const {loadConfigFromFile}=await import("vite"),loaded=await loadConfigFromFile({command:"serve",mode:"test",isSsrBuild:false,isPreview:false},path,directory,"silent",undefined,"runner");
   if(loaded===null)throw Error("Vitest configuration was not loaded");
-  const resolved=loaded.config as {root?:string;test?:{root?:string;include?:readonly string[];includeSource?:readonly string[];exclude?:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
-  const selectionRoot=resolve(directory,resolved.test?.root??resolved.root??dirname(path));
+  const resolved=loaded.config as {root?:string;test?:{root?:string;dir?:string;include?:readonly string[];includeSource?:readonly string[];exclude?:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
+  const defaults=resolved.test?.include===undefined||resolved.test?.exclude===undefined?(await import("vitest/config")).configDefaults:undefined;
+  const selectionRoot=resolve(directory,resolved.test?.dir??resolved.test?.root??resolved.root??".");
   const patterns=(values:readonly string[])=>Object.freeze(values.map(value=>posix(isAbsolute(value)?relative(selectionRoot,value):value)));
-  return Object.freeze({root:posix(relative(checkout,selectionRoot)),include:patterns([...(resolved.test?.include??[]),...(resolved.test?.includeSource??[])]),exclude:patterns(resolved.test?.exclude??[]),environment:resolved.test?.browser?.enabled===true?"browser":resolved.test?.environment==="jsdom"||resolved.test?.environment==="happy-dom"?"dom":"node"});
+  return Object.freeze({root:posix(relative(checkout,selectionRoot)),include:patterns(resolved.test?.include??defaults?.include??[]),includeSource:patterns(resolved.test?.includeSource??[]),exclude:patterns(resolved.test?.exclude??defaults?.exclude??[]),environment:resolved.test?.browser?.enabled===true?"browser":resolved.test?.environment==="jsdom"||resolved.test?.environment==="happy-dom"?"dom":"node"});
  }finally{if(previous===undefined)delete process.env.SEMIO_VITEST_POLICY;else process.env.SEMIO_VITEST_POLICY=previous;if(previousLevel===undefined)delete process.env.SEMIO_TEST_LEVEL;else process.env.SEMIO_TEST_LEVEL=previousLevel;}
+};
+
+let policyRestored:Promise<void>=Promise.resolve();
+
+/** 📥️ Evaluates a fresh config under its project's process environment, restoring it before the next request. */
+export const loadTestFileVitestSelectionV1:TestFileVitestLoadV1=(checkout,project,config)=>{
+ const selection=policyRestored.then(()=>evaluateSelection(checkout,project,config));
+ policyRestored=selection.then(()=>{},()=>{});
+ return selection;
 };
 
 /** 🧭️ Finds, for each file, the Vitest config of its nearest project that includes it, reading only that project's file and its declared configs (never the project graph; a config is loaded natively only when it or a file it imports changed, see `cachedTestFileVitestLoadV1`): a file no declared config includes has no owner and routes as before.
@@ -62,11 +80,12 @@ export async function readTestFileVitestOwnersV1(root:string,files:readonly stri
  const sources=rules.runners.find(runner=>runner.id===rules.vitest.id)?.extensions??[];
  for(const file of files){
   if(!sources.some(extension=>file.endsWith(extension)))continue;
+  let source:string|undefined;
   search:for(const declaration of testFileVitestDeclarationsV1(root,file,rules))for(const config of declaration.configs){
    if(!existsSync(resolve(root,declaration.project,config)))throw refuseTestFileV1("invalid","vitest.config-missing",{project:declaration.project,config});
    const key=declaration.project+"\0"+config;
    if(!selections.has(key))selections.set(key,load(root,declaration.project,config).catch((error:unknown)=>{throw refuseTestFileV1("invalid","vitest.config-invalid",{project:declaration.project,config,reason:String(error instanceof Error?error.message:error).split("\n",1)[0]!.slice(0,400)});}));
-   const selection=await selections.get(key)!;if(testFileVitestSelectsV1(selection,file)){owners.set(file,Object.freeze({root:declaration.project,config,environment:selection.environment}));break search;}
+   const selection=await selections.get(key)!;if(testFileVitestSelectsV1(selection,file,()=>source??=readFileSync(resolve(root,file),"utf8"))){owners.set(file,Object.freeze({root:declaration.project,config,environment:selection.environment}));break search;}
   }
  }
  return owners;

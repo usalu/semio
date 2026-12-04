@@ -1,0 +1,20 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "output",
+      "refuse"
+    ],
+    "properties": {
+      "output": {
+        "type": "string"
+      },
+      "refuse": {
+        "type": "boolean"
+      }
+    }
+  }
+}

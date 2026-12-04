@@ -132,11 +132,11 @@
     },
     "builtin-read-coverage-refused": {
      "en": {
-      "refusal": "Closed compiler builtin-read import coverage refused: the rewrite did not count every built-in import",
+      "refusal": "Closed compiler builtin-read import coverage refused: {importer} has {expected} built-in imports and the rewrite identified {found}",
       "fix": "Fix: import fs, fs/promises and module with literal specifiers in the captured source."
      },
      "de": {
-      "refusal": "Geschlossene Abdeckung der Built-in-Leseimporte verweigert: die Umschreibung hat nicht jeden Built-in-Import gezählt",
+      "refusal": "Geschlossene Abdeckung der Built-in-Leseimporte verweigert: {importer} enthält {expected} Built-in-Importe und die Umschreibung erkannte {found}",
       "fix": "Behebung: Importiere fs, fs/promises und module in der erfassten Quelle mit literalen Specifiern."
      }
     },

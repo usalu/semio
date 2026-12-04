@@ -4,6 +4,7 @@ import type { Browser } from "playwright";
 import { basename, join } from "node:path";
 import { writeFile } from "node:fs/promises";
 import { writeFileSync } from "node:fs";
+import { predecessorPageInstance, retiredPredecessor } from "./retirement-proof.ts";
 
 /** 📑️ Document-level action sweep (port 6260): every document action through the Actions rail with visible diff, undo, redo, Save, third-party oracle and reopen; invalid inputs in en and de; Object pane inline fields. Evidence under `🗑️generated/<PDF_JOURNEY_OUT>`; oracle checks live in `oracle-document.py`.
  * @see ./🧭️sweep-document.md */
@@ -27,24 +28,60 @@ async function openFile(pane: Pane, path: string, tries = 3) {
 const settle = (pane: Pane, ms = 1500) => pane.page.waitForTimeout(ms);
 const shown = (change: { added: string[]; removed: string[] }) => [...change.added.map(line => `+ ${line}`), ...change.removed.map(line => `- ${line}`)];
 
+type History = { cursor: number; canUndo: boolean; canRedo: boolean; actionIds: string[]; undoLabel: string | null; redoLabel: string | null };
+const history = (pane: Pane) => pane.page.locator("[data-history-json]").evaluate(element => JSON.parse(element.getAttribute("data-history-json")!) as History);
+
+async function observe<T>(pane: Pane, read: () => Promise<T>, matches: (value: T) => boolean) {
+  const deadline = Date.now() + 10_000;
+  let value = await read();
+  while (!matches(value) && Date.now() < deadline) {
+    await settle(pane, 100);
+    value = await read();
+  }
+  return value;
+}
+
+async function editCursor(pane: Pane, before: History, action: string, id: string) {
+  const matches = (current: History) => current.cursor > before.cursor && current.canUndo && !current.canRedo && current.actionIds.findLast(actionId => !actionId.startsWith("shell.")) === id;
+  const applied = await observe(pane, () => history(pane), matches);
+  if (!matches(applied)) throw new Error(`${action} did not publish ${id}: ${JSON.stringify({ before, applied })}`);
+  return applied;
+}
+
+async function moveCursor(pane: Pane, direction: "undo" | "redo", action: string, final = false) {
+  const before = await history(pane);
+  const enabled = direction === "undo" ? before.canUndo : before.canRedo;
+  if (!enabled) throw new Error(`${direction} ${action} is unavailable: ${JSON.stringify(before)}`);
+  const pressed = await pane.press(direction, true);
+  const matches = (current: History) => current.cursor > before.cursor &&
+    current.actionIds.findLast(actionId => !actionId.startsWith("shell.")) === direction &&
+    (direction === "undo" ? current.canRedo && (!final || !current.canUndo) : current.canUndo && (!final || !current.canRedo));
+  const after = await observe(pane, () => history(pane), matches);
+  if (!matches(after)) throw new Error(`${direction} ${action} did not publish its history move: ${JSON.stringify({ pressed, before, after })}`);
+  return { pressed, before, after };
+}
+
 async function cycle(pane: Pane, language: string, item: Case) {
   const before = await snap(pane);
+  const initial = await history(pane);
   const result = await pane.act(item.id, item.args);
-  await settle(pane);
-  const applied = await snap(pane);
+  const committed = await editCursor(pane, initial, item.feature, item.id);
+  const hasChange = (current: string[]) => {
+    const changes = shown(delta(before, current));
+    return item.hidden === true || changes.some(line => item.visible === undefined || item.visible.test(line));
+  };
+  const applied = await observe(pane, () => snap(pane), hasChange);
   const change = delta(before, applied);
-  await pane.press("undo");
-  await settle(pane);
-  const undone = await snap(pane);
+  const undo = await moveCursor(pane, "undo", item.feature, !initial.canUndo);
+  const undone = await observe(pane, () => snap(pane), current => shown(delta(before, current)).length === 0);
   const undoGap = delta(before, undone);
-  await pane.press("redo");
-  await settle(pane);
-  const redone = await snap(pane);
+  const redo = await moveCursor(pane, "redo", item.feature, true);
+  const redone = await observe(pane, () => snap(pane), current => shown(delta(applied, current)).length === 0);
   const redoGap = delta(applied, redone);
-  const visible = item.hidden === true || (item.visible === undefined ? shown(change).length > 0 : shown(change).some(line => item.visible!.test(line)));
+  const visible = hasChange(applied);
   const undoOk = undoGap.added.length === 0 && undoGap.removed.length === 0;
   const redoOk = redoGap.added.length === 0 && redoGap.removed.length === 0;
-  verdicts.push({ step: `${language}: ${item.feature}: applies visibly, undo reverts, redo reapplies`, pass: visible && undoOk && redoOk && !result.covered, evidence: { id: item.id, args: item.args, noUiReadback: item.hidden === true && shown(change).length === 0, change: shown(change).slice(0, 12), undoGap: shown(undoGap).slice(0, 8), redoGap: shown(redoGap).slice(0, 8), alerts: result.alerts.slice(0, 4), notices: result.notices.slice(-2) } });
+  verdicts.push({ step: `${language}: ${item.feature}: applies visibly, undo reverts, redo reapplies`, pass: visible && undoOk && redoOk && !result.covered, evidence: { id: item.id, args: item.args, history: { initial, committed, undo, redo }, noUiReadback: item.hidden === true && shown(change).length === 0, change: shown(change).slice(0, 12), undoGap: shown(undoGap).slice(0, 8), redoGap: shown(redoGap).slice(0, 8), alerts: result.alerts.slice(0, 4), notices: result.notices.slice(-2) } });
 }
 
 const baseline: Checks = { info: { title: "Doc Fixture", author: "Sweep", subject: "Document level", keywords: "pdf,sweep" }, lang: null, layout: null, mode: "UseAttachments", toc: [[1, "Start", 1], [1, "Middle", 2], [2, "End", 3]], markinfo: null, xmp: null, viewer: { FitWindow: null, NumCopies: null, PrintPageRange: null, Direction: null }, openaction: null, dests: { "chapter-two": 2 }, embedded: { "attached.txt": "embedded file body" }, outputintents: null, pages: 3, text: { 0: "Doc Fixture Page One", 1: "Doc Fixture Page Two", 2: "Doc Fixture Page Three" } };
@@ -157,13 +194,11 @@ async function docA(browser: Browser, code: "en" | "de") {
     const file = await saved(pane, code, `${code}-docA`, final);
     console.log(`[docA-${code}] final result ${file.ok ? "passed" : "failed"}`);
     console.log(`[docA-${code}] all-undone start count=${items.length}`);
-    for (let step = 0; step < items.length; step++) { await pane.press("undo"); await settle(pane, 500); }
-    await settle(pane);
+    for (const [step, item] of [...items.entries()].reverse()) await moveCursor(pane, "undo", item.feature, step === 0);
     const undone = await saved(pane, code, `${code}-docA-all-undone`, unwind(items));
     console.log(`[docA-${code}] all-undone result ${undone.ok ? "passed" : "failed"}`);
     console.log(`[docA-${code}] all-redone start count=${items.length}`);
-    for (let step = 0; step < items.length; step++) { await pane.press("redo"); await settle(pane, 500); }
-    await settle(pane);
+    for (const [step, item] of items.entries()) await moveCursor(pane, "redo", item.feature, step === items.length - 1);
     const redone = await saved(pane, code, `${code}-docA-all-redone`, final);
     console.log(`[docA-${code}] all-redone result ${redone.ok ? "passed" : "failed"}`);
     console.log(`[docA-${code}] reopen start`);
@@ -228,22 +263,22 @@ async function invalid(browser: Browser, code: "en" | "de") {
   } finally { await pane.context.close(); }
 }
 
-const inline: { feature: string; slug: string; value: string; visible: string; after: Checks }[] = [
-  { feature: "Object pane Page layout", slug: "pdf-doc-layout", value: "oneColumn", visible: "oneColumn", after: { layout: "OneColumn" } },
-  { feature: "Object pane Page mode", slug: "pdf-doc-mode", value: "useThumbs", visible: "useThumbs", after: { mode: "UseThumbs" } },
-  { feature: "Object pane XMP metadata", slug: "pdf-doc-metadata", value: xmp, visible: "Swept XMP", after: { xmp: "Swept XMP" } },
-  { feature: "Object pane Tagged", slug: "pdf-doc-marked", value: "1", visible: "1", after: { markinfo: { Marked: true, UserProperties: false, Suspects: false } } },
-  { feature: "Object pane permanent document id", slug: "pdf-doc-id-permanent", value: "inlineA", visible: "inlineA", after: {} },
-  { feature: "Object pane changing document id", slug: "pdf-doc-id-changing", value: "inlineB", visible: "inlineB", after: { docid: ["inlineA", "inlineB"] } },
-  { feature: "Object pane Open action link address", slug: "pdf-doc-open-link", value: "https://example.org/inline", visible: "https://example.org/inline", after: { openaction: { kind: "uri", uri: "https://example.org/inline" } } },
-  { feature: "Object pane Add bookmark", slug: "pdf-page-bookmark", value: "Inline Bookmark", visible: "", after: { toc: [[1, "Start", 1], [1, "Middle", 2], [2, "End", 3], [1, "Inline Bookmark", 1]] } },
-  { feature: "Object pane Named destination", slug: "pdf-page-destination", value: "inline-dest", visible: "", after: { dests: { "chapter-two": 2, "inline-dest": 1 } } },
-  { feature: "Object pane Page label prefix", slug: "pdf-page-label-prefix", value: "P-", visible: "P-", after: { labels: [{ startpage: 0, prefix: "P-" }] } },
-  { feature: "Object pane Catalog entry add", slug: "pdf-entry-catalog-add", value: "InlineC=Yes", visible: "InlineC", after: { catalog: { InlineC: "/Yes" } } },
-  { feature: "Object pane Trailer entry add", slug: "pdf-entry-trailer-add", value: "InlineT=Yes", visible: "InlineT", after: { trailer: { InlineT: "/Yes" } } },
-  { feature: "Object pane Info entry add", slug: "pdf-entry-info-add", value: "InlineI=Yes", visible: "InlineI", after: { infoextra: { InlineI: "/Yes" } } },
-  { feature: "Object pane Viewer entry add", slug: "pdf-entry-viewer-add", value: "InlineV=Yes", visible: "", after: { viewer: { InlineV: "/Yes" } } },
-  { feature: "Text layer Language", slug: "pdf-page-language", value: "fr-CH", visible: "fr-CH", after: { lang: "fr-CH" } },
+const inline: { feature: string; slug: string; id: string; value: string; visible: string; after: Checks }[] = [
+  { feature: "Object pane Page layout", slug: "pdf-doc-layout", id: "set-page-layout", value: "oneColumn", visible: "oneColumn", after: { layout: "OneColumn" } },
+  { feature: "Object pane Page mode", slug: "pdf-doc-mode", id: "set-page-mode", value: "useThumbs", visible: "useThumbs", after: { mode: "UseThumbs" } },
+  { feature: "Object pane XMP metadata", slug: "pdf-doc-metadata", id: "set-metadata", value: xmp, visible: "Swept XMP", after: { xmp: "Swept XMP" } },
+  { feature: "Object pane Tagged", slug: "pdf-doc-marked", id: "set-mark-info", value: "1", visible: "1", after: { markinfo: { Marked: true, UserProperties: false, Suspects: false } } },
+  { feature: "Object pane permanent document id", slug: "pdf-doc-id-permanent", id: "set-document-id", value: "inlineA", visible: "inlineA", after: {} },
+  { feature: "Object pane changing document id", slug: "pdf-doc-id-changing", id: "set-document-id", value: "inlineB", visible: "inlineB", after: { docid: ["inlineA", "inlineB"] } },
+  { feature: "Object pane Open action link address", slug: "pdf-doc-open-link", id: "set-open-action", value: "https://example.org/inline", visible: "https://example.org/inline", after: { openaction: { kind: "uri", uri: "https://example.org/inline" } } },
+  { feature: "Object pane Add bookmark", slug: "pdf-page-bookmark", id: "set-outline", value: "Inline Bookmark", visible: "", after: { toc: [[1, "Start", 1], [1, "Middle", 2], [2, "End", 3], [1, "Inline Bookmark", 1]] } },
+  { feature: "Object pane Named destination", slug: "pdf-page-destination", id: "set-named-destination", value: "inline-dest", visible: "", after: { dests: { "chapter-two": 2, "inline-dest": 1 } } },
+  { feature: "Object pane Page label prefix", slug: "pdf-page-label-prefix", id: "set-page-label", value: "P-", visible: "P-", after: { labels: [{ startpage: 0, prefix: "P-" }] } },
+  { feature: "Object pane Catalog entry add", slug: "pdf-entry-catalog-add", id: "set-entry", value: "InlineC=Yes", visible: "InlineC", after: { catalog: { InlineC: "/Yes" } } },
+  { feature: "Object pane Trailer entry add", slug: "pdf-entry-trailer-add", id: "set-entry", value: "InlineT=Yes", visible: "InlineT", after: { trailer: { InlineT: "/Yes" } } },
+  { feature: "Object pane Info entry add", slug: "pdf-entry-info-add", id: "set-entry", value: "InlineI=Yes", visible: "InlineI", after: { infoextra: { InlineI: "/Yes" } } },
+  { feature: "Object pane Viewer entry add", slug: "pdf-entry-viewer-add", id: "set-entry", value: "InlineV=Yes", visible: "", after: { viewer: { InlineV: "/Yes" } } },
+  { feature: "Text layer Language", slug: "pdf-page-language", id: "set-language", value: "fr-CH", visible: "fr-CH", after: { lang: "fr-CH" } },
 ];
 
 async function inlineFields(browser: Browser, code: "en" | "de") {
@@ -253,26 +288,31 @@ async function inlineFields(browser: Browser, code: "en" | "de") {
     verdicts.push({ step: `${code}: open doc.pdf for inline fields`, pass: opened.notice.startsWith("shell.documentTransfer.file-opened|"), evidence: { ...opened, flakes } });
     await settle(pane, 3000);
     const merged: Checks = { pages: 3, text: baseline.text };
+    const fieldValue = (id: string) => pane.page.locator(`[id$="/${id}"]`).first().inputValue();
+    let lastEdit: { before: History; after: History; slug: string; previous: string; value: string } | undefined;
     for (const item of inline) {
       const input = pane.page.locator(`[id$="/${item.slug}"]`).first();
       await input.waitFor({ state: "visible", timeout: 20_000 });
       const before = await snap(pane);
+      const initial = await history(pane);
+      const previous = await input.inputValue();
       await input.fill(item.value);
       await input.press("Enter");
-      await settle(pane, 1500);
-      const after = await snap(pane);
-      const change = shown(delta(before, after));
-      const field = await input.inputValue().catch(() => "");
-      const pass = item.visible === "" ? true : field.includes(item.visible) || change.some(line => line.includes(item.visible));
-      verdicts.push({ step: `${code}: ${item.feature} commits on Enter and shows the value`, pass, evidence: { value: item.value.slice(0, 60), field: field.slice(0, 60), change: change.slice(0, 4), noUiReadback: item.visible === "" } });
+      const committed = await editCursor(pane, initial, item.feature, item.id);
+      const readback = async () => ({ field: await input.inputValue(), dirty: await input.getAttribute("data-draft-dirty"), change: shown(delta(before, await snap(pane))) });
+      const showsEdit = ({ field, dirty, change }: Awaited<ReturnType<typeof readback>>) => dirty !== "true" && (item.visible === "" || field.includes(item.visible) || change.some(line => line.includes(item.visible)));
+      const observed = await observe(pane, readback, showsEdit);
+      verdicts.push({ step: `${code}: ${item.feature} commits on Enter and shows the value`, pass: showsEdit(observed), evidence: { value: item.value.slice(0, 60), field: observed.field.slice(0, 60), dirty: observed.dirty, change: observed.change.slice(0, 4), history: { initial, committed }, noUiReadback: item.visible === "" } });
+      lastEdit = { before: initial, after: committed, slug: item.slug, previous, value: item.value };
       for (const [key, value] of Object.entries(item.after)) merged[key] = typeof value === "object" && !Array.isArray(value) && value !== null && typeof merged[key] === "object" && merged[key] !== null && !Array.isArray(merged[key]) && key !== "dests" ? { ...(merged[key] as object), ...value } : value;
     }
-    await pane.press("undo"); await settle(pane);
-    const fieldValue = (id: string) => pane.page.locator(`[id$="/${id}"]`).first().inputValue();
-    const undone = await fieldValue("pdf-page-language");
-    await pane.press("redo"); await settle(pane);
-    const redone = await fieldValue("pdf-page-language");
-    verdicts.push({ step: `${code}: undo reverts and redo restores the last inline edit`, pass: undone !== "fr-CH" && redone === "fr-CH", evidence: { undone, redone } });
+    if (lastEdit === undefined) throw new Error("No inline history entry was exercised");
+    const { before, after, slug, previous, value } = lastEdit;
+    const undo = await moveCursor(pane, "undo", slug);
+    const undone = await observe(pane, () => fieldValue(slug), field => field === previous);
+    const redo = await moveCursor(pane, "redo", slug, true);
+    const redone = await observe(pane, () => fieldValue(slug), field => field === value);
+    verdicts.push({ step: `${code}: undo reverts and redo restores the last inline edit`, pass: undone === previous && redone === value, evidence: { previous, undone, redone, history: { before, after, undo, redo } } });
     const file = await saved(pane, code, `${code}-inline`, merged);
     const again = await openFile(pane, file.path);
     await settle(pane, 3000);
@@ -293,9 +333,48 @@ const OPENED = /^shell\.documentTransfer\.file-opened\|/u;
 const titleLabel = { en: "Title", de: "Titel" } as const;
 const inputByLabel = (pane: Pane, label: string) => pane.page.getByRole("textbox", { name: label, exact: true }).first();
 
+async function exportPdfFromSearch(pane: Pane, code: "en" | "de", title: string, body: string) {
+  const label = code === "en" ? "Export PDF File" : "PDF-Datei exportieren";
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await pane.page.keyboard.press(`${mod}+p`);
+  const query = code === "en" ? "export pdf" : "PDF-Datei";
+  const palette = pane.page.getByRole("dialog").filter({ has: pane.page.locator('input[id$="ui.search.input"]') });
+  await palette.getByRole("combobox").fill(query);
+  const item = palette.getByRole("option", { name: label, exact: true });
+  await item.waitFor({ state: "visible" });
+  const downloading = pane.page.waitForEvent("download", { timeout: 90_000 });
+  const wrongOwner = pane.page.waitForEvent("console", {
+    predicate: message => message.type() === "error" && message.text().includes("framework.document-transfer.shell-owned"),
+    timeout: 90_000,
+  }).then(message => { throw new Error(message.text()); });
+  const [downloaded] = await Promise.all([Promise.race([downloading, wrongOwner]), item.click()]);
+  const nativePdf = join(out, `${code}-palette-export.pdf`);
+  await downloaded.saveAs(nativePdf);
+  const original = runOracle(nativePdf, { pages: 1, info: { title }, text: { 0: "Plain Page" } });
+  const edited = runOracle(nativePdf, { text: { 0: body } });
+  const filename = downloaded.suggestedFilename();
+  verdicts.push({ step: `${code}: the export command downloads the edited PDF`, pass: /\.pdf$/iu.test(filename) && original.ok && edited.ok, evidence: { query, label, filename, original, edited } });
+}
+
+async function exportCommand(browser: Browser, code: "en" | "de") {
+  const pane = await session(browser, lang(code), "export-command-" + code);
+  try {
+    const opened = await openFile(pane, join(fx, "plain.pdf"));
+    if (!OPENED.test(opened.notice)) throw new Error("Export command fixture could not open: " + opened.notice);
+    await settle(pane, 2500);
+    const title = code === "en" ? "Palette Export Title" : "Palettenexporttitel";
+    const body = code === "en" ? "Palette Export Body" : "Palettenexporttext";
+    await pane.setTitle(code, title);
+    await pane.insertText(body);
+    await settle(pane);
+    await exportPdfFromSearch(pane, code, title, body);
+  } finally { await pane.context.close(); }
+}
+
 async function transfer(browser: Browser, code: "en" | "de") {
   const pane = await session(browser, lang(code), `transfer-${code}`);
   try {
+    if (process.env.PDF_JOURNEY_MEDIA_OWNER_PROOF === "1") await pane.page.evaluate(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_MEDIA_EXPORT", "1"));
     const opened = await openFile(pane, join(fx, "plain.pdf"));
     verdicts.push({ step: `${code}: Open File opens plain.pdf`, pass: OPENED.test(opened.notice), evidence: { ...opened, flakes } });
     await settle(pane, 2500);
@@ -336,7 +415,17 @@ async function transfer(browser: Browser, code: "en" | "de") {
       afterImport = await pane.text();
     }
     verdicts.push({ step: `${code}: Export Document then Import Document restores the exported document`, pass: size > 0 && afterImport.includes(body) && !afterImport.includes("Doc Fixture Page One"), evidence: { suggested: download.suggestedFilename(), size, pressed, notices: (await pane.notices()).slice(importCursor), hasBody: afterImport.includes(body), openedPlain: again2.notice } });
-    const restored = await pane.save(`${code}-archive-restored.pdf`);
+    const exportTraceStart = await pane.page.evaluate(() => performance.now());
+    const restored = await pane.save(`${code}-archive-restored.pdf`).catch(async (error: unknown) => {
+      const traces = await pane.page.evaluate(start => {
+        const exportPolls = performance.getEntriesByName("semio.media.export.poll").filter(entry => entry.entryType === "measure" && entry.startTime >= start).slice(-12).map(entry => (entry as PerformanceMeasure).detail);
+        const owner = performance.getEntriesByName("semio.natural-file.owner").filter(entry => entry.startTime >= start).slice(-12).map(entry => (entry as PerformanceMark).detail);
+        return { exportPolls, owner };
+      }, exportTraceStart).catch(() => ({ exportPolls: [], owner: [] }));
+      const fresh = await announced(pane).catch(() => []);
+      verdicts.push({ step: `${code}: PDF saved from an imported archive retains its original text, inserted text and title`, pass: false, evidence: { error: String(error), exportTrace: traces.exportPolls, owner: traces.owner, fresh: fresh.slice(-5) } });
+      throw error;
+    });
     const originalContent = runOracle(restored.path, { pages: 1, info: { title }, text: { 0: "Plain Page" } });
     const editedContent = runOracle(restored.path, { text: { 0: body } });
     verdicts.push({ step: `${code}: PDF saved from an imported archive retains its original text, inserted text and title`, pass: originalContent.ok && editedContent.ok, evidence: { originalContent, editedContent, bytes: restored.bytes.byteLength } });
@@ -348,10 +437,7 @@ async function transfer(browser: Browser, code: "en" | "de") {
     verdicts.push({ step: `${code}: Import Document of a garbage file is refused with an alert and keeps the document`, pass: refused.some(entry => entry.role === "alert") && (await pane.text()).includes(body), evidence: { refused, notices: (await pane.notices()).slice(-3) } });
     await pane.shot(`${code}-transfer-import-garbage`);
 
-    await pane.page.locator('[id="framework.category.command"]').first().click().catch(() => undefined);
-    await settle(pane, 1000);
-    const palette = await pane.page.evaluate(() => [...document.querySelectorAll('[id="action.exportMediaFile"],[id^="command."][id$=".exportMediaFile"]:not([id^="command.category."])')].map(element => element.id).concat(/Export PDF File|PDF-Datei exportieren/u.test(document.body.innerText) ? ["text"] : []));
-    verdicts.push({ step: `${code}: the exportMediaFile "Export PDF File" action has no rail or palette entry (declared in_palette=false); its bytes are the Save File route verified above`, pass: palette.length === 0, evidence: { found: palette, note: "The chrome-scoped export supplies the Save File operation verified by the PDF oracle." } });
+    await exportPdfFromSearch(pane, code, title, body);
   } finally { await pane.context.close(); }
 }
 
@@ -365,15 +451,16 @@ function compareOracle(original: string, saved: string, title?: string, marker?:
 }
 
 async function large(browser: Browser, code: "en" | "de") {
-  const pane = await session(browser, lang(code), `large-${code}`);
+  const pane = await session(browser, lang(code), `large-${code}`, undefined, { retirementDiagnostics: true });
   const pageInstalls: unknown[] = [];
   const exportPolls: unknown[] = [];
   const exportActor: unknown[] = [];
+  const exportRefresh: unknown[] = [];
   try {
     pane.page.on("console", message => {
       const text = message.text();
       if (text.includes("Owned UI patch admission rejected") && /\b\d+:pdf\.page\b/u.test(text)) console.log(`[large-${code}] page-intake-fault ${text.slice(0, 500)}`);
-      for (const [prefix, samples] of [["[thesis-page-install]", pageInstalls], ["[thesis-export-poll]", exportPolls], ["[thesis-export-actor]", exportActor]] as const) {
+      for (const [prefix, samples] of [["[thesis-page-install]", pageInstalls], ["[thesis-export-poll]", exportPolls], ["[thesis-export-actor]", exportActor], ["[thesis-refresh-turn]", exportRefresh]] as const) {
         if (!text.startsWith(prefix)) continue;
         try {
           samples.push(JSON.parse(text.slice(prefix.length)));
@@ -387,23 +474,20 @@ async function large(browser: Browser, code: "en" | "de") {
     const started = Date.now();
     const transferTimeout = 600_000;
     await pane.page.evaluate(() => {
-      const state = { started: performance.now(), samples: [] as { elapsedMs: number; bars: { label: string | null; value: string | null; max: string | null }[] }[], last: "", timer: 0, installs: 0, exportPolls: 0, exportActor: 0 };
+      const state = { started: performance.now(), samples: [] as { elapsedMs: number; bars: { label: string | null; value: string | null; max: string | null }[] }[], last: "", timer: 0, installs: 0, exportPolls: 0, exportActor: 0, exportRefresh: 0 };
       const sample = () => {
         const installs = performance.getEntriesByName("semio.hop.patch.install", "measure") as PerformanceMeasure[];
         for (const entry of installs.slice(state.installs).filter(entry => /(?:^|:)pdf\.page$/u.test(String(entry.detail?.surfaceId ?? ""))).slice(-8)) {
           console.log(`[thesis-page-install]${JSON.stringify({ startMs: Math.round(entry.startTime), durationMs: Math.round(entry.duration), detail: entry.detail })}`);
         }
         state.installs = installs.length;
-        for (const [cursor, name, prefix] of [["exportPolls", "semio.media.export.poll", "[thesis-export-poll]"], ["exportActor", "semio.media.export.actor", "[thesis-export-actor]"]] as const) {
+        for (const [cursor, name, prefix] of [["exportPolls", "semio.media.export.poll", "[thesis-export-poll]"], ["exportActor", "semio.media.export.actor", "[thesis-export-actor]"], ["exportRefresh", "semio.hop.refresh.turn", "[thesis-refresh-turn]"]] as const) {
           const entries = performance.getEntriesByName(name, "measure") as PerformanceMeasure[];
-          const recent = cursor === "exportActor"
-            ? entries.filter(entry => entry.startTime + entry.duration > state.exportActor)
-            : entries.slice(state.exportPolls);
+          const recent = entries.filter(entry => entry.startTime + entry.duration > state[cursor] && (cursor !== "exportRefresh" || entry.duration >= 100));
           for (const entry of recent.slice(-8)) {
             console.log(`${prefix}${JSON.stringify({ startMs: Math.round(entry.startTime), durationMs: Math.round(entry.duration), detail: entry.detail })}`);
           }
-          if (cursor === "exportActor") state.exportActor = Math.max(state.exportActor, ...recent.map(entry => entry.startTime + entry.duration));
-          else state.exportPolls = entries.length;
+          state[cursor] = Math.max(state[cursor], ...recent.map(entry => entry.startTime + entry.duration));
         }
         const bars = [...document.querySelectorAll('progress,[role="progressbar"]')].filter(item => item.getClientRects().length > 0).slice(0, 32).map(item => ({ label: item.getAttribute("aria-label"), value: item.getAttribute("value") ?? item.getAttribute("aria-valuenow"), max: item.getAttribute("max") ?? item.getAttribute("aria-valuemax") }));
         const current = JSON.stringify(bars);
@@ -451,13 +535,29 @@ async function large(browser: Browser, code: "en" | "de") {
     const prefix = file.bytes.byteLength > original.byteLength && original.every((value, index) => file.bytes[index] === value);
     const checked = compareOracle(thesis, file.path, title, marker);
     const rendered = Bun.spawnSync([...python, join(import.meta.dir, "real-world-oracle.py"), thesis, file.path, title, marker], { stdout: "pipe", stderr: "pipe" });
-    verdicts.push({ step: `${code}: thesis title edit saves incrementally with visible cover text and 64 unchanged pages`, pass: checked.ok && prefix && rendered.exitCode === 0, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, exportPolls: [...exportPolls], exportActor: [...exportActor], output: checked.output, rendered: (rendered.stdout.toString() + rendered.stderr.toString()).slice(-900) } });
+    verdicts.push({ step: `${code}: thesis title edit saves incrementally with visible cover text and 64 unchanged pages`, pass: checked.ok && prefix && rendered.exitCode === 0, evidence: { bytes: file.bytes.byteLength, original: original.byteLength, incrementalPrefix: prefix, exportPolls: [...exportPolls], exportActor: [...exportActor], exportRefresh: [...exportRefresh], output: checked.output, rendered: (rendered.stdout.toString() + rendered.stderr.toString()).slice(-900) } });
     console.log(`[large-${code}] reopen ${Date.now() - started}ms`);
+    const beforeReopen = await pane.page.evaluate(() => ({
+      checkpoint: performance.now(),
+      installs: performance.getEntriesByName("semio.hop.patch.install", "measure").filter(entry => String((entry as PerformanceMeasure).detail?.surfaceId ?? "").endsWith(":pdf.page")).slice(-8).map(entry => ({ name: entry.name, startTime: entry.startTime, detail: (entry as PerformanceMeasure).detail })),
+    }));
+    const predecessor = predecessorPageInstance(beforeReopen.installs);
     const again = await pane.open(file.path, transferTimeout);
-    await settle(pane, 5000);
     verdicts.push({ step: `${code}: the saved thesis reopens with the new title`, pass: OPENED.test(again.notice) && (await pane.titleValue(code)) === title, evidence: { notice: again.notice, title: await pane.titleValue(code) } });
+    let retired: ReturnType<typeof retiredPredecessor>;
+    let retirementFault: string | undefined;
+    const closeStarted = Date.now();
+    while (predecessor !== undefined && OPENED.test(again.notice) && Date.now() - closeStarted < transferTimeout) {
+      retirementFault = pane.faults.find(fault => /predecessor .*retirement failed|plugin\.internal\.zero-progress|plugin-ui\.lifecycle-close|original-turn\.native-return-refused/u.test(fault));
+      if (retirementFault || pane.page.isClosed()) break;
+      const marks = await pane.page.evaluate(() => performance.getEntriesByType("mark").filter(entry => entry.name === "semio.session.predecessor.retiring" || entry.name === "semio.instance.lifecycle.retired").map(entry => ({ name: entry.name, startTime: entry.startTime, detail: (entry as PerformanceMark).detail })));
+      retired = retiredPredecessor(marks, predecessor, beforeReopen.checkpoint);
+      if (retired) break;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    verdicts.push({ step: `${code}: the predecessor completes its instance close`, pass: retired !== undefined && retirementFault === undefined, evidence: { predecessor, checkpointMs: beforeReopen.checkpoint, retired, retirementFault, waitedMs: Date.now() - closeStarted, reopenNotice: again.notice } });
   } finally {
-    verdicts.push({ step: `${code}: thesis journey has no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults.slice(-20), pageInstalls: [...pageInstalls], exportPolls: [...exportPolls], exportActor: [...exportActor] } });
+    verdicts.push({ step: `${code}: thesis journey has no console faults`, pass: pane.faults.length === 0, evidence: { faults: pane.faults.slice(-20), pageInstalls: [...pageInstalls], exportPolls: [...exportPolls], exportActor: [...exportActor], exportRefresh: [...exportRefresh] } });
     await pane.context.close();
   }
 }
@@ -563,7 +663,7 @@ async function encryption(browser: Browser, code: "en" | "de", removalOnly = fal
 }
 
 const handlers: Record<string, (browser: Browser) => Promise<void>> = {};
-for (const code of ["en", "de"] as const) { handlers[`docA-${code}`] = browser => docA(browser, code); handlers[`invalid-${code}`] = browser => invalid(browser, code); handlers[`inline-${code}`] = browser => inlineFields(browser, code); handlers[`transfer-${code}`] = browser => transfer(browser, code); handlers[`large-${code}`] = browser => large(browser, code); handlers[`fixtures-${code}`] = browser => fixtures(browser, code); handlers[`encrypt-${code}`] = browser => encryption(browser, code); }
+for (const code of ["en", "de"] as const) { handlers[`docA-${code}`] = browser => docA(browser, code); handlers[`invalid-${code}`] = browser => invalid(browser, code); handlers[`inline-${code}`] = browser => inlineFields(browser, code); handlers[`transfer-${code}`] = browser => transfer(browser, code); handlers["export-command-" + code] = browser => exportCommand(browser, code); handlers[`large-${code}`] = browser => large(browser, code); handlers[`fixtures-${code}`] = browser => fixtures(browser, code); handlers[`encrypt-${code}`] = browser => encryption(browser, code); }
 for (const code of ["en", "de"] as const) handlers[`remove-encryption-${code}`] = browser => encryption(browser, code, true);
 await runSteps(["docA-en"], handlers);
 for (const verdict of verdicts) console.log(verdict.pass ? "ok" : "FAILED", verdict.step, JSON.stringify(verdict.evidence).slice(0, process.env.WIDE ? 3000 : 600));

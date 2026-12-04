@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native WIT Unit Action",
+  "definitions": {
+    "GoArtifact": {"type":"object","additionalProperties":false,"required":["files","std"],"properties":{"files":{"type":"object","additionalProperties":{"type":"string"},"maxProperties":1024},"std":{"type":"array","items":{"type":"string"},"maxItems":1024,"uniqueItems":true}}},
+    "Limits": {
+      "const": {
+        "maximumDocumentBytes": 4194304,
+        "maximumSourceBytes": 8388608,
+        "maximumTotalBytes": 134217728,
+        "maximumTokenCount": 262144,
+        "maximumDepth": 128,
+        "maximumCanonicalBytes": 16777216,
+        "maximumConcurrency": 16,
+        "progressMilliseconds": 1500
+      }
+    },
+    "Python": {"const": {
+      "command": "python3",
+      "maximumCompilerMilliseconds": 120000,
+      "maximumCompilerOutputBytes": 4194304,
+      "maximumCacheFiles": 4096,
+      "argv": ["python3", "-m", "py_compile"],
+      "cacheVariable": "PYTHONPYCACHEPREFIX",
+      "cacheValue": "{out}/pyc",
+      "epochVariable": "SOURCE_DATE_EPOCH",
+      "epochValue": "0",
+      "moduleVariable": "SEMIO_PYTHON_MODULES"
+    }},
+    "PythonModules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "package"],
+        "properties": {"name": {"type": "string", "minLength": 1}, "package": {"type": "boolean"}}
+      }
+    },
+    "PythonArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modules"],
+      "properties": {"modules": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["names", "dynamic"],
+          "properties": {"names": {"type": "array", "items": {"type": "string"}}, "dynamic": {"type": "boolean"}}
+        }
+      }}
+    },
+    "Artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package", "items"],
+      "properties": {
+        "package": {"type": ["string", "null"]},
+        "items": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "names"],
+            "properties": {
+              "kind": {"enum": ["interface", "world"]},
+              "names": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 //! 🧬️ XLSX snapshot with one authoritative logical document per XML-bearing OPC part.
 
 use framework_schema::ArtifactSchema;
-use semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument;
+use semio_s_artifact_stdio_xml::schema::snapshot::{XmlDocument, XmlNode};
 use semio_s_artifact_stdio_zip::opc::{resolve_relationship_target, OpcPackage, OpcTargetMode, REL_TYPE_OFFICE_DOCUMENT};
 use std::collections::HashSet;
 
@@ -114,10 +114,53 @@ pub struct XlsxSnapshot {
     pub xml_parts: Vec<XlsxXmlPart>,
 }
 
+unsafe impl semio_framework_value::__private::snapshot_projection::SnapshotProjection for XlsxSnapshot {
+    type Output = Self;
+    type Projection = semio_framework_value::__private::snapshot_projection::OwnedFieldProjection<Self>;
+
+    fn projection_birth_demand() -> semio_framework_value::RetirementDemand { Self::Projection::birth_demand() }
+    fn projection_birth_work_demand() -> Result<u64, semio_framework_value::ValueError> { Ok(1) }
+    fn projection_seed() -> Self::Projection { Self::Projection::new() }
+}
+
+impl semio_s_artifact_stdio_xlsx_base_worksheet_edit::authored_insertion::WorksheetPartStorage for XlsxSnapshot {
+    fn worksheet_part_count(&self) -> usize { self.xml_parts.len() }
+
+    fn worksheet_path(&self, part: usize) -> Option<&str> {
+        Some(&self.xml_parts.get(part)?.path)
+    }
+}
+
+impl semio_s_artifact_stdio_xlsx_base_worksheet_edit::sparse_swap::WorksheetChildrenStorage for XlsxSnapshot {
+    fn worksheet_root(&self, part: usize) -> Option<&XmlNode> {
+        self.xml_parts.get(part)?.document.root.as_ref()
+    }
+
+    fn worksheet_root_mut(&mut self, part: usize) -> Option<&mut XmlNode> {
+        self.xml_parts.get_mut(part)?.document.root.as_mut()
+    }
+}
+
 impl Default for XlsxSnapshot {
     fn default() -> Self {
         crate::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook::default())
     }
+}
+
+pub use semio_s_artifact_stdio_xlsx_base_workbook_selection::{WorkbookRelationshipCursor, WorksheetPartCursor};
+
+impl semio_s_artifact_stdio_xlsx_base_workbook_selection::workbook_source::WorkbookPartStorage for XlsxSnapshot {
+    type Part = XlsxXmlPart;
+
+    fn opc_package(&self) -> &OpcPackage { &self.opc }
+
+    fn xml_part_at(&self, index: usize) -> Option<&Self::Part> { self.xml_parts.get(index) }
+}
+
+impl semio_s_artifact_stdio_xlsx_base_workbook_selection::workbook_source::WorkbookXmlPart for XlsxXmlPart {
+    fn part_path(&self) -> &str { &self.path }
+
+    fn root_element(&self) -> Option<&XmlNode> { self.document.root.as_ref() }
 }
 
 impl XlsxSnapshot {

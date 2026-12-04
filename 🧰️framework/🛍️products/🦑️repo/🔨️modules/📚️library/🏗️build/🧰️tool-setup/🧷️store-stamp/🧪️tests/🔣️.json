@@ -1,0 +1,148 @@
+{
+ "cases": [
+  {
+   "name": "sealed and provably current skips the funding",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": true,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": false,
+    "said": true,
+    "sealed": false
+   }
+  },
+  {
+   "name": "a stale stamp funds and seals",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": false,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": true
+   }
+  },
+  {
+   "name": "a missing stamp key funds and never seals",
+   "keyAvailable": false,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": false,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": false
+   }
+  },
+  {
+   "name": "the bypass variable funds and never seals",
+   "keyAvailable": true,
+   "bypassed": true,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": true,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": false
+   }
+  },
+  {
+   "name": "another envelope funds and seals",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": false,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": true,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": true
+   }
+  },
+  {
+   "name": "a pending publication funds and seals",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": true,
+   "funding": true,
+   "sealedMatches": true,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": true
+   }
+  },
+  {
+   "name": "a funding marker that is not current funds and seals",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": false,
+   "sealedMatches": true,
+   "evidenceFails": false,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": true
+   }
+  },
+  {
+   "name": "unreadable evidence funds and seals",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": true,
+   "evidenceFails": true,
+   "sourceMovedDuring": false,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": true
+   }
+  },
+  {
+   "name": "sources that moved during the funding are not sealed",
+   "keyAvailable": true,
+   "bypassed": false,
+   "envelope": true,
+   "pending": false,
+   "funding": true,
+   "sealedMatches": false,
+   "evidenceFails": false,
+   "sourceMovedDuring": true,
+   "expect": {
+    "funded": true,
+    "said": false,
+    "sealed": false
+   }
+  }
+ ]
+}

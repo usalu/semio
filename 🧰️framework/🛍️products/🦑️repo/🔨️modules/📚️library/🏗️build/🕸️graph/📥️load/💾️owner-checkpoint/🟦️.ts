@@ -1,7 +1,7 @@
 import {hash} from "node:crypto";
 import {closeSync,constants,lstatSync,openSync,renameSync,rmSync,fsyncSync,writeFileSync,type Stats} from "node:fs";
 import {lstat,mkdir,open,type FileHandle} from "node:fs/promises";
-import {dirname,join} from "node:path";
+import {basename,dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {decodeAuthorityObservationsV1,encodeAuthorityObservationsV1} from "../../../👁️observation/🔢️row-table/🟨️.mjs";
 import admission from "../../../🧬️schema/🚪️admission.json" with {type:"json"};
@@ -49,6 +49,12 @@ async function bytesAt(file:FileHandle,length:number,offset:number,check:()=>voi
  }
  check();
  return bytes;
+}
+
+/** 🎯️ Opens completed-owner packs under the directory already admitted by the selected writer. */
+export async function openSelectedOwnerCheckpointV1(selectedDirectory:string,scope:string,format:string,port:CheckpointPortV1){
+ if(!/^[a-f0-9]{64}$/u.test(scope)||basename(selectedDirectory)!==scope||basename(dirname(selectedDirectory))!=="selections")throw Error("Exact selected graph scope required");
+ return openOwnerCheckpointV1(join(selectedDirectory,"oc"),scope,format,port);
 }
 
 /** 🧷️ Looks up completed owner observations in quota-owned bounded packs. The caller holds the selected graph writer and revalidates every observation before adoption. */

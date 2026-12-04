@@ -21,7 +21,8 @@ import {appendFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {SCHEDULED_JOB_V1} from "../../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import yargsParser from "yargs-parser";
-import {planOnlyInvocationV1,recordPlanSuccessV1,runRepoInvocationV1} from "../../🏃️run/🟦️.ts";
+import {recordPlanSuccessV1,runRepoInvocationV1} from "../../🏃️run/🟦️.ts";
+import {planOnlyInvocationV1,semioTaskPlanOnlyV1} from "../../../🧭️selection/🟦️.ts";
 import {createCasStoreV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {createTaskRecorderV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
 import {workspaceIdV1} from "../../../🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
@@ -297,7 +298,22 @@ test("a verified client plan ends the supervised graph read before execution adm
    expect<string>(expected.phase).toBe(row.phase);
    if(row.valid)await expect(plan).resolves.toHaveProperty("handoff");else await expect(plan).rejects.toThrow("does not match its digest");
    expect(readyStagePhaseV1(progress,"reading")).toBe(expected.phase);
+   let verifiedExecution=false;
+   const reached=Error("verified execution phase reached");
+   const results=await runRepoInvocationV1({root,args:[...request.arguments,"--skip-cache"],environment:{...environment,[SCHEDULED_JOB_V1]:"test"},write:()=>undefined,
+    ports:{requestPlanV1:async options=>{
+     const answer=await requestPlanV1({...options,implementation});
+     return row.valid?answer:{...answer,reply:{...answer.reply,slice:{...answer.reply.slice,size:answer.reply.slice!.size+1}}};
+    }},
+    execute:async(_bytes,phase)=>{verifiedExecution=phase?.verifiedTaskExecution===true;throw reached;}
+   }).then(()=>undefined,error=>error);
+   expect(verifiedExecution).toBe(expected.phase==="executing");
+   if(row.valid)expect(results).toBe(reached);else expect(String(results)).toContain("does not match its digest");
   }
+  await runRepoInvocationV1({root,args:["run","app:build"],environment:{...environment,[PLAN_HANDOFF_V1]:"{}"},execute:async(bytes,phase)=>{
+   expect(bytes).toBeUndefined();
+   expect(phase).toBeUndefined();
+  }});
  }finally{db.close();await service.stop("test");}
 });
 
@@ -315,9 +331,15 @@ test("a dry run plans but is never admitted by the scheduler, whichever side of 
  for(const {args,planOnly} of argumentFixture.planOnly){
   const parsed=yargsParser(args.slice(0,Math.max(0,args.indexOf("--")<0?args.length:args.indexOf("--"))),{boolean:["dry-run"],string:["graph","lang"],configuration:{"boolean-negation":false}}),oracle=parsed["dry-run"]===true||parsed.graph!==undefined;
   expect(planOnlyInvocationV1(args),args.join(" ")).toBe(planOnly);expect(oracle,"yargs-parser "+args.join(" ")).toBe(planOnly);
-  const touched:string[]=[],store=new Proxy({},{get:(_target,name)=>{touched.push(String(name));throw Error("scheduler admission");}}) as never,written:string[]=[];
-  const outcome=await runRepoInvocationV1({root,args,environment:{SEMIO_BUILD_TOOL:"nx"},ports,store,write:line=>written.push(line),execute:async()=>{throw skip;}}).then(()=>null,(error:unknown)=>error);
-  expect(touched.length>0,"admission "+args.join(" ")).toBe(!planOnly);
-  expect(outcome===skip,"execute "+args.join(" ")).toBe(planOnly);
+  for(const tool of ["semio","nx","bazel"]) for(const verb of ["run","run-many","affected","exec"]) expect(semioTaskPlanOnlyV1(tool,[verb,...args.slice(1)]),tool+" "+verb).toBe(oracle&&tool==="semio"&&verb!=="exec");
+  for(const tool of ["semio","nx"]){
+   const touched:string[]=[],store=new Proxy({},{get:(_target,name)=>{touched.push(String(name));throw Error("scheduler admission");}}) as never,written:string[]=[];
+   let size:number|undefined,verifiedExecution=false;
+   const outcome=await runRepoInvocationV1({root,args,environment:{SEMIO_BUILD_TOOL:tool},ports,store,write:line=>written.push(line),execute:async(verifiedPlanBytes,phase)=>{size=verifiedPlanBytes;verifiedExecution=phase?.verifiedTaskExecution===true;throw skip;}}).then(()=>null,(error:unknown)=>error);
+   expect(touched.length>0,"admission "+args.join(" ")).toBe(!planOnly);
+   expect(outcome===skip,"execute "+args.join(" ")).toBe(planOnly);
+   expect(size).toBe(oracle&&tool==="semio"?Buffer.byteLength(document):undefined);
+   expect(verifiedExecution).toBe(false);
+  }
  }
 });

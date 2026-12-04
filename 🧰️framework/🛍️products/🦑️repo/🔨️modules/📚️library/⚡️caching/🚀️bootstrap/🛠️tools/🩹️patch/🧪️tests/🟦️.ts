@@ -8,7 +8,7 @@ import {dirname,join} from "node:path";
 import {applyPatch} from "diff";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {applyToolingPatchImagesV1,assertToolingPatchV1,toolPatchAdditions,toolPatchReceipt} from "../🟦️.ts";
+import {applyToolingPatchImagesV1,verifyToolingPatchImagesV1,assertToolingPatchV1,toolPatchAdditions,toolPatchReceipt} from "../🟦️.ts";
 import policySchema from "../🧬️schema/🔣️.json";
 import existing from "./🔣️.json";
 import corpus from "./📋️hunks.json";
@@ -89,4 +89,13 @@ test("receipts hash the real bytes and refuse unapplied lines and moved context,
    }
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("exact patch images reject changes outside hunks and missing or extra files",()=>{
+ const row=existing.find(row=>row.accept)!;const source=new Map([["source.js",encoder.encode(row.before)]]),expected=applyPatch(row.before,row.patch);expect(expected).toBe(row.after);const image=new Map([["source.js",encoder.encode(expected as string)]]);
+ expect(()=>verifyToolingPatchImagesV1(source,row.patch,image)).not.toThrow();
+ expect(()=>verifyToolingPatchImagesV1(source,row.patch,new Map())).toThrow();
+ expect(()=>verifyToolingPatchImagesV1(source,row.patch,new Map([...image,["extra.js",encoder.encode("x")]]))).toThrow();
+ expect(()=>verifyToolingPatchImagesV1(source,row.patch,new Map([["source.js",encoder.encode((expected as string)+"unrelated alteration\n")]]))).toThrow();
 });

@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "workspaceRoot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "originalRoot": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "workspaceRoot"
+  ],
+  "additionalProperties": false
+}

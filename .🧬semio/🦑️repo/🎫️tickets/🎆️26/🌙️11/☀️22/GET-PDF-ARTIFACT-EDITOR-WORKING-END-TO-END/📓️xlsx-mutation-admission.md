@@ -1,0 +1,9 @@
+# XLSX mutation source admission
+
+The `81ef97c48b3e` Space/Stdio snapshot refused `semio-s-artifact-stdio-xlsx-base-mutations` at 33/32 files and 249,587/262,144 bytes; 85 input files changed during that run. Existing snapshot slots have since been reused.
+
+The complete public `remove_relationship` module was moved from its separate leaf file into its existing root declaration, directly adjacent to the set-relationship operation. Its body, module path, visibility, wire behavior and tests are unchanged; no alias or extra public path was introduced. The removed file had no nested source or include paths. Comparison with the available later snapshot confirms the inlined body matches byte-for-byte, the module appears once and the old file is absent. Source text shrank by 43 bytes and one source file. Fresh actual source admission and compiler checks remain necessary because the original census describes an older snapshot; no Cargo or heavy run was launched.
+
+## Later byte admission
+
+The `a4b921fb9320` snapshot failed WASI source admission at 262,627/262,144 bytes, 31/32 files. Live sources concurrently moved six XML/OPC diff helpers from the mutations root into the existing separate `semio-s-artifact-stdio-xlsx-base-opc-diff` crate, with their original root names re-exported. Each of the six function definitions was compared with the exact frozen snapshot and is byte-identical. The root shrank 8,936 bytes; an admitted retained-source file grew 2,404 bytes, so the approximate net improvement is 6,532 bytes if all other admission inputs remain unchanged. `repo limits` reported no over-limit row, with the test unit near the active-line ceiling; it does not prove the actual WASI source-byte census. No production edit or Cargo run was made in this follow-up. A fresh actual admission and compile remain necessary.

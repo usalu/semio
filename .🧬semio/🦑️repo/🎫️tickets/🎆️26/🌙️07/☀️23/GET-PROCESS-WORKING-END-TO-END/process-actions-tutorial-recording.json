@@ -1,0 +1,75 @@
+[
+  {
+    "name": "T0 Process Editor is ready",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>h.ready(),180000,'Process ready');const s=await h.stepsNow(s=>s.n===4,150000,'demo');await h.panel('Artifact');return h.json(s)})()",
+    "timeoutMs": 340000,
+    "settleMs": 300
+  },
+  {
+    "name": "T1 start tutorial recording from the command palette",
+    "js": "(async()=>{const h=window.__h;await h.reveal('Record Tutorial');const b=h.find('Record Tutorial');h.ok(b,'record command');b.click();await h.wait(3000);h.ok(window.__dl.length===0,'no download on start');return 'recording started'})()",
+    "timeoutMs": 90000,
+    "settleMs": 300
+  },
+  {
+    "name": "T2 switch the Process panel to Workshop",
+    "js": "(async()=>{const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Table Saw'),30000,'Workshop');return 'Workshop selected'})()",
+    "timeoutMs": 45000,
+    "settleMs": 500
+  },
+  {
+    "name": "T3 stop recording from the command palette",
+    "js": "(async()=>{const h=window.__h;await h.reveal('Record Tutorial');h.find('Record Tutorial').click();const dl=await h.until(()=>window.__dl.find(x=>x.name.endsWith('.ops')&&x.bytes),30000,'tutorial download');return h.json({name:dl.name,type:dl.type,size:dl.size})})()",
+    "timeoutMs": 90000,
+    "settleMs": 300
+  },
+  {
+    "name": "T4 downloaded tutorial contains the Workshop panel change",
+    "js": "(async()=>{const h=window.__h;const d=window.__dl.find(x=>x.name.endsWith('.ops')&&x.bytes);h.ok(d&&d.type==='text/plain','text/plain ops download');const t=JSON.parse(new TextDecoder().decode(d.bytes));h.ok(/^recorded-/.test(t.id),'recorded id');h.ok(t.title&&typeof t.title==='object','localized title');h.ok(Number.isFinite(t.durationMs)&&t.durationMs>=1000,'duration');h.ok(Array.isArray(t.chapters),'chapters');h.ok(t.base&&t.base.ui&&Array.isArray(t.base.cameras),'base');h.ok(t.tracks&&Array.isArray(t.tracks.ui)&&Array.isArray(t.tracks.document),'tracks');h.ok(t.tracks.document.length===0,'document track is intentionally empty');h.ok(t.tracks.ui.some(k=>k.sample?.kind==='delta'&&k.sample.changes.some(c=>c.kind==='panelTab'&&c.group==='top-left'&&c.tabId==='workshop')),'Workshop panel change captured: '+h.json(t.tracks.ui));h.ok(!Number.isNaN(Date.parse(t.recordedAt)),'recordedAt');return h.json({id:t.id,title:t.title,durationMs:t.durationMs,chapters:t.chapters,recordedAt:t.recordedAt,ui:t.tracks.ui,document:t.tracks.document})})()",
+    "timeoutMs": 45000,
+    "settleMs": 300
+  },
+  {
+    "name": "VT0 switch to the Process Viewer",
+    "js": "(async()=>{const h=window.__h;await h.panel('Artifact');window.__h.find('Viewer').click();return 'v'})()",
+    "settleMs": 2000,
+    "until": "(async()=>String(!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>=1))()",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "VT1 verify that Process Viewer owns the mounted pane",
+    "js": "(async()=>{const h=window.__h;const o=await h.openWith();const k=Object.keys(o);const v=k.find(x=>/VIEWER/.test(x)),e=k.find(x=>/EDITOR/.test(x));h.ok(v&&e,'open-with sections '+h.json(o));h.ok(o[v].includes('Process ✓'),'viewer entry not active '+h.json(o));h.ok(!o[e].includes('Process ✓'),'editor entry marked active '+h.json(o));return h.json(o)})()",
+    "settleMs": 300
+  },
+  {
+    "name": "VT2 start a fresh tutorial recording in the mounted Viewer",
+    "js": "(async()=>{\nconst h=window.__h;\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role was lost');\nwindow.__viewerDownloadOffset=window.__dl.length;\nawait h.reveal('Record Tutorial');\nconst record=h.find('Record Tutorial');\nh.ok(record&&!record.disabled&&record.getAttribute('aria-disabled')!=='true','Viewer Record Tutorial is unavailable');\nrecord.click(); await h.wait(1500);\nh.ok(window.__dl.length===window.__viewerDownloadOffset,'starting Viewer recording downloaded a file');\nreturn 'Viewer tutorial started';\n})()",
+    "settleMs": 500,
+    "timeoutMs": 90000
+  },
+  {
+    "name": "VT3 switch to History from the Viewer Artifact panel",
+    "js": "(async()=>{\nconst h=window.__h;\nconst tab=()=>h.tabBtn('History');\nh.ok(tab(),'History tab is missing from Viewer');\nif(tab().getAttribute('aria-pressed')==='true'){\n  tab().click();\n  await h.until(()=>tab().getAttribute('aria-pressed')!=='true',15000,'Viewer History closed before recording its reopen');\n  await h.wait(700);\n}\nawait h.panel('History');\nawait h.until(()=>document.querySelector('[id$=\"framework.history.filter.control\"]'),30000,'Viewer History');\nreturn 'Viewer History selected';\n})()",
+    "settleMs": 500,
+    "timeoutMs": 90000
+  },
+  {
+    "name": "VT4 stop Viewer recording and inspect its new, read-only History track",
+    "js": "(async()=>{\nconst h=window.__h;\nawait h.reveal('Record Tutorial');\nh.find('Record Tutorial').click();\nconst start=window.__viewerDownloadOffset;\nconst d=await h.until(()=>window.__dl.slice(start).find(x=>x.name.endsWith('.ops')&&x.bytes),30000,'new Viewer tutorial download');\nconst count=window.__dl.slice(start).filter(x=>x.name.endsWith('.ops')).length;\nh.ok(count===1&&d.type==='text/plain','expected one fresh Viewer text tutorial');\nconst t=JSON.parse(new TextDecoder().decode(d.bytes));\nh.ok(/^recorded-/.test(t.id)&&Number.isFinite(t.durationMs)&&t.durationMs>=1000,'expected a real Viewer recording');\nh.ok(Array.isArray(t.tracks.document)&&t.tracks.document.length===0,'Viewer recording wrote document operations');\nh.ok(t.tracks.ui.some(k=>k.sample?.kind==='delta'&&k.sample.changes.some(c=>c.kind==='panelTab'&&c.tabId==='framework.panel.history')),'Viewer History panel change absent');\nreturn h.json({id:t.id,durationMs:t.durationMs,document:t.tracks.document.length});\n})()",
+    "settleMs": 500,
+    "timeoutMs": 90000
+  },
+  {
+    "name": "VT5 return to the Editor after Viewer recording",
+    "js": "(async()=>{const h=window.__h;window.__h.find('Editor').click();return 'e'})()",
+    "settleMs": 2000,
+    "until": "(async()=>String(!!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>=1&&!/Loading document/.test(document.body.innerText)))()",
+    "timeoutMs": 170000
+  },
+  {
+    "name": "VT6 preserve the Process workpiece and step rows after Viewer recording",
+    "js": "(async()=>{\nconst h=window.__h;\nconst s=await h.stepsNow(s=>s.n===4,90000,'four original Process steps');\nh.ok(Math.abs(s.vol-0.174)<1e-3,'Viewer recording changed the workpiece');\nawait h.panel('Artifact');\nawait h.stepsRows(['Crosscut To Length','Cut Lap Joint','Drill Dowel Hole','Insert Dowel'],30000);\nreturn h.json(s);\n})()",
+    "settleMs": 500,
+    "timeoutMs": 150000
+  }
+]

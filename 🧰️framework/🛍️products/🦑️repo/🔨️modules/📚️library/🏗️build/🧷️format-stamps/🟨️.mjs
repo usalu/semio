@@ -1,12 +1,13 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import schemaContract from"./🧬️schema/🔣️.json"with{type:"json"};
+import dependencyAdmission from"../📥️source/🔏️closure/🔁️dependencies/🧬️schema/🔣️.json"with{type:"json"};
 import{createHash}from"node:crypto";
 import{closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readlinkSync,readSync,writeSync}from"node:fs";
 import{dirname,join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{abortLeaseRootV1,registerLeaseImplementationProviderV1,registerLeaseYieldHandlerV1}from"../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts";
 import{implementationPinnedV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
-import{STALE_IMPLEMENTATION_CODE_V1,STALE_IMPLEMENTATION_CODES_V1,churnReasonTextV1,concurrentEditOfV1,restartExpectedV1,installRestartableFailureHandlerV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import{STALE_IMPLEMENTATION_CODE_V1,STALE_IMPLEMENTATION_CODES_V1,churnReasonTextV1,churnTextV1,concurrentEditDiagnosticV1,concurrentEditOfV1,restartExpectedV1,installRestartableFailureHandlerV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 const protocol=JSON.parse(JSON.stringify(schemaContract.$defs.Protocol.const));
 const staleCode=STALE_IMPLEMENTATION_CODE_V1,tableCode="SEMIO_STAMP_TABLE_INVALID";
 /** 📖️ The closed protocol of the stamp table exactly as the schema declares it. */
@@ -82,7 +83,7 @@ export function createFormatStampsV1({base,table=protocol,environment=process.en
   return extract(entry,document,formatStampLanguagesV1(environment),path);
  };
  const moved=ids=>[...ids].filter(id=>owned.has(id)).flatMap(id=>differences(id,owned.get(id),live(id)));
- const ensureCurrent=(ids=[...owned.keys()],context="",kind="yield")=>{if(kind==="yield"&&implementationPinnedV1())return;const rows=moved(ids);if(rows.length)throw new StaleImplementationErrorV1(rows,{context,kind,languages:formatStampLanguagesV1(environment)});};
+ const ensureCurrent=(ids=[...owned.keys()],context="",kind="yield")=>{if(implementationPinnedV1())return;const rows=moved(ids);if(rows.length)throw new StaleImplementationErrorV1(rows,{context,kind,languages:formatStampLanguagesV1(environment)});};
  const idsOf=resource=>[...new Set(table.resources.filter(row=>resource.startsWith(row.prefix)).flatMap(row=>row.stamps))].filter(id=>owned.has(id));
  const guard=admission=>{if(admission.mode!=="exclusive"||typeof admission.resource!=="string")return;const ids=idsOf(admission.resource);if(ids.length)ensureCurrent(ids,admission.resource,"yield");};
  return Object.freeze({declare(id,document){owned.set(id,extract(entryOf(id),document,formatStampLanguagesV1(environment),"declared document"));},owned:()=>new Map(owned),live,moved,ensureCurrent,idsOf,guard});
@@ -128,11 +129,17 @@ export class DanglingDependencyStoreErrorV1 extends Error{
  }
 }
 /** 🔎️ Finds a stale-implementation, half-edited-module or escaped concurrent-edit failure in an error, its causes and aggregated errors, also when only the exit code of a captured child crossed the process boundary. */
-export function staleImplementationOfV1(error){
+export function staleImplementationOfV1(error,environment=process.env){
+ const readmission=dependencyAdmission.$defs.Readmission.const.exitCode;
+ const dependencyExit=value=>value?.name==="OwnedCommandFailure"&&value.label==="repository:command"&&value.outcome?.status===readmission&&value.outcome.signal===null;
  const seen=new Set(),walk=(value,depth,bundled=false)=>{
   if(value===null||typeof value!=="object"||seen.has(value)||depth>8)return undefined;seen.add(value);
   if(value.replicaUnsettled===true)return{origin:"error",moved:[],message:protocol.loadFailure.unsettledPrefix+String(value.message).split("\n")[0].slice(0,300)};
   if(protocol.loadFailure.ownerCodes.includes(value.code))return undefined;
+  if(dependencyExit(value)||STALE_IMPLEMENTATION_CODES_V1.has(value.code)&&dependencyExit(value.cause)){
+   const message=STALE_IMPLEMENTATION_CODES_V1.has(value.code)?String(value.message):formatStampLanguagesV1(environment).map(language=>dependencyAdmission.$defs.Protocol.const.texts[language].handoff.replace("{code}",String(readmission))).join("\n");
+   return{origin:"error",moved:[],message,dependencyReadmission:true};
+  }
   if(STALE_IMPLEMENTATION_CODES_V1.has(value.code))return{origin:"error",moved:value.moved??[],message:String(value.message)};
   if(!bundled&&isHalfEditedModuleLoadV1(value)&&!danglingDependencyStoreOfV1(value))return{origin:"load",moved:[],message:String(value.message).split("\n")[0].slice(0,300)+(typeof value.position?.file==="string"?" ("+value.position.file+(Number.isInteger(value.position.line)?":"+value.position.line:"")+")":"")};
   if(value.name==="OwnedCommandFailure"&&value.outcome?.status===protocol.exitCode)return{origin:"exit",moved:[],message:""};
@@ -141,10 +148,10 @@ export function staleImplementationOfV1(error){
  };
  const found=walk(error,0);if(found)return found;
  const edit=concurrentEditOfV1(error);if(edit===undefined)return undefined;
- return{origin:"edit",moved:[],message:String(error?.message??error).split("\n")[0].slice(0,300),edit};
+ return{origin:"edit",moved:[],message:String(error?.message??error).split("\n")[0].slice(0,300),edit,diagnostic:concurrentEditDiagnosticV1(error)};
 }
 /** 💬️ The announcement of a restart after a concurrent edit escaped every layer of the process, one text per selected language, each with the wording of the reason in that language. */
-export function renderEditRestartV1(languages,edit,values){return languages.map(language=>formatStampTextV1(language,"editfailure",{path:edit.path,reason:churnReasonTextV1(language,edit.reason),...values})).join("\n");}
+export function renderEditRestartV1(languages,edit,values,diagnostic){return languages.map(language=>formatStampTextV1(language,"editfailure",{path:edit.path,reason:churnReasonTextV1(language,edit.reason),...values})+(diagnostic?"\n"+churnTextV1(language,"detail",diagnostic):"")).join("\n");}
 /** 🚪️ Ends a captured command process with the declared exit code when its failure is a stale implementation, a half-edited module or a concurrent edit that escaped every layer (that one first waits the declared pause, so the restart finds the edit settled); any other failure is left to the caller. */
 export function exitIfStaleImplementationV1(error,{write=text=>{try{writeSync(2,text);}catch{}},exit=code=>process.exit(code),sleepSync=pause,environment=process.env}={}){
  const stale=staleImplementationOfV1(error);
@@ -152,7 +159,7 @@ export function exitIfStaleImplementationV1(error,{write=text=>{try{writeSync(2,
  if(stale.origin==="edit"){
   const attempt=Number.parseInt(environment[protocol.reexecutionEnvironment]??"0",10)||0;
   if(attempt>=protocol.maximumReexecutions){if(stale.message)write(stale.message+"\n");}
-  else{const delays=protocol.editFailure.backoffMs,delay=delays[Math.min(attempt,delays.length-1)];write(renderEditRestartV1(formatStampLanguagesV1(environment),stale.edit,{delay,attempt:attempt+1,maximum:protocol.maximumReexecutions})+"\n");sleepSync(delay);}
+  else{const delays=protocol.editFailure.backoffMs,delay=delays[Math.min(attempt,delays.length-1)];write(renderEditRestartV1(formatStampLanguagesV1(environment),stale.edit,{delay,attempt:attempt+1,maximum:protocol.maximumReexecutions},stale.diagnostic)+"\n");sleepSync(delay);}
  }
  else if(stale.origin!=="exit")write(stale.message+"\n");
  exit(protocol.exitCode);

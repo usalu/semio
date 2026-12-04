@@ -97,6 +97,33 @@ describe("steps", () => {
     expect(seen[0]!.aborted).toBe(true);
   });
 
+  test("contains tracked optional helper failures without weakening required work or cancellation", async () => {
+    const api=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"), {runOwnedToolStepV1}=await import("../../⌨️command/🟦️.ts");
+    const envelope=()=>api.createScriptProcessEnvelope({version:1,owner:"test:optional-tools",maximumElapsedMilliseconds:30000},{fixture:"tools"},Date.now());
+    const failure=new AggregateError([new api.ResourceLoanDeadlineExhaustedV1(),new api.ResourceLoanDeadlineExhaustedV1()],"Windows compiler consumer and integrity recheck failed");
+    await api.withScriptProcessEnvelope(envelope(),async original=>{
+      const results=await warmToolStepsV1([step],async(row,stop)=>runOwnedToolStepV1(original,row,stop,async(_inner,control)=>api.withIssuedResourceOperationV1(control,async()=>{throw failure;})),original.control.signal,()=>{}, {SEMIO_LANGUAGE:"en"});
+      expect(results[0]).toMatchObject({status:"failed"});
+      const later=api.createIssuedResourceControlV1(original,"test:later",0);await api.withIssuedResourceOperationV1(later,async()=>{});
+    });
+    await expect(api.withScriptProcessEnvelope(envelope(),async original=>{
+      await warmToolStepsV1([copy({optional:false})],async(row,stop)=>runOwnedToolStepV1(original,row,stop,async(_inner,control)=>api.withIssuedResourceOperationV1(control,async()=>{throw failure;})),original.control.signal,()=>{}, {SEMIO_LANGUAGE:"en"});
+    })).rejects.toBe(failure);
+    await api.withScriptProcessEnvelope(envelope(),async original=>{
+      const stop=new AbortController();let drained=false,entered!:()=>void;const started=new Promise<void>(resolve=>{entered=resolve;});
+      const work=runOwnedToolStepV1(original,step,stop.signal,async(_inner,control)=>api.withIssuedResourceOperationV1(control,async()=>{
+        try{await new Promise<void>((_resolve,reject)=>{control.signal.addEventListener("abort",()=>reject(control.signal.reason),{once:true});entered();});}finally{drained=true;}
+      }));
+      await started;stop.abort(Error("step timeout"));
+      await expect(work).rejects.toThrow("step timeout");expect(drained).toBe(true);
+      await api.withIssuedResourceOperationV1(api.createIssuedResourceControlV1(original,"test:after-timeout",0),async()=>{});
+    });
+    const cancel=new AbortController();cancel.abort(Error("cancelled"));
+    await api.withScriptProcessEnvelope(envelope(),async original=>{
+      await expect(runOwnedToolStepV1(original,step,cancel.signal,async()=>{})).rejects.toThrow("cancelled");
+    });
+  });
+
   test("render their start line in every language when none resolves", async () => {
     const lines: string[] = [];
     await warmToolStepsV1([step], async () => undefined, signal, line => lines.push(line), {LANG: "C", LC_ALL: "C", LANGUAGE: ""});

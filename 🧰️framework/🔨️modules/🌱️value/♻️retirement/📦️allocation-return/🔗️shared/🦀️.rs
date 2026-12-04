@@ -88,3 +88,126 @@ pub fn publish_uninitialized_arc_from<T>(source:&mut Option<Arc<MaybeUninit<T>>>
   storage.write(input.take().expect("funded original shared payload"));let storage=source.take().expect("initialized original shared backing");*output=Some(unsafe{storage.assume_init()});Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
  })();RetainedWorkOutcome{result,work:effect.performed_since(before).expect("same original shared publication receipt")}
 }
+
+/// 🧭 Retains exclusive shared backing and its payload across separately funded publication turns.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+enum SharedPublicationPhase{Unverified,Verified,Initialized,Done}
+
+/// 🧷 Keeps the backing private so a successful uniqueness check remains true across turns.
+/// The stored pointer comes from that unique mutable borrow and remains valid while the private Arc lives.
+pub struct SharedArcPublication<T>{
+    resident:std::mem::ManuallyDrop<Option<Arc<MaybeUninit<T>>>>,
+    input:std::mem::ManuallyDrop<Option<T>>,
+    pointer:Option<std::ptr::NonNull<T>>,
+    phase:SharedPublicationPhase,
+}
+/// 🧵 The private resident retains exclusive access to its pinned allocation while moving between threads.
+unsafe impl<T:Send+Sync> Send for SharedArcPublication<T>{}
+impl<T> Drop for SharedArcPublication<T>{
+    fn drop(&mut self){
+        assert!(std::thread::panicking()||self.phase==SharedPublicationPhase::Done&&self.resident.is_none()&&self.input.is_none()&&self.pointer.is_none(),"shared publication requires controlled completion");
+    }
+}
+
+/// 📏 Prices the original source, payload and publication-owner slot transfers.
+pub fn shared_publication_start_demand<T>()->Result<RetirementDemand,ValueError>{
+    let copy=add(2*size_of::<Option<Arc<MaybeUninit<T>>>>(),2*size_of::<Option<T>>())?;
+    let copy=add(copy,size_of::<Option<SharedArcPublication<T>>>())?;
+    Ok(RetirementDemand{copy_bytes:copy,depth:1,..Default::default()})
+}
+
+/// 🚪 Takes both original owners only after one paid and fully quoted turn.
+pub fn shared_publication_start<T>(
+    source:&mut Option<Arc<MaybeUninit<T>>>,input:&mut Option<T>,output:&mut Option<SharedArcPublication<T>>,
+    effect:&mut crate::RetainedAllocationEffect<'_>
+)->RetainedWorkOutcome{
+    let before=effect.performed_boundary();
+    let result=(||{
+        if source.is_none()||input.is_none()||output.is_some(){return Err(ValueError::invariant("shared publication start requires original owners and an empty slot"));}
+        let demand=shared_publication_start_demand::<T>()?;
+        if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}
+        if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"shared publication start exceeded original work"));}
+        *output=Some(SharedArcPublication{resident:std::mem::ManuallyDrop::new(source.take()),input:std::mem::ManuallyDrop::new(input.take()),pointer:None,phase:SharedPublicationPhase::Unverified});
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+    })();
+    RetainedWorkOutcome{result,work:effect.performed_since(before).expect("same original shared publication receipt")}
+}
+
+impl<T> SharedArcPublication<T>{
+    /// 📏 Quotes precisely one verification, payload installation, or Arc handoff.
+    pub fn next_demand(&self)->Result<RetirementDemand,ValueError>{
+        let bytes=match self.phase{
+            SharedPublicationPhase::Unverified=>add(add(2*size_of::<usize>(),size_of::<Option<std::ptr::NonNull<T>>>())?,size_of::<SharedPublicationPhase>())?,
+            SharedPublicationPhase::Verified=>add(add(size_of::<Option<T>>(),size_of::<T>())?,size_of::<SharedPublicationPhase>())?,
+            SharedPublicationPhase::Initialized=>add(add(add(size_of::<Option<Arc<MaybeUninit<T>>>>(),size_of::<Option<Arc<T>>>())?,size_of::<Option<std::ptr::NonNull<T>>>())?,size_of::<SharedPublicationPhase>())?,
+            SharedPublicationPhase::Done=>return Err(ValueError::invariant("shared publication already complete")),
+        };
+        Ok(RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()})
+    }
+    /// ⏭️ Advances one original work unit without exposing the verified resident Arc.
+    pub fn advance(&mut self,output:&mut Option<Arc<T>>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
+        let before=effect.performed_boundary();
+        let result=(||{
+            if output.is_some(){return Err(ValueError::invariant("shared publication output occupied"));}
+            let demand=self.next_demand()?;
+            if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}
+            if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"shared publication exceeded original work"));}
+            match self.phase{
+                SharedPublicationPhase::Unverified=>{
+                    let resident=self.resident.as_mut().expect("unverified shared backing");
+                    if let Some(value)=Arc::get_mut(resident){self.pointer=Some(std::ptr::NonNull::from(value).cast::<T>());self.phase=SharedPublicationPhase::Verified;}
+                }
+                SharedPublicationPhase::Verified=>{
+                    let pointer=self.pointer.expect("verified shared pointer").as_ptr();
+                    let value=self.input.take().expect("verified shared payload");
+                    unsafe{pointer.write(value);}
+                    self.phase=SharedPublicationPhase::Initialized;
+                }
+                SharedPublicationPhase::Initialized=>{
+                    let resident=self.resident.take().expect("initialized shared backing");
+                    *output=Some(unsafe{resident.assume_init()});
+                    self.pointer=None;self.phase=SharedPublicationPhase::Done;
+                }
+                SharedPublicationPhase::Done=>unreachable!(),
+            }
+            let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+            Ok(if self.phase==SharedPublicationPhase::Done{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
+        })();
+        RetainedWorkOutcome{result,work:effect.performed_since(before).expect("same original shared publication receipt")}
+    }
+    /// 📏 Quotes one undo or the final return of both untouched owners.
+    pub fn cancel_demand(&self)->Result<RetirementDemand,ValueError>{
+        let copy=match self.phase{
+            SharedPublicationPhase::Initialized=>add(add(size_of::<T>(),size_of::<Option<T>>())?,size_of::<SharedPublicationPhase>())?,
+            SharedPublicationPhase::Unverified|SharedPublicationPhase::Verified=>shared_publication_start_demand::<T>()?.copy_bytes,
+            SharedPublicationPhase::Done=>return Err(ValueError::invariant("shared publication already complete")),
+        };
+        Ok(RetirementDemand{copy_bytes:copy,depth:1,..Default::default()})
+    }
+    /// ♻️ Returns the payload from initialized storage before returning its original Arc.
+    pub fn cancel(&mut self,source:&mut Option<Arc<MaybeUninit<T>>>,input:&mut Option<T>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetainedWorkOutcome{
+        let before=effect.performed_boundary();
+        let result=(||{
+            if source.is_some()||input.is_some(){return Err(ValueError::invariant("shared publication return slots occupied"));}
+            let demand=self.cancel_demand()?;
+            if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()));}
+            if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"shared publication return exceeded original work"));}
+            if self.phase==SharedPublicationPhase::Initialized{
+                let pointer=self.pointer.expect("initialized shared pointer").as_ptr();
+                *self.input=Some(unsafe{pointer.read()});
+                self.phase=SharedPublicationPhase::Verified;
+            }else{
+                *source=self.resident.take();*input=self.input.take();self.pointer=None;self.phase=SharedPublicationPhase::Done;
+            }
+            let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
+            Ok(if self.phase==SharedPublicationPhase::Done{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
+        })();
+        RetainedWorkOutcome{result,work:effect.performed_since(before).expect("same original shared publication receipt")}
+    }
+    /// ✅ Reports that no original owner remains in this publication cursor.
+    pub fn is_empty(&self)->bool{self.phase==SharedPublicationPhase::Done}
+}
+
+#[cfg(test)]
+#[path="🧪️tests/one-unit.rs"]
+mod publication_tests;

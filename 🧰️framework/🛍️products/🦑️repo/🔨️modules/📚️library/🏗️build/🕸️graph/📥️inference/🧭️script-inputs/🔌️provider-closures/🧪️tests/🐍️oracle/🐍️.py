@@ -64,5 +64,5 @@ def main():
         current, after = state(); states.append(current)
         verdicts.append({h: after.get(h) != facts.get(h) for h in corpus["holders"]})
         facts = after
-    print(json.dumps({"states": states, "verdicts": verdicts}, ensure_ascii=False))
+    print(json.dumps({"states": states, "verdicts": verdicts}))
 main()

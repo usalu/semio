@@ -1,0 +1,13 @@
+# Child Ticket Visibility
+
+Rust and Go now use one visibility rule for ticket listing, slug lookup, latest lookup and dated keyset pages. An undiscovered branch can continue through ordinary namespace directories. Below a ticket document, the walk only enters a direct physical child with its own valid ticket document and a declaration matching the immediate parent. Generated output, important directories, link targets and unrelated artifact subtrees stay opaque. Ordinary namespaces that historically grouped parentless tickets remain visible. Exact dated lookup only reads the addressed path and the ancestors needed to establish those links. An inactive child can require one document read to check its declaration.
+
+A new child stores the full slug of the resolved parent, including when a user selected that parent by basename. The ticket change route now updates the links of visible descendants when a parent’s title changes its path. It checks the source bytes before updating and restores the former directory and touched documents when a write fails. The public Rust and Go change commands use their existing dated-path parsers, so the four-digit year accepted by show also works for change.
+
+The shared fixture opens all three levels through the service. It also covers missing and wrong parent declarations, nested ticket-shaped artifacts, generated paths, symlinked directories and documents, exact lookups, date scoping, page continuation after each level, and retitle rollback. The Go counting store verifies which directories and ticket documents are visited. The native CLI opens the real scratch hierarchy, lists it, resolves the grandchild by slug, and retitles the parent. The official MCP SDK continues the authored one-record pages and Ajv independently validates the transport shape. No live ticket documents were edited. [Public process and SDK proof](verify-child-tickets.mjs)
+
+## Verification
+
+- All 21 Rust ticket tests and three Rust GraphQL filesystem tests passed. The native CLI built and completed the isolated open, list, lookup and retitle journey.
+- The full Go ticket and GraphQL suites passed with a physical ticket-scoped temporary directory. The regular repo capacity gate passed the focused suite, then exceeded its 300-second wait limit for the final full check. The final run used the repo-resolved pinned Go compiler with one compile job and offline caches.
+- The official SDK reproduced all four one-record page results on the latest Rust and Go executables. Both also passed the existing dated-page fixture, including scoped cursors, live continuation, symlink rejection, byte budgets, progress and cancellation. [Existing SDK verification](verify-dated-ticket-pages.mjs)

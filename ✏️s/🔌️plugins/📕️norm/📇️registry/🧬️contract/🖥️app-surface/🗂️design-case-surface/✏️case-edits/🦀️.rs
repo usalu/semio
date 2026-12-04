@@ -173,6 +173,7 @@ fn ui_value_of(value: &DslValue) -> UiAssemblyResult<UiValue> {
         DslValue::Bool(flag) => UiValue::Bool(*flag),
         DslValue::Number(number) => UiValue::Number(number.as_f64()),
         DslValue::String(text) => ui_value_text(text)?,
+        DslValue::Array(items) if items.is_empty() => UiValue::List(Default::default()),
         DslValue::Array(items) => {
             let mut list = UiListBuilder::try_new().ok_or_else(|| ui_error("ui.value.list"))?;
             for item in items {
@@ -180,6 +181,7 @@ fn ui_value_of(value: &DslValue) -> UiAssemblyResult<UiValue> {
             }
             UiValue::List(list.finish())
         }
+        DslValue::Object(entries) if entries.is_empty() => UiValue::Map(Default::default()),
         DslValue::Object(entries) => {
             let mut map = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
             for (key, item) in entries {
@@ -195,7 +197,16 @@ fn edit_args(edit: &NormEdit) -> UiAssemblyResult<UiValue> {
         NormEdit::InsertItem { path, index, value } => {
             let mut entries = vec![("path", ui_value_text(path)?), ("index", UiValue::Number(*index as f64))];
             if let Some(value) = value {
-                entries.push(("value", ui_value_of(value)?));
+                let json = semio_framework_pack_json::to_json_string(value);
+                let mut chunks = UiListBuilder::try_new().ok_or_else(|| ui_error("ui.value.list"))?;
+                let mut rest = json.as_str();
+                while !rest.is_empty() {
+                    let mut end = rest.len().min(ui::UI_TEXT_MAX_BYTES);
+                    while !rest.is_char_boundary(end) { end -= 1; }
+                    chunks.push(ui_value_text(&rest[..end])?).map_err(|_| ui_error("ui.value.list.item"))?;
+                    rest = &rest[end..];
+                }
+                entries.push(("valueJsonChunks", UiValue::List(chunks.finish())));
             }
             action_args_map(entries)
         }

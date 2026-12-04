@@ -1,0 +1,39 @@
+{
+  "maxBytes": 262144,
+  "maxFiles": 32,
+  "manifest": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust/Cargo.toml",
+  "targets": [
+    {
+      "name": "unit",
+      "root": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust/🦀️.rs",
+      "files": [
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/♻️close/🎟️demand/🧪️tests/🧫️owner/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/♻️close/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/♻️close/🧪️tests/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️projection/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧭️projection.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/👁️owner/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/📦️packages/🦀️rust/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️law-bank/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🔐️custody/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧯️compact-close/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️staged/🦀️.rs"
+      ]
+    },
+    {
+      "name": "source-laws",
+      "root": "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🪪️source-laws/🦀️.rs",
+      "files": [
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️admission/🧪️tests/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🎟️work/🧪️tests/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️law-bank/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🎟️header/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/📌️retain/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🔐️query/🦀️.rs",
+        "🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️tests/🪪️source-laws/🦀️.rs"
+      ]
+    }
+  ]
+}

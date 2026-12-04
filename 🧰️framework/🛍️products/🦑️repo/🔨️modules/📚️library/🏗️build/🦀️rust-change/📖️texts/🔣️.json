@@ -74,6 +74,10 @@
       "en": "  ... {count} more failing crates",
       "de": "  ... {count} weitere kaputte Crates"
     },
+    "failure.fault": {
+      "en": "  cargo itself failed, no crate is to blame, the run is not a verdict on the change: {error}",
+      "de": "  cargo selbst ist fehlgeschlagen, kein Crate ist schuld, der Lauf ist kein Urteil über die Änderung: {error}"
+    },
     "blocked.line": {
       "en": "  {count} crates were not reached because a dependency failed: {crates}",
       "de": "  {count} Crates wurden nicht erreicht, weil eine Abhängigkeit fehlschlug: {crates}"
@@ -86,13 +90,29 @@
       "en": "Rust gate: group {id} runs here, no worker took it ({reason})",
       "de": "Rust-Prüfung: Gruppe {id} läuft hier, kein Worker übernahm sie ({reason})"
     },
+    "group.capacity-wait": {
+      "en": "Rust gate: group {id} waits for a capacity grant to run here ({seconds} s, bound {bound} s); {holder}",
+      "de": "Rust-Prüfung: Gruppe {id} wartet auf eine Kapazitätszusage für den lokalen Lauf ({seconds} s, Grenze {bound} s); {holder}"
+    },
+    "group.capacity-expired": {
+      "en": "Rust gate: group {id} not run, no capacity grant within {bound} s; waiting: {holder}",
+      "de": "Rust-Prüfung: Gruppe {id} nicht gelaufen, keine Kapazitätszusage innerhalb von {bound} s; wartet auf: {holder}"
+    },
     "group.done": {
       "en": "Rust gate: group {id} done on {worker} in {seconds} s, {failed} failing crates",
       "de": "Rust-Prüfung: Gruppe {id} auf {worker} in {seconds} s fertig, {failed} kaputte Crates"
     },
+    "group.faulted": {
+      "en": "Rust gate: group {id} on {worker} ended with exit {exit} after {seconds} s and named no failing crate: {tail}",
+      "de": "Rust-Prüfung: Gruppe {id} auf {worker} endete nach {seconds} s mit Exit {exit} und nannte keinen kaputten Crate: {tail}"
+    },
     "dependents.skipped": {
       "en": "Rust gate: a changed crate does not compile, its dependents are not checked",
       "de": "Rust-Prüfung: ein geändertes Crate übersetzt nicht, seine Abhängigen werden nicht geprüft"
+    },
+    "dependents.skipped.fault": {
+      "en": "Rust gate: cargo failed before a crate could be judged, the dependents are not checked",
+      "de": "Rust-Prüfung: cargo ist gescheitert, bevor ein Crate beurteilt werden konnte, die Abhängigen werden nicht geprüft"
     },
     "decision.flow": {
       "en": "{crate}: published as today (no shared interface change)",

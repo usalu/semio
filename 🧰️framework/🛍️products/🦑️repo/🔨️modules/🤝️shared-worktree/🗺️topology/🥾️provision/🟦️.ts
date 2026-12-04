@@ -5,6 +5,7 @@ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../..
 import {codeDirectoryV1,companionsCurrentV1,executableBitV1,sealCodeV1,verifyCodeSnapshotV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
 import type {ReplicaSinkV1} from "../../🔁️replica/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧾️ The receipt `published` of the kit: when it was written, the code digest it was made from, the module directory of the sealed paths, how many files it holds and the sha256 of its `SHA256SUMS`. */
 export type KitPublishedV1=Readonly<{version:1;publishedAt:string;code:string;moduleRoot:string;files:number;sums:string}>;
@@ -156,9 +157,6 @@ export async function refreshKitV1(options:Readonly<{root:string;moduleRoot:stri
     else{known=digest;last=at;retry=0;}
    }
   }catch(error){if(signal.aborted)break;retry=at+5*poll;sink({version:1,event:"error",stage:"kit",message:error instanceof Error?error.message:String(error)});}
-  await new Promise<void>(done=>{
-   const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
-   const timer=setTimeout(finish,poll);signal.addEventListener("abort",finish,{once:true});
-  });
+  await sleepUnlessAborted(poll,signal);
  }
 }

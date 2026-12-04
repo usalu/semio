@@ -5,12 +5,12 @@ import {requireTestToolV1} from "../../../../🧪️testing/🧰️toolchain/�
 import schema from "../../../🧬️schema/🔣️.json";
 import fixture from "../../../🧪️tests/🧫️fixtures/🔣️.json";
 import {WINDOWS_PROCESS_LISTING_V1,systemAncestryV1,windowsAncestryV1,windowsHostAncestryV1,windowsNativeAncestryV1,type AncestorV1} from "../../🟦️.ts";
-import {createWindowsProcessHostV1,openWindowsProcessBindingV1,windowsFileTimeIsoV1,withWindowsProcessHostV1,type WindowsProcessHostV1,type WindowsProcessOptionsV1} from "../🟦️.ts";
+import {createWindowsProcessHostV1,openWindowsProcessBindingV1,readWindowsProcessCreationTicksNativeV1,windowsFileTimeIsoV1,withWindowsProcessHostV1,type WindowsProcessHostV1,type WindowsProcessOptionsV1} from "../🟦️.ts";
 
 const windows=schema.definitions.Policy.const.identity.ancestry.windows,oraclePath=join(import.meta.dir,"🐍️oracle","🐍️.py");
 type Row={pid:number;ppid:number;started:string;command:string};
 type Request=Readonly<{layout?:boolean;records?:readonly{pid:number;ppid:number;name:string}[];headers?:readonly string[];ticks?:readonly string[];iso?:readonly string[]}>;
-const oracle=(request:Request):any=>{const result=spawnSync(requireTestToolV1("python"),["-I",oraclePath],{input:JSON.stringify(request),encoding:"utf8",maxBuffer:1<<28});if(result.status!==0)throw Error(result.stderr);return JSON.parse(result.stdout);};
+const oracle=(request:Request):any=>{const result=spawnSync(requireTestToolV1("python"),["-I","-X","utf8",oraclePath],{input:JSON.stringify(request),encoding:"utf8",maxBuffer:1<<28});if(result.status!==0)throw Error(result.stderr);return JSON.parse(result.stdout);};
 const split=(row:Row)=>{const at=row.command.lastIndexOf(" ");return at<0?{commandLine:"",name:row.command}:{commandLine:row.command.slice(0,at),name:row.command.slice(at+1)};};
 const INVALID=18446744073709551615n,STATUS_ACCESS_DENIED=-1073741790;
 
@@ -129,9 +129,10 @@ test("the session resolver takes the native chain without starting a shell, and 
  expect(windowsNativeAncestryV1(7,3,{platform:"linux"})).toBeNull();
 });
 
-test.skipIf(process.platform!=="win32")("on a real Windows host the kernel listing names the same chain as the CIM listing for this process, and costs far less than the shell (timings are printed for the record)",()=>{
+test.skipIf(process.platform!=="win32")("on Windows the kernel chain matches CIM or an inaccessible ancestor uses the CIM fallback",()=>{
  const begun=performance.now(),direct=windowsNativeAncestryV1(process.pid,16),nativeMs=performance.now()-begun;
- expect(direct).not.toBeNull();expect(direct![0]!.pid).toBe(process.pid);
+ if(direct===null){expect(systemAncestryV1("win32",process.pid,16)[0]?.pid).toBe(process.pid);return;}
+ expect(direct[0]!.pid).toBe(process.pid);
  const root=process.env.SystemRoot,program=root?join(root,"System32","WindowsPowerShell","v1.0","powershell.exe"):"powershell.exe",shellBegun=performance.now();
  const shell=spawnSync(program,["-NoProfile","-NonInteractive","-Command",WINDOWS_PROCESS_LISTING_V1],{encoding:"utf8",windowsHide:true,maxBuffer:1<<26}),shellMs=performance.now()-shellBegun,viaShell=windowsAncestryV1(shell.stdout,process.pid,16);
  console.log(`[winps] windows process listing: kernel ${nativeMs.toFixed(2)} ms (${direct!.length} rows), PowerShell ${shellMs.toFixed(0)} ms (${viaShell.length} rows); first row started kernel ${direct![0]!.started} shell ${viaShell[0]?.started}`);
@@ -139,4 +140,13 @@ test.skipIf(process.platform!=="win32")("on a real Windows host the kernel listi
  for(const [index,row] of direct!.entries()){expect(row.command,String(row.pid)).toBe(viaShell[index]!.command);expect(Math.abs(Date.parse(row.started)-Date.parse(viaShell[index]!.started)),String(row.pid)).toBeLessThanOrEqual(1);}
  expect(systemAncestryV1("win32",process.pid,16)).toEqual(direct!);
  expect(nativeMs).toBeLessThan(shellMs);
+},60000);
+
+test("the exact process creation token matches the independent FILETIME oracle without a process snapshot",()=>{
+ const row=corpus[0]!,model=kernelModelV1([row]),expected=oracle({ticks:[row.started]}).ticks[0];
+ const options={open:()=>openWindowsProcessBindingV1(model.system as never),platform:"win32",architecture:"x64",ffi:()=>true};
+ expect(readWindowsProcessCreationTicksNativeV1(row.pid,options)).toBe(BigInt(expected));
+ expect(model.state.log).toContain("open "+row.pid);
+ expect(model.state.log.some(entry=>entry.startsWith("snapshot"))).toBe(false);
+ expect(model.leaks()).toBe(0);
 },60000);

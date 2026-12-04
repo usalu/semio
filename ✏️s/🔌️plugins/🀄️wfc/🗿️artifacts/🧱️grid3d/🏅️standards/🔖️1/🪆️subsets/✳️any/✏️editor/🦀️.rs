@@ -762,6 +762,13 @@ impl Grid3dEditor {
 //#endregion 🔖️Editor
 
 //#region 🔖️Manifest
+/// 🏁️ The hidden `commit-fill` action that stores a completed fill in the editor's transient state.
+fn commit_fill_action() -> semio_plugin::ActionDefinition {
+    let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog("commit-fill", semio_ui_locale::LocalizedLabel::native("Commit Fill", "Füllen übernehmen"), semio_plugin::ActionKind::Mutation) };
+    action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+    action
+}
+
 pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
     let mut builder = Editor::builder(WFC_GRID3D_DIALECT).document(["semio", "wfc", "grid3d"]).artifact_kind(crate::artifact_kind()).icon_id("box").interaction(grid::interaction());
     for utility in grid::utilities() {
@@ -769,6 +776,7 @@ pub fn create_grid3d_editor() -> semio_plugin::AppDefinition {
     }
     builder = grid::commands().into_iter().fold(builder, |builder, command| builder.command(command));
     builder
+        .action_with(commit_fill_action())
         .panel_tab_def(artifact_panel::definition())
         .interaction(artifact_panel::interaction())
         .mode_def(edit::definition())

@@ -3,6 +3,7 @@
   "$id": "https://semio.tech/framework/repo/cargo-image-headroom/v1",
   "title": "Image headroom admission of Cargo commands: each running command reserves the bytes it is expected to still write to the compiler image, a new command waits (and frees what it can) until the free space covers its own reservation",
   "definitions": {
+    "RetryMinimum": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
     "Policy": {
       "const": {
         "historyFile": "history.json",

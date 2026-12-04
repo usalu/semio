@@ -6,11 +6,11 @@ use super::*;
 impl Registry {
     /// 🏎️ Resolves a command with the request under the dashboard's current run policy.
     pub fn resolve(&self, id: &str, request: &Request) -> Result<Launch, String> {
-        let policy = RunPolicy::current();
+        let policy = RunPolicy::default();
         let launch = self.resolve_with(id, request, policy)?;
         let reuses = |launch: &Launch| launch.processes.iter().any(|process| !process.long_running && invokes_build(&process.cmd));
         if !(reuses(&launch) || launch.requires.iter().any(reuses)) || !self.graph_is_current() { return Ok(launch); }
-        self.resolve_with(id, request, RunPolicy { reuse_published_graph: true, ..policy })
+        self.resolve_with(id, request, RunPolicy { reuse_published_graph: true })
     }
 
     /// 🧪️ Resolves a command under an explicit run policy: a pure function of the registry.
@@ -198,10 +198,10 @@ impl Registry {
                 if !extra.is_empty() { return Err(format!("{} takes no extra arguments", entry.id)); }
                 let action = action.selected(&|id| value_of(id).map(str::to_string))?;
                 action.admit_root(&self.root)?;
-                match policy.repo {
-                    RepoImplementation::Go => (dashboard_repo_domain::go_binary_path(&self.root).display().to_string(), action.go_argv(), self.root.clone(), false),
-                    RepoImplementation::Rust => (std::env::current_exe().map_err(|error| format!("{}: {error}", entry.id))?.display().to_string(), vec!["repo-view".into(), "--action".into(), serde_json::to_string(&action).map_err(|error| error.to_string())?], self.root.clone(), false),
-                }
+                let executable = std::env::current_exe().map_err(|error| format!("{}: {error}", entry.id))?;
+                let mut arguments: Vec<String> = dashboard_core::args::child_prefix(&executable).iter().map(|word| (*word).into()).collect();
+                arguments.extend(["repo-view".into(), "--action".into(), serde_json::to_string(&action).map_err(|error| error.to_string())?]);
+                (executable.display().to_string(), arguments, self.root.clone(), false)
             }
             Action::Compound { .. } => return Err(format!("{}: compounds do not nest", entry.id)),
         };

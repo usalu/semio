@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":"typed-stale","kind":"typed","replans":0},{"name":"owned-child-79","kind":"owned79","replans":0},{"name":"ordinary-error","kind":"ordinary","replans":1},{"name":"stale-looking-diagnostic","kind":"diagnostic","replans":1},{"name":"other-owned-status","kind":"owned75","replans":1}]}

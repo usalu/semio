@@ -1,7 +1,7 @@
 import{AsyncLocalStorage}from"node:async_hooks";
 import{randomBytes}from"node:crypto";
 import{existsSync}from"node:fs";
-import{acquireQueuedResourceLease}from"../../../../../🔒️leases/🟦️.ts";
+import{acquireQueuedResourceLease,type ResourceLeaseControl}from"../../../../../🔒️leases/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 const policy=schema.definitions.Policy.const,texts=schema.definitions.Texts.const;
 /** 📐️ The schema-declared bounds of a shared image hold: the longest one hold, the idle release, the wait of a sampler and its refresh interval.
@@ -10,13 +10,13 @@ export const NATIVE_IMAGE_SHARED_READ_POLICY_V1=policy;
 /** 🏷️ The lease resource that guards every file of one cache image: shared for readers, exclusive for retirement, regrow and detach. */
 export function nativeImageSharedReadResourceV1(imageDirectory:string):string{return policy.resourcePrefix+imageDirectory;}
 /** 🔌️ The lease effect of a reader: takes the shared lease of one image and answers its release; a `timeoutMs` ends a wait behind a waiting writer. */
-export type NativeImageSharedLeasePortV1=Readonly<{acquire(input:Readonly<{leaseDirectory:string;resource:string;signal:AbortSignal;timeoutMs?:number}>):Promise<Readonly<{release():void}>>}>;
+export type NativeImageSharedLeasePortV1=Readonly<{acquire(input:Readonly<{leaseDirectory:string;resource:string;signal:AbortSignal;timeoutMs?:number;control?:ResourceLeaseControl}>):Promise<Readonly<{release():void}>>}>;
 /** 🔒️ The production port: the queued shared lease, so a waiting exclusive writer keeps its preference over later readers (`native-fixed-image:` declares an unbounded writer preference). A lease directory that is not mounted holds no lease, so nothing can retire the image and nothing is taken.
  * @see ../../../../../🔒️leases/🧭️order/🔣️policy.json the writer preference */
 export const nativeImageSharedLeasePortV1:NativeImageSharedLeasePortV1=Object.freeze({
  async acquire(input){
   if(!existsSync(input.leaseDirectory))return Object.freeze({release(){}});
-  const lease=await acquireQueuedResourceLease({directory:input.leaseDirectory,resource:input.resource,mode:"shared",owner:randomBytes(12).toString("hex"),sharedCohort:true,signal:input.signal,...input.timeoutMs===undefined?{}:{timeoutMs:input.timeoutMs}});
+  const lease=await acquireQueuedResourceLease({directory:input.leaseDirectory,resource:input.resource,mode:"shared",owner:randomBytes(12).toString("hex"),sharedCohort:true,signal:input.signal,...input.timeoutMs===undefined?{}:{timeoutMs:input.timeoutMs},...input.control===undefined?{}:{control:input.control}});
   return Object.freeze({release(){lease.release();}});
  }
 });
@@ -52,8 +52,8 @@ export function createNativeImageSharedReaderV1(given:NativeImageSharedReaderInp
  });
 }
 /** 🔒️ Runs `body` once under the shared lease of the image, released when it ends: the choice for a single read. */
-export async function withNativeImageSharedReadV1<T>(given:Readonly<{leaseDirectory:string;imageDirectory:string;signal:AbortSignal;timeoutMs?:number;port?:NativeImageSharedLeasePortV1}>,body:()=>T|Promise<T>):Promise<T>{
- const lease=await(given.port??nativeImageSharedLeasePortV1).acquire({leaseDirectory:given.leaseDirectory,resource:nativeImageSharedReadResourceV1(given.imageDirectory),signal:given.signal,...given.timeoutMs===undefined?{}:{timeoutMs:given.timeoutMs}});
+export async function withNativeImageSharedReadV1<T>(given:Readonly<{leaseDirectory:string;imageDirectory:string;signal:AbortSignal;timeoutMs?:number;control?:ResourceLeaseControl;port?:NativeImageSharedLeasePortV1}>,body:()=>T|Promise<T>):Promise<T>{
+ const lease=await(given.port??nativeImageSharedLeasePortV1).acquire({leaseDirectory:given.leaseDirectory,resource:nativeImageSharedReadResourceV1(given.imageDirectory),signal:given.signal,...given.timeoutMs===undefined?{}:{timeoutMs:given.timeoutMs},...given.control===undefined?{}:{control:given.control}});
  try{return await body();}finally{lease.release();}
 }
 /** 📸️ A value a synchronous caller polls (a progress stamp the restart watch reads) and that is refreshed in the background under the shared lease, with a bounded wait: while a writer holds or awaits the image the last value stays, nothing is read and nothing blocks. */

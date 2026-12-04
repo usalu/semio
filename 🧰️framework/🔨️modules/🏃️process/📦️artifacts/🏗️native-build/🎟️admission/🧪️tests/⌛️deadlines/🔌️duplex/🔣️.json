@@ -1,0 +1,15 @@
+{
+  "name": "scheduler keeps reporting after a queued grant",
+  "waitMilliseconds": 100,
+  "compilerMilliseconds": 1300,
+  "exchangeMilliseconds": 15000,
+  "firstOperation": "admit",
+  "runningOperation": "rss",
+  "lastOperation": "done",
+  "exit": 0,
+  "unansweredMessage": "the broker did not answer",
+  "refusals": [
+    {"reason": "queue-expired", "exit": 1, "message": "compiler admission queue deadline expired"},
+    {"reason": "parent-memory", "exit": 75, "message": "[parent-memory]"}
+  ]
+}

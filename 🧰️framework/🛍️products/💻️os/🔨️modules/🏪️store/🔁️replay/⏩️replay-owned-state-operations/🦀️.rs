@@ -576,13 +576,20 @@ mod operation_preparation {
             Ok(factory.preparation_birth_demand())
         }
 
+        /// 🎯 Quotes the producer selected by the already projected original operation.
+        pub fn original_preparation_birth_demand_for(&self, input: semio_framework_value::RetainedCloneRef<'_, M>) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+            let factory = self.operation_preparation_factory.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "original replay requires its installed semantic factory"))?;
+            Ok(factory.preparation_birth_demand_for(input))
+        }
+
         /// 🌱️ Moves a genuine retained request into the installed factory and keeps its cursor as the active task; a refusal leaves the request with the caller.
         pub fn admit_original_preparation(&mut self, request: &mut Option<ArtifactReplayPreparationRequest<P, M>>, grant: RetainedCloneGrant) -> Result<Option<RetainedCloneProgress>, ValueError> {
             if self.operation_preparation.is_some() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original replay already retains an active preparation")); }
             let factory = Arc::clone(self.operation_preparation_factory.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "original replay requires its installed semantic factory"))?);
-            let demand = factory.preparation_birth_demand();
+            let original = request.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original replay requires a retained request"))?;
+            let demand = factory.preparation_birth_demand_for(original.input.borrow()?);
             if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(None); }
-            let context = request.as_ref().ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original replay requires a retained request"))?.context;
+            let context = original.context;
             let taken = request.take().expect("checked retained request");
             match factory.begin(taken, grant) {
                 Ok((cursor, progress)) => { self.operation_preparation = Some(ArtifactReplayPreparationTask::new(context, cursor)); Ok(Some(progress)) }

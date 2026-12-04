@@ -1,0 +1,9 @@
+{
+  "maximumRestages": 3,
+  "maximumExclusiveMilliseconds": 30000,
+  "phases": {
+    "preparing-shared": "shared",
+    "restaging-shared": "shared",
+    "committing-exclusive": "exclusive"
+  }
+}

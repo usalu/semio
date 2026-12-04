@@ -1,10 +1,11 @@
 import {createHash} from "node:crypto";
-import {appendFileSync,constants,copyFileSync,lstatSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {appendFileSync,closeSync,constants,copyFileSync,fstatSync,lstatSync,openSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
+import manifestPolicy from "../📜️manifest/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
-import {snapshotBasePathsV1,snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
+import {snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
 import {readUsedRecordV1,recordUsedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
-import {snapshotEnumerateV1,snapshotFingerprintV1,snapshotReadManifestV1,validateSnapshotDocumentV1,type ManifestV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
+import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotReadManifestV1,snapshotRequireManifestV1,validateSnapshotDocumentV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
@@ -31,7 +32,7 @@ export function frozenVerdictV1(frozen:ReadonlyMap<string,string|null>,live:Read
  return {kind:changed.length?"void":"valid",used:frozen.size,changed};
 }
 
-/** 🔖️ Adds paths (checkout-relative, `/`) to the record of files the running command used (the file the snapshot run names in its environment); nothing happens outside a snapshot run. */
+/** 🔖️ Adds paths (checkout-relative, `/`) to the record of files the running command used (the receipt directory named by the snapshot run); nothing happens outside a snapshot run. */
 export const snapshotRecordUsedV1=recordUsedV1;
 
 /** 📋️ Reads the record of used files; nothing when the command wrote none or it is not valid. */
@@ -40,11 +41,11 @@ export const snapshotReadUsedV1=readUsedRecordV1;
 /** 🧲️ The lock files of a snapshot lane, saved before the command starts: where the copies are and the hash of each. */
 export type FrozenOwnV1=Readonly<{directory:string;hashes:ReadonlyMap<string,string>}>;
 
-/** 🧲️ Saves the own-writable files (the policy's lock file names) of the lane's snapshot before the command starts: the paths come from the manifests the capture wrote (the lane's and the persistent base's), so no tree is walked. */
-export function snapshotFreezeOwnV1(request:Readonly<{base:string;lane:string;snapshotRoot:string}>,limits:SnapshotPolicyV1=rules):FrozenOwnV1{
- const names=new Set(limits.ownWrites.names),paths=new Set<string>(),directory=join(request.base,request.lane+".frozen"),hashes=new Map<string,string>();
- for(const manifest of [join(request.base,request.lane+"."+limits.storage.manifestFile),snapshotBasePathsV1(request.base,limits).manifest])
-  for(const path of Object.keys(snapshotReadManifestV1(manifest).entries))if(names.has(path.split("/").at(-1)!))paths.add(path);
+/** 🧲️ Saves the lane's own-writable files from its admitted cut before the child starts. */
+export function snapshotFreezeOwnV1(request:Readonly<{base:string;lane:string;snapshotRoot:string;cut?:FrozenCutV1;owned?:readonly string[]}>,limits:SnapshotPolicyV1=rules):FrozenOwnV1{
+ const names=new Set(limits.ownWrites.names),paths=new Set<string>(),directory=join(request.base,request.lane+SNAPSHOT_OWN_BACKUP_SUFFIX_V1),hashes=new Map<string,string>();
+ const known=request.owned??request.cut?.prints.keys()??Object.keys(snapshotReadManifestV1(join(request.base,request.lane+"."+limits.storage.manifestFile)).entries);
+ for(const path of known)if(names.has(path.slice(path.lastIndexOf("/")+1)))paths.add(path);
  rmSync(directory,{recursive:true,force:true});
  for(const path of [...paths].sort(bytes)){
   const from=place(request.snapshotRoot,path),to=place(directory,path);
@@ -81,37 +82,107 @@ export function snapshotAdoptOwnV1(request:Readonly<{liveRoot:string;snapshotRoo
 /** 🗺️ What the frozen cut held per file: the identity string of every file as the capture recorded it, the content hash of the files it knows. */
 export type FrozenCutV1=Readonly<{prints:ReadonlyMap<string,string>;hashes:ReadonlyMap<string,string|null>}>;
 
-/** 🗺️ Reads the cut of a lane at the start of a command: the lane's manifest, else the persistent base's. */
-export function snapshotCutV1(base:string,lane:string,limits:SnapshotPolicyV1=rules):FrozenCutV1{
- const own=snapshotReadManifestV1(join(base,lane+"."+limits.storage.manifestFile)),manifest:ManifestV1=Object.keys(own.entries).length?own:snapshotReadManifestV1(snapshotBasePathsV1(base,limits).manifest);
- return {prints:new Map(Object.entries(manifest.entries).map(([path,row])=>[path,row[0]] as const)),hashes:new Map(Object.entries(manifest.entries).map(([path,row])=>[path,row[1]] as const))};
+/** 🗺️ Reads the immutable cut recorded for this lane at acquisition. */
+export function snapshotCutV1(base:string,lane:string,limits:SnapshotPolicyV1=rules):FrozenCutV1&{lockfiles:ReadonlyMap<string,string|null>}{
+ return readCutV1(join(base,lane+"."+limits.storage.manifestFile));
+}
+
+function readCutV1(source:string|number):FrozenCutV1&{lockfiles:ReadonlyMap<string,string|null>}{
+ const {entries}=snapshotRequireManifestV1(source),prints=new Map<string,string>(),hashes=new Map<string,string|null>(),lockfiles=new Map<string,string|null>();
+ for(const path of Object.keys(entries)){
+  const row=entries[path];
+  if(!Array.isArray(row)||row.length!==2||typeof row[0]!=="string"||(row[1]!==null&&typeof row[1]!=="string"))throw Error("Invalid snapshot entry / Ungültiger Snapshot-Eintrag");
+  if(manifestPolicy.lockfiles.includes(path.slice(path.lastIndexOf("/")+1)))lockfiles.set(path,row[1]);
+  prints.set(path,row[0]);hashes.set(path,row[1]);
+ }
+ return {prints,hashes,lockfiles};
+}
+
+/** 📌️ Holds the admitted file independently of subsequent atomic replacement of its lane path. */
+export function snapshotHoldCutV1(path:string){
+ const handle=openSync(path,"r");
+ let pinned:import("node:fs").BigIntStats;
+ try{pinned=fstatSync(handle,{bigint:true});}catch(error){closeSync(handle);throw error;}
+ let cached:ReturnType<typeof readCutV1>|undefined,closed=false;
+ const requireOpen=()=>{if(closed)throw Error("Snapshot cut closed / Snapshot-Manifest geschlossen");};
+ const same=(live:typeof pinned|undefined)=>live!==undefined&&live.dev===pinned.dev&&live.ino===pinned.ino&&live.size===pinned.size&&live.mtimeNs===pinned.mtimeNs;
+ const current=()=>{
+  try{return same(statSync(path,{bigint:true,throwIfNoEntry:false}));}catch{return false;}
+ };
+ const requireBound=()=>{if(!same(fstatSync(handle,{bigint:true})))throw Error("Snapshot manifest changed / Snapshot-Manifest geändert");};
+ return {
+  read(){
+   requireOpen();if(cached)return cached;
+   requireBound();const result=readCutV1(handle);requireBound();return cached=result;
+  },
+  async inspect<T>(run:(path:string)=>Promise<T>,signal?:AbortSignal):Promise<T|undefined>{
+   signal?.throwIfAborted();requireOpen();if(!current())return undefined;
+   try{const result=await run(path);return current()?result:undefined;}
+   catch(error){if(signal?.aborted||current())throw error;return undefined;}
+  },
+  close(){if(!closed){closed=true;closeSync(handle);}}
+ };
 }
 
 /** ⚖️ The verdict over the whole closure, for a command that recorded no files: every file whose live identity differs from the cut (or that appeared or vanished) counts as changed, except a lock file the command wrote back itself. Never `unknown`. */
-export function snapshotWholeVerdictV1(request:Readonly<{liveRoot:string;cut:FrozenCutV1;heavyMembers:readonly string[];adopted:ReadonlyMap<string,string>}>,limits:SnapshotPolicyV1=rules):FrozenVerdictV1{
- const live=snapshotEnumerateV1(request.liveRoot,request.heavyMembers,limits),changed:string[]=[];
- for(const [path,stat] of live)if(request.cut.prints.get(path)!==snapshotFingerprintV1(stat)&&!(request.adopted.has(path)&&hashOf(place(request.liveRoot,path))===request.adopted.get(path)))changed.push(path);
+export function snapshotWholeVerdictV1(request:Readonly<{liveRoot:string;cut:Pick<FrozenCutV1,"prints">;heavyMembers:readonly string[];adopted:ReadonlyMap<string,string>}>,limits:SnapshotPolicyV1=rules,live:Awaited<ReturnType<typeof snapshotObservedFilesV1>>=snapshotEnumerateV1(request.liveRoot,request.heavyMembers,limits)):FrozenVerdictV1{
+ const changed:string[]=[];
+ for(const [path,stat] of live)if(request.cut.prints.get(path)!==(typeof stat==="string"?stat:snapshotFingerprintV1(stat))&&!(request.adopted.has(path)&&hashOf(place(request.liveRoot,path))===request.adopted.get(path)))changed.push(path);
  for(const path of request.cut.prints.keys())if(!live.has(path))changed.push(path);
  return {kind:changed.length?"void":"valid",used:request.cut.prints.size,changed:changed.sort(bytes)};
 }
 
+type WholeSelectionV1=Readonly<{liveRoot:string;readCut:()=>Pick<FrozenCutV1,"prints">;files?:number;reference?:ReturnType<typeof snapshotHoldCutV1>;heavyMembers:readonly string[];adopted:ReadonlyMap<string,string>}>;
+
+async function judgeWholeV1(request:WholeSelectionV1,limits:SnapshotPolicyV1,signal?:AbortSignal):Promise<FrozenVerdictV1>{
+ if(request.reference){
+  const delta=await request.reference.inspect(path=>snapshotLeasedDeltaV1(request.liveRoot,request.heavyMembers,limits,path,signal),signal);
+  if(delta){
+   const changed=delta.todo.filter(path=>!request.adopted.has(path)||hashOf(place(request.liveRoot,path))!==request.adopted.get(path));
+   return {kind:changed.length||delta.gone.length?"void":"valid",used:request.files??request.readCut().prints.size,changed:changed.concat(delta.gone).sort(bytes)};
+  }
+ }
+ return snapshotWholeVerdictV1({...request,cut:request.readCut()},limits,await snapshotObservedFilesV1(request.liveRoot,request.heavyMembers,limits,signal));
+}
+
 /** ⚖️ Judges one finished command: the files it recorded as used (those outside the closure, such as the excluded memos of the offload, never count) are hashed in the snapshot and on the live tree and compared by {@link frozenVerdictV1}; a command that recorded none is judged over the whole closure by {@link snapshotWholeVerdictV1}, so the answer is always `valid` or `void`. */
-export function snapshotJudgeV1(request:Readonly<{liveRoot:string;snapshotRoot:string;usedFile:string;adopted:ReadonlyMap<string,string>;cut:FrozenCutV1;heavyMembers:readonly string[]}>,limits:SnapshotPolicyV1=rules):FrozenVerdictV1{
+export async function snapshotJudgeV1(request:Readonly<{liveRoot:string;snapshotRoot:string;usedFile:string;adopted:ReadonlyMap<string,string>;readCut:()=>FrozenCutV1;files?:number;reference?:ReturnType<typeof snapshotHoldCutV1>;heavyMembers:readonly string[];environment?:NodeJS.ProcessEnv}>,limits:SnapshotPolicyV1=rules,signal?:AbortSignal):Promise<FrozenVerdictV1>{
+ signal?.throwIfAborted();
  const recorded=snapshotReadUsedV1(request.usedFile);
- if(recorded===undefined||recorded.length===0)return snapshotWholeVerdictV1(request,limits);
+ if(recorded===undefined||recorded.length===0)return judgeWholeV1(request,limits,signal);
  const paths=recorded.filter(path=>snapshotInClosureV1(path,request.heavyMembers,limits));
- const frozen=new Map(paths.map(path=>[path,hashOf(place(request.snapshotRoot,path))] as const)),live=new Map(paths.map(path=>[path,hashOf(place(request.liveRoot,path))] as const));
+ const {recordedSnapshotHashesV1}=await import("../🧮️digest/📁️files/🟦️.ts");
+ const [frozen,live]=await recordedSnapshotHashesV1(request.snapshotRoot,request.liveRoot,paths,signal??new AbortController().signal,request.environment??process.env);
  return frozenVerdictV1(frozen,live,request.adopted);
 }
 
-/** 👁️ Judges a command that keeps running in this process (`run`, `run-many`): the cut is read now, and the returned function, called when the process exits, compares the live tree with it over the whole closure and appends the ledger row. A command shorter than the declared seconds costs nothing at exit. */
-export function snapshotWatchV1(request:Readonly<{liveRoot:string;base:string;lane:string;command:string;digest:string;heavyMembers:readonly string[];notice:(key:"verdict.valid"|"verdict.void",values:Readonly<Record<string,string|number>>)=>void;now?:()=>number}>,limits:SnapshotPolicyV1=rules):()=>void{
- const now=request.now??Date.now,startedMs=now(),cut=snapshotCutV1(request.base,request.lane,limits);
- return ()=>{
-  if(now()-startedMs<limits.ledger.exitJudgeMinimumSeconds*1000||cut.prints.size===0)return;
-  const verdict=snapshotWholeVerdictV1({liveRoot:request.liveRoot,cut,heavyMembers:request.heavyMembers,adopted:new Map()},limits);
+/** 👁️ Judges a command that keeps running in this process (`run`, `run-many`): the admitted fingerprints are retained and the returned function, called when the process exits, compares the live tree with it over the whole closure and appends the ledger row. A command shorter than the declared seconds costs nothing at exit. */
+export function snapshotWatchV1(request:Readonly<{liveRoot:string;base:string;files:number;manifest:string;command:string;digest:string;heavyMembers:readonly string[];notice:(key:"verdict.valid"|"verdict.void",values:Readonly<Record<string,string|number>>)=>void;now?:()=>number}>,limits:SnapshotPolicyV1=rules):Readonly<{exit():void;finish(signal?:AbortSignal):Promise<void>}>{
+ const now=request.now??Date.now,startedMs=now();
+ const reference=snapshotHoldCutV1(request.manifest);
+ const selection=()=>({liveRoot:request.liveRoot,cut:reference.read(),heavyMembers:request.heavyMembers,adopted:new Map<string,string>()});
+ let settled=false,closed=false;
+ const close=()=>{if(!closed){closed=true;reference.close();}};
+ const due=()=>!closed&&request.files>0&&now()-startedMs>=limits.ledger.exitJudgeMinimumSeconds*1000;
+ const publish=(verdict:FrozenVerdictV1)=>{
+  if(settled)return;
+  settled=true;
   request.notice(verdict.kind==="valid"?"verdict.valid":"verdict.void",{used:verdict.used,changed:verdict.changed.length,first:verdict.changed[0]??"-"});
   snapshotLedgerAppendV1(join(request.base,limits.ledger.file),{version:1,atMs:now(),command:request.command,digest:request.digest,verdict:verdict.kind as "valid"|"void",used:verdict.used,changed:verdict.changed.length,...verdict.changed.length?{first:verdict.changed.slice(0,limits.ledger.firstExamples)}:{},adopted:0,conflicts:0,seconds:Math.round((now()-startedMs)/10)/100},limits);
+ };
+ return {
+  exit(){try{if(due())publish(snapshotWholeVerdictV1(selection(),limits));}finally{close();}},
+  async finish(signal){
+   try{
+    if(!due())return;
+    const delta=await reference.inspect(path=>snapshotLeasedDeltaV1(request.liveRoot,request.heavyMembers,limits,path,signal),signal);
+    if(delta){
+     const changed=delta.todo.concat(delta.gone).sort(bytes);
+     publish({kind:changed.length?"void":"valid",used:request.files,changed});return;
+    }
+    publish(snapshotWholeVerdictV1(selection(),limits,await snapshotObservedFilesV1(request.liveRoot,request.heavyMembers,limits,signal)));
+   }finally{close();}
+  }
  };
 }
 

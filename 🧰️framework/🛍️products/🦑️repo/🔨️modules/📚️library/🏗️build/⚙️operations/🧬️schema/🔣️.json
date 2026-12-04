@@ -52,9 +52,11 @@
     "Operation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "requires", "synopsis", "summary", "dryRun", "progress", "cancellable", "flags", "examples"],
+      "required": ["name", "kernel", "requires", "synopsis", "summary", "dryRun", "progress", "cancellable", "flags", "examples"],
       "properties": {
         "name": { "$ref": "#/definitions/OperationName" },
+        "kernel": {"enum": ["preflight", "dependencies", "runtime", "utility", "cache", "cargo", "task"]},
+        "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "remote": { "$ref": "#/definitions/Remote" },
         "requires": { "$ref": "#/definitions/Requires" },
         "synopsis": { "type": "string", "minLength": 1 },

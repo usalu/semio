@@ -159,7 +159,7 @@ export function pruneClaimEventsV1(directory:string,nowMs:number):number{
 
 export type ClaimWorldV1=Readonly<{now?:()=>number;id?:()=>string}>;
 
-/** 🙋️ Declares that an agent is about to edit `paths`: every path is normalised, checked against the live claims of all folders and, when nobody else holds an overlapping path, claimed with one event (a claim the agent already holds is refreshed). Paths another agent holds are refused with the holder named and never written. After writing, the state is read again, so two agents that claim the same path in the same instant end with one winner (the earlier event, the smaller id) and the other sees `held`.
+/** 🙋️ Declares that an agent is about to edit `paths`: every path is normalised, checked against the live claims of all folders and, when nobody else holds an overlapping path, claimed with one event (a claim the agent already holds is refreshed). Paths another agent holds are refused with the holder named and never written. After writing, the state is read again. Concurrent events visible to the fold settle to one holder (earlier timestamp, then smaller id). An immediate verdict describes the events visible at that invocation and grants no exclusive lock.
  * @see ./🧪️tests/🟦️.ts */
 export function claimFilesV1(directories:ClaimDirectoriesV1,input:Readonly<{agent:string;paths:readonly string[];ticket?:string;note?:string}>,world:ClaimWorldV1={}):readonly ClaimVerdictV1[]{
  const now=world.now??Date.now,make=world.id??(()=>randomBytes(4).toString("hex"));

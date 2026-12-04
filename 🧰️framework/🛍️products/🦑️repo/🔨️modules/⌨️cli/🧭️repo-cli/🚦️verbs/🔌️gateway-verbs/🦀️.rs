@@ -5,6 +5,7 @@ use semio_framework_repo_cli_command_framework::{CliError, Invocation};
 use semio_framework_repo_cli_event_stream::Format;
 use semio_framework_repo_cli_mcp_verb::RepoRepository;
 use semio_framework_repo_codebase::Codebase;
+use semio_framework_repo_test_runner::ScopeKind;
 use serde_json::{Map, Value as Json};
 use std::collections::BTreeMap;
 
@@ -45,10 +46,10 @@ pub fn test(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let bundles = Codebase::new(&root).bundles().iter().map(semio_framework_repo_test_runner::SnapshotBundle::from).collect();
     let mut snapshot = semio_framework_repo_test_runner::FilesystemSnapshot::for_bundles(&root, bundles);
     let identity = semio_framework_repo_test_runner::PendingIdentity;
-    let scopes = semio_framework_repo_test_runner::resolve_test_scopes(invocation.args(), &snapshot, &identity, &identity);
+    let scopes = snapshot.resolve_live_test_scopes(invocation.args(), &identity, &identity).map_err(|error| CliError::InvalidOperand(error.0))?;
     let mut first: Option<CliError> = None;
     for scope in &scopes {
-        if !scope.file_path.is_empty() {
+        if matches!(scope.kind, ScopeKind::Section | ScopeKind::Definition) && !scope.file_path.is_empty() {
             snapshot.hydrate(&scope.file_path);
         }
         let plan = semio_framework_repo_test_runner::plan_scope(&snapshot, scope);

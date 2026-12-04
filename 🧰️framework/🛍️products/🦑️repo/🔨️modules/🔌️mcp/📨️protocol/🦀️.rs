@@ -175,7 +175,16 @@ pub struct Schema {
     pub additional_properties: Option<bool>,
     pub enumeration: Vec<String>,
     pub min_length: u64,
+    pub max_length: u64,
     pub pattern: String,
+    pub default_value: Option<serde_json::Value>,
+    pub minimum: Option<i64>,
+    pub maximum: Option<i64>,
+    pub min_items: u64,
+    pub max_items: u64,
+    pub unique_items: bool,
+    pub any_of: Vec<Schema>,
+    pub not: Option<Box<Schema>>,
 }
 
 impl Schema {
@@ -201,7 +210,8 @@ impl Schema {
         }
     }
 
-    pub(super) fn json(&self) -> J {
+    /// 📤️ The JSON Schema fragment a client receives.
+    pub fn json(&self) -> J {
         J::object(vec![
             ("type", (!self.kind.is_empty()).then(|| J::Str(self.kind.clone()))),
             ("description", (!self.description.is_empty()).then(|| J::Str(self.description.clone()))),
@@ -209,21 +219,54 @@ impl Schema {
             ("required", (!self.required.is_empty()).then(|| J::Arr(self.required.iter().map(|name| J::Str(name.clone())).collect()))),
             ("items", self.items.as_ref().map(|items| items.json())),
             ("additionalProperties", self.additional_properties.map(J::Bool)),
-            ("minLength", (self.min_length > 0).then(|| J::UInt(self.min_length))),
-            ("pattern", (!self.pattern.is_empty()).then(|| J::Str(self.pattern.clone()))),
             ("enum", (!self.enumeration.is_empty()).then(|| J::Arr(self.enumeration.iter().map(|value| J::Str(value.clone())).collect()))),
+            ("minLength", (self.min_length > 0).then(|| J::UInt(self.min_length))),
+            ("maxLength", (self.max_length > 0).then(|| J::UInt(self.max_length))),
+            ("pattern", (!self.pattern.is_empty()).then(|| J::Str(self.pattern.clone()))),
+            ("default", self.default_value.as_ref().map(J::from_value)),
+            ("minimum", self.minimum.map(J::Int)),
+            ("maximum", self.maximum.map(J::Int)),
+            ("minItems", (self.min_items > 0).then(|| J::UInt(self.min_items))),
+            ("maxItems", (self.max_items > 0).then(|| J::UInt(self.max_items))),
+            ("uniqueItems", self.unique_items.then_some(J::Bool(true))),
+            ("anyOf", (!self.any_of.is_empty()).then(|| J::Arr(self.any_of.iter().map(Schema::json).collect()))),
+            ("not", self.not.as_ref().map(|schema| schema.json())),
         ])
     }
 }
 
 /// 🔧️ One advertised tool.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tool {
     pub name: String,
     pub title: String,
     pub description: String,
     pub input_schema: Schema,
     pub output_schema: Option<Schema>,
+    pub annotations: Option<ToolAnnotations>,
+    pub task_support: String,
+}
+
+/// 🏷️ Published MCP hints about the effects of a tool.
+#[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ToolAnnotations {
+    pub read_only_hint: Option<bool>,
+    pub destructive_hint: Option<bool>,
+    pub idempotent_hint: Option<bool>,
+    pub open_world_hint: Option<bool>,
+}
+
+impl ToolAnnotations {
+    pub(super) fn json(&self, title: &str) -> J {
+        J::object(vec![
+            ("title", (!title.is_empty()).then(|| J::Str(title.to_string()))),
+            ("readOnlyHint", self.read_only_hint.map(J::Bool)),
+            ("destructiveHint", self.destructive_hint.map(J::Bool)),
+            ("idempotentHint", self.idempotent_hint.map(J::Bool)),
+            ("openWorldHint", self.open_world_hint.map(J::Bool)),
+        ])
+    }
 }
 
 impl Tool {
@@ -245,6 +288,8 @@ impl Tool {
             ("description", (!self.description.is_empty()).then(|| J::Str(self.description.clone()))),
             ("inputSchema", Some(self.input_schema.json())),
             ("outputSchema", self.output_schema.as_ref().map(Schema::json)),
+            ("annotations", self.annotations.as_ref().map(|annotations| annotations.json(&self.title))),
+            ("execution", (!self.task_support.is_empty()).then(|| J::object(vec![("taskSupport", Some(J::Str(self.task_support.clone())))]))),
         ])
     }
 }

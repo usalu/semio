@@ -23,6 +23,11 @@ export function ownedChildLostErrorV1(program:string,pid:number|undefined):Error
 export function isOwnedChildLostErrorV1(error:unknown):boolean{const cause:unknown=error instanceof Error?error.cause:undefined;return typeof cause==="object"&&cause!==null&&(cause as{version?:unknown}).version===1&&(cause as{kind?:unknown}).kind===lost.kind;}
 /** 🧲️ How the child was settled and its native terminal values. */
 export type OwnedChildSettlementV1=Readonly<{code:number|null;signal:NodeJS.Signals|null;kind:"closed"|"force"|"lost"}>;
+/** 🔐️ Preserves an observed terminal or refuses a child whose terminal values were lost. */
+export function requireOwnedChildTerminalV1(settlement:OwnedChildSettlementV1,label:string,pid:number|undefined):OwnedChildSettlementV1{
+ if(settlement.code===null&&settlement.signal===null)throw ownedChildLostErrorV1(label,pid);
+ return settlement;
+}
 const present=(pid:number|undefined):boolean=>pid!==undefined&&processPidExistsV1(pid);
 /** 🌐️ Renders the one-line notice in every selected language. */
 export function ownedChildNoticeV1(values:Readonly<{pid:number|undefined;label:string;milliseconds:number;kind:string}>,environment:Readonly<Record<string,string|undefined>>):string{

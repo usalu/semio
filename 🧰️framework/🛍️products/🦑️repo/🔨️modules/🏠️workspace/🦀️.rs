@@ -61,10 +61,60 @@ impl Pattern {
         Ok(Pattern { alternatives })
     }
 
+    /// 🙈️ Compiles a replica ignore glob with literal braces and Git-style escapes.
+    pub fn compile_replica_ignore(pattern: &str) -> Option<Self> {
+        let chars: Vec<_> = pattern.chars().collect();
+        let mut tokens = Vec::new();
+        let mut at = 0;
+        while at < chars.len() {
+            let token = match chars[at] {
+                '\\' => {
+                    let token = Token::Literal(chars.get(at + 1).copied().unwrap_or('\\'));
+                    at += usize::from(at + 1 < chars.len());
+                    token
+                }
+                '*' => {
+                    let start = at;
+                    while chars.get(at + 1) == Some(&'*') { at += 1; }
+                    if at > start && (start == 0 || chars[start - 1] == '/') {
+                        match chars.get(at + 1) {
+                            Some('/') => { at += 1; Token::DoubleStarSlash }
+                            None => Token::DoubleStar,
+                            _ => Token::Star,
+                        }
+                    } else { Token::Star }
+                }
+                '?' => Token::AnyOne,
+                '[' => {
+                    let rest = &chars[at + 1..];
+                    if rest.first() == Some(&']') || rest.windows(2).any(|pair| pair == ['[', ':']) { return None; }
+                    if let Some(end) = rest.iter().position(|&value| value == ']') {
+                        let body: String = rest[..end].iter().collect();
+                        if body.is_empty() || body.contains(['\\', '/']) || matches!(body.as_str(), "!" | "^") { return None; }
+                        at += end + 1;
+                        let negated = body.starts_with(['!', '^']);
+                        let mut token = if negated { compile_class(&format!("^{}", &body[1..])) } else { compile_class(&body) };
+                        if let Token::Class { negated: true, items } = &mut token { items.push(ClassItem::One('/')); }
+                        token
+                    } else { Token::Literal('[') }
+                }
+                value => Token::Literal(value),
+            };
+            tokens.push(token);
+            at += 1;
+        }
+        Some(Self { alternatives: vec![tokens] })
+    }
+
     /// 🔍️ Reports whether the whole name is covered by any alternative of the pattern.
     pub fn matches(&self, name: &str) -> bool {
-        let text: Vec<char> = to_slash(name).chars().collect();
-        self.alternatives.iter().any(|tokens| matches_from(tokens, 0, &text, 0))
+        self.matches_repository_path(&to_slash(name))
+    }
+
+    /// 📂️ Matches a repository-relative path whose components already use slash separators.
+    pub fn matches_repository_path(&self, name: &str) -> bool {
+        let text: Vec<char> = name.chars().collect();
+        self.alternatives.iter().any(|tokens| matches_tokens(tokens, &text))
     }
 
     /// 🔡️ The longest literal run every alternative of this pattern requires, or `None` when one
@@ -274,65 +324,64 @@ fn compile_class(body: &str) -> Token {
     Token::Class { negated, items }
 }
 
-/// 🎞️ Backtracks the compiled token stream against the remaining text.
-fn matches_from(tokens: &[Token], token_index: usize, text: &[char], text_index: usize) -> bool {
-    if token_index == tokens.len() {
-        return text_index == text.len();
+/// 🃏 Identifies tokens that consume a variable number of characters.
+fn variable(token: &Token) -> bool {
+    matches!(token, Token::Star | Token::DoubleStar | Token::DoubleStarSlash)
+}
+
+fn matches_one(token: &Token, value: char) -> bool {
+    match token {
+        Token::Literal(expected) => *expected == value,
+        Token::AnyOne => value != '/',
+        Token::Class { negated, items } => class_contains(items, value) != *negated,
+        _ => false,
     }
-    match &tokens[token_index] {
-        Token::Literal(expected) => {
-            text_index < text.len()
-                && text[text_index] == *expected
-                && matches_from(tokens, token_index + 1, text, text_index + 1)
-        }
-        Token::AnyOne => {
-            text_index < text.len()
-                && text[text_index] != '/'
-                && matches_from(tokens, token_index + 1, text, text_index + 1)
-        }
-        Token::Class { negated, items } => {
-            text_index < text.len()
-                && class_contains(items, text[text_index]) != *negated
-                && matches_from(tokens, token_index + 1, text, text_index + 1)
-        }
-        Token::Star => {
-            let mut cursor = text_index;
-            loop {
-                if matches_from(tokens, token_index + 1, text, cursor) {
-                    return true;
-                }
-                if cursor >= text.len() || text[cursor] == '/' {
-                    return false;
-                }
-                cursor += 1;
-            }
-        }
-        Token::DoubleStar => {
-            let mut cursor = text_index;
-            loop {
-                if matches_from(tokens, token_index + 1, text, cursor) {
-                    return true;
-                }
-                if cursor >= text.len() {
-                    return false;
-                }
-                cursor += 1;
-            }
-        }
-        Token::DoubleStarSlash => {
-            if matches_from(tokens, token_index + 1, text, text_index) {
-                return true;
-            }
-            let mut cursor = text_index;
-            while cursor < text.len() {
-                if text[cursor] == '/' && matches_from(tokens, token_index + 1, text, cursor + 1) {
-                    return true;
-                }
-                cursor += 1;
-            }
-            false
-        }
+}
+
+/// 🧮 Matches the anchored ends directly and scans overlapping wildcard suffixes once per token.
+fn matches_tokens(mut tokens: &[Token], mut text: &[char]) -> bool {
+    while let Some((token, rest)) = tokens.split_first() {
+        if variable(token) { break; }
+        let Some((value, tail)) = text.split_first() else { return false; };
+        if !matches_one(token, *value) { return false; }
+        tokens = rest;
+        text = tail;
     }
+    while let Some((token, rest)) = tokens.split_last() {
+        if variable(token) { break; }
+        let Some((value, head)) = text.split_last() else { return false; };
+        if !matches_one(token, *value) { return false; }
+        tokens = rest;
+        text = head;
+    }
+    match tokens {
+        [] => return text.is_empty(),
+        [Token::Star] => return !text.contains(&'/'),
+        [Token::DoubleStar] => return true,
+        [Token::DoubleStarSlash] => return text.is_empty() || text.last() == Some(&'/'),
+        _ => {}
+    }
+    let end = text.len();
+    let mut next = vec![false; end + 1];
+    let mut current = vec![false; end + 1];
+    next[end] = true;
+    for token in tokens.iter().rev() {
+        current[end] = variable(token) && next[end];
+        let mut slash_boundary = false;
+        for pos in (0..end).rev() {
+            current[pos] = match token {
+                Token::Star => next[pos] || text[pos] != '/' && current[pos + 1],
+                Token::DoubleStar => next[pos] || current[pos + 1],
+                Token::DoubleStarSlash => {
+                    slash_boundary |= text[pos] == '/' && next[pos + 1];
+                    next[pos] || slash_boundary
+                }
+                _ => matches_one(token, text[pos]) && next[pos + 1],
+            };
+        }
+        std::mem::swap(&mut next, &mut current);
+    }
+    next[0]
 }
 
 /// 📌️ Reports whether a character is a member of a compiled class.
@@ -364,30 +413,74 @@ pub fn filepath_glob(pattern: &str) -> Result<Vec<String>, String> {
 
 /// 🚦️ Walks the static prefix of the pattern, reporting the number of visited entries.
 pub fn filepath_glob_with(pattern: &str, progress: &mut dyn FnMut(usize)) -> Result<Vec<String>, String> {
-    let root = traversal_root(pattern);
-    if !Path::new(&root).exists() {
-        return Ok(Vec::new());
+    expand_files(None, pattern, progress)
+}
+
+/// 🧭️ Resolves checkout-relative globs without interpreting the physical base as a pattern.
+pub fn filepath_glob_at(base: &Path, pattern: &str) -> Result<Vec<String>, String> {
+    expand_files(Some(base), pattern, &mut |_| {})
+}
+
+fn physical_directory(metadata: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if metadata.file_attributes() & 0x400 != 0 { return false; }
     }
-    let compiled = Pattern::compile(pattern)?;
-    let mut matches = Vec::new();
-    let mut visited = 0usize;
-    let mut stack = vec![PathBuf::from(&root)];
-    while let Some(current) = stack.pop() {
-        visited += 1;
-        progress(visited);
-        let display = current.to_string_lossy().to_string();
-        if compiled.matches(&display) {
-            matches.push(display);
+    metadata.is_dir()
+}
+
+fn expand_files(base: Option<&Path>, pattern: &str, progress: &mut dyn FnMut(usize)) -> Result<Vec<String>, String> {
+    let mut matches = std::collections::BTreeSet::new();
+    let mut visited = 0;
+    for alternative in expand_braces(&to_slash(pattern)) {
+        if base.is_some() && (alternative.is_empty() || alternative.contains(['\\', ':']) || Path::new(&alternative).components().any(|part| !matches!(part, std::path::Component::Normal(_)))) {
+            return Err(format!("Invalid checkout-relative glob: {alternative}"));
         }
-        if current.is_dir() {
-            let entries = fs::read_dir(&current).map_err(|error| error.to_string())?;
-            for entry in entries {
-                stack.push(entry.map_err(|error| error.to_string())?.path());
+        let compiled = Pattern::compile(&alternative)?;
+        let wildcard = alternative.find(['*', '?', '[']);
+        let root = match wildcard {
+            None => PathBuf::from(&alternative),
+            Some(index) => alternative[..index].rfind('/').map_or_else(|| PathBuf::from("."), |slash| PathBuf::from(&alternative[..=slash])),
+        };
+        let maximum_depth = wildcard.map_or(0, |index| {
+            let tail = &alternative[index..];
+            if tail.contains("**") { usize::MAX } else { tail.split('/').count() }
+        });
+        let start = base.map_or_else(|| root.clone(), |base| base.join(&root));
+        if let Some(base) = base {
+            let mut prefix = base.to_owned();
+            let components = root.iter().collect::<Vec<_>>();
+            let mut reachable = true;
+            for part in components.iter().take(components.len().saturating_sub(1)) {
+                prefix.push(part);
+                if !fs::symlink_metadata(&prefix).is_ok_and(|meta| physical_directory(&meta)) { reachable = false; break; }
+            }
+            if !reachable { continue; }
+        }
+        let mut stack = vec![(start, 0)];
+        while let Some((current, depth)) = stack.pop() {
+            let metadata = match fs::symlink_metadata(&current) {
+                Ok(metadata) => metadata,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error.to_string()),
+            };
+            visited += 1;
+            progress(visited);
+            let name = base.and_then(|base| current.strip_prefix(base).ok()).unwrap_or(&current);
+            let name = if alternative.starts_with("./") { name } else { name.strip_prefix(".").unwrap_or(name) };
+            let display = name.to_string_lossy();
+            if compiled.matches(&display) {
+                matches.insert(display.into_owned());
+            }
+            if depth < maximum_depth && physical_directory(&metadata) {
+                for entry in fs::read_dir(&current).map_err(|error| error.to_string())? {
+                    stack.push((entry.map_err(|error| error.to_string())?.path(), depth + 1));
+                }
             }
         }
     }
-    matches.sort();
-    Ok(matches)
+    Ok(matches.into_iter().collect())
 }
 
 /// 🌱️ Returns the longest wildcard-free directory prefix of a pattern.
@@ -432,20 +525,14 @@ fn windows_volume(value: &str) -> &str {
 
 //#region 🙈️Ignore
 
-/// 📏️ One compiled ignore line together with its negation flag.
-#[derive(Debug, Clone)]
-struct Rule {
-    pattern: Pattern,
-    negated: bool,
-    /// 🔎️ The literal runs a path must carry to have any chance of matching, empty when
-    /// the pattern admits no such prefilter.
-    literals: Vec<String>,
-}
+#[path = "🃏️pattern-set/🦀️.rs"]
+mod pattern_set;
+pub use pattern_set::PatternSet;
 
 /// 🙈️ An ordered ignore rule set in which the last matching rule decides.
 #[derive(Debug, Clone, Default)]
 pub struct GitIgnore {
-    rules: Vec<Rule>,
+    rules: PatternSet,
 }
 
 impl GitIgnore {
@@ -482,8 +569,7 @@ impl GitIgnore {
             line = format!("**/{line}");
         }
         if let Ok(pattern) = Pattern::compile(&line) {
-            let literals = pattern.required_literals().unwrap_or_default();
-            self.rules.push(Rule { pattern, negated, literals });
+            self.rules.push(pattern, !negated);
         }
     }
 
@@ -491,16 +577,7 @@ impl GitIgnore {
     pub fn matches_path(&self, path: &str) -> bool {
         let normalized = to_slash(path);
         let normalized = normalized.strip_prefix("./").unwrap_or(&normalized);
-        let mut matched = false;
-        for rule in &self.rules {
-            if !rule.literals.is_empty() && !rule.literals.iter().any(|literal| normalized.contains(literal.as_str())) {
-                continue;
-            }
-            if rule.pattern.matches(normalized) {
-                matched = !rule.negated;
-            }
-        }
-        matched
+        self.rules.matches_normalized(normalized)
     }
 }
 
@@ -568,13 +645,20 @@ pub fn files_index_for_root(repo_root: &Path) -> PathBuf {
 
 //#region 🧭️Discovery
 
-/// 🧭️ Selects the nearest actual Git checkout or the canonical starting directory.
+fn is_workspace_root(directory: &Path) -> bool {
+    directory.join("📋️project.json").is_file()
+        && fs::read(directory.join("package.json")).ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+            .is_some_and(|value| value.get("workspaces").is_some())
+}
+
+/// 🧭️ Selects the nearest workspace or Git checkout, falling back to the canonical starting directory.
 pub fn find_repo_root(start_dir: &Path) -> PathBuf {
     let dir = match fs::canonicalize(start_dir) {
         Ok(resolved) => strip_verbatim(&resolved),
         Err(_) => start_dir.to_path_buf(),
     };
-    if let Some(found) = ascend(&dir, |candidate| { let marker = candidate.join(".git"); marker.is_file() || marker.is_dir() }) {
+    if let Some(found) = ascend(&dir, |candidate| { let marker = candidate.join(".git"); marker.is_dir() || marker.is_file() || is_workspace_root(candidate) }) {
         return found;
     }
     dir
@@ -597,12 +681,18 @@ pub fn select_repo_root(start: &Path, explicit: Option<&Path>) -> Result<PathBuf
 /// 🔌️ Selects an MCP root by explicit option, workspace environment, or nearest paired workspace.
 pub fn select_mcp_root(start: &Path, explicit: Option<&Path>, workspace: Option<&Path>, repo: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(selected) = explicit.or(workspace.filter(|v| !v.as_os_str().is_empty())).or(repo.filter(|v| !v.as_os_str().is_empty())) { return select_repo_root(start, Some(selected)); }
-    let start = strip_verbatim(&fs::canonicalize(start).map_err(|error| error.to_string())?);
-    let root = ascend(&start, |candidate| {
-        candidate.join("📋️project.json").is_file() && fs::read(candidate.join("package.json")).ok().and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok()).is_some_and(|value| value.get("workspaces").is_some())
-    }).ok_or_else(|| "Repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden".to_string())?;
-    select_repo_root(&start, Some(&root))
+    discover_mcp_root(start)?.ok_or_else(|| "Repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden".to_string())
 }
+
+/// 🗺️ Discovers a paired workspace near the local launch directory.
+pub fn discover_mcp_root(start: &Path) -> Result<Option<PathBuf>, String> {
+    let start = strip_verbatim(&fs::canonicalize(start).map_err(|error| error.to_string())?);
+    ascend(&start, is_workspace_root).map(|root| select_repo_root(&start, Some(&root))).transpose()
+}
+
+#[path = "🧭️root-selection/🔌️client-roots/🦀️.rs"]
+mod client_roots;
+pub use client_roots::select_mcp_client_root;
 
 /// ⬆️ Walks from `dir` to the filesystem root and returns the first accepted directory.
 fn ascend(dir: &Path, matcher: impl Fn(&Path) -> bool) -> Option<PathBuf> {
@@ -619,7 +709,7 @@ fn ascend(dir: &Path, matcher: impl Fn(&Path) -> bool) -> Option<PathBuf> {
 }
 
 /// 🧹️ Drops the Windows verbatim prefix that canonicalisation adds.
-fn strip_verbatim(path: &Path) -> PathBuf {
+pub fn strip_verbatim(path: &Path) -> PathBuf {
     let text = path.to_string_lossy().to_string();
     if let Some(unc) = text.strip_prefix(r"\\?\UNC\") { PathBuf::from(format!(r"\\{unc}")) } else { PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()) }
 }

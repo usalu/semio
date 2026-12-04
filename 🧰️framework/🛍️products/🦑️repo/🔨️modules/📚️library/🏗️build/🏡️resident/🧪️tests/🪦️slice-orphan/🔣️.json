@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "tether": {
+    "boundMilliseconds": 5000,
+    "pollMilliseconds": 50,
+    "orphanObserveMilliseconds": 1500,
+    "scenarios": [
+      {"id": "a tethered worker and the process it started end when their pool is killed", "tether": true, "gone": true},
+      {"id": "an untethered worker and the process it started outlive their killed pool (the orphan the tether prevents)", "tether": false, "gone": false}
+    ]
+  },
+  "sweep": {
+    "boundMilliseconds": 2000,
+    "deadService": 2147483646,
+    "table": [
+      {"pid": 910001, "ppid": 1, "token": "2147483646.3.deadaaaa", "phase": "after"},
+      {"pid": 910002, "ppid": 910001, "token": "2147483646.3.deadaaaa", "phase": "after"},
+      {"pid": 910003, "ppid": 910002, "phase": "after"},
+      {"pid": 910004, "ppid": 910001, "token": "2147483646.3.deadaaaa", "service": true, "phase": "after"},
+      {"pid": 910005, "ppid": 910004, "phase": "after"},
+      {"pid": 910006, "ppid": 1, "token": "{self}.99.liveaaaa", "phase": "after"},
+      {"pid": 910007, "ppid": 1, "phase": "after"},
+      {"pid": 910008, "ppid": 1, "token": "2147483646.1.deadbbbb", "phase": "before"}
+    ]
+  }
+}

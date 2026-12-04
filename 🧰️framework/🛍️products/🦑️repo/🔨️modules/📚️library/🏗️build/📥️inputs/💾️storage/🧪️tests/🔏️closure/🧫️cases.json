@@ -5,7 +5,7 @@
       "path": "⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
       "storage": "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
       "graph": "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "schema",
@@ -19,7 +19,7 @@
       "path": "⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/👷️closure-read-worker/🟨️.mjs",
       "storage": "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/👷️closure-read-worker/🟨️.mjs",
       "graph": "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/👷️closure-read-worker/🟨️.mjs",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "precision-schema",
@@ -33,7 +33,7 @@
       "path": "🏗️build/📥️inputs/🦀️resolution/🟦️.ts",
       "storage": "../../🦀️resolution/🟦️.ts",
       "graph": "../📥️inputs/🦀️resolution/🟦️.ts",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "resolution-schema",
@@ -47,14 +47,14 @@
       "path": "🏗️build/📥️inputs/🦀️resolution/💾️receipt/🟨️.mjs",
       "storage": "../../🦀️resolution/💾️receipt/🟨️.mjs",
       "graph": "../📥️inputs/🦀️resolution/💾️receipt/🟨️.mjs",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "generation-owner",
       "path": "🏗️build/🕸️graph/🕰️generations/🟨️.mjs",
       "storage": "../../../🕸️graph/🕰️generations/🟨️.mjs",
       "graph": "./🕰️generations/🟨️.mjs",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "generation-schema",
@@ -68,28 +68,28 @@
       "path": "⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟦️.ts",
       "storage": "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟦️.ts",
       "graph": "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟦️.ts",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "session-protocol",
       "path": "⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟨️.mjs",
       "storage": "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟨️.mjs",
       "graph": "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/📡️session/🟨️.mjs",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "immutable-node-loader",
       "path": "🏗️build/📥️source/🔏️closure/🟢️node/🟨️.mjs",
       "storage": "../../../📥️source/🔏️closure/🟢️node/🟨️.mjs",
       "graph": "../📥️source/🔏️closure/🟢️node/🟨️.mjs",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "source-capture-owner",
       "path": "🏗️build/📥️source/🔏️closure/🟦️.ts",
       "storage": "../../../📥️source/🔏️closure/🟦️.ts",
       "graph": "../📥️source/🔏️closure/🟦️.ts",
-      "maximumBytes": 65536
+      "maximumBytes": 8388608
     },
     {
       "role": "source-capture-schema",
@@ -104,6 +104,20 @@
       "storage": "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
       "graph": "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
       "maximumBytes": 65536
+    },
+    {
+      "role": "generation-guards",
+      "path": "🏗️build/🕸️graph/🕰️generations/🧱️guards/🟨️.mjs",
+      "storage": "../../../🕸️graph/🕰️generations/🧱️guards/🟨️.mjs",
+      "graph": "./🕰️generations/🧱️guards/🟨️.mjs",
+      "maximumBytes": 8388608
+    },
+    {
+      "role": "generation-documents",
+      "path": "🏗️build/🕸️graph/🕰️generations/📖️documents/🟨️.mjs",
+      "storage": "../../../🕸️graph/🕰️generations/📖️documents/🟨️.mjs",
+      "graph": "./🕰️generations/📖️documents/🟨️.mjs",
+      "maximumBytes": 8388608
     }
   ],
   "fixtureIndex": 5,
@@ -300,6 +314,56 @@
       "pinned": true,
       "changed": "store-format-schema",
       "accepted": true
+    },
+    {
+      "id": "generation-guards-changed",
+      "pinned": false,
+      "changed": "generation-guards",
+      "accepted": false
+    },
+    {
+      "id": "pinned-generation-guards",
+      "pinned": true,
+      "changed": "generation-guards",
+      "accepted": true
+    },
+    {
+      "id": "generation-documents-changed",
+      "pinned": false,
+      "changed": "generation-documents",
+      "accepted": false
+    },
+    {
+      "id": "pinned-generation-documents",
+      "pinned": true,
+      "changed": "generation-documents",
+      "accepted": true
+    }
+  ],
+  "byteBoundaries": [
+    {
+      "name": "contract.json",
+      "bytes": 65536,
+      "retainText": true,
+      "accepted": true
+    },
+    {
+      "name": "contract.json",
+      "bytes": 65537,
+      "retainText": true,
+      "accepted": false
+    },
+    {
+      "name": "implementation.mjs",
+      "bytes": 65537,
+      "retainText": false,
+      "accepted": true
+    },
+    {
+      "name": "implementation.mjs",
+      "bytes": 8388609,
+      "retainText": false,
+      "accepted": false
     }
   ]
 }

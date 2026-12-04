@@ -14,7 +14,12 @@
   "cases": [
     {"id": "stable", "mutation": "none", "package": null, "outcome": "spawn"},
     {"id": "caller environment absent", "mutation": "none", "package": null, "outcome": "spawn", "ambientLanguage": true},
+    {"id": "ambient caller limits jobs", "mutation": "none", "package": null, "outcome": "spawn", "ambientLanguage": true, "jobs": "1"},
     {"id": "external jobserver", "mutation": "none", "package": null, "outcome": "spawn", "jobserver": "-j1 --jobserver-auth=fifo:/pool"},
+    {"id": "caller limits jobs", "mutation": "none", "package": null, "outcome": "spawn", "jobs": "1"},
+    {"id": "caller limit above grant", "mutation": "none", "package": null, "outcome": "spawn", "jobs": "8"},
+    {"id": "jobserver retains remote slots", "mutation": "none", "package": null, "outcome": "spawn", "jobs": "8", "jobserver": "-j8 --jobserver-auth=fifo:/pool"},
+    {"id": "cancel with caller limit", "mutation": "cancel", "package": null, "outcome": "cancel", "jobs": "1"},
     {"id": "unrelated lock row changed while waiting", "mutation": "capacity", "package": "unrelated", "outcome": "spawn"},
     {"id": "selected lock row changed while waiting", "mutation": "capacity", "package": "used", "outcome": "retry"},
     {"id": "selected lock row changed by reconciliation", "mutation": "lock", "package": "used", "outcome": "retry"},

@@ -65,7 +65,7 @@ export async function runConcurrencyCommandV1(live:string,args:readonly string[]
  const selected=concurrentSelectV1(set,parsed.workloads,parsed.sessions),override=parsed.criteria;
  if(override!==undefined&&!set.criteria.some(row=>row.id===override))throw Error(both(`Unknown criteria: ${override} (${set.criteria.map(row=>row.id).join("|")})`,`Unbekannte Kriterien: ${override} (${set.criteria.map(row=>row.id).join("|")})`));
  const scratch=await ports.scratch(),files=await ports.files(live,ports.signal);
- const host:IncrementalHostV1=({live,root,script,executable:process.execPath,scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:async()=>files,now:ports.now,check:ports.check,progress:ports.progress});
+ const host:IncrementalHostV1=({live,root,...(ports.repoExecutable?{repoExecutable:ports.repoExecutable}:{}),scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:async()=>files,now:ports.now,check:ports.check,progress:ports.progress});
  try{
   const real=concurrentCliPortsV1(host,ports.signal),pairs=selected.flatMap(workload=>parsed.tools.filter(tool=>!workload.tools||workload.tools.includes(tool)).map(tool=>({workload,tool})));
   if(parsed.operation==="plan"){

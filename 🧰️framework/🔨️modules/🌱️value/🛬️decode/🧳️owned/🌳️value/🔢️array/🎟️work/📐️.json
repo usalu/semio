@@ -14,11 +14,27 @@
       "values": []
     },
     {
+      "count": 2,
+      "values": [
+        true,
+        false
+      ]
+    },
+    {
       "count": 3,
       "values": [
         true,
         false,
         true
+      ]
+    },
+    {
+      "count": 4,
+      "values": [
+        true,
+        false,
+        true,
+        false
       ]
     },
     {

@@ -11,6 +11,14 @@ mod original_ui_arena;
 mod fixed_receipt;
 use fixed_receipt::OriginalSliceHeaderWriter;
 pub use fixed_receipt::{OriginalActorBootstrapReceipt,OriginalActorBootstrapCall,OriginalActorBootstrapStatus,OriginalBootstrapEffects,OriginalActorBootstrapTransitionCall,OriginalBootstrapTransitionData,OriginalActorBootstrapTransitionProof,ActorFailureCall,ActorFailureStatus,ActorFailureFixedReceipt,validate_original_source_header_prefix,validate_original_source_header_body,OriginalHeaderFailureBody,borrowed_scalar_escrow,OriginalActorFixedCall,OriginalActorFixedKind,OriginalActorFixedReceipt,OriginalActorTurnOutputReceipt,OriginalEscrowExtent,OriginalEscrowRow,OriginalEscrowSnapshot};
+
+/// 🪪️ Checks the original Poll's reserved failure and identity custody before consuming its input.
+pub fn wit_poll_failure_reserve(budget:StepBudget)->Result<(),ValueError>{
+ let bytes=std::mem::size_of::<Option<OriginalTurnFailure>>()+std::mem::size_of::<Option<fixed_receipt::OriginalActorFailureOrigin>>();
+ if budget.retained.maximum_items<2||budget.retained.maximum_copy_bytes<bytes||budget.retained.maximum_depth==0{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"WIT Poll failure custody is not funded"))}
+ if budget.fuel<2{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"WIT Poll failure work is not funded"))}
+ Ok(())
+}
 pub fn original_core_first_response_reserve(length:usize)->Result<(usize,semio_framework_value::RetirementDemand,u64),ValueError>{fixed_receipt::OriginalSourceHeaderReceipt::first_response_reserve(length)}
 #[path="💼️job/📤️receipt/🦀️.rs"]
 mod owned_job_receipt;
@@ -53,6 +61,9 @@ impl OriginalActorGuestEntry{
  pub fn tenure(&self)->Option<u64>{self.context.tenure()}
  /// 🌱️ Registers original UI backing before the component bundle can create values.
  pub fn admit_plugin_step(&mut self,budget:semio_framework_actor::OriginalJobBudget,clock:fn()->Option<u64>,ensure:impl FnOnce(&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->OriginalActorCall<OriginalActorAdmission,AdmissionFailure>{
+  self.admit_plugin_delivery_step(budget,clock,true,ensure)
+ }
+ fn admit_plugin_delivery_step(&mut self,budget:semio_framework_actor::OriginalJobBudget,clock:fn()->Option<u64>,local_acknowledgement:bool,ensure:impl FnOnce(&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->OriginalActorCall<OriginalActorAdmission,AdmissionFailure>{
   let input=budget.input;let policy=budget.retained_policy;
   if let Err(error)=Self::plugin_budget(budget){return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(error.into())}}
   if budget.cancelled{return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(ValueError::literal(ValueRefusalKind::Canceled,"original plugin admission cancelled").into())}}
@@ -61,7 +72,7 @@ impl OriginalActorGuestEntry{
   if self.has_close_failure()||self.fault.is_some()||self.retirement.is_some()||self.value_fault.is_some()||self.value_retirement.is_some(){return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(refusal("plugin bootstrap retains its original failed owner").into())}}
   let entry=self as*mut Self as usize;let cause=&*self.value_fault as*const Option<OriginalTurnFailure>as usize;let ui=&mut self.ui_arena;let origin=&mut self.failure_origin;let mut spent=RetainedCloneProgress::default();let call=self.context.dispatch_step(input,budget.step_budget(),&mut spent,clock,|cx|->Result<bool,OriginalTurnFailure>{
    let admitted=(||->Result<bool,OriginalTurnFailure>{
-    cx.acknowledge_return_rows_locally();if !cx.admit_original_core_wire_delivery()?{return Ok(false)}if !cx.admit_original_escrow_publisher()?{return Ok(false)}
+     cx.select_original_return_acknowledgement(local_acknowledgement)?;if !cx.admit_original_core_wire_delivery()?{return Ok(false)}if !cx.admit_original_escrow_publisher()?{return Ok(false)}
     if !ui.admit_funded(cx)?{return Ok(false)}ensure(cx)?;Ok(true)
    })();
    admitted.map_err(|failure|{let _=fixed_receipt::capture_failure_origin(origin,input,semio_framework_actor::ActorFailureCallKind::AdmitActorContext,entry,cause,cx);failure})
@@ -69,6 +80,8 @@ impl OriginalActorGuestEntry{
  }
  /// 🖼️ A frame Worker admits its guest UI arena through the same funded chain as a plugin, so no shell or frame value is built before the arena registers.
  pub fn admit_frame_step(&mut self,input:RetainedTurnInput,budget:StepBudget,clock:fn()->Option<u64>)->OriginalActorCall<OriginalActorAdmission,AdmissionFailure>{self.admit_plugin_step(semio_framework_actor::OriginalJobBudget{input,retained_policy:budget.retained,fuel:budget.fuel,deadline_us:budget.deadline_us,cancelled:false},clock,|_|Ok(()))}
+ /// 🛡️ Admits a frame without enabling local acknowledgement of Core-wire return rows.
+ pub fn admit_guarded_frame_step(&mut self,input:RetainedTurnInput,budget:StepBudget,clock:fn()->Option<u64>)->OriginalActorCall<OriginalActorAdmission,AdmissionFailure>{self.admit_plugin_delivery_step(semio_framework_actor::OriginalJobBudget{input,retained_policy:budget.retained,fuel:budget.fuel,deadline_us:budget.deadline_us,cancelled:false},clock,false,|_|Ok(()))}
  fn plugin_budget(budget:semio_framework_actor::OriginalJobBudget)->Result<(),ValueError>{budget.input.validate()?;let grant=budget.input.grant;let policy=budget.retained_policy;if budget.fuel>budget.input.work.fuel||budget.deadline_us>budget.input.work.absolute_deadline_us||policy.maximum_items>grant.maximum_items||policy.maximum_copy_bytes>grant.maximum_copy_bytes||policy.maximum_capacity_bytes>grant.maximum_capacity_bytes||policy.maximum_release_bytes>grant.maximum_release_bytes||policy.maximum_depth>grant.maximum_depth{return Err(refusal("original plugin scope exceeds its unified source currency"))}Ok(())}
  /// 🧽️ A separately funded cleanup scope preserves the admitted source total and issuer clock.
  pub fn close_plugin_step(&mut self,budget:semio_framework_actor::OriginalJobBudget)->OriginalActorCall<RetainedCloneStep,OriginalActorContextError>{let input=budget.input;if let Err(error)=Self::plugin_budget(budget){return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(OriginalActorContextError::Refused(error))}}if budget.fuel==0{return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Ok(RetainedCloneStep::Progress(Default::default()))}}if !self.ui_arena.terminal_is_empty()&&!self.has_close_failure()&&!self.jobs.is_registered(){return self.close_ui_step(input,budget.step_budget())}self.close_step(input,budget.step_budget())}
@@ -89,6 +102,7 @@ impl OriginalActorGuestEntry{
   if self.has_close_failure()||self.fault.is_some()||self.retirement.is_some()||self.value_fault.is_some()||self.value_retirement.is_some(){return OriginalActorCall{input,receipt_spent:*recipient,work_units_spent:0,result:Err(OriginalActorEntryFailure::Authority(refusal("original guest failure fences a registered job producer")))}}
   let original=self.context.dispatch_step(input,budget,recipient,clock,produce);let result=match original.result{Ok(value)=>Ok(value),Err(OriginalActorCallError::Authority(error))=>Err(OriginalActorEntryFailure::Authority(error)),Err(OriginalActorCallError::Semantic(error))=>{let error:OriginalTurnFailure=error.into();*self.value_fault=Some(error);Err(OriginalActorEntryFailure::Semantic)}};OriginalActorCall{input:original.input,receipt_spent:original.receipt_spent,work_units_spent:original.work_units_spent,result}
  }
+
  /// 🧹️ Cleanup borrows the same original context while preserving an earlier semantic failure.
  pub fn dispatch_cleanup_value_step<T,E:Into<OriginalTurnFailure>>(&mut self,input:RetainedTurnInput,budget:StepBudget,recipient:&mut RetainedCloneProgress,clock:fn()->Option<u64>,produce:impl FnOnce(&mut StepContext<'_>)->Result<T,E>)->OriginalActorCall<T,OriginalActorEntryFailure>{
   if self.has_close_failure()||self.cleanup_fault.is_some()||self.cleanup_fault_retirement.is_some(){return OriginalActorCall{input,receipt_spent:*recipient,work_units_spent:0,result:Err(OriginalActorEntryFailure::Authority(refusal("original guest cleanup failure remains in paid custody")))}}
@@ -196,11 +210,11 @@ impl OriginalActorGuestEntry{
   if self.jobs.is_registered()||self.jobs.has_source()||self.jobs.has_output()||self.has_close_failure(){*branch="wait";let result=self.context.validate_call_policy(input,policy).map(|()|RetainedCloneStep::Progress(Default::default())).map_err(OriginalActorContextError::Refused);return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result}}
   if !self.ui_arena.terminal_is_empty(){*branch="ui";return self.close_ui_step(input,budget)}
   if self.context.native_sources_pending(){*branch="native";return self.close_native_step(input,budget)}
-  if self.fault.is_none()&&self.retirement.is_none()&&self.value_fault.is_none()&&self.value_retirement.is_none()&&self.publication.terminal_is_empty()&&self.value_publication.terminal_is_empty()&&self.cleanup_fault.is_none()&&self.cleanup_fault_retirement.is_none(){*branch="context";return self.context.close_step(input,budget)}
+  if self.fault.is_none()&&self.retirement.is_none()&&self.value_fault.is_none()&&self.value_retirement.is_none()&&self.publication.terminal_is_empty()&&self.value_publication.terminal_is_empty()&&self.cleanup_fault.is_none()&&self.cleanup_fault_retirement.is_none()&&self.failure_origin.is_none()&&self.cleanup_origin.is_none()&&self.input_failure_identity.is_none(){*branch="context";return self.context.close_step(input,budget)}
   *branch="cause-retirement";let Some(clock)=self.context.original_clock_source()else{return OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Err(OriginalActorContextError::Refused(refusal("guest cause retirement requires its admitted Source clock")))}};let entry=self as*const Self as usize;let mut spent=Default::default();let Self{context,fault,retirement,publication,value_fault,value_retirement,cleanup_fault,cleanup_fault_retirement,value_publication,failure_origin,cleanup_origin,input_failure_identity,close_fault,..}=self;
   let call=context.dispatch_step(input,budget,&mut spent,clock,|cx|cx.with_original_retirement(|cx|{
    let capture=RetainedCloneProgress{copied_bytes:std::mem::size_of_val(&**close_fault),..Default::default()};if cx.retirement_should_yield()||!capture.fits(cx.retained_grant())||cx.retained_grant().maximum_depth==0{return Ok(false)}cx.consume_retained(capture)?;cx.consume_fuel(1);
-   let result=(||->Result<bool,OriginalTurnFailure>{if !fixed_receipt::close_accepted_failure_causes_step(entry,value_fault,value_retirement,cleanup_fault,cleanup_fault_retirement,value_publication,failure_origin,cleanup_origin,input_failure_identity.as_ref(),cx)?{return Ok(false)}if !publication.terminal_is_empty(){let demand=publication.retirement_demands()?;semio_framework_job::close_original_retained_effect_step(cx,demand,|effect|publication.close_step(effect).result)?;return Ok(false)}close_source_slot(fault,retirement,cx)})();match result{Ok(done)=>{**close_fault=None;Ok(done)},Err(error)=>{**close_fault=Some(error);Err(OriginalTurnFailure::from(refusal("guest cause close retains its complete original failure")))}}
+   let result=(||->Result<bool,OriginalTurnFailure>{let closed=if failure_origin.is_none()&&cleanup_origin.is_none()&&input_failure_identity.is_none(){fixed_receipt::close_unadvertised_failure_causes_step(value_fault,value_retirement,cleanup_fault,cleanup_fault_retirement,value_publication,cx)?}else{fixed_receipt::close_accepted_failure_causes_step(entry,value_fault,value_retirement,cleanup_fault,cleanup_fault_retirement,value_publication,failure_origin,cleanup_origin,input_failure_identity.as_ref(),cx)?};if !closed{return Ok(false)}if !publication.terminal_is_empty(){let demand=publication.retirement_demands()?;semio_framework_job::close_original_retained_effect_step(cx,demand,|effect|publication.close_step(effect).result)?;return Ok(false)}close_source_slot(fault,retirement,cx)})();match result{Ok(done)=>{**close_fault=None;Ok(done)},Err(error)=>{**close_fault=Some(error);Err(OriginalTurnFailure::from(refusal("guest cause close retains its complete original failure")))}}
   }));
   let result=match call.result{Ok(_)=>Ok(RetainedCloneStep::Progress(call.receipt_spent)),Err(OriginalActorCallError::Authority(error))=>Err(OriginalActorContextError::Refused(error)),Err(OriginalActorCallError::Semantic(error))=>Err(OriginalActorContextError::Original(error))};OriginalActorCall{input:call.input,receipt_spent:call.receipt_spent,work_units_spent:call.work_units_spent,result}
  }

@@ -161,7 +161,7 @@ func residentSetup(t *testing.T, serve bool) *residentFake {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(base) })
-	fake := &residentFake{root: real, env: map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "de"}, frames: make(chan map[string]any, 16), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
+	fake := &residentFake{root: real, env: map[string]string{"XDG_RUNTIME_DIR": base, "SEMIO_LANGUAGE": "de", "SEMIO_AGENT_SESSION_DIRECTORY": filepath.Join(base, "sessions")}, frames: make(chan map[string]any, 16), stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
 	paths := ResidentEndpointsFor(real, environment(fake.env), residentGOOS, os.Getuid(), os.TempDir())
 	if err := os.MkdirAll(paths.Directory, 0o700); err != nil {
 		t.Fatal(err)
@@ -270,11 +270,11 @@ func TestResidentForwardServesAndStreams(t *testing.T) {
 	if hello["cap"] == "" || !strings.HasPrefix(hello["cap"].(string), "v1.") {
 		t.Errorf("capability %v", hello["cap"])
 	}
-	if lane := hello["client"].(map[string]any)["lane"]; lane != "launcher" {
+	if lane := hello["client"].(map[string]any)["lane"]; lane != "default" {
 		t.Errorf("lane %v", lane)
 	}
 	caveats := residentCaveats(t, hello["cap"].(string))
-	if len(caveats) != 4 || caveats[2]["k"] != "worktree" || caveats[2]["v"] != ResidentWorktreeID(fake.root) || caveats[3]["k"] != "agent" || caveats[3]["v"] != "launcher" {
+	if len(caveats) != 4 || caveats[2]["k"] != "worktree" || caveats[2]["v"] != ResidentWorktreeID(fake.root) || caveats[3]["k"] != "agent" || caveats[3]["v"] != "default" {
 		t.Errorf("caveats %v", caveats)
 	}
 	if fake.stdout.String() != "ran a:build\n" || fake.stderr.String() != "warn äö😀\n" {
@@ -301,27 +301,125 @@ func residentCaveats(t *testing.T, token string) []map[string]any {
 	return payload.Caveats
 }
 
-// 🛰️An agent identity from SEMIO_AGENT_ID becomes the lane and the agent caveat, and a token the service issued for an agent session (SEMIO_SERVICE_TOKEN) is sent as it is, never replaced by a self-minted one.
+// 🪪️ Delegated identity and credential selection use the same cases as the Rust client.
 func TestResidentAgentIdentityAndIssuedToken(t *testing.T) {
 	fake := residentSetup(t, true)
-	fake.env["SEMIO_AGENT_ID"] = "codex-1"
+	root := testRoot(t)
+	setup, err := residentCredentials(root, environment(fake.env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, _, _ := strings.Cut(setup.address, ".")
+	dir := filepath.Join(fake.env["SEMIO_AGENT_SESSION_DIRECTORY"], tree)
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Session  map[string]any `json:"session"`
+		Issued   string         `json:"issued"`
+		Explicit string         `json:"explicit"`
+		Cases    []struct {
+			Name, File, Override, Address, Expected string
+			Closed, Local                           bool
+		} `json:"cases"`
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/🪪️identity.json", &fixture)
+	fixture.Session["worktree"] = tree
+	credential := filepath.Join(dir, "a1.token")
+	record := filepath.Join(dir, "a1.json")
+	target := filepath.Join(dir, "target")
+	if err := os.WriteFile(target, []byte(fixture.Issued), 0600); err != nil {
+		t.Fatal(err)
+	}
 	fake.reply = func(request map[string]any, write func(map[string]any)) {
-		write(map[string]any{"t": "result", "id": 1, "exit": 0, "served": "memo", "timing": map[string]any{}})
+		write(map[string]any{"t": "result", "id": 1, "exit": 0})
 	}
-	if handled, _ := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build"}); !handled {
-		t.Fatal("not handled")
+	for _, row := range fixture.Cases {
+		t.Run(row.Name, func(t *testing.T) {
+			_ = os.Remove(credential)
+			_ = os.Remove(record)
+			scoped := fixture.Session["capability"].(map[string]any)
+			if row.Local {
+				delete(scoped, "expiresAtMs")
+			}
+			if !row.Closed {
+				data, _ := json.Marshal(fixture.Session)
+				if err := os.WriteFile(record, data, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			switch row.File {
+			case "issued":
+				if err := os.WriteFile(credential, []byte(fixture.Issued), 0600); err != nil {
+					t.Fatal(err)
+				}
+			case "public":
+				if err := os.WriteFile(credential, []byte(fixture.Issued), 0644); err != nil {
+					t.Fatal(err)
+				}
+			case "symlink":
+				if err := os.Symlink(target, credential); err != nil {
+					t.Fatal(err)
+				}
+			}
+			address := tree + ".a1"
+			if row.Address != "" {
+				address = row.Address
+			}
+			fake.env["SEMIO_AGENT_SESSION"] = address
+			delete(fake.env, "SEMIO_SERVICE_TOKEN")
+			if row.Override == "explicit" {
+				fake.env["SEMIO_SERVICE_TOKEN"] = fixture.Explicit
+			}
+			fake.stderr.Reset()
+			handled, exit := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "fixture:build"})
+			if row.Expected == "refuse" {
+				if !handled || exit != 1 || fake.stderr.String() != "Die Zugangsdaten der Agentensitzung sind nicht verfügbar.\n" {
+					t.Fatal("identity refusal missing")
+				}
+				select {
+				case <-fake.frames:
+					t.Fatal("transport disclosed a rejected credential")
+				default:
+				}
+				return
+			}
+			if !handled || exit != 0 {
+				t.Fatal("identity was rejected")
+			}
+			hello, request := residentTimeout(t, fake.frames), residentTimeout(t, fake.frames)
+			if hello["client"].(map[string]any)["lane"] != "delegate-1" || request["env"].(map[string]any)["SEMIO_AGENT_SESSION"] != address {
+				t.Fatal("session identity not propagated")
+			}
+			if _, leaked := request["env"].(map[string]any)["SEMIO_SERVICE_TOKEN"]; leaked {
+				t.Fatal("credential was passed to the build")
+			}
+			token := hello["cap"].(string)
+			switch row.Expected {
+			case "issued":
+				if token != fixture.Issued {
+					t.Fatal("issued credential was replaced")
+				}
+			case "explicit":
+				if token != fixture.Explicit {
+					t.Fatal("explicit credential was replaced")
+				}
+			case "mint":
+				if residentCaveats(t, token)[3]["v"] != "delegate-1" {
+					t.Fatal("local credential has wrong lane")
+				}
+			}
+		})
 	}
-	hello, _ := residentTimeout(t, fake.frames), residentTimeout(t, fake.frames)
-	if hello["client"].(map[string]any)["lane"] != "codex-1" || residentCaveats(t, hello["cap"].(string))[3]["v"] != "codex-1" {
-		t.Errorf("hello %v", hello)
+	fake.reply = func(request map[string]any, write func(map[string]any)) {
+		write(map[string]any{"t": "refused", "id": 1, "code": "capability", "retry": "never", "message": map[string]string{"de": "Sitzung widerrufen."}})
 	}
-	fake.env["SEMIO_SERVICE_TOKEN"] = "v1.issued.token"
-	if handled, _ := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build"}); !handled {
-		t.Fatal("not handled")
+	if err := os.WriteFile(credential, []byte(fixture.Issued), 0600); err != nil {
+		t.Fatal(err)
 	}
-	hello, _ = residentTimeout(t, fake.frames), residentTimeout(t, fake.frames)
-	if hello["cap"] != "v1.issued.token" {
-		t.Errorf("issued token replaced: %v", hello["cap"])
+	handled, exit := fake.host(t).ForwardResident(context.Background(), root, "build", []string{"run", "fixture:build"})
+	if !handled || exit != 1 || fake.stderr.String() != "Sitzung widerrufen.\n" {
+		t.Fatal("revocation must be terminal")
 	}
 }
 
@@ -458,6 +556,21 @@ func TestResidentLostAfterAcceptance(t *testing.T) {
 	}
 }
 
+// 📨 A second request's frames cannot complete, print or restart the current build.
+func TestResidentCorrelatedReplies(t *testing.T) {
+	fake := residentSetup(t, true)
+	fake.reply = func(_ map[string]any, write func(map[string]any)) {
+		write(map[string]any{"t": "output", "id": 9, "text": "foreign"})
+		write(map[string]any{"t": "result", "id": 9, "exit": 4})
+		write(map[string]any{"t": "accepted", "id": 1})
+		write(map[string]any{"t": "refused", "id": 1, "retry": "fallback", "code": "down"})
+	}
+	handled, code := fake.host(t).ForwardResident(context.Background(), testRoot(t), "build", []string{"run", "a:build"})
+	if !handled || code != 70 || fake.stdout.Len() != 0 {
+		t.Errorf("handled=%v code=%d out=%q", handled, code, fake.stdout.String())
+	}
+}
+
 // 🛰️Only build routes are forwarded.
 func TestResidentLeavesOtherRoutesAlone(t *testing.T) {
 	fake := residentSetup(t, true)
@@ -534,5 +647,82 @@ func TestResidentTrustedDirectoryAndParent(t *testing.T) {
 	}
 	if residentTrusted(filepath.Join(root, "absent", "id")) {
 		t.Error("a missing directory must be refused")
+	}
+}
+
+// 🔑 The key reader matches the same private authority matrix as Rust and Bun.
+func TestResidentPrivateKey(t *testing.T) {
+	var cases []struct {
+		Name, Kind          string
+		Bytes               int
+		Mode, DirectoryMode os.FileMode
+		Accepted, Posix     bool
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧫️fixtures/root-key.json", &cases)
+	for _, row := range cases {
+		t.Run(row.Name, func(t *testing.T) {
+			if row.Posix && runtime.GOOS == "windows" {
+				t.Skip("POSIX permission bits")
+			}
+			root := t.TempDir()
+			directory := filepath.Join(root, "authority")
+			physical := directory
+			if row.Kind == "symlinkDirectory" {
+				physical = filepath.Join(root, "physical")
+			}
+			if err := os.Mkdir(physical, 0700); err != nil {
+				t.Fatal(err)
+			}
+			if row.Kind == "symlinkDirectory" {
+				if err := os.Symlink(physical, directory); err != nil {
+					if runtime.GOOS == "windows" {
+						t.Skip("symbolic link privilege required")
+					}
+					t.Fatal(err)
+				}
+			}
+			if row.DirectoryMode != 0 {
+				if err := os.Chmod(directory, row.DirectoryMode); err != nil {
+					t.Fatal(err)
+				}
+			}
+			key := filepath.Join(directory, "key")
+			data := bytes.Repeat([]byte{90}, row.Bytes)
+			switch row.Kind {
+			case "missing":
+			case "directory":
+				if err := os.Mkdir(key, 0700); err != nil {
+					t.Fatal(err)
+				}
+			case "symlink":
+				target := filepath.Join(directory, "target")
+				if err := os.WriteFile(target, bytes.Repeat([]byte{90}, 32), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(target, key); err != nil {
+					if runtime.GOOS == "windows" {
+						t.Skip("symbolic link privilege required")
+					}
+					t.Fatal(err)
+				}
+			default:
+				if err := os.WriteFile(key, data, row.Mode); err != nil {
+					t.Fatal(err)
+				}
+				if runtime.GOOS != "windows" {
+					if err := os.Chmod(key, row.Mode); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			opened, err := readResidentKey(key)
+			if row.Accepted {
+				if err != nil || !bytes.Equal(opened, data) {
+					t.Fatal("valid root key was rejected")
+				}
+			} else if err == nil {
+				t.Fatal("unsafe root key was accepted")
+			}
+		})
 	}
 }

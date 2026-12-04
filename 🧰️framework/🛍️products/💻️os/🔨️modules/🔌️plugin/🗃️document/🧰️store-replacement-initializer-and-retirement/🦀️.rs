@@ -22,9 +22,23 @@ pub fn store_initializer_admission_phase_moved(seen: &mut Option<(&'static str, 
     seen.replace(phases) != Some(phases)
 }
 
+fn candidate_retirement_progress(receipt: RetainedCloneProgress, reserved: usize) -> RetainedCloneProgress {
+    if receipt == RetainedCloneProgress::default() { receipt } else { RetainedCloneProgress { copied_bytes: receipt.copied_bytes + reserved, ..receipt } }
+}
+
 #[cfg(test)]
 mod worker_idle_laws {
-    use super::{store_initializer_admission_phase_moved, store_initializer_worker_idle_is_dead, STORE_INITIALIZER_WORKER_IDLE_CEILING_US};
+    use super::{candidate_retirement_progress, store_initializer_admission_phase_moved, store_initializer_worker_idle_is_dead, RetainedCloneProgress, STORE_INITIALIZER_WORKER_IDLE_CEILING_US};
+
+    #[test]
+    fn candidate_retirement_charges_borrowed_owners_only_when_child_advances() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️candidate-progress.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let number = |name: &str| row[name].as_u64().unwrap() as usize;
+            let child = RetainedCloneProgress { copied_items: number("items"), copied_bytes: number("copy"), released_bytes: number("release"), ..Default::default() };
+            assert_eq!(candidate_retirement_progress(child, number("reserved")), RetainedCloneProgress { copied_bytes: number("expectedCopy"), ..child });
+        }
+    }
 
     /// 🔭️ LAW: a pending admission that keeps posting metadata inside one phase is a stall the idle ceiling still faults, while every phase change restarts the clock.
     #[test]
@@ -64,6 +78,11 @@ where
     Mutation: ::semio_os_kernel::StoreMutationFor<P>,
     M: SpaceMember + MemberFactory,
 {
+    /// 🔎️ Identifies the selected replacement retirement owner without advancing it.
+    pub fn retirement_owner_diagnostic(&self) -> &'static str {
+        if self.closure.is_some() { "closure" } else if self.member_open_admission.is_some() { "member-open-admission" } else if let Some(open) = self.active_member_open.as_ref() { store::MemberOpenOperation::close_diagnostic(open) } else if self.local_member_genesis.is_some() { "local-member-genesis" } else if self.opened_member.is_some() { "opened-member" } else if self.active_member_ingress.is_some() { "active-member-ingress" } else if self.member_ingress.is_some() { "member-ingress" } else if self.displaced_content_retirements.is_some() { "displaced-content" } else if self.candidate_content_retirement.is_some() { "candidate-content-retirement" } else if self.candidate_content.is_some() { "candidate-content" } else if self.candidate_composition.is_some() { "candidate-composition" } else if self.displaced_pins.is_some() { "displaced-pins" } else if self.retiring_child.is_some() { "retiring-child" } else if self.candidate_children.is_some() { "candidate-children" } else if self.cancel.is_some() { "cancel" } else if self.cancel_retirement.is_some() { "cancel-retirement" } else if self.cancel_signal.is_some() { "cancel-signal" } else { "state" }
+    }
+
     /// 🧹️ Keeps original custody until every child and separate parent transfer is admitted.
     pub fn drive_rejected_members(&mut self, current_content: &ChildContentView,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let demand = self.replacement_member_retirement_demands(grant.maximum_copy_bytes).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
@@ -115,7 +134,7 @@ where
             let step = semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,inner,|effect|retirement.close_step(children,None,current_content,&owners,effect).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from))?;
             let step = semio_framework_value::retained_clone::admit_retained_clone_close(inner,step,retirement.terminal_is_empty(),"replacement original candidate root").map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
             let receipt = step.progress();
-            return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_bytes: receipt.copied_bytes + reserved, ..receipt }));
+            return Ok(PluginLifecycleStep::Progress(candidate_retirement_progress(receipt, reserved)));
         }
         if self.candidate_content.is_some() { let content = self.candidate_content.take().expect("original candidate root remains retained"); *self.candidate_content_retirement = Some(ChildContentRetirement::new(content,true)); return Ok(paid()); }
         if let Some(composition) = self.candidate_composition.as_mut() {

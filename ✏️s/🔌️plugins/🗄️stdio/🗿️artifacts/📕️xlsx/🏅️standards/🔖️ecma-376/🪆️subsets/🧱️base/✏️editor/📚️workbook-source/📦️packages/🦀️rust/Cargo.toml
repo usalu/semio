@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-workbook-source"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "📚 Original-source workbook and insertion lookup."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-commands = { path = "../../../🎮️commands/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-source = { path = "../../../🧵️retained-source/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }

@@ -1,9 +1,10 @@
-FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG NODE_VERSION=24.15.0
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=3 --error-on=any update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     build-essential \
     pkg-config \
     lldb \

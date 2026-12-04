@@ -15,7 +15,7 @@ export type ChurnProfileNameV1="read"|"snapshot"|"build";
 /** 📜️ One layer of the schema: its rank, its attempt bound and the pause before each further attempt. */
 export type ChurnProfileV1=Readonly<{rank:number;maximumAttempts:number;backoffMs:readonly number[]}>;
 /** 📖️ The closed protocol exactly as the schema declares it. */
-export type ChurnProtocolV1=Readonly<{version:1;staleImplementationCode:string;staleImplementationCodes:readonly string[];concurrentEditCode:string;primaryFirstAggregates:readonly string[];languages:readonly string[];settleMilliseconds:number;convergence:Readonly<{wallClockMilliseconds:number;maximumAttempts:number;stableFailures:number}>;quiet:Readonly<{futureToleranceMilliseconds:number;windowMilliseconds:number;ceilingMilliseconds:number;reasons:readonly ConcurrentEditReasonV1[]}>;profiles:Readonly<Record<ChurnProfileNameV1,ChurnProfileV1>>;reasons:Readonly<Record<string,Readonly<Record<ConcurrentEditReasonV1,string>>>>;texts:Readonly<Record<string,Readonly<Record<"retry"|"exhausted"|"stuck",string>>>>}>;
+export type ChurnProtocolV1=Readonly<{version:1;staleImplementationCode:string;staleImplementationCodes:readonly string[];concurrentEditCode:string;primaryFirstAggregates:readonly string[];languages:readonly string[];settleMilliseconds:number;convergence:Readonly<{wallClockMilliseconds:number;maximumAttempts:number;stableFailures:number}>;quiet:Readonly<{futureToleranceMilliseconds:number;windowMilliseconds:number;ceilingMilliseconds:number;reasons:readonly ConcurrentEditReasonV1[]}>;profiles:Readonly<Record<ChurnProfileNameV1,ChurnProfileV1>>;reasons:Readonly<Record<string,Readonly<Record<ConcurrentEditReasonV1,string>>>>;texts:Readonly<Record<string,Readonly<Record<"retry"|"exhausted"|"stuck"|"detail",string>>>>}>;
 /** 📣️ One announced retry: the layer, the attempt about to start, what changed and how long the pause is. */
 export type ChurnRetryEventV1=Readonly<{profile:ChurnProfileNameV1;attempt:number;maximum:number;path:string;reason:ConcurrentEditReasonV1;delayMs:number;text:string}>;
 /** 🎛️ Cancellation, progress and clock authority of one retrying step; `retryable` lets a caller refuse a retry of a failure that came out of work it ran inside (a tracked unit that failed closed its owners, so running again can only fail again). */
@@ -30,7 +30,7 @@ export function churnLanguagesV1(environment:Readonly<Record<string,string|undef
 }
 
 /** 💬️ Renders one declared message in one language; every placeholder must be given. */
-export function churnTextV1(language:string,key:"retry"|"exhausted"|"stuck",values:Readonly<Record<string,string|number>>):string{
+export function churnTextV1(language:string,key:"retry"|"exhausted"|"stuck"|"detail",values:Readonly<Record<string,string|number>>):string{
  const table=protocol.texts[language];if(!table||typeof table[key]!=="string")throw Error("Declared churn text required: "+language+"."+key);
  return table[key].replace(/\{([a-z]+)\}/gu,(_,name:string)=>{if(!Object.hasOwn(values,name))throw Error("Churn text placeholder required: "+name);return String(values[name]);});
 }
@@ -42,15 +42,15 @@ const lines=(environment:Readonly<Record<string,string|undefined>>,key:"retry"|"
 
 /** 🧨️ A concurrent edit another process made to something this step reads. Raised by a read that sees the world move under it; `rank` is the widest layer that already exhausted its attempts on it (0 while raw), so a wider layer may retry it and a narrower one never multiplies attempts. */
 export class ConcurrentEditErrorV1 extends Error{
- readonly code:string;readonly reason:ConcurrentEditReasonV1;readonly path:string;readonly rank:number;readonly attempts:number;
- constructor(reason:ConcurrentEditReasonV1,path:string,detail?:string,rank:number=0,exhausted?:Readonly<{attempts:number;message:string;cause:unknown}>){
+ readonly code:string;readonly reason:ConcurrentEditReasonV1;readonly path:string;readonly rank:number;readonly attempts:number;readonly detail?:string;readonly operation?:ChurnProfileNameV1;
+ constructor(reason:ConcurrentEditReasonV1,path:string,detail?:string,rank:number=0,exhausted?:Readonly<{attempts:number;message:string;cause:unknown}>,operation?:ChurnProfileNameV1){
   super(exhausted?.message??(detail??reasonOf("en",reason))+": "+path,exhausted?{cause:exhausted.cause}:undefined);
-  this.name="ConcurrentEditErrorV1";this.code=protocol.concurrentEditCode;this.reason=reason;this.path=path;this.rank=rank;this.attempts=exhausted?.attempts??0;
+  this.name="ConcurrentEditErrorV1";this.code=protocol.concurrentEditCode;this.reason=reason;this.path=path;this.rank=rank;this.attempts=exhausted?.attempts??0;this.detail=detail?.replace(/[\u0000-\u001f\u007f]/gu," ").slice(0,240);this.operation=operation;
  }
 }
 
 /** 🚩️ Builds the error a read throws when it sees a concurrent edit; `detail` keeps the site's own wording as the message head. `from` names the narrowest layer whose retry can cure it: `read` (default) when reading again fixes it, `snapshot` or `build` when the read contradicts an earlier read of the same snapshot, so only a new snapshot helps. */
-export function concurrentEditV1(reason:ConcurrentEditReasonV1,path:string,detail?:string,from:ChurnProfileNameV1="read"):ConcurrentEditErrorV1{return new ConcurrentEditErrorV1(reason,path,detail,protocol.profiles[from].rank-1);}
+export function concurrentEditV1(reason:ConcurrentEditReasonV1,path:string,detail?:string,from:ChurnProfileNameV1="read"):ConcurrentEditErrorV1{return new ConcurrentEditErrorV1(reason,path,detail,protocol.profiles[from].rank-1,undefined,from);}
 
 /** 🧾️ What a concurrent edit changed: the kind, the path and the widest layer that already gave up on it. */
 export type ConcurrentEditFactsV1=Readonly<{reason:ConcurrentEditReasonV1;path:string;rank:number}>;
@@ -90,6 +90,12 @@ export function concurrentEditErrorOfV1(error:unknown):ConcurrentEditErrorV1|und
  for(let depth=0,value:unknown=error;value&&typeof value==="object"&&depth<=maximumCauseDepthV1;depth++,value=(value as {cause?:unknown}).cause)if(value instanceof ConcurrentEditErrorV1)return value;
  return;
 }
+/** 🧾️ Returns bounded detail only from a typed concurrent-edit cause. */
+export function concurrentEditDiagnosticV1(error:unknown):Readonly<{detail:string;operation:ChurnProfileNameV1}>|undefined{
+ for(let depth=0,value:unknown=error;value&&typeof value==="object"&&depth<=maximumCauseDepthV1;depth++,value=(value as {cause?:unknown}).cause)if(value instanceof ConcurrentEditErrorV1&&value.detail&&value.operation)return Object.freeze({detail:value.detail,operation:value.operation});
+ return;
+}
+const diagnosticLinesV1=(environment:Readonly<Record<string,string|undefined>>,error:unknown):string=>{const diagnostic=concurrentEditDiagnosticV1(error);return diagnostic?"\n"+churnLanguagesV1(environment).map(language=>churnTextV1(language,"detail",diagnostic)).join("\n"):"";};
 /** ❓️ Whether `error` is a concurrent edit at all, whatever layer exhausted it. */
 export function isConcurrentEditV1(error:unknown):boolean{return editOf(error)!==undefined;}
 
@@ -121,16 +127,16 @@ function plan(profileName:ChurnProfileNameV1,error:unknown,attempt:number,option
  const environment=options.environment??process.env;
  if(converging&&stuck(state,edit,options)){
   const message=lines(environment,"stuck",language=>({path:edit.path,attempt:attempt+1,reason:reasonOf(language,edit.reason)}));
-  return{fail:new ConcurrentEditErrorV1(edit.reason,edit.path,undefined,profile.rank,{attempts:attempt,message,cause:error})};
+  return{fail:new ConcurrentEditErrorV1(edit.reason,edit.path,undefined,profile.rank,{attempts:attempt,message:message+diagnosticLinesV1(environment,error),cause:error})};
  }
  const limit=convergent?protocol.convergence.maximumAttempts:profile.maximumAttempts;
  if(!converging&&(convergent||attempt>=profile.maximumAttempts)){
   if(edit.holder){exhaustedRanksV1.set(edit.holder,profile.rank);return{fail:error as Error};}
   const message=lines(environment,"exhausted",language=>({path:edit.path,maximum:Math.min(attempt,limit),reason:reasonOf(language,edit.reason)}));
-  return{fail:new ConcurrentEditErrorV1(edit.reason,edit.path,undefined,profile.rank,{attempts:attempt,message,cause:error})};
+  return{fail:new ConcurrentEditErrorV1(edit.reason,edit.path,undefined,profile.rank,{attempts:attempt,message:message+diagnosticLinesV1(environment,error),cause:error})};
  }
  const delayMs=profile.backoffMs[Math.min(attempt-1,profile.backoffMs.length-1)]??0,maximum=limit;
- const text=lines(environment,"retry",language=>({path:edit.path,reason:reasonOf(language,edit.reason),attempt:attempt+1,maximum,delay:delayMs}));
+ const text=lines(environment,"retry",language=>({path:edit.path,reason:reasonOf(language,edit.reason),attempt:attempt+1,maximum,delay:delayMs}))+diagnosticLinesV1(environment,error);
  return{retry:Object.freeze({profile:profileName,attempt:attempt+1,maximum,path:edit.path,reason:edit.reason,delayMs,text})};
 }
 

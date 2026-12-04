@@ -23,7 +23,7 @@ const repoRoot = resolve(libraryRoot, "../../../../..");
 const fixture = JSON.parse(readFileSync(join(libraryRoot, "🧪️tests/🧫️fixtures/🤖️agent-client-configuration/🔣️.json"), "utf8")) as Fixture;
 const registrySchema = JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🎮️registry/🔣️.json"), "utf8")) as { $id: string; $defs: { AgentClientId: { enum: string[] } } };
 
-type ServerTable = Record<string, { type?: string; command: string; args: string[]; env?: Record<string, string>; enabled?: boolean; cwd?: string }>;
+type ServerTable = Record<string, { type?: string; command: string; args: string[]; env?: Record<string, string>; enabled?: boolean; cwd?: string; default_tools_approval_mode?: McpServer["defaultToolsApprovalMode"] }>;
 
 function parsedServers(path: string, text: string): McpServer[] {
   const table: ServerTable = path.endsWith(".toml")
@@ -32,7 +32,10 @@ function parsedServers(path: string, text: string): McpServer[] {
         const document = parseJsonc(text) as { mcpServers?: ServerTable; servers?: ServerTable };
         return document.mcpServers ?? document.servers ?? {};
       })();
-  return Object.entries(table).map(([name, entry]) => ({ name, command: entry.command, args: entry.args, ...(entry.env ? { env: entry.env } : {}) }));
+  return Object.entries(table).map(([name, entry]) => {
+    expect(entry.cwd, `${name} must use the thread workspace`).toBeUndefined();
+    return { name, command: entry.command, args: entry.args, ...(entry.env ? { env: entry.env } : {}), ...(entry.default_tools_approval_mode ? { defaultToolsApprovalMode: entry.default_tools_approval_mode } : {}) };
+  });
 }
 
 describe("derivation from a fixture declaration", () => {
@@ -103,6 +106,8 @@ describe("the registry schema", () => {
     const tool = fixture.declaration.tools[0]!;
     expect(validateDeclaration({ tools: [{ ...tool, mcp: { server: "alpha", clients: { windsurf: {} } } }] })).toBe(false);
     expect(validateDeclaration({ tools: [{ ...tool, mcp: { server: "alpha", clients: {} } }] })).toBe(false);
+    expect(validateDeclaration({ tools: [{ ...tool, mcp: { server: "alpha", clients: { "claude-code": { defaultToolsApprovalMode: "approve" } } } }] })).toBe(false);
+    expect(validateDeclaration({ tools: [{ ...tool, mcp: { server: "alpha", clients: { codex: { defaultToolsApprovalMode: "bogus" } } } }] })).toBe(false);
   });
 });
 

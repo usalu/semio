@@ -131,6 +131,19 @@ export function graphMemberPredicateV1():(file:string)=>boolean {
 }
 
 
+/** 🫥️ Reconciles remembered member files with the tree they are read from: the files that are regular files of `root` stay in `kept`, every other one (absent, retyped, a link) is named in `absent`. A snapshot holds exactly its own cut, so a member that an owner memo, a checkpoint or the admission memo of an earlier cut of the same folder still names is dropped here and never reaches the membership hash.
+ * @see ../📥️load/🔁️inventory-rounds/🧪️tests/🫥️snapshot-membership */
+export async function buildGraphPresentMembersV1(root:string,files:readonly string[],invocation?:ScriptInvocation):Promise<{kept:string[];absent:string[]}>{
+  const kept:string[]=[],absent:string[]=[];
+  for(let index=0;index<files.length;index+=64){
+    if(invocation)checkScriptInvocation(invocation);
+    const batch=files.slice(index,index+64),present=await Promise.all(batch.map(async file=>{try{return (await lstat(join(root,file))).isFile();}catch(error){if(["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))return false;throw error;}}));
+    batch.forEach((file,at)=>(present[at]?kept:absent).push(file));
+  }
+  return {kept,absent};
+}
+
+
 /** 🧾️ Identifies complete admitted physical membership, types and modes independently of implementation bytes; with `vanished` (the last attempt of a read that follows a tree no round of which stays still) a member that vanished or changed type is named to it and left out instead of failing the round; a `volatile` member or directory (root-relative, forward slashes) that kept changing is left out of the hash with everything below it. Every member that vanished or changed type is collected in one pass and named once by `paths`, so a single follow-up round answers all changes seen so far.
  * @see ../📥️load/🧪️tests/🧲️membership-follow */
 export async function buildGraphMembershipV1(root:string,files:string[],invocation?:ScriptInvocation,volatile:ReadonlySet<string>=new Set(),vanished?:(path:string)=>void,reuse?:{cached:(entry:string)=>string|undefined;learn:(entry:string,record:string)=>void}):Promise<string> {

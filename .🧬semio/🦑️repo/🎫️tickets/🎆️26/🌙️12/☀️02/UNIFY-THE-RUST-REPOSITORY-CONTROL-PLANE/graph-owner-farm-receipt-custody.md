@@ -1,0 +1,15 @@
+# Owner Discovery Worker Receipt Custody
+
+The real client graph service fell back to doing Rust CLI admission in the main graph process. Its log reported 54,090 prior observations for `@semio-tech/repo-cli-rs` and the refusal `Original bounded graph writer custody required`. The standalone owner discovery child invoked command-source discovery without a staging scope. The other project worker already uses private graph staging for optional compiler/program receipts.
+
+The standalone child now enters that same staging scope for each discovery, within a process-owned scratch directory. Admission validation, the planner's scope, the observation round, and the memory reservation still use their existing authorities. The child returns the same serialized facts and source observations. Optional receipts belong only to the per-job stage, which is removed after the job settles. The parent still controls the actual graph backing.
+
+The focused suite passed four cases and 22 assertions through the registered Bun provider. A real child process ran the same deriver and graph writer custody check with a deterministic receipt producer. The bare call refused custody, the worker and its parent-side staged oracle returned the same facts and observations, SQLite independently confirmed the exact source row, and the private stage was absent after the reply. The existing real renderer tests confirmed fact and observation parity and one heavy child at a time.
+
+The first full tracked Rust CLI verification was launched via the light test route and the host warden cancelled it after it grew to 1.4 GiB. It was reissued with an ordinary 4,608 MiB capacity request. This full-cut comparison is separate from the focused suite.
+
+The actual fresh service for the running public `repo run @semio-tech/repo-client:dev -- --version` also admitted the full native CLI owner through the child. Its worker report recorded 54,129 prior observations and returned 54,136 current observations with `where:"child"`. The same graph pass ran the client owner and framework owner in children and reached all 276 inferred owners. The prior service refused the CLI child specifically because no original graph writer was held. This is checkout evidence for the corrected route, separate from the paired worker/parent assertions in the focused suite.
+
+The admitted standalone test stopped at the independent 3,072 MiB per-file limit while the completed direct scan's parser heap overlapped the new child (3,095 MiB observed). Its direct comparison now runs in a separate process and exits before the worker begins. The same test-file memory limit applies to the retry. This is a test structure correction; production resource sizing did not change.
+
+The sequential real checkout comparison passed under a 3,584 MiB host grant with the existing 3,072 MiB per-file ceiling. It ran the actual native CLI build admission in both processes, matched serialized facts and the full observation multiset using SQLite, verified worker exit and removed scratch. The test took 65.536 seconds.

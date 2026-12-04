@@ -38,6 +38,9 @@ def decide(table, facts):
         return {"disposition": "transient", "reason": table["reasons"]["busy"], "cause": "busy"}
     change = facts["changeMs"]
     if change is None or change < facts["startedAtMs"] - table["witness"]["slackMilliseconds"]:
+        if (kind == "stale" and facts["syscall"] is not None and facts["probe"] == "present"
+                and facts["platform"] in table["witness"]["staleHandlePlatforms"]):
+            return {"disposition": "transient", "reason": table["reasons"]["stale"], "cause": "stale-handle"}
         return {"disposition": "none", "reason": None, "cause": "unchanged"}
     if facts["probe"] == "unknown":
         return {"disposition": "none", "reason": None, "cause": "probe"}

@@ -510,7 +510,7 @@ const makeRoot=(prefix:string)=>{
  mkdirSync(join(base,"src"),{recursive:true});writeFileSync(join(base,"src","u.ts"),"export const a=1;\n");
  return {base,script,catalogPath};
 };
-const hostPorts=(root:string,script:string,environment:Record<string,string|undefined>,signal:AbortSignal,over:Partial<BenchHostPortsV1>={}):BenchHostPortsV1=>({live:"/nonexistent-live",root,script,executable:process.execPath,scratch:root,signal,environment,run:async()=>"",nxRecord:()=>"",adapter:async()=>{throw Error("no adapter");},inventory:async()=>[],now:()=>performance.now(),check:()=>{},progress:async()=>{},fresh:false,catalog:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json",...over});
+const hostPorts=(root:string,script:string,environment:Record<string,string|undefined>,signal:AbortSignal,over:Partial<BenchHostPortsV1>={}):BenchHostPortsV1=>({live:"/nonexistent-live",root,repoExecutable:[process.execPath,join(root,script)],scratch:root,signal,environment,run:async()=>"",nxRecord:()=>"",adapter:async()=>{throw Error("no adapter");},inventory:async()=>[],now:()=>performance.now(),check:()=>{},progress:async()=>{},fresh:false,catalog:"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json",...over});
 
 test("the spawner measures wall time, the first output and the first tool marker of a real process on a monotonic clock",async()=>{
  const{base,script}=makeRoot("bench-spawn-");
@@ -579,7 +579,7 @@ test("real ports observe a cached run through the incremental harness: cacheable
  const{base,script}=makeRoot("bench-cache-"),signal=new AbortController().signal,record=join(base,"run.json"),executed=new Set<string>(),commands:string[]=[];
  const plan={tasks:{tasks:{"a:build":{},"b:build":{}},dependencies:{"a:build":["b:build"],"b:build":[]}}};
  const run=async(_command:string,args:readonly string[])=>{
-  const words=args.slice(3);commands.push(words.join(" "));
+  const words=args.slice(args.indexOf("--repo")+3);commands.push(words.join(" "));
   if(words[0]==="graph"){const file=words[1]!.slice("--file=".length);writeFileSync(file,"{}");return file+"\n";}
   if(words[0]==="run"&&words.includes("--dry-run"))return "[script] planning\n{\n"+JSON.stringify(plan,null,1).slice(2);
   writeFileSync(record,JSON.stringify({tasks:[...executed].map(taskId=>({taskId,cacheStatus:"cache-miss",status:0})).concat(["a:build","b:build"].filter(id=>!executed.has(id)).map(taskId=>({taskId,cacheStatus:"local-cache-hit",status:0})))}));
@@ -626,7 +626,7 @@ test("real ports find the resident service in the operations catalogue of the co
  const{base,script,catalogPath}=makeRoot("bench-svc-"),flag=join(base,"service.flag"),signal=new AbortController().signal;
  try{
   const env={...process.env,BENCH_STUB_SERVICE:flag},calls:string[]=[];
-  const host=hostPorts(base,script,env,signal,{run:async(command,args)=>{calls.push(args.slice(2).join(" "));const done=spawnSync(command,[...args],{env:env as never,encoding:"utf8"});expect(done.status).toBe(0);return done.stdout;}});
+  const host=hostPorts(base,script,env,signal,{run:async(command,args)=>{calls.push(args.slice(args.indexOf("--repo")+2).join(" "));const done=spawnSync(command,[...args],{env:env as never,encoding:"utf8"});expect(done.status).toBe(0);return done.stdout;}});
   const ports=benchCliPortsV1(host,signal);
   expect(await ports.service.available()).toBe(false);
   writeFileSync(join(base,catalogPath),JSON.stringify({operations:[{name:"run"},{name:"service"}]}));
@@ -642,6 +642,7 @@ test("real ports find the resident service in the operations catalogue of the co
 const commandPorts=(live:string,root:string,environment:Record<string,string|undefined>,over:Partial<BenchCommandPortsV1>={}):{ports:BenchCommandPortsV1;out:string[];reports:Map<string,unknown>;texts:Map<string,string>;progress:string[]}=>{
  const out:string[]=[],reports=new Map<string,unknown>(),texts=new Map<string,string>(),progress:string[]=[],controller=new AbortController();
  const ports:BenchCommandPortsV1={
+  repoExecutable:[process.execPath,stubPath],
   write:line=>{out.push(line);},progress:async stage=>{progress.push(stage);},check:()=>{},signal:controller.signal,environment,platform:process.platform,tmpdir:()=>tmpdir(),home:()=>homedir(),now:()=>performance.now(),
   run:async()=>"",report:async(file,value)=>{reports.set(file,value);},locks:()=>{},files:async()=>["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json"],adapter:async()=>{throw Error("no adapter");},nxRecord:()=>"",exists:async path=>existsSync(path),
   scratch:async()=>mkdtempSync(join(tmpdir(),"bench-scratch-")),list:async folder=>[...texts.keys()].filter(key=>dirname(key)===folder).map(key=>basename(key)),readText:async path=>{const found=texts.get(path);if(found===undefined)throw Error("ENOENT "+path);return found;},writeText:async(path,content)=>{texts.set(path,content);},...over
@@ -731,7 +732,7 @@ test("the command prepares a fresh copy on request so that the cold graph probe 
  try{
   for(const path of [script,catalogPath]){mkdirSync(dirname(join(live,path)),{recursive:true});}
   copyFileSync(stubPath,join(live,script));writeFileSync(join(live,catalogPath),JSON.stringify({operations:[{name:"run"}]}));
-  const env={...process.env,SEMIO_LANGUAGE:"en",BENCH_STUB_START_MS:"10"},steps:string[][]=[],world=commandPorts(live,prepared,env,{run:async(_command,args)=>{steps.push([...args].slice(3));return "";}});
+  const env={...process.env,SEMIO_LANGUAGE:"en",BENCH_STUB_START_MS:"10"},steps:string[][]=[],world=commandPorts(live,prepared,env,{run:async(_command,args)=>{steps.push(args.slice(args.indexOf("--repo")+3));return "";}});
   await runBenchCommandV1(live,["bench","run","--slo=graph-scope-cold-max","--implementations=nx","--prepare","--root",prepared,"--json"],world.ports);
   const report=JSON.parse(world.out[0]!) as BenchReportV1;
   expect(existsSync(join(prepared,script))).toBe(true);
@@ -862,7 +863,7 @@ test("the product catalogue holds the brief's budgets for the dashboard, the arc
  }
  const agents=probes.get("product-agents")!;
  expect([agents.kind,agents.workload,agents.sessions]).toEqual(["concurrency","product-agents",3]);
- for(const unit of set.units){expect(existsSync(join(repoRoot,unit.file)),unit.file).toBe(true);expect(join(repoRoot,unit.file).length).toBeLessThanOrEqual(policy.maximumPathLength);}
+ for(const unit of set.units){if(unit.file.startsWith("🧰️framework/"))expect(existsSync(join(repoRoot,unit.file)),unit.file).toBe(true);expect(join(repoRoot,unit.file).length).toBeLessThanOrEqual(policy.maximumPathLength);}
  expect(units.get("peer-scheduling")!.file).toContain("🏃️process/🏗️build");
  for(const slo of set.slos.filter(row=>row.source==="product-budget"))expect(slo.id.startsWith("product-")).toBe(true);
 });

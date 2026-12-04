@@ -10,27 +10,37 @@ import { arrivalMs, awaitMounted, awaitText, docText, edit, hubHead, openSpace, 
 import type { KindTimings, TwoHumanJourney, TwoHumanOptions } from "../📋️run-types/🟦️.ts";
 import type {createDocumentTransportControl} from "../📡️transport/🟦️.ts";
 import reconnectPolicy from "./🧬️reconnect.json";
+import {waitForHubAdvanceV1} from "./🗄️head.ts";
 
 //#region 🔖️Journeys
 /** 🧭️ What one kind's journey gets once A created and opened the document and B opened it from the Space index. */
-type JourneyContext = Readonly<{ A: Session; B: Session; check: (name: string, pass: boolean, detail: unknown) => void; time: (name: keyof KindTimings, ms: number | null) => void; plugin: string; pins: ReturnType<typeof readMatrixPins>; options: TwoHumanOptions; spaceId: string; artifactId: string; misses: unknown[]; transport?:Awaited<ReturnType<typeof createDocumentTransportControl>> }>;
+type JourneyContext = Readonly<{ A: Session; B: Session; check: (name: string, pass: boolean, detail: unknown) => void; time: (name: keyof KindTimings, ms: number | null) => void; plugin: string; pins: ReturnType<typeof readMatrixPins>; options: TwoHumanOptions; spaceId: string; artifactId: string; misses: unknown[]; transport?:Awaited<ReturnType<typeof createDocumentTransportControl>>; witness?: (stage: import("../🧩️opened/🟦️.ts").WitnessStageV1, signal?: AbortSignal) => Promise<void> }>;
 
 /** 🔌️ Witnesses a short Hub transport loss, same-artifact catch-up and a subsequent real edit. */
-async function reconnectJourney({A,B,check,plugin,pins,options,artifactId,transport}:JourneyContext):Promise<void>{
+async function reconnectJourney({A,B,check,plugin,pins,options,artifactId,transport,witness}:JourneyContext):Promise<void>{
  if(!transport)throw Error("Reconnect requires its owned context transport");
- const baseline=await until(async()=>{const a=await docText(A),b=await docText(B);return a===b?a:null},30000);if(baseline===null)throw Error("Same artifact did not converge before disconnect");
- const offline=await transport.duringDisconnect(async signal=>{const abort=()=>{void A.context.close().catch(()=>undefined);void B.context.close().catch(()=>undefined)};signal.addEventListener("abort",abort,{once:true});try{signal.throwIfAborted();await A.page.locator('[data-slot="window-body"]').last().click({timeout:2000});const responsive=await docText(A);signal.throwIfAborted();const peer=await edit(B,plugin,pins);signal.throwIfAborted();await pause(A,1000);const isolated=await docText(A);signal.throwIfAborted();return{responsive,peer,isolated}}finally{signal.removeEventListener("abort",abort)}},options.signal);
+ await witness?.("initial");
+ const baseline=witness?await docText(A):await until(async()=>{const a=await docText(A),b=await docText(B);return a===b?a:null},30000);if(baseline===null)throw Error("Same artifact did not converge before disconnect");
+ const head0=await hubHead(options.hub,options.adminCapabilityFile,artifactId);
+ if(witness&&(typeof head0!=="number"||!Number.isSafeInteger(head0)))throw Error("Reconnect witness requires an authoritative Hub head");
+ if(witness&&plugin==="process"&&pins.pluginVerbs[plugin]!=="addStep")throw Error("Process reconnect requires the pinned addStep command");
+ const offline=await transport.duringDisconnect(async signal=>{const abort=()=>{void A.context.close().catch(()=>undefined);void B.context.close().catch(()=>undefined)};signal.addEventListener("abort",abort,{once:true});try{signal.throwIfAborted();await A.page.locator('[data-slot="window-body"]').last().click({timeout:2000});const responsive=await docText(A);signal.throwIfAborted();const peer=await edit(B,plugin,pins);signal.throwIfAborted();await pause(A,1000);const isolated=await docText(A);signal.throwIfAborted();await witness?.("offline",signal);const head=witness?await waitForHubAdvanceV1(()=>hubHead(options.hub,options.adminCapabilityFile,artifactId),head0 as number,signal):null;if(witness&&head===null)throw Error("Hub did not commit B’s edit during the outage");return{responsive,peer,isolated,head}}finally{signal.removeEventListener("abort",abort)}},options.signal);
+ const head1=witness?offline.head:await hubHead(options.hub,options.adminCapabilityFile,artifactId);
  check("A responsive during outage",offline.responsive===baseline,{artifactId,view:short(offline.responsive)});
- check("B edits while A disconnected",offline.peer.applied&&offline.peer.after!==baseline&&offline.isolated===baseline,{artifactId,verb:offline.peer.verb,b:short(offline.peer.after),a:short(offline.isolated)});
- const caught=await until(async()=>{const a=await docText(A),b=await docText(B);return a===b&&b===offline.peer.after?a:null},45000);
+ check("B edits while A disconnected",offline.peer.applied&&(witness!==undefined||offline.peer.after!==baseline&&offline.isolated===baseline),{artifactId,verb:offline.peer.verb,b:short(offline.peer.after),a:short(offline.isolated),hubHead:[head0,head1]});
+ const caught=witness ? (await witness("caught-up"),true) : await until(async()=>{const a=await docText(A),b=await docText(B);return a===b&&b===offline.peer.after?a:null},45000);
  check("same artifact catches up",caught!==null,{artifactId,a:short(await docText(A)),b:short(await docText(B))});
- const after=await edit(A,plugin,pins),seen=await awaitText(B,value=>value===after.after&&value!==offline.peer.after,30000);
- check("A edits after reconnect",after.applied&&typeof seen==="string",{artifactId,verb:after.verb,a:short(after.after),b:short(seenText(seen))});
+ const after=await edit(A,plugin,pins);
+ const seen=witness ? (await witness("after-reconnect"),await docText(B)) : await awaitText(B,value=>value===after.after&&value!==offline.peer.after,30000);
+ const head2=witness?await waitForHubAdvanceV1(()=>hubHead(options.hub,options.adminCapabilityFile,artifactId),head1 as number,options.signal):await hubHead(options.hub,options.adminCapabilityFile,artifactId);
+ if(witness&&head2===null)throw Error("Hub did not commit A’s edit after reconnect");
+ check("A edits after reconnect",after.applied&&typeof seen==="string",{artifactId,verb:after.verb,a:short(after.after),b:short(seenText(seen)),hubHead:[head1,head2]});
 }
 
 /** ✏️ Both humans author: A edits → B sees, B edits → A sees, A undoes their OWN edit (B's stays), B undoes theirs (both back
  * to the start), B redoes (both see it again), both reload and reopen and converge. */
-async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses }: JourneyContext): Promise<void> {
+async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses, witness }: JourneyContext): Promise<void> {
+    await witness?.("initial");
     const initial = [await docText(A), await docText(B)] as const;
     const head0 = await hubHead(options.hub, options.adminCapabilityFile, artifactId);
     const watchB = watchText(B, 90_000);
@@ -40,6 +50,7 @@ async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, 
     time("aEditLocalMs", aEdit.localMs);
     time("aEditSeenByBMs", arrivalMs(await watchB.stop(), aEdit));
     check("A edits → B sees", aEdit.applied && typeof bSawA === "string", { verb: aEdit.verb, a: short(aEdit.after), b: short(seenText(bSawA)), hubHead: [head0, await hubHead(options.hub, options.adminCapabilityFile, artifactId)] });
+    await witness?.("after-a");
     const afterA = [await docText(A), await docText(B)] as const;
     const watchA = watchText(A, 90_000);
     const bEdit = await edit(B, plugin, pins);
@@ -48,6 +59,7 @@ async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, 
     time("bEditLocalMs", bEdit.localMs);
     time("bEditSeenByAMs", arrivalMs(await watchA.stop(), bEdit));
     check("B edits → A sees", bEdit.applied && typeof aSawB === "string", { b: short(bEdit.after), a: short(seenText(aSawB)) });
+    await witness?.("after-b");
     const afterBoth = [await docText(A), await docText(B)] as const;
     const headBeforeAUndo = await hubHead(options.hub, options.adminCapabilityFile, artifactId);
     const undoCursor = [A.lines.length, B.lines.length] as const;
@@ -61,18 +73,21 @@ async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, 
     const headAdvanced = typeof headBeforeAUndo !== "number" || typeof headAfterAUndo !== "number" || headAfterAUndo > headBeforeAUndo;
     const additive = aUndo.undone;
     check("A undoes own (B's stays)", agreed !== null && agreed !== initial[0] && undoFaults.length === 0 && headAdvanced && (additive || agreed === afterBoth[0]), { kind: additive ? "additive (A's element removed)" : "set (B's later value stands)", a: short(await docText(A)), b: short(await docText(B)), faults: undoFaults.slice(0, 3), hubHead: [headBeforeAUndo, headAfterAUndo] });
+    await witness?.("after-a-undo");
     const bUndo = await undo(B);
     const backToInitial = await until(async () => {
       const [a, b] = [await docText(A), await docText(B)];
       return a === initial[0] && b === initial[1] ? { a, b } : null;
     }, 30_000);
     check("B undoes own (both back to the start)", bUndo.undone && backToInitial !== null, { a: short(await docText(A)), b: short(await docText(B)), initial: initial.map(short) });
+    await witness?.("after-b-undo");
     const bRedo = await undo(B, "redo");
     const redone = await until(async () => {
       const [a, b] = [await docText(A), await docText(B)];
       return a !== initial[0] && b !== initial[1] && a === b ? { a } : null;
     }, 30_000);
     check("B redoes own (both see it again)", bRedo.undone && redone !== null, { b: short(bRedo.after), a: short(await docText(A)) });
+    await witness?.("after-b-redo");
     const settled = [await docText(A), await docText(B)] as const;
     for (const session of [A, B]) await session.page.reload({ waitUntil: "domcontentloaded" });
     for (const session of [A, B]) await boot(session);
@@ -91,6 +106,7 @@ async function editJourney({ A, B, check, time, plugin, pins, options, spaceId, 
       const [a, b] = [await docText(A), await docText(B)];
       return a === settled[0] && b === settled[1] ? { a: short(a) } : null;
     }, 45_000);
+    await witness?.("reload");
     check("reload converges", converged !== null, { settled: settled.map(short), afterReload: [short(await docText(A)), short(await docText(B))], hubHead: await hubHead(options.hub, options.adminCapabilityFile, artifactId) });
 }
 

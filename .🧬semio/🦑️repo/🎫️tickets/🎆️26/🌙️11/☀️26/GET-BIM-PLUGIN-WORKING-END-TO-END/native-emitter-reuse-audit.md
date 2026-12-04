@@ -1,0 +1,13 @@
+# Native Emitter Reuse Audit
+
+The held `bim-native-repaired` receipt identifies the requested seal as `sha256:bd97eefaeae111f413a5425a934461e7ccaa2e0efaea4877ee270a8cd907b0ac`. Its [playground request schema](../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json) admits `--published-emitter` only for `react` with `prototype`; the [native launcher](../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts) returns through its native branch before the browser pin is parsed. Its model preparation receives no emitter pin. The supported native launch therefore cannot reuse this emitter through that flag.
+
+The old retained generation is `.cache/b/p/m/ep/darwin/0ae67b907eb56dacf2634f0ddbafda6986e40a28bf2f4c34d9633f7dd3d1de5c`. Read-only hashing found:
+
+- `semio-plugin-describe`: `f9e78f7c9176cd4b571834b62f13b41caf6869b61acbe014c7a28b58526b8109`
+- `compilation/receipt.json`: `170037715da22accc587a80f30cc99525f9834731a39251343060601a9212d67`
+- `compilation/index.json`: `bd1fdeed481c9bab62ec51778f76899fe7b27a9577761481a9ec17c24d1cc41a`
+
+The retained compiler index names `/Users/ueli/.l/3f08/s/bim-native-finals` as its workspace. The [retained index reader](../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️reading/🟦️.ts) requires the same workspace or a recognized checkout snapshot of it; the [recognizer](../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts) requires a hexadecimal snapshot basename. `bim-native-finals` is not such a basename and differs from both the repaired and live roots, so the existing retained packet is foreign to those authorities. The explicit pin verifies the binary, receipt, index, complete compiler roster and environment; it does not itself run the fresh-input comparison that the automatic fresh-pinning path does. Hash identity alone is therefore neither source-currency evidence nor an override for the origin check.
+
+The registered `components describe` command accepts selection, profile, facet, optional snapshot root and lane free-space limit; it does not accept a published-emitter pin. It writes the committed descriptor pair. The lower-level component script accepts a pin but hardcodes the browser facet. No supported model-only pinned-emitter CLI path was found. A successful current-source browser-facet build also publishes a model, and the normal native launcher checks the model's source verdict before consuming it, but the identified old pin cannot pass the retained-origin check above. The existing React server was not changed or stopped. No build, executable load or cancellation was started in this audit.

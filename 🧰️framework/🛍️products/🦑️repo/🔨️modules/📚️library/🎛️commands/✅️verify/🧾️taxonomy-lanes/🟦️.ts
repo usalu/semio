@@ -16,7 +16,7 @@ import { policyBuildOwnerRegistryBreaches } from "../../../⚖️laws/📋️bui
 import { policyZeroTouchClosureBreaches } from "../../../⚖️laws/🛗️zero-touch-closure/🟦️.ts";
 import { censusGeneratedCorruption } from "../🧟️generated-corruption/🟦️.ts";
 import { POLICY_BREACH_GATES } from "../🚨️policy-breach-gates/🟦️.ts";
-import { rustWarningTargetScope } from "../🦀️rust-warnings/🟦️.ts";
+import { rustWarningScopeChecks, rustWarningTargetScope } from "../🦀️rust-warnings/🟦️.ts";
 import { runCmd } from "../../../🏃️process/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { Script } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -272,8 +272,7 @@ export abstract class VerifyTaxonomyLanes extends Script {
    * [[runCargoLint]] documents for the identical choice.
    */
   protected async runRustWarnings(args: string[]): Promise<void> {
-    const { rustWarningScopeChecks } = await import("../../../../../../../../🧪️tests/🦀️rust-warnings/🟦️.ts");
-    rustWarningScopeChecks(this.root, rustWarningTargetScope);
+    rustWarningScopeChecks(this.root);
     if (args.includes("--scope-only")) return;
     const targetIndex = args.indexOf("--target");
     const target = targetIndex >= 0 ? args[targetIndex + 1] : undefined;

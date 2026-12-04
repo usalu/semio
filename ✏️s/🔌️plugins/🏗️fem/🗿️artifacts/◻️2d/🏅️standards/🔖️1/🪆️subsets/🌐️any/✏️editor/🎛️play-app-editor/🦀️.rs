@@ -1,6 +1,7 @@
 //! 🎛️ Play app editor: the fem2d play app and its `ArtifactEditor` implementation. See [`super`].
 
 use super::*;
+use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::FEM2D_PLAY_CONTROLLER_ID;
 
 //#region 🔖️Fem2dPlayApp
 /// 🪟️ FEM application commands and rendering use the concrete Model and Results window owners.
@@ -159,7 +160,7 @@ impl ArtifactEditor for Fem2dPlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: EditorApp<Fem2dPlayApp>,
         owner_file: "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs",
-        controller: "s.fem.fem2d@1/*#editor",
+        controller: FEM2D_PLAY_CONTROLLER_ID,
         artifact_schema: "fem.2d",
         factory: "Fem2dRetainedCommandJobFactory",
         factory_type: Fem2dRetainedCommandJobFactory,
@@ -275,6 +276,14 @@ impl ArtifactEditor for Fem2dPlayApp {
 
     fn take_mounted_pending_effects_retry(instance_id: u32) -> bool {
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::take_pending_effects_retry(instance_id)
+    }
+
+    fn mounted_ui_refresh_pending(instance_id: u32) -> bool {
+        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::mounted_ui_refresh_pending(instance_id)
+    }
+
+    fn take_mounted_ui_refresh(instance_id: u32) -> bool {
+        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::take_mounted_ui_refresh(instance_id)
     }
 
     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool {

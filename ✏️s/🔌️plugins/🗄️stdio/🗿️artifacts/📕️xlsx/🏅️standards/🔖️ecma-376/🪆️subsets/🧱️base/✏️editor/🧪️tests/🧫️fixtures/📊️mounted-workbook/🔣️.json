@@ -1,8 +1,133 @@
 {
   "sheetCount": 64,
   "targetSheet": "Sheet 63",
+  "scalar": {
+    "row": 1,
+    "column": 0,
+    "values": [42, true, false],
+    "initiallyEmptyRow": [false, true],
+    "history": [
+      {"verb": "undo", "present": false},
+      {"verb": "redo", "present": true}
+    ]
+  },
+  "implicitSuccessor": {
+    "row": 1,
+    "column": 0,
+    "removedCellValue": 11,
+    "successorValue": 22,
+    "originalRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c><v>22</v></c></row>",
+    "removedRowXml": "<row r=\"1\"><c r=\"B1\"><v>22</v></c></row>",
+    "replacementValue": 37,
+    "replacedRowXml": "<row r=\"1\"><c r=\"B1\"><v>37</v></c></row>",
+    "replacedImplicitRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c><v>37</v></c></row>"
+  },
+  "directReplacements": [
+    {
+      "command": "true",
+      "before": 22,
+      "after": true,
+      "originalRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\"><v>22</v></c></row>",
+      "editedRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\" t=\"b\"><v>1</v></c></row>"
+    },
+    {
+      "command": "",
+      "before": true,
+      "after": null,
+      "originalRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\" t=\"b\"><v>1</v></c></row>",
+      "editedRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\"/></row>"
+    },
+    {
+      "command": "false",
+      "before": null,
+      "after": false,
+      "originalRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\"/></row>",
+      "editedRowXml": "<row r=\"1\"><c r=\"A1\"><v>11</v></c><c s=\"0\" t=\"b\"><v>0</v></c></row>"
+    }
+  ],
   "range": "B2:B4",
+  "arrayBounds": [
+    2,
+    1,
+    4,
+    1
+  ],
   "formula": "=1",
   "requiredLookupTurns": 2,
-  "maxTurns": 10000
+  "cancelAfterCompletedUnits": 2,
+  "deferredArrayFormula": "=TRANSPOSE(A2:A4)",
+  "cancelRetryFormula": "=A2:A4*3",
+  "sourceValues": [
+    2,
+    3,
+    4
+  ],
+  "expectedCachedValues": [
+    6,
+    9,
+    12
+  ],
+  "staleGenerationXor": "0000000000000001",
+  "lateTurns": 4,
+  "maxTurns": 32768,
+  "arrayHistory": [
+    {
+      "verb": "undo",
+      "arrayPresent": false
+    },
+    {
+      "verb": "redo",
+      "arrayPresent": true
+    }
+  ],
+  "arrayHistoryInitiallyEmptyRow": [
+    false,
+    true
+  ],
+  "relationship": {
+    "sheetCount": 1,
+    "id": "rMountedRelationship",
+    "scalarValue": "7",
+    "type": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+    "target": "https://example.invalid/fixture"
+  },
+  "calculation": [
+    {
+      "id": "insert",
+      "sheetCount": 1,
+      "previousMode": null,
+      "authoredMode": "manual"
+    },
+    {
+      "id": "replace",
+      "sheetCount": 1,
+      "previousMode": "manual",
+      "authoredMode": "auto"
+    },
+    {
+      "id": "remove",
+      "sheetCount": 1,
+      "previousMode": "auto",
+      "authoredMode": null
+    },
+    {
+      "id": "absent",
+      "sheetCount": 1,
+      "previousMode": null,
+      "authoredMode": null
+    },
+    {
+      "id": "equal",
+      "sheetCount": 1,
+      "previousMode": "manual",
+      "authoredMode": "manual"
+    },
+    {
+      "id": "replace-prefixed",
+      "sheetCount": 1,
+      "prefix": "sheet",
+      "previousMode": "manual",
+      "authoredMode": "auto"
+    }
+  ]
 }

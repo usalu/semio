@@ -46,6 +46,7 @@ pub struct StlDecode {
     group: usize,
     decoded_length: usize,
     header: [u8; 84],
+    prefix: StlPrefix,
     ascii: Ascii,
     is_ascii: bool,
     vertices: usize,
@@ -61,7 +62,7 @@ impl StlDecode {
     pub fn new(source: &str, tolerance: f64) -> Result<Self, ValueError> {
         if source.is_empty() || !tolerance.is_finite() || tolerance <= 0.0 { return Err(invalid()); }
         Ok(Self { phase: Phase::Leading, address: source.as_ptr() as usize, length: source.len(), span: 0..source.len(),
-            tolerance, group: 0, decoded_length: 0, header: [0; 84], ascii: Ascii::default(), is_ascii: false,
+            tolerance, group: 0, decoded_length: 0, header: [0; 84], prefix: StlPrefix::default(), ascii: Ascii::default(), is_ascii: false,
             vertices: 0, mesh: TriangleMesh::default() })
     }
 
@@ -166,10 +167,9 @@ impl StlDecode {
         let groups = bytes.len() / 4;
         for _ in 0..SCAN {
             if self.group == groups {
-                let prefix = self.decoded_length >= 5 && self.header[..5].eq_ignore_ascii_case(b"solid");
                 let faces = u32::from_le_bytes(self.header[80..84].try_into().unwrap());
                 let expected = 84 + u64::from(faces) * 50;
-                self.is_ascii = prefix && expected != self.decoded_length as u64;
+                self.is_ascii = self.prefix.found() && (self.decoded_length < 84 || expected != self.decoded_length as u64);
                 if self.is_ascii { self.phase = Phase::CountAscii; }
                 else {
                     if expected > self.decoded_length as u64 || faces > (MAX_VERTICES / 3) as u32 { return Err(invalid()); }
@@ -181,6 +181,7 @@ impl StlDecode {
             let (decoded, length) = quartet(bytes, self.group)?;
             for &byte in &decoded[..length] {
                 if let Some(slot) = self.header.get_mut(self.decoded_length) { *slot = byte; }
+                self.prefix.push(byte);
                 self.decoded_length += 1;
             }
             self.group += 1;
@@ -350,3 +351,7 @@ impl Ascii {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

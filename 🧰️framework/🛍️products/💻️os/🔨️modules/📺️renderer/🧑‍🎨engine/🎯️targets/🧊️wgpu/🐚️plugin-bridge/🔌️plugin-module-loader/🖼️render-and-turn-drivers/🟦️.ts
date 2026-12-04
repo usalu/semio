@@ -1,3 +1,4 @@
+import type { ShardActorActivationLease } from "@semio-tech/framework-actor/shard-client";
 /** 🖼️ The serialized surface render, the spawned job and typed operation drains and the queued turn driver.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
@@ -8,9 +9,10 @@ import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, leftoverFr
 import { getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { RETAINED_DOCUMENT_OPPORTUNITIES, type WgpuOwnedUiProjection, yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
-import { drainTypedOperationBatches, shellFrameBytes, type TypedOperationAckEvent, type WireTurnResult } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+import { coerceTurnResult, drainTypedOperationBatches, shellFrameBytes, type TypedOperationAckEvent, type WireTurnResult } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import { driveSpawnedJob, spawnedJobCompletedEvent, type SpawnedJobPort } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts";
 import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client/wire";
+import { DEFAULT_SHARD_BUDGET } from "@semio-tech/framework-actor/shard-runtime";
 import type { createInstanceBookkeeping } from "../🪪️descriptor-and-instance-state/🟦️.ts";
 
 /** 🔔️ Wakes the owning renderer only for a newly committed body revision. */
@@ -86,16 +88,16 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
    * `💻️os/🟦️.ts`). Mirrors `PluginRuntime`'s own `turnOutcomes`/`loadPluginModule` exactly. */
   const turnOutcomes = createTurnOutcomeBroadcast<TurnOutcome>();
   const isolatedJobs = new Set<string>();
-  const deliverSpawnedTurn = async (instanceId: number, actorId: string, job: bigint, event: Parameters<typeof submitTurn>[1][number], background = false): Promise<WgpuSpawnedJobDrain> => {
+  const deliverSpawnedTurn = async (instanceId: number, actorId: string, job: bigint, event: Parameters<typeof submitTurn>[1][number], background = false, activation?: ShardActorActivationLease, initial?: WireTurnResult): Promise<WgpuSpawnedJobDrain> => {
     const drive = new WgpuTypedOperationDrive(instanceId);
     const route = requireUiRoute(instanceId);
     const before = route.bodyRevision ?? 0;
     const execute = executeFor(actorId);
-    const settled = [await submitTurn(actorId, [event])];
+    const settled = [initial ?? await submitTurn(actorId, [event], undefined, activation)];
     settled.push(...await route.accept(settled[0]!, execute));
     drive.observe(settled);
     for (let settle = 0; drive.owesASettle(settled.at(-1)) && settle < WGPU_TYPED_OPERATION_SETTLE_LIMIT; settle += 1) {
-      const next = await submitTurn(actorId, drive.takeAcknowledgements());
+      const next = await submitTurn(actorId, drive.takeAcknowledgements(), undefined, activation);
       const more = [next, ...await route.accept(next, execute)];
       settled.push(...more); drive.observe(more);
       if (!drive.progressed(more)) break;
@@ -181,6 +183,13 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
    * its terminal page, so without this poll the actor simply stops and `flowEvalResolve` never
    * arrives. Frames a poll uncovers are published on this instance's own outcome stream, where
    * `AppChannelClient`'s pump routes them exactly as a command reply's. */
+  const currentActivation = (instanceId: number, actorId: string, activation: ShardActorActivationLease): boolean => {
+    if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false;
+    try {
+      activation.assertActive();
+      return requireUiRoute(instanceId).lifecycle.activation === activation;
+    } catch { return false; }
+  };
   const drainingInstances = new Set<number>();
   const pendingWakes = new Set<number>();
   const pendingAcknowledgements = new Map<number, TypedOperationAckEvent[]>();
@@ -191,8 +200,11 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     if (drainingInstances.has(instanceId)) { pendingWakes.add(instanceId); return; }
     drainingInstances.add(instanceId);
     const drive = new WgpuTypedOperationDrive(instanceId);
+    const drainActorId = actorIdByInstance.get(instanceId);
+    let drainActivation: ShardActorActivationLease | undefined;
     try {
       const activation = requireUiRoute(instanceId).lifecycle.activation;
+      drainActivation = activation;
       const outcome = await drainTypedOperationBatches(
         WGPU_TYPED_OPERATION_DRAIN_BUDGET,
         live,
@@ -202,12 +214,15 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
           const execute = executeFor(actorId);
           const owed = [...(pendingAcknowledgements.get(instanceId) ?? []), ...drive.takeAcknowledgements()];
           pendingAcknowledgements.delete(instanceId);
+          const before = route.bodyRevision;
           const turn = await submitTurn(actorId, owed, undefined, activation);
           const accepted = [turn, ...await route.accept(turn, execute)];
+          publishBackgroundRevisionV1(instanceId, before, route.bodyRevision, live() && actorIdByInstance.get(instanceId) === actorId, stashOperationPublication, requestRuntimeWake);
           drive.observe(accepted);
           const frames: Uint8Array[] = [];
           const leftover = pendingTurnEffects.get(instanceId) ?? [];
           for (const effect of drive.hostEffects(accepted)) {
+            if (effect.tag === "set-timer") continue;
             if (admitSpawnedJob(instanceId, effect)) continue;
             const frame = shellFrameBytes(effect, instanceId);
             if (frame && shellFrameAnswersACaller(frame)) frames.push(frame);
@@ -228,14 +243,31 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
       drive.report(`drain polls=${outcome.polls} stopped=${outcome.stopped}`);
     } catch (error) {
       console.error(`wgpu-bridge typed-operation drain failed for instance ${instanceId}`, error);
-      stashOperationPublication(instanceId, { completed: false, fault: error instanceof Error ? error.message : String(error) });
       turnOutcomes.push({ instanceId, error });
+      if (drainActorId !== undefined && drainActivation && currentActivation(instanceId, drainActorId, drainActivation)) {
+        stashOperationPublication(instanceId, { completed: false, fault: error instanceof Error ? error.message : String(error) });
+        requestRuntimeWake();
+      }
     } finally {
       drainingInstances.delete(instanceId);
       const wake = pendingWakes.delete(instanceId);
       if ((wake || pendingAcknowledgements.has(instanceId)) && live()) void drainTypedOperations(instanceId);
       else if (!live()) pendingAcknowledgements.delete(instanceId);
     }
+  };
+  const deliverTimer = async (instanceId: number, actorId: string, activation: ShardActorActivationLease, id: bigint): Promise<void> => {
+    const live = () => currentActivation(instanceId, actorId, activation);
+    if (!live()) return;
+    const delivered = await serializeWgpuActorCall(actorId, async () => {
+      if (!live()) return undefined;
+      const route = requireUiRoute(instanceId);
+      const initial = coerceTurnResult(await executeFor(actorId)(() => route.lifecycle.pollTimer(id, DEFAULT_SHARD_BUDGET)));
+      return deliverSpawnedTurn(instanceId, actorId, id, { kind: "timer", payload: { id } }, true, activation, initial);
+    });
+    if (!delivered || !live()) return;
+    if (delivered.frames.length) turnOutcomes.push({ instanceId, frames: delivered.frames });
+    requestRuntimeWake();
+    void drainTypedOperations(instanceId);
   };
   const runQueuedTurnSerialized = async (instanceId: number, actorId: string, events: readonly Uint8Array[]): Promise<void> => {
     try {
@@ -329,5 +361,5 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     },
     outcomes: turnOutcomes.stream,
   };
-  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle };
+  return { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer };
 }

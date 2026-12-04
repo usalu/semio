@@ -111,6 +111,45 @@ impl std::fmt::Debug for Document{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->
 impl PartialEq for Node{fn eq(&self,other:&Self)->bool{self.id.get()==other.id.get()&&self.text.get()==other.text.get()}}
 impl PartialEq for Document{fn eq(&self,other:&Self)->bool{self.title.get()==other.title.get()&&self.nodes.len()==other.nodes.len()&&(0..self.nodes.len()).all(|index|self.nodes.get(index)==other.nodes.get(index))}}
 
+/// 📮 Returns fixture-owned read slots and releases the original registry after the Store closes.
+pub(super) fn drain_registry<T: Send + Sync + 'static>(
+    registry: semio_framework_value_snapshot_read::SnapshotReadRegistryHandle,
+    root: &std::sync::Arc<T>,
+) {
+    use semio_framework_value_snapshot_read::SnapshotReadLeaseRegistryOwner;
+    use super::effect;
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+    for _ in 0..100_000 {
+        if registry.returned_count() == 0 { break; }
+        let (turn, _) = effect::with_effect(grant, effect::CPU, |effect| {
+            registry.try_admit_one_returned::<T, std::sync::Arc<T>>(effect, |original, _| {
+                semio_framework_value::RetainedWorkOutcome {
+                    result: Ok(original.take().map(|alias| (alias, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<std::sync::Arc<T>>(), ..Default::default() }))),
+                    work: 1,
+                }
+            })
+        });
+        let (alias, progress) = turn.result.unwrap_or_else(|_| panic!("fixture read return must be admitted"));
+        assert!(progress.fits(grant));
+        if let Some(alias) = alias {
+            assert!(std::sync::Arc::ptr_eq(&alias, root), "fixture registry returned a different root");
+        }
+    }
+    assert!(registry.terminal_is_empty(), "fixture registry still owns an unreturned read");
+    let mut owner = SnapshotReadLeaseRegistryOwner::from_original(registry);
+    for _ in 0..100_000 {
+        if owner.closed() { return; }
+        let demand = owner.custody_demands().unwrap();
+        let grant = RetainedCloneGrant {
+            maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes,
+            maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth,
+        };
+        let (poll, _) = effect::with_effect(grant, effect::CPU, |effect| owner.close_custody_step(effect));
+        assert!(effect::settled(poll).result.unwrap().progress().fits(grant));
+    }
+    panic!("fixture registry did not reach funded terminal custody");
+}
+
 /// 🧹️ Drains a uniquely held shared fixture root through its shared controlled retirement once every owner has returned its alias.
 pub(super) fn drain_root<T:RetireOwned+Send+Sync+'static>(root:std::sync::Arc<T>){
     drain_fixture(std::sync::Arc::into_inner(root).expect("fixture root is unique after every owner closed"));

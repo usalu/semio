@@ -1,0 +1,11 @@
+[
+  {"args":[],"env":"copilot","profile":"copilot","root":null,"dryRun":false},
+  {"args":["codex","--repo","a"],"env":"cursor","profile":"codex","root":"a","dryRun":false},
+  {"args":["--repo=b","client","--dry-run"],"env":"codex","profile":"generic","root":"b","dryRun":true},
+  {"args":["--dry-run","kiro"],"env":"","profile":"kiro","root":null,"dryRun":true},
+  {"args":["--repo","--dry-run"],"invalid":true},
+  {"args":["codex","claude"],"invalid":true},
+  {"args":["--repo=a","--repo=b"],"invalid":true},
+  {"args":["--other"],"invalid":true},
+  {"args":["unknown"],"invalid":true}
+]

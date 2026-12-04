@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "paths": [
+    "browser/prototype/wasm-packages/0eac234ec2c308c96333b196",
+    "browser/prototype/wasm-packages/901f7777ac37d0b41cc143fe",
+    "browser/prototype/wasm-packages/c31d3002bfa916304f57c297",
+    "infinite/prototype/fonts"
+  ],
+  "cases": [
+    "missing",
+    "valid",
+    "wrong-owner",
+    "cancelled"
+  ]
+}

@@ -9,6 +9,8 @@ import ts from "typescript";
 import {checkTypeScriptUnitsV1,deriveTypeScriptImportsV1,planTypeScriptUnitsV1,readTypeScriptUnitsDocumentV1,runTypeScriptCompilerV1,stronglyConnectedV1,type TypeScriptImportsV1,type TypeScriptUnitsDocumentV1} from "../🟦️.ts";
 import rules from "../🔣️.json" with {type: "json"};
 import fixture from "./🔣️.json" with {type: "json"};
+import wire from "../🚏️plan/🔣️.json" with {type: "json"};
+import {packTypeScriptUnitInputsV1} from "../🚏️plan/🟦️.ts";
 
 type Case = {name: string; files: string[]; manifests: string[]; edges: [string, string][]; json: [string, string][]; override?: Record<string, object>; expect: {units: Record<string, {files: string[]; dependencies: string[]; json: string[]}>; order: string[]; ambient: string[]}};
 const documentFor = (override: Record<string, object> | undefined): TypeScriptUnitsDocumentV1 => {const base = JSON.parse(JSON.stringify(fixture.document)) as Record<string, object>; for (const [key, value] of Object.entries(override ?? {})) base[key] = {...base[key], ...value}; return readTypeScriptUnitsDocumentV1(base);};
@@ -39,6 +41,34 @@ describe("typescript check units: planner", () => {
       expect(answer.ambient).toEqual([...plan.ambient]);
       expect(Object.fromEntries(answer.units.map(unit => [unit.id, {files: unit.files, dependencies: unit.dependencies, json: unit.json}]))).toEqual(shape(plan));
     }
+  });
+  const native=process.env.SEMIO_NATIVE_TYPESCRIPT_UNIT_TEST_REPO;
+  test.skipIf(!native)("the Rust planner matches the original serialized plan and digest",()=>{
+    const worker=wire.definitions.Worker.const,policy=readTypeScriptUnitsDocumentV1(rules),family="tsconfig.json";
+    for(const row of fixture.cases as unknown as Case[]){
+      const imports=inputOf(row),envelope={version:1,family,policy,maximumOutputBytes:worker.maximumBytes,...packTypeScriptUnitInputsV1(imports)};
+      const outcome=Bun.spawnSync([native!,worker.argument],{stdin:Buffer.from(JSON.stringify(envelope)),stdout:"pipe",stderr:"pipe"});
+      expect(outcome.exitCode,`${row.name}: ${outcome.stderr.toString()}`).toBe(0);
+      expect(outcome.stdout.toString()).toBe(JSON.stringify(planTypeScriptUnitsV1(imports,policy,family))+"\n");
+    }
+    const bounded={version:1,family,policy,maximumOutputBytes:1,...packTypeScriptUnitInputsV1(inputOf(fixture.cases[0] as unknown as Case))};
+    const refused=Bun.spawnSync([native!,worker.argument],{stdin:Buffer.from(JSON.stringify(bounded)),stdout:"pipe",stderr:"pipe"});
+    expect(refused.exitCode).toBe(worker.unavailable);
+    expect(refused.stdout.length).toBe(0);
+  });
+  test.skipIf(!native)("a large resolved program fits the same transport by encoding each source path once",()=>{
+    const worker=wire.definitions.Worker.const,policy=readTypeScriptUnitsDocumentV1(rules),family="tsconfig.json";
+    const prefix="source-segment/".repeat(12),files=Array.from({length:6000},(_,index)=>`project/${prefix}${index}.ts`);
+    const edges: [string,string][]=[];
+    for(let index=3;index<files.length;index++)for(const back of [1,2,3])edges.push([files[index]!,files[index-back]!]);
+    const imports:TypeScriptImportsV1={files,manifests:["project"],edges,json:[]};
+    const envelope={version:1,family,policy,maximumOutputBytes:worker.maximumBytes};
+    const packed=JSON.stringify({...envelope,...packTypeScriptUnitInputsV1(imports)});
+    expect(Buffer.byteLength(JSON.stringify({...envelope,...imports}))).toBeGreaterThan(worker.maximumBytes);
+    expect(Buffer.byteLength(packed)).toBeLessThan(worker.maximumBytes);
+    const outcome=Bun.spawnSync([native!,worker.argument],{stdin:Buffer.from(packed),stdout:"pipe",stderr:"pipe"});
+    expect(outcome.exitCode,outcome.stderr.toString()).toBe(0);
+    expect(outcome.stdout.toString()).toBe(JSON.stringify(planTypeScriptUnitsV1(imports,policy,family))+"\n");
   });
   test("random programs always yield an exact partition over an acyclic unit graph in topological order, and the oracle agrees", () => {
     let seed = 7;
@@ -122,6 +152,21 @@ describe("typescript check units: compiler boundary against the compiler itself"
     for (const line of listed) expect(allowedSources.has(line) || (line.startsWith(join(state, "store", "declarations") + "/") && line.endsWith(".d.ts"))).toBe(true);
     expect(listed.some(line => line.endsWith("core/util.ts") || line.endsWith("mid/index.ts"))).toBe(false);
   });
+  test("a TypeScript consumer sees a JavaScript unit's published declaration",async()=>{
+    const area=mkdtempSync(join(tmpdir(),"units-js-")),workspace=join(area,"source"),state=join(area,"state"),store=join(area,"store");
+    try{
+      const sample=fixture.javascriptBoundary;
+      writeTree(workspace,{...sample.files,"tsconfig.json":JSON.stringify({compilerOptions:{allowJs:true,checkJs:true,strict:true,skipLibCheck:true,module:"ESNext",moduleResolution:"Bundler",types:[]},files:["app/main.ts","lib/message.js"]})});
+      const imports={files:["app/main.ts","lib/message.js"],manifests:["app","lib"],edges:[["app/main.ts","lib/message.js"]] as const,json:[]};
+      const plan=planTypeScriptUnitsV1(imports,document,"tsconfig.json");
+      expect(plan.units.find(unit=>unit.id===sample.consumer)?.dependencies).toEqual([sample.producer]);
+      const host={workspace,typeRoots:[],typeFiles:[],compiler:`typescript@${ts.version}`,options:"js-fixture",environment:"synthetic",family:"tsconfig.json",session:"js",state,store,digest:(path:string)=>sha(join(workspace,path)),tsc:runTypeScriptCompilerV1(process.execPath,tscPath,workspace,process.env)};
+      const result=await checkTypeScriptUnitsV1(plan,document,host,{concurrency:1,signal});
+      expect(result.errors,result.diagnostics).toBe(0);
+      const key=result.units.find(unit=>unit.id===sample.producer)!.key;
+      expect(readFileSync(join(store,"declarations",key,sample.declaration),"utf8")).toContain("count: number");
+    }finally{rmSync(area,{force:true,recursive:true});}
+  },60000);
   test("a second run replays every unit from the store without starting the compiler", async () => {
     const plan = planTypeScriptUnitsV1(imports(), document, "tsconfig.json"), counted = {runs: 0}, base = hostFor(state, "b");
     const result = await checkTypeScriptUnitsV1(plan, document, {...base, tsc: async (...args) => {counted.runs++; return base.tsc(...args);}}, {concurrency: 2, signal});

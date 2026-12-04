@@ -117,6 +117,9 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
   }
   const before=read();
   if(!autoReclaimDueV1(before.freeBytes,rule))return{outcome:announced?"joined":"not-due",availableBytes:before.freeBytes,freedBytes:0};
+  signal.throwIfAborted();
+  const completed=readReclaimStampV1(locks);
+  if(completed!==undefined&&now()-completed<policy.stillDueCooldownMilliseconds)return{outcome:"cooling",availableBytes:before.freeBytes,freedBytes:0};
   let lastProgress=-Infinity;
   const progress=(stage:string,done:number,total:number)=>{const at=now();writeReclaimPhaseV1(join(options.root,layout.locks),stage,at);if(at-lastProgress<policy.progressMilliseconds)return;lastProgress=at;options.report(text("progress",{stage,done,total}));};
   const demandBytes=autoReclaimDemandBytesV1(before.freeBytes,rule);

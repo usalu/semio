@@ -97,7 +97,7 @@ where P:ToValue+RetireOwned+Send+Sync+'static,M:Mutation<P>+ToValue+FromValue+Op
         }
         if self.owner.is_none(){
             let factory=owners.replay_preparation.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"initialization requires its original installed native semantic producer"))?;
-            let mut quote=factory.preparation_birth_demand();
+            let mut quote=factory.preparation_birth_demand_for(self.input.borrow()?);
             let overhead=ArtifactStoreInitializationRuntime::<P>::native_snapshot_read_demand().copy_bytes+size_of::<ArtifactDerivedOperation<P,M>>()+2*size_of::<Arc<dyn semio_framework_value::FactoryRetirement>>();
             quote.copy_bytes=quote.copy_bytes.checked_add(overhead).ok_or_else(||invalid("native initialization producer movement overflow"))?;
             let generation=cx.generation().0;

@@ -1,23 +1,18 @@
 #!/usr/bin/env repo
 import { ScriptRouter } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { completeCargoPreparationObservationV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { runArtifactRustPackageMain } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { retainedExtrusionOracle } from "../../🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧪️tests/📦️extrude-orientation/🟦️.ts";
 import { BundleScript } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { resolve } from "node:path";
-import { prepareSemioConversionDefinitionV1 } from "../../🧩️composition/🔗️conversions/🟦️.ts";
 import { runCargoCapabilityContributionChecks } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { runSemioConversionDefinitionChecks } from "../../🧩️composition/🔗️conversions/🧪️tests/🟦️.ts";
 import { OwnedVerifyScript, TextReceivingSource, TextReceivingNative, familyPackages } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
 
 
 class CompositionScript extends BundleScript {
-run(segments: string[]): void {
-if (segments.length === 1 && segments[0] === "check") { console.log(`semio conversion definition: checks=${runSemioConversionDefinitionChecks()}`); return; }
-if (segments.length !== 1 || segments[0] !== "prepare") throw new Error("Unknown Semio conversion composition command");
-console.log(`semio conversion composition: targets=${prepareSemioConversionDefinitionV1(this.repoRoot, resolve(this.root, "../.."))}`);
-completeCargoPreparationObservationV1();
-}
+  run(segments: string[]): void {
+    if (segments.length !== 1 || segments[0] !== "check") throw new Error("Unknown Semio conversion composition command");
+    console.log(`semio conversion definition: checks=${runSemioConversionDefinitionChecks()}`);
+  }
 }
 
 const router = new ScriptRouter(import.meta.dir).register("verify", OwnedVerifyScript).register("composition", CompositionScript).register("test-text-receiving-source", TextReceivingSource).register("test-text-receiving-native", TextReceivingNative);

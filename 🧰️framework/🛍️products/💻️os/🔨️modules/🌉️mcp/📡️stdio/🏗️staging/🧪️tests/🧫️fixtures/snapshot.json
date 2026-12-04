@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "id": "capture",
+      "sourceRoot": "/workspace",
+      "snapshotRoot": "/snapshot/new",
+      "expected": [
+        "child",
+        "prepare",
+        "capture",
+        "cargo"
+      ]
+    },
+    {
+      "id": "inherited",
+      "sourceRoot": "/snapshot/held",
+      "snapshotRoot": "/snapshot/held",
+      "expected": [
+        "child",
+        "validate",
+        "hold",
+        "cargo"
+      ]
+    }
+  ]
+}

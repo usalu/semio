@@ -240,7 +240,7 @@ where
         let root = self.wire.durable_group_root.as_ref().ok_or_else(|| reject("prepared member read requires a fully staged common root"))?;
         if !Arc::ptr_eq(&root.visibility, visibility) { return Err(reject("prepared member read visibility authority does not match")); }
         let owner = Arc::clone(root.current.as_ref().ok_or_else(|| reject("prepared member read lost its immutable candidate"))?);
-        let lease = match self.owners.snapshot_read_leases.try_issue(Arc::clone(&owner)) { Ok(lease) => lease, Err(alias) => { drop(alias); return Ok(None); } };
+        let lease = match self.owners.snapshot_read_leases.try_issue_original(Arc::clone(&owner)) { Ok(lease) => lease, Err((refusal, alias)) => { drop(alias); let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); } };
         Ok(Some((root.generation, root.content_revision, ErasedSnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, ..Default::default() })))
     }
 
@@ -275,9 +275,9 @@ where
         }
         let registry = &self.owners.snapshot_read_leases;
         let revision = self.cursor.content_revision;
-        if !registry.publish_authority(0, revision) { return Ok(None); }
+        if let Err(refusal) = registry.try_publish_authority(0, revision) { let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); }
         let owner = self.snapshot_owner();
-        let Ok(lease) = registry.try_issue(Arc::clone(&owner)) else { return Ok(None); };
+        let lease = match registry.try_issue_original(Arc::clone(&owner)) { Ok(lease) => lease, Err((refusal, alias)) => { drop(alias); let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(None); } return Err(error); } };
         Ok(Some((0, revision, ErasedSnapshotRead::new(owner, lease), RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })))
     }
 
@@ -304,8 +304,8 @@ where
     fn snapshot_read_erased_now(&self) -> Result<ErasedSnapshotRead, ValueError> {
         let registry = &self.owners.snapshot_read_leases;
         let (generation, revision) = (self.generation(), self.content_revision());
-        if !registry.authority_matches(generation, revision) && !registry.publish_authority(generation, revision) {
-            return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "snapshot read commit authority is busy or exhausted"));
+        if !registry.authority_matches(generation, revision) {
+            registry.try_publish_authority(generation, revision).map_err(|refusal| refusal.into_value_error())?;
         }
         let owner = self.snapshot_owner();
         let lease = registry.try_issue_original(owner.clone()).map_err(|(refusal, _)| refusal.into_value_error())?;

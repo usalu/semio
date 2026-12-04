@@ -83,13 +83,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// per-surface loop, never ahead of it, so a skipped surface keeps the exact document it already
     /// owns instead of being retired and never re-minted.
     pub async fn refresh_ui(&mut self, ask: UiDirtyScope) -> Result<(), String> {
-        self.refresh_ui_rendered(ask, None).await
+        let pending = self.settle.settle_pump.rendering.as_mut().map_or(UiDirtyScope::None, |(scope, _)| core::mem::replace(scope, UiDirtyScope::None));
+        let scope = self.settle.take_owed_refresh().merged_with(ask).merged_with(pending);
+        self.refresh_ui_rendered(scope, None).await
     }
 
     /// 🖼️ [`Self::refresh_ui`] with the guest bodies and reserved sections some of whose reads already
     /// happened off the shell: a surface or section found in `rendered` takes that document, every other
-    /// wanted one is read here, and a read no longer wanted — or read for an instance that is no longer
-    /// the session's — is handed back by its own `Drop`.
+    /// wanted one is read here. An answer for a retired instance returns its documents through
+    /// their own `Drop`. Dirt published during the detached read remains owed to the next pass.
     ///
     /// 🧾️ The SHELL-owned leaves (the Command dock, the five Settings leaves, the Marketplace leaf,
     /// every `tool.<id>` leaf and the chat transcript) are not guest-published: they are retained
@@ -115,13 +117,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     ///
     /// 🛠️ The TOOL half of the same reader — React's `toolMeasuresByToolId` ref, refreshed on the
     /// scope that names tools so a slider tick inside an armed tool's options repaints its leaf.
-    pub async fn refresh_ui_rendered(&mut self, ask: UiDirtyScope, rendered: Option<ShellRenderedRefresh>) -> Result<(), String> {
+    pub async fn refresh_ui_rendered(&mut self, scope: UiDirtyScope, rendered: Option<ShellRenderedRefresh>) -> Result<(), String> {
         let mut latency = semio_renderer_wgpu_host_base::frame_latency::FrameLatencyTimer::start(semio_renderer_wgpu_host_base::frame_latency::latest_frame_authority(), semio_renderer_wgpu_host_base::frame_latency::FrameLatencyStage::ShellRefresh, 1);
-        let scope = core::mem::replace(&mut self.settle.owed_refresh_scope, UiDirtyScope::None).merged_with(ask);
         let Some(session) = self.docs.session.clone() else {
             return Ok(());
         };
-        let mut read_ahead = rendered.filter(|rendered| rendered.instance_id == session.instance_id).unwrap_or_else(|| ShellRenderedRefresh::empty(session.instance_id));
+        if rendered.as_ref().is_some_and(|rendered| rendered.instance_id != session.instance_id) {
+            return Ok(());
+        }
+        let mut read_ahead = rendered.unwrap_or_else(|| ShellRenderedRefresh::empty(session.instance_id));
         self.docs.drain_retained_document_arenas();
         self.as_session().sync_dock();
         let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));

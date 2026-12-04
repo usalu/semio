@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "rows": [
+    { "name": "the semio MCP server of .mcp.json", "args": ["dev", "mcp", "stdio", "os", "--catalog", "x", "--folder", "y"], "resident": true },
+    { "name": "any MCP stdio profile", "args": ["dev", "mcp", "stdio", "repo"], "resident": true },
+    { "name": "the MCP inspector is no stdio server", "args": ["dev", "mcp"], "resident": false },
+    { "name": "dev hub", "args": ["dev", "hub", "http://127.0.0.1:1"], "resident": true },
+    { "name": "dev playground", "args": ["dev", "playground", "gis3d", "react", "prototype"], "resident": true },
+    { "name": "dev storybook", "args": ["dev", "storybook"], "resident": true },
+    { "name": "dev storybook-static builds and exits", "args": ["dev", "storybook-static"], "resident": false },
+    { "name": "dev time-travel is a browser gate", "args": ["dev", "time-travel"], "resident": false },
+    { "name": "os run watches", "args": ["os", "run", "x.studio", "--watch"], "resident": true },
+    { "name": "os run once", "args": ["os", "run", "x.studio"], "resident": false },
+    { "name": "a flag after the boundary does not count", "args": ["os", "run", "x.studio", "--", "--watch"], "resident": false },
+    { "name": "generate", "args": ["generate", "config"], "resident": false },
+    { "name": "publish", "args": ["publish", "os-mcp"], "resident": false },
+    { "name": "no arguments", "args": [], "resident": false },
+    { "name": "a prefix alone is not a route", "args": ["dev"], "resident": false }
+  ]
+}

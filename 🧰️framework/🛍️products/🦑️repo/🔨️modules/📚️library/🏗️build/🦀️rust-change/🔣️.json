@@ -31,12 +31,17 @@
     "parallel": 4,
     "maximumCrates": 400,
     "budgetSeconds": 1500,
+    "grantWaitMilliseconds": 120000,
+    "grantPollMilliseconds": 15000,
     "memory": {"ceilingMegabytes": 1536, "capMegabytes": 6144, "jobsMaximum": 8},
     "remoteVariable": "SEMIO_LAND_RUST_REMOTE",
     "suitesVariable": "SEMIO_LAND_RUST_SUITES",
     "binaryVariable": "SEMIO_REPO_BINARY",
     "diagnosticCharacters": 400,
-    "listedFailures": 20
+    "listedFailures": 20,
+    "tailPlainLines": 4,
+    "tailCompilerLines": 2,
+    "tailLineCharacters": 160
   },
   "affected": {"maximumListed": 200, "maximumFiles": 20000, "maximumBytes": 268435456},
   "shared": {"directDependentsThreshold": 20, "declared": [], "exempt": []},

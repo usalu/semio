@@ -72,3 +72,51 @@ async fn the_demo_document_loads_within_its_record_budget() {
     assert!(demo.total <= DEMO_LOAD_RECORD_BUDGET, "the Demo load cost {demo:?} records, budget {DEMO_LOAD_RECORD_BUDGET}; phase intervals {demo_phases:?}; the default document cost {default:?}, phase intervals {default_phases:?}");
     assert!(default.total <= demo.total, "the default document ({default:?}) must not cost more than the Demo ({demo:?})");
 }
+
+/// 🛑️ LAW: cancelling the admitted Demo before publication preserves the complete CAD archive and permits a later load.
+#[semio_framework_async_macros::async_test]
+async fn cancelling_the_demo_load_preserves_the_document_and_allows_reload() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("cancellation fixture");
+    let demo = <CadSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_cad_cad_examples::PRIMARY_TEXT).expect("the Demo parses");
+    let envelope = store::os_store::document_materialize::create_document_envelope::<CadSnapshot, CadMutation>(CAD_DOCUMENT_SCHEMA, "cad-play", demo, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("print Demo");
+    envelope.retire_unadopted();
+    let mut app = new_app().await;
+    let before = PluginApp::document_archive(&app.0).await.expect("the original CAD archive");
+    let archive = PluginApp::document_load_archive(&app.0, &files).expect("the Demo archive");
+    let operation = semio_plugin::artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION;
+    admit_document_archive_load(&mut app.0, operation, archive.clone(), app.1.cx()).expect("admit Demo");
+    semio_plugin::artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app.0, app.1.cx()).expect("birth cancellation issuer");
+    let (grant, _) = app.1.cx().original_turn_ceiling();
+    let mut states = Vec::new();
+    loop {
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("renew host turn");
+        app.1.cx().consume_fuel(1);
+        let loan = app.1.cx().retained_grant();
+        PluginApp::maintenance_step(&mut app.0, app.1.cx(), loan).expect("pay maintenance");
+        let status = PluginApp::poll_document_archive_load(&mut app.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("poll Demo");
+        let state = format!("{:?}", status.state);
+        states.push(state.clone());
+        assert!(expected["initialStates"].as_array().unwrap().iter().any(|value| value.as_str() == Some(state.as_str())), "Demo committed before cancellation: {state}");
+        PluginApp::cancel_document_archive_load(&mut app.0, operation).expect("cancel admitted Demo");
+        break;
+    }
+    let terminal = loop {
+        assert!(states.len() < 1_000_000, "cancelled Demo did not settle");
+        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("renew host turn");
+        app.1.cx().consume_fuel(1);
+        let loan = app.1.cx().retained_grant();
+        PluginApp::maintenance_step(&mut app.0, app.1.cx(), loan).expect("pay cancellation maintenance");
+        let status = PluginApp::poll_document_archive_load(&mut app.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("poll cancellation");
+        let state = format!("{:?}", status.state);
+        states.push(state.clone());
+        if !expected["initialStates"].as_array().unwrap().iter().any(|value| value.as_str() == Some(state.as_str())) { break state; }
+    };
+    assert_eq!(terminal, expected["terminalState"].as_str().unwrap());
+    PluginApp::acknowledge_document_archive_load(&mut app.0, operation).expect("acknowledge cancellation");
+    assert_eq!(PluginApp::document_archive(&app.0).await.expect("archive after cancellation"), before, "cancellation changed the CAD document");
+    admit_document_archive_load(&mut app.0, operation, archive, app.1.cx()).expect("readmit Demo");
+    assert_eq!(expected["reloadState"].as_str(), Some("Ready"));
+    settle_document_archive_load(&mut app.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("reload Demo to Ready");
+    close(&mut app);
+}

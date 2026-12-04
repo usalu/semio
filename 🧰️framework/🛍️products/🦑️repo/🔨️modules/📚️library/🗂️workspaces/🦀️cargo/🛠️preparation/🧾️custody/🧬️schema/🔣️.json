@@ -227,7 +227,7 @@
     "CargoPreparationControlProtocolV1": {
       "const": {
         "version": 1,
-        "maximumChildMilliseconds": 30000,
+        "maximumChildMilliseconds": 300000,
         "operations": [
           "capture-program",
           "resolve-program"
@@ -349,6 +349,7 @@
       "properties": {
         "version": {"const": 1},
         "reason": {"enum": ["bytes", "vanished"]},
+        "implementation": { "const": true },
         "path": {"type": "string", "minLength": 1, "maxLength": 256}
       }
     }

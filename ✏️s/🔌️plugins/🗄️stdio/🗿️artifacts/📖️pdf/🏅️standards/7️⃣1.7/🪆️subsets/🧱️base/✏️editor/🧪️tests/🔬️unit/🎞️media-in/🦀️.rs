@@ -98,7 +98,7 @@ async fn media_in_of_the_bachelor_thesis_opens_edits_and_saves_incrementally() {
     let decoded: usize = oracle::reference_stream_bodies(input).unwrap().iter().map(Vec::len).sum();
     let turn_limit = real_world_turn_limit(decoded);
     let saved = std::cell::RefCell::new(None);
-    let open = shard_media_in_open(pdf17_shard_host, Some(input), turn_limit, false, &[], pdf17_document_pages, async |app: &mut ShardApp, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope| {
+    let open = shard_media_in_open_with_wall(pdf17_shard_host, Some(input), turn_limit, false, &[], pdf17_document_pages, std::time::Duration::from_secs(600), async |app: &mut ShardApp, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope| {
         assert_eq!(custody_file(app).as_deref(), Some(&input[..]), "MediaIn retains the original file bytes");
         edit_instance_pdf(app, scope, 4_022, vec![title_edit("Edited Thesis"), insert_text_edit(1.0, "Hello")]).await;
         *saved.borrow_mut() = Some(save_natural_bytes(app, scope, 4_022, &*codec.format_kind, &*codec.media_type, false).await);

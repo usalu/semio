@@ -1,0 +1,35 @@
+[
+  {
+    "tool": "set-cell",
+    "sheet": "",
+    "row": 0,
+    "column": 0,
+    "revision": "",
+    "revisionRepeats": 0,
+    "value": "",
+    "valueRepeats": 0,
+    "range": "",
+    "bytes": 8
+  },
+  {
+    "tool": "set-array-formula",
+    "sheet": "ß",
+    "row": 128,
+    "column": 16384,
+    "revision": "0",
+    "revisionRepeats": 127,
+    "value": "表",
+    "valueRepeats": 43,
+    "range": "A1:B2",
+    "bytes": 276
+  },
+  {
+    "tool": "create-array-formula",
+    "sheet": "表",
+    "sheetRepeats": 43,
+    "value": "é",
+    "valueRepeats": 8192,
+    "range": "A1:B2",
+    "bytes": 16527
+  }
+]

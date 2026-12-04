@@ -37,7 +37,12 @@
     "path": {
      "type": "string"
     },
-    "fact": {}
+    "fact": {},
+    "providerDesignation": {
+     "description": "Workspace-relative provider designation of a closure recipe with an explicitly chosen provider project.",
+     "type": "string",
+     "minLength": 1
+    }
    },
    "additionalProperties": false
   },

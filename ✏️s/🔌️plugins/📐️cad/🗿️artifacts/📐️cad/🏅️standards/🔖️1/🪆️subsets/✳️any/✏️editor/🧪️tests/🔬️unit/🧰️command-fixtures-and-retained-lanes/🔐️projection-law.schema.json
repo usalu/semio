@@ -1,0 +1,286 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CadParentChildProjectionLaw",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slot",
+    "child",
+    "artifact",
+    "kind",
+    "standard",
+    "subset",
+    "foreignArtifact",
+    "foreignSubset",
+    "foreignParent",
+    "handoff",
+    "paidProjection",
+    "retainedSource",
+    "pagedOwner",
+    "ownedRootRead",
+    "memberRead"
+  ],
+  "properties": {
+    "slot": {
+      "type": "string",
+      "minLength": 1
+    },
+    "child": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "standard": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "foreignArtifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "foreignSubset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "foreignParent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "same",
+        "foreignIndex",
+        "foreignParent",
+        "staleGeneration"
+      ],
+      "properties": {
+        "same": {
+          "type": "boolean"
+        },
+        "foreignIndex": {
+          "type": "boolean"
+        },
+        "foreignParent": {
+          "const": "refused"
+        },
+        "staleGeneration": {
+          "const": "refused"
+        }
+      }
+    },
+    "paidProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "underfunded",
+        "foreignParent",
+        "equal",
+        "foreignIssuer"
+      ],
+      "properties": {
+        "underfunded": {
+          "const": "pending"
+        },
+        "foreignParent": {
+          "const": "refused"
+        },
+        "equal": {
+          "const": "admitted"
+        },
+        "foreignIssuer": {
+          "const": "refused"
+        }
+      }
+    },
+    "retainedSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "underfunded",
+        "published",
+        "row",
+        "closed",
+        "foreignCaller",
+        "foreignIssuer",
+        "frameBirthDenied",
+        "frameCloseDenied",
+        "frameClosed",
+        "unbornFrame",
+        "cancelled"
+      ],
+      "properties": {
+        "underfunded": {
+          "const": "pending"
+        },
+        "published": {
+          "const": true
+        },
+        "row": {
+          "const": "ready"
+        },
+        "closed": {
+          "const": true
+        },
+        "foreignCaller": {
+          "const": "refused"
+        },
+        "foreignIssuer": {
+          "const": "refused"
+        },
+        "frameBirthDenied": {
+          "const": true
+        },
+        "frameCloseDenied": {
+          "const": true
+        },
+        "frameClosed": {
+          "const": true
+        },
+        "unbornFrame": {
+          "const": "refused"
+        },
+        "cancelled": {
+          "const": "pending"
+        }
+      }
+    },
+    "pagedOwner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "underfunded",
+        "partial",
+        "foreignCaller",
+        "ready",
+        "cancelled",
+        "closed",
+        "partialCancelledClosed",
+        "itemStarved",
+        "foreignIssuer",
+        "rootBindUnderfunded",
+        "foreignParentAfterBind",
+        "foreignIssuerAfterBind",
+        "rootBindYield"
+      ],
+      "properties": {
+        "underfunded": {
+          "const": "pending"
+        },
+        "partial": {
+          "const": "refused"
+        },
+        "foreignCaller": {
+          "const": "refused"
+        },
+        "ready": {
+          "const": "ready"
+        },
+        "cancelled": {
+          "const": "pending"
+        },
+        "closed": {
+          "const": true
+        },
+        "partialCancelledClosed": {
+          "const": true
+        },
+        "itemStarved": {
+          "const": "pending"
+        },
+        "foreignIssuer": {
+          "const": "refused"
+        },
+        "rootBindUnderfunded": {
+          "const": "pending"
+        },
+        "foreignParentAfterBind": {
+          "const": "refused"
+        },
+        "foreignIssuerAfterBind": {
+          "const": "refused"
+        },
+        "rootBindYield": {
+          "const": "pending"
+        }
+      }
+    },
+    "memberRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["underfunded", "birthReady", "birthSettled", "partialBirthClosed", "row", "foreignParent", "foreignIndex", "foreignCaller", "closeUnderfunded", "cancelledClosed"],
+      "properties": {
+        "underfunded": {"const": "pending"},
+        "birthReady": {"const": true},
+        "birthSettled": {"const": true},
+        "partialBirthClosed": {"const": true},
+        "row": {"const": "ready"},
+        "foreignParent": {"const": "refused"},
+        "foreignIndex": {"const": "refused"},
+        "foreignCaller": {"const": "refused"},
+        "closeUnderfunded": {"const": "pending"},
+        "cancelledClosed": {"const": true}
+      }
+    },
+    "ownedRootRead": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "underfunded",
+        "ready",
+        "foreignCaller",
+        "closeUnderfunded",
+        "cancelledClosed",
+        "row",
+        "queryClosed",
+        "partialCancelledClosed",
+        "foreignParent",
+        "partialStagingCopied"
+      ],
+      "properties": {
+        "underfunded": {
+          "const": "pending"
+        },
+        "ready": {
+          "const": true
+        },
+        "foreignCaller": {
+          "const": "refused"
+        },
+        "closeUnderfunded": {
+          "const": "pending"
+        },
+        "cancelledClosed": {
+          "const": true
+        },
+        "row": {
+          "const": "ready"
+        },
+        "queryClosed": {
+          "const": true
+        },
+        "partialCancelledClosed": {
+          "const": true
+        },
+        "foreignParent": {
+          "const": "refused"
+        },
+        "partialStagingCopied": {
+          "const": true
+        }
+      }
+    }
+  }
+}

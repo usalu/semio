@@ -1,0 +1,12 @@
+{
+  "cancelAfterAllocations": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "transferThenCancel": true,
+  "originalCell": "B2",
+  "originalValue": 7
+}

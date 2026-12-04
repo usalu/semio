@@ -1,7 +1,7 @@
 {
  "version": 1,
  "classification": [
-  {"id": "stale-code", "error": {"code": "SEMIO_STALE_IMPLEMENTATION", "message": "Stale loaded Source revision reader; restart required"}, "origin": "error"},
+  {"id": "stale-code", "error": {"code": "SEMIO_STALE_IMPLEMENTATION", "message": "Stale loaded exact Source reader; restart required"}, "origin": "error"},
   {"id": "authority-changed-code", "error": {"code": "BUILD_AUTHORITY_CHANGED", "message": "Stale loaded observation implementation; restart required"}, "origin": "error"},
   {"id": "captured-child-exit-75", "error": {"name": "OwnedCommandFailure", "message": "repository:command failed (75)", "outcome": {"status": 75}}, "origin": "exit"},
   {"id": "captured-child-exit-1", "error": {"name": "OwnedCommandFailure", "message": "repository:command failed (1)", "outcome": {"status": 1}}, "origin": null},

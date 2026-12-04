@@ -1,0 +1,19 @@
+{
+ "schema":{"type":"object","maxProperties":3,"additionalProperties":{"type":"string","pattern":"^[0-9a-f]{4,64}$"}},
+ "cases":[
+  {"valid":true,"value":{}},
+  {"valid":true,"value":{"a":"1234","b":"fedc"}},
+  {"valid":true,"value":{"__proto__":"dead","constructor":"beef"}},
+  {"valid":true,"value":{"many":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}},
+  {"valid":false,"value":{"invalid":"ABCDEF"}},
+  {"valid":false,"value":{"invalid":"aaab\n"}},
+  {"valid":false,"value":{"invalid":"a😀00"}},
+  {"valid":false,"value":{"invalid":"123"}},
+  {"valid":false,"value":{"invalid":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0"}},
+  {"valid":false,"value":{"invalid":1}},
+  {"valid":false,"value":{"invalid":null}},
+  {"valid":false,"value":{"invalid":{"key":"a0bc"}}},
+  {"valid":false,"value":{"a":"aaaa","b":"bbbb","c":"cccc","d":"dddd"}},
+  {"valid":false,"value":[]}
+ ]
+}

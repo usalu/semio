@@ -191,7 +191,7 @@ async function filesUnder(root:string,path:string,found:{path:string;bytes:Uint8
 /** 🏢️ The real ports: reads and writes inside the disposable root, slices from the CLI's own graph, commands through the disposable root's own CLI, observations through Bazel's compact execution log or Nx's run record. */
 export function concurrentCliPortsV1(host:ConcurrentHostV1,signal:AbortSignal):ConcurrentPortsV1{
  let sequence=0;const graphs=new Map<IncrementalToolV1,unknown>();
- const cli=(tool:IncrementalToolV1,args:readonly string[],extra:Readonly<Record<string,string>>={})=>{const command=incrementalCliArgumentsV1(host.executable,host.root,host.script,tool,args);return {command:command.command,args:command.args,env:incrementalChildEnvironmentV1(host.environment,extra)};};
+ const cli=(tool:IncrementalToolV1,args:readonly string[],extra:Readonly<Record<string,string>>={})=>{const command=incrementalCliArgumentsV1(host.root,tool,args,host.environment,host.repoExecutable);return {command:command.command,args:command.args,env:{...incrementalChildEnvironmentV1(host.environment,extra),...command.environment}};};
  const lastLine=(output:string)=>output.trim().split("\n").at(-1)!.trim();
  return Object.freeze({
   read:path=>readFile(incrementalInsideV1(host.root,path),"utf8"),

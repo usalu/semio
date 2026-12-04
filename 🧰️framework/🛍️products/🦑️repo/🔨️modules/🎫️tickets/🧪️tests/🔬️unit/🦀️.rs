@@ -90,3 +90,82 @@ fn a_hunk_stream_becomes_line_numbers() {
     assert_eq!(parsed["x.rs"].removed, vec![1, 2]);
     assert_eq!(parsed["x.rs"].added, vec![1, 2, 3]);
 }
+
+#[test]
+fn newest_ticket_ignores_invalid_documents_and_orders_historical_matches() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/newest-ticket.json")).unwrap();
+    let store = MemoryTicketStore::new();
+    let tracker = ManagementProviders::Null(NullManagementProvider);
+    let clock = FixedClock::new(26, 2, 4, "2026-02-04 12:00:00");
+    let events = RecordingEventSink::new();
+    let service = service(&store, &tracker, &clock, &events);
+    for row in fixture["rows"].as_array().unwrap() {
+        let id = TicketId::parse(row["id"].as_str().unwrap()).unwrap();
+        let data = if row["invalid"] == true { "{".into() } else { serde_json::json!({"title":row["title"],"status":"closed"}).to_string() };
+        store.seed_file(&service.layout.document_path(&id), &data);
+    }
+    for query in fixture["queries"].as_array().unwrap() {
+        let title = service.find_by_slug(query["slug"].as_str().unwrap()).ok().map(|ticket| ticket.title);
+        assert_eq!(serde_json::json!(title), query["title"]);
+    }
+    assert_eq!(service.latest().unwrap().title, fixture["latest"]);
+}
+
+#[test]
+fn opened_child_tickets_are_visible_and_ticket_artifacts_stay_opaque() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/child-tickets.json")).unwrap();
+    let store = MemoryTicketStore::new();
+    let tracker = ManagementProviders::Null(NullManagementProvider);
+    let clock = FixedClock::new(26, 2, 3, "2026-02-03 12:00:00");
+    let events = RecordingEventSink::new();
+    let service = service(&store, &tracker, &clock, &events);
+    let id = |slug: &str| TicketId::new(26, 2, 3, slug);
+    for row in fixture["open"].as_array().unwrap() {
+        let slug = row["slug"].as_str().unwrap();
+        let outcome = service.open(&TicketOpenRequest {
+            emoji: "🎫️".into(), title: row["title"].as_str().unwrap().into(), parent: row["parent"].as_str().unwrap().into(),
+            client: "codex".into(), goal: "proof".into(), no_issue: true, no_management: true, ..Default::default()
+        }).unwrap();
+        assert_eq!(outcome.id, id(slug).id());
+    }
+    for row in fixture["hidden"].as_array().unwrap() {
+        let candidate = id(row["slug"].as_str().unwrap());
+        store.seed_file(&service.layout.document_path(&candidate), &serde_json::json!({"title":"Artifact","status":"open","parent":row["parent"]}).to_string());
+        assert!(service.read_listed(&candidate).is_err());
+    }
+    let linked = fixture["linked"].as_array().unwrap();
+    store.seed_symlink(&service.layout.ticket_dir(&id(linked[0].as_str().unwrap())));
+    store.seed_symlink(&service.layout.document_path(&id(linked[1].as_str().unwrap())));
+    for slug in linked.iter().map(|value| value.as_str().unwrap()) {
+        assert!(service.read_listed(&id(slug)).is_err());
+    }
+    let slugs = |rows: Vec<Ticket>| serde_json::json!(rows.into_iter().map(|row| row.slug).collect::<Vec<_>>());
+    assert_eq!(slugs(service.list(Some(26), Some(2), Some(3)).unwrap()), fixture["listed"]);
+    assert_eq!(service.latest().unwrap().slug, fixture["latest"]);
+    assert_eq!(service.find_by_slug("DEEP-PROOF").unwrap().parent, "FAMILY/WORK");
+    assert_eq!(service.read_listed(&id("FAMILY/WORK")).unwrap().parent, "FAMILY");
+    let mut scoped = Vec::new();
+    service.visit_page([Some(26), Some(2), Some(4)], None, || true, |row| { scoped.push(row); true });
+    assert!(scoped.is_empty());
+    for (after, field) in [("FAMILY","afterParent"), ("FAMILY/WORK","afterChild"), ("FAMILY/WORK/DEEP-PROOF","afterGrandchild")] {
+        let mut rows = Vec::new();
+        service.visit_page([Some(26), Some(2), Some(3)], Some(&id(after)), || true, |row| { rows.push(row); true });
+        assert_eq!(slugs(rows), fixture[field]);
+    }
+
+    store.remove_file(&service.layout.ticket_dir(&id(linked[0].as_str().unwrap()))).unwrap();
+    store.remove_file(&service.layout.document_path(&id(linked[1].as_str().unwrap()))).unwrap();
+    let rename = TicketChangeRequest { id: id("FAMILY").id(), title: Some(fixture["retitle"]["title"].as_str().unwrap().into()), no_management: true, ..Default::default() };
+    let child = fixture["retitle"]["child"].as_str().unwrap();
+    let grandchild = fixture["retitle"]["grandchild"].as_str().unwrap();
+    let family = fixture["retitle"]["slug"].as_str().unwrap();
+    let failed = service.layout.document_path(&id(grandchild));
+    store.fail_write(&failed, "descendant write refused");
+    assert!(service.change(&rename).unwrap_err().message.contains("descendant write refused"));
+    assert_eq!(slugs(service.list(Some(26), Some(2), Some(3)).unwrap()), fixture["listed"]);
+    store.clear_failure(&failed);
+    assert_eq!(service.change(&rename).unwrap().id, id(family).id());
+    assert_eq!(service.read_listed(&id(child)).unwrap().parent, family);
+    assert_eq!(service.read_listed(&id(grandchild)).unwrap().parent, child);
+    assert!(service.read_listed(&id("FAMILY/WORK")).is_err());
+}

@@ -115,7 +115,7 @@ test("a real file is written and read back with the same digest at every chunk, 
      const hash=createHash("sha256");
      expect(await readProtectedArtifactInputV1(file,input.buffer.length,chunk,piece=>hash.update(piece),{check(){},async step(){}})).toBe(input.buffer.length);
      expect(hash.digest("hex")).toBe(input.sha256);
-    });
+    },{maximumReadBytes:chunk.decoded});
    });
    const ms=performance.now()-t0;checkpoints[name]=count;results[name]=64*2/(ms/1000);
    for(let at=0;at<8;at++)expect(createHash("sha256").update(readFileSync(join(base,name+at))).digest("hex")).toBe(input.sha256);

@@ -832,6 +832,7 @@ pub struct WorldSessionState {
     pub suggestion_source: u64,
 
     pub active_utility: String,
+    pub select_utility_armed: bool,
 
     /// 📇️ The action ids the WINDOW KIND hosting this surface declares — the app manifest's
     /// `window_kind_action_refs`, republished by the shell on every engine-surface sync
@@ -878,6 +879,12 @@ pub struct WorldInteractionState {
 }
 
 impl WorldSessionState {
+    pub fn set_window_utility(&mut self, utility: Option<&str>) {
+        let effective = utility.unwrap_or("select");
+        if self.active_utility != effective { self.active_utility = effective.into(); }
+        self.select_utility_armed = utility == Some("select");
+    }
+
     pub fn new(surface_id: String, controller_id: String) -> Self {
         Self {
             surface_id,
@@ -891,6 +898,7 @@ impl WorldSessionState {
             brush_candidate_index: 0,
             suggestion_source: 0,
             active_utility: "select".into(),
+            select_utility_armed: false,
             declared_action_ids: Vec::new(),
             presentation: World3dPresentation::default(),
             interaction_revision: 0,

@@ -2,6 +2,9 @@ import { cp, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { productFingerprint } from "./browser-fingerprint.ts";
+import { validateReseedEvidence } from "./activation-reseed-check.mjs";
 
 /** 🧭️ Stages the real hosted Space and PDF dependency closure in a private prototype. */
 const root = process.cwd();
@@ -24,7 +27,8 @@ const { MODULE_BRIDGE_FILE, MODULE_SHARD_DIRECTORY, moduleDirectoryName } = awai
 const { closeProjectedPluginV1, readGeneratedCatalogProjection, registryModuleDirectories } = await import(join(plugin, "📇️registry/📖️catalog-view/🟦️.ts"));
 const { renderPlaygroundSessionTypeScript } = await import(join(plugin, "📇️registry/🎮️playground/🧭️session/🟦️.ts"));
 const { nextActivationReceipt, publishActivationReceipt, playgroundSessionStagedOutputPath } = await import(join(dev, "🟦️.ts"));
-const { activationComponentDigestV1 } = await import(join(dev, "🔖️identity/🟦️.ts"));
+const { activationComponentDigestV1, activationFilesDigest } = await import(join(dev, "🔖️identity/🟦️.ts"));
+const { artifactFiles, fileDigest } = await import(join(bundles, "📦️distribution/📋️inventory/🟦️.ts"));
 const { exactSpaceCreateArtifactArgs } = await import(join(root, "✏️s/🧑‍💻dev/🧩️catalog/🌐️browser-host/🏗️staging/🟦️.ts"));
 const catalog = readGeneratedCatalogProjection(join(root, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated"));
 const variant = catalog.playgrounds.find((row: { variant: string }) => row.variant === "s");
@@ -39,7 +43,91 @@ if (!spaceOnly && (!pdfClosure.includes("stdio") || !pdfClosure.includes("stdio-
 const closure = new Set(["space", ...pdfClosure]);
 const entries = catalog.entries.filter((row: { pluginId: string }) => closure.has(row.pluginId));
 const pdfDirectory = moduleDirectoryName("stdio-pdf", directories);
+const custody = process.env.PDF_CONNECTED_COMPONENT_CUSTODY;
+const custodyHashes = new Map<string, string>();
+if (custody) {
+  const receipt = JSON.parse(await readFile(join(custody, "receipt.json"), "utf8")) as {
+    version: number; state: string; cargoFinished: string; files: { name: string; sha256: string }[];
+  };
+  if (receipt.version !== 1 || receipt.state !== "complete" || receipt.cargoFinished !== "prototype" ||
+      ![2, 6].includes(receipt.files.length) || new Set(receipt.files.map(file => file.name)).size !== receipt.files.length) {
+    throw new Error("Connected activation requires the complete native component receipt");
+  }
+  for (const file of receipt.files) custodyHashes.set(file.name, file.sha256);
+  for (const name of ["semio_hub_space_component.wasm", "semio_hub_stdio_component.wasm"]) {
+    if (!/^[a-f0-9]{64}$/u.test(custodyHashes.get(name) ?? "")) throw new Error("Missing connected component digest " + name);
+  }
+}
 const shared = join(root, ".cache/b/p/m/browser/prototype/modules");
+const pdfSource = join(shared, pdfDirectory);
+const proofPath = process.env.PDF_CONNECTED_COMPONENT_PROOF;
+if (!spaceOnly) {
+  if (custody && !proofPath) throw new Error("Connected activation requires the verified PDF browser component receipt");
+  if (proofPath) {
+    const proof = JSON.parse(await readFile(proofPath, "utf8"));
+    if (!isDeepStrictEqual(proof.files, await productFingerprint(pdfSource))) throw new Error("Connected activation PDF differs from the verified browser component receipt");
+  }
+}
+const reseedActivation = process.env.PDF_CONNECTED_RESEED_ACTIVATION_ROOT;
+const reusedActivation = process.env.PDF_CONNECTED_REUSE_ACTIVATION_ROOT;
+if (reseedActivation && reusedActivation) throw new Error("Choose full activation reuse or fresh activation reseed");
+if (reusedActivation) {
+  if (spaceOnly || !custody || !proofPath || dirname(reusedActivation) !== generated)
+    throw new Error("Connected activation reuse requires a private root, complete component custody and the PDF proof");
+  const evidence = JSON.parse(await readFile(join(reusedActivation, "evidence.json"), "utf8")) as {
+    compiled: { pluginId: string; componentSha256: string }[];
+    activated: { pluginId: string; artifactSha256: string }[];
+  };
+  const compiled = new Map(evidence.compiled.map(row => [row.pluginId, row.componentSha256]));
+  const activated = new Map(evidence.activated.map(row => [row.pluginId, row.artifactSha256]));
+  if (compiled.size !== 2 || evidence.compiled.length !== 2 || activated.size !== 3 || evidence.activated.length !== 3)
+    throw new Error("Reused activation has the wrong artifact roster");
+  for (const pluginId of ["space", "stdio"] as const) {
+    const componentName = "semio_hub_" + pluginId + "_component.wasm";
+    if (compiled.get(pluginId) !== custodyHashes.get(componentName))
+      throw new Error("Reused activation has different component custody for " + pluginId);
+  }
+  for (const pluginId of ["space", "stdio", "stdio-pdf"] as const) {
+    const module = join(reusedActivation, "modules", moduleDirectoryName(pluginId, directories));
+    if (await activationComponentDigestV1(module) !== activated.get(pluginId))
+      throw new Error("Reused activation has different installed files for " + pluginId);
+  }
+  const proof = JSON.parse(await readFile(proofPath, "utf8"));
+  if (!isDeepStrictEqual(proof.files, await productFingerprint(join(reusedActivation, "modules", pdfDirectory))))
+    throw new Error("Reused activation PDF differs from the verified browser component receipt");
+  console.log("Verified reusable Space, Stdio and PDF activation in " + reusedActivation);
+  process.exit(0);
+}
+
+let reseed: { compiled: ReturnType<typeof validateReseedEvidence>; modules: Map<string, string>; vendor: string; vendorDigest: string; evidenceBytes: Buffer } | undefined;
+if (reseedActivation) {
+  if (spaceOnly || !custody || !proofPath || dirname(reseedActivation) !== generated) throw new Error("Connected activation reseed requires a private root, complete component custody and the PDF proof");
+  const evidenceBytes = await readFile(join(reseedActivation, "evidence.json"));
+  const evidence = JSON.parse(evidenceBytes.toString("utf8"));
+  const modules = new Map<string, string>(), installed: Record<string, string> = {}, raw: Record<string, string> = {};
+  for (const id of ["space", "stdio", "stdio-pdf"]) {
+    const path = join(reseedActivation, "modules", moduleDirectoryName(id, directories));
+    modules.set(id, path); installed[id] = await activationComponentDigestV1(path);
+  }
+  for (const id of ["space", "stdio"]) {
+    const name = `semio_hub_${id}_component.wasm`;
+    raw[id] = await fileDigest(join(custody, name));
+    if (raw[id] !== custodyHashes.get(name)) throw new Error("Reseed raw component differs from custody for " + id);
+    const entry = entries.find((row: { pluginId: string }) => row.pluginId === id);
+    if (!entry || entry.wasmOut !== name) throw new Error("Reseed catalog component identity differs for " + id);
+    const module = modules.get(id)!;
+    if (await readFile(join(module, PLUGIN_HOST_SHIM_FILE), "utf8") !== hostShimSource() || await readFile(join(module, MODULE_BRIDGE_FILE), "utf8") !== pluginComponentBridgeSource(name.replace(/\.wasm$/u, ""))) throw new Error("Reseed runtime shim differs for " + id);
+  }
+  const compiled = validateReseedEvidence(evidence, raw, installed);
+  const priorWorker = join(reseedActivation, "modules", MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE);
+  if (await readFile(priorWorker, "utf8") !== shardWorkerSource()) throw new Error("Reseed worker runtime differs");
+  const vendor = join(reseedActivation, "modules", PREVIEW2_VENDOR_RELATIVE);
+  const vendorDigest = await activationFilesDigest(artifactFiles(vendor));
+  if (vendorDigest !== await activationFilesDigest(artifactFiles(join(shared, PREVIEW2_VENDOR_RELATIVE)))) throw new Error("Reseed vendor runtime differs");
+  for (const row of compiled) if (createHash("sha256").update(await readFile(join(modules.get(row.pluginId)!, "🛂️.descriptor.semio"))).digest("hex") !== row.descriptorSha256) throw new Error("Reseed descriptor differs for " + row.pluginId);
+  reseed = { compiled, modules, vendor, vendorDigest, evidenceBytes };
+}
+
 const candidate = await mkdtemp(join(generated, "s-local-"));
 const modules = join(candidate, "modules");
 const activation = join(candidate, "activation");
@@ -47,10 +135,10 @@ const vendor = join(modules, PREVIEW2_VENDOR_RELATIVE);
 await mkdir(modules, { recursive: true });
 await mkdir(join(candidate, "extensions"));
 await mkdir(dirname(vendor), { recursive: true });
-await cp(join(shared, PREVIEW2_VENDOR_RELATIVE), vendor, { recursive: true });
+await cp(reseed?.vendor ?? join(shared, PREVIEW2_VENDOR_RELATIVE), vendor, { recursive: true });
+if (reseed && (await activationFilesDigest(artifactFiles(vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(reseed.vendor)) !== reseed.vendorDigest || await activationFilesDigest(artifactFiles(join(shared, PREVIEW2_VENDOR_RELATIVE))) !== reseed.vendorDigest)) throw new Error("Reseed vendor runtime changed during copy");
 const installed = [];
 if (!spaceOnly) {
-  const pdfSource = join(shared, pdfDirectory);
   const pdf = join(modules, pdfDirectory);
   const digest = await activationComponentDigestV1(pdfSource);
   await cp(pdfSource, pdf, { recursive: true });
@@ -62,7 +150,17 @@ await writeFile(join(modules, MODULE_SHARD_DIRECTORY, SHARD_WORKER_FILE), shardW
 const staged = [];
 for (const entry of entries.filter((row: { pluginId: string }) => row.pluginId !== "stdio-pdf")) {
   const { pluginId, wasmOut } = entry;
-  const wasmRoot = (await readFile(join(generated, `connected-${pluginId}-wasm-dir.txt`), "utf8")).trim();
+  if (reseed) {
+    const prior = reseed.compiled.find(row => row.pluginId === pluginId);
+    if (!prior) throw new Error("Reseed module is outside the verified roster: " + pluginId);
+    const source = reseed.modules.get(pluginId)!, output = join(modules, moduleDirectoryName(pluginId, directories));
+    if (await activationComponentDigestV1(source) !== prior.artifactSha256) throw new Error("Reseed module changed before copy: " + pluginId);
+    await cp(source, output, { recursive: true });
+    if (await activationComponentDigestV1(output) !== prior.artifactSha256 || await activationComponentDigestV1(source) !== prior.artifactSha256) throw new Error("Reseed module changed during copy: " + pluginId);
+    staged.push(prior);
+    continue;
+  }
+  const wasmRoot = custody ?? (await readFile(join(generated, `connected-${pluginId}-wasm-dir.txt`), "utf8")).trim();
   const wasm = join(wasmRoot, wasmOut);
   const base = wasmOut.replace(/\.wasm$/u, "");
   const output = join(modules, moduleDirectoryName(pluginId, directories));
@@ -84,11 +182,21 @@ for (const entry of entries.filter((row: { pluginId: string }) => row.pluginId !
   await writeFile(join(output, MODULE_BRIDGE_FILE), pluginComponentBridgeSource(base));
   const component = createHash("sha256");
   for await (const chunk of createReadStream(wasm)) component.update(chunk);
+  const componentSha256 = component.digest("hex");
+  if (custody && componentSha256 !== custodyHashes.get(wasmOut)) {
+    throw new Error("Connected component changed during staging " + wasmOut);
+  }
   staged.push({
     pluginId, artifactSha256: await activationComponentDigestV1(output),
-    componentSha256: component.digest("hex"),
+    componentSha256,
     descriptorSha256: createHash("sha256").update(description.pack).digest("hex"),
   });
+}
+if (reseed && proofPath && custody && reseedActivation) {
+  if (!(await readFile(join(reseedActivation, "evidence.json"))).equals(reseed.evidenceBytes)) throw new Error("Reseed evidence changed during activation");
+  for (const row of reseed.compiled) if (await fileDigest(join(custody, `semio_hub_${row.pluginId}_component.wasm`)) !== row.componentSha256) throw new Error("Reseed raw component changed during activation: " + row.pluginId);
+  const proof = JSON.parse(await readFile(proofPath, "utf8"));
+  if (!isDeepStrictEqual(proof.files, await productFingerprint(pdfSource)) || !isDeepStrictEqual(proof.files, await productFingerprint(join(modules, pdfDirectory)))) throw new Error("Reseed PDF changed during activation");
 }
 const artifacts = [...staged.map(({ pluginId, artifactSha256 }) => ({ pluginId, artifactSha256 })), ...installed];
 publishActivationReceipt(activation, nextActivationReceipt("s", "prototype", artifacts));

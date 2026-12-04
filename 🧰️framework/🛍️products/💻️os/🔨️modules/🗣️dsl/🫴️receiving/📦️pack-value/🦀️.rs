@@ -69,7 +69,7 @@ impl TaggedPackOperation {
 
 /// 🧳️ Receives one complete pack document or tagged wire value across original turns before binding its typed operation.
 pub struct OriginalPackValueReceiving<M:FromValue+RetireOwned>{
- source:(usize,usize),range:(usize,usize),tagged:Option<TaggedPackOperation>,record:Option<RetainedRecordReceiving>,value:OwnedSlot<DslValue>,output:OwnedSlot<M>,paid:usize,phase:u8,closing:u8,closed:bool,failed:bool,
+ source:(usize,usize),range:(usize,usize),tagged:Option<TaggedPackOperation>,raw:bool,record:Option<RetainedRecordReceiving>,value:OwnedSlot<DslValue>,output:OwnedSlot<M>,paid:usize,phase:u8,closing:u8,closed:bool,failed:bool,
 }
 /// ⚖️ Retained bytes of one decoded value tree: every node header plus its string, byte and key payloads.
 pub fn decoded_value_retained_bytes(value:&DslValue)->usize{
@@ -92,12 +92,17 @@ impl<M:FromValue+RetireOwned> OriginalPackValueReceiving<M>{
    if range.0>range.1||range.1>source.len(){return Err(invalid("original pack value escaped its full source"))}
    if grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
    work=1;
-   Ok(Some((Self{source:(source.as_ptr()as usize,source.len()),range,tagged:None,record:None,value:Default::default(),output:Default::default(),paid:0,phase:0,closing:0,closed:false,failed:false},RetainedCloneProgress{copied_items:1,..Default::default()})))
+   Ok(Some((Self{source:(source.as_ptr()as usize,source.len()),range,tagged:None,raw:false,record:None,value:Default::default(),output:Default::default(),paid:0,phase:0,closing:0,closed:false,failed:false},RetainedCloneProgress{copied_items:1,..Default::default()})))
   })();
   RetainedWorkOutcome{result,work}
  }
+ /// 🧾️ Preserves the original source and receives a bare intrinsic Value record body.
+ pub fn admit_raw(source:&[u8],range:(usize,usize),grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
+  let turn=Self::admit(source,range,grant);
+  RetainedWorkOutcome{result:turn.result.map(|admission|admission.map(|(mut receiving,progress)|{receiving.raw=true;(receiving,progress)})),work:turn.work}
+ }
  /// 🏷️ Preserves the full source and borrows the specification for an externally tagged wire value.
- fn admit_tagged_key(source:&[u8],range:(usize,usize),protocol:&'static str,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
+ fn admit_tagged(source:&[u8],range:(usize,usize),protocol:&'static str,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{
   let turn=Self::admit(source,range,grant);
   RetainedWorkOutcome{result:turn.result.map(|admission|admission.map(|(mut receiving,progress)|{
    receiving.tagged=Some(TaggedPackOperation{protocol,tag:PackOperationTag::Format});
@@ -112,6 +117,7 @@ impl<M:FromValue+RetireOwned> OriginalPackValueReceiving<M>{
    0=>match &self.tagged{
     Some(tagged) if tagged.selected().is_none()=>metadata::<()>(),
     Some(_)=>RetainedRecordReceiving::birth_demand(),
+    None if self.raw=>RetainedRecordReceiving::birth_demand(),
     None=>RetainedRecordReceiving::document_birth_demand(),
    },
    1=>{let record=self.record.as_ref().ok_or_else(||ValueError::invariant("original pack value record is absent"))?;if record.is_ready(){metadata::<DslValue>()}else{record.demands(source)?}},
@@ -136,6 +142,8 @@ impl<M:FromValue+RetireOwned> OriginalPackValueReceiving<M>{
       tagged.step(source,&mut self.range)?;
       return Ok(receipt(demand));
      }
+     RetainedRecordReceiving::admit(source,self.range,wire_value_spec(),limits,child)
+    }else if self.raw{
      RetainedRecordReceiving::admit(source,self.range,wire_value_spec(),limits,child)
     }else{
      RetainedRecordReceiving::admit_document(source,self.range,wire_value_spec(),limits,child)
@@ -243,9 +251,23 @@ impl<M:FromValue+RetireOwned> RetirementCursor for PackValueRetirement<M>{
  fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
 }
 impl<M:FromValue+RetireOwned> Drop for PackValueRetirement<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.0.closed,"original pack value retirement lost its retained fields");if self.0.closed{unsafe{ManuallyDrop::drop(&mut self.0)}}}}
-/// 📦️ Implements an operation encoded as a pack document or an externally tagged pack wire value.
+/// 📦️ Implements native receiving for full, bare or protocol-tagged Pack Values.
 #[macro_export]
 macro_rules! original_pack_value_operation_receiving{
+ ($operation:ty, tagged_field = ($protocol:expr, $field:expr))=>{impl $crate::original_receiving::OpBinaryReceiving for $operation{
+  type DomainFailure=$crate::original_receiving::ValueError;
+  type Receiving=$crate::original_receiving::OriginalTaggedPackValueReceiving<Self>;
+  fn admit_receiving(source:&[u8],range:(usize,usize),grant:$crate::original_receiving::RetainedCloneGrant)->$crate::original_receiving::RetainedWorkOutcome<Option<(Self::Receiving,$crate::original_receiving::RetainedCloneProgress)>>{
+   <Self::Receiving>::admit_field(source,range,$protocol,$field,grant)
+  }
+ }};
+ ($operation:ty, raw)=>{impl $crate::original_receiving::OpBinaryReceiving for $operation{
+  type DomainFailure=$crate::original_receiving::ValueError;
+  type Receiving=$crate::original_receiving::OriginalPackValueReceiving<Self>;
+  fn admit_receiving(source:&[u8],range:(usize,usize),grant:$crate::original_receiving::RetainedCloneGrant)->$crate::original_receiving::RetainedWorkOutcome<Option<(Self::Receiving,$crate::original_receiving::RetainedCloneProgress)>>{
+   $crate::original_receiving::OriginalPackValueReceiving::<Self>::admit_raw(source,range,grant)
+  }
+ }};
  ($operation:ty $(, tagged_key = $protocol:expr)?)=>{impl $crate::original_receiving::OpBinaryReceiving for $operation{
   type DomainFailure=$crate::original_receiving::ValueError;
   type Receiving=$crate::original_pack_value_operation_receiving!(@receiver Self $(, $protocol)?);

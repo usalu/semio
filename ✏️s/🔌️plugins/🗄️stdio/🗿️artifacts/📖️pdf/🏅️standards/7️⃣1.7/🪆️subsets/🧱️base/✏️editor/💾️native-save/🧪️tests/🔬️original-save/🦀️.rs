@@ -1,7 +1,7 @@
 //! 🧪️ Drives the registered native Save program on the large original-image PDF through paid output pages and reopens the result.
 
 use crate::standards::v1_7::subsets::base::{io::import::decode_pdf, schema::snapshot::{PdfObject, PdfOp, PdfSnapshot, PdfTextString}};
-use crate::{close::ProgramClose, increment::{OriginalBase, objects_digest}, page::admit_pdf_save_page,
+use crate::{close::ProgramClose, increment::{OriginalBase, objects_digest}, page::{admit_pdf_save_page, admit_pdf_save_page_batch, donate_pdf_save_page_batch},
     producer::{PdfNativeSaveProgram, PlanDecision}, program::{ClassicPdfSaveProgram, admit_retained_candidate},
     window::write_pdf_original_turn};
 use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller, close_original_effect_step};
@@ -58,6 +58,48 @@ fn finish(mut caller: OriginalJobFixtureCaller, decoder: &mut OriginalJobDecodeO
     }
     assert!(decoder.terminal_is_empty());
     caller.retire(TURN);
+}
+
+/// 🪜️ Page construction settles in one funded callback and remains resumable when the grant cannot fund a phase.
+#[test]
+fn page_admission_batches_only_funded_progress() {
+    let mut source = caller();
+    let mut decoder = source.admitted_decoder();
+    source.retain_dispatch().unwrap();
+    let mut page = None;
+    let mut construction = MediaConstruction::default();
+    let empty = RetainedCloneGrant { maximum_items: 0, ..BROWSER_TURN };
+    assert!(!source.turn_with_decoder(empty, &mut decoder, |cx|
+        admit_pdf_save_page_batch(&mut page, &mut construction, cx)).unwrap());
+    assert!(page.is_none());
+    assert!(source.turn_with_decoder(BROWSER_TURN, &mut decoder, |cx|
+        admit_pdf_save_page_batch(&mut page, &mut construction, cx)).unwrap());
+    assert!(construction.terminal_is_empty());
+    assert!(page.as_ref().unwrap().capacity() >= ArtifactOutputChunks::CHUNK_BYTES);
+    retire(&mut source, &mut decoder, page.take().unwrap());
+    close_construction(&mut source, &mut decoder, &mut construction);
+    finish(source, &mut decoder);
+}
+
+/// 📦️ A funded donation transfers one exact page and an unfunded attempt preserves it.
+#[test]
+fn page_donation_batches_without_skipping_ownership() {
+    let mut source = caller();
+    let mut decoder = source.admitted_decoder();
+    source.retain_dispatch().unwrap();
+    let chunks = ArtifactOutputChunks::new(ArtifactOutputChunks::CHUNK_BYTES * 2);
+    let mut page = Some(vec![7; ArtifactOutputChunks::CHUNK_BYTES]);
+    let empty = RetainedCloneGrant { maximum_items: 0, ..BROWSER_TURN };
+    assert!(!source.turn_with_decoder(empty, &mut decoder, |cx|
+        donate_pdf_save_page_batch(&mut page, false, &chunks, None, cx)).unwrap());
+    assert_eq!(page.as_ref().unwrap().len(), ArtifactOutputChunks::CHUNK_BYTES);
+    assert_eq!(chunks.bytes(), 0);
+    assert!(source.turn_with_decoder(BROWSER_TURN, &mut decoder, |cx|
+        donate_pdf_save_page_batch(&mut page, false, &chunks, None, cx)).unwrap());
+    assert!(page.is_none());
+    assert_eq!(chunks.bytes(), ArtifactOutputChunks::CHUNK_BYTES);
+    retire(&mut source, &mut decoder, chunks);
+    finish(source, &mut decoder);
 }
 
 fn largest_stream(snapshot: &PdfSnapshot) -> Vec<u8> {
@@ -123,6 +165,10 @@ fn base_of(bytes: &[u8], opened: &PdfSnapshot) -> OriginalBase {
 }
 
 fn drive_save(snapshot: &PdfSnapshot, turn: RetainedCloneGrant, cancel_after: Option<usize>, original: Option<OriginalBase>) -> SaveRun {
+    drive_save_batched(snapshot, turn, cancel_after, original, false)
+}
+
+fn drive_save_batched(snapshot: &PdfSnapshot, turn: RetainedCloneGrant, cancel_after: Option<usize>, original: Option<OriginalBase>, batch: bool) -> SaveRun {
     let revision = [42; 32];
     let mut source = caller();
     let mut turns = 0usize;
@@ -158,15 +204,34 @@ fn drive_save(snapshot: &PdfSnapshot, turn: RetainedCloneGrant, cancel_after: Op
         turns += 1;
         if cancel_after == Some(turns) { source.cancel().cancel_now(); cancelled = true; }
         if cancelled { idle_after_cancel += 1; if idle_after_cancel > 64 { break; } }
+        let mut batched = None;
         if !page_ready {
-            match source.turn_with_decoder(turn, &mut decoder, |cx| admit_pdf_save_page(&mut page, &mut construction, cx)) {
-                Ok(ready) => page_ready = ready,
-                Err(_) => {}
+            if batch {
+                if let Ok(result) = source.turn_with_decoder(turn, &mut decoder, |cx| {
+                    page_ready = admit_pdf_save_page_batch(&mut page, &mut construction, cx)?;
+                    if !page_ready || cx.should_yield() || cx.is_cancelled() { return Ok(None); }
+                    let buffer = page.as_mut().unwrap();
+                    let result = write_pdf_original_turn(buffer, cx, |sink, copy| {
+                        let turn = program.emit_original(&snapshot, sink, copy);
+                        let read = turn.read;
+                        (turn, read)
+                    })?;
+                    let Some(result) = result else { return Ok(None); };
+                    cx.consume_fuel(result.work as u64);
+                    Ok(Some(result.result?))
+                }) { batched = result; }
+            } else {
+                match source.turn_with_decoder(turn, &mut decoder, |cx| admit_pdf_save_page(&mut page, &mut construction, cx)) {
+                    Ok(ready) => page_ready = ready,
+                    Err(_) => {}
+                }
             }
             if !page_ready { continue; }
         }
         let buffer = page.as_mut().unwrap();
-        if let Ok(Some(ready)) = source.turn_with_decoder(turn, &mut decoder, |cx| {
+        if let Some(ready) = batched {
+            done = ready;
+        } else if let Ok(Some(ready)) = source.turn_with_decoder(turn, &mut decoder, |cx| {
             let result = write_pdf_original_turn(buffer, cx, |sink, copy| {
                 let turn = program.emit_original(&snapshot, sink, copy);
                 let read = turn.read;
@@ -635,6 +700,22 @@ fn incremental_text_insert_on_1600_pages_completes_under_the_browser_grant() {
     assert_independent_reader(&run.bytes, PAGES, None, Some(0));
     let reopened = decode_pdf(&run.bytes).unwrap();
     assert_eq!(reopened.pages, snapshot.pages);
+}
+
+/// 🔁️ Resumed batched pages preserve the exact incremental file and independent reader result.
+#[test]
+fn batched_page_write_matches_unbatched_incremental_save() {
+    let input = many_pages_pdf(40, 1);
+    let opened = decode_pdf(&input).unwrap();
+    let mut snapshot = opened.clone();
+    typed_hello(&mut snapshot, 0);
+    let plain = drive_save(&snapshot, BROWSER_TURN, None, Some(base_of(&input, &opened)));
+    let batched = drive_save_batched(&snapshot, BROWSER_TURN, None, Some(base_of(&input, &opened)), true);
+    assert!(plain.done && batched.done);
+    assert_eq!(batched.bytes, plain.bytes);
+    assert_independent_reader(&batched.bytes, 40, None, Some(0));
+    let cancelled = drive_save_batched(&snapshot, BROWSER_TURN, Some(batched.turns - 20), Some(base_of(&input, &opened)), true);
+    assert!(!cancelled.done && cancelled.bytes.len() < batched.bytes.len());
 }
 
 /// 🛑️ Cancelling during the page plan or the write publishes nothing: the run never completes and never reaches the final byte.

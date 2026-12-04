@@ -8,6 +8,20 @@
 pub mod args {
     use std::collections::HashMap;
 
+    /// 🧭️ Prefixes dashboard child commands when the dashboard shares the repository executable.
+    pub fn child_prefix(executable: &std::path::Path) -> &'static [&'static str] {
+        if executable.file_stem().and_then(std::ffi::OsStr::to_str).is_some_and(|stem| stem.eq_ignore_ascii_case("repo")) { &["dashboard"] } else { &[] }
+    }
+
+    #[test]
+    fn child_prefix_matches_the_shared_process_contract() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../../⌨️cli/🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+        for row in cases["dashboardChildExecutables"].as_array().unwrap() {
+            let path = std::path::Path::new(row["executable"].as_str().unwrap());
+            assert_eq!(serde_json::json!(child_prefix(path)), row["prefix"]);
+        }
+    }
+
     /// ✂️ One `semio <verb> [segments…] [--flag [value]]` invocation, split into its parts.
     #[derive(Debug, Clone, PartialEq, Eq, Default)]
     pub struct ParsedArgs {

@@ -1,10 +1,11 @@
-import {resolve,dirname} from "node:path";
+import {resolve,dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
 import _ from "lodash";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
+import cppTools from "./cpp-tools.json" with {type:"json"};
 import wasmTools from "./wasm-tools.json" with {type:"json"};
 import invocationCases from "./📣️invocations/🔣️.json" with {type:"json"};
 import invocationSchema from "./📣️invocations/🧬️schema/🔣️.json" with {type:"json"};
@@ -23,6 +24,14 @@ const bootstrap = JSON.stringify({ definitions: { Pins: { const: { assets: [
   { tool: "go", version: "1.26.9", platform: "linux", arch: "x64", url: "u", sha256: "b".repeat(64) },
   { tool: "uv", version: "0.11.6", platform: "darwin", arch: "arm64", url: "u", sha256: "c".repeat(64) },
 ] } } } });
+
+test("Windows registry locators read lowercase explicit aliases, PATH and PATHEXT", () => {
+  const entry=findToolV1("go")!, directory="/registered", binary=join(directory,"go.custom");
+  const windows=host({platform:"win32",environment:{semio_tool_go:"/explicit/go",path:directory,pAtHeXt:".CUSTOM"},present:["/explicit/go",binary]});
+  expect(resolveToolV1(entry,windows)).toMatchObject({command:"/explicit/go",source:"environment"});
+  expect(resolveToolV1(entry,{...windows,exists:()=>false})).toMatchObject({command:binary,source:"path"});
+  expect(resolveToolV1(entry,{...windows,platform:"linux"}).command).toBeNull();
+});
 
 describe("tool pins", () => {
   test("follows JSON pointers with escapes and reads TOML keys, text files and filtered rows", () => {
@@ -71,6 +80,16 @@ describe("tool resolution", () => {
       expect(resolveToolV1(bun, host({ pins, execPath: "/runtime/node", present: [`/lab/s/b/t/m/bun/${digest}/bun`] })).source).toBe("provisioned");
       expect(resolveToolV1(bun, host({ pins, execPath: "/runtime/node", present: [`/repo/.cache/b/t/m/bun/${digest}/bun`] })).source).toBe("missing");
     } finally { if (declared === undefined) delete process.env.SEMIO_MACHINE_STATE_DIRECTORY; else process.env.SEMIO_MACHINE_STATE_DIRECTORY = declared; }
+  });
+  test("resolves the pinned CMake and Ninja from the actual archive layout", () => {
+    const pin = findToolV1("cmake")!.pin.digests!.file;
+    const pins = { [resolve("/repo",pin)]: readFileSync(new URL("../../../🏗️build/🧰️toolchains/🔣️.json",import.meta.url),"utf8") };
+    for (const row of cppTools) {
+      const path=resolve("/repo",row.path), entry=findToolV1(row.tool)!;
+      const selected=resolveToolV1(entry,host({pins,platform:row.platform as NodeJS.Platform,architecture:row.arch,environment:{PATH:""},present:[path]}),undefined,0,row.command);
+      expect(selected.command).toBe(path);
+      expect(selected.source).toBe("provisioned");
+    }
   });
   test("resolves installed Wasm tools from their managed partitions with an empty PATH", () => {
     const root = resolve("/repo");

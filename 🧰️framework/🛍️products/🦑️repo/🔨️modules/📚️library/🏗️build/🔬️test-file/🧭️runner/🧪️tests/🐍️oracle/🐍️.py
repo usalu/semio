@@ -144,8 +144,8 @@ def facts_of(rules, text, owner, config):
     return facts
 
 
-def cargo(rules, files, module_owners, file):
-    nearest = None
+def cargo(rules, files, module_owners, uncertain_module_owners, file):
+    has_package = False
     included = []
     directory = posixpath.dirname(file) or "."
     while True:
@@ -158,11 +158,34 @@ def cargo(rules, files, module_owners, file):
             crate = data.get("package", {}).get("name")
             if crate is None:
                 continue
-            if nearest is None:
-                nearest = (manifest, crate)
-            for test in data.get("test", []):
-                root = posixpath.normpath(posixpath.join(candidate, test["path"]))
+            has_package = True
+            lib = data.get("lib", {})
+            lib_path = posixpath.normpath(posixpath.join(candidate, lib.get("path", "src/lib.rs")))
+            if ("lib" in data or data["package"].get("autolib", True)) and lib.get("test", True) and lib_path in files:
+                if file in uncertain_module_owners.get(lib_path, []):
+                    return {"refusal": "runner.cargo-conditional"}
+                if file == lib_path or file in module_owners.get(lib_path, []):
+                    included.append({"crate": crate, "kind": "lib", "target": None, "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--lib"]})
+            tests = list(data.get("test", []))
+            conventional = re.fullmatch(r"tests/(?:([^/]+)\.rs|([^/]+)/main\.rs)", posixpath.relpath(file, candidate))
+            auto = data["package"].get("autotests", not tests or data["package"].get("edition") in ("2018", "2021", "2024"))
+            if conventional and auto:
+                name = conventional[1] or conventional[2]
+                if not name.startswith(".") and not any(row["name"] == name or "path" in row and posixpath.normpath(posixpath.join(candidate, row["path"])) == file for row in tests):
+                    tests.append({"name": name})
+            for test in tests:
+                if "path" in test:
+                    root = posixpath.normpath(posixpath.join(candidate, test["path"]))
+                else:
+                    names = (f'tests/{test["name"]}.rs', f'tests/{test["name"]}/main.rs')
+                    roots = [posixpath.normpath(posixpath.join(candidate, name)) for name in names]
+                    roots = [root for root in roots if root in files]
+                    if len(roots) != 1:
+                        continue
+                    root = roots[0]
                 selection = {"crate": crate, "kind": "test", "target": test["name"], "manifest": manifest, "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", crate, "--test", test["name"]]}
+                if file in uncertain_module_owners.get(root, []):
+                    return {"refusal": "runner.cargo-conditional"}
                 if root == file or file in module_owners.get(root, []):
                     included.append(selection)
         if directory in (".", "/"):
@@ -172,9 +195,7 @@ def cargo(rules, files, module_owners, file):
         return {"refusal": "runner.cargo-ambiguous"}
     if included:
         return included[0]
-    if nearest is None:
-        return {"refusal": "runner.cargo-manifest"}
-    return {"crate": nearest[1], "kind": "lib", "target": None, "manifest": nearest[0], "arguments": rules["native"]["cargo"]["arguments"] + ["test", "-p", nearest[1], "--lib"]}
+    return {"refusal": "runner.cargo-target" if has_package else "runner.cargo-manifest"}
 
 
 def golang(rules, files, file):
@@ -225,11 +246,11 @@ def main():
     elif command == "tree":
         out = tree(rules, data["root"], data["files"], set(data["tableOwned"]), data["configs"])
     elif command == "cargo":
-        out = [cargo(rules, data["files"], data["moduleOwners"], case["file"]) for case in data["cases"]]
+        out = [cargo(rules, data["files"], data["moduleOwners"], data.get("uncertainModuleOwners", {}), case["file"]) for case in data["cases"]]
     elif command == "cargo-sibling":
         out = []
         for case in data["cases"]:
-            matches = []
+            matches, unresolved = [], False
             for manifest in case["manifests"]:
                 document = tomllib.loads(data["files"][manifest])
                 lib = document.get("lib", {}).get("path")
@@ -239,15 +260,41 @@ def main():
                     modules = [posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) for path in re.findall(r'#\[cfg\(test\)\]\s*#\[path\s*=\s*r?"([^"]+)"\]\s*mod\s+\w+\s*;', text)]
                     if case["file"] in modules:
                         matches.append((document["package"]["name"], None))
+                    features = re.findall(r'#\[cfg\(feature\s*=\s*"[^"]+"\)\]\s*#\[path\s*=\s*r?"([^"]+)"\]\s*mod\s+\w+\s*;', text)
+                    unresolved |= any(posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) == case["file"] for path in features)
                 for target in document.get("test", []):
                     source = posixpath.normpath(posixpath.join(posixpath.dirname(manifest), target["path"]))
                     text = data["files"].get(source, "")
                     modules = [posixpath.normpath(posixpath.join(posixpath.dirname(source), path)) for path in re.findall(r'#\[path\s*=\s*"([^"]+)"\]\s*mod\s+\w+\s*;', text)]
                     if case["file"] == source or case["file"] in modules:
                         matches.append((document["package"]["name"], target["name"]))
-            out.append({"refusal": "runner.cargo-ambiguous"} if len(matches) > 1 else {"crate": matches[0][0], "target": matches[0][1]} if matches else {"crate": "main", "target": None})
+            out.append({"refusal": "runner.cargo-conditional"} if unresolved else {"refusal": "runner.cargo-ambiguous"} if len(matches) > 1 else {"crate": matches[0][0], "target": matches[0][1]} if matches else {"refusal": "runner.cargo-target"})
     elif command == "go":
         out = [golang(rules, data["files"], case["file"]) for case in data["cases"]]
+    elif command == "suite-tools":
+        imports = re.compile(r"""(?:from|import)\s*\(?\s*["'](\.{1,2}/[^"']+\.ts)["']""")
+        out = []
+        for case in data["cases"]:
+            seen, pending, used = set(), [case["file"]], False
+            while pending and len(seen) < rules["closure"]["maximumFiles"]:
+                path = pending.pop()
+                if path in seen:
+                    continue
+                seen.add(path)
+                source = data["files"].get(path, "")
+                used |= any(hint in source for hint in rules["hints"]["python"])
+                for spec in imports.findall(source):
+                    target = posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+                    if rules["closure"]["directory"] in target.split("/")[:-1]:
+                        pending.append(target)
+            out.append(used)
+    elif command == "case-features":
+        from pathlib import PurePosixPath
+        out = []
+        for case in data["cases"]:
+            file = PurePosixPath(case["file"])
+            owned = file.name in data["adapters"] and file.parent.parent.name == data["collection"]
+            out.append(str(file.with_name(data["feature"])) if owned else None)
     elif command == "counts":
         out = [counts(case["output"]) for case in data["cases"]]
     else:

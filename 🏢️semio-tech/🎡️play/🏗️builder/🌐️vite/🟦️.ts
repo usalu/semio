@@ -109,7 +109,7 @@ export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuild
       ...(development ? [semioActivationVitePlugin({ receiptDirectory: development.receiptDirectory, moduleRoot: pluginModulesDir, installRoot: installedExtensionsDir, ...(replay ? { replaySourceRoot: replay.sourceRoot } : {}), components: playActivationComponents(replay?.sourceRoot ?? repoRoot, development.extensionDirectories, development.receipt.plugins.map(plugin => plugin.pluginId)) })] : []),
       ...(command === "serve" && !replay ? [semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, streams: devStreamMuxServer })] : []),
       ...semioAssetsVitePlugin(repoRoot),
-      ...(command === "build" ? [] : staticDirMountVitePlugins(repoRoot, [...playDevStaticDirMounts(repoRoot, extensionDir, readBuildMode(mode), runtimeTargets), ...runtimeAssetDeliveries(), ...packageAssetDeliveries()])),
+      ...(command === "build" ? [] : staticDirMountVitePlugins(repoRoot, [...playDevStaticDirMounts(repoRoot, extensionDir, readBuildMode(mode), runtimeTargets, pluginModulesDir), ...runtimeAssetDeliveries(), ...packageAssetDeliveries()])),
       ...createAssetBuildPluginsV1(repoRoot, resolvedPlaygroundAssets, PLAYGROUND_ASSET_PROVIDERS_V1, playGisMapTileServeMode(command === "build" ? "build" : "serve")),
       uiReactBuildPlugin(),
       ...uiTailwindBuildPlugins(),

@@ -1,4 +1,4 @@
-import {repositoryTestArtifactEnvironmentV1} from "../../💾️storage/🟦️.ts";
+import {repositoryTestArtifactEnvironmentV1,repositoryTestCompilationDirectoryV1} from "../../💾️storage/🟦️.ts";
 import { testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { materializeHost } from "../../🖥️host/🏗️materialization/🟦️.ts";
@@ -41,11 +41,14 @@ export async function executeOne(repoRoot: string, discovered: DiscoveredCase, l
   if (preparation === undefined) {
     probe = await capture(host.command, phaseControl);
   } else {
-    const mode = readBuildMode(environment.SEMIO_BUILD_MODE);
+    const mode = readBuildMode("buildMode" in invocation.capabilities ? invocation.capabilities.buildMode : environment.SEMIO_BUILD_MODE);
     const request = readRepositoryCargoLaunchV1(["--store=shared", `--configuration=${mode}`, "--", ...preparation.args], environment);
+    const hostDirectory=host.hostDir;
+    if(!hostDirectory)throw Error("Generated Rust host requires its held artifact directory");
     probe = await launchRepositoryCargoV1(invocation, phaseControl, repoRoot, request, host.cwd, environment, {
       maximumMilliseconds: buildBudgetMs(),
       output: "capture",
+      heldStandaloneDirectory:()=>repositoryTestCompilationDirectoryV1(repoRoot,hostDirectory),
       limits,
       consume: async (prepared, context) => {
         if (prepared.status !== 0 || prepared.signal !== null) {

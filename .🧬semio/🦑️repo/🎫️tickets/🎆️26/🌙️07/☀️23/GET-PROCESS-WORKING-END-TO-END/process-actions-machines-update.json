@@ -71,7 +71,7 @@
  },
  {
   "name": "U7c Circular Saw Pro — Crosscut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Circular Saw Pro\",cap:\"Crosscut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Circular Saw Pro\",cap:\"Crosscut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },

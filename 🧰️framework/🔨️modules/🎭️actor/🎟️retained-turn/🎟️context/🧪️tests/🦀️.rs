@@ -13,6 +13,27 @@ fn actor_reserved_redemption_preserves_aggregate_receipt_and_repeated_fresh_borr
  assert!(observed);assert_eq!(cell,7);assert!(place.terminal_is_empty());let mut turns=0;while !slot.terminal_is_empty(){turns+=1;assert!(turns<256,"actor close stalled: {:?}",slot.context.as_ref().map(|c|(c.source.is_some(),c.payload.is_some(),c.cancel.is_some(),c.cancel_close.is_some(),c.decoder.terminal_is_empty(),c.birth.terminal_is_empty(),c.input.is_some(),c.source_admission.terminal_is_empty(),c.source.as_ref().map(|s|(s.terminal_is_empty(),s.retirement_demands(),s.retirement_work_demand())),c.closing,c.remaining_work().map(|w|w.fuel),c.remaining_grant())));let call=slot.close_step(input,semio_framework_job::StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant));assert!(call.result.is_ok());if let Some(context)=slot.context.as_ref(){input=RetainedTurnInput{epoch:input.epoch+1,work:context.remaining_work().unwrap(),grant:context.remaining_grant().unwrap(),..input};}}drop(slot);
 }
 
+/// 🧾️ A real preissued return keeps its physical receipt when fresh turn copy stock is nearly exhausted.
+#[test]
+fn actor_wire_receipt_preserves_preissued_redemption(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("reserved-wire.json")).unwrap();
+ let stock=RetainedCloneGrant{maximum_items:100000,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};
+ let mut input=RetainedTurnInput{operation:982,generation:1,epoch:1,grant:stock,work:OriginalActorTurnWork{clock_binding:982,absolute_deadline_us:1000000,fuel:1000000}};let mut slot=OriginalActorContextSlot::empty();
+ loop{let call=slot.admit_step(input,StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,loan(stock,input.grant)),fixture_clock);let ready=call.result.unwrap().ready;input=next_input(slot.context.as_ref().unwrap(),input.epoch+1);if ready{break}}
+ let mut cell=0u64;let address=&mut cell as *mut u64 as usize;let mut place=semio_framework_job::OriginalCallerReturnPlace::empty();let mut preissued=false;let mut observed=None;let mut source=vec![7u8;law["bufferBytes"].as_u64().unwrap() as usize];let mut destination=vec![0u8;source.len()];
+ for _ in 0..64{
+  if preissued{input.grant.maximum_copy_bytes=law["turnCopyBytes"].as_u64().unwrap() as usize;}
+  let mut physical=Default::default();let call=slot.dispatch_step(input,StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant),&mut physical,fixture_clock,|cx|->Result<(),OriginalTurnFailure>{
+   if !place.is_admitted(){place.admit_sized(cx,address,8)?;}else if !preissued{preissued=place.preissue_capture(cx,address,8)?;if preissued{cell=7;}}else{
+    let before=cx.reserved_return_progress();let available=cx.retained_grant().maximum_copy_bytes;let amount=available.saturating_sub(law["spareCopyBytes"].as_u64().unwrap() as usize).min(source.len());destination[..amount].copy_from_slice(&source[..amount]);cx.consume_retained(RetainedCloneProgress{copied_bytes:amount,..Default::default()})?;place.settle_return(cx)?;let reserved=cx.reserved_return_progress().copied_bytes-before.copied_bytes;if reserved>0{assert_eq!(destination[..amount],source[..amount]);}
+   }Ok(())
+  });
+  assert!(call.result.is_ok());let exceeds=call.receipt_spent.copied_bytes>input.grant.maximum_copy_bytes;if preissued&&exceeds{observed=Some((call.receipt().is_ok(),exceeds));}
+  input=next_input(slot.context.as_ref().unwrap(),input.epoch+1);if observed.is_some()&&place.terminal_is_empty(){break}
+ }
+ assert!(place.terminal_is_empty());while !slot.terminal_is_empty(){let call=slot.close_step(input,StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant));assert!(call.result.is_ok());if let Some(context)=slot.context.as_ref(){input=RetainedTurnInput{epoch:input.epoch+1,work:context.remaining_work().unwrap(),grant:context.remaining_grant().unwrap(),..input};}}drop(slot);source.clear();
+ assert_eq!(observed,Some((law["expectedReceiptAccepted"].as_bool().unwrap(),law["expectedPhysicalExceedsGrant"].as_bool().unwrap())));
+}
 fn fixture_clock() -> Option<u64> { Some(1) }
 fn declared_work(law: &serde_json::Value) -> OriginalActorTurnWork {
     serde_json::from_value(law["work"].clone()).unwrap()

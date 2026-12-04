@@ -3,7 +3,7 @@ import {lstatSync} from "node:fs";
 import {posix,win32} from "node:path";
 
 type RaceKindV1="vanished"|"shape"|"stale"|"busy";
-type RaceTableV1=Readonly<{codes:Readonly<{all:Readonly<Record<string,RaceKindV1>>;win32:Readonly<Record<string,RaceKindV1>>}>;readSyscalls:readonly string[];reasons:Readonly<Record<RaceKindV1,RaceReasonV1>>;persistentReason:RaceReasonV1;witness:Readonly<{slackMilliseconds:number}>;ownedSegments:readonly string[];rootMarkers:readonly string[];text:Readonly<{codePattern:string;syscallPattern:string;pathPatterns:readonly string[];windowCharacters:number;propertyPatterns:Readonly<{code:string;syscall:string}>}>}>;
+type RaceTableV1=Readonly<{codes:Readonly<{all:Readonly<Record<string,RaceKindV1>>;win32:Readonly<Record<string,RaceKindV1>>}>;readSyscalls:readonly string[];reasons:Readonly<Record<RaceKindV1,RaceReasonV1>>;persistentReason:RaceReasonV1;witness:Readonly<{slackMilliseconds:number;staleHandlePlatforms:readonly string[]}>;ownedSegments:readonly string[];rootMarkers:readonly string[];text:Readonly<{codePattern:string;syscallPattern:string;pathPatterns:readonly string[];windowCharacters:number;propertyPatterns:Readonly<{code:string;syscall:string}>}>}>;
 const table=Object.freeze(JSON.parse(JSON.stringify(racesSchema.definitions.Table.const)) as RaceTableV1);
 
 /** 🏷️ The reason a race is announced with: the vocabulary of the churn policy, so the retry texts exist in every declared language. */
@@ -36,7 +36,10 @@ export function decideFilesystemRaceV1(facts:RaceFactsV1):RaceDecisionV1{
  if(relation===".."||relation.startsWith(".."+flavor.sep)||flavor.isAbsolute(relation))return none(facts.path,"outside");
  if(relation.split(flavor.sep).some(segment=>table.ownedSegments.includes(segment)))return none(facts.path,"owned");
  if(kind==="busy")return Object.freeze({disposition:"transient",reason:table.reasons.busy,path:facts.path,cause:"busy"});
- if(facts.changeMs===undefined||facts.changeMs<facts.startedAtMs-table.witness.slackMilliseconds)return none(facts.path,"unchanged");
+ if(facts.changeMs===undefined||facts.changeMs<facts.startedAtMs-table.witness.slackMilliseconds){
+  if(kind==="stale"&&facts.syscall!==undefined&&facts.probe==="present"&&table.witness.staleHandlePlatforms.includes(facts.platform))return Object.freeze({disposition:"transient",reason:table.reasons.stale,path:facts.path,cause:"stale-handle"});
+  return none(facts.path,"unchanged");
+ }
  if(facts.probe==="unknown")return none(facts.path,"probe");
  if(facts.probe==="absent")return Object.freeze({disposition:"persistent",reason:table.persistentReason,path:facts.path,cause:"absent"});
  return kind==="shape"?Object.freeze({disposition:"persistent",reason:table.reasons.shape,path:facts.path,cause:"shape"}):Object.freeze({disposition:"transient",reason:table.reasons[kind],path:facts.path,cause:"present"});

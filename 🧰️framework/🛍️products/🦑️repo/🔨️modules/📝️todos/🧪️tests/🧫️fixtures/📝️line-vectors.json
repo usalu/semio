@@ -22,6 +22,11 @@
       "newDescription": ""
     },
     {
+      "oldName": "Bare Item",
+      "newName": "Named Item",
+      "newDescription": "now has a description"
+    },
+    {
       "oldName": "Nothing Here",
       "newName": "Ignored",
       "newDescription": "no line carries that name"

@@ -91,12 +91,12 @@ test("the last waiter to leave stops the read with a bilingual reason; a waiter 
 });
 
 test("the key is the declared fields in the declared order, a missing field is null, and any field that differs separates the reads",()=>{
- expect(READ_KEY_FIELDS_V1).toEqual(["batch","workspace","root","arguments","tool","graphPolicy","grant","owner","agent","parent","dirty","cursor"]);
+ expect(READ_KEY_FIELDS_V1).toEqual(["batch","workspace","root","arguments","tool","graphPolicy","grant","owner","snapshot","agent","parent","dirty","cursor"]);
  const base={workspace:"w",root:"/r",arguments:["run"],tool:"nx",graphPolicy:"current",agent:"a"};
- expect(readKeyV1(base)).toBe(JSON.stringify([null,"w","/r",["run"],"nx","current",null,null,"a",null,null,null]));
+ expect(readKeyV1(base)).toBe(JSON.stringify([null,"w","/r",["run"],"nx","current",null,null,null,"a",null,null,null]));
  const keys=new Set([readKeyV1(base)]);
- for(const [field,value] of [["batch","b"],["workspace","x"],["root","/s"],["arguments",["other"]],["tool","bazel"],["graphPolicy","fresh"],["grant","g"],["owner","o"],["agent","b"],["parent","p"],["dirty",{paths:["x"]}],["cursor","c"]] as const)keys.add(readKeyV1({...base,[field]:value}));
- expect(keys.size).toBe(13);
+ for(const [field,value] of [["batch","b"],["workspace","x"],["root","/s"],["arguments",["other"]],["tool","bazel"],["graphPolicy","fresh"],["grant","g"],["owner","o"],["snapshot","sha256:"+"a".repeat(64)],["agent","b"],["parent","p"],["dirty",{paths:["x"]}],["cursor","c"]] as const)keys.add(readKeyV1({...base,[field]:value}));
+ expect(keys.size).toBe(14);
 });
 
 test("the texts are English and German in one line",()=>{

@@ -85,8 +85,13 @@ pub fn decode_pack_value(bytes: &[u8]) -> Result<DslValue, PackError> {
 
 /// 🪶️ Container-less twin of `encode_pack_value` for per-message wire payloads.
 pub fn encode_wire_value(value: &DslValue) -> Vec<u8> {
+    encode_owned_wire_value(value.clone())
+}
+
+/// 📤️ Encodes the same wire envelope by moving its intrinsic field into the pack record.
+pub fn encode_owned_wire_value(value: DslValue) -> Vec<u8> {
     let mut fields = semio_framework_dsl_record::RecordFields::default();
-    fields.insert(VALUE_BRIDGE_FIELD_ID, semio_framework_dsl_record::FieldValue::Value(value.clone()));
+    fields.insert(VALUE_BRIDGE_FIELD_ID, semio_framework_dsl_record::FieldValue::Value(value));
     let record = RecordValue { fields };
     pack::record::encode_record_body(&value_bridge_spec(), &record, &PackEncodeOptions::default()).expect("wire value encode is infallible for a well-formed DslValue")
 }

@@ -24,7 +24,7 @@ impl semio_os_kernel::os_store::ArtifactPack for FormsSnapshot {
     fn decode_pack_with(bytes: &[u8], options: &store::PackDecodeOptions) -> Result<Self, PackError> {
         let (envelope, inner) = store::semio_format::unwrap_binary(bytes).map_err(|e| PackError::from(e.into_value_error()))?;
         if !envelope.matches_identity(<Self as semio_os_kernel::os_store::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
-            return Err(PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as pack::snapshot::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
+            return Err(PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("pack envelope mismatch: expected {}.pack v1, got {}", <Self as semio_os_kernel::os_store::ArtifactDsl>::envelope_id(), envelope.binary_token()))));
         }
         let (record, _report) = store::pack_rt::decode_document(&inner, &pack::record_spec(), options)?;
         let snapshot = pack::reconstruct_record(&record).map_err(PackError::from)?;

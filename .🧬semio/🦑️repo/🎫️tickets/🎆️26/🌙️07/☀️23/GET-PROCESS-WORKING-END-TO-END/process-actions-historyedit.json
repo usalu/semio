@@ -136,7 +136,7 @@
   "js": "(async()=>'s')()",
   "save": {
    "js": "(async()=>{const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.semio-archive')&&d.bytes);let s='';const u=e.bytes;for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})()",
-   "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/he-document.semio-archive"
+   "path": "@run/he-document.semio-archive"
   },
   "settleMs": 300
  },
@@ -154,7 +154,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/he-document.semio-archive"
+    "@run/he-document.semio-archive"
    ]
   }
  },

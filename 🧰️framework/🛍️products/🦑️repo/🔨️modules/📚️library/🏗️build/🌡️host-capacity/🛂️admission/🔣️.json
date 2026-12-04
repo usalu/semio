@@ -4,6 +4,7 @@
   { "command": "preflight", "operation": "command", "disk": false },
   { "command": "reset", "operation": "command", "disk": false },
   { "command": "tools", "subcommands": ["setup", "exec"], "operation": "command", "disk": true },
+  { "command": "tools", "subcommands": ["verify"], "operation": "command", "disk": false },
   { "command": "cache", "subcommands": ["gc", "verify", "dedupe", "cas", "clear"], "operation": "command", "disk": false },
   { "command": "remote-cache", "subcommands": ["gc", "rotate"], "operation": "command", "disk": false },
   { "command": "incremental", "subcommands": ["prepare", "run"], "operation": "command", "disk": true },

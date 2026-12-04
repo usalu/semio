@@ -3,6 +3,10 @@ import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️file
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {readyWorkerLivenessV1,type ReadyLivenessV1} from "../💔️silence/🟦️.ts";
+import {readNativeFleetV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
+import type {FleetWorkerHostNameV1, FleetWorkerMappingV1} from "../../../../🚢️fleet-status/🟦️.ts";
+import type {FleetWorkerDiskV1} from "../../../../🚢️fleet-status/💽️worker-disk/🟦️.ts";
+import type {FleetCollectLastV1} from "../../../../🧺️fleet-collect/🟦️.ts";
 
 const P=schema.definitions.Policy.const;
 
@@ -16,8 +20,8 @@ export type ReadyWorkerRowV1=Readonly<{origin:string;platform:string|null;livene
 export type ReadyRecentRunsV1=Readonly<{hours:number;ok:number;failed:number;stalled:number;timedOut:number;seconds:number}>;
 
 /** 📜️ The window of the recent runs of a stage, in hours. */
-export const READY_RECENT_HOURS_V1=12;
-const timingsBytesV1=2_097_152;
+export const READY_RECENT_HOURS_V1=schema.definitions.WorkerReadPolicy.const.recentHours;
+const {maximumTimingsBytes:timingsBytesV1,maximumStatusBytes:statusBytesV1}=schema.definitions.WorkerReadPolicy.const;
 
 /** 📜️ Counts how the runs of `stage` that ended within `hours` hours before `nowMs` ended; `null` when the stage is unknown, the file is missing, oversized or not of the shape, or no run of the stage ended in the window. A pure function of the parsed file.
  * @see ./🧪️tests/🟦️.ts */
@@ -36,7 +40,7 @@ export function readyRecentRunsV1(timings:unknown,stage:string|null,nowMs:number
 
 /** 🩺️ Reads every worker origin of the fleet store (`<store>/v1/origins/<origin>`; the group server never runs a readiness loop and is no worker, so it has no row): its `ready.json` and the newest modification time of the heartbeat files its replica writes every few seconds, and judges each with {@link readyWorkerLivenessV1}, so a machine that went away is `offline` however `running` its last record says it was. An unreadable store gives no rows; an origin without a record is `absent`.
  * @see ./🧪️tests/🟦️.ts */
-export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P}>):readonly ReadyWorkerRowV1[]{
+export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string}>):readonly ReadyWorkerRowV1[]{
  const policy=input.policy??P,base=join(input.store,"v1","origins");
  if(!storeGateV1.open(input.store))return[];
  let names:string[]=[];
@@ -45,10 +49,38 @@ export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;pol
  return names.map(origin=>{
   const directory=join(base,origin);
   let status:unknown=null,heartbeat:number|null=null;
-  try{status=JSON.parse(readFileSync(join(directory,policy.statusName),"utf8"));}catch{}
+  try{const file=join(directory,policy.statusName);if(statSync(file).size<=statusBytesV1)status=JSON.parse(readFileSync(file,"utf8"));}catch{}
   for(const name of policy.heartbeatNames)try{heartbeat=Math.max(heartbeat??0,Math.floor(statSync(join(directory,name)).mtimeMs));}catch{}
   const verdict=readyWorkerLivenessV1({status,heartbeatMs:heartbeat,nowMs:input.nowMs,policy}),row=(status!==null&&typeof status==="object"?status:{}) as Record<string,unknown>;
   const text=(key:string):string|null=>typeof row[key]==="string"?row[key] as string:null,count=(key:string):number=>Number.isSafeInteger(row[key])&&(row[key] as number)>=0?row[key] as number:0,refusal=row.refusal as {code?:unknown;en?:unknown;de?:unknown}|null|undefined;
-  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,recent:recentOf(directory,text("stage"),input.nowMs)});
+  return Object.freeze({origin,platform:text("platform"),liveness:verdict.liveness,recorded:verdict.liveness==="absent"?null:text("state"),stage:text("stage"),stageIndex:count("stageIndex"),stageCount:count("stageCount"),attempts:count("attempts"),recordAgeSeconds:verdict.ageMs===null?null:Math.floor(verdict.ageMs/1000),heartbeatAgeSeconds:verdict.heartbeatAgeMs===null?null:Math.floor(verdict.heartbeatAgeMs/1000),refusal:refusal!==null&&refusal!==undefined&&typeof refusal.code==="string"&&typeof refusal.en==="string"&&typeof refusal.de==="string"?Object.freeze({code:refusal.code,en:refusal.en,de:refusal.de}):null,recent:input.origin===undefined||origin===input.origin?recentOf(directory,text("stage"),input.nowMs):null});
  });
+}
+
+/** 🪪️ The descriptive records physically observed alongside native readiness. */
+export type WorkerEnrichmentV1=Readonly<{hostName?:FleetWorkerHostNameV1;disk?:FleetWorkerDiskV1;access?:"waiting-for-consent"|"denied";mapping?:FleetWorkerMappingV1;collect?:FleetCollectLastV1}>;
+type WorkerReading=Readonly<{type:"row";row:ReadyWorkerRowV1}|{type:"recent";origin:string;recent:ReadyRecentRunsV1|null}|{type:"enrichment";origin:string;details:WorkerEnrichmentV1}|{type:"readiness"|"complete";complete:boolean}>;
+
+/** 🧰️ Runs the repository-owned filesystem reader and publishes each completed worker before enrichment. */
+export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[])=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
+ if(input.signal?.aborted)return [];
+ if(input.executable===undefined){
+  const rows=readReadyWorkersV1(input);
+  if(rows.length>0)input.publish(rows);
+  if(!input.signal?.aborted)input.ready?.(rows);
+  return rows;
+ }
+ const rows=new Map<string,ReadyWorkerRowV1>();
+ const snapshot=()=>[...rows.values()].sort((a,b)=>a.origin<b.origin?-1:a.origin>b.origin?1:0);
+ const complete=await readNativeFleetV1<WorkerReading>({...input,section:"workers",details:input.enrich!==undefined,executable:input.executable},message=>{
+   if(message.type==="readiness")input.ready?.(snapshot());
+   if(message.type==="enrichment"&&rows.has(message.origin))input.enrich?.(message.origin,message.details);
+   if(message.type==="row")rows.set(message.row.origin,message.row);
+   if(message.type==="recent"){
+    const row=rows.get(message.origin);
+    if(row!==undefined)rows.set(message.origin,{...row,recent:message.recent});
+   }
+   if((message.type==="row"||message.type==="recent")&&rows.size>0)input.publish(snapshot());
+ });
+ return complete?snapshot():undefined;
 }

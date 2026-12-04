@@ -121,17 +121,23 @@ export function parseRemoteUnitV1(bytes:Uint8Array,expected:Readonly<{key:string
  return value as unknown as RemoteUnitV1;
 }
 
-/** 🧾️ Everything one unit uploads: the manifest bytes, the blobs by digest (manifest, outputs, streams) and the encoded action result. */
-export type UnitUploadV1=Readonly<{manifest:Uint8Array;blobs:ReadonlyMap<string,Uint8Array>;result:Uint8Array}>;
+/** 📮️ Bytes or a replayable blob sent as one cache object. */
+export type UploadBlobV1=Uint8Array|Blob;
 
-/** 📤️ Packs a unit for the wire from its manifest and the bytes of every blob the manifest names. */
-export function packUnitV1(unit:RemoteUnitV1,contents:ReadonlyMap<string,Uint8Array>):UnitUploadV1{
- const manifest=encoder.encode(JSON.stringify(unit)),blobs=new Map<string,Uint8Array>(),manifestDigest=wireDigestOfV1(manifest);blobs.set(manifestDigest.hash,manifest);
+/** 📏️ The transferred content length used to budget a cache upload. */
+export const uploadBlobSizeV1=(blob:UploadBlobV1):number=>blob instanceof Uint8Array?blob.byteLength:blob.size;
+
+/** 🧾️ Everything one unit uploads: the manifest bytes, the blobs by digest (manifest, outputs, streams; an output may be a file the request streams from disk) and the encoded action result. */
+export type UnitUploadV1<B extends UploadBlobV1=Uint8Array>=Readonly<{manifest:Uint8Array;blobs:ReadonlyMap<string,B|Uint8Array>;result:Uint8Array}>;
+
+/** 📤️ Packs a unit for the wire from its manifest and the blob of every digest the manifest names (bytes, or a file-backed `Blob` that is streamed and never read into memory). */
+export function packUnitV1<B extends UploadBlobV1=Uint8Array>(unit:RemoteUnitV1,contents:ReadonlyMap<string,B>):UnitUploadV1<B>{
+ const manifest=encoder.encode(JSON.stringify(unit)),blobs=new Map<string,B|Uint8Array>(),manifestDigest=wireDigestOfV1(manifest);blobs.set(manifestDigest.hash,manifest);
  const files:WireFileV1[]=[{path:fleet.manifestName,digest:manifestDigest,executable:false}];
  for(const output of unit.outputs){
-  const bytes=contents.get(output.sha256);if(bytes===undefined)throw Error("output bytes missing");
-  blobs.set(output.sha256,bytes);files.push({path:"out/"+output.name,digest:{hash:output.sha256,size:bytes.length},executable:output.executable});
+  const blob=contents.get(output.sha256);if(blob===undefined)throw Error("output bytes missing");
+  blobs.set(output.sha256,blob);files.push({path:"out/"+output.name,digest:{hash:output.sha256,size:uploadBlobSizeV1(blob)},executable:output.executable});
  }
- const stream=(sha:string|null):WireDigestV1|undefined=>{if(sha===null)return undefined;const bytes=contents.get(sha);if(bytes===undefined)throw Error("stream bytes missing");blobs.set(sha,bytes);return {hash:sha,size:bytes.length};};
+ const stream=(sha:string|null):WireDigestV1|undefined=>{if(sha===null)return undefined;const blob=contents.get(sha);if(blob===undefined)throw Error("stream bytes missing");blobs.set(sha,blob);return {hash:sha,size:uploadBlobSizeV1(blob)};};
  return {manifest,blobs,result:encodeActionResultV1({files,stdout:stream(unit.stdout),stderr:stream(unit.stderr),slot:unit.slot})};
 }

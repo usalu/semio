@@ -4,6 +4,7 @@ import {spawnSync} from "node:child_process";
 import {dirname} from "node:path";
 import {cacheAreaDirectoryV1,cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {createServer} from "node:net";
+import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
@@ -77,7 +78,37 @@ test("the scheduler role publishes its endpoint, serves only signed requests on 
  await eventuallyV1(async()=>(await load()).machines.some((row:any)=>row.origin==="g1-m09"&&row.worker.state==="idle"),stretchedBudgetMillisecondsV1(40000),"the agent must join and report");
  const machine=(await load()).machines.find((row:any)=>row.origin==="g1-m09");
  expect(machine).toMatchObject({platform:{os:expect.any(String)},worker:{confinement:expect.stringMatching(/full|none/u),network:expect.stringMatching(/denied|unenforced/u)}});
+ const closure=join(member,".cache","f","fleet-sidecar-closure.json");
+ writeFileSync(closure,"{}");
  const facts=await readRemoteExecutionFleetFactsV1({root:member,environment:{SEMIO_REMOTE_EXECUTION_PORTS:ports.join(",")}});
+ expect(facts?.treeCode).toMatch(/^[a-f0-9]{16}$/u);
+ expect(facts?.cache).toBeDefined();
+ expect(readFileSync(closure,"utf8")).toBe("{}");
+ const samples=JSON.stringify({version:1,atMs:1,samples:[{crate:"fixture",slot:"0".repeat(64),atMs:1,components:{source:"abcd"}}]});
+ const blob=createHash("sha256").update(samples).digest("hex");
+ const keyStarted=Promise.withResolvers<boolean>();
+ let overlap=false;
+ const observe=(async(input,init)=>{
+  const path=new URL(typeof input==="string"?input:input instanceof URL?input.href:input.url).pathname;
+  if(path==="/v1/fleet/load"){
+   const response=await fetch(input,init),load=await response.json() as {machines:{counters:{keySamples?:unknown}}[]};
+   load.machines[0]!.counters.keySamples={blob,count:1,atMs:1};
+   return Response.json(load);
+  }
+  if(path==="/status"){
+   overlap=await Promise.race([keyStarted.promise,Bun.sleep(1500).then(()=>false)]);
+   return Response.json({counters:{ac:{hits:1,misses:2,puts:3}}});
+  }
+  if(path.endsWith("/cas/"+blob)){
+   keyStarted.resolve(true);
+   return new Response(samples);
+  }
+  return fetch(input,init);
+ }) as typeof fetch;
+ const concurrent=await readRemoteExecutionFleetFactsV1({root:member,environment:{SEMIO_REMOTE_EXECUTION_PORTS:ports.join(",")}},observe);
+ expect(overlap).toBe(true);
+ expect(concurrent?.cache).toEqual({hits:1,misses:2,puts:3});
+ expect(concurrent?.keys?.origins).toBe(1);
  expect(facts?.machines.some(row=>row.origin==="g1-m09"),"`repo fleet status` reads the table with the signed scheme through the published facts").toBe(true);
  const forged=JSON.parse(JSON.stringify(machine));forged.origin="g1-server";delete forged.ageSeconds;
  const lie=await signed(`${api}/v1/fleet/load`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(forged)});

@@ -26,7 +26,7 @@ struct Lender<'a> {
 }
 
 impl Fem3dLiveSession for Lender<'_> {
-    fn result_stage(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str> { Some(self.stage) }
+    fn result_stage(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _doc: &Fem3dSnapshot, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, _request: Fem3dResultRequest) -> Option<&'static str> { Some(self.stage) }
     fn with_result_fields(&self, _operation: Option<semio_plugin::AppRenderOperationContext>, _doc: &Fem3dSnapshot, _authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, _request: Fem3dResultRequest, read: &mut dyn FnMut(Option<&dyn Fem3dResultFields>) -> semio_plugin::UiAssemblyResult<BuiltNode>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
         read(Some(&Lent { snapshot: self.snapshot, mode: self.mode, current: self.current }))
     }

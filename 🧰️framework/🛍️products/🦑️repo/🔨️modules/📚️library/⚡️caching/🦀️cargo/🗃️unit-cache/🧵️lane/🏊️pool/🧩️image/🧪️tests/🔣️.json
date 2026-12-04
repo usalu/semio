@@ -1,0 +1,95 @@
+{
+  "description": "Clamped lane retirement respects bounded retention except under host emergency",
+  "cases": [
+    {
+      "id": "pheld01",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 30000,
+      "hostFreeGiB": 100,
+      "retire": false
+    },
+    {
+      "id": "pexp001",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": -1,
+      "hostFreeGiB": 100,
+      "retire": true
+    },
+    {
+      "id": "pplain1",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 0,
+      "hostFreeGiB": 100,
+      "retire": true
+    },
+    {
+      "id": "qrecent",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 0,
+      "hostFreeGiB": 100,
+      "retire": false
+    },
+    {
+      "id": "qold001",
+      "usedAgeMs": 43210000,
+      "holdDeltaMs": 0,
+      "hostFreeGiB": 100,
+      "retire": true
+    },
+    {
+      "id": "pemerg1",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 30000,
+      "hostFreeGiB": 1,
+      "retire": true
+    },
+    {
+      "id": "qemerg1",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 0,
+      "hostFreeGiB": 1,
+      "retire": true
+    },
+    {
+      "id": "pbound1",
+      "usedAgeMs": 1000,
+      "holdDeltaMs": 30000,
+      "hostFreeGiB": 4,
+      "retire": false
+    }
+  ],
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "required": [
+        "id",
+        "usedAgeMs",
+        "holdDeltaMs",
+        "hostFreeGiB",
+        "retire"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[pq][a-z0-9]{6}$"
+        },
+        "usedAgeMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "holdDeltaMs": {
+          "type": "integer"
+        },
+        "hostFreeGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retire": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

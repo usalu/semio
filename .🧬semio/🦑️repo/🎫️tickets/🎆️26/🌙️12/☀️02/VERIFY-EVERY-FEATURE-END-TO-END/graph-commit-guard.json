@@ -1,0 +1,1 @@
+{"cases":[{"id":"unchanged","valid":true,"owner":true,"events":["before","verify","after"],"message":null},{"id":"changed","valid":false,"owner":true,"events":["before","verify"],"message":"selected source changed"},{"id":"owner expired","valid":true,"owner":false,"events":["before","verify","after"],"message":"owner expired"}]}

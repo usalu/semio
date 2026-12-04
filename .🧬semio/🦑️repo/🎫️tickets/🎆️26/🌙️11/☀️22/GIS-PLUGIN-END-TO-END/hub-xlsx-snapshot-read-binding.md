@@ -1,0 +1,7 @@
+# Hub XLSX Snapshot Read Binding
+
+The direct Hub 4g-v3 capture `c62b4b06972e` failed compiling `semio-s-artifact-stdio-xlsx-base-inferences` with E0433 for `store::os_store::snapshot_read::SnapshotRead` in cell-address scratch-selection. The captured log reports one previous error for this crate. This is a captured-source result, not a verdict on the later live tree.
+
+The current scratch-selection source imports `semio_os_kernel::os_store::snapshot_read::SnapshotRead`. Its owning package declares `semio-os-kernel = { workspace = true }` under normal dependencies. Both the XLSX workspace and Hub workspace map that dependency to the OS kernel, whose public `os_store` module re-exports the Store component; the Store component exports `snapshot_read`. The public snapshot-read re-export reaches `semio_framework_value_snapshot_read`. No additional nearby binding errors are proven by the captured compiler output. No Rust or manifest file was changed, and no compiler was run; the current import's compilation remains to be demonstrated by a fresh managed build.
+
+Evidence: `🗑️generated/s-shell-local-hub-capture-4g-v3.log`, lines 24716 and 24825; live XLSX `🧬️schema/💡️inferences/🧭️cell-address/💾️scratch-selection/🦀️.rs`, line 5, and its `📦️packages/🦀️rust/Cargo.toml`, line 24; `🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust/🦀️.rs`, lines 94–97; and Store `🔨️modules/🏪️store/🦀️.rs`, line 153.

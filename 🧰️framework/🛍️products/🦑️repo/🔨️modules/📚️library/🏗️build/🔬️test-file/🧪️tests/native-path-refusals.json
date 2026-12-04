@@ -1,0 +1,26 @@
+[
+  {
+    "file": "unavailable-native-test-42.ts",
+    "key": "file.missing"
+  },
+  {
+    "file": "🧰️framework",
+    "key": "file.not-file"
+  },
+  {
+    "file": ".",
+    "key": "file.outside"
+  },
+  {
+    "file": "AGENTS.md",
+    "key": "file.not-test"
+  },
+  {
+    "file": "unavailable-path-base/../AGENTS.md",
+    "key": "file.not-test"
+  },
+  {
+    "file": "..",
+    "key": "file.outside"
+  }
+]

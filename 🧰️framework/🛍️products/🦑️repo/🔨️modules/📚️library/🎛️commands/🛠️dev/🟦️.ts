@@ -7,7 +7,7 @@ import { daemonBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
 import { resolveMcpBin } from "../../🚨️policy/🖥️cli/🟦️.ts";
 import { Script, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, scriptInvocationEnvironment, type ScriptCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const REPO_MCP_PROFILE_ENV = "SEMIO_REPO_MCP_CLIENT";
 
@@ -21,8 +21,9 @@ function requireRepoMcpBinary(root: string): string {
 
 //#region 🔖️DevScript
 export class DevScript extends Script {
-  protected loadDevHubOwnerV1(): Promise<ScriptCommand> {
-    throw Error("Root Hub owner provider required");
+  protected async loadDevHubOwnerV1(): Promise<{ Owner: ScriptCommand; packageRoot: string }> {
+    const {loadRootCommandOwnerV1} = await import("../🗂️registry/🟦️.ts");
+    return loadRootCommandOwnerV1(this.repoRoot,"dev",["hub"]);
   }
 
   async run(segments: string[]): Promise<void> {
@@ -41,19 +42,21 @@ export class DevScript extends Script {
       ]);
       const control = createIssuedResourceControlV1(this.invocation, "dev:hub:bootstrap", 0);
       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
-        const Owner = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
+        const {Owner,packageRoot} = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
           withRepositoryCacheStoreV1(this.repoRoot, "products", this.invocation, phase, () => this.loadDevHubOwnerV1()),
         );
-        return new Owner(join(this.repoRoot, "🌎️hub/📦️packages/🦀️rust"), this.repoRoot, this.invocation).run(segments.slice(1));
+        return new Owner(packageRoot, this.repoRoot, this.invocation).run(segments.slice(1));
       });
     }
     if (segments[0] === "playground") {
       const argv = ["dev", ...segments];
-      const { rootDevPlaygroundRequestV1 } = await import("./🌱️birth/🟦️.ts");
+      const { rootDevPlaygroundRequestV1 } = await import("./🌱️birth/📨️playground-request/🟦️.ts");
       const request = rootDevPlaygroundRequestV1(argv);
-      if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index> for React prototype]");
+      if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--source-cut | --published-emitter <binary:receipt:index>]");
+      const { readNativeCallerAuthorityV1 } = await import("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts");
+      const workspace = readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot;
       const { readOwnedBuildInvocationV1 } = await import("../../🏗️build/📥️caller/🟦️.ts");
-      const original = readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv);
+      const original = readOwnedBuildInvocationV1(workspace, this.invocation, argv);
       if (original.buildMode !== request.profile) throw Error("Playground profile must match the original native request");
       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
       issueRepositoryScriptProvidersV1(process.env);
@@ -63,6 +66,19 @@ export class DevScript extends Script {
       ]);
       const control = createIssuedResourceControlV1(this.invocation, "dev:playground:bootstrap", 0);
       return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control, async () => {
+        if (request.sourceCut) {
+          if (resolve(this.repoRoot) === resolve(workspace)) {
+            const {withPreparedPlaygroundCutChildV1} = await import("./🎮️playground/📸️prepared/🟦️.ts");
+            return withPreparedPlaygroundCutChildV1(workspace, this.invocation, argv, control, {stdout:process.stdout,stderr:process.stderr});
+          }
+          const {rootReceivedPlaygroundV1} = await import("./📸️cut/🚪️entry/🟦️.ts");
+          const received = rootReceivedPlaygroundV1(this.invocation);
+          if (!received || received.root !== resolve(this.repoRoot) || received.workspace !== workspace) throw Error("Exact received playground execution root required");
+          const {ServeScript} = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts");
+          const project = join(received.root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
+          return new ServeScript(project, workspace, this.invocation).runWithReceivedPlaygroundV1([request.variant,request.renderer,request.profile], received.cut, received.control);
+        }
+        if (resolve(this.repoRoot) !== resolve(workspace)) throw Error("Original live playground workspace required");
         const { serveRootPlaygroundV1 } = await withRepositoryCacheStoreV1(this.repoRoot, "dependencies", this.invocation, control, (_dependencies, phase) =>
           withRepositoryCacheStoreV1(this.repoRoot, "products", this.invocation, phase, () => import("./🎮️playground/🟦️.ts")),
         );
@@ -211,11 +227,4 @@ export class DevScript extends Script {
   }
 }
 
-/** 🔌️ Supplies the root-owned Hub constructor without importing a product into repo dispatch. */
-export function createRootDevScriptV1(loadHub: () => Promise<ScriptCommand>): typeof DevScript {
-  if (typeof loadHub !== "function") throw Error("Root Hub owner loader required");
-  return class extends DevScript {
-    protected override loadDevHubOwnerV1(): Promise<ScriptCommand> { return loadHub(); }
-  };
-}
 //#endregion 🔖️DevScript

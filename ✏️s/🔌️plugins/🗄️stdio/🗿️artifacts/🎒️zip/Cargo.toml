@@ -9,6 +9,8 @@ members = [
     "🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "📦️opc/📦️packages/🦀️rust",
+    "📦️opc/🔺️diff/🧳️owner-retained/📦️packages/🦀️rust",
+    "📦️opc/🔺️diff/🧳️retained/📦️packages/🦀️rust",
     "📦️opc/🧪️tests/🔬️unit/📦️packages/🦀️rust",
     "📦️packages/🦀️rust",
 ]

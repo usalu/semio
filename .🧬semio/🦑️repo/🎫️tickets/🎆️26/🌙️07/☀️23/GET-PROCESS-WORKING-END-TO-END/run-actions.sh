@@ -1,6 +1,8 @@
 #!/bin/zsh
 # 🚦️ Runs the named actions scenarios concurrently (scenario:port pairs), each on its own BiDi port, profile and tag; waits for every run and writes $V-actions-status.txt with every exit status.
-T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END"; G=$T/🗑️generated; cd $T
+T=${0:A:h}
+G="$T/🗑️generated"
+cd "$T" || exit $?
 V=${V:-acc}; S=$G/$V-actions-status.txt; : > $S
 names=()
 wait_action() { local pid=$1; while kill -0 "$pid" 2>/dev/null; do sleep 10; done; }

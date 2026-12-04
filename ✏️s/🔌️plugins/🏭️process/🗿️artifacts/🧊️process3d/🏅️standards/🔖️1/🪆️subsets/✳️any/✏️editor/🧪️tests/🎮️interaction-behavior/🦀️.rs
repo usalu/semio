@@ -57,17 +57,18 @@ async fn undo_after_add_workshop_machine_restores_previous_machine_count() {
 }
 
 /// 🧬️ Swapping the stock kind resets the whole document (stock + cleared timeline), which has no
-/// in-history mutation (a whole-snapshot variant is banned outright), so `setStock` now surfaces as a
-/// `Effect::LoadDocument` rather than an `artifact_mutations` entry — `dispatch`'s in-process
-/// harness never applies `effects` to its own store, so this asserts on the emitted effect.
+/// in-history mutation (a whole-snapshot variant is banned outright). The mounted operation
+/// publishes a typed document load, which the in-process harness does not apply to its own store.
 #[semio_framework_async_macros::async_test]
 async fn arg_form_set_stock_emits_ops_reading_kind_arg() {
     let mut app = app();
     let result = dispatch(&mut app, Process3dCommand::SetStock(set_stock::SetStock { kind: "cylinder".into() }));
     assert!(result.mutations.is_empty(), "setStock replaces the whole document via an effect, not in-history mutations");
-    let Effect::LoadDocument { pack, .. } = result.requested_effects.first().expect("setStock must emit a LoadDocument effect") else {
-        panic!("expected a LoadDocument effect");
-    };
+    let (pack, origin) = result.requested_effects.iter().find_map(|effect| match effect {
+        Effect::LoadOperationDocument { pack, origin, .. } => Some((pack, origin)),
+        _ => None,
+    }).expect("setStock must publish a typed document load");
+    assert!(origin.receiver > 0 && origin.attempt > 0, "document load retains its typed operation origin");
     let document = <Process3dSnapshot as ArtifactPack>::decode_pack(pack).expect("decode loaded document pack");
     let expected_solid = semio_s_artifact_process_process3d_model::snapshot::brep_child_handle("stock", &semio_s_artifact_process_process3d_model::snapshot::brep_snapshot_for_working_solid(&WorkingSolid::Cylinder { radius: 0.3, height: 1.0 }));
     assert_eq!(document.stock_solid, expected_solid, "setStock kind=cylinder must swap the stock solid to the real cylinder-content handle");
@@ -479,3 +480,95 @@ async fn a_placement_commit_returns_to_select_when_the_window_instance_id_differ
 }
 
 //#endregion 🔖️PlacementUtilityReturn
+
+
+/// 🧲️ Installed capability selection retargets a complete origin atomically.
+#[test]
+fn history_capability_selection_keeps_the_installed_machine_pair() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/👥️two-human/capability-selection.json")).unwrap();
+    for row in rows["cases"].as_array().unwrap() {
+        assert_eq!(semio_s_artifact_process_process3d_kit::process3d_capability_row_id(row["machine"].as_str().unwrap(), row["capability"].as_str().unwrap()), row["id"].as_str().unwrap());
+    }
+    let mut snapshot = app().snapshot().expect("snapshot").clone();
+    let mut cnc = semio_s_artifact_process_process3d_model::snapshot::generic_machines().remove(0);
+    cnc.id = "cnc".into(); cnc.capabilities.truncate(1); cnc.capabilities[0].id = "pocket".into();
+    let mut drill = cnc.clone(); drill.id = "drill".into(); drill.capabilities[0].id = "bore".into();
+    cnc.capabilities.push(drill.capabilities[0].clone());
+    snapshot.workshop.machines = vec![cnc, drill];
+    let origin = DslValue::object([("machineId".into(), DslValue::String("cnc".into())), ("capabilityId".into(), DslValue::String("pocket".into()))]);
+    let draft = DslValue::object([("newOrigin".into(), origin)]);
+    let pick = |kinds: &[String], row: &str, path: &str| <Process3dPlayApp as ArtifactEditor>::selection_reference_id(&snapshot, kinds, row, path, &draft);
+    assert_eq!(pick(&["capability".into()], "capability:5:drillbore", "/newOrigin/capabilityId"), Some(("bore".into(), Some(("/newOrigin/machineId".into(), "drill".into())))));
+    let create_draft = DslValue::object([("step".into(), DslValue::object([("origin".into(), draft.get("newOrigin").unwrap().clone())]))]);
+    assert_eq!(<Process3dPlayApp as ArtifactEditor>::selection_reference_id(&snapshot, &["capability".into()], "capability:5:drillbore", "/step/origin/capabilityId", &create_draft), Some(("bore".into(), Some(("/step/origin/machineId".into(), "drill".into())))));
+    assert_eq!(pick(&["capability".into()], "capability:3:cncbore", "/newOrigin/capabilityId"), Some(("bore".into(), Some(("/newOrigin/machineId".into(), "cnc".into())))));
+    assert_eq!(pick(&["capability".into()], "capability:5:drillpocket", "/newOrigin/capabilityId"), None);
+    assert_eq!(pick(&["capability".into()], "process3d-catalogue.drill.bore", "/newOrigin/capabilityId"), None);
+    assert_eq!(pick(&["machine".into()], "machine:drill", "/newOrigin/machineId"), None);
+    assert_eq!(pick(&["machine".into()], "machine:cnc", "/newOrigin/machineId"), Some(("cnc".into(), None)));
+}
+
+/// 📨️ Mounted Editor host events and shell notes preserve the document and settle on their own routes.
+#[semio_framework_async_macros::async_test]
+async fn editor_host_events_and_shell_note_settle_without_document_mutation() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, fixture_identity, meta, with_document_view};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("host-actions.json")).unwrap();
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut app = context::unseeded_app_with_registry();
+    let mut identity = fixture_identity();
+    let actor = meta("local");
+    let before = with_document_view(&mut app.0, |view| (view.snapshot.clone(), view.history.commands.len())).await.expect("Editor document");
+    for row in fixture["events"].as_array().unwrap() {
+        let kind = row["kind"].as_str().unwrap();
+        let args = DslValue::from(&serde_json::json!({ "windowId": workpiece::PROCESS_3D_PLAY_WINDOW_MAIN, "kind": kind }));
+        let result = dispatch_fixture_action(&mut app.0, semio_framework::HOST_EVENT_ACTION_ID, Some(args), &actor, &mut identity, app.1.cx(), policy.maintenance).await;
+        if let Some(code) = row["fault"].as_str() {
+            assert_eq!(result.err().and_then(|failure| failure.primary_fault().map(|fault| fault.code.clone())), Some(semio_framework::FaultCode::new(code)), "{kind}");
+        } else {
+            assert!(result.unwrap_or_else(|fault| panic!("{kind}: {fault:?}")).mutations.is_empty());
+        }
+    }
+    let after = with_document_view(&mut app.0, |view| (view.snapshot.clone(), view.history.commands.len())).await.expect("Editor document");
+    assert_eq!(after, before);
+    let note = &fixture["note"];
+    let admitted = dispatch_fixture_action(&mut app.0, "noteShellCommand", Some(DslValue::from(note)), &actor, &mut identity, app.1.cx(), policy.maintenance).await.expect("shell note admission");
+    let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("shell note settlement");
+    assert!(settled.mutations.is_empty());
+    let patch = app.0.render_ctx().history_patch(true).await.expect("history patch");
+    let row = patch.upserts.iter().find(|row| row.action_id == note["commandId"].as_str().unwrap()).expect("shell note in Editor history");
+    assert_eq!(row.label.resolve(semio_plugin::Terminology::Native, semio_plugin::Locale::En), note["label"]["en"].as_str().unwrap());
+    assert_eq!(row.label.resolve(semio_plugin::Terminology::Native, semio_plugin::Locale::De), note["label"]["de"].as_str().unwrap());
+    let snapshot = with_document_view(&mut app.0, |view| view.snapshot.clone()).await.expect("Editor document");
+    assert_eq!(snapshot, before.0);
+}
+
+/// ⏱️ Public cursor actions move the mounted workpiece stepper and clamp at both timeline bounds.
+#[semio_framework_async_macros::async_test]
+async fn public_cursor_actions_step_and_clamp_the_mounted_editor() {
+    let mut app = app_with_registry();
+    for _ in 0..3 {
+        if app.snapshot().expect("snapshot").step_payloads.len() >= 3 { break; }
+        let (_, receipt) = settled_dispatch(&mut app, Process3dCommand::AddStep(add_step::AddStep { measure: Some("cut".into()), machine_id: None, capability_id: None, position: None }));
+        assert!(published_a_document_mutation(&receipt));
+    }
+    let before = app.snapshot().expect("snapshot");
+    let end = before.step_payloads.len();
+    assert!((3..=1000).contains(&end));
+    let cases: serde_json::Value = serde_json::from_str(include_str!("cursor-actions.json")).unwrap();
+    let view = browser_view("select");
+    for case in cases.as_array().unwrap() {
+        let action = case["action"].as_str().unwrap();
+        let args = DslValue::from(&case["args"]);
+        let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("local") };
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("cursor action");
+        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("cursor admission");
+        let receipt = context::settle(&mut app);
+        assert!(!published_a_document_mutation(&receipt), "{action}");
+        let engagements = app.window_engagements(&view).await;
+        let control = engagements.get(workpiece::PROCESS_3D_PLAY_WINDOW_MAIN).and_then(|engagement| engagement.control.as_ref()).expect("workpiece stepper");
+        let semio_plugin::WindowEngagementControl::Stepper { value, min, max, .. } = control else { panic!("expected stepper") };
+        let expected = match case["expected"].as_str().unwrap() { "end" => end, "end-1" => end - 1, number => number.parse().unwrap() };
+        assert_eq!((*value, *min, *max), (expected as f64, Some(0.0), Some(end as f64)), "{action}");
+    }
+    assert_eq!(app.snapshot().expect("snapshot"), before);
+}

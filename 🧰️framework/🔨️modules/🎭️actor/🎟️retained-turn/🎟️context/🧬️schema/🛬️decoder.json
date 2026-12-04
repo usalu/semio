@@ -132,7 +132,7 @@
       "required": [
         "copiedBytes",
         "sameDispatch",
-        "freshDispatchAfterRecovery"
+        "sameDispatchAfterRecovery"
       ],
       "properties": {
         "copiedBytes": {
@@ -142,7 +142,7 @@
         "sameDispatch": {
           "const": true
         },
-        "freshDispatchAfterRecovery": {
+        "sameDispatchAfterRecovery": {
           "const": true
         }
       }

@@ -8,7 +8,7 @@
       "const": {
         "version": 1,
         "domain": "semio.selected-generation.v1",
-        "revision": 1,
+        "revision": 2,
         "claimTtlMilliseconds": 30000,
         "claimHeartbeatMilliseconds": 8000,
         "waitMaximumMilliseconds": 1500000,
@@ -43,6 +43,15 @@
           {"name": "an unreadable ceiling is no ceiling", "ceiling": "many", "residentMegabytes": 99999, "limitMegabytes": null, "starts": true}
         ]
       }
+    },
+    "PublishGateCases": {
+      "const": [
+        {"name": "read-only", "upload": false, "usable": true, "cancel": "never", "offers": 0, "published": false},
+        {"name": "open breaker", "upload": true, "usable": false, "cancel": "never", "offers": 0, "published": false},
+        {"name": "cancelled at seal", "upload": true, "usable": true, "cancel": "seal", "offers": 0, "published": false},
+        {"name": "cancelled during offer", "upload": true, "usable": true, "cancel": "offer", "offers": 1, "published": false},
+        {"name": "healthy", "upload": true, "usable": true, "cancel": "never", "offers": 1, "published": true}
+      ]
     },
     "Head": {
       "type": "object",

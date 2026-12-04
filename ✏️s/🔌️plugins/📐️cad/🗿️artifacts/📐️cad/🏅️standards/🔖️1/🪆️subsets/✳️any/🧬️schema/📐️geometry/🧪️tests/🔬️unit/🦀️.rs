@@ -54,6 +54,22 @@ async fn forest_shape_geometry_imports_solid_handle() {
     for triangle_index in 0..mesh.triangle_count() {
         assert!(mesh_triangle_area(&mesh, triangle_index) > 1e-10, "triangle {triangle_index} is degenerate");
     }
+
+    let transfer = kernel.tessellate(&GeometryHandle(imported[0].solid_handle.clone().expect("handle")), 0.1).expect("export mesh");
+    let positions = transfer.position.as_chunks::<3>().0;
+    let point = |index: u32| positions[index as usize].map(|coordinate| if coordinate == 0.0 { 0 } else { coordinate.to_bits() });
+    let mut shared_edges = HashMap::<_, (usize, i32)>::new();
+    for &[a, b, c] in transfer.index.as_chunks::<3>().0 {
+        for (start, end) in [(point(a), point(b)), (point(b), point(c)), (point(c), point(a))] {
+            assert_ne!(start, end);
+            let uses = shared_edges.entry((start.min(end), start.max(end))).or_default();
+            uses.0 += 1;
+            uses.1 += if start < end { 1 } else { -1 };
+        }
+    }
+    assert_eq!(transfer.index.len() / 3, 138);
+    assert_eq!(shared_edges.len(), 207);
+    assert!(shared_edges.values().all(|uses| *uses == (2, 0)), "every shared edge must have two opposite uses");
 }
 
 #[semio_framework_async_macros::async_test]

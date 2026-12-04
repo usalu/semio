@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "name": "SSpaceMutation",
+      "source": "🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "touch-artifact",
+      "header": "0103"
+    },
+    {
+      "name": "SHomeMutation",
+      "source": "🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "change-catalog-generation",
+      "header": "0100"
+    },
+    {
+      "name": "RewriteRuleMutation",
+      "source": "🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "set-rule-layout-points",
+      "header": "0108"
+    },
+    {
+      "name": "Block2dMutation",
+      "source": "🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "change-node-kind-label",
+      "header": "0101",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "Block3dMutation",
+      "source": "🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "rename-representation",
+      "header": "0108",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "Block5dMutation",
+      "source": "🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "kind": "update-part3d",
+      "header": "0107",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "PlaybookMutation",
+      "case": "PlaybookMutation",
+      "source": "📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "change-title",
+      "header": "0100",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "GifMutation",
+      "case": "GIF89a",
+      "source": "🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/9️⃣89a/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/9️⃣89a/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "insert-frame",
+      "header": "0105",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "GifMutation",
+      "case": "GIF87a",
+      "source": "🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🎞️gif/🏅️standards/7️⃣87a/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "insert-image",
+      "header": "0104",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "ZipMutation",
+      "case": "ZipMutation",
+      "source": "🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "set-entry-data",
+      "header": "0105",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "DeflateMutation",
+      "case": "DeflateMutation",
+      "source": "🗄️stdio/🗿️artifacts/🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "set-payload",
+      "header": "0103",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "ObjMutation",
+      "case": "ObjMutation",
+      "source": "🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "set-vertex",
+      "header": "0103",
+      "receiver": "decoded_receiver"
+    },
+    {
+      "name": "Mp4Mutation",
+      "case": "Mp4Mutation",
+      "source": "🗄️stdio/🗿️artifacts/🎥️mp4/🏅️standards/🔖️isobmff/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/",
+      "registration": "🗄️stdio/🗿️artifacts/🎥️mp4/🏅️standards/🔖️isobmff/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "kind": "insert-sample",
+      "header": "0106",
+      "receiver": "decoded_receiver"
+    }
+  ]
+}

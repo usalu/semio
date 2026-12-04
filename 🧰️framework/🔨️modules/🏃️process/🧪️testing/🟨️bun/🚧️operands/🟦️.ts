@@ -3,7 +3,8 @@ import{resolveHostCapacityLanguageV1}from"../../../🏗️build/🌡️host-capa
 import{isHostRuntimeCommandV1}from"../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
-const VALUE_FLAGS=new Set(["--timeout","--rerun-each","--test-name-pattern","-t","--preload","-r","--reporter","--reporter-outfile","--coverage-reporter","--coverage-dir","--max-concurrency"]),protocol=schema.definitions.Protocol.const,messages=schema.definitions.Messages.const;
+const protocol=schema.definitions.Protocol.const,messages=schema.definitions.Messages.const;
+const VALUE_FLAGS=new Set<string>(protocol.valueFlags);
 const fill=(text:string,values:Readonly<Record<string,string>>)=>text.replace(/\{([a-z]+)\}/gu,(match,key:string)=>key in values?values[key]!:match);
 
 /** ✂️ Splits the arguments of a `bun test` command (without the word `test`) into the file operands and the flags with their values. */

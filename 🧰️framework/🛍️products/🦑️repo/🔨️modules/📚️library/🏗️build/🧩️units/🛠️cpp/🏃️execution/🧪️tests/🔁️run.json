@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "only": "cpp:front",
+  "selected": ["cpp:core", "cpp:front"],
+  "project": {
+    "compiler": {"c":"cc","cxx":"c++","version":"fixture compiler"},
+    "targets": [
+      {"name":"core","type":"static","sourceDirectory":".","sources":["src/core.cpp"],"includeDirectories":["include"],"publicIncludeDirectories":["include"],"flags":[],"defines":[],"dependencies":[]},
+      {"name":"front","type":"executable","sourceDirectory":".","sources":["src/front.cpp"],"includeDirectories":["include"],"publicIncludeDirectories":[],"flags":[],"defines":[],"dependencies":["core"]}
+    ]
+  },
+  "invalidArtifact": {"headers":{"../out-of-scope.hpp":""},"includeDirectories":[]},
+  "cases": [
+    {"name":"cold","ran":2,"hit":0,"cutoff":0},
+    {"name":"warm","ran":0,"hit":2,"cutoff":0},
+    {"name":"body","path":"src/deep.hpp","contents":"inline constexpr int internal = 6;\n","ran":2,"hit":0,"cutoff":1},
+    {"name":"body-warm","ran":0,"hit":2,"cutoff":0},
+    {"name":"header","path":"include/example.hpp","contents":"int number();\nint optional_number();\n","ran":2,"hit":0,"cutoff":0},
+    {"name":"header-warm","ran":0,"hit":2,"cutoff":0}
+  ]
+}

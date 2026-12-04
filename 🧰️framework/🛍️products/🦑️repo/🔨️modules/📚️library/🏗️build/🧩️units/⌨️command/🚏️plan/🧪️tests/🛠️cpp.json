@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "files": {
+    "CMakeLists.txt": "cmake_minimum_required(VERSION 3.20)\nproject(UnitsFixture LANGUAGES CXX)\nadd_library(core STATIC src/core.cpp)\ntarget_include_directories(core PUBLIC include)\nadd_executable(front src/front.cpp)\ntarget_link_libraries(front PRIVATE core)\n",
+    "src/core.cpp": "#include \"private.hpp\"\n#include <example.hpp>\nint number() { return internal; }\n",
+    "src/private.hpp": "#include \"deep.hpp\"\n",
+    "src/deep.hpp": "inline constexpr int internal = 4;\n",
+    "src/front.cpp": "// #include \"ignored.hpp\"\n#include <example.hpp>\nint main() { return number(); }\n",
+    "include/example.hpp": "int number();\n",
+    "src/ignored.hpp": "inline constexpr int ignored = 7;\n"
+  },
+  "units": ["cpp:core", "cpp:front"],
+  "libraryInputs": ["CMakeLists.txt", "src/deep.hpp", "src/private.hpp"],
+  "executableEdges": [{"unit":"cpp:core","use":"both"}]
+}

@@ -1,5 +1,50 @@
 # Semio Play progress and build speed
 
+
+## Current checkpoint
+
+All five browser WASM packages built and published on the 16 GiB Mac. Puzzle linked in 20.1 seconds with about 2.0 GiB peak RSS. Map tiles, fonts, support and bundling completed. The first serial WASI pass had matched more than 1,600 of its saved Cargo build nodes and no component had staged. The Pages checkout has received no release files.
+
+The full completion time is still unmeasured. The code check found the recorded Forms and XLSX fixes in the frozen sources. Free space briefly fell to 11.1 GiB during a heavy compiler unit and recovered above 15 GiB after briefly reaching 18.9 GiB. The managed snapshot collection dry run found no eligible entries. Native Cargo uses one compilation slot with per-unit memory admission on this host. Independent release and handoff checks ran concurrently. The last fleet check found zero ready and zero idle workers.
+
+The implemented changes include five scoped browser recipes, effective compiler LTO evidence, a lean-first WASI partition, the Flow package carve and canonical dependency-store lease identity. The next speed priorities are verified reuse of published browser packages, a durable compiler measurement ledger with bounded refreshes between stages, and dependency audits that measure the full release graph before package boundaries change. The release still needs cohort verification, export and browser acceptance before the Pages copy.
+
+The first lean pass comprises 3,211 Cargo graph units for 16 roots. The remaining grouped pass has 2,512 units for 31 roots, and 26 isolated passes follow. Shared dependencies and per-profile cache reuse mean these graph totals cannot be summed into a compiler invocation count. Reclaim scans ran under the compiler image target while the build leases protected active units. Compilation continued through those scans. The ownership-based retry analysis is in [Compiler-image reclaim audit](compiler-image-reclaim-audit.md).
+
+Handoff preflight verified the pinned lane can launch and close headless Chromium 156.0.8078.4 with the release GPU flags. The working tree in the Pages repository is clean and the export destination is absent. Once the release publishes, the same lane will run cohort verification, browser acceptance and export in sequence before copying the verified Play files. Fleet status again showed zero ready, 16 working and zero idle workers, so native execution continues.
+
+The running release spans two repository capacity protocol versions. The live wrapper has a 4,096 MB grant and its verified descendant, the frozen build driver, holds a separate 1,904 MB grant. The frozen reader expects version 2 and cannot adopt the wrapper’s version 3 row. Future retries should use a single coherent capacity protocol for the wrapper and build driver, with the frozen source lease still held for the complete invocation. The active build continues under the existing reservations.
+
+A disk planning check found 714 units common to all 16 lean roots and 1,751 units reachable from a single root each. Searching the actual graph’s two-way splits by the largest group yielded modeled closures of 2,029 and 2,053 units, with 871 units shared between groups. The smaller group is FEM and the four Norm roots, and the other group is the rest. This offers a concrete experiment if the full lean pass exceeds the storage floor. Separate Cargo invocations can change feature resolution and footprint, so this is a graph bound, not a byte forecast. A clean solution would validate both independently resolved graphs, price retained and scratch bytes from compiler receipts, preserve reusable dependency units, and stage and evict completed products before admitting the next pass.
+
+At the roughly 17-minute mark of the first component pass, Cargo had reported 523 completed artifact records. A straight-line projection at that rate puts this pass on the order of another 90 minutes. Build-script events, cache restoration, final links and post-link staging have different costs, so that is a scale estimate only. No full-release finish time is defensible from this sample. Observed free space was 16.3 GiB on the host and 16.6 GiB inside the compiler image. Idle-image reclaim figures are conditional on acquiring exclusive owner leases.
+
+The managed source-snapshot reclamation dry run found zero eligible entries and kept the active snapshot owner (PID 24532). The dependency image showed about 6.1 GiB of potential idle compaction, but the ledger alone cannot prove its owners are idle. Future low-memory builds should use capacity-controlled concurrency that admits multiple small compiler units only when the current per-unit memory estimates and storage reservations fit. Measure one-, two- and three-slot runs against the same captured WASI graph before increasing this host’s default.
+
+The next grouped pass has 31 thin-LTO roots. The broker forecasts a cold 6 GiB final link when it has fewer than three matching WASI target/profile observations, plus about 2.4 GiB of physical headroom. The shared ledger has no matching WASI final-link rows, and the active driver read its history at startup. Browser measurements have different target keys. The regular pass is a concrete later capacity risk. A measured fix should establish whether its actual links fit, then either add correct same-profile observations and freshness handling or define a lean recipe for the roots that require one.
+
+In the first 19.7 minutes of the lean pass, the broker marked 406 of 592 samples frozen for new admissions. A compiler was running in 443 samples, and no queued admission appeared in those samples. This flag gates new admissions and permits already running work to continue. Sampled compiler RSS peaked at 1,267 MiB and median host CPU utilization was 38.3%. These measurements support investigating a coherent single grant and sizing small-unit concurrency before using idle cores. They do not establish that adding jobs would shorten the current build under this grant.
+
+The frozen source contains the documented Forms snapshot trait and count repairs and the updated XLSX worksheet authority and validator API. Those earlier missing-symbol failures appear addressed in source. Neither crate has fresh compile proof yet. The release heartbeat still sometimes shows the completed source-inventory phase because the repository door reads process-local profile state and the native driver emits its own child activity. A durable progress fix would relay structured native phase and counters through the repository owner command so the door and API show the current WASI pass. Verify child-to-parent propagation, interleaved phase updates, and language output.
+
+Across all 28 saved WASI graphs, there are 26,792 graph records and 5,782 distinct modeled recipes using package identity, target and kind, mode, platform, features and the full Cargo profile. The 26 isolated passes add only 76 such identities beyond the two grouped graphs. That is an upper bound on package-level reuse opportunities, since input and toolchain digests can still distinguish artifacts. Protecting verified shared units across passes has more potential than treating isolated package counts as 26 cold builds.
+
+The release planner now supports optional schema-authored primary groups, so each configured group can obtain its own admitted Cargo graph and provenance path. Four focused planner tests passed with 20 assertions, covering host-native paths, authoritative and projected inventories, and stable names under filtering. Play has no configured group and the active frozen run did not change. Actual subset graph resolution, disk reclamation and release provenance still need a native integration check before Play uses the capability. [WASI split contingency](wasi-split-contingency.md)
+
+The lean graph contains 33 test- or fixture-named targets. The LAS targets are a concrete example of why naming is insufficient for a carve: the artifact façade exposes binary, text, import/export, SQLite and editor APIs through those crates, and five component roots reach the production edge. Moving actual fixtures behind tests requires examining the exported APIs and callers, then proving that the combined cohort graph shrinks.
+
+The December 4 sample put the first WASI pass at about 84 minutes and 1,343 Cargo artifact records. A straight-line estimate implies about two more hours for that pass alone, with larger crates and final links still able to move the estimate substantially. The next 31-root pass and downstream staging make the rest of the full release a multi-hour path under current local conditions. It remains possible that memory admission causes a retry. The small actual Cargo graph fixture is ready, but the normal host capacity gate deferred even its tool query under pressure, so its independent compiler check is still pending. [Small Cargo graph integration](small-unit-graph-integration.md)
+
+The heaviest measured lean WASI compiler invocation is the Energy model snapshot library. It finished at 4,693 MiB peak RSS, 262.4 seconds wall time and 235.7 seconds of reported compiler CPU, and emitted 293.8 MiB. The bounded candidate is a separate state crate that carries its own state/diff derives and preserves the snapshot façade’s public type paths. Profiling and an identical-recipe before/after build are needed before attributing the peak to that subtree or estimating the savings. Five Stdio member crates also repeat a large typed macro expansion. The proposed cut is shared type-independent state-machine code behind the existing erased interfaces, measured one member at a time. [Energy snapshot peak](energy-snapshot-peak.md) [Stdio member expansion](member-expansion-audit.md)
+
+Matching Cargo artifact metadata to the saved graph showed over 1,550 distinct build nodes. Playbook and Sourcing were the nearest roots by outstanding dependency count at nine and eleven nodes, including their links. Cargo’s scheduling order and expensive links can delay them, and serial mode can defer staging until the pass finishes. Host and compiler image free space both recovered to 18.9 GiB while the active profile and graph remained in place. The source of all recovered blocks was not established.
+
+The pinned repository door’s read-only capacity probe successfully read the shared ledger in its own version 2 protocol. It recognized the child driver’s row and treated the live wrapper’s version 3 grant as foreign. On a retry, the candidate is to issue the outer grant through the same pinned door while still acquiring the source snapshot lease in the runner. The read-only route is verified. Nested grant inheritance under a real next invocation remains to be checked.
+
+The critical-path audit traced the current WASI graph barrier to the Stdio catalog, canvas assets, five browser lanes, map and bundle. The catalog is a proved generated input to GIS, Stdio and VCS. A separate schema-owned planning prerequisite list could admit and forecast these graphs before long asset jobs, while preserving the original execution barrier. That change requires proving that overlapping writers cannot affect admitted source, generated inputs or Cargo configuration and maintaining serial fallback and cancellation. [Native planning critical path](📊️native-planning-critical-path-2026-12-04.md)
+
+## Earlier checkpoints
+
 Checkpoint at 12:47 UTC on December 2, 2026.
 
 ## Release progress and estimated completion
@@ -46,3 +91,425 @@ The larger retry was initially held at admission. I verified that the idle Git f
 ## Update after the prerequisite jobs finished
 
 The 4,096 MB attempt completed Puzzle and all other prerequisite jobs. The actual release passed the earlier font lease failure. The first component build was then refused by host disk admission, which needed 33.28 GiB including its reserve and found 18.68 GiB. Guarded cleanup has since brought free disk to 35.10 GiB, and the next release attempt is queued. A further development-speed priority is a read-only disk feasibility check before costly engine preparation, followed by a fresh reservation check before components. A lower-disk build mode would need to account for retained stage outputs and publication scratch, because serializing Cargo alone would leave other writes overlapping. [Component disk admission](component-disk-admission.md)
+
+The later live probe found a concrete accounting defect. APFS capped the mounted Rust image’s reported free blocks to the host’s free space, which made `statfs` overstate used bytes and suppress legitimate backing credit. The driver now uses the repository’s actual APFS occupied-byte reader and keeps the existing percentage caps and host reserve. Its focused tests passed. The patched frozen retry is running as `wXsRIHw`. [APFS measurement and admission tests](component-disk-admission.md)
+
+
+## Serial storage admission and release retry
+
+The replay used the 27 captured graphs covering all 73 components. The same positive p95 size history reproduced a 95.41 GiB whole-build plan, with a 23.64 GiB largest batch. Switching to positive-only medians still left a 74.60 GiB plan. Treating every zero observation as a representative write would have brought the estimate down to 0.49 GiB and is unsafe.
+
+The Play release declaration now explicitly permits a serial fallback. The driver tries the current full-plan calculation and reclaim first. It permits serial operation only when physical host availability covers the largest planned batch and reserve, and keeps normal per-pass storage admission. It finishes Cargo, then stages raw outputs and drains provenance and reclaim before another pass. Component stage groups run after the release provenance seal. The fallback stays disabled for consumers retaining compilation bytes and when stage prerequisites require other components. Standard pipelines retain their original admission rules.
+
+The disk decision tests passed 12 tests and 81 assertions, including the independent SQLite oracle. The upfront driver tests passed 3 tests and 20 assertions. An aggregate retry against the reviewed frozen snapshot is queued for a 4 GiB admission grant. The last direct measurement was 35.90 GiB free on the host. The next verification point is the first admitted Cargo pass, followed by observed per-pass reclaim and provenance. The retry has no completion time until it establishes real per-pass progress.
+
+
+The release retry received its 4 GiB grant and began planning after verifying the six frozen source changes by digest. The broader streaming suite failed while creating its temporary 64 MiB Case-sensitive APFS image, before any Cargo calls. An isolated image creation with the same flags succeeded, so the failure is still under investigation. The deployment checkout was clean on `⛳️wip` at the last check.
+
+
+### Improve storage forecasts and scratch lifetimes
+
+Persist attributable high-water marks by toolchain, profile, target and compiler output. Distinguish an observed zero-byte write from cache reuse, an unobserved write and a reclaimed output. Record actual allocated blocks and reflink behavior alongside logical artifact size. Model pass writes, staged WASM, deferred transform scratch, retained Products and reclaimable output as separate lifetimes. Apply the same partition accounting to upfront planning, per-pass admission and cache collection. Benchmark a tight-disk release, a warm rebuild and cancellation after a raw stage, and track forecast error, completed passes retained on retry and time to the first actionable refusal.
+
+
+The admitted build entered native generation `wMRgPuY`, with 27 pass declarations, 73 components and 14 jobs. It received two local compiler slots. The fleet reported zero available slots, so the registered tool is executing locally. The serial storage fallback still needs to be selected by the actual observed disk gate.
+
+
+### Memory pressure interrupted the retry
+
+Generation `wMRgPuY` stopped in Flow before reaching component storage admission. The warden cancelled the `semio_ui_contract_presentation` rustc unit at 406 MiB within a 3,007 MiB grant. At the same time the automatic TypeScript checker was cancelled at 2,253 MiB against a 768 MiB grant, and observed swap-out reached 201.37 MiB/s under critical pressure. A subsequent TypeScript attempt reached 3,046 MiB on the same 768 MiB reservation. These are host scheduling failures. The previous Flow build had finished, and the same frozen source and storage patches remain available. I stopped only the diagnostic replan of the completed failed Play invocation and left competing workflows under their normal controls.
+
+
+The edit-health repair is in the shared source. Its TypeScript lane now requests 3,600 MiB, the existing reviewed fleet typecheck bound, and an unavailable grant returns the existing unchecked result before starting the process. The focused case passed the SQLite oracle and the lightweight suite passed. A live replica that already loaded the old implementation still uses that copy until normal handover. I did not interrupt the replication process. The next Play attempt is in the machine-wide admission queue with normal safeguards enabled. [Typecheck capacity repair](edit-health-typecheck-capacity.md)
+
+
+A read-only check fed the actual admission function the replay's rounded 95.41 GiB total plan and 23.64 GiB largest batch against the current 34.58 GiB host measurement and 2 GiB reserve. Strict admission returned `refused`, and the Play opt-in returned `serial-passes`. This checks the gate against observed host capacity. The aggregate still needs to exercise raw staging, per-pass reclaim and the provenance seal.
+
+
+After about 19 minutes of queueing, host availability rose to 7,645 MiB and the retry received its 4,096 MiB grant. It verified the same frozen overlays and started graph planning. A read-only audit found no supported smaller start when the queue had zero or negative spare memory, so the retry kept its place and neither relaxed the resource floor nor interrupted the other workflow.
+
+
+### Recover an individual prerequisite after a verified host interruption
+
+Use the compiler broker and warden terminal record to distinguish a host cancellation from ordinary Cargo exit 1, which wraps a compiler's 143 exit in the Flow case. After the failed attempt's leases and children settle, retry only that idempotent prerequisite under a fresh capacity check and the original source witness. Keep retry time and attempt count bounded by the original caller budget. Preserve deterministic failures immediately. A regression fixture should cancel a within-grant compiler under simulated host pressure, simulate a real compiler diagnostic, and check that only the interrupted case retries. Record recovered work, capacity wait time, and final diagnostics separately.
+
+
+The current attempt is native generation `wyrnzc6` from source digest `7a9bad44205876a3d1f9d794804a91f28825fafd760be26202ee719a3451691d`. The five framework overlays match their reviewed digests in the compiler source snapshot. The Play target descriptor is read before that compiler capture and matches its reviewed digest in the retained outer snapshot. The driver reports 14 prereq jobs, 27 passes and 73 component builds, with two granted local compiler slots and zero fleet slots. Flow is running again.
+
+
+Flow's guarded retry completed its release package and the driver moved to Surface. This recovered the previously interrupted prerequisite without changing resource limits. The component stage roster remains pending until the prerequisite jobs finish and the storage gate runs.
+
+
+### Disk headroom before the component passes
+
+During Puzzle, current host availability fell to 17.68 GiB. Replaying all 27 captured graphs at that budget split the positive-p95 plan into 58 batches, with a 15.43 GiB largest batch. The full forecast stayed at 95.41 GiB. The smaller serial batches fit the measured disk and 2 GiB reserve with only a small margin. The normal cache collector found the outer snapshot in use and proposed zero removals. The native source owner separately verified and retired the superseded capture `9a903b520ff9`, which had no live holder. Its immediate measurement rose from 15.88 to 17.99 GiB. The active capture `7a9bad442058` and the outer pinned checkout were retained.
+
+
+Puzzle's final `semio_hub_puzzle` compiler started. The warden cancelled an unrelated graph slice worker at 5,173 MiB against a 3,999 MiB grant under critical pressure while the release remained active. I verified the idle Semio Git file-monitor daemon's PID, listening socket and lack of connected clients before stopping only that daemon. The source checkout, index and running workflows were preserved. A later disk sample showed 14.93 GiB physical free. The same positive-p95 replay at that level split to 69 batches and rounded the largest to 12.94 GiB. Live admission is still sensitive to small changes around the 2 GiB floor.
+
+
+The final `semio_hub_puzzle_component` unit asked for 3,420 MiB of growth to reach a 7,516 MiB compiler grant. Its first growth request timed out after 15 minutes. The driver issued another request inside the same aggregate run and retained preceding outputs. The next request initially measured 715 MiB short of the additional grant. A read-only recovery audit confirmed that the prior successful Puzzle package has a recorded publication path and a persisted file roster, while its live capture proof and exact source-to-byte binding are unavailable after the preceding aggregate ended. It cannot serve as a verified substitute for the current prerequisite.
+
+
+The current browser Puzzle recipe uses release WebAssembly with `opt-level=s`, 16 codegen units and ThinLTO. The existing lean composition rule applies to a different target and producer role, and its use here would change the release recipe. The successful earlier unit recorded a 6,536 MiB peak, which explains the safety-adjusted 7,516 MiB request. The browser package lane also deliberately runs without the compiled-unit cache. A fleet status check found one ready worker with about 3,888 MiB free, no idle workers and an unreachable remote execution endpoint. Local execution is the supported path while those conditions hold.
+
+
+The second memory-growth request succeeded after 421 seconds. The final unit now has a 7,516 MiB grant through normal admission. The current attempt preserved the same source and release optimization profile throughout the wait.
+
+
+Puzzle's final compiler and WebAssembly packaging completed, followed by browser support, fonts and the Vite bundle. All 14 prerequisite job logs completed in generation `wyrnzc6`. The process is capturing the component Cargo graphs for the storage decision, with zero component builds staged yet.
+
+
+### Component memory forecast and next retry
+
+Generation `wyrnzc6` passed the storage decision and finished all 14 prerequisite jobs. It stopped before starting any component because its first local pass requested 16,344 MiB on a 16 GiB host. The forecast used a two-slot native jobserver despite the requested Cargo limit of one job. Its cold pool also used seven `wasm32-unknown-unknown` browser-engine measurements for unseen `wasm32-wasip2` builds. The saved first Cargo graph contains 4,111 units and 47 component roots. Replaying the corrected forecast gives 6,144 MiB for one compiler slot and 12,288 MiB for two, before the driver baseline and other reservation overhead.
+
+The native jobserver now honors a positive `CARGO_BUILD_JOBS` limit in both the issued slots and the memory forecast. Both pass and compiler-unit forecasts now scope cold history by target. For Play's serial opt-in, an effective single local slot and an authenticated compiler growth port let the same broker admit each unit in a single Cargo pass at a time. Prerequisite completion, the disk floor, the raw staging and reclaim barriers, artifact custody, and the final seal are still required. Other drivers retain their whole-pass reservation route. The target-aware pass and broker tests passed, including their independent SQLite oracles, and the jobserver limit test passed 11 assertions.
+
+A new aggregate attempt is queued with the corrected build options and a 4,096 MiB starting grant. No current release artifacts have been copied to the Pages checkout. The previous guarded attempt took about three hours through the prerequisite jobs. The component stage duration is still unmeasured.
+
+
+### Move definitive resource planning ahead of expensive packaging
+
+Declare which generated inputs are required to capture the component Cargo graphs and which jobs feed only the site bundle or final publication. Run the lightweight input producers first, then calculate both component storage and achievable single-unit memory before starting the heavy browser engines. Use the same graph witness and slot count during execution. Allow independent preparation to overlap only after it has a real grant. Track elapsed time to first resource decision and wasted compiler minutes when the final release cannot fit. This run spent roughly three hours on prerequisites before discovering the first component memory mismatch.
+
+
+The new retry received 4,096 MiB and started generation `wPWbUSV` from source digest `30d7bfe8973ebd36e4aeafb8177b418529fa712842ae013ce434758d18982e7b`. The two-slot compiler capacity offer was capped to one actual local jobserver slot by the requested Cargo limit. Native transpiler compilation began. An independent static review traced prerequisite completion, release of the pass slot, raw staging, provenance, reclaim and deferred stages in that order. The current build is the first runtime check of these combined changes.
+
+
+## Current status at 5:41 p.m. Pacific on December 2
+
+### Progress
+
+The current release is running locally in generation `wPWbUSV`. Six of 14 prerequisite jobs finished, including the native transpiler, descriptor tool, font assets and Flow. Surface compiled its dependencies and is waiting for its final Rust crate to receive 2,048 MiB more memory, for a 6,144 MiB grant. The remaining major browser jobs are Editor, Graph and Puzzle. The retry has logged 1,253 compiled units and 272 reused units. It has yet to stage its first component. The deployment checkout was verified clean on `⛳️wip`.
+
+### Expected finish and remaining work
+
+The previous completed prerequisite phase took about three hours. At 41 minutes of this run, a comparable pace would put the next component admission checkpoint around 8 p.m. Pacific on December 2. That estimate covers the prerequisite phase only and depends on host memory becoming available. There is no reliable full-release ETA until the serial component passes have run and measured their compile, staging and reclaim times. Once the release publishes its matching manifests, I will verify the cohort, run browser acceptance and copy the verified Play files into the Pages checkout for your commit and push.
+
+### Problems fixed
+
+The earlier attempts exposed Rust compilation and package custody errors, APFS free-space accounting, an automatic TypeScript check that exceeded its reservation, and the 16,344 MiB component pass estimate. The current build includes the compiler and package fixes, the occupied-byte APFS calculation, the one-slot Cargo jobserver and the target-scoped planner and compiler forecasts. The edit-health reservation was fixed in shared source and needs normal service handover where old code is still loaded. The latest one-slot and target-scope tests passed. The complete serial component path is still unverified in a live release.
+
+### Resources and anticipated bottlenecks
+
+Terra agents handled independent implementation, read-only replay, test audits and custody review. The build has a 4,096 MiB baseline with genuine growth requests and one effective Cargo compiler slot. At the latest sample the 16 GiB machine reported about 2.7 GiB available with the guard active, while a separate graph planner held about 6.7 GiB. Free host disk was 20.25 GiB. The fleet had no suitable idle worker, and the remote execution endpoint did not pass its capabilities probe. Additional local compiler concurrency would increase contention under these measurements. The next risks are admission for Surface and Puzzle, then storage and host memory for the first WASI batch and its final units.
+
+### Long-term changes in order of impact
+
+1. **Make a release resumable from verified output.** Give each prerequisite and component pass a durable result keyed by source closure, lockfiles, toolchain, profile and upstream digests. Validate content and custody before restoring it. This would prevent repeating three hours of successful prerequisite work after a component admission refusal.
+2. **Move definitive planning earlier.** Separate lightweight generators needed to capture the Cargo graphs from browser engines needed for the final bundle. Measure both disk and feasible unit memory before launching the expensive stages. Use those same authenticated plans, slot counts and tool identities during execution.
+3. **Make expensive native units first-class scheduler work.** Keep measured memory by target and profile, reserve for the few high-memory final links, and place them on workers that pass a capacity and storage preflight. Use the same lease and cancellation contracts locally and remotely. Surface the binding reason and next admission checkpoint for every wait.
+4. **Give edit loops narrow supported entry points.** Build and test the changed plugin, runtime slice or UI bundle directly. Keep full release assembly and browser acceptance as separate promotion gates. Extend the existing graph-derived test and typecheck entry points instead of starting the whole runtime for small edits.
+5. **Account for storage by lifetime.** Distinguish observed output, cache hits, reclaimed files and missing measurements. Track APFS allocated blocks, raw WASM, transform scratch and retained assets separately. Reuse an accurate reclaim result until the releasable set or available capacity changes.
+
+
+At 6:13 p.m. Pacific, Surface, Editor and Graph had completed and Puzzle was running. The host measured 21.42 GiB free. Using the last run's Puzzle duration puts the component checkpoint closer to 8:30 p.m. Pacific, subject to the final unit's memory admission. A release completion estimate still requires actual component throughput.
+
+### Retry after interruption
+
+The interrupted invocation stopped during Puzzle, before producing a native report or a Pages cohort. A warm retry now uses a saved launcher that verifies the frozen driver, compiler admission and Play declaration by digest before starting. The standard capacity gate is holding the 4,096 MiB request behind the existing graph planner. The deployment checkout still has no new release files.
+
+The warm retry cleared the queue and entered native generation `wJAm9Au` with 14 prerequisite jobs, 27 passes and 73 component builds. A fresh fleet check found no worker with verified headroom for this release. The saved frozen launcher also accepts the existing verification, export and browser acceptance targets, keeping post-build operations on the same retained source and writing the verified export into the Semio checkout.
+
+In generation `wJAm9Au`, Flow and Surface completed and Editor started. The live retry recorded 1,340 compiled units and 457 reuses at that transition. The release manifest and export are still pending. The deployment copy fixture passed five checks on this host.
+
+Generation `wJAm9Au` completed Editor and Graph, then started Puzzle. At that handoff the live native build recorded 2,429 compiled units and 1,056 reuses. The release has not reached serial component admission or produced an export.
+
+Puzzle continued in `wJAm9Au` through the document and graphics dependencies. At the 72-minute native checkpoint, the live build reported 3,487 compiled units, 2,433 reuses and 26.50 GiB free on the host. The next meaningful checkpoint remains Puzzle’s final unit and the actual component admission decision.
+
+### Native-only retry after Puzzle cancellation
+
+Generation `wJAm9Au` finished Flow, Surface, Editor and Graph, then lost Puzzle's final browser unit after remote placement failed. The cache wrapper entered the `final-beyond-host` local-alone path. That path omits the broker headroom probe before obtaining the local compiler slot. This run logged no grant growth for Puzzle's final unit. The host guard cancelled it at 4,908 MiB against a 3,848 MiB grant under critical pressure and 338.35 MiB/s swap-out. The earlier successful run requested and obtained 7,516 MiB plus process overhead. The selected native-only retry uses the same pinned source, toolchain and optimization profile and skips remote compilation placement while retaining standard memory admission. The failed invocation's diagnostic replan was stopped after its terminal build failure. No export or deployment copy has occurred.
+
+An independent code review confirmed the wrapper bypasses only the advisory headroom probe on that fallback path. The downstream Rust scheduler makes its own admission decision when broker identity and parsed unit facts are available. The production process was gone before its environment could be inspected, so the exact cause of the missing growth remains unconfirmed. The native-only run removes the observed remote-to-local branch and will show whether the final unit uses the broker again. The local-release launcher now explicitly selects that mode because fleet placement failed in the preceding run.
+
+The native-only retry received its 4,096 MiB baseline and entered generation `wq1MLey`. The native transpiler completed and Flow started. A read-only process check confirmed that a live Flow compiler unit was running through `semio-build-scheduler` with the build broker and the `flow-wasm` pass identity present under native-only mode. The same check is ready for Puzzle's final unit. The live export is still absent.
+
+Native-only generation `wq1MLey` completed Flow and started Surface. The `repoPlaywrightBrowsersPath` resolver also confirmed Chromium and Chromium headless shell revision 1248 in the shared browser cache for the later acceptance test. No release export has been produced yet.
+
+Surface, Editor and Graph completed in native-only generation `wq1MLey`. Puzzle started at about 49 native-driver minutes with 29.93 GiB physical host free. An unrelated live source revision prevented one status command from loading; the read-only status probe was rerun through the retained repository tooling and confirmed the release process remained active.
+At the 65-minute native checkpoint, Puzzle was still compiling with 3,038 units compiled, 1,394 reused and 29.69 GiB host disk free. No components or Pages files had been staged. The saved launcher now resolves the source and export root from the ticket location, so post-build verification can run through the retained tooling even when concurrent edits disrupt the live entry point.
+
+Puzzle’s final `semio_hub_puzzle_component` crate started in the native-only run. A read-only process audit confirmed the actual Rust process and its scheduler both had the broker connection and `puzzle-wasm` identity. The compiler recorded six minutes of CPU time after seven and a half minutes elapsed. No release export exists, and the next gates are Puzzle packaging and first component admission. The host had 18.70 GiB free at the 142-minute checkpoint.
+
+Puzzle’s final Rust crate finished in native-only generation `wq1MLey`. The support and Vite bundle targets completed and the aggregate moved into component planning with all 14 prerequisites complete. The last native sample showed 3,884 compiled units, 1,425 reuses, 30.61 GiB free and 0 of 73 components staged. The Pages repository still has no new release files.
+
+The serial component mode activated in `wq1MLey`. The first seven-component WASI batch `release-00-b0` started under the real single Cargo slot and per-unit memory admission. It was estimated to write 28,160 MiB against 29,299 MiB above the disk reserve at admission. Four other batches from the original release-00 pass also have disk estimates. These are forecasts and the first pass has no measured build duration yet. Verified release export, browser acceptance and the Pages copy are still pending.
+
+At 00:10:43 Pacific on December 3, the host warden cancelled Cargo for the first WASI batch after 54 minutes of compilation. Cargo held 1,466 MiB within its 4,096 MiB reservation. The same pressure tick suspended a 6,882 MiB resident slice worker. The host reported critical pressure and 446.04 MiB/s swap-out. The build had compiled 4,961 units across 14 completed prerequisite jobs and the first pass, which linked zero components. The serial compiler path did run and no source compiler error was emitted. No files have been copied to the Pages checkout. The next retry will request a larger initial grant so competing work can be deferred by normal admission. That cannot prevent cancellation under a separate severe host pressure event.
+
+A 6,144 MiB warm retry is queued through the normal live capacity entry point. The first launch through the retained checkout timed out acquiring its scheduler lock, so it was rerun through the live checkout using the same digest-verified source launcher. The live queue initially measured 5,719 MiB reachable even if the running managed jobs finished. I stopped an idle restartable Git file monitor after verifying its Semio socket and lack of an active named client. No tracked files or Git index changed. The previous failure artifacts were retained for diagnosis. A warm rerun uses the shared compiler cache and still schedules prerequisite jobs, so its recovery time depends on exact cache reuse.
+
+Independent review found that the graph service’s current run-alone contract permits a minimal graph slice to start below its measured peak and grow under observation. Host logs confirm that this mode has occurred here, with insufficient process identity to connect it to the worker in this incident. Changing the contract requires coordinated updates to admission, schema, localized output, the fixture and its independent oracle. It was added to the long-term capacity work. Known high-memory run-alone plans should acquire their measured footprint up front and remain cancellable while queued. Release builds should also recover from a typed host cancellation at a safe batch boundary without rerunning verified prerequisite outputs.
+
+The 6,144 MiB retry was admitted and entered native generation `wBTHgRm` with 27 passes, 73 components and 14 prerequisite jobs. The runtime confirmed `CARGO_BUILD_JOBS=1` limited its four offered slots to a single actual local compiler slot. Fresh fleet status reported six ready, eight working and zero idle workers. The deployment checkout was last verified clean on `⛳️wip`. A full-release completion time remains unknown because the previous build was cancelled before linking its first WASI component.
+
+A separate cache review compared the actual Flow logs from `wq1MLey` and `wBTHgRm`. Each browser WASM prerequisite creates a new Cargo lane and a temporary `wasm-cargo-*` target that it deletes on exit. Neither Flow lane showed authenticated unit-cache events. This explains the cold Flow retry despite the aggregate’s warm setting. A durable speed fix is to give browser WASM prerequisites verified cross-lane cache admission or persistent build custody keyed to exact source, toolchain and upstream contents before relying on resume timing.
+
+In `wBTHgRm`, Flow completed and Surface began. The latest 31.7-minute native checkpoint recorded 1,100 compiled units, 102 reuses and 22.76 GiB free. No WASI components have been staged in this retry and no release export has been produced.
+
+Flow, Surface, Editor and Graph have completed in the 6,144 MiB retry. Puzzle was actively compiling at the 59-minute native checkpoint, with 2,557 units compiled, 1,398 reused and 22.81 GiB free. First WASI batch link and stage remain the next release checkpoint after the prerequisites. No reliable full-release ETA is available yet.
+
+At the 74-minute checkpoint, the current retry was still compiling Puzzle and had completed 3,014 Rust units with 1,398 reuses. A repeat of the most recent successful prerequisite phase would put first WASI admission about 75 minutes after this checkpoint, subject to Puzzle memory and disk availability. That estimate covers the next checkpoint. The end-to-end release ETA still needs a measured successful batch and its staging and reclaim times.
+
+Puzzle’s final Rust crate reached the scheduler in `wBTHgRm`. Its estimate is 7,481 MiB, and the broker is asking for 1,337 MiB beyond the 6,144 MiB reservation with a 15-minute bound. Process inspection confirmed the pass identity and broker in the scheduler. At 145.7 native minutes the run had 3,885 units compiled, 1,429 reused and 16.49 GiB free disk. Disk will be measured again after browser packaging retires its build target. No files have been copied to the Pages checkout.
+
+Puzzle’s reservation grew to 8,364 MiB and the crate compiled successfully. All 14 prerequisite jobs completed in `wBTHgRm`. Serial WASI compilation began again. Of 27,062 MiB forecast for the first 18-component batch, 3,198 MiB was already present from earlier compilation, leaving 23,865 MiB to write against 27,744 MiB above reserve. Repartitioning selected a different batch from the previous seven-component attempt. The 165.7-minute checkpoint showed 4,010 compiled units, 1,429 reuses, 28.82 GiB physical host free and zero staged components. The final export and Pages copy remain pending.
+
+The active first batch selects 18 roots. Replaying those exact roots against the captured Cargo graph gives 2,472 dependency-closure units across 2,264 packages. At the 193-minute native checkpoint, the first-batch Cargo log had emitted 867 compiler-artifact events and zero final component artifacts. Those events and graph units measure different things and do not support a reliable percentage or finish time. Host free disk was 23.55 GiB and the process was still compiling.
+
+The 6,144 MiB retry passed the previous first-batch cancellation point in elapsed time and total compiler volume. At 229.3 native minutes, the active batch had been compiling for about 65 minutes. The release recorded 5,073 compiled units overall, 1,468 reuses, 18.18 GiB host disk free and zero WASI components staged. The first-batch and verified export completion times remain unknown.
+
+### Separate production mounts from test and fixture crates
+
+The active WASI batch includes Animate. Its graph reaches `semio-hub-animate-component` → `semio-hub-animate` → `semio-s-artifact-stdio-pdf` → `semio-s-artifact-stdio-pdf-tests-2`. The current Cargo log confirms the last crate compiled for production `wasm32-wasip2`. Despite its location, it supplies actual PDF import deserializers, editor pages and windows. Move those production mounts to domain-owned crates while preserving their plugin exports and behavior. Then measure and isolate the genuinely test-only closure. Set a graph check to keep fixtures off the release path after that split.
+
+
+## December 3 progress and next checkpoint
+
+### Progress
+
+The current local retry finished all 14 prerequisite jobs and entered its first 18-component WASI batch. At 273.8 native minutes it reported 5,762 compiled units, 1,472 reuses, 15.81 GiB free disk and zero of 73 components staged. The retained build reported three compile errors in XLSX base mutations and two in the Forms snapshot crate. Cargo was still running independent units after those failures. No verified export or deployment copy exists.
+
+### Expected finish
+
+There is no reliable finish time. The failed crates need a coherent refreshed source capture and targeted compilation before another aggregate release. Even with the prerequisites finished in the current run, no attempt has completed a full WASI batch. Once a release passes all component, provenance and browser gates, the Pages copy can proceed immediately. The checkout has no new release files to commit now.
+
+### Problems fixed and remaining risks
+
+Earlier changes got browser WASM packaging working and corrected the jobserver limit, WASI memory estimates, APFS accounting and release admission. The latest retry started with 6,144 MiB and Puzzle successfully grew to 8,364 MiB. An earlier first batch was terminated in a host-wide memory emergency. This attempt passed that point and exposed actual Rust source failures. The live XLSX API already contains all three missing symbols. Its source and manifest changes are substantial, so copying just a few files into the older release capture would create a mixed interface. The live Forms fixes correct the stale trait qualifier and preserve the validated SQLite counts outside preflight. Those changes are being checked and are absent from the running capture.
+
+### Resources in use
+
+The active build uses one local compiler slot under a 6,144 MiB reservation. The 12-core, 16 GiB host had 4,968 MiB available, 2,245 MiB of swap in use and low current swap-out at the latest sample. Extra compiler slots would compete for memory during final links. Independent Terra agents traced host cancellation, the XLSX closure, Forms corrections, and refresh options in parallel. The last fleet check found zero idle workers, so compilation is local.
+
+### Long-term changes
+
+Prioritize verified prerequisite reuse, early target-specific compile checks and definitive resource planning before costly browser packaging. Require enough host capacity for a graph worker’s known peak before it starts a run-alone load. Make emergency cancellations resumable at an authenticated batch boundary. Give browser WASM prerequisite compiles a persistent, validated cache across runs. Keep testing and fixture closures out of shipped component dependencies once their production mount code has separate ownership.
+
+
+I preserved the five actual Cargo diagnostics from `wBTHgRm` and stopped its owned launcher after confirming the old source could not produce a verified cohort. That freed the 6,144 MiB reservation for the follow-up work. I queued a new source capture in a separate retained location so the old evidence and leases stay intact. The Forms check is capacity-managed. The live Play descriptor retains serial fallback, and the live driver adds newer admission and disk safeguards, so the refreshed build will use those exact captured sources rather than copy selected XLSX files into the older tree.
+
+A new source capture completed in two rounds with 182,891 files and digest `sha256:8062ee4de50a1533ee48639a99a875db42fed24c876142eb1f36d21bc4b0e53e`. The refreshed build is queued under a 6,144 MiB reservation with a single compiler slot. Its launcher binds the captured driver, admission module, Play declaration, Cargo lock and repo entry to that capture and will use the same source for verification, export and browser acceptance. The independent Forms and XLSX checks obtained their own grants and are compiling dependencies. No release files have been copied to the Pages checkout.
+
+The independent Forms and XLSX checks were both terminated by the host warden during dependency compilation with exit 137. They stayed within their reservations but did not reach the changed crates, so neither is a passing check. The Forms Cargo ingress reported an automatic `Cargo.lock` writeback and declined a later write because the live file had changed. The refreshed release uses the captured lockfiles and is still queued through the normal 6,144 MiB gate.
+
+The refreshed release passed roughly 36 minutes in the capacity queue. Its request remained below the host’s theoretical reachable capacity at some samples, but actual spare memory was below 6,144 MiB because graph planning and another build were active. The most recent reported spare amount was 3,049 MiB, and the host disk had recovered to 26.85 GiB free. A read-only Git check confirmed the Pages checkout remained clean on `⛳️wip`. Lowering the release reservation to 4,096 MiB still would not start it at this sample and would restore the reservation used in the earlier cancelled WASI batch.
+
+After about 50 minutes, the 6,144 MiB request was still unadmitted. The capacity log showed some windows with about 5,294 MiB actually spare. I replaced the unadmitted request with a 5,120 MiB starting grant on the same captured source to use those windows. The build remains at one compiler slot and keeps the existing broker growth and storage checks. There was no running build to terminate during the reservation change.
+
+The 5,120 MiB request was admitted, and the refreshed invocation began source and dependency setup. It was actively restoring a cached JavaScript dependency payload through the repository’s normal dependency store. At that checkpoint host free disk was 36.14 GiB. The native component driver had not started yet and no verified output existed.
+
+The first refreshed invocation exited 75 before native compilation. The capacity scheduler reported a memory hold-and-wait between the command and a graph plan and preempted the command after 495 seconds under its grant. This was the scheduler’s deadlock recovery, separate from the earlier host-watcher cancellations and Rust source errors. I queued the same captured source and 5,120 MiB request again. Completed dependency cache restores can carry forward through the normal owner-scoped cache; a new release build and export are still pending.
+
+The resumed refreshed run adopted JavaScript dependencies for six scopes through the repository’s fleet cache. The build entry then exhausted six process readmissions while refreshing stale Cargo locks in the capture; it exited 75 again before Rust compilation. This exit was a source-stamp restart limit, distinct from the earlier memory hold-and-wait. I queued a lock-only preflight over the 27 captured extension lockfiles plus the Hub lock so the main build can enter with those lockfiles current. The preflight uses the normal registry and the captured lane’s exclusive ownership. No Pages files have been copied.
+
+The lock-only preflight completed successfully under the captured lane lease. It refreshed seven extension lockfiles and verified 21 others, including the Hub lock, for 28 total. The frozen launcher saved the resulting source anchors, and the same refreshed release was queued again with a 5,120 MiB starting grant and one compiler slot.
+
+A read-only check of the refreshed source confirmed the two Forms snapshot fixes in that capture and the updated XLSX worksheet authority definitions, exports and callers. This verifies source inclusion. The aggregate still needs to compile those crates and pass release verification.
+
+After lock preflight, the 5,120 MiB capacity request exited before launch. The scheduler measured only 4,162 MiB reachable above its safety floor for three minutes. I queued the same lock-ready capture with a 4,096 MiB baseline and one slot, keeping supplemental compiler admission and the normal runtime guards. That baseline previously completed browser prerequisites but does not guarantee survival of later host-wide pressure. No release artifacts or Pages changes exist yet.
+
+A fresh remote-execution capabilities probe still failed with `ERR_HTTP2_STREAM_CANCEL` and supplied no scheduler server status. That evidence supports continuing the compiler locally. The independent JavaScript dependency result cache remains usable, as shown by its six restored scopes.
+
+The lock-ready retry entered native generation `wPcUvvs`. Its first Stdio job called `composition prepare-catalog-definition` from the Stdio Rust package root, whose command surface now exposes contribution and removal checks. The generator lives in the dedicated `🛠️prepare` project. The live Play declaration now points to that directory, and the focused routing regression reproduced the old failure. I applied the same exact one-field change to the captured declaration under its exclusive lease, recorded the source update and refreshed the launcher’s anchor. The next local release is queued. I also checked that all 14 declared script paths exist in the capture; that check does not exercise all their commands.
+
+The focused Stdio preparation routing regression passed in the live tree with 70 assertions. A separate `repo test-file` rerun selected an old source snapshot and repeated the old failure. The captured release declaration was checked directly and its launcher fingerprint updated after the exact route correction, so the active retry does include it.
+
+The existing Play fresh-build fixture now expects the dedicated Stdio preparation root. Its focused Vitest case passed. The captured refresh changed the release declaration used by the active build. The fixture update is in the live test source.
+
+Generation `wVVkJja` started the corrected release with 27 passes, 73 components and 14 prerequisite jobs. `stdio-catalog-definition` completed in the real release, producing 38 definitions and 35 receipts in 29,591 bytes. The compile allocator reported one local compiler slot and zero remote slots. Host physical disk free was approximately 32.6 GiB. Stdio no longer blocks the aggregate, and release verification and Pages copying remain pending.
+
+In generation `wVVkJja`, the corrected Stdio preparation passed. The descriptor emitter then compiled 605 Rust units and staged its binary and artifact manifest. Receipt recording rejected the physical descriptor directory because it lives in the authorized machine-state partition outside the captured checkout. Inspection confirmed that the same directory is accessible through the captured checkout’s existing workspace-relative cache alias and that both paths resolve to the same physical output. The release stopped before browser WASM or component staging. The narrow repair is being tested against that exact mapping and arbitrary-foreign-path rejection.
+
+The artifact receipt repair now uses only the declared checkout partition alias when it resolves to the same already-authorized physical output. It applies to Products-backed publication and Rust-backed Cargo publication while preserving the original foreign-path rejection. The focused test passed seven assertions. Using the exact patched capture with the machine-state environment mapping removed, I observed the surviving descriptor through its workspace-relative receipt entry and read all 4,011 files covering 66,457,840 bytes. The retry retains the separate fixes for Stdio, Forms and XLSX. Both receipt call sites and the new helper are fingerprinted in the capture; the captured Rust publisher’s unrelated scheduler code was preserved. Full publication and browser acceptance remain pending.
+
+The expanded receipt test passed nine assertions across Products and Rust, including selection of the wrong partition. The actual descriptor receipt also verified with zero findings through the existing reader. The diagnostic and test details are in `descriptor-receipt-alias.md`.
+
+Native generation `w3v2SfH` confirmed the receipt repair on the release entry point. The Stdio and descriptor-emitter jobs completed, and native transpiler compilation began. The compiler allocator confirmed one effective local compiler slot and zero remote slots. The pipeline has 14 prerequisites and 73 components. No new release cohort or Pages changes exist yet.
+
+In `w3v2SfH`, Stdio, descriptor publication, native transpiler, font assets and canvas runtime assets completed. Flow compiled its dependencies and reached the final browser link at 922 aggregate compiled units. The final’s cold estimate is 6,144 MiB against an authenticated 4,096 MiB baseline. The live Flow process tree proved that the supervising invocation has phase markers enabled and the reserved compilation children carry the intended phase-marker suppression. The growth port reused the same child environment and returned immediately when its parent-funding call saw that suppression. The log described each immediate refusal as a 15-minute timeout. The checked repair separates an explicitly authenticated growth request from phase reporting. The required grant and measured physical-room checks still apply. No output has reached Pages.
+
+The focused compiler-growth suite passed 11 tests and 51 assertions. It covered funded growth with phase reporting suppressed, cancellation cleanup, independent supplemental bookings, and refusal for missing or mismatched parent grants. I stopped the old owned run after Flow’s compiler progress remained flat in the immediate-refusal loop. The refreshed capture includes only the two tested capacity changes and the normal funding and physical-room checks remain active. The new retry is queued. The immediate parent refusal now has a specific diagnostic, although the broker’s generic timeout text can still appear after it.
+
+Generation `wCNL640` verified the compiler-growth repair on the real Flow stage. At 13.1 native minutes, 1,008 units had compiled and 581 were reused. Flow’s request for a further 2,048 MiB remained pending beyond 60 seconds with real host figures, replacing the earlier immediate-refusal loop. The gate sample reported 4,757 MiB available when the estimated final needed 6,144 MiB. The build remains active and cannot advance that link until capacity and physical-room admission both pass. No component is staged and no verified output exists yet.
+
+The host reported a 2,013 MiB footprint for a detached Semio Git file monitor. I verified the exact checkout socket, sleeping state, zero CPU and no active named client before stopping the restartable monitor. Host available memory rose from 4,656 to 5,887 MiB, and the Flow broker received its supplemental 2,048 MiB grant. No Git index or tracked file was changed by cleanup. The compiler still needs its separate physical-room check.
+
+Flow’s funded grant grew to approximately 6,820 MiB. The funded final remains held by its separate physical-room check. At 20 native minutes, the host had about 6,410 MiB available and the guard required a 2,458 MiB margin alongside the 6,144 MiB estimate. The current component telemetry has no authenticated same-recipe Flow estimate. The earlier smaller measured peak was from a different capture, so the active forecast remains unchanged. Preserve exact recipe and source witnesses with compiler measurements across run retention so fresh admissions can reuse verified observations in future.
+
+At 27.6 native minutes, `wCNL640` was active with 1,008 compiled units, 1,164 reuses and one final compiler unit waiting. Flow’s supplemental grants remained booked. The broker reported 5,731 MiB physical memory available against a 6,144 MiB estimate plus 2,458 MiB of headroom. There were 26.23 GiB free on disk. A fresh fleet worker query timed out, and earlier compiler capability checks remained unreachable. I verified the Pages checkout was still clean on `⛳️wip`. There is no reliable finish time while the measured memory check holds, and no deployment artifact has been staged in Pages. The release process and the goal remain active.
+
+Continuation check: the `wCNL640` shell session and Flow scheduler are still live. The final link has spent about 22 minutes at the physical-memory gate. The latest broker sample reported 5,692 MiB available against a 6,144 MiB estimate and 2,458 MiB margin. The broker bounds each queued request to 45 minutes. A separate read-only review found no supported mid-run fleet handoff and no validated final Flow output to reuse. The release remains active; no export exists.
+
+The Flow final reached the broker’s 45-minute queue limit and was refused without linking. The wrapper submitted the unit again and the retry obtained its supplemental grants. Physical room remained insufficient at 5,403 MiB available against a 6,144 MiB estimate plus 2,458 MiB headroom. A new REAPI capabilities probe again failed with `ERR_HTTP2_STREAM_CANCEL` and had no reachable scheduler. This is the third consecutive goal turn with the same physical-capacity blocker. The build remains in its own retry loop, with no verified export or deployment copy. The goal is blocked pending a host or fleet worker with enough physical room.
+
+After the goal was resumed, the same native `wCNL640` shell session and Flow scheduler were still running. In its second admission attempt, at 93.6 native minutes, Flow had waited about 33 minutes, with 6,026 MiB physically available against the 6,144 MiB estimate and 2,458 MiB headroom. There were no staged components or release export, and the Pages Git checkout was clean. The incomplete fleet report showed zero ready or idle workers among the reported hosts. REAPI capabilities were unreachable again. The unit-cache wrapper is designed to retry refusals until admission or cancellation, so the 45-minute broker bound does not itself terminate the build. No compiler or guard settings were changed after resumption.
+
+Second resumed-turn verification: the local Flow wrapper had already performed its exact-recipe cache lookup before waiting for admission, and the unscoped exact key was absent from the local unit index. The fleet tier skipped lookup because its remote-cache breaker was down. A read-only repo remote-cache status probe using the active wrapper’s endpoint configuration returned unreachable, independent of the remote-execution probe. The second physical-memory request hit the broker’s 45-minute bound and was refused, after which the still-live wrapper queued again. At 105.1 native minutes, zero components had staged and no verified export existed. No obsolete process was established as safe to stop, and no compiler or guard settings changed.
+
+Third resumed-turn verification: the original `wCNL640` shell session remains live. Flow started a third attempt after the second 45-minute refusal and obtained supplemental funding again. Its latest physical gate sample remained below the 8,602 MiB requirement. The host status showed 5,802 MiB available. The fresh fleet report listed zero ready and zero idle workers, and the fresh remote-execution probe still returned `ERR_HTTP2_STREAM_CANCEL` with no reachable scheduler. The Pages checkout is clean on `⛳️wip`. There is no verified release export. The repeated physical-memory blocker and unavailable fleet remain the limiting conditions, so the goal is blocked again. The existing build is still in its retry loop.
+
+
+
+## December 3 progress
+
+**Release and ETA.** The Play release and Pages copy are still pending. The old Flow run stayed at the physical-memory admission check across repeated attempts. I stopped its verified, obsolete process after more than five hours. That run had compiled 1,008 units, but its final link never ran. There is no reliable full-release ETA. The next timing checkpoint is a scoped Flow build using the new profile. Its link and post-processing measurements will inform the full release estimate.
+
+**Fixes and verification.** The new WASI planner regression reproduces the old mixed-profile selection and passes with the fix. The live Play plan still covers 73 components and 14 prerequisite jobs. Sixteen Hub components now get their authored LTO-off policy, 31 Hub components keep the regular profile, and the 26 single-component extension passes retain their selection. The Flow browser component now depends directly on its existing export bridge. Its focused contract and compiler-path limit checks passed. The direct Cargo probe reached capacity admission but failed before compilation because it lacked the managed invocation authority. Validation is moving to the supported browser package target. The broader profile suite had 52 passes and seven failures, including two inventory fixture mismatches and five test-authority failures. An independent audit is checking those failures.
+
+**Resources and anticipated constraints.** The host has 12 logical CPUs, 16 GiB RAM and 28.0 GiB free disk at the latest sample. Parallel agents are working on browser profile selection, test verification and the remaining closure and cache costs. Native compiler phases are limited by physical memory. A prior cold Flow link was estimated at 6,144 MiB plus 2,458 MiB headroom, with around 5.5–6 GiB available. Launching more concurrent linkers would reduce available memory. Fleet execution and remote cache probes failed during the previous run. The next checks are the actual Flow and Puzzle link peaks, export and package compatibility, and disk usage across a fresh WASI cohort.
+
+**Long-term build speed.** Keep the Cargo profile policy at the package boundary and form homogeneous batches so each measured compilation recipe receives the settings it declares. Survey the browser closures for dependencies that sit outside their exported ABI and remove those edges at the owning package. Record link peaks against the exact toolchain, profile and recipe, and use those observations in capacity admission. For warm browser builds, design cache keys from content, lockfile, compiler and build-script inputs, and require source proof for reused outputs. Private target directories currently prevent that reuse safely. A fast plan-and-contract check can run during ordinary changes, while an independently exercised cold release proves that every product assembles and passes browser acceptance.
+
+
+### Verification follow-up
+
+The broader profile run initially exposed stale expected inventories from 21 existing production crates. I checked the package manifests and reconstructed the old hashes by subtracting the exact reviewed additions before updating the 143 affected owner rows. The changed constraints were already authored. The focused inventory, mutation and WASI partition checks passed together. A managed run on the earlier snapshot passed partition and 26 of 27 consumption checks while it still saw the old grouped totals. The clean managed consumption rerun has started.
+
+The WASI storage planner now keys prior predicted writes by the effective compiler history profile and target. The graph identity does not include global LTO, so the nominal release profile could otherwise credit prior lean outputs against a thin build. Cache reclamation still uses conservative liveness. Verifying exact compiler output identity is the next step before reclaiming earlier. The two admission and storage suites passed 27 checks. The browser-owner policy suite passed 48 checks, and the Pages-copy fixture suite passed all five checks. The sibling Pages checkout is clean on `⛳️wip`.
+
+The fresh scoped Flow target is using captured source `925a80d29359` and is in graph planning. Its graph slice received 4,285 MiB. The no-LTO cold bound is about 3 GiB in existing policy, pending actual link and post-processing measurements. An independent full Play capture was started in lane `n` with witnesses for the changed compiler policy, planner, browser ingress, Flow package, and lockfile. It retains the prior snapshot separately.
+
+The dependency audit found 17 candidate edges into the full PDF barrel from the Puzzle WASI closure. Removing all 17 would remove 48 of 1,386 units from an isolated Puzzle WASI build, and zero units from the 47-root WASI graph union. Other release roots keep the PDF closure. This is a package-boundary improvement for targeted builds. The first release-speed investment remains link memory, measured reuse, and authenticated cache keys.
+
+
+The current managed consumption run passed all 27 checks on snapshot `36825cd30c48`. Its report confirms that all 2,253 source files it used still match the live tree. The real Play fresh-build planning and Stdio prerequisite contract also passed in the authored Vitest suite.
+
+Lane `n` captured 183,502 files in 156 seconds over two rounds. Snapshot `06959a184f96` is consistent, and all 13 release witnesses matched both the copied and live files before lock preflight. The lock preflight is running only against the captured inputs.
+
+For future small-host builds, the component-pass broker can reuse the existing exact-input history interface used by artifact admission. The current component path reads a shared profile and crate history with source-size tolerance. Persisting authenticated observations keyed by source, effective compiler recipe, toolchain and machine class can improve warm admission. An exact history record still requires a successful measured compile or separately verified matching cache output. Cold thin-LTO links retain the strict physical guard.
+
+
+### Full release attempt
+
+The lock preflight checked 28 component workspaces and refreshed 14 extension locks in the isolated capture. Hub was current. No live lock was changed by this step. I recorded 29 captured lockfile hashes, including the root lock. The fresh fleet query reported zero ready workers, zero idle workers, and 13 working.
+
+The standalone Flow route answered and verified its graph, then read the live source for task admission and encountered `snapshot-changed: {}`. Its default task grant had also grown beyond the intended one slot. I stopped that owned retry so the full release could take priority through the pinned source path. It had produced no browser artifact or link measurement. The full Play attempt was admitted with one CPU job and a 4,096 MiB reservation. It is starting its graph service with about 27.1 GiB free disk. The Pages checkout remains clean.
+
+A fast, durable improvement is to carry one admitted immutable source generation from repo graph planning through task execution. The scoped route ran tasks in digest mode against the live managed workspace after planning against a captured graph. The task closure loader found a mismatch between the assembled source bytes and their expected digest. The failure does not identify a file change or distinguish source churn from a closure handoff error. Retain an immutable graph generation and tool receipt as task inputs, and report which closure stage lost digest agreement.
+
+
+The full driver restored six JavaScript dependency generations from stored artifacts: root, Mit Bestand, S, Hub, Teaching, and Semio Tech. This confirms dependency artifact reuse while the fleet worker query still showed no ready build worker. The latest sample had about 25.6 GiB free disk. The native release driver and its browser compiler have yet to start. Binding an admitted source capture to authenticated dependency-generation pins would avoid rebinding and repeat extraction when the same generations are already present.
+
+
+The attempt reached a verified project graph, then exited before compilation. During dependency verification the installed inventory directory `0cf02444e98309103694` changed and disappeared between scan and retry. The log reports `ENOENT` (reference `89469df2`) and zero completed binding changes. The same pinned source is now running a retry under the original one-job reservation. A separate agent is tracing dependency generation lifetime and the scan restart. There is still no verified release output.
+
+
+The dependency-store audit confirmed that the live and captured workspaces resolve to the same physical dependency store and lease registry, while their generation pin keys used different checkout paths. The mismatch allows a collector on one alias to miss a reader on the other. The log does not establish which process removed the directory. The proposed repair uses the canonical store identity for shared generation pins and store mutation, and keeps source binding locks tied to the checkout whose links they change. A cross-alias concurrency regression is underway. The current build retry uses the previous captured implementation and is restoring dependencies again.
+
+
+The retry passed the earlier failure point, published 320 dependency bindings with eight changed links, and moved back into graph verification. The physical-store lock repair is now in the shared source. It passed 64 distinct focused checks, including independent process contention across aliases. One real-journal test was skipped. The repair covers direct collection, native selected retirement and explicit cache GC. Older processes keep their captured lease names, so this retry continues with the original lock implementation and is not end-to-end validation of the repair.
+
+
+The full retry completed dependency verification, entered the Semio build target, and captured the driver's source snapshot `51c0c37694fe` (172,876 files, about 1.7 GiB of captured inputs in 31 seconds). The last sample showed about 28 GiB disk free. No current browser link, publishable cohort, or Pages copy has yet been verified.
+
+
+Warm native generation `wSiG8uz` is running with 28 passes, 73 components and 14 jobs. The driver verified that `CARGO_BUILD_JOBS` limits the local jobserver to one compiler slot. The Stdio catalog job completed through the corrected preparation root and recorded 38 definitions and 35 receipts. The describe tool is compiling. The first changed browser link remains unmeasured, so there is no reliable full-release ETA.
+
+
+At 11.2 minutes of native driver time, the describe-tool job had reported 411 compiled Cargo artifacts and the host had about 26.7 GiB free disk. The driver-wide component counter remained at zero during that prerequisite. Exposing each prerequisite's Cargo artifact counts, timing and active wait reason directly in the release heartbeat would distinguish compilation from stalls without scanning per-job logs.
+
+
+The describe prerequisite finished compiling 588 Cargo artifacts and queued its final native link. Its parent grant grew to 4,671 MiB. The link still requires about 4,096 MiB plus a 2,458 MiB physical margin. Broker samples were 5,337–6,107 MiB available and differ from the host scheduler's summary. I drained the separate idle live graph service after its status showed zero active or waiting requests and about 617 MiB resident. The captured lane's service is distinct and remains active. I have parallel audits checking the exact admission inputs and whether a tool-specific lower-memory profile would reduce later build costs. The current build is still active.
+
+
+I also drained the idle graph services for captures `n` and `r` after confirming zero active or queued requests, and stopped a detached Git file monitor after verifying its idle state and socket for the live checkout. No Git operation changed tracked content. The closest recorded broker sample was 6,494 MiB, 60 MiB below the 6,554 MiB threshold. A later sample was 5,910 MiB. The scheduler and compiler broker use the same physical-memory parser, sample at different times, and report a different nominal compiler-share budget.
+
+The describe producer already uses its dedicated release profile with 16 codegen units and LTO disabled. Its current binary content key is visible, but the audit found no earlier successful measurement for that exact key. The only official describe history sample covered the library. An older binary observation on another recipe does not qualify. A lower optimization profile could reduce build cost, though its first run would still face the 4 GiB cold-link guard and would rebuild much of the existing closure. The current build remains active.
+
+
+The describe binary passed admission and linked successfully. Cargo confirmed a fresh binary. The retained measurement for `semio-plugin-describe@semio_plugin_describe|host|release+lto-false+cgu-16|bin` is 644,087,808 bytes peak RSS and 3,613 ms compiler time. Admission waited at least 512 seconds; the final sample that admitted the unit is not printed as a hold. This measured binary result now exists in the component telemetry, alongside the separate library observation. Artifact publication is in progress. The fresh fleet query still reported zero ready and zero idle workers, with 15 working.
+
+
+Describe, native transpile, font assets and canvas runtime assets completed. The describe tool's final breakdown was 473 compiles and 116 local unit-cache restores. The earlier running count came from Cargo artifact messages and included those restores. The native transpile tool restored 92 units locally. Flow's managed browser prerequisite has started. Its actual selected link settings, peak memory, package publication and exported API still need verification.
+
+
+The launched Flow Cargo process confirmed the intended release profile at the real compiler boundary: `wasm32-unknown-unknown`, the captured Flow component manifest, `lto="off"`, `opt-level="s"`, 16 codegen units, debug information disabled and incremental compilation disabled. It has started compiling dependencies. The release heartbeat at 35.7 native minutes showed 41 compiles and 14 reuses and zero shipped components. The final link and exports remain pending.
+
+
+Flow reached its final wasm unit. Actual rustc flags included `-C lto=off`, `-C embed-bitcode=no`, size optimization, and 16 codegen units. The final has not run. The parent release broker registered the prerequisite as nominal `release`, then forecast 6,144 MiB for the unit even though its actual profile was lean. Its grant grew to 6,881 MiB, but the required physical room is 8,602 MiB including the margin. A sample showed 5,387 MiB. The agent is tracing effective profile carriage from the issued compiler invocation to the shared broker. Another agent is checking authenticated warm reuse so a fix can be validated without recompiling unnecessary units. The normal admission guard remains active.
+
+
+The current Flow wait cannot be re-registered through the broker wire. Pass registration belongs to the running driver, whose source is already issued. The durable repair is to carry the actual native scheduler's bounded LTO fact alongside its existing codegen-unit fact. Cold forecasting, lookup and measurement should derive the same effective key. Strict physical checks still apply.
+
+The browser prerequisite's private output does not survive a cancelled attempt. The outer shared unit cache has hundreds of successful publish events from the active Flow compile window. A retry can reuse only outputs whose complete keys match, so I will measure actual restores. Editing the running capture or saving its private output would lose the normal source and toolchain proof.
+
+
+I cancelled the owned attempt after confirming the old broker still held Flow at its nominal-profile threshold. It drained its leases and produced no new Flow module. The repaired broker, Rust scheduler and unit-cache request path were validated with 31 focused TypeScript tests and seven shared Rust LTO vectors. The broker case with an enclosing nominal release job selects different forecasts from actual lean and thin requests while preserving physical checks. The protocol is coordinated on restart. A new broker accepts preceding wrappers that omit the new LTO field, while an old broker rejects the additional field.
+
+I applied four exact-hash, LTO-only inputs to the stopped lane `n` under its snapshot lease, preserving unrelated live changes. The separate dependency-store alias patch was not applied to this capture because a live file diverged from its reviewed bytes. The capture guard refused before changing any dependency files. A new full release attempt started from the updated capture with the same one-job, 4 GiB reservation.
+
+
+The corrected attempt obtained capacity and reached the Semio build target again. The early graph rechecked eight observed paths and recovered. It reused the admitted dependency setup on this attempt without repeating the six full dependency restores. The last sample showed about 23.7 GiB free disk. This run uses the LTO-only changes on the captured transport. The live Rust scheduler test validates the parser and wire fields; compilation of the exact captured scheduler is part of this running build.
+
+
+Corrected native generation `wWAPGM2` has reached Flow compilation after reusing prerequisite outputs. It admitted the exact 62,387-byte overlaid scheduler source and finished the native-transpile stage. The release heartbeat at 5.6 native minutes reported 269 unit records and 125 reuses, with about 24.3 GiB disk free. No new Flow final or staged WASI component has been verified yet.
+
+
+Generation `wWAPGM2` completed and published Flow from the corrected profile path and started Surface. Authoritative Flow final observation `semio-os-flow-component@semio_os_flow_component|wasm32-unknown-unknown|release+lto-off+cgu-16|cdylib` recorded 1,319,862,272 bytes peak RSS and 2,754 ms. The published `flow_core_bg.wasm` is 17,029,731 bytes, SHA-256 `e4fbcd4dab43d0998291a2269390e04cac67b5e45f9aa4d8aee58c1c3a39d54e`. It is 7.7% larger than the preexisting output, whose source provenance was unknown. That comparison is an observed output-size difference and does not isolate the effect of LTO from source changes. The export comparison and full cohort checks remain separate.
+
+
+Flow's cache lookup was a miss for the measured final, and Cargo completed that browser package in 13 minutes 39 seconds before post-processing. The old and new modules each export 64 entries. Their name-and-kind vectors differ only in three generated wasm-bindgen function-element names. All seven Flow bridge exports, all four surface-canvas exports and the other names/kinds remain present. The comparison does not establish function signature or runtime parity.
+
+
+Surface completed its browser dependency compilation, then requested its final thin-LTO cdylib. The broker forecast 6,144 MiB and funded that amount, with a further 518 MiB overhead request. Available host memory at the request was 6,694 MiB. The audit found no retained final-unit observation for Surface, Editor or NodeGraph. These three Play canvas owners share the browser-canvas thin policy. Puzzle already uses the exact-manifest lean policy. A targeted update is underway for the three observed Play manifest coordinates using the same authenticated selection mechanism. The running Surface attempt still uses its original recipe.
+
+
+The Surface attempt remained at the strict physical check after its reservation reached 6,759 MiB. Its latest broker sample was about 5,345 MiB, below the 8,602 MiB threshold. I drained that attempt after the new targeted tests passed. The next attempt contains two hash-verified source changes for the role-bound browser canvas list. Test coverage used actual Surface, Editor and NodeGraph workspace owners and issued-style compiler arguments, with the captured manifest check. The stage must still be verified through actual compilation and publication. Flow's published artifact remains available for the retry through repository custody.
+
+
+The browser-canvas retry entered warm generation `wOowHQg`. It repeated Flow even though that package had already published. At 9.6 native minutes it reported 468 unit records and 130 reuses, with 21.4 GiB disk free. Cargo printed a lock-refresh message. All pinned release witnesses, including root Cargo.lock, still matched at the sampled verification, so the message alone does not establish a lockfile byte change.
+
+The product-reuse audit found that the current artifact inventory identifies publisher and files. It does not record enough inputs and digests to prove that a later producer invocation can reuse those outputs. A complete key needs the admitted source closure, effective Cargo recipe, lockfile, toolchain, build scripts, wasm-pack, bindgen, wasm-opt, and the final JavaScript packaging inputs. Hold repository artifact read custody through validation and publish the input and output witnesses together. Compare a cold build, a no-change warm build and single-input mutation cases before claiming a skipped compile.
+
+
+The repository's disk report showed the host 2.52 GiB below its 22.75 GiB reserve. A lease-aware collection preview protected the active source root and selected zero entries. I retired only the superseded ticket-owned `r` capture under its lane lease, after verifying the stored source receipt and that no running process referenced it. Available disk rose from roughly 20.4 to 21.4 GiB during continued compilation. The active `n` capture remained in use.
+
+This release attempt reported 1,137 unit reuses at 21.6 native minutes. Its Flow final explicitly received the 3,072 MiB forecast. One physical sample was 5,253 MiB, below the 5,530 MiB threshold with margin. This is the intended lower forecast and a real admission wait on the current machine, rather than a return to the nominal 6,144 MiB bug.
+
+
+Generation `wOowHQg` republished Flow and compiled Surface with actual size optimization, 16 codegen units, and LTO off. Its new Surface observation `semio-framework-surface-component@semio_framework_surface_component|wasm32-unknown-unknown|release+lto-off+cgu-16|cdylib` records 338,755,584 bytes peak RSS and 1,343 ms. Editor started after Surface packaging. Free disk had recovered to 29.3 GiB by the latest sample. Zero of 73 WASI components had staged at the time.
+
+
+Editor is now waiting on its 3,072 MiB lean final forecast plus the 2,458 MiB strict physical margin. A paired sample 110 ms apart showed 4,195 MiB from the broker's raw reader and 6,572 MiB in capacity status. The difference is real. Both read the same Darwin page counters. The capacity summary credits the configured fraction of compressed physical pages when pressure is normal. The strict compiler reader excludes those pages, since reclaiming them can require swap. This corrects the earlier timing-only hypothesis. A useful permanent diagnostic would expose both raw physical room and reclaim credit with the telemetry timestamp.
+
+
+Editor passed its physical-memory check and published. Its final under `release+lto-off+cgu-16` recorded 278,659,072 bytes peak RSS and 1,165 ms. The NodeGraph prerequisite is now compiling. The three successful Flow, Surface and Editor observations are stored, but the outer release broker takes its history at startup and memoizes the effective profile family. It does not learn from these later writes in the same run. A bounded refresh at the boundary between prerequisite jobs would let the broker use new validated observations without replacing the initial history or mutating an active estimate.
+
+
+NodeGraph published after its strict memory wait. The final `semio-os-node-graph-component@semio_os_node_graph_component|wasm32-unknown-unknown|release+lto-off+cgu-16|cdylib` recorded 975,962,112 bytes peak RSS and 3,002 ms. The execution reached the Puzzle browser prerequisite. All three targeted Play browser-canvas products have now linked and published on this host. Puzzle and the WASI component cohort remain in progress. No Pages files have been copied.
+
+
+The run stopped while compiling the Puzzle browser dependency `semio-s-artifact-stdio-deflate-mutations`. Rust error E0425 reports that the persisted-tagged-binary macro calls `$crate::os_store::tagged_pack_source`, which the captured facade does not expose. The captured implementation and intermediate re-export already contain that function. The live facade now exposes it. An independent source check is preparing the exact facade-only change for the pinned capture. The other four browser packages published, but no complete Play cohort or Pages copy exists.
+
+
+The captured Puzzle fix is one facade export. The current live code also exports separate tagged key and field variants, but those APIs and their macro callers are absent from this capture. The retry will use only the captured binary-operation API addition. I drained the old launcher after its backend started replanning, so it cannot repeat the known compiler error.
+
+
+The one-name store export was applied under the stopped lane's lease and verified by SHA-256. A targeted live source test passed 16 assertions. An independent audit checked every literal `$crate::os_store` path used by the captured kernel macros. All three required names now resolve through the captured facade. The current attempt passed dependency verification and reentered the Play build. The prior repeat build of Flow published a 17,025,455-byte module with a different digest from the first corrected run. Effective profile agreement alone is therefore insufficient evidence of deterministic final package bytes.
+
+
+Generation `wL5BzpZ` rebuilt and published describe after the Store facade change. The tool’s final phase report recorded 452 compiles and 137 local restores. Its binary again waited at the 4,096 MiB cold estimate before passing. The new successful binary observation records 644,857,856 bytes peak RSS. The shared ledger no longer contained the older successful describe binary observation when checked before the fresh link. A read-only audit is investigating that loss. The compaction code keeps a per-key window, so the global row count alone does not explain it.
+
+
+The telemetry audit ruled out eviction by ordinary library measurements. The actual compactor retained the older final alongside 3,000 newer distinct library keys. The compiler observation file lives on the 16 GiB components image, whose backing image was recorded as newly born after the earlier describe measurement. The timing establishes recreation, while restoration behavior still needs attribution. Keep these small measurements in a bounded machine-owned ledger independent of recomputable compiler output. Its identity should include the canonical workspace and compiler coordinates, with atomic writers, validated provenance and a cold fallback.
+
+
+The current Flow rebuild completed, with a recorded 1,291,894,784-byte peak and 4,301 ms final compiler time. Surface has begun. Host disk briefly fell to about 21.2 GiB during Flow, and the compiler collector reported its active units held. It also reported the primary 96 GiB image could not return blocks through its in-place test. No safe multi-gigabyte cleanup candidate was found outside the active stores. I removed five completed generated ticket logs after checking there were no open holders, reclaiming 138.5 MiB allocated. Active release logs, input scripts, and ticket Markdown remain.
+
+
+At roughly 57 native minutes, the current retry has republished Flow, Surface and Editor and is working on NodeGraph. It reported about 1,764 unit records and 2,053 reuses. Pages remains clean. A fresh fleet status showed zero ready or idle workers, with 16 working. From this phase, the previous run took tens of minutes to reach the Puzzle failure point. That gives a rough 25–50 minute range for reaching the next meaningful checkpoint if this run follows a similar path. The estimate does not include Puzzle publication, the WASI cohort, export or browser acceptance.
+
+
+The Store-export retry republished NodeGraph with 944,128,000 bytes peak RSS and 2,541 ms final link time and returned to Puzzle. The previous Puzzle attempt failed about 17 native minutes after entering that prerequisite. Watching for the first successful build of the Deflate mutations crate gives a more useful checkpoint than the aggregate release heartbeat.
+
+
+Puzzle passed the previous Deflate compiler failure in generation `wL5BzpZ`. The bound compiler observation for `semio-s-artifact-stdio-deflate-mutations` recorded a successful library build with 717,701,120 bytes peak RSS and 8,640 ms. Later crates continued compiling. The actor input-wire library separately exceeded the 1,536 MiB library budget with a 1,624,440,832-byte peak. The current policy reported it while allowing the granted work to continue. The actor audit proposes a measured split of the typed JSON close adapters, keeping the direct bounded parsers together. The measured wrapper duration includes about a minute of admission waiting, so measure CPU and wait separately.
+
+
+Puzzle progressed past 1,300 Cargo compile markers with the live `lto="off"` configuration and without a new compiler error. Disk fell to roughly 13.6 GiB free, then recovered to about 19 GiB during continued work. The collector still described the primary compiler image as unable to return its blocks, and no active volume was detached. The latest status is still the prerequisite phase. A final link and the 73-component cohort are separate remaining milestones.
+
+
+Puzzle published successfully. Its final under `release+lto-off+cgu-16` recorded 2,109,063,168 bytes peak RSS and 20,133 ms. All five browser WASM packages are now built on this host. Map tiles, fonts, support and bundling were started. The release driver has entered source admission for WASI Cargo workspaces. Free disk was about 18.7 GiB. No complete release export or Pages copy exists yet.

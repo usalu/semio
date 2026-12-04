@@ -1,0 +1,27 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "successor",
+      "choice"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "successor": {
+        "type": "boolean"
+      },
+      "choice": {
+        "enum": [
+          "live",
+          "sealed"
+        ]
+      }
+    }
+  }
+}

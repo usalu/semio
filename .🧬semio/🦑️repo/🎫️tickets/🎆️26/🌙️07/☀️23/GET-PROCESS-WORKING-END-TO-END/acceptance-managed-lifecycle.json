@@ -1,0 +1,9 @@
+[
+  "admitted",
+  "child-spawned",
+  "child-settled",
+  "lane-released",
+  "grant-returned",
+  "scheduler-returned",
+  "published"
+]

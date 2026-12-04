@@ -93,6 +93,22 @@ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
                 *mask = case.get("mask").map(|value| semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
             }
             let node = render(&document, &RasterConfig::default(), &ids, labels).unwrap();
+            if ids.len() == 1 {
+                let expected = &fixture["singlePixelSections"][if case.get("mask").is_some() { "masked" } else { "unmasked" }];
+                let mut pending = vec![&node];
+                let mut found = 0;
+                while let Some(item) = pending.pop() {
+                    for section in ["properties", "operations"] {
+                        if item.key.as_str() == format!("{ROOT}.{section}") {
+                            assert_eq!(item.children.len(), expected[section].as_u64().unwrap() as usize);
+                            assert!(item.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS);
+                            found += 1;
+                        }
+                    }
+                    pending.extend(item.children.iter());
+                }
+                assert_eq!(found, 2);
+            }
             let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
             let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
             let mut pending = vec![&projection];

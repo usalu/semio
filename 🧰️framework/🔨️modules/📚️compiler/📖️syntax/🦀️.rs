@@ -550,5 +550,4 @@ pub fn canonicalize(text: &str) -> Result<String, TextError> {
 mod tests;
 //#endregion 🧪️Tests
 
-#[path = "🦀️rust/🦀️.rs"]
-pub mod rust;
+pub use semio_framework_rust_syntax as rust;

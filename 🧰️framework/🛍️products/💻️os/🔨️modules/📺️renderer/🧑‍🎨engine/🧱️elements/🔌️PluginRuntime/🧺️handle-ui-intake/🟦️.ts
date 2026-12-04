@@ -23,6 +23,7 @@ import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTa
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
 import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
 import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
 
 const UI_INTAKE_GRANT=Object.freeze({maxItems:256,maxBytes:65536});
 
@@ -143,12 +144,14 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
   };
   const acceptUiPatches = async (instanceId: number, turn: WireTurnResult): Promise<PluginPatchAcceptance> => {
     if (turn.uiPatches.length === 0) return { acknowledgements: [], turns: [] };
-    return serializeInstanceUiIntake(instanceId, () => acceptOwnedUiPatches(instanceId, turn));
+    return serializeInstanceUiIntake(instanceId, async () => ({
+      acknowledgements: [],
+      turns: await collectUiAcknowledgementTurnsV1(turn, PLUGIN_UI_CONTINUATION_LIMIT, next => installOwnedUiPatchTurn(instanceId, next)),
+    }));
   };
-  /** 📥️ Installs one turn's whole patch page. Runs INSIDE {@link serializeInstanceUiIntake}, so it —
-   * and its own recursion over each round's acknowledgement turn — is the instance's single intake. */
-  const acceptOwnedUiPatches = async (instanceId: number, turn: WireTurnResult): Promise<PluginPatchAcceptance> => {
-    if (turn.uiPatches.length === 0) return { acknowledgements: [], turns: [] };
+  /** 📥️ Installs one whole patch page inside the per-instance intake and returns its issued acknowledgements in order. */
+  const installOwnedUiPatchTurn = async (instanceId: number, turn: WireTurnResult): Promise<readonly WireTurnResult[]> => {
+    if (turn.uiPatches.length === 0) return [];
     requireActorId(instanceId);
     const lease = lifecycleByInstance.get(instanceId);
     const owner = uiOwnerByInstance.get(instanceId);
@@ -188,13 +191,8 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
       }
       const acknowledgedTurns = await installUiPatchRound(instanceId, lease, owner, admitted);
       supplemental.push(...acknowledgedTurns);
-      for (const acknowledgedTurn of acknowledgedTurns) {
-        const nested = await acceptOwnedUiPatches(instanceId, acknowledgedTurn);
-        supplemental.push(...nested.turns);
-        if (nested.acknowledgements.length > 0) throw new Error("plugin-ui.unexpected-generic-acknowledgement");
-      }
     }
-    return { acknowledgements: [], turns: supplemental };
+    return supplemental;
   };
   return { uiGrant, uiSurfaceInstalledAtMs, serializeInstanceUiIntake, closeIntake, acceptUiPatches, rejections };
 }
@@ -302,7 +300,8 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
   return { ownedUiRefreshResponse };
 }
 
-/** 🧺️ Phase 4c of {@link loadPluginModule}: retires one instance — its UI owner behind the intake queue, then its lifecycle lease. */
+/** 🧺️ Phase 4c of {@link loadPluginModule}: retires one instance — its UI owner behind the intake queue, then its lifecycle lease.
+ * `SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT=1` enables the bounded lifecycle completion witness without enabling other runtime diagnostics. */
 function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<typeof createUiPatchAdmission>,reads:ReturnType<typeof createAcknowledgedUiSurfaceLeases>) {
   const { uiRetirementByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const { uiGrant, serializeInstanceUiIntake, closeIntake, rejections } = admission;
@@ -367,6 +366,13 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
       if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
     }
     lease.dispose();
+    try {
+      if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS") === "1" || globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT") === "1") {
+        const name = "semio.instance.lifecycle.retired";
+        if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name);
+        performance.mark(name, { detail: { pluginId: scope.pluginId, instanceId } });
+      }
+    } catch {}
   };
   return { retireInstanceLifecycle };
 }

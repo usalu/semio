@@ -1,0 +1,9 @@
+{
+ "maximumMilliseconds": 10800000,
+ "arrivals": [
+  {"id": "newer", "arriveMs": 0},
+  {"id": "kept-place", "arriveMs": 40, "sinceAgoMs": 5000},
+  {"id": "plain", "arriveMs": 80},
+  {"id": "older-than-allowed", "arriveMs": 120, "sinceAgoMs": 99999999}
+ ]
+}

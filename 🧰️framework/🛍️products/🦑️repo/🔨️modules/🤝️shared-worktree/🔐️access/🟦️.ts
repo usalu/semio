@@ -1,6 +1,8 @@
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
+import {readBoundedRecordV1} from "../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
 import {storePathsV1} from "../📒️journal/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔐️ Why the replica of a machine cannot work on its worktree: `denied` (the operating system refuses the read, for example the macOS consent for the folder was declined) or `waiting-for-consent` (the read does not return, because a consent prompt waits for an answer). */
 export type AccessStateV1="denied"|"waiting-for-consent";
@@ -31,9 +33,11 @@ export async function writeAccessV1(storeRoot:string,record:AccessRecordV1):Prom
 }
 
 /** 📖️ Reads the access record of one origin; `undefined` when there is none (the daemon can read its worktree) or it cannot be read. */
-export async function readAccessV1(storeRoot:string,originId:string):Promise<AccessRecordV1|undefined>{
+export async function readAccessV1(storeRoot:string,originId:string,bound?:Readonly<{maximumBytes:number;signal?:AbortSignal}>):Promise<AccessRecordV1|undefined>{
  try{
-  const value=JSON.parse(await readFile(recordFile(storeRoot,originId),"utf8")) as AccessRecordV1;
+  const file=recordFile(storeRoot,originId),text=bound===undefined?await readFile(file,"utf8"):(await readBoundedRecordV1(file,bound.maximumBytes,{signal:bound.signal}))?.text;
+  if(text===undefined)return undefined;
+  const value=JSON.parse(text) as AccessRecordV1;
   return value.version===1&&(value.state==="denied"||value.state==="waiting-for-consent")&&value.originId===originId?value:undefined;
  }catch{return undefined;}
 }
@@ -68,6 +72,6 @@ export async function awaitWorktreeAccessV1(options:Readonly<{worktree:string;st
    written=Date.now();
   }
   last=state;
-  await new Promise<void>(done=>{const finish=():void=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();},timer=setTimeout(finish,poll);signal.addEventListener("abort",finish,{once:true});});
+  await sleepUnlessAborted(poll,signal);
  }
 }

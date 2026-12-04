@@ -174,10 +174,11 @@
    }
   },
   {
-   "name": "a graph load asks for the fixed block",
+   "name": "a fresh graph load asks for the fixed block",
    "args": [
     "show",
-    "projects"
+    "projects",
+    "--graph-policy=fresh"
    ],
    "environment": {
     "SEMIO_BUILD_PARALLEL": "5"

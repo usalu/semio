@@ -4,24 +4,25 @@ import {dirname,join} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
 import {limitsFormatV1,limitsRunV1,type LimitsReportV1,type LimitsRowV1} from "../🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📮️ What a machine publishes after its saves: when, how many changed Rust paths were looked at and the rows near or over a limit. */
 export type LimitsPublishedV1=Readonly<{version:1;origin:string;atMs:number;paths:number;report:LimitsReportV1}>;
 /** 🔌️ The seams of the watcher; tests replace them. */
 export type LimitsWatchPortsV1=Readonly<{
  now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;
- journal?:(store:string,cursor:JournalCursorV1)=>Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1}>;
+ journal?:(store:string,cursor:JournalCursorV1|undefined)=>Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1}>;
  run?:(root:string,paths:readonly string[])=>Promise<LimitsReportV1>;
  publish?:(store:string,published:LimitsPublishedV1)=>void;
  notice?:(line:string)=>void;languages?:readonly ("en"|"de")[];
 }>;
 /** 🧠️ What a watcher remembers between steps: the journal cursor and the changed Rust paths still inside their quiet period with the time of the last save of each. */
-export type LimitsWatchStateV1={cursor:JournalCursorV1;readonly pending:Map<string,number>};
+export type LimitsWatchStateV1={cursor:JournalCursorV1|undefined;readonly pending:Map<string,number>};
 
 const rules=policy.watch;
 
-/** 🌱️ A fresh state: an empty cursor starts every origin at the end of its journal, so a start replays nothing. */
-export const limitsWatchStateV1=():LimitsWatchStateV1=>({cursor:{},pending:new Map()});
+/** 🌱️ A fresh state: the initial read starts every origin at the end of its journal, so a start replays nothing. */
+export const limitsWatchStateV1=():LimitsWatchStateV1=>({cursor:undefined,pending:new Map()});
 
 /** 🦀️ Whether a changed path can alter a crate's closure: a Rust source or a manifest. */
 export const limitsWatchedPathV1=(path:string):boolean=>path===rules.manifest||path.endsWith("/"+rules.manifest)||rules.extensions.some(extension=>path.endsWith(extension));
@@ -56,7 +57,7 @@ export async function limitsWatchStepV1(request:Readonly<{root:string;origin:str
 
 /** 🔁️ The resident loop: a step every poll interval until the signal ends it; never throws. */
 export async function limitsWatchV1(request:Readonly<{root:string;origin:string;store:string}>,ports:LimitsWatchPortsV1={},limits:typeof policy=policy):Promise<void>{
- const state=limitsWatchStateV1(),sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);ports.signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const state=limitsWatchStateV1(),sleep=ports.sleep??(milliseconds=>sleepUnlessAborted(milliseconds,ports.signal));
  while(!ports.signal?.aborted){
   await limitsWatchStepV1(request,state,ports,limits);
   await sleep(limits.watch.pollSeconds*1000);

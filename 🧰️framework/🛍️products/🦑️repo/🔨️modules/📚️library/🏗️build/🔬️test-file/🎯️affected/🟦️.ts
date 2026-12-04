@@ -1,9 +1,12 @@
-import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {opendir} from "node:fs/promises";
+import {writeTextAtomicV1} from "../../../🎛️commands/🧬️schema/🔏️atomic-write/🟦️.ts";
+import {existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {dirname,isAbsolute,join,posix as unix,relative,resolve,sep} from "node:path";
 import {discoverProcessTestFilesV1,expandProcessTestSuiteV1,processTestProtocolV1,type ProcessTestSuiteV1,type ProcessTestTableV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {importKeysV1,typecheckCacheDirectoryV1} from "../../🔬️typecheck/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
-import type {TestFilePolicyV1} from "../🟦️.ts";
+import {compileGlobV1} from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/🌐️glob/🟦️.ts";
+import {resolveTestFilesV1,testFileCaseV1,type TestFilePolicyV1} from "../🟦️.ts";
 import {readTestFileVitestOwnersV1,type TestFileVitestLoadV1,type TestFileVitestOwnerV1} from "../🧪️vitest/🟦️.ts";
 
 /** 📐️ The closed `affected` section of the test-file policy: where the import graph is read, how deep a change spreads, when a module counts as widely imported and how many tests one call may select.
@@ -20,7 +23,7 @@ export type AffectedGraphV1=Readonly<{files:ReadonlyMap<string,string>;importers
 /** ❓️ Tells which of some Vitest candidates a declared Vitest config selects; asked once per level of the import walk. */
 export type AffectedConfirmV1=(files:readonly string[])=>Promise<ReadonlySet<string>>;
 /** 🔌️ The seams of a selection; tests replace them. */
-export type AffectedPortsV1=Readonly<{cacheDirectory?:string;discover?:(root:string)=>readonly string[];vitest?:TestFileVitestLoadV1}>;
+export type AffectedPortsV1=Readonly<{cacheDirectory?:string;liveRoot?:string;discover?:(root:string)=>readonly string[];vitest?:TestFileVitestLoadV1}>;
 
 type IndexV1=Record<string,[number,number,string[],0|1|2]>;
 const keyPattern=/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u;
@@ -59,8 +62,12 @@ const underTests=(file:string,rules:AffectedPolicyV1,extensions:readonly string[
 export function affectedGraphV1(root:string,rules:AffectedPolicyV1,extensions:readonly string[],cacheDirectory:string=typecheckCacheDirectoryV1(resolve(root))):AffectedGraphV1{
  const vitestPatterns=rules.vitestImportPatterns.map(pattern=>new RegExp(pattern,"u"));
  const indexPath=join(cacheDirectory,rules.indexFile);
+ const classification=JSON.stringify([rules.testDirectory,rules.fixtureDirectory,extensions,processTestProtocolV1.importPatterns,rules.vitestImportPatterns]);
  let index:IndexV1={};
- try{index=JSON.parse(readFileSync(indexPath,"utf8")) as IndexV1;}catch{index={};}
+ try{
+  const cached=JSON.parse(readFileSync(indexPath,"utf8"));
+  if(cached.classification===classification&&cached.files&&typeof cached.files==="object")index=cached.files;
+ }catch{}
  const next:IndexV1={},paths:string[]=[],files=new Map<string,string>(),importers=new Map<string,string[]>(),tests=new Set<string>(),candidates=new Set<string>();
  let changed=false;
  for(const scan of rules.scanRoots){const directory=resolve(root,scan);if(existsSync(directory))walk(directory,rules,paths);}
@@ -82,8 +89,7 @@ export function affectedGraphV1(root:string,rules:AffectedPolicyV1,extensions:re
  }
  if(changed||Object.keys(index).length!==Object.keys(next).length)try{
   mkdirSync(cacheDirectory,{recursive:true});
-  const temporary=indexPath+"."+process.pid+".tmp";
-  writeFileSync(temporary,JSON.stringify(next));renameSync(temporary,indexPath);
+  writeTextAtomicV1(indexPath,JSON.stringify({classification,files:next}));
  }catch{}
  return Object.freeze({files,importers,tests,candidates});
 }
@@ -134,6 +140,30 @@ export function affectedSuitesV1(root:string,file:string,tables:ReadonlyMap<stri
 
 const isMemberV1=(root:string,file:string):boolean=>{try{return statSync(resolve(root,file)).isDirectory();}catch{return false;}};
 
+async function directMemberTests(root:string,member:string,policy:TestFilePolicyV1,matches:(file:string)=>boolean,live?:string):Promise<string[]>{
+ const rules=policy.affected,skip=new Set([...rules.skipDirectories,rules.fixtureDirectory]),pending=[member],found:string[]=[];
+ if(member.split("/").some(part=>skip.has(part)))return found;
+ const physical=realpathSync(resolve(root,member));
+ const allowed=[root,...live&&existsSync(live)?[live]:[]].some(base=>{
+  const path=relative(realpathSync(base),physical);
+  return path!==""&&path!==".."&&!path.startsWith(".."+sep)&&!isAbsolute(path);
+ });
+ if(!allowed)throw refuseTestFileV1("invalid","file.outside",{file:member});
+ while(pending.length){
+  const directory=pending.pop()!;
+  for await(const entry of await opendir(resolve(physical,unix.relative(member,directory)))){
+   if(skip.has(entry.name))continue;
+   const file=unix.join(directory,entry.name);
+   if(entry.isDirectory())pending.push(file);
+   else if(entry.isFile()&&matches(file)){
+    found.push(file);
+    if(found.length>rules.maximumTests)throw refuseTestFileV1("invalid","affected.too-wide",{count:found.length,maximum:rules.maximumTests});
+   }
+  }
+ }
+ return [...resolveTestFilesV1(root,root,found,policy,live)];
+}
+
 /** 📂️ Lists the test files declared below a member (a directory): the process-runner tests of the import graph below it and the Vitest candidates below it that a declared Vitest config selects, sorted. A member is a request for its own tests, never for the tests that import it. */
 export async function affectedMemberTestsV1(graph:AffectedGraphV1,member:string,confirm:AffectedConfirmV1):Promise<readonly string[]>{
  const below=(file:string)=>file.startsWith(member+"/"),confirmed=await confirm([...graph.candidates].filter(below).sort());
@@ -143,20 +173,30 @@ export async function affectedMemberTestsV1(graph:AffectedGraphV1,member:string,
 /** 🎯️ Selects the test files a set of changed files affects, of both runners (the process runner's `🧪️tests` entries and the Vitest files a declared Vitest config selects, read only for the candidates the walk reaches). A test file selects itself. A leaf module selects the tests that import it within `maximumDepth` steps plus the declared test entry beside it. A module with more than `wideImporters` importers in reach selects the declared suites that own it instead, and so does a module with no test in reach; a file no suite table covers selects nothing and says so. The selection never grows to the whole workspace: more than `maximumTests` test files is refused.
  * @see ./🧪️tests/🟦️.ts */
 export async function selectAffectedTestsV1(root:string,changed:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,policy:TestFilePolicyV1,ports:AffectedPortsV1={}):Promise<AffectedSelectionV1>{
- const rules=policy.affected,graph=affectedGraphV1(root,rules,[...policy.extensions],ports.cacheDirectory),rows:AffectedRowV1[]=[],selected=new Set<string>(),owners=new Map<string,TestFileVitestOwnerV1>(),asked=new Map<string,boolean>();
+ const rules=policy.affected,patterns=rules.directTestPatterns.map(pattern=>compileGlobV1(pattern)),rows:AffectedRowV1[]=[],selected=new Set<string>(),owners=new Map<string,TestFileVitestOwnerV1>(),asked=new Map<string,boolean>();
  const confirm:AffectedConfirmV1=async files=>{
   const fresh=files.filter(file=>!asked.has(file));
   for(const[file,owner]of await readTestFileVitestOwnersV1(root,fresh,policy,ports.vitest))owners.set(file,owner);
   for(const file of fresh)asked.set(file,owners.has(file));
   return new Set(files.filter(file=>asked.get(file)));
  };
+ let index:AffectedGraphV1|undefined;
+ const graphForSelection=()=>index??=affectedGraphV1(root,rules,[...policy.extensions],ports.cacheDirectory);
+ const direct=(file:string)=>patterns.some(pattern=>pattern.match(file));
  for(const file of changed){
+  if(!file.split("/").includes(rules.fixtureDirectory)&&(direct(file)||testFileCaseV1(root,file,policy))&&statSync(resolve(root,file),{throwIfNoEntry:false})?.isFile()){
+   const [test]=resolveTestFilesV1(root,root,[file],policy,ports.liveRoot);
+   selected.add(test!);rows.push({file,mode:"test",importers:0,tests:1,suites:[]});continue;
+  }
   if(isMemberV1(root,file)){
-   const tests=await affectedMemberTestsV1(graph,file,confirm);
+   const overlaps=rules.scanRoots.some(scan=>scan==="."||scan===file||scan.startsWith(file+"/")||file.startsWith(scan+"/"));
+   const scriptTests=overlaps?await affectedMemberTestsV1(graphForSelection(),file,confirm):[];
+   const tests=new Set([...scriptTests,...await directMemberTests(root,file,policy,direct,ports.liveRoot)]);
    for(const test of tests)selected.add(test);
-   rows.push({file,mode:tests.length?"member":"unmapped",importers:0,tests:tests.length,suites:[]});
+   rows.push({file,mode:tests.size?"member":"unmapped",importers:0,tests:tests.size,suites:[]});
    continue;
   }
+  const graph=graphForSelection();
   if(graph.tests.has(file)||graph.candidates.has(file)&&(await confirm([file])).has(file)){selected.add(file);rows.push({file,mode:"test",importers:0,tests:1,suites:[]});continue;}
   const closure=await affectedClosureV1(graph,file,rules.maximumDepth,confirm),beside=affectedDeclaredTestV1(graph,file,rules),own=new Set<string>([...closure.tests,...beside===undefined?[]:[beside]]);
   const wide=closure.modules.length>rules.wideImporters,suited=wide||!own.size?affectedSuitesV1(root,file,tables,policy,ports.discover):{suites:[] as string[],tests:[] as string[]};

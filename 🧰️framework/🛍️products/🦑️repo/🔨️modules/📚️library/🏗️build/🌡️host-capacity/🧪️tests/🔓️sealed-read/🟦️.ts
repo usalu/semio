@@ -4,46 +4,43 @@ import {spawnSync} from "node:child_process";
 import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {buildCapacityAskV1,sealedCurrentReadV1,withBuildCapacityV1} from "../../🟦️.ts";
 
+import vectors from "./🔣️.json" with {type:"json"};
 const python=requirePinnedTestToolV1("python"),script=`
 import json,sys
 for row in json.load(sys.stdin):
-    args,env=row["args"],row["environment"];policy=env.get("SEMIO_BUILD_GRAPH_POLICY");explicit=policy is not None;stop=args.index("--") if "--" in args else len(args);i=0
-    while i<stop:
-        a=args[i]
-        if a=="--graph-policy":policy=args[i+1] if i+1<stop else "";explicit=True;i+=1
-        elif a.startswith("--graph-policy="):policy=a[15:];explicit=True
-        i+=1
-    print(json.dumps(args[0]=="show" and explicit and policy=="current"))
+    args,env=row["args"],row["environment"]
+    head=args[:args.index("--")] if "--" in args else args
+    operation=head[0]
+    subject=head[1] if len(head)>1 else ""
+    if env.get("SEMIO_BUILD_REUSE_GRAPH")=="true" or "SEMIO_BUILD_GENERATION_PIN" in env or operation=="graph" and env.get("SEMIO_BUILD_GRAPH_VERIFY")=="1":
+        print("false");continue
+    graph=operation=="graph"
+    names=operation=="show" and subject in ("projects","targets")
+    one=operation=="show" and subject=="project" and len(head)>2 and not head[2].startswith("-")
+    policy=env.get("SEMIO_BUILD_GRAPH_POLICY")
+    position=1
+    while position<len(head):
+        word=head[position]
+        if word=="--graph-policy":
+            position+=1
+            policy=head[position] if position<len(head) else ""
+        elif word.startswith("--graph-policy="):
+            policy=word.split("=",1)[1]
+        position+=1
+    print(json.dumps((graph or names or one) and (policy=="current" or policy is None and (graph or names))))
 `;
-const vectors=[
- {args:["show","project","@semio-tech/stdio-pdf","--json","--graph-policy=current"],environment:{}},
- {args:["show","project","p","--graph-policy","current"],environment:{}},
- {args:["show","projects"],environment:{SEMIO_BUILD_GRAPH_POLICY:"current"}},
- {args:["show","project","p","--graph-policy=fresh"],environment:{}},
- {args:["show","project","p"],environment:{}},
- {args:["show","project","p","--","--graph-policy=current"],environment:{}},
- {args:["show","project","p","--graph-policy=bogus"],environment:{}},
- {args:["graph","--graph-policy=current"],environment:{}},
- {args:["run","p:build","--graph-policy=current"],environment:{}},
-];
-
-test("a sealed current show asks for no capacity, any other invocation keeps its ask, and Python agrees",()=>{
+test("current reads defer capacity according to the same neutral inputs as Python",()=>{
  const run=spawnSync(python,["-I","-c",script],{input:JSON.stringify(vectors),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  const expected=run.stdout.trim().split("\n").map(line=>JSON.parse(line) as boolean);
  expect(vectors.map(({args,environment})=>sealedCurrentReadV1(args.slice(0,args.indexOf("--")<0?undefined:args.indexOf("--")),environment))).toEqual(expected);
- expect(expected).toEqual([true,true,true,false,false,false,false,false,false]);
- expect(buildCapacityAskV1(vectors[0]!.args,{})).toBeUndefined();
- expect(buildCapacityAskV1(vectors[1]!.args,{})).toBeUndefined();
- expect(buildCapacityAskV1(vectors[2]!.args,vectors[2]!.environment)).toBeUndefined();
- expect(buildCapacityAskV1(vectors[3]!.args,{})?.operation).toBe("show");
- expect(buildCapacityAskV1(vectors[4]!.args,{})?.operation).toBe("show");
- expect(buildCapacityAskV1(vectors[5]!.args,{})?.operation).toBe("show");
- expect(buildCapacityAskV1(vectors[7]!.args,{})?.operation).toBe("graph");
+ expect(expected).toEqual(vectors.map(row=>row.sealed));
+ expect(vectors.map(({args,environment})=>buildCapacityAskV1(args,environment)===undefined)).toEqual(expected);
+ expect(buildCapacityAskV1(["graph","--graph-policy=current"],{},undefined,undefined,true)?.operation).toBe("graph");
 });
 
-test("the flag form of a sealed current show passes the capacity door untouched: no grant, no disk admission, the body runs with the original arguments",async()=>{
- for(const args of [["show","project","p","--graph-policy=current"],["show","projects","--graph-policy","current"],["show","project","p","--tool=nx","--graph-policy=current"]]){
+test("current graph and catalogue discovery pass the capacity door untouched: no grant, no disk admission, the body runs with the original arguments",async()=>{
+ for(const args of [["graph","--graph-policy=current"],["graph"],["show","projects"],["show","project","p","--graph-policy=current"],["show","projects","--graph-policy","current"],["show","project","p","--tool=nx","--graph-policy=current"]]){
   const written:string[]=[],granted=await withBuildCapacityV1(args,{},async value=>value,{write:line=>written.push(line),disk:{partition:()=>{throw new Error("disk admission must not run");}}});
   expect(granted.handle).toBeUndefined();
   expect(granted.args).toEqual(args);

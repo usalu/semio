@@ -10,6 +10,7 @@ import Ajv2020 from "ajv";
 import { diagnosticControlledSchema as faultSchema } from "@semio-tech/framework-diagnostic-ts/testing/fixtures";
 import { valueRefusalSchema as valueSchema } from "@semio-tech/framework/value/testing/fixtures";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
+import { createUnsolicitedHostEffectsV1 } from "../🏁️operation-completion/🟦️.ts";
 
 const app = { faultNotices: fixture.table as unknown as readonly FaultNoticeDefinition[] };
 const token = (sequence: number) => ({ receiver: fixture.receiver, operation: BigInt(fixture.operation), generation: BigInt(fixture.generation), sequence, attempt: 1 });
@@ -161,8 +162,51 @@ describe("typed-operation fault pages become SemioFaultErrors the shell tells in
       pluginId: "fixture", state: { disposing: false }, closingInstances: new Set<number>(), actorIdByInstance: new Map(), appIdByInstance: new Map(),
       documentBindings: new Map(), documentBindingGenerations: new Map(), lifecycleByInstance: new Map(), uiOwnerByInstance: new Map(), uiRetirementByInstance: new Map(),
       uiSurfaceByInstance: new Map(), uiIntakesByInstance: new Map(), uiReadsByInstance: new Map(),
+      unsolicitedHostEffects: createUnsolicitedHostEffectsV1(),
     } as unknown as PluginHandleScope;
     createInstanceTable(scope).releaseInstanceMaps(fixture.receiver, `fault-notice-release#${fixture.receiver}`);
     expect(operationFaultFanouts.has(fixture.receiver)).toBe(false);
   });
+});
+
+test("React reports an accounted terminal Poll once for its live instance", async () => {
+  const { createTurnPump } = await import("../🚚️handle-turn-drive/🟦️.ts");
+  for (const { terminal, replaced, notices } of fixture.terminalPoll) {
+    const receiver = fixture.receiver;
+    const fault = new Error("accounted Poll failure");
+    const lease = { actorId: "fixture-poll", assertActive() {} };
+    const owners = new Map([[receiver, lease.actorId]]);
+    const faults: SemioFaultError[] = [];
+    const outcomes: unknown[] = [];
+    const observers = new OperationDiagnosticObservers<SemioFaultError>(4, () => {});
+    observers.subscribe(error => faults.push(error));
+    operationFaultFanouts.set(receiver, observers);
+    let claimed = false;
+    const pump = createTurnPump({
+      pluginId: "fixture", actorIdByInstance: owners, closingInstances: new Set(), documentBindings: new Map(),
+      state: { disposing: false }, turnOutcomes: { push: (outcome: unknown) => outcomes.push(outcome) },
+      shardClient: {
+        captureActorActivation: () => lease,
+        takeTerminalActorFailure(error: unknown, activation: unknown) {
+          if (claimed || !terminal || error !== fault || lease !== activation) return false;
+          claimed = true;
+          return true;
+        },
+      },
+    } as never, {
+      requireActorId: () => lease.actorId,
+      submitTurn: async () => {
+        if (replaced) owners.set(receiver, "replacement");
+        throw fault;
+      },
+    } as never, {} as never, {} as never);
+    try {
+      await pump.drainTypedOperations(receiver);
+      await pump.drainTypedOperations(receiver);
+      expect(faults.map(error => ({ code: error.fault.code, message: error.fault.message }))).toEqual(
+        Array.from({ length: notices }, () => ({ code: "actor.poll.failed", message: fault.message })),
+      );
+      expect(outcomes).toEqual([{ instanceId: receiver, error: fault }, { instanceId: receiver, error: fault }]);
+    } finally { operationFaultFanouts.delete(receiver); }
+  }
 });

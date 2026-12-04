@@ -1,0 +1,13 @@
+{
+  "files": ["a/z.rs","a/nested/item.py","a-file.ts","b/c.cs","b/ignored.go","c/data.txt","ignored/t.rs","node_modules/tool/src.rs"],
+  "ignore": ["**/ignored/**","**/ignored.go"],
+  "cases": [
+    {"directory":"","after":"","limit":99,"paths":["a/nested/item.py","a/z.rs","a-file.ts","b/c.cs"]},
+    {"directory":"","after":"a","limit":1,"paths":["a/nested/item.py"]},
+    {"directory":"","after":"a/z.rs","limit":2,"paths":["a-file.ts","b/c.cs"]},
+    {"directory":"a","after":"a/nested/item.py","limit":9,"paths":["a/z.rs"]},
+    {"directory":"missing","after":"","limit":1,"paths":[]},
+    {"directory":"../","after":"","limit":9,"paths":[]},
+    {"directory":"node_modules","after":"","limit":9,"paths":[]}
+  ]
+}

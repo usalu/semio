@@ -1,0 +1,1 @@
+{"cases":[{"id":"create","operation":"create","expected":["-cf","backup.tar","-C","data","."]},{"id":"restore","operation":"restore","expected":["-xf","../original/backup.tar","-C","data"]}]}

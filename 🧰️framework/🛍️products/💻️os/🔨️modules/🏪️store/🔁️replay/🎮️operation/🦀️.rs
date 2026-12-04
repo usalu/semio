@@ -123,7 +123,12 @@ pub trait ArtifactReplayPreparation<P, M>: Send {
 
 /// 🏭️ An admitted artifact capability begins with an immutable projection alias in constant work.
 pub trait ArtifactReplayPreparationFactory<P, M: Sync>: semio_framework_value::FactoryRetirement + Send + Sync {
+    /// 📏 Bounds the producer before a typed operation projection is available.
     fn preparation_birth_demand(&self) -> semio_framework_value::RetirementDemand;
+    /// 🎟 Quotes the exact producer selected by the original operation.
+    fn preparation_birth_demand_for(&self, _input: semio_framework_value::RetainedCloneRef<'_, M>) -> semio_framework_value::RetirementDemand {
+        self.preparation_birth_demand()
+    }
     fn begin(&self, request: ArtifactReplayPreparationRequest<P, M>, grant: RetainedCloneGrant) -> Result<(Box<dyn ArtifactReplayPreparation<P, M>>, RetainedCloneProgress), (ValueError, ArtifactReplayPreparationRequest<P, M>)>;
 }
 

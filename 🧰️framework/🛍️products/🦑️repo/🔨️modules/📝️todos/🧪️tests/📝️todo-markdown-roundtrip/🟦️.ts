@@ -87,7 +87,7 @@ export default defineTestAdapter({
         const markdownRewrites: string[] = [];
         const markdownReparsed: string[] = [];
         for (const rewrite of vectors.markdownRewrites) {
-          const index = markdownLines.findIndex((line) => line.trimStart().startsWith(`${MARKDOWN_PREFIX}${rewrite.oldName}:`));
+          const index = markdownLines.findIndex((line) => (markdownItem(line)?.name === rewrite.oldName));
           if (index === -1) {
             markdownRewrites.push("err:not-found");
             markdownReparsed.push("-");
@@ -123,7 +123,7 @@ export default defineTestAdapter({
         }
 
         const markdownRemovals = vectors.markdownRewrites.map((rewrite) =>
-          markdownLines.filter((line) => !line.trimStart().startsWith(`${MARKDOWN_PREFIX}${rewrite.oldName}:`)).join("\n"),
+          markdownLines.filter((line) => !(markdownItem(line)?.name === rewrite.oldName)).join("\n"),
         );
         const sourceRemovals = vectors.sourceRewrites.map((rewrite) => {
           if (rewrite.line <= 0 || rewrite.line > sourceLines.length) return sourceLines.join("\n");

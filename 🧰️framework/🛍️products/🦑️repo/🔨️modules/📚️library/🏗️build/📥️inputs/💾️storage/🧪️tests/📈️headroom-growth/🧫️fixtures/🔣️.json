@@ -1,0 +1,10 @@
+{
+  "$comment": "Language-agnostic cases of the graph writer's headroom maintenance (counts only). A maintenance that finds the image short while it holds it ends with a shortfall; the writer closes the image, grows it and asks again, never refusing while the growth succeeds. maximumGrowAttempts is 2.",
+  "cases": [
+    {"id": "funded", "maintenance": ["funded"], "grow": "grown", "expected": {"maintenanceCalls": 1, "grows": 0, "bodyCalls": 1, "error": null}},
+    {"id": "shortfallThenGrown", "maintenance": ["shortfall", "funded"], "grow": "grown", "expected": {"maintenanceCalls": 2, "grows": 1, "bodyCalls": 1, "error": null}},
+    {"id": "hostCannotProvide", "maintenance": ["shortfall", "funded"], "grow": "refused", "expected": {"maintenanceCalls": 1, "grows": 1, "bodyCalls": 0, "error": "grow-refused"}},
+    {"id": "growthKeepsFalling", "maintenance": ["shortfall", "shortfall", "shortfall"], "grow": "grown", "expected": {"maintenanceCalls": 3, "grows": 2, "bodyCalls": 0, "error": "shortfall"}},
+    {"id": "optionalQuotaExceeded", "maintenance": ["quota"], "grow": "grown", "expected": {"maintenanceCalls": 1, "grows": 0, "bodyCalls": 0, "error": "quota"}}
+  ]
+}

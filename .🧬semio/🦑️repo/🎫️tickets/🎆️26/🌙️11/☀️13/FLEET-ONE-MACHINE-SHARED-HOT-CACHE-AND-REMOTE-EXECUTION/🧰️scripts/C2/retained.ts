@@ -1,0 +1,22 @@
+import {join} from "node:path";
+import {heapSize,heapStats} from "bun:jsc";
+const root="/Users/ueli/Documents/semio",B=process.env.C2_CODE!,state=process.argv[2]!,seconds=Number(process.argv[3]??40),label=process.argv[4]??"run";
+const {RemoteCacheStoreV1}=await import(B+"/🌐️remote-cache/💾️store/🟦️.ts");
+const {remoteCacheBlobBoundV1}=await import(B+"/🌐️remote-cache/🖥️server/🟦️.ts");
+const {openTreeDigestsV1}=await import(B+"/🌐️remote-cache/🏷️retention/🍂️staleness/🟦️.ts");
+const {readRemoteCachePolicyV1}=await import(B+"/🌐️remote-cache/🟦️.ts");
+const {createCasStoreV1,casRootV1}=await import(B+"/🗄️cas/🗃️store/🟦️.ts");
+const policy=readRemoteCachePolicyV1().server;
+const real=createCasStoreV1({root:casRootV1(process.env as never)});
+const host={...real,policy:{...real.policy,minAgeMs:3650*86400000},pin:async()=>{},release:async()=>{},lease:async()=>{},releaseLease:async()=>{},putChecked:async()=>({outcome:"aborted" as const}),put:async()=>{throw Error("read-only");},adopt:async()=>{throw Error("read-only");}} as typeof real;
+const tree=await openTreeDigestsV1(root,join(state,"v1",".retention","digests.jsonl"));
+const store=await RemoteCacheStoreV1.open({directory:state,startupScan:"await",host,blobBoundBytes:()=>remoteCacheBlobBoundV1(host,policy.blobSharePercent,undefined,policy.blobRoom,undefined),graph:{sharePercent:policy.graph.sharePercent,supersedeGraceMilliseconds:policy.graph.supersedeGraceSeconds*1000},retention:{minimumAgeMilliseconds:policy.retention.minimumAgeSeconds*1000,targetHours:policy.retention.targetHours,consistencyBatch:policy.retention.consistencyBatch,dropLogBytes:policy.retention.dropLogBytes},maximumBytes:1e15,maximumEntryBytes:1e9,maximumAgeMilliseconds:policy.maximumAgeDays*86400000,staleness:{mode:policy.staleness.mode as "enforce",tree,examples:policy.staleness.examples,recheckMilliseconds:policy.staleness.recheckSeconds*1000,manifestNames:policy.staleness.manifestNames},sliceMilliseconds:policy.responsiveness.sliceMilliseconds,graceMilliseconds:policy.graceSeconds*1000,fullScanMilliseconds:3600000});
+const MB=1048576;
+const settle=()=>{Bun.gc(true);Bun.gc(true);return heapSize();};
+const empty=settle();
+const rows=store.memoryRows(),entries=store.usage().entries,heap=settle(),stats=heapStats();
+const snap=(Bun as any).generateHeapSnapshot() as {nodes:number[];nodeClassNames:string[]};const by=new Map<string,[number,number]>();let total=0;
+for(let at=0;at<snap.nodes.length;at+=4){const name=snap.nodeClassNames[snap.nodes[at+2]!]!,size=snap.nodes[at+1]!;total+=size;const row=by.get(name)??[0,0];row[0]++;row[1]+=size;by.set(name,row);}
+const top=[...by].sort((a,b)=>b[1][1]-a[1][1]).slice(0,10).map(([name,[count,size]])=>`${name}:${count}:${Math.round(size/MB*10)/10}MB`);
+console.log(JSON.stringify({label:process.argv[3]??"run",entries,slots:rows.slots,heapMB:Math.round(heap/MB*10)/10,heapBytesPerEntry:Math.round(heap/entries),snapshotMB:Math.round(total/MB*10)/10,snapshotBytesPerEntry:Math.round(total/entries),objects:stats.objectCount,objectsPerEntry:Math.round(stats.objectCount/entries*10)/10,packed:{hashes:rows.packedHashes,rows:rows.packedRows,paths:rows.packedPaths,liveWords:rows.packedLiveWords},top}));
+await store.close();process.exit(0);

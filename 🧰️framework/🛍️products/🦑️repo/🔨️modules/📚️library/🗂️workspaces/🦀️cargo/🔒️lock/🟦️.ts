@@ -27,6 +27,6 @@ function repositoryCargoLockPortV1(request:CargoLockEnsureRequestV1,leaseDirecto
 /** 🔐️ Verifies the lockfile of one Cargo invocation against its manifest set through the repository's receipt and refreshes it from the shared registry when it lags. */
 export function ensureRepositoryCargoLockV1(request:CargoLockEnsureRequestV1):Promise<CargoLockOutcomeV1>{
  const manifest=cargoInvocationManifestV1(request.args,request.cwd);
- return ensureCargoLockV1({workspaceRoot:request.workspaceRoot,manifest,receiptDirectory:repositoryCargoLockReceiptDirectoryV1(request.workspaceRoot),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true"||request.args.includes("--offline")||request.args.includes("--frozen"),force:request.force},repositoryCargoLockPortV1(request,repositoryLeaseDirectoryV1(request.workspaceRoot)));
+ return ensureCargoLockV1({workspaceRoot:request.workspaceRoot,manifest,receiptDirectory:repositoryCargoLockReceiptDirectoryV1(request.lockCustody?.receiptWorkspace??request.workspaceRoot),language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],request.environment).language,offline:request.environment.CARGO_NET_OFFLINE==="true"||request.args.includes("--offline")||request.args.includes("--frozen"),force:request.force,immutable:request.lockCustody?.immutable},repositoryCargoLockPortV1(request,request.lockCustody?.leaseDirectory??repositoryLeaseDirectoryV1(request.workspaceRoot)));
 }
 registerCargoLockEnsurerV1(ensureRepositoryCargoLockV1);

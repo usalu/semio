@@ -17,7 +17,7 @@ function harness(role = "editor", naturalAsAction = false) {
     panelTabs: [],
     modes: [{ id: "edit", commands: [{ id: "modeVerb", kind: "mutation", semantics: {} }] }],
     actions: naturalAsAction ? [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }] : [],
-    commands: [{ id: "addLayer", kind: "mutation", semantics: {} }, ...(naturalAsAction ? [] : [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }])],
+    commands: [{ id: "addLayer", kind: "mutation", semantics: {} }, { id: "exportMediaFile", kind: "shell", semantics: {} }, ...(naturalAsAction ? [] : [{ id: "saveArtifactFile", kind: "shell", semantics: {} }, { id: "openArtifactFile", kind: "shell", semantics: {} }])],
     windowKinds: [{ id: "main", actions: [{ id: "pan", kind: "view", semantics: {} }, { id: "setCamera", kind: "view", semantics: {} }] }],
   };
   const handleCommand = vi.fn(async () => output);
@@ -30,7 +30,7 @@ function harness(role = "editor", naturalAsAction = false) {
   const loadGate = createDocumentLoadGateV1();
   const activeWindowIdRef: { current: string | null } = { current: null };
   let completion: unknown = { operation: 0n, revision: 0n };
-  const documentTransfer = { saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
+  const documentTransfer = { exportMediaFile: vi.fn(async (_target: unknown, _current: unknown, _verb: string) => {}), saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
   const send = async (verb: string, commandAddress?: { owner: { app: { pluginId: string; appId: string } }; commandId: string }, origin: "agent" | "tick" | "gesture" = "agent") => {
     const input = { controllerId: "editor-controller", action: verb, args: { id: 1 }, commandAddress };
     const entry = ledger.issue(input, { windowId: activeWindowIdRef.current, origin });
@@ -78,6 +78,18 @@ describe("🧭️ input funnel command resolution", () => {
     expect((await send("openArtifactFile")).kind).toBe("applied");
     expect(documentTransfer.saveNaturalFile).toHaveBeenCalledTimes(1);
     expect(documentTransfer.openNaturalFile).toHaveBeenCalledTimes(1);
+    expect(handleCommand).not.toHaveBeenCalled();
+    expect(handleAction).not.toHaveBeenCalled();
+  });
+
+  it("performs the addressed media export in the owning shell and rejects another app", async () => {
+    const { send, handleCommand, handleAction, documentTransfer } = harness();
+    const address = { owner: { app: { pluginId: "p", appId: "editor" } }, commandId: "exportMediaFile" };
+    expect((await send("exportMediaFile", address)).kind).toBe("applied");
+    expect(documentTransfer.exportMediaFile).toHaveBeenCalledTimes(1);
+    expect(documentTransfer.exportMediaFile.mock.calls[0]?.[2]).toBe("exportMediaFile");
+    expect((await send("exportMediaFile", { ...address, owner: { app: { pluginId: "p", appId: "other" } } })).kind).toBe("refused");
+    expect(documentTransfer.exportMediaFile).toHaveBeenCalledTimes(1);
     expect(handleCommand).not.toHaveBeenCalled();
     expect(handleAction).not.toHaveBeenCalled();
   });

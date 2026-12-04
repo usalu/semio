@@ -1,7 +1,12 @@
+import {typecheckSelectionPathsV1,typecheckSelectionV1} from "../🔏️configuration/🟦️.ts";
+import {readUsedRecordV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
 import {expect,test} from "bun:test";
+import observations from "../🏭️generated-inputs/📊️observations/🔣️.json" with {type:"json"};
+import observationVectors from "../🏭️generated-inputs/📊️observations/🧪️tests/vectors.json" with {type:"json"};
+import wasmProducers from "../🏭️generated-inputs/📊️observations/🧪️tests/wasm.json" with {type:"json"};
 import Ajv from "ajv";
 import ts from "typescript";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {spawn,spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,resolve} from "node:path";
@@ -10,12 +15,14 @@ import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import compilerFileList from "./🧫️fixtures/compiler-file-list.json" with {type:"json"};
+import nativePlan from "./🧫️fixtures/native-plan.json" with {type:"json"};
 import compilerExit from "./🧫️fixtures/compiler-exit.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {declarationDriftV1,declarationExportsV1,declarationStubsV1,scriptExportsV1} from "../🧾️declarations/🟦️.ts";
-import {importKeysV1,planTypecheckV1,readTypecheckPolicyV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckAllPairsV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckHeapMegabytesV1,typecheckConfigurationV1,typecheckDiagnosticsV1,typecheckDriftV1,typecheckImportersV1,typecheckOptionNamesV1,typecheckProjectOfV1,validateTypecheckDocumentV1,type TypecheckCompileV1} from "../🟦️.ts";
+import {typecheckCompileV1,typecheckSplitFileListV1,importKeysV1,planTypecheckV1,readTypecheckPolicyV1,renderTypecheckResultV1,resolveTypecheckPathsV1,runTypecheckV1,typecheckAllPairsV1,typecheckArgumentsV1,typecheckCacheDirectoryV1,typecheckHeapMegabytesV1,typecheckConfigurationV1,typecheckDiagnosticsV1,typecheckDriftV1,typecheckImportersV1,typecheckOptionNamesV1,typecheckProjectOfV1,validateTypecheckDocumentV1,type TypecheckCompileV1,type TypecheckPortsV1} from "../🟦️.ts";
 import {TYPECHECK_TEXTS_V1,typecheckTextV1} from "../📖️texts/🟦️.ts";
-import {runTypecheckCliV1} from "../⌨️command/🟦️.ts";
+import {produceTypecheckInputsV1,runTypecheckCliV1} from "../⌨️command/🟦️.ts";
 import {cargoGeneratorSourcesV1,typecheckProgramOutputsV1,readAskedOwnersV1,typecheckPatternFilesV1,typecheckStaleTargetsV1,writeAskedOwnersV1,readGeneratorContractsV1,typecheckImportedOwnersV1,typecheckOutputStampV1,readWasmProducersV1,typecheckDeclarationPathsV1,typecheckMissingModulesV1,typecheckPendingTargetsV1,typecheckProducersV1} from "../🏭️generated-inputs/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
@@ -24,6 +31,27 @@ const refusal=(run:()=>unknown):string|undefined=>{try{run();return undefined;}c
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-tc-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const miniPolicy=(overrides:Record<string,unknown>={})=>({...policy,projects:[{id:"mini",roots:["lib"],tsconfig:"tsconfig.json"}],scanRoots:["lib"],...overrides}) as typeof policy;
+
+test("generated owner verifier admits only stable matching source and actual outputs",scratch(async directory=>{
+ const {TYPECHECK_OWNER_VERIFIER_V1,verifyTypecheckOwnerV1,checkTypecheckOwnerV1}=await import("../🏭️generated-inputs/✅️owner-verifier/🟦️.ts"),here=join(import.meta.dir,"../🏭️generated-inputs/✅️owner-verifier"),cases=JSON.parse(readFileSync(join(here,"🧫️cases.json"),"utf8"));
+ expect(new Ajv({strict:true}).validate(JSON.parse(readFileSync(join(here,"🧬️schema.json"),"utf8")),TYPECHECK_OWNER_VERIFIER_V1)).toBe(true);
+ expect(new Ajv({strict:true}).validate(JSON.parse(readFileSync(join(here,"🧫️schema.json"),"utf8")),cases)).toBe(true);
+ const actualContract=readGeneratorContractsV1().find(item=>item.target===TYPECHECK_OWNER_VERIFIER_V1.target)!;
+ expect(await checkTypecheckOwnerV1({...actualContract,inputs:[]},directory,directory,process.env)).toBe(false);
+ expect(await checkTypecheckOwnerV1({...actualContract,roots:[]},directory,directory,process.env)).toBe(false);
+ const live=join(directory,"live"),snapshot=join(directory,"snapshot"),row={target:TYPECHECK_OWNER_VERIFIER_V1.target,inputs:["input.txt"],roots:["output.txt"]};
+ for(const c of cases.cases){
+  write(live,"input.txt",c.liveInput);write(snapshot,"input.txt",c.snapshotInput);write(live,"output.txt",c.output);write(snapshot,"output.txt",c.output);
+  const actual=await verifyTypecheckOwnerV1(row,live,snapshot,async()=>{
+   const same=readFileSync(join(live,"input.txt"),"utf8")===readFileSync(join(live,"output.txt"),"utf8");
+   if(c.change!=="none")write(live,c.change==="input"?"input.txt":"output.txt","changed");
+   return same;
+  });
+  expect(actual,c.name).toBe(c.expected);
+ }
+ write(live,"input.txt","same");write(snapshot,"input.txt","same");write(live,"output.txt","same");write(snapshot,"output.txt","same");
+ const controller=new AbortController();await expect(verifyTypecheckOwnerV1(row,live,snapshot,async()=>{controller.abort();return true;},controller.signal)).rejects.toBeDefined();
+}));
 
 test("the policy satisfies its closed schema under the in-repo validator and under Ajv, and both reject the same mutations",()=>{
  const check=validator("Policy");
@@ -136,8 +164,10 @@ test("the plan groups files by project, drops the importers beyond the limit and
 }));
 
 test("the configuration extends the project, writes its build state into the machine cache and names exactly the files",()=>{
- const configuration=JSON.parse(typecheckConfigurationV1("/checkout",{id:"library",tsconfig:"a/tsconfig.json"},["x/🟦️.ts","y/🟦️.ts"],"/cache/dir",policy));
- expect(configuration).toEqual({extends:"/checkout/a/tsconfig.json",compilerOptions:{noEmit:true,incremental:true,tsBuildInfoFile:"/cache/dir/library.tsbuildinfo",typeRoots:["/checkout/node_modules/@types"],pretty:false},include:[],files:["/checkout/x/🟦️.ts","/checkout/y/🟦️.ts"]});
+ const project={id:"library",tsconfig:"a/tsconfig.json"},files=["x/🟦️.ts","y/🟦️.ts"];
+ const configuration=JSON.parse(typecheckConfigurationV1("/checkout",project,files,"/cache/dir",policy));
+ const selection=typecheckSelectionV1(project,files,policy.compiler.typeRoots);
+ expect(configuration).toEqual({extends:"/checkout/a/tsconfig.json",compilerOptions:{noEmit:true,incremental:true,tsBuildInfoFile:typecheckSelectionPathsV1("/cache/dir",project.id,selection).incremental,typeRoots:["/checkout/node_modules/@types"],pretty:false},include:[],files:["/checkout/x/🟦️.ts","/checkout/y/🟦️.ts"]});
 });
 
 test("the machine cache directory follows the variable first, then the platform's user cache, one folder per checkout",()=>{
@@ -229,6 +259,17 @@ test("DECLARATION DRIFT LAW: every hand-written .d.mts of the library declares e
 
 const compileWith=(output:string,status=1):TypecheckCompileV1=>async()=>({status,output});
 
+test("the compiler file list binds imports whose physical paths contain spaces",scratch(directory=>{
+ const [entry,model]=compilerFileList.files as [string,string];
+ write(directory,entry,'import "./'+model.slice(0,-3)+'";');write(directory,model,"export const value=1;");
+ write(directory,"tsconfig.json",JSON.stringify({compilerOptions:{noLib:true,types:[]},files:[entry]}));
+ const compiled=spawnSync(process.execPath,[join(root,policy.compiler.script),"-p",join(directory,"tsconfig.json"),"--listFilesOnly"],{encoding:"utf8"});
+ expect(compiled.status,compiled.stderr).toBe(0);
+ const record=join(directory,"used.json");
+ expect(typecheckSplitFileListV1(compiled.stdout+compilerFileList.diagnostic,directory,{SEMIO_SOURCE_SNAPSHOT_USED:record})).toBe(compilerFileList.diagnostic);
+ expect(readUsedRecordV1(record)).toEqual(compilerFileList.files);
+}));
+
 test("an externally interrupted compiler keeps its diagnostics and reports a failure",scratch(async directory=>{
  expect(validator("CompilerExitFixture")(compilerExit)).toBe(true);
  const script="compiler.js",source=`console.error(${JSON.stringify(compilerExit.diagnostic)});process.kill(process.pid,${JSON.stringify(compilerExit.signal)});`;
@@ -239,7 +280,8 @@ test("an externally interrupted compiler keeps its diagnostics and reports a fai
  expect(independent.signal??independent.status).not.toBe(0);
  expect(independent.stderr).toContain(compilerExit.diagnostic);
  const limits=miniPolicy({compiler:{...policy.compiler,script}}),touched={check:["lib/a/a.ts"],pairs:[]};
- const reported=await runTypecheckV1(directory,touched,typecheckArgumentsV1(touched.check,limits),"en",{cacheDirectory:join(directory,"cache"),notice:()=>{}},limits).catch(error=>error);
+ const compile:TypecheckCompileV1=request=>typecheckCompileV1({...request,environment:{...process.env,SEMIO_HOST_CAPACITY:"off"}});
+ const reported=await runTypecheckV1(directory,touched,typecheckArgumentsV1(touched.check,limits),"en",{cacheDirectory:join(directory,"cache"),notice:()=>{},compile},limits).catch(error=>error);
  expect(reported.key).toBe(compilerExit.expectedKey);
  expect(reported.values?.reason).toContain(compilerExit.diagnostic);
  if(independent.signal!==null)expect(reported.values?.reason).toContain(independent.signal);
@@ -270,7 +312,8 @@ test("a run fails on an error in a named file or importer, not on an error elsew
  expect([drift.status,drift.drift.map(row=>row.kind)]).toEqual(["failed",["arity"]]);
  expect(renderTypecheckResultV1(drift,"en")).toContain("takes 0 parameters there but 1");
  expect(lines.some(line=>line.includes("checking 2 files"))).toBe(true);
- expect(JSON.parse(readFileSync(join(cache,"mini.tsconfig.json"),"utf8")).compilerOptions.incremental).toBe(true);
+ const project=limits.projects[0]!,selection=typecheckSelectionV1(project,["lib/a/🟨️.d.mts"],limits.compiler.typeRoots);
+ expect(JSON.parse(readFileSync(typecheckSelectionPathsV1(cache,project.id,selection).configuration,"utf8")).compilerOptions.incremental).toBe(true);
  const refused=await runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async()=>({status:null,output:""}),notice:()=>{}},limits).catch(error=>error);
  expect(refused.key).toBe("typecheck.compiler.timeout");
  const crashed=await runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async()=>({status:2,output:"boom"}),notice:()=>{}},limits).catch(error=>error);
@@ -306,7 +349,8 @@ test("one real run: the compiler checks a file with a type error and a clean fil
  const first=await runTypecheckV1(directory,{check:["lib/ok/🟦️.ts"],pairs:[]},options,"en",{cacheDirectory:cache},limits);
  expect(first.status).toBe("failed");
  expect(first.diagnostics.map(row=>[row.file,row.code])).toEqual([["lib/bad/🟦️.ts","TS2322"]]);
- expect(existsSync(join(cache,"mini.tsbuildinfo"))).toBe(true);
+ const project=limits.projects[0]!,selection=typecheckSelectionV1(project,["lib/bad/🟦️.ts","lib/ok/🟦️.ts"],limits.compiler.typeRoots);
+ expect(existsSync(typecheckSelectionPathsV1(cache,project.id,selection).incremental)).toBe(true);
  const second=await runTypecheckV1(directory,{check:["lib/ok/🟦️.ts"],pairs:[]},{...options,noImporters:true},"en",{cacheDirectory:cache},limits);
  expect(second.status).toBe("passed");
  expect(existsSync(resolve(directory,"lib","ok","🟦️.js"))).toBe(false);
@@ -465,6 +509,37 @@ test("GENERATED INPUTS: a failing source that imports a generated output has its
  expect(lines.some(line=>line.includes("veraltet")&&line.includes("@x/gen:generate"))).toBe(true);
 }));
 
+test("the neutral WASM project discovery vectors match the TypeScript registry and Ajv",scratch(async directory=>{
+ for(const row of wasmProducers.projects)write(directory,row.directory+"/📋️project.json",JSON.stringify(row.project));
+ const ajv=new Ajv(),validate=ajv.compile({$ref:"#/definitions/WasmProducer",definitions:observations.definitions});
+ const registry=readWasmProducersV1(directory,miniPolicy({producerRoots:wasmProducers.roots,skipDirectories:wasmProducers.skip}));
+ const actual=[...registry].map(([specifier,row])=>({specifier,...row}));
+ for(const row of actual)expect(validate(row)).toBe(true);
+ expect(actual).toEqual(wasmProducers.expected);
+}));
+test("the neutral physical observation vectors match the TypeScript filesystem and Ajv",scratch(async directory=>{
+ const schemaOf=(name:string)=>({$ref:"#/definitions/"+name,definitions:observations.definitions});
+ const ajv=new Ajv(),candidate=ajv.compile(schemaOf("Candidate")),staleRow=ajv.compile(schemaOf("Stale"));
+ for(const row of observationVectors.candidates)expect(candidate(row)).toBe(true);
+ const directories=new Set<string>();
+ for(const file of observationVectors.files){
+  write(directory,file.path,"");
+  const path=join(directory,file.path),time=new Date(file.modifiedMs);
+  utimesSync(path,time,time);
+  for(let parent=dirname(path);parent!==directory;parent=dirname(parent))directories.add(parent);
+ }
+ const time=new Date(observationVectors.directoriesModifiedMs);
+ for(const parent of [...directories,directory])utimesSync(parent,time,time);
+ const contracts=observationVectors.candidates.map(row=>({target:row.target,roots:row.roots,inputs:row.patterns}));
+ const actual=await typecheckStaleTargetsV1(directory,{contracts,sourcesOf:(root,row)=>{
+  const source=observationVectors.candidates.find(candidate=>candidate.target===row.target)!;
+  return [...typecheckPatternFilesV1(root,source.patterns,true),...source.sources.map(file=>join(root,file))];
+ }},Object.fromEntries(observationVectors.candidates.map(row=>[row.target,row.asked])));
+ for(const row of actual)expect(staleRow(row)).toBe(true);
+ expect(actual).toEqual(observationVectors.stale);
+ const stamp=observationVectors.stamp;
+ expect(typecheckOutputStampV1(directory,[{target:"stamp",roots:stamp.roots}],["stamp"])).toBe(stamp.count+":"+stamp.newest);
+}));
 test("STALENESS: an output older than the declared inputs or the sources a cargo generator reads is stale, once per input change; the real manifest generator reads the window-engagement source",scratch(async directory=>{
  const old=new Date(Date.now()-60_000),fresh=new Date();
  write(directory,"gen/out/🟦️.ts","export {};");write(directory,"src/a/🦀️.rs","");write(directory,"src/b/🦀️.rs","");
@@ -491,16 +566,162 @@ test("STALENESS: a stale output is asked before the compile, once, and the compi
  const index={contracts:[{target:"@x/gen:generate",roots:["gen"]},{target:"@x/unread:generate",roots:["unread"]}],wasm:new Map<string,never>(),sourcesOf:async()=>[join(directory,"src/🦀️.rs")]};
  write(directory,"unread/🟦️.ts","export {};");utimesSync(join(directory,"unread/🟦️.ts"),old,old);
  expect(typecheckProgramOutputsV1(directory,join(directory,"gen/🟦️.ts")+"\n/elsewhere/x.ts\n",index.contracts).map(row=>row.target)).toEqual(["@x/gen:generate"]);
- const run=()=>runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async request=>{if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")+"\n"+join(directory,"lib/a/🟦️.ts")+"\n"};order.push("compile");return{status:0,output:""};},notice:line=>lines.push(line),producerIndex:index,produceInputs:async targets=>{order.push("ask");asked.push([...targets]);}},limits);
+ const run=()=>runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async request=>{if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")+"\n"+join(directory,"lib/a/🟦️.ts")+"\n"};order.push("compile");return{status:0,output:""};},notice:line=>lines.push(line),producerIndex:index,produceInputs:async (targets,_signal,settled)=>{order.push("ask");asked.push([...targets]);for(const target of targets)settled?.(target);}},limits);
  expect((await run()).status).toBe("passed");
  expect(order).toEqual(["ask","compile"]);expect(asked).toEqual([["@x/gen:generate"]]);expect(lines.some(line=>line.includes("older than their inputs"))).toBe(true);
  await run();expect(asked).toHaveLength(1);
  rmSync(cache,{recursive:true,force:true});utimesSync(join(directory,"gen/🟦️.ts"),old,old);
- const broken=await runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile:async request=>request.listOnly===true?{status:0,output:join(directory,"gen/🟦️.ts")}:{status:0,output:""},notice:line=>lines.push(line),producerIndex:index,produceInputs:async()=>{throw Error("graph service timeout");}},limits);
- expect(broken.status).toBe("passed");expect(lines.some(line=>line.includes("could not be refreshed")&&line.includes("graph service timeout"))).toBe(true);
+ const beforeFailure=order.length;
+ const compile:TypecheckCompileV1=async request=>{
+  if(request.listOnly===true)return{status:0,output:join(directory,"gen/🟦️.ts")};
+  order.push("compile");
+  return{status:0,output:""};
+ };
+ const producerFailure={
+  cacheDirectory:cache,compile,producerIndex:index,
+  produceInputs:async()=>{throw Error("graph service timeout");},
+ };
+ const broken=await runTypecheckV1(directory,touched,options,"en",producerFailure,limits).catch(error=>error);
+ expect(broken).toMatchObject({key:"typecheck.generate.failed",code:"failed"});
+ const output:string[]=[],stderr:string[]=[];
+ const command=(produceInputs:(targets:readonly string[],signal?:AbortSignal)=>Promise<void>)=>
+  runTypecheckCliV1(directory,["--local","--json","lib/a/🟦️.ts"],{SEMIO_LANGUAGE:"en"},
+   line=>output.push(line),{directory,notice:line=>stderr.push(line),run:{...producerFailure,produceInputs}});
+ expect(await command(producerFailure.produceInputs)).toBe(2);
+ expect(output).toEqual([]);
+ expect(stderr.join("\n")).toContain("graph service timeout");
+
+ const termListeners=process.listeners("SIGTERM");
+ expect(await command(async (_targets,signal)=>{
+  expect(signal).toBeDefined();
+  const added=process.listeners("SIGTERM").filter(listener=>!termListeners.includes(listener));
+  expect(added).toHaveLength(1);
+  added[0]!("SIGTERM");
+  expect(signal?.aborted).toBe(true);
+ })).toBe(2);
+ expect(output).toEqual([]);
+ expect(stderr.at(-1)).toContain("cancelled");
+ expect(process.listeners("SIGTERM")).toEqual(termListeners);
+ expect(order).toHaveLength(beforeFailure);
+ expect(readAskedOwnersV1(cache)).toEqual({});
+}));
+test("STALENESS: settled owner survives a later failed or cancelled producer",scratch(async directory=>{
+ write(directory,"lib/a/🟦️.ts","export {};");write(directory,"node_modules/typescript/lib/tsc.js","");write(directory,"tsconfig.json","{}");write(directory,"src/🦀️.rs","");
+ const targets=["a:build","b:build","c:build"],old=new Date(Date.now()-60000),contracts=targets.map((target,i)=>{const dir="gen/"+i;write(directory,dir+"/🟦️.ts","export {};");utimesSync(join(directory,dir,"🟦️.ts"),old,old);return{target,roots:[dir]};});
+ const limits=miniPolicy({compiler:{...policy.compiler,script:"node_modules/typescript/lib/tsc.js",typeRoots:"node_modules/@types"}}),touched={check:["lib/a/🟦️.ts"],pairs:[]},options=typecheckArgumentsV1(["lib/a/🟦️.ts"],limits),cache=join(directory,"cache"),index={contracts,wasm:new Map<string,never>(),sourcesOf:async()=>[join(directory,"src/🦀️.rs")]},asked:string[][]=[];
+ const compile:TypecheckCompileV1=async request=>({status:0,output:request.listOnly?contracts.map(row=>join(directory,row.roots[0]!,"🟦️.ts")).join("\n"):""});
+ const run=(produce:NonNullable<TypecheckPortsV1["produceInputs"]>,signal?:AbortSignal)=>runTypecheckV1(directory,touched,options,"en",{cacheDirectory:cache,compile,producerIndex:index,produceInputs:produce,signal},limits);
+ await expect(run(async (selected,_signal,settled)=>{asked.push([...selected]);settled?.(selected[0]!);throw Error("second owner failed");})).rejects.toMatchObject({key:"typecheck.generate.failed"});
+ expect(Object.keys(readAskedOwnersV1(cache))).toEqual([targets[0]]);
+ await expect(run(async (selected,_signal,settled)=>{asked.push([...selected]);for(const target of selected)settled?.(target);})).resolves.toMatchObject({status:"passed"});
+ expect(asked).toEqual([targets,targets.slice(1)]);
+ rmSync(cache,{recursive:true,force:true});const stop=new AbortController();
+ await expect(run(async (selected,_signal,settled)=>{settled?.(selected[0]!);stop.abort();},stop.signal)).rejects.toMatchObject({key:"typecheck.cancelled"});
+ expect(Object.keys(readAskedOwnersV1(cache))).toEqual([targets[0]]);
+ rmSync(cache,{recursive:true,force:true});await expect(run(async()=>{})).rejects.toMatchObject({key:"typecheck.generate.failed"});expect(readAskedOwnersV1(cache)).toEqual({});
+}));
+test("the public producer starts each owner in the live checkout and records successful children",scratch(async directory=>{
+ const child=join(directory,"producer.mjs"),receipt=join(directory,"calls.jsonl");
+ writeFileSync(child,`import {appendFileSync} from "node:fs";
+ const args=process.argv.slice(2);
+ appendFileSync(process.env.RECEIPT,JSON.stringify([args,process.cwd(),process.env.SEMIO_SOURCE_SNAPSHOT_ROOT??null,process.env.SEMIO_WORKSPACE_ROOT,process.env.REPO_ROOT])+"\\n");
+ if(args.at(-1)==="b:build") process.exit(1);`);
+ const env={...process.env,RECEIPT:receipt,SEMIO_SOURCE_SNAPSHOT_ROOT:"/old"},settled:string[]=[];
+ const command=[process.execPath,child] as const;
+ await expect(produceTypecheckInputsV1(directory,env,["a:build","b:build","c:build"],undefined,target=>settled.push(target),command)).rejects.toThrow("b:build");
+ const calls=()=>readFileSync(receipt,"utf8").trim().split("\n").map(line=>JSON.parse(line));
+ expect(calls()).toEqual(["a:build","b:build"].map(target=>[["run",target],realpathSync(directory),null,directory,directory]));
+ expect(settled).toEqual(["a:build"]);
+ writeFileSync(receipt,"");const stop=new AbortController();
+ await expect(produceTypecheckInputsV1(directory,env,["a:build","b:build"],stop.signal,()=>stop.abort(),command)).rejects.toBeDefined();
+ expect(calls()).toEqual([[["run","a:build"],realpathSync(directory),null,directory,directory]]);
+ writeFileSync(receipt,"");const assetSettled:string[]=[];
+ await produceTypecheckInputsV1(directory,env,["@semio-tech/assets:build"],undefined,target=>assetSettled.push(target),command,directory);
+ expect(calls()).toEqual([[["run","@semio-tech/assets:build"],realpathSync(directory),null,directory,directory]]);
+ expect(assetSettled).toEqual(["@semio-tech/assets:build"]);
+}));
+test("STALENESS: recursive catalog membership and grapheme source invalidate the owner",scratch(async directory=>{
+ const assets=readGeneratorContractsV1().find(row=>row.target==="@semio-tech/assets:build")!,project=JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📋️project.json"),"utf8"));
+ const entry="🧰️framework/📦️packages/🟦️typescript/🪪️identity/🧩️grapheme/🟦️.ts",implementation="🧰️framework/🔨️modules/🪪️identity/🧩️grapheme/🟦️.ts";
+ for(const source of [entry,implementation]){expect(assets.inputs).toContain(source);expect(project.namedInputs.default).toContain("{workspaceRoot}/"+source);}
+ expect(assets.inputs).toContain("🧰️framework/🔨️modules/🖼️assets/🔣️icons/**/*.svg");expect(assets.inputs).toContain("🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/**/*.svg");
+ const contract={target:"fixture:build",roots:["out"],inputs:["src/**/*.svg","identity/🟦️.ts"]},old=new Date(Date.now()-60000),future=(offset:number)=>new Date(Date.now()+offset);write(directory,"out/x","same");write(directory,"src/deep/x.svg","one");write(directory,"identity/🟦️.ts","one");
+ for(const path of ["out/x","src","src/deep","src/deep/x.svg","identity","identity/🟦️.ts"])utimesSync(join(directory,path),old,old);
+ expect(await typecheckStaleTargetsV1(directory,{contracts:[contract]})).toEqual([]);
+ write(directory,"src/deep/new.svg","new");utimesSync(join(directory,"src/deep"),future(1000),future(1000));const added=await typecheckStaleTargetsV1(directory,{contracts:[contract]});expect(added.map(row=>row.target)).toEqual([contract.target]);
+ unlinkSync(join(directory,"src/deep/new.svg"));utimesSync(join(directory,"src/deep"),future(2000),future(2000));const removed=await typecheckStaleTargetsV1(directory,{contracts:[contract]},{[contract.target]:added[0]!.newestInput});expect(removed.map(row=>row.target)).toEqual([contract.target]);
+ utimesSync(join(directory,"identity/🟦️.ts"),future(3000),future(3000));expect((await typecheckStaleTargetsV1(directory,{contracts:[contract]},{[contract.target]:removed[0]!.newestInput})).map(row=>row.target)).toEqual([contract.target]);
 }));
 test("STALENESS: the real manifest generator reads the window-engagement source",async()=>{
  const sources=await cargoGeneratorSourcesV1(root,"🧰️framework/📦️packages/🦀️rust");
  expect(sources.length).toBeGreaterThan(50);
  expect(sources.some(file=>file.endsWith("🖱️ui/📜️declaration/📐️layout/🧭️layout-contract/🤝️window-engagement/🦀️.rs"))).toBe(true);
 },120000);
+
+test("native dry-run vectors match the original TypeScript import and project model",scratch(directory=>{
+ for(const [file,source] of Object.entries(nativePlan.files))write(directory,file,source);
+ for(const row of nativePlan.cases){
+  const options=typecheckArgumentsV1(row.args),limits=miniPolicy({limits:{...policy.limits,maximumImporters:row.maximumImporters}});
+  const touched=resolveTypecheckPathsV1(directory,directory,options.paths,limits);
+  const {groups:_groups,found:_found,...result}=planTypecheckV1(directory,touched,options,join(directory,"cache"),limits);
+  expect(validator("Plan")(row.expected)).toBe(true);
+  expect(result).toEqual(row.expected);
+ }
+}));
+
+test("typecheck shares generated owner settlements across frozen lanes of the same checkout",scratch(async directory=>{
+ const {default:row}=await import("./generator-lanes.json");
+ const live=join(directory,row.live),cache=join(directory,"cache"),environment={SEMIO_LANGUAGE:"en",[policy.cache.variable]:cache,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:join(realpathSync(directory),row.live)};
+ for(const dir of [live,...row.lanes.map(lane=>join(directory,lane))]){
+  write(dir,row.subject,"export {};");
+  write(dir,row.generated,"export {};");
+  write(dir,row.input,"export {};");
+  write(dir,"node_modules/typescript/lib/tsc.js","");
+  write(dir,"tsconfig.json","{}");
+ }
+ const setTime=(file:string,milliseconds:number)=>{const at=new Date(milliseconds);utimesSync(join(live,file),at,at);};
+ setTime(dirname(row.input),row.outputModifiedMs);
+ setTime(row.input,row.inputModifiedMs);
+ setTime(row.generated,row.outputModifiedMs);
+ const index={contracts:[{target:row.target,roots:["gen"],inputs:[row.input]}],wasm:new Map<string,never>()};
+ let asks=0;
+ const run=async(name:string)=>{
+  const lane=join(directory,name);
+  const status=await runTypecheckCliV1(lane,["--local","--json","--no-importers",row.subject],environment,()=>{},{
+   directory:lane,notice:()=>{},run:{producerIndex:index,compile:async request=>({status:0,output:request.listOnly?join(lane,row.generated):""}),
+    produceInputs:async(targets,_signal,settled)=>{expect(targets).toEqual([row.target]);asks++;settled?.(row.target);}},
+  });
+  expect(status).toBe(0);
+  return asks;
+ };
+ const before=[await run(row.lanes[0]!),await run(row.lanes[1]!)];
+ setTime(row.input,row.changedInputModifiedMs);
+ expect([...before,await run(row.lanes[0]!)]).toEqual(row.expectedCalls);
+ const compilerCaches=row.lanes.map(lane=>typecheckCacheDirectoryV1(realpathSync(join(directory,lane)),environment));
+ expect(new Set(compilerCaches.filter(dir=>existsSync(dir))).size).toBe(row.expectedCompilerCaches);
+ const receipt=join(typecheckCacheDirectoryV1(realpathSync(live),environment),"generated-asked.sqlite");
+ const oracle=spawnSync("python3",["-I","-c","import json,sqlite3,sys; db=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.dumps(dict(db.execute('select target, stamp from settled'))))",receipt],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual({[row.target]:row.changedInputModifiedMs});
+}));
+
+test("generator settlement is monotonic across concurrent callers and late completions",scratch(async directory=>{
+ const {default:fixture}=await import("./owner-settlements.json");
+ const module=join(import.meta.dir,"../🏭️generated-inputs/🟦️.ts");
+ const worker="const {writeAskedOwnersV1}=await import(process.argv[1]);writeAskedOwnersV1(process.argv[2],JSON.parse(process.argv[3]));";
+ const run=(batch:typeof fixture.batches[number])=>Bun.spawn([process.execPath,"-e",worker,module,directory,JSON.stringify(batch)],{stdout:"ignore",stderr:"inherit"}).exited;
+ expect(await Promise.all(fixture.batches.map(run))).toEqual([0,0,0]);
+ writeAskedOwnersV1(directory,fixture.batches[0]!);
+ expect(readAskedOwnersV1(directory)).toEqual(fixture.expected);
+ const oracle=spawnSync("python3",["-I","-c","import json,sys,sqlite3; db=sqlite3.connect(':memory:'); db.execute('create table events(target, stamp)'); db.executemany('insert into events values (?,?)',[(r['target'],r['newestInput']) for batch in json.load(sys.stdin) for r in batch]); print(json.dumps(dict(db.execute('select target,max(stamp) from events group by target'))))"],{input:JSON.stringify(fixture.batches),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(fixture.expected);
+}));
+
+test("an unavailable settlement cache leaves the owner eligible for another observation",scratch(directory=>{
+ const parent=join(directory,"occupied");
+ writeFileSync(parent,"source");
+ expect(()=>writeAskedOwnersV1(parent,[{target:"build",newestInput:5}])).not.toThrow();
+ expect(readAskedOwnersV1(parent)).toEqual({});
+ expect(readFileSync(parent,"utf8")).toBe("source");
+}));

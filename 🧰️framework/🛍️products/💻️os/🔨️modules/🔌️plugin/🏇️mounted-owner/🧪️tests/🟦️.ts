@@ -147,9 +147,9 @@ test("runtime policy receives the original child failure before propagation",()=
  const owner=readModuleTreeSource(new URL("../🦀️.rs",import.meta.url)),app=pluginSubtreeText("🧵️instance","🔌️plugin-app-impl");
  const recorded=owner.indexOf("self.receive_posted(before, reserved_before)?;",owner.indexOf("pub fn advance_lifecycle"));expect(recorded).toBeGreaterThan(0);expect(recorded).toBeLessThan(owner.indexOf("let step = result?;"));
  for(const name of ["maintenance_step","close_step"]){expect(app.includes(`fn mounted_owner_${name}(&mut self,turn:&mut MountedOwnerTurnV1<'_,'_>)`)).toBe(true);}
- expect(app).toContain("turn.advance_lifecycle(PluginLifecycleStep::with_progress");
+ expect(app).toContain("turn.advance_covering_lifecycle(PluginLifecycleStep::with_progress");
  expect(app).toContain("turn.advance_close_batch(PluginLifecycleStep::with_progress");
- expect(owner.slice(owner.indexOf("pub fn advance_close_batch"),owner.indexOf("fn receive_posted")).includes("self.advance_lifecycle(&with_progress, &mut producer)?")).toBe(true);
+ expect(owner.slice(owner.indexOf("pub fn advance_close_batch"),owner.indexOf("fn receive_posted")).includes("self.advance_covering_lifecycle(&with_progress, &mut producer)?")).toBe(true);
 });
 
 test("runtime policy retains actual nested error debit without consuming it twice",()=>{

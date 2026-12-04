@@ -1,0 +1,147 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🟦️.ts
+@@ -120,3 +120,34 @@
+  if(!inside(snapshot,packagePath)||!inside(snapshot,source)||inside(build,source)||inside(target,source)||!digest||rows.get(tail.split(sep).join("/"))!==digest)return;
+  return Object.freeze({path:join(resolve(origin.workspace),tail),digest});
+ }
++
++type FailedCargoUnitV1=Readonly<{id:string;packageId:string;provenance:Readonly<{kind:string}>;sourceInputs:readonly CargoAdmittedSourceV1[];dependencies:readonly Readonly<{unit:string}>[]}>;
++
++/** 🧭️ Accepts only actual Cargo compiler error package IDs already present in the admitted workspace graph. */
++export function recordFailedCargoPackageV1(message:any,units:readonly FailedCargoUnitV1[],failed:Set<string>):void{
++ if(message?.reason==="compiler-message"&&message.message?.level==="error"&&typeof message.package_id==="string"&&units.some(unit=>unit.provenance.kind==="workspace"&&unit.packageId===message.package_id))failed.add(message.package_id);
++}
++
++/** 🔍️ Checks authenticated admitted sources after an ordinary failed compiler exit. */
++export async function failedLiveCargoSourceV1(snapshot:string,origin:string,admitted:ReadonlyMap<string,string>,rows:ReadonlyMap<string,string>,units:readonly FailedCargoUnitV1[],failed:ReadonlySet<string>,cancelled:()=>boolean,observe:(path:string)=>Promise<{sha256:string}>):Promise<CargoSourceDriftV1|undefined>{
++ const byId=new Map(units.map(unit=>[unit.id,unit])),queue=units.filter(unit=>unit.provenance.kind==="workspace"&&failed.has(unit.packageId)),visited=new Set<string>(),priority:string[]=[];
++ for(let index=0;index<queue.length;index++){
++  const unit=queue[index]!;if(visited.has(unit.id))continue;visited.add(unit.id);
++  if(unit.provenance.kind==="workspace")for(const input of unit.sourceInputs)priority.push(input.path);
++  for(const edge of unit.dependencies){const next=byId.get(edge.unit);if(next&&!visited.has(next.id))queue.push(next);}
++ }
++ let checked=0;const seen=new Set<string>();
++ function* candidates():Iterable<string>{yield* priority;yield* admitted.keys();}
++ for(const source of candidates()){
++  if(cancelled()||checked>=limits.maximumInputs)return;
++  if(seen.has(source))continue;seen.add(source);
++  const digest=admitted.get(source);if(digest===undefined)continue;
++  const tail=relative(resolve(snapshot),resolve(source));
++  if(!tail||isAbsolute(tail)||tail===".."||tail.startsWith(".."+sep)||rows.get(tail.split(sep).join("/"))!==digest)continue;
++  checked++;
++  const path=join(resolve(origin),tail);
++  let claim:{sha256:string};try{claim=await observe(path);}catch{continue;}
++  if(cancelled())return;
++  if(claim.sha256!==digest)return {path,expected:digest,observed:claim.sha256};
++ }
++}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
+@@ -40,7 +40,7 @@
+ import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,type CargoCompilerPlanningPortV1} from "./🕸️units/📥️capture/🟦️.ts";
+ import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type CargoSourceBoundaryPolicyV1,type CargoSourceAdmissionPortV1,type CargoSourceAdmissionMemoV1,type DeferredCargoSourcesV1} from "./📥️source/🎟️admission/🟦️.ts";
+ import {verifyCargoGeneratedSourcesV1} from "./📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts";
+-import {announcedLiveCargoSourceV1,liveCargoOriginDriftV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
++import {announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
+ import {requireNativeStoragePathV1} from "./💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import { checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,requireCheckoutSnapshotRootV1 } from "../../🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+@@ -443,7 +443,7 @@
+         const edit=await retryCargoArtifactAttemptV1(recheck,()=>
+           captureCargoArtifacts(manifest,args,policy,options,lease!.targetDirectory,actual.withWriter,sourceAdmissionStartedMs,function*(){
+             for(const unit of planning.units)if(unit.provenance.kind==="workspace")yield* unit.sourceInputs;
+-          },recheck,verifySources,recipe.recheck,resolverLock),{signal:control.signal,report:line=>writeCargoArtifactDiagnosticV1(options,line)});
++          },planning.units,recheck,verifySources,recipe.recheck,resolverLock),{signal:control.signal,report:line=>writeCargoArtifactDiagnosticV1(options,line)});
+         if(edit)return edit;
+       }finally{lease?.release();}});
+     }});
+@@ -1247,7 +1247,7 @@
+   }, churn);
+ }
+ 
+-async function captureCargoArtifacts(manifest: string, args: string[], policy: CargoArtifactBuildPolicyV1, options: CargoArtifactBuildOptionsV1,targetDirectory:string,withWriter:<T>(body:()=>Promise<T>)=>Promise<T>,sourceAdmissionStartedMs:number,admittedSources:()=>Iterable<CargoAdmittedSourceV1>,recheck:(witness?:CargoSourceWitnessV1)=>Promise<void>,verifySources:(units:readonly CargoUnitObservationV1[],scripts:readonly Readonly<Record<string,unknown>>[],witness?:CargoSourceWitnessV1)=>Promise<void|ConcurrentEditErrorV1>,recheckRecipe:()=>Promise<void>,resolverLock?:CargoResolverLockV1): Promise<void|ConcurrentEditErrorV1|HostWardenCancelledErrorV1> {
++async function captureCargoArtifacts(manifest: string, args: string[], policy: CargoArtifactBuildPolicyV1, options: CargoArtifactBuildOptionsV1,targetDirectory:string,withWriter:<T>(body:()=>Promise<T>)=>Promise<T>,sourceAdmissionStartedMs:number,admittedSources:()=>Iterable<CargoAdmittedSourceV1>,admittedUnits:readonly CargoCompilationUnitV1[],recheck:(witness?:CargoSourceWitnessV1)=>Promise<void>,verifySources:(units:readonly CargoUnitObservationV1[],scripts:readonly Readonly<Record<string,unknown>>[],witness?:CargoSourceWitnessV1)=>Promise<void|ConcurrentEditErrorV1>,recheckRecipe:()=>Promise<void>,resolverLock?:CargoResolverLockV1): Promise<void|ConcurrentEditErrorV1|HostWardenCancelledErrorV1> {
+   options.control.signal?.throwIfAborted();
+   const path = resolve(manifest);
+   const sourceRoot = dirname(path);
+@@ -1262,7 +1262,7 @@
+   const provenanceRoot = (options.environment ?? process.env).SEMIO_TEST_ARTIFACT_DIR;
+   const units: any[] = [], buildScripts: any[] = [], stagedNames = new Map<string, string>();
+   let sourceWitness:CargoSourceWitnessV1|undefined;
+-  const admittedDigests=new Map<string,string>(),announcedEqualSources=new Set<string>(),deferredSourceChanges=new Set<string>();
++  const failedPackages=new Set<string>(),admittedDigests=new Map<string,string>(),announcedEqualSources=new Set<string>(),deferredSourceChanges=new Set<string>();
+   const sourceAttempt=new CargoSourceAttemptV1(admittedDigests);
+   let snapshotRows:ReadonlyMap<string,string>|undefined;
+   let primaryExecutable: string | undefined,observationAttempted=false,primaryFailed=false,primaryFailure:unknown,completedCompilation:CompletedCargoCompilationViewV1|undefined,liveOrigin:CargoLiveOriginProofV1|undefined;
+@@ -1364,6 +1364,7 @@
+             continue;
+           }
+           diagnostics.compilerMessage(message);
++          if(options.liveSourceOrigin&&snapshotRows)recordFailedCargoPackageV1(message,admittedUnits,failedPackages);
+           if ((message.reason === "compiler-artifact" || message.reason === "build-script-executed") && (options.environment ?? process.env).SEMIO_TEST_ARTIFACT_DIR) writeCargoArtifactDiagnosticV1(options,line);
+           if (message.reason === "build-script-executed") buildScripts.push(message);
+           if (message.reason === "compiler-artifact" && Array.isArray(message.filenames)) builtUnits.push(message.filenames.filter((file: unknown): file is string => typeof file === "string"));
+@@ -1471,7 +1472,12 @@
+     if(compilerFailure instanceof HostWardenCancelledErrorV1)throw compilerFailure;
+     if(compilerFailure instanceof ConcurrentEditErrorV1){failedPlanEdit=compilerFailure;throw compilerFailure;}
+     if(compilerFailure){
+-      if(!options.control.signal.aborted)try{await recheck();}catch(error){failedPlanEdit=concurrentEditErrorOfV1(error);}
++      if(!options.control.signal.aborted&&options.liveSourceOrigin&&snapshotRows){
++        const physical=cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:()=>checkResourceLeaseControl(options.control)});
++        const mismatch=await failedLiveCargoSourceV1(policy.cwd,options.liveSourceOrigin.workspace,admittedDigests,snapshotRows,admittedUnits,failedPackages,()=>options.control.signal.aborted,path=>observePhysicalFileV1(path,{...physical,maxBytes:options.sourceBoundary.maxSourceBytes}));
++        if(mismatch&&!options.control.signal.aborted){failedPlanEdit=liveCargoOriginDriftV1(mismatch.path,"Live compiler source differs from retained snapshot: "+JSON.stringify(mismatch));await publishCargoSourceDriftV1(options.control,mismatch);}
++      }
++      if(!failedPlanEdit&&!options.control.signal.aborted)try{await recheck();}catch(error){failedPlanEdit=concurrentEditErrorOfV1(error);}
+       if(failedPlanEdit)writeCargoArtifactDiagnosticV1(options,"[cargo-build-failure] "+JSON.stringify({manifest:path,compiler:compilerFailure.message,drift:failedPlanEdit.message}));
+       throw compilerFailure;
+     }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts
+@@ -1,3 +1,4 @@
++import type {CargoCompilationUnitV1} from "./🕸️units/🟦️.ts";
+ import{createPhaseLedgerV1,phaseLedgerV1,phaseLedgerFileSinkV1,phaseLedgerTaskV1,phaseTableLinesV1,withPhaseLedgerV1,readCargoTimingsV1,cargoTimingsLinesV1,readUnitEventsV1,unitEventRowsV1}from"./🧮️phase-ledger/🟦️.ts";
+ import {cargoMaximumPathCharactersV1,requireCargoSelectedPathEnvelopeV1,requireCargoSelectedPathEnvelopeControlledV1} from "./📏️path-envelope/🟦️.ts";
+ import {localCargoJobserverTokensV1} from "./🎰️jobserver/🟦️.ts";
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🧪️tests/failed-origin.test.ts
+@@ -0,0 +1,36 @@
++import limits from "../🔣️.json" with {type:"json"};
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {createHash} from "node:crypto";
++import {join,resolve} from "node:path";
++import {failedLiveCargoSourceV1,recordFailedCargoPackageV1} from "../🟦️.ts";
++import fixture from "./failed-origin.json" with {type:"json"};
++const hash=(value:string)=>createHash("sha256").update(value).digest("hex");
++test("failure source selection matches the independent SQLite predicate",async()=>{
++ const db=new Database(":memory:"),snapshot=resolve("snapshot"),origin=resolve("live"),digest=hash("old");
++ try{for(const row of fixture.cases){let reads=0;const actual=await failedLiveCargoSourceV1(snapshot,origin,new Map(row.admitted?[[resolve(snapshot,row.source),digest]]:[]),new Map(row.authenticated?[[row.source,digest]]:[]),[],new Set(),()=>row.cancelled,async()=>{reads++;return {sha256:hash(row.changed?"new":"old")};});const oracle=db.query("select ?1 and ?2 and ?3 and ?4 and not ?5 as drift").get(+row.admitted,+row.authenticated,+!row.source.startsWith("../"),+row.changed,+row.cancelled) as {drift:number};expect(Boolean(actual),row.name).toBe(Boolean(oracle.drift));expect(Boolean(actual),row.name).toBe(row.drift);if(actual)expect(actual.path).toBe(join(origin,row.source));if(!row.admitted||!row.authenticated||row.cancelled||row.source.startsWith("../"))expect(reads).toBe(0);}}finally{db.close();}
++});
++test("unreadable inputs and bounded scans do not invent drift",async()=>{const snapshot=resolve("snapshot"),digest=hash("old"),admitted=new Map([[join(snapshot,"one.rs"),digest],[join(snapshot,"two.rs"),digest]]),rows=new Map([["one.rs",digest],["two.rs",digest]]);expect(await failedLiveCargoSourceV1(snapshot,resolve("live"),admitted,rows,[],new Set(),()=>false,async()=>{throw Error("unreadable");})).toBeUndefined();const many=Array.from({length:limits.maximumInputs+1},(_,index)=>join(snapshot,`other/${index}.rs`)),manyAdmitted=new Map(many.map(path=>[path,digest])),manyRows=new Map(many.map(path=>[path.slice(snapshot.length+1),digest]));let reads=0;expect(await failedLiveCargoSourceV1(snapshot,resolve("live"),manyAdmitted,manyRows,[],new Set(),()=>false,async()=>({sha256:++reads>limits.maximumInputs?hash("new"):digest}))).toBeUndefined();expect(reads).toBe(limits.maximumInputs);});
++test("cancellation while observing prevents drift",async()=>{const snapshot=resolve("snapshot"),digest=hash("old");let cancelled=false;const result=await failedLiveCargoSourceV1(snapshot,resolve("live"),new Map([[join(snapshot,"main.rs"),digest]]),new Map([["main.rs",digest]]),[],new Set(),()=>cancelled,async()=>{cancelled=true;return {sha256:hash("new")};});expect(result).toBeUndefined();});
++
++test("stable physical live bytes prove a failed dependency mismatch",async()=>{
++ const {mkdtemp,mkdir,writeFile,rm}=await import("node:fs/promises"),{observePhysicalFileV1}=await import("../../../../../../📁️filesystem/🧾️observation/🟦️.ts");
++ const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original diagnostic fixture directory required");const root=await mkdtemp(join(resolve(base),"failed-origin-")),snapshot=join(root,"snapshot"),live=join(root,"live"),tail="dependency/pack-value.rs",digest=hash("old");
++ try{await mkdir(join(live,"dependency"),{recursive:true});await writeFile(join(live,tail),"new");const control={maxBytes:1024,maxWork:32,chunkBytes:128,cancelled:()=>false,remainingMs:()=>10000,onProgress:()=>{}};const actual=await failedLiveCargoSourceV1(snapshot,live,new Map([[join(snapshot,tail),digest]]),new Map([[tail,digest]]),[],new Set(),()=>false,path=>observePhysicalFileV1(path,control));expect(actual).toEqual({path:join(live,tail),expected:digest,observed:hash("new")});}finally{await rm(root,{recursive:true,force:true});}
++});
++
++test("Cargo error package and its graph dependencies outrank unrelated earlier inputs",async()=>{
++ const snapshot=resolve("snapshot"),live=resolve("live"),digest=hash("old"),pack=join(snapshot,"package/pack-value.rs"),dep=join(snapshot,"dependency/src.rs"),unrelated=join(snapshot,"unrelated.rs"),inputs=[unrelated,pack,dep];
++ const units=[{id:"failed",packageId:"path+file:///snapshot/package#failed@0.1.0",provenance:{kind:"workspace"},sourceInputs:[{path:pack,digest}],dependencies:[{unit:"dep"}]},{id:"dep",packageId:"path+file:///snapshot/dependency#dep@0.1.0",provenance:{kind:"workspace"},sourceInputs:[{path:dep,digest}],dependencies:[]}],failed=new Set<string>();
++ recordFailedCargoPackageV1({reason:"compiler-message",package_id:units[0]!.packageId,message:{level:"error",spans:[{file_name:"../../foreign.rs"}]}},units,failed);
++ recordFailedCargoPackageV1({reason:"compiler-message",package_id:"path+file:///foreign#bad",message:{level:"error"}},units,failed);
++ recordFailedCargoPackageV1({reason:"compiler-artifact",package_id:units[1]!.packageId,message:{level:"error"}},units,failed);
++ const reads:string[]=[],actual=await failedLiveCargoSourceV1(snapshot,live,new Map(inputs.map(path=>[path,digest])),new Map(inputs.map(path=>[path.slice(snapshot.length+1),digest])),units,failed,()=>false,async path=>{reads.push(path);return {sha256:hash("new")};});
++ expect([...failed]).toEqual([units[0]!.packageId]);expect(reads).toEqual([join(live,"package/pack-value.rs")]);expect(actual?.path).toBe(join(live,"package/pack-value.rs"));
++ const dependencyReads:string[]=[];const dependency=await failedLiveCargoSourceV1(snapshot,live,new Map(inputs.map(path=>[path,digest])),new Map(inputs.map(path=>[path.slice(snapshot.length+1),digest])),units,failed,()=>false,async path=>{dependencyReads.push(path);return {sha256:path.endsWith("src.rs")?hash("new"):digest};});expect(dependency?.path).toBe(join(live,"dependency/src.rs"));expect(dependencyReads).toEqual([join(live,"package/pack-value.rs"),join(live,"dependency/src.rs")]);
++});
++
++test("a failed package source behind more than the roster cap is checked first",async()=>{
++ const snapshot=resolve("snapshot"),live=resolve("live"),digest=hash("old"),pack=join(snapshot,"package/pack-value.rs"),many=Array.from({length:limits.maximumInputs+1},(_,index)=>join(snapshot,`other/${index}.rs`)),inputs=[...many,pack],units=[{id:"failed",packageId:"path+file:///snapshot/package#failed@0.1.0",provenance:{kind:"workspace"},sourceInputs:[{path:pack,digest}],dependencies:[]}],failed=new Set<string>();
++ recordFailedCargoPackageV1({reason:"compiler-message",package_id:units[0]!.packageId,message:{level:"error"}},units,failed);let reads=0;const actual=await failedLiveCargoSourceV1(snapshot,live,new Map(inputs.map(path=>[path,digest])),new Map(inputs.map(path=>[path.slice(snapshot.length+1),digest])),units,failed,()=>false,async path=>{reads++;return {sha256:path.endsWith("pack-value.rs")?hash("new"):digest};});expect(actual?.path).toBe(join(live,"package/pack-value.rs"));expect(reads).toBe(1);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🧪️tests/failed-origin.json
+@@ -0,0 +1 @@
++{"cases":[{"name":"failed package without artifact","source":"crate/main.rs","admitted":true,"authenticated":true,"changed":true,"cancelled":false,"drift":true},{"name":"dependency source","source":"dependency/pack-value.rs","admitted":true,"authenticated":true,"changed":true,"cancelled":false,"drift":true},{"name":"unchanged failure","source":"crate/main.rs","admitted":true,"authenticated":true,"changed":false,"cancelled":false,"drift":false},{"name":"unknown source","source":"crate/main.rs","admitted":false,"authenticated":true,"changed":true,"cancelled":false,"drift":false},{"name":"unauthenticated source","source":"crate/main.rs","admitted":true,"authenticated":false,"changed":true,"cancelled":false,"drift":false},{"name":"foreign source","source":"../foreign.rs","admitted":true,"authenticated":true,"changed":true,"cancelled":false,"drift":false},{"name":"cancelled","source":"crate/main.rs","admitted":true,"authenticated":true,"changed":true,"cancelled":true,"drift":false}]}

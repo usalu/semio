@@ -158,7 +158,7 @@ impl ArtifactEditor for RasterPlayApp {
 
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
-        vec![semio_s_artifact_raster_raster_examples::art_raster_demo::source()]
+        vec![semio_s_artifact_raster_raster_examples::art_raster_demo::source(), semio_s_artifact_raster_raster_examples::art_raster_emblem_study::source()]
     }
     type Snapshot = RasterSnapshot;
     type Mutation = RasterMutation;

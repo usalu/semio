@@ -1,0 +1,76 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "scenario",
+          "backend",
+          "level",
+          "enabled",
+          "patterns",
+          "testMs",
+          "phaseMs"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "scenario": {
+            "enum": [
+              "unit",
+              "two-client-document",
+              "document-growth"
+            ]
+          },
+          "backend": {
+            "enum": [
+              null,
+              "sqlite"
+            ]
+          },
+          "level": {
+            "enum": [
+              "fundamental",
+              "quick",
+              "long",
+              "exhaustive"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "testMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "phaseMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "extraArgs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

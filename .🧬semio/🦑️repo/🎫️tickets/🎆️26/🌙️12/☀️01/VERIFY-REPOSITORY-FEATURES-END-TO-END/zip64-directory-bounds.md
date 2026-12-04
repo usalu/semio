@@ -1,0 +1,7 @@
+# ZIP Directory Bounds and XLSX Source Coverage
+
+ZIP64 inspection now checks that the locator offset fits the host address space and that the record's fixed header and declared payload fit before the locator. The shared directory reader also checks that the central directory ends before the end record and that its byte extent can hold the declared number of fixed headers. Central header inspection uses the same directory bounds.
+
+The tracked neutral fixture covers a valid ZIP64 archive and six refusals. The repository code, compiled in a focused native harness, originally accepted a record placed in the EOCD comment and a record with an undersized declared payload. The current reader and header inspector pass all seven cases. Python's standard-library `zipfile` confirmed the valid archive, and independent `struct` geometry verified the neutral fixture. The bounded long-comment scan still passes its prior Python comparison, and `repo limits` passed. The full managed ZIP integration test remains pending.
+
+The XLSX browser publication gate previously omitted ZIP source drift. It now compares the recorded ZIP Rust sources against the live tree and requires the ZIP reader, byte primitives, encoder, and XLSX controlled importer. The provenance audit failed on the old check and passed after the repair, including changed ZIP content and omission of the loader from the signed source inventory. The current prototype receipt covers 90 ZIP Rust files. It detects the change to the directory reader and refuses to certify that bundle against current code.

@@ -1,0 +1,11 @@
+# Nested Cargo Caller Snapshot
+
+The observed `test-file-cad-model-diff-scheduler-first-resumed.log` begins with outer test-file snapshot fallback (`snapshot-base-lock-busy`), then its child `repo cargo` captured a snapshot and pinned its tool. The test-file route creates an issued build caller for the outer checkout and `runRepositoryCommand` forwards its process envelope; `readOwnedBuildInvocationV1` requires the caller workspace and command root to agree. Recapturing the child under a different checkout therefore violates the retained caller boundary. The log also contains a later `Original Repo build caller required` diagnostic, but the original run was still active and its final outcome was not established.
+
+`snapshotDueV1` now skips snapshot capture whenever an issued Script process envelope is inherited. Root invocations retain their existing snapshot policy, and child caller validation remains unchanged. This also keeps a nested run on the live checkout when the parent snapshot capture fell back, or on the parent snapshot when it succeeded.
+
+Focused regression: `repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🟦️.ts -t "which commands run on a snapshot"` failed before the change with `root` for an inherited envelope and passed after it (1 test, 16 assertions). No cold Cargo replay was started; the earlier run was left untouched and used its pre-change pinned source.
+
+The complete snapshot policy test file then passed 23/23 with 127 assertions against the current source, including the inherited process envelope case, the ordinary root snapshot and the live fallback. This does not establish a terminal result for the old pinned test-file command.
+
+The earlier CAD model-diff run is now terminal. Snapshot `651f2d5421be` recorded one failed Cargo row, 1,753.1 seconds of child runtime against an 1,800-second funded budget and 397.1 seconds of capacity wait. The retained trace has the original caller diagnostic and no passed assertions. Its tool source was pinned before the nested snapshot correction. One new ordinary default test-file invocation (PID 75682) was submitted after verifying the old process and row settled.

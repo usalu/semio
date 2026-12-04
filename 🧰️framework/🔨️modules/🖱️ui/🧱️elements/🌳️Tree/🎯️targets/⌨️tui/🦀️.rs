@@ -27,24 +27,18 @@ impl TreeItem {
     }
 }
 
-/// 🌲 A navigable, filterable tree whose rows stay valid while folders open, close and the filter narrows.
-pub struct TreeState {
+/// 📚️ Prepared tree nodes and search keys that can serve multiple independent views.
+#[derive(Clone)]
+pub struct TreeModel(std::sync::Arc<TreeData>);
+
+struct TreeData {
     items: Vec<TreeItem>,
     parent: Vec<u32>,
     end: Vec<u32>,
-    expanded: Vec<bool>,
-    index: Box<FilterIndex>,
-    query: String,
-    matched: Vec<bool>,
-    rows: Vec<u32>,
-    pub view: Rows,
-    /// 🈳️ The text shown when no node is visible; the application supplies it in the user's language.
-    pub empty: String,
-    /// ⌨️ Whether printable keys edit the filter.
-    pub filterable: bool,
+    index: FilterIndex,
 }
 
-impl TreeState {
+impl TreeModel {
     pub fn new(mut items: Vec<TreeItem>) -> Self {
         let mut previous: Option<u16> = None;
         for item in &mut items {
@@ -69,25 +63,53 @@ impl TreeState {
             keys.push(path.join(" "));
             stack.push(at as u32);
         }
-        let mut state = Self { index: Box::new(FilterIndex::new(&keys)), items, parent, end, expanded: vec![false; count], query: String::new(), matched: vec![false; count], rows: Vec::new(), view: Rows::new(), empty: String::new(), filterable: true };
+        Self(std::sync::Arc::new(TreeData { items, parent, end, index: FilterIndex::new(&keys) }))
+    }
+
+    pub fn items(&self) -> &[TreeItem] { &self.0.items }
+}
+
+/// 🌲 A navigable, filterable tree whose rows stay valid while folders open, close and the filter narrows.
+pub struct TreeState {
+    model: TreeModel,
+    expanded: Vec<bool>,
+    index: Box<FilterIndex>,
+    query: String,
+    matched: Vec<bool>,
+    rows: Vec<u32>,
+    pub view: Rows,
+    /// 🈳️ The text shown when no node is visible; the application supplies it in the user's language.
+    pub empty: String,
+    /// ⌨️ Whether printable keys edit the filter.
+    pub filterable: bool,
+}
+
+impl TreeState {
+    pub fn new(items: Vec<TreeItem>) -> Self {
+        Self::from_model(TreeModel::new(items))
+    }
+
+    pub fn from_model(model: TreeModel) -> Self {
+        let count = model.items().len();
+        let mut state = Self { index: Box::new(model.0.index.fresh()), model, expanded: vec![false; count], query: String::new(), matched: vec![false; count], rows: Vec::new(), view: Rows::new(), empty: String::new(), filterable: true };
         state.rebuild(None);
         state
     }
 
     pub fn len(&self) -> usize {
-        self.items.len()
+        self.model.0.items.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
+        self.model.0.items.is_empty()
     }
 
     pub fn item(&self, item: usize) -> Option<&TreeItem> {
-        self.items.get(item)
+        self.model.0.items.get(item)
     }
 
     pub fn is_folder(&self, item: usize) -> bool {
-        self.end.get(item).is_some_and(|&end| end as usize > item + 1)
+        self.model.0.end.get(item).is_some_and(|&end| end as usize > item + 1)
     }
 
     pub fn is_expanded(&self, item: usize) -> bool {
@@ -95,7 +117,7 @@ impl TreeState {
     }
 
     pub fn parent_of(&self, item: usize) -> Option<usize> {
-        self.parent.get(item).copied().filter(|&parent| parent != NONE).map(|parent| parent as usize)
+        self.model.0.parent.get(item).copied().filter(|&parent| parent != NONE).map(|parent| parent as usize)
     }
 
     /// 🔢️ Rows currently shown.
@@ -134,10 +156,27 @@ impl TreeState {
         true
     }
 
+    /// 🗂️ The expanded item indices in tree order.
+    pub fn expanded_items(&self) -> impl Iterator<Item = usize> + '_ {
+        self.expanded.iter().enumerate().filter_map(|(item, open)| open.then_some(item))
+    }
+
+    /// 📭️ Opens the supplied folders in one view update.
+    pub fn open_folders(&mut self, items: impl IntoIterator<Item = usize>) {
+        let mut changed = false;
+        for item in items {
+            if self.is_folder(item) && !self.expanded[item] {
+                self.expanded[item] = true;
+                changed = true;
+            }
+        }
+        if changed { self.rebuild(self.selected_item()); }
+    }
+
     /// 📖 Opens every folder shallower than `depth`.
     pub fn expand_to_depth(&mut self, depth: u16) {
-        for at in 0..self.items.len() {
-            if self.is_folder(at) && self.items[at].depth < depth {
+        for at in 0..self.model.0.items.len() {
+            if self.is_folder(at) && self.model.0.items[at].depth < depth {
                 self.expanded[at] = true;
             }
         }
@@ -184,22 +223,22 @@ impl TreeState {
         if self.filtering() {
             let hits = self.index.matches(&self.query).to_vec();
             self.matched.iter_mut().for_each(|flag| *flag = false);
-            let mut shown = vec![false; self.items.len()];
+            let mut shown = vec![false; self.model.0.items.len()];
             for &hit in &hits {
                 self.matched[hit as usize] = true;
                 let mut at = hit;
                 while at != NONE && !shown[at as usize] {
                     shown[at as usize] = true;
-                    at = self.parent[at as usize];
+                    at = self.model.0.parent[at as usize];
                 }
             }
-            self.rows.extend((0..self.items.len() as u32).filter(|&at| shown[at as usize]));
+            self.rows.extend((0..self.model.0.items.len() as u32).filter(|&at| shown[at as usize]));
         } else {
             self.matched.iter_mut().for_each(|flag| *flag = false);
             let mut at = 0usize;
-            while at < self.items.len() {
+            while at < self.model.0.items.len() {
                 self.rows.push(at as u32);
-                at = if self.is_folder(at) && !self.expanded[at] { self.end[at] as usize } else { at + 1 };
+                at = if self.is_folder(at) && !self.expanded[at] { self.model.0.end[at] as usize } else { at + 1 };
             }
         }
         let count = self.rows.len();
@@ -212,7 +251,7 @@ impl TreeState {
     }
 
     fn marker_cells(&self, item: usize) -> u16 {
-        self.items[item].depth.saturating_mul(2)
+        self.model.0.items[item].depth.saturating_mul(2)
     }
 }
 
@@ -373,7 +412,7 @@ pub fn paint_tree(t: &TreeState, theme: &Theme, rect: Rect, buf: &mut CellBuffer
     let rows = usize::from(area.height);
     let window = t.view.window(rows, count);
     let hovered = t.view.hover().filter(|position| window.contains(position)).and_then(|position| t.row_item(position));
-    let on_path = |item: usize| hovered.is_some_and(|hover| item <= hover && hover < t.end[item] as usize);
+    let on_path = |item: usize| hovered.is_some_and(|hover| item <= hover && hover < t.model.0.end[item] as usize);
     let mut ancestors = Vec::new();
     let mut parent = t.row_item(window.start).and_then(|item| t.parent_of(item));
     while let Some(item) = parent {
@@ -393,7 +432,7 @@ pub fn paint_tree(t: &TreeState, theme: &Theme, rect: Rect, buf: &mut CellBuffer
         }
         let line = Rect::new(area.x, y, area.width, 1);
         buf.fill_rect(line, Cell::blank(fg, row_bg));
-        ancestors.truncate(usize::from(t.items[item].depth));
+        ancestors.truncate(usize::from(t.model.items()[item].depth));
         for (depth, &ancestor) in ancestors.iter().enumerate().take(usize::from(area.width).div_ceil(2)) {
             let emphasized = on_path(ancestor) && hovered != Some(ancestor);
             let guide_fg = theme.role(if emphasized { Role::BorderEmphasized } else { Role::BorderNormal });
@@ -416,7 +455,7 @@ pub fn paint_tree(t: &TreeState, theme: &Theme, rect: Rect, buf: &mut CellBuffer
         let label_offset = indent.saturating_add(2);
         let room = area.width.saturating_sub(label_offset);
         if room > 0 {
-            buf.put_str(Pos { x: area.x + label_offset, y }, &elide(&t.items[item].label, room, Elision::End, ellipsis), label_fg, row_bg, attrs, line);
+            buf.put_str(Pos { x: area.x + label_offset, y }, &elide(&t.model.items()[item].label, room, Elision::End, ellipsis), label_fg, row_bg, attrs, line);
         }
     }
     if count == 0 && area.height > 0 && !t.empty.is_empty() {

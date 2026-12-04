@@ -109,18 +109,19 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   return{bytes:taken.reduce((sum,row)=>sum+row.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken.map(row=>({path:row.path,bytes:row.bytes,reason:row.reason??"idle"})))};
  };
  const overlays:FleetCollectCollectorV1=async({dryRun,signal})=>{
-  const[{landOverlayBaseV1,readLandPolicyV1},{cleanRemoteRootsV1},{REMOTE_OPERATION_POLICY_V1}]=await Promise.all([import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts")]);
+  const[{landOverlayBaseV1,readLandPolicyV1},{cleanRemoteRootsV1,remoteCleanProtectedNameV1},{REMOTE_OPERATION_POLICY_V1}]=await Promise.all([import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts")]);
   const base=landOverlayBaseV1(context.root,context.environment,readLandPolicyV1()),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
   let entries:string[];try{entries=readdirSync(base);}catch{return{bytes:0};}
   for(const name of entries.sort()){
    signal.throwIfAborted();
    if(!pattern.test(name))continue;
    let at:number;try{at=lstatSync(join(base,name)).mtimeMs;}catch{continue;}
-   const bytes=treeBytes(join(base,name));
-   if(Date.now()-at<P.overlayAgeMilliseconds){const row=kept.get("young")??{count:0,bytes:0};kept.set("young",{count:row.count+1,bytes:row.bytes+bytes});keptItems.push({path:name,bytes,reason:"young"});}
+   const protectedName=remoteCleanProtectedNameV1(name),bytes=protectedName?0:treeBytes(join(base,name));
+   const reason=protectedName?"protected":Date.now()-at<P.overlayAgeMilliseconds?"young":undefined;
+   if(reason!==undefined){const row=kept.get(reason)??{count:0,bytes:0};kept.set(reason,{count:row.count+1,bytes:row.bytes+bytes});keptItems.push({path:name,bytes,reason});}
    else{old.push(name);items.push({path:name,bytes,reason:"aged"});}
   }
-  const machine=readFleetMachineV1(context.root),done=dryRun?{removed:old,kept:[]as readonly{name:string;reason:string}[]}:cleanRemoteRootsV1({base,checkout:context.root,stores:machine?.storeRoot===undefined?[]:[machine.storeRoot],names:old});
+  const machine=readFleetMachineV1(context.root),done=await cleanRemoteRootsV1({base,checkout:context.root,stores:machine?.storeRoot===undefined?[]:[machine.storeRoot],names:old,dryRun});
   for(const row of done.kept){const size=items.find(item=>item.path===row.name)?.bytes??0,key=kept.get(row.reason)??{count:0,bytes:0};kept.set(row.reason,{count:key.count+1,bytes:key.bytes+size});keptItems.push({path:row.name,bytes:size,reason:row.reason});}
   const taken=items.filter(item=>done.removed.includes(item.path));
   return{bytes:taken.reduce((sum,item)=>sum+item.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken)};
@@ -129,9 +130,29 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
  return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages});
 }
 
+/** 🗄️ Collects only the CAS root actually opened by the fleet cache host. */
+export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Record<string,FleetCollectCollectorV1>>{
+ return Object.freeze({"content-store":async({dryRun,signal,advance})=>{
+  const[{collectCasV1,readCasUsageHintV1},{measureCasPartitionV1,casPartitionPolicyForV1},{CAS_POLICY_V1},{casHostAreasV1}]=await Promise.all([
+   import("../../🗄️cas/🧹️collector/🟦️.ts"),import("../../🗄️cas/🌡️partition/🟦️.ts"),
+   import("../../🗄️cas/🧬️schema/🟦️.ts"),import("../../🗄️cas/📂️areas/🟦️.ts"),
+  ]);
+  const partition=measureCasPartitionV1(root);
+  if(partition===undefined)throw Error("Cache host CAS partition could not be measured");
+  const usage=await readCasUsageHintV1(root),policy=casPartitionPolicyForV1(CAS_POLICY_V1,partition,usage?.bytes);
+  let scanned=0,freed=0;
+  const result=await collectCasV1({root,policy,partition,role:"cache-host",areas:await casHostAreasV1(home),signal,dryRun,waitMs:policy.lockWaitMs,progress:row=>{
+   if(row.entries<=scanned&&row.freedBytes<=freed)return;
+   scanned=row.entries;freed=row.freedBytes;advance();
+  }});
+  if(result.status==="locked")throw Error("Cache host CAS collector is busy");
+  return{bytes:result.freedBytes};
+ }});
+}
+
 /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse (a restart of the role). */
-export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null}>):Readonly<{tick():Promise<number>}>|undefined{
+export function createRealFleetCollectPickupV1(input:Readonly<{root:string;environment:NodeJS.ProcessEnv;origin:string;say(line:string):void;signal:AbortSignal;busy?():string|null;cacheHostCasRoot?:string}>):Readonly<{tick():Promise<number>}>|undefined{
  const store=input.environment.SEMIO_FLEET_STORE_ROOT;
  if(store===undefined||store==="")return undefined;
- return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),collectors:realFleetCollectorsV1({root:input.root,environment:input.environment}),report:input.say,signal:input.signal});
+ return createFleetCollectPickupV1({origin:input.origin,io:fleetCollectFilesV1(store),signing:realFleetCollectSigningV1(input.root,store),now:Date.now,busy:input.busy??(()=>null),collectors:input.cacheHostCasRoot===undefined?realFleetCollectorsV1({root:input.root,environment:input.environment}):cacheHostFleetCollectorsV1(input.cacheHostCasRoot,input.environment.HOME),report:input.say,signal:input.signal});
 }

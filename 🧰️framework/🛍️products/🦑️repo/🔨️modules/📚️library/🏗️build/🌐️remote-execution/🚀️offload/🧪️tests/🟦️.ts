@@ -6,8 +6,11 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {dependencyClosureV1,walkFilesV1} from "../🌳️inputs/🟦️.ts";
 import {climbAboveV1,includedSourcesV1,offloadRealTextV1,planOffloadV1,semioEnvironmentReadV1,type OffloadPlanV1} from "../🗺️paths/🟦️.ts";
-import {parseDepInfoV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
-import {OFFLOAD_POLICY_V1,extractOffloadFlagV1,offloadLinksNativelyV1,offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextV1} from "../📐️policy/🟦️.ts";
+import {offloadBuildScriptRunV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/☁️offload/🟦️.ts";
+import {isBuildScriptUnitV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/🟦️.ts";
+import {linkedUnitV1,parseRustcUnitV1,parseDepInfoV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
+import finalsMode from "./finals-mode.json" with {type:"json"};
+import {OFFLOAD_POLICY_V1,offloadUnitModeAllowsV1,extractOffloadFlagV1,offloadLinksNativelyV1,offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextV1} from "../📐️policy/🟦️.ts";
 import {offloadRustcCommandV1,offloadPlatformV1,parseRustcIdentityV1} from "../📜️action/🟦️.ts";
 import {placementIdleCountV1,RemoteExecutionLoadTableV1,type PlacementWorkerV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
@@ -55,6 +58,21 @@ test("the setting reads never, distribute and pin:<origin>, and every other valu
  expect(offloadSettingV1({SEMIO_OFFLOAD:"pin:g1-m06"})).toEqual({mode:"pin",pin:"g1-m06"});expect(offloadPinV1({SEMIO_OFFLOAD:"pin:g1-m06"})).toBe("g1-m06");expect(offloadPinV1({SEMIO_OFFLOAD:"distribute"})).toBeUndefined();
  for(const value of [undefined,"","sometimes","always","auto","pin:","pin:-x","pin:a b","pin:"+"a".repeat(65)])expect(offloadModeV1({SEMIO_OFFLOAD:value}),String(value)).toBe("distribute");
  expect(OFFLOAD_POLICY_V1.mode.default).toBe("distribute");
+});
+
+test("final-only placement follows neutral vectors and an independent schema",()=>{
+ const validator=new Ajv({strict:false}).compile({type:"object",required:["mode","linked","primary","buildScript","allowed"],if:{properties:{mode:{const:"never"}}},then:{properties:{allowed:{const:false}}},else:{if:{properties:{mode:{const:"finals"}}},then:{if:{properties:{linked:{const:true},primary:{const:true},buildScript:{const:false}}},then:{properties:{allowed:{const:true}}},else:{properties:{allowed:{const:false}}}},else:{properties:{allowed:{const:true}}}}});
+ for(const row of finalsMode.cases){const unit=parseRustcUnitV1(row.args),facts={linked:linkedUnitV1(unit),primary:row.primary,buildScript:isBuildScriptUnitV1(unit)};expect(validator(row),row.name).toBe(true);expect(facts,row.name).toEqual({linked:row.linked,primary:row.primary,buildScript:row.buildScript});expect(offloadUnitModeAllowsV1(row.mode as never,facts),row.name).toBe(row.allowed);}
+ expect(offloadSettingV1({SEMIO_OFFLOAD:"finals"})).toEqual({mode:"finals"});
+ expect(extractOffloadFlagV1(["cargo","--offload=finals","--","test"])).toEqual({args:["cargo","--","test"],mode:"finals"});
+});
+
+test("final-only keeps build-script runs local and does not fan out Cargo",async()=>{
+ let calls=0;
+ const result=await offloadBuildScriptRunV1({real:"missing",args:[],environment:{SEMIO_OFFLOAD:"finals"},cwd:".",root:".",lane:"test",crate:"build_script_build",key:"x",outDir:"."});
+ expect(result).toEqual({kind:"local",reason:"never",detail:""});
+ expect(await offloadFanOutJobsV1({SEMIO_OFFLOAD:"finals"},{fleet:{fetch:(async()=>{calls++;throw Error("unexpected fleet request");}) as typeof fetch}})).toBeUndefined();
+ expect(calls).toBe(0);
 });
 
 test("a unit that the host linker links requires a worker with the same SDK: workers offer semio-sdk=<SDK directory name> by themselves, the requester asks for its own, and WebAssembly units and plain libraries ask for none",()=>{
@@ -329,7 +347,7 @@ test("the --offload flag is taken out before the delimiter, in both spellings, a
  expect(extractOffloadFlagV1(["run","--offload=pin:g1-m06","y"])).toEqual({args:["run","y"],mode:"pin:g1-m06"});
  expect(extractOffloadFlagV1(["run","--offload","never","y"])).toEqual({args:["run","y"],mode:"never"});
  expect(extractOffloadFlagV1(["run","y"])).toEqual({args:["run","y"]});
- for(const bad of [["--offload=sometimes"],["--offload"],["--offload=always"],["--offload=auto"],["--offload=pin:"],["--offload=distribute","--offload=never"]])expect(()=>extractOffloadFlagV1(bad),bad.join(" ")).toThrow(/--offload takes never, distribute or pin:<origin>, once\.\n--offload nimmt never, distribute oder pin:<Ursprung>, genau einmal\./u);
+ for(const bad of [["--offload=sometimes"],["--offload"],["--offload=always"],["--offload=auto"],["--offload=pin:"],["--offload=distribute","--offload=never"]])expect(()=>extractOffloadFlagV1(bad),bad.join(" ")).toThrow(/--offload takes never, distribute, finals or pin:<origin>, once\.\n--offload nimmt never, distribute, finals oder pin:<Ursprung>, genau einmal\./u);
 });
 
 test("repo run and repo cargo take --offload out of their arguments and hand the mode to the build environment",async()=>{

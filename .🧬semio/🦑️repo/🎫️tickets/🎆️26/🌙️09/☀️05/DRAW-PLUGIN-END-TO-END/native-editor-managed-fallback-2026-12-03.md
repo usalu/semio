@@ -1,0 +1,7 @@
+# Native Editor Managed Fallback
+
+The old exact package `semio-s-artifact-draw-drawing-editor-tests` compiled and began running in ticket generated log `draw-editor-native-api-recapture.log`, using managed lane `p905281` and binary `semio_s_artifact_draw_drawing_editor_tests-3635250ff5347fd3`. Several cases passed, but the suite was cancelled by SIGTERM after long-running tests; it did not record a complete passing test result. That lane is absent in the current managed-lane inventory. It is partial historical evidence, not a current executable or passing receipt.
+
+Other logs show passing suites for `editor-tests-2` (31), `editor-interaction-tests` (42) and `editor-commands-tests` (30). They are distinct packages and their logged lanes are also absent. They cannot substitute for the requested exact package.
+
+No exact-package executable was found under the currently retained native managed lanes inspected. Shared content-addressed unit keys are opaque and retention logs report aggregate counts, so the audit cannot prove an exact current cache hit. The sanctioned fallback is the already queued shared-store managed Cargo test: allow Cargo's normal source, lock, toolchain, feature, and dependency checks and scheduler to select valid reusable units. A saved log, old test binary, or manually selected lane does not prove current freshness and must not bypass the ingress or its locks. No heavy job was started by this audit.

@@ -1,0 +1,15 @@
+# BIM guest IFC4 and ancillary format closure
+
+Read-only breadth-first traversal of `wNj3WKj/l/unit-graph-prototype-00-lean.json`, rooted at the actual `semio_hub_bim_component` and checked against the held `bim-native-pages` manifests. This is the planned wasm32-wasip2 compilation graph, not a successful build or proof that a dependency is executed at runtime.
+
+The shortest path to an IFC4 entity shard is:
+
+`semio_hub_bim_component → semio_hub_bim → semio_s_artifact_bim_model → semio_s_artifact_stdio_ifc_2x3_base → semio_s_artifact_stdio_ifc_2x3_base_details → semio_s_artifact_stdio_ifc_details_wire → semio_s_artifact_stdio_ifc_4_model → semio_s_artifact_stdio_ifc4_catalog → semio_s_artifact_stdio_ifc4_catalog_entities_00`.
+
+The 2x3 details manifest actually declares the shared details-wire package, whose manifest declares IFC4 model, so this is not inferred from naming or test-only code. It shows a cross-version registry/wire coupling worth narrowing; it does not prove IFC4 is unnecessary, since BIM advertises actual IFC interchange. Graph alternatives can retain the same catalog after one edge is removed.
+
+The shortest PDF and deflate paths are `hub_bim_component → hub_bim → bim_model → bim_model_families_tests → stdio_pdf` and then `stdio_deflate`. The families package, despite its name/location, is a normal production graph dependency and its manifest declares the PDF facade. Separately `bim_model → bim_model_sheets` is a direct graph edge; the sheets manifest declares PDF and its actual `sheets_pdf`/`ModelIntoSheetsPdf` export creates a PDF page per sheet. Therefore PDF sheet export is a real BIM feature, while the full generic stdio PDF facade and its transitive deflate/app/schema closure are candidates for an oversized boundary. The graph alone does not prove which of those packages are exclusively reachable or safe to remove.
+
+A clean boundary would keep BIM's domain-owned import/export request and schema contracts small and place IFC dialect codec/catalog and PDF sheet rendering behind independently built format providers, with explicit capabilities in the full composition. Narrow the shared IFC wire to the dialect-neutral facts it actually needs, avoiding a 2x3 path pulling an entire IFC4 model solely for generic details. Narrow the PDF dependency to the existing serialization facet or a provider rather than linking the whole artifact facade. Measure a new feature/target-specific unit graph and compare exclusive units and peak memory; preserve all advertised functionality and avoid a compatibility adapter.
+
+Acceptance needs language-neutral IFC2x3/IFC4 import/export fixture tables and independent buildingSMART/IfcOpenShell round trips; BIM Demo and Family House import/export with equivalent entities and references; PDF sheet page count, geometry/text/ordering and independent pypdf rendering/parse plus SVG checks; UI discovery and operation progress/cancellation; both full composition activation and real browser/native acceptance. Check component descriptor/capability identity and stale/missing provider refusal. These are future verification requirements, not results from this inspection.

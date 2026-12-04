@@ -1,8 +1,52 @@
-use crate::{schema::snapshot::ZipCentralHeaderMetadata, schema::snapshot::ZipEntry, schema::snapshot::ZipEntryMetadata, schema::snapshot::ZipExtraField, schema::snapshot::ZipLocalHeaderMetadata};
-use crate::{ZipSnapshot, STDIO_ZIP_DOCUMENT_SCHEMA};
-use crate::standards::v2_0::subsets::base::io::*;
+use semio_s_artifact_stdio_zip_opc::{schema::snapshot::ZipCentralHeaderMetadata, schema::snapshot::ZipEntry, schema::snapshot::ZipEntryMetadata, schema::snapshot::ZipExtraField, schema::snapshot::ZipLocalHeaderMetadata};
+use semio_s_artifact_stdio_zip_opc::{ZipSnapshot, STDIO_ZIP_DOCUMENT_SCHEMA};
+use semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::io::*;
 use semio_framework_test_fixtures::fixture_text;
 use std::io::Read;
+
+
+#[test]
+fn central_directory_locator_yields_while_crossing_a_maximum_length_comment() {
+    let comment = vec![b'a'; usize::from(u16::MAX)];
+    let bytes = build_raw_zip(Vec::new(), &comment);
+    let reference = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).expect("independent archive reader");
+    assert_eq!(reference.comment(), comment);
+    let mut locator = ZipDirectoryLocator::new(bytes.len()).unwrap();
+    assert_eq!(locator.advance(&bytes, 0).unwrap(), (0, false));
+    assert!(locator.directory(&bytes).unwrap().is_none());
+    let mut candidates = 0;
+    for _ in 0..=comment.len() {
+        let (used, found) = locator.advance(&bytes, 7).unwrap();
+        assert!((1..=7).contains(&used));
+        candidates += used;
+        if found { break; }
+    }
+    assert_eq!(candidates, comment.len() + 1);
+    assert_eq!(locator.advance(&bytes, 7).unwrap(), (0, true));
+    let directory = locator.directory(&bytes).unwrap().unwrap();
+    assert_eq!(directory.comment.as_bytes(), reference.comment());
+    assert_eq!(directory.count, reference.len());
+    assert_eq!(directory, open_zip_directory(&bytes).unwrap());
+    assert!(locator.directory(&bytes[..bytes.len() - 1]).is_err());
+}
+
+
+#[test]
+fn zip64_locator_requires_a_complete_record_before_the_locator() {
+    let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../../🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🧫️fixtures/🧭️zip64-record/🔣️.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let bytes: Vec<_> = case["archive"].as_array().unwrap().iter().map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap()).collect();
+        let directory = open_zip_directory(&bytes);
+        let expected = &case["directory"];
+        if expected.is_null() {
+            assert!(directory.is_err(), "{}", case["name"]);
+            assert!(inspect_zip_central_entry_headers(&bytes).is_err(), "{}", case["name"]);
+        } else {
+            let directory = directory.unwrap();
+            assert_eq!(serde_json::json!({"count":directory.count,"offset":directory.offset,"end":directory.end}), *expected);
+        }
+    }
+}
 
 //#region Fixtures
 /// 🏗️ Hand-assembles a real ZIP byte stream exercising: stored + deflate methods, a
@@ -442,8 +486,8 @@ fn decode_rejects_crc_mismatch() {
 
 #[semio_framework_async_macros::async_test]
 async fn deterministic_logical_round_trip() {
-    use crate::schema::mutations::{add_entry, set_archive_comment};
-    use crate::{ZipDiff, ZipMutation};
+    use semio_s_artifact_stdio_zip_opc::schema::mutations::{add_entry, set_archive_comment};
+    use semio_s_artifact_stdio_zip_opc::schema::{diff::ZipDiff, mutations::ZipMutation};
     use protocol::{DiffAlgebra, DiffBinary,DiffCodec,DiffText, MutationDiff, OpBinary, OpText};
     use semio_plugin::{io::AnalyzeSource, ArtifactAnalysis, ArtifactComposition, io::ComposeSource};
 
@@ -481,16 +525,16 @@ async fn deterministic_logical_round_trip() {
     let mut from_binary_op = ZipSnapshot::default();
     for operation in &operations {
         let text_op = ZipMutation::parse_op(&operation.print_op()).expect("parse logical ZIP operation");
-        crate::apply_mutation(&mut from_text_op, &text_op);
+        semio_s_artifact_stdio_zip_opc::apply_mutation(&mut from_text_op, &text_op);
         let binary_op = ZipMutation::decode_op(&operation.encode_op().expect("encode logical ZIP operation")).expect("decode logical ZIP operation");
-        crate::apply_mutation(&mut from_binary_op, &binary_op);
+        semio_s_artifact_stdio_zip_opc::apply_mutation(&mut from_binary_op, &binary_op);
     }
     assert_eq!(from_text_op, logical);
     assert_eq!(from_binary_op, logical);
 
-    let analysis = crate::standards::v2_0::subsets::base::io::ZipAnalyzerAnalysis::analyze(&[AnalyzeSource::Binary(archive_bytes)]);
+    let analysis = semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::io::ZipAnalyzerAnalysis::analyze(&[AnalyzeSource::Binary(archive_bytes)]);
     assert_eq!(analysis.parts.snapshot.as_ref(), Some(&logical));
-    let dialect = <crate::standards::v2_0::subsets::base::io::ZipAnalyzerAnalysis as ArtifactAnalysis>::DIALECT;
+    let dialect = <semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::io::ZipAnalyzerAnalysis as ArtifactAnalysis>::DIALECT;
     let composition = ZipComposerComposition::compose(&[ComposeSource { dialect, payload: AnalyzeSource::Binary(archive_bytes) }]).expect("compose native OPC ZIP");
     assert_eq!(composition.snapshot, logical);
 
@@ -498,9 +542,9 @@ async fn deterministic_logical_round_trip() {
         assert_eq!(decode_zip(&encode_zip(routed).expect("materialize canonical logical ZIP")).expect("redecode canonical logical ZIP"), logical);
     }
 
-    let opc = crate::opc::decode_opc(archive_bytes).expect("decode logical OPC package");
-    let canonical_opc = crate::opc::encode_opc(&opc).expect("materialize deterministic OPC package");
-    assert_eq!(crate::opc::decode_opc(&canonical_opc).expect("redecode deterministic OPC package"), opc);
+    let opc = semio_s_artifact_stdio_zip_opc::opc::decode_opc(archive_bytes).expect("decode logical OPC package");
+    let canonical_opc = semio_s_artifact_stdio_zip_opc::opc::encode_opc(&opc).expect("materialize deterministic OPC package");
+    assert_eq!(semio_s_artifact_stdio_zip_opc::opc::decode_opc(&canonical_opc).expect("redecode deterministic OPC package"), opc);
     let mut oracle = zip::ZipArchive::new(std::io::Cursor::new(&canonical_opc)).expect("independent OPC archive reader");
     let mut parts = Vec::new();
     for index in 0..oracle.len() {
@@ -540,12 +584,12 @@ fn sniff_recognizes_real_magic_and_rejects_garbage() {
 fn logical_diff_does_not_require_native_comment_encoding(){
     let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🚪️logical-diff-independence/🔣️.json")).unwrap();
     let base=ZipSnapshot{comment_utf8:fixture["before"]["commentUtf8"].as_bool().unwrap(),..ZipSnapshot::default()};
-    let diff=crate::standards::v2_0::subsets::base::schema::diff::ZipDiff{comment:Some(fixture["mutation"]["comment"].as_str().unwrap().into()),..crate::standards::v2_0::subsets::base::schema::diff::ZipDiff::default()};
+    let diff=semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::schema::diff::ZipDiff{comment:Some(fixture["mutation"]["comment"].as_str().unwrap().into()),..semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::schema::diff::ZipDiff::default()};
     let after=protocol::apply_diff_cold(&diff,&base).expect("logical comment edit must not materialize native ZIP");
     let actual=serde_json::json!({"comment":after.comment,"commentUtf8":after.comment_utf8});
     let mut reference=fixture["before"].clone();reference["comment"]=fixture["mutation"]["comment"].clone();
     assert_eq!(reference,fixture["after"]);assert_eq!(actual,reference);
-    assert_eq!(crate::standards::v2_0::subsets::base::io::encode_zip(&after).is_ok(),fixture["nativeEncode"].as_bool().unwrap());
+    assert_eq!(semio_s_artifact_stdio_zip_opc::standards::v2_0::subsets::base::io::encode_zip(&after).is_ok(),fixture["nativeEncode"].as_bool().unwrap());
 }
 
 #[test]

@@ -3,7 +3,7 @@
 import {expect,test} from "bun:test";
 import {landTapWaitsV1} from "../../🔬️gates/🟦️.ts";
 
-const rule={milliseconds:120000,waiting:["[capacity] waiting"],admitted:["[capacity] admitted"]};
+const rule={deadlineMilliseconds:120000,progressMilliseconds:30000,offloadAfterMilliseconds:45000,waiting:["[capacity] waiting","[capacity] wartet seit"],repeated:["nothing changed since the last line","seit der letzten Zeile unverändert"],admitted:["[capacity] admitted","[capacity] zugelassen"]};
 
 test("the first wait line stays the reason while later wait lines only keep the wait alive, and an admission ends the wait",()=>{
  let clock=1000;const tap=landTapWaitsV1(rule,()=>clock);

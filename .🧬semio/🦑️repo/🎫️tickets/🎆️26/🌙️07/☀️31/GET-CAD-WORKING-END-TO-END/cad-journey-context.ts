@@ -3,12 +3,13 @@ import { assert, boot, cad, names, noticesSeen, observeArchiveLoads, panelNames,
 /** 🖱️ Exercises the addressed Building pane context menu with real right-click and pointer selection in English and German.
  * Usage: `CAD_JOURNEY_CASES=cad-journey-context LANGS="en de" sh run-journeys.sh`.
  * @see ./journey-kit.ts */
-async function journey(browser: Browser, language: "en" | "de") {
+export async function runCadContext(browser: Browser, language: "en" | "de", diagnostics = true) {
   const s = await session(browser, language);
   const { page, step, eventually, settle } = s;
   const n = names[language], c = cad(page);
   try {
     await observeArchiveLoads(page);
+    if (diagnostics) {
     await page.route(url => decodeURIComponent(url.pathname).endsWith("/🧰️framework/🔨️modules/🧾️app-channel/🎚️interaction-commands/🟦️.ts"), async route => {
       const response = await route.fetch();
       const source = await response.text();
@@ -55,6 +56,7 @@ mapContextMenuSpecs = function(specs, dispatch, keys) {
       const probe = `${marker} globalThis.__cadContextDispatchTrace?.push({ kind: "blur-boundary", target: target instanceof Element ? target.outerHTML.slice(0, 400) : String(target), current: event.currentTarget.outerHTML.slice(0, 400), owner: event.currentTarget.dataset.windowFocusOwner, targetOwner: target instanceof Element ? target.closest("[data-window-focus-owner]")?.getAttribute("data-window-focus-owner") : null });`;
       await route.fulfill({ response, body: source.replace(marker, probe) });
     });
+    }
     await boot(s);
     await eventually(async () => {
       const startup = (await readArchiveLoads(page)).at(-1)?.terminal;
@@ -159,6 +161,7 @@ mapContextMenuSpecs = function(specs, dispatch, keys) {
       assert.equal(await command.getAttribute("data-menu-action"), action, "the menu row must have a dispatch action");
       assert.deepEqual(await selected(), [selectedId], "right-click must retain the painted object");
       assert.deepEqual(await guestSelected(), [selectedId], "right-click must retain the guest object");
+      if (diagnostics) {
       const requests = await page.evaluate(() => (window as typeof window & { __cadContextDispatchTrace?: { kind?: string; surface?: { hits?: { domain: string; id: string }[]; selection?: { domain: string; ids: string[] }[] } }[] }).__cadContextDispatchTrace ?? []);
       const request = requests.find(event => event.kind === "context-request");
       const commandRows = requests as typeof requests & { bytes?: number[] }[];
@@ -167,6 +170,7 @@ mapContextMenuSpecs = function(specs, dispatch, keys) {
       const hitId = witnessedHover.hoveredComponent?.objectId ?? (witnessedHover.hoverTarget?.domain === "object" ? witnessedHover.hoverTarget.id : undefined);
       assert.deepEqual(request?.surface?.hits, hitId ? [{ domain: "object", id: selectedId }] : [], `the context request must match the stable selected-object or empty-space hit: ${JSON.stringify(request)}`);
       assert.ok(request?.surface?.selection?.some(group => group.domain === "object" && group.ids.length === 1 && group.ids[0] === selectedId), "the context request must carry the same selected object");
+      }
       await page.evaluate(() => { (window as typeof window & { __cadContextTraceCommands?: boolean }).__cadContextTraceCommands = true; });
       await command.click();
       const clicks = await page.evaluate(() => (window as typeof window & { __cadMenuClicks?: { id: string; action: string | null; trusted: boolean }[] }).__cadMenuClicks ?? []);
@@ -202,9 +206,11 @@ mapContextMenuSpecs = function(specs, dispatch, keys) {
           }
         }, 20_000);
         const events = await trace() as { kind?: string; action?: string }[];
+        if (diagnostics) {
         const actionIndex = events.findIndex(event => event.kind === "menu-action" && event.action === action);
         assert.ok(actionIndex >= 0, `missing actual menu action: ${JSON.stringify(events)}`);
         assert.ok(events.slice(actionIndex + 1).some(event => event.kind === "command-input"), `missing guest command input after menu action: ${JSON.stringify(events)}`);
+        }
         return { target, before, after, point: menu.point, hover: menu.hover, clicks: menu.clicks, events, notices: await assertNoUnknownCommand(menu.beforeNotices, menu.beforeFaults) };
       } catch (error) {
         const painted = await world.getAttribute("data-selection-json").catch(() => null);
@@ -220,4 +226,4 @@ mapContextMenuSpecs = function(specs, dispatch, keys) {
     await step("right-click Building pane and delete", () => runAction(n.delete, "deleteObject", "delete"));
   } finally { await s.context.close(); }
 }
-await runJourneys("cad-journey-context", journey);
+if (import.meta.main) await runJourneys("cad-journey-context", runCadContext);

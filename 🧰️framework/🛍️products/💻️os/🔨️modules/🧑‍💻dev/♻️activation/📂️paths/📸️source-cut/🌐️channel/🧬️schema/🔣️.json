@@ -6,7 +6,10 @@
   "required": [
     "version",
     "sourceRoot",
-    "sourceDigest"
+    "sourceDigest",
+    "executionRoot",
+    "workspaceRoot",
+    "engineFacet"
   ],
   "properties": {
     "version": {
@@ -20,6 +23,22 @@
     "sourceDigest": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "executionRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 224
+    },
+    "workspaceRoot": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 224
+    },
+    "engineFacet": {
+      "enum": [
+        "default",
+        "renderer"
+      ]
     }
   }
 }

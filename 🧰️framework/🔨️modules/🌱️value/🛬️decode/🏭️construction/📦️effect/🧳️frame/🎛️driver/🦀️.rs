@@ -15,8 +15,19 @@ impl<'c> NativeDecodeControl<'c>{
   self.finish_effect_poll(frame)
  }
  /// 🏭️ Lends one original effect to an actual producer whose reply remains in this frame.
- pub fn receive_original_effect<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>)->Result<bool,ValueError>)->Result<NativeReceivingEffectPoll<P::Failure>,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{
+ pub fn receive_original_effect<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'c>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>)->Result<bool,ValueError>)->Result<NativeReceivingEffectPoll<P::Failure>,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{
   self.receive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,|control,effect,authority,action,_|invoke(control,effect,authority,action)))
+ }
+ /// 🧷️ Drives a separately funded consumer while the exact settled Post remains resident.
+ pub fn receive_settled_receipt_effect<E,P>(
+  &mut self,original:&NativeReceivingEffect<E>,binding:semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding,
+  demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,
+  invoke:impl FnOnce(&mut NativeDecodeControl<'c>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_outcome::OriginalConstructionPostProof<'_>)->Result<bool,ValueError>,
+ )->Result<NativeReceivingEffectPoll<P::Failure>,ValueError>
+ where E:NativeReceivingEffectError,P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{
+  let proof=self.with_original_work_and_construction(|work,recipient|original.settled_receipt_proof(recipient,work,binding))?
+   .ok_or_else(||ValueError::invariant("receipt consumer requires the exact resident Post"))?;
+  self.receive_original_effect(demand,maximum_work,frame,authority,|control,effect,owner,action|invoke(control,effect,owner,action,&proof))
  }
  /// 🏭️ Completes one erased original effect turn into a pending or complete poll.
  pub fn receive_original_effect_dyn<E:NativeReceivingEffectError>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<E>,drive:&mut dyn semio_framework_value_native_receiving_frame::OriginalProducerDrive<NativeDecodeControl<'c>,E>)->Result<NativeReceivingEffectPoll<E>,ValueError>{
@@ -28,8 +39,10 @@ impl<'c> NativeDecodeControl<'c>{
  }
  /// 🧵️ Lends the same native control to a source-bound producer while its result remains resident.
  pub fn receive_original_effect_retained_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>)->Result<bool,ValueError>)->Result<NativeReceivingEffectState,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{self.drive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,|control,effect,authority,action,_|invoke(control,effect,authority,action)),false,false)}
- /// 🧾️ Keeps the actual accepted action and finished Work proof for paid completion publication.
+ /// 🧾️ Keeps the actual Post outcome and finished Work proof for paid completion publication.
  pub fn receive_original_effect_preserving_receipt_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding)->Result<bool,ValueError>)->Result<NativeReceivingEffectState,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{self.drive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,invoke),true,false)}
+ /// 🪪 Lends the actual granted construction proof while preserving its settled Post.
+ pub fn receive_original_effect_preserving_proof_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding,&semio_framework_value_control_contract::OriginalConstructionEffectProof)->Result<bool,ValueError>)->Result<NativeReceivingEffectState,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{self.drive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::ProofProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,invoke),true,false)}
  /// 🧬️ Preserves the same finished Work proof for a later separately funded success acknowledgement.
  pub fn receive_original_effect_retaining_work_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding)->Result<bool,ValueError>)->Result<NativeReceivingEffectState,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{self.drive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,invoke),false,true)}
  fn drive_original_effect_bound_with<P>(&mut self,demand:RetirementDemand,maximum_work:u64,frame:&mut NativeReceivingEffect<P::Failure>,authority:&mut OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut OriginalEffectAuthority<P>,&mut Option<OriginalEffectAction<RetainedCloneStep,P::Failure>>,&semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding)->Result<bool,ValueError>,retain_receipt:bool,retain_work:bool)->Result<NativeReceivingEffectState,ValueError>where P:OriginalEffectProducer<Output=RetainedCloneStep>,P::Failure:NativeReceivingEffectError{self.drive_original_effect_dyn(demand,maximum_work,frame,&mut semio_framework_value_native_receiving_frame::BoundProducerDrive::<NativeDecodeControl<'c>,P,_>::new(authority,invoke),retain_receipt,retain_work)}
@@ -54,9 +67,14 @@ impl<'c> NativeDecodeControl<'c>{
     frame.finish_allocation(self)?;if frame.phase()==Phase::EffectStarted{return Ok(NativeReceivingEffectState::Pending{work:frame.claim_child_work()})}
    }else if frame.child_work().is_some(){frame.finish_unallocated(self)?}else{return Ok(NativeReceivingEffectState::Pending{work:0})}
   }
-  if frame.phase()==Phase::EffectFinished{frame.receipt(self)?}
-  if frame.phase()==Phase::ReceiptStarted&&!frame.recover_receipt(self)?{return Ok(NativeReceivingEffectState::Pending{work:frame.claim_child_work()})}
-  if retain_receipt{if frame.finished_work_proof().is_none(){frame.finish_accepted_work_for_payout(self)?}}else if retain_work&&frame.child_work().is_some()&&frame.has_accepted_receipt(){frame.prepare_transfer_retaining_work(self)?}else{frame.prepare_transfer(self)?}Ok(NativeReceivingEffectState::Ready{work:frame.claim_child_work()})
+  if frame.phase()==Phase::EffectFinished{frame.receipt_with_preservation(self,retain_receipt)?}
+  if frame.phase()==Phase::ReceiptStarted&&!frame.recover_receipt_with_preservation(self,retain_receipt)?{return Ok(NativeReceivingEffectState::Pending{work:frame.claim_child_work()})}
+  if retain_receipt&&(frame.has_accepted_receipt()||frame.has_refused_receipt()){
+   if frame.finished_work_proof().is_none(){
+    if frame.has_refused_receipt(){frame.finish_child_work_for_payout(self)?}else{frame.finish_accepted_work_for_payout(self)?}
+   }
+  }else if retain_work&&frame.child_work().is_some()&&frame.has_accepted_receipt(){frame.prepare_transfer_retaining_work(self)?}else{frame.prepare_transfer(self)?}
+  Ok(NativeReceivingEffectState::Ready{work:frame.claim_child_work()})
  }
 }
 }}

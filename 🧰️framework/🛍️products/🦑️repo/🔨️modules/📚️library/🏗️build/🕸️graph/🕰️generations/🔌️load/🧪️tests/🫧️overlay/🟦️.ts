@@ -79,3 +79,54 @@ test("a private refresh that fails is told and the read queues as before; a stru
   expect(structural.events).not.toContain("overlay");
  }finally{clean(dir);}
 },60000);
+
+test("a selected task refreshes its changed closure beside a whole builder without publishing",async()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🔣️selected.json"),"utf8")),dir=scratch(),custody={tail:Promise.resolve()};let open!:()=>void,wholeRead:Promise<unknown>|undefined;
+ try{
+  await seed(dir,chainFiles());await loadGenerationGraphV1(createMockHost(dir,{custody}).host);
+  await applyOps(dir,fixture.changes);
+  const gate=new Promise<void>(resolve=>{open=resolve;}),whole=createMockHost(dir,{custody});wholeRead=whole.host.withBuilder(async()=>gate);
+  const deadline=Date.now()+20000;while(!whole.events.includes("builder:held")&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,5));
+  expect(whole.events).toContain("builder:held");const selected=createMockHost(dir,{custody});overlayOf(selected);
+  const answer=await Promise.race([loadGenerationGraphV1(selected.host,{selection:fixture.selection,slice:{selection:fixture.selection,roots:fixture.roots}}),new Promise(resolve=>{const timer=setTimeout(()=>resolve("timeout"),20000);timer.unref();})]) as any;
+  expect(answer).not.toBe("timeout");expect(selected.events.filter(event=>event!=="shared")).toEqual(["overlay"]);
+  expect(selected.log.map(row=>row.full)).toEqual([["c"]]);expect(Object.keys(answer.graph.projects).sort()).toEqual(fixture.expectedOwners);
+  expect(shape(answer.graph)).toEqual(pythonGraph(dir,fixture.expectedOwners));expect(answer.graph.admission.selection).toEqual(fixture.selection);
+  expect(generationOf(dir)).toBe(0);
+ }finally{open?.();await wholeRead;clean(dir);}
+},60000);
+
+test("overlay-only selected reads refresh safely and refuse structural cuts without a builder",async()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🔣️selected.json"),"utf8")),dir=scratch();
+ try{
+  await seed(dir,chainFiles());await loadGenerationGraphV1(createMockHost(dir).host);
+  let fleetChecks=0,releases=0;const unchanged=createMockHost(dir);(unchanged.host as any).withOverlay=async()=>{throw Error("unexpected overlay");};(unchanged.host as any).withBuilder=async()=>{throw Error("builder forbidden");};(unchanged.host as any).sealed=()=>{throw Error("seal forbidden");};(unchanged.host as any).release=async()=>{releases++;};(unchanged.host as any).ownerExchange=()=>{fleetChecks++;throw Error("owner exchange forbidden");};(unchanged.host as any).exchange={ahead:async()=>{fleetChecks++;return false;}};
+  const unchangedOptions={selection:fixture.selection,slice:{selection:fixture.selection,roots:fixture.roots},overlayOnly:true},current=await loadGenerationGraphV1(unchanged.host,unchangedOptions) as any;expect(current.graph.admission.selection).toEqual(fixture.selection);expect(fleetChecks).toBe(0);expect(releases).toBe(1);expect(generationOf(dir)).toBe(0);
+  await applyOps(dir,fixture.changes);
+  const selected=createMockHost(dir);overlayOf(selected);(selected.host as any).wholeBusy=async()=>false;(selected.host as any).withBuilder=async()=>{throw Error("builder forbidden");};
+  const options={selection:fixture.selection,slice:{selection:fixture.selection,roots:fixture.roots},overlayOnly:true};
+  const answer=await loadGenerationGraphV1(selected.host,options) as any;
+  expect(shape(answer.graph)).toEqual(pythonGraph(dir,fixture.expectedOwners));expect(answer.graph.admission.selection).toEqual(fixture.selection);
+  expect(selected.events.filter(event=>event!=="shared")).toEqual(["overlay"]);expect(generationOf(dir)).toBe(0);
+  await applyOps(dir,fixture.expandedChanges);const expanded=createMockHost(dir);overlayOf(expanded);(expanded.host as any).withBuilder=async()=>{throw Error("builder forbidden");};
+  const wider=await loadGenerationGraphV1(expanded.host,options) as any;expect(Object.keys(wider.graph.projects).sort()).toEqual(fixture.expandedOwners);expect(shape(wider.graph)).toEqual(pythonGraph(dir,fixture.expandedOwners));expect(generationOf(dir)).toBe(0);
+  const abort=new AbortController(),reason=new Error("selected overlay cancelled");abort.abort(reason);const cancelled=createMockHost(dir,{signal:abort.signal});let cancelReleases=0;(cancelled.host as any).release=async()=>{cancelReleases++;};overlayOf(cancelled);await expect(loadGenerationGraphV1(cancelled.host,options)).rejects.toBe(reason);expect(cancelled.events).not.toContain("builder:held");expect(cancelReleases).toBe(1);
+  const failure=createMockHost(dir);(failure.host as any).withOverlay=async()=>{throw Error("overlay refused");};(failure.host as any).withBuilder=async()=>{throw Error("builder forbidden");};await expect(loadGenerationGraphV1(failure.host,options)).rejects.toThrow("overlay refused");
+  await expect(loadGenerationGraphV1(selected.host,{...options,slice:{...options.slice,roots:[]}})).rejects.toMatchObject({code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+  await applyOps(dir,fixture.structuralChanges);const structural=createMockHost(dir);overlayOf(structural);(structural.host as any).withBuilder=async()=>{throw Error("builder forbidden");};
+  await expect(loadGenerationGraphV1(structural.host,options)).rejects.toMatchObject({code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+  expect(structural.events.filter(event=>event!=="shared")).toEqual([]);expect(generationOf(dir)).toBe(0);
+ }finally{clean(dir);}
+},60000);
+
+test("overlay-only selected reads refuse a cold generation and unknown owners",async()=>{
+ const fixture=JSON.parse(readFileSync(join(here,"🔣️selected.json"),"utf8")),dir=scratch(),options={selection:fixture.selection,slice:{selection:fixture.selection,roots:fixture.roots},overlayOnly:true};
+ try{
+  await seed(dir,chainFiles());const failedPreflight=createMockHost(dir);let preflightReleases=0;(failedPreflight.host as any).release=async()=>{preflightReleases++;};(failedPreflight.host as any).preflight=async()=>{throw Error("preflight failed");};overlayOf(failedPreflight);await expect(loadGenerationGraphV1(failedPreflight.host,options)).rejects.toThrow("preflight failed");expect(preflightReleases).toBe(1);
+  const cold=createMockHost(dir);overlayOf(cold);(cold.host as any).withBuilder=async()=>{throw Error("builder forbidden");};
+  await expect(loadGenerationGraphV1(cold.host,options)).rejects.toMatchObject({code:"GENERATION_OVERLAY_ONLY_REFUSED"});expect(cold.events.filter(event=>event!=="shared")).toEqual([]);
+  await loadGenerationGraphV1(createMockHost(dir).host);const unknown=createMockHost(dir);let unknownReleases=0;(unknown.host as any).release=async()=>{unknownReleases++;};overlayOf(unknown);(unknown.host as any).withBuilder=async()=>{throw Error("builder forbidden");};
+  const selection={kind:"tasks",tasks:[{project:"unknown",target:"build"}]};await expect(loadGenerationGraphV1(unknown.host,{selection,slice:{selection,roots:["unknown"]},overlayOnly:true})).rejects.toMatchObject({code:"GENERATION_UNKNOWN_OWNER"});
+  expect(unknown.events.filter(event=>event!=="shared")).toEqual([]);expect(unknownReleases).toBe(1);expect(generationOf(dir)).toBe(0);
+ }finally{clean(dir);}
+},60000);

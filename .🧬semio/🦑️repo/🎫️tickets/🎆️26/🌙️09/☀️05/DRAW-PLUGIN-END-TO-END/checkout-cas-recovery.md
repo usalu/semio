@@ -1,0 +1,11 @@
+# Checkout CAS Recovery
+
+The recorded remote-only Draw attempt failed in action preparation before placement with `Content store unreachable` and a closed socket. The log does not identify the individual HTTP request. The checkout client calls `shipOffloadActionV1`, which checks content digests through CAS HEAD and uploads missing bytes with content-addressed CAS PUT before it calls the execution API. The HTTP transport already retries each transient failure three times with short backoff; the checkout path lacked the bounded outage recovery used by compiler and command offloads. A scheduler execution is not retried by this change.
+
+Checkout action preparation now retries only typed temporary content errors on missing-digest checks and replayable byte uploads. A store-full refusal, other permanent errors, streaming uploads, cancellation, and an exhausted 30-second outage window are not retried. The existing upload phase deadline and cancellation signal bound the preparation; retry pauses observe cancellation. An individual request can use the existing request timeout within that outer phase deadline.
+
+The language-neutral fixture exercises a socket failure on each transfer, 507, cancellation during backoff, and a persistent outage; SQLite independently validates the execution count. Before the change the first case failed `Expected: 1 Received: 0`. The checkout recovery test and existing content retry tests passed using the registered Bun tool: `8 pass`, `0 fail`, `50 expect() calls`, `Ran 8 tests across 2 files. [692.00ms]`. This is a focused fake-transport regression, not evidence that the remote Draw test subsequently ran.
+
+## Replica Module Correction
+
+Remote session 82470 got past CAS preparation and failed on the worker because its replica lacked the newly introduced `🛟️content.ts` module. The exact error appears in `🗑️generated/draw-editor-fleet-cas-recovery-dec03.log`. The recovery implementation now lives in the existing checkout client file, and the unused helper file was removed after checking for other imports. The same focused and existing content retry tests passed after this change: `8 pass`, `0 fail`, `50 expect() calls`, `Ran 8 tests across 2 files. [630.00ms]`. No remote retry or typecheck was run for this correction.

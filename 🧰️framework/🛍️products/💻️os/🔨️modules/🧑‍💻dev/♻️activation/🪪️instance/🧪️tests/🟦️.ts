@@ -107,6 +107,35 @@ function sharedBuild(): Readonly<{ root: string; receipt: ReturnType<typeof next
 const directoryOf = (pluginId: string) => vectors.isolation.components.find(row => row.pluginId === pluginId)!.directoryName;
 
 describe("serve instance staging", () => {
+  test("extension installation completes before the private receipt is published", async () => {
+    const shared = sharedBuild(), target = layout("publication"), pluginId = vectors.isolation.rebuilt, directoryName = directoryOf(pluginId);
+    const input = { sourceModuleRoot: shared.root, pluginId, directoryName };
+    await stageServeInstanceComponentV1(target, input);
+    const original = readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8");
+    const rebuilt = vectors.isolation.components.find(row => row.pluginId === pluginId)!;
+    shared.write(pluginId, rebuilt.after!);
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    let hookSource = "";
+    const pending = stageServeInstanceComponentV1(target, { ...input, beforePublish: async (_receipt, source) => { hookSource = source; await gate; } });
+    await new Promise(resolve => setTimeout(resolve, 30));
+    const during = readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8");
+    release();
+    await pending;
+    expect(during).toBe(original);
+    expect(hookSource).toBe(join(shared.root, directoryName));
+    expect(readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8")).not.toBe(original);
+    let repaired = false;
+    expect((await stageServeInstanceComponentV1(target, { ...input, beforePublish: async () => { repaired = true; } })).changed).toBe(false);
+    expect(repaired).toBe(true);
+    const current = readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8");
+    shared.write(pluginId, rebuilt.before);
+    await expect(stageServeInstanceComponentV1(target, { ...input, beforePublish: async () => { throw Error("install-failed"); } })).rejects.toThrow("install-failed");
+    expect(readFileSync(join(target.activation, ACTIVATION_RECEIPT_FILE), "utf8")).toBe(current);
+    expect(readFileSync(join(target.modules, directoryName, "🌉️bridge.js"), "utf8")).toBe(rebuilt.after);
+    rmSync(shared.root, { recursive: true, force: true });
+  });
+
   test("a changed core stages and publishes even when its bridge is unchanged", async () => {
     const shared = sharedBuild(), a = layout("core-a"), b = layout("core-b");
     const pluginId = vectors.isolation.rebuilt, directoryName = directoryOf(pluginId), core = vectors.coreOnlyRebuild;

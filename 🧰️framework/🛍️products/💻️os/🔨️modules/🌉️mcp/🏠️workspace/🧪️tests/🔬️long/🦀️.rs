@@ -570,6 +570,12 @@ fn a_long_history_document_loads_through_polls_and_a_cancel_restores_the_previou
     assert!(fractions.len() >= 2 && fractions[0] < 1.0, "a long history folds over several polls, not inside the first one: {fractions:?}");
     assert!(fractions.windows(2).all(|pair| pair[0] <= pair[1]) && fractions.last() == Some(&1.0), "load progress is monotonic and ends complete: {fractions:?}");
     assert_eq!(history_stamp(&mut channel, 1), source_head, "the loaded head is the source head");
+    let already_cancelled = semio_framework_async::CancelToken::root_now();
+    already_cancelled.cancel_now();
+    let scope = ActivationScope::new(already_cancelled, |_, _| {});
+    let refusal = channel.load_session_document(1, "stepped-load-law", &pack, &spr, None, &scope).expect_err("cancelled reuse must not report a successful document load");
+    assert_eq!(refusal.code, ACTIVATION_CANCELLED_FAULT_CODE);
+    assert_eq!(history_stamp(&mut channel, 1), source_head, "cancelled reuse leaves the mounted document intact");
 
     let previous = document_witness(&mut channel, 2);
     assert_eq!(history_stamp(&mut channel, 2), "0@", "the instance the cancelled load targets starts on its genesis document");

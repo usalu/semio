@@ -114,6 +114,8 @@ impl Flight{
  pub fn loaned(&self)->Option<bool>{self.route.map(|key|key.4)}
  /// 🧭️ Reads the retained child route.
  pub fn route(&self)->Option<u8>{self.route.map(|key|key.1)}
+ /// 📏️ Reads the body retained by the exact pending action.
+ pub fn body(&self)->Option<usize>{self.route.map(|key|key.2)}
  fn key(effect:&RetainedAllocationEffect<'_>,recover:bool,route:u8,body:usize,maximum:u64,original:Option<&mut semio_framework_value::OriginalRetirementCloseLoan<'_>>)->Result<Key,ValueError>{
   use semio_framework_value::retained_clone::OriginalEffectCallbackMode;
   let invocation=effect.invocation().ok_or_else(||ValueError::invariant("retained field action lacks its original invocation"))?;

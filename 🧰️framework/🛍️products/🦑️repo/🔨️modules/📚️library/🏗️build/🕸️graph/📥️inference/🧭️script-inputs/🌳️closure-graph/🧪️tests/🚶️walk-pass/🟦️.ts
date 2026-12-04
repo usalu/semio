@@ -1,5 +1,6 @@
 /** 🚶️ Contract: one pass of the module closure graph over real walk questions reaches exactly the files the command walk reaches (itself held equal to a Python reachability), an import edit moves exactly the questions whose walk reached the edited module, a body edit moves none, a declared tool stop keeps an edit inside the tool out of the questions cut there, a pass with a journal dirty set rebuilds only the touched module and equals a pass from scratch, and the stored graph answers the same digests. */
 import{expect,setDefaultTimeout,test}from"bun:test";
+import{Database}from"bun:sqlite";
 import{mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
@@ -20,6 +21,36 @@ const TREE:Record<string,string>={
  "router.ts":'export class Router{#c=new Map();register(n,C){this.#c.set(n,()=>C);return this}async run(argv){const load=this.#c.get(argv[0]);if(!load)return 1;return new (await load())().run(argv.slice(1));}}\nimport {A} from "./cmd-a.ts";import {B} from "./cmd-b.ts";\nnew Router().register("a",A).register("b",B);\n',
 };
 const write=(root:string,files:Record<string,string>)=>{for(const[name,text]of Object.entries(files)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),text);}};
+
+test("overlapping slice publications await one witness store and cancellation retains its previous head",async()=>{
+ const inference=await import("../../../../🟨️.mjs");await inference.libraryBootstrap;
+ const scripts=await import("../../../🟨️.mjs"),root=realpathSync(mkdtempSync(join(tmpdir(),"closure-proof-"))),stores=realpathSync(mkdtempSync(join(tmpdir(),"closure-proof-store-")));
+ const environment=process.env.SEMIO_MACHINE_STATE_DIRECTORY,database=new Database(":memory:");
+ process.env.SEMIO_MACHINE_STATE_DIRECTORY=stores;
+ try{
+  write(root,{"entry.ts":'import "./leaf.ts"; export {};',"leaf.ts":"export const leaf=1;","other.ts":"export const other=1;"});
+  const cache=Object.assign(scripts.createScriptInputCache({workspaceRoot:root}),{generatedOutput:()=>undefined});
+  const questions={roots:[join(root,"entry.ts")],requiredSources:true},key=JSON.stringify(["{workspaceRoot}/entry.ts",1,1,"",null]),directory=scripts.closureGraphDirectoryV1(root);
+  const initial=await scripts.closureGraphAnswerV1(cache,root,questions,{});
+  await Promise.all([scripts.flushClosureGraphsV1(undefined),scripts.flushClosureGraphsV1(undefined)]);
+  const stored=(await loadClosureGraphV1(directory))!;
+  expect(stored.closureDigest([key])).toBe(initial.digest);
+  const expected=database.query("select value from json_each(?) order by value").all(JSON.stringify(["{workspaceRoot}/entry.ts","{workspaceRoot}/leaf.ts"])) as {value:string}[];
+  expect(stored.reach([key]).names.sort()).toEqual(expected.map(row=>row.value));
+  writeFileSync(join(root,"entry.ts"),'import "./other.ts"; export {};');
+  const updated=await scripts.closureGraphAnswerV1(cache,root,questions,{});
+  const cancelled=Error("slice publication withdrawn");
+  await expect(scripts.flushClosureGraphsV1(AbortSignal.abort(cancelled))).rejects.toBe(cancelled);
+  expect((await loadClosureGraphV1(directory))!.closureDigest([key])).toBe(initial.digest);
+  await scripts.flushClosureGraphsV1(undefined);
+  expect((await loadClosureGraphV1(directory))!.closureDigest([key])).toBe(updated.digest);
+  expect(updated.digest).not.toBe(initial.digest);
+ }finally{
+  await scripts.flushClosureGraphsV1(undefined);
+  if(environment===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=environment;
+  database.close();rmSync(root,{recursive:true,force:true});rmSync(stores,{recursive:true,force:true});
+ }
+});
 
 test("the graph pass equals the walk, moves exactly the reaching questions, cuts at tools, is incremental through a dirty set and round-trips the store",async()=>{
  const inference=await import("../../../../🟨️.mjs") as any;await inference.libraryBootstrap;

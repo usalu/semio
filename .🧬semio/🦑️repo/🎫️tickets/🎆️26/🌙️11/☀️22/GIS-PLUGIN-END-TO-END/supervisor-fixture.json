@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "ready": [
+    {
+      "kind": "hub",
+      "line": "[dev-local-hub] ready at http://127.0.0.1:8787; admin capability in /private",
+      "url": "http://127.0.0.1:8787/"
+    },
+    {
+      "kind": "shell",
+      "line": "[dev] serving s for agent example at http://0.0.0.0:65000",
+      "url": "http://127.0.0.1:65000/"
+    },
+    {
+      "kind": "shell",
+      "line": "[dev] s already served at http://127.0.0.1:6070",
+      "url": null
+    },
+    {
+      "kind": "hub",
+      "line": "[dev-local-hub] ready at http://evil.example:8787; admin capability in /private",
+      "url": null
+    }
+  ],
+  "offered": [
+    {
+      "value": {
+        "offered": true
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "offered": false
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "offered": "true"
+      },
+      "valid": false
+    }
+  ],
+  "stages": [
+    "shell-first",
+    "shell",
+    "shell-index"
+  ]
+}

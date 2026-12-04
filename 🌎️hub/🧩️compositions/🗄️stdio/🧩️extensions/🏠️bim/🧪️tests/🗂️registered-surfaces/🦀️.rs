@@ -66,6 +66,13 @@ fn the_hosted_kinds_and_activations_match_the_committed_descriptor() {
     let hosted: Vec<(String, String, String)> = plugin.manifest.hosted_artifact_kinds.iter().map(|row| (row.id.clone(), row.schema.clone(), row.owner.clone())).collect();
     let expected: Vec<(String, String, String)> = committed["manifest"]["hostedArtifactKinds"].as_array().expect("descriptor hosted kinds").iter().map(|row| (text(row, "id"), text(row, "schema"), text(row, "owner"))).collect();
     assert!(!hosted.is_empty() && hosted.iter().all(|(_, _, owner)| owner == "stdio"), "every hosted kind belongs to stdio");
+    assert_eq!(hosted.iter().collect::<std::collections::BTreeSet<_>>().len(), hosted.len(), "assembled hosted kinds must be unique");
+    assert_eq!(expected.iter().collect::<std::collections::BTreeSet<_>>().len(), expected.len(), "committed hosted kinds must be unique");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("hosted-kind fixture");
+    let required: Vec<(String, String, String)> = fixture["hostedArtifactKinds"].as_array().expect("fixture hosted kinds").iter().map(|row| (text(row, "id"), text(row, "schema"), text(row, "owner"))).collect();
+    assert_eq!(required.len(), 4, "fixture declares four hosted kinds");
+    assert_eq!(required.iter().collect::<std::collections::BTreeSet<_>>().len(), required.len(), "fixture hosted kinds must be unique");
+    assert_eq!(hosted.iter().collect::<std::collections::BTreeSet<_>>(), required.iter().collect::<std::collections::BTreeSet<_>>(), "assembled hosted kinds must match the independent contract");
     assert_eq!(hosted, expected);
     let activations: Vec<String> = committed["activationEvents"].as_array().expect("descriptor activations").iter().map(|event| text(&event["onArtifactKind"], "kind")).collect();
     let ifc = semio_s_artifact_stdio_ifc::definition().unwrap_or_else(|_| panic!("ifc definition")).identity().as_str().to_string();

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "files": {
+    "types/values.wit": "package fixture:types@1.0.0; interface values { type quantity = u32; }\n",
+    "app/world.wit": "package fixture:app@1.0.0; world app { import fixture:types/values@1.0.0; }\n"
+  },
+  "invalid": "package fixture:app@1.0.0; world app { import fixture:types/missing@1.0.0; }\n",
+  "cases": [
+    {
+      "id": "wit:fixture:types@1.0.0",
+      "canonical": "package fixture:types@1.0.0 ;\ninterface values { type quantity = u32 ; }",
+      "artifact": {
+        "package": "fixture:types@1.0.0",
+        "items": {
+          "values": {
+            "kind": "interface",
+            "names": [
+              "quantity"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "wit:fixture:app@1.0.0",
+      "canonical": "package fixture:app@1.0.0 ;\nworld app { import fixture : types / values @1.0.0 ; }",
+      "artifact": {
+        "package": "fixture:app@1.0.0",
+        "items": {
+          "app": {
+            "kind": "world",
+            "names": []
+          }
+        }
+      }
+    }
+  ],
+  "diagnostic": "fixture:types has no interface or world missing"
+}

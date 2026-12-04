@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bounds",
+    "cases"
+  ],
+  "properties": {
+    "bounds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mode",
+          "accept"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "diagonal",
+              "center",
+              "hole",
+              "duplicate",
+              "degenerate",
+              "interior"
+            ]
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

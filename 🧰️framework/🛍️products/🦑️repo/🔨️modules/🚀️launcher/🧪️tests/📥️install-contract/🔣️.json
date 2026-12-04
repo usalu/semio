@@ -1,0 +1,12 @@
+{
+  "recovery": [
+    {"name":"warm","warm":true,"installStatus":0,"seedCalls":0},
+    {"name":"cold","warm":false,"installStatus":0,"seedCalls":1},
+    {"name":"interrupted","warm":false,"installStatus":23,"seedCalls":1}
+  ],
+  "cases": [
+    {"arguments": [], "forwarded": ["launcher"]},
+    {"arguments": ["relative directory"], "forwarded": ["launcher", "relative directory"]},
+    {"arguments": ["target with spaces/é"], "forwarded": ["launcher", "target with spaces/é"]}
+  ]
+}

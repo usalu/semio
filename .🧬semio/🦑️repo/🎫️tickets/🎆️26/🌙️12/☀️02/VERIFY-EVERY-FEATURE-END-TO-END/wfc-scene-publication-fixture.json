@@ -1,0 +1,17 @@
+{
+  "surface": "wfc-3d-preview",
+  "slots": 3,
+  "samples": [
+    {
+      "name": "unaided",
+      "path": "wfc-current-panel-wfc3d-trace-6194/en-US.json",
+      "traceKind": "solved unaided"
+    },
+    {
+      "name": "afterEscape",
+      "path": "wfc-current-panel-wfc3d-trace-6196/en-US-1.json",
+      "traceKind": "after Escape",
+      "minimumUnsolvedMs": 15000
+    }
+  ]
+}

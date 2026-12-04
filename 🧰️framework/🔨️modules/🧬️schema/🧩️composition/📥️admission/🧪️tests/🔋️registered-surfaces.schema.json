@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 2,
+  "maxItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "manifest",
+      "root",
+      "trait",
+      "type"
+    ],
+    "properties": {
+      "id": {
+        "enum": [
+          "editor",
+          "viewer"
+        ]
+      },
+      "manifest": {
+        "type": "string"
+      },
+      "root": {
+        "type": "string"
+      },
+      "trait": {
+        "enum": [
+          "ArtifactEditor",
+          "ArtifactViewer"
+        ]
+      },
+      "type": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -3,13 +3,13 @@
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
 use semio_framework_repo_identity::flat;
 
-/// 🎫️ A `YY/MM/DD/SLUG` operand split into its date and slug, zeros when it is no path.
+/// 🎫️ Reads a dated ticket operand, preserving the entire nested slug.
 pub(super) fn ticket_path(raw: &str) -> Option<(i64, i64, i64, String)> {
-    let parts: Vec<&str> = raw.split('/').collect();
-    if parts.len() < 4 {
-        return None;
-    }
-    Some((parts[0].parse().unwrap_or_default(), parts[1].parse().unwrap_or_default(), parts[2].parse().unwrap_or_default(), parts[3..].join("/")))
+    let path = raw.strip_prefix("repo://ticket/").unwrap_or(raw);
+    let path = path.rsplit_once("🎫️tickets/").map_or(path, |(_, tail)| tail);
+    let id = semio_framework_repo_tickets::TicketId::parse(path).ok()?;
+    let year = if (2000..2100).contains(&id.year) { id.year - 2000 } else { id.year };
+    Some((year, id.month, id.day, id.slug))
 }
 
 /// 🔤️ The first of a flag and an operand that is present.

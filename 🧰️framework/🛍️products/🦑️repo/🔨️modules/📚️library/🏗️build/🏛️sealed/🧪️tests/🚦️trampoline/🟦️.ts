@@ -187,3 +187,23 @@ test("the spawned front door carries the declared memory cap only for commands t
   }
  }finally{db.close();}
 },120_000);
+
+
+test("explicit promotion asks each kernel once before checking the partition",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),{default:Ajv}=await import("ajv"),fixture=(await import("./📦️one-pass.json")).default,schema=(await import("./📦️one-pass-schema.json")).default;
+ expect(new Ajv().validate(schema,fixture)).toBe(true);const root=await fresh(),calls:string[]=[],exit=process.exitCode;
+ const oracle=new Database(":memory:"),row=oracle.query("SELECT count(*) AS n FROM (SELECT DISTINCT ? AS entry UNION ALL SELECT DISTINCT ? WHERE ? <> ?)").get("door","kernel","kernel","door") as {n:number};
+ try{
+  await startImplementationV1(root,fixture.argv,{SEMIO_REPO_SEAL:fixture.mode},async()=>{throw Error("promotion must not run target");},{promote:async(_root,entry)=>{calls.push(entry);const store=sealedEntryOfV1(root,entry),fs=await import("node:fs");fs.mkdirSync(store.directory,{recursive:true});fs.writeFileSync(store.pointer,JSON.stringify({version:1,entry,digest:"a".repeat(64),loader:"b".repeat(64),bytes:1,files:1,promotedAtMs:Date.now(),previous:[]}));return{status:calls.length===1?"blocked":"promoted",pointer:{digest:"a".repeat(64)}};}});
+  expect(new Set(calls).size).toBe(row.n);expect(calls.length).toBe(row.n);expect(calls.filter(item=>item!==calls[0]).length).toBe(fixture.kernelCalls);
+ }finally{process.exitCode=exit??0;oracle.close();}
+});
+
+
+test("a promoted kernel whose pointer disappeared is retried",async()=>{
+ const {startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),calls:string[]=[],exit=process.exitCode;
+ try{
+  await startImplementationV1(root,["repo","run","os-hub-ts:two-client-e2e"],{SEMIO_REPO_SEAL:"promote"},async()=>{throw Error("promotion must not run target");},{promote:async(_root,entry)=>{calls.push(entry);return{status:"promoted",pointer:{digest:"a".repeat(64)}};}});
+  expect(calls.length).toBe(3);expect(calls[1]).toBe(calls[2]);
+ }finally{process.exitCode=exit??0;}
+});

@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "successful",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact",
+          "target": {
+            "name": "x"
+          }
+        },
+        {
+          "reason": "build-script-executed",
+          "package_id": "x"
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        }
+      ],
+      "valid": true,
+      "units": 1,
+      "buildScripts": 1
+    },
+    {
+      "id": "fresh-unit",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact",
+          "fresh": true
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        }
+      ],
+      "valid": true,
+      "units": 1,
+      "buildScripts": 0
+    },
+    {
+      "id": "no-units",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "build-finished",
+          "success": true
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "no-finished",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "build-failed",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact"
+        },
+        {
+          "reason": "build-finished",
+          "success": false
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "test-failed",
+      "status": 1,
+      "lines": [
+        {
+          "reason": "compiler-artifact"
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "duplicate-finished",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact"
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "late-artifact",
+      "status": 0,
+      "lines": [
+        {
+          "reason": "compiler-artifact"
+        },
+        {
+          "reason": "build-finished",
+          "success": true
+        },
+        {
+          "reason": "compiler-artifact"
+        }
+      ],
+      "valid": false
+    }
+  ]
+}

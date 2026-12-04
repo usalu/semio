@@ -1,0 +1,1 @@
+const [endpoint,secret,id]=process.argv.slice(2); const response=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json','x-semio-component-secret':secret},body:JSON.stringify({version:1,id})}); process.stdout.write(String(response.status));

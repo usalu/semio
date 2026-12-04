@@ -1,0 +1,45 @@
+{
+  "initialMegabytes": 4824,
+  "idleMegabytes": 600,
+  "idleFloorMegabytes": 1536,
+  "measuredMegabytes": 1861,
+  "minimumMegabytes": 2327,
+  "fittingMegabytes": 3600,
+  "wardenWaitSeconds": 37,
+  "wardenHold": {
+    "level": "danger",
+    "trigger": "compressed"
+  },
+  "quietClock": [
+    [
+      "reservation",
+      "warden-held",
+      0,
+      null
+    ],
+    [
+      "reservation",
+      "",
+      0,
+      12
+    ],
+    [
+      "queue",
+      "",
+      0,
+      null
+    ],
+    [
+      "loading",
+      "",
+      1,
+      null
+    ],
+    [
+      "loading",
+      "",
+      0,
+      12
+    ]
+  ]
+}

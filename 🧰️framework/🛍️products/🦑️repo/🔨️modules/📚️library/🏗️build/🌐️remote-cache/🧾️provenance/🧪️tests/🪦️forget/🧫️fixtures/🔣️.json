@@ -1,0 +1,41 @@
+{
+ "cases": [
+  {
+   "name": "a forget line drops the row of a removed entry, a later record brings the key back with its new origin",
+   "journal": [
+    {"n": "main", "k": "ac", "y": "a1", "o": "g1-m01", "t": 1000},
+    {"n": "main", "k": "cas", "y": "b1", "o": "g1-m01", "t": 1001},
+    {"n": "main", "k": "ac", "y": "a2", "o": "g1-m02", "t": 1002, "f": "f2", "u": 1},
+    {"n": "main", "k": "ac", "y": "a1", "d": 1},
+    {"n": "main", "k": "cas", "y": "b1", "d": 1},
+    {"n": "main", "k": "cas", "y": "b1", "o": "g1-m03", "t": 1005},
+    {"n": "other", "k": "nx", "y": "a1", "o": "g1-m04", "t": 1006}
+   ],
+   "live": [
+    {"n": "main", "k": "ac", "y": "a2", "o": "g1-m02"},
+    {"n": "main", "k": "cas", "y": "b1", "o": "g1-m03"},
+    {"n": "other", "k": "nx", "y": "a1", "o": "g1-m04"}
+   ]
+  },
+  {
+   "name": "forgetting a key the journal never named or named in another namespace changes nothing",
+   "journal": [
+    {"n": "main", "k": "ac", "y": "a1", "o": "g1-m01", "t": 1000},
+    {"n": "main", "k": "ac", "y": "zz", "d": 1},
+    {"n": "other", "k": "ac", "y": "a1", "d": 1}
+   ],
+   "live": [
+    {"n": "main", "k": "ac", "y": "a1", "o": "g1-m01"}
+   ]
+  },
+  {
+   "name": "every row forgotten leaves an empty provenance",
+   "journal": [
+    {"n": "main", "k": "ac", "y": "a1", "o": "g1-m01", "t": 1000},
+    {"n": "main", "k": "ac", "y": "a1", "o": "g1-m02", "t": 1001},
+    {"n": "main", "k": "ac", "y": "a1", "d": 1}
+   ],
+   "live": []
+  }
+ ]
+}

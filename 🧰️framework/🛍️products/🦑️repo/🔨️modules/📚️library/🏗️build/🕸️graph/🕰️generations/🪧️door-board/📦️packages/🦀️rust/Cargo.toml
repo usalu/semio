@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-graph-custody"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Read-only observation of live graph generation holders"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-graph-custody"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 32768
+maxSourceFiles = 8
+maxActiveLines = 512
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

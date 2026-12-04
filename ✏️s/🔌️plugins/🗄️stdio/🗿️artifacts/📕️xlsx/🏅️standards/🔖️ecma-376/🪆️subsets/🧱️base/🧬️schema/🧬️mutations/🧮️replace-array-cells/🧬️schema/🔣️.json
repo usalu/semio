@@ -7,12 +7,12 @@
   "required": ["mutation", "worksheet", "firstRow", "firstCol", "lastRow", "lastCol", "cells"],
   "properties": {
     "mutation": { "const": "replaceArrayCells" },
-    "worksheet": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress" },
-    "firstRow": { "type": "integer", "minimum": 1, "maximum": 1048576 },
-    "lastRow": { "type": "integer", "minimum": 1, "maximum": 1048576 },
-    "firstCol": { "type": "integer", "minimum": 0, "maximum": 16383 },
-    "lastCol": { "type": "integer", "minimum": 0, "maximum": 16383 },
-    "cells": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["row", "column", "value"], "properties": { "row": { "type": "integer", "minimum": 1, "maximum": 1048576 }, "column": { "type": "integer", "minimum": 0, "maximum": 16383 }, "value": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue" } } } },
-    "restore": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode" }
+    "worksheet": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress", "x-semio-ui": {"label": {"en": "Worksheet", "de": "Arbeitsblatt"}, "widget": "hidden"} },
+    "firstRow": { "type": "integer", "minimum": 1, "maximum": 1048576, "x-semio-ui": {"label": {"en": "First row", "de": "Erste Zeile"}} },
+    "lastRow": { "type": "integer", "minimum": 1, "maximum": 1048576, "x-semio-ui": {"label": {"en": "Last row", "de": "Letzte Zeile"}} },
+    "firstCol": { "type": "integer", "minimum": 0, "maximum": 16383, "x-semio-ui": {"label": {"en": "First column", "de": "Erste Spalte"}} },
+    "lastCol": { "type": "integer", "minimum": 0, "maximum": 16383, "x-semio-ui": {"label": {"en": "Last column", "de": "Letzte Spalte"}} },
+    "cells": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["row", "column", "value"], "properties": { "row": { "type": "integer", "minimum": 1, "maximum": 1048576, "x-semio-ui": {"label": {"en": "Row", "de": "Zeile"}} }, "column": { "type": "integer", "minimum": 0, "maximum": 16383, "x-semio-ui": {"label": {"en": "Column", "de": "Spalte"}} }, "value": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue", "x-semio-ui": {"label": {"en": "Cell value", "de": "Zellwert"}} } } }, "x-semio-ui": {"label": {"en": "Array cells", "de": "Matrixzellen"}} },
+    "restore": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode", "x-semio-ui": {"label": {"en": "Original worksheet cells", "de": "Ursprüngliche Arbeitsblattzellen"}, "widget": "hidden"} }
   }
 }

@@ -1,0 +1,5 @@
+{
+  "source": "./🤖️generated/stdio-format-claims.json",
+  "other": "./other.json",
+  "schema": "semio.stdio.format-claims/v1"
+}

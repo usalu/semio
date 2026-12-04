@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "output": "catalog/generated",
+      "accepted": true
+    },
+    {
+      "output": "../outside",
+      "accepted": false
+    },
+    {
+      "output": "/absolute",
+      "accepted": false
+    },
+    {
+      "output": "C:\\outside",
+      "accepted": false
+    },
+    {
+      "output": "one\\..\\outside",
+      "accepted": false
+    },
+    {
+      "output": "one/../outside",
+      "accepted": false
+    },
+    {
+      "output": "one//two",
+      "accepted": false
+    },
+    {
+      "output": "",
+      "accepted": false
+    },
+    {
+      "output": "one/./two",
+      "accepted": false
+    }
+  ]
+}

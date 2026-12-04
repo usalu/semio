@@ -16,6 +16,11 @@
       { "path": "/repo/go/engine", "kind": "directory" },
       { "path": "/repo/go/engine/go.mod", "kind": "file" },
       { "path": "/repo/go/engine/engine_test.go", "kind": "file", "contents": "package engine\n\n// #region 🔖️Alpha\nfunc TestAlpha(t *testing.T) {}\n// #endregion 🔖️Alpha\n" },
+      { "path": "/repo/go/engine/sub dir/a_test.go", "kind": "file" },
+      { "path": "/repo/go/engine/📁️sub/multi_test.go", "kind": "file" },
+      { "path": "/repo/go/engine/s/d/a_test.go", "kind": "file", "contents": "package engine\n\n// #region 🔖️Beta\nfunc TestBeta(t *testing.T) {}\n// #endregion 🔖️Beta\n" },
+      { "path": "/repo/go/engine/looks.go", "kind": "directory" },
+      { "path": "/repo/go/engine/looks.go/s/a_test.go", "kind": "file" },
       { "path": "/repo/rs/kernel", "kind": "directory" },
       { "path": "/repo/rs/kernel/Cargo.toml", "kind": "file" },
       { "path": "/repo/py/probe", "kind": "directory" },
@@ -23,6 +28,27 @@
     ]
   },
   "vectors": [
+    {
+      "id": "an-explicit-empty-selector-refuses",
+      "operands": [""],
+      "lines": [],
+      "problems": ["unknown test selector: "],
+      "errors": {"en": "unknown test selector: ", "de": "Unbekannter Testselektor: "}
+    },
+    {
+      "id": "an-unknown-uri-route-refuses",
+      "operands": ["repo://unknown/x"],
+      "lines": [],
+      "problems": ["unknown test selector: repo://unknown/x"],
+      "errors": {"en": "unknown test selector: repo://unknown/x", "de": "Unbekannter Testselektor: repo://unknown/x"}
+    },
+    {
+      "id": "an-unknown-selector-refuses-before-any-runner-starts",
+      "operands": ["repo://p/u/@demo/b/l/kernel", "missing"],
+      "lines": [],
+      "problems": ["unknown test selector: missing"],
+      "errors": {"en": "unknown test selector: missing", "de": "Unbekannter Testselektor: missing"}
+    },
     {
       "id": "no-operand-plans-every-detectable-bundle",
       "operands": [],
@@ -58,9 +84,39 @@
     },
     {
       "id": "file-uri-plans-a-file-run",
+      "operands": ["repo://f/go/engine/engine_test.go"],
+      "lines": ["Running: go test -v -run . ./... (in /repo/go/engine)"],
+      "problems": []
+    },
+    {
+      "id": "a-missing-file-reports-the-entire-decoded-path",
       "operands": ["repo://f/go%20engine/engine_test.go"],
       "lines": [],
-      "problems": ["no bundle found for file go engine"]
+      "problems": ["no bundle found for file go engine/engine_test.go"]
+    },
+    {
+      "id": "bundle-file-uri-keeps-the-relative-directory-and-space",
+      "operands": ["repo://p/u/@demo/b/l/engine/f/sub%20dir/a_test.go"],
+      "lines": ["Running: go test -v -run . ./sub dir/... (in /repo/go/engine)"],
+      "problems": []
+    },
+    {
+      "id": "marker-directories-are-path-components-until-a-file-ends",
+      "operands": ["repo://f/go/engine/s/d/a_test.go", "repo://p/u/@demo/b/l/engine/f/looks.go/s/a_test.go"],
+      "lines": ["Running: go test -v -run . ./s/d/... (in /repo/go/engine)", "Running: go test -v -run . ./looks.go/s/... (in /repo/go/engine)"],
+      "problems": []
+    },
+    {
+      "id": "explicit-file-uri-retains-the-physical-emoji-spelling",
+      "operands": ["repo://f/go/engine/📁️sub/multi_test.go"],
+      "lines": ["Running: go test -v -run . ./📁️sub/... (in /repo/go/engine)"],
+      "problems": []
+    },
+    {
+      "id": "terminal-sections-and-definitions-use-the-complete-file",
+      "operands": ["repo://f/go/engine/engine_test.go/s/Alpha", "repo://p/u/@demo/b/l/engine/f/s/d/a_test.go/s/Outer/s/Beta/d/🧪/testbeta"],
+      "lines": ["Running: go test -v -run ^(TestAlpha)$ ./... (in /repo/go/engine)", "Running: go test -v -run ^TestBeta$ ./... (in /repo/go/engine)"],
+      "problems": []
     },
     {
       "id": "two-operands-plan-in-operand-order",

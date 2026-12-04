@@ -1,0 +1,82 @@
+[
+  {
+    "name": "reusable growable lane",
+    "full": true,
+    "shared": true,
+    "fresh": false,
+    "lane": true,
+    "verdict": "grows",
+    "remaining": true,
+    "retry": true
+  },
+  {
+    "name": "capped",
+    "full": true,
+    "shared": true,
+    "fresh": false,
+    "lane": true,
+    "verdict": "capped",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "unknown",
+    "full": true,
+    "shared": true,
+    "fresh": false,
+    "lane": true,
+    "verdict": "unknown",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "fresh",
+    "full": true,
+    "shared": true,
+    "fresh": true,
+    "lane": true,
+    "verdict": "grows",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "isolated",
+    "full": true,
+    "shared": false,
+    "fresh": false,
+    "lane": true,
+    "verdict": "grows",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "no lane",
+    "full": true,
+    "shared": true,
+    "fresh": false,
+    "lane": false,
+    "verdict": "grows",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "not full",
+    "full": false,
+    "shared": true,
+    "fresh": false,
+    "lane": true,
+    "verdict": "grows",
+    "remaining": true,
+    "retry": false
+  },
+  {
+    "name": "budget exhausted",
+    "full": true,
+    "shared": true,
+    "fresh": false,
+    "lane": true,
+    "verdict": "grows",
+    "remaining": false,
+    "retry": false
+  }
+]

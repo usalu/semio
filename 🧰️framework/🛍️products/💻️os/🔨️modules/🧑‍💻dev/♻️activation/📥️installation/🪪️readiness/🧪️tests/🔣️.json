@@ -1,0 +1,1 @@
+[{"name":"matching","bridge":true,"hash":"owned","rebuiltAt":21,"expected":true},{"name":"missing-bridge","bridge":false,"hash":"owned","rebuiltAt":21,"expected":false},{"name":"shared-hash","bridge":true,"hash":"shared","rebuiltAt":21,"expected":false},{"name":"stale-install","bridge":true,"hash":"owned","rebuiltAt":20,"expected":false}]

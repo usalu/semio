@@ -114,6 +114,12 @@ export function hasRequiredUiPatches(results: readonly WireTurnResult[], require
   return [...requiredSurfaceIds].every((surface) => published.has(surface));
 }
 
+/** 🔎️ Captures bounded turn facts when a requested surface has no publication. */
+export function settleMissingSurfaceDiagnosticsV1(results:readonly WireTurnResult[]) {
+  const describe=(result:WireTurnResult)=>({status:wireTurnStatusTag(result.status),deferred:result.deferredEvents??null,effects:result.effects.length,surfaces:result.uiPatches.slice(0,16).map(wirePatchSurfaceId)});
+  return {total:results.length,first:results.length?describe(results[0]!):null,turns:results.slice(-8).map(describe)};
+}
+
 export const PLUGIN_UI_CONTINUATION_LIMIT = 4_096;
 export const PLUGIN_UI_CONTINUATION_BATCH_SIZE = 8;
 /** ⛔️ Consecutive continuations one settle may spend making NO progress — publishing no patch,
@@ -435,7 +441,7 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
   if (!cancelled() && !sliced && requiredSurfaceIds?.size && !hasRequiredUiPatches(results, requiredSurfaceIds)) {
     const published = new Set(results.flatMap((result) => result.uiPatches.map(wirePatchSurfaceId).filter((surface): surface is string => surface !== null)));
     const missing = [...requiredSurfaceIds].filter((surface) => !published.has(surface));
-    throw new Error(`PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(settleShellFaultMessages(actorId, results))})`);
+    throw new Error(`PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(settleShellFaultMessages(actorId, results))}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`);
   }
   activation?.assertActive();
   if(cancelled())throw cancellation!.signal.reason??new Error("staging.cancelled");

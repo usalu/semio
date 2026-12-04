@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "cases": [
+    {"id": "plain selected rlib", "base": "target-library", "scriptRun": false, "unsupportedProfiles": [], "adapters": []},
+    {"id": "selected custom build compile and run", "base": "proc-build-host", "scriptRun": true, "unsupportedProfiles": ["base"], "adapters": ["build-script", "build-script-run", "effective-profile", "proc-macro"]}
+  ]
+}

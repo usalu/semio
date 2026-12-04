@@ -314,6 +314,77 @@ async fn a_remote_transition_repeating_a_known_id_with_another_payload_is_refuse
     retire_demo_envelope(before);
 }
 
+#[semio_framework_async_macros::async_test]
+async fn store_causal_observation_distinguishes_applied_pending_and_absent(){
+    use semio_os_spr::causal::CausalIdentityObservation as State;
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/🔗️causal/dag-observation.json")).unwrap();let mut store=fresh_demo_store().await;
+    let accepted=foreign_mutation_envelope("peer",DemoMutation::SetN(SetN{n:2})).await;let mut pending=accepted.clone();pending.mutation_id.0="member-pending".into();pending.dependencies.push(MutationId("missing-dependency".into()));let mut absent=accepted.clone();absent.mutation_id.0="member-absent".into();
+    store.ingest_remote(accepted.clone()).await.unwrap();store.ingest_remote(pending.clone()).await.unwrap();
+    let demand=ArtifactStore::<DemoSnapshot,DemoMutation>::causal_identity_observation_demands();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:128};let denied=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..grant};let blocked=store.causal_identity_observation(&accepted,denied,1<<20);assert!(blocked.result.unwrap().0.is_none());assert_eq!(blocked.work,0);
+    for case in law["cases"].as_array().unwrap(){let incoming=match case["id"].as_str().unwrap(){"accepted"=>&accepted,"pending"=>&pending,_=>&absent};let expected=match case["state"].as_str().unwrap(){"causallyApplied"=>State::CausallyApplied,"pending"=>State::Pending,_=>State::Absent};let admitted=store.causal_identity_observation(incoming,grant,1<<20);let(mut cursor,receipt)=admitted.result.unwrap();assert!(receipt.fits(grant));let mut cursor=cursor.take().unwrap();let blocked=cursor.advance(grant,0);assert_eq!(blocked.work,0);for turn in 0..10000{if cursor.result().is_some(){break}let step=cursor.advance(grant,257);assert!(step.work>0&&step.work<=257);assert!(step.result.unwrap().1.fits(grant));assert!(turn<9999);}assert_eq!(cursor.result(),Some(expected));}
+    let mut wrong=accepted.clone();wrong.document_id.0.push_str("-other");assert!(store.causal_identity_observation(&wrong,grant,1<<20).result.is_err());
+    for value in [accepted,pending,absent,wrong]{let mut retired=semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);test_support::drive_retirement(&mut retired).expect("observation input retires");}close_demo_artifact_store(&mut store);
+}
+
+fn member_verification_funded<R>(grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->(R,u128){
+    semio_framework_value::AuthoringWallet::new(grant,1<<20).run_invoked(grant,1<<20,|outer|{let mut effect=outer.reborrow(grant,1<<20).unwrap();let result=run(&mut effect);(result,effect.performed_work())}).unwrap().unwrap().output
+}
+
+#[semio_framework_async_macros::async_test]
+async fn retained_member_row_is_verified_without_acknowledging_the_queue(){
+    use backbone::member_inbound::MemberInboundStep;
+    use semio_os_spr::causal::CausalIdentityObservation;
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/🔗️causal/transition-key-search.json")).unwrap();
+    let mut child=fresh_demo_store().await;test_support::dispatch_test_command(&mut child,ArtifactCommand::Apply{mutations:vec![DemoMutation::SetN(SetN{n:1})],transaction:None}).await.unwrap();test_support::dispatch_test_command(&mut child,ArtifactCommand::Undo).await.unwrap();let events=child.event_log().unwrap();let original=events.last().unwrap();
+    let bytes=semio_os_spr::encode_envelopes(std::slice::from_ref(original));let message=|id:&str|BackboneMessage::Member{owner:String::new(),slot:"model".into(),child_id:id.into(),envelopes:semio_framework_value::paged::PagedBytes::try_from_slice(&bytes).unwrap()};let mut parent=fresh_demo_store().await;parent.wire.member_inbox.push_back(message("first"));parent.wire.member_inbox.push_back(message("second"));let front=backbone::backbone_retirement::MemberFrontIdentity::bind(parent.wire.member_inbox.front().unwrap()).unwrap();
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};let mut denied=grant;denied.maximum_items=0;let(blocked,work)=member_verification_funded(denied,|effect|parent.wire.admit_member_inbound(effect).unwrap());assert!(blocked.is_none());assert_eq!(work,0);let(admitted,work)=member_verification_funded(grant,|effect|parent.wire.admit_member_inbound(effect).unwrap());assert!(admitted.unwrap().fits(grant));assert_eq!(work,1);
+    for turn in 0..10000{let((state,receipt),work)=member_verification_funded(grant,|effect|parent.wire.advance_member_inbound(effect).unwrap().unwrap());assert!(receipt.fits(grant));assert!(work<=2);if state==MemberInboundStep::Ready{break}assert_eq!(state,MemberInboundStep::Runnable);assert!(turn<9999);}
+    let(blocked,work)=member_verification_funded(denied,|effect|parent.wire.lend_ready_member_inbound(effect).unwrap().is_none());assert!(blocked);assert_eq!(work,0);
+    let(blocked,work)=member_verification_funded(grant,|effect|{let mut empty=effect.reborrow(grant,0).unwrap();let blocked=parent.wire.lend_ready_member_inbound(&mut empty).unwrap().is_none();(blocked,empty.performed_work())});assert!(blocked.0);assert_eq!(blocked.1,0);assert_eq!(work,0);
+    parent.wire.member_inbox.swap(0,1);let(rejected,work)=member_verification_funded(grant,|effect|parent.wire.lend_ready_member_inbound(effect).is_err());assert!(rejected);assert_eq!(work,0);parent.wire.member_inbox.swap(0,1);
+    let((lent_pointer,receipt),work)=member_verification_funded(grant,|effect|{let(mut loan,receipt)=parent.wire.lend_ready_member_inbound(effect).unwrap().unwrap();assert_eq!(loan.lane(),("","model","first"));assert_eq!(loan.identity(),front);let(row,remaining)=loan.parts();assert_eq!(row,original);assert!(remaining.remaining_work_units().unwrap()<(1<<20));(row as *const _ as usize,receipt)});assert!(receipt.fits(grant));assert_eq!(work,1);
+    let row=parent.wire.ready_member_inbound().unwrap().unwrap();assert_eq!(row,original);let row_pointer=row as *const _;assert_eq!(lent_pointer,row_pointer as usize);
+    let(mut search,receipt)=child.begin_transition_key_search(row,grant,1<<20).result.unwrap();assert!(receipt.fits(grant));let mut search=search.take().unwrap();for turn in 0..10000{if search.finished(){break}let step=child.advance_transition_key_search(&mut search,grant,1<<20);assert!(step.work>0);assert!(step.result.unwrap().1.fits(grant));assert!(turn<9999);}assert_eq!(search.candidate().is_some(),law["cases"][0]["candidate"].as_bool().unwrap());let candidate=search.candidate().unwrap();drop(search);
+    let(mut comparison,receipt)=child.committed_transition_comparison(row,candidate,grant,1<<20).result.unwrap();assert!(receipt.fits(grant));let mut comparison=comparison.take().unwrap();for turn in 0..10000{if comparison.result().is_some(){break}let step=comparison.advance(grant,1<<20);assert!(step.work>0);assert!(step.result.unwrap().1.fits(grant));assert!(turn<9999);}assert_eq!(comparison.result(),law["cases"][0]["equivalent"].as_bool());drop(comparison);
+    let(mut observation,receipt)=child.causal_identity_observation(row,grant,1<<20).result.unwrap();assert!(receipt.fits(grant));let mut observation=observation.take().unwrap();for turn in 0..10000{if observation.result().is_some(){break}let step=observation.advance(grant,257);assert!(step.work>0);assert!(step.result.unwrap().1.fits(grant));assert!(turn<9999);}assert_eq!(observation.result(),Some(CausalIdentityObservation::CausallyApplied));drop(observation);
+    assert_eq!(parent.wire.ready_member_inbound().unwrap().unwrap() as *const _,row_pointer);assert_eq!(parent.wire.member_inbox.len(),2);assert_eq!(backbone::backbone_retirement::MemberFrontIdentity::bind(parent.wire.member_inbox.front().unwrap()),Some(front));assert!(parent.wire.take_member_inbound().is_empty());let(cancelled,work)=member_verification_funded(grant,|effect|parent.wire.cancel_member_inbound(effect).unwrap());assert!(cancelled.unwrap().fits(grant));assert_eq!(work,1);assert_eq!(parent.wire.ready_member_inbound().unwrap().unwrap() as *const _,row_pointer);assert_eq!(parent.wire.member_inbox.len(),2);let(blocked,work)=member_verification_funded(grant,|effect|parent.wire.lend_ready_member_inbound(effect).unwrap().is_none());assert!(blocked);assert_eq!(work,0);
+    drop(events);close_demo_artifact_store(&mut parent);close_demo_artifact_store(&mut child);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn store_finds_transition_candidate_without_caller_key_or_history_clone(){
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/🔗️causal/transition-key-search.json")).unwrap();let mut store=fresh_demo_store().await;let mut other=fresh_demo_store().await;
+    test_support::dispatch_test_command(&mut store,ArtifactCommand::Apply{mutations:vec![DemoMutation::SetN(SetN{n:1})],transaction:None}).await.unwrap();test_support::dispatch_test_command(&mut store,ArtifactCommand::Undo).await.unwrap();let events=store.event_log().unwrap();let original=events.last().unwrap();let expected_key=store.envelope().transitions.last_key().unwrap();
+    let demand=ArtifactStore::<DemoSnapshot,DemoMutation>::transition_key_search_demands();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:128};let denied=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..grant};let blocked=store.begin_transition_key_search(original,denied,1<<20);assert!(blocked.result.unwrap().0.is_none());assert_eq!(blocked.work,0);
+    for case in law["cases"].as_array().unwrap(){let mut incoming=original.clone();match case["change"].as_str().unwrap(){"schema"=>incoming.diff.schema.0.push_str("-other"),"mutation"=>incoming.mutation_id.0.push_str("-other"),_=>{}}
+        let admitted=store.begin_transition_key_search(&incoming,grant,1<<20);assert!(admitted.work>0);let(mut search,receipt)=admitted.result.unwrap();assert!(receipt.fits(grant));let mut search=search.take().unwrap();assert!(other.advance_transition_key_search(&mut search,grant,1<<20).result.is_err());
+        let blocked=store.advance_transition_key_search(&mut search,grant,0);assert_eq!(blocked.work,0);for turn in 0..10000{if search.finished(){break}let step=store.advance_transition_key_search(&mut search,grant,1<<20);assert!(step.work>0);assert!(step.result.unwrap().1.fits(grant));assert!(turn<9999);}
+        assert_eq!(search.candidate().is_some(),case["candidate"].as_bool().unwrap());if let Some(key)=search.candidate(){assert_eq!(key,expected_key);let (mut comparison,_)=store.committed_transition_comparison(&incoming,key,grant,1<<20).result.unwrap();let mut comparison=comparison.take().unwrap();for turn in 0..10000{if comparison.result().is_some(){break}comparison.advance(grant,1<<20).result.unwrap();assert!(turn<9999);}assert_eq!(comparison.result(),case["equivalent"].as_bool());}
+        drop(search);let mut retired=semio_framework_value::retirement::controlled::ControlledRetirement::retain(incoming);test_support::drive_retirement(&mut retired).expect("candidate search input retires");
+    }
+    let admitted=store.begin_transition_key_search(original,grant,1<<20);let(mut search,_)=admitted.result.unwrap();let mut search=search.take().unwrap();test_support::dispatch_test_command(&mut store,ArtifactCommand::Apply{mutations:vec![DemoMutation::SetN(SetN{n:3})],transaction:None}).await.unwrap();assert!(store.advance_transition_key_search(&mut search,grant,1<<20).result.is_err());drop(search);
+    drop(events);close_demo_artifact_store(&mut other);close_demo_artifact_store(&mut store);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn committed_transition_comparison_borrows_the_exact_visible_store_entry() {
+    let law:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/🔗️causal/payload-equivalence.json")).unwrap();
+    let mut store=fresh_demo_store().await;
+    test_support::dispatch_test_command(&mut store,ArtifactCommand::Apply{mutations:vec![DemoMutation::SetN(SetN{n:1})],transaction:None}).await.unwrap();
+    test_support::dispatch_test_command(&mut store,ArtifactCommand::Undo).await.unwrap();
+    let events=store.event_log().unwrap();let original=events.last().unwrap();let key=store.envelope().transitions.last_key().unwrap();
+    let demand=ArtifactStore::<DemoSnapshot,DemoMutation>::committed_transition_comparison_demands();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:128};let denied=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..grant};
+    let blocked=store.committed_transition_comparison(original,key,denied,1<<20);assert!(blocked.result.unwrap().0.is_none());assert_eq!(blocked.work,0);
+    let stale=semio_os_vcs::ArtifactHistoryKey{index:key.index,generation:key.generation.wrapping_add(1)};assert!(store.committed_transition_comparison(original,stale,grant,1<<20).result.is_err());
+    for case in law["cases"].as_array().unwrap().iter().filter(|case|matches!(case["change"].as_str(),Some("none"|"document"|"schema"))){
+        let mut incoming=original.clone();match case["change"].as_str().unwrap(){"document"=>incoming.document_id.0.push_str("-other"),"schema"=>incoming.diff.schema.0.push_str("-other"),_=>{}}
+        let admitted=store.committed_transition_comparison(&incoming,key,grant,1<<20);assert!(admitted.work>0);let(mut comparison,receipt)=admitted.result.unwrap();assert!(receipt.fits(grant));let mut comparison=comparison.take().unwrap();
+        for turn in 0..10000{if comparison.result().is_some(){break}let step=comparison.advance(grant,1<<20);assert!(step.work>0);step.result.unwrap();assert!(turn<9999);}assert_eq!(comparison.result(),case["equal"].as_bool());drop(comparison);
+        let mut retired=semio_framework_value::retirement::controlled::ControlledRetirement::retain(incoming);test_support::drive_retirement(&mut retired).expect("incoming comparison owner retires");
+    }
+    drop(events);close_demo_artifact_store(&mut store);
+}
+
 /// 🐛️ Two replicas each commit a checkpoint over the same edit: every change on either replica must
 /// name edits that replica actually holds, because a `Commit` transition names wire operations and
 /// each replica resolves them against its own edit ledger.

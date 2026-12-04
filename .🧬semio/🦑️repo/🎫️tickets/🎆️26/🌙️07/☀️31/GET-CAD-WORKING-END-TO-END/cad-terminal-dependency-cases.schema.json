@@ -1,0 +1,30 @@
+{
+  "type": "array",
+  "minItems": 3,
+  "maxItems": 3,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "exit",
+      "snapshot",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "exit": {
+        "type": "integer"
+      },
+      "snapshot": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]+$"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

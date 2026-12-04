@@ -1,3 +1,4 @@
+import{storeGateV1}from"../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{afterAll,expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
@@ -15,7 +16,7 @@ import{READY_CONTAINMENT_POLICY_V1,readyOwnerTokenV1}from"../../../🌐️remote
 import{ownedSliceReportSinkV1,ownedSliceReportV1,prepareOwnedSliceReportV1}from"../🏷️owner/🟦️.ts";
 import ownedFixture from"./owned.json"with{type:"json"};
 import collectionFixture from"./🧺️collections.json"with{type:"json"};
-import{OBSERVATION_LIMITS_V1,captureObservedSourceInputsV1,observationCollectionsV1,recordClosureFactV1}from"../../../👁️observation/🟨️.mjs";
+import{OBSERVATION_LIMITS_V1,captureObservedSourceInputsV1,observationCollectionsV1,recordClosureFactV1,retainObservedRowsV1}from"../../../👁️observation/🟨️.mjs";
 
 import{collectSliceCollectionsV1,describeCollectionV1,estimateCollectionBytesV1,registerSliceCollectionsV1}from"../🟨️.mjs";
 /** 📋️ The slice memory report: a machine nobody has a shell on tells what its slice worker holds, bounded, in the store next to ready.json. */
@@ -32,7 +33,7 @@ test("finished scopes release diagnostic WeakRefs even when no report samples th
 });
 
 test("mixed observation scopes report the largest map and the entry count of the tracked maps (from trackMinimumEntries entries)",async()=>{
- const scopes=()=>observationCollectionsV1().find(row=>row.name.startsWith("observation:scopes "));
+ const scopes=()=>observationCollectionsV1().find(row=>row.name.startsWith("observation:scopes (largest of "));
  const previous=scopes()?.name.match(/largest of (\d+) maps, (\d+) entries total/u),database=new Database(":memory:");
  const unregister=registerSliceCollectionsV1("observation-fixture",observationCollectionsV1);
  const spill={builder:()=>({add(){},finish:()=>Object.assign([],{rows:()=>[]})})};
@@ -63,6 +64,22 @@ test("mixed observation scopes report the largest map and the entry count of the
    expect(collected).toEqual({name:row.name,entries,estimatedBytes});
   };
   await apply(0);
+ }finally{unregister();database.close();}
+});
+
+test("shared scope layers report their pointer slots and logical row count",async()=>{
+ await Bun.sleep(0);Bun.gc(true);
+ const vector=JSON.parse(readFileSync(join(import.meta.dir,"layered-scopes.json"),"utf8"));
+ const database=new Database(":memory:");
+ const unregister=registerSliceCollectionsV1("layered-fixture",observationCollectionsV1);
+ try{
+  const layers=vector.layers.map((length:number,layer:number)=>Array.from({length},(_,index)=>({kind:"global",path:String(layer)+"/"+index,fact:"x".repeat(1024)})));
+  await captureObservedSourceInputsV1(()=>{
+   for(const at of vector.retain)retainObservedRowsV1(layers[at]);
+   const actual=collectSliceCollectionsV1({...P,collectionsTop:100}).find(item=>item.name==="observation:scopes (shared layers)");
+   const expected=database.query<{entries:number;logicalRows:number;estimatedBytes:number},[string]>("with used as (select distinct value id from json_each(?1,'$.retain')) select count(*) entries, sum(json_extract(?1,'$.layers['||id||']')) logicalRows, count(*)*2*json_extract(?1,'$.referenceSlotBytes') estimatedBytes from used").get(JSON.stringify(vector))!;
+   expect(actual).toEqual({name:"observation:scopes (shared layers)",...expected});
+  },undefined,false);
  }finally{unregister();database.close();}
 });
 
@@ -104,6 +121,7 @@ import{readFileSync}from"node:fs";console.log(JSON.parse(readFileSync(process.ar
 
 test("readiness mirrors its stage owner while a concurrent side reader retains the generic report",async()=>{
  const root=temp("owners"),store=temp("store"),script=join(root,"reader.mjs"),fixture=ownedFixture;
+ await storeGateV1.settle(store);
  const owner=readyOwnerTokenV1(root,fixture.stage,fixture.startMs),other=readyOwnerTokenV1(root,fixture.stage,fixture.startMs+1);
  const policy=schema.definitions.Owned.const,ownerEnv=READY_CONTAINMENT_POLICY_V1.ownerEnvironment;
  const fileOf=(id:string)=>join(root,...policy.directory,createHash("sha256").update(id).digest("hex").slice(0,policy.slotHexCharacters),P.name);
@@ -124,7 +142,7 @@ write();process.stdout.write("written");await new Promise(done=>process.stdin.on
  let side:ReturnType<typeof start>|undefined;
  try{
   await stage.written;side=start(fixture.sidePhase,owner,"");await side.written;
-  const ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
+  const ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
   ports.mirror!(fixture.stage,["reading"],owner);
   const generic=JSON.parse(readFileSync(genericFile,"utf8")),mirror=JSON.parse(readFileSync(mirrorFile,"utf8"));
   expect(generic.phase.name).toBe(fixture.sidePhase);
@@ -162,28 +180,34 @@ write();process.stdout.write("written");await new Promise(done=>process.stdin.on
 
 test("an adopted stage mirrors the report from the recorded attempt before dropping its running record",async()=>{
  const root=temp("adopted"),store=temp("adopted-store"),stage=READY_STAGES_V1.find(row=>row.name===ownedFixture.stage)!;
- const directory=join(root,...READY_POLICY_V1.directory),startedMs=Date.now()-50,owner=readyOwnerTokenV1(root,stage.name,startedMs);
- const log=join(directory,"workspace.log"),exitFile=join(directory,"workspace.exit");
- mkdirSync(directory,{recursive:true});
- writeFileSync(log,"real owner\n");
- writeFileSync(join(directory,READY_POLICY_V1.inflightName),JSON.stringify({stage:stage.name,pid:process.pid,startedMs,exitFile,log}));
- const old=readyOwnerTokenV1(root,stage.name,startedMs-1);prepareOwnedSliceReportV1(root,old);
- const ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
- const running=runReadyStageV1({root,environment:{},stage,signal:new AbortController().signal,jobs:1,onLine:()=>undefined,mirror:ports.mirror!});
- const file=ownedSliceReportV1(root,owner)!.file;
- for(let count=0;count<100&&!existsSync(dirname(file));count++)await Bun.sleep(10);
- writeFileSync(file,JSON.stringify({...buildSliceReportV1({reason:"end"}),readyOwner:owner}));
- writeFileSync(exitFile,JSON.stringify({exit:0,signal:null,spawnFailed:false}));
- expect(await running).toMatchObject({exit:0,startedMs,detached:false});
- expect(existsSync(dirname(ownedSliceReportV1(root,old)!.file))).toBe(false);
- const mirrored=JSON.parse(readFileSync(join(store,"v1","origins","g1-test",P.name),"utf8"));
- expect(mirrored.readyOwner).toBe(owner);
+ await storeGateV1.settle(store);
+ const directory=join(root,...READY_POLICY_V1.directory),startedMs=Date.now(),owner=readyOwnerTokenV1(root,stage.name,startedMs);
+ const child=spawn(process.execPath,["-e","setInterval(()=>{},1000);"],{stdio:"ignore",windowsHide:true});
+ const exited=new Promise<void>((done,fail)=>{child.once("exit",()=>done());child.once("error",fail);});
+ try{
+  const log=join(directory,"workspace.log"),exitFile=join(directory,"workspace.exit");
+  mkdirSync(directory,{recursive:true});
+  writeFileSync(log,"real owner\n");
+  writeFileSync(join(directory,READY_POLICY_V1.inflightName),JSON.stringify({stage:stage.name,pid:child.pid!,startedMs,exitFile,log}));
+  const old=readyOwnerTokenV1(root,stage.name,startedMs-1);prepareOwnedSliceReportV1(root,old);
+  const ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
+  const running=runReadyStageV1({root,environment:{},stage,signal:new AbortController().signal,jobs:1,onLine:()=>undefined,mirror:ports.mirror!});
+  const file=ownedSliceReportV1(root,owner)!.file;
+  for(let count=0;count<100&&!existsSync(dirname(file));count++)await Bun.sleep(10);
+  writeFileSync(file,JSON.stringify({...buildSliceReportV1({reason:"end"}),readyOwner:owner}));
+  writeFileSync(exitFile,JSON.stringify({exit:0,signal:null,spawnFailed:false}));
+  expect(await running).toMatchObject({exit:0,startedMs,detached:false});
+  expect(existsSync(dirname(ownedSliceReportV1(root,old)!.file))).toBe(false);
+  const mirrored=JSON.parse(readFileSync(join(store,"v1","origins","g1-test",P.name),"utf8"));
+  expect(mirrored.readyOwner).toBe(owner);
+ }finally{child.kill("SIGTERM");await exited;}
 });
 
-test("an unowned log mirror leaves the generic report local and preserves the final refusal line",()=>{
+test("an unowned log mirror leaves the generic report local and preserves the final refusal line",async()=>{
  const root=temp("root"),store=temp("store");mkdirSync(join(root,P.directory),{recursive:true});
  writeFileSync(join(root,P.directory,P.name),JSON.stringify({version:1,marker:"generic"}));
- const ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
+ const ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-test",group:undefined,say:()=>undefined});
+ await storeGateV1.settle(store);
  const long="The project graph could not be read on this machine yet: "+"x".repeat(900)+" END";
  ports.mirror!("workspace-failed",[long]);
  const origin=join(store,"v1","origins","g1-test");

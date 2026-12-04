@@ -20,6 +20,7 @@ import {createNativeImageSharedReaderV1,NATIVE_IMAGE_SHARED_READ_POLICY_V1} from
 import {graphRefreshDeferredV1} from "../🔬️stall/🟦️.ts";
 import {liveGraphReadV1} from "../🔭️read/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {followAbort} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 export const headAdoptionPolicyV1=Object.freeze(schema.definitions.Policy.const);
 type Scope=Readonly<{candidate():Promise<GenerationHeadCandidateV1|undefined>;restore(head:GenerationHeadCandidateV1):Promise<RestoreExpectedWholeGenerationOutcomeV1>}>;
@@ -43,7 +44,7 @@ export function createHeadAdoptionTurnV1(ports:Ports):(signal:AbortSignal)=>Prom
  return async signal=>{
   if(running||signal.aborted)return;
   running=true;
-  const stop=new AbortController(),active=AbortSignal.any([signal,stop.signal,AbortSignal.timeout(policy.turnMilliseconds)]);
+  const stop=new AbortController(),active=stop.signal,release=followAbort(stop,signal),turn=setTimeout(()=>stop.abort(new DOMException("The operation timed out.","TimeoutError")),policy.turnMilliseconds);
   let monitor:Promise<void>|undefined;
   try{
    if(!await ports.eligible(active,false)||active.aborted)return;
@@ -60,7 +61,7 @@ export function createHeadAdoptionTurnV1(ports:Ports):(signal:AbortSignal)=>Prom
     if(outcome.status==="restored"||!active.aborted)await ports.result?.(outcome,candidate,active);
    });
   }catch(error){if(!active.aborted)ports.fault?.(error);}
-  finally{stop.abort();try{await monitor;}finally{running=false;}}
+  finally{stop.abort();clearTimeout(turn);release();try{await monitor;}finally{running=false;}}
  };
 }
 
@@ -96,22 +97,22 @@ export function createHeadAdoptionLiveProbeV1(input:Readonly<{read?:ReadyRead;ma
   const path=resolve(store,"v1","origins",origin,READY_POLICY_V1.statusName);
   let observation=pending.get(path);
   if(!observation){
-   const bounded=AbortSignal.any([signal,AbortSignal.timeout(maximumWait)]);
-   const bytes=Promise.resolve().then(()=>read(path,policy.maximumReadyBytes,bounded)).catch(()=>undefined).finally(()=>{pending.delete(path);});
-   observation={signal:bounded,bytes};
+    const reading=new AbortController(),release=followAbort(reading,signal),deadline=setTimeout(()=>reading.abort(new DOMException("The operation timed out.","TimeoutError")),maximumWait);
+    const bytes=Promise.resolve().then(()=>read(path,policy.maximumReadyBytes,reading.signal)).catch(()=>undefined).finally(()=>{clearTimeout(deadline);release();pending.delete(path);});
+    observation={signal:reading.signal,bytes};
    pending.set(path,observation);
   }
-  const observed=AbortSignal.any([signal,observation.signal]);
-  if(observed.aborted)return false;
-  let cancel!:()=>void;
-  try{
-   const aborted=new Promise<undefined>(done=>{cancel=()=>done(undefined);observed.addEventListener("abort",cancel,{once:true});});
+   const observing=new AbortController(),releases=[followAbort(observing,signal),followAbort(observing,observation.signal)],observed=observing.signal;
+   let cancel:(()=>void)|undefined;
+   try{
+    if(observed.aborted)return false;
+    const aborted=new Promise<undefined>(done=>{cancel=()=>done(undefined);observed.addEventListener("abort",cancel,{once:true});});
    const bytes=await Promise.race([observation.bytes,aborted]);
    if(observed.aborted||!bytes||bytes.length>policy.maximumReadyBytes)return false;
    const status=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as ReadyStatusV1,elapsed=now()-status.updatedMs;
    return validateJsonSchemaSubset(READY_STATUS_SCHEMA_V1,status,readySchema).length===0&&status.origin===origin&&status.platform===readyPlatformV1()&&elapsed>=0&&elapsed<=READY_TREE_POLICY_V1.foregroundFreshMilliseconds;
   }catch{return false;}
-  finally{observed.removeEventListener("abort",cancel);}
+   finally{if(cancel)observed.removeEventListener("abort",cancel);for(const release of releases)release();}
  };
 }
 
@@ -133,11 +134,12 @@ async function openAdoptionScope(root:string,origin:string,storeRoot:string,loca
  const owner="graph:head-adoption",resource=owner+":"+root,receiptLocation={root,store:storeRoot,origin,localDirectory,signal};
  const envelope=routing.createScriptProcessEnvelope(routing.readScriptPolicy({version:1,owner,maximumElapsedMilliseconds:policy.turnMilliseconds}),{workspaceRoot:root},Date.now());
  await routing.withScriptProcessEnvelope(envelope,original=>routing.withScriptInvocationSignalV1(original,signal,async invocation=>{
-  const control=scriptCompilerAdmissionControlV1(invocation,owner,0),adoptionSignal=AbortSignal.any([signal,control.signal]),directory=machinePathV1(root,".cache/b/l/m/data");
+  const control=scriptCompilerAdmissionControlV1(invocation,owner,0),directory=machinePathV1(root,".cache/b/l/m/data");
   const lease=await acquireResourceLease({directory,resource,mode:"exclusive",control,signal,timeoutMs:0}).catch(error=>{if(error instanceof Error&&error.message==="Resource lease timed out: "+resource)return undefined;throw error;});
-  if(!lease)return;
-  try{
-   const {withImplementationPinV1}=await import("../../../../📥️inputs/🔏️revision/🟨️.mjs");
+     if(!lease)return;
+   const adopting=new AbortController(),releases=[followAbort(adopting,signal),followAbort(adopting,control.signal)],adoptionSignal=adopting.signal;
+   try{
+const {withImplementationPinV1}=await import("../../../../📥️inputs/🔏️revision/🟨️.mjs");
    await withImplementationPinV1(async()=>{
     const prepared=await withHeadCapacity(policy.probeMegabytes,environment,signal,report,async()=>{
      const [{readBuildOwnerRegistryV1},{readBuildOwnerRegistrySourceV1},{generationHostV1},{createGenerationStoreV1},{implementationDigestV1,restoreExpectedWholeGenerationV1},{fleetOriginsV1,remoteGenerationExchangeV1}]=await Promise.all([
@@ -180,7 +182,7 @@ async function openAdoptionScope(root:string,origin:string,storeRoot:string,loca
      }),
     });
    });
-  }finally{lease.release();}
+  }finally{for(const release of releases)release();lease.release();}
  }));
 }
 

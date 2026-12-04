@@ -1,3 +1,4 @@
+import journalSchema from "../📒️journal/🧬️schema/🔣️.json" with {type:"json"};
 import {conflictHashesV1} from "../🔁️replica/📣️conflicts/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {mkdir,open,opendir,readdir,readFile,rename,rm,stat,unlink,utimes,writeFile} from "node:fs/promises";
@@ -34,7 +35,7 @@ export type CompactionRecordV1=Readonly<{version:1;wallMs:number;originId:string
 /** 🪤️ The size report of `status`, shaped by `Store` of the schema. */
 export type StoreReportV1=Readonly<{journal:Readonly<{origins:number;segments:number;bytes:number}>;snapshot:Readonly<{origin:string;hlc:string;ageSeconds:number;bytes:number}>|null;reclaimable:Readonly<{segments:number;bytes:number;blobs:Readonly<{count:number;bytes:number;pending:number;pendingBytes:number}>|null}>;last:Readonly<{wallMs:number;blobs:number;blobBytes:number;pending:number;pendingBytes:number}>|null}>;
 
-const validators=new Map<string,CompiledJsonSchemaSubset>(),hourMilliseconds=3_600_000,lockStaleMilliseconds=2*hourMilliseconds,segmentEvents=4096;
+const validators=new Map<string,CompiledJsonSchemaSubset>(),hourMilliseconds=3_600_000,lockStaleMilliseconds=2*hourMilliseconds,segmentEvents=journalSchema.definitions.SegmentPolicy.const.maximumEvents;
 const segmentPattern=/^[0-9]{12}\.jsonl$/u,snapshotPattern=/^([0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39})\.json$/u,hexPattern=/^[0-9a-f]{64}$/u,originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u;
 const segmentName=(number:number):string=>`${String(number).padStart(12,"0")}.jsonl`;
 const gone=(error:unknown):boolean=>{const code=(error as {code?:string}).code;return code==="ENOENT"||code==="ENOTDIR";};

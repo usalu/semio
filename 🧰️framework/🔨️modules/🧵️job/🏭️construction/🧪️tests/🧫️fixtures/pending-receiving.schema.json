@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pending Original Receiving Recovery",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["firstWork", "receiveCalls", "recoverCalls", "copiedBytes", "cancelledRecovery"],
+  "properties": {
+    "firstWork": {"const": 1},
+    "receiveCalls": {"const": 1},
+    "recoverCalls": {"const": 1},
+    "copiedBytes": {"const": 8},
+    "cancelledRecovery": {"const": true}
+  }
+}

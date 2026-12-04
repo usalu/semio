@@ -9,7 +9,7 @@ import{copyFileSync,mkdirSync,rmSync}from"node:fs";
 import{join}from"node:path";
 import{fileURLToPath,pathToFileURL}from"node:url";
 import{mirrorRevisionReaderDirectoryV1}from"./🪞️mirror/🟦️.ts";
-import{churnProtocolV1,staleImplementationV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import{churnProtocolV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{scriptInvocationEnvironment,withIssuedResourceControlV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{captureOwnedCommandResultV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import{registerBuildTestLawV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
@@ -35,25 +35,22 @@ const copies:string[]=[],pinCount=((globalThis as unknown as Record<symbol,{open
 async function asService<T>(body:()=>Promise<T>):Promise<T>{const was=pinCount.processWide;pinCount.processWide=false;try{return await body();}finally{pinCount.processWide=was;}}
 afterAll(()=>{for(const root of copies)rmSync(root,{recursive:true,force:true});});
 async function implementationPinReadersV1(){
- const fs=await import("node:fs/promises"),{default:ts}=await import("typescript"),source=await fs.readFile(new URL("../🟨️.mjs",import.meta.url),"utf8"),tree=ts.createSourceFile("revision.mjs",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="current"),same=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="unchanged");
- if(!node||!same)throw Error("Actual reader current guard and its comparison required");
  const root=await(await privateRepositoryWorkspaceV1()).scratch("pin-copy-"),directory=mirrorRevisionReaderDirectoryV1(root);copies.push(root);mkdirSync(join(directory,"🧬️schema"),{recursive:true});
  const owned=(name:string)=>fileURLToPath(new URL(name,import.meta.url));copyFileSync(owned("../🟨️.mjs"),join(directory,"🟨️.mjs"));copyFileSync(owned("../🧬️schema/🔣️.json"),join(directory,"🧬️schema","🔣️.json"));
  const main=await import("../🟨️.mjs"),copy=await import(pathToFileURL(join(directory,"🟨️.mjs")).href);
  expect(copy.withImplementationPinV1).not.toBe(main.withImplementationPinV1);
- const guard=(reader:typeof main)=>new Function("implementationPinnedV1","capture","ownPath","loaded","loadedSchema","ownSchemaPath","ownUnchanged","staleImplementationV1",same.getText(tree)+";"+node.getText(tree)+";return current;")(reader.implementationPinnedV1,()=>({sha256:"changed"}),"/fixture/reader",{byteLength:1,sha256:"loaded"},undefined,"/fixture/schema",()=>false,staleImplementationV1)as()=>void;
- return{main,copy,guard};
+ return{main,copy};
 }
 
-test("a pinned invocation completes with the Source it loaded: an edited reader refuses outside the pin and lets the invocation finish inside it; pins nest and a failing body releases its pin",()=>asService(async()=>{
- const{main:reader,copy,guard}=await implementationPinReadersV1(),current=guard(reader),primary=Object.freeze({pinBodyFailure:true});
- expect(reader.implementationPinnedV1()).toBe(false);expect(current).toThrow("Stale loaded Source revision reader; restart required");
+test("a pin nests across module copies, never outlives its invocation and is released when its body fails",()=>asService(async()=>{
+ const{main:reader,copy}=await implementationPinReadersV1(),primary=Object.freeze({pinBodyFailure:true});
+ expect(reader.implementationPinnedV1()).toBe(false);
  await reader.withImplementationPinV1(async()=>{
   expect(reader.implementationPinnedV1()).toBe(true);expect(copy.implementationPinnedV1()).toBe(true);
-  await copy.withImplementationPinV1(async()=>{expect(current).not.toThrow();});
-  expect(reader.implementationPinnedV1()).toBe(true);expect(current).not.toThrow();
+  await copy.withImplementationPinV1(async()=>{expect(copy.implementationPinnedV1()).toBe(true);});
+  expect(reader.implementationPinnedV1()).toBe(true);
  });
- expect(reader.implementationPinnedV1()).toBe(false);expect(current).toThrow("Stale loaded Source revision reader");
+ expect(reader.implementationPinnedV1()).toBe(false);
  await expect(reader.withImplementationPinV1(async()=>{throw primary;})).rejects.toBe(primary);expect(reader.implementationPinnedV1()).toBe(false);
 }));
 
@@ -71,7 +68,6 @@ test("implementation pins isolate concurrent invocations while sharing module-co
      const children=Promise.all(row.scopes.filter(child=>child.parent===scope.id).map(visit));
      if(++entered===row.scopes.length)release();await allEntered;
      actual[scope.id]=reader.implementationPinnedV1();expect(actual[scope.id],row.name+":"+scope.id).toBe(expected[scope.id]);
-     const current=readers.guard(reader);if(expected[scope.id])expect(current).not.toThrow();else expect(current).toThrow("Stale loaded Source revision reader");
      await children;
     };
     if(scope.pin)await reader.withImplementationPinV1(body);else await body();

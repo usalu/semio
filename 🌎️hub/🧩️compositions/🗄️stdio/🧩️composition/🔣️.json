@@ -274,7 +274,41 @@
         "de": "Stdio CAD"
       },
       "main": false,
-      "shards": []
+      "shards": [],
+      "appLibraries": [
+        {
+          "root": "🧩️extensions/🛠️cad/🧩️apps/✏️editors/🦀️.rs",
+          "enum": "StdioCadEditorApps",
+          "variants": [
+            "StepAnyEditor",
+            "StepCc1Editor",
+            "StepCc2Editor",
+            "StepCc3Editor",
+            "StepCc4Editor",
+            "StepCc5Editor",
+            "StepCc6Editor",
+            "DxfAnyEditor",
+            "DwgAc1018Editor",
+            "DwgAc1024Editor"
+          ]
+        },
+        {
+          "root": "🧩️extensions/🛠️cad/🧩️apps/👁️viewers/🦀️.rs",
+          "enum": "StdioCadViewerApps",
+          "variants": [
+            "StepAnyViewer",
+            "StepCc1Viewer",
+            "StepCc2Viewer",
+            "StepCc3Viewer",
+            "StepCc4Viewer",
+            "StepCc5Viewer",
+            "StepCc6Viewer",
+            "DxfAnyViewer",
+            "DwgAc1018Viewer",
+            "DwgAc1024Viewer"
+          ]
+        }
+      ]
     },
     {
       "id": "stdio-bim",

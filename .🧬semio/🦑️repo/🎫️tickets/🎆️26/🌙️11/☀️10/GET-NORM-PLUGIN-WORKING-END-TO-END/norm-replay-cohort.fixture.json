@@ -1,0 +1,12 @@
+[
+ {"scope":null,"ids":["en1992","en1994"],"accepted":true,"components":["norm","norm-energy","norm-eurocode","norm-eurocode-materials","norm-eurocode-structural"]},
+ {"scope":"full","ids":["en1992"],"accepted":true,"components":["norm","norm-energy","norm-eurocode","norm-eurocode-materials","norm-eurocode-structural"]},
+ {"scope":"structural","ids":["en1992","en1994"],"accepted":true,"components":["norm-eurocode-structural"]},
+ {"scope":"structural","ids":["en1992"],"accepted":true,"components":["norm-eurocode-structural"]},
+ {"scope":"structural","ids":["en1993"],"accepted":false,"components":[]},
+ {"scope":"structural","ids":["en1992","din4108"],"accepted":false,"components":[]},
+ {"scope":"structural","ids":["en1992","en1992"],"accepted":false,"components":[]},
+ {"scope":"structural","ids":[],"accepted":false,"components":[]},
+ {"scope":"other","ids":["en1992"],"accepted":false,"components":[]},
+ {"scope":null,"ids":["other"],"accepted":false,"components":[]}
+]

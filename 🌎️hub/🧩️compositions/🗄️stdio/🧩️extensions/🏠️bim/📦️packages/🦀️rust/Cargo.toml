@@ -56,5 +56,5 @@ name = "ifc_round_trip"
 path = "../../🧪️tests/🏗️ifc-round-trip/🦀️.rs"
 
 [package.metadata.semio.preparation]
-script = "../../../../📦️packages/🦀️rust/📜️script.ts"
+script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
 command = ["composition", "prepare"]

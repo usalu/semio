@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "inline",
+      "events": [
+        {
+          "kind": "applied",
+          "cursor": 2
+        }
+      ],
+      "terminal": 2,
+      "accepted": true,
+      "wakes": 0
+    },
+    {
+      "id": "yield-once",
+      "events": [
+        {
+          "kind": "loading",
+          "cursor": 2
+        },
+        {
+          "kind": "applied",
+          "cursor": 2
+        }
+      ],
+      "terminal": 2,
+      "accepted": true,
+      "wakes": 1
+    },
+    {
+      "id": "yield-twice",
+      "events": [
+        {
+          "kind": "loading",
+          "cursor": 2
+        },
+        {
+          "kind": "loading",
+          "cursor": 2
+        },
+        {
+          "kind": "applied",
+          "cursor": 2
+        }
+      ],
+      "terminal": 2,
+      "accepted": true,
+      "wakes": 2
+    },
+    {
+      "id": "wrong-cursor",
+      "events": [
+        {
+          "kind": "loading",
+          "cursor": 1
+        }
+      ],
+      "terminal": 2,
+      "accepted": false,
+      "wakes": 0
+    },
+    {
+      "id": "fault",
+      "events": [
+        {
+          "kind": "loading",
+          "cursor": 2
+        },
+        {
+          "kind": "fault",
+          "cursor": 2
+        }
+      ],
+      "terminal": 2,
+      "accepted": false,
+      "wakes": 1
+    }
+  ]
+}

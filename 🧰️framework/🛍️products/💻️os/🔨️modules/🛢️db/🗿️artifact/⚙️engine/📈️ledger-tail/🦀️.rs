@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "⚖️payload-budget/🦀️.rs"]
+mod payload_budget;
+
 //#region 🔖️Ids
 //#region 🔖️LedgerTail
 /// 🧮️ Ceiling on the committed transactions one ledger tail may carry, equal to the hub
@@ -49,10 +52,12 @@ pub struct ArtifactLedgerCommit {
 /// group decision advances the point by one head and one commit to its parent post revision. Both
 /// points must be ledger points exactly, `after` must precede `through`, and a durable group
 /// decision inside the range is refused: its content is an approval's, published with its own
-/// checkpoint, and never an envelope a replica folds. `cancelled` stops the walk at the next record.
+/// checkpoint, and never an envelope a replica folds. `max_payload_bytes`, when supplied, caps the
+/// selected envelopes’ forward and inverse payload bytes before retaining them; exceeding it can
+/// precede a later endpoint or group refusal. `cancelled` stops the walk at the next record.
 ///
 /// See `🌎️hub/🗿️artifact-authority/📌️check-in` for the hub Check In that consumes it.
-pub async fn artifact_ledger_tail(wal: &impl WalStorage, document: &ArtifactId, after: &ArtifactLedgerPoint, through: &ArtifactLedgerPoint, cancelled: Arc<std::sync::atomic::AtomicBool>) -> Result<Vec<ArtifactLedgerCommit>, DbError> {
+pub async fn artifact_ledger_tail(wal: &impl WalStorage, document: &ArtifactId, after: &ArtifactLedgerPoint, through: &ArtifactLedgerPoint, max_payload_bytes: Option<usize>, cancelled: Arc<std::sync::atomic::AtomicBool>) -> Result<Vec<ArtifactLedgerCommit>, DbError> {
     if through.head_seq <= after.head_seq || through.commit_seq <= after.commit_seq || through.head_edit_id.is_none() {
         return Err(DbError::InvalidArgument("ledger tail must end at an edited point after its start".to_string()));
     }
@@ -65,6 +70,7 @@ pub async fn artifact_ledger_tail(wal: &impl WalStorage, document: &ArtifactId, 
         let mut decisions: HashSet<String> = HashSet::new();
         let mut started = after.is_genesis();
         let mut commits = Vec::new();
+        let mut payload_budget = payload_budget::TailPayloadBudget::new(max_payload_bytes);
         loop {
             if cancelled.load(std::sync::atomic::Ordering::Acquire) {
                 return Err(DbError::Unavailable("ledger tail cancelled".to_string()));
@@ -98,6 +104,7 @@ pub async fn artifact_ledger_tail(wal: &impl WalStorage, document: &ArtifactId, 
                         if envelope.document_id.0 != document.0 {
                             return Err(DbError::Corrupt("ledger envelope document differs".to_string()));
                         }
+                        payload_budget.charge(started, envelope.diff.payload.len(), envelope.inverse.payload.len()).map_err(|_| DbError::LimitExceeded("ledger tail payload bytes"))?;
                         envelopes.push(envelope);
                     }
                     db_wal_log::WalRecord::Frontier(committed) => {

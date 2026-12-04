@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Resolved TypeScript Check Unit Inputs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "family", "policy", "maximumOutputBytes", "files", "manifests", "edges", "jsonFiles", "json"],
+  "properties": {
+    "version": {"const": 1},
+    "family": {"$ref": "#/definitions/File"},
+    "policy": {"type": "object"},
+    "maximumOutputBytes": {"type": "integer", "minimum": 1, "maximum": 4194304},
+    "files": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/definitions/File"}},
+    "manifests": {"type": "array", "maxItems": 65536, "items": {"type": "string", "maxLength": 256}},
+    "edges": {"type": "array", "maxItems": 262144, "items": {"$ref": "#/definitions/Edge"}},
+    "jsonFiles": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/definitions/File"}},
+    "json": {"type": "array", "maxItems": 262144, "items": {"$ref": "#/definitions/Edge"}}
+  },
+  "definitions": {
+    "File": {"type": "string", "minLength": 1, "maxLength": 256},
+    "Edge": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0, "maximum": 65535}},
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "family", "units", "ambient", "manifests", "order", "components", "digest"],
+      "properties": {
+        "version": {"const": 1},
+        "family": {"$ref": "#/definitions/File"},
+        "units": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/definitions/Unit"}},
+        "ambient": {"$ref": "#/definitions/Strings"},
+        "manifests": {"$ref": "#/definitions/Strings"},
+        "order": {"$ref": "#/definitions/Strings"},
+        "components": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/definitions/Component"}},
+        "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "Unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "files", "json", "dependencies", "leaf"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "files": {"$ref": "#/definitions/Strings"},
+        "json": {"$ref": "#/definitions/Strings"},
+        "dependencies": {"$ref": "#/definitions/Strings"},
+        "leaf": {"type": "boolean"}
+      }
+    },
+    "Component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "members", "files"],
+      "properties": {
+        "unit": {"type": "string", "minLength": 1},
+        "members": {"const": 0},
+        "files": {"type": "integer", "minimum": 1}
+      }
+    },
+    "Strings": {"type": "array", "maxItems": 65536, "items": {"type": "string", "minLength": 1}},
+    "Worker": {"const": {
+      "argument": "--plan-repo-typescript-units-v1",
+      "environment": "SEMIO_NATIVE_TYPESCRIPT_UNIT_PLAN",
+      "maximumBytes": 4194304,
+      "maximumValidationNodes": 262144,
+      "unavailable": 75
+    }}
+  }
+}

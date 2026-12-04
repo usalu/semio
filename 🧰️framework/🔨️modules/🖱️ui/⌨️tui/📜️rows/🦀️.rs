@@ -20,8 +20,8 @@ struct Query {
 
 /// 🔎️ Lowercase search keys with an all-tokens-match filter that narrows the previous answer when the query extends it.
 pub struct FilterIndex {
-    keys: Vec<Box<str>>,
-    all: Vec<u32>,
+    keys: std::sync::Arc<[Box<str>]>,
+    all: std::sync::Arc<[u32]>,
     history: Vec<Query>,
     scanned: u64,
 }
@@ -47,7 +47,12 @@ impl FilterIndex {
     {
         let keys: Vec<Box<str>> = labels.into_iter().map(|label| label.as_ref().to_lowercase().into_boxed_str()).collect();
         let all = (0..keys.len() as u32).collect();
-        Self { keys, all, history: Vec::new(), scanned: 0 }
+        Self { keys: keys.into(), all, history: Vec::new(), scanned: 0 }
+    }
+
+    /// 🪟️ Starts an independent query history over the same immutable search keys.
+    pub fn fresh(&self) -> Self {
+        Self { keys: self.keys.clone(), all: self.all.clone(), history: Vec::new(), scanned: 0 }
     }
 
     pub fn len(&self) -> usize {

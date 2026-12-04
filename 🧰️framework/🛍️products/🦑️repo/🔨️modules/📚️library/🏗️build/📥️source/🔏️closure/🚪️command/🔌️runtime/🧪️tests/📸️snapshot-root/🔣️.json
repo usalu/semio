@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "entry": "🧰️framework/🏗️helper/📜️script.ts",
+  "marker": {
+    "📋️project.json": "{}",
+    "package.json": "{\"workspaces\":[\"x\"]}"
+  },
+  "cases": [
+    {
+      "name": "implementation inside the workspace",
+      "implementation": "workspace",
+      "root": "workspace",
+      "entry": "🧰️framework/🏗️helper/📜️script.ts",
+      "companions": []
+    },
+    {
+      "name": "implementation loaded from a snapshot that differs from the workspace",
+      "implementation": "snapshot",
+      "root": "snapshot",
+      "entry": "🧰️framework/🏗️helper/📜️script.ts",
+      "companions": []
+    },
+    {
+      "name": "implementation outside every checkout",
+      "implementation": "stray",
+      "refusal": "Declared repository Source entry required"
+    },
+    {
+      "name": "snapshot entry and worker companion share the implementation root",
+      "implementation": "snapshot",
+      "companionRoot": "snapshot",
+      "root": "snapshot",
+      "entry": "🧰️framework/🏗️helper/📜️script.ts",
+      "companions": [
+        "🧰️framework/🏗️helper/🔣️data.json"
+      ]
+    },
+    {
+      "name": "worker companion belongs to a different checkout",
+      "implementation": "snapshot",
+      "companionRoot": "workspace",
+      "refusal": "Source companion is outside the entry checkout"
+    }
+  ],
+  "companion": "🧰️framework/🏗️helper/🔣️data.json"
+}

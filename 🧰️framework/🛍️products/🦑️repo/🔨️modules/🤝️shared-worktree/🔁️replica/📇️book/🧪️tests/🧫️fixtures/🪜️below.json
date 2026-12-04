@@ -1,0 +1,79 @@
+{
+ "paths": [
+  "top.txt",
+  "a/b/c.txt",
+  "a/bc/d.txt",
+  "a/b",
+  "ab/c.txt",
+  "\ud83e\uddec\ufe0fx/\ud83e\udd80\ufe0fy/z.rs",
+  "\ud83e\uddec\ufe0fx/w.rs",
+  "deep/1/2/3/4.txt",
+  "deep/1/22/x.txt",
+  "/lead.txt"
+ ],
+ "cases": [
+  {
+   "prefixes": [
+    "a/b"
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "a"
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "a/b",
+    "deep/1"
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "\ud83e\uddec\ufe0fx"
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "\ud83e\uddec\ufe0fx/\ud83e\udd80\ufe0fy"
+   ],
+   "parent": true
+  },
+  {
+   "prefixes": [
+    ""
+   ],
+   "parent": true
+  },
+  {
+   "prefixes": [
+    ""
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "deep/1/2/3",
+    "a/bc"
+   ],
+   "parent": true
+  },
+  {
+   "prefixes": [
+    "missing",
+    "a/b/c.txt"
+   ],
+   "parent": false
+  },
+  {
+   "prefixes": [
+    "\ud800"
+   ],
+   "parent": false
+  }
+ ]
+}

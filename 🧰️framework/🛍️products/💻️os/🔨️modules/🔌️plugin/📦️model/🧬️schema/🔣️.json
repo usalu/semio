@@ -6,7 +6,8 @@
         "component": "📦️component.wasm",
         "descriptor": "🔣️.json",
         "descriptorPack": "🛂️.descriptor.semio",
-        "receipt": "🧾️receipt.json"
+        "receipt": "🧾️receipt.json",
+        "sources": "🧾️sources.json"
       }
     },
     "Layout": {

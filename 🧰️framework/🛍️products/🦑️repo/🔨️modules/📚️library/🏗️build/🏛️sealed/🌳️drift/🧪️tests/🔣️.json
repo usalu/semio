@@ -1,0 +1,10 @@
+{
+  "files":{"changed.txt":"before","same.txt":"same","nested/é.txt":"accent","nested/z.txt":"letter"},
+  "rewrite":{"changed.txt":"after","same.txt":"same"},
+  "listing":"nested",
+  "listed":[["z.txt","f"],["é.txt","f"]],
+  "absent":["appeared.txt","still-missing.txt"],
+  "appeared":"appeared.txt",
+  "manager":"bun.lock",
+  "expected":["bun.lock","changed.txt","nested","appeared.txt"]
+}

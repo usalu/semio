@@ -63,5 +63,6 @@
   "files": 9,
   "links": 1,
   "bytes": 123
- }
+ },
+  "reusedOwner": {"path":"a.txt","before":"before","after":"after","previousStartMs":1}
 }

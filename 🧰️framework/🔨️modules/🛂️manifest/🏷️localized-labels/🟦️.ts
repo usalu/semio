@@ -4,9 +4,14 @@ import axes from "../../🖱️ui/🎚️axes/🔣️.json" with { type: "json" 
 import type { LocalizedLabel, ShellLocale, ShellTerminology } from "../🤖️generated/🎚️ui-axes/🟦️.ts";
 
 /** 🌐️ The declared locale ids, read from the owned axes source so the closure of this module never reaches a generated output. */
-const SHELL_LOCALES = axes.locales.map((row) => row.id) as readonly ShellLocale[];
+export const SHELL_LOCALES = axes.locales.map((row) => row.id) as unknown as typeof import("../🤖️generated/🎚️ui-axes/🟦️.ts").SHELL_LOCALES;
 /** 🗣️ The declared terminology ids, read from the owned axes source so the closure of this module never reaches a generated output. */
-const SHELL_TERMINOLOGIES = axes.terminologies.map((row) => row.id) as readonly ShellTerminology[];
+export const SHELL_TERMINOLOGIES = axes.terminologies.map((row) => row.id) as unknown as typeof import("../🤖️generated/🎚️ui-axes/🟦️.ts").SHELL_TERMINOLOGIES;
+
+/** 🧭️ Checks whether a value is a declared locale. */
+export const isShellLocale = (value: string): value is ShellLocale => (SHELL_LOCALES as readonly string[]).includes(value);
+/** 🛂️ Checks whether a value is a declared terminology. */
+export const isShellTerminology = (value: string): value is ShellTerminology => (SHELL_TERMINOLOGIES as readonly string[]).includes(value);
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === "object" && value !== null && !Array.isArray(value);
 

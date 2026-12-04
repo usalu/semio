@@ -2,31 +2,39 @@ import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,relative,resolve} from "node:path";
+import {dirname,join,posix,relative} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../../⏩️advance/🟦️.ts";
 import {snapshotEffectiveLimitsV1,snapshotEnumerateV1,snapshotWorkspaceRootsV1,type SnapshotPolicyV1} from "../../🟦️.ts";
 
-const root=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??resolve(import.meta.dir,"../../../../../../../../..");
 const limits={...policy,...fixture.policy} as unknown as SnapshotPolicyV1;
-const git=(...args:string[])=>spawnSync("git",["-c","core.quotePath=false",...args],{cwd:root,encoding:"utf8",maxBuffer:64*1024*1024});
+const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout) as {members:boolean[];missing:string[]};
 
 test("the closure rule answers every case as the declared fixture and as an independent Python implementation do",()=>{
  const mine=fixture.cases.map(row=>snapshotInClosureV1(row.path,fixture.policy.heavyMembers,limits));
  expect(mine).toEqual(fixture.cases.map(row=>row.member));
- expect(mine).toEqual(JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout));
+ expect(mine).toEqual(oracle.members);
  expect(policy.roots).toEqual(expect.arrayContaining(fixture.policy.roots));
 });
 
-test("the policy copies every tracked source folder the framework imports from outside itself: a file read by relative import is never missing from a snapshot",()=>{
- const pattern="(\\.\\./)+\\.[A-Za-z][A-Za-z0-9_-]*/[^\"'`]+",sources=git("grep","-lE","-e",pattern,"--","🧰️framework",":(exclude)**/🧪️tests/**").stdout.split("\n").filter(Boolean),missing:string[]=[];
- expect(sources.length).toBeGreaterThan(0);
- for(const source of sources)for(const match of readFileSync(join(root,source),"utf8").matchAll(/["'`]((?:\.\.\/)+\.[A-Za-z][A-Za-z0-9_-]*\/[^"'`]+)["'`]/gu)){
-  const target=relative(root,resolve(dirname(join(root,source)),match[1]!));
-  if(!target.startsWith("..")&&git("ls-files","--error-unmatch","--",target).status===0&&!snapshotInClosureV1(target,["🔌️plugins"],policy as SnapshotPolicyV1))missing.push(source+" -> "+target);
+const outsideReferenceMisses=(files:Readonly<Record<string,string>>,tracked:ReadonlySet<string>,heavy:readonly string[],rules:SnapshotPolicyV1):string[]=>{
+ const missing:string[]=[];
+ for(const [source,text] of Object.entries(files)){
+  if(!source.startsWith("🧰️framework/")||source.includes("🧪️tests/"))continue;
+  for(const match of text.matchAll(/["'`]((?:\.\.\/)+\.[A-Za-z][A-Za-z0-9_-]*\/[^"'`]+)["'`]/gu)){
+   const inside=posix.normalize(posix.join(posix.dirname(source),match[1]!));
+   if(!inside.startsWith("..")&&tracked.has(inside)&&!snapshotInClosureV1(inside,heavy,rules))missing.push(source+" -> "+inside);
+  }
  }
- expect(missing).toEqual([]);
+ return missing;
+};
+
+test("a file read by relative import from outside the framework is never missing from a snapshot: the injected tracked inventory and an independent Python implementation name the same misses",()=>{
+ const files=fixture.references.files as Record<string,string>,found=outsideReferenceMisses(files,new Set(Object.keys(files)),fixture.policy.heavyMembers,limits);
+ expect(found).toEqual(fixture.references.missing);
+ expect(found).toEqual(oracle.missing);
+ expect(outsideReferenceMisses(files,new Set(Object.keys(files).filter(path=>!path.startsWith(".hidden/"))),fixture.policy.heavyMembers,limits)).toEqual([]);
 });
 
 const tomlReach=(base:string,seeds:readonly string[]):string[]=>{
@@ -70,14 +78,29 @@ test("the roots a Cargo workspace reaches (members, wildcard members and path de
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
-test("every Cargo path dependency and workspace member of the checkout has its manifest and sources in the snapshot closure",()=>{
- const seeds=git("ls-files","-z","--","Cargo.toml","*/Cargo.toml").stdout.split("\0").filter(name=>name!==""&&name.split("/").length<=2&&!name.startsWith(".")),heavy=["🔌️plugins"];
- const reached=tomlReach(root,seeds);
- expect(reached.length).toBeGreaterThan(1000);
- const listing=snapshotEnumerateV1(root,heavy,policy as SnapshotPolicyV1),owners=new Set(reached.filter(directory=>!directory.split("/").some(part=>heavy.includes(part)))),missing:string[]=[];
- for(const file of git("ls-files","-z","--","*Cargo.toml","*/src/*").stdout.split("\0").filter(Boolean)){
-  const parts=file.split("/"),directory=parts.slice(0,parts[parts.length-1]==="Cargo.toml"?-1:parts.lastIndexOf("src")).join("/");
-  if(owners.has(directory)&&!listing.has(file))missing.push(file);
- }
- expect(missing.slice(0,5)).toEqual([]);
-},60000);
+test("every Cargo path dependency and workspace member of a checkout has its manifest and sources in the snapshot closure, for the tracked inventory injected as the fixture tree itself",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-closure-")),heavy=["🔌️plugins"];
+ try{
+  const files:Record<string,string>={
+   "Cargo.toml":"[workspace]\nmembers=[\"🧰️framework/a\",\"🌎️hub/*\"]\n",
+   "🧰️framework/a/Cargo.toml":"[package]\nname=\"a\"\n[dependencies]\nlib={path=\"../../🧱️lib/l\"}\n",
+   "🧰️framework/a/src/lib.rs":"","🧰️framework/a/src/deep/x.rs":"",
+   "🌎️hub/w/Cargo.toml":"[package]\nname=\"w\"\n","🌎️hub/w/src/main.rs":"",
+   "🌎️hub/🔌️plugins/Cargo.toml":"[package]\nname=\"p\"\n","🌎️hub/🔌️plugins/src/lib.rs":"",
+   "🧱️lib/l/Cargo.toml":"[package]\nname=\"l\"\n","🧱️lib/l/src/lib.rs":"",
+   "🙈️unrelated/Cargo.toml":"[package]\nname=\"u\"\n","🙈️unrelated/src/lib.rs":""
+  };
+  for(const [path,text] of Object.entries(files)){mkdirSync(join(directory,path,".."),{recursive:true});writeFileSync(join(directory,path),text);}
+  const tracked=Object.keys(files),seeds=tracked.filter(name=>name.endsWith("Cargo.toml")&&name.split("/").length<=2&&!name.startsWith("."));
+  const reached=tomlReach(directory,seeds);
+  expect(reached).toEqual(["🌎️hub/w","🌎️hub/🔌️plugins","🧱️lib/l","🧰️framework/a"].sort());
+  const listing=snapshotEnumerateV1(directory,heavy,limits),owners=new Set(reached.filter(path=>!path.split("/").some(part=>heavy.includes(part)))),missing:string[]=[];
+  for(const file of tracked.filter(name=>name.endsWith("Cargo.toml")||name.includes("/src/"))){
+   const parts=file.split("/"),owner=parts.slice(0,parts[parts.length-1]==="Cargo.toml"?-1:parts.lastIndexOf("src")).join("/");
+   if(owners.has(owner)&&!listing.has(file))missing.push(file);
+  }
+  expect(missing).toEqual([]);
+  for(const file of ["🧰️framework/a/src/deep/x.rs","🌎️hub/w/src/main.rs","🧱️lib/l/src/lib.rs"])expect(listing.has(file)).toBe(true);
+  expect(listing.has("🙈️unrelated/src/lib.rs")).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

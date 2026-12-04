@@ -1,0 +1,11 @@
+[
+  {"platform":"darwin-arm64","os":"macos","arch":"arm64"},
+  {"platform":"darwin-x64","os":"macos","arch":"amd64"},
+  {"platform":"linux-arm64","os":"linux","arch":"arm64"},
+  {"platform":"linux-x64","os":"linux","arch":"amd64"},
+  {"platform":"win32-arm64","os":"windows","arch":"arm64"},
+  {"platform":"win32-x64","os":"windows","arch":"amd64"},
+  {"platform":"windows-amd64"},
+  {"platform":"win32-x64-extra"},
+  {"platform":"other-x64"}
+]

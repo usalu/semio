@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "name": "valid",
+      "value": {
+        "version": 1,
+        "source": {
+          "version": 1,
+          "algorithm": "sha256-path-content-v1",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "files": 3
+        },
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "valid": true
+    },
+    {
+      "name": "zero-files",
+      "value": {
+        "version": 1,
+        "source": {
+          "version": 1,
+          "algorithm": "sha256-path-content-v1",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "files": 0
+        },
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "valid": false
+    },
+    {
+      "name": "bad-arch",
+      "value": {
+        "version": 1,
+        "source": {
+          "version": 1,
+          "algorithm": "sha256-path-content-v1",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "files": 3
+        },
+        "platform": "linux",
+        "arch": "amd64"
+      },
+      "valid": false
+    },
+    {
+      "name": "bad-hash",
+      "value": {
+        "version": 1,
+        "source": {
+          "version": 1,
+          "algorithm": "sha256-path-content-v1",
+          "digest": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "files": 3
+        },
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "valid": false
+    },
+    {
+      "name": "extra",
+      "value": {
+        "version": 1,
+        "source": {
+          "version": 1,
+          "algorithm": "sha256-path-content-v1",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "files": 3
+        },
+        "platform": "linux",
+        "arch": "x64",
+        "extra": true
+      },
+      "valid": false
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[
+  { "role": "ensure", "path": [".cache", "b", "c", "dependency-stamp.v1.json"] },
+  { "role": "store", "path": [".cache", "b", "c", "dependency-store-stamp.v1.json"] }
+]

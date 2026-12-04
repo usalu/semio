@@ -1,0 +1,7 @@
+# Array preview retirement adapter
+
+The commands-side `ArrayPreviewRetirement` captures the preview on its original read lease and snapshot allocation during original retirement. It rejects a detached anchor formula and permits a stale issuer while checking the same physical source and exact read identity on each turn. The adapter seals vacancy, releases at most one scratch allocation per admitted turn, transfers a diagnostic and then the original creation and snapshot owners, retires the creation through the Store owned-retirement helper, and retires the Arc through the Store shared-lease helper. It exposes explicit quotes and paid resident-owner retirement.
+
+Overlap, vacancy and preview now expose the fixed metadata copy charge for the actual scratch release, and preview exposes source and seal predicates. The sweep owner updated the overlap quote to match its current nine cleared optional indices. The snapshot check uses the borrowed original read and does not create an Arc.
+
+Detached `xlsx-preview-close-harness.py` compiles the live adapter with live retained-source and shaped preview and Store-retirement stubs. It exercised stale source, mismatched snapshot and caller, zero-item and insufficient-release refusal, scratch, diagnostic, owner-child ordering and final cleanup. This verifies adapter typing against the shaped APIs and branch behavior, not actual Store retirement or real preview implementation. A managed build and mounted Store law remain outstanding. Receipt-ledger failure recovery is not introduced by this adapter.

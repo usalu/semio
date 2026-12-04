@@ -1,0 +1,5 @@
+# result-L8 (wave 1201, attending lander for held H466 / H477)
+- H477: SKIPPED. H468 (cargo-closure module) is not live (no cargo-closure dir under build/; H468g refused 12/03 00:18, R4's H468h only checked). H477 needs it first.
+- H466: bases were stale on 2 snapshot test files (frozen/tests, tests); assembled land dir /Users/ueli/semio-wave-sp/1201/L8/H466 (pkg/stage.json + stage tree), restage.py --write merged both cleanly, 0 stale.
+- `repo land --rebase` (log T/🗑️generated/L8/land-H466.txt, ~50 min under load): dangling-imports, limits, typecheck, tests (1949 s) all passed; suite-law FAILED only on the live-unrouted peer test files `🩹️patches/🧪️tests/💽️namespace` and `🗂️queries/🧪️tests` (build suite-law). Nothing applied, no rollback needed, no smoke test run.
+- Retry once H413d (routes queries test) and L7 (routes patches/namespace) have landed: `repo land --rebase /Users/ueli/semio-wave-sp/1201/L8/H466 --lang=en`, then smoke `repo run <small cached target>` and `repo run-many` with 2 projects; roll back with `repo land rollback <id>` on a frozen-root refusal (see result-H466.md: first refusal likely node_modules reachability).

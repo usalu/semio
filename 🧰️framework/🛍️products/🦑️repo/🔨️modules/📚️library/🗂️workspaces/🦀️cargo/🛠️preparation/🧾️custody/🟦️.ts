@@ -1,6 +1,6 @@
 import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import {churnProtocolV1,concurrentEditOfV1,concurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {churnProtocolV1,concurrentEditOfV1,concurrentEditV1,staleImplementationV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { type CargoPreparationControlV1 } from "../🎛️control/🟦️.ts";
 import custodySchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import {createHash} from "node:crypto";
@@ -54,6 +54,7 @@ export function readCargoPreparationProgramContextV1(text:string):CargoPreparati
  while(start>=0){try{const row=JSON.parse(text.slice(start+policy.marker.length,start+policy.marker.length+policy.maximumCharacters).split("\n",1)[0]!);if(row&&typeof row==="object"&&Object.keys(row).sort().join(",")==="kind,operation,program,version"&&row.version===shape.version.const&&row.kind===shape.kind.const&&typeof row.program==="string"&&isAbsolute(row.program)&&row.program.length<=shape.program.maxLength&&shape.operation.enum.includes(row.operation))return Object.freeze({...row});}catch{}start=text.indexOf(policy.marker,start+policy.marker.length);}
 }
 const sourceEditPolicy=custodySchema.$defs.CargoPreparationSourceEditV1.properties;
+const implementationEdits=new WeakSet<Error>();
 const isSourceEditPath=(path:unknown):path is string=>typeof path==="string"&&path.length<=sourceEditPolicy.path.maxLength
  &&!/[\u0000\r\n]/u.test(path)&&isAbsolute(path)&&resolve(path)===path;
 const isSourceEditReason=(reason:unknown):reason is "bytes"|"vanished"=>reason==="bytes"||reason==="vanished";
@@ -62,11 +63,11 @@ const isSourceEditReason=(reason:unknown):reason is "bytes"|"vanished"=>reason==
 export function cargoPreparationSourceEditDiagnosticV1(error:unknown):string|undefined {
  const edit=concurrentEditOfV1(error);
  if(edit?.rank!==churnProtocolV1().profiles.build.rank-1||!isSourceEditReason(edit.reason)||!isSourceEditPath(edit.path))return;
- return custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const.sourceEditMarker+JSON.stringify({version:1,reason:edit.reason,path:edit.path});
+ return custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const.sourceEditMarker+JSON.stringify({version:1,reason:edit.reason,path:edit.path,...error instanceof Error&&implementationEdits.has(error)?{implementation:true}:{}});
 }
 
 /** 🛰️ Restores only closed source edit data from a failed, unsignalled preparation child. */
-export function readCargoPreparationSourceEditV1(result:Readonly<{status:number|null;signal:string|null;stderr:string}>,root:string,sourceRoot:string=cargoPreparationSourceRootV1()):ReturnType<typeof concurrentEditV1>|undefined {
+export function readCargoPreparationSourceEditV1(result:Readonly<{status:number|null;signal:string|null;stderr:string}>,root:string,sourceRoot:string=cargoPreparationSourceRootV1()):Error|undefined {
  if(result.status===null||!Number.isInteger(result.status)||result.status<1||result.signal!==null)return;
  const {sourceEditMarker:marker,maximumCharacters}=custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const;
  const localTo=(base:string,path:string):boolean=>{const local=relative(base,path);return !isAbsolute(local)&&local!==".."&&!local.startsWith(".."+sep);};
@@ -74,15 +75,17 @@ export function readCargoPreparationSourceEditV1(result:Readonly<{status:number|
   if(start>0&&result.stderr[start-1]!=="\n")continue;
   const line=result.stderr.slice(start+marker.length,start+marker.length+maximumCharacters).split("\n",1)[0]!;
   let row;try{row=JSON.parse(line);}catch{continue;}
-  if(row&&typeof row==="object"&&Object.keys(row).sort().join(",")==="path,reason,version"&&row.version===sourceEditPolicy.version.const
+  if(!row||typeof row!=="object")continue;
+  const keys=Object.keys(row).sort().join(","),implementation=keys==="implementation,path,reason,version"&&row.implementation===sourceEditPolicy.implementation.const;
+  if((keys==="path,reason,version"||implementation)&&row.version===sourceEditPolicy.version.const
      &&isSourceEditReason(row.reason)&&isSourceEditPath(row.path)&&(localTo(root,row.path)||localTo(sourceRoot,row.path))){
-   return concurrentEditV1(row.reason,row.path,"Preparation custody changed","build");
+   return implementation?staleImplementationV1("Preparation implementation changed: "+row.path):concurrentEditV1(row.reason,row.path,"Preparation custody changed","build");
   }
  }
 }
-/** 🧭️ Retains actual declared caller provenance on the same validated decoder failure object. */
+/** 🧭️ Retains declared caller provenance on the same decoder or deadline failure object. */
 function annotateCargoPreparationProgramFailureV1(error:unknown,program:string,operation:string):void {
- if(!(error instanceof Error)||!readOwnedCommandEncodingContextV1(error.message))return;const policy=custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const,wire=policy.marker+JSON.stringify({version:1,kind:"cargo-preparation-program",program,operation}),context=readCargoPreparationProgramContextV1(wire);if(!context)return;Object.defineProperty(error,"preparationProgram",{value:context,configurable:true});error.message+="\n"+wire;
+ if(!(error instanceof Error)||error.name!=="ResourceLoanDeadlineExhausted"&&!readOwnedCommandEncodingContextV1(error.message))return;const policy=custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const,wire=policy.marker+JSON.stringify({version:1,kind:"cargo-preparation-program",program,operation}),context=readCargoPreparationProgramContextV1(wire);if(!context)return;Object.defineProperty(error,"preparationProgram",{value:context,configurable:true});error.message+="\n"+wire;
 }
 /** 📡️ Joins one bounded real resolver child under the actual nonrenewable caller phase. */
 async function captureCargoPreparationProgramV1(root:string,program:string,operation:"capture-program"|"resolve-program",args:readonly string[],control:CargoPreparationControlV1,input?:string):Promise<unknown> {
@@ -123,7 +126,11 @@ function cargoPreparationCurrentInputsV1(row:CargoPreparationObservationV1):read
 function assertCargoPreparationInputCurrentV1(row:CargoPreparationObservationV1,item:Readonly<{root:string;input:CargoPreparationInputV1}>):void {
  const current=cargoPreparationInputV1(item.root,item.input.path,item.input.kind,item.input.suffix).sha256;
  if(current===item.input.sha256)return;
- if(!row.outputs.includes(item.input))throw concurrentEditV1(current===null?"vanished":"bytes",item.input.path,"Preparation custody changed","build");
+ if(!row.outputs.includes(item.input)){
+  const edit=concurrentEditV1(current===null?"vanished":"bytes",item.input.path,"Preparation custody changed","build");
+  if(row.sources.includes(item.input))implementationEdits.add(edit);
+  throw edit;
+ }
  throw Error(`Preparation custody changed: ${item.input.path}`);
 }
 /** 🧮️ Checks producer completion bytes without acquiring resolver subprocess authority. */

@@ -42,6 +42,10 @@ semio-s-artifact-stdio-dwg-editor-ac1018 = { workspace = true }
 semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
 semio-s-artifact-stdio-dwg-mutations = { workspace = true }
 semio-s-artifact-stdio-dxf = { workspace = true }
+semio-hub-stdio-cad-editors = { path = "../../🧩️apps/✏️editors/📦️packages/🦀️rust" }
+semio-hub-stdio-cad-viewers = { path = "../../🧩️apps/👁️viewers/📦️packages/🦀️rust" }
+semio-hub-stdio-cad-editors-registration = { path = "../../🧩️apps/✏️editors/🪪️registration/📦️packages/🦀️rust" }
+semio-hub-stdio-cad-viewers-registration = { path = "../../🧩️apps/👁️viewers/🪪️registration/📦️packages/🦀️rust" }
 # /🧩️ Composition Dependencies
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-framework = { workspace = true }
@@ -59,5 +63,5 @@ name = "registered_surfaces"
 path = "../../🧪️tests/🗂️registered-surfaces/🦀️.rs"
 
 [package.metadata.semio.preparation]
-script = "../../../../📦️packages/🦀️rust/📜️script.ts"
-command = ["composition", "prepare"]
+script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
+command = ["composition", "prepare-owner", "stdio-cad"]

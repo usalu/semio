@@ -7,6 +7,10 @@
     "role:tool"
   ],
   "namedInputs": {
+    "catalogClosure": [
+      "sharedGlobals",
+      { "runtime": "repo \"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/📜️script.ts\" inputs" }
+    ],
     "default": [
       { "runtime": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📜️script.ts\" digest-generated \"✏️s/🧑‍💻dev/🤖️generated\"" }, "{workspaceRoot}/✏️s/**/*",
       "{workspaceRoot}/✏️s/**/*.{ts,tsx,json,semio,wit,sql}",
@@ -151,6 +155,7 @@
     "verify-catalog": {
       "executor": "repo:script",
       "cache": true,
+      "inputs": ["default", "catalogClosure"],
       "outputs": [],
       "options": {
         "cwd": "✏️s/🧑‍💻dev",
@@ -239,7 +244,7 @@
       "executor": "repo:script",
       "cache": true,
       "inputs": [
-        "sharedGlobals"
+        "catalogClosure"
       ],
       "options": {
         "cwd": "✏️s/🧑‍💻dev",
@@ -258,6 +263,7 @@
       "dependsOn": ["check-stdio-format-claims"],
       "executor": "repo:script",
       "cache": true,
+      "inputs": ["default", "catalogClosure"],
       "outputs": [],
       "options": {
         "cwd": "✏️s/🧑‍💻dev",

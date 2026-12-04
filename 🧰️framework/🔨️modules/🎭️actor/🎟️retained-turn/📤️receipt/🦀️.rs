@@ -117,3 +117,7 @@ mod release_escrow_codec{
   bytes[48+21*8..56+21*8].copy_from_slice(&5u64.to_le_bytes());bytes[48+22*8..56+22*8].copy_from_slice(&49u64.to_le_bytes());assert!(OriginalEscrowSnapshot::read(&bytes).is_err());
  }
 }
+
+#[cfg(test)]
+#[path="🧪️tests/🔌️guest-codec/🦀️.rs"]
+mod guest_codec_tests;

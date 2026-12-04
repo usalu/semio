@@ -41,6 +41,9 @@ type TodoTree interface {
 // ➕️appendToTree appends to a file of a tree, creating it when it does not exist.
 func appendToTree(tree TodoTree, path, text string) error {
 	existing, _ := tree.Read(path)
+	if existing != "" && !strings.HasSuffix(existing, "\n") && !strings.HasPrefix(text, "\n") {
+		existing += "\n"
+	}
 	return tree.Write(path, existing+text)
 }
 

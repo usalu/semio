@@ -1,0 +1,52 @@
+[
+  {
+    "id": "exact",
+    "variant": "exact",
+    "accepted": true
+  },
+  {
+    "id": "wrong-example",
+    "variant": "wrong-example",
+    "accepted": false
+  },
+  {
+    "id": "no-edit",
+    "variant": "no-edit",
+    "accepted": false
+  },
+  {
+    "id": "different-restored-object",
+    "variant": "different-restored-object",
+    "accepted": false
+  },
+  {
+    "id": "changed-transform",
+    "variant": "changed-transform",
+    "accepted": false
+  },
+  {
+    "id": "stale-startup",
+    "variant": "stale-startup",
+    "accepted": false
+  },
+  {
+    "id": "failed-terminal",
+    "variant": "failed-terminal",
+    "accepted": false
+  },
+  {
+    "id": "incomplete",
+    "variant": "incomplete",
+    "accepted": false
+  },
+  {
+    "id": "wrong-tree",
+    "variant": "wrong-tree",
+    "accepted": false
+  },
+  {
+    "id": "missing-placement",
+    "variant": "missing-placement",
+    "accepted": false
+  }
+]

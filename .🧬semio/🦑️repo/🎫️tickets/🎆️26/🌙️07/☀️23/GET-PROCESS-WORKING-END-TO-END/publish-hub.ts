@@ -1,12 +1,28 @@
 /** 🌐️ Publishes a locally built Process component beside the other browser prototype modules. */
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { browserSupportSha256, bundleSha256, fileSha256, sha } from "./publication-assets";
+import { browserSupportSha256, bundleSha256, fileSha256, requireDescriptorSha256, requireProbedDescriptor, sha } from "./publication-assets";
+import components from "./process-acceptance-components.json";
 const T = import.meta.dir;
 const R = resolve(T, "../../../../../../..");
-const F = `${R}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin`;
+const generated = join(T, "🗑️generated");
+const sourceTag = process.env.PROCESS_ACCEPTANCE_SOURCE_TAG;
+if (sourceTag && !/^[a-z0-9][a-z0-9-]{0,40}$/u.test(sourceTag)) throw new Error("Invalid acceptance source tag");
+const sourceReceipt = join(generated, sourceTag ? `acceptance-source-${sourceTag}.json` : "acceptance-source.json");
+if (sourceTag && !existsSync(sourceReceipt)) throw new Error(`Missing acceptance source receipt for ${sourceTag}`);
+const sourceSnapshot = existsSync(sourceReceipt) ? JSON.parse(readFileSync(sourceReceipt, "utf8")) : undefined;
+if (sourceSnapshot !== undefined && (!sourceSnapshot || typeof sourceSnapshot !== "object" ||
+    sourceSnapshot.consistent !== true || sourceSnapshot.liveRoot !== R ||
+    typeof sourceSnapshot.snapshotRoot !== "string" || sourceSnapshot.snapshotRoot === R ||
+    !/^sha256:[a-f0-9]{64}$/u.test(sourceSnapshot.digest) || !statSync(sourceSnapshot.snapshotRoot).isDirectory())) {
+  throw new Error("Invalid Process acceptance source snapshot");
+}
+const sourceRoot: string = sourceSnapshot?.snapshotRoot ?? R;
+const sourceDigest: string = sourceSnapshot?.digest ?? "live";
+const publicationRoot = sourceTag ? sourceRoot : R;
+const F = `${publicationRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin`;
 const { SHARD_WORKER_FILE } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts`).href);
 const { PLUGIN_HOST_SHIM_FILE } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts`).href);
 const { PREVIEW2_VENDOR_RELATIVE } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🕸️imports/🟦️.ts`).href);
@@ -19,24 +35,10 @@ const vendorPath = join(root, PREVIEW2_VENDOR_RELATIVE);
 const shardPath = join(root, MODULE_SHARD_DIRECTORY);
 const workerPath = join(shardPath, SHARD_WORKER_FILE);
 const pluginId = process.argv[2] ?? "process";
-const hub = pluginId === "process"
-  ? { pluginId, packageId: "semio:process", packageName: "semio-hub-process-component", directoryName: "🏭️process", workspace: "🌎️hub", manifest: "🧩️compositions/🏭️process/🧩️component/📦️packages/🦀️rust/Cargo.toml" }
-  : pluginId === "process-extension-robotic"
-    ? { pluginId, packageId: "semio:process-extension-robotic", packageName: "semio-s-plugin-process-robotic-component", directoryName: "🤖️process-extension-robotic", workspace: "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic", manifest: "🧩️component/📦️packages/🦀️rust/Cargo.toml" }
-    : undefined;
+const hub = components.find(component => component.pluginId === pluginId);
 if (!hub) throw new Error(`Unknown Process component: ${pluginId}`);
+const packageId = `semio:${pluginId}`;
 const base = hub.packageName.replaceAll("-", "_"), wasmOut = `${base}.wasm`;
-const generated = join(T, "🗑️generated");
-const sourceReceipt = join(generated, "acceptance-source.json");
-const sourceSnapshot = existsSync(sourceReceipt) ? JSON.parse(readFileSync(sourceReceipt, "utf8")) : undefined;
-if (sourceSnapshot !== undefined && (!sourceSnapshot || typeof sourceSnapshot !== "object" ||
-    sourceSnapshot.consistent !== true || sourceSnapshot.liveRoot !== R ||
-    typeof sourceSnapshot.snapshotRoot !== "string" || sourceSnapshot.snapshotRoot === R ||
-    !/^sha256:[a-f0-9]{64}$/u.test(sourceSnapshot.digest) || !statSync(sourceSnapshot.snapshotRoot).isDirectory())) {
-  throw new Error("Invalid Process acceptance source snapshot");
-}
-const sourceRoot: string = sourceSnapshot?.snapshotRoot ?? R;
-const sourceDigest: string = sourceSnapshot?.digest ?? "live";
 const target = join(generated, "native/target/wasm32-wasip2/wasm-prototype");
 const rawWasm = join(target, wasmOut);
 const buildStart = `${rawWasm}.build-start`;
@@ -44,6 +46,8 @@ const work = join(generated, "modwork", hub.pluginId);
 const wasm = join(work, wasmOut);
 const observationPath = join(work, "provenance.json");
 const live = join(root, hub.directoryName);
+const descriptorName = "🛂️.descriptor.semio";
+const committedDescriptor = join(sourceRoot, hub.workspace, dirname(hub.manifest), "..", "..", descriptorName);
 const rawWasmInfo = statSync(rawWasm);
 const buildStartedAtMs = statSync(buildStart, { throwIfNoEntry: false })?.mtimeMs;
 if (buildStartedAtMs === undefined || buildStartedAtMs >= rawWasmInfo.mtimeMs ||
@@ -59,6 +63,7 @@ if (process.argv[3] === "--verify") {
   if (receipt.pluginId !== pluginId || receipt.wasmSha256 !== wasmSha256 || verdict.kind !== "current" ||
       observation.rawWasmSha256 !== rawWasmSha256 || observation.wasmSha256 !== wasmSha256 ||
       observation.buildStartedAtMs !== buildStartedAtMs || observation.sourceDigest !== sourceDigest ||
+      (sourceTag && observation.publicationSourceDigest !== sourceDigest) ||
       typeof observation.bundleSha256 !== "string" || typeof observation.supportSha256 !== "string" ||
       sha(JSON.stringify(observation)) !== receipt.provenanceSha256) {
     throw new Error(`${pluginId} is not the current build: ${JSON.stringify(verdict)}`);
@@ -67,6 +72,8 @@ if (process.argv[3] === "--verify") {
       await browserSupportSha256(vendorPath, workerPath) !== observation.supportSha256) {
     throw new Error(`${pluginId} browser files have changed since publication`);
   }
+  await requireDescriptorSha256(join(live, descriptorName), receipt.semanticDescriptorSha256);
+  if (sourceTag) await requireDescriptorSha256(committedDescriptor, receipt.semanticDescriptorSha256);
   console.log(process.argv[4] === "--with-provenance" ? `${wasmSha256} ${receipt.provenanceSha256}` : wasmSha256);
   process.exit(0);
 }
@@ -77,7 +84,7 @@ const { shardWorkerSource } = await import(pathToFileURL(`${F}/🌐️browser-bu
 const { monolithicComponentTable, pluginComponentBridgeSource } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts`).href);
 const { PLUGIN_DESCRIPTOR_PROBE_SOURCE, finalizePluginDescriptor } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🛂️descriptor/🟦️.ts`).href);
 const { ensurePreview2ShimVendorAt } = await import(pathToFileURL(`${F}/🌐️browser-bundle/🏗️materialization/🩹️preview2-shim-patches/🟦️.ts`).href);
-const { parseDepInfoV1 } = await import(pathToFileURL(`${R}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts`).href);
+const { parseDepInfoV1 } = await import(pathToFileURL(`${publicationRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts`).href);
 const depInfo = readFileSync(join(target, `${base}.d`), "utf8");
 const observed = parseDepInfoV1(depInfo).dependencies.map((path: string) => resolve(sourceRoot, hub.workspace, path));
 if (!observed.length) throw new Error(`Cargo dependency information is empty for ${pluginId}`);
@@ -123,7 +130,7 @@ if (rawWasmInfo.size > ITERATE_COMPONENT_MAX_BYTES) {
 const wasmInfo = statSync(wasm);
 if (wasmInfo.size > ITERATE_COMPONENT_MAX_BYTES) throw new Error(`${pluginId} is over the prototype limit after stripping names`);
 const wasmSha256 = await fileSha256(wasm);
-ensurePreview2ShimVendorAt(vendorPath, R);
+ensurePreview2ShimVendorAt(vendorPath, publicationRoot);
 await transpilePluginComponentModulesAsync(wasm, out, base, { repoRoot: R, mode: "prototype", preview2VendorDir: vendorPath, environment: process.env });
 const dest = join(root, `${hub.directoryName}.staging`); rmSync(dest, { recursive: true, force: true }); mkdirSync(dest, { recursive: true });
 cpSync(out, dest, { recursive: true });
@@ -132,16 +139,19 @@ rewritePreview2ShimImports(join(dest, `${base}.js`), vendorPath);
 const probe = spawnSync("node", ["--experimental-wasm-jspi", "--input-type=module", "--eval", PLUGIN_DESCRIPTOR_PROBE_SOURCE, join(dest, `${base}.js`)], { encoding: "utf8", maxBuffer: 1 << 28, cwd: R });
 if (probe.status !== 0) throw new Error(`probe ${hub.pluginId}: ${probe.stderr.slice(-2000)}`);
 const d = finalizePluginDescriptor(Buffer.from(probe.stdout.trim(), "base64"), hub.pluginId);
+const semanticDescriptorSha256 = sourceTag
+  ? await requireProbedDescriptor(committedDescriptor, d, { sourceDigest, rawWasmSha256, wasmSha256 }, join(work, "rejected-descriptor"))
+  : sha(d.pack);
 const rustc = spawnSync("rustc", ["-vV"], { encoding: "utf8" });
 if (rustc.status !== 0) throw new Error("Cannot identify the fallback Rust toolchain");
 const toolchain = rustToolchainIdentityFromVersionV1(rustc.stdout);
-writeFileSync(join(dest, "🛂️.descriptor.semio"), d.pack); writeFileSync(join(dest, "🔣️.json"), d.json);
+writeFileSync(join(dest, descriptorName), d.pack); writeFileSync(join(dest, "🔣️.json"), d.json);
 writeFileSync(join(dest, MODULE_BRIDGE_FILE), pluginComponentBridgeSource(base, monolithicComponentTable(JSON.parse(d.json), base)));
 writeFileSync(join(dest, COMPONENT_SOURCES_FILE), encodeComponentSourcesV1(sources));
 const stagedWorker = join(work, SHARD_WORKER_FILE);
 writeFileSync(stagedWorker, shardWorkerSource());
-const observation = { kind: "local-cargo-dep-info", toolchain, buildStartedAtMs, sourceDigest, rawWasmSha256, wasmSha256, sourceTreeDigest: sources.sourceTreeDigest, bundleSha256: await bundleSha256(dest, receiptFile), supportSha256: await browserSupportSha256(vendorPath, stagedWorker) };
-const receipt = { schema: "semio.plugin.component-receipt/v1", pluginId: hub.pluginId, packageId: hub.packageId, profile: "prototype", target: "wasm32-wasip2", wasmSha256, wasmBytes: wasmInfo.size, semanticDescriptorSha256: sha(Buffer.from(probe.stdout.trim(), "base64")), toolchain, sourceTreeDigest: sources.sourceTreeDigest, provenanceSha256: sha(JSON.stringify(observation)) } as const;
+const observation = { kind: "local-cargo-dep-info", toolchain, buildStartedAtMs, sourceDigest, ...(sourceTag && { publicationSourceDigest: sourceDigest }), rawWasmSha256, wasmSha256, sourceTreeDigest: sources.sourceTreeDigest, bundleSha256: await bundleSha256(dest, receiptFile), supportSha256: await browserSupportSha256(vendorPath, stagedWorker) };
+const receipt = { schema: "semio.plugin.component-receipt/v1", pluginId: hub.pluginId, packageId, profile: "prototype", target: "wasm32-wasip2", wasmSha256, wasmBytes: wasmInfo.size, semanticDescriptorSha256, toolchain, sourceTreeDigest: sources.sourceTreeDigest, provenanceSha256: sha(JSON.stringify(observation)) } as const;
 writeFileSync(join(dest, receiptFile), encodeComponentReceiptV1(receipt));
 const verdict = readComponentSourceVerdictV1(dest, sourceRoot);
 const currentRawWasm = statSync(rawWasm);

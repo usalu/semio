@@ -82,6 +82,7 @@ pub use store_component_structs::{StoreCursor, StoreLog, StoreMintToken, StoreOw
 
 #[path = "📒️store-log-operations/🦀️.rs"]
 mod store_log_operations;
+pub use store_log_operations::RetainedTransitionKeySearch;
 
 #[path = "🏗️store-owners-retained-reads-and-retirements/🦀️.rs"]
 mod store_owners_retained_reads_and_retirements;

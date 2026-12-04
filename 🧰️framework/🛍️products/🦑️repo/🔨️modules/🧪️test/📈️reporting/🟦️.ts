@@ -58,6 +58,13 @@ export function summarizeRun(level: TestLevel, cases: number, scenarios: number,
   };
 }
 
+/** 🏁️ Requires complete observed execution when a caller selects an exact parity case. */
+export function testRunExitCode(summary:Pick<RunSummary,"passed"|"failed"|"errored"|"problems"|"oracleUnavailable">, unexercised?:number):number {
+  if (summary.failed || summary.errored || summary.problems.length) return 1;
+  if (unexercised !== undefined && (!summary.passed || unexercised || summary.oracleUnavailable.length)) return 1;
+  return 0;
+}
+
 /** 🧾️ Renders JUnit XML so any CI surface can consume the run without knowing this protocol. */
 export function renderJUnit(results: readonly TestResult[]): string {
   const escape = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

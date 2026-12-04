@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "deny-before-setup",
+      "maxCharges": 0,
+      "accepted": false,
+      "copy": "zero"
+    },
+    {
+      "id": "deny-first-visit",
+      "maxCharges": 2,
+      "accepted": false,
+      "copy": "partial"
+    },
+    {
+      "id": "enough",
+      "maxCharges": 100,
+      "accepted": true,
+      "copy": "complete"
+    }
+  ]
+}

@@ -32,7 +32,7 @@ const env=(directory:string)=>{
 };
 const request=(stage:string)=>({mode:"check" as const,directory:stage,id:undefined,options:{...landArgumentsV1(["x"]),lane:"T1",title:"Test landing",wave:"Wave T"},language:"en" as const,environment:{} as NodeJS.ProcessEnv});
 
-test("a file the runner reports not run for capacity is expired, never a failure, and the runner is given the gate's bound as its own wait bound",scratch(async directory=>{
+test("a file the runner reports not run for capacity is expired, never a failure, and the runner is given what is left of the gate's capacity deadline as its own wait bound",scratch(async directory=>{
  const rows=landTestRowsV1({files:[{file:"a.ts",status:"passed"},{file:"b.ts",status:"not-run",notRun:"capacity",error:waiting},{file:"c.ts",status:"not-run"}]},policy as never);
  expect(rows.expired).toEqual([{file:"b.ts",holder:waiting}]);expect(rows.failures.map(row=>row.file)).toEqual(["c.ts"]);
  const given:unknown[]=[],run=(async(_root:string,args:readonly string[],_environment:NodeJS.ProcessEnv,out:(line:string)=>void,ports:unknown)=>{
@@ -41,10 +41,10 @@ test("a file the runner reports not run for capacity is expired, never a failure
   for(const line of document([file==="late.ts"?{file,status:"not-run",notRun:"capacity",error:waiting,seconds:0}:{file,status:"passed",seconds:1}],file==="late.ts"?"incomplete":"passed"))out(line);
   return file==="late.ts"?3:0;
  }) as unknown as NonNullable<Parameters<typeof landTestFilesV1>[1]>["run"];
- const outcome=await landTestFilesV1({overlay:directory,files:["ok.ts","late.ts","next.ts"]},{run,grantWaitMs:4500});
+ const outcome=await landTestFilesV1({overlay:directory,files:["ok.ts","late.ts","next.ts"]},{run,grantWait:{deadlineMilliseconds:4500}});
  expect(outcome.expired).toEqual([{file:"late.ts",holder:waiting}]);expect(outcome.failures).toEqual([]);expect(outcome.passed).toBe(false);
  expect(given.every(ports=>(ports as {run:{capacityWaitMs:number}}).run.capacityWaitMs===4500)).toBe(true);expect(given).toHaveLength(3);
- const only=await landTestFilesV1({overlay:directory,files:["ok.ts"]},{run,grantWaitMs:4500});
+ const only=await landTestFilesV1({overlay:directory,files:["ok.ts"]},{run,grantWait:{deadlineMilliseconds:4500}});
  expect(only.passed).toBe(true);expect(only.expired).toEqual([]);
 }));
 

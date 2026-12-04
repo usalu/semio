@@ -5,7 +5,7 @@ import { scriptCompilerAdmissionControlV1, type CompilerAdmissionControl } from 
 import { buildModePolicy, readBuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
 import { BundleScript } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -18,6 +18,7 @@ import { verifySemanticDescriptorPairBytesV1 } from "../../📇️registry/✅�
 import { DESCRIPTOR_JSON_FILENAME, DESCRIPTOR_PACK_FILENAME } from "../🏗️component-build/🟦️.ts";
 import { emitSemanticDescriptorV1, type DescriptorEmissionControlV1, type SemanticDescriptorEmissionV1 } from "../🛂️descriptor-emission/🟦️.ts";
 import { actorPreparationPolicyV1, readOptionalActorImageV1 } from "../../📦️model/🌱️actor-preparation/🟦️.ts";
+import describeArgumentsSchema from "./🧬️schema/🔣️arguments.json" with {type:"json"};
 
 //#region 🔖️ComponentStage
 /** 🪪️ One plugin or extension component crate as the describe stage sees it: its discovered source identity plus the
@@ -142,18 +143,37 @@ export function settleComponentDescriptorV1(repoRoot: string, target: ComponentS
   return drift;
 }
 
-/** 🎛️ Parses `describe <plugin-id…>|--all [--profile release|prototype]` into a selection and a profile. */
-export function componentsDescribeArgumentsV1(segments: readonly string[]): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser" }> {
+const COMPONENTS_DESCRIBE_USAGE_V1 = "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>]";
+
+/** 🎛️ Parses a component selection, delivery facet and optional source and storage requirements. */
+export function componentsDescribeArgumentsV1(segments: readonly string[]): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser"; snapshotRoot?: string; snapshotSources?: true; minimumLaneFreeBytes?: number }> {
+  const captureFlag = segments.indexOf("--snapshot-sources"), snapshotFlag = segments.indexOf("--snapshot-root"), snapshotRoot = snapshotFlag === -1 ? undefined : segments[snapshotFlag + 1];
+  if (captureFlag !== -1 && snapshotFlag !== -1) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+  if (captureFlag !== -1) segments = [...segments.slice(0, captureFlag), ...segments.slice(captureFlag + 1)];
+  const rootFlag = segments.indexOf("--snapshot-root");
+  if (rootFlag !== -1 && (!snapshotRoot || !isAbsolute(snapshotRoot))) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+  segments = rootFlag === -1 ? segments : [...segments.slice(0, rootFlag), ...segments.slice(rootFlag + 2)];
+  const laneFlag = segments.indexOf("--minimum-lane-free");
+  let minimumLaneFreeBytes: number | undefined;
+  if (laneFlag !== -1) {
+    const raw = segments[laneFlag + 1];
+    if (raw === undefined || !/^[1-9][0-9]*$/u.test(raw)) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+    minimumLaneFreeBytes = Number(raw);
+    if (!Number.isSafeInteger(minimumLaneFreeBytes) || minimumLaneFreeBytes > describeArgumentsSchema.properties.minimumLaneFreeBytes.maximum) {
+      throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+    }
+    segments = [...segments.slice(0, laneFlag), ...segments.slice(laneFlag + 2)];
+  }
   const flag = segments.indexOf("--profile");
   const profile = flag === -1 ? buildModePolicy(readBuildMode(process.env.SEMIO_BUILD_MODE)).cargoProfile : componentProfileV1(segments[flag + 1]);
   const withoutProfile = flag === -1 ? segments : [...segments.slice(0, flag), ...segments.slice(flag + 2)];
   const facetFlag = withoutProfile.indexOf("--facet");
   const facet = facetFlag === -1 ? "model" : withoutProfile[facetFlag + 1];
-  if (facet !== "model" && facet !== "browser") throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser]");
+  if (facet !== "model" && facet !== "browser") throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
   const rest = facetFlag === -1 ? withoutProfile : [...withoutProfile.slice(0, facetFlag), ...withoutProfile.slice(facetFlag + 2)];
   const all = rest.length === 1 && rest[0] === "--all";
-  if (!all && (rest.length === 0 || rest.some((value) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)))) throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser]");
-  return Object.freeze({ all, pluginIds: Object.freeze(all ? [] : [...rest]), profile, facet });
+  if (!all && (rest.length === 0 || rest.some((value) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)))) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+  return Object.freeze({ all, pluginIds: Object.freeze(all ? [] : [...rest]), profile, facet, ...(snapshotRoot === undefined ? {} : { snapshotRoot }), ...(captureFlag === -1 ? {} : { snapshotSources: true as const }), ...(minimumLaneFreeBytes === undefined ? {} : { minimumLaneFreeBytes }) });
 }
 
 /** 🔁️ The rotating profile-independence sample: `count` components chosen by `seed`, deterministic for one catalog. */

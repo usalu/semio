@@ -35,3 +35,34 @@ The separate-crate source harness and the owned editor-driver fixture passed aga
 The live address cursor now has an owned entry point for a caller-provided boxed cursor. It returns the same allocation with the original source, so the editor can quote a pointer-sized cursor movement instead of copying the entire in-flight lookup state. Both live entry points and the internal revision worker borrow the same poll control. No poll clones or releases an Arc internally.
 
 The separate-crate harness observed the exact cursor address on success, cancellation, stale reads and foreign reads. It also checked that the poll-control Arc strong count stayed at one on every poll. The live browser and earlier native snapshots do not cover the editor integration. The editor must still admit its owning box and control, schedule original Store work and retire both with the issuer.
+
+## Registered owned cursor law
+
+The registered worksheet test now takes the boxed cursor through the live owned entry point. It checks the raw pointer, nonzero and balanced frame reservations, the genuine shared-string suffix and address authority, denied and exact scratch release, and zero remaining weak snapshot bindings. Rust parsing and scoped diff checks passed. The managed snapshot in flight predates the new assertions.
+
+
+## Native worksheet receipt and scratch growth
+
+The managed worksheet command on sealed 190aa6a79f0d exited zero. Cargo ran 15 inference library tests and 11 registered worksheet cursor tests, all passing. That snapshot predates the latest registered owned return law, the new storage growth and the commands package integration. The positive named results remain in xlsx-worksheet-registered-repro.log.
+
+The live worksheet cursor now separates replacement scratch reservation from bounded initialization and completion. The existing cold reserve path takes the full grant and uses the same replacement implementation. Before completion, the old vector remains byte-for-byte unchanged and stays at its original address; early or foreign publication is refused. The neutral fixture was independently confirmed by SQLite. The standalone Rust law passed zero/one-unit behavior and every cancellation cut. The original Store effect and worker phase still need to fund allocation, copy, release and terminal ownership on the actual registered route.
+
+
+## Shared-string suffix frontier
+
+The live bridge now recognizes both the worksheet address hash and the later shared-string entry hash as untouched retained frontiers. Table selection yields before recursive hashing. The retained target carries the exact selected part and child, seeds the same running revision, and binds the same immutable Store source. The worksheet target hashes its canonical address route. The shared-string target hashes only the selected entry subtree, matching the original suffix grammar. A partially advanced cold hash is never offered as an untouched retained frontier.
+
+The detached Rust test passed both target types for success, unfunded work, cancellation, stale reads and foreign reads. The registered full worksheet law now uses one-unit grants through both retained frontiers, then checks equal canonical revision, original cursor address and snapshot identity, and balanced frame release. That registered law still needs a fresh native run. The older 26-test native receipt predates the suffix change.
+
+
+## Original discovery turn
+
+The worksheet cursor now offers a one-unit discovery entry that stops before either retained hash. It returns static refusal reasons for retained work and keeps the existing detailed formatting in the synchronous entry. The command package wraps discovery under the genuine Store read, its original source binding, and the same typed input's validated worksheet name. It funds a fixed cursor and outcome envelope plus the largest single exported address value. If posting a receipt is refused, the outcome remains in the caller's slot so retirement can preserve the cursor state.
+
+The registered worksheet law drives the new discovery entry through both hashes and explicitly checks that it yields a hash frontier without cursor work or output copy. The independent FNV check now lives in that already-registered integration target. The original unit retains all private identity assertions. This keeps both tests while reducing the inferences crate's test closure.
+
+The isolated command fixture covers foreign-owner refusal, a one-byte-short grant, exact funded discovery and the retained frontier outcome after settlement refusal. That fixture shapes the original contextual APIs and cursor; the registered native law and mounted Store worker must still be run on current source. Funded scratch and the registered command's final wiring remain separate.
+
+## Original boxed cursor ownership
+
+The live commands package now uses the framework native backing owner for separate exact-layout reservation, snapshot weak binding and transfer into the original Box. Each phase asks for one source effect with one work unit and one retained item. Closing a vacant or abandoned cursor has its own paid turns. It returns scratch, the weak binding and the same Box backing with the strong Store source still alive. The detached test compiles the live adapter and actual native backing implementation with a shaped StepContext and worksheet model. Both laws passed, covering short grants, original address and weak-count preservation at each birth and close cut, refused settlement, refusal to advance unsettled backing, and exact paid release. The managed native seal predates this adapter.

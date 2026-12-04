@@ -81,37 +81,3 @@ pub fn encode_cell_text(text: &str) -> Cow<'_, str> {
     }
     Cow::Owned(output)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_generated_escape_does_not_complete_an_unterminated_literal_token() {
-        assert_eq!(encode_cell_text("_x0041\r"), "_x005F_x0041_x000D_");
-        assert_eq!(decode_cell_text("_x005F_x0041_x000D_"), "_x0041\r");
-        assert_eq!(encode_cell_text("_x0041\n"), "_x0041\n");
-    }
-
-    #[test]
-    fn a_malformed_unicode_token_owns_its_closing_underscore() {
-        assert_eq!(decode_cell_text("_xD83D_x0041_"), "_xD83D_x0041_");
-    }
-
-    #[test]
-    fn preserves_literal_escape_spellings_and_xml_control_characters() {
-        for (value, xml) in [
-            ("_x0041_", "_x005F_x0041_"),
-            ("First\rSecond", "First_x000D_Second"),
-            ("\t\n\u{0}\u{ffff}", "\t\n_x0000__xFFFF_"),
-            ("_x0041_x0042_", "_x005F_x0041_x005F_x0042_"),
-            ("  中文🙂  ", "  中文🙂  "),
-        ] {
-            assert_eq!(encode_cell_text(value), xml);
-            assert_eq!(decode_cell_text(xml), value);
-        }
-        assert_eq!(decode_cell_text("_xD83D__xDE42_"), "🙂");
-        assert_eq!(decode_cell_text("_xD83D__x0041_"), "_xD83D_A");
-        assert_eq!(decode_cell_text("_x界11_"), "_x界11_");
-    }
-}

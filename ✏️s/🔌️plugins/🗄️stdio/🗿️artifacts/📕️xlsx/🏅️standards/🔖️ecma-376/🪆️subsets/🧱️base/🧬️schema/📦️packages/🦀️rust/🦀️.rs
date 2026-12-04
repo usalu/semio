@@ -24,10 +24,7 @@ pub mod standards {
                     pub mod refusal;
                     #[path = "../../🏗️construction/🦀️.rs"]
                     pub mod construction;
-                    #[path = "../../🧮️calculation/🦀️.rs"]
-                    pub mod calculation;
-                    #[path = "../../🧮️calculation/📋️shared-formula/🦀️.rs"]
-                    pub mod shared_formula;
+                    pub use semio_s_artifact_stdio_xlsx_base_shared_formula as shared_formula;
                     #[path = "."]
                     pub mod snapshot {
                         #[path = "../../📸️snapshot/🦀️.rs"]

@@ -1,9 +1,9 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {getEventListeners} from "node:events";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {observedFs,settleObservedComputationV1} from "../../🟨️.mjs";
+import {retainObservedRowsV1,settleObservedComputationV1} from "../../🟨️.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
 
 for(const row of fixture.cases)test("a real settlement backoff releases its abort listener on "+row.mode,async()=>{
@@ -20,7 +20,8 @@ for(const row of fixture.cases)test("a real settlement backoff releases its abor
   if(row.mode==="pre-abort")controller.abort(reason);
   const result=settleObservedComputationV1(()=>{
    computations++;
-   const text=observedFs.readFileSync(path,"utf8");
+   const text=readFileSync(path,"utf8"),{mtimeMs,ctimeMs,ino,size}=statSync(path);
+   retainObservedRowsV1([{kind:"file",path,fact:{size,mtimeMs,ctimeMs,ino,sha256:new Bun.CryptoHasher("sha256").update(text).digest("hex")}}]);
    if(computations===1)throw first;
    return text;
   },{signal:controller.signal,onRound(){rounds++;roundListeners.push(listeners().length);}}).then(value=>({value}),error=>({error}));

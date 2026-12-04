@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "compiler",
+      "stage",
+      "host",
+      "prediction",
+      "stagePrediction",
+      "reserve",
+      "compilerAdmitted",
+      "stageAdmitted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "compiler": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "stage": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "host": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "prediction": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "stagePrediction": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "reserve": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "compilerAdmitted": {
+        "type": "boolean"
+      },
+      "stageAdmitted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

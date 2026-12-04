@@ -1,0 +1,7 @@
+[
+  {"stdout":"💾","stderr":"abcd","limit":4,"accepted":true},
+  {"stdout":"💾X","stderr":"","limit":4,"accepted":false},
+  {"stdout":"","stderr":"äöü","limit":5,"accepted":false},
+  {"stdout":"","stderr":"","limit":0,"accepted":true},
+  {"stdout":"x","stderr":"","limit":0,"accepted":false}
+]

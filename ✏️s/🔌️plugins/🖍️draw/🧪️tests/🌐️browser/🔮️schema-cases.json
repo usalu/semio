@@ -1,0 +1,42 @@
+{
+  "schema": "semio.draw.pdf-oracle-schema-cases.v1",
+  "cases": [
+    {
+      "name": "duplicate case",
+      "index": 1,
+      "replace": 0
+    },
+    {
+      "name": "wrong relation",
+      "index": 2,
+      "set": {
+        "relation": "same"
+      }
+    },
+    {
+      "name": "missing left",
+      "index": 0,
+      "delete": "left"
+    },
+    {
+      "name": "missing right",
+      "index": 1,
+      "delete": "right"
+    },
+    {
+      "name": "missing malformed marker",
+      "index": 4,
+      "delete": "malformed"
+    },
+    {
+      "name": "unexpected right on refusal",
+      "index": 3,
+      "copyRightFromLeft": true
+    },
+    {
+      "name": "unexpected page on malformed",
+      "index": 4,
+      "copyLeftFrom": 0
+    }
+  ]
+}

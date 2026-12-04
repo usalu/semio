@@ -1,0 +1,14 @@
+{
+  "contents": "{\"version\":1,\"origin\":\"g1-m01\"}",
+  "record": {"version":1,"origin":"g1-m01"},
+  "cases":[
+    {"name":"record","kind":"file","maximum":31,"accept":true},
+    {"name":"too-large","kind":"file","maximum":30,"accept":false},
+    {"name":"cancelled","kind":"file","maximum":31,"cancelled":true,"accept":false},
+    {"name":"stale","kind":"file","maximum":31,"freshAfter":5000,"accept":false},
+    {"name":"missing","kind":"missing","maximum":31,"accept":false},
+    {"name":"directory","kind":"directory","maximum":31,"accept":false},
+    {"name":"alias","kind":"symlink","maximum":31,"physical":true,"accept":false},
+    {"name":"accepted-alias","kind":"symlink","maximum":31,"accept":true}
+  ]
+}

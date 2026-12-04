@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "rows": [
+    { "segments": ["dev", "mcp", "stdio"] },
+    { "segments": ["dev", "hub"] },
+    { "segments": ["dev", "playground"] },
+    { "segments": ["dev", "storybook"] },
+    { "segments": ["os", "run"], "flag": "--watch" }
+  ],
+  "messages": {
+    "en": { "background": "[capacity] {label} answers first; its own capacity grant is still waiting in the background, the work it starts later asks for capacity itself" },
+    "de": { "background": "[capacity] {label} antwortet zuerst; die eigene Kapazitätszusage wartet noch im Hintergrund, die später gestartete Arbeit fragt selbst nach Kapazität" }
+  }
+}

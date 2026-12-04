@@ -38,11 +38,17 @@ async fn cold_pair_ingress_status_pack_round_trips_every_exact_variant() {
 fn cold_pair_ingress_neutral_fixture_has_exact_semantic_receipts_and_hostiles() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("fixture json");
     let rows = fixture["statusRows"].as_array().expect("status rows");
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len(), 7);
     assert!(rows.iter().all(|row| row["kind"].as_str().is_some()));
     let hostile = fixture["hostileRows"].as_array().expect("hostile rows");
-    assert_eq!(hostile.len(), 5);
+    assert_eq!(hostile.len(), 9);
     assert!(hostile.iter().all(|row| row["kind"].as_str().is_some()));
+    let genesis = ColdDocumentPairFrontier { document_id: "shared-map".into(), head_edit_ordinal: 0, head_edit_id: String::new(), last_commit_seq: 0, chain_sha256: [0; 32] };
+    assert!(genesis.validate().is_ok());
+    assert!(ColdDocumentPairFrontier { head_edit_ordinal: 1, ..genesis.clone() }.validate().is_err());
+    assert!(ColdDocumentPairFrontier { head_edit_id: "edit".into(), ..genesis.clone() }.validate().is_err());
+    assert!(ColdDocumentPairFrontier { last_commit_seq: 1, ..genesis.clone() }.validate().is_err());
+    assert!(ColdDocumentPairFrontier { chain_sha256: [1; 32], ..genesis }.validate().is_err());
     assert!(ColdPairIngressStatus::PageAccepted(ColdDocumentPairCursor { lifetime: ActorInstanceLifetime { activation_generation: 0, ..lifetime() }, ..cursor() }).validate().is_err());
     assert!(ColdPairIngressStatus::Loading(ColdDocumentPairCursor { transfer_generation: 0, ..cursor() }).validate().is_err());
     assert!(ColdPairIngressStatus::Backpressure(ColdDocumentPairCursor { page_index: 2, ..cursor() }).validate().is_err());

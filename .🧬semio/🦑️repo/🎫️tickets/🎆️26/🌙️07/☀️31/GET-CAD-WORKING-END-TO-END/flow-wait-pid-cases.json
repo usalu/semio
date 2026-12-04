@@ -1,0 +1,31 @@
+[
+  {
+    "name": "already-retired",
+    "states": [
+      []
+    ],
+    "expected": "ready"
+  },
+  {
+    "name": "one-then-retired",
+    "states": [
+      [
+        17
+      ],
+      []
+    ],
+    "expected": "ready"
+  },
+  {
+    "name": "still-live-at-deadline",
+    "states": [
+      [
+        17
+      ],
+      [
+        17
+      ]
+    ],
+    "expected": "timeout"
+  }
+]

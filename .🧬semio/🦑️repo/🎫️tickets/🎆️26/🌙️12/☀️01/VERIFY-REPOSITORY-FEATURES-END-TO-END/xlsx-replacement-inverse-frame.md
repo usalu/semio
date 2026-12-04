@@ -1,0 +1,7 @@
+# XLSX Replacement Inverse Frame
+
+`ReplacementInverseFrame<M, V>` owns the existing paid address and row backing together with a staged exact original XML node and certified old value. Its generic row trait lets the upper mutation package construct the SetCell inverse without introducing a lower-to-upper dependency. The frame obtains the exact post-replacement coordinate digest from the original `ReplacementCellRevision` and binds all three source identities, the address identity and the Source issuer. It checks arbitrarily long staged part-path and namespace bytes in bounded, paid turns, checks the fixed path and revision, and moves the original fields and preallocated row into the output. Paid handback returns every untransferred field on cancellation.
+
+The frame relies on its caller to supply the original node clone and old typed value from their authenticated retained staging/proof owners; it does not derive or independently validate those fields. This is the same boundary used by the existing scalar inverse staging. The output is not wired into the SetCell preparation yet.
+
+`audit-xlsx-replacement-inverse-frame.py` compiles the actual frame source with shaped dependencies and passes denied grant, foreign issuer, foreign address, stale revision, 513-byte resumable path checking, original-node allocation identity, and canceled handback. It is not a full native or end-to-end SetCell comparison. `repo limits` reported no warning or overflow for the lower retained-inverse package.

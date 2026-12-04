@@ -157,7 +157,7 @@
       "id": "level-sibling",
       "target": {
         "options": {
-          "command": "bun \"./📜️script.ts\" test long"
+          "command": "repo \"./📜️script.ts\" test long"
         }
       },
       "expected": "owner-command",

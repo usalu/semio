@@ -31,8 +31,7 @@ mod native_codec {
 use semio_s_artifact_block_3d_mutations::Block3dMutation;
 #[cfg(test)] use semio_s_artifact_block_3d_mutations::inverse_block3d_mutation;
 
-dsl::original_decoded_operation_receiving!(Block3dMutation);
-dsl::artifact_persisted_binary_operation!(Block3dMutation);
+dsl::artifact_persisted_tagged_binary_operation!(Block3dMutation, COMPONENT_PROTOCOL_SEMIO, decoded_receiver);
 
 impl protocol::OpBinary for Block3dMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

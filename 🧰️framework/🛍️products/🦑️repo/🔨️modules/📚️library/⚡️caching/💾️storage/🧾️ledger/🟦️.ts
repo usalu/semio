@@ -17,7 +17,7 @@ export const CACHE_ROOT_IDS_V1:readonly CacheRootIdV1[]=Object.freeze(Object.key
 /** 🏠️ The roots a ledger declares (`host` is optional: a ledger without a folder below the home directory names three). */
 export const cacheRootIdsV1=(ledger:CacheLedgerV1):readonly CacheRootIdV1[]=>CACHE_ROOT_IDS_V1.filter(root=>ledger.roots[root]!==undefined);
 /** 🧑‍🔧️ Names the owner responsible for an area outside generic collection. */
-export type CacheOwnerV1="image"|"control"|"fleet"|"cargo"|"nx"|"nx-tooling"|"bazel"|"semio"|"test-evidence"|"dashboard"|"graph"|"remote-cache"|"remote-execution";
+export type CacheOwnerV1="image"|"control"|"fleet"|"cargo"|"nx"|"nx-tooling"|"bazel"|"semio"|"sealed"|"test-evidence"|"dashboard"|"graph"|"remote-cache"|"remote-execution";
 type Bilingual=Readonly<Record<CacheLanguageV1,string>>;
 /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
 export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;

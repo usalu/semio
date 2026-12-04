@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "export const wrong: number = 'text';",
+  "diagnostic": "TS2322",
+  "rows": [
+    {"name":"dry","flags":["--dry-run","--no-importers"],"status":0,"placement":"plan","asked":0},
+    {"name":"option","flags":["--no-importers"],"status":1,"placement":"options","asked":0},
+    {"name":"disabled","flags":[],"status":1,"placement":"disabled","asked":0,"mode":"never"},
+    {"name":"unavailable","flags":[],"status":1,"placement":"no-idle-machine","asked":1},
+    {"name":"delegated","flags":[],"status":0,"placement":"auto","asked":1},
+    {"name":"unreadable","flags":[],"status":1,"placement":"unreadable-result","asked":1},
+    {"name":"cancelled","flags":[],"status":2,"placement":"cancelled","asked":1}
+  ],
+  "remote": {
+    "worker":"fixture-worker",
+    "seconds":2,
+    "result":"typecheck: passed, 7 files (3 importers), 5 errors elsewhere not counted, 1.25 s"
+  }
+}

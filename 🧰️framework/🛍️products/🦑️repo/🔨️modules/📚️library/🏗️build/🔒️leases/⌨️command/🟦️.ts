@@ -3,6 +3,8 @@ import {join} from "node:path";
 import {describeHostReasonV1,hostCapacityDirectoryV1,readHostCapacityStatusV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/📋️status/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {runLeasesCommandV1,type LeaseAdmissionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/📋️status/🟦️.ts";
+import nativeTransport from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/📡️worker/🔣️.json" with {type:"json"};
+const native=nativeTransport.definitions.Worker.const;
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
 /** 🗂️ The repository's lease directory, the one every `repo` lease uses. */
@@ -25,6 +27,11 @@ export async function readLeaseAdmissionV1(environment:NodeJS.ProcessEnv,languag
 }
 
 /** ▶️ Runs `repo leases status [--json] [--lease-directory=<path>] [--all] [--violations=<n>]` for one checkout. */
-export function runLeasesCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1):Promise<number>{
+export async function runLeasesCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1):Promise<number>{
+ if(environment[native.admissionEnvironment]===native.admissionMode&&args.length===2&&args[0]==="status"&&args[1]==="--json"){
+  const language=environment.SEMIO_LANGUAGE==="de"?"de":"en";
+  write(JSON.stringify({version:1,admission:await readLeaseAdmissionV1(environment,language)??null}));
+  return 0;
+ }
  return runLeasesCommandV1(args,{environment,write,directory:machinePathV1(root,REPOSITORY_LEASE_DIRECTORY_V1),admission:language=>readLeaseAdmissionV1(environment,language)});
 }

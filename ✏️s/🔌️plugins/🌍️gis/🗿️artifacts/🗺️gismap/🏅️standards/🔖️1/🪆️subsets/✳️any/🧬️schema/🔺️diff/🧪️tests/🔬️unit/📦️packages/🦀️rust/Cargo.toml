@@ -54,7 +54,7 @@ semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
 semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
-semio-s-artifact-stdio-txt = { workspace = true }
+semio-s-artifact-stdio-txt-schema = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

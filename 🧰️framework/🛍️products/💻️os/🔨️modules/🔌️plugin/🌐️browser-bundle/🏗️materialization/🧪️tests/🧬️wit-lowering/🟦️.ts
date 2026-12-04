@@ -268,7 +268,7 @@ test("an input the guest refuses as a typed outcome holds nothing: the load job 
   };
   try {
     writeFileSync(join(directory, "guest.js"), guestFactorySource(guestSource(APP_CHANNEL_VERSION) + `
-const turnFailure = () => { const budget = staged; return Object.assign(Error("[object Object] (see error.payload)"), { payload: { input: budget.input, spent: zero, workUnitsSpent: 0n, failure: { tag: ${JSON.stringify(law.turnFailure.tag)}, val: ${JSON.stringify(law.turnFailure.val)} } } }); };
+const turnFailure = () => { const budget = staged; const failure = globalThis.__thrownTurn === "semantic" ? { tag: "semantic" } : { tag: ${JSON.stringify(law.turnFailure.tag)}, val: ${JSON.stringify(law.turnFailure.val)} }; return Object.assign(Error("[object Object] (see error.payload)"), { payload: { input: budget.input, spent: zero, workUnitsSpent: 0n, failure } }); };
 const answered = reactor.poll;
 reactor.poll = async () => { if (globalThis.__thrownTurn) throw turnFailure(); return answered(); };
 `));
@@ -288,6 +288,17 @@ reactor.poll = async () => { if (globalThis.__thrownTurn) throw turnFailure(); r
     (globalThis as Record<string, unknown>).__thrownTurn = false;
     await expect(fatal.stepJob!(7n, { fuel: 1n, deadlineMs: 5 })).rejects.toThrow(law.turnFailure.laterCallRejects);
     expect(held).toHaveLength(1);
+    const semanticHeld: unknown[] = [];
+    const semantic = await open("semantic-refusal", semanticHeld);
+    (globalThis as Record<string, unknown>).__thrownTurn = "semantic";
+    await expect(semantic.poll!([], undefined, undefined, SHAPE)).rejects.toThrow("original-turn.native-return-refused: semantic");
+    expect(semanticHeld).toHaveLength(0);
+    const oracle = await witOracle();
+    const beforeClose = calls.length;
+    expect(await semantic.closeOriginal!()).toEqual({ operation: admission.operation, generation: admission.generation, sourceClosed: true });
+    const closure = calls.slice(beforeClose);
+    expect(closure.map(([owner, call]) => owner + "." + call)).toEqual(sequence(["reactor.closeActorContext"]));
+    for (const call of closure) conformsCall(oracle, call);
   } finally {
     delete (globalThis as Record<string, unknown>).__witCalls;
     delete (globalThis as Record<string, unknown>).__thrownTurn;

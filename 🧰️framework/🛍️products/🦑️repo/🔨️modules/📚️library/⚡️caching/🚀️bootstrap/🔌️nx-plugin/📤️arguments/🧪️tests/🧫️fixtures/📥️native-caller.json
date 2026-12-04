@@ -284,5 +284,53 @@
     "maximumElapsedMilliseconds": 10000,
     "parentOwner": "original-native-owner-handoff",
     "staleMode": "foreign"
-  }
+  },
+  "originalRootCases": [
+    {
+      "id": "issued-inside-a-command-snapshot",
+      "root": "/lane",
+      "receipt": {
+        "liveRoot": "/live",
+        "snapshotRoot": "/lane"
+      },
+      "originalRoot": "/live",
+      "same": {
+        "/live": true,
+        "/lane": true,
+        "/other": false,
+        "/live/a": false,
+        "/lane/a": false,
+        "/lane-other": false,
+        "/": false
+      }
+    },
+    {
+      "id": "issued-live",
+      "root": "/live",
+      "receipt": null,
+      "originalRoot": null,
+      "same": {
+        "/live": true,
+        "/lane": false,
+        "/other": false,
+        "/live/a": false,
+        "/live-other": false,
+        "/": false
+      }
+    },
+    {
+      "id": "issued-live-beside-a-foreign-receipt",
+      "root": "/live",
+      "receipt": {
+        "liveRoot": "/foreign",
+        "snapshotRoot": "/foreign-lane"
+      },
+      "originalRoot": null,
+      "same": {
+        "/live": true,
+        "/foreign": false,
+        "/foreign-lane": false
+      }
+    }
+  ]
 }

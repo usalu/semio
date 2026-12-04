@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "C and C++ Unit Action",
+  "definitions": {
+    "Path": {"type":"string","minLength":1,"maxLength":256},
+    "Argument": {"type":"string","minLength":1,"maxLength":4096},
+    "Arguments": {"type":"array","maxItems":2048,"items":{"$ref":"#/definitions/Argument"}},
+    "Paths": {"type":"array","maxItems":4096,"items":{"$ref":"#/definitions/Path"}},
+    "Driver": {"enum":["cc","gcc","clang","c++","g++","clang++"]},
+    "Plan": {
+      "type":"object","additionalProperties":false,
+      "required":["kind","compiler","cCompiler","sources","flags","defines","includeDirectories","publicIncludeDirectories","dependencyIncludeDirectories","dependencySources"],
+      "properties":{
+        "kind":{"enum":["static","shared","executable","object","interface"]},
+        "compiler":{"$ref":"#/definitions/Driver"},"cCompiler":{"$ref":"#/definitions/Driver"},
+        "sources":{"type":"array","maxItems":4096,"items":{"type":"object","additionalProperties":false,"required":["path","language"],"properties":{"path":{"$ref":"#/definitions/Path"},"language":{"enum":["c","c++","objc","objc++"]}}}},
+        "flags":{"$ref":"#/definitions/Arguments"},"defines":{"$ref":"#/definitions/Arguments"},
+        "includeDirectories":{"$ref":"#/definitions/Paths"},"publicIncludeDirectories":{"$ref":"#/definitions/Paths"},
+        "dependencyIncludeDirectories":{"$ref":"#/definitions/Paths"},"dependencySources":{"$ref":"#/definitions/Paths"}
+      }
+    },
+    "Artifact": {
+      "type":"object","additionalProperties":false,"required":["headers","includeDirectories"],
+      "properties":{
+        "headers":{"type":"object","maxProperties":4096,"propertyNames":{"$ref":"#/definitions/Path"},"additionalProperties":{"type":"string"}},
+        "includeDirectories":{"$ref":"#/definitions/Paths"}
+      }
+    }
+  }
+}

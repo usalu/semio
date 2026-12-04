@@ -1,0 +1,12 @@
+{
+  "entry": "own🎫️",
+  "recipe": {"kind":"source","name":"é"},
+  "value": ["{workspaceRoot}/a","{workspaceRoot}/文"],
+  "rows": [{"kind":"exists","path":"/tree/🙂","fact":true}],
+  "layers": [
+    [{"kind":"exists","path":"/tree/a","fact":true}],
+    [{"kind":"readdirNames","path":"/tree","fact":["a","é","文","🙂"]}],
+    [{"kind":"exists","path":"/tree/a","fact":true}]
+  ],
+  "sidecar": {"facts":[null,null,null]}
+}

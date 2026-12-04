@@ -56,7 +56,7 @@ fn async_actor_poll_awaits_exchange_and_render_work() {
     let source = turn_source();
     let start = source.find("pub async fn poll_kernel<").expect("native kernel poll");
     let end = source[start..].find("}\n").map(|offset| start + offset).expect("poll implementation boundary");
-    assert!(source[start..end].contains("poll_kernel_output(runtime, events, command_page, cold_pair_page, budget, |_| Ok(()), |result, ()| result, identity,cx).await"), "the poll entry awaits the paid turn");
+    assert!(source[start..end].contains("poll_kernel_output(runtime, state, events, command_page, cold_pair_page, budget, |_| Ok(()), |result, ()| result, identity,cx).await"), "the poll entry awaits the paid turn with its retained state");
     let (exchanges, awaited_exchanges) = call_sites(&source, "plugin_exchange_turn(");
     assert!(exchanges >= 2 && exchanges == awaited_exchanges, "every command exchange of the turn is awaited: {awaited_exchanges}/{exchanges}");
     let (renders, awaited_renders) = call_sites(&source, "plugin_render_surface(");

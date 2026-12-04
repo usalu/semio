@@ -535,6 +535,13 @@
     ]
    },
    {
+    "path": "compose/🖥️app",
+    "files": [
+     "compose/🖥️app/ignored/💀️dead.ts",
+     "compose/🖥️app/🧩️widget.ts"
+    ]
+   },
+   {
     "path": "compose/📚️core/",
     "files": [
      "compose/📚️core/generated/🤖️gen.ts",

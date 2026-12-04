@@ -10,7 +10,7 @@ description = "Schema-only Stdio artifact catalog commitment for consumers"
 role = "library"
 
 [package.metadata.semio.preparation]
-script = "../../../../../📦️packages/🦀️rust/📜️script.ts"
+script = "../../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
 command = ["composition", "prepare-catalog-definition"]
 
 [lints]

@@ -1,0 +1,10 @@
+{
+  "activeAfterSuccess": {
+    "cause": "memory",
+    "scope": "class",
+    "secondsLeft": 20,
+    "streak": 0,
+    "peakMegabytes": 3000
+  },
+  "invalidStreak": -1
+}

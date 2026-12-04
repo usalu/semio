@@ -173,6 +173,24 @@ async fn no_codec_call_is_served_from_a_row_its_component_has_not_answered() {
     assert!(served.guest.genesis("document-1", &control.context()).await.is_ok());
 }
 
+/// 🧊️ A verified real guest remains the same resident parent across repeated codec calls.
+#[tokio::test]
+async fn verified_guest_codec_calls_reuse_the_resident_compiled_parent() {
+    let control = TestControl::new();
+    let mut fixture = prepared_fixture();
+    install_owned_guest(&mut fixture, OwnedTestHash::Answers([0x11; 32]));
+    let catalog = load_fixture(&fixture, &[], &control.context()).await.unwrap();
+    let owner = catalog.codecs.iter().find(|codec| codec.identity.artifact_schema == fixture.schema).unwrap();
+    let first = owner.guest.genesis("document-1", &control.context()).await.unwrap();
+    let second = owner.guest.genesis("document-2", &control.context()).await.unwrap();
+    assert_eq!((first.pack, first.spr), (second.pack, second.spr));
+    let state = catalog.guest_residency();
+    assert_eq!(state.compiles, 1);
+    assert_eq!(state.resident_guests, 1);
+    assert!(state.hits >= 2);
+    assert_eq!(catalog.load_progress().rows_verified, 1);
+}
+
 /// 🧬️ LAW (ticket 26/09/23, H12): a guest `codec` call answers through its owner's codec table and constructs no app,
 /// and those answers equal the independently linked native codecs of the plugins this hub links an assembly of — gis
 /// and vcs (puzzle's own law covers a third): the same pack-schema hash, the NATIVE codec decodes the table's genesis

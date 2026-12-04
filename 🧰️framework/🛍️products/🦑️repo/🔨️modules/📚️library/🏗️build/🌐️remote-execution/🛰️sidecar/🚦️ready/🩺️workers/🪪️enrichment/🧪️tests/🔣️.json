@@ -1,0 +1,34 @@
+{
+  "nowMs": 2000000000,
+  "disk": {
+    "atMs": 1999880000,
+    "volume": {"freeBytes": 10737418240, "totalBytes": 107374182400},
+    "partitions": [
+      {"name":"root/main","allocatedBytes":4000,"top":[{"path":"fixed.one","allocatedBytes":1000},{"path":"tickets/🗑️generated","allocatedBytes":2000}]},
+      {"name":"images","allocatedBytes":6000,"top":[{"path":"fixed.two","allocatedBytes":3000},{"path":"tickets/🗑generated","allocatedBytes":4000}]}
+    ]
+  },
+  "mapping": {
+    "sources": {"owners":{"taken":3,"presence":{"mappingQueue":{
+      "waiting":[{"step":"grant","waitedMilliseconds":999},{"step":"slot","waitedMilliseconds":4559}],
+      "head":{"holderKind":"shared","holderPid":41,"holderCommand":"source worker","holderSeconds":3,"queued":4},
+      "granted":{"shared":{"count":5,"waitedMilliseconds":12770,"maximumMilliseconds":5030}},
+      "exclusiveHeld":{"waitedMilliseconds":3900}
+    }}}}
+  },
+  "collection": {
+    "result": {"version":1,"kind":"collect-result","id":"abc123xyz987","requester":"g1-m09","origin":"g1-m01","state":"done","dryRun":true,"startedAtMs":1999876000,"updatedAtMs":1999877000,"finishedAtMs":1999877000,"bytes":7000,"progress":{"done":1,"total":1,"current":null},"classes":[]},
+    "signature": "fixture-shaped-signature"
+  },
+  "expected": {
+    "g1-m01": {
+      "access": "waiting-for-consent",
+      "collect": {"id":"abc123xyz987","ageSeconds":123,"state":"done","bytes":7000,"dryRun":true},
+      "disk": {"ageSeconds":120,"freeBytes":10737418240,"totalBytes":107374182400,"imagesBytes":4000,"ticketOutputBytes":2000,"largest":{"name":"images","bytes":6000}},
+      "mapping": {"taken":3,"waiting":2,"step":"slot","longestWaitedSeconds":4,"holderKind":"shared","holderPid":41,"holderCommand":"source worker","holderSeconds":3,"queued":4,"sharedGrants":5,"sharedWaitedSeconds":12,"sharedLongestSeconds":5,"exclusiveHeldSeconds":3,"ageSeconds":1},
+      "hostName": {"state":"duplicate","label":"worker","others":["g1-server"]}
+    },
+    "g1-m02": {"hostName":{"state":"named-as","label":"semio-g1-m01","others":["g1-m01"]}},
+    "g1-m03": {"hostName":{"state":"unknown","label":null,"others":[]},"collect":{"id":"abc123xyz987","ageSeconds":129,"state":"running","bytes":0,"dryRun":true}}
+  }
+}

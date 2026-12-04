@@ -6,13 +6,14 @@
 use crate::standards::v_ecma_376::subsets::transitional::io;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::transitional::modes::edit;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::transitional::modes::edit::windows::main;
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::edit_rules;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::edit_rules;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{cell_address::xlsx_cell_address, set_cell};
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::STDIO_XLSX_DOCUMENT_SCHEMA;
 use semio_framework_2d_compute::EngineHandles;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::{admit_xlsx_document_store_owners, xlsx_document_store_owners_demand};
 use semio_plugin::ArtifactEditor;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
@@ -72,7 +73,7 @@ impl ArtifactEditor for XlsxTransitionalEditor {
     }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
-        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+        xlsx_document_store_owners_demand()
     }
 
     fn build_document_store_owners(
@@ -81,10 +82,7 @@ impl ArtifactEditor for XlsxTransitionalEditor {
         (store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress),
         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>,
     >> {
-        Some(semio_plugin::cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
-            owners.operation_wire = XlsxMutation::install_original_history_wire(owners.operation_wire);
-            (owners, progress)
-        }))
+        Some(admit_xlsx_document_store_owners(grant))
     }
 
     /// 📂️ Opening a natural file or a document pack is the whole-document LOAD (genesis path), never a history mutation.
@@ -261,6 +259,8 @@ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
         };
         xlsx_set_cell_emit(snapshot, command, None)
     },
+    encoded_size: semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_native_edit_encoded_size,
+    work_items: semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_native_edit_work_items,
 }
 //#endregion 🔖️Editor
 

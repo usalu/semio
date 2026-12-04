@@ -19,17 +19,18 @@ fn turn<T>(
 #[test]
 fn original_window_authority_capture_preserves_native_read_and_cancels_partial_addresses(){
  type O=crate::original_genesis_tests::Owner;let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:16*1024*1024,maximum_release_bytes:16*1024*1024,maximum_depth:4096};
- for cut in [0,1,3,10,100,usize::MAX]{let mut caller=OriginalJobFixtureCaller::admit(OperationId(219),Generation(9),RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,..grant},default_now_us,u64::MAX,1<<28);
+ for explicit in [false,true] { for cut in [0,1,3,10,100,usize::MAX]{let mut caller=OriginalJobFixtureCaller::admit(OperationId(219),Generation(9),RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<28,maximum_release_bytes:1<<28,..grant},default_now_us,u64::MAX,1<<28);
  caller.retain_dispatch().unwrap();
  let mut decoder=caller.admitted_decoder();
- let mut registry=WindowConfigOwnerRegistry::new(protocol::ActorId("capture".into()));registry.register::<O>().unwrap();let window="Ω".repeat(137);let mut view=semio_framework::ViewModel::new(semio_framework::Locale::En,semio_framework::Terminology::Native);view.window_id=Some(window.clone());view.window_instances=vec![semio_framework::ViewWindowInstance{id:window,window_kind_id:O::WINDOW_KIND_ID.into()}];
+ let mut registry=WindowConfigOwnerRegistry::new(protocol::ActorId("capture".into()));registry.register::<O>().unwrap();let window="Ω".repeat(137);let mut view=semio_framework::ViewModel::new(semio_framework::Locale::En,semio_framework::Terminology::Native);view.window_id=Some(window.clone());view.window_instances=vec![semio_framework::ViewWindowInstance{id:window,window_kind_id:O::WINDOW_KIND_ID.into()}];if explicit { view.window_instances.push(semio_framework::ViewWindowInstance{id:"outliner".into(),window_kind_id:"outliner-kind".into()});view.window_id=Some("outliner".into()); }
  for index in 0..262144{if turn(&mut caller,&mut decoder,grant,|cx|registry.ensure_for_view(Some(&view),cx)){break}assert!(index<262143,"native Window partition did not initialize");}
- let mut source=None;turn(&mut caller,&mut decoder,grant,|cx|OriginalWindowConfigCapture::admit(cx,&mut source));let mut ready=false;for index in 0..262144{if index==cut{caller.cancel().cancel_now();break}ready=turn(&mut caller,&mut decoder,grant,|cx|source.as_mut().unwrap().advance(&mut registry,Some(&view),cx));if ready{break}assert!(index<262143,"native Window capture stalled");}
+ let mut source=None;turn(&mut caller,&mut decoder,grant,|cx|OriginalWindowConfigCapture::admit(cx,&mut source));let mut ready=false;for index in 0..262144{if index==cut{caller.cancel().cancel_now();break}ready=turn(&mut caller,&mut decoder,grant,|cx|source.as_mut().unwrap().advance_target(&mut registry,Some(&view),if explicit { Some((view.window_instances[0].id.as_str(), O::WINDOW_KIND_ID)) } else { None },cx));if ready{break}assert!(index<262143,"native Window capture stalled");}
  if ready {
      let mut authority = None;
      turn(&mut caller, &mut decoder, grant, |cx| source.as_mut().unwrap().take_into(&mut authority, cx));
      let authority = authority.unwrap();
-     assert_eq!(authority.window_id, view.window_id.as_deref().unwrap());
+     assert_eq!(authority.window_id, view.window_instances[0].id);
+     if explicit { assert_eq!(view.window_id.as_deref(), Some("outliner")); }
      assert_eq!(authority.window_kind_id, O::WINDOW_KIND_ID);
      assert_eq!(authority.snapshot.get::<O>().unwrap(), &crate::original_genesis_tests::State::default());
      let mut close = semio_framework_value::retained_clone::RetainedCloneClose::default();
@@ -62,7 +63,7 @@ fn original_window_authority_capture_preserves_native_read_and_cancels_partial_a
  }
  assert!(decoder.terminal_is_empty(), "capture fixture decoder did not close");
  caller.retire(grant);
- }
+ } }
 }
 
 /// 🪺️ Every mounted Window of the roster owns its config partition without being addressed, so a background render and a mounted reader of an untouched Window resolve its authority.

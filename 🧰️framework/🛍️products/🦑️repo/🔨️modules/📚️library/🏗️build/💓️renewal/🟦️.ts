@@ -1,4 +1,5 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 💓️ The declared defaults of a renewed link: silence limit, reconnects, pause and hard deadline. See `./🧬️schema/🔣️.json`. */
 export const RENEWAL_DEFAULTS_V1=Object.freeze({...schema.definitions.Defaults.const});
@@ -34,7 +35,7 @@ const retryableV1=(error:unknown):boolean=>(error as {lost?:boolean}|undefined)?
 export async function renewedLinkV1<T>(link:RenewalLinkV1,run:(attempt:RenewalAttemptV1)=>Promise<T>,options:Readonly<{signal?:AbortSignal;say?:(line:string)=>void;sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>;now?:()=>number;retryable?:(error:unknown)=>boolean}>={}):Promise<T>{
  const silence=link.silenceMilliseconds??RENEWAL_DEFAULTS_V1.silenceMilliseconds,maximum=link.maximumAttempts??RENEWAL_DEFAULTS_V1.maximumAttempts,initial=link.backoffInitialMilliseconds??RENEWAL_DEFAULTS_V1.backoffInitialMilliseconds,ceiling=link.backoffMaximumMilliseconds??RENEWAL_DEFAULTS_V1.backoffMaximumMilliseconds,limit=link.deadlineMilliseconds??RENEWAL_DEFAULTS_V1.deadlineMilliseconds;
  const now=options.now??Date.now,say=options.say??(()=>undefined),retryable=options.retryable??retryableV1,started=now();
- const sleep=options.sleep??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const sleep=options.sleep??sleepUnlessAborted;
  const whole=new AbortController(),stopWhole=():void=>whole.abort(options.signal?.reason??new Error("aborted")),deadline=setTimeout(()=>whole.abort(new RenewalFailedErrorV1(link.name,"deadline",attempts,Math.max(1,Math.round((now()-started)/1000)))),limit);
  let attempts=0,resume:unknown,lastReason:"silent"|"lost"="lost",last:unknown;
  if(options.signal?.aborted)stopWhole();else options.signal?.addEventListener("abort",stopWhole,{once:true});

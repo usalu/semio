@@ -1,0 +1,23 @@
+[
+  {
+    "name": "equal rebuild",
+    "rebuild": true,
+    "from": 1536,
+    "to": 1536,
+    "message": "rebooking"
+  },
+  {
+    "name": "growing rebuild",
+    "rebuild": true,
+    "from": 1536,
+    "to": 2048,
+    "message": "upgrading"
+  },
+  {
+    "name": "equal ordinary upgrade",
+    "rebuild": false,
+    "from": 1663,
+    "to": 1663,
+    "message": "rebooking"
+  }
+]

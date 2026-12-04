@@ -15,6 +15,7 @@ import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️c
 import {remoteExecutionCodegenThreadsV1} from "../👷️worker/🧵️codegen/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
 import {remoteExecutionDiskSlotsV1,remoteExecutionFreeBytesV1,type RemoteExecutionWorkerDiskV1} from "./💽️disk/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** ⏱️ How often a worker whose work volume holds fewer slots than it offers collects the finished action sandboxes of dead workers before it refuses for disk (at most once a minute, so a volume that is full of live work is not swept in a loop). */
 export const REMOTE_EXECUTION_COLLECT_INTERVAL_MILLISECONDS_V1=60000;
@@ -129,7 +130,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
    catch(error){
     if(options.retryWorkerSeconds===undefined||controller.signal.aborted){controller.abort();throw error;}
     why=remoteExecutionWorkerWhyOfMessageV1((error as Error).message);state={...state,state:"absent",running:0};
-    await new Promise<void>(done=>{const timer=setTimeout(done,options.retryWorkerSeconds!*1000);controller.signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
+    await sleepUnlessAborted(options.retryWorkerSeconds!*1000,controller.signal);
     if(controller.signal.aborted)return;
    }
   }

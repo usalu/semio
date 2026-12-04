@@ -645,6 +645,166 @@
     "admit": false,
     "reason": "available"
    }
+  },
+  {
+   "id": "strict-native-link-never-forced-without-room",
+   "input": {
+    "predictedBytes": 8589934592,
+    "availableBytes": 6442450944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "strict-native-link-unknown-room",
+   "input": {
+    "predictedBytes": 8589934592,
+    "availableBytes": null,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "strict-native-link-fits",
+   "input": {
+    "predictedBytes": 1073741824,
+    "availableBytes": 6442450944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": true,
+    "reason": "fits"
+   }
+  },
+  {
+   "id": "strict-native-link-danger",
+   "input": {
+    "predictedBytes": 1073741824,
+    "availableBytes": 6442450944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "danger",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "strictPhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "strict-vetoes-inconsistent-grant-and-requires-measurement",
+   "input": {
+    "predictedBytes": 8589934592,
+    "availableBytes": null,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": false,
+    "strictPhysicalRoom": true,
+    "forced": true,
+    "granted": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "strict-vetoes-grant-in-danger",
+   "input": {
+    "predictedBytes": 8589934592,
+    "availableBytes": null,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 1000000000,
+    "wardenLevel": "danger",
+    "cancelled": false,
+    "requirePhysicalRoom": false,
+    "strictPhysicalRoom": true,
+    "forced": true,
+    "granted": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "warden"
+   }
+  },
+  {
+   "id": "door-holder-waits-while-the-free-memory-is-below-its-estimate (2026-11-26 hub note component, 5700 MB free of 6144 MB)",
+   "input": {
+    "predictedBytes": 6442450944,
+    "availableBytes": 5976850432,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 2707000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": false,
+    "reason": "available"
+   }
+  },
+  {
+   "id": "door-holder-runs-alone-when-the-free-memory-equals-its-estimate",
+   "input": {
+    "predictedBytes": 6442450944,
+    "availableBytes": 6442450944,
+    "totalBytes": 17179869184,
+    "runningUnrealizedBytes": 0,
+    "runningUnits": 0,
+    "waitedMilliseconds": 2707000,
+    "wardenLevel": "calm",
+    "cancelled": false,
+    "requirePhysicalRoom": true,
+    "forced": true
+   },
+   "expected": {
+    "admit": true,
+    "reason": "waited-out"
+   }
   }
  ]
 }

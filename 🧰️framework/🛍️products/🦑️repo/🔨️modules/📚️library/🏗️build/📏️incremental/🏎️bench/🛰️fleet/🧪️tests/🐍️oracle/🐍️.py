@@ -22,8 +22,9 @@ def memory(case):
     return {"value":reserved,"breaches":out}
 
 def disk(case):
-    total=sum(case["born"]);out=[]
-    for b in case["born"]:
+    total=sum(min(i["capacityBytes"], i["allocatedBytes"] + 4*2**30) for i in case["images"]);out=[]
+    for image in case["images"]:
+        b=image["capacityBytes"]
         if b%case["mebibyte"]!=0: out.append("image of %d bytes is not a whole number of mebibytes"%b)
     if total*100>case["freeBytes"]*case["sharePercent"]: out.append("images of %d bytes exceed %d %% of %d free bytes"%(total,case["sharePercent"],case["freeBytes"]))
     return {"value":total,"breaches":out}

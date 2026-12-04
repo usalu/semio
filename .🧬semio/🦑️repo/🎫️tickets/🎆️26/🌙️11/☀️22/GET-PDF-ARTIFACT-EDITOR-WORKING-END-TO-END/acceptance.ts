@@ -1,5 +1,6 @@
 import { python } from "./command-python.ts";
 import { officialHost, officialReceiptsComplete } from "./acceptance-host.mjs";
+import { nativeGatePassed } from "./acceptance-native.mjs";
 import { productFingerprint } from "./browser-fingerprint.ts";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -25,7 +26,7 @@ const generated = await mkdtemp(join(outputRoot, "a-"));
 const fixtures = join(generated, "f");
 const hostState = join(root, ".cache/b/p/m", `pdf-${basename(generated)}`);
 const browserModules = join(root, ".cache/b/p/m/browser/prototype/modules/📘️stdio-pdf");
-const pdfCargo = ["repo", "capacity", "run", "--memory=3072", "--cpu=1", "--", "repo", "cargo", "--store=shared", "--configuration=prototype", "--parallelism=1", "--", "test", "--manifest-path", "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml"];
+const pdfCargo = ["repo", "cargo", "--store=shared", "--configuration=prototype", "--parallelism=1", "--", "test", "--manifest-path", "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml"];
 const committed = join(root, "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/🔣️.json");
 /** 🛡️ Every suite runs under a machine-wide capacity grant: the host warden SIGKILLs a headless-browser tree that holds no grant (the cause of every "Target page, context or browser has been closed"). */
 const suiteGrant = ["repo", "capacity", "run", "--memory=2048", "--"];
@@ -116,25 +117,28 @@ let componentReceipt: unknown;
 try {
   if (stages.includes("gates")) {
     await run("gates", "acceptance-matrix-contract", ["repo", "tools", "exec", "--light", "node", "--", "--test", join(here, "acceptance-coverage.test.mjs")]);
+    const proofTests = ["worker-core-network.test.ts", "worker-cdp.test.ts", "proof-receipt.test.ts", "retirement-proof.test.ts", "acceptance-native.test.ts"];
+    await run("gates", "browser-proof-contract", ["repo", "tools", "exec", "--light", "bun", "--", "test", ...proofTests.map(file => join(here, file))]);
     for (const target of ["check", "build", "test"]) await run("gates", `repo-stdio-pdf-${target}`, ["repo", "--tool=semio", "--workers=off", "run", `@semio-tech/stdio-pdf:${target}`, "--lang=en", "--parallel=1"]);
     await run("gates", "typecheck-harness", ["repo", "capacity", "run", "--memory=3584", "--", process.execPath, join(here, "typecheck-pdf-harness.ts"), ...["acceptance.ts", "journey-kit.ts", ...suites.map(suite => suite.source), "serve-pdf-native.ts", "probe-connected-pdf-peers.ts", "probe-pdf-live-export.ts", "run-connected-pdf-native.ts", "connected-pdf-owner.ts"].map(file => join(here, file))]);
     const nativeGate = "cargo-pdf-native";
+    const contractGate = "cargo-stdio-contract-editing-details";
     const anchorPdfs = join(generated, "anchor-pdfs");
     await mkdir(anchorPdfs);
     const packages = ["pdf17-registered-edit-tests", "pdf17-media-in-tests", ...rust].map(crate => `semio-s-artifact-stdio-pdf-${crate}`);
-    packages.push("semio-s-artifact-stdio-contract-editing-details");
-    await run("gates", nativeGate, [...pdfCargo, ...packages.flatMap(crate => ["-p", crate]), "--no-fail-fast"],
-      { SEMIO_PDF_CLIPBOARD_ANCHOR_DIR: anchorPdfs, RUST_MIN_STACK: String(64 << 20), RUST_TEST_THREADS: "1" });
-    const nativeTests = await readFile(join(generated, `${nativeGate}.log`), "utf8");
-    const passed = (test: string) => nativeTests.split("\n").some(line => line.includes(test) && /\.\.\. ok\s*$/u.test(line));
+    const nativeEnv = { SEMIO_PDF_CLIPBOARD_ANCHOR_DIR: anchorPdfs, RUST_MIN_STACK: String(64 << 20), RUST_TEST_THREADS: "1" };
+    await run("gates", nativeGate, [...pdfCargo, ...packages.flatMap(crate => ["-p", crate]), "--no-fail-fast"], nativeEnv);
+    await run("gates", contractGate, [...pdfCargo.slice(0, -1), "✏️s/🔌️plugins/🗄️stdio/Cargo.toml", "-p", "semio-s-artifact-stdio-contract-editing-details", "--no-fail-fast"], nativeEnv);
+    const nativeLogs = { pdf: await readFile(join(generated, `${nativeGate}.log`), "utf8"), contract: await readFile(join(generated, `${contractGate}.log`), "utf8") };
+    const passed = (test: string) => nativeGatePassed(nativeLogs, "pdf", test);
     for (const [test, step] of [
       ["registered_pdf_draft_publishes_once_refuses_stale_and_undoes_redoes", "revision-guarded page draft applies, undoes, redoes and refuses stale input"],
       ["registered_pdf_png_picker_publishes_an_atomic_revision_guarded_image_edit", "PNG import publishes the RGB samples and soft mask atomically and rejects stale or reused picker input"],
-      ["root_add_section_uses_the_parent_window_path_for_all_seven_variants", "Details Add rows carry the exact typed insertion arguments"],
       ["details_root_add_window_is_served_for_the_real_edited_pdf", "the edited PDF serves the exact window of Details Add rows"],
     ] as const) {
       verdicts.push({ suite: "native", step, pass: passed(test) });
     }
+    verdicts.push({ suite: "native", step: "Details Add rows carry the exact typed insertion arguments", pass: nativeGatePassed(nativeLogs, "contract", "root_add_section_uses_the_parent_window_path_for_all_seven_variants") });
     const anchors = passed("clipboard_places_multiple_rectangles_at_each_anchor")
       && await run("gates", "clipboard-anchor-oracle", [...python, join(here, "oracle-content.py"), "clipboard-anchors", anchorPdfs]) === 0;
     verdicts.push({ suite: "native", step: "all seven Paste anchors translate a two-object selection and agree with both PDF readers", pass: anchors });

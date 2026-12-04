@@ -1,0 +1,36 @@
+[
+  {
+    "name": "same-held-selection",
+    "valid": true
+  },
+  {
+    "name": "missing-evidence",
+    "omitEvidence": true,
+    "valid": false
+  },
+  {
+    "name": "different-selected-source",
+    "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "valid": false
+  },
+  {
+    "name": "different-host",
+    "platform": "darwin",
+    "valid": false
+  },
+  {
+    "name": "different-arch",
+    "arch": "arm64",
+    "valid": false
+  },
+  {
+    "name": "missing-worker-signature",
+    "omitSignature": true,
+    "valid": false
+  },
+  {
+    "name": "invalid-terminal",
+    "snapshotDigest": "live",
+    "valid": false
+  }
+]

@@ -1,0 +1,25 @@
+# Portable Unit Remote Read Audit
+
+The Cargo wrapper's portable fleet cache is independent of remote-execution worker eligibility. Its launch resolver at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts:95–104 uses explicit environment fields first, then the locally copied fleet facts through resolveRemoteCacheV1; it does not refresh those facts over the network. SEMIO_UNIT_CACHE_REMOTE=off suppresses the tier, while the local wrapper and local lane remain. Merely unsetting SEMIO_REMOTE_CACHE_ENDPOINT can be insufficient because local facts may supply it.
+
+For a later authorized invocation only, enable the unit tier by removing its off switch and explicitly set SEMIO_REMOTE_CACHE_ACCESS=read-only and SEMIO_REMOTE_CACHE_UPLOAD=false. The client readFleetSettingsV1 at unit-cache/🛰️fleet/📡️client/🟦️.ts:29–34 retains endpoint-based reads; its upload flag is false unless access is read-write and upload is allowed, and claimsUsable is gated on upload (:125). An eligible unit can use GET/HEAD action and blob lookups; it still needs compatible compiler/platform/source keys and intact blobs. SEMIO_OFFLOAD=never remains the separate switch for local-only compiler execution. Read-only describes artifact uploads and claims; the client may maintain local availability/breaker records.
+
+A sanitized invocation of the resolver in this audit process, not the current Hub, reported a configured endpoint and instance, read-write/upload enabled, token present and signed transport disabled; it printed no credential or endpoint and made no network request. This proves configuration only. No current actual authenticated unit GET or cache hit was observed, so native remote-read readiness and compatible content are unverified. A future remote-cache status probe can test its configured protocol endpoint, but may transmit the configured credentials and should only be used within the appropriate authorized scope; even a green generic protocol status does not establish a matching portable native unit. A successful owned compatible unit-cache fleet hit is stronger evidence.
+
+repo fleet status --section=cas reported the local host content store's size and free space, not remote Cargo unit readiness. repo fleet status --section=offload reports worker/offload and spool counters, not a successful cache GET. repo remote-cache status describes and probes the Nx/Bazel remote cache protocol, distinct from proof of this Cargo unit tier's actual key and payload. The earlier Hub unit-wait audit documented multi-minute infrastructure fallback, so a future read-only experiment should use the existing bounded timeout/retry controls and monitor actual outcomes; the one-second timeout does not bound blob transfers. No credentials were sent, no server or build started and no current process was changed.
+
+## Existing bounded probe and actual-hit distinction
+
+When separately authorized to contact the configured endpoint, repo remote-cache status --lang=en uses the resolved per-request timeout and GETs both configured protocol probe paths; its status reports reachable and marks HTTP 200 or 404 as authorized (🌐️remote-cache/⌨️command/🟦️.ts:168–177,204–226). A 404 is an authorized protocol miss, not a Rust hit. The status command also resolves authorized fleet facts and can refresh/register machine identity; it may send a token or signature and is not a purely local operation. Its result hides token values, but endpoint and other configuration are reported. This audit did not execute it.
+
+No existing supported no-build CLI was found that validates a particular portable Rust unit key plus every output blob remotely. The rustc wrapper's --semio-unit-cache stats/churn operator commands summarize historical local lookup outcomes rather than perform a current native-unit check (unit-cache/📜️script.ts:461–472). A recorded fleet-hit for the same host/key is retrospective evidence, not live reachability. Therefore a protocol status and a recorded actual unit hit must be assessed separately; future build evidence is needed to verify current matching unit restore.
+
+## Local historical evidence
+
+A read-only parse of the two retained local lookup logs at .cache/b/r/m/u/y/lookups.jsonl and lookups.1.jsonl found 3120 misses, 2153 local-hit and zero fleet-hit rows. These files rotate at the configured size; this is a retained window, not a lifetime count or proof of current endpoint failure. The active Hub has the remote unit tier disabled. No secret values were read or printed in this aggregate and no network request was made.
+
+The existing repo-mediated broader historical operator, not run during the active build because it scans every per-lane event file, is:
+
+    repo tools exec --light bun -- './🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts' --semio-unit-cache stats --root '.cache/b/r/m/u'
+
+Its lookup outcome totals are historical; they do not prove present server health or matching unit availability. The narrower two-file observation above is bounded by the lookup rotation policy and avoids scanning all lane event history.

@@ -1,0 +1,90 @@
+[
+  {
+    "id": "verified",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": true,
+    "resource": true,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": true
+  },
+  {
+    "id": "no-cancel",
+    "cancelled": false,
+    "completed": true,
+    "negativeExit": true,
+    "resource": true,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "no-complete",
+    "cancelled": true,
+    "completed": false,
+    "negativeExit": true,
+    "resource": true,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "successful-terminal",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": false,
+    "resource": true,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "no-resource-proof",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": true,
+    "resource": false,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "live-owner",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": true,
+    "resource": true,
+    "retired": false,
+    "priorityDone": true,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "priority-live",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": true,
+    "resource": true,
+    "retired": true,
+    "priorityDone": false,
+    "receiptAbsent": true,
+    "accepted": false
+  },
+  {
+    "id": "existing-receipt",
+    "cancelled": true,
+    "completed": true,
+    "negativeExit": true,
+    "resource": true,
+    "retired": true,
+    "priorityDone": true,
+    "receiptAbsent": false,
+    "accepted": false
+  }
+]

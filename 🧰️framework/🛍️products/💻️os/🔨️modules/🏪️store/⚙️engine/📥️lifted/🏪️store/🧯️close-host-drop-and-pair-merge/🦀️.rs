@@ -10,6 +10,7 @@ where
     Mutation: semio_os_spr::StoreMutationFor<P>,
 {
     fn close_host_member_inbox_capacity(&self) -> usize { self.wire.member_inbox.capacity() }
+    fn close_host_member_inbound_active(&self) -> bool { self.wire.member_inbound.is_some() }
     fn close_host_backbone_attached(&self) -> bool { self.wire.backbone.is_some()||!self.wire.original_outbox.terminal_is_empty() }
     fn close_host_prefix_ring_is_empty(&self) -> bool { self.live.prefix_ring.is_empty() }
     fn close_host_snapshot_read_leases(&self) -> &SnapshotReadLeaseRegistryOwner { &self.owners.snapshot_read_leases }
@@ -59,7 +60,7 @@ where
 {
     pub(super) fn resident_backings_terminal_is_empty(&self) -> bool {
         let (report_messages, report_outbound, report_edit_ids) = self.replay.pending_report.resident_backings();
-        self.log.dag.backing_is_empty() && self.log.applied_edit_ids.capacity() == 0 && self.log.redo_edit_ids.capacity() == 0 && self.cursor.revision_accumulator.applied.capacity() == 0 && self.cursor.revision_accumulator.redo.capacity() == 0 && self.owners.displaced_retirements.owners.capacity() == 0 && self.live.prefix_ring.capacity() == 0 && self.wire.member_inbox.capacity() == 0 && report_messages.capacity() == 0 && report_outbound.capacity() == 0 && report_edit_ids.is_none_or(|ids| ids.capacity() == 0) && self.owners.snapshot_read_leases.empty_backing_demands().is_ok_and(|demand| demand.release_bytes == 0)
+        self.log.dag.backing_is_empty() && self.log.applied_edit_ids.capacity() == 0 && self.log.redo_edit_ids.capacity() == 0 && self.cursor.revision_accumulator.applied.capacity() == 0 && self.cursor.revision_accumulator.redo.capacity() == 0 && self.owners.displaced_retirements.owners.capacity() == 0 && self.live.prefix_ring.capacity() == 0 && self.wire.member_inbox.capacity() == 0 && self.wire.member_inbound.is_none() && report_messages.capacity() == 0 && report_outbound.capacity() == 0 && report_edit_ids.is_none_or(|ids| ids.capacity() == 0) && self.owners.snapshot_read_leases.empty_backing_demands().is_ok_and(|demand| demand.release_bytes == 0)
     }
 }
 

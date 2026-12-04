@@ -26,6 +26,30 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn child_restore_projection(_snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         Err(plugin_sdk_fault("editor did not declare a loaded-parent child projection"))
     }
+    /// 📏️ Quotes the app-owned structural demand; no producer is available by default.
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🧺️ Selects one row in the caller's scoped frame; undeclared producers refuse.
+    fn child_restore_row_scoped<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a scoped child projection")), work: 0 }
+    }
+    /// 🧺️ Selects one row in the caller's paged frame; undeclared producers refuse.
+    fn child_restore_row_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a paged child projection")), work: 0 }
+    }
+    /// 📏️ Quotes the lifetime-free paged selector; undeclared producers refuse.
+    fn owned_child_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🧺️ Selects one typed row without retaining its snapshot borrow in the page owner.
+    fn child_restore_row_owned_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an owned paged child projection")), work: 0 }
+    }
+    /// 🎟️ Explicit Original-funded child projection; undeclared producers refuse.
+    fn child_restore_projection_paid<'a>(_snapshot: &'a Self::Snapshot, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        *_progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an Original child projection")), work: 0 }
+    }
     /// 🌱️ The editor's derivable-child genesis — see `ArtifactApp::genesis_child_pack`.
     fn genesis_child_pack(_snapshot: &Self::Snapshot, _slot: &str, _child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         Ok((|| None)())
@@ -122,8 +146,8 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     /// 🧲️ This editor's selection-row → entity-id map for a history edit's "Use selection" — forwarded verbatim to
     /// `ArtifactApp::selection_reference_id` by `EditorApp<Self>`, where the contract lives.
-    fn selection_reference_id(_kinds: &[String], row: &str) -> Option<String> {
-        Some(row.to_string())
+    fn selection_reference_id(_snapshot: &Self::Snapshot, _kinds: &[String], row: &str, _path: &str, _draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
+        Some((row.to_string(), None))
     }
     /// 🧭️ This editor's intent leaf kinds per tool — forwarded verbatim to `ArtifactApp::tool_intent_kinds` by
     /// `EditorApp<Self>`, where the contract lives (default: none, the first operation labels a transaction row).
@@ -140,6 +164,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
     }
     fn register_window_config_owners(_registry: &mut WindowConfigOwnerRegistry) -> Result<(), Fault> {
         Ok(())
+    }
+
+    /// 🎯️ Declares an exact attached config owner for a command verb.
+    fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Ok(None)
     }
 
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {

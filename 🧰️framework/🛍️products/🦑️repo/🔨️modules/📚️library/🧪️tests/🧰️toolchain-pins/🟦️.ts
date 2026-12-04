@@ -138,7 +138,10 @@ describe("Go", () => {
     const shell = read(`${bootstrap}/🐚️.sh`), windows = read(`${bootstrap}/🔵️.ps1`);
     expect({shell: shell.includes("ensure_go") || shell.includes("/semio/go/"), windows: windows.includes('-Tool "go"')}).toEqual({shell: false, windows: false});
     const launcher = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install", installers = {shell: read(`${launcher}/🐚️.sh`), windows: read(`${launcher}/🔵️.ps1`)};
-    expect({shell: [installers.shell.includes('{\\"tool\\":\\"go\\"'), installers.shell.includes("GOTOOLCHAIN=local"), installers.shell.includes("sha256_of"), installers.shell.includes(policy.go.version)], windows: [installers.windows.includes('$_.tool -eq "go"'), installers.windows.includes('GOTOOLCHAIN = "local"'), installers.windows.includes("Get-FileHash"), installers.windows.includes(policy.go.version)]}).toEqual({shell: [true, true, true, false], windows: [true, true, true, false]});
+    expect(installers.shell).toContain('"$here/../../🔩️native/🥾️bootstrap/🐚️.sh" launcher "$@"');
+    expect(installers.windows).toContain('& $bootstrap -Command launcher @PSBoundParameters');
+    const setup = json("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json");
+    expect(setup.tools.find((row:{id:string}) => row.id === "go").setup).toEqual({kind:"native",tool:"go"});
     expect(policy.go.version.startsWith(`${devcontainer.features["ghcr.io/devcontainers/features/go:1"]!.version}.`)).toBe(true);
     expect(policy.go.variables).toEqual({GOTOOLCHAIN: "local"});
     for (const path of ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🐹️go-plan/🟦️.ts", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts"]) expect({path, pinned: read(path).includes("pinnedGoEnvironmentV1")}).toEqual({path, pinned: true});

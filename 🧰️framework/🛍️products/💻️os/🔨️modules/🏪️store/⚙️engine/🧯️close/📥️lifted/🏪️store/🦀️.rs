@@ -207,6 +207,7 @@ where
                 && self.log.envelope.lanes.is_empty());
         let runtime_shell_is_empty = self.wire.backbone.is_none()
             && self.wire.member_inbox.capacity() == 0
+            && self.wire.member_inbound.is_none()
             && self.replay.pending_report.is_idle()
             && self.live.supersessions.is_empty()
             && self.live.prefix_ring.is_empty();

@@ -89,7 +89,7 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
     let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("pipes solves");
     let finished = oracle.assignments.len();
     assert!(finished > 2, "the fixture must leave room to collapse");
-    let mut job = Grid2dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let mut partials = Vec::new();
     for _ in 0..500_000 {
@@ -117,10 +117,23 @@ fn stepping_publishes_a_strictly_increasing_partial_before_the_finish() {
 }
 
 #[test]
+fn the_completion_effect_addresses_the_same_preview_instance() {
+    let source = pipes::document();
+    let commit = solve_with_clock(&source, semio_framework_job::logical_now_us).expect("pipes solves");
+    let effect = commit_effect(commit, [7; 32], "preview-1");
+    let semio_framework::kernel::Effect::DispatchAction { action, args: Some(args), .. } = effect else {
+        panic!("fill completion must dispatch an addressed action");
+    };
+    assert_eq!(action, COMMIT_FILL_ACTION_ID);
+    assert_eq!(args.get(TOOL_RUN_ARG_WINDOW_ID).and_then(semio_framework_value::DslValue::as_str), Some("preview-1"));
+    assert_eq!(args.get("windowKindId").and_then(semio_framework_value::DslValue::as_str), Some(crate::editor::grid2d::modes::edit::windows::preview::WINDOW_KIND_ID));
+}
+
+#[test]
 fn aborting_mid_run_cancels_and_never_dispatches_commit_fill() {
     let snapshot = Arc::new(pipes::document());
     let port = ToolRunJobPort::default();
-    let mut job = Grid2dFillRunJob::new(identity(), snapshot, port.clone());
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, port.clone());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let mut saw_partial = false;
     for _ in 0..500_000 {
@@ -146,7 +159,7 @@ fn aborting_mid_run_cancels_and_never_dispatches_commit_fill() {
 fn the_final_payload_matches_solve_with_job_for_pipes() {
     let snapshot = Arc::new(pipes::document());
     let oracle = solve_with_clock(&snapshot, semio_framework_job::logical_now_us).expect("pipes solves");
-    let mut job = Grid2dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     for _ in 0..500_000 {
         let outcome = drive_once(&mut job, &mut driver, 8);
@@ -170,7 +183,7 @@ fn the_final_payload_matches_solve_with_job_for_pipes() {
 #[test]
 fn a_full_lane_step_publishes_many_collapses_in_one_tick() {
     let snapshot = Arc::new(pipes::document());
-    let mut job = Grid2dFillRunJob::new(identity(), snapshot, ToolRunJobPort::default());
+    let mut job = Grid2dFillRunJob::new(identity(), "preview-1", snapshot, ToolRunJobPort::default());
     let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
     let mut bursts = Vec::new();
     for _ in 0..400 {
@@ -196,7 +209,7 @@ fn only_an_admitted_completion_tick_can_publish_a_cached_solve() {
         let payload = Grid2dFillPayload { assignments: (0..cells).map(|x| Grid2dFillCell { x, y: 0, tile_id: Some(tile_id.clone()) }).collect(), done: true, ..Default::default() };
         let expected = case["complete"].as_bool().unwrap();
         let port = ToolRunJobPort::default();
-        let mut job = Grid2dFillRunJob::new(identity(), Arc::new(pipes::document()), port.clone());
+        let mut job = Grid2dFillRunJob::new(identity(), "preview-1", Arc::new(pipes::document()), port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         let (settled, committed) = job.settle_for_laws(false, Some(payload));
         assert_eq!(settled, expected);
@@ -225,7 +238,7 @@ fn completed_source_identity_survives_the_effect_bridge_and_current_revision_fen
         let Ok(source_revision) = <[u8; 32]>::try_from(source.as_slice()) else { continue };
         let original = ToolRunIdentity::new(ToolRunId { app_instance_id: 1, run: 1 }, source_revision);
         let port = ToolRunJobPort::default();
-        let mut job = Grid2dFillRunJob::new(original, document.clone(), port.clone());
+        let mut job = Grid2dFillRunJob::new(original, "preview-1", document.clone(), port.clone());
         let mut driver = TestJobDriver::new(semio_framework_job::allocate_operation_id(), Generation(1));
         job.settle_for_laws(false, Some(payload.clone()));
         let Some(semio_framework::kernel::Effect::DispatchAction { action, mut args, .. }) = port.pop_effect() else { panic!("completion dispatches its cache") };

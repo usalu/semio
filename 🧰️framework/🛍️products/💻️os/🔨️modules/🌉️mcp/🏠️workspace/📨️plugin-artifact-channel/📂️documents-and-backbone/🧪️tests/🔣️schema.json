@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "stopped",
+      "discard",
+      "success"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "stopped": {
+        "type": "boolean"
+      },
+      "discard": {
+        "type": "boolean"
+      },
+      "success": {
+        "type": "boolean"
+      }
+    }
+  }
+}

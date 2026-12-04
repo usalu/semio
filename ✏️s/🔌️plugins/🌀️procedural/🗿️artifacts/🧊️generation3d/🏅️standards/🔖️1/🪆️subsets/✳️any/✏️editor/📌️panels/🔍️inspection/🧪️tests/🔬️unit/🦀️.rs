@@ -17,7 +17,7 @@ fn inspector_selected_slider_has_localized_commit_control() {
     let case = &fixture["selectionPublication"];
     let host = FlowHostSnapshot { widgets: vec![Widget::InputSlider { id: case["widgetId"].as_str().unwrap().into(), label: String::new(), value: case["value"].as_f64().unwrap(), min: 0.0, max: 10.0, step: 0.1 }], synapses: Vec::new(), ..Default::default() };
     for (locale, labels) in [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)] {
-        let built = render(&host, &[case["widgetId"].as_str().unwrap().into()], labels, &semio_plugin::TreeWindows::unhosted(), if locale == "de" { semio_ui_locale::Locale::De } else { semio_ui_locale::Locale::En }, semio_ui_locale::Terminology::Native, &[], "", "{}", true,None, &|_| false).unwrap();
+        let built = render(&host, &[case["widgetId"].as_str().unwrap().into()], labels, &semio_plugin::TreeWindows::unhosted(), if locale == "de" { semio_ui_locale::Locale::De } else { semio_ui_locale::Locale::En }, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), "", "{}", None, &|_| false).unwrap();
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
         let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
         let control = inspector_node(&tree, case["controlKey"].as_str().unwrap()).unwrap();
@@ -131,7 +131,7 @@ fn inspector_language_neutral_ports_project_editable_and_connected_controls() {
     let shape = host.add_widget(r#"{"kind":"neuron","id":"shape","neuronKind":"inspector-input-law.typed"}"#, 200.0, 0.0).unwrap();
     host.connect_ports(&source, "number", &shape, "height").unwrap();
     let projections = [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)].map(|(locale, labels)| {
-        let tree = render(&host.host_snapshot, std::slice::from_ref(&shape), labels, &semio_plugin::TreeWindows::unhosted(), if locale == "de" { semio_ui_locale::Locale::De } else { semio_ui_locale::Locale::En }, semio_ui_locale::Terminology::Native, &[], "", "{}", true,None, &|_| false).unwrap();
+        let tree = render(&host.host_snapshot, std::slice::from_ref(&shape), labels, &semio_plugin::TreeWindows::unhosted(), if locale == "de" { semio_ui_locale::Locale::De } else { semio_ui_locale::Locale::En }, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), "", "{}", None, &|_| false).unwrap();
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
         (locale, projection)
     });
@@ -249,7 +249,7 @@ fn inspector_widget_metadata_controls_bind_explicit_localized_facets() {
         let snapshot = FlowHostSnapshot { widgets: vec![widget], ..Default::default() };
         for (locale, key, labels) in [(semio_ui_locale::Locale::En, "en", &Generation3dLabels::NATIVE_EN), (semio_ui_locale::Locale::De, "de", &Generation3dLabels::NATIVE_DE)] {
             let evaluation = entry.get("evaluation").map(serde_json::Value::to_string).unwrap_or_default();
-            let tree = render(&snapshot, std::slice::from_ref(&id), labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &[], &evaluation, "{}", true,None, &|_| false).unwrap();
+            let tree = render(&snapshot, std::slice::from_ref(&id), labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), &evaluation, "{}", None, &|_| false).unwrap();
             let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
             let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
             for expected in entry["controls"].as_array().unwrap() {
@@ -289,7 +289,7 @@ fn inspector_connected_export_shows_localized_losses_and_pending_refusal() {
         let meshes = [semio_plugin::MeshData { normals: entry["normals"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap() as f32).collect(), ..Default::default() }];
         for (locale, key, labels) in [(semio_ui_locale::Locale::En, "en", &Generation3dLabels::NATIVE_EN), (semio_ui_locale::Locale::De, "de", &Generation3dLabels::NATIVE_DE)] {
             let ready = entry["ready"].as_bool().unwrap();
-            let tree = render(&snapshot, &["download".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &meshes, "", "{}", ready,None, &|_| false).unwrap();
+            let tree = render(&snapshot, &["download".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| ready.then(|| meshes.to_vec()), "", "{}", None, &|_| false).unwrap();
             let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
             let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
             let button = inspector_node(&tree, "procedural-play-inspector.export-connected.button").unwrap();
@@ -347,7 +347,7 @@ fn inspector_selected_analysis_projects_declared_outputs_without_recomputation()
         for (available, status, fault) in [(true, "ok", false), (false, "ok", false), (true, "stale", false), (true, "error", true)] {
             let evaluation = if available { serde_json::json!({"analysis":{"out":case["outputs"]}}).to_string() } else { "{}".into() };
             let status_json = serde_json::json!({"analysis":{"status":status}}).to_string();
-            let built = render(&host, &["analysis".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &[], &evaluation, &status_json, true,None, &|_| false).unwrap();
+            let built = render(&host, &["analysis".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), &evaluation, &status_json, None, &|_| false).unwrap();
             let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap(); let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
             for (port, expected) in case["expectedText"].as_object().unwrap() { let output = inspector_node(&tree, &format!("procedural-play-inspector.output.{port}")).unwrap_or_else(|| panic!("Missing output {port}: {projection}")); let text = output.to_string(); assert!(text.contains(if fault { labels.mesh_output_error.as_str() } else if status == "stale" { labels.mesh_output_stale.as_str() } else if available { expected.as_str().unwrap() } else { labels.input_value_unavailable.as_str() })); assert!(!text.contains("setWidgetInput")); }
         }
@@ -362,7 +362,7 @@ fn inspector_multi_selection_exposes_each_absolute_edit_target() {
     let selected: Vec<String> = serde_json::from_value(case["selected"].clone()).unwrap();
     let host = FlowHostSnapshot { widgets: selected.iter().enumerate().map(|(index, id)| Widget::InputSlider { id: id.clone(), label: String::new(), value: case["values"][index].as_f64().unwrap(), min: 0.0, max: 10.0, step: 0.1 }).collect(), ..Default::default() };
     for (locale, labels) in [(semio_ui_locale::Locale::En, &Generation3dLabels::NATIVE_EN), (semio_ui_locale::Locale::De, &Generation3dLabels::NATIVE_DE)] {
-        let built = render(&host, &selected, labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &[], "{}", "{}", true,None, &|_| false).unwrap();
+        let built = render(&host, &selected, labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), "{}", "{}", None, &|_| false).unwrap();
         let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
         let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
         for (index, id) in selected.iter().enumerate() {
@@ -494,4 +494,27 @@ fn inspected_channels_share_the_graph_hover_binding() {
             }
         }
     }
+}
+
+#[test]
+fn each_selected_export_uses_its_own_geometry() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️export-selection.json")).unwrap();
+    let snapshot = FlowHostSnapshot { widgets: vec![Widget::OutputAction { id: "other".into(), action: "noop".into() }, Widget::OutputExport { id: "missing".into(), format: "stl".into() }, Widget::OutputExport { id: "ready".into(), format: "stl".into() }], ..Default::default() };
+    for case in fixture["cases"].as_array().unwrap() {
+        let selected: Vec<String> = case["selected"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
+        let tree = render(&snapshot, &selected, &Generation3dLabels::NATIVE_EN, &semio_plugin::TreeWindows::unhosted(), semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native, &|id| (id == "ready").then(|| vec![semio_plugin::MeshData { normals: vec![0.0, 0.0, 1.0], ..Default::default() }]), "", "{}", None, &|_| false).unwrap();
+        let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
+        let mut expected = case["ready"].as_array().unwrap().iter();
+        for (index, id) in selected.iter().enumerate().filter(|(_, id)| *id != "other") {
+            let ready = expected.next().unwrap().as_bool().unwrap();
+            let key = format!("procedural-play-inspector.selection.{index}.export-connected.button");
+            let button = inspector_node(&tree, &key).unwrap();
+            assert_eq!(button["disabled"], !ready, "{id}");
+            assert_eq!(button["bindings"][0]["args"]["widgetId"], *id);
+            let loss = format!("procedural-play-inspector.selection.{index}.export-loss.normal");
+            assert_eq!(inspector_node(&tree, &loss).is_some(), ready, "{id}");
+        }
+    }
+    snapshot.retire_cold();
 }

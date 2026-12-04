@@ -80,7 +80,12 @@ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
     /// 📏️ Quotes one original semantic, settlement or cleanup action under its actual body hint.
     pub fn demands(&self,generation:u64,revision:[u8;32],body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError> {
         if self.terminal_is_empty(){return Ok(Default::default())}
-        if self.base.is_some(){return Ok(if self.closing{header::<SnapshotRead<P>>()}else{self.producer.as_ref().ok_or_else(||refusal("derived request lost its original producer issuer"))?.preparation_birth_demand()});}
+        if self.base.is_some(){
+            if self.closing{return Ok(header::<SnapshotRead<P>>());}
+            let producer=self.producer.as_ref().ok_or_else(||refusal("derived request lost its original producer issuer"))?;
+            let input=self.failed_input.as_ref().ok_or_else(||refusal("derived producer lost its original input projection"))?;
+            return Ok(producer.preparation_birth_demand_for(input.borrow()?));
+        }
         if let Some(task)=self.task.as_ref(){
             if self.closing||self.ready{return Ok(RetirementDemand{copy_bytes:size_of::<ArtifactReplayPreparationTask<P,M>>()+if self.ready&&!self.closing{size_of::<ArtifactReplayPrepared<P,M>>()}else{0},depth:1,..Default::default()});}
             return task.demands(generation,revision,body,maximum_work_units);

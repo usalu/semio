@@ -1,3 +1,4 @@
+import{projectSourcePathV1}from"../../../📥️inputs/💾️storage/🟨️.mjs";
 import{isOpaqueSourcePathV1,opaqueSourceInputExclusionsV1}from"../../../📥️inputs/👻️opaque-source/🟨️.mjs";
 /** 🎮️ Projects playground catalog rows into session, preparation, activation, serving and site targets. */
 import { advanceScriptInvocation, checkScriptInvocation, requireIssuedResourceControlInvocationV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -58,7 +59,7 @@ export function pluginSiteTargetsForCrate(root, allPlaygrounds, stagingProjectRo
     if (row.distDir !== undefined && (typeof row.distDir !== "string" || !row.distDir || /[\\:\u0000-\u001f\u007f]/u.test(row.distDir) || row.distDir.split("/").some(part => !part || part === "." || part === ".."))) throw Error("Invalid distribution output directory");
     return `{workspaceRoot}/.cache/b/p/m/vite/{options.env.SEMIO_BUILD_MODE}/${createHash("sha256").update("os-dev:"+row.variant+":react").digest("hex").slice(0,16)}/out`;
   };
-  const targets = {}, distribution = buildPath(relative(workspaceRoot, join(LIBRARY_ROOT, "../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts")));
+  const targets = {}, distribution = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts"))));
   for (const row of rows) {
     const site = `build-${row.variant}-site`;
     const build = `build-${row.variant}-react`;
@@ -134,7 +135,7 @@ export function playgroundSessionTargets(configFiles, workspaceRoot,catalogContr
  * ⚡ `serve` must not wait on activate: warm `served` boots from already-staged modules (content-hash freshness inside ServeScript) in seconds. `dev` still depends on boot-only activate so the host is materialized before Vite, then the activation Vite plugin prefetches the rest on demand.
  * 🌐️ `S_HUB_URL` and `S_DATA_DIR` are baked into the bundle at Vite `define` time (`🏗️builder/🌐️vite/🟦️.ts:237`, `import.meta.env.VITE_S_HUB_URL`), so two bundles that differ only by which hub they sign in against are DIFFERENT artifacts. Without these env inputs the cache key ignores them and a cached bundle silently answers for the wrong hub.
  */
-export async function playgroundPreparationTargets(configFiles, workspaceRoot, projectRoot, contracts = {},catalogContributions=[],context) {
+export async function playgroundPreparationTargets(configFiles, workspaceRoot, projectRoot, contracts = {},catalogContributions=[],context,selectedTargets) {
   if(!catalogContributions.length)return {};
   if(!context?.invocation&&!context?.preparationControl)throw Error("Original playground preparation invocation required");
   const advance=async phase=>{
@@ -169,6 +170,11 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     for (const row of metadata.semio.playground ?? []) playgrounds.push({ ...row, pluginId: id, cratePath: root,buildCatalog });
   }
 
+  const allVariants=selectedTargets===undefined||selectedTargets.includes("build-all-playground-cdn-sites");
+  const requestedVariants=allVariants?undefined:new Set(selectedTargets.map(playgroundPreparationVariantV1).filter(Boolean));
+  const variants=requestedVariants===undefined?playgrounds:playgrounds.filter(row=>requestedVariants.has(row.variant));
+  if(!allVariants&&variants.length===0)return {};
+
   const wgpuSourceRoot = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu";
   const wgpuRoot = `${wgpuSourceRoot}/📦️packages/🟦️typescript`, wgpuProject = projectAt(wgpuRoot);
   const devRoot = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev";
@@ -185,7 +191,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
   const nativeHostView={kind:(path)=>{try{const stat=lstatSync(join(workspaceRoot,path));return stat.isSymbolicLink()?"symlink":stat.isDirectory()?"directory":stat.isFile()?"file":null;}catch(error){if(error.code==="ENOENT")return null;throw error;}},readText:(path)=>readFileSync(join(workspaceRoot,path),"utf8"),admitScript:(path)=>observedSourceAnalysisV1(prepareSourceAnalysesV1().nativeScript,join(workspaceRoot,path))};
   const nativeHostOwner = root => { if (!nativeHostOwners.has(root)) nativeHostOwners.set(root, loaded.nativeHostSourceFactsV1(root, nativeHostView)); return nativeHostOwners.get(root); };
   const result = {};
-  for (const playground of playgrounds) {
+  for (const playground of variants) {
     await advance("build:playground-variants");
     if (typeof playground.variant !== "string" || playground.variant.length > 256 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$(?![\s\S])/u.test(playground.variant)) throw Error("Invalid playground variant");
     const composition = playground.compositionConfigPath === undefined ? undefined : loaded.playgroundCompositionPathV1(playground.compositionConfigPath), wgpuPort = playground.ports?.wgpu;
@@ -296,7 +302,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       },
     };
   }
-  for (const playground of playgrounds) for (const renderer of ["react", "wgpu"]) {
+  for (const playground of variants) for (const renderer of ["react", "wgpu"]) {
     const prototype = result[`prepare-${playground.variant}-${renderer}-prototype`];
     const release = result[`prepare-${playground.variant}-${renderer}-release`];
     if (!prototype || !release) continue;
@@ -310,7 +316,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     };
   }
   const pluginSiteReleases = playgrounds.filter((row) => row.distDir !== undefined).map((row) => `build-${row.variant}-react`);
-  if (pluginSiteReleases.length > 0) {
+  if (allVariants&&pluginSiteReleases.length>0) {
     result["build-all-playground-cdn-sites"] = withCacheDecision({
       cache: false,
       metadata: orchestrator,
@@ -324,4 +330,11 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if(owner)target={...target,options:{...target.options,env:{...target.options?.env,SEMIO_PLUGIN_CATALOG:join(workspaceRoot,owner.publication.outputRoot)}}};
     return [name,target.metadata?.semio?.execution ? target : executionTargetV1("orchestration",target)];
   }));
+}
+
+/** 🎛️ Identifies the concrete variant named by a preparation, browser, native or MCP target. */
+function playgroundPreparationVariantV1(target) {
+  return /^runtime-input-admission-(.+)$/.exec(target)?.[1]
+    ?? /^(?:prepare|activate|serve|dev|run|smoke|build)-(.+)-(?:react|wgpu|native)(?:-(?:prototype|release))?$/.exec(target)?.[1]
+    ?? /^mcp-(.+)-(?:prototype|release)-(?:stdio|http)$/.exec(target)?.[1];
 }

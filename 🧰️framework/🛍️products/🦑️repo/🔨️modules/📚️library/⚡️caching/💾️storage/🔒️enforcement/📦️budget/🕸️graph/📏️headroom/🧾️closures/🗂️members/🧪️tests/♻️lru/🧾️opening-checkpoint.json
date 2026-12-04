@@ -1,0 +1,15 @@
+[
+  {
+    "held": false,
+    "remaining": 0,
+    "expected": []
+  },
+  {
+    "held": true,
+    "remaining": 145,
+    "expected": [
+      "oc/00.pack",
+      "oc/01.pack"
+    ]
+  }
+]

@@ -2,6 +2,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,statSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -13,8 +14,7 @@ import {cargoScratchBaseV1} from "../../🧪️tests/🏖️scratch/🟦️.ts";
 
 /** 🏁️ The grammar of a job-token pool, three ways: a language-agnostic fixture checked against the module, against an independent Python oracle written from the GNU make manual, and against the code that actually decides in production, the `jobserver` crate (Cargo, rustc and `cc` call it), driven on real pipes and fifos. */
 const here=fileURLToPath(new URL(".",import.meta.url)),python=testPythonV1()??"python3",cargo=process.env.SEMIO_TEST_CARGO??"cargo";
-const base=cargoScratchBaseV1();
-const scratch=()=>mkdtempSync(join(base,"jg-"));
+const scratch=()=>mkdtempSync(join(cargoScratchBaseV1(),"jg-"));
 
 test("the fixture is closed, and the module and the independent Python oracle agree with it on every pool and every closed-pool environment",()=>{
  const ajv=new Ajv({strict:true});ajv.addSchema(schema);
@@ -59,7 +59,9 @@ test("a plan hands an open pipe on under its own numbers, leaves a fifo, a semap
 });
 
 test("the empty pool is one named pipe in the cache's bin directory, made once, and there is none where no pipe can be made",()=>{
- const root=join(scratch(),"cache"),first=emptyPoolV1(root);
+ const parent=process.env.SEMIO_TEST_ARTIFACT_DIR||tmpdir();
+ mkdirSync(parent,{recursive:true});
+ const root=join(mkdtempSync(join(parent,"jg-")),"cache"),first=emptyPoolV1(root);
  expect(first).toBe(join(root,"bin","jobserver-empty"));expect(statSync(first!).isFIFO()).toBe(true);expect(emptyPoolV1(root)).toBe(first);
  expect(emptyPoolV1(root,"win32")).toBeUndefined();expect(emptyPoolV1(undefined)).toBeUndefined();
 });

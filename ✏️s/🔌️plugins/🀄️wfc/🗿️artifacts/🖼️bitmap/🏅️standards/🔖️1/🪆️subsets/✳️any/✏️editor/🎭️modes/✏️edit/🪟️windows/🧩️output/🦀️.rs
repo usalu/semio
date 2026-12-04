@@ -52,7 +52,6 @@ pub fn definition() -> WindowKindDefinition {
     definition.actions.extend([
         ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("pin-preview", LocalizedLabel::native("Pin Solution", "Lösung anheften"), ActionKind::Mutation) },
         ActionDefinition::bounded_catalog("solve", LocalizedLabel::native("Solve", "Berechnen"), ActionKind::Mutation),
-        ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("commit-fill-solve", LocalizedLabel::native("Commit Fill Solve", "Füllen übernehmen"), ActionKind::Mutation) },
     ]);
     definition.actions.extend(crate::editor::bitmap::modes::edit::windows::input::canvas_actions());
     for action in &mut definition.actions {

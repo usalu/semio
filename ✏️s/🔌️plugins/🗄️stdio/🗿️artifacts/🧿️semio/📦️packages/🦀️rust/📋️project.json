@@ -222,16 +222,12 @@
       }
     },
     "composition-prepare": {
-      "executor": "repo:script",
+      "executor": "repo:noop",
       "cache": false,
-      "options": {
-        "cwd": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts composition prepare",
-        "forwardAllArgs": true
-      },
+      "dependsOn": ["@semio-tech/stdio-semio-conversions:prepare"],
       "metadata": {
         "semio": {
-          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
+          "cache": { "version": 1, "class": "aggregate", "reason": "orders-prerequisites" }
         }
       }
     },

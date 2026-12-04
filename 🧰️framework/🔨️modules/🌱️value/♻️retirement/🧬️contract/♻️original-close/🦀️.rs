@@ -22,6 +22,7 @@ pub trait OriginalRetirementClosePort{
  fn cancel_prepared_work(&mut self);
 }
 pub struct OriginalRetirementCloseLoan<'a>{ledger:crate::NativeAllocationIdentity,recipient:Option<u64>,port:&'a mut dyn OriginalRetirementClosePort,work_ceiling:Option<u128>}
+
 impl<'a> OriginalRetirementCloseLoan<'a>{
  /// 🎟️ Borrows the defining original decoder rather than issuing another physical currency.
  /// # Safety

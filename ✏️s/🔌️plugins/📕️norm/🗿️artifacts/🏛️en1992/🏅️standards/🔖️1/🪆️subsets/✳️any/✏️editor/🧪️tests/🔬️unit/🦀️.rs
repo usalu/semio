@@ -190,6 +190,20 @@ async fn every_declared_body_key_renders() {
 //#endregion ðï¸Manifest
 
 //#region ðï¸Behavior
+#[test]
+fn outliner_selection_declares_the_same_results_target_as_publication() {
+    use semio_plugin::{ArtifactEditor, ViewModel, ViewWindowInstance};
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_id = Some("outliner".into());
+    view.window_instances = vec![ViewWindowInstance { id: "outliner".into(), window_kind_id: "outliner-kind".into() }, ViewWindowInstance { id: "results".into(), window_kind_id: checks::WINDOW_CHECKS.into() }];
+    let target = En1992PlayApp::retained_window_config_target("setSelectedCheckIndex", Some(&view)).unwrap().unwrap();
+    assert_eq!(target, ("results", checks::WINDOW_CHECKS));
+    assert_eq!(view.window_id.as_deref(), Some("outliner"));
+    assert!(En1992PlayApp::retained_window_config_target("setField", Some(&view)).unwrap().is_none());
+    view.window_instances.pop();
+    assert!(En1992PlayApp::retained_window_config_target("setSelectedCheckIndex", Some(&view)).is_err());
+}
+
 /// 🧮️ `setSelectedCheckIndex` is Results-window-config-only â it must dispatch cleanly and never touch the document.
 #[semio_framework_async_macros::async_test]
 async fn selected_check_index_is_a_config_only_edit() {

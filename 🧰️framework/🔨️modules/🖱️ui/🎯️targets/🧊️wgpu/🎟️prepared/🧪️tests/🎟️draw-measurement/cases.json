@@ -1,0 +1,5 @@
+[
+  { "name": "bounded original turn", "instances": 64, "fuel": 100, "measuredItems": 32, "section": "Draw" },
+  { "name": "preserve a unit for the yield", "instances": 64, "fuel": 9, "measuredItems": 8, "section": "Draw" },
+  { "name": "stop when entering overlay", "instances": 3, "fuel": 100, "measuredItems": 4, "section": "Overlay" }
+]

@@ -3,7 +3,6 @@
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
 use semio_framework_repo_cli_event_stream::{go_json, go_sprint, Format, EXIT_ERROR};
 use serde_json::{json, Value as Json};
-use std::collections::BTreeMap;
 
 pub fn entity_emojis(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let emojis = semio_framework_repo_identity::all_entity_emojis();
@@ -48,63 +47,9 @@ pub fn micro_commit(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     }
 }
 
-pub fn update(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
-    let target = if invocation.args().is_empty() { "all".to_string() } else { invocation.arg(0) };
-    invocation.println("=== Dependency Update Script ===");
-    if !invocation.flag("apply") || invocation.flag("dry-run") {
-        invocation.println("Running in DRY RUN mode - no changes will be made.");
-        invocation.println(&format!("Target: {target}"));
-        invocation.println("\n=== Update Complete ===");
-        return Ok(());
-    }
-    invocation.println(&format!("Target: {target}"));
-    let root = invocation.root();
-    let document = std::fs::read_to_string(root.join(".github").join("dependabot.yml")).map_err(|error| CliError::Message(format!("dependabot.yml not found: {error}")))?;
-    let dependabot = semio_framework_repo_yaml::unmarshal(&document).map_err(CliError::Message)?;
-    let mut paths: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for update in dependabot.get("updates").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default() {
-        let directory = update.get("directory").and_then(Json::as_str).unwrap_or_default().trim_start_matches('/').to_string();
-        let ecosystem = match update.get("package-ecosystem").and_then(Json::as_str).unwrap_or_default() {
-            "uv" => "python",
-            "cargo" => "rust",
-            "gomod" => "go",
-            _ => continue,
-        };
-        paths.entry(ecosystem).or_default().push(directory);
-    }
-    let run = |invocation: &mut Invocation<'_>, directory: &std::path::Path, program: &str, args: &[&str]| {
-        invocation.println(&format!("  Running: {program} {} in {}", args.join(" "), directory.display()));
-        let _ = semio_framework_repo_workspace::spawn_command(program).args(args).current_dir(directory).status();
-    };
-    if target == "all" || target == "npm" {
-        invocation.println("\n[NPM] Updating npm packages...");
-        run(invocation, &root, "npm", &["update", "-S"]);
-        invocation.println("[NPM] Done.");
-    }
-    for (ecosystem, label, manifest, commands) in [
-        ("python", "Python", "pyproject.toml", vec![vec!["uv", "lock", "--upgrade"]]),
-        ("rust", "Rust", "Cargo.toml", vec![vec!["cargo", "update"]]),
-        ("go", "Go", "go.mod", vec![vec!["go", "get", "-u", "./..."], vec!["go", "mod", "tidy"]]),
-    ] {
-        if target != "all" && target != ecosystem {
-            continue;
-        }
-        invocation.println(&format!("\n[{label}] Updating {label} packages..."));
-        for directory in paths.get(ecosystem).cloned().unwrap_or_default() {
-            let full = root.join(&directory);
-            if !full.join(manifest).is_file() {
-                continue;
-            }
-            invocation.println(&format!("  Updating {directory}..."));
-            for command in &commands {
-                run(invocation, &full, command[0], &command[1..]);
-            }
-        }
-        invocation.println(&format!("[{label}] Done."));
-    }
-    invocation.println("\n=== Update Complete ===");
-    Ok(())
-}
+#[path = "🔄️update/🦀️.rs"]
+mod dependencies;
+pub use dependencies::update;
 
 pub fn auth_whoami(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let info = semio_framework_repo_events::server_whoami().map_err(|error| CliError::Message(format!("not authenticated: {error}")))?;

@@ -1,0 +1,7 @@
+# Causal receiver retirement ownership
+
+The snapshot `f09bad852410` failure came from applying the Copy-only leaf retirement macro to the source-bound `RetainedCausalCursor`, and from deriving shared-original retirement for the batch containing a non-Sync controlled decoder. The cursor carries its actual pending receipt, so copying it or dropping an unsettled receipt would duplicate or lose authority.
+
+The cursor now retires through a dedicated exclusive inline cursor, which refuses admission while a receipt remains and performs one funded header close after settlement. The batch uses the existing `#[value(send_only)]` derive mode, preserving field-wise controlled retirement without asserting Sync. A focused law checks the original cursor receipt remains owned until taken and then retires through the existing paid fixture, and verifies the batch implements exclusive `RetireOwned`. No Cargo command was run; verify `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-replication-causal --lib source_bound_cursor_preserves_receipt_until_paid_retirement` followed by the coordinated full suite.
+
+A concurrent revision replaced the batch derive with one explicit field-wise `RetireOwned` implementation; it has no duplicate send-only annotation. The live cursor had acquired `Copy` in parallel. The paid cursor no longer requires that bound, and `advance` uses an explicit clone for transactional staging, so `Copy` was removed. The active coordinated compiler snapshot preceded this edit; verification remains pending.

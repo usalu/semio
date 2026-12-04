@@ -7,6 +7,17 @@ const fixture = JSON.parse(readFileSync(new URL("./🔮️cases.json", import.me
 const schema = JSON.parse(readFileSync(new URL("./📐️oracle.json", import.meta.url), "utf8"));
 const validate = new Ajv({ strict: true, allErrors: true }).compile(schema);
 assert(validate(fixture), JSON.stringify(validate.errors));
+const schemaCases = JSON.parse(readFileSync(new URL("./🔮️schema-cases.json", import.meta.url), "utf8"));
+assert.equal(schemaCases.schema, "semio.draw.pdf-oracle-schema-cases.v1");
+for (const test of schemaCases.cases) {
+  const candidate = structuredClone(fixture);
+  if (test.replace !== undefined) candidate.cases[test.index] = structuredClone(candidate.cases[test.replace]);
+  if (test.set) Object.assign(candidate.cases[test.index], test.set);
+  if (test.delete) delete candidate.cases[test.index][test.delete];
+  if (test.copyRightFromLeft) candidate.cases[test.index].right = structuredClone(candidate.cases[test.index].left);
+  if (test.copyLeftFrom !== undefined) candidate.cases[test.index].left = structuredClone(candidate.cases[test.copyLeftFrom].left);
+  assert.equal(validate(candidate), false, `Schema accepted ${test.name}`);
+}
 const document = page => {
   const stream = page.rectangles.map(rectangle => rectangle.join(" ") + " re f").join("\n");
   const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Contents 4 0 R >>", "<< /Length " + Buffer.byteLength(stream) + " >>\nstream\n" + stream + "\nendstream", "<< /Title (" + page.title + ") >>"];
@@ -22,6 +33,11 @@ const document = page => {
 };
 let passed = 0;
 for (const row of fixture.cases) {
+  if (row.name === "metadata only") {
+    assert.deepEqual(row.left.rectangles, row.right.rectangles);
+    assert.notEqual(row.left.title, row.right.title);
+  }
+  if (row.name === "empty page") assert.equal(row.left.rectangles.length, 0);
   const left = row.malformed ? Buffer.from("invalid PDF") : document(row.left);
   if (row.relation === "refuse") await assert.rejects(() => assertPdfPainting(left, 1));
   else {

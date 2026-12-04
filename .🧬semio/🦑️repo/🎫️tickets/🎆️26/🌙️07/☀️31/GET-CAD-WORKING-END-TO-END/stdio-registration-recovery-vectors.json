@@ -1,0 +1,71 @@
+[
+  {
+    "name": "exact-failure",
+    "owner_exited": true,
+    "terminals": [
+      101
+    ],
+    "decode_error": true,
+    "source_changed": true,
+    "accepted": true
+  },
+  {
+    "name": "still-running",
+    "owner_exited": false,
+    "terminals": [],
+    "decode_error": true,
+    "source_changed": true,
+    "accepted": false
+  },
+  {
+    "name": "receipt-passed",
+    "owner_exited": true,
+    "terminals": [
+      0
+    ],
+    "decode_error": true,
+    "source_changed": true,
+    "accepted": false
+  },
+  {
+    "name": "unrelated-failure",
+    "owner_exited": true,
+    "terminals": [
+      101
+    ],
+    "decode_error": false,
+    "source_changed": true,
+    "accepted": false
+  },
+  {
+    "name": "source-still-stale",
+    "owner_exited": true,
+    "terminals": [
+      101
+    ],
+    "decode_error": true,
+    "source_changed": false,
+    "accepted": false
+  },
+  {
+    "name": "ambiguous-terminal",
+    "owner_exited": true,
+    "terminals": [
+      101,
+      101
+    ],
+    "decode_error": true,
+    "source_changed": true,
+    "accepted": false
+  },
+  {
+    "name": "signal-terminal",
+    "owner_exited": true,
+    "terminals": [
+      -9
+    ],
+    "decode_error": true,
+    "source_changed": true,
+    "accepted": false
+  }
+]

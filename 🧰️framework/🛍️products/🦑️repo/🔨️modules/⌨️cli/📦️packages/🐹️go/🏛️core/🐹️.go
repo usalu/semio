@@ -165,7 +165,10 @@ func defaultEngineFactory(config Config) (*Engine, error) {
 		return nil, err
 	}
 	var explicit *string
-	if config.Repo != "" {
+	if root := launcher.SelectedRoot(); root != "" {
+		if config.Repo != "" { return nil, fmt.Errorf("--repo specified twice / --repo zweimal angegeben") }
+		explicit = &root
+	} else if config.Repo != "" {
 		explicit = &config.Repo
 	}
 	repoRoot, err := workspace.SelectRepoRoot(cwd, explicit)
@@ -267,7 +270,9 @@ func RunCLI() error {
 		return RunNativeScript(plan.Arguments, nativeLauncherTool{plan.Kind})
 	}
 	if plan.Kind != "mcp" {
-		if err := workspace.BindWorkingDirectory(); err != nil {
+		if root := launcher.SelectedRoot(); root != "" {
+			workspace.BindSelectedRoot(root)
+		} else if err := workspace.BindWorkingDirectory(); err != nil {
 			return err
 		}
 	}

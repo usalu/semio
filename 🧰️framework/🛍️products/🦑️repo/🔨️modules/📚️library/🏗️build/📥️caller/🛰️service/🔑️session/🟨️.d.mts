@@ -12,6 +12,7 @@ export function worktreeIdV1(root:string):string;
 export interface ResidentEndpointsV1{id:string;directory:string;endpoint:string;key:string;descriptor:string;state:string;lock:string;audit:string;log:string;revoked:string}
 export function endpointsV1(root:string,environment?:Readonly<Record<string,string|undefined>>,platform?:string,user?:string):ResidentEndpointsV1;
 export function stateDirectoryV1(root:string,environment?:Readonly<Record<string,string|undefined>>,platform?:string,user?:string,home?:string):string;
+export function openServiceKeyV1(path:string):Buffer;
 export function readServiceKeyV1(keyPath:string,platform?:string):Buffer;
 export interface RevocationRegistryV1{has(session:string):boolean;hasAgent(agent:string):boolean;revoke(session:string):void;revokeAgent(agent:string):void;list():{sessions:string[];agents:string[]}}
 export function createRevocationRegistryV1(path:string,now?:()=>number):RevocationRegistryV1;

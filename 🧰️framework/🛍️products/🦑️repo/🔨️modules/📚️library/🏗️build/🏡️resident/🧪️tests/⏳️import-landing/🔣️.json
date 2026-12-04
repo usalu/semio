@@ -1,0 +1,15 @@
+{
+  "tickMilliseconds": 30,
+  "quietMilliseconds": 300,
+  "causes": [
+    {"text": "Private Nx engine import missing: ./🧬️schema/🔣️.json from /w/📦️budget/🩺️installer/🟦️.ts", "parsed": {"specifier": "./🧬️schema/🔣️.json", "importer": "/w/📦️budget/🩺️installer/🟦️.ts", "target": "/w/📦️budget/🩺️installer/🧬️schema/🔣️.json"}},
+    {"text": "replica not settled: Private Nx engine import missing: ../x/🟨️.mjs from /w/a/b/🟦️.ts", "parsed": {"specifier": "../x/🟨️.mjs", "importer": "/w/a/b/🟦️.ts", "target": "/w/a/x/🟨️.mjs"}},
+    {"text": "Private Nx engine import missing: lodash from /w/a/🟦️.ts", "parsed": null},
+    {"text": "error: Cannot find module './x.ts' from '/w/a/🟦️.ts'", "parsed": null}
+  ],
+  "scenarios": [
+    {"name": "the importer appears first and the imported file a few ticks later: the read converges", "landsAfterTicks": 3, "author": null, "outcome": "converged", "starts": 2},
+    {"name": "the imported file never appears: the read is refused once the replica has settled, naming the importer", "landsAfterTicks": null, "author": null, "outcome": "refused", "key": "host-slice-import-missing-unattributed", "starts": 1},
+    {"name": "a refusal names the author of the last change when it is known", "landsAfterTicks": null, "author": "Ada", "outcome": "refused", "key": "host-slice-import-missing", "starts": 1}
+  ]
+}

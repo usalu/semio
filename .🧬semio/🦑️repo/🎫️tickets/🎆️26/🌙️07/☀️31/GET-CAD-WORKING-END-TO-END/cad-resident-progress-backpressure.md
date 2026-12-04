@@ -1,0 +1,27 @@
+# CAD resident progress backpressure
+
+The resident host log `host-1c92864ce2e2.log` reported 11 `close` and 11 `drain` listeners on one socket during the authenticated CAD Hub graph handover. The older writer called `socket.write()` for every frame and attached a new listener pair for each write that filled the buffer.
+
+The writer now uses one drain promise per connection. It samples progress while the socket is blocked and lets the producer continue immediately. It waits before writing reliable replies and releases waiting senders when the socket closes. Keepalive timing reflects the latest frame written to the socket. The running host still uses its original sealed implementation.
+
+The slow-socket regression sends 20 progress updates under pressure, verifies the producer can continue before a drain, queues a plan reply and a pong, and checks delivery order against SQLite. It also checks cleanup and cancellation when the socket closes. The quiet service, keepalive and generation handover suites passed 27 tests and 135 assertions.
+
+The Dev CAD launcher completed its pinned snapshot capture and entered the resident graph queue. Dev CAD and authenticated Hub both reported the same occupied graph worker. The port check at 6020 returned connection refused. A separate service status request timed out. The existing worker log advanced to 502 of 625 owners and confirms ongoing inference.
+
+The trusted-catalog guest run exited during `cargo:owner-preparation` after its configured 30-second budget. No catalog test ran. The follow-up watcher, PID 34377, uses a fresh source snapshot and waits for the current BREP, Hub, browser, stdio, history and OBJ proofs plus the existing native storage and warden gates. The BREP run remained active during compiler-image reclamation. The measured source and compiler volumes each had 8.5 GiB free.
+
+The warden temporarily suspended and then resumed the Dev CAD launcher. Both live launches continued reporting the resident queue, and port 6020 still refused the connection. The graph worker began another inventory pass with 620 of 625 owner records already present, and later waited to grow its memory reservation from 4,400 MiB to 5,005 MiB.
+
+The native BREP command subsequently exited 137. The command log attributes its child 41498's SIGKILL to the memory warden's compressed-memory danger decision. Its receipt records the negative result and the log has no passing mesh-law terminal. The successor, PID 59191, waits behind the existing native cohort and uses the same storage and warden gates. After the earlier owner retired, the filesystem reported 12.5 GiB free. The read-only repo cache plan remained queued behind graph and TypeScript reservations.
+
+The worker advanced to compile-import selection and the volume recovered to 12.96 GiB free. The optional cache plan was cancelled while it was still in capacity admission to release its queue entry. It exited 130 and did not run the collector.
+
+The occupied graph worker measured a 92,383 ms synchronous runtime collection and shrink, with 166 MiB freed. The release policy previously measured its interval from the beginning of collection. A long pause could therefore satisfy the interval before the next owner or settle step. The worker now starts its cooldown when the release completes. The schema records that boundary. The fixture reproduced the live pause length, and its SQLite expectation caught an immediate second collection under the old code. All 10 memory-release tests passed with 263 assertions. The active worker still uses its sealed implementation.
+
+The paid CAD archive-read proof exited 1 before Cargo produced a compiler input witness. The log reported `Original nested build caller authority required` with reference `71ee6961`. Its sealed tool recognized only the authoring schema at the graph ancestor check. The concurrent workspace fix accepts the issued caller schema as well and retains the original workspace, namespace and launch checks. The matching focused test passed with 22 assertions against Ajv, including snapshot caller admission and invalid caller refusal. The ordinary paid CAD retry is queued as PID 85956 behind the prior native proofs. The existing pinned Dev snapshot also predates this fix, and Dev has yet to reach its own build result.
+
+The authenticated Hub request acquired the released resident slot, completed 83 of 83 owner checks in pass 2 and continued into the next owner-read phase. Dev CAD remained queued and its HTTP check still refused the connection.
+
+Three detached direct-route graph hosts for old snapshot roots had been alive for six to fifteen hours. A status request to each exact socket confirmed its descriptor PID and instance, zero queued or in-flight plans, no workspaces and only the status connection. Each still matched those conditions in a second check immediately before a targeted SIGTERM. All three supervisors exited, their sockets and descriptors disappeared, and their logs recorded lease release. The active launchd host and both CAD clients remained running.
+
+The resident idle check currently treats any fresh machine-wide capacity grant as a reason to keep the service alive. Capacity rows carry owner PID and start time but no resident endpoint identity. A durable fix should issue an endpoint-specific lease to a build that uses the resident cache. The build should release it on completion, and the host should count only current leases for its own generation when deciding whether to idle out.

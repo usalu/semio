@@ -1,0 +1,32 @@
+[
+  {
+    "live": true,
+    "startMarked": false,
+    "outputExists": false,
+    "decision": "wait"
+  },
+  {
+    "live": true,
+    "startMarked": true,
+    "outputExists": true,
+    "decision": "wait"
+  },
+  {
+    "live": false,
+    "startMarked": true,
+    "outputExists": false,
+    "decision": "submitted"
+  },
+  {
+    "live": false,
+    "startMarked": false,
+    "outputExists": true,
+    "decision": "submitted"
+  },
+  {
+    "live": false,
+    "startMarked": false,
+    "outputExists": false,
+    "decision": "released"
+  }
+]

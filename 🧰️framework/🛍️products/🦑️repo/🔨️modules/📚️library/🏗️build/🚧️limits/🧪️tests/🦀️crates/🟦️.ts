@@ -129,3 +129,34 @@ test("the report prints a crate row in both languages and the command exits 1 fo
  expect(limitsFormatV1(report,"de")[1]).toContain("Crate shown: 121 von 100 aktiven Zeilen");expect(limitsFormatV1(report,"de")[1]).not.toContain("active lines");
  expect([policy.warnBasisPoints.crate,policy.predict.ceilingMegabytes]).toEqual([8000,2048]);
 }));
+
+test("physical source limits report the worst targets independently of active lines",scratch(async directory=>{
+ write(directory,"c/Cargo.toml",manifest("physical",`
+[[test]]
+name="file-count"
+path="checks/file-count.rs"
+[[test]]
+name="byte-count"
+path="checks/byte-count.rs"
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes=1500
+maxSourceFiles=2
+maxActiveLines=1000
+`));
+ write(directory,"c/src/lib.rs",body(40));
+ write(directory,"c/checks/file-count.rs","mod a;\nmod b;\n");
+ write(directory,"c/checks/a.rs","");
+ write(directory,"c/checks/b.rs","");
+ write(directory,"c/checks/byte-count.rs","// "+"ü".repeat(900)+"\n");
+ const cfg=limitsCfgSetsV1([])[0]!.cfg;
+ const byBytes=oracle(directory,"c/checks/byte-count.rs",[...cfg,"test"]).files;
+ const byteCount=(await Promise.all(byBytes.map(file=>readFile(join(directory,file))))).reduce((count,file)=>count+file.byteLength,0);
+ const fileCount=oracle(directory,"c/checks/file-count.rs",[...cfg,"test"]).files.length;
+ const report=await limitsRunV1(directory,["c"],{peaks:new Map(),telemetry:join(directory,"none")});
+ expect(validateLimitsReportV1(report)).toEqual([]);
+ expect(rows(report,"crate")).toEqual([]);
+ expect(rows(report,"source-bytes")).toMatchObject([{value:byteCount,limit:1500,status:"over",detail:{unit:"c/checks/byte-count.rs",set:"host",largest:`c/checks/byte-count.rs (${byteCount})`}}]);
+ expect(rows(report,"source-files")).toMatchObject([{value:fileCount,limit:2,status:"over",detail:{unit:"c/checks/file-count.rs",set:"host"}}]);
+ expect(limitsFormatV1(report,"en").join("\n")).toContain("physical source bytes");
+ expect(limitsFormatV1(report,"de").join("\n")).toContain("Quelldateien");
+}));

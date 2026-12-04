@@ -12,10 +12,11 @@ const module=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url)),contrac
 const oracle=(text:string)=>{const run=Bun.spawnSync(["python3","-I","-c","import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"],{stdin:new TextEncoder().encode(text)});expect(run.exitCode).toBe(0);return run.stdout.toString().trim();};
 const physicalRoot=parse(module).root;
 const relative=(path:string)=>pathRelative(physicalRoot,path).split(sep).join("/");
+const ownImages=(given:any,own:{path:string}[])=>given===undefined?undefined:{...given,images:[...own.map(row=>({path:row.path,byteLength:readFileSync("/"+row.path).length})),...given.images]};
 async function load(sources:(root:string)=>{path:string;sha256:string}[],images:(root:string)=>unknown){
  const root=await(await privateRepositoryWorkspaceV1()).scratch("captured-image-"),own=[module,contract].map(path=>({path:relative(path),sha256:oracle(readFileSync(path,"utf8"))}));
  const rows=[...own,...sources(root)].sort((a,b)=>Buffer.compare(Buffer.from(a.path),Buffer.from(b.path))),file=join(mirrorRevisionReaderDirectoryV1(root),"🟨️.mjs");
- writeFileSync(file,new Bun.Transpiler({loader:"js",define:{"import.meta.semioPhysicalSourceURL":JSON.stringify(pathToFileURL(module).href),"import.meta.semioCapturedPhysicalSources":JSON.stringify({version:1,root:physicalRoot,sources:rows}),"import.meta.semioCapturedPhysicalSourceImages":JSON.stringify(images(root))??"undefined"}}).transformSync(readFileSync(module,"utf8").replace("from\"./","from\""+pathToFileURL(join(module,"..")).href+"/")));
+ writeFileSync(file,new Bun.Transpiler({loader:"js",define:{"import.meta.semioPhysicalSourceURL":JSON.stringify(pathToFileURL(module).href),"import.meta.semioCapturedPhysicalSources":JSON.stringify({version:1,root:physicalRoot,sources:rows}),"import.meta.semioCapturedPhysicalSourceImages":JSON.stringify(ownImages(images(root),own))??"undefined"}}).transformSync(readFileSync(module,"utf8").replace("from\"./","from\""+pathToFileURL(join(module,"..")).href+"/")));
  return{root,loaded:await import(pathToFileURL(file).href+"?"+Math.random())};
 }
 const data="{\"captured\":true}\n";
@@ -27,13 +28,14 @@ test("a captured image answers text and identity reads even after the Source was
   const path=join(made.root,"data.json");writeFileSync(path,"EDITED AFTER THE CAPTURE\n");
   expect(made.loaded.capturePhysicalSourceTextV1(pathToFileURL(path),1024)).toBe(data);
   expect(made.loaded.captureBoundedSourceRevisionV1(path,1024,false)).toEqual({sha256:sha,byteLength:Buffer.byteLength(data),text:null});
-  expect(()=>made.loaded.captureBoundedSourceRevisionV1(path,4,false)).toThrow("Compiler-captured admitted Source image identity required");
+  expect(()=>made.loaded.captureBoundedSourceRevisionV1(path,4,false)).toThrow("Compiler-captured admitted Source image exceeds 4 bytes");
  }finally{rmSync(made.root,{recursive:true,force:true});}
 });
 
-test("a captured Source without an image still refuses a changed byte, and an image that does not match its identity is refused at load",async()=>{
- const sha=oracle(data),plain=await load(root=>[{path:relative(join(root,"data.json")),sha256:sha}],()=>undefined);
- try{const path=join(plain.root,"data.json");writeFileSync(path,data);expect(plain.loaded.captureBoundedSourceRevisionV1(path,1024,true).text).toBe(data);writeFileSync(path,"changed\n");expect(()=>plain.loaded.captureBoundedSourceRevisionV1(path,1024,true)).toThrow("Compiler-captured admitted Source image identity required");}finally{rmSync(plain.root,{recursive:true,force:true});}
+test("a bundle that carries no image answers only the admitted bytes (verified against the admitted digest, a defect and never a stale implementation otherwise), and an image that does not match its identity is refused at load",async()=>{
+ const sha=oracle(data);
+ const bare=await load(root=>[{path:relative(join(root,"data.json")),sha256:sha}],()=>undefined);
+ try{const path=join(bare.root,"data.json");writeFileSync(path,data);expect(bare.loaded.captureBoundedSourceRevisionV1(path,1024,true).text).toBe(data);writeFileSync(path,"changed\n");expect(()=>bare.loaded.captureBoundedSourceRevisionV1(path,1024,true)).toThrow(expect.objectContaining({name:"Error",message:expect.stringContaining("no longer holds the admitted bytes")}));}finally{rmSync(bare.root,{recursive:true,force:true});}
  await expect(load(root=>[{path:relative(join(root,"data.json")),sha256:sha}],root=>({version:1,images:[{path:relative(join(root,"data.json")),byteLength:Buffer.byteLength("other\n"),text:"other\n"}]}))).rejects.toThrow("Captured physical Source image must match its identity");
  await expect(load(root=>[{path:relative(join(root,"data.json")),sha256:sha}],()=>({version:1,images:[{path:"unknown.json",byteLength:1}]}))).rejects.toThrow("Captured physical Source image must name one admitted Source");
 });

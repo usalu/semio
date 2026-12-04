@@ -1,0 +1,6 @@
+[
+  {"id":"sync owes a refresh after admission","initial":false,"afterSync":true,"settles":1},
+  {"id":"already owed at admission","initial":true,"afterSync":false,"settles":1},
+  {"id":"unchanged idle shell","initial":false,"afterSync":false,"settles":0},
+  {"id":"one settle when both observations are live","initial":true,"afterSync":true,"settles":1}
+]

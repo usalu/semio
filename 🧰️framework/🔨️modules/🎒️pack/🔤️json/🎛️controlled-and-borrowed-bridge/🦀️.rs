@@ -5,7 +5,7 @@ use super::*;
 /// 🪢️ Starts the original allocation, or resumes the still-pending quote of an earlier turn instead of refusing it.
 macro_rules! allocate_or_resume{($owner:expr,$control:expr,$bytes:expr,$operation:expr)=>{if $owner.allocation_progress.is_some(){$control.continue_allocation_effect(&mut $owner.allocation_actual,&mut $owner.allocation_progress,$operation)}else{$control.allocate_effect($bytes,&mut $owner.allocation_actual,&mut $owner.allocation_progress,$operation)}}}
 
-pub fn to_json_string<T: ToValue>(value: &T) -> String {
+pub fn to_json_string<T: ToValue + ?Sized>(value: &T) -> String {
     to_string(&from_dsl_value(&value.to_value()))
 }
 

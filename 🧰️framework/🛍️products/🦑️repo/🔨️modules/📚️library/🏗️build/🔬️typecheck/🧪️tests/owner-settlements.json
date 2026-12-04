@@ -1,0 +1,8 @@
+{
+  "batches": [
+    [{"target":"lib:emit","newestInput":5.5},{"target":"app:build","newestInput":1}],
+    [{"target":"kit:build","newestInput":2},{"target":"lib:emit","newestInput":8.75}],
+    [{"target":"lib:emit","newestInput":3},{"target":"app:build","newestInput":4}]
+  ],
+  "expected":{"app:build":4,"kit:build":2,"lib:emit":8.75}
+}

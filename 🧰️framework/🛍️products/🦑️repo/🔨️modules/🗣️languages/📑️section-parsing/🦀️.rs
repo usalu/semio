@@ -80,6 +80,33 @@ fn parse_marker_sections(lang: &Language, content: &str) -> Vec<Section> {
     roots.iter().map(|r| build(*r, &arena, &children)).collect()
 }
 
+/// 📜 Tracks Markdown code blocks while scanning for structural ATX headings.
+#[derive(Default)]
+pub struct MarkdownHeadingScan {
+    fence: Option<(u8, usize)>,
+}
+
+impl MarkdownHeadingScan {
+    /// 🔖 Returns a heading candidate outside code, retaining its original body.
+    pub fn heading_line<'a>(&mut self, line: &'a str) -> Option<&'a str> {
+        let text = line.trim_start_matches(' ');
+        if line.len() - text.len() > 3 { return None; }
+        let first = *text.as_bytes().first()?;
+        let width = text.bytes().take_while(|byte| *byte == first).count();
+        if let Some((marker, minimum)) = self.fence {
+            if first == marker && width >= minimum && text[width..].trim().is_empty() {
+                self.fence = None;
+            }
+            return None;
+        }
+        if matches!(first, b'`' | b'~') && width >= 3 && (first != b'`' || !text[width..].contains('`')) {
+            self.fence = Some((first, width));
+            return None;
+        }
+        (first == b'#').then_some(text)
+    }
+}
+
 /// 📰️ Markdown sections from ATX headings, with front-matter lines added to every line number.
 pub fn parse_markdown_sections(content: &str) -> Vec<Section> {
     let lang = language_by_name("markdown").expect("markdown is registered");
@@ -96,9 +123,10 @@ pub fn parse_markdown_sections(content: &str) -> Vec<Section> {
     let mut roots: Vec<usize> = Vec::new();
     let mut stack: Vec<(usize, usize)> = Vec::new();
     let mut char_index = 0usize;
+    let mut headings = MarkdownHeadingScan::default();
     for (i, line) in lines.iter().enumerate() {
         let line_start = char_index;
-        if let Some((_, caps)) = pattern_match(head_pat, line) {
+        if let Some((_, caps)) = headings.heading_line(line).and_then(|heading| pattern_match(head_pat, heading)) {
             let level = capture(&caps, "level").unwrap_or_default().len();
             let name = capture(&caps, "name").unwrap_or_default().trim().to_string();
             while stack.last().is_some_and(|(l, _)| *l >= level) {

@@ -1,4 +1,4 @@
-import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, runOpenedChecksV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1 } from "./🧩️opened/🟦️.ts";
+import { OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChecksPassV1, openedPhasesPassV1, openedViewerScopeV1, openedEditorsScopeV1, editWitnessCompleteV1, reconnectWitnessCompleteV1, runOpenedChecksV1, type OpenedArtifactChecksV1, type OpenedPhaseCheckV1, type EditWitnessV1, type WitnessStageV1 } from "./🧩️opened/🟦️.ts";
 import { openedUiOwnerV1 } from "./🧩️opened/🔒️adapter/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { withPreparedBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🚀️startup/🟦️.ts";
@@ -21,6 +21,7 @@ import {ensureRepositoryBrowserPathV1,prepareRepositoryBrowserV1} from "../../..
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { browserLaunchOptionsV1, launchBrowserV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { readMatrixPins, withDevServe } from "../🧮️program-matrix/🟦️.ts";
 import { acceptanceCheckResult, publishAcceptanceCheckResult, withAcceptanceRecord } from "@semio-tech/repo-test/acceptance/orchestration";
@@ -35,12 +36,12 @@ import reconnectPolicy from "./🧭️journeys/🧬️reconnect.json";
 //#region 🔖️TwoHuman
 /** 👥️ Runs the two-human journey over every selected creatable kind; the report is flushed after every kind and the
  * signal ends the run after the current kind. */
-export async function runTwoHuman(repoRoot: string, options: TwoHumanOptions, opened?: OpenedArtifactChecksV1): Promise<TwoHumanReport> {
+export async function runTwoHuman(repoRoot: string, options: TwoHumanOptions, opened?: OpenedArtifactChecksV1, createWitness?: () => EditWitnessV1): Promise<TwoHumanReport> {
   const transport=options.journey==="reconnect"?await createDocumentTransportControl(options.hub,reconnectPolicy.maximumOfflineMs,options.serves):undefined;
-  try{return await runTwoHumanWithTransport(repoRoot,options,transport,opened)}finally{await transport?.close()}
+  try{return await runTwoHumanWithTransport(repoRoot,options,transport,opened,createWitness)}finally{await transport?.close()}
 }
 
-async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,transport?:Awaited<ReturnType<typeof createDocumentTransportControl>>,opened?:OpenedArtifactChecksV1):Promise<TwoHumanReport>{
+async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,transport?:Awaited<ReturnType<typeof createDocumentTransportControl>>,opened?:OpenedArtifactChecksV1,createWitness?:()=>EditWitnessV1):Promise<TwoHumanReport>{
   const pins = readMatrixPins();
   const outDir = join(options.outDir, options.tag);
   mkdirSync(outDir, { recursive: true });
@@ -229,7 +230,27 @@ async function runTwoHumanWithTransport(repoRoot:string,options:TwoHumanOptions,
         const time = (name: keyof KindTimings, value: number | null): void => {
           if (value !== null) row.timings = { ...row.timings, [name]: value };
         };
-        await JOURNEYS[options.journey].run({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses: report.misses,transport });
+        const witness = createWitness?.(), stages: unknown[] = [];
+        if (witness && options.journey !== "edit" && options.journey !== "reconnect") throw Error("Witness requires the edit or reconnect journey");
+        const observe = witness ? async (stage: WitnessStageV1, signal: AbortSignal = options.signal) => {
+          const aOwner = openedUiOwnerV1(A.page, signal), bOwner = openedUiOwnerV1(B.page, signal);
+          try {
+            const attrs = ["data-surface-role", "data-surface-space-id", "data-surface-document-id", "data-surface-session-instance-id", "data-surface-window-id"];
+            const scope = (body: Awaited<ReturnType<typeof aOwner.ui.observe>>[number]) => ({ visible: body.visible, role: body.attributes[attrs[0]!] ?? "", space: body.attributes[attrs[1]!] ?? "", document: body.attributes[attrs[2]!] ?? "", instance: body.attributes[attrs[3]!] ?? "", window: body.attributes[attrs[4]!] ?? "" });
+            const bound = await until(async () => { signal.throwIfAborted(); const [a, b] = await Promise.all([aOwner.ui.observe("[data-surface-role]", attrs, false), bOwner.ui.observe("[data-surface-role]", attrs, false)]); const aa = a.map(scope), bb = b.map(scope); return openedEditorsScopeV1(aa, bb, spaceId, artifactId) ? { a: aa, b: bb } : null; }, 45_000);
+            if (!bound) throw Error(`edit witness ${stage}: editor scope mismatch`);
+            const value = await witness.observe(stage, { spaceId, documentId: artifactId, locale: options.locale, signal, a: aOwner.ui, b: bOwner.ui });
+            signal.throwIfAborted();
+            stages.push({ ...value, stage, spaceId, documentId: artifactId, binding: bound });
+          } finally { await Promise.all([aOwner.finish(), bOwner.finish()]); }
+        } : undefined;
+        try {
+          await JOURNEYS[options.journey].run({ A, B, check, time, plugin, pins, options, spaceId, artifactId, misses: report.misses,transport, witness: observe });
+          if (witness) check(witness.id, (options.journey === "reconnect" ? reconnectWitnessCompleteV1 : editWitnessCompleteV1)(stages, spaceId, artifactId), { stages });
+        } catch (error) {
+          if (witness) check(witness.id, false, { stages, error: String(error).slice(0, 500) });
+          throw error;
+        }
       } catch (error) {
         if (opened) {
           const required = [...opened.required, ...(opened.viewer?.required ?? []), ...(opened.cold?.required ?? [])];
@@ -296,7 +317,12 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
   const hub = flagValue(segments, "--hub");
   const serve = flagValue(segments, "--serve");
   if (!hub || !serve) throw new Error("usage: verify two-human --hub <url> --serve <url> [--serve-b <url>] [--journey edit|viewer|cross-undo|reconnect] [--locale en|de] [--kinds …] [--space <id>] [--tag <t>] [--out <dir>] [--admin-capability <file>] [--users <json>]");
+  const modulePath = flagValue(segments, "--edit-witness-module");
+  if (segments.includes("--edit-witness-module") && modulePath === undefined) throw Error("--edit-witness-module requires a module path");
   const journey = flagValue(segments, "--journey") ?? "edit";
+  const exportName = journey === "reconnect" ? "createReconnectWitness" : "createEditWitness";
+  const createWitness = modulePath === undefined ? undefined : (await import(pathToFileURL(resolve(repoRoot, modulePath)).href))[exportName] as (() => EditWitnessV1);
+  if (modulePath !== undefined && typeof createWitness !== "function") throw Error(`Witness module must export ${exportName}`);
   if (!(journey in JOURNEYS)) throw new Error(`verify two-human: unknown --journey ${journey} (${Object.keys(JOURNEYS).join("|")})`);
   const { check } = JOURNEYS[journey as TwoHumanJourney];
   const locale = flagValue(segments, "--locale") === "de" ? "de" : "en";
@@ -320,7 +346,7 @@ export async function runTwoHumanCli(invocation: ScriptInvocation, repoRoot: str
       adminCapabilityFile: flagValue(segments, "--admin-capability") ?? null,
       mountBudgetMs: Number(flagValue(segments, "--mount-budget-ms") ?? 900_000),
       signal: invocation.control.signal,
-    }, opened);
+    }, opened, createWitness);
     const passed = report.rows.filter((row) => row.pass).length;
     const total = report.rows.length;
     const failing = report.rows.filter((row) => !row.pass).map((row) => `${row.kindId}: ${Object.entries(row.checks).filter(([, entry]) => !entry.pass).map(([name]) => name).join(", ") || "faults"}`);

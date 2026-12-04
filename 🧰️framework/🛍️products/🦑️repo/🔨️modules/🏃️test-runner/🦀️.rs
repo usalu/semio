@@ -49,6 +49,11 @@ pub use resolution::*;
 mod real_world;
 pub use real_world::*;
 
+pub use semio_framework_repo_test_file_plan as direct_test_file;
+
+#[path = "../../../../🔨️modules/🏃️process/🧪️testing/🟨️bun/🧯️ceiling/🦀️.rs"]
+pub mod guarded_bun;
+
 //#endregion 🔖️Children
 
 /// 🗺️ Renders a plan as JSON text — concrete on purpose, so no serialization type crosses the API.

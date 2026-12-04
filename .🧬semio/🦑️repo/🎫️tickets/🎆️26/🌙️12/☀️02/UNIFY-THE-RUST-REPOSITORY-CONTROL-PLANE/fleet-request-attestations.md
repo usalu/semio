@@ -1,0 +1,19 @@
+# Shared Fleet Attestations
+
+One fleet status request now resolves its store once. When the request includes both worker verdicts and native replica lag, the lag worker publishes the origin inventory before reading each closed attestation. Worker planning can read authoritative heads and retirement records in parallel with that scan. Both consumers use the same validated attestation documents for that request. Scoped commands that need only one consumer do not start a second reader.
+
+Each shared document is hashed over the exact normalized bytes validated by the Rust schema. The receiving worker verifies that digest and origin membership. An oversized, incomplete, duplicate, or altered publication cannot supply a partially trusted document set. An independent read remains available when the publication fails. The snapshot is specific to the selected store and request, and the subscriber's cancellation does not cancel the other reader. A later invocation observes current documents again. Worktree view files still have to match the digest in the supplied attestation.
+
+The native executable fixture independently recomputed every published document SHA-256, checked normalization and identity refusal, and observed changed cursor data on the next invocation. Request broker tests exercised cancellation both before and after the origin inventory, rejected a modified digest, and verified isolation across stores and invocations. An Ajv-validated worker fixture proved that the verdict could use the admitted request snapshot after its original attestation files were removed. The same fixture then replaced a view body and verified that the old advertised digest no longer proved the view. The separately scoped reader observed the missing attestation instead of replaying the earlier snapshot.
+
+The live native reader saw 17 origin directories, accepted 16 documents, and matched every field of the TypeScript reader on all 16 unchanged HLC revisions. The executable cancellation fixture stopped a streaming child in 2 ms and the next invocation accepted 66 fresh fixture documents. The combined suite passed 50 fleet and request-sharing cases. Windows GNU CLI compilation passed. The Windows source-envelope audit found 192 CLI files, 3,000,982 bytes and 18,441 active lines, with no excess.
+
+## Installed release
+
+The managed dispatcher selected the unified optimized generation with SHA-256 `144fd1df77ca024642a35a1581a744eee14ebc810fbf87c80a3aef3099d82493`. The independent native stream fixture and the live TypeScript comparison both passed on that release. The latter confirmed exact matching fields at all 16 unchanged document revisions.
+
+Six installed ordinary commands each displayed 16 workers and retained signed cache counters. Two default commands completed all 16 sources in 3.749 s and 3.318 s. Two detail commands completed all 16 sources in 5.288 s and 2.272 s. The remaining default reply reported timed-out workers and rates, and the remaining detail reply identified its worker source failure. The one-second full observation target is still open.
+
+The independently scoped worker, rates and signed fleet reader samples took 1.552–2.322 s, 1.861–3.506 s and 1.853–1.918 s. Storage and memory finished in 0.435–0.823 s and 0.278–0.595 s in isolation. During the complete full samples, worker tree planning took 1.322–2.515 s and native backlog lag took 1.977–4.153 s. The complete default and detail reports surfaced all requested source outcomes while profiling them concurrently.
+
+Raw rates replay took 2.002 s with two verified minute-ring witnesses and 0.426 s immediately afterward with all 16 reused. All 80 live rings had valid published heads in the independent header scan. The carryover rates work now targets remote data reads when physical revisions have changed.

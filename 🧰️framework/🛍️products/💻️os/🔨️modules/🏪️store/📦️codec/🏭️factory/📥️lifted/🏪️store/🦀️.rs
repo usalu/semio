@@ -27,7 +27,7 @@ use semio_os_store_text_io::ArtifactStoreSnapshot;
 use semio_os_store_codec_registry::canonical_check_in_line;
 #[path="🏠️owners/🦀️.rs"]
 mod codec_owners;
-pub use codec_owners::{ArtifactCodecOwnerSource,BoundedArtifactCodecOwners,codec_document_owners};
+pub use codec_owners::{ArtifactCodecOwnerSource,BoundedArtifactCodecOwners,SharedSemanticArtifactCodecOwners,codec_document_owners};
 use semio_os_store_text_io::text_format::{ArtifactTextFiles, ParsedDocumentText, parse_document_pack, parse_document_text, print_document_pack, print_document_text, print_edit_lines};
 use semio_os_store_text_io::text_format::project_envelope_history;
 use semio_os_store_ledger::edit_from_operation_envelope_cold;

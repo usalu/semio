@@ -9,14 +9,14 @@ import tempfile
 
 ticket = Path(__file__).resolve().parent
 schema = Path("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema")
-address = (schema / "💡️inferences/🧭️cell-address/🦀️.rs").read_text()
+address = (schema / "🗣️vocabulary/🏷️qualified-names/🦀️.rs").read_text()
 vocabulary = (schema / "🗣️vocabulary/🦀️.rs").read_text()
 calc = schema / "🧬️mutations/🔁️calculation-properties"
 planner = (calc / "🦀️.rs").read_text()
 cases = json.loads((calc / "🧪️tests/🔣️.json").read_bytes())
 stage = (ticket / "xlsx-calculation-placement-stage.rs").read_text().split("\n", 2)[2]
 cursor_begin = address.rfind("#[derive", 0, address.index("pub struct WorksheetQualifiedNameCursor"))
-cursor_end = address.index("/// 📚️ Resumable selection", cursor_begin)
+cursor_end = len(address)
 helpers = vocabulary[vocabulary.index("pub fn namespace_scope"):vocabulary.index("/// 🧭️ Resolves an attribute")].replace("semio_s_artifact_stdio_xml::schema::snapshot::XmlNode", "XmlNode")
 constants = re.findall(r"^pub const SML_NS(?:_STRICT)?: &str = .*?;$", vocabulary, re.M)
 assert len(constants) == 2
@@ -27,7 +27,7 @@ cold_edit = cold_edit.replace("pub(super) fn", "fn")
 xml_schema = Path("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema")
 diff_source = (xml_schema / "🔺️diff/🦀️.rs").read_text()
 kinds = []
-for name in ("XmlNodeDiff", "XmlElementDiff", "XmlAttributesDiff", "XmlChildrenDiff", "XmlChildAdded", "XmlChildModified", "XmlAttrAdded", "XmlAttrModified"):
+for name in ("XmlNodeDiff", "XmlElementDiff", "XmlAttributesDiff", "XmlChildrenDiff", "XmlChildAdded", "XmlChildModified", "XmlAttrModified"):
     found = re.findall(rf"^pub (?:struct|enum) {name} {{\n.*?^}}", diff_source, flags=re.M | re.S)
     assert len(found) == 1, name
     body = re.sub(r"^\s*#\[.*?\]\s*\n", "", found[0], flags=re.M)
@@ -36,11 +36,12 @@ for name in ("XmlNodeDiff", "XmlElementDiff", "XmlAttributesDiff", "XmlChildrenD
 header = r"""
 #[derive(Clone, Debug, PartialEq)]
 pub struct XmlAttr { name: String, value: String }
+type XmlAttrAdded = XmlAttr;
 #[derive(Clone, Debug, PartialEq)]
 pub enum XmlNode { Element { name: String, attrs: Vec<XmlAttr>, children: Vec<XmlNode> }, Text }
 struct Document { root: Option<XmlNode> }
-struct Part { document: Document }
-struct XlsxSnapshot { workbook: Part }
+struct Part { path: String, document: Document }
+struct XlsxSnapshot { target: String, workbook: Part }
 #[derive(Clone, Debug, PartialEq)]
 pub struct SetCalculationProperties { part_path: String, node: Option<XmlNode>, index: Option<usize> }
 #[derive(Debug, PartialEq)]
@@ -50,15 +51,17 @@ struct XlsxPlan { diff: XlsxDiff, inverse: Vec<XlsxMutation> }
 fn root_edits_diff(edits: XlsxDiff) -> XlsxDiff { edits }
 
 impl XlsxSnapshot {
-    fn workbook_part_path(&self) -> Option<String> { Some("xl/workbook.xml".into()) }
-    fn xml_part(&self, _: &str) -> Option<&Part> { Some(&self.workbook) }
+    fn workbook_part_path(&self) -> Option<String> { Some(self.target.clone()) }
+    fn xml_part(&self, path: &str) -> Option<&Part> { (path.trim_start_matches('/') == self.workbook.path).then_some(&self.workbook) }
 }
 """
 rows = []
 for case in cases:
     attrs = case.get("original")
     attrs = "None" if attrs is None else "Some(&[" + ",".join(f"({json.dumps(k)},{json.dumps(v)})" for k,v in attrs.items()) + "])"
-    rows.append(f"({json.dumps(case.get('namespace') or 'TRANSITIONAL')}, {attrs})")
+    target = json.dumps(case.get("resolvedTarget", "xl/workbook.xml"))
+    stored = json.dumps(case.get("storedKey", "xl/workbook.xml"))
+    rows.append(f"({json.dumps(case.get('namespace') or 'TRANSITIONAL')}, {attrs}, {target}, {stored})")
 fixture = ",\n".join(rows)
 law = r"""
 fn node(name: &str, attrs: &[(&str, &str)], children: Vec<XmlNode>) -> XmlNode {
@@ -79,16 +82,16 @@ fn run(root: &XmlNode, uri: &str) -> Result<CalculationPlacement, &'static str> 
 }
 #[test]
 fn same_insertion_and_existing_calc_flag_as_live_planner() {
-    let cases: &[(&str, Option<&[(&str, &str)]>)] = &[__FIXTURE__];
-    for &(uri, attrs) in cases {
+    let cases: &[(&str, Option<&[(&str, &str)]>, &str, &str)] = &[__FIXTURE__];
+    for &(uri, attrs, target, stored) in cases {
         let uri = if uri == "TRANSITIONAL" { SML_NS } else { uri };
         let mut children = vec![XmlNode::Text, node("other:calcPr", &[], vec![]), node("sheets", &[], vec![])];
         if let Some(attrs) = attrs { children.push(node("s:calcPr", attrs, vec![])); }
         children.push(node("extLst", &[], vec![]));
         children.push(node("pivotCaches", &[], vec![]));
         let root = node("s:workbook", &[("xmlns", uri), ("xmlns:s", uri), ("xmlns:other","foreign")], children);
-        let snapshot = XlsxSnapshot { workbook: Part { document: Document { root: Some(root) } } };
-        let expected = properties(&snapshot, "xl/workbook.xml").unwrap();
+        let snapshot = XlsxSnapshot { target: target.into(), workbook: Part { path: stored.into(), document: Document { root: Some(root) } } };
+        let expected = properties(&snapshot, target).unwrap();
         let actual = run(snapshot.workbook.document.root.as_ref().unwrap(), uri).unwrap();
         assert_eq!(actual.insertion, expected.insertion);
         let location = expected.existing.map(|(index, node)| {
@@ -104,7 +107,7 @@ fn same_insertion_and_existing_calc_flag_as_live_planner() {
             let XmlNode::Element { attrs, .. } = &mut forward else { unreachable!() };
             attrs.reserve(1);
             CalculationEditParts {
-                forward_path: "xl/workbook.xml".into(), inverse_path: "xl/workbook.xml".into(),
+                forward_path: stored.into(), inverse_path: target.into(),
                 original: old.cloned(), forward: Some(forward),
                 flag: Some(XmlAttr { name: "fullCalcOnLoad".into(), value: "1".into() }),
                 modified: if old.is_some() { Vec::with_capacity(1) } else { Vec::new() },

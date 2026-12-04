@@ -1,0 +1,162 @@
+[
+  {
+    "ordinal": 0,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_base_editor::editor::step_any::StepAnyEditor",
+    "factory": "semio_s_artifact_stdio_step_base_editor::editor::step_any::create_step_any_editor",
+    "appId": "s.stdio.step@ap214/*#editor",
+    "marker": "StepAnyEditorCreate"
+  },
+  {
+    "ordinal": 1,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_base_editor::viewer::step_any::StepAnyViewer",
+    "factory": "semio_s_artifact_stdio_step_base_editor::viewer::step_any::create_step_any_viewer",
+    "appId": "s.stdio.step@ap214/*#viewer",
+    "marker": "StepAnyViewerCreate"
+  },
+  {
+    "ordinal": 2,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc1_editor::editor::step_cc1::StepCc1Editor",
+    "factory": "semio_s_artifact_stdio_step_cc1_editor::editor::step_cc1::create_step_cc1_editor",
+    "appId": "s.stdio.step@ap214/cc1#editor",
+    "marker": "StepCc1EditorCreate"
+  },
+  {
+    "ordinal": 3,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc1_editor::viewer::step_cc1::StepCc1Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc1_editor::viewer::step_cc1::create_step_cc1_viewer",
+    "appId": "s.stdio.step@ap214/cc1#viewer",
+    "marker": "StepCc1ViewerCreate"
+  },
+  {
+    "ordinal": 4,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc2_editor::editor::step_cc2::StepCc2Editor",
+    "factory": "semio_s_artifact_stdio_step_cc2_editor::editor::step_cc2::create_step_cc2_editor",
+    "appId": "s.stdio.step@ap214/cc2#editor",
+    "marker": "StepCc2EditorCreate"
+  },
+  {
+    "ordinal": 5,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc2_editor::viewer::step_cc2::StepCc2Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc2_editor::viewer::step_cc2::create_step_cc2_viewer",
+    "appId": "s.stdio.step@ap214/cc2#viewer",
+    "marker": "StepCc2ViewerCreate"
+  },
+  {
+    "ordinal": 6,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc3_editor::editor::step_cc3::StepCc3Editor",
+    "factory": "semio_s_artifact_stdio_step_cc3_editor::editor::step_cc3::create_step_cc3_editor",
+    "appId": "s.stdio.step@ap214/cc3#editor",
+    "marker": "StepCc3EditorCreate"
+  },
+  {
+    "ordinal": 7,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc3_editor::viewer::step_cc3::StepCc3Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc3_editor::viewer::step_cc3::create_step_cc3_viewer",
+    "appId": "s.stdio.step@ap214/cc3#viewer",
+    "marker": "StepCc3ViewerCreate"
+  },
+  {
+    "ordinal": 8,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc4_editor::editor::step_cc4::StepCc4Editor",
+    "factory": "semio_s_artifact_stdio_step_cc4_editor::editor::step_cc4::create_step_cc4_editor",
+    "appId": "s.stdio.step@ap214/cc4#editor",
+    "marker": "StepCc4EditorCreate"
+  },
+  {
+    "ordinal": 9,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc4_editor::viewer::step_cc4::StepCc4Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc4_editor::viewer::step_cc4::create_step_cc4_viewer",
+    "appId": "s.stdio.step@ap214/cc4#viewer",
+    "marker": "StepCc4ViewerCreate"
+  },
+  {
+    "ordinal": 10,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc5_editor::editor::step_cc5::StepCc5Editor",
+    "factory": "semio_s_artifact_stdio_step_cc5_editor::editor::step_cc5::create_step_cc5_editor",
+    "appId": "s.stdio.step@ap214/cc5#editor",
+    "marker": "StepCc5EditorCreate"
+  },
+  {
+    "ordinal": 11,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc5_editor::viewer::step_cc5::StepCc5Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc5_editor::viewer::step_cc5::create_step_cc5_viewer",
+    "appId": "s.stdio.step@ap214/cc5#viewer",
+    "marker": "StepCc5ViewerCreate"
+  },
+  {
+    "ordinal": 12,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_step_cc6_editor::editor::step_cc6::StepCc6Editor",
+    "factory": "semio_s_artifact_stdio_step_cc6_editor::editor::step_cc6::create_step_cc6_editor",
+    "appId": "s.stdio.step@ap214/cc6#editor",
+    "marker": "StepCc6EditorCreate"
+  },
+  {
+    "ordinal": 13,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_step_cc6_editor::viewer::step_cc6::StepCc6Viewer",
+    "factory": "semio_s_artifact_stdio_step_cc6_editor::viewer::step_cc6::create_step_cc6_viewer",
+    "appId": "s.stdio.step@ap214/cc6#viewer",
+    "marker": "StepCc6ViewerCreate"
+  },
+  {
+    "ordinal": 14,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_dxf::editor::dxf::DxfAnyEditor",
+    "factory": "semio_s_artifact_stdio_dxf::editor::dxf::create_dxf_any_editor",
+    "appId": "s.stdio.dxf@r12/*#editor",
+    "marker": "DxfAnyEditorCreate"
+  },
+  {
+    "ordinal": 15,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_dxf::viewer::dxf::DxfAnyViewer",
+    "factory": "semio_s_artifact_stdio_dxf::viewer::dxf::create_dxf_any_viewer",
+    "appId": "s.stdio.dxf@r12/*#viewer",
+    "marker": "DxfAnyViewerCreate"
+  },
+  {
+    "ordinal": 16,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_dwg_editor_ac1018::editor::dwg_ac1018::DwgAc1018Editor",
+    "factory": "semio_s_artifact_stdio_dwg_editor_ac1018::editor::dwg_ac1018::create_dwg_ac1018_editor",
+    "appId": "s.stdio.dwg@ac1018/*#editor",
+    "marker": "DwgAc1018EditorCreate"
+  },
+  {
+    "ordinal": 17,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_dwg_editor_ac1018::viewer::dwg_ac1018::DwgAc1018Viewer",
+    "factory": "semio_s_artifact_stdio_dwg_editor_ac1018::viewer::dwg_ac1018::create_dwg_ac1018_viewer",
+    "appId": "s.stdio.dwg@ac1018/*#viewer",
+    "marker": "DwgAc1018ViewerCreate"
+  },
+  {
+    "ordinal": 18,
+    "role": "editor",
+    "type": "semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::DwgAc1024Editor",
+    "factory": "semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::create_dwg_ac1024_editor",
+    "appId": "s.stdio.dwg@ac1024/*#editor",
+    "marker": "DwgAc1024EditorCreate"
+  },
+  {
+    "ordinal": 19,
+    "role": "viewer",
+    "type": "semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::DwgAc1024Viewer",
+    "factory": "semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::create_dwg_ac1024_viewer",
+    "appId": "s.stdio.dwg@ac1024/*#viewer",
+    "marker": "DwgAc1024ViewerCreate"
+  }
+]

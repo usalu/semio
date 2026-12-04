@@ -9,8 +9,8 @@
       "required": ["kind", "identityCalls", "dependencyCalls", "refused"],
       "properties": {
         "kind": {"enum": ["identical", "changed-once", "always-changing", "changed-after-update", "always-changing-after-update", "expired"]},
-        "identityCalls": {"type": "integer", "minimum": 1, "maximum": 4},
-        "dependencyCalls": {"type": "integer", "minimum": 0, "maximum": 4},
+        "identityCalls": {"type": "integer", "minimum": 1, "maximum": 5},
+        "dependencyCalls": {"type": "integer", "minimum": 0, "maximum": 5},
         "refused": {"type": "boolean"}
       }
     },
@@ -22,6 +22,16 @@
         "before": {"type": "string", "minLength": 1},
         "after": {"type": ["string", "null"]},
         "reason": {"enum": ["bytes", "vanished"]}
+      }
+    },
+    "FailureCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "changed", "expected"],
+      "properties": {
+        "command": {"enum": ["update", "fetch"]},
+        "changed": {"type": "boolean"},
+        "expected": {"enum": ["retry", "original"]}
       }
     }
   }

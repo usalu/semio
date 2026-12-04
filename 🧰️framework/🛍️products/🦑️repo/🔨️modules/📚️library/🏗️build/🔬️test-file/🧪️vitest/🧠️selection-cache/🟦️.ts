@@ -10,8 +10,9 @@ export type TestFileSelectionCachePolicyV1=Readonly<{directory:string[];lockFile
 /** 🎛️ What the cache touches: the file system is real, tests replace the clock-free parts. */
 export type TestFileSelectionCachePortsV1=Readonly<{environment?:NodeJS.ProcessEnv;policy?:TestFileSelectionCachePolicyV1}>;
 
-const defaults:TestFileSelectionCachePolicyV1=Object.freeze({directory:[".cache","vitest-selection"],lockFile:"bun.lock",maximumFiles:4000,version:1});
+const defaults:TestFileSelectionCachePolicyV1=Object.freeze({directory:[".cache","vitest-selection"],lockFile:"bun.lock",maximumFiles:4000,version:4});
 const specifier=/(?:\bfrom|\bimport)\s*\(?\s*["']([^"'\n]+)["']/gu,extensions=["",".ts",".tsx",".mts",".js",".mjs","/🟦️.ts","/index.ts"];
+const environmentRead=/\bprocess\s*(?:\?\.|\.)\s*env\b(?:\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)|\s*(?:\?\.\s*)?\[\s*["']([^"'\r\n\\]+)["']\s*\])?/gu;
 const isFile=(path:string):boolean=>{try{return statSync(path).isFile();}catch{return false;}};
 const digest=(parts:readonly string[]):string=>parts.reduce((hash,part)=>hash.update(part).update("\0"),createHash("sha256")).digest("hex");
 const insideOf=(root:string,path:string):boolean=>!relative(root,path).startsWith("..")&&!relative(root,path).split(sep).includes("node_modules");
@@ -24,23 +25,28 @@ export function testFileSelectionImportV1(root:string,from:string,name:string):s
 }
 
 /** 🧬️ The key of one config: its content and the content of every checkout file it imports, transitively, the lock file and the test level; nothing when the closure exceeds the cap (the config is then always loaded). */
-export function testFileSelectionKeyV1(root:string,config:string,environment:NodeJS.ProcessEnv,rules:TestFileSelectionCachePolicyV1=defaults):string|undefined{
- const seen=new Map<string,string>(),queue=[realpathSync(config)];
+export function testFileSelectionKeyV1(root:string,config:string,environment:NodeJS.ProcessEnv,rules:TestFileSelectionCachePolicyV1=defaults,project:string=dirname(config)):string|undefined{
+ const seen=new Map<string,string>(),queue=[realpathSync(config)],names=new Set(["SEMIO_TEST_LEVEL"]);
+ let wholeEnvironment=false;
  for(let path=queue.pop();path!==undefined;path=queue.pop()){
   if(path.startsWith("?")){seen.set(path,"");continue;}
   if(seen.has(path))continue;
   if(seen.size>=rules.maximumFiles)return undefined;
   const text=readFileSync(path,"utf8");seen.set(path,digest([text]));
+  for(const match of text.matchAll(environmentRead)){
+   const name=match[1]??match[2];
+   if(name===undefined)wholeEnvironment=true;else names.add(name);
+  }
   for(const match of text.matchAll(specifier)){const next=testFileSelectionImportV1(root,path,match[1]!);if(next!==undefined&&!seen.has(next))queue.push(next);}
  }
  const lock=existsSync(join(root,rules.lockFile))?digest([readFileSync(join(root,rules.lockFile),"utf8")]):"";
- return digest([String(rules.version),environment.SEMIO_TEST_LEVEL??"",lock,...[...seen].sort(([a],[b])=>a<b?-1:1).flatMap(([path,hash])=>[path.startsWith("?")?path:relative(root,path),hash])]);
+ return digest([String(rules.version),relative(root,project),relative(root,config),JSON.stringify((wholeEnvironment?Object.keys(environment):[...names]).sort().map(name=>[name,environment[name]??null])),lock,...[...seen].sort(([a],[b])=>a<b?-1:1).flatMap(([path,hash])=>[path.startsWith("?")?path:relative(root,path),hash])]);
 }
 
 const readEntry=(path:string):TestFileVitestSelectionV1|undefined=>{
  try{
   const row=JSON.parse(readFileSync(path,"utf8")) as TestFileVitestSelectionV1;
-  return typeof row.root==="string"&&Array.isArray(row.include)&&Array.isArray(row.exclude)&&["node","dom","browser"].includes(row.environment)?Object.freeze(row):undefined;
+  return typeof row.root==="string"&&Array.isArray(row.include)&&(row.includeSource===undefined||Array.isArray(row.includeSource))&&Array.isArray(row.exclude)&&["node","dom","browser"].includes(row.environment)?Object.freeze(row):undefined;
  }catch{return undefined;}
 };
 
@@ -50,7 +56,7 @@ export function cachedTestFileVitestLoadV1(load:TestFileVitestLoadV1,ports:TestF
  const environment=ports.environment??process.env,rules=ports.policy??defaults;
  return async(checkout,project,config)=>{
   let key:string|undefined;
-  try{key=testFileSelectionKeyV1(checkout,resolve(checkout,project,config),environment,rules);}catch{key=undefined;}
+  try{key=testFileSelectionKeyV1(checkout,resolve(checkout,project,config),environment,rules,resolve(checkout,project));}catch{key=undefined;}
   const path=key===undefined?undefined:machinePathV1(checkout,...rules.directory,key+".json"),hit=path===undefined?undefined:readEntry(path);
   if(hit!==undefined)return hit;
   const selection=await load(checkout,project,config);

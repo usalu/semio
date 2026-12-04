@@ -1,6 +1,7 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {SEMIO_POLICY_V1 as policy,semioHashV1,semioOutputsDigestV1,type SemioEntryV1} from "../🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🌐️ The shared cache a build may read from and write to besides its local store; every failure is a miss, never a build failure. */
 export interface SemioRemoteV1{
@@ -47,7 +48,6 @@ export function semioHttpRemoteV1(options:Readonly<{url:string;token?:string;fet
  const call=options.fetch??fetch,base=options.url.replace(/\/+$/u,"")+policy.remotePath+policy.remoteKeyPrefix,headers=options.token?{authorization:"Bearer "+options.token}:{} as Record<string,string>;
  const limit=options.timeoutMilliseconds??policy.remoteTimeoutMilliseconds,retries=options.retries??0,backoff=options.backoffMilliseconds??100;
  const timeout=(signal?:AbortSignal)=>signal?AbortSignal.any([signal,AbortSignal.timeout(limit)]):AbortSignal.timeout(limit);
- const pause=(milliseconds:number,signal?:AbortSignal)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
  const attempt=async(url:string,init:()=>RequestInit,signal?:AbortSignal):Promise<Response|undefined>=>{
   for(let at=0;;at++){
    let response:Response|undefined;
@@ -55,7 +55,7 @@ export function semioHttpRemoteV1(options:Readonly<{url:string;token?:string;fet
    if(response!==undefined&&response.status<500)return response;
    await response?.arrayBuffer().catch(()=>undefined);
    if(at>=retries)return undefined;
-   await pause(backoff*2**at*(0.5+Math.random()),signal);
+   await sleepUnlessAborted(backoff*2**at*(0.5+Math.random()),signal);
    signal?.throwIfAborted();
   }
  };

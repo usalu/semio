@@ -39,9 +39,3 @@ pub fn apply_filter_leaf(payload: &ApplyFilter, document: &RasterSnapshot, confi
 pub fn handle(payload: &ApplyFilter, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
     Ok(Emit::mutations(vec![apply_filter_leaf(payload, doc.snapshot, cfg.snapshot)?]))
 }
-
-//#region 🧪️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests

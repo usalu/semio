@@ -1,7 +1,7 @@
 {
   "version": 1,
   "passthrough": ["build"],
-  "aliases": [{ "command": "test", "operation": "test-file", "insert": ["--affected"] }],
+  "aliases": [{ "command": "test", "operation": "test-file", "launcherPathOperands": true, "launcherAnyOf": ["--dry-run", "--affected"], "insert": ["--affected"] }],
   "fullTargetPrefixes": ["@semio-tech/repo-dashboard-rs:"],
   "environment": { "--tool": "SEMIO_BUILD_TOOL", "--workers": "SEMIO_BUILD_WORKERS" },
   "light": [
@@ -13,7 +13,7 @@
     { "operation": "test-file", "export": "runTestFileCliV1", "call": "root-args-environment" },
     { "operation": "typecheck", "export": "runTypecheckCliV1", "call": "root-args-environment" },
     { "operation": "land", "export": "runLandCliV1", "call": "root-args-environment" },
-    { "operation": "limits", "export": "runLimitsCliV1", "call": "root-args-environment" }
+    { "operation": "limits", "export": "runLimitsDoorCliV1", "call": "root-args-environment" }
   ],
   "closedSubcommands": ["tools", "show", "incremental", "concurrency", "dependencies", "cache", "remote-cache", "capacity", "leases", "fleet", "scheduler", "remote-execution"],
   "refusedExitCode": 2,

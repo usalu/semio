@@ -103,6 +103,7 @@ semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-framework-trace = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

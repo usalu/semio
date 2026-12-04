@@ -1,0 +1,1 @@
+export function validateReseedEvidence(evidence: unknown, custody: Readonly<Record<string, string>>, installed: Readonly<Record<string, string>>): { pluginId: string; artifactSha256: string; componentSha256: string; descriptorSha256: string }[];

@@ -1,0 +1,9 @@
+{
+  "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos",
+  "name": "🔍️todo-scanning",
+  "members": ["🦀️.rs", "🐹️.go", "🥒️.feature"],
+  "entry": "./🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📜️script.ts",
+  "project": "test-framework-products-repo-modules-todos-a7a9e8",
+  "feature": "🥒️.feature",
+  "level": "quick"
+}

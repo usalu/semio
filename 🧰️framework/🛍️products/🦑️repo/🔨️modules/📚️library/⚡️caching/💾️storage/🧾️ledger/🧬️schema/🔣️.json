@@ -195,6 +195,7 @@
             "nx-tooling",
             "bazel",
             "semio",
+            "sealed",
             "test-evidence",
             "dashboard",
             "graph",

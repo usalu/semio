@@ -230,8 +230,8 @@ fn actor_decoder_recovers_claimed_work_after_the_host_advances_its_epoch(){
  assert_eq!(frame.phase(),NativeReceivingEffectPhase::Empty);
  input=retained_input(&slot,input.epoch+1);
  let mut receipt=Default::default();
- let fresh=slot.dispatch_step(input,StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant),&mut receipt,fixture_clock,|cx|Ok::<_,OriginalTurnFailure>(cx.original_source_turn_identity()!=dispatch));
- assert_eq!(serde_json::json!({"copiedBytes":copied_bytes,"sameDispatch":exact_dispatch,"freshDispatchAfterRecovery":fresh.result.unwrap()}),*expected);
+ let following=slot.dispatch_step(input,StepBudget::new(input.work.fuel,input.work.absolute_deadline_us,input.grant),&mut receipt,fixture_clock,|cx|Ok::<_,OriginalTurnFailure>(cx.original_source_turn_identity()==dispatch));
+ assert_eq!(serde_json::json!({"copiedBytes":copied_bytes,"sameDispatch":exact_dispatch,"sameDispatchAfterRecovery":following.result.unwrap()}),*expected);
  for _ in 0..4096{
   if slot.terminal_is_empty(){break}
   input=retained_input(&slot,input.epoch+1);

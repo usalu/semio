@@ -83,5 +83,17 @@
    "held": false,
    "megabytes": 2048
   }
+ ],
+ "atomicPublication": [
+  {
+   "name": "publish",
+   "occupiedByDirectory": false,
+   "committed": true
+  },
+  {
+   "name": "refuse a directory destination",
+   "occupiedByDirectory": true,
+   "committed": false
+  }
  ]
 }

@@ -1,0 +1,3 @@
+# Connected Core Delivery
+
+Each connected browser installs the bounded CDP page and dedicated-worker observer before boot. The activated module fingerprint defines the editor-core roster, and both receipts must include every core with every successful delivery fully hashed and equal to the staged product. Observer errors and redirects fail acceptance. The second browser is drained before its intentional close; the first is drained in cleanup. Existing neutral delivery vectors in `proof-cases.json` exercise the common verifier against the SQLite oracle. The browser route itself requires the scheduled end-to-end gate to establish that its worker requests are visible.

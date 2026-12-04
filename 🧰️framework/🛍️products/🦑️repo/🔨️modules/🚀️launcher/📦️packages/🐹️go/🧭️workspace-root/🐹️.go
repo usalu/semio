@@ -11,9 +11,11 @@ package launcher
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf16"
 )
 
 // #region 🧭️Root
@@ -46,6 +48,58 @@ func StartDirectory(env Environment, getwd func() (string, error)) (string, erro
 	return getwd()
 }
 
+var invocationRoot string
+
+// 📍️SelectedRoot returns the explicit repository selected during process startup.
+func SelectedRoot() string { return invocationRoot }
+
+func invocationRootPrefix(args []string) (string, []string, error) {
+	if len(args) == 0 {
+		return "", args, nil
+	}
+	value, inline := strings.CutPrefix(args[0], "--repo=")
+	rest := args[1:]
+	if !inline {
+		if args[0] != "--repo" {
+			return "", args, nil
+		}
+		if len(rest) > 0 {
+			value, rest = rest[0], rest[1:]
+		}
+	}
+	if value == "" || strings.HasPrefix(value, "-") {
+		return "", nil, errors.New("--repo requires a directory / --repo benötigt ein Verzeichnis")
+	}
+	if len(rest) > 0 && (rest[0] == "--repo" || strings.HasPrefix(rest[0], "--repo=")) {
+		return "", nil, errors.New("--repo specified twice / --repo zweimal angegeben")
+	}
+	return value, rest, nil
+}
+
+func validateInvocationRoot(selected string) (string, error) {
+	path := selected
+	if !filepath.IsAbs(path) {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return "", err
+		}
+		path = strings.TrimRight(cwd, string(os.PathSeparator)) + string(os.PathSeparator) + selected
+	}
+	if !withinPathBudget(path, 256) {
+		return "", errors.New("Repository path exceeds 256 units / Repository-Pfad überschreitet 256 Einheiten")
+	}
+	path, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", fmt.Errorf("Repository directory unavailable / Repository-Verzeichnis nicht verfügbar: %w", err)
+	}
+	path = canonicalRoot(path)
+	facts, err := os.Stat(path)
+	if err != nil || !facts.IsDir() || !withinPathBudget(path, 256) {
+		return "", errors.New("Bounded repository directory required / Begrenztes Repository-Verzeichnis erforderlich")
+	}
+	return path, nil
+}
+
 func isPlainFile(path string) bool {
 	info, err := os.Lstat(path)
 	return err == nil && info.Mode().IsRegular()
@@ -68,11 +122,15 @@ func declaresWorkspaces(file string) (bool, error) {
 
 // 🔍️ResolveRoot walks upwards from start and answers the first directory with paired markers and a workspaces declaration.
 func ResolveRoot(start string) (string, error) {
+	return resolveRoot(start, MaximumRootDepth)
+}
+
+func resolveRoot(start string, maximumDepth int) (string, error) {
 	directory, err := filepath.Abs(start)
 	if err != nil {
 		return "", err
 	}
-	for depth := 0; depth < MaximumRootDepth; depth++ {
+	for depth := 0; depth < maximumDepth; depth++ {
 		if isPlainFile(filepath.Join(directory, RootMarkers[0])) && isPlainFile(filepath.Join(directory, RootMarkers[1])) {
 			declared, err := declaresWorkspaces(filepath.Join(directory, RootMarkers[1]))
 			if err != nil {
@@ -120,10 +178,20 @@ type machineStateMove struct {
 
 var machineStateMoved = []machineStateMove{{".cache", nil}, {".nx", []string{"nx"}}}
 
+func withinPathBudget(path string, maximum int) bool {
+	for _, character := range path {
+		maximum -= utf16.RuneLen(character)
+		if maximum < 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // 🗂️machineStateDirectory answers the declared state directory, or "" when none is declared: a relative, empty or overlong declaration is no declaration.
 func machineStateDirectory(env Environment) string {
 	named := env(machineStateEnvironment)
-	if named == "" || !filepath.IsAbs(named) || len(named) > machineStateMaximumCharacters {
+	if named == "" || !filepath.IsAbs(named) || !withinPathBudget(named, machineStateMaximumCharacters) || strings.ContainsRune(named, 0) {
 		return ""
 	}
 	return filepath.Clean(named)

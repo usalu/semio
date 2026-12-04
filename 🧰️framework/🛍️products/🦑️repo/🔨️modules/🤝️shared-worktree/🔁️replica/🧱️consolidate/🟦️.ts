@@ -7,6 +7,7 @@ import {planPacksV1,readPackNamesV1} from "../🥾️bootstrap/🧺️packs/🟦
 import {authorisePacksV1} from "../🧷️packgate/🟦️.ts";
 import {foldStoreV1,type ReplicaSinkV1} from "../🟦️.ts";
 import {ownProcessIdentityV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧱️ What one consolidation run did. Schema: `./🧬️schema/🔣️.json#/definitions/Consolidation`. */
 export type ConsolidationV1=Readonly<{version:1;outcome:"nothing"|"planned"|"consolidated"|"locked"|"space"|"unpublished"|"failed";packsBefore:number;bytesBefore:number;packsAfter?:number;bytesAfter?:number;retired:number;bytesFreed:number;pack?:string;objects?:number}>;
@@ -154,9 +155,6 @@ export async function refreshConsolidationV1(options:Omit<ConsolidationOptionsV1
     sink({version:1,event:"progress",stage:"consolidate",reason:result.outcome,count:result.retired,bytes:result.bytesFreed});
    }
   }catch(error){if(signal.aborted)break;sink({version:1,event:"error",stage:"consolidate",message:error instanceof Error?error.message:String(error)});}
-  await new Promise<void>(done=>{
-   const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
-   const timer=setTimeout(finish,options.minutes*60_000);signal.addEventListener("abort",finish,{once:true});
-  });
+  await sleepUnlessAborted(options.minutes*60_000,signal);
  }
 }

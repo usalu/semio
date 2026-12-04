@@ -1,0 +1,57 @@
+{
+  "files": {
+    "app/world.wit": "package fixture:app@1.0.0; world app { import fixture:types/value@1.0.0; }\n",
+    "types/value.wit": "package fixture:types@1.0.0; interface value { type size = u32; }\n",
+    "unused/world.wit": "package fixture:unused@1.0.0; world unused {}\n"
+  },
+  "only": "wit:fixture:app@1.0.0",
+  "producer": "types/value.wit",
+  "ids": [
+    "wit:fixture:types@1.0.0",
+    "wit:fixture:app@1.0.0"
+  ],
+  "rounds": {
+    "initial": {
+      "statuses": [
+        "ran",
+        "ran"
+      ],
+      "cutoffs": [
+        false,
+        false
+      ]
+    },
+    "rebuild": {
+      "statuses": [
+        "ran",
+        "hit"
+      ],
+      "cutoffs": [
+        true,
+        false
+      ]
+    },
+    "failure": {
+      "statuses": [
+        "failed",
+        "hit"
+      ],
+      "cutoffs": [
+        false,
+        false
+      ]
+    },
+    "hits": {
+      "statuses": [
+        "hit",
+        "hit"
+      ],
+      "cutoffs": [
+        false,
+        false
+      ]
+    }
+  },
+  "comment": "\n/* This change preserves the WIT interface. */\n",
+  "invalid": "\n!\n"
+}

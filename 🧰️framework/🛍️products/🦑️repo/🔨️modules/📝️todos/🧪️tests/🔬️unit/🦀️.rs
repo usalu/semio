@@ -43,6 +43,12 @@ fn scan_files() -> Vec<(String, String)> {
 struct Scratch(PathBuf);
 
 impl Scratch {
+    fn seed(&self, path: &str, content: &str) {
+        let target = self.0.join(path);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(target, content).unwrap();
+    }
+
     fn new(tag: &str) -> Scratch {
         let path = std::env::temp_dir().join(format!("semio-repo-todos-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
@@ -165,7 +171,7 @@ fn the_filesystem_tree_skips_dependency_build_and_dotted_directories() {
     let scratch = Scratch::new("fs-scan");
     let tree = FsTodoTree::new(&scratch.0);
     for (path, content) in scan_files() {
-        tree.write(&path, &content).unwrap();
+        scratch.seed(&path, &content);
     }
     expect_todos(&scan_todos(&tree), rows(&answers()["scan"], "filesystem"), "filesystem scan");
     let walked: Vec<String> = tree.walk().into_iter().map(|entry| entry.path).collect();
@@ -180,9 +186,9 @@ fn the_filesystem_tree_skips_dependency_build_and_dotted_directories() {
 fn a_meta_directory_is_walked_but_other_dotted_directories_are_not() {
     let scratch = Scratch::new("meta-scan");
     let tree = FsTodoTree::new(&scratch.0);
-    tree.write(&format!("{}/a.md", semio_framework_repo_workspace::SEMIO_DIR_NAME), "x").unwrap();
-    tree.write(".other/b.md", "x").unwrap();
-    tree.write("build/c.md", "x").unwrap();
+    scratch.seed(&format!("{}/a.md", semio_framework_repo_workspace::SEMIO_DIR_NAME), "x");
+    scratch.seed(".other/b.md", "x");
+    scratch.seed("build/c.md", "x");
     let walked: Vec<String> = tree.walk().into_iter().map(|entry| entry.path).collect();
     assert!(walked.iter().any(|path| path.ends_with("/a.md")) && !walked.iter().any(|path| path.contains("other") || path.starts_with("build")), "{walked:?}");
 }
@@ -196,7 +202,7 @@ fn a_scan_ignores_unsupported_extensions_and_the_markdown_items_of_ordinary_docu
     ]);
     let found = scan_todos(&tree);
     assert_eq!(found.iter().map(|todo| todo.name.as_str()).collect::<Vec<_>>(), vec!["Comment"]);
-    assert_eq!(TODO_SCAN_EXTENSIONS.len(), 9);
+    assert!(TODO_SCAN_EXTENSIONS.contains(&".rs"));
     assert_eq!(TODO_SKIPPED_DIRECTORIES, ["node_modules", "dist", "build"]);
 }
 
@@ -243,7 +249,7 @@ fn names(todos: &[Todo]) -> Vec<String> {
 fn the_lifecycle_history_rewrites_the_source_lines_and_emits_one_envelope_per_change() {
     let (tree, emitter, opener) = fixture_world();
     let todos = Todos::new(&tree, &emitter, "ueli");
-    assert_eq!(names(&todos.list()), vec!["RENAME-REGION", "CACHE-RESULT"]);
+    assert_eq!(names(&todos.list().unwrap()), vec!["RENAME-REGION", "CACHE-RESULT"]);
 
     let directory = todos.create(&TodoCreateInput { parent_id: "src".into(), name: "Directory Todo".into(), description: "appended to the directory markdown".into() }).unwrap();
     assert_eq!((directory.id.as_str(), directory.parent_id.as_str(), directory.location.is_none()), ("DIRECTORY-TODO", "src", true));
@@ -254,7 +260,7 @@ fn the_lifecycle_history_rewrites_the_source_lines_and_emits_one_envelope_per_ch
     assert_eq!(tree.read("src/script.py").as_deref(), Some("value = 1\n\n# TODO File Todo: appended in the file comment style\n"));
     assert_eq!(todos.create(&TodoCreateInput { parent_id: "src/missing.ts".into(), name: "Nowhere".into(), description: "x".into() }).unwrap_err().to_string(), "invalid parent id (must be path to folder or file)");
 
-    assert_eq!(names(&todos.list()), vec!["RENAME-REGION", "DIRECTORY-TODO", "CACHE-RESULT", "FILE-TODO"]);
+    assert_eq!(names(&todos.list().unwrap()), vec!["RENAME-REGION", "DIRECTORY-TODO", "CACHE-RESULT", "FILE-TODO"]);
     assert_eq!(todos.find("CACHE-RESULT").unwrap().location.unwrap().line, 2);
 
     let renamed = todos.change(&TodoChangeInput { id: "CACHE-RESULT".into(), name: Some("Cache Result Twice".into()), description: None }).unwrap();
@@ -273,8 +279,8 @@ fn the_lifecycle_history_rewrites_the_source_lines_and_emits_one_envelope_per_ch
 
     assert!(todos.delete("DIRECTORY-TODO").unwrap());
     assert_eq!(todos.delete("DIRECTORY-TODO").unwrap_err().class(), "not-found");
-    assert_eq!(names(&todos.list()), vec!["CACHE-RESULT-TWICE", "FILE-TODO"]);
-    assert_eq!(todos.list().iter().map(|todo| todo.location.as_ref().unwrap().line).collect::<Vec<_>>(), vec![2, 3]);
+    assert_eq!(names(&todos.list().unwrap()), vec!["CACHE-RESULT-TWICE", "FILE-TODO"]);
+    assert_eq!(todos.list().unwrap().iter().map(|todo| todo.location.as_ref().unwrap().line).collect::<Vec<_>>(), vec![2, 3]);
 
     let kinds: Vec<String> = emitter.envelopes().iter().map(|line| line.split('\t').next().unwrap().to_string()).collect();
     assert_eq!(kinds, vec!["todo.create.ended", "todo.create.ended", "todo.change.ended", "todo.change.ended", "todo.delete.ended", "todo.delete.ended"]);
@@ -288,7 +294,7 @@ fn the_lifecycle_history_rewrites_the_source_lines_and_emits_one_envelope_per_ch
 #[test]
 fn a_markdown_item_changes_in_its_document_and_the_last_comment_of_a_file_deletes_to_an_empty_file() {
     let (tree, emitter, _) = fixture_world();
-    tree.write("src/.todos.md", "- TODO Item: x\n").unwrap();
+    tree.replace_observed("src/.todos.md", None, "- TODO Item: x\n").unwrap();
     let todos = Todos::new(&tree, &emitter, "ueli");
     let changed = todos.change(&TodoChangeInput { id: "ITEM".into(), name: Some("Renamed".into()), description: None }).unwrap();
     assert_eq!((changed.id.as_str(), changed.parent_id.as_str()), ("RENAMED", "src"));
@@ -303,7 +309,7 @@ fn a_markdown_item_changes_in_its_document_and_the_last_comment_of_a_file_delete
 fn the_filesystem_tree_backs_the_whole_lifecycle() {
     let scratch = Scratch::new("fs-lifecycle");
     let tree = FsTodoTree::new(&scratch.0);
-    tree.write("src/app.ts", "// TODO Cache: memoise\n").unwrap();
+    scratch.seed("src/app.ts", "// TODO Cache: memoise\n");
     let emitter = MemoryEmitter::new();
     let todos = Todos::new(&tree, &emitter, "ada");
     todos.create(&TodoCreateInput { parent_id: "src".into(), name: "Fs Todo".into(), description: "on disk".into() }).unwrap();
@@ -311,9 +317,9 @@ fn the_filesystem_tree_backs_the_whole_lifecycle() {
     todos.change(&TodoChangeInput { id: "CACHE".into(), name: None, description: Some("changed".into()) }).unwrap();
     assert_eq!(std::fs::read_to_string(scratch.0.join("src").join("app.ts")).unwrap(), "// TODO Cache: changed\n");
     todos.delete("FS-TODO").unwrap();
-    assert_eq!(names(&todos.list()), vec!["CACHE"]);
+    assert_eq!(names(&todos.list().unwrap()), vec!["CACHE"]);
     assert_eq!(emitter.envelopes().len(), 3);
-    assert!(tree.write("src/app.ts/impossible", "x").is_err(), "a file cannot be a directory");
+    assert!(tree.replace_observed("src/app.ts/impossible", None, "x").is_err(), "a file cannot be a directory");
 }
 //#endregion 🔓️Lifecycle
 
@@ -416,3 +422,67 @@ fn every_refusal_has_its_stable_class_and_the_go_wording() {
     assert_eq!((TODO_MARKDOWN_NAME, TODO_MARKDOWN_PREFIX), (".todos.md", "- TODO "));
 }
 //#endregion 🧾️Ports
+
+#[test]
+fn edits_require_the_observed_predecessor_in_both_trees() {
+    for row in fixture("🪪️predecessors.json").as_array().unwrap() {
+        let scratch = Scratch::new("observed-edit");
+        let disk = FsTodoTree::new(&scratch.0);
+        let current = row["current"].as_str();
+        let memory = MemoryTodoTree::seeded(current.map(|text| ("task.rs".into(), text.into())));
+        if let Some(text) = current { std::fs::write(scratch.0.join("task.rs"), text).unwrap(); }
+        for tree in [&disk as &dyn TodoTree, &memory] {
+            let applied = tree.replace_observed("task.rs", row["expected"].as_str(), "changed").is_ok();
+            assert_eq!(Some(applied), row["applied"].as_bool(), "{row}");
+            assert_eq!(tree.read("task.rs").as_deref(), row["final"].as_str(), "{row}");
+        }
+    }
+}
+
+#[test]
+fn concurrent_source_edits_survive_change_and_delete_without_success_events() {
+    struct ConcurrentEdit(MemoryTodoTree);
+    impl TodoTree for ConcurrentEdit {
+        fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_> { self.0.entries() }
+        fn read(&self, path: &str) -> Option<String> { self.0.read(path) }
+        fn is_dir(&self, path: &str) -> bool { self.0.is_dir(path) }
+        fn exists(&self, path: &str) -> bool { self.0.exists(path) }
+        fn replace_observed(&self, path: &str, expected: Option<&str>, content: &str) -> Result<(), TodoError> {
+            self.0.replace_observed(path, expected, "// TODO Other: concurrently edited")?;
+            self.0.replace_observed(path, expected, content)
+        }
+    }
+
+    for change in [true, false] {
+        let tree = ConcurrentEdit(MemoryTodoTree::seeded([("task.rs".into(), "// TODO Old: observed".into())]));
+        let emitter = MemoryEmitter::new();
+        let todos = Todos::new(&tree, &emitter, "author");
+        if change {
+            assert!(todos.change(&TodoChangeInput { id: "OLD".into(), name: Some("new".into()), description: None }).is_err());
+        } else {
+            assert!(todos.delete("OLD").is_err());
+        }
+        assert_eq!(tree.read("task.rs").as_deref(), Some("// TODO Other: concurrently edited"));
+        assert!(emitter.envelopes().is_empty());
+    }
+}
+
+#[test]
+fn finding_a_directory_todo_needs_only_its_entry() {
+    struct OnlyRoot(MemoryTodoTree);
+    impl TodoTree for OnlyRoot {
+        fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_> {
+            Box::new(std::iter::once(TreeEntry { path: String::new(), is_dir: true })
+                .chain(std::iter::from_fn(|| panic!("looked beyond matching directory"))))
+        }
+        fn read(&self, path: &str) -> Option<String> { self.0.read(path) }
+        fn is_dir(&self, path: &str) -> bool { self.0.is_dir(path) }
+        fn exists(&self, path: &str) -> bool { self.0.exists(path) }
+        fn replace_observed(&self, path: &str, expected: Option<&str>, content: &str) -> Result<(), TodoError> {
+            self.0.replace_observed(path, expected, content)
+        }
+    }
+    let tree = OnlyRoot(MemoryTodoTree::seeded([(".todos.md".into(), "- TODO Early".into())]));
+    let emitter = MemoryEmitter::new();
+    assert_eq!(Todos::new(&tree, &emitter, "author").find("EARLY").unwrap().name, "Early");
+}

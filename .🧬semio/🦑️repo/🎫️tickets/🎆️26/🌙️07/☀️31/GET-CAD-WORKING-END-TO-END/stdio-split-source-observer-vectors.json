@@ -1,0 +1,22 @@
+[
+  {
+    "id": "pending",
+    "log": "Owner PID 78856; awaiting [1]\n",
+    "result": "pending"
+  },
+  {
+    "id": "wrong-owner",
+    "log": "Owner PID 1; awaiting []\n",
+    "result": "refused"
+  },
+  {
+    "id": "duplicate",
+    "log": "Owner PID 78856; awaiting []\nHeld snapshot witness {}\nHeld snapshot witness {}\n",
+    "result": "refused"
+  },
+  {
+    "id": "single",
+    "log": "Owner PID 78856; awaiting []\nHeld snapshot witness {}\n",
+    "result": "found"
+  }
+]

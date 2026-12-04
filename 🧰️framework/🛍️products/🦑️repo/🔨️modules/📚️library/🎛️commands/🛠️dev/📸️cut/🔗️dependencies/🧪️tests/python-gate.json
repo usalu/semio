@@ -1,0 +1,5 @@
+{
+  "manifest": "[project]\nname = \"gate-fixture\"\nversion = \"0.1.0\"\n",
+  "capturedLock": "version = 1\nrevision = 1\n",
+  "liveLock": "version = 1\nrevision = 2\n"
+}

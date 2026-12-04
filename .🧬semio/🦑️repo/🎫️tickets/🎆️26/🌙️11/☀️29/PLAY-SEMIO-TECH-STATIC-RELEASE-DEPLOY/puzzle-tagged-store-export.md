@@ -1,0 +1,7 @@
+# Puzzle Tagged Store Export
+
+Full release `wOowHQg` failed while compiling `semio-s-artifact-stdio-deflate-mutations`: `artifact_persisted_tagged_binary_operation!` expands to `$crate::os_store::tagged_pack_source`, which was absent from the retained n Store facade. The retained operation-wire module already publicly re-exported the implementation, and the kernel `os_store` module publicly re-exported the Store facade. Current live source already exposes the needed name, so no production live source change was necessary.
+
+The retained n facade was patched with exactly one additional re-export, `tagged_pack_source`, from its existing `prepared_operation_wire` module. Original SHA-256 `4600370ab9af53647e7f37dadd7534ba99e957001b5854b5f53c13b825d20027`; applied SHA-256 `5ee508ca958c38a79a59a4e9813e2a46dd77b11001d641a93af9541002fa0ff5`. Newer live key/field macros and providers do not exist in retained n and were not overlaid.
+
+A focused live Store contract test passed one test and 16 assertions, checking all three current live tagged macro references through the facade and operation-wire provider, with an independent SQLite name-membership check. A read-only audit of all three captured Rust files under the OS tree using literal `$crate::os_store::` references found 44 top-level names; all occur on public Store facade declarations after the patch. This is a source-name audit, not a proof of nested associated items or a successful Puzzle build. No competing Cargo build was started; the release owner started the full retry.

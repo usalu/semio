@@ -67,6 +67,7 @@ where
     }
 
     pub fn close_take_backbone_retirement(&mut self, grant: RetainedCloneGrant) -> Result<(Option<Box<dyn ErasedSnapshotRetirement>>, RetainedCloneProgress), ValueError> {
+        if self.member_inbound.is_some(){return ArtifactStoreBackboneRetirement::admit_member_active(&mut self.member_inbound,&mut self.member_inbox,grant)}
         if !self.original_outbox.terminal_is_empty(){return ArtifactStoreBackboneRetirement::admit_original_outbox(&mut self.original_outbox,grant)}
         ArtifactStoreBackboneRetirement::admit_attached(&mut self.member_inbox, &mut self.backbone, grant)
     }
@@ -89,9 +90,33 @@ where
         result
     }
 
+    /// 🎟️ Reserves the exact member front and its boxed decoder under the caller’s original effect.
+    pub fn admit_member_inbound(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+        if self.member_inbound.is_some(){return Ok(None)}let Some(front)=self.member_inbox.front()else{return Ok(None)};
+        let Some((owner,receipt))=semio_os_store_backbone::member_inbound::RetainedMemberInbound::admit(front,effect)? else{return Ok(None)};self.member_inbound=Some(owner);Ok(Some(receipt))
+    }
+
+    /// ⏭️ Advances the retained receiver while borrowing its unchanged queued front.
+    pub fn advance_member_inbound(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(semio_os_store_backbone::member_inbound::MemberInboundStep,RetainedCloneProgress)>,ValueError>{
+        let Some(active)=self.member_inbound.as_mut()else{return Ok(None)};let front=self.member_inbox.front().ok_or_else(||ValueError::invariant("active member inbox lost its original front"))?;active.advance(front,effect).map(Some)
+    }
+    /// 🤝️ Lends the actual ready row, queued lane and remaining effect for one caller turn.
+    pub fn lend_ready_member_inbound<'a,'e:'a>(&'a self,effect:&'a mut semio_framework_value::RetainedAllocationEffect<'e>)->Result<Option<(semio_os_store_backbone::member_inbound::MemberInboundReady<'a,'e>,RetainedCloneProgress)>,ValueError>{
+        let Some(active)=self.member_inbound.as_ref()else{return Ok(None)};let front=self.member_inbox.front().ok_or_else(||ValueError::invariant("active member inbox lost its original front"))?;active.lend_ready(front,effect)
+    }
+    /// 👁️ Lends the unacknowledged row only while its exact source remains queued.
+    pub fn ready_member_inbound(&self)->Result<Option<&semio_os_spr::MutationEnvelope>,ValueError>{
+        let Some(active)=self.member_inbound.as_ref()else{return Ok(None)};let front=self.member_inbox.front().ok_or_else(||ValueError::invariant("active member inbox lost its original front"))?;active.ready(front)
+    }
+    /// 🛑️ Cancels the active decoder without removing its source or retained row.
+    pub fn cancel_member_inbound(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError>{
+        let Some(active)=self.member_inbound.as_mut()else{return Ok(None)};let front=self.member_inbox.front().ok_or_else(||ValueError::invariant("active member inbox lost its original front"))?;active.cancel(front,effect)
+    }
+
     /// 📬️ Drains every member-addressed message this store pumped off its transport, as
     /// `(owner, slot, child_id, envelopes)` — the composing app resolves the lane and folds it.
     pub fn take_member_inbound(&mut self) -> Vec<(String, String, String, semio_framework_value::paged::PagedBytes<{ isize::MAX as usize }>)> {
+        if self.member_inbound.is_some() { return Vec::new(); }
         self.member_inbox
             .drain(..)
             .filter_map(|message| match message {

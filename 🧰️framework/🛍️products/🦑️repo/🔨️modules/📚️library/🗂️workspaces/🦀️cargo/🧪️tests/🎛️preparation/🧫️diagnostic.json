@@ -1,0 +1,1 @@
+{"prefix":"progress","cause":"error: failed to load manifest","detail":"Caused by: missing selected manifest","suffix":"OwnedCommandFailure: cargo:selected-dependencies failed (101)"}

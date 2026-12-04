@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "passes": [
+    { "sample": "same-within-tolerance", "format": "json", "locale": "en", "code": 0 },
+    { "sample": "improved", "format": "text", "locale": "de", "code": 0 },
+    { "sample": "saturated-current-inconclusive", "format": "text", "locale": "en", "code": 0 },
+    { "sample": "host-class-differs", "format": "text", "locale": "de", "code": 0 },
+    { "sample": "missing-when-probe-present", "format": "json", "locale": "en", "code": 0 },
+    { "sample": "regressed-and-blocking", "format": "json", "locale": "en", "code": 1, "error": "Performance regressed" },
+    { "sample": "higher-regressed", "format": "text", "locale": "de", "code": 1, "error": "objectives are over budget" }
+  ],
+  "history": {
+    "sample": "same-within-tolerance",
+    "newer": "20261026T090000Z",
+    "older": "20261026T080000Z",
+    "ignored": ["20261026T100000Z-unrelated-host.json", "notes.json", "20261026T235959Z-unsafe.json"]
+  },
+  "refusals": [
+    { "arguments": ["--current=absent.json"], "error": "needs --current" },
+    { "arguments": ["--history=h", "--baseline=absent.json"], "error": "needs --current" },
+    { "arguments": ["--history=absent"], "error": "holds fewer than two reports" },
+    { "arguments": ["--current=invalid.json", "--baseline=absent.json"], "error": "closed bench report" },
+    { "arguments": ["--current=syntax.json", "--baseline=absent.json"], "error": "Cannot read the report" }
+  ]
+}

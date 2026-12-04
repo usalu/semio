@@ -1,0 +1,25 @@
+[
+  {
+    "witnesses": [
+      true
+    ],
+    "builds": 0,
+    "accepted": true
+  },
+  {
+    "witnesses": [
+      false,
+      true
+    ],
+    "builds": 1,
+    "accepted": true
+  },
+  {
+    "witnesses": [
+      false,
+      false
+    ],
+    "builds": 1,
+    "accepted": false
+  }
+]

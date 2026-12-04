@@ -1,3 +1,4 @@
+import { observeWgpuActorTimers, retireWgpuActorTimers } from "../⏱️timers/🟦️.ts";
 import { type ActivationReason, ActivationRegistry, ON_EXTENSION_REQUEST_ACTIVATION_PREFIX } from "@semio-tech/framework";
 import { ShardWorkerLike } from "@semio-tech/framework-actor/shard-client/quota";
 import { createPooledActorRuntime, DEFAULT_SHARD_BUDGET, type PooledActorRuntime, SHARD_WORKER_URL } from "@semio-tech/framework-actor/shard-runtime";
@@ -114,8 +115,9 @@ export function getShardClient(): ShardClient {
     residentLedger: rendererResidentLedger(),
     originalWorkStock: frameOriginalWorkOwner(),
     heartbeatTimeoutMs: 180_000,
-    onActorTrap: (actorId, message) => undefined,
+    onActorTrap: (actorId, _message) => { retireWgpuActorTimers(actorId); },
     onShardLost: (shardIndex, actorIds) => {
+      for (const actorId of actorIds) retireWgpuActorTimers(actorId);
       getActivationRegistry().handleShardLost(shardIndex, actorIds);
     },
   });
@@ -146,7 +148,15 @@ export const actorTurnChains = new Map<string, Promise<unknown>>();
 export function submitActorWork<T>(actorId: string, work: () => Promise<T>): Promise<T> {
   getActivationRegistry().touch(actorId);
   const previousSettled = (actorTurnChains.get(actorId) ?? Promise.resolve()).catch(() => undefined);
-  const next = previousSettled.then(work);
+  const next = previousSettled.then(async () => {
+    try {
+      const result = await work();
+      observeWgpuActorTimers(actorId, result);
+      return result;
+    } finally {
+      if (actorTurnChains.get(actorId) === next) actorTurnChains.delete(actorId);
+    }
+  });
   actorTurnChains.set(actorId, next);
   return next;
 }

@@ -1,7 +1,7 @@
 import {spawn} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {constants,type BigIntStats} from "node:fs";
-import {copyFile,lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
+import {copyFile,lstat,mkdir,open,readdir,readFile,readlink,realpath,rename,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
 import {devNull} from "node:os";
 import {delimiter,dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
@@ -72,6 +72,7 @@ const zeros=(length:number):string=>"0".repeat(length);
 
 type Outcome=Readonly<{code:number;out:Buffer;err:string}>;
 let executable:string|null|undefined,executableAt=0;
+let executableProbe:Promise<string|null>|undefined;
 
 async function works(file:string):Promise<boolean>{
  return new Promise<boolean>(done=>{
@@ -101,13 +102,20 @@ export function gitCandidatesV1(environment:Readonly<Record<string,string|undefi
 
 /** 🔦 Resolves the git executable once (a miss is retried after two seconds): the first candidate of `gitCandidatesV1` that exists and answers `--version`; `null` when none does. */
 export async function resolveGitV1(force:boolean=false):Promise<string|null>{
+ if(executableProbe!==undefined)return executableProbe;
  if(!force&&executable!==undefined&&(executable!==null||Date.now()-executableAt<NEGATIVE_MILLISECONDS))return executable;
- executableAt=Date.now();executable=null;
- for(const candidate of gitCandidatesV1()){
-  if(isAbsolute(candidate)&&!await stat(candidate).then(info=>info.isFile(),()=>false))continue;
-  if(await works(candidate)){executable=candidate;break;}
- }
- return executable;
+ executableProbe=(async()=>{
+  for(const candidate of gitCandidatesV1()){
+   if(isAbsolute(candidate)&&!await stat(candidate).then(info=>info.isFile(),()=>false))continue;
+   if(await works(candidate))return candidate;
+  }
+  return null;
+ })();
+ try{
+  executable=await executableProbe;
+  executableAt=Date.now();
+  return executable;
+ }finally{executableProbe=undefined;}
 }
 
 type Run=Readonly<{index?:string;stdin?:string|Buffer;signal?:AbortSignal;hash?:number;env?:Readonly<Record<string,string>>;view?:boolean}>;
@@ -1268,6 +1276,46 @@ export async function clearInfoExcludeV1(worktree:string):Promise<Readonly<{rule
  }catch{await rm(temporary,{force:true}).catch(()=>{});return null;}
 }
 
+/** 🔌️ What the bound of git's file system monitor needs of the machine: the `git fsmonitor--daemon run` processes with the worktree each serves when it can be told (`undefined` otherwise), the bytes one process holds (its footprint), and a stop of the daemon of a worktree. */
+export type FsmonitorPortsV1=Readonly<{daemons:(worktree:string)=>Promise<readonly Readonly<{pid:number;worktree:string|undefined}>[]>;bytes:(pid:number)=>Promise<number|null>;stop:(worktree:string)=>Promise<boolean>}>;
+
+/** 📏️ What one bound check found: the daemon of the worktree, the bytes it held and whether it was stopped for holding more than the bound. */
+export type FsmonitorBoundV1=Readonly<{pid:number;bytes:number;stopped:boolean}>;
+
+/** 🔎️ The pids of `git fsmonitor--daemon run` processes in a `pid command` listing (`ps -axo pid=,command=`). */
+export function fsmonitorPidsV1(listing:string):number[]{
+ const pids:number[]=[];
+ for(const line of listing.split("\n")){const found=/^\s*(\d+)\s+(.*)$/u.exec(line);if(found!==null&&/(?:^|[\s/\\])git(?:\.exe)?"?\s+fsmonitor--daemon\s+run(?:\s|$)/u.test(found[2]!))pids.push(Number(found[1]));}
+ return pids;
+}
+
+/** 🧦️ The worktree a macOS fsmonitor daemon serves, read from `lsof -a -p <pid> -U -Fn`: the daemon listens on `<worktree>/.git/fsmonitor--daemon.ipc` (it moves its working directory to the home directory, so the socket is the only witness); `undefined` when no such socket is listed. */
+export function fsmonitorWorktreeV1(lsof:string):string|undefined{
+ const suffix="/.git/fsmonitor--daemon.ipc";
+ for(const line of lsof.split("\n"))if(line.startsWith("n/")&&line.endsWith(suffix))return line.slice(1,-suffix.length);
+ return undefined;
+}
+
+/** 👂️ Whether git's fsmonitor daemon of a worktree runs (`git fsmonitor--daemon status` answers 0). */
+export async function fsmonitorRunsV1(worktree:string,signal?:AbortSignal):Promise<boolean>{return (await git(worktree,["fsmonitor--daemon","status"],{signal}))?.code===0;}
+
+/** ✋️ Stops the fsmonitor daemon of a worktree (`git fsmonitor--daemon stop`; the next `git status` of a human tool starts a fresh one), true when git confirmed. */
+export async function stopFsmonitorV1(worktree:string,signal?:AbortSignal):Promise<boolean>{return (await git(worktree,["fsmonitor--daemon","stop"],{signal}))?.code===0;}
+
+/** 🧯️ Bounds git's file system monitor daemon of a worktree: git truncates the batch list of the daemon only when a client asks it for changes, and the replica's own git runs pin `core.fsmonitor=false`, so under the file churn of a fleet worktree with few human queries the list grows without end (measured 0.4 to 2.1 GB on macOS workers). When the daemon that serves `worktree` holds more than `maximumBytes` it is stopped; `core.fsmonitor=true` stays, so the next query starts a fresh daemon and keeps the speed. Returns what it found, `undefined` when no daemon of this worktree runs or none can be measured; never throws. */
+export async function boundFsmonitorV1(worktree:string,maximumBytes:number,ports:FsmonitorPortsV1):Promise<FsmonitorBoundV1|undefined>{
+ try{
+  const real=(path:string):Promise<string>=>realpath(path).catch(()=>resolve(path)),own=await real(worktree);
+  for(const daemon of await ports.daemons(own)){
+   if(daemon.worktree===undefined||await real(daemon.worktree)!==own)continue;
+   const bytes=await ports.bytes(daemon.pid);
+   if(bytes===null)continue;
+   return {pid:daemon.pid,bytes,stopped:bytes>maximumBytes&&await ports.stop(own)};
+  }
+ }catch{}
+ return undefined;
+}
+
 /** 🛠️ Normalises `.git/config` through git itself for this machine: `core.autocrlf=false`, `core.safecrlf=false`, `core.eol=lf`, `core.protectNTFS=true`, `core.protectHFS=true`, `core.longpaths=true` on Windows, `core.filemode` (false on Windows), `core.symlinks` and `core.ignorecase` from probes of the worktree volume, `core.precomposeunicode=true` on macOS, `core.fsmonitor` (`true` on macOS and Windows, where git has a built-in file system monitor, so that the `git status` of the human tools reads the changed paths from a daemon instead of walking 300 000 files, 27 s down to 7 s on a loaded host and a daemon below 1 % of one core; `false` elsewhere; the processes of the replica pin `core.fsmonitor=false` themselves, see `GIT_PINS_V1`), `core.untrackedCache=true` and `index.version=4` (a smaller index and a cache of untracked directories for plain `git status`; `feature.manyFiles` is not used because it is a bundle that may grow other switches), `gc.auto=0`, `gc.autoPackLimit=0`, `gc.autoDetach=false`, `gc.writeCommitGraph=false`, `fetch.writeCommitGraph=false`, `receive.autogc=false`, `maintenance.auto=false` (no git client repacks or rewrites commit graphs on its own under the replica), `core.logallrefupdates=true`, removes a `commit.template` that points outside the worktree, and empties `.git/info/exclude` (its rules hide files from the git status of one machine only and so made its view differ from the others'; the previous text is kept under `.cache/f/lost/<ms>-info-exclude`). Remote, branch and user sections are untouched; only keys that differ are written. Returns the keys it changed; never throws. */
 export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platform=process.platform,signal?:AbortSignal):Promise<readonly string[]>{
  try{
@@ -1298,11 +1346,42 @@ export async function normaliseGitConfigV1(worktree:string,platform:NodeJS.Platf
  }catch{return [];}
 }
 
-/** 🧹 Removes the dead temporary files of git writers from `.git/objects/pack` (`tmp_*` and `.tmp-*`) and the trees of the observed object directory that nothing has written again for a day (an observation writes a tree it needs again, which freshens it), whose modification and change time is older than `olderThanMilliseconds` (default one hour: a live `pack-objects` or `index-pack` writes continuously, so a file that was silent for an hour belongs to a process that died, like the 3.2 GB `tmp_pack_*` of the non-atomic repack of 2026-11-14); returns the files and bytes removed. The names are local only (`gitSharedV1`), nothing is published for them. Never throws. */
+/** 📚️ Discards the local multi-pack index if it still routes objects to a retired pack. */
+async function discardStaleMultiPackIndex(directory:string,names:readonly string[]):Promise<number>{
+ if(!names.includes("multi-pack-index"))return 0;
+ const path=join(directory,"multi-pack-index"),file=await open(path,"r").catch(()=>undefined);
+ if(file===undefined)return 0;
+ const info=await (async()=>{
+  const header=Buffer.alloc(12);
+  if((await file.read(header,0,header.length,0)).bytesRead!==header.length||header.toString("ascii",0,4)!=="MIDX"||![1,2].includes(header[4]!)||header[7]!==0)return;
+  const chunks=Buffer.alloc((header[6]!+1)*12);
+  if((await file.read(chunks,0,chunks.length,12)).bytesRead!==chunks.length)return;
+  for(let offset=0;offset+12<chunks.length;offset+=12){
+   if(chunks.toString("ascii",offset,offset+4)!=="PNAM")continue;
+   const start=Number(chunks.readBigUInt64BE(offset+4)),end=Number(chunks.readBigUInt64BE(offset+16));
+   const snapshot=await file.stat();
+   if(start<12+chunks.length||end>snapshot.size||end<=start||end-start>4*1024*1024)return;
+   const table=Buffer.alloc(end-start);
+   if((await file.read(table,0,table.length,start)).bytesRead!==table.length)return;
+   const packs=table.toString("ascii").split("\0").filter(Boolean);
+   if(packs.length!==header.readUInt32BE(8)||packs.some(name=>!/^[-a-zA-Z0-9_]+\.(idx|pack)$/u.test(name)))return;
+   const available=new Set(names);
+   if(packs.some(name=>!available.has(name.slice(0,-4)+".pack")||!available.has(name.slice(0,-4)+".idx")))return snapshot;
+   return;
+  }
+ })().catch(()=>undefined).finally(()=>file.close().catch(()=>{}));
+ if(info===undefined)return 0;
+ const current=await lstat(path).catch(()=>undefined);
+ if(current===undefined||current.dev!==info.dev||current.ino!==info.ino||current.mtimeMs!==info.mtimeMs||current.size!==info.size)return 0;
+ return unlink(path).then(()=>info.size,()=>0);
+}
+
+/** 🧹 Removes the dead temporary files of git writers from `.git/objects/pack` (`tmp_*` and `.tmp-*`) and the trees of the observed object directory that nothing has written again for a day (an observation writes a tree it needs again, which freshens it), whose modification and change time is older than `olderThanMilliseconds` (default one hour: a live `pack-objects` or `index-pack` writes continuously, so a file that was silent for an hour belongs to a process that died, like the 3.2 GB `tmp_pack_*` of the non-atomic repack of 2026-11-14); returns the files and bytes removed. Also discards a multi-pack index that names a retired pack. The names are local only (`gitSharedV1`), nothing is published for them. Never throws. */
 export async function sweepGitGarbageV1(worktree:string,options:Readonly<{olderThanMilliseconds?:number;now?:number}>={}):Promise<Readonly<{files:number;bytes:number}>>{
  const directory=join(worktree,".git","objects","pack"),limit=options.olderThanMilliseconds??3_600_000,now=options.now??Date.now();
- let files=0,bytes=0;
- for(const name of await readdir(directory).catch(()=>[] as string[])){
+ const names=await readdir(directory).catch(()=>[] as string[]);
+ let bytes=await discardStaleMultiPackIndex(directory,names),files=bytes===0?0:1;
+ for(const name of names){
   if(!name.startsWith("tmp_")&&!name.startsWith(".tmp-"))continue;
   const file=join(directory,name),info=await lstat(file).catch(()=>undefined);
   if(info===undefined||!info.isFile()||now-Math.max(info.mtimeMs,info.ctimeMs)<=limit)continue;

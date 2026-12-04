@@ -1,0 +1,20 @@
+[
+  {
+    "cell": "B2",
+    "value": 12.5,
+    "neighbor": "C2",
+    "neighborValue": 9
+  },
+  {
+    "cell": "B2",
+    "value": true,
+    "neighbor": "C2",
+    "neighborValue": 9
+  },
+  {
+    "cell": "B2",
+    "value": false,
+    "neighbor": "C2",
+    "neighborValue": 9
+  }
+]

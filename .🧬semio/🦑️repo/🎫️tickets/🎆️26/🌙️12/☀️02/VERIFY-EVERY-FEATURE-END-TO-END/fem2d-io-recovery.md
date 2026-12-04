@@ -1,0 +1,2 @@
+
+The 6086 React comparison failed at Vite's `@xyflow/react/dist/style.css` 404 before loading the renderer. The exact referenced dependency generation `C:/semio/.cache/b/d/m/j/ee546e58f3812a651880` is now absent, while its parent generation directory exists. This supports a stale or reclaimed materialization reference, but this later inspection does not prove when it disappeared or rule out an independently incorrect `/@id/C:/...` rewrite. No React solve was observed.

@@ -1,6 +1,8 @@
 //! 📏️ Grant-driven overlap validation for closed worksheet rectangles.
 
 use std::cmp::{Ordering, Reverse};
+#[path = "growth.rs"]
+pub mod growth;
 /// 🧮️ Describes allocation, copying and release effects.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OverlapStorageEffect { pub copy_bytes: usize, pub capacity_bytes: usize, pub release_bytes: usize }
@@ -13,16 +15,34 @@ pub enum OverlapStatus { Pending, Clear, Overlapping }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OverlapStorage { Nodes(usize), Expires(usize) }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct Node { bounds: [u32; 4], left: Option<usize>, right: Option<usize>, height: u32 }
+
+/// 🚦 One pending-record step, including storage and unchanged-input refusals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OverlapRecordStatus { Progress, NeedStorage(OverlapStorage), Mismatch, Duplicate, Inserted }
+
+struct RecordJob { bounds: [u32; 4], current: Option<usize>, parent: Option<usize>, target: Option<usize>, right: bool, phase: u8 }
+struct ActiveJob { item: usize, current: Option<usize>, parent: Option<usize>, target: Option<usize>, right: bool, phase: u8 }
+struct RemovalJob { item: usize, active: bool, current: Option<usize>, parent: Option<usize>, target: Option<usize>, target_parent: Option<usize>, successor_parent: Option<usize>, right: bool, target_right: bool, phase: u8 }
 
 /// 🧮️ Keeps pending row starts and the disjoint column intervals active at the current row.
 #[derive(Default)]
 pub struct ArrayOverlapSweep {
     nodes: Vec<Node>,
     pending: Option<usize>,
+    record_job: Option<RecordJob>,
+    walk: Option<usize>,
+    selected: Option<usize>,
+    search: Option<usize>,
+    predecessor: Option<usize>,
     active: Option<usize>,
+    active_job: Option<ActiveJob>,
+    removal_job: Option<RemovalJob>,
     expires: Vec<Reverse<(u32, usize)>>,
+    expired: Option<usize>,
+    sift: Option<usize>,
+    heap_up: Option<usize>,
     overlapping: bool,
 }
 
@@ -44,6 +64,9 @@ fn reserve<T: Copy>(v: &mut Vec<T>, n: usize) -> Result<OverlapStorageEffect, st
 }
 
 impl ArrayOverlapSweep {
+    /// 📏 Bounds dynamic node and heap writes in one retained transition.
+    pub fn transition_copy_bound() -> usize { 8 * std::mem::size_of::<Node>() + 2 * std::mem::size_of::<Reverse<(u32, usize)>>() }
+
     /// 📏️ Quotes the next allocation needed to record one more rectangle.
     pub fn next_storage(&self) -> Option<OverlapStorage> {
         let n = self.nodes.len().saturating_add(1);
@@ -61,11 +84,17 @@ impl ArrayOverlapSweep {
     }
     /// 📉️ Quotes the next allocation released on cancellation.
     pub fn next_release_bytes(&self) -> usize { [bytes(&self.nodes), bytes(&self.expires)].into_iter().find(|&n| n != 0).unwrap_or(0) }
+    /// 📏️ Quotes fixed metadata overwritten when releasing the next allocation.
+    pub fn next_release_copy_bytes(&self) -> usize {
+        if self.nodes.capacity() != 0 { std::mem::size_of::<Vec<Node>>() + 9 * std::mem::size_of::<Option<usize>>() + std::mem::size_of::<Option<RecordJob>>() + std::mem::size_of::<Option<ActiveJob>>() + std::mem::size_of::<Option<RemovalJob>>() }
+        else if self.expires.capacity() != 0 { std::mem::size_of::<Vec<Reverse<(u32, usize)>>>() }
+        else { 0 }
+    }
     /// ♻️ Releases one allocation if its full size is admitted.
     pub fn release_storage(&mut self, granted: usize) -> usize {
         let n = self.next_release_bytes();
         if n == 0 || n > granted { return 0; }
-        if self.nodes.capacity() != 0 { self.nodes = Vec::new(); self.pending = None; self.active = None; }
+        if self.nodes.capacity() != 0 { self.nodes = Vec::new(); self.pending = None; self.record_job = None; self.walk = None; self.selected = None; self.search = None; self.predecessor = None; self.expired = None; self.sift = None; self.heap_up = None; self.active = None; self.active_job = None; self.removal_job = None; }
         else { self.expires = Vec::new(); }
         n
     }
@@ -101,177 +130,331 @@ impl ArrayOverlapSweep {
     fn compare(&self, a: usize, b: usize, active: bool) -> Ordering {
         if active { self.nodes[a].bounds[1].cmp(&self.nodes[b].bounds[1]) } else { self.nodes[a].bounds.cmp(&self.nodes[b].bounds) }
     }
-    fn insert(&mut self, root: Option<usize>, item: usize, active: bool) -> usize {
-        let Some(i) = root else { return item; };
-        if self.compare(item, i, active).is_lt() { self.nodes[i].left = Some(self.insert(self.nodes[i].left, item, active)); }
-        else { self.nodes[i].right = Some(self.insert(self.nodes[i].right, item, active)); }
-        self.balance(i)
-    }
-    fn take_min(&mut self, i: usize) -> (Option<usize>, usize) {
-        let Some(left) = self.nodes[i].left else { return (self.nodes[i].right, i); };
-        let (root, minimum) = self.take_min(left);
-        self.nodes[i].left = root;
-        (Some(self.balance(i)), minimum)
-    }
-    fn remove(&mut self, root: Option<usize>, item: usize, active: bool) -> Option<usize> {
-        let i = root?;
-        match self.compare(item, i, active) {
-            Ordering::Less => self.nodes[i].left = self.remove(self.nodes[i].left, item, active),
-            Ordering::Greater => self.nodes[i].right = self.remove(self.nodes[i].right, item, active),
-            Ordering::Equal => {
-                let left = self.nodes[i].left;
-                let Some(right) = self.nodes[i].right else { return left; };
-                let (remaining, replacement) = self.take_min(right);
-                self.nodes[replacement].left = left;
-                self.nodes[replacement].right = remaining;
-                return Some(self.balance(replacement));
-            }
-        }
-        Some(self.balance(i))
-    }
     /// 📥️ Records one validated rectangle after its storage has been admitted.
     pub fn record(&mut self, bounds: [u32; 4]) -> Option<bool> {
-        let mut current = self.pending;
-        while let Some(i) = current {
-            match bounds.cmp(&self.nodes[i].bounds) {
-                Ordering::Less => current = self.nodes[i].left,
-                Ordering::Greater => current = self.nodes[i].right,
-                Ordering::Equal => return Some(false),
+        loop {
+            match self.record_step(bounds, usize::MAX).1 {
+                OverlapRecordStatus::Progress => {}
+                OverlapRecordStatus::NeedStorage(_) | OverlapRecordStatus::Mismatch => return None,
+                OverlapRecordStatus::Duplicate => return Some(false),
+                OverlapRecordStatus::Inserted => return Some(true),
             }
         }
-        if self.next_storage().is_some() { return None; }
-        let i = self.nodes.len();
-        self.nodes.push(Node { bounds, left: None, right: None, height: 1 });
-        self.pending = Some(self.insert(self.pending, i, false));
-        Some(true)
     }
-    /// ⏭️ Expires or examines at most one rectangle per unit, preserving sweep state between calls.
+
+    /// ⏭️ Searches, inserts and rebalances with one fixed transition per work unit.
+    pub fn record_step(&mut self, bounds: [u32; 4], maximum_work: usize) -> (usize, OverlapRecordStatus) {
+        use OverlapRecordStatus as S;
+        if self.active_job.is_some() || self.removal_job.is_some() || self.record_job.as_ref().is_some_and(|job| job.bounds != bounds) { return (0, S::Mismatch); }
+        if maximum_work == 0 { return (0, S::Progress); }
+        let mut work = 0;
+        if self.record_job.is_none() {
+            self.walk = None; self.selected = None; self.search = None; self.predecessor = None;
+            self.record_job = Some(RecordJob { bounds, current: self.pending, parent: None, target: None, right: false, phase: 0 });
+            work += 1;
+        }
+        while work < maximum_work {
+            let job = self.record_job.as_ref().expect("record job");
+            match job.phase {
+                0 => {
+                    if let Some(i) = job.current {
+                        let direction = bounds.cmp(&self.nodes[i].bounds);
+                        if direction == Ordering::Equal { self.record_job = None; return (work + 1, S::Duplicate); }
+                        let right = direction == Ordering::Greater;
+                        let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                        let job = self.record_job.as_mut().expect("record job");
+                        job.parent = Some(i); job.right = right; job.current = next;
+                    } else { self.record_job.as_mut().expect("record job").phase = 1; }
+                }
+                1 => {
+                    if let Some(demand) = self.next_storage() { return (work, S::NeedStorage(demand)); }
+                    let index = self.nodes.len();
+                    self.nodes.push(Node { bounds, left: None, right: None, height: 1 });
+                    let job = self.record_job.as_mut().expect("record job");
+                    if let Some(parent) = job.parent {
+                        if job.right { self.nodes[parent].right = Some(index); } else { self.nodes[parent].left = Some(index); }
+                    } else { self.pending = Some(index); }
+                    job.target = job.parent; job.phase = 2;
+                }
+                2 => {
+                    if job.target.is_none() { self.record_job = None; return (work + 1, S::Inserted); }
+                    let job = self.record_job.as_mut().expect("record job");
+                    job.current = self.pending; job.parent = None; job.phase = 3;
+                }
+                3 => {
+                    let i = job.current.expect("target remains in pending tree");
+                    let target = job.target.expect("rebalance target");
+                    match self.nodes[target].bounds.cmp(&self.nodes[i].bounds) {
+                        Ordering::Equal => self.record_job.as_mut().expect("record job").phase = 4,
+                        direction => {
+                            let right = direction == Ordering::Greater;
+                            let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                            let job = self.record_job.as_mut().expect("record job");
+                            job.parent = Some(i); job.right = right; job.current = next;
+                        }
+                    }
+                }
+                4 => {
+                    let target = job.target.expect("rebalance target");
+                    let parent = job.parent; let right = job.right;
+                    let balanced = self.balance(target);
+                    if let Some(parent) = parent {
+                        if right { self.nodes[parent].right = Some(balanced); } else { self.nodes[parent].left = Some(balanced); }
+                    } else { self.pending = Some(balanced); }
+                    let job = self.record_job.as_mut().expect("record job");
+                    job.target = parent; job.phase = 2;
+                }
+                _ => unreachable!(),
+            }
+            work += 1;
+        }
+        (work, S::Progress)
+    }
+
+    fn advance_active_job(&mut self) {
+        let job = self.active_job.as_ref().expect("active insertion");
+        match job.phase {
+            0 => {
+                if let Some(i) = job.current {
+                    let right = self.nodes[job.item].bounds[1] >= self.nodes[i].bounds[1];
+                    let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                    let job = self.active_job.as_mut().expect("active insertion");
+                    job.parent = Some(i); job.right = right; job.current = next;
+                } else { self.active_job.as_mut().expect("active insertion").phase = 1; }
+            }
+            1 => {
+                let item = job.item; let parent = job.parent; let right = job.right;
+                if let Some(parent) = parent {
+                    if right { self.nodes[parent].right = Some(item); } else { self.nodes[parent].left = Some(item); }
+                } else { self.active = Some(item); }
+                let job = self.active_job.as_mut().expect("active insertion");
+                job.target = parent; job.phase = 2;
+            }
+            2 => {
+                if job.target.is_none() {
+                    let item = job.item;
+                    self.expires.push(Reverse((self.nodes[item].bounds[2], item)));
+                    self.heap_up = Some(self.expires.len() - 1);
+                    self.active_job = None;
+                } else {
+                    let job = self.active_job.as_mut().expect("active insertion");
+                    job.current = self.active; job.parent = None; job.phase = 3;
+                }
+            }
+            3 => {
+                let i = job.current.expect("active target remains in tree");
+                let target = job.target.expect("active rebalance target");
+                match self.nodes[target].bounds[1].cmp(&self.nodes[i].bounds[1]) {
+                    Ordering::Equal => self.active_job.as_mut().expect("active insertion").phase = 4,
+                    direction => {
+                        let right = direction == Ordering::Greater;
+                        let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                        let job = self.active_job.as_mut().expect("active insertion");
+                        job.parent = Some(i); job.right = right; job.current = next;
+                    }
+                }
+            }
+            4 => {
+                let target = job.target.expect("active rebalance target");
+                let parent = job.parent; let right = job.right;
+                let balanced = self.balance(target);
+                if let Some(parent) = parent {
+                    if right { self.nodes[parent].right = Some(balanced); } else { self.nodes[parent].left = Some(balanced); }
+                } else { self.active = Some(balanced); }
+                let job = self.active_job.as_mut().expect("active insertion");
+                job.target = parent; job.phase = 2;
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn start_removal(&mut self, item: usize, active: bool) {
+        self.removal_job = Some(RemovalJob { item, active, current: if active { self.active } else { self.pending }, parent: None, target: None, target_parent: None, successor_parent: None, right: false, target_right: false, phase: 0 });
+    }
+
+    fn removal_root(&self, active: bool) -> Option<usize> { if active { self.active } else { self.pending } }
+
+    fn connect_removal(&mut self, active: bool, parent: Option<usize>, right: bool, replacement: Option<usize>) {
+        if let Some(parent) = parent {
+            if right { self.nodes[parent].right = replacement; } else { self.nodes[parent].left = replacement; }
+        } else if active { self.active = replacement; } else { self.pending = replacement; }
+    }
+
+    fn advance_removal_job(&mut self) {
+        let job = self.removal_job.as_ref().expect("removal job");
+        match job.phase {
+            0 => {
+                let i = job.current.expect("removal item remains in tree");
+                match self.compare(job.item, i, job.active) {
+                    Ordering::Equal => {
+                        let job = self.removal_job.as_mut().expect("removal job");
+                        job.target_parent = job.parent; job.target_right = job.right; job.phase = 1;
+                    }
+                    direction => {
+                        let right = direction == Ordering::Greater;
+                        let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                        let job = self.removal_job.as_mut().expect("removal job");
+                        job.parent = Some(i); job.right = right; job.current = next;
+                    }
+                }
+            }
+            1 => {
+                let item = job.item; let active = job.active; let parent = job.target_parent; let right = job.target_right;
+                let left = self.nodes[item].left; let child_right = self.nodes[item].right;
+                if left.is_none() || child_right.is_none() {
+                    self.connect_removal(active, parent, right, left.or(child_right));
+                    self.nodes[item].left = None; self.nodes[item].right = None; self.nodes[item].height = 1;
+                    let job = self.removal_job.as_mut().expect("removal job");
+                    job.target = parent; job.phase = 4;
+                } else {
+                    let job = self.removal_job.as_mut().expect("removal job");
+                    job.current = child_right; job.successor_parent = Some(item); job.phase = 2;
+                }
+            }
+            2 => {
+                let i = job.current.expect("successor");
+                if let Some(left) = self.nodes[i].left {
+                    let job = self.removal_job.as_mut().expect("removal job");
+                    job.successor_parent = Some(i); job.current = Some(left);
+                } else { self.removal_job.as_mut().expect("removal job").phase = 3; }
+            }
+            3 => {
+                let item = job.item; let successor = job.current.expect("successor");
+                let parent = job.target_parent; let right = job.target_right; let active = job.active;
+                let successor_parent = job.successor_parent.expect("successor parent");
+                let rebalance = if successor_parent != item {
+                    self.nodes[successor_parent].left = self.nodes[successor].right;
+                    self.nodes[successor].right = self.nodes[item].right;
+                    Some(successor_parent)
+                } else { Some(successor) };
+                self.nodes[successor].left = self.nodes[item].left;
+                self.connect_removal(active, parent, right, Some(successor));
+                self.nodes[item].left = None; self.nodes[item].right = None; self.nodes[item].height = 1;
+                let job = self.removal_job.as_mut().expect("removal job");
+                job.target = rebalance; job.phase = 4;
+            }
+            4 => {
+                if job.target.is_none() {
+                    let item = job.item; let active = job.active;
+                    self.removal_job = None;
+                    if !active { self.active_job = Some(ActiveJob { item, current: self.active, parent: None, target: None, right: false, phase: 0 }); }
+                } else {
+                    let root = self.removal_root(job.active);
+                    let job = self.removal_job.as_mut().expect("removal job");
+                    job.current = root; job.parent = None; job.phase = 5;
+                }
+            }
+            5 => {
+                let i = job.current.expect("rebalance target remains in tree");
+                let target = job.target.expect("rebalance target");
+                match self.compare(target, i, job.active) {
+                    Ordering::Equal => self.removal_job.as_mut().expect("removal job").phase = 6,
+                    direction => {
+                        let right = direction == Ordering::Greater;
+                        let next = if right { self.nodes[i].right } else { self.nodes[i].left };
+                        let job = self.removal_job.as_mut().expect("removal job");
+                        job.parent = Some(i); job.right = right; job.current = next;
+                    }
+                }
+            }
+            6 => {
+                let target = job.target.expect("rebalance target"); let parent = job.parent; let right = job.right; let active = job.active;
+                let balanced = self.balance(target);
+                self.connect_removal(active, parent, right, Some(balanced));
+                let job = self.removal_job.as_mut().expect("removal job");
+                job.target = parent; job.phase = 4;
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    /// ⏭️ Charges tree edges, predecessor comparisons, heap sift levels and rectangle operations.
     pub fn advance(&mut self, maximum_work: usize) -> (usize, OverlapStatus) {
         use OverlapStatus as S;
         let mut work = 0;
+        if self.record_job.is_some() { return (0, S::Pending); }
         while work < maximum_work && !self.overlapping {
-            let Some(mut i) = self.pending else { break; };
-            while let Some(left) = self.nodes[i].left { i = left; }
-            let [first_row, first_col, last_row, last_col] = self.nodes[i].bounds;
+            if self.removal_job.is_some() {
+                self.advance_removal_job();
+                work += 1;
+                continue;
+            }
+            if self.active_job.is_some() {
+                self.advance_active_job();
+                work += 1;
+                continue;
+            }
+            if let Some(j) = self.heap_up {
+                if j == 0 { self.heap_up = None; }
+                else {
+                    let parent = (j - 1) / 2;
+                    if self.expires[parent] < self.expires[j] {
+                        self.expires.swap(parent, j);
+                        self.heap_up = Some(parent);
+                    } else { self.heap_up = None; }
+                }
+                work += 1;
+                continue;
+            }
+            if let Some(expired) = self.expired {
+                if let Some(j) = self.sift {
+                    let left = 2 * j + 1;
+                    if left < self.expires.len() {
+                        let right = left + 1;
+                        let child = if right < self.expires.len() && self.expires[right] > self.expires[left] { right } else { left };
+                        if self.expires[j] < self.expires[child] {
+                            self.expires.swap(j, child);
+                            self.sift = Some(child);
+                        } else { self.sift = None; }
+                    } else { self.sift = None; }
+                    work += 1;
+                    continue;
+                }
+                self.expired = None;
+                self.start_removal(expired, true);
+                work += 1;
+                continue;
+            }
+            if let Some(i) = self.selected {
+                if let Some(j) = self.search {
+                    let last_col = self.nodes[i].bounds[3];
+                    if self.nodes[j].bounds[1] <= last_col {
+                        self.predecessor = Some(j);
+                        self.search = self.nodes[j].right;
+                    } else {
+                        self.search = self.nodes[j].left;
+                    }
+                    work += 1;
+                    continue;
+                }
+                self.selected = None;
+                let first_col = self.nodes[i].bounds[1];
+                let predecessor = self.predecessor.take();
+                work += 1;
+                if predecessor.is_some_and(|j| self.nodes[j].bounds[3] >= first_col) { self.overlapping = true; break; }
+                self.start_removal(i, false);
+                continue;
+            }
+            let Some(i) = self.walk.or(self.pending) else { break; };
+            if let Some(left) = self.nodes[i].left {
+                self.walk = Some(left);
+                work += 1;
+                continue;
+            }
+            self.walk = None;
+            let first_row = self.nodes[i].bounds[0];
             work += 1;
             if self.expires.first().is_some_and(|Reverse((end_row, _))| *end_row < first_row) {
                 let Reverse((_, expired)) = self.expires.swap_remove(0);
-                if !self.expires.is_empty() {
-                    let mut j = 0;
-                    loop {
-                        let left = 2 * j + 1;
-                        if left >= self.expires.len() { break; }
-                        let right = left + 1;
-                        let child = if right < self.expires.len() && self.expires[right] > self.expires[left] { right } else { left };
-                        if self.expires[j] >= self.expires[child] { break; }
-                        self.expires.swap(j, child); j = child;
-                    }
-                }
-                self.active = self.remove(self.active, expired, true);
+                self.expired = Some(expired);
+                self.sift = (!self.expires.is_empty()).then_some(0);
                 continue;
             }
-            let mut current = self.active;
-            let mut predecessor = None;
-            while let Some(j) = current {
-                if self.nodes[j].bounds[1] <= last_col { predecessor = Some(j); current = self.nodes[j].right; }
-                else { current = self.nodes[j].left; }
-            }
-            if predecessor.is_some_and(|j| self.nodes[j].bounds[3] >= first_col) { self.overlapping = true; break; }
-            self.pending = self.remove(self.pending, i, false);
-            self.nodes[i].left = None; self.nodes[i].right = None; self.nodes[i].height = 1;
-            self.active = Some(self.insert(self.active, i, true));
-            self.expires.push(Reverse((last_row, i)));
-            let mut j = self.expires.len() - 1;
-            while j > 0 {
-                let parent = (j - 1) / 2;
-                if self.expires[parent] >= self.expires[j] { break; }
-                self.expires.swap(parent, j); j = parent;
-            }
+            self.selected = Some(i);
+            self.search = self.active;
+            self.predecessor = None;
         }
-        let status = if self.overlapping { S::Overlapping } else if self.pending.is_none() { S::Clear } else { S::Pending };
+        let status = if self.overlapping { S::Overlapping } else if self.pending.is_none() && self.heap_up.is_none() && self.active_job.is_none() && self.removal_job.is_none() { S::Clear } else { S::Pending };
         (work, status)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn insert(sweep: &mut ArrayOverlapSweep, bounds: [u32; 4]) -> bool {
-        while let Some(demand) = sweep.next_storage() {
-            let quote = sweep.storage_demand(demand);
-            let effects = sweep.reserve(demand).unwrap();
-            assert_eq!(quote.copy_bytes, effects.copy_bytes);
-            assert_eq!(quote.release_bytes, effects.release_bytes);
-            assert!(effects.capacity_bytes >= quote.capacity_bytes);
-        }
-        sweep.record(bounds).unwrap()
-    }
-
-    #[test]
-    fn sweep_matches_closed_rectangle_oracle() {
-        let mut seed = 7u32;
-        for count in 0..180 {
-            let mut sweep = ArrayOverlapSweep::default();
-            let mut rectangles: Vec<[u32; 4]> = Vec::new();
-            let mut expected = false;
-            for _ in 0..count {
-                let mut next = || { seed = seed.wrapping_mul(1664525).wrapping_add(1013904223); (seed >> 16) % 80 };
-                let (r, c, h, w) = (next(), next(), next() % 4, next() % 4);
-                let bounds = [r, c, r + h, c + w];
-                let duplicate = rectangles.contains(&bounds);
-                assert_eq!(insert(&mut sweep, bounds), !duplicate);
-                if duplicate { expected = true; continue; }
-                expected |= rectangles.iter().any(|a| a[0] <= bounds[2] && bounds[0] <= a[2] && a[1] <= bounds[3] && bounds[1] <= a[3]);
-                rectangles.push(bounds);
-            }
-            let mut result = OverlapStatus::Pending;
-            for _ in 0..=2 * count {
-                let (work, status) = sweep.advance(1);
-                assert!(work <= 1);
-                result = status;
-                if status != OverlapStatus::Pending { break; }
-            }
-            assert_eq!(result == OverlapStatus::Overlapping || expected && rectangles.len() < count, expected);
-        }
-    }
-
-    #[test]
-    fn many_disjoint_rectangles_balance_and_expire() {
-        for expire in [false, true] {
-            let mut sweep = ArrayOverlapSweep::default();
-            for i in (0..10000).rev() {
-                let bounds = if expire { [i * 2, i % 101, i * 2, i % 101] } else { [1, i * 2, 1, i * 2] };
-                assert!(insert(&mut sweep, bounds));
-            }
-            let mut result = OverlapStatus::Pending;
-            for _ in 0..20000 {
-                let (work, status) = sweep.advance(1);
-                assert!(work <= 1);
-                result = status;
-                if status != OverlapStatus::Pending { break; }
-            }
-            assert_eq!(result, OverlapStatus::Clear);
-        }
-        let mut sweep = ArrayOverlapSweep::default();
-        assert!(insert(&mut sweep, [1, 0, 3, 5]));
-        assert!(insert(&mut sweep, [3, 5, 6, 8]));
-        assert_eq!(sweep.advance(2).1, OverlapStatus::Overlapping);
-    }
-
-    #[test]
-    fn storage_requires_admission_and_releases_one_buffer_per_turn() {
-        let mut sweep = ArrayOverlapSweep::default();
-        assert_eq!(sweep.record([1, 0, 1, 0]), None);
-        assert!(insert(&mut sweep, [1, 0, 1, 0]));
-        assert_eq!(sweep.record([1, 0, 1, 0]), Some(false));
-        let mut released = 0;
-        while sweep.next_release_bytes() > 0 {
-            let bytes = sweep.next_release_bytes();
-            assert_eq!(sweep.release_storage(bytes - 1), 0);
-            assert_eq!(sweep.release_storage(bytes), bytes);
-            released += bytes;
-        }
-        assert!(released > 0);
     }
 }

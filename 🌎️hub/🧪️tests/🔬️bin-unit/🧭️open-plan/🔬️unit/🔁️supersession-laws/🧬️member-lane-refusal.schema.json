@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AuthenticatedRootLaneRefusal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "parent",
+    "child",
+    "refusal",
+    "result",
+    "frontier",
+    "nextRelay"
+  ],
+  "properties": {
+    "parent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "child": {
+      "type": "string",
+      "minLength": 1
+    },
+    "refusal": {
+      "const": "envelope document does not match this socket"
+    },
+    "result": {
+      "const": "rejected"
+    },
+    "frontier": {
+      "const": "unchanged"
+    },
+    "nextRelay": {
+      "const": "root"
+    }
+  }
+}

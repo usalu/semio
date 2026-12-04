@@ -1,0 +1,49 @@
+{
+  "title": "Deferred recovery capacity",
+  "const": [
+    {
+      "id": "optional-reclaims-fit",
+      "args": [
+        "cache",
+        "gc"
+      ],
+      "recoveryChild": true,
+      "deferred": true,
+      "startsWithCapacity": true,
+      "outcome": "admitted"
+    },
+    {
+      "id": "optional-reclaims-decline",
+      "args": [
+        "cache",
+        "gc"
+      ],
+      "recoveryChild": true,
+      "deferred": true,
+      "startsWithCapacity": false,
+      "outcome": "not-admitted"
+    },
+    {
+      "id": "mandatory-reclaims-wait",
+      "args": [
+        "cache",
+        "gc"
+      ],
+      "recoveryChild": true,
+      "deferred": false,
+      "startsWithCapacity": false,
+      "outcome": "admitted"
+    },
+    {
+      "id": "ordinary-gc-waits",
+      "args": [
+        "cache",
+        "gc"
+      ],
+      "recoveryChild": false,
+      "deferred": true,
+      "startsWithCapacity": false,
+      "outcome": "admitted"
+    }
+  ]
+}

@@ -22,26 +22,40 @@ def group_of(phase):
 def observe(documents, wall):
     phases = {g: 0 for g in group_ids}
     counts = {t: 0 for t in trips}
+    anchor = min((doc["timeOrigin"] for doc in documents), default=0)
+    spans, seen = [], set()
     for document in documents:
         for row in document["rows"]:
+            fingerprint = (document["pid"], document["timeOrigin"], row["id"])
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
             g = group_of(row["phase"])
-            if g is not None:
-                phases[g] += row["self"]
+            start = document["timeOrigin"] - anchor + row["start"]
+            end = min(wall, start + row["duration"])
+            if g is not None and end > max(start, 0):
+                priority = (document["timeOrigin"], document["pid"], row["depth"], row["id"])
+                spans.append((max(0, start), end, priority, g))
             for t, spec in trips.items():
                 marker = spec["marker"]
                 if (row["phase"].startswith(marker) if marker.endswith(".") else row["phase"] == marker):
                     counts[t] += 1
-    phases["uncovered"] = max(0, wall - sum(v for k, v in phases.items() if k != "uncovered"))
+    cuts = sorted({point for span in spans for point in span[:2]})
+    for start, end in zip(cuts, cuts[1:]):
+        active = [span for span in spans if span[0] <= start and end <= span[1]]
+        if active:
+            phases[max(active, key=lambda span: span[2])[3]] += end - start
+    phases["uncovered"] = max(0, wall - sum(phases.values()))
     return {
         "wallMs": tenth(wall),
-        "processes": len(documents),
+        "processes": len({document["pid"] for document in documents}),
         "phases": {g: tenth(v) for g, v in phases.items()},
         "trips": {t: (counts[t] if trips[t]["measured"] else None) for t in trips},
     }
 
 
 def judge(observation, command, factor):
-    scale, tol, ratio = max(1, factor), policy["toleranceMilliseconds"], policy["breachRatio"]
+    scale, tol, ratio = max(1, factor), command.get("toleranceMs", policy["toleranceMilliseconds"]), policy["breachRatio"]
     rows = []
 
     def time(metric, value, budget):

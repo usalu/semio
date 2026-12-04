@@ -20,9 +20,16 @@ export function sliceCeilingMegabytesV1({hostMegabytes=0,hostCapBasisPoints=1000
 
 /** 📐 The memory one load books and the least it starts with, sized from this machine: what it is declared or learned to need (`declaredMegabytes` when the host's own limit sets it, else the learned peak capped by the elasticity maximum, never below the unlearned guess), capped at `hostCapBasisPoints` of the physical memory (a booking sized for a larger machine than this one is never granted: 8192 MB on a 16 GB host that also runs the replica daemon, three sidecars and the user's applications), but never below `minimumMegabytes`, the least a load starts with, and never above what the service limit still leaves (`serviceLeftMegabytes`, finite where a memory limit applies but no cgroup lends the load its own: a booking above it is cancelled at that limit anyway); a load that cannot get its booking in full starts with what is free once that covers the minimum.
  * @see ../../../../../../🌡️host-capacity/🧪️tests/📉️shrink/🟦️.ts */
-export function sliceBookingV1({declaredMegabytes,learnedMegabytes=0,unlearnedMegabytes=0,maximumMegabytes=0,hostMegabytes=0,hostCapBasisPoints=10000,minimumMegabytes=0,serviceLeftMegabytes=Infinity}){
- const asked=declaredMegabytes??Math.max(Math.min(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints,maximumMegabytes}),learnedMegabytes),unlearnedMegabytes),capped=hostMegabytes>0?Math.floor(hostMegabytes*hostCapBasisPoints/10000):Infinity,wanted=Math.max(0,Math.min(asked,Math.max(capped,minimumMegabytes),Math.max(serviceLeftMegabytes,SLICE_LIMIT_FLOOR_MEGABYTES_V1)));
- return{wantedMegabytes:wanted,minimumMegabytes:Math.min(minimumMegabytes,wanted)};
+export function sliceBookingV1({declaredMegabytes,learnedMegabytes=0,unlearnedMegabytes=0,maximumMegabytes=0,hostMegabytes=0,hostCapBasisPoints=10000,minimumMegabytes=0,serviceLeftMegabytes=Infinity,measuredMegabytes=0,measuredBasisPoints=10000}){
+ const asked=declaredMegabytes??Math.max(Math.min(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints,maximumMegabytes}),learnedMegabytes),unlearnedMegabytes),capped=hostMegabytes>0?Math.floor(hostMegabytes*hostCapBasisPoints/10000):Infinity,reachable=Math.min(capped,Math.max(serviceLeftMegabytes,SLICE_LIMIT_FLOOR_MEGABYTES_V1)),floor=sliceMeasuredFloorV1({measuredMegabytes,basisPoints:measuredBasisPoints,reachableMegabytes:reachable}),wanted=Math.max(floor,Math.max(0,Math.min(asked,Math.max(capped,minimumMegabytes),Math.max(serviceLeftMegabytes,SLICE_LIMIT_FLOOR_MEGABYTES_V1))));
+ return{wantedMegabytes:wanted,minimumMegabytes:Math.max(floor,Math.min(minimumMegabytes,wanted))};
+}
+
+/** 🧷 The least a load of a measured peak is ever booked at: the peak with `basisPoints` of headroom, never more than `reachableMegabytes` (what the host can ever give a slice), 0 for an unmeasured load. A grant sampled from the free memory of one second never lies below it, so a worker measured at 4490 MB is not admitted again at 1838 MB.
+ * @see ../🟨️.mjs
+ * @see ../../../../../🧪️tests/🧷️grant-floor/🟦️.ts */
+export function sliceMeasuredFloorV1({measuredMegabytes=0,basisPoints=10000,reachableMegabytes=Infinity}){
+ return measuredMegabytes>0?Math.min(Math.ceil(measuredMegabytes*basisPoints/10000),reachableMegabytes):0;
 }
 
 /** 🪶 The least a load of a measured booking starts with, derived from that measurement and not from a constant: `leanBasisPoints` of what it is booked at, never below `floorMegabytes` (the least a load starts with at all) and never above the booking. A host that cannot give the full booking admits the load at this size and the worker cuts its waves to the grant (`SEMIO_SLICE_WAVE_BASIS_POINTS`), so a 16 GB host reads the slice in smaller waves instead of waiting for the whole peak of a bigger machine.

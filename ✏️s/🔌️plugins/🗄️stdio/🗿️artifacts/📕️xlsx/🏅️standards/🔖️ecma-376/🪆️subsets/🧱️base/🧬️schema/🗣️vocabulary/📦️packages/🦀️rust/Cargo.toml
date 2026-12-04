@@ -16,4 +16,25 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-scratch-growth = { path = "../../../💡️inferences/💾️scratch/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xml = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[[test]]
+name = "worksheet_overlay_laws"
+path = "../../🧭️revision/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "rectangle_overlap_laws"
+path = "../../📏️overlap/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "worksheet_namespace_laws"
+path = "../../🧪️tests/🔬️namespaces/🦀️.rs"
+
+[[test]]
+name = "worksheet_text_laws"
+path = "../../🧪️tests/text.rs"

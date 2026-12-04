@@ -78,7 +78,8 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   },
   async missing(instance,digests,signal,intent){
    const out:RemoteExecutionDigestV1[]=new Array(digests.length),found:boolean[]=new Array(digests.length);let next=0;
-   await Promise.all(Array.from({length:Math.min(limit,digests.length)},async()=>{for(;;){const index=next++;if(index>=digests.length)return;found[index]=await content.has(instance,digests[index]!.hash,signal,intent);}}));
+   const results=await Promise.allSettled(Array.from({length:Math.min(limit,digests.length)},async()=>{for(;;){signal?.throwIfAborted();const index=next++;if(index>=digests.length)return;found[index]=await content.has(instance,digests[index]!.hash,signal,intent);}}));
+   const failed=results.find(row=>row.status==="rejected");if(failed?.status==="rejected")throw failed.reason;
    let count=0;
    digests.forEach((digest,index)=>{if(!found[index])out[count++]=digest;});
    return out.slice(0,count);

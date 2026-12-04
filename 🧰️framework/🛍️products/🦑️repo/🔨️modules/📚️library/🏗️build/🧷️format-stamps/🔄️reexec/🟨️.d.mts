@@ -1,6 +1,6 @@
 export type StaleReexecOutcomeV1=Readonly<{status:"completed"}|{status:"yielded"|"exhausted"|"reexecuted";code:number}>;
 export function launchReplacementProcessV1(options:{execPath:string;args:readonly string[];environment:Readonly<Record<string,string|undefined>>}):Promise<number>;
-export function runWithStaleReexecV1(run:()=>Promise<void>,options?:{environment?:Readonly<Record<string,string|undefined>>;outermost?:boolean;argv?:readonly string[];execPath?:string;execArgv?:readonly string[];launch?:typeof launchReplacementProcessV1;write?:(text:string)=>void;ranMilliseconds?:number;sleep?:(milliseconds:number)=>Promise<void>;now?:()=>number;yielded?:(environment:Readonly<Record<string,string|undefined>>)=>Promise<Readonly<Record<string,string>>|undefined>}):Promise<StaleReexecOutcomeV1>;
+export function runWithStaleReexecV1(run:()=>Promise<void>,options?:{environment?:Readonly<Record<string,string|undefined>>;outermost?:boolean;canRestart?:()=>boolean;argv?:readonly string[];execPath?:string;execArgv?:readonly string[];launch?:typeof launchReplacementProcessV1;write?:(text:string)=>void;ranMilliseconds?:number;sleep?:(milliseconds:number)=>Promise<void>;now?:()=>number;yielded?:(environment:Readonly<Record<string,string|undefined>>)=>Promise<Readonly<Record<string,string>>|undefined>}):Promise<StaleReexecOutcomeV1>;
 
 /** 🧾️ The stale implementation a run yielded for. */
 export type StaleImplementationV1=NonNullable<ReturnType<typeof import("../🟨️.mjs").staleImplementationOfV1>>;

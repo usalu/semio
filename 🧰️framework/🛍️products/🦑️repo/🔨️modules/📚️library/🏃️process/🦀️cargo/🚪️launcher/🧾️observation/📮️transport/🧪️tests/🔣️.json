@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "matching",
+      "request": "0123456789abcdef0123456789abcdef",
+      "reply": "0123456789abcdef0123456789abcdef",
+      "status": 0,
+      "valid": true
+    },
+    {
+      "id": "other",
+      "request": "0123456789abcdef0123456789abcdef",
+      "reply": "1123456789abcdef0123456789abcdef",
+      "status": 0,
+      "valid": false
+    },
+    {
+      "id": "failed",
+      "request": "0123456789abcdef0123456789abcdef",
+      "reply": "0123456789abcdef0123456789abcdef",
+      "status": 1,
+      "valid": false
+    },
+    {
+      "id": "bad-token",
+      "request": "bad",
+      "reply": "bad",
+      "status": 0,
+      "valid": false
+    }
+  ]
+}

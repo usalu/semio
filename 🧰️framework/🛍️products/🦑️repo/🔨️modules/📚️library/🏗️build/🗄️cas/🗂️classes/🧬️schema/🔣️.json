@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Storage classes of the content store / Speicherklassen des Inhaltsspeichers",
+  "description": "en: Three separately metered storage classes share one cap: pinned inputs and artifacts, resumable receipts, disposable scratch. Each class has its own budget (basis points of the cap in force; they sum to 10000). Leased entries are never reclaimed; a receipt or pinned entry is reclaimable only when its lease is over and its owner is gone; scratch when its lease is over. Cold scratch goes first, at the soft floor of the cap, before any watermark starts. de: Drei getrennt gemessene Speicherklassen teilen eine Obergrenze: fixierte Eingaben und Artefakte, fortsetzbare Belege, wegwerfbarer Zwischenspeicher. Jede Klasse hat ein eigenes Budget (Basispunkte der geltenden Obergrenze, Summe 10000). Verliehene Einträge werden nie freigegeben; ein Beleg oder fixierter Eintrag erst, wenn Leihe und Besitzer vergangen sind; Zwischenspeicher, wenn die Leihe vorbei ist. Kalter Zwischenspeicher geht zuerst, an der weichen Untergrenze, noch vor jeder Marke.",
+  "definitions": {
+    "Classes": {
+      "const": {
+        "version": 1,
+        "classes": [
+          {"id": "pinned", "budgetBasisPoints": 6500},
+          {"id": "receipt", "budgetBasisPoints": 2000},
+          {"id": "scratch", "budgetBasisPoints": 1500}
+        ],
+        "softFloorBasisPoints": 6000,
+        "coldMilliseconds": 600000,
+        "tiers": ["scratch-cold", "scratch-warm", "receipt", "pinned"]
+      }
+    },
+    "Messages": {
+      "const": {
+        "reclaimBudget": {"en": "{class} is over its budget; {count} idle entries reclaimed ({gib} GiB).", "de": "{class} liegt über dem Budget; {count} ruhende Einträge freigegeben ({gib} GiB)."},
+        "reclaimSoftFloor": {"en": "Store above its soft floor; {count} cold scratch entries reclaimed ({gib} GiB).", "de": "Speicher über der weichen Untergrenze; {count} kalte Zwischenspeicher-Einträge freigegeben ({gib} GiB)."},
+        "reclaimNeed": {"en": "{count} entries reclaimed in eviction order ({gib} GiB).", "de": "{count} Einträge in Freigabereihenfolge freigegeben ({gib} GiB)."},
+        "reservationWait": {"en": "Peak of {gib} GiB (native link + Wasm output) cannot be reserved: {reason}.", "de": "Spitze von {gib} GiB (nativer Link + Wasm-Ausgabe) nicht reservierbar: {reason}."}
+      }
+    }
+  }
+}

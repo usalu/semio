@@ -1231,6 +1231,25 @@
         "heldSeconds": {
           "type": "integer",
           "minimum": 0
+        },
+        "orphaned": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "idleSeconds",
+            "chargedMegabytes"
+          ],
+          "description": "Present when the broker charges the grant as orphaned: held little for `idleSeconds` with no job or compiler under its process (`idleHostGrantReportV1`), charged `chargedMegabytes`.",
+          "properties": {
+            "idleSeconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "chargedMegabytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

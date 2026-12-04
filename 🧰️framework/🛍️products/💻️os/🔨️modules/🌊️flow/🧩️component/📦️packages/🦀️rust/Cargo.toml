@@ -23,4 +23,7 @@ crate-type = ["cdylib"]
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-os-flow = { path = "../../../📦️packages/🦀️rust" }
+semio-os-flow-wasm = { path = "../../../🕸️wasm/📦️packages/🦀️rust" }
+
+[target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
+getrandom = { version = "0.3.4", features = ["wasm_js"] }

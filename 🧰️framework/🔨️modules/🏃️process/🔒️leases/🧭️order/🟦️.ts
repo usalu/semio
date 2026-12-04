@@ -79,7 +79,9 @@ export function isLeaseMediumV1(policy:LeaseOrderPolicyV1,held:HeldLeaseV1,reque
 const edgeAllowed=(policy:LeaseOrderPolicyV1,from:string,to:string,held:HeldLeaseV1,request:Request):boolean=>policy.allowed.some(edge=>{if(edge.from!==from||edge.to!==to)return false;const binding=edge.binding;if(!binding)return true;if(binding.kind==="held-prefix")return held.resource.startsWith(binding.fromPrefix);return held.directory===request.directory&&held.resource.startsWith(binding.fromPrefix)&&request.resource.startsWith(binding.toPrefix)&&held.resource.length>binding.fromPrefix.length&&held.resource.slice(binding.fromPrefix.length)===request.resource.slice(binding.toPrefix.length);});
 
 type Request=Readonly<{directory:string;resource:string;mode:LeaseModeV1;nonblocking:boolean;bounded?:boolean}>;
-type Blocker=Readonly<{pid:number;heldSeconds:number;command?:string;session?:string;self?:true}>;
+/** 📈️ What the holder of a lease says it is doing: the phase it published, the steps counted of their total where one is named, and the seconds since it last advanced. */
+export type LeaseBlockerProgressV1=Readonly<{phase:string;done?:number;total?:number;quietSeconds:number}>;
+type Blocker=Readonly<{pid:number;heldSeconds:number;command?:string;session?:string;self?:true;progress?:LeaseBlockerProgressV1}>;
 let waitScale:()=>number=()=>1;
 /** 🐢️ Registers the machine speed factor the ground wait bound is scaled by; the layer that knows the machine (the build library) supplies it, so this module stays free of it. A factor below 1 or not finite counts as 1. */
 export function registerLeaseWaitScaleV1(scale:()=>number):void{waitScale=scale;}
@@ -197,19 +199,25 @@ export function formatLeaseViolationV1(language:"en"|"de",row:LeaseViolationV1):
 }
 
 /** 🧾️ The facts of a lease wait that ran out: the resource, the mode asked for, the seconds waited and the holder the lease registry names (pid, command, age, or another task of this process). */
-export type LeaseTimeoutRowV1=Readonly<{resource:string;mode:string;seconds:number;blockerPid?:number;blockerCommand?:string;blockerHeldSeconds?:number;blockerSelf?:true}>;
+export type LeaseTimeoutRowV1=Readonly<{resource:string;mode:string;seconds:number;blockerPid?:number;blockerCommand?:string;blockerHeldSeconds?:number;blockerSelf?:true;blockerProgress?:LeaseBlockerProgressV1}>;
+/** 🗣️ What the holder is working on, told after the holder line: its phase, the steps counted of their total where known and how long ago it last advanced; nothing for a holder that published no phase. */
+export function blockerProgressTextV1(language:"en"|"de",progress?:LeaseBlockerProgressV1):string{
+ if(progress===undefined)return "";
+ const catalogue=schema.definitions.Messages.const,key=progress.done===undefined?"blockerWorking":progress.total===undefined?"blockerCounted":"blockerCountedOf";
+ return fill(catalogue[key][language],{phase:progress.phase,done:progress.done??0,total:progress.total??0,quietSeconds:progress.quietSeconds});
+}
 /** 🔍️ The holder that blocks a request for `resource` in `mode`, from the lease registry of this process and of the others; a registry that cannot be read names nobody. */
-export function leaseHolderOfV1(directory:string,resource:string,mode:LeaseModeV1):Readonly<{pid:number;heldSeconds:number;command?:string;session?:string;self?:true}>|undefined{try{return leaseRegistryV1.holderOf(directory,resource,mode);}catch{return undefined;}}
+export function leaseHolderOfV1(directory:string,resource:string,mode:LeaseModeV1):Blocker|undefined{try{return leaseRegistryV1.holderOf(directory,resource,mode);}catch{return undefined;}}
 /** ⌛️ Renders a lease wait that ran out as a diagnostic in the chosen language: what was waited for, in which mode, for how long and who held it. */
 export function formatLeaseTimeoutV1(language:"en"|"de",row:LeaseTimeoutRowV1):string{
  const catalogue=schema.definitions.Messages.const,mode=row.mode==="shared"?catalogue.modeShared[language]:row.mode==="exclusive"?catalogue.modeExclusive[language]:row.mode;
- return fill(catalogue.timeout[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})});
+ return fill(catalogue.timeout[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
 }
 
 /** 📣️ Renders the periodic notice of a lease wait in progress: what is waited for, how long and who holds it. */
 export function formatLeaseWaitNoticeV1(language:"en"|"de",row:LeaseTimeoutRowV1):string{
  const catalogue=schema.definitions.Messages.const,mode=row.mode==="shared"?catalogue.modeShared[language]:row.mode==="exclusive"?catalogue.modeExclusive[language]:row.mode;
- return fill(catalogue.waiting[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})});
+ return fill(catalogue.waiting[language],{resource:shortLeaseResourceV1(row.resource),mode,seconds:row.seconds,blocker:blockerText(language,{...row.blockerPid===undefined?{}:{blockerPid:row.blockerPid},...row.blockerCommand===undefined?{}:{blockerCommand:row.blockerCommand},...row.blockerHeldSeconds===undefined?{}:{blockerHeldSeconds:row.blockerHeldSeconds},...row.blockerSelf===true?{blockerSelf:true as const}:{},boundMilliseconds:0})+blockerProgressTextV1(language,row.blockerProgress)});
 }
 
 const taskIds=new WeakMap<object,number>();
@@ -293,7 +301,7 @@ export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestor
    }
   }
   const blocker=waitedMilliseconds>=Math.min(policy.holdAndWait.graceMilliseconds,groundWaitBoundV1(policy)?.boundMilliseconds??Infinity)?leaseRegistryV1.holderOf(request.directory,request.resource,request.mode,request.task):undefined;
-  if(blocker&&waitedMilliseconds>=(policy.holdAndWait.noticeMilliseconds??30000)&&now-lastNotice>=(policy.holdAndWait.noticeMilliseconds??30000)){lastNotice=now;try{process.stderr.write(noticeLanguagesV1(["en","de"] as const).map(language=>formatLeaseWaitNoticeV1(language,{resource:request.resource,mode:request.mode,seconds:Math.floor(waitedMilliseconds/1000),...blocker.self?{blockerSelf:true as const}:{},blockerPid:blocker.pid,blockerHeldSeconds:blocker.heldSeconds,...blocker.command?{blockerCommand:blocker.session?`${blocker.command}; session ${blocker.session}`:blocker.command}:{}})).join("\n")+"\n");}catch{}}
+  if(blocker&&waitedMilliseconds>=(policy.holdAndWait.noticeMilliseconds??30000)&&now-lastNotice>=(policy.holdAndWait.noticeMilliseconds??30000)){lastNotice=now;try{process.stderr.write(noticeLanguagesV1(["en","de"] as const).map(language=>formatLeaseWaitNoticeV1(language,{resource:request.resource,mode:request.mode,seconds:Math.floor(waitedMilliseconds/1000),...blocker.self?{blockerSelf:true as const}:{},blockerPid:blocker.pid,blockerHeldSeconds:blocker.heldSeconds,...blocker.progress?{blockerProgress:blocker.progress}:{},...blocker.command?{blockerCommand:blocker.session?`${blocker.command}; session ${blocker.session}`:blocker.command}:{}})).join("\n")+"\n");}catch{}}
   const refusal=checkHoldAndWaitV1(policy,current,request,waitedMilliseconds,blocker)??checkGroundWaitV1(policy,current,request,waitedMilliseconds,blocker);
   if(refusal)react(policy,policy.rules.holdAndWait,refusal,request.directory);
   const strict=checkStrictWaitV1(policy,current,request,waitedMilliseconds);

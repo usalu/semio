@@ -4,7 +4,10 @@ use super::*;
 /// 🧹️ Required disposal side of an app-owned persistent job. `Complete` is an assertion
 /// that dropping the concrete job immediately afterward is constant-time; no blanket/default
 /// implementation exists because an erased job may own arbitrarily deep snapshots or queues.
-pub trait ArtifactReservedJob: semio_framework_job::InteractiveJob + std::any::Any {}
+pub trait ArtifactReservedJob: semio_framework_job::InteractiveJob + std::any::Any {
+    /// 🧭️ Names the retained action while its native owner is settling admission.
+    fn original_reserved_action_id(&self) -> Option<&str> { None }
+}
 
 /// 📏️ Sized ActionBus payload around one app-owned concrete resumable state machine.
 pub struct ArtifactReservedToolJobState {

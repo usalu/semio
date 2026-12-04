@@ -38,7 +38,11 @@ pub fn value_arg_json(args: Option<&semio_framework_value::DslValue>) -> String 
     let text = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_str).map(str::to_owned);
     match args.and_then(|value| value.get("value")) {
         Some(value) => semio_framework_pack_json::to_json_string(value),
-        None => text("valueJson").or_else(|| text("value_json")).unwrap_or_else(|| "null".into()),
+        None => match args.and_then(|value| value.get("valueJsonChunks")) {
+            Some(semio_framework_value::DslValue::Array(chunks)) => chunks.iter().map(|chunk| chunk.as_str()).collect::<Option<Vec<_>>>().map(|chunks| chunks.concat()).unwrap_or_default(),
+            Some(_) => String::new(),
+            None => text("valueJson").or_else(|| text("value_json")).unwrap_or_else(|| "null".into()),
+        },
     }
 }
 

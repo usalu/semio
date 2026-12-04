@@ -3,16 +3,44 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { inflateSync } from "node:zlib";
 import { connectFirefoxBiDi } from "./firefox-bidi-startup";
+import { firefoxKeyChord } from "./firefox-key-chords";
 import { COMPONENT_RECEIPT_FILE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 
 const url = process.env.PROCESS_URL ?? "http://127.0.0.1:6022/";
 const out = join(import.meta.dir, "🗑️generated");
+const scenarioName = process.env.SCENARIO ?? "";
+if (scenarioName && !/^(?:🗑️generated\/)?[a-zA-Z0-9][a-zA-Z0-9._-]*\.json$/.test(scenarioName)) throw new Error("Invalid browser scenario filename");
+const scenarioText = scenarioName
+  ? readFileSync(join(import.meta.dir, scenarioName), "utf8").replace(/\n+$/, "")
+  : process.env.STEPS ?? readFileSync(join(import.meta.dir, "process-interactions.json"), "utf8").replace(/\n+$/, "");
+const scenarioSha256 = createHash("sha256").update(scenarioText).digest("hex");
+const fixtureDirectory = process.env.BROWSER_FIXTURE_DIRECTORY;
+const fixtureReceiptText = fixtureDirectory ? readFileSync(join(fixtureDirectory, "receipt.json"), "utf8") : undefined;
+const fixtureReceipt = fixtureReceiptText === undefined ? undefined : JSON.parse(fixtureReceiptText);
+const fixtureReceiptSha256 = fixtureReceiptText === undefined ? undefined : createHash("sha256").update(fixtureReceiptText).digest("hex");
+if (fixtureReceipt && fixtureReceipt.scenarios?.[scenarioName] !== scenarioSha256) throw new Error(`Scenario ${scenarioName} changed after preflight`);
+const preload = process.env.PRELOAD;
+const preloadSha256 = preload ? createHash("sha256").update(preload).digest("hex") : undefined;
 const port = Number(process.env.BIDI_PORT ?? 9333);
 const tag = process.env.TAG ?? "e2e";
+const scenario: { name: string; js: string; keys?: string[]; pointer?: string; input?: string; button?: number; capture?: boolean; minCanvasPixels?: number; viewport?: { width: number; height: number }; until?: string; timeoutMs?: number; settleMs?: number; files?: { selectorJs: string; paths: string[] }; save?: { js: string; path: string } }[] = JSON.parse(scenarioText);
+if (!Array.isArray(scenario)) throw new Error("Browser scenario must be an array");
+const hasText = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+for (const [index, step] of scenario.entries()) {
+  if (!hasText(step?.name)) throw new Error(`Browser scenario step ${index + 1} needs a name`);
+  if (!hasText(step.js)) throw new Error(`${step.name} needs a JavaScript expression`);
+  if (step.files !== undefined && (!hasText(step.files?.selectorJs) || !Array.isArray(step.files?.paths) || !step.files.paths.length || !step.files.paths.every(hasText))) {
+    throw new Error(`${step.name} needs a file picker selector and input paths`);
+  }
+  if (step.save !== undefined && (!hasText(step.save?.js) || !hasText(step.save?.path))) {
+    throw new Error(`${step.name} needs a download expression and output path`);
+  }
+}
 const startedAt = new Date().toISOString();
 const previewRefresh = join(out, "serve-6022.REFRESH");
 const refreshDeadline = Date.now() + 600000;
@@ -123,7 +151,22 @@ await send("session.subscribe", { events: ["log.entryAdded"] });
 const tree = await send("browsingContext.getTree");
 const context = tree.result.contexts[0].context;
 await send("browsingContext.setViewport", { context, viewport: { width: 1440, height: 900 } });
-if (process.env.PRELOAD) await send("script.addPreloadScript", { functionDeclaration: process.env.PRELOAD });
+if (scenarioName === "process-actions-viewer-close-diagnostic.json") {
+  const functionDeclaration = `() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"); } catch {} }`;
+  const result = await send("script.addPreloadScript", { functionDeclaration });
+  if (result.type === "error" || result.error) throw new Error(`Could not arm retirement diagnostics: ${result.message ?? result.error}`);
+}
+if (preload) await send("script.addPreloadScript", { functionDeclaration: preload });
+const reconnectPreload = scenarioName === "process-actions-reconnect.json" ? readFileSync(join(import.meta.dir, "reconnect-preload.js"), "utf8") : undefined;
+if (reconnectPreload !== undefined) {
+  const watchFolder = mkdtempSync(join(out, "watch-"));
+  mkdirSync(join(watchFolder, ".semio"));
+  const modulePath = join(import.meta.dir, "../../../../../../..", "🧰️framework/🔨️modules/🚪️io/🔀️stream-mux/🟦️.ts");
+  const moduleUrl = `/@fs${pathToFileURL(modulePath).pathname}`;
+  const functionDeclaration = `() => (${reconnectPreload})(${JSON.stringify(moduleUrl)}, ${JSON.stringify(`folder://${watchFolder}`)})`;
+  const result = await send("script.addPreloadScript", { functionDeclaration });
+  if (result.type === "error" || result.error) throw new Error(`Could not install reconnect preload: ${result.message ?? result.error}`);
+}
 if (process.env.NO_VITE_RELOAD !== "0") await send("script.addPreloadScript", { functionDeclaration: `() => { const Native = window.WebSocket; const Quiet = function (url, protocols) { const hmr = protocols === "vite-hmr" || (Array.isArray(protocols) && protocols.includes("vite-hmr")); if (!hmr) return new Native(url, protocols); return { addEventListener() {}, removeEventListener() {}, send() {}, close() {}, readyState: 0 }; }; Quiet.prototype = Native.prototype; for (const key of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) Quiet[key] = Native[key]; window.WebSocket = Quiet; }` });
 if (process.env.BROWSER_RETRY_PREVIEW === "1") {
   try {
@@ -146,8 +189,37 @@ const evaluate = async (expression: string, timeoutMs = 90000): Promise<string> 
 };
 const probeState = `JSON.stringify([document.title,document.querySelectorAll("canvas").length,(document.body.innerText.match(/has not answered[^\\n]*/i)||[""])[0]])`;
 for (let t = 0; t < Number(process.env.SETTLE_MS ?? 45000); t += 5000) { await wait(5000); const state = await evaluate(probeState); timeline.push(`${(t + 5000) / 1000}s ${state}`); const canvases = (() => { try { return Number(JSON.parse(state)[1]); } catch { return 0; } })(); if (canvases >= 1 && process.env.UNTIL_CANVAS !== "0") break; }
-const scenario: { name: string; js: string; keys?: string[]; pointer?: string; input?: string; button?: number; capture?: boolean; minCanvasPixels?: number; until?: string; timeoutMs?: number; settleMs?: number; files?: { selectorJs: string; paths: string[] }; save?: { js: string; path: string } }[] = process.env.STEPS ? JSON.parse(process.env.STEPS) : JSON.parse(readFileSync(join(import.meta.dir, "process-interactions.json"), "utf8"));
+let runFilesDir: string | undefined;
+function resolveScenarioPath(path: string): string {
+  const fixturePrefix = "🗑️generated/";
+  if (path.startsWith(fixturePrefix)) {
+    const name = path.slice(fixturePrefix.length);
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) throw new Error("Invalid browser fixture filename");
+    const file = join(fixtureDirectory ?? out, name);
+    if (fixtureReceipt && fixtureReceipt.fixtures?.[name] !== createHash("sha256").update(readFileSync(file)).digest("hex")) {
+      throw new Error(`Fixture ${name} changed after preflight`);
+    }
+    return file;
+  }
+  const prefix = "@run/";
+  if (!path.startsWith(prefix)) return path;
+  const name = path.slice(prefix.length);
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) throw new Error("Invalid run fixture filename");
+  runFilesDir ??= mkdtempSync(join(out, "files-"));
+  return join(runFilesDir, name);
+}
 const stepResults: { name: string; result: string; newErrors: string[]; canvasPixels?: number }[] = [];
+const savedFiles: Record<string, { path: string; sha256: string }> = Object.create(null);
+function scenarioRelativePath(file: string): string {
+  return relative(out, file).split(sep).join("/");
+}
+function uploadFileError(identifier: string, file: string): string {
+  if (!existsSync(file)) return `missing upload file ${identifier}`;
+  if (!identifier.startsWith("@run/")) return "";
+  const saved = savedFiles[identifier];
+  if (!saved || saved.path !== scenarioRelativePath(file)) return `missing same-run save receipt for ${identifier}`;
+  return saved.sha256 === createHash("sha256").update(readFileSync(file)).digest("hex") ? "" : `saved upload ${identifier} changed`;
+}
 async function performActions(actions: readonly object[]): Promise<string> {
   const response = await send("input.performActions", { context, actions });
   return response.type === "error" || response.error ? String(response.message ?? response.error) : "";
@@ -155,19 +227,61 @@ async function performActions(actions: readonly object[]): Promise<string> {
 if (process.env.INTERACT !== "0") for (const step of scenario) {
   const before = logs.filter(l => l.level === "error" && !l.text.startsWith("[DEBUG]") && !l.text.startsWith("[vite]")).length;
   let pointerFailure = "";
+  if (step.viewport) {
+    const { width, height } = step.viewport;
+    if (![width, height].every(value => Number.isSafeInteger(value) && value > 0)) throw new Error("Invalid scenario viewport");
+    const result = await send("browsingContext.setViewport", { context, viewport: { width, height } });
+    if (result.type === "error" || result.error) throw new Error("Could not resize browser viewport: " + String(result.message ?? result.error));
+  }
   const jsResult = await evaluate(step.js, step.timeoutMs ?? 90000);
+  const newErrors = () => logs.filter(l => l.level === "error" && !l.text.startsWith("[DEBUG]") && !l.text.startsWith("[vite]")).slice(before).map(l => l.text.slice(0, 400));
+  if (/^\[(exception|timeout)\]/.test(jsResult)) {
+    if (process.env.LIVE_LOG) appendFileSync(process.env.LIVE_LOG, `${new Date().toISOString().slice(11, 19)} step ${step.name} => ${jsResult.slice(0, 300)}\n`);
+    stepResults.push({ name: step.name, result: jsResult, newErrors: newErrors() });
+    continue;
+  }
   if (step.pointer) { const located = await evaluate(step.pointer); const at = (() => { try { return /^\[exception\]|^\[timeout\]/.test(located) ? null : JSON.parse(located); } catch { return null; } })() as [number, number] | null; if (!at) pointerFailure = located; else pointerFailure = await performActions([{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [{ type: "pointerMove", x: Math.round(at[0]), y: Math.round(at[1]) }, { type: "pointerDown", button: step.button ?? 0 }, { type: "pointerUp", button: step.button ?? 0 }] }]); }
   if (step.input) { const raw = await evaluate(step.input); const sources = (() => { try { return /^\[exception\]|^\[timeout\]/.test(raw) ? null : JSON.parse(raw); } catch { return null; } })(); if (!sources) pointerFailure = raw; else pointerFailure = await performActions(sources); }
-  if (step.files) { const found = await send("script.evaluate", { target: { context }, awaitPromise: true, resultOwnership: "root", expression: step.files.selectorJs }); const sharedId = found.result?.result?.sharedId; if (!sharedId) pointerFailure = `file input not found: ${JSON.stringify(found).slice(0, 300)}`; else { const set = await send("input.setFiles", { context, element: { sharedId }, files: step.files.paths }); if (set.type === "error" || set.error) pointerFailure = `setFiles failed: ${JSON.stringify(set).slice(0, 300)}`; } }
-  if (step.save) { const b64 = await evaluate(step.save.js); if (/^\[(exception|timeout)\]/.test(b64)) pointerFailure = `save: ${b64}`; else writeFileSync(step.save.path, Buffer.from(b64, "base64")); }
-  if (step.keys?.length) { const named: Record<string, string> = { Control: "\uE009", Shift: "\uE008", Alt: "\uE00A", Meta: "\uE03D", Delete: "\uE017", Escape: "\uE00C", Backspace: "\uE003", Enter: "\uE007" }; const chord = (key: string) => { const parts = key.length > 1 && key.includes("+") ? key.split("+") : [key]; const values = parts.map(part => named[part] ?? part); const last = values.pop() as string; return [...values.map(value => ({ type: "keyDown", value })), { type: "keyDown", value: last }, { type: "keyUp", value: last }, ...values.reverse().map(value => ({ type: "keyUp", value }))]; }; pointerFailure ||= await performActions([{ type: "key", id: "keyboard", actions: step.keys.flatMap(chord) }]); }
+  if (step.files && !pointerFailure) {
+    const { paths, selectorJs } = step.files;
+    const files = paths.map(resolveScenarioPath);
+    pointerFailure = files.map((file, index) => uploadFileError(paths[index], file)).find(Boolean) ?? "";
+    if (!pointerFailure) {
+      const found = await send("script.evaluate", { target: { context }, awaitPromise: true, resultOwnership: "root", expression: selectorJs });
+      const sharedId = found.result?.result?.sharedId;
+      if (!sharedId) pointerFailure = `file input not found: ${JSON.stringify(found).slice(0, 300)}`;
+      else {
+        const set = await send("input.setFiles", { context, element: { sharedId }, files });
+        if (set.type === "error" || set.error) pointerFailure = `setFiles failed: ${JSON.stringify(set).slice(0, 300)}`;
+      }
+    }
+  }
+  if (step.save && !pointerFailure) {
+    const b64 = await evaluate(step.save.js);
+    if (/^\[(exception|timeout)\]/.test(b64)) pointerFailure = `save: ${b64}`;
+    else {
+      const bytes = Buffer.from(b64, "base64");
+      if (bytes.length === 0 || bytes.toString("base64") !== b64) pointerFailure = `save: invalid base64 for ${step.save.path}`;
+      else {
+        const path = resolveScenarioPath(step.save.path);
+        writeFileSync(path, bytes);
+        savedFiles[step.save.path] = {
+          path: scenarioRelativePath(path),
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+        };
+      }
+    }
+  }
+  if (step.keys?.length) {
+    pointerFailure ||= await performActions([{ type: "key", id: "keyboard", actions: step.keys.flatMap(key => firefoxKeyChord(key)) }]);
+  }
   let waited = "";
   if (step.until) { const deadline = Date.now() + (step.timeoutMs ?? 300000); while (Date.now() < deadline && (await evaluate(step.until)) !== "true") await wait(5000); waited = (await evaluate(step.until)) === "true" ? "" : "[timeout] until condition not reached"; }
   await wait(step.settleMs ?? 4000);
   if (process.env.LIVE_LOG) appendFileSync(process.env.LIVE_LOG, `${new Date().toISOString().slice(11, 19)} step ${step.name} => ${(pointerFailure || waited || jsResult).slice(0, 300)}\n`);
   let canvasAt: number | undefined, canvasFailure = "";
   if (step.capture) { const rect = JSON.parse(await evaluate(`JSON.stringify((()=>{const c=document.querySelector("canvas");if(!c)return null;const r=c.getBoundingClientRect();return {x:Math.max(0,Math.floor(r.x)),y:Math.max(0,Math.floor(r.y)),width:Math.floor(r.width),height:Math.floor(r.height)}})())`) || "null"); const index = stepResults.length; const full = await send("browsingContext.captureScreenshot", { context }); if (full.result?.data) writeFileSync(join(out, `${tag}-step${String(index).padStart(2, "0")}.png`), Buffer.from(full.result.data, "base64")); if (rect && rect.width > 0 && rect.height > 0) { await evaluate(`(()=>{const s=document.createElement("style");s.id="e2e-canvas-only";s.textContent="body *{visibility:hidden!important}canvas{visibility:visible!important}";document.head.appendChild(s);return "on"})()`); await wait(300); const clip = await send("browsingContext.captureScreenshot", { context, clip: { type: "box", ...rect } }); await evaluate(`(()=>{document.getElementById("e2e-canvas-only")?.remove();return "off"})()`); canvasAt = clip.result?.data ? nonBackgroundPixels(Buffer.from(clip.result.data, "base64")).differing : 0; } else canvasAt = 0; if (step.minCanvasPixels !== undefined && canvasAt < step.minCanvasPixels) canvasFailure = `[exception] canvas shows ${canvasAt} drawn pixels, expected at least ${step.minCanvasPixels}`; }
-  stepResults.push({ name: step.name, result: (pointerFailure ? `[exception] pointer target: ${pointerFailure}` : waited || canvasFailure || jsResult).slice(0, 3000), canvasPixels: canvasAt, newErrors: logs.filter(l => l.level === "error" && !l.text.startsWith("[DEBUG]") && !l.text.startsWith("[vite]")).slice(before).map(l => l.text.slice(0, 400)) });
+  stepResults.push({ name: step.name, result: (pointerFailure ? `[exception] browser input: ${pointerFailure}` : waited || canvasFailure || jsResult).slice(0, 3000), canvasPixels: canvasAt, newErrors: newErrors() });
 }
 if (process.env.EVAL) { const ev = await send("script.evaluate", { target: { context }, awaitPromise: true, expression: process.env.EVAL }); console.log("[DEBUG] EVAL", JSON.stringify(ev).slice(0, 60000)); }
 const probe = await send("script.evaluate", { target: { context }, awaitPromise: true, expression: `(async()=>JSON.stringify({title:document.title,canvases:document.querySelectorAll("canvas").length,text:document.body.innerText.slice(0,1500),res:performance.getEntriesByType("resource").filter(r=>/wasm|process/.test(r.name)).map(r=>[decodeURIComponent(r.name).slice(-80),Math.round(r.startTime),Math.round(r.responseEnd),r.transferSize]),pluginModules:performance.getEntriesByType("resource").map(r=>decodeURIComponent(r.name)).filter(n=>n.includes("plugin-modules")).map(n=>n.split("plugin-modules")[1]).slice(0,20)}))()` });
@@ -190,7 +304,7 @@ for (const { receipt, path } of expectedPublications) {
   if (path && (!receipt || JSON.stringify(receipt) !== JSON.stringify(componentReceipt(path)))) failures.push(`component receipt changed or is missing: ${path}`);
 }
 try { await verifyServedReceipts(); } catch (error) { failures.push(String(error)); }
-(report as Record<string, unknown>).run = { tag, scenario: process.env.SCENARIO ?? "", scenarioSha256: createHash("sha256").update(process.env.STEPS ?? "").digest("hex"), hubReceipt, roboticReceipt, url, bidiPort: port, startedAt, finishedAt: new Date().toISOString(), expectedSteps: scenario.length, ranSteps: stepResults.length, passed: failures.length === 0, failures };
+(report as Record<string, unknown>).run = { tag, scenario: scenarioName, scenarioSha256, fixtureReceiptSha256, preloadSha256, ...(reconnectPreload !== undefined && { reconnectPreloadSha256: createHash("sha256").update(reconnectPreload).digest("hex") }), hubReceipt, roboticReceipt, url, bidiPort: port, startedAt, finishedAt: new Date().toISOString(), savedFiles, expectedSteps: scenario.length, ranSteps: stepResults.length, passed: failures.length === 0, failures };
 writeFileSync(join(out, `${tag}-report.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2).slice(0, 6000));
 await send("session.end").catch(() => {});

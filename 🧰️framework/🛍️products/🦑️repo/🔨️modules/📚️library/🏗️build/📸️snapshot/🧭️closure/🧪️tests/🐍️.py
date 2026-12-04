@@ -1,4 +1,4 @@
-import json,sys
+import json,posixpath,re,sys
 
 fixture=json.load(open(sys.argv[1],encoding="utf-8"))
 policy=fixture["policy"]
@@ -13,4 +13,15 @@ def member(path):
         return True
     return parts[0] in policy["rustRoots"] and (len(parts)==2 or parts[1] not in policy["heavyMembers"])
 
-print(json.dumps([member(case["path"]) for case in fixture["cases"]]))
+reference=fixture["references"]
+files=reference["files"]
+pattern=re.compile(r"[\"'`]((?:\.\./)+\.[A-Za-z][A-Za-z0-9_-]*/[^\"'`]+)[\"'`]")
+missing=[]
+for source,text in files.items():
+    if not source.startswith("🧰️framework/") or "🧪️tests/" in source:
+        continue
+    for match in pattern.finditer(text):
+        target=posixpath.normpath(posixpath.join(posixpath.dirname(source),match.group(1)))
+        if not target.startswith("..") and target in files and not member(target):
+            missing.append(source+" -> "+target)
+print(json.dumps({"members":[member(case["path"]) for case in fixture["cases"]],"missing":missing}))

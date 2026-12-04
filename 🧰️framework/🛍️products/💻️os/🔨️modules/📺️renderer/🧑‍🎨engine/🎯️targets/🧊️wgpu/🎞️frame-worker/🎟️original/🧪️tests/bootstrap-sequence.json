@@ -1,0 +1,1 @@
+{"first":{"epoch":3,"grant":[100,5203,100,100,8],"fuel":300,"actual":[40,320,0,0,40],"prepaid":[0,0,0,0,0],"held":[1,2,0,0,1],"sequence":1,"returned":0},"second":{"epoch":4,"grant":[59,4881,100,100,8],"fuel":259,"actual":[41,322,0,0,41],"prepaid":[1,2,0,0,1],"held":[1,2,0,0,1],"sequence":2,"returned":1}}

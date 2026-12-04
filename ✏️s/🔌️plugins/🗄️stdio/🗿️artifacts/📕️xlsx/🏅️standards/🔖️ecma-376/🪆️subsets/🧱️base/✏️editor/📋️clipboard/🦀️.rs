@@ -6,7 +6,7 @@ use semio_plugin::{Fault, MediaClass, MediaForm, MediaType};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxSnapshot};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{column_index, column_letter};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::{xlsx_cell_target_revision, xlsx_worksheet_address, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::edit_rules::{ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN};
+use super::edit_rules::{ARRAY_COPY_RANGE_REQUIRED, ARRAY_COPY_RANGE_REQUIRED_EN};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::recalculation::{apply_checked, xlsx_append_recalculated_caches, xlsx_apply_array_creation_into};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{create_array_formula::CreateArrayFormula, replace_array_cells::{ArrayCellValue, ReplaceArrayCells}, XlsxMutation};
 use semio_ui_locale::LocalizedLabel;

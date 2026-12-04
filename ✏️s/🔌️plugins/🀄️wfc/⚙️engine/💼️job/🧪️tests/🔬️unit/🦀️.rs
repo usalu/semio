@@ -41,6 +41,10 @@ fn assert_fault(outcome: Seen, expected: &[u8]) {
 }
 
 fn checkerboard(nodes: usize, seed: u64) -> WfcJob<GraphTopology> {
+    pinned_checkerboard(nodes, seed, Vec::new())
+}
+
+fn pinned_checkerboard(nodes: usize, seed: u64, pins: Vec<(NodeId, PatternId)>) -> WfcJob<GraphTopology> {
     let mut model = ModelBuilder::new();
     let black = model.add_pattern(1.0);
     let white = model.add_pattern(2.0);
@@ -53,7 +57,29 @@ fn checkerboard(nodes: usize, seed: u64) -> WfcJob<GraphTopology> {
         topology.arc(NodeId::from_index(node + 1), NodeId::from_index(node), adjacent);
     }
     let operation = Operation::new(allocate_operation_id(), RevisionId(3), Generation(5), seed);
-    WfcJob::new(operation, model, topology.build().expect("topology"), WfcJobConfig::default(), None, Vec::new())
+    WfcJob::new(operation, model, topology.build().expect("topology"), WfcJobConfig::default(), None, pins)
+}
+
+#[test]
+fn headless_commit_requires_a_solved_terminal_state() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🏁️headless-commit/🔣️.json")).unwrap();
+    let nodes = usize::try_from(fixture["nodes"].as_u64().unwrap()).unwrap();
+    let seed = fixture["seed"].as_u64().unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let pins = case["pins"].as_array().unwrap().iter().map(|pin| {
+            let node = usize::try_from(pin[0].as_u64().unwrap()).unwrap();
+            let pattern = usize::try_from(pin[1].as_u64().unwrap()).unwrap();
+            (NodeId::from_index(node), PatternId::from_index(pattern))
+        }).collect();
+        let mut job = pinned_checkerboard(nodes, seed, pins);
+        assert!(job.commit().is_none());
+        let terminal = (0..256).map(|_| job.advance_one())
+            .find(|pulse| matches!(pulse, SearchPulse::Solved | SearchPulse::Unsatisfiable));
+        let expected = if case["assignment"].is_null() { SearchPulse::Unsatisfiable } else { SearchPulse::Solved };
+        assert_eq!(terminal, Some(expected), "{case}");
+        let assignment = job.commit().map(|commit| commit.assignment);
+        assert_eq!(serde_json::to_value(assignment).unwrap(), case["assignment"], "{case}");
+    }
 }
 
 fn run_step<J: InteractiveJob>(job: &mut J, driver: &mut TestJobDriver, fuel: u64) -> Seen {

@@ -36,17 +36,21 @@ impl Node{
  fn room(&self)->bool{self.root_failure.is_none()&&self.failures.iter().any(Option::is_none)}
  fn retain(&mut self,error:ValueError){*self.failures.iter_mut().find(|field|field.is_none()).expect("original CreateApp turn reserved refusal custody")=Some(error);self.failed=true;}
  fn accept<T>(&mut self,call:Result<OriginalActorCall<T,OriginalActorEntryFailure>,ValueError>)->Option<T>{match call{Ok(call)=>match call.result{Ok(value)=>Some(value),Err(OriginalActorEntryFailure::Semantic)=>{self.failed=true;None},Err(OriginalActorEntryFailure::Authority(error))=>{self.retain(error);None}},Err(error)=>{self.retain(error);None}}}
+ fn finish_receive(&mut self,slot:&Slot,call:Result<OriginalActorCall<bool,OriginalActorEntryFailure>,ValueError>,progress:bool){match self.accept(call){Some(true)=>{self.cursor+=1;slot.notify_client.store(true,Ordering::Release);},Some(false) if progress=>slot.notify_client.store(true,Ordering::Release),Some(false)=>self.retain(ValueError::literal(ValueRefusalKind::WorkLimit,"CreateApp source admission made no progress under its remaining turn")),None=>{}}}
  fn receive(&mut self,slot:&Slot,input:CreateAppBorrowed<'_>){
   if self.failed||!self.room()||!self.caller.ready()||slot.published.load(Ordering::Acquire){return}
   let fields=unsafe{&mut*slot.fields.get()};let cursor=self.cursor;
   if cursor==4{
    let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};
+   let before=(self.caller.retained_spent(),self.caller.fuel_remaining());
    let call=self.caller.dispatch_step(|cx|kernel_metadata(cx,demand,||slot.published.store(true,Ordering::Release)));
-   self.accept(call);return
+   let progress=before!=(self.caller.retained_spent(),self.caller.fuel_remaining());
+   if self.accept(call).is_some()&&!slot.published.load(Ordering::Acquire){if progress{slot.notify_client.store(true,Ordering::Release)}else{self.retain(ValueError::literal(ValueRefusalKind::WorkLimit,"CreateApp source publication made no progress under its remaining turn"));}}return
   }
   let data=if cursor==0{input.path.as_os_str().as_encoded_bytes()}else{[input.plugin,input.app,input.schema][cursor-1].as_bytes()};
   let length=data.len();
   let demand=OriginalConstructionDemand{items:1,copy_bytes:length,capacity_bytes:length,release_bytes:0,depth:1};
+  let before=(self.caller.retained_spent(),self.caller.fuel_remaining());
   let construction=&mut self.construction;
   let call=if cursor==0{
    self.caller.dispatch_step(|cx|construction.admit(cx,&mut fields.path,demand,|actual|{
@@ -67,7 +71,8 @@ impl Node{
     Ok((text,RetainedCloneProgress{copied_items:1,copied_bytes:length,retained_capacity_bytes:capacity,..Default::default()}))
    }))
   };
-  if self.accept(call)==Some(true){self.cursor+=1;slot.notify_client.store(true,Ordering::Release);}
+  let progress=before!=(self.caller.retained_spent(),self.caller.fuel_remaining());
+  self.finish_receive(slot,call,progress);
  }
  fn close_one(&mut self,slot:&Slot){
   if !self.room(){return}if !self.caller.original_loans_are_returned(){return}

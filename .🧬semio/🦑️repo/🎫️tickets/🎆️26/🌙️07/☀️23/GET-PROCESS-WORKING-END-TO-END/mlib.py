@@ -1,4 +1,7 @@
-import struct,json,os
+import json, os, re, struct
+from pathlib import Path
+
+FIXTURE_TICKET = Path(__file__).resolve().parent
 def box_tris(w,d,h):
     x,y,z=w/2,d/2,h/2
     v=[(-x,-y,-z),(x,-y,-z),(x,y,-z),(-x,y,-z),(-x,-y,z),(x,-y,z),(x,y,z),(-x,y,z)]
@@ -17,13 +20,13 @@ def stl(w,d,h):
         l=sum(t*t for t in n)**.5 or 1;n=[t/l for t in n]
         out+=struct.pack("<12fH",*n,*p,*q,*r,0)
     return out
-HUB="/Users/ueli/Documents/semio/🌎️hub/🧩️compositions/🏭️process/🧩️component/🔣️.json"
+HUB = FIXTURE_TICKET.parents[6] / "🌎️hub/🧩️compositions/🏭️process/🧩️component/🔣️.json"
 def demo_dsl():
-    d=json.load(open(HUB));return d["manifest"]["examples"][0]["artifactJson"]
-import re
-BOXSTEP="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/23/x"
+    return json.loads(HUB.read_text(encoding="utf-8"))["manifest"]["examples"][0]["artifactJson"]
+
+
 def step_box(w,d,h):
-    src=open("/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/box-unit.step").read()
+    src = (FIXTURE_TICKET / "box-unit.step").read_text(encoding="utf-8")
     sc=(w,d,h)
     def pt(m):
         c=[float(x) for x in m.group(2).split(",")]

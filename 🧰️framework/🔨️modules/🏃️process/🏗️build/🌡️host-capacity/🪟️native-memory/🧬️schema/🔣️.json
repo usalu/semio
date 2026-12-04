@@ -4,11 +4,12 @@
   "title": "Native Windows memory facts: what the kernel says about the machine and its processes, or why it does not",
   "definitions": {
     "Layout": {
-      "description": "The byte layouts of the kernel32 structures on a 64-bit Windows host (MEMORYSTATUSEX, PROCESSENTRY32W, PROCESS_MEMORY_COUNTERS_EX) and the access rights asked of a process.",
+      "description": "The byte layouts of the kernel32 and ntdll structures on a 64-bit Windows host (MEMORYSTATUSEX, PROCESSENTRY32W, PROCESS_MEMORY_COUNTERS_EX, the UNICODE_STRING of ProcessCommandLineInformation with a buffer for the longest command line of 32768 UTF-16 units) and the access rights asked of a process.",
       "const": {
         "memoryStatus": {"size": 64, "load": 4, "totalPhysical": 8, "availablePhysical": 16, "totalPageFile": 24, "availablePageFile": 32},
         "processEntry": {"size": 568, "processId": 8, "parentProcessId": 32, "executableName": 44, "executableNameCharacters": 260},
         "memoryCounters": {"size": 80, "workingSet": 16, "privateUsage": 72},
+        "commandLine": {"informationClass": 60, "unicodeStringSize": 16, "length": 0, "buffer": 8, "bufferBytes": 65552},
         "snapshotProcesses": 2,
         "queryLimitedInformation": 4096,
         "invalidHandle": "18446744073709551615"
@@ -50,11 +51,12 @@
     "Row": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["pid", "parent", "name", "workingSetBytes", "privateBytes"],
+      "required": ["pid", "parent", "name", "commandLine", "workingSetBytes", "privateBytes"],
       "properties": {
         "pid": {"type": "integer", "minimum": 0},
         "parent": {"type": "integer", "minimum": 0},
         "name": {"type": "string"},
+        "commandLine": {"type": ["string", "null"], "description": "The full command line (ProcessCommandLineInformation); null when the process cannot be opened or the kernel refuses it."},
         "workingSetBytes": {"type": ["integer", "null"], "minimum": 0},
         "privateBytes": {"type": ["integer", "null"], "minimum": 0}
       }

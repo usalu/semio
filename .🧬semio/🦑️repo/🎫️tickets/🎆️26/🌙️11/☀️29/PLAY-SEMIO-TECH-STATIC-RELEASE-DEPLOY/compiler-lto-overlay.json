@@ -1,0 +1,24 @@
+[
+  [
+    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json",
+    "c77fbc6291161ba0671cb8e3642fa4488743fdddb257f7d7323d68e9338d2f13",
+    "2ab410de50e39addf2600ad1492fa112e9d09de82323f03aabd58bbbabde559f"
+  ],
+  [
+    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts",
+    "2659dd1a81c33ec274c4a42901e2c6a2705e757e28be744dba1f876fb7d3e306",
+    "c3e0c50cd311e5d96a1f89eb9ed3d227ff82251866f868c6189163039c4ad238",
+    "compiler-lto-overlay-1.ts"
+  ],
+  [
+    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs",
+    "2551e6c3ddd8b8a1fa26553149d9f42df99460100f6172a874c2899d4909ff53",
+    "2178ffc350729cbed53ef49c368c063cb09f4890f9b761a788ada0dd519cae7d",
+    "compiler-lto-overlay-2.rs"
+  ],
+  [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts",
+    "3073a1f5f70479924662937394e5396b2a72b2c0e707094c5e52ae2bc95031fa",
+    "2cf1ce68beaed8caa61e85d2e074dfbf477f97ab3f18bd9f06356723ebc16ad6"
+  ]
+]

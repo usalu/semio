@@ -1,5 +1,6 @@
 import "./🧾️publication/🟦️.ts";
 import {CARGO_BUILD_OWNER_PID_ENV} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
+import { MCP_STDIO_BUILD_MODE_V1 } from "../../../📦️binary/🎯️staging/🟦️.ts";
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { EventEmitter } from "node:events";
@@ -13,7 +14,7 @@ const schema = JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", 
 const fixture = JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️.json", import.meta.url), "utf8"));
 const source = readFileSync(new URL("../../../📦️binary/🟦️.ts", import.meta.url), "utf8");
 const ast = ts.createSourceFile("mcp.ts", source, ts.ScriptTarget.Latest, true);
-const names = ["mcpStagingEnvironment", "stageMcpBinaryAsync", "nativeMcpBinaryStagingFor"];
+const names = ["mcpStagingEnvironment", "runMcpRepoChildV1", "stageMcpBinaryAsync", "nativeMcpBinaryStagingFor"];
 const declarations = ast.statements.filter(node => ts.isFunctionDeclaration(node) ? names.includes(node.name?.text ?? "") : ts.isVariableStatement(node) && node.declarationList.declarations.some(declaration => ts.isIdentifier(declaration.name) && names.includes(declaration.name.text)));
 const code = ts.transpileModule(declarations.map(node => node.getText(ast).replace(/^export /u, "")).join("\n"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 
@@ -32,7 +33,7 @@ test("native staging neutral commands agree with Ajv and SQLite", () => {
 });
 
 for (const row of fixture.cases) test(`native staging actual ports retain argv, env, progress and signal on ${row.platform}`, async () => {
-  expect(declarations.length).toBe(3);
+  expect(declarations).toHaveLength(names.length);
   const calls: Array<{ command: string; args: string[]; options: Record<string, unknown> }> = [];
   const processPort = { env: { SEMIO_SENTINEL: "opaque", SEMIO_SCRIPT_INVOKE: "original-envelope", CARGO_INCREMENTAL: "1" }, pid: 99 };
   const startToolV1 = (command: string, args: string[], options: Record<string, unknown>) => {
@@ -79,10 +80,7 @@ test("catalog launch names its producer and consumes only native server argument
 });
 
 test("interactive MCP compiler intent is authored without a shell environment prerequisite", () => {
- const selected=ast.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(value=>ts.isIdentifier(value.name)&&value.name.text==="MCP_STDIO_BUILD_MODE_V1"));
- if(!selected)throw Error("Authored interactive compiler intent required");
- const code=ts.transpileModule(selected.getText(ast).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
- const mode=new Function(code+";return MCP_STDIO_BUILD_MODE_V1;")();
+ const mode=MCP_STDIO_BUILD_MODE_V1;
  expect(new Ajv({strict:false}).validate(schema.definitions.LaunchMode,mode)).toBe(true);
  const db=new Database(":memory:");try{expect(db.query("select coalesce(null, ?1) mode").get(mode)).toEqual({mode:"prototype"});}finally{db.close();}
 });
@@ -98,7 +96,7 @@ test("normal and interactive staging call one owned artifact producer", async ()
  const producerSource=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),producerAst=ts.createSourceFile("producer.ts",producerSource,ts.ScriptTarget.Latest,true);
  const owner=producerAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="buildMcpArtifactV1");if(!owner)throw Error("Shared MCP artifact producer required");
  const build=readFileSync(new URL("../../../📦️packages/🦀️rust/📜️script.ts",import.meta.url),"utf8");expect(build.includes("await buildMcpArtifactV1(this.repoRoot, this.invocation")).toBe(true);
- const dev=readFileSync(new URL("../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts",import.meta.url),"utf8");expect(dev).toMatch(/await\s+buildMcpArtifactV1\(this\.root,\s*invocation,\s*scriptCompilerAdmissionControlV1\(invocation,\s*"dev:mcp:build",\s*0,\s*signal\)/u);
+ const dev=readFileSync(new URL("../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts",import.meta.url),"utf8");expect(dev).toMatch(/withContainedScriptInvocationV1\(invocation,\s*(\w+)\s*=>\s*buildMcpArtifactV1\(this\.root,\s*\1,\s*scriptCompilerAdmissionControlV1\(\1,\s*"dev:mcp:build",\s*0,\s*signal\)/u);
  const compiled=ts.transpileModule(owner.getText(producerAst).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText,calls:unknown[][]=[];
  const order:string[]=[],children:unknown[][]=[],producer=new Function("resolve","producer","mcpGeneratedPrerequisiteRequestsV1","runOwnedBuildChildInvocationV1","buildAdmittedCargoArtifactsV1","verifyCapturedCargoArtifactsV1","scriptInvocationEnvironment",compiled+";return buildMcpArtifactV1;")((root:string,path:string)=>root+"/"+path,schema.definitions.Producer.const,()=>[["run","@t/owner:build","--output=stream"]],(...args:unknown[])=>{order.push("child");children.push(args);return Promise.resolve();},(...args:unknown[])=>{order.push("cargo");calls.push(args);return Promise.resolve();},()=>Promise.resolve(),(original:unknown)=>({original}));
  const original={},control={},diagnostics:string[]=[],diagnostic=(line:string)=>{diagnostics.push(line);};await producer("workspace",original,control,diagnostic);expect(order).toEqual(["child","cargo"]);expect(children).toEqual([["workspace",["run","@t/owner:build","--output=stream"],original,control]]);expect(calls).toHaveLength(1);const[manifest,args,root,request]=calls[0] as[string,string[],string,Record<string,unknown>];
@@ -133,5 +131,15 @@ test("the declared owners cover the generated mounts of the workspace graph and 
  for(const row of schema.definitions.Producer.const.prerequisites){
   for(const file of row.produces)expect(await generatedModuleOwnersV1(root,resolve(root,file))).toContain(row.target);
   for(const target of ["build","build-release","check","test"])expect(project.targets[target].dependsOn,target).toContain(row.target);
+ }
+});
+
+
+test("MCP snapshot production retains original release authority and live-origin binding",async()=>{
+ const rows=JSON.parse(readFileSync(new URL("./🧫️fixtures/snapshot.json",import.meta.url),"utf8")).cases,source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("producer.ts",source,ts.ScriptTarget.Latest,true),owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="buildMcpArtifactV1");if(!owner)throw Error("MCP producer required");const compiled=ts.transpileModule(owner.getText(tree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
+ for(const row of rows){
+  const events:string[]=[],calls:any[]=[],invocation={},control={signal:new AbortController().signal},authority={repositoryRoot:"/workspace",sourceRoot:row.sourceRoot,codeRoot:"/workspace",original:{buildMode:"release"}},ports={resolve:(...parts:string[])=>parts.join("/"),basename:(path:string)=>path.split("/").at(-1),producer:schema.definitions.Producer.const,mcpGeneratedPrerequisiteRequestsV1:()=>[["run","owner:generate"]],runOwnedBuildChildInvocationV1:async()=>{events.push("child");},buildAdmittedCargoArtifactsV1:async(...args:any[])=>{events.push("cargo");calls.push(args);},verifyCapturedCargoArtifactsV1:()=>{},scriptInvocationEnvironment:()=>({original:true}),readNativeCallerAuthorityV1:()=>authority,repositoryCargoPreparationStorageV1:()=>({}),withRepositoryCargoPreparationV1:async(_a:any,_b:any,_c:any,_d:any,_e:any,body:any)=>{events.push("prepare");await body({}, {leaseControl:control});},prepareCargoWorkspaceInvocation:async()=>{},captureCheckoutSnapshotV1:async()=>{events.push("capture");return {root:row.snapshotRoot};},requireCheckoutSnapshotRootV1:async()=>{events.push("validate");},holdCheckoutSnapshotV1:async()=>{events.push("hold");},checkoutSnapshotPathV1:({root}:any,manifest:string)=>root+manifest.slice("/workspace".length),retryOnConcurrentEditV1:async(_profile:any,body:any)=>body(),concurrentEditErrorOfV1:()=>undefined,concurrentEditV1:()=>{},checkResourceLeaseControl:()=>{}};
+  const build=new Function(...Object.keys(ports),compiled+";return buildMcpArtifactV1;")(...Object.values(ports));await build("/workspace",invocation,control,()=>{}, {snapshotSources:true});expect(events,row.id).toEqual(row.expected);expect(calls).toHaveLength(1);const [manifest,_args,root,request]=calls[0];expect(manifest).toBe(row.snapshotRoot+"/"+schema.definitions.Producer.const.manifest);expect(root).toBe("/workspace");expect(request.sourceRoot).toBe(row.snapshotRoot);expect(request.liveSourceOrigin).toEqual({workspace:"/workspace",control});expect(request.invocation).toBe(invocation);expect(request.control).toBe(control);
+  const db=new Database(":memory:");try{expect(db.query("select json_group_array(value) events from json_each(?)").get(JSON.stringify(row.expected))).toEqual({events:JSON.stringify(events)});}finally{db.close();}
  }
 });

@@ -1,14 +1,18 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
+import Ajv from "ajv";
 import {mkdir,mkdtemp,readdir,readFile,rename,rm,truncate,utimes,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {dirname,join,relative,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import cases from "./🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
-import {buildGraphWriterOptionalPathAdmittedV1,isBuildGraphOptionalCachePathV1} from "../../../../📥️inputs/💾️storage/🟨️.mjs";
+import {createIssuedResourceControlV1} from "@semio-tech/process/routing";
+import {checkResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {privateRepositoryWorkspaceV1} from "../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
+import {buildGraphWriterOptionalPathAdmittedV1,isBuildGraphOptionalCachePathV1,repositoryBuildGraphWriterDirectoryV1,withBuildGraphOptionalPublicationsV1,withRepositoryBuildGraphSelectionV1} from "../../../../📥️inputs/💾️storage/🟨️.mjs";
 import {optionalAcceleratorV1,optionalEntryOfV1,retireBuildGraphOptionalGroupsLruV1} from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
-import {openOwnerCheckpointV1} from "../🟦️.ts";
+import {openOwnerCheckpointV1,openSelectedOwnerCheckpointV1} from "../🟦️.ts";
 import {observeOwnerFactsMemoizedV1} from "../../🟦️.ts";
 import type * as observationV1 from "../../../../👁️observation/🟨️.mjs";
 import {readAdmissionMemoV1} from "../../🧠️admission-memo/🟦️.ts";
@@ -102,7 +106,7 @@ test("a killed worker leaves completed packs and drops only its unflushed tail",
 test("alternating scoped writers preserve each other and the cache owns both pack and temporary",()=>fixture(async directory=>{
  const scopeA=cases.scope,scopeB=digest("d");
  const owned=join(directory,"inference"),selections=join(owned,"selections");
- const scoped=(scope:string)=>join(selections,scope,"oc");
+ const selected=(scope:string)=>join(selections,scope),scoped=(scope:string)=>join(selected(scope),"oc");
  const checked=(scope:string)=>({
   ...port(),
   publish:(paths:readonly string[],plan:{peakBytes:number;retainedDeltaBytes:number},write:()=>void)=>{
@@ -121,10 +125,13 @@ test("alternating scoped writers preserve each other and the cache owns both pac
   },
  });
  for(const scope of [scopeA,scopeB])await mkdir(dirname(scoped(scope)),{recursive:true});
- (await openOwnerCheckpointV1(scoped(scopeA),scopeA,cases.format,checked(scopeA))).save(suffix(0),result(0,1));
- (await openOwnerCheckpointV1(scoped(scopeB),scopeB,cases.format,checked(scopeB))).save(suffix(0),result(0,2));
- expect(await (await openOwnerCheckpointV1(scoped(scopeA),scopeA,cases.format,checked(scopeA))).read(suffix(0))).toEqual(result(0,1));
- expect(await (await openOwnerCheckpointV1(scoped(scopeB),scopeB,cases.format,checked(scopeB))).read(suffix(0))).toEqual(result(0,2));
+ await expect(openSelectedOwnerCheckpointV1(owned,"../foreign",cases.format,checked(scopeA))).rejects.toThrow("Exact selected graph scope required");
+ await expect(openSelectedOwnerCheckpointV1(owned,scopeA,cases.format,checked(scopeA))).rejects.toThrow("Exact selected graph scope required");
+ await expect(openSelectedOwnerCheckpointV1(selected(scopeA),scopeB,cases.format,checked(scopeB))).rejects.toThrow("Exact selected graph scope required");
+ (await openSelectedOwnerCheckpointV1(selected(scopeA),scopeA,cases.format,checked(scopeA))).save(suffix(0),result(0,1));
+ (await openSelectedOwnerCheckpointV1(selected(scopeB),scopeB,cases.format,checked(scopeB))).save(suffix(0),result(0,2));
+ expect(await (await openSelectedOwnerCheckpointV1(selected(scopeA),scopeA,cases.format,checked(scopeA))).read(suffix(0))).toEqual(result(0,1));
+ expect(await (await openSelectedOwnerCheckpointV1(selected(scopeB),scopeB,cases.format,checked(scopeB))).read(suffix(0))).toEqual(result(0,2));
  expect(isBuildGraphOptionalCachePathV1("oc/00.pack")).toBe(false);
  const pack=join(scoped(scopeA),"00.pack"),temporary=pack+".tmp",old=new Date(Date.now()-3600000);
  await writeFile(temporary,"interrupted pack");
@@ -136,9 +143,47 @@ test("alternating scoped writers preserve each other and the cache owns both pac
  }},{cancelled:()=>false,progress:()=>{}},{targetBytes:0,exclude:["selections/"+scopeB]});
  expect(groups).toEqual(["selection/"+scopeA]);
  expect(report).toMatchObject({retiredGroups:1,retiredFiles:2});
- expect(await (await openOwnerCheckpointV1(scoped(scopeA),scopeA,cases.format,checked(scopeA))).read(suffix(0))).toBeUndefined();
- expect(await (await openOwnerCheckpointV1(scoped(scopeB),scopeB,cases.format,checked(scopeB))).read(suffix(0))).toEqual(result(0,2));
+ expect(await (await openSelectedOwnerCheckpointV1(selected(scopeA),scopeA,cases.format,checked(scopeA))).read(suffix(0))).toBeUndefined();
+ expect(await (await openSelectedOwnerCheckpointV1(selected(scopeB),scopeB,cases.format,checked(scopeB))).read(suffix(0))).toEqual(result(0,2));
 }));
+
+test("the selected writer publishes a pack that the next selected writer restores",async()=>{
+ const repository=await privateRepositoryWorkspaceV1();
+ await repository.invoke(async original=>{
+  const control=createIssuedResourceControlV1(original,"graph:owner-checkpoint",60000);
+  const publications:boolean[]=[];
+  const withCheckpoint=(body:(checkpoint:Awaited<ReturnType<typeof openSelectedOwnerCheckpointV1>>,directory:string)=>Promise<void>)=>
+   withRepositoryBuildGraphSelectionV1(repository.root,original,control,cases.scope,async(store,actual)=>{
+    const directory=repositoryBuildGraphWriterDirectoryV1(repository.root,"inference");
+    expect(directory).toBe(join(store.root,"inference","selections",cases.scope));
+    const checkpoint=await openSelectedOwnerCheckpointV1(directory,cases.scope,cases.format,{
+     check:()=>checkResourceLeaseControl(actual),
+     yieldContinuation:()=>actual.yieldContinuation(),
+     publish:(paths,plan,write)=>{
+      const published=withBuildGraphOptionalPublicationsV1(paths,plan,write);
+      publications.push(published);
+      return published;
+     },
+    });
+    await body(checkpoint,directory);
+   },{shared:true});
+  await withCheckpoint(async(checkpoint,directory)=>{
+   checkpoint.save(suffix(0),result(0,1));
+   checkpoint.flush();
+   const packs=join(directory,"oc");
+   expect(await readdir(packs)).toEqual(["00.pack"]);
+   const pack=await readFile(join(packs,"00.pack"));
+   const delimiter=pack.indexOf(10);
+   expect(delimiter).toBeGreaterThan(0);
+   const header=JSON.parse(pack.subarray(0,delimiter).toString("utf8"));
+   const oracle=new Ajv({strict:true}).addSchema(schema);
+   expect(oracle.validate(schema.$id+"#/$defs/Header",header)).toBe(true);
+   expect(header).toMatchObject({scope:cases.scope,format:cases.format,sequence:0});
+  });
+  await withCheckpoint(async checkpoint=>{expect(await checkpoint.read(suffix(0))).toEqual(result(0,1));});
+  expect(publications).toEqual([true]);
+ },{owner:"owner-checkpoint-law",maximumElapsedMilliseconds:60000});
+},60000);
 
 test("a full journal rolls its oldest slot and oversized leaves are ordinary misses",()=>fixture(async directory=>{
  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());

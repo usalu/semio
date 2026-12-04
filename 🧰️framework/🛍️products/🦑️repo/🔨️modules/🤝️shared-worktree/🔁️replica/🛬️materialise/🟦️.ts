@@ -401,14 +401,10 @@ function releaseBlob(replica:ReplicaV1,path:string,sha256:string):void{
  if(wanted.get(replica)?.delete(sha256)===true)resolved(replica,`blob-wanted:${path}`);
 }
 
-/** 🔍️ The applied, unmodified-looking file of this machine that the manifest entry for a content hash describes, or `undefined` when this machine holds no live copy of it. */
-function holderOf(replica:ReplicaV1,sha256:string):Readonly<{file:string;path:string}>|undefined{
- const {manifest,files,queue,book,settings}=replica;
- for(const id of manifest.ids()){
-  if(manifest.operationAt(id)!=="put"||!manifest.shaIs(id,sha256)||!files.live(id)||files.operationAt(id)!=="put"||!files.sameHlcAs(manifest,id)||queue.hasId(id)||indexRealmV1(book.name(id)))continue;
-  return {file:absolute(settings.worktree,book.name(id)),path:book.name(id)};
- }
- return undefined;
+/** 🔍️ For each content hash, the id of the applied, unmodified-looking file of this machine that the manifest entry describes (the lowest such id); a hash this machine holds no live copy of is absent. All hashes share one allocation-free pass over the manifest (`CompactTableV1.holdersOf`). */
+export function holdersOfV1(replica:ReplicaV1,shas:Iterable<string>):Map<string,number>{
+ const {manifest,files,queue,book}=replica;
+ return manifest.holdersOf(shas,id=>files.live(id)&&files.operationAt(id)==="put"&&files.sameHlcAs(manifest,id)&&!queue.hasId(id)&&!indexRealmV1(book.name(id)));
 }
 
 /** 🫗️ Looks after unreadable blobs: announces the blobs this machine cannot read (missing, or not hashing to their name; at most 64) in `origins/<origin>/wants.json` of the store whenever they change, and puts back every blob that another origin announces and that this machine still holds as a live, applied file whose bytes hash to the blob name (the store copy is replaced through a staged copy and a rename; a holder whose file changed writes nothing). A hash is paid once per blob and five minutes. Returns how many wants this machine announces and how many blobs it repaired. */
@@ -420,17 +416,21 @@ export async function tendBlobsV1(replica:ReplicaV1,signal?:AbortSignal):Promise
  }
  let repaired=0,pauses=offered.get(replica);
  if(pauses===undefined){pauses=new Map();offered.set(replica,pauses);}
- for(const record of await readOthersWantsV1(storeRoot,originId)){
+ const others=await readOthersWantsV1(storeRoot,originId),asked=replica.settings.now(),open=new Set<string>();
+ for(const record of others)for(const want of record.wants){const until=pauses.get(want.sha256);if(until===undefined||asked>=until)open.add(want.sha256);}
+ const holders=open.size===0?new Map<string,number>():holdersOfV1(replica,open);
+ for(const record of others){
   for(const want of record.wants){
    signal?.throwIfAborted();
    const now=replica.settings.now(),until=pauses.get(want.sha256);
    if(until!==undefined&&now<until)continue;
-   const source=holderOf(replica,want.sha256);
-   if(source===undefined)continue;
+   const id=holders.get(want.sha256);
+   if(id===undefined)continue;
+   const path=replica.book.name(id);
    if(pauses.size>=4096)pauses.clear();
    pauses.set(want.sha256,now+offerPauseMilliseconds);
-   const outcome=await repairBlobV1(storeRoot,originId,want.sha256,source.file).catch(()=>"unstable" as const);
-   if(outcome==="repaired"){repaired++;replica.say({event:"blob-repaired",path:source.path,reason:want.sha256});}
+   const outcome=await repairBlobV1(storeRoot,originId,want.sha256,absolute(replica.settings.worktree,path)).catch(()=>"unstable" as const);
+   if(outcome==="repaired"){repaired++;replica.say({event:"blob-repaired",path,reason:want.sha256});}
   }
  }
  return {announced:mine.length,repaired};

@@ -1,0 +1,16 @@
+{
+  "nowMs": 1800000000000,
+  "samples": [
+    {"origin":"g1-a","seconds":60,"activeSeconds":10,"skipped":2},
+    {"origin":"g1-c","seconds":50,"activeSeconds":7,"skipped":1}
+  ],
+  "absentOrigin": "g1-b",
+  "expected": {
+    "windowsSeconds": [900, 3600, 86400],
+    "origins": {
+      "g1-a": {"warden.cancelled":[10,10,10],"build.units.skipped":[120,120,120]},
+      "g1-c": {"warden.cancelled":[7,7,7],"build.units.skipped":[50,50,50]}
+    },
+    "fleet": {"warden.cancelled":[17,17,17],"build.units.skipped":[170,170,170]}
+  }
+}

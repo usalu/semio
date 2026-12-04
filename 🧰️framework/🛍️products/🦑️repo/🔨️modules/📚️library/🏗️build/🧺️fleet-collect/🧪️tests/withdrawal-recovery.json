@@ -1,0 +1,1 @@
+{"cases": [{"name": "crash after intent", "fault": "crash", "state": "running", "retry": true}, {"name": "new running receipt", "fault": "drift", "state": "running", "retry": true}, {"name": "terminal after intent", "fault": "drift", "state": "done", "retry": false}]}

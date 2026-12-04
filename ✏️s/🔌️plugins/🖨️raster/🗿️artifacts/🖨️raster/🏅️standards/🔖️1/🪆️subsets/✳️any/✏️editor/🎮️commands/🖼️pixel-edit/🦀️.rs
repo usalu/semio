@@ -81,5 +81,5 @@ impl<A:RasterWorkApp> ArtifactCommandWork<A> for PixelLeafWork{
  fn terminal_is_empty(&self)->bool{PixelLeafWork::terminal_is_empty(self)}
 }
 impl Drop for PixelLeafWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"Raster pixel producer requires original close");}}
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+#[cfg(all(test, feature = "command-whitebox-tests"))]#[path="../🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs"]mod tests;
 

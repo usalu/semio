@@ -1,4 +1,5 @@
 import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
+import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
 import { appOwnsCommand, invocationPluginIdV1 } from "../../📨️window-invocation/🟦️.ts";
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import { ownedCallerViewContextV1 } from "../../📨️program-invocation/🟦️.ts";
@@ -213,6 +214,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   }
 
   if (verb === EXPORT_MEDIA_FILE_ACTION_ID || verb === EXPORT_SNAPSHOT_FILE_ACTION_ID) {
+    if (action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app })?.kind !== "shell") return refuse("undeclared-action", "media export command is not owned by the active app");
     if (action.controllerId !== targetSession.app.controllerId) return refuse("owner-mismatch", "media export controller is not current");
     await core.documentTransferRef.current.exportMediaFile(targetSession, () => isCurrentEffectOwner(actionOwner), verb);
     return applied();
@@ -222,11 +224,17 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     ? { baseDispatchViewState: targetSession.viewState, dispatchWindowId: "extension", dispatchExtraInstances: [{ id: "extension", windowKindId: targetSession.viewState.activeWindowKindId! }] }
     : buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, treeWindowSchedulerRef, hostWindowId, targetSpawnedId, targetSession, action });
   const retainedViewState = hostArmedViewContext(baseDispatchViewState, activeToolIdRef.current, dispatchWindowId);
-  const dispatchViewState = action.callerViewState && retainedViewState
+  const resolvedDispatchViewState = action.callerViewState && retainedViewState
     ? ownedCallerViewContextV1(action.callerViewState, retainedViewState, targetSpawnedId, spawnedIdsRef.current)
     : retainedViewState;
-  if (!dispatchViewState) {
+  if (!resolvedDispatchViewState) {
     return refuse("view-state-unresolved", `window=${dispatchWindowId ?? ""}`);
+  }
+  let dispatchViewState: typeof resolvedDispatchViewState;
+  try {
+    dispatchViewState = withMountedScenePagingV1(resolvedDispatchViewState, targetSession.app.windowKinds);
+  } catch (error) {
+    return refuse("dispatch-failed", String(error));
   }
   const undeclared = undeclaredActionDiagnostic(targetSession.app.id, action.action, targetSession.app.windowKinds, (baseDispatchViewState.windowInstances ?? []).find((instance) => instance.id === dispatchWindowId)?.windowKindId ?? null, targetSession.app.actions ?? []);
   const command = action.commandAddress ? declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app }) : null;

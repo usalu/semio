@@ -63,6 +63,10 @@ describe("every consumer derives its list from the policy",()=>{
   expect([...UNWATCHED_REPOSITORY_SEGMENTS].sort()).toEqual(derived);
   expect(derived).toEqual([...viteFixture.unwatchedSegments].sort());
  });
+ test("the replica never watches a named tree it never publishes, so fseventsd queues no events of it for the replica",()=>{
+  const unwatched=new Set(unwatchedSegmentsV1("replica").map(plain));
+  for(const item of WATCH_POLICY_V1.classes.filter(item=>item.replicate==="never"))for(const name of item.names??[])expect(unwatched.has(plain(name)),`${item.id}: ${name}`).toBe(true);
+ });
  test("the replica: the local-only policy names equal the classes that are never published",()=>{
   expect(new Set(LOCAL_ONLY_POLICY_V1.names.map(plain))).toEqual(new Set(byId.get("ticket-generated")!.names!.map(plain)));
   expect([...LOCAL_ONLY_POLICY_V1.rooted]).toEqual([...byId.get("replica-state")!.rooted!]);

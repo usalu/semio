@@ -24,7 +24,7 @@ test("cad playground variant is registered like the independent TOML reading say
 });
 
 test("dev playground cad react prototype resolves to the cad request and refuses malformed variants", async () => {
-  const { rootDevPlaygroundRequestV1 } = await import(pathToFileURL(join(library, "🎛️commands/🛠️dev/🌱️birth/🟦️.ts")).href);
+  const { rootDevPlaygroundRequestV1 } = await import(pathToFileURL(join(library, "🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts")).href);
   expect(rootDevPlaygroundRequestV1(corpus.argv)).toEqual(corpus.request);
   for (const argv of corpus.rejectedArgv) expect(rootDevPlaygroundRequestV1(argv), argv.join(" ")).toBeNull();
 });

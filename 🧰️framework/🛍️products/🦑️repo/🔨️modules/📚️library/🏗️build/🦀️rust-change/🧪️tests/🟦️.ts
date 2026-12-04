@@ -8,8 +8,9 @@ import fixture from "./🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {brokenParseCargoV1,brokenWriteBoardV1} from "../../💥️broken/🟦️.ts";
-import {readRustPolicyV1,rustArgumentsV1,rustClosureV1,rustGraphV1,rustJobsV1,rustPlanV1,rustVerdictV1,validateRustDocumentV1,type RustErrorV1,type RustScopeV1} from "../🟦️.ts";
-import {rustFleetPortV1,rustGateV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,type RustFleetOutcomeV1,type RustFleetRequestV1} from "../🚦️gate/🟦️.ts";
+import {readRustPolicyV1,rustArgumentsV1,rustClassifyV1,rustClosureV1,rustGraphV1,rustJobsV1,rustPlanV1,rustVerdictV1,validateRustDocumentV1,type RustErrorV1,type RustScopeV1} from "../🟦️.ts";
+import {TestFileCapacityExpiredV1,type TestFileCapacityV1} from "../../🔬️test-file/🛂️capacity/🟦️.ts";
+import {rustFleetPortV1,rustGateV1,rustLocalGrantedV1,rustKnownBrokenV1,rustLinesV1,rustScopeOfV1,rustSpawnV1,rustTailV1,type RustFleetOutcomeV1,type RustFleetRequestV1} from "../🚦️gate/🟦️.ts";
 import {rustDecideV1,rustHeldLinesV1,rustHeldReadV1,rustHeldWriteV1,rustInterfaceDigestV1,rustPublishOutcomeV1,rustRefusalRowV1,rustSharedV1,type RustHeldRowV1} from "../🛡️guard/🟦️.ts";
 import {runRustChangeCliV1} from "../⌨️command/🟦️.ts";
 import {rustChangedNamesV1,rustSurfaceV1} from "../🔭️surface/🟦️.ts";
@@ -68,6 +69,19 @@ test("changed public names equal the fixture, the Python oracle on the simple so
  expect(rustSurfaceV1("pub fn a( {").unreadable).toBe(true);
  expect(rustSurfaceV1("pub use base::*;\npub use crate::x::*;\n").globs).toEqual(["base"]);
 });
+
+test("a removed probe print, a body edit of a generic or async function and a removed private import are body-only; a changed signature is not",scratch(directory=>{
+ const graph=rustGraphV1(workspace(directory,"live")),path="✏️s/base/src/lib.rs",encode=(text:string)=>new TextEncoder().encode(text);
+ const classify=(before:string,after:string)=>rustClassifyV1({graph,paths:[path],before:()=>encode(before),after:()=>encode(after),items:()=>[]})[0]!;
+ const head="use crate::unused::LAST;\npub struct S;\npub fn big<T:Copy>(x:T)->T{eprintln!(\"[TRACE] {}\",1);x}\nimpl S{pub async fn run(&self)->u32{println!(\"x\");1}}\n";
+ const quiet="pub struct S;\npub fn big<T:Copy>(x:T)->T{x}\nimpl S{pub async fn run(&self)->u32{1}}\n";
+ const probe=classify(head,quiet);
+ expect([probe.bodyOnly,probe.resolved,probe.names,probe.reasons]).toEqual([true,true,[],[]]);
+ const signature=classify(quiet,quiet.replace("->T{x}","->T{x}").replace("T:Copy","T:Clone"));
+ expect([signature.bodyOnly,signature.names]).toEqual([false,["big"]]);
+ const method=classify(quiet,quiet.replace("&self)->u32","&self)->u64"));
+ expect([method.bodyOnly,method.names]).toEqual([false,["S","run"]]);
+}));
 
 test("the scope of each edit: body-only edits touch nothing else, known names reach the dependents that mention them (re-exports, globs and tests included), a manifest reaches all, and cargo itself finds nothing broken outside the scope",scratch(directory=>{
  const baseline=workspace(directory,"baseline"),cargo=spawnSync("cargo",["check","--tests","--offline","--message-format=json"],{cwd:join(baseline,"✏️s"),encoding:"utf8",maxBuffer:64*1024*1024,env:{...process.env,CARGO_TARGET_DIR:join(directory,"target")}}).status===0;
@@ -157,8 +171,47 @@ test("a body-only edit checks the touched crate alone, a touched crate that does
  expect(stopped.verdict.failures[0]!.role).toBe("touched");
  const localRuns:string[]=[],local=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:async()=>({kind:"unavailable",reason:"busy",detail:"no idle worker"}),local:async request=>{localRuns.push(request.group.crates.join(","));return {exitCode:0,output:JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///x/base#0.1.0"})+"\n"};},notice:line=>notices.push(line),environment:{}});
  expect(local.passed).toBe(true);expect(localRuns).toEqual(["base"]);expect(notices.some(line=>line.includes("runs here"))).toBe(true);
+
+ const noWorker=async()=>({kind:"unavailable" as const,reason:"no-idle-machine",detail:"every worker busy"}),ok=JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///x/base#0.1.0"})+"\n",seen:{environment?:Readonly<Record<string,string>>;at:number}[]=[];
+ const slowGrant:TestFileCapacityV1=async(_suite,_environment,body,_cargo,wait)=>{await new Promise(done=>setTimeout(done,25));expect(wait!.milliseconds).toBe(500);return body({environment:{SEMIO_TEST_GRANT:"g1"},megabytes:1});};
+ const waited:string[]=[],granted=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:slowGrant,boundMilliseconds:500,pollMilliseconds:5,spawn:async request=>{seen.push({...request.environment?{environment:request.environment}:{},at:Date.now()});return {exitCode:0,output:ok};}}),notice:line=>waited.push(line),environment:{}});
+ expect(granted.passed).toBe(true);expect(seen.length).toBe(1);expect(seen[0]!.environment).toEqual({SEMIO_TEST_GRANT:"g1"});expect(waited.some(line=>line.includes("waits for a capacity grant"))).toBe(true);
+ const never:TestFileCapacityV1=(_suite,_environment,_body,_cargo,wait)=>new Promise((_,reject)=>{setTimeout(()=>reject(new TestFileCapacityExpiredV1(wait!.milliseconds,"[capacity] waiting behind holder-7")),wait!.milliseconds);});
+ const began=Date.now(),starved:string[]=[],spawned:string[]=[],expired=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:noWorker,local:rustLocalGrantedV1({capacity:never,boundMilliseconds:60,pollMilliseconds:10,spawn:async request=>{spawned.push(request.group.crates.join(","));return {exitCode:0,output:ok};}}),notice:line=>starved.push(line),environment:{}});
+ expect(Date.now()-began).toBeLessThan(5000);expect(spawned).toEqual([]);expect(expired.passed).toBe(false);expect(starved.some(line=>line.includes("no capacity grant within")&&line.includes("holder-7"))).toBe(true);expect(expired.verdict.status).not.toBe("passed");
  const control=new AbortController();control.abort();
  await expect(rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language:"en"},{fleet:fakeFleet(request=>done(request)),signal:control.signal,environment:{}})).rejects.toThrow("cancelled");
+}));
+
+test("a cargo run that exits non-zero without a compile error to name is a fault in its own words (exit code, the cargo line behind a long diagnostic), never 'done, 0 failing crates' followed by 'a changed crate does not compile'; German on request",scratch(async directory=>{
+ const live=workspace(directory,"live"),bodyEdit=edits[0]!.files,overlay=workspace(directory,"overlay",bodyEdit);
+ const warning=JSON.stringify({reason:"compiler-message",package_id:"path+file:///x/base#0.1.0",message:{level:"warning",message:"unused error handler failed ".repeat(40),spans:[]}}),cargoLine="error: failed to run custom build command for `ring v0.17`",oneError=JSON.stringify({reason:"compiler-message",package_id:"path+file:///x/base#0.1.0",message:{level:"error: internal compiler error",message:"panicked at lib.rs:1",spans:[]}});
+ const output=[warning,warning,oneError,"   Compiling base",cargoLine,"Caused by: no space left on device"].join("\n")+"\n";
+ const tail=rustTailV1(output);
+ expect(tail).toContain("panicked at lib.rs:1");expect(tail).toContain("failed to run custom build command");expect(tail).toContain("no space left");expect(tail).not.toContain("unused error handler");expect(tail.length).toBeLessThan(900);
+ expect(rustTailV1("")).toBe("");
+ for(const language of ["en","de"] as const){
+  const notices:string[]=[],result=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language},{fleet:async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"busy"}),local:async()=>({exitCode:1,output}),notice:line=>notices.push(line),environment:{}});
+  expect(result.passed).toBe(false);expect(result.verdict.failures[0]!.crate).toBe("(cargo)");
+  const all=[...notices,...result.lines].join("\n");
+  expect(all).toContain("exit 1");expect(all).toContain("no space left");expect(all).not.toContain("0 failing crates");expect(all).not.toContain("0 kaputte Crates");expect(all).not.toContain(language==="en"?"does not compile":"übersetzt nicht");
+  expect(notices.some(line=>line.includes(language==="en"?"named no failing crate":"keinen kaputten Crate"))).toBe(true);
+ }
+}));
+
+test("a cargo killed by a signal (the memory watchdog, the disk guard) is reported by its signal, not as a plain exit 1 that blames the change; a real child that kills itself shows it",scratch(async directory=>{
+ const live=workspace(directory,"live"),bodyEdit=edits[0]!.files,overlay=workspace(directory,"overlay",bodyEdit);
+ for(const language of ["en","de"] as const){
+  const notices:string[]=[],result=await rustGateV1({root:live,overlay,changeset:changeset(live,bodyEdit),language},{fleet:async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"busy"}),local:async()=>({exitCode:1,signal:"SIGKILL",output:"   Compiling base\n"}),notice:line=>notices.push(line),environment:{}});
+  expect(result.passed).toBe(false);expect([...notices,...result.lines].join("\n")).toContain("SIGKILL");
+ }
+ if(process.platform==="win32")return;
+ const script=join(directory,"killed.sh");write(directory,"killed.sh","#!/bin/sh\nkill -9 $$\n");spawnSync("chmod",["+x",script]);
+ const before=process.env[policy.gate.binaryVariable];process.env[policy.gate.binaryVariable]=script;
+ try{
+  const group={id:0,crates:["base"],jobs:1,workspace:"Cargo.toml"},run=await rustSpawnV1({root:live,overlay,group,phase:"check"});
+  expect(run.signal).toBe("SIGKILL");expect(run.exitCode).not.toBe(0);
+ }finally{if(before===undefined)delete process.env[policy.gate.binaryVariable];else process.env[policy.gate.binaryVariable]=before;}
 }));
 
 test("the suites run only on request, only for the touched crates and only after the check passed",scratch(async directory=>{
@@ -254,8 +307,8 @@ test("a dependent the fleet board already lists as broken with the same error do
  mkdirSync(store,{recursive:true});await storeGateV1.settle(store);write(live,".cache/f/machine.json",JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store}));
  const error={code:"E0425",message:"cannot find function `one` in crate `base`",file:"✏️s/mid/src/lib.rs",line:2};
  brokenWriteBoardV1(store,{version:1,origin:"g1-m01",atMs:5,cursor:{},dirty:{},rows:[{crate:"mid",status:"broken",firstError:error,checkedAtMs:5,brokenSinceMs:1},{crate:"top",status:"ok",checkedAtMs:5}]});
- expect([...rustKnownBrokenV1(live,{},10).keys()]).toEqual(["mid"]);
- expect(rustKnownBrokenV1(join(directory,"nowhere"),{},10).size).toBe(0);
+ expect([...(await rustKnownBrokenV1(live,{},10)).keys()]).toEqual(["mid"]);
+ expect((await rustKnownBrokenV1(join(directory,"nowhere"),{},10)).size).toBe(0);
  const result=await rustGateV1({root:live,overlay,changeset:changeset(live,edit),language:"en"},{fleet:fakeFleet(request=>done(request,Object.fromEntries(request.group.crates.filter(crate=>crate==="mid").map(crate=>[crate,error] as const)))),now:()=>10,environment:{}});
  expect(result.passed).toBe(true);expect(result.verdict.failures.map(row=>[row.crate,row.preexisting])).toEqual([["mid",true]]);
  expect(result.lines.join("\n")).toContain("already broken before this change");

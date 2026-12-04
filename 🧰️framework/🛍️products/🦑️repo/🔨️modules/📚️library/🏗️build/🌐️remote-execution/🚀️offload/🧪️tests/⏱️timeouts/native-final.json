@@ -1,0 +1,12 @@
+[
+ {"types":["bin"],"target":null,"primary":true,"emit":["link"],"long":true},
+ {"types":[],"target":null,"primary":true,"emit":["link","dep-info"],"long":true},
+ {"types":["cdylib"],"target":"aarch64-apple-darwin","primary":true,"emit":["link"],"long":true},
+ {"types":["bin"],"target":null,"primary":false,"emit":["link"],"long":false},
+ {"types":["proc-macro"],"target":null,"primary":true,"emit":["link"],"long":false},
+ {"types":["bin"],"target":null,"primary":true,"emit":["metadata"],"long":false},
+ {"types":["rlib"],"target":null,"primary":true,"emit":["link"],"long":false},
+ {"types":["cdylib"],"target":"wasm32-wasip2","primary":false,"emit":["link"],"long":true},
+ {"types":["rlib"],"target":"wasm32-wasip2","primary":true,"emit":["link"],"long":false},
+ {"types":["bin"],"target":"wasm32-unknown-unknown","primary":true,"emit":["link"],"long":false}
+]

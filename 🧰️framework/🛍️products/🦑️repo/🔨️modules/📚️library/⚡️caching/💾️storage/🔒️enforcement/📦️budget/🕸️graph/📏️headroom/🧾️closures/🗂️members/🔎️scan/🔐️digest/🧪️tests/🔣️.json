@@ -1,0 +1,12 @@
+{
+  "cases":[
+    {"name":"same-file","path":"inference/members/indexed.json","payload":"hello world","stamp":"exact","status":"hashed","digest":"b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"},
+    {"name":"changed","path":"inference/members/changed.json","payload":"short","stamp":"wrong-size","status":"stale"},
+    {"name":"substituted","path":"inference/members/replaced.json","payload":"same bytes","stamp":"wrong-index","status":"stale"},
+    {"name":"missing","path":"inference/members/missing.json","stamp":"absent","status":"missing"},
+    {"name":"linked","path":"inference/members/linked.json","payload":"bytes","stamp":"hardlink","status":"refused"},
+    {"name":"separated","path":"inference/members/linked-dir/leaf.json","payload":"outside","stamp":"symlink-parent","status":"refused"},
+    {"name":"inventory","path":"build-input-closures/b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9.json","payload":"hello world","stamp":null,"status":"hashed","digest":"b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"},
+    {"name":"escape","path":"../outside.json","stamp":null,"status":"refused"}
+  ]
+}

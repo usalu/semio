@@ -49,6 +49,12 @@ export function createTakenMemoV1({holds,retain,policy=TAKEN_MEMO_POLICY_V1,stor
    scope?.listing.advance();
    counters.evictedNamed+=evicted;return evicted;
   },
+  countReferencing(paths){
+   if(paths.length===0)return 0;
+   const matches=createPathRowMatcherV1(paths,scope);let count=0;
+   for(const entry of entries.values())if(rowsOf(entry,matches))count++;
+   return count;
+  },
   async replay(wanted,{signal}={}){
    counters.passes++;const reused=[];let visited=0;
    for(const{name,key}of wanted){

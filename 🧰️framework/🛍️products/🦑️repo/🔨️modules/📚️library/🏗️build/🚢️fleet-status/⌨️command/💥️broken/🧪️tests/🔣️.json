@@ -1,0 +1,10 @@
+{
+  "now": 200000,
+  "boards": [
+    {"version":1,"origin":"g1-m01","atMs":195000,"cursor":{},"dirty":{},"rows":[{"crate":"core","status":"broken","checkedAtMs":170000,"firstError":{"message":"first diagnostic\nsecond","file":"a.rs","line":2}},{"crate":"app","status":"ok","checkedAtMs":180000}]},
+    {"version":1,"origin":"g1-m02","atMs":190000,"cursor":{},"dirty":{},"rows":[{"crate":"core","status":"unchecked","checkedAtMs":190000},{"crate":"app","status":"blocked","checkedAtMs":190000}]}
+  ],
+  "statuses": ["broken","blocked"],
+  "origins": ["g1-m01","g1-m02"],
+  "ages": [5,10]
+}

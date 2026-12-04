@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Host CAS status / Zustand des Host-CAS",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "root", "role", "capBytes", "budgetCapBytes", "heldCapBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes",
+    "incrementBytes", "transientLeaseMs", "requesterLeaseMs", "transient", "lastCollection", "census", "holders",
+    "referencedBytes", "unreferencedBytes", "objects", "bytes"
+  ],
+  "dependencies": {
+    "partition": ["reserveBytes", "reserveDistanceBytes"],
+    "reserveBytes": ["partition"],
+    "reserveDistanceBytes": ["partition"]
+  },
+  "properties": {
+    "version": {"const": 1},
+    "root": {"type": "string", "minLength": 1},
+    "role": {"$ref": "#/definitions/Role"},
+    "reserveBytes": {"$ref": "#/definitions/Size"},
+    "reserveDistanceBytes": {"type": "integer"},
+    "capBytes": {"$ref": "#/definitions/Size"},
+    "budgetCapBytes": {"$ref": "#/definitions/Size"},
+    "heldCapBytes": {"$ref": "#/definitions/Size"},
+    "effectiveCapBytes": {"$ref": "#/definitions/Size"},
+    "highWatermarkBytes": {"$ref": "#/definitions/Size"},
+    "lowWatermarkBytes": {"$ref": "#/definitions/Size"},
+    "incrementBytes": {"$ref": "#/definitions/Size"},
+    "transientLeaseMs": {"$ref": "#/definitions/Size"},
+    "requesterLeaseMs": {"$ref": "#/definitions/Size"},
+    "transient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leased", "expired"],
+      "properties": {"leased": {"type": "integer"}, "expired": {"type": "integer"}}
+    },
+    "lastCollection": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["bytes", "atMs"],
+      "properties": {"bytes": {"$ref": "#/definitions/Size"}, "atMs": {"type": "integer", "minimum": 1}}
+    },
+    "census": {"type": ["object", "null"]},
+    "holders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "holder", "label", "entries", "digests", "bytes"],
+        "properties": {
+          "kind": {"type": "string"}, "holder": {"type": "string"}, "label": {"type": "string"},
+          "entries": {"type": "integer"}, "digests": {"type": "integer"}, "bytes": {"type": "integer"}
+        }
+      }
+    },
+    "referencedBytes": {"type": "integer"},
+    "unreferencedBytes": {"type": "integer"},
+    "objects": {"type": "integer"},
+    "bytes": {"type": "integer"},
+    "partition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["partition", "totalBytes", "freeBytes", "usedFraction"],
+      "properties": {
+        "partition": {"type": "string"},
+        "totalBytes": {"type": "integer", "minimum": 1},
+        "freeBytes": {"$ref": "#/definitions/Size"},
+        "role": {"$ref": "#/definitions/Role"},
+        "hostTotalBytes": {"type": "integer", "minimum": 1},
+        "usedFraction": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    }
+  },
+  "definitions": {
+    "Role": {"enum": ["worker", "builder", "cache-host"]},
+    "Size": {"type": "integer", "minimum": 0}
+  }
+}

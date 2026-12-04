@@ -1,0 +1,15 @@
+# Native seed registry handoff
+
+The standalone Rust seed now consumes the original Rust frontend’s reserved first argument. It verifies the canonical install-time checkout, the request’s optional leading `--repo` selector, the digest pinned by the official installer, and the live physical registry. A digest from a later registry requires a newly prepared seed. The seed checks the file identity and bounds before starting its pinned Bun and preserves subsequent build or script arguments. Malformed or repeated markers, a different or nested checkout, and changed, missing or linked registry content exit 2 before the child. Direct seed launches still use their original route and the installer version probe still calls the pinned Bun.
+
+The official Node installer validates the bounded physical registry with the owned schema validator before pinning the digest. It repeats the physical byte check after the compile and probe, immediately before publication. Seed compilation remains standalone Rust with the repository’s dependency-free SHA-256 implementation.
+
+## Exact public fallback
+
+The official installer created a new macOS ARM64 seed under the ticket’s private XDG data directory, using the existing authenticated Bun installation and pinned Rustup compiler. The final binary SHA-256 is `e3830d0ec4bcb24207dcbd84f554e58993a29034a81c87c0a8801e05b0d1579c`. No stable executable, managed home destination or PATH was changed. [Official installer](🗑️generated/official-seed-registry-handoff-xdg.log)
+
+The same immutable native frontend `20a7ecafbe841b55d8093e1a4e68397ae10daade872a282b49a639d502f7385b` ran `--repo <live checkout> tools exec --light bun -- --version` in three isolated XDG data directories. With no fallback installed it exited 2 with backend unavailable. With the preceding official seed it exited 1 when the TS command received the reserved marker. With the corrected official seed it exited 0 and printed `1.4.2` on stdout. [No fallback](🗑️generated/seed-registry-original-negative.err) · [Previous seed refusal](🗑️generated/seed-registry-original-old.err) · [Corrected seed stdout](🗑️generated/seed-registry-original-positive.out)
+
+## Neutral refusal and portability proof
+
+Twenty-two cases passed against the actual compiled seed and real Bun with private synthetic files. An independent Python JSON/SHA-256 producer supplied the envelope, checked the exact argument vector and asserted empty stdout for every refusal. The cases include both root selector spellings and relative paths, the script and build routes, Unicode arguments, nested and wrong roots, stale and malformed envelopes, duplicates, replacement registry bytes and a symlink with identical bytes. The installer contract passed four tests and skipped the Windows PowerShell process case here. Rust emitted Windows x64 GNU and Linux ARM64 musl metadata. The updated seed was executed only on macOS ARM64. [Independent verifier](verify-seed-registry-handoff.py) · [Neutral results](🗑️generated/seed-registry-handoff-green.log) · [Installer suite](🗑️generated/seed-registry-installer-contract.log) · [Cross-target compile](🗑️generated/seed-registry-cross-targets.log)

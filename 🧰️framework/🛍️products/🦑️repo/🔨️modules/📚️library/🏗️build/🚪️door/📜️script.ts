@@ -7,7 +7,9 @@ const mainEntryV1=():boolean=>{const entry=process.argv[1];if(entry===undefined|
 if(mainEntryV1()){
  if(process.env.SEMIO_RUN_DIRECTORY!==undefined){const{teeRunOutputV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts");teeRunOutputV1(process.env);}
  const argv=process.argv.slice(2),runLive=async(root:string)=>{const{runBuildDoorMainV1}=await import("./🏃️main/🟦️.ts");await runBuildDoorMainV1(root,argv,process.env);};
- if(liveImplementationStartV1(process.env)){const{findBuildDoorRootV1}=await import("./🟦️.ts");await runLive(findBuildDoorRootV1(import.meta.dirname));}
+ const status=argv.includes("service")&&argv.includes("host")&&argv.includes("status")?(await import("./🔭️status/🟦️.ts")).preSealHostStatusV1(argv,process.env):undefined;
+ if(status){const{findBuildDoorRootV1}=await import("./🟦️.ts"),{runReadOnlyHostStatusV1}=await import("../🏡️resident/⌨️command/🌐️host/🔭️status/🟨️.mjs");process.exitCode=await runReadOnlyHostStatusV1({root:findBuildDoorRootV1(import.meta.dirname),args:status.args,languages:[status.language,...["en","de"].filter(language=>language!==status.language)]});}
+ else if(liveImplementationStartV1(process.env)){const{findBuildDoorRootV1}=await import("./🟦️.ts");await runLive(findBuildDoorRootV1(import.meta.dirname));}
  else{
   const[{findSealedRootV1},{startImplementationV1}]=await Promise.all([import("../🏛️sealed/🟦️.ts"),import("../🏛️sealed/🚦️trampoline/🟦️.ts")]),root=findSealedRootV1(import.meta.dirname);
   await startImplementationV1(root,argv,process.env,()=>runLive(root));

@@ -1,0 +1,324 @@
+{
+ "catalogue": {
+  "rows": [["test","","𐐀"],["build","test"],[],["test","a"]],
+  "names": ["a","build","test","𐐀",""]
+ },
+ "sealed": {
+   "cancelValidation": {"afterChecks": 3, "exitCode": 130},
+   "document": {
+     "version": 1,
+     "generation": 9,
+     "parent": null,
+     "identity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "env": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "membership": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "frontier": null,
+     "factIndex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "global": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "owners": {
+       "😀": {
+         "root": "pkg/emoji",
+         "kind": "project",
+         "fragment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+         "bytes": 100,
+         "edgesReads": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+         "targets": [
+           "test",
+           ""
+         ]
+       },
+       "pending": {
+         "root": "pkg/pending",
+         "kind": "unavailable",
+         "fragment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+         "bytes": 100,
+         "edgesReads": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+         "targets": [
+           "forbidden"
+         ]
+       },
+       "": {
+         "root": "pkg/private",
+         "kind": "project",
+         "fragment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+         "bytes": 100,
+         "edgesReads": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+         "targets": [
+           "😀",
+           "test"
+         ]
+       }
+     },
+     "built": {
+       "kind": "cold",
+       "base": null,
+       "dirty": []
+     },
+     "catalogueUnavailable": [
+       {
+         "root": "pkg/pending",
+         "project": "pending",
+         "source": "pkg/pending/project.json",
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "reason": "Pending dependency",
+         "missing": [
+           "new"
+         ]
+       }
+     ]
+   },
+   "expected": {
+     "projects": [
+       "😀",
+       ""
+     ],
+     "targets": [
+       "test",
+       "😀",
+       ""
+     ],
+     "documents": {
+       "projects": {"text":"😀\n", "json":"[\n  \"😀\",\n  \"\"\n]"},
+       "targets": {"text":"test\n😀\n", "json":"[\n  \"test\",\n  \"😀\",\n  \"\"\n]"}
+     },
+     "unavailable": [
+       {
+         "root": "pkg/pending",
+         "project": "pending",
+         "source": "pkg/pending/project.json",
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "reason": "Pending dependency",
+         "missing": [
+           "new"
+         ]
+       }
+     ]
+   }
+ },
+ "assembly": {
+  "positionalFrames": [
+    {"index":0,"fields":["kind","generation","identity","sha256","registry","document"]},
+    {"index":1,"fields":["kind","name","fragment","project"]}
+  ],
+  "duplicateTargetOwner":"😀",
+  "repeatedFrameFields": [{"index":0,"key":"identity"},{"index":1,"key":"name"},{"index":3,"key":"dependencies"}],
+   "members": [
+     {
+       "kind": "member",
+       "name": "😀",
+       "fragment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "project": {
+         "name": "😀",
+         "root": "pkg/emoji",
+         "targets": {
+           "test": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           },
+           "": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           }
+         }
+       }
+     },
+     {
+       "kind": "member",
+       "name": "",
+       "fragment": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "project": {
+         "name": "",
+         "root": "pkg/private",
+         "targets": {
+           "😀": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           },
+           "test": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           }
+         }
+       }
+     }
+   ],
+   "tail": {
+     "kind": "end",
+     "dependencies": [
+       {
+         "source": "😀",
+         "target": "npm:outside",
+         "type": "static"
+       }
+     ],
+     "namedInputs": {
+       "default": [
+         "{projectRoot}/src/**"
+       ]
+     },
+     "externalNodes": {
+       "npm:outside": {
+         "type": "npm",
+         "name": "npm:outside",
+         "data": {
+           "version": "1.0.0"
+         }
+       }
+     },
+     "unavailable": [
+       {
+         "root": "pkg/pending",
+         "project": "pending",
+         "source": "pkg/pending/project.json",
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "reason": "Pending dependency",
+         "missing": [
+           "new"
+         ]
+       }
+     ]
+   },
+   "expected": {
+     "version": 1,
+     "projects": {
+       "😀": {
+         "name": "😀",
+         "root": "pkg/emoji",
+         "targets": {
+           "test": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           },
+           "": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           }
+         }
+       },
+       "": {
+         "name": "",
+         "root": "pkg/private",
+         "targets": {
+           "😀": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           },
+           "test": {
+             "execution": {
+               "kind": "noop"
+             },
+             "inputs": [
+               {
+                 "fileset": "{projectRoot}/src/**"
+               }
+             ]
+           }
+         }
+       }
+     },
+     "dependencies": [
+       {
+         "source": "😀",
+         "target": "npm:outside",
+         "type": "static"
+       }
+     ],
+     "namedInputs": {
+       "default": [
+         "{projectRoot}/src/**"
+       ]
+     },
+     "externalNodes": {
+       "npm:outside": {
+         "type": "npm",
+         "name": "npm:outside",
+         "data": {
+           "version": "1.0.0"
+         }
+       }
+     },
+     "unavailable": [
+       {
+         "root": "pkg/pending",
+         "project": "pending",
+         "source": "pkg/pending/project.json",
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "reason": "Pending dependency",
+         "missing": [
+           "new"
+         ]
+       }
+     ],
+     "admission": {
+       "selection": {
+         "kind": "all"
+       },
+       "registry": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "closure": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+   }
+ },
+ "quotedRun": {"token": "abc🧬\\\"", "repeat": 2048, "inputChunk": 3071, "maximumWrites": 32},
+ "renderProject": {
+  "document": "{\"name\":\"𐐀\",\"targets\":{\"z\":[\"escaped \\\"[\\\\]\",[],{}],\"a\":{}},\"root\":\"pkg/a\"}",
+  "pretty": "{\n  \"name\": \"𐐀\",\n  \"targets\": {\n    \"z\": [\n      \"escaped \\\"[\\\\]\",\n      [],\n      {}\n    ],\n    \"a\": {}\n  },\n  \"root\": \"pkg/a\"\n}"
+ },
+ "graph": {
+  "version": 1,
+  "projects": {
+   "😀": {"name":"😀","root":"pkg/emoji","targets":{"test":{"execution":{"kind":"noop"}}}},
+   "a": {"name":"a","root":"pkg/a","targets":{"build":{"execution":{"kind":"command","program":"cargo","args":["build"]}},"test":{"execution":{"kind":"noop"}}}},
+   "\ue000": {"name":"\ue000","root":"pkg/private","targets":{"check":{"execution":{"kind":"noop"}}}}
+  },
+  "dependencies": [{"source":"a","target":"😀","type":"static"}],
+  "unavailable": [{"root":"pkg/pending","project":"pending","source":"pkg/pending/project.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","reason":"Pending dependency","missing":["new"]}]
+ },
+ "projects": ["a","😀","\ue000"],
+ "targets": ["build","check","test"],
+ "project": "a",
+ "withheld": "pending",
+ "unknown": "missing"
+}

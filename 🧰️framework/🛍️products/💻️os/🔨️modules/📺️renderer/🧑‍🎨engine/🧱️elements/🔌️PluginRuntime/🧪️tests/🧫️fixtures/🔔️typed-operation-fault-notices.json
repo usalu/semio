@@ -63,5 +63,10 @@
       "en": { "text": "The operation was refused (interactive-job.undecodable-fault): typed-operation cancelled before its next publication unit", "kind": "error", "code": "interactive-job.undecodable-fault" },
       "de": { "text": "Der Vorgang wurde abgelehnt (interactive-job.undecodable-fault): typed-operation cancelled before its next publication unit", "kind": "error", "code": "interactive-job.undecodable-fault" }
     }
-  }
+  },
+  "terminalPoll": [
+    { "terminal": true, "replaced": false, "notices": 1 },
+    { "terminal": true, "replaced": true, "notices": 0 },
+    { "terminal": false, "replaced": false, "notices": 0 }
+  ]
 }

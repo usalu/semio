@@ -1,0 +1,13 @@
+# Prepared Serve Contract Test Evidence
+
+`sourcing-serve-authority.test.ts` exercises an actual issued source cut and overlay child. The live Space route passed: the child received the exact Original arguments and parsed request, accepted the issued cut, rejected a copied invocation, and observed authority expiration after dispatch. The Sourcing version is explicitly skipped until the prepared request predicate exists; the current unpatched cut owner admits only Space. The Sourcing case must be rerun after applying the coordinated patches.
+
+`sourcing-serve-selection.test.ts` tests the real session-selection owner against a separate SQLite dependency oracle for the complete four-ID selection and each single missing ID. It passed all five cases. This fixture verifies the owner against a constructed projection; it does not prove that the actual captured catalog contains these IDs or that activation rejects every missing source or receipt.
+
+Both files passed separately via `repo tools exec bun -- test ./<ticket>/<file>`. Separate processes isolate the authority test's Bun storage mock. Results: authority 1 pass, 1 skip; selection 1 pass, 5 assertions. Neither test runs the unapplied Serve boundary, proves the plugin environment or publication, or verifies browser artifact receipts. Those remain integration requirements.
+
+## Candidate Handshake and Completion Wrapper
+
+`sourcing-candidate-handshake.test.ts` passed an actual Sourcing issued-cut and overlay-child handshake. `sourcing-candidate-loader.ts` applies the exact first three birth-schema, birth and cut hunks from `sourcing-cut-authority.draft.patch` to module contents in memory in both processes, requiring each hunk to match uniquely. No production file is changed. The child checked Original arguments, Sourcing parsing, received overlay authority, forged invocation refusal, and expiration. This proves source-cut transport, not a sealed prepared-component proof or the Serve and activation boundaries. Run alone with `repo capacity run --memory=512 -- repo tools exec bun -- test ./<ticket>/sourcing-candidate-handshake.test.ts`.
+
+`sourcing-completion-boot.test.ts` extracts the actual helper from `prepared-sourcing-boot.patch`, applies the completion-wrapper hunk, and executes it with instrumented boundaries. Three tests passed with 123 assertions: all four completions returned in order in a frozen array, invalid plans refused before building, and failure, cancellation, missing or extra completions stopped at each component. The tokens are test doubles and do not prove producer publication, a genuine sealed proof, or activation artifact custody.

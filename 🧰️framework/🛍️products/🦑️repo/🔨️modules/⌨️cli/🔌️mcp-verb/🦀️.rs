@@ -11,6 +11,13 @@ use serde_json::{json, Map, Value as Json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[path = "🗂️path-page/🦀️.rs"]
+mod path_page;
+#[path = "🎫️ticket-page/🦀️.rs"]
+mod ticket_page;
+#[path = "📋️path-collection/🦀️.rs"]
+mod path_collection;
+
 /// 🦑️ The repository of one repo root, answering as one MCP profile.
 pub struct RepoRepository {
     root: PathBuf,
@@ -47,20 +54,18 @@ impl RepoRepository {
     }
 
     /// 📚️ Reads the domain projection through this repository's physical context.
-    fn query(&self, query: &str) -> Result<Json, HandlerError> {
-        let context = self.context();
+    fn query(&self, request: &Context, query: &str) -> Result<Json, HandlerError> {
+        let request = request.clone();
+        let context = self.context().with_cancellation(move || request.is_cancelled());
         Executor::new(&context).execute(query, &Map::new()).map_err(|error| HandlerError::tool(&error.message))
     }
 
     /// 📜️ Renders the resource's established YAML projection.
-    fn yaml_of_query(&self, query: &str) -> Result<String, HandlerError> {
-        semio_framework_repo_yaml::marshal(&self.query(query)?).map_err(|error| HandlerError::tool(&error))
+    fn yaml_of_query(&self, request: &Context, query: &str) -> Result<String, HandlerError> {
+        semio_framework_repo_yaml::marshal(&self.query(request, query)?).map_err(|error| HandlerError::tool(&error))
     }
 
-    /// 📄️ Serializes the closed files or folders projection as canonical JSON data.
-    fn json_of_query(&self, query: &str) -> Result<String, HandlerError> {
-        serde_json::to_string(&self.query(query)?).map_err(|error| HandlerError::tool(&error.to_string()))
-    }
+
 }
 
 /// 🎼️ An optional string argument; a present value that is not a non-empty string is refused.
@@ -154,8 +159,7 @@ impl RepoRepository {
         };
         let context = self.context();
         let outcome = context.with_tickets(kind, |service| service.open(&request)).map_err(|error| HandlerError::tool(&error.message))?;
-        let id = semio_framework_repo_tickets::TicketId::parse(&outcome.id).map_err(|error| HandlerError::tool(&error.message))?;
-        let ticket = context.with_tickets(kind, |service| service.read(&id)).map_err(|error| HandlerError::tool(&error.message))?;
+        let ticket = context.ticket_by_id(&outcome.id).map_err(|error| HandlerError::tool(&error.message))?;
         for warning in &outcome.warnings { eprintln!("Warning: {warning}"); }
         ticket_result(&ticket)
     }
@@ -273,22 +277,31 @@ impl Repository for RepoRepository {
         }
     }
 
-    fn read(&self, _context: &Context, uri: &str) -> Result<ResourceContent, HandlerError> {
+    fn read(&self, context: &Context, uri: &str, budget: usize, progress: &semio_framework_repo_mcp::Progress<'_>) -> Result<ResourceContent, HandlerError> {
+        if matches!(uri, "repo://files" | "repo://folders") { return self.path_collection(context, uri, budget, progress); }
         let text = match uri {
-            "repo://" => self.yaml_of_query("query Repo { repo { id name bundles { id } tickets { id } policies { id } contributors { id } } }")?,
-            "repo://bundles" => self.yaml_of_query("query Bundles { repo { bundles { id name root sourceRoot projectType tags kind } } }")?,
-            "repo://folders" => self.json_of_query("query Folders { repo { folders { id path name kind } } }")?,
-            "repo://files" => self.json_of_query("query Files { repo { files { id path name kind extension } } }")?,
-            "repo://tickets" => self.yaml_of_query("query Tickets { repo { tickets { id slug title status prompt interactions { prompt } } } }")?,
-            "repo://policies" => self.yaml_of_query("query Policies { repo { policies { id description breachs { id } } } }")?,
-            "repo://contributors" => self.yaml_of_query("query Contributors { repo { contributors { id emails name contributions { checkpoints { id } tickets { id } } } } }")?,
+            "repo://" => self.yaml_of_query(context, "query Repo { repo { id name bundles { id } tickets { id } policies { id } contributors { id } } }")?,
+            "repo://bundles" => self.yaml_of_query(context, "query Bundles { repo { bundles { id name root sourceRoot projectType tags kind } } }")?,
+            "repo://tickets" => self.yaml_of_query(context, "query Tickets { repo { tickets { id slug title status prompt interactions { prompt } } } }")?,
+            "repo://policies" => self.yaml_of_query(context, "query Policies { repo { policies { id description breachs { id } } } }")?,
+            "repo://contributors" => self.yaml_of_query(context, "query Contributors { repo { contributors { id emails name contributions { checkpoints { id } tickets { id } } } } }")?,
             "repo://goals" => {
-                let goals = self.context().goals().map_err(|error| HandlerError::tool(&error.message))?;
+                let request = context.clone();
+                let goals = self.context().with_cancellation(move || request.is_cancelled()).goals()
+                    .map_err(|error| HandlerError::tool(&error.message))?;
                 semio_framework_repo_yaml::marshal(&serde_json::to_value(goals).map_err(|error| HandlerError::tool(&error.to_string()))?).map_err(|error| HandlerError::tool(&error))?
             }
             _ => return Err(HandlerError::tool("resource not found")),
         };
         Ok(ResourceContent { uri: uri.to_string(), mime_type: if matches!(uri, "repo://files" | "repo://folders") { "application/json" } else { "text/plain" }.to_string(), text, blob: String::new() })
+    }
+
+    fn read_collection_page(&self, context: &Context, uri: &str, budget: usize, progress: &semio_framework_repo_mcp::Progress<'_>) -> Result<ResourceContent, HandlerError> {
+        if uri.split('?').next() == Some("repo://tickets/page") {
+            self.ticket_page(context, uri, budget, progress)
+        } else {
+            self.path_page(context, uri, budget, progress)
+        }
     }
 
     fn prompt(&self, _context: &Context, name: &str, arguments: &BTreeMap<String, String>) -> Result<GetPromptResult, HandlerError> {

@@ -29,6 +29,62 @@
       "packageRoot": "🌎️hub/📦️packages/🦀️rust"
     }
   ],
+  "realRoutes": [
+    {
+      "command": [
+        "flow",
+        "add-widget-retained-check"
+      ],
+      "project": "@semio-tech/flow-flow-rs",
+      "target": "add-widget-retained-check",
+      "packageRoot": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust"
+    },
+    {
+      "command": [
+        "flow",
+        "child-edit-check"
+      ],
+      "project": "@semio-tech/flow-flow-rs",
+      "target": "child-edit-check",
+      "packageRoot": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust"
+    },
+    {
+      "command": [
+        "flow",
+        "child-identity-check"
+      ],
+      "project": "@semio-tech/flow-flow-rs",
+      "target": "child-identity-check",
+      "packageRoot": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust"
+    },
+    {
+      "command": [
+        "flow",
+        "test-source"
+      ],
+      "project": "@semio-tech/flow-flow-rs",
+      "target": "test-source",
+      "packageRoot": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust"
+    },
+    {
+      "command": [
+        "stdio",
+        "package-contract"
+      ],
+      "project": "@semio-tech/stdio-js",
+      "target": "package-contract",
+      "packageRoot": "✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript"
+    },
+    {
+      "command": [
+        "stdio",
+        "package-graph"
+      ],
+      "project": "@semio-tech/stdio-js",
+      "target": "package-graph",
+      "packageRoot": "✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript"
+    }
+  ],
   "cases": [
     {
       "id": "exact-command",

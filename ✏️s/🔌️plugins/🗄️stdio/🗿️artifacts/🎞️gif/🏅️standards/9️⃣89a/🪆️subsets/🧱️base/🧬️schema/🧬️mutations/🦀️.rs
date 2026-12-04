@@ -90,8 +90,7 @@ pub enum GifMutation {
     AddAppExtension(add_app_extension::AddAppExtension),
     RemoveAppExtension(remove_app_extension::RemoveAppExtension),
 }
-dsl::original_pack_value_operation_receiving!(GifMutation);
-dsl::artifact_persisted_binary_operation!(GifMutation);
+dsl::artifact_persisted_tagged_binary_operation!(GifMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), decoded_receiver);
 //#endregion 🔖️Mutations
 
 //#region 🔖️Kinds

@@ -1,0 +1,13 @@
+# Dashboard History Reattach
+
+After the host restarted, all 45 retained macOS standalone PTY journeys passed. They exercised ticket creation and reopening, real task launch and cancellation, temporary disconnect, editable files, and fleet recovery. The run used the isolated dashboard test harness.
+
+A separate history fixture seeds the daemon’s normal event journal with 128 exited sessions. The terminal must attach, open the task overview, accept the filter keyboard shortcut, and find the exact last archived task. The daemon’s JSON listing independently confirms all 128 sessions, and the terminal driver checks the visible status through its VT100 model. Ajv validated the bilingual fixture in the existing source-contract suite. The previous native executable first painted at 106 ms in English and 47 ms in German, then took 8.217 and 8.163 seconds from opening to displaying the keyboard-filtered task.
+
+The Rust terminal now applies each received page of session records before remounting its layout and refreshing the task overview. It retains each session’s pane, status, ordering, focus, replay delivery, and stop reconciliation. Single live updates reuse the same projection and remount at most once. A change to a task whose output pane is hidden still refreshes its overview row.
+
+The terminal laws passed 117 tests and retained one existing live-store ignore. The added law checked focus, the visible pane and the latest status of a hidden task across an actual session page. The production terminal passed Windows GNU and Linux ARM64 musl cross-checks.
+
+The admitted macOS build produced standalone executable SHA-256 `1978740944aa9c4cb5080c4eebf186cb69341088751e076ad27561e635ad85ad`. Three alternating trials with the prior SHA-256 `4343366a566a67d203353719cb31a7f4047247392c44aedd50ef738b4c76349d` produced successful old timings of 6.64–9.36 seconds from opening to the filtered result. One old trial missed the 25-second fixture deadline. All three new trials passed in both languages and took 0.62–1.17 seconds per journey to the same visible result. New first-frame timings were 43–49 ms outside one contended 473 ms sample. All 46 standalone PTY journeys passed on that rebuilt executable in 136.73 seconds.
+
+The neutral fixture now has a five-second interaction budget, with the established host time-scale adjustment. The old executable missed the budget before the filter appeared. The new executable passed the final bounded test in 613 ms in English and 601 ms in German. The same final fixture passed the Ajv source-contract suite with 17 assertions. Linux and Windows terminal builds were checked, and the new 128-record journey ran on macOS.

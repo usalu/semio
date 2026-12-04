@@ -7,6 +7,7 @@ import{validateJsonSchemaSubset}from"../../../../../../🧬️schema/✅️valid
 import{kickNativeImageV1,nativeImageKickDueV1,type NativeImageKickHooksV1,type NativeImageKickOutcomeV1,type NativeImageKickPortV1}from"../👟️kick/🟦️.ts";
 import type{NativeImageReclaimRuleV1}from"../♻️reclaim/🟦️.ts";
 import{nativeImageVolumeUsedBytesSyncV1}from"../⚖️availability/🟦️.ts";
+import{applyNativeImageVolumeSilenceV1}from"../🤫️silence/🟦️.ts";
 import{nativeImageGrowRetryV1,nativeImageSparseInitialBytesV1}from"../🪶️sparse/🟦️.ts";
 import{detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,nativeImageDetachBusyV1}from"../🔁️detach/🟦️.ts";
 const protocol=schema.definitions.Protocol.const,idPattern=new RegExp(protocol.idPattern,"u");
@@ -279,9 +280,14 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
  return Object.freeze({
   async create(layout:NativeImageShardLayoutV1,capacityBytes:number):Promise<void>{
    if(capacityBytes%1048576!==0)throw Error("Whole mebibytes required");
-   const seed=join(layout.directory,protocol.seedDirectory);rmSync(layout.directory,{recursive:true,force:true});mkdirSync(seed,{recursive:true});
+   const check=given.check??(()=>{}),seed=join(layout.directory,protocol.seedDirectory);
    const initialBytes=nativeImageSparseInitialBytesV1(capacityBytes),stretch=()=>given.run(mechanism.resizeProgram,fill(mechanism.resizeArguments,{megabytes:String(capacityBytes/1048576),image:layout.image})).then(()=>undefined);
-   try{await given.run(mechanism.createProgram,fill(mechanism.createArguments,{megabytes:String(initialBytes/1048576),volumeName:protocol.volumeName,seed,image:layout.image}));}finally{rmSync(seed,{recursive:true,force:true});}
+   check();rmSync(layout.directory,{recursive:true,force:true});
+   try{
+    mkdirSync(seed,{recursive:true});
+    await applyNativeImageVolumeSilenceV1(seed,"attach",{check});
+    await given.run(mechanism.createProgram,fill(mechanism.createArguments,{megabytes:String(initialBytes/1048576),volumeName:protocol.volumeName,seed,image:layout.image}));
+   }finally{rmSync(seed,{recursive:true,force:true});}
    if(initialBytes!==capacityBytes)await nativeImageGrowRetryV1(stretch);
    writeFileSync(layout.receipt,JSON.stringify({version:1,id:layout.id,key:layout.key,capacityBytes})+"\n");
   },

@@ -1,5 +1,5 @@
 import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
-import { withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "@semio-tech/repo-lib/artifacts";
 import { viteStorageLayoutV1 } from "@semio-tech/repo-lib/dev";
 import {captureOwnedCommandResultV1} from "@semio-tech/process/owned-execution";
 import {scriptInvocationEnvironment,withScriptInvocationSignalV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -23,7 +23,7 @@ async function readDistributionFileV1(path:string,maximumBytes:number,control:Re
 /** 🧵️ Joins the real compiler child, then verifies its exact published bytes under an accepted reader. */
 export async function withDistributionPlanV1<T>(workspace:string,invocation:ScriptInvocation,run:(plan:DistributionBundlePlan,artifactRoot:string)=>Promise<T>):Promise<T>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode,protocol=schema.definitions.Protocol.const,policy=publicationSchema.definitions.Protocol.const,phase=scriptCompilerAdmissionControlV1(invocation,"vite:distribution-plan",0);
- if(resolve(workspace)!==authority.repositoryRoot||process.env.SEMIO_BUILD_MODE!==mode||typeof run!=="function")throw Error("Exact distribution parent Original required");
+ if(!sameCallerCheckoutV1(authority.original,workspace)||process.env.SEMIO_BUILD_MODE!==mode||typeof run!=="function")throw Error("Exact distribution parent Original required");
  return withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(products,productsPhase)=>withArtifactScratchV1({workspace,invocation,storage:products.storage,control:products.control,phaseControl:productsPhase,request:{version:1,mode,owner:protocol.parentScratchOwner}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
   const result=await withScriptInvocationSignalV1(invocation,sink.control.signal,original=>captureOwnedCommandResultV1(process.execPath,[resolve(import.meta.dirname,"../../📜️script.ts"),"compile"],workspace,{control:sink.control,env:scriptInvocationEnvironment(original,{...process.env,...products.environment,...sink.environment,SEMIO_BUILD_MODE:mode,SEMIO_COMPILER_CAPACITY_HELD:undefined,SEMIO_COMPILER_PARALLELISM:undefined,GOMAXPROCS:undefined}),output:{maximumBytes:Math.min(16777216,authority.transport.maximumBytes),maximumLines:Math.min(65536,authority.transport.maximumLines)}}));
   if(result.status!==0||result.signal!==null)throw Error("Actual distribution compiler failed: "+result.stderr.slice(-65536));const receipt=readDistributionCompileReceiptV1(result.stdout,mode),layout=viteStorageLayoutV1(products.root,mode,protocol.owner);

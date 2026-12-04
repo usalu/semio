@@ -122,18 +122,12 @@ pub fn ticket_reopen(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
 }
 
 pub fn ticket_change(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
-    let path = invocation.arg(0);
-    let parts: Vec<&str> = path.split('/').collect();
-    if parts.len() < 4 {
-        return Err("invalid ticket path format: expected YYYY/MM/DD/SLUG".into());
-    }
-    let year: i64 = parts[0].parse().map_err(|_| CliError::Message("invalid year".to_string()))?;
-    let month: i64 = parts[1].parse().map_err(|_| CliError::Message("invalid month".to_string()))?;
-    let day: i64 = parts[2].parse().map_err(|_| CliError::Message("invalid day".to_string()))?;
+    let (year, month, day, slug) = ticket_path(&invocation.arg(0))
+        .ok_or_else(|| CliError::Message("invalid ticket path format: expected YYYY/MM/DD/SLUG".into()))?;
     let (client, _) = extract_client(invocation, Vec::new());
     let (llm, _) = extract_llm(invocation, Vec::new());
     let (effort, _) = extract_effort(invocation, Vec::new());
-    let mut input = json!({ "year": year, "month": month, "day": day, "slug": parts[3..].join("/"), "noManagement": invocation.flag("no-management") });
+    let mut input = json!({ "year": year, "month": month, "day": day, "slug": slug, "noManagement": invocation.flag("no-management") });
     for key in ["title", "prompt", "goal", "parent"] {
         if invocation.changed(key) {
             input[key] = json!(invocation.text(key));
@@ -168,8 +162,7 @@ pub fn ticket_purge_artifacts(invocation: &mut Invocation<'_>) -> Result<(), Cli
     let plan = if invocation.args().is_empty() {
         semio_framework_repo_tickets::purge_closed_ticket_generated_output(&options)
     } else {
-        let id = semio_framework_repo_tickets::TicketId::parse(&invocation.arg(0)).map_err(|error| CliError::Message(error.message))?;
-        let ticket = context.with_tickets(semio_framework_repo_providers::McpClientKind::Generic, |service| service.read(&id)).map_err(|error| CliError::Message(error.message))?;
+        let ticket = context.ticket_by_id(&invocation.arg(0)).map_err(|error| CliError::Message(error.message))?;
         semio_framework_repo_tickets::purge_ticket_generated_output(&options, &[std::path::PathBuf::from(&ticket.folder_path)])
     }
     .map_err(CliError::Message)?;
@@ -193,32 +186,35 @@ pub fn ticket_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     for name in ["year", "month", "day"] {
         let value = invocation.int(name);
         if value > 0 {
+            let value = if name == "year" && (2000..2100).contains(&value) { value - 2000 } else { value };
             variables.insert(name.to_string(), json!(value));
         }
     }
     let status = invocation.text("status");
     if !status.is_empty() {
-        variables.insert("status".to_string(), json!(status.to_uppercase()));
+        let status = status.to_ascii_uppercase();
+        if !matches!(status.as_str(), "OPEN" | "CLOSED") { return Err("expected ticket status open or closed".into()); }
+        variables.insert("status".to_string(), json!(status));
     }
-    invocation.graphql("query Tickets { repo { tickets { id slug title status prompt } } }", Json::Object(variables))
+    invocation.graphql("query Tickets($year: Int, $month: Int, $day: Int, $status: TicketStatus) { repo { tickets(year: $year, month: $month, day: $day, status: $status) { id slug title status prompt } } }", Json::Object(variables))
 }
 
 fn single_ticket(invocation: &mut Invocation<'_>, query: &str) -> Result<(), CliError> {
     let (mut year, mut month, mut day, mut slug) = (invocation.int("year"), invocation.int("month"), invocation.int("day"), invocation.text("slug"));
     if !invocation.args().is_empty() {
-        let operand = invocation.arg(0);
-        let parts: Vec<&str> = operand.split('/').collect();
-        if parts.len() >= 4 {
-            let tail = parts.len() - 4;
-            year = parts[tail].parse().unwrap_or_default();
-            month = parts[tail + 1].parse().unwrap_or_default();
-            day = parts[tail + 2].parse().unwrap_or_default();
-            slug = parts[tail + 3].to_string();
-        }
+        (year, month, day, slug) = ticket_path(&invocation.arg(0)).ok_or_else(|| CliError::Message("expected dated ticket path".into()))?;
     }
     if slug.is_empty() {
         return Err("missing ticket path or --slug".into());
     }
+    if year == 0 && month == 0 && day == 0 {
+        let ticket = invocation.context().ticket_for_slug(&slug)
+            .map_err(|error| CliError::Message(error.message))?;
+        (year, month, day, slug) = (ticket.year, ticket.month, ticket.day, ticket.slug);
+    } else if year == 0 || month == 0 || day == 0 {
+        return Err("supply the whole ticket date or --slug alone".into());
+    }
+    if (2000..2100).contains(&year) { year -= 2000; }
     invocation.graphql(query, json!({ "year": year, "month": month, "day": day, "slug": slug }))
 }
 

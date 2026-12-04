@@ -2,10 +2,122 @@
   "claimMilliseconds": 20000,
   "retryMilliseconds": 2000,
   "cases": [
-    {"name": "a worker takes the action on the third try", "attempts": ["no-idle-machine", "infrastructure", "done"], "result": "done", "tries": 3},
-    {"name": "a worker accepts the connection but never takes the action: the unclaimed attempt ends at the deadline", "attempts": ["queue-timeout"], "result": "beyond-host-local", "tries": 1},
-    {"name": "no worker is compatible", "attempts": ["no-compatible-worker"], "result": "beyond-host-local", "tries": 1},
-    {"name": "the fleet stays unreachable until the deadline", "attempts": ["infrastructure"], "repeat": true, "result": "beyond-host-local", "minimumTries": 2},
-    {"name": "cancelled during the first attempt", "attempts": ["cancelled"], "result": "cancelled", "tries": 1}
+    {
+      "name": "a worker takes the action on the third try",
+      "attempts": [
+        "no-idle-machine",
+        "infrastructure",
+        "done"
+      ],
+      "result": "done",
+      "tries": 3
+    },
+    {
+      "name": "a worker accepts the connection but never takes the action: the unclaimed attempt ends at the deadline",
+      "attempts": [
+        "queue-timeout"
+      ],
+      "result": "beyond-host-local",
+      "tries": 1
+    },
+    {
+      "name": "no worker is compatible",
+      "attempts": [
+        "no-compatible-worker"
+      ],
+      "result": "beyond-host-local",
+      "tries": 1
+    },
+    {
+      "name": "the fleet stays unreachable until the deadline",
+      "attempts": [
+        "infrastructure"
+      ],
+      "repeat": true,
+      "result": "beyond-host-local",
+      "minimumTries": 2
+    },
+    {
+      "name": "cancelled during the first attempt",
+      "attempts": [
+        "cancelled"
+      ],
+      "result": "cancelled",
+      "tries": 1
+    },
+    {
+      "name": "a busy fleet whose worker never claims is kept while the local wait is longer: the action is offered again within the extended window",
+      "attempts": [
+        "queue-timeout",
+        "queue-timeout",
+        "done"
+      ],
+      "localWaitMilliseconds": 300000,
+      "result": "done",
+      "tries": 3
+    },
+    {
+      "name": "the extended window never passes the maximum",
+      "attempts": [
+        "no-idle-machine"
+      ],
+      "repeat": true,
+      "localWaitMilliseconds": 99999999,
+      "result": "beyond-host-local",
+      "minimumTries": 2,
+      "maximumWindow": 1800000
+    }
+  ],
+  "claimMaximumMilliseconds": 1800000,
+  "localDrainMilliseconds": 600000,
+  "localWaitCases": [
+    {
+      "name": "the memory is free now: no local wait",
+      "peakMegabytes": 6144,
+      "availableBytes": 9663676416,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 0
+    },
+    {
+      "name": "the memory is free exactly at the estimate plus margin",
+      "peakMegabytes": 6144,
+      "availableBytes": 9019431321,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 0
+    },
+    {
+      "name": "short by one byte: the drain wait",
+      "peakMegabytes": 6144,
+      "availableBytes": 9019431320,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 600000
+    },
+    {
+      "name": "5.7 GB free of a 16 GB machine (2026-11-26 hub note component): the drain wait",
+      "peakMegabytes": 6144,
+      "availableBytes": 5976850432,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 600000
+    },
+    {
+      "name": "unknown free memory: no local wait is assumed",
+      "peakMegabytes": 6144,
+      "availableBytes": null,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 0
+    },
+    {
+      "name": "unknown estimate: no local wait is assumed",
+      "peakMegabytes": null,
+      "availableBytes": 1,
+      "totalBytes": 17179869184,
+      "marginBasisPoints": 1500,
+      "expected": 0
+    }
   ]
 }

@@ -140,14 +140,30 @@ test("a birth is logged before its image exists, and a failed or cancelled birth
   fail="none";expect(await ensure("u/l/lanexx")).toMatchObject({kind:"birth"});expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).has("lanexx")).toBe(true);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
-test("a macOS image is created at its initial extent and stretched to its capacity, so its backing stays sparse until written",async()=>{
+test("a macOS shard is seeded for silent first mount, grown sparsely, and releases its seed",async()=>{
  const calls:string[][]=[],directory=mkdtempSync(join(testScratchRootV1("shard"),"sparse-"));
+ let seed="";
  try{
-  const lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>{calls.push([program,...args]);return"";}});
+  const lifecycle=createNativeImageShardDarwinLifecycleV1({run:async(program,args)=>{
+   calls.push([program,...args]);
+   if(args[0]==="create"){
+    seed=args[args.indexOf("-srcfolder")+1]!;
+    expect(JSON.parse(oracle("markers",seed))).toEqual([true,true]);
+   }
+   return"";
+  }});
   const layout=nativeImageShardLayoutV1(directory,{id:"lanexx",key:"lanexx",path:"u/l/lanexx"});
   await lifecycle.create(layout,16*GiB);
   expect(calls.map(call=>[call[1],call[call.indexOf("-size")+1]])).toEqual([["create","64m"],["resize","16384m"]]);
   expect(calls[1]!.at(-1)).toBe(layout.image);
+  expect(existsSync(seed)).toBe(false);
+  const failed=createNativeImageShardDarwinLifecycleV1({run:async(_program,args)=>{
+   seed=args[args.indexOf("-srcfolder")+1]!;
+   expect(JSON.parse(oracle("markers",seed))).toEqual([true,true]);
+   throw Error("cancelled");
+  }});
+  await expect(failed.create(layout,16*GiB)).rejects.toThrow("cancelled");
+  expect(existsSync(seed)).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 test("leaked shards are reclaimed: an unmounted unheld shard is retired and logged, a directory without a live ledger line is removed, a held one stays",async()=>{
@@ -353,6 +369,7 @@ test.skipIf(process.platform!=="darwin")("two real shards are born lazily at the
   if(a.kind==="home"||a.kind==="refused"||b.kind==="home"||b.kind==="refused")throw Error("Shards required");
   expect(a.capacityBytes).toBe(GiB);expect(a.layout.mountPoint).toBe(join(home.mountPoint,"u/l/laneaaa"));expect(b.layout.mountPoint).toBe(join(home.mountPoint,"u/l/lanebbb"));
   expect(nativeImageShardMountedV1(a.layout.mountPoint)&&nativeImageShardMountedV1(b.layout.mountPoint)).toBe(true);
+  for(const layout of[a.layout,b.layout])expect(JSON.parse(oracle("markers",layout.mountPoint))).toEqual([true,true]);
   const devices=[home.mountPoint,a.layout.mountPoint,b.layout.mountPoint].map(path=>lstatSync(path).dev);expect(new Set(devices).size).toBe(3);
   expect(readNativeImageShardLedgerV1(directory).map(row=>row.type==="born"?row.id:"-")).toEqual(["laneaaa","lanebbb"]);
   expect(nativeImageShardPathBudgetV1(directory,"laneaaa").fits).toBe(true);

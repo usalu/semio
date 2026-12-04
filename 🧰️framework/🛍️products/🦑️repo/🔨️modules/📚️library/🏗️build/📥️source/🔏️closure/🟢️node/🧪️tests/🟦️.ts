@@ -39,3 +39,16 @@ test("the captured Node loader admits the data module a captured module made fro
  expect(text).toContain("Only captured Source modules may execute");
  expect(text).toContain("Only captured Source module bytes may load");
 });
+
+test("captured Node image metadata supplies original lengths without opening mutable Source",async()=>withBuildTestInvocationV1(async original=>{
+ const root=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??"","node-image");if(!process.env.SEMIO_TEST_ARTIFACT_DIR)throw Error("Caller-owned test artifacts required");await mkdir(root,{recursive:true});
+ const source='import{openSync}from"node:fs";export async function runCapturedBuildSourceV1(){let denied=false;try{openSync(new URL("./entry.mjs",import.meta.url),"r")}catch(e){denied=String(e).includes("Captured Source descriptors may not open mutable files")}console.log(JSON.stringify({images:import.meta.semioCapturedPhysicalSourceImages,denied}));}',files=[{path:"entry.mjs",sha256:hash(source),base64:Buffer.from(source).toString("base64"),imports:{}}],snapshot={version:1,root,entry:"entry.mjs",files},prepared=buildSourceClosureNodeArgumentsV1(snapshot,policy.definitions.Policy.const,128,"node"),control=createIssuedResourceControlV1(original,"test:node-image",30000),db=new Database(":memory:");
+ try{
+  const result=await captureOwnedCommandResultV1("node",[...prepared.argv],root,{control,input:{version:1,text:prepared.bootstrap},output:{maximumBytes:8192,maximumLines:32}});
+  expect(result.status,result.stderr).toBe(0);
+  const [ready,answer]=result.stdout.trim().split("\n"),actual=JSON.parse(answer!);
+  expect(JSON.parse(ready!)).toEqual({version:1,source:prepared.digest});expect(actual.denied).toBe(true);
+  expect(actual.images).toEqual({version:1,images:[{path:"entry.mjs",byteLength:Buffer.byteLength(source)}]});
+  expect((db.query("select json_extract(?1,'$.images[0].byteLength')=length(cast(?2 as blob)) as same").get(JSON.stringify(actual.images),source)as{same:number}).same).toBe(1);
+ }finally{db.close();await rm(root,{recursive:true,force:true});}
+}),60000);

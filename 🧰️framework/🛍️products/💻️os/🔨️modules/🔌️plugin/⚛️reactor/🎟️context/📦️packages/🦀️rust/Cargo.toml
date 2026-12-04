@@ -45,6 +45,10 @@ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/�
 semio-framework-pack-json-output-receiving = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-diagnostic = { workspace = true }
+semio-framework-trace = { workspace = true }
+semio-framework-job-return-escrow-publication = { workspace = true }
+semio-ui-contract-values = { workspace = true, features = ["testkit"] }
 semio-framework-job-testing-caller = { path = "../../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 serde_json = { workspace = true }

@@ -1,10 +1,10 @@
+import { discoverExactTestCase } from "../../🧭️case-discovery/🟦️.ts";
 import { type TestEvidence, type Implementation } from "@semio-tech/framework/test/adapter";
 import { type CoverageRow, type DiscoveredCase, type MutationManifest, discoverTestCases } from "../../📦️packages/🟦️typescript/🟦️.ts";
 
 /** 🎛️ Narrows discovery to the cases a command was pointed at (`--case`, `--owner`, `--owner-root`, `--project`). `--owner-root` selects exactly the cases of
  * one owner directory, the selector an owner's Nx test project runs with. */
 export function selectCases(repoRoot: string, segments: readonly string[]): DiscoveredCase[] {
-  const all = discoverTestCases(repoRoot);
   const value = (flag: string): string | null => {
     const index = segments.indexOf(flag);
     return index === -1 ? null : (segments[index + 1] ?? null);
@@ -14,6 +14,9 @@ export function selectCases(repoRoot: string, segments: readonly string[]): Disc
   const project = value("--project");
   const matchesOwner = (entry: DiscoveredCase): boolean => owner === null || entry.owner === owner || entry.owner.endsWith(`/${owner}`) || entry.owner.split("/").includes(owner) || entry.owner.includes(`${owner}/`);
   const ownerRoot = value("--owner-root");
+  const exact = ownerRoot !== null && caseSlug !== null;
+  const entry = exact ? discoverExactTestCase(repoRoot,ownerRoot,caseSlug) : undefined;
+  const all = exact ? (entry ? [entry] : []) : discoverTestCases(repoRoot);
   return all.filter((entry) => matchesOwner(entry) && (ownerRoot === null || entry.owner === ownerRoot) && (caseSlug === null || entry.case === caseSlug) && (project === null || entry.projectName === project));
 }
 

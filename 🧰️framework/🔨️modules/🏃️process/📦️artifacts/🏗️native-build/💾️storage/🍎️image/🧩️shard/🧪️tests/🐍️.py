@@ -114,4 +114,8 @@ if __name__=="__main__":
     elif sys.argv[1]=="ids":print(json.dumps([shard_id(k) for k in sys.argv[2:]]))
     elif sys.argv[1]=="allocated":
         import os;print(os.stat(sys.argv[2]).st_blocks*512)
+    elif sys.argv[1]=="markers":
+        from pathlib import Path
+        root=Path(sys.argv[2])
+        print(json.dumps([(root/name).is_file() for name in (".fseventsd/no_log", ".metadata_never_index")]))
     elif sys.argv[1]=="answers":print(json.dumps(answers(json.load(open(sys.argv[2]))),sort_keys=True))

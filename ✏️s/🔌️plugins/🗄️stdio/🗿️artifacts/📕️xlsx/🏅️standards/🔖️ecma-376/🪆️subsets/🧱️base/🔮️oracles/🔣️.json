@@ -124,7 +124,8 @@
         "replace-array-cells",
         "update-array-formula",
         "create-array-formula",
-        "restore-shared-formula"
+        "restore-shared-formula",
+        "set-array-anchor"
       ]
     }
   ],

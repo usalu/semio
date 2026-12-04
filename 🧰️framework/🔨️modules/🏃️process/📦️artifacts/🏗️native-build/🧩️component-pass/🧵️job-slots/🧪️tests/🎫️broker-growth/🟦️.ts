@@ -6,6 +6,7 @@ import * as jobs from "../../🟦️.ts";
 import {startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1} from "../../../../🎟️admission/🟦️.ts";
 import requests from "../../../../🎟️admission/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json" with {type:"json"};
+import serialFinals from "./serial-finals.json" with {type:"json"};
 
 test("the live broker sees only the component pass's held growth",async()=>{
  const db=new Database(":memory:"),MiB=1048576;
@@ -41,4 +42,12 @@ test("the actual broker admits a unit inside held component growth without a sec
   expect(reply).toMatchObject({op:"verdict",admitted:true});expect(asks).toBe(0);expect(released).toBe(0);
  }finally{socket.destroy();await broker.close();memory.releaseGrowth();}
  expect(released).toBe(1);
+});
+
+test("single final-only pass growth selection follows the neutral matrix and independent SQLite predicate",()=>{
+ const db=new Database(":memory:");try{for(const row of serialFinals.cases){
+  const oracle=db.query("select (?1 IN ('finals','never') and ?2 = 1 and ?3 = 1 and ?4 = 0 and ?5 = 0 and ?6 = 0 and ?7 = 1) as eligible").get(row.mode,row.tokens,row.passes,row.jobs,row.dependencies,row.remote,Number(row.parent)) as {eligible:number};
+  expect(Boolean(oracle.eligible),row.name).toBe(row.eligible);expect(jobs.serialFinalUnitGrowthV1(row),row.name).toBe(row.eligible);
+  expect(jobs.componentFleetRemoteV1(row.mode,row.remote),row.name).toBe(row.mode==="finals"?0:row.remote);
+ }}finally{db.close();}
 });

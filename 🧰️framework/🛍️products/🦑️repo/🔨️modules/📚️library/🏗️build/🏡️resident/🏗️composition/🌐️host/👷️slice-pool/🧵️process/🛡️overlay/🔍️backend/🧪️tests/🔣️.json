@@ -1,0 +1,12 @@
+{
+  "backend": "nx",
+  "arguments": [
+    "run",
+    "example:build"
+  ],
+  "mutations": [
+    "runtime",
+    "implementation",
+    "externalInputs"
+  ]
+}

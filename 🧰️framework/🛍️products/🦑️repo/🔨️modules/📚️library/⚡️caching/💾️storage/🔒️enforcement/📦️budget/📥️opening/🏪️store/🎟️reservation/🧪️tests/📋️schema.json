@@ -94,6 +94,10 @@
             "type": "string",
             "pattern": "^[a-f0-9]{32}$"
           },
+          "receiptAfterQuote": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
           "publish": {
             "type": "boolean"
           }

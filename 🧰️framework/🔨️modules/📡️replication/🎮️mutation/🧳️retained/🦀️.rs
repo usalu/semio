@@ -6,58 +6,18 @@ use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProg
 use std::mem::{size_of,ManuallyDrop};
 pub use semio_framework_replication_retained_field::{owe,settle,settle_exit,left,RetainedFieldPreparation,RetainedFieldChange,RetainedRecordChange,RetainedRecordChangeField,RetainedRecordFieldProjection,RetainedRecordFieldChange,RetainedRecordChangeOwner,boxed_record_field,retained_mutation_demand_fits};
 pub use semio_framework_replication_retained_field::field::{Flight,Reply,Done};
-/// 📥️ Lends this turn's slot to one child action.
-#[doc(hidden)]
-pub fn slot<T,E>(stash:&mut Option<Result<T,E>>)->Result<Reply<'_,T,E>,ValueError>{semio_framework_value::retained_clone::OriginalEffectReply::borrow(stash)}
-/// 🪢️ Runs a child that completes natively inside the caller's own original action (alias release, output moves) and adds its performed work to the caller's total.
-#[doc(hidden)]
-pub fn native_child<T,E>(effect:&mut RetainedAllocationEffect<'_>,work:&mut u128,call:impl for<'r> FnOnce(&mut RetainedAllocationEffect<'_>,Reply<'r,T,E>)->Result<Done<'r,T,E>,ValueError>)->Result<Result<T,E>,ValueError>{
- let before=effect.performed_work();let mut stash=None;
- let done=slot(&mut stash).and_then(|reply|call(effect,reply));
- *work+=effect.performed_work().saturating_sub(before);drop(done?);
- stash.take().ok_or_else(||ValueError::invariant("native retained child left its reply pending"))
-}
-/// 🛰️ Runs one pending-capable child under the owner's retained route and returns its recorded result, or leaves the whole turn pending.
-#[doc(hidden)]
-#[macro_export]
-macro_rules! retained_routed{
- ($flight:expr,$effect:ident,$recover:expr,$route:expr,$body:expr,$max:expr,$loan:expr,$work:expr,|$r:ident| $fresh:expr,$again:expr)=>{{
-  let mut stash=None;let before=$effect.performed_work();
-  if $recover{if $flight.resume(&*$effect,$body,$max,$loan)?!=$route{return Err($crate::value::ValueError::invariant("retained action route changed").into())}}else{$flight.start(&*$effect,$route,$body,$max,$loan)?;}
-  {let $r=$crate::retained::slot(&mut stash)?;let done=if $recover{$again}else{$fresh}?;drop(done);}
-  $work+=$effect.performed_work().saturating_sub(before);
-  match $flight.settle(&mut stash){None=>return Err($crate::value::RetirementPollExit::Pending(0)),Some(result)=>result}
- }};
-}
-/// 🔁️ Runs one poll-shaped child under the owner's retained route; a Pending poll keeps the route for the recovery turn.
-#[doc(hidden)]
-pub fn polled<T,E>(flight:&mut Flight,effect:&mut RetainedAllocationEffect<'_>,recover:bool,route:u8,body:usize,work:&mut u128,call:impl FnOnce(&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkPoll<T,E>)->Result<Result<T,E>,RetirementPollExit>{
- if recover{if flight.resume(&*effect,body,0,None)?!=route{return Err(ValueError::invariant("retained poll route changed").into())}}else{flight.start(&*effect,route,body,0,None)?;}
- match call(effect){
-  semio_framework_value::RetainedWorkPoll::Complete(turn)=>{*work+=turn.work;let mut cleared=Some(());flight.settle(&mut cleared);Ok(turn.result)},
-  semio_framework_value::RetainedWorkPoll::Pending{work:pending}=>{*work+=pending;Err(RetirementPollExit::Pending(0))},
- }
-}
-/// ⏳️ Settles a pending-capable turn into its reply: a recorded result, or pending after the owed work is charged.
-#[doc(hidden)]
-pub fn conclude<'r,T>(effect:&mut RetainedAllocationEffect<'_>,base:u128,result:Result<T,RetirementPollExit>,work:u128,progress:impl FnOnce(&T)->RetainedCloneProgress,reply:Reply<'r,T,OriginalRetirementFailure>)->Result<Done<'r,T,OriginalRetirementFailure>,ValueError>{
- match result{
-  Err(RetirementPollExit::Pending(_))=>Ok(match owe(effect,base,work){Ok(())=>reply.pending(),Err(refusal)=>reply.complete(Err(OriginalRetirementFailure::from_work_refusal(refusal)))}),
-  Err(RetirementPollExit::Failed(failure))=>Ok(reply.complete(settle_value(effect,base,Err(failure),work,progress).result)),
-  Ok(value)=>Ok(reply.complete(settle_value(effect,base,Ok(value),work,progress).result)),
- }
-}
-#[path="✂️span/🦀️.rs"] pub mod span;
+pub use semio_framework_replication_retained_field::{slot,native_child,polled,conclude,settle_value,retained_routed};
+pub use semio_framework_replication_retained_span as span;
 pub use span::RetainedByteSpan;
 pub use semio_framework_replication_retained_key as key;
 pub use key::{RetainedKeyLookup, RetainedKeyedRow,RetainedKeyMatch};
 #[path="🩹️patch/🦀️.rs"] pub mod patch;
 pub use patch::{RetainedRowPatch,RetainedRowPatchFields,RetainedPatchSource,RetainedRowPatchApply};
-#[path="⚠️diagnostic/🦀️.rs"] pub mod diagnostic;
+pub use semio_framework_replication_retained_diagnostic::diagnostic;
 pub use diagnostic::{RetainedDiagnosticSpec,RetainedDiagnosticTarget,RetainedDiagnosticPreparation};
 #[path="🎛️set-field/🦀️.rs"] pub mod set_field;
 pub use set_field::{RetainedSetField,RetainedSetFieldLeaf,RetainedPatchDiffApply};
-#[path="🔺️diff/🦀️.rs"] pub mod diff;
+pub use semio_framework_replication_retained_diff as diff;
 pub use diff::{RetainedDiff,RetainedDiffFragment,RetainedDiffSequence,RetainedDiffApply,RetainedDiffOwner,RetainedDiffAdmission,RetainedDiffPreflightAdvance,RetainedDiffPreflightStep,retained_diff_birth_demand,begin_retained_diff,preflight_retained_diff_into,recover_preflight_retained_diff_into,commit_retained_diff};
 
 /// 🏭️ The exact original mutation issuer remains borrowed through every inverse cancellation.
@@ -177,15 +137,6 @@ pub fn begin_retained_mutation<P,M:RetainedMutation<P>>(maximum_work_units:u64,e
  let preparation=unsafe{Box::from_raw(pointer)};
  let owner=RetainedMutationOwner{preparation:ManuallyDrop::new(Some(preparation)),mutation_source:None,original_source:None,diff_source:None,decision:ManuallyDrop::new(None),messages:ManuallyDrop::new(None),retirement:Default::default(),flight:Default::default(),phase:0,message_index:0,refusal:false,decision_admitted:false,closing:false,inverse_issuer:None,projection:std::marker::PhantomData};
  RetainedWorkOutcome{result:Ok(Some((owner,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()}))),work:u128::from(work)}
-}
-/// 🧾️ Settles a typed turn against its effect once; a work refusal never drops the primary failure.
-pub fn settle_value<T>(effect:&mut RetainedAllocationEffect<'_>,base:u128,result:Result<T,OriginalRetirementFailure>,work:u128,progress:impl FnOnce(&T)->RetainedCloneProgress)->RetainedWorkOutcome<T,OriginalRetirementFailure>{
- let result=match(result,owe(effect,base,work)){
-  (result,Ok(()))=>result,
-  (Ok(step),Err(refusal))=>Err(OriginalRetirementFailure::from_work_refusal(refusal.with_retained_progress(progress(&step)))),
-  (Err(primary),Err(refusal))=>Err(OriginalRetirementFailure::from_owned_parts(None,Some(refusal),None,None,Some(Box::new(primary)),None)),
- };
- RetainedWorkOutcome{result,work}
 }
 fn scalar(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
 fn nested(mut d:RetirementDemand)->Result<RetirementDemand,ValueError>{d.copy_bytes=d.copy_bytes.checked_add(size_of::<u8>()).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"semantic parent copy overflow"))?;d.depth=d.depth.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"semantic parent depth overflow"))?;Ok(d)}
@@ -349,8 +300,10 @@ fn inverse_reply<'r,P,M:RetainedMutation<P>>(owner:&mut RetainedMutationOwner<P,
  let result=retained_routed!(owner.flight,effect,recover,2,body,maximum_work_units,None,work,|r| owner.preparation.as_mut().ok_or_else(||ValueError::invariant("original inverse preparation is absent"))?.inverse_reply(mutation,admission.original(),admission.diff(),body,maximum_work_units,&mut effect.nested(child(grant)),r,false),owner.preparation.as_mut().ok_or_else(||ValueError::invariant("original inverse preparation is absent"))?.inverse_reply(mutation,admission.original(),admission.diff(),body,maximum_work_units,&mut effect.nested(child(grant)),r,true));
  let step=result.map_err(|error|if work==before{error}else{let mut p=error.retained_progress();p.copied_bytes=p.copied_bytes.saturating_add(size_of::<u8>());error.with_retained_progress(p)})?;let p=receipt(grant,step.progress())?;if matches!(step,RetainedCloneStep::Complete(_)){owner.phase=4;}Ok(RetainedMutationInverseStep::Progress(p))
 })();conclude(effect,base,result,work,RetainedMutationInverseStep::progress,reply)}
-fn binding_demand(binding:&Option<RetainedCloneBinding>,body:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:RetainedCloneBinding::copy_demand(binding)?,capacity_bytes:RetainedCloneBinding::capacity_demand(binding,body)?,release_bytes:RetainedCloneBinding::release_demand(binding)?,depth:RetainedCloneBinding::depth_demand(binding)?})}
+use semio_framework_replication_retained_field::binding_demand;
 impl<P,M:RetainedMutation<P>> Drop for RetainedMutationOwner<P,M>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"retained semantic owner requires original funded closure");if empty{unsafe{ManuallyDrop::drop(&mut self.preparation);ManuallyDrop::drop(&mut self.decision);ManuallyDrop::drop(&mut self.messages);}}}}
+#[cfg(test)]
+#[path="🔺️diff/🧪️tests/🦀️.rs"] mod diff_tests;
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"] mod tests;
 #[cfg(test)]

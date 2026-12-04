@@ -1,6 +1,13 @@
 /** 🎛️ The `components describe` argument law: the facet defaults to `model`, `--facet model|browser` composes with `--profile` in either order and with `--all`,
  * and an unknown or missing facet value is the usage error. */
 import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import { isAbsolute, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import schema from "../../🧩️component-stage/🧬️schema/🔣️arguments.json" with {type:"json"};
+import cases from "./snapshot-cases.json" with {type:"json"};
+import laneCases from "./lane-cases.json" with {type:"json"};
+import sourceCases from "./source-cases.json" with {type:"json"};
 import { componentProfileV1 } from "../../🏷️component-receipt/🟦️.ts";
 import { componentsDescribeArgumentsV1 } from "../../🧩️component-stage/🟦️.ts";
 import { buildModeEnvironment, buildModePolicy, readBuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
@@ -63,4 +70,45 @@ test("compiler admission receives the component invocation from a profile-only e
       });
       expect(profile[SCRIPT_PROCESS_INVOCATION_ENV]).toBeUndefined();
     }));
+});
+
+test("managed snapshot selection accepts one absolute host path",()=>{
+ const validate=new Ajv({strict:true}).compile(schema),absolute=resolve("snapshot-fixture");
+ for(const row of cases){
+  const args=row.args.map(value=>value==="<absolute>"?absolute:value);
+  let independent=false;
+  try{const parsed=parseArgs({args,allowPositionals:true,strict:true,tokens:true,options:{"snapshot-root":{type:"string"},all:{type:"boolean"},facet:{type:"string"},profile:{type:"string"}}});independent=parsed.tokens.filter(token=>token.kind==="option"&&token.name==="snapshot-root").length===1&&typeof parsed.values["snapshot-root"]==="string"&&isAbsolute(parsed.values["snapshot-root"]);}catch{}
+  expect(independent).toBe(row.accepted);
+  if(row.accepted){const result=componentsDescribeArgumentsV1(args);expect(result.snapshotRoot).toBe(absolute);expect(validate(result)).toBe(true);}else expect(()=>componentsDescribeArgumentsV1(args)).toThrow();
+ }
+});
+
+test("the compiler lane minimum accepts one bounded decimal byte count",()=>{
+ const ajv=new Ajv({strict:true}),validate=ajv.compile(schema),validateAmount=ajv.compile(schema.properties.minimumLaneFreeBytes);
+ for(const {tail,accepted} of laneCases){
+  const args=["alpha","--facet","browser",...tail];
+  let independent:number|null=null;
+  try{
+   const parsed=parseArgs({args,allowPositionals:true,strict:true,tokens:true,options:{"minimum-lane-free":{type:"string"},facet:{type:"string"}}});
+   const amount=parsed.values["minimum-lane-free"];
+   if(typeof amount==="string"&&/^[1-9][0-9]*$/u.test(amount)&&validateAmount(Number(amount))&&parsed.tokens.filter(token=>token.kind==="option"&&token.name==="minimum-lane-free").length===1)independent=Number(amount);
+  }catch{}
+  expect(independent).toBe(accepted);
+  if(accepted===null)expect(()=>componentsDescribeArgumentsV1(args)).toThrow(USAGE);
+  else {
+   const result=componentsDescribeArgumentsV1(args);
+   expect(result.minimumLaneFreeBytes).toBe(accepted);
+   expect(validate(result)).toBe(true);
+  }
+ }
+});
+
+
+test("describe source capture and retained roots are mutually exclusive",()=>{
+ const validate=new Ajv({strict:true}).compile(schema),absolute=resolve("snapshot-fixture");
+ for(const row of sourceCases){const args=row.args.map(value=>value==="<absolute>"?absolute:value);let oracle="invalid";
+  try{const parsed=parseArgs({args,allowPositionals:true,strict:true,tokens:true,options:{"snapshot-sources":{type:"boolean"},"snapshot-root":{type:"string"},facet:{type:"string"},profile:{type:"string"},all:{type:"boolean"}}}),flags=parsed.tokens.filter(token=>token.kind==="option"&&(token.name==="snapshot-root"||token.name==="snapshot-sources"));if(flags.length<=1&&(parsed.values["snapshot-root"]===undefined||isAbsolute(parsed.values["snapshot-root"] as string)))oracle=parsed.values["snapshot-sources"]?"capture":parsed.values["snapshot-root"]?"retained":"none";}catch{}
+  expect(oracle,row.args.join(" ")).toBe(row.source);if(row.source==="invalid")expect(()=>componentsDescribeArgumentsV1(args)).toThrow(USAGE);else{const actual=componentsDescribeArgumentsV1(args);expect(actual.snapshotSources===true?"capture":actual.snapshotRoot?"retained":"none").toBe(row.source);expect(validate(actual)).toBe(true);}
+ }
+ expect(validate({all:false,pluginIds:["alpha"],profile:"prototype",facet:"model",snapshotSources:true,snapshotRoot:absolute})).toBe(false);
 });

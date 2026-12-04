@@ -90,7 +90,7 @@ async fn shard_acking_turn<PA: semio_plugin::PluginApp>(runtime: &semio_plugin::
 }
 
 /// 📂️ LAW: `AppCommand::MediaIn` of a small workbook to a freshly created transitional xlsx instance, driven turn by turn through the real `PluginRuntime` under the browser shard budget with the shell acknowledging typed-operation pages, completes or faults within [`SHARD_MEDIA_IN_TURN_LIMIT`] turns instead of answering `more-work` and `command-pending` forever.
-async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: bool, wall_us: Option<u64>) {
+async fn shard_media_exchange(input: &[u8], interactive_grant: bool, resident_editor: bool, wall_us: Option<u64>, save: bool) -> Option<Vec<u8>> {
     TURN_WALL_US.with(|wall| wall.set(wall_us));
     use semio_plugin::{app::{MediaArtifactDescriptor, MediaWireFormat}, kernel::{CommandBatch, CommandBatchDriver, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus}};
     use semio_plugin::artifact_app_laws as laws;
@@ -147,6 +147,42 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
             _ => {}
         }
     }
+    let mut saved = None;
+    if save && completed && fault.is_none() {
+        let sequence = 513;
+        let command = semio_os_kernel::AppCommand::MediaOut { seq: sequence, port: semio_plugin::NATURAL_FILE_PORT.into(), request: Vec::new() };
+        let encoded = semio_os_kernel::encode_app_command(&command).await.expect("the MediaOut command encodes");
+        let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
+        envelopes.try_push(CommandEnvelope { instance, seq: sequence, command: encoded }).unwrap_or_else(|(fault, _)| panic!("admit MediaOut: {fault:?}"));
+        let batch = CommandBatch::try_new(sequence, envelopes).unwrap_or_else(|(fault, _)| panic!("admit MediaOut batch: {fault:?}"));
+        let mut driver = CommandBatchDriver::new(sequence, batch);
+        let mut carried = driver.next_page().expect("host produces MediaOut page");
+        let mut save_complete = false;
+        for _ in 0..SHARD_STALL_TURNS {
+            let mut event = acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload });
+            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut carried).await.expect("MediaOut turn is funded");
+            if let Some(semio_plugin::kernel::Event::Message { payload, .. }) = event { acks.push_front(payload) }
+            for effect in &result.effects {
+                if let semio_plugin::kernel::Effect::SendMessage { target: semio_plugin::kernel::MessageEndpoint::Shell { .. }, payload } = effect {
+                    if let Some(ack) = shell_ack_of(payload) { acks.push_back(ack) }
+                    else if let Ok(semio_os_kernel::channel::AppFrame::Media { in_reply_to, port, data, .. }) = semio_os_kernel::channel::decode_app_frame(payload).await {
+                        if in_reply_to == sequence && port == semio_plugin::NATURAL_FILE_PORT { assert!(saved.replace(data).is_none(), "one natural media response"); }
+                    }
+                }
+            }
+            match result.command_ingress {
+                CommandIngressStatus::CommandComplete(_) => save_complete = true,
+                CommandIngressStatus::Fault { fault, .. } => panic!("MediaOut fault: {}", String::from_utf8_lossy(&fault)),
+                ref accepted @ (CommandIngressStatus::PageAccepted(_) | CommandIngressStatus::Backpressure(_)) => {
+                    driver.observe(accepted, semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES).expect("MediaOut page status");
+                    carried = driver.next_page().ok().flatten();
+                }
+                _ => {}
+            }
+            if save_complete && saved.is_some() { break }
+        }
+        assert!(save_complete && saved.is_some(), "natural MediaOut did not publish its response");
+    }
     fuel.settle(scope.cx());
     drop(command_lifetime);
     shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
@@ -154,6 +190,11 @@ async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: 
     assert!(fault.is_none(), "MediaIn faulted after {turns} turns: {fault:?}; census {census:?}");
     assert!(completed, "MediaIn did not complete within {turns} turns: census {census:?}");
     assert!(load_documents <= 1, "MediaIn parked {load_documents} whole-document loads");
+    saved
+}
+
+async fn shard_media_in(input: &[u8], interactive_grant: bool, resident_editor: bool, wall_us: Option<u64>) {
+    shard_media_exchange(input, interactive_grant, resident_editor, wall_us, false).await;
 }
 
 const REUSE_MARKETPLACES: &[u8] = include_bytes!("../../../../🧱️base/🧪️tests/🧫️fixtures/📕️reuse-marketplaces.xlsx");
@@ -161,7 +202,23 @@ const BUDGET: &[u8] = include_bytes!("../../../../🧱️base/🧪️tests/🧫�
 
 /// 🐢️ Whole-workbook decodes through the shard reactor take seconds each in a debug build, so they run at the `quick` level instead of the 15 s `fundamental` one.
 mod quick {
-    use super::{shard_media_in, BUDGET, REUSE_MARKETPLACES};
+    use super::{shard_media_exchange, shard_media_in, BUDGET, REUSE_MARKETPLACES};
+
+    #[semio_framework_async_macros::async_test]
+    async fn natural_media_save_reopens_the_same_workbook() {
+        use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+        let saved = shard_media_exchange(BUDGET, false, false, None, true).await.expect("natural media response");
+        let before = decode_xlsx(BUDGET).expect("source workbook").project_workbook().expect("source contents");
+        let after = decode_xlsx(&saved).expect("saved workbook").project_workbook().expect("saved contents");
+        assert_eq!(before, after, "natural save preserves workbook contents");
+        use std::io::Read;
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&saved)).expect("third-party ZIP reader opens saved workbook");
+        let mut sheet = String::new();
+        archive.by_name("xl/worksheets/sheet1.xml").expect("saved worksheet").read_to_string(&mut sheet).expect("worksheet bytes and CRC");
+        assert!(sheet.contains("1200.5") && sheet.contains("SUM(B2:B3)"), "saved worksheet retains its amount and formula");
+        for index in 0..archive.len() { std::io::copy(&mut archive.by_index(index).expect("archive member"), &mut std::io::sink()).expect("archive member CRC"); }
+        shard_media_in(&saved, false, false, None).await;
+    }
 
     #[semio_framework_async_macros::async_test]
     async fn media_in_of_the_marketplaces_workbook_completes_under_the_shard_budget() { shard_media_in(REUSE_MARKETPLACES, false, false, None).await }

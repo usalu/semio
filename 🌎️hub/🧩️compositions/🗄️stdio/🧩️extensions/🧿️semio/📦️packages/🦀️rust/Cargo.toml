@@ -68,5 +68,5 @@ name = "registered_surfaces"
 path = "../../🧪️tests/🗂️registered-surfaces/🦀️.rs"
 
 [package.metadata.semio.preparation]
-script = "../../../../📦️packages/🦀️rust/📜️script.ts"
+script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
 command = ["composition", "prepare"]

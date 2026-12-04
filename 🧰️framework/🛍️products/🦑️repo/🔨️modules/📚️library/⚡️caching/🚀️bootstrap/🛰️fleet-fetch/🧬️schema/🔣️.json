@@ -30,6 +30,7 @@
         "uvDirectory": ["v1", "fleet", "uv"],
         "uvManifestPrefix": "uv-",
         "installPackConcurrency": 6,
+        "installInodeReserve": 20000,
         "installIndexMaximumBytes": 67108864,
         "installUnitCacheEntries": 20000,
         "installManifestSuffix": ".json",
@@ -67,15 +68,16 @@
         "recipeSha256": { "$ref": "#/definitions/Sha256" }
       }
     },
+    "InstallShapeSignedFields": { "const": ["entries", "directories", "files", "links", "sha256"] },
     "InstallShape": {
       "type": "object",
       "additionalProperties": false,
       "required": ["entries", "directories", "files", "links", "sha256"],
       "properties": {
-        "entries": { "type": "integer", "minimum": 0 },
-        "directories": { "type": "integer", "minimum": 0 },
-        "files": { "type": "integer", "minimum": 0 },
-        "links": { "type": "integer", "minimum": 0 },
+        "entries": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "directories": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "files": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "links": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "sha256": { "$ref": "#/definitions/Sha256" }
       }
     },
@@ -142,12 +144,13 @@
     "InstallIndex": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "directories", "links", "hardlinks", "units"],
+      "required": ["version", "directories", "links", "hardlinks", "units", "inodeUpperBound"],
       "properties": {
-        "version": { "const": 2 },
+        "version": { "const": 3 },
         "directories": { "type": "array", "items": { "$ref": "#/definitions/InstallRelativePath" } },
         "links": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "target"], "properties": { "path": { "$ref": "#/definitions/InstallRelativePath" }, "target": { "type": "string", "maxLength": 4096 } } } },
         "hardlinks": { "$ref": "#/definitions/InstallHardlinks" },
+        "inodeUpperBound": { "type": "integer", "minimum": 0, "maximum": 9007199254720991 },
         "units": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "sha256", "bytes", "maximumPathUnits"], "properties": { "path": { "$ref": "#/definitions/InstallRelativePath" }, "sha256": { "$ref": "#/definitions/Sha256" }, "bytes": { "type": "integer", "minimum": 1 }, "maximumPathUnits": { "type": "integer", "minimum": 1, "maximum": 256 } } } }
       }
     },

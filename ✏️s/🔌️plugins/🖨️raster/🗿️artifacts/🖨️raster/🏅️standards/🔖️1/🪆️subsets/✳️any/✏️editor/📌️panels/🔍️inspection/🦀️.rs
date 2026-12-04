@@ -117,6 +117,7 @@ fn field_row(field: &str, label: LabelText, selected: &[&RasterLayerNode], label
 pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &[String], labels: &RasterPlayLabels) -> UiAssemblyResult<BuiltNode> {
     let selected: Vec<_> = selected_ids.iter().filter_map(|id| find_layer(&document.layers, id)).collect();
     let mut rows = Vec::new();
+    let mut operation_rows = Vec::new();
     if !selected.is_empty() {
         for (field, label) in [("name", labels.name), ("visible", labels.visible), ("locked", labels.locked), ("opacity", labels.opacity), ("blendMode", labels.blend_mode)] {
             rows.push(field_row(field, label, &selected, labels, document)?);
@@ -145,7 +146,7 @@ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &
         }
     }
     if selected.len()==1 {
-        rows.extend(operations::render(document, runtime, selected[0], labels)?);
+        operation_rows = operations::render(document, runtime, selected[0], labels)?;
         let id=layer_node_id(selected[0]);
         let duplicate=crate::duplicate_layer_plan(document,id).is_ok();
         let delete=layer_protection(&document.layers,id).is_some_and(|policy|policy.structural);
@@ -164,7 +165,11 @@ pub fn render(document: &RasterDocument, runtime: &RasterConfig, selected_ids: &
     let input = ui::input(InputKind::Color).value(text(&runtime.brush_color)?).try_id(format!("{ROOT}.foreground.input")).map_err(|_| capacity())?.try_label(labels.foreground.as_str()).map_err(|_| capacity())?
         .try_on_with(Trigger::Change, action, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
     rows.push(ui::tree_item(ui_label(labels.foreground.as_str())?).try_id(format!("{ROOT}.foreground")).map_err(|_| capacity())?.try_child(input).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?);
-    PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.properties"), Some(ui_label(labels.inspection.as_str())?), true, semio_plugin::ui_node_list(rows.into_iter().map(Ok))?)?.build()
+    let mut tree = PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.properties"), Some(ui_label(labels.inspection.as_str())?), true, semio_plugin::ui_node_list(rows.into_iter().map(Ok))?)?;
+    if !operation_rows.is_empty() {
+        tree = tree.section(format!("{ROOT}.operations"), Some(ui_label(labels.paint_target.as_str())?), true, semio_plugin::ui_node_list(operation_rows.into_iter().map(Ok))?)?;
+    }
+    tree.build()
 }
 
 #[cfg(test)]

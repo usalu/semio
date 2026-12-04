@@ -1,0 +1,411 @@
+//! 🔖️ Read-only native launcher, runtime and implementation version reporting.
+
+use serde_json::Value;
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Component, Path, PathBuf};
+
+pub(super) const REGISTRY_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
+const VERSION: &str = "1.0.0";
+const CONTRACT: i64 = 1;
+const BUILTIN_LANGUAGES: [&str; 2] = ["en", "de"];
+pub(super) type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+fn array(value: &Value) -> &[Value] {
+    value.as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+fn text(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+
+fn json(path: &Path) -> Option<Value> {
+    serde_json::from_slice(&fs::read(path).ok()?).ok()
+}
+
+use super::language::expand;
+
+fn bilingual(english: &str, german: &str, values: &[(&str, &str)]) -> String {
+    expand(&format!("{english}\n{german}"), values)
+}
+
+fn launcher_line(language: &str) -> String {
+    match language {
+        "de" => format!("repo Launcher {VERSION} (Vertrag {CONTRACT})"),
+        _ => format!("repo launcher {VERSION} (contract {CONTRACT})"),
+    }
+}
+
+fn no_repository() -> Vec<String> {
+    BUILTIN_LANGUAGES.into_iter().map(launcher_line).chain([
+        "no repository here: runtime and implementation versions need a checkout".to_string(),
+        "kein Repository hier: Laufzeit- und Implementierungsversion brauchen einen Checkout".to_string(),
+    ]).collect()
+}
+
+pub(super) fn start_directory(env: Environment<'_>) -> io::Result<PathBuf> {
+    if let Some(selected) = super::entrypoint::selected_repository() { return Ok(selected.to_path_buf()); }
+    let path = ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter()
+        .filter_map(env).find(|value| !value.trim().is_empty())
+        .map_or_else(std::env::current_dir, |value| std::path::absolute(value.trim()))?;
+    let mut resolved = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::ParentDir => { resolved.pop(); }
+            part => resolved.push(part),
+        }
+    }
+    Ok(resolved)
+}
+
+fn plain_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
+pub(super) fn paired_root(start: &Path) -> Result<Option<&Path>, String> {
+    let depth = if super::entrypoint::selected_repository() == Some(start) { 1 } else { 32 };
+    for directory in start.ancestors().take(depth) {
+        let package = directory.join("package.json");
+        if !plain_file(&directory.join("📋️project.json")) || !plain_file(&package) {
+            continue;
+        }
+        let file = package.to_string_lossy();
+        let bytes = fs::read(&package).map_err(|_| bilingual("The file {file} cannot be read.", "Die Datei {file} ist nicht lesbar.", &[("file", &file)]))?;
+        let value: Value = serde_json::from_slice(&bytes).ok().filter(|value: &Value| value.is_object() || value.is_null())
+            .ok_or_else(|| bilingual("The file {file} is not valid JSON.", "Die Datei {file} ist kein gültiges JSON.", &[("file", &file)]))?;
+        if value["workspaces"].is_object() || value["workspaces"].is_array() {
+            return Ok(Some(directory));
+        }
+    }
+    Ok(None)
+}
+
+pub(super) fn required_root(start: &Path) -> Result<&Path, String> {
+    paired_root(start)?.ok_or_else(|| format!("No repository found: {0} and its parents lack a paired package.json (with workspaces) and 📋️project.json. Run repo inside a checkout, or set SEMIO_WORKSPACE_ROOT.\nKein Repository gefunden: {0} und seine übergeordneten Ordner haben kein gepaartes package.json (mit workspaces) und 📋️project.json. Starte repo in einem Checkout oder setze SEMIO_WORKSPACE_ROOT.", start.display()))
+}
+
+pub(super) fn registry(root: &Path) -> Result<Value, String> {
+    super::script_runtime::registry::validated(&root.join(REGISTRY_PATH))
+}
+
+pub(super) fn language<'a>(protocol: &Value, offered: &'a [Value], args: &[String], env: Environment<'_>, system: impl FnOnce() -> Vec<String>) -> Result<&'a str, String> {
+    let exact = |value: &str| offered.iter().map(text).find(|language| !language.is_empty() && *language == value);
+    let subtag = |value: &str| exact(value.trim().to_ascii_lowercase().split(|character| text(&protocol["subtagSeparators"]).contains(character)).next().unwrap_or_default());
+    let refuse = |kind, value, name| {
+        let choice = offered.iter().map(text).collect::<Vec<_>>().join("|");
+        offered.iter().map(|locale| {
+            let row = &protocol["refusal"][kind];
+            let template = row[text(locale)].as_str().unwrap_or_else(|| text(&row["en"]));
+            expand(template, &[("choice", &choice), ("value", value), ("name", name)])
+        }).collect::<Vec<_>>().join("\n")
+    };
+    let flag = text(&protocol["flag"]);
+    let prefix = format!("{flag}=");
+    let mut args = args.iter().map(String::as_str).take_while(|argument| *argument != text(&protocol["argumentsEnd"]));
+    let mut explicit = None;
+    while let Some(argument) = args.next() {
+        if argument == flag {
+            explicit = Some(args.next().unwrap_or_default());
+        } else if let Some(value) = argument.strip_prefix(&prefix) {
+            explicit = Some(value);
+        }
+    }
+    if let Some(value) = explicit {
+        return exact(value).ok_or_else(|| refuse("flag", value, flag));
+    }
+    let variable = text(&protocol["explicitVariable"]);
+    if let Some(value) = env(variable).filter(|value| !value.is_empty()) {
+        return subtag(&value).ok_or_else(|| refuse("variable", &value, variable));
+    }
+    if let Some(selected) = env(text(&protocol["preferenceListVariable"]))
+        .and_then(|value| value.split(text(&protocol["preferenceListSeparator"])).find_map(subtag)) {
+        return Ok(selected);
+    }
+    if let Some(selected) = array(&protocol["environmentOrder"]).iter().map(text).filter_map(env)
+        .find(|value| !value.is_empty()).and_then(|value| subtag(&value)) {
+        return Ok(selected);
+    }
+    system().iter().find_map(|value| subtag(value)).ok_or_else(|| refuse("none", "", ""))
+}
+
+pub(super) use semio_framework_runtime_language::system_languages;
+
+#[derive(Debug)]
+pub(super) enum StoreError {
+    Unsupported { platform: &'static str, arch: &'static str, libc: &'static str },
+    Cache(&'static str),
+}
+
+fn user_cache(env: Environment<'_>) -> Result<PathBuf, StoreError> {
+    let path = |name| env(name).filter(|value| !value.is_empty()).map(PathBuf::from);
+    if cfg!(windows) {
+        path("LOCALAPPDATA").ok_or(StoreError::Cache("%LocalAppData% is not defined"))
+    } else if cfg!(target_os = "macos") {
+        Ok(path("HOME").ok_or(StoreError::Cache("$HOME is not defined"))?.join("Library/Caches"))
+    } else if let Some(cache) = path("XDG_CACHE_HOME") {
+        cache.is_absolute().then_some(cache).ok_or(StoreError::Cache("path in $XDG_CACHE_HOME is relative"))
+    } else {
+        Ok(path("HOME").ok_or(StoreError::Cache("neither $XDG_CACHE_HOME nor $HOME are defined"))?.join(".cache"))
+    }
+}
+
+pub(super) fn runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> Option<PathBuf> {
+    runtime_stores(root, cache, name, runtime, env).ok()?.locate(false)
+}
+
+pub(super) fn warm_runtime_location(root: &Path, cache: &Value, name: &str, runtime: &Value, env: Environment<'_>) -> Option<PathBuf> {
+    runtime_stores(root, cache, name, runtime, env).ok()?.locate(true)
+}
+
+pub(super) struct RuntimeStores<'a> {
+    pub tools: PathBuf,
+    pub user: PathBuf,
+    pub archive: &'a str,
+    pub executable: &'a str,
+    pub distribution: &'a Value,
+    pub maximum_extracted_bytes: u64,
+}
+
+pub(super) fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime: &'a Value, env: Environment<'_>) -> Result<RuntimeStores<'a>, StoreError> {
+    let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other };
+    let arch = match std::env::consts::ARCH { "x86_64" => "x64", "aarch64" => "arm64", other => other };
+    let musl = cfg!(target_os = "linux") && fs::read_dir("/lib").into_iter().flatten().filter_map(Result::ok)
+        .any(|entry| entry.file_name().to_str().is_some_and(|name| name.starts_with("ld-musl-") && name.ends_with(".so.1")));
+    let libc = if musl { "musl" } else { "gnu" };
+    let distribution = array(&runtime["distributions"]).iter().find(|row| row["platform"] == platform && row["arch"] == arch && (row["libc"] == "any" || row["libc"] == libc))
+        .ok_or(StoreError::Unsupported { platform, arch, libc: if musl { "/musl" } else { "" } })?;
+    let archive = text(&distribution["sha256"]);
+    let executable = text(&runtime["executable"][if cfg!(windows) { "windows" } else { "unix" }]);
+    let user = if let Some(cache) = env(text(&cache["environment"])).filter(|value| !value.is_empty()) { PathBuf::from(cache) }
+        else { user_cache(env)?.join(array(&cache["user"]).iter().map(text).collect::<PathBuf>()) };
+    let user = if user.is_absolute() { user } else {
+        std::path::absolute(user).map_err(|_| StoreError::Cache("the current directory is unavailable"))?
+    };
+    let tools = super::machine_state::path(root, array(&cache["toolsPartition"]).iter().map(text), env);
+    Ok(RuntimeStores {
+        tools: tools.join(name).join(archive),
+        user: user.join(name).join(archive),
+        archive,
+        executable,
+        maximum_extracted_bytes: runtime["download"]["maximumExtractedBytes"].as_u64().unwrap_or(0),
+        distribution,
+    })
+}
+
+impl RuntimeStores<'_> {
+    pub(super) fn locate(&self, warm: bool) -> Option<PathBuf> {
+        let mut stores = [&self.tools, &self.user];
+        if cfg!(windows) { stores.swap(0, 1); }
+        let candidate_count = if warm && cfg!(windows) { 1 } else { stores.len() };
+        stores.into_iter().take(candidate_count).find_map(|directory| {
+            let path = directory.join(self.executable);
+            let info = fs::symlink_metadata(&path).ok().filter(|info| info.is_file())?;
+            if info.len() == 0 || info.len() > self.maximum_extracted_bytes { return None; }
+            #[cfg(unix)]
+            if std::os::unix::fs::PermissionsExt::mode(&info.permissions()) & 0o100 == 0 { return None; }
+            let receipt_path = directory.join(".toolchain.json");
+            let receipt: Value = if warm {
+                use super::script_runtime::namespace::{allowed_path, bounded_file};
+                if !path.is_absolute() || !allowed_path(&path) { return None; }
+                serde_json::from_slice(&bounded_file(&receipt_path, 8192)?).ok()?
+            } else {
+                json(&receipt_path)?
+            };
+            let bytes = match receipt.get("bytes") { None | Some(Value::Null) => 0, Some(value) => value.as_u64()? };
+            (receipt["archive"] == self.archive && (bytes == 0 || bytes == info.len())).then_some(path)
+        })
+    }
+}
+
+fn version_lines(root: &Path, registry: &Value, protocol: &Value, args: &[String], env: Environment<'_>, system: impl FnOnce() -> Vec<String>) -> Result<Vec<String>, String> {
+    let language = language(protocol, array(&registry["languages"]), args, env, system)?;
+    let messages = &registry["messages"];
+    let mut lines = vec![launcher_line(language)];
+    let selected = text(&registry["selected"]);
+    let mut runtimes = BTreeSet::from([selected]);
+    if let Some(entries) = registry["implementation"]["entries"].as_object() {
+        runtimes.extend(entries.values().map(|entry| entry["runtime"].as_str().filter(|name| !name.is_empty()).unwrap_or(selected)));
+    }
+    for name in runtimes {
+        let runtime = &registry["runtimes"][name];
+        let version = text(&runtime["version"]);
+        let installed = runtime_location(root, &registry["cache"], name, runtime, env);
+        let path = installed.as_ref().map(|path| path.to_string_lossy()).unwrap_or_default();
+        let key = if installed.is_some() { "versionRuntimeReady" } else { "versionRuntimeAbsent" };
+        lines.push(expand(text(&messages[key][language]), &[("runtime", name), ("version", version), ("path", &path)]));
+    }
+    let implementation = &registry["implementation"]["version"];
+    let source = text(&implementation["file"]);
+    let document = json(&root.join(source));
+    let version = document.as_ref().map(|value| text(&value[text(&implementation["key"])])).filter(|value| !value.is_empty());
+    let key = if version.is_some() { "versionImplementation" } else { "versionImplementationUnknown" };
+    lines.push(expand(text(&messages[key][language]), &[("source", source), ("version", version.unwrap_or_default())]));
+    Ok(lines)
+}
+
+pub(super) fn language_protocol(root: &Path, registry: &Value) -> Result<Value, String> {
+    let path = text(&registry["language"]["protocol"]);
+    json(&root.join(path)).filter(|protocol| {
+        ["flag", "argumentsEnd", "explicitVariable", "preferenceListSeparator", "subtagSeparators"].into_iter().all(|key| !text(&protocol[key]).is_empty())
+            && !array(&protocol["environmentOrder"]).is_empty() && protocol["refusal"].as_object().is_some_and(|row| !row.is_empty())
+    }).ok_or_else(|| bilingual("The language protocol {path} cannot be used.", "Das Sprachprotokoll {path} ist nicht verwendbar.", &[("path", path)]))
+}
+
+fn report(args: &[String], env: Environment<'_>) -> Result<Vec<String>, String> {
+    let start = start_directory(env).map_err(|error| bilingual("Unexpected error: {reason}", "Unerwarteter Fehler: {reason}", &[("reason", &error.to_string())]))?;
+    let Some(root) = paired_root(&start)? else { return Ok(no_repository()) };
+    let registry = registry(root)?;
+    report_at(root, &registry, args, env)
+}
+
+fn report_at(root: &Path, registry: &Value, args: &[String], env: Environment<'_>) -> Result<Vec<String>, String> {
+    let protocol = language_protocol(root, registry)?;
+    version_lines(root, registry, &protocol, args, env, system_languages)
+}
+
+fn print_report(report: Result<Vec<String>, String>) -> i32 {
+    match report {
+        Ok(lines) => { let _ = writeln!(io::stdout().lock(), "{}", lines.join("\n")); 0 }
+        Err(error) => { let _ = writeln!(io::stderr().lock(), "{error}"); 2 }
+    }
+}
+
+/// 🔖 Reports the version of the registered build entry using its checkout and language options.
+pub(super) fn show_build_version(root: &Path, registry: &Value, args: &[String], env: Environment<'_>) -> i32 {
+    print_report(report_at(root, registry, args, env))
+}
+
+fn version_requested(args: &[String]) -> bool {
+    let mut words = args.iter().map(String::as_str);
+    while let Some(word) = words.next() {
+        match word {
+            "--version" | "-V" => return true,
+            "--lang" if words.next().is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
+            _ if word.strip_prefix("--lang=").is_some_and(|value| !value.is_empty() && !value.starts_with('-')) => {}
+            _ => return false,
+        }
+    }
+    false
+}
+
+/// 🛎️ Answers a version request using the global language selection.
+pub fn show_fast_version(args: &[String]) -> Option<i32> {
+    if !version_requested(args) { return None; }
+    Some(print_report(report(args, &|name| std::env::var(name).ok())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn version_flags_follow_the_global_language_prefix() {
+        let cases: Value = serde_json::from_str(include_str!("../../../🚀️launcher/🧪️tests/🔖️version-contract/flags.json")).unwrap();
+        for row in cases.as_array().unwrap() {
+            let args = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+            assert_eq!(version_requested(&args), row["version"].as_bool().unwrap(), "{args:?}");
+        }
+    }
+
+    fn fixture() -> Value {
+        serde_json::from_str(include_str!("../../../🚀️launcher/🧪️tests/🔖️version-contract/🔣️.json")).unwrap()
+    }
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new() -> Self {
+            let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+            let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+            let root = base.join(format!("version-{nonce:x}"));
+            fs::create_dir_all(&root).unwrap();
+            Self(root)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn runtime_partition_uses_the_machine_state_character_budget() {
+        let cases: Value = serde_json::from_str(include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🧫️fixtures/routing.json")).unwrap();
+        let registry: Value = serde_json::from_str(include_str!("../../../🚀️launcher/🗂️registry/🔣️.json")).unwrap();
+        let absolute = std::env::temp_dir();
+        let volume = absolute.ancestors().last().unwrap();
+        let prefix = volume.join("s");
+        let base = prefix.to_str().unwrap();
+        for row in cases.as_array().unwrap().iter().filter(|row| row["stateLength"].is_number()) {
+            let length = row["stateLength"].as_u64().unwrap() as usize;
+            let state = format!("{base}{}🌍","é".repeat(length-base.encode_utf16().count()-2));
+            let env = |name:&str| match name {
+                "SEMIO_MACHINE_STATE_DIRECTORY" => Some(state.clone()),
+                "SEMIO_RUNTIME_CACHE" => Some(volume.join("user").to_string_lossy().into_owned()),
+                _ => None,
+            };
+            let root = volume.join("checkout");
+            let stores = runtime_stores(&root,&registry["cache"],"bun",&registry["runtimes"]["bun"],&env).unwrap();
+            let expected = if row["expected"].as_str().unwrap().starts_with("$state") { PathBuf::from(&state) } else { root.join(".cache") };
+            assert!(stores.tools.starts_with(expected));
+        }
+    }
+
+    #[test]
+    fn native_version_matches_shared_report_vectors() {
+        let fixture = fixture();
+        assert_eq!(json!(no_repository()), fixture["missingRepository"]);
+        let mut registry: Value = serde_json::from_str(include_str!("../../../🚀️launcher/🗂️registry/🔣️.json")).unwrap();
+        let protocol: Value = serde_json::from_str(semio_framework_runtime_language::PROTOCOL).unwrap();
+        registry["implementation"]["version"]["file"] = json!("version.json");
+        let runtime = &registry["runtimes"]["bun"];
+        for case in array(&fixture["cases"]) {
+            let workspace = Scratch::new();
+            let cache = workspace.0.join("cache");
+            let env = |name: &str| if name == "SEMIO_RUNTIME_CACHE" { Some(cache.to_string_lossy().into_owned()) } else { case["environment"][name].as_str().map(str::to_owned) };
+            if let Some(version) = case["implementation"].as_str() {
+                fs::write(workspace.0.join("version.json"), json!({"version": version}).to_string()).unwrap();
+            }
+            if case["ready"] == true {
+                for row in array(&runtime["distributions"]) {
+                    let archive = text(&row["sha256"]);
+                    let directory = cache.join("bun").join(archive);
+                    fs::create_dir_all(&directory).unwrap();
+                    let executable = directory.join(text(&runtime["executable"][if cfg!(windows) { "windows" } else { "unix" }]));
+                    fs::write(&executable, "runtime").unwrap();
+                    #[cfg(unix)]
+                    fs::set_permissions(executable, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+                    fs::write(directory.join(".toolchain.json"), json!({"archive": archive, "bytes": 7}).to_string()).unwrap();
+                }
+            }
+            let path = runtime_location(&workspace.0, &registry["cache"], "bun", runtime, &env);
+            assert_eq!(path.is_some(), case["ready"] == true);
+            let values = [("runtimeVersion", text(&runtime["version"])), ("source", "version.json")];
+            let executable = path.as_ref().map(|path| path.to_string_lossy()).unwrap_or_default();
+            let expected: Vec<_> = array(&case["lines"]).iter().map(|line| expand(&expand(text(line), &values), &[("executable", &executable)])).collect();
+            let args = array(&case["args"]).iter().map(|arg| text(arg).to_owned()).collect::<Vec<_>>();
+            assert_eq!(version_lines(&workspace.0, &registry, &protocol, &args, &env, Vec::new).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn version_root_uses_environment_precedence_and_nearest_paired_markers() {
+        let outer = Scratch::new();
+        let inner = outer.0.join("inner");
+        fs::create_dir(&inner).unwrap();
+        for directory in [&outer.0, &inner] {
+            fs::write(directory.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+            fs::write(directory.join("📋️project.json"), "{}").unwrap();
+        }
+        let env = |name: &str| match name {
+            "SEMIO_WORKSPACE_ROOT" => Some(inner.join("below").to_string_lossy().into_owned()),
+            "REPO_ROOT" => Some(outer.0.to_string_lossy().into_owned()),
+            _ => None,
+        };
+        assert_eq!(paired_root(&start_directory(&env).unwrap()).unwrap(), Some(inner.as_path()));
+        fs::remove_file(inner.join("📋️project.json")).unwrap();
+        assert_eq!(paired_root(&start_directory(&env).unwrap()).unwrap(), Some(outer.0.as_path()));
+        assert_eq!(show_fast_version(&["tools".into(), "exec".into(), "--".into(), "-V".into()]), None);
+    }
+}

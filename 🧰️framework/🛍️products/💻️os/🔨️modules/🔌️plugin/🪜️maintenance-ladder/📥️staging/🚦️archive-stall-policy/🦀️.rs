@@ -1,16 +1,13 @@
-//! 🚦️ The pure laws that end a starved or unfunded whole-document load as a named stall instead of a silent spin. Cases: `🔣️.json`.
+//! 🚦️ The pure laws that end a starved, unfunded or silent whole-document load as a named stall instead of a spin. Cases: `🔣️.json`.
+use semio_plugin_document_media::{ActiveDocumentArchiveLoadPhase,StallWait};
 
 /// 🧮️ One archive-load step may post many owned items in one receipt (the history decoder admission alone posts 6), so it never starts in a turn whose remaining item loan is smaller.
 #[doc(hidden)]
 pub const DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS:usize=16;
 
-/// ⏳️ How long a whole-document load may wait on its host, worker or replacement owner while nothing it reports moves (phase, count, fold, stage, member passes, decoded records). A hung host then ends the load as a named `plugin.document-load.failed` fault carrying the phase instead of waiting silently. The load keeps one wait witness, so real progress of any kind restarts the wait.
+/// ⏳️ How long a whole-document load may stall, starved on a resource or waiting on an owner, while nothing it reports moves. A tiny document loads in seconds, so the stall ends the load well inside the host's 150 s load wall as a named `plugin.document-load.failed` fault. The load keeps one wait witness, so real progress of any kind restarts the wait.
 #[doc(hidden)]
-pub const DOCUMENT_ARCHIVE_WAIT_CEILING_US:u64=120_000_000;
-
-/// ⏳️ How long the archive unit itself may stay starved or unfunded: a tiny document loads in seconds, so a unit its grant never funds ends the load well inside the host's 150 s load wall, naming the starved resource.
-#[doc(hidden)]
-pub const DOCUMENT_ARCHIVE_STARVED_CEILING_US:u64=30_000_000;
+pub const DOCUMENT_ARCHIVE_WAIT_CEILING_US:u64=30_000_000;
 
 /// 🚦️ What the archive gate does with one visited maintenance unit while a load is pending.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -23,20 +20,81 @@ pub fn archive_gate(archive_pending:bool,unit_is_archive:bool,unit_is_archive_de
     if unit_is_archive_dependency||available_items>DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS{ArchiveGate::Run}else{ArchiveGate::Deferred}
 }
 
-/// ⏳️ The ceiling that applies to the current wait: the short one while the archive unit is starved or unfunded.
-pub fn archive_wait_ceiling_us(starved:bool)->u64{if starved{DOCUMENT_ARCHIVE_STARVED_CEILING_US}else{DOCUMENT_ARCHIVE_WAIT_CEILING_US}}
-
 /// ⏳️ Whether the wait has reached its ceiling.
-pub fn archive_wait_expired(waited_us:u64,starved:bool)->bool{waited_us>=archive_wait_ceiling_us(starved)}
+pub fn archive_wait_expired(waited_us:u64)->bool{waited_us>=DOCUMENT_ARCHIVE_WAIT_CEILING_US}
+
+/// 🪪️ The owner a funded archive phase waits on while its quote is funded and nothing moves.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub enum ArchiveWaitOwner{Host,ReplacementOwner,HistoryDecoder,Guest}
+
+/// 🪪️ The owner of a funded stall: the original host once no archive phase is runnable, the replacement owner while members or the replacement are awaited, the history decoder while the parent decodes, and the guest itself for every phase it runs alone.
+pub fn archive_wait_owner(phase:ActiveDocumentArchiveLoadPhase,awaits_host:bool)->ArchiveWaitOwner{
+    use ActiveDocumentArchiveLoadPhase as Phase;
+    if awaits_host{return ArchiveWaitOwner::Host}
+    match phase{
+        Phase::AwaitingMembers|Phase::AwaitReplacement=>ArchiveWaitOwner::ReplacementOwner,
+        Phase::DecodeParent=>ArchiveWaitOwner::HistoryDecoder,
+        _=>ArchiveWaitOwner::Guest,
+    }
+}
+
+/// 🗣️ The cause a funded stall reports: it names the owner and says when the stall is guest-internal.
+pub fn archive_wait_cause(owner:ArchiveWaitOwner)->&'static str{
+    match owner{
+        ArchiveWaitOwner::Host=>"its original host never polled or acknowledged the load (owner: host)",
+        ArchiveWaitOwner::ReplacementOwner=>"its store replacement owner never answered (owner: replacement)",
+        ArchiveWaitOwner::HistoryDecoder=>"its history decoder owner never answered (owner: decoder)",
+        ArchiveWaitOwner::Guest=>"the guest itself made no progress in a funded phase; no host, worker or replacement owner is pending (guest-internal stall, owner: guest)",
+    }
+}
+
+/// 🗣️ The cause a starved stall reports: it names the starved axis.
+pub fn archive_starved_cause(axis:&str)->String{format!("its archive unit stayed starved on {axis} and its grant never funded the quoted phase")}
+
+/// 🔬️ What one observed turn of a stalled load measured.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct ArchiveStallObservation{pub waited_us:u64,pub axis:Option<&'static str>,pub expired:bool}
+
+/// 🛡️ The stall witness of the maintenance ladder: every turn that ends with a pending load and no archive progress observes it, so no exit path can spin without arming the ceiling. The host's status polls observe the same ceiling keyed on the load's completed count, so a load whose ladder turns are never armed still ends as a fault. A missing clock falls back to the monotone observation counter of `StallWait`.
+#[derive(Clone,Copy,Debug,Default)]
+pub struct ArchiveStallTracker{wait:StallWait<()>,poll:StallWait<u64>,axis:Option<&'static str>}
+
+impl ArchiveStallTracker{
+    /// 🔄️ Starts a ladder pass: the starved axis is named again by whatever starves in it.
+    pub fn begin_pass(&mut self){self.axis=None}
+    /// 🏷️ Names the first resource or cause that starved the archive in this pass.
+    pub fn starve(&mut self,axis:&'static str){self.axis.get_or_insert(axis);}
+    /// 🏷️ The axis named in this pass, if any.
+    pub fn axis(&self)->Option<&'static str>{self.axis}
+    /// ✅️ Archive progress restarts the wait.
+    pub fn clear(&mut self){self.wait.clear()}
+    /// 👁️ A status poll that saw a live load at `completed` operations done; it expires when `completed` stayed unchanged for the ceiling, whether or not any ladder turn ran.
+    pub fn observe_poll(&mut self,now_us:Option<u64>,completed:u64)->ArchiveStallObservation{
+        let waited_us=self.poll.observe(now_us,completed);
+        ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}
+    }
+    /// ✅️ A terminal load restarts the poll wait.
+    pub fn clear_poll(&mut self){self.poll.clear()}
+    /// 👁️ Counts one more stalled turn.
+    pub fn observe(&mut self,now_us:Option<u64>)->ArchiveStallObservation{
+        let waited_us=self.wait.observe(now_us,());
+        ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}
+    }
+}
 
 #[cfg(test)]
 mod archive_stall_policy_laws{
     use super::*;
-    fn rows()->Vec<serde_json::Value>{serde_json::from_str::<serde_json::Value>(include_str!("🔣️.json")).expect("stall policy cases")["rows"].as_array().expect("rows").clone()}
+    fn cases()->serde_json::Value{serde_json::from_str(include_str!("🔣️.json")).expect("stall policy cases")}
+    fn phase(name:&str)->ActiveDocumentArchiveLoadPhase{
+        use ActiveDocumentArchiveLoadPhase as Phase;
+        match name{"DecodeParent"=>Phase::DecodeParent,"MergeParent"=>Phase::MergeParent,"HydrateParent"=>Phase::HydrateParent,"AwaitingMembers"=>Phase::AwaitingMembers,"BeginMember"=>Phase::BeginMember,"FillMember"=>Phase::FillMember,"RetireMemberSource"=>Phase::RetireMemberSource,"AdmitMember"=>Phase::AdmitMember,"SealMembers"=>Phase::SealMembers,"AwaitReplacement"=>Phase::AwaitReplacement,"Terminal"=>Phase::Terminal,other=>panic!("unknown phase {other}")}
+    }
+    fn owner(name:&str)->ArchiveWaitOwner{match name{"host"=>ArchiveWaitOwner::Host,"replacement"=>ArchiveWaitOwner::ReplacementOwner,"decoder"=>ArchiveWaitOwner::HistoryDecoder,"guest"=>ArchiveWaitOwner::Guest,other=>panic!("unknown owner {other}")}}
 
     #[test]
-    fn the_gate_and_the_ceilings_match_the_language_agnostic_cases(){
-        for row in rows(){
+    fn the_gate_and_the_ceiling_match_the_language_agnostic_cases(){
+        for row in cases()["rows"].as_array().expect("rows"){
             let id=row["id"].as_str().unwrap();
             if let Some(gate)=row.get("gate"){
                 let want=match row["expect"].as_str().unwrap(){"run"=>ArchiveGate::Run,"starved"=>ArchiveGate::Starved,"deferred"=>ArchiveGate::Deferred,other=>panic!("{id}: unknown gate {other}")};
@@ -44,14 +102,69 @@ mod archive_stall_policy_laws{
                 assert_eq!(archive_gate(flag("pending"),flag("archive"),flag("dependency"),gate["items"].as_u64().unwrap() as usize),want,"{id}");
             }
             if let Some(wait)=row.get("wait"){
-                assert_eq!(archive_wait_expired(wait["waitedUs"].as_u64().unwrap(),wait["starved"].as_bool().unwrap()),row["expect"].as_bool().unwrap(),"{id}");
+                assert_eq!(archive_wait_expired(wait["waitedUs"].as_u64().unwrap()),row["expect"].as_bool().unwrap(),"{id}");
             }
         }
     }
 
     #[test]
-    fn a_starved_unit_ends_a_tiny_load_well_before_the_host_load_wall(){
-        assert!(DOCUMENT_ARCHIVE_STARVED_CEILING_US<DOCUMENT_ARCHIVE_WAIT_CEILING_US);
+    fn a_funded_stall_names_the_owner_of_its_phase_and_says_when_it_is_guest_internal(){
+        for row in cases()["owners"].as_array().expect("owners"){
+            let id=row["id"].as_str().unwrap();
+            let got=archive_wait_owner(phase(row["phase"].as_str().unwrap()),row["awaitsHost"].as_bool().unwrap());
+            assert_eq!(got,owner(row["owner"].as_str().unwrap()),"{id}");
+            assert!(archive_wait_cause(got).contains(&format!("owner: {}",row["owner"].as_str().unwrap())),"{id}");
+        }
+        assert!(archive_wait_cause(ArchiveWaitOwner::Guest).contains("guest-internal"));
+    }
+
+    #[test]
+    fn every_stall_scenario_ends_as_a_typed_fault_with_its_axis_within_the_ceiling(){
+        for scenario in cases()["scenarios"].as_array().expect("scenarios"){
+            let id=scenario["id"].as_str().unwrap();
+            let mut tracker=ArchiveStallTracker::default();
+            let mut observed=0u64;
+            let mut fault=None;
+            'turns:for turn in scenario["turns"].as_array().unwrap(){
+                for _ in 0..turn["repeat"].as_u64().unwrap_or(1){
+                    if let Some(completed)=turn["pollCompleted"].as_u64(){
+                        observed+=1;
+                        let seen=tracker.observe_poll(turn["nowUs"].as_u64(),completed);
+                        if seen.expired{fault=Some(seen);break 'turns}
+                        continue
+                    }
+                    tracker.begin_pass();
+                    if turn["progress"].as_bool().unwrap_or(false){tracker.clear();continue}
+                    if let Some(axis)=turn["axis"].as_str(){tracker.starve(Box::leak(axis.to_owned().into_boxed_str()))}
+                    observed+=1;
+                    let seen=tracker.observe(turn["nowUs"].as_u64());
+                    if seen.expired{fault=Some(seen);break 'turns}
+                }
+            }
+            let fault=fault.unwrap_or_else(||panic!("{id}: the stall never became a fault"));
+            assert_eq!(fault.axis,scenario["expectAxis"].as_str(),"{id}");
+            assert_eq!(observed,scenario["expectObservation"].as_u64().unwrap(),"{id}");
+            assert!(fault.waited_us>=DOCUMENT_ARCHIVE_WAIT_CEILING_US&&fault.waited_us<DOCUMENT_ARCHIVE_WAIT_CEILING_US+scenario["slackUs"].as_u64().unwrap(),"{id}: {fault:?}");
+        }
+        for scenario in cases()["holds"].as_array().expect("holds"){
+            let id=scenario["id"].as_str().unwrap();
+            let mut tracker=ArchiveStallTracker::default();
+            for turn in scenario["turns"].as_array().unwrap(){
+                for _ in 0..turn["repeat"].as_u64().unwrap_or(1){
+                    if let Some(completed)=turn["pollCompleted"].as_u64(){
+                        assert!(!tracker.observe_poll(turn["nowUs"].as_u64(),completed).expired,"{id}");
+                        continue
+                    }
+                    tracker.begin_pass();
+                    if turn["progress"].as_bool().unwrap_or(false){tracker.clear();continue}
+                    assert!(!tracker.observe(turn["nowUs"].as_u64()).expired,"{id}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_stall_ceiling_ends_a_tiny_load_well_before_the_host_load_wall(){
         assert!(DOCUMENT_ARCHIVE_WAIT_CEILING_US<150_000_000,"the guest ceiling must fire before the host's 150 s document load wall");
     }
 }

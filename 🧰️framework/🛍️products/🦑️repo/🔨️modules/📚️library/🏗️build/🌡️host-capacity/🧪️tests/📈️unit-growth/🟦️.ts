@@ -1,10 +1,12 @@
 /** 📈️ Contract: the port that grows a parent memory grant books the difference beside the grant in the fair queue of the host gate (so every run, the warden thresholds and the interactive reserve see it), holds it until it is released, ends a wait that is never answered at its time bound or when its signal aborts, and reads the other machines of the fleet from the group store without ever taking an unknown fleet for a small one.
  * @see ../../🟦️.ts (`createGrantGrowthPortV1`, `readFleetGrowthHostsV1`) */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import diagnostic from "./diagnostic.json" with {type:"json"};
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {readHostCapacityPolicyV1,withHostCapacityV1,newHostCapacityIdV1,requestHostRebuildCapacityV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {createGrantGrowthPortV1,growthHostV1,readFleetGrowthHostsV1} from "../../🟦️.ts";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
@@ -13,7 +15,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpd
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const grants=(directory:string)=>existsSync(join(directory,"grants"))?readdirSync(join(directory,"grants")):[];
+const grants=(directory:string)=>existsSync(join(directory,"grants"))?readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")):[];
 const queue=(directory:string)=>existsSync(join(directory,"queue"))?readdirSync(join(directory,"queue")):[];
 const eventually=async(check:()=>boolean)=>{const started=Date.now();while(!check()&&Date.now()-started<3000)await new Promise(done=>setTimeout(done,10));return check();};
 const ask=(over:Partial<Parameters<ReturnType<typeof createGrantGrowthPortV1>["acquire"]>[0]>={})=>({unit:"big",extraMegabytes:3364,signal:new AbortController().signal,waitMilliseconds:5000,write:()=>{},...over});
@@ -34,8 +36,8 @@ test("a gate that is off books nothing and grants at once",async()=>{
 });
 
 test("a wait the gate never answers ends at its time bound as a timeout and leaves no waiter behind",async()=>{
- const directory=fresh(),sample=async()=>({host:host({availableMegabytes:300,pressure:"critical"}),swappedOutMegabytes:0}),answer=await createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample}).acquire(ask({waitMilliseconds:300}));
- expect(answer).toEqual({granted:false,reason:"timeout"});
+ const directory=fresh(),lines:string[]=[],sample=async()=>({host:host({availableMegabytes:300,pressure:"critical"}),swappedOutMegabytes:0}),answer=await createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample}).acquire(ask({waitMilliseconds:300,write:line=>lines.push(line)}));
+ expect(answer).toEqual({granted:false,reason:"timeout"});expect(lines.some(line=>line.includes("phase authority is disabled"))).toBe(false);
  expect(await eventually(()=>queue(directory).length===0)).toBe(true);expect(grants(directory)).toEqual([]);
 },60000);
 
@@ -83,3 +85,59 @@ test("the facts of a machine follow the policy floor, the interactive reserve an
  expect(facts).toMatchObject({origin:"a",totalMegabytes:32768,availableMegabytes:1000,budgetBasisPoints:fast.memory.budgetBasisPoints});
  expect(facts.floorMegabytes).toBeGreaterThan(0);expect(facts.interactiveReserveMegabytes).toBeGreaterThan(0);
 });
+
+
+test("parent custody remains fully booked until the supplemental grant settles",async()=>{
+ const directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  const [first,second]=await Promise.all([port.acquire(ask({extraMegabytes:1000,waitMilliseconds:10000})),port.acquire(ask({extraMegabytes:1000,waitMilliseconds:10000}))]);expect(first.granted).toBe(true);expect(second.granted).toBe(true);if(!first.granted||!second.granted){if(first.granted)first.release();if(second.granted)second.release();return;}
+  const readParent=()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8"));
+  try {expect(readParent().rebuildBookedAtMs).toBeNumber();expect(grants(directory)).toHaveLength(3);first.release();expect(await eventually(()=>grants(directory).length===2)).toBe(true);expect(readParent().rebuildBookedAtMs).toBeNumber();}
+  finally {first.release();second.release();}
+  expect(await eventually(()=>grants(directory).length===1 && readParent().rebuildBookedAtMs===undefined)).toBe(true);
+ });
+},20000);
+
+
+test("canceling a supplemental waiter releases its parent custody",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};let parentId="";
+ const sample=async()=>{let pinned=false;try{pinned=JSON.parse(readFileSync(join(directory,"grants",`${parentId}.json`),"utf8")).rebuildBookedAtMs!==undefined;}catch{}return {host:host(pinned?{availableMegabytes:300,pressure:"critical"}:{}),swappedOutMegabytes:0};};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  parentId=parent.id;const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample}),signal=new AbortController();
+  const pending=port.acquire(ask({extraMegabytes:1000,signal:signal.signal,waitMilliseconds:10000}));
+  const readParent=()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8"));
+  expect(await eventually(()=>readParent().rebuildBookedAtMs!==undefined)).toBe(true);expect(await eventually(()=>queue(directory).length>0)).toBe(true);signal.abort();const answer=await pending;
+  expect(answer.granted).toBe(false);if(!answer.granted)expect(answer.reason).toBe("cancelled");
+  expect(await eventually(()=>grants(directory).length===1&&readParent().rebuildBookedAtMs===undefined)).toBe(true);
+ });
+},20000);
+
+
+test("compiler growth books its live parent while child phase marks remain off",async()=>{
+ const vector=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8")).compilerGrowth,directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  const suppressed={...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:vector.phaseMarks};
+  expect(await requestHostRebuildCapacityV1(suppressed,control)).toBeUndefined();
+  const port=createGrantGrowthPortV1({environment:suppressed,directory,policy:fast,sample}),answer=await port.acquire(ask({extraMegabytes:vector.extraMegabytes,waitMilliseconds:10000}));
+  expect(answer.granted).toBe(vector.granted);expect(suppressed.SEMIO_HOST_CAPACITY_PHASE_MARKS).toBe("off");
+  const row=()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8"));
+  try{expect(row().rebuildBookedAtMs).toBeNumber();expect(grants(directory)).toHaveLength(2);}finally{if(answer.granted)answer.release();}
+  expect(await eventually(()=>grants(directory).length===1&&row().rebuildBookedAtMs===undefined)).toBe(true);
+  const forged=createGrantGrowthPortV1({environment:{...suppressed,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({...parent.plan,id:newHostCapacityIdV1()})},directory,policy:fast,sample});
+  expect((await forged.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).granted).toBe(false);expect(grants(directory)).toHaveLength(1);
+  const missing=createGrantGrowthPortV1({environment:{...suppressed,SEMIO_HOST_CAPACITY_PLAN:undefined},directory,policy:fast,sample});
+  expect((await missing.acquire(ask({extraMegabytes:1000,waitMilliseconds:500}))).granted).toBe(false);expect(grants(directory)).toHaveLength(1);
+ });
+},20000);
+
+test("growth identifies the requester before capacity admission",async()=>{
+ const db=new Database(":memory:");try{for(const row of diagnostic.cases){
+  const lines:string[]=[],directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0});
+  const answer=await createGrantGrowthPortV1({environment:{LANG:"en_US.UTF-8"},directory,policy:fast,sample}).acquire(ask({...row,write:line=>lines.push(line)}));
+  try{const expected=db.query("select \"[capacity] growth request \" || ?1 || \": \" || ?2 || \" MB / [capacity] Wachstumsanfrage \" || ?1 || \": \" || ?2 || \" MB\" as line").get(row.unit,row.extraMegabytes) as {line:string};expect(lines[0]).toBe(expected.line);}finally{if(answer.granted)answer.release();}
+ }}finally{db.close();}
+},60000);

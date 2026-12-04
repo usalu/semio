@@ -10,7 +10,7 @@ use semio_plugin_plugin_program::{Plugin, PluginProgram};
 use semio_plugin_reactor_app::PluginApp;
 use crate::life_app_cell::RuntimeAppCell;
 use crate::life_cleanup_pumps::{RuntimeCloseCleanupPump, checked_runtime_close_generation, plugin_begin_instance_close};
-use crate::life_cleanup_vocabulary::{RuntimeCleanupFault, RuntimeCloseStatus, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
+use crate::life_cleanup_vocabulary::{RuntimeCleanupFault, RuntimeClosePriorOutcome, RuntimeCloseStatus, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
 use serde_json::Value;
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 #[doc(hidden)]
@@ -21,6 +21,7 @@ pub struct RuntimeCloseWorkerState<PA: PluginApp> {
     pub cell: std::sync::Mutex<std::mem::ManuallyDrop<Option<std::sync::Arc<RuntimeAppCell<PA>>>>>,
     pub pump: std::sync::Mutex<RuntimeCloseCleanupPump<PA>>,
     pub status: AtomicU8,
+    pub prior_outcome: AtomicU8,
     pub deadline_resume: AtomicU8,
     pub deadline_elapsed_us: AtomicU64,
     pub stalled_steps: AtomicU8,
@@ -66,6 +67,10 @@ impl<PA: PluginApp> RuntimeCloseWorkerState<PA> {
         if cause == RuntimeCleanupFault::ZeroProgress {
             let reading = self.last_reading.try_lock().map(|reading| reading.clone()).unwrap_or_else(|_| String::from("reading busy"));
             return runtime_cleanup_fault_with_reading("close", cause, self.instance_id, elapsed, &format!("{reading}; {}", self.close_owner_diagnostic()));
+        }
+        if cause == RuntimeCleanupFault::PriorOutcome {
+            let reading = RuntimeClosePriorOutcome::label(self.prior_outcome.load(Ordering::SeqCst));
+            return runtime_cleanup_fault_with_reading("close", cause, self.instance_id, elapsed, reading);
         }
         runtime_cleanup_fault("close", cause, self.instance_id, elapsed)
     }

@@ -63,6 +63,20 @@ impl<T:RetireOwned+Sync,R:RetireOwned+Sync> NativeSharedSlots<T,R>{
   Ok(result)
  }
  pub fn resume_recovery(&mut self,control:&mut NativeDecodeControl<'_>)->Result<NativeReceivingEffectState,ValueError>{if !self.effect.has_pending_recovery()||self.effect.transfer_ready(){return Err(invalid())}self.advance_kind(control,self.data().and_then(|data|data.kind).ok_or_else(invalid)?)}
+
+
+ /// 📏️ Reads the exact pending shared advance without opening a new action.
+ pub fn pending_original_advance_demand(&self)->Option<RetirementDemand>{self.effect.pending_request().map(|(demand,_)|demand)}
+ /// 🛟️ Resumes the selected shared birth with the unchanged original retirement loan.
+ pub fn resume_original_recovery(&mut self,control:&mut semio_framework_value_native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<NativeReceivingEffectState,ValueError>{
+  if !self.effect.has_pending_recovery()||self.effect.transfer_ready()||self.local_action.is_some()||self.operation.is_some()||self.birth_pending{return Err(invalid())}
+  let(demand,work)=self.effect.pending_request().ok_or_else(invalid)?;
+  let source=control.original_work_source_turn()?;
+  let binding=control.with_original_work_and_construction(|work,_|work.binding_identity())?;
+  let mut context=Context{source,work:binding,operation:Operation::Advance};
+  self.authority.as_ref().ok_or_else(invalid)?.producer().validate_context(&context)?;
+  control.receive_original_effect_retaining_work_with(demand,work,&mut self.effect,self.authority.as_mut().ok_or_else(invalid)?,|_,effect,authority,action,_|authority.drive(&mut context,effect,action))
+ }
  
  /// 📥️ Holds the complete native step and every Source refusal until its funded local return.
  pub fn advance_result_ready(&self)->bool{self.effect.transfer_ready()}

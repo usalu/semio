@@ -1,15 +1,17 @@
+import {withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {noticeLanguagesV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {readFile,stat} from "node:fs/promises";
 import {isAbsolute,join,relative,resolve} from "node:path";
-import {readRemoteCachePolicyV1,remoteCacheBaseUrlV1,remoteCacheEffectiveUploadV1,requireRemoteCacheShapeV1,type RemoteCacheContractV1,type RemoteCacheRenderingV1} from "../🟦️.ts";
+import {readRemoteCachePolicyV1,remoteCacheEffectiveUploadV1,requireRemoteCacheShapeV1,type RemoteCacheContractV1,type RemoteCacheRenderingV1} from "../🟦️.ts";
 import {fleetCacheFactsPathV1,remoteCacheFetchV1,resolveAuthorisedRemoteCacheV1} from "../🛰️fleet/🟦️.ts";
 import {fleetGroupViewV1,fleetNetworkV1} from "../🛰️fleet/📣️publication/🟦️.ts";
 import {fleetInterfaceAddressV1,readFleetMachineV1,rotateFleetIdentityV1,syncFleetIdentityV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import type {RemoteCacheValidationV1} from "../🔬️action-result/🟦️.ts";
-import {collectRemoteCacheDirectoryV1,scanRemoteCacheDirectoryV1,type RemoteCacheCollectionReportV1} from "../🧹️collector/🟦️.ts";
+import {collectRemoteCacheDirectoryV1,scanRemoteCacheDirectoryV1,walkRemoteCacheDirectoryV1,type RemoteCacheCollectionReportV1} from "../🧹️collector/🟦️.ts";
 import {RemoteCacheDirectoryBusyV1,startRemoteCacheServerV1,type RemoteCacheServerStatusV1} from "../🖥️server/🟦️.ts";
 import {diffEvidenceV1,type EvidenceDiffV1} from "../🧾️diff/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
+import {observeRemoteCacheStatusV1} from "../📊️status/📥️observation/🟦️.ts";
 
 /** 🔌️ The build tool's side of `remote-cache status`: which HTTP protocol it speaks, which read-only route proves reachability and credentials, and how it renders the contract. */
 export interface RemoteCacheToolV1{
@@ -164,64 +166,27 @@ export async function serveRemoteCacheV1(args:readonly string[],context:RemoteCa
  return {exitCode:0};
 }
 
-type Probe={protocol:RemoteCacheToolV1["protocol"];reachable:boolean;authorized:boolean;status:number|null;milliseconds:number};
-
-async function probeRemoteCacheV1(contract:RemoteCacheContractV1,tool:RemoteCacheToolV1,call:typeof fetch,signal:AbortSignal):Promise<Probe>{
- const started=performance.now(),elapsed=()=>Math.round(performance.now()-started),combined=AbortSignal.any([signal,AbortSignal.timeout(contract.timeoutSeconds*1000)]);
- try{
-  const response=await call(remoteCacheBaseUrlV1(contract)+tool.probePath,{method:"GET",signal:combined});
-  await response.body?.cancel();
-  return {protocol:tool.protocol,reachable:true,authorized:response.status===200||response.status===404,status:response.status,milliseconds:elapsed()};
- }catch(error){
-  if(signal.aborted)throw error;
-  return {protocol:tool.protocol,reachable:false,authorized:false,status:null,milliseconds:elapsed()};
- }
-}
-
-type ServerFault=Readonly<{reason:"unreachable"|"denied"|"unsupported"|"failed"|"malformed";status:number|null;message:string}>;
-type ServerAnswer=Readonly<{server:RemoteCacheServerStatusV1;fault:null}>|Readonly<{server:null;fault:ServerFault}>;
-
-/** 🩺️ Asks the running server for its own numbers through the signed fetch (the same one every cache client uses, so the request carries this machine's fleet signature or token) and names why there is no answer: unreachable, denied (401, 403), unsupported (404, 405), failed (other statuses) or malformed (not JSON or not a server status); the message comes in both languages. Cancelling the phase throws. */
-async function askServerV1(contract:RemoteCacheContractV1,call:typeof fetch,signal:AbortSignal):Promise<ServerAnswer>{
- const faulted=(reason:ServerFault["reason"],status:number|null):ServerAnswer=>({server:null,fault:{reason,status,message:both(`status.fault.${reason}`,{status:status??0})}});
- let response:Response;
- try{response=await call(`${contract.endpoint}/status`,{signal:AbortSignal.any([signal,AbortSignal.timeout(contract.timeoutSeconds*1000)])});}
- catch(error){if(signal.aborted)throw error;return faulted("unreachable",null);}
- try{
-  if(response.status!==200){await response.body?.cancel();return faulted(response.status===401||response.status===403?"denied":response.status===404||response.status===405?"unsupported":"failed",response.status);}
-  const document=await response.json();
-  requireRemoteCacheShapeV1("ServerStatus",document,"Closed remote cache server status required");
-  return {server:document as RemoteCacheServerStatusV1,fault:null};
- }catch(error){
-  if(signal.aborted)throw error;
-  return faulted("malformed",response.status);
- }
-}
-
 /** 📋️ Prints where the endpoint and the token came from (environment or fleet facts), the resolved contract, how both build tools render it, whether the endpoint answers and accepts the token on both protocols, what the running server itself reports (entries and bytes as the server counts them, never a guessed local directory) and, when asked for a directory, what that local store holds; secrets never appear, only whether a token is present and where it came from. */
 export async function remoteCacheStatusV1(args:readonly string[],context:RemoteCacheCommandContextV1):Promise<unknown>{
- const parsed=parseRemoteCacheArgumentsV1(["status",...args]),all=readRemoteCachePolicyV1(),tools=await context.tools(),directory=where(context.root,parsed.values["--directory"]??all.server.directory);
+ const parsed=parseRemoteCacheArgumentsV1(["status",...args]),all=readRemoteCachePolicyV1(),directory=where(context.root,parsed.values["--directory"]??all.server.directory);
  await context.progress("remote-cache:scan");
  const root=join(directory,"v1"),present=await stat(root).then(info=>info.isDirectory(),()=>false);
  let store=null;
  if(present){
-  const index=await scanRemoteCacheDirectoryV1(root,{signal:context.signal,onProgress:()=>{void context.progress("remote-cache:scan");}});
-  let bytes=0;for(const row of index.values())bytes+=row.size;
-  store={directory,entries:index.size,bytes,maximumBytes:all.server.maximumBytes};
+  const {entries,bytes}=await walkRemoteCacheDirectoryV1(root,()=>{},{signal:context.signal,onProgress:()=>{void context.progress("remote-cache:scan");}});
+  store={directory,entries,bytes,maximumBytes:all.server.maximumBytes};
  }
- const found=await resolveAuthorisedRemoteCacheV1({...context.environment,SEMIO_WORKSPACE_ROOT:context.environment.SEMIO_WORKSPACE_ROOT??context.root},{root:context.root}),resolved=found.resolution;
- if(resolved===undefined)return {version:1,configured:false,contract:null,effectiveUpload:false,token:null,renderings:null,probes:null,server:null,serverFault:null,store,resolution:null,remote:null};
- await context.progress("remote-cache:probe");
- const contract=resolved.contract,token=resolved.token,probes:Probe[]=[],renderings:Record<string,RemoteCacheRenderingV1>={},call=remoteCacheFetchV1(resolved.environment,{root:context.root});
- for(const tool of tools){renderings[tool.tool]=tool.render(contract,resolved.environment);probes.push(await probeRemoteCacheV1(contract,tool,call,context.signal));}
- const {server,fault:serverFault}=await askServerV1(contract,call,context.signal),sum=(field:"hits"|"misses"):number|null=>server===null?null:Object.values(server.counters).reduce((total,row)=>total+row[field],0);
+ const observation=await observeRemoteCacheStatusV1(context);
+ if(!observation.configured)return {version:1,configured:false,contract:null,effectiveUpload:false,token:null,renderings:null,probes:null,server:null,serverFault:null,store,resolution:null,remote:null};
+ const {contract,token,renderings,probes,server,resolution}=observation,fault=observation.serverFault;
+ const serverFault=fault===null?null:{...fault,message:both(`status.fault.${fault.reason}`,{status:fault.status??0})};
+ const sum=(field:"hits"|"misses"):number|null=>server===null?null:Object.values(server.counters).reduce((total,row)=>total+row[field],0);
  const divergenceHours=(server?.divergences?.hourly??[]).map(row=>{
   const kinds=Object.entries(row.byKind).sort(([a],[b])=>a<b?-1:1).map(([name,count])=>`${name} ${count}`).join(", "),hour=new Date(row.hour).toISOString().slice(0,13)+":00Z";
   return {hour:row.hour,count:row.count,byKind:row.byKind,text:Object.fromEntries(LANGUAGES.map(language=>[language,remoteCacheTextV1(language,"status.divergences.hour",{hour,count:row.count,kinds})]))};
  });
- const status={version:1,configured:true,contract,effectiveUpload:remoteCacheEffectiveUploadV1(contract),token:{environment:contract.auth.tokenEnvironment,present:token!==undefined},renderings,probes,server,serverFault,divergenceHours,store,
-  resolution:{endpointFrom:resolved.endpointFrom,tokenFrom:resolved.tokenFrom,instanceFrom:resolved.instanceFrom,instanceRefused:resolved.instanceRefused,factsGeneration:resolved.generation,factsState:found.refresh?.state??"none"},
-  remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised:probes.length>0&&probes.every(probe=>probe.authorized),entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolved.generation}};
+ const status={version:1,configured:true,contract,effectiveUpload:remoteCacheEffectiveUploadV1(contract),token,renderings,probes,server,serverFault,divergenceHours,store,resolution,
+  remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised:probes.length>0&&probes.every(probe=>probe.authorized),entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolution.factsGeneration}};
  requireRemoteCacheShapeV1("Status",status,"Closed remote cache status required");
  if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--lang"],context.environment))for(const line of remoteCacheStatusTextV1(language,server))context.write(line);
  return status;
@@ -251,10 +216,10 @@ export async function remoteCacheServedHomeV1(root:string,requested?:string):Pro
  return Object.freeze({directory:home.directory,maximumBytes:Math.min(policy.maximumBytes,home.budgetBytes??policy.maximumBytes)});
 }
 
-/** 📍️ Where the cache directory of this machine is ({@link remoteCacheServedHomeV1}). */
+/** 🎟️ Where the cache directory of this machine is ({@link remoteCacheServedHomeV1}). */
 export async function remoteCacheDirectoryV1(root:string,requested?:string):Promise<string>{return (await remoteCacheServedHomeV1(root,requested)).directory;}
 
-/** 🔎️ Checks every action result of the cache directory against the host blob store, reading the files on disk and never asking the server (a GET of a damaged entry makes the server drop it, so a probe through it would destroy the evidence); with `repair` it drops the partial and dangling ones (nothing but the entry goes; the blobs left are the host store's to reclaim). Progress is published every 1000 entries and cancelling stops at the next entry. */
+/** 🧲️ Checks every action result of the cache directory against the host blob store, reading the files on disk and never asking the server (a GET of a damaged entry makes the server drop it, so a probe through it would destroy the evidence); with `repair` it drops the partial and dangling ones (nothing but the entry goes; the blobs left are the host store's to reclaim). Progress is published every 1000 entries and cancelling stops at the next entry. */
 export async function verifyRemoteCacheV1(context:Pick<RemoteCacheCommandContextV1,"root"|"environment"|"signal"|"progress">,options:Readonly<{repair:boolean;directory?:string}>):Promise<RemoteCacheVerifyReportV1>{
  const directory=await remoteCacheDirectoryV1(context.root,options.directory),root=join(directory,"v1");
  const{createCasStoreV1,casRootV1}=await import("../../🗄️cas/🗃️store/🟦️.ts"),{readRemoteCacheReferencesV1,readRemoteCacheTreeBytesV1}=await import("../🏷️retention/🟦️.ts"),{parseRemoteCacheActionResultV1}=await import("../🔬️action-result/🟦️.ts"),{removeRemoteCacheEntryV1}=await import("../🧹️collector/🟦️.ts"),host=createCasStoreV1({root:casRootV1(context.environment)});
@@ -275,7 +240,7 @@ export async function verifyRemoteCacheV1(context:Pick<RemoteCacheCommandContext
  return {version:1,directory,...tally,cancelled:false,examples};
 }
 
-/** 🔎️ The lines of a verify report in one language, ending with the numbers and listing the damaged examples. */
+/** 🪝️ The lines of a verify report in one language, ending with the numbers and listing the damaged examples. */
 export function remoteCacheVerifyTextV1(language:RemoteCacheLanguageV1,report:RemoteCacheVerifyReportV1):readonly string[]{
  const t=(key:string,variables:Readonly<Record<string,string|number>>={})=>remoteCacheTextV1(language,key,variables);
  return [t("verify.title",{checked:report.checked,directory:report.directory}),t("verify.summary",{intact:report.intact,partial:report.partial,dangling:report.dangling,repaired:report.repaired}),...report.examples.map(key=>t("verify.example",{key})),...report.cancelled?[t("verify.cancelled")]:[]];
@@ -337,7 +302,7 @@ export async function collectRemoteCacheV1(args:readonly string[],context:Remote
  return {exitCode:0,...(json?{result:document}:{})};
 }
 
-/** 🧾️ Collects the workspace's store for `repo cache gc` and answers one language-neutral line for its report; the ledger delegates its remote cache area here, so both commands apply the same bounds. */
+/** 🧷️ Collects the workspace's store for `repo cache gc` and answers one language-neutral line for its report; the ledger delegates its remote cache area here, so both commands apply the same bounds. */
 export async function collectRemoteCacheForLedgerV1(workspace:string,dryRun:boolean,signal:AbortSignal):Promise<string>{
  const policy=readRemoteCachePolicyV1().server,served=await remoteCacheServedHomeV1(workspace),root=join(served.directory,"v1");
  if(!await stat(root).then(info=>info.isDirectory(),()=>false))return "absent";
@@ -354,14 +319,14 @@ export async function remoteCacheEvidenceV1(args:readonly string[],context:Remot
  const found=await resolveAuthorisedRemoteCacheV1({...context.environment,SEMIO_WORKSPACE_ROOT:context.environment.SEMIO_WORKSPACE_ROOT??context.root},{root:context.root}),resolved=found.resolution;
  if(resolved===undefined)throw Error(both("evidence.off"));
  const call=remoteCacheFetchV1(resolved.environment,{root:context.root}),endpoint=resolved.contract.endpoint,limit=resolved.contract.timeoutSeconds*1000;
- const get=async(path:string):Promise<Response>=>{
+ const get=<T>(path:string,take:(response:Response)=>Promise<T>):Promise<T>=>withDeadline(limit,context.signal,async signal=>{
   let response:Response;
-  try{response=await call(endpoint+path,{signal:AbortSignal.any([context.signal,AbortSignal.timeout(limit)])});}catch(error){if(context.signal.aborted)throw error;throw Error(both("evidence.fault",{status:0}));}
+  try{response=await call(endpoint+path,{signal});}catch(error){if(context.signal.aborted)throw error;throw Error(both("evidence.fault",{status:0}));}
   if(response.status!==200){await response.body?.cancel();throw Error(both("evidence.fault",{status:response.status}));}
-  return response;
- };
+  return take(response);
+ });
  await context.progress("remote-cache:evidence");
- const listed=(await (await get("/evidence")).json()) as {evidence:readonly EvidenceRowV1[]};
+ const listed=await get("/evidence",response=>response.json() as Promise<{evidence:readonly EvidenceRowV1[]}>);
  if(action==="list"){const result={version:1,action:"list",evidence:listed.evidence};requireRemoteCacheShapeV1("EvidenceList",result,"Closed remote cache evidence list required");return result;}
  const matches=listed.evidence.filter(row=>row.id===words[1]||row.id.startsWith(words[1]!)),row=matches.find(candidate=>candidate.id===words[1])??(matches.length===1?matches[0]:undefined);
  if(row===undefined)throw Error(both("evidence.unknown",{id:words[1]!}));
@@ -370,7 +335,7 @@ export async function remoteCacheEvidenceV1(args:readonly string[],context:Remot
   const sides=row.files.filter(file=>file.path===path),pick=async(side:"kept"|"refused")=>{
    const file=sides.find(candidate=>candidate.side===side);
    if(file===undefined)return undefined;
-   const bytes=file.stored?new Uint8Array(await (await get(`/evidence/${row.id}/${file.name}`)).arrayBuffer()):undefined;
+   const bytes=file.stored?await get(`/evidence/${row.id}/${file.name}`,async response=>new Uint8Array(await response.arrayBuffer())):undefined;
    return{sha256:file.sha256,bytes,size:file.bytes};
   };
   diffs.push(diffEvidenceV1(path,await pick("kept"),await pick("refused")));

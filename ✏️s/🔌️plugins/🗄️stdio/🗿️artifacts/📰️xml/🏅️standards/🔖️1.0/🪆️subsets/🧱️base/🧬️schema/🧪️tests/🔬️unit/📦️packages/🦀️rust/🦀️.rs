@@ -6,6 +6,10 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
 #[cfg(test)]
+#[path = "../../patch-view.rs"]
+mod patch_view;
+
+#[cfg(test)]
 pub use schema::snapshot::XmlSnapshot;
 #[cfg(test)]
 pub use schema::diff::XmlDiff;

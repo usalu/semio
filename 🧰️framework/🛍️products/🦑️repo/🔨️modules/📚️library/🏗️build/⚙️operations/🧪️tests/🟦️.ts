@@ -24,6 +24,16 @@ import scoping from "./🧫️fixtures/🧭️scoping/🔣️.json" with {type:"
 
 const help=catalog as BuildHelpCatalogV1,taskOperations=["run","run-many","affected","exec","watch"],entry=(name:string)=>name==="root"?[]:name.split(" ");
 
+import fleetSchema from "../../🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
+
+test("fleet status help lists every selectable section in both languages",()=>{
+ const sections=fleetSchema.definitions.Policy.const.summary.sections.join(", ");
+ for(const language of help.languages){
+  const page=renderBuildHelpV1(help,readBuildHelpRequestV1(help,["fleet","status"]),language);
+  expect(page).toContain("("+sections+")");
+ }
+});
+
 test("cache gc help declares a valued reclaim target in both languages",()=>{
  for(const language of help.languages){
   const gc=renderBuildHelpV1(help,readBuildHelpRequestV1(help,["cache","gc"]),language);

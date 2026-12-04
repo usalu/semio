@@ -1,0 +1,18 @@
+{
+  "xml": "<workbook><sheets/><calcPr/><extLst/></workbook>",
+  "insert": [
+    "sheets",
+    "definedNames",
+    "calcPr",
+    "extLst"
+  ],
+  "replace": [
+    "sheets",
+    "newCalcPr",
+    "extLst"
+  ],
+  "remove": [
+    "sheets",
+    "extLst"
+  ]
+}

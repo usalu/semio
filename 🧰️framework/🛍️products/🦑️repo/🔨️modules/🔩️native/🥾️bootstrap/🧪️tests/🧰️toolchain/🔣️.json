@@ -34,6 +34,14 @@
     { "installed": false, "linker": false, "succeeds": true, "actions": ["install"] },
     { "installed": true, "linker": false, "succeeds": false, "actions": ["modify"] }
   ],
+  "msvcInstances": [
+    { "arch": "x64", "instances": [[], ["x64"]], "action": "reuse", "success": true },
+    { "arch": "arm64", "instances": [["x64"], ["arm64"]], "action": "reuse", "success": true },
+    { "arch": "arm64", "instances": [["x64"]], "action": "modify", "success": true },
+    { "arch": "arm64", "instances": [], "action": "install", "success": true },
+    { "arch": "arm64", "instances": [["x64"]], "action": "modify", "success": false },
+    { "arch": "x64", "instances": [["arm64"]], "action": "modify", "success": true }
+  ],
   "versions": [
     {
       "actual": "0.8.0",

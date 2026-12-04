@@ -20,6 +20,50 @@ pub struct WalBytesRejected {
     pub error: DbError,
 }
 
+/// 🧵️ Retained, paid two-slice ingress with one page fragment or seal step per grant.
+pub struct WalBytesPairIngress<'a> {
+    writer: Option<db_io_core::DbIoPageWriter>,
+    first: &'a [u8],
+    second: &'a [u8],
+    offset: usize,
+    part: u8,
+}
+impl<'a> WalBytesPairIngress<'a> {
+    /// 📥️ Reserves page custody without copying either borrowed input.
+    pub fn new(operation: u64, first: &'a [u8], second: &'a [u8], maximum: usize, control: &WalCursorControl) -> Result<Self, WalBytesRejected> {
+        let reject = |error| WalBytesRejected { source: None, writer: None, error };
+        control.check().map_err(reject)?;
+        let total = first.len().checked_add(second.len()).ok_or_else(|| reject(DbError::LimitExceeded("wal pair length")))?;
+        if total > maximum { return Err(reject(DbError::LimitExceeded("wal pair length"))) }
+        let writer = db_io_core::DbIoPageWriter::try_reserve_for_operation(operation, total.div_ceil(db_io_core::DB_IO_PAGE_BYTES)).map_err(|rejected| { let (error, writer) = rejected.into_parts(); WalBytesRejected { source: None, writer, error } })?;
+        Ok(Self { writer: Some(writer), first, second, offset: 0, part: 0 })
+    }
+    /// ⏭️ Copies at most one page fragment or advances retained sealing once.
+    pub fn advance(&mut self, control: &mut WalCursorControl) -> Result<Option<WalBytes>, DbError> {
+        control.grant()?;
+        let writer = self.writer.as_mut().ok_or(DbError::Closed)?;
+        while self.part < 2 {
+            let source = if self.part == 0 { self.first } else { self.second };
+            if self.offset == source.len() { self.part += 1; self.offset = 0; continue }
+            let written = writer.write_fragment(&source[self.offset..])?;
+            if written == 0 { return Err(DbError::LimitExceeded("wal pair ingress stalled")) }
+            self.offset += written;
+            return Ok(None);
+        }
+        if let Some(pages) = writer.seal_retained_step()? { self.writer.take(); return Ok(Some(WalBytes { pages })) }
+        Ok(None)
+    }
+    /// 🧹️ Retires at most one held page or shell under the caller's grant.
+    pub fn close_step(&mut self, control: &mut WalCursorControl) -> Result<bool, DbError> {
+        control.grant()?;
+        if let Some(writer) = self.writer.as_mut() {
+            if writer.close_step()?.is_some() { return Ok(true) }
+            self.writer.take();
+        }
+        Ok(false)
+    }
+}
+
 impl WalBytes {
     pub async fn try_admit(source: Vec<u8>, maximum: u64, control: &mut WalCursorControl) -> Result<Self, WalBytesRejected> {
         if source.capacity() as u64 > maximum {

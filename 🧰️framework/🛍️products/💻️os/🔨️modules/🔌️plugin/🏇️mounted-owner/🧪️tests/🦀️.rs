@@ -481,6 +481,99 @@ fn fixture_grant(row: &Value) -> RetainedCloneGrant {
 }
 
 #[test]
+fn mounted_close_covers_the_quoted_physical_release_only_under_original_stock() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🧫️fixtures/close-covering.json")).unwrap();
+    let identity = MountedOwnerIdentityV1 { instance_id: 7, operation: OperationId(82), generation: Generation(2) };
+    for row in rows {
+        CLOCK.with(|clock| clock.set(Some(10)));
+        let loan = fixture_grant(&row["loan"]);
+        let ceiling = fixture_grant(&row["ceiling"]);
+        let demand = RetirementDemand { copy_bytes: row["demand"]["copy"].as_u64().unwrap() as usize, capacity_bytes: row["demand"]["capacity"].as_u64().unwrap() as usize, release_bytes: row["demand"]["release"].as_u64().unwrap() as usize, depth: row["demand"]["depth"].as_u64().unwrap() as usize };
+        let expected = fixture_grant(&row["expected"]);
+        let admitted = row["admitted"].as_bool().unwrap();
+        let baseline = if row["baseline"].is_object() { fixture_grant(&row["baseline"]) } else { loan };
+        assert_eq!(covering_close_grant(loan, baseline, demand, ceiling), expected, "{}", row["id"]);
+        if row["baseline"].is_object() { continue; }
+        let mut recipient = RetainedCloneProgress::default();
+        let mut sequence = 0;
+        let mut context = StepContext::new(identity.operation, identity.generation, StepBudget::new(10, 100, ceiling), CancelToken::root_now(), now_us, &mut sequence, &mut recipient);
+        let policy = MountedOwnerPolicyV1 { preparation: loan, maintenance: loan, close: loan };
+        let mut turn = MountedOwnerTurnV1::admit(7, identity, MountedOwnerPhaseV1::Close, policy, &mut context).unwrap().unwrap();
+        let mut calls = 0;
+        let result = turn.advance_close_batch(|step, progress| match step { semio_framework_value::RetainedCloneStep::Complete(_) => semio_framework_value::RetainedCloneStep::Complete(progress), _ => semio_framework_value::RetainedCloneStep::Progress(progress) }, |cx, loan| -> Result<_, ValueError> {
+            calls += 1;
+            let covered = covering_close_grant(loan, loan, demand, cx.retained_grant());
+            assert_eq!(covered, expected, "{}", row["id"]);
+            if covered.maximum_release_bytes < demand.release_bytes { return Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())); }
+            let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() };
+            cx.consume_retained(receipt)?;
+            cx.consume_fuel(1);
+            Ok(semio_framework_value::RetainedCloneStep::Complete(receipt))
+        }).unwrap();
+        assert_eq!(calls, 1, "{}", row["id"]);
+        assert_eq!(matches!(result, semio_framework_value::RetainedCloneStep::Complete(_)), admitted, "{}", row["id"]);
+        assert_eq!(result.progress().released_bytes, if admitted { demand.release_bytes } else { 0 }, "{}", row["id"]);
+    }
+}
+
+#[test]
+fn mounted_close_does_not_cover_an_ordinary_action_after_the_batch_is_spent() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🧫️fixtures/close-covering.json")).unwrap();
+    let row = rows.iter().find(|row| row["id"] == "ordinary release after partial batch").unwrap();
+    let baseline = fixture_grant(&row["baseline"]);
+    let ceiling = fixture_grant(&row["ceiling"]);
+    let demand = RetirementDemand { copy_bytes: 12, release_bytes: 786_432, depth: 6, ..Default::default() };
+    let identity = MountedOwnerIdentityV1 { instance_id: 7, operation: OperationId(83), generation: Generation(2) };
+    CLOCK.with(|clock| clock.set(Some(10)));
+    let mut recipient = RetainedCloneProgress::default();
+    let mut sequence = 0;
+    let mut context = StepContext::new(identity.operation, identity.generation, StepBudget::new(10, 100, ceiling), CancelToken::root_now(), now_us, &mut sequence, &mut recipient);
+    let policy = MountedOwnerPolicyV1 { preparation: baseline, maintenance: baseline, close: baseline };
+    let mut turn = MountedOwnerTurnV1::admit(7, identity, MountedOwnerPhaseV1::Close, policy, &mut context).unwrap().unwrap();
+    let mut calls = 0;
+    let step = turn.advance_close_batch(|_, progress| semio_framework_value::RetainedCloneStep::Progress(progress), |cx, loan| -> Result<_, ValueError> {
+        calls += 1;
+        if calls == 1 {
+            let receipt = RetainedCloneProgress { copied_items: 1, released_bytes: 524_288, ..Default::default() };
+            cx.consume_retained(receipt)?; cx.consume_fuel(1);
+            return Ok(semio_framework_value::RetainedCloneStep::Progress(receipt));
+        }
+        let covered = covering_close_grant(loan, baseline, demand, cx.retained_grant());
+        assert_eq!(covered.maximum_release_bytes, 524_288);
+        Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default()))
+    }).unwrap();
+    assert_eq!(calls, 2);
+    assert_eq!(step.progress().released_bytes, 524_288);
+}
+
+#[test]
+fn mounted_close_yields_after_one_covered_oversized_action() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("🧫️fixtures/close-covering.json")).unwrap();
+    let row = &rows[0];
+    let baseline = fixture_grant(&row["loan"]);
+    let ceiling = fixture_grant(&row["ceiling"]);
+    let demand = RetirementDemand { copy_bytes: 12, release_bytes: 7_725_931, depth: 6, ..Default::default() };
+    let identity = MountedOwnerIdentityV1 { instance_id: 7, operation: OperationId(84), generation: Generation(2) };
+    CLOCK.with(|clock| clock.set(Some(10)));
+    let mut recipient = RetainedCloneProgress::default();
+    let mut sequence = 0;
+    let mut context = StepContext::new(identity.operation, identity.generation, StepBudget::new(10, 100, ceiling), CancelToken::root_now(), now_us, &mut sequence, &mut recipient);
+    let policy = MountedOwnerPolicyV1 { preparation: baseline, maintenance: baseline, close: baseline };
+    let mut turn = MountedOwnerTurnV1::admit(7, identity, MountedOwnerPhaseV1::Close, policy, &mut context).unwrap().unwrap();
+    let mut calls = 0;
+    let step = turn.advance_close_batch(|_, progress| semio_framework_value::RetainedCloneStep::Progress(progress), |cx, loan| -> Result<_, ValueError> {
+        calls += 1;
+        let covered = covering_close_grant(loan, baseline, demand, cx.retained_grant());
+        assert!(covered.maximum_release_bytes >= demand.release_bytes);
+        let receipt = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() };
+        cx.consume_retained(receipt)?; cx.consume_fuel(1);
+        Ok(semio_framework_value::RetainedCloneStep::Progress(receipt))
+    }).unwrap();
+    assert_eq!(calls, 1);
+    assert_eq!(step.progress().released_bytes, demand.release_bytes);
+}
+
+#[test]
 fn covering_grant_covers_an_indivisible_demand_only_within_the_ceiling() {
     let rows: Vec<Value> = serde_json::from_str(include_str!("🧫️fixtures/🪜️covering-grant/🔣️.json")).unwrap();
     for row in rows {

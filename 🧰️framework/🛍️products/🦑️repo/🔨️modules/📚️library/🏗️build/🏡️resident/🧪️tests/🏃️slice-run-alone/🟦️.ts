@@ -13,17 +13,17 @@ import fixture from "./🔣️.json" with {type:"json"};
 delete process.env.SEMIO_HOST_CAPACITY;
 const MiB=1048576,wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 const elasticity=HOST_POLICY_V1.sliceHostElasticity,guard=HOST_POLICY_V1.slicePlanGuard,growth=HOST_POLICY_V1.sliceGrantGrowth;
-type Ask={megabytes:number;minimumMegabytes?:number};
-type Fake={emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
+type Ask={megabytes:number;minimumMegabytes?:number;parentGrant?:string;signal?:AbortSignal};
+type Fake={root:string;emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
 
-const harness=(options:{hostMegabytes:number;capMegabytes:number;footprint:number;starve?:number;waitMilliseconds?:number}) => {
- const workers:Fake[]=[],asks:Ask[]=[],lines:string[]=[],decisions:string[]=[];let starved=0;
- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:2,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},...options.waitMilliseconds===undefined?{}:{growth:{...growth,admissionWaitMilliseconds:options.waitMilliseconds}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:(line:string)=>{lines.push(line);},claims:{claim:()=>undefined,release:()=>undefined},
+const harness=(options:{hostMegabytes:number;capMegabytes:number;footprint:number;exclusiveDelay?:(signal:AbortSignal|undefined)=>Promise<void>;waitMilliseconds?:number;maximum?:number;beforeReserve?:(ask:Ask)=>Promise<void>}) => {
+ const workers:Fake[]=[],asks:Ask[]=[],lines:string[]=[],decisions:string[]=[];let underfunded=false;
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:options.maximum??2,reaper:{reap:async()=>0,killNow:()=>0},graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
+  planGuard:{...guard,settleWaitMilliseconds:20},growth:{...growth,patientDenials:0,...options.waitMilliseconds===undefined?{}:{admissionWaitMilliseconds:options.waitMilliseconds}},hostPressure:()=>"normal",wardenHold:()=>undefined,report:(line:string)=>{lines.push(line);},claims:{claim:()=>undefined,release:()=>undefined},
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
-  reserve:async(ask:Ask&{signal?:AbortSignal})=>{asks.push(ask);if(options.starve!==undefined&&lines.some(line=>line.includes("runs alone now"))&&starved<options.starve){starved++;await new Promise<never>((_,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal!.reason),{once:true});});}if((ask.minimumMegabytes??0)>options.capMegabytes)throw new Error("the broker can give at most "+options.capMegabytes+" MB");return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async()=>{throw new Error("the broker has no more");},release:()=>undefined};},
+  reserve:async(ask:Ask)=>{asks.push(ask);await options.beforeReserve?.(ask);if(underfunded&&(ask.minimumMegabytes??0)<=options.capMegabytes)await options.exclusiveDelay?.(ask.signal);if((ask.minimumMegabytes??0)>options.capMegabytes){underfunded=true;throw new Error("the broker can give at most "+options.capMegabytes+" MB");}return{megabytes:Math.min(ask.megabytes,options.capMegabytes),attach:()=>undefined,grow:async()=>{throw new Error("the broker has no more");},release:()=>undefined};},
   observe:async()=>options.footprint,
-  createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
+  createWorker:(_url:unknown,data:{root:string},env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={root:data.root,emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
    return{pid:4242,on:(event:string,listener:(...values:unknown[])=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},suspend:()=>{calls.push("suspend");},resume:()=>{calls.push("resume");},terminate:async()=>{calls.push("terminate");return 0;}};}});
  return{pool,workers,asks,lines,decisions};
 };
@@ -65,12 +65,76 @@ test("a load bigger than the machine never runs alone and still fails typed",asy
  expect(lines.some(line=>line.includes("runs alone now"))).toBe(false);
 },30000);
 
-test("an alone load whose capacity wait expires keeps waiting, says so in English and German, is then admitted with what the broker gives and runs: the expiry never becomes unfundable",async()=>{
- const{pool,workers,lines}=harness({hostMegabytes:16384,capMegabytes:3480,footprint:4127,starve:2,waitMilliseconds:80}),run=pool.run({root:"/tmp/run-alone-expiry"},{});
- for(let tries=0;!lines.some(line=>line.includes("has not granted memory yet"))&&tries<600;tries++)await wait(10);
- expect(lines.some(line=>line.includes("has not granted memory yet")),"English").toBe(true);expect(lines.some(line=>line.includes("noch keinen Speicher zugeteilt")),"German").toBe(true);
- const settled=await Promise.race([run.then(()=>"done",error=>error),wait(300).then(()=>"waiting")]);expect(settled,"still waiting, not failed").toBe("waiting");
- for(let tries=0;workers.length<2&&tries<600;tries++)await wait(10);
- expect(workers.length).toBeGreaterThanOrEqual(2);
- workers.at(-1)!.emit("message",{type:"done",graph:{ok:true}});expect(await run).toEqual({graph:{ok:true}});await pool.close();
-},30000);
+for(const terminal of [false,true])test(terminal?"a sustained physical refusal ends the exclusive admission":"one exclusive capacity booking keeps its place while reporting wait progress",async()=>{
+ const observed:unknown[]=[],ready=Promise.withResolvers<void>(),controller=new AbortController();let bookings=0;
+ const {pool,workers,lines}=harness({hostMegabytes:16384,capMegabytes:3480,footprint:4127,waitMilliseconds:50,exclusiveDelay:signal=>{
+  bookings++;
+  return new Promise<void>((resolve,reject)=>{
+   const abort=()=>reject(signal?.reason);
+   signal?.addEventListener("abort",abort,{once:true});
+   ready.promise.then(()=>terminal?reject(Error("physical memory unreachable")):resolve()).finally(()=>signal?.removeEventListener("abort",abort));
+  });
+ }});
+ const run=pool.run({root:"/tmp/run-alone-expiry"},{signal:controller.signal,onProgress:(_ms:number,detail:any,flag:unknown)=>{if(detail?.decision?.key==="alone-granting")observed.push(flag);}});
+ const settled=run.then(()=>undefined,error=>error);
+ try{
+  for(let tries=0;observed.length<2&&tries<300;tries++)await wait(10);
+  expect(lines.some(line=>line.includes("has not granted memory yet")),"English").toBe(true);
+  expect(lines.some(line=>line.includes("noch keinen Speicher zugeteilt")),"German").toBe(true);
+  expect(observed.length).toBeGreaterThanOrEqual(2);
+  expect(observed.every(flag=>flag===false)).toBe(true);
+  expect(bookings).toBe(1);
+  ready.resolve();
+  if(terminal){
+   expect(await settled).toMatchObject({code:"plan-grant-unfundable"});
+   expect(pool.busy()).toBe(0);
+  }else{
+   for(let tries=0;workers.length<2&&tries<300;tries++)await wait(10);
+   expect(workers.length).toBeGreaterThanOrEqual(2);
+   workers.at(-1)!.emit("message",{type:"done",graph:{ok:true}});
+   expect(await run).toEqual({graph:{ok:true}});
+  }
+ }finally{controller.abort(Error("fixture finished"));ready.resolve();await settled;await pool.close();}
+},15000);
+
+test("a terminated exclusive worker yields its slot until the retry can be funded",async()=>{
+ const row=fixture.restartOrder,ownerAbort=new AbortController(),followerAbort=new AbortController(),entered=Promise.withResolvers<void>(),ready=Promise.withResolvers<void>();
+ let deferOwner=false;
+ const {pool,workers,lines}=harness({...row,beforeReserve:async ask=>{if(ask.parentGrant==="owner"&&deferOwner){entered.resolve();await ready.promise;}}});
+ const owner=pool.run({root:row.owner,grant:"owner"},{signal:ownerAbort.signal});
+ let follower:Promise<unknown>|undefined;
+ void owner.catch(()=>undefined);
+ try{
+  for(let tries=0;tries<600;tries++){if(lines.some(line=>line.includes("runs alone now"))&&workers.at(-1)?.root===row.owner&&!workers.at(-1)?.calls.includes("terminate"))break;await wait(10);}
+  expect(lines.some(line=>line.includes("runs alone now"))).toBe(true);
+  const killed=workers.at(-1)!;
+  await wait(50);
+  follower=pool.run({root:row.follower},{signal:followerAbort.signal});
+  void follower.catch(()=>undefined);
+  for(let tries=0;pool.stats().queued!==1&&tries<100;tries++)await wait(10);
+  expect(pool.stats().queued).toBe(1);
+  const before=workers.length;
+  expect(workers.at(-1)?.root).toBe(row.owner);
+  deferOwner=true;
+  killed.emit("exit",null,"SIGKILL");
+  for(let tries=0;workers.length===before&&tries<300;tries++)await wait(10);
+  expect(workers[before]?.root).toBe(row.follower);
+  workers[before]!.emit("message",{type:"done",graph:{follower:true}});
+  expect(await follower).toEqual({graph:{follower:true}});
+  await entered.promise;
+  expect(pool.stats()).toMatchObject({active:0,queued:1});
+  ready.resolve();
+  for(let tries=0;workers.length===before+1&&tries<100;tries++)await wait(10);
+  const workerOrder=workers.slice(before).map(worker=>worker.root);
+  expect(workerOrder).toEqual(row.workerOrder);
+  const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️oracle/restart-order.py",import.meta.url))],{input:JSON.stringify(row),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  expect(workerOrder).toEqual(JSON.parse(oracle.stdout));
+  workers[before+1]!.emit("message",{type:"done",graph:{owner:true}});
+  expect(await owner).toEqual({graph:{owner:true}});
+ }finally{
+  ready.resolve();ownerAbort.abort();followerAbort.abort();
+  await Promise.allSettled(follower===undefined?[owner]:[owner,follower]);
+  await pool.close();
+ }
+},15000);

@@ -4,6 +4,9 @@ import { receiveScriptProcessInvocation, runScriptMain, ScriptRouter } from "../
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** 🧑‍💻 Loads the Hub developer command when its owning package receives an admitted request. */
+export const loadLocalHubOwnerV1 = async () => (await import("../../🚀️local-bootstrap/👷️dev-owner/🟦️.ts")).DevLocalHubScript;
+
 const router = new ScriptRouter(dirname(fileURLToPath(import.meta.url)))
   .registerLazy("runtime-fixture-graph", async () => (await import("../../🎛️commands/🚦️gate-commands/🟦️.ts")).RuntimeFixtureGraphScript)
   .registerLazy("setup", async () => (await import("../../🎛️commands/🚦️gate-commands/🟦️.ts")).SetupScript)
@@ -65,7 +68,7 @@ const router = new ScriptRouter(dirname(fileURLToPath(import.meta.url)))
   .registerLazy("trusted-stdio-gis-bundle-check", async () => (await import("../../🧪️tests/🎁️trusted-stdio-gis-bundle-check/🟦️.ts")).TrustedStdioGisBundleCheckScript)
   .registerLazy("gis-inference-ledger-oracle", async () => (await import("../../🧪️tests/💡️inference-fixtures/🟦️.ts")).GisInferenceLedgerOracleScript)
   .registerLazy("canonical-architecture", async () => (await import("../../🧪️tests/💡️inference-fixtures/🟦️.ts")).CanonicalArchitectureScript)
-  .registerLazy("local-hub-owner", async () => (await import("../../🚀️local-bootstrap/👷️dev-owner/🟦️.ts")).DevLocalHubScript)
+  .registerLazy("local-hub-owner",loadLocalHubOwnerV1)
   .registerLazy("dev-collaboration", async () => (await import("../../🎛️commands/🚦️gate-commands/🟦️.ts")).DevCollaborationScript)
   .registerLazy("gis-inference-ledger-check", async () => (await import("../../🧪️tests/💡️inference-fixtures/🟦️.ts")).GisInferenceLedgerCheckScript)
   .registerLazy("gis-map-frozen-binding-check", async () => (await import("../../🧪️tests/🌍️gis-map-fixtures/🟦️.ts")).GisMapFrozenBindingCheckScript)

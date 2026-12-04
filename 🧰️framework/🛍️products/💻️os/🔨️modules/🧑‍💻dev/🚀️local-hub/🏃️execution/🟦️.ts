@@ -448,7 +448,7 @@ export type DevServeProfileV1 = "prototype" | "release";
 
 /** 🧾️ What the serve owner asks its world to start (`DevServeSpawnRequestV1`, `🧑‍💻dev/🧬️schema/🔣️.json`): one shell serve on
  * `port`, local-only unless `hubUrl` names the hub it joins, output in `logPath`. */
-export type DevServeSpawnRequestV1 = Readonly<{ port: number; variant: string; renderer: DevServeRendererV1; profile: DevServeProfileV1; hubUrl: string | null; logPath: string; compositionConfigPath?: string; activated?: boolean }>;
+export type DevServeSpawnRequestV1 = Readonly<{ port: number; variant: string; renderer: DevServeRendererV1; profile: DevServeProfileV1; hubUrl: string | null; logPath: string; compositionConfigPath?: string; activated?: boolean; cadReceiptNonce?: string }>;
 
 /** 🧾️ The managed serve command a spawn request becomes, with `env` over the
  * caller's environment — a `null` value removes the variable, so a local-only serve never inherits a hub. */
@@ -462,7 +462,7 @@ export function devServeCommandV1(request: DevServeSpawnRequestV1): DevServeComm
   if (request.renderer === "wgpu" && (!request.compositionConfigPath || request.compositionConfigPath.length > 4096)) throw new Error("dev serve: explicit bounded composition configuration required");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$(?![\s\S])/u.test(request.variant)) throw new Error("dev serve: the shell serve requires a playground variant");
   const link = request.hubUrl === null ? { S_LOCAL_ONLY: "1", S_HUB_URL: null } : { S_LOCAL_ONLY: null, S_HUB_URL: request.hubUrl };
-  const env = { SEMIO_PLUGIN: request.variant, SEMIO_RENDERER: request.renderer, SEMIO_VITE_HMR: "0", S_OS_PORT: String(request.port), ...link };
+  const env = { SEMIO_OWNED_CAD_SERVE_NONCE_V1: request.cadReceiptNonce ?? null, SEMIO_PLUGIN: request.variant, SEMIO_RENDERER: request.renderer, SEMIO_VITE_HMR: "0", S_OS_PORT: String(request.port), ...link };
   const args = ["run", `@semio-tech/framework-os-dev:dev-${request.variant}-${request.renderer}-${request.profile}`, ...(request.activated === true ? ["--exclude-dependencies"] : [])];
   if (request.renderer === "wgpu") args.push("--", "--port", String(request.port), "--composition", request.compositionConfigPath!);
   return { tool: "repo", args, env };
@@ -495,6 +495,7 @@ export type DevServeOptionsV1 = Readonly<{
   signal?: AbortSignal;
   onProgress?: (status: DevServeStatusV1, line: string) => void;
   beforeSpawn?: () => Promise<void>;
+  cadReceiptNonce?: string;
   bootBoundMs?: number;
   intervalMs?: number;
   logPath?: string;
@@ -587,7 +588,7 @@ export async function ensureDevServe(options: DevServeOptionsV1): Promise<DevSer
   }
   options.signal?.throwIfAborted();
   const logPath = options.logPath ?? join(options.repoRoot, ".🧬semio", "🌐hub", "dev-serves", `serve-${options.port}.log`);
-  const child = world.spawnServe({ port: options.port, variant: options.variant ?? DEV_SERVE_DEFAULT_VARIANT_V1, compositionConfigPath: options.compositionConfigPath, ...(options.activated === undefined ? {} : { activated: options.activated }), renderer: options.renderer ?? "react", profile: options.profile ?? "prototype", hubUrl: options.hubUrl?.trim().replace(/\/+$/u, "") || null, logPath });
+  const child = world.spawnServe({ port: options.port, cadReceiptNonce: options.cadReceiptNonce, variant: options.variant ?? DEV_SERVE_DEFAULT_VARIANT_V1, compositionConfigPath: options.compositionConfigPath, ...(options.activated === undefined ? {} : { activated: options.activated }), renderer: options.renderer ?? "react", profile: options.profile ?? "prototype", hubUrl: options.hubUrl?.trim().replace(/\/+$/u, "") || null, logPath });
   report({ kind: "spawning", url, pid: child.pid, logPath });
   let stopped: Promise<void> | null = null;
   const stop = (): Promise<void> =>

@@ -1,0 +1,6 @@
+{
+  "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/build.rs",
+  "policy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔣️.json",
+  "rerun": "../../../📚️library/🏗️build/🚪️door/🔣️.json",
+  "generated": "build-verbs.rs"
+}

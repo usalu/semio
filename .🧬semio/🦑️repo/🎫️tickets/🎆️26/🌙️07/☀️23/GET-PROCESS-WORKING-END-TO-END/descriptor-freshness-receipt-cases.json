@@ -1,0 +1,51 @@
+[
+  {
+    "name": "coherent native success",
+    "exit": 0,
+    "namedTest": true,
+    "roots": [
+      "0123"
+    ],
+    "liveFallback": false,
+    "valid": true
+  },
+  {
+    "name": "fast exit after live fallback",
+    "exit": 0,
+    "namedTest": true,
+    "roots": [
+      "0123"
+    ],
+    "liveFallback": true,
+    "valid": false
+  },
+  {
+    "name": "no held root",
+    "exit": 0,
+    "namedTest": true,
+    "roots": [],
+    "liveFallback": false,
+    "valid": false
+  },
+  {
+    "name": "ambiguous held roots",
+    "exit": 0,
+    "namedTest": true,
+    "roots": [
+      "0123",
+      "1234"
+    ],
+    "liveFallback": false,
+    "valid": false
+  },
+  {
+    "name": "actual test failed",
+    "exit": 101,
+    "namedTest": false,
+    "roots": [
+      "0123"
+    ],
+    "liveFallback": false,
+    "valid": false
+  }
+]

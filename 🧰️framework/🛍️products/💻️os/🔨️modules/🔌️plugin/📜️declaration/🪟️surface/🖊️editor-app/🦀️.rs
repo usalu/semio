@@ -28,6 +28,20 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         E::child_restore_projection(snapshot)
     }
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { E::child_restore_projection_paid_demand() }
+    fn child_restore_row_scoped<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        E::child_restore_row_scoped(snapshot, index, frame, effect, progress)
+    }
+    fn child_restore_row_paged<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        E::child_restore_row_paged(snapshot, index, frame, effect, progress)
+    }
+    fn owned_child_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { E::owned_child_projection_paid_demand() }
+    fn child_restore_row_owned_paged<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        E::child_restore_row_owned_paged(snapshot, index, frame, effect, progress)
+    }
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        E::child_restore_projection_paid(snapshot, effect, progress)
+    }
     fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         E::genesis_child_pack(snapshot, slot, child_id)
     }
@@ -77,6 +91,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     }
     fn register_window_config_owners(registry: &mut WindowConfigOwnerRegistry) -> Result<(), Fault> {
         E::register_window_config_owners(registry)
+    }
+    fn retained_window_config_target<'a>(verb: &str, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        E::retained_window_config_target(verb, view)
     }
     fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         E::retained_window_transient_target(command, view)
@@ -223,10 +240,7 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
             let codec=<E::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec()?;
             let birth=E::reference_birth()?;let print=codec.print_dsl?;return Some(birth().map(|initial|print(&initial)));
         }
-        Some(match examples.into_iter().find(|source| source.id() == example_id) {
-            Some(source) => Ok(source.document()),
-            None => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.example.unknown"), format!("no registered example '{example_id}'"))),
-        })
+        Some(catalogue_example_by_id(examples, example_id))
     }
     fn reference_birth()->Option<semio_plugin_decl_app::ReferenceArtifactAppBirth<Self::Snapshot>>{E::reference_birth()}
     async fn initial_config() -> Self::Config {
@@ -239,8 +253,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn entity_label(snapshot: &Self::Snapshot, kinds: &[String], id: &str) -> Option<LocalizedLabel> {
         E::entity_label(snapshot, kinds, id)
     }
-    fn selection_reference_id(kinds: &[String], row: &str) -> Option<String> {
-        E::selection_reference_id(kinds, row)
+    fn selection_reference_id(snapshot: &Self::Snapshot, kinds: &[String], row: &str, path: &str, draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
+        E::selection_reference_id(snapshot, kinds, row, path, draft)
     }
     fn tool_intent_kinds(tool: &str) -> &'static [&'static str] {
         E::tool_intent_kinds(tool)

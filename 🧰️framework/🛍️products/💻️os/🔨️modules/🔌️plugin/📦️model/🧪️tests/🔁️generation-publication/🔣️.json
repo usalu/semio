@@ -6,6 +6,7 @@
     "m": { "receipt": "{\"generation\":\"m\"}\n", "files": { "📦️component.wasm": "bravo", "🧾️receipt.json": "{\"generation\":\"m\"}\n" } },
     "o": { "receipt": "{\"generation\":\"o\"}\n", "files": { "📦️component.wasm": "charlie", "🧾️receipt.json": "{\"generation\":\"o\"}\n" } }
   },
+  "sourceBinding": { "receipt": "receipt", "sources": "sources", "changedSources": "changed" },
   "publicationMilliseconds": 5000,
   "blockedMilliseconds": 1500
 }

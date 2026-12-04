@@ -27,7 +27,8 @@
           "de": "Die zu ändernde Werkstattmaschine."
         },
         "ref": {
-          "kind": "machine"
+          "kind": "machine",
+          "domain": "geometry"
         }
       }
     },

@@ -48,12 +48,10 @@ pub fn declare_native_save(definition: &mut semio_plugin::AppDefinition) {
 
 /// 🗂️ Keeps the shell's explicit and normal Save routes on the same native representation.
 pub fn export_command() -> CommandDefinition {
-    let mut command = media_file_export_command_definition(
+    media_file_export_command_definition(
         EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export PDF File", "PDF-Datei exportieren"),
         PORT, "document.pdf", MIME, FORMAT,
-    );
-    command.in_palette = false;
-    command
+    ).with_in_palette(true)
 }
 
 pub struct PdfNativeExportFactory<A: ArtifactApp<Snapshot = PdfSnapshot>> {

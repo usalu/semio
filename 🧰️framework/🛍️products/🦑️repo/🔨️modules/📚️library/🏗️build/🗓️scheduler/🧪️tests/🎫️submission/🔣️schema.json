@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "writer",
+          "executions"
+        ],
+        "properties": {
+          "phase": {
+            "enum": [
+              "submit",
+              "observe"
+            ]
+          },
+          "writer": {
+            "enum": [
+              "release",
+              "cancel"
+            ]
+          },
+          "executions": {
+            "enum": [
+              0,
+              1
+            ]
+          }
+        }
+      }
+    }
+  }
+}

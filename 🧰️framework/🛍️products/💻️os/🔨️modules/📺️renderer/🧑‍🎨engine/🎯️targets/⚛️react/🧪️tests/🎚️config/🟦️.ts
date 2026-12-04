@@ -138,6 +138,7 @@ const engineTestSuites = [
   engineSuite("💾️media-export-and-natural-files"),
   engineSuite("📤️checked-media-export"),
   engineSuite("💾️natural-scope", "tsx"),
+  engineSuite("🔗️archive-task", "tsx"),
   engineSuite("📬️document-observer", "ts"),
   engineSuite("📂️opened-program", "ts"),
   engineSuite("📂️picked-file-opening"),

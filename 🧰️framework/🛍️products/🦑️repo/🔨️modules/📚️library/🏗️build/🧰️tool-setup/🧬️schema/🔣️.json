@@ -67,6 +67,7 @@
     }
   },
   "definitions": {
+    "WarmScope": {"const": {"environment": "SEMIO_TOOL_SETUP_WARM_SCOPE", "required": "required"}},
     "SetupRefusalPolicy": {
       "const": {
         "prefix": "[tools:setup-refusal] ",

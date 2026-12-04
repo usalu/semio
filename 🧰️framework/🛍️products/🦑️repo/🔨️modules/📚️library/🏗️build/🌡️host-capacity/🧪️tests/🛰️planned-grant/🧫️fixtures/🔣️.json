@@ -4,5 +4,30 @@
   {"name": "a-planned-run-waits-small-and-executes-full", "args": ["run", "@x/y:build", "--parallel=8"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 5000}},
   {"name": "a-planned-test-run-waits-small-and-executes-full", "args": ["run", "@x/y:test", "--parallel=4"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 3000}}
  ],
- "worker": {"megabytes": 3500, "admittedWithinMilliseconds": 1500}
+ "worker": {"megabytes": 3500, "admittedWithinMilliseconds": 1500},
+ "dependencyWait": {
+   "quietMegabytes": 512,
+   "peerMegabytes": 6100,
+   "cases": [
+     {"name":"waiting-reader-then-running","needsDependencies":true,"cancel":false,"waits":true,"upgrades":true},
+     {"name":"cancelled-reader","needsDependencies":true,"cancel":true,"waits":true,"upgrades":false},
+     {"name":"command-without-dependency-read","needsDependencies":false,"cancel":false,"waits":false,"upgrades":true}
+   ]
+ },
+ "projection": {
+   "size": 20262742,
+   "reserved": 744,
+   "full": 2304,
+   "blockerMegabytes": 5200,
+   "limitedAvailableMegabytes": 3300,
+   "cases": [
+     {"args":["run","leaf:test","--dry-run"],"tool":"semio","projection":true},
+     {"args":["run-many","--target=test","--dry-run=true"],"tool":"semio","projection":true},
+     {"args":["affected","--target=test","--graph=plan.json"],"tool":"semio","projection":true},
+     {"args":["run","leaf:test","--dry-run","--dry-run=false"],"tool":"semio","projection":false},
+     {"args":["run","leaf:test","--","--dry-run"],"tool":"semio","projection":false},
+     {"args":["run","leaf:test","--dry-run"],"tool":"nx","projection":false},
+     {"args":["run","leaf:test","--dry-run"],"tool":"bazel","projection":false}
+   ]
+ }
 }

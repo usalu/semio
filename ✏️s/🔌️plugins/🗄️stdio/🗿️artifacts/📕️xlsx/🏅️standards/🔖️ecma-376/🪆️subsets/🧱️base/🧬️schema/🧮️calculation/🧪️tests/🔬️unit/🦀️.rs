@@ -1,4 +1,5 @@
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{calculation::{recalculate_after_edit, recalculate_workbook}, inferences::workbook::XlsxDefinedName, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}, vocabulary::column_index};
+use semio_s_artifact_stdio_xlsx_base_calculation::{recalculate_after_edit, recalculate_workbook};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::XlsxDefinedName, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}, vocabulary::column_index};
 
 fn cell_of(reference: &str, _: Option<String>) -> Option<XlsxCell> {
     let letters = reference.trim_end_matches(|character: char| character.is_ascii_digit());
@@ -186,7 +187,7 @@ fn deeply_chained_unsupported_dependencies_are_conservatively_invalidated() {
 
 #[test]
 fn affected_array_evaluations_preserve_group_order_and_isolation() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::{affected_array_formula_evaluations, affected_array_formulas, evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
+    use semio_s_artifact_stdio_xlsx_base_calculation::{affected_array_formula_evaluations, affected_array_formulas, evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
     let book = workbook_of(&[("Sheet1", &[("A2", number(1.0)), ("A3", number(5.0)), ("A4", number(3.0)), ("B2", formula("A2:A4*2")), ("D2", formula("SUM(A2:A4)")), ("E2", formula("A2:A4+1"))])]);
     let first = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: false };
     let arrays = [first.clone(), XlsxArrayFormulaRange { first_col: 3, last_col: 3, ..first.clone() }, XlsxArrayFormulaRange { first_col: 4, last_col: 4, ..first }];
@@ -205,7 +206,7 @@ fn array_evaluation_fixture() -> XlsxWorkbook {
 
 #[test]
 fn vector_array_limit_refuses_before_allocating_a_large_result() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange, MAX_ARRAY_FORMULA_CELLS};
+    use semio_s_artifact_stdio_xlsx_base_calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange, MAX_ARRAY_FORMULA_CELLS};
     let before = array_evaluation_fixture();
     let oversized = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 2 + MAX_ARRAY_FORMULA_CELLS as u32, last_col: 1, unchanged: true };
     assert!(evaluate_array_formula_after_edit(&before, &before, &[], &[], &[oversized], 0).is_none());
@@ -213,7 +214,7 @@ fn vector_array_limit_refuses_before_allocating_a_large_result() {
 
 #[test]
 fn array_evaluator_refuses_partial_shapes_and_unsupported_or_recursive_expressions() {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
+    use semio_s_artifact_stdio_xlsx_base_calculation::{evaluate_array_formula_after_edit, XlsxArrayFormulaRange};
     let before = array_evaluation_fixture();
     let group = XlsxArrayFormulaRange { sheet: "Sheet1".into(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, unchanged: true };
     for formula in ["A2:A3*2", "A2:A4+SUM(A2:A4)", "A2:A4*B2:B4", "2*3"] {
@@ -231,3 +232,6 @@ fn round_extreme_precision_matches_independent_fixture() {
         assert_eq!(evaluate(expression), number(case["expected"].as_f64().unwrap()), "{expression}");
     }
 }
+
+#[path = "../🦀️.rs"]
+mod array_calculation_laws;

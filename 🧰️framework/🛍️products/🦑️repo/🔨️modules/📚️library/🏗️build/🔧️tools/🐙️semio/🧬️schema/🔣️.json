@@ -3,11 +3,26 @@
   "title": "Semio Build Engine",
   "description": "Closed contracts of the in-house build engine: its authored policy, the cache entry it stores per action key and the run record it prints.",
   "definitions": {
+    "SchedulerCase": {
+      "type": "object", "additionalProperties": false,
+      "required": ["shape", "tasks", "parallel", "stop", "exitCode"],
+      "properties": {
+        "shape": {"enum": ["chain", "wide"]},
+        "tasks": {"type": "integer", "minimum": 1},
+        "parallel": {"type": "integer", "minimum": 1},
+        "stop": {"enum": ["complete", "failure", "bail", "cancel"]},
+        "exitCode": {"enum": [0, 1, 130]}
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,
         "maximumEntryBytes": 268435456,
         "maximumOutputFiles": 200000,
+        "maximumInventoryRecords": 1000000,
+        "maximumInventoryBytes": 268435456,
+        "maximumInventoryPathBytes": 4096,
+        "minimumNativeInputDigests": 256,
         "lockStaleMilliseconds": 30000,
         "lockHeartbeatMilliseconds": 5000,
         "lockPollMilliseconds": 20,

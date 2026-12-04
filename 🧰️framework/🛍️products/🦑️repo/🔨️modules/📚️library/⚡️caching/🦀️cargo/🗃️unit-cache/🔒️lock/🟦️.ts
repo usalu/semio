@@ -5,11 +5,13 @@ import {join} from "node:path";
 import {filesystemBusyErrorV1,settleBusyFilesystemSyncV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {enterScriptProcessWaitV1} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {parseProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const policy=UNIT_CACHE_POLICY_V1;
-/** ⏳️ Cancellable pause that counts as a declared wait for the process watchdog: a process that sleeps here for a lane, a claim or a slot is waiting, not stalled (bounded by the watchdog's wait ceiling). */
-export const sleepV1=async(milliseconds:number,signal?:AbortSignal):Promise<void>=>{const leave=enterScriptProcessWaitV1();try{await new Promise<void>((done,fail)=>{if(signal?.aborted){fail(signal.reason);return;}const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);fail(signal.reason);},{once:true});});}finally{leave();}};
+/** ⏳️ Cancellable pause that counts as a declared wait for the process watchdog: a process that sleeps here for a lane, a claim or a slot is waiting, not stalled (bounded by the watchdog's wait ceiling). It sleeps with the shared {@link sleepUnlessAborted} (no abort listener survives a pause, so loops on one long-lived signal keep none per turn), which resolves on abort; this pause then rejects with the signal's reason, so a waiting loop unwinds.
+ * @see ../../../../../../../../🔨️modules/⏳️async/🔔️event-wait/🟦️.ts */
+export const sleepV1=async(milliseconds:number,signal?:AbortSignal):Promise<void>=>{const leave=enterScriptProcessWaitV1();try{await sleepUnlessAborted(milliseconds,signal);signal?.throwIfAborted();}finally{leave();}};
 
 /** 👂️ A waiter that sleeps on directory events instead of a poll: `wait` returns at once when a file was created or removed in one of the directories since the last `wait` (heartbeat touches are `change` events and ignored), else after `milliseconds` (a jittered fallback that reaps dead holders), and blocks without CPU in between. A directory that cannot be watched is covered by the fallback alone. Create it BEFORE inspecting the state, so no event between inspection and sleep is lost. On macOS no directory is watched at all: a directory watch there is a FSEvents stream, `fseventsd` keeps about 12 KiB of every stream for good (a host that compiles thousands of units an hour grows it by gigabytes in days and starves the build host of memory), so the waiter sleeps at most `watchlessPollMilliseconds` and the caller inspects again.
  * @see https://developer.apple.com/documentation/coreservices/file_system_events */

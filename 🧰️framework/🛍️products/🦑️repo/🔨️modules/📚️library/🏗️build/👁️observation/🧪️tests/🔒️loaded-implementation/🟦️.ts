@@ -1,7 +1,7 @@
 /** 🔒️ Contract: implementation files are facts of the process, not of the tree. A pinned process holds a fact about an implementation file it loaded exactly when the fact names the digest it loaded, never by a read of the file on disk: in a model world where the tooling file changes every 5 ms for the whole read, the facts hold at every round, the work is bounded, the read can seal; a fact of another digest or about a file that is not an implementation file is still judged on disk; a new process loads the new digest and judges by that. */
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -94,28 +94,43 @@ console.log(JSON.stringify({loaded,untouched,finished,current:hash(path),notLoad
  expect(JSON.parse(next.stdout.toString().trim().split("\n").at(-1)!).loaded).toBe(sha('{"owners":2}\n'));
 },60000);
 
-test("a worker that finishes on its loaded code is not restarted by a peer's edit of a loaded file: the load in progress completes under its digest and the next load judges by the new one",()=>{
- const path=join(base,"inflight.mjs"),module=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url)),revision=fileURLToPath(new URL("../../../📥️inputs/🔏️revision/🟨️.mjs",import.meta.url));writeFileSync(path,"export const a=1;\n");
- const script=join(base,"inflight-child.mjs");
+const pinTable=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8")) as {loaded:string;edited:string;scenarios:{id:string;pinned:boolean;declared:boolean;edit:boolean}[]};
+const pinOracle=()=>{const run=Bun.spawnSync(["python3","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))]);expect(run.exitCode,run.stderr.toString()).toBe(0);return JSON.parse(run.stdout.toString()) as {loaded:string;edited:string;rows:Record<string,{recorded:string;holdsLoadedRow:boolean;holdsCurrentRow:boolean}>};};
+
+test("every pinned invocation finishes on the implementation it loaded, as an independent model says: an edit of a loaded file records the loaded digest, a run outside a pin and a declaration is judged by the tree, and the next process loads the new digest",()=>{
+ const expected=pinOracle(),module=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url)),revision=fileURLToPath(new URL("../../../📥️inputs/🔏️revision/🟨️.mjs",import.meta.url)),script=join(base,"pin-child.mjs");
+ expect(sha(pinTable.loaded)).toBe(expected.loaded);expect(sha(pinTable.edited)).toBe(expected.edited);
  writeFileSync(script,`import{createHash}from"node:crypto";import{readFileSync,writeFileSync,statSync}from"node:fs";import*as observation from${JSON.stringify(module)};import{withImplementationPinV1}from${JSON.stringify(revision)};
-const path=${JSON.stringify(path)},hash=()=>createHash("sha256").update(readFileSync(path)).digest("hex"),row=()=>({kind:"file",path,fact:{size:statSync(path).size,mtimeMs:statSync(path).mtimeMs,ctimeMs:statSync(path).ctimeMs,ino:statSync(path).ino,sha256:hash()}});
-const loaded=hash();observation.registerLoadedImplementationRowsV1([{kind:"digest",path,fact:{sha256:loaded}}]);
-const attempt=()=>{try{observation.requirePinnedImplementationFactsV1([row()]);return"ok";}catch(error){return String(error.code??error.message).slice(0,40);}};
-const result={loaded};
-await withImplementationPinV1(()=>{
- result.beforeEdit=attempt();
- writeFileSync(path,process.argv[2]+String.fromCharCode(10));
- result.current=hash();
- result.pinnedEdited=attempt();
- observation.finishOnLoadedImplementationV1();
- result.finishingEdited=attempt();
-});
-console.log(JSON.stringify(result));`);
- const run=(text:string)=>{const out=Bun.spawnSync([process.execPath,script,text],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});expect(out.exitCode,out.stderr.toString()).toBe(0);return JSON.parse(out.stdout.toString().trim().split("\n").at(-1)!);};
- const first=run("export const a=2;");
- expect(first.beforeEdit).toBe("ok");expect(first.pinnedEdited).toBe("BUILD_AUTHORITY_CHANGED");expect(first.finishingEdited).toBe("ok");expect(first.current).not.toBe(first.loaded);
- const second=run("export const a=3;");
- expect(second.loaded).toBe(first.current);expect(second.beforeEdit).toBe("ok");expect(second.finishingEdited).toBe("ok");
+const[path,loadedText,editedText,mode]=process.argv.slice(2),scenario=JSON.parse(mode),hash=()=>createHash("sha256").update(readFileSync(path)).digest("hex"),row=(sha256)=>({kind:"file",path,fact:{size:statSync(path).size,mtimeMs:statSync(path).mtimeMs,ctimeMs:statSync(path).ctimeMs,ino:statSync(path).ino,sha256}});
+writeFileSync(path,loadedText);const loaded=hash();observation.registerLoadedImplementationRowsV1([{kind:"digest",path,fact:{sha256:loaded}}]);
+const loadedRow=row(loaded);if(scenario.declared)observation.finishOnLoadedImplementationV1();
+if(scenario.edit){writeFileSync(path,editedText);}
+const currentRow=row(hash()),judge=async()=>({recorded:observation.loadedImplementationRecordedFactV1("file",path,currentRow.fact).sha256,holdsLoadedRow:await observation.observationsHold([loadedRow]),holdsCurrentRow:await observation.observationsHold([currentRow])});
+const result=scenario.pinned?await withImplementationPinV1(judge):await judge();
+console.log(JSON.stringify({...result,current:hash()}));`);
+ for(const scenario of pinTable.scenarios){
+  const path=join(base,"pin-"+scenario.id+".mjs"),run=Bun.spawnSync([process.execPath,script,path,pinTable.loaded,pinTable.edited,JSON.stringify(scenario)],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});
+  expect(run.exitCode,scenario.id+": "+run.stderr.toString()).toBe(0);
+  const got=JSON.parse(run.stdout.toString().trim().split("\n").at(-1)!),want=expected.rows[scenario.id]!;
+  expect({id:scenario.id,recorded:got.recorded,holdsLoadedRow:got.holdsLoadedRow,holdsCurrentRow:got.holdsCurrentRow}).toEqual({id:scenario.id,...want});
+  expect(got.current).toBe(scenario.edit?expected.edited:expected.loaded);
+ }
+ const next=Bun.spawnSync([process.execPath,script,join(base,"pin-next.mjs"),pinTable.edited,pinTable.edited,JSON.stringify({pinned:true,declared:false,edit:false})],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});
+ expect(next.exitCode,next.stderr.toString()).toBe(0);expect(JSON.parse(next.stdout.toString().trim().split("\n").at(-1)!).recorded).toBe(expected.edited);
+},120000);
+
+test("a result an old implementation recorded is never held by the invocation that loaded the new one",()=>{
+ const module=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url)),revision=fileURLToPath(new URL("../../../📥️inputs/🔏️revision/🟨️.mjs",import.meta.url)),script=join(base,"identity-child.mjs"),path=join(base,"identity.mjs");
+ writeFileSync(script,`import{createHash}from"node:crypto";import{readFileSync,writeFileSync,statSync}from"node:fs";import*as observation from${JSON.stringify(module)};import{withImplementationPinV1}from${JSON.stringify(revision)};
+const path=process.argv[2],text=process.argv[3],hash=()=>createHash("sha256").update(readFileSync(path)).digest("hex"),row=sha256=>({kind:"file",path,fact:{size:statSync(path).size,mtimeMs:statSync(path).mtimeMs,ctimeMs:statSync(path).ctimeMs,ino:statSync(path).ino,sha256}});
+writeFileSync(path,text);const loaded=hash();observation.registerLoadedImplementationRowsV1([{kind:"digest",path,fact:{sha256:loaded}}]);
+const recorded=await withImplementationPinV1(()=>observation.loadedImplementationRecordedFactV1("file",path,row(hash()).fact));
+console.log(JSON.stringify({loaded,recorded:recorded.sha256}));`);
+ const run=(text:string)=>{const out=Bun.spawnSync([process.execPath,script,path,text],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});expect(out.exitCode,out.stderr.toString()).toBe(0);return JSON.parse(out.stdout.toString().trim().split("\n").at(-1)!) as {loaded:string;recorded:string};};
+ const old=run(pinTable.loaded),fresh=run(pinTable.edited);
+ expect(old.recorded).toBe(sha(pinTable.loaded));expect(fresh.recorded).toBe(sha(pinTable.edited));expect(old.recorded).not.toBe(fresh.recorded);
+ const holds=Bun.spawnSync([process.execPath,"-e",`import*as observation from${JSON.stringify(module)};import{withImplementationPinV1}from${JSON.stringify(revision)};import{readFileSync,statSync}from"node:fs";import{createHash}from"node:crypto";const path=${JSON.stringify(path)},digest=createHash("sha256").update(readFileSync(path)).digest("hex");observation.registerLoadedImplementationRowsV1([{kind:"digest",path,fact:{sha256:digest}}]);const stale={kind:"file",path,fact:{size:statSync(path).size,mtimeMs:statSync(path).mtimeMs,ctimeMs:statSync(path).ctimeMs,ino:statSync(path).ino,sha256:${JSON.stringify(old.recorded)}}};console.log(await withImplementationPinV1(()=>observation.observationsHold([stale])));`],{cwd:base,env:{...process.env,BUN_OPTIONS:process.env.BUN_OPTIONS??""}});
+ expect(holds.exitCode,holds.stderr.toString()).toBe(0);expect(holds.stdout.toString().trim()).toBe("false");
 },60000);
 
 test("a worker that finishes on its loaded code holds the recorded fact of a data file a peer edited after load, so the owner pass seals instead of ending with the restart code, while a file it never loaded is still judged on disk",()=>{

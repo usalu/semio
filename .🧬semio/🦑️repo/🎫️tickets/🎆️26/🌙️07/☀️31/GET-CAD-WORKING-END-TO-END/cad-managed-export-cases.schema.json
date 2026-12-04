@@ -1,0 +1,30 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "scenario",
+      "formats"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "scenario": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "formats": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "STEP",
+            "OBJ",
+            "STL"
+          ]
+        }
+      }
+    }
+  }
+}

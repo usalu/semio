@@ -60,7 +60,8 @@ pub use original_escrow::{GuestBootstrapHeaderIdentity,GuestBootstrapHeaderDeall
 
 #[path = "💼️job-crossing/🦀️.rs"]
 mod job_crossing;
-pub use job_crossing::{self_issued_budget, JobCrossing, JobFunds};
+pub use job_crossing::self_issued_budget;
+pub use semio_plugin_host_operation::{JobCrossing, JobFunds};
 
 #[cfg(test)]
 #[path = "../🔁️lifecycle/🧪️tests/🔁️lifecycle/🦀️.rs"]

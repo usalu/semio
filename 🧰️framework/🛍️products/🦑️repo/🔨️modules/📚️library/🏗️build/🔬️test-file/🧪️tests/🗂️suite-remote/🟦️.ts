@@ -47,3 +47,9 @@ test("a file of two suites, of another suite, with a launcher or off this host n
 test("mode never keeps every file here and gives no remote",async()=>{
  expect(await createSuiteRemoteV1("/checkout","s",{SEMIO_TEST_FILE_OFFLOAD:"never"})).toBeUndefined();
 });
+
+
+test("remote suite carries preparation without clamping it to the execution ceiling",async()=>{
+ const sent=portV1({kind:"ran",origin:"g1-m11",seconds:1,result:result("passed"),output:""}),remote=await createSuiteRemoteV1("/checkout","s",{},{remote:sent.port,route:()=>[route()],notice:()=>{}});
+ await remote!.file("f/🟦️.ts",context());await remote!.file("f/🟦️.ts",{...context(),preparationMs:14400000});expect(sent.asks[1]!.budgetMs-sent.asks[0]!.budgetMs).toBe(14400000);
+});

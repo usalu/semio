@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {planRemoteCachePinsV1,remoteCacheBoundV1,remoteCacheOwnHolderV1,type RemoteCacheBoundFactsV1,type RemoteCachePinSourceV1} from "../🟦️.ts";
+import {planRemoteCachePinsV1,remoteCacheBoundV1,remoteCacheOwnHolderV1,remoteCachePressureBytesV1,type RemoteCacheBoundFactsV1,type RemoteCachePinPlanV1,type RemoteCachePinSourceV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py"),policy=schema.definitions.Policy.const,GIB=2**30;
@@ -24,7 +24,7 @@ const boundCases=(seed:number):RemoteCacheBoundFactsV1[]=>{
  const random=seeded(seed),pick=(limit:number)=>Math.floor(random()*limit);
  return Array.from({length:80},()=>{
   const capBytes=pick(200)*GIB+pick(GIB),pinnedBytes=pick(120)*GIB;
-  return {capBytes,sharePercent:50+pick(51),needBytes:random()<0.3?pick(100)*GIB:0,...random()<0.8?{room:{headroomPercent:pick(20),floorPercent:pick(40)},census:{pinnedBytes,ownPinnedBytes:random()<0.5?pinnedBytes:pick(130)*GIB,heldBytes:pick(10)*GIB,leasedBytes:pick(3)*GIB,linkedBytes:pick(3)*GIB,...random()<0.7?{transientBytes:pick(30)*GIB}:{}}}:{}};
+  return {capBytes,sharePercent:50+pick(51),needBytes:random()<0.3?pick(100)*GIB:0,...random()<0.5?{pressureBytes:pick(60)*GIB+pick(GIB)}:{},...random()<0.8?{room:{headroomPercent:pick(20),floorPercent:pick(40)},census:{pinnedBytes,ownPinnedBytes:random()<0.5?pinnedBytes:pick(130)*GIB,heldBytes:pick(10)*GIB,leasedBytes:pick(3)*GIB,linkedBytes:pick(3)*GIB,...random()<0.7?{transientBytes:pick(30)*GIB}:{}}}:{}};
  });
 };
 
@@ -49,6 +49,32 @@ test("the incident of 12/01: young and unreferenced uploads that no pin holds ye
  expect(remoteCacheBoundV1({...base,census:{...census,transientBytes:gib(99)}})).toBe(Math.floor(capBytes*5/100));
  expect(percentOnly+others+transient,"the store the old bound allowed").toBeGreaterThan(capBytes);
  expect(withTransient+others+transient,"the store the new bound allows").toBeLessThanOrEqual(capBytes);
+});
+
+test("the incident of 12/03: a store above its shrunken cap sheds the pins of the server by the deficit, below the floor, so no verification meets a 507 for hours",()=>{
+ const gib=(value:number)=>Math.floor(value*GIB),base={capBytes:gib(16.5),sharePercent:90,needBytes:0,room:{headroomPercent:5,floorPercent:40},census:{pinnedBytes:gib(9.5),ownPinnedBytes:gib(9),heldBytes:gib(0.5),leasedBytes:gib(0.5),linkedBytes:0}};
+ const calm=remoteCacheBoundV1(base),deficit=gib(21.57)-base.capBytes;
+ expect(calm,"nothing is wrong: the bound is what the room allows").toBe(base.capBytes-gib(1.5)-Math.floor(base.capBytes*5/100));
+ const pressed=remoteCacheBoundV1({...base,pressureBytes:deficit});
+ expect(pressed).toBe(gib(9)-deficit);
+ expect(pressed,"below the floor").toBeLessThan(Math.floor(base.capBytes*40/100));
+ expect(remoteCacheBoundV1({...base,pressureBytes:gib(99)})).toBe(0);
+ expect(remoteCacheBoundV1({...base,pressureBytes:0})).toBe(calm);
+ expect(remoteCacheBoundV1({capBytes:base.capBytes,sharePercent:50,needBytes:0,pressureBytes:gib(3)})).toBe(Math.floor(base.capBytes/2)-gib(3));
+});
+
+test("the pressure is the larger of the bytes above the cap and the bytes the partition lacks to its reserve, and zero when nothing is known or healthy",()=>{
+ expect(remoteCachePressureBytesV1({usedBytes:21.57*GIB,capBytes:16.5*GIB,freeBytes:4.95*GIB,reserveBytes:9.91*GIB})).toBe(Math.max(21.57*GIB-16.5*GIB,9.91*GIB-4.95*GIB));
+ expect(remoteCachePressureBytesV1({usedBytes:10*GIB,capBytes:16.5*GIB,freeBytes:40*GIB,reserveBytes:9.91*GIB})).toBe(0);
+ expect(remoteCachePressureBytesV1({capBytes:16.5*GIB})).toBe(0);
+ expect(remoteCachePressureBytesV1({usedBytes:3*GIB,capBytes:2*GIB})).toBe(GIB);
+});
+
+test("a bound under pressure never exceeds the calm bound and never grows with more pressure",()=>{
+ for(const [index,facts] of boundCases(11).entries()){
+  const calm=remoteCacheBoundV1({...facts,pressureBytes:0}),low=remoteCacheBoundV1({...facts,pressureBytes:GIB}),high=remoteCacheBoundV1({...facts,pressureBytes:9*GIB});
+  expect(high,String(index)).toBeLessThanOrEqual(low);expect(low).toBeLessThanOrEqual(calm);expect(high).toBeGreaterThanOrEqual(0);
+ }
 });
 
 test("the pin pass admits the sources in policy order within the ceiling and hands back what it no longer pins",()=>{
@@ -85,7 +111,7 @@ test.skipIf(!python)("the pin pass and the bound equal an independent Python mod
  const passes=[1,2,3,4].flatMap(pinCases),bounds=[1,2,3,4].flatMap(boundCases),
   run=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({policy,pins:passes,bounds})),stdout:"pipe",stderr:"pipe"});
  expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
- const answer=JSON.parse(new TextDecoder().decode(run.stdout)) as {pins:ReturnType<typeof planRemoteCachePinsV1>[];bounds:number[]};
+ const answer=JSON.parse(new TextDecoder().decode(run.stdout)) as {pins:RemoteCachePinPlanV1[];bounds:number[]};
  passes.forEach((input,index)=>{
   const plan=planRemoteCachePinsV1(input.sources,blob=>input.sizes[blob]!,input.ceiling??undefined,new Set(input.previous));
   expect({pinned:plan.pinned,bytes:plan.bytes,dropped:plan.dropped,absent:plan.absent,released:plan.released}).toEqual(answer.pins[index]!);

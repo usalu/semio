@@ -1,9 +1,9 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {hostBootAtV1,prepare,readGrants} from "../🎫️gate/📖️status/🟦️.ts";
+import {hostBootAtV1,prepare,readGrants,writeJson} from "../🎫️gate/📖️status/🟦️.ts";
 import {newHostCapacityIdV1,withHostCapacityV1} from "../🎫️gate/🟦️.ts";
 import {readHostCapacityPolicyV1} from "../📏️decision/🟦️.ts";
 import fixture from "./📊️ledger-update.json";
@@ -34,14 +34,14 @@ test("an unfamiliar ledger row is isolated as a held reservation of its live own
 });
 
 test("a waiter behind a live grant of another format is admitted beside it, names its pid and format in both languages and never waits for it",async()=>{
- const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-epoch-"))),now=Date.now();
- try{
-  const file=join(directory,"grants",fixture.grant.id+".json");
-  writeFileSync(file,JSON.stringify({...fixture.grant,pid:process.pid,bootAtMs:hostBootAtV1(directory,now),admittedAtMs:now}));
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
   const sample=async()=>({host:{...retained.host,version:1 as const,platform:"darwin" as const,pressure:"normal" as const,availableMegabytes:12000,atMs:Date.now()},swappedOutMegabytes:0});
   const fast=readHostCapacityPolicyV1({...policy,wait:{...policy.wait,pollMilliseconds:10,progressMilliseconds:20}});
-  for(const [language,words] of [["en_US.UTF-8",["older format","none recorded",`pid ${process.pid}`]],["de_DE.UTF-8",["älteres Format","keines vermerkt",`pid ${process.pid}`]]] as const){
+ for(const [language,words] of [["en_US.UTF-8",["older format","none recorded",`pid ${process.pid}`]],["de_DE.UTF-8",["älteres Format","keines vermerkt",`pid ${process.pid}`]]] as const){
+  const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-epoch-"))),now=Date.now();
+  try{
+   const file=join(directory,"grants",fixture.grant.id+".json");
+   writeFileSync(file,JSON.stringify({...fixture.grant,pid:process.pid,bootAtMs:hostBootAtV1(directory,now),admittedAtMs:now}));
    const lines:string[]=[],request={...retained.cargo.request,id:newHostCapacityIdV1(),priority:"interactive" as const};
    let ran=false;
    await withHostCapacityV1({directory,policy:fast,control,request,environment:{LANG:language},write:(line:string)=>lines.push(line),sample},async()=>{ran=true;});
@@ -51,9 +51,9 @@ test("a waiter behind a live grant of another format is admitted beside it, name
    for(const word of words)expect(warning[0],language).toContain(word);
    expect(existsSync(file),"the foreign row is left to its owner").toBe(true);
    expect(readdirSync(join(directory,"queue"))).toEqual([]);
-  }
-  expect(readGrants(directory,Date.now(),policy,undefined,undefined,false).map(grant=>grant.foreign?.relation)).toEqual(["unversioned"]);
- }finally{rmSync(directory,{recursive:true,force:true});}
+   expect(readGrants(directory,Date.now(),policy,undefined,undefined,false).map(grant=>grant.foreign?.relation)).toEqual(["unversioned"]);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }
 });
 
 test("holder heartbeats stay current even while the accounting scan is blocked",async()=>{
@@ -63,7 +63,7 @@ test("holder heartbeats stay current even while the accounting scan is blocked",
   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
   const request={...retained.cargo.request,id:newHostCapacityIdV1(),priority:"interactive" as const};
   const sample=async()=>({host:{...retained.host,version:1 as const,platform:"darwin" as const,pressure:"normal" as const,availableMegabytes:12000,atMs:Date.now()},swappedOutMegabytes:0});
-  await withHostCapacityV1({directory,policy:fast,control,request,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async handle=>{
+  await withHostCapacityV1({directory,policy:fast,control,request,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample,observe:async()=>null},async handle=>{
    const file=join(directory,"grants",fixture.grant.id+".json"),own=join(directory,"grants",handle.id+".json");
    writeFileSync(file,JSON.stringify({...fixture.grant,pid:process.pid,bootAtMs:hostBootAtV1(directory,now),admittedAtMs:now}));
    const previous=readFileSync(own,"utf8"),old=new Date(now-fast.wait.staleMilliseconds-1000);
@@ -74,4 +74,30 @@ test("holder heartbeats stay current even while the accounting scan is blocked",
    expect(existsSync(file)).toBe(true);
   });
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("publishes each ledger row atomically and retires a refused write's temporary file",()=>{
+ const db=new Database(":memory:");
+ try{
+  db.exec("create table ledger (id text primary key, value text not null)");
+  const publish=db.query("insert into ledger values (?, ?)");
+  for(const item of fixture.atomicPublication){
+   const directory=mkdtempSync(join(tmpdir(),"capacity-write-")),destination=join(directory,"row.json"),value={id:item.name};
+   try{
+    if(item.occupiedByDirectory)mkdirSync(destination);
+    db.exec("begin");
+    publish.run(item.name,JSON.stringify(value));
+    db.exec(item.occupiedByDirectory?"rollback":"commit");
+    expect(Boolean(db.query("select value from ledger where id = ?").get(item.name)),item.name).toBe(item.committed);
+    if(item.committed){
+     writeJson(destination,value);
+     expect(JSON.parse(readFileSync(destination,"utf8"))).toEqual(value);
+    }else{
+     expect(()=>writeJson(destination,value)).toThrow();
+     expect(statSync(destination).isDirectory()).toBe(true);
+    }
+    expect(readdirSync(directory),item.name).toEqual(["row.json"]);
+   }finally{rmSync(directory,{recursive:true,force:true});}
+  }
+ }finally{db.close();}
 });

@@ -1,0 +1,98 @@
+[
+  {
+    "name": "exact-ready",
+    "before": [
+      "a"
+    ],
+    "edited": [
+      "a",
+      "b"
+    ],
+    "restored": [
+      "a",
+      "b"
+    ],
+    "state": "ready",
+    "sameArchive": true,
+    "accepted": true
+  },
+  {
+    "name": "unchanged-edit",
+    "before": [
+      "a"
+    ],
+    "edited": [
+      "a"
+    ],
+    "restored": [
+      "a"
+    ],
+    "state": "ready",
+    "sameArchive": true,
+    "accepted": false
+  },
+  {
+    "name": "wrong-restored-id",
+    "before": [
+      "a"
+    ],
+    "edited": [
+      "a",
+      "b"
+    ],
+    "restored": [
+      "a",
+      "c"
+    ],
+    "state": "ready",
+    "sameArchive": true,
+    "accepted": false
+  },
+  {
+    "name": "unfinished",
+    "before": [
+      "a"
+    ],
+    "edited": [
+      "a",
+      "b"
+    ],
+    "restored": [
+      "a",
+      "b"
+    ],
+    "state": "running",
+    "sameArchive": true,
+    "accepted": false
+  },
+  {
+    "name": "archive-drift",
+    "before": [
+      "a"
+    ],
+    "edited": [
+      "a",
+      "b"
+    ],
+    "restored": [
+      "a",
+      "b"
+    ],
+    "state": "ready",
+    "sameArchive": false,
+    "accepted": true
+  },
+  {
+    "name": "empty-baseline",
+    "before": [],
+    "edited": [
+      "a"
+    ],
+    "restored": [
+      "a"
+    ],
+    "state": "ready",
+    "sameArchive": true,
+    "accepted": false
+  }
+]

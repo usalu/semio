@@ -1,10 +1,12 @@
 import {AsyncLocalStorage} from "node:async_hooks";
 import {writeSync} from "node:fs";
 import {createRequire} from "node:module";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {diagnoseV1,diagnosticsV1} from "../🩺️diagnostics/🟨️.mjs";
 
 /** 🎛️ The environment variable that switches the phase profile on: `1` prints tab separated rows to stderr when the process exits, `json` prints one JSON document, `0`/`off`/unset print nothing. */
-export const REPO_PROFILE_VARIABLE_V1="SEMIO_REPO_PROFILE";
+const limits=schema.definitions.CapturePolicy.const;
+export const REPO_PROFILE_VARIABLE_V1=limits.environment;
 /** 🔤️ A phase name is a language neutral identifier path such as `leases.open`: the profile output carries no translated text, only names, numbers and the legend below. */
 export const REPO_PROFILE_PHASE_PATTERN_V1=/^[a-z][a-z0-9]*(?:[.:/-][a-z0-9]+)*$/u;
 /** 🗺️ Names every column of the table output in English and German; the rows themselves are neutral. */
@@ -56,11 +58,14 @@ export function renderRepoProfileTableV1(summary,pid){
 }
 
 /** ⏱️ Creates one phase profile: `phase(name, body)` times a synchronous or asynchronous body and nests it under the surrounding phase of the same asynchronous context; disabled profiles return the body untouched. */
-export function createRepoProfileV1({mode="off",now=()=>performance.now(),pid=process.pid,write=text=>{try{writeSync(2,text);}catch{}},onPhase}={}){
+export function createRepoProfileV1({mode="off",now=()=>performance.now(),pid=process.pid,timeOrigin=performance.timeOrigin,write=text=>{try{writeSync(2,text);}catch{}},onPhase}={}){
  const enabled=mode!=="off"||onPhase!==undefined,context=new AsyncLocalStorage(),records=[];let counter=0,flushed=false;
  const open=(phase,detail)=>{
-  if(!REPO_PROFILE_PHASE_PATTERN_V1.test(phase))throw Error(`Expected a neutral profile phase name, got "${phase}" / Erwartet einen neutralen Profilphasennamen, erhalten "${phase}"`);
-  const parent=context.getStore(),record={id:++counter,parent:parent?.id??0,depth:(parent?.depth??-1)+1,phase,start:now(),end:NaN,detail};
+  if(phase.length>limits.maximumPhase||!REPO_PROFILE_PHASE_PATTERN_V1.test(phase))throw Error(`Expected a neutral profile phase name, got "${phase}" / Erwartet einen neutralen Profilphasennamen, erhalten "${phase}"`);
+  const parent=context.getStore(),depth=(parent?.depth??-1)+1;
+  if(records.length>=limits.maximumRows||depth>limits.maximumDepth)return undefined;
+  const note=detail===undefined?undefined:[...detail].slice(0,limits.maximumDetail).join("").replace(/[\p{Cc}]/gu," ");
+  const record={id:++counter,parent:parent?.id??0,depth,phase,start:now(),end:NaN,detail:note};
   records.push(record);return record;
  };
  const close=record=>{if(Number.isNaN(record.end)){record.end=now();onPhase?.(record);}};
@@ -69,6 +74,7 @@ export function createRepoProfileV1({mode="off",now=()=>performance.now(),pid=pr
   phase(phase,body,detail){
    if(!enabled)return body();
    const record=open(phase,detail);
+   if(record===undefined)return body();
    try{
     const result=context.run(record,body);
     if(result&&typeof result.then==="function")return result.then(value=>{close(record);return value;},error=>{close(record);throw error;});
@@ -77,13 +83,14 @@ export function createRepoProfileV1({mode="off",now=()=>performance.now(),pid=pr
   },
   event(phase,durationMilliseconds,detail){
    if(!enabled)return;
-   const record=open(phase,detail),end=now();record.start=Math.max(0,end-durationMilliseconds);record.end=end;onPhase?.(record);
+   const record=open(phase,detail);if(record===undefined)return;
+   const end=now();record.start=Math.max(0,end-durationMilliseconds);record.end=end;onPhase?.(record);
   },
   mark(phase,detail){profile.event(phase,0,detail);},
   summary(){const end=now();for(const record of records)if(Number.isNaN(record.end))record.end=end;return summarizeRepoProfileV1(records,end);},
   flush(){
    if(!enabled||flushed||mode==="off")return;flushed=true;
-   const summary=profile.summary();write(mode==="json"?JSON.stringify({pid,...summary})+"\n":renderRepoProfileTableV1(summary,pid));
+   const summary=profile.summary();write(mode==="json"?JSON.stringify({pid,timeOrigin,...summary})+"\n":renderRepoProfileTableV1(summary,pid));
   },
  };
  return Object.freeze(profile);

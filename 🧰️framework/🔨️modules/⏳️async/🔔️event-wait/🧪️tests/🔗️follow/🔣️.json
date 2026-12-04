@@ -1,0 +1,13 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:async:follow-abort:tests:v1",
+ "title": "A controller follows the abort of a long-lived signal until its follow is released, and a released follow leaves no listener behind",
+ "description": "Each row creates `turns` fresh controllers in a row, each following one source signal; `abortedBefore` aborts the source before the first follow, `release` releases every follow right after it starts, `abortSource` aborts the source after the last follow. `expected.controllerAborted` and `expected.reasonForwarded` describe the last controller (aborted, and with the source's own reason), `expected.listenersLeft` the abort listeners still registered on the source.",
+ "rows": [
+  {"name": "a follow aborts its controller with the source's reason", "turns": 1, "abortedBefore": false, "release": false, "abortSource": true, "expected": {"controllerAborted": true, "reasonForwarded": true, "listenersLeft": 0}},
+  {"name": "a source aborted before the follow aborts the controller at once", "turns": 1, "abortedBefore": true, "release": false, "abortSource": false, "expected": {"controllerAborted": true, "reasonForwarded": true, "listenersLeft": 0}},
+  {"name": "a released follow no longer forwards the abort", "turns": 1, "abortedBefore": false, "release": true, "abortSource": true, "expected": {"controllerAborted": false, "reasonForwarded": false, "listenersLeft": 0}},
+  {"name": "an unreleased follow keeps its one listener while the source lives", "turns": 1, "abortedBefore": false, "release": false, "abortSource": false, "expected": {"controllerAborted": false, "reasonForwarded": false, "listenersLeft": 1}},
+  {"name": "a thousand released follows on one live source leave no listener", "turns": 1000, "abortedBefore": false, "release": true, "abortSource": false, "expected": {"controllerAborted": false, "reasonForwarded": false, "listenersLeft": 0}}
+ ]
+}

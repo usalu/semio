@@ -1,0 +1,1 @@
+{"cases":[{"kind":"origin","captures":["snapshot-a","snapshot-b"],"innerAttempts":2},{"kind":"ordinary","captures":["snapshot-a","snapshot-a"],"innerAttempts":2}]}

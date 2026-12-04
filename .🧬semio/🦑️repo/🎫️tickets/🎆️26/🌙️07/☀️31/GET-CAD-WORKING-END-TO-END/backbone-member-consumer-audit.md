@@ -11,3 +11,5 @@ The shared actor-backbone hostile corpus also labeled the malformed ordinal-3 re
 The exact worker-wire suite passed 11/11 through `repo test-file` on snapshot `706c452ec4a0`. The two-file source-only check reported no helper diagnostics, but failed on two existing unrelated `BrowserActorActionPayloadV1.bytes` accesses in the same worker-wire test (lines 23 and 26, TS2339; segmented-download has no bytes). Neither error is in the modified member assertions. The helper-only source check and exact actor-backbone suite remain queued.
 
 At the coordinator’s request, both unrelated TS2339 sites now explicitly require the `ui-intent` payload variant before accessing bytes; the exact sequence and Pack assertions are unchanged. The two-file source check and exact worker-wire suite are being rerun.
+
+Final current-source verification: worker-wire suite 11/11 passed (`bc9d0df68084`); actor-backbone suite 11/11 passed (`ddab592b5a58`); source-only TypeScript check of corrected member helper and worker-wire test passed two files with zero errors. All three waited for capacity and ran locally after remote infrastructure fallback.

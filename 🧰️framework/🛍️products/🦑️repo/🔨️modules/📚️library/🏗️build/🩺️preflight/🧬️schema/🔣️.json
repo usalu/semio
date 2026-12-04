@@ -1,6 +1,110 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "NativeWorker": {
+      "const": {"argument":"--read-preflight","sourceArgument":"--source-paths","environment":"SEMIO_NATIVE_PREFLIGHT_READER","lawsEnvironment":"SEMIO_NATIVE_PREFLIGHT_LAWS_READER","maximumBytes":16384,"maximumGraphBytes":8388608,"maximumGraphValidationNodes":2500000,"maximumSourceBytes":536870912,"maximumSourcePathBytes":65536,"maximumSourceMilliseconds":120000,"maximumLines":1}
+    },
+    "NativeGraph": {
+      "type":"object","additionalProperties":false,"required":["nodes","edges"],
+      "properties":{
+        "nodes":{"type":"integer","minimum":0,"maximum":262144},
+        "edges":{"type":"array","maxItems":524288,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":262143}}}
+      }
+    },
+    "NativeCycle": {
+      "type":"object","additionalProperties":false,"required":["component","edges"],
+      "properties":{
+        "component":{"type":"array","minItems":1,"items":{"type":"integer","minimum":0,"maximum":262143}},
+        "edges":{"type":"array","minItems":1,"items":{"type":"integer","minimum":0,"maximum":524287}}
+      }
+    },
+    "Paths": {"type":"array","items":{"type":"string"}},
+    "TableIndex": {"type":"integer","minimum":0,"maximum":8388607},
+    "TableIndexes": {"type":"array","items":{"$ref":"#/definitions/TableIndex"}},
+    "OutputTable": {
+      "type":"object","additionalProperties":false,"required":["text","shapes","tasks"],
+      "properties":{"text":{"$ref":"#/definitions/Paths"},"shapes":{"type":"array","items":{"$ref":"#/definitions/TableIndexes"}},"tasks":{"type":"array","items":{"$ref":"#/definitions/ObservedOutputs"}}}
+    },
+    "ObservedOutputs": {
+      "type":"object","additionalProperties":false,"required":["id","name","manifest","positive","negative","outputs"],
+      "properties":{
+        "id":{"$ref":"#/definitions/TableIndex"},"name":{"$ref":"#/definitions/TableIndex"},"manifest":{"$ref":"#/definitions/TableIndex"},
+        "positive":{"$ref":"#/definitions/TableIndexes"},"negative":{"$ref":"#/definitions/TableIndexes"},
+        "outputs":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["shape","hidden"],"properties":{"shape":{"$ref":"#/definitions/TableIndex"},"hidden":{"type":"boolean"}}}}
+      }
+    },
+    "OutputFinding": {
+      "type":"object","additionalProperties":false,"required":["law","code","severity","subject","path","declarations"],
+      "properties":{"law":{"const":"outputs"},"code":{"enum":["output-overlaps-output","output-wraps-inputs","output-feeds-own-input","output-parent-of-source"]},"severity":{"enum":["error","warning"]},"subject":{"type":"string"},"other":{"type":"string"},"path":{"type":"string"},"declarations":{"type":"array","items":{"$ref":"#/definitions/Declaration"}}}
+    },
+    "Declaration": {
+      "type":"object","additionalProperties":false,"required":["file","key"],
+      "properties":{"file":{"type":"string"},"key":{"type":"string"}}
+    },
+    "PreparationFinding": {
+      "type":"object","additionalProperties":false,"required":["law","code","severity","subject","path","declarations"],
+      "properties":{"law":{"const":"preparation"},"code":{"enum":["preparation-script-missing","preparation-command-unregistered","preparation-target-missing","preparation-result-undeclared","preparation-result-mismatch"]},"severity":{"const":"error"},"subject":{"type":"string"},"path":{"type":"string"},"declarations":{"type":"array","items":{"$ref":"#/definitions/Declaration"}}}
+    },
+    "ObservedPreparation": {
+      "type":"object","additionalProperties":false,"required":["manifest","directory","script","command","exists","registered"],
+      "properties":{
+        "manifest":{"type":"string"},"directory":{"type":"string"},"script":{"type":"string"},"command":{"$ref":"#/definitions/Paths"},"exists":{"type":"boolean"},"registered":{"$ref":"#/definitions/Paths"},
+        "project":{"type":"object","additionalProperties":false,"required":["name","manifest","root","targets"],"properties":{"name":{"type":"string"},"manifest":{"type":"string"},"root":{"type":"string"},"targets":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","command","outputs"],"properties":{"name":{"type":"string"},"command":{"type":"string"},"outputs":{"$ref":"#/definitions/Paths"}}}}}}
+      }
+    },
+    "PreparationStep": {
+      "type":"object","additionalProperties":false,"required":["id","directory","script","command","project","target","declared"],
+      "properties":{"id":{"type":"string"},"directory":{"type":"string"},"script":{"type":"string"},"command":{"$ref":"#/definitions/Paths"},"project":{"type":"string"},"target":{"type":"string"},"declared":{"$ref":"#/definitions/Paths"}}
+    },
+    "PreparationDecision": {
+      "oneOf":[
+        {"type":"object","additionalProperties":false,"required":["finding"],"properties":{"finding":{"$ref":"#/definitions/PreparationFinding"}}},
+        {"type":"object","additionalProperties":false,"required":["step","declarations"],"properties":{"step":{"$ref":"#/definitions/PreparationStep"},"declarations":{"type":"array","items":{"$ref":"#/definitions/Declaration"}}}}
+      ]
+    },
+    "PublishedPreparation": {
+      "type":"object","additionalProperties":false,"required":["id","declared","published","declarations"],
+      "properties":{"id":{"type":"string"},"declared":{"$ref":"#/definitions/Paths"},"published":{"$ref":"#/definitions/Paths"},"declarations":{"type":"array","items":{"$ref":"#/definitions/Declaration"}}}
+    },
+    "NativeRequest": {
+      "type":"object", "additionalProperties":false, "required":["version","phase","input"],
+      "properties":{"version":{"const":1},"phase":{"enum":["physical","space","requirements","evaluate","cycles","preparation","published","outputs"]},"input":{}},
+      "anyOf":[
+        {"properties":{"phase":{"enum":["physical","space"]},"input":{"type":"string","minLength":1,"maxLength":256}}},
+        {"properties":{"phase":{"enum":["requirements","evaluate"]},"input": {"$ref":"#/definitions/Facts"}}},
+        {"properties":{"phase":{"const":"cycles"},"input":{"$ref":"#/definitions/NativeGraph"}}},
+        {"properties":{"phase":{"const":"preparation"},"input":{"type":"array","items":{"$ref":"#/definitions/ObservedPreparation"}}}},
+        {"properties":{"phase":{"const":"published"},"input":{"$ref":"#/definitions/PublishedPreparation"}}},
+        {"properties":{"phase":{"const":"outputs"},"input":{"$ref":"#/definitions/OutputTable"}}}
+      ]
+    },
+    "NativeDiagnostic": {
+      "type":"object", "additionalProperties":false, "required":["en","de"],
+      "properties":{"en":{"type":"string","minLength":1},"de":{"type":"string","minLength":1}}
+    },
+    "DiagnosticTexts": {
+      "type":"object","additionalProperties":false,"required":["architecture","capacity","exchange","case","tool","refused","arguments","platform","limits","observation"],
+      "properties":{
+        "architecture":{"$ref":"#/definitions/NativeDiagnostic"},"capacity":{"$ref":"#/definitions/NativeDiagnostic"},
+        "exchange":{"$ref":"#/definitions/NativeDiagnostic"},"case":{"$ref":"#/definitions/NativeDiagnostic"},
+        "tool":{"$ref":"#/definitions/NativeDiagnostic"},"refused":{"$ref":"#/definitions/NativeDiagnostic"},
+        "arguments":{"$ref":"#/definitions/NativeDiagnostic"},"platform":{"$ref":"#/definitions/NativeDiagnostic"},
+        "limits":{"$ref":"#/definitions/NativeDiagnostic"},"observation":{"$ref":"#/definitions/NativeDiagnostic"}
+      }
+    },
+    "NativeReply": {
+      "type":"object", "additionalProperties":false, "required":["version","phase","result"],
+      "properties":{"version":{"const":1},"phase":{"enum":["physical","space","requirements","evaluate","cycles","preparation","published","outputs"]},"result":{}},
+      "anyOf":[
+        {"properties":{"phase":{"const":"physical"},"result":{"type":"object","additionalProperties":false,"required":["facts","problems"],"properties":{"facts":{"$ref":"#/definitions/Facts"},"problems":{"type":"array","items":{"$ref":"#/definitions/NativeDiagnostic"}}}}}},
+        {"properties":{"phase":{"const":"space"},"result":{"type":"integer","minimum":0}}},
+        {"properties":{"phase":{"enum":["requirements","evaluate"]},"result":{"type":"array","items":{"$ref":"#/definitions/NativeDiagnostic"}}}},
+        {"properties":{"phase":{"const":"cycles"},"result":{"type":"array","items":{"$ref":"#/definitions/NativeCycle"}}}},
+        {"properties":{"phase":{"const":"preparation"},"result":{"type":"array","items":{"$ref":"#/definitions/PreparationDecision"}}}},
+        {"properties":{"phase":{"const":"published"},"result":{"type":"array","maxItems":1,"items":{"$ref":"#/definitions/PreparationFinding"}}}},
+        {"properties":{"phase":{"const":"outputs"},"result":{"type":"array","items":{"$ref":"#/definitions/OutputFinding"}}}}
+      ]
+    },
     "FilesystemCase": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "failure", "trace"],

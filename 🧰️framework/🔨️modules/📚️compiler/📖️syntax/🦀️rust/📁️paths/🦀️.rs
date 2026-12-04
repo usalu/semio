@@ -37,6 +37,20 @@ impl std::error::Error for RustPathRootError {}
 
 use super::tokens::{Kind, tokens, string_value, token_pairs};
 
+/// 🧭️ Joins portable slash-separated source paths without filesystem access.
+pub fn relative_join(base:&str,part:&str)->String {
+    let joined=format!("{base}/{part}");
+    let mut parts=Vec::new();
+    for item in joined.split('/') {
+        match item {
+            ""|"."=>{},
+            ".." if parts.last().is_some_and(|&last|last!="..")=>{parts.pop();}
+            _=>parts.push(item),
+        }
+    }
+    if parts.is_empty(){".".into()}else{parts.join("/")}
+}
+
 fn qualified_call(call: &str) -> bool {
     matches!(call, "std::path::Path::new" | "std::path::PathBuf::from" | "std::fs::File::open" | "std::fs::File::create")
         || call.strip_prefix("std::fs::").is_some_and(|name| matches!(name, "read" | "read_to_string" | "read_dir" | "write" | "metadata" | "symlink_metadata" | "canonicalize" | "create_dir" | "create_dir_all" | "remove_file" | "remove_dir" | "remove_dir_all"))
@@ -74,6 +88,3 @@ pub fn inspect_rust_path_literals(source: &str, roots: &[&str]) -> Result<Vec<Ru
     Ok(output)
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

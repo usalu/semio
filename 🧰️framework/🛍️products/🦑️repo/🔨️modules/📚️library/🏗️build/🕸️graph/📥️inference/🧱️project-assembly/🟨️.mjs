@@ -1,3 +1,4 @@
+import{projectSourcePathV1}from"../../../📥️inputs/💾️storage/🟨️.mjs";
 import{selectPackageManagerV1,packageManagerSourceFilesV1 as managerSourceFilesV1}from"../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
 import { selectGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { createBoundedCacheV1 } from "../../../🧊️bounded/🟨️.mjs";
@@ -277,7 +278,7 @@ export function wire(registry) {
 export async function nativeSourceWatchPlanV1(root, workspaceRoot) {
   await libraryBootstrap;
   const roots = nativeDependencyRoots(root, workspaceRoot), includes = new Set(), excludes = new Set(), files = new Set();
-  const taxonomyPath = join(workspaceRoot, buildPath(relative(workspaceRoot, join(LIBRARY_ROOT, "🔣️taxonomy.json"))));
+  const taxonomyPath = join(workspaceRoot, buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "🔣️taxonomy.json")))));
   const contracts = existsSync(taxonomyPath) ? readTaxonomyProjectionV1(taxonomyPath).generatorContracts : {};
   for (const nativeRoot of roots) {
     const manifest = readToml(join(workspaceRoot, nativeRoot, "Cargo.toml"));
@@ -325,7 +326,7 @@ export async function declaredSourceInputs(json,workspaceRoot,context={},inputNa
     if(Object.hasOwn(json.namedInputs??{},name))throw Error(`Duplicate source input group ${name}`);
     if(typeof path!=="string"||isAbsolute(path)||path.split(/[\\/]/).includes(".."))throw Error(`Invalid source input contract path ${path}`);
     const contractPath=resolve(workspaceRoot,path),contract=loaded.readSourceInputContract(contractPath),sources=await loaded.relativeSourceInputsAsyncV1(contract,workspaceRoot,()=>yieldInferenceV1(context,"build:source-contracts",0));
-    groups[name]=[...new Set([contractPath,join(LIBRARY_ROOT,SOURCE_INPUT_MODULE),join(LIBRARY_ROOT,"🕸️dependencies/🟦️typescript/🔣️schema.json"),...sources.files])].map(file=>`{workspaceRoot}/${buildPath(relative(workspaceRoot,file))}`).concat([{externalDependencies:sources.externalDependencies}]);
+    groups[name]=[...new Set([contractPath,join(LIBRARY_ROOT,SOURCE_INPUT_MODULE),join(LIBRARY_ROOT,"🕸️dependencies/🟦️typescript/🔣️schema.json"),...sources.files])].map(file=>`{workspaceRoot}/${buildPath(relative(workspaceRoot,projectSourcePathV1(file)))}`).concat([{externalDependencies:sources.externalDependencies}]);
   }
   return groups;
 }
@@ -410,7 +411,7 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     if(nativePolicyTarget){
       const command=policy.options?.command;
       if(typeof command!=="string"||!command.startsWith("repo "))throw Error(`Cargo owner test requires one script command: ${json.name}:${name}`);
-      const driver=buildPath(relative(workspaceRoot,join(LIBRARY_ROOT,"⚡️caching/🦀️cargo/📜️script.ts")));
+      const driver=buildPath(relative(workspaceRoot,projectSourcePathV1(join(LIBRARY_ROOT,"⚡️caching/🦀️cargo/📜️script.ts"))));
       const ownerCwd=policy.options?.cwd??root;
       const boundCommand=bindBuildCommandV1(command,workspaceRoot,ownerCwd,root,[]).command;
       policy.executor="repo:script";
@@ -426,7 +427,7 @@ export async function projectWithDefaults(json, root, projectDir, workspaceRoot,
     if (execution !== "source" && !orchestrator && !/ native owner-command /u.test(policy.options?.command??"") && await closures.targetClosureSome({...policy,configurations:undefined}, root, ["/🏃️process/🧪️testing/🧪️vitest/","/🏃️process/📋️context/"])) {
       const command=policy.options?.command,ownerCwd=policy.options?.cwd??root;
       if(typeof command!=="string"||!command.startsWith("repo "))throw Error(`Process owner requires one script command: ${json.name}:${name}`);
-      const driver=buildPath(relative(workspaceRoot,join(LIBRARY_ROOT,"🏃️process/🧭️routing/📥️owner-command/📜️script.ts")));
+      const driver=buildPath(relative(workspaceRoot,projectSourcePathV1(join(LIBRARY_ROOT,"🏃️process/🧭️routing/📥️owner-command/📜️script.ts"))));
       const bound=command.replace(/^repo\s+("[^"\n]+"|'[^'\n]+'|[^\s]+)/u,(_,source)=>`repo ${JSON.stringify(buildPath(resolve(workspaceRoot,ownerCwd,source.replace(/^["']|["']$/g,""))))}`);
       policy.executor="repo:script";
       policy.options={...policy.options,ownerArguments:true,cwd:".",command:`repo ${JSON.stringify(driver)} owner-command --cwd ${JSON.stringify(ownerCwd)} -- ${bound}`};

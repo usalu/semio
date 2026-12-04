@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-replication-retained-diagnostic"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "framework"
+id = "replication-retained-diagnostic"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-replication-retained-field = { path = "../../../🪡️field/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-replication-mutation-messages = { path = "../../../../📨️messages/📦️packages/🦀️rust" }
+semio-framework-diagnostic = { path = "../../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }

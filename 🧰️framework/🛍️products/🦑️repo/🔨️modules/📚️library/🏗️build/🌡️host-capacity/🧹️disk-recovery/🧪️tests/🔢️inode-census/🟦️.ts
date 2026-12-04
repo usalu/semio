@@ -1,9 +1,10 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
-import {diskTextV1,inodeCensusV1,sweepDiskV1} from "../../🟦️.ts";
+import {DISK_WRITERS_V1,diskTextV1,inodeCensusV1,sweepDiskV1} from "../../🟦️.ts";
 
 const tree=():string=>{
  const root=mkdtempSync(join(tmpdir(),"semio-census-"));
@@ -37,4 +38,24 @@ test("an inode sweep that cannot free enough names the holders in both languages
   expect(lines).toContain(expected);
   expect(expected).toContain("Inode-Halter");
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("targeted inode recovery stops before the next collector once enough inodes are measured",async()=>{
+ const needed=100_000,rows=DISK_WRITERS_V1.filter(row=>row.inodeRank!==undefined).sort((a,b)=>a.inodeRank!-b.inodeRank!).slice(0,3);
+ const db=new Database(":memory:");
+ try{
+  const model=db.query<{stop:number|null},[string,number]>("select min(cast(key as integer)) as stop from json_each(?1) where value >= ?2");
+  for(const observations of [[137_665,137_665,137_665,137_665],[4_543,40_000,137_665,137_665],[4_543,39_000,null,39_000]]){
+   const called:string[]=[];
+   const writers=rows.map(row=>({row,root:"volume",measure:()=>0,collect:async()=>{called.push(row.id);return 1_000_000;} }));
+   const result=await sweepDiskV1({
+    facts:()=>({partition:"volume",totalBytes:100,freeBytes:50}),needBytes:0,scarce:"inodes",
+    inodeTarget:{needed,free:()=>observations[called.length]??null},writers,language:"en",
+   });
+   const firstEnough=model.get(JSON.stringify(observations),needed)!.stop;
+   expect(called).toEqual(rows.slice(0,firstEnough??rows.length).map(row=>row.id));
+   expect(result.verdict).toBe(firstEnough===null?"refuse":"admit");
+  }
+ }finally{db.close();}
 });

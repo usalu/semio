@@ -9,5 +9,6 @@
     {"name":"host-eeeeeeeeeeee.json","startedAt":700,"busy":2,"pid":5,"alive":true},
     {"name":"notes.json","startedAt":600,"busy":9,"pid":6,"alive":true}
   ],
-  "expectedPid": 5
+  "expectedPid": 5,
+  "waitDecisions": [{"kind":"predecessor","observed":false},{"kind":"warden-held","observed":false}]
 }

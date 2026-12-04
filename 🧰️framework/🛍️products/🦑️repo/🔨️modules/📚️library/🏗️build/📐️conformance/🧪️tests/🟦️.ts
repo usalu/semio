@@ -7,13 +7,13 @@ import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {testScratchRootV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
+import {createTestScratchDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import scenarios from "../📋️scenarios/🔣️.json" with {type:"json"};
 import {buildBackendIdsV1,buildBackendRowV1,buildBackendDriverUrlV1} from "../../🔌️backends/🟦️.ts";
 import catalog from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {conformanceArgumentsV1,conformanceOptionNamesV1,conformanceRequestV1,renderConformanceListV1} from "../⌨️command/🟦️.ts";
+import {conformanceArgumentsV1,conformanceOptionNamesV1,conformanceRequestV1,renderConformanceListV1,renderConformancePlanV1} from "../⌨️command/🟦️.ts";
 import {conformanceClosureV1,conformanceConcurrencyV1,conformanceEvaluateRunV1,conformanceIssuesV1,conformanceMarkersV1,conformanceReferenceOutputsV1,conformanceReportV1,conformanceSpecV1,conformanceTaskIdsV1,conformanceVerdictV1,renderConformanceReportV1,type ConformanceMarkerV1,type ConformanceSetV1} from "../🟦️.ts";
 import {runConformanceV1,type ConformanceDriverV1,type ConformanceHostV1,type ConformanceSessionV1} from "../🏃️runner/🟦️.ts";
 import {stubOutputsV1} from "../🎭️stub/🟦️.ts";
@@ -24,9 +24,24 @@ import {startRemoteCacheServerV1} from "../../🌐️remote-cache/🖥️server/
 const set=scenarios as unknown as ConformanceSetV1,oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),stubFile=join(import.meta.dir,"../🎭️stub/🟦️.ts");
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),define=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
 const python=(input:unknown):any=>{const run=spawnSync(testPythonV1()??"python3",["-I",oracle],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:64*1024*1024});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
-const spec=conformanceSpecV1(set.workspace,join(testScratchRootV1("backend-conformance-spec"),"markers.log")),sources=Object.keys(set.workspace.files),files=set.workspace.files as Record<string,string>;
-const scratchRoot=testScratchRootV1("backend-conformance");
+const scratchRoot=createTestScratchDirectoryV1("backend-conformance");
+const spec=conformanceSpecV1(set.workspace,join(scratchRoot,"markers.log")),sources=Object.keys(set.workspace.files),files=set.workspace.files as Record<string,string>;
 const marker=(kind:ConformanceMarkerV1["kind"],task:string,at:number):ConformanceMarkerV1=>({kind,task,at});
+
+test("structured list and plan satisfy the public schemas in both languages",()=>{
+ const list=define("ScenarioListing"),plan=define("PlannedPairs");
+ for(const language of ["en","de"] as const){
+  const listing=JSON.parse(renderConformanceListV1(set,language,"json"));
+  expect(list(listing)).toBe(true);
+  expect(listing.map((row:{title:string})=>row.title)).toEqual(set.scenarios.map(row=>row.title[language]));
+ }
+ const pairs=JSON.parse(renderConformancePlanV1(["semio","nx"],["cache-restore","plan-closure"],"json"));
+ expect(plan(pairs)).toBe(true);
+ expect(pairs.map((row:{backend:string;scenario:string})=>[row.backend,row.scenario])).toEqual([
+  ["semio","cache-restore"],["semio","plan-closure"],["nx","cache-restore"],["nx","plan-closure"],
+ ]);
+ expect(JSON.parse(renderConformancePlanV1([],["plan-closure"],"json"))).toEqual([]);
+});
 
 test("the schema is valid and validates the scenario set and every shape the way the repository validator does",()=>{
  expect(ajv.validateSchema(schema)).toBe(true);

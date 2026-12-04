@@ -1,0 +1,6 @@
+{
+  "owner": "@semio-tech/repo-cli-go:build",
+  "entry": "@semio-tech/repo-client:build",
+  "generate": "@semio-tech/repo-client:generate-entity-kinds",
+  "output": "{workspaceRoot}/.🧬semio/🦑️repo/⚡️cache/🗃️bin/{options.env.SEMIO_BUILD_MODE}/repo.go"
+}

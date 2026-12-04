@@ -1,0 +1,32 @@
+[
+  {
+    "name": "matching",
+    "tamper": "none",
+    "accepted": true
+  },
+  {
+    "name": "snapshot",
+    "tamper": "snapshot",
+    "accepted": false
+  },
+  {
+    "name": "component",
+    "tamper": "component",
+    "accepted": false
+  },
+  {
+    "name": "witness",
+    "tamper": "witness",
+    "accepted": false
+  },
+  {
+    "name": "wrong-digest",
+    "tamper": "digest",
+    "accepted": false
+  },
+  {
+    "name": "cargo-failure",
+    "tamper": "cargo-failure",
+    "accepted": false
+  }
+]

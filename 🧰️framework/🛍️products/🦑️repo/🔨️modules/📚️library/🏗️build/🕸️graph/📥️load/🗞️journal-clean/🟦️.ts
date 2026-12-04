@@ -27,13 +27,14 @@ export type JournalCleanPortsV1=Readonly<{
   insensitive?:boolean;timeoutMilliseconds?:number;signal?:AbortSignal;
 }>;
 export type JournalCleanV1=Readonly<{
+  hasExactCursor:boolean;
   clean:(row:JournalRowV1)=>boolean;
   seal:(memo:string,rows?:JournalRowsV1)=>Promise<void>;
   counts:()=>Readonly<{skipped:number;checked:number;changed:number}|{skipped:number;checked:number;changed:undefined}>;
 }>;
 
 const PATH_KINDS_V1:ReadonlySet<string>=new Set(["file","exists","stat","lstat","fileExists","directoryExists","readdir","readdirNames"]);
-const NONE_V1:JournalCleanV1=Object.freeze({clean:()=>false,seal:async()=>undefined,counts:()=>({skipped:0,checked:0,changed:undefined})});
+const NONE_V1:JournalCleanV1=Object.freeze({hasExactCursor:false,clean:()=>false,seal:async()=>undefined,counts:()=>({skipped:0,checked:0,changed:undefined})});
 const strings=(value:unknown):value is string[]=>Array.isArray(value)&&value.every(item=>typeof item==="string");
 const linkStateOf=(value:unknown):LinkStateV1|undefined=>{
   if(typeof value!=="object"||value===null)return undefined;
@@ -128,7 +129,7 @@ export async function journalCleanRowsV1(ports:JournalCleanPortsV1,memo:string|u
     try{await links.among(candidatesOf(sealRows).flatMap(candidate=>candidate.relatives));}catch{return;}
     ports.write({version:1,memo:sealed,epoch:cursor.epoch,seq:cursor.seq,links:links.state()});
   };
-  if(answer===undefined)return Object.freeze({clean:()=>false,seal,counts:()=>state});
+  if(answer===undefined)return Object.freeze({hasExactCursor:true,clean:()=>false,seal,counts:()=>state});
   state.changed=answer.rows.length;
   const candidates=candidatesOf(rows),everyPath=candidates.flatMap(candidate=>candidate.relatives),linked=await links.among(everyPath),kept=provenUnchangedV1(everyPath,answer.rows as never,excluded,insensitive,linked);
   const eligible=new Map<string,number>();
@@ -141,7 +142,7 @@ export async function journalCleanRowsV1(ports:JournalCleanPortsV1,memo:string|u
     if(own!==row&&JSON.stringify(own?.fact)!==JSON.stringify(row.fact))return false;
     state.skipped++;return true;
   };
-  return Object.freeze({clean,seal,counts:()=>state});
+  return Object.freeze({hasExactCursor:true,clean,seal,counts:()=>state});
 }
 
 /** 🧾️ The membership records a hash may reuse: `cached` answers the record of an entry the journal vouches for (no probe), `learn` keeps a probed record, `done` stores every kept record with the cursor taken before the first probe. */

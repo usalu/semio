@@ -1,0 +1,26 @@
+[
+  {
+    "id": "single-clean",
+    "tokens": 1,
+    "surplus": 0,
+    "replace": false
+  },
+  {
+    "id": "single-surplus",
+    "tokens": 1,
+    "surplus": 2,
+    "replace": true
+  },
+  {
+    "id": "two-clean",
+    "tokens": 2,
+    "surplus": 0,
+    "replace": false
+  },
+  {
+    "id": "two-surplus",
+    "tokens": 2,
+    "surplus": 2,
+    "replace": true
+  }
+]

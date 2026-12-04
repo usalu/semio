@@ -3,11 +3,9 @@ package tickets
 import (
 	context "context"
 	fmt "fmt"
-	fs "io/fs"
 	os "os"
 	filepath "path/filepath"
 	strconv "strconv"
-	strings "strings"
 
 	codebase "github.com/usalu/semio/repo/codebase"
 	model "github.com/usalu/semio/repo/model"
@@ -63,244 +61,43 @@ func StreamInteractions(ctx context.Context, out chan<- model.InteractionResourc
 // ▪️ListTickets MUST return all available tickets entries.
 // 📋️ListTickets returns a list of tickets entries.
 func ListTickets(year, month, day *int) ([]model.Ticket, error) {
-	ticketsDir := GetTicketsDir()
-	if !workspace.FileExists(ticketsDir) {
-		return nil, nil
+	found, err := queryTicketService().List(year, month, day)
+	if err != nil || found == nil {
+		return nil, err
 	}
-	var tickets []model.Ticket
-	var years []string
-	if year != nil {
-		years = []string{model.FormatYearDir(*year)}
-	} else {
-		entries, err := os.ReadDir(ticketsDir)
-		if err != nil {
-			return nil, err
-		}
-		for _, e := range entries {
-			if e.IsDir() {
-				years = append(years, e.Name())
-			}
-		}
-	}
-	for _, y := range years {
-		yearPath := filepath.Join(ticketsDir, y)
-		if !workspace.FileExists(yearPath) {
-			continue
-		}
-		var months []string
-		if month != nil {
-			months = []string{model.FormatMonthDir(*month)}
-		} else {
-			entries, err := os.ReadDir(yearPath)
-			if err != nil {
-				continue
-			}
-			for _, e := range entries {
-				if e.IsDir() {
-					months = append(months, e.Name())
-				}
-			}
-		}
-		for _, m := range months {
-			monthPath := filepath.Join(yearPath, m)
-			if !workspace.FileExists(monthPath) {
-				continue
-			}
-			var days []string
-			if day != nil {
-				days = []string{model.FormatDayDir(*day)}
-			} else {
-				entries, err := os.ReadDir(monthPath)
-				if err != nil {
-					continue
-				}
-				for _, e := range entries {
-					if e.IsDir() {
-						days = append(days, e.Name())
-					}
-				}
-			}
-			for _, d := range days {
-				dayPath := filepath.Join(monthPath, d)
-				if !workspace.FileExists(dayPath) {
-					continue
-				}
-				yearInt, yearErr := workspace.ParseDatedDir(y, model.EmojiYear)
-				monthInt, monthErr := workspace.ParseDatedDir(m, model.EmojiMonth)
-				dayInt, dayErr := workspace.ParseDatedDir(d, model.EmojiDay)
-				if yearErr != nil || monthErr != nil || dayErr != nil {
-					continue
-				}
-				filepath.WalkDir(dayPath, func(path string, dEntry fs.DirEntry, err error) error {
-					if err != nil {
-						return nil
-					}
-					if !dEntry.IsDir() {
-						return nil
-					}
-					name := dEntry.Name()
-					if strings.HasPrefix(name, ".") || name == "node_modules" || name == "dist" || name == "build" || name == "target" || name == "__pycache__" {
-						return filepath.SkipDir
-					}
-					if path == dayPath {
-						return nil
-					}
-					ticketFilePath := filepath.Join(path, "🎫️ticket.json")
-					if !workspace.FileExists(ticketFilePath) {
-						return nil
-					}
-					rel, relErr := filepath.Rel(dayPath, path)
-					if relErr != nil {
-						return filepath.SkipDir
-					}
-					slug := filepath.ToSlash(rel)
-					ticket, readErr := ReadTicket(yearInt, monthInt, dayInt, slug)
-					if readErr == nil {
-						tickets = append(tickets, *ticket)
-					}
-					return filepath.SkipDir
-				})
-			}
-		}
+	tickets := make([]model.Ticket, 0, len(found))
+	for _, ticket := range found {
+		tickets = append(tickets, *ticket)
 	}
 	return tickets, nil
 }
 
-// 📍️StreamTickets MUST invoke the callback for each matching tickets entry.
-// ⚡️StreamTickets streams tickets entries through the callback.
+func queryTicketService() *TicketService {
+	return NewTicketService(NewTicketLayout(workspace.GetRepoMetaDir()), NewFileTicketStore(), NullIssueTracker{}, SystemTicketClock{}, CoordinatorEventSink{})
+}
+
+// ⚡️StreamTickets streams matching tickets under the same visibility rules as dated lookup.
 func StreamTickets(ctx context.Context, year, month, day *int, out chan<- model.Ticket, opts ...model.StreamOptions) error {
 	defer close(out)
-
 	var options model.StreamOptions
 	if len(opts) > 0 {
 		options = opts[0]
 	}
-
-	ticketsDir := GetTicketsDir()
-	if !workspace.FileExists(ticketsDir) {
-		return nil
-	}
-	var years []string
-	if year != nil {
-		years = []string{model.FormatYearDir(*year)}
-	} else {
-		entries, err := os.ReadDir(ticketsDir)
-		if err != nil {
-			return err
+	queryTicketService().VisitPage(year, month, day, nil, func() bool { return ctx.Err() == nil }, func(ticket *model.Ticket) bool {
+		if !model.MatchesFilter(ticket.GetID(), options) && !model.MatchesFilter(ticket.Slug, options) && !model.MatchesFilter(ticket.Title, options) {
+			return true
 		}
-		for _, e := range entries {
-			if e.IsDir() {
-				years = append(years, e.Name())
-			}
+		if !model.MatchesQuery(ticket.GetID()+" "+ticket.Slug+" "+ticket.Title+" "+ticket.Description+" "+string(ticket.Status), options) || !ticketMatchesKinds(ticket, options) {
+			return true
 		}
-	}
-
-	for _, y := range years {
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
-		default:
+			return false
+		case out <- *ticket:
+			return true
 		}
-
-		yearPath := filepath.Join(ticketsDir, y)
-		if !workspace.FileExists(yearPath) {
-			continue
-		}
-		var months []string
-		if month != nil {
-			months = []string{model.FormatMonthDir(*month)}
-		} else {
-			entries, err := os.ReadDir(yearPath)
-			if err != nil {
-				continue
-			}
-			for _, e := range entries {
-				if e.IsDir() {
-					months = append(months, e.Name())
-				}
-			}
-		}
-		for _, m := range months {
-			monthPath := filepath.Join(yearPath, m)
-			if !workspace.FileExists(monthPath) {
-				continue
-			}
-			var days []string
-			if day != nil {
-				days = []string{model.FormatDayDir(*day)}
-			} else {
-				entries, err := os.ReadDir(monthPath)
-				if err != nil {
-					continue
-				}
-				for _, e := range entries {
-					if e.IsDir() {
-						days = append(days, e.Name())
-					}
-				}
-			}
-			for _, d := range days {
-				dayPath := filepath.Join(monthPath, d)
-				if !workspace.FileExists(dayPath) {
-					continue
-				}
-				yearInt, yearErr := workspace.ParseDatedDir(y, model.EmojiYear)
-				monthInt, monthErr := workspace.ParseDatedDir(m, model.EmojiMonth)
-				dayInt, dayErr := workspace.ParseDatedDir(d, model.EmojiDay)
-				if yearErr != nil || monthErr != nil || dayErr != nil {
-					continue
-				}
-				walkErr := filepath.WalkDir(dayPath, func(path string, dEntry fs.DirEntry, err error) error {
-					if err != nil {
-						return nil
-					}
-					select {
-					case <-ctx.Done():
-						return ctx.Err()
-					default:
-					}
-					if !dEntry.IsDir() {
-						return nil
-					}
-					name := dEntry.Name()
-					if strings.HasPrefix(name, ".") || name == "node_modules" || name == "dist" || name == "build" || name == "target" || name == "__pycache__" {
-						return filepath.SkipDir
-					}
-					if path == dayPath {
-						return nil
-					}
-					ticketFilePath := filepath.Join(path, "🎫️ticket.json")
-					if !workspace.FileExists(ticketFilePath) {
-						return nil
-					}
-					rel, relErr := filepath.Rel(dayPath, path)
-					if relErr != nil {
-						return filepath.SkipDir
-					}
-					slug := filepath.ToSlash(rel)
-					ticket, readErr := ReadTicket(yearInt, monthInt, dayInt, slug)
-					if readErr != nil {
-						return filepath.SkipDir
-					}
-					if !model.MatchesFilter(ticket.GetID(), options) && !model.MatchesFilter(ticket.Slug, options) && !model.MatchesFilter(ticket.Title, options) {
-						return filepath.SkipDir
-					}
-					if !model.MatchesQuery(ticket.GetID()+" "+ticket.Slug+" "+ticket.Title+" "+ticket.Description+" "+string(ticket.Status), options) {
-						return filepath.SkipDir
-					}
-					if !ticketMatchesKinds(ticket, options) {
-						return filepath.SkipDir
-					}
-					out <- *ticket
-					return filepath.SkipDir
-				})
-				if walkErr != nil {
-					return walkErr
-				}
-			}
-		}
-	}
-	return nil
+	})
+	return ctx.Err()
 }
 
 // ▫️ticketMatchesKinds holds the data fields for a ticketMatchesKinds record.

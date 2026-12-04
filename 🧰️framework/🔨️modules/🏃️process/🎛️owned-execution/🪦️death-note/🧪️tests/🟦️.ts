@@ -94,6 +94,8 @@ test("a death the host warden caused names the warden, the alarm id, the reason 
  try{
   writeFileSync(file,[alarm(7,now-5000),alarm(8,now-4000),alarm(9,now-3000,"report")].join("\n")+"\n");
   const kill=wardenKillSenderV1(7,file,now);
+  expect(wardenKillSenderV1(7,file,now,now)).toBeUndefined();
+  expect(wardenKillSenderV1(7,file,now-10_000)).toBeUndefined();
   expect(kill).toMatchObject({alarm:`7.abcd1234@${now-5000}`,action:"cancel",reason:"danger",trigger:"compressed"});
   const [en,de]=ownedDeathNoteV1({label:"x",pid:7,signal:"SIGKILL",status:null,stderrTail:"x",warden:kill!}).split("\n");
   expect(en).toContain("host memory warden");expect(en).toContain("alarm 7.abcd1234@");expect(en).toContain("trigger compressed");expect(en).toContain("compressed memory");expect(en).not.toContain("nobody here stopped it");

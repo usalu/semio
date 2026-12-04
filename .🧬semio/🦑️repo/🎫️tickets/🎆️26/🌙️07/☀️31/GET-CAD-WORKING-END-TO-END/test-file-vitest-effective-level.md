@@ -1,0 +1,5 @@
+# Test-File Vitest Effective Level
+
+The Vitest test-file owner previously computed its policy from the incoming environment before applying its long-level default to the child. An absent level therefore produced a 15-second fundamental policy for a child labeled long. The owner now selects one effective level before building the policy: valid explicit levels remain selected; absent, undefined and invalid selections use long. The final owner-tool environment can contain the parent process environment, so the selected level and incoming issued budget are restored after that merge. The surrounding Script invocation and its outer caps are unchanged.
+
+The focused schema-first vectors were validated by Ajv and checked against SQLite for level selection. Seven cases cover absent and undefined values, explicit levels, invalid input and a 300-second issued budget; they also simulate conflicting ambient level and budget. The focused Bun test passed 50 assertions, the existing Vitest policy test passed 16 assertions, and the changed files parsed. The current renderer test was neither restarted nor signaled.

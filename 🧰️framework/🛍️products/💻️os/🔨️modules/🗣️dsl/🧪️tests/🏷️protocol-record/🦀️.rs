@@ -12,6 +12,22 @@ enum TaggedMutation {
 
 const SET_CATEGORY: u8 = protocol_record::tag_u8(PROTOCOL, "set-category");
 
+const TAGGED_VARIANTS: &[(&str, fn() -> semio_framework_dsl_record::BorrowedRecordSpec)] =
+    <TaggedMutation as semio_framework_dsl_record::BorrowedDslVariants>::VARIANTS;
+const TAGS: [u64; TAGGED_VARIANTS.len()] = protocol_record::variant_tags(PROTOCOL, TAGGED_VARIANTS);
+
+#[test]
+fn variant_tag_table_matches_authored_wide_tags_and_rejects_ambiguous_protocols() {
+    assert_eq!(TAGS, [7, 300, 0]);
+    for invalid in [
+        "record set-category tag=7\nrecord set-airtightness tag=7\nrecord reset tag=0",
+        "record set-category tag=7\nrecord set-category tag=8\nrecord set-airtightness tag=300\nrecord reset tag=0",
+        "record set-category tag=7\nrecord reset tag=0",
+    ] {
+        assert!(std::panic::catch_unwind(|| protocol_record::variant_tags::<3>(invalid, TAGGED_VARIANTS)).is_err());
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn scanner_agrees_with_the_dialect_parser() {
     let parsed = parse_protocol(PROTOCOL).expect("protocol parses");

@@ -1,0 +1,85 @@
+{
+ "packages": [
+  {
+   "pluginId": "stdio",
+   "dependencies": []
+  },
+  {
+   "pluginId": "stdio-text",
+   "dependencies": [
+    "stdio"
+   ]
+  },
+  {
+   "pluginId": "gis",
+   "dependencies": []
+  },
+  {
+   "pluginId": "note",
+   "dependencies": [
+    "gis"
+   ]
+  },
+  {
+   "pluginId": "space",
+   "dependencies": [
+    "note",
+    "stdio"
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "leaf-edit",
+   "changed": [
+    "stdio-text"
+   ],
+   "rebuilt": [
+    "stdio-text"
+   ]
+  },
+  {
+   "name": "root-edit",
+   "changed": [
+    "gis"
+   ],
+   "rebuilt": [
+    "gis",
+    "note",
+    "space"
+   ]
+  },
+  {
+   "name": "shared-dependency-edit",
+   "changed": [
+    "stdio"
+   ],
+   "rebuilt": [
+    "stdio",
+    "stdio-text",
+    "space"
+   ]
+  },
+  {
+   "name": "two-edits",
+   "changed": [
+    "stdio-text",
+    "note"
+   ],
+   "rebuilt": [
+    "stdio-text",
+    "note",
+    "space"
+   ]
+  },
+  {
+   "name": "no-edit",
+   "changed": [],
+   "rebuilt": []
+  }
+ ],
+ "crashAfter": [
+  "stdio",
+  "stdio-text"
+ ]
+}

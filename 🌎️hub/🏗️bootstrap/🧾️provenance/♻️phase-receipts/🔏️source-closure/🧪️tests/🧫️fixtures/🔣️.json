@@ -1,0 +1,149 @@
+[
+ {
+  "name": "gis",
+  "manifest": "plugins/gis/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "b502ddbbccb7476e7f1bd3bbd234788aff45f8aeee0512b328135719cf1c0fdf"
+ },
+ {
+  "name": "stdio",
+  "manifest": "plugins/stdio/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "78731456f42a762de33eec4692d11bf7dd5358bf217a27f20882d080493732f0"
+ },
+ {
+  "name": "gis-core-edit",
+  "manifest": "plugins/gis/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core2\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "f9e6e8fbdf6ac5ad517170948616d1d13e0656a00862d48e5209a38dbd807210"
+ },
+ {
+  "name": "stdio-core-edit",
+  "manifest": "plugins/stdio/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core2\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "78731456f42a762de33eec4692d11bf7dd5358bf217a27f20882d080493732f0"
+ },
+ {
+  "name": "gis-other-edit",
+  "manifest": "plugins/gis/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other2\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "b502ddbbccb7476e7f1bd3bbd234788aff45f8aeee0512b328135719cf1c0fdf"
+ },
+ {
+  "name": "gis-lock-edit",
+  "manifest": "plugins/gis/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-2\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "ignored\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "aeb17a9538a3af94304c504b79a20f5fb4f320fc40dcc10762515d3e07188d7b"
+ },
+ {
+  "name": "gis-target-edit",
+  "manifest": "plugins/gis/Cargo.toml",
+  "tree": {
+   "Cargo.toml": "[workspace]\nmembers = []\n[workspace.dependencies]\nsemio-core = { path = \"core\" }\nsemio-other = { path = \"other\" }\n",
+   "Cargo.lock": "lock-1\n",
+   "plugins/gis/Cargo.toml": "[dependencies]\nsemio-core = { workspace = true }\nlocal = { path = \"../local\" }\n",
+   "plugins/gis/src/lib.rs": "gis\n",
+   "plugins/gis/target/junk.rs": "changed\n",
+   "plugins/local/Cargo.toml": "[dependencies]\n",
+   "plugins/local/src/lib.rs": "local\n",
+   "plugins/stdio/Cargo.toml": "[dependencies]\n",
+   "plugins/stdio/src/lib.rs": "stdio\n",
+   "core/Cargo.toml": "[dependencies]\n",
+   "core/src/lib.rs": "core\n",
+   "other/Cargo.toml": "[dependencies]\n",
+   "other/src/lib.rs": "other\n"
+  },
+  "lockfile": "Cargo.lock",
+  "digest": "b502ddbbccb7476e7f1bd3bbd234788aff45f8aeee0512b328135719cf1c0fdf"
+ }
+]

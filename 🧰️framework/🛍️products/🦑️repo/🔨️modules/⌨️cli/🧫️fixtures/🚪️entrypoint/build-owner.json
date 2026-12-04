@@ -1,0 +1,89 @@
+[
+  {
+    "args": [
+      "doctor",
+      "--build-routes"
+    ],
+    "owner": "doctor"
+  },
+  {
+    "args": [
+      "--lang",
+      "de",
+      "--workers=on",
+      "claim",
+      "list"
+    ],
+    "owner": "claim"
+  },
+  {
+    "args": [
+      "build",
+      "--tool",
+      "semio",
+      "fleet",
+      "status"
+    ],
+    "owner": "fleet"
+  },
+  {
+    "args": [
+      "exec",
+      "--",
+      "fleet",
+      "status"
+    ],
+    "owner": "exec"
+  },
+  {
+    "args": [
+      "--lang",
+      "fleet"
+    ],
+    "owner": "none"
+  },
+  {
+    "args": [
+      "--",
+      "claim"
+    ],
+    "owner": "none"
+  },
+  {
+    "args": [
+      "--lang=en",
+      "service",
+      "host",
+      "status"
+    ],
+    "owner": "service"
+  },
+  {
+    "args": [
+      "run",
+      "tool:task",
+      "--",
+      "scheduler"
+    ],
+    "owner": "run"
+  },
+  {
+    "args": [
+      "--lang=de",
+      "tools",
+      "list",
+      "--json"
+    ],
+    "owner": "tools"
+  },
+  {
+    "args": [
+      "--workers",
+      "on",
+      "tools",
+      "list",
+      "--json"
+    ],
+    "owner": "tools"
+  }
+]

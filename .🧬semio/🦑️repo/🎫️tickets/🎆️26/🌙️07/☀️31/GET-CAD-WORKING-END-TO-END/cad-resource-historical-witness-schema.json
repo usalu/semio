@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot",
+    "logSha256",
+    "trackedSources"
+  ],
+  "properties": {
+    "snapshot": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{12}$"
+    },
+    "logSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "trackedSources": {
+      "type": "object",
+      "minProperties": 2,
+      "maxProperties": 2,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  }
+}

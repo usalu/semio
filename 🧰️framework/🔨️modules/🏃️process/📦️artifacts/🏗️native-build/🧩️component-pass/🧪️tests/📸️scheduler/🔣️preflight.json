@@ -1,0 +1,1 @@
+[{"initial":"same","later":"same","emitter":1,"admitted":true},{"initial":"different","later":"same","emitter":0,"admitted":false},{"initial":"same","later":"different","emitter":1,"admitted":false}]

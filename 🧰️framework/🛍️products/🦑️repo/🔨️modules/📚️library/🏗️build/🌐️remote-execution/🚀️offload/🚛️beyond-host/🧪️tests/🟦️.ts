@@ -2,7 +2,7 @@
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
 import {OFFLOAD_POLICY_V1,offloadTextV1} from "../../📐️policy/🟦️.ts";
-import {awaitBeyondHostV1,type BeyondHostAttemptV1} from "../🟦️.ts";
+import {awaitBeyondHostV1,expectedLocalWaitMillisecondsV1,type BeyondHostAttemptV1} from "../🟦️.ts";
 import cases from "./🔣️.json";
 
 type Row=Readonly<{kind:"done"}>|Readonly<{kind:"local";reason:never;detail:string}>;
@@ -10,7 +10,7 @@ const clock=()=>{let at=0;return{now:()=>at,sleep:async(milliseconds:number)=>{a
 const local=(reason:string,detail=""):Row=>({kind:"local",reason:reason as never,detail});
 
 test("the declared claim deadline is seconds, never an hour, with a progress line well inside it",()=>{
- expect(OFFLOAD_POLICY_V1.beyondHost).toEqual({claimMilliseconds:20000,progressMilliseconds:5000,retryMilliseconds:2000});
+ expect(OFFLOAD_POLICY_V1.beyondHost).toEqual({claimMilliseconds:20000,claimMaximumMilliseconds:1800000,localDrainMilliseconds:600000,progressMilliseconds:5000,retryMilliseconds:2000});
  expect(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds).toBeLessThanOrEqual(60000);
 });
 
@@ -70,15 +70,41 @@ test("progress is reported while an attempt waits in the queue, every progress i
  expect(offloadTextV1("en","beyondHost.fallback",{crate:"c",reason:"r",seconds:20})).toContain("compiles here alone");
 });
 
+test("a worker that is known to exist but busy is waited for as long as the unit would wait here for its memory, never longer than the maximum, and a unit that can run here at once falls back after the plain claim",async()=>{
+ const time=clock();let tries=0;const lines:string[]=[];
+ const answer=await awaitBeyondHostV1<Row>({crate:"semio_hub_note_component",now:time.now,sleep:time.sleep,localWaitMilliseconds:()=>600000,attempt:async remaining=>{tries++;time.advance(remaining);return local("queue-timeout","unclaimed");},queue:async()=>({queued:1,holders:["g1-m15","g1-m10"]}),report:text=>lines.push(text)});
+ expect(answer).toMatchObject({kind:"local",reason:"beyond-host-local"});
+ expect(time.now()).toBeGreaterThan(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds);
+ expect(time.now()).toBeLessThanOrEqual(600000+OFFLOAD_POLICY_V1.beyondHost.retryMilliseconds);
+ expect(tries).toBeGreaterThanOrEqual(2);
+ const quick=clock();let first=0;
+ const plain=await awaitBeyondHostV1<Row>({crate:"c",now:quick.now,sleep:quick.sleep,localWaitMilliseconds:()=>0,attempt:async remaining=>{first++;quick.advance(remaining);return local("queue-timeout","unclaimed");},queue:async()=>undefined,report:()=>undefined});
+ expect(plain).toMatchObject({reason:"beyond-host-local"});expect(first).toBe(1);expect(quick.now()).toBe(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds);
+});
+
+test("the texts say whether the unit is larger than this machine or only above its per-unit budget and then never claim that the machine lacks the memory, in both languages",async()=>{
+ for(const budget of [false,true]){
+  const time=clock();const lines:string[]=[];
+  await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,budget,claimMilliseconds:4000,retryMilliseconds:2000,attempt:async()=>local("infrastructure"),queue:async()=>undefined,report:text=>lines.push(text)});
+  const [en,de]=lines.at(-1)!.split("\n");
+  expect(en.includes("which does carry it"),String(budget)).toBe(budget);expect(de.includes("die sie aber trägt"),String(budget)).toBe(budget);
+  expect(en.includes("needs more memory than this machine carries"),String(budget)).toBe(!budget);expect(de.includes("braucht mehr Speicher als diese Maschine hat"),String(budget)).toBe(!budget);
+ }
+});
+
+test("the expected local wait of every vector of the language-agnostic fixture is as written",()=>{
+ for(const row of cases.localWaitCases)expect(expectedLocalWaitMillisecondsV1({peakMegabytes:row.peakMegabytes??undefined,availableBytes:row.availableBytes??undefined,totalBytes:row.totalBytes,marginBasisPoints:row.marginBasisPoints,drainMilliseconds:cases.localDrainMilliseconds}),row.name).toBe(row.expected);
+});
+
 test("every case of the language-agnostic fixture answers as written, inside the claim deadline",async()=>{
  expect(cases.claimMilliseconds).toBe(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds);
  expect(cases.retryMilliseconds).toBe(OFFLOAD_POLICY_V1.beyondHost.retryMilliseconds);
  for(const row of cases.cases){
-  const time=clock();let tries=0;const controller=new AbortController();
-  const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,signal:controller.signal,attempt:async()=>{const step=row.repeat===true?row.attempts[0]!:row.attempts[Math.min(tries,row.attempts.length-1)]!;tries++;if(step==="cancelled")controller.abort();return step==="done"?{kind:"done"}:local(step);},queue:async()=>undefined,report:()=>undefined});
+  const time=clock();let tries=0;const controller=new AbortController(),extra=row as {localWaitMilliseconds?:number};
+  const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,signal:controller.signal,...extra.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:()=>extra.localWaitMilliseconds},attempt:async()=>{const step=row.repeat===true?row.attempts[0]!:row.attempts[Math.min(tries,row.attempts.length-1)]!;tries++;if(step==="cancelled")controller.abort();return step==="done"?{kind:"done"}:local(step);},queue:async()=>undefined,report:()=>undefined});
   expect(answer.kind==="done"?"done":answer.reason,row.name).toBe(row.result);
   if("tries" in row)expect(tries,row.name).toBe(row.tries);
   if("minimumTries" in row)expect(tries,row.name).toBeGreaterThanOrEqual(row.minimumTries as number);
-  expect(time.now(),row.name).toBeLessThanOrEqual(cases.claimMilliseconds);
+  expect(time.now(),row.name).toBeLessThanOrEqual(extra.localWaitMilliseconds===undefined?cases.claimMilliseconds:(row as {maximumWindow?:number}).maximumWindow??cases.claimMaximumMilliseconds);
  }
 });

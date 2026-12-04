@@ -1,0 +1,18 @@
+{
+  "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/a\"]\n",
+    "Cargo.lock": "version = 4\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n",
+    "crates/a/src/lib.rs": "pub fn a() {}\n",
+    ".cargo/config": "[build]\njobs=1\n",
+    ".cargo/config.toml": "[build]\njobs=2\n",
+    ".cargo/credentials.toml": "secret\n"
+  },
+  "rootInputs": [
+    ".cargo/config",
+    ".cargo/config.toml"
+  ],
+  "excluded": [
+    ".cargo/credentials.toml"
+  ]
+}

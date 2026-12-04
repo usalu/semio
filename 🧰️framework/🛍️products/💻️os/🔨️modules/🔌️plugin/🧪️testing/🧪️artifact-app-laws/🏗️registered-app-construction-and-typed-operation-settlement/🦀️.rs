@@ -417,6 +417,12 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
     Ok((receipt, turns, true))
 }
 
+/// 🔭️ Describes the last process-wide maintenance unit and the live archive frontier after a fixture load fails.
+pub fn fixture_document_load_diagnostic<P: PluginApp>(app: &P, cx: &semio_framework_job::StepContext<'_>) -> String {
+    let stage = semio_plugin_reactor_app::LAST_MAINTENANCE_STAGE.load(std::sync::atomic::Ordering::Relaxed);
+    format!("last process-wide maintenance stage {stage}, caller stage {}, {}", cx.stage(), app.document_load_diagnostic(cx.retained_grant()))
+}
+
 fn typed_operation_settlement_refusal<P: PluginApp>(app: &P, cx: &semio_framework_job::StepContext<'_>, maintenance: RetainedCloneGrant, turns: usize) -> semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure {
     let grant = cx.retained_grant().restricted_by(maintenance);
     let demand = app.maintenance_retirement_demands(grant.maximum_copy_bytes, cx.fuel_remaining());
@@ -554,6 +560,7 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
     let mut active_turns = 0usize;
     let mut idle_streak = 0usize;
     let mut ownership_receipts = Vec::new();
+    let mut sampled_owner: Option<(String, RetainedCloneProgress, usize)> = None;
     retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts)?;
     while close_turn < maximum_turns && idle_streak < maximum_idle_turns {
         if app.close_terminal_is_empty() { return Ok(ownership_receipts); }
@@ -597,6 +604,13 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
             idle_streak += 1;
         }
         retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts)?;
+        if close_turn % 128 == 0 {
+            let owner = app.close_diagnostic();
+            match sampled_owner.as_mut() {
+                Some((previous, _, count)) if *previous == owner => *count += 1,
+                _ => sampled_owner = Some((owner, cx.retained_progress(), 1)),
+            }
+        }
         match step {
             semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(progress) | semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(progress) => {
                 assert!(progress.fits(grant), "registered fixture close turn {close_turn} exceeded its exact physical grant");
@@ -610,6 +624,6 @@ pub fn close_registered_fixture_app<A: PluginApp>(app: &mut A, mounted_policy: s
         }
         close_turn = close_turn.saturating_add(1);
     }
-    assert!(app.close_terminal_is_empty(), "registered fixture did not reach its exact terminal-empty witness after {close_turn} turns ({active_turns} active, {idle_streak} consecutive idle){}{}", pending_authority.map(|reason| format!(", last pending close authority: {reason}")).unwrap_or_default(), last_quote.map(|(demand, grant, fuel)| format!(", last close quote {demand:?} against remaining grant {grant:?} and {fuel} fuel on rung {}; source total {:?}, spent {:?}", app.close_diagnostic(), cx.original_source_total_grant(), cx.retained_progress())).unwrap_or_default());
+    assert!(app.close_terminal_is_empty(), "registered fixture did not reach its exact terminal-empty witness after {close_turn} turns ({active_turns} active, {idle_streak} consecutive idle), sampled owner {sampled_owner:?}, final progress {:?}{}{}", cx.retained_progress(), pending_authority.map(|reason| format!(", last pending close authority: {reason}")).unwrap_or_default(), last_quote.map(|(demand, grant, fuel)| format!(", last close quote {demand:?} against remaining grant {grant:?} and {fuel} fuel on rung {}; source total {:?}, spent {:?}", app.close_diagnostic(), cx.original_source_total_grant(), cx.retained_progress())).unwrap_or_default());
     Ok(ownership_receipts)
 }

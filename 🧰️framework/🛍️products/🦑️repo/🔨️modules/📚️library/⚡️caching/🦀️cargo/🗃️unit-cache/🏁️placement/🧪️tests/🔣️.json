@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "name": "cache",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "event": "local-cache",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "nonprimary-component",
+      "mode": "finals",
+      "primary": false,
+      "linked": true,
+      "event": "ineligible-primary",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "primary-unlinked",
+      "mode": "finals",
+      "primary": true,
+      "linked": false,
+      "event": "ineligible-linked",
+      "visible": true,
+      "finalTarget": false
+    },
+    {
+      "name": "ordinary-dependency",
+      "mode": "finals",
+      "primary": false,
+      "linked": true,
+      "event": "ineligible-primary",
+      "visible": false,
+      "finalTarget": false
+    },
+    {
+      "name": "other-mode",
+      "mode": "distribute",
+      "primary": true,
+      "linked": true,
+      "event": "local-cache",
+      "visible": false,
+      "finalTarget": true
+    },
+    {
+      "name": "worker-unavailable",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "event": "gate:final-wait",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "offer-failed",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "event": "offer:no-compatible-worker",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "remote",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "event": "offloaded",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "scheduler-unavailable",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "event": "gate:fleet-unavailable",
+      "visible": true,
+      "finalTarget": true
+    },
+    {
+      "name": "native-key-bypass",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "finalTarget": true,
+      "event": "bypass:native-link",
+      "visible": true
+    },
+    {
+      "name": "late-fleet-cache",
+      "mode": "finals",
+      "primary": true,
+      "linked": true,
+      "finalTarget": true,
+      "event": "fleet-cache-after-wait",
+      "visible": true
+    }
+  ]
+}

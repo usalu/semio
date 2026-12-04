@@ -1,0 +1,14 @@
+{
+  "owner": "@semio-tech/repo-cli-rs",
+  "target": "build",
+  "refusal": "Original bounded graph writer custody required",
+  "scratchPrefix": "owner_facts",
+  "fixture": {
+    "source": "observed source for the private receipt\n",
+    "registry": {
+      "version": 1,
+      "owners": [{"name": "fixture", "root": "p", "manifest": "p/📋️project.json", "packages": []}],
+      "catalogProviders": []
+    }
+  }
+}

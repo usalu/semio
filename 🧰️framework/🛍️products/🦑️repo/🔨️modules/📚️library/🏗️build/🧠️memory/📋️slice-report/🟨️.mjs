@@ -52,7 +52,7 @@ export function estimateCollectionBytesV1(entries,sample){
 /** 🧾️ The `top` collections by estimated bytes, bounded to `bytes` characters of JSON. */
 export function collectSliceCollectionsV1(policy=P){
  const rows=[];
- for(const[,read]of collectionSources){try{for(const row of read()){try{rows.push({name:String(row.name).slice(0,80),entries:row.entries,estimatedBytes:typeof row.bytes==="number"?Math.round(row.bytes):estimateCollectionBytesV1(row.entries,row.sample?.()??[])});}catch{}}}catch{}}
+ for(const[,read]of collectionSources){try{for(const row of read()){try{rows.push({name:String(row.name).slice(0,80),entries:row.entries,...(row.logicalRows===undefined?{}:{logicalRows:row.logicalRows}),estimatedBytes:typeof row.bytes==="number"?Math.round(row.bytes):estimateCollectionBytesV1(row.entries,row.sample?.()??[])});}catch{}}}catch{}}
  rows.sort((a,b)=>b.estimatedBytes-a.estimatedBytes);
  const kept=rows.slice(0,policy.collectionsTop);
  while(kept.length>0&&JSON.stringify(kept).length>policy.collectionsBytes)kept.pop();
@@ -98,6 +98,9 @@ export function openSliceReadStepV1(id,detail={},diagnostics){
 export function describeSliceReadStepV1(now=performance.now()){
  const row=steps.at(-1);if(row===undefined)return undefined;
  let seconds=Math.round((now-row.startedMs)/1000);const bound=Math.round(row.boundMilliseconds/1000),spec=STEPS.steps[row.id],fields={round:1,...row.detail};
+ if(row.id==="facts-hold"){
+  try{const count=row.diagnostics?.()?.verifiedRows;if(Number.isSafeInteger(count)&&count>0)row.verifiedFacts=Math.max(row.verifiedFacts??0,count);}catch{}
+ }
  if(row.id==="inventory"){
   const count=readSliceReportSourceV1("caches")?.interned;
   if(Number.isSafeInteger(count)&&count>=row.internedStart)row.observations=Math.max(row.observations??0,count-row.internedStart);
@@ -107,6 +110,10 @@ export function describeSliceReadStepV1(now=performance.now()){
    if(Number.isSafeInteger(checks)&&checks>(row.completedOwnerChecks??0))row.completedOwnerChecks=checks;
    const verified=discovery?.verifiedMemoRows;
    if(Number.isSafeInteger(verified)&&verified>(row.verifiedMemoRows??0))row.verifiedMemoRows=verified;
+   for(const key of ["checkpointRestoredOwners","memoizedOwners","discoveredOwners"]){
+    const count=discovery?.[key];
+    if(Number.isSafeInteger(count)&&count>=0)row[key]=Math.max(count,row[key]??0);
+   }
    const named=sample?.active?.phase;if(typeof named==="string"&&STEPS.inventoryPhases[named]!==undefined)row.phaseName=named;
    const note=sample?.note;if(typeof note?.en==="string"&&typeof note?.de==="string")row.note={en:note.en.slice(0,480),de:note.de.slice(0,480)};
    const admitted=discovery?.admittedOwners;
@@ -118,13 +125,16 @@ export function describeSliceReadStepV1(now=performance.now()){
   if(sign!==row.progressSign){row.progressSign=sign;row.progressMs=now;}
   seconds=Math.round((now-row.progressMs)/1000);
  }
+ const factsVerified=language=>row.verifiedFacts===undefined?"":" ("+fill(STEPS.factsVerified[language],{rows:row.verifiedFacts})+")";
  const observations=language=>row.observations===undefined?"":" ("+fill(STEPS.inventoryObservations[language],{rows:row.observations})+")";
  const ownerChecks=language=>row.completedOwnerChecks===undefined?"":" ("+fill(STEPS.inventoryOwnerChecks[language],{rows:row.completedOwnerChecks})+")";
  const memoChecks=language=>row.verifiedMemoRows===undefined?"":" ("+fill(STEPS.inventoryMemoChecks[language],{rows:row.verifiedMemoRows})+")";
+ const checkpointRestores=language=>row.checkpointRestoredOwners===undefined?"":" ("+fill(STEPS.inventoryCheckpointRestored[language],{rows:row.checkpointRestoredOwners})+")";
+ const ownerSources=language=>row.memoizedOwners===undefined||row.discoveredOwners===undefined?"":" ("+fill(STEPS.inventoryOwnerSources[language],{memo:row.memoizedOwners,discovered:row.discoveredOwners})+")";
  const admittedOwners=language=>row.admittedOwners===undefined?"":" ("+fill(STEPS.inventoryAdmittedOwners[language],{rows:row.admittedOwners})+")";
  const followed=language=>row.note===undefined?"":" ["+row.note[language]+"]";
  const named=language=>row.phaseName===undefined?"":": "+STEPS.inventoryPhases[row.phaseName][language];
- const text=language=>fill(spec[language],fields)+named(language)+observations(language)+ownerChecks(language)+memoChecks(language)+admittedOwners(language)+followed(language);
+ const text=language=>fill(spec[language],fields)+named(language)+factsVerified(language)+observations(language)+ownerChecks(language)+memoChecks(language)+checkpointRestores(language)+ownerSources(language)+admittedOwners(language)+followed(language);
  return{id:row.id,phase:text("en")+" / "+text("de"),done:seconds,total:bound};
 }
 

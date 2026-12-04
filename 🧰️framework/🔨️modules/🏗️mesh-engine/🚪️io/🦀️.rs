@@ -121,19 +121,7 @@ use self::text::*;
 use self::binary::*;
 #[cfg(test)]
 use semio_framework_pack_json as json;
-//#region 🧪️Tests
-// 🧪 Relocated verbatim (ticket 26/08/12/DISSOLVE-KERNELS-AND-MODULES-INTO-EVENT-SOURCED-ARTIFACTS
-// G2) from `🧰️framework/🔨️modules/🔺️mesh/🦀️.rs`'s own `#[cfg(test)] mod tests` — that
-// file's DOC COMMENT already said its mesh content "now dissolved into semio-framework-mesh-
-// engine" (i.e. HERE), but its 20 tests exercising exactly this crate's own public functions
-// (`mesh_box`/`mesh_from_obj`/`ObjExporter`/etc.) were left behind, orphaned, testing a module
-// they no longer lived in. This region is that overdue move, landing them with the functions they
-// actually exercise. The other 9 tests in that same old `mod tests` block exercised the unrelated
-// DWG codec that file also held; those moved to `semio-s-plugin-stdio`'s `ac1024`/`🚪️io` instead.
-#[cfg(test)]
-#[path = "../🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests
+
 
 //#region 🧪️GltfOracleDifferential
 /// 🔬️ Differential test oracle: decodes the SAME `.glb`/`.gltf` bytes through the third-party

@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {landCloneTreeV1,landUpdateTreeV1} from "../../🪟️overlay/🟦️.ts";
+import {landCloneTreeV1,landSpawnWaitV1,landUpdateTreeV1} from "../../🪟️overlay/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️tree-digest.py");
 const digest=(folder:string):string=>spawnSync("python3",["-I",oracle,folder],{encoding:"utf8"}).stdout.trim();
@@ -45,4 +45,29 @@ test("a missing clone is cloned whole and a cancelled update refuses",scratch(as
  expect(digest(clone)).toBe(digest(live));
  const stop=new AbortController();stop.abort();
  await expect(landUpdateTreeV1(live,clone,stop.signal)).rejects.toThrow();
+}));
+
+test("the portable clone fallback preserves the source tree and respects a pre-cancelled clone",scratch(async directory=>{
+ const live=join(directory,"source"),copy=join(directory,"copy");
+ put(live,"a/one.ts","one");put(live,"two.ts","two");
+ symlinkSync("a/one.ts",join(live,"link"));
+ await landCloneTreeV1(live,copy,undefined,"win32");
+ expect(digest(copy)).toBe(digest(live));
+ put(copy,"unchanged.ts","keep");
+ const abort=new AbortController(),reason=Error("cancel clone before replacing");
+ abort.abort(reason);
+ await expect(landCloneTreeV1(live,copy,abort.signal,"win32")).rejects.toBe(reason);
+ expect(readFileSync(join(copy,"unchanged.ts"),"utf8")).toBe("keep");
+}));
+
+test("aborting an owned clone process waits until it is no longer alive",scratch(async directory=>{
+ const ready=join(directory,"ready"),abort=new AbortController();
+ const signal=AbortSignal.any([abort.signal,AbortSignal.timeout(3000)]);
+ const code='const {writeFileSync}=require("node:fs");process.on("SIGTERM",()=>setTimeout(()=>process.exit(0),100));writeFileSync(process.argv[1],String(process.pid));setTimeout(()=>{},2500);';
+ const terminal=landSpawnWaitV1(process.execPath,["-e",code,ready],{signal}).then(()=>null,error=>error);
+ for(let poll=0;poll<100&&!existsSync(ready);poll++)await new Promise(resolve=>setTimeout(resolve,10));
+ const pid=Number(readFileSync(ready,"utf8"));
+ abort.abort();
+ expect(await terminal).toBeInstanceOf(Error);
+ expect(()=>process.kill(pid,0)).toThrow();
 }));

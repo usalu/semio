@@ -16,7 +16,7 @@ pub(super) const RESERVED_KINDS: &[&str] = &["playground", "tool", "compound", "
 /// 🔑️ Whether text after `repo:` is a repo-domain action key rather than a target of a project named `repo`.
 fn is_action_key(text: &str) -> bool {
     let scope = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_lowercase());
-    matches!(text, "goals.list" | "goals.tree" | "tree.monorepo" | "tree.goal" | "tree.statute" | "tree.territory" | "statutes.catalog" | "draft.start" | "draft.discard")
+    matches!(text, "ticket.open" | "goals.list" | "goals.tree" | "tree.monorepo" | "tree.goal" | "tree.statute" | "tree.territory" | "statutes.catalog" | "draft.start" | "draft.discard")
         || text.strip_prefix("analyze:").is_some_and(scope)
         || ["ticket.show:", "ticket.files:", "ticket.close:", "ticket.reopen:"].iter().any(|head| text.strip_prefix(head).is_some_and(|id| !id.is_empty()))
 }
@@ -53,7 +53,7 @@ impl CommandId {
             "ticket" => {
                 let (ticket, id) = owned("ticket")?;
                 let parts: Vec<&str> = ticket.split('/').collect();
-                if parts.len() != 4 || parts[..3].iter().any(|part| part.len() != 2 || !part.bytes().all(|byte| byte.is_ascii_digit())) || parts[3].is_empty() { return Err(format!("ticket id {text:?} must be `ticket:<YY/MM/DD/SLUG>/<id>`")); }
+                if parts.len() < 4 || parts[..3].iter().any(|part| part.len() != 2 || !part.bytes().all(|byte| byte.is_ascii_digit())) || parts[3..].iter().any(|part| matches!(*part, "" | "." | "..") || part.contains('\\')) { return Err(format!("ticket id {text:?} must be `ticket:<YY/MM/DD/SLUG>/<id>`")); }
                 Self::Ticket { ticket, id }
             }
             project => match rest.split_once(':') {

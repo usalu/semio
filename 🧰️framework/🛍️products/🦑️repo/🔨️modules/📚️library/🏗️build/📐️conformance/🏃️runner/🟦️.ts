@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {buildBackendIdsV1,type BackendCapabilityV1} from "../../🔌️backends/🟦️.ts";
 import {CONFORMANCE_POLICY_V1 as policy,conformanceClaimV1,conformanceEvaluateRunV1,conformanceMarkersV1,conformanceReferenceOutputsV1,conformanceReportV1,conformanceVerdictV1,writeConformanceWorkspaceV1,type ConformanceEventV1,type ConformanceExpectV1,type ConformancePlanV1,type ConformanceReportV1,type ConformanceRowV1,type ConformanceRunOptionsV1,type ConformanceRunV1,type ConformanceScenarioV1,type ConformanceSetV1,type ConformanceStepV1,type ConformanceWorkspaceV1} from "../🟦️.ts";
 import type {StubSpecV1} from "../🎭️stub/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧰️ Everything a driver gets to prepare one isolated workspace. */
 export type ConformancePrepareV1=Readonly<{workspace:ConformanceWorkspaceV1;directory:string;cache:string;markers:string;spec:StubSpecV1;specPath:string;stub:string;runtime:string;remote?:Readonly<{url:string}>}>;
@@ -25,7 +26,7 @@ export type ConformanceRemoteV1=Readonly<{url:string;stop():Promise<void>}>;
 export type ConformanceHostV1=Readonly<{scratch:string;runtime:string;stubSource:string;signal:AbortSignal;loadDriver(id:string):Promise<ConformanceDriverV1>;startRemote():Promise<ConformanceRemoteV1>;now():number;progress(stage:string):Promise<void>}>;
 
 const order=(left:string,right:string)=>left<right?-1:left>right?1:0,sorted=(values:Iterable<string>)=>[...new Set(values)].sort(order);
-const sleep=(milliseconds:number,signal:AbortSignal)=>new Promise<void>(accept=>{const timer=setTimeout(accept,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);accept();},{once:true});});
+const sleep=sleepUnlessAborted;
 const digestOf=(path:string):string|null=>existsSync(path)?createHash("sha256").update(readFileSync(path)).digest("hex"):null;
 
 /** 🎬️ Runs one scenario for one backend in an isolated workspace and returns its failures and unobserved expectations. */

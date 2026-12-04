@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pageCount",
+    "cancelAfter",
+    "rows",
+    "selectedIndex",
+    "expectedChild",
+    "expectedArtifact",
+    "denied",
+    "retry",
+    "end",
+    "released",
+    "continuationChild",
+    "selectedBorrow",
+    "interrupted",
+    "afterCleanup"
+  ],
+  "properties": {
+    "pageCount": {
+      "const": 8
+    },
+    "cancelAfter": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 8
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "childId",
+          "artifactId",
+          "kind",
+          "standard",
+          "subset"
+        ],
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "childId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "artifactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "standard": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "subset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "selectedIndex": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedChild": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedArtifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "denied": {
+      "const": "pending"
+    },
+    "retry": {
+      "const": "ready"
+    },
+    "end": {
+      "const": "end"
+    },
+    "released": {
+      "const": "empty"
+    },
+    "continuationChild": {
+      "const": "child-one"
+    },
+    "selectedBorrow": {
+      "const": true
+    },
+    "interrupted": {
+      "const": "cleanup"
+    },
+    "afterCleanup": {
+      "const": "ready"
+    }
+  }
+}

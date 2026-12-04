@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-land-status"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Read-only projection of the repository land cadence, running reads and locks"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-land-status"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 32768
+maxSourceFiles = 8
+maxActiveLines = 512
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-graph-custody = { path = "../../../../🕸️graph/🕰️generations/🪧️door-board/📦️packages/🦀️rust" }
+semio-framework-repo-library-build-graph = { path = "../../../../🕸️graph/🦀️rust/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

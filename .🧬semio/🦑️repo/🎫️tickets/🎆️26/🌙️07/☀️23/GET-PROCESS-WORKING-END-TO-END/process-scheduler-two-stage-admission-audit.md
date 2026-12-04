@@ -1,0 +1,11 @@
+# Process Two-Stage Scheduler Admission
+
+Observed 2026-12-03 18:22 CET. The repository scheduler reports two running jobs for this owner, with Actor type generation at queue position 5 and the locked Viewer replay at position 8. Both running commands are waiting for the host capacity gate rather than executing Cargo. The clipboard WIT command is PID 93489 in held root `repo-2`. The bridge workspace command is PID 4771 in held root `repo-91519`. Their owned logs report continuing waits for their 1,536 MB Cargo-orchestration reservations.
+
+The repository scheduler enforces a two-job per-owner limit before prioritizing queued work. The separate host gate reports its own earlier requests and scarce memory. The two live chains show that the outer scheduler can fill one owner's quota with work that is still in host admission. A writer-lock heartbeat does not report either of those admission states. Both commands have a distinct requested test scope and neither is a superseded duplicate.
+
+The observations establish cross-layer queue occupancy, not a circular wait. No cancellation, priority override, capacity downgrade or duplicate compile was attempted. The next useful evidence is an actual host grant followed by one of the two owned job completions, or a separately reproduced scheduler invariant failure that keeps an otherwise admissible job from running. A durable integrated design can give pending resource requests an explicit phase and reserve execution quota when host admission grants capacity, while retaining one execution owner and single-flight deduplication.
+
+## Clipboard Rebuild Booking
+
+At 2026-12-03 18:58 CET, the active clipboard WIT owner reported a wait advertised as growing 1,536 MB to 1,536 MB. The live gate shows a non-quiet planning grant with a same-ID upgrade waiter whose rebuild scope matches that grant. The gate is rebooking the same reservation for the next execution phase. Current pressure refuses the rebooking, and recent units reported measured needs above 1,536 MB. The owner remains live. The bilingual diagnostic now distinguishes a same-size rebuild rebooking from real reservation growth. Thirteen focused agent cases and 11 gate cases passed, and SQLite agreed with the independent fixture. [Diagnostic verification](capacity-rebooking-diagnostic.md)

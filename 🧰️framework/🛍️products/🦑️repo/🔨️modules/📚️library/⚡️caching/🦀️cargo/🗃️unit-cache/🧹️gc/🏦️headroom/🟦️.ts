@@ -111,15 +111,15 @@ function readRows(directory:string,realMs:number):HeadroomRowV1[]{
   const path=join(directory,name);
   try{
    const age=realMs-statSync(path).mtimeMs,row=JSON.parse(readFileSync(path,"utf8")) as RecordV1;
-   const holder=parseProcessIdentityV1(row);
-   if(age>policy.abandonedMilliseconds||holder===undefined||age>policy.staleMilliseconds&&!processAliveV1(holder)){rmSync(path,{force:true});continue;}
-   if(age<=policy.staleMilliseconds&&processAliveV1(holder)&&typeof row.id==="string"&&(row.state==="waiting"||row.state==="running")&&Number.isSafeInteger(row.reservedBytes)&&Number.isSafeInteger(row.rampMilliseconds)&&Number.isSafeInteger(row.arrivedMs))rows.push({id:row.id,state:row.state,reservedBytes:row.reservedBytes,rampMilliseconds:row.rampMilliseconds,arrivedMs:row.arrivedMs,admittedMs:Number.isSafeInteger(row.admittedMs)?row.admittedMs:null});
+   const holder=parseProcessIdentityV1(row),live=holder!==undefined&&processAliveV1(holder),valid=typeof row.id==="string"&&(row.state==="waiting"||row.state==="running")&&Number.isSafeInteger(row.reservedBytes)&&Number.isSafeInteger(row.rampMilliseconds)&&Number.isSafeInteger(row.arrivedMs),running=valid&&row.state==="running"&&live;
+   if(!running&&(age>policy.abandonedMilliseconds||holder===undefined||age>policy.staleMilliseconds&&!live)){rmSync(path,{force:true});continue;}
+   if(valid&&live&&(running||age<=policy.staleMilliseconds))rows.push({id:row.id,state:row.state,reservedBytes:row.reservedBytes,rampMilliseconds:row.rampMilliseconds,arrivedMs:row.arrivedMs,admittedMs:Number.isSafeInteger(row.admittedMs)?row.admittedMs:null});
   }catch{}
  }
  return rows;
 }
 
-/** 🔭️ The live commands of the headroom ledger of a cache root: a record counts only while its process lives and keeps it fresh; abandoned records are removed. */
+/** 🔭️ The live commands of the headroom ledger of a cache root: a verified running process remains visible regardless of heartbeat age; waiting records stay bounded by freshness and abandoned records are removed. */
 export function readHeadroomLedgerV1(root:string,realMs:number=Date.now()):HeadroomRowV1[]{return readRows(join(root,layout.headroom),realMs);}
 
 /** 🎟️ An admitted command's hold on the image: `release` ends the reservation and records what the command wrote under its classes. `imageWriteUncontended` proves that no other measured writer was admitted in its observation interval. */
@@ -186,11 +186,12 @@ export function headroomPriorV1(classes:readonly string[],temperature:"warm"|"co
 }
 
 /** 🏦️ Admits one Cargo command to the compiler image. Given a `softReclaim` rule (the ledger's soft and target available bytes of the Rust image) it first reclaims, single-flight and lock-aware, whenever the honest available space is below the soft threshold, before and while it admits compile work, so a full image never fails a build with ENOSPC. The command reserves what its classes (`classes` general to specific, `temperature` of the lane it runs in) wrote before; while the free space does not cover that on top of what the running commands are still expected to write and the floor, it waits in arrival order (the whole wait, claim polls and cleanups included, is a declared queue wait: the process watchdog never reaps a queued command and its deadline does not run while it waits), frees what it can on demand (idle lanes, incremental sessions and cold units, never anything a running command holds) and reports its wait; a cancellation withdraws it. Once admitted, the lease watches the image every `monitorMilliseconds` and frees on demand the moment the free space falls below the floor, and `release` ends the reservation and learns what the command wrote (under the temperature of the lane it actually ran in, when given). An image that cannot be measured admits at once (nothing to protect). */
-export async function admitImageHeadroomV1(options:Readonly<{root:string;capacityBytes:number;classes:readonly string[];temperature:"warm"|"cold";label:string;language:"en"|"de";report:(line:string)=>void;signal?:AbortSignal;softReclaim?:RustImageReclaimRequestV1["rule"]}&HeadroomPortsV1>):Promise<HeadroomLeaseV1>{
+export async function admitImageHeadroomV1(options:Readonly<{root:string;capacityBytes:number;classes:readonly string[];temperature:"warm"|"cold";label:string;language:"en"|"de";report:(line:string)=>void;signal?:AbortSignal;minimumBytes?:number;softReclaim?:RustImageReclaimRequestV1["rule"]}&HeadroomPortsV1>):Promise<HeadroomLeaseV1>{
+ if(options.minimumBytes!==undefined&&(!Number.isSafeInteger(options.minimumBytes)||options.minimumBytes<=0))throw Error("Positive bounded headroom minimum required");
  const now=options.now??Date.now,sleep=options.sleep??sleepV1,measure=options.measure??honestMeasureV1,directory=join(options.root,layout.headroom),start=measure(options.root,options.capacityBytes);
  const unlimited:HeadroomLeaseV1=Object.freeze({id:"-",reservedBytes:0,waitedMs:0,imageWriteUncontended:()=>false,release:async()=>{}});
- if(start.unmeasured)return unlimited;
- const names=options.classes.map(name=>className(name,options.temperature)),estimate=headroomEstimateV1(readHeadroomHistoryV1(directory),names,headroomPriorV1(options.classes,options.temperature),start.volumeBytes);
+ if(start.unmeasured){if(options.minimumBytes!==undefined)throw Error("Measured headroom required for a minimum reservation");return unlimited;}
+ const names=options.classes.map(name=>className(name,options.temperature)),priorEstimate=headroomEstimateV1(readHeadroomHistoryV1(directory),names,headroomPriorV1(options.classes,options.temperature),start.volumeBytes),estimate={...priorEstimate,reservedBytes:Math.max(priorEstimate.reservedBytes,options.minimumBytes??0)};
  const reclaim=options.reclaim??(async(demandBytes:number)=>!(await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{demandBytes:demandBytes+policy.floorMinimumBytes,signal:options.signal,volume:measure})).running);
  const soft=async():Promise<void>=>{
   if(!options.softReclaim)return;
@@ -214,7 +215,7 @@ export async function admitImageHeadroomV1(options:Readonly<{root:string;capacit
     try{
      roomy(options.root,()=>mkdirSync(directory,{recursive:true}));write("waiting",null);
      beat=setInterval(()=>{try{const date=new Date();utimesSync(file,date,date);}catch{}},policy.heartbeatMilliseconds);beat.unref?.();
-    }catch(error){if((error as NodeJS.ErrnoException)?.code!=="ENOSPC")return unlimited;deferFull(error);}
+    }catch(error){if((error as NodeJS.ErrnoException)?.code!=="ENOSPC"){if(options.minimumBytes!==undefined)throw error;return unlimited;}deferFull(error);}
    }
    await soft();
    const decided=beat===undefined?undefined:await withClaim(options.root,()=>{

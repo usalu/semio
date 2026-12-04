@@ -18,65 +18,34 @@
       "platform": "win32",
       "home": "C:\\Users\\Dev",
       "localAppData": "C:\\Users\\Dev\\AppData\\Local",
-      "directory": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "executable": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\repo.exe"
-    }
-  ],
-  "profileCases": [
-    {
-      "before": "",
-      "occurrences": 1
-    },
-    {
-      "before": "export OTHER=1\n",
-      "occurrences": 1
-    },
-    {
-      "before": "# >>> semio native repo PATH\nold\n# <<< semio native repo PATH\n",
-      "occurrences": 1
-    }
-  ],
-  "publicationCases": [
-    {
-      "fault": "none",
-      "published": true,
-      "cleaned": false,
-      "closed": 1
-    },
-    {
-      "fault": "open",
-      "published": false,
-      "cleaned": false,
-      "closed": 0
-    },
-    {
-      "fault": "write",
-      "published": false,
-      "cleaned": true,
-      "closed": 1
-    },
-    {
-      "fault": "check",
-      "published": false,
-      "cleaned": true,
-      "closed": 1
-    },
-    {
-      "fault": "rename",
-      "published": false,
-      "cleaned": true,
-      "closed": 1
+      "directory": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin",
+      "executable": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin\\repo.exe"
     }
   ],
   "invocationCases": [
     {
       "mode": "ready",
-      "probes": 2,
+      "probes": 5,
       "published": true
     },
     {
+      "mode": "wrong-tool-output",
+      "probes": 2,
+      "published": false
+    },
+    {
+      "mode": "tool-exit",
+      "probes": 2,
+      "published": false
+    },
+    {
+      "mode": "tool-signal",
+      "probes": 2,
+      "published": false
+    },
+    {
       "mode": "cancelled-probe",
-      "probes": 1,
+      "probes": 2,
       "published": false
     },
     {
@@ -165,6 +134,7 @@
       "verb": "reset"
     }
   ],
+  "buildArtifactSelection": ["--bin", "repo"],
   "buildPublicationCases": [
     {
       "id": "linux-fresh-nested",

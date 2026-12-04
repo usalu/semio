@@ -11,10 +11,23 @@ const raw = process.argv.slice(2);
 const selfTest = raw[0] === "--self-test";
 if (selfTest) raw.shift();
 if (raw[0] === "--") raw.shift();
+const child = { maximumElapsedMilliseconds: 86400000, idleMilliseconds: 3600000 };
+if (raw[0] === "./📜️script.ts") {
+  const { rootDevHubFreshCapabilitiesV1 } = await load("../🎛️commands/🛠️dev/🌱️birth/🟦️.ts");
+  const argv = raw.slice(1);
+  const environment = { ...process.env, SEMIO_BUILD_MODE: "release", SEMIO_SCRIPT_CAPABILITIES: undefined };
+  const defaults = await rootDevHubFreshCapabilitiesV1(root, argv, environment);
+  if (!defaults) throw Error("Expected the direct Hub release request");
+  const grant = { ...defaults, native: { ...defaults.native, child } };
+  const admitted = await rootDevHubFreshCapabilitiesV1(root, argv, { ...environment, SEMIO_SCRIPT_CAPABILITIES: JSON.stringify(grant) });
+  if (JSON.stringify(admitted?.native) !== JSON.stringify(grant.native)) throw Error("The direct Hub route changed the native grant");
+  console.log(selfTest ? "Direct Hub bootstrap accepts the bounded native grant" : JSON.stringify(grant));
+  process.exit(0);
+}
 const selected = parseBuildInvocationV1(raw, process.env);
 if (selected.tool !== "nx" || selected.args[0] !== "run" || selected.args[1] !== "os-hub:local-hub-owner:release" || !selected.args.includes("--offload=never")) throw Error("Expected the local-only Hub release request");
 const defaults = createNativeBuildCallerCapabilitiesV1(root, selected.args, selected.tool, { ...process.env, SEMIO_BUILD_MODE: "release" });
-const grant = { ...defaults, native: { ...defaults.native, child: { maximumElapsedMilliseconds: 86400000, idleMilliseconds: 3600000 } } };
+const grant = { ...defaults, native: { ...defaults.native, child } };
 readBuildAuthoringCapabilitiesV1(root, selected.args, selected.tool, grant);
 const expanded = await createBuildBootstrapCapabilitiesV1(root, raw, { ...process.env, SEMIO_BUILD_MODE: "release", SEMIO_SCRIPT_CAPABILITIES: JSON.stringify(grant) });
 if (JSON.stringify(expanded.native) !== JSON.stringify(grant.native)) throw Error("Bootstrap changed the native grant");

@@ -1,11 +1,15 @@
 import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {join} from "node:path";
+import {testPythonV1} from "../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import blockerProgress from "./🧫️fixtures/📈️blocker-progress/🔣️.json";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🔣️.json";
 import toolchain from "./🧫️fixtures/🦀️toolchain/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 import authored from "../🔣️policy.json";
-import {formatLeaseWaitNoticeV1,checkHoldAndWaitV1,checkLeaseOrderV1,checkSelfDeadlockV1,classifyLeaseResourceV1,findLeaseCycleV1,formatLeaseViolationV1,leaseBlockersV1,leaseOrderPolicyV1,leaseProcessDependenciesV1,readLeaseOrderPolicyV1,type LeaseNodeV1,type LeaseViolationV1} from "../🟦️.ts";
+import {blockerProgressTextV1,formatLeaseWaitNoticeV1,checkHoldAndWaitV1,checkLeaseOrderV1,checkSelfDeadlockV1,classifyLeaseResourceV1,findLeaseCycleV1,formatLeaseViolationV1,leaseBlockersV1,leaseOrderPolicyV1,leaseProcessDependenciesV1,readLeaseOrderPolicyV1,type LeaseNodeV1,type LeaseViolationV1} from "../🟦️.ts";
 
 const policy=readLeaseOrderPolicyV1(fixture.policy);
 const ajv=new Ajv({strict:true,allowUnionTypes:true});
@@ -322,4 +326,20 @@ test("a lease wait notice names the holder process, its agent session and comman
  expect(formatLeaseWaitNoticeV1("en",row)).toBe("[lease] waiting 45 s for native-fixed-image:/cache (exclusive), held by process 4242 (repo cargo test; session ab12.c3) for 90 s");
  expect(formatLeaseWaitNoticeV1("de",row)).toBe("[lease] warte seit 45 s auf native-fixed-image:/cache (exklusiv), gehalten von Prozess 4242 (repo cargo test; session ab12.c3) seit 90 s");
  expect(ajv.validate({definitions:schema.definitions,$ref:"#/definitions/Policy"} as never,authored)).toBe(true);
+});
+
+test("a lease wait names what the holder is working on, its counted steps and its last progress in both languages, as an independent Python rendering says",()=>{
+ const python=testPythonV1();
+ if(python===null)throw new Error("A Python 3 interpreter is required for the independent implementation");
+ const out=spawnSync(python,["-I",join(import.meta.dir,"🧫️fixtures/📈️blocker-progress/🐍️.py")],{input:JSON.stringify({schema:join(import.meta.dir,"../🧬️schema/🔣️.json"),fixture:blockerProgress}),encoding:"utf8"});
+ if(out.status!==0)throw new Error(out.stderr);
+ const oracle=JSON.parse(out.stdout) as {en:string;de:string}[],holder=blockerProgress.holder;
+ blockerProgress.rows.forEach((row,index)=>{
+  expect(oracle[index],row.name).toEqual({en:row.en,de:row.de});
+  for(const language of ["en","de"] as const){
+   const notice=formatLeaseWaitNoticeV1(language,{resource:"native-fixed-image:/cache",mode:"shared",seconds:1294,blockerPid:holder.pid,blockerCommand:holder.command,blockerHeldSeconds:holder.heldSeconds,...row.progress===null?{}:{blockerProgress:row.progress}});
+   expect(notice.endsWith(row[language]),row.name+" "+language).toBe(true);
+   expect(blockerProgressTextV1(language,row.progress??undefined)===""||row.progress!==null,row.name).toBe(true);
+  }
+ });
 });

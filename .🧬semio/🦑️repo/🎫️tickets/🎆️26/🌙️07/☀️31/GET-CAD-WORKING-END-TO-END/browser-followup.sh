@@ -24,6 +24,7 @@ mkdir -p "$out"
 : > "$out/summary.txt"
 bun=$(ls -d "$HOME"/Library/Caches/semio/runtimes/bun/*/bun | head -1)
 if ! curl -fsS -m 5 -o /dev/null http://127.0.0.1:6020/ 2>/dev/null; then
+  : > "$out/serve.log"
   S_OS_PORT=6020 "$bun" "$here/serve-cad-native.ts" > "$out/serve.log" 2>&1 &
   server=$!
   trap 'kill "$server" 2>/dev/null || true' EXIT

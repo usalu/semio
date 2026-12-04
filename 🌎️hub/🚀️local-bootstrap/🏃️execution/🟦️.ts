@@ -3,10 +3,10 @@ import {processPidExistsV1} from "../../../🧰️framework/🔨️modules/🏃�
 import { repositoryLeaseDirectoryV1, withRepositoryDevelopmentStateV1, withRepositoryDevelopmentStateTaskV1, type RepositoryDevelopmentStateV1, withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import {AsyncLocalStorage} from "node:async_hooks";
 import {lstat,mkdir,rm} from "node:fs/promises";
-import {withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
-import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
+import {acquireQueuedResourceLease,withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withContainedIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
 import {recheckCargoLiveOriginV1,withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1,type CargoLiveOriginProofV1} from "@semio-tech/process/native-build";
-import {captureCheckoutSnapshotV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {captureCheckoutSnapshotV1,checkoutSnapshotBaseV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1} from "../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { withRepositoryPublishedCargoExecutableV1 } from "@semio-tech/repo-lib/cargo";
 import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
@@ -15,7 +15,7 @@ import {advanceLocalHubReadinessProgressV1,type LocalHubReadinessProgressV1,capt
 import { terminateOwnedChildTree } from "@semio-tech/process/execution";
 import { randomBytes } from "node:crypto";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -434,36 +434,39 @@ function withDevelopmentLocalHubHostStorageV1<T>(invocation:ScriptInvocation,con
 }
 
 /** 🏗️ Produces the canonical managed Hub before acquiring its retained publication reader. */
-export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>,options:{readonly snapshotSources?:true;readonly developmentState?:true}={}):Promise<T>{
+export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>,options:{readonly snapshotSources?:true;readonly snapshotSourceRoot?:string;readonly developmentState?:true}={}):Promise<T>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,owner="🌎️hub/📦️packages/🦀️rust/Cargo.toml",manifest=join(workspace,owner),name=process.platform==="win32"?"os-hub.exe":"os-hub";
+ const snapshotOnly=options.snapshotSourceRoot!==undefined;
+ if(snapshotOnly&&(options.snapshotSources||options.developmentState||authority.original.buildMode!=="release"))throw Error("Exclusive release snapshot Hub source required");
  let serving=false;
- const build=async(sourceRoot:string)=>{
+ const build=async(sourceRoot:string,attemptControl:ResourceLeaseControl=phaseControl)=>{
   let expected:Readonly<{digest:string;bytes:number;permissions:number;observationSha256:string;liveOrigin?:CargoLiveOriginProofV1}>|undefined;
   const pinned=sourceRoot!==workspace,sourceManifest=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:workspace},manifest):manifest;
   await buildAdmittedCargoArtifactsV1(sourceManifest,["--bin","os-hub"],workspace,{
-   producer:"artifact",invocation,control:phaseControl,
-   ...(pinned?{sourceRoot,liveSourceOrigin:{workspace,control:phaseControl}}:{}),
+   producer:"artifact",invocation,control:attemptControl,
+   ...(pinned?{sourceRoot,...snapshotOnly?{}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
    consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
-    const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
+    const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!snapshotOnly&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
     const facts=await lstat(path),observation=decodeCargoProvenanceV1(view.observation),outputs=observation.units.flatMap(unit=>unit.artifacts).filter(row=>row.stagedPath?.replaceAll("\\","/").split("/").at(-1)===name);
     if(observation.status!==0||observation.cancelled||outputs.length!==1||!outputs[0]?.sha256||outputs[0].sha256!==outputs[0].stagedSha256||!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1||facts.size<1)throw Error("Exact completed Hub source and published output binding required");
     expected=Object.freeze({digest:outputs[0].stagedSha256,bytes:facts.size,permissions:facts.mode&0o777,observationSha256:view.observationSha256,...view.liveOrigin?{liveOrigin:view.liveOrigin}:{}});
     await view.recheck();
    })
   });
-  const read=(readPhase:ResourceLeaseControl,state?:RepositoryDevelopmentStateV1)=>withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,authority.original.buildMode,invocation,readPhase,async(artifact,control)=>{
+  const read=(readPhase:ResourceLeaseControl,state?:RepositoryDevelopmentStateV1)=>withRepositoryPublishedCargoExecutableV1(snapshotOnly?sourceManifest:manifest,name,workspace,authority.original.buildMode,invocation,readPhase,async(artifact,control)=>{
    if(!expected||artifact.receipt.digest!==expected.digest||artifact.receipt.bytes!==expected.bytes||artifact.receipt.permissions!==expected.permissions)throw Error("Current Hub publication differs from the actual completed producer binding");
    if(expected.liveOrigin)await recheckCargoLiveOriginV1(expected.liveOrigin,control,expected.observationSha256);
    serving=true;
    return state===undefined
     ?withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body)
     :withDevelopmentLocalHubHostStorageV1(invocation,control,state,artifact.path,artifact.environment,body);
-  });
+  },snapshotOnly?{sourceRoot}:undefined);
   return options.developmentState
-   ?withRepositoryDevelopmentStateV1(invocation,phaseControl,(state,statePhase)=>read(statePhase,state))
-   :read(phaseControl);
+   ?withRepositoryDevelopmentStateV1(invocation,attemptControl,(state,statePhase)=>read(statePhase,state))
+   :read(attemptControl);
  };
+ if(snapshotOnly){const source=resolve(options.snapshotSourceRoot!),base=resolve(checkoutSnapshotBaseV1(workspace)),id=basename(source);if(source!==join(base,id)||realpathSync(source)!==join(realpathSync(base),id))throw Error("Managed checkout snapshot root required");await requireCheckoutSnapshotRootV1(source,workspace);await holdCheckoutSnapshotV1(workspace,id);await requireCheckoutSnapshotRootV1(source,workspace);return build(source);}
  if(!options.snapshotSources)return build(workspace);
  const originalSource=authority.sourceRoot;
  if(originalSource!==workspace){
@@ -471,11 +474,20 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
   await holdCheckoutSnapshotV1(workspace,basename(originalSource));
   return build(originalSource);
  }
+ const [{withRepositoryCargoPreparationV1,repositoryCargoPreparationStorageV1},{prepareCargoWorkspaceInvocation}]=await Promise.all([
+  import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts"),
+  import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts")
+ ]);
+ const storage=repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),environment=scriptInvocationEnvironment(invocation,{...process.env,SEMIO_CARGO_PREPARATION_STORAGE:JSON.stringify(storage)});
+ await withRepositoryCargoPreparationV1(workspace,workspace,invocation,phaseControl,environment,(bounded,phase)=>prepareCargoWorkspaceInvocation(storage,workspace,["build","--manifest-path",manifest,"--bin","os-hub"],workspace,bounded,phase.leaseControl));
  return retryOnConcurrentEditV1("build",async()=>{
   try{
    const report=(message:string)=>{checkResourceLeaseControl(phaseControl);process.stderr.write("[hub-source] "+message+"\n");};
-   const snapshot=await captureCheckoutSnapshotV1({workspace,signal:phaseControl.signal,onProgress:event=>report(event.text),onEvent:report});
-   return await build(snapshot.root);
+    const lease=await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:`cargo-preparation:${workspace}`,mode:"shared",owner:randomBytes(16).toString("base64url"),signal:phaseControl.signal,control:phaseControl});
+    const snapshot=await captureCheckoutSnapshotV1({workspace,signal:phaseControl.signal,onProgress:event=>report(event.text),onEvent:report}).finally(()=>lease.release());
+   const attempt=await withContainedIssuedResourceControlV1(phaseControl,control=>build(snapshot.root,control));
+   if(attempt.status==="failed")throw attempt.error;
+   return attempt.value;
   }catch(error){
    const change=concurrentEditErrorOfV1(error);
    if(change&&!serving)throw concurrentEditV1(change.reason,change.path,change.message,"build");

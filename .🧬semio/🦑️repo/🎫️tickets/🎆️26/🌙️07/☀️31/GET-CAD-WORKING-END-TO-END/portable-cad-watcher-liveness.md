@@ -1,0 +1,7 @@
+# Portable CAD watcher liveness
+
+The shared ticket process check now reports `live`, `absent` or `unknown`. A priority owner is considered pending for live or unknown, including inaccessible Windows processes and failed status queries. A warden is accepted only when positively live, fresh, enforcing and clear. The source snapshot producer keeps its existing positive-live attestation and was not changed.
+
+Fresh private continuation, the earlier private acceptance watcher, the CAD typecheck watcher, managed-after-warm, the Flow wait and the old genesis waiter now use the conservative shared owner check. Three already-shared deferred watchers now use the distinct confirmed-live check for the warden. Existing bound/deadline and receipt logic are unchanged. Existing running watcher processes were not restarted and retain already-loaded Python code; these edits apply to later invocations, not a claim that a running waiter changed behavior.
+
+The neutral fixture passed AJV and its hold/positive decisions matched SQLite. Four focused liveness laws passed, including mocked Windows access-denied, nonexistent PID, query failure, active and exited process, plus a managed wait proving unknown is neither retirement nor positive warden proof. Existing watcher vectors, four Flow wait tests, eight fresh private tests, twelve canonical reference tests and seven held-source cases also passed. Windows API behavior was simulated on macOS and has not been run on native Windows. No real Cargo, browser or watcher was started.

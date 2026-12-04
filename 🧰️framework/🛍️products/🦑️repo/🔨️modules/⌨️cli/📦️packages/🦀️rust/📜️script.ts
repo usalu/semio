@@ -1,10 +1,13 @@
-
-import { runDeclaredRustBuildV1, runRepositoryCargoTests } from "../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
-import { receiveScriptProcessInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { runDeclaredRustBuildV1, runRepositoryCargoTests, runRepositoryPublishedCargoExecutableV1 } from "../../../📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
+import { receiveOrOpenScriptProcessInvocationV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { runRepoScript, runMcpScript, runInstalledScopeTests } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
+import { runInstalledScopeTests } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
+
+import {join} from "node:path";
+import {readBuildMode} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 
 const crates = ["semio-framework-repo-cli-event-stream", "semio-framework-repo-cli-command-framework", "semio-framework-repo-cli-mcp-verb", "semio-framework-repo-cli-tree-source-and-search", "semio-framework-repo-cli-verbs", "semio-framework-repo-cli", "semio-framework-repo-workspace"];
 
@@ -24,25 +27,31 @@ class TestScript extends BundleScript {
   }
 }
 
-/**
- * 🧭️ Runs the repo command line: builds `repo`, then execs it with the forwarded verb.
- */
-class RepoScript extends BundleScript {
-  async run(segments:string[]): Promise<void> {
-    await runRepoScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
+/** ▶️ Runs the verified binary published by the build-cli target under the original invocation. */
+class ExecScript extends BundleScript {
+  async run(segments: string[]): Promise<void> {
+    const name = process.platform === "win32" ? "repo.exe" : "repo";
+    const mode = readBuildMode(process.env.SEMIO_BUILD_MODE);
+    const control = scriptCompilerAdmissionControlV1(this.invocation, "cargo:published-execution", 0);
+    process.exitCode = await runRepositoryPublishedCargoExecutableV1(join(this.root, "Cargo.toml"), name, segments, this.repoRoot, mode, this.invocation, control);
   }
 }
 
-/**
- * 🔌️ Forwards `repo mcp …`: builds the repo command line, then serves the repo MCP server on
- * stdio with the profile taken from `SEMIO_REPO_MCP_CLIENT`.
- */
-class McpScript extends BundleScript {
-  async run(segments:string[]): Promise<void> {
-    await runMcpScript({ root: this.root, repoRoot: this.repoRoot, invocation: this.invocation }, segments);
+/** 🧭️ Builds the declared Rust frontend and runs the requested repository command. */
+class RepoScript extends ExecScript {
+  async run(segments: string[]): Promise<void> {
+    await runDeclaredRustBuildV1(this.repoRoot, "@semio-tech/repo-cli-rs", this.root, this.invocation, [], "build-cli");
+    await super.run(segments);
   }
 }
 
-const router = new ScriptRouter(import.meta.dirname).register("build", BuildScript).register("build-cli", BuildCliScript).register("test", TestScript).register("mcp", McpScript).register("repo", RepoScript);
+/** 🔌️ Runs the MCP server through the same published frontend. */
+class McpScript extends RepoScript {
+  async run(segments: string[]): Promise<void> {
+    await super.run(["mcp", ...segments]);
+  }
+}
 
-await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original }));
+const router = new ScriptRouter(import.meta.dirname).register("build", BuildScript).register("build-cli", BuildCliScript).register("test", TestScript).register("mcp", McpScript).register("repo", RepoScript).register("exec", ExecScript);
+
+await receiveOrOpenScriptProcessInvocationV1(process.env, "repo:cli", original => runScriptMain(router, { invocation: original }));

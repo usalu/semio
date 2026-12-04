@@ -1,0 +1,8 @@
+[
+  {"id":"quiet while reading","captured":"full","during":[],"next":"none"},
+  {"id":"same scope arrives while reading","captured":"full","during":["full"],"next":"full"},
+  {"id":"narrow follow-up while reading","captured":"full","during":["partial"],"next":"partial"},
+  {"id":"repeated scope and one full refresh","captured":"partial","during":["partial","full","partial"],"next":"full"},
+  {"id":"matching completed read keeps newer work","captured":"none","during":["full"],"matchingInstance":true,"next":"full"},
+  {"id":"synchronous refresh replaces detached bodies","captured":"full","during":["partial"],"synchronous":true,"next":"none"}
+]

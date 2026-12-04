@@ -212,9 +212,7 @@ pub fn sync(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     if !invocation.args().is_empty() {
         return Err(CliError::Message(format!("unknown sync target {:?}", invocation.arg(0))));
     }
-    let help = invocation.parsed.selected().help();
-    invocation.print(&help);
-    Ok(())
+    invocation.show_help()
 }
 
 pub fn sync_management(invocation: &mut Invocation<'_>) -> Result<(), CliError> {

@@ -202,7 +202,7 @@ def admit(args, environment, cwd):
     absolute = lambda path: path if path == "" or path.startswith("/") else posixpath.normpath(posixpath.join(cwd, path))
     return {"crate": unit["crateName"], "package": environment.get("CARGO_PKG_NAME", ""), "version": environment.get("CARGO_PKG_VERSION", ""), "target": unit["target"] or "host",
             "crateTypes": unit["crateTypes"] or ["lib"], "outDir": absolute(unit["outDir"]), "extraFilename": extra, "source": absolute(unit["source"]), "manifestDir": environment.get("CARGO_MANIFEST_DIR", ""),
-            "primary": "CARGO_PRIMARY_PACKAGE" in environment, "buildScriptOutDir": environment.get("OUT_DIR"), "externs": [absolute(e["path"]) for e in unit["externs"] if e["path"] != ""]}
+            "primary": "CARGO_PRIMARY_PACKAGE" in environment, "emitsLink": not unit["emit"] or "link" in unit["emit"], "buildScriptOutDir": environment.get("OUT_DIR"), "externs": [absolute(e["path"]) for e in unit["externs"] if e["path"] != ""]}
 
 
 request = json.load(sys.stdin)

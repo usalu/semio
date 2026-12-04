@@ -3,12 +3,12 @@ import {recordHostPhasesV1,updateHostEstimateStoreV1,hostCapacityDirectoryV1,rea
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {jobEstimateV1} from "../../🧱️job-limits/🟦️.ts";
 import {schedulerLearnedPeaksV1,SCHEDULER_POLICY_V1} from "../🟦️.ts";
-import {createFileSchedulerStoreV1,schedulerDirectoryV1,type SchedulerStoreV1} from "../💾️store/🟦️.ts";
+import {createFileSchedulerStoreV1,schedulerDirectoryV1,type SchedulerStoreV1,type SchedulerStorePortsV1} from "../💾️store/🟦️.ts";
 
 /** 📈️ Opens the host-wide scheduler store whose finished jobs teach the learned memory estimates of their class (`schedulerLearnedPeaksV1`), so the next reservation and hard limit of that class follow what the jobs of all agents really peaked at. */
-export function openHostSchedulerStoreV1(environment:NodeJS.ProcessEnv=process.env,now:()=>number=Date.now):SchedulerStoreV1{
+export function openHostSchedulerStoreV1(environment:NodeJS.ProcessEnv=process.env,now:()=>number=Date.now,onWait?:SchedulerStorePortsV1["onWait"]):SchedulerStoreV1{
  const directory=hostCapacityDirectoryV1(environment);
- return createFileSchedulerStoreV1(schedulerDirectoryV1(environment),SCHEDULER_POLICY_V1,{now,onEvents:(events,state)=>{
+ return createFileSchedulerStoreV1(schedulerDirectoryV1(environment),SCHEDULER_POLICY_V1,{now,...onWait?{onWait}:{},onEvents:(events,state)=>{
   const peaks=schedulerLearnedPeaksV1(events,state);if(peaks.length===0)return;
   void updateHostEstimateStoreV1(directory,BUILD_HOST_CAPACITY_POLICY_V1,store=>peaks.reduce((next,peak)=>recordHostPhasesV1(BUILD_HOST_CAPACITY_POLICY_V1,next,[peak.class],"scheduler",peak.peakMegabytes,{jobs:1,peakMegabytes:peak.peakMegabytes,activeMilliseconds:1000,peakAtMilliseconds:0,endedAtMs:now(),keepPeak:true}),store),{now}).catch(()=>undefined);
  }});

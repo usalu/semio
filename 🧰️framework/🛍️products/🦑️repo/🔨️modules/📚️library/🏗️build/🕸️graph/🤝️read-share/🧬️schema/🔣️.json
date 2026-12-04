@@ -13,8 +13,8 @@
     },
     "Key": {
       "type": "array",
-      "description": "The fields of the read key, in order. A field a plan does not carry is null. `batch` is null for a plan outside a split command.",
-      "const": ["batch", "workspace", "root", "arguments", "tool", "graphPolicy", "grant", "owner", "agent", "parent", "dirty", "cursor"]
+      "description": "The fields of the read key, in order. A field a plan does not carry is null. `batch` is null for a plan outside a split command; `snapshot` is the digest of the source snapshot the plan reads and null for a read of the live tree, so reads of different snapshots never share.",
+      "const": ["batch", "workspace", "root", "arguments", "tool", "graphPolicy", "grant", "owner", "snapshot", "agent", "parent", "dirty", "cursor"]
     },
     "Texts": {
       "type": "object",

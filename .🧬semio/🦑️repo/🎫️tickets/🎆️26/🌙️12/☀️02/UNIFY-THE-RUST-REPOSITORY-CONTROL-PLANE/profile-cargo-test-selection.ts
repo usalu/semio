@@ -1,0 +1,20 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+const root=process.cwd(),modules="🧰️framework/🛍️products/🦑️repo/🔨️modules",library=modules+"/📚️library/",file=modules+"/📝️todos/🧪️tests/🔬️unit/🦀️.rs";
+const load=(name:string)=>import(pathToFileURL(resolve(root,library+name)).href);
+const {cargoWorkspaceForManifest,cargoWorkspaceMembers}=await load("🗂️workspaces/🦀️cargo/🟦️.ts");
+const {testFileCargoSelectionV1,testFileCargoTargetManifestsV1}=await load("🏗️build/🔬️test-file/🧭️runner/🟦️.ts");
+const policy=JSON.parse(readFileSync(library+"🏗️build/🔬️test-file/🔣️.json","utf8"));
+let files=0,bytes=0,physical=0;
+const read=(path:string)=>{const began=performance.now();try{const source=readFileSync(resolve(root,path),"utf8");files++;bytes+=source.length;return source;}catch{return null;}finally{physical+=performance.now()-began;}};
+const started=performance.now();
+const result=testFileCargoSelectionV1(file,read,policy,(manifest:string,domain:string,requested:string)=>{
+ const begin=performance.now(),owner=cargoWorkspaceForManifest(root,manifest),selected=performance.now();
+ const members=cargoWorkspaceMembers(root,owner,undefined,domain),listed=performance.now();
+ const count=files,volume=bytes,elapsed=physical;
+ const index=testFileCargoTargetManifestsV1(members.map((row:{manifest:string})=>row.manifest),read);
+ console.log(JSON.stringify({domain,members:members.length,selectMs:selected-begin,listingMs:listed-selected,indexMs:performance.now()-listed,reads:files-count,chars:bytes-volume,readMs:physical-elapsed}));
+ return [...new Set([...(index.certain.get(requested)??[]),...(index.uncertain.get(requested)??[])])];
+});
+console.log(JSON.stringify({result,elapsed:performance.now()-started}));

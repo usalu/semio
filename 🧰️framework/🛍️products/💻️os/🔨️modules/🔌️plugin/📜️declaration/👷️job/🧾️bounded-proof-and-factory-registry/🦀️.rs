@@ -193,7 +193,7 @@ macro_rules! bounded_first_step_tool_proofs {
     (
         owner: $owner:ty,
         owner_file: $owner_file:literal,
-        controller: $controller:literal,
+        controller: $controller:expr,
         artifact_schema: $artifact_schema:literal,
         factory: $factory:literal,
         $(factory_type: $factory_type:ty,)?
@@ -201,6 +201,7 @@ macro_rules! bounded_first_step_tool_proofs {
         tools: [$($tool:literal),+ $(,)?]
     ) => {
         fn bounded_first_step_tool_proofs() -> Vec<$crate::tool_contract::ArtifactBoundedFirstStepProof> {
+            const CONTROLLER: &str = $controller;
             let qualify = |proof: $crate::tool_contract::ArtifactBoundedFirstStepProof| {
                 $(let proof = proof.with_factory_type::<$owner, $factory_type>();)?
                 proof
@@ -208,7 +209,7 @@ macro_rules! bounded_first_step_tool_proofs {
             vec![$(
                 qualify($crate::tool_contract::ArtifactBoundedFirstStepProof::new::<$owner>(
                     $owner_file,
-                    $controller,
+                    CONTROLLER,
                     $factory,
                     $tool,
                     $artifact_schema,
@@ -220,13 +221,14 @@ macro_rules! bounded_first_step_tool_proofs {
     (
         owner: $owner:ty,
         owner_file: $owner_file:literal,
-        controller: $controller:literal,
+        controller: $controller:expr,
         artifact_schema: $artifact_schema:literal,
         factory: $factory:literal,
         $(factory_type: $factory_type:ty,)?
         tools: { $($tool:literal => $contract:expr),+ $(,)? }
     ) => {
         fn bounded_first_step_tool_proofs() -> Vec<$crate::tool_contract::ArtifactBoundedFirstStepProof> {
+            const CONTROLLER: &str = $controller;
             let qualify = |proof: $crate::tool_contract::ArtifactBoundedFirstStepProof| {
                 $(let proof = proof.with_factory_type::<$owner, $factory_type>();)?
                 proof
@@ -234,7 +236,7 @@ macro_rules! bounded_first_step_tool_proofs {
             vec![$(
                 qualify($crate::tool_contract::ArtifactBoundedFirstStepProof::new::<$owner>(
                     $owner_file,
-                    $controller,
+                    CONTROLLER,
                     $factory,
                     $tool,
                     $artifact_schema,

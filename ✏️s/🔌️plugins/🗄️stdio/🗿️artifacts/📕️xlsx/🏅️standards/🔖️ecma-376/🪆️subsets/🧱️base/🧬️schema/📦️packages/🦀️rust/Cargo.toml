@@ -16,6 +16,10 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-stdio-xlsx-base-workbook-physical-commit = { path = "../../🔺️diff/🪡️worksheet-edit/🧳️workbook-commit/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-shared-formula = { path = "../../🧮️calculation/📋️shared-formula/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../📘️workbook-selection/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-edit = { path = "../../🔺️diff/🪡️worksheet-edit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-vocabulary = { path = "../../🗣️vocabulary/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
@@ -30,14 +34,26 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-artifact-stdio-zip-opc-owner-retained = { path = "../../../../../../../../🎒️zip/📦️opc/🔺️diff/🧳️owner-retained/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-zip-opc-retained = { path = "../../../../../../../../🎒️zip/📦️opc/🔺️diff/🧳️retained/📦️packages/🦀️rust" }
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decode-handoff = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
+semio-framework-value-snapshot-projection = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 serde_json = { workspace = true }
 zip = { version = "6", default-features = false, features = ["deflate"] }
 
 [[test]]
-name = "calculation_laws"
-path = "../../🧮️calculation/🧪️tests/🔬️unit/🦀️.rs"
+name = "snapshot_projection_laws"
+path = "../../📸️snapshot/🧪️tests/🔬️projection/🦀️.rs"
+
+[[test]]
+name = "central_diff_owner"
+path = "../../🔺️diff/🧪️tests/🔬️central-owner/🦀️.rs"

@@ -1,0 +1,48 @@
+{
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "cancelled",
+      "completed",
+      "negativeExit",
+      "resource",
+      "retired",
+      "priorityDone",
+      "receiptAbsent",
+      "accepted"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "completed": {
+        "type": "boolean"
+      },
+      "negativeExit": {
+        "type": "boolean"
+      },
+      "resource": {
+        "type": "boolean"
+      },
+      "retired": {
+        "type": "boolean"
+      },
+      "priorityDone": {
+        "type": "boolean"
+      },
+      "receiptAbsent": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

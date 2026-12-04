@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "atMs": 2000000000,
+  "workspace": "/fixture/worker-report",
+  "sources": [],
+  "workers": {
+    "offlineSeconds": 600,
+    "rows": [
+      {
+        "origin": "g1-m06",
+        "platform": "darwin",
+        "liveness": "offline",
+        "recorded": "offline",
+        "stage": "source",
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": 120,
+        "heartbeatAgeSeconds": 92,
+        "refusal": null,
+        "tree": {
+          "reference": "g1-m02",
+          "files": 110,
+          "onlyThere": 103,
+          "onlyHere": 7,
+          "stale": true,
+          "verdict": "stale"
+        }
+      },
+      {
+        "origin": "g1-m05",
+        "platform": null,
+        "liveness": "absent",
+        "recorded": null,
+        "stage": null,
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": null,
+        "heartbeatAgeSeconds": null,
+        "refusal": null,
+        "tree": null
+      },
+      {
+        "origin": "g1-m04",
+        "platform": "darwin",
+        "liveness": "idle",
+        "recorded": "idle",
+        "stage": "source",
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": 120,
+        "heartbeatAgeSeconds": 92,
+        "refusal": null,
+        "disk": {
+          "ageSeconds": 1801,
+          "freeBytes": 10737418240,
+          "totalBytes": 107374182400,
+          "imagesBytes": 4000,
+          "ticketOutputBytes": 2000,
+          "largest": {
+            "name": "images",
+            "bytes": 6000
+          }
+        },
+        "mapping": {
+          "taken": 3,
+          "waiting": 0,
+          "step": null,
+          "longestWaitedSeconds": 4,
+          "holderKind": "shared",
+          "holderPid": 41,
+          "holderCommand": "source worker",
+          "holderSeconds": 3,
+          "queued": 4,
+          "sharedGrants": 5,
+          "sharedWaitedSeconds": 12,
+          "sharedLongestSeconds": 5,
+          "exclusiveHeldSeconds": 3,
+          "ageSeconds": 1
+        }
+      },
+      {
+        "origin": "g1-m03",
+        "platform": "darwin",
+        "liveness": "silent",
+        "recorded": "silent",
+        "stage": "source",
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": 120,
+        "heartbeatAgeSeconds": 92,
+        "refusal": null,
+        "tree": {
+          "reference": "g1-m01",
+          "files": 0,
+          "onlyThere": 0,
+          "onlyHere": 0,
+          "stale": false,
+          "verdict": "ok"
+        }
+      },
+      {
+        "origin": "g1-m02",
+        "platform": "darwin",
+        "liveness": "working",
+        "recorded": "working",
+        "stage": "source",
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": 120,
+        "heartbeatAgeSeconds": 92,
+        "refusal": {
+          "code": "fixture",
+          "en": "Disk delayed > 90 s",
+          "de": "Platte verzögert > 90 s"
+        },
+        "recent": {
+          "hours": 12,
+          "ok": 1,
+          "failed": 2,
+          "stalled": 3,
+          "timedOut": 4,
+          "seconds": 7291
+        },
+        "tree": {
+          "reference": "g1-m01",
+          "files": 3,
+          "onlyThere": 2,
+          "onlyHere": 1,
+          "stale": true,
+          "verdict": "diverged"
+        },
+        "access": "waiting-for-consent",
+        "collect": {
+          "id": "abc123xyz987",
+          "ageSeconds": 123,
+          "state": "done",
+          "bytes": 7000,
+          "dryRun": true
+        },
+        "disk": {
+          "ageSeconds": 120,
+          "freeBytes": 10737418240,
+          "totalBytes": 107374182400,
+          "imagesBytes": 4000,
+          "ticketOutputBytes": 2000,
+          "largest": {
+            "name": "images",
+            "bytes": 6000
+          }
+        },
+        "mapping": {
+          "taken": 3,
+          "waiting": 2,
+          "step": "slot",
+          "longestWaitedSeconds": 4,
+          "holderKind": "shared",
+          "holderPid": 41,
+          "holderCommand": "source worker",
+          "holderSeconds": 3,
+          "queued": 4,
+          "sharedGrants": 5,
+          "sharedWaitedSeconds": 12,
+          "sharedLongestSeconds": 5,
+          "exclusiveHeldSeconds": 3,
+          "ageSeconds": 1
+        },
+        "hostName": {
+          "state": "duplicate",
+          "label": "worker",
+          "others": [
+            "g1-server"
+          ]
+        }
+      },
+      {
+        "origin": "g1-m01",
+        "platform": "darwin",
+        "liveness": "ready",
+        "recorded": "ready",
+        "stage": "source",
+        "stageIndex": 2,
+        "stageCount": 5,
+        "attempts": 8,
+        "recordAgeSeconds": 120,
+        "heartbeatAgeSeconds": 92,
+        "refusal": null,
+        "hostName": {
+          "state": "named-as",
+          "label": "semio-g1-m01",
+          "others": [
+            "g1-m01"
+          ]
+        }
+      }
+    ]
+  },
+  "memory": {
+    "local": null,
+    "origins": {
+      "g1-m02": {
+        "origin": "g1-m02",
+        "ageSeconds": 60,
+        "absent": false,
+        "mode": "enforce",
+        "level": "guard",
+        "hold": true,
+        "guardMegabytes": 1200,
+        "dangerMegabytes": 600,
+        "availableMegabytes": 101,
+        "totalMegabytes": 2048,
+        "swapUsedMegabytes": null,
+        "swapOutMegabytesPerSecond": 0.25,
+        "compressedMegabytes": 333,
+        "pressure": "warn",
+        "subjects": 3,
+        "subjectMegabytes": 509,
+        "suspended": 1,
+        "counters": {
+          "suspended": 10,
+          "resumed": 20,
+          "cancelled": 30
+        },
+        "lastAlarm": null,
+        "overhead": {
+          "tickMillisecondsP95": 1.5,
+          "cpuBasisPoints": 1,
+          "residentMegabytes": 7
+        }
+      },
+      "g1-m03": {
+        "origin": "g1-m03",
+        "ageSeconds": 61,
+        "absent": false,
+        "mode": "enforce",
+        "level": "guard",
+        "hold": true,
+        "guardMegabytes": 1200,
+        "dangerMegabytes": 600,
+        "availableMegabytes": 101,
+        "totalMegabytes": 2048,
+        "swapUsedMegabytes": null,
+        "swapOutMegabytesPerSecond": 0.25,
+        "compressedMegabytes": 333,
+        "pressure": "warn",
+        "subjects": 3,
+        "subjectMegabytes": 509,
+        "suspended": 1,
+        "counters": {
+          "suspended": 10,
+          "resumed": 20,
+          "cancelled": 30
+        },
+        "lastAlarm": null,
+        "overhead": {
+          "tickMillisecondsP95": 1.5,
+          "cpuBasisPoints": 1,
+          "residentMegabytes": 7
+        }
+      },
+      "g1-m04": null,
+      "g1-m05": {
+        "origin": "g1-m05",
+        "ageSeconds": 12,
+        "absent": true,
+        "mode": null,
+        "level": null,
+        "hold": null,
+        "guardMegabytes": null,
+        "dangerMegabytes": null,
+        "availableMegabytes": null,
+        "totalMegabytes": null,
+        "swapUsedMegabytes": null,
+        "swapOutMegabytesPerSecond": null,
+        "compressedMegabytes": null,
+        "pressure": null,
+        "subjects": null,
+        "subjectMegabytes": null,
+        "suspended": null,
+        "counters": null,
+        "lastAlarm": null,
+        "overhead": null
+      }
+    }
+  }
+}

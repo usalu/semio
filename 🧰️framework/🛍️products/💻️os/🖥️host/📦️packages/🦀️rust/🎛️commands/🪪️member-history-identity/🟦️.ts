@@ -252,7 +252,6 @@ export class MemberHistoryIdScript extends BundleScript {
       const complete = !row.cancelled && (source.dictionary === null || row.dictionaryBytes === Buffer.byteLength(source.dictionary)) && decode(source, wire).error === null;
       assert.equal(complete, row.complete, row.id);
     }
-    console.log(`[TRACE] retained semantic ID oracle: ${accepted} accepted / ${fixture.cases.length - accepted} denied exact tagged wires +${fixture.completion.length} non-mutating completion boundaries; independent LEB128 + UTF-8 + UUID formatting; no dictionary or input authority publication`);
     const law = "retained_history_id_cursor_matches_neutral_bytes_and_refuses_unowned_resolution";
     assert(readFileSync(join(owner, "🦀️.rs"), "utf8").includes('#[path = "🧪️tests/🔬️unit/🦀️.rs"]'));
     assert(readFileSync(join(owner, "🧪️tests/🔬️unit/🦀️.rs"), "utf8").includes(`fn ${law}`));

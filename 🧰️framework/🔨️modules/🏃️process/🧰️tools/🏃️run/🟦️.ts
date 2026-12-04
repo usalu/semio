@@ -18,7 +18,7 @@ import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
 
 /** 🛑️ Why a tool run did not produce a result: the code names the cause, the message is in the caller's language. */
 export class ToolErrorV1 extends Error {
-  readonly code: "unknown-tool" | "tool-missing" | "caller-refused" | "cancelled" | "failed";
+  readonly code: "unknown-tool" | "tool-missing" | "caller-refused" | "cancelled" | "output-limit" | "failed";
   readonly tool: string;
   readonly status: number | null;
   readonly signal: string | null;
@@ -42,8 +42,9 @@ export type ToolAdmissionV1 = <T>(ask: ToolCapacityAskV1, body: (grant: Readonly
 /** ⚙️ What one tool run can be told. The names are the ones of Node's process options where they exist: `env` is the base environment the registry sanitizes (the process environment by default), `overrides` are explicit values that win over the registry's. */
 export type ToolRunOptionsV1 = Readonly<{
   cwd?: string; root?: string; command?: string; env?: Readonly<Record<string, string | undefined>>; overrides?: Readonly<Record<string, string | undefined>>; signal?: AbortSignal; timeout?: number; killSignal?: NodeJS.Signals | number; label?: string;
-  check?: boolean; capture?: boolean; stdout?: OwnedCommandOptions["stdout"]; stdio?: StdioOptions; input?: string | Uint8Array; maxBuffer?: number; encoding?: BufferEncoding | "buffer";
+  check?: boolean; capture?: boolean; expectedProbe?: string; firstProbeLine?: boolean; stdout?: OwnedCommandOptions["stdout"]; stdio?: StdioOptions; input?: string | Uint8Array; maxBuffer?: number; encoding?: BufferEncoding | "buffer";
   detached?: boolean; shell?: false; windowsHide?: boolean;
+  onStdoutChunk?: (chunk: Uint8Array) => void;
   onLine?: (line: string, stream: OwnedCommandStreamV1) => void; onProgress?: (event: ToolProgressV1) => void; heavy?: boolean; admission?: ToolAdmissionV1 | false;
   caller?: string; trusted?: boolean; registry?: ToolRegistryV1; host?: ToolHostV1; cacheDirectory?: (...segments: string[]) => string;
 }>;
@@ -155,22 +156,37 @@ const prepare = (toolId: string, options: ToolRunOptionsV1) => {
   return { entry, registry, language, root, resolution, environment, cwd: options.cwd ?? root };
 };
 
-const capture = (command: string, args: readonly string[], cwd: string, environment: Record<string, string>, options: ToolRunOptionsV1, label: string): Promise<{ status: number | null; signal: string | null; stdout: string; stderr: string }> => new Promise((accept, reject) => {
+const capture = (command: string, args: readonly string[], cwd: string, environment: Record<string, string>, options: ToolRunOptionsV1, label: string, limitMessage: (limit:number) => string): Promise<{ status: number | null; signal: string | null; stdout: string; stderr: string }> => new Promise((accept, reject) => {
   if (options.signal?.aborted) { reject(new ToolErrorV1("cancelled", label, `${label}: cancelled`)); return; }
   const limit = options.maxBuffer ?? 8 * 1024 * 1024, out: Buffer[] = [], err: Buffer[] = [];
-  let outBytes = 0, errBytes = 0, stopped: "cancelled" | "timeout" | undefined;
+  let outBytes = 0, errBytes = 0, stdoutEnded = false, consumerFailure: {error: unknown} | undefined, stopped: "cancelled" | "timeout" | "output-limit" | undefined;
   const child = spawn(command, [...args], { cwd, env: environment, stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"], detached: process.platform !== "win32", windowsHide: true });
-  const stop = (reason: "cancelled" | "timeout"): void => { stopped ??= reason; terminateOwnedChildTree(child); };
+  const stop = (reason: NonNullable<typeof stopped>): void => { if (!stopped) { stopped = reason; terminateOwnedChildTree(child); } };
   const abort = (): void => stop("cancelled"), timer = options.timeout ? setTimeout(() => stop("timeout"), options.timeout) : undefined;
   options.signal?.addEventListener("abort", abort, { once: true });
-  child.stdout?.on("data", (bytes: Buffer) => { if (outBytes < limit) out.push(bytes); outBytes += bytes.length; });
-  child.stderr?.on("data", (bytes: Buffer) => { if (errBytes < limit) err.push(bytes); errBytes += bytes.length; });
+  child.stdout?.on("data", (bytes: Buffer) => {
+    if (stopped || consumerFailure) return;
+    if (options.onStdoutChunk) {
+      try { options.onStdoutChunk(bytes); }
+      catch (error) { consumerFailure = {error}; terminateOwnedChildTree(child); }
+      return;
+    }
+    outBytes += bytes.length;
+    if (outBytes > limit) stop("output-limit"); else out.push(bytes);
+  });
+  child.stdout?.once("end", () => { stdoutEnded = true; });
+  child.stderr?.on("data", (bytes: Buffer) => { errBytes += bytes.length; if (errBytes > limit) stop("output-limit"); else err.push(bytes); });
   if (options.input !== undefined) child.stdin?.end(options.input);
   child.once("error", error => { clearTimeout(timer); options.signal?.removeEventListener("abort", abort); reject(error); });
-  void settleOwnedChildV1(child, label).then(({ code: status, signal }) => {
+  void settleOwnedChildV1(child, label).then(({ code: status, signal, kind }) => {
     clearTimeout(timer);
     options.signal?.removeEventListener("abort", abort);
+    if (stopped === "output-limit") { reject(new ToolErrorV1("output-limit", label, limitMessage(limit), {status,signal})); return; }
     if (stopped === "cancelled") { reject(new ToolErrorV1("cancelled", label, `${label}: cancelled`)); return; }
+    if (consumerFailure) { reject(consumerFailure.error); return; }
+    if (options.onStdoutChunk && stopped === undefined && (kind === "lost" || !stdoutEnded)) {
+      reject(new ToolErrorV1("failed", label, `${label}: incomplete output stream / unvollständiger Ausgabestrom`, {status,signal})); return;
+    }
     accept({ status: stopped === "timeout" ? null : status, signal: stopped === "timeout" ? "SIGTERM" : signal, stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(err).toString("utf8") });
   });
 });
@@ -202,7 +218,20 @@ export async function runToolV1(toolId: string, args: readonly string[], options
     const childEnvironment = { ...environment, ...granted };
     emit({ phase: "running" });
     let status: number | null = 0, signal: string | null = null, stdout = "", stderr = "";
-    if (options.capture === true) ({ status, signal, stdout, stderr } = await capture(command, invoked, cwd, childEnvironment, options, label));
+    if (options.onStdoutChunk && options.capture !== true) throw new ToolErrorV1("failed", label, `${label}: output streaming requires capture / Ausgabestrom erfordert Erfassung`);
+    if (options.capture === true) {
+      const limitMessage = (bytes: number) => toolMessageV1("outputLimit", {tool: entry.id, bytes}, language, registry);
+      if (options.expectedProbe !== undefined) {
+        if (entry.probe === undefined) throw new ToolErrorV1("failed", entry.id, toolMessageV1("failed", {tool: entry.id, status: "probe"}, language, registry));
+        const probe = await capture(command, [...resolution.prefix, ...entry.probe.arguments, ...resolution.suffix ?? []], cwd, childEnvironment,
+          {...options, input: undefined, onStdoutChunk: undefined, maxBuffer: 4096, timeout: 10000}, label, limitMessage);
+        const observed=options.firstProbeLine?probe.stdout.split(/\r?\n/u,1)[0]?.trim():probe.stdout.trim();
+        if (probe.status !== 0 || probe.signal !== null || observed !== options.expectedProbe) {
+          throw new ToolErrorV1("failed", entry.id, toolMessageV1("failed", {tool: entry.id, status: probe.signal ?? "probe"}, language, registry));
+        }
+      }
+      ({ status, signal, stdout, stderr } = await capture(command, invoked, cwd, childEnvironment, options, label, limitMessage));
+    }
     else {
       try {
         await runOwnedCommand(command, [...invoked], cwd, label, options.timeout ?? 0, {
@@ -225,7 +254,12 @@ export async function runToolV1(toolId: string, args: readonly string[], options
   emit({ phase: "admitting" });
   const cargo = commandName === "cargo" && capacity.operation === CARGO_GRANT_POLICY_V1.operation;
   return admit({ tool: owner.id, operation: capacity.operation ?? "command", kind: capacity.kind, label, ...cargo ? { arguments: commandArgs, cwd } : {} }, grant => {
-    if (!cargo) return execute(grant.environment, fullArguments);
+    if (!cargo) {
+      const environment = owner.id === "go" && options.expectedProbe !== undefined
+        ? {...grant.environment, GOMAXPROCS: String(grant.jobs)}
+        : grant.environment;
+      return execute(environment, fullArguments);
+    }
     const prefix = delegated ? args.slice(0, offset + 1) : [];
     return execute(grant.environment, [...resolution.prefix, ...prefix, ...capCargoGrantJobsV1(commandArgs, grant.jobs), ...resolution.suffix ?? []]);
   }, options.signal);

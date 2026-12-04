@@ -50,6 +50,21 @@ func TestMachineStateTableEqualsTheSchema(t *testing.T) {
 	}
 }
 
+// 🧮 TestMachineStateUnicodeBudget counts UTF-16 code units as the machine-state contract requires.
+func TestMachineStateUnicodeBudget(t *testing.T) {
+	prefix := filepath.Join(string(filepath.Separator), "s")
+	if volume := filepath.VolumeName(t.TempDir()); volume != "" {
+		prefix = volume + prefix
+	}
+	for _, length := range []int{120, 121} {
+		named := prefix + strings.Repeat("é", length-len(prefix)-2) + "🌍"
+		result := machineStateDirectory(func(string) string { return named })
+		if (result == named) != (length == 120) {
+			t.Fatalf("length %d: %q", length, result)
+		}
+	}
+}
+
 // 🏠️A declared state directory takes the paths below `.cache` and `.nx`; nothing else moves; an invalid declaration is none.
 func TestMachinePathMovesOnlyTheState(t *testing.T) {
 	root, state := filepath.FromSlash("/work/checkout"), filepath.FromSlash("/lab/s")
@@ -105,7 +120,6 @@ func TestLauncherReadsItsStateBelowTheDeclaredDirectory(t *testing.T) {
 		t.Fatalf("without a declaration the checkout is read: %q", got)
 	}
 }
-
 
 // 🏠️The generations of the managed workspace namespace are looked up below the declared state directory: the launcher refuses a root `node_modules` link into the dependency store of a machine whose state is not in the checkout, unless its store is read from the same place the build writes it.
 func TestManagedWorkspaceGenerationsAreReadBelowTheDeclaredState(t *testing.T) {

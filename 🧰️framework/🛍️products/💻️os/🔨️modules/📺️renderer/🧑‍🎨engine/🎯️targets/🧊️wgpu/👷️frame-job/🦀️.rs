@@ -13,6 +13,8 @@ use std::sync::Arc;
 
 #[path = "../🧵️frame-job/🦀️.rs"]
 pub mod frame_job;
+
+pub use frame_job::take_frame_copy_failure;
 #[path = "../../../🪙️authority/🖼️frame/🦀️.rs"]
 pub mod frame_authority;
 #[path = "🚦️frame-demand/🦀️.rs"]

@@ -60,8 +60,7 @@ pub enum RemodelingMutation {
     RemoveContent(RemoveContent),
     CommitReconstruction(CommitReconstruction),
 }
-dsl::original_pack_value_operation_receiving!(RemodelingMutation);
-dsl::artifact_persisted_binary_operation!(RemodelingMutation);
+dsl::artifact_persisted_wire_value_operation!(RemodelingMutation);
 //#endregion 🔖️Mutations
 
 //#region 🔖️LeafPayloads

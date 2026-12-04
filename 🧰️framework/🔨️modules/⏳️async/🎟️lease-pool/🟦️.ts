@@ -55,7 +55,6 @@ export function createLeasePool<T>(load: (key: string) => Promise<T>, dispose: (
     if (entries.get(key) !== entry) return;
     entries.delete(key);
     if (entry.settled !== undefined) {
-      console.log(`[TRACE] ${label} evicted ${key}`);
       dispose(entry.settled);
     }
   }

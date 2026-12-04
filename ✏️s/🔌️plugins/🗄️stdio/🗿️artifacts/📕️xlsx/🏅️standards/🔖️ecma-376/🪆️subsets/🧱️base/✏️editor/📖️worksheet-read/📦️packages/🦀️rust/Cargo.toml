@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-worksheet-read"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "📖️ Original worksheet read and revision ownership for XLSX."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }

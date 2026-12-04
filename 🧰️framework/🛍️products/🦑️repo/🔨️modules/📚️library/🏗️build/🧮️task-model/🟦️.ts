@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {buildModesV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import targetCacheSchema from "../🏃️execution/🧬️schema/💾️cache.json" with {type:"json"};
+import inputSchema from "./📥️declared-inputs/🧬️schema/🔣️.json" with {type:"json"};
 import projectSchema from "../🧬️schema/📋️project/🔣️.json" with {type:"json"};
 import {refuseBuildV1} from "../📖️texts/🟦️.ts";
 import { resolveBuildTargetV1 } from "../🕸️graph/🟦️.ts"; import type { BuildGraphV1, BuildTargetV1 } from "../🕸️graph/📋️model/🟦️.ts";
@@ -19,6 +20,8 @@ export type BuildUncachedReasonV1="continuous"|"declared"|"skipped"|"undeclared"
 export interface BuildCacheDecisionV1{cache:boolean;reason?:BuildUncachedReasonV1}
 
 const hash=(value:string)=>createHash("sha256").update(value).digest("hex");
+/** 🏷️ Derives the scheduler label from the full configured task identity. */
+export const buildTaskLabelV1=(id:string):string=>`t_${hash(id).slice(0,16)}`;
 const modeAxis=(name:string|undefined):name is "prototype"|"release"=>name!==undefined&&(buildModesV1() as readonly string[]).includes(name);
 const modeOnly=(target:BuildTargetV1)=>target.configurations===undefined||Object.keys(target.configurations).length===0;
 
@@ -38,13 +41,16 @@ function identity(graph:BuildGraphV1,value:string,configuration?:string):{id:str
 }
 
 /** 🕸️ Plans the dependency closure of a request over the portable graph: every task, its resolved target and its dependency ids. */
-export function planBuildTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1):BuildTaskPlanV1{
+export function planBuildTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1,admission?:{readonly maximumTasks:number;readonly check:()=>void}):BuildTaskPlanV1{
+ admission?.check();let included=0;
  const tasks:Record<string,BuildTaskV1>={},visiting=new Set<string>(),selected:string[]=[],explicit=new Set(request.tasks.map(value=>identity(graph,value,request.configuration??request.authority).id)),projectDependencies=new Map<string,string[]>(),matchedTargets=new Map<string,string[]>(),targetNames=[...new Set(Object.values(graph.projects).flatMap(project=>Object.keys(project.targets)))];
  for(const edge of graph.dependencies)if(graph.projects[edge.target]){const row=projectDependencies.get(edge.source)??[];row.push(edge.target);projectDependencies.set(edge.source,row);}
  const include=(value:string,args:string[],configuration?:string):string=>{
+  admission?.check();
   const found=identity(graph,value,configuration),{id,project,target}=found,inherited=value.split(":")[2]??configuration??found.configuration;
   if(visiting.has(id))throw Error(`Build task dependency cycle: ${[...visiting,id].join(" -> ")}`);
   if(tasks[id])return id;
+  if(admission&&++included>admission.maximumTasks)throw Error("Selected prerequisite capacity exceeded");
   const fixed=(graph.projects[project]!.targets[target]!.metadata as {semio?:{buildMode?:{fixed?:string}}}|undefined)?.semio?.buildMode?.fixed;
   if(modeAxis(found.configuration)){
    if(request.authority!==undefined&&found.configuration!==request.authority)throw Error(`Conflicting build modes: task ${id} selects ${found.configuration}, the original caller selects ${request.authority}\nWidersprüchliche Build-Modi: Task ${id} wählt ${found.configuration}, der ursprüngliche Aufrufer wählt ${request.authority}`);
@@ -73,11 +79,11 @@ export function planBuildTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1):
    let operations=matchedTargets.get(operation);
    if(!operations){const matcher=new GlobV1(operation);operations=targetNames.filter(name=>matcher.match(name));matchedTargets.set(operation,operations);}
    for(const name of operations){
-    if(fromDependencies){const seen=new Set<string>(),pending=[...projectDependencies.get(project)??[]];while(pending.length){const candidate=pending.pop()!;if(seen.has(candidate))continue;seen.add(candidate);if(graph.projects[candidate]!.targets[name])add(`${candidate}:${name}`);else pending.push(...projectDependencies.get(candidate)??[]);}}
+    if(fromDependencies){const seen=new Set<string>(),pending=[...projectDependencies.get(project)??[]];while(pending.length){admission?.check();const candidate=pending.pop()!;if(seen.has(candidate))continue;seen.add(candidate);if(graph.projects[candidate]!.targets[name])add(`${candidate}:${name}`);else pending.push(...projectDependencies.get(candidate)??[]);}}
     else for(const candidate of Object.keys(graph.projects).filter(candidate=>projects.some(item=>!item.startsWith("!")&&new GlobV1(item).match(candidate))&&!projects.some(item=>item.startsWith("!")&&new GlobV1(item.slice(1)).match(candidate))))if(graph.projects[candidate]!.targets[name])add(`${candidate}:${name}`);
    }
   }
-  tasks[id]={...found,label:`t_${hash(id).slice(0,16)}`,dependencies:[...dependencies].sort(),args:[...args],definition,root:owner.root};
+  tasks[id]={...found,label:buildTaskLabelV1(id),dependencies:[...dependencies].sort(),args:[...args],definition,root:owner.root};
   visiting.delete(id);
   return id;
  };
@@ -89,7 +95,7 @@ export function planBuildTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1):
 /** 📥️ One expanded declared input of a task. */
 export type BuildTaskInputV1=Readonly<{kind:"file";pattern:string;exclude:boolean}>|Readonly<{kind:"environment";name:string}>|Readonly<{kind:"runtime";command:string}>|Readonly<{kind:"external";names:readonly string[]}>|Readonly<{kind:"dependency-outputs"}>|Readonly<{kind:"unsupported";description:string}>;
 
-const POLICY=Object.freeze({maximumDepth:128,maximumEntries:1000000});
+const POLICY=Object.freeze(inputSchema.definitions.ExpansionPolicy.const);
 
 /** 🧾️ Expands the declared inputs of a task over the portable graph: named groups, `^` dependency groups, project references, environment variables, runtime commands, external dependencies, exclusions and dependency outputs. Anything it cannot interpret becomes `unsupported`, so a cache never trusts an input it did not understand. */
 export function buildTaskInputsV1(graph:BuildGraphV1,task:Pick<BuildTaskV1,"project"|"definition">):BuildTaskInputV1[]{

@@ -1,0 +1,7 @@
+# Windows Readiness Audit
+
+Read-only `repo fleet status --json --origin=g1-m05 --section=workers --lang=en` and the fleet status publisher at `/Volumes/semio-store/v1/origins/g1-m05/` expose `ready.json`, `ready-log-tools.txt`, `ready-timings.json`, `ready-wedge.json`, and historical failure and stall logs. The readiness record reported supervisor PID 67704, running tools stage attempt 195, adopted from an already-running stage, no refusal and empty tail. The fleet view changed from silent to working.
+
+The mirrored tools log last updated 15:23:50 local time. Its last line is `source.inventory.imports` after 3719 seconds; preceding stage progress said no byte, file or line progress for 582 seconds. This is older evidence, not proof the current adopted process is stalled. The 15:29:36 wedge record describes former supervisor PID 65580, so cannot diagnose PID 67704. Historical tools failure at 12:46:49 was `EBUSY` renaming a Windows host-capacity grant; it is not evidence that the present attempt failed the same way. Readiness timings last recorded attempt 195 failed earlier; current adopted run has no completion receipt. Last reported disk sample was about 17.2 GB free, with warning memory pressure and stale tree; these observations do not identify a safe direct repair.
+
+Continue inspecting the published readiness, mirrored stage log timestamps and completion records. The signed cleanup dry-run only proves the collector responds, not that tool setup is progressing. Do not remove files or restart processes on these facts.

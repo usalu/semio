@@ -21,3 +21,7 @@ pub mod exports;
 #[cfg(test)]
 #[path = "🧪️tests/🔁️succession/🦀️.rs"]
 mod succession_laws;
+
+#[cfg(test)]
+#[path="🌉️call/🧪️tests/🤝️admission/public.rs"]
+mod public_admission_tests;

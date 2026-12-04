@@ -1,0 +1,14 @@
+[
+  {
+    "reason": "input",
+    "path": "/workspace/Cargo.toml",
+    "detail": "Cargo unit graph changed during retry source admission",
+    "operation": "build"
+  },
+  {
+    "reason": "bytes",
+    "path": "/workspace/src/a.rs",
+    "detail": "Compiler-attested source changed",
+    "operation": "snapshot"
+  }
+]

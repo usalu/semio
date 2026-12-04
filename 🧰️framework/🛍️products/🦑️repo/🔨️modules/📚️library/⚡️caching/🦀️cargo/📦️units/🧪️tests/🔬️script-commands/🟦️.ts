@@ -20,6 +20,7 @@ import { withBoundedNxArtifactWriteV1 } from "../../../../📦️artifacts/🔒�
 import { verifyRustUnitSourceSnapshotV1 } from "../../📥️inputs/🟦️.ts";
 import { readRustUnitReceiptFileV1, captureRustUnitReceiptV1, bindRustUnitDependencyArtifactsV1, verifyRustUnitInputsV1 } from "../../📤️receipt/🟦️.ts";
 import { withExactSourceReadBatchV1, readExactSourceJsonV1 } from "../../../../../🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs";
+import { withRepositoryCompilerRuntimeEntriesV1 } from "../../../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
 import { captureRustUnitDependencyArtifactsV1, withCurrentRustUnitDependencyArtifactsV1 } from "../../🏗️compiler/🦀️rustc/📚️dependencies/🟦️.ts";
 import { compileRustUnitV1 } from "../../🏗️compiler/🟦️.ts";
 import { rustLibraryCompilerPortV1, type RustUnitDependencyArtifactV1 } from "../../🏗️compiler/🦀️rustc/🟦️.ts";
@@ -30,7 +31,9 @@ export class RustUnitScript extends BundleScript {
  async run(args:string[]):Promise<void>{
   requireIssuedScriptInvocationV1(this.invocation);
   if(!["plan","compile"].includes(args[0]??"")||args[1]!=="--descriptor"||!args[2]||args[0]==="plan"&&args.length!==3||args[0]==="compile"&&(args.length!==5||args[3]!=="--unit"||!args[4]))throw new Error("Expected unit plan --descriptor <file> or unit compile --descriptor <file> --unit <id>");
-  const authority=readNativeCallerAuthorityV1(this.invocation.capabilities);if(resolve(authority.repositoryRoot)!==resolve(this.repoRoot))throw new Error("Original Rust unit repository required");const mode=authority.original.buildMode,control=scriptCompilerAdmissionControlV1(this.invocation,"rust-unit:descriptor",0),configured=repositoryStrictStorageV1(this.repoRoot),image=await openRepositoryCachePartitionV1(this.repoRoot,"rust",control);let failed=false;
+  const authority=readNativeCallerAuthorityV1(this.invocation.capabilities);if(resolve(authority.repositoryRoot)!==resolve(this.repoRoot))throw new Error("Original Rust unit repository required");const mode=authority.original.buildMode,control=scriptCompilerAdmissionControlV1(this.invocation,"rust-unit:descriptor",0),configured=repositoryStrictStorageV1(this.repoRoot);
+  return withRepositoryCompilerRuntimeEntriesV1(authority.codeRoot,this.invocation,control,async()=>{
+  const image=await openRepositoryCachePartitionV1(this.repoRoot,"rust",control);let failed=false;
   try{if(image.root!==nativeImageRootV1(configured.directory))throw new Error("Exact original Rust image namespace required");const file=resolve(this.repoRoot,args[2]);if(args[2]!==file&&args[2]!==relative(this.repoRoot,file).replaceAll("\\","/"))throw new Error("Canonical Rust descriptor argument required");const name=relative(image.root,file).replaceAll("\\","/"),outputRoot=relative(this.repoRoot,join(image.root,"units")).replaceAll("\\","/"),request=captureRustUnitDescriptorRequestV2({root:image.root,name,mode,outputRoot,leaseDirectory:configured.leaseDirectory,maximumBytes:rustUnitDescriptorReadLimitsV2.maximumNodeBytes},control);
    await image.recheck();await withRustUnitDescriptorV2(request,control,async(descriptor,control)=>{const selected=descriptor.node.plan;if(args[0]==="plan"){console.log(JSON.stringify({version:2,node:descriptor.node,predecessors:descriptor.predecessors}));return;}
    if(selected.unit.id!==args[4]||process.env.SEMIO_RUST_UNIT_DIGEST!==selected.digest||process.env.SEMIO_BUILD_MODE!==mode)throw new Error("Original selected Rust unit identity required");await verifyRustUnitSourceSnapshotV1(this.repoRoot,selected.unit,configured.sourceBoundary,control);await verifyRustUnitInputsV1(this.repoRoot,selected,control);
@@ -48,5 +51,6 @@ export class RustUnitScript extends BundleScript {
    });
    });await image.recheck();
   }catch(error){failed=true;throw error;}finally{try{await image.close();}catch(error){if(!failed)throw error;}}
+  });
  }
 }

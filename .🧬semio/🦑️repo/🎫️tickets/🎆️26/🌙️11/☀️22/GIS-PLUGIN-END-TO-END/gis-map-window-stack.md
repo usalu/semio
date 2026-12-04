@@ -1,0 +1,11 @@
+# GIS Map Window Law Stack
+
+The local v2 run compiled and launched 82 tests. Its log contains 81 individual `ok` records, including the neutral window-mutation law, but no successful whole-harness summary: the window runtime law aborted the test process on stack overflow. This is not a pass for that remaining law.
+
+The fatal macOS diagnostic report for the exact `d7964cde42d144aa` executable identifies the `gis-map-window-ownership-law` thread. Its symbolized stack shows a finite chain from the GIS window law's dispatch and typed-operation settlement through window-config partition genesis and `OriginalDecodeState::receive`; no repeating application recursion is visible in that captured stack. The snapshot does not measure total per-frame stack or prove that recursion cannot occur elsewhere.
+
+The law itself used `std::thread::Builder` with an explicit 8 MiB stack, so the launch's 256 MiB `RUST_MIN_STACK` does not choose this nested thread's stack. Test-file's strip/scrub/childScrub lists do not contain `RUST_MIN_STACK`; the native Cargo owner keeps a supplied value in preference to its policy default. The GIS Map project script independently sets the same 268435456-byte default for its normal test route, while test-file selects its own Cargo route.
+
+The only production-tree change is the test's existing named-thread stack bound, changed to 256 MiB to align with that existing project test policy. A read-only independent expression comparison confirmed both evaluate to 268435456. The existing language-neutral two-window fixture's TypeScript test passed through its Ajv and fast-json-patch oracles. These checks do not prove the revised native test passes or that 256 MiB is sufficient: a fresh compiled targeted law remains necessary. The existing retained binary predates the edit; it was not rerun and no Cargo build was started.
+
+Evidence: `🗑️generated/native-map-local-v2.log` lines 100155–100248; macOS DiagnosticReports file `semio_s_artifact_gis_gismap-d7964cde42d144aa-2026-12-03-004828.ips`; `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🔬️window/🦀️.rs`, and the owning `📦️packages/🦀️rust/📜️script.ts`.

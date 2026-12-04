@@ -1,0 +1,23 @@
+[
+  {
+    "name": "esm",
+    "module": "src/🧪️module.ts",
+    "commonJs": false,
+    "source": "import x from \"fs\";",
+    "mode": "esm"
+  },
+  {
+    "name": "commonjs",
+    "module": "lib/part.cjs",
+    "commonJs": true,
+    "source": "import x from \"node:fs\";",
+    "mode": "commonjs"
+  },
+  {
+    "name": "escaped",
+    "module": "src/line\nname.ts",
+    "commonJs": false,
+    "source": "import x from \"fs\";",
+    "mode": "esm"
+  }
+]

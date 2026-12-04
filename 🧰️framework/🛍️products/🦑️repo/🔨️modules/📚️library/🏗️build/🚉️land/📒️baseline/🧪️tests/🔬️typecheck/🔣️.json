@@ -1,30 +1,31 @@
 {
   "cases": [
-    {"name": "the same diagnostic on the live tree is a live red", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2741", "message": "Property 'x' is missing."}], "live": {"lib/b.ts": [{"code": "TS2741", "message": "Property 'x' is missing."}]}, "verdicts": ["live-red"]},
-    {"name": "a related location that moved lines and columns still matches", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2345", "message": "Argument is not assignable. lib/c.ts:9:5 'x' is declared here."}], "live": {"lib/b.ts": [{"code": "TS2345", "message": "Argument is not assignable. lib/c.ts:2:17 'x' is declared here."}]}, "verdicts": ["live-red"]},
-    {"name": "whitespace differences do not matter", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Type 'a'   is not\n assignable."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Type 'a' is not assignable."}]}, "verdicts": ["live-red"]},
-    {"name": "a new diagnostic in a file that is red on the live tree is new", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Type 'b' is not assignable."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Type 'a' is not assignable."}]}, "verdicts": ["new"]},
-    {"name": "the same message with another code is new", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2339", "message": "Same text."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same text."}]}, "verdicts": ["new"]},
-    {"name": "a second copy beyond the live count is new", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}]}, "verdicts": ["live-red", "new"]},
-    {"name": "an error in a touched file is never excused", "touched": ["lib/b.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}]}, "verdicts": ["touched"]},
-    {"name": "an error in an importer of a changed declaration is never excused", "touched": ["lib/a.ts"], "affected": ["lib/b.ts"], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {}, "verdicts": ["declarations"]},
-    {"name": "a file the live tree gave no verdict for is unknown", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": null}, "verdicts": ["unknown"]},
-    {"name": "a file the live tree was not asked about is unknown", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {}, "verdicts": ["unknown"]},
-    {"name": "a green file on the live tree makes every error new", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": []}, "verdicts": ["new"]},
-    {"name": "files are judged one by one", "touched": ["lib/a.ts"], "affected": [], "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/c.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/a.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}], "lib/c.ts": []}, "verdicts": ["live-red", "new", "touched"]}
+    {"name": "the same diagnostic on the live tree is a live red", "rows": [{"file": "lib/b.ts", "code": "TS2741", "message": "Property 'x' is missing."}], "live": {"lib/b.ts": [{"code": "TS2741", "message": "Property 'x' is missing."}]}, "verdicts": ["live-red"]},
+    {"name": "a related location that moved lines and columns still matches", "rows": [{"file": "lib/b.ts", "code": "TS2345", "message": "Argument is not assignable. lib/c.ts:9:5 'x' is declared here."}], "live": {"lib/b.ts": [{"code": "TS2345", "message": "Argument is not assignable. lib/c.ts:2:17 'x' is declared here."}]}, "verdicts": ["live-red"]},
+    {"name": "whitespace differences do not matter", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Type 'a'   is not\n assignable."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Type 'a' is not assignable."}]}, "verdicts": ["live-red"]},
+    {"name": "a new diagnostic in a file that is red on the live tree is new", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Type 'b' is not assignable."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Type 'a' is not assignable."}]}, "verdicts": ["new"]},
+    {"name": "the same message with another code is new", "rows": [{"file": "lib/b.ts", "code": "TS2339", "message": "Same text."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same text."}]}, "verdicts": ["new"]},
+    {"name": "a second copy beyond the live count is new", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}]}, "verdicts": ["live-red", "new"]},
+    {"name": "a file the live tree gave no verdict for is unknown", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": null}, "verdicts": ["unknown"]},
+    {"name": "a file the live tree was not asked about is unknown", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {}, "verdicts": ["unknown"]},
+    {"name": "a green file on the live tree makes every error new", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": []}, "verdicts": ["new"]},
+    {"name": "files are judged one by one", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/c.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/a.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}], "lib/c.ts": []}, "verdicts": ["live-red", "new", "unknown"]},
+    {"name": "a diagnostic in a file the stage touches is judged by identity: the same one on the live tree is a live red", "rows": [{"file": "lib/a.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/a.ts": [{"code": "TS2322", "message": "Same."}]}, "verdicts": ["live-red"]},
+    {"name": "a new diagnostic in a file the stage touches is new", "rows": [{"file": "lib/a.ts", "code": "TS2322", "message": "Other."}], "live": {"lib/a.ts": [{"code": "TS2322", "message": "Same."}]}, "verdicts": ["new"]},
+    {"name": "two live copies excuse two rows and no third", "rows": [{"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/b.ts", "code": "TS2322", "message": "Same."}, {"file": "lib/b.ts", "code": "TS2322", "message": "Same."}], "live": {"lib/b.ts": [{"code": "TS2322", "message": "Same."}, {"code": "TS2322", "message": "Same."}]}, "verdicts": ["live-red", "live-red", "new"]}
+  ],
+  "measure": [
+    {"name": "a cached file is not measured again", "limit": 2, "files": [{"file": "a.ts", "cached": true, "keyed": true, "exists": true}], "measured": []},
+    {"name": "a keyed file without a verdict is measured", "limit": 2, "files": [{"file": "a.ts", "cached": false, "keyed": true, "exists": true}], "measured": ["a.ts"]},
+    {"name": "an existing file whose closure is too large to digest is measured", "limit": 2, "files": [{"file": "big.ts", "cached": false, "keyed": false, "exists": true}], "measured": ["big.ts"]},
+    {"name": "a file the live tree does not have is never measured", "limit": 2, "files": [{"file": "new.ts", "cached": false, "keyed": false, "exists": false}], "measured": []},
+    {"name": "the unkeyed files are bounded by the limit in order, keyed files never", "limit": 1, "files": [{"file": "x.ts", "cached": false, "keyed": false, "exists": true}, {"file": "y.ts", "cached": false, "keyed": false, "exists": true}, {"file": "k.ts", "cached": false, "keyed": true, "exists": true}], "measured": ["x.ts", "k.ts"]},
+    {"name": "a limit of zero measures only keyed files", "limit": 0, "files": [{"file": "x.ts", "cached": false, "keyed": false, "exists": true}, {"file": "k.ts", "cached": false, "keyed": true, "exists": true}], "measured": ["k.ts"]}
   ],
   "normalize": [
     {"name": "whitespace collapses", "message": "  a \n\t b  ", "roots": [], "expected": "a b"},
     {"name": "the line and column of a mentioned file go", "message": "see lib/x.ts:12:3 and lib/y.d.ts:7 and lib/z.mts:1:1", "roots": [], "expected": "see lib/x.ts and lib/y.d.ts and lib/z.mts"},
     {"name": "a colon number that is not a file location stays", "message": "port 8080:22 and a.b:3", "roots": [], "expected": "port 8080:22 and a.b:3"},
     {"name": "the checkout roots go", "message": "Cannot find '/tmp/overlay/lib/x.ts' or '/home/live/lib/x.ts'", "roots": ["/tmp/overlay", "/home/live"], "expected": "Cannot find '/lib/x.ts' or '/lib/x.ts'"}
-  ],
-  "declarations": [
-    {"name": "a body change keeps the declarations", "before": "export const a:number=1;\nexport function f(){\n return 1;\n}\n", "after": "export const a:number=1;\nexport function f(){\n return 2;\n}\n", "changed": false},
-    {"name": "an added export keeps the declarations", "before": "export const a=1;\n", "after": "export const a=1;\nexport const b=2;\n", "changed": false},
-    {"name": "a changed export line changes them", "before": "export const a:number=1;\n", "after": "export const a:string=\"x\";\n", "changed": true},
-    {"name": "a removed export changes them", "before": "export const a=1;\nexport const b=2;\n", "after": "export const a=1;\n", "changed": true},
-    {"name": "a deleted live file changes them", "before": "export const a=1;\n", "after": null, "changed": true},
-    {"name": "a new file changes none", "before": null, "after": "export const a=1;\n", "changed": false}
   ]
 }

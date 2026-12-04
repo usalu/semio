@@ -1,0 +1,21 @@
+# Linux Workspace Attempt 51 Warden Audit
+
+## Observed attempt
+
+Read-only inspection on 2026-12-03 of `/Volumes/semio-store/v1/origins/g1-m04/ready.json`, `ready-timings.json`, `ready-log-workspace-failed.txt`, `ready-log-workspace-containment.txt`, and `ready-log-workspace.txt`. Workspace process 2372090 started 16:02:48.353 UTC under supervisor 2359656, was adopted by supervisor 2372628 at 16:03:03.725, and failed at 16:03:26 after 38 seconds, exit 1, peak recorded 547 MB. Its source capture reports `sha256:bed55dd493ba`, 179,187 files, 3 rounds and 23.73 seconds; the log explicitly says it reads the working tree, so this short digest is not a retained immutable source guarantee.
+
+The run-many admission reserved 512 MB with 7,550 MB available and a 1,981 MB floor at that observation. An older-format unversioned 512 MB grant owned by PID 2357764 was conservatively counted at its declared size; the line does not show that process's actual RSS, exact service identity, or whether the format difference caused cancellation. The host graph client announced start and waited until `source.inventory.imports`; immediately afterward the mirrored log contains only the bilingual warden failure headline for one canceled process. It does not provide the canceled PID, process kind, record time, memory, or reason. The admission-time available memory is not the memory level at the later warden decision.
+
+At pre-start containment, the registry contained five entries, three classified `not-ours`: PID 2357158 in snapshot leases, PID 2357764 under `.cache/b/c`, and PID 2364419 under `.cache/b/c`. The displayed command text is truncated. `readyOrphanVerdictsV1` in `🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:47-65` classifies a missing or unmatched readiness owner token as `not-ours` before classifying a shared command. This is a protection/ownership verdict, not evidence that these are orphans, graph services, simultaneous service generations, or duplicate execution.
+
+The client in `🏡️resident/🚪️client/🛰️plan/🟨️.mjs:143-165` tries the exact endpoint, acquires the startup owner lock, tries again, prints the start announcement, and may join `startingServiceV1` instead of spawning. Therefore the announcement alone does not establish a newly spawned distinct service or duplicate. No service generation ID, full command, runtime state, process tree, or socket identity is present in the mirrored evidence to resolve the question.
+
+The warden normally writes a structured cancellation record including reason, kind, PID, owner and memory before its signal; its failure formatter includes per-record lines (`🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts:442-455`). The mirror here supplies only the header, so pressure-triggered cancellation, a capacity/ceiling/unadmitted violation, and exact process attribution cannot be distinguished. A targeted read-only owner-side cancellation record and contemporaneous warden sample, with full graph-service endpoint/generation and process start identities, would be necessary before concluding routing or admission is defective. Some memory reasons are retryable, whereas cap, ceiling and unadmitted are explicitly not; the headline cannot determine which branch applies.
+
+## Current readiness
+
+At 16:10 UTC status was `waiting`, dependencies, attempts 51, `disk-collecting`: 136,390 free inodes versus 142,215 required. A later reading had 101,628 free versus 142,215, a 40,587 shortage; tail reported the worker-owned `dependency-generations` collector starting. These values change while other work and the existing collector run; no separate cleanup or remote action was performed. Workspace is not yet the current stage. The mirror also reports approximately 105.62 GiB free at a same-rounded byte threshold; its inode requirement remains independently unsatisfied.
+
+## Conclusion
+
+The data proves a warden-attributed failure of one process during a graph startup wait and a present inode admission blocker. It does not prove duplicate graph services, an undercount of the old grant, a memory-policy or routing defect, or ordinary transient pressure as the specific cause. No build, process stop, remote mutation or independent collector was started.

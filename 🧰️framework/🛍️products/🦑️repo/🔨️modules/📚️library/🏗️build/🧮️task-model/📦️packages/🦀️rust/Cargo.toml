@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-task-model"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Repository task planning, affected selection, and input expansion"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-task-model"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

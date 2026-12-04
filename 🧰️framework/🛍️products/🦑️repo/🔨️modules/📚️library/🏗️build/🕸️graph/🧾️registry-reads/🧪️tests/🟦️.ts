@@ -6,6 +6,7 @@ import {join} from "node:path";
 import Ajv from "ajv";
 import fixture from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
+import {withImplementationPinV1} from "../../../📥️inputs/🔏️revision/🟨️.mjs";
 
 const reads=await import("../🟨️.mjs"),observation=await import("../../../👁️observation/🟨️.mjs"),admission=await import("../../🚪️admission/🟦️.ts");
 
@@ -83,4 +84,53 @@ test("the lookups of the owner discovery answer as the registry does and every a
  expect(moves(fixture.edits[5]!)).toEqual([]);expect(moves(fixture.edits[0]!)).toEqual([]);
  expect(moves({name:"an owner on a directory the sub owner read",op:"add",row:{name:"x",root:"🧰️alpha/🧩️sub/src",manifest:"🧰️alpha/🧩️sub/src/📋️project.json",packages:[]}} as never)).toEqual([["within","🧰️alpha/🧩️sub/src"]]);
  expect(moves({name:"a new owner named nobody",op:"add",row:{name:"nobody",root:"🪐️nobody",manifest:"🪐️nobody/📋️project.json",packages:["nope"]}} as never)).toEqual([["package","nope"],["row","nobody"]]);
+});
+
+test("repeated registry source checks share immutable data and still detect each changed declaration", async()=>{
+ const authority = await import("../../🔐️authority/🟦️.ts");
+ const source = JSON.stringify(fixture.registry);
+ const original = admission.readBuildOwnerRegistryTextV1(source);
+ expect(Object.isFrozen(original.owners[0]!.packages)).toBe(true);
+ expect(Object.isFrozen(original.catalogProviders[0]!.consumerRoots)).toBe(true);
+ const cases = [fixture.registry, ...fixture.edits.map(edit => apply(fixture.registry, edit))];
+ for (const candidate of cases) {
+  const serialized = JSON.stringify(candidate);
+  const check = () => authority.requireBuildOwnerRegistrySourceV1(original, serialized);
+  if (serialized === source) expect(check).not.toThrow();
+  else expect(check).toThrow();
+ }
+ expect(() => authority.requireBuildOwnerRegistrySourceV1(original, "[]")).toThrow();
+ expect(() => authority.requireBuildOwnerRegistrySourceV1(structuredClone(original), JSON.stringify(fixture.registry,null,2))).not.toThrow();
+});
+
+test("the graph identity and its published rows use one captured revision per source", async()=>{
+ const authority = await import("../../🔐️authority/🟦️.ts");
+ const {createHash} = await import("node:crypto");
+ const paths = fixture.registry.owners.map(owner => owner.manifest);
+ const reads:string[] = [];
+ const result = authority.captureGraphImplementationV1(paths, path => {
+  reads.push(path);
+  return {sha256:createHash("sha256").update(path+":"+reads.length).digest("hex"),size:path.length,mtimeMs:reads.length};
+ });
+ expect(reads).toEqual(paths);
+ expect(result.rows.map(row=>row.path)).toEqual(paths);
+ const hashes = paths.map((path,index)=>createHash("sha256").update(path+":"+(index+1)).digest("hex"));
+ expect(result.rows.map(row=>row.fact.sha256)).toEqual(hashes);
+ expect(result.implementation).toBe(createHash("sha256").update(hashes.join("")).digest("hex"));
+});
+
+test("an invocation that is pinned answers every recorded question from the registry it read first, as an independent model says, and the next invocation answers from the edited one",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"registry-pin-")),file=join(directory,"📋️build-owners.json");
+ try{
+  const write=(registry:Registry,second:number)=>{writeFileSync(file,JSON.stringify(registry));utimesSync(file,second,second);};
+  write(fixture.registry,1_700_000_000);
+  const rows=fixture.questions.map(question=>({kind:"global",path:JSON.stringify([reads.OWNER_REGISTRY_FACT_V1,directory,question]),fact:JSON.stringify(reads.answerOwnerRegistryQuestionV1(fixture.registry,question))})),expected=oracle(),fresh=()=>rows.map(row=>observation.observationRowFreshV1(row));
+  await withImplementationPinV1(async()=>{
+   expect(fresh().every(Boolean)).toBe(true);
+   fixture.edits.forEach((edit,at)=>{write(apply(fixture.registry,edit),1_700_000_100+at);expect(fresh().every(Boolean),"pinned edit "+at).toBe(true);});
+  });
+  write(apply(fixture.registry,fixture.edits[0]!),1_700_000_500);
+  await withImplementationPinV1(async()=>{expect(fresh().map(holds=>!holds)).toEqual(expected.edits[0].answers);});
+  expect(fresh().map(holds=>!holds)).toEqual(expected.edits[0].answers);
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

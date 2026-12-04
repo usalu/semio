@@ -1,7 +1,9 @@
 package graphql
 
 import (
+ "context"
  "encoding/json"
+ "fmt"
  "os"
  "path/filepath"
  "reflect"
@@ -14,6 +16,97 @@ import (
  workspace "github.com/usalu/semio/repo/workspace"
  sandbox "github.com/usalu/semio/repo/workspace/sandbox"
 )
+
+type ticketReadProbe struct {
+	tickets.TicketStore
+	paths []string
+}
+
+func (store *ticketReadProbe) Read(path string) (string, error) {
+	store.paths = append(store.paths, path)
+	return store.TicketStore.Read(path)
+}
+
+// 🎯️TestDatedTicketReadsOnlyTheAddressedDocument verifies nullable lookup and document reads.
+func TestDatedTicketReadsOnlyTheAddressedDocument(t *testing.T) {
+	body, err := os.ReadFile(sandbox.OriginPath("..", "..", "🧪️tests", "🌿️tickets", "📁️scope", "dated-ticket.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Date      [3]int
+		Documents map[string]string
+		Queries   []struct {
+			Slug  string
+			Day   int
+			Title *string
+			Reads []string
+		}
+	}
+	if err := json.Unmarshal(body, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	y, m, d := vectors.Date[0], vectors.Date[1], vectors.Date[2]
+	root := "/repo"
+	repo := NewRepoContext(root).(*RepoContext)
+	layout := repo.tickets.Layout
+	memory := tickets.NewMemoryTicketStore()
+	for slug, document := range vectors.Documents {
+		memory.SeedFile(layout.DocumentPath(tickets.NewTicketID(y, m, d, slug)), document)
+	}
+	probe := &ticketReadProbe{TicketStore: memory}
+	repo.tickets.Store = probe
+	executor, err := NewExecutorWithContext(root, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range vectors.Queries {
+		t.Run(row.Slug, func(t *testing.T) {
+			day := d
+			if row.Day != 0 {
+				day = row.Day
+			}
+			query := fmt.Sprintf(`{ ticket(year: %d, month: %d, day: %d, slug: %q) { title } }`, y, m, day, row.Slug)
+			probe.paths = []string{}
+			got, err := executor.Execute(context.Background(), query, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var value any
+			if row.Title != nil {
+				value = map[string]any{"title": *row.Title}
+			}
+			expected := map[string]any{"ticket": value}
+			if !reflect.DeepEqual(got, expected) {
+				t.Fatalf("got %#v, want %#v", got, expected)
+			}
+			paths := make([]string, 0, len(row.Reads))
+			for _, slug := range row.Reads {
+				paths = append(paths, layout.DocumentPath(tickets.NewTicketID(y, m, d, slug)))
+			}
+			if !reflect.DeepEqual(probe.paths, paths) {
+				t.Fatalf("reads %v, want %v", probe.paths, paths)
+			}
+			rows, err := repo.GetTickets(&y, &m, &day, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var reference any
+			for _, ticket := range rows {
+				if ticket.Slug == row.Slug {
+					reference = map[string]any{"title": ticket.Title}
+				}
+			}
+			if !reflect.DeepEqual(value, reference) {
+				t.Fatalf("list reference returned %#v, want %#v", reference, value)
+			}
+		})
+	}
+	incomplete, err := executor.Execute(context.Background(), `{ ticket(year: 26, month: 2, slug: "OTHER") { title } }`, nil)
+	if err != nil || !reflect.DeepEqual(incomplete, map[string]any{"ticket": map[string]any{"title": "Sibling ticket"}}) {
+		t.Fatalf("partial date: got %#v, error=%v", incomplete, err)
+	}
+}
 
 type ticketScopeVectors struct {
  Clock struct {Year,Month,Day int;Stamp string}

@@ -340,6 +340,10 @@ impl ArtifactViewer for BimModelViewer {
         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| refusal("bim.model.viewer.child-projection", &error.to_string()))
     }
 
+    fn examples() -> Vec<semio_plugin::ExampleSource> {
+        vec![semio_s_artifact_bim_model_formula::examples::demo::source(), semio_s_artifact_bim_model_examples::examples::house::source(), semio_s_artifact_bim_model_formula::examples::office::source()]
+    }
+
     fn reference_birth()->Option<fn()->Result<ModelSnapshot,semio_plugin::Fault>>{Some(||{
         Ok(semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::io::text::snapshot::default_snapshot())
     })}
@@ -496,6 +500,9 @@ pub fn create_bim_viewer() -> semio_plugin::AppDefinition {
         .window_kind_def(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::world::definition())
         .window_kind_def(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::windows::plan::definition())
         .default_layout(semio_s_artifact_bim_model_family_tests::viewer::bim::modes::view::layout())
+        .view_command("setActiveExample", LocalizedLabel::native("Load example", "Beispiel laden"), "document")
+        .command_args("setActiveExample", vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).required()])
+        .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
         .action_with(view_action(SET_CAMERA, localized(|labels| labels.set_camera), vec![ActionArgDef::text("camera", localized(|labels| labels.camera_pose)).required()]))
         .action_with(view_action(SET_PROJECTION, localized(|labels| labels.set_projection), Vec::new()))
         .action_with(view_action(SET_PROJECTION_PARAMETER, localized(|labels| labels.set_projection_parameter), Vec::new()))

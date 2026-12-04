@@ -1,0 +1,47 @@
+[
+  {
+    "admitted": 2,
+    "configured": "1",
+    "tokens": 1
+  },
+  {
+    "admitted": 5,
+    "configured": "3",
+    "tokens": 3
+  },
+  {
+    "admitted": 2,
+    "configured": "50",
+    "tokens": 2
+  },
+  {
+    "admitted": 3,
+    "configured": "+01",
+    "tokens": 1
+  },
+  {
+    "admitted": 2,
+    "configured": null,
+    "tokens": 2
+  },
+  {
+    "admitted": 2,
+    "configured": "0",
+    "tokens": 2
+  },
+  {
+    "admitted": 4,
+    "configured": "-1",
+    "tokens": 4
+  },
+  {
+    "admitted": 5,
+    "configured": "1.0",
+    "tokens": 5
+  },
+  {
+    "admitted": 5,
+    "configured": "0x2",
+    "tokens": 5
+  }
+]

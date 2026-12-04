@@ -57,13 +57,15 @@ test("append-only: a shortened or replaced file is observed again, then refused 
  }finally{closeSync(old);}
 });
 
-test("immutable: strict, a touch is refused after the bounded re-observation, a vanished difference is accepted",()=>{
+test("immutable: strict except for the change time alone, a touch is refused after the bounded re-observation, a vanished difference is accepted",()=>{
  const path=join(sandbox,"leaf.json");writeFileSync(path,"{}");
  const expected=facts(path),fd=openSync(path,"r");
  try{
   expect(settleDescriptorV1({kind:"immutable",path,label,expected,descriptor:()=>descriptorFactsV1(fstatSync(fd,{bigint:true})),sleepSync:none}).state).toBe("same");
-  let reads=0;const flicker=()=>{const real=descriptorFactsV1(fstatSync(fd,{bigint:true}));return reads++<1?{...real,ctimeNs:real.ctimeNs+1n}:real;};
+  let reads=0;const flicker=()=>{const real=descriptorFactsV1(fstatSync(fd,{bigint:true}));return reads++<1?{...real,mtimeNs:real.mtimeNs+1n}:real;};
   expect(settleDescriptorV1({kind:"immutable",path,label,expected,descriptor:flicker,sleepSync:none}).state).toBe("same");expect(reads).toBe(2);
+  reads=0;const moved=()=>{const real=descriptorFactsV1(fstatSync(fd,{bigint:true}));reads++;return{...real,ctimeNs:real.ctimeNs+1n};};
+  expect(settleDescriptorV1({kind:"immutable",path,label,expected,descriptor:moved,sleepSync:none}).state).toBe("touched");expect(reads).toBe(1);
   utimesSync(path,new Date(3e9),new Date(3e9));
   const pauses:number[]=[];let error:unknown;try{settleDescriptorV1({kind:"immutable",path,label,expected,descriptor:()=>descriptorFactsV1(fstatSync(fd,{bigint:true})),sleepSync:ms=>pauses.push(ms)});}catch(raised){error=raised;}
   expect(error).toBeInstanceOf(ConcurrentEditErrorV1);expect((error as Error).message).toContain("Closure index file changed while it was open / Abschlussindex Datei hat sich geändert, während sie offen war");

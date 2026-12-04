@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["version", "status", "signal", "stdout", "stderr"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "status": { "type": ["integer", "null"], "minimum": 0 },
+    "signal": { "type": ["string", "null"], "maxLength": 32 },
+    "stdout": { "type": "string" },
+    "stderr": { "type": "string" }
+  },
+  "definitions": {
+    "Limits": {
+      "const": { "maximumStreamBytes": 262144, "maximumMultiplexedBytes": 3200000, "executionMilliseconds": 300000, "maximumProbeCharacters": 512 }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import {test,expect} from "bun:test";
 import {existsSync,readFileSync} from "node:fs";
-import {resolve} from "node:path";
+import {isAbsolute,relative,resolve} from "node:path";
 import {parse} from "@iarna/toml";
 import fixture from "./🧫️fixtures/🔣️.json";
 /** 🗂️ Reads one TOML document as a table of unknown cells, so a test must narrow before it reads a nested cell. */
@@ -31,4 +31,28 @@ test("the General native workspace owns its complete membership and provider clo
  const workspace=primary.workspace as {members:string[];dependencies:Record<string,{path?:string}>};expect(workspace.members).toContain(fixture.workspace.entrypoint);
  for(const member of workspace.members){const owner=resolve(framework,member),body=readFileSync(resolve(owner,"Cargo.toml"),"utf8"),definition=tomlTable(body);expect(definition).toEqual(parse(body));const manifest=definition.package as {workspace?:string;name:string;metadata?:{semio?:{role?:string}}};const resident=fixture.workspace.residentRoots.some(root=>member.startsWith(root));if(resident){expect(manifest.name.startsWith(fixture.workspace.residentPackagePrefix),member).toBe(true);expect(fixture.absentPackagePrefixes.some(prefix=>manifest.name.startsWith(prefix)),member).toBe(false);expect(fixture.workspace.residentRoles,member).toContain(manifest.metadata?.semio?.role as string);}else expect(fixture.workspace.absentRoots.some(root=>member.startsWith(root))).toBe(false);expect(resolve(owner,manifest.workspace??".")).toBe(framework);}
  for(const dependency of Object.values(workspace.dependencies)){if(dependency.path===undefined)continue;expect(dependency.path.startsWith("../")).toBe(false);expect(fixture.workspace.absentRoots.some(root=>dependency.path!.startsWith(root))).toBe(false);expect(existsSync(resolve(framework,dependency.path,"Cargo.toml"))).toBe(true);}
+});
+test("the General workspace excludes ancestor-owned packages under its root",()=>{
+ const root=resolve(framework,"..");
+ const rootSource=readFileSync(resolve(root,"Cargo.toml"),"utf8");
+ const frameworkSource=readFileSync(resolve(framework,"Cargo.toml"),"utf8");
+ const rootDoc=tomlTable(rootSource),frameworkDoc=tomlTable(frameworkSource);
+ expect(rootDoc).toEqual(parse(rootSource));
+ expect(frameworkDoc).toEqual(parse(frameworkSource));
+ const members=(rootDoc.workspace as {members:string[]}).members;
+ const excludes=(frameworkDoc.workspace as {exclude:string[]}).exclude;
+ const foreign=members.map(member=>relative(framework,resolve(root,member)))
+  .filter(path=>path!==""&&!path.startsWith("..")&&!isAbsolute(path));
+ expect(foreign.length).toBeGreaterThan(0);
+ for(const path of foreign){
+  const owner=resolve(framework,path);
+  const source=readFileSync(resolve(owner,"Cargo.toml"),"utf8");
+  const data=tomlTable(source);
+  expect(data).toEqual(parse(source));
+  expect(resolve(owner,(data.package as {workspace:string}).workspace)).toBe(root);
+  const parts=path.replaceAll("\\","/").split("/");
+  const excluded=excludes.some(pattern=>parts.some((_,index)=>
+   new Bun.Glob(pattern).match(parts.slice(0,index+1).join("/"))));
+  expect(excluded,path).toBe(true);
+ }
 });

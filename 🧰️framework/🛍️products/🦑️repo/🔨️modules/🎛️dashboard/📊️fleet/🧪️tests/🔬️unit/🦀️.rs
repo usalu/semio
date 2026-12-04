@@ -1,5 +1,5 @@
 use super::model::{group_table, overview_ids, Freshness, HostName, Policy, Range, Request, SeriesKind, Snapshot, StoreState};
-use super::store::{fold_columns, metric_label, metric_supported, metric_unit, origins_directory, read_snapshot, read_snapshot_with, thin, Bucket, Reader};
+use super::store::{read_snapshot_with_control, fold_columns, metric_label, metric_supported, metric_unit, origins_directory, read_snapshot, read_snapshot_with, thin, Bucket, Reader};
 use std::path::{Path, PathBuf};
 
 const AT: u64 = 1_800_000_305_000;
@@ -90,6 +90,30 @@ fn a_missing_store_is_unavailable_not_empty() {
 }
 
 #[test]
+fn a_present_unreadable_readiness_record_cannot_replace_a_complete_observation() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/observation.json")).unwrap();
+    let record = &fixture["interruption"];
+    let base = scratch("interrupted-ready");
+    let directory = base.join(record["origin"].as_str().unwrap());
+    std::fs::create_dir_all(&directory).unwrap();
+    let file = directory.join("ready.json");
+    let query = request(Range::Minutes5, 16, None);
+    let mut reader = Reader::default();
+    let valid = serde_json::json!({"state":"ready","ready":true,"updatedMs":AT});
+    for (offset, step) in record["steps"].as_array().unwrap().iter().enumerate() {
+        match step["record"].as_str().unwrap() {
+            "absent" => std::fs::remove_file(&file).unwrap(),
+            "valid" => std::fs::write(&file, valid.to_string()).unwrap(),
+            "invalid" => std::fs::write(&file, record["malformed"].as_str().unwrap()).unwrap(),
+            _ => panic!("unknown readiness fixture input"),
+        }
+        let snapshot = read_snapshot_with(&mut reader, Some(&base), &query, AT + offset as u64);
+        assert_eq!(serde_json::to_value(snapshot.store).unwrap(), step["nativeState"]);
+    }
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+#[test]
 fn the_synthetic_fleet_shows_live_stale_and_missing_origins() {
     let snapshot = read_snapshot(Some(&store()), &request(Range::Minutes5, 16, None), AT);
     assert_eq!(snapshot.store, StoreState::Available);
@@ -124,12 +148,27 @@ fn goldens_pin_the_overview_of_every_range_and_a_drill_down() {
     assert_eq!(detail.rows.len(), 1);
     golden_check("detail-g1-m01-1h.json", &detail);
     let groups: Vec<&str> = detail.detail.as_ref().unwrap().groups.iter().map(|group| group.id.as_str()).collect();
-    assert_eq!(groups, ["host", "build", "cache", "exec", "graph", "ready"]);
+    assert_eq!(groups, ["host", "build", "cache", "skips", "exec", "declines", "graph", "ready"]);
     let build = &detail.detail.as_ref().unwrap().groups[1];
     assert!(build.series.iter().any(|series| series.id == "build.units.compiled" && series.kind == SeriesKind::Counter));
-    assert!(detail.detail.as_ref().unwrap().groups[4].series.is_empty());
-    let unknown = read_snapshot(Some(&store()), &request(Range::Hour1, 24, Some("g1-m09")), AT);
-    assert!(unknown.rows.is_empty() && unknown.detail.is_none());
+    assert!(detail.detail.as_ref().unwrap().groups.iter().find(|group| group.id == "graph").unwrap().series.is_empty());
+}
+
+#[test]
+fn empty_drill_downs_echo_the_origin_they_answer() {
+    let vectors = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json");
+    let vectors: serde_json::Value = serde_json::from_slice(&std::fs::read(vectors).unwrap()).unwrap();
+    let missing = &vectors["fleet"]["missing"];
+    let requested: Request = serde_json::from_value(missing["request"].clone()).unwrap();
+    let other = request(requested.range, requested.columns, missing["differentOrigin"].as_str());
+    let overview = request(requested.range, requested.columns, None);
+    for origins in [Some(store()), None] {
+        let unknown = read_snapshot(origins.as_deref(), &requested, AT);
+        assert!(unknown.rows.is_empty());
+        assert_eq!(serde_json::to_value(&unknown.detail).unwrap(), missing["detail"]);
+        assert!(unknown.answers(&requested));
+        assert!(!unknown.answers(&other) && !unknown.answers(&overview));
+    }
 }
 
 #[test]
@@ -165,13 +204,16 @@ fn a_ready_origin_without_rings_falls_back_to_its_memory_record() {
 }
 
 #[test]
-fn a_torn_or_foreign_file_never_fails_the_snapshot() {
+fn a_torn_readiness_file_leaves_verified_readiness_without_metrics() {
     let origins = scratch("torn");
     std::fs::create_dir_all(origins.join("g1-m06/metrics")).unwrap();
     std::fs::write(origins.join("g1-m06/ready.json"), "{not json").unwrap();
     std::fs::write(origins.join("g1-m06/metrics/t0.ring"), b"garbage").unwrap();
+    std::fs::create_dir_all(origins.join("g1-m07")).unwrap();
+    std::fs::write(origins.join("g1-m07/ready.json"), serde_json::json!({"state":"ready","ready":true,"updatedMs":AT}).to_string()).unwrap();
     let snapshot = read_snapshot(Some(&origins), &request(Range::Hour1, 16, None), AT);
-    assert_eq!((snapshot.rows.len(), snapshot.rows[0].freshness), (1, Freshness::Missing));
+    assert_eq!((snapshot.store, snapshot.rows.len(),snapshot.rows[0].origin.as_str()), (StoreState::Partial, 1, "g1-m07"));
+    assert!(snapshot.fleet.is_none() && snapshot.rows[0].cpu.is_none());
 }
 
 fn bucket(start: u64, width: u64, tier: u16, value: f64) -> Bucket { Bucket { start, width, tier, min: value, max: value, mean: value, last: value } }
@@ -279,7 +321,7 @@ fn a_remembered_row_is_reused_until_a_file_behind_it_changes_or_it_gets_old() {
     std::fs::write(&ready, original.replace("macos", "linux")).unwrap();
     std::fs::File::options().write(true).open(&ready).unwrap().set_modified(stamp).unwrap();
     let again = read_snapshot_with(&mut reader, Some(&origins), &ask, AT + 1000);
-    assert_eq!(platform(&again), Some("macos".into()), "nothing changed by modification time and size: the remembered row answers");
+    assert_eq!(platform(&again), Some("linux".into()), "a same-length edit with restored modification time invalidates the remembered row");
     assert_eq!(again.rows[0].cpu_series, first.rows[0].cpu_series);
     assert_eq!(platform(&read_snapshot(Some(&origins), &ask, AT + 1000)), Some("linux".into()), "a reader that remembers nothing sees the file");
     let old = read_snapshot_with(&mut reader, Some(&origins), &ask, AT + Policy::get().remember_ms + 1);
@@ -345,4 +387,92 @@ fn live_overhead() {
     phase("raw reader 1 h, 10 overview ids", &|| for dir in &dirs { let _ = semio_framework_process_metrics::read_series(dir, to - 3_600_000, to, Some(&names)); });
     match std::env::var("FLEET_LIVE_OUT") { Ok(directory) => { std::fs::create_dir_all(&directory).unwrap(); std::fs::write(PathBuf::from(directory).join("overhead.md"), &text).unwrap(); } Err(_) => {} }
     println!("{text}");
+}
+
+#[test]
+fn a_readiness_preview_is_truthful_and_cancelling_it_releases_the_next_request() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let source = scratch("preview-cancel");
+    copy_origin("g1-m01", &source, "g1-m01", "macos");
+    let ask = request(Range::Minutes5, 16, None);
+    let mut reader = Reader::default();
+    let cancelled = AtomicBool::new(false);
+    let mut saw_preview = false;
+    let mut preview = |snapshot: &Snapshot| {
+        assert_eq!(snapshot.store, StoreState::Observing);
+        assert_eq!(snapshot.rows.len(), 1);
+        assert!(snapshot.rows[0].ready.is_some());
+        assert!(snapshot.rows[0].cpu.is_none() && snapshot.fleet.is_none());
+        saw_preview = true;
+        cancelled.store(true, Ordering::Release);
+    };
+    let stopped = read_snapshot_with_control(&mut reader, Some(&source), &ask, AT, &cancelled, Some(&mut preview));
+    assert!(saw_preview && stopped.rows.is_empty());
+    assert_eq!(stopped.store, StoreState::Unavailable);
+    let again = read_snapshot_with(&mut reader, Some(&source), &ask, AT);
+    assert_eq!(again.store, StoreState::Available);
+    assert!(again.rows[0].cpu.is_some());
+}
+
+#[test]
+#[ignore = "samples the declared real mounted fleet"]
+fn live_overview_cut() {
+    let source = PathBuf::from(std::env::var_os("SEMIO_FLEET_STORE_ROOT").unwrap()).join("v1/origins");
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let ask = request(Range::Minutes5, 16, None);
+    for _ in 0..3 {
+        let mut reader = Reader::default();
+        for phase in ["cold", "warm"] {
+            let start = std::time::Instant::now();
+            let mut first = true;
+            let mut preview = |frame: &Snapshot| {
+                if first {
+                    println!("first-ready {:.3} {}", start.elapsed().as_micros() as f64 / 1000.0, frame.rows.len());
+                    first = false;
+                }
+            };
+            let result = read_snapshot_with_control(&mut reader, Some(&source), &ask, now, &std::sync::atomic::AtomicBool::new(false),
+                (phase == "cold").then_some(&mut preview as &mut dyn FnMut(&Snapshot)));
+            let elapsed = start.elapsed().as_micros() as f64 / 1000.0;
+            let with_ready = result.rows.iter().filter(|row| row.ready.is_some()).count();
+            let metrics = result.rows.iter().filter(|row| row.metrics_ms.is_some()).count();
+            println!("{phase} {elapsed:.3} {} {with_ready} {metrics}", result.rows.len());
+            assert_eq!(result.store, StoreState::Available);
+            assert!(with_ready > 0);
+        }
+    }
+}
+
+#[test]
+fn the_selected_worker_reports_its_stage_journal_and_updates_without_reopening() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/readiness.json")).unwrap();
+    let now = fixture["nowMs"].as_u64().unwrap();
+    let name = fixture["status"]["origin"].as_str().unwrap();
+    let output = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact root"));
+    let root = output.join(format!("fleet-journal-{}",std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let worker = root.join(name);
+    std::fs::create_dir(&worker).unwrap();
+    std::fs::write(worker.join("ready.json"), fixture["status"].to_string()).unwrap();
+    let path = worker.join("ready-timings.json");
+    let mut journal = fixture["timings"].clone();
+    std::fs::write(&path, journal.to_string()).unwrap();
+    let mut reader = Reader::default();
+    let overview = read_snapshot_with(&mut reader, Some(&root), &request(Range::Minutes5, 16, None), now);
+    assert!(overview.detail.is_none());
+    let request = request(Range::Minutes5, 16, Some(name));
+    let observation = read_snapshot_with(&mut reader, Some(&root), &request, now);
+    let diagnostics = observation.detail.as_ref().unwrap().readiness.as_ref().unwrap();
+    assert_eq!(serde_json::to_value(diagnostics).unwrap(), fixture["expected"]);
+    journal["runs"].as_array_mut().unwrap().push(fixture["nextRun"].clone());
+    std::fs::write(&path, journal.to_string()).unwrap();
+    let changed = read_snapshot_with(&mut reader, Some(&root), &request, now+1);
+    let recent = changed.detail.as_ref().unwrap().readiness.as_ref().unwrap().recent.as_ref().unwrap();
+    assert_eq!(recent.failed, 2);
+    assert!(!changed.same_content(&observation));
+    std::fs::remove_file(&path).unwrap();
+    let missing = read_snapshot_with(&mut reader, Some(&root), &request, now+2);
+    let diagnostics = missing.detail.as_ref().unwrap().readiness.as_ref().unwrap();
+    assert!(diagnostics.recent.is_none() && diagnostics.refusal.is_some());
+    std::fs::remove_dir_all(&root).unwrap();
 }

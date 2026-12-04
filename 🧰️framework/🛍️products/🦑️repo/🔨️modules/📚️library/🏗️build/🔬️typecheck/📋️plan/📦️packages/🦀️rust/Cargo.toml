@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-typecheck-planner"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded native TypeScript file and importer selection"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-typecheck-planner"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 65536
+maxSourceFiles = 8
+maxActiveLines = 1024
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+serde_json = { workspace = true }

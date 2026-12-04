@@ -61,7 +61,7 @@
     "testBudgetMs": 600000,
     "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
     "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],
-    "grantWait": {"milliseconds": 120000, "waiting": ["[capacity] waiting"], "admitted": ["[capacity] admitted"]},
+    "grantWait": {"deadlineMilliseconds": 2700000, "progressMilliseconds": 30000, "offloadAfterMilliseconds": 45000, "waiting": ["[capacity] waiting", "[capacity] wartet seit"], "repeated": ["nothing changed since the last line", "seit der letzten Zeile unverändert"], "admitted": ["[capacity] admitted", "[capacity] zugelassen"]},
     "benchCommand": ["bench", "latency", "--strict"],
     "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 60, "pollSeconds": 15}
   },

@@ -34,10 +34,8 @@ pub struct MaintenanceCursors {
     pub maintenance_document_archive_cursor: usize,
     pub maintenance_envelope_field_decoder_cursor: usize,
     pub maintenance_envelope_completed_record_cursor: usize,
-    /// ⏳️ How long the ladder has read only waits on the host, a worker or a replacement owner of a whole-document load while no rung moved.
-    pub archive_wait: semio_plugin_document_media::StallWait<()>,
-    /// 🚧️ The resource (`items`, `copy bytes`, `capacity bytes`, `release bytes`, `depth`) that kept the archive or replacement unit from running in the last ladder turn, so a stalled load names it.
-    pub archive_starved: Option<&'static str>,
+    /// ⏳️ How long the ladder has ended turns with a pending whole-document load and no archive progress, and the resource that starved the archive or replacement unit in the last ladder pass, so a stalled load names it.
+    pub archive_stall: crate::ladders_archive_stall_policy::ArchiveStallTracker,
     /// 🔎️ What the last refused store-replacement commit waits on, so a stalled load names its blocker.
     pub replacement_wait: Option<&'static str>,
 }
@@ -64,8 +62,7 @@ impl MaintenanceCursors {
             maintenance_document_archive_cursor: 0,
             maintenance_envelope_field_decoder_cursor: 0,
             maintenance_envelope_completed_record_cursor: 0,
-            archive_wait: Default::default(),
-            archive_starved: None,
+            archive_stall: Default::default(),
             replacement_wait: None,
         }
     }

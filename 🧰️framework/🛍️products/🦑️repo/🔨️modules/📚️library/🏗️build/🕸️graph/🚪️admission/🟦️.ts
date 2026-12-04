@@ -16,10 +16,11 @@ export type BuildGraphSelectionV1={kind:"all"}|{kind:"owners";projects:string[];
 export interface BuildOwnerRegistryV1{version:1;owners:{name:string;root:string;manifest:string;packages:string[];nativeRoots?:string[]}[];catalogProviders:{ownerRoot:string;sourcePath:string;consumerRoots:string[]}[]}
 /** 🔏️ Carries exact original owner observations and source-owned dependency identities; `files` admit the owners that hold them, `observedFiles` are file facts of foreign owners that are members and invalidate but admit nothing. */
 export interface BuildOwnerAdmissionFactsV1{project:{name:string;targets:Record<string,{dependsOn?:unknown[]}>};files:string[];observedFiles?:string[];dependencies:string[];dependencyInputs?:Record<string,string[]>;generatedDependencies?:Record<string,string[]>}
+type OwnerClosureFactsV1={targets:ReadonlySet<string>;generatedDependencies?:BuildOwnerAdmissionFactsV1["generatedDependencies"]};
 /** 🔬️ Why a closure has the size it has: the admitted owners, the pass, the owners by the edge kind that first admitted them (`selection`, `task`, `dependency`, `file`, `input`) and the owners that admitted the most others, so a closure that is far larger than the target needs names its hub. */
 export interface OwnerClosureTraceV1{owners:number;pass:number;kinds:Record<string,number>;top:{owner:string;admitted:number}[]}
 /** 🚪️ Closes manifest, command-source and prerequisite ownership before source assembly. */
-export interface BuildOwnerAdmissionV1{owners:string[];files:string[];observedFiles?:string[];targets:Record<string,string[]>;inputs:Record<string,string[]>;catalogProviders:{ownerRoot:string;sourcePath:string}[];generatedDependencies?:Record<string,Record<string,string[]>>}
+export interface BuildOwnerAdmissionV1{owners:string[];files:string[];observedFiles?:string[];sealedFiles?:Record<string,string>;targets:Record<string,string[]>;inputs:Record<string,string[]>;catalogProviders:{ownerRoot:string;sourcePath:string}[];generatedDependencies?:Record<string,Record<string,string[]>>}
 const contains=(root:string,path:string)=>root==="."||path===root||path.startsWith(root+"/");
 const sourceOwners=(registry:BuildOwnerRegistryV1)=>registry.owners.flatMap(owner=>[owner.root,...owner.nativeRoots??[]].map(root=>({root,name:owner.name}))).sort((a,b)=>b.root.length-a.root.length||a.name.localeCompare(b.name));
 
@@ -58,6 +59,18 @@ let sharedRegistryV1:{source:string;registry:BuildOwnerRegistryV1}|undefined;
 export function readBuildOwnerRegistryTextV1(source:string):BuildOwnerRegistryV1{
  if(sharedRegistryV1?.source===source)return sharedRegistryV1.registry;
  const registry=readBuildOwnerRegistryV1(JSON.parse(source));
+ for(const owner of registry.owners){
+  Object.freeze(owner.packages);
+  if(owner.nativeRoots)Object.freeze(owner.nativeRoots);
+  Object.freeze(owner);
+ }
+ for(const provider of registry.catalogProviders){
+  Object.freeze(provider.consumerRoots);
+  Object.freeze(provider);
+ }
+ Object.freeze(registry.owners);
+ Object.freeze(registry.catalogProviders);
+ Object.freeze(registry);
  sharedRegistryV1={source,registry};return registry;
 }
 
@@ -131,10 +144,10 @@ export function buildSourceContractGroupsV1(project:{name:string;targets?:Record
  for(const target of Object.values(project.targets??{}))visit(target.inputs??policy.defaultInputs);visit(requested);return[...selected].sort();
 }
 
-/** 🔑️ Names the complete immutable selection independently of whole graph state and of the owner registry: what a read asked of the registry travels in the records it derived, so an edit of one registry row never gives a scope a new identity.
+/** 🔑️ Names the complete immutable selection independently of whole graph state and of the owner registry: what a read asked of the registry travels in the records it derived, so an edit of one registry row never gives a scope a new identity. A read of a snapshot folder (`sourceRoot`) names its own scope: the rows its records hold name paths of that folder, and a record of a read of the live tree (which holds files the cut never had, generated output among them) must never answer it.
  * @see ../🧾️registry-reads/🟨️.mjs */
-export function buildGraphScopeKeyV1(selection:BuildGraphSelectionV1):string{
- return createHash("sha256").update(JSON.stringify(readBuildGraphSelectionV1(selection))).digest("hex");
+export function buildGraphScopeKeyV1(selection:BuildGraphSelectionV1,sourceRoot?:string):string{
+ return createHash("sha256").update(JSON.stringify(readBuildGraphSelectionV1(selection))+(sourceRoot===undefined?"":"\u0000"+sourceRoot)).digest("hex");
 }
 
 /** 🚪️ Admits only a closed owner admission. */
@@ -144,7 +157,7 @@ export function readBuildOwnerAdmissionV1(value:unknown):BuildOwnerAdmissionV1{
 }
 
 /** 📬️ Orders dirty owners by their eligible pass and the same lexical order as the admission roster. */
-function ownerAdmissionFrontierV1(){
+export function ownerAdmissionFrontierV1(){
  type Entry={name:string;pass:number};
  const rows:Entry[]=[],queued=new Set<string>();
  const precedes=(a:Entry,b:Entry)=>a.pass<b.pass||a.pass===b.pass&&a.name<b.name;
@@ -177,7 +190,16 @@ function ownerAdmissionFrontierV1(){
    }
    return first.name;
   },
-  peek(pass:number,limit:number):string[]{return rows.filter(row=>row.pass===pass).map(row=>row.name).sort((a,b)=>a<b?-1:a>b?1:0).slice(0,limit);},
+  peek(pass:number,limit:number):string[]{
+   const names:string[]=[];
+   while(names.length<limit){
+    const name=this.take(pass);
+    if(name===undefined)break;
+    names.push(name);
+   }
+   for(const name of names)this.add(name,pass);
+   return names;
+  },
  };
 }
 
@@ -187,25 +209,28 @@ export type OwnerObservationRequestV1={readonly owner:BuildOwnerRegistryV1["owne
 /** 🔮️ How many owners behind the one in work the closure announces to the observation port (`lookahead`), which may start them early. */
 const OWNER_LOOKAHEAD_V1=16;
 
-/** 🧩️ Converges exact task prerequisites and source owners through a caller-owned observation port; an owner reached only through `file` edges is admitted ownership-only (its manifest and the imported files are members, it is never observed) until a task, input or dependency edge needs it; the named failure of an owner (see `observeOwnerWithRetryV1`) does not end the walk: every other owner is still observed and kept, the owner is left out when none of its tasks is in the task closure of the selection (a mere project dependency, or a `^` task of a target it does not declare as `declares` answers) and `report` names it, and a needed owner ends the closure with one named failure listing every needed owner.
+/** 🔏️ How the closure treats a file an observed owner reads from a foreign root: `produced` is true when the file is generated by the tasks of that owner (its producer is then required), `digest` is the content digest that seals every other read, undefined when the content cannot be sealed (the owner is then admitted ownership-only, the conservative answer). */
+export interface ForeignReadSealV1{produced:(file:string,owner:string)=>boolean;digest:(file:string)=>string|undefined}
+
+/** 🧩️ Converges exact task prerequisites and source owners through a caller-owned observation port; an owner reached only through `file` edges is admitted ownership-only (its manifest and the imported files are members, it is never observed) until a task, input or dependency edge needs it; the named failure of an owner (see `observeOwnerWithRetryV1`) does not end the walk: every other owner is still observed and kept, the owner is left out when none of its tasks is in the task closure of the selection (a mere project dependency, or a foreign file sealed by `seal` (read, digest recorded, owner not admitted unless the file is produced there or the reader depends on that owner), or a `^` task of a target it does not declare as `declares` answers) and `report` names it, and a needed owner ends the closure with one named failure listing every needed owner.
  * @see ../📥️load/🛟️owner-isolation/🟦️.ts */
-export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1,registry:BuildOwnerRegistryV1,inspect:(owner:BuildOwnerRegistryV1["owners"][number],targets:readonly string[],inputs:readonly string[])=>Promise<BuildOwnerAdmissionFactsV1>,report?:(failure:{owner:string;error:OwnerFailureV1;needed:boolean})=>void,declares:(owner:string,target:string)=>boolean|undefined=()=>true,trace?:(summary:OwnerClosureTraceV1)=>void,width?:()=>number):Promise<BuildOwnerAdmissionV1>{
+export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1,registry:BuildOwnerRegistryV1,inspect:(owner:BuildOwnerRegistryV1["owners"][number],targets:readonly string[],inputs:readonly string[])=>Promise<BuildOwnerAdmissionFactsV1>,report?:(failure:{owner:string;error:OwnerFailureV1;needed:boolean})=>void,declares:(owner:string,target:string)=>boolean|undefined=()=>true,trace?:(summary:OwnerClosureTraceV1)=>void,width?:()=>number,budget?:{limit:number;refuse:(summary:OwnerClosureTraceV1)=>never},seal?:ForeignReadSealV1):Promise<BuildOwnerAdmissionV1>{
  selection=readBuildGraphSelectionV1(selection);registry=readBuildOwnerRegistryV1(registry);
- const direct=selection.kind==="tasks"&&selection.excludeDependencies===true,byName=new Map(registry.owners.map(owner=>[owner.name,owner])),sourceOwner=createSourceOwnerResolverV1(registry),admitted=new Map<string,number>(),targets=new Map<string,Set<string>>(),inputs=new Map<string,Set<string>>(),optionalTasks=new Set<string>(),files=new Set<string>(),admitting=new Set<string>(),observed=new Set<string>(),providers=new Map<string,{ownerRoot:string;sourcePath:string}>(),revisions=new Map<string,string>(),facts=new Map<string,BuildOwnerAdmissionFactsV1>(),failures=new Map<string,OwnerFailureV1>(),named=new Set<string>();
+ const direct=selection.kind==="tasks"&&selection.excludeDependencies===true,byName=new Map(registry.owners.map(owner=>[owner.name,owner])),sourceOwner=createSourceOwnerResolverV1(registry),admitted=new Map<string,number>(),targets=new Map<string,Set<string>>(),inputs=new Map<string,Set<string>>(),optionalTasks=new Set<string>(),files=new Set<string>(),admitting=new Set<string>(),observed=new Set<string>(),providers=new Map<string,{ownerRoot:string;sourcePath:string}>(),revisions=new Map<string,string>(),facts=new Map<string,OwnerClosureFactsV1>(),failures=new Map<string,OwnerFailureV1>(),sealed=new Map<string,string>(),named=new Set<string>();
  const attempt=async<T>(name:string,revision:string|undefined,run:()=>Promise<T>):Promise<T|undefined>=>{try{const value=await run();failures.delete(name);return value;}catch(error){if(!isOwnerFailureV1(error))throw error;failures.set(name,error);if(revision!==undefined)revisions.set(name,revision);return undefined;}};
  const flights=createDiscoveryAheadV1<OwnerObservationRequestV1,BuildOwnerAdmissionFactsV1>({key:request=>[request.owner.name,request.targets.join("\u0001"),request.inputs.join("\u0001")].join("\0"),width:()=>width?.()??0,start:async({owner,targets,inputs})=>{const value=await inspect(owner,targets,inputs);if(validateJsonSchemaSubset({$defs:admissionSchema.$defs,$ref:"#/$defs/ownerFacts"},value).length)throw Error("Closed build owner observations required");return value;}});
  const observe=(owner:BuildOwnerRegistryV1["owners"][number],targets:readonly string[],inputs:readonly string[])=>flights.take({owner,targets,inputs});
  const frontier=ownerAdmissionFrontierV1();
- const requestOf=(next:string,known:BuildOwnerAdmissionFactsV1|undefined):OwnerObservationRequestV1|undefined=>{
+ const requestOf=(next:string,known:ReadonlySet<string>|undefined):OwnerObservationRequestV1|undefined=>{
   if(ownership.has(next))return undefined;
   const chosen=targets.get(next),open=(target:string)=>optionalTasks.has(next+"\0"+target),owner=byName.get(next)!;
   if(known===undefined&&[...chosen??[]].some(open))return{owner,targets:[],inputs:[]};
-  const wanted=[...chosen??[]].filter(target=>!open(target)||known?.project.targets[target]).sort(),requested=[...inputs.get(next)??[]].sort();
+  const wanted=[...chosen??[]].filter(target=>!open(target)||known?.has(target)).sort(),requested=[...inputs.get(next)??[]].sort();
   return revisions.get(next)===JSON.stringify([wanted,requested])||!(wanted.length||requested.length||known===undefined)?undefined:{owner,targets:wanted,inputs:requested};
  };
  const follow=(request:OwnerObservationRequestV1,known:BuildOwnerAdmissionFactsV1):OwnerObservationRequestV1[]=>{
   if(request.targets.length||request.inputs.length||facts.has(request.owner.name))return[];
-  const next=requestOf(request.owner.name,known);
+  const next=requestOf(request.owner.name,new Set(Object.keys(known.project.targets)));
   return next!==undefined&&(next.targets.length||next.inputs.length)?[next]:[];
  };
  let pass=-1,cursor:string|undefined;
@@ -238,22 +263,26 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
   for(let name=frontier.take(pass);name!==undefined;name=frontier.take(pass)){
    cursor=name;
    const owner=byName.get(name)!,selected=targets.get(name),optional=(target:string)=>optionalTasks.has(name+"\0"+target);
-   if((width?.()??0)>0)flights.ahead(frontier.peek(pass,OWNER_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next))).filter((request):request is OwnerObservationRequestV1=>request!==undefined),follow);
+   if((width?.()??0)>0)flights.ahead(frontier.peek(pass,OWNER_LOOKAHEAD_V1).map(next=>requestOf(next,facts.get(next)?.targets)).filter((request):request is OwnerObservationRequestV1=>request!==undefined),follow);
    if(ownership.has(name)){files.add(owner.manifest);continue;}
-   let prior=facts.get(name);
-   if(!prior&&[...selected??[]].some(optional)){
+   const known=facts.get(name);
+   let prior:BuildOwnerAdmissionFactsV1|undefined,knownTargets=known?.targets;
+   if(!known&&[...selected??[]].some(optional)){
     prior=await attempt(name,undefined,()=>observe(owner,[],[]));
     if(prior===undefined)continue;
     if(prior.project.name!==name)throw Error("Admitted canonical build owner differs: "+owner.manifest);
+    knownTargets=new Set(Object.keys(prior.project.targets));
    }
-   for(const target of selected??[])if(optional(target)&&!prior?.project.targets[target])selected!.delete(target);
+   for(const target of selected??[])if(optional(target)&&!knownTargets?.has(target))selected!.delete(target);
    const active=[...selected??[]].sort(),requestedInputs=[...inputs.get(name)??[]].sort(),revision=JSON.stringify([active,requestedInputs]);
    if(revisions.get(name)===revision)continue;
+   if(known&&active.length===0&&requestedInputs.length===0){revisions.set(name,revision);failures.delete(name);changed=true;continue;}
    const value=await attempt(name,revision,async()=>active.length||requestedInputs.length||prior===undefined?await observe(owner,active,requestedInputs):prior);
    if(value===undefined)continue;
    if(value.project.name!==name)throw Error("Admitted canonical build owner differs: "+owner.manifest);
-   revisions.set(name,revision);facts.set(name,value);changed=true;files.add(owner.manifest);
-   for(const file of value.files){files.add(file);admitting.add(file);const dependency=sourceOwner(file);if(dependency&&!direct)admit(dependency,"file");}for(const file of value.observedFiles??[]){files.add(file);observed.add(file);}if(!direct)for(const dependency of value.dependencies)admit(dependency,"dependency");
+   const generatedDependencies=direct?undefined:value.generatedDependencies;
+   revisions.set(name,revision);facts.set(name,{targets:new Set(Object.keys(value.project.targets)),...generatedDependencies===undefined?{}:{generatedDependencies}});changed=true;files.add(owner.manifest);
+   for(const file of value.files){files.add(file);admitting.add(file);const dependency=sourceOwner(file);if(dependency&&!direct){const digest=dependency===name||seal===undefined||value.dependencies.includes(dependency)||seal.produced(file,dependency)?undefined:seal.digest(file);if(digest===undefined)admit(dependency,"file");else sealed.set(file,digest);}}for(const file of value.observedFiles??[]){files.add(file);observed.add(file);}if(!direct)for(const dependency of value.dependencies)admit(dependency,"dependency");
    for(const[dependency,groups]of direct?[]:Object.entries(value.dependencyInputs??{}))requireInputs(dependency,groups);
    for(const target of active){const operation=value.project.targets[target];if(!operation)throw Error("Unknown admitted build target: "+name+":"+target);
     if(!direct)for(const dependency of [...operation.dependsOn??[],...value.generatedDependencies?.[target]??[]]){
@@ -264,8 +293,9 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
    }
   }
   cursor=undefined;
+  if(budget!==undefined&&admitted.size>budget.limit)budget.refuse(summary());
   if(trace!==undefined&&admitted.size>=nextTrace){trace(summary());nextTrace=admitted.size+250;}
-  for(const provider of registry.catalogProviders)if(selection.kind==="all"||[...targets].some(([name,selected])=>[...selected].some(target=>facts.get(name)?.project.targets[target])&&provider.consumerRoots.some(root=>contains(root,byName.get(name)!.root)))||[...inputs.values()].some(selected=>selected.has("{workspaceRoot}/"+provider.sourcePath))){
+  for(const provider of registry.catalogProviders)if(selection.kind==="all"||[...targets].some(([name,selected])=>[...selected].some(target=>facts.get(name)?.targets.has(target))&&provider.consumerRoots.some(root=>contains(root,byName.get(name)!.root)))||[...inputs.values()].some(selected=>selected.has("{workspaceRoot}/"+provider.sourcePath))){
    if(!providers.has(provider.sourcePath)){providers.set(provider.sourcePath,{ownerRoot:provider.ownerRoot,sourcePath:provider.sourcePath});files.add(provider.sourcePath);const owner=sourceOwner(provider.sourcePath);if(!owner)throw Error("Canonical catalog provider owner required");requireInputs(owner,["{workspaceRoot}/"+provider.sourcePath]);changed=true;}
   }
   if(!changed){
@@ -273,7 +303,7 @@ export async function closeBuildOwnerAdmissionV1(selection:BuildGraphSelectionV1
    trace?.(summary());for(const verdict of verdicts)report?.(verdict);
    const required=verdicts.filter(verdict=>verdict.needed);if(required.length)throw joinOwnerFailuresV1(required.map(verdict=>verdict.error),sourceOwner);
    for(const verdict of verdicts){admitted.delete(verdict.owner);targets.delete(verdict.owner);inputs.delete(verdict.owner);}
-   const foreign=[...observed].filter(file=>!admitting.has(file)).sort(),sorted=(values:Map<string,Set<string>>)=>Object.fromEntries([...values].filter(([,values])=>values.size).sort(([a],[b])=>a.localeCompare(b)).map(([name,values])=>[name,[...values].sort()])),result={owners:[...admitted.keys()].sort(),files:[...files].sort(),...(foreign.length?{observedFiles:foreign}:{}),targets:sorted(targets),inputs:sorted(inputs),catalogProviders:[...providers.values()].sort((a,b)=>a.sourcePath.localeCompare(b.sourcePath)),...(!direct&&[...facts.values()].some(value=>Object.keys(value.generatedDependencies??{}).length)?{generatedDependencies:Object.fromEntries([...facts].filter(([,value])=>Object.keys(value.generatedDependencies??{}).length).sort(([a],[b])=>a.localeCompare(b)).map(([name,value])=>[name,Object.fromEntries(Object.entries(value.generatedDependencies!).sort(([a],[b])=>a.localeCompare(b)).map(([target,producers])=>[target,[...producers].sort()]))]))}:{})};readBuildOwnerAdmissionV1(result);return result;}
+   const sealedOut=[...sealed].filter(([file])=>!admitted.has(sourceOwner(file)!)).sort(([a],[b])=>a<b?-1:a>b?1:0),foreign=[...observed].filter(file=>!admitting.has(file)).sort(),sorted=(values:Map<string,Set<string>>)=>Object.fromEntries([...values].filter(([,values])=>values.size).sort(([a],[b])=>a.localeCompare(b)).map(([name,values])=>[name,[...values].sort()])),result={owners:[...admitted.keys()].sort(),files:[...files].sort(),...(foreign.length?{observedFiles:foreign}:{}),...(sealedOut.length?{sealedFiles:Object.fromEntries(sealedOut)}:{}),targets:sorted(targets),inputs:sorted(inputs),catalogProviders:[...providers.values()].sort((a,b)=>a.sourcePath.localeCompare(b.sourcePath)),...(!direct&&[...facts.values()].some(value=>Object.keys(value.generatedDependencies??{}).length)?{generatedDependencies:Object.fromEntries([...facts].filter(([,value])=>Object.keys(value.generatedDependencies??{}).length).sort(([a],[b])=>a.localeCompare(b)).map(([name,value])=>[name,Object.fromEntries(Object.entries(value.generatedDependencies!).sort(([a],[b])=>a.localeCompare(b)).map(([target,producers])=>[target,[...producers].sort()]))]))}:{})};readBuildOwnerAdmissionV1(result);return result;}
  }
  throw Error("Finite canonical owner closure exceeded");
 }

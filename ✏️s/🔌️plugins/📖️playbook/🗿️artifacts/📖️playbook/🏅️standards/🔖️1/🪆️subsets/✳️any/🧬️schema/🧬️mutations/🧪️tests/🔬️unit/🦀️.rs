@@ -43,3 +43,17 @@ async fn dispatch_registers_semantic_descriptors() {
     assert_eq!(PlaybookMutation::kinds().len(), 1, "steps and blocks are edited on the flow child's lane, never by a parent leaf");
 }
 //#endregion 🔖️MutationLaws
+
+#[test]
+fn persisted_receiving_uses_the_authored_tagged_operation_source() {
+    use protocol::OpBinary;
+    let operation = PlaybookMutation::ChangeTitle(ChangeTitle { new_title: Some("Recipe".into()) });
+    let bytes = operation.encode_op().expect("authored operation wire");
+    let wire = <PlaybookMutation as semio_os_kernel::ArtifactPersistedOperation>::install_persisted_receiving(semio_os_kernel::ArtifactOperationWire::semantic::<PlaybookSnapshot>().with_batch_digest());
+    assert_eq!(bytes[0], 1);
+    assert!(bytes[1] < 128);
+    let semio_os_kernel::ArtifactPreparedOperationSource::Pack { tag, .. } = wire.source(&operation).expect("installed operation source") else { panic!("persisted source must stream the authored tagged record") };
+    assert_eq!(tag, u64::from(bytes[1]));
+    semio_os_kernel::os_dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation)).expect("original cursor receives authored operation bytes");
+    assert_eq!(<PlaybookMutation as OpBinary>::decode_op(&bytes).expect("authored round trip"), operation);
+}

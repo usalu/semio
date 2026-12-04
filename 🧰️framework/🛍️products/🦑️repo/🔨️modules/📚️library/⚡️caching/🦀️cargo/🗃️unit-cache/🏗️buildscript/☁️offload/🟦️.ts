@@ -99,7 +99,7 @@ export type BuildScriptOffloadOutcomeV1=Readonly<{kind:"done";stdout:string;stde
 export async function offloadBuildScriptRunV1(input:Readonly<{real:string;args:readonly string[];environment:Environment;cwd:string;root:string;lane:string;crate:string;key:string;outDir:string;signal?:AbortSignal;digest?:(path:string)=>string|null;ports?:unknown}>):Promise<BuildScriptOffloadOutcomeV1>{
  const {environment,root}=input,manifestDir=environment.CARGO_MANIFEST_DIR;
  const local=(reason:string,detail:string):BuildScriptOffloadOutcomeV1=>({kind:"local",reason,detail});
- if(offloadModeV1(environment)==="never")return local("never","");
+ if(["never","finals"].includes(offloadModeV1(environment)))return local("never","");
  let offload:typeof import("../../../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");
  try{offload=await import("../../../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");}catch(error){return local("infrastructure",String((error as Error)?.message??error).slice(0,120));}
  const refuse=(detail:string):BuildScriptOffloadOutcomeV1=>{try{offload.declineOffloadV1(root,environment,{lane:input.lane,crate:input.crate,key:input.key,reason:"not-portable",detail:"build-script: "+detail});}catch{}return local("not-portable",detail);};

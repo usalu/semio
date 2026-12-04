@@ -1,0 +1,7 @@
+# Deferred Relief Grant Ordering
+
+The active frozen registration owner finishes its failed Cargo body, then awaits deferred disk relief inside the same host-capacity grant. Its source-snapshot collector is a separate 620 MB capacity waiter while the idle parent is still charged 512 MB; broader graph and compiler pressure also contributes, so the parent charge alone is not proven to be the sole blocker. This is avoidable grant nesting, not an observed out-of-space classifier error.
+
+The current source now runs acquired deferred relief after the host-capacity scope unwinds and releases its owned grant, while preserving the original body result or failure and the existing relief-on-completion behavior. It records whether the body actually started, so a disk admission or capacity acquisition refusal does not cause a new relief action. The fleet Cargo early-return path awaits its orchestration promise before the outer `finally`. An inherited outer grant still belongs to its actual owner. Already-running frozen owners do not receive this change.
+
+The real isolated capacity law failed before the change because the grant still existed during relief and passed afterward on both success and failure. Focused offline and fleet Cargo paths, capacity failure and disk admission refusal passed four tests and 18 assertions; neutral success/failure vectors were validated with Ajv and checked independently through SQLite. No active process or job was changed.

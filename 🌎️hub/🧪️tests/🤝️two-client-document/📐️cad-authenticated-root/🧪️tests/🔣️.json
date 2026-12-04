@@ -1,0 +1,152 @@
+{
+  "checkpoint": {
+    "id": "root-checkpoint",
+    "frontier": {
+      "documentId": "cad-root",
+      "revision": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "independent-client-reconnect",
+      "firstClientId": "b-1",
+      "reloadClientId": "b-2",
+      "firstToken": "token-b",
+      "reloadToken": "token-b",
+      "otherToken": "token-a",
+      "firstActor": "actor-b",
+      "reloadActor": "actor-b2",
+      "otherActor": "actor-a",
+      "checkpointMatches": true,
+      "expected": true
+    },
+    {
+      "name": "same-instance",
+      "firstClientId": "b-1",
+      "reloadClientId": "b-1",
+      "firstToken": "token-b",
+      "reloadToken": "token-b",
+      "otherToken": "token-a",
+      "firstActor": "actor-b",
+      "reloadActor": "actor-b2",
+      "otherActor": "actor-a",
+      "checkpointMatches": true,
+      "expected": false
+    },
+    {
+      "name": "other-account",
+      "firstClientId": "b-1",
+      "reloadClientId": "b-2",
+      "firstToken": "token-b",
+      "reloadToken": "token-a",
+      "otherToken": "token-a",
+      "firstActor": "actor-b",
+      "reloadActor": "actor-b2",
+      "otherActor": "actor-a",
+      "checkpointMatches": true,
+      "expected": false
+    },
+    {
+      "name": "foreign-actor",
+      "firstClientId": "b-1",
+      "reloadClientId": "b-2",
+      "firstToken": "token-b",
+      "reloadToken": "token-b",
+      "otherToken": "token-a",
+      "firstActor": "actor-b",
+      "reloadActor": "actor-a",
+      "otherActor": "actor-a",
+      "checkpointMatches": true,
+      "expected": false
+    },
+    {
+      "name": "changed-checkpoint",
+      "firstClientId": "b-1",
+      "reloadClientId": "b-2",
+      "firstToken": "token-b",
+      "reloadToken": "token-b",
+      "otherToken": "token-a",
+      "firstActor": "actor-b",
+      "reloadActor": "actor-b2",
+      "otherActor": "actor-a",
+      "checkpointMatches": false,
+      "expected": false
+    }
+  ],
+  "sessions": [
+    {
+      "name": "matching",
+      "actual": "actor-a",
+      "expectedActor": "actor-a",
+      "accepted": true
+    },
+    {
+      "name": "foreign",
+      "actual": "actor-b",
+      "expectedActor": "actor-a",
+      "accepted": false
+    },
+    {
+      "name": "empty",
+      "actual": "",
+      "expectedActor": "actor-a",
+      "accepted": false
+    }
+  ],
+  "creationCases": [
+    {
+      "name": "same-ready",
+      "replayId": "request-a",
+      "replayArtifact": "artifact-a",
+      "peerStatus": 404,
+      "expected": true
+    },
+    {
+      "name": "new-request",
+      "replayId": "request-b",
+      "replayArtifact": "artifact-a",
+      "peerStatus": 404,
+      "expected": false
+    },
+    {
+      "name": "new-artifact",
+      "replayId": "request-a",
+      "replayArtifact": "artifact-b",
+      "peerStatus": 404,
+      "expected": false
+    },
+    {
+      "name": "peer-can-read",
+      "replayId": "request-a",
+      "replayArtifact": "artifact-a",
+      "peerStatus": 200,
+      "expected": false
+    }
+  ],
+  "exchangeCases": [
+    {
+      "name": "foreign-denied-owner-succeeds",
+      "foreign": 401,
+      "owner": 200,
+      "expected": true
+    },
+    {
+      "name": "foreign-accepted",
+      "foreign": 200,
+      "owner": 200,
+      "expected": false
+    },
+    {
+      "name": "owner-consumed",
+      "foreign": 401,
+      "owner": 409,
+      "expected": false
+    },
+    {
+      "name": "unavailable",
+      "foreign": 503,
+      "owner": 200,
+      "expected": false
+    }
+  ]
+}

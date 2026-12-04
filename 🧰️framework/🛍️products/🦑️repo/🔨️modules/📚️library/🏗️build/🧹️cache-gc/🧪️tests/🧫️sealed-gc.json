@@ -1,0 +1,22 @@
+[
+  {
+    "path": "implementation",
+    "protected": true
+  },
+  {
+    "path": "implementation/entry/current.json",
+    "protected": true
+  },
+  {
+    "path": "implementation/entry/old.bundle",
+    "protected": true
+  },
+  {
+    "path": "implementation-old/current.json",
+    "protected": false
+  },
+  {
+    "path": "unrelated",
+    "protected": false
+  }
+]

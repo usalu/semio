@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Semio Windows user PATH persistence / Semio Windows Benutzer-PATH",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "key": "Environment",
+        "name": "Path",
+        "maximumValueUnits": 32767,
+        "registryAttempts": 4,
+        "broadcastWindowTimeoutMs": 100
+      }
+    },
+    "PathCase": {
+      "type":"object","additionalProperties":false,
+      "required":["name","root","directory","before","after"],
+      "properties":{
+        "name":{"type":"string","minLength":1},
+        "root":{"type":"string","minLength":1,"maxLength":256},
+        "directory":{"type":"string","minLength":1,"maxLength":256},
+        "before":{"type":["string","null"]},
+        "after":{"type":"string"}
+      }
+    }
+  }
+}

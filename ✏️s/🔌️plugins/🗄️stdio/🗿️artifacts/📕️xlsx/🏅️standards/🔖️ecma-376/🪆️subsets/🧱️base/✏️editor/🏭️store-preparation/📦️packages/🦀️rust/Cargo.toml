@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-store-preparation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🏭 XLSX operation preparation for the original Store and history replay."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }

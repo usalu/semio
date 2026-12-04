@@ -1,0 +1,26 @@
+{
+  "files": {
+    "Cargo.toml": "[package]\nname = \"outer\"\n[lib]\npath = \"outer.rs\"",
+    "p/Cargo.toml": "[package]\nname = \"inner\"\n[lib]\npath = \"inner.rs\"",
+    "p/one/Cargo.toml": "[package]\nname = \"one\"\n[lib]\npath = \"lib.rs\"",
+    "p/one/lib.rs": "#[cfg(test)] #[path = \"../test.rs\"] mod test;",
+    "two/Cargo.toml": "[package]\nname = \"two\"\n[lib]\npath = \"lib.rs\"",
+    "two/lib.rs": "#[cfg(test)] #[path = \"../p/test.rs\"] mod test;",
+    "p/uncertain/Cargo.toml": "[package]\nname = \"uncertain\"\n[lib]\npath = \"lib.rs\"",
+    "p/uncertain/lib.rs": "#[cfg(all(test, feature = \"optional\"))] #[path = \"../conditional.rs\"] mod conditional;\n#[cfg(all(test, feature = \"optional\"))] #[path = \"../test.rs\"] mod maybe_shared;\n#[cfg(all(test, target_arch = \"wasm32\"))] #[path = \"../wasm.rs\"] mod wasm;",
+    "p/conditional.rs": "include!(\"leaf.rs\");"
+  },
+  "domains": {
+    "p": [
+      "p/one/Cargo.toml"
+    ],
+    ".": [
+      "two/Cargo.toml"
+    ]
+  },
+  "conditional": [
+    "p/uncertain/Cargo.toml"
+  ],
+  "test": "p/test.rs",
+  "unknown": "p/conditional.rs"
+}

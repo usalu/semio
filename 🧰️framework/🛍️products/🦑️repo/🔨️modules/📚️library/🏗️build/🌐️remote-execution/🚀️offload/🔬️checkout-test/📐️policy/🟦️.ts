@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import type {RemoteExecutionPropertyV1} from "../../../🟦️.ts";
+import {remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {remoteExecutionNeedMegabytesV1,REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "../../../🌡️load/🧮️need/🟦️.ts";
@@ -80,6 +80,28 @@ export const checkoutTestProgramV1=():string=>CHECKOUT_TEST_POLICY_V1.program.na
 
 /** 🧾️ Whether a program is the checkout test program. */
 export const checkoutTestProgramIsV1=(program:string|undefined):boolean=>program===CHECKOUT_TEST_POLICY_V1.program.name;
+
+/** 🖥️ An explicit platform a checkout action may request. */
+export type CheckoutExecutionPlatformV1=`${"darwin"|"linux"|"win32"}-${"arm64"|"x64"}`;
+
+/** ✅ Checks a requested platform against the closed checkout execution table. */
+export function checkoutExecutionPlatformIsV1(value:string):value is CheckoutExecutionPlatformV1{
+ return (schema.definitions.ExecutionPlatform.enum as readonly string[]).includes(value);
+}
+
+/** 🎯 Selects worker requirements for the current host or the explicitly requested platform. */
+export function checkoutExecutionHostV1(platform?:CheckoutExecutionPlatformV1):readonly RemoteExecutionPropertyV1[]{
+ if(platform===undefined)return remoteExecutionHostPropertiesV1();
+ if(!checkoutExecutionPlatformIsV1(platform))throw Error("Unsupported checkout execution platform");
+ const [os,arch]=platform.split("-");
+ return remoteExecutionHostPropertiesV1(os,arch);
+}
+
+/** 🧭 Checks the readiness record's host family. The scheduler checks exact architecture from the action's properties. */
+export function checkoutReadyPlatformV1(platform:CheckoutExecutionPlatformV1,recorded:string|null):boolean{
+ const [os]=platform.split("-"),family=checkoutExecutionHostV1(platform).find(row=>row.name==="OSFamily")?.value;
+ return recorded===null||recorded===platform||recorded===os||recorded===family;
+}
 
 /** 🏷️ The platform of a checkout test action: the machine kind of the requester, the control properties of the scheduler (`if-idle`: a machine that has no headroom or refuses the file ends the action at once, the requester's origin, which never runs its own request), the machine the action is pinned to (`pin`, which only that machine offers), the gate class the action declares (`semio-need-class`: the typecheck gate or one test file) with its own need in megabytes (`semio-peak-mb`: the row of a test file in the file budget table, the megabytes of its class when the file is unmeasured), so that placement and worker judge it by the memory physically free against that need, not as an undeclared build unit and the checkout test format only workers that run checkout tests offer. */
 export function checkoutTestPlatformV1(host:readonly RemoteExecutionPropertyV1[],origin:string|undefined,pin?:string,gate?:RemoteExecutionNeedClassV1,needMegabytes?:number):readonly RemoteExecutionPropertyV1[]{

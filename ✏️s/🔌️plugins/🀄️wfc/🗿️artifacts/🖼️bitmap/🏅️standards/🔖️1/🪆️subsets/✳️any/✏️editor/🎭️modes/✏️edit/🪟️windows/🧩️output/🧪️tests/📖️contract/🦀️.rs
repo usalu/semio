@@ -32,7 +32,13 @@ fn the_output_palette_only_offers_author_actions() {
     let actual = semio_framework_value::ToValue::to_value(&public);
     let encoded = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(&actual));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&encoded).expect("native action output"), oracle["publicActions"]);
-    let internal = definition.actions.iter().find(|action| action.id == oracle["internalAction"].as_str().unwrap()).expect("completion remains registered");
+    let app = crate::editor::bitmap::create_bitmap_editor();
+    let action_id = oracle["internalAction"].as_str().unwrap();
+    let internal = app.actions.iter().find(|action| action.id == action_id).expect("the editor owns fill completion");
+    for window in &app.window_kinds {
+        assert!(window.actions.iter().all(|action| action.id != action_id));
+        assert!(semio_framework::resolve_window_actions(&app, window).into_iter().any(|action| action.id == action_id));
+    }
     assert!(!internal.in_palette);
     assert_eq!(internal.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated);
 }
@@ -73,7 +79,7 @@ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
         let layers = semio_s_artifact_wfc_bitmap_snapshot::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &[], &snapshot.pinned);
         assert!(layers.contains("out-extent"), "a pane with no solve is never structurally empty");
-        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32])).is_ok());
+        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).is_ok());
     }
 }
 
@@ -81,7 +87,7 @@ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
 fn a_cached_solve_of_the_wrong_extent_is_discarded_rather_than_reshaped() {
     let snapshot = crate::examples::rooms_16::snapshot();
     let stale = BitmapTransient { output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, source_revision: encode_base64(&[0; 32]) };
-    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, Some([0; 32])).is_ok());
+    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).is_ok());
     let fresh = BitmapTransient {
         output_pixels: Some(encode_base64(&vec![0u8; (snapshot.output.width * snapshot.output.height) as usize])),
         contradiction: false,

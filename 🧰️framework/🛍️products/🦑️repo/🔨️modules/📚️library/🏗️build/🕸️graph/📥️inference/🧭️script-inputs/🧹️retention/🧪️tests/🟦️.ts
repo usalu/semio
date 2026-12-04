@@ -84,3 +84,9 @@ test("a write that meets a full image prunes what is superseded or unreferenced 
   expect(readdirSync(join(directory,"l")).filter(name=>name.endsWith(".tmp")).length).toBe(0);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
+
+ test("travel hints use the real owner writer when no port is supplied",async()=>{
+ const directory=tmp(),source="a".repeat(64),neutral="b".repeat(64),key="c".repeat(64);
+ try{const store=createClosureStoreV1({directory});await store.remember(source,key);await store.rememberNeutral(neutral,key);expect(await store.travelled(source)).toBe(key);expect((await store.travelledNeutral(neutral))?.key).toBe(key);}
+ finally{rmSync(directory,{recursive:true,force:true});}
+});

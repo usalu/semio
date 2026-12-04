@@ -1,0 +1,5 @@
+{
+ "prior": {"version":1,"segment":1,"bytes":40,"events":2,"hlc":"1796305200000-000000-a1"},
+ "replacement": {"version":1,"segment":1,"bytes":80,"events":3,"hlc":"1796305200001-000000-a1"},
+ "invalid": {"version":1,"segment":1,"bytes":80,"events":3,"hlc":"1796305200001-000000-a1","unexpected":true}
+}

@@ -108,9 +108,7 @@ fn failure(error:ValueError,work:u128)->RetainedWorkOutcome{RetainedWorkOutcome{
 impl<T:Sync+'static,A:RetireOwned+Sync,B:RetireOwned> Drop for RetainedCloneSourceAdmission<T,A,B>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original source admission retains unpaid custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.input);ManuallyDrop::drop(&mut self.extra);ManuallyDrop::drop(&mut self.owner);ManuallyDrop::drop(&mut self.original_owner);ManuallyDrop::drop(&mut self.alias);ManuallyDrop::drop(&mut self.payload);ManuallyDrop::drop(&mut self.payload_backing);ManuallyDrop::drop(&mut self.lease);ManuallyDrop::drop(&mut self.lease_input);ManuallyDrop::drop(&mut self.lease_shared);ManuallyDrop::drop(&mut self.lease_original);ManuallyDrop::drop(&mut self.output);ManuallyDrop::drop(&mut self.projection_answer);}}}}
 /// 🧷️ Shared references only read quotes and phases; every cursor advance and return needs exclusive custody.
 unsafe impl<T:Sync+'static,A:RetireOwned+Sync,B:RetireOwned> Sync for RetainedCloneSourceAdmission<T,A,B>{}
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;
+
 
 semio_framework_value_native_clone_engine::source_admission_birth_engine!();
 

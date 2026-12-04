@@ -1,0 +1,50 @@
+{
+  "ownerTies": {
+    "projects": {
+      "alpha": {"root": ".", "targets": {}},
+      "beta": {"root": "a", "targets": {}},
+      "deep": {"root": "a/nested", "targets": {}},
+      "first": {"root": "same", "targets": {}},
+      "second": {"root": "same", "targets": {}}
+    },
+    "rows": [
+      {"path":"a/root.ts","projects":["alpha"]},
+      {"path":"a/nested/inside.ts","projects":["deep"]},
+      {"path":"same/change.ts","projects":["first"]},
+      {"path":"a/nested","projects":["alpha"]}
+    ]
+  },
+  "globPatterns": [
+    {"pattern":"**/*.{rs,ts}","path":"src/é.ts","matched":true},
+    {"pattern":"**/*.{rs,ts}","path":"src/é.txt","matched":false},
+    {"pattern":"**/a/**/*.ts","path":"a/.x.ts","matched":true},
+    {"pattern":"**/a/**/*.ts","path":"some/dir/a/another/ß.ts","matched":true},
+    {"pattern":"x/{a,b}/**/*.{rs,ts}","path":"x/b/dir/thing.rs","matched":true},
+    {"pattern":"x/{a,b}/**/*.{rs,ts}","path":"x/c/dir/thing.rs","matched":false},
+    {"pattern":"prefix/**","path":"prefix","matched":false},
+    {"pattern":"prefix/**","path":"prefix/","matched":true}
+  ],
+  "wire": {
+    "valid": {
+      "version":1,"operation":"affected-projects","files":["src/a.ts"],
+      "graph":{"version":1,"projects":[{"name":"a","root":"src","targets":{"test":{"inputs":[]}}}],"dependencies":[]}
+    },
+    "expected":["a"],
+    "invalid":[
+      {"version":2,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":[],"dependencies":[]}},
+      {"version":1,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":{},"dependencies":[]}},
+      {"version":1,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":[{"name":"a","root":"src","targets":{},"unexpected":true}],"dependencies":[]}},
+      {"version":1,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":[{"name":"a","root":"src","targets":{"test":{"inputs":null}}}],"dependencies":[]}},
+      {"version":1,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":[],"dependencies":[{"source":"a"}]}},
+      {"version":1,"operation":"affected-projects","files":["src/a.ts",null],"graph":{"version":1,"projects":[],"dependencies":[]}},
+      {"version":1,"operation":"affected-projects","files":[],"graph":{"version":1,"projects":[],"dependencies":[],"namedInputs":null}}
+    ]
+  },
+  "large": {
+    "projects": 8000,
+    "unownedFiles": 2000,
+    "workspaceInput": "{workspaceRoot}/shared/*/options.ts",
+    "trigger": "owned/7999/changed.ts",
+    "maximumChecks": 72000
+  }
+}

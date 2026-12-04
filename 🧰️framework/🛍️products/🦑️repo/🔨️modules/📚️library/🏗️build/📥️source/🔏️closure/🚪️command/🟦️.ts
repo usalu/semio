@@ -1,7 +1,8 @@
 import{prepareRepoCpuProfileArgumentsV1}from"../../../⏱️profile/📊️cpu/🟨️.mjs";
 import{isAbsolute,resolve}from"node:path";
 import{createHash}from"node:crypto";
-import{captureCompilerBuildSourceClosureV1}from"../🏗️compiler/🟦️.ts";
+import{captureCompilerBuildSourceClosureV1,captureCompilerBuildSourceInventoryV1}from"../🏗️compiler/🟦️.ts";
+import{nativeSourceMaterializerV1,sourceSnapshotFileVariableV1,withNativeSourceSnapshotV1}from"../🧱️materialization/🟦️.ts";
 import{buildSourceClosureTextV1,buildSourceClosureStreamLoaderV1}from"../🟦️.ts";
 import{runOwnedCommand,writeOwnedCommandOutputV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,requireIssuedScriptInvocationV1,scriptResourceProcessEnvironmentV1,scriptInvocationBudget,withIssuedResourceOperationV1,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -25,7 +26,30 @@ export interface CapturedBuildCommandProofV1{readonly version:1;readonly root:st
 /** 🚪️ Refuses raw or differently captured entry execution before any command body, whatever implementation pin holds: a malformed proof or an entry evaluated without both identities of the captured loader is never authenticated; well-formed identities that name another snapshot or loader than this process loaded are a stale implementation (the outermost command restarts), and under a pin, which never restarts, the same entry is refused as unauthenticated instead of admitted. */
 export function requireCapturedBuildCommandV1(proof:CapturedBuildCommandProofV1,identity:unknown,loaderIdentity:unknown):void{if(!proof||typeof proof!=="object"||typeof proof.recheck!=="function"||proof.text!==undefined&&typeof proof.text!=="function"||validateJsonSchemaSubset(schema.definitions.CommandProof,{version:proof.version,root:proof.root,snapshot:proof.snapshot,sha256:proof.sha256,loaderSha256:proof.loaderSha256},schema).length||!isAbsolute(proof.root)||resolve(proof.root)!==proof.root||validateJsonSchemaSubset(schema.definitions.CommandIdentities,{identity,loaderIdentity},schema).length)throw refuseBuildV1("invalid","closure.command-entry-authentication-required");if(identity!==proof.sha256||loaderIdentity!==proof.loaderSha256||proof.loaderSha256!==createHash("sha256").update(buildSourceClosureStreamLoaderV1).digest("hex"))throw implementationPinnedV1()?refuseBuildV1("invalid","closure.command-entry-authentication-required"):staleImplementationV1("Stale loaded build command loader: the snapshot was captured after a peer saved the loader this process loaded; restart required");}
 /** 🏃️ Streams an admitted command with unchanged caller stdin, Original, output and cancellation; the child never uses Bun's transpiler cache, which is keyed by file content and replays the absolute import paths of whichever checkout or overlay it saw first. */
-export async function executeCapturedBuildSourceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);await withIssuedResourceOperationV1(control,async()=>{const{text,sha256}=buildSourceClosureTextV1(await captureCompilerBuildSourceClosureV1(workspace,entry,original,control,environment)),argv=[...prepareRepoCpuProfileArgumentsV1(environment),"--eval",buildSourceClosureStreamLoaderV1,"--",sha256,...args],quote=(value:string)=>'"'+value.replace(/(\\*)"/gu,'$1$1\\"').replace(/(\\+)$/u,'$1$1')+'"';if(Buffer.byteLength(text)>schema.definitions.Policy.const.maximumSnapshotBytes||[process.execPath,...argv].map(quote).join(" ").length+1>32767)throw Error("Bounded captured command publication required");requireIssuedResourceControlInvocationV1(control,original);await runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control)});requireIssuedResourceControlInvocationV1(control,original);});}
+export async function executeCapturedBuildSourceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
+ requireIssuedScriptInvocationV1(original);
+ requireIssuedResourceControlInvocationV1(control,original);
+ await withIssuedResourceOperationV1(control,async()=>{
+  const launch=async(sha256:string,size:number,source:{file:string}|{text:string})=>{
+   const argv=[...prepareRepoCpuProfileArgumentsV1(environment),"--eval",buildSourceClosureStreamLoaderV1,"--",sha256,...args],quote=(value:string)=>'"'+value.replace(/(\\*)"/gu,'$1$1\\"').replace(/(\\+)$/u,'$1$1')+'"';
+   if(size>schema.definitions.Policy.const.maximumSnapshotBytes||[process.execPath,...argv].map(quote).join(" ").length+1>32767)throw Error("Bounded captured command publication required");
+   requireIssuedResourceControlInvocationV1(control,original);
+   const env={...implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),[sourceSnapshotFileVariableV1]:"file" in source?source.file:undefined};
+   await runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{
+    control,signal:control.signal,env,...(process.platform==="darwin"&&environment.SEMIO_SERVICE_ROUTE==="launchd"&&args.length===3&&args[0]==="service"&&args[1]==="host"&&args[2]==="run"?{diagnosticDescriptor:2 as const}:{}),...("text" in source?{auxiliaryInput:{version:1,text:source.text}}:{}),outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control),
+   });
+   requireIssuedResourceControlInvocationV1(control,original);
+  };
+  const executable=nativeSourceMaterializerV1(resolve(workspace),environment);
+  if(executable){
+   const inventory=await captureCompilerBuildSourceInventoryV1(workspace,entry,original,control,environment);
+   if(await withNativeSourceSnapshotV1(executable,inventory,original,control,({file,sha256,bytes})=>launch(sha256,bytes,{file})))return;
+  }
+  const {text,sha256}=buildSourceClosureTextV1(await captureCompilerBuildSourceClosureV1(workspace,entry,original,control,environment));
+  await launch(sha256,Buffer.byteLength(text),{text});
+ });
+}
+
 let adoptedCommandV1:CapturedBuildCommandProofV1|undefined;
 /** 📌️ Keeps the authenticated proof of the command this process runs from, so a descendant of the same implementation starts from the snapshot already held instead of capturing the sources again. */
 export function adoptCapturedBuildCommandV1(proof:CapturedBuildCommandProofV1):void{adoptedCommandV1=proof;}

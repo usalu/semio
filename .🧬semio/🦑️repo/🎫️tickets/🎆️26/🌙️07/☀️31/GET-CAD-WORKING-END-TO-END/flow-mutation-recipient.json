@@ -1,0 +1,58 @@
+[
+  {
+    "name": "inhabited-zero-sized-empty",
+    "kind": "unit",
+    "items": 0,
+    "reserve": 0,
+    "pages": false,
+    "occupied": false
+  },
+  {
+    "name": "Flow uninhabited empty mutation",
+    "kind": "flow",
+    "items": 0,
+    "reserve": 0,
+    "pages": false,
+    "occupied": false
+  },
+  {
+    "name": "zero-sized logical item",
+    "kind": "unit",
+    "items": 1,
+    "reserve": 0,
+    "pages": false,
+    "occupied": true
+  },
+  {
+    "name": "zero-sized with a page owner",
+    "kind": "flow",
+    "items": 0,
+    "reserve": 0,
+    "pages": true,
+    "occupied": true
+  },
+  {
+    "name": "empty nonzero mutation",
+    "kind": "u64",
+    "items": 0,
+    "reserve": 0,
+    "pages": false,
+    "occupied": false
+  },
+  {
+    "name": "allocated empty nonzero mutation",
+    "kind": "u64",
+    "items": 0,
+    "reserve": 3,
+    "pages": false,
+    "occupied": true
+  },
+  {
+    "name": "nonzero logical item",
+    "kind": "u64",
+    "items": 1,
+    "reserve": 0,
+    "pages": false,
+    "occupied": true
+  }
+]

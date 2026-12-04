@@ -28,7 +28,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D1-0.045x0.045x0.02.step"
+    "🗑️generated/m-D1-0.045x0.045x0.02.step"
    ]
   }
  },
@@ -86,7 +86,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D2-0.3x0.2x0.1.step"
+    "🗑️generated/m-D2-0.3x0.2x0.1.step"
    ]
   }
  },
@@ -138,7 +138,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-D3-0.3x0.2x0.1.obj"
+    "🗑️generated/m-D3-0.3x0.2x0.1.obj"
    ]
   }
  },

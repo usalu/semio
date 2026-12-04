@@ -1,6 +1,10 @@
 param(
     [switch]$Resume,
-    [string]$ManifestPath = 'C:/semio/🌎️hub/Cargo.toml'
+    [string]$ManifestPath = 'C:/semio/🌎️hub/Cargo.toml',
+    [ValidateSet('semio-hub-wfc-component', 'semio-hub-fem-component')]
+    [string]$Package = 'semio-hub-wfc-component',
+    [ValidatePattern('^[a-z0-9-]+[.]log$')]
+    [string]$LogLeaf = 'wfc-browser-component-work-grant.log'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -8,8 +12,8 @@ $warm = 'J:\t\codex-fem-camera'
 $lane = 'G:\t\cwfg'
 $output = Join-Path $PSScriptRoot '🗑️generated'
 if ((Resolve-Path -LiteralPath 'G:\t').Path -ne 'G:\t' -or
-    (Get-Volume -DriveLetter G).DriveType -ne 'Fixed' -or (Get-PSDrive G).Free -lt 100GB) {
-    throw 'The independent WFC build lane requires a local volume with 100 GiB free'
+    (Get-Volume -DriveLetter G).DriveType -ne 'Fixed' -or (!$Resume -and (Get-PSDrive G).Free -lt 100GB)) {
+    throw 'The independent build lane requires a local volume. Creating its seed requires 100 GiB free.'
 }
 $seed = @('cargo\git', 'cargo\registry', 'target\wasm32-wasip2\prototype', 'build\wasm32-wasip2\prototype')
 if ($Resume) {
@@ -47,6 +51,7 @@ $env:RUST_MIN_STACK = '134217728'
 $env:CARGO_UNSTABLE_FEATURE_UNIFICATION = 'true'
 $env:CARGO_RESOLVER_FEATURE_UNIFICATION = 'selected'
 $profile = (Get-Item -LiteralPath 'C:/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/native-fem-profile.toml').FullName
-$log = Join-Path $output 'wfc-browser-component-work-grant.log'
-repo tools exec cargo -- --config 'build.rustc-wrapper=""' --config $profile build --offline --locked --jobs 3 --manifest-path $ManifestPath --profile prototype --target wasm32-wasip2 -p semio-hub-wfc-component --lib *> $log
+$log = Join-Path $output $LogLeaf
+$ErrorActionPreference = 'Continue'
+repo tools exec --light cargo -- --config "build.rustc-wrapper=''" --config $profile build --offline --locked --jobs 3 --manifest-path $ManifestPath --profile prototype --target wasm32-wasip2 -p $Package --lib *> $log
 exit $LASTEXITCODE

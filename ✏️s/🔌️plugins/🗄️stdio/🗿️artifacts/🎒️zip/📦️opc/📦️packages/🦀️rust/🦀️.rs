@@ -14,10 +14,6 @@ pub use semio_s_artifact_stdio_contract::mutation_from_payload_json;
 pub use semio_s_artifact_stdio_contract::mutation_inverse;
 pub use semio_s_artifact_stdio_contract::mutation_payload_json;
 pub use semio_s_artifact_stdio_contract::MutationRefusal;
-#[cfg(test)]
-pub use schema::diff::ZipDiff;
-#[cfg(test)]
-pub use schema::mutations::ZipMutation;
 pub mod schema {
     pub use super::standards::v2_0::subsets::base::schema::*;
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { chromiumWebGpu } from "./browser-webgpu-launch.mjs";
@@ -6,13 +7,23 @@ import { APPS } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-
 import { Ctx } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/lib.mjs";
 
 const app = { ...APPS["3d"], url: process.argv[2] ?? APPS["3d"].url };
+const editTimeoutMs = Number(process.env.FEM_DEFORMATION_EDIT_TIMEOUT_MS ?? 35000);
+assert.ok(Number.isInteger(editTimeoutMs) && editTimeoutMs > 0 && editTimeoutMs <= 180000);
+const bootTimeoutMs = Number(process.env.FEM_REACT_BOOT_TIMEOUT_MS ?? 180000);
+assert.ok(Number.isInteger(bootTimeoutMs) && bootTimeoutMs > 0 && bootTimeoutMs <= 180000);
 const useWebGpu = process.env.FEM_BROWSER_WEBGPU === "1";
 const out = fileURLToPath(new URL(`./🗑️generated/fem-deformation-geometry-${new URL(app.url).port}${useWebGpu ? "-webgpu" : ""}`, import.meta.url));
 const browser = await chromium.launch(useWebGpu ? chromiumWebGpu : {});
 const ctx = new Ctx(app, browser, { out, shots: out });
+const failedRequests = [];
+const refusedResponses = [];
 try {
   await ctx.init();
-  await ctx.boot(180000);
+  ctx.page.on("requestfailed", request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
+  ctx.page.on("response", response => {
+    if (response.status() >= 400) refusedResponses.push({ url: response.url(), status: response.status() });
+  });
+  await ctx.boot(bootTimeoutMs);
   await ctx.panel("Results", true);
   const sceneNodes = async () => {
     const surfaces = await ctx.page.locator(".semio-world-3d-host[data-instances-json]").evaluateAll(elements => elements.map(element => ({
@@ -54,12 +65,18 @@ try {
     const shift = displacement(updated, model);
     return { model, shift, error: magnitude(displacement(shift, expectedShift)) };
   };
-  const matchedAt = await ctx.until(async () => (await measure())?.error <= tolerance, 35000, 300);
+  const matchedAt = await ctx.until(async () => (await measure())?.error <= tolerance, editTimeoutMs, 300);
   const result = await measure();
   console.log(JSON.stringify({ node: candidate.label, initialScale, targetScale, initialShift: candidate.shift, expectedShift, result, matchedAt, caption: await ctx.caption() }, null, 2));
   assert.deepEqual(result?.model, candidate.model, "a display edit preserves the Model pane geometry");
   assert.ok(matchedAt >= 0, "the Results displacement vector scales with the displayed factor");
   assert.ok(await ctx.solved(30000) >= 0, "the same static result settles automatically");
+} catch (error) {
+  await mkdir(out, { recursive: true });
+  const evidence = { origin: app.url, failure: String(error), browser: ctx.consoleSince(0),
+    logs: ctx.logs.slice(-24), failedRequests: failedRequests.slice(-40), refusedResponses: refusedResponses.slice(-40), page: await ctx.text().then(text => text.slice(0, 1000)).catch(() => "") };
+  await writeFile(out + "/startup-failure.json", JSON.stringify(evidence, null, 2));
+  throw error;
 } finally {
   await browser.close();
 }

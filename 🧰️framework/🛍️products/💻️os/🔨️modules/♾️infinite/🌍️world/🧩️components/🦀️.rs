@@ -215,6 +215,7 @@ pub struct WorldGumballState {
 
     /// 🎯️ The Guest Scene's exact source-bound component interaction targets.
     pub gumball_selection_ids: Vec<String>,
+    pub gumball_active: Option<bool>,
 
     pub transform_mode: String,
 
@@ -461,6 +462,7 @@ impl WorldGumballState {
             catalogue_drop_preview: None,
             relocate: None,
             gumball_selection_ids: Vec::new(),
+            gumball_active: None,
             transform_mode: "translate".into(),
             gumball_config: None,
             gumball_live_dispatch: false,
@@ -583,6 +585,13 @@ pub fn world3d_declares_action(session_state: &WorldSessionState, action_id: &st
 /// at least one of the three verbs a gumball handle commits as.
 pub fn world3d_offers_transform_gumball(session_state: &WorldSessionState) -> bool {
     [TRANSLATE_SELECTION_ACTION_ID, ROTATE_SELECTION_ACTION_ID, SCALE_SELECTION_ACTION_ID].iter().any(|action_id| world3d_declares_action(session_state, action_id))
+}
+
+/// 🎛️ Whether the selected window utility and the scene publication permit gumball handles.
+pub fn world3d_transform_gumball_is_active(session: &WorldSessionState, gumball: &WorldGumballState) -> bool {
+    gumball.gumball_active.unwrap_or(true)
+        && matches!(session.active_utility.as_str(), "select" | "transform")
+        && world3d_offers_transform_gumball(session)
 }
 
 #[path = "🫧️face-overlay-and-fit/🦀️.rs"]

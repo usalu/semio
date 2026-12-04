@@ -1,0 +1,7 @@
+# Retained XLSX Worksheet Child Swap
+
+`retained_source::sparse_swap::WorksheetChildrenSwap` owns an already staged child vector and binds it to the original issued `XlsxSnapshot`, the actual original XML element, and a fixed-depth private post target. It selects either sheetData children or an existing row's children. A paid two-Work turn swaps the staged vector into the actual private `XlsxSnapshot`; the displaced vector remains owned. A second paid swap reverses it. A separate paid handback returns the held vector without recursively dropping it.
+
+`audit-xlsx-sparse-swap.py` compiled the live source with shaped effects and model types. Its independent ElementTree fixture and Rust checks passed existing-row and sheetData insertion, grant denial, foreign original element/issuer/private post, rollback and original/staged backing identity. `repo limits` reported no overage; worksheet-source was 3461/4000 active lines. No managed build ran.
+
+This is a fixed-depth physical commit component, not a `RetainedDiff` implementation or Store factory registration. Its caller must establish the private post's provenance, validate the sparse diff and exact pre/post revisions, hold the original sources and post stable, enforce the framework's apply capability, settle each effect receipt before using the changed state, and retire the returned vector. The shaped fixture does not exercise real Store issuance, receipt recovery or central atomic publication. Other XLSX diff branches and full rollback orchestration remain open.

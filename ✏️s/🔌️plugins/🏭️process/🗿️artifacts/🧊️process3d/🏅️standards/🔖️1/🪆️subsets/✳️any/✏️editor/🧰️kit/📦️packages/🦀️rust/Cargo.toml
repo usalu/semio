@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "process3d_shipped_capability_replay"
+path = "../../🧪️tests/🔧️capability-recipes/🦀️.rs"
+
 [dependencies]
 machine = { workspace = true }
 semio-framework = { workspace = true }
@@ -31,6 +35,8 @@ semio-s-artifact-process-process3d-model = { workspace = true }
 semio-s-artifact-process-process3d-mutations = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-process-process3d-inferences = { workspace = true }
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

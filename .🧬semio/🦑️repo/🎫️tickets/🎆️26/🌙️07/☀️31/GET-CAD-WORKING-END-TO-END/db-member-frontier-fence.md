@@ -1,0 +1,21 @@
+# DB Member Frontier Fence
+
+## Existing transaction boundary
+
+`CheckpointPublicationSnapshot` is the DB actor's exact observation: `Frontier { document, head_seq, commit_seq, chain_hash, epoch }` and `head_edit_id: Option<MutationId>`. Actor messages serialize access to one `ArtifactEngine`; its submit turn retains that engine across the asynchronous `submit`. A fresh `ArtifactWal::begin_write` acquires the document writer and checks the active segment and flushed length against the actor's retained WAL; a changed WAL is refused. It then appends that document's records in one framed WAL transaction. The writer permit is per document.
+
+The storage-neutral `WalStorage` trait only offers per-document writer permits and raw append/sync for the permit's document. It has no operation to compare the parent actor's complete durable snapshot and append another document's member journal atomically. `CatalogStorage::cas_root` compares the catalog epoch only, in a separate operation; it cannot condition a WAL transaction on a parent frontier. `AppendDurableGroupDecision` is an actor-serialized, Fsync single parent-WAL event for a Store-verified **fixed three** decision. Its record carries the parent artifact and post-revision but no complete DB snapshot precondition, and it is not an arbitrary lane-qualified member journal. It cannot safely be reused as a general member fence.
+
+A same-document actor message that compares an in-memory snapshot then calls existing `submit` would serialize with that actor, but a member journal under another actor/WAL would commit after that message releases the parent authority. It is not the requested atomic parent-fenced member commit. A separate check or Check In fence is likewise insufficient. No such weaker operation was added and the historical Check In behavior was not changed.
+
+## Required product contract
+
+The owner must first select a durable representation that can make the comparison and member decision indivisible. One option is a lane-qualified member event in the same parent WAL transaction, with member recovery and per-lane acknowledgements derived from that committed event. Another is a storage-neutral compound transaction that locks/fences the exact parent and member writers, verifies the complete parent committed snapshot under the durable authority, and commits the member record atomically across both; every supported backend must provide equivalent crash and concurrency semantics. A pair of independently successful raw WAL appends is not such a transaction.
+
+The admitted operation must carry the complete expected snapshot including exact document, both sequences, chain hash, epoch and optional head ID; genesis is an explicit zero snapshot, not an empty string substituted for the optional head. It must also bind the authenticated scope and server-derived exact child tuple/dialect and reject stale/foreign source before any member durable decision. Duplicate retry needs a durable lane-qualified identity and byte equality, and an append error after beginning I/O must preserve the existing uncertain-outcome handling. Keep membership/session guards and durable write fencing through decision; no client-supplied roster constitutes authority.
+
+## Minimal language-neutral law
+
+Start at exact genesis with `head_edit_id = null`; equal genesis authorizes one committed member decision, then reconnect/recovery yields it exactly once. On an edited parent, equal full snapshot authorizes, while changing each field independently (document, head sequence, commit sequence, chain hash, epoch, head ID including null versus non-null) refuses with zero appended member records. Race a root commit after roster capture and before decision; the old snapshot must refuse even if the row is otherwise unchanged. Include foreign scope and rebound child/dialect, duplicate retry with identical and conflicting bytes, cancellation before durability, uncertain append outcome, restart/replay, and all relevant writer processes. The independent oracle compares the fixture fields and committed transaction log; an actor-only check or mock CAS does not satisfy the law.
+
+No production code, member route, or compiler was run in this audit.

@@ -1,0 +1,34 @@
+[
+  {
+    "text": "The graph service could not answer (lost: connection ended); look at `repo service host status` and try again",
+    "planning": true
+  },
+  {
+    "text": "The graph service could not answer (handover); look at `repo service host status` and try again",
+    "planning": true
+  },
+  {
+    "text": "Host graph service unavailable (silent): worker quiet",
+    "planning": true
+  },
+  {
+    "text": "The graph service could not answer (consent); look at `repo service host status` and try again",
+    "planning": false
+  },
+  {
+    "text": "Unrelated: The graph service could not answer (lost: connection ended); look at `repo service host status` and try again",
+    "planning": false
+  },
+  {
+    "text": "The graph service could not answer (lost: connection ended) but another error followed",
+    "planning": false
+  },
+  {
+    "text": "Internal error: The graph service could not answer (silent: worker quiet); look at `repo service host status` and try again",
+    "planning": true
+  },
+  {
+    "text": "The graph service could not answer (lost: connection ended); look at `repo service host status` and try again\n RUN  v3.0",
+    "planning": true
+  }
+]

@@ -1,5 +1,5 @@
 //! ✂️ Original byte spans copy only admitted range fragments and retain exact output/source custody.
-use super::retained_mutation_demand_fits;
+use semio_framework_replication_retained_field::retained_mutation_demand_fits;
 use semio_framework_replication_retained_field::{settle,settle_exit};
 use semio_framework_value::{OriginalRetirementFailure,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetirementDemand,RetirementPollExit,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneRef,RetainedCloneBinding,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedCloneClose,close_retained_binding,admit_retained_clone_progress}};
 use std::mem::{ManuallyDrop,size_of};
@@ -39,6 +39,9 @@ impl RetainedByteSpan{
  pub fn terminal_is_empty(&self)->bool{self.closing&&self.source.is_none()&&self.output.is_none()&&self.retirement.is_empty()}
 }
 impl Drop for RetainedByteSpan{fn drop(&mut self){let empty=self.source.is_none()&&self.output.is_none()&&self.retirement.is_empty();assert!(std::thread::panicking()||empty,"original byte span requires exact funded closure");if empty{unsafe{ManuallyDrop::drop(&mut self.output);}}}}
+
+#[cfg(test)]
+use semio_framework_trace_memory_testing as test_allocation;
 
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]

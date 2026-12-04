@@ -242,6 +242,17 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
         format!("preview={preview:?} replay={replay:?} publisher={publisher:?} refusal={refusal:?} finalizeStage={} finalizeClosing={} finalizeActive={} finalizeOutcome={}", self.document.commit_stage, self.document.commit_closing, self.document.finalizing(), self.finalize_outcome.is_some())
     }
 
+    /// 📊️ Names the original replay or publication phase without allocating during fixture measurement.
+    #[cfg(any(test, feature = "artifact-app-testing"))]
+    pub fn original_history_census_phase(&self) -> u8 {
+        if let Some(phase)=self.document.original_publication_phase().filter(|phase|*phase<16){return phase}
+        if let Some(derived)=self.authoring.as_ref().and_then(|owner|owner.replay.as_ref()){
+            let Some(replay)=derived.replay.as_ref()else{return 22};
+            return if replay.operation_message_settlement.is_some(){21}else if replay.operation_retirement.is_some(){19}else if replay.operation_preparation.is_some(){16}else if replay.prepared_operation.is_some(){20}else if replay.original_preparation_ready(){23}else{24};
+        }
+        17
+    }
+
     /// ✏️ The draft editor while a mutation is being edited.
     pub fn editor(&self) -> Option<&TimeTravelEditor> {
         self.editor.as_ref()

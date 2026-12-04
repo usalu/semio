@@ -1,0 +1,15 @@
+# Native WIT Unit Actions
+
+Ordinary `repo units exec` now serves generated WIT unit specifications through Rust in a verified physical checkout. The command accepts Nx-style `--out-root` and explicit `--out`, `--iface`, and dependency receipts. It checks the unit, policy and action contracts, binds the specification and dependencies to the selected workspace, and reads source and digest bytes through the workspace's physical descriptors. Named dependency receipts must match their unit IDs. Explicit and inferred receipt paths use the existing build-unit naming rules.
+
+The executor preserves the WIT canonical text, artifact and digest contracts. It publishes the same result and interface receipts on successful checks and on completed WIT checks that report diagnostics. It stages both files and checks cancellation before publishing either. Each receipt replacement is atomic. The paired files retain the existing publication order. SIGTERM while reading a 7 MiB fixture returned 130 and both predecessor files retained their original bytes.
+
+The native route uses the selected checkout's language profile for English and German. A script invocation with an existing Original, a non-WIT action, or a link-based sandbox without a physical workspace/spec boundary continues through the current owner. The rooted explicit-output fixture verifies the Bazel-style argument form. No hermetic Bazel sandbox migration is claimed.
+
+## Public verification
+
+- The macOS arm64 candidate SHA-256 was `dac8d2271ac06f7223af7101e176f5a8ab3b44ca722c8c7f2411e40e32c0ab65`. The public test suite passed four cases and 48 assertions. The neutral fixture compared every output and interface byte against the independent TypeScript implementation and checked canonical content digests with Node-compatible SHA-256. It also checked mismatched dependency and symlink publication refusals.
+- The real checkout's `semio:jcoprobe@0.1.0` package completed successfully through the public native and retained standalone actions. The multi-file `semio:framework@1.0.0` plugin schema produced the same unsuccessful result, diagnostics and receipt bytes through both implementations.
+- Three public native runs of the tracked jcoprobe package took 74, 75 and 70 ms. The retained standalone Bun action took 80, 59 and 59 ms and returned the same bytes. An ordinary public invocation forced through the retained script backend reached the host capacity queue and timed out after 60 seconds. The standalone timing measures the direct action only.
+- The repository's physical Cargo source-admission check accepted six compilation units, including the native CLI, the unit executor and planner, and the filesystem workspace. The CLI with all nine existing generated outputs used 188 files, 3,005,650 bytes and 18,356 active lines under its existing limits.
+- Locked cross-target `cargo check` passed for the executor on Windows GNU x64 and Linux GNU x64. These are compilation checks. The real filesystem and signal execution tests ran on macOS.

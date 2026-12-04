@@ -324,6 +324,7 @@ type WebCodecsVideoDecoderCtor = new (init: { output: (frame: WebCodecsVideoFram
   decode: (chunk: unknown) => void;
   flush: () => Promise<void>;
   close: () => void;
+  readonly state?: "unconfigured" | "configured" | "closed";
 };
 type WebCodecsEncodedVideoChunkCtor = new (init: { type: "key" | "delta"; timestamp: number; data: Uint8Array }) => unknown;
 
@@ -340,20 +341,28 @@ function jpegDataUrlFromFrame(frame: WebCodecsVideoFrame): { readonly dataUrl: s
  * each target frame re-decodes its GOP prefix from scratch instead of streaming continuously across
  * targets and demuxing outputs by timestamp; acceptable because sampled ingestion (`sampleStride`/
  * `maxFrames`) keeps GOP prefixes short between targets, and Tier 2's `<video>` element is always the
- * correctness fallback if Tier 1 fails or the codec isn't baseline-friendly. */
-async function decodeOneMp4Frame(track: Mp4Track, bytes: Uint8Array, targetIndex: number): Promise<{ dataUrl: string; width: number; height: number } | null> {
+ * correctness fallback if Tier 1 fails or the codec isn't baseline-friendly. The decoder is closed on every outcome: an
+ * unclosed `VideoDecoder` keeps its platform decoder session (macOS `VTDecoderXPCService`) alive. */
+export async function decodeOneMp4Frame(track: Mp4Track, bytes: Uint8Array, targetIndex: number): Promise<{ dataUrl: string; width: number; height: number } | null> {
   const scope = window as unknown as { VideoDecoder: WebCodecsVideoDecoderCtor; EncodedVideoChunk: WebCodecsEncodedVideoChunkCtor };
   let syncIndex = targetIndex;
   while (syncIndex > 0 && !track.samples[syncIndex]!.isSync) syncIndex -= 1;
   let captured: { dataUrl: string; width: number; height: number } | null = null;
-  await new Promise<void>((resolve, reject) => {
-    const decoder = new scope.VideoDecoder({
-      output: (frame) => {
+  let failed: (error: unknown) => void = () => {};
+  const failure = new Promise<never>((_, reject) => {
+    failed = reject;
+  });
+  const decoder = new scope.VideoDecoder({
+    output: (frame) => {
+      try {
         captured = jpegDataUrlFromFrame(frame);
+      } finally {
         frame.close();
-      },
-      error: reject,
-    });
+      }
+    },
+    error: (error) => failed(error),
+  });
+  try {
     decoder.configure({ codec: avcCodecString(track.description), codedWidth: track.width, codedHeight: track.height, description: track.description });
     for (let i = syncIndex; i <= targetIndex; i += 1) {
       const sample = track.samples[i]!;
@@ -361,11 +370,11 @@ async function decodeOneMp4Frame(track: Mp4Track, bytes: Uint8Array, targetIndex
         new scope.EncodedVideoChunk({ type: sample.isSync ? "key" : "delta", timestamp: sample.timestampMs * 1000, data: bytes.subarray(sample.offset, sample.offset + sample.size) }),
       );
     }
-    decoder.flush().then(() => {
-      decoder.close();
-      resolve();
-    }, reject);
-  });
+    await Promise.race([decoder.flush(), failure]);
+  } finally {
+    failed = () => {};
+    if (decoder.state !== "closed") decoder.close();
+  }
   return captured;
 }
 
@@ -549,7 +558,8 @@ export async function requestMediaFramesSourceV1(accept: string, payload: string
  * Tier 2's `<video>` seek-and-capture, reporting each dispatched frame to `progress`; on total failure (can't demux AND Tier 2
  * also throws, e.g. a corrupt file) dispatches `fallbackAction` once with the raw original bytes as a data URL. `signal` stops it
  * before the next frame: `"cancelled"`, no done or fallback dispatch, and — when a frame already reached the guest and the app
- * declares {@link IMPORT_ABORT_ACTION_ID} — that abort, so the streamed import transaction leaves zero trace. */
+ * declares {@link IMPORT_ABORT_ACTION_ID} — that abort, so the streamed import transaction leaves zero trace. Tier 2's `<video>`
+ * drops its source and reloads afterwards, so its platform decoder ends with the task instead of with garbage collection. */
 export async function runMediaFramesV1(
   effect: RequestMediaFramesArgs,
   source: { readonly bytes: Uint8Array; readonly name: string },
@@ -583,6 +593,8 @@ export async function runMediaFramesV1(
     try {
       await runTier2VideoFrames(video, effect, name, dispatchOne, run);
     } finally {
+      video.removeAttribute("src");
+      video.load();
       URL.revokeObjectURL(url);
     }
     return "done";

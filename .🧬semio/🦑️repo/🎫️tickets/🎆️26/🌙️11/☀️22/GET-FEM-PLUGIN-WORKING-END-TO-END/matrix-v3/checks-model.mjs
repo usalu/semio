@@ -26,9 +26,17 @@ export function modelChecks(a) {
   edit("element-start", { 2: [59], 3: [59] }, "element", "Elements", "Start", ["element.start"], d === 2 ? "n1" : undefined);
   edit("element-end", { 2: [59], 3: [59] }, "element", "Elements", "End", ["element.end"], d === 2 ? "n2" : undefined);
   edit("element-material", { 2: [60], 3: [60] }, "element", "Elements", "Material", ["element.material"]);
-  edit("element-section", { 2: [61], 3: [61] }, "element", "Elements", "Section", ["element.section"]);
+  if (d === 2) edit("element-section", { 2: [61] }, "element", "Elements", "Section", ["element.section"]);
+  else add("edit.element-section", "inspection", "Add a section and assign it to the inspected member", "The inspected member reads back the new section", { 3: [61] }, async x => {
+    const name = "Inspection section";
+    const created = await x.runAction("addSection", { name, area: 0.007, iy: 0.00003, iz: 0.00004, j: 0.00005 }, {
+      verify: { pre: () => x.groupCount("Sections"), post: async before => before !== null && await x.groupCount("Sections") === before + 1 },
+    });
+    if (!created.pass) return created;
+    return x.editField(a.rows.element, "Section", { keys: ["element.section"], value: name, group: "Elements" });
+  }, { timeout: 240000 });
   edit("material-name", { 2: [62], 3: [62] }, "material", "Materials", "Name", ["material.name"], "Steel S355 v3");
-  edit("material-e", { 2: [63], 3: [63] }, "material", "Materials", "Young's Modulus", ["material.e"], 210000000000);
+  edit("material-e", { 2: [63], 3: [63] }, "material", "Materials", "Young's Modulus", ["material.e"], 205000000000);
   if (d === 3) edit("material-g", { 3: [64] }, "material", "Materials", "Shear Modulus", ["material.g"], 80000000000);
   edit("material-nu", { 2: [64], 3: [65] }, "material", "Materials", "Poisson Ratio", ["material.nu"], 0.25);
   edit("material-rho", { 2: [65], 3: [66] }, "material", "Materials", "Density", ["material.rho"], 7800);
@@ -59,16 +67,16 @@ export function modelChecks(a) {
   edit("load-nodal-value", { 2: [76], 3: [82] }, "loadNodal", "Load Cases", "Value", ["load.value"], 7000);
   if (d === 3) { edit("load-nodal-dof", { 3: [83] }, "loadNodal", "Load Cases", "Degree of Freedom", ["load.dof"]); edit("load-nodal-node", { 3: [83] }, "loadNodal", "Load Cases", "Node", ["load.node-id"]); }
   edit("load-area-pressure", { 2: [78], 3: [86] }, "loadArea", "Load Cases", "Pressure", ["load.pressure", "load.value"], 1800);
-  const MEMBER_ROW = d === 2 ? /N\/m|UDL/i : /N\/m @/;
-  for (const w of d === 2 ? ["Value"] : ["Wx", "Wy", "Wz"]) add(`edit.load-member-${w.toLowerCase()}`, "inspection", `Member load > ${w}`, `Member load ${w} applies after adding a member UDL by action`, { 2: [77], 3: [w === "Wz" ? 84 : 85] }, async x => {
+  const MEMBER_ROW = new RegExp(String.raw`N/m @ ${a.memberTarget}\b`);
+  for (const w of d === 2 ? ["Wx", "Wy"] : ["Wx", "Wy", "Wz"]) add(`edit.load-member-${w.toLowerCase()}`, "inspection", `Member load > ${w}`, `Member load ${w} applies after adding a member UDL by action`, { 2: [77], 3: [w === "Wz" ? 84 : 85] }, async x => {
     await x.workbench(); await x.expandGroup("Load Cases");
     if (!(await x.findRow(MEMBER_ROW)) && !(await x.openCases() && await x.findRow(MEMBER_ROW))) {
-      const r = await x.runAction("addMemberUdl", d === 2 ? { "elementId|element|member": a.memberTarget, "w|value|q": -1500, "caseId|case": a.memberCase } : { elementId: a.memberTarget, wx: 100, wy: 200, wz: -1500, caseId: a.memberCase });
+      const r = await x.runAction("addMemberUdl", d === 2 ? { elementId: a.memberTarget, wx: 100, wy: -1500, caseId: a.memberCase } : { elementId: a.memberTarget, wx: 100, wy: 200, wz: -1500, caseId: a.memberCase });
       if (!r.pass) return { pass: false, observed: `precondition addMemberUdl failed: ${r.observed}` };
       const ms = await x.until(async () => !!(await x.findRow(MEMBER_ROW)) || (await x.openCases() && !!(await x.findRow(MEMBER_ROW))), 30000, 800);
       if (ms < 0) return { pass: false, observed: `precondition: member load row never appeared after addMemberUdl (${r.observed})` };
     }
-    return x.editField(MEMBER_ROW, w, { keys: ["load.udl", "load.w", `load.${w.toLowerCase()}`, "load.value"], value: -2200, group: "Load Cases" });
+    return x.editField(MEMBER_ROW, w, { keys: ["load." + w.toLowerCase()], value: -2200, group: "Load Cases" });
   }, { timeout: 200000 });
   edit("loadcase-name", { 2: [79], 3: [87] }, "loadCase", "Load Cases", "Name", ["load-case.name"], "Dead Load v3");
   edit("loadcase-selfweight", { 2: [80], 3: [88] }, "loadCase", "Load Cases", "Self Weight", ["load-case.self-weight"], undefined);
@@ -154,9 +162,24 @@ export function modelChecks(a) {
   act("addSection", "Add Section", { name: "Sec v3", area: 0.01, "iy|i|inertia": 0.00001, iz: 0.00001, j: 0.00001 }, n(91, 98), "Sections +1", async x => cnt(x, "Sections"), { vt: 120000 });
   act("addSupport", "Add Support", { "nodeId|node": ids("Nodes", 3), "fixed|dofs|restraints": d === 2 ? "tx,ty" : "tx,ty,tz" }, n(92, 99), "Supports +1", async x => cnt(x, "Supports"));
   act("addNodalLoad", "Add Nodal Load", { "nodeId|node": ids("Nodes", 1), "dof|direction": d === 2 ? "Ty" : "Tx", "value|force|magnitude": uniq() }, n(93, 100), "A new nodal load row appears (all cases expanded)", newLoad);
-  act("addMemberUdl", "Add Member UDL", { "elementId|member|element": ids("Elements"), "wz|w|wy|udl|value|q": -uniq() }, n(94, 101), "A new member load row appears (all cases expanded)", newLoad);
+  act("addMemberUdl", "Add Member UDL", { elementId: ids("Elements"), [d === 2 ? "wy" : "wz"]: -uniq() }, n(94, 101), "A new member load row appears (all cases expanded)", newLoad);
   act("addAreaLoad", "Add Area Load", { "solidId|regionId|solid|region": ids(d === 2 ? "Regions" : "Solids"), "pressure|value": uniq() }, n(95, 102), "A new area load row appears (all cases expanded)", newLoad);
-  if (d === 2) act("addRegion", "Add Region", { x: 20, y: 20, width: 4, height: 4, "materialId|material": ids("Materials"), thickness: 0.2, "meshSize|mesh": 1 }, n(96, null), "Regions +1", async x => cnt(x, "Regions"), { vt: 120000 });
+  if (d === 2) {
+    const region = { x: 20, y: 20, width: 4, height: 4, "materialId|material": ids("Materials"), thickness: 0.2 };
+    act("addRegion", "Add Region with an explicit fitting mesh", { ...region, "meshSize|mesh": 1.5 }, n(96, null), "Regions +1", async x => cnt(x, "Regions"), { vt: 120000 });
+    add("act.addRegion-auto-mesh", "actions", "Add Region without mesh size", "Adaptive mesh sizing permits the region", n(null, null), async x => {
+      await x.panel("Artifact", true);
+      return x.runAction("addRegion", { ...region, x: 30 }, { verify: cnt(x, "Regions"), timeout: 120000 });
+    }, { timeout: 200000 });
+    add("act.addRegion-mesh-capacity", "actions", "Add Region with an explicit undersized mesh", "A mesh-size notice appears and the region count is unchanged", n(null, null), async x => {
+      await x.panel("Artifact", true);
+      const count = await x.groupCount("Regions");
+      const notice = text => /mesh size|netzweite/i.test(text);
+      const r = await x.runAction("addRegion", { ...region, x: 40, "meshSize|mesh": 1 }, { verify: { pre: async () => 0, post: async () => (await x.alerts()).some(notice) }, timeout: 20000 });
+      const after = await x.groupCount("Regions");
+      return { pass: r.pass && count === after, observed: r.observed + "; regions " + count + " → " + after + "; alerts=" + JSON.stringify(await x.alerts()) };
+    }, { timeout: 200000 });
+  }
   else {
     act("addSolid", "Add Solid", { x: 20, y: 0, "width|dx|sizeX|lx": 3, "depth|dy|sizeY|ly": 3, "height|thickness|dz": 0.3, "materialId|material": ids("Materials") }, n(null, 103), "Solids +1", async x => cnt(x, "Solids"), { vt: 120000 });
     add("act.addSolid-unknown-material", "actions", "Palette Add Solid with unknown material c30", "A localized notice names 'c30' and no solid is added", n(null, 104), async x => {
@@ -171,7 +194,7 @@ export function modelChecks(a) {
     const rows = [
       ["addSupport", { "nodeId|node": "ghost" }],
       ["addNodalLoad", { "nodeId|node": "ghost", "value|force|magnitude": 5 }],
-      ["addMemberUdl", { "elementId|member|element": "ghost", "wz|w|wy|udl|value|q": 1 }],
+      ["addMemberUdl", { elementId: "ghost", [d === 2 ? "wy" : "wz"]: 1 }],
       ["addAreaLoad", { "solidId|regionId|solid|region": "ghost", "pressure|value": 3 }],
       ["addBar", { "start|from|node1|startNode": first, "end|to|node2|endNode": "ghost", "materialId|material": material, "sectionId|section": section }],
       ["addBar", { "start|from|node1|startNode": first, "end|to|node2|endNode": first, "materialId|material": material, "sectionId|section": section }],
@@ -217,18 +240,27 @@ export function modelChecks(a) {
     const m1 = await x.pickAt(a.nodeA); const m2 = await x.pickAt(a.nodeB, { mod: "Shift", differs: true }); const many = await selected(x, s => s.n >= 2, 20000);
     return { pass: rs.pass && rm.pass && s1.ok && s2.ok && one.ms >= 0 && m1.ok && m2.ok && many.ms >= 0, observed: `single: ${rs.observed}; picks ${s1.ok}/${s2.ok} -> ${JSON.stringify(one.s)} | multiple: ${rm.observed}; picks ${m1.ok}/${m2.ok} -> ${JSON.stringify(many.s)}` };
   }, { timeout: 300000 });
-  add("act.setGranularity", "actions", "Palette Set Granularity", "Executes; next canvas pick still selects an entity", { 2: [104], 3: [32] }, async x => {
-    await x.toSummary(); const r = await x.runAction("setGranularity", { "domain": d === 2 ? "fem2d" : "fem3d", "granularity": "" }); const p = await x.pickAt(a.nodeA);
-    return { pass: r.pass && p.ok, observed: `${r.observed}; pick=${p.ok}` };
-  });
+  add("act.setGranularity", "actions", "Palette Set Granularity followed by Select All", "Node and element scope each select all entities of their own kind", { 2: [104], 3: [32] }, async x => {
+    const counts = await x.counts(); const domainId = d === 2 ? "fem2d" : "fem3d"; const outcomes = [];
+    for (const [granularityId, group, kind] of [["node", "Nodes", /\bNode\b/], ["element", "Elements", /\bElement\b/]]) {
+      const set = await x.runAction("setInteractionGranularity", { domainId, granularityId });
+      const clear = await x.runAction("clearSelection", {}, { verify: { pre: async () => 0, post: async () => (await x.selection()).summary }, timeout: 30000 });
+      let selection;
+      const select = await x.runAction("selectAll", {}, { verify: { pre: async () => 0, post: async () => {
+        selection = await x.selection(); return selection.n === counts?.[group] && kind.test(selection.text);
+      } }, timeout: 35000 });
+      outcomes.push({ granularityId, pass: Boolean(set.pass && clear.pass && select.pass), expected: counts?.[group], selection, set: set.observed, select: select.observed });
+    }
+    return { pass: outcomes.every(row => row.pass), observed: JSON.stringify(outcomes) };
+  }, { fresh: true, timeout: 250000 });
   const xform = (id, label, args, inv) => add(`act.${id}`, "actions", `Palette ${label}`, "Selected entity changes: Model image changes and History gains a command", inv, async x => {
     await x.selectRow(a.rows.element, { group: "Elements" }); await x.panel("History", false); const h0 = await x.hash(); const n0 = (await x.commands()).length; await x.panel("History", false);
     const r = await x.runAction(id, args); const ms = await x.until(async () => (await x.commands()).length > n0, 20000, 600); await x.panel("History", false); const h1 = await x.hash();
     return { pass: r.pass && ms >= 0 && h0 !== h1, observed: `${r.observed}; commands ${n0}->${(await x.commands()).length} imageChanged=${h0 !== h1}` };
   }, { timeout: 200000 });
-  xform("translateSelection", "Translate Selection", { dx: 0.5, dy: 0, dz: 0 }, n(106, 110));
-  xform("rotateSelection", "Rotate Selection", { axis: "Z", angle: 3 }, n(106, 111));
-  xform("scaleSelection", "Scale Selection", { "sx|factor|scale": 1.1, sy: 1.1, sz: 1.1 }, n(106, 112));
+  xform("translateSelection", "Translate Selection", d === 2 ? { dx: 0.5, dy: 0 } : { dx: 0.5, dy: 0, dz: 0 }, n(106, 110));
+  xform("rotateSelection", "Rotate Selection", d === 2 ? { angle: 3 } : { ax: 0, ay: 0, az: 1, angle: 3 }, n(106, 111));
+  xform("scaleSelection", "Scale Selection", d === 2 ? { sx: 1.1, sy: 1.1 } : { sx: 1.1, sy: 1.1, sz: 1.1 }, n(106, 112));
   add("act.setResultDisplay", "actions", "Results window palette: Set Result Display (second load case)", "The action is declared by the Results window, not Model; Source shows the second load case and the Results image changes", { 2: [108], 3: [113] }, async x => {
     const id = await x.refId("Load Cases", 1); await x.panel("Results", true); const source = async () => (await x.page.getByRole("combobox", { name: "Source", exact: true }).first().textContent().catch(() => "?"))?.trim();
     const name = await source(); await x.openPalette("model"); const inModel = await x.modelPanel().getByRole("button", { name: x.actionLabel("setResultDisplay") }).count();

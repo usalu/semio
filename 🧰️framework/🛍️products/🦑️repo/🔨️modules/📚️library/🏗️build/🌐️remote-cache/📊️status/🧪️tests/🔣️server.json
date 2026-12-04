@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "protocols": ["bazel-http", "nx-self-hosted"],
+  "entries": 3,
+  "bytes": 1152,
+  "reservedBytes": 0,
+  "maximumBytes": 16777216,
+  "maximumEntryBytes": 1048576,
+  "readOnly": true,
+  "validation": "off",
+  "counters": {
+    "ac": {"hits": 2, "misses": 3, "puts": 0, "conflicts": 0, "rejected": 0, "stale": 0},
+    "cas": {"hits": 5, "misses": 7, "puts": 0, "conflicts": 0, "rejected": 0, "stale": 0},
+    "nx": {"hits": 11, "misses": 13, "puts": 0, "conflicts": 0, "rejected": 0, "stale": 0}
+  },
+  "startedAt": "2024-01-01T00:00:00.000Z",
+  "retained": {
+    "windowSeconds": 86400,
+    "puts": 10,
+    "putBytes": 1152,
+    "present": 3,
+    "presentShare": 0.3,
+    "drops": {"age": 1, "stale": 0, "budget": 6},
+    "medianAgeMilliseconds": 5400000,
+    "minimumAgeSeconds": 86400,
+    "bytesPerHour": 1152,
+    "targetHours": 48,
+    "needBytes": 55296,
+    "boundBytes": 11520,
+    "fundedHours": 10,
+    "fundedBelowMinimum": true
+  },
+  "divergences": {
+    "count": 3,
+    "recent": [],
+    "hourly": [{"hour": 1704067200000, "count": 3, "byKind": {"stream": 2, "rlib": 1}}]
+  }
+}

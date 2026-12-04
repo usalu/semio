@@ -11,6 +11,8 @@ import { assertMountedV1, MountRefusalV1, mountProgressLineV1, type MountStepV1 
 import { admitMatrixLabelsV1, localizeTargetV1, mountMatrixV1, openMatrixPageV1, parseMatrixV1, runMatrixRowV1, type MatrixPageV1, type MatrixRunV1, type MatrixTargetV1, type MatrixV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
 import { labelCatalogueSourcePathV1, productLabelCataloguesV1, type LabelCatalogueSourcesV1 } from "../🏷️catalogues/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { phaseLineV1 } from "./🧾️receipts/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📐️ The closed policy of journey suites. */
 export const JOURNEY_POLICY_V1 = schema.definitions.Policy.const;
@@ -22,7 +24,7 @@ export type JourneySuiteV1 = Readonly<{ $schema: string; version: 1; app: string
 export type AffectedJourneyV1 = Readonly<{ id: string; file: string; because: string }>;
 
 const both = (en: string, de: string) => new MountRefusalV1(en, de);
-const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, reject) => { const timer = setTimeout(resolve, ms); signal.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true }); });
+const sleep = async (ms: number, signal: AbortSignal): Promise<void> => { await sleepUnlessAborted(ms, signal); signal.throwIfAborted(); };
 const under = (path: string, prefix: string): boolean => path === prefix || path.startsWith(prefix.endsWith("/") ? prefix : prefix + "/");
 
 /** 🛂️ Admits a suite and its matrix: unique journey ids, every journey a matrix row or `mount`, every matrix row covered by exactly one journey. */
@@ -105,7 +107,8 @@ export async function osDevJourneyTestsV1(suitePath: string, journeyId: string):
   const budget = matrix.mount.phases.reduce((sum, phase) => sum + phase.budgetMs, 0) + (row === undefined ? 0 : row.steps.length * row.budgetMs) + 15_000;
   for (const language of JOURNEY_POLICY_V1.languages as readonly ("en" | "de")[]) test(`${suite.app} ${journeyId} ${language}`, async () => {
     const run: MatrixRunV1 = { language, labels }, report = (phase: Parameters<typeof mountProgressLineV1>[2], index: number, count: number) => process.stderr.write(mountProgressLineV1(language, suite.app, phase, index, count) + "\n");
-    const page = await openMatrixPageV1({ origin: journeyServiceOriginV1(), language });
+    const opened = performance.now(), page = await openMatrixPageV1({ origin: journeyServiceOriginV1(), language });
+    process.stderr.write(phaseLineV1("browserStartupMs", performance.now() - opened) + "\n");
     try {
       assertMountedV1(await mountMatrixV1(matrix, run, page, osDevMountStepsV1(suite.mount, run), { onPhase: report }));
       if (row !== undefined) assertMountedV1(await runMatrixRowV1(matrix, row.id, run, page, { onPhase: report }));

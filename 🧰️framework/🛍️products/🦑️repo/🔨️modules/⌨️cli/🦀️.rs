@@ -6,6 +6,8 @@
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🐹️go/🐹️.go
 
+#![cfg_attr(windows, feature(windows_process_extensions_raw_attribute, windows_by_handle))]
+
 //#region 🧭️RepoCli
 
 /// 💻️ The repo command line: the event stream, its three renderers, the declared command tree and

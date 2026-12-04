@@ -3,5 +3,6 @@
   { "id": "explicit-disabled", "original": {"calcId":"191029","calcMode":"auto","fullCalcOnLoad":"0","iterate":"1"}, "result": {"calcId":"191029","calcMode":"auto","fullCalcOnLoad":"1","iterate":"1"} },
   { "id": "manual", "original": {"calcId":"191029","calcMode":"manual","fullCalcOnLoad":"0"}, "result": {"calcId":"191029","calcMode":"manual","fullCalcOnLoad":"0"} },
   { "id": "already-enabled", "original": {"calcMode":"autoNoTable","fullCalcOnLoad":"true"}, "result": {"calcMode":"autoNoTable","fullCalcOnLoad":"true"} },
+  { "id": "separate-relationship-target-and-part-key", "relationshipTarget": "//xl/workbook.xml", "resolvedTarget": "/xl/workbook.xml", "storedKey": "xl/workbook.xml", "original": null, "result": {"fullCalcOnLoad":"1"} },
   { "id": "prefixed-strict", "namespace": "http://purl.oclc.org/ooxml/spreadsheetml/main", "original": null, "result": {"fullCalcOnLoad":"1"} }
 ]

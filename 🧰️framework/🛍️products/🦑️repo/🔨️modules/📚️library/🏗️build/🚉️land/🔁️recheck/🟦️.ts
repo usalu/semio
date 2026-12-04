@@ -3,7 +3,8 @@ import {existsSync,readFileSync,realpathSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {landHashV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landSuiteLawReasonsV1} from "../⚖️suite-law/🟦️.ts";
-import {landCheckedScriptsV1,landDeclaredTestsV1,landSpecifiersV1,landTouchedCratesV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
+import {landCheckedScriptsV1,landDeclaredTestsV1,landTouchedCratesV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
+import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
 
 /** 🔁️ What a recheck must run again: the keys of the gates whose inputs changed (`typecheck`, `dangling-imports`, `suite-law`, `tests`, `test:<file>`, `rust`, `bench`), and the verdicts of the first run to keep for the others. */
 export type LandRecheckScopeV1=Readonly<{stale:ReadonlySet<string>;previous:readonly LandGateRowV1[]}>;

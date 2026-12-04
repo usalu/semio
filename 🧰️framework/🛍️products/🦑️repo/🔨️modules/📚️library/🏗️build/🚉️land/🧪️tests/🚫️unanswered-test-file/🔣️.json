@@ -1,0 +1,26 @@
+{
+  "rows": [
+    {"name": "an untouched file the command refused and the live tree refuses too is excused", "language": "en", "touched": false, "overlay": "refused", "live": "refused"},
+    {"name": "the same in German", "language": "de", "touched": false, "overlay": "refused", "live": "refused"},
+    {"name": "a refusal that the live tree does not share is caused by the stage", "language": "en", "touched": false, "overlay": "refused", "live": "passed"},
+    {"name": "a refusal with no verdict from the live tree stays refused", "language": "en", "touched": false, "overlay": "refused", "live": "lost"},
+    {"name": "a touched file is judged by identity like any other: the same refusal on the live tree excuses it", "language": "en", "touched": true, "overlay": "refused", "live": "refused"},
+    {"name": "a touched file in German, excused alike", "language": "de", "touched": true, "overlay": "refused", "live": "refused"},
+    {"name": "a crash of the command is judged like a refusal", "language": "en", "touched": false, "overlay": "crashed", "live": "crashed"},
+    {"name": "a refusal against a live tree that names a failing test is not the same red", "language": "en", "touched": false, "overlay": "refused", "live": "named"},
+    {"name": "a named failing test is excused when the live tree fails alike", "language": "en", "touched": false, "overlay": "named", "live": "named"},
+    {"name": "a file that passes is never judged", "language": "en", "touched": false, "overlay": "passed", "live": "refused"}
+  ],
+  "expected": [
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["fails on the live tree too without a named test"]},
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["scheitert auch auf dem Live-Baum ohne benannten Test"]},
+    {"gate": "failed", "liveAsked": true, "why": "stage", "contains": ["No rule of", "green on the live tree: caused by this stage"]},
+    {"gate": "failed", "liveAsked": true, "why": "unknown", "contains": ["No rule of", "no verdict on the live tree"]},
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["fails on the live tree too without a named test"]},
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["scheitert auch auf dem Live-Baum ohne benannten Test"]},
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["fails on the live tree too without a named test"]},
+    {"gate": "failed", "liveAsked": true, "why": "stage", "contains": ["No rule of", "green on the live tree: caused by this stage"]},
+    {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["red on the live tree too"]},
+    {"gate": "passed", "liveAsked": false, "why": null, "contains": []}
+  ]
+}

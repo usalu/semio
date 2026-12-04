@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "receipt",
+      "witness",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "receipt": {
+        "type": "string"
+      },
+      "witness": {
+        "type": "string"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

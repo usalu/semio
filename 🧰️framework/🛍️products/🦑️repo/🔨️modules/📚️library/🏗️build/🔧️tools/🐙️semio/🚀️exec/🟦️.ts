@@ -1,7 +1,10 @@
 import {spawn} from "node:child_process";
 import {resolve} from "node:path";
+import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../🧾️store-receipt/🟨️.mjs";
 import {SEMIO_POLICY_V1 as policy} from "../🟦️.ts";
 import type {BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
+import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
+import {nativeRepoTaskLaunchV1,NATIVE_REPO_TASK_EXECUTABLE_V1} from "./🪜️native-script/🟦️.ts";
 
 /** 🏁️ The result of running one task body. */
 export type SemioExecutionV1=Readonly<{exitCode:number}>;
@@ -9,6 +12,13 @@ export type SemioExecutionV1=Readonly<{exitCode:number}>;
 export type SemioExecutorV1=(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started?:()=>void)=>Promise<SemioExecutionV1>;
 /** 🧪️ Runs a body with the environment a task runs in; a scope may hold resources open around it (orchestration authority) and may add its own cancellation. */
 export type SemioEnvironmentScopeV1=<T>(task:BuildTaskV1,body:(environment:NodeJS.ProcessEnv,extra?:AbortSignal)=>Promise<T>)=>Promise<T>;
+
+/** 🧾️ Issues one task-owned receipt and settles it before the scheduler captures declared outputs. */
+export async function withSemioTaskStoreReceiptV1<T extends SemioExecutionV1>(workspace:string,task:BuildTaskV1,body:(issued:Record<string,string|undefined>)=>Promise<T>):Promise<T>{
+ const declaration={workspaceRoot:workspace,projectRoot:task.root,target:task.target,outputs:task.definition.outputs},issued=issueStoreReceiptV1(declaration),startedAtMs=Date.now();
+ let value:T;try{value=await body(issued);}catch(error){await settleStoreReceiptV1(declaration,issued,{succeeded:false,startedAtMs}).catch(()=>undefined);throw error;}
+ await settleStoreReceiptV1(declaration,issued,{succeeded:value.exitCode===0,startedAtMs});return value;
+}
 
 /** 🔡️ Fills `{workspaceRoot}`, `{projectRoot}`, `{projectName}` and `{options.*}` into a command line. */
 export function semioInterpolateV1(value:string,workspace:string,task:Pick<BuildTaskV1,"project"|"root"|"definition"|"id">):string{
@@ -21,12 +31,13 @@ export function semioInterpolateV1(value:string,workspace:string,task:Pick<Build
 }
 
 const quote=(value:string)=>"'"+value.replaceAll("'","'\\''")+"'";
+const forwardedArguments=(task:BuildTaskV1)=>[...(task.definition.execution.args??[]),...task.args];
 
 /** 🧵️ The processes one task runs, in order or together: the declared program, or each declared command through the runtime's portable shell. */
 export function semioCommandsV1(task:BuildTaskV1,workspace:string,runtime:string):readonly Readonly<{command:string;args:readonly string[]}>[]{
  const execution=task.definition.execution;
  if(execution.kind==="noop")return [];
- const forwarded=[...(execution.args??[]),...task.args];
+ const forwarded=forwardedArguments(task);
  if(execution.program!==undefined)return [{command:execution.program,args:forwarded}];
  const operations=execution.commands??(execution.command?[execution.command]:[]);
  if(!operations.length)throw Error(`Build command required: ${task.id}`);
@@ -48,13 +59,16 @@ function terminate(child:ReturnType<typeof spawn>):void{
 /** 🏃️ The local executor: runs the commands of a task in the workspace with the given environment, forwards output, reports when the first process started, and kills the process tree on abort. A scope replaces the plain environment function when the environment must be issued under held authority. */
 export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTaskV1)=>NodeJS.ProcessEnv,runtime:string=process.execPath,scope?:SemioEnvironmentScopeV1):SemioExecutorV1{
  const run=async(task:BuildTaskV1,signal:AbortSignal,write:(chunk:string)=>void,started:(()=>void)|undefined,env:NodeJS.ProcessEnv):Promise<SemioExecutionV1>=>{
-  const commands=semioCommandsV1(task,workspace,runtime),execution=task.definition.execution,cwd=execution.cwd?resolve(workspace,execution.program===undefined?semioInterpolateV1(execution.cwd,workspace,task):execution.cwd):workspace;
+  const execution=task.definition.execution,cwd=execution.cwd?resolve(workspace,execution.program===undefined?semioInterpolateV1(execution.cwd,workspace,task):execution.cwd):workspace;
+  const native=scope?nativeRepoTaskLaunchV1(workspace,cwd,task,env,execution.forwardAllArgs!==false&&!execution.ownerArguments?forwardedArguments(task):[]):undefined;
+  delete env[NATIVE_REPO_TASK_EXECUTABLE_V1];
+  const commands=native?[native]:semioCommandsV1(task,workspace,runtime);
   let announced=false;const announce=()=>{if(!announced){announced=true;started?.();}};
   const launch=(entry:{command:string;args:readonly string[]},stopper:AbortSignal):Promise<number>=>new Promise(accept=>{
    if(stopper.aborted){accept(1);return;}
    const child=spawn(entry.command,[...entry.args],{cwd,env,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32",windowsHide:true}),stop=()=>terminate(child);
    stopper.addEventListener("abort",stop,{once:true});
-   child.once("spawn",announce);
+   child.once("spawn",()=>{if(entry===native)repoProfileV1().mark("semio.task.launch",native.profile);announce();});
    child.stdout!.setEncoding("utf8").on("data",write);child.stderr!.setEncoding("utf8").on("data",write);
    child.once("error",error=>{stopper.removeEventListener("abort",stop);write(`[semio] ${task.id}: ${error.message}\n`);accept(127);});
    child.once("close",code=>{stopper.removeEventListener("abort",stop);accept(code??1);});
@@ -68,7 +82,7 @@ export function semioLocalExecutorV1(workspace:string,environment:(task:BuildTas
   if(signal.aborted)throw cancelled();
   return {exitCode:first};
  };
- return async(task,signal,write,started)=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,env)):run(task,signal,write,started,environment(task));
+ return async(task,signal,write,started)=>withSemioTaskStoreReceiptV1(workspace,task,issued=>scope?scope(task,(env,extra)=>run(task,extra?AbortSignal.any([signal,extra]):signal,write,started,{...env,...issued})):run(task,signal,write,started,{...environment(task),...issued}));
 }
 
 /** 🧮️ Answers the output of a runtime input command, run through the runtime's portable shell in the workspace; a failing command is an error, so a cache never keys on a missing answer. */

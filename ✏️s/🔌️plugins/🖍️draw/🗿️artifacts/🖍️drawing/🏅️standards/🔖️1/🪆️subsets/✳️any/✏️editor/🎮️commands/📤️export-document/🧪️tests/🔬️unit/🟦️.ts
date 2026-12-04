@@ -37,8 +37,7 @@ test("PNG observers cancel before, during and after encoding and never publish p
 },120000);
 
 test("neutral PNG admission refusal and cancellation retain actual source and candidate",async()=>{
- const root=frameworkSourcePath("🔨️modules/🔲️pixels/📷️png/✍️encode")+"/";
- const fixture=await Bun.file(new URL(root+"🧪️tests/🧫️fixtures/🔣️.json",import.meta.url)).json();
+ const fixture=await Bun.file(frameworkSourcePath("🔨️modules/🔲️pixels/📷️png/✍️encode/🧪️tests/🧫️fixtures/🔣️.json")).json();
  const {PngEncodeJob}=await import("@semio-tech/framework/pixels/png/encode");
  const image={width:fixture.width,height:fixture.height,pixels:Uint8Array.from(fixture.pixels)},source=image.pixels;
  expect(()=>new PngEncodeJob(image,fixture.maximumBytes)).toThrow(/byte limit/i);expect(image.pixels).toBe(source);expect([...source]).toEqual(fixture.pixels);

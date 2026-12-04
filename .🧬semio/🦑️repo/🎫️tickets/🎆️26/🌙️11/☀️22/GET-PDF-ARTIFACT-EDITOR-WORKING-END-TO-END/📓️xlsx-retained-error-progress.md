@@ -1,0 +1,5 @@
+# XLSX retained error progress
+
+Stdio R13 snapshot `96d8f735dd9b` reported three E0382 diagnostics in retained-inverse: two in `replacement-source.rs` and one in `replacement-source-replay.rs`. Each consumed a `ValueError` before reading its retained receipt in the same expression. Each now saves the same saturating sum to a local before consuming the original error. An independent audit found 16 analogous sites in retained-store; these were corrected in the same way across `draft-drive`, `equality-drive`, `inverse-views`, `replacement-decision`, `replacement-inverse`, `replacement-revision` and `selection`. No error clone, allocation, receipt sum or retirement logic was changed.
+
+A scoped static scan found zero remaining same-expression sites in both domains. `repo limits` reported no over-limit findings for either crate; retained-inverse was near its limits. All three R13 diagnostics were E0382, not a dependency-path type error. No Cargo or compiler was run; fresh actual Stdio compilation is necessary. Space custody remains untouched.

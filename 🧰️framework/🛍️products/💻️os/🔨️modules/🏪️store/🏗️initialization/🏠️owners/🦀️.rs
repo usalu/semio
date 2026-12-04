@@ -21,7 +21,8 @@ use semio_os_store_ledger::edit_retirement::ArtifactStoreChangeRetirementFactory
 use semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory};
 use semio_framework_value::retained_clone::{RetainedCloneBirthDemand, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
-use semio_os_store_replay_operation::{ArtifactReplayPreparation, ArtifactReplayPreparationFactory, ArtifactReplayPreparationProgress};
+use semio_os_store_replay_operation::{ArtifactReplayPreparation, ArtifactReplayPreparationProgress};
+pub use semio_os_store_replay_operation::ArtifactReplayPreparationFactory;
 use semio_os_spr::command::ArtifactMessageSource;
 use semio_framework_value::FromValue;
 use semio_framework_value::ToValue;
@@ -73,7 +74,7 @@ use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJson
 use semio_os_store_operation_wire::{ArtifactOperationWire, ArtifactOperationText};
 use semio_os_store_one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES;
 use semio_os_store_space_schema::{ArtifactBackboneRef, ArtifactCursor, ArtifactEnvelope, ArtifactEnvelopeOwners, HistoryLane, MigrationProvenance, OpenToolTransaction};
-use semio_os_store_one_item_publication::ArtifactStoreOneItemPreparationFactory;
+pub use semio_os_store_one_item_publication::ArtifactStoreOneItemPreparationFactory;
 use crate::lifted_store::ArtifactStoreOwnedDisposer;
 use semio_os_store_replay::{EditReplay, EditReplayResult, EffectiveSupersessions, ReplayProgress, retire_shared_projection};
 use semio_os_store_one_item_publication::lifted_publication::MemberStoreOneItemWirePreparationFactory;
@@ -158,7 +159,7 @@ where
         if task.is_some()||request.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native replay admission requires its original request and empty producer slot").into());}
         let context=request.as_ref().unwrap().context;if context.generation!=cx.generation().0{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"native replay request belongs to another original Job generation").into());}
         let factory=self.replay_preparation.as_ref().ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native replay requires its installed semantic producer"))?;
-        let birth=factory.preparation_birth_demand();let overhead=size_of::<Option<semio_os_store_replay_operation::native::ArtifactReplayPreparationRequest<P,Mutation>>>()+size_of::<Option<semio_os_store_replay_operation::ArtifactReplayPreparationTask<P,Mutation>>>();let mut demand=birth;demand.copy_bytes=demand.copy_bytes.checked_add(overhead).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"native replay request movement overflow"))?;
+        let birth=factory.preparation_birth_demand_for(request.as_ref().unwrap().input.borrow()?);let overhead=size_of::<Option<semio_os_store_replay_operation::native::ArtifactReplayPreparationRequest<P,Mutation>>>()+size_of::<Option<semio_os_store_replay_operation::ArtifactReplayPreparationTask<P,Mutation>>>();let mut demand=birth;demand.copy_bytes=demand.copy_bytes.checked_add(overhead).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"native replay request movement overflow"))?;
         let grant=cx.retained_grant();if cx.should_yield()||!semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(Default::default()));}
         let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
         let mut outcome=None;let mut begun=None;

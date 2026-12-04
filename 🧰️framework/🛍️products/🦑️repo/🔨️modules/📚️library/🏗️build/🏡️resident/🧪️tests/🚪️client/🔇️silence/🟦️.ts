@@ -30,7 +30,7 @@ async function observe(row:typeof cases[number],interruption?:string){
   "wrong-refused":id=>({t:"refused",id:id+1,code:"invalid",retry:"never",message}),
   "duplicate-welcome":()=>welcome
  };
- mkdirSync(runtime.directory,{recursive:true});writeFileSync(runtime.key,Buffer.alloc(32,7));
+ mkdirSync(runtime.directory,{recursive:true,mode:0o700});writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  let connections=0,progress=0,overlap=0;
  const stop=new AbortController();
  const sockets=new Set<Socket>(),server=createServer(socket=>{
@@ -54,7 +54,7 @@ async function observe(row:typeof cases[number],interruption?:string){
  });
  await new Promise<void>((ready,fail)=>{server.once("error",fail);server.listen(runtime.endpoint,ready);});
  try{
-  const error=await requestPlanV1({root:process.cwd(),implementation,targets:["app:test"],agent:"a",language:"en",environment,silenceMilliseconds,attempts:1,signal:AbortSignal.any([AbortSignal.timeout(5000),stop.signal]),onProgress:()=>progress++}).then(()=>undefined,value=>value);
+  const error=await requestPlanV1({root:process.cwd(),implementation,targets:["app:test"],agent:"a",language:"en",environment,silenceMilliseconds,attempts:1,signal:AbortSignal.any([AbortSignal.timeout(5000),stop.signal]),onProgress:frame=>{if(frame.phase==="slice")progress++;}}).then(()=>undefined,value=>value);
   if(interruption){for(let i=0;i<100&&sockets.size>0;i++)await Bun.sleep(10);return{outcome:error?.reason??error?.message,overlap,remaining:sockets.size};}
   return{reason:error?.reason,stage:error?.planSilence?.stage,phase:error?.planSilence?.lastProgress??null,limit:error?.planSilence?.limitMilliseconds,connections,progress,english:error?.notice?.("en"),german:error?.notice?.("de")};
  }finally{for(const socket of sockets)socket.destroy();await new Promise<void>(done=>server.close(()=>done()));}

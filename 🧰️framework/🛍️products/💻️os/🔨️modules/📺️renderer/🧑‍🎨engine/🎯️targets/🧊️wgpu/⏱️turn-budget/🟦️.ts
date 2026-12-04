@@ -284,7 +284,6 @@ export class TurnLedger {
    * (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY wave 2–6 integration). */
   private trace(site: string, verdict: TurnVerdict, executingMs: number): void {
     if (!turnDiagnosticsEnabled()) return;
-    console.debug(`[TRACE] ${this.scope} ${verdict} site=${site} executing=${executingMs.toFixed(3)}ms budget=${this.budgetMs}ms consecutive=${this.consecutive} worst=${this.worstExecutingMs.toFixed(3)}ms@${this.worstSite}`);
   }
 }
 // #endregion 📒️Ledger

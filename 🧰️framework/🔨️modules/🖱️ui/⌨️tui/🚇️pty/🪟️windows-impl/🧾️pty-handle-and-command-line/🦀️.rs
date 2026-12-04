@@ -12,6 +12,7 @@ pub struct Pty {
     pub(super) input: Arc<Pipe>,
     pub(super) output: Arc<Pipe>,
     pub(super) hpcon: Option<OwnedPseudoConsole>,
+    pub(super) console_close: SyncSender<OwnedPseudoConsole>,
     pub(super) process: Arc<Shared>,
     pub(super) _thread: OwnedHandle,
     pub(super) job: OwnedHandle,

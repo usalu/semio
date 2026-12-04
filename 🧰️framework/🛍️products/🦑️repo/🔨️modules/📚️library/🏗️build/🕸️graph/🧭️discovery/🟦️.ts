@@ -20,7 +20,7 @@ import {createRowLogV1,rowLogFileNameV1,type RowLogListV1} from "../🕰️gener
 import {repositoryBuildGraphWriterDirectoryV1} from "../../📥️inputs/💾️storage/🟨️.mjs";
 import {withClosurePassV1} from "../📥️inference/🧭️script-inputs/🟨️.mjs";
 import type {EnvironmentStoredPartsV1} from "../🕰️generations/🧵️edge-reads/🟨️.mjs";
-import {requireBuildOwnerRegistryAuthorityV1,graphDeclarationV1,javascriptManagerV1} from "../🔐️authority/🟦️.ts";
+import {requireBuildOwnerRegistrySourceV1,graphDeclarationV1,javascriptManagerV1} from "../🔐️authority/🟦️.ts";
 import {buildGraphMembersV1,workspaceBuildFilesV1,portableInputs} from "../📁️workspace/🟦️.ts";
 import {neutralBuildTargetV1,readBuildGraphV1} from "../📜️contract/🟦️.ts";
 import {setupShareV1,edgeConsumersOfPartV1,edgeRefreshOwnersV1} from "../🤝️prefetch/🟦️.ts";
@@ -61,7 +61,7 @@ export function buildGraphProjectInferenceOptionsV1(selection:BuildGraphSelectio
  * @see ./🧪️tests/🔂️owner-pass/🟦️.ts */
 export async function discoverBuildGraphV1(root:string,selection:BuildGraphSelectionV1,registry:BuildOwnerRegistryV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,suppliedFiles?:string[],admission?:BuildOwnerAdmissionV1,compact=false,takenMemo?:TakenMemoV1):Promise<BuildGraphV1> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);selection=readBuildGraphSelectionV1(selection);registry=readBuildOwnerRegistryV1(registry);
-  requireBuildOwnerRegistryAuthorityV1(registry,JSON.parse(pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8"))));
+  requireBuildOwnerRegistrySourceV1(registry,pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8")));
   if(selection.kind!=="all"&&!admission)throw Error("Closed selected owner admission required");
   const files=suppliedFiles??(selection.kind==="all"?buildGraphMembersV1(await workspaceBuildFilesV1(root,invocation)):admission!.files);
   const [owner,tests,policies]=await Promise.all([import("../📥️inference/🟨️.mjs"),import("../../../../🧪️test/📦️packages/🟦️typescript/🟨️.mjs"),import("../📥️inference/🛡️policy/🟨️.mjs")]);checkResourceLeaseControl(phaseControl);
@@ -107,7 +107,7 @@ export function partOwnerScopeV1(part:{cold:boolean;roots:ReadonlySet<string>;ah
 
 export async function discoverBuildGraphPartV1(root:string,registry:BuildOwnerRegistryV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,files:readonly string[],part:{cold:boolean;roots:ReadonlySet<string>;ahead?:ReadonlySet<string>;stubs:Record<string,BuildGraphPartStubV1>;previousEnv:string|null;previousParts?:EnvironmentStoredPartsV1;previousOwners?:readonly (readonly [string,string,string|null])[];edgeStale?:ReadonlySet<string>;changed?:readonly string[];ownerDone?:()=>void;ownerRunning?:(running:readonly {name:string;seconds:number;kind?:string;rows?:number}[],decision?:unknown)=>unknown;ownerProgress?:(done:number,total:number)=>unknown;ownerSignal?:AbortSignal}):Promise<BuildGraphPartV1> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);part.ownerSignal?.throwIfAborted();registry=readBuildOwnerRegistryV1(registry);
-  requireBuildOwnerRegistryAuthorityV1(registry,JSON.parse(pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8"))));
+  requireBuildOwnerRegistrySourceV1(registry,pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8")));
   const [owner,tests,policies]=await Promise.all([import("../📥️inference/🟨️.mjs"),import("../../../../🧪️test/📦️packages/🟦️typescript/🟨️.mjs"),import("../📥️inference/🛡️policy/🟨️.mjs")]);checkResourceLeaseControl(phaseControl);
   let inferred:number|undefined;const phases:Record<string,number>={},stages=createPlanStageGuardV1({refuse:detail=>refuseBuildV1("unserved","graph.plan-too-heavy",detail)});
   const mark=(stage:Parameters<typeof stages.mark>[0])=>{part.ownerSignal?.throwIfAborted();stages.mark(stage);};

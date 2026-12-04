@@ -80,6 +80,15 @@
       "outputs": [],
       "metadata": {
         "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "orchestration",
+            "children": [
+              { "project": "@semio-tech/plugin-registry", "target": "guest-framework-check", "skipCache": true, "outputStyle": "static" },
+              { "project": "@semio-tech/framework-renderer-wgpu", "target": "wasm", "configuration": "build-mode", "skipCache": true, "outputStyle": "static" },
+              { "project": "@semio-tech/framework-renderer-wgpu", "target": "generate-frame-worker", "skipCache": true, "outputStyle": "static" }
+            ]
+          },
           "workspaceCommand": [
             "schema",
             "runtime-graph"

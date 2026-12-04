@@ -151,6 +151,13 @@ pub struct ShootingAssigned<T> {
     pub value: T,
 }
 
+type ShootingOptionalColorAssignment = ShootingAssigned<Option<String>>;
+
+value_derive::value_codec! {
+    #[derive(NativeReceive)]
+    pub struct ShootingOptionalColorAssignment { value: Option<String> }
+}
+
 impl<T> ShootingAssigned<T> {
     /// 🏗️ Wraps the assigned value.
     pub fn new(value: T) -> Self {
@@ -196,7 +203,7 @@ impl Patchable<ShootingAssetPatch> for ShootingAsset {
 }
 
 /// ✒️ Independent edits to the controls of one drawing shot.
-#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(test, serde(rename_all = "camelCase", default))]

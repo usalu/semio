@@ -11,24 +11,27 @@ const selfStartedV1=async():Promise<string|undefined>=>(await import("../../../.
 
 /** 🤝️ Takes over the grant of the command this process replaces, or answers undefined and says why (the request then queues like any other); the identity of the parent is read from the system process table before the gate lock is taken, so a slow listing can never outlive the lock's staleness bound and let a waiter steal it: the offered grant must be current, carry the one-time token, be fresh, have been offered by this process's own parent and be for the same operation, and the takeover rewrites the row under the gate lock, so two claimants never both hold it. */
 export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,options:HostCapacityOptionsV1,directory:string,offered:string,request:HostRequestV1,language:"en"|"de",now:()=>number,pid:number):Promise<HostGrantV1|undefined>{
- const {protocol,takeLock,releaseLock,holdsLock,grantPath,readJson,writeJson,alive,bootAt,modified,delay,checkResourceLeaseControl}=ledger,policy=options.policy,environment=options.environment??process.env,write=options.write??(line=>process.stderr.write(line+"\n")),identifier=new RegExp(schema.definitions.Grant.properties.id.pattern,"u");
+ const {protocol,takeLock,grantPath,readJson,writeGrant,alive,bootAt,modified,delay,checkResourceLeaseControl}=ledger,policy=options.policy,environment=options.environment??process.env,write=options.write??(line=>process.stderr.write(line+"\n")),identifier=new RegExp(schema.definitions.Grant.properties.id.pattern,"u");
  try{delete (environment as Record<string,string|undefined>)[protocol.handoverEnvironment];}catch{}
  const parent=await(options.parent??parentIdentityV1)().catch(()=>undefined);
  while(!takeLock(directory,now(),policy,pid)){
   checkResourceLeaseControl(options.control);
   try{await delay(Math.max(1,policy.wait.pollMilliseconds*(0.75+Math.random()*0.5)),undefined,{signal:options.control.signal});}catch(error){throw options.control.signal.aborted?options.control.signal.reason:error;}
  }
+ const fence=ledger.fence(directory,pid);
  try{
   const id=offered.slice(0,offered.indexOf(".")),path=identifier.test(id)?grantPath(directory,id):undefined,at=now(),row=path===undefined?undefined:readJson(path),grant=isHostCapacityV1("Grant",row)?row as HostGrantV1:null;
   const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),modifiedAtMs:modified(path)},policy);
   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
   const{handover:_,...rest}=grant!,taken=requireHostCapacityV1<HostGrantV1>("Grant",{...rest,pid,bootAtMs:bootAt(directory,at)});
-  if(!holdsLock(directory,pid))return undefined;
-  writeJson(`${path!.slice(0,-5)}${protocol.formatSuffix}`,{format:protocol.grantFormat});writeJson(path!,taken);
+  if(!fence.holds())return undefined;
+  await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
+   checkResourceLeaseControl(options.control);if(!fence.holds())throw Error("Host grant writer lost ledger custody");
+  }});
   write(formatHostCapacityV1(language,"adopted",{operation:taken.operation,jobs:taken.jobs,reserved:taken.reservedMegabytes}));
   return taken;
- }finally{releaseLock(directory,pid);}
+ }finally{fence.release();}
 }
 
 /** 🅿️ Keeps the grant of a body that failed in a way a restart cures: the row stays in the ledger, still heartbeating and still counted, so nobody is admitted into the gap; the restart wrapper offers it to the process that replaces this one ({@link claimHostGrantHandoverV1}) and settles it afterwards, and a grant nobody offers within the declared bound is given back. The restart custody registry of the churn module is the one place the wrapper looks. */

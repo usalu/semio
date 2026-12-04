@@ -1,0 +1,44 @@
+import {expect, test} from "bun:test";
+import Ajv from "ajv";
+import cases from "./🔣️.json" with {type:"json"};
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {TOOL_SETUP_V1,renderToolReportV1,runningRuntimeLineV1,runtimeWarningV1,type ToolReportV1} from "../../🟦️.ts";
+import {nativeToolVerificationReportV1} from "../🟦️.ts";
+import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+
+const worker=process.env.SEMIO_TOOL_REPORT_TEST;
+const protocol=schema.definitions.Protocol.const;
+const ajv=new Ajv({strict:false});
+const request=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Request"});
+const response=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Response"});
+
+for(const input of cases)test.skipIf(!worker)(input.name,async()=>{
+    const {name,...wire}=input;
+    expect(request({...wire,catalogue:TOOL_SETUP_V1.messages}),JSON.stringify(request.errors)).toBe(true);
+    const environment={...process.env,SEMIO_LANGUAGE:input.language??"unknown", [protocol.environment]:worker!};
+    const reports=input.reports as ToolReportV1[];
+    const lines=[...renderToolReportV1(reports,environment)];
+    if(input.runtime){
+        lines.push(runningRuntimeLineV1(reports,input.runtime.version,input.runtime.path,environment));
+        const warning=runtimeWarningV1(reports,input.runtime.version,environment);
+        if(warning!==undefined)lines.push(warning);
+    }
+    const expected={version:1,lines,exit:Number(reports.some(report=>report.status!=="ok"))};
+    const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:tools:verify-report",maximumElapsedMilliseconds:10000},{},Date.now());
+    const actual=await withScriptProcessEnvelope(envelope,async original=>{
+        const control=createIssuedResourceControlV1(original,"tools:verify-report-fixture",0);
+        return nativeToolVerificationReportV1(process.cwd(),control,reports,input.runtime,environment);
+    });
+    expect(response(actual),JSON.stringify(response.errors)).toBe(true);
+    expect(actual).toEqual(expected);
+});
+
+test.skipIf(!worker)("leaves overflow and malformed requests outside the report worker",async()=>{
+    const {name,...wire}=cases[0]!;
+    for(const text of [JSON.stringify({...wire,catalogue:{}}),JSON.stringify({...wire,catalogue:TOOL_SETUP_V1.messages,unexpected:1})," ".repeat(protocol.maximumBytes+1)]){
+        const child=Bun.spawn([worker!,protocol.argument],{stdin:new TextEncoder().encode(text),stdout:"pipe",stderr:"pipe"});
+        const [stdout,status]=await Promise.all([new Response(child.stdout).text(),child.exited]);
+        expect(status).toBe(2);
+        expect(stdout).toBe("");
+    }
+});

@@ -7,6 +7,7 @@
  * Env: SEMIO_PROBE_URL, SEMIO_PROBE_OUT (under 🗑️generated/journey), SEMIO_PROBE_ONLY (comma list of row numbers), SEMIO_PROBE_HEADED=1.
  * SEMIO_PROBE_MATH_DIR and SEMIO_PROBE_BREP_DIR optionally supply locally built component files at the installed extension URLs.
  * SEMIO_PROBE_MOUNT_MS sets the editor mount deadline. SEMIO_PROBE_BASELINE_MS sets the initial geometry deadline. SEMIO_PROBE_MAX_MS sets the overall cap.
+ * SEMIO_PROBE_CAPTURE_TICK_ONLY=1 records the matched startup capture and closes Chromium.
  * SEMIO_PROBE_GEOMETRY_EXAMPLE=rectangle runs the same geometry and history assertions on Rectangle Wire Preview.
  * SEMIO_PROBE_REQUESTER_CORE_SHA256, SEMIO_PROBE_FLOW_CORE_SHA256, SEMIO_PROBE_BREP_CORE_SHA256 and SEMIO_PROBE_MATH_CORE_SHA256 verify the served cores and their Chromium downloads.
  * SEMIO_PROBE_CONTRIBUTION_TRACE logs contribution dispatch, returned effects and their apply owner.
@@ -22,8 +23,9 @@ import { createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gradeCameraFrames, gradeMeshes, meshStatsScript, oracleAtHeight, oracleForLabel } from "./🐍️example-oracle.mjs";
+import { gradeCameraFrames, gradeImportedPreview, gradeMeshes, loadExampleOracles, meshStatsScript, oracleAtHeight, oracleForLabel } from "./🐍️example-oracle.mjs";
 import { connectWorkerProfiler } from "./react-worker-profiler.mjs";
+import { gradeExampleRoster, loadGeneration3dCatalogue } from "./🐍️example-fixtures.mjs";
 import { correctCapturedTessellation } from "./tessellation-wire-control.mjs";
 
 const URL_ = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6018/?plugin=generation3d";
@@ -314,7 +316,9 @@ const profileDuration = Number(process.env.SEMIO_PROBE_CPU_DURATION_MS ?? 25000)
 const completionProfileDuration = Number(process.env.SEMIO_PROBE_CPU_AFTER_COMPLETED_MS ?? 0);
 const answerProfileRequest = process.env.SEMIO_PROBE_CPU_ON_ANSWER_REQ;
 const answerPrefix = "[DEBUG] EXT_ANSWER ";
-const captureTick = process.env.SEMIO_PROBE_CAPTURE_TICK === "1";
+const captureTickOnly = process.env.SEMIO_PROBE_CAPTURE_TICK_ONLY === "1";
+const captureTick = captureTickOnly || process.env.SEMIO_PROBE_CAPTURE_TICK === "1";
+const tickCapture = {};
 let tickCaptureOrdinal = 0;
 const profilerArguments = profilerPort ? [`--remote-debugging-port=${profilerPort}`, "--remote-debugging-address=127.0.0.1"] : [];
 browserServer = await chromium.launchServer({ host: "127.0.0.1", port: 0, headless: process.env.SEMIO_PROBE_HEADED !== "1", args: [(process.env.SEMIO_PROBE_SINGLE_COMPILER === "1" ? "--js-flags=--max-old-space-size=768 --wasm-num-compilation-tasks=1" : "--js-flags=--max-old-space-size=1024"), "--renderer-process-limit=1", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), ...profilerArguments] });
@@ -363,11 +367,12 @@ if (componentFiles.size) await context.route((url) => componentFile(url) !== und
   await route.fulfill({ body, contentType: file.endsWith(".wasm") ? "application/wasm" : "text/javascript" });
   artifacts.set(url, { url, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex") });
 });
-const observe = (suffix, rewrite) => context.route((url) => url.origin === probeOrigin && decodeURIComponent(url.pathname).endsWith(suffix), async (route) => {
+const observe = (suffix, rewrite, onMatch) => context.route((url) => url.origin === probeOrigin && decodeURIComponent(url.pathname).endsWith(suffix), async (route) => {
   const response = await route.fetch();
   const before = await response.text();
   const body = rewrite(before);
   log("browser observation", { suffix, matched: body !== before });
+  onMatch?.(body !== before);
   await route.fulfill({ response, body });
 });
 const refusalTrace = process.env.SEMIO_PROBE_NATIVE_REFUSAL_TRACE === "1";
@@ -498,13 +503,24 @@ if (process.env.SEMIO_PROBE_EXTENSION_TRACE === "1" || cancellationPackControl |
       $&
       console.info("[DEBUG] EXT_DELIVERED " + JSON.stringify({ extensionId, capability, req: String(req), effects: response.requestedEffects?.length ?? 0 }));`));
 }
-if (process.env.SEMIO_PROBE_WORKER_TRACE === "1") {
+if (process.env.SEMIO_PROBE_WORKER_TRACE === "1" || captureTick) {
+  await observe("/🔌️PluginRuntime/🧩️module-loader/🟦️.ts", (source) => source.replace(
+    'if (wireTurnStatusTag(settled.status) === "more-work") void drainTypedOperations(instanceId);',
+    `console.info("[DEBUG] EXT_REQUESTER_SETTLED " + JSON.stringify({ req: String(req), instanceId, status: wireTurnStatusTag(settled.status), nextWake: settled.nextWake, effects: settled.effects.length, patches: settled.uiPatches.length }));
+        $&`,
+  ));
   await observe("/🚚️handle-turn-drive/🟦️.ts", (source) => source
+    .replace('if (outcome.stopped === "idle" && outcome.nextWake !== null && live()) {', `
+      console.info("[DEBUG] WORKER_DRAIN_STOPPED " + JSON.stringify({ instanceId, ...outcome }));
+      $&`)
+    .replace("if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);", `
+      console.info("[DEBUG] WORKER_DRAIN_FAILED " + JSON.stringify({ instanceId, error: String(error) }));
+      $&`)
     .replace("const crossingStartedMs = performance.now();", `
-      if (${captureTick} && inspected.actionId === "flowEvalTick") console.info("[DEBUG] WORKER_TICK_PACK " + JSON.stringify({ actorId, instanceId, inspected, commandIndex, events, pages }, (_, value) => typeof value === "bigint" ? String(value) : ArrayBuffer.isView(value) ? Array.from(value) : value));
+      if (${captureTick} && actorId.startsWith("procedural#") && inspected.actionId === "flowEvalTick") console.info("[DEBUG] WORKER_TICK_PACK " + JSON.stringify({ actorId, instanceId, inspected, commandIndex, events, pages }, (_, value) => typeof value === "bigint" ? String(value) : ArrayBuffer.isView(value) ? Array.from(value) : value));
       $&`)
     .replace("const previousIngress = terminal;", `
-    if (["setContributions", "flowEvalTick", "noteShellCommand", "interactionSelect"].includes(inspected.actionId) && (continuations < 8 || continuations % 16 === 0)) {
+    if (["setContributions", "flowEvalTick", "flowEvalResolve", "flowTessellateResolve", "noteShellCommand", "interactionSelect"].includes(inspected.actionId) && (continuations < 8 || continuations % 16 === 0)) {
       console.info("[DEBUG] WORKER_CONTINUATION " + JSON.stringify({ actorId, action: inspected.actionId, continuation: continuations + 1, status: wireTurnStatusTag(continued.status), effects: continued.effects.length, patches: continued.uiPatches.length }));
     }
     if (${contributionTrace} && inspected.actionId === "setContributions" && continued.effects.length > 0) console.info("[DEBUG] CONTRIBUTION_WIRE " + JSON.stringify({ continuation: continuations + 1, result: continued.commandIngress?.tag, effects: continued.effects.map((effect) => effect.tag ?? effect.kind ?? Object.keys(effect)[0]) }));
@@ -514,12 +530,12 @@ if (captureTick) {
   await observe("/🧵️turn-dispatch/🟦️.ts", (source) => source.replace("raw = await owner.open(work.input, budget);", `
     if (owner.activation.actorId.startsWith("procedural#")) console.info("[DEBUG] WORKER_TICK_OPEN " + JSON.stringify({ actorId: owner.activation.actorId, input: work.input, budget }, (_, value) => typeof value === "bigint" ? String(value) : value));
     $&`));
-  await observe("/🖼️surface-refresh/🟦️.ts", (source) => source.replace("const viewState = windowViewContext(request.viewState, binding.windowKey);", `
+  await observe("/🖼️surface-refresh/🟦️.ts", (source) => source.replace("const packed = encodePackValue(viewContextWireValue(withScenePagingV1(viewState, [bodyKey], true)));", `
     $&
     if (viewState && String(binding.windowKey).includes("procedural-preview") && !globalThis.__g3dPreviewViewCaptured) {
       globalThis.__g3dPreviewViewCaptured = true;
-      console.info("[DEBUG] WORKER_TICK_SURFACE " + JSON.stringify({ instanceId, binding, viewState, pack: Array.from(encodePackValue(viewContextWireValue(viewState))) }, (_, value) => typeof value === "bigint" ? String(value) : value));
-    }`));
+      console.info("[DEBUG] WORKER_TICK_SURFACE " + JSON.stringify({ instanceId, binding, viewState, pack: Array.from(packed) }, (_, value) => typeof value === "bigint" ? String(value) : value));
+    }`), (matched) => { tickCapture.surfaceHookMatched = matched; });
 }
 page = await context.newPage();
 page.on("console", (m) => {
@@ -548,6 +564,12 @@ page.on("console", (m) => {
     const prefix = `[DEBUG] WORKER_TICK_${kind} `;
     if (!captureTick || !message.startsWith(prefix)) continue;
     const value = JSON.parse(message.slice(prefix.length));
+    if (kind === "OPEN") tickCapture.openActor = value.actorId;
+    if (kind === "SURFACE") tickCapture.surfaceInstance = String(value.instanceId);
+    if (kind === "PACK" && tickCaptureOrdinal === 0) {
+      tickCapture.tickActor = value.actorId;
+      tickCapture.tickInstance = String(value.instanceId);
+    }
     if (kind === "VIEW") writeFileSync(join(OUT, `edit-tick-view-${tickCaptureOrdinal + 1}.json`), JSON.stringify(value, null, 2) + "\n");
     else if (kind === "PACK") {
       tickCaptureOrdinal += 1;
@@ -617,6 +639,18 @@ try {
   await finishBrowser(1);
 }
 
+if (captureTickOnly) {
+  const match = ({ openActor, surfaceInstance, tickActor, tickInstance }) =>
+    Boolean(openActor && tickActor === openActor && /^[0-9]+$/.test(surfaceInstance) && tickInstance === surfaceInstance);
+  await until(() => tickCapture, (value) => value.surfaceHookMatched === false || match(value), Number(process.env.SEMIO_PROBE_MOUNT_MS ?? 120000));
+  const errors = pageErrors();
+  const ok = tickCapture.surfaceHookMatched === true && match(tickCapture) && errors.length === 0;
+  rows.push({ id: "tick-capture", ok, status: ok ? "pass" : "fail", ms: Date.now() - T0, detail: { ...tickCapture, errors }, screenshot: null });
+  clearTimeout(watchdog);
+  flush();
+  await finishBrowser(ok ? 0 : 1);
+}
+
 //#region 1 boot
 await row("1-boot", async () => {
   const boot = await until(snap, (s) => host(s, MAIN)?.nodeIds?.length > 0 && settled(host(s, PREVIEW)), 90000, 500);
@@ -652,18 +686,25 @@ await row("1-boot", async () => {
 });
 //#endregion
 
-//#region 2 eight examples
+//#region 2 authored examples
 const examplesSeen = [];
 await row("2-examples", async () => {
   const options = (await comboOptions()).filter((t) => !/^no example$/i.test(t));
+  const catalogue = loadGeneration3dCatalogue();
+  const authored = catalogue.map(example => example.label);
+  const roster = gradeExampleRoster(authored, options);
+  if (!roster.ok) return { ok: false, detail: { listed: options, authored, roster } };
+  const initial = await snap();
+  const order = [...options.filter(label => label !== initial.example), ...options.filter(label => label === initial.example)];
+  const oracles = loadExampleOracles();
   const results = [];
-  let prevDigest = host(await snap(), PREVIEW)?.digest ?? null;
-  for (const text of options) {
+  let prevDigest = host(initial, PREVIEW)?.digest ?? null;
+  for (const text of order) {
     if (left() < 60000) { results.push({ example: text, ok: false, reason: "budget" }); continue; }
     await pickExample(text);
     const c = await waitConverged(text, 22000, text);
     const s = c.value; const p = host(s, PREVIEW); const main = host(s, MAIN);
-    const oracle = oracleForLabel(text);
+    const oracle = oracles[catalogue.find(example => example.label === text).id];
     const stats = oracle ? await page.evaluate(meshStatsScript, oracle.previewMeshId) : null;
     const grade = gradeMeshes(oracle, stats?.find((mesh) => mesh.surfaceId === PREVIEW) ?? null);
     const bad = Object.entries(main?.nodeStatuses ?? {}).filter(([, st]) => st !== "ok");
@@ -672,7 +713,7 @@ await row("2-examples", async () => {
     if (p?.digest) prevDigest = p.digest;
     examplesSeen.push(text);
   }
-  return { ok: results.length >= 1 && results.length === options.length && results.every((r) => r.ok), detail: { listed: options, count: results.length, withOracle: results.filter((r) => r.oracle).length, results } };
+  return { ok: results.length === authored.length && results.every((r) => r.ok && r.oracle), detail: { listed: options, authored, roster, count: results.length, results } };
 });
 //#endregion
 
@@ -1125,8 +1166,22 @@ await row("19-camera-inspector", async () => {
 
 //#region 9 export / import, reload persistence (before locale row, which changes labels)
 await row("9-export-import-reload", async () => {
-  await pickExample("Box Shell Preview"); await waitConverged("box", 30000, "Box Shell Preview");
-  const detail = {};
+  const example = "Box Shell Preview";
+  await pickExample(example);
+  const convergence = await waitConverged("box", 30000, example);
+  const oracle = oracleForLabel(example);
+  const source = (await page.evaluate(meshStatsScript, oracle.previewMeshId)).find(scene => scene.surfaceId === PREVIEW);
+  const detail = { source: gradeMeshes(oracle, source) };
+  if (!convergence.reached || !detail.source.ok) return { ok: false, detail };
+  const importedPreview = async () => {
+    const document = await fixture();
+    const scene = (await page.evaluate(meshStatsScript, null)).find(row => row.surfaceId === PREVIEW);
+    const id = scene?.meshIds.find(mesh => mesh?.startsWith("eval-imported-geometry@"));
+    const preview = id ? (await page.evaluate(meshStatsScript, id)).find(row => row.surfaceId === PREVIEW)?.preview : null;
+    const geometry = gradeImportedPreview(preview, source.allBounds, oracle.deliveryBoundingBoxTolerance);
+    return { document, preview, geometry, drawn: geometryDrawn(host(await snap(), PREVIEW)) };
+  };
+  const renderedImport = result => result.document?.ids.includes("imported-geometry") && result.drawn && result.geometry.ok;
   await focusMain();
   const folded = await page.evaluate(() => document.getElementById("framework.window.proceduralMain.engagement")?.getAttribute("data-folded") === "true");
   if (folded) await page.locator("[id='framework.window.proceduralMain.engagement.toggle']").first().click({ timeout: 8000 }).catch(() => {});
@@ -1142,16 +1197,18 @@ await row("9-export-import-reload", async () => {
     try {
       const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 30000 }), page.locator("#action\\.importDocumentRequest").click({ timeout: 8000 })]);
       await chooser.setFiles(saved);
-      const imp = await until(fixture, (f) => f && f.ids.includes("imported-geometry"), 60000, 500);
-      detail.reopen = { ok: imp.reached, ids: imp.value?.ids };
+      const imp = await until(importedPreview, renderedImport, 60000, 500);
+      detail.reopen = { ok: imp.reached, ids: imp.value?.document?.ids, preview: imp.value?.preview, geometry: imp.value?.geometry };
     } catch (e) { detail.reopen = { ok: false, error: String(e).slice(0, 300) }; }
   } else detail.reopen = { ok: false, reason: "nothing exported" };
+  if (!detail.reopen.ok) return { ok: false, detail };
   const before = await fixture();
   await page.reload({ waitUntil: "domcontentloaded" });
-  const back = await until(fixture, (f) => f && f.ids.length > 0, 90000, 500);
-  const after = back.value;
-  detail.reload = { before: before?.ids, after: after?.ids, persisted: Boolean(before && after) && JSON.stringify(before.ids) === JSON.stringify(after.ids) && JSON.stringify(before.values) === JSON.stringify(after.values) };
-  return { ok: Boolean(detail.export?.bytes > 0) && Boolean(detail.reopen?.ok) && detail.reload.persisted, detail };
+  const back = await until(importedPreview, renderedImport, 90000, 500);
+  const after = back.value?.document;
+  detail.reload = { before: before?.ids, after: after?.ids, preview: back.value?.preview, geometry: back.value?.geometry,
+    persisted: back.reached && Boolean(before && after) && JSON.stringify(before.ids) === JSON.stringify(after.ids) && JSON.stringify(before.values) === JSON.stringify(after.values) };
+  return { ok: detail.reload.persisted, detail };
 });
 //#endregion
 

@@ -32,14 +32,14 @@ export function releaseResidentMemoryV1({collect=()=>globalThis.Bun.gc(true),shr
 
 /** 🫧️ The release of this process: `between()` after an owner, `settled()` at the end of a settle round and before a seal. It decides from the process's own numbers, runs at most once per interval, measures what it freed and answers the row it reported (reason, resident, heap and external memory before, the pause, the footprint after and what was freed), or undefined when it did nothing. The state is the closure of the returned object. */
 export function createMemoryReleaseV1({usage=()=>process.memoryUsage(),now=()=>performance.now(),environment=process.env,release=releaseResidentMemoryV1,report=()=>undefined,policy=MEMORY_RELEASE_POLICY_V1}={}){
- let last=-Infinity,releases=0,paused=0,freed=0,fruitless=0;
+ let lastCompletedAt=-Infinity,releases=0,paused=0,freed=0,fruitless=0;
  const attempt=settled=>{
   const at=now();
-  if(at-last<(settled?policy.settledMinimumIntervalMilliseconds:policy.minimumIntervalMilliseconds))return undefined;
-  const before=usage(),reason=memoryReleaseDecisionV1({environment,residentBytes:before.rss,heapBytes:before.heapUsed,externalBytes:before.external,lastAtMilliseconds:last,nowMilliseconds:at,fruitless,settled},policy);
+  if(at-lastCompletedAt<(settled?policy.settledMinimumIntervalMilliseconds:policy.minimumIntervalMilliseconds))return undefined;
+  const before=usage(),reason=memoryReleaseDecisionV1({environment,residentBytes:before.rss,heapBytes:before.heapUsed,externalBytes:before.external,lastAtMilliseconds:lastCompletedAt,nowMilliseconds:at,fruitless,settled},policy);
   if(reason===undefined)return undefined;
-  last=at;
   const done=release(),after=usage(),footprint=before.heapUsed+before.external,left=after.heapUsed+after.external,gone=Math.max(0,footprint-left);
+  lastCompletedAt=now();
   releases++;paused+=done.pauseMilliseconds;freed+=gone;
   fruitless=memoryReleaseFruitfulV1({before,after},policy)?0:fruitless+1;
   const row=Object.freeze({reason,residentMegabytes:Math.round(before.rss/MiB),heapMegabytes:Math.round(before.heapUsed/MiB),externalMegabytes:Math.round(before.external/MiB),pauseMilliseconds:done.pauseMilliseconds,footprintAfterMegabytes:Math.round(left/MiB),freedMegabytes:Math.round(gone/MiB)});

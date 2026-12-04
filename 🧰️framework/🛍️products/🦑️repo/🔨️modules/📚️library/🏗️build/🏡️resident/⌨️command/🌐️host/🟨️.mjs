@@ -6,6 +6,7 @@ import {liveServicesV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 import {consentIdentityV1,probeConsentV1} from "../../🔐️consent/🟨️.mjs";
+import {renderHostStatusV1} from "./🔭️status/🟨️.mjs";
 import {HOST_POLICY_V1,renderTextV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
 const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
@@ -19,19 +20,7 @@ export async function runHostCommandV1({services=liveServicesV1,kill=(pid,signal
  const status=(timeoutMilliseconds=statusLimit)=>requestHostStatusV1({implementation,environment,platform,signal,timeoutMilliseconds});
  try{switch(sub){
   case"run":return runForeground();
-  case"status":{
-   const found=await status(),others=listed().filter(row=>row.pid!==found?.pid);
-   const mention=()=>{for(const row of others)print(say("host-other",{pid:row.pid,code:row.implementation.slice(0,12),state:say(row.stopping?"host-other-stopping":row.busy>0?"host-other-busy":"host-other-idle",{busy:row.busy})}));};
-   if(!found){if(others.length===0){print(say("host-down",{}));return 1;}mention();return 0;}
-   if(args.includes("--output=json")){print(JSON.stringify(found,null,2));return 0;}
-   print(say("host-started",{pid:found.pid,workspaces:found.workspaces.length,megabytes:found.rssMb}));mention();
-   if(found.identity)print(say("host-identity",{code:found.identity.implementation.slice(0,12),root:found.identity.root,state:found.identity.state||"(checkout)",started:new Date(found.startedAt).toISOString(),inFlight:found.inFlight,queued:found.queue,endpoint:found.identity.endpoint,log:found.identity.log}));
-   if(found.owner)print(say("host-owner-"+found.owner.route,{pid:found.owner.pid,seconds:found.owner.idleSeconds}));
-   if(found.memory)print(say("host-memory",{rss:found.memory.rssMb,hwm:found.memory.hwmMb??"?",heap:found.memory.heapMb,objects:found.memory.objectCount,caches:found.memory.caches.length}));
-   if(found.plans)print(say("host-plans",{total:found.plans.total,hits:found.plans.hits,computed:found.plans.computed,seconds:Math.round(found.plans.lastMilliseconds/1000),budget:found.plans.budgetRefusals,reinferred:found.plans.load?.ownersReinferred??"?",cutoff:found.plans.load?.ownersCutOff??"?",files:found.plans.captureFiles,probes:found.plans.captureProbes}));
-   if(found.reload&&found.reload.state!=="current")print(say("host-reload-"+found.reload.state,{next:String(found.reload.next??"").slice(0,12),seconds:Math.round((found.reload.state==="draining"?HOST_POLICY_V1.reload.drainStallMilliseconds:HOST_POLICY_V1.reload.maximumDeferralMilliseconds)/1000),reason:found.reload.reason??""}));
-   return 0;
-  }
+  case"status":return await renderHostStatusV1({args,implementation,status,listed,print,say});
   case"start":{
    const access=await probe(cwd,{platform});
    if(access.state==="denied"||access.state==="waiting"){fail(say("consent-"+access.state,{folder:access.folder,root:cwd,place:access.place??cwd,identity:consentIdentityV1({platform,environment})?.path??"repo"}));return 4;}

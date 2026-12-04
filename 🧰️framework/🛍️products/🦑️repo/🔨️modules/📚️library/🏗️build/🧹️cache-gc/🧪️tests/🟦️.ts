@@ -1,10 +1,10 @@
 import {Database} from "bun:sqlite";
 import {allocateNativeDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {linkSync,mkdirSync,mkdtempSync,readdirSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync,existsSync} from "node:fs";
+import {linkSync,mkdirSync,mkdtempSync,readdirSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync,existsSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {CACHE_SIZE_FILE_V1,cacheTextV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+import {CACHE_SIZE_FILE_V1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,readCacheLedgerV1,type CacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {cacheRunnerPortsV1,cacheSqliteFreeV1,collectCacheV1,createCacheImagesV1,type CacheImagesV1,measureCacheTreeV1,probeCacheHeldV1,removeCacheTreeV1,loadCacheSizesV1,recordCacheSizesV1,reportCacheLedgerV1,undeclaredEntriesV1,type CacheRunnerPortsV1} from "../🏃️runner/🟦️.ts";
 import {cacheArgumentsV1,cacheCargoRouteV1,cacheDedupePressedV1,cacheSelectedImagesV1,runCacheLedgerCommandV1} from "../⌨️command/🟦️.ts";
 import {cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
@@ -50,6 +50,26 @@ function ports(extra:Partial<CacheRunnerPortsV1>={},controller=new AbortControll
 const lines=():{write(line:string):void;language:"en"|"de";out:string[]}=>{const out:string[]=[];return{write:line=>{out.push(line);},language:"en",out};};
 const sorted=(path:string)=>readdirSync(path).sort();
 const reset=():void=>{rmSync(workspace,{recursive:true,force:true});mkdirSync(workspace,{recursive:true});};
+
+test("inode pressure stops at the freshly measured floor and refuses a changed boundary",async()=>{
+ const owned={...ledger,areas:ledger.areas.map(area=>area.id==="t1"?{...area,id:"compile-cache-products"}:area)},target={path:"/volume",device:String(statSync(workspace,{bigint:true}).dev),floor:10},selected=new Set(["compile-cache-products"]);
+ reset();file("r/cache/t1/older/a",1,3*HOUR);file("r/cache/t1/newer/a",1,2*HOUR);let reads=0;
+ const result=await collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>++reads<=3?1:10,inodeBoundary:()=>()=>{}}),lines(),partitions);
+ expect(result.removed.map(row=>row.name)).toEqual(["older"]);expect(existsSync(join(workspace,"r/cache/t1/newer/a"))).toBe(true);
+ reset();file("r/cache/t1/older/a",1,3*HOUR);let checks=0;
+ await expect(collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>1,inodeBoundary:()=>()=>{if(++checks===2)throw Error("remounted");}}),lines(),partitions)).rejects.toThrow("remounted");
+ expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(true);
+ let freshReads=0;await collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>++freshReads===1?1:null,inodeBoundary:()=>()=>{}}),lines(),partitions);expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(true);
+ await expect(collectCacheV1(workspace,owned,{dryRun:false,only:selected,inodePressure:target},ports({inodeFacts:()=>null}),lines(),partitions)).rejects.toThrow("volume or scope");
+});
+
+test("the cache command accepts inode pressure only for its declared owner",async()=>{
+ reset();file("r/cache/t1/older/a",1,3*HOUR);const owned={...ledger,areas:ledger.areas.map(area=>area.id==="t1"?{...area,id:"compile-cache-products"}:area)},target={path:tmpdir(),device:String(statSync(workspace,{bigint:true}).dev),floor:10},environment={SEMIO_INODE_PRESSURE_DEVELOPMENT:"1",SEMIO_CACHE_INODE_PRESSURE_V1:JSON.stringify(target)},context={workspace,environment,ledger:owned,partitions,write:()=>{}},controlled=ports({inodeFacts:()=>1,inodeBoundary:()=>()=>{}});
+ await expect(runCacheLedgerCommandV1(["gc","--area=t2"],context,controlled)).rejects.toThrow("scope");
+ expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(true);
+ expect(await runCacheLedgerCommandV1(["gc","--area=compile-cache-products"],context,controlled)).toBe(0);
+ expect(existsSync(join(workspace,"r/cache/t1/older/a"))).toBe(false);
+});
 
 beforeAll(()=>{workspace=mkdtempSync(join(tmpdir(),"cgc-"));});
 afterAll(()=>{rmSync(workspace,{recursive:true,force:true});});
@@ -220,6 +240,29 @@ test("SQLite lease files and queues in use are never removed, finished ones are"
  expect(out.out.some(line=>line.includes("live.queue")&&line.includes("pid:"+process.pid))).toBe(true);
  const final=await collectCacheV1(workspace,ledger,{dryRun:false,only:new Set(["agents"])},ports({alive:()=>false}),lines(),partitions);
  expect(final.removed.map(row=>row.name).sort()).toEqual(["busy.sqlite","live.queue"]);
+});
+
+test("sealed cache path vectors agree with SQLite ownership",()=>{
+ const live=cacheLedgerV1(),db=new Database(":memory:"),rows=JSON.parse(readFileSync(join(import.meta.dir,"🧫️sealed-gc.json"),"utf8")) as {path:string;protected:boolean}[];
+ for(const row of rows){
+  const expected=(db.query("select ? = 'implementation' or substr(?,1,15) = 'implementation/' as protected").get(row.path,row.path) as {protected:number}).protected===1;
+  expect(row.protected).toBe(expected);
+  const actual=classifyCachePathV1(live,"repository",row.path);
+  expect(actual.kind==="area" && actual.id==="implementation").toBe(expected);
+ }
+ db.close();
+});
+
+test("sealed implementation pointers survive generic pressure collection",async()=>{
+ reset();
+ const live=cacheLedgerV1(),area=live.areas.find(row=>row.id==="implementation")!;
+ expect(area.managed?.owner).toBe("sealed");
+ expect(area.collect).toBeUndefined();
+ const path=file(".🧬semio/🦑️repo/⚡️cache/implementation/entry/current.json",100,40*DAY);
+ const output=lines(),result=await collectCacheV1(workspace,live,{dryRun:false,only:new Set(["implementation","undeclared"]),reclaimBytes:21474836480},ports(),output);
+ expect(existsSync(path)).toBe(true);
+ expect(result.removed).toEqual([]);
+ expect(output.out).toContain("Leaving implementation to sealed");
 });
 
 test("managed areas are left to their owner and a delegate may report for them",async()=>{
@@ -485,12 +528,17 @@ test("a collection that touched an image returns its blocks to the host: the ima
 });
 
 test("a store over its quota with a declared dedupe place makes the collection deduplicate, the dependency generations being one",()=>{
- const declared=machinePolicyV1(),GIB=1024**3,uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null})),plan=(dependencies:number,rust:number)=>planMachineBudgetV1({totalBytes:20*GIB,hostFreeBytes:null,uses:uses(dependencies,rust)},declared);
+ const declared=machinePolicyV1(),GIB=1024**3,totalBytes=20*GIB;
+ const uses=(dependencies:number,rust:number)=>declared.stores.map(store=>({id:store.id,usedBytes:store.id==="dependencies"?dependencies:store.id==="rust"?rust:0,envelopeBytes:store.loose?null:64*GIB,evictableBytes:null}));
+ const plan=(dependencies:number,rust:number)=>planMachineBudgetV1({totalBytes,hostFreeBytes:null,uses:uses(dependencies,rust)},declared);
+ const dependencyPlan=plan(2*totalBytes,0);
  expect(declared.dedupe.some(target=>target.partition==="dependencies"&&target.directory==="j")).toBe(true);
- expect(cacheDedupePressedV1(plan(12*GIB,0),declared)).toBe(true);
+ expect(dependencyPlan.stores.find(store=>store.id==="dependencies")!.excessBytes).toBeGreaterThan(0);
+ expect(cacheDedupePressedV1(dependencyPlan,declared)).toBe(true);
  expect(cacheDedupePressedV1(plan(0,0),declared)).toBe(false);
  expect(cacheDedupePressedV1(null,declared)).toBe(false);
- const rustOnly=planMachineBudgetV1({totalBytes:20*GIB,hostFreeBytes:null,uses:uses(0,19*GIB)},declared);
+ const rustOnly=plan(0,2*totalBytes);
+ expect(rustOnly.stores.find(store=>store.id==="rust")!.excessBytes).toBeGreaterThan(0);
  expect(cacheDedupePressedV1(rustOnly,{...declared,dedupe:declared.dedupe.filter(target=>target.partition!=="rust")})).toBe(false);
 });
 

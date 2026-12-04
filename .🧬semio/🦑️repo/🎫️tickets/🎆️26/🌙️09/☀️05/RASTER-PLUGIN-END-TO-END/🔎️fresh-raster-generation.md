@@ -1,0 +1,7 @@
+# Fresh Raster generation evidence
+
+The browser component model head `.cache/b/p/m/browser/prototype/component-models/76f9c4358ca90be0d3e5e166/head.json` names `afdf553345bfc768f11610bb` and no previous generations. Its `.semio-artifact.json` identifies the Raster component-model owner and lists the wasm, descriptor pair, emitter, receipt, and source evidence. The receipt and emitter agree on wasm SHA-256 `85953dba9d307aa98629941142b0dd1a64623c2bbf9165d2081def051f052695` and semantic descriptor SHA-256 `74e751484020468b67988981285392070215cf66ffcc35f6d6fd1437f430f56b`; receipt records 335243046 wasm bytes and source tree digest `882d1790890e88bf703d845daa0e3ba3990f281c304dff8ac6718a68aca4fbc1`.
+
+The generation descriptor pair is byte-identical to the current owner pair under `🌎️hub/🧩️compositions/🖨️raster/🧩️component`: JSON SHA-256 `3d6bdd5a0744f382b49b8a9c5795d8e664d236bb969584e9f97f162ebbee924c`, semantic descriptor SHA-256 `74e751484020468b67988981285392070215cf66ffcc35f6d6fd1437f430f56b`. Owner JSON manifest contains both example IDs `demo` and `emblem-study` with their authored artifact DSL.
+
+This is a read-only head, metadata, and byte comparison, not a fresh canonical seal validation or a wasm rehash. Browser module and instance receipts contain the same semantic descriptor digest; that is not proof of an active strict registry/catalog verification or browser execution. No current strict registry/catalog result was established by this inspection.

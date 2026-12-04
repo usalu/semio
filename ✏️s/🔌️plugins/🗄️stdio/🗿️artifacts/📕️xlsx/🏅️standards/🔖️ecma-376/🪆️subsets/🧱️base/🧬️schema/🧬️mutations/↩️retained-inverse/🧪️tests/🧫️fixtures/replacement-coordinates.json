@@ -1,0 +1,59 @@
+{
+  "namespace": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+  "cases": [
+    {
+      "name": "Explicit unchanged",
+      "original": "<c r=\"B2\"/>",
+      "authored": "<c r=\"B2\"><v>9</v></c>",
+      "accepted": true
+    },
+    {
+      "name": "Implicit unchanged",
+      "original": "<c/>",
+      "authored": "<c><v>9</v></c>",
+      "accepted": true
+    },
+    {
+      "name": "Implicit made explicit",
+      "original": "<c/>",
+      "authored": "<c r=\"A1\"/>",
+      "accepted": false
+    },
+    {
+      "name": "Explicit removed",
+      "original": "<c r=\"B2\"/>",
+      "authored": "<c/>",
+      "accepted": false
+    },
+    {
+      "name": "Explicit moved",
+      "original": "<c r=\"B2\"/>",
+      "authored": "<c r=\"C2\"/>",
+      "accepted": false
+    },
+    {
+      "name": "Foreign default namespace",
+      "original": "<c r=\"B2\"/>",
+      "authored": "<c xmlns=\"urn:elsewhere\" r=\"B2\"/>",
+      "accepted": false
+    },
+    {
+      "name": "Different prefix same namespace",
+      "original": "<c r=\"B2\"/>",
+      "authored": "<s:c xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"B2\"/>",
+      "accepted": true
+    },
+    {
+      "name": "Qualified attribute is not a cell reference",
+      "original": "<c/>",
+      "authored": "<d:c d:r=\"Z9\" xmlns:d=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+      "accepted": true
+    },
+    {
+      "name": "Different local name",
+      "original": "<c/>",
+      "authored": "<different/>",
+      "accepted": false
+    }
+  ]
+}

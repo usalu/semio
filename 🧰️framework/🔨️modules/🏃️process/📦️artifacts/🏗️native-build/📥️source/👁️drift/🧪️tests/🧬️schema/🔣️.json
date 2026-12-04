@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["cases"],"properties":{"cases":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","confirmed","live","retry"],"properties":{"name":{"type":"string"},"confirmed":{"type":"boolean"},"live":{"type":"string"},"retry":{"type":"boolean"}}}}}}

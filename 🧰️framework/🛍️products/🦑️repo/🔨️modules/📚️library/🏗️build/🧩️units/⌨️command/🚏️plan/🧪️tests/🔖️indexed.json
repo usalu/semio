@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "ignore": "tracked/\nignored/\n",
+  "files": {
+    "tracked/visible.wit": "package fixture:tracked@1.0.0; interface value {}",
+    "untracked/added.wit": "package fixture:added@1.0.0; world app { import fixture:tracked/value@1.0.0; }",
+    "ignored/hidden.wit": "package fixture:hidden@1.0.0; world hidden {}"
+  },
+  "staged": "tracked/visible.wit",
+  "removed": "tracked/removed.wit",
+  "wire": ["? untracked/ä.wit", "H tracked/removed.wit", "H tracked/visible.wit", "M tracked/visible.wit"],
+  "streamed": ["untracked/ä.wit", "tracked/visible.wit"],
+  "inventory": ["tracked/visible.wit","untracked/added.wit"]
+}

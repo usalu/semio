@@ -1,0 +1,12 @@
+{
+  "limit": 4,
+  "owners": {"a": ["a/src", "a/manifest"], "b": ["b/src", "b/manifest"], "c": ["c/src"]},
+  "streams": [
+    {"name": "no edit seals after one scan", "passes": [[]], "scans": 1, "sealed": "quiet"},
+    {"name": "edits no owner reads never cost a second scan", "passes": [["offload-reachable.json", ".gitignore"], ["x/y"]], "scans": 1, "sealed": "idle"},
+    {"name": "one owner edit is followed once, the next idle edit seals", "passes": [["a/src"], ["notes.md"]], "scans": 2, "sealed": "idle"},
+    {"name": "an edit stream every owner reads stops at the bound", "passes": [["a/src"], ["b/src"], ["c/src"], ["a/manifest"], ["b/manifest"], ["a/src"], ["a/src"]], "scans": 5, "sealed": "bound"},
+    {"name": "a long idle stream stays at one scan", "passes": [["z/1"], ["z/2"], ["z/3"], ["z/4"], ["z/5"], ["z/6"], ["z/7"], ["z/8"]], "scans": 1, "sealed": "idle"},
+    {"name": "a read edit then quiet seals clean", "passes": [["b/src"], []], "scans": 2, "sealed": "quiet"}
+  ]
+}

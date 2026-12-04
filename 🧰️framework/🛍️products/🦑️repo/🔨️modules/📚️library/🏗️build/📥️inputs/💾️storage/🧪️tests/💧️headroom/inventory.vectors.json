@@ -1,0 +1,20 @@
+[
+  {
+    "name": "stable",
+    "files": 130,
+    "deviceChanges": false,
+    "rootChanges": false
+  },
+  {
+    "name": "replaced-root",
+    "files": 130,
+    "deviceChanges": false,
+    "rootChanges": true
+  },
+  {
+    "name": "other-device",
+    "files": 5,
+    "deviceChanges": true,
+    "rootChanges": false
+  }
+]

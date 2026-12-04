@@ -1,0 +1,14 @@
+{
+  "watchdog": {"deadMilliseconds": 60, "goneBoundMilliseconds": 200, "exitDrainBoundMilliseconds": 50},
+  "scenarios": [
+    {"id": "a worker killed by SIGKILL mid-load without an exit event frees its slot and the queue proceeds", "maximum": 1, "roots": ["/leak/a", "/leak/b"], "handover": false, "started": 3},
+    {"id": "a worker killed mid-handover frees its slot and the queue is released to the next generation", "maximum": 1, "roots": ["/leak/a", "/leak/b"], "handover": true, "started": 1}
+  ],
+  "alone": {"hostMegabytes": 16384, "capMegabytes": 3480, "footprint": 4127, "roots": ["/leak/alone-a", "/leak/alone-b"]},
+  "messages": {
+    "pid": 4242,
+    "seconds": 7,
+    "en": "The slice worker (pid 4242) is gone without a word after 7 s (killed from outside or crashed): its slot is free again and its load is queued once more with everything it had measured.",
+    "de": "Der Slice-Worker (pid 4242) ist nach 7 s grußlos verschwunden (von außen beendet oder abgestürzt): sein Platz ist wieder frei und seine Last steht erneut an, mit allem, was sie gemessen hatte."
+  }
+}

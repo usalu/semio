@@ -1,0 +1,49 @@
+{
+  "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "origins": [
+    {"id": "snapshot-root", "receipt": "valid", "candidate": "snapshot", "origin": "live"},
+    {"id": "below-the-snapshot", "receipt": "valid", "candidate": "snapshot/a/b", "origin": "live"},
+    {"id": "sibling-with-the-same-prefix", "receipt": "valid", "candidate": "snapshot-other", "origin": null},
+    {"id": "the-original-itself", "receipt": "valid", "candidate": "live", "origin": null},
+    {"id": "another-snapshot", "receipt": "valid", "candidate": "other", "origin": null},
+    {"id": "digest-differs", "receipt": "foreign-digest", "candidate": "snapshot", "origin": null},
+    {"id": "no-marker", "receipt": "no-marker", "candidate": "snapshot", "origin": null},
+    {"id": "no-receipt-variable", "receipt": "no-receipt-variable", "candidate": "snapshot", "origin": null},
+    {"id": "receipt-file-missing", "receipt": "missing", "candidate": "snapshot", "origin": null},
+    {"id": "receipt-file-broken", "receipt": "broken", "candidate": "snapshot", "origin": null},
+    {"id": "receipt-without-roots", "receipt": "without-roots", "candidate": "snapshot", "origin": null}
+  ],
+  "ownership": [
+    {"id": "live-caller-live-workspace", "root": "live", "original": "live", "workspace": "live", "owned": "workspace"},
+    {"id": "live-caller-below-the-original", "root": "live", "original": "live", "workspace": "live/a", "owned": "workspace"},
+    {"id": "live-caller-foreign-workspace", "root": "live", "original": "live", "workspace": "other", "owned": null},
+    {"id": "live-caller-parent-of-the-original", "root": "live", "original": "live", "workspace": ".", "owned": null},
+    {"id": "snapshot-caller-original-workspace", "root": "snapshot", "original": "live", "workspace": "live", "owned": "workspace"},
+    {"id": "snapshot-caller-below-the-original", "root": "snapshot", "original": "live", "workspace": "live/a", "owned": "workspace"},
+    {"id": "snapshot-caller-own-snapshot", "root": "snapshot", "original": "live", "workspace": "snapshot", "owned": "original"},
+    {"id": "snapshot-caller-below-its-snapshot", "root": "snapshot", "original": "live", "workspace": "snapshot/a/b", "owned": "original"},
+    {"id": "snapshot-caller-sibling-with-the-same-prefix", "root": "snapshot", "original": "live", "workspace": "snapshot-other", "owned": null},
+    {"id": "snapshot-caller-another-snapshot", "root": "snapshot", "original": "live", "workspace": "other", "owned": null}
+  ],
+  "capabilities": [
+    {"id": "workspace-command-live", "value": {"workspaceRoot": "live"}, "original": "live"},
+    {"id": "workspace-command-in-a-snapshot", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "original": "live"},
+    {"id": "relative-original-is-refused", "value": {"workspaceRoot": "live", "originalRoot": "../live"}, "original": null},
+    {"id": "non-string-original-is-refused", "value": {"workspaceRoot": "live", "originalRoot": 7}, "original": null},
+    {"id": "foreign-key-is-refused", "value": {"workspaceRoot": "live", "snapshotRoot": "snapshot"}, "original": null}
+  ],
+  "checkout": [
+    {"id": "live-caller-own-root", "value": {"workspaceRoot": "live"}, "path": "live", "same": true},
+    {"id": "live-caller-foreign-checkout", "value": {"workspaceRoot": "live"}, "path": "other", "same": false},
+    {"id": "live-caller-unrelated-snapshot", "value": {"workspaceRoot": "live"}, "path": "snapshot", "same": false},
+    {"id": "live-caller-below-its-root", "value": {"workspaceRoot": "live"}, "path": "live/a", "same": false},
+    {"id": "live-caller-parent-of-its-root", "value": {"workspaceRoot": "live"}, "path": ".", "same": false},
+    {"id": "snapshot-caller-own-snapshot", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "snapshot", "same": true},
+    {"id": "snapshot-caller-original", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "live", "same": true},
+    {"id": "snapshot-caller-below-the-original", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "live/a", "same": false},
+    {"id": "snapshot-caller-below-its-snapshot", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "snapshot/a", "same": false},
+    {"id": "snapshot-caller-foreign-checkout", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "other", "same": false},
+    {"id": "snapshot-caller-sibling-snapshot-with-the-same-prefix", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": "snapshot-other", "same": false},
+    {"id": "snapshot-caller-parent-of-the-original", "value": {"workspaceRoot": "snapshot", "originalRoot": "live"}, "path": ".", "same": false}
+  ]
+}

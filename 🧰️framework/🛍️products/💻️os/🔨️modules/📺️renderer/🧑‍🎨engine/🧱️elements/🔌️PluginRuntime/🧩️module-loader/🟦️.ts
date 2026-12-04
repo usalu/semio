@@ -36,7 +36,11 @@ import { settleFailedInstanceOpen } from "@semio-tech/framework/actor/shard-clie
 import { type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
 import { OwnedUiInstance } from "@semio-tech/ui-contract/retained/instance";
 import { hopTrace } from "@semio-tech/framework-trace";
-import { continueOpeningTurns } from "@semio-tech/framework-actor/wire-turn/more-work-drive";
+import { shardTurnCarriesNothingV1 } from "@semio-tech/framework-actor/wire-turn/more-work-drive";
+import { hostContinuations } from "@semio-tech/framework/async/continuation";
+import { continueOpeningWithTimers } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts";
+import { createMountedActorTimerOwner } from "../🧵️turn-dispatch/actor-timers.ts";
+import { createRequestActorTimerOwner } from "../🧵️turn-dispatch/request-timers.ts";
 import { driveInboundRequest, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
 import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
 import {
@@ -51,7 +55,7 @@ import { notePluginLoadProgress, notePluginLoadProgressForInFlightV1, sharedDesc
 import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type PluginExtensionInvokeContext, type PluginWasmHandle } from "../🧷️handle-contract/🟦️.ts";
 import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
 import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
-import { getActivationRegistry, rememberInstanceForRecovery } from "../🛰️runtime-singletons/🟦️.ts";
+import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
 import { serializeCommandIngressForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
 import { effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { uiRefreshSurfaceEvents, pluginSurfaceRef } from "../🖼️surface-refresh/🟦️.ts";
@@ -96,12 +100,14 @@ function resolvePluginDescriptorAndRegistry(pluginId: string, moduleUrl: string,
 
 /** 🧬️ Phase 8 of {@link loadPluginModule}: the kernel `PluginWasmHandle` this module constructs — instance creation,
  * retirement, the `enqueue`/`outcomes` turn ABI and disposal. */
-function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, mediaImportSignals: ReadonlyMap<number, AbortSignal>): KernelPluginWasmHandle {
+function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, requestActors: ReturnType<typeof createRequestActor>, turns: ReturnType<typeof createTurnPump>, jobs: ReturnType<typeof createSpawnedJobDriver>, mediaImportSignals: ReadonlyMap<number, AbortSignal>): KernelPluginWasmHandle {
   const { pluginId, manifest, registry, shardClient, turnOutcomes, state, actorIdByInstance, appIdByInstance, closingInstances, openingInstances, retiringInstances, documentBindings, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance, uiReadsByInstance } = scope;
   const { requireActorId, releaseInstanceMaps } = instances;
   const { acceptUiPatches, retireInstanceLifecycle } = ui;
   const { retireRequestActor } = requestActors;
   const { runQueuedTurn } = turns;
+  const actorTimers = new Map<number, { actorId: string; dispose: () => void }>();
+  const disposeActorTimers = (instanceId: number, actorId: string): void => { const owner = actorTimers.get(instanceId); if (owner?.actorId === actorId) { actorTimers.delete(instanceId); owner.dispose(); } };
   const handle: KernelPluginWasmHandle = {
     manifest,
     createApp: (appId) => {
@@ -119,6 +125,11 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         requireOpening();
         state.eventSeq += 1;
         const lease = shardClient.captureInstanceLifecycle(actorId, instanceId);
+        const activation = lease.activation;
+        const live = () => { if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) return false; try { activation.assertActive(); return true; } catch { return false; } };
+        const timers = createMountedActorTimerOwner(actorId, hostContinuations, live, id => jobs.deliverTimer(instanceId, actorId, activation, id), error => turnOutcomes.push({ instanceId, error }));
+        const unregisterOpeningLoss = registerOpeningLoss(actorId, () => disposeActorTimers(instanceId, actorId));
+        actorTimers.set(instanceId, { actorId, dispose: () => { unregisterOpeningLoss(); timers.dispose(); } });
         lifecycleByInstance.set(instanceId, lease);
         registry.touch(actorId);
         const opened = await submitPluginLifecycleTurn(
@@ -126,10 +137,16 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
           { kind: "open", input: { appId, purpose: { tag: "ordinary" }, actor: currentPluginRuntimeActor, config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) } },
           "Interactive",
         );
-        const captureTurn = await continueOpeningTurns(opened.raw, () => {
-          requireOpening();
-          return lease.progress().kind === "opening" && !lease.pendingReceipt;
-        }, async () => (await submitPluginLifecycleTurn(lease, { kind: "poll" }, "Interactive")).raw);
+        const openingTurns = [opened.turn];
+        const remember = (turn: typeof opened.turn) => { openingTurns.push(turn); return turn; };
+        await continueOpeningWithTimers(opened.turn, {
+          opening: () => { requireOpening(); return lease.progress().kind === "opening" && !lease.pendingReceipt; },
+          moreWork: turn => wireTurnStatusTag(turn.status) === "more-work",
+          quiet: turn => shardTurnCarriesNothingV1({ ...turn.original, effects: turn.effects, ...(timers.pending() > 0 ? { nextWake: null } : {}) }),
+          poll: async () => remember((await submitPluginLifecycleTurn(lease, { kind: "poll" }, "Interactive")).turn),
+          pollTimer: async id => remember((await submitPluginLifecycleTurn(lease, { kind: "timer", id }, "Interactive")).turn),
+          timersPending: () => timers.pending() > 0, take: timers.queue.take, next: timers.queue.next,
+        });
         const captured = lease.pendingReceipt;
         const lifetime = lease.lifetime;
         if (!captured || captured.kind !== "captured" || !lifetime) throw new Error("plugin-ui.native-lifetime-required");
@@ -138,15 +155,17 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         uiOwnerByInstance.set(instanceId, owner);
         uiSurfaceByInstance.set(instanceId, new Map());
         uiIntakesByInstance.set(instanceId, new Set());
-        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => releaseInstanceMaps(instanceId, actorId) });
+        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); releaseInstanceMaps(instanceId, actorId); } });
+        unregisterOpeningLoss();
         requireOpening();
         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
-          await settlePluginTurn(actorId, coerceTurnResult(captureTurn), "Interactive", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, undefined, call);
+          for (const turn of openingTurns) jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, turn, "Interactive", new Set(), next => acceptUiPatches(instanceId, next), false, undefined, call));
           requireOpening();
           const acknowledged = await submitPluginLifecycleTurn(lease, { kind: "receipt-ack", receipt: captured }, "Interactive");
-          await settlePluginTurn(actorId, acknowledged.turn, "Interactive", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, undefined, call);
+          jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, acknowledged.turn, "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), false, undefined, call));
         });
         requireOpening();
+        await timers.mount();
         return instanceId;
       });
       openingInstances.set(instanceId, opening);
@@ -167,6 +186,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       const actorId = actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
+      disposeActorTimers(instanceId, actorId);
       const opening = openingInstances.get(instanceId);
       const retirement = documentBindings.get(instanceId)?.port.retire();
       const retiring = Promise.resolve().then(async () => {
@@ -378,6 +398,8 @@ function createInboundInvoke(scope: PluginHandleScope, instances: ReturnType<typ
   const { pluginId, shardClient, state } = scope;
   const { submitTurn } = instances;
   const { ensureRequestActor } = requestActors;
+  let binding: { actorId: string; owner: ReturnType<typeof createRequestActorTimerOwner>; dispose: () => void } | undefined;
+  const dispose = () => { binding?.dispose(); binding = undefined; };
   /** 📥️ The host half of the ABI's ONE inbound-call seam. `📜️.wit`'s `request-event` "replaces
    * `extension.invoke`, `artifact-compose`, the guest `io-run`/`io-sniff` exports … every 'someone
    * else calls INTO this actor' seam", answered by the `respond` effect — so a capability call is a
@@ -408,21 +430,46 @@ function createInboundInvoke(scope: PluginHandleScope, instances: ReturnType<typ
     }
     const actorId = await ensureRequestActor();
     const activation = shardClient.captureActorActivation(actorId);
+    if (!binding) {
+      const live = () => { try { activation.assertActive(); return !state.disposing; } catch { return false; } };
+      const owner = createRequestActorTimerOwner(actorId, live, run => serializeCommandIngressForActor(actorId, run), id => submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }));
+      const unregister = registerOpeningLoss(actorId, () => { owner.dispose(); binding = undefined; });
+      binding = { actorId, owner, dispose: () => { unregister(); owner.dispose(); } };
+    }
+    const owner = binding.owner;
     state.extensionRequestSeq += 1n;
     const req = state.extensionRequestSeq;
-    const answer = await serializeCommandIngressForActor(actorId, () =>
-      driveInboundRequest({
+    let started = false;
+    const operation = serializeCommandIngressForActor(actorId, async () => {
+      started = true;
+      owner.enter();
+      let admitted = false;
+      try { return await driveInboundRequest({
         req,
         capability,
         payload,
         originInstanceId: context?.originInstanceId ?? 0,
         signal: context?.signal,
         onProgress: context?.onProgress,
-        submit: (events) => {
+        timersPending: owner.pending,
+        nextTimer: owner.next,
+        submit: async (events) => {
           activation.assertActive();
-          return submitTurn(actorId, events, { activation });
+          const turn = await submitTurn(actorId, events, { activation });
+          if (events.some(event => event.kind === "request")) admitted = true;
+          return turn;
         },
-      }));
+      }); } finally { if (admitted) owner.retire(req); owner.leave(); }
+    });
+    let removeAbort = () => {};
+    const cancelled = context?.signal && new Promise<{ readonly status: "cancelled"; readonly turns: number }>(resolve => {
+      const abort = () => { if (!started) resolve({ status: "cancelled", turns: 0 }); };
+      context.signal!.addEventListener("abort", abort, { once: true });
+      removeAbort = () => context.signal!.removeEventListener("abort", abort);
+      if (context.signal!.aborted) abort();
+    });
+    let answer: Awaited<typeof operation>;
+    try { answer = await (cancelled ? Promise.race([operation, cancelled]) : operation); } finally { removeAbort(); }
     activation.assertActive();
     if (answer.status === "cancelled") throw refuse("extension.request-cancelled", `extension request ${req} to ${pluginId} was cancelled after ${answer.turns} turn(s)`);
     if (answer.status === "unanswered") throw refuse("extension.request-unanswered", `extension ${pluginId} did not answer ${capability} after ${answer.turns} turns`);
@@ -433,7 +480,7 @@ function createInboundInvoke(scope: PluginHandleScope, instances: ReturnType<typ
     if (answer.result.ok.byteLength > GUEST_HOST_ANSWER_CEILING_BYTES) throw refuse("extension.answer-too-large", `extension answer of ${answer.result.ok.byteLength} B exceeds the ${GUEST_HOST_ANSWER_CEILING_BYTES}-byte host-answer ceiling`);
     return answer.result.ok;
   };
-  return invoke;
+  return { invoke, dispose };
 }
 
 /** 🔗️ Phase 12 of {@link loadPluginModule}: binds an actor-owned document message port to one instance. */
@@ -522,10 +569,12 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const instances = createInstanceTable(scope);
   const ui = createRetainedUiIntake(scope, instances);
   const requestActors = createRequestActor(scope);
+  const inbound = createInboundInvoke(scope, instances, requestActors);
+  const ownedRequestActors = { ...requestActors, retireRequestActor: async () => { inbound.dispose(); await requestActors.retireRequestActor(); } };
   const jobs = createSpawnedJobDriver(scope, instances, ui, { drainTypedOperations: (instanceId) => turns.drainTypedOperations(instanceId) });
   const turns = createTurnPump(scope, instances, ui, jobs);
   const mediaImportSignals = new Map<number, AbortSignal>();
-  const handle = createKernelHandle(scope, instances, ui, requestActors, turns, mediaImportSignals);
+  const handle = createKernelHandle(scope, instances, ui, ownedRequestActors, turns, jobs, mediaImportSignals);
 
   const richHandle = await adaptPluginHandle(pluginId, { handle, release: handle.dispose }, instances.requireActorId);
   const importAppMedia = richHandle.importAppMedia;
@@ -544,7 +593,7 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
 
   const refreshUi = createRefreshUi(scope, instances, ui, jobs);
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
-  const invoke = createInboundInvoke(scope, instances, requestActors);
+  const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
 
   return { ...richHandle, importAppMedia: importMedia, openOriginalMediaIngress: turns.openOriginalMediaIngress, refreshUi, captureExtensionCompletion, invoke, bindDocumentPort, subscribeSpawnedJobProgress: jobs.subscribeSpawnedJobProgress,acquireOwnedUiSurface:ui.acquireOwnedUiSurface };

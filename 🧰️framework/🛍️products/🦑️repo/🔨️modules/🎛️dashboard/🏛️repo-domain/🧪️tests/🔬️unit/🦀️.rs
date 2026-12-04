@@ -7,7 +7,6 @@ fn repo_action_shared_vectors_validate_and_project_selected_values() {
     for vector in fixture["valid"].as_array().unwrap() {
         let action: RepoAction = serde_json::from_value(vector["action"].clone()).unwrap();
         assert!(action.validate().is_ok(), "{action:?}");
-        assert_eq!(serde_json::to_value(action.go_argv()).unwrap(), vector["argv"]);
         assert_eq!(action_key(&action), vector["key"].as_str().unwrap());
         assert_eq!(action.mutates(), vector["mutating"].as_bool().unwrap());
     }
@@ -87,26 +86,9 @@ fn repo_actions_run_in_process_against_the_domain_crates() {
 }
 
 #[test]
-fn repo_action_carries_its_go_argv() {
-    assert_eq!(RepoAction::GoalsTree.go_argv(), vec!["goal", "tree"]);
-    assert_eq!(RepoAction::TreeMonorepo.go_argv(), vec!["tree", "monorepo"]);
-    assert_eq!(RepoAction::Analyze { scope: "rust".into(), policy: None }.go_argv(), vec!["analyze", "rust"]);
-    assert_eq!(RepoAction::TicketShow { id: "26/09/06/X".into() }.go_argv(), vec!["ticket", "show", "26/09/06/X"]);
-    assert_eq!(RepoAction::TicketClose { id: "26/09/06/X".into() }.go_argv(), vec!["ticket", "close", "26/09/06/X", "--summary", DASHBOARD_CLOSE_SUMMARY, "--no-management"]);
-}
-
-#[test]
-fn the_go_binary_lives_in_the_marked_cache() {
-    let root = Path::new("/workspace");
-    assert!(go_binary_path(root).starts_with(root.join(REPO_BIN_CACHE_DIR)));
-}
-
-#[test]
 fn every_scenario_of_the_repo_domain_feature_is_proved_by_a_test() {
     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/🏛️repo-domain/🥒️.feature"), &[include_str!("🦀️.rs"), include_str!("../../../🎮️registry/🧪️tests/🔬️unit/🦀️.rs")], &[
         ("Repo actions run in process against the domain crates", &["repo_actions_run_in_process_against_the_domain_crates"]),
-        ("A repo action carries the argument list of the Go implementation", &["repo_action_carries_its_go_argv"]),
         ("Every action has a distinct key the registry grammar accepts", &["every_action_has_a_distinct_key_the_registry_grammar_accepts"]),
-        ("The Go binary lives in the marked cache", &["the_go_binary_lives_in_the_marked_cache"]),
     ]);
 }

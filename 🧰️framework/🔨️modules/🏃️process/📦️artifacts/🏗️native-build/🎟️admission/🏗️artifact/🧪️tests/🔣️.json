@@ -1,0 +1,28 @@
+[
+  {
+    "environment": {
+      "RUSTC": "custom-rustc",
+      "SEMIO_UNIT_CACHE_ROOT": "cache",
+      "SEMIO_UNIT_CACHE_WRAPPER": "wrapper",
+      "SEMIO_UNIT_CACHE_LANE": "lane",
+      "SEMIO_UNIT_CACHE_LANE_ROOT": "lane-root",
+      "SEMIO_UNIT_CACHE_FOCUS": "hub"
+    },
+    "expected": {
+      "RUSTC_WRAPPER": "wrapper",
+      "SEMIO_UNIT_CACHE_INNER": "[\"scheduler\",\"custom-rustc\"]",
+      "SEMIO_UNIT_CACHE_LANE": "lane",
+      "SEMIO_UNIT_CACHE_FOCUS": "hub",
+      "SEMIO_BUILD_BROKER": "broker",
+      "SEMIO_BUILD_PASS": "artifact"
+    }
+  },
+  {
+    "environment": {},
+    "expected": {
+      "RUSTC_WRAPPER": "scheduler",
+      "SEMIO_BUILD_BROKER": "broker",
+      "SEMIO_BUILD_PASS": "artifact"
+    }
+  }
+]

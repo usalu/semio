@@ -302,5 +302,10 @@
       "availableBytes": 1073741823,
       "due": true
     }
-  ]
+  ],
+  "retiredDrift": {
+    "maximumBytes": 4,
+    "initialBytes": 4,
+    "nextBytes": 1
+  }
 }

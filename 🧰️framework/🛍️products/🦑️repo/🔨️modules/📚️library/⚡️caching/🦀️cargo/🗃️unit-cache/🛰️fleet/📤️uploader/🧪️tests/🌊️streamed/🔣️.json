@@ -1,0 +1,9 @@
+{
+  "description": "Which blobs of a spooled unit the uploader may hold in memory: the dep-info (a template whose paths become tokens) and the compiler streams; every binary output is streamed from its file. `megabytes` is the size of each binary output; the bound is the most the uploader's array buffers may grow while it uploads the unit.",
+  "boundMegabytes": 8,
+  "cases": [
+    {"crate": "single", "outputs": [{"name": "libsingle.rlib", "kind": "binary", "megabytes": 48}, {"name": "single.d", "kind": "dep-info"}]},
+    {"crate": "split", "outputs": [{"name": "libsplit.rlib", "kind": "binary", "megabytes": 24}, {"name": "libsplit.rmeta", "kind": "binary", "megabytes": 16}, {"name": "split.d", "kind": "dep-info"}]},
+    {"crate": "tiny", "outputs": [{"name": "libtiny.rlib", "kind": "binary", "megabytes": 1}, {"name": "tiny.d", "kind": "dep-info"}]}
+  ]
+}

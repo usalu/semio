@@ -63,9 +63,9 @@ export async function removeRemoteCacheMetaV1(root:string,relative:string):Promi
  try{await unlink(remoteCacheMetaPathV1(root,relative));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
 
-/** 🚶️ Reads every sidecar below a root, keyed by the entry key; names that are not 64-hex-or-key sidecars and malformed documents are skipped, and sidecars whose entry is not in `present` are removed (a crash between the removal of an entry and its sidecar leaves exactly that); a sidecar of `known` (the rows this process holds) is reused without being read. */
-export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(relative:string):boolean}>,signal?:AbortSignal,width:number=64,known?:ReadonlyMap<string,RemoteCacheMetaV1>):Promise<Map<string,RemoteCacheMetaV1>>{
- const found=new Map<string,RemoteCacheMetaV1>(),base=join(root,REMOTE_CACHE_META_DIRECTORY_V1);
+/** 🚶️ Walks every sidecar below a root and hands each to `visit` as it is read, keyed by the entry key (nothing is collected); names that are not sidecars and malformed documents are skipped, and sidecars whose entry is not in `present` are removed (a crash between the removal of an entry and its sidecar leaves exactly that); a sidecar `fresh` names (one the caller holds already) is visited without being read, as `undefined`. */
+export async function walkRemoteCacheMetaV1(root:string,present:Readonly<{has(relative:string):boolean}>,visit:(relative:string,meta:RemoteCacheMetaV1|undefined)=>void,signal?:AbortSignal,width:number=64,fresh?:(relative:string)=>boolean):Promise<void>{
+ const base=join(root,REMOTE_CACHE_META_DIRECTORY_V1);
  const walk=async(directory:string,depth:number,prefix:readonly string[]):Promise<void>=>{
   signal?.throwIfAborted();let rows;try{rows=await readdir(directory,{withFileTypes:true});}catch{return;}
   const files:{relative:string;name:string}[]=[];
@@ -76,10 +76,17 @@ export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(re
   }
   for(let at=0;at<files.length;at+=width){if(at>0&&width<=16)await new Promise<void>(done=>{setImmediate(done);});await Promise.all(files.slice(at,at+width).map(async({relative,name})=>{
    if(!present.has(relative)){await unlink(join(directory,name)).catch(()=>undefined);return;}
-   const meta=known?.get(relative)??await readRemoteCacheMetaV1(root,relative);if(meta)found.set(relative,shareRemoteCacheMetaStringsV1(meta));
+   if(fresh?.(relative)===true){visit(relative,undefined);return;}
+   const meta=await readRemoteCacheMetaV1(root,relative);if(meta)visit(relative,meta);
   }));}
  };
- await walk(base,0,[]);return found;
+ await walk(base,0,[]);
+}
+
+/** 🗺️ Reads every sidecar below a root like {@link walkRemoteCacheMetaV1} into one map by entry key, each with the strings it shares with the others (what a collector from outside works on). */
+export async function scanRemoteCacheMetaV1(root:string,present:Readonly<{has(relative:string):boolean}>,signal?:AbortSignal,width:number=64):Promise<Map<string,RemoteCacheMetaV1>>{
+ const found=new Map<string,RemoteCacheMetaV1>();
+ await walkRemoteCacheMetaV1(root,present,(relative,meta)=>{if(meta)found.set(relative,shareRemoteCacheMetaStringsV1(meta));},signal,width);return found;
 }
 
 /** 📏️ Reads one addressed tree within the same byte ceiling as server validation. */

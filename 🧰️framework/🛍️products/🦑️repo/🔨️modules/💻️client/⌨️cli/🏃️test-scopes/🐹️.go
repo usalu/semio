@@ -71,19 +71,23 @@ func detectBundleLanguage(bundleRoot string) string {
 }
 
 // 🔗️resolveTestScopes converts entity IDs or URIs to testScope entries.
-func resolveTestScopes(ids []string) []testScope {
+func resolveTestScopes(ids []string) ([]testScope, error) {
 	if len(ids) == 0 {
-		return []testScope{{Kind: testScopeAll}}
+		return []testScope{{Kind: testScopeAll}}, nil
 	}
 	var scopes []testScope
 	for _, raw := range ids {
-		scopes = append(scopes, resolveTestScope(raw))
+		scope, err := resolveTestScope(raw)
+		if err != nil {
+			return nil, err
+		}
+		scopes = append(scopes, scope)
 	}
-	return scopes
+	return scopes, nil
 }
 
 // 🔷️resolveTestScope resolves a single entity ID or URI to a testScope.
-func resolveTestScope(raw string) testScope {
+func resolveTestScope(raw string) (testScope, error) {
 	normalized := strings.ReplaceAll(raw, "\uFE0E", "")
 	normalized = strings.ReplaceAll(normalized, "\uFE0F", "")
 	normalized = strings.TrimSpace(normalized)
@@ -94,7 +98,7 @@ func resolveTestScope(raw string) testScope {
 	}
 
 	if uri == "" {
-		return testScope{Kind: testScopeAll}
+		return testScope{}, fmt.Errorf("unknown test selector: %s", raw)
 	}
 
 	p := strings.TrimPrefix(uri, "repo://")
@@ -107,7 +111,7 @@ func resolveTestScope(raw string) testScope {
 			pkc := parts[0]
 			pName := PathFromUriPath(parts[1])
 			_ = pkc
-			return testScope{Kind: testScopeTechnology, BundleRoot: pName}
+			return testScope{Kind: testScopeTechnology, BundleRoot: pName}, nil
 		}
 		if len(parts) >= 3 && strings.HasPrefix(parts[2], "b/") {
 			bRest := strings.TrimPrefix(parts[2], "b/")
@@ -126,10 +130,10 @@ func resolveTestScope(raw string) testScope {
 					bundleRoot = bundle.Root
 				}
 				if len(bParts) == 2 {
-					return testScope{Kind: testScopeBundle, BundleRoot: bundleRoot, Language: detectBundleLanguage(bundleRoot)}
+					return testScope{Kind: testScopeBundle, BundleRoot: bundleRoot, Language: detectBundleLanguage(bundleRoot)}, nil
 				}
 
-				return resolveTestScopeFromBundleSubPath(bundleRoot, bParts[2])
+				return resolveTestScopeFromBundleSubPath(bundleRoot, bParts[2]), nil
 			}
 		}
 	}
@@ -143,12 +147,12 @@ func resolveTestScope(raw string) testScope {
 			lang = l.Name()
 		}
 		if len(fParts) == 1 {
-			return testScope{Kind: testScopeFile, FilePath: filePath, Language: lang}
+			return testScope{Kind: testScopeFile, FilePath: filePath, Language: lang}, nil
 		}
-		return resolveTestScopeFromFileSubPath(filePath, lang, fParts[1])
+		return resolveTestScopeFromFileSubPath(filePath, lang, fParts[1]), nil
 	}
 
-	return testScope{Kind: testScopeAll}
+	return testScope{}, fmt.Errorf("unknown test selector: %s", raw)
 }
 
 // 💿️findBundleByName holds the data fields for a findBundleByName record.

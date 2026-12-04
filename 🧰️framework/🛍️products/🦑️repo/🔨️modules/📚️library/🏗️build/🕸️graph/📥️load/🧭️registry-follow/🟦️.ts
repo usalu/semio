@@ -93,18 +93,20 @@ function registryRepairCauseV1(root:string,roots:readonly string[],fault:Error,f
   return Object.assign(new Error("["+reasons.join("; ")+repair+"] "+fault.message),{cause:fault});
 }
 
+/** 🧊️ A read bound to a held snapshot (`sourceRoot`) sees a frozen registry: it never follows or repairs (a repair would write the live registry and read it back as a move the cut cannot show), it refuses at once and names the live registry's view, so the next capture or the sync settles it. */
 /** 🧭️ Retries a refused native-owner lookup when the registry changed or reconciliation repaired the named roots, carrying the taken memo of the read from one attempt to the next. The first refusal of a read also adds every other ownerless crate of the tree (one sweep, additions only), and every restart spends the one round budget of the read, so peers adding crates by hand end it at the bound. */
-export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCarryV1)=>Promise<T>,options:{aborted?:()=>boolean;say?:(line:string)=>void}={}):Promise<T>{
-  const {readBuildOwnerRegistrySourceV1}=await import("../../📥️inference/🟨️.mjs"),carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1(),budget:{used:0}});
+export async function settleOwnerRegistryV1<T>(root:string,attempt:(carried:RegistryCarryV1)=>Promise<T>,options:{aborted?:()=>boolean;say?:(line:string)=>void;sourceRoot?:string}={}):Promise<T>{
+  const project=options.sourceRoot??root,{readBuildOwnerRegistrySourceV1}=await import("../../📥️inference/🟨️.mjs"),carried:RegistryCarryV1=Object.freeze({takenMemo:createReadTakenMemoV1(),budget:{used:0}});
   let swept=false;
   for(let round=0;;round++){
-    const before=readBuildOwnerRegistrySourceV1(root);
+    const before=readBuildOwnerRegistrySourceV1(project);
     try{return await attempt(carried);}
     catch(error){
       if(!(error instanceof ClosedOwnerRegistryInvalidationV1))throw error;
       const fault=error.fault,message=registryFaultTextV1(fault)??fault.message,pending=pendingOwnerRootsV1(message),vanished=vanishedOwnerRootsV1(message);
       const roots=[...new Set([...pending,...vanished])];
       if(roots.length===0||options.aborted?.())throw fault;
+      if(options.sourceRoot!==undefined)throw ownerRegistryRefusalV1({roots,rounds:round,moved:false,cause:registryRepairCauseV1(root,roots,fault,undefined)});
       const current=readBuildOwnerRegistrySourceV1(root,"current");
       let moved=current!==before,adopted=false,failure:unknown;
       let unresolved:readonly string[]=roots;

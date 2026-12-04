@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Sealed dependency stamp",
+  "description": "One O(1) proof that the installed dependencies still match their sources, sealed once after a complete verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "file", "storeFile", "verifyVariable", "manifestFile", "lockFile", "extraInputs", "generationDirectory", "receiptSuffix", "messages", "keyLines"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "protocol": { "const": "dependency-stamp/v1" },
+    "file": { "const": [".cache", "b", "c", "dependency-stamp.v1.json"], "description": "Checkout-local control stamp for dependency verification." },
+    "storeFile": { "const": [".cache", "b", "c", "dependency-store-stamp.v1.json"], "description": "Checkout-local control stamp for the funded dependency store." },
+    "verifyVariable": { "const": "SEMIO_DEPENDENCIES_VERIFY", "description": "The value `full` ignores the stamp and runs the complete verification." },
+    "manifestFile": { "type": "string" },
+    "lockFile": { "type": "string" },
+    "extraInputs": { "type": "array", "items": { "type": "string" } },
+    "generationDirectory": { "type": "array", "items": { "type": "string" } },
+    "receiptSuffix": { "type": "string" },
+    "keyLines": { "type": "array", "items": { "type": "string" }, "description": "The ordered line kinds of the key text; each line is its kind and its fields joined by TAB, the text joins the lines with LF plus a final LF, the key is the lowercase hex SHA-256 of its UTF-8 bytes." },
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stamped"],
+      "properties": { "stamped": { "type": "object", "additionalProperties": { "type": "string" }, "required": ["en", "de"] } }
+    }
+  }
+}

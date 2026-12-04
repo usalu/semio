@@ -13,8 +13,11 @@ import (
 	fs "io/fs"
 	os "os"
 	filepath "path/filepath"
+	sort "sort"
 	strings "strings"
 	sync "sync"
+	unicode "unicode"
+	utf16 "unicode/utf16"
 
 	model "github.com/usalu/semio/repo/model"
 	workspace "github.com/usalu/semio/repo/workspace"
@@ -51,215 +54,209 @@ func LoadTechnologies() []model.Technology {
 	return technologyCache
 }
 
-// ◽isTechnologyDir holds the data fields for a isTechnologyDir record.
-func isTechnologyDir(rootDir, name string) bool {
-	readmePath := filepath.Join(rootDir, name, "README.md")
-	content, err := workspace.ReadTextFile(readmePath)
-	if err != nil || !strings.HasPrefix(content, "---") {
-		return false
-	}
-	if strings.HasPrefix(name, ".") {
-		return false
-	}
-	if name == "node_modules" || name == "target" || name == "temp" {
-		return false
-	}
-	return true
+type technologyCandidate struct {
+	path   string
+	modern bool
+	marker technologyMarker
 }
 
-// ◻loadTechnologiesInternal holds the data fields for a loadTechnologiesInternal record.
-func loadTechnologiesInternal(rootDir string) []model.Technology {
-	var technologies []model.Technology
-	technologiesDir := rootDir
-	entries, err := os.ReadDir(technologiesDir)
-	if err != nil {
-		return nil
+type technologyMarker struct {
+	Name   string `yaml:"name"`
+	Kind   string `yaml:"kind"`
+	Emoji  string `yaml:"emoji"`
+	Bundle struct {
+		Emoji string `yaml:"emoji"`
+	} `yaml:"bundle"`
+}
+
+func declaredTechnologyKind(kind string) model.TechnologyKind {
+	switch strings.ToLower(kind) {
+	case "user":
+		return model.TechnologyKindUser
+	case "infrastructure":
+		return model.TechnologyKindInfrastructure
+	case "research":
+		return model.TechnologyKindResearch
+	default:
+		return ""
 	}
+}
 
-	for _, d := range entries {
-		if !d.IsDir() {
+func technologyFrontMatter(path string) (technologyMarker, bool) {
+	var marker technologyMarker
+	content, err := workspace.ReadTextFile(path)
+	if err != nil || !strings.HasPrefix(content, "---") {
+		return marker, false
+	}
+	end := strings.Index(content[3:], "---")
+	if end > 0 {
+		_ = yaml.Unmarshal([]byte(content[3:3+end]), &marker)
+	}
+	return marker, true
+}
+
+func visibleDirectories(root string) []string {
+	entries, _ := os.ReadDir(root)
+	var results []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() && !strings.HasPrefix(name, ".") && name != "node_modules" && name != "target" && name != "temp" {
+			results = append(results, name)
+		}
+	}
+	return results
+}
+
+func technologyGroups(root, parent string, candidates *[]technologyCandidate) {
+	for _, name := range visibleDirectories(filepath.Join(root, parent)) {
+		switch name {
+		case "🔨️modules", "🛍️products", "🔌️plugins":
+		default:
 			continue
 		}
-		name := d.Name()
-		if !isTechnologyDir(rootDir, name) {
+		group := filepath.Join(parent, name)
+		*candidates = append(*candidates, technologyCandidate{path: group, modern: true})
+		for _, child := range visibleDirectories(filepath.Join(root, group)) {
+			path := filepath.Join(group, child)
+			if len(utf16.Encode([]rune(filepath.Join(root, path)))) > 256 {
+				continue
+			}
+			*candidates = append(*candidates, technologyCandidate{path: path, modern: true})
+			technologyGroups(root, path, candidates)
+		}
+	}
+}
+
+type bundleCandidate struct {
+	path, name string
+	site       bool
+}
+
+func bundleRoots(root string, technology technologyCandidate) []bundleCandidate {
+	var bundles []bundleCandidate
+	for _, child := range visibleDirectories(filepath.Join(root, technology.path)) {
+		path := filepath.Join(technology.path, child)
+		switch {
+		case child == "sites" || technology.modern && (child == "🔨️modules" || child == "🗿️artifacts"):
+			for _, member := range visibleDirectories(filepath.Join(root, path)) {
+				bundles = append(bundles, bundleCandidate{filepath.Join(path, member), member, child == "sites"})
+			}
+		case technology.modern && (child == "📦️packages" || child == "🧪️tests" || child == "🧫️fixtures" || child == "🔮️oracles" || child == "🧬️schema"):
+			continue
+		default:
+			bundles = append(bundles, bundleCandidate{path, child, false})
+		}
+	}
+	return bundles
+}
+
+type bundleManifest struct {
+	SourceRoot string   `json:"sourceRoot"`
+	Tags       []string `json:"tags"`
+	Kind       string   `json:"bundleKind"`
+}
+
+func manifests(root string, bundle *model.Bundle) {
+	read := func(name string) (bundleManifest, bool) {
+		var manifest bundleManifest
+		text, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil {
+			return manifest, false
+		}
+		if json.Unmarshal(text, &manifest) != nil {
+			return bundleManifest{}, true
+		}
+		return manifest, true
+	}
+	plain, hasPlain := read("project.json")
+	named, hasNamed := read("📋️project.json")
+	local, _ := read("package.json")
+	selected := local
+	if hasPlain {
+		selected = plain
+	} else if hasNamed {
+		selected = named
+	}
+	bundle.SourceRoot, bundle.Tags = selected.SourceRoot, selected.Tags
+	if bundle.Kind != model.BundleKindSite {
+		for _, manifest := range []bundleManifest{local, plain, named} {
+			if kind := model.BundleKind(strings.ToLower(manifest.Kind)); kind.IsValid() {
+				bundle.Kind = kind
+				break
+			}
+		}
+	}
+}
+
+func loadTechnologiesInternal(root string) []model.Technology {
+	return loadTechnologyInventory(root, true)
+}
+
+// 🪪️ InventoryBundles reads bundle identities without walking their packages.
+func InventoryBundles(root string) []model.Bundle {
+	var bundles []model.Bundle
+	for _, technology := range loadTechnologyInventory(root, false) {
+		bundles = append(bundles, technology.Bundles...)
+	}
+	return bundles
+}
+
+func loadTechnologyInventory(root string, packages bool) []model.Technology {
+	var candidates []technologyCandidate
+	for _, name := range visibleDirectories(root) {
+		candidates = append(candidates, technologyCandidate{path: name})
+		technologyGroups(root, name, &candidates)
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		return filepath.ToSlash(candidates[i].path) < filepath.ToSlash(candidates[j].path)
+	})
+	roots := candidates[:0]
+	owners := make(map[string]bool)
+	for _, candidate := range candidates {
+		marker, found := technologyFrontMatter(filepath.Join(root, candidate.path, "README.md"))
+		if !found || candidate.modern && (marker.Name == "" || declaredTechnologyKind(marker.Kind) == "") {
 			continue
 		}
-
-		rawName := strings.TrimPrefix(name, "@")
-
-		technologyName := rawName
-		technologyKind := model.DeriveTechnologyKind(rawName)
-		readmePath := filepath.Join(rootDir, name, "README.md")
-		if content, err := workspace.ReadTextFile(readmePath); err == nil && strings.HasPrefix(content, "---") {
-			endIdx := strings.Index(content[3:], "---")
-			if endIdx > 0 {
-				fmContent := content[3 : 3+endIdx]
-				var fm struct {
-					Name string `yaml:"name"`
-					Kind string `yaml:"kind"`
-				}
-				if yaml.Unmarshal([]byte(fmContent), &fm) == nil {
-					if fm.Name != "" {
-						technologyName = fm.Name
-					}
-					if fm.Kind != "" {
-						switch strings.ToLower(fm.Kind) {
-						case "user":
-							technologyKind = model.TechnologyKindUser
-						case "infrastructure":
-							technologyKind = model.TechnologyKindInfrastructure
-						case "research":
-							technologyKind = model.TechnologyKindResearch
-						}
-					}
-				}
-			}
+		owners[candidate.path] = true
+		candidate.marker = marker
+		roots = append(roots, candidate)
+	}
+	var technologies []model.Technology
+	for _, candidate := range roots {
+		name := candidate.marker.Name
+		if name == "" {
+			name = strings.TrimPrefix(candidate.path, "@")
 		}
-
-		technology := model.Technology{
-			Name:    technologyName,
-			Root:    name,
-			Kind:    technologyKind,
-			Bundles: []model.Bundle{},
+		kind := declaredTechnologyKind(candidate.marker.Kind)
+		if kind == "" {
+			kind = model.DeriveTechnologyKind(strings.TrimPrefix(candidate.path, "@"))
 		}
-
-		// Read technology emoji from AGENTS.md frontmatter
-		agentsPath := filepath.Join(rootDir, name, "AGENTS.md")
-		if content, err := workspace.ReadTextFile(agentsPath); err == nil && strings.HasPrefix(content, "---") {
-			endIdx := strings.Index(content[3:], "---")
-			if endIdx > 0 {
-				fmContent := content[3 : 3+endIdx]
-				var agentsFm struct {
-					Emoji string `yaml:"emoji"`
-				}
-				if yaml.Unmarshal([]byte(fmContent), &agentsFm) == nil && agentsFm.Emoji != "" {
-					technology.Emoji = agentsFm.Emoji
-				}
-			}
-		}
-
-		technologyPath := filepath.Join(technologiesDir, name)
-		subEntries, _ := os.ReadDir(technologyPath)
-		for _, sub := range subEntries {
-			if !sub.IsDir() {
+		agents, _ := technologyFrontMatter(filepath.Join(root, candidate.path, "AGENTS.md"))
+		technology := model.Technology{Name: name, Root: filepath.ToSlash(candidate.path), Kind: kind, Emoji: agents.Emoji, Bundles: []model.Bundle{}}
+		for _, requested := range bundleRoots(root, candidate) {
+			if owners[requested.path] {
 				continue
 			}
-			if strings.HasPrefix(sub.Name(), ".") {
-				continue
-			}
-			if sub.Name() == "node_modules" {
-				continue
-			}
-			bunName := sub.Name()
-			if bunName == "sites" {
-				siteEntries, _ := os.ReadDir(filepath.Join(technologyPath, bunName))
-				for _, site := range siteEntries {
-					if !site.IsDir() {
-						continue
-					}
-					if strings.HasPrefix(site.Name(), ".") || site.Name() == "node_modules" {
-						continue
-					}
-					siteName := site.Name()
-					fullBundleName := technologyName + "/" + siteName
-					bundlePath := filepath.ToSlash(filepath.Join(name, bunName, siteName))
-					bundle := model.Bundle{
-						Name:           fullBundleName,
-						Root:           bundlePath,
-						TechnologyName: technologyName,
-						Kind:           model.BundleKindSite,
-					}
-					// Read site bundle emoji from AGENTS.md frontmatter
-					siteAgentsPath := filepath.Join(rootDir, bundlePath, "AGENTS.md")
-					if content, err := workspace.ReadTextFile(siteAgentsPath); err == nil && strings.HasPrefix(content, "---") {
-						endIdx := strings.Index(content[3:], "---")
-						if endIdx > 0 {
-							fmContent := content[3 : 3+endIdx]
-							var siteFm struct {
-								Bundle struct {
-									Emoji string `yaml:"emoji"`
-								} `yaml:"bundle"`
-							}
-							if yaml.Unmarshal([]byte(fmContent), &siteFm) == nil && siteFm.Bundle.Emoji != "" {
-								bundle.Emoji = siteFm.Bundle.Emoji
-							}
-						}
-					}
-					bundle.Packages = loadPackages(filepath.Join(rootDir, bundlePath))
-					configPath := filepath.Join(technologyPath, bunName, siteName, "project.json")
-					if !workspace.FileExists(configPath) {
-						configPath = filepath.Join(technologyPath, bunName, siteName, "package.json")
-					}
-					if workspace.FileExists(configPath) {
-						content, err := workspace.ReadTextFile(configPath)
-						if err == nil {
-							var meta struct {
-								SourceRoot string   `json:"sourceRoot"`
-								Tags       []string `json:"tags"`
-							}
-							if json.Unmarshal([]byte(content), &meta) == nil {
-								bundle.SourceRoot = meta.SourceRoot
-								bundle.Tags = meta.Tags
-							}
-						}
-					}
-					technology.Bundles = append(technology.Bundles, bundle.WithTechnology(technology))
-				}
-				continue
-			}
-			fullBundleName := technologyName + "/" + bunName
-
-			bundlePath := filepath.ToSlash(filepath.Join(name, bunName))
-			kind := model.DeriveBundleKind(fullBundleName, bundlePath)
-
-			bundle := model.Bundle{
-				Name:           fullBundleName,
-				Root:           bundlePath,
-				TechnologyName: technologyName,
-				Kind:           kind,
-			}
-
-			// Read bundle emoji from AGENTS.md frontmatter
-			bundleAgentsPath := filepath.Join(rootDir, bundlePath, "AGENTS.md")
-			if content, err := workspace.ReadTextFile(bundleAgentsPath); err == nil && strings.HasPrefix(content, "---") {
-				endIdx := strings.Index(content[3:], "---")
-				if endIdx > 0 {
-					fmContent := content[3 : 3+endIdx]
-					var bundleFm struct {
-						Bundle struct {
-							Emoji string `yaml:"emoji"`
-						} `yaml:"bundle"`
-					}
-					if yaml.Unmarshal([]byte(fmContent), &bundleFm) == nil && bundleFm.Bundle.Emoji != "" {
-						bundle.Emoji = bundleFm.Bundle.Emoji
-					}
+			name := requested.name
+			if candidate.modern {
+				if result := strings.TrimLeftFunc(name, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsNumber(c) }); result != "" {
+					name = result
 				}
 			}
-
-			bundle.Packages = loadPackages(filepath.Join(rootDir, bundlePath))
-
-			configPath := filepath.Join(technologyPath, bunName, "project.json")
-			if !workspace.FileExists(configPath) {
-				configPath = filepath.Join(technologyPath, bunName, "package.json")
+			absolute := filepath.Join(root, requested.path)
+			agents, _ := technologyFrontMatter(filepath.Join(absolute, "AGENTS.md"))
+			bundle := model.Bundle{Name: technology.Name + "/" + name, Root: filepath.ToSlash(requested.path), TechnologyName: technology.Name, Kind: model.BundleKindLibrary, Emoji: agents.Bundle.Emoji}
+			if packages {
+				bundle.Packages = loadPackages(absolute)
 			}
-			if workspace.FileExists(configPath) {
-				content, err := workspace.ReadTextFile(configPath)
-				if err == nil {
-					var meta struct {
-						SourceRoot string   `json:"sourceRoot"`
-						Tags       []string `json:"tags"`
-					}
-					if json.Unmarshal([]byte(content), &meta) == nil {
-						bundle.SourceRoot = meta.SourceRoot
-						bundle.Tags = meta.Tags
-					}
-				}
+			if requested.site {
+				bundle.Kind = model.BundleKindSite
 			}
+			manifests(absolute, &bundle)
 			technology.Bundles = append(technology.Bundles, bundle.WithTechnology(technology))
 		}
 		technologies = append(technologies, technology)
 	}
-
 	return technologies
 }
 

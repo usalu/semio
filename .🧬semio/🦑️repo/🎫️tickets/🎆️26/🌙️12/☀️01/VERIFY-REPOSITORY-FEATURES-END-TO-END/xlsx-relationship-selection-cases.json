@@ -1,0 +1,330 @@
+[
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "same",
+    "operation": {
+      "owner": "a",
+      "id": "r1",
+      "type": "urn:old",
+      "target": "old",
+      "external": false,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "modify",
+    "operation": {
+      "owner": "a",
+      "id": "r1",
+      "type": "urn:new",
+      "target": "old",
+      "external": true,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "insert",
+    "operation": {
+      "owner": "a",
+      "id": "new",
+      "type": "urn:ü",
+      "target": "π",
+      "external": false,
+      "index": 99
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "new_owner",
+    "operation": {
+      "owner": "m",
+      "id": "new",
+      "type": "urn:ü",
+      "target": "π",
+      "external": true,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "remove",
+    "operation": {
+      "owner": "a",
+      "id": "r1",
+      "type": null,
+      "target": null,
+      "external": false,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "last",
+    "operation": {
+      "owner": "z",
+      "id": "solo",
+      "type": null,
+      "target": null,
+      "external": false,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "missing_row",
+    "operation": {
+      "owner": "a",
+      "id": "absent",
+      "type": null,
+      "target": null,
+      "external": false,
+      "index": null
+    }
+  },
+  {
+    "owners": [
+      {
+        "owner": "a",
+        "rows": [
+          {
+            "id": "r1",
+            "type": "urn:old",
+            "target": "old",
+            "external": false
+          },
+          {
+            "id": "r2",
+            "type": "urn:two",
+            "target": "b",
+            "external": true
+          }
+        ]
+      },
+      {
+        "owner": "z",
+        "rows": [
+          {
+            "id": "solo",
+            "type": "urn:x",
+            "target": "x",
+            "external": false
+          }
+        ]
+      }
+    ],
+    "name": "missing_owner",
+    "operation": {
+      "owner": "m",
+      "id": "absent",
+      "type": null,
+      "target": null,
+      "external": false,
+      "index": null
+    }
+  }
+]

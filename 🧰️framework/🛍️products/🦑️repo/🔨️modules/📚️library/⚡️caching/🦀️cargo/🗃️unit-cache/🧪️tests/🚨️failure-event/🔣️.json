@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "id": "compile-error",
+      "exit": 23,
+      "threads": "1"
+    },
+    {
+      "id": "explicit-refusal",
+      "exit": 17,
+      "threads": "2"
+    },
+    {
+      "id": "terminated",
+      "exit": 143,
+      "threads": "1",
+      "signal": "SIGTERM"
+    },
+    {
+      "id": "stalled-retry",
+      "exit": 23,
+      "threads": "2",
+      "stallFirst": true
+    }
+  ]
+}

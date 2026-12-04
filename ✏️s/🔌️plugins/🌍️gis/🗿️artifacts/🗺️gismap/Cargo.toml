@@ -134,8 +134,8 @@ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/�
 [workspace.dependencies.semio-s-artifact-stdio-svg]
 path = "../../../🗄️stdio/🗿️artifacts/🎨️svg/📦️packages/🦀️rust"
 
-[workspace.dependencies.semio-s-artifact-stdio-txt]
-path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/📦️packages/🦀️rust"
+[workspace.dependencies.semio-s-artifact-stdio-txt-schema]
+path = "../../../🗄️stdio/🗿️artifacts/🔤️txt/🏅️standards/🔖️utf-8/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust"
 
 [workspace.dependencies.serde]
 version = "1.0.228"

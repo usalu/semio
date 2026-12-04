@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent model of the typecheck baseline rules (standard library only): reads `{"cases":[...],"normalize":[...],"declarations":[...]}` on stdin and prints the verdict of every error row, the normalized message of every normalize case and whether the declarations changed for every declarations case."""
+"""🐍️ Independent model of the typecheck baseline rules (standard library only): reads `{"cases":[...],"normalize":[...]}` on stdin and prints the verdict of every error row and the normalized message of every normalize case."""
 import json
 import re
 import sys
@@ -29,11 +29,7 @@ def classify(case):
     out = []
     for row in case["rows"]:
         file = row["file"]
-        if file in case["touched"]:
-            out.append("touched")
-        elif file in case["affected"]:
-            out.append("declarations")
-        elif file not in left:
+        if file not in left:
             out.append("unknown")
         else:
             k = key(file, row["code"], row["message"], [])
@@ -45,26 +41,22 @@ def classify(case):
     return out
 
 
-def signature(text):
-    lines = []
-    for line in text.split("\n"):
-        if re.match(r"^export\b", line):
-            lines.append(re.sub(r"\s*\{$", "", " ".join(line.split())).strip())
-    return set(lines)
-
-
-def changed(before, after):
-    if before is None:
-        return False
-    if after is None:
-        return True
-    kept = signature(after)
-    return any(line not in kept for line in signature(before))
+def measure(case):
+    out, unkeyed = [], 0
+    for row in case["files"]:
+        if row["cached"]:
+            continue
+        if not row["keyed"]:
+            if not row["exists"] or unkeyed >= case["limit"]:
+                continue
+            unkeyed += 1
+        out.append(row["file"])
+    return out
 
 
 document = json.load(sys.stdin)
 print(json.dumps({
     "cases": [classify(c) for c in document["cases"]],
+    "measure": [measure(c) for c in document["measure"]],
     "normalize": [normalize(c["message"], c["roots"]) for c in document["normalize"]],
-    "declarations": [changed(c["before"], c["after"]) for c in document["declarations"]],
 }, ensure_ascii=False))

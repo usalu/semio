@@ -100,8 +100,18 @@ test("nothing is removed while a leaf's references are unproven or a group write
  const{root}=closureImage();
  expect(await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:closureRead(true)},control())).toMatchObject({unvouched:1,removed:0});
  expect(await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:closureRead()},control(),{maximumPending:1})).toMatchObject({unvouched:1,removed:0});
- expect(await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>undefined,read:closureRead()},control(),{attempts:2})).toMatchObject({busy:2,removed:0});
+ let selected=0,released=0;
+ const stalled=await scan.supersedeBuildGraphClosuresV1(root,{lease:async kind=>{
+  if(kind==="selection"){selected++;return undefined;}
+  return{release(){released++;}};
+ },read:closureRead()},control());
+ expect(stalled).toMatchObject({busy:1,removed:0});
+ expect([selected,released]).toEqual([1,1]);
  expect(closureNames(root).length).toBe(6);
+ const expected=independentSurvivors(root,1);
+ const resumed=await scan.supersedeBuildGraphClosuresV1(root,{lease:async()=>({release(){}}),read:closureRead()},control());
+ expect(resumed).toMatchObject({busy:0,removed:2});
+ expect(closureNames(root)).toEqual(expected);
 });
 
 test("an inventory a writer starts naming while the sweep takes the group leases survives",async()=>{
@@ -219,13 +229,19 @@ test("indexing vouches for an observation block by its own bytes without asking 
  expect(readFileSync(join(root,"inference","selections",hex("1"),"members.jsonl"),"utf8")).toContain("np/ob/"+hex("7")+".br");
 });
 
-test("groups that share a writer namespace take one lease, and a busy namespace is waited for on its own",async()=>{
+test("groups that share a writer namespace take one lease and a busy namespace defers the sweep",async()=>{
  const{root}=closureImage();mkdirSync(join(root,"generations"),{recursive:true});
- const held=new Set<string>(),busyOnce=new Set(["selection\0"+hex("1")]),queued:string[]=[];
- const lease=async(kind:string,identity:string)=>{const key=kind+"\0"+identity;if(held.has(key)||busyOnce.has(key))return undefined;held.add(key);return{release(){held.delete(key);}};};
- const queue=async(kind:string,identity:string)=>{const key=kind+"\0"+identity;queued.push(key);busyOnce.delete(key);return lease(kind,identity);};
- const report=await scan.supersedeBuildGraphClosuresV1(root,{lease:lease as never,queue:queue as never,read:closureRead()},control(),{graceMilliseconds:3600000});
- expect(report).toMatchObject({busy:1,removed:2,unvouched:0});expect(queued).toEqual(["selection\0"+hex("1")]);expect(held.size).toBe(0);
+ const held=new Set<string>(),busySelection="selection\0"+hex("1");
+ let busy=true;
+ const lease=async(kind:string,identity:string)=>{
+  const key=kind+"\0"+identity;
+  if(held.has(key)||busy&&key===busySelection)return undefined;
+  held.add(key);return{release(){held.delete(key);}};
+ };
+ const run=()=>scan.supersedeBuildGraphClosuresV1(root,{lease,read:closureRead()},control(),{graceMilliseconds:3600000});
+ expect(await run()).toMatchObject({busy:1,removed:0,unvouched:0});expect(held.size).toBe(0);
+ busy=false;
+ expect(await run()).toMatchObject({busy:0,removed:2,unvouched:0});expect(held.size).toBe(0);
 });
 
 

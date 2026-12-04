@@ -1,0 +1,8 @@
+{
+  "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "command": {"kind": "native-owner-command", "manifest": "Cargo.toml", "workingDirectory": ".", "program": "repo", "arguments": ["typegen"]},
+  "rows": [
+    {"id": "issued-in-a-command-snapshot", "root": "snapshot", "receipt": true, "originalRoot": "live", "same": {"live": true, "snapshot": true, "other": false, "live/a": false, "snapshot/a": false}},
+    {"id": "issued-live", "root": "live", "receipt": false, "originalRoot": null, "same": {"live": true, "snapshot": false, "other": false, "live/a": false}}
+  ]
+}

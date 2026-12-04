@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"format sharing clears","platform":"win32","file":"format","spikes":["EBUSY","EPERM"],"interruption":null,"settle":true,"attempts":3},
+    {"name":"grant sharing clears","platform":"win32","file":"grant","spikes":["EACCES"],"interruption":null,"settle":true,"attempts":2},
+    {"name":"sharing stays beyond bound","platform":"win32","file":"grant","spikes":["EBUSY","EBUSY","EBUSY","EBUSY","EBUSY","EBUSY"],"interruption":null,"settle":false,"attempts":6},
+    {"name":"cancellation during contention","platform":"win32","file":"grant","spikes":["EBUSY","EBUSY"],"interruption":"cancel","settle":false,"attempts":1},
+    {"name":"ownership changes during contention","platform":"win32","file":"grant","spikes":["EBUSY","EBUSY"],"interruption":"custody","settle":false,"attempts":1},
+    {"name":"Linux permissions are immediate","platform":"linux","file":"grant","spikes":["EACCES"],"interruption":null,"settle":false,"attempts":1},
+    {"name":"Windows missing file is immediate","platform":"win32","file":"grant","spikes":["ENOENT"],"interruption":null,"settle":false,"attempts":1}
+  ]
+}

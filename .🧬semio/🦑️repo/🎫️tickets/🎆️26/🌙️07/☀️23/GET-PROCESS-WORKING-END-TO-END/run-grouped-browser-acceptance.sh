@@ -3,7 +3,7 @@
 set -u
 T=${0:A:h}
 G="$T/🗑️generated"
-B=${BUN_BINARY:-bun}
+B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
 cd "$T" || exit 1
 mkdir -p "$G" || exit 1
 
@@ -26,6 +26,10 @@ if [[ ${1:-} == --inner ]]; then
     check_publications || exit 1
     exit $fail
   fi
+  if [[ -f "$G/$V-viewer-report.json" ]] && grep -Fq 'plugin.internal.prior-outcome' "$G/$V-viewer-report.json"; then
+    TAG="$V-viewer-close-diagnostic" SCENARIO=process-actions-viewer-close-diagnostic.json PRELOAD_FILE=actions-preload.js LIGHT=1 BIDI_PORT=9547 BROWSER_MEMORY="$minimum" SEMIO_SCHEDULER_DIRECTORY="$G/$V-viewer-close-diagnostic-scheduler" ./run-forest-render.sh > "$G/$V-viewer-close-diagnostic-supervisor.txt" 2>&1 || true
+    check_publications || exit 1
+  fi
   python3 "$T/browser-serial-batch.py" "$V" heavy || fail=1
   check_publications || exit 1
   setopt NULL_GLOB
@@ -37,15 +41,31 @@ if [[ ${1:-} == --inner ]]; then
     SEMIO_SCHEDULER_DIRECTORY="$G/$V-chain-$round-scheduler" V="$V-chain-$round" WU_BUN="$B" BROWSER_MEMORY=2600 BIDI_PORT=9579 ./run-wu-chain.sh > "$G/$V-chain-$round.log" 2>&1 || fail=1
     check_publications || exit 1
   done
-  python3 "$T/composite-browser-oracle.py" "$V" --process "${EXPECTED_PROCESS_IDENTITY/ /:}" --robotic "${EXPECTED_ROBOTIC_IDENTITY/ /:}" --world-chain "1=$V-chain-1" --world-chain "2=$V-chain-2" --world-chain "3=$V-chain-3" > "$G/$V-composite.json" || fail=1
+  history_reference_args=()
+  [[ ${PROCESS_BROWSER_HISTORY_REFERENCE:-0} == 1 ]] && history_reference_args=(--require-history-reference)
+  [[ -n ${PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO:-} ]] && history_reference_args+=(--require-history-capability "$PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO")
+  python3 "$T/composite-browser-oracle.py" "$V" "${history_reference_args[@]}" --process "${EXPECTED_PROCESS_IDENTITY/ /:}" --robotic "${EXPECTED_ROBOTIC_IDENTITY/ /:}" --world-chain "1=$V-chain-1" --world-chain "2=$V-chain-2" --world-chain "3=$V-chain-3" --fixture-receipt "$BROWSER_FIXTURE_DIRECTORY/receipt.json" > "$G/$V-composite.json" || fail=1
   check_publications || exit 1
   exit $fail
 fi
 
+preflight_only=0
+history_capability=0
+for flag in "$@"; do
+  case "$flag" in
+    --preflight-only) preflight_only=1 ;;
+    --history-reference) export PROCESS_BROWSER_HISTORY_REFERENCE=1 ;;
+    --history-capability) history_capability=1 ;;
+    *) print -ru2 'Expected --preflight-only, --history-reference, or --history-capability'; exit 2 ;;
+  esac
+done
 V=${V:-grouped-$(date +%Y%m%d%H%M%S)-$$}
 [[ "$V" =~ '^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$' ]] || { print -ru2 'Invalid V'; exit 2; }
-[[ ${EXPECTED_PROCESS_IDENTITY:-} =~ '^[0-9a-f]{64} [0-9a-f]{64}$' && ${EXPECTED_ROBOTIC_IDENTITY:-} =~ '^[0-9a-f]{64} [0-9a-f]{64}$' ]] || { print -ru2 'Expected Process and Robotic identities required'; exit 2; }
-export V EXPECTED_PROCESS_IDENTITY EXPECTED_ROBOTIC_IDENTITY BUN_BINARY SEMIO_LANGUAGE=en
+if (( ! preflight_only )); then
+  [[ ${EXPECTED_PROCESS_IDENTITY:-} =~ '^[0-9a-f]{64} [0-9a-f]{64}$' && ${EXPECTED_ROBOTIC_IDENTITY:-} =~ '^[0-9a-f]{64} [0-9a-f]{64}$' ]] || { print -ru2 'Expected Process and Robotic identities required'; exit 2; }
+  export EXPECTED_PROCESS_IDENTITY EXPECTED_ROBOTIC_IDENTITY
+fi
+export V BUN_BINARY="$B" SEMIO_LANGUAGE=en
 setopt NULL_GLOB
 existing=("$G/$V".* "$G/$V"-*)
 (( ${#existing} == 0 )) || { print -ru2 'V already has outputs'; exit 2; }
@@ -68,6 +88,25 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+phase=preflight
+if (( history_capability )); then
+  mkdir "$G/$V-scenario-inputs" || exit 1
+  export PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO="🗑️generated/$V-scenario-inputs/history-capability.json"
+  repo tools exec --light node -- "$T/prepare-history-capability-case.mjs" "$T/$PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO" || exit 1
+fi
+scenario_files=$(python3 "$T/browser-serial-batch.py" --scenario-files) || exit 1
+scenario_inputs=("${(@f)scenario_files}" process-actions-wu.json process-actions-viewer-close-diagnostic.json)
+export BROWSER_FIXTURE_DIRECTORY="$G/$V-fixtures"
+fixture_source="$G/$V-fixture-inputs"
+repo tools exec --light python3 -- "$T/validate-process-inventory.py" > "$G/$V-preflight.log" 2>&1 || exit 1
+repo tools exec --light node -- "$T/test-process-machine-matrix.mjs" >> "$G/$V-preflight.log" 2>&1 || exit 1
+repo tools exec --light python3 -- "$T/prepare-process-browser-fixtures.py" "$fixture_source" >> "$G/$V-preflight.log" 2>&1 || exit 1
+repo tools exec --light node -- "$T/validate-process-scenarios.mjs" "--stage=$BROWSER_FIXTURE_DIRECTORY" "--fixture-source=$fixture_source" "${scenario_inputs[@]}" >> "$G/$V-preflight.log" 2>&1 || exit 1
+if (( preflight_only )); then
+  phase=preflight-complete
+  exit 0
+fi
+phase=preview
 provided_preview=${BROWSER_PREVIEW_PID:-}
 if [[ -n "$provided_preview" ]]; then
   if [[ ! "$provided_preview" =~ '^[1-9][0-9]*$' || $(ps -p "$provided_preview" -ww -o args=) != *serve-6022.sh* ]]; then

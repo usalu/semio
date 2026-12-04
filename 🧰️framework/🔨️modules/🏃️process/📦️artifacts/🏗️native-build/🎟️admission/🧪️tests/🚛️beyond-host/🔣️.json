@@ -5,16 +5,18 @@
   "classHostMegabytes": 16384,
   "finalMegabytes": 4096,
   "cases": [
-    {"name": "the cad final on a 16 GB worker", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true},
-    {"name": "the cad final on the 32 GB coordinator", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 32768, "beyond": false},
-    {"name": "the puzzle final on a 16 GB worker", "crate": "semio_hub_puzzle_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true},
-    {"name": "the puzzle final on an 8 GB machine", "crate": "semio_hub_puzzle_component", "target": "wasm32-wasip2", "learned": null, "host": 8192, "beyond": true},
-    {"name": "a carved unit below the ceiling stays", "crate": "semio_hub_flow", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": false},
-    {"name": "an unlisted unit never measured stays", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": false},
-    {"name": "an unlisted unit learned above the ceiling goes", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 4097, "host": 16384, "beyond": true},
-    {"name": "an unlisted unit learned at the ceiling stays", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 4096, "host": 16384, "beyond": false},
-    {"name": "the same crate on another target is not the carved unit", "crate": "semio_hub_cad_component", "target": "host", "learned": null, "host": 16384, "beyond": false},
-    {"name": "a machine just above the class host carries it", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16385, "beyond": false},
-    {"name": "an unlisted unit learned above the final budget belongs to a bigger machine", "crate": "unknown_crate", "target": "wasm32-unknown-unknown", "learned": 5000, "host": 16384, "beyond": true}
+    {"name": "the cad final on a 16 GB worker", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "the cad final on the 32 GB coordinator", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 32768, "beyond": false, "kind": null},
+    {"name": "the puzzle final on a 16 GB worker", "crate": "semio_hub_puzzle_component", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "the puzzle final on an 8 GB machine", "crate": "semio_hub_puzzle_component", "target": "wasm32-wasip2", "learned": null, "host": 8192, "beyond": true, "kind": "budget"},
+    {"name": "a carved unit below the ceiling stays", "crate": "semio_hub_flow", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": false, "kind": null},
+    {"name": "an unlisted unit never measured stays", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": null, "host": 16384, "beyond": false, "kind": null},
+    {"name": "an unlisted unit learned above the ceiling goes", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 4097, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "an unlisted unit learned at the ceiling stays", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 4096, "host": 16384, "beyond": false, "kind": null},
+    {"name": "the same crate on another target is not the carved unit", "crate": "semio_hub_cad_component", "target": "host", "learned": null, "host": 16384, "beyond": false, "kind": null},
+    {"name": "a machine just above the class host carries it", "crate": "semio_hub_cad_component", "target": "wasm32-wasip2", "learned": null, "host": 16385, "beyond": false, "kind": null},
+    {"name": "an unlisted unit learned above the final budget belongs to a bigger machine", "crate": "unknown_crate", "target": "wasm32-unknown-unknown", "learned": 5000, "host": 16384, "beyond": true, "kind": "budget"},
+    {"name": "a unit above what the machine can ever hold is larger than the machine, not merely over its budget", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 9000, "host": 16384, "holdable": 8000, "beyond": true, "kind": "larger"},
+    {"name": "a unit below what the machine can hold keeps the budget kind", "crate": "unknown_crate", "target": "wasm32-wasip2", "learned": 6144, "host": 16384, "holdable": 8000, "beyond": true, "kind": "budget"}
   ]
 }

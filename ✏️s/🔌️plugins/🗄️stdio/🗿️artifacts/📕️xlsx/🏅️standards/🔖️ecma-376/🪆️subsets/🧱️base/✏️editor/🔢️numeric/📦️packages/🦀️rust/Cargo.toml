@@ -1,0 +1,16 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-numeric"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🔢 Incremental numeric formula lexer and parser."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

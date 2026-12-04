@@ -1,16 +1,12 @@
 //! 🧬️ XlsxMutation — document mutation dispatch. Every variant's `diff()` is handcrafted (never
 //! apply-and-capture) and every variant's `inverse()` is handcrafted, key/index-aware.
 
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxDiff;
-use semio_s_artifact_stdio_zip::opc::diff::{OpcContentTypeEntriesDelta, OpcContentTypePatch, OpcContentTypeRow, OpcContentTypesDiff, OpcDiff};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema as xlsx_model;
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences as xlsx_inferences;
+use xlsx_model::{diff::XlsxDiff, snapshot::{XlsxCellValue, XlsxSheet, XlsxSnapshot}};
 
 #[cfg(any(test, feature = "testkit"))]
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
-#[cfg(any(test, feature = "testkit"))]
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxWorkbook;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
+use xlsx_model::snapshot::{XlsxCell, XlsxWorkbook};
 use protocol::{ColdMutation, Mutation};
 use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 #[cfg(any(test, feature = "testkit"))]
@@ -19,12 +15,46 @@ use semio_s_artifact_stdio_zip::opc::OpcRelationship;
 use semio_s_artifact_stdio_zip::opc::OpcTargetMode;
 
 //#region 🔖️Mutations
+#[path = "➕️insert-cell/🦀️.rs"]
+pub mod insert_cell;
+#[path = "✍️set-cell/🦀️.rs"]
+pub mod set_cell;
+#[path = "🧽️remove-cell/🦀️.rs"]
+pub mod remove_cell;
+#[path = "🔁️restore-shared-formula/🦀️.rs"]
+pub mod restore_shared_formula;
 #[path = "🧭️canonical-edit/🦀️.rs"]
 mod canonical_edit;
-#[path = "🧭️edit-rules/🦀️.rs"]
-pub mod edit_rules;
-#[path = "🔗opc-layer/🦀️.rs"]
-pub mod opc_layer;
+pub mod opc_layer {
+    //! 🔗️ The XLSX OPC mutation helpers.
+
+    use super::*;
+    pub use semio_s_artifact_stdio_xlsx_base_opc_diff::{content_type_write_diff, relationship_write_diff, with_package};
+    pub(crate) use semio_s_artifact_stdio_xlsx_base_opc_diff::{content_type_at, content_type_removal_diff, outcome, relationship_at, relationship_removal_diff};
+
+    /// 🧪️ The package of `snapshot` with an external root relationship `rIdDemoExternal` and an unused extension default `zzdemo` added: the entries the demo cases remove.
+    #[cfg(any(test, feature = "testkit"))]
+    // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+    pub fn with_demo_entries(mut snapshot: XlsxSnapshot) -> XlsxSnapshot {
+        let external = OpcRelationship { id: "rIdDemoExternal".into(), rel_type: "http://example.invalid/relationships/demo".into(), target: "https://example.invalid/demo".into(), target_mode: OpcTargetMode::External };
+        let owned: Vec<OpcRelationship> = snapshot.opc.relationships.relationships("").into_iter().flatten().cloned().chain(std::iter::once(external)).collect();
+        snapshot.opc.relationships.replace_owner(String::new(), owned);
+        snapshot.opc.content_types.defaults.push(("zzdemo".into(), "application/x-semio-demo".into()));
+        snapshot
+    }
+
+    /// 🧪️ One representative case per OPC-layer kind, in declaration order, valid on a fixture carrying [`with_demo_entries`].
+    #[cfg(any(test, feature = "testkit"))]
+    // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+    pub fn demo_cases() -> Vec<XlsxMutation> {
+        vec![
+            XlsxMutation::SetRelationship(set_relationship::SetRelationship { owner: String::new(), id: "rIdDemoAdded".into(), rel_type: "http://example.invalid/relationships/added".into(), target: "https://example.invalid/added".into(), external: true, index: Some(0) }),
+            XlsxMutation::RemoveRelationship(remove_relationship::RemoveRelationship { owner: String::new(), id: "rIdDemoExternal".into() }),
+            XlsxMutation::SetContentType(set_content_type::SetContentType { is_override: false, name: "zzadded".into(), content_type: "application/x-semio-demo".into(), index: Some(0) }),
+            XlsxMutation::RemoveContentType(remove_content_type::RemoveContentType { is_override: false, name: "zzdemo".into() }),
+        ]
+    }
+}
 #[path = "📎set-relationship/🦀️.rs"]
 pub mod set_relationship;
 #[path = "🧷remove-relationship/🦀️.rs"]
@@ -35,12 +65,14 @@ pub mod set_content_type;
 pub mod remove_content_type;
 use canonical_edit::XlsxPlan;
 pub mod cell_address {
-    pub use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::array_groups;
-    pub use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{addressed_cell_mut, resolve_xlsx_cell_address, resolve_xlsx_cell_vacancy_address, resolve_xlsx_worksheet_address, validate_cell_edit_worksheet_location, xlsx_cell_address, xlsx_cell_address_at_path, xlsx_cell_target_revision, xlsx_cell_vacancy_address, xlsx_worksheet_address, ResolvedXlsxCellAddress, ResolvedXlsxWorksheetAddress, XlsxCellAddress, XlsxCellPlacement, XlsxCellVacancyAddress, XlsxWorksheetAddress, XlsxWorksheetAuthority, WorksheetAddressCursor, WorksheetAddressStatus, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
-    pub(crate) use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{addressed_cell_scope, addressed_worksheet_scope, cell_address_in, cell_address_in_view, scoped_node_at_path, worksheet_address_in, worksheet_address_in_view};
+    use super::xlsx_inferences;
+    pub use xlsx_inferences::cell_address::array_groups;
+    pub use xlsx_inferences::cell_address::{addressed_cell_mut, resolve_xlsx_cell_address, resolve_xlsx_cell_vacancy_address, resolve_xlsx_worksheet_address, validate_cell_edit_worksheet_location, xlsx_cell_address, xlsx_cell_address_at_path, xlsx_cell_target_revision, xlsx_cell_vacancy_address, xlsx_worksheet_address, ResolvedXlsxCellAddress, ResolvedXlsxWorksheetAddress, XlsxCellAddress, XlsxCellPlacement, XlsxCellVacancyAddress, XlsxWorksheetAddress, XlsxWorksheetAuthority, WorkbookRelationshipCursor, WorksheetRelationshipCursor, WorksheetPartCursor, WorksheetAttributeCursor, WorksheetAddressCursor, WorksheetAddressStatus, WorksheetAddressStorage, WorksheetDiscoveryStatus, WorksheetScratchFailure, WorksheetScratchPhase, WorksheetScratchSelection, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+    pub(crate) use xlsx_inferences::cell_address::{addressed_cell_scope, addressed_worksheet_scope, cell_address_in, cell_address_in_view, scoped_node_at_path, worksheet_address_in, worksheet_address_in_view};
+    pub use semio_s_artifact_stdio_zip::opc::RelationshipTargetCursor;
+    pub use xlsx_inferences::cell_address::worksheet_cells;
 }
-#[path = "🔁️restore-shared-formula/🦀️.rs"]
-pub mod restore_shared_formula;
+
 #[path = "🧮️recalculation/🦀️.rs"]
 pub mod recalculation;
 #[path = "🧮️update-array-formula/🦀️.rs"]
@@ -49,10 +81,50 @@ pub mod update_array_formula;
 pub mod replace_array_cells;
 #[path = "🧮️create-array-formula/🦀️.rs"]
 pub mod create_array_formula;
+#[path = "🧮️set-array-anchor/🦀️.rs"]
+pub mod set_array_anchor;
 #[path = "🔁️calculation-properties/🦀️.rs"]
 pub mod calculation_properties;
-#[path = "➕️insert-cell/🦀️.rs"]
-pub mod insert_cell;
+
+pub use semio_s_artifact_stdio_xlsx_base_retained_insert as retained_insert;
+
+pub mod retained_source {
+    //! 🧵️ Paid projections from the exact authored scalar insertion mutation.
+
+    use super::{XlsxCellValue, XlsxMutation, cell_address::XlsxCellVacancyAddress};
+    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedWorkOutcome, ValueError, retained_clone::RetainedCloneRef};
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+
+    /// 📏️ Quotes the original insertion-address projection.
+    pub fn insert_address_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<XlsxCellVacancyAddress>() }
+    /// 📏️ Quotes the original authored-value projection.
+    pub fn insert_value_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<XlsxCellValue>() }
+    /// 📏️ Quotes the original optional exact-node projection.
+    pub fn insert_node_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxMutation>::projection_demand::<Option<XmlNode>>() }
+
+    /// 📍️ Projects the exact revision-bound vacancy from the original insertion mutation.
+    pub fn project_insert_address<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, XlsxCellVacancyAddress>, RetainedCloneProgress)>> {
+        source.project_paid(0, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.address), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
+    }
+    /// 🔢️ Projects the exact authored value without cloning or mutating it.
+    pub fn project_insert_value<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, XlsxCellValue>, RetainedCloneProgress)>> {
+        source.project_paid(1, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.value), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
+    }
+    /// 🌿️ Projects the original exact-node option so authored and verbatim paths remain distinct.
+    pub fn project_insert_node<'a>(source: RetainedCloneRef<'a, XlsxMutation>, grant: RetainedCloneGrant, maximum_work: u64) -> RetainedWorkOutcome<Option<(RetainedCloneRef<'a, Option<XmlNode>>, RetainedCloneProgress)>> {
+        source.project_paid(2, 1, maximum_work, grant, |mutation| RetainedWorkOutcome { result: match mutation { XlsxMutation::InsertCell(insert) => Ok(&insert.node), _ => Err(ValueError::invariant("mutation is not a scalar insertion")) }, work: 1 })
+    }
+
+    /// 🪪️ Binds numeric insertion selection to the actual mutation vocabulary.
+    impl super::retained_insert::ScalarNumericMutationSource for XlsxMutation {
+        fn scalar_numeric_fields(&self) -> Option<(&XlsxCellVacancyAddress, &XlsxCellValue, &Option<XmlNode>)> {
+            match self { XlsxMutation::InsertCell(insert) if insert.node.is_none() && super::retained_insert::ScalarNumericText::supports(&insert.value) => Some((&insert.address, &insert.value, &insert.node)), _ => None }
+        }
+    }
+    pub use super::retained_insert::{ScalarInsertSelection, ScalarOriginalInputs};
+}
+#[path = "↩️retained-inverse/🦀️.rs"]
+pub mod retained_inverse;
 #[path = "📥️insert-shared-string/🦀️.rs"]
 pub mod insert_shared_string;
 #[path = "➕insert-sheet/🦀️.rs"]
@@ -60,8 +132,7 @@ pub mod insert_sheet;
 /// 📐️ Typed content mutation for `stdio.xlsx`. It addresses sheets by NAME (identity), cells by revision-bound
 /// canonical addresses, and shared strings by index. Every leaf builds its own sparse diff and concrete inverse.
 //#region 🔖️Leaves
-#[path = "🧽️remove-cell/🦀️.rs"]
-pub mod remove_cell;
+
 #[path = "📤️remove-shared-string/🦀️.rs"]
 pub mod remove_shared_string;
 #[path = "➖remove-sheet/🦀️.rs"]
@@ -70,8 +141,7 @@ pub mod remove_sheet;
 pub mod move_sheet;
 #[path = "🏷️rename-sheet/🦀️.rs"]
 pub mod rename_sheet;
-#[path = "✍️set-cell/🦀️.rs"]
-pub mod set_cell;
+
 #[path = "🔤️set-shared-string/🦀️.rs"]
 pub mod set_shared_string;
 //#endregion 🔖️Leaves
@@ -122,15 +192,138 @@ pub enum XlsxMutation {
     CreateArrayFormula(create_array_formula::CreateArrayFormula),
     /// 🔁️ Restores a shared formula group atomically.
     RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula),
+    /// 📍 Sets or removes the exact array anchor authored by a worksheet creation.
+    SetArrayAnchor(set_array_anchor::SetArrayAnchor),
 }
 dsl::original_pack_value_operation_receiving!(XlsxMutation);
-#[path = "🎯️history-target/🦀️.rs"]
-mod history_target;
+#[path = "retained-relationship.rs"]
+mod retained_relationship;
+
+mod history_target {
+    //! 🎯️ Borrowed conflict paths for the XLSX mutation vocabulary.
+
+    use super::XlsxMutation;
+    use semio_framework_value::{ValueError, ValueRefusalKind};
+    use std::io::Write;
+    use store::{ArtifactOperationTargets, ArtifactOperationWire, ArtifactPersistedOperation};
+
+    struct ConflictPath<'a> {
+        prefix: [&'a str; 4],
+        indices: &'a [usize],
+        vacancy: Option<(usize, usize)>,
+    }
+
+    impl<'a> ConflictPath<'a> {
+        fn worksheet(part: &'a str, indices: &'a [usize], vacancy: Option<(usize, usize)>) -> Self {
+            Self { prefix: ["xmlParts", part, "document", "root"], indices, vacancy }
+        }
+
+        fn package(prefix: [&'a str; 4]) -> Self {
+            Self { prefix, indices: &[], vacancy: None }
+        }
+
+        fn len(&self) -> usize {
+            self.prefix.len() + self.indices.len() + self.vacancy.map_or(0, |_| 2)
+        }
+
+        fn with_segment<T>(&self, index: usize, read: impl FnOnce(&[u8]) -> Result<T, ValueError>) -> Result<T, ValueError> {
+            if let Some(segment) = self.prefix.get(index) {
+                return read(segment.as_bytes());
+            }
+            let index = index - self.prefix.len();
+            let value = if let Some(value) = self.indices.get(index) {
+                *value
+            } else {
+                match (self.vacancy, index - self.indices.len()) {
+                    (Some((row, _)), 0) => row,
+                    (Some((_, column)), 1) => column,
+                    _ => return Err(absent_segment()),
+                }
+            };
+            let mut scratch = [0; 3 * size_of::<usize>()];
+            let mut writer = std::io::Cursor::new(&mut scratch[..]);
+            write!(writer, "{value}").map_err(|_| ValueError::invariant("XLSX conflict coordinate exceeded its fixed scratch"))?;
+            let length = writer.position() as usize;
+            read(&scratch[..length])
+        }
+    }
+
+    fn absent_segment() -> ValueError {
+        ValueError::literal(ValueRefusalKind::InvalidValue, "XLSX conflict path segment is absent")
+    }
+
+    impl ArtifactPersistedOperation for XlsxMutation {
+        fn install_persisted_receiving(wire: ArtifactOperationWire<Self>) -> ArtifactOperationWire<Self> {
+            Self::install_original_history_wire(wire)
+        }
+    }
+
+    impl XlsxMutation {
+        /// 🎒️ The mounted XLSX profiles share the original Pack Value receiver and authored target.
+        pub fn install_original_history_wire(wire: ArtifactOperationWire<Self>) -> ArtifactOperationWire<Self> {
+            wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target)
+        }
+
+        fn conflict_path(&self) -> Option<ConflictPath<'_>> {
+            use XlsxMutation::*;
+            Some(match self {
+                ReplaceArrayCells(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
+                UpdateArrayFormula(operation) => ConflictPath::worksheet(&operation.address.part_path, &[], None),
+                RestoreSharedFormula(operation) => {
+                    let part = operation.set_anchor.as_ref().map(|anchor| &anchor.address.part_path).or_else(|| operation.insert_anchor.as_ref().map(|anchor| &anchor.address.worksheet.part_path))?;
+                    ConflictPath::worksheet(part, &[], None)
+                }
+                SetArrayAnchor(operation) => ConflictPath::worksheet(&operation.worksheet.part_path, &[], None),
+                CreateArrayFormula(_) => return None,
+                SetCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
+                RemoveCell(operation) => ConflictPath::worksheet(&operation.address.part_path, &operation.address.node_path, None),
+                InsertCell(operation) => {
+                    let address = &operation.address;
+                    ConflictPath::worksheet(&address.worksheet.part_path, &address.worksheet.node_path, Some((address.row as usize, address.column as usize)))
+                }
+                SetRelationship(operation) => ConflictPath::package(["opc", "relationships", &operation.owner, &operation.id]),
+                RemoveRelationship(operation) => ConflictPath::package(["opc", "relationships", &operation.owner, &operation.id]),
+                SetContentType(operation) => ConflictPath::package(["opc", "contentTypes", content_type_list(operation.is_override), &operation.name]),
+                RemoveContentType(operation) => ConflictPath::package(["opc", "contentTypes", content_type_list(operation.is_override), &operation.name]),
+                SetCalculationProperties(operation) => ConflictPath::package(["xmlParts", &operation.part_path, "document", "calcPr"]),
+                InsertSheet(_) | RemoveSheet(_) | RenameSheet(_) | MoveSheet(_) | InsertSharedString(_) | RemoveSharedString(_) | SetSharedString(_) => return None,
+            })
+        }
+
+        /// 🧭️ Lends the original mutation's conflict path to the document store.
+        pub fn original_conflict_target(&self) -> Option<&dyn ArtifactOperationTargets> {
+            self.conflict_path().map(|_| self as &dyn ArtifactOperationTargets)
+        }
+    }
+
+    fn content_type_list(is_override: bool) -> &'static str {
+        if is_override { "overrides" } else { "defaults" }
+    }
+
+    impl ArtifactOperationTargets for XlsxMutation {
+        fn len(&self) -> usize {
+            self.conflict_path().map_or(0, |path| path.len())
+        }
+
+        fn segment_len(&self, index: usize) -> Result<usize, ValueError> {
+            self.conflict_path().ok_or_else(absent_segment)?.with_segment(index, |segment| Ok(segment.len()))
+        }
+
+        fn read_segment(&self, index: usize, offset: usize, output: &mut [u8]) -> Result<usize, ValueError> {
+            self.conflict_path().ok_or_else(absent_segment)?.with_segment(index, |segment| {
+                let rest = segment.get(offset..).ok_or_else(absent_segment)?;
+                let copied = rest.len().min(output.len());
+                output[..copied].copy_from_slice(&rest[..copied]);
+                Ok(copied)
+            })
+        }
+    }
+}
 
 /// 🧾️ Kebab-case spelling of every `XlsxMutation` variant, in declaration order — the exhaustive
 /// mutation catalog `xlsx-ecma-376-base` (`../../🔣️oracle.json`) is measured against
 /// this exact list. `kinds_match_enum_and_catalog` proves it never drifts from either side.
-pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula"];
+pub const KINDS: &[&str] = &["insert-sheet", "remove-sheet", "rename-sheet", "move-sheet", "set-cell", "insert-cell", "remove-cell", "insert-shared-string", "remove-shared-string", "set-shared-string", "set-relationship", "remove-relationship", "set-content-type", "remove-content-type", "set-calculation-properties", "replace-array-cells", "update-array-formula", "create-array-formula", "restore-shared-formula", "set-array-anchor"];
 //#endregion 🔖️Mutations
 
 //#region 🔖️Apply
@@ -164,18 +357,7 @@ pub(crate) fn plan_outcome(plan: Result<XlsxPlan, String>) -> protocol::Mutation
 pub(crate) fn plan_inverse(plan: Result<XlsxPlan, String>) -> Vec<XlsxMutation> {
     plan.map(|plan| plan.inverse).unwrap_or_default()
 }
-/// 🌳 The XML diff that rewrites every attribute value equal to a member of `from` into `to` anywhere under `node` -- a namespace declaration is an
-/// ordinary attribute, so one walk covers `xmlns`, `xmlns:r` and whatever prefixed alias a package uses. `None` when nothing under `node` declares one of `from`.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn retarget_attribute_values_diff(node: &XmlNode, from: &[&str], to: &str) -> Option<semio_s_artifact_stdio_xml::schema::diff::XmlNodeDiff> {
-    use semio_s_artifact_stdio_xml::schema::diff::{XmlAttrModified, XmlAttributesDiff, XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff};
-    let XmlNode::Element { attrs, children, .. } = node else { return None };
-    let modified: Vec<XmlAttrModified> = attrs.iter().filter(|attr| from.contains(&attr.value.as_str()) && attr.value != to).map(|attr| XmlAttrModified { name: attr.name.clone(), value: to.to_string() }).collect();
-    let attributes = (!modified.is_empty()).then(|| XmlAttributesDiff { order: attrs.iter().map(|attr| attr.name.clone()).collect(), removed: Vec::new(), modified, added: Vec::new() });
-    let nested: Vec<XmlChildModified> = children.iter().enumerate().filter_map(|(index, child)| retarget_attribute_values_diff(child, from, to).map(|diff| XmlChildModified { index, diff })).collect();
-    let children = (!nested.is_empty()).then(|| XmlChildrenDiff { removed: Vec::new(), modified: nested, added: Vec::new() });
-    (attributes.is_some() || children.is_some()).then(|| XmlNodeDiff::Element(XmlElementDiff { name: None, attributes, children }))
-}
+pub use semio_s_artifact_stdio_xlsx_base_opc_diff::{insert_xml_part_diff, remove_xml_part_diff, retarget_attribute_values_diff, retype_xml_part_diff, root_attribute_diff, xml_part_positions};
 
 /// 🧾️ The diff that applies one XML `root` edit to each named part: `edits` pairs a part path with the root diff it takes.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -183,93 +365,6 @@ pub fn root_edits_diff(edits: Vec<(String, semio_s_artifact_stdio_xml::schema::d
     canonical_edit::modified_parts(edits.into_iter().map(|(key, root)| (key, semio_s_artifact_stdio_xml::schema::diff::XmlDiff { root: Some(root), ..Default::default() })).collect())
 }
 
-/// 🌿️ The attribute edit that sets (`Some`) or removes (`None`) attribute `name` on the ROOT element of `document`; `None` when nothing changes.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn root_attribute_diff(document: &semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument, name: &str, value: Option<&str>) -> Option<semio_s_artifact_stdio_xml::schema::diff::XmlNodeDiff> {
-    use semio_s_artifact_stdio_xml::schema::diff::{XmlAttrAdded, XmlAttrModified, XmlAttributesDiff, XmlElementDiff, XmlNodeDiff};
-    let Some(XmlNode::Element { attrs, .. }) = document.root.as_ref() else { return None };
-    let existing = attrs.iter().find(|attr| attr.name == name);
-    let mut order: Vec<String> = attrs.iter().map(|attr| attr.name.clone()).collect();
-    let attributes = match (existing, value) {
-        (Some(attr), Some(value)) if attr.value != value => XmlAttributesDiff { order, modified: vec![XmlAttrModified { name: name.into(), value: value.into() }], ..Default::default() },
-        (None, Some(value)) => {
-            order.push(name.to_string());
-            XmlAttributesDiff { order, added: vec![XmlAttrAdded { name: name.into(), value: value.into() }], ..Default::default() }
-        }
-        (Some(_), None) => {
-            order.retain(|attr| attr != name);
-            XmlAttributesDiff { order, removed: vec![name.into()], ..Default::default() }
-        }
-        _ => return None,
-    };
-    Some(XmlNodeDiff::Element(XmlElementDiff { name: None, attributes: Some(attributes), children: None }))
-}
-
-/// 🧩️ The diff that adds XML part `path` of `content_type` with `document` at `index` (appended when `None`), together with its content-type override at
-/// `override_index` (appended when `None`). `None` when a part of that name already exists.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn insert_xml_part_diff(base: &XlsxSnapshot, path: &str, content_type: &str, document: &semio_s_artifact_stdio_xml::schema::snapshot::XmlDocument, index: Option<usize>, override_index: Option<usize>) -> Option<XlsxDiff> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartsDelta;
-    use semio_s_artifact_stdio_contract::list_delta::insertion_index;
-    let key = path.trim_start_matches('/');
-    if base.xml_part(key).is_some() || base.opc.part(key).is_some() {
-        return None;
-    }
-    let name = format!("/{key}");
-    let list = &base.opc.content_types.overrides;
-    let overrides = match list.iter().position(|(existing, _)| *existing == name) {
-        Some(at) => (list[at].1 != content_type).then(|| OpcContentTypeEntriesDelta::modification(&name, OpcContentTypePatch { content_type: Some(content_type.to_string()) })),
-        None => Some(OpcContentTypeEntriesDelta::insertion(insertion_index(list.len(), override_index), OpcContentTypeRow { name, content_type: content_type.to_string() })),
-    };
-    Some(XlsxDiff {
-        opc: overrides.map(|overrides| OpcDiff { content_types: Some(OpcContentTypesDiff { defaults: None, overrides: Some(overrides) }), ..Default::default() }),
-        xml_parts: Some(XlsxXmlPartsDelta::insertion(insertion_index(base.xml_parts.len(), index), semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart { path: key.to_string(), content_type: content_type.to_string(), document: document.clone() })),
-    })
-}
-
-/// 🧩️ The diff that removes XML part `path` and its content-type override; `None` when no such part exists.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn remove_xml_part_diff(base: &XlsxSnapshot, path: &str) -> Option<XlsxDiff> {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartsDelta;
-    let key = path.trim_start_matches('/');
-    let at = base.xml_parts.iter().position(|part| part.path == key)?;
-    let name = format!("/{key}");
-    let overrides = &base.opc.content_types.overrides;
-    let content_types = overrides.iter().position(|(existing, _)| *existing == name).map(|position| OpcContentTypesDiff { defaults: None, overrides: Some(OpcContentTypeEntriesDelta::removal_by_id(name.clone(), position)) });
-    Some(XlsxDiff { opc: content_types.map(|content_types| OpcDiff { content_types: Some(content_types), ..Default::default() }), xml_parts: Some(XlsxXmlPartsDelta::removal_by_id(key, at)) })
-}
-
-/// 🧩️ The diff that retypes XML part `path`: the part's own `content_type` and its content-type override move together. Without `override_index` a type the extension
-/// default already yields needs no explicit override and drops a differing one; with it an explicit override is always written at that position. Empty when the part is
-/// absent or already carries `content_type` in both places.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn retype_xml_part_diff(base: &XlsxSnapshot, path: &str, content_type: &str, override_index: Option<usize>) -> XlsxDiff {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartDiff;
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartsDelta;
-    use semio_s_artifact_stdio_contract::list_delta::insertion_index;
-    let Some(part) = base.xml_part(path) else { return XlsxDiff::default() };
-    let name = format!("/{}", path.trim_start_matches('/'));
-    let default = path.rsplit('.').next().and_then(|extension| base.opc.content_types.defaults.iter().find(|(existing, _)| existing.eq_ignore_ascii_case(extension))).map(|(_, value)| value.as_str());
-    let list = &base.opc.content_types.overrides;
-    let overrides = match list.iter().position(|(existing, _)| *existing == name) {
-        Some(at) if list[at].1 == content_type => None,
-        Some(at) if override_index.is_none() && default == Some(content_type) => Some(OpcContentTypeEntriesDelta::removal_by_id(name, at)),
-        Some(_) => Some(OpcContentTypeEntriesDelta::modification(&name, OpcContentTypePatch { content_type: Some(content_type.to_string()) })),
-        None if override_index.is_none() && default == Some(content_type) => None,
-        None => Some(OpcContentTypeEntriesDelta::insertion(insertion_index(list.len(), override_index), OpcContentTypeRow { name, content_type: content_type.to_string() })),
-    };
-    let retyped = (part.content_type != content_type).then(|| XlsxXmlPartsDelta::modification(&part.path, XlsxXmlPartDiff { content_type: Some(content_type.to_string()), document: None }));
-    XlsxDiff { opc: overrides.map(|overrides| OpcDiff { content_types: Some(OpcContentTypesDiff { defaults: None, overrides: Some(overrides) }), ..Default::default() }), xml_parts: retyped }
-}
-
-/// 🧭️ Where XML part `path` and its explicit content-type override sit in their lists: `(part index, override index)`.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn xml_part_positions(base: &XlsxSnapshot, path: &str) -> Option<(usize, Option<usize>)> {
-    let key = path.trim_start_matches('/');
-    let part = base.xml_parts.iter().position(|part| part.path == key)?;
-    let name = format!("/{key}");
-    Some((part, base.opc.content_types.overrides.iter().position(|(existing, _)| *existing == name)))
-}
 //#endregion 🔖️MutationTrait
 
 //#region 🔖️DemoCases
@@ -282,7 +377,7 @@ pub fn xml_part_positions(base: &XlsxSnapshot, path: &str) -> Option<(usize, Opt
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn fixture() -> XlsxSnapshot {
-    opc_layer::with_demo_entries(semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    opc_layer::with_demo_entries(xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }] }, XlsxSheet { name: "Sheet2".into(), cells: vec![] }],
         shared_strings: vec!["hello".into()],
     }))
@@ -303,7 +398,7 @@ const SWEEP_BINARY_CONTENT_TYPE: &str = "application/octet-stream";
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn sweep_a() -> XlsxSnapshot {
-    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![
             XlsxSheet { name: "toModify".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(1.0) }, XlsxCell { row: 2, col: 0, value: XlsxCellValue::Boolean(false) }] },
             XlsxSheet { name: "stay".into(), cells: vec![] },
@@ -323,7 +418,7 @@ pub(crate) fn sweep_a() -> XlsxSnapshot {
 #[cfg(any(test, feature = "testkit"))]
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn sweep_b() -> XlsxSnapshot {
-    let mut snapshot = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook {
+    let mut snapshot = xlsx_model::construction::build_minimal_xlsx(XlsxWorkbook {
         sheets: vec![
             XlsxSheet {
                 name: "toModify".into(),

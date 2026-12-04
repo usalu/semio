@@ -44,11 +44,13 @@ actions!{
     ShowFleet => "show-fleet",
     ShowHelp => "show-help",
     ShowHiddenTasks => "show-hidden-tasks",
+    FilterRows => "filter-rows",
     SearchOutput => "search-output",
     RefreshCommands => "refresh-commands",
     CancelDiscovery => "cancel-discovery",
     RestartTask => "restart-task",
     StopTask => "stop-task",
+    StopGroup => "stop-group",
     KillTask => "kill-task",
     OpenReady => "open-ready",
     CancelOpenReady => "cancel-open-ready",
@@ -190,6 +192,16 @@ impl Dashboard {
             };
         }
         if self.keymap.is_prefix(&spec) { return self.arm(spec); }
+        if self.windows.get(editor_index).is_some_and(|window| window.pane.filter.editing()) {
+            let action = self.keymap.resolve(Scope::View, &spec).and_then(input_of);
+            if matches!(action, Some(Input::Activate | Input::Back)) {
+                self.close_filter(tui, editor_index, action == Some(Input::Back));
+            } else {
+                let signals = tui.dispatch(&Event::Key(*key));
+                self.on_signals(tui, signals);
+            }
+            return Flow::Continue;
+        }
         if self.terminal_has_keyboard(tui) { return self.pass_key(tui, key); }
         if self.windows.get(self.focused_index(tui)).is_some_and(|window| matches!(window.body, Body::Document(_))) && key.key == Key::Tab { self.view_key(tui, key, &spec); return Flow::Continue; }
         if let Some(flow) = self.keymap.resolve(Scope::Window, &spec).map(str::to_string).and_then(|id| self.run_action(tui, &id)) { return flow; }
@@ -282,6 +294,7 @@ impl Dashboard {
     fn pane_input(&mut self, tui: &mut Tui, index: usize, input: Input) {
         let page = self.windows[index].pane.page.max(1) as isize;
         let overview = matches!(self.windows[index].body, Body::Overview);
+        if input == Input::Back && self.can_filter_rows(index) && self.close_filter(tui, index, true) { return; }
         if matches!(self.windows[index].body, Body::Fleet(_)) && self.fleet_input(tui, index, &input) { self.refresh_pane(tui, index); return; }
         match input {
             Input::Up => self.windows[index].pane.select(-1),
@@ -300,6 +313,7 @@ impl Dashboard {
 
     fn on_paste(&mut self, tui: &mut Tui, event: &Event, text: &str) {
         let index = self.focused_index(tui);
+        if self.windows[index].pane.filter.editing() { let signals = tui.dispatch(event); self.on_signals(tui, signals); return; }
         if let Body::KeymapEditor(editor)=&mut self.windows[index].body{if editor.editing.is_some(){editor.push(text);self.refresh_pane(tui,index);}return;}
         if self.management_paste(tui,index,text){return;}
         if self.management_blocks_edit(index){self.notice=Some(self.text().source_busy.as_str().into());return;}
@@ -319,6 +333,11 @@ impl Dashboard {
             if index != before || tui.focus().is_none() { tui.set_focus(Some(self.windows[index].focus())); self.input_mode = self.windows[index].is_output(); }
         }
         if let Some(index) = target {
+            if matches!(mouse.kind, MouseKind::Down(MouseButton::Left)) && self.can_filter_rows(index) {
+                if let Some(node) = self.windows[index].input {
+                    if tui.scene.node(node).visible && tui.scene.rect(node).contains(mouse.pos) { self.edit_filter(tui, index); }
+                }
+            }
             let rect = tui.scene.rect(self.windows[index].list);
             let row = usize::from(mouse.pos.y.saturating_sub(rect.y));
             let inside = rect.contains(mouse.pos);
@@ -364,6 +383,7 @@ impl Dashboard {
                 (WidgetSignal::Activated(row), Some(index)) if matches!(self.windows[index].body, Body::Files(_)) => self.activate_file(tui, index, row),
                 (WidgetSignal::ValueChanged(value), Some(index)) if self.windows[index].input == Some(node) => {
                     if let Body::Launcher(launcher) = &mut self.windows[index].body { launcher.edited(value); }
+                    else if self.windows[index].pane.filter.editing() { self.change_filter(tui, index, value); }
                 }
                 (WidgetSignal::TerminalInput(data), Some(index)) => {
                     if let Some(session_id) = self.windows[index].session().map(|session| session.session_id.clone()) { self.send_input(&session_id, data); }
@@ -413,10 +433,13 @@ impl Dashboard {
             let mut rows = vec![Some(Action::CopySelection), Some(Action::ToggleInput)];
             if self.ready_address(target).is_some() { rows.push(Some(Action::OpenReady)); }
             if self.opening_url.is_some() { rows.push(Some(Action::CancelOpenReady)); }
-            rows.extend([None, Some(Action::RestartTask), Some(Action::StopTask), Some(Action::KillTask), None, Some(Action::SplitRight), Some(Action::SplitDown), Some(Action::Zoom), Some(Action::CloseWindow)]);
+            rows.extend([None, Some(Action::RestartTask), Some(Action::StopTask)]);
+            if self.selected_active_group(target).is_some() { rows.push(Some(Action::StopGroup)); }
+            rows.extend([Some(Action::KillTask), None, Some(Action::SplitRight), Some(Action::SplitDown), Some(Action::Zoom), Some(Action::CloseWindow)]);
             rows
         } else {
-            vec![Some(Action::NewTask), None, Some(Action::SplitRight), Some(Action::SplitDown), Some(Action::Zoom), Some(Action::CloseWindow)]
+            let filter = self.can_filter_rows(target).then_some(Some(Action::FilterRows));
+            filter.into_iter().chain([Some(Action::NewTask), None, Some(Action::SplitRight), Some(Action::SplitDown), Some(Action::Zoom), Some(Action::CloseWindow)]).collect()
         };
         let text = self.text();
         let items: Vec<MenuItem> = rows.iter().map(|row| match row {
@@ -478,16 +501,8 @@ impl Dashboard {
             Action::ShowDiagnostics => self.show(tui,Kind::Diagnostics),
             Action::ShowFleet => self.show(tui, Kind::Fleet),
             Action::ShowHelp => self.show(tui, Kind::Help),
-            Action::ShowHiddenTasks => {
-                self.hidden.clear();
-                let mut sessions: Vec<_> = self.sessions.values().cloned().collect();
-                sessions.sort_by_key(|session| (session.started_ms, session.session_id.clone()));
-                let newest = sessions.last().map(|session| session.session_id.clone());
-                for session in sessions { self.update_session(tui, session); }
-                if let Some(target) = newest.and_then(|id| self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == id))) { self.focus_window(tui, target); }
-                self.restore_focus = true;
-                self.restore_sessions();
-            }
+            Action::ShowHiddenTasks => self.show_hidden_sessions(tui),
+            Action::FilterRows => self.edit_filter(tui, index),
             Action::SearchOutput => {
                 if let Some(node) = self.terminal_node(index) {
                     let mut found = tui.scene.node_mut(node);
@@ -498,6 +513,7 @@ impl Dashboard {
             Action::CancelDiscovery => self.cancel_inventory(),
             Action::RestartTask => self.control_session(tui, index, "restart-task"),
             Action::StopTask => self.control_session(tui, index, "stop-task"),
+            Action::StopGroup => self.stop_selected_group(index),
             Action::KillTask => self.control_session(tui, index, "kill-task"),
             Action::OpenReady => {
                 if let Some(id) = self.selected_session_id(index).map(str::to_string) { self.request_open_ready(&id); } else { self.notice = Some(self.text().open_unavailable.as_str().into()); }
@@ -626,11 +642,45 @@ impl Dashboard {
             ARMED_FIRST.iter().filter_map(|action| hint(Scope::Prefix, action).map(strip)).chain(hint(Scope::Prefix, "cancel-prefix").map(strip)).collect()
         } else {
             let controls = KeyHint { key: self.keymap.prefix().label(), label: text.hint_controls.as_str().into() };
-            if self.windows.get(self.focused_index(tui)).is_some_and(|window| matches!(window.body, Body::Files(_))) { std::iter::once(controls).chain(["create-file","create-directory","rename-entry","retain-entry","inspect-recovery","cancel-source"].into_iter().filter_map(|action|hint(Scope::Prefix,action))).collect() } else if self.windows.get(self.focused_index(tui)).is_some_and(|window| matches!(window.body, Body::Document(_))) { std::iter::once(controls).chain(["save-document", "discard-document", "inspect-recovery", "cancel-source"].into_iter().filter_map(|action| hint(Scope::Prefix, action))).collect() } else if self.terminal_has_keyboard(tui) { std::iter::once(controls).chain(hint(Scope::Prefix, if self.opening_url.is_some() { "cancel-open-ready" } else { "open-ready" }).filter(|_| self.opening_url.is_some() || self.ready_address(self.focused_index(tui)).is_some())).collect() } else {
-                std::iter::once(controls).chain([(Scope::View, "activate"), (Scope::View, "back"), (Scope::View, "up"), (Scope::View, "down"), (Scope::Window, "next-window")].into_iter().filter_map(|(scope, action)| hint(scope, action).map(|found| if action == "activate" { KeyHint { label: text.hint_activate.as_str().to_string(), ..found } } else { found }))).collect()
+            let focus = self.focused_index(tui);
+            let group = self.selected_active_group(focus).and_then(|(_, count)| hint(Scope::Prefix, "stop-group")
+                .map(|found| KeyHint { label: text.stop_group_count.fill(&[("count", &count.to_string())]).into_string(), ..found }));
+            if self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Files(_))) { std::iter::once(controls).chain(["create-file","create-directory","rename-entry","retain-entry","inspect-recovery","cancel-source"].into_iter().filter_map(|action|hint(Scope::Prefix,action))).collect() } else if self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Document(_))) { std::iter::once(controls).chain(["save-document", "discard-document", "inspect-recovery", "cancel-source"].into_iter().filter_map(|action| hint(Scope::Prefix, action))).collect() } else if self.terminal_has_keyboard(tui) {
+                let ready = hint(Scope::Prefix, if self.opening_url.is_some() { "cancel-open-ready" } else { "open-ready" })
+                    .filter(|_| self.opening_url.is_some() || self.ready_address(focus).is_some());
+                std::iter::once(controls).chain(ready).chain(group).collect()
+            } else {
+                let overview = self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Overview));
+                use dashboard_wire::ipc::SessionStatus;
+                let status = overview.then(|| self.selected_session_id(focus).and_then(|id| self.sessions.get(id)).map(|session| session.status)).flatten();
+                let restart = hint(Scope::Prefix, "restart-task").filter(|_| {
+                    status.is_some_and(|status| !status.live()) && self.online() && !self.link.restoring
+                });
+                let overview_action = if matches!(status, Some(SessionStatus::Pending | SessionStatus::Running)) {
+                    hint(Scope::Prefix, "stop-task")
+                } else if overview {
+                    hint(Scope::Prefix, "show-fleet").map(|found| KeyHint { label: text.title_fleet.as_str().into(), ..found })
+                } else { None };
+                let activate = hint(Scope::View, "activate").map(|found| KeyHint { label: text.hint_activate.as_str().into(), ..found });
+                std::iter::once(controls).chain(group).chain(restart).chain(activate).chain(hint(Scope::View, "back")).chain(overview_action)
+                    .chain(hint(Scope::Prefix, "filter-rows").filter(|_| self.can_filter_rows(focus)))
+                    .chain([(Scope::View, "up"), (Scope::View, "down"), (Scope::Window, "next-window")].into_iter().filter_map(|(scope, action)| hint(scope, action))).collect()
             }
         };
-        fit_hints(wanted, tui.size().width, self.notice.as_deref().map_or(0, semio_ui_tui_core::text::display_width))
+        fit_hints(wanted, tui.size().width, semio_ui_tui_core::text::display_width(&self.footer_summary()))
+    }
+
+    fn footer_summary(&self) -> String {
+        let text = self.text();
+        let link = match &self.state {
+            LinkState::Connecting => text.state_connecting.as_str().to_string(),
+            LinkState::Connected => text.state_connected.as_str().to_string(),
+            LinkState::Reconnecting => text.state_reconnecting.as_str().to_string(),
+            LinkState::Stopped => text.state_daemon_stopped.as_str().to_string(),
+            LinkState::Failed(message) => message.clone(),
+        };
+        let running = text.state_running.fill(&[("count", &self.running().to_string())]).into_string();
+        [self.notice.as_deref(), Some(running.as_str()), Some(link.as_str())].into_iter().flatten().collect::<Vec<_>>().join(" · ")
     }
 
     fn footer_status(&self, tui: &Tui) -> String {
@@ -639,20 +689,13 @@ impl Dashboard {
             let action = match placement { DockPlacement::Tabs => text.dock_tabs, DockPlacement::Corner(corner) => match corner { semio_ui_tui_core::docking::WindowStackCorner::TopLeft => text.dock_top_left, semio_ui_tui_core::docking::WindowStackCorner::TopRight => text.dock_top_right, semio_ui_tui_core::docking::WindowStackCorner::BottomLeft => text.dock_bottom_left, semio_ui_tui_core::docking::WindowStackCorner::BottomRight => text.dock_bottom_right }, DockPlacement::Left => text.dock_left, DockPlacement::Right => text.dock_right, DockPlacement::Top => text.dock_top, DockPlacement::Bottom => text.dock_bottom };
             return text.dock_preview.fill(&[("action", action.as_str())]).into_string();
         }
-        let link = match &self.state {
-            LinkState::Connecting => text.state_connecting.as_str().to_string(),
-            LinkState::Connected => text.state_connected.as_str().to_string(),
-            LinkState::Reconnecting => text.state_reconnecting.as_str().to_string(),
-            LinkState::Stopped => text.state_daemon_stopped.as_str().to_string(),
-            LinkState::Failed(message) => message.clone(),
-        };
         let discovery = match (&self.inventory, &self.registry) {
             (Some(job), _) => text.state_discovering_progress.fill(&[("seconds", &job.started.elapsed().as_secs().to_string()), ("cancel", &self.keymap.keys_label(Scope::Prefix, "cancel-discovery").unwrap_or_default())]).into_string(),
             (None, Some(registry)) => text.state_commands.fill(&[("count", &registry.entries().len().to_string())]).into_string(),
             (None, None) => String::new(),
         };
         let phase = self.phase.map(|phase| match phase { dashboard_inventory::Phase::Known => text.phase_known, dashboard_inventory::Phase::Sources => text.phase_sources, dashboard_inventory::Phase::Walk => text.phase_walk, dashboard_inventory::Phase::Complete => text.phase_complete }.as_str().to_string()).filter(|_| self.inventory.is_some());
-        [self.notice.clone(), self.focus_title(tui), Some(text.state_running.fill(&[("count", &self.running().to_string())]).into_string()), Some(link), Some(discovery).filter(|value| !value.is_empty()), phase].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+        [Some(self.footer_summary()), self.focus_title(tui), Some(discovery).filter(|value| !value.is_empty()), phase].into_iter().flatten().collect::<Vec<_>>().join(" · ")
     }
 }
 // #endregion 🔖️Frame

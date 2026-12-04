@@ -1,0 +1,39 @@
+# Process History Use Selection
+
+History reference controls now receive the current reconciled Store snapshot through the existing ArtifactApp and ArtifactEditor selection hook. EditorApp forwards that borrow. The Store snapshot_ref reads the current fold or its active durable group root without creating a SnapshotRead owner; the synchronous mapping completes before draft mutation begins.
+
+Process resolves step rows only when the exact ID exists in step_payloads, including IDs beginning with machine:. It resolves machine: rows only when the stripped ID exists in workshop.machines. Wrong kinds, missing IDs and unsupported capability selections are rejected. Capability reference widgets retain their prior data semantics: a selectable capability row would be needed before Use selection can target them. Twelve explicit step and machine reference widgets across eleven mutation schemas now declare geometry as their interaction domain; two capability widgets remain unchanged. Lowpoly receives the snapshot parameter but keeps its existing mapping.
+
+The neutral fixture contains ten cases, including cross-kind rejection, absent entities, empty kinds, multiple kinds and a step with a machine: prefix. Independent Python and Ajv scripts pass all ten vectors and inspect fourteen actual schema widgets; Ajv rejects an invalid fixture kind. Native Process Editor law history_selection_resolves_only_live_process_entities is authored but has not yet passed. The remote-only Editor library attempt ended exit 1 after 459 seconds with fleet-store-full after g1-m06 cargo preparation; zero tests passed or ran and no Rust compile diagnostic was produced. Coordinator snapshot a40aac025ec0 (worker 1a1ef3b79d37) predates the prefix-collision case and a hook doc change. No duplicate local Cargo test was started.
+
+Source walker with cfg test: Process Editor 248568 bytes / 19 files after the prefix-collision fixture; decl-app 253977 / 27, decl-surface 240841 / 10, time-travel-turns 138118 / 10, and Lowpoly Editor 204650 / 15. All are below the 262144-byte / 32-file limits.
+
+
+## Current native fallback
+
+The scoped command is repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-s-artifact-process-process3d-editor --lib history_selection_resolves_only_live_process_entities -- --nocapture. Session 66041 captured snapshot sha256:11d37cbecfa9 and writes to generated/history-selection-local-native.log. It is waiting for managed Cargo admission behind the hub, graph-plan and Viewer reservations. No compiler or test result was available at this update.
+
+
+The original native fallback on snapshot 11d37cbecfa9 was deliberately cancelled after confirming its Viewer dev-dependency contains the target-independent non-Sync Slots derive already diagnosed in the WASI build and fixed in the live tree. Its scheduler ticket 61fff035-bcb1-4aaa-8b4d-65d3b109ea8a was cancelled; the identified process group 47989 required TERM after the scheduler remained stopping. The terminal exit was 1 and is recorded as cancelled-superseded, not a test failure.
+
+The fresh owner run-history-progress-current.py is session 64979. It waits until the named current WASI 4 GB reservation is admitted, or its publication controller terminates, then runs the exact History native law on a fresh snapshot. Only an exact one-test successful receipt admits the subsequent process3d_operation_progress target. It writes distinct generated history-selection-current-native, process-progress-current-native and history-progress-current log/status files.
+
+
+The fresh History run captured source 9de9979fb680 and is held in repo-4. Its Viewer copy-work source has SHA-256 04378e44b72807597f0219fe97ae6065ab811200df9451734b479a21b9e3035a and places Pending outside the derived Slots, confirming the non-Sync repair is present. Source admission completed 981/981; compilation progressed into plugin reactor and mounted publication without a reported error. The History and dependent progress verdicts remain pending.
+
+
+The first fresh native History owner exited 1 on snapshot 9de9979fb680: Process Editor compilation failed with E0425 because the newly added operation-progress render referenced PROCESS_3D_PLAY_CONTROLLER_ID without importing it. No selection test ran. The live Editor implementation now imports the kit constant directly; its signature and the progress control argument types were checked, and the test source closure is 251783 bytes / 19 files. The first serial controller recorded history status=1 and did not launch progress. An exact History then progress retry was started under ordinary managed admission as session 19759, with separate generated history-selection-current-native-v2 and process-progress-current-native-v2 receipts.
+
+The v2 retry captured snapshot sha256:3a5e0de59037 in held repo-4. The held Process Editor includes the missing kit constant import, and its Viewer copy-work SHA-256 is 04378e44b72807597f0219fe97ae6065ab811200df9451734b479a21b9e3035a (the repaired version). Source admission completed 981/981 and native dependency compilation started. History and progress test verdicts remain pending.
+
+The v2 History retry reached Process Editor on snapshot 3a5e0de59037, then exited 101: E0433 at editor-impl lines 81 and 93 because capability selection uses process3d-inferences from production code while that package was listed only as a dev-dependency. No History test ran, so the dependent progress target did not start. The live Editor manifest now promotes the existing workspace dependency to normal dependencies; the Hub lock Editor entry now includes it, while the Process3D workspace lock already included it. TOML parsing verified the workspace path and exactly one edge in each of the two locks containing Editor. Locked Cargo metadata was not run: its capacity requests were cancelled while queued. A fresh exact retry requires a new snapshot.
+
+The exact History then progress retry v3 is running as session 92597, PID 64066. Snapshot 65040f9390ef is held at repo-64082; TOML verification of the held files confirms inferences is a normal Editor dependency and the Hub lock contains the Editor edge. Both target test names were verified in the live test sources before launch. The History and progress receipts are pending.
+
+The v3 History test passed on source snapshot 65040f9390ef: unit_tests::command_surface::timeline_drop::history_selection_resolves_only_live_process_entities passed, with 1 passed, 0 failed and 45 filtered out; its repo command exited 0. The serial owner then automatically launched process3d_operation_progress and is capturing a fresh snapshot; that result remains pending.
+
+The dependent progress test captured provisional mixed snapshot 375f5a9209be in held repo-6; the capture reported three concurrently edited examples, including a remote-operation TypeScript test. Its exact Rust integration test, included JSON fixture, Editor Cargo manifest, Editor implementation and Viewer root each compared byte-identical to the live tree when checked. This does not establish coherence of the full dependency closure.
+
+Progress v3 executed its one law and failed with UnsupportedOwner because no UI arena Source had been registered before rendering. The exact test now holds the existing `semio_plugin::artifact_app_laws::FixtureUiArena` for the whole law; that fixture owns and returns the Source and drains retirement on drop. The focused real render/projection law is the regression. A separately managed coherent retry v4 was still in edit-health before source capture when the fix landed; its upcoming source must be verified before accepting its verdict.
+
+Progress v4 then sealed coherent snapshot 4c7cf01b6ad8 in repo-43616. The held test contains the arena admission guard; it remains the corrected exact focused retry, with verdict pending.

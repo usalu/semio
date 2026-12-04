@@ -11,7 +11,7 @@ import {brokerWouldWaitV1,replayCachedUnitV1} from "../../🛰️broker/🟦️.
 
 const roots:string[]=[],servers:Server[]=[];
 afterAll(()=>{for(const server of servers)server.close();for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
+const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,emitsLink:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
 
 async function broker(dropFirst:number){
  const root=mkdtempSync(join(tmpdir(),"semio-renew-")),endpoint=join(root,"b.sock"),seen:string[]=[];roots.push(root);

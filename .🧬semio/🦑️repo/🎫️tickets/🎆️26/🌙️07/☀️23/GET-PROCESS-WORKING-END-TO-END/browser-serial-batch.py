@@ -11,22 +11,32 @@ import sys
 import time
 import urllib.request
 
+from browser_preload_provenance import digest as preload_digest, reconnect_digest
+
 TICKET = Path(__file__).resolve().parent
 GENERATED = TICKET / "🗑️generated"
 CASES = {
-    "light": [("panels", 9533), ("docs", 9534), ("place", 9535), ("steps", 9533), ("transfer", 9534), ("history", 9535), ("viewer", 9536)],
-    "heavy": [("historyedit", 9533), ("world", 9534), ("machines-all", 9535), ("machines-update", 9536), ("machines-import", 9533), ("machines-metal", 9534), ("machines-concrete", 9535), ("machines-robotic", 9536), ("interactions", 9536), ("cancel-load", 9537), ("load-trace", 9538), ("role-cycle", 9539)],
+    "light": [("panels", 9533), ("docs", 9534), ("place", 9535), ("steps", 9533), ("transfer", 9534), ("history", 9535), ("viewer", 9536), ("responsive", 9541), ("locale", 9542), ("tutorial-recording", 9544)],
+    "heavy": [("historyedit", 9533), ("history-reference", 9533), ("history-capability", 9533), ("world", 9534), ("viewer-copy", 9546), ("edited-roundtrip", 9545), ("machines-all", 9535), ("machines-update", 9536), ("machines-import", 9533), ("machines-closed-glb", 9540), ("machines-metal", 9534), ("machines-concrete", 9535), ("machines-robotic", 9536), ("reconnect", 9543), ("interactions", 9536), ("cancel-load", 9537), ("load-trace", 9538), ("role-cycle", 9539)],
 }
 ACTION = {name for stage in CASES.values() for name, _ in stage} - {"interactions", "cancel-load", "load-trace", "role-cycle"}
 
 
 def selection(stage, requested):
-    if stage not in CASES or len(requested) != len(set(requested)) or any(name not in dict(CASES[stage]) for name in requested):
+    gated = {"history-reference": os.environ.get("PROCESS_BROWSER_HISTORY_REFERENCE") == "1",
+             "history-capability": bool(os.environ.get("PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO"))}
+    choices = [case for case in CASES.get(stage, ()) if gated.get(case[0], True)]
+    if not choices or len(requested) != len(set(requested)) or any(name not in dict(choices) for name in requested):
         raise ValueError("unknown stage, duplicate or out-of-stage case")
-    return [case for case in CASES[stage] if not requested or case[0] in requested]
+    return [case for case in choices if not requested or case[0] in requested]
 
 
 def scenario(name):
+    if name == "history-capability":
+        path = os.environ.get("PROCESS_BROWSER_HISTORY_CAPABILITY_SCENARIO", "")
+        if not re.fullmatch(r"🗑️generated/[a-zA-Z0-9][a-zA-Z0-9._-]{0,40}-scenario-inputs/history-capability\.json", path):
+            raise ValueError("History capability requires a generated grouped scenario path")
+        return path
     return f"process-actions-{name}.json" if name in ACTION else f"process-{name}.json"
 
 
@@ -35,6 +45,8 @@ def verify(tag, name, process, robotic):
     expected = json.loads(definition)
     report = json.loads((GENERATED / f"{tag}-report.json").read_text())
     run = report["run"]
+    if run.get("preloadSha256") != preload_digest(scenario(name)) or (name == "reconnect" and run.get("reconnectPreloadSha256") != reconnect_digest()):
+        return False
     if run["tag"] != tag or run["scenario"] != scenario(name) or run["scenarioSha256"] != hashlib.sha256(definition).hexdigest() or run["passed"] is not True or run["expectedSteps"] != len(expected) or run["ranSteps"] != len(expected) or run["failures"] != [] or report["consoleErrors"] != []:
         return False
     return all(f"{run[key]['wasmSha256']} {run[key]['provenanceSha256']}" == value for key, value in (("hubReceipt", process), ("roboticReceipt", robotic)))
@@ -90,6 +102,11 @@ def wait_for_preview(pid, url, seconds, cancelled):
 
 
 def main(argv):
+    if argv == ["--scenario-files"]:
+        for stage in CASES:
+            for name, _ in selection(stage, []):
+                print(scenario(name))
+        return 0
     if len(argv) < 2 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,60}", argv[0]):
         raise ValueError("usage: browser-serial-batch.py FRESH_PREFIX light|heavy [CASE ...]")
     prefix, stage = argv[:2]

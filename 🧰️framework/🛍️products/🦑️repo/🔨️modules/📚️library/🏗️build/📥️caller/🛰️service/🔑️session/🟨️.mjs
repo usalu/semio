@@ -1,8 +1,8 @@
 /** 🔑 Session primitives of the resident service, owned by the authority core: macaroon style capability tokens, the worktree identity and endpoints, and the private key file. The resident service and the service invocation share this one implementation. */
 import {createHash,createHmac,randomBytes,timingSafeEqual} from "node:crypto";
-import {appendFileSync,existsSync,lstatSync,readFileSync,realpathSync,statSync} from "node:fs";
+import {appendFileSync,closeSync,constants,existsSync,fstatSync,lstatSync,openSync,readFileSync,readSync,realpathSync,statSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir,userInfo} from "node:os";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 
 const b64=bytes=>Buffer.from(bytes).toString("base64url");
 const unb64=text=>Buffer.from(text,"base64url");
@@ -92,15 +92,40 @@ export function stateDirectoryV1(root,environment=process.env,platform=process.p
  return join(account,platform==="darwin"?"Library/Caches":".cache","semio","repo",id);
 }
 
-/** 🔐 Reads the service key: a regular file owned by the caller that no other user can read, inside a private directory owned by the caller. */
+const keyLength=32;
+const privateAuthority=(facts,platform)=>platform==="win32"||facts.uid===BigInt(process.getuid())&&(facts.mode&0o077n)===0n;
+const sameAuthority=(expected,actual)=>expected.dev===actual.dev&&expected.ino===actual.ino;
+
+/** 🔐 Reads exactly one regular, private service key from its opened file handle. */
 export function readServiceKeyV1(keyPath,platform=process.platform){
- if(platform!=="win32"){
-  const file=lstatSync(keyPath),directory=lstatSync(keyPath.slice(0,Math.max(keyPath.lastIndexOf("/"),1)));
-  if(!file.isFile()||file.uid!==process.getuid()||(file.mode&0o077)!==0||!directory.isDirectory()||directory.uid!==process.getuid()||(directory.mode&0o077)!==0)throw new Error("The service key must be a private file of the current user in a private directory");
- }
- const key=readFileSync(keyPath);
- if(key.length!==32)throw new Error("The service key must be 32 bytes");
- return key;
+ const directory=dirname(keyPath),options={bigint:true},parent=lstatSync(directory,options);
+ const refuse=()=>Object.assign(new Error("The service key must be a private 32-byte file in a private directory"),{code:"invalid-key"});
+ if(!parent.isDirectory()||!privateAuthority(parent,platform))throw refuse();
+ const before=lstatSync(keyPath,options),valid=facts=>facts.isFile()&&facts.size===BigInt(keyLength)&&privateAuthority(facts,platform);
+ if(!valid(before))throw refuse();
+ const flags=constants.O_RDONLY|(platform==="win32"?0:constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ const fd=openSync(keyPath,flags);
+ try{
+  const opened=fstatSync(fd,options);
+  if(!valid(opened)||!sameAuthority(before,opened))throw refuse();
+  const bytes=Buffer.alloc(keyLength+1);
+  let length=0;
+  while(length<bytes.length){
+   const count=readSync(fd,bytes,length,bytes.length-length,null);
+   if(count===0)break;
+   length+=count;
+  }
+  const last=fstatSync(fd,options),current=lstatSync(keyPath,options),currentParent=lstatSync(directory,options);
+  if(length!==keyLength||!valid(last)||!sameAuthority(opened,last)||last.mtimeMs!==opened.mtimeMs||!valid(current)||!sameAuthority(opened,current)||!currentParent.isDirectory()||!privateAuthority(currentParent,platform)||!sameAuthority(parent,currentParent))throw refuse();
+  return bytes.subarray(0,keyLength);
+ }finally{closeSync(fd);}
+}
+
+/** 🗝️ Creates an absent service key exclusively or opens the current private key. */
+export function openServiceKeyV1(path){
+ try{return readServiceKeyV1(path);}catch(error){if(error?.code!=="ENOENT")throw error;}
+ try{writeFileSync(path,createRootKeyV1(),{flag:"wx",mode:0o600});}catch(error){if(error?.code!=="EEXIST")throw error;}
+ return readServiceKeyV1(path);
 }
 
 /** 🚫 Append-only registry of revoked sessions and agents shared by the service and every executor through one private file; a stat per check keeps it cheap and a restart keeps it. */

@@ -3,6 +3,7 @@
     "prototype",
     "release"
   ],
+  "compilerWorkers": {"prototype": 1, "release": 2},
   "invalid": [
     "debug",
     "development",

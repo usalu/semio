@@ -709,16 +709,47 @@ pub fn import_triangle_mesh_to_body(body: &mut Body, mesh: &TriangleMesh, tolera
 // #region 🔖️StlAscii
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+#[derive(Clone, Copy, Default)]
+enum StlPrefixState { #[default] Start, BomSecond, BomThird, Leading, Marker, Found, Rejected }
+
+#[derive(Clone, Copy, Default)]
+struct StlPrefix { state: StlPrefixState, matched: usize }
+
+impl StlPrefix {
+    fn push(&mut self, byte: u8) {
+        use StlPrefixState::*;
+        match self.state {
+            Start if byte == 0xEF => self.state = BomSecond,
+            Start | Leading => {
+                self.state = Leading;
+                if !byte.is_ascii_whitespace() {
+                    self.state = if byte.eq_ignore_ascii_case(&b's') { self.matched = 1; Marker } else { Rejected };
+                }
+            }
+            BomSecond => self.state = if byte == 0xBB { BomThird } else { Rejected },
+            BomThird => self.state = if byte == 0xBF { Leading } else { Rejected },
+            Marker => {
+                if byte.eq_ignore_ascii_case(&b"solid"[self.matched]) {
+                    self.matched += 1;
+                    if self.matched == 5 { self.state = Found; }
+                } else { self.state = Rejected; }
+            }
+            Found | Rejected => {}
+        }
+    }
+
+    fn found(&self) -> bool { matches!(self.state, StlPrefixState::Found) }
+    fn finished(&self) -> bool { matches!(self.state, StlPrefixState::Found | StlPrefixState::Rejected) }
+}
+
 fn is_ascii_stl(data: &[u8]) -> bool {
-    if data.len() < 84 {
-        return data.len() >= 5 && data[..5].eq_ignore_ascii_case(b"solid");
+    if data.len() >= 84 {
+        let count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]);
+        if 84u64 + u64::from(count) * 50 == data.len() as u64 { return false; }
     }
-    if !data[..5].eq_ignore_ascii_case(b"solid") {
-        return false;
-    }
-    let tri_count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]);
-    let expected = 84u64 + u64::from(tri_count) * 50;
-    expected != data.len() as u64
+    let mut prefix = StlPrefix::default();
+    for &byte in data { prefix.push(byte); if prefix.finished() { break; } }
+    prefix.found()
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

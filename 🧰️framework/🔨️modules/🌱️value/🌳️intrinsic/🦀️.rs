@@ -281,15 +281,7 @@ impl From<&serde_json::Value> for DslValue {
         match val {
             serde_json::Value::Null => DslValue::Null,
             serde_json::Value::Bool(b) => DslValue::Bool(*b),
-            serde_json::Value::Number(n) => {
-                if let Some(v) = n.as_u64().filter(|_| n.is_u64()) {
-                    DslValue::Number(Number::UInt(v))
-                } else if let Some(v) = n.as_i64().filter(|_| n.is_i64()) {
-                    DslValue::Number(Number::Int(v))
-                } else {
-                    DslValue::Number(Number::Float(n.as_f64().unwrap_or(f64::NAN)))
-                }
-            }
+            serde_json::Value::Number(n) => DslValue::Number(json_number(n)),
             serde_json::Value::String(s) => DslValue::String(s.clone()),
             serde_json::Value::Array(items) => DslValue::Array(items.iter().map(DslValue::from).collect()),
             serde_json::Value::Object(obj) => DslValue::object(obj.iter().map(|(k, v)| (k.clone(), DslValue::from(v)))),
@@ -297,9 +289,26 @@ impl From<&serde_json::Value> for DslValue {
     }
 }
 
+fn json_number(number: &serde_json::Number) -> Number {
+    if let Some(value) = number.as_u64().filter(|_| number.is_u64()) {
+        Number::UInt(value)
+    } else if let Some(value) = number.as_i64().filter(|_| number.is_i64()) {
+        Number::Int(value)
+    } else {
+        Number::Float(number.as_f64().unwrap_or(f64::NAN))
+    }
+}
+
 impl From<serde_json::Value> for DslValue {
-    fn from(val: serde_json::Value) -> Self {
-        DslValue::from(&val)
+    fn from(value: serde_json::Value) -> Self {
+        match value {
+            serde_json::Value::Null => Self::Null,
+            serde_json::Value::Bool(value) => Self::Bool(value),
+            serde_json::Value::Number(value) => Self::Number(json_number(&value)),
+            serde_json::Value::String(value) => Self::String(value),
+            serde_json::Value::Array(items) => Self::Array(items.into_iter().map(Self::from).collect()),
+            serde_json::Value::Object(entries) => Self::object(entries.into_iter().map(|(key, value)| (key, Self::from(value)))),
+        }
     }
 }
 

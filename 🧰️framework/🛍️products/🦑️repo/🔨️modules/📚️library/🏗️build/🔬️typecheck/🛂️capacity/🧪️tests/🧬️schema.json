@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "expectedMegabytes",
+    "grant",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "expectedMegabytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "grant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "success",
+          "failure",
+          "cancel",
+          "preempt",
+          "already-cancelled"
+        ]
+      },
+      "minItems": 5,
+      "maxItems": 5,
+      "uniqueItems": true
+    }
+  }
+}

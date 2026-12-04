@@ -61,7 +61,7 @@ pub trait Fem3dResultFields {
 
 /// 🧵️ The mounted session as the results window sees it: the window depends on this contract, the session implements it.
 pub trait Fem3dLiveSession {
-    fn result_stage(&self, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str>;
+    fn result_stage(&self, operation: Option<semio_plugin::AppRenderOperationContext>, doc: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest) -> Option<&'static str>;
     fn with_result_fields(&self, operation: Option<semio_plugin::AppRenderOperationContext>, doc: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest, read: &mut dyn FnMut(Option<&dyn Fem3dResultFields>) -> semio_plugin::UiAssemblyResult<BuiltNode>) -> semio_plugin::UiAssemblyResult<BuiltNode>;
     fn with_live_visual(&self, operation: Option<semio_plugin::AppRenderOperationContext>, build: &mut dyn FnMut(Option<&semio_s_artifact_fem_3d_editor_visual_job::editor::fem3d::session::visual_job::Fem3dPageVisualLease>) -> semio_plugin::UiAssemblyResult<BuiltNode>) -> semio_plugin::UiAssemblyResult<BuiltNode>;
 }
@@ -304,7 +304,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
         let mode = match display.mode { DisplayMode::Modal(index) => Some(index), _ => None };
         let mut request = result_request(doc, display.source_id.as_deref(), mode).map_err(|message| semio_plugin::PluginAssemblyError::new("fem3d.results-source", message))?;
         request.buckling = match display.mode { DisplayMode::Buckling(index) => Some(index), _ => None };
-        let live_stage = live.result_stage(operation, authority);
+        let live_stage = live.result_stage(operation, doc, authority, request);
         let deformation_scale = doc.analysis.deformation_scale;
         return live.with_result_fields(operation, doc, authority, request, &mut |fields| {
             let Some(fields) = fields else {
@@ -361,7 +361,7 @@ pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: 
 /// ⏳️ Gestures and pending generations retain the last admitted visualization without solving.
 pub fn render_pending(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let mode = cfg.result_mode.display(cfg.result_mode_index);
-    let stage = result_request(doc, cfg.result_source_id.as_deref(), match mode { DisplayMode::Modal(index) => Some(index), _ => None }).ok().and_then(|mut request| { request.buckling = match mode { DisplayMode::Buckling(index) => Some(index), _ => None }; live.result_stage(operation, authority) });
+    let stage = result_request(doc, cfg.result_source_id.as_deref(), match mode { DisplayMode::Modal(index) => Some(index), _ => None }).ok().and_then(|mut request| { request.buckling = match mode { DisplayMode::Buckling(index) => Some(index), _ => None }; live.result_stage(operation, doc, authority, request) });
     live.with_live_visual(operation, &mut |visual| {
         with_caption(results_scene_with_visual(doc, cfg, interaction, None, doc.analysis.deformation_scale, None, visual, locale)?, progress_caption(stage, labels).to_owned())
     })

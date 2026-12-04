@@ -170,6 +170,21 @@ impl ArtifactViewer for EnergyModelViewer {
     const DIALECT: Dialect = MODEL_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = ENERGY_MODEL_DOCUMENT_SCHEMA;
 
+    fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+        snapshot::reference::energy_child_restore_projection(snapshot)
+    }
+
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
+        Some(semio_plugin::child_projection_paid_demand())
+    }
+
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)
+    }
+
+
+
+
 
 
     /// 🛂️ A viewer declares every nontrivial store owner explicitly (the trait defaults fail closed);

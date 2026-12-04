@@ -62,7 +62,7 @@ func (repository *saturationRepository) Call(ctx context.Context, _ string, raw 
 	return RepositoryResult{}, ctx.Err()
 }
 
-func (*saturationRepository) Read(_ context.Context, uri string) (ResourceContent, error) {
+func (*saturationRepository) Read(_ context.Context, uri string, _ int, _ ProgressReporter) (ResourceContent, error) {
 	return ResourceContent{URI: uri, MIMEType: "text/plain", Text: "ok"}, nil
 }
 
@@ -179,7 +179,7 @@ func (repository *testRepository) Call(ctx context.Context, name string, _ json.
 	return RepositoryResult{Text: "ok", Structured: json.RawMessage(`{"ok":true}`)}, nil
 }
 
-func (*testRepository) Read(_ context.Context, uri string) (ResourceContent, error) {
+func (*testRepository) Read(_ context.Context, uri string, _ int, _ ProgressReporter) (ResourceContent, error) {
 	return ResourceContent{URI: uri, MIMEType: "text/plain", Text: "ok"}, nil
 }
 

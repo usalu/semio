@@ -3,39 +3,25 @@
 //! value. Revision-bound addresses an inverse must carry are computed against the state the forward leaves behind.
 
 use super::*;
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_nodes::{text_element, set_attr, cell_value_of, rebuilt_cell, new_cell, cell_reference, materialized_dependents, old_children_spell_master};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema as xlsx_model;
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences as xlsx_inferences;
+use xlsx_inferences::cell_nodes::{text_element, set_attr, cell_value_of, rebuilt_cell, new_cell, cell_reference, materialized_dependents, old_children_spell_master};
 use super::cell_address::array_groups::{array_formula_groups, validate_array_creation_bounds, validate_array_vacancy, ArrayCreationVacancyCursor, ArrayGroupStatus, OverlapStorage, OverlapStorageEffect};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::content::{has_formula_content, FormulaContentCursor};
+use xlsx_model::vocabulary::formula::content::{has_formula_content, FormulaContentCursor};
+use xlsx_model::vocabulary::revision::{WorksheetChildRemoval, WorksheetRemovalView};
+use xlsx_model::vocabulary::array_anchor_lexemes::ArrayAnchorCoordinates;
+use cell_address::XlsxWorksheetAddress;
 use std::sync::Arc;
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::inventory::{collect_references, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, SharedStrings};
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::array_edit::{array_group_for_cell, refuse_partial_array};
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::xml_edits::{removal_with_modifications_leaf, replacements_leaf};
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_placement::{cell_anchor_diff, worksheet_insertion, WorksheetInsertionProbe};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartDiff;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartInsertion;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartModification;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartRemoval;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::diff::XlsxXmlPartsDelta;
+use xlsx_inferences::inventory::{collect_references, part_root, qualified_like, shared_strings, workbook_path, workbook_sheets, SharedStrings};
+use xlsx_inferences::array_edit::{array_group_for_cell, refuse_partial_array};
+use xlsx_inferences::xml_edits::{removal_with_modifications_leaf, replacements_leaf};
+use xlsx_inferences::cell_placement::{cell_anchor_diff, worksheet_insertion, WorksheetInsertionProbe};
+use xlsx_model::diff::{XlsxXmlPartDiff, XlsxXmlPartInsertion, XlsxXmlPartModification, XlsxXmlPartRemoval, XlsxXmlPartsDelta};
 use semio_s_artifact_stdio_contract::list_delta::insertion_index;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxXmlPart;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{encode_cell_text, rich_string_text};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::attribute_value;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::sheet_metadata::{insertion_metadata, removal_metadata};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::element_matches;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::expanded_element_name;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::namespace_scope;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::shift_shared_string_references;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::positioned_worksheet_children;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::PositionedWorksheetChild;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::WorksheetAxis;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::REL_TYPE_WORKSHEET;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::R_NS;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::R_NS_STRICT;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS_STRICT;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::WORKSHEET_CONTENT_TYPE;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::worksheet_to_xml_with_namespace;
+use xlsx_model::snapshot::XlsxXmlPart;
+use xlsx_model::vocabulary::{REL_TYPE_WORKSHEET, R_NS, R_NS_STRICT, SML_NS, SML_NS_STRICT, WORKSHEET_CONTENT_TYPE, WorksheetAxis, attribute_value, column_letter, element_matches, encode_cell_text, expanded_element_name, namespace_scope, positioned_worksheet_children, rich_string_text, shift_shared_string_references, worksheet_child_at};
+use xlsx_model::vocabulary::sheet_metadata::{insertion_metadata, positional_references_leaf, removal_metadata};
+use xlsx_model::construction::worksheet_to_xml_with_namespace;
 use semio_s_artifact_stdio_xml::schema::diff::{diff_at_path, XmlAttrModified, XmlAttributesDiff, XmlChildAdded, XmlChildModified, XmlChildrenDiff, XmlDiff, XmlElementDiff, XmlNodeDiff, XmlPatchView};
 use semio_s_artifact_stdio_zip::opc::{fresh_relationship_id, resolve_relationship_target, OpcRelationship, OpcTargetMode};
 use semio_s_artifact_stdio_zip::opc::diff::{OpcContentTypeEntriesDelta, OpcContentTypeRow, OpcContentTypesDiff, OpcDiff, OpcOwnerInsertion, OpcOwnerModification, OpcOwnerPatch, OpcOwnerRemoval, OpcOwnerRow, OpcOwnersDelta, OpcRelationshipsDelta};
@@ -50,12 +36,199 @@ pub(crate) struct XlsxPlan {
 
 type Planned = Result<XlsxPlan, String>;
 
-#[path = "🔁️restore-shared/🦀️.rs"]
-mod restore_shared;
+mod restore_shared {
+    //! 🔁️ Cold staging and validation for shared formula restoration.
+
+    use super::*;
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::xml_edits::{worksheet_document_patch, worksheet_round_trip_preserves_source};
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::scoped_node_at_path_in;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{shared_formula_index, worksheet_cell_refs};
+
+    pub(crate) fn restore_shared_formula_plan(snapshot: &XlsxSnapshot, operation: &restore_shared_formula::RestoreSharedFormula) -> Planned {
+        if operation.followers.is_empty() { return Err("shared formula restoration requires followers".into()); }
+        let (part, row, col, anchor_plan) = match (&operation.set_anchor, &operation.insert_anchor) {
+            (Some(anchor), None) => {
+                if anchor.node.is_none() { return Err("shared formula master must be exact".into()); }
+                let refs = worksheet_cell_refs(part_root(snapshot, &anchor.address.part_path)?)?;
+                let cell = refs.iter().find(|cell| cell.path == anchor.address.node_path).ok_or("shared formula anchor is missing")?;
+                (anchor.address.part_path.clone(), cell.row, cell.col, set_cell_plan(snapshot, &anchor.address, &anchor.value, anchor.node.as_ref())?)
+            }
+            (None, Some(anchor)) => {
+                if anchor.node.is_none() { return Err("shared formula master must be exact".into()); }
+                (anchor.address.worksheet.part_path.clone(), anchor.address.row, anchor.address.column, insert_cell_plan(snapshot, &anchor.address, &anchor.value, anchor.node.as_ref())?)
+            }
+            _ => return Err("shared formula restoration needs exactly one anchor".into()),
+        };
+        let before_root = part_root(snapshot, &part)?;
+        let before = worksheet_cell_refs(before_root)?;
+        let arrays = array_formula_groups(before_root)?;
+        let mut positions = Vec::new();
+        let mut members = std::collections::BTreeSet::new();
+        for follower in &operation.followers {
+            if follower.address.part_path != part || follower.node.is_none() { return Err("shared formula follower must be exact and on the same worksheet".into()); }
+            cell_address::resolve_xlsx_cell_address(snapshot, &follower.address)?;
+            let cell = before.iter().find(|cell| cell.path == follower.address.node_path).ok_or("shared formula follower is missing")?;
+            let position = (cell.row, cell.col);
+            if arrays.iter().find(|group| group.contains(cell.row, cell.col)).is_some_and(|group| !group.is_single()) {
+                return Err("a multi-cell array formula must be edited as a whole range".into());
+            }
+            let XmlNode::Element { children, .. } = cell.node else { return Err("shared formula follower is not a cell".into()) };
+            if shared_formula_index(children, &cell.scope, &cell.namespace)?.is_some() && old_children_spell_master(children, &cell.scope, &cell.namespace)? {
+                return Err("shared formula follower is another shared master".into());
+            }
+            if position == (row, col) || !members.insert(position) { return Err("duplicate shared formula follower".into()); }
+            positions.push(position);
+        }
+        if operation.members.len() != members.len() || operation.members.iter().zip(&members).any(|(member, position)| (member.row, member.column) != *position) {
+            return Err("shared formula follower witness differs".into());
+        }
+        let anchor_redo = anchor_plan.inverse.into_iter().next().ok_or("shared formula anchor has no inverse")?;
+        let paths = operation.followers.iter().map(|follower| follower_after_anchor(&follower.address.node_path, &anchor_redo)).collect::<Result<Vec<_>, _>>()?;
+        let mut combined = anchor_plan.diff;
+        let patch = worksheet_document_patch(&combined, &part)?.root.as_ref().ok_or("shared formula anchor has no worksheet patch")?;
+        let view = XmlPatchView::new(before_root, patch).map_err(|error| error.to_string())?;
+        let mut edits = Vec::new();
+        for (follower, path) in operation.followers.iter().zip(&paths) {
+            let (_, parent) = path.split_last().ok_or("shared formula follower has no parent")?;
+            let (current, scope) = scoped_node_at_path_in(&view, path)?;
+            let (_, parent_scope) = scoped_node_at_path_in(&view, parent)?;
+            let exact = follower.node.as_ref().ok_or("shared formula follower must be exact")?;
+            if cell_reference(exact, &parent_scope, &follower.address.namespace_uri)? != attribute_value(current, &scope, &[""], "r")? {
+                return Err("a verbatim cell replacement must preserve its reference".into());
+            }
+            edits.push((path.as_slice(), exact.clone()));
+        }
+        drop(view);
+        protocol::ColdMutationDiff::absorb(&mut combined, part_diff(&part, &[], replacements_leaf(edits)));
+        let restored = protocol::apply_diff_cold(&combined, snapshot).map_err(|error| error.to_string())?;
+        let root = part_root(&restored, &part)?;
+        let refs = worksheet_cell_refs(root)?;
+        let master = refs.iter().find(|cell| cell.row == row && cell.col == col).ok_or("restored master missing")?;
+        let XmlNode::Element { children, .. } = master.node else { return Err("restored master is not a cell".into()) };
+        let index = shared_formula_index(children, &master.scope, &master.namespace)?.ok_or("restored anchor is not shared")?;
+        if !old_children_spell_master(children, &master.scope, &master.namespace)? { return Err("restored anchor is not a shared master".into()); }
+        for (follower, &(row, col)) in operation.followers.iter().zip(&positions) {
+            let cell = refs.iter().find(|cell| cell.row == row && cell.col == col).ok_or("restored follower missing")?;
+            let value = cell_value_of(&restored, &part, cell.node, &cell.scope, &cell.namespace, Some(&cell.path))?;
+            if value != follower.value { return Err("shared formula follower value differs from its materialization".into()); }
+        }
+        let dependents = materialized_dependents(&restored, &part, &index, &master.path)?;
+        if dependents.len() != positions.len() { return Err("shared formula follower set is incomplete".into()); }
+        for (path, _, _, _) in &dependents {
+            let cell = refs.iter().find(|cell| cell.path == *path).ok_or("restored follower missing")?;
+            if !members.contains(&(cell.row, cell.col)) { return Err("shared formula follower set differs".into()); }
+        }
+        let address = cell_address::cell_address_in(&restored, &part, root, master.path.clone())?;
+        let redo = match anchor_redo {
+            XlsxMutation::SetCell(mut redo) => { redo.address = address; XlsxMutation::SetCell(redo) }
+            XlsxMutation::RemoveCell(mut redo) => { redo.address = address; XlsxMutation::RemoveCell(redo) }
+            _ => return Err("invalid shared formula anchor inverse".into()),
+        };
+        let redo_plan = match &redo {
+            XlsxMutation::SetCell(redo) => set_cell_plan(&restored, &redo.address, &redo.value, redo.node.as_ref())?,
+            XlsxMutation::RemoveCell(redo) => remove_cell_plan(&restored, &redo.address, redo.keep_row)?,
+            _ => unreachable!(),
+        };
+        if !worksheet_round_trip_preserves_source(snapshot, &restored, &part, &combined, &redo_plan.diff)? {
+            return Err("shared formula restoration does not reproduce the current revision".into());
+        }
+        let diff = protocol::ColdDiffAlgebra::inverse(&redo_plan.diff, &restored);
+        Ok(XlsxPlan { diff, inverse: vec![redo] })
+    }
+
+    /// 📍️ Transports a current follower path past the anchor's physical insertion.
+    fn follower_after_anchor(path: &[usize], inverse: &XlsxMutation) -> Result<Vec<usize>, String> {
+        let mut path = path.to_vec();
+        match inverse {
+            XlsxMutation::SetCell(_) => {},
+            XlsxMutation::RemoveCell(remove) => {
+                let inserted = &remove.address.node_path;
+                let depth = inserted.len().checked_sub(if remove.keep_row { 1 } else { 2 }).ok_or("shared formula anchor insertion path is invalid")?;
+                if !path.starts_with(&inserted[..depth]) { return Ok(path); }
+                if let Some(index) = path.get_mut(depth).filter(|index| **index >= inserted[depth]) {
+                    *index = index.checked_add(1).ok_or("shared formula follower path is out of range")?;
+                }
+            }
+            _ => return Err("invalid shared formula anchor inverse".into()),
+        }
+        Ok(path)
+    }
+}
 pub(super) use restore_shared::restore_shared_formula_plan;
 
-#[path = "🧮️outside-array/🦀️.rs"]
-mod outside_array;
+mod outside_array {
+    //! 🧮️ Borrowed comparison of worksheet content outside an array rectangle.
+
+    use super::*;
+    struct OutsideNode<'a> {
+        node: &'a XmlNode,
+        reference: Option<String>,
+        children: Option<Vec<OutsideNode<'a>>>,
+    }
+
+    impl<'a> OutsideNode<'a> {
+        fn raw(node: &'a XmlNode) -> Self { Self { node, reference: None, children: None } }
+
+        fn matches(&self, other: &Self) -> bool {
+            let (XmlNode::Element { name: left_name, attrs: left_attrs, children: left_children }, XmlNode::Element { name: right_name, attrs: right_attrs, children: right_children }) = (self.node, other.node) else { return self.node == other.node };
+            let attrs_match = match (self.reference.as_deref(), other.reference.as_deref()) {
+                (None, None) => left_attrs == right_attrs,
+                (left, right) => attributes(left_attrs, left).eq(attributes(right_attrs, right)),
+            };
+            if left_name != right_name || !attrs_match { return false; }
+            match (&self.children, &other.children) {
+                (None, None) => left_children == right_children,
+                (left, right) => {
+                    let left_len = left.as_ref().map_or(left_children.len(), Vec::len);
+                    let right_len = right.as_ref().map_or(right_children.len(), Vec::len);
+                    left_len == right_len && (0..left_len).all(|i| {
+                        let raw_left = OutsideNode::raw(&left_children[i]);
+                        let raw_right = OutsideNode::raw(&right_children[i]);
+                        left.as_ref().map_or(&raw_left, |nodes| &nodes[i]).matches(right.as_ref().map_or(&raw_right, |nodes| &nodes[i]))
+                    })
+                }
+            }
+        }
+    }
+
+    fn attributes<'a>(attrs: &'a [XmlAttr], reference: Option<&'a str>) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let replace = reference.and_then(|_| attrs.iter().position(|attr| attr.name == "r"));
+        attrs.iter().enumerate().map(move |(index, attr)| {
+            let value = if replace == Some(index) { reference.unwrap() } else { attr.value.as_str() };
+            (attr.name.as_str(), value)
+        }).chain(reference.filter(|_| replace.is_none()).map(|value| ("r", value)))
+    }
+
+    fn outside_array_view<'a>(sheet: &'a XmlNode, scope: &[(String, String)], namespace: &str, bounds: (u32, u32, u32, u32)) -> Result<OutsideNode<'a>, String> {
+        let XmlNode::Element { children: rows, .. } = sheet else { return Err("array worksheet is not sheetData".into()) };
+        let positions: Vec<_> = positioned_worksheet_children(rows, scope, namespace, WorksheetAxis::Rows).map(|row| row.map(|row| (row.index, row.position, row.scope))).collect::<Result<_, _>>()?;
+        let mut result: Vec<_> = rows.iter().map(|node| Some(OutsideNode::raw(node))).collect();
+        let (first_row, first_col, last_row, last_col) = bounds;
+        for (index, row_number, row_scope) in positions.into_iter().rev() {
+            if !(first_row..=last_row).contains(&row_number) { continue; }
+            let XmlNode::Element { attrs, children, .. } = &rows[index] else { unreachable!() };
+            let cells: Vec<_> = positioned_worksheet_children(children, &row_scope, namespace, WorksheetAxis::Columns(row_number)).map(|cell| cell.map(|cell| (cell.index, cell.position))).collect::<Result<_, _>>()?;
+            let mut kept: Vec<_> = children.iter().map(|node| Some(OutsideNode::raw(node))).collect();
+            for (cell_index, column) in cells.into_iter().rev() {
+                if (first_col..=last_col).contains(&column) { kept[cell_index] = None; }
+                else {
+                    kept[cell_index].as_mut().expect("positioned cell").reference = Some(format!("{}{row_number}", column_letter(column)));
+                }
+            }
+            let kept: Vec<_> = kept.into_iter().flatten().collect();
+            if kept.is_empty() && attrs.len() == 1 && attrs[0].name == "r" && attrs[0].value == row_number.to_string() { result[index] = None; }
+            else { result[index].as_mut().expect("positioned row").children = Some(kept); }
+        }
+        Ok(OutsideNode { node: sheet, reference: None, children: Some(result.into_iter().flatten().collect()) })
+    }
+
+    /// 🧮️ Compares the exact outside-array transformations without cloning either worksheet.
+    pub(super) fn outside_array_matches(left: &XmlNode, right: &XmlNode, scope: &[(String, String)], namespace: &str, bounds: (u32, u32, u32, u32)) -> Result<bool, String> {
+        let left = outside_array_view(left, scope, namespace, bounds)?;
+        let right = outside_array_view(right, scope, namespace, bounds)?;
+        Ok(left.matches(&right))
+    }
+}
 use outside_array::outside_array_matches;
 
 //#region 🔖️DiffHelpers
@@ -127,6 +300,16 @@ fn array_creation_bounds(create: &create_array_formula::CreateArrayFormula) -> (
 
 type ArrayCreation = create_array_formula::CreateArrayFormula;
 
+/// 📍 Physical insertion site proved against the preview's original worksheet.
+#[non_exhaustive]
+pub struct ArrayAnchorPlacement<'a> {
+    pub worksheet: &'a cell_address::XlsxWorksheetAddress,
+    pub parent_name: &'a str,
+    pub row_index: Option<usize>,
+    pub child_index: usize,
+    pub coordinates: ArrayAnchorCoordinates,
+}
+
 /// 🧮️ Retains vacancy validation for one immutable workbook and one array creation payload.
 pub struct ArrayCreationPreview {
     snapshot: Arc<XlsxSnapshot>,
@@ -135,6 +318,7 @@ pub struct ArrayCreationPreview {
     vacancy: ArrayCreationVacancyCursor,
     content: Option<FormulaContentCursor>,
     refused: bool,
+    anchor_formula: Option<(usize, usize, usize)>,
 }
 
 impl ArrayCreationPreview {
@@ -163,12 +347,65 @@ impl ArrayCreationPreview {
     }
 
     fn at_validated_part(snapshot: Arc<XlsxSnapshot>, creation: ArrayCreation, part_index: usize, bounds: (u32, u32, u32, u32)) -> Self {
-        Self { snapshot, creation: Some(creation), part_index, vacancy: ArrayCreationVacancyCursor::new(bounds), content: Some(FormulaContentCursor::default()), refused: false }
+        Self { snapshot, creation: Some(creation), part_index, vacancy: ArrayCreationVacancyCursor::new(bounds), content: Some(FormulaContentCursor::default()), refused: false, anchor_formula: None }
+    }
+
+    /// 🔐️ Checks the preview against its original immutable workbook allocation.
+    pub fn matches_snapshot(&self, snapshot: &Arc<XlsxSnapshot>) -> bool { Arc::ptr_eq(&self.snapshot, snapshot) }
+
+    /// 🧷 Checks the allocation held by the original Store read without cloning it.
+    pub fn matches_snapshot_ref(&self, snapshot: &XlsxSnapshot) -> bool { std::ptr::eq(self.snapshot.as_ref(), snapshot) }
+
+    /// 📍 Projects the original worksheet part only for its exact snapshot.
+    pub fn worksheet_part(&self, snapshot: &XlsxSnapshot) -> Option<usize> { std::ptr::eq(self.snapshot.as_ref(), snapshot).then_some(self.part_index) }
+
+    /// 🔎️ Borrows the original expression while its creation owner remains resident.
+    pub fn formula(&self) -> Option<&str> { if self.anchor_formula.is_some() { None } else { self.creation.as_ref().map(|creation| creation.formula.as_str()) } }
+
+    /// 🧷 Reports whether anchor construction still owns the transferred expression.
+    pub fn anchor_formula_transferred(&self) -> bool { self.anchor_formula.is_some() }
+
+    /// ✅ Checks that the original expression can enter anchor construction.
+    pub fn anchor_formula_ready(&self) -> bool {
+        !self.refused && !self.vacancy.is_retiring() && self.vacancy.is_complete() && self.next_release_bytes() == 0 && self.anchor_formula.is_none()
+    }
+
+    /// 📤 Transfers the original expression only after the vacancy proof and scratch retirement.
+    pub fn take_anchor_formula(&mut self, output: &mut Option<String>) -> Result<(), &'static str> {
+        if !self.anchor_formula_ready() || output.is_some() {
+            return Err("array preview formula is not ready for anchor construction");
+        }
+        let formula = &mut self.creation.as_mut().expect("completed creation payload").formula;
+        self.anchor_formula = Some((formula.as_ptr() as usize, formula.len(), formula.capacity()));
+        *output = Some(std::mem::take(formula));
+        Ok(())
+    }
+
+    /// 🪪 Verifies the exact allocation transferred to anchor construction.
+    pub fn matches_transferred_anchor_formula(&self, formula: &String) -> bool {
+        self.anchor_formula == Some((formula.as_ptr() as usize, formula.len(), formula.capacity()))
+    }
+
+    /// 🧷 Checks the resident storage returned after a refused original handback receipt.
+    pub fn holds_anchor_formula_storage(&self, storage: (usize,usize,usize)) -> bool {
+        self.anchor_formula.is_none() && self.creation.as_ref().is_some_and(|creation| {
+            let formula = &creation.formula;
+            (formula.as_ptr() as usize, formula.len(), formula.capacity()) == storage
+        })
+    }
+
+    /// 📥 Restores the exact original expression after cancelled anchor construction.
+    pub fn restore_anchor_formula(&mut self, input: &mut Option<String>) -> Result<(), &'static str> {
+        let formula = input.as_ref().ok_or("array preview formula return is absent")?;
+        if !self.matches_transferred_anchor_formula(formula) { return Err("array preview formula return changed"); }
+        self.creation.as_mut().expect("creation payload").formula = input.take().expect("checked formula");
+        self.anchor_formula = None;
+        Ok(())
     }
 
     /// ⏭️ Advances formula content and then vacancy validation against the bound workbook.
-    pub fn advance(&mut self, grant: usize) -> Result<(usize, ArrayGroupStatus), String> {
-        if self.refused || self.vacancy.is_retiring() { return Err("array creation preview was refused".into()); }
+    pub fn advance(&mut self, grant: usize) -> Result<(usize, ArrayGroupStatus), &'static str> {
+        if self.refused || self.vacancy.is_retiring() || self.anchor_formula.is_some() { return Err("array creation preview was refused".into()); }
         if let Some(cursor) = &mut self.content {
             let (work, result) = cursor.advance(&self.creation.as_ref().expect("creation payload").formula, grant);
             return match result { None if work == 0 => Ok((0, ArrayGroupStatus::NeedBudget(1))), None => Ok((work, ArrayGroupStatus::Progress)), Some(true) => { self.content = None; Ok((work, ArrayGroupStatus::Progress)) }, Some(false) => { self.refused = true; Err("invalid array formula or rectangle".into()) } };
@@ -180,37 +417,129 @@ impl ArrayCreationPreview {
         result
     }
 
+    /// 💾 Drives one replacement action for the bound preview's overlap backing.
+    pub fn select_overlap_growth(&self, demand: OverlapStorage) -> Result<xlsx_model::vocabulary::rectangle_overlap::growth::OverlapGrowth, semio_framework_value::ValueError> { self.vacancy.select_growth(demand) }
+    pub fn overlap_growth_demand(&self, growth: &xlsx_model::vocabulary::rectangle_overlap::growth::OverlapGrowth) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { self.vacancy.growth_demand(growth) }
+    pub fn advance_overlap_growth(&mut self, growth: &mut xlsx_model::vocabulary::rectangle_overlap::growth::OverlapGrowth, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneStep, semio_framework_value::ValueError> { self.vacancy.advance_growth(growth, effect) }
+
     /// 📦️ Quotes or admits overlap storage, and retires it separately after scanning.
     pub fn storage_demand(&self, demand: OverlapStorage) -> OverlapStorageEffect { self.vacancy.storage_demand(demand) }
     pub fn reserve(&mut self, demand: OverlapStorage) -> Result<OverlapStorageEffect, &'static str> { self.vacancy.reserve(demand) }
     pub fn next_release_bytes(&self) -> usize { self.vacancy.next_release_bytes() }
     pub fn release_storage(&mut self, granted: usize) -> usize { self.vacancy.release_storage(granted) }
 
+    /// ✅ Reports a completed, unrefused vacancy proof while its storage is resident.
+    pub fn vacancy_complete(&self) -> bool { !self.refused && !self.vacancy.is_retiring() && self.vacancy.is_complete() }
+
+    /// 🧷 Borrows the validated original worksheet and bounds without moving its creation payload.
+    pub fn inverse_source(&self, snapshot: &XlsxSnapshot) -> Result<(&XlsxWorksheetAddress, (u32, u32, u32, u32)), &'static str> {
+        if !self.matches_snapshot_ref(snapshot) || !self.vacancy_complete() { return Err("array inverse requires its completed original preview"); }
+        let creation = self.creation.as_ref().ok_or("array creation payload missing")?;
+        Ok((&creation.worksheet, array_creation_bounds(creation)))
+    }
+
+    /// 📏️ Quotes fixed metadata overwritten by the next scratch release.
+    pub fn next_release_copy_bytes(&self) -> usize { self.vacancy.next_release_copy_bytes() }
+
+    /// 🚦️ Reports whether retirement has sealed the vacancy cursor.
+    pub fn is_retiring(&self) -> bool { self.vacancy.is_retiring() }
+
     /// 🛑️ Starts full retirement and forbids further preview or prepared handoff.
     pub fn begin_retirement(&mut self) { self.vacancy.begin_retirement(); }
 
     /// 📨️ Transfers the held diagnostic for separately admitted framework retirement.
-    pub fn take_retirement_diagnostic(&mut self) -> Option<String> { self.vacancy.take_retirement_diagnostic() }
+    pub fn take_retirement_diagnostic(&mut self) -> Option<&'static str> { self.vacancy.take_retirement_diagnostic() }
 
     /// ✅️ Reports when internal vacancy allocations and its diagnostic have been transferred or released.
     pub fn retirement_ready(&self) -> bool { self.vacancy.retirement_ready() }
 
     /// 📤️ Transfers both remaining owners after the caller admits the fixed-size transfer.
+    /// 📤 Releases the validated original creation and workbook alias for publication.
+    pub fn into_validated_creation(mut self) -> Result<(Arc<XlsxSnapshot>,ArrayCreation),Self> {
+        if self.insertion_site().is_err() || !self.anchor_formula_ready() { return Err(self); }
+        let creation=self.creation.take().expect("validated creation payload");
+        Ok((self.snapshot,creation))
+    }
+
     /// The caller retires the creation and releases the snapshot alias while the Store read remains alive.
     pub fn into_retirement_parts(self) -> Result<(Arc<XlsxSnapshot>, Option<ArrayCreation>), Self> {
         if !self.retirement_ready() { return Err(self); }
         Ok((self.snapshot, self.creation))
     }
 
+    /// 🪡 Borrows the proved insertion site even while anchor construction owns the formula.
+    pub fn anchor_placement(&self) -> Result<ArrayAnchorPlacement<'_>, &'static str> {
+        let (sheet_data, (row_index, probe)) = self.insertion_site()?;
+        let creation = self.creation.as_ref().expect("completed creation payload");
+        let parent = match row_index {
+            Some(row_index) => {
+                let XmlNode::Element { children, .. } = sheet_data else { return Err("array anchor sheet data is not an element"); };
+                children.get(row_index).ok_or("array anchor row changed")?
+            }
+            None => sheet_data,
+        };
+        let XmlNode::Element { name, children, .. } = parent else { return Err("array anchor parent is not an element"); };
+        let (axis, coordinate) = match row_index {
+            Some(_) => (WorksheetAxis::Columns(creation.first_row), creation.first_col),
+            None => (WorksheetAxis::Rows, creation.first_row),
+        };
+        let (child_index, _) = probe.resolve(axis, coordinate)?;
+        if child_index > children.len() { return Err("array anchor insertion site changed"); }
+        let coordinates = ArrayAnchorCoordinates::new(creation.first_row, creation.first_col, creation.last_row, creation.last_col)?;
+        Ok(ArrayAnchorPlacement { worksheet: &creation.worksheet, parent_name: name, row_index, child_index, coordinates })
+    }
+
+    /// 🔎 Reselects the immutable lexical parent from a previously verified insertion site.
+    pub fn anchor_parent_at(&self, sheet_data: usize, row: Option<usize>) -> Option<&str> {
+        let XmlNode::Element { children, .. } = self.snapshot.xml_parts.get(self.part_index)?.document.root.as_ref()? else { return None; };
+        let parent = children.get(sheet_data)?;
+        let XmlNode::Element { name, children, .. } = parent else { return None; };
+        let Some(row) = row else { return Some(name); };
+        let XmlNode::Element { name, .. } = children.get(row)? else { return None; };
+        Some(name)
+    }
+
+    /// 📍 Projects the exact validated original part and insertion position for retained revision work.
+    pub fn revision_target(&self, snapshot: &XlsxSnapshot) -> Result<(usize, [usize; 1], xlsx_model::vocabulary::revision::WorksheetChildInsertion), &'static str> {
+        use xlsx_model::vocabulary::revision::WorksheetChildInsertion;
+        if !std::ptr::eq(self.snapshot.as_ref(), snapshot) { return Err("array preview has a different snapshot"); }
+        let (sheet, (row, probe)) = self.insertion_site()?;
+        let creation = self.creation.as_ref().ok_or("array creation payload missing")?;
+        let [sheet_data] = creation.worksheet.node_path.as_slice() else { return Err("array anchor requires canonical sheet data"); };
+        let (parent, axis, coordinate) = match row {
+            Some(row) => {
+                let XmlNode::Element { children, .. } = sheet else { return Err("array anchor sheet data is not an element"); };
+                (children.get(row).ok_or("array anchor row changed")?, WorksheetAxis::Columns(creation.first_row), creation.first_col)
+            }
+            None => (sheet, WorksheetAxis::Rows, creation.first_row),
+        };
+        let XmlNode::Element { children, .. } = parent else { return Err("array anchor parent is not an element"); };
+        let (index, _) = probe.resolve(axis, coordinate)?;
+        if index > children.len() { return Err("array anchor insertion site changed"); }
+        let site = match row {
+            Some(row) => WorksheetChildInsertion::Cell { sheet_data: *sheet_data, row, cell: index },
+            None => WorksheetChildInsertion::Row { sheet_data: *sheet_data, row: index },
+        };
+        Ok((self.part_index, [*sheet_data], site))
+    }
+
+    fn insertion_site(&self) -> Result<(&XmlNode, (Option<usize>, WorksheetInsertionProbe)), &'static str> {
+        if self.refused || self.vacancy.is_retiring() || !self.vacancy.is_complete() { return Err("array creation vacancy is incomplete"); }
+        if self.next_release_bytes() != 0 { return Err("retire array vacancy storage before applying the preview"); }
+        let worksheet = &self.creation.as_ref().expect("completed creation payload").worksheet;
+        let root = self.snapshot.xml_parts[self.part_index].document.root.as_ref().expect("verified worksheet root");
+        let index = self.vacancy.sheet_data_index(root)?;
+        let XmlNode::Element { children, .. } = root else { return Err("worksheet root is not an element"); };
+        if worksheet.node_path.as_slice() != [index] { return Err("created array group is invalid"); }
+        Ok((children.get(index).ok_or("array anchor sheet data changed")?, self.vacancy.insertion_placement()?))
+    }
+
     /// 📦️ Prepares the forward diff for the bound snapshot after vacancy validation and storage retirement.
     pub fn prepared_diff(&self) -> Result<XlsxDiff, String> {
-        if self.refused || self.vacancy.is_retiring() || !self.vacancy.is_complete() { return Err("array creation vacancy is incomplete".into()); }
-        if self.next_release_bytes() != 0 { return Err("retire array vacancy storage before applying the preview".into()); }
+        if self.anchor_formula.is_some() { return Err("array creation vacancy is incomplete".into()); }
+        let (node, placement) = self.insertion_site()?;
         let creation = self.creation.as_ref().expect("completed creation payload");
-        let root = self.snapshot.xml_parts[self.part_index].document.root.as_ref().expect("verified worksheet root");
-        let (node, _) = cell_address::scoped_node_at_path(root, &creation.worksheet.node_path)?;
-        if creation.worksheet.node_path.as_slice() != [self.vacancy.sheet_data_index(root)?] { return Err("created array group is invalid".into()); }
-        finish_array_formula_plan(&self.snapshot, creation, ArrayCreationPlanMode::Forward, cell_address::ResolvedXlsxWorksheetAddress { part_index: self.part_index, node }, Some(self.vacancy.insertion_placement()?)).map(|plan| plan.diff)
+        finish_array_formula_plan(&self.snapshot, creation, ArrayCreationPlanMode::Forward, cell_address::ResolvedXlsxWorksheetAddress { part_index: self.part_index, node }, Some(placement)).map(|plan| plan.diff)
     }
 
     /// 🧾️ Transfers the verified operation after applying its forward diff to a new preview.
@@ -229,21 +558,21 @@ pub(super) fn create_array_formula_plan(snapshot: &XlsxSnapshot, create: &create
     finish_array_formula_plan(snapshot, create, mode, checked_array_creation(snapshot, create)?, None)
 }
 
-fn finish_array_formula_plan(snapshot: &XlsxSnapshot, create: &create_array_formula::CreateArrayFormula, mode: ArrayCreationPlanMode, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, verified_placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Planned {
-    let original = resolved.node;
+fn prepare_array_insertion(snapshot: &XlsxSnapshot, create: &ArrayCreation, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, inverse: bool, placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Result<CellInsertion, String> {
     let vacancy = cell_address::XlsxCellVacancyAddress { worksheet: create.worksheet.clone(), row: create.first_row, column: create.first_col, placement: None };
-    let first = format!("{}{}", column_letter(create.first_col), create.first_row);
-    let last = format!("{}{}", column_letter(create.last_col), create.last_row);
-    let range = if first == last { first } else { format!("{first}:{last}") };
+    let coordinates = ArrayAnchorCoordinates::new(create.first_row, create.first_col, create.last_row, create.last_col)?;
+    let value = XlsxCellValue::Formula { expr: create.formula.clone(), cached: None };
+    prepare_cell_insertion(snapshot, &vacancy, &value, None, true, Some((coordinates.range().to_owned(), resolved, inverse, placement)))
+}
+
+fn inverse_array_insertion(create: &ArrayCreation, location: (Option<usize>, usize), worksheet: XlsxWorksheetAddress) -> XlsxMutation {
+    XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet, first_row: create.first_row, first_col: create.first_col, last_row: create.last_row, last_col: create.last_col, row_index: location.0, child_index: location.1, result_revision: create.worksheet.revision.clone(), formula: None })
+}
+
+fn finish_array_formula_plan(snapshot: &XlsxSnapshot, create: &ArrayCreation, mode: ArrayCreationPlanMode, resolved: cell_address::ResolvedXlsxWorksheetAddress<'_>, verified_placement: Option<(Option<usize>, WorksheetInsertionProbe)>) -> Planned {
     let include_inverse = matches!(mode, ArrayCreationPlanMode::WithInverse);
-    let CellInsertion { mut diff, after, .. } = prepare_cell_insertion(snapshot, &vacancy, &XlsxCellValue::Formula { expr: create.formula.clone(), cached: None }, None, true, Some((range, resolved, include_inverse, verified_placement)))?;
-    let mut inverse = Vec::new();
-    if let Some(after) = after {
-        let groups = array_formula_groups(&after)?;
-        if !groups.iter().any(|g| (g.first_row, g.first_col, g.last_row, g.last_col) == array_creation_bounds(create)) { return Err("created array group is invalid".into()); }
-        let worksheet = cell_address::worksheet_address_in(snapshot, &create.worksheet.part_path, &after, create.worksheet.node_path.clone())?;
-        inverse.push(XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet, first_row: create.first_row, first_col: create.first_col, last_row: create.last_row, last_col: create.last_col, cells: Vec::new(), restore: Some(original.clone()) }));
-    }
+    let CellInsertion { mut diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, create, resolved, include_inverse, verified_placement)?;
+    let mut inverse = post_worksheet.into_iter().map(|worksheet| inverse_array_insertion(create, array_location.expect("array insertion location"), worksheet)).collect::<Vec<_>>();
     if let Some(calculation) = super::calculation_properties::plan_full_calculation(snapshot, true)? {
         let calculation = calculation.plan(snapshot, include_inverse).map_err(|_| "array calculation request was refused")?;
         inverse.splice(0..0, calculation.inverse);
@@ -252,9 +581,68 @@ fn finish_array_formula_plan(snapshot: &XlsxSnapshot, create: &create_array_form
     Ok(XlsxPlan { diff, inverse })
 }
 
+pub(super) fn set_array_anchor_plan(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArrayAnchor, inverse: bool) -> Planned {
+    if let Some(formula) = &edit.formula {
+        let create = ArrayCreation { worksheet: edit.worksheet.clone(), first_row: edit.first_row, first_col: edit.first_col, last_row: edit.last_row, last_col: edit.last_col, formula: formula.clone() };
+        let resolved = checked_array_creation(snapshot, &create)?;
+        let CellInsertion { diff, post_worksheet, array_location, .. } = prepare_array_insertion(snapshot, &create, resolved, true, None)?;
+        let location = (edit.row_index, edit.child_index);
+        if array_location != Some(location) { return Err("array anchor insertion site has changed".into()); }
+        let worksheet = post_worksheet.expect("array insertion requested its resulting worksheet");
+        if worksheet.revision != edit.result_revision { return Err("array anchor would change its declared result revision".into()); }
+        let inverse = if inverse { vec![inverse_array_insertion(&create, location, worksheet)] } else { Vec::new() };
+        return Ok(XlsxPlan { diff, inverse });
+    }
+    remove_array_anchor(snapshot, edit, inverse)
+}
+
+fn remove_array_anchor(snapshot: &XlsxSnapshot, edit: &set_array_anchor::SetArrayAnchor, inverse: bool) -> Planned {
+    let worksheet = cell_address::resolve_xlsx_worksheet_address(snapshot, &edit.worksheet)?;
+    let root = part_root(snapshot, &edit.worksheet.part_path)?;
+    let [sheet_data] = edit.worksheet.node_path.as_slice() else { return Err("array anchor requires canonical sheet data".into()); };
+    cell_address::validate_cell_edit_worksheet_location(root, &[*sheet_data])?;
+    let (parent, site, cell_path) = match edit.row_index {
+        Some(row) => (vec![*sheet_data, row], WorksheetChildRemoval::Cell { sheet_data: *sheet_data, row, cell: edit.child_index }, [*sheet_data, row, edit.child_index]),
+        None => (vec![*sheet_data], WorksheetChildRemoval::Row { sheet_data: *sheet_data, row: edit.child_index }, [*sheet_data, edit.child_index, 0]),
+    };
+    let view = WorksheetRemovalView::new(root, site)?;
+    let bounds = (edit.first_row, edit.first_col, edit.last_row, edit.last_col);
+    validate_array_creation_bounds(bounds)?;
+    if !array_formula_groups(root)?.iter().any(|group| group.anchor_path == cell_path && (group.first_row, group.first_col, group.last_row, group.last_col) == bounds) {
+        return Err("array anchor identity has changed".into());
+    }
+    let (cell, _) = cell_address::scoped_node_at_path(root, &cell_path)?;
+    let (row, scope) = cell_address::scoped_node_at_path(root, &cell_path[..2])?;
+    let XmlNode::Element { name: row_name, attrs: row_attrs, children: row_children } = row else { return Err("array anchor row missing".into()); };
+    if edit.row_index.is_none() {
+        let XmlNode::Element { name: sheet_name, .. } = worksheet.node else { return Err("array anchor sheet data missing".into()); };
+        if row_children.len() != 1 || *row_name != qualified_like(sheet_name, "row")
+            || row_attrs.as_slice() != [XmlAttr { name: "r".into(), value: edit.first_row.to_string() }]
+        {
+            return Err("array anchor row has changes beyond the inserted anchor".into());
+        }
+    }
+    let XmlNode::Element { children, .. } = cell else { return Err("array anchor is not a cell".into()); };
+    let [XmlNode::Element { children, .. }] = children.as_slice() else { return Err("expected uncached array formula".into()); };
+    let [XmlNode::Text { text: formula }] = children.as_slice() else { return Err("expected single array expression".into()); };
+    let namespace = edit.worksheet.namespace_uri.as_str();
+    let coordinates = ArrayAnchorCoordinates::new(edit.first_row, edit.first_col, edit.last_row, edit.last_col)?;
+    let value = XlsxCellValue::Formula { expr: formula.clone(), cached: None };
+    let expected = new_cell(qualified_like(row_name, "c"), &scope, namespace, coordinates.reference(), &value)?;
+    if *cell != tag_array_anchor(expected, &scope, namespace, coordinates.range())? { return Err("array anchor XML has changed".into()); }
+    let worksheet = cell_address::worksheet_address_in_view(snapshot, &edit.worksheet.part_path, &view, edit.worksheet.node_path.clone())?;
+    if worksheet.revision != edit.result_revision { return Err("array anchor would change its declared result revision".into()); }
+    let inverse = if inverse {
+        vec![XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor {
+            worksheet, result_revision: edit.worksheet.revision.clone(), formula: Some(formula.clone()), ..edit.clone()
+        })]
+    } else { Vec::new() };
+    Ok(XlsxPlan { diff: part_diff(&edit.worksheet.part_path, &parent, children_leaf(vec![edit.child_index], Vec::new(), Vec::new())), inverse })
+}
+
 /// 🧮️ Rewrites an array anchor and invalidates every existing member cache as one diff.
 pub(super) fn update_array_formula_plan(snapshot: &XlsxSnapshot, update: &update_array_formula::UpdateArrayFormula) -> Planned {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::worksheet_cell_refs;
+    use xlsx_model::inferences::workbook::worksheet_cell_refs;
     let anchor = cell_address::resolve_xlsx_cell_address(snapshot, &update.address)?;
     let root = part_root(snapshot, &update.address.part_path)?;
     let group = array_formula_groups(root)?.into_iter().find(|group| group.anchor_path == update.address.node_path).ok_or_else(|| "array formula anchor required".to_string())?;
@@ -336,10 +724,10 @@ pub(super) fn update_array_formula_plan(snapshot: &XlsxSnapshot, update: &update
 
 /// 🧮️ Applies a complete scalar matrix to an array rectangle and retains exact XML for its inverse.
 pub(super) fn replace_array_cells_plan(snapshot: &XlsxSnapshot, replace: &replace_array_cells::ReplaceArrayCells) -> Planned {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::worksheet_cell_refs;
+    use xlsx_model::inferences::workbook::worksheet_cell_refs;
     let resolved = cell_address::resolve_xlsx_worksheet_address(snapshot, &replace.worksheet)?;
     let root = part_root(snapshot, &replace.worksheet.part_path)?;
-    let bounds = |group: &semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::array_formula::ArrayFormulaGroup| (group.first_row, group.first_col, group.last_row, group.last_col);
+    let bounds = |group: &xlsx_model::inferences::array_formula::ArrayFormulaGroup| (group.first_row, group.first_col, group.last_row, group.last_col);
     let expected = (replace.first_row, replace.first_col, replace.last_row, replace.last_col);
     if replace.first_row == 0 || replace.first_row > replace.last_row || replace.first_col > replace.last_col { return Err("invalid array rectangle".into()); }
     let sheet_scope = cell_address::addressed_worksheet_scope(snapshot, &replace.worksheet)?;
@@ -405,7 +793,7 @@ pub(super) fn set_cell_plan(snapshot: &XlsxSnapshot, address: &cell_address::Xls
 }
 
 fn set_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCellAddress, value: &XlsxCellValue, node: Option<&XmlNode>, whole_array: bool, preserve_array: bool) -> Planned {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::shared_formula_index;
+    use xlsx_model::inferences::workbook::shared_formula_index;
     let resolved = cell_address::resolve_xlsx_cell_address(snapshot, address)?;
     let array = array_group_for_cell(snapshot, address)?;
     if !whole_array && array.as_ref().is_some_and(|group| !group.is_single()) { return Err("a multi-cell array formula must be edited as a whole range".into()); }
@@ -463,7 +851,7 @@ fn set_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCell
             let dependent = cell_address::cell_address_in_view(snapshot, &address.part_path, &view, path)?;
             followers.push(set_cell::SetCell { address: dependent, value: original_value, node: Some(original) });
         }
-        let refs = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::worksheet_cell_refs(root)?;
+        let refs = xlsx_model::inferences::workbook::worksheet_cell_refs(root)?;
         let mut members = followers.iter().map(|follower| refs.iter().find(|cell| cell.path == follower.address.node_path).map(|cell| restore_shared_formula::SharedFormulaMember { row: cell.row, column: cell.col }).ok_or("missing materialized follower")).collect::<Result<Vec<_>, _>>()?;
         members.sort_by_key(|member| (member.row, member.column));
         XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor: Some(anchor), insert_anchor: None, followers, members })
@@ -484,11 +872,27 @@ fn insert_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
     Ok(XlsxPlan { diff, inverse: vec![XlsxMutation::RemoveCell(remove_cell::RemoveCell { address: created, keep_row })] })
 }
 
-struct CellInsertion { diff: XlsxDiff, after: Option<XmlNode>, created: Option<cell_address::XlsxCellAddress>, keep_row: bool }
+struct CellInsertion {
+    diff: XlsxDiff,
+    created: Option<cell_address::XlsxCellAddress>,
+    keep_row: bool,
+    array_location: Option<(Option<usize>, usize)>,
+    post_worksheet: Option<XlsxWorksheetAddress>,
+}
+
+fn tag_array_anchor(mut cell: XmlNode, scope: &[(String, String)], namespace: &str, range: &str) -> Result<XmlNode, String> {
+    let cell_scope = namespace_scope(scope, &cell);
+    let XmlNode::Element { children, .. } = &mut cell else { return Err("created anchor cell missing".into()); };
+    let formula = children.iter_mut().find(|node| element_matches(node, &namespace_scope(&cell_scope, node), &[namespace], "f").unwrap_or(false)).ok_or("created anchor formula missing")?;
+    let XmlNode::Element { attrs, .. } = formula else { unreachable!() };
+    set_attr(attrs, "t", Some("array".into()));
+    set_attr(attrs, "ref", Some(range.into()));
+    Ok(cell)
+}
 
 fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCellVacancyAddress, value: &XlsxCellValue, exact: Option<&XmlNode>, whole_array: bool, array: Option<(String, cell_address::ResolvedXlsxWorksheetAddress<'_>, bool, Option<(Option<usize>, WorksheetInsertionProbe)>)>) -> Result<CellInsertion, String> {
-    let (array_range, resolved, retain_after, verified_placement) = match array {
-        Some((range, worksheet, retain_after, verified)) => (Some(range), worksheet, retain_after, verified),
+    let (array_range, resolved, mint_array_inverse, verified_placement) = match array {
+        Some((range, worksheet, mint_array_inverse, verified)) => (Some(range), worksheet, mint_array_inverse, verified),
         None => (None, cell_address::resolve_xlsx_cell_vacancy_address(snapshot, address)?, false, None),
     };
     if !whole_array { refuse_partial_array(snapshot, &address.worksheet.part_path, address.row, address.column)?; }
@@ -511,23 +915,14 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
             }
             Ok(node.clone())
         } else {
-            let mut cell = new_cell(cell_name, scope, namespace, &reference, value)?;
-            if let Some(range) = &array_range {
-                let cell_scope = namespace_scope(scope, &cell);
-                let XmlNode::Element { children, .. } = &mut cell else { unreachable!() };
-                let formula = children.iter_mut().find(|node| element_matches(node, &namespace_scope(&cell_scope, node), &[namespace], "f").unwrap_or(false)).ok_or("created anchor formula missing")?;
-                let XmlNode::Element { attrs, .. } = formula else { unreachable!() };
-                set_attr(attrs, "t", Some("array".into()));
-                set_attr(attrs, "ref", Some(range.clone()));
-            }
-            Ok(cell)
+            let cell = new_cell(cell_name, scope, namespace, &reference, value)?;
+            match &array_range { Some(range) => tag_array_anchor(cell, scope, namespace, range), None => Ok(cell) }
         }
     };
     let mut matching_row = verified_placement.and_then(|(row, _)| row).map(|index| (index, &rows[index], namespace_scope(&sheet_data_scope, &rows[index])));
     if verified_placement.is_none() {
         for row in positioned_worksheet_children(rows, &sheet_data_scope, namespace, WorksheetAxis::Rows) { let row = row?; if row.position == row_number { matching_row = Some((row.index, row.node, row.scope)); break; } }
     }
-    let mut after = retain_after.then(|| root.clone());
     let mut cell_path = worksheet.node_path.clone();
     let keep_row = matching_row.is_some();
     let (parent_depth, leaf) = if let Some((row_index, row, row_scope)) = matching_row {
@@ -535,10 +930,6 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
         let (index, previous, next) = if let Some((_, probe)) = verified_placement { let (index, previous) = probe.resolve(axis, column)?; (index, previous, None) } else { let slot = worksheet_insertion(children, &row_scope, namespace, axis, column, physical)?; (slot.index, slot.previous, slot.next) };
         let cell = make_cell(qualified_like(name, "c"), &row_scope, previous)?;
         cell_path.push(row_index);
-        let after_children = after.as_mut().map(|root| {
-            let Some(XmlNode::Element { children, .. }) = node_at_mut(root, &cell_path) else { unreachable!("verified row in worksheet clone") };
-            children
-        });
         let mut modified = Vec::new();
         if unanchor {
             let next = next.filter(|next| next.explicit && Some(next.position) == column.checked_add(1)).ok_or_else(|| "XLSX cell placement has no consecutive anchored successor".to_string())?;
@@ -549,7 +940,6 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
             }
             modified.push(XmlChildModified { index: next.index, diff: cell_anchor_diff(attrs, None) });
         }
-        if let Some(children) = after_children { children.insert(index, cell.clone()); }
         let parent_depth = cell_path.len();
         cell_path.push(index);
         (parent_depth, children_leaf(Vec::new(), modified, vec![XmlChildAdded { index, item: cell }]))
@@ -561,22 +951,26 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
         let row_name = qualified_like(sheet_data_name, "row");
         let cell = make_cell(qualified_like(&row_name, "c"), &sheet_data_scope, None)?;
         let row = XmlNode::Element { name: row_name, attrs: vec![XmlAttr { name: "r".into(), value: row_number.to_string() }], children: vec![cell] };
-        if let Some(root) = &mut after {
-            let Some(XmlNode::Element { children, .. }) = node_at_mut(root, &worksheet.node_path) else { unreachable!("verified rows in worksheet clone") };
-            children.insert(index, row.clone());
-        }
         let parent_depth = cell_path.len();
         cell_path.extend([index, 0]);
         (parent_depth, children_leaf(Vec::new(), Vec::new(), vec![XmlChildAdded { index, item: row }]))
     };
     let document = diff_at_path(&cell_path[..parent_depth], leaf);
-    let created = if array_range.is_none() {
+    let array_location = array_range.as_ref().map(|_| {
+        if keep_row { (Some(cell_path[parent_depth - 1]), cell_path[parent_depth]) }
+        else { (None, cell_path[parent_depth]) }
+    });
+    let (created, post_worksheet) = if array_range.is_none() || mint_array_inverse {
         let patch = document.root.as_ref().ok_or("insertion worksheet patch missing")?;
         let view = XmlPatchView::new(root, patch).map_err(|error| error.to_string())?;
-        Some(cell_address::cell_address_in_view(snapshot, &worksheet.part_path, &view, cell_path)?)
-    } else { None };
+        if array_range.is_none() {
+            (Some(cell_address::cell_address_in_view(snapshot, &worksheet.part_path, &view, cell_path)?), None)
+        } else {
+            (None, Some(cell_address::worksheet_address_in_view(snapshot, &worksheet.part_path, &view, worksheet.node_path.clone())?))
+        }
+    } else { (None, None) };
     let diff = modified_parts(vec![(worksheet.part_path.clone(), document)]);
-    Ok(CellInsertion { diff, after, created, keep_row })
+    Ok(CellInsertion { diff, created, keep_row, array_location, post_worksheet })
 }
 
 /// ➖️ Removes the addressed cell and materializes a following implicit coordinate when removal would move it.
@@ -585,7 +979,7 @@ pub(super) fn remove_cell_plan(snapshot: &XlsxSnapshot, address: &cell_address::
 }
 
 fn remove_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxCellAddress, keep_row: bool, whole_array: bool) -> Planned {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::shared_formula_index;
+    use xlsx_model::inferences::workbook::shared_formula_index;
     let resolved = cell_address::resolve_xlsx_cell_address(snapshot, address)?;
     if !whole_array && array_group_for_cell(snapshot, address)?.is_some_and(|group| !group.is_single()) { return Err("a multi-cell array formula must be edited as a whole range".into()); }
     let scope = cell_address::addressed_cell_scope(snapshot, address)?;
@@ -647,7 +1041,7 @@ fn remove_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
     if dependents.is_empty() {
         return Ok(XlsxPlan { diff: part_diff(&address.part_path, &[], patch), inverse: vec![XlsxMutation::InsertCell(anchor)] });
     }
-    let before_refs = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::worksheet_cell_refs(root)?;
+    let before_refs = xlsx_model::inferences::workbook::worksheet_cell_refs(root)?;
     let mut followers = Vec::new();
     let mut members = Vec::new();
     for (mut path, original, _, value) in dependents {
@@ -664,42 +1058,6 @@ fn remove_cell_plan_inner(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
     Ok(XlsxPlan { diff: part_diff(&address.part_path, &[], patch), inverse: vec![inverse] })
 }
 
-/// 🧭️ Resolves the logical coordinates of a cell inserted at an exact worksheet row child.
-pub(super) fn inserted_cell_coordinates(
-    root: &XmlNode, worksheet: &cell_address::XlsxWorksheetAddress, row_index: usize, index: usize, cell: &XmlNode,
-) -> Result<(u32, u32), String> {
-    let (sheet_data, scope) = cell_address::scoped_node_at_path(root, &worksheet.node_path)?;
-    let namespace = worksheet.namespace_uri.as_str();
-    let XmlNode::Element { children, .. } = sheet_data else { unreachable!() };
-    let row = worksheet_child_at(&mut positioned_worksheet_children(children, &scope, namespace, WorksheetAxis::Rows), row_index)?;
-    let XmlNode::Element { children, .. } = row.node else { unreachable!() };
-    let axis = WorksheetAxis::Columns(row.position);
-    let preceding_children = children.get(..index).ok_or_else(|| "XLSX cell insertion index is outside its row".to_string())?;
-    let mut previous = None;
-    for preceding in positioned_worksheet_children(preceding_children, &row.scope, namespace, axis) {
-        previous = Some(preceding?.position);
-    }
-    let column = axis.coordinate(cell_reference(cell, &row.scope, namespace)?, previous)?;
-    worksheet_insertion(children, &row.scope, namespace, axis, column, Some(index))?;
-    Ok((row.position, column))
-}
-
-/// 📍️ Advances a worksheet axis to the given physical child and leaves the successor available.
-fn worksheet_child_at<'a>(
-    children: &mut impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>>,
-    index: usize,
-) -> Result<PositionedWorksheetChild<'a>, String> {
-    for child in children {
-        let child = child?;
-        if child.index == index {
-            return Ok(child);
-        }
-        if child.index > index {
-            break;
-        }
-    }
-    Err("XLSX cell address does not name a worksheet coordinate".into())
-}
 //#endregion 🔖️CellPlans
 
 //#region 🔖️SharedStringPlans
@@ -887,47 +1245,6 @@ pub(super) fn rename_sheet_plan(snapshot: &XlsxSnapshot, name: &str, new_name: &
 
 /// 🧮️ The attribute diff that sets each `(name, value)` of `changes` on an element holding `attrs`.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn attributes_leaf(attrs: &[XmlAttr], changes: Vec<(&str, String)>) -> XmlNodeDiff {
-    XmlNodeDiff::Element(XmlElementDiff {
-        name: None,
-        attributes: Some(XmlAttributesDiff { order: attrs.iter().map(|attr| attr.name.clone()).collect(), modified: changes.into_iter().map(|(name, value)| XmlAttrModified { name: name.into(), value }).collect(), ..Default::default() }),
-        children: None,
-    })
-}
-
-/// 🧭️ The diff of the positional sheet references below workbook child `child` (`definedNames`, `bookViews`) after the sheets moved: each `localSheetId` and `activeTab` follows its sheet to `new_of_old`; `firstSheet` is a scroll position of the tab bar, not a sheet, and stays.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn positional_references_leaf(child: &XmlNode, scope: &[(String, String)], namespace: &str, new_of_old: &[usize]) -> Result<Option<XmlNodeDiff>, String> {
-    let XmlNode::Element { children, .. } = child else { return Ok(None) };
-    let (item, attributes): (&str, &[&str]) = if element_matches(child, scope, &[namespace], "definedNames")? {
-        ("definedName", &["localSheetId"])
-    } else if element_matches(child, scope, &[namespace], "bookViews")? {
-        ("workbookView", &["activeTab"])
-    } else {
-        return Ok(None);
-    };
-    let mut modified = Vec::new();
-    for (index, node) in children.iter().enumerate() {
-        let XmlNode::Element { attrs, .. } = node else { continue };
-        let node_scope = namespace_scope(scope, node);
-        if !element_matches(node, &node_scope, &[namespace], item)? {
-            continue;
-        }
-        let changes: Vec<(&str, String)> = attributes
-            .iter()
-            .filter_map(|name| {
-                let current = attrs.iter().find(|attr| attr.name == *name)?;
-                let moved = *new_of_old.get(current.value.parse::<usize>().ok()?)?;
-                (moved.to_string() != current.value).then(|| (*name, moved.to_string()))
-            })
-            .collect();
-        if !changes.is_empty() {
-            modified.push(XmlChildModified { index, diff: attributes_leaf(attrs, changes) });
-        }
-    }
-    Ok((!modified.is_empty()).then(|| children_leaf(Vec::new(), modified, Vec::new())))
-}
-
 /// ↕️ Moves the sheet `name` to the zero-based position `index` among the sheets: the `sheet` entries swap places inside the `sheets` element, and every positional reference to a sheet (`definedName@localSheetId`,
 /// `workbookView@activeTab`) follows its sheet. Relationships, parts and content types are keyed by id, not position, so they stay as they are. The inverse moves the sheet back.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -1181,68 +1498,3 @@ pub(super) fn remove_sheet_plan(snapshot: &XlsxSnapshot, name: &str) -> Planned 
 }
 //#endregion 🔖️SheetPlans
 
-//#region 🔖️EditResolution
-/// 🧭️ What an XML part is to the workbook: the part of one named worksheet, the shared strings, the workbook itself, or none of them.
-pub(super) enum PartRole {
-    Worksheet(String),
-    SharedStrings,
-    Workbook,
-    Other,
-}
-
-/// 🧭️ The role part `part_path` plays, read from the workbook's own relationships.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn part_role(snapshot: &XlsxSnapshot, part_path: &str) -> Result<PartRole, String> {
-    let sheets = workbook_sheets(snapshot)?;
-    if sheets.workbook_path == part_path {
-        return Ok(PartRole::Workbook);
-    }
-    for entry in &sheets.entries {
-        let Some(relationship_id) = entry.relationship_id.as_deref() else { continue };
-        let Some(relationship) = snapshot.opc.relationships_for(&sheets.workbook_path).iter().find(|relationship| relationship.id == relationship_id) else { continue };
-        if resolve_relationship_target(&sheets.workbook_path, &relationship.target) == part_path {
-            return Ok(PartRole::Worksheet(entry.name.clone()));
-        }
-    }
-    Ok(if shared_strings(snapshot).is_ok_and(|table| table.path == part_path) { PartRole::SharedStrings } else { PartRole::Other })
-}
-
-/// 🔎️ The typed value the cell element `node` (a child of the element at `parent_path`) of worksheet part `part_path` holds, read through the workbook projection.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn node_cell_value(snapshot: &XlsxSnapshot, part_path: &str, parent_path: &[usize], node: &XmlNode) -> Result<XlsxCellValue, String> {
-    let root = part_root(snapshot, part_path)?;
-    let mut scope = namespace_scope(&[], root);
-    let mut cursor = root;
-    for &index in parent_path {
-        let XmlNode::Element { children, .. } = cursor else { return Err("node path descends through non-element".into()) };
-        cursor = children.get(index).ok_or_else(|| format!("node path child {index} is outside {} children", children.len()))?;
-        scope = namespace_scope(&scope, cursor);
-    }
-    let XmlNode::Element { name, .. } = root else { return Err("worksheet root is not an element".into()) };
-    let (namespace, _) = expanded_element_name(name, &namespace_scope(&[], root))?;
-    let cell_scope = namespace_scope(&scope, node);
-    cell_value_of(snapshot, part_path, node, &cell_scope, &namespace, None)
-}
-
-/// 🔤️ The text a shared-string entry `node` spells.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn shared_string_text(snapshot: &XlsxSnapshot, node: &XmlNode) -> Result<String, String> {
-    let table = shared_strings(snapshot)?;
-    rich_string_text(node, &table.scope, &table.namespace)
-}
-
-/// 🔢️ The table position of the shared-string entry that is child `physical` of the table part, or the number of entries before that child when it is none.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn shared_string_position(snapshot: &XlsxSnapshot, physical: usize) -> Result<(usize, bool), String> {
-    let table = shared_strings(snapshot)?;
-    let before = table.positions.iter().take_while(|position| **position < physical).count();
-    Ok((before, table.positions.get(before) == Some(&physical)))
-}
-
-/// 📛️ The name a `sheet` element of the workbook carries.
-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub(super) fn sheet_element_name(node: &XmlNode) -> Option<&str> {
-    let XmlNode::Element { attrs, .. } = node else { return None };
-    attrs.iter().find(|attr| attr.name == "name").map(|attr| attr.value.as_str())
-}
-//#endregion 🔖️EditResolution

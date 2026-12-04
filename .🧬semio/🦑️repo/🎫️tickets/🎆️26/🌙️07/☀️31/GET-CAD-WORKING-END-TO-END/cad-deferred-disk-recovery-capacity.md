@@ -1,0 +1,7 @@
+# Deferred Disk Recovery Capacity
+
+During CAD acceptance the scheduler showed 1,917 MB of headroom while the paid Cargo owner waited on an image reclaim request for 779 MB. The request showed `queue-order`. The earlier typecheck request needed 4,096 MB and the Stdio growth request needed 4,783 MB. The reclaim leaf subsequently retired and its owner moved on to dependencies GC with its original frozen implementation. The exact disk judgment that started that frozen sweep was unavailable.
+
+The live implementation now marks the subprocesses of deferred recovery. An exact cache GC or authored image maintenance child carrying the deferred and recovery marks uses the existing immediate capacity decision. If it cannot start, it leaves no waiter. This applies no memory or queue priority override. Foreground low-space recovery uses its normal admission and fresh physical measurements. A deferred caller also returns when another in-process recovery for that root is already active. The original build and cleanup owners continued independently.
+
+The schema and SQLite reference cases check an optional collector that fits, one that cannot start, mandatory recovery that waits, and ordinary GC that waits. The new law failed on the old behavior and passed with the change. The full host-capacity suite passed 26 tests, disk admission passed 17, and collector launch passed three. The scoped diff check passed. A production run sealed to the new recovery code has yet to exercise this under contention.

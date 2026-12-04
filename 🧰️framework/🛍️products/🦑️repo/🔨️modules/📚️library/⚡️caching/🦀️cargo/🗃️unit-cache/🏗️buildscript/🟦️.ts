@@ -4,13 +4,13 @@ import {chmodSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {join} from "node:path";
-import {parseBuildDirectivesV1,toolchainIdentityV1,unitKeyComponentsV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../🔏️key/🟦️.ts";
+import {parseBuildDirectivesV1,toolchainIdentityV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../🔏️key/🟦️.ts";
 import {buildRunKeyInputV1,buildScriptIdentityV1,buildScriptKeyV1,markBuildRunKeyV1} from "./🔑️run-key/🟦️.ts";
 import {declareV1} from "../../../../🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/🟦️.ts";
 import {packRunV1} from "./📦️run-wire/🟦️.ts";
 import {casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {readCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
-import {compilerReleaseV1,localKeyV1,portableRootsV1,portableTextV1,slotIdV1,toolRootsV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
+import {compilerReleaseV1,localKeyV1,localUnitKeyComponentsV1,portableRootsV1,slotIdV1,toolRootsV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import {awaitFleetSettlesV1,obtainFleetUnitV1,offerFleetUnitV1,prepareFleetV1,shareFleetUnitAwaitingV1,unsharedReasonV1,type FleetHoldV1,type FleetUnitV1} from "../🛰️fleet/🟦️.ts";
 import {countFallbackV1,countSkipV1,skipNameV1} from "../🛰️fleet/📊️counters/🟦️.ts";
 import {SlotWaitTimeoutV1,acquireLightSlotV1,acquireSlotV1,acquireUnitClaimV1,type ClaimV1} from "../🔒️lock/🟦️.ts";
@@ -91,7 +91,7 @@ export async function runBuildScriptV1(real:string,args:readonly string[],enviro
   key=localKeyV1(keyInput,roots);
  }catch{const outcome=await runReal(real,args,environment,cwd,false);event("script-bypass",null,Date.now()-started,0,"unreadable-input");return outcome.status;}
  const lookup=(outcome:"local-hit"|"fleet-hit"|"miss"):void=>{
-  const named=unitKeyComponentsV1({...keyInput,normalized:keyInput.normalized.map(argument=>portableTextV1(argument,roots)),environment:keyInput.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string])},{roots:JSON.stringify(roots.map(row=>row.token))});
+  const named=localUnitKeyComponentsV1(keyInput,roots,[]);
   recordLookupV1(root,{lane,crate:"build-script-run:"+crate,key,outcome,components:named.components,values:named.values});
  };
  const context={cwd,laneRoot,environment,stampDirectory},serve=(outcome:"local-hit"|"fleet-hit"):boolean=>{

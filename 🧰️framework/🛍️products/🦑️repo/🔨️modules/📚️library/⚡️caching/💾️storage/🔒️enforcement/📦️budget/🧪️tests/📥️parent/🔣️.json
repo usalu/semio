@@ -5266,6 +5266,26 @@
       "mode": "group-wide",
       "failed": false,
       "wrote": false
+    },
+    {
+      "mode": "group-receipt-during-read",
+      "failed": true,
+      "wrote": true
+    },
+    {
+      "mode": "group-mount-during-read",
+      "failed": true,
+      "wrote": true
+    },
+    {
+      "mode": "group-cancel-during-read",
+      "failed": true,
+      "wrote": true
+    },
+    {
+      "mode": "group-timed-read",
+      "failed": false,
+      "wrote": true
     }
   ],
   "artifactInputGroupWorkerCaseSchema": {
@@ -5309,7 +5329,11 @@
           "group-selected-fresh-root",
           "group-selected-unknown-root",
           "group-selected-root-index",
-          "group-wide"
+          "group-wide",
+          "group-receipt-during-read",
+          "group-mount-during-read",
+          "group-cancel-during-read",
+          "group-timed-read"
         ]
       },
       "failed": {
@@ -5368,7 +5392,11 @@
           "group-selected-fresh-root",
           "group-selected-unknown-root",
           "group-selected-root-index",
-          "group-wide"
+          "group-wide",
+          "group-receipt-during-read",
+          "group-mount-during-read",
+          "group-cancel-during-read",
+          "group-timed-read"
         ]
       },
       "pid": {

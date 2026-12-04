@@ -1,0 +1,17 @@
+# Native Fleet Worker Reports
+
+The explicit `repo fleet status --section=workers` command now uses Rust to sort workers, calculate fleet-wide liveness counts, join each worker's memory observation, select an origin and render JSON or English/German text. For an origin-specific view, the counts remain fleet-wide and the display shows only the selected worker. The existing command still owns unknown-origin lookup and diagnostics from partial or failed readers.
+
+The native launcher binds the report capability to its canonical executable using the same launch path as the existing fleet reader. The private renderer accepts only one bounded schema-validated observation document and uses memory data only for its matching origin. It has no repository or network reader. The authenticated replica evidence and local/remote warden readers remain with their current owner. The production worker watchdog ends blocked input or output. The command accepts the native report only after the worker finishes successfully, and uses the already collected observations if projection is unavailable.
+
+The new Cargo leaf uses the owned ordered JSON representation and the existing bilingual catalogue. Its build script selects the exact six worker definitions and the needed language entries from the authored fleet schema, producing a 16,945-byte contract. This avoids parsing the full fleet catalogue on every report. The generated contract digest is `0ad4f7a737edde51fe429e7050809f68d96b92357fe0a4788c33cf940d73e55c`.
+
+## Verification
+
+The full integrated prototype compile was cancelled by the host warden during critical swap pressure. The focused macOS arm64 worker compiled the actual report and generated contract with the pinned Rust compiler and matching existing first-party artifacts. It then served the standard public route through the official standalone seed and its explicit test worker binding. The production Rust launcher capability is wired in source. The focused worker digest is `9651cd24142858fc6977521723998415eca22bfe12521dbbbeb0784930a02b0c`. [Focused worker harness](./verify-fleet-worker-report.rs)
+
+Five tests passed with 961 expectations. The populated fixture compares exact JSON and localized text, uses SQLite to calculate counts and ordering independently, and uses Ajv to validate native frames. It covers missing, stale and fresh memory, collection and disk rendering, mapped queues, replica verdicts, origin filtering and rejected unbound memory. Paired public commands in a physical test store matched full and scoped results and showed the accepted native report marker. Partial and absent reading outcomes retained their diagnostics and exit codes. A blocked input pipe returned 124 at the authored deadline.
+
+The public fixture measured about 120 ms through the generated native worker versus 80 ms through the standalone retained formatter. The earlier unprojected catalogue took about 330 ms. This confirms a smaller renderer startup cost and byte fidelity without establishing an end-to-end speedup over the retained implementation.
+
+The locked MSVC Cargo unit graph and physical source audit passed with no excess, covering the generated worker contract. The CLI has 190 files and 18,500 active lines. The report library has three sources including the generated contract, occupying 30,569 bytes and 265 active lines. The build-script source is audited as its own Cargo unit. Windows runtime execution was outside the verification.

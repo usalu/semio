@@ -15,7 +15,7 @@ use std::sync::{atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering}, mpsc::{self
 pub mod command_tree;
 
 // #region 🔖️Snapshot
-const SNAPSHOT_VERSION: u32 = 7;
+const SNAPSHOT_VERSION: u32 = 8;
 const SNAPSHOT_LIMIT: u64 = 64 * 1024 * 1024;
 const STALE_TEMPORARY_SECONDS: u64 = 600;
 const PROJECT_MANIFESTS: &[&str] = &["📋️project.json", "project.json"];
@@ -130,8 +130,13 @@ impl Snapshot {
     }
 
     fn registry(&self) -> Registry {
-        let registry = Registry::build(&self.root, &self.facts());
+        let mut registry = Registry::build(&self.root, &self.facts());
         registry.adopt_basis(self.basis.clone());
+        registry.adopt_ticket_sources(self.tickets.iter().filter(|ticket| ticket.facts.commands.is_some()).map(|ticket| {
+            let commands = format!("{}/{TICKET_COMMANDS}", ticket.facts.folder);
+            let document = format!("{}/{}", ticket.facts.folder, semio_framework_repo_tickets::TICKET_DOCUMENT_NAME);
+            (commands.clone(), [(document, ticket.document), (commands, ticket.commands)])
+        }));
         registry
     }
 
@@ -142,7 +147,12 @@ impl Snapshot {
         self.complete
             && self.catalog_path==publication.map(|root|root.join("🚀️playgrounds.json")) && self.catalog_path.as_deref().and_then(Fingerprint::of)==self.playgrounds.fingerprint && same(graph_file(), self.graph.fingerprint)
             && self.manifests.iter().all(|(path, manifest)| same(path, Some(manifest.fingerprint)))
-            && self.folders.iter().all(|(path, known)| same(path, *known))
+            && self.tickets_are_current(&AtomicBool::new(false))
+    }
+
+    fn tickets_are_current(&self, cancelled: &AtomicBool) -> bool {
+        let same = |path: &str, known| !cancelled.load(Ordering::Relaxed) && Fingerprint::of(&self.root.join(path)) == known;
+        self.folders.iter().all(|(path, known)| same(path, *known))
             && self.tickets.iter().all(|ticket| same(&format!("{}/{}", ticket.facts.folder, semio_framework_repo_tickets::TICKET_DOCUMENT_NAME), ticket.document) && (!ticket.facts.open || same(&format!("{}/{TICKET_COMMANDS}", ticket.facts.folder), ticket.commands)))
     }
 }
@@ -231,20 +241,39 @@ fn read_playgrounds(publication:Option<&Path>) -> Sourced<Vec<PlaygroundFacts>> 
     Sourced { fingerprint, value }
 }
 
+fn watch_ticket_dates(root: &Path, directory: &Path, remaining: &[&str], cancelled: &AtomicBool, folders: &mut BTreeMap<String, Option<Fingerprint>>) {
+    if cancelled.load(Ordering::Relaxed) { return; }
+    folders.insert(relative(root, directory), Fingerprint::of(directory));
+    let Some((prefix, remaining)) = remaining.split_first() else { return };
+    if !std::fs::symlink_metadata(directory).is_ok_and(|metadata| metadata.is_dir()) { return; }
+    let Ok(children) = std::fs::read_dir(directory) else { return };
+    for entry in children.flatten() {
+        if cancelled.load(Ordering::Relaxed) { return; }
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) && entry.file_name().to_str().is_some_and(|name| semio_framework_repo_tickets::parse_dated_dir(name, prefix).is_ok()) {
+            watch_ticket_dates(root, &entry.path(), remaining, cancelled, folders);
+        }
+    }
+}
+
 /// 🎫️ The ticket index of the repo domain; an open ticket also contributes its command document.
 fn read_tickets(root: &Path, cancelled: &AtomicBool) -> (Vec<TicketSource>, BTreeMap<String, Option<Fingerprint>>) {
+    use semio_framework_repo_tickets::{EMOJI_DAY, EMOJI_MONTH, EMOJI_YEAR, TICKET_DOCUMENT_NAME, TICKETS_DIR_NAME};
     let mut folders = BTreeMap::new();
+    let repository = root.join(".🧬semio/🦑️repo");
+    let namespace = repository.join(TICKETS_DIR_NAME);
+    if [root.join(".🧬semio"), repository].iter().any(|path| std::fs::symlink_metadata(path).is_ok_and(|metadata| !metadata.is_dir())) { return (Vec::new(), folders); }
+    watch_ticket_dates(root, &namespace, &[EMOJI_YEAR, EMOJI_MONTH, EMOJI_DAY], cancelled, &mut folders);
     let mut tickets = Vec::new();
-    for ticket in dashboard_repo_domain::ticket_index(root) {
+    for ticket in dashboard_repo_domain::ticket_index_while(root, || !cancelled.load(Ordering::Relaxed)).unwrap_or_default() {
         if cancelled.load(Ordering::Relaxed) { break; }
         let folder = relative(root, Path::new(&ticket.folder_path));
+        let directory = root.join(&folder);
         let open = ticket.status == "open";
-        let commands_path = root.join(&folder).join(TICKET_COMMANDS);
+        let commands_path = directory.join(TICKET_COMMANDS);
         let commands = Fingerprint::of(&commands_path).filter(|_| open);
         let (document, problem) = match commands.map(|_| std::fs::read_to_string(&commands_path).map_err(|error| error.to_string()).and_then(|text| serde_json::from_str::<serde_json::Value>(&text).map_err(|error| error.to_string()))) { Some(Ok(document)) => (Some(document), None), Some(Err(problem)) => (None, Some(problem)), None => (None, None) };
-        let mut ancestor = folder.as_str();
-        for _ in 0..4 { let Some((parent, _)) = ancestor.rsplit_once('/') else { break }; ancestor = parent; folders.entry(parent.to_string()).or_insert_with(|| Fingerprint::of(&root.join(parent))); }
-        tickets.push(TicketSource { document: Fingerprint::of(&root.join(&folder).join(semio_framework_repo_tickets::TICKET_DOCUMENT_NAME)), commands, problem, facts: TicketFacts { id: ticket.id, open, title: ticket.title, folder, commands: document } });
+        folders.insert(folder.clone(), Fingerprint::of(&directory));
+        tickets.push(TicketSource { document: Fingerprint::of(&directory.join(TICKET_DOCUMENT_NAME)), commands, problem, facts: TicketFacts { id: ticket.id, open, title: ticket.title, folder, commands: document } });
     }
     (tickets, folders)
 }
@@ -375,23 +404,23 @@ pub fn registry_at_with_catalog(root:&Path,snapshot_path:&Path,publication:Optio
 
 // #region 🔖️Job
 /// 📡️ A discovery result consumed by the view without waiting for the worker.
-pub enum Update { Ready(Vec<LauncherRow>, String), Finished, Failed(String) }
+pub enum Update<T = Vec<LauncherRow>> { Ready(T, String), Finished, Failed(String) }
 
 /// ⏳️ One background discovery generation with explicit cancellation and observable progress.
-pub struct Job {
-    pub receiver: Receiver<Update>,
+pub struct Job<T = Vec<LauncherRow>> {
+    pub receiver: Receiver<Update<T>>,
     pub cancelled: Arc<AtomicBool>,
     pub started: std::time::Instant,
     pub progress: Arc<Progress>,
     registry: Arc<Mutex<Option<Arc<Registry>>>>,
 }
 
-impl Job {
+impl<T> Job<T> {
     /// 🎮️ The registry the job published last.
     pub fn registry(&self) -> Option<Arc<Registry>> { self.registry.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone() }
 }
 
-impl Drop for Job { fn drop(&mut self) { self.cancelled.store(true, Ordering::Relaxed); } }
+impl<T> Drop for Job<T> { fn drop(&mut self) { self.cancelled.store(true, Ordering::Relaxed); } }
 
 static PUBLISHED: Mutex<Option<Arc<Registry>>> = Mutex::new(None);
 
@@ -406,17 +435,61 @@ pub fn start(root: &Path, refresh: bool) -> Job { start_at(root.to_path_buf(), c
 
 /// 🗃️ [`start`] with the snapshot at an explicit place.
 pub fn start_at(root: PathBuf, snapshot_path: PathBuf, refresh: bool) -> Job {
+    start_projected_at(root, snapshot_path, refresh, |registry, _| Some(crate::command_tree::launcher(&registry)))
+}
+
+/// 🧩️ Prepares each published registry for a consumer on the discovery worker.
+pub fn start_projected<T: Send + 'static>(
+    root: &Path,
+    refresh: bool,
+    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static,
+) -> Job<T> {
+    start_projected_at(root.to_path_buf(), cache_path(root), refresh, project)
+}
+
+/// 🎟️ Rechecks ticket declarations using the latest completed inventory without walking project sources.
+pub fn refresh_ticket_commands<T: Send + 'static>(root: &Path, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static) -> Job<T> {
+    start_projected_job(root.to_path_buf(), cache_path(root), Scope::Tickets, project)
+}
+
+#[derive(PartialEq, Eq)]
+enum Scope { Cached, All, Tickets }
+
+fn start_projected_at<T: Send + 'static>(
+    root: PathBuf,
+    snapshot_path: PathBuf,
+    refresh: bool,
+    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static,
+) -> Job<T> { start_projected_job(root, snapshot_path, if refresh { Scope::All } else { Scope::Cached }, project) }
+
+fn start_projected_job<T: Send + 'static>(root: PathBuf, snapshot_path: PathBuf, scope: Scope, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static) -> Job<T> {
     let (sender, receiver) = mpsc::channel();
     let (cancelled, progress, registry) = (Arc::new(AtomicBool::new(false)), Arc::new(Progress::default()), Arc::new(Mutex::new(None)));
     let (signal, observed, slot) = (cancelled.clone(), progress.clone(), registry.clone());
     std::thread::spawn(move || {
         let publish = |registry: Registry, phase: Phase| {
             let registry = Arc::new(registry);
+            let Some(projection) = project(registry.clone(), &signal) else {
+                let _ = sender.send(Update::Finished);
+                return false;
+            };
+            if signal.load(Ordering::Relaxed) { return false; }
             *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(registry.clone());
             *PUBLISHED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(registry.clone());
-            sender.send(Update::Ready(crate::command_tree::launcher(&registry), phase.key().into())).is_ok()
+            sender.send(Update::Ready(projection, phase.key().into())).is_ok()
         };
-        let previous = if refresh { None } else { read_snapshot(&snapshot_path, &root) };
+        let previous = if scope == Scope::All { None } else { read_snapshot(&snapshot_path, &root) };
+        if scope == Scope::Tickets {
+            if let Some(mut snapshot) = previous.filter(|snapshot| snapshot.complete && !snapshot.tickets_are_current(&signal)) {
+                observed.phase.store(Phase::Sources as u8, Ordering::Relaxed);
+                (snapshot.tickets, snapshot.folders) = read_tickets(&root, &signal);
+                if !signal.load(Ordering::Relaxed) && publish(snapshot.registry(), Phase::Sources) {
+                    if let Err(error) = write_snapshot(&snapshot_path, &snapshot) { let _ = sender.send(Update::Failed(format!("command snapshot: {error}"))); }
+                }
+            }
+            let _ = sender.send(Update::Finished);
+            return;
+        }
         if !publish(previous.as_ref().map_or_else(|| seed(&root), Snapshot::registry), Phase::Known) { return; }
         let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");
         let gathered = gather(&root, previous.as_ref(), &signal, &observed, &mut |snapshot, phase| { if phase == Phase::Complete || !previous.as_ref().is_some_and(|previous| previous.same_sources(snapshot)) { publish(snapshot.registry(), phase); } },publication.as_deref());

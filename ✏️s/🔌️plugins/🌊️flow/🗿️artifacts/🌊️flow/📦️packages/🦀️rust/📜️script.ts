@@ -181,7 +181,6 @@ class AddWidgetRetainedCheckScript extends BundleScript {
     assert(retainedCommandSource.includes('{"en":"Applying command","de":"Befehl wird angewendet"}'), "retained addWidget progress must bind the production bilingual preview");
     assert(source.includes('action_interactive_job("addWidget", semio_plugin::InteractiveJobClassification::Migrated)'), "the manifest must expose one migrated addWidget route");
     assert(source.includes("FLOW_CHILD_GROUP_TOOL_IDS.contains(&command.command_id())"), "legacy addWidget dispatch must fail closed");
-    console.log(`[TRACE] Flow retained addWidget oracle: ${fixture.accepted.length} accepted + ${fixture.denials.length} hostile cases; session/publication model is independent; runtimeClaims=0`);
   }
 
   async run(segments: string[]): Promise<void> {

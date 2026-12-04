@@ -2,7 +2,7 @@
  * @see ../🟦️.ts
  * @see ../../../♻️activation/🪪️instance/🟦️.ts */
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { bindCatalogV1, textV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import { BundleScript, withHandledScriptInvocationSignalV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { captureOwnedCommandV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -14,10 +14,13 @@ import { builtPluginModulesRootIn, developmentRuntimeRoot, readActivationReceipt
 import { ActivationScript } from "../../../♻️activation/🏃️execution/🟦️.ts";
 import { readServeInstanceLeaseV1, seedServeInstanceV1, serveInstanceLayoutV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../../../♻️activation/🪪️instance/🟦️.ts";
 import { journeyTriggersV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
+import { cancelledLineV1, fileReceiptStoreV1, planLinesV1, publicationDigestV1, resultLinesV1, resumeCampaignV1, sourceDigestV1, type OutcomeV1 } from "../🧾️receipts/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with { type: "json" };
 
 const TEXTS = bindCatalogV1("journeys", texts), SERVE_DEADLINE_MS = 900_000;
-type TestFileVerdict = Readonly<{ status: string; counts: Readonly<{ passed: number; failed: number }>; files: readonly Readonly<{ file: string; status: string; seconds: number; tail?: string }>[] }>;
+type TestFileVerdict = Readonly<{ status: string; counts: Readonly<{ passed: number; failed: number }>; files: readonly Readonly<{ file: string; status: string; seconds: number; waitSeconds?: number; tail?: string }>[] }>;
+const sameFile = (reported: string, file: string): boolean => reported === file || reported.endsWith("/" + file) || file.endsWith("/" + reported);
+const outcomeKind = (status: string): OutcomeV1["kind"] => status === "passed" ? "passed" : /cancel/iu.test(status) ? "cancelled" : "failed";
 
 /** 🌍️ The language of the command's lines: `SEMIO_LANGUAGE`, else the locale; none is assumed. */
 function language(environment: Readonly<Record<string, string | undefined>>): "en" | "de" {
@@ -32,46 +35,74 @@ export function changedPathsV1(workspace: string, prefixes: readonly string[]): 
   return [...new Set([...git(["diff", "--name-only", "-z", "HEAD"]), ...git(["ls-files", "--others", "--exclude-standard", "-z"])])].sort();
 }
 
-/** 🧭️ Runs one app's affected journeys on this agent's own serve instance. */
+/** 🧭️ Runs one app's affected journeys on this agent's own serve instance, once per artifact identity: every case keeps its own receipt (source and publication digests, steps, errors, fault attribution, phase timing) in `--receipts` (default: beside the instance), a run executes only the cases without a valid receipt of this identity (`--fresh` runs all, `--retry-product` also replays product failures, `--cases` names the cases) and a cancelled or transport-failed case is retried alone. */
 export class JourneysScript extends BundleScript {
   async run(args: string[]): Promise<void> {
     const lang = language(process.env), say = (key: string, values: Readonly<Record<string, string | number>> = {}) => console.log(textV1(TEXTS.catalog, key, lang, values));
     const [suitePath, ...rest] = args, flags = new Map<string, string | true>();
-    for (let index = 0; index < rest.length; index++) { const flag = rest[index]!; if (["--all", "--keep"].includes(flag)) flags.set(flag, true); else if (["--files", "--offload"].includes(flag) && rest[index + 1] !== undefined) flags.set(flag, rest[++index]!); else throw Error(textV1(TEXTS.catalog, "usage", lang)); }
+    for (let index = 0; index < rest.length; index++) { const flag = rest[index]!; if (["--all", "--keep", "--fresh", "--retry-product"].includes(flag)) flags.set(flag, true); else if (["--files", "--offload", "--receipts", "--cases"].includes(flag) && rest[index + 1] !== undefined) flags.set(flag, rest[++index]!); else throw Error(textV1(TEXTS.catalog, "usage", lang)); }
     const offload = (flags.get("--offload") ?? "auto") as string;
     if (!suitePath || !["auto", "never", "always"].includes(offload)) throw Error(textV1(TEXTS.catalog, "usage", lang));
-    const { suite, matrix } = readJourneySuiteV1(this.repoRoot, suitePath), triggers = [...new Set(Object.values(journeyTriggersV1(suitePath, suite, matrix)).flat())];
-    const changed = flags.has("--all") ? undefined : typeof flags.get("--files") === "string" ? (flags.get("--files") as string).split(",").filter(Boolean) : changedPathsV1(this.repoRoot, triggers);
-    const affected = selectAffectedJourneysV1(suitePath, suite, matrix, changed);
+    const { suite, matrix } = readJourneySuiteV1(this.repoRoot, suitePath), triggersById = journeyTriggersV1(suitePath, suite, matrix), triggers = [...new Set(Object.values(triggersById).flat())];
+    const named = typeof flags.get("--cases") === "string" ? (flags.get("--cases") as string).split(",").filter(Boolean) : undefined;
+    const changed = flags.has("--all") || named !== undefined ? undefined : typeof flags.get("--files") === "string" ? (flags.get("--files") as string).split(",").filter(Boolean) : changedPathsV1(this.repoRoot, triggers);
+    const affected = selectAffectedJourneysV1(suitePath, suite, matrix, changed).filter(row => named === undefined || named.includes(row.id));
     if (affected.length === 0) { say("none", { app: suite.app, changed: changed?.length ?? 0 }); return; }
     say("selected", { app: suite.app, count: affected.length, total: suite.journeys.length, ids: affected.map(row => row.id).join(", ") });
     say("rebuild", { app: suite.app, variant: suite.variant, profile: suite.profile });
-    await new ActivationScript(this.root, this.repoRoot, this.invocation).run([suite.variant, "react", suite.profile]);
-    const layout = serveInstanceLayoutV1(this.repoRoot, currentAgentSessionV1().id, suite.variant, suite.profile), stop = new AbortController();
-    let lease = readServeInstanceLeaseV1(layout), serving: Promise<unknown> | undefined;
-    if (lease?.state === "serving") {
-      const receipt = readActivationReceipt(join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation")), modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
-      const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, suite.profile), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal: this.invocation.control.signal });
-      say("staged", { app: suite.app, count: staged.filter(row => row.changed).length, origin: lease.origin });
-    } else {
-      say("starting", { app: suite.app, variant: suite.variant });
-      const { ServeScript } = await import("../../../♻️activation/🌐️serve/🟦️.ts");
-      serving = withHandledScriptInvocationSignalV1(this.invocation, stop.signal, child => new ServeScript(this.root, this.repoRoot, child).run([suite.variant, "react", suite.profile]));
-      lease = await this.awaitServing(layout, serving, suite.app, lang);
-    }
-    const relay = offload === "never" ? undefined : await exposeServiceToFleetV1(lease.origin, process.env);
+    const timings: Record<string, number> = {}, lap = async <T>(name: string, work: () => Promise<T>): Promise<T> => { const started = performance.now(); try { return await work(); } finally { timings[name] = Math.round(performance.now() - started); } };
+    await lap("rebuildMs", () => new ActivationScript(this.root, this.repoRoot, this.invocation).run([suite.variant, "react", suite.profile]));
+    const layout = serveInstanceLayoutV1(this.repoRoot, currentAgentSessionV1().id, suite.variant, suite.profile), activation = join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation");
+    const store = fileReceiptStoreV1(typeof flags.get("--receipts") === "string" ? resolve(this.repoRoot, flags.get("--receipts") as string) : join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "journeys", suite.app));
+    const command = ["repo", "journeys", suitePath, "--cases", affected.map(row => row.id).join(","), "--receipts", store.directory];
+    const result = await resumeCampaignV1({
+      suite: suitePath, store, command, signal: this.invocation.control.signal, shared: () => timings,
+      cases: affected.map(row => ({ id: row.id, file: row.file, sourceDigest: sourceDigestV1(this.repoRoot, triggersById[row.id]!) })),
+      publicationDigest: publicationDigestV1(readActivationReceipt(activation)),
+      options: { fresh: flags.has("--fresh"), retryProduct: flags.has("--retry-product") },
+      announce: decisions => { for (const line of planLinesV1(lang, suite.app, store.directory, decisions)) console.log(line); },
+      execute: (todo, record, signal) => this.serveAndRun(suite, layout, todo, record, signal, flags, offload, lang, lap),
+    });
+    if (result.cancelled) console.log(cancelledLineV1(lang, suite.app, Object.values(result.receipts).filter(row => row.status === "cancelled").length));
+    for (const line of resultLinesV1(lang, suite.app, result, command)) console.log(line);
+    if (result.ran.length > 0) say("phases", { app: suite.app, rebuild: timings.rebuildMs ?? 0, serve: timings.serveStartMs ?? 0, relay: timings.relayMs ?? 0, run: timings.runMs ?? 0 });
+    if (result.exitCode !== 0) process.exitCode = 1;
+  }
+
+  private async serveAndRun(suite: ReturnType<typeof readJourneySuiteV1>["suite"], layout: ServeInstanceLayoutV1, todo: readonly Readonly<{ id: string; file: string }>[], record: (id: string, outcome: OutcomeV1) => void, signal: AbortSignal, flags: ReadonlyMap<string, string | true>, offload: string, lang: "en" | "de", lap: <T>(name: string, work: () => Promise<T>) => Promise<T>): Promise<void> {
+    const say = (key: string, values: Readonly<Record<string, string | number>> = {}) => console.log(textV1(TEXTS.catalog, key, lang, values)), stop = new AbortController();
+    let lease = readServeInstanceLeaseV1(layout);
+    const held: { serving?: Promise<unknown> } = {};
+    await lap("serveStartMs", async () => {
+      if (lease?.state === "serving") {
+        const receipt = readActivationReceipt(join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation")), modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
+        const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, suite.profile), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal });
+        say("staged", { app: suite.app, count: staged.filter(row => row.changed).length, origin: lease!.origin });
+      } else {
+        say("starting", { app: suite.app, variant: suite.variant });
+        const { ServeScript } = await import("../../../♻️activation/🌐️serve/🟦️.ts");
+        const running = withHandledScriptInvocationSignalV1(this.invocation, stop.signal, child => new ServeScript(this.root, this.repoRoot, child).run([suite.variant, "react", suite.profile]));
+        held.serving = running;
+        lease = await this.awaitServing(layout, running, suite.app, lang);
+      }
+    });
+    const origin = lease!.origin, relay: Awaited<ReturnType<typeof exposeServiceToFleetV1>> = offload === "never" ? undefined : await lap("relayMs", () => exposeServiceToFleetV1(origin, process.env));
     if (relay !== undefined) say("relay", { app: suite.app, origin: relay.origin });
-    say("serving", { app: suite.app, origin: lease.origin });
+    say("serving", { app: suite.app, origin });
     try {
-      const output = await captureOwnedCommandV1("repo", ["test-file", "--json", "--", ...affected.map(row => row.file)], this.repoRoot, { env: { ...process.env, [FLEET_SERVICE_ENVIRONMENT_V1.origin]: relay?.origin ?? lease.origin, SEMIO_TEST_FILE_OFFLOAD: offload, SEMIO_LANGUAGE: lang }, signal: this.invocation.control.signal }).catch((error: { stdout?: string }) => { if (typeof error?.stdout === "string") return error.stdout; throw error; });
+      const output = await lap<string>("runMs", () => captureOwnedCommandV1("repo", ["test-file", "--json", "--", ...todo.map(row => row.file)], this.repoRoot, { env: { ...process.env, [FLEET_SERVICE_ENVIRONMENT_V1.origin]: relay?.origin ?? origin, SEMIO_TEST_FILE_OFFLOAD: offload, SEMIO_LANGUAGE: lang }, signal }).catch((error: { stdout?: string }) => { if (typeof error?.stdout === "string") return error.stdout; throw error; }));
       const verdict = JSON.parse(output.slice(output.lastIndexOf("\n{\n") + 1)) as TestFileVerdict;
-      say("verdict", { app: suite.app, passed: verdict.counts.passed, failed: verdict.counts.failed, count: affected.length });
-      for (const file of verdict.files) { say("file", { status: file.status, file: file.file, seconds: file.seconds }); if (file.status !== "passed" && file.tail) console.log(file.tail.slice(-3000)); }
-      if (verdict.status !== "passed") process.exitCode = 1;
+      say("verdict", { app: suite.app, passed: verdict.counts.passed, failed: verdict.counts.failed, count: todo.length });
+      for (const file of verdict.files) {
+        say("file", { status: file.status, file: file.file, seconds: file.seconds });
+        if (file.status !== "passed" && file.tail) console.log(file.tail.slice(-3000));
+        const row = todo.find(candidate => sameFile(file.file, candidate.file));
+        if (row !== undefined) record(row.id, { kind: outcomeKind(file.status), seconds: file.seconds, tail: file.tail ?? "", ...(file.waitSeconds === undefined ? {} : { waitSeconds: file.waitSeconds }) });
+      }
     } finally {
       await relay?.close();
-      if (serving !== undefined && !flags.has("--keep")) { stop.abort(new Error("journeys finished")); await serving.catch(() => undefined); }
-      else if (serving !== undefined) await serving;
+      if (held.serving !== undefined && !flags.has("--keep")) { stop.abort(new Error("journeys finished")); await held.serving.catch(() => undefined); }
+      else if (held.serving !== undefined) await held.serving;
     }
   }
 

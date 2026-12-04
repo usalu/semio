@@ -117,8 +117,8 @@ export class CleanScript extends Script {
   private async runDependencyPreservationRetirement(dry:boolean):Promise<void> {
     if(dry)return;
     const control=scriptCompilerAdmissionControlV1(this.invocation,"clean:dependency-preservations",buildBudgetMs());
-    const presence=await readJavascriptDependencyPreservationPresenceV1(this.repoRoot,this.invocation,control);if(presence.state==="empty"){console.log("[clean] dependency-preservations retired=0 retained=0 entries=0");return;}
-    const report=await withJavascriptDependencyStorageV1(this.repoRoot,this.invocation,control,(store,phase)=>retireJavascriptDependencyPreservationsV1(this.repoRoot,store,phase));
+    const presence=await readJavascriptDependencyPreservationPresenceV1(this.originalRoot,this.invocation,control);if(presence.state==="empty"){console.log("[clean] dependency-preservations retired=0 retained=0 entries=0");return;}
+    const report=await withJavascriptDependencyStorageV1(this.originalRoot,this.invocation,control,(store,phase)=>retireJavascriptDependencyPreservationsV1(this.originalRoot,store,phase));
     if(!report)throw Error("Completed dependency preservation retirement required");
     console.log(`[clean] dependency-preservations retired=${report.retired.length} retained=${report.retained.length} entries=${report.entries}`);
     for(const row of report.retained)console.log(`[clean] retained ${row.path}: ${row.reason}`);

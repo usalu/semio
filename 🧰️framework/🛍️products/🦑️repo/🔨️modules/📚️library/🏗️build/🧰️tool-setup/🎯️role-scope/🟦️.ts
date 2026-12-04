@@ -29,10 +29,15 @@ export function toolIdsOutsideRoleV1(role:string,platform:string,table:ToolScope
 /** 🔤️ The arguments of the stage `tools` for a role: the declared arguments and the role; no role leaves them as declared. A pure function. */
 export const toolsStageArgumentsV1=(declared:readonly string[],role:string|undefined):readonly string[]=>role===undefined?declared:[...declared,role];
 
+/** 🛂️ Admits the setup-all command and its optional authored role. */
+export function isToolsSetupAllV1(args:readonly string[]):boolean{
+ return args[0]==="tools"&&args[1]==="setup"&&args[2]==="all"&&(args.length===3||args.length===4&&isToolRoleV1(args[3]!));
+}
+
 /** 🧭️ Reads the arguments of `repo tools setup all`: no more than an optional known role, otherwise a refusal in both languages. */
 export function parseToolsSetupAllV1(args:readonly string[]):Readonly<{role?:string}>{
  const rest=args.slice(3),roles=TOOL_ROLES_V1.join("|");
- if(args[0]!=="tools"||args[1]!=="setup"||args[2]!=="all"||rest.length>1||rest.length===1&&!isToolRoleV1(rest[0]!))throw new Error(fill(texts.usage.en,{roles,got:args.join(" ")})+" / "+fill(texts.usage.de,{roles,got:args.join(" ")}));
+ if(!isToolsSetupAllV1(args))throw new Error(fill(texts.usage.en,{roles,got:args.join(" ")})+" / "+fill(texts.usage.de,{roles,got:args.join(" ")}));
  return rest.length===0?{}:{role:rest[0]!};
 }
 

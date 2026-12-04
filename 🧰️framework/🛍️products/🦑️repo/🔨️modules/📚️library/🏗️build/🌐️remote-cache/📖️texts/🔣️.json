@@ -221,6 +221,14 @@
       "en": "No evidence {id}; repo remote-cache evidence list shows the ids.",
       "de": "Kein Beleg {id}; repo remote-cache evidence list zeigt die Ids."
     },
+    "status.progress.scan": {
+      "en": "Checking the local remote-cache store…",
+      "de": "Der lokale Remote-Cache-Speicher wird geprüft…"
+    },
+    "status.progress.observe": {
+      "en": "Checking the remote-cache endpoint and authorization…",
+      "de": "Remote-Cache-Endpunkt und Berechtigung werden geprüft…"
+    },
     "status.text.none": {
       "en": "The server reports no retention numbers yet.",
       "de": "Der Server meldet noch keine Aufbewahrungszahlen."

@@ -41,6 +41,19 @@ impl FilesystemSnapshot {
         }
     }
 
+    /// 📍️ Resolves only the explicit file candidates against the live repository without a tree walk.
+    pub fn resolve_live_test_scopes(&self, ids: &[String], identity: &dyn EntityIdentity, languages: &dyn LanguageTable) -> Result<Vec<TestScope>, UnknownTestSelector> {
+        let root = std::cell::OnceCell::new();
+        resolve_test_scopes_with(ids, self, identity, languages, &|path| {
+            let root = root.get_or_init(|| Path::new(&self.root).canonicalize().ok()).as_ref()?;
+            let absolute = self.absolute(path);
+            let canonical = Path::new(&absolute).canonicalize().ok()?;
+            if !canonical.starts_with(root) { return None; }
+            let kind = canonical.metadata().ok()?.file_type();
+            if kind.is_file() { Some(EntryKind::File) } else if kind.is_dir() { Some(EntryKind::Directory) } else { None }
+        })
+    }
+
     /// 📦️ Replaces the bundle table planning resolves names and roots against.
     pub fn with_bundles(mut self, bundles: Vec<SnapshotBundle>) -> Self {
         self.bundles = bundles;

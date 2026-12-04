@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dated Repository Ticket Page",
+  "description": "A live page in chronological date and slug-component order. An insertion before the cursor is visible on a new traversal. Changing or removing a preceding row does not invalidate continuation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "date", "items"],
+  "properties": {
+    "version": { "const": 1 },
+    "date": { "type": "string", "pattern": "^(20[0-9]{2}(/[0-9]{2}(/[0-9]{2})?)?)?$" },
+    "items": { "type": "array", "maxItems": 128, "items": { "$ref": "#/definitions/Item" } },
+    "nextCursor": { "type": "string", "pattern": "^v1\\.[0-9a-f]{64}\\.[0-9a-f]+$" }
+  },
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "template": "repo://tickets/page{?year,month,day,limit,cursor}",
+        "description": "Live page of dated ticket records. Select a year, optionally a month and a day. Pass nextCursor with the same date scope to continue. Changes before the cursor appear on a new traversal.",
+        "defaultLimit": 64,
+        "maximumLimit": 128,
+        "maximumBytes": 65536,
+        "maximumPathUnits": 256
+      }
+    },
+    "Item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "slug", "title", "status", "goal"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{2}/.+" },
+        "slug": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "status": { "enum": ["open", "closed"] },
+        "goal": { "type": "string" }
+      }
+    }
+  }
+}

@@ -16,3 +16,9 @@ test("snapshot progress distinguishes a live digest from a frozen root in both l
  }}finally{database.close();}
  expect(snapshotDueV1(["run","project:target"],{})).toBe("digest");
 });
+
+ test("inconsistent notices describe the bounded list as examples in both languages",()=>{
+ const row=corpus.inconsistent,receipt={version:1,digest:"sha256:0123456789abcdef",files:4,copied:4,removed:0,rounds:2,consistent:false,moved:row.moved,seconds:0,liveRoot:"/live",snapshotRoot:"/snapshot",mode:"root"} as SnapshotReceiptV1;
+ const [en,de]=snapshotNoticesV1(receipt,["en","de"]);
+ expect(en).toContain(row.en);expect(de).toContain(row.de);
+ });

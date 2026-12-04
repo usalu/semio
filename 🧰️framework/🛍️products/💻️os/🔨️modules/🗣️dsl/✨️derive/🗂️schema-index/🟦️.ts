@@ -8,13 +8,18 @@ const SCHEMA_INDEX_SCHEMA = "semio.dsl.mutation-schema-document-index/v1";
 const SCHEMA_INDEX_EXCLUDED = new Set(["target", "node_modules", "dist", "🗑️generated", "📦️packages"]);
 const SCHEMA_INDEX_COLLECTIONS = new Set(["🧫️fixtures", "🧪️fixtures", "🧫️examples", "🧪️examples", "🧪️tests"]);
 
-/** 🙈️ The bare directory names the workspace ignore list (`.gitignore` at the workspace root) names, such as `temp`, `local` or `generated`: such a directory is machine-local, so a schema inside it never enters the index every machine must produce byte for byte. */
+/** 🙈️ Literal bare names and root-anchored directory paths from the workspace ignore list. */
 export function schemaIndexIgnoredNamesV1(repoRoot: string): ReadonlySet<string> {
   try {
-    return new Set(readFileSync(join(repoRoot, ".gitignore"), "utf8").split(/\r?\n/u).map((line) => line.trim().normalize("NFC")).filter((line) => line.length > 0 && !/^[#!]|[*?/[\\]/u.test(line)));
+    return new Set(readFileSync(join(repoRoot, ".gitignore"), "utf8").split(/\r?\n/u).map((line) => line.trim().normalize("NFC")).filter((line) => line.length > 0 && !/^[#!]|[*?[\\]/u.test(line) && (!line.includes("/") || /^\/(?:[^/]+\/)+$/u.test(line))));
   } catch {
     return new Set();
   }
+}
+
+/** 🚫️ Match a bare directory name or an exact workspace-rooted directory path. */
+function schemaIndexIgnored(ignored: ReadonlySet<string>, name: string, segments: readonly string[]): boolean {
+  return ignored.has(name) || ignored.has(`/${segments.join("/")}/`);
 }
 
 /** 🧫️ An example collection keeps its name when that directory is itself a module. */
@@ -39,7 +44,7 @@ function schemaIndexRelative(repoRoot: string, path: string): string {
 }
 
 /** 🗂️ `$id` to absolute path for the production schema documents under `root`, excluding example collections before they are read. */
-export function schemaDocumentIndex(root: string, ignored: ReadonlySet<string> = new Set()): Map<string, string> {
+export function schemaDocumentIndex(root: string, ignored: ReadonlySet<string> = new Set(), repoRoot: string = root): Map<string, string> {
   const segments = root.split(sep).filter((part) => part.length > 0);
   const index = new Map<string, string>();
   if (schemaIndexExampleCollection(segments)) return index;
@@ -50,7 +55,7 @@ export function schemaDocumentIndex(root: string, ignored: ReadonlySet<string> =
       const next = [...directorySegments, name];
       const path = join(directory, entry.name);
       if (entry.isDirectory()) {
-        if (name.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(name) || ignored.has(name) || schemaIndexExampleCollection(next)) continue;
+        if (name.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(name) || schemaIndexIgnored(ignored, name, schemaIndexRelative(repoRoot, path).split("/")) || schemaIndexExampleCollection(next)) continue;
         walk(path, next, schema || name === "🧬️schema");
       } else if (schema && entry.isFile() && name.endsWith(".json")) {
         let id: unknown;
@@ -83,14 +88,14 @@ function schemaIndexRoots(repoRoot: string, ignored: ReadonlySet<string>): strin
       if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
       const name = entry.name.normalize("NFC");
       const next = [...segments, name];
-      if (name.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(name) || ignored.has(name) || schemaIndexExampleCollection(next)) continue;
+      if (name.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(name) || schemaIndexIgnored(ignored, name, next) || schemaIndexExampleCollection(next)) continue;
       const path = join(directory, entry.name);
       if (name === "🔌️plugins" || name === "🔨️modules") {
         for (const child of schemaIndexEntries(path)) {
           if (!child.isDirectory() || child.isSymbolicLink()) continue;
           const childName = child.name.normalize("NFC");
           const childSegments = [...next, childName];
-          if (childName.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(childName) || ignored.has(childName) || schemaIndexExampleCollection(childSegments)) continue;
+          if (childName.startsWith(".") || SCHEMA_INDEX_EXCLUDED.has(childName) || schemaIndexIgnored(ignored, childName, childSegments) || schemaIndexExampleCollection(childSegments)) continue;
           roots.push(childSegments.join("/"));
         }
       }
@@ -111,7 +116,7 @@ export function mutationSchemaDocumentIndexProjection(repoRoot: string): string 
   const ignored = schemaIndexIgnoredNamesV1(repoRoot);
   for (const root of schemaIndexRoots(repoRoot, ignored)) {
     const documents: Record<string, string> = {};
-    for (const [id, path] of [...schemaDocumentIndex(join(repoRoot, root), ignored)].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)) documents[id] = schemaIndexRelative(repoRoot, path);
+    for (const [id, path] of [...schemaDocumentIndex(join(repoRoot, root), ignored, repoRoot)].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)) documents[id] = schemaIndexRelative(repoRoot, path);
     if (Object.keys(documents).length > 0) roots[root] = documents;
   }
   const projection = { schema: SCHEMA_INDEX_SCHEMA, roots };

@@ -1,0 +1,40 @@
+[
+  {
+    "workspace": "/work/CAD project",
+    "parentRoot": "/other",
+    "binary": null,
+    "prefix": [],
+    "options": [
+      "--area=graph-inference"
+    ]
+  },
+  {
+    "workspace": "C:\\shared\\CAD project",
+    "parentRoot": "D:\\other",
+    "binary": "C:\\tools\\repo.exe",
+    "prefix": [],
+    "options": [
+      "--idle"
+    ]
+  },
+  {
+    "workspace": "/workspace",
+    "parentRoot": "/previous",
+    "binary": "/opt/bootstrap/repo",
+    "prefix": [],
+    "options": [
+      "--area=bazel-workspaces,bazel-outputs"
+    ]
+  },
+  {
+    "workspace": "/workspace",
+    "parentRoot": "/previous",
+    "binary": "/regression/repo",
+    "prefix": [
+      "entry file"
+    ],
+    "options": [
+      "--area=nx-tooling,nx-tmp"
+    ]
+  }
+]

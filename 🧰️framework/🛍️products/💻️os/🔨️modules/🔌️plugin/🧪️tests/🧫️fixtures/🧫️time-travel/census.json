@@ -1,0 +1,153 @@
+{
+  "turns": [
+    {
+      "before": 16,
+      "after": 16,
+      "copy": 12,
+      "bucket": 16
+    },
+    {
+      "before": 4,
+      "after": 4,
+      "copy": 15,
+      "bucket": 4
+    },
+    {
+      "before": 4,
+      "after": 6,
+      "copy": 8,
+      "bucket": 25
+    },
+    {
+      "before": 17,
+      "after": 17,
+      "copy": 3,
+      "bucket": 17
+    },
+    {
+      "before": 19,
+      "after": 19,
+      "copy": 5,
+      "bucket": 19
+    },
+    {
+      "before": 23,
+      "after": 16,
+      "copy": 7,
+      "bucket": 25
+    }
+  ],
+  "renewals": [
+    {
+      "eventStock": 100,
+      "eventSpent": 20,
+      "turnCeiling": 30,
+      "turnSpent": 30,
+      "nextGrant": 30
+    },
+    {
+      "eventStock": 100,
+      "eventSpent": 90,
+      "turnCeiling": 30,
+      "turnSpent": 30,
+      "nextGrant": 10
+    },
+    {
+      "eventStock": 100,
+      "eventSpent": 100,
+      "turnCeiling": 30,
+      "turnSpent": 30,
+      "nextGrant": 0
+    }
+  ],
+  "scopes": [
+    {
+      "name": "the history verb lands",
+      "measure": true
+    },
+    {
+      "name": "the undo lands",
+      "measure": true
+    },
+    {
+      "name": "unrelated host task",
+      "measure": false
+    }
+  ],
+  "units": [
+    {
+      "mask": 1,
+      "bucket": 0
+    },
+    {
+      "mask": 2,
+      "bucket": 1
+    },
+    {
+      "mask": 4,
+      "bucket": 2
+    },
+    {
+      "mask": 8,
+      "bucket": 3
+    },
+    {
+      "mask": 16,
+      "bucket": 4
+    },
+    {
+      "mask": 32,
+      "bucket": 5
+    },
+    {
+      "mask": 64,
+      "bucket": 6
+    },
+    {
+      "mask": 128,
+      "bucket": 7
+    },
+    {
+      "mask": 256,
+      "bucket": 8
+    },
+    {
+      "mask": 0,
+      "bucket": 9
+    },
+    {
+      "mask": 12,
+      "bucket": 2
+    }
+  ],
+  "transitions": [
+    {
+      "prepBefore": false,
+      "prepAfter": true,
+      "retireBefore": false,
+      "retireAfter": false,
+      "bits": 1
+    },
+    {
+      "prepBefore": true,
+      "prepAfter": false,
+      "retireBefore": false,
+      "retireAfter": true,
+      "bits": 2
+    },
+    {
+      "prepBefore": false,
+      "prepAfter": false,
+      "retireBefore": true,
+      "retireAfter": false,
+      "bits": 4
+    },
+    {
+      "prepBefore": true,
+      "prepAfter": true,
+      "retireBefore": false,
+      "retireAfter": false,
+      "bits": 0
+    }
+  ]
+}

@@ -80,6 +80,8 @@
     "maximumFiles": 256,
     "maximumImporters": 400,
     "maximumDiagnostics": 200,
-    "errorCharacters": 400
+    "errorCharacters": 400,
+    "maximumSourceBytes": 16777216,
+    "maximumIndexBytes": 67108864
   }
 }

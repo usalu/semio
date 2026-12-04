@@ -1,0 +1,20 @@
+# Store Member Intake Ownership Seams
+
+Static inspection and the scoped transport-retirement increment below; no build or runtime test was run.
+
+`StoreWire.member_inbox` retains each original member message in a `VecDeque`, and `ArtifactStoreBackboneRetirement::admit_attached` moves the queue to paid close. An active decoder can borrow `front()` without moving the message: nonempty paged batches bind their first page address, which remains stable if later `push_back` reallocates the deque. The old `take_member_inbound` drains the queue and must be prevented from running while that front has an active decoder.
+
+The current transport `receive()` returns a whole vector, and `pump_with_reports` consumes it before the member queue has a grant or reservation. It awaits root ingestion while owning the rest of that vector on its async stack. Changing only the member queue would not preserve later arrivals after cancellation or an error. A bounded transport receive reservation or an owning pending-batch carrier must precede the pump handoff.
+
+Store close routes `close_take_backbone_retirement(grant)` through two close traits and multiple delegating implementations; it admits the outbox or the queue/backbone into the existing erased retirement frame. A receiver plus its ready row introduces ownership that these quote/terminal checks do not yet see. Effect-backed `admit_typed_controlled_retirement` can retire a row after explicit acknowledgement, but the resulting retirement owner must stay Store-reachable until terminal and must be included in close routing. The front must remain in the deque until its decoder has reached terminal extent and all accepted rows are settled; its eventual transfer to `ArtifactStoreBackboneRetirement` needs paid per-message frame admission without taking later rows.
+
+The smallest coherent Store implementation therefore needs a retained active state and a matching close branch together: (1) a source-bound decoder and one ready row, (2) a retained paid row-retirement owner after acknowledgement, (3) paid decoder retirement on cancellation or completion, (4) paid exact-front transfer to a single-message backbone retirement frame after the decoder is terminal, and (5) Store close quotation and terminal checks covering all these states before transferring the remaining queue. Every denial must leave the same front and active phase reachable. The old full-drain path must be gated while active state exists; the bounded producer must also cover the vector currently returned by transport receive. The receiver has not yet passed a compiler or runtime verdict after its previous diagnostic fix.
+
+A neutral ownership law should force row and message retirement with denied grants, interleave a second arrival while the first is active, cancel in each phase, verify original page pointers and exact front order, and check close with a pending decoded row. This is separate from application settlement and cannot establish Hub authority.
+
+
+## Exact Front Retirement Increment
+
+The existing backbone retirement owner now quotes and admits exactly one bound `Member` front into its paid frame. Its `MemberFrontIdentity` binds the first original page, extent and original lane allocation identities. Queue growth leaves those owners in place; a different front is refused. Denied item, copy, capacity or depth grants preserve the entire queue, and successful admission transfers only the front after frame allocation succeeds. The existing paid backbone close owns its pages and lane strings. The adjacent neutral fixture tests denial, wrong identity, an interleaved third arrival, retained second-page identity and complete paid close.
+
+This is a reusable production primitive, not the requested Store-owned active decoder or an enabled receive route. It is not called by Store yet. Scoped `repo limits` passed (eight files, one compile unit); no compiler or test verdict exists. Active receiver/row ownership, effect-backed row settlement, bounded transport intake and close integration remain required before use.

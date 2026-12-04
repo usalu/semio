@@ -1,0 +1,7 @@
+[
+  {"arch":"arm64","present":false,"release":{},"download":null,"install":"f3d"},
+  {"arch":"x64","present":false,"release":{},"download":"https://github.com/f3d-app/f3d/releases/download/v3.4.1/F3D-3.4.1-Linux-x86_64.deb","install":"f3d.deb"},
+  {"arch":"x64","present":false,"release":{"assets":[{"name":"F3D-4.0.1-Linux-x86_64.deb","browser_download_url":"https://github.com/f3d-app/f3d/releases/download/v4.0.1/F3D-4.0.1-Linux-x86_64.deb"}]},"download":"https://github.com/f3d-app/f3d/releases/download/v4.0.1/F3D-4.0.1-Linux-x86_64.deb","install":"f3d.deb"},
+  {"arch":"arm64","present":true,"release":{},"download":null,"install":null},
+  {"arch":"ppc64","present":false,"release":{},"download":null,"install":null}
+]

@@ -74,7 +74,7 @@ export class ResourceLeaseTimeoutErrorV1 extends Error {
   get texts(): Readonly<{en: string; de: string}> {
     if (this.#texts === undefined) {
       const holder = this.holder, seconds = Math.max(0, Math.round(this.waitedMilliseconds / 1000));
-      const row = {resource: this.resource, mode: this.mode, seconds, ...holder === undefined ? {} : {blockerPid: holder.pid, blockerHeldSeconds: holder.heldSeconds, ...holder.command === undefined ? {} : {blockerCommand: holder.command}, ...holder.self === true ? {blockerSelf: true as const} : {}}};
+      const row = {resource: this.resource, mode: this.mode, seconds, ...holder === undefined ? {} : {blockerPid: holder.pid, blockerHeldSeconds: holder.heldSeconds, ...holder.command === undefined ? {} : {blockerCommand: holder.command}, ...holder.self === true ? {blockerSelf: true as const} : {}, ...holder.progress === undefined ? {} : {blockerProgress: holder.progress}}};
       this.#texts = Object.freeze({en: formatLeaseTimeoutV1("en", row), de: formatLeaseTimeoutV1("de", row)});
     }
     return this.#texts;

@@ -2,53 +2,93 @@
 import { resolveTestLevel } from "@semio-tech/process/test-budget";
 import { buildBudgetMs } from "@semio-tech/process/budget";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, lstatSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { devToolingEnv, runCmd, runRepositoryCommand } from "@semio-tech/process/execution";
+import { devToolingEnv, runRepositoryCommand } from "@semio-tech/process/execution";
 import { runAdmittedCargoPackageTestsV1 } from "@semio-tech/process/cargo-test";
 import { runRepositoryTestCommand } from "@semio-tech/process/test-execution";
-import { BundleScript } from "@semio-tech/process/routing";
-import { projectNativeCodecReceiptPublicationV1, selectNativeCodecPublicationFactoryV1, type NativeCodecPublicationReceiptV1 } from "../../../📇️publication/♻️native-receipt/🟦️.ts";
+import { BundleScript, checkScriptInvocation } from "@semio-tech/process/routing";
+import { projectNativeCodecReceiptPublicationV1, selectNativeCodecPublicationFactoryV1, type NativeCodecPublicationFactoryV1, type NativeCodecPublicationReceiptV1 } from "../../../📇️publication/♻️native-receipt/🟦️.ts";
 import { PACKAGE_NAME } from "../🧮️component-constants/🟦️.ts";
 
-/** 🧬️ Publishes current artifact-scoped native receipts or the complete live codec pack-hash column. */
+/** 🧬️ Updates the artifact-owned native bindings and runs the shared catalog publisher. */
 export class NativeCodecProjectionScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
-    if (segments[0] === "refresh") {
-      const factoryId = segments[1];
-      if (!factoryId || segments.length !== 2) throw new Error("native-codec-projection refresh requires one authored factory identity");
-      const factoryPath = resolve(this.root, "../../🔌️plugin/📇️catalog/📜️native-codec-factories.json");
-      const catalogPath = resolve(this.root, "../../📇️publication/📜️native-catalog.json");
-      const authored = selectNativeCodecPublicationFactoryV1(JSON.parse(readFileSync(factoryPath, "utf8")).receipts, factoryId);
-      const artifact = authored.artifact;
-      const control = new AbortController();
-      const interrupt = () => control.abort();
-      process.on("SIGINT", interrupt);
-      process.on("SIGTERM", interrupt);
-      try {
-        const receipts: NativeCodecPublicationReceiptV1[] = [];
-        const ownerScript=resolve(this.repoRoot,dirname(authored.definition_path),"📦️packages/🦀️rust/📜️script.ts");
-        await runRepositoryCommand(this.invocation,process.execPath,["repo", "exec", `--projects=@semio-tech/stdio-${artifact}-rs`, "--exclude-dependencies", "--", process.execPath, ownerScript, "test", "long", "--lib", "owned_fixture_publication_reports_canonical_logical_carriers", "--", "--nocapture"],this.repoRoot,"native-codec-publication",{version:1,maximumElapsedMilliseconds:buildBudgetMs(),output:null},{env: { ...process.env, NEXTEST_SUCCESS_OUTPUT: "immediate" },onLine: line => { const prefix = "native-codec-publication="; const index = line.indexOf(prefix); if (index >= 0) receipts.push(JSON.parse(line.slice(index + prefix.length))); }});
-        if (control.signal.aborted || receipts.length !== 1) throw new Error("native-codec-projection requires one successful current native receipt");
-        const receipt = receipts[0];if(!receipt)throw Error("Actual native codec receipt required");
-        if (receipt.factoryId !== authored.factory_id) throw new Error("native-codec-projection native factory disagrees with its owner");
-        const definitionPath = resolve(this.repoRoot, authored.definition_path);
-        const protocolPath = resolve(this.repoRoot, authored.protocol_path);
-        const paths = [factoryPath, definitionPath, catalogPath] as const;
-        const originals = [readFileSync(factoryPath,"utf8"),readFileSync(definitionPath,"utf8"),readFileSync(catalogPath,"utf8")] as const;
-        const protocol = readFileSync(protocolPath, "utf8");
-        const projected = projectNativeCodecReceiptPublicationV1({ receipt, protocol, factories: JSON.parse(originals[0]), definition: JSON.parse(originals[1]), catalog: JSON.parse(originals[2]) });
-        const documents = [projected.factories, projected.definition, projected.catalog];
-        if (control.signal.aborted || readFileSync(protocolPath, "utf8") !== protocol || paths.some((path, index) => readFileSync(path, "utf8") !== originals[index])) throw new Error("native-codec-projection source changed before publication");
-        for (const [index,path] of paths.entries()) writeFileSync(path, `${JSON.stringify(documents[index], null, 2)}\n`);
-      } finally {
-        process.off("SIGINT", interrupt);
-        process.off("SIGTERM", interrupt);
-      }
-      return;
+    const [mode, factoryId] = segments;
+    if (segments.length && (mode !== "refresh" || !factoryId || segments.length !== 2)) {
+      throw new Error("native-codec-projection accepts refresh <factory-id>");
     }
-    if (segments.length) throw new Error("native-codec-projection accepts refresh <factory-id>");
-    runCmd("cargo", ["test", "--manifest-path", join(this.root, "Cargo.toml"), "-p", "semio-hub-stdio", "--no-default-features", "--test", "native_openable_provider", "--", "native_codec_projection_pack_schema_hashes_equal_live_receipts", "--exact"], { cwd: this.repoRoot, env: devToolingEnv({ SEMIO_NATIVE_CODEC_PROJECTION: "write", CARGO_INCREMENTAL: "0" }), budgetMs: buildBudgetMs() });
+    const factoryPath = resolve(this.root, "../../🔌️plugin/📇️catalog/📜️native-codec-factories.json");
+    const catalogPath = resolve(this.root, "../../📇️publication/📜️native-catalog.json");
+    const originalFactories = readFileSync(factoryPath, "utf8"), originalCatalog = readFileSync(catalogPath, "utf8");
+    const factories = JSON.parse(originalFactories) as { receipts: NativeCodecPublicationFactoryV1[] };
+    const catalog = JSON.parse(originalCatalog);
+    const selected = factoryId ? [selectNativeCodecPublicationFactoryV1(factories.receipts, factoryId)] : factories.receipts;
+    const receipts = new Map<string, NativeCodecPublicationReceiptV1>();
+    const policy = {version:1 as const,maximumElapsedMilliseconds:buildBudgetMs(),output:null};
+    const onLine = (line: string) => {
+      const prefix = "native-codec-publication=";
+      const index = line.indexOf(prefix);
+      if (index < 0) return;
+      const receipt: NativeCodecPublicationReceiptV1 = JSON.parse(line.slice(index + prefix.length));
+      if (receipts.has(receipt.factoryId)) throw new Error("Repeated native codec publication receipt");
+      receipts.set(receipt.factoryId, receipt);
+    };
+    if (factoryId) {
+      const authored = selected[0]!;
+      const ownerScript = resolve(this.repoRoot, dirname(authored.definition_path), "📦️packages/🦀️rust/📜️script.ts");
+      const args = ["repo", "exec", `--projects=@semio-tech/stdio-${authored.artifact}-rs`, "--exclude-dependencies", "--",
+        process.execPath, ownerScript, "test", "long", "--lib", "owned_fixture_publication_reports_canonical_logical_carriers", "--", "--nocapture"];
+      await runRepositoryCommand(this.invocation,process.execPath,args,this.repoRoot,"native-codec-publication",policy,
+        {env:{...process.env,NEXTEST_SUCCESS_OUTPUT:"immediate"},onLine});
+    } else {
+      const args = ["test","--manifest-path",join(this.root,"Cargo.toml"),"-p","semio-hub-stdio","--no-default-features",
+        "--test","native_openable_provider","--","native_codec_projection_pack_schema_hashes_equal_live_receipts","--exact","--nocapture"];
+      await runRepositoryCommand(this.invocation,"cargo",args,this.repoRoot,"native-codec-publication",policy,
+        {env:devToolingEnv({SEMIO_NATIVE_CODEC_PROJECTION:"receipts",CARGO_INCREMENTAL:"0"}),onLine});
+    }
+    if (receipts.size !== selected.length) throw new Error("Native codec publication did not receive the selected factories");
+    const observed = new Map([[factoryPath, originalFactories], [catalogPath, originalCatalog]]);
+    const definitions = new Map<string, string>();
+    for (const authored of selected) {
+      const receipt = receipts.get(authored.factory_id);
+      if (!receipt) throw new Error("Native codec receipt disagrees with its owner");
+      const definitionPath = resolve(this.repoRoot, authored.definition_path);
+      const protocolPath = resolve(this.repoRoot, authored.protocol_path);
+      const definition = observed.get(definitionPath) ?? readFileSync(definitionPath, "utf8");
+      const protocol = observed.get(protocolPath) ?? readFileSync(protocolPath, "utf8");
+      observed.set(definitionPath, definition);
+      observed.set(protocolPath, protocol);
+      const projected = projectNativeCodecReceiptPublicationV1({receipt,protocol,factories,catalog,
+        definition:JSON.parse(definitions.get(definitionPath) ?? definition)});
+      definitions.set(definitionPath, JSON.stringify(projected.definition, null, 2) + "\n");
+    }
+    const staged = new Map<string, string>();
+    try {
+      for (const [path, definition] of definitions) {
+        if (definition === observed.get(path)) continue;
+        const source = lstatSync(path);
+        const stage = join(dirname(path), ".stdio-" + randomUUID());
+        if (!source.isFile() || source.isSymbolicLink() || stage.length > 256) throw new Error("Invalid native codec output path");
+        const descriptor = openSync(stage, "wx", source.mode & 0o777);
+        staged.set(path, stage);
+        try { writeFileSync(descriptor, definition); } finally { closeSync(descriptor); }
+      }
+      checkScriptInvocation(this.invocation);
+      if ([...observed].some(([path, original]) => readFileSync(path, "utf8") !== original)) {
+        throw new Error("Native codec projection source changed before publication");
+      }
+      for (const [path, stage] of staged) {
+        if (readFileSync(path, "utf8") !== observed.get(path)) throw new Error("Native codec definition changed during publication");
+        renameSync(stage, path);
+      }
+    } finally {
+      for (const stage of staged.values()) rmSync(stage, {force:true});
+    }
+    await runRepositoryCommand(this.invocation, process.execPath,
+      ["repo","run","@semio-tech/stdio-preparation:prepare","--exclude-dependencies"],
+      this.repoRoot,"stdio-catalog-publication",policy);
   }
 }
 

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "compacted-before-phase",
+    "checkpoint": 20,
+    "cursor": 10,
+    "before": false,
+    "after": false,
+    "seen": false,
+    "expected": "reanchor"
+  },
+  {
+    "id": "same-before-phase",
+    "checkpoint": 8,
+    "cursor": 10,
+    "before": false,
+    "after": false,
+    "seen": false,
+    "expected": "reanchor"
+  },
+  {
+    "id": "phase-during-read",
+    "checkpoint": 10,
+    "cursor": 10,
+    "before": false,
+    "after": true,
+    "seen": false,
+    "expected": "follow"
+  },
+  {
+    "id": "gap-when-phase-appears",
+    "checkpoint": 20,
+    "cursor": 10,
+    "before": false,
+    "after": true,
+    "seen": false,
+    "expected": "refuse"
+  },
+  {
+    "id": "follow-live-phase",
+    "checkpoint": 10,
+    "cursor": 11,
+    "before": true,
+    "after": true,
+    "seen": true,
+    "expected": "follow"
+  },
+  {
+    "id": "gap-after-phase",
+    "checkpoint": 20,
+    "cursor": 10,
+    "before": true,
+    "after": true,
+    "seen": true,
+    "expected": "refuse"
+  },
+  {
+    "id": "phase-disappears",
+    "checkpoint": 10,
+    "cursor": 11,
+    "before": true,
+    "after": false,
+    "seen": false,
+    "expected": "refuse"
+  },
+  {
+    "id": "phase-lost-between-polls",
+    "checkpoint": 10,
+    "cursor": 11,
+    "before": false,
+    "after": true,
+    "seen": true,
+    "expected": "refuse"
+  }
+]

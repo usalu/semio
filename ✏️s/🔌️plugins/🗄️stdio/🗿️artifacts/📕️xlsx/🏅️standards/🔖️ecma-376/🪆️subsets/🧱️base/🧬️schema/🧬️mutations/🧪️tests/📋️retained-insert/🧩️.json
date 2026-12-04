@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "new-row",
+      "sheetData": 2,
+      "rowIndex": 4,
+      "cellIndex": null,
+      "cell": "B2",
+      "value": 7
+    },
+    {
+      "id": "existing-row",
+      "sheetData": 2,
+      "rowIndex": 4,
+      "cellIndex": 3,
+      "cell": "B2",
+      "value": 7
+    }
+  ]
+}

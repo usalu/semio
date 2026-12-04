@@ -1,0 +1,9 @@
+# Stable dispatcher path comparison
+
+The native installer compared POSIX executable path spellings by converting both to lossy UTF-8 and replacing backslashes with slashes. The same-path check therefore equated two distinct filenames and allocated two strings even for an ordinary comparison on the CLI startup path. The POSIX check now compares the original OS strings directly. Windows now shares the existing registry PATH code’s native UTF-16 spelling normalization and Windows ordinal case-insensitive comparison. The executable comparator preserves trailing separators and unpaired UTF-16 units.
+
+Two red tests reproduced the error on macOS, one with an ordinary backslash and the other with distinct invalid UTF-8 bytes. The neutral path fixture agrees with Python's POSIX and Windows path models. After the change, all 20 installation tests passed against the release dependency artifacts, including interrupted upgrade recovery, concurrent activation, identity, foreign installer refusal, and POSIX and Windows profile vectors. The Windows x64 test executable cross-linked against the OS CompareStringOrdinal API, confirmed through independent LLVM PE inspection. It includes a test distinguishing unpaired UTF-16 units. The Rust suite executed on macOS. A Windows kernel run remains outstanding. This fix landed after the compiled-help release snapshot was sealed and requires a subsequent release.
+
+[Reproduction](verify-installed-paths.py)
+
+The release receipt reader now checks the executable name, size and digest directly on the document returned by the closed schema validator, removing a second JSON decode. All 20 installation tests passed with this change. A 12-pair interleave of 250 actual installed-generation reads per process measured 116.7 µs median before and 118.3 µs after. This measurement establishes no wall-clock gain. The read remains a small part of the installed command's startup time.

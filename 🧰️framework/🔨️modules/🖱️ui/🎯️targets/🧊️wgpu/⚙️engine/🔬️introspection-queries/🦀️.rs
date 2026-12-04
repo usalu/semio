@@ -162,6 +162,7 @@ impl Ui {
         let Some(edit) = node.state.edit.as_mut().filter(|edit| edit.text == submitted.text && edit.composition.is_none()) else { return false };
         edit.text = published;
         edit.caret = edit.text.len(); edit.anchor = edit.caret; edit.composition = None; edit.scroll_x = 0.0;
+        node.state.submitted_edit = false;
         node.state.number_refusal = None;
         tree.mark_dirty(submitted.node, NodeFlags::DIRTY_PAINT);
         if window.presented_ready {

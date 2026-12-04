@@ -67,6 +67,7 @@ impl Scope<'_> {
         if mcp.clients.is_empty() { self.report("mcp needs at least one client", "mcp braucht mindestens einen Client"); }
         for (client, stated) in &mcp.clients {
             if !AGENT_CLIENTS.contains(&client.as_str()) { self.report(format!("mcp client {client:?} is none of {}", AGENT_CLIENTS.join(", ")), format!("mcp-Client {client:?} ist keiner von {}", AGENT_CLIENTS.join(", "))); }
+            if client != "codex" && stated.default_tools_approval_mode.is_some() { self.report("defaultToolsApprovalMode belongs to the Codex client", "defaultToolsApprovalMode gehört zum Codex-Client"); }
             for name in stated.parameters.keys().filter(|name| !parameters.iter().any(|declared| &declared.id == *name)) { self.report(format!("mcp client {client} states {name:?}, which the tool does not accept"), format!("mcp-Client {client} nennt {name:?}, das das Werkzeug nicht annimmt")); }
         }
     }

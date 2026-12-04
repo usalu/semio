@@ -6,6 +6,7 @@ import {cargoRecipeInputsV1} from "../../../../../🦀️cargo-workspace/🔒️
 import {ConcurrentEditErrorV1,concurrentEditV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {describeCompileUnitsV1} from "../../../../../🏗️build/🎟️capacity/🟦️.ts";
 import {nativeProgressLanguagesV1} from "../../../../../🎛️owned-execution/🟦️.ts";
+import {localCargoJobserverTokensV1} from "../../../🎰️jobserver/🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
 
 test("actual Cargo capture checks the retained recipe after capacity and lock reconciliation",async()=>{
@@ -27,18 +28,18 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
     const bytes=new TextEncoder().encode('version = 4\n\n'+entry("descriptor")+'dependencies = [\n "used",\n]\n\n'+entry("used")+'\n'+entry("unrelated"));
     return {bytes,before:"stable",after:"stable"};
    }});
-   const ports={resolve,join,dirname,relative,sep,ConcurrentEditErrorV1,
+   const ports={resolve,join,dirname,relative,sep,ConcurrentEditErrorV1,issuedCargoWorkspaceSelectionsV1:new WeakSet(),
     requireNativeStoragePathV1(){},requireMaterializedPathV1(file:string){return file;},mkdirSync(){},mkdtempSync:()=>capture,
     rmSync(){events.push("cleanup");},phaseLedgerV1:()=>({begin:()=>()=>{}}),
     measureV1:async(_phase:string,body:()=>Promise<unknown>)=>body(),
-    async compileUnitsForHostV1(){hostReads++;return {request,host:{cores:capacity.cores},decision:capacity};},
-    compilerAdmissionBudgetV1(){},describeCompileUnitsV1,nativeProgressLanguagesV1,
+    async compileUnitsForHostV1(input:{needed?:number}){hostReads++;expect(input.needed,row.id).toBe(row.jobserver||!row.jobs?undefined:Number(row.jobs));return {request,host:{cores:capacity.cores},decision:capacity};},
+    compilerAdmissionBudgetV1(){},describeCompileUnitsV1,nativeProgressLanguagesV1,localCargoJobserverTokensV1,
     cargoProvenancePhysicalControlV1:()=>({}),
     CargoSourceWitnessV1:class {
      async captureAdmitted(){events.push("source");if(row.mutation==="cancel-source")abort.abort(cancelled);throw sourceEdit;}
     },
     performance:{now:()=>now},
-    process:{platform:process.platform,env:{LANG:"en"},stderr:{write:(line:string)=>diagnostics.push(line.trimEnd())},stdout:{write(){throw Error("capacity diagnostics must use stderr");}}},
+    process:{platform:process.platform,env:{LANG:"en",CARGO_BUILD_JOBS:row.ambientLanguage?row.jobs:undefined},stderr:{write:(line:string)=>diagnostics.push(line.trimEnd())},stdout:{write(){throw Error("capacity diagnostics must use stderr");}}},
     async withCompilerCapacityScopeV1(input:{request:unknown},body:(facts:{parallelism:number},issued:typeof control)=>Promise<unknown>){
      expect(input.request).toBe(request);
      expect(diagnostics).toEqual([capacity.planned]);
@@ -51,22 +52,23 @@ test("actual Cargo capture checks the retained recipe after capacity and lock re
     async ensureCargoLockCurrentV1({environment}: {environment: Record<string,string|undefined>}){
      expect(diagnostics).toEqual([capacity.planned,capacity.leased]);
      expect(environment.CARGO_MAKEFLAGS,row.id).toBe(row.jobserver);
-     expect(environment.CARGO_BUILD_JOBS,row.id).toBe(row.jobserver?undefined:String(capacity.granted));
+     const expectedJobs=db.query<{jobs:number},[number,number]>("select min(?1, ?2) as jobs").get(capacity.granted,Number(row.jobs??capacity.granted))!.jobs;
+     expect(environment.CARGO_BUILD_JOBS,row.id).toBe(row.jobserver?row.jobs:String(expectedJobs));
      events.push("lock");
      if(row.mutation==="lock")changed=row.package;
      if(row.mutation==="cancel")abort.abort(cancelled);
     },
     checkResourceLeaseControl:()=>control.signal.throwIfAborted(),
     cargoTimingsArgumentsV1:()=>[],COMPILER_RESOURCE_DIRECTORY_V1:"resource",
-    spawn(){events.push("spawn");throw spawned;},
+    spawn(_command:string,_args:string[],options:{env:Record<string,string|undefined>}){const expected=db.query<{jobs:number},[number,number]>("select min(?1, ?2) as jobs").get(capacity.granted,Number(row.jobs??capacity.granted))!.jobs;expect(options.env.CARGO_BUILD_JOBS,row.id).toBe(row.jobserver?row.jobs:String(expected));events.push("spawn");throw spawned;},
    };
    const run=(await loadProductFunctionsV1(new URL("../../../🟦️.ts",import.meta.url),["captureCargoArtifacts"],ports)).captureCargoArtifacts;
    const recheckRecipe=async()=>{events.push("recipe");await witness.recheck();};
    const expected=row.outcome==="retry"?(usesSource?sourceEdit:concurrentEditV1("input",lock,undefined,"build")):row.outcome==="cancel"?cancelled:spawned;
    let failure:unknown;
    try{
-    const environment=row.ambientLanguage?undefined:{LANG:"en",CARGO_MAKEFLAGS:row.jobserver};
-    failure=await run(manifest,[],{cwd:root,captureDirectory:capture,buildDirectory:root},{control,storage:{backing:{root}},output:"out",environment,retainConsumedSources:usesSource,retainCompilationBytes:1024,sourceBoundary:{maxSourceBytes:8}},root,async(body:()=>Promise<unknown>)=>body(),0,()=>usesSource?[{path:source,digest:"digest"}]:[],async()=>{throw Error("extra full plan recheck");},async()=>{},recheckRecipe);
+    const environment=row.ambientLanguage?undefined:{LANG:"en",CARGO_MAKEFLAGS:row.jobserver,CARGO_BUILD_JOBS:row.jobs};
+    failure=await run(manifest,[],{cwd:root,captureDirectory:capture,buildDirectory:root},{control,storage:{backing:{root}},output:"out",environment,retainConsumedSources:usesSource,retainCompilationBytes:1024,sourceBoundary:{maxSourceBytes:8}},root,async(body:()=>Promise<unknown>)=>body(),0,()=>usesSource?[{path:source,digest:"digest"}]:[],[],async()=>{throw Error("extra full plan recheck");},async()=>{},recheckRecipe,root);
    }catch(error){failure=error;}
    if(expected instanceof ConcurrentEditErrorV1)expect(failure,row.id).toMatchObject({reason:expected.reason,path:expected.path,rank:expected.rank});
    else expect(failure,row.id).toBe(expected);

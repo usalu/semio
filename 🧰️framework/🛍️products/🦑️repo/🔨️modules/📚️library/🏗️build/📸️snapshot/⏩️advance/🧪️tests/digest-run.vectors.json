@@ -1,0 +1,4 @@
+[
+  {"lane": "default-digest", "environment": {}},
+  {"lane": "explicit-digest", "environment": {"SEMIO_SOURCE_SNAPSHOT_MODE": "digest"}}
+]

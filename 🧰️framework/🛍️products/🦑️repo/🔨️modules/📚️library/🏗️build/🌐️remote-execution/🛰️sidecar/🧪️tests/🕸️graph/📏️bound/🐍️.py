@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent model of the bound of a whole graph read (standard library only), written from the description of the schema: the pool width the free memory carries, the swap lines, waiting foreground work, the parent bound (minimum width, never a restart), the refusal of a short host, and the children shed. Reads {"policy","rows"} and prints one verdict per row."""
+"""🐍️ Independent model of the bound of a whole graph read (standard library only), written from the description of the schema: the pool width the free memory carries, the swap lines, waiting foreground work, the parent bound (minimum width, never a restart), the refusal of a short host, the refusal of a parent past its hard budget, and the children shed. Reads {"policy","rows"} and prints one verdict per row."""
 import json, sys
 
 doc = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -49,6 +49,8 @@ for r in doc["rows"]:
         shed = [k["pid"] for k in ordered[: max(0, len(kids) - width)]]
     if depth == 2 and avail < p["hostShortAvailableMegabytes"] and len(kids) <= p["minimumWidth"]:
         action, code, shed = "refuse", "host-short", []
+    elif parent >= p["parentHardMegabytes"]:
+        action, code = "refuse", "heap-bound"
     else:
         action = "none" if code == "calm" else "narrow"
     out.append({"action": action, "code": code, "width": width, "hold": hold, "shed": shed, "boundMegabytes": bound, "headroomWorkers": headroom, "swapDepth": depth})

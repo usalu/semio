@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, rmdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { detachDiskImagesUnderV1 } from "../🖼️images/🟦️.ts";
 import { readTestSandboxProtocolV1, testSandboxParentV1, type TestSandboxProtocolV1 } from "../📐️layout/🟦️.ts";
@@ -119,6 +119,11 @@ export function testScratchRootV1(route = "scratch", env: NodeJS.ProcessEnv = pr
   if (configured) { mkdirSync(configured, { recursive: true }); return resolve(configured); }
   if (!processSandbox || !live.has(processSandbox.id)) processSandbox = createTestSandboxV1({ route });
   return processSandbox.artifacts;
+}
+
+/** 🗂️ Creates a private scratch child that the requesting suite may delete. */
+export function createTestScratchDirectoryV1(route = "scratch", env: NodeJS.ProcessEnv = process.env, declared: TestSandboxProtocolV1 = readTestSandboxProtocolV1()): string {
+  return mkdtempSync(join(testScratchRootV1(route, env, declared), "d-"));
 }
 
 /** 🔎️ Lists the live sandboxes of this process, which tests use to prove nothing leaks. */

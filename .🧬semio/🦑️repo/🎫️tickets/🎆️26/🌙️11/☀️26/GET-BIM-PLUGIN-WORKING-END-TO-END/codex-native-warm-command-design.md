@@ -1,0 +1,11 @@
+# Native Artifact-Only Warm Launch
+
+Direct `repo <native-entry-script> run` lacks the issued Original parent required by the script router. The existing root `dev playground` establishes that authority but `runNativePlayground` always calls the host build before `runRunScript`; no existing native skip-build flag was found.
+
+A small root-owned explicit native existing-artifact branch can reuse the normal request parser, Original mode and checkout validation and playground session authority, then call `runRunScript` without building or republishing. Fail closed if its expected current session, module runtime or executable is absent. Existing `runRunScript` holds the session and runtime artifact, validates the exact manifest file roster and each module’s source verdict, descriptor/receipt and Wasm digest, derives the catalog-selected signed launch policy, and runs with issued resource control and executable pin. Keep those owners and the full runtime lifetime intact.
+
+A further check is necessary before calling that an exact renderer source closure: `withRepositoryPublishedCargoExecutableV1` validates physical published ownership, roster and executable hash/identity throughout the callback, but its returned receipt records name, digest, length and permissions, not a source closure comparison. Bind and verify an authoritative Cargo source/provenance receipt against the selected held cut before launch; fail if unavailable or changed. The custom `nativeHost` path presently checks artifact existence before the pin rather than the Cargo renderer reader, so give it equivalent source-bound verification or reject it in the first version. Reconcile runtime manifest plugin IDs with the current selected session, not only the manifest’s internally consistent roster.
+
+Tests should cover exact-cut success; missing/stale renderer source and module receipts; changed or extra/missing session module; profile/checkout mismatch; tampered binary/runtime; signed launch policy; and cancellation releasing custody. No code or process was changed.
+
+Evidence: root `🎛️commands/🛠️dev/🎮️playground/🟦️.ts:373–410`; native `⌨️native-entrypoint/🟦️.ts:43–78`, `⌨️native-entrypoint/📦️modules/🟦️.ts:28–32,60–63`; Cargo published reader `⚡️caching/📦️artifacts/🏗️native-build/📥️published/🟦️.ts:25–49`.

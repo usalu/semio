@@ -27,7 +27,7 @@ impl NeuralCacheInsert{
   let d=self.next_demands(cache,cx.retained_grant().maximum_copy_bytes)?;let g=cx.retained_grant();if g.maximum_items==0||g.maximum_copy_bytes<d.copy_bytes||g.maximum_capacity_bytes<d.capacity_bytes||g.maximum_release_bytes<d.release_bytes||g.maximum_depth<d.depth{return Ok(false)}
   if self.origin!=(cx.operation().0,cx.generation().0)||self.cache!=cache as*const NeuralCache as usize||self.epoch!=cache.current_epoch(){cx.consume_fuel(1);return Err(invalid("original neural cache initiating source changed").into())}
   if let Some(close)=self.fields.as_mut().ok_or_else(||ValueError::invariant("fields absent"))?.displaced.as_mut(){semio_framework_job::close_original_effect_step(cx,d,|effect|close.step(g.maximum_copy_bytes,effect))?;if close.terminal_is_empty(){self.fields.as_mut().ok_or_else(||ValueError::invariant("fields absent"))?.displaced=None;self.fields.take();}return Ok(self.terminal_is_empty())}
-  let Ok(mut state)=cache.state.try_lock()else{return Ok(false)};cx.consume_fuel(1);let mut physical=Default::default();let result=(||->Result<(),ValueError>{let insertion=self.fields.as_mut().unwrap().insertion.as_mut().unwrap();if self.phase==0{let(ready,p)=insertion.step(&mut state.entries,RetainedCloneGrant{maximum_items:1,..g},number_step)?;physical=p;if ready{self.phase=1;}}else{let(slot,original,p)=insertion.commit_or_replace_with(&mut state.entries,RetainedCloneGrant{maximum_items:1,..g},|value|value)?;physical=p;if slot.is_some(){self.fields.as_mut().unwrap().insertion=None;self.committed=true;if let Some(original)=original{self.fields.as_mut().unwrap().displaced=Some(ControlledRetirement::new(original).unwrap_or_else(|_|unreachable!()));}else{self.fields.take();}}}Ok(())})();drop(state);
+  let Ok(mut state)=cache.state.try_lock()else{return Ok(false)};cx.consume_fuel(1);let mut physical=Default::default();let result=(||->Result<(),ValueError>{let insertion=self.fields.as_mut().unwrap().insertion.as_mut().unwrap();if self.phase==0{let(ready,p)=insertion.step(&mut state.entries,RetainedCloneGrant{maximum_items:1,..g},number_step)?;physical=p;if ready{self.phase=1;}}else{let(slot,original,p)=insertion.commit_or_replace_with(&mut state.entries,RetainedCloneGrant{maximum_items:1,..g},|value|value)?;physical=p;if slot.is_some(){self.fields.as_mut().unwrap().insertion=None;self.committed=true;if let Some(original)=original{self.fields.as_mut().unwrap().displaced=Some(ControlledRetirement::new(original).unwrap_or_else(|_|unreachable!()));}else{self.fields.take();}}else{self.phase=0;physical=RetainedCloneProgress{copied_items:1,..Default::default()};}}Ok(())})();drop(state);
   match result{Ok(())=>cx.consume_retained(physical)?,Err(error)=>return Err(OriginalTurnFailure::debit_original(if error.retained_progress()==Default::default(){error.with_retained_progress(physical)}else{error},cx))}Ok(self.terminal_is_empty())
  }
  pub fn begin_close(&mut self){self.closing=true;}
@@ -45,3 +45,7 @@ impl NeuralCacheInsert{
  pub fn terminal_is_empty(&self)->bool{self.fields.is_none()&&self.close.is_none()}
 }
 impl Drop for NeuralCacheInsert{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original neural cache requires paid full close");}}
+
+#[cfg(test)]
+#[path="🧪️insert.rs"]
+mod tests;

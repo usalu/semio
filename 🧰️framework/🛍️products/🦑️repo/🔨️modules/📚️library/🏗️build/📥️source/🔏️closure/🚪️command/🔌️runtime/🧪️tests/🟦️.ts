@@ -22,3 +22,4 @@ test("actual relocated compiler retains Native helper closure through post-body 
 
  }finally{await rm(area,{recursive:true,force:true});}
 }),170000);
+

@@ -390,6 +390,8 @@ pub struct World3dSceneSelectionRecord {
     #[serde(default)]
     pub gumball_selection_ids: Vec<String>,
     #[serde(default)]
+    pub gumball_active: Option<bool>,
+    #[serde(default)]
     pub gumball_target: Option<[f32; 3]>,
     #[serde(default)]
     hovered_id: Option<String>,
@@ -812,6 +814,7 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     let (hovered_object,hovered_mode,hovered_id)=record.hovered_component.map_or((None,None,None),|hovered|(hovered.object_id,hovered.mode,hovered.id.as_ref().and_then(scene_component_id_text)));
     let gumball_target=record.gumball_target.filter(|target|target.iter().all(|value|value.is_finite()));
     let changed=selection_state.selected_ids!=record.ids || gumball_state.gumball_selection_ids!=record.gumball_selection_ids || gumball_state.gumball_target!=gumball_target
+        || gumball_state.gumball_active!=record.gumball_active
         || instance_hover_changed || selection_state.component_ids!=component_ids
         || selection_state.hovered_component_object_id!=hovered_object || selection_state.hovered_component_mode!=hovered_mode || selection_state.hovered_component_id!=hovered_id
         || selection_state.active_object_id!=record.active_object_id || gumball_state.gumball_config!=record.gumball_config || gumball_state.gumball_live_dispatch!=record.gumball_live_dispatch.unwrap_or(false)
@@ -825,6 +828,7 @@ pub fn sync_world3d_scene_selection(session_state: &mut WorldSessionState, selec
     }
     selection_state.selected_ids = record.ids;
     gumball_state.gumball_selection_ids = record.gumball_selection_ids;
+    gumball_state.gumball_active = record.gumball_active;
     gumball_state.gumball_target = gumball_target;
     if apply_instance_hover {
         selection_state.local_hover_id = record.hovered_id;

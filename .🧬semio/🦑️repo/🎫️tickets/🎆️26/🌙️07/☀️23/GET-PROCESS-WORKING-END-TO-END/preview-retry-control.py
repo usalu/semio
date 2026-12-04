@@ -3,7 +3,7 @@ import importlib.util
 import os
 import re
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import uuid
@@ -13,16 +13,26 @@ classifier = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(classifier)
 
 
-def prepare(out, tag, scenario=None):
+def prepare(out, tag, scenario=None, *, ticket=Path(__file__).resolve().parent):
     try:
         if not tag or Path(tag).name != tag or tag in ('.', '..'):
             return False
-        scenario = os.environ.get('STEPS') if scenario is None else scenario
-        if scenario is None: return False
+        scenario_name = os.environ.get('SCENARIO') if scenario is None else None
+        if scenario_name:
+            if not re.fullmatch(r'(?:🗑️generated/)?[a-zA-Z0-9][a-zA-Z0-9._-]*\.json', scenario_name):
+                return False
+            scenario = (ticket / scenario_name).read_bytes().decode('utf-8').rstrip('\n')
+        elif scenario is None:
+            scenario = os.environ.get('STEPS')
+        if scenario is None:
+            return False
         steps = json.loads(scenario)
         metadata = json.loads((out / f'{tag}-preview-metadata.json').read_text(encoding='utf-8'))
         report = json.loads((out / f'{tag}-report.json').read_text(encoding='utf-8'))
-        if hashlib.sha256(scenario.encode()).hexdigest() != report['run']['scenarioSha256'] or len(steps) != report['run']['expectedSteps']:
+        run = report['run']
+        if scenario_name and run.get('scenario') != scenario_name:
+            return False
+        if hashlib.sha256(scenario.encode()).hexdigest() != run['scenarioSha256'] or len(steps) != run['expectedSteps']:
             return False
         if metadata['version'] != 1 or metadata['url'] != report['url'] or not classifier.timestamp(report['run']['startedAt']) <= classifier.timestamp(metadata['capturedAt']) <= min(e['at'] for e in report['consoleErrors']):
             return False
@@ -35,20 +45,30 @@ def prepare(out, tag, scenario=None):
         start = classifier.timestamp(report['run']['startedAt'])
         end = classifier.timestamp(report['run']['finishedAt'])
         evidence = [event for event in events if event.get('id') in [listener, *ancestors] and start <= event.get('atMs', -1) <= end]
-        evidence_paths = []
-        for step in steps:
-            if 'save' in step:
-                path = Path(step['save']['path']).resolve()
-                relative = path.relative_to(out.resolve())
-                if not path.is_file(): return False
-                evidence_paths.append((path, relative))
+        saves = {step['save']['path'] for step in steps if 'save' in step}
+        recorded = run.get('savedFiles', {})
+        if set(recorded) != saves:
+            return False
+        evidence_files = {}
+        for identifier, receipt in recorded.items():
+            relative = PurePosixPath(receipt['path'])
+            if relative.is_absolute() or any(segment in ('..', '.') or '\\' in segment or ':' in segment for segment in relative.parts):
+                return False
+            path = (out / relative).resolve()
+            relative = path.relative_to(out.resolve())
+            content = path.read_bytes()
+            if relative in evidence_files or not content or hashlib.sha256(content).hexdigest() != receipt['sha256']:
+                return False
+            if identifier.startswith('@run/') and (len(relative.parts) != 2 or not relative.parts[0].startswith('files-') or relative.name != identifier.removeprefix('@run/')):
+                return False
+            evidence_files[relative] = content
         archive = out / f'{tag}-preview-retry-{uuid.uuid4().hex[:8]}'
         archive.mkdir()
         (archive / 'warden-evidence.jsonl').write_text(''.join(json.dumps(event, ensure_ascii=False) + '\n' for event in evidence), encoding='utf-8')
-        for path, relative in evidence_paths:
+        for relative, content in evidence_files.items():
             destination = archive / 'evidence' / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, destination)
+            destination.write_bytes(content)
         names = {f'{tag}-{suffix}' for suffix in ('report.json', 'preview-metadata.json', 'out.txt', 'live.txt', 'attempts.txt', 'guarded.status')} | {f'{tag}.png', f'{tag}.status'}
         for path in out.iterdir():
             if path.is_file() and (path.name in names or re.fullmatch(re.escape(tag) + r'-step[0-9]+\.png', path.name)):

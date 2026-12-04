@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Typecheck generated input filesystem observations",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "maximumEntries": 262144,
+        "maximumProjectBytes": 16777216,
+        "maximumProjectEntries": 1048576,
+        "maximumPathUnits": 256,
+        "recursiveInputExclusions": ["node_modules", "target", "🎯️target", "🤖️generated", "🗑️generated", ".git", ".cache"]
+      }
+    },
+    "GeneratedPath": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "GeneratedPaths": { "type": "array", "maxItems": 65536, "items": { "$ref": "#/definitions/GeneratedPath" } },
+    "Candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "roots", "patterns", "sources", "asked"],
+      "properties": {
+        "target": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "roots": { "$ref": "#/definitions/GeneratedPaths" },
+        "patterns": { "$ref": "#/definitions/GeneratedPaths" },
+        "sources": { "$ref": "#/definitions/GeneratedPaths" },
+        "asked": { "type": "number", "minimum": 0 }
+      }
+    },
+    "WasmProducer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specifier", "target", "record"],
+      "properties": {
+        "specifier": { "$ref": "#/definitions/GeneratedPath" },
+        "target": { "$ref": "#/definitions/GeneratedPath" },
+        "record": { "$ref": "#/definitions/GeneratedPath" },
+        "declarations": { "$ref": "#/definitions/GeneratedPath" }
+      }
+    },
+    "Stale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "newestInput"],
+      "properties": {
+        "target": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "newestInput": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

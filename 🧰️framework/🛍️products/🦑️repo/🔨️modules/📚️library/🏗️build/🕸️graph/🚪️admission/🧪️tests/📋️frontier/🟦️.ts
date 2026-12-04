@@ -1,7 +1,8 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {closeBuildOwnerAdmissionV1,readBuildGraphSelectionV1,type BuildOwnerRegistryV1} from "../../🟦️.ts";
+import {ownerAdmissionFrontierV1,closeBuildOwnerAdmissionV1,readBuildGraphSelectionV1,type BuildOwnerRegistryV1} from "../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const registry=(names:readonly string[],catalogProviders:BuildOwnerRegistryV1["catalogProviders"]=[]):BuildOwnerRegistryV1=>({
@@ -58,4 +59,24 @@ test("the deep admission chain serializes only its newly dirty owners",async()=>
   expect(calls).toEqual(names);
   expect(revisions).toBe(names.length);
  }finally{JSON.stringify=stringify;}
+});
+
+test("speculative owner order matches the first eligible SQL rows without consuming them",()=>{
+ const db=new Database(":memory:");
+ try {
+  db.exec("CREATE TABLE frontier(name TEXT PRIMARY KEY, pass INTEGER)");
+  const frontier=ownerAdmissionFrontierV1(),insert=db.query("INSERT OR IGNORE INTO frontier VALUES (?,?)");
+  for(let i=0;i<257;i++){
+   const name="p"+((i*97)%257).toString().padStart(3,"0"),pass=i%3;
+   frontier.add(name,pass);frontier.add(name,pass+1);insert.run(name,pass);
+  }
+  for(const pass of [0,1,2]){
+   const names=db.query("SELECT name FROM frontier WHERE pass=? ORDER BY name").all(pass).map(row=>(row as {name:string}).name);
+   for(let index=0;index<names.length;index++){
+    for(const limit of [0,1,16,30])expect(frontier.peek(pass,limit)).toEqual(names.slice(index,index+limit));
+    expect(frontier.take(pass)).toBe(names[index]);
+   }
+   expect(frontier.peek(pass,16)).toEqual([]);
+  }
+ } finally {db.close();}
 });

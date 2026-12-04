@@ -1,20 +1,23 @@
+import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {snapshotDoorRequestV1} from "../🚪️door/🟦️.ts";
+import {snapshotDoorRequestV1,snapshotDoorV1} from "../🚪️door/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
+import inventoryProtocol from "../📋️inventory/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
+import digestCases from "./🔣️digest.json" with {type:"json"};
 import cargoInputs from "../⏩️advance/🧪️tests/🔣️cargo-inputs.json" with {type:"json"};
 import {landLinkWorkspaceV1} from "../../🚉️land/🪟️overlay/🟦️.ts";
-import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotPruneV1,snapshotReceiptOfV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../🟦️.ts";
+import {readSnapshotPolicyV1,snapshotCaptureV1,snapshotDigestV1,snapshotDueV1,snapshotEnumerateV1,snapshotNoticesV1,snapshotObservedFilesV1,snapshotPruneV1,snapshotReceiptOfV1,snapshotRunV1,snapshotTakeLaneV1,validateSnapshotReceiptV1} from "../🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-snap-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
 const read=(directory:string,file:string)=>readFileSync(join(directory,file),"utf8");
-const ports=(directory:string,extra:Record<string,unknown>={})=>({base:join(directory,"base"),heavyMembers:["🔌️plugins"],link:async()=>{},sleep:async()=>{},...extra});
+const ports=(directory:string,extra:Record<string,unknown>={})=>({repoCommand:snapshotTestRepoV1,base:join(directory,"base"),heavyMembers:["🔌️plugins"],link:async()=>{},sleep:async()=>{},...extra});
 const live=(directory:string)=>{
  const root=join(directory,"live");
  write(root,"🧰️framework/a/x.ts","export const x=1;\n");
@@ -41,6 +44,21 @@ test("enumeration lists the closure and leaves out target, node_modules and heav
  const root=live(directory);symlinkSync(join(directory,"nowhere"),join(root,"node_modules"));
  const found=[...snapshotEnumerateV1(root,["🔌️plugins"]).keys()].sort();
  expect(found).toEqual(["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"].sort());
+}));
+
+test("fallback inventory yields to cancellation and matches the synchronous roster",scratch(async directory=>{
+ const root=live(directory),heavy=["🔌️plugins"],rules=readSnapshotPolicyV1();
+ for(let index=0;index<300;index++)write(root,`🧰️framework/a/${index}.ts`,"");
+ const key=inventoryProtocol.definitions.Protocol.const.environment,prior=process.env[key];
+ delete process.env[key];
+ try{
+  const expected=snapshotEnumerateV1(root,heavy,rules);
+  expect(await snapshotObservedFilesV1(root,heavy,rules)).toEqual(expected);
+  const cancellation=new AbortController(),reason=Error("inventory cancelled after yielding");
+  const pending=snapshotObservedFilesV1(root,heavy,rules,cancellation.signal);
+  setImmediate(()=>cancellation.abort(reason));
+  await expect(pending).rejects.toBe(reason);
+ }finally{if(prior!==undefined)process.env[key]=prior;}
 }));
 
 test("a capture copies the closure and its digest equals an independent SHA-256 over the same bytes",scratch(async directory=>{
@@ -75,6 +93,43 @@ test("a refresh of the same lane copies only what changed and removes what is go
  expect(read(changed.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=9;\n");
 }));
 
+test("a local-only capture restores an unchanged file missing from its prior physical cut",scratch(async directory=>{
+ const root=live(directory),options=ports(directory),request={root,lane:"local"};
+ const first=await snapshotCaptureV1(request,options);
+ rmSync(join(first.snapshotRoot,"🧰️framework/a"),{recursive:true});
+ rmSync(join(root,"🧰️framework/a/y.ts"));
+ const captured=await snapshotCaptureV1(request,options);
+ const files=["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts"];
+ expect(captured.consistent).toBe(true);
+ expect([captured.files,captured.copied,captured.removed]).toEqual([3,1,1]);
+ expect(captured.digest).toBe(oracle(captured.snapshotRoot,files));
+ expect(captured.digest).toBe(oracle(root,files));
+}));
+
+test("a settling lane retains its sealed comparison through source reversals and releases it on error",scratch(async directory=>{
+ const root=live(directory),options=ports(directory),lane="rounds",request={root,lane};
+ await snapshotCaptureV1(request,options);
+ const saved=join(directory,"saved"),original=join(root,"package.json");
+ const {renameSync}=await import("node:fs");
+ renameSync(original,saved);write(root,"package.json","intermediate");
+ const compare=join(options.base,lane+policy.storage.lockSuffix,"comparison");
+ const receipt=await snapshotCaptureV1(request,{...options,beforeRound(round){
+  if(round===2){
+   expect(JSON.parse(readFileSync(compare,"utf8")).open).toBe(false);
+   rmSync(original);renameSync(saved,original);
+  }
+ }});
+ expect(receipt.consistent).toBe(true);
+ expect(receipt.rounds).toBe(3);
+ expect(receipt.copied).toBe(2);
+ expect(receipt.digest).toBe(oracle(root,["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"]));
+ expect(existsSync(compare)).toBe(false);
+ write(root,"package.json","interrupted");
+ await expect(snapshotCaptureV1(request,{...options,beforeRound(round){if(round===2)throw Error("interrupt");}})).rejects.toThrow("interrupt");
+ expect(existsSync(compare)).toBe(false);
+ expect((await snapshotCaptureV1(request,options)).consistent).toBe(true);
+}));
+
 test("an edit while a file is copied is never torn: the copy is retried and the final cut equals the live tree",scratch(async directory=>{
  const root=live(directory);let fired=false;
  const receipt=await snapshotCaptureV1({root,lane:"h95"},ports(directory,{afterCopy:(path:string)=>{if(path==="🧰️framework/a/x.ts"&&!fired){fired=true;write(root,"🧰️framework/a/x.ts","export const x=2222;\n");}}}));
@@ -82,6 +137,18 @@ test("an edit while a file is copied is never torn: the copy is retried and the 
  expect(receipt.consistent).toBe(true);
  expect(read(receipt.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=2222;\n");
  expect(receipt.digest).toBe(oracle(root,["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"]));
+}));
+
+test("a snapshot copy yields to cancellation before copying the rest of the closure",scratch(async directory=>{
+ const root=live(directory),controller=new AbortController();
+ const extraFiles=512;
+ for(let index=0;index<extraFiles;index++)write(root,`🧰️framework/batch/file-${index}.ts`,"export {};\n");
+ let copies=0;
+ await expect(snapshotCaptureV1({root,lane:"cancel-copy"},ports(directory,{signal:controller.signal,afterCopy:()=>{
+  if(++copies===1)setImmediate(()=>controller.abort(Error("cancel after the first copy")));
+ }}))).rejects.toThrow("cancel after the first copy");
+ expect(copies).toBeGreaterThan(0);
+ expect(copies).toBeLessThan(extraFiles);
 }));
 
 test("an edit between rounds is picked up by the next round and the cut ends consistent",scratch(async directory=>{
@@ -103,6 +170,15 @@ test("peers that never stop editing end the capture after the declared rounds wi
  expect(lines[0]).toContain("kept editing");expect(lines[1]).toContain("weiter bearbeiteten");
 }));
 
+test("a required fresh snapshot that never settles stops the command in both languages",scratch(async directory=>{
+ const root=live(directory),lines:string[]=[];let counter=0;
+ const run=snapshotRunV1({root,cwd:root,operation:["cargo"],mode:"root",entry:join(root,"repo.mjs"),arguments:["cargo","--","check"],environment:{SEMIO_SOURCE_SNAPSHOT_FRESH:"1"} as NodeJS.ProcessEnv,lane:"h95"},ports(directory,{notice:(line:string)=>lines.push(line),beforeRound:()=>{write(root,"🧰️framework/a/x.ts",`export const x=${++counter};\n`);}}));
+ await expect(run).rejects.toThrow("Consistent fresh source snapshot required");
+ expect(lines.some(line=>line.includes("the command did not start"))).toBe(true);
+ expect(lines.some(line=>line.includes("der Befehl wurde nicht gestartet"))).toBe(true);
+ expect(lines.some(line=>line.includes("runs on the live tree"))).toBe(false);
+}));
+
 test("an edit after the capture never reaches the snapshot",scratch(async directory=>{
  const root=live(directory),receipt=await snapshotCaptureV1({root,lane:"h95"},ports(directory));
  write(root,"🧰️framework/a/x.ts","export const x=4242;\n");rmSync(join(root,"🧰️framework/a/y.ts"));
@@ -113,10 +189,10 @@ test("an edit after the capture never reaches the snapshot",scratch(async direct
 test("an absolute link into the live tree is bound to the snapshot, other links stay as they are",scratch(async directory=>{
  const root=live(directory);
  symlinkSync(join(root,"🧰️framework/a/x.ts"),join(root,"🧰️framework/a/inside.ts"));
- symlinkSync("/etc/hosts",join(root,"🧰️framework/a/outside.ts"));
+ const outside=join(directory,"outside.txt");writeFileSync(outside,"outside");symlinkSync(outside,join(root,"🧰️framework/a/outside.ts"));
  const receipt=await snapshotCaptureV1({root,lane:"h95"},ports(directory));
  expect(readlinkSync(join(receipt.snapshotRoot,"🧰️framework/a/inside.ts"))).toBe(join(receipt.snapshotRoot,"🧰️framework/a/x.ts"));
- expect(readlinkSync(join(receipt.snapshotRoot,"🧰️framework/a/outside.ts"))).toBe("/etc/hosts");
+ expect(readlinkSync(join(receipt.snapshotRoot,"🧰️framework/a/outside.ts"))).toBe(outside);
 }));
 
 test("a crashed capture (manifest left open) is rebuilt from scratch",scratch(async directory=>{
@@ -139,48 +215,53 @@ test("which commands run on a snapshot: root unset or with MODE=on, digest for t
  expect(snapshotDueV1(["land","check"],{})).toBeUndefined();
  for(const operation of [["test-file","--dry-run","a.ts"],["typecheck","--dry-run"],["run","--dry-run","p:build"],["cargo","--","publish","--dry-run"]])expect(snapshotDueV1(operation,{SEMIO_SOURCE_SNAPSHOT_MODE:"on"}),operation.join(" ")).toBeUndefined();
  expect(snapshotDueV1(["cargo","check"],{SEMIO_SOURCE_SNAPSHOT:"sha256:x",SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
+ expect(snapshotDueV1(["cargo","check"],{SEMIO_SCRIPT_PROCESS_INVOCATION:"issued",SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
  expect(snapshotDueV1(["cargo","check"],{SEMIO_SOURCE_SNAPSHOT_MODE:"off"})).toBeUndefined();
  expect(snapshotDueV1(["cargo","--help"],{SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
 });
 
-test("a lane another live command holds yields the first free numbered lane of the pool (reused by the next command), the pid lane only when all are held, a dead owner's lock is taken over",scratch(directory=>{
- const base=join(directory,"base"),first=snapshotTakeLaneV1(base,"h95");
+test("a lane another live command holds yields the first free numbered lane of the pool (reused by the next command), the pid lane only when all are held, a dead owner's lock is taken over",scratch(async directory=>{
+ const base=join(directory,"base"),first=await snapshotTakeLaneV1(base,"h95");
  expect([first.lane,first.busy]).toEqual(["h95",false]);
- const second=snapshotTakeLaneV1(base,"h95",policy as never,process.pid+0);
+ const second=await snapshotTakeLaneV1(base,"h95",policy as never,process.pid+0);
  expect(second.busy).toBe(false);
  const other=spawnSync(process.execPath,["-e","setTimeout(()=>{},1500)"],{timeout:1}).pid;
  write(join(base,"dead.lock"),"owner","999999");
- expect(snapshotTakeLaneV1(base,"dead").busy).toBe(false);
+ const dead=await snapshotTakeLaneV1(base,"dead");expect(dead.busy).toBe(false);dead.release();
  write(join(base,"live.lock"),"owner",String(process.ppid));
- const busy=snapshotTakeLaneV1(base,"live");
- expect(busy.busy).toBe(true);expect(busy.lane).toBe("live-2");
+ const busy=await snapshotTakeLaneV1(base,"live");
+ expect(busy.busy).toBe(true);expect(busy.lane).toBe("live-2");busy.release();
  write(join(base,"live-2.lock"),"owner",String(process.ppid));
- const third=snapshotTakeLaneV1(base,"live");
+ const third=await snapshotTakeLaneV1(base,"live");
  expect(third.lane).toBe("live-3");third.release();
  rmSync(join(base,"live-2.lock"),{recursive:true,force:true});
- const again=snapshotTakeLaneV1(base,"live");
+ const again=await snapshotTakeLaneV1(base,"live");
  expect(again.lane).toBe("live-2");again.release();
  const small={...policy,storage:{...policy.storage,maximumLanes:2}} as never;
  write(join(base,"tiny.lock"),"owner",String(process.ppid));write(join(base,"tiny-2.lock"),"owner",String(process.ppid));
- expect(snapshotTakeLaneV1(base,"tiny",small).lane).toBe(`tiny-${process.pid}`);
- busy.release();first.release();
+ const tiny=await snapshotTakeLaneV1(base,"tiny",small);expect(tiny.lane).toBe(`tiny-${process.pid}`);tiny.release();
+ write(join(base,`tiny-${process.pid}.lock`),"owner",String(process.ppid));
+ await expect(snapshotTakeLaneV1(base,"tiny",small)).rejects.toThrow("snapshot-lane-busy");
+ expect(readFileSync(join(base,`tiny-${process.pid}.lock`,"owner"),"utf8")).toBe(String(process.ppid));
+ busy.release();second.release();first.release();
  expect(other===undefined||typeof other==="number").toBe(true);
 }));
 
-test("old unheld snapshots are pruned, held and young ones stay",scratch(directory=>{
+test("old unheld snapshots are pruned, held and young ones stay",scratch(async directory=>{
  const base=join(directory,"base");
- for(const name of ["old","young","held"]){write(base,`${name}/f`,"1");write(base,`${name}.manifest.json`,"{}");}
+ for(const name of ["old","young","held",policy.incremental.lane]){write(base,`${name}/f`,"1");write(base,`${name}.manifest.json`,"{}");}
  write(base,"held.lock/owner",String(process.pid));
- const old=new Date(Date.now()-48*3600_000);utimesSync(join(base,"old.manifest.json"),old,old);utimesSync(join(base,"held.manifest.json"),old,old);
- expect(snapshotPruneV1(base,Date.now())).toEqual(["old"]);
- expect(existsSync(join(base,"held"))).toBe(true);expect(existsSync(join(base,"young"))).toBe(true);expect(existsSync(join(base,"old"))).toBe(false);
+ const old=new Date(Date.now()-48*3600_000);utimesSync(join(base,"old.manifest.json"),old,old);utimesSync(join(base,"held.manifest.json"),old,old);utimesSync(join(base,policy.incremental.lane+".manifest.json"),old,old);
+ expect(await snapshotPruneV1(base,Date.now())).toEqual(["old"]);
+ expect(existsSync(join(base,"held"))).toBe(true);expect(existsSync(join(base,"young"))).toBe(true);expect(existsSync(join(base,"old"))).toBe(false);expect(existsSync(join(base,policy.incremental.lane))).toBe(true);
 }));
 
 const entry=`import {readFileSync,writeFileSync} from "node:fs";
-const text=()=>readFileSync(process.cwd().split("/🧰️framework")[0]+"/🧰️framework/a/x.ts","utf8");
+import {join} from "node:path";
+const text=()=>readFileSync(join(process.cwd(),"a","x.ts"),"utf8");
 const first=text();
 await new Promise(done=>setTimeout(done,700));
-writeFileSync(process.env.PROBE,JSON.stringify({cwd:process.cwd(),first,second:text(),marker:process.env.SEMIO_SOURCE_SNAPSHOT,live:process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT,receipt:process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT,args:process.argv.slice(2)}));
+writeFileSync(process.env.PROBE,JSON.stringify({cwd:process.cwd(),first,second:text(),gate:process.env.SEMIO_TEST_SNAPSHOT_GATE,marker:process.env.SEMIO_SOURCE_SNAPSHOT,live:process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT,receipt:process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT,args:process.argv.slice(2)}));
 process.exit(7);
 `;
 
@@ -195,6 +276,7 @@ test("root mode runs the whole command in a child on the snapshot while a peer e
  if(outcome.kind!=="spawned")return;
  expect(outcome.code).toBe(7);
  const seen=JSON.parse(readFileSync(probe,"utf8"));
+ expect(seen.gate).toBe(outcome.receipt.snapshotRoot);
  expect(seen.first).toBe("export const x=1;\n");
  expect(seen.second).toBe("export const x=1;\n");
  expect(read(root,"🧰️framework/a/x.ts")).toBe("export const x=EDITED;\n");
@@ -210,8 +292,24 @@ test("root mode runs the whole command in a child on the snapshot while a peer e
 test("digest mode keeps the command in this process and binds it to the digest",scratch(async directory=>{
  const root=live(directory),environment:NodeJS.ProcessEnv={},outcome=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"h95"},ports(directory,{notice:()=>{}}));
  expect(outcome.kind).toBe("inline");
+ if(outcome.kind!=="inline"||!outcome.finish)throw Error("digest command needs a completion hook");
+ const lock=join(directory,"base","h95.lock");expect(existsSync(lock)).toBe(true);
+ await outcome.finish();
+ expect(existsSync(lock)).toBe(false);
  expect(environment.SEMIO_SOURCE_SNAPSHOT).toBe(outcome.receipt?.digest);
  expect(snapshotDueV1(["cargo"],{...environment,SEMIO_SOURCE_SNAPSHOT_MODE:"on"})).toBeUndefined();
+}));
+
+test("an explicit digest without a journal never copies a new local snapshot",scratch(async directory=>{
+ for(const row of digestCases){
+  const isolated=join(directory,row.id),root=live(isolated),environment:NodeJS.ProcessEnv={...row.environment},notices:string[]=[];
+  const result=await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment,lane:"local"},ports(isolated,{notice:(line:string)=>notices.push(line)}));
+  expect(result.kind).toBe("inline");
+  expect(Boolean(result.receipt),row.id).toBe(row.captures);
+  expect(existsSync(join(isolated,"base")),row.id).toBe(row.captures);
+  if(result.receipt)expect(result.receipt.digest).toBe(oracle(root,["package.json","✏️s/Cargo.toml","🧰️framework/a/x.ts","🧰️framework/a/y.ts"]));
+  else expect(notices).toContain(texts.messages["base.absent"].en);
+ }
 }));
 
 test("absolute Cargo manifest arguments are rebound to the same captured file in both option forms",scratch(async directory=>{
@@ -261,6 +359,36 @@ test("the door passes the command line to the snapshot child as typed, the leadi
  expect(snapshotDoorRequestV1("/w",["repo","cargo","--","check"],["cargo","--","check"],{},"root","/w/e.ts","/w").arguments).toEqual(["repo","cargo","--","check"]);
 });
 
+test("the root snapshot waits for live edit health before capturing and shares the wait with its child",async()=>{
+ const entered=Promise.withResolvers<void>(),healed=Promise.withResolvers<void>(),observed:string[]=[];
+ const command=["cargo","--","check"],environment={};
+ const running=snapshotDoorV1(process.cwd(),["repo",...command],command,environment,undefined,{
+  wait:async input=>{
+   expect(input.operation).toBe("cargo");
+   expect(input.signal?.aborted).toBe(false);
+   observed.push("waiting");entered.resolve();
+   await healed.promise;
+   input.environment.SEMIO_EDIT_HEALTH_WAITED="1";
+   observed.push("healthy");
+   return "healthy";
+  },
+  capture:async request=>{
+   expect(request.environment.SEMIO_EDIT_HEALTH_WAITED).toBe("1");
+   observed.push("capture");
+   return {kind:"inline"};
+  },
+ });
+ await entered.promise;
+ try{expect(observed).toEqual(["waiting"]);}finally{healed.resolve();}
+ await running;
+ expect(observed).toEqual(["waiting","healthy","capture"]);
+ const cancelled=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+  wait:async()=> "cancelled",
+  capture:async()=>{throw Error("cancelled snapshot capture started");},
+ });
+ expect(cancelled).toBe(130);
+});
+
 test("the closure rule covers every root of the land overlay, so a lane never lacks a directory the tool closure imports",async()=>{
  const {readLandPolicyV1}=await import("../../🚉️land/🟦️.ts"),overlay=readLandPolicyV1().overlay;
  for(const root of [...overlay.roots,...overlay.rustRoots])expect(readSnapshotPolicyV1().roots.concat(readSnapshotPolicyV1().rustRoots)).toContain(root);
@@ -288,4 +416,32 @@ test("a shared fleet store that does not answer is settled before the lane lease
  const german:string[]=[];
  await snapshotRunV1({root,cwd:root,operation:["run"],mode:"digest",entry:join(root,"repo.mjs"),arguments:[],environment:{SEMIO_LANGUAGE:"de"} as NodeJS.ProcessEnv,lane:"h96"},ports(directory,{notice:(line:string)=>german.push(line)}));
  expect(german[0]).toContain(reason.de);
+}));
+
+test("the captured root refuses a live door outside the admitted snapshot roster",scratch(async directory=>{
+ const root=live(directory),entry=join(root,"outside","door.mjs");
+ write(root,"outside/door.mjs","process.exit(42);");
+ const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:[],environment:{SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,lane:"h95"};
+ await expect(snapshotRunV1(request,ports(directory,{notice:()=>{}}))).rejects.toThrow("same source revision");
+ const lane=await snapshotTakeLaneV1(join(directory,"base"),"h95",readSnapshotPolicyV1());
+ try{expect(lane.busy).toBe(false);}finally{lane.release();}
+}));
+
+test("a fresh root reports unverifiable recorded results and releases its lane",scratch(async directory=>{
+ const root=live(directory),entry=join(root,"door.mjs"),notices:string[]=[];
+ write(root,"door.mjs","process.exit(0)");
+ const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:["repo","typecheck","--no-importers","🧰️framework/a/x.ts"],environment:{SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1",SEMIO_ADMITTED_SOURCE_DIGESTS_V1:"1",SEMIO_TOOL_SOURCE_SNAPSHOT:process.execPath} as NodeJS.ProcessEnv,lane:"h95"};
+ await expect(snapshotRunV1(request,ports(directory,{notice:(line:string)=>notices.push(line)}))).rejects.toThrow();
+ expect(notices.some(line=>line.includes("Could not verify the command result"))).toBe(true);
+ expect(existsSync(join(directory,"base","h95.lock"))).toBe(false);
+}));
+
+test("a fresh root refuses to launch without the exact execution manifest",scratch(async directory=>{
+ const root=live(directory),entry=join(root,"door.mjs");
+ write(root,"door.mjs","process.exit(42);");
+ mkdirSync(join(directory,"base","h95.execution.json"),{recursive:true});
+ const request={root,cwd:root,operation:["typecheck"],mode:"root" as const,entry,arguments:[],environment:{SEMIO_LANGUAGE:"en",SEMIO_SOURCE_SNAPSHOT_FRESH:"1"} as NodeJS.ProcessEnv,lane:"h95"};
+ await expect(snapshotRunV1(request,ports(directory,{notice:()=>{}}))).rejects.toThrow("execution manifest");
+ const lane=await snapshotTakeLaneV1(join(directory,"base"),"h95",readSnapshotPolicyV1());
+ try{expect(lane.busy).toBe(false);}finally{lane.release();}
 }));

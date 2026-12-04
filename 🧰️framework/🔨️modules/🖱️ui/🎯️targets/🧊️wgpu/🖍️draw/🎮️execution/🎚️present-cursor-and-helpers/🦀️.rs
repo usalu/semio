@@ -155,6 +155,7 @@ pub struct PreparedGpuPresentCursor {
     pub(super) preview_generation: u64,
     pub(super) command: usize,
     pub(super) clip_piece: usize,
+    pub(super) ui_batch: Option<PreparedUiBatch>,
     pub(super) blur_mip: u32,
     pub(super) frame: Option<gpu_device::SurfaceTexture>,
     pub(super) view: Option<gpu_device::TextureView>,
@@ -169,7 +170,7 @@ impl PreparedGpuPresentCursor {
             return None;
         }
         let slot = PREPARED_GPU_ABANDONMENT_STATE.iter().position(|state| state.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok())?;
-        Some(Self { scene_revision, preview_generation, command: 0, clip_piece: 0, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, abandonment_slot: slot as u8, overrun_run: 0 })
+        Some(Self { scene_revision, preview_generation, command: 0, clip_piece: 0, ui_batch: None, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, abandonment_slot: slot as u8, overrun_run: 0 })
     }
 
     pub(super) fn matches(&self, packet: &PreparedRenderPacket) -> bool {
@@ -194,6 +195,7 @@ impl PreparedGpuPresentCursor {
         }
         self.command = 0;
         self.clip_piece = 0;
+        self.ui_batch = None;
         self.blur_mip = 0;
         self.scene_revision = 0;
         self.preview_generation = 0;
@@ -216,6 +218,7 @@ impl PreparedGpuPresentCursor {
             && self.view.is_none()
             && self.command == 0
             && self.clip_piece == 0
+            && self.ui_batch.is_none()
             && self.blur_mip == 0
             && self.scene_revision == 0
             && self.preview_generation == 0
@@ -257,6 +260,7 @@ impl Drop for PreparedGpuPresentCursor {
             preview_generation: self.preview_generation,
             command: self.command,
             clip_piece: self.clip_piece,
+            ui_batch: self.ui_batch.take(),
             blur_mip: self.blur_mip,
             frame: self.frame.take(),
             view: self.view.take(),

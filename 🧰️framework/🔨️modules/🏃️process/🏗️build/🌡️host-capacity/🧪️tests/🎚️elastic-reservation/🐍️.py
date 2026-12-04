@@ -1,4 +1,4 @@
-"""🐍️ Independent Python oracle (standard library only) of elastic reservations in host admission, on a snapshot of the live gate: a grant that retains its reservation is charged its whole reservation while it warms up (60 s and three heartbeats), then converges within the authored window to what it holds plus a margin read off its measured curve (the largest of a floor, a factor times its steepest rise and a share of what its class still adds), never under what it holds, never over its reservation; a graph plan keeps its peak rule; the charge of a settled retained grant stays the smaller of this and the older settle rule. The headroom is what the host has above its floor beside those charges and within the share it leaves for grants; a single request is admitted when its size fits it. `python3 🐍️.py` prints, per case, the charge of every grant, the unrealized memory, the headroom and the verdict of the probe request. It shares no code with the TypeScript implementation."""
+"""🐍️ Independent Python oracle (standard library only) of elastic reservations in host admission, on a snapshot of the live gate: a grant that retains its reservation is charged its whole reservation while it warms up (60 s and three heartbeats), then converges within the authored window to what it holds plus a margin read off its measured curve (the largest of a floor, a factor times its steepest rise and a share of what its class still adds), never under what it holds, never over its reservation; a graph plan keeps its peak rule and, past its ramp and the retain bound, leaves only a share of what it holds unrealized; the charge of a settled retained grant stays the smaller of this and the older settle rule. The headroom is what the host has above its floor beside those charges and within the share it leaves for grants; a single request is admitted when its size fits it. `python3 🐍️.py` prints, per case, the charge of every grant, the unrealized memory, the headroom and the verdict of the probe request. It shares no code with the TypeScript implementation."""
 import json
 import math
 import os
@@ -8,6 +8,7 @@ FIX = json.load(open(os.path.join(HERE, "🔣️.json"), encoding="utf-8"))
 POLICY = json.load(open(os.path.join(HERE, *[".."] * 6, "🛍️products", "🦑️repo", "🔨️modules", "📚️library", "🏗️build", "🔣️policy.json"), encoding="utf-8"))["hostCapacity"]
 MEMORY = POLICY["memory"]
 ELASTIC = MEMORY["elastic"]
+BOUND = json.load(open(os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]["Protocol"]["const"]
 
 
 def elastic(row, age_ms):
@@ -53,7 +54,9 @@ def run():
             held_sum += held
             if row.get("retain"):
                 charges[row["id"]] = charge_of(row, age, with_elastic)
-                unrealized += max(0, charges[row["id"]] - held)
+                raw = max(0, charges[row["id"]] - held)
+                bounded = row["operation"] == "graph-plan" and age >= MEMORY["rampMilliseconds"] + BOUND["graphPlanRetainBoundMilliseconds"]
+                unrealized += min(raw, held * BOUND["graphPlanRetainUnrealizedBasisPoints"] // 10000) if bounded else raw
                 committed += max(charges[row["id"]], held)
             else:
                 charges[row["id"]] = 0

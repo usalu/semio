@@ -5,6 +5,7 @@ import {nativeImageVolumeUsedBytesSyncV1,nativeImageVolumeUsedBytesV1} from "../
 import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
 import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {nativePartitionOfV1,nativeStatfsV1,nativeStorageBackendOfDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {INODE_PRESSURE_V1,inodePressureBoundaryV1,inodePressureFactsV1,inodePressurePlansV1,removeInodePressureUnitV1,type InodeBoundaryV1,type InodePressureV1} from "../🔢️inode-pressure/🟦️.ts";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {createNativeImageSharedReaderV1,type NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
@@ -32,6 +33,8 @@ export type CacheRunnerPortsV1=Readonly<{
  platform?:NodeJS.Platform;
  images?:CacheImagesV1;
  delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;reclaimBytes?:number}>):Promise<string|undefined>;
+ inodeFacts?(target:InodePressureV1):number|null;
+ inodeBoundary?(target:InodePressureV1,base:string,unit:string):InodeBoundaryV1;
 }>;
 
 /** 👓️ What the collector asks of the image a path lives in: `run` executes one short step under the shared lease of that image (a path outside every image runs the step as it is). */
@@ -421,20 +424,21 @@ export async function cacheSnapshotHolderV1(unit:string,ports:Pick<CacheRunnerPo
  return point===undefined?undefined:"mount:"+point;
 }
 
-async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts"):Promise<CacheUnitV1[]>{
+async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts",rejectPartial:boolean=false):Promise<CacheUnitV1[]>{
  const units:CacheUnitV1[]=[];let current="";const tick=ticker(ports,()=>"scan:"+id+"/"+current);
  for(const name of names){
   current=name;await tick();
   const measure=await measureCacheTreeV1(join(base,...name.split("/")),ports,runtime.collectEntriesPerUnit,id);
   if(!measure.present)continue;
-  const held=(guard===undefined?undefined:await cacheSnapshotHolderV1(join(base,...name.split("/")),ports,guard==="snapshot"))??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
+  const held=(rejectPartial&&measure.partial?"partial":undefined)??(guard===undefined?undefined:await cacheSnapshotHolderV1(join(base,...name.split("/")),ports,guard==="snapshot"))??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
   units.push({name,bytes:measure.bytes,recencyMs:measure.recencyMs,...held?{held}:{}});
  }
  return units;
 }
 
 /** 🧹️ Plans and, unless asked to only plan, performs the collection: it scans every selected target, takes the area's exclusive lease without waiting, re-checks each unit right before removing it, and never touches a held or recently used one. */
-export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,request:Readonly<{dryRun:boolean;only?:ReadonlySet<string>;reclaimBytes?:number;machine?:Readonly<{totalBytes:number;source:MachineSourceV1;policy?:MachinePolicyV1}>}>,ports:CacheRunnerPortsV1,output:CacheOutputV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):Promise<CacheCollectionV1>{
+export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,request:Readonly<{dryRun:boolean;only?:ReadonlySet<string>;reclaimBytes?:number;inodePressure?:InodePressureV1;machine?:Readonly<{totalBytes:number;source:MachineSourceV1;policy?:MachinePolicyV1}>}>,ports:CacheRunnerPortsV1,output:CacheOutputV1,partitions:CachePartitionBudgetsV1=budgetPolicy.partitions):Promise<CacheCollectionV1>{
+ if(request.inodePressure!==undefined){ports.signal.throwIfAborted();if(request.dryRun||request.reclaimBytes!==undefined||request.only?.size!==1||!request.only.has(INODE_PRESSURE_V1.owner)||(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure)===null)throw Error("Inode pressure volume or scope unavailable");}
  const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(output.language,key,variables),selected=(id:string)=>request.only===undefined||request.only.has(id),resolved:Resolved[]=[],delegated:{owner:string;text:string}[]=[],deferred:{slot:number;owner:string;id:string}[]=[],notes:string[]=[],now=ports.now();
  try{
   for(const area of ledger.areas){
@@ -450,7 +454,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     if(directory!==null){base=directory;names=(await unitNamesV1(directory,area.collect.depth??1,ports)).filter(name=>matcher===undefined||matcher.test(name));}
     else{base=cacheRootDirectoryV1(workspace,ledger,area.root);const matcher=new RegExp(area.pattern!,"u"),reader=cacheImageReaderOfV1(ports.images,base);try{names=(await reader.run(()=>readdir(base))).filter(name=>matcher.test(name));}catch(error){if(cacheLeaseRefusedV1(error))throw error;names=[];}}
     lease=area.collect.custody==="lease"?await ports.exclusive(area.collect.lease!):undefined;heldBy=area.collect.custody==="lease"&&!lease?area.collect.lease!:area.partition==="rust"&&await rustCompilersActiveV1(workspace,ledger,partitions)?"cargo build":undefined;
-    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher,area.collect.guard);
+    units=heldBy?[]:await observe(base,names,area.id,area.collect.custody,ports,matcher,area.collect.guard,request.inodePressure!==undefined);
    }catch(error){
     lease?.release();
     if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;
@@ -512,7 +516,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    const answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,reclaimBytes:request.reclaimBytes??0}):undefined;
    if(answer!==undefined){delegated.push({owner:row.owner,text:answer});notes[row.slot]=text("gc.owner",{owner:row.owner,text:answer});}else notes[row.slot]=text("gc.managed",{id:row.id,owner:row.owner});
   }
-  const plans=planCacheCollectionV1(targets,now,request.reclaimBytes??0),removed:CacheRemovalV1[]=[],failed:{target:string;name:string;message:string}[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;
+  const normalPlans=planCacheCollectionV1(targets,now,request.reclaimBytes??0),plans=request.inodePressure===undefined?normalPlans:inodePressurePlansV1(targets,normalPlans,now),removed:CacheRemovalV1[]=[],failed:{target:string;name:string;message:string}[]=[],gone=new Map<string,number>(),goneNames=new Set<string>();let kept=0,freed=0;
   output.write(text("gc.start",{count:plans.length,mode:text(request.dryRun?"gc.mode.plan":"gc.mode.apply")}));
   for(const note of notes)output.write(note);
   for(const[index,plan]of plans.entries()){
@@ -522,19 +526,22 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    const announce=(line:string,bytes:number):void=>{if(shown<runtime.listedRemovalsPerTarget){shown++;output.write(line);}else{hiddenCount++;hiddenBytes+=bytes;}};
    for(const removal of plan.removals){
     ports.signal.throwIfAborted();
+    if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;}
     const path=resolve(row.base,...removal.name.split("/")),reason=formatCacheReasonV1(output.language,removal.reason,row.unusedAgeMs),label=plan.id+"/"+removal.name;
     if(!insideBase(resolve(row.base),path)){failed.push({target:plan.id,name:removal.name,message:text("error.refused",{path:label})});continue;}
     if(request.dryRun){removed.push(removal);freed+=removal.bytes;announce(text("gc.would",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);continue;}
-    const unit=row.target.units.find(candidate=>candidate.name===removal.name)!;let again:CacheMeasureV1,held:string|undefined;
+    const unit=row.target.units.find(candidate=>candidate.name===removal.name)!;let again:CacheMeasureV1,held:string|undefined,boundary:InodeBoundaryV1|undefined;
+    if(request.inodePressure!==undefined){if(plan.id!==INODE_PRESSURE_V1.owner)break;try{boundary=(ports.inodeBoundary??inodePressureBoundaryV1)(request.inodePressure,row.base,path);}catch{continue;}}
     try{
      again=await measureCacheTreeV1(path,ports,runtime.collectEntriesPerUnit,plan.id);
      if(!again.present)continue;
      held=(row.guard===undefined?undefined:await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot"))??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports):undefined);
     }catch(error){if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});continue;}
-    if(held||ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
+    if(held||request.inodePressure!==undefined&&again.partial||ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
+    if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;boundary!();}
     announce(text("gc.remove",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);
-    try{await removeCacheTreeV1(path,ports,"remove:"+label);removed.push(removal);freed+=removal.bytes;gone.set(plan.id,(gone.get(plan.id)??0)+removal.bytes);goneNames.add(plan.id+"/"+removal.name);}
-    catch(error){if(ports.signal.aborted)throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});}
+    try{if(request.inodePressure===undefined)await removeCacheTreeV1(path,ports,"remove:"+label);else{const progress=ticker(ports,()=>"remove:"+label);await cacheImageReaderOfV1(ports.images,path).run(()=>removeInodePressureUnitV1({unit:path,device:request.inodePressure!.device,boundary:boundary!,signal:ports.signal,maximumEntries:runtime.collectEntriesPerUnit,progress}));}removed.push(removal);freed+=removal.bytes;gone.set(plan.id,(gone.get(plan.id)??0)+removal.bytes);goneNames.add(plan.id+"/"+removal.name);}
+    catch(error){if(ports.signal.aborted||request.inodePressure!==undefined)throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});}
    }
    if(hiddenCount)output.write(text("gc.more",{id:plan.id,count:hiddenCount,bytes:formatCacheBytesV1(hiddenBytes)}));
    if(!request.dryRun&&row.target.kind==="retired"&&plan.removals.length===row.target.units.length&&!failed.some(item=>item.target===plan.id)){const reader=cacheImageReaderOfV1(ports.images,row.base);await reader.run(()=>rmdir(row.base).catch(()=>{}));}

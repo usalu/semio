@@ -1,0 +1,11 @@
+{
+  "row": 2,
+  "column": 1,
+  "prefix": "z",
+  "reference": "B2",
+  "value": 12.5,
+  "booleanValues": [
+    true,
+    false
+  ]
+}

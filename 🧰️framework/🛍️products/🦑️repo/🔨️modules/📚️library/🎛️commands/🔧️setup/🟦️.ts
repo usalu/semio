@@ -103,11 +103,10 @@ export class SetupScript extends Script {
    * every container attach. Loaded on demand, so no other verb pays for it.
    * @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts */
   private async runDevcontainer(segments: string[]): Promise<void> {
-    const lifecycle = await import("../../⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts");
-    const host = lifecycle.processLifecycleHost(), context = lifecycle.processLifecycleContext(this.root);
+    const {runDevcontainerHookV1} = await import("../../⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts");
     await dispatchSubcommand(
       segments,
-      { start: () => lifecycle.devcontainerStart(host, context), attach: () => lifecycle.devcontainerAttach(host, context) },
+      { start: () => runDevcontainerHookV1("start",this.root,this.invocation.control.signal), attach: () => runDevcontainerHookV1("attach",this.root,this.invocation.control.signal) },
       "repo ./📜️script.ts setup devcontainer <start|attach>",
     );
   }

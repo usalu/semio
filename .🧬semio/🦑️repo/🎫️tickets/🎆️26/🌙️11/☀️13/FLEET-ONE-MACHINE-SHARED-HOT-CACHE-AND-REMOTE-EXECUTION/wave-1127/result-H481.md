@@ -1,0 +1,3 @@
+H481a staged at /Users/ueli/semio-wave-sp/1201/H481/stub-owner (3 files: constraints ts + profile ts re-export + component-pass kind by registry); testing next
+
+H481a READY (12/02): /Users/ueli/semio-wave-sp/1201/H481/stub-owner — component-pass kind=isolated for unregistered workspaces (test stubs); queued FIRST, H445A0c depends on H481a. Not run (overlay lacks the original Script invocation); H445A0c must restage on top (shared file component-pass/🟦️.ts line ~262). P2 (H448a4/H467b) NOT done: H448a3 failure = suite-law route-table-processes: caching suites test finds an 'unrouted' test file; H467 not started.

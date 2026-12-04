@@ -47,9 +47,3 @@ pub fn compute_raster_topology(snapshot: &RasterSnapshot) -> RasterTopology {
     RasterTopology { topo_order, depth, cycle_free: true, node_count }
 }
 //#endregion 🔖️Topology
-
-#[cfg(test)]
-//#region 🧪️Tests
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-//#endregion 🧪️Tests

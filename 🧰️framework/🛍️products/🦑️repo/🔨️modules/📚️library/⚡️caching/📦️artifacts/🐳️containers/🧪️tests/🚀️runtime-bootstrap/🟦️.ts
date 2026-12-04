@@ -4,6 +4,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, posix } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { Database } from "bun:sqlite";
+import Ajv from "ajv";
+import imagePolicy from "../../🧬️schema/🔣️.json" with {type:"json"};
+import imageFixture from "../🧫️fixtures/🚀️runtime-bootstrap/🔣️.json" with {type:"json"};
 
 /** 🐳️ The devcontainer fields this bootstrap contract reads. */
 interface DevcontainerConfig {
@@ -41,6 +46,42 @@ interface PlaygroundRow {
   readonly userPorts?: Readonly<Record<"react" | "wgpu", readonly number[]>>;
 }
 
+/** 📌️ Verifies the pinned OCI index and the exact apt instruction's failure boundaries. */
+export function testContainerBaseImageV1(dockerfile:string):void{
+  const index=readFileSync(new URL("../🧫️fixtures/🚀️runtime-bootstrap/oci-index.json",import.meta.url));
+  const digest=createHash("sha256").update(index).digest("hex");
+  assert.equal(dockerfile.match(/^FROM .+$/m)?.[0],`FROM ${imageFixture.baseImage.tag}@sha256:${digest}`);
+  const database=new Database(":memory:");
+  try{
+    const platforms=database.query("SELECT json_extract(value,'$.platform.architecture') arch,json_extract(value,'$.digest') digest FROM json_each(json_extract(?1,'$.manifests')) WHERE json_extract(value,'$.platform.os')='linux' ORDER BY arch").all(index.toString()) as {arch:string;digest:string}[];
+    assert.deepEqual(platforms,Object.entries(imageFixture.baseImage.platforms).map(([arch,digest])=>({arch,digest})));
+  }finally{database.close();}
+  const apt=dockerfile.match(/^RUN apt-get [\s\S]*?(?=\r?\n\r?\n)/m)?.[0].slice(4);
+  assert.ok(apt);
+  assert.match(apt,/^apt-get -o Acquire::Retries=3 --error-on=any update/);
+  assert.match(apt,/&& apt-get -o Acquire::Retries=3 install -y --no-install-recommends/);
+  const validate=new Ajv({strict:true}).compile(imagePolicy.$defs.DevcontainerAptCase);
+  for(const row of imageFixture.aptCases){
+    assert.ok(validate(row),JSON.stringify(validate.errors));
+    if(process.platform==="win32")continue;
+    const commands=`
+apt_get() {
+  case " $* " in
+    *" update "*) printf '%s\\n' update; return "$UPDATE_STATUS";;
+    *" install "*) printf '%s\\n' install; return "$INSTALL_STATUS";;
+    *" clean "*) printf '%s\\n' clean;;
+    *) return 42;;
+  esac
+}
+rm() { printf '%s\\n' remove-indexes; }
+${apt.replaceAll("apt-get","apt_get")}
+`;
+    const result=spawnSync("sh",["-ec",commands],{encoding:"utf8",env:{PATH:"/usr/bin:/bin",UPDATE_STATUS:String(row.update),INSTALL_STATUS:String(row.install)},timeout:5000});
+    assert.equal(result.status,row.status,result.stderr);
+    assert.deepEqual(result.stdout.trim().split("\n"),row.commands);
+  }
+}
+
 /** 🧾️ Cargo declarations retain their authored TOML field names until listener projection. */
 interface PlaygroundSourceRow {
  readonly variant:string;
@@ -64,6 +105,7 @@ export async function containerPlaygroundDeclarationsV1(workspace:string,invocat
 export async function testContainerRuntimeBootstrap(workspace: string,invocation:ScriptInvocation): Promise<void> {
   const require = createRequire(import.meta.url), fixture = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🚀️runtime-bootstrap/🔣️.json"), "utf8"));
   const dockerfile = readFileSync(join(workspace, ".devcontainer/Dockerfile"), "utf8"), configSource = readFileSync(join(workspace, ".devcontainer/devcontainer.json"), "utf8");
+  testContainerBaseImageV1(dockerfile);
   const config = Bun.JSONC.parse(configSource) as DevcontainerConfig;
   assert.deepEqual(Bun.JSONC.parse(configSource), require("jsonc-parser").parse(configSource));
   assert.deepEqual(config.postCreateCommand, fixture.postCreateCommand);

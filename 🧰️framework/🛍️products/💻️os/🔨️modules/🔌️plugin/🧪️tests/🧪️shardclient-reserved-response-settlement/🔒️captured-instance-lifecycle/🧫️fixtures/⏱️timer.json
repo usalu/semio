@@ -1,0 +1,14 @@
+{
+  "timerId": "18446744073709551615",
+  "eventKinds": [
+    "instance-open",
+    "timer",
+    "instance-lifecycle-ack"
+  ],
+  "phases": [
+    "opening",
+    "captured",
+    "open",
+    "closing"
+  ]
+}

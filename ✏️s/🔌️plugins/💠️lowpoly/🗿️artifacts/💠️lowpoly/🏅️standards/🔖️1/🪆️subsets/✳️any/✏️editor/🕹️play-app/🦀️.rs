@@ -124,12 +124,12 @@ impl ArtifactEditor for LowpolyPlayApp {
     /// 🖱️ "Use selection" over the mesh domain: a row `lowpoly-document.<object>` names that object for an `object`
     /// reference, and a row `lowpoly-document.<object>.<granularity>.<n>` names the component number `n` for a reference of
     /// that granularity (`vertex`, `edge`, `face`); any other row names nothing.
-    fn selection_reference_id(kinds: &[String], row: &str) -> Option<String> {
+    fn selection_reference_id(_snapshot: &Self::Snapshot, kinds: &[String], row: &str, _path: &str, _draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
         let (object_id, component) = semio_s_artifact_lowpoly_lowpoly_view::parse_mesh_target_id(row)?;
         match component {
             None => kinds.iter().any(|kind| kind == "object").then_some(object_id),
             Some((granularity, number)) => kinds.iter().any(|kind| *kind == granularity).then(|| number.to_string()),
-        }
+        }.map(|id| (id, None))
     }
 
     fn build_artifact_store_one_item_preparation_factory() -> Option<std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::Snapshot, Self::Mutation>>> {

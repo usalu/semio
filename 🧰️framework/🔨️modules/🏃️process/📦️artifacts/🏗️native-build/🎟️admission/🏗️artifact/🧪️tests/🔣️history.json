@@ -1,0 +1,1 @@
+{"done":{"v":1,"op":"done","exit":0,"peakRssBytes":1000000,"userMs":40,"sysMs":5,"startMs":1000,"endMs":1900,"rmetaMs":null},"sample":{"v":1,"op":"rss","bytes":1200000,"chargedBytes":2000000},"ceiling":{"exit":143,"peakRssBytes":8589934592},"outputBytes":7}

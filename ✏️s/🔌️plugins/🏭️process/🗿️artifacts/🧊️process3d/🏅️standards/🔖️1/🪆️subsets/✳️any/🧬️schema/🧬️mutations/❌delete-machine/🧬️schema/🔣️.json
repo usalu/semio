@@ -26,7 +26,8 @@
           "de": "Die Maschine, die diese Mutation adressiert."
         },
         "ref": {
-          "kind": "machine"
+          "kind": "machine",
+          "domain": "geometry"
         }
       }
     }

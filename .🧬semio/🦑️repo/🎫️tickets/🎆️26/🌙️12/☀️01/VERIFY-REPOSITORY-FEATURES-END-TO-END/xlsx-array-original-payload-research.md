@@ -21,3 +21,17 @@ The later staged revision replaces the coarse whole-wire quote described above. 
 ### Rust grant execution
 
 `audit-xlsx-array-field-quote.py` compiles the patched field and varint bodies, the live borrowed-slice reader and field allocator, and the live physical grant and receipt types in an isolated Rust test. The harness strips workspace-specific derives and the unrelated paged-reader implementation. The actual field allocator and quote predicates are unchanged. The test passed for three neutral inputs and a multibyte string with a multibyte length. Every exact quote produced the reported work, copy bytes and actual allocation capacity. One less unit of fuel, one less byte of copy, and one less byte of capacity at backing allocation each resulted in zero progress. The test covers the primitives. The job-level receiver, controlled cancellation and mounted Store still require native integration tests.
+
+
+## Live binary field admission
+
+The reusable immutable-source field quote is now in the production replication reader. It quotes each varint advance, backing allocation, one-byte append, validation, and byte or text ownership transfer without copying the complete command. Existing paged and borrowed readers retain their original semantics. One-byte body append on the existing borrowed reader requires two work units, which the quote reports.
+
+The live-source isolated Rust harness passed all neutral Unicode fixtures and a multi-byte wire length. It verified that one-short CPU, copy and backing grants leave state unchanged, then checked exact grants against actual progress and allocation. The registered reader law now exercises exact/short quote and heap receipt equality on the neutral mixed UTF-8 field. Both changed Rust files parsed and passed scoped diff checks. The registered law still needs a fresh package run. The XLSX-specific command receiver and mounted create-array-formula factory remain unwired.
+
+
+## Registered typed production ingress
+
+The normal native editing factory goes through admit_retained_tool_producer. It validates the admitted input and constructs the payload with from_original, carrying the original typed command. Its next work-owner handoff is ArtifactCommandWork::receive_original_command, after preflight. The explicit frame reader and Decode branch apply when the job has no pre-admitted typed command. The registered array owner's integration should begin with the typed handoff. The binary field quote remains available for raw wire ingress.
+
+Base, Strict and Transitional now override native preflight's encoded-size query through the same shared XLSX implementation. It measures the exact envelope, varint prefixes, coordinates and string byte lengths from borrowed command fields. Previously the default preflight encoded and allocated the entire command, even when the job already owned it. Other artifacts retain the existing default. The native test checks the shared measurement against the real codec for all three variants with neutral zero and varint-boundary cases. The ticket harness measures the live function with a counting allocator and compares all three cases against independent SQLite byte and width queries.

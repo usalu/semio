@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "formula": "A1",
+      "row": 1,
+      "col": 0,
+      "absRow": false,
+      "absCol": false,
+      "value": 2.0
+    },
+    {
+      "formula": "$B$2",
+      "row": 2,
+      "col": 1,
+      "absRow": true,
+      "absCol": true,
+      "value": 3.0
+    },
+    {
+      "formula": "AA10",
+      "row": 10,
+      "col": 26,
+      "absRow": false,
+      "absCol": false,
+      "value": 7.5
+    },
+    {
+      "formula": "XFD1048576",
+      "row": 1048576,
+      "col": 16383,
+      "absRow": false,
+      "absCol": false,
+      "value": 9.0
+    }
+  ]
+}

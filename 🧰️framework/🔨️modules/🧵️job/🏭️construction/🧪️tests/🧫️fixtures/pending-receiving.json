@@ -2,5 +2,6 @@
   "firstWork": 1,
   "receiveCalls": 1,
   "recoverCalls": 1,
-  "copiedBytes": 8
+  "copiedBytes": 8,
+  "cancelledRecovery": true
 }

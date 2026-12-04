@@ -1,0 +1,15 @@
+# Release Recovery Cache and Source Selection
+
+The initialized release log records source `/Users/ueli/Documents/semio/.cache/s/1d96a8f62e38` and full digest `1d96a8f62e383425812f79c93177f7e83f143df5bc5a5025086a625aa850f1f4`. Its run `w4pQer6` reached 1,802 units and five staged components before deadline; its final report records 23 stage runs, 13 misses, and 25 failures. A staged component is not a successful release publication.
+
+`describeComponentsV1` invokes the authentic driver with `generation: warm`, `describeMode: write`, and actual invocation and compiler authority. Warm runs share the compiler target and build lanes and the persistent stage cache; each run gets separate work and reports. Stages are keyed by content and tool identity; completed entries can hit across runs, but a cancelled incomplete optimization cannot be assumed cached. Actual hits and source identity must be observed in the retry.
+
+Release driver snapshots source automatically. `snapshotSources` accepts a managed retained root for the closure API, checked against Original source authority and snapshot proof; that API uses verify for release, whereas the requested describe command writes descriptors and does not expose a retained-root option. Snapshot step reuse requires both a valid step record and a live owner PID; it is not a general digest selector. A normal new describe therefore captures current source unless its genuine Original authority names a source cut. Do not equate that cut with the old digest without verifying its logged proof. No forged invocation, cache entry, receipt, or publication was created.
+
+Relevant code: `plugin/🏗️build/🧩️driver-stages/🟦️.ts` (snapshot, closure, describe), `process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts` (generation layout), `process/🏗️build/📸️checkout-snapshot/🟦️.ts` (step reuse), and `plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts` (stage keys). No build was started by this investigation.
+
+## Refreshed release
+
+The live release cut `d2a0f9494957941ea835c06738ff7acefc87d6891526a2aa4ca16c4eb072f322` matches all nine verifier inputs. The earlier cut matches three. Differences include the LocalQuery close ladder, joint-edit command and schema, and three EN 1992 files. The first run's five raw WASM files, staging owner markers, compiler-unit logs and provenance leaves remain useful diagnostic evidence. The report records that the final provenance recheck was never reached. Model publication requires that recheck under the live compiler authority.
+
+The completed part of the old run spent 20,018.8 seconds in compilation. Four stages totaling 8.6 seconds ran while compilation was active. Nineteen stages totaling 1,452.8 seconds ran after the last compiler unit. The optimizer can borrow available jobserver slots, and model publication currently depends on the global provenance seal. Per-component sealing would allow an independent component to publish once its own closure and browser optimization settle, with a final release manifest checking that all required receipts share the declared source cut.

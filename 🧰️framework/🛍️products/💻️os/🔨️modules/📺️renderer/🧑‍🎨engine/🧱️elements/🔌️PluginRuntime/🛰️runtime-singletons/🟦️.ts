@@ -1,3 +1,4 @@
+import { createOpeningLossRegistry } from "./opening-loss.ts";
 /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
@@ -131,7 +132,11 @@ export function poolConcurrency(): number {
  * {@link buildShardClientOptions} (rather than inlined as an arrow there) purely so a test can call it
  * directly against a monkey-patched {@link sharedActivationRegistry} without constructing a real
  * `ShardClient`/`Worker`. */
+const openingLossRegistry = createOpeningLossRegistry();
+export const registerOpeningLoss = openingLossRegistry.register;
+
 export function handlePluginShardLost(shardIndex: number, actorIds: readonly string[]): void {
+  openingLossRegistry.lost(actorIds);
   const lost = releaseInstancesForLostActors(actorIds);
   getActivationRegistry().handleShardLost(shardIndex, actorIds);
   if (lost.length > 0) notifyPluginInstancesLost(shardIndex, lost);

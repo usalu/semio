@@ -247,7 +247,7 @@ test("neutral changed bytes report the original stale fact without admitting a m
  try{const captured=await captureObservedSourceInputsV1(()=>observedFs.readFileSync(path,"utf8")),rows=captured.observations.filter(row=>row.path===path);writeFileSync(path,fixture.races.after);const original=rows[0];if(!original||original.kind!=="file"||!("sha256" in original.fact))throw Error("Original physical Source fact required");expect(digest(readFileSync(path))).not.toBe(original.fact.sha256);expect(await observationsHold(rows,64,new Set(),new Set(),undefined,(row:any)=>changed.push(row))).toBe(false);expect(changed).toEqual(rows);}finally{rmSync(root,{recursive:true,force:true});}
 },20000);
 
-const {registerSourceAnalysisV1,observedSourceAnalysisV1,observedSourceAnalysisAsyncV1,sourceObservationStatsV1}=await import(new URL("../🟨️.mjs",import.meta.url).href) as typeof import("../🟨️.mjs");
+const {registerSourceAnalysisV1,observedSourceAnalysisV1,observedSourceAnalysisAsyncV1,observedSourceAnalysisPairV1,sourceObservationStatsV1}=await import(new URL("../🟨️.mjs",import.meta.url).href) as typeof import("../🟨️.mjs");
 const {commandSourceImports}=await import(new URL("../../../⚡️caching/📥️inference/🟨️.mjs",import.meta.url).href) as typeof import("../../../⚡️caching/📥️inference/🟨️.mjs");
 const semanticParser=(path:string,bytes:Buffer)=>commandSourceImports(path,bytes.toString("utf8"));
 
@@ -267,6 +267,32 @@ test("semantic source analysis cache hits retain nested consumed probes",async()
  const provider=registerSourceAnalysisV1({id:fixture.semantic.provider.id+":nested",revision:fixture.semantic.provider.revision,analyze:(source:string,bytes:Buffer)=>{analyses++;observedFs.readFileSync(configuration,"utf8");observedFs.existsSync(missing);return semanticParser(source,bytes);}}),run=(key:string)=>observeInference({cachePath,key},()=>observedSourceAnalysisV1(provider,path));
  try{await run("one");const captured=await captureObservedSourceInputsV1(()=>run("two"));expect(analyses).toBe(1);expect(captured.value).toEqual(fixture.semantic.expected);expect(captured.observations.some(row=>row.kind==="file"&&row.path===configuration)).toBe(true);expect(captured.observations.some(row=>row.kind==="exists"&&row.path===missing&&row.fact===false)).toBe(true);const row=captured.observations.find(row=>row.kind==="analysis")!;expect(row.fact.nestedObservations).toHaveLength(2);expect(await observationsHold(captured.observations)).toBe(true);writeFileSync(configuration,fixture.semantic.nested.after);expect(await observationsHold(captured.observations)).toBe(false);await run("three");expect(analyses).toBe(2);}finally{rmSync(root,{recursive:true,force:true});}
 },20000);
+
+test("settled semantic source is read once across independent parsers without sharing mutable bytes",async()=>{
+ const root=workspace(),path=join(root,"source.ts");
+ writeFileSync(path,fixture.semantic.before);
+ await Bun.sleep(2200);
+ const mutate=registerSourceAnalysisV1({id:"test:semantic-settled-mutation",revision:fixture.semantic.provider.revision,analyze:(_source,bytes)=>{bytes.fill(0);return "mutated";}});
+ const parse=registerSourceAnalysisV1({id:"test:semantic-settled-parser",revision:fixture.semantic.provider.revision,analyze:semanticParser});
+ const readOriginal=rawFs.readFileSync;
+ let reads=0;
+ const read=spyOn(rawFs,"readFileSync").mockImplementation(((file:any,...args:any[])=>{
+  if(String(file)===path)reads++;
+  return (readOriginal as any)(file,...args);
+ }) as typeof rawFs.readFileSync);
+ try{
+  const open=await captureObservedSourceInputsV1(()=>observedSourceAnalysisPairV1(mutate,parse,path),undefined,false);
+  const repeated=await captureObservedSourceInputsV1(()=>observedSourceAnalysisAsyncV1(parse,path),undefined,false);
+  expect(open.value).toEqual(["mutated",fixture.semantic.expected]);
+  expect(repeated.value).toEqual(fixture.semantic.expected);
+  expect(open.observations.filter(row=>row.path===path).map(row=>row.kind)).toEqual(["analysis","analysis"]);
+  expect(observedSourceAnalysisV1(parse,path)).toEqual(fixture.semantic.expected);
+  expect(reads).toBe(1);
+  writeFileSync(path,fixture.semantic.importsChanged);
+  expect(observedSourceAnalysisV1(parse,path)).toEqual(semanticParser(path,Buffer.from(fixture.semantic.importsChanged)));
+  expect(reads).toBe(2);
+ }finally{read.mockRestore();rmSync(root,{recursive:true,force:true});}
+},15000);
 
 test("semantic source analysis refuses unknown producers and ambiguous revision declarations",async()=>{
  const root=workspace(),path=join(root,"source.ts"),id=fixture.semantic.provider.id+":identity",provider=registerSourceAnalysisV1({id,revision:fixture.semantic.provider.revision,analyze:semanticParser});writeFileSync(path,fixture.semantic.before);

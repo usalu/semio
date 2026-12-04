@@ -28,7 +28,7 @@ fn discovery_reads_manifests_the_graph_the_catalog_and_the_open_tickets_and_noth
     let registry = discover_with_catalog(&root,&never(),Some(&root.join("catalog")));
     assert_eq!(registry.problems(), &[] as &[Problem]);
     let ids = ids(&registry);
-    for expected in ["repo-policy:verify", "hub:serve-docs", "@fixture/quiz:materialize", "@fixture/artifact-wav:check", "@fixture/artifact-pdf:watch-tests", "playground:shell", "tool:workspace/inspector", "ticket:26/09/23/OPEN-PROBE/probe"] { assert!(ids.contains(&expected.to_string()), "{expected}"); }
+    for expected in ["workspace:verify", "hub:serve-docs", "@fixture/quiz:materialize", "@fixture/artifact-wav:check", "@fixture/artifact-pdf:watch-tests", "playground:shell", "tool:workspace/inspector", "ticket:26/09/23/OPEN-PROBE/probe"] { assert!(ids.contains(&expected.to_string()), "{expected}"); }
     assert!(!ids.iter().any(|id| id.starts_with("script:") || id.contains("vanished") || id.contains("CLOSED-PROBE/stale")));
     let wav = registry.find("@fixture/artifact-wav:check").unwrap();
     assert_eq!(wav.source, format!("{} (project @fixture/artifact-wav)", graph_file()), "a graph-only target names the graph as its source");
@@ -66,6 +66,42 @@ fn a_snapshot_serves_an_unchanged_workspace_and_gives_way_to_any_changed_source(
     assert!(!ids(&first).contains(&"@fixture/quiz:added-later".to_string()));
     write(&root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/OPEN-PROBE/🎮️commands.json", r#"{ "tools": [{ "id": "second", "command": ["x"] }] }"#);
     assert!(ids(&registry_at_with_catalog(&root,&snapshot,Some(&root.join("catalog")))).contains(&"ticket:26/09/23/OPEN-PROBE/second".to_string()), "a changed ticket command document is read again");
+    fs_remove(&root);
+}
+
+#[test]
+fn warm_ticket_discovery_notices_first_and_nested_tickets_and_preserves_known_projects() {
+    let root = materialise("tk");
+    let date = ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️24";
+    std::fs::remove_dir_all(root.join(".🧬semio/🦑️repo/🎫️tickets")).unwrap();
+    std::fs::create_dir_all(root.join(date)).unwrap();
+    let cache = cache_path(&root);
+    let first = registry_at_with_catalog(&root, &cache, None);
+    assert!(first.find("tool:workspace/inspector").is_some());
+    let mut document = serde_json::json!({"title":"Ticket parent","status":"open","goal":"TEST","client":"claude-code"});
+    let ticket = |slug: &str, document: &serde_json::Value| {
+        write(&root, &format!("{date}/{slug}/🎫️ticket.json"), &document.to_string());
+        write(&root, &format!("{date}/{slug}/🎮️commands.json"), r#"{"tools":[{"id":"observe","command":["probe"]}]}"#);
+    };
+    ticket("PARENT", &document);
+    assert!(registry_at_with_catalog(&root, &cache, None).find("ticket:26/09/24/PARENT/observe").is_some());
+    document["title"] = "Ticket child".into();
+    document["parent"] = "PARENT".into();
+    ticket("PARENT/CHILD", &document);
+    assert!(dashboard_repo_domain::ticket_index(&root).iter().any(|entry| entry.id == "26/09/24/PARENT/CHILD"));
+    write(&root, "🧰️sandbox/unrelated/📋️project.json", r#"{"name":"outside-ticket-refresh","targets":{"build":{}}}"#);
+    let job = refresh_ticket_commands(&root, |registry, _| Some(registry));
+    let found = match job.receiver.recv_timeout(Duration::from_secs(8)).unwrap() { Update::Ready(registry, _) => registry, _ => panic!("the child did not reach the scoped publication") };
+    assert!(found.find("ticket:26/09/24/PARENT/CHILD/observe").is_some(), "{:?}: {:?}", ids(&found), found.problems());
+    assert!(found.find("tool:workspace/inspector").is_some());
+    assert!(found.find("outside-ticket-refresh:build").is_none());
+    assert!(matches!(job.receiver.recv_timeout(Duration::from_secs(8)).unwrap(), Update::Finished));
+    let command = "ticket:26/09/24/PARENT/CHILD/observe";
+    assert!(found.ticket_command_is_current(command));
+    document["status"] = "closed".into();
+    ticket("PARENT/CHILD", &document);
+    assert!(!found.ticket_command_is_current(command));
+    assert!(found.ticket_command_is_current("ticket:26/09/24/PARENT/observe"));
     fs_remove(&root);
 }
 

@@ -1,9 +1,9 @@
 //! 🧮️ Spreadsheet formula calculation over the projected workbook. The evaluator implements a subset of Excel's formula language.
 
-use crate::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
-use crate::standards::v_ecma_376::subsets::base::schema::inferences::workbook::XlsxDefinedName;
-use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
-use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::formula::{Cell, Expr, ERROR_LITERALS, parse_formula, stable_defined_expression};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::XlsxDefinedName;
+use semio_s_artifact_stdio_xlsx_base_vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+use semio_s_artifact_stdio_xlsx_base_vocabulary::formula::{Cell, Expr, ERROR_LITERALS, parse_formula, stable_defined_expression};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -613,6 +613,40 @@ fn binary_value(operator: char, left: Val, right: Val) -> Eval<Val> {
     }
 }
 
+/// 🔢 Scalar operands accepted by the retained numeric evaluator.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NumericScalar { Number(f64), Boolean(bool), Empty }
+
+/// 🚦 Preserves the calculator's distinct numeric failure kinds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NumericScalarFailure { Excel(&'static str), Unresolved, Unsupported }
+
+impl NumericScalar {
+    fn calculation_value(self) -> Val { match self { Self::Number(value) => Val::Num(value), Self::Boolean(value) => Val::Bool(value), Self::Empty => Val::Empty } }
+}
+
+fn numeric_scalar_result(value: Eval<Val>) -> Result<f64, NumericScalarFailure> {
+    match value {
+        Ok(Val::Num(value)) => Ok(value),
+        Err(Fail::Excel(value)) => Err(NumericScalarFailure::Excel(value)),
+        Err(Fail::Unresolved) => Err(NumericScalarFailure::Unresolved),
+        Err(Fail::Unsupported) => Err(NumericScalarFailure::Unsupported),
+        _ => Err(NumericScalarFailure::Unsupported),
+    }
+}
+
+/// ➗ Applies the same scalar arithmetic as the workbook calculator.
+pub fn numeric_scalar_binary(operator: char, left: NumericScalar, right: NumericScalar) -> Result<f64, NumericScalarFailure> {
+    if !matches!(operator, '+' | '-' | '*' | '/' | '^') { return Err(NumericScalarFailure::Unsupported); }
+    numeric_scalar_result(binary_value(operator, left.calculation_value(), right.calculation_value()))
+}
+
+/// ➖ Applies the calculator's numeric sign or percent conversion.
+pub fn numeric_scalar_unary(percent: bool, value: NumericScalar) -> Result<f64, NumericScalarFailure> {
+    let number = value.calculation_value().number().map_err(|error| match error { Fail::Excel(value) => NumericScalarFailure::Excel(value), Fail::Unresolved => NumericScalarFailure::Unresolved, Fail::Unsupported => NumericScalarFailure::Unsupported })?;
+    numeric_scalar_result(finite(if percent { number / 100.0 } else { -number }))
+}
+
 fn compare_value(operator: &str, left: Val, right: Val) -> Eval<Val> {
     let ordering = compare(&left, &right);
     Ok(Val::Bool(match operator {
@@ -663,7 +697,3 @@ fn round_half_away(number: f64, digits: f64) -> f64 {
     magnitude.copysign(number)
 }
 //#endregion 🔖️Evaluation
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

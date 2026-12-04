@@ -1,0 +1,8 @@
+{
+  "files": ["one/x.rs", "two/deeper/y.rs", "keep.txt"],
+  "cases": [
+    {"pattern": "keep.txt", "expected": ["keep.txt"], "maximumVisits": 1},
+    {"pattern": "*/x.rs", "expected": ["one/x.rs"], "maximumVisits": 6},
+    {"pattern": "{one,two}/**/*.rs", "expected": ["one/x.rs","two/deeper/y.rs"], "maximumVisits": 7}
+  ]
+}

@@ -348,6 +348,7 @@ impl RuntimeApply {
                     semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).settle_pump_step().await;
                 }
             }
+            cursor_value.observe_pending_settle(|| semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).settle_pump_pending());
             (interaction, cursor_value)
         });
         #[cfg(target_arch = "wasm32")]

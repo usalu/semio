@@ -11,7 +11,7 @@ import {readCargoTestPolicyV1,type CargoTestRequestV1,type CargoTestPolicyV1} fr
 import {resolveTestLevel} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {configuredExactCargoLawPolicyV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {readNativeOwnerCapabilities,type NativeOwnerCapabilities} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {readNativeOwnerCapabilities,type NativeOwnerCapabilities,sameCallerCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import nativeSchema from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json" with { type: "json" };
 import preparationPolicy from "../🛠️preparation/📋️policy/🔣️.json" with { type: "json" };
 import type {RepositoryExactCargoLawOptions} from "../🎯️exact/🟦️.ts";
@@ -64,7 +64,7 @@ const comparableBackend=(backend:CargoExecutionBackendV1):string=>canonical({...
 /** 🔐️ Revalidates the original command, exact backend and full Source snapshots before receiving work. */
 export function requireRepositoryCargoExecutionV1(root:string,request:unknown,invocation:ScriptInvocation):CargoExecutionBackendV1 {
  checkScriptInvocation(invocation);readCargoExecutionContractV1("request",request);const capabilities=readNativeOwnerCapabilities(invocation.capabilities),backend=readCargoExecutionContractV1("backend",capabilities.cargoExecutionBackend);
- if(capabilities.repositoryRoot!==root)throw Error("Original Cargo execution repository differs");const current=issueRepositoryCargoExecutionBackendV1(root,capabilities.command,capabilities.transport);
+ if(!sameCallerCheckoutV1(capabilities,root))throw Error("Original Cargo execution repository differs");const current=issueRepositoryCargoExecutionBackendV1(root,capabilities.command,capabilities.transport);
  if(!current||comparableBackend(current)!==comparableBackend(backend)||canonical(request)!==canonical(backend.request))throw Error("Original Cargo execution command, request or Source changed");return backend;
 }
 

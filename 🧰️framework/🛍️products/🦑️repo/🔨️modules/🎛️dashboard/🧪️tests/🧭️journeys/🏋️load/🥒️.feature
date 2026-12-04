@@ -44,3 +44,35 @@ Feature: The control plane holds its documented limits under load
     Given the dashboard showing a task that prints ten megabytes
     When the burst runs to its end
     Then the view reports connected throughout and shows the done line
+
+  @pty
+  Scenario: Launcher command previews stay responsive with a retained build graph
+    Given a retained graph and several hundred declared finite build targets
+    When the developer scrolls their previews and opens the last target's form
+    Then both show the exact selected command within the keyboard latency budget
+
+  @pty
+  Scenario: Navigation and launch stay responsive beside a large retained fleet
+    Given a retained observation of several hundred workers with metric history while the source is unavailable
+    When the developer scrolls and opens the launcher beside that fleet
+    Then the visible pages and cockpit controls update within the keyboard latency budget
+    And the fleet retains its stale notice and the original worker order
+    When the developer starts and stops the adjacent recorded task
+    Then the daemon settles the stop for that same task and start time
+
+  @pty
+  Scenario: Cold preference journals keep the first frame cancellable
+    Given the shared and personal preference histories of a cold dashboard
+    When the personal journal is temporarily locked by its publisher
+    Then both language choices show startup progress and can cancel before connecting
+    When the publisher releases the journal
+    Then the first task frame uses the committed language
+
+  @pty
+  Scenario: A warm launcher stays responsive after a large inventory and can start and stop a task
+    Given a workspace with fifty thousand tools and nested folders to discover
+    When the developer opens the populated launcher three times
+    Then the median warm opening answers within the host-scaled budget
+    When the developer filters for a tool and starts it
+    Then its terminal echoes typed input
+    And the developer can cancel discovery and stop the running task

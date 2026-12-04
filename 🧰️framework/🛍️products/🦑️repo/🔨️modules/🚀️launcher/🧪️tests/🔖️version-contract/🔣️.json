@@ -1,0 +1,32 @@
+{
+  "missingRepository": [
+    "repo launcher 1.0.0 (contract 1)",
+    "repo Launcher 1.0.0 (Vertrag 1)",
+    "no repository here: runtime and implementation versions need a checkout",
+    "kein Repository hier: Laufzeit- und Implementierungsversion brauchen einen Checkout"
+  ],
+  "cases": [
+    {
+      "args": ["--version", "--lang=en"],
+      "environment": {"SEMIO_LANGUAGE": "de"},
+      "ready": false,
+      "implementation": "2.3.4",
+      "lines": [
+        "repo launcher 1.0.0 (contract 1)",
+        "runtime bun {runtimeVersion}: not provisioned yet, fetched on first use",
+        "implementation 2.3.4 ({source})"
+      ]
+    },
+    {
+      "args": ["-V", "--lang", "de"],
+      "environment": {},
+      "ready": true,
+      "implementation": null,
+      "lines": [
+        "repo Launcher 1.0.0 (Vertrag 1)",
+        "Laufzeit bun {runtimeVersion}: bereit, {executable}",
+        "Implementierung: Version nicht lesbar ({source})"
+      ]
+    }
+  ]
+}

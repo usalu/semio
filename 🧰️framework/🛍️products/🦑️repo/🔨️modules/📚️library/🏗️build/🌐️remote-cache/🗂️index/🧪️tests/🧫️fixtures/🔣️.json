@@ -1,0 +1,37 @@
+{
+ "description": "Operation scripts of one remote cache index and what it answers afterwards; every digest is the SHA-256 of the label written here. `put` stores or updates a value, `meta` takes in a sidecar (slot, storedAt, refs, optional declaration), `refs` records the blobs of a value without a sidecar, `remove` drops a value. Expected: entries, bytes, slotted, the newest keys of each asked slot and how many reference lists name each blob.",
+ "scenarios": [
+  {
+   "name": "two entries of one slot and one of another: the slot answers newest first, a replaced sidecar moves its entry, a removed entry leaves its slot and its blobs",
+   "operations": [
+    {"op": "put", "key": "main/ac/aa/k1", "size": 100, "accessed": 1},
+    {"op": "put", "key": "main/ac/aa/k2", "size": 200, "accessed": 2},
+    {"op": "put", "key": "main/ac/bb/k3", "size": 300, "accessed": 3},
+    {"op": "meta", "key": "main/ac/aa/k1", "slot": "s1", "storedAt": 10, "refs": ["b1", "b2"]},
+    {"op": "meta", "key": "main/ac/aa/k2", "slot": "s1", "storedAt": 20, "refs": ["b2", "b3"], "declaration": {"kind": "rust-unit", "toolchain": "t1", "self": "k2", "sources": [["src/lib.rs", "v1"]], "externs": ["b1"], "units": ["k1"]}},
+    {"op": "meta", "key": "main/ac/bb/k3", "slot": "s2", "storedAt": 30, "refs": ["b3"]},
+    {"op": "meta", "key": "main/ac/aa/k1", "slot": "s2", "storedAt": 40, "refs": ["b4"]},
+    {"op": "remove", "key": "main/ac/bb/k3"},
+    {"op": "put", "key": "main/ac/aa/k2", "size": 250, "accessed": 5}
+   ],
+   "slots": [{"namespace": "main", "slot": "s1", "limit": 16}, {"namespace": "main", "slot": "s2", "limit": 16}, {"namespace": "other", "slot": "s1", "limit": 16}],
+   "expected": {"entries": 2, "bytes": 350, "slotted": 2, "slots": [["k2"], ["k1"], []], "referenced": {"b2": 1, "b3": 1, "b4": 1}}
+  },
+  {
+   "name": "a value without a sidecar learns its blobs once, a sidecar replaces them, and the limit keeps the newest keys of a slot",
+   "operations": [
+    {"op": "put", "key": "main/ac/aa/u1", "size": 10, "accessed": 1},
+    {"op": "refs", "key": "main/ac/aa/u1", "refs": ["x1", "x1", "x2"]},
+    {"op": "put", "key": "main/ac/aa/v1", "size": 10, "accessed": 1},
+    {"op": "put", "key": "main/ac/aa/v2", "size": 10, "accessed": 1},
+    {"op": "put", "key": "main/ac/aa/v3", "size": 10, "accessed": 1},
+    {"op": "meta", "key": "main/ac/aa/v1", "slot": "s", "storedAt": 5, "refs": []},
+    {"op": "meta", "key": "main/ac/aa/v2", "slot": "s", "storedAt": 7, "refs": ["x2"]},
+    {"op": "meta", "key": "main/ac/aa/v3", "slot": "s", "storedAt": 6, "refs": []},
+    {"op": "meta", "key": "main/ac/aa/u1", "slot": "s", "storedAt": 1, "refs": ["x3"]}
+   ],
+   "slots": [{"namespace": "main", "slot": "s", "limit": 2}, {"namespace": "main", "slot": "s", "limit": 16}],
+   "expected": {"entries": 4, "bytes": 40, "slotted": 4, "slots": [["v2", "v3"], ["v2", "v3", "v1", "u1"]], "referenced": {"x2": 1, "x3": 1}}
+  }
+ ]
+}

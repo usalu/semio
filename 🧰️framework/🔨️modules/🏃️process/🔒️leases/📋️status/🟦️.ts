@@ -8,6 +8,7 @@ import {agentSessionRegistryRootV1,agentSessionStoreV1,parseAgentSessionAddressV
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {leaseBoundComponentsV1,leaseEtaV1,leaseHistoryKeyV1,leaseHolderStateV1,leaseStandingTextV1,type LeaseImplementationV1,type LeasePriorityV1} from "../📈️standing/🟦️.ts";
 import {readLeaseYieldRequestV1,type LeaseYieldRequestV1} from "../📈️standing/🤝️yield/🟦️.ts";
+import {processPidLivenessV1} from "../../🔖️identity/🫀️pid-existence/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 /** 🩺️ What a holder reports about itself and how it fares: state, phase, counters, time left, implementation age and ancestry (`HolderStanding` of the schema). */
@@ -29,8 +30,8 @@ const hash=(resource:string):string=>createHash("sha256").update(resource).diges
 type Ticket=Readonly<{hash:string;position:number;queued:number;arrivedAtMs:number;pid:number;mode:LeaseModeV1}>;
 
 /** 🎟️ Reads every arrival queue of one lease directory; the order of tickets is the order of service. */
-export function readLeaseQueuesV1(directory:string):readonly Ticket[]{
- const found:Ticket[]=[];let names:string[];
+export function readLeaseQueuesV1(directory:string,observePid=processPidLivenessV1):readonly Ticket[]{
+ const found:Ticket[]=[],liveness=new Map<number,ReturnType<typeof processPidLivenessV1>>();let names:string[];
  try{names=readdirSync(directory).filter(name=>/^[a-f0-9]{64}\.queue$/u.test(name)).slice(0,protocol.maximumQueueEntries);}catch{return found;}
  for(const name of names){
   let tickets:string[];try{tickets=readdirSync(join(directory,name)).filter(ticket=>/^[0-9a-z]{10}-[0-9a-z]{7}-[A-Za-z0-9._-]{1,64}$/u.test(ticket)).sort();}catch{continue;}
@@ -38,7 +39,12 @@ export function readLeaseQueuesV1(directory:string):readonly Ticket[]{
   for(const ticket of tickets){
    let row:{pid?:unknown;mode?:unknown}|undefined;try{row=JSON.parse(readFileSync(join(directory,name,ticket),"utf8"));}catch{continue;}
    if(!row||(row.mode!=="shared"&&row.mode!=="exclusive")||!Number.isSafeInteger(row.pid))continue;
-   rows.push({hash:name.slice(0,64),arrivedAtMs:Number.parseInt(ticket.slice(0,10),36),pid:row.pid as number,mode:row.mode});
+   const pid=row.pid as number;
+   if(pid<=0)continue;
+   const observed=liveness.get(pid)??observePid(pid);
+   liveness.set(pid,observed);
+   if(observed==="absent")continue;
+   rows.push({hash:name.slice(0,64),arrivedAtMs:Number.parseInt(ticket.slice(0,10),36),pid,mode:row.mode});
   }
   rows.sort((left,right)=>left.arrivedAtMs-right.arrivedAtMs).forEach((row,index)=>found.push(Object.freeze({...row,position:index+1,queued:rows.length})));
  }

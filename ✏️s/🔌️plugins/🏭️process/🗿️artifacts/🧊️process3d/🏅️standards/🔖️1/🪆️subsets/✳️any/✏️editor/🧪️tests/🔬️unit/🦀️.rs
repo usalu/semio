@@ -84,14 +84,8 @@ use world::{world_face_drag_end, world_pointer_down};
 use self::{context::action, context::app, context::app_with_registry, context::dispatch, context::dispatch_with_utility, context::main_window_measures, context::main_window_view, context::process3d_app_manifest_for_tests, context::published_a_document_mutation, context::render as render_body, context::settled_dispatch, context::settled_dispatch_with_utility};
 use semio_plugin::{artifact_app_laws, ContextMenuRequest, ContextMenuSurfaceTarget, EditorApp, HistoryView, PluginApp, UiMenuRef, SET_ACTIVE_UTILITY_ACTION_ID};
 
-#[path = "🏭️production-envelope/🦀️.rs"]
-mod production_envelope;
-
 #[path = "🪧️pane-smoke/🦀️.rs"]
 mod pane_smoke;
-
-#[path = "📋️clipboard/🦀️.rs"]
-mod clipboard_laws;
 
 //#region 🔖️CommandSurface
 

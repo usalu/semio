@@ -1,3 +1,4 @@
+import { testRunExitCode } from "../../📈️reporting/🟦️.ts";
 import { readScenarioSelector, selectScenarios } from "../../🎬️execution-plan/🟦️.ts";
 import { resolveTestLevel, testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import { caseSelectionProblem, selectCases, selectImplementations } from "../../🔍️discovery/🎛️selection/🟦️.ts";
@@ -186,7 +187,8 @@ export function runPhases(repoRoot: string, segments: readonly string[], phases:
   );
   if (segments.includes("--metrics")) console.log(formatMetrics(metrics, readImplementationCoverage(repoRoot)));
   for (const problem of problems) console.error(`[test] ${problem}`);
-  return summary.failed + summary.errored + problems.length === 0 ? 0 : 1;
+  const exactParity = rest.includes("--case") && phases.includes("subject") && phases.includes("oracle");
+  return testRunExitCode(summary,exactParity?unexercised.length:undefined);
  });
 }
 

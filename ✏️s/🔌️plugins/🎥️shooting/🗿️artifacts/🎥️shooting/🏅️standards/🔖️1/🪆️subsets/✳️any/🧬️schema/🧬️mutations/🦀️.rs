@@ -18,7 +18,7 @@ use crate::ShootingSnapshot;
 //#region 🔖️Operations
 /// 🧬️ Every variant wraps exactly one `protocol::MutationKind<ShootingSnapshot, ShootingMutation>`
 /// payload struct declared in the corresponding triad leaf's `🦠️mutation/🦀️.rs`.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(test, serde(tag = "mutation", rename_all = "camelCase"))]
@@ -60,8 +60,7 @@ pub enum ShootingMutation {
     PatchShotCamera(crate::standards::v1::subsets::any::schema::mutations::patch_shot_camera::PatchShotCamera),
     SetShotAutoFit(crate::standards::v1::subsets::any::schema::mutations::set_shot_auto_fit::SetShotAutoFit),
 }
-dsl::original_pack_value_operation_receiving!(ShootingMutation);
-dsl::artifact_persisted_binary_operation!(ShootingMutation);
+dsl::artifact_persisted_tagged_field_value_operation!(ShootingMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), "mutation");
 
 /// 🏷️ The kebab spelling of every [`ShootingMutation`] variant, in DECLARATION ORDER — the one list
 /// the language-neutral test platform is measured against. It is duplicated in exactly two other

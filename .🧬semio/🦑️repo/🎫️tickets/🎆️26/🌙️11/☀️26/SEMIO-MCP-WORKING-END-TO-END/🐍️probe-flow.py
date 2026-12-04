@@ -72,6 +72,10 @@ def main():
     saved = {}
     for i, call in enumerate(calls, 1):
         call = {**call, "arguments": substitute(call.get("arguments", {}), saved), "params": substitute(call.get("params", {}), saved)}
+        missing = re.findall(r"<missing [^>]+>", json.dumps([call["arguments"], call["params"]], ensure_ascii=False))
+        if missing:
+            print(json.dumps({"call": {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}, "skipped": "unresolved references", "missing": missing}, ensure_ascii=False), flush=True)
+            continue
         if "method" in call:
             send({"jsonrpc": "2.0", "id": i, "method": call["method"], "params": call["params"]})
         else:

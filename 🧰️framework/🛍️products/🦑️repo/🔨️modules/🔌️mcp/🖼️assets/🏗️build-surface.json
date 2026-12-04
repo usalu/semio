@@ -28,7 +28,8 @@
   "flagTypes": {
     "--parallel": { "type": "integer", "minimum": 1, "maximum": 256 },
     "--slo": { "type": "list" },
-    "--limit": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+    "--limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+    "--section": { "type": "enum", "items": ["summary", "memory", "runs", "queues", "bazel", "storage", "sealed", "generation", "scheduler", "fleet", "workers", "cas", "retention", "offload", "rates", "broken", "health", "findings", "sources"] },
     "--local-workers": { "type": "integer", "minimum": 1, "maximum": 256 },
     "--max-bytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
     "--port": { "type": "integer", "minimum": 0, "maximum": 65535 },
@@ -99,6 +100,180 @@
     "textBytes": 65536,
     "maxArguments": 256,
     "maxArgumentBytes": 8192
+  },
+  "fleet": {
+    "controls": [
+      {
+        "name": "worker",
+        "flag": "--on",
+        "type": "string",
+        "required": true,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+        "description": {
+          "en": "Enrolled worker origin, or any for automatic selection by the admitted operation capability.",
+          "de": "ID eines eingeschriebenen Workers oder any für die automatische Auswahl nach der zugelassenen Fähigkeit."
+        }
+      },
+      {
+        "name": "platform",
+        "flag": "--platform",
+        "type": "string",
+        "enum": [
+          "darwin-arm64",
+          "darwin-x64",
+          "linux-arm64",
+          "linux-x64",
+          "win32-arm64",
+          "win32-x64"
+        ],
+        "description": {
+          "en": "Requested worker operating system and architecture.",
+          "de": "Gewünschtes Betriebssystem und Architektur des Workers."
+        }
+      },
+      {
+        "name": "headroom_megabytes",
+        "flag": "--headroom",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65536,
+        "description": {
+          "en": "Minimum memory headroom for automatic worker selection.",
+          "de": "Mindestens freier Arbeitsspeicher für die automatische Worker-Auswahl."
+        }
+      },
+      {
+        "name": "memory_megabytes",
+        "flag": "--memory",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65536,
+        "description": {
+          "en": "Memory budget in MB. The worker enforces the operation limits.",
+          "de": "Speicherbudget in MB. Der Worker setzt die Grenzen der Operation durch."
+        }
+      },
+      {
+        "name": "seconds",
+        "flag": "--seconds",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400,
+        "description": {
+          "en": "Time budget in seconds, further limited by the operation.",
+          "de": "Zeitbudget in Sekunden, zusätzlich durch die Operation begrenzt."
+        }
+      }
+    ],
+    "maximumArgumentCharacters": 1024,
+    "maximumWords": 64,
+    "maximumPaths": 512,
+    "wordPattern": "^[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$",
+    "pathPattern": "^(?!--|/|[A-Za-z]:)(?!(?:.*/)?\\.{1,2}(?:/|$))[^/\\\\\\x00-\\x1f\\x7f]+(?:/[^/\\\\\\x00-\\x1f\\x7f]+)*$",
+    "namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+    "listDescription": {
+      "paths": {
+        "en": "Checkout-relative paths using forward slashes.",
+        "de": "Checkout-relative Pfade mit Schrägstrichen."
+      },
+      "words": {
+        "en": "Operation target names.",
+        "de": "Namen der Ziele der Operation."
+      },
+      "names": {
+        "en": "Authorized named directories.",
+        "de": "Autorisierte Verzeichnisnamen."
+      }
+    },
+    "note": {
+      "en": "Runs through the enrolled fleet admission and reports progress. Cancel the request to stop its worker operation.",
+      "de": "Läuft über die Fleet-Zulassung und meldet Fortschritt. Der Abbruch der Anfrage beendet ihre Worker-Operation."
+    },
+    "reviewRequired": {
+      "en": "A reviewed MCP operation contract is required.",
+      "de": "Ein geprüfter MCP-Operationsvertrag ist erforderlich."
+    },
+    "routes": {
+      "test-file": {
+        "kind": "execute",
+        "arguments": [
+          "json",
+          "bail",
+          "paths"
+        ]
+      },
+      "typecheck": {
+        "kind": "execute",
+        "arguments": [
+          "json",
+          "noImporters",
+          "allErrors",
+          "paths"
+        ]
+      },
+      "graph": {
+        "kind": "maintain",
+        "arguments": [
+          "json",
+          "policy"
+        ]
+      },
+      "tools setup": {
+        "kind": "maintain",
+        "arguments": [
+          "targets"
+        ]
+      },
+      "tools verify": {
+        "kind": "execute",
+        "arguments": [
+          "targets"
+        ]
+      },
+      "leases status": {
+        "kind": "query",
+        "arguments": [
+          "json",
+          "all"
+        ]
+      },
+      "doctor": {
+        "kind": "query",
+        "arguments": [
+          "json",
+          "buildRoutes",
+          "strict",
+          "only"
+        ],
+        "summary": {
+          "en": "Inspect repository setup on a fleet worker.",
+          "de": "Repository-Einrichtung auf einem Fleet-Worker prüfen."
+        }
+      },
+      "cache gc": {
+        "kind": "query",
+        "arguments": [
+          "json",
+          "area",
+          "budget",
+          "reclaim"
+        ],
+        "bind": [
+          "dryRun"
+        ],
+        "name": "fleet_run_cache_gc_plan",
+        "summary": {
+          "en": "Preview collection of shared cache content on a fleet worker.",
+          "de": "Bereinigung des gemeinsamen Caches auf einem Fleet-Worker vorab anzeigen."
+        }
+      }
+    },
+    "excluded": {
+      "fleet clean": {
+        "en": "Removes named worker overlay directories and remains a human operation.",
+        "de": "Löscht benannte Overlay-Verzeichnisse eines Workers und bleibt einer menschlichen Entscheidung vorbehalten."
+      }
+    }
   },
   "tools": [
     {
@@ -243,7 +418,7 @@
       ]
     },
     { "operation": "remote-execution", "subcommand": "status", "kind": "query", "flags": [] },
-    { "operation": "doctor", "kind": "query", "flags": ["--only", "--strict", "--json"], "bind": { "--json": true } },
+    { "operation": "doctor", "kind": "query", "flags": ["--only", "--strict", "--json", "--build-routes"], "bind": { "--json": true } },
     {
       "operation": "doctor", "name": "doctor_repair", "kind": "maintain", "flags": ["--dry-run", "--fix", "--json"], "bind": { "--fix": true, "--json": true },
       "summary": { "en": "Apply the safe repairs declared by repo doctor, or list what they would remove with dry_run.", "de": "Wendet die von repo doctor deklarierten sicheren Reparaturen an oder listet mit dry_run auf, was sie entfernen würden." }
@@ -315,6 +490,7 @@
     { "operation": "fleet", "subcommand": "hostname", "reason": { "en": "Renames this machine through sudo after a confirmation read from the terminal; a human decision.", "de": "Benennt diese Maschine über sudo nach einer vom Terminal gelesenen Bestätigung um; eine menschliche Entscheidung." } },
     { "operation": "remote-cache", "subcommand": "rotate", "reason": { "en": "Rotates this machine’s fleet signing keys through the native administration command.", "de": "Wechselt die Flotten-Signaturschlüssel dieses Rechners über den nativen Verwaltungsbefehl." } },
     { "operation": "limits", "reason": { "en": "Checks source files against the line limit and compile units against the memory ceiling; not yet exposed as a tool.", "de": "Prüft Quelldateien gegen die Zeilengrenze und Kompilationseinheiten gegen die Speicher-Obergrenze; noch nicht als Werkzeug bereitgestellt." } },
-    { "operation": "fleet", "subcommand": "broken", "reason": { "en": "Sweeps the workspace for broken units and with --watch keeps sweeping until cancelled; the board is read with fleet status.", "de": "Durchsucht den Arbeitsbaum nach defekten Einheiten und sucht mit --watch bis zum Abbruch weiter; die Tafel liest man mit fleet status." } }
+    { "operation": "fleet", "subcommand": "broken", "reason": { "en": "Sweeps the workspace for broken units and with --watch keeps sweeping until cancelled; the board is read with fleet status.", "de": "Durchsucht den Arbeitsbaum nach defekten Einheiten und sucht mit --watch bis zum Abbruch weiter; die Tafel liest man mit fleet status." } },
+    { "operation": "fleet", "subcommand": "schedule", "reason": { "en": "Schedules fleet-wide background compilation, optionally continuously; the health record is read with fleet status.", "de": "Plant flottenweite Hintergrundkompilierung, optional fortlaufend; den Gesundheitsbericht liest man mit fleet status." } }
   ]
 }

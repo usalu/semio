@@ -55,7 +55,7 @@ test("no production file gains a pid-only liveness check, and a converted file l
 });
 
 test("the identity module holds exactly the one raw table check",()=>{
- const text=readFileSync(join(root,identity,"🟦️.ts"),"utf8");
+ const text=readFileSync(join(root,identity,"🫀️pid-existence/🟦️.ts"),"utf8");
  expect((text.match(pattern)??[]).length).toBe(1);
 });
 

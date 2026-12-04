@@ -47,6 +47,10 @@
       "en": "Restoring the TypeScript compiler failed: {reason}; run repo dependencies ensure",
       "de": "Die Wiederherstellung des TypeScript-Compilers schlug fehl: {reason}; repo dependencies ensure ausführen"
     },
+    "planner.timeout": {
+      "en": "Planning the type check exceeded {seconds} s of active work",
+      "de": "Die Planung der Typprüfung überschritt {seconds} s aktive Arbeitszeit"
+    },
     "compiler.timeout": {
       "en": "The type check exceeded {seconds} s and was stopped",
       "de": "Die Typprüfung überschritt {seconds} s und wurde gestoppt"
@@ -63,6 +67,18 @@
       "en": "The result does not satisfy its schema: {details}",
       "de": "Das Ergebnis erfüllt sein Schema nicht: {details}"
     },
+    "path.read": {
+      "en": "Could not read the source: {path}",
+      "de": "Quelle konnte nicht gelesen werden: {path}"
+    },
+    "path.bound": {
+      "en": "Source exceeds {maximum} bytes: {path}",
+      "de": "Quelle überschreitet {maximum} Bytes: {path}"
+    },
+    "progress.plan": {
+      "en": "typecheck: reading workspace importers",
+      "de": "typecheck: lese Importeure im Workspace"
+    },
     "plan.row": {
       "en": "{kind}  {file}",
       "de": "{kind}  {file}"
@@ -75,6 +91,10 @@
       "en": "typecheck: checking {files} files ({touched} touched, {importers} importers) in project {project}",
       "de": "typecheck: prüfe {files} Dateien ({touched} geändert, {importers} Importeure) im Projekt {project}"
     },
+    "progress.wasm": {
+      "en": "typecheck: looking for owners of unresolved WASM imports",
+      "de": "typecheck: suche Besitzer von nicht auflösbaren WASM-Importen"
+    },
     "progress.generate": {
       "en": "typecheck: producing {count} generated inputs through their owners: {targets}",
       "de": "typecheck: erzeuge {count} generierte Eingaben durch ihre Besitzer: {targets}"
@@ -82,10 +102,6 @@
     "progress.stale": {
       "en": "typecheck: {count} generated outputs are older than their inputs, asking their owners: {targets}",
       "de": "typecheck: {count} generierte Ausgaben sind älter als ihre Eingaben, frage ihre Besitzer: {targets}"
-    },
-    "progress.stale-failed": {
-      "en": "typecheck: stale generated outputs could not be refreshed ({reason}); checking against what exists",
-      "de": "typecheck: veraltete generierte Ausgaben konnten nicht erneuert werden ({reason}); prüfe gegen den Bestand"
     },
     "progress.imported": {
       "en": "typecheck: asking the owners of {count} generated outputs that failing sources import whether they are stale: {targets}",

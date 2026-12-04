@@ -2,7 +2,8 @@ import { readNativeCatalogV1 } from "../📥️runtime/🟦️.ts";
 import neutralPublication from "../📣️publication/🔣️.json" with { type: "json" };
 import {parseCatalogPublicationV1,publicationIncludesPackageV1,publicationPackageRootsV1,type CatalogPublicationV1} from "../📣️publication/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { CATALOG_RECEIPT_FILE, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
+import type { CatalogObservationV1 } from "../🧾️catalog-receipt/🟦️.ts";
+import { CATALOG_RECEIPT_FILE, catalogInputsDigestV1, readCatalogReceiptV1, recordingCatalogViewV1, writeCatalogReceiptV1 } from "../🧾️catalog-receipt/🟦️.ts";
 import { defaultPlaygroundVariant } from "../🎮️playground/⭐️default/🟦️.ts";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -16,7 +17,7 @@ import { validateDescriptors } from "../🛂️descriptor-verification/🟦️.t
 import { ON_ARTIFACT_KIND_PREFIX, PLUGIN_AREAS, PLUGIN_AREAS_STATE, DeployedRegistryEntryV1, REGISTRY_DIAGNOSTICS_FILE, type RegistryChannelDiagnosticV1, REGISTRY_INPUT_DISCOVERY, TAXONOMY, generateComponentSourceRegistry, generatePluginRegistry, generatePluginRegistryReport } from "../🔎️discovery/🟦️.ts";
 import { FrameworkPackageEntry, emitFrameworkPackagesTypeScript, generateFrameworkPackageRegistry } from "../🧰️framework-catalog/🟦️.ts";
 import type { AssetSpecRow, PlaygroundEntry } from "../🎮️playground/📋️contract/🟦️.ts";
-import { generatePlaygroundRegistry, generateWithheldPlaygroundRegistry } from "../🎮️playground/🔎️discovery/🟦️.ts";
+import { generatePlaygroundRegistry, generateWithheldPlaygroundRegistry, projectPlaygroundRegistryV1 } from "../🎮️playground/🔎️discovery/🟦️.ts";
 import { buildPlaygroundSession } from "../🎮️playground/🧭️session/🟦️.ts";
 import { type GeneratedCatalogProjection, filterProjectedPluginRegistry, registryModuleDirectories } from "../📖️catalog-view/🟦️.ts";
 import { findNewContractPluginRoots, validatePlaygroundRegistry, validateTaxonomyTree } from "../🗿️taxonomy-validation/🟦️.ts";
@@ -311,7 +312,7 @@ ${rows}
 export function renderCatalogFiles(repoRoot: string, view: RegistryCatalogInputView = registryCatalogInputView(repoRoot, TAXONOMY), staleChannel: "refuse" | "exclude" = "refuse", publication: CatalogPublicationV1 = parseCatalogPublicationV1(neutralPublication)): { files: Record<string, string>; entries: DeployedRegistryEntryV1[]; diagnostics: RegistryChannelDiagnosticV1[]; playgrounds: PlaygroundEntry[]; frameworkPackages: FrameworkPackageEntry[] } {
   const packages = publicationPackageRootsV1(publication).length ? discoverCatalogPackages(repoRoot, TAXONOMY, view).filter(pkg => publicationIncludesPackageV1(publication, pkg.manifestPath)) : [];
   const { entries, diagnostics } = generatePluginRegistryReport(repoRoot, { packages, view, staleChannel });
-  const playgrounds = generatePlaygroundRegistry(repoRoot, { packages, view, staleChannel });
+  const playgrounds = projectPlaygroundRegistryV1(repoRoot, entries, view);
   const catalogPlaygrounds = [...playgrounds, ...generateWithheldPlaygroundRegistry(repoRoot, diagnostics, view)].sort((a, b) => a.variant.localeCompare(b.variant));
   const frameworkPackages = generateFrameworkPackageRegistry(repoRoot, packages);
   return {
@@ -386,6 +387,25 @@ export class GenerateScript extends BundleScript {
       console.warn(`plugin registry withheld ${diagnostics.length} plugin(s) until re-described (see 🤖️generated/${REGISTRY_DIAGNOSTICS_FILE}):`);
       for (const row of diagnostics) console.warn(`  - ${row.pluginId}: ${row.code === "stale-channel" ? `descriptor app channel ${JSON.stringify(row.descriptorChannel)} ≠ host ${row.hostChannel}` : row.code === "invalid-descriptor" ? `invalid descriptor: ${row.detail}` : `runtime dependency ${row.dependency} is withheld`}`);
     }
+  }
+}
+
+
+/** 🔏️ The observations a render of this publication depends on: the recorded ones of the receipt the present generator wrote, or those of a fresh recording render when there is none. */
+export function catalogObservationsV1(repoRoot: string, publication: CatalogPublicationV1, view: RegistryCatalogInputView): readonly CatalogObservationV1[] {
+  const receipt = readCatalogReceiptV1(repoRoot, join(repoRoot, publication.outputRoot));
+  if (receipt !== undefined) return receipt.inputs;
+  const recording = recordingCatalogViewV1(view, repoRoot);
+  renderCatalogFiles(repoRoot, recording.view, "exclude", publication);
+  return recording.observations();
+}
+
+/** 🔏️ Prints the digest of everything `generate` reads; the generating target declares it as its runtime input so a cache hit can never outlive a composition, descriptor, schema or generator change. */
+export class InputsScript extends BundleScript {
+  constructor(root:string,repoRoot:string,invocation:ScriptInvocation,readonly publication:CatalogPublicationV1,readonly sources:readonly string[]){super(root,repoRoot,invocation);}
+  run(_segments: string[]): void {
+    const view = registryCatalogInputView(this.repoRoot, TAXONOMY);
+    console.log(catalogInputsDigestV1(this.repoRoot, catalogObservationsV1(this.repoRoot, this.publication, view), view, this.sources));
   }
 }
 

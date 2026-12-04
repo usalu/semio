@@ -213,19 +213,9 @@ pub(crate) use allocation_testing::observe_retirement_allocations;
 #[path="../../🧪️tests/🔐️custody/🦀️.rs"]
 mod original_sealed_custody_tests;
 
-#[cfg(test)]
-#[path="../../🧪️tests/🎟️header/🦀️.rs"]
-mod original_zero_header_tests;
 
-#[cfg(test)]
-#[path="../../🧪️tests/🔐️query/🦀️.rs"]
-mod shared_query_tests;
 
-#[cfg(test)]#[path="../../🧪️tests/📌️retain/🦀️.rs"]mod retained_source_ref_tests;
 
-#[cfg(test)]
-#[path="../../🎟️work/🧪️tests/🦀️.rs"]
-mod actual_source_work_tests;
 
 #[path="../../../♻️close/🦀️.rs"]
 mod clone_close;

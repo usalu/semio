@@ -1,0 +1,7 @@
+# Compiler Failure Event Telemetry
+
+The managed unit-cache previously emitted `failed` without the local compiler status, actual frontend width, or available operating-system peak. A completed local attempt now emits `status:<code>` and the last attempted `threads:<count>` when known, plus the optional observed `peakRssBytes`. Ceiling failures retain the `ceiling` reason and also include those observations. Offloaded failures do not claim local width or local peak.
+
+The internal outcome records the width for each actual compiler attempt. This matters when the existing stall watchdog retries with one thread: the failed event names the last attempt rather than the original selected width. No compiler arguments, cache keys, retry conditions, publication behavior, or completed-run memory-learning path changed. A failed peak is an incomplete process observation; the Warden cancellation record remains separate, and the schema description now states that distinction.
+
+A language-neutral JSON fixture drives real wrapper invocations with fake compilers exiting with two statuses, a SIGTERM case, and a stalled-first-attempt retry. Ajv validates the emitted Event schema and SQLite independently reads the event reason. The regression first failed on missing reason and on incorrect retry width, then passed with 28 assertions through `repo tools exec --light bun -- test`. Signal and stall cases are skipped on Windows. The test removes its ticket-generated scratch directory. No native build was started.

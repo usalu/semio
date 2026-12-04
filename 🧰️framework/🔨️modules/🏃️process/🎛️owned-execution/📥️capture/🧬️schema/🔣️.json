@@ -64,6 +64,19 @@
     }
   ],
   "definitions": {
+    "IncompleteOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "kind", "program", "programTruncated", "status", "signal"],
+      "properties": {
+        "version": {"const": 1},
+        "kind": {"const": "output-incomplete"},
+        "program": {"type": "string", "maxLength": 256},
+        "programTruncated": {"type": "boolean"},
+        "status": {"type": ["integer", "null"]},
+        "signal": {"type": ["string", "null"]}
+      }
+    },
     "UnavailableObservationSpawn": {
       "enum": ["EAGAIN", "EBADF", "EMFILE", "ENFILE", "ENOENT"]
     },

@@ -467,7 +467,7 @@ fn bundles_resolve_by_exact_or_flattened_name_and_by_the_longest_root() {
 #[test]
 fn scope_selectors_resolve_to_their_granularity() {
     let snapshot = sample_snapshot();
-    let resolve = |raw: &str| resolve_test_scope(raw, &snapshot, &PendingIdentity, &PendingIdentity);
+    let resolve = |raw: &str| resolve_test_scope(raw, &snapshot, &PendingIdentity, &PendingIdentity).unwrap();
     assert_eq!(resolve("repo://p/🧰/tech"), TestScope { kind: ScopeKind::Technology, bundle_root: "tech".into(), ..TestScope::default() });
     let bundle = resolve("repo://p/🧰/tech/b/📚/pkg");
     assert_eq!((bundle.kind, bundle.bundle_root.as_str(), bundle.language.as_str()), (ScopeKind::Bundle, "pkg", "csharp"));
@@ -475,6 +475,8 @@ fn scope_selectors_resolve_to_their_granularity() {
     assert_eq!((scoped.kind, scoped.bundle_root.as_str(), scoped.language.as_str()), (ScopeKind::Bundle, "app", ""), "a leading @ is dropped and the flattened name finds the bundle");
     let file = resolve("repo://f/x.go");
     assert_eq!((file.kind, file.file_path.as_str(), file.language.as_str()), (ScopeKind::File, "x.go", "go"));
+    let nested = resolve("repo://f/pkg/s/d/a_test.go/s/Outer/s/Inner/d/🧪/testone");
+    assert_eq!((nested.kind, nested.file_path.as_str(), nested.section.as_str(), nested.test_name.as_str()), (ScopeKind::Definition, "pkg/s/d/a_test.go", "Inner", "testone"));
     let section = resolve("repo://f/py%20x.py/s/Alpha");
     assert_eq!((section.kind, section.file_path.as_str(), section.section.as_str(), section.language.as_str()), (ScopeKind::Section, "py x.py", "Alpha", "python"));
     let definition = resolve("repo://f/x.go/d/🧪/testone");
@@ -482,10 +484,10 @@ fn scope_selectors_resolve_to_their_granularity() {
     let stripped = resolve("repo\u{FE0F}://f/x.go");
     assert_eq!(stripped.file_path, "x.go", "variation selectors are removed first");
     for raw in ["", "notavalidid", "repo://unknown/x"] {
-        assert_eq!(resolve(raw), TestScope::all(), "{raw:?}");
+        assert_eq!(resolve_test_scope(raw, &snapshot, &PendingIdentity, &PendingIdentity), Err(UnknownTestSelector(raw.to_owned())));
     }
-    assert_eq!(resolve_test_scopes(&[], &snapshot, &PendingIdentity, &PendingIdentity), vec![TestScope::all()]);
-    assert_eq!(resolve_test_scopes(&strings(&["repo://f/x.rs", ""]), &snapshot, &PendingIdentity, &PendingIdentity).len(), 2);
+    assert_eq!(resolve_test_scopes(&[], &snapshot, &PendingIdentity, &PendingIdentity), Ok(vec![TestScope::all()]));
+    assert_eq!(resolve_test_scopes(&strings(&["repo://f/x.rs", ""]), &snapshot, &PendingIdentity, &PendingIdentity), Err(UnknownTestSelector(String::new())));
     assert_eq!(PendingIdentity.id_to_uri("anything"), "");
 }
 
@@ -496,7 +498,7 @@ fn a_bundle_sub_path_narrows_in_order_and_ignores_unknown_markers() {
     assert_eq!(scope.kind, ScopeKind::Definition);
     assert_eq!(scope.test_name, "testone");
     assert_eq!(scope.section, "Beta");
-    assert_eq!(scope.file_path, "pkg/sub x", "the file route takes one segment and joins it onto the bundle root");
+    assert_eq!(scope.file_path, "pkg/sub x/a_test.go");
     let bare = resolve_test_scope_from_bundle_sub_path("pkg", "zzz/fd/x/y", &snapshot, &PendingIdentity, &PendingIdentity);
     assert_eq!(bare.kind, ScopeKind::Bundle);
     let file_scope = resolve_test_scope_from_file_sub_path("a.go", "go", "s/One/d/🧪/testtwo", &PendingIdentity);
@@ -589,6 +591,21 @@ fn write(root: &Path, relative: &str, contents: &str) {
     let path = root.join(relative);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, contents).unwrap();
+}
+
+#[test]
+fn live_selection_reads_only_named_nested_entries_before_hydration() {
+    let scratch = Scratch::new("nested-selector");
+    let path = "pkg/looks.go/s/d/a_test.go";
+    write(&scratch.0, path, "package fixture\n");
+    let snapshot = FilesystemSnapshot::for_bundles(&scratch.0, vec![SnapshotBundle { name: "demo/pkg".into(), root: "pkg".into() }]);
+    assert!(!snapshot.file_exists(&snapshot.absolute(path)));
+    let scopes = snapshot.resolve_live_test_scopes(&strings(&[
+        "repo://f/pkg/looks.go/s/d/a_test.go",
+        "repo://p/u/@demo/b/l/pkg/f/looks.go/s/d/a_test.go/s/Alpha.go",
+    ]), &PendingIdentity, &PendingIdentity).unwrap();
+    assert_eq!((scopes[0].kind, scopes[0].file_path.as_str()), (ScopeKind::File, path));
+    assert_eq!((scopes[1].kind, scopes[1].file_path.as_str(), scopes[1].section.as_str()), (ScopeKind::Section, path, "Alpha.go"));
 }
 
 #[test]

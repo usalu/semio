@@ -1,0 +1,18 @@
+[
+  {
+    "project": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📋️project.json",
+    "writer": "child-group-pins",
+    "consumer": "child-group-pins-check"
+  },
+  {
+    "project": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🐹️go/📋️project.json",
+    "writer": "generate-source-policy",
+    "consumer": "test"
+  },
+  {
+    "project": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/📋️project.json",
+    "writer": "verify-dependencies-freeze-write-baseline",
+    "consumer": "verify-dependencies-freeze",
+    "uncached": true
+  }
+]

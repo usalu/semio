@@ -174,7 +174,7 @@ fn a_nakagin_scale_world_publication_reconciles_and_retires_within_a_handful_of_
 /// 🌍️ Mounts one Nakagin-scale world surface on its OWN tracker and publishes it, leaving the
 /// tracker mounted so the caller can retire the surface owner through the terminal ladder — the
 /// retained half W-S2 measured only through the emitted patch.
-fn mount_and_publish_nakagin_world(surface: &str,cx:&mut semio_framework_job::StepContext<'_>) -> (patches::PatchTracker, ui_contract::UiPatch) {
+fn mount_and_publish_nakagin_world(surface: &str,cx:&mut semio_framework_job::StepContext<'_>) -> (patches::PatchTracker, ui_contract::UiPatch, semio_ui_runtime::SurfaceReconcilePublishedPatch) {
     let node = semio_plugin_window_transient::scene_surface("puzzle3d-main-perspective", semio_ui_contract::SurfaceKind::World3d, &nakagin_scale_world_scene(), "3D view", None).expect("nakagin world surface");
     let tree = semio_plugin_window_transient::built_to_component_tree(node);
     let tracker = patches::PatchTracker::new();
@@ -196,10 +196,7 @@ fn mount_and_publish_nakagin_world(surface: &str,cx:&mut semio_framework_job::St
     ready.publish_into(&mut payload, &mut published, semio_ui_runtime::SurfaceReconcileReadyPatch::required_publish_bytes()).expect("publication grant");
     let patch = payload.source_mut().expect("payload").take().expect("published patch");
     while !ready.close_step_with_grant(PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT).expect("ready close").complete {}
-    if let Some(mut published) = published {
-        while !published.close_step_with_grant(PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT).expect("published close").complete {}
-    }
-    (tracker, patch)
+    (tracker, patch, published.expect("published authority"))
 }
 
 /// ⏱️ Wave W-B2 (ticket 26/09/02): a Nakagin `interactionSelect` turn's world-3d surface must retire
@@ -213,7 +210,8 @@ fn a_nakagin_scale_world_turn_retires_every_ladder_within_a_handful_of_reactor_t
     let result=(||{
     let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
     let instance = 3u32;
-    let (tracker, patch) = mount_and_publish_nakagin_world(&format!("{instance}:puzzle3d-main-perspective"),cx);
+    let (tracker, patch, mut published) = mount_and_publish_nakagin_world(&format!("{instance}:puzzle3d-main-perspective"),cx);
+    while !published.close_step_with_grant(PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT).expect("published close").complete {}
     let mut world = ui_contract::UiPendingPatch::default();
     *world.source_mut().expect("writable payload") = Some(patch);
     let key = instance_lifetime::NativeCloseKey::fixture(instance, 1);
@@ -248,8 +246,8 @@ fn a_nakagin_scale_world_turn_retires_every_ladder_within_a_handful_of_reactor_t
     let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original patch fixture caller paid source close");result
 }
 
-/// 🕹️ Wave B48 LAW: a surface whose publication the host has retired must become RE-RESERVABLE, so the
-/// next dirty render of it actually renders.
+/// 🕹️ Wave B48 LAW: a retired publication remains blocked until its exact host ACK, then the surface
+/// becomes re-reservable so the next dirty render actually renders.
 ///
 /// 🧾️ `PatchTracker::reserve_mounted` refuses a slot that still holds an output, a producer or a job, or
 /// whose reconciler is checked out, and the turn then only `defer`s that render
@@ -271,10 +269,29 @@ fn a_retired_surface_publication_leaves_its_slot_reservable_for_the_next_dirty_r
     let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
     let instance = 11u32;
     let surface = format!("{instance}:puzzle3d-main-perspective");
-    let (tracker, patch) = mount_and_publish_nakagin_world(&surface,cx);
+    let (tracker, patch, published) = mount_and_publish_nakagin_world(&surface,cx);
+    let revision = patch.revision.0;
+    assert_eq!(published.generation(), 1, "the receipt belongs to this mounted generation");
     let (_turns, _units) = retirement_turns(patch, PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT, PATCH_CLOSE_UNITS_PER_TURN);
     let key = instance_lifetime::NativeCloseKey::fixture(instance, 1);
     let id = ui_contract::SurfaceId::try_from(surface.clone()).expect("fixture surface id");
+    let mut steps = 0usize;
+    loop {
+        assert!(tracker.reserve_mounted(id.clone(), key).is_err(), "the host has not acknowledged the published revision");
+        if tracker.debug_state().contains("slot-unacknowledged") { break; }
+        assert!(steps < 65_536, "publication did not reach its ACK frontier: {}", tracker.debug_state());
+        steps += 1;
+        tracker.drive_one(cx).expect("original patch fixture semantic step");
+        tracker.close_step(cx).expect("original patch fixture close step");
+        let _ = semio_ui_runtime::close_surface_reconcile_handback_one();
+    }
+    let mut published = Some(published);
+    let mut acknowledgement = None;
+    assert!(semio_ui_runtime::SurfaceReconcilePublishedPatch::acknowledge_into(&mut published, &mut acknowledgement, &surface, revision, semio_ui_runtime::SurfaceReconcilePublishedPatch::required_acknowledge_bytes()).expect("exact host receipt"));
+    assert!(tracker.mark_published_ack(acknowledgement.as_ref().expect("retained acknowledgement")).expect("matching mounted receipt"));
+    let mut acknowledgement = acknowledgement.take().unwrap();
+    while !acknowledgement.close_step_with_grant(PATCH_RETIREMENT_ITEMS_PER_UNIT, PATCH_RETIREMENT_BYTES_PER_UNIT).expect("acknowledgement close").complete {}
+    assert!(acknowledgement.terminal_is_empty());
     let mut steps = 0usize;
     let grant = loop {
         match tracker.reserve_mounted(id.clone(), key) {

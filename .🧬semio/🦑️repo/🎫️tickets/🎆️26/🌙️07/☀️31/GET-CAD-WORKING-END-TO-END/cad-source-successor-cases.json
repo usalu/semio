@@ -1,0 +1,68 @@
+[
+  {
+    "name": "changed",
+    "old": "a",
+    "live": "b",
+    "expected_snapshot": "s",
+    "actual_snapshot": "s",
+    "expected_digest": "d",
+    "actual_digest": "d",
+    "active": 0,
+    "accepted": true
+  },
+  {
+    "name": "unchanged",
+    "old": "a",
+    "live": "a",
+    "expected_snapshot": "s",
+    "actual_snapshot": "s",
+    "expected_digest": "d",
+    "actual_digest": "d",
+    "active": 0,
+    "accepted": false
+  },
+  {
+    "name": "wrong-snapshot",
+    "old": "a",
+    "live": "b",
+    "expected_snapshot": "s",
+    "actual_snapshot": "x",
+    "expected_digest": "d",
+    "actual_digest": "d",
+    "active": 0,
+    "accepted": false
+  },
+  {
+    "name": "wrong-artifact",
+    "old": "a",
+    "live": "b",
+    "expected_snapshot": "s",
+    "actual_snapshot": "s",
+    "expected_digest": "d",
+    "actual_digest": "x",
+    "active": 0,
+    "accepted": false
+  },
+  {
+    "name": "owner-live",
+    "old": "a",
+    "live": "b",
+    "expected_snapshot": "s",
+    "actual_snapshot": "s",
+    "expected_digest": "d",
+    "actual_digest": "d",
+    "active": 1,
+    "accepted": false
+  },
+  {
+    "name": "digest-verified-at-terminal",
+    "old": "a",
+    "live": "b",
+    "expected_snapshot": "s",
+    "actual_snapshot": "s",
+    "expected_digest": null,
+    "actual_digest": "d",
+    "active": 0,
+    "accepted": true
+  }
+]

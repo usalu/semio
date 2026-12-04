@@ -1,7 +1,7 @@
 //! 🖨️ Literal Raster relational domains, native controls and actual declaration I/O.
 #[path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/🦀️.rs"]
 mod original_owners;
-use semio_s_artifact_raster_raster_model::{RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterTransform};
+use semio_s_artifact_raster_raster_model::{RasterLayerMask, RasterLayerNode, RasterOwnedMap, RasterTransform, RASTER_DOCUMENT_SCHEMA};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot as _;
 use pack::snapshot::ArtifactSqliteSnapshot as _;

@@ -13,6 +13,7 @@ import upgradeFixture from "../🔼️upgrade/🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import waiting from "./🧫️fixtures/⏳️waiting.json";
 import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=readHostCapacityPolicyV1(decisionFixture.policy),fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16b-"));roots.push(root);return root;};
@@ -35,7 +36,7 @@ test("What a waiting request stands behind equals the independent Python model o
 test("A request waiting at the door names the runs of ours that hold the memory it needs, in English and German",async()=>{
  for(const [language,expected] of [["en_US.UTF-8","; behind @semio-tech/print-rs:test (running, 8 job(s), 3649 MB), @teaching/architecture-course:build (running, 8 job(s), 2861 MB)"],["de_DE.UTF-8","; hinter @semio-tech/print-rs:test (läuft, 8 Job(s), 3649 MB), @teaching/architecture-course:build (läuft, 8 Job(s), 2861 MB)"]] as const){
   const directory=fresh(),now=Date.now(),boot=hostBootAtV1(directory,now);mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"queue"),{recursive:true});
-  for(const grant of [running("courseaaaa000001","@teaching/architecture-course:build",2861,process.pid,boot,now),running("printaaaaa000001","@semio-tech/print-rs:test",3649,process.pid,boot,now)]){writeFileSync(join(directory,"grants",grant.id+".format"),'{"format":2}');writeFileSync(join(directory,"grants",grant.id+".json"),JSON.stringify(grant));}
+  for(const grant of [running("courseaaaa000001","@teaching/architecture-course:build",2861,process.pid,boot,now),running("printaaaaa000001","@semio-tech/print-rs:test",3649,process.pid,boot,now)]){writeFileSync(join(directory,"grants",grant.id+".format"),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",grant.id+".json"),JSON.stringify(grant));}
   const abort=new AbortController(),lines:string[]=[],request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",label:"@semio-tech/repo-dashboard-rs:build",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:3684,perJobMegabytes:0,cpuPerJob:1};
   const waited=withHostCapacityV1({directory,policy:fast,request,control:control(abort.signal),environment:{LANG:language},write:line=>{lines.push(line);abort.abort();},sample:async()=>({host:machine(9000),swappedOutMegabytes:0})},async()=>"admitted").catch(()=>"cancelled");
   expect(await waited).toBe("cancelled");

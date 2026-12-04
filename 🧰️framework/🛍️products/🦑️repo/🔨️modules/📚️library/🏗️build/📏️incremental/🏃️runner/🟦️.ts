@@ -1,3 +1,4 @@
+import {bootstrapRepoCommandV1,publicRepoCommandV1,type RepoExecutableV1} from "../../🚪️door/🚀️launch/🟦️.ts";
 import {constants} from "node:fs";
 import {copyFile,lstat,mkdir,readFile,readlink,readdir,realpath,rm,rmdir,symlink,writeFile} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
@@ -65,13 +66,19 @@ export async function incrementalRunV1(set:IncrementalScenarioSetV1,scenarios:re
 /** 🧹️ Builds the environment of a child CLI: the parent's environment without any inherited invocation, capability, build or Nx state, plus Bun's transpiler cache switched off (it is keyed by file content and keeps the absolute import paths of the first location it saw, so a disposable copy would load the live checkout) and the explicit additions. */
 export function incrementalChildEnvironmentV1(parent:Readonly<Record<string,string|undefined>>,extra:Readonly<Record<string,string>>):Record<string,string>{
  const kept:Record<string,string>={};
- for(const[key,value]of Object.entries(parent))if(value!==undefined&&(key==="SEMIO_LANGUAGE"||!/^(SEMIO_|NX_)/u.test(key)))kept[key]=value;
+ for(const[key,value]of Object.entries(parent))if(value!==undefined&&(key==="SEMIO_LANGUAGE"||key==="SEMIO_REPO_BINARY"||!/^(SEMIO_|NX_)/u.test(key)))kept[key]=value;
  return {...kept,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",...extra};
 }
 
-/** 🧭️ The command line of one `repo` invocation inside the disposable root: its own copy of the build CLI, never the live one. */
-export function incrementalCliArgumentsV1(executable:string,root:string,script:string,tool:IncrementalToolV1,args:readonly string[]):{command:string;args:string[]}{
- return {command:executable,args:[join(root,script),"repo",`--tool=${tool}`,...args]};
+/** 🧭️ Selects the public repo executable for one checkout and preserves each command argument. */
+export function incrementalCliArgumentsV1(root:string,tool:IncrementalToolV1|"neutral",args:readonly string[],environment:Readonly<Record<string,string|undefined>>,executable?:RepoExecutableV1):{command:string;args:string[];environment:Readonly<Record<string,string>>}{
+ const selected=tool==="neutral"?args:[`--tool=${tool}`,...args];
+ if(args[0]==="run"||args[0]==="graph"){
+  const [command,words,bound]=bootstrapRepoCommandV1(root,selected,{},executable??[environment.SEMIO_REPO_BINARY||"repo"]);
+  return {command,args:words,environment:bound};
+ }
+ const [command,words]=publicRepoCommandV1(root,selected,environment,executable);
+ return {command,args:words,environment:{}};
 }
 
 /** 🚧️ Refuses a disposable root that is, contains or lies inside the live checkout, so no edit can ever reach the live tree. */
@@ -227,8 +234,7 @@ export function incrementalPlanTasksV1(output:string):{ids:string[];dependencies
 export type IncrementalHostV1=Readonly<{
  live:string;
  root:string;
- script:string;
- executable:string;
+ repoExecutable?:RepoExecutableV1;
  scratch:string;
  signal:AbortSignal;
  environment:Readonly<Record<string,string|undefined>>;
@@ -244,7 +250,7 @@ export type IncrementalHostV1=Readonly<{
 /** 🏭️ The real ports: reads and writes inside the disposable root, slices from the CLI's own graph and plan, executions through the disposable root's own CLI observed through Bazel's compact execution log or Nx's run record. */
 export function incrementalCliPortsV1(host:IncrementalHostV1):IncrementalPortsV1{
  let sequence=0,graph:unknown,graphPath:string|undefined;
- const cli=(tool:IncrementalToolV1,args:readonly string[],extra:Readonly<Record<string,string>>={})=>{const command=incrementalCliArgumentsV1(host.executable,host.root,host.script,tool,args);return host.run(command.command,command.args,host.root,incrementalChildEnvironmentV1(host.environment,extra),host.signal);};
+ const cli=(tool:IncrementalToolV1,args:readonly string[],extra:Readonly<Record<string,string>>={})=>{const command=incrementalCliArgumentsV1(host.root,tool,args,host.environment,host.repoExecutable);return host.run(command.command,command.args,host.root,{...incrementalChildEnvironmentV1(host.environment,extra),...command.environment},host.signal);};
  const lastLine=(output:string)=>output.trim().split("\n").at(-1)!.trim();
  return Object.freeze({
   read:async path=>readFile(incrementalInsideV1(host.root,path),"utf8"),

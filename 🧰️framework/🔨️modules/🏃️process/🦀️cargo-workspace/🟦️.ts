@@ -25,7 +25,7 @@ export interface CargoWorkspaceProviderV1 {
 }
 
 /** 🔐️ Names the Cargo invocation whose workspace lockfile must be current and the caller authority that runs the refresh. */
-export type CargoLockEnsureRequestV1 = Readonly<{ workspaceRoot: string; cwd: string; program: string; prefix: readonly string[]; args: readonly string[]; environment: Readonly<Record<string, string | undefined>>; control: ResourceLeaseControl; force: boolean }>;
+export type CargoLockEnsureRequestV1 = Readonly<{ workspaceRoot: string; cwd: string; program: string; prefix: readonly string[]; args: readonly string[]; environment: Readonly<Record<string, string | undefined>>; control: ResourceLeaseControl; force: boolean; lockCustody?: Readonly<{leaseDirectory:string;receiptWorkspace:string;immutable:boolean}> }>;
 
 /** 🧷️ Names the port and the exact functions its implementation must expose. */
 export const CARGO_WORKSPACE_PROVIDER_V1 = defineScriptProviderV1<CargoWorkspaceProviderV1>("cargo-workspace", ["observeSource", "observeInput", "observeOutput", "completeObservation", "prepareCapabilityLinks", "runCapabilityContributionChecks", "repositoryPackages", "workspaceForManifest", "prepareInvocation"]);

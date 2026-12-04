@@ -1,0 +1,7 @@
+# Native Receiving Producer Unwind
+
+The cached native `shared_pending_close_reuses_actual_source_retirement_loan` binary reproduced the intentional acknowledgement panic followed by an unexpected pending acknowledgement. `NativeReceivingEffect::drive_original_producer_dyn` temporarily removed the `OriginalEffectAction` from its relay before invoking the producer and returned it only after normal callback completion. An unwind discarded the action while the authority still recorded it as active; the next invocation could not resume that recorded reply.
+
+A scoped `ProducerRelayGuard` now restores the same action into its resident relay on normal return, error or unwind. It also restores a moved reply if finishing the action does not complete. `settled_receipt_step` exposes the exact successful raw child step only while `settled_receipt_binding` is valid; a failed child has no successful step. The native original-loan fixture now checks pending frame, producer authority and output custody immediately after its intentional unwind, and checks the raw step while a refused receipt remains resident.
+
+`audit-native-producer-relay.py` compiles the actual extracted relay guard and transfer block with shaped actions. It passed callback-unwind and moved-reply-unwind recovery, identity and reply preservation, transfer-block compilation, and the binding/child-result selector cases. Scoped `repo limits` reported no over-limit units. The cached failing native binary predates this patch; no native rebuild or real native regression rerun was performed.

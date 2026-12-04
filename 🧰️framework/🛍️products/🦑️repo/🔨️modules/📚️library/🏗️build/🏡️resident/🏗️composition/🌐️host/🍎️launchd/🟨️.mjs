@@ -1,13 +1,20 @@
 /** 🍎️ Starts the resident service as a launchd job on macOS: the process launchd starts stays the responsible binary after it replaces itself with the runtime, so a service whose checkout lies below Documents, Desktop or Downloads is started with the launcher `repo` as its program and runs with the one consent of the machine, whichever app or shell asked for it. The job is loaded without RunAtLoad and started by a demand start (`kickstart`), because launchd defers non-demand spawns (`pended nondemand spawn = speculative|inefficient`) on a busy or penalised machine; a job that launchd does not run within a short bound is removed and the caller spawns the service directly. */
 import {createHash} from "node:crypto";
-import {chmodSync,closeSync,mkdirSync,openSync,readdirSync,rmSync,statSync,writeSync} from "node:fs";
+import {chmodSync,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,rmSync,statSync,writeSync} from "node:fs";
 import {homedir} from "node:os";
-import {join} from "node:path";
+import {basename,dirname,isAbsolute,join} from "node:path";
 import {recordStopRequestV1} from "../../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts";
 import {accessDirectoryV1,consentIdentityV1,launcherConsentedV1,launcherDigestV1,launcherStateV1,protectedFolderOfV1,writeAccessReceiptV1} from "../../../🔐️consent/🟨️.mjs";
 
 /** 🏷️ The prefix of every label of a service job. */
 export const SERVICE_LABEL_PREFIX_V1="tech.semio.repo.service.";
+
+/** 🪵️ Names only a launchd output file independently proved by the inherited diagnostic descriptor. */
+export function verifiedLaunchdHostLogV1(runtime,environment,platform=process.platform,ports={stat:lstatSync,fstat:fstatSync}){
+ const path=environment.SEMIO_SERVICE_LOG_PATH;
+ if(platform!=="darwin"||environment.SEMIO_SERVICE_ROUTE!=="launchd"||typeof path!=="string"||!isAbsolute(path)||dirname(path)!==runtime.directory||!/^host-[a-f0-9]{12}\.log$/u.test(basename(path)))return runtime.log;
+ try{const named=ports.stat(path,{bigint:true});if(named.isFile())for(const fd of [4,2])try{const inherited=ports.fstat(fd,{bigint:true});if(inherited.isFile()&&named.dev===inherited.dev&&named.ino===inherited.ino)return path;}catch{}}catch{}return runtime.log;
+}
 
 const escapeXml=text=>String(text).replace(/&/gu,"&amp;").replace(/</gu,"&lt;").replace(/>/gu,"&gt;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu,"");
 const string=value=>"<string>"+escapeXml(value)+"</string>";

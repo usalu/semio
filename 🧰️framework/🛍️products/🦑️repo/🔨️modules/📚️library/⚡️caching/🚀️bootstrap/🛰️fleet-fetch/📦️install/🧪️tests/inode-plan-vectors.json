@@ -1,0 +1,1 @@
+[{"paths":["node_modules/a/x.js","node_modules/a/y.js","node_modules/.bin/a"],"bound":6,"free":20005,"refused":true},{"paths":["w/0/node_modules/a","w/0/node_modules/a","w/1/node_modules"],"bound":6,"free":20006,"refused":false},{"paths":[],"bound":0,"free":null,"refused":false}]

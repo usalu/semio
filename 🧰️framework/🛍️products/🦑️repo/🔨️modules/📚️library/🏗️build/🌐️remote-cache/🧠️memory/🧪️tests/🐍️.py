@@ -1,4 +1,4 @@
-"""🧠️ Independent model of the memory bounds and of the governor: soft = max(floor, host * soft%), hard = min(ceiling, max(host * hard%, soft)), soft = min(soft, hard), buffer = max(floor, host * buffer%); the governor judges every heap sample: above hard is level 2, above soft level 1, a level held until the heap is at most relax% of its bound; at level 1 it collects (async) every `reclaimEverySamples` samples, at level 2 it collects (full) every `reclaimEverySamples` and sheds every `shedEverySamples` samples, entering a level acts at once. Reads {"policy", "bounds", "governors"} from stdin and writes {"bounds", "governors"}.
+"""🧠️ Independent model of the memory bounds and of the governor: soft = max(floor, host * soft%), hard = min(ceiling, max(host * hard%, soft)), soft = min(soft, hard), buffer = max(floor, host * buffer%), index = soft * index%; the governor judges every heap sample: above hard is level 2, above soft level 1, a level held until the heap is at most relax% of its bound; at level 1 it collects (async) every `reclaimEverySamples` samples, at level 2 it collects (full) every `reclaimEverySamples` and sheds every `shedEverySamples` samples, entering a level acts at once. Reads {"policy", "bounds", "governors"} from stdin and writes {"bounds", "governors"}.
 Der unabhängige Rechner der Speichergrenzen und des Reglers."""
 import json
 import sys
@@ -7,7 +7,8 @@ import sys
 def bounds(policy, host):
     wanted = max(policy["softFloorBytes"], host * policy["softPercentOfHost"] // 100)
     hard = min(policy["hardCeilingBytes"], max(host * policy["hardPercentOfHost"] // 100, wanted))
-    return {"softBytes": min(wanted, hard), "hardBytes": hard, "bufferBytes": max(policy["bufferFloorBytes"], host * policy["bufferPercentOfHost"] // 100)}
+    soft = min(wanted, hard)
+    return {"softBytes": soft, "hardBytes": hard, "bufferBytes": max(policy["bufferFloorBytes"], host * policy["bufferPercentOfHost"] // 100), "indexBytes": soft * policy["indexPercentOfSoft"] // 100}
 
 
 def governor(policy, case):

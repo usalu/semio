@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/schema/repo/remote-cache/pin-budget.json",
   "title": "One budget of the cache server's store and the host store: what the server pins is bounded by the bound of its entries",
-  "description": "The server pins the blobs of its live entries in the host store. Every source of a pin (blobs put and not yet pinned, graph entries, live entries, superseded graph blobs, blobs adopted from a predecessor) is counted against ONE ceiling, the blob bound of the entries, in the order of `order`; a blob that does not fit is not pinned and is handed back to the host store; a blob the host store does not hold is pinned only while it is fresh. The bound itself leaves the pins of the server out of what the store holds for others, so the server's own pins never lower the budget they are counted against; the headroom is the larger of its percentage and the transient bytes of the census (young, unreferenced and expired objects, the uploads in flight that no pin holds yet), so uploads beyond the percentage shrink the pins instead of filling the store to a 507. / Ein Budget für den Speicher des Cache-Servers und den Host-Speicher: was der Server festhält, ist durch die Grenze seiner Einträge beschränkt; der freie Raum ist der größere Wert aus seinem Prozentsatz und den flüchtigen Bytes der Zählung (junge, unreferenzierte und abgelaufene Objekte, also laufende Uploads, die noch kein Pin hält), sodass Uploads über den Prozentsatz hinaus die Pins des Servers verkleinern, statt den Speicher bis zu einem 507 zu füllen.",
+  "description": "The server pins the blobs of its live entries in the host store. Every source of a pin (blobs put and not yet pinned, graph entries, live entries, superseded graph blobs, blobs adopted from a predecessor) is counted against ONE ceiling, the blob bound of the entries, in the order of `order`; a blob that does not fit is not pinned and is handed back to the host store; a blob the host store does not hold is pinned only while it is fresh. The bound itself leaves the pins of the server out of what the store holds for others, so the server's own pins never lower the budget they are counted against; the headroom is the larger of its percentage and the transient bytes of the census (young, unreferenced and expired objects, the uploads in flight that no pin holds yet), so uploads beyond the percentage shrink the pins instead of filling the store to a 507; under pressure (the bytes the store holds above its cap in force or lacks to its hard reserve) the floor no longer holds and the pins shed the deficit. / Ein Budget für den Speicher des Cache-Servers und den Host-Speicher: was der Server festhält, ist durch die Grenze seiner Einträge beschränkt; der freie Raum ist der größere Wert aus seinem Prozentsatz und den flüchtigen Bytes der Zählung (junge, unreferenzierte und abgelaufene Objekte, also laufende Uploads, die noch kein Pin hält), sodass Uploads über den Prozentsatz hinaus die Pins des Servers verkleinern, statt den Speicher bis zu einem 507 zu füllen; unter Druck (die Bytes über der geltenden Obergrenze oder unter der harten Reserve) gilt die Untergrenze nicht mehr und die Pins geben den Fehlbetrag ab.",
   "definitions": {
     "Policy": {
       "const": {
@@ -31,7 +31,8 @@
         "sharePercent": {"type": "integer", "minimum": 0, "maximum": 100},
         "needBytes": {"type": "integer", "minimum": 0},
         "room": {"type": "object"},
-        "census": {"type": "object"}
+        "census": {"type": "object"},
+        "pressureBytes": {"type": "integer", "minimum": 0}
       }
     }
   }

@@ -1,0 +1,4 @@
+{
+  "xml_text": "SUM(<![CDATA[Sheet!$A$1]]>,2)",
+  "expected": "SUM(Sheet!$A$1,2)"
+}

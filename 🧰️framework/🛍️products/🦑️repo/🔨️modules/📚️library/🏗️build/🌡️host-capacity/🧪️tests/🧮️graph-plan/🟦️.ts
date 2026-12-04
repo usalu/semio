@@ -11,6 +11,7 @@ import {createSlicePoolV1} from "../../../🏡️resident/🏗️composition/�
 import custody from "./🧫️fixtures/🔣️custody.json" with {type:"json"};
 import retainedGrant from "./🧫️fixtures/🔣️retained-grant.json" with {type:"json"};
 import oneGrant from "./🧫️fixtures/🔣️one-grant.json" with {type:"json"};
+import retry from "../../../🏡️resident/🧪️tests/🪫️reservation-shrink/📈️retry.json" with {type:"json"};
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"plan-capacity-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -118,6 +119,7 @@ test("a running cancelled slice keeps a conflicting native booking waiting until
  const fits=db.query("select ?1 + ?2 <= ?3 as possible").get(custody.planMegabytes,custody.competingMegabytes,custody.hostMegabytes) as {possible:number};
  const pool=createSlicePoolV1({
   workerUrl:new URL("file:///unused.mjs"),maximum:1,hostMegabytes:custody.hostMegabytes,unlearnedMegabytes:custody.planMegabytes,reaper:inertReaper,
+  wardenHold:()=>undefined,
   reserve:({megabytes,minimumMegabytes,signal}:Parameters<typeof reserveGraphPlanCapacityV1>[0])=>reserveGraphPlanCapacityV1({megabytes,minimumMegabytes,signal,environment,directory,policy:fast,write:()=>undefined,sample}),
   createWorker:()=>{queueMicrotask(()=>started.resolve());return{pid:process.pid,on:()=>undefined,terminate:async()=>{terminating.resolve();await reaped.promise;return 0;}};},
  });
@@ -179,12 +181,13 @@ test("a synchronous slice worker startup failure releases the untransferred allo
 },60000);
 
 test("the actual graph reservation gate reports fair queue ordering even when a plan fits",async()=>{
- const directory=fresh(),messages:string[]=[],views:HostCapacityWaitV1[]=[],begin=new AbortController(),tail=new AbortController(),environment={LANG:"en_US.UTF-8"};
+ const directory=fresh(),messages:string[]=[],frontViews:HostCapacityWaitV1[]=[],views:HostCapacityWaitV1[]=[],begin=new AbortController(),tail=new AbortController(),environment={LANG:"en_US.UTF-8"};
  const policy=readHostCapacityPolicyV1({...fast,wait:{...fast.wait,bypassMilliseconds:40}});
  const held=await reserveGraphPlanCapacityV1({megabytes:12000,environment,directory,policy,write:()=>undefined,sample});
- const front=reserveGraphPlanCapacityV1({megabytes:20000,environment,directory,policy,write:line=>messages.push(line),sample,signal:begin.signal}).then(grant=>{grant.release();},error=>error);
+ const front=reserveGraphPlanCapacityV1({megabytes:20000,environment,directory,policy,write:line=>messages.push(line),sample,signal:begin.signal,onWait:view=>frontViews.push(view)}).then(grant=>{grant.release();},error=>error);
  try{
-  expect(await until(()=>messages.filter(line=>line.includes("not enough free memory")).length>=4)).toBe(true);
+  expect(await until(()=>frontViews.filter(view=>view.reason==="memory").length>=4)).toBe(true);
+  expect(messages.some(line=>line.includes("not enough free memory"))).toBe(true);
   const last=reserveGraphPlanCapacityV1({megabytes:3000,minimumMegabytes:2048,environment,directory,policy,write:()=>undefined,sample,signal:tail.signal,onWait:view=>views.push(view)}).then(grant=>{grant.release();},error=>error);
   try{
    expect(await until(()=>views.length>0)).toBe(true);
@@ -241,6 +244,23 @@ test("on a 16 GB machine the graph is computed with a grant of at least its mini
  const refused=await reserveGraphPlanCapacityV1({megabytes:7168,minimumMegabytes:minimum,environment:{LANG:"en_US.UTF-8"},directory:fresh(),policy:fast,write:()=>undefined,sample:async()=>({host:host({totalMegabytes:3072,availableMegabytes:3000}),swappedOutMegabytes:0})}).then(()=>"",error=>(error as Error).message);
  expect(refused,"a machine that can never give the minimum is refused at once, naming the numbers").toContain("3072");
 },60000);
+
+test("the graph capacity gate accepts a partial fitting retry and queues below its measured floor",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8"},controller=new AbortController(),waiting=deferred<HostCapacityWaitV1>();
+ let spare=retry.minimumMegabytes-1,started=false;
+ const pending=reserveGraphPlanCapacityV1({megabytes:retry.initialMegabytes,minimumMegabytes:retry.minimumMegabytes,floorMegabytes:retry.minimumMegabytes,environment,directory,policy:fast,write:()=>undefined,signal:controller.signal,onWait:waiting.resolve,sample:async()=>({host:host({totalMegabytes:16384,availableMegabytes:2048+spare}),swappedOutMegabytes:0})}).then(grant=>{started=true;return grant;});
+ try{
+  expect(await Promise.race([waiting.promise,pending.then(()=>null)])).toMatchObject({minimumMegabytes:retry.minimumMegabytes});
+  expect(started).toBe(false);
+  spare=retry.fittingMegabytes;
+  const grant=await pending;
+  expect(grant.megabytes).toBe(retry.fittingMegabytes);
+ }finally{
+  controller.abort();
+  await pending.then(grant=>grant.release(),()=>undefined);
+  expect(await until(()=>grants(directory).length===0)).toBe(true);
+ }
+},15000);
 
 test("a plan that outgrows its grant again and again books every growth into the one grant of its process: one grant row, the reservation is the sum, and release frees all of it",async()=>{
  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},fixture=oneGrant,rows=()=>grants(directory).map(name=>JSON.parse(readFileSync(join(directory,"grants",name),"utf8")) as {operation:string;reservedMegabytes:number});

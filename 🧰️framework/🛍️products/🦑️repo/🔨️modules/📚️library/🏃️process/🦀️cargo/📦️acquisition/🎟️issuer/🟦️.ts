@@ -7,7 +7,7 @@ import {declaredStoreReceiptV1,issueStoreReceiptV1,settleStoreReceiptV1} from ".
 import {withRepositoryCargoArtifactPlanV1} from "../../../../⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts";
 import {awaitCompilerProductLaneV1,productLaneReporterV1,withRetainedRepositoryCompilerStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {withRepositoryPublishedCargoExecutableV1} from "../../../../⚡️caching/📦️artifacts/🏗️native-build/📥️published/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {repositoryCargoNetworkV1} from "../../📥️dependencies/🟦️.ts";
 import {verifyCapturedCargoArtifactsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,checkScriptInvocation,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -26,7 +26,7 @@ async function waitForHandoffV1(ready:Promise<void>,control:ResourceLeaseControl
 export async function withRepositoryDeclaredCargoArtifactV1<T>(workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:Artifact,control:ResourceLeaseControl,args:readonly string[])=>Promise<T>):Promise<T>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkScriptInvocation(invocation);
  const root=resolve(workspace),authority=readNativeCallerAuthorityV1(invocation.capabilities);
- if(authority.role!=="build-orchestration"||resolve(authority.repositoryRoot)!==root)throw Error("Original declared Cargo acquisition caller required");
+ if(authority.role!=="build-orchestration"||!sameCallerCheckoutV1(authority.original,root))throw Error("Original declared Cargo acquisition caller required");
  const selection=field(authority.original,"selection");if(!Array.isArray(selection)||selection.some(value=>typeof value!=="string")||selection[0]!=="repo")throw Error("Original declared Cargo acquisition selection required");
  const caller=readOwnedBuildInvocationV1(root,invocation,selection.slice(1)),resolved=resolveBuildInvocationV1(root,caller.selection.slice(1),{...process.env,SEMIO_BUILD_MODE:caller.buildMode}),boundary=resolved.args.indexOf("--"),head=resolved.args.slice(0,boundary<0?undefined:boundary);
  if(head.length!==6||head[0]!=="cargo"||head[1]!=="acquire"||head[2]!=="--project"||head[4]!=="--target")throw Error("Closed declared Cargo acquisition arguments required");
@@ -43,12 +43,12 @@ export async function withRepositoryDeclaredCargoArtifactV1<T>(workspace:string,
    await awaitCompilerProductLaneV1(root,request.configuration,control,{manifest,command:"build",producer:"artifact",arguments:["--package",declaration.package,"--bin",declaration.binary]},{signal:control.signal,report:productLaneReporterV1(environment)});
    return await withRetainedRepositoryCompilerStoreV1(root,request.configuration,control,environment,async retained=>{
     const name=declaration.binary+(process.platform==="win32"?".exe":""),args=["--package",declaration.package,"--bin",declaration.binary],network=repositoryCargoNetworkV1(invocation,root);let identity:string|undefined,produced:Artifact["receipt"]|undefined;
-    await withRepositoryCargoArtifactPlanV1(manifest,args,root,{invocation,producer:"artifact",control:retained,environment,network,...(declaration.sourcesRecord===undefined?{}:{sourcesRecord:declaration.sourcesRecord}),consume:async capture=>{await verifyCapturedCargoArtifactsV1(capture);produced=await capturedCargoExecutableReceiptV1(capture,name);}},async plan=>{identity=plan.identity;await plan.produce();});
+    await withRepositoryCargoArtifactPlanV1(manifest,args,root,{invocation,producer:"artifact",control:retained,environment,network,...(declaration.sourcesRecord===undefined?{}:{sourcesRecord:declaration.sourcesRecord}),consume:async capture=>{await verifyCapturedCargoArtifactsV1(capture);produced=await capturedCargoExecutableReceiptV1(capture,name);}},"produce",async plan=>{identity=plan.identity;await plan.produce();});
     if(!identity||!produced)throw Error("Actual produced Cargo artifact identity required");
     await settleStoreReceiptV1(receiptDeclaration,issued,{succeeded:true,startedAtMs});published=true;
     const admitted=Promise.withResolvers<void>(),release=Promise.withResolvers<void>(),cancel=new AbortController();void admitted.promise.catch(()=>{});void release.promise.catch(()=>{});let reader:Promise<T>|undefined,laneSettled=false;
     try{
-     await withRepositoryCargoArtifactPlanV1(manifest,args,root,{invocation,producer:"artifact",control:retained,environment,network,...(declaration.sourcesRecord===undefined?{}:{sourcesRecord:declaration.sourcesRecord}),consume:verifyCapturedCargoArtifactsV1},async plan=>{
+     await withRepositoryCargoArtifactPlanV1(manifest,args,root,{invocation,producer:"artifact",control:retained,environment,network,...(declaration.sourcesRecord===undefined?{}:{sourcesRecord:declaration.sourcesRecord}),consume:verifyCapturedCargoArtifactsV1},"inspect",async plan=>{
       if(plan.identity!==identity)throw Error("Produced Cargo artifact Source plan changed before handoff");
       reader=withRequestedIssuedResourceControlV1(retained,0,readerControl=>withRepositoryPublishedCargoExecutableV1(manifest,name,root,request.configuration,invocation,readerControl,async(artifact,actual)=>{
        if(!produced||artifact.receipt.digest!==produced.digest||artifact.receipt.bytes!==produced.bytes||artifact.receipt.permissions!==produced.permissions||artifact.receipt.name!==produced.name)throw Error("Published Cargo artifact differs from its actual producer");

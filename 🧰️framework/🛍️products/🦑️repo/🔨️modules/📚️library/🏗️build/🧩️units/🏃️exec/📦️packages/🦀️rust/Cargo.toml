@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-library-build-unit-exec"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Executes physically admitted neutral repository unit actions"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-library-build-unit-exec"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-library-build-unit-planner = { path = "../../../📋️plan/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

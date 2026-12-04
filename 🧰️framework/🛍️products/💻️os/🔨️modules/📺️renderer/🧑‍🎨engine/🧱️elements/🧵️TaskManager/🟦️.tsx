@@ -45,6 +45,7 @@
 // #region 🔌️Adapters
 import { useEffect, useState, useSyncExternalStore, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, Table, registerUiTranslationBundles, useLabel, type IconName, type TableColumn } from "@semio-tech/ui-react";
+import type { DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
 import { type ActionDescriptor } from "@semio-tech/framework";
 import { type ActivationRegistry } from "@semio-tech/framework";
 import { type RuntimeMetricsSnapshot } from "@semio-tech/framework";
@@ -549,6 +550,7 @@ export interface TaskManagerTaskV1 {
   readonly progress: TaskManagerTaskProgressV1 | null;
   readonly suspendable: boolean;
   readonly state: "running" | "suspended" | "cancelling";
+  readonly archiveLoad?: TaskManagerArchiveLoadV1;
 }
 
 /** 🔌️ Where the window reads its live content from. Every member is a stable function the host hands in once,
@@ -604,6 +606,9 @@ export function iconRenderExportTasksV1(rows:readonly IconExportRow[],locale:str
   }));
 }
 
+/** 🆔️ The actual guest load correlated to this shell transfer. */
+export type TaskManagerArchiveLoadV1 = Pick<DocumentArchiveLoadStatus, "operation" | "state"> & { readonly instanceId: number };
+
 /** 📥️ One document archive import in flight: the file, the program it opens in, when it began and the load's own
  * state (`running` until the guest answers, `cancelling` once the person asked to stop). */
 export interface TaskManagerDocumentTransferV1 {
@@ -613,11 +618,12 @@ export interface TaskManagerDocumentTransferV1 {
   readonly startedAtMs: number;
   readonly progress: TaskManagerTaskProgressV1 | null;
   readonly cancelling: boolean;
+  readonly archiveLoad?: TaskManagerArchiveLoadV1;
 }
 
 /** 📥️ Every document import in flight as a cancellable task. */
 export function documentTransferTasksV1(transfers: readonly TaskManagerDocumentTransferV1[]): readonly TaskManagerTaskV1[] {
-  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running" }));
+  return transfers.map((transfer) => ({ id: `documentTransfer:${transfer.id}`, lane: "documentTransfer", title: transfer.file, owner: transfer.pluginId, startedAtMs: transfer.startedAtMs, steps: null, progress: transfer.progress, suspendable: false, state: transfer.cancelling ? "cancelling" : "running", ...(transfer.archiveLoad ? { archiveLoad: transfer.archiveLoad } : {}) }));
 }
 
 /** ⏯️ One live tool run of a program, as its ToolRun panel states it (`toolRunPanelTasksV1` in `🛠️ShellHelpers`). */
@@ -685,7 +691,7 @@ function TaskManagerTaskRow({ task, nowMs, controls }: { readonly task: TaskMana
   const suspended = task.state === "suspended";
   const determinate = task.progress !== null && task.progress.total !== null && task.progress.total > 0 ? Math.min(100, Math.round((task.progress.completed / task.progress.total) * 100)) : null;
   return (
-    <li data-shared-border-frame="" data-shared-border-edges="bottom" data-semio-task-manager-task={task.id} data-semio-task-manager-lane={task.lane} data-semio-task-manager-state={task.state} className="flex min-w-0 flex-col">
+    <li data-shared-border-frame="" data-shared-border-edges="bottom" data-semio-task-manager-task={task.id} data-semio-task-manager-lane={task.lane} data-semio-task-manager-state={task.state} data-semio-document-load-instance={task.archiveLoad?.instanceId} data-semio-document-load-operation={task.archiveLoad?.operation} data-semio-document-load-state={task.archiveLoad?.state} className="flex min-w-0 flex-col">
       <div className="flex min-w-0 items-baseline justify-between gap-single px-single pt-single">
         <span className="min-w-0 truncate text-xs font-medium" title={task.title}>
           {task.title}

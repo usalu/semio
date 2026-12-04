@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "same",
+      "digest": "abc",
+      "reader": "abc",
+      "accept": true
+    },
+    {
+      "id": "wrong",
+      "digest": "abc",
+      "reader": "def",
+      "accept": false
+    },
+    {
+      "id": "wrong-size",
+      "digest": "abc",
+      "reader": "abc",
+      "bytes": 6,
+      "accept": false
+    },
+    {
+      "id": "wrong-mode",
+      "digest": "abc",
+      "reader": "abc",
+      "permissions": 420,
+      "accept": false
+    }
+  ]
+}

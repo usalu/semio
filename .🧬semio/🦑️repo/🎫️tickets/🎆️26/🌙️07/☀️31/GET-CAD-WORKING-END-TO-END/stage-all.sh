@@ -13,6 +13,7 @@ BUN=$(ls -d "$HOME"/Library/Caches/semio/runtimes/bun/*/bun | head -1)
 old=$(cat "$here/🗑️generated/serve.pid" 2>/dev/null); [ -n "$old" ] && ps -p "$old" -o command= | grep -q serve-cad-native && kill "$old" && sleep 3
 if [ "${2:-}" != --already-staged ]; then sh "$here/native-provision.sh" || exit $?; fi
 log="$here/🗑️generated/serve.log"
+: > "$log" || exit $?
 CAD_ACCEPTANCE_FROZEN=1 S_OS_PORT=6020 nohup "$BUN" "$here/serve-cad-native.ts" > "$log" 2>&1 &
 server=$!
 echo "$server" > "$here/🗑️generated/serve.pid"
@@ -44,6 +45,7 @@ descriptor=0
 repo tools exec --light python -- "$here/check-staged-descriptors.py" > "$CAD_JOURNEY_OUTPUT/descriptor-parity.txt" 2>&1 || descriptor=$?
 cat "$CAD_JOURNEY_OUTPUT/descriptor-parity.txt"
 export CAD_ARCHIVE_PROBE=${CAD_ARCHIVE_PROBE:-1}
+[ "${DEBUG:-}" != pw:browser ] || export CAD_BROWSER_LIFECYCLE_TRACE=1
 child_result=0
 example_result=0
 if [ "${CAD_STAGE_CHILD_HISTORY_FIRST:-0}" = 1 ]; then

@@ -99,3 +99,6 @@ mod grant_axes_tests{
   for row in law["refused"].as_array().unwrap(){let mut grant=bank.loan(2,8);let requested=row["request"].as_u64().unwrap()as usize;match row["axis"].as_str().unwrap(){"items"=>grant.maximum_items=requested,"copyBytes"=>grant.maximum_copy_bytes=requested,"capacityBytes"=>grant.maximum_capacity_bytes=requested,"releaseBytes"=>grant.maximum_release_bytes=requested,"depth"=>grant.maximum_depth=requested,_=>unreachable!()};let attempt=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||bank.run(grant,0,|_|{calls.set(calls.get()+1);RetainedWorkPoll::Complete(RetainedWorkOutcome::<(),ValueError>{result:Ok(()),work:0})})));assert!(attempt.is_err(),"excessive original axis entered producer: {}",row["axis"]);assert_eq!(calls.get(),law["producerCalls"].as_u64().unwrap());assert_eq!(bank.wallet().remaining(),before);assert_eq!(bank.wallet().remaining_work(),law["remainingWork"].as_u64().unwrap());assert_eq!(bank.is_idle(),law["idle"].as_bool().unwrap());assert_eq!(bank.actual,None);}
  }
 }
+
+#[path="original.rs"]
+pub mod original;

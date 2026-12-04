@@ -9,8 +9,8 @@ use super::*;
 /// `drop_action` moved to the record's `bindings` (`Trigger::Drop`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TreeProps {
     #[serde(default, skip_serializing_if = "TreePresentation::is_standard")]
     #[value(default, skip_serializing_if = "TreePresentation::is_standard")]
@@ -25,8 +25,8 @@ pub struct TreeProps {
 /// 🌳️ A tree's inherited row and value-column presentation: `Compact` packs rows for measure panes, `Touch` makes every row at least 44 px tall (WCAG 2.5.5) so a finger hits it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub enum TreePresentation {
     #[default]
     Standard,
@@ -43,8 +43,8 @@ impl TreePresentation {
 /// 🪟️ Closed geometry token for one unmaterialised row in a virtual Tree window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub enum TreeWindowRowExtent {
     #[default]
     Standard,
@@ -59,8 +59,8 @@ pub enum TreeWindowRowExtent {
 /// rows as spacers so the scrollbar spans the whole document instead of the loaded window.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TreeWindow {
     pub total: u32,
     pub offset: u32,
@@ -76,8 +76,8 @@ pub const TREE_ROW_REORDER_MIME: &str = "application/x-semio-tree-row-reorder";
 /// 📑️ Props for `Component::TreeSection` — a labeled, collapsible grouping of `TreeItem` children.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TreeSectionProps {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -98,8 +98,8 @@ pub struct TreeSectionProps {
 /// 🌿️ Props for `Component::TreeItem` — a single row. `items`/`control` are gone: nested items and [Design notes](README.md#source-notes-115).
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TreeItemProps {
     pub label: Label,
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -5,9 +5,9 @@ import type {DoctorRunOptionsV1} from "../🏃️runner/🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
 /** 📝️ The closed arguments of `repo doctor`. */
-export type DoctorArgumentsV1=Readonly<{json:boolean;fix:boolean;dryRun:boolean;strict:boolean;facts:boolean;only:ReadonlySet<DoctorAreaV1>|undefined;language:string|undefined}>;
+export type DoctorArgumentsV1=Readonly<{json:boolean;fix:boolean;dryRun:boolean;strict:boolean;facts:boolean;buildRoutes?:true;only:ReadonlySet<DoctorAreaV1>|undefined;language:string|undefined}>;
 const both=(key:string,values:Readonly<Record<string,string|number>>={}):string=>doctorTextV1("en",key,values)+"\n"+doctorTextV1("de",key,values);
-const valued=new Set(["--only","--lang"]),plain=new Set(["--json","--fix","--dry-run","--strict","--facts"]);
+const valued=new Set(["--only","--lang"]),plain=new Set(["--json","--fix","--dry-run","--strict","--facts","--build-routes"]);
 
 /** 🧷️ Reads the options of `repo doctor`; every unknown or repeated option and every unknown area is refused in both languages. */
 export function doctorArgumentsV1(args:readonly string[]):DoctorArgumentsV1{
@@ -20,6 +20,10 @@ export function doctorArgumentsV1(args:readonly string[]):DoctorArgumentsV1{
   else if(plain.has(name)&&cut<0)flags.add(name);
   else throw Error(both("errorOption",{option:argument}));
  }
+ if(flags.has("--build-routes")){
+  const conflict=[...seen].find(name=>!["--build-routes","--json","--lang"].includes(name));
+  if(conflict)throw Error(both("errorOption",{option:conflict}));
+ }
  if(flags.has("--dry-run")&&!flags.has("--fix"))throw Error(both("errorDryRun"));
  let only:Set<DoctorAreaV1>|undefined;
  if(values["--only"]!==undefined){
@@ -29,7 +33,7 @@ export function doctorArgumentsV1(args:readonly string[]):DoctorArgumentsV1{
    only.add(area as DoctorAreaV1);
   }
  }
- return Object.freeze({json:flags.has("--json"),fix:flags.has("--fix"),dryRun:flags.has("--dry-run"),strict:flags.has("--strict"),facts:flags.has("--facts"),only,language:values["--lang"]});
+ return Object.freeze({json:flags.has("--json"),fix:flags.has("--fix"),dryRun:flags.has("--dry-run"),strict:flags.has("--strict"),facts:flags.has("--facts"),...(flags.has("--build-routes")?{buildRoutes:true as const}:{}),only,language:values["--lang"]});
 }
 
 /** 🎛️ What the command touches: output, environment, checkout and the ports of the probes; tests replace them. */
@@ -45,7 +49,13 @@ function progressLine(language:DoctorLanguageV1,stage:string):string|undefined{
 
 /** 🩺️ Runs `repo doctor [--json] [--fix [--dry-run]] [--only=<area>,…] [--strict] [--facts] [--lang=<en|de>]`: exit 0 when nothing blocks, 1 when an error remains (or a warning with --strict), 130 when cancelled. */
 export async function runDoctorCommandV1(args:readonly string[],context:DoctorCommandContextV1):Promise<number>{
- const parsed=doctorArgumentsV1(args),languages=resolveDoctorLanguagesV1(parsed.language,context.environment),controller=new AbortController();
+ const parsed=doctorArgumentsV1(args);
+ if(parsed.buildRoutes){
+  const {defaultBuildRoutesV1}=await import("../../⌨️command/🧭️selection/🟦️.ts");
+  context.write(JSON.stringify(defaultBuildRoutesV1()));
+  return 0;
+ }
+ const languages=resolveDoctorLanguagesV1(parsed.language,context.environment),controller=new AbortController();
  const stop=():void=>controller.abort(new DoctorCancelledV1()),outer=context.signal;
  outer?.addEventListener("abort",stop,{once:true});process.once("SIGINT",stop);process.once("SIGTERM",stop);
  const quiet=parsed.json||parsed.facts,say=context.progress??((line:string)=>process.stderr.write(line+"\n"));

@@ -9,7 +9,7 @@ fn labels() -> &'static Fem2dLabels {
 fn transform_options_group_is_tagged_for_transform_utility() {
     let group = measure(&Fem2dGumballConfig::default(), labels());
     let WindowMeasure::Group { id, active_utility_id, children, .. } = group else { panic!("group") };
-    assert_eq!(id, format!("{FEM2D_PLAY_CONTROLLER_ID}-utility-options-transform"));
+    assert_eq!(id, "fem2d-play-utility-options-transform");
     assert_eq!(active_utility_id.as_deref(), Some(UTILITY_ID));
     assert_eq!(children.len(), 4);
 }

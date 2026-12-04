@@ -50,3 +50,48 @@ test("a read that keeps progressing is asked again after every hand-over, howeve
  },spawnHostServiceV1:()=>undefined,probeConsentV1:async()=>({state:"unprotected",folder:"Documents"})}}).then(()=>undefined,(error:unknown)=>error);
  expect(idle).toBe(1+CUSTODY_POLICY_V1.maximumStalledHandovers);expect(stalled).toBeDefined();
 });
+
+
+test("a handover accepts only an answering verified successor in the same checkout and state",async()=>{
+ const {verifiedHostSuccessorV1}=await import("../../../🧭️invocation/🔄️reload/📡️successor/🟦️.ts");
+ const {default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite");
+ const rows=(await import("./📡️successor.json")).default,schema=(await import("./📡️successor-schema.json")).default,validate=new Ajv().compile(schema);expect(validate(rows)).toBe(true);
+ const db=new Database(":memory:"),query=db.query("SELECT NOT ? AND ? AND ? AND ? AS accepted");
+ const current="a".repeat(64),next="b".repeat(64),identity={root:"/checkout",state:"/state",implementation:next};
+ for(const row of rows){
+  const oracle=query.get(Number(row.blocked),Number(row.rootMatches),Number(row.stateMatches),Number(row.answers)) as {accepted:number};
+  const result=await verifiedHostSuccessorV1({current,identity,checked:async()=>({implementation:next,...row.blocked?{blocked:"damaged"}:{}}),status:async()=>row.answers?{implementation:next,identity:{...identity,root:row.rootMatches?identity.root:"/other",state:row.stateMatches?identity.state:"/other"}}:undefined});
+  expect(Boolean(oracle.accepted),row.name).toBe(row.accepted);expect(result===next,row.name).toBe(row.accepted);
+ }
+ db.close();
+});
+
+
+test("the real plan client reconnects to an asynchronously identified successor after handover",async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),{createServer}=await import("node:net");
+ const {hostEndpointsV1}=await import("../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs"),{createFrameDecoderV1,encodeFrameV1}=await import("../../📨️protocol/🟨️.mjs"),{HOST_POLICY_V1}=await import("../../📨️protocol/🎚️policy/🟨️.mjs"),{requestPlanV1}=await import("../../🚪️client/🛰️plan/🟨️.mjs");
+ const directory=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","handover-client-")),env={...process.env,XDG_RUNTIME_DIR:directory,TMPDIR:directory,LOCALAPPDATA:directory},old="a".repeat(64),next="b".repeat(64),servers:any[]=[],sockets=new Set<any>(),seen:string[]=[];
+ const controller=new AbortController();let reached!:()=>void;const arrived=new Promise<void>(resolve=>{reached=resolve;});
+ try{
+  for(const [implementation,isOld] of [[old,true],[next,false]] as const){
+   const runtime=hostEndpointsV1(implementation,env);mkdirSync(runtime.directory,{recursive:true,mode:0o700});writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
+   const server=createServer(socket=>{sockets.add(socket);socket.on("close",()=>sockets.delete(socket));const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{
+    if(frame.t==="hello")socket.write(encodeFrameV1({t:"welcome",v:1,features:["plan"],service:{pid:process.pid}}));
+    if(frame.t==="plan"){seen.push(implementation);if(isOld)socket.write(encodeFrameV1({t:"refused",id:frame.id,code:"handover",retry:"later",message:{en:"handover",de:"übergabe"}}));else{reached();controller.abort(new Error("observed successor"));}}
+   }});socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>undefined);});servers.push(server);await new Promise<void>(resolve=>server.listen(runtime.endpoint,resolve));
+  }
+  const task=requestPlanV1({root:process.cwd(),implementation:old,targets:["app:test"],agent:"fixture",language:"en",environment:env,identify:async()=>next,settled:async()=>next,signal:controller.signal}).catch(()=>undefined);
+  await Promise.race([arrived,new Promise<void>((_,reject)=>setTimeout(()=>reject(Error("successor was not reached")),10000))]);await task;
+  expect(seen).toEqual([old,next]);
+ }finally{controller.abort();for(const socket of sockets)socket.destroy();for(const server of servers)await new Promise<void>(resolve=>server.close(()=>resolve()));rmSync(directory,{recursive:true,force:true});}
+},15000);
+
+
+test("startup follows a verified sealed successor or recomputes the original live identity",async()=>{
+ const {startupHostImplementationV1}=await import("../../../🧭️invocation/🔄️reload/📡️successor/🟦️.ts");
+ const {default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),rows=(await import("./📡️startup.json")).default,schema=(await import("./📡️startup-schema.json")).default;
+ expect(new Ajv().validate(schema,rows)).toBe(true);const db=new Database(":memory:"),query=db.query("SELECT CASE WHEN ? THEN ? ELSE ? END AS result");
+ const current="a".repeat(64),live="b".repeat(64),sealed="c".repeat(64);let reads=0;
+ for(const row of rows){const oracle=query.get(Number(row.successor),sealed,live) as {result:string};const value=await startupHostImplementationV1({current,verified:async()=>row.successor?sealed:current,liveIdentity:()=>{reads++;return live;}});expect(oracle.result,row.name).toBe(row.choice==="sealed"?sealed:live);expect(value,row.name).toBe(oracle.result);}
+ expect(reads).toBe(1);db.close();
+});

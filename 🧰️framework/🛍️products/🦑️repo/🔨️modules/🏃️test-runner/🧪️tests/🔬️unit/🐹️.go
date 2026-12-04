@@ -96,22 +96,53 @@ func TestUnflattenTestName(t *testing.T) {
 
 func TestResolveTestScopes(t *testing.T) {
 
-	scopes := ResolveTestScopes(nil)
-	if len(scopes) != 1 {
+	scopes, err := ResolveTestScopes(nil)
+	if err != nil || len(scopes) != 1 {
 		t.Fatalf("resolveTestScopes(nil) len = %d, want 1", len(scopes))
 	}
 	if scopes[0].Kind != testScopeAll {
 		t.Errorf("resolveTestScopes(nil)[0].Kind = %q, want %q", scopes[0].Kind, testScopeAll)
 	}
 
-	scopes2 := ResolveTestScopes([]string{})
-	if len(scopes2) != 1 || scopes2[0].Kind != testScopeAll {
+	scopes2, err := ResolveTestScopes([]string{})
+	if err != nil || len(scopes2) != 1 || scopes2[0].Kind != testScopeAll {
 		t.Errorf("resolveTestScopes([]) should return testScopeAll scope")
 	}
 
-	scopes3 := ResolveTestScopes([]string{"notavalidid"})
-	if len(scopes3) != 1 || scopes3[0].Kind != testScopeAll {
-		t.Errorf("resolveTestScopes([invalid]) should return testScopeAll scope")
+	scopes3, err := ResolveTestScopes([]string{"notavalidid"})
+	if len(scopes3) != 0 || err == nil {
+		t.Errorf("resolveTestScopes([invalid]) should refuse an unknown selector")
+	}
+}
+
+func TestNestedFileSelectorsUseLivePaths(t *testing.T) {
+	root := t.TempDir()
+	sandbox.BindRoot(t, root)
+	const relative = "pkg/looks.go/s/d/a_test.go"
+	file := filepath.Join(root, filepath.FromSlash(relative))
+	if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("package fixture\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		tail          string
+		kind          testScopeKind
+		section, name string
+	}{
+		{"", testScopeFile, "", ""},
+		{"/s/Alpha", testScopeSection, "Alpha", ""},
+		{"/s/Outer/s/Alpha/d/🧪/testalpha", testScopeDefinition, "Alpha", "testalpha"},
+	} {
+		scope, err := resolveTestScope("repo://f/" + relative + row.tail)
+		if err != nil || scope.Kind != row.kind || scope.FilePath != relative || scope.Language != "go" || scope.Section != row.section || scope.TestName != row.name {
+			t.Fatalf("%q: scope %+v, error %v", row.tail, scope, err)
+		}
+	}
+	bundle := resolveTestScopeFromBundleSubPath("pkg", "f/looks.go/s/d/a_test.go/s/Alpha")
+	if bundle.Kind != testScopeSection || filepath.ToSlash(bundle.FilePath) != relative || bundle.Section != "Alpha" {
+		t.Fatalf("bundle scope %+v", bundle)
 	}
 }
 

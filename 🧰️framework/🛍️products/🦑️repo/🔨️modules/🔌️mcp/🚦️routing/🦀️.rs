@@ -16,14 +16,25 @@ impl Drop for HandshakeSettle<'_> {
     }
 }
 
+fn rpc_frame(id_raw: &str, member: &str, value: &J) -> String {
+    let mut frame = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"{member}\":");
+    value.write(&mut frame);
+    frame.push('}');
+    frame
+}
+
 impl Session {
     /// 📬️ Handles one framed payload and returns the frame to write back, if any.
     pub fn dispatch(&self, payload: &[u8]) -> Result<Option<String>, Error> {
-        let request = match self.decode_request(payload) {
+        self.dispatch_decoded(payload, self.decode_request(payload))
+    }
+
+    pub(super) fn dispatch_decoded(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>) -> Result<Option<String>, Error> {
+        let mut request = match decoded {
             Ok(request) => request,
             Err((id_raw, error)) => return Ok(Some(self.encode_error(&id_raw, &error))),
         };
-        let Some(id) = request.id.clone() else {
+        let Some(id) = request.id.as_ref() else {
             self.handle_notification(&request, payload)?;
             return Ok(None);
         };
@@ -42,7 +53,7 @@ impl Session {
                 return Ok(Some(response));
             }
         };
-        let outcome = self.route(&context, &request);
+        let outcome = self.route(&context, &mut request);
         self.finish(&key);
         let response = match outcome {
             Ok(result) => self.encode_result(&request.id_raw, &result),
@@ -52,7 +63,7 @@ impl Session {
         Ok(Some(response))
     }
 
-    fn route(&self, context: &Context, request: &Request) -> Result<J, RpcError> {
+    fn route(&self, context: &Context, request: &mut Request) -> Result<J, RpcError> {
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
@@ -74,6 +85,7 @@ impl Session {
             if state.phase != Phase::Connected {
                 return Err(RpcError::new(CODE_INVALID_REQUEST, "already initialized"));
             }
+            state.client_name = name.to_owned();
             state.phase = if std::mem::take(&mut state.pending_initialized) { Phase::Ready } else { Phase::Initialized };
             drop(state);
             return Ok(J::object(vec![
@@ -94,43 +106,58 @@ impl Session {
                 decode_params(&request.params).map_err(|_| RpcError::new(CODE_INVALID_PARAMS, "invalid params"))?;
                 Ok(J::Obj(Vec::new()))
             }
-            "tools/list" => self.list(&request.params, "tools", |server| server.tools.values().map(|(schema, _)| schema.json()).collect()),
-            "tools/call" => self.call_tool(context, request),
-            "resources/list" => self.list(&request.params, "resources", |server| server.resources.values().map(|(schema, _)| schema.json()).collect()),
-            "resources/templates/list" => self.list(&request.params, "resourceTemplates", |server| server.templates.values().map(ResourceTemplate::json).collect()),
+            "tools/list" => self.list(&request.params, "tools", || self.server.tools.values(), RegisteredTool::discovery_json),
+            "tools/call" => self.call_tool(context, &mut request.params),
+            "tasks/get" | "tasks/result" | "tasks/list" | "tasks/cancel" => self.route_task(context, request),
+            "resources/list" => self.list(&request.params, "resources", || self.server.resources.values(), |(schema, _)| schema.json()),
+            "resources/templates/list" => self.list(&request.params, "resourceTemplates", || self.server.templates.values(), ResourceTemplate::json),
             "resources/read" => self.read_resource(context, request),
-            "prompts/list" => self.list(&request.params, "prompts", |server| server.prompts.values().map(|(schema, _)| schema.json()).collect()),
+            "prompts/list" => self.list(&request.params, "prompts", || self.server.prompts.values(), |(schema, _)| schema.json()),
             "prompts/get" => self.get_prompt(context, request),
             _ => Err(RpcError::new(CODE_METHOD_NOT_FOUND, "method not found")),
         }
     }
 
-    fn list(&self, params: &serde_json::Value, field: &str, collect: impl Fn(&Server) -> Vec<J>) -> Result<J, RpcError> {
+    pub(super) fn list<I: ExactSizeIterator>(
+        &self, params: &serde_json::Value, field: &str, items: impl FnOnce() -> I, render: impl FnMut(I::Item) -> J,
+    ) -> Result<J, RpcError> {
         let members = decode_params(params).map_err(|_| RpcError::new(CODE_INVALID_PARAMS, "invalid list params"))?;
-        let cursor = members.get("cursor").and_then(serde_json::Value::as_str).unwrap_or_default();
+        let cursor = match members.get("cursor") {
+            None => "",
+            Some(value) => value.as_str().ok_or_else(|| RpcError::new(CODE_INVALID_PARAMS, "invalid cursor"))?,
+        };
         let offset = if cursor.is_empty() { 0 } else { cursor.parse::<usize>().map_err(|_| RpcError::new(CODE_INVALID_PARAMS, "invalid cursor"))? };
-        let items = collect(&self.server);
+        let items = items();
         let (end, next) = page(offset, items.len(), self.server.config.limits.max_page_items).ok_or_else(|| RpcError::new(CODE_INVALID_PARAMS, "invalid cursor"))?;
-        Ok(J::object(vec![(field, Some(J::Arr(items[offset..end].to_vec()))), ("nextCursor", next.map(J::Str))]))
+        Ok(J::object(vec![(field, Some(J::Arr(items.skip(offset).take(end - offset).map(render).collect()))), ("nextCursor", next.map(J::Str))]))
     }
 
-    fn call_tool(&self, context: &Context, request: &Request) -> Result<J, RpcError> {
+    fn call_tool(&self, context: &Context, params: &mut serde_json::Value) -> Result<J, RpcError> {
         let invalid = || RpcError::new(CODE_INVALID_PARAMS, "invalid tool params");
-        let members = decode_params(&request.params).map_err(|_| invalid())?;
+        let members = params.as_object_mut().ok_or_else(invalid)?;
         let name = members.get("name").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
         if name.is_empty() {
             return Err(invalid());
         }
-        let arguments = members.get("arguments").cloned().unwrap_or(serde_json::Value::Object(serde_json::Map::new()));
+        let arguments = members.remove("arguments").unwrap_or_else(|| serde_json::Value::Object(serde_json::Map::new()));
         if !arguments.is_object() {
             return Err(RpcError::new(CODE_INVALID_PARAMS, "invalid tool arguments"));
         }
-        let params = CallToolParams { name: name.clone(), arguments, progress_token: progress_token(members) };
-        let Some((_, handler)) = self.server.tools.get(&name) else {
+        let Some(tool) = self.server.tools.get(&name) else {
             return Err(RpcError::new(CODE_INVALID_PARAMS, "tool not found"));
         };
+        let params = CallToolParams { name, arguments, progress_token: progress_token(members) };
+        if let Some(task) = members.get("task").filter(|task| !task.is_null()) {
+            if !matches!(tool.schema.task_support.as_str(), "optional" | "required") {
+                return Err(RpcError::new(CODE_INVALID_PARAMS, "tool does not support task execution"));
+            }
+            return self.start_task(params, task);
+        }
+        if tool.schema.task_support == "required" {
+            return Err(RpcError::new(CODE_METHOD_NOT_FOUND, "tool requires task execution"));
+        }
         let progress = self.progress(params.progress_token.clone());
-        let result = handler(context, &params, &progress).map_err(|error| handler_rpc_error(context, &error))?;
+        let result = (tool.handler)(context, &params, &progress).map_err(|error| handler_rpc_error(context, &error))?;
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
@@ -144,11 +171,19 @@ impl Session {
         if uri.is_empty() {
             return Err(invalid());
         }
-        let Some((_, handler)) = self.server.resources.get(&uri) else {
+        let base = uri.split_once('?').map_or(uri.as_str(), |(base, _)| base);
+        let query_handler = self.server.query_resources.get(base);
+        let Some(handler) = self.server.resources.get(&uri).map(|(_, handler)| handler).or(query_handler) else {
             return Err(RpcError::new(CODE_INVALID_PARAMS, "resource not found"));
         };
         let progress = self.progress(progress_token(members));
-        let contents = handler(context, &uri, &progress).map_err(|error| handler_rpc_error(context, &error))?;
+        let contents = handler(context, &uri, &progress).map_err(|error| {
+            if query_handler.is_some() && error.code == CODE_INVALID_PARAMS && !context.is_cancelled() {
+                RpcError::new(CODE_INVALID_PARAMS, &error.message)
+            } else {
+                handler_rpc_error(context, &error)
+            }
+        })?;
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
@@ -179,7 +214,7 @@ impl Session {
     }
 
     fn progress(&self, token: Option<String>) -> Progress<'_> {
-        Progress { session: self, token }
+        Progress { session: self, token, task: None }
     }
 
     fn handle_notification(&self, request: &Request, payload: &[u8]) -> Result<(), Error> {
@@ -202,7 +237,7 @@ impl Session {
             }
             _ => {}
         }
-        self.server.log.commit(&[EventInput::new("notification.received", &self.peer, self.generation, compact(payload))])
+        self.server.log.commit_compacted(&[EventInput::new("notification.received", &self.peer, self.generation, compact(payload))])
     }
 
     pub(super) fn decode_request(&self, payload: &[u8]) -> Result<Request, (String, RpcError)> {
@@ -222,7 +257,7 @@ impl Session {
         if stream.next().is_some() {
             return Err((null(), RpcError::new(CODE_INVALID_REQUEST, "trailing data")));
         }
-        let Some(members) = document.as_object() else {
+        let serde_json::Value::Object(mut members) = document else {
             return Err((null(), RpcError::new(CODE_INVALID_REQUEST, "invalid request")));
         };
         for name in members.keys() {
@@ -243,7 +278,7 @@ impl Session {
             id,
             id_raw: id_raw.clone(),
             method: members.get("method").and_then(serde_json::Value::as_str).unwrap_or_default().to_string(),
-            params: members.get("params").cloned().unwrap_or(serde_json::Value::Object(serde_json::Map::new())),
+            params: members.remove("params").unwrap_or_else(|| serde_json::Value::Object(serde_json::Map::new())),
         };
         if request.jsonrpc != JSONRPC_VERSION || request.method.is_empty() {
             return Err((id_raw, RpcError::new(CODE_INVALID_REQUEST, "invalid request")));
@@ -252,7 +287,7 @@ impl Session {
     }
 
     fn encode_result(&self, id_raw: &str, result: &J) -> String {
-        let encoded = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"result\":{}}}", result.text());
+        let encoded = rpc_frame(id_raw, "result", result);
         let limits = self.server.config.limits;
         if encoded.len() > limits.max_payload_bytes || validate_nesting(encoded.as_bytes(), limits.max_nesting).is_err() {
             return self.encode_error(id_raw, &RpcError::new(CODE_PAYLOAD_TOO_LARGE, "response too large"));
@@ -261,12 +296,12 @@ impl Session {
     }
 
     fn encode_error(&self, id_raw: &str, error: &RpcError) -> String {
-        let encoded = format!("{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"error\":{}}}", error.json().text());
+        let encoded = rpc_frame(id_raw, "error", &error.json());
         let limits = self.server.config.limits;
         if encoded.len() <= limits.max_payload_bytes && validate_nesting(encoded.as_bytes(), limits.max_nesting).is_ok() {
             return encoded;
         }
-        format!("{{\"jsonrpc\":\"2.0\",\"id\":{id_raw},\"error\":{}}}", RpcError::new(CODE_PAYLOAD_TOO_LARGE, "response too large").json().text())
+        rpc_frame(id_raw, "error", &RpcError::new(CODE_PAYLOAD_TOO_LARGE, "response too large").json())
     }
 
     fn commit_exchange(&self, key: &str, request: &[u8], response: &str) -> Result<(), Error> {
@@ -274,15 +309,16 @@ impl Session {
         received.request_id = key.to_string();
         let mut sent = EventInput::new("response.sent", &self.peer, self.generation, compact(response.as_bytes()));
         sent.request_id = key.to_string();
-        self.server.log.commit(&[received, sent])
+        self.server.log.commit_compacted(&[received, sent])
     }
 
-    pub(super) fn reject(&self, payload: &[u8], rejection: RpcError) -> Result<String, Error> {
-        let (id_raw, key, error) = match self.decode_request(payload) {
-            Ok(request) => (request.id_raw.clone(), request.id.map(|id| id.key()).unwrap_or_default(), rejection),
-            Err((id_raw, protocol)) => (id_raw, String::new(), protocol),
+    pub(super) fn reject(&self, payload: &[u8], decoded: Result<Request, (String, RpcError)>, rejection: RpcError) -> Result<String, Error> {
+        let request = match decoded {
+            Ok(request) => request,
+            Err((id_raw, error)) => return Ok(self.encode_error(&id_raw, &error)),
         };
-        let response = self.encode_error(&id_raw, &error);
+        let key = request.id.map(|id| id.key()).unwrap_or_default();
+        let response = self.encode_error(&request.id_raw, &rejection);
         self.commit_exchange(&key, payload, &response)?;
         Ok(response)
     }
@@ -292,7 +328,7 @@ pub(super) fn progress_token(members: &serde_json::Map<String, serde_json::Value
     members.get("_meta").and_then(serde_json::Value::as_object).and_then(|meta| meta.get("progressToken")).map(|token| compact(serde_json::to_string(token).unwrap_or_default().as_bytes()))
 }
 
-fn handler_rpc_error(context: &Context, error: &HandlerError) -> RpcError {
+pub(super) fn handler_rpc_error(context: &Context, error: &HandlerError) -> RpcError {
     if context.is_cancelled() {
         return RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled");
     }
@@ -307,7 +343,7 @@ pub fn page(offset: usize, length: usize, size: usize) -> Option<(usize, Option<
     if offset > length {
         return None;
     }
-    let end = offset + size;
+    let end = offset.saturating_add(size);
     if end >= length {
         return Some((length, None));
     }

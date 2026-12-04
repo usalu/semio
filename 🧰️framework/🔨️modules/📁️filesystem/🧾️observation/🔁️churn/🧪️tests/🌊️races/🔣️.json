@@ -1,6 +1,21 @@
 {
  "startedAtMs": 1000000,
  "decide": [
+    {
+      "id": "linux-stale-handle-present-with-old-overlay-directory",
+      "facts": {"code":"ESTALE","syscall":"lstat","path":"/w/src/a.ts","platform":"linux","root":"/w","startedAtMs":1000000,"probe":"present","changeMs":900000},
+      "expected": {"disposition":"transient","reason":"identity","cause":"stale-handle"}
+    },
+    {
+      "id": "linux-stale-handle-unconfirmed",
+      "facts": {"code":"ESTALE","syscall":"lstat","path":"/w/src/a.ts","platform":"linux","root":"/w","startedAtMs":1000000,"probe":"unknown","changeMs":null},
+      "expected": {"disposition":"none","reason":null,"cause":"unchanged"}
+    },
+    {
+      "id": "linux-stale-handle-write",
+      "facts": {"code":"ESTALE","syscall":"rename","path":"/w/src/a.ts","platform":"linux","root":"/w","startedAtMs":1000000,"probe":"present","changeMs":900000},
+      "expected": {"disposition":"none","reason":null,"cause":"write"}
+    },
   {
    "id": "enoent-absent-changed",
    "facts": {

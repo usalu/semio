@@ -235,8 +235,8 @@
     "liveSourcesAfterClose": 0,
     "context": {
       "stocks": 2,
-      "firstCopyBytes": 13631488,
-      "lastCopyBytes": 4194304
+      "firstCopyBytes": 16764928,
+      "lastCopyBytes": 8192
     }
   },
   "reserve": [

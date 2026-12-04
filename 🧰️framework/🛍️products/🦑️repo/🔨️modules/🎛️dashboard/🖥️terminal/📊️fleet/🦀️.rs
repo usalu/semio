@@ -7,11 +7,11 @@
 //! @see 🧰️framework/🔨️modules/🖱️ui/⌨️tui/📈️charts/🦀️.rs
 
 use super::launcher::Input;
-use super::panes::RowAction;
-use super::windows::{Body, Dashboard};
+use super::panes::{Filter, RowAction};
+use super::windows::{Body, Dashboard, LinkState};
 use dashboard_fleet::{metric_label, Freshness, HostName, Point, Policy, Range, Request, Row, SeriesKind, Snapshot, StoreState};
 use dashboard_labels::DashboardLabels;
-use dashboard_wire::ipc::ClientMsg;
+use dashboard_wire::ipc::{self, ClientMsg};
 use semio_ui_tui_charts::chart_scale::{blank_grid, chart_labels, grid_text, position_column, put_text, Aggregate, Bucket, ChartLabels, Polarity, Range as ChartRange, Stats, XAxis};
 use semio_ui_tui_charts::gauge::{gauge_grid, GaugeSpec};
 use semio_ui_tui_charts::sparkline::{sparkline_grid, SparklineSpec};
@@ -87,13 +87,44 @@ pub struct FleetView {
     pub sort: Sort,
     pub preset: Preset,
     pub drill: Option<String>,
+    pub(super) back_to: Option<String>,
 }
 
 /// 📸️ What the dashboard knows from the daemon: the newest snapshot and the request the daemon was last told to serve.
 #[derive(Default)]
 pub struct FleetState {
-    pub snapshot: Option<Snapshot>,
+    snapshot: Option<Snapshot>,
+    revision: u64,
     pub watching: Option<Request>,
+}
+
+impl FleetState {
+    #[cfg(feature = "testkit")]
+    pub fn snapshot(&self) -> Option<&Snapshot> { self.snapshot.as_ref() }
+
+    fn update(&mut self, snapshot: Option<Snapshot>) {
+        self.snapshot = snapshot;
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    pub(super) fn clear(&mut self) {
+        self.update(None);
+        self.watching = None;
+    }
+}
+
+/// 🗝️ The inputs to one Fleet row projection, independent of cursor, scroll offset and focus.
+#[derive(PartialEq, Eq)]
+pub(super) struct FleetProjection {
+    revision: u64,
+    locale: Locale,
+    glyphs: GlyphSet,
+    range: Range,
+    sort: Sort,
+    preset: Preset,
+    drill: Option<String>,
+    query: String,
+    width: u16,
 }
 
 /// 📜️ One line of the window: its text, the origin it stands for, its status symbol and whether it is dimmed.
@@ -107,6 +138,18 @@ pub struct Line {
 
 impl Line {
     fn plain(text: String) -> Self { Self { text, origin: None, status: None, dim: false } }
+}
+
+fn diagnostic_lines(lines: &mut Vec<Line>, mut text: &str, width: u16) {
+    use semio_ui_tui_core::text::{clusters, truncate_to};
+    while !text.is_empty() {
+        let (visible, _) = truncate_to(text, width.max(2));
+        let end = if visible.is_empty() { clusters(text).next().unwrap().len() }
+            else if visible.len() == text.len() { visible.len() }
+            else { visible.rfind(char::is_whitespace).filter(|index| *index>0).unwrap_or(visible.len()) };
+        lines.push(Line::plain(text[..end].to_owned()));
+        text = text[end..].trim_start();
+    }
 }
 
 fn fit(text: &str, cells: usize) -> String {
@@ -146,7 +189,7 @@ fn age_text(row: &Row, at_ms: u64, labels: &ChartLabels, text: &DashboardLabels)
 }
 
 fn state_text(row: &Row, text: &DashboardLabels, glyphs: GlyphSet) -> String {
-    let word = |state: &str| match state { "ready" => text.fleet_ready_ready.as_str().to_string(), "running" => text.fleet_ready_running.as_str().to_string(), "waiting" => text.fleet_ready_waiting.as_str().to_string(), other => other.to_string() };
+    let word = |state: &str| match state { "ready" => text.fleet_ready_ready.as_str().to_string(), "running" => text.fleet_ready_running.as_str().to_string(), "waiting" => text.fleet_ready_waiting.as_str().to_string(), "backoff" => text.fleet_worker_retry.as_str().to_string(), other => other.to_string() };
     let base = match &row.ready {
         Some(ready) => {
             let stage = ready.stage.as_deref().map(|stage| format!(" {stage} {}/{}", ready.stage_index, ready.stage_count)).unwrap_or_default();
@@ -273,40 +316,61 @@ fn total_row(rows: &[Row]) -> Row {
     total
 }
 
+fn observation_notice(snapshot: &Snapshot, text: &DashboardLabels, locale: Locale) -> Option<Line> {
+    let banner = match snapshot.store {
+        StoreState::Observing => return Some(Line::plain(text.fleet_observing.as_str().to_string())),
+        StoreState::Partial => return Some(Line::plain(text.fleet_partial.as_str().to_string())),
+        StoreState::SavedRefreshing => text.fleet_saved_refreshing,
+        StoreState::SavedUnavailable => text.fleet_saved_unavailable,
+        _ => return None,
+    };
+    let age = format_value(ipc::now_ms().saturating_sub(snapshot.at_ms) as f64, Unit::DurationMs, chart_labels(locale));
+    Some(Line::plain(banner.fill(&[("age", &age)]).as_str().to_string()))
+}
+
 /// 🧾️ The lines of the overview: summary, hint, column titles, the fleet total and one line per origin.
-pub fn overview_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &DashboardLabels, locale: Locale, glyphs: GlyphSet) -> Vec<Line> {
+fn overview_lines(snapshot: Option<&Snapshot>, view: &FleetView, filter: &Filter, text: &DashboardLabels, locale: Locale, glyphs: GlyphSet) -> Vec<Line> {
     let language = locale.as_str();
     let summary = text.fleet_summary.fill(&[("range", view.range.label(language)), ("sort", view.sort.label(text)), ("columns", view.preset.label(text))]).as_str().to_string();
     let mut lines = vec![Line::plain(summary), Line::plain(text.fleet_hint.as_str().to_string())];
     let wanted = Request { range: view.range, columns: 0, origin: None };
     let Some(snapshot) = snapshot.filter(|snapshot| snapshot.answers(&wanted)) else { lines.push(Line::plain(text.fleet_loading.as_str().to_string())); return lines };
     if snapshot.store == StoreState::Unavailable { lines.push(Line::plain(text.fleet_store_unavailable.as_str().to_string())); return lines; }
+    lines.extend(observation_notice(snapshot, text, locale));
     if snapshot.rows.is_empty() { lines.push(Line::plain(text.fleet_no_origins.as_str().to_string())); return lines; }
     let labels = chart_labels(locale);
     let columns = view.preset.columns();
     lines.push(Line::plain(join(&columns.iter().map(|column| fit(column.title(text), column.cells())).collect::<Vec<_>>())));
-    let mut total = total_row(&snapshot.rows);
-    total.offload_in = snapshot.fleet.as_ref().and_then(|fleet| fleet.offload_in);
-    let live = snapshot.rows.iter().filter(|row| row.freshness == Freshness::Live && row.ready.as_ref().is_some_and(|ready| ready.ready)).count();
-    let mut cells: Vec<String> = columns.iter().map(|column| cell(*column, &total, snapshot, text, labels, glyphs)).collect();
-    for (index, column) in columns.iter().enumerate() {
-        match column {
-            Column::Origin => cells[index] = fit(text.fleet_total.as_str(), column.cells()),
-            Column::Ready => cells[index] = fit(text.fleet_total_ready.fill(&[("ready", &live.to_string()), ("total", &snapshot.rows.len().to_string())]).as_str(), column.cells()),
-            Column::Beat => cells[index] = fit("", column.cells()),
-            Column::Host => cells[index] = fit(&if total.duplicates > 0 { format!("{} {}", glyphs.glyph(Glyph::Warning), total.duplicates) } else { text.fleet_host_ok.as_str().to_string() }, column.cells()),
-            _ => {}
+    if !matches!(snapshot.store, StoreState::Observing | StoreState::Partial) {
+        let mut total = total_row(&snapshot.rows);
+        total.offload_in = snapshot.fleet.as_ref().and_then(|fleet| fleet.offload_in);
+        let live = snapshot.rows.iter().filter(|row| row.freshness == Freshness::Live && row.ready.as_ref().is_some_and(|ready| ready.ready)).count();
+        let mut cells: Vec<String> = columns.iter().map(|column| cell(*column, &total, snapshot, text, labels, glyphs)).collect();
+        for (index, column) in columns.iter().enumerate() {
+            match column {
+                Column::Origin => cells[index] = fit(text.fleet_total.as_str(), column.cells()),
+                Column::Ready => cells[index] = fit(text.fleet_total_ready.fill(&[("ready", &live.to_string()), ("total", &snapshot.rows.len().to_string())]).as_str(), column.cells()),
+                Column::Beat => cells[index] = fit("", column.cells()),
+                Column::Host => cells[index] = fit(&if total.duplicates > 0 { format!("{} {}", glyphs.glyph(Glyph::Warning), total.duplicates) } else { text.fleet_host_ok.as_str().to_string() }, column.cells()),
+                _ => {}
+            }
+        }
+        lines.push(Line::plain(join(&cells)));
+        if let Some(fleet) = &snapshot.fleet {
+            let show = |value: Option<f64>, unit: Unit| value.map_or_else(|| labels.no_value.as_str().to_string(), |value| format_value(value, unit, labels));
+            lines.push(Line::plain(text.fleet_facts.fill(&[("running", &show(fleet.queue_running, Unit::Count)), ("queued", &show(fleet.queue_queued, Unit::Count)), ("offloaded", &show(fleet.offload_in, Unit::Count)), ("entries", &show(fleet.remote_entries, Unit::Count)), ("bytes", &show(fleet.remote_bytes, Unit::Bytes))]).as_str().to_string()));
         }
     }
-    lines.push(Line::plain(join(&cells)));
-    if let Some(fleet) = &snapshot.fleet {
-        let show = |value: Option<f64>, unit: Unit| value.map_or_else(|| labels.no_value.as_str().to_string(), |value| format_value(value, unit, labels));
-        lines.push(Line::plain(text.fleet_facts.fill(&[("running", &show(fleet.queue_running, Unit::Count)), ("queued", &show(fleet.queue_queued, Unit::Count)), ("offloaded", &show(fleet.offload_in, Unit::Count)), ("entries", &show(fleet.remote_entries, Unit::Count)), ("bytes", &show(fleet.remote_bytes, Unit::Bytes))]).as_str().to_string()));
-    }
+    let before = lines.len();
     for row in sorted(&snapshot.rows, view.sort, snapshot.at_ms) {
+        if filter.active() {
+            let ready = row.ready.as_ref();
+            if !filter.matches(&[&row.origin, &state_text(row, text, glyphs), ready.map_or("", |value| value.state.as_str()), ready.and_then(|value| value.platform.as_deref()).unwrap_or_default()]) { continue; }
+        }
         let cells: Vec<String> = columns.iter().map(|column| cell(*column, row, snapshot, text, labels, glyphs)).collect();
         lines.push(Line { text: join(&cells), origin: Some(row.origin.clone()), status: Some(status_of(row)), dim: row.freshness != Freshness::Live });
     }
+    if lines.len() == before { lines.push(Line::plain(text.filter_no_matches.as_str().into())); }
     lines
 }
 
@@ -358,6 +422,11 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
         lines.push(Line::plain(text.fleet_detail_title.fill(&[("origin", &origin), ("range", view.range.label(language)), ("state", text.fleet_loading.as_str())]).as_str().to_string()));
         return lines;
     };
+    if snapshot.store == StoreState::Unavailable {
+        lines.push(Line::plain(text.fleet_store_unavailable.as_str().to_string()));
+        return lines;
+    }
+    lines.extend(observation_notice(snapshot, text, locale));
     let Some(row) = snapshot.row(&origin) else {
         lines.push(Line::plain(text.fleet_detail_missing.fill(&[("origin", &origin)]).as_str().to_string()));
         return lines;
@@ -368,6 +437,28 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
     lines.push(Line::plain(text.fleet_hint.as_str().to_string()));
     let cells = chart_cells(width);
     let Some(detail) = &snapshot.detail else { return lines };
+    if let Some(worker) = &detail.readiness {
+        use dashboard_fleet::readiness::Liveness;
+        let state = match worker.liveness {
+            Liveness::Absent => text.fleet_state_missing,
+            Liveness::Offline => text.fleet_worker_offline,
+            Liveness::Silent => text.fleet_worker_silent,
+            Liveness::Ready => text.fleet_ready_ready,
+            Liveness::Working => text.fleet_ready_running,
+            Liveness::Idle => text.fleet_worker_idle,
+        };
+        lines.push(Line::plain(text.fleet_worker_health.fill(&[("state", state.as_str()), ("attempts", &worker.attempts.to_string())]).as_str().to_string()));
+        if let Some(refusal) = &worker.refusal {
+            let reason = if language == "de" { &refusal.de } else { &refusal.en };
+            diagnostic_lines(&mut lines,text.fleet_worker_refusal.fill(&[("code", &refusal.code), ("reason", reason)]).as_str(),width);
+        }
+        if let Some(recent) = &worker.recent {
+            diagnostic_lines(&mut lines,text.fleet_worker_recent.fill(&[
+                ("hours", &recent.hours.to_string()), ("ok", &recent.ok.to_string()), ("failed", &recent.failed.to_string()),
+                ("stalled", &recent.stalled.to_string()), ("timedOut", &recent.timed_out.to_string()),
+            ]).as_str(),width);
+        }
+    }
     let table = dashboard_fleet::model::group_table();
     let first = detail.groups.iter().flat_map(|group| group.series.iter()).find(|series| !series.points.is_empty());
     if let Some(series) = first {
@@ -408,10 +499,28 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
 impl Dashboard {
     fn fleet_view(&self, index: usize) -> Option<&FleetView> { match &self.windows.get(index)?.body { Body::Fleet(view) => Some(view), _ => None } }
 
+    pub(super) fn fleet_projection(&self, index: usize, query: &str, width: u16) -> Option<FleetProjection> {
+        let view = self.fleet_view(index)?;
+        Some(FleetProjection {
+            revision: self.fleet.revision, locale: self.locale, glyphs: self.glyphs, range: view.range, sort: view.sort, preset: view.preset,
+            drill: view.drill.clone(), query: if view.drill.is_none() { query.into() } else { String::new() },
+            width: if view.drill.is_some() { width } else { 0 },
+        })
+    }
+
+    pub(super) fn fleet_observation_age(&self, index: usize) -> Option<(usize, String)> {
+        let view = self.fleet_view(index)?;
+        let snapshot = self.fleet.snapshot.as_ref()?;
+        if !matches!(snapshot.store, StoreState::SavedRefreshing | StoreState::SavedUnavailable)
+            || !snapshot.answers(&Request { range: view.range, columns: 0, origin: view.drill.clone() }) { return None; }
+        let placement = if view.drill.is_some() { 0 } else { 2 };
+        observation_notice(snapshot, self.text(), self.locale).map(|line| (placement, line.text))
+    }
+
     /// 🧾️ The rows of the Fleet window `index`.
     pub fn fleet_rows(&self, index: usize, width: u16) -> Vec<(String, RowAction)> {
         let Some(view) = self.fleet_view(index) else { return Vec::new() };
-        let lines = if view.drill.is_some() { detail_lines(self.fleet.snapshot.as_ref(), view, self.text(), self.locale, self.glyphs, width) } else { overview_lines(self.fleet.snapshot.as_ref(), view, self.text(), self.locale, self.glyphs) };
+        let lines = if view.drill.is_some() { detail_lines(self.fleet.snapshot.as_ref(), view, self.text(), self.locale, self.glyphs, width) } else { overview_lines(self.fleet.snapshot.as_ref(), view, &self.windows[index].pane.filter, self.text(), self.locale, self.glyphs) };
         lines.into_iter().map(|line| { let action = line.origin.filter(|_| view.drill.is_none()).map_or(RowAction::None, RowAction::FleetOrigin); (line.text, action) }).collect()
     }
 
@@ -437,13 +546,21 @@ impl Dashboard {
         let wanted = self.fleet_request(tui);
         if wanted == self.fleet.watching { return; }
         let message = match &wanted { Some(request) => ClientMsg::FleetWatch { request: request.clone() }, None => ClientMsg::FleetUnwatch {} };
-        if self.send(&message).is_ok() { self.fleet.watching = wanted; }
+        if self.send(&message).is_ok() {
+            if wanted.is_none() { self.fleet.update(None); }
+            self.fleet.watching = wanted;
+        }
     }
 
     /// 📥️ Takes a snapshot of the daemon; one that answers an older request is dropped.
     pub fn apply_fleet(&mut self, tui: &mut Tui, snapshot: Snapshot) {
-        if self.fleet.watching.as_ref().is_some_and(|request| !snapshot.answers(request)) { return; }
-        self.fleet.snapshot = Some(snapshot);
+        if !matches!(self.state, LinkState::Connected) { return; }
+        if let Some(request) = &self.fleet.watching {
+            if !snapshot.answers(request) { return; }
+        } else if self.online() || self.fleet_request(tui).is_none() {
+            return;
+        }
+        self.fleet.update(Some(snapshot));
         self.refresh_panes(tui);
     }
 
@@ -459,7 +576,7 @@ impl Dashboard {
                 Input::Char(digit @ '1'..='5') => view.range = Range::ALL[usize::from(*digit as u8 - b'1')],
                 Input::Char('s') if view.drill.is_none() => view.sort = view.sort.next(),
                 Input::Char('c') if view.drill.is_none() => view.preset = view.preset.next(),
-                Input::Activate if view.drill.is_none() => { let Some(origin) = selected else { return true }; view.drill = Some(origin); reselect = true; }
+                Input::Activate if view.drill.is_none() => { let Some(origin) = selected else { return true }; view.back_to = Some(origin.clone()); view.drill = Some(origin); reselect = true; }
                 Input::Back if view.drill.is_some() => { view.drill = None; reselect = true; }
                 Input::Back => return false,
                 Input::Char(_) | Input::Activate | Input::Backspace => return true,
@@ -469,5 +586,28 @@ impl Dashboard {
         if reselect { self.windows[index].pane.selected = 0; self.windows[index].pane.offset = 0; }
         self.sync_fleet(tui);
         true
+    }
+}
+
+#[cfg(test)]
+mod observation_tests {
+    use super::*;
+
+    #[test]
+    fn readiness_progress_names_its_scope_without_a_fleet_total_in_both_languages() {
+        let view = FleetView::default();
+        let request = Request { range: view.range, columns: 16, origin: None };
+        let mut snapshot = dashboard_fleet::read_snapshot(None, &request, 1_800_000_000_000);
+        snapshot.rows.push(Row::empty("g1-m01"));
+        for (locale, expected) in [(Locale::En, "Worker readiness observed"), (Locale::De, "Bereitschaft der Arbeiter erfasst")] {
+            let labels = dashboard_labels::labels(locale);
+            for state in [StoreState::Observing, StoreState::Partial] {
+                snapshot.store = state;
+                let lines = overview_lines(Some(&snapshot), &view, &Filter::default(), labels, locale, GlyphSet::Unicode);
+                assert!(lines.iter().any(|line| line.text.contains(expected)));
+                assert!(lines.iter().any(|line| line.origin.as_deref() == Some("g1-m01")));
+                assert_eq!(lines.len(), 5, "only the origin row follows the header");
+            }
+        }
     }
 }

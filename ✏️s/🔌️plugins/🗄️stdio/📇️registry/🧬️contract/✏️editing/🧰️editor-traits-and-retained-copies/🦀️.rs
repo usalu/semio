@@ -69,8 +69,21 @@ pub trait BoundedNativeEditingEditor: SnapshotEditingEditor {
         ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, 1, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500)
     }
 
+    /// 📏 Measures the original command's encoded extent before semantic work.
+    fn native_edit_encoded_size(command: &Self::Command) -> Option<usize> {
+        command.encode_op().ok().map(|encoded| encoded.len())
+    }
+
+    /// 🧺 Quotes the maximum Store work rows for the addressed native tool.
+    fn native_edit_maximum_work_items(_tool_id: &str) -> usize {
+        Self::NATIVE_MAXIMUM_WORK_ITEMS
+    }
+
     fn native_edit_extent(command: &Self::Command, _snapshot: &Self::Snapshot, _interaction: &kernel::InteractionState) -> Option<usize> {
-        Self::NATIVE_TOOL_IDS.contains(&Self::command_id(command)).then(|| command.encode_op().ok()).flatten().filter(|encoded| encoded.len() <= Self::NATIVE_MAXIMUM_RAW_BYTES).map(|_| Self::NATIVE_MAXIMUM_WORK_ITEMS)
+        let tool_id = Self::command_id(command);
+        Self::NATIVE_TOOL_IDS.contains(&tool_id).then(|| Self::native_edit_encoded_size(command)).flatten()
+            .filter(|&bytes| bytes <= Self::NATIVE_MAXIMUM_RAW_BYTES)
+            .map(|_| Self::native_edit_maximum_work_items(tool_id))
     }
 
     fn native_edit_mutations(command: &Self::Command, snapshot: &Self::Snapshot) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault>;

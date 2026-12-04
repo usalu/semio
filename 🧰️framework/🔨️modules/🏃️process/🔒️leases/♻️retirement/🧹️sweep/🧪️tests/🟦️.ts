@@ -142,6 +142,13 @@ test("the sweep mode follows a SQLite model of the pressure rule",()=>{
  finally{model.close();}
 });
 
+test("the sweep measures both shares from the same reader and reports physical pressure",async()=>withScratch(async(scratch,original)=>{
+ const control=createIssuedResourceControlV1(original,"lease:sweep-measurement",300000),directory=join(scratch,"data"),values=[0.8,0.9];mkdirSync(directory);
+ const result=await sweepResourceLeaseStoreV1(directory,control,{readFreeRatio:()=>values.shift(),hostFreeBytes:policy.createReserveBytes-1});
+ expect(result.freeRatioBefore).toBe(0.8);expect(result.freeRatioAfter).toBe(0.9);expect(result.pressure).toBe(true);expect(values).toEqual([]);
+ for(const language of ["en","de"] as const){const text=formatResourceLeaseSweepV1(language,result).join("\n");expect(text).toContain(String(policy.createReserveBytes));expect(text).not.toContain("20 %");}
+}));
+
 test("an unknown free share is the pressure mode, says so in both languages and never prints a made-up percentage",()=>{
  expect(resourceLeaseSweepModeV1(undefined)).toEqual(resourceLeaseSweepModeV1(0));expect(resourceLeaseSweepModeV1(undefined).pressure).toBe(true);
  const sweep:ResourceLeaseSweepV1={version:1,directory:"/x",pressure:true,idleMilliseconds:60000,databases:2,queues:1,claims:0,stores:0,kept:0,slices:1,freedBytes:1048576,freeRatioBefore:null,freeRatioAfter:null,complete:true,busy:false,cancelled:false};

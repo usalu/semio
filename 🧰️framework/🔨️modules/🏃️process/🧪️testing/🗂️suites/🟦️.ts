@@ -1,5 +1,5 @@
-import{existsSync,lstatSync,readFileSync,readdirSync}from"node:fs";
-import{dirname,join,relative,resolve,sep}from"node:path";
+import{existsSync,lstatSync,readFileSync,readdirSync,realpathSync}from"node:fs";
+import{dirname,isAbsolute,join,relative,resolve,sep}from"node:path";
 import{validateJsonSchemaSubset}from"../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type{ProcessPlatformCauseV1}from"./🖥️platforms/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -11,9 +11,11 @@ import{readTestSandboxProtocolV1}from"../🏖️sandbox/📐️layout/🟦️.ts
 
 /** 🚀️ One nested Repo launch a suite's tests may spawn: `repo <command> <arguments...>` followed by each path issued absolute beneath the table root.
  * @see ./🧬️schema/🔣️.json */
-export type ProcessTestLaunchV1=Readonly<{command:"cargo";arguments:readonly string[];paths:readonly string[]}>;
+export type ProcessTestLaunchV1=Readonly<{command:"cargo";arguments:readonly string[];paths:readonly string[]}>|Readonly<{command:"run";arguments:readonly [string];paths:readonly []}>|Readonly<{command:"cad-reference";arguments:readonly [];paths:readonly []}>;
+/** 🦀️ Names one binary built from this tree that a suite hands to the test files naming its `variable`: the declared Rust build `project:target`, the checkout-relative `manifest` of its package and the `binary` it publishes. */
+export type ProcessTestNativeV1=Readonly<{variable:string;project:string;target:string;manifest:string;binary:string}>;
 /** 🗂️ Names one suite of the process module's route table: the files and trees it runs, its budget, its typecheck, the capabilities its route authors for every child birth and where its scratch directory lives (a per-run sandbox outside the checkout, or one inside the checkout for tests that read checkout-relative sources), the hosts it can run on (any other host reports it skipped), the host-bound facts that keep a host out and the registered tools whose pinned binary its laws receive. */
-export type ProcessTestSuiteV1=Readonly<{id:string;budgetMs:number;typecheck:"none"|"strict"|"strict-indexed";files?:readonly string[];trees?:readonly string[];typecheckFiles?:readonly string[];function?:Readonly<{module:string;export:string}>;testNamePattern?:string;parallel?:number;capabilities?:Readonly<{artifacts?:true;command?:string}>;launches?:readonly ProcessTestLaunchV1[];scratch?:ProcessTestScratchV1;fileLaunchers?:Readonly<Record<string,string>>;platforms?:readonly("darwin"|"linux"|"win32")[];platformCauses?:readonly ProcessPlatformCauseV1[];tools?:readonly string[]}>;
+export type ProcessTestSuiteV1=Readonly<{id:string;budgetMs:number;preparationMs?:number;typecheck:"none"|"strict"|"strict-indexed";files?:readonly string[];trees?:readonly string[];typecheckFiles?:readonly string[];function?:Readonly<{module:string;export:string}>;testNamePattern?:string;parallel?:number;capabilities?:Readonly<{artifacts?:true;command?:string}>;launches?:readonly ProcessTestLaunchV1[];scratch?:ProcessTestScratchV1;fileLaunchers?:Readonly<Record<string,string>>;platforms?:readonly("darwin"|"linux"|"win32")[];platformCauses?:readonly ProcessPlatformCauseV1[];tools?:readonly string[];native?:readonly ProcessTestNativeV1[]}>;
 /** 📋️ Carries the closed route table after schema admission. */
 export type ProcessTestTableV1=Readonly<{version:1;suites:readonly ProcessTestSuiteV1[];codeSuites:readonly string[];helpers:readonly string[]}>;
 const protocol=schema.definitions.Protocol.const,importers=protocol.importPatterns.map(pattern=>new RegExp(pattern,"u"));
@@ -29,7 +31,31 @@ export function processTestScratchParentV1(checkout:string,scratch:ProcessTestSc
 }
 
 /** 🚀️ Issues the nested Repo launches a suite declares as the exact argument vectors the Original's `launches` carry: the single source both the suite runner and `repo test-file` read, so a test can start these and nothing else. */
-export function processTestSuiteLaunchesV1(suite:Pick<ProcessTestSuiteV1,"launches">,root:string):readonly(readonly string[])[]{return Object.freeze((suite.launches??[]).map(launch=>Object.freeze(["repo",launch.command,...launch.arguments,...launch.paths.map(path=>resolve(root,path))])));}
+/** 📍️ Reads the declared CAD catalog output inside the same physical checkout as the suite. */
+export function processTestCadReferenceLaunchV1(root:string):readonly string[]{
+ let checkout=resolve(root);while(!existsSync(join(checkout,"MODULE.bazel"))){const parent=dirname(checkout);if(parent===checkout)throw Error("CAD reference checkout required");checkout=parent;}
+ const physical=realpathSync(checkout),within=(path:string)=>{const rest=relative(physical,realpathSync(path));return rest===""||(!rest.startsWith(".."+sep)&&rest!==".."&&!isAbsolute(rest));};
+ const publication=join(checkout,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json");if(!within(publication))throw Error("CAD publication must remain in checkout");
+ const output=(JSON.parse(readFileSync(publication,"utf8")) as {outputRoot?:unknown}).outputRoot;
+ if(typeof output!=="string"||output.length===0||output.length>4096||output.includes("\\")||output.includes(":")||/[\x00-\x1f\x7f]/u.test(output)||output.startsWith("/")||output.split("/").some(part=>!part||part==="."||part===".."))throw Error("CAD catalog output must be a confined repository path");
+ const catalog=resolve(checkout,...output.split("/"));let existing=catalog;while(!existsSync(existing)){try{if(lstatSync(existing).isSymbolicLink())throw Error("CAD catalog has a dangling link");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}const parent=dirname(existing);if(parent===existing)throw Error("CAD catalog ancestor required");existing=parent;}
+ if(!within(existing))throw Error("CAD catalog output escaped checkout");
+ return Object.freeze(["repo","run","@semio-tech/framework-os-dev:plugin-reference","--configuration=prototype","--","cad","--catalog",catalog]);
+}
+export function processTestSuiteLaunchesV1(suite:Pick<ProcessTestSuiteV1,"launches">,root:string):readonly(readonly string[])[]{return Object.freeze((suite.launches??[]).map(launch=>launch.command==="cad-reference"?processTestCadReferenceLaunchV1(root):Object.freeze(["repo",launch.command,...launch.arguments,...launch.paths.map(path=>resolve(root,path))])));}
+
+/** 🦀️ Names the binaries a suite builds for the given module-relative files: only those whose variable a file names, so a file that needs none builds nothing. */
+export function processTestSuiteNativeV1(suite:Pick<ProcessTestSuiteV1,"native">,root:string,files:readonly string[],read:(path:string)=>string|null=path=>{try{return readFileSync(path,"utf8");}catch{return null;}}):readonly ProcessTestNativeV1[]{
+ const texts=files.map(file=>read(resolve(root,file))??"");
+ return Object.freeze((suite.native??[]).filter(row=>texts.some(text=>text.includes(row.variable))));
+}
+/** 🚀️ Issues the nested Repo launch of each declared native build, the same argument vector the runner starts, so a bare file run and the suite runner own exactly it. */
+export function processTestSuiteNativeLaunchesV1(suite:Pick<ProcessTestSuiteV1,"native">):readonly(readonly string[])[]{return Object.freeze((suite.native??[]).map(row=>Object.freeze(["repo","run",row.project+":"+row.target])));}
+
+/** ⏱️ Keeps declared preparation separate while funding their combined owned child. */
+export function processTestSuiteRunBudgetV1(suite:Pick<ProcessTestSuiteV1,"preparationMs">,executionMs:number):number{
+ const preparation=suite.preparationMs??0;if(!Number.isSafeInteger(preparation)||preparation<0||preparation>schema.definitions.Suite.properties.preparationMs.maximum||!Number.isSafeInteger(executionMs)||executionMs<1||executionMs>schema.definitions.Suite.properties.budgetMs.maximum)throw Error("Invalid bounded suite phase budget");return preparation+executionMs;
+}
 
 /** 📖️ Reads the route table, refusing documents that break the schema or repeat a suite identifier. */
 export function readProcessTestTableV1(value:unknown=table):ProcessTestTableV1{

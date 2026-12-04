@@ -1,0 +1,20 @@
+# Authenticated CAD Hub handover fallback
+
+At 13:01:43 UTC, the old host PID 58714 and the corrected PID 50142 both answered authenticated status. The old host had two plans and zero workers. Its Unix socket peers were the original CAD Hub requester PID 58751 and independent non-CAD build requester PID 58326. The new host was idle. The current drain policy gives an in-flight older generation 30 minutes from supersession or its last progress, whichever is later. The older service was left under that protocol.
+
+The Hub-only fallback verifier passed eight neutral decisions against SQLite. Watcher PID 66430 is live and waiting on requester PID 58751. It binds the original watcher command and selector, then requires actual process absence, a sole original terminal, a positive pre-test graph refusal and no evidence that the test began. It checks the authenticated current service fingerprint before issuing the same exact Hub phase once in normal sealed mode. It preserves any already-passing original result and refuses use after ambiguous or post-launch failures. The canonical managed browser remains on its separate existing path.
+
+No new Hub invocation has been submitted. The older requester is a direct Bun script process and the successor is a sealed loader. The old digest was not visible in the OS process environment sample. The general request-client handover fix is being developed independently.
+
+
+## Rendered refusal and client regression
+
+The direct invocation converts a typed `HostUnavailableErrorV1` through `graph.host-unavailable`; its customer-facing English text begins `The graph service could not answer (...)` and ends with the exact service-status guidance. The original fallback matched only the raw internal exception and therefore would refuse a genuine pre-test rendered graph failure. Its matcher now accepts the exact full rendered line with only the declared graph reasons, or the existing raw form, with optional standard error prefix. Curated vectors reject incidental surrounding text and unrelated reason; a graph refusal followed by a Vitest run marker still refuses retry. The fixture failed before the change and passed afterward, alongside the eight decision vectors checked independently with SQLite. The real first-party `renderRepoErrorV1` was used to verify the rendered form. An already-running Python watcher retains its earlier matcher and requires an independently checked rearm.
+
+The adjacent client suite exposed a separate regression: a lost connection after progress attempted an unavailable newly identified service instead of reattaching. Immediate successor adoption is now restricted to typed handover, preserving existing lost/silent behavior; the real no-progress typed-handover socket regression still exercises adoption. No active owner was changed.
+
+The full adjacent focused client run passed 43 tests and 228 assertions across handover, keepalive, startup identity, lost-start, late-attach, key-keeper and quiet-service.
+
+The source matcher accepts the exact rendered English graph-only refusal as well as the raw exception. Fixture verification passed decision vectors, wire negatives and the post-test-start rejection. At 13:12:05 UTC, corrected fallback PID 5688 waited on original fallback PID 66430 and requester PID 58751. Any original fallback start marker or created phase log suppresses corrected dispatch. The existing original fallback stayed live. No signal or competing Hub launch was issued.
+
+At 13:18:11 UTC, the implementation store had emptied during a host-warden disk-pressure sweep. The corrected fallback source now supports two exact predecessor owners in launch order and checks the published door snapshot, loader and seal receipt through Repo before dispatch. Five predecessor ownership decisions matched SQLite. A new fallback can bind the repaired implementation only after promotion and authenticated service verification, and cannot submit after either earlier fallback has submitted. [Collector custody](cad-implementation-cache-collector-custody.md)

@@ -80,3 +80,23 @@ test("declared invocations reject foreign primary duplicate and open rows",()=>{
  for(const invocations of [[{command:"node",prefix:["x"]}],[{command:"bun",prefix:["x"]}],[{command:"bunx",prefix:["x"]},{command:"bunx",prefix:["x"]}]]){const document=clone();document.tools.find((tool:{id:string})=>tool.id==="bun").invocations=invocations;expect(()=>readToolRegistryV1(document)).toThrow("invocation command");}
  for(const invocations of [null,[{command:"bunx",prefix:[]}],[{command:"bunx",prefix:["x"],target:"node"}],[{command:"bunx",prefix:["\u0000"]}]]){const document=clone();document.tools.find((tool:{id:string})=>tool.id==="bun").invocations=invocations;expect(new Ajv({strict:false}).validate(registrySchema,document)).toBe(false);expect(()=>readToolRegistryV1(document)).toThrow("invalid");}
 });
+
+test("live inventory mutations preserve the tool ownership contract",()=>{
+ const rows=JSON.parse(readFileSync(new URL("./inventory.json",import.meta.url),"utf8"));
+ for(const row of rows){
+  const registry=clone(),first=registry.tools[0],bun=registry.tools.find((entry:any)=>entry.id==="bun");
+  switch(row.mutation){
+   case "translated-summary":first.summary.de="Geänderte Beschreibung";break;
+   case "reordered":registry.tools.reverse();break;
+   case "additional-tool":registry.tools.push({...first,id:"fixture-tool",commands:["fixture-tool"]});break;
+   case "duplicate-id":registry.tools.push({...first,commands:["fixture-tool"]});break;
+   case "shared-command":registry.tools.push({...first,id:"fixture-tool"});break;
+   case "unknown-via":first.locate=[{kind:"script",via:"missing-tool",path:"probe.js",prefix:[]}];break;
+   case "primary-invocation":bun.invocations[0].command=bun.commands[0];break;
+   case "duplicate-capacity":{const entry=registry.tools.find((tool:any)=>tool.capacity.rules?.length);entry.capacity.rules.push(entry.capacity.rules[0]);break;}
+   default:throw Error(row.mutation);
+  }
+  if(row.accepted)expect(readToolRegistryV1(registry).tools).toEqual(registry.tools);
+  else expect(()=>readToolRegistryV1(registry)).toThrow();
+ }
+});

@@ -6,6 +6,7 @@
     {"id": "vitest", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "environments": ["node", "dom", "browser"], "imports": ["\\{[^}]*\\b(test|it|describe)\\b[^}]*\\}\\s*from\\s*[\"']vitest[\"']"], "markers": ["vitest"]},
     {"id": "cargo-test", "extensions": [".rs"], "environments": ["native"], "imports": [], "needs": {"managed": ["rust"]}},
     {"id": "go-test", "extensions": [".go"], "environments": ["native"], "imports": [], "needs": {"managed": ["go"]}},
+    {"id": "repo-case", "extensions": [".feature"], "environments": ["native"], "imports": []},
     {"id": "python", "extensions": [".py"], "environments": ["native"], "imports": []}
   ],
   "rules": [
@@ -97,6 +98,15 @@
       "route": "process-contract",
       "project": "@semio-tech/framework-process",
       "launchers": false
+    },
+    {
+      "id": "os-dev",
+      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",
+      "table": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🗂️suites/🔣️.json",
+      "owner": "os-dev",
+      "route": "os-dev-contract",
+      "project": "@semio-tech/framework-os-dev",
+      "launchers": false
     }
   ],
   "plain": {
@@ -181,7 +191,6 @@
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧮️tracked-path-budget/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧰️toolchain-pins/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️manifestless-source-closure/🟦️.ts", "conditions": ["tracked-checkout"]},
-      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️owned-script-routes/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪟️windows-command-paths/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪢️cargo-workspace-root-features/🟦️.ts", "conditions": ["tracked-checkout"]},
       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🐚️bash-three/🟦️.ts", "conditions": ["tracked-checkout"]}
@@ -228,8 +237,9 @@
     }
   },
   "affected": {
+    "directTestPatterns": ["**/🧪️tests/*/🥒️.feature", "**/🧪️tests/**/*.rs", "**/tests/**/*.rs", "**/🧪️tests/**/*.go", "**/*_test.go", "**/🐍️oracle/**/*.py", "**/🔮️oracles/**/*.py"],
     "scanRoots": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library", "🧰️framework/🔨️modules/🏃️process"],
-    "skipDirectories": ["node_modules", "dist", "target", ".cache", "🤖️generated", "🗑️generated"],
+    "skipDirectories": [".git", "node_modules", "dist", "target", ".cache", "🤖️generated", "🗑️generated"],
     "sourceExtensions": [".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".json"],
     "testDirectory": "🧪️tests",
     "fixtureDirectory": "🧫️fixtures",

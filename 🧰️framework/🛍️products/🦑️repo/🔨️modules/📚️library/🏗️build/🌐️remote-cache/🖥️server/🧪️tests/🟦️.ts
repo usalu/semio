@@ -1,6 +1,8 @@
 import {afterAll,expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {createHash} from "node:crypto";
+import Ajv from "ajv";
+import statusSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -18,6 +20,27 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 async function serve(options:Partial<Parameters<typeof startRemoteCacheServerV1>[0]>={}):Promise<RemoteCacheServerV1>{
  return startRemoteCacheServerV1({directory:directory("store"),host:"127.0.0.1",port:0,maximumBytes:2**26,maximumEntryBytes:2**24,maximumAgeDays:30,defaultInstance:"main",tokens:{},...options});
 }
+
+test("the fleet cache status view uses current counters and claims without reading the full store usage",async()=>{
+ const server=await serve({tokens:{read:"fixture-reader",write:"fixture-writer"}}),usage=server.store.usage.bind(server.store);
+ let usageReads=0;
+ server.store.usage=()=>{usageReads++;return usage();};
+ try{
+  const request=statusSchema.definitions.FleetStatusRequest.const,view=server.url+request.path+"?"+new URLSearchParams({[request.parameter]:request.value});
+  expect((await fetch(view)).status).toBe(401);
+  const headers={authorization:"Bearer fixture-reader"},compact=await (await fetch(view,{headers})).json() as Record<string,unknown>;
+  expect(usageReads).toBe(0);
+  const validate=new Ajv({strict:false}).compile({definitions:statusSchema.definitions,$ref:"#/definitions/FleetStatus"});
+  expect(validate(compact),JSON.stringify(validate.errors)).toBe(true);
+  const full=await (await fetch(server.url+request.path,{headers})).json() as Record<string,unknown>;
+  expect(usageReads).toBe(1);
+  expect(compact).toEqual({version:full.version,counters:full.counters,claims:full.claims,...full.retention===undefined?{}:{retention:full.retention}});
+  await fetch(server.url+"/cas/"+"0".repeat(64),{headers});
+  const next=await (await fetch(view,{headers})).json() as {counters:{cas:{misses:number}}};
+  expect(next.counters.cas.misses).toBe(1);
+  expect(usageReads).toBe(1);
+ }finally{await server.stop();}
+});
 
 async function run(command:string,args:string[]):Promise<{code:number;out:string;err:string}>{
  const child=Bun.spawn([command,...args],{stdout:"pipe",stderr:"pipe"}),[out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);

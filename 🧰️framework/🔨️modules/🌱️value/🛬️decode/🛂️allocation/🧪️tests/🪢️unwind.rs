@@ -1,6 +1,7 @@
 //! 🪢️ Original allocation callback boundaries retain actual backing and recorded recipient verdicts.
-use super::super::{NativeAllocationRequest as Request,NativeAllocationEvent as Event,NativeDecodeAllocationPhase as Phase};
-use crate::eff;
+pub use semio_framework_value_native_decoding::*;
+use semio_framework_value_native_decoding::native_decoding::{NativeAllocationRequest as Request,NativeAllocationEvent as Event,NativeDecodeAllocationPhase as Phase};
+#[path="../../🎟️work/🧪️tests/eff.rs"] mod eff;
 use crate::native_decoding::NativeDecodeControl;
 use crate::{ValueError,ValueRefusalKind};
 use std::sync::{Mutex,atomic::{AtomicUsize,Ordering}};
@@ -43,21 +44,6 @@ fn partial_actual_refusal_reports_the_committed_extent(){
  let port=|event:Event|match event{Event::Post{..}=>Err(ValueError::literal(ValueRefusalKind::Canceled,"actual post refused")),_=>Ok(())};let mut authority=crate::NativeAllocationAuthority::new(eff::Port(port));let mut observer=|_|true;let mut output=None;
  let failure=authority.with_send_loan(&mut (),|loan|{let mut native=NativeDecodeControl::new_forwarded(request,&mut observer,loan);let mut actual=None;let mut progress=None;let outcome=native.allocate_effect(request,&mut actual,&mut progress,&mut |actual|birth(actual_bytes,&mut output,actual));assert_eq!(native.owned_bytes(),request);assert_eq!(outcome.actual,Some(actual_bytes));let failure=outcome.into_allocation_failure(0).unwrap();assert_eq!(failure.progress.admitted_bytes,request);assert_eq!(failure.progress.requested_bytes,Some(request));assert_eq!(failure.progress.actual_capacity_bytes,Some(actual_bytes));assert!(failure.forwarded_post.is_some());assert!(progress.is_none());drop(native);failure}).unwrap();
  assert!(authority.into_port().is_ok());eff::close(failure);eff::close(output.take().unwrap());
-}
-
-#[test]
-fn forwarded_frame_retains_owned_output_and_pending_original_work(){
- use crate::native_decoding::{NativeForwardedDecodeFrame,NativeDecodeRetirementRecipient};
- let mut recipient=NativeDecodeRetirementRecipient::new();let mut receipt=None;let mut observer=|_|true;let mut allocation=crate::NativeAllocationAuthority::new(eff::Port(|_:Event|Ok(())));let mut work=crate::OriginalWorkAuthority::new(eff::Producer{maximum:u64::MAX});
- let output=Box::new(73u64);let pointer=std::ptr::from_ref(output.as_ref());
- let failure=allocation.with_send_loan(&mut (),|allocation_loan|work.with_loan(&mut (),|work_loan|{let mut frame=NativeForwardedDecodeFrame::begin(&mut receipt,128,&mut observer,allocation_loan,&mut recipient).unwrap();
-  let answer=frame.scope(|control|control.with_work_recipient(work_loan,|control|{assert!(control.prepare_work(1)?);control.depth=1;Ok::<_,ValueError>(output)}));
-  let failure=answer.unwrap_err();assert_eq!(std::ptr::from_ref(failure.output.as_ref().unwrap().as_ref()),pointer);assert!(failure.operation.is_none());assert!(failure.context.is_some());assert!(failure.receipt_refusal.is_none());
-  drop(frame);failure}).unwrap()).unwrap();
- assert!(receipt.as_ref().unwrap().has_pending_work());
- allocation.with_send_loan(&mut (),|allocation_loan|work.with_loan(&mut (),|work_loan|{let mut frame=NativeForwardedDecodeFrame::begin(&mut receipt,128,&mut observer,allocation_loan,&mut recipient).unwrap();
-  frame.scope(|control|control.with_work_recipient(work_loan,|control|control.cancel_work())).unwrap();drop(frame);}).unwrap()).unwrap();
- assert!(!receipt.as_ref().unwrap().has_pending_work());drop(failure);assert!(allocation.into_port().is_ok());assert!(work.into_recipient().is_ok());
 }
 
 #[test]

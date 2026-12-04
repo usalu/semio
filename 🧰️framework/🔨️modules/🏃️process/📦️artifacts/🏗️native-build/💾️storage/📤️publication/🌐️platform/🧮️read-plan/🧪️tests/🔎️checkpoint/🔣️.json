@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"operation bound", "count":260,"times":[],"failAt":null,"observations":[1,129,257,261]},
+    {"id":"elapsed bound", "count":6,"times":[0,40,90,100,199,200],"failAt":null,"observations":[1,4,6,7]},
+    {"id":"lost writer stops a fast check", "count":4,"times":[],"failAt":2,"observations":[1]},
+    {"id":"late refusal prevents successful settlement", "count":4,"times":[],"failAt":5,"observations":[1]}
+  ]
+}

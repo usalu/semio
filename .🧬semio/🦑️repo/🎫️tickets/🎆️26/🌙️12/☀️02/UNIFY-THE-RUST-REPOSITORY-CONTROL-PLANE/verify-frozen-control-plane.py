@@ -1,0 +1,86 @@
+"""Verify the frozen public binary after releasing the compiler reservation."""
+from concurrent.futures import ThreadPoolExecutor
+from release_subject import identify
+import json
+from hashlib import file_digest
+import shutil
+import tempfile
+from pathlib import Path
+import os
+import subprocess
+import sys
+
+ticket = Path(__file__).resolve().parent
+root = next(parent for parent in ticket.parents if (parent / "MODULE.bazel").is_file())
+generated = ticket / "🗑️generated"
+binary = Path(sys.argv[1]).absolute()
+binary = binary.resolve()
+subject = identify(binary)
+digest = subject["binaryDigest"]
+versions = generated / "control-case-release"
+if binary.is_relative_to(versions):
+    assert binary.parent.name == digest
+name = "repo.exe" if os.name == "nt" else "repo"
+references = {
+    "mixed": "c6fe1a5681be3db8d6e402cc437f5d556b25e1b53d60d1fe3a91fc5dbf8d7251",
+    "table": "779cc37d468c3359ac3c0f3fdccf0232720c6e0ac7423938e08e1d908e904e3c",
+    "args": "dd6eb86d4481fe8aed078015e2fb7f9960b46bd45267de348404ee37ea9b3633",
+    "affected": "b39d1addab2d8c8add5c0ca7019f790252cf6ca8d49b7fa04a9a9d769fc5626a",
+    "execution": "1c738a9693b5b8a0d7846d68475e8c36c3a36879491379657ee4c0f7230576ea",
+}
+backend_name = "repo-build.exe" if os.name == "nt" else "repo-build"
+backend = generated / "inputs-public-stage" / backend_name
+backend_digest = "ada385d1b5b45e449ca98b2641ca404c6fa833580dbedb1727ac89b9ca3fa837"
+def verified_copy(source, destination, expected):
+    shutil.copy2(source, destination)
+    with destination.open("rb") as stream:
+        if file_digest(stream, "sha256").hexdigest() != expected:
+            raise ValueError(f"Unverified reference executable {source}")
+oracle_workspace = tempfile.TemporaryDirectory(dir=generated,prefix="ref-")
+oracles = {}
+for key, revision in references.items():
+    directory = Path(oracle_workspace.name) / key
+    directory.mkdir()
+    verified_copy(versions / revision / name, directory / name, revision)
+    verified_copy(backend, directory / backend_name, backend_digest)
+    oracles[key] = directory / name
+
+checks = [
+    ("affected", "verify-native-affected-plan.py", "affected"),
+    ("plan-arguments", "verify-native-plan-arguments.py", "args"),
+    ("path-refusals", "verify-native-path-refusals.py", "mixed"),
+    ("import-plan", "verify-native-import-plan.py", "mixed"),
+    ("table-plan", "verify-native-table-plan.py", "table"),
+    ("members", "verify-affected-member.py", "affected"),
+    ("path-components", "verify-native-path-components.py", None),
+    ("test-selection", "verify-test-selection.py", None),
+    ("test-alias", "verify-affected-alias.py", "execution"),
+    ("empty-execution", "verify-empty-affected-execution.py", "execution"),
+    ("execution-arguments", "verify-native-plan-arguments.py", "execution"),
+]
+logs = generated / "public-plan-checks" / digest
+logs.mkdir(parents=True, exist_ok=True)
+logs = Path(tempfile.mkdtemp(dir=logs, prefix="run-"))
+print(logs, flush=True)
+
+def verify(row):
+    label, script, previous = row
+    args = [sys.executable, ticket / script]
+    if label == "execution-arguments":
+        args.append("--execution")
+    args.append(binary)
+    if previous:
+        args.append(oracles[previous])
+    with (logs / (label + ".log")).open("wb") as stream:
+        code = subprocess.run(args, cwd=root, stdout=stream, stderr=subprocess.STDOUT).returncode
+    print(label, code, flush=True)
+    return code
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    statuses = list(pool.map(verify, checks))
+final_subject = identify(binary)
+oracle_workspace.cleanup()
+result = {"references": references, "referenceBackend": backend_digest, "candidate": str(binary), "subject": subject, "finalSubject": final_subject,
+          "checks": {row[0]: {"exit": status} for row,status in zip(checks,statuses)}}
+(logs / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+sys.exit(int(subject != final_subject or any(statuses)))

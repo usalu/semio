@@ -181,5 +181,10 @@
         "cancelled": false
       }
     }
+  ],
+  "cancelledPublications": [
+    {"name":"blobs have a cancellable existence check","operation":"has-blob","method":"HEAD","target":"cas"},
+    {"name":"blobs have a cancellable upload","operation":"put-blob","method":"PUT","target":"cas"},
+    {"name":"heads have a cancellable upload","operation":"put-result","method":"PUT","target":"ac"}
   ]
 }

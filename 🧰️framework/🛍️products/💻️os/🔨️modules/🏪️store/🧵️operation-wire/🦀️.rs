@@ -39,6 +39,12 @@ fn text_failure(error:ArtifactPreparedOperationError,header_bytes:usize)->Artifa
     ArtifactPreparedOperationError{written_bytes:header_bytes.checked_add(error.written_bytes).expect("original text prefix is bounded by supplied output"),reason:error.reason.with_retained_progress(progress)}
 }
 
+fn json_work(effect:&mut RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
+    if effect.remaining_work_units()? == 0 { return Ok(false); }
+    if !effect.performed(1)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"prepared JSON operation exceeded its work authority")); }
+    Ok(true)
+}
+
 enum ArtifactCodecFrontier{Json(ArtifactCanonicalJsonCursor),Text(ArtifactOperationTextCursor),Pack(BorrowedProjectedPackCursor)}
 
 /// 🔢️ The authored frame the cursor owns once: its capacity is reported retained on the turn after the encode that created it, and released by the close that drops it.
@@ -130,12 +136,13 @@ impl ArtifactPreparedOperationCursor {
         let grant = effect.grant();
         if self.closed { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "prepared operation cursor is closed").into()); }
         if let ArtifactPreparedOperationSource::Encoded { body } = source { return self.advance_encoded(body, output, grant); }
+        if self.codec.is_none() && matches!(source,ArtifactPreparedOperationSource::CanonicalJson{..}|ArtifactPreparedOperationSource::HexJson{..}) && grant.maximum_items != 0 && grant.maximum_copy_bytes >= self.codec_birth_copy_bytes() && grant.maximum_depth != 0 && !json_work(effect)? { return Ok(Default::default()); }
         if let Some(step)=self.admit_codec(source,grant)?{return Ok(step)}
         if let ArtifactPreparedOperationSource::Pack { tag, body, spec } = source {
             return self.advance_pack(tag,body,spec,output,effect);
         }
-        if let ArtifactPreparedOperationSource::CanonicalJson { header, body } = source { return self.advance_json(header, &[], body, false, output, grant); }
-        if let ArtifactPreparedOperationSource::HexJson { header, prefix, body } = source { return self.advance_json(header, prefix, body, true, output, grant); }
+        if let ArtifactPreparedOperationSource::CanonicalJson { header, body } = source { return self.advance_json(header, &[], body, false, output, effect); }
+        if let ArtifactPreparedOperationSource::HexJson { header, prefix, body } = source { return self.advance_json(header, prefix, body, true, output, effect); }
         let maximum = output.len().min(grant.maximum_copy_bytes).min(64);
         if grant.maximum_items == 0 || maximum == 0 { return Ok(ArtifactPreparedOperationProgress::default()); }
         if grant.maximum_depth == 0 { return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "prepared operation wrapper requires its original parent depth").into()); }
@@ -167,7 +174,8 @@ impl ArtifactPreparedOperationCursor {
         Ok(ArtifactPreparedOperationProgress { processed_items: 1, written_bytes: written, copied_bytes:copied, complete: self.complete, ..Default::default() })
     }
 
-    fn advance_json(&mut self, header: &'static [u8], prefix: &'static [u8], body: &dyn ArtifactCanonicalJson, hex: bool, output: &mut [u8], grant: RetainedCloneGrant) -> Result<ArtifactPreparedOperationProgress, ArtifactPreparedOperationError> {
+    fn advance_json(&mut self, header: &'static [u8], prefix: &'static [u8], body: &dyn ArtifactCanonicalJson, hex: bool, output: &mut [u8], effect: &mut RetainedAllocationEffect<'_>) -> Result<ArtifactPreparedOperationProgress, ArtifactPreparedOperationError> {
+        let grant = effect.grant();
         if grant.maximum_items == 0 || output.is_empty() || grant.maximum_copy_bytes == 0 { return Ok(Default::default()); }
         if grant.maximum_depth == 0 { return Err(ValueError::literal(ValueRefusalKind::DepthLimit, "prepared JSON wrapper requires its original parent depth").into()); }
         if header.len() > 11 || prefix.len() > 32 { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "prepared JSON header exceeds declared inline capacity").into()); }
@@ -177,16 +185,19 @@ impl ArtifactPreparedOperationCursor {
         if self.source_identity.is_none() {
             let copied_bytes = size_of_val(&self.source_identity);
             if grant.maximum_copy_bytes < copied_bytes { return Ok(Default::default()); }
+            if !json_work(effect)? { return Ok(Default::default()); }
             self.source_identity = Some(identity);
             return Ok(ArtifactPreparedOperationProgress { processed_items: 1, copied_bytes, ..Default::default() });
         }
         if self.header_offset < header.len() || self.prefix_offset < prefix.len() {
+            if !json_work(effect)? { return Ok(Default::default()); }
             let (bytes, offset) = if self.header_offset < header.len() { (header, &mut self.header_offset) } else { (prefix, &mut self.prefix_offset) };
             let count = (bytes.len() - *offset).min(output.len()).min(grant.maximum_copy_bytes).min(64);
             output[..count].copy_from_slice(&bytes[*offset..*offset + count]); *offset += count;
             return Ok(ArtifactPreparedOperationProgress { processed_items: 1, written_bytes: count, copied_bytes: count, ..Default::default() });
         }
         if let Some(byte) = self.hex_pending {
+            if !json_work(effect)? { return Ok(Default::default()); }
             output[0] = b"0123456789abcdef"[usize::from(if self.hex_low { byte & 15 } else { byte >> 4 })];
             if self.hex_low { self.hex_pending = None; } else { self.hex_low = true; }
             self.complete = self.hex_pending.is_none() && self.json().is_complete();
@@ -195,6 +206,8 @@ impl ArtifactPreparedOperationCursor {
         let pending_copy = usize::from(hex && self.json().next_encode_output_bound() != 0);
         if grant.maximum_copy_bytes < pending_copy { return Ok(Default::default()); }
         let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - pending_copy, maximum_depth: grant.maximum_depth - 1, ..grant };
+        let demand = self.json().next_encode_demand();
+        if !self.json().is_complete() && child.maximum_copy_bytes >= demand.copy_bytes && child.maximum_depth >= demand.depth && demand.depth <= semio_os_store_canonical_json::ARTIFACT_CANONICAL_JSON_DEPTH && !json_work(effect)? { return Ok(Default::default()); }
         let mut original_byte = [0];
         let step = if hex { self.json_mut().encode_chunk_admitted(body, &mut original_byte, child) } else { self.json_mut().encode_chunk_admitted(body, output, child) }.map_err(|error| ArtifactPreparedOperationError { written_bytes: error.written_bytes, reason: error.reason })?;
         let progress = step.ownership.progress();

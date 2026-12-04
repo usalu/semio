@@ -1,0 +1,62 @@
+[
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 1,
+    "replace": "<c r=\"B1\"><v>8</v></c>",
+    "expected": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>8</v></c></row>"
+  },
+  {
+    "xml": "<row><c><v>1</v></c></row>",
+    "cell": 0,
+    "replace": "<c><v>5</v></c>",
+    "expected": "<row><c><v>5</v></c></row>"
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c></row>",
+    "cell": 1,
+    "replace": "<c r=\"B1\"><v>8</v></c>"
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c></row>",
+    "cell": 0,
+    "replace": null
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 0,
+    "replace": "<c r=\"A1\"><v>8</v></c>",
+    "extra": true
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c></row>",
+    "cell": 0,
+    "replace": "<c r=\"A1\"><v>8</v></c>",
+    "removed": true
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 1,
+    "replace": "<c r=\"B1\"><v>8</v></c>",
+    "expected": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>8</v></c></row>",
+    "addedIndex": 1
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 1,
+    "replace": "<c r=\"B1\"><v>8</v></c>",
+    "addedIndex": 0
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 2,
+    "replace": "<c r=\"B1\"><v>8</v></c>",
+    "addedIndex": 1
+  },
+  {
+    "xml": "<row><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c></row>",
+    "cell": 1,
+    "replace": "<c r=\"B1\"><v>8</v></c>",
+    "addedIndex": 1,
+    "extra": true
+  }
+]

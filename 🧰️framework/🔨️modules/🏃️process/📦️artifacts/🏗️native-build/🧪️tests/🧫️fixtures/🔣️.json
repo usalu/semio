@@ -140,6 +140,7 @@
       "actual-owned-build-script"
     ],
     "buildResource": "provenance.txt",
+    "compilerConfiguration": "[unstable]\nbuild-dir-new-layout = true\nchecksum-freshness = true\n",
     "buildScript": "fn main(){println!(\"cargo:rustc-check-cfg=cfg(fixture_provenance)\");println!(\"cargo:rustc-cfg=fixture_provenance\");println!(\"cargo:rustc-env=SEMIO_CARGO_PROVENANCE=actual-owned-build-script\");let out=std::path::PathBuf::from(std::env::var_os(\"OUT_DIR\").unwrap());std::fs::write(out.join(\"provenance.txt\"),b\"actual-owned-build-script\").unwrap();}\n",
     "dependency": {
       "name": "nat-dependency",

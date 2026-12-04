@@ -4,7 +4,7 @@
     {
       "id": "ticket-list",
       "verb": "ticket list",
-      "query": "query Tickets { repo { tickets { id slug title status prompt } } }",
+      "query": "query Tickets($year: Int, $month: Int, $day: Int, $status: TicketStatus) { repo { tickets(year: $year, month: $month, day: $day, status: $status) { id slug title status prompt } } }",
       "variables": {},
       "mustContain": { "ndjson": "\"tickets\"", "markdown": "repo://ticket/", "human": "" }
     },

@@ -1,6 +1,18 @@
 {
   "bun": "1.4.2",
   "node": "24.15.0",
+  "baseImage": {
+    "tag": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+    "platforms": {
+      "amd64": "sha256:3612b800eaae8513e7dca54f21d2e4eda48eda57426f3746a78677f342ac7ee9",
+      "arm64": "sha256:309df9dde7aeb9e734a8f7ead76ab4d18ee4eb17b6047d2a2d008fa52fdea67b"
+    }
+  },
+  "aptCases": [
+    {"update": 0, "install": 0, "status": 0, "commands": ["update", "install", "clean", "remove-indexes"]},
+    {"update": 100, "install": 0, "status": 100, "commands": ["update"]},
+    {"update": 0, "install": 100, "status": 100, "commands": ["update", "install"]}
+  ],
   "workspaceVolumeTargets": [
     "/workspaces/semio/.\ud83e\uddecsemio/\ud83e\udd91\ufe0frepo/\u26a1\ufe0fcache",
     "/workspaces/semio/.cache"

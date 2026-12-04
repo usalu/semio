@@ -510,6 +510,13 @@ impl FrameDeferredCursor {
         Self { actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
     }
 
+    /// ⏱️ Keeps a newly owed settle step on this frame before its one settle opportunity is spent.
+    pub fn observe_pending_settle(&mut self, pending: impl FnOnce() -> bool) {
+        if self.phase <= 3 && !self.settle {
+            self.settle = pending();
+        }
+    }
+
     pub fn checkout_site(&self) -> &'static str {
         if self.phase == 0 && self.shell_maintenance {
             "frame-deferred-shell-maintenance"

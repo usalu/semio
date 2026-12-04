@@ -1,0 +1,9 @@
+# Artifact Root Ownership
+
+The taxonomy declares both artifact and subset component directories as schema and IO. The former validator inspected artifact-root mutation and IO paths inside each subset. Its two mutation walks checked the same component, descriptor, and optional facet files; their differing exclusions had a union covering all child directories. The corrected walk retains that union, labels the artifact owner, and runs once per artifact even without standards. Subset engine and example checks remain in their original scope.
+
+The neutral JSON cases include no standards, multiple subsets, representation and package mutation children, missing optional facets, recognized and unrecognized IO paths, and subset engine and example violations. SQLite independently computes missing required fixture paths. The focused Bun test failed before the change (zero artifact-root findings without standards) and passed afterward: two cases, six assertions.
+
+The coordinator isolated each test invocation in a unique managed output directory and cleaned it in the finalizer. Two concurrent focused invocations each passed six assertions. The same live Specific taxonomy audit still exited 1, reporting 62 findings compared with 67 in the earlier sample. The samples come from an actively edited tree. The post-change IDML diagnostics identify the artifact root and retain actual missing file reports. Existing Stdio and Block incompleteness still prevents a global pass.
+
+The existing registry Vitest loader could not import the captured inventory module, so this contract uses the registry native Bun test owner. `test-taxonomy-contract` provisions output through the standard managed artifact environment and is excluded from Vitest alongside the other native contracts. The actual Script-envelope command finished successfully, one test with six assertions, in `🗑️generated/draw-native-taxonomy-contract-verified-dec03.log`.

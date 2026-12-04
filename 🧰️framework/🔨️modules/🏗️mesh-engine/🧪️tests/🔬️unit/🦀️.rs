@@ -1,5 +1,13 @@
 
-use super::*;
+use semio_framework_mesh_engine::*;
+use semio_framework_mesh_engine::io::{self, *};
+use semio_framework_mesh_engine::io::{binary::*, text::*};
+
+#[path = "../🧰️support/🦀️.rs"]
+mod test_inputs;
+#[path = "../../🧪️allocation/🦀️.rs"]
+mod component_reference_custody_tests;
+use crate::test_inputs::{assert_positions_close, tetra_mesh_fixture};
 use std::collections::BTreeMap;
 
 #[test]
@@ -44,38 +52,6 @@ fn stl_round_trip() {
     let decoded = mesh_from_stl(&stl).expect("decode stl");
     assert_eq!(decoded.triangle_count(), mesh.triangle_count());
     assert_eq!(decoded.positions.len(), mesh.triangle_count() * 9);
-}
-
-/// 🔺️ Small shared-vertex tetrahedron fixture (4 verts, 4 triangles) used by the format round-trip tests below — small enough to assert exact positions/indices, but with enough shared vertices to exercise indexed (not per-face-duplicated) geometry.
-fn tetra_mesh_fixture() -> MeshData {
-    let mut mesh = MeshData {
-        positions: vec![
-            0.0, 0.0, 0.0,
-            1.0, 0.0, 0.0,
-            0.0, 1.0, 0.0,
-            0.0, 0.0, 1.0,
-        ],
-        indices: vec![0, 1, 2, 0, 1, 3, 0, 2, 3, 1, 2, 3],
-        ..MeshData::default()
-    };
-    mesh.compute_normals();
-    mesh
-}
-
-fn assert_positions_close(a: &[f32], b: &[f32]) {
-    assert_eq!(a.len(), b.len(), "position array length mismatch");
-    for (x, y) in a.iter().zip(b.iter()) {
-        assert!((x - y).abs() < 1e-4, "position mismatch: {x} vs {y}");
-    }
-}
-
-#[test]
-fn obj_round_trip_preserves_positions_and_indices() {
-    let mesh = tetra_mesh_fixture();
-    let bytes = ObjExporter.export(&mesh).expect("export obj");
-    let decoded = ObjImporter.import(&bytes).expect("import obj");
-    assert_positions_close(&decoded.positions, &mesh.positions);
-    assert_eq!(decoded.indices, mesh.indices);
 }
 
 #[test]

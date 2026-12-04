@@ -1,0 +1,9 @@
+# Hub Graph Timeout Recovery
+
+The active `gated-2` watcher runs both declared phases using a list comprehension. If its authenticated Hub command returns nonzero, including a graph timeout, it still starts `browser-managed`; its overall result remains failure even if that later phase passes. An exit-zero Hub command also needs the exact named, non-skipped verbose test success. The watcher’s 21,600-second limit applies separately to each phase.
+
+The 3,600,000 ms graph policy located during this audit controls native projection stream and assembly issued resource controls. The evidence does not establish that the waiting client’s displayed graph-slice elapsed time has that same deadline. A timeout at exactly 3,600 seconds must not be inferred without the owner’s terminal output.
+
+If the authenticated Hub command actually terminates unsuccessfully, one fresh normal Original-owned run may be made when graph capacity permits: `HUB_CAD_ROOT_E2E=1 repo run os-hub-ts:two-client-e2e --configuration=release --lang=en -- sqlite long "--testNamePattern=authenticated CAD root" --reporter=verbose`. Preserve its source, parent grant and exact executed-test evidence. Its own receipt must establish whether the new scoped test budget was loaded and funded. Check the existing watcher’s browser phase and terminal before scheduling any browser retry; a separate browser success cannot convert the earlier Hub failure into a pass. No command was launched or process changed during this audit.
+
+The managed Hub request was subsequently observed beyond 3,600 seconds at 3,614 seconds with its owned child still live and no typed terminal. In this run the displayed queue timer is therefore not a usable timeout signal. The resident slice ahead has recorded new scoped discovery. The existing managed owner keeps authority and the single-run recovery condition has not occurred.

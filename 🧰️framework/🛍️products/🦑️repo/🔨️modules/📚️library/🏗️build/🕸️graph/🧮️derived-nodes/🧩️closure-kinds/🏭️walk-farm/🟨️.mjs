@@ -100,7 +100,7 @@ export function createWalkFarmV1({root,size,module,spawn=nodeSpawn,policy=WALK_F
   derive:(row,signal)=>new Promise((resolve,reject)=>{
    if(closed)return reject(farmFailure("WALK_FARM_CLOSED","The walk farm is closed"));
    signal?.throwIfAborted();
-   const job={id:sequence++,row:{kind:row.kind,path:row.path,fact:row.fact},resolve,reject,signal,timer:undefined};
+   const job={id:sequence++,row:{kind:row.kind,path:row.path,fact:row.fact,providerDesignation:row.providerDesignation},resolve,reject,signal,timer:undefined};
    signal?.addEventListener("abort",()=>{const at=queue.indexOf(job);if(at>=0){queue.splice(at,1);reject(signal.reason);}else{for(const child of children)if(child.jobs.has(job.id)){child.process.kill("SIGKILL");finish(child,signal.reason);}}},{once:true});
    queue.push(job);pump();
   }),
@@ -136,7 +136,7 @@ process.on("exit",()=>{for(const key of[...recipeFarms.keys()])closeRecipeFarm(k
 
 /**
  * 🏭️ Walks one shared closure entry (a recipe: the command, target or provider closures that owners resolve) in a walk child instead of on the event loop of this process: `{value, rows, layers, sidecar}` (the in-process detached walk plus the walk facts and members of its layers), or `undefined` (farm off, fewer than two children granted, the first `after` recipes of a process, any child failure) so the caller walks it itself. The farm is shared by every caller of the process, lives while recipes keep coming and closes after `policy.idleMilliseconds` without one; the parent only parses the answer and stores it.
- * @param {string} workspaceRoot @param {unknown} recipe @param {{module?:string;size?:number;after?:number;spawn?:typeof nodeSpawn}} [options]
+ * @param {string} workspaceRoot @param {unknown} recipe @param {{module?:string;size?:number;after?:number;providerDesignation?:string;spawn?:typeof nodeSpawn}} [options]
  */
 export async function offloadClosureRecipeV1(workspaceRoot,recipe,options={}){
  if(walkFarmOffV1())return undefined;
@@ -152,7 +152,7 @@ export async function offloadClosureRecipeV1(workspaceRoot,recipe,options={}){
  }
  if(!await held.farm.whenReady(WALK_FARM_V1.recipeStartWaitMilliseconds))return undefined;
  try{
-  const answer=await held.farm.derive({kind:"recipe",path:JSON.stringify(recipe),fact:null});
+  const answer=await held.farm.derive({kind:"recipe",path:JSON.stringify(recipe),fact:null,providerDesignation:options.providerDesignation});
   const[rows,...layers]=answer.parts.map(part=>part.rows??[]);
   return{value:answer.fact.value===null?undefined:answer.fact.value,sidecar:answer.fact.sidecar??undefined,rows:rows??[],layers};
  }catch{return undefined;}

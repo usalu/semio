@@ -622,6 +622,7 @@ pub fn plugin_begin_instance_close<PA: PluginApp + 'static>(runtime: &PluginRunt
         cell: std::sync::Mutex::new(std::mem::ManuallyDrop::new(Some(cell))),
         pump: std::sync::Mutex::new(RuntimeCloseCleanupPump::new()),
         status: AtomicU8::new(RuntimeCloseStatus::Ready.repr()),
+        prior_outcome: AtomicU8::new(0),
         deadline_resume: AtomicU8::new(u8::MAX),
         deadline_elapsed_us: AtomicU64::new(0),
         stalled_steps: AtomicU8::new(0),

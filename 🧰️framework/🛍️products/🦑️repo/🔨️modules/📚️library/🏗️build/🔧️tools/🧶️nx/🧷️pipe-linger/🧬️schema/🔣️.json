@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.nx.pipe-linger/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "graceMilliseconds": 15000
+      },
+      "description": "How long after the exit of an Nx process the run waits for the end of its output pipes. A process that Nx started and that outlived it (a daemon, a task that detached) keeps the pipes open, `close` never arrives and the run, with the capacity grant it holds, waits for ever (a `repo run` held 5382 MB for 5 hours); after the grace the pipes are closed, the run ends with the status Nx exited with and says so."
+    },
+    "Messages": {
+      "const": {
+        "en": "[nx] The Nx process ended {seconds}s ago but a process it started still holds its output open; the output is closed now and the run goes on with the exit status of Nx",
+        "de": "[nx] Der Nx-Prozess ist vor {seconds} s beendet worden, aber ein von ihm gestarteter Prozess hält seine Ausgabe noch offen; die Ausgabe wird jetzt geschlossen und der Lauf geht mit dem Exit-Status von Nx weiter"
+      }
+    }
+  }
+}

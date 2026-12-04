@@ -174,6 +174,7 @@ pub struct Supervisor {
     shutdown: bool,
     behind: bool,
     fleet: super::fleet::Feed,
+    delivery: super::delivery::Delivery,
 }
 
 impl Supervisor {
@@ -197,7 +198,7 @@ impl Supervisor {
         let poller = Poller::new()?;
         let waker = poller.waker();
         let (probe_send, probe_results) = mpsc::channel();
-        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, shutdown: false, behind: false, fleet: Default::default() })
+        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, shutdown: false, behind: false, fleet: Default::default(), delivery: Default::default() })
     }
 
     /// 📋 The sessions in the order they were created.
@@ -303,7 +304,7 @@ impl Supervisor {
     }
 
     fn detach(&mut self, id: u64) {
-        self.clients.remove(&id);
+        if let Some((_, epoch)) = self.clients.remove(&id).and_then(|client| client.launch_epoch) { self.delivery.detach(epoch, Instant::now()); }
     }
 
     fn reply(&mut self, id: u64, failure: Fail) {
@@ -319,7 +320,7 @@ impl Supervisor {
         if let Err(error) = message.validate() { return self.reply(id, Fail { code: code::INVALID, message: error.to_string(), session_id: None }); }
         let outcome = match message {
             ClientMsg::Hello { protocol, env, .. } => self.hello(id, protocol, env),
-            ClientMsg::Attach { .. } => { self.attach(id); Ok(()) }
+            ClientMsg::Attach { client_id, resume } => { self.attach(id, client_id, resume.as_deref()); Ok(()) }
             ClientMsg::Watch {} => { self.watch(id); Ok(()) }
             ClientMsg::FleetWatch { request } => { if let Some(client) = self.clients.get_mut(&id) { client.fleet = Some(super::fleet::Watch::new(request.clamped())); } Ok(()) }
             ClientMsg::FleetUnwatch {} => { if let Some(client) = self.clients.get_mut(&id) { client.fleet = None; } Ok(()) }
@@ -341,10 +342,30 @@ impl Supervisor {
     fn deliver_checked(&mut self, id: u64, message: ClientMsg) -> Outcome {
         match message {
             ClientMsg::Spawn { session_id, command } => { let env = self.environment_of(id)?; self.start(&session_id, *command, &env, Some(id)) }
-            ClientMsg::SpawnGroup { group_id, stop, members, requires } => self.spawn_group(id, &group_id, stop, members, requires),
+            ClientMsg::SpawnGroup { group_id, stop, members, requires, receipt } => {
+                let primary = members.first().map(|member| member.session_id.clone());
+                if let Some(receipt) = receipt {
+                    let owner = self.clients.get(&id).and_then(|client| client.launch_epoch.as_ref()).map(|(owner, _)| owner);
+                    if !owner.is_some_and(|owner| self.delivery.claim(owner, &receipt, Instant::now())) {
+                        return Err(Fail { code: code::STALE_LAUNCH, message: "launch receipt has already been consumed or expired".into(), session_id: primary });
+                    }
+                }
+                self.spawn_group(id, &group_id, stop, members, requires).map_err(|mut failure| {
+                    failure.session_id = primary;
+                    failure
+                })
+            }
             ClientMsg::Input { session_id, data } => self.input(id, &session_id, &data),
             ClientMsg::Resize { session_id, cols, rows } => self.resize(&session_id, cols, rows),
             ClientMsg::Stop { session_id } => self.stop(&session_id),
+            ClientMsg::StopRun { session_id, pid, started_ms } => {
+                if self.sessions.get(&session_id).is_some_and(|live| matches!(live.info.status, SessionStatus::Running | SessionStatus::Stopping)
+                    && live.info.pid == Some(pid) && live.info.started_ms == started_ms) {
+                    self.stop(&session_id)
+                } else {
+                    failed_for(code::STALE_TASK, "the selected running task instance is no longer active", &session_id)
+                }
+            }
             ClientMsg::Kill { session_id } => self.kill(&session_id),
             ClientMsg::Restart { session_id } => { let env = self.environment_of(id)?; self.restart(&session_id, &env, id) }
             ClientMsg::StopGroup { group_id } => self.end_group(&group_id, false),
@@ -376,18 +397,28 @@ impl Supervisor {
         }
     }
 
-    fn attach(&mut self, id: u64) {
+    fn attach(&mut self, id: u64, owner: String, resume: Option<&[String]>) {
         if self.clients.values().filter(|client| client.attached && client.id != id).count() >= MAX_VIEWS {
             return self.reply(id, Fail { code: code::VIEW_LIMIT, message: format!("workspace dashboard view limit of {MAX_VIEWS} attached views reached"), session_id: None });
         }
         let infos = self.sessions.infos();
         let Some(client) = self.clients.get_mut(&id) else { return };
+        if client.launch_epoch.as_ref().is_none_or(|(current, _)| *current != owner) {
+            if let Some((_, previous)) = client.launch_epoch.take() { self.delivery.detach(previous, Instant::now()); }
+            let epoch = self.delivery.attach(&owner);
+            client.launch_epoch = Some((owner, epoch));
+        }
+        if let Some((_, epoch)) = &client.launch_epoch { client.tell(&ServerMsg::LaunchEpoch { epoch: epoch.clone() }); }
         client.watching = true;
         client.attached = true;
-        client.list(infos.clone());
         for info in &infos {
-            if let Some(live) = self.sessions.get_mut(&info.session_id) { client.follow(&info.session_id, &mut live.log); }
+            if info.status.live() || resume.is_none_or(|opened| opened.contains(&info.session_id)) {
+                if let Some(live) = self.sessions.get_mut(&info.session_id) { client.follow(&info.session_id, &mut live.log); }
+            } else {
+                client.unfollow(&info.session_id);
+            }
         }
+        client.list(infos);
         client.replay_all();
     }
 
@@ -511,7 +542,10 @@ impl Supervisor {
 
     fn restart(&mut self, session_id: &str, base: &[(String, String)], requester: u64) -> Outcome {
         let Some(live) = self.sessions.get(session_id) else { return failed_for(code::UNKNOWN_SESSION, "unknown session", session_id) };
-        let command = live.info.command.clone();
+        let mut command = live.info.command.clone();
+        if command.group.as_ref().is_some_and(|id| self.groups.get(id).is_none_or(|group| !group.owns(session_id))) {
+            command.group = None;
+        }
         selected_environment_budget(&child_environment(base,&command.env)).map_err(|message|Fail{code:code::INVALID,message,session_id:Some(session_id.into())})?;
         self.halt(session_id);
         self.start(session_id, command, base, Some(requester))
@@ -754,6 +788,10 @@ impl Supervisor {
         for step in &steps{selected_environment_budget(&child_environment(&environment,&step.command.env)).map_err(|message|Fail{code:code::INVALID,message,session_id:Some(step.session_id.clone())})?;}
         for step in steps.iter().filter(|step| !step.service) {
             if self.sessions.get(&step.session_id).is_some_and(|live| live.info.status.live()) { return failed_for(code::ALREADY_RUNNING, "session is already running", &step.session_id); }
+        }
+        let live = self.sessions.values().filter(|session| session.info.status.live()).count();
+        if live + steps.iter().filter(|step| !step.service).count() > RETAINED_SESSIONS {
+            return fail(code::LIMIT, "workspace session limit reached");
         }
         for step in steps.iter().filter(|step| !step.service) {
             let mut command = step.command.clone();

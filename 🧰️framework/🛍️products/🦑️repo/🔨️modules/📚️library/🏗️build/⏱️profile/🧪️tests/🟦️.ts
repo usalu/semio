@@ -119,3 +119,30 @@ test("SEMIO_DIAGNOSTICS=timing prints each finished phase at once and a round tr
  const quiet=spawnSync(process.execPath,["-e",program],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"off",SEMIO_DIAGNOSTICS:""}});
  expect(quiet.stderr).toBe("");
 });
+
+test.skipIf(!process.env.SEMIO_TEST_GRAPH_WORKER)("a private worker keeps both wire channels independent of the public profile mode",async()=>{
+ const vectors=(await import("./🧫️fixtures/private-workers.json")).default;
+ for(const row of vectors){
+  const invoke=(mode:string)=>spawnSync(process.env.SEMIO_TEST_GRAPH_WORKER!,[row.argument],{env:{...process.env,SEMIO_REPO_PROFILE:mode},input:row.input,encoding:"utf8",timeout:5000});
+  const reference=invoke("off");
+  expect(reference.status,row.argument).toBe(row.status);
+  if(row.status===0)expect(JSON.parse(reference.stdout)).toEqual({version:1,names:["one"]});
+  for(const mode of ["1","json"]){
+   const run=invoke(mode);
+   expect([run.status,run.stdout,run.stderr],row.argument+" "+mode).toEqual([reference.status,reference.stdout,reference.stderr]);
+  }
+ }
+});
+
+test.skipIf(!process.env.SEMIO_TEST_NATIVE_HELP)("public profiles identify the sole native handler that served the command",async()=>{
+ const {default: cases}=await import("./🧫️fixtures/native-handlers.json");
+ for(const row of cases){
+  const child=spawnSync(process.env.SEMIO_TEST_NATIVE_HELP!,row.args,{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"json",SEMIO_LANGUAGE:"en"}});
+  expect(child.status,child.stderr).toBe(0);
+  const documents=child.stderr.split("\n").filter(line=>line.startsWith("{")).map(line=>JSON.parse(line));
+  const profile=documents.find(doc=>doc.pid===child.pid);
+  expect(validate(profile)).toBe(true);
+  expect(profile.rows.filter((frame:{phase:string})=>frame.phase==="cli.native.handler").map((frame:{detail:string})=>frame.detail)).toEqual([row.handler]);
+  expect(profile.rows.some((frame:{phase:string;detail:string})=>frame.phase==="cli.native.served"&&frame.detail===row.owner)).toBe(true);
+ }
+});

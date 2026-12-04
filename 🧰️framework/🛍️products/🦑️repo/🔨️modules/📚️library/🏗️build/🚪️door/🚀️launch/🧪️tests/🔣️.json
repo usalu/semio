@@ -1,0 +1,66 @@
+[
+  {
+    "name": "macOS snapshot script",
+    "root": "/Users/a workspace/snapshot",
+    "args": [
+      "/Users/a workspace/snapshot/door.ts",
+      "repo",
+      "cargo",
+      "--",
+      "check"
+    ],
+    "binary": "/tools/repo",
+    "prefix": [],
+    "ambient": "/wrong",
+    "kind": "script"
+  },
+  {
+    "name": "Linux neutral child",
+    "root": "/work/new root",
+    "args": [
+      "run",
+      "repo-mcp:build",
+      "--",
+      "a b",
+      ""
+    ],
+    "binary": "/usr/bin/repo",
+    "prefix": [
+      "fixed"
+    ],
+    "ambient": "/parent",
+    "kind": "build"
+  },
+  {
+    "name": "Windows neutral child",
+    "root": "C:\\work space\\child",
+    "args": [
+      "cargo",
+      "--",
+      "check",
+      "--target=x86_64-pc-windows-msvc"
+    ],
+    "binary": "C:\\tools\\repo.exe",
+    "prefix": [],
+    "ambient": "C:\\parent",
+    "kind": "build"
+  },
+  {
+    "name": "snapshot test-file remote flags",
+    "root": "/work/snapshot",
+    "args": [
+      "/work/snapshot/door.ts",
+      "repo",
+      "test-file",
+      "--lang=en",
+      "--remote-only",
+      "--json",
+      "--",
+      "test file.ts"
+    ],
+    "binary": "/tools/repo",
+    "prefix": [],
+    "ambient": "/parent",
+    "kind": "script"
+  }
+]

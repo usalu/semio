@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "name": "Explicit",
+      "node": "<c r=\"A1\"><v>42</v></c>",
+      "value": 42,
+      "kind": "number"
+    },
+    {
+      "name": "Implicit styled numeric",
+      "node": "<c t=\"n\"><v>1.8e1</v></c>",
+      "value": 18,
+      "kind": "number"
+    },
+    {
+      "name": "Prefixed inherited namespace",
+      "node": "<s:c xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><s:v> -0.25 </s:v></s:c>",
+      "value": -0.25,
+      "kind": "number"
+    },
+    {
+      "name": "Character data",
+      "node": "<c><v><![CDATA[-3.5]]></v></c>",
+      "value": -3.5,
+      "kind": "number"
+    },
+    {
+      "name": "Boolean",
+      "node": "<c t=\"b\"><v>1</v></c>",
+      "value": true,
+      "kind": "boolean"
+    },
+    {
+      "name": "Formula cache",
+      "node": "<c><f>2+3</f><v>5</v></c>",
+      "value": null,
+      "kind": "unsupported"
+    },
+    {
+      "name": "Wrong value namespace",
+      "node": "<c><v xmlns=\"urn:foreign\">5</v></c>",
+      "value": null,
+      "kind": "unsupported"
+    },
+    {
+      "name": "Non-finite",
+      "node": "<c><v>1e999</v></c>",
+      "value": null,
+      "kind": "unsupported"
+    },
+    {
+      "name": "Non-numeric lexical value",
+      "node": "<c><v>no</v></c>",
+      "value": null,
+      "kind": "unsupported"
+    },
+    {
+      "name": "Explicit false",
+      "node": "<c t=\"b\"><v>0</v></c>",
+      "kind": "boolean",
+      "value": false
+    },
+    {
+      "name": "Trimmed boolean vocabulary",
+      "node": "<c t=\"b\"><v> TRUE </v></c>",
+      "kind": "boolean",
+      "value": true,
+      "independentReader": false
+    },
+    {
+      "name": "Boolean without a value element",
+      "node": "<c t=\"b\"/>",
+      "kind": "boolean",
+      "value": false,
+      "independentReader": false
+    },
+    {
+      "name": "Styled empty cell",
+      "node": "<c r=\"A1\" s=\"1\"/>",
+      "kind": "empty",
+      "value": null
+    },
+    {
+      "name": "Empty numeric value element",
+      "node": "<c t=\"n\"><v/></c>",
+      "kind": "empty",
+      "value": null
+    }
+  ]
+}

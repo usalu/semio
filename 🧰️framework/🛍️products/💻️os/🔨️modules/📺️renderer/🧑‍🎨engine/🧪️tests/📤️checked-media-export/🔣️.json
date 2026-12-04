@@ -171,6 +171,16 @@
       ],
       "outcome": "refused",
       "error": "media-export.descriptor-capacity"
+    },
+    {
+      "id": "producer-cancelled",
+      "fault": "producer-cancelled",
+      "calls": [
+        "submit",
+        "poll"
+      ],
+      "outcome": "cancelled",
+      "error": null
     }
   ]
 }

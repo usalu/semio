@@ -1,7 +1,7 @@
-//! 📑️ Workbook view and defined-name indexes across sheet insertion and removal.
+//! 📑️ Workbook view and defined-name indexes across sheet insertion, removal and moves.
 
 use super::{element_matches, namespace_scope};
-use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+use semio_s_artifact_stdio_xml::schema::{diff::{XmlAttrModified, XmlAttributesDiff, XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff}, snapshot::{XmlAttr, XmlNode}};
 
 fn reindexed_text(original: &str, value: usize) -> String {
     let (sign, digits) = original.strip_prefix('+').map_or(("", original), |digits| ("+", digits));
@@ -64,5 +64,45 @@ pub fn insertion_metadata(node: &XmlNode, parent_scope: &[(String, String)], nam
         }
     }
     Ok((result != *node).then_some(result))
+}
+
+fn attributes_leaf(attrs: &[XmlAttr], changes: Vec<(&str, String)>) -> XmlNodeDiff {
+    XmlNodeDiff::Element(XmlElementDiff {
+        name: None,
+        attributes: Some(XmlAttributesDiff { order: attrs.iter().map(|attr| attr.name.clone()).collect(), modified: changes.into_iter().map(|(name, value)| XmlAttrModified { name: name.into(), value }).collect(), ..Default::default() }),
+        children: None,
+    })
+}
+
+/// 🧭️ The diff of the positional sheet references below workbook child `child` (`definedNames`, `bookViews`) after the sheets moved: each `localSheetId` and `activeTab` follows its sheet to `new_of_old`; `firstSheet` is a scroll position of the tab bar, not a sheet, and stays.
+pub fn positional_references_leaf(child: &XmlNode, scope: &[(String, String)], namespace: &str, new_of_old: &[usize]) -> Result<Option<XmlNodeDiff>, String> {
+    let XmlNode::Element { children, .. } = child else { return Ok(None) };
+    let (item, attributes): (&str, &[&str]) = if element_matches(child, scope, &[namespace], "definedNames")? {
+        ("definedName", &["localSheetId"])
+    } else if element_matches(child, scope, &[namespace], "bookViews")? {
+        ("workbookView", &["activeTab"])
+    } else {
+        return Ok(None);
+    };
+    let mut modified = Vec::new();
+    for (index, node) in children.iter().enumerate() {
+        let XmlNode::Element { attrs, .. } = node else { continue };
+        let node_scope = namespace_scope(scope, node);
+        if !element_matches(node, &node_scope, &[namespace], item)? {
+            continue;
+        }
+        let changes: Vec<(&str, String)> = attributes
+            .iter()
+            .filter_map(|name| {
+                let current = attrs.iter().find(|attr| attr.name == *name)?;
+                let moved = *new_of_old.get(current.value.parse::<usize>().ok()?)?;
+                (moved.to_string() != current.value).then(|| (*name, moved.to_string()))
+            })
+            .collect();
+        if !changes.is_empty() {
+            modified.push(XmlChildModified { index, diff: attributes_leaf(attrs, changes) });
+        }
+    }
+    Ok((!modified.is_empty()).then(|| XmlNodeDiff::Element(XmlElementDiff { name: None, attributes: None, children: Some(XmlChildrenDiff { modified, ..Default::default() }) })))
 }
 

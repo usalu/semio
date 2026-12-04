@@ -23,11 +23,24 @@ impl ArtifactEditor for EnergyModelEditor {
     type Transient = NoTransient;
     type TransientMutation = NoTransientMutation;
     type Command = EnergyModelEditorCommand;
-    /// 🧩️ The native document declares no composed child slot; the hub's version-control app pairs it with stdio's closed `SemioMembers` roster.
+    /// 🧩️ The hub's version-control app pairs this document with stdio's closed `SemioMembers` roster.
     type Members = semio_s_artifact_stdio_semio::SemioMembers;
 
     const DIALECT: Dialect = MODEL_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = ENERGY_MODEL_DOCUMENT_SCHEMA;
+
+    fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+        snapshot::reference::energy_child_restore_projection(snapshot)
+    }
+
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
+        Some(semio_plugin::child_projection_paid_demand())
+    }
+
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)
+    }
+
 
     fn natural_file_codec() -> Option<semio_plugin::NaturalFileCodec> {
         Some(semio_plugin::NaturalFileCodec { format_kind: "s.stdio.idf@25.2", extension: ".idf", media_type: "text/plain", binary: false })

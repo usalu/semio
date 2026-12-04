@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {mkdirSync} from "node:fs";
+import {existsSync,mkdirSync,statfsSync} from "node:fs";
 import {join} from "node:path";
 import {claimHeldV1,claimHolderV1,sleepV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
@@ -155,11 +155,15 @@ export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:
 export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";release():void}>;
 
 /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
- * A reused lane whose entry cannot write is excluded for this acquisition after ENOSPC. Its image still counts against the pool bounds.
+ * A reused lane with insufficient writable space is excluded for this acquisition. Its image still counts against the pool bounds.
  * @see ../../🧹️gc/🟦️.ts */
-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1}>={}):Promise<PooledLaneV1>{
+export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;fresh?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
+ const availableBytes=options.availableBytes??((id:string)=>{
+  const base=lanePathsV1(root,id).base,mount=statfsSync(existsSync(base)?base:root);
+  return Number(mount.bavail)*mount.bsize;
+ });
  let firstFull:Error|undefined;
  mkdirSync(join(root,layout.lanes),{recursive:true});
  const lanePorts=await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(place,key));
@@ -191,18 +195,21 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   let entered:ReturnType<typeof enterLaneV1>;
   try{
    if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),...place===undefined?{}:{workspace:place},crateKey:key}}});
-   const image=await ensureLaneImageV1(root,id,lanePorts);
+   const image=await ensureLaneImageV1(root,id,lanePorts,undefined,request.minimumFreeBytes);
    if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused")process.stderr.write(`[lane] image of lane ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"} / Image der Spur ${id}: ${image.kind}${image.detail===undefined?"":" ("+image.detail+")"}\n`);
    await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);
-   try{entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace);}
-   catch(error){
-    if(choice.kind==="new"||!(error instanceof Error)||!("code" in error)||error.code!=="ENOSPC")throw error;
-    unavailable.add(id);
-    firstFull??=error;
-    claim.release();
-    return undefined;
+   if(request.minimumFreeBytes!==undefined){
+    const freeBytes=availableBytes(id);
+    if(freeBytes<request.minimumFreeBytes)throw Object.assign(Error(`Compiler lane ${id} has ${Math.floor(freeBytes/1048576)} MiB free and requires ${Math.ceil(request.minimumFreeBytes/1048576)} MiB`),{code:"ENOSPC"});
    }
-  }catch(error){claim.release();throw error;}
+   entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace);
+  }catch(error){
+   claim.release();
+   if(choice.kind==="new"||!(error instanceof Error)||!("code" in error)||error.code!=="ENOSPC")throw error;
+   unavailable.add(id);
+   firstFull??=error;
+   return undefined;
+  }
   if(choice.kind==="new"&&lanes.filter(lane=>lane.held!==true).length>=bounds.maximumLanes)options.report?.("overflow",{busy:lanes.filter(lane=>lane.claimed).length,total:lanes.filter(lane=>lane.held!==true).length,lane:id});
   try{const trimmed=trimPoolV1(root,bounds,now(),options.report,{requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}});if(trimmed.removed>0)options.report?.("trimmed",{count:readPoolV1(root,now()).length,quotaMib:Math.round(bounds.quotaBytes/1048576),removed:trimmed.removed});}catch{}
   return Object.freeze({paths:entered.paths,choice:choice.kind,release(){try{entered.release();}finally{claim.release();}}});

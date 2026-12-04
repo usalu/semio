@@ -7,13 +7,14 @@ import {join} from "node:path";
 import {JOB_LIMIT_RULES_V1,type JobBreachV1,type JobLimitPolicyV1,type JobLimiterV1,type LimitHandleV1} from "../🟦️.ts";
 
 const SOURCE=new URL("./🦀️rust/🦀️.rs",import.meta.url);
+const ABI=new URL("../../../../../../../🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🔌️abi/🦀️.rs",import.meta.url);
 
 /** 🔌️ How the limiter starts the helper that owns the job object; a test replaces it with a script that speaks the same frames. */
 export type JobObjectPortsV1=Readonly<{start:(args:readonly string[])=>Readonly<{lines:AsyncIterable<string>;close:()=>void;done:Promise<void>}>}>;
 
 /** 🔨️ Compiles the std-only helper once per source digest into the user cache and answers its path, undefined where no Rust compiler exists. */
 export function ensureJobHelperV1(cache:string=join(process.env["LOCALAPPDATA"]??join(homedir(),".cache"),"semio","job-limit"),platform:NodeJS.Platform=process.platform):string|undefined{
- const digest=createHash("sha256").update(readFileSync(SOURCE)).digest("hex").slice(0,16),output=join(cache,`semio-job-limit-${digest}${platform==="win32"?".exe":""}`);
+ const digest=createHash("sha256").update(readFileSync(SOURCE)).update(readFileSync(ABI)).digest("hex").slice(0,16),output=join(cache,`semio-job-limit-${digest}${platform==="win32"?".exe":""}`);
  if(existsSync(output))return output;
  mkdirSync(cache,{recursive:true});
  const staged=`${output}.${process.pid}.tmp`,done=spawnSync("rustc",["--edition","2021","--crate-name","semio_job_limit","-O","-o",staged,fileURLToPath(SOURCE)],{stdio:"ignore",windowsHide:true});

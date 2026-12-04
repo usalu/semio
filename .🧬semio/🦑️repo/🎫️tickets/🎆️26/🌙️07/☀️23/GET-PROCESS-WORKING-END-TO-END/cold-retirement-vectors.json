@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "states": [
+        "terminal"
+      ],
+      "expected": "closed"
+    },
+    {
+      "id": "progress",
+      "states": [
+        "progress",
+        "progress",
+        "terminal"
+      ],
+      "expected": "closed"
+    },
+    {
+      "id": "pending",
+      "states": [
+        "pending",
+        "terminal"
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "failure",
+      "states": [
+        "failure",
+        "terminal"
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "no-terminal",
+      "states": [
+        "progress",
+        "progress"
+      ],
+      "expected": "refused"
+    }
+  ]
+}

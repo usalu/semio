@@ -27,6 +27,25 @@ export async function withProcessEnvironmentPatchV1(patch:NodeJS.ProcessEnv,body
   const previous=Object.fromEntries(Object.keys(patch).map(key=>[key,process.env[key]]));
   for(const[key,value]of Object.entries(patch))if(value===undefined)delete process.env[key];else process.env[key]=value;
   try{await body(previous);}finally{for(const[key,value]of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;}}
-/** 🔒️ Retains the same lease and diagnostics custody until the accepted verb settles. */
-export async function withRepositoryCommandDiagnosticsV1(root:string,parent:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(phase:ResourceLeaseControl)=>Promise<void>):Promise<void>{requireIssuedResourceControlInvocationV1(phaseControl,parent);checkResourceLeaseControl(phaseControl); const [{withRepositoryCommandCustodyV1},{openRepositoryCachePartitionV1}]=await profilePhaseV1("leases.load",()=>Promise.all([import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts")])),control=phaseControl,leases=await profilePhaseV1("leases.open",()=>openRepositoryCachePartitionV1(root,"leases",control));let failed=false;try{const {withRepositoryCacheStoreV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");await withRepositoryCommandCustodyV1(root,leases,()=>withRepositoryCacheStoreV1(root,"diagnostics",parent,control,async(diagnostics,diagnosticPhase)=>{profileMarkV1("diagnostics.opened");const previous=process.env.SEMIO_DIAGNOSTIC_DIRECTORY;process.env.SEMIO_DIAGNOSTIC_DIRECTORY=diagnostics.environment.SEMIO_DIAGNOSTIC_DIRECTORY;try{await body(diagnosticPhase);}finally{if(previous===undefined)delete process.env.SEMIO_DIAGNOSTIC_DIRECTORY;else process.env.SEMIO_DIAGNOSTIC_DIRECTORY=previous;}}));}catch(error){failed=true;throw error;}finally{try{await profilePhaseV1("leases.close",()=>leases.close());}catch(error){if(!failed)throw error;}}
+/** 🔒️ Retains command lease custody and, when needed, the diagnostics partition until the verb settles. */
+export async function withRepositoryCommandDiagnosticsV1(root:string,parent:ScriptInvocation,control:ResourceLeaseControl,body:(phase:ResourceLeaseControl)=>Promise<void>,{diagnostics=true}:Readonly<{diagnostics?:boolean}>={}):Promise<void>{
+ requireIssuedResourceControlInvocationV1(control,parent);
+ checkResourceLeaseControl(control);
+ const [{withRepositoryCommandCustodyV1},{openRepositoryCachePartitionV1}]=await profilePhaseV1("leases.load",()=>Promise.all([
+  import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),
+  import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),
+ ]));
+ const leases=await profilePhaseV1("leases.open",()=>openRepositoryCachePartitionV1(root,"leases",control));
+ let failed=false;
+ try{
+  await withRepositoryCommandCustodyV1(root,leases,async()=>{
+   if(!diagnostics){await body(control);return;}
+   const {withRepositoryCacheStoreV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
+   await withRepositoryCacheStoreV1(root,"diagnostics",parent,control,async(store,phase)=>{
+    profileMarkV1("diagnostics.opened");
+    await withProcessEnvironmentPatchV1({SEMIO_DIAGNOSTIC_DIRECTORY:store.environment.SEMIO_DIAGNOSTIC_DIRECTORY},()=>body(phase));
+   });
+  });
+ }catch(error){failed=true;throw error;}
+ finally{try{await profilePhaseV1("leases.close",()=>leases.close());}catch(error){if(!failed)throw error;}}
 }

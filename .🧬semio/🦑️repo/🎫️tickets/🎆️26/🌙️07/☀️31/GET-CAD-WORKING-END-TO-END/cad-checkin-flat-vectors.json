@@ -1,0 +1,44 @@
+[
+  {
+    "id": "empty",
+    "groups": [],
+    "cancelAfter": null,
+    "wire": [
+      0
+    ]
+  },
+  {
+    "id": "preserve-groups-order",
+    "groups": [
+      [
+        1,
+        2
+      ],
+      [],
+      [
+        255
+      ]
+    ],
+    "cancelAfter": null,
+    "wire": [
+      3,
+      1,
+      2,
+      255
+    ]
+  },
+  {
+    "id": "cancel-before-third",
+    "groups": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ]
+    ],
+    "cancelAfter": 2,
+    "wire": null
+  }
+]

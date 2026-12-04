@@ -1,6 +1,11 @@
 {
   "cases": [
-    { "name": "ordinary scope", "pending": false, "verifications": 2 },
-    { "name": "accepted background check drains", "pending": true, "verifications": 3 }
+    {"name": "ordinary scope", "pending": false, "verifications": 2},
+    {"name": "accepted background check drains", "pending": true, "verifications": 3}
+  ],
+  "failures": [
+    {"name": "one loan expires in both consumer and recheck", "consumer": "deadline", "recheck": "deadline", "retained": true},
+    {"name": "an integrity failure remains fatal after the loan expires", "consumer": "deadline", "recheck": "integrity", "retained": false},
+    {"name": "the consumer failure survives an expired recheck", "consumer": "integrity", "recheck": "deadline", "retained": false}
   ]
 }

@@ -142,5 +142,5 @@ impl<M:ArtifactCanonicalJsonTree+semio_framework_value_native_owned::native_deco
 
 #[path="🧳️receiving/🦀️.rs"]
 pub mod original_receiving;
-pub use original_receiving::{ArtifactOriginalOperationReceiving,ArtifactPersistedOperation,encoded_operation_source};
+pub use original_receiving::{ArtifactOriginalOperationReceiving,ArtifactPersistedOperation,encoded_operation_source,tagged_field_pack_value_source,tagged_key_pack_value_source,tagged_pack_source};
 

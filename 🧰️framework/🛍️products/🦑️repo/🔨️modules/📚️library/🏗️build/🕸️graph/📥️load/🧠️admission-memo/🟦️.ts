@@ -1,4 +1,4 @@
-import{randomUUID}from"node:crypto";
+import{createHash,randomUUID}from"node:crypto";
 import{mkdir,open,rename,rm,type FileHandle}from"node:fs/promises";
 import{dirname}from"node:path";
 import{readBuildOwnerAdmissionV1,type BuildOwnerAdmissionV1}from"../../🚪️admission/🟦️.ts";
@@ -12,7 +12,17 @@ export type AdmissionMemoV1={version:2;format:string;scope:string;admission:Buil
 export type OwnerFactsEntryV1={suffix:string;facts:unknown;rows:readonly unknown[]};
 
 /** 📖️ A stored memo as a read leaves it: the header is held and the observations are packed rows (four bytes per row over the row store, a row object only while someone reads it), the owners are an async stream still reading the file, so the facts of hundreds of owners never exist at once; `close` ends the stream and releases the file (it must be called, and ending the owners stream closes it too). */
-export type StoredAdmissionMemoV1=Omit<AdmissionMemoV1,"owners"|"observations">&{observations:PackedRowListV1;owners:AsyncIterable<unknown>;close():Promise<void>};
+export type StoredAdmissionMemoV1=Omit<AdmissionMemoV1,"owners"|"observations">&{observations:PackedRowListV1;owners:AsyncIterable<unknown>;observedDigest:string;storedAt:number;close():Promise<void>};
+
+const observationDigest=({version,format,scope,admission}:Pick<AdmissionMemoV1,"version"|"format"|"scope"|"admission">)=>createHash("sha256").update(JSON.stringify([version,format,scope,admission]));
+const addObservation=(digest:ReturnType<typeof observationDigest>,row:unknown)=>digest.update("\n").update(JSON.stringify(row));
+
+/** 🔏️ Binds a journal cursor to exactly the closed admission and verified observation rows. */
+export function admissionMemoObservationDigestV1(memo:AdmissionMemoV1):string{
+ const digest=observationDigest(memo);
+ for(const row of memo.observations)addObservation(digest,row);
+ return digest.digest("hex");
+}
 
 /** 📖️ The remembered admission of a scope, or nothing: a missing, corrupt, foreign (scope, shape) or foreign-order memo, or one of another admission format (`accept`), is a miss, never an error (a memo of another format is refused before its observations are read). The file is read as a stream; whether its observations still hold is asked by the caller, and a memo that does not hold still lends the facts of its owners (`ownersOfAdmissionMemoV1`), each of which revalidates its own rows. */
 export async function readAdmissionMemoV1(path:string,scope:string,accept:(value:AdmissionMemoV1)=>boolean,store:PackedRowStoreV1=sharedPackedRowStoreV1()):Promise<StoredAdmissionMemoV1|undefined>{
@@ -22,23 +32,24 @@ export async function readAdmissionMemoV1(path:string,scope:string,accept:(value
  let closed=false;
  const close=async()=>{if(closed)return;closed=true;try{await events.return(undefined);}catch{}await file.close().catch(()=>undefined);};
  try{
-  let checked=false;
+  const {mtimeMs:storedAt}=await file.stat();
+  let digest:ReturnType<typeof observationDigest>|undefined;
   for(;;){
    const next=await events.next();
    if(next.done)break;
    const event=next.value;
    if(event.key==="owners")break;
    if(event.key==="observations"){
-    if(!checked){
-     checked=true;
+    if(digest===undefined){
      if(header.version!==2||header.scope!==scope)break;
      readBuildOwnerAdmissionV1(header.admission as BuildOwnerAdmissionV1);
      if(!accept({...header,observations:[],owners:[]} as unknown as AdmissionMemoV1))break;
+     digest=observationDigest(header as unknown as AdmissionMemoV1);
     }
-    if("element" in event){const row=event.element as {kind?:unknown;path?:unknown;fact?:unknown}|null;if(typeof row?.kind!=="string"||typeof row.path!=="string")break;observations.push(row.kind,row.path,row.fact);}
+    if("element" in event){const row=event.element as {kind?:unknown;path?:unknown;fact?:unknown}|null;if(typeof row?.kind!=="string"||typeof row.path!=="string")break;addObservation(digest,row);observations.push(row.kind,row.path,row.fact);}
     else if("end" in event){
      const owners=(async function*(){try{for(;;){const more=await events.next();if(more.done)return;const row=more.value;if(row.key!=="owners")continue;if("element" in row)yield row.element;else if("end" in row)return;}}finally{await close();}})();
-     return{version:2,format:header.format as string,scope,admission:header.admission as BuildOwnerAdmissionV1,observations:observations.finish(),owners,close};
+     return{version:2,format:header.format as string,scope,admission:header.admission as BuildOwnerAdmissionV1,observations:observations.finish(),owners,observedDigest:digest.digest("hex"),storedAt,close};
     }else break;
    }else if("value" in event)header[event.key]=event.value;
   }

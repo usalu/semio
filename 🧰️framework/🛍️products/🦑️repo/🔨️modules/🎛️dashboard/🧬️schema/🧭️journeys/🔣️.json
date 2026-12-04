@@ -4,7 +4,17 @@
   "additionalProperties": false,
   "required": [
     "schemaVersion",
+    "coldPreferences",
+    "launcherGraphPreview",
+    "fleetNavigation",
+    "retainedSessions",
+    "testFileLaunch",
+    "terminalReceipt",
     "localizedForm",
+    "taskMonitoring",
+    "newTicket",
+    "ticketTask",
+    "listFilter",
     "preferences",
     "readyLifecycle",
     "repository",
@@ -17,6 +27,261 @@
     "hostScale"
   ],
   "properties": {
+    "launcherGraphPreview": {
+      "type":"object","additionalProperties":false,
+      "required":["projects","manifestPadding","cursorMoves","prefix","maximumInteractionMilliseconds"],
+      "properties":{
+        "projects":{"type":"integer","minimum":2,"maximum":1024},
+        "manifestPadding":{"type":"integer","minimum":1,"maximum":16384},
+        "cursorMoves":{"type":"integer","minimum":1,"maximum":24},
+        "prefix":{"type":"string","pattern":"^[a-z-]+$"},
+        "maximumInteractionMilliseconds":{"type":"integer","minimum":1,"maximum":500}
+      }
+    },
+    "fleetNavigation": {
+      "type":"object","additionalProperties":false,
+      "required":["origins","seriesColumns","cursorMoves","originPrefix","maximumInteractionMilliseconds"],
+      "properties":{
+        "origins":{"type":"integer","minimum":2,"maximum":512},
+        "seriesColumns":{"const":16},
+        "cursorMoves":{"type":"integer","minimum":1,"maximum":24},
+        "originPrefix":{"type":"string","pattern":"^g[0-9]+-m$"},
+        "maximumInteractionMilliseconds":{"type":"integer","minimum":1,"maximum":500}
+      }
+    },
+    "coldPreferences": {
+      "type":"object","additionalProperties":false,"required":["eventsPerJournal","maximumJournalBytes","lockFrameMilliseconds","publishedPrefix","labels"],
+      "properties":{
+        "eventsPerJournal":{"type":"integer","minimum":1,"maximum":16000},
+        "maximumJournalBytes":{"const":1048576},
+        "lockFrameMilliseconds":{"type":"integer","minimum":1,"maximum":1000},
+        "publishedPrefix":{"const":"alt+x"},
+        "labels":{
+          "type":"object","additionalProperties":false,"required":["en","de"],
+          "properties":{
+            "en":{"$ref":"#/$defs/coldPreferencesLabels"},
+            "de":{"$ref":"#/$defs/coldPreferencesLabels"}
+          }
+        }
+      }
+    },
+    "testFileLaunch": {
+      "type": "object", "additionalProperties": false,
+      "required": ["commandId", "toolId", "marker", "path", "cases", "fleet", "previewReceipt"],
+      "properties": {
+        "commandId": {"const": "tool:journey-fixture/test-file"},
+        "toolId": {"const": "test-file"},
+        "marker": {"const": "TEST-FILE-ARGV"},
+        "path": {"type": "string", "minLength": 1},
+        "previewReceipt": {
+          "type": "object", "additionalProperties": false, "required": ["nativeHandler", "en", "de"],
+          "properties": {"nativeHandler": {"const": "test_file_plan::try_run"}, "en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}
+        },
+        "fleet": {
+          "type": "object", "additionalProperties": false,
+          "required": ["mode", "origin", "readyMarker", "stopMarker", "stopCode", "argv"],
+          "properties": {
+            "mode": {"const": "fleet"},
+            "origin": {"type": "string", "pattern": "^g[0-9]+-m[0-9]+$"},
+            "readyMarker": {"type": "string", "minLength": 1},
+            "stopMarker": {"type": "string", "minLength": 1},
+            "stopCode": {"const": 130},
+            "argv": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "cases": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": {"en": {"$ref": "#/properties/testFileLaunch/definitions/case"}, "de": {"$ref": "#/properties/testFileLaunch/definitions/case"}}
+        }
+      },
+      "definitions": {"case": {
+        "type": "object", "additionalProperties": false, "required": ["title", "file", "mode", "argv"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1},
+          "file": {"type": "string", "minLength": 1},
+          "mode": {"enum": ["run", "preview"]},
+          "argv": {"type": "array", "minItems": 3, "maxItems": 4, "items": {"type": "string", "minLength": 1}}
+        }
+      }}
+    },
+    "terminalReceipt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["commandId", "marker", "cases", "tool"],
+      "properties": {
+        "commandId": {"const": "tool:journey-fixture/receipt"},
+        "marker": {"const": "RECEIPT-READY"},
+        "tool": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "verb", "command", "continuous"],
+          "properties": {
+            "id": {"const": "receipt"}, "verb": {"const": "dev"}, "continuous": {"const": true},
+            "command": {"const": ["bun", "{workspace}/📜️script.ts", "receipt", "23"]}
+          }
+        },
+        "cases": {
+          "type": "object", "required": ["en", "de"], "additionalProperties": false,
+          "properties": {"en": {"$ref": "#/properties/terminalReceipt/definitions/case"}, "de": {"$ref": "#/properties/terminalReceipt/definitions/case"}}
+        }
+      },
+      "definitions": {"case": {
+        "type": "object", "additionalProperties": false, "required": ["input", "echo", "receipt", "exit"],
+        "properties": {"input": {"type": "string", "minLength": 1}, "echo": {"type": "string", "minLength": 1}, "receipt": {"type": "string", "minLength": 1}, "exit": {"type": "string", "minLength": 1}}
+      }}
+    },
+    "retainedSessions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["count", "matchingIndex", "idPrefix", "titlePrefix", "interactionMilliseconds", "archiveBytes", "archiveMarker", "archivePathHashes", "languages"],
+      "properties": {
+        "count": {"const": 128}, "matchingIndex": {"type": "integer", "minimum": 0, "maximum": 127},
+        "interactionMilliseconds": {"type": "integer", "minimum": 1000, "maximum": 10000},
+        "archiveBytes": {"const": 262144},
+        "archiveMarker": {"type": "string", "minLength": 1},
+        "archivePathHashes": {"type": "array", "minItems": 128, "maxItems": 128, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-f0-9]{16}$"}},
+        "idPrefix": {"type": "string", "minLength": 1}, "titlePrefix": {"type": "string", "minLength": 1},
+        "languages": {
+          "type": "object", "required": ["en", "de"], "additionalProperties": false,
+          "properties": {"en": {"$ref": "#/properties/retainedSessions/definitions/labels"}, "de": {"$ref": "#/properties/retainedSessions/definitions/labels"}}
+        }
+      },
+      "definitions": {"labels": {
+        "type": "object", "additionalProperties": false, "required": ["first", "filter", "exited"],
+        "properties": {"first": {"type": "string", "minLength": 1}, "filter": {"type": "string", "minLength": 1}, "exited": {"type": "string", "minLength": 1}}
+      }}
+    },
+    "newTicket": {
+      "type": "object", "additionalProperties": false,
+      "required": ["commandId", "title", "slug", "goal", "emoji", "launches"],
+      "properties": {
+        "commandId": { "const": "repo:ticket.open" },
+        "title": { "type": "string", "minLength": 1 },
+        "slug": { "type": "string", "pattern": "^[A-Z0-9-]+$" },
+        "goal": { "type": "string", "minLength": 1 },
+        "emoji": { "type": "string", "minLength": 1 },
+        "launches": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": { "en": { "$ref": "#/properties/newTicket/definitions/launch" }, "de": { "$ref": "#/properties/newTicket/definitions/launch" } }
+        }
+      },
+      "definitions": {
+        "launch": {
+          "type": "object", "additionalProperties": false,
+          "required": ["titleLabel", "client", "clientSteps", "prompt", "confirmation", "opened"],
+          "properties": {
+            "titleLabel": { "type": "string" }, "client": { "type": "string" },
+            "clientSteps": { "type": "integer", "minimum": 1 }, "prompt": { "type": "string" },
+            "confirmation": { "type": "string" }, "opened": { "type": "string" }
+          }
+        }
+      }
+    },
+    "ticketTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["folder", "ticketId", "title", "commandId", "declaration", "noMatch", "changed"],
+      "properties": {
+        "folder": { "type": "string", "minLength": 1 },
+        "ticketId": { "type": "string", "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{2}/[^/]+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "commandId": { "type": "string", "pattern": "^ticket:.+/.+$" },
+        "declaration": { "type": "object", "required": ["tools"] },
+        "noMatch": { "$ref": "#/properties/ticketTask/definitions/labels" },
+        "changed": { "$ref": "#/properties/ticketTask/definitions/labels" }
+      },
+      "definitions": {
+        "labels": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string" }, "de": { "type": "string" } } }
+      }
+    },
+    "taskMonitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commandId", "taskName", "marker", "input", "echo", "origin", "labels", "deadlineMilliseconds", "restartTask", "stopGroup"],
+      "properties": {
+        "commandId": { "type": "string", "pattern": "^tool:[^/]+/.+$" },
+        "taskName": { "type": "string", "minLength": 1 },
+        "marker": { "type": "string", "minLength": 1 },
+        "input": { "type": "string", "minLength": 1 },
+        "echo": { "type": "string", "minLength": 1 },
+        "origin": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "deadlineMilliseconds": { "type": "integer", "minimum": 1 },
+        "stopGroup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commandId", "members", "selectedName", "outside", "marker", "key", "alternateKey", "hints"],
+          "properties": {
+            "commandId": { "type": "string", "pattern": "^compound:[^/]+/.+$" },
+            "members": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "pattern": "^tool:[^/]+/.+$" } },
+            "selectedName": { "type": "string", "minLength": 1 },
+            "outside": { "type": "string", "pattern": "^tool:[^/]+/.+$" },
+            "marker": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "pattern": "^[A-Za-z]$" },
+            "alternateKey": { "type": "string", "pattern": "^[A-Za-z]$" },
+            "hints": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } }
+          }
+        },
+        "restartTask": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commandId", "taskName", "key", "receipt", "exitCode", "hints"],
+          "properties": {
+            "commandId": { "type": "string", "pattern": "^tool:[^/]+/.+$" },
+            "taskName": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "pattern": "^[A-Za-z]$" },
+            "receipt": { "type": "string", "minLength": 1 },
+            "exitCode": { "type": "integer", "minimum": 1, "maximum": 125 },
+            "hints": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } }
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["en", "de"],
+          "properties": {
+            "en": { "$ref": "#/properties/taskMonitoring/definitions/labels" },
+            "de": { "$ref": "#/properties/taskMonitoring/definitions/labels" }
+          }
+        }
+      },
+      "definitions": {
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["launcher", "matched", "running", "exited", "stopHint", "fleetHint", "fleet", "ready", "detailState", "unavailable"],
+          "properties": {
+            "launcher": { "type": "string", "minLength": 1 },
+            "matched": { "type": "string", "minLength": 1 },
+            "running": { "type": "string", "minLength": 1 },
+            "exited": { "type": "string", "minLength": 1 },
+            "stopHint": { "type": "string", "minLength": 1 },
+            "fleetHint": { "type": "string", "minLength": 1 },
+            "fleet": { "type": "string", "minLength": 1 },
+            "ready": { "type": "string", "minLength": 1 },
+            "detailState": { "type": "string", "minLength": 1 },
+            "unavailable": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "listFilter": {
+      "type": "object", "additionalProperties": false,
+      "required": ["key", "decoyTask", "decoyOrigin", "decoyOrigins", "originQuery", "placeholders"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z]$" },
+        "decoyTask": { "type": "string", "pattern": "^tool:[^/]+/.+$" },
+        "decoyOrigin": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "decoyOrigins": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "originQuery": { "type": "string", "minLength": 1 },
+        "placeholders": {
+          "type": "object", "additionalProperties": false, "required": ["en", "de"],
+          "properties": { "en": { "$ref": "#/properties/listFilter/definitions/labels" }, "de": { "$ref": "#/properties/listFilter/definitions/labels" } }
+        }
+      },
+      "definitions": {
+        "labels": {
+          "type": "object", "additionalProperties": false, "required": ["tasks", "fleet"],
+          "properties": { "tasks": { "type": "string", "minLength": 1 }, "fleet": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
     "nativeSources": {
       "type": "object",
       "additionalProperties": false,
@@ -648,6 +913,10 @@
     }
   },
   "$defs": {
+    "coldPreferencesLabels": {
+      "type":"object","additionalProperties":false,"required":["loading","ready"],
+      "properties":{"loading":{"type":"string","minLength":1},"ready":{"type":"string","minLength":1}}
+    },
     "ownedExecutable": {
       "type": "string",
       "minLength": 1

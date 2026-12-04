@@ -1,0 +1,30 @@
+[
+  {
+    "id": "same-live",
+    "cancelled": false,
+    "loaded": "cad",
+    "requested": "cad",
+    "outcome": "reuse"
+  },
+  {
+    "id": "same-cancelled",
+    "cancelled": true,
+    "loaded": "cad",
+    "requested": "cad",
+    "outcome": "cancelled"
+  },
+  {
+    "id": "missing-live",
+    "cancelled": false,
+    "loaded": null,
+    "requested": "cad",
+    "outcome": "load"
+  },
+  {
+    "id": "other-cancelled",
+    "cancelled": true,
+    "loaded": "other",
+    "requested": "cad",
+    "outcome": "cancelled"
+  }
+]

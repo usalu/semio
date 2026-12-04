@@ -55,10 +55,19 @@
         }
       }
     },
+    "StatusReader": {
+      "description": "The private status reader used by the public reports. Bounds apply independently to the roster directories and the response. The Darwin classes identify active disk images registered in the I/O registry.",
+      "const": {
+        "argument": "--read-host-capacity-v1",
+        "maximumRosterEntries": 16384,
+        "maximumResponseBytes": 4194304,
+        "darwinImageClasses": ["AppleDiskImageDevice", "IOHDIXHDDrive"]
+      }
+    },
     "Protocol": {
       "const": {
         "resource": "semio.host.capacity/v1",
-        "grantFormat": 2,
+        "grantFormat": 3,
         "formatSuffix": ".format",
         "foreignGrantFallbackMegabytes": 2048,
         "grantEnvironment": "SEMIO_HOST_CAPACITY_GRANT",
@@ -67,7 +76,8 @@
         "switchEnvironment": "SEMIO_HOST_CAPACITY",
         "totalEnvironment": "SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES",
         "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
-        "priorityClasses": ["batch", "interactive"], "priorityOrder": {"top": 0, "interactive": 1, "agent": 2, "batch": 2, "background": 3, "lent": 5}, "topMarksFile": "top-marks.json", "inheritEnvironment": "SEMIO_SCHEDULED_JOB", "topMarkTtlMilliseconds": 21600000, "maximumTopMarks": 16, "waitNoticeMilliseconds": 60000,
+        "queuedSinceMaximumMilliseconds": 10800000,
+        "priorityClasses": ["batch", "interactive"], "priorityOrder": {"top": 0, "interactive": 1, "agent": 2, "batch": 2, "background": 3, "lent": 5}, "topMarksFile": "top-marks.json", "topMarksLockFile": "priority.lock", "topMarksLockWaitMilliseconds": 30000, "inheritEnvironment": "SEMIO_SCHEDULED_JOB", "topMarkTtlMilliseconds": 21600000, "maximumTopMarks": 16, "waitNoticeMilliseconds": 60000,
         "stageAncestorMarkers": ["🚦️ready/🏃️wrapper"],
         "idleLendAfterMilliseconds": 600000,
         "idleLendKeepMegabytes": 512,
@@ -110,6 +120,9 @@
         "growSettleAttempts": 2,
         "upgradeNarrowedMinimumJobs": 1,
         "staleSampleMilliseconds": 30000,
+        "graphPlanGrowingBasisPoints": 9000,
+        "graphPlanRetainBoundMilliseconds": 600000,
+        "graphPlanRetainUnrealizedBasisPoints": 1000,
         "lendKeepBasisPoints": 4500,
         "outlierBasisPoints": 40000
       }
@@ -406,10 +419,34 @@
               "maximum": 10000,
               "description": "The most memory one agent session may hold charged at once (the reservation of a ramping grant, what a grown grant measurably holds), a share of the host memory: a further request of a session that already holds reservations waits (reason session-cap) while the reservations plus its least need would pass it and another agent session has a request waiting that could itself be served under the cap; work-conserving: sessions whose competitors only hold grants, or that are alone on the host, are judged by memory alone."
             },
+            "rampLookaheadMilliseconds": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The measured ramp: a ramping grant is charged against the spare memory for what its class is expected to hold this far ahead (its reservation times the share of its ramp time `rampMilliseconds`, learned per class, that will have passed, less what it already holds), not for its whole reservation; the share grows with its age, so the charge reaches the full reservation at the end of its ramp. Without it the whole reservation stays charged until the ramp ends."
+            },
+            "compressedReclaimBasisPoints": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "The share of the physical pages the memory compressor occupies (not the uncompressed size it stores, not the swap file, which is already out of memory) that the kernel can evict to swap and that therefore count as available beside the free, inactive, speculative and purgeable pages; counted only while the pressure of the host is normal, so a squeezed host never lends memory it is about to need."
+            },
             "childStartMegabytes": {
               "type": "integer",
               "minimum": 0,
               "description": "What a farm child (a grant of a run's worker) is charged per job while it boots or idles, or what it measurably holds when that is more: its memory sits inside the tree of the run and is already out of the available memory."
+            },
+            "idle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["afterMilliseconds", "childlessAfterMilliseconds", "observedBasisPoints", "keepMegabytes", "keepBasisPoints"],
+              "description": "The broker's safety net for a grant that outlives the work it funds. A grant whose tree holds less than `observedBasisPoints` of its reservation without interruption for `afterMilliseconds` (`childlessAfterMilliseconds` when its process also has no live child and nothing attached to it: no job, no compiler) is idle: the ledger charges it the larger of `keepMegabytes` and `keepBasisPoints` of what it holds, never more than it reserved, whatever its phase, settling or ramp window says, so the memory it does not use funds other requests. The holder measures the two clocks at every heartbeat (`GrantStats.lowSinceMs`, `GrantStats.childlessSinceMs`); a grant whose tree reaches `observedBasisPoints` again, or that never wrote them, is charged as before, so a grant that is only idle between phases is charged again at its next heartbeat. Graph plans, farm children, quiet, lent and rebuilding grants are never idle.",
+              "properties": {
+                "afterMilliseconds": {"type": "integer", "minimum": 1000},
+                "childlessAfterMilliseconds": {"type": "integer", "minimum": 1000},
+                "observedBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
+                "keepMegabytes": {"type": "integer", "minimum": 0},
+                "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000}
+              }
             }
           }
         },
@@ -910,7 +947,7 @@
         },
         "label": {
           "type": "string",
-          "pattern": "^[^\\p{Cc}]{1,120}$"
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]{1,120}$"
         },
         "inherit": {
           "type": "string",
@@ -931,7 +968,7 @@
         "queuedSinceMs": {
           "type": "integer",
           "minimum": 0,
-          "description": "Optional: when the operation first queued for memory. A later request of the same operation (a growth) keeps the head-of-line age of the first."
+          "description": "Optional: when the operation first queued for memory. A later request of the same operation (a growth) keeps the head-of-line age of the first, and a new request that carries it queues at that time (never older than `queuedSinceMaximumMilliseconds` of the protocol), so a caller that needs several admissions in a row (the test files of one gate) keeps its place in the line instead of queueing behind every newer arrival again."
         },
         "expectedMilliseconds": {
           "type": "integer",
@@ -1163,11 +1200,17 @@
         },
         "label": {
           "type": "string",
-          "pattern": "^[^\\p{Cc}]{1,120}$"
+          "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F]{1,120}$"
         },
         "session": {
           "type": "string",
           "pattern": "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$"
+        },
+        "checkout": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Absolute working directory of the process that holds the grant, so a per-checkout service counts only the runs of its own checkout as work in flight."
         },
         "lentSinceMs": {
           "type": "integer",
@@ -1304,6 +1347,16 @@
         "deviationMegabytes": {
           "type": "integer",
           "minimum": 0
+        },
+        "lowSinceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time (ms since the epoch) since which every heartbeat saw the tree of the grant under `memory.idle.observedBasisPoints` of its reservation; absent while it is not low."
+        },
+        "childlessSinceMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The time (ms since the epoch) since which every heartbeat found the holder process without a live child and without an attached process; absent while it has any. Measured only while the grant is low."
         },
         "riseMegabytes": {
           "type": "integer",
@@ -1561,11 +1614,14 @@
         "phased",
         "quiet",
         "upgrading",
+        "rebooking",
         "upgraded",
         "upgradedPartly",
         "upgradedReduced",
         "upgradeWithdrawn",
         "grantQuiet",
+        "grantIdle",
+        "grantOrphaned",
         "waiterUpgrade",
         "quietFollowUp",
         "reducedGrows",
@@ -1863,6 +1919,9 @@
         "upgrading": {
           "type": "string"
         },
+        "rebooking": {
+          "type": "string"
+        },
         "upgraded": {
           "type": "string"
         },
@@ -1876,6 +1935,12 @@
           "type": "string"
         },
         "grantQuiet": {
+          "type": "string"
+        },
+        "grantIdle": {
+          "type": "string"
+        },
+        "grantOrphaned": {
           "type": "string"
         },
         "waiterUpgrade": {
@@ -2001,7 +2066,7 @@
             "files": "the machine has too many open files",
             "attaches": "too many disk images are attached",
             "load": "the cores are fully booked by our own running jobs",
-            "queue-order": "an earlier request is still waiting and holds the next reservation; smaller requests that fit beside it run first",
+            "queue-order": "an earlier request has priority for the next reservation",
             "session-cap": "this agent session already holds its share of the memory reservations",
             "ramp": "too many learned reservations are still growing to their peak",
             "quiet-limit": "enough quiet reservations are already held",
@@ -2049,11 +2114,14 @@
           "phased": "[capacity] {operation}: sized at {percent}% of the default from {samples} earlier run(s) of its class, at least {floor} MB because of its {phase} phase",
           "quiet": "[capacity] {operation}: forecast quiet because the last run of its class executed nothing ({samples} quiet run(s) behind its size, {percent}% of the recent runs): {reserved} MB reserved now, the full {full} MB only if work has to run",
           "upgrading": "[capacity] {operation}: work has to run, waiting {seconds}s to grow the reservation from {from} MB to {to} MB: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
+          "rebooking": "[capacity] {operation}: work has to run, waiting {seconds}s to rebook the {from} MB reservation: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
           "upgraded": "[capacity] {operation}: reservation grown from {from} MB to {to} MB after {seconds}s ({jobs} job(s), {available} MB available, {floor} MB floor)",
           "upgradedPartly": "[capacity] {operation}: reservation grown from {from} MB to {to} MB of the {wanted} MB it asked for, after {seconds}s: nothing else of ours is running (other runs of ours only wait to grow) and only that much memory is free ({available} MB available, {floor} MB floor); the run goes on with {jobs} of {preferred} job(s)",
           "upgradedReduced": "[capacity] {operation}: reservation grown from {from} MB to {to} MB with {jobs} of {preferred} job(s) after {seconds}s: the host cannot carry more right now ({available} MB available, {floor} MB floor); the run grows to more jobs once memory and cores free up",
           "upgradeWithdrawn": "[capacity] {operation}: the request to grow the reservation was withdrawn after {seconds}s; the run keeps its {reserved} MB",
           "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed} MB observed, pid {pid}, since {seconds}s",
+          "grantIdle": "[capacity]   idle {id} {operation}: {reserved} MB reserved but only {observed} MB observed for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
+          "grantOrphaned": "[capacity]   orphaned {id} {operation}: {reserved} MB reserved but only {observed} MB observed and no job or compiler under it for {idle}s, so {charged} MB are charged, pid {pid}, since {seconds}s",
           "waiterUpgrade": "[capacity]   growing {id} {operation}: wants {jobs} job(s), {need} MB, since {seconds}s, pid {pid}",
           "quietFollowUp": "[capacity] {operation}: forecast quiet because the earlier run of its class finished {seconds}s ago and left its results cached: {reserved} MB reserved now, the full {full} MB only if work has to run",
           "reducedGrows": "[capacity] admitted {operation} with {jobs} of {preferred} job(s): the host cannot carry more right now; the run grows to more jobs once memory frees up",
@@ -2110,7 +2178,7 @@
             "files": "der Rechner hat zu viele offene Dateien",
             "attaches": "zu viele Disk-Images sind eingehängt",
             "load": "die Kerne sind von unseren laufenden Jobs voll belegt",
-            "queue-order": "eine frühere Anfrage wartet noch und hält die nächste Reservierung; kleinere Anfragen, die daneben passen, laufen zuerst",
+            "queue-order": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung",
             "session-cap": "diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen",
             "ramp": "zu viele gelernte Reservierungen wachsen noch auf ihren Spitzenwert an",
             "quiet-limit": "es werden schon genug ruhige Reservierungen gehalten",
@@ -2158,11 +2226,14 @@
           "phased": "[capacity] {operation}: auf {percent} % des Standardwerts bemessen, aus {samples} früheren Läufen seiner Klasse, mindestens {floor} MB wegen der Phase {phase}",
           "quiet": "[capacity] {operation}: ruhig prognostiziert, weil der letzte Lauf seiner Klasse nichts ausführte ({samples} ruhige Läufe hinter ihrer Größe, {percent} % der jüngsten Läufe): jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
           "upgrading": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung von {from} MB auf {to} MB zu vergrößern: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
+          "rebooking": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung über {from} MB erneut zu buchen: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
           "upgraded": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB vergrößert ({jobs} Job(s), {available} MB verfügbar, Untergrenze {floor} MB)",
           "upgradedPartly": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB der angefragten {wanted} MB vergrößert: nichts anderes von uns läuft (andere Läufe von uns warten nur auf ihr Wachstum) und mehr Speicher ist nicht frei ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf geht mit {jobs} von {preferred} Job(s) weiter",
           "upgradedReduced": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB mit {jobs} von {preferred} Job(s) vergrößert: der Rechner trägt gerade nicht mehr ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf wächst auf mehr Jobs, sobald Speicher und Kerne frei werden",
           "upgradeWithdrawn": "[capacity] {operation}: die Anfrage, die Reservierung zu vergrößern, wurde nach {seconds} s zurückgezogen; der Lauf behält seine {reserved} MB",
           "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed} MB beobachtet, pid {pid}, seit {seconds} s",
+          "grantIdle": "[capacity]   untätig {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
+          "grantOrphaned": "[capacity]   verwaist {id} {operation}: {reserved} MB reserviert, aber seit {idle} s nur {observed} MB beobachtet und kein Job und kein Compiler darunter, darum werden {charged} MB angerechnet, pid {pid}, seit {seconds} s",
           "waiterUpgrade": "[capacity]   wächst {id} {operation}: möchte {jobs} Job(s), {need} MB, seit {seconds} s, pid {pid}",
           "quietFollowUp": "[capacity] {operation}: ruhig prognostiziert, weil der frühere Lauf seiner Klasse vor {seconds} s endete und seine Ergebnisse zwischengespeichert hinterließ: jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
           "reducedGrows": "[capacity] {operation} mit {jobs} von {preferred} Job(s) zugelassen: der Rechner trägt gerade nicht mehr; der Lauf wächst auf mehr Jobs, sobald Speicher frei wird",

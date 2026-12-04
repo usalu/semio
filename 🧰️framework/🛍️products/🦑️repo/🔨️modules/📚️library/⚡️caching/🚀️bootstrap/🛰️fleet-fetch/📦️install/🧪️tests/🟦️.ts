@@ -1,6 +1,7 @@
-import {afterAll,expect,test} from "bun:test";
+import {afterAll,expect,spyOn,test} from "bun:test";
+import * as freeSpace from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {createHash} from "node:crypto";
-import {cpSync,existsSync,linkSync,utimesSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {cpSync,existsSync,linkSync,utimesSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
@@ -13,12 +14,27 @@ import {measureNativeDirectoryUsageV1} from "../../../../../../../../../🔨️m
 import {startRemoteCacheServerV1} from "../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
 import {FLEET_FETCH_POLICY_V1,fleetFetchContextV1} from "../../🟦️.ts";
 import {signFleetDocumentV1,syncFleetIdentityV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {blobPathOf,fleetInstallIndexV1,fleetInstallSeedV1,fleetInstallFingerprintV1,fleetInstallLinkTextV1,rewriteFleetInstallLinksV1,pruneFleetInstallsV1,fleetInstallAcquireV1,fleetInstallKeyV1,fleetInstallManifestV1,fleetInstallPublishV1,fleetInstallRestoreV1,fleetInstallScopeV1,fleetInstallHostV1,fleetInstallRuntimeV1,type FleetInstallRuntimeV1,type FleetInstallRequestV1,type FleetInstallShapeV1} from "../🟦️.ts";
+import {blobPathOf,fleetInstallIndexV1,fleetInstallSeedV1,fleetInstallFingerprintV1,fleetInstallLinkBindingV1,fleetInstallLinkTextV1,pruneFleetInstallsV1,fleetInstallAcquireV1,fleetInstallKeyV1,fleetInstallManifestV1,fleetInstallPublishV1,fleetInstallRestoreV1,fleetInstallScopeV1,fleetInstallHostV1,fleetInstallRuntimeV1,type FleetInstallRuntimeV1,type FleetInstallRequestV1,type FleetInstallShapeV1} from "../🟦️.ts";
 import installSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import hardlinkCorpus from "./🔗️.json" with {type:"json"};
 import metadataCorpus from "./📋️metadata.json" with {type:"json"};
 import relocationCorpus from "./🪢️relocation.json" with {type:"json"};
+import junctionCorpus from "./junction-targets.json" with {type:"json"};
 import {captureFleetInstallHardlinksV1} from "../🔗️hardlinks/🟦️.ts";
+
+test("authenticated index inode lower bound follows independent SQLite vectors",()=>{
+ const {fleetInstallInodeLowerBoundV1,fleetInstallInodeRefusalV1}=require("../📏️inode/🟦️.ts") as typeof import("../📏️inode/🟦️.ts"),rows=JSON.parse(readFileSync(join(import.meta.dir,"inode-vectors.json"),"utf8")) as {id:string;directories:string[];links:string[];free:number|null;windows:boolean;required:number;refused:boolean}[],db=new Database(":memory:");
+ db.run("create table paths(path text not null)");
+ for(const row of rows){db.run("delete from paths");for(const path of [...row.directories,...row.links])db.run("insert into paths values (?)",[path]);const countOracle=(db.query(row.windows?"select count(distinct lower(path)) as count from paths":"select count(distinct path) as count from paths").get() as {count:number}).count,oracle=(db.query("select ? < ? as refused").get(row.free,row.required) as {refused:number|null}).refused===1;expect(countOracle,row.id).toBe(row.required);expect(oracle,row.id).toBe(row.refused);const count=fleetInstallInodeLowerBoundV1(row.directories,row.links,row.windows);expect(count,row.id).toBe(row.required);expect(fleetInstallInodeRefusalV1(row.free,count),row.id).toBe(row.refused);}
+ db.close();
+});
+
+test("planned extraction inode bound includes implied parents and matches SQLite",()=>{
+ const {fleetInstallPlannedInodeUpperBoundV1,fleetInstallInodeRefusalV1}=require("../📏️inode/🟦️.ts") as typeof import("../📏️inode/🟦️.ts"),rows=JSON.parse(readFileSync(join(import.meta.dir,"inode-plan-vectors.json"),"utf8")) as {paths:string[];bound:number;free:number|null;refused:boolean}[],db=new Database(":memory:");
+ const query=db.query("WITH RECURSIVE paths(path,rest) AS (SELECT '',value FROM json_each(?) UNION ALL SELECT CASE WHEN path='' THEN substr(rest,1,CASE WHEN instr(rest,'/')=0 THEN length(rest) ELSE instr(rest,'/')-1 END) ELSE path||'/'||substr(rest,1,CASE WHEN instr(rest,'/')=0 THEN length(rest) ELSE instr(rest,'/')-1 END) END, CASE WHEN instr(rest,'/')=0 THEN '' ELSE substr(rest,instr(rest,'/')+1) END FROM paths WHERE rest<>'') SELECT count(DISTINCT path) AS count FROM paths WHERE path<>''");
+ for(const row of rows){const bound=fleetInstallPlannedInodeUpperBoundV1(row.paths);expect((query.get(JSON.stringify(row.paths)) as {count:number}).count).toBe(row.bound);expect(bound).toBe(row.bound);expect(fleetInstallInodeRefusalV1(row.free,bound+FLEET_FETCH_POLICY_V1.installInodeReserve)).toBe(row.refused);}
+ db.close();
+});
 
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`fleet-install-${label}-`));scratch.push(path);return path;};
@@ -27,9 +43,9 @@ const roots=["node_modules","w/0/node_modules","w/1/node_modules"];
 const runtime={bun:"1.4.2",platform:"darwin" as const,arch:"arm64",recipeSha256:"a".repeat(64)};
 const projection="b".repeat(64);
 
-const populate=(generation:string)=>{
+const populate=(generation:string,packages:number=60)=>{
  for(const root of roots)mkdirSync(join(generation,...root.split("/")),{recursive:true});
- for(let index=0;index<60;index++){const folder=join(generation,"node_modules",`pkg-${index}`);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"index.js"),`module.exports=${index};\n`.repeat(40+index));writeFileSync(join(folder,"package.json"),JSON.stringify({name:`pkg-${index}`,version:"1.0.0"}));}
+ for(let index=0;index<packages;index++){const folder=join(generation,"node_modules",`pkg-${index}`);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"index.js"),`module.exports=${index};\n`.repeat(40+index));writeFileSync(join(folder,"package.json"),JSON.stringify({name:`pkg-${index}`,version:"1.0.0"}));}
  mkdirSync(join(generation,"node_modules",".bin"),{recursive:true});symlinkSync("../pkg-3/index.js",join(generation,"node_modules",".bin","pkg-3"));
  writeFileSync(join(generation,"w","0","node_modules","w0.txt"),"w0");writeFileSync(join(generation,"w","1","node_modules","w1.txt"),"w1");
  settle(generation);
@@ -63,6 +79,58 @@ const request=(generation:string,store:string,remote?:{endpoint:string;instance:
 
 const python=async(program:string,input:string)=>{const child=Bun.spawn(["python3","-I","-c",program,input],{stdout:"pipe",stderr:"pipe"}),[out,code]=await Promise.all([new Response(child.stdout).text(),child.exited]);expect(code).toBe(0);return out.trim().split("\n");};
 
+test("authenticated index inode refusal propagates without local installation",async()=>{
+ const store=directory("inode-store"),source=directory("inode-source"),target=directory("inode-target");populate(source);expect(await fleetInstallPublishV1(request(source,store))).toBe(true);let installed=0,qualified=0;
+ const observed:string[]=[];const mock=spyOn(freeSpace,"readFreeSpaceV1").mockImplementation((path)=>{observed.push(path);return {known:true,availableBytes:1000000,totalBytes:2000000,freeInodes:0,totalInodes:100,source:"reader"};});
+ try{await expect(fleetInstallScopeV1(request(target,store),{install:async()=>{installed++;},qualify:async()=>{qualified++;}})).rejects.toMatchObject({code:"FLEET_INSTALL_INODES_INSUFFICIENT",path:target,available:0});expect(installed).toBe(0);expect(qualified).toBe(0);expect(observed).toEqual([target]);expect(existsSync(join(target,"node_modules"))).toBe(false);}finally{mock.mockRestore();}
+});
+
+test("signed planned entry budget refuses before extraction without falling back locally",async()=>{
+ const store=directory("inode-budget-store"),source=directory("inode-budget-source"),target=directory("inode-budget-target");populate(source,4);expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ const folder=join(store,"v1","fleet","install"),manifest=JSON.parse(readFileSync(join(folder,fleetInstallKeyV1(projection,runtime)+".json"),"utf8")),index=await fleetInstallIndexV1(folder,manifest);expect(index).toBeDefined();expect(index!.units.length).toBe(6);expect(index!.links.some(link=>link.path==="node_modules/.bin/pkg-3"&&link.target==="../pkg-3/index.js")).toBe(true);
+ const required=Math.max(index!.inodeUpperBound,manifest.shape.entries)+FLEET_FETCH_POLICY_V1.installInodeReserve,available=required-1;let installed=0,qualified=0;writeFileSync(join(target,"current-generation"),"preserved");
+ const mock=spyOn(freeSpace,"readFreeSpaceV1").mockImplementation(()=>({known:true,availableBytes:1000000,totalBytes:2000000,freeInodes:available,totalInodes:1000000,source:"reader"}));
+ try{await expect(fleetInstallScopeV1(request(target,store),{install:async()=>{installed++;},qualify:async()=>{qualified++;}})).rejects.toMatchObject({code:"FLEET_INSTALL_INODES_INSUFFICIENT",available,required});expect(installed).toBe(0);expect(qualified).toBe(0);expect(existsSync(join(target,"node_modules"))).toBe(false);expect(readFileSync(join(target,"current-generation"),"utf8")).toBe("preserved");}
+ finally{mock.mockRestore();}
+});
+
+test("an authenticated inconsistent inode bound refuses local fallback",async()=>{
+ const store=directory("inode-forge-store"),source=directory("inode-forge-source"),target=directory("inode-forge-target");populate(source);expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ const folder=join(store,"v1","fleet","install"),file=join(folder,fleetInstallKeyV1(projection,runtime)+".json"),manifest=JSON.parse(readFileSync(file,"utf8")),index=await fleetInstallIndexV1(folder,manifest);expect(index).toBeDefined();
+ const bytes=gzipSync(Buffer.from(JSON.stringify({...index,inodeUpperBound:0}))),digest=createHash("sha256").update(bytes).digest("hex"),blob=blobPathOf(folder,digest);mkdirSync(dirname(blob),{recursive:true});writeFileSync(blob,bytes);manifest.index={...manifest.index,sha256:digest,bytes:bytes.length};
+ const origin=manifest.publisher.origin,text=JSON.stringify([installSchema.definitions.InstallIndex.properties.version.const,origin,manifest.key,digest,manifest.fingerprint,installSchema.definitions.InstallShapeSignedFields.const.map(field=>manifest.shape[field]),manifest.lock.sha256,manifest.projectionSha256,manifest.installed,manifest.roots,manifest.storeRoot]);
+ const signature=signFleetDocumentV1(source,"cache-write","install-pack",text)!;manifest.publisher={origin:signature.origin,signature:signature.signature};writeFileSync(file,JSON.stringify(manifest));let installed=0;
+ await expect(fleetInstallScopeV1(request(target,store),{install:async()=>{installed++;},qualify:async()=>{}})).rejects.toMatchObject({code:"FLEET_INSTALL_INODE_PROOF_INVALID"});expect(installed).toBe(0);expect(existsSync(join(target,"node_modules"))).toBe(false);
+},30000);
+
+test("an unavailable inode count preserves supported restore behavior",async()=>{
+ const store=directory("inode-unknown-store"),source=directory("inode-unknown-source"),target=directory("inode-unknown-target");populate(source);expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ const mock=spyOn(freeSpace,"readFreeSpaceV1").mockImplementation(()=>({known:true,availableBytes:1000000,totalBytes:2000000,freeInodes:null,source:"reader"}));
+ try{expect(await fleetInstallRestoreV1(request(target,store))).toBe(true);expect(existsSync(join(target,"node_modules","pkg-0","index.js"))).toBe(true);}
+ finally{mock.mockRestore();}
+},30000);
+
+test("the signed shape contract has its own cache key and does not reuse an old signed pack",async()=>{
+ const store=directory("old-shape-store"),source=directory("old-shape-source");populate(source);const input=request(source,store),key=fleetInstallKeyV1(projection,runtime);
+ const oldKey="inst-"+createHash("sha256").update(JSON.stringify([2,projection,runtime.bun,runtime.platform,runtime.arch,runtime.recipeSha256])).digest("hex");
+ expect(installSchema.definitions.InstallIndex.properties.version.const).toBe(3);expect(key).not.toBe(oldKey);
+ const folder=join(store,"v1","fleet","install"),freshPath=join(folder,key+".json"),oldPath=join(folder,oldKey+".json");
+ expect(await fleetInstallPublishV1(input)).toBe(true);const old=JSON.parse(readFileSync(freshPath,"utf8"));old.key=oldKey;const origin=old.publisher.origin;
+ const oldText=JSON.stringify([2,origin,old.key,old.index.sha256,old.fingerprint,old.shape.sha256,old.lock.sha256,old.projectionSha256,old.installed,old.roots,old.storeRoot]);
+ const signed=signFleetDocumentV1(source,"cache-write","install-pack",oldText)!;old.publisher={origin:signed.origin,signature:signed.signature};const oldBytes=JSON.stringify(old);writeFileSync(oldPath,oldBytes);rmSync(freshPath);
+ expect(await fleetInstallPublishV1(input)).toBe(true);expect(existsSync(freshPath)).toBe(true);expect(readFileSync(oldPath,"utf8")).toBe(oldBytes);
+});
+
+test("the signed install shape rejects count tampering before restore",async()=>{
+ const fixture=JSON.parse(readFileSync(join(import.meta.dir,"shape-signature.json"),"utf8")) as {signedFields:string[];numericFields:string[]};
+ expect(installSchema.definitions.InstallShapeSignedFields.const).toEqual(fixture.signedFields);
+ const store=directory("shape-signed-store"),source=directory("shape-signed-source");populate(source);expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ const manifestPath=join(store,"v1","fleet","install",fleetInstallKeyV1(projection,runtime)+".json"),manifest=JSON.parse(readFileSync(manifestPath,"utf8"));
+ for(const field of fixture.numericFields){const target=directory("shape-tamper"),events:string[]=[],edited=structuredClone(manifest);edited.shape[field]++;const input={...request(target,store),event:(row:{stage:string;detail:string})=>events.push(row.stage+":"+row.detail)};
+  expect(await fleetInstallRestoreV1(input,edited),field).toBe(false);expect(events.some(row=>row.startsWith("restore:")),field).toBe(false);expect(existsSync(join(target,"node_modules")),field).toBe(false);
+ }
+});
+
 test("a published install tree is restored on another machine with the same shape; python's tarfile lists the same members",async()=>{
  const store=directory("store"),one=directory("one"),two=directory("two");populate(one);
  expect(await fleetInstallPublishV1(request(one,store))).toBe(true);
@@ -72,6 +140,9 @@ test("a published install tree is restored on another machine with the same shap
  const members:string[]=[];
  for(const unit of index!.units)members.push(...await python("import sys,tarfile\nprint('\\n'.join(m.name.rstrip('/') for m in tarfile.open(sys.argv[1],'r:gz').getmembers() if m.isfile() or m.issym()))",join(store,"v1","fleet","install","blobs",unit.sha256.slice(0,2),unit.sha256)));
  members.push(...index!.links.map(link=>link.path));
+ const paths=[...members,...index!.directories,...index!.hardlinks.map(link=>link.path)];
+ const oracle=await python("import json,sys\npaths=json.loads(sys.argv[1]); seen=set()\nfor path in paths:\n parts=path.split('/')\n for end in range(1,len(parts)+1): seen.add('/'.join(parts[:end]))\nprint(len(seen))",JSON.stringify(paths));
+ expect(index!.inodeUpperBound).toBeGreaterThanOrEqual(Number(oracle[0]));
  const expected:string[]=[];const collect=(path:string,relative:string)=>{for(const name of readdirSync(path)){const child=join(path,name),facts=lstatSync(child);if(facts.isDirectory())collect(child,`${relative}/${name}`);else expected.push(`${relative}/${name}`);}};
  for(const root of roots)collect(join(one,...root.split("/")),root);
  expect(members.filter(Boolean).sort()).toEqual(expected.sort());
@@ -210,28 +281,85 @@ test("links to workspace packages and to the store below one worktree root are p
  expect(await fleetInstallPublishV1({...request(foreign,directory("store3")),storeRoot:"/Users/Shared/semio"})).toBe(false);
 });
 
-test("Windows junction targets (backslashes, extended prefix) compare and rewrite like the POSIX store prefix, and the rewritten link keeps the Windows spelling",async()=>{
+test("Windows junction targets agree with the independent Windows path oracle",async()=>{
+ const [oracle]=await python(`import json,ntpath,re,sys
+from pathlib import PureWindowsPath
+
+def classify(row):
+ raw=row['raw']
+ target=raw[4:] if raw.startswith((chr(92)*2+'?'+chr(92),chr(92)+'??'+chr(92))) else raw
+ if PureWindowsPath(target).is_absolute():
+  path=PureWindowsPath(target); root=PureWindowsPath(row['root']); base=path.anchor
+  if len(base)!=3 or base[1]!=':' or str(path)!=target.replace('/',chr(92)):
+   return False
+  for part in path.parts[1:]:
+   if part in ('.','..') or any(c in part for c in '<>:"|?*') or part.endswith((' ','.')) or PureWindowsPath(part).is_reserved():
+    return False
+  left=path.parts[1:]; right=root.parts[1:]
+  if path.drive.upper()!=root.drive.upper() or left[:len(right)]!=right:
+   return False
+  tail=left[len(right):]
+  return '/'+'/'.join(tail) if tail else ''
+ if raw.startswith((chr(92),'/')) or ntpath.splitdrive(raw)[0]:
+  return False
+ moved=ntpath.normpath(ntpath.join(ntpath.dirname(row['link']),raw)); prefix=chr(92)
+ return False if moved=='..' or moved.startswith('..'+prefix) else None
+print(json.dumps([classify(row) for row in json.loads(sys.argv[1])]))`,JSON.stringify(junctionCorpus));
+ expect(JSON.parse(oracle!)).toEqual(junctionCorpus.map(row=>row.suffix));
+ for(const row of junctionCorpus){
+  const binding=fleetInstallLinkBindingV1(row.raw,row.link,row.root,"win32");
+  expect(binding===undefined?false:binding.kind==="relative"?null:binding.suffix,row.id).toBe(row.suffix);
+ }
+});
+
+test.skipIf(process.platform==="win32")("POSIX fleet publication refuses a dot escape beginning with the store prefix",async()=>{
+ const source=directory("refused-junction"),installed=join(source,"node_modules"),fleet=directory("fleet"),events:string[]=[];
+ mkdirSync(installed);symlinkSync("/safe-checkout/../external",join(installed,"outside"),"dir");
+ const input={...request(source,fleet),storeRoot:"/safe-checkout",event:(event:{detail:string})=>events.push(event.detail)};
+ expect(await fleetInstallPublishV1(input)).toBe(false);
+ expect(events).toEqual(["non-relocatable link node_modules/outside"]);
+});
+
+test("signed fleet pack relocates a real workspace directory link into the consuming checkout",async()=>{
+ const fleet=directory("junction-fleet"),publisher=directory("junction-publisher"),consumer=directory("junction-consumer");
+ const source=join(publisher,"g"),target=join(consumer,"g"),link=join("node_modules","workspace");
+ for(const [checkout,marker] of [[publisher,"publisher"],[consumer,"consumer"]] as const){
+  const provider=join(checkout,"provider");mkdirSync(provider);writeFileSync(join(provider,"owner"),marker);
+  mkdirSync(join(checkout,"g"));
+ }
+ mkdirSync(join(source,"node_modules"));
+ symlinkSync(join(publisher,"provider"),join(source,link),process.platform==="win32"?"junction":"dir");
+ const platformRuntime={...runtime,platform:process.platform==="win32"?"win32" as const:runtime.platform};
+ expect(await fleetInstallPublishV1({...request(source,fleet),runtime:platformRuntime,storeRoot:publisher})).toBe(true);
+ expect(await fleetInstallRestoreV1({...request(target,fleet),runtime:platformRuntime,storeRoot:consumer})).toBe(true);
+ expect(realpathSync(join(target,link))).toBe(realpathSync(join(consumer,"provider")));
+ expect(readFileSync(join(target,link,"owner"),"utf8")).toBe("consumer");
+ expect(readFileSync(join(source,link,"owner"),"utf8")).toBe("publisher");
+});
+
+test.skipIf(process.platform==="win32")("Windows junction spellings yield the same portable fingerprint across drives",async()=>{
  expect(fleetInstallLinkTextV1("\\\\?\\C:\\s\\j\\x","win32")).toBe("C:/s/j/x");expect(fleetInstallLinkTextV1("C:\\s\\j","linux")).toBe("C:\\s\\j");
  const make=(store:string)=>{const tree=directory("junction");mkdirSync(join(tree,"node_modules"),{recursive:true});symlinkSync(store+"\\j\\owner\\pkg",join(tree,"node_modules","pkg"));symlinkSync("..\\rel",join(tree,"node_modules","rel"));return tree;};
  const left=make("C:\\stores\\a"),right=make("D:\\other"),none=()=>{};
  const a=await fleetInstallFingerprintV1(left,["node_modules"],"C:\\stores\\a",none,"win32"),b=await fleetInstallFingerprintV1(right,["node_modules"],"D:\\other",none,"win32");
  expect(a).toBe(b);
- expect(await rewriteFleetInstallLinksV1(left,["node_modules"],"C:\\stores\\a","D:\\other",none,"win32")).toBe(1);
- expect(readlinkSync(join(left,"node_modules","pkg"))).toBe("D:\\other\\j\\owner\\pkg");expect(readlinkSync(join(left,"node_modules","rel"))).toBe("..\\rel");
- expect(await fleetInstallFingerprintV1(left,["node_modules"],"D:\\other",none,"win32")).toBe(b);
+
 });
 
 for(const {alias,root,preserve} of relocationCorpus)test("fleet relocation preserves another checkout through a "+alias+" alias",async()=>{
- const source=directory("source"),target=directory("target"),generation=directory("generation"),mounted=directory("mounted");
+ const fleet=directory("fleet"),source=directory("source"),target=directory("target"),mounted=directory("mounted");
  const type=process.platform==="win32"?"junction":"dir",provider=join(source,"packages","workspace");
  const live=join(mounted,...root.slice(alias.length).split("/").filter(Boolean));
  mkdirSync(provider,{recursive:true});mkdirSync(live,{recursive:true});
- const location=join(generation,...alias.split("/")),binding=join(live,"workspace");
+ const originalRoot=join(source,...root.split("/"));mkdirSync(originalRoot,{recursive:true});
+ symlinkSync(provider,join(originalRoot,"workspace"),type);
+ expect(await fleetInstallPublishV1({...request(source,fleet),storeRoot:source,roots:[root]})).toBe(true);
+ const location=join(target,...alias.split("/")),binding=join(live,"workspace");
  mkdirSync(dirname(location),{recursive:true});
  symlinkSync(provider,binding,type);symlinkSync(mounted,location,type);
  const observe=()=>python("import os,sys; print(os.readlink(sys.argv[1]))",binding);
  const original=readlinkSync(binding),before=await observe();
- await expect(rewriteFleetInstallLinksV1(generation,[root],source,target,()=>{})).rejects.toThrow("Physical fleet install directory required");
+ expect(await fleetInstallRestoreV1({...request(target,fleet),storeRoot:target,roots:[root]})).toBe(false);
  expect(JSON.stringify(await observe())===JSON.stringify(before)).toBe(preserve);
  expect(readlinkSync(binding)===original).toBe(preserve);
 });
@@ -430,7 +558,7 @@ test("authenticated install indexes refuse forged hard link targets and unsafe a
   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,bytes);
   const edited={...manifest,index:{...manifest.index,sha256:digest,bytes:bytes.length}};
   if(row.resign){
-   const origin=manifest.publisher.origin,text=JSON.stringify([version,origin,edited.key,digest,edited.fingerprint,edited.shape.sha256,edited.lock.sha256,edited.projectionSha256,edited.installed,edited.roots,edited.storeRoot]);
+   const origin=manifest.publisher.origin,text=JSON.stringify([version,origin,edited.key,digest,edited.fingerprint,installSchema.definitions.InstallShapeSignedFields.const.map(field=>edited.shape[field]),edited.lock.sha256,edited.projectionSha256,edited.installed,edited.roots,edited.storeRoot]);
    const signed=signFleetDocumentV1(publisher,"cache-write","install-pack",text)!;edited.publisher={origin:signed.origin,signature:signed.signature};
   }
   expect(await fleetInstallRestoreV1(physical,edited),row.change).toBe(false);
@@ -472,11 +600,10 @@ test("publication reads relocatability and the portable fingerprint in one metad
  const path=await import("node:path"),fs=await import("node:fs/promises"),source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("install.ts",source,ts.ScriptTarget.Latest,true);
  const body=(name:string)=>{const node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);expect(node,name).toBeDefined();return node!.getText(tree);};
  const publish=body("fleetInstallPublishV1");
- expect(publish).not.toContain("firstNonRelocatableLinkV1(");
  expect(publish).not.toContain("fleetInstallFingerprintV1(");
  expect(publish.indexOf("inspectFleetInstallMetadataV1(")).toBeGreaterThan(publish.indexOf("await request.scan()"));
  expect(publish.indexOf("inspectFleetInstallMetadataV1(")).toBeLessThan(publish.indexOf("planFleetInstallPackV1("));
- const code=ts.transpileModule([body("fleetInstallLinkRelocatableV1"),body("inspectFleetInstallMetadataV1"),"return inspectFleetInstallMetadataV1"].join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=ts.transpileModule([body("inspectFleetInstallMetadataV1"),"return inspectFleetInstallMetadataV1"].join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  for(const row of metadataCorpus){
   const owner=directory("metadata"),generation=join(owner,"generation"),storage=join(owner,"store"),outside=join(owner,"outside"),installed=join(generation,"node_modules"),physical=join(generation,"physical");
   for(const root of [storage,outside,join(row.rootAlias?physical:installed,"pkg")])mkdirSync(root,{recursive:true});
@@ -486,9 +613,9 @@ test("publication reads relocatability and the portable fingerprint in one metad
   writeFileSync(join(installed,"pkg","index.js"),"module.exports=1");
   symlinkSync(row.target.replace("{store}",storage).replace("{outside}",outside),join(installed,"link"));
   const reads=new Map<string,number>(),charge=(kind:string,name:string)=>{const key=kind+" "+name;reads.set(key,(reads.get(key)??0)+1);};
-  const metadata=new Function("createHash","fleetInstallLinkTextV1","isAbsolute","join","posix","lstat","readdir","readlink",code)(createHash,fleetInstallLinkTextV1,path.isAbsolute,path.join,path.posix,async(name:string)=>{charge("stat",name);return fs.lstat(name);},async(name:string)=>{charge("list",name);return fs.readdir(name);},async(name:string)=>{charge("link",name);return fs.readlink(name);});
+  const metadata=new Function("createHash","fleetInstallLinkBindingV1","fleetInstallLinkTextV1","join","posix","lstat","readdir","readlink",code)(createHash,fleetInstallLinkBindingV1,fleetInstallLinkTextV1,path.join,path.posix,async(name:string)=>{charge("stat",name);return fs.lstat(name);},async(name:string)=>{charge("list",name);return fs.readdir(name);},async(name:string)=>{charge("link",name);return fs.readlink(name);});
   const actual=await metadata(generation,["node_modules"],storage,()=>{},process.platform,true);
-  const expectedBad=process.platform==="win32"&&row.id==="absolute-within-store"?"node_modules/link":row.bad;
+  const expectedBad=row.bad;
   expect(actual.bad??null,row.id).toBe(expectedBad);
   expect([...reads.values()].every(count=>count===1),row.id).toBe(true);
   if(expectedBad===null){
@@ -504,7 +631,7 @@ def walk(directory,relative):
   if stat.S_ISLNK(info.st_mode):
    target=os.readlink(current)
    if platform=="win32":
-    if target[:4]==chr(92)*2+"?"+chr(92):target=target[4:]
+    if target.startswith((chr(92)*2+"?"+chr(92),chr(92)+"??"+chr(92))):target=target[4:]
     target=target.replace(chr(92),"/")
    rows.append("l "+child+" "+("<store>"+target[len(store):] if target.startswith(store+"/") else target))
   elif stat.S_ISDIR(info.st_mode):

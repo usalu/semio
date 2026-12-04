@@ -1,0 +1,6 @@
+[
+  {"wall":400,"service":0,"limit":600,"expired":false},
+  {"wall":800,"service":650,"limit":600,"expired":false},
+  {"wall":1250,"service":650,"limit":600,"expired":true},
+  {"wall":100000,"service":99990,"limit":600,"expired":false}
+]

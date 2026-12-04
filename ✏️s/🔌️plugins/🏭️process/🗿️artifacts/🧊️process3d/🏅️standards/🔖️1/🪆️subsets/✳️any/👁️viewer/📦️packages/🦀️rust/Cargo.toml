@@ -16,9 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-decl-clipboard-staging = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📋️clipboard/🧰️staging/📦️packages/🦀️rust" }
 semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
 semio-framework-2d-compute = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
+semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-plugin = { workspace = true }

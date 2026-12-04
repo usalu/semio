@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "land",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "messages": {
+    "status.free": {
+      "en": "No landing lock is held",
+      "de": "Keine Landesperre wird gehalten"
+    },
+    "status.held": {
+      "en": "{area}: {owner}",
+      "de": "{area}: {owner}"
+    },
+    "state.open": {
+      "en": "open",
+      "de": "offen"
+    },
+    "state.closed": {
+      "en": "closed",
+      "de": "geschlossen"
+    },
+    "status.unavailable": {
+      "en": "Landing status unavailable: {reason}",
+      "de": "Landestatus nicht verfügbar: {reason}"
+    },
+    "status.fixed": {
+      "en": "Fixed landing window {state}; next opening {next}",
+      "de": "Festes Landefenster {state}; nächste Öffnung {next}"
+    },
+    "status.reads": {
+      "en": "Running reads: {reads}",
+      "de": "Laufende Lesungen: {reads}"
+    },
+    "status.no-reads": {
+      "en": "No running read holds the door",
+      "de": "Keine laufende Lesung hält die Tür"
+    },
+    "status.unknown-reads": {
+      "en": "The running reads cannot be read; closure-bound landings follow the fixed window",
+      "de": "Die laufenden Lesungen sind nicht lesbar; abschlussgebundene Landungen folgen dem festen Fenster"
+    }
+  }
+}

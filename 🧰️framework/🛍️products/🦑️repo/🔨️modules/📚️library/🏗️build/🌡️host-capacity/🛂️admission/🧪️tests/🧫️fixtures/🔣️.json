@@ -169,12 +169,15 @@
    "expect": null
   },
   {
-   "name": "tools verify is light",
+   "name": "tools verify reserves memory without requiring free disk",
    "args": [
     "tools",
     "verify"
    ],
-   "expect": null
+   "expect": {
+    "operation": "command",
+    "disk": false
+   }
   },
   {
    "name": "remote-cache gc is admitted",

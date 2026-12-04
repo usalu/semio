@@ -8,6 +8,7 @@ import {dirname,join} from "node:path";
 import Ajv from "ajv";
 import {build} from "esbuild";
 import {buildSourceClosureLoaderV1} from "../../🟦️.ts";
+import {createSourceTraceV1} from "../../🍞️bun/🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 
@@ -41,4 +42,19 @@ test("an enabled trace records each loaded module, captured read, live read and 
   const oracle=await build({absWorkingDir:row.root,entryPoints:[corpus.entry],bundle:true,write:false,metafile:true,platform:"node",format:"esm",logLevel:"silent"});
   expect(Object.keys(oracle.metafile!.inputs).map(path=>path.replace(/ with \{.*\}$/u,"")).sort()).toEqual(corpus.expectedModules);
  }finally{rmSync(row.base,{recursive:true,force:true});}
+});
+
+test("a trace that is never enabled stays bounded in a long-lived process: a million distinct reads keep at most the line limit, a failed sink remembers nothing, an enabled one writes each line once",()=>{
+ const idle=createSourceTraceV1(name=>name,1000,()=>{throw Error("never written");});
+ for(let index=0;index<1_000_000;index++)idle.record("x","/tmp/unique-"+index);
+ expect(idle.size()).toBe(1000);
+ const failed=createSourceTraceV1(name=>name,1000,()=>{});
+ failed.record("p","a");failed.enable(()=>{throw Error("read-only");});
+ for(let index=0;index<10_000;index++)failed.record("p","b"+index);
+ expect(failed.size()).toBe(0);
+ const written:string[]=[],traced=createSourceTraceV1(name=>"rel/"+name,2,(_file,text)=>{written.push(text);});
+ for(const name of["a","b","c","a"])traced.record("r",name);
+ let opened:readonly string[]=[];traced.enable(lines=>{opened=[...lines];return"trace";});
+ for(const name of["a","b","c","d","d"])traced.record("r",name);
+ expect(opened).toEqual(["r rel/a","r rel/b"]);expect(written).toEqual(["r rel/c\n","r rel/d\n"]);
 });

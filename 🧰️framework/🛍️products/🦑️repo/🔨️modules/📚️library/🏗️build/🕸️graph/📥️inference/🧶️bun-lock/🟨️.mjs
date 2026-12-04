@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/🟨️.mjs";
 import { isAbsolute, join, relative, resolve } from "node:path";
-import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+import { observedFs, roundObservedComputationV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 const { readFileSync, realpathSync, statSync } = observedFs;
 
 /** 🏷️ Names this component as its roster entry does. */
@@ -60,8 +60,19 @@ export function bunLockGraph(lock, patches = {}) {
       parents.pop();
     }
   };
-  const workspacePaths = [...workspacePackages].map(([key, path]) => ({ key, path })).sort((a, b) => b.path.length - a.path.length);
-  const resolveImport = (file, name) => /^(?:@[^/@\\:]+\/)?[^/@\\:]+$/.test(name) ? resolveDependency(workspacePaths.find(({ path }) => file === path || file.startsWith(path + "/"))?.key ?? "", name) : undefined;
+  const ownerAtPath = new Map();
+  for (const [key, path] of workspacePackages) if (!ownerAtPath.has(path)) ownerAtPath.set(path, key);
+  const resolveImport = (file, name) => {
+    if (!/^(?:@[^/@\\:]+\/)?[^/@\\:]+$/.test(name)) return undefined;
+    let path = file;
+    for (;;) {
+      const owner = ownerAtPath.get(path);
+      if (owner !== undefined) return resolveDependency(owner, name);
+      const separator = path.lastIndexOf("/");
+      if (separator < 0) return resolveDependency("", name);
+      path = path.slice(0, separator);
+    }
+  };
   for (const [key, entry] of entries) {
     if (workspacePackages.has(key)) continue;
     const metadata = entry.data.find((value) => object(value)) ?? {}, targets = new Set();
@@ -83,9 +94,15 @@ export function bunLockGraph(lock, patches = {}) {
 }
 
 export let BUN_LOCK_CACHE;
+const roundLocks = new WeakMap();
 
 /** 🔐️ Reads locked identities and authored patch bytes without inspecting installed packages. */
 export function readBunLockGraph(workspaceRoot) {
+  BUN_LOCK_CACHE = roundObservedComputationV1(roundLocks, workspaceRoot, () => readLock(workspaceRoot));
+  return BUN_LOCK_CACHE.model;
+}
+
+function readLock(workspaceRoot) {
   const source = readFileSync(join(workspaceRoot, "bun.lock"), "utf8"), root = realpathSync(workspaceRoot);
   const parsed = BUN_LOCK_CACHE?.root === root && BUN_LOCK_CACHE.source === source ? BUN_LOCK_CACHE.parsed : parserTypescriptV1().parseConfigFileTextToJson("bun.lock", source);
   if (parsed.error) throw new Error("Invalid Bun lockfile JSON");
@@ -97,10 +114,9 @@ export function readBunLockGraph(workspaceRoot) {
     patches[path] = readFileSync(file); digest.update("\0" + path + "\0").update(patches[path]);
   }
   const hash = digest.digest("hex");
-  if (BUN_LOCK_CACHE?.root === root && BUN_LOCK_CACHE.hash === hash) return BUN_LOCK_CACHE.model;
+  if (BUN_LOCK_CACHE?.root === root && BUN_LOCK_CACHE.hash === hash) return BUN_LOCK_CACHE;
   const model = bunLockGraph(parsed.config, patches);
-  BUN_LOCK_CACHE = { root, source, parsed, hash, model };
-  return model;
+  return { root, source, parsed, hash, model };
 }
 
 

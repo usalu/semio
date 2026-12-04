@@ -6,7 +6,6 @@ use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::FEM3
 use semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::gumball::Fem3dGumballConfig;
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::Fem3dLabels;
 use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::fem3d_measure_action;
-use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::FEM3D_PLAY_CONTROLLER_ID;
 use semio_framework_pack_json::json;
 use semio_plugin::WindowMeasure;
 
@@ -23,7 +22,7 @@ pub fn measure(config: &Fem3dGumballConfig, labels: &Fem3dLabels) -> WindowMeasu
         on_change: fem3d_measure_action("setTransformGumballFlag", Some(json!({ "flag": flag }))),
     };
     WindowMeasure::Group {
-        id: format!("{FEM3D_PLAY_CONTROLLER_ID}-utility-options-transform"),
+        id: "fem3d-play-utility-options-transform".into(),
         label: String::new(),
         default_open: Some(true),
         active_utility_id: Some(UTILITY_ID.into()),

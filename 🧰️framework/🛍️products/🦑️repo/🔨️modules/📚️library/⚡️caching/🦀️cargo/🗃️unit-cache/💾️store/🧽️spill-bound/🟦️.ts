@@ -36,8 +36,8 @@ export function planSpillEvictionV1(input:Readonly<{nowMs:number;boundBytes:numb
 export function touchSpillObjectV1(path:string,nowMs=Date.now()):void{try{utimesSync(path,nowMs/1000,nowMs/1000);}catch{}}
 /** 🧽️ What one pruning of the spill folder did. */
 export type SpillPruneV1=Readonly<{boundBytes:number;keptBytes:number;removedBytes:number;removedEntries:number;removedObjects:number}>;
-/** 🧽️ Bounds the spill folder `directory` to what its volume can spare ({@link spillBoundBytesV1}, less `incomingBytes` the caller is about to write): stale temporary files go, then the least recently used entries beyond the bound ({@link planSpillEvictionV1}); what a running build or upload used lately stays. Never throws; an absent folder holds nothing. */
-export function pruneSpillV1(directory:string,options:Readonly<{nowMs?:number;incomingBytes?:number;boundBytes?:number}>={}):SpillPruneV1{
+/** 🧽️ Bounds the spill folder `directory` (the entries named in `keepKeys`, the units that wait for their upload, and their objects are never removed) to what its volume can spare ({@link spillBoundBytesV1}, less `incomingBytes` the caller is about to write): stale temporary files go, then the least recently used entries beyond the bound ({@link planSpillEvictionV1}); what a running build or upload used lately stays. Never throws; an absent folder holds nothing. */
+export function pruneSpillV1(directory:string,options:Readonly<{nowMs?:number;incomingBytes?:number;boundBytes?:number;keepKeys?:ReadonlySet<string>}>={}):SpillPruneV1{
  const nowMs=options.nowMs??Date.now(),objects:SpillObjectV1[]=[],entries:SpillEntryV1[]=[],entryDirectory=join(directory,"entries");let removedBytes=0;
  const names=(path:string)=>{try{return readdirSync(path);}catch{return[];}};
  for(const path of[directory,entryDirectory])for(const name of names(path)){
@@ -49,7 +49,8 @@ export function pruneSpillV1(directory:string,options:Readonly<{nowMs?:number;in
  }
  const held=objects.reduce((sum,row)=>sum+row.bytes,0);let boundBytes=options.boundBytes;
  if(boundBytes===undefined){try{let probe=directory;while(!existsSync(probe)&&dirname(probe)!==probe)probe=dirname(probe);const stats=statfsSync(probe),size=Number(stats.bsize);boundBytes=spillBoundBytesV1({totalBytes:Number(stats.blocks)*size,availableBytes:Number(stats.bavail)*size,spillBytes:held});}catch{boundBytes=policy.maximumBytes;}}
- const plan=planSpillEvictionV1({nowMs,boundBytes:Math.max(0,boundBytes-(options.incomingBytes??0)),objects,entries});
+ const planned=planSpillEvictionV1({nowMs,boundBytes:Math.max(0,boundBytes-(options.incomingBytes??0)),objects,entries}),waiting=entries.filter(row=>options.keepKeys?.has(row.key)===true),shielded=new Set(waiting.flatMap(row=>row.objects)),bytesOf=new Map(objects.map(row=>[row.sha256,row.bytes]));
+ const plan=waiting.length===0?planned:Object.freeze({entries:planned.entries.filter(key=>options.keepKeys?.has(key)!==true),objects:planned.objects.filter(name=>!shielded.has(name)),bytes:planned.objects.filter(name=>!shielded.has(name)).reduce((sum,name)=>sum+(bytesOf.get(name)??0),0)});
  for(const key of plan.entries)rmSync(join(entryDirectory,key+".json"),{force:true});
  for(const name of plan.objects)rmSync(join(directory,name),{force:true});
  return Object.freeze({boundBytes,keptBytes:held-plan.bytes,removedBytes:removedBytes+plan.bytes,removedEntries:plan.entries.length,removedObjects:plan.objects.length});

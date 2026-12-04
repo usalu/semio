@@ -1,0 +1,7 @@
+# WGPU Concurrent Extension Requests — 2026-12-03
+
+One WGPU extension handle reuses one request actor. The shared inbound driver consumes only the response whose `req` belongs to its own call; unrelated responses in the same turn are not retained for another driver. The former WGPU path serialized individual actor turns but allowed two complete inbound drives to interleave. An adversarial real-driver test delivered one request's reply during the other request's turn and failed with an unanswered request.
+
+The request path now captures the exact actor activation, serializes the whole inbound drive on the existing per-actor mailbox and checks the activation before each submitted turn and after completion. The lower-level turn scheduler remains in use, without nesting the per-call lock. This mirrors the React ownership boundary and keeps cancellation and response handling in the existing shared driver. The same owner now retains request-actor timers while the shared inbound drive waits, and serializes timer turns that become due while idle. Unexpected non-timer idle outcomes raise an explicit owner error; their full routing remains open.
+
+A neutral two-request corpus and independent SQLite ordering oracle verified the resulting response pairing. The focused real-driver test was red before the source change and passed afterward. The combined WGPU timer and turn-driver tests passed 35 tests with 214 assertions. No TypeScript typecheck, WGPU renderer build or mounted journey has run.

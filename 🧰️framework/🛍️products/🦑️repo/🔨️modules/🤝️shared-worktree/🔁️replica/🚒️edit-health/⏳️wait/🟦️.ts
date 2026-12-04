@@ -30,8 +30,8 @@ export async function waitForHealthyTreeV1(input:EditHealthWaitV1):Promise<"heal
  if(input.environment[policy.switchVariable]==="off"||input.environment[policy.waitedVariable]==="1"||!(policy.waitOperations as readonly string[]).includes(input.operation))return"skipped";
  const storeRoot=input.read===undefined?editHealthStoreRootV1(input.root,input.environment):"";
  if(storeRoot===undefined)return"skipped";
- const health=await import("../🟦️.ts"),{setTimeout:pause}=await import("node:timers/promises");
- const outcome=await health.awaitHealthyTreeV1({read:async()=>editHealthWithoutFixesV1(await(input.read??(()=>health.readEditHealthV1(storeRoot)))(),input.root,input.paths),now:input.now??Date.now,sleep:input.sleep??(async(milliseconds,signal)=>{try{await pause(milliseconds,undefined,signal===undefined?{}:{signal});}catch{}}),say:input.say,languages:input.languages,...input.signal===undefined?{}:{signal:input.signal},...input.limits===undefined?{}:{limits:input.limits}});
- input.environment[policy.waitedVariable]="1";
- return outcome;
+ try{
+  const health=await import("../🟦️.ts"),{setTimeout:pause}=await import("node:timers/promises");
+  return await health.awaitHealthyTreeV1({read:async()=>editHealthWithoutFixesV1(await(input.read??(()=>health.readEditHealthV1(storeRoot)))(),input.root,input.paths),now:input.now??Date.now,sleep:input.sleep??(async(milliseconds,signal)=>{try{await pause(milliseconds,undefined,signal===undefined?{}:{signal});}catch{}}),say:input.say,languages:input.languages,...input.signal===undefined?{}:{signal:input.signal},...input.limits===undefined?{}:{limits:input.limits}});
+ }finally{input.environment[policy.waitedVariable]="1";}
 }

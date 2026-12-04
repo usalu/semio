@@ -1,0 +1,14 @@
+{
+  "files": {
+    "draw/README.md": "---\nname: Drawing\nkind: user\n---\n# 📚 Docs\nTechnology guide\n## Drawing basics\nDraw a curve.\n\n~~~md\n# Requirements\n~~~\nEnd of the guide.\n# 💯 Requirements\nTechnology MUST support curves.\n",
+    "draw/model/README.md": "# Docs\nModel guide\n# Requirements\nModel MUST store curves.\n",
+    "draw/model/geometry/README.md": "# Docs\nGeometry guide\n# Requirements\nGeometry MUST preserve units.\n",
+    "draw/views/README.md": "# Docs\nViews guide\n# Requirements\nViews MUST draw curves.\n",
+    "draw/views/render.rs":"//! Rust rendering guide.\n//! Rendering MUST preserve units.\n\n/// Draws a frame.\n/// Frames MUST be stable.\n#[inline]\npub fn render() {}\n",
+    "draw/model/core.ts": "// #region Header\n\n// Kernel guide\n\n// Kernel MUST preserve units.\n\n// #endregion Header\n// #region Curves\n// Curve guide\n// Curve MUST retain tangency.\ninitialize();\n\n// Draws a curve.\n// Drawing MUST be stable.\nexport function draw() {}\n// #endregion Curves\n"
+  },
+  "outputs": {
+    "docs": ["DOCS.md", "Technology guide", "Model guide", "Geometry guide", "Views guide", "Kernel guide", "Curve guide", "Draws a curve.", "Rust rendering guide.", "Draws a frame."],
+    "requirements": ["SPECS.md", "Technology MUST support curves.", "Model MUST store curves.", "Geometry MUST preserve units.", "Views MUST draw curves.", "Kernel MUST preserve units.", "Curve MUST retain tangency.", "Drawing MUST be stable.", "Rendering MUST preserve units.", "Frames MUST be stable."]
+  }
+}

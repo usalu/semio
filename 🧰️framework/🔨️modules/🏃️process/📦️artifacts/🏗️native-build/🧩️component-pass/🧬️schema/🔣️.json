@@ -321,6 +321,11 @@
             "$ref": "#/definitions/PipelineJobV1"
           }
         },
+        "primaryGroups": {"type":"array","maxItems":64,"items":{"type":"object","additionalProperties":false,"required":["workspace","mode","lean","members"],"properties":{"workspace":{"type":"string","minLength":1,"maxLength":224,"pattern":"^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^\\\\:]+$"},"mode":{"enum":["prototype","release"]},"lean":{"type":"boolean"},"members":{"type":"array","minItems":1,"maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"}}}}},
+        "serialPassFallback": {
+          "description": "Permit serial local passes under storage pressure or an explicit one-job Cargo limit with authenticated per-unit memory admission.",
+          "const": true
+        },
         "stageAfter": {
           "description": "Completions every component's stage of a given name additionally waits for. Named jobs that build a descriptor emitter, native transpiler or browser support may overlap Cargo unless assigned to a profile lane or required by a pre-Cargo job.",
           "type": "object",

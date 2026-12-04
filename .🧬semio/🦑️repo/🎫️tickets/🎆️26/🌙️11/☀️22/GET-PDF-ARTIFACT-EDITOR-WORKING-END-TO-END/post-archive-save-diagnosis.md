@@ -1,0 +1,9 @@
+# Post-archive Save diagnosis
+
+R5 English returned `natural-file.export-owner-retired` from the segmented download after archive import; the other 17 checks passed. R6 English subsequently passed all ten checks, so the failure remains intermittent and no root cause is established. The same return value can represent caller cancellation or a producer terminal cancellation. The archive registry deliberately rejects replaced entries, including cloned ones; no evidence supports weakening that owner check.
+
+The media lifecycle now records `caller-cancelled` or `producer-cancelled` in its existing poll measurements at the exact null return. When `SEMIO_RUNTIME_DIAGNOSTICS_MEDIA_EXPORT=1` is set in local storage, a failed attached archive ownership check also records bounded `semio.natural-file.owner` marks with exact caller, registry entry, worker, plugin, signal, sealed-instance, operation and history booleans. These observations contain no document identifiers and do not alter the ownership predicate. Capture both measurements and marks during the next exact post-archive Save reproduction.
+
+The checked-media-export suite passed 28 tests including neutral cancellation vectors; Node SQLite independently reproduced all three expected cancellation labels and phases. No browser or Cargo run was started for this diagnostic.
+
+Edit-health audit found a concrete TypeScript error: the deadline assertion accessed `row.fault` in the delivery fixture loop, whose rows have no such field. The assertion now runs in the lifecycle fixture loop that owns the deadline case. The focused suite passed 28/28. A lightweight TypeScript program resolving the actual neutral JSON files has no local non-module diagnostics; an in-memory control adding the former access reproduced TS2339. The authoritative scoped `repo typecheck` could not start within 45 seconds because it waited on a separate g1-m06 broken edit, so full project type checking remains pending.

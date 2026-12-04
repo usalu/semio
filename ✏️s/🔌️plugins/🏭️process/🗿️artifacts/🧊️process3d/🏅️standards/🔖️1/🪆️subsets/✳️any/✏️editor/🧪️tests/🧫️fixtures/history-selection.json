@@ -1,0 +1,71 @@
+[
+  {
+    "kinds": [
+      "step"
+    ],
+    "row": "step-1",
+    "expected": "step-1"
+  },
+  {
+    "kinds": [
+      "step"
+    ],
+    "row": "missing",
+    "expected": null
+  },
+  {
+    "kinds": [
+      "step"
+    ],
+    "row": "machine:saw",
+    "expected": null
+  },
+  {
+    "kinds": [
+      "machine"
+    ],
+    "row": "machine:saw",
+    "expected": "saw"
+  },
+  {
+    "kinds": [
+      "machine"
+    ],
+    "row": "machine:unknown",
+    "expected": null
+  },
+  {
+    "kinds": [
+      "machine"
+    ],
+    "row": "saw",
+    "expected": null
+  },
+  {
+    "kinds": [
+      "capability"
+    ],
+    "row": "machine:saw",
+    "expected": null
+  },
+  {
+    "kinds": [],
+    "row": "step-1",
+    "expected": null
+  },
+  {
+    "kinds": [
+      "step",
+      "machine"
+    ],
+    "row": "machine:saw",
+    "expected": "saw"
+  },
+  {
+    "kinds": [
+      "step"
+    ],
+    "row": "machine:step-2",
+    "expected": "machine:step-2"
+  }
+]

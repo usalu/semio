@@ -344,7 +344,10 @@ Supported entity scopes (narrowing order):
   🧰️technology⌨️bundle🥼️file🔖️sec🧪️fn - a single test function`,
 		Args: command.ArbitraryArgs,
 		RunE: func(cmd *command.Command, args []string) error {
-			scopes := resolveTestScopes(args)
+			scopes, err := resolveTestScopes(args)
+			if err != nil {
+				return err
+			}
 			var firstErr error
 			for _, scope := range scopes {
 				if err := runTestScope(scope, cmd); err != nil && firstErr == nil {

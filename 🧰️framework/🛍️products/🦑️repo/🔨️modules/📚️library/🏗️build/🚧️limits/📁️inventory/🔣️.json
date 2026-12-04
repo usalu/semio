@@ -1,0 +1,18 @@
+{
+  "definitions":{
+    "Worker":{"const":{"argument":"--inventory-limit-sources-v1","maximumRequestBytes":4194304,"maximumInventoryBytes":134217728,"unavailable":75}},
+    "Relative":{"type":"string","maxLength":256},
+    "Inventory":{
+      "type":"object","additionalProperties":false,"required":["files","manifests","inputs","truncated"],
+      "properties":{
+        "files":{"type":"array","items":{"$ref":"#/definitions/Relative"}},
+        "manifests":{"type":"array","items":{"$ref":"#/definitions/Relative"}},
+        "inputs":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","directory"],"properties":{"path":{"$ref":"#/definitions/Relative"},"directory":{"type":"boolean"}}}},
+        "truncated":{"type":"boolean"}
+      }
+    },
+    "Receipt":{"type":"object","additionalProperties":false,"required":["version","bytes"],"properties":{"version":{"const":1},"bytes":{"type":"integer","minimum":1,"maximum":134217728}}}
+  },
+  "type":"object","additionalProperties":false,"required":["version","paths","output"],
+  "properties":{"version":{"const":1},"paths":{"type":"array","items":{"$ref":"#/definitions/Relative"}},"output":{"type":"string","minLength":1,"maxLength":256}}
+}

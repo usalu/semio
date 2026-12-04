@@ -29,7 +29,8 @@ func TestRouteVectors(t *testing.T) {
 		}
 	}
 	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧫️fixtures/🚪️entrypoint/🔣️.json", &fixture)
-	verbs, err := BuildVerbsAt(testRoot(t), loadRegistry(t))
+	root, registry := testRoot(t), loadRegistry(t)
+	verbs, err := BuildVerbsAt(root, registry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,8 +42,9 @@ func TestRouteVectors(t *testing.T) {
 	if !reflect.DeepEqual(sorted(fixture.BuildVerbs), sorted(verbs)) || !reflect.DeepEqual(fixture.DashboardArguments, DashboardArguments) {
 		t.Fatalf("the shared fixture and the operations catalogue declare different verbs: %q vs %q", fixture.BuildVerbs, verbs)
 	}
+	aliases := readBuildAliases(root, registry)
 	for _, row := range fixture.Vectors {
-		plan := PlanRouteWith(verbs, row.Argv)
+		plan := planRouteWithBuildAliases(verbs, aliases, row.Argv)
 		if plan.Kind != row.Kind || strings.Join(plan.Arguments, "\x00") != strings.Join(row.Arguments, "\x00") {
 			t.Fatalf("%s: got %+v want %s %q", row.ID, plan, row.Kind, row.Arguments)
 		}

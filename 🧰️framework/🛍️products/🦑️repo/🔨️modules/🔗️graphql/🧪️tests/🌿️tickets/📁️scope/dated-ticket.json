@@ -1,0 +1,25 @@
+{
+  "date": [26, 2, 3],
+  "documents": {
+    "GROUP/OPEN": "{\"title\":\"Addressed ticket\",\"status\":\"open\"}",
+    "OTHER": "{\"title\":\"Sibling ticket\",\"status\":\"open\"}",
+    "BAD": "{",
+    ".hidden/TICKET": "{\"title\":\"Hidden ticket\",\"status\":\"open\"}",
+    "node_modules/TICKET": "{\"title\":\"Skipped ticket\",\"status\":\"open\"}",
+    "PARENT": "{\"title\":\"Parent ticket\",\"status\":\"open\"}",
+    "PARENT/CHILD": "{\"title\":\"Descendant of a ticket\",\"status\":\"open\"}"
+  },
+  "queries": [
+    {"slug":"GROUP/OPEN","title":"Addressed ticket","reads":["GROUP/OPEN"]},
+    {"slug":"OTHER","title":"Sibling ticket","reads":["OTHER"]},
+    {"slug":"group/open","title":null,"reads":[]},
+    {"slug":"MISSING","title":null,"reads":[]},
+    {"slug":"BAD","title":null,"reads":["BAD"]},
+    {"slug":".hidden/TICKET","title":null,"reads":[]},
+    {"slug":"node_modules/TICKET","title":null,"reads":[]},
+    {"slug":"PARENT/CHILD","title":null,"reads":["PARENT/CHILD"]},
+    {"slug":"../OPEN","title":null,"reads":[]},
+    {"slug":"GROUP\\OPEN","title":null,"reads":[]},
+    {"slug":"OTHER","day":32,"title":null,"reads":[]}
+  ]
+}

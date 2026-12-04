@@ -28,7 +28,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.obj"
+    "🗑️generated/m-import-valid.obj"
    ]
   }
  },
@@ -54,7 +54,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.obj"
+    "🗑️generated/m-import-garbage.obj"
    ]
   }
  },
@@ -78,7 +78,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.stl"
+    "🗑️generated/m-import-valid.stl"
    ]
   }
  },
@@ -104,7 +104,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.stl"
+    "🗑️generated/m-import-garbage.stl"
    ]
   }
  },
@@ -136,7 +136,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.obj"
+    "🗑️generated/m-import-valid.obj"
    ]
   }
  },
@@ -166,104 +166,352 @@
  },
  {
   "name": "I-obj-8c Generic Saw — Cut adds one step and removes from the volume",
-  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),'cut must remove volume '+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
   "settleMs": 300,
   "timeoutMs": 150000
  },
  {
-  "name": "I-txt valid TXT via Load Model… request",
+  "name": "I-mesh-obj-cut0 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "I-mesh-obj-cutLa Load Model OBJ opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "I-mesh-obj-cutLa2 choose the OBJ file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/m-I-mesh-obj-cutL-0.045x0.045x0.02.obj"
+   ]
+  }
+ },
+ {
+  "name": "I-mesh-obj-cutLb imported OBJ stock 0.045x0.045x0.02 m has 0 steps and volume 4.05e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)),'timeout waiting for imported volume 4.05e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.05e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-mesh-obj-cuta arm Generic Saw — Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-mesh-obj-cutb click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "I-mesh-obj-cutb2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "I-mesh-obj-cutc Generic Saw — Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I-mesh-obj-drill0 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "I-mesh-obj-drillLa Load Model OBJ opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "I-mesh-obj-drillLa2 choose the OBJ file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/m-I-mesh-obj-drillL-0.045x0.045x0.02.obj"
+   ]
+  }
+ },
+ {
+  "name": "I-mesh-obj-drillLb imported OBJ stock 0.045x0.045x0.02 m has 0 steps and volume 4.05e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)),'timeout waiting for imported volume 4.05e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.05e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-mesh-obj-drilla arm Generic Drill — Drill from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Drill\",\"Drill\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-mesh-obj-drillb click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "I-mesh-obj-drillb2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "I-mesh-obj-drillc Generic Drill — Drill adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"drill must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"drill must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Drill\",cap:\"Drill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I-mesh-stl-cut0 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "I-mesh-stl-cutLa Load Model STL opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "I-mesh-stl-cutLa2 choose the STL file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/m-I-mesh-stl-cutL-0.045x0.045x0.02.stl"
+   ]
+  }
+ },
+ {
+  "name": "I-mesh-stl-cutLb imported STL stock 0.045x0.045x0.02 m has 0 steps and volume 4.05e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)),'timeout waiting for imported volume 4.05e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.05e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-mesh-stl-cuta arm Generic Saw — Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-mesh-stl-cutb click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "I-mesh-stl-cutb2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "I-mesh-stl-cutc Generic Saw — Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I-mesh-stl-drill0 release any armed placement",
+  "js": "(async()=>{const h=window.__h;return String(window.__m.util())})()",
+  "settleMs": 800,
+  "keys": [
+   "Escape"
+  ]
+ },
+ {
+  "name": "I-mesh-stl-drillLa Load Model STL opens the file request",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes('.stp')),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "I-mesh-stl-drillLa2 choose the STL file",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "🗑️generated/m-I-mesh-stl-drillL-0.045x0.045x0.02.stl"
+   ]
+  }
+ },
+ {
+  "name": "I-mesh-stl-drillLb imported STL stock 0.045x0.045x0.02 m has 0 steps and volume 4.05e-05 m3",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-4.05e-05)<=Math.max(0.01*4.05e-05,0)),'timeout waiting for imported volume 4.05e-05: '+h.json(d));window.__m.k=0;return h.json({d:d.steps,expected:4.05e-05,notices:h.notices()})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "I-mesh-stl-drilla arm Generic Drill — Drill from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Drill\",\"Drill\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "I-mesh-stl-drillb click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "I-mesh-stl-drillb2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "I-mesh-stl-drillc Generic Drill — Drill adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"drill must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"drill must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Drill\",cap:\"Drill\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "I-txt valid TXT via Load Model request",
   "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".txt\")),240000,'file request after a single click');return 'input ready'})()",
   "settleMs": 300,
   "timeoutMs": 260000
  },
  {
-  "name": "I-txt valid TXT via Load Model… request (choose file)",
+  "name": "I-txt valid TXT via Load Model request (choose file)",
   "js": "(async()=>{const h=window.__h;return 'chosen'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".txt\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.txt"
+    "🗑️generated/m-import-valid.txt"
    ]
   }
  },
  {
-  "name": "I-txt valid TXT via Load Model…: result is either an import or a refusal notice, never silent",
-  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "name": "I-txt valid document replaces stock and restores steps and volume",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.174)<0.00005&&d.rows.includes(\"Timber Beam\")))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===4&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.174)<0.00005&&d.rows.includes(\"Timber Beam\")),'timeout waiting for valid txt document: '+h.json(d));window.__ref=d;return h.json({d,notices:h.notices()})})()",
   "settleMs": 300,
-  "timeoutMs": 90000
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
  },
  {
-  "name": "I-txt garbage TXT via Load Model… request",
+  "name": "I-txt clear previous refusal notices",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/cannot be imported|nicht importieren/.test(t)),60000,'old refusal cleared');return 'clear'})()",
+  "settleMs": 300,
+  "timeoutMs": 70000
+ },
+ {
+  "name": "I-txt garbage TXT via Load Model request",
   "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".txt\")),240000,'file request after a single click');return 'input ready'})()",
   "settleMs": 300,
   "timeoutMs": 260000
  },
  {
-  "name": "I-txt garbage TXT via Load Model… request (choose file)",
+  "name": "I-txt garbage TXT via Load Model request (choose file)",
   "js": "(async()=>{const h=window.__h;return 'chosen'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".txt\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.txt"
+    "🗑️generated/m-import-garbage.txt"
    ]
   }
  },
  {
-  "name": "I-txt garbage TXT via Load Model…: result is either an import or a refusal notice, never silent",
-  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "name": "I-txt garbage is refused and document is unchanged",
+  "js": "(async()=>{const h=window.__h;const n=await h.until(()=>{const n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));return n.length?n:null},60000,'refusal notice');await h.wait(1500);const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__ref),'document changed '+h.json(d)+' vs '+h.json(window.__ref));return h.json({n,d})})()",
   "settleMs": 300,
-  "timeoutMs": 90000
+  "timeoutMs": 120000
  },
  {
-  "name": "I-json valid JSON via Load Model… request",
+  "name": "I-json valid JSON via Load Model request",
   "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".json\")),240000,'file request after a single click');return 'input ready'})()",
   "settleMs": 300,
   "timeoutMs": 260000
  },
  {
-  "name": "I-json valid JSON via Load Model… request (choose file)",
+  "name": "I-json valid JSON via Load Model request (choose file)",
   "js": "(async()=>{const h=window.__h;return 'chosen'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".json\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-valid.json"
+    "🗑️generated/m-import-valid.json"
    ]
   }
  },
  {
-  "name": "I-json valid JSON via Load Model…: result is either an import or a refusal notice, never silent",
-  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "name": "I-json valid document replaces stock and restores steps and volume",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===1&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.9997)<0.00005&&d.rows.includes(\"Stock\")))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===1&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-0.9997)<0.00005&&d.rows.includes(\"Stock\")),'timeout waiting for valid json document: '+h.json(d));window.__ref=d;return h.json({d,notices:h.notices()})})()",
   "settleMs": 300,
-  "timeoutMs": 90000
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
  },
  {
-  "name": "I-json garbage JSON via Load Model… request",
+  "name": "I-json clear previous refusal notices",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/cannot be imported|nicht importieren/.test(t)),60000,'old refusal cleared');return 'clear'})()",
+  "settleMs": 300,
+  "timeoutMs": 70000
+ },
+ {
+  "name": "I-json garbage JSON via Load Model request",
   "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".json\")),240000,'file request after a single click');return 'input ready'})()",
   "settleMs": 300,
   "timeoutMs": 260000
  },
  {
-  "name": "I-json garbage JSON via Load Model… request (choose file)",
+  "name": "I-json garbage JSON via Load Model request (choose file)",
   "js": "(async()=>{const h=window.__h;return 'chosen'})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".json\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/m-import-garbage.json"
+    "🗑️generated/m-import-garbage.json"
    ]
   }
  },
  {
-  "name": "I-json garbage JSON via Load Model…: result is either an import or a refusal notice, never silent",
-  "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})})()",
+  "name": "I-json garbage is refused and document is unchanged",
+  "js": "(async()=>{const h=window.__h;const n=await h.until(()=>{const n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));return n.length?n:null},60000,'refusal notice');await h.wait(1500);const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__ref),'document changed '+h.json(d)+' vs '+h.json(window.__ref));return h.json({n,d})})()",
   "settleMs": 300,
-  "timeoutMs": 90000
+  "timeoutMs": 120000
  }
 ]

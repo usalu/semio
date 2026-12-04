@@ -1,0 +1,7 @@
+# Folder Read Recovery
+
+The existing jittered sanity tick now also revalidates a folder marked folder-unreadable while its change stream is healthy, using the existing serialized latest-wins path and no new timer. A current authoritative 204 or 404 clears only folder-unreadable and resumes an already blocked archive; a response made stale by a concurrent write is ignored and external-divergence is retained. The existing timeout logging, strict console verdict and close abort remain intact.
+
+The new timed tests first reproduced both gaps (2/2 failed before the change). Afterward the worker offline-resilience suite passed 35/35, including healthy-stream retry to 200 archive and 404, 204/404 status vectors, preservation of divergence and a stale read, non-overlap and close cancellation. SQLite independently evaluated the language-neutral absence vectors 4/4. The final source syntax-only test adjustment was followed by the same 35/35 pass.
+
+A fresh isolated deti-de browser run exited 0 with all 4 original verdicts passing, including strict console, Save, independent reader and reopen. Its Vite-served folder module returned HTTP 200 and contained the new healthy-stream unreadable fallback and absence recovery. Report: 🗑️generated/folder-recovery-deti-de-1204/journey.json. Scoped repo typecheck was cancelled before it could launch stale generated owner targets including Rust; no typecheck result is claimed. No Cargo was launched for this change.

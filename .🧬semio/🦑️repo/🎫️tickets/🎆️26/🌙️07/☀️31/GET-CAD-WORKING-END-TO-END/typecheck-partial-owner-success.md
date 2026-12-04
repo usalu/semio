@@ -1,0 +1,9 @@
+# Typecheck Partial Owner Success
+
+Previously the serial generated-input route waited for every stale owner before recording any asked-owner timestamps. If an early `repo run` succeeded and a later owner failed, retry repeated the successful owner despite an unchanged input observation.
+
+The canonical `produceTypecheckInputsV1` route now signals each exact target only after its child exits successfully and the caller remains uncancelled. The typecheck records that target with its pre-run newest-input observation immediately. An unknown or duplicate settlement is refused, and a producer batch returning without reporting every selected target fails closed. Failed, cancelled and unrun targets get no observation; a later input change still exceeds the recorded pre-run timestamp and triggers a new owner run. No asset-specific path or new content receipt is used.
+
+Focused staleness tests passed: the ordered producer case confirms a settled first owner survives a later failure and only remaining owners are retried; cancellation preserves only prior settlement; a batch that does not report settlement is refused. A test executes the actual serial route body with stubbed child exit events and verifies that success precedes a failing child and that cancellation stops the next launch. Existing staleness and cancellation laws passed. The focused run initially passed five tests with 41 assertions; the added fail-closed check separately passed with eight assertions in its test.
+
+A broader suite run was terminated by the host memory warden (exit 143, unadmitted). Before termination it also reported unrelated live-tree declaration drift: `flushClosureGraphsV1` has arity 0 versus declaration arity 1. The already-running pinned CAD typecheck was not changed or restarted, and no generated output or freshness record was fabricated.

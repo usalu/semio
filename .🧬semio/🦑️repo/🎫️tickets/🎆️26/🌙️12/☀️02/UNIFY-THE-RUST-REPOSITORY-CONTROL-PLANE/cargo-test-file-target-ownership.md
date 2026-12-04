@@ -1,0 +1,13 @@
+# Cargo Test-File Target Ownership
+
+The old Cargo selector returned a nearby library command for a Rust file even when no test target was known to compile it. The retained resolver now requires a declared or conventionally discovered integration target, an enabled library root, or an observed module edge reaching the selected file. It reports a localized refusal when a package exists and no target can be verified. Explicit target discovery, disabled automatic tests, package edition, sibling manifests, ambiguous ownership, and conditional modules continue to be checked. Conventional module traversal follows only directories that can contain the requested file.
+
+The native planner removes the same fallback. Its simple physical workspace fast path handles explicit single integration targets, conventional integration roots, and the actual enabled default library root. Ambiguous configurations and module lookups are handed to the retained evidence resolver. Cargo's observed conventions include suppressing an implicit target when an explicitly renamed target already uses the path, ignoring hidden autodiscovery names, and disabling implicit integration discovery in an edition-2015 package that declares another target unless it opts in.
+
+The native test-runner crate passed 40 tests with one pre-existing ignored case. The focused runner suite passed 13 tests and 281 assertions against the Python oracle. The full-tree performance case was filtered for this check after a separate run exhausted its process allowance.
+
+The public verification exercised eight synthetic repository-local cases against immutable debug SHA-256 `70f8ea4d8f230162c0ea2c2b817fcbbc60bcc3665b33e239a485ec579b495d1f`. The real pinned Cargo metadata agreed with the public plans for selected roots and confirmed the requested path was absent for the four German exit-2 refusals. An actual Cargo test harness listed the nested library module's test. The repeatable check is `verify-cargo-test-targets.py`.
+
+## Physical owner-selection cost
+
+For the TODO unit compiled by its library, the framework domain had 679 Cargo members. The initial reverse index made 7,593 source reads totaling 83,004,324 decoded characters. Each library root was being opened twice. A fixture reproduced the duplicate read. The resolver now parses the content already observed for that library. The same selection required 6,921 reads and 75,866,990 characters, 672 reads fewer. The two end-to-end samples took 5.60 and 4.74 seconds under changing host load. These individual observations establish the reduction in reads. Thirteen focused cases including independent Cargo and Go oracle comparisons passed with 282 assertions. A source-bound reusable reverse index is still outstanding.

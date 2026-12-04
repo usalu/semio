@@ -1,0 +1,29 @@
+[
+  {
+    "name": "denied_local",
+    "localGrant": false,
+    "nativePending": false,
+    "expected": [
+      "local_refused"
+    ]
+  },
+  {
+    "name": "native_pending_then_settled",
+    "localGrant": true,
+    "nativePending": true,
+    "expected": [
+      "local_paid",
+      "native_pending",
+      "native_settled"
+    ]
+  },
+  {
+    "name": "native_immediate",
+    "localGrant": true,
+    "nativePending": false,
+    "expected": [
+      "local_paid",
+      "native_settled"
+    ]
+  }
+]

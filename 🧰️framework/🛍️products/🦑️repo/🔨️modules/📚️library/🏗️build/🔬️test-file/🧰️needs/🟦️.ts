@@ -87,13 +87,26 @@ export function holdsTypeScriptV1(directory:string):boolean{
 /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
 export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
+ async function toolCommand(args:readonly string[],signal:AbortSignal):Promise<boolean>{
+  signal.throwIfAborted();
+  const repo=input.repo;
+  if(repo===undefined)return false;
+  const status=await new Promise<number|null>(done=>{
+   const child=spawn(repo,[...args],{cwd:input.root,env:environment,stdio:"ignore",signal});
+   child.on("error",()=>undefined);
+   child.once("close",done);
+  });
+  signal.throwIfAborted();
+  return status===0;
+ }
  return Object.freeze({
   platform:input.platform??process.platform,
-  async present(ids){return input.repo===undefined?[]:ids.filter(id=>spawnSync(input.repo!,["tools","verify",id],{cwd:input.root,env:environment,stdio:"ignore"}).status===0);},
-  async provision(ids,signal){
-   if(input.repo===undefined)return;
-   await new Promise<void>(done=>{const child=spawn(input.repo!,["tools","setup","toolchains",...ids],{cwd:input.root,env:environment,stdio:"ignore",signal});child.on("error",()=>{done();});child.on("close",()=>{done();});});
+  async present(ids,signal){
+   const present:string[]=[];
+   for(const id of ids)if(await toolCommand(["tools","verify",id],signal))present.push(id);
+   return present;
   },
+  async provision(ids,signal){await toolCommand(["tools","setup","toolchains",...ids],signal);},
   async system(name,args){return spawnSync(name,[...args],{stdio:"ignore",timeout:10000}).status===0;},
   async condition(_name,rule){
    if(rule.kind==="case-sensitive-file-system"){

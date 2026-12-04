@@ -51,7 +51,7 @@ def label(kind,value):
     return kind+"_"+hashlib.sha256(value.encode()).hexdigest()[:16]
 
 def child(parent,extra):
-    kept={k:v for k,v in parent.items() if k=="SEMIO_LANGUAGE" or not re.match(r"(SEMIO_|NX_)",k)}
+    kept={k:v for k,v in parent.items() if k in ("SEMIO_LANGUAGE","SEMIO_REPO_BINARY") or not re.match(r"(SEMIO_|NX_)",k)}
     kept["BUN_RUNTIME_TRANSPILER_CACHE_PATH"]="0";kept.update(extra);return kept
 
 def varint(b,i):
@@ -79,7 +79,13 @@ def fields(b):
     return out
 
 def spawns(compact_b64):
-    raw=subprocess.run(["zstd","-dc"],input=base64.b64decode(compact_b64),capture_output=True,check=True).stdout
+    compact=base64.b64decode(compact_b64)
+    try:
+        from compression import zstd
+    except ImportError:
+        raw=subprocess.run(["zstd","-dc"],input=compact,capture_output=True,check=True).stdout
+    else:
+        raw=zstd.decompress(compact)
     i=0;rows=[]
     while i<len(raw):
         l,i=varint(raw,i);entry=raw[i:i+l];i+=l
@@ -123,6 +129,7 @@ if __name__=="__main__":
      "verdicts":[verdict(c["expected"],c["executed"]) for c in fx["verdicts"]],
      "mutations":[mutate(c["before"],c["op"],c["language"],c["nonce"]) for c in fx["mutations"]],
      "labels":[label("t",c["task"]) for c in fx["labels"]],
+     "launches":[[row["environment"].get("SEMIO_REPO_BINARY") or "repo",*([] if row["tool"]=="neutral" else ["--tool="+row["tool"]]),*row["args"]] for row in fx.get("launches",[])],
      "environments":[child(c["parent"],c["extra"]) for c in fx["environments"]],
      "bazelLogs":[{"spawns":spawns(c["compact"]),"observation":observation(spawns(c["compact"]),c["tasks"])} for c in fx["bazelLogs"]],
      "nxRecords":[nx(c["record"],c["tasks"]) for c in fx["nxRecords"]],

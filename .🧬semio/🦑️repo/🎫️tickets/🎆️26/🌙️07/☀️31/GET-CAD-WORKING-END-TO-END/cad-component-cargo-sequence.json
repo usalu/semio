@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ordered exact success",
+      "events": [
+        "target",
+        "success"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "no terminal",
+      "events": [
+        "target"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "terminal before artifact",
+      "events": [
+        "success",
+        "target"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "failed terminal",
+      "events": [
+        "target",
+        "failure"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "duplicate target",
+      "events": [
+        "target",
+        "target",
+        "success"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "duplicate terminal",
+      "events": [
+        "target",
+        "success",
+        "success"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unrelated manifest",
+      "events": [
+        "foreign",
+        "success"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "event after terminal",
+      "events": [
+        "target",
+        "success",
+        "other"
+      ],
+      "accepted": false
+    }
+  ]
+}

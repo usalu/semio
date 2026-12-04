@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "unit": "component-build",
+      "extraMegabytes": 5422
+    },
+    {
+      "unit": "serde_core",
+      "extraMegabytes": 512
+    }
+  ]
+}

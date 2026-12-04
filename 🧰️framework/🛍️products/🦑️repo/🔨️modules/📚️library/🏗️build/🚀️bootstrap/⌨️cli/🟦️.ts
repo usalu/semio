@@ -1,5 +1,5 @@
 /** ⌨️ Closed native frontend recovery before JavaScript image or graph admission. */
-import {captureBoundedSourceRevisionV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
+import {captureBoundedSourceRevisionV1,captureWorkspaceProjectRevisionV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import {join} from "node:path";
 import {lstatSync,statfsSync} from "node:fs";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -15,15 +15,36 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../.
 const protocol=schema.$defs.Protocol.const;
 type ElasticImageProfileV1="graph"|"rust"|"products";
 type NativeImageRecoveryTargetV1=Readonly<{operation:"reclaim";profile:RepositoryCachePartitionIdV1}>|Readonly<{operation:"reclaim-wait";profile:"rust"}>|Readonly<{operation:"regrow";profile:ElasticImageProfileV1}>;
-export type NativeRepoRecoveryPlanV1=Readonly<{kind:"frontend";target:"build"|"install";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
+export type NativeRepoRecoveryPlanV1=Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release"}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>|Readonly<{kind:"cache-image";target:NativeImageRecoveryTargetV1;owner:string}>;
 export type NativeRepoRecoveryContextV1=Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>;
-export type NativeRepoRecoveryPortsV1=Readonly<{build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
+export type NativeRepoRecoveryPortsV1=Readonly<{build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>;image?:(context:NativeRepoRecoveryContextV1,operation:NativeImageRecoveryTargetV1)=>Promise<void>}>;
 
 /** 🎯️ Selects only fixed authored recovery commands, retaining ordinary graph semantics otherwise. */
 export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
- if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(target?.length!==2)return undefined;
+ if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
+ const hooks=protocol.terminalHooks;
+ if(target.length===2&&target[0]===hooks.project&&Object.hasOwn(hooks.targets,target[1]!)){
+  if(args.length!==2&&!(args.length===3&&args[2]==="--parallel=1"))return undefined;
+  const command=hooks.targets[target[1] as keyof typeof hooks.targets],observed=captureWorkspaceProjectRevisionV1(root);
+  const project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,{options?:{command?:unknown}}>},declaration=project?.targets?.[target[1]!];
+  if(project?.name!==hooks.project||validateJsonSchemaSubset(schema.$defs.TerminalHookTarget,declaration).length||declaration?.options?.command!=="repo ./📜️script.ts setup devcontainer "+command)throw Error("Exact dependency-free devcontainer hook required / Exakter Devcontainer-Hook ohne Abhängigkeiten erforderlich");
+  return Object.freeze({kind:"terminal-hook",target:command as "start"|"attach",owner:root});
+ }
  const maintenance=target[0]===protocol.maintenance.project&&Object.hasOwn(protocol.maintenance.targets,target[1]!),frontend=target[0]===protocol.project&&protocol.targets.includes(target[1]!),reset=target[0]===protocol.reset.project&&Object.hasOwn(protocol.reset.targets,target[1]!);const image=target[0]===protocol.reset.project&&Object.hasOwn(protocol.reset.imageTargets,target[1]!);if(!maintenance&&!frontend&&!reset&&!image)return undefined;
- let parallel=false;for(let index=2;index<args.length;index++){if(!parallel&&/^--parallel=[1-9][0-9]*$/u.test(args[index]!)&&!validateJsonSchemaSubset(schema.$defs.CapacityParallelJobs,Number(args[index]!.slice(11))).length){parallel=true;continue;}if(args[index]==="--output"&&args[index+1]==="stream"){index++;continue;}if(!protocol.options.includes(args[index]!)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(args[index]!)))return undefined;}
+ let mode=target[2];
+ if(mode!==undefined&&(!frontend||validateJsonSchemaSubset(schema.$defs.FrontendMode,mode).length))return undefined;
+ let parallel=false;
+ for(let index=2;index<args.length;index++){
+  const flag=args[index]!;
+  if(frontend&&/^(?:--configuration|-c)(?:=|$)/u.test(flag)){
+   const delimiter=flag.indexOf("="),chosen=delimiter===-1?args[++index]:flag.slice(delimiter+1);
+   if(chosen===undefined||validateJsonSchemaSubset(schema.$defs.FrontendMode,chosen).length||mode!==undefined&&mode!==chosen)return undefined;
+   mode=chosen;continue;
+  }
+  if(!parallel&&/^--parallel=[1-9][0-9]*$/u.test(flag)&&!validateJsonSchemaSubset(schema.$defs.CapacityParallelJobs,Number(flag.slice(11))).length){parallel=true;continue;}
+  if(flag==="--output"&&args[index+1]==="stream"){index++;continue;}
+  if(!protocol.options.includes(flag)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(flag)))return undefined;
+ }
  const owner=join(root,reset||image?protocol.reset.owner:maintenance?protocol.maintenance.owner:protocol.owner),captured=captureBoundedSourceRevisionV1(join(owner,"📋️project.json"),protocol.maximumOwnerBytes,true),manifest=JSON.parse(captured.text!);
  if(validateJsonSchemaSubset(reset||image?schema.$defs.ResetOwner:maintenance?schema.$defs.MaintenanceOwner:schema.$defs.Owner,manifest).length)throw Error("Exact authored native recovery owner and dependencies required");
  if(image){
@@ -35,7 +56,7 @@ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[])
   if(selected===undefined)throw Error("Exact authored Native image maintenance target required");
   return Object.freeze({kind:"cache-image",target:Object.freeze(selected),owner});
  }
- return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner});
+ return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner,...mode===undefined?{}:{mode:mode as "prototype"|"release"}});
 }
 
 /** 💽️ Lets an exact fixed image owner reclaim in place, or recover automatically under verified pressure. */
@@ -73,9 +94,17 @@ export type NativeRepoRecoveryPortSourceV1=NativeRepoRecoveryPortsV1|((plan:Nati
 /** 🛡️ Executes the existing owner beneath the exact genuine incoming Original and phase. */
 export async function runNativeRepoRecoveryV1(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl,source:NativeRepoRecoveryPortSourceV1):Promise<boolean> {
  requireIssuedResourceControlInvocationV1(phase,original);checkResourceLeaseControl(phase);const plan=readNativeRepoRecoveryPlanV1(root,args);if(!plan)return false;
+ if(plan.kind==="frontend"&&plan.mode!==undefined&&plan.mode!==(original.capabilities as {buildMode?:string}|undefined)?.buildMode)throw Error("Original native recovery build mode required");
  const ports=typeof source==="function"?await source(plan):source;
  checkResourceLeaseControl(phase);const context=Object.freeze({root:plan.owner,repoRoot:root,invocation:original,control:phase});
  if(plan.kind==="cache-reset"){if(!ports.reset)throw Error("Exact inactive repository cache reset owner port required");await ports.reset(context,plan.target);}
+ else if(plan.kind==="terminal-hook"){
+  const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts");
+  const authority=readOwnedBuildInvocationV1(root,original,args);
+  if(authority.workspaceRoot!==root||authority.originalRoot!==undefined&&authority.originalRoot!==root)throw Error("Held original devcontainer checkout required / Ursprünglicher Devcontainer-Arbeitsbereich erforderlich");
+  if(!ports.terminalHook)throw Error("Exact devcontainer lifecycle owner port required");
+  checkResourceLeaseControl(phase);await ports.terminalHook(context,plan.target);
+ }
  else if(plan.kind==="cache-image"){if(!ports.image)throw Error("Exact Native image owner port required");await ports.image(context,plan.target);}
  else if(plan.kind==="maintenance"){if(!ports.maintenance)throw Error("Exact maintenance owner port required");await ports.maintenance(context,plan.target);}
  else if(plan.target==="install"){if(!ports.child||!ports.install)throw Error("Exact native installation ports required");await ports.child(root,protocol.buildChild,original,phase);checkResourceLeaseControl(phase);await ports.install(context);}else{if(!ports.build)throw Error("Exact native build port required");await ports.build(context);}

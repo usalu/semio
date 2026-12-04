@@ -138,7 +138,7 @@ test("a unit whose broker headroom times out leaves the compile slot free and re
  const root=mkdtempSync(join(tmpdir(),"wh-")),endpoint=join(root,"b.sock"),reports:string[]=[];scratch.push(root);
  const broker=createServer(socket=>{socket.on("error",()=>undefined);let text="";socket.on("data",chunk=>{text+=chunk;if(!text.includes("\n"))return;text="";socket.end(JSON.stringify({v:1,op:"headroom",wait:true})+"\n");});});servers.push(broker);
  await new Promise<void>(done=>broker.listen(endpoint,done));
- const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
+ const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,emitsLink:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
  const admission=await awaitCompileAdmissionV1({root,slots:1,crate:"syn",since:Date.now(),environment:{SEMIO_BUILD_BROKER:endpoint,SEMIO_BUILD_PASS:"p1"},facts,alone:false,report:text=>reports.push(text),event:NOISE,bounds:{headroomMaximumWaitMilliseconds:300,headroomPauseMilliseconds:20}});
  const otherUnit=tryAcquireSlotV1(root,1);
  try{

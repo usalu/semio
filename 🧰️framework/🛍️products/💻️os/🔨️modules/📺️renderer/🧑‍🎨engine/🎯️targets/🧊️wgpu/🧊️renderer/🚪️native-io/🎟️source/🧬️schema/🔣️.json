@@ -23,7 +23,10 @@
     "metadata",
     "invocationOwnership",
     "contiguousPublication",
-    "directoryPublication"
+    "directoryPublication",
+    "pathAdmissionResume",
+    "contiguousRestart",
+    "wrongResultDiagnostics"
   ],
   "properties": {
     "version": {
@@ -394,6 +397,73 @@
         "headerClearWork": 1,
         "sameOriginalPathBacking": true
       }
+    },
+    "pathAdmissionResume": {
+      "const": {
+        "path": "native/assets/shape.glb",
+        "first": "Pending",
+        "births": 1,
+        "closed": true
+      }
+    },
+    "contiguousRestart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pageBytes",
+        "length",
+        "expectedPageLengths",
+        "missingOldResult",
+        "births",
+        "missingStatus"
+      ],
+      "properties": {
+        "pageBytes": {
+          "const": 16384
+        },
+        "length": {
+          "const": 16385
+        },
+        "expectedPageLengths": {
+          "const": [
+            16384,
+            1
+          ]
+        },
+        "missingOldResult": {
+          "const": "resumeRestart"
+        },
+        "births": {
+          "const": 1
+        },
+        "missingStatus": {
+          "const": [
+            {
+              "stage": "awaitingPage",
+              "restart": false
+            },
+            {
+              "stage": "consumed",
+              "restart": false
+            },
+            {
+              "stage": "restarting",
+              "restart": true
+            }
+          ]
+        }
+      }
+    },
+    "wrongResultDiagnostics": {
+      "const": [
+        "mode=Contiguous",
+        "stage=AwaitingPage",
+        "acknowledged=false",
+        "status=None",
+        "known_length=None",
+        "page_length=None",
+        "published=false"
+      ]
     }
   }
 }

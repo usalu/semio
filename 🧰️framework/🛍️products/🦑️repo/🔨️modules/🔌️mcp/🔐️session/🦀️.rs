@@ -3,6 +3,7 @@
 //! Holds the `🔐️Session` region of the crate root; the root re-exports its items.
 
 use super::*;
+use super::tasks::{TaskEntry, TaskStore};
 
 //#region 🔐️Session
 
@@ -17,11 +18,12 @@ pub struct Limits {
     pub max_event_bytes: usize,
     pub max_events: usize,
     pub max_handlers: usize,
+    pub max_tasks: usize,
 }
 
 impl Default for Limits {
     fn default() -> Limits {
-        Limits { max_payload_bytes: 1 << 20, max_nesting: 64, max_page_items: 64, max_registry_items: 4096, max_recent_ids: 4096, max_event_bytes: 64 << 20, max_events: 100_000, max_handlers: 8 }
+        Limits { max_payload_bytes: 1 << 20, max_nesting: 64, max_page_items: 64, max_registry_items: 4096, max_recent_ids: 4096, max_event_bytes: 64 << 20, max_events: 100_000, max_handlers: 8, max_tasks: 1024 }
     }
 }
 
@@ -37,6 +39,7 @@ impl Limits {
             max_event_bytes: if self.max_event_bytes == 0 { defaults.max_event_bytes } else { self.max_event_bytes },
             max_events: if self.max_events == 0 { defaults.max_events } else { self.max_events },
             max_handlers: if self.max_handlers == 0 { defaults.max_handlers } else { self.max_handlers },
+            max_tasks: if self.max_tasks == 0 { defaults.max_tasks } else { self.max_tasks },
         }
     }
 }
@@ -70,6 +73,7 @@ impl Context {
 pub struct Progress<'a> {
     pub(super) session: &'a Session,
     pub(super) token: Option<String>,
+    pub(super) task: Option<&'a TaskEntry>,
 }
 
 impl Progress<'_> {
@@ -78,6 +82,7 @@ impl Progress<'_> {
         if context.is_cancelled() {
             return Err(Error::Closed);
         }
+        if let Some(task) = self.task { task.message(message); }
         let Some(token) = self.token.clone() else { return Ok(()) };
         let params = J::object(vec![
             ("progressToken", Some(J::Raw(token))),
@@ -85,17 +90,7 @@ impl Progress<'_> {
             ("total", total.map(J::Float)),
             ("message", (!message.is_empty()).then(|| J::Str(message.to_string()))),
         ]);
-        let payload = J::Obj(vec![
-            ("jsonrpc".to_string(), J::Str(JSONRPC_VERSION.to_string())),
-            ("method".to_string(), J::Str("notifications/progress".to_string())),
-            ("params".to_string(), params),
-        ])
-        .text();
-        if payload.len() > self.session.server.config.limits.max_payload_bytes {
-            return Err(Error::PayloadTooLarge);
-        }
-        self.session.server.log.commit(&[EventInput::new("notification.sent", &self.session.peer, self.session.generation, payload.clone())])?;
-        self.session.emit(payload.as_bytes())
+        self.session.notify("notifications/progress", params)
     }
 }
 
@@ -103,14 +98,28 @@ pub(super) type ToolHandler = Box<dyn Fn(&Context, &CallToolParams, &Progress<'_
 pub(super) type ResourceHandler = Box<dyn Fn(&Context, &str, &Progress<'_>) -> Result<Vec<ResourceContent>, HandlerError> + Send + Sync>;
 pub(super) type PromptHandler = Box<dyn Fn(&Context, &str, &BTreeMap<String, String>) -> Result<GetPromptResult, HandlerError> + Send + Sync>;
 
+pub(super) struct RegisteredTool {
+    pub(super) schema: Tool,
+    pub(super) handler: ToolHandler,
+    pub(super) discovery: OnceLock<String>,
+}
+
+impl RegisteredTool {
+    pub(super) fn discovery_json(&self) -> J {
+        J::Raw(self.discovery.get_or_init(|| self.schema.json().text()).clone())
+    }
+}
+
 /// 🖥️ The registry every session routes into.
 pub struct Server {
     pub(super) config: Config,
     pub(super) log: EventLog,
-    pub(super) tools: BTreeMap<String, (Tool, ToolHandler)>,
+    pub(super) tools: BTreeMap<String, RegisteredTool>,
     pub(super) resources: BTreeMap<String, (Resource, ResourceHandler)>,
     pub(super) templates: BTreeMap<String, ResourceTemplate>,
+    pub(super) query_resources: BTreeMap<String, ResourceHandler>,
     pub(super) prompts: BTreeMap<String, (Prompt, PromptHandler)>,
+    pub(super) tasks: TaskStore,
     pub(super) generation: AtomicU64,
     pub(super) handler_queued: AtomicI64,
     pub(super) handler_active: AtomicI64,
@@ -124,13 +133,16 @@ impl Server {
         }
         config.limits = config.limits.normalized();
         let log = EventLog::new(config.limits.max_event_bytes, config.limits.max_events);
+        let tasks = TaskStore::new(config.limits.max_tasks);
         Ok(Server {
             config,
             log,
             tools: BTreeMap::new(),
             resources: BTreeMap::new(),
             templates: BTreeMap::new(),
+            query_resources: BTreeMap::new(),
             prompts: BTreeMap::new(),
+            tasks,
             generation: AtomicU64::new(0),
             handler_queued: AtomicI64::new(0),
             handler_active: AtomicI64::new(0),
@@ -138,7 +150,8 @@ impl Server {
     }
 
     pub fn register_tool(&mut self, schema: Tool, handler: ToolHandler) -> Result<(), Error> {
-        if schema.name.trim().is_empty() || schema.input_schema.kind != "object" {
+        if schema.name.trim().is_empty() || schema.input_schema.kind != "object"
+            || !["", "forbidden", "optional", "required"].contains(&schema.task_support.as_str()) {
             return Err(Error::Invalid("invalid tool registration".to_string()));
         }
         if self.tools.contains_key(&schema.name) {
@@ -147,7 +160,7 @@ impl Server {
         if self.tools.len() == self.config.limits.max_registry_items {
             return Err(Error::Limit);
         }
-        self.tools.insert(schema.name.clone(), (schema, handler));
+        self.tools.insert(schema.name.clone(), RegisteredTool { schema, handler, discovery: OnceLock::new() });
         Ok(())
     }
 
@@ -172,7 +185,17 @@ impl Server {
         if self.templates.contains_key(&schema.uri_template) {
             return Err(Error::Invalid("duplicate resource template".to_string()));
         }
+        if self.templates.len() == self.config.limits.max_registry_items { return Err(Error::Limit); }
         self.templates.insert(schema.uri_template.clone(), schema);
+        Ok(())
+    }
+
+    pub(super) fn register_query_resource(&mut self, schema: ResourceTemplate, handler: ResourceHandler) -> Result<(), Error> {
+        let base = schema.uri_template.split_once("{?").map(|(base, _)| base.to_owned())
+            .filter(|base| !base.is_empty() && !self.query_resources.contains_key(base))
+            .ok_or_else(|| Error::Invalid("invalid query resource template".into()))?;
+        self.register_resource_template(schema)?;
+        self.query_resources.insert(base, handler);
         Ok(())
     }
 
@@ -198,7 +221,7 @@ impl Server {
             return Err(Error::Invalid("peer is required".to_string()));
         }
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        let session = Arc::new(Session {
+        let session = Arc::new_cyclic(|this| Session {
             server: Arc::clone(self),
             peer: peer.to_string(),
             generation,
@@ -206,16 +229,20 @@ impl Server {
             state: Mutex::new(SessionState::default()),
             finished: Condvar::new(),
             handshake: Condvar::new(),
+            self_ref: this.clone(),
+            task_intake_closed: AtomicBool::new(false),
         });
         self.log.commit(&[EventInput::new("session.opened", peer, generation, format!("{{\"generation\":{generation}}}"))])?;
         Ok(session)
     }
 
     pub(super) fn capabilities(&self) -> J {
+        let tasks = self.tools.values().any(|tool| matches!(tool.schema.task_support.as_str(), "optional" | "required"));
         J::object(vec![
             ("prompts", (!self.prompts.is_empty()).then(|| J::Obj(Vec::new()))),
             ("resources", (!self.resources.is_empty() || !self.templates.is_empty()).then(|| J::Obj(Vec::new()))),
             ("tools", (!self.tools.is_empty()).then(|| J::Obj(Vec::new()))),
+            ("tasks", tasks.then(|| J::Raw(r#"{"list":{},"cancel":{},"requests":{"tools":{"call":{}}}}"#.into()))),
         ])
     }
 
@@ -240,6 +267,7 @@ pub(super) enum Phase {
 
 #[derive(Default)]
 pub(super) struct SessionState {
+    pub(super) client_name: String,
     pub(super) phase: Phase,
     /// 📥️ A `notifications/initialized` that overtook its own `initialize` response. A client is
     /// entitled to pipeline the two, and the reader hands notifications straight through while the
@@ -253,7 +281,7 @@ pub(super) struct SessionState {
     active: BTreeMap<String, Context>,
     seen: Vec<String>,
     pre_cancelled: BTreeMap<String, String>,
-    running: usize,
+    pub(super) running: usize,
 }
 
 /// 🔗️ One peer connection: the lifecycle phase, the in-flight requests and the dedup window.
@@ -263,11 +291,24 @@ pub struct Session {
     pub(super) generation: u64,
     sink: Option<Sink>,
     pub(super) state: Mutex<SessionState>,
+    pub(super) self_ref: std::sync::Weak<Self>,
+    pub(super) task_intake_closed: AtomicBool,
     finished: Condvar,
     handshake: Condvar,
 }
 
 impl Session {
+    pub(super) fn notify(&self, method: &str, params: J) -> Result<(), Error> {
+        let payload = J::object(vec![
+            ("jsonrpc", Some(J::Str(JSONRPC_VERSION.into()))),
+            ("method", Some(J::Str(method.into()))),
+            ("params", Some(params)),
+        ]).text();
+        if payload.len() > self.server.config.limits.max_payload_bytes { return Err(Error::PayloadTooLarge); }
+        self.server.log.commit(&[EventInput::new("notification.sent", &self.peer, self.generation, payload.clone())])?;
+        self.emit(payload.as_bytes())
+    }
+
     pub fn peer(&self) -> &str {
         &self.peer
     }
@@ -298,7 +339,25 @@ impl Session {
             context.cancel();
         }
         drop(state);
+        self.stop_task_work();
         self.handshake.notify_all();
+    }
+
+    pub(super) fn stop_task_work(&self) {
+        let state = self.lock();
+        self.task_intake_closed.store(true, Ordering::SeqCst);
+        drop(state);
+        self.server.tasks.cancel_owner(self.generation);
+    }
+
+    pub(super) fn cancel_root_work(&self) {
+        for context in self.lock().active.values() { context.cancel(); }
+        self.server.tasks.cancel_owner(self.generation);
+    }
+
+    pub(super) fn finish_task(&self) {
+        self.lock().running -= 1;
+        self.finished.notify_all();
     }
 
     /// 📹️ Records that an `initialize` request has been delivered and is not answered yet. The

@@ -89,7 +89,7 @@ export async function handleSetActiveToolAction({ activeToolIdRef, writeToolRegi
       hoveredDomain: priorToolLeftover?.hoveredDomain,
       gumballActive: priorToolLeftover?.gumballActive ?? false,
       gumballAnchorId: priorToolLeftover?.gumballAnchorId ?? null,
-      activeUtility: next === "fill" ? "fill" : "select",
+      activeUtility: next === "fill" ? "fill" : null,
       activeToolId: next,
     },
     { kind: "allWindows" },

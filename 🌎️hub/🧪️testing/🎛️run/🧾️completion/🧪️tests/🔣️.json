@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "output": "CAD_ROOT_E2E_COMPLETED_V1\n",
+      "accepted": true
+    },
+    {
+      "output": "",
+      "accepted": false
+    },
+    {
+      "output": "CAD_ROOT_E2E_COMPLETED_V1\nCAD_ROOT_E2E_COMPLETED_V1\n",
+      "accepted": false
+    },
+    {
+      "output": "prefix CAD_ROOT_E2E_COMPLETED_V1\n",
+      "accepted": false
+    }
+  ]
+}

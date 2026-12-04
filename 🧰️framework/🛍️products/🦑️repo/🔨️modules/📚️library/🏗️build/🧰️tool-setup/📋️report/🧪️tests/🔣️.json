@@ -1,0 +1,6 @@
+[
+  {"name":"clean German series","version":1,"language":"de","reports":[{"id":"bun","pin":"1.4","found":"1.4.2","status":"ok","location":"/verified/bun"}],"runtime":{"version":"1.4.2","path":"/running/bun"}},
+  {"name":"drift and all path spellings","version":1,"language":"en","reports":[{"id":"bun","pin":"1.4","found":"1.40.1","status":"differs","location":"C:\\tools\\bun.exe"},{"id":"python","pin":"3.14.4","found":null,"status":"failed","location":"C:\\tools\\python.exe","message":"émoji 🧰 {pin}\nread failed"},{"id":"zig","pin":"0.16","found":null,"status":"missing","location":null}],"runtime":{"version":"1.40.1","path":"C:\\runtime\\bun.exe"}},
+  {"name":"language is unresolved","version":1,"language":null,"reports":[{"id":"tool-𐐷","pin":"0.𐐷","found":"1","status":"deferred","location":null}],"runtime":{"version":"1.4.2","path":"/usr/bin/bun"}},
+  {"name":"empty verified selection","version":1,"language":"en","reports":[],"runtime":null}
+]

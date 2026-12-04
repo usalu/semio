@@ -1,0 +1,19 @@
+# Generation3d Serial Closure
+
+The ticket launcher offers `--serial-closure` before `--published-emitter`. It selects the complete live catalog closure and checks that every selected component maps uniquely to a singleton pass whose complete pass identity is its exact projection from the full plan. It refuses jobs, stage dependencies, missing or duplicate owners, and plan drift. The plan order is preserved. Preparation happens for all owners before one managed checkout is captured; every singleton uses that same retained snapshot and the canonical browser staging, driver, source witness, emitter pin, and admission controls. A failure stops immediately. Individual reports are partial progress only. After all owners, the canonical staged facts and prepared verdict must show every source current against the live tree, and the complete plan and catalog selection must still match. This does not constitute end-to-end browser acceptance.
+
+The route requires `SEMIO_OFFLOAD=finals` and `CARGO_BUILD_JOBS=1`. The driver explicit growth port still demands one actual Cargo pass, one granted token, no jobs and a verified parent grant. The launcher additionally refuses dependency edges; `finals` avoids pass-level fleet placement while allowing supported final unit offload. Per-owner driver execution preserves unit/final admission and has its own renewable native progress deadline. The script control inherits the original authority without adding an artificial millisecond deadline; the ticket native launch declares a 14,400,000 ms child maximum, and any narrower incoming limit remains binding. Sequential cold work may take longer than six hours and must not be assumed to complete within a caller deadline.
+
+After capacity admission and checking the canonical emitter pin and catalog, the intended route is:
+
+```sh
+T='.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END'
+PIN='<binarySha256>:<receiptSha256>:<indexSha256>'
+SEMIO_WORKSPACE_ROOT="$PWD" SEMIO_BUILD_MODE=prototype SEMIO_LANGUAGE=en SEMIO_PLUGIN_CATALOG="$PWD/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated" SEMIO_OFFLOAD=finals CARGO_BUILD_JOBS=1 repo tools exec bun -- "$T/native-launch.ts" . repo "$T/generation3d-component-launch.ts" generation3d --serial-closure --published-emitter "$PIN"
+```
+
+This is not a capacity reservation; issue it only under the existing scheduler and host admission. The driver prepares each owner again, so any source changes after capture can make the final live check refuse. The source checks are observations in a live shared tree and do not lock future edits. The normal stage graph orders each component's own describe, model, transpile and browser work. Its explicit plan contains no unexamined job or stage dependency edge in this route; additional cross-component runtime dependencies have not been independently proven absent.
+
+The neutral JSON fixture covers order, complete coverage and refusal of altered singleton plans and dependency edges. SQLite independently produces the same expected order; the actual `serialFinalUnitGrowthV1` selector accepts the valid fixture and refuses invalid token, pass, job, dependency, remote and parent conditions. Four focused tests passed (19 assertions). The added actual current catalog/plan test was interrupted during repeated live manifest discovery to avoid ungranted resource use; its result is unknown. Run it under admitted capacity before relying on this route. No actual closure build, publication, activation, or browser acceptance was performed in this work.
+
+After verified current receipts, use the ordinary dev command without `--published-emitter`: `ensureBootComponents` then selects missing or stale boot components, whereas supplying the pin forces the entire boot set. Canonical verification still gates all selected components; the WGPU runtime and browser evidence remain separate requirements.

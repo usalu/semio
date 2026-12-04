@@ -49,7 +49,7 @@
   "js": "(async()=>{const h=window.__h;const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.semio-archive')&&d.bytes);h.ok(e,'archive download');return 'saved '+e.bytes.length})()",
   "save": {
    "js": "(async()=>{const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.semio-archive')&&d.bytes);return window.__b64(e.bytes)})()",
-   "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-document.semio-archive"
+   "path": "@run/x-transfer-document.semio-archive"
   },
   "settleMs": 300
  },
@@ -70,7 +70,7 @@
   "js": "(async()=>'s')()",
   "save": {
    "js": "(async()=>{const e=window.__dl.slice().reverse().find(d=>d.name.endsWith('.step')&&d.bytes);return window.__b64(e.bytes)})()",
-   "path": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-box.step"
+   "path": "@run/x-transfer-box.step"
   },
   "settleMs": 300
  },
@@ -88,7 +88,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\"semio-archive\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-document.semio-archive"
+    "@run/x-transfer-document.semio-archive"
    ]
   }
  },
@@ -107,14 +107,14 @@
   "timeoutMs": 170000
  },
  {
-  "name": "X14 Load Model opens the model file request",
-  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);return h.json(window.__fileReq.slice(b))})()",
+  "name": "X14 Load Model opens a picker for all supported formats",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);const req=window.__fileReq.at(-1);const accepted=String(req.accept).split(',').map(x=>x.trim());for(const ext of ['.stp','.step','.obj','.stl','.glb','.json','.txt'])h.ok(accepted.includes(ext),'missing '+ext+' in '+h.json(accepted));return h.json(window.__fileReq.slice(b))})()",
   "settleMs": 300,
   "timeoutMs": 60000,
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-box.step"
+    "@run/x-transfer-box.step"
    ]
   }
  },
@@ -140,7 +140,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-oversized.step"
+    "🗑️generated/x-transfer-oversized.step"
    ]
   }
  },
@@ -158,7 +158,7 @@
   "files": {
    "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
    "paths": [
-    "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/x-transfer-garbage.step"
+    "🗑️generated/x-transfer-garbage.step"
    ]
   }
  },
@@ -167,6 +167,26 @@
   "js": "(async()=>{const h=window.__h;let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|exceeds the size limit|Gr\\u00f6\\u00dfenbegrenzung/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})})()",
   "settleMs": 300,
   "timeoutMs": 120000
+ },
+ {
+  "name": "X17 Load the open GLB triangle through the file picker",
+  "js": "(async()=>{const h=window.__h;const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.glb',b);return 'GLB requested'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".glb\")).pop()",
+   "paths": [
+    "🗑️generated/x-transfer-open.glb"
+   ]
+  }
+ },
+ {
+  "name": "X18 The GLB renders as display-only geometry without a solid volume",
+  "js": "(async()=>{const h=window.__h;await h.actions();const status=await h.until(()=>[...document.querySelectorAll('span,div')].find(e=>e.childElementCount===0&&/0\\/0 Steps.*Display-only mesh/i.test(e.textContent||'')),90000,'display-only GLB');const world=document.querySelector('.semio-world-3d-host');const instances=JSON.parse(world?.dataset.instancesJson||'[]');h.ok(instances.some(x=>x.label==='Imported GLB'),'GLB scene '+h.json(instances));h.ok(!/Preview failed/i.test(status.textContent),'GLB preview failed');return h.json({status:status.textContent,instances})})()",
+  "settleMs": 300,
+  "timeoutMs": 110000,
+  "capture": true,
+  "minCanvasPixels": 200
  },
  {
   "name": "Z the app stays usable after the refused imports: Set Stock Box still works",

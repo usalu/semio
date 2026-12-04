@@ -250,8 +250,8 @@ export type BenchHostPortsV1=IncrementalHostV1&Readonly<{
 export function benchCliPortsV1(host:BenchHostPortsV1,signal:AbortSignal):BenchPortsV1{
  let sequence=0;
  const cli=(tool:BenchSloToolV1,args:readonly string[])=>{
-  const call=tool==="neutral"?{command:host.executable,args:[join(host.root,host.script),"repo",...args]}:incrementalCliArgumentsV1(host.executable,host.root,host.script,tool,args);
-  return {...call,env:incrementalChildEnvironmentV1(host.environment,{})};
+  const call=incrementalCliArgumentsV1(host.root,tool,args,host.environment,host.repoExecutable);
+  return {...call,env:{...incrementalChildEnvironmentV1(host.environment,{}),...call.environment}};
  };
  const incremental=incrementalCliPortsV1({...host,now:()=>Math.floor(Date.now())}),slices=new Map<string,Awaited<ReturnType<typeof incremental.slice>>>();
  const service:BenchServicePortV1=host.service??Object.freeze({
@@ -279,7 +279,7 @@ export function benchCliPortsV1(host:BenchHostPortsV1,signal:AbortSignal):BenchP
   fleet:host.fleet??(async scenario=>(await (await import("../🛰️fleet/🏃️runner/🟦️.ts")).runFleetScenarioChildV1(scenario,signal,host.environment,host.live)).values),
   open:host.open??(async(scenario,progress)=>{
    const {runFirstOpenScenarioV1,openSpawnV1}=await import("../🔓️open/🏃️runner/🟦️.ts");
-   return (await runFirstOpenScenarioV1(scenario,signal,(spec,stop)=>openSpawnV1(host.executable,[join(host.live,host.script),"repo",...spec.args],host.live,{...incrementalChildEnvironmentV1(host.environment,{}),...spec.env},spec.line,stop),progress)).values;
+   return (await runFirstOpenScenarioV1(scenario,signal,(spec,stop)=>{const call=incrementalCliArgumentsV1(host.live,"neutral",spec.args,host.environment,host.repoExecutable);return openSpawnV1(call.command,call.args,host.live,{...incrementalChildEnvironmentV1(host.environment,{}),...spec.env,...call.environment},spec.line,stop);},progress)).values;
   }),
   service,
   resources:()=>planningResourcesV1(host.root),

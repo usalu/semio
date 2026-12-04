@@ -701,6 +701,18 @@
           "en": ", held by another task of this very process for {heldSeconds} s",
           "de": ", gehalten von einer anderen Task desselben Prozesses seit {heldSeconds} s"
         },
+        "blockerWorking": {
+          "en": "; it is working on {phase}, last progress {quietSeconds} s ago",
+          "de": "; er arbeitet an {phase}, letzter Fortschritt vor {quietSeconds} s"
+        },
+        "blockerCounted": {
+          "en": "; it is working on {phase} ({done} counted), last progress {quietSeconds} s ago",
+          "de": "; er arbeitet an {phase} ({done} gezählt), letzter Fortschritt vor {quietSeconds} s"
+        },
+        "blockerCountedOf": {
+          "en": "; it is working on {phase} ({done} of {total}), last progress {quietSeconds} s ago",
+          "de": "; er arbeitet an {phase} ({done} von {total}), letzter Fortschritt vor {quietSeconds} s"
+        },
         "blockerUnknown": {
           "en": ", held by no process of the lease registry (a process of older code, or a claim queue ahead)",
           "de": ", gehalten von keinem Prozess der Lease-Registrierung (ein Prozess mit älterem Code oder eine Warteschlange davor)"

@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-warden-pause"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Verified host Warden pause receipts and scheduler lease accounting"
+
+[package.metadata.semio]
+role = "framework"
+id = "warden-pause"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

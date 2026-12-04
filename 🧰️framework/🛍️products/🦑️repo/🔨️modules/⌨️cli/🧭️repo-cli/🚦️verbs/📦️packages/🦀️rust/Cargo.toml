@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-todos = { path = "../../../../../📝️todos/📦️packages/🦀️rust" }
 semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-repo-cli-event-stream = { path = "../../../../📡️event-stream/📦️packages/🦀️rust" }
 semio-framework-repo-cli-mcp-verb = { path = "../../../../🔌️mcp-verb/📦️packages/🦀️rust" }
@@ -44,6 +46,7 @@ semio-framework-repo-tickets = { path = "../../../../../🎫️tickets/📦️pa
 semio-framework-repo-tree = { path = "../../../../../🌳️tree/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦️packages/🦀️rust" }
 semio-framework-repo-yaml = { path = "../../../../../🧾️yaml/📦️packages/🦀️rust" }
+serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]

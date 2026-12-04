@@ -1,0 +1,82 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "Runtime diagnostics are armed",
+  "js": "(async()=>{const h=window.__h;h.ok(localStorage.getItem('SEMIO_RUNTIME_DIAGNOSTICS')==='1','runtime diagnostics unavailable');return 'armed'})()",
+  "settleMs": 300
+ },
+ {
+  "name": "plain: mount the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Viewer mounted');\nreturn 'viewer';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 100000
+ },
+ {
+  "name": "plain: exercise the input variant",
+  "js": "(async()=>{const h=window.__h;\nconst c=document.querySelector('canvas');\nh.ok(c,'Viewer canvas missing');\n\nawait h.wait(2500);\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role changed');\nreturn 'viewer';\n})()",
+  "settleMs": 300
+ },
+ {
+  "name": "plain: returning to Editor retires the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst since=performance.now();\nh.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Editor mounted');\nconst marks=name=>performance.getEntriesByName(name,'mark').filter(mark=>mark.detail?.pluginId==='process');\nconst start=await h.until(()=>marks('semio.session.predecessor.retiring').find(mark=>mark.startTime>=since),15000,'retirement start');\nconst end=await h.until(()=>marks('semio.instance.lifecycle.retired').find(mark=>mark.detail.instanceId===start.detail.instanceId&&mark.startTime>=start.startTime),25000,'same instance retirement completion');\nreturn h.json({instanceId:start.detail.instanceId,elapsedMs:end.startTime-start.startTime});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 135000
+ },
+ {
+  "name": "canvas: mount the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Viewer mounted');\nreturn 'viewer';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 100000
+ },
+ {
+  "name": "canvas: exercise the input variant",
+  "js": "(async()=>{const h=window.__h;\nconst c=document.querySelector('canvas');\nh.ok(c,'Viewer canvas missing');\nc.dispatchEvent(new MouseEvent('click',{bubbles:true}));\nawait h.wait(2500);\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role changed');\nreturn 'viewer';\n})()",
+  "settleMs": 300
+ },
+ {
+  "name": "canvas: returning to Editor retires the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst since=performance.now();\nh.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Editor mounted');\nconst marks=name=>performance.getEntriesByName(name,'mark').filter(mark=>mark.detail?.pluginId==='process');\nconst start=await h.until(()=>marks('semio.session.predecessor.retiring').find(mark=>mark.startTime>=since),15000,'retirement start');\nconst end=await h.until(()=>marks('semio.instance.lifecycle.retired').find(mark=>mark.detail.instanceId===start.detail.instanceId&&mark.startTime>=start.startTime),25000,'same instance retirement completion');\nreturn h.json({instanceId:start.detail.instanceId,elapsedMs:end.startTime-start.startTime});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 135000
+ },
+ {
+  "name": "keys: mount the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Viewer mounted');\nreturn 'viewer';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 100000
+ },
+ {
+  "name": "keys: exercise the input variant",
+  "js": "(async()=>{const h=window.__h;\nconst c=document.querySelector('canvas');\nh.ok(c,'Viewer canvas missing');\nfor(const target of [c,document.activeElement||document.body,document.body])for(const key of ['Delete','Backspace'])target.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}));\nawait h.wait(2500);\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role changed');\nreturn 'viewer';\n})()",
+  "settleMs": 300
+ },
+ {
+  "name": "keys: returning to Editor retires the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst since=performance.now();\nh.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Editor mounted');\nconst marks=name=>performance.getEntriesByName(name,'mark').filter(mark=>mark.detail?.pluginId==='process');\nconst start=await h.until(()=>marks('semio.session.predecessor.retiring').find(mark=>mark.startTime>=since),15000,'retirement start');\nconst end=await h.until(()=>marks('semio.instance.lifecycle.retired').find(mark=>mark.detail.instanceId===start.detail.instanceId&&mark.startTime>=start.startTime),25000,'same instance retirement completion');\nreturn h.json({instanceId:start.detail.instanceId,elapsedMs:end.startTime-start.startTime});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 135000
+ },
+ {
+  "name": "canvas-and-keys: mount the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Viewer mounted');\nreturn 'viewer';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 100000
+ },
+ {
+  "name": "canvas-and-keys: exercise the input variant",
+  "js": "(async()=>{const h=window.__h;\nconst c=document.querySelector('canvas');\nh.ok(c,'Viewer canvas missing');\nc.dispatchEvent(new MouseEvent('click',{bubbles:true}));for(const target of [c,document.activeElement||document.body,document.body])for(const key of ['Delete','Backspace'])target.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}));\nawait h.wait(2500);\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role changed');\nreturn 'viewer';\n})()",
+  "settleMs": 300
+ },
+ {
+  "name": "canvas-and-keys: returning to Editor retires the Viewer",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst since=performance.now();\nh.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,80000,'Editor mounted');\nconst marks=name=>performance.getEntriesByName(name,'mark').filter(mark=>mark.detail?.pluginId==='process');\nconst start=await h.until(()=>marks('semio.session.predecessor.retiring').find(mark=>mark.startTime>=since),15000,'retirement start');\nconst end=await h.until(()=>marks('semio.instance.lifecycle.retired').find(mark=>mark.detail.instanceId===start.detail.instanceId&&mark.startTime>=start.startTime),25000,'same instance retirement completion');\nreturn h.json({instanceId:start.detail.instanceId,elapsedMs:end.startTime-start.startTime});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 135000
+ }
+]

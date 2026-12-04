@@ -1,0 +1,7 @@
+# Portable Worker Current Audit
+
+On 2026-12-03, `repo capacity status` reported PID 67920 holding a graph-plan grant for 1,578 seconds: 2,452 MB reserved, 3,646 MB observed and a requested increase to 5,906 MB. Host memory was approximately 2,995 MB available against a 2,048 MB floor, pressure warn, and swap 26,721 MB. These figures are snapshots and the grant observation is not the process RSS.
+
+A `ps` inspection through the repo tool registry identified PID 67920 as the captured `service host run` process, with child 22978 running the resident host slice-pool `worker.ts`. This is a graph-service worker, not proof of a remote executor or a compiler producing WGPU Wasm or Generation3D components. No matching artifact output or active independent build was established from this process inspection.
+
+`repo remote-execution workers --help` describes the supported worker joining a scheduler and requires an independent origin: the scheduler never assigns a machine units it requested itself. This confirms the interface, not availability of a compatible ready worker. A fresh remote status command triggered source admission and was cancelled; no fresh worker count or newer canonical receipt was established by this audit. Normal registry Python and Node commands initially waited for 2 GB capacity and were cancelled; the supported `--light` route enabled the process inspection. No process other than this audit’s own waiting commands was signalled.

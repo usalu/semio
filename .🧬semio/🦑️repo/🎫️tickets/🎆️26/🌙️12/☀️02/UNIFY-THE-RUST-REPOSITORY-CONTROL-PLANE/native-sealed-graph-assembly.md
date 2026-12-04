@@ -1,0 +1,15 @@
+# Native Assembly of a Sealed Build Graph
+
+`repo graph --graph-policy=current --json` now reconstructs the portable graph in Rust from a bounded stream of expanded owners. The existing private Graph reader opens the admitted cache image, retains shared custody, authenticates the selected immutable manifest and fragment names, and uses its compression and portable input ports. It sends the original manifest witness, one expanded project member at a time, and the dependency and external-node records to the registered native executable. The TypeScript reader releases each bounded expansion group after delivering it.
+
+Rust checks the manifest hash, identity, generation and declared schema. It requires the complete project roster exactly once, matching each project's name, root, source fragment digest and target names. It checks project and graph metadata schemas, unique roots, dependency endpoints and the absence of unresolved private closure references. It checks withheld notices against the sealed summary when present. The worker starts graph output only after it accepts the end record and EOF. It preserves graph field order, JavaScript numeric project-key order and pretty JSON bytes. Cancellation remains tied to the original issued operation.
+
+File output, pinned or selected graph reads, and explicitly fresh policies use their established paths. Shared image custody, compressed fragment decoding, portable closure resolution, dependency collation and age and other bilingual diagnostics remain with the designated reader. This change keeps the physical seal format and does not introduce an external runtime library.
+
+## Verification
+
+- The integrated macOS Rust CLI built successfully. The neutral corpus passed Ajv, direct Node SHA-256, JavaScript pretty JSON, nine integrity-fault vectors and cancellation after one admitted member with zero graph output.
+- Ten tests from the existing current reader suite continued to cover sealed absence, localized diagnostics, identity, immutable bytes, current-reader behavior and portable closure failure. The separate 37-case generation-engine suite verified repair, concurrent publication and the closure merge semantics after the manifest changes.
+- The admitted public Rust CLI published an actual three-project generation into a private image using the production cache, read it through the public current graph route, and emitted exact bytes matching the independent TypeScript store reader. The test included an actual content-addressed portable closure, removed that private leaf through the fixture custody, and confirmed the expected missing-closure failure with exit 1 and zero stdout. The same run verified native catalogue output, English and German notices, single-project queries and file output. All 32 assertions passed in 26.66 seconds after admission. The native assembly marker identified the route. [Public process fixture](verify-public-catalogue.ts)
+
+The public process proof ran on macOS. A Linux or Windows kernel run of this new graph route has not been performed.

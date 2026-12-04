@@ -1,0 +1,156 @@
+[
+  {
+    "args": [
+      "show",
+      "project",
+      "p",
+      "--graph-policy=current"
+    ],
+    "environment": {},
+    "sealed": true
+  },
+  {
+    "args": [
+      "show",
+      "project",
+      "p",
+      "--graph-policy",
+      "current"
+    ],
+    "environment": {},
+    "sealed": true
+  },
+  {
+    "args": [
+      "show",
+      "projects"
+    ],
+    "environment": {
+      "SEMIO_BUILD_GRAPH_POLICY": "current"
+    },
+    "sealed": true
+  },
+  {
+    "args": [
+      "show",
+      "project",
+      "p",
+      "--graph-policy=fresh"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "show",
+      "project",
+      "p"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "show",
+      "project",
+      "p",
+      "--",
+      "--graph-policy=current"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "show",
+      "project",
+      "p",
+      "--graph-policy=bogus"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "graph",
+      "--graph-policy=current"
+    ],
+    "environment": {},
+    "sealed": true
+  },
+  {
+    "args": [
+      "run",
+      "p:build",
+      "--graph-policy=current"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "graph",
+      "--json"
+    ],
+    "environment": {},
+    "sealed": true
+  },
+  {
+    "args": [
+      "show",
+      "projects"
+    ],
+    "environment": {},
+    "sealed": true
+  },
+  {
+    "args": [
+      "graph",
+      "--graph-policy=fresh"
+    ],
+    "environment": {},
+    "sealed": false
+  },
+  {
+    "args": [
+      "graph",
+      "--graph-policy",
+      "current"
+    ],
+    "environment": {
+      "SEMIO_BUILD_GRAPH_VERIFY": "1"
+    },
+    "sealed": false
+  },
+  {
+    "args": [
+      "graph",
+      "--graph-policy",
+      "current"
+    ],
+    "environment": {
+      "SEMIO_BUILD_GENERATION_PIN": "foreign"
+    },
+    "sealed": false
+  },
+  {
+    "args": [
+      "graph",
+      "--graph-policy",
+      "current"
+    ],
+    "environment": {
+      "SEMIO_BUILD_REUSE_GRAPH": "true"
+    },
+    "sealed": false
+  },
+  {
+    "args": [
+      "show",
+      "nothing",
+      "--graph-policy=current"
+    ],
+    "environment": {},
+    "sealed": false
+  }
+]

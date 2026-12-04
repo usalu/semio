@@ -42,4 +42,5 @@ export type XlsxMutation =
   | { mutation: 'replaceArrayCells'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; cells: readonly { row: number; column: number; value: XlsxCellValue }[]; restore?: XmlNode }
   | { mutation: 'updateArrayFormula'; address: XlsxCellAddress; formula?: string; cache?: readonly XlsxCellValue[]; restore?: readonly { path: readonly number[]; node: XmlNode }[] }
   | { mutation: 'createArrayFormula'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; formula: string }
+  | { mutation: 'setArrayAnchor'; worksheet: XlsxWorksheetAddress; firstRow: number; firstCol: number; lastRow: number; lastCol: number; rowIndex?: number; childIndex: number; resultRevision: string; formula?: string }
   | ({ mutation: 'restoreSharedFormula'; followers: readonly [Required<SetCellPayload>, ...Required<SetCellPayload>[]]; members: readonly [SharedFormulaMember, ...SharedFormulaMember[]] } & SharedFormulaAnchor);

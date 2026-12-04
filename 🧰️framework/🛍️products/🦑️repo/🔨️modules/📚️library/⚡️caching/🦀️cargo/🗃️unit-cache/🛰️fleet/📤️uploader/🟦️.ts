@@ -3,9 +3,10 @@ import {createHash,randomBytes} from "node:crypto";
 import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {physicalSourceOriginV1,type PhysicalSourceModuleMetaV1} from "../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {claimHeldV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
-import {dropSpillObjectsV1,newestBuildRunV1,newestEntryV1,emitUnitEventV1,readSpilledEntryV1,readSpillObjectV1} from "../../💾️store/🟦️.ts";
+import {dropSpillObjectsV1,newestBuildRunV1,newestEntryV1,emitUnitEventV1,openObjectBlobV1,readSpilledEntryV1,readSpillObjectV1} from "../../💾️store/🟦️.ts";
 import {packRunV1} from "../../🏗️buildscript/📦️run-wire/🟦️.ts";
 import {canonicalOutputV1,STREAM_NAME_V1} from "../../🔏️key/🔗️sources/🟦️.ts";
 import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
@@ -18,7 +19,7 @@ import {FLEET_POLICY_V1,portableRootsV1,portableTextV1,type PlatformV1,type Tool
 import {adoptFleetUnitV1} from "../📥️adopt/🟦️.ts";
 import {registerSpoolV1} from "../📮️registry/🟦️.ts";
 import {spoolBoundV1,spoolDirectoryV1,spoolLengthV1} from "../📏️spool-size/🟦️.ts";
-import {packUnitV1,type KeyComponentsV1,type RemoteUnitV1} from "../📦️wire/🟦️.ts";
+import {packUnitV1,uploadBlobSizeV1,type KeyComponentsV1,type RemoteUnitV1,type UnitUploadV1,type UploadBlobV1} from "../📦️wire/🟦️.ts";
 import {countSkipV1,countUnitV1,noteSpoolV1,writeBuildCountersV1} from "../📊️counters/🟦️.ts";
 import {publishRootHintByKeyV1} from "../🟦️.ts";
 import {publishKeySamplesV1} from "../🔑️key-samples/🟦️.ts";
@@ -99,63 +100,76 @@ async function withUploadBytesV1<T>(bytes:number,work:()=>Promise<T>):Promise<T>
 const RANK:Readonly<Record<FleetVerdictV1,number>>={stored:0,diverged:0,stale:0,down:1,busy:1,capacity:2,refused:3};
 
 /** 📨️ Sends the blobs the server lacks and then the action result (which makes the server wake every waiter), keeping the claim alive meanwhile; the worst verdict of the blobs decides how the job ends. */
-async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:Readonly<{blobs:ReadonlyMap<string,Uint8Array>;result:Uint8Array}>):Promise<UploadOutcomeV1>{
- const renewing=job.claimed?setInterval(()=>{void client.renew(job.key,job.owner,fleet.claim.ttlMilliseconds);},fleet.claim.heartbeatMilliseconds):undefined;renewing?.unref?.();
+async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<UploadBlobV1>,signal?:AbortSignal):Promise<UploadOutcomeV1>{
+ const renewalController=new AbortController(),renewalSignal=renewalController.signal,stop=()=>renewalController.abort(signal?.reason);
+ if(signal?.aborted)stop();else signal?.addEventListener("abort",stop,{once:true});
+ let renewal:Promise<void>|undefined;
+ const renewing=job.claimed?setInterval(()=>{
+  if(renewal===undefined&&!renewalSignal.aborted)renewal=client.renew(job.key,job.owner,fleet.claim.ttlMilliseconds,renewalSignal).then(()=>{},()=>{}).finally(()=>{renewal=undefined;});
+ },fleet.claim.heartbeatMilliseconds):undefined;renewing?.unref?.();
  try{
   let worst=("stored" as FleetVerdictV1);
   await bounded([...upload.blobs.keys()],limits.maximumUploadConcurrency,async hash=>{
-   if(await client.hasBlob(hash)===true)return true;
-   const verdict=await client.storeBlob(hash,upload.blobs.get(hash)!);
+   if(signal?.aborted)return false;
+   if(await client.hasBlob(hash,signal)===true)return true;
+   if(signal?.aborted)return false;
+   const verdict=await client.storeBlob(hash,upload.blobs.get(hash)!,signal);
    if(RANK[verdict]>RANK[worst])worst=verdict;
    return verdict==="stored";
   });
+  if(signal?.aborted)return "retry";
   if(worst==="refused"||worst==="capacity")return worst;
   if(worst!=="stored")return "retry";
-  const verdict=await client.storeResult(job.key,upload.result,job.slot);
+  const verdict=await client.storeResult(job.key,upload.result,job.slot,signal);
   return verdict==="stored"?true:verdict==="diverged"||verdict==="stale"||verdict==="refused"||verdict==="capacity"?verdict:"retry";
- }finally{if(renewing)clearInterval(renewing);}
+ }finally{if(renewing)clearInterval(renewing);signal?.removeEventListener("abort",stop);renewalController.abort();await renewal;}
 }
 
-/** 📤️ Builds and uploads one spooled unit: reads the local entry and its objects (within the in-flight byte budget, {@link withUploadBytesV1}), turns every path into its token, uploads the blobs the server lacks and then the action result. See {@link UploadOutcomeV1} for the ends; `"retry"`, `"capacity"` queue the job again (see {@link retryJobV1}). */
-export async function uploadUnitV1(client:FleetClientV1,root:string,job:SpoolJobV1,environment:Environment=process.env):Promise<UploadOutcomeV1>{
+/** 📤️ Builds and uploads one spooled unit: streams its binary objects from disk (never into memory), reads its text objects (the only bytes held, within the in-flight byte budget, {@link withUploadBytesV1}) and turns every path in them into its token, uploads the blobs the server lacks and then the action result. See {@link UploadOutcomeV1} for the ends; `"retry"`, `"capacity"` queue the job again (see {@link retryJobV1}). */
+export async function uploadUnitV1(client:FleetClientV1,root:string,job:SpoolJobV1,environment:Environment=process.env,signal?:AbortSignal):Promise<UploadOutcomeV1>{
+ if(signal?.aborted)return "retry";
  const roots=portableRootsV1({cwd:job.cwd,workspace:job.workspace??undefined,...job.tools}),cas=casRootV1(environment);
- if(job.run===true)return uploadRunV1(client,root,job,roots,cas);
+ if(job.run===true)return uploadRunV1(client,root,job,roots,cas,signal);
  const entry=newestEntryV1(root,job.localKey)??readSpilledEntryV1(root,job.localKey);if(!entry)return "gone";
  if(entry.session===true)return false;
- const declared=entry.outputs.reduce((sum,output)=>sum+(Number(output.bytes)||0),0);
+ const declared=entry.outputs.reduce((sum,output)=>sum+(Number(output.bytes)||0),0),resident=entry.outputs.reduce((sum,output)=>sum+(output.template===true?Number(output.bytes)||0:0),0);
  if(declared>limits.maximumEntryBytes||entry.outputs.some(output=>output.bytes>limits.maximumBlobBytes))return "oversize";
- return withUploadBytesV1(declared,()=>sendEntryV1(client,root,job,entry,roots,cas));
+ return withUploadBytesV1<UploadOutcomeV1>(resident,async()=>signal?.aborted?"retry":sendEntryV1(client,root,job,entry,roots,cas,signal));
 }
 
-async function sendEntryV1(client:FleetClientV1,root:string,job:SpoolJobV1,entry:NonNullable<ReturnType<typeof newestEntryV1>>,roots:ReturnType<typeof portableRootsV1>,cas:string):Promise<UploadOutcomeV1>{
- const contents=new Map<string,Uint8Array>();
+async function sendEntryV1(client:FleetClientV1,root:string,job:SpoolJobV1,entry:NonNullable<ReturnType<typeof newestEntryV1>>,roots:ReturnType<typeof portableRootsV1>,cas:string,signal?:AbortSignal):Promise<UploadOutcomeV1>{
+ const contents=new Map<string,UploadBlobV1>();
  let total=0,missing=false;
- const convert=(sha256:string,text:boolean,name=""):string|undefined=>{
+ const admit=(hash:string,blob:UploadBlobV1):string|undefined=>{const size=uploadBlobSizeV1(blob);total+=size;if(size>limits.maximumBlobBytes||total>limits.maximumEntryBytes)return undefined;contents.set(hash,blob);return hash;};
+ const convert=(sha256:string,name:string):string|undefined=>{
   const bytes=readCasObjectSyncV1(cas,sha256)??readSpillObjectV1(root,sha256);if(!bytes){missing=true;return undefined;}
-  const out=text?encoder.encode(portableTextV1(canonicalOutputV1(name,decoder.decode(bytes)),roots)):new Uint8Array(bytes);total+=out.length;
-  if(out.length>limits.maximumBlobBytes||total>limits.maximumEntryBytes)return undefined;
-  const hash=sha(out);contents.set(hash,out);return hash;
+  const out=encoder.encode(portableTextV1(canonicalOutputV1(name,decoder.decode(bytes)),roots));
+  return admit(sha(out),out);
  };
+ const stream=async(sha256:string):Promise<string|undefined>=>{const blob=await openObjectBlobV1(root,sha256,cas);if(blob===undefined){missing=true;return undefined;}return admit(sha256,blob);};
  const failed=():UploadOutcomeV1=>missing?"gone":"oversize";
  try{
   const outputs:RemoteUnitV1["outputs"]=[];
   for(const output of entry.outputs){
-   const hash=convert(output.sha256,output.template===true,output.name);if(hash===undefined)return failed();
-   outputs.push({name:output.name,sha256:hash,bytes:contents.get(hash)!.length,executable:output.executable,...(output.template?{template:true}:{})});
+   const hash=output.template===true?convert(output.sha256,output.name):await stream(output.sha256);if(hash===undefined)return failed();
+   outputs.push({name:output.name,sha256:hash,bytes:uploadBlobSizeV1(contents.get(hash)!),executable:output.executable,...(output.template?{template:true}:{})});
   }
-  const stream=(value:string|null|undefined):string|null|undefined=>value==null?null:convert(value,true,STREAM_NAME_V1);
-  const stdout=stream(entry.stdout),stderr=stream(entry.stderr);if(stdout===undefined||stderr===undefined)return failed();
+  const text=(value:string|null|undefined):string|null|undefined=>value==null?null:convert(value,STREAM_NAME_V1);
+  const stdout=text(entry.stdout),stderr=text(entry.stderr);if(stdout===undefined||stderr===undefined)return failed();
   const unit:RemoteUnitV1={version:1,key:job.key,localKey:job.localKey,slot:job.slot,crate:job.crate,platform:job.platform,createdMs:entry.createdMs,costMs:job.costMs,dependencies:entry.dependencies.map(row=>({path:portableTextV1(row.path,roots),sha256:row.sha256})),environment:entry.environment.map(row=>({name:row.name,value:row.value===null?null:portableTextV1(row.value,roots)})),outputs,stdout,stderr,...(job.keyComponents===undefined?{}:{keyComponents:job.keyComponents}),...(entry.retention===undefined?{}:{retention:entry.retention})};
-  return await sendV1(client,job,packUnitV1(unit,contents));
+  return await sendV1(client,job,packUnitV1(unit,contents),signal);
  }catch{return "retry";}
 }
 
-/** 📤️ {@link uploadUnitV1} for the run of a build script: the local run entry and its objects become one manifest (`run.json` and one `f:` output per OUT_DIR file) with the roots of the machine as tokens. A run that still names a directory of this machine is not uploaded. */
-async function uploadRunV1(client:FleetClientV1,root:string,job:SpoolJobV1,roots:ReturnType<typeof portableRootsV1>,cas:string):Promise<UploadOutcomeV1>{
+/** 📤️ {@link uploadUnitV1} for the run of a build script (its files are read whole, every one is searched for directories of this machine, so the run waits for its bytes in the in-flight budget): the local run entry and its objects become one manifest (`run.json` and one `f:` output per OUT_DIR file) with the roots of the machine as tokens. A run that still names a directory of this machine is not uploaded. */
+async function uploadRunV1(client:FleetClientV1,root:string,job:SpoolJobV1,roots:ReturnType<typeof portableRootsV1>,cas:string,signal?:AbortSignal):Promise<UploadOutcomeV1>{
  const entry=newestBuildRunV1(root,job.localKey);if(!entry)return "gone";
- const packed=packRunV1(entry,{key:job.key,localKey:job.localKey,slot:job.slot,platform:job.platform,costMs:job.costMs},roots,digest=>readCasObjectSyncV1(cas,digest)??readSpillObjectV1(root,digest));
- if(typeof packed==="string")return packed==="too-large"?"oversize":packed==="unreadable"?"gone":false;
- try{return await sendV1(client,job,packUnitV1(packed.unit,packed.contents));}catch{return "retry";}
+ return withUploadBytesV1<UploadOutcomeV1>(entry.outputs.reduce((sum,output)=>sum+(Number(output.bytes)||0),0),async()=>{
+  if(signal?.aborted)return "retry";
+  const packed=packRunV1(entry,{key:job.key,localKey:job.localKey,slot:job.slot,platform:job.platform,costMs:job.costMs},roots,digest=>readCasObjectSyncV1(cas,digest)??readSpillObjectV1(root,digest));
+  if(typeof packed==="string")return packed==="too-large"?"oversize":packed==="unreadable"?"gone":false;
+  try{return await sendV1(client,job,packUnitV1(packed.unit,packed.contents),signal);}catch{return "retry";}
+ });
 }
 
 /** 🔁️ The job to queue again after an upload that can still succeed (the server was busy, down or full), `undefined` once it is older than `uploader.maximumJobAgeMilliseconds`: a settled offer (the next drain first asks the server whether another machine stored the unit meanwhile) due after an exponentially growing delay that stops growing at `uploader.maximumBackoffMilliseconds`, without the claim (a waiting machine takes the unit over). The number of tries is no bound: the age is. */
@@ -175,7 +189,7 @@ function jobDigestsV1(root:string,job:SpoolJobV1):string[]{
 /** 🚰️ The summary of one drain. */
 export type DrainResultV1=Readonly<{uploaded:number;failed:number;dropped:number;retried?:number;deferred?:number}>;
 
-/** 🫧️ Gives the heap of an idle uploader back: a drain that ran a busy period leaves the buffers of its uploads as garbage the allocator keeps (an uploader that waited 9 hours for work held 2.1 GB of footprint, nearly all of it dirty and compressed), so one full collection and a shrink run when the spool becomes empty. */
+/** 🫧️ Gives the heap of an idle uploader back: a drain that ran a busy period leaves the buffers of its uploads as garbage the allocator keeps (an uploader that waited 9 hours for work held 2.1 GB of footprint, nearly all of it dirty and compressed), so one full collection and a shrink run when work settles and the scanner waits, even when retries remain on disk. */
 const releaseHeapV1=():void=>{try{(globalThis as {Bun?:{gc(force:boolean):void;shrink?:()=>void}}).Bun?.gc(true);(globalThis as {Bun?:{shrink?:()=>void}}).Bun?.shrink?.();}catch{}};
 
 /** 🚰️ Drains the spool until it has been empty for `idleMilliseconds` (default `uploader.idleMilliseconds`, `SEMIO_UNIT_CACHE_UPLOADER_IDLE_MS` overrides; or once, with `idleMilliseconds` 0): one drainer per machine holds the lock (on an idle end it releases the lock, then clears the spawn stamp, then looks at the spool again: a unit queued while it was ending either is seen by it or finds neither a worker nor a throttle, so it is never left without a worker), takes units oldest first, uploads a few at a time in a sliding pool (`maximumUploadJobs`, so one slow upload never stalls the others), and lives as long as any job waits, so a cache that is down for minutes costs no unit. A job leaves the spool only when it is uploaded, settled by the fleet, refused for good, or too old; a job that must wait (cache down or busy or full) is rewritten in place with a later due time and keeps its slot. The claim of a unit that was not uploaded is released so a waiter can take over. A drainer lives with the cache identity it started with (endpoint, generation, token): `takeover` names a new identity in `uploader.identity`, the old drainer finishes its running uploads and leaves, and this one replaces it (the next compile with another identity does the same through {@link startUploaderV1}). */
@@ -212,6 +226,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
  };
  let quietSince=Date.now(),listedAt=0,idled=false,busyBefore=false;const dueAt=new Map<string,number>(),inFlight=new Set<string>(),queued=new Set<string>(),running=new Set<Promise<boolean>>(),queue:string[]=[];
  const pause=(milliseconds:number)=>new Promise(done=>setTimeout(done,milliseconds));
+ const releaseIdleHeap=():void=>{if(!busyBefore)return;busyBefore=false;releaseHeapV1();};
  const refill=():number=>{
   let names:string[]=[];try{names=readdirSync(spool).filter(name=>name.endsWith(".json")).sort();}catch{}
   listedAt=Date.now();noteSpoolV1(workspace,names.length,spoolBoundV1(root));
@@ -227,7 +242,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   return names.length;
  };
  const start=(name:string):void=>{
-  inFlight.add(name);
+  inFlight.add(name);busyBefore=true;
   const task=(async():Promise<boolean>=>{
    const path=join(spool,name);let job:SpoolJobV1;
    try{job=JSON.parse(readFileSync(path,"utf8")) as SpoolJobV1;}catch{rmSync(path,{force:true});result.dropped++;return false;}
@@ -247,14 +262,14 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
     if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
    }
    if(job.offer===true&&await client.hasResult(job.key)===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}
-   const outcome=await Promise.race([uploadUnitV1(client,root,job,environment),new Promise<"retry">(done=>{const timer=setTimeout(()=>done("retry"),policy.jobMilliseconds);timer.unref?.();})]);
+   const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal));
    if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,"stored");event("remote-publish","uploaded");return true;}
    if(outcome==="retry"||outcome==="capacity"){
     const again=client.usable()||outcome==="capacity"?retryJobV1(job,Date.now()):{...job,claimed:false,notBeforeMs:Date.now()+policy.retryBackoffMilliseconds,deferredBy:settings.identity};
     if(again!==undefined&&rewriteJobV1(path,again)){dueAt.set(name,again.notBeforeMs??0);result.retried=(result.retried??0)+1;event("remote-skip",(outcome==="capacity"?"upload-capacity: the fleet cache is full, ":"upload-retry: ")+"next try in "+Math.round(((again.notBeforeMs??0)-Date.now())/1000)+" s (try "+(again.attempts??0)+")");await release();return false;}
-    finish();result.dropped++;countSkipV1(workspace,"upload-expired");event("remote-skip","upload-expired");await release();return false;
+    finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"upload-expired");event("remote-skip","upload-expired");await release();return false;
    }
-   finish();result.failed++;await release();
+   finish();result.failed++;markOfferedV1(root,job.key);await release();
    if(outcome==="stale"){countSkipV1(workspace,"stale-on-arrival");event("remote-skip","stale-on-arrival: the fleet cache refused the unit, its sources differ from the synchronized tree");}
    else if(outcome==="diverged"){const adopted=await adoptFleetUnitV1(client,root,job);countSkipV1(workspace,"diverged");event("remote-skip",adopted?"diverged: the fleet holds other bytes for this key, its copy replaces the local entry":"diverged: the fleet holds other bytes for this key and its copy could not be fetched");}
    else if(outcome==="refused"){countSkipV1(workspace,"upload-refused");event("remote-skip","upload-refused: the fleet cache will never take these bytes");}
@@ -270,17 +285,18 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
   for(;;){
    if(options.signal?.aborted)break;
    if(options.idleMilliseconds!==0){const named=identity();if(named!==undefined&&named!==settings.identity)break;}
-   if(running.size===0&&client.state()==="down"){if(idle===0){result.deferred=(result.deferred??0)+spoolLengthV1(root);break;}quietSince=Date.now();await pause(policy.waitingPollMilliseconds);continue;}
+   if(running.size===0&&client.state()==="down"){if(idle===0){result.deferred=(result.deferred??0)+spoolLengthV1(root);break;}quietSince=Date.now();releaseIdleHeap();await pause(policy.waitingPollMilliseconds);continue;}
    while(running.size<limits.maximumUploadJobs&&queue.length>0){const name=queue.shift()!;queued.delete(name);start(name);}
    if(running.size>=limits.maximumUploadJobs){await Promise.race([...running]);continue;}
    if(queue.length===0&&Date.now()-listedAt>=(running.size>0?policy.pollMilliseconds*5:0)){
     const files=refill();
-    if(files>0||running.size>0){quietSince=Date.now();busyBefore=true;}
+    if(files>0||running.size>0)quietSince=Date.now();
     if(queue.length>0)continue;
     if(running.size===0){
-     if(files===0){if(Date.now()-quietSince>=idle){idled=true;break;}if(busyBefore){busyBefore=false;releaseHeapV1();}await pause(policy.pollMilliseconds);continue;}
+     if(files===0&&Date.now()-quietSince>=idle){idled=true;break;}
      if(idle===0)break;
-     await pause(policy.waitingPollMilliseconds);continue;
+     releaseIdleHeap();
+     await pause(files===0?policy.pollMilliseconds:policy.waitingPollMilliseconds);continue;
     }
    }
    await Promise.race([...running,pause(policy.pollMilliseconds)]);

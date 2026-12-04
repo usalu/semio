@@ -1,6 +1,7 @@
 import {afterAll,expect,spyOn,test} from "bun:test";
 import * as childProcess from "node:child_process";
 import Ajv from "ajv";
+import multiPackIndex from "./🧫️fixtures/📚️multi-pack-index.json" with {type:"json"};
 import observedIndex from "./🧫️fixtures/🩺️observe-index.json" with {type:"json"};
 import presence from "./🧫️fixtures/🩺️presence.json" with {type:"json"};
 import stageRetry from "./🧫️fixtures/⏱️stage-retry.json" with {type:"json"};
@@ -96,6 +97,15 @@ gitTest("stage presence distinguishes the missing root from rejected Git without
    expect<unknown>(await gitStateV1(root)).toEqual(healthy);
   }
  }
+});
+
+gitTest("concurrent presence checks wait for the executable probe",async()=>{
+ const root=repository("concurrent-discovery"),expected=cli(root,["rev-parse","--is-inside-work-tree"]).trim()==="true";
+ const [installed,lookup,present,scripts]=await Promise.all([resolveGitV1(true),resolveGitV1(),gitPresentV1(root),crlfScriptsV1(root)]);
+ expect(installed).not.toBeNull();
+ expect(lookup).toBe(installed);
+ expect(present).toBe(expected);
+ expect(scripts).toEqual([]);
 });
 
 gitTest("git is resolved, and operations in a worktree without a root .git never throw",async()=>{
@@ -1075,6 +1085,23 @@ test("the pins are one list for every operating system and the hash changes with
  expect(GIT_PINS_V1.map(([key])=>key)).toEqual(expect.arrayContaining(["core.excludesFile","core.attributesFile","core.quotepath","core.precomposeunicode","core.autocrlf","core.safecrlf","core.eol","core.longpaths"]));
  expect(GIT_VIEW_PINS_V1).toEqual([["core.ignorecase","false"],["core.filemode","false"],["core.symlinks","true"]]);
  expect(gitPinsHashV1()).toBe(gitPinsHashV1());
+});
+
+gitTest("a multi-pack index that names a retired pack is swept and Git still reads its objects",async()=>{
+ const root=temp("multi-pack-index"),directory=join(root,".git","objects","pack");
+ cli(root,["init","-q"]);
+ const objects=multiPackIndex.blobs.map(blob=>cli(root,["hash-object","-w","--stdin"],blob).trim());
+ const stems=multiPackIndex.packs.map(indices=>`pack-${cli(root,["pack-objects",join(directory,"pack")],indices.map(index=>objects[index]).join("\n")+"\n").trim()}`);
+ cli(root,["multi-pack-index","write",`--preferred-pack=${stems[0]}.pack`]);
+ cli(root,["multi-pack-index","verify"]);
+ const index=join(directory,"multi-pack-index"),bytes=statSync(index).size;
+ expect(await sweepGitGarbageV1(root)).toEqual({files:0,bytes:0});
+ for(const extension of ["pack","idx"])rmSync(join(directory,`${stems[0]}.${extension}`));
+ for(const oid of objects)rmSync(join(directory,"..",oid.slice(0,2),oid.slice(2)));
+ expect(()=>cli(root,["multi-pack-index","verify"])).toThrow();
+ expect(await sweepGitGarbageV1(root)).toEqual({files:multiPackIndex.removedFiles,bytes});
+ expect(existsSync(index)).toBe(false);
+ expect(cli(root,["cat-file","-t",objects[0]!]).trim()).toBe("blob");
 });
 
 test("dead temporary files of git writers in the pack directory are swept after an hour of silence and live or foreign files stay",async()=>{

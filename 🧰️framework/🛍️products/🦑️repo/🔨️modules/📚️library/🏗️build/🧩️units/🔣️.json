@@ -10,6 +10,14 @@
     "wit",
     "tex"
   ],
+  "sources": {
+    "go": {"suffixes": [".go", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".m", ".mm", ".s", ".S", ".syso"], "names": ["go.mod", "go.work", "go.sum"], "foldedSuffixes": []},
+    "python": {"suffixes": [".py", ".pyi"], "names": [], "foldedSuffixes": []},
+    "dotnet": {"suffixes": [".cs", ".csproj"], "names": ["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "Directory.Packages.targets", "global.json", "nuget.config", "NuGet.Config", "packages.lock.json"], "foldedSuffixes": []},
+    "cpp": {"suffixes": [".cmake"], "names": ["CMakeLists.txt"], "foldedSuffixes": [".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".tpp", ".m", ".mm"]},
+    "wit": {"suffixes": [".wit"], "names": [], "foldedSuffixes": []},
+    "tex": {"suffixes": [".tex", ".bib", ".sty", ".cls", ".pdf", ".png", ".jpg", ".jpeg", ".eps", ".svg"], "names": [], "foldedSuffixes": []}
+  },
   "interfaceKinds": {
     "typescript-declarations": {
       "language": "typescript",
@@ -495,8 +503,8 @@
     ],
     "texts": {
       "planning": {
-        "en": "Planning {units} compilation units",
-        "de": "Plane {units} Kompilationseinheiten"
+        "en": "Compilation units: {units}, edges: {edges}, layers: {layers}",
+        "de": "Kompilationseinheiten: {units}, Kanten: {edges}, Ebenen: {layers}"
       },
       "running": {
         "en": "Running {unit}",

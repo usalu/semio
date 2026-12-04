@@ -2,7 +2,7 @@
 # 🏗️ Rebuilds and verifies Process and robotic against the held source receipt before running Firefox.
 T=${0:A:h}
 G="$T/🗑️generated"
-B=${BUN_BINARY:-bun}
+B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
 V=${V:-process-rebuild-$(date +%Y%m%d%H%M%S)-$$}
 export SEMIO_LANGUAGE=en SEMIO_SCHEDULER_DIRECTORY="${SEMIO_SCHEDULER_DIRECTORY:-$G/browser-publish-scheduler}"
 cd "$T" || exit 1
@@ -13,14 +13,24 @@ if [[ -e "$G/$V.status" || -e "$G/$V-build-process.txt" || -e "$G/$V-process-ide
 fi
 phase=source
 trap 'rc=$?; printf "%s status=%s\n" "$phase" "$rc" > "$G/$V.status"' EXIT
-[[ -s "$G/acceptance-source.json" ]] || exit 1
+source_tag=${PROCESS_ACCEPTANCE_SOURCE_TAG:-}
+if [[ -n "$source_tag" && ! "$source_tag" =~ '^[a-z0-9][a-z0-9-]{0,40}$' ]]; then exit 2; fi
+[[ -s "$G/acceptance-source${source_tag:+-$source_tag}.json" ]] || exit 1
+for component in process process-extension-robotic; do
+  phase="lock-preflight:$component"
+  ./hub-build.sh "$component" --preflight > "$G/$V-preflight-$component.txt" 2>&1 || exit $?
+done
 for component in process process-extension-robotic; do
   phase="build:$component"
-  HUB_CPU=${HUB_CPU:-1} HUB_MEMORY=${HUB_MEMORY:-2560} HUB_ATTEMPTS=${HUB_ATTEMPTS:-1} ./hub-build.sh "$component" > "$G/$V-build-$component.txt" 2>&1 || exit $?
+  memory=${HUB_MEMORY:-2560}
+  [[ "$component" == process-extension-robotic ]] && memory=${ROBOTIC_HUB_MEMORY:-$memory}
+  HUB_CPU=${HUB_CPU:-1} HUB_MEMORY=$memory HUB_ATTEMPTS=${HUB_ATTEMPTS:-1} ./hub-build.sh "$component" > "$G/$V-build-$component.txt" 2>&1 || exit $?
 done
 if [[ -n "$PUBLISH_AFTER_PREVIEW_STOP" ]]; then
   phase=wait-preview-stop
-  deadline=$((SECONDS + 1800))
+  publication_wait=${PUBLICATION_WAIT_SECONDS:-1800}
+  [[ "$publication_wait" =~ '^[1-9][0-9]*$' ]] || exit 2
+  deadline=$((SECONDS + publication_wait))
   until [[ -s "$PUBLISH_AFTER_PREVIEW_STOP" ]]; do
     (( SECONDS < deadline )) || exit 1
     sleep 5

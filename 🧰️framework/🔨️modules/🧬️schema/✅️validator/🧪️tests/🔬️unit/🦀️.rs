@@ -1,6 +1,28 @@
 use crate::{OwnedJsonSchemaValidator, SchemaError, ValidationControl};
 use semio_framework_value::DslValue;
 use semio_framework_value::{OriginalRetirementFailure,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::{RetainedCloneGrant,RetainedCloneStep}};
+
+#[path = "../🏎️patterns/🗺️string-map/🦀️.rs"]
+mod string_map;
+
+#[test]
+fn shared_unicode_properties_match_the_neutral_validation_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔤️properties/🔣️.json")).unwrap();
+    for row in fixture["patterns"].as_array().unwrap() {
+        let schema = serde_json::json!({"type":"string","pattern":row["pattern"]});
+        let matcher = OwnedJsonSchemaValidator::compile(&schema.to_string()).unwrap();
+        for (field, expected) in [("valid", true), ("invalid", false)] {
+            for value in row[field].as_array().unwrap() {
+                assert_eq!(matcher.is_valid_json(&value.to_string()), expected, "{} for {value}", row["pattern"]);
+            }
+        }
+    }
+    for pattern in fixture["refused"].as_array().unwrap() {
+        let schema = serde_json::json!({"type":"string","pattern":pattern});
+        assert!(OwnedJsonSchemaValidator::compile(&schema.to_string()).is_err(), "{pattern}");
+    }
+}
+
 #[path="../../../../🌱️value/♻️retirement/📦️owner/🧪️work/effect.rs"]
 mod effect;
 fn turn<T:RetireOwned>(owner:&mut ControlledRetirement<T>,grant:RetainedCloneGrant)->(Result<RetainedCloneStep,OriginalRetirementFailure>,(usize,usize)){let(poll,heap)=effect::with_effect(grant,1<<20,&mut None,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.step(grant.maximum_copy_bytes,effect)));(effect::settled(poll).result,(heap.requested_bytes,heap.released_bytes))}
@@ -44,7 +66,13 @@ fn unchanged_subset_corpus_matches_the_independent_oracle() {
     for case in corpus["cases"].as_array().unwrap() {
         let documents: Vec<String> = case["input"]["documents"].as_array().map_or_else(Vec::new, |documents| documents.iter().map(serde_json::Value::to_string).collect());
         let validator = OwnedJsonSchemaValidator::compile_with_documents(&case["input"]["schema"].to_string(), &documents.iter().map(String::as_str).collect::<Vec<_>>()).unwrap();
-        assert_eq!(validator.is_valid_json(&case["value"].to_string()), case["valid"].as_bool().unwrap(), "{}", case["id"]);
+        let source = case["value"].to_string();
+        let validated = validator.validate_document_with_control(&source, &ValidationControl::default());
+        assert_eq!(validated.is_ok(), case["valid"].as_bool().unwrap(), "{}", case["id"]);
+        if let Ok((document, progress)) = validated {
+            assert_eq!(serde_json::from_str::<serde_json::Value>(&document.to_string()).unwrap(), case["value"]);
+            assert_eq!(validator.validate_json(&source).unwrap(), progress);
+        }
     }
     for case in corpus["comparisons"].as_array().unwrap() {
         let schema = serde_json::json!({"const": case["left"]});
@@ -68,5 +96,29 @@ fn malformed_branch_schemas_refuse_before_instance_matching() {
     let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
     for case in corpus["compilationRefusals"].as_array().unwrap() {
         assert!(OwnedJsonSchemaValidator::compile(&case["input"]["schema"].to_string()).is_err(), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn long_quantified_atoms_backtrack_without_growing_the_stack() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🏎️patterns/🧫️fixtures/repetition.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let pattern = row["pattern"].as_str().unwrap();
+        let value = row["atom"].as_str().unwrap().repeat(row["count"].as_u64().unwrap() as usize) + row["suffix"].as_str().unwrap();
+        let matcher = crate::PatternMatcher::compile(pattern).unwrap();
+        assert_eq!(matcher.is_match(&value), row["expected"].as_bool().unwrap(), "{pattern}");
+        if let Some(limit) = row["cancelAfterPolls"].as_u64() {
+            let polls = std::cell::Cell::new(0);
+            let stop = || { polls.set(polls.get() + 1); polls.get() >= limit };
+            assert_eq!(matcher.is_match_with_cancellation(&value, &stop), None, "{pattern}");
+            let schema = serde_json::json!({"type": "string", "pattern": pattern});
+            let validator = OwnedJsonSchemaValidator::compile(&schema.to_string()).unwrap();
+            let document = serde_json::to_string(&value).unwrap();
+            polls.set(0);
+            let result = validator.validate_document_observing(&document, &ValidationControl::default(), &stop);
+            assert!(matches!(result, Err(SchemaError::Cancelled)));
+            assert_eq!(polls.get(), limit);
+            assert_eq!(matcher.is_match_with_cancellation(&value, &|| false), row["expected"].as_bool());
+        }
     }
 }

@@ -1,4 +1,4 @@
-/** 🔁️ Contract: a failure caused by an edited implementation is classified once (stale code, authority change, captured exit 75, half-edited module, none) and answered by the outermost command with a bounded restart; a restart that follows a long run starts a new count; across real processes a peer that edits the loaded reader while the command runs ends the first process with exit 75 and the replacement finishes, unless the invocation was pinned, which finishes in place. */
+/** 🔁️ Contract: a failure caused by an edited implementation is classified once (stale code, authority change, captured exit 75, half-edited module, none) and answered by the outermost command with a bounded restart; a restart that follows a long run starts a new count; across real processes a peer that edits the loaded revision reader while the command runs never ends it: pinned or not, the invocation finishes in place and nothing restarts (Der Leser hält seine geladene Implementierung fest). */
 import {afterAll,expect,test} from "bun:test";
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -60,14 +60,14 @@ test("a module that does not load because a peer is editing it is classified fro
 test("the outermost command answers every policy vector like the independent oracle: restart, pause, yield, exhaust, progress",async()=>{
  for(const row of fixture.policy as Policy[]){
   const launches:{SEMIO_STALE_REEXEC?:string}[]=[],sleeps:number[]=[],written:string[]=[];
-  const failure=row.origin==="error"?staleImplementationV1("Stale loaded Source revision reader; restart required"):row.origin==="exit"?errorOf({name:"OwnedCommandFailure",message:"repository:command failed (75)",outcome:{status:75}}):row.origin==="load"?errorOf({name:"BuildMessage",message:"Unexpected ;"}):concurrentEditV1("bytes","/w/a.tex");
+  const failure=row.origin==="error"?staleImplementationV1("Stale loaded exact Source reader; restart required"):row.origin==="exit"?errorOf({name:"OwnedCommandFailure",message:"repository:command failed (75)",outcome:{status:75}}):row.origin==="load"?errorOf({name:"BuildMessage",message:"Unexpected ;"}):concurrentEditV1("bytes","/w/a.tex");
   const outcome=await runWithStaleReexecV1(async()=>{throw failure;},{environment:{SEMIO_LANGUAGE:"en",SEMIO_STALE_REEXEC:String(row.attempt)},argv:["bun","/repo/script.ts","repo","run","a:b"],execPath:"bun",execArgv:[],outermost:row.outermost,ranMilliseconds:row.ranMilliseconds,sleep:async milliseconds=>{sleeps.push(milliseconds);},launch:async options=>{launches.push({SEMIO_STALE_REEXEC:options.environment.SEMIO_STALE_REEXEC});return 0;},write:text=>{written.push(text);}});
   const expected=oracle.policy[row.id]!;
   expect(outcome.status,row.id).toBe(expected.status as "completed"|"yielded"|"exhausted"|"reexecuted");
   if(expected.status==="reexecuted"){
    expect(sleeps,row.id).toEqual(expected.delayMs?[expected.delayMs]:[]);
    expect(launches.map(launch=>launch.SEMIO_STALE_REEXEC),row.id).toEqual([String(expected.nextAttempt)]);
-   expect(written.join(""),row.id).toContain(expected.announced==="loadfailure"?"edited by another process while this command loaded it":expected.announced==="editfailure"?"kept editing /w/a.tex while this command read it (its bytes changed)":"Restarting with the current implementation ("+expected.nextAttempt+" of "+protocol.maximumReexecutions+")");
+   expect(written.join(""),row.id).toContain(expected.announced==="loadfailure"?"edited by another process while this command loaded it":expected.announced==="editfailure"?"Input observation anchored at /w/a.tex reported a change (its bytes changed)":"Restarting with the current implementation ("+expected.nextAttempt+" of "+protocol.maximumReexecutions+")");
   }else expect(launches.length,row.id).toBe(0);
   if(expected.status==="exhausted")expect(written.join(""),row.id).toContain(formatStampTextV1("en","final"))
   if(expected.status==="exhausted"&&row.origin==="edit")expect(written.join(""),row.id).toContain(formatStampTextV1("en","finalcause",{cause:"/w/a.tex (bytes)"}));
@@ -94,7 +94,7 @@ try{
 }catch(error){exitIfStaleImplementationV1(error);throw error;}
 `;
 
-for(const[mode,editMode]of[["unpinned","append"],["unpinned","replace"],["pinned","append"]]as const)test(`across real processes: a peer edits the loaded reader while the command runs (${mode}, ${editMode}): ${mode==="pinned"?"the pinned invocation finishes in place":"exit 75, then the replacement finishes"}`,async()=>{
+for(const[mode,editMode]of[["unpinned","append"],["unpinned","replace"],["pinned","append"]]as const)test(`across real processes: a peer edits the loaded reader while the command runs (${mode}, ${editMode}): the invocation finishes in place and nothing restarts`,async()=>{
  const root=scratch(),directory=join(root,"signals"),target=join(root,"target.txt"),script=join(root,"child.mjs");mkdirSync(directory);writeFileSync(target,"data");writeFileSync(script,child);
  for(const path of mirrored){const copy=join(root,relative(framework,path));mkdirSync(dirname(copy),{recursive:true});copyFileSync(path,copy);}
  const revision=join(root,relative(framework,mirrored[0]!));
@@ -105,21 +105,14 @@ for(const[mode,editMode]of[["unpinned","append"],["unpinned","replace"],["pinned
  const outcome=await runWithStaleReexecV1(runChild,{environment:{...process.env,SEMIO_LANGUAGE:"en",SEMIO_STALE_REEXEC:"0"},outermost:true,argv:[process.execPath,script],execPath:process.execPath,execArgv:[],launch,write:text=>{written.push(text);},ranMilliseconds:1000});
  await peer.exited;
  expect(existsSync(join(directory,"edited"))).toBe(true);
- if(mode==="pinned"){
-  expect(outcome).toEqual({status:"completed"});expect(existsSync(join(directory,"done-0"))).toBe(true);expect(existsSync(join(directory,"ready-1"))).toBe(false);
- }else{
-  expect(outcome).toEqual({status:"reexecuted",code:0});
-  expect(captured[0]).toContain("Stale loaded Source revision reader; restart required");
-  expect(existsSync(join(directory,"done-0"))).toBe(false);expect(readFileSync(join(directory,"done-1"),"utf8")).toBe("completed");
-  expect(written.join("")).toContain("Restarting with the current implementation (1 of "+protocol.maximumReexecutions+").");
- }
+ expect(outcome).toEqual({status:"completed"});expect(existsSync(join(directory,"done-0"))).toBe(true);expect(existsSync(join(directory,"ready-1"))).toBe(false);expect(captured.join("")).not.toContain("restart required");expect(written.join("")).toBe("");
 },60000);
 
 const routingPath=fileURLToPath(new URL("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts",import.meta.url)),stampsPath=fileURLToPath(new URL("../../🟨️.mjs",import.meta.url)),churnPath=fileURLToPath(new URL("../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts",import.meta.url));
 function scriptExit(failure:"edit"|"stale"|"ordinary",library:boolean):{status:number|null;stderr:string}{
  const root=scratch(),script=join(root,"script.ts");
  writeFileSync(script,`import{receiveScriptProcessInvocation}from${JSON.stringify(routingPath)};import{concurrentEditV1,staleImplementationV1}from${JSON.stringify(churnPath)};${library?`import${JSON.stringify(stampsPath)};`:""}
-await receiveScriptProcessInvocation(process.env,async()=>{throw ${failure==="edit"?'concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot")':failure==="stale"?'staleImplementationV1("Stale loaded Source revision reader; restart required")':'new Error("ordinary failure")'};});`);
+await receiveScriptProcessInvocation(process.env,async()=>{throw ${failure==="edit"?'concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot")':failure==="stale"?'staleImplementationV1("Stale loaded exact Source reader; restart required")':'new Error("ordinary failure")'};});`);
  const envelope=scriptProcessEnvironment(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"implementation-edit-law",maximumElapsedMilliseconds:60000}),{},Date.now()),{});
  const run=Bun.spawnSync([process.execPath,script],{cwd:root,env:{...process.env,SEMIO_LANGUAGE:"en",[SCRIPT_PROCESS_INVOCATION_ENV]:envelope[SCRIPT_PROCESS_INVOCATION_ENV]},stdout:"pipe",stderr:"pipe"});
  return{status:run.exitCode,stderr:run.stderr.toString()};
@@ -127,8 +120,10 @@ await receiveScriptProcessInvocation(process.env,async()=>{throw ${failure==="ed
 
 test("a script process that ends on a failure a fresh process cures exits with the declared code once the repository library is loaded; any other failure keeps its own exit code",()=>{
  const code=protocol.exitCode;
- expect(scriptExit("edit",true).status).toBe(code);
- expect(scriptExit("edit",true).stderr).toContain("kept editing /w/a.tex while this command read it");
+ const edit=scriptExit("edit",true);
+ expect(edit.status).toBe(code);
+ expect(edit.stderr).toContain("/w/a.tex");
+ expect(edit.stderr).toContain("Consumed Print Source bytes changed");
  expect(scriptExit("stale",true).status).toBe(code);
  expect(scriptExit("ordinary",true).status).toBe(1);
  expect(scriptExit("edit",false).status).toBe(1);
@@ -139,12 +134,12 @@ test("a command process that ends on an escaped concurrent edit waits the declar
  for(const [attempt,expected] of Array.from({length:protocol.maximumReexecutions},(_,index)=>[index,pauses[Math.min(index,pauses.length-1)]] as const)){
   const waited:number[]=[],written:string[]=[];let code:number|undefined;
   exitIfStaleImplementationV1(concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot"),{environment:{SEMIO_STALE_REEXEC:String(attempt)},sleepSync:milliseconds=>{waited.push(milliseconds);},write:text=>{written.push(text);},exit:value=>{code=value;}});
-  expect(waited,"attempt "+attempt).toEqual([expected]);expect(code).toBe(protocol.exitCode);expect(written.join("")).toContain("kept editing /w/a.tex while this command read it (its bytes changed). Waiting "+expected+" ms");expect(written.join("")).toContain("Ein anderer Prozess bearbeitete /w/a.tex laufend");
+  expect(waited,"attempt "+attempt).toEqual([expected]);expect(code).toBe(protocol.exitCode);expect(written.join("")).toContain("Input observation anchored at /w/a.tex reported a change (its bytes changed). Waiting "+expected+" ms");expect(written.join("")).toContain("Die Eingabeprüfung mit Bezugspunkt /w/a.tex meldete eine Änderung");
  }
  const spent:number[]=[],spentText:string[]=[];let spentCode:number|undefined;
  exitIfStaleImplementationV1(concurrentEditV1("bytes","/w/a.tex","Consumed Print Source bytes changed","snapshot"),{environment:{SEMIO_STALE_REEXEC:String(protocol.maximumReexecutions)},sleepSync:milliseconds=>{spent.push(milliseconds);},write:text=>{spentText.push(text);},exit:value=>{spentCode=value;}});
  expect(spent,"the restart budget is spent: no further pause").toEqual([]);expect(spentCode).toBe(protocol.exitCode);expect(spentText.join("")).not.toContain("Waiting");
  const waited:number[]=[];let code:number|undefined;
- exitIfStaleImplementationV1(staleImplementationV1("Stale loaded Source revision reader; restart required"),{sleepSync:milliseconds=>{waited.push(milliseconds);},write:()=>{},exit:value=>{code=value;}});
+ exitIfStaleImplementationV1(staleImplementationV1("Stale loaded exact Source reader; restart required"),{sleepSync:milliseconds=>{waited.push(milliseconds);},write:()=>{},exit:value=>{code=value;}});
  expect(waited).toEqual([]);expect(code).toBe(protocol.exitCode);
 });

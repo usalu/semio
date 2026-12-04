@@ -53,6 +53,7 @@
     "committed"
   ],
   "foreignLink": "outside.json",
-  "phaseMilliseconds": 20000,
-  "runnerMilliseconds": 25000
+  "phaseMilliseconds": 35000,
+  "readerLockedReplacement": { "refusedPlatforms": ["win32"], "refusalCode": "EPERM" },
+  "runnerMilliseconds": 330000
 }

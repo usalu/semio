@@ -15,6 +15,7 @@ type Run=(invocation:ScriptInvocation,command:string,args:string[],cwd:string,la
 const run=()=>{const value=(receiver as unknown as Record<string,unknown>).runRepositoryCommand;expect(typeof value).toBe("function");return value as Run;};
 test("Repository receiving policy independently admits original time and distinct line authority",()=>{
  const admits=new Ajv({strict:true}).compile(schema);expect(admits(corpus.policy)).toBe(true);
+ expect(admits({...corpus.policy,output:{...corpus.policy.output,stream:true}})).toBe(true);expect(admits({...corpus.policy,output:{...corpus.policy.output,stream:false}})).toBe(false);
  for(const policy of [{...corpus.policy,maximumElapsedMilliseconds:0},{...corpus.policy,output:{maximumBytes:4096}},{...corpus.policy,output:{...corpus.policy.output,maximumLines:65537}}])expect(admits(policy)).toBe(false);
 });
 for(const row of corpus.cases)test("Repository original receiving "+row.name,async()=>{
@@ -34,4 +35,11 @@ for(const row of corpus.cases)test("Repository original receiving "+row.name,asy
  if(row.mode==="lines")expect(String(refusal)).toContain("process.execution.output-limit");
  if(row.mode==="normal"){expect(published).toBe(true);expect(readFileSync(marker,"utf8")).toBe("ready");expect(events).toEqual(["loading","complete"]);}else if(["cancel","reject","zero"].includes(row.mode))expect(existsSync(marker)).toBe(false);
  rmSync(directory,{recursive:true,force:true});
+},15000);
+
+test("Repository original streams more than its former cumulative line limit",async()=>{
+ const base=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!base)throw Error("Original receiving artifact directory required");const directory=join(base,"rr-stream");mkdirSync(directory,{recursive:true});
+ let lines=0,pending="";const original=process.stderr.write;process.stderr.write=((chunk:unknown,...args:unknown[])=>{const text=typeof chunk==="string"?chunk:Buffer.from(chunk as Uint8Array).toString("utf8");const parts=(pending+text).split("\n");pending=parts.pop()!;lines+=parts.filter(line=>line==="record").length;const callback=args.find(value=>typeof value==="function") as (()=>void)|undefined;callback?.();return true;}) as typeof process.stderr.write;
+ try{await withRepositoryOriginalV1({owner:"streamed-original",maximumElapsedMilliseconds:10000,capabilities:{artifactDirectory:directory}},invocation=>receiver.runRepositoryCommand(invocation,"node",["-e","for(let i=0;i<70000;i++)process.stdout.write('record\\n')"],process.cwd(),"original-stream",{version:1,maximumElapsedMilliseconds:10000,output:{maximumBytes:131072,maximumLines:65536,stream:true}},{stdout:"stderr"}));}finally{process.stderr.write=original;rmSync(directory,{recursive:true,force:true});}
+ expect(lines).toBe(70000);
 },15000);

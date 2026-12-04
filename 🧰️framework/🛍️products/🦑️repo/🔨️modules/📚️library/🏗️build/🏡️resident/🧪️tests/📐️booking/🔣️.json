@@ -21,8 +21,8 @@
         "floorMegabytes": 2048,
         "minimumMegabytes": 2048
       },
-      "en": "an earlier request is still waiting and holds the next reservation; smaller requests that fit beside it run first",
-      "de": "eine frühere Anfrage wartet noch und hält die nächste Reservierung; kleinere Anfragen, die daneben passen, laufen zuerst"
+      "en": "an earlier request has priority for the next reservation",
+      "de": "eine frühere Anfrage hat Vorrang bei der nächsten Reservierung"
     },
     {
       "id": "gate-confirmed memory shortage",

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Held Cargo Preparation Batch",
+  "type": "object",
+  "properties": {
+    "maximumSelections": {
+      "const": 64
+    }
+  },
+  "required": [
+    "maximumSelections"
+  ],
+  "additionalProperties": false
+}

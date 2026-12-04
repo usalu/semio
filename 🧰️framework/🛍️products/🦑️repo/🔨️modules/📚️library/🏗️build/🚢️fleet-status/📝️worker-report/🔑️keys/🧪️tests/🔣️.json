@@ -1,0 +1,26 @@
+{
+ "documents": {
+  "g1-a": [
+   {"crate":"alpha","slot":"a","components":{"source":"aaaa","extern:core":"0123","args.cfg":"aaaa"},"values":{"args.cfg":"--cfg=one"}},
+   {"crate":"beta","slot":"b","components":{"source":"bbbb","env:RUSTFLAGS":"2345"}},
+   {"crate":"alone","slot":"a","components":{"source":"aaaa"}}
+  ],
+  "g1-b": [
+   {"crate":"alpha","slot":"a","components":{"source":"aaaa","extern:core":"0123","args.cfg":"bbbb"},"values":{"args.cfg":"--cfg=two"}},
+   {"crate":"beta","slot":"b","components":{"source":"bbbb","env:RUSTFLAGS":"3456"}},
+   {"crate":"beta","slot":"b","components":{"source":"cccc"}}
+  ],
+  "g1-c": [
+   {"crate":"alpha","slot":"a","components":{"source":"aaaa","args.cfg":"bbbb"},"values":{"args.cfg":"--cfg=two"}}
+  ]
+ },
+ "duplicates":{"g1-d":"g1-c"},
+ "expected":{
+  "origins":4,"units":2,
+  "diffs":[
+   {"crate":"alpha","slot":"a","origins":["g1-a","g1-b","g1-c","g1-d"],"differs":["args.cfg","extern:core"],"sameSource":true,"values":{"args.cfg":{"g1-a":"--cfg=one","g1-b":"--cfg=two","g1-c":"--cfg=two","g1-d":"--cfg=two"}}},
+   {"crate":"beta","slot":"b","origins":["g1-a","g1-b"],"differs":["env:RUSTFLAGS","source"],"sameSource":false}
+  ],
+  "byComponent":{"args.cfg":1,"extern:*":1,"env:*":1,"source":1}
+ }
+}

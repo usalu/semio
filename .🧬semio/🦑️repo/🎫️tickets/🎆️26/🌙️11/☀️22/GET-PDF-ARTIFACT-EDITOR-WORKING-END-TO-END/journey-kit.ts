@@ -2,12 +2,13 @@ import { python } from "./command-python.ts";
 import { strict as assert } from "node:assert";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
-import { createHash } from "node:crypto";
-import { productFingerprint, verifiedCoreReceipts, type CoreReceipt } from "./browser-fingerprint.ts";
+import { productFingerprint } from "./browser-fingerprint.ts";
+import { editorCoreNames } from "./core-receipts.mjs";
+import { observeEditorCores } from "./editor-core-observer.ts";
 import { finished } from "node:stream/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import type { Browser, BrowserContext, ConsoleMessage, Download, Page, Request } from "playwright";
+import type { Browser, BrowserContext, ConsoleMessage, Download, Page } from "playwright";
 
 /** 🧰️ Shared kit of the PDF 1.7 pane journeys (port 6260): one browser session per step with notice, console-fault and download recorders, form-driven actions, Save and Open through the real Actions rail, and the verdict runner.
  * Used by `pdf-pane-journey.ts` and the action sweeps (`sweep-*.ts`); host from `serve-pdf-native.sh`.
@@ -55,11 +56,16 @@ export function pdfPaneControls(page: Page) {
   };
   const isCommand = async (id: string) => (await verbsOf()).commands.has(id);
   const historyRow = (id: string) => `[id="panel:framework.panel.history/framework.history.${id}"]`;
-  const press = async (id: string) => {
+  const press = async (id: string, waitForHistoryControl = false) => {
     if (await isCommand(id)) return clickCommandRow(page, id);
     if ((await verbsOf()).history.has(id)) {
       if (await page.locator(historyRow(id)).count() === 0) await clickUncovered(page, '[id="framework.panel.history"]');
-      await page.locator(historyRow(id)).waitFor({ state: "attached", timeout: 10_000 });
+      const row = page.locator(historyRow(id)).first();
+      if (waitForHistoryControl) {
+        await row.click({ timeout: 10_000 });
+        return "ok";
+      }
+      await row.waitFor({ state: "attached", timeout: 10_000 });
       return clickUncovered(page, historyRow(id));
     }
     const selector = `[data-slot="window-action-pane"] [id="action.${id}"]`;
@@ -75,7 +81,7 @@ export function pdfPaneControls(page: Page) {
 }
 
 /** 🧾️ Compares the official instance module with fresh staging and hashes the editor cores Chromium received. */
-async function observeOfficialEditor(context: BrowserContext, locale: "en-US" | "de-DE") {
+export async function observeOfficialEditor(context: BrowserContext, page: Page, locale: "en-US" | "de-DE") {
   const proofPath = process.env.PDF_OFFICIAL_COMPONENT_PROOF;
   if (!proofPath) return;
   const instance = process.env.PDF_OFFICIAL_INSTANCE;
@@ -84,63 +90,22 @@ async function observeOfficialEditor(context: BrowserContext, locale: "en-US" | 
   const expected = proof.files;
   const actual = await productFingerprint(join(instance, "modules", "📘️stdio-pdf"));
   assert.deepEqual(actual, expected, "the official PDF instance must have the verified staged module");
-  const editorCore = /^semio_hub_stdio_pdf_1_7_editors_component\.core\d*\.wasm$/u;
-  const expectedCores = Object.keys(expected).filter(name => editorCore.test(name)).sort();
-  assert.ok(expectedCores.length > 0, "the verified instance must name its editor cores");
-  const origin = new URL(url).origin;
-  const received = new Map<string, CoreReceipt[]>();
-  const requests = new Map<Request, CoreReceipt>();
-  const pending = new Set<Promise<void>>();
-  await context.route(source => source.origin === origin && editorCore.test(decodeURIComponent(source.pathname.split("/").at(-1) ?? "")), route => {
-    const source = new URL(route.request().url());
-    const name = decodeURIComponent(source.pathname.split("/").at(-1) ?? "");
-    const receipt: CoreReceipt = { url: source.href };
-    const attempts = received.get(name) ?? [];
-    attempts.push(receipt);
-    received.set(name, attempts);
-    requests.set(route.request(), receipt);
-    const task = (async () => {
-      try {
-        const upstream = await route.fetch();
-        try {
-          if (new URL(upstream.url()).origin !== origin) throw new Error("editor core redirected outside the official origin");
-          receipt.status = upstream.status();
-          const body = await upstream.body();
-          receipt.hash = createHash("sha256").update(body).digest("hex");
-          await route.fulfill({ response: upstream, body });
-          receipt.fulfilled = true;
-        } finally { await upstream.dispose(); }
-      } catch (error) {
-        receipt.error = String(error);
-        await route.abort().catch(() => undefined);
-      }
-    })();
-    pending.add(task);
-    void task.finally(() => pending.delete(task));
-    return task;
-  });
-  context.on("response", response => {
-    const source = new URL(response.url());
-    const name = decodeURIComponent(source.pathname.split("/").at(-1) ?? "");
-    if (source.origin !== origin || !editorCore.test(name)) return;
-    const receipt = requests.get(response.request());
-    if (receipt) receipt.browserStatus = response.status();
-  });
+  const expectedCores = editorCoreNames(expected);
+  const finish = await observeEditorCores(context, page, url, join(instance, "modules", "📘️stdio-pdf"), expected);
   return async () => {
-    await Promise.all([...pending]);
-    const served = Object.fromEntries(received);
-    const verified = verifiedCoreReceipts(expected, expectedCores, served);
-    verdicts.push({ step: "the official browser received fresh PDF 1.7 editor WASM", pass: verified, evidence: { locale, instance, proofPath, expectedCores, served } });
+    const { served, errors: workerErrors, redirected: invalidRedirect, stats: streamStats, verified } = await finish();
+    verdicts.push({ step: "the official browser received fresh PDF 1.7 editor WASM", pass: verified, evidence: { locale, instance, proofPath, expectedCores, served, invalidRedirect, workerErrors, streamStats } });
   };
 }
 
 /** 🪟️ One pane session in one browser locale with notice, console-fault and download recorders. */
-export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string, viewport?: { width: number; height: number }, options?: { officialProof?: boolean }) {
+export async function session(browser: Browser, locale: "en-US" | "de-DE", step: string, viewport?: { width: number; height: number }, options?: { officialProof?: boolean; retirementDiagnostics?: boolean }) {
   const context = await browser.newContext({
     locale, acceptDownloads: true, viewport: viewport ?? device?.viewport ?? { width: 1600, height: 1000 },
     hasTouch: device?.hasTouch, isMobile: device?.isMobile, deviceScaleFactor: device?.deviceScaleFactor, userAgent: device?.userAgent,
   });
-  const verifyOfficialEditor = options?.officialProof ? await observeOfficialEditor(context, locale) : undefined;
+  const page = await context.newPage();
+  const verifyOfficialEditor = options?.officialProof ? await observeOfficialEditor(context, page, locale) : undefined;
   let canvasSource: Promise<{ url: string; status: number; cameraOwner: boolean; adoptsAuthoredCamera: boolean }> | undefined;
   if (process.env.PDF_JOURNEY_CANVAS_SOURCE_PROOF === "1") {
     const origin = new URL(url).origin;
@@ -153,7 +118,7 @@ export async function session(browser: Browser, locale: "en-US" | "de-DE", step:
     });
   }
   if (process.env.SEMIO_RUNTIME_DIAGNOSTICS === "1") await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
-  const page = await context.newPage();
+  if (options?.retirementDiagnostics) await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT", "1"));
   await page.addInitScript(() => {
     const seen: string[] = [];
     const observed = new WeakMap<Element, string>();
@@ -355,6 +320,7 @@ export async function runSteps(defaults: string[], handlers: Record<string, (bro
       try {
         const handler = handlers[step];
         if (handler === undefined) throw new Error(`Unknown journey step: ${step}`);
+        console.log(`RUN ${step}`);
         active = await chromium.launch({ handleSIGHUP: false, handleSIGINT: false, handleSIGTERM: false });
         active.on("disconnected", () => {
           if (!closing && !stopping) signals.push(`${new Date().toISOString()} ${step}: browser disconnected`);

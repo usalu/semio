@@ -1,0 +1,16 @@
+ready to land: /Users/ueli/semio-wave-sp/1201/L11/c (L11c; READY (train checks); after H479b, H467c). (a) and (b) skipped, see below.
+
+# L11: wire landed fleet features into live call paths
+
+## (c) L11c: release driver hooks phase receipts (staged)
+- New `🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/🕸️node-gate/🚀️release-jobs/🟦️.ts` (+ schema `🧬️schema/🔣️.json`, Python oracle, test): `withReleaseJobPhasesV1` builds the `jobPhases` hook of H479b from the job list: a job with declared outputs is a resumable node, others keep running; an ungated prerequisite (fonts, support, ...) keys its gated dependents through the node inputs, so a font change reruns the engine that follows it. `releaseSourceDigestV1` = path+size+mtime of the sources, build output (`dist`, `target`, `node_modules`, `.git`, `🗑️generated`) never keys a job.
+- Live call site `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts` (`runRepositoryComponentDriverRootedV1`): in release mode with plan jobs, `phased(...)` opens the disk store (`<store.root>/components/job-phases`, H467c disk-store) under its lease and passes `jobPhases` to `runNativeBuildDriverV1`; cancellation from the driver signal; generation id `release:<toolchain root>`, lockfile = Cargo.lock sha. Absent outputs = no hook = unchanged behaviour. Hub modules are loaded by dynamic import only in release mode.
+- Declared outputs (schema `outputs.const`): the five wasm engines, member `dist/wasm/release`. UNVERIFIED path (only `dist/wasm/prototype` exists on this machine). A wrong path only costs a rebuild (missing member is never a witness); fix the member list once a release run shows the real directory. Other jobs (fonts, support, map-tiles, bundle, ...) are not nodes yet.
+- Proof: bun test 5/5 (215 expects) in overlay `/Users/ueli/semio-wave-sp/1201/L11/c-proof` (live receipts + H479b node-gate + staged module): oracle equality on 203 pipelines, fail-after-graph retry runs only graph+puzzle, settled retry runs nothing, one engine edit reruns that engine, a font edit reruns the engine after it, digest ignores dist. tsc (root config, rootDirs overlay) 0 errors in the new module and test; driver-stages shows only the 3 pre-existing alias errors (`@semio-tech/process/...` unresolved in overlay, `request`/`body` implicit any as a consequence). stale.py OK. Not run: real release build (needs cargo), land check.
+- Queue: `L11c /Users/ueli/semio-wave-sp/1201/L11/c H479b,H467c`.
+
+## (a) H459 lanes/reservations: skipped
+H478 (queued after H461) already wires `decideLaneAdmissionV1` and `reservedLedgerV1` into the gate. Its open item `endPhaseV1` at phase ends is subsumed: `reservedLedgerV1` already ends every earlier phase of a tree by rank, and tools/run releases explicit grants when the body ends. Remaining real gap (native-build link admission is not lane-aware, no `step` field on Request) lives in the H445/H478 files that are still unlanded; staging over them now would conflict. Next after H478 lands: add `step` to the Request schema and pass it from `withCompilerCapacityConsumptionV1`.
+
+## (b) H464 graph seal: skipped
+H464c (queued) plus H476b (queued after H464c) already seal foreign reads at the graph loader. The "whole-graph publication per revision" saga (H102/H103 design) is not a lean wiring step and depends on the unlanded H445/H458 stack.

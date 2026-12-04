@@ -15,5 +15,4 @@ impl protocol::OpBinary for SemioGraphMutation {
     }
 }
 
-dsl::original_pack_value_operation_receiving!(SemioGraphMutation, tagged_key = COMPONENT_PROTOCOL_SEMIO);
-dsl::artifact_persisted_binary_operation!(SemioGraphMutation);
+dsl::artifact_persisted_tagged_key_value_operation!(SemioGraphMutation, COMPONENT_PROTOCOL_SEMIO);

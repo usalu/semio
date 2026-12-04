@@ -1,10 +1,60 @@
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{resolve,join}from"node:path";
-import{captureNxAuthorizerSourcesV1,membershipChangeV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+import{captureNxAuthorizerSourcesV1,membershipChangeV1,nxAuthorizerCapturedByteLengthV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{concurrentEditV1,retryOnConcurrentEditV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{buildSourceClosureTextV1,type BuildSourceClosureV1}from"../🟦️.ts";
 import{requireIssuedScriptInvocationV1,requireIssuedResourceControlInvocationV1,advanceScriptInvocation,type ScriptInvocation}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{profileMarkV1,profilePhaseV1,profileProgressV1}from"../../../⏱️profile/🟨️.mjs";
+export type SourceInventoryV1 = Omit<BuildSourceClosureV1,"files"> & Readonly<{files: readonly Omit<BuildSourceClosureV1["files"][number],"base64">[]}>;
+
+type SourceCaptureV1 = Readonly<{inventory: SourceInventoryV1;captured:Awaited<ReturnType<typeof captureNxAuthorizerSourcesV1>>}>;
+
+async function capture(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<SourceCaptureV1>{
+ requireIssuedScriptInvocationV1(original);
+ requireIssuedResourceControlInvocationV1(control,original);
+ checkResourceLeaseControl(control);
+ await advanceScriptInvocation(original,"build:source-admission","running");
+ const root=resolve(workspace),memoModule=environment===undefined?undefined:await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts");
+ const memo=memoModule?.readNxAuthorizerMemoSwitchV1(environment)?{file:memoModule.nxAuthorizerMemoFileV1(memoModule.nxAuthorizerMemoBaseV1(environment),root,entry,true),served:(served:"memo"|"capture")=>profileMarkV1("source.served",served)}:undefined;
+ requireIssuedResourceControlInvocationV1(control,original);
+ const captured=await profilePhaseV1("source.capture",()=>retryOnConcurrentEditV1("build",async()=>{
+  try { return await captureNxAuthorizerSourcesV1(root,entry,control.signal,{installed:true,report:profileProgressV1,...(memo?{memo}:{})}); }
+  catch(error){control.signal.throwIfAborted();if(!membershipChangeV1(error))throw error;throw concurrentEditV1("vanished",(error as {path?:string}).path??entry,String((error as Error)?.message??error));}
+ },{signal:control.signal,...(environment?{environment}:{})}));
+ requireIssuedResourceControlInvocationV1(control,original);
+ checkResourceLeaseControl(control);
+ const imports=profilePhaseV1("source.inventory.imports",()=>nxAuthorizerCapturedImportsV1(root,captured));
+ const policy=schema.definitions.Policy.const,files:SourceInventoryV1["files"][number][]=[];
+ let total=0;
+ for(const row of captured.manifest.sources){
+  requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);
+  const length=nxAuthorizerCapturedByteLengthV1(captured,row.path);
+  if(length===undefined||join(root,row.path).length>256||length>policy.maximumFileBytes)throw Error("Bounded admitted compiler image required");
+  total+=length;
+  if(total>policy.maximumSourceBytes||files.length>=policy.maximumFiles)throw Error("Bounded admitted compiler closure required");
+  files.push(Object.freeze({...row,imports:Object.freeze({...imports.get(row.path)!})}));
+  if(files.length%policy.progressFiles===0)await advanceScriptInvocation(original,"build:source-admission","running");
+ }
+ return {inventory:Object.freeze({version:1,root,entry,files:Object.freeze(files)}),captured};
+}
+
+/** 🗂️ Retains the exact admitted inventory and import facts without attaching encoded source bodies. */
+export async function captureCompilerBuildSourceInventoryV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<SourceInventoryV1>{
+ return (await capture(workspace,entry,original,control,environment)).inventory;
+}
+
 /** 🏗️ Admits actual compiler imports and schema-owned resources without interpreting dormant command DATA as code. */
-export async function captureCompilerBuildSourceClosureV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<BuildSourceClosureV1>{requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);await advanceScriptInvocation(original,"build:source-admission","running");requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);const root=resolve(workspace),memoModule=environment===undefined?undefined:await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧊️memo/🟦️.ts"),memo=memoModule?.readNxAuthorizerMemoSwitchV1(environment)?{file:memoModule.nxAuthorizerMemoFileV1(memoModule.nxAuthorizerMemoBaseV1(environment),root,entry,true),served:(served:"memo"|"capture")=>profileMarkV1("source.served",served)}:undefined,captured=await profilePhaseV1("source.capture",()=>retryOnConcurrentEditV1("build",async()=>{try{return await captureNxAuthorizerSourcesV1(root,entry,control.signal,{installed:true,report:profileProgressV1,...(memo?{memo}:{})});}catch(error){control.signal.throwIfAborted();if(!membershipChangeV1(error))throw error;throw concurrentEditV1("vanished",(error as{path?:string}).path??entry,String((error as Error)?.message??error));}},{signal:control.signal,...(environment?{environment}:{})}));requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);const bytes=nxAuthorizerCapturedBytesV1(captured),imports=nxAuthorizerCapturedImportsV1(root,captured),policy=schema.definitions.Policy.const,files:BuildSourceClosureV1["files"][number][]=[];let total=0;for(const row of captured.manifest.sources){requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);const value=bytes.get(row.path);if(!value||join(root,row.path).length>256||value.byteLength>policy.maximumFileBytes)throw Error("Bounded admitted compiler image required");total+=value.byteLength;if(total>policy.maximumSourceBytes||files.length>=policy.maximumFiles)throw Error("Bounded admitted compiler closure required");files.push(Object.freeze({...row,base64:Buffer.from(value).toString("base64"),imports:Object.freeze({...imports.get(row.path)!})}));if(files.length%policy.progressFiles===0)await advanceScriptInvocation(original,"build:source-admission","running");}const snapshot=Object.freeze({version:1 as const,root,entry,files:Object.freeze(files)});if(Buffer.byteLength(buildSourceClosureTextV1(snapshot).text)>policy.maximumSnapshotBytes)throw Error("Bounded admitted compiler snapshot required");requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);return snapshot;}
+export async function captureCompilerBuildSourceClosureV1(workspace:string,entry:string,original:ScriptInvocation,control:ResourceLeaseControl,environment?:Readonly<Record<string,string|undefined>>):Promise<BuildSourceClosureV1>{
+ const {inventory,captured}=await capture(workspace,entry,original,control,environment),bytes=nxAuthorizerCapturedBytesV1(captured);
+ const files=inventory.files.map(({path,sha256,imports})=>{
+  requireIssuedResourceControlInvocationV1(control,original);
+  checkResourceLeaseControl(control);
+  const value=bytes.get(path)!;
+  return Object.freeze({path,sha256,base64:Buffer.from(value.buffer,value.byteOffset,value.byteLength).toString("base64"),imports});
+ });
+ const snapshot=Object.freeze({...inventory,files:Object.freeze(files)});
+ if(Buffer.byteLength(buildSourceClosureTextV1(snapshot).text)>schema.definitions.Policy.const.maximumSnapshotBytes)throw Error("Bounded admitted compiler snapshot required");
+ requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);
+ return snapshot;
+}

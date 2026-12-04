@@ -1,0 +1,25 @@
+# Joint Remedy Probe Selection
+
+The observed timeout was searching for the interaction label in a windowed Checks list. The captured screenshot shows the first group is Beam B1 and the visible Outliner already contains anc-1; the 1,000-character body capture ends before the Checks content. This does not establish that the check is absent. The ba102 retained source and current reviewed files match for the Outliner, Checks rendering and anchor evaluation. That source declares the title `Tension–shear interaction` and ID `en1992-4.interaction.anc-1`; its native fixture test finds the check failing with applicable joint remedies. The Checks list defaults to grouping by entity and worst-first and is virtualized. The old probe tried 55 fixed 100 ms scrolls without waiting for virtual page settlement.
+
+The revised ticket probe opens the visible anc-1 Outliner row and its explicit Select child, which selects the entity’s highest-utilization check, then opens Inspection and verifies the exact ID and title before applying any remedy. This is a source-supported candidate, not a confirmed browser outcome: the probe fails if the selected governing check is not the target. It retains the real Apply and Undo assertions and verifies nonempty drawn geometry with changed revision after each action. The existing guarded workflow still verifies the selected source cohort before starting its probes. Failure output now includes scoped Outliner, Checks and Inspection text beyond the clipped body prefix.
+
+Node syntax check and the independent SQLite-backed failure-evidence test passed. The browser has not been started for this change; the click target, exact selected ID, scene revision updates and release receipt still require the coordinated replay.
+
+## Visible anchor selection replay
+
+The identity replay expanded anc-1 and showed the visible text Select in the Outliner; the authored node-key selector was absent from the rendered DOM. Both route and pane checks passed, with empty fault and request arrays. The probe now selects the unique visible exact Select text scoped to the Outliner, then retains the exact Inspection check ID assertion and release attestation. Failure evidence records the current stage, action values, and geometry snapshots. The node syntax check passed and the independent evidence test passed (one test, five assertions). No browser was started; the revised selection and subsequent Apply, Undo, and geometry assertions still require coordinated replay.
+
+## Inspection navigation and selected-check dispatch
+
+The visible-action replay reached anchor selection but reported `input #3 setSelectedCheckIndex refused: dispatch-failed (user window=norm-en1992-outliner) — plugin.internal`; the Checks scope still showed Beam B1. This is a guest fault, and the final empty-fault assertion remains required. The body shows Inspection in the host navbar outside the plugin shell. The probe now requires exactly one visible global Inspection text control, with a 20-second bound, and finds the exact check ID as visible rendered text. Inspection rows use visible labels and their parent elements instead of unverified authored field IDs. Failure output includes bounded visible control HTML and parent markup for relevant labels to establish the actual rendered structure. Syntax check and evidence test pass (one test, five assertions); no browser was started. The label parent assumptions and full failure-to-Apply-to-Undo flow remain unverified until replay.
+
+## Rendered Inspection row values
+
+The Structural release 7474e93ae456 replay applied Outliner selection and displayed `en1992-4.interaction.anc-1`. Captured markup shows Status and Utilization as `role=treeitem` rows containing both label and description; the immediate label parent contains only the label. The probe now finds the nearest treeitem ancestor for each exact label. The captured Inspection contains three matching combined anchor remedies, so the existing first-match Apply selector is supported by the replay; Apply and Undo remain to be exercised. Node syntax and the evidence test passed (one test, five assertions). No browser was started.
+
+## Verified corrected release
+
+The joint-only replay passed on the same receipt. Apply reduced utilization from 1,468% to 97% (Status ? Unverified basis), Undo restored 1,468%, and all three geometry revisions (2, 3 and 4) drew positive vertices. The authenticated EN 1992 and EN 1994 route and pane proof plus this joint result passed the scoped gate. The full five-component acceptance coordinator has started the three-component lean release on the same checkout.
+
+The 97% result displayed **Unverified basis**. The fixture's anchor interaction cites national parameter `ndp.en1992.fa-03.1`, whose registry edition is pending. The check builder preserves the initial Fail and maps a later Pass or Warning with an unverified basis to that status. The replay verifies Apply, Undo, utilization and rendering for the fixture. The cited parameter remains unverified.

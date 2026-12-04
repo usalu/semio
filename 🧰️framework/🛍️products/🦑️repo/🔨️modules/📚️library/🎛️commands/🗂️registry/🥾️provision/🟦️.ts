@@ -5,6 +5,7 @@ import { isRepoErrorV1 } from "../../../../../../../🔨️modules/🏃️proces
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { pythonEnvironmentMissingV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import { resolveBuildHelpLanguageV1 } from "../../../🏗️build/⚙️operations/📖️help/🟦️.ts";
+import { currentDependencyStampV1, dependencyStampBypassedV1, dependencyStampMessageV1, readDependencyStampV1, sealDependencyStampV1 } from "./🧷️stamp/🟦️.ts";
 import { rootCommandRequirementV1, type RootCommandGateV1, type RootCommandRegistryV1, type RootCommandV1 } from "../🟦️.ts";
 
 /** 🔌️ The effects of provisioning, replaceable by a law that must not install anything. */
@@ -13,6 +14,7 @@ export type DependencyProvisionPortsV1 = Readonly<{
   run(command: string, args: readonly string[], cwd: string, label: string, environment: Readonly<Record<string, string | undefined>>, signal: AbortSignal): Promise<void>;
   write(line: string): void;
   now(): number;
+  stamp?: Readonly<{ key(root: string): Readonly<{ key: string; source: string }> | undefined; sealed(root: string): string | undefined | Promise<string | undefined>; seal(root: string, key: string): void | Promise<void> }>;
 }>;
 
 /** 🏃️ Runs the owner of provisioning as an owned child: its output is prefixed and goes to stderr like every line of the gate, because stdout belongs to the command that follows (an MCP server speaks JSON-RPC on it); its progress repeats every 10 s, and cancellation ends its process tree. */
@@ -21,6 +23,7 @@ export const dependencyProvisionPortsV1: DependencyProvisionPortsV1 = {
   run: (command, args, cwd, label, environment, signal) => runOwnedCommand(command, [...args], cwd, label, 0, { env: environment, signal, outputStyle: "stream", stdout: "stderr" }),
   write: (line) => console.error(line),
   now: () => Date.now(),
+  stamp: { key: currentDependencyStampV1, sealed: readDependencyStampV1, seal: sealDependencyStampV1 },
 };
 
 const ENVELOPE_VARIABLES: readonly string[] = [SCRIPT_PROCESS_INVOCATION_ENV, "SEMIO_SCRIPT_POLICY", "SEMIO_SCRIPT_CAPABILITIES"];
@@ -52,6 +55,9 @@ export function ensureRootDependenciesV1(root: string, registry: RootCommandRegi
 async function provisionRootDependenciesV1(root: string, registry: RootCommandRegistryV1, commandId: string, signal: AbortSignal, environment: Readonly<Record<string, string | undefined>> = process.env, ports: DependencyProvisionPortsV1 = dependencyProvisionPortsV1, osLanguages?: () => readonly string[]): Promise<void> {
   const owner = registry.commands.find((command) => command.id === "repo")!;
   const say = (name: string, values: Readonly<Record<string, string>>): string => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), registry.labels[name]![resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages)]!);
+  const language = resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages), before = ports.stamp?.key(root);
+  if (before !== undefined && !dependencyStampBypassedV1(environment) && await ports.stamp?.sealed(root) === before.key) { signal.throwIfAborted(); ports.write(dependencyStampMessageV1(language, commandId)); return; }
+  signal.throwIfAborted();
   ports.write(say("provisioning", { command: commandId }));
   const started = ports.now();
   try {
@@ -64,6 +70,8 @@ async function provisionRootDependenciesV1(root: string, registry: RootCommandRe
     throw new Error(say("provisionFailed", { command: commandId, reason: error instanceof Error ? error.message : String(error) }), { cause: error });
   }
   ports.write(say("provisioned", { command: commandId, seconds: ((ports.now() - started) / 1000).toFixed(1) }));
+  const after = before === undefined ? undefined : ports.stamp?.key(root);
+  if (before !== undefined && after !== undefined && after.source === before.source) try { await ports.stamp?.seal(root, after.key); } catch { signal.throwIfAborted(); }
 }
 
 /** 🥾️ Builds the gate that runs `repo dependencies ensure` before the module of a route that requires dependencies is loaded; a `staged` route with installed dependencies loads at once because it ensures them during its own staging. */

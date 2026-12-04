@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "label": "edit-health typescript",
+      "megabytes": 4096,
+      "granted": true,
+      "inherit": true
+    },
+    {
+      "label": "edit-health rust",
+      "megabytes": null,
+      "granted": true,
+      "inherit": false
+    },
+    {
+      "label": "edit-health typescript",
+      "megabytes": 4096,
+      "granted": false,
+      "inherit": true
+    }
+  ]
+}

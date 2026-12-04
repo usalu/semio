@@ -1,5 +1,5 @@
 //! 🫴️ Ordinal operations retain generic parsing and owned typed binding across original native turns.
-pub use semio_framework_dsl_record::BorrowedDslVariants;
+pub use semio_framework_dsl_record::{BorrowedDslVariants, BorrowedRecordSpec};
 use semio_framework_dsl_record::{FieldValue,receiving::{DslOwnedReceivingVariants,OwnedFieldReceiving,OwnedSlot,owned::OwnedAdvanceSelection}};
 pub use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedWorkOutcome,ValueError};
 pub use semio_framework_value_native_owned::OriginalReceivingPrimary;
@@ -24,10 +24,9 @@ macro_rules! original_tagged_operation_receiving{
   type DomainFailure=$crate::original_receiving::ValueError;
   type Receiving=$crate::original_receiving::OriginalOperationReceiving<Self>;
   fn admit_receiving(source:&[u8],range:(usize,usize),grant:$crate::original_receiving::RetainedCloneGrant)->$crate::original_receiving::RetainedWorkOutcome<Option<(Self::Receiving,$crate::original_receiving::RetainedCloneProgress)>>{
-   const TAGS:[u64;<$operation as $crate::original_receiving::BorrowedDslVariants>::VARIANTS.len()]={
-    let variants=<$operation as $crate::original_receiving::BorrowedDslVariants>::VARIANTS;let mut tags=[0;<$operation as $crate::original_receiving::BorrowedDslVariants>::VARIANTS.len()];let mut index=0;
-    while index<variants.len(){tags[index]=$crate::protocol_record::tag($protocol,variants[index].0);let mut previous=0;while previous<index{assert!(tags[previous]!=tags[index],"authored operation tags must be unique");previous+=1;}index+=1;}tags
-   };
+   const VARIANTS: &[(&str, fn() -> $crate::original_receiving::BorrowedRecordSpec)] =
+       <$operation as $crate::original_receiving::BorrowedDslVariants>::VARIANTS;
+   const TAGS: [u64; VARIANTS.len()] = $crate::protocol_record::variant_tags($protocol, VARIANTS);
    $crate::original_receiving::OriginalOperationReceiving::admit_tagged(source,range,&TAGS,grant)
   }
  }};

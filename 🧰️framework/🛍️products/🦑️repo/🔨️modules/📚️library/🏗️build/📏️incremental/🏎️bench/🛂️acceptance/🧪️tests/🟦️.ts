@@ -356,9 +356,8 @@ test("the command line options are closed and shared with the catalogue; scenari
 });
 
 test("official runs go through the door with the neutral run command, a clean child environment and only the declared build variables",()=>{
- expect(existsSync(join(root,policy.door))).toBe(true);
- const line=acceptanceCommandLineV1("/checkout","/bun","@a/b:build");
- expect(line).toEqual({command:"/bun",args:[join("/checkout",policy.door),"repo","--tool=bazel","run","@a/b:build"]});
+ const line=acceptanceCommandLineV1("/checkout","@a/b:build",{SEMIO_REPO_BINARY:"chosen-repo"});
+ expect(line).toEqual({command:"chosen-repo",args:["--tool=bazel","run","@a/b:build"],env:{SEMIO_REPO_BINARY:"chosen-repo",SEMIO_WORKSPACE_ROOT:"/checkout",REPO_ROOT:"/checkout"}});
  const env=acceptanceEnvironmentV1({PATH:"/bin",HOME:"/h",SEMIO_BUILD_GENERATION_PIN:"7",SEMIO_BUILD_MODE:"prototype",NX_DAEMON:"1",SEMIO_LANGUAGE:"de",SEMIO_REMOTE_CACHE_ENDPOINT:"https://cache",SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384",SEMIO_BUILD_BUDGET_MS:"9000000",SEMIO_SCRIPT_STALL_MS:"5"},"en");
  expect(env.PATH).toBe("/bin");expect(env.SEMIO_LANGUAGE).toBe("en");expect(env.SEMIO_REMOTE_CACHE_ENDPOINT).toBe("https://cache");expect(env.SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES).toBe("16384");expect(env.SEMIO_BUILD_BUDGET_MS).toBe("9000000");
  for(const dropped of ["SEMIO_BUILD_GENERATION_PIN","SEMIO_BUILD_MODE","NX_DAEMON","SEMIO_SCRIPT_STALL_MS"])expect(env[dropped],dropped).toBeUndefined();

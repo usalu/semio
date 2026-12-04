@@ -47,9 +47,12 @@ test("every row is read like the independent Python implementation and holds its
  }
 });
 
-test("Law: the table names real catalogue commands and subcommands, only operations of the policy, and no command twice",()=>{
+test("Law: the table names real catalogue commands and subcommands, only operations of the policy, and disjoint command routes",()=>{
  const operations=new Map(catalog.operations.map(row=>[row.name,row] as const)),names=new Set(BUILD_HOST_CAPACITY_POLICY_V1.operations.map(row=>row.name)),light=new Set(doorPolicy.light.map(row=>row.operation));
- expect(new Set(rows.rows.map(row=>row.command)).size,"one row per command").toBe(rows.rows.length);
+ for(const [index,row] of rows.rows.entries()){
+  const overlapping=rows.rows.slice(index+1).some(other=>other.command===row.command&&(row.subcommands===undefined||other.subcommands===undefined||row.subcommands.some(name=>other.subcommands!.includes(name))));
+  expect(overlapping,`one admission per route of ${row.command}`).toBe(false);
+ }
  for(const row of rows.rows){
   expect(names.has(row.operation),`${row.command} reserves the estimate of a policy operation`).toBe(true);
   if(row.command!=="preflight"){

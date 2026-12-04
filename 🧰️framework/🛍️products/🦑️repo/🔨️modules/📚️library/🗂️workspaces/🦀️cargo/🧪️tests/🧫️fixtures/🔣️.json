@@ -49,6 +49,7 @@
     },
     {
       "id": "duplicate",
+      "diagnostic": "Duplicate Cargo workspace members[1]: packages/* (first at index 0)",
       "value": {
         "schemaVersion": 1,
         "members": [
@@ -56,6 +57,15 @@
           "packages/*"
         ],
         "exclude": []
+      }
+    },
+    {
+      "id": "duplicate-exclusion",
+      "diagnostic": "Duplicate Cargo workspace exclude[2]: cache/* (first at index 0)",
+      "value": {
+        "schemaVersion": 1,
+        "members": ["packages/*"],
+        "exclude": ["cache/*", "generated/*", "cache/*"]
       }
     },
     {

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "active pause on stopped member",
+    "resumedAt": null,
+    "subjectMatches": true,
+    "wardenMatches": true,
+    "stopped": true,
+    "expected": true,
+    "authority": true,
+    "privateFile": true
+  },
+  {
+    "name": "active receipt before process stops",
+    "resumedAt": null,
+    "subjectMatches": true,
+    "wardenMatches": true,
+    "stopped": false,
+    "expected": false,
+    "authority": true,
+    "privateFile": true
+  },
+  {
+    "name": "active receipt with stale warden",
+    "resumedAt": null,
+    "subjectMatches": true,
+    "wardenMatches": false,
+    "stopped": true,
+    "expected": false,
+    "authority": true,
+    "privateFile": true
+  },
+  {
+    "name": "active receipt with reused member PID",
+    "resumedAt": null,
+    "subjectMatches": false,
+    "wardenMatches": true,
+    "stopped": true,
+    "expected": false,
+    "authority": true,
+    "privateFile": true
+  },
+  {
+    "name": "completed pause on running member",
+    "resumedAt": 1100,
+    "subjectMatches": true,
+    "wardenMatches": false,
+    "stopped": false,
+    "expected": true,
+    "authority": false,
+    "privateFile": true
+  },
+  {
+    "name": "future completed pause",
+    "resumedAt": 1300,
+    "subjectMatches": true,
+    "wardenMatches": true,
+    "stopped": true,
+    "expected": false,
+    "authority": false,
+    "privateFile": true
+  },
+  {
+    "name": "active pause without the Warden authority lock",
+    "resumedAt": null,
+    "subjectMatches": true,
+    "wardenMatches": true,
+    "stopped": true,
+    "expected": false,
+    "authority": false,
+    "privateFile": true
+  },
+  {
+    "name": "publicly readable receipt",
+    "resumedAt": null,
+    "subjectMatches": true,
+    "wardenMatches": true,
+    "stopped": true,
+    "expected": false,
+    "authority": true,
+    "privateFile": false
+  }
+]

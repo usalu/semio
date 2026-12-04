@@ -17,5 +17,14 @@
     "copiedItems": 2,
     "copiedBytes": 3
   },
-  "wrappingAllocations": 0
+  "wrappingAllocations": 0,
+  "retirementLayout": {
+    "examplePayloadBytes": [
+      72,
+      80,
+      88,
+      96
+    ],
+    "maximumPayloadBytes": 96
+  }
 }

@@ -12,7 +12,7 @@ import { faultNotice } from "../../../../../../../../🔨️modules/🎠️kerne
 const operation = { grant: fixture.stock.grant, fuel: fixture.stock.fuel, maximumElapsedUs: 3_600_000_000n };
 const packs = new URL("../../../../../../../../🔨️modules/🎁️packs/🟦️.ts", import.meta.url).href;
 
-async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context) {
+async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit") {
   const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
   const { pluginComponentBridgeSource } = await import("../../🌉️component-bridge-source/🟦️.ts");
   const { hostShimSource } = await import("../../🪢️host-shim-source/🟦️.ts");
@@ -31,6 +31,7 @@ async function host(operations: number, command: typeof fixture.run.command, con
     const none = { copiedItems: 0, copiedBytes: 0, retainedCapacityBytes: 0, releasedBytes: 0 };
     const command = ${JSON.stringify(command)};
     const contextClose = ${JSON.stringify(contextClose)};
+    let pollFailure = ${JSON.stringify(pollFailure)};
     let closeStep = 0;
     const number = (value) => packUIntSafeOrNull(value);
     let staged, left, fuel, epoch = 0n, source, tenure, input, document = 0, successions = 0;
@@ -71,6 +72,11 @@ async function host(operations: number, command: typeof fixture.run.command, con
         if (input?.operation !== "poll") throw new Error("guest.input");
         input = undefined; document += 1;
         const { work, ...spent } = command, { refusal: _, ...receipt } = spend(budget, spent, work);
+        if (pollFailure !== undefined) {
+          const failure = pollFailure === "semantic" ? { tag: "semantic" } : { tag: "authority", val: "work-limit" };
+          pollFailure = undefined;
+          throw Object.assign(new Error("guest poll refused"), { payload: { ...receipt, failure } });
+        }
         return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
       },
       closeActorContext: async () => {
@@ -102,18 +108,58 @@ async function host(operations: number, command: typeof fixture.run.command, con
   const clocks = "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js";
   const source = shardWorkerSource().replace(JSON.stringify(clocks), JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks", import.meta.dir)).href));
   const worker = new Worker("const { parentPort } = require('node:worker_threads'); const self = { location: { href: 'https://succession-test.invalid/worker.js' }, postMessage: value => parentPort.postMessage(value), addEventListener: (kind, callback) => { if (kind === 'message') parentPort.on('message', data => callback({ data })); } }; WebAssembly.Suspending = function(){}; WebAssembly.promising = function(){};\n" + source, { eval: true });
+  const failedResults: Array<{ readonly terminalActor?: { readonly actorId: string; readonly activationGeneration: bigint } }> = [];
+  worker.on("message", (message) => { if (message.kind === "result" && message.ok === false) failedResults.push(message); });
   const stock = new KernelOriginalBootstrapStock({ version: 1, operation, stock: { grant: { maximumItems: operation.grant.maximumItems * operations, maximumCopyBytes: operation.grant.maximumCopyBytes * operations, maximumCapacityBytes: operation.grant.maximumCapacityBytes * operations, maximumReleaseBytes: operation.grant.maximumReleaseBytes * operations, maximumDepth: operation.grant.maximumDepth }, fuel: operation.fuel * operations, maximumElapsedUs: operation.maximumElapsedUs } });
   const owner = new RootOriginalBootstrapOwner(stock), shards: any[] = [];
   const state: any = { shards, pending: new Map(), originalClosures: new Map(), originalReturns: new Map(), actorActivations: new Map(), actorsPastFirstTurn: new Set(), actorShard: new Map(), originalWorkStock: owner, now: () => performance.now(), heartbeatSabView: null, requestSeq: 0, onActorTrap: () => {}, createWorker: () => { const port: any = { postMessage: (message: unknown) => worker.postMessage(message) }; worker.on("message", (data) => port.onmessage({ data })); worker.on("error", (error) => port.onerror(error)); return port; } };
-  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation: () => undefined }, routing: { recycleIdle() {} }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
+  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation(slot: unknown, actorId: string, generation: bigint) { const actor = state.actorActivations.get(actorId); return actor?.available && actor.slot === slot && actor.generation === generation ? actor : undefined; } }, routing: { recycleIdle() {} }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
   shards.push(transport.spawnShard(0));
   const originalAdmission = await owner.admit();
   state.actorActivations.set("a", { originalAdmission, slot: shards[0], actorId: "a", generation: 1n, available: true });
-  const send = (message: Record<string, unknown>): Promise<any> => { const requestId = transport.nextRequestId(); return transport.send(shards[0], { requestId, actorId: "a", ...message } as never, requestId); };
-  await send({ kind: "activate", activationGeneration: 1n, moduleUrl: pathToFileURL(join(directory, "🌉️bridge.js")).href, assets: [], originalAdmission });
-  return { stock, state, originalAdmission, send, turn: () => send({ kind: "turn", activationGeneration: 1n, events: [], budget: { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 } }), start: (job: bigint) => send({ kind: "startJob", job, jobKind: "kind", input: new Uint8Array([1]) }), step: (job: bigint) => send({ kind: "stepJob", job, budget: { deadlineMs: 1000 } }), cancel: (job: bigint) => send({ kind: "cancelJob", job }), retire: async () => { state.originalClosures.set(originalAdmission.operation, state.actorActivations.get("a")); state.actorActivations.delete("a"); shards[0].worker.postMessage({ kind: "dispose", actorId: "a", activationGeneration: 1n }); for (let wait = 0; wait < 500 && stock.liveSources > 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 10)); }, close: async () => { await worker.terminate(); rmSync(directory, { recursive: true, force: true }); } };
+  const close = async () => { await worker.terminate(); rmSync(directory, { recursive: true, force: true }); };
+  const send = async (message: Record<string, unknown>): Promise<any> => {
+    const requestId = transport.nextRequestId();
+    const response = transport.send(shards[0], { requestId, actorId: "a", ...message } as never, requestId);
+    if (!pollFailure) return response;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        response,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`fixture ${String(message.kind)} received no reply for ${pollFailure}`)), 15_000);
+        }),
+      ]);
+    } finally { clearTimeout(timer); }
+  };
+  try { await send({ kind: "activate", activationGeneration: 1n, moduleUrl: pathToFileURL(join(directory, "🌉️bridge.js")).href, assets: [], originalAdmission }); }
+  catch (error) { await close(); throw error; }
+  return { stock, state, originalAdmission, failedResults, send, transport, turn: () => send({ kind: "turn", activationGeneration: 1n, events: [], budget: { maxEffects: 1, maxPatchBytes: 1, maxFrames: 1 } }), start: (job: bigint) => send({ kind: "startJob", job, jobKind: "kind", input: new Uint8Array([1]) }), step: (job: bigint) => send({ kind: "stepJob", job, budget: { deadlineMs: 1000 } }), cancel: (job: bigint) => send({ kind: "cancelJob", job }), retire: async () => { state.originalClosures.set(originalAdmission.operation, state.actorActivations.get("a")); state.actorActivations.delete("a"); shards[0].worker.postMessage({ kind: "dispose", actorId: "a", activationGeneration: 1n }); for (let wait = 0; wait < 500 && stock.liveSources > 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 10)); }, close };
 }
 const heavy = { ...fixture.run.command, copiedBytes: 1 << 18, retainedCapacityBytes: 1 << 17 };
+
+test("the worker identifies an accounted terminal Poll and retains its exact source until host retirement", async () => {
+  for (const kind of ["semantic", "work-limit"] as const) {
+    const actor = await host(2, fixture.run.command, undefined, kind);
+    try {
+      const error = await actor.turn().then(() => undefined, (failure: Error) => failure);
+      expect(error?.message).toContain(kind);
+      expect(actor.failedResults).toHaveLength(1);
+      const terminal = kind === "semantic" ? { actorId: "a", activationGeneration: 1n } : undefined;
+      expect(actor.failedResults[0]?.terminalActor).toEqual(terminal);
+      const activation = actor.state.actorActivations.get("a");
+      expect(actor.transport.takeTerminalActorFailure(Object.assign(new Error(kind), { terminalActor: terminal }), activation)).toBe(false);
+      expect(actor.transport.takeTerminalActorFailure(error, { ...activation })).toBe(false);
+      expect(actor.transport.takeTerminalActorFailure(error, activation)).toBe(kind === "semantic");
+      expect(actor.transport.takeTerminalActorFailure(error, activation)).toBe(false);
+      expect(actor.stock.liveSources).toBe(1);
+      expect(actor.state.originalClosures.size).toBe(0);
+      await actor.retire();
+      expect(actor.stock.liveSources).toBe(0);
+      expect(actor.state.originalClosures.size).toBe(0);
+    } finally { await actor.close(); }
+  }
+}, 60_000);
 
 test("one generated actor runs past several stocks and keeps every turn and every job", async () => {
   const actor = await host(fixture.run.stocks, heavy);

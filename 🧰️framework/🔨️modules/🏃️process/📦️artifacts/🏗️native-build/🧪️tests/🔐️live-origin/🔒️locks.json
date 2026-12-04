@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "workspace": "hub",
+  "authority": [
+    { "id": "actual-workspace", "actual": "hub", "planned": "hub", "outcome": "accept" },
+    { "id": "forged-plan-root", "actual": "hub", "planned": ".", "outcome": "reject" },
+    { "id": "workspace-membership-drift", "actual": ".", "planned": "hub", "outcome": "reject" }
+  ],
+  "selections": [
+    { "id": "root-workspace", "workspace": ".", "manifest": "Cargo.toml", "pinned": false },
+    { "id": "nested-workspace", "workspace": "hub", "manifest": "hub/Cargo.toml", "pinned": false },
+    { "id": "nested-member", "workspace": "hub", "manifest": "hub/member/Cargo.toml", "pinned": false },
+    { "id": "owned-resolver-lock", "workspace": "hub", "manifest": "hub/member/Cargo.toml", "pinned": true }
+  ],
+  "cases": [
+    { "id": "unrelated-root-lock", "path": "Cargo.lock", "mutation": "change", "outcome": "accept" },
+    { "id": "selected-lock-change", "path": "hub/Cargo.lock", "mutation": "change", "outcome": "reject" },
+    { "id": "selected-lock-removal", "path": "hub/Cargo.lock", "mutation": "remove", "outcome": "reject" }
+  ]
+}

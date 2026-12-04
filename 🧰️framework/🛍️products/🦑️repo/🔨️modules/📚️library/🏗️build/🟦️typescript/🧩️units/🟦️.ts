@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {spawn} from "node:child_process";
 import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,writeFileSync,statSync} from "node:fs";
-import {dirname,join,relative,sep} from "node:path";
+import {dirname,extname,join,relative,sep} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 import {stronglyConnectedV1 as sharedStronglyConnectedV1} from "../../🧩️units/🕸️graph/🟦️.ts";
@@ -12,7 +12,7 @@ export type TypeScriptUnitsDocumentV1 = {
   readonly seeds: {readonly markers: readonly string[]; readonly manifests: boolean; readonly roots: readonly string[]; readonly isolate: readonly string[]; readonly ambient: readonly string[]};
   readonly cycles: {readonly collapseFiles: number; readonly refineRounds: number};
   readonly coarsen: {readonly minimumFiles: number};
-  readonly compiler: {readonly forced: Readonly<Record<string, boolean>>; readonly declarationCodes: readonly (readonly [number, number])[]; readonly extraTypes: readonly string[]};
+  readonly compiler: {readonly declarationSuffixes: Readonly<Record<string, string>>; readonly forced: Readonly<Record<string, boolean>>; readonly declarationCodes: readonly (readonly [number, number])[]; readonly extraTypes: readonly string[]};
   readonly messages: {readonly languages: readonly string[]; readonly texts: Readonly<Record<"planning" | "checking" | "hit" | "ran" | "failed" | "done" | "cancelled", Readonly<Record<string, string>>>>};
 };
 /** 📦️ One check unit: its files, the JSON files it reads from anywhere, the units whose declarations it consumes and whether nobody consumes it (a leaf is only checked: no declarations are emitted, so an unnameable inferred type in a test or script is not a finding). */
@@ -202,6 +202,7 @@ export type TypeScriptUnitsHostV1 = {
 export type TypeScriptUnitsProgressV1 = {readonly unit: string; readonly status: "hit" | "ran" | "failed"; readonly done: number; readonly total: number; readonly milliseconds: number; readonly errors: number};
 export type TypeScriptUnitsResultV1 = {readonly errors: number; readonly boundary: number; readonly units: readonly {readonly id: string; readonly key: string; readonly status: "hit" | "ran" | "failed"; readonly errors: number; readonly boundary: number; readonly milliseconds: number}[]; readonly diagnostics: string};
 
+const declarationInput = (path: string): boolean => /\.d\.(?:ts|mts|cts)$/u.test(path);
 const unitFileName = (id: string): string => sha(id).slice(0, 24);
 const atomicWrite = (path: string, text: string): void => {mkdirSync(dirname(path), {recursive: true}); const temporary = `${path}.${process.pid}.${Date.now()}.tmp`; writeFileSync(temporary, text); renameSync(temporary, path);};
 const treeDigest = (root: string): string => {
@@ -242,7 +243,10 @@ export async function checkTypeScriptUnitsV1(plan: TypeScriptUnitPlanV1, documen
         if (options.signal.aborted) throw Error(document.messages.texts.cancelled[Object.keys(document.messages.texts.cancelled)[0]!]);
         const started = performance.now(), configPath = join(host.state, "sessions", host.session, "configs", unitFileName(unit.id) + ".json"), out = join(host.state, "sessions", host.session, "out", unitFileName(unit.id));
         atomicWrite(configPath, JSON.stringify(typeScriptUnitConfigV1(host, document, unit, plan.ambient, references)));
-        const expected = unit.leaf ? [] : unit.files.filter(file => !file.endsWith(".d.ts") && /\.(ts|tsx|mts|cts)$/.test(file)).map(file => file.replace(/\.(ts|tsx)$/, ".d.ts").replace(/\.mts$/, ".d.mts").replace(/\.cts$/, ".d.cts"));
+        const expected = unit.leaf ? [] : unit.files.filter(file => !declarationInput(file)).flatMap(file => {
+          const extension=extname(file),suffix=document.compiler.declarationSuffixes[extension];
+          return suffix===undefined?[]:[file.slice(0,-extension.length)+suffix];
+        });
         const incomplete = (): boolean => expected.some(file => !existsSync(join(out, file)));
         let result = await host.tsc(configPath, options.signal);
         if (!options.signal.aborted && incomplete()) {
@@ -253,7 +257,7 @@ export async function checkTypeScriptUnitsV1(plan: TypeScriptUnitPlanV1, documen
         const published = join(host.store, "declarations", key), staging = published + "." + host.session + ".tmp";
         rmSync(staging, {recursive: true, force: true}); mkdirSync(staging, {recursive: true});
         for (const file of expected) if (existsSync(join(out, file))) {mkdirSync(dirname(join(staging, file)), {recursive: true}); cpSync(join(out, file), join(staging, file));}
-        for (const file of unit.leaf ? [] : unit.files) if (file.endsWith(".d.ts")) {mkdirSync(dirname(join(staging, file)), {recursive: true}); cpSync(join(host.workspace, file), join(staging, file));}
+        for (const file of unit.leaf ? [] : unit.files) if (declarationInput(file)) {mkdirSync(dirname(join(staging, file)), {recursive: true}); cpSync(join(host.workspace, file), join(staging, file));}
         const codes = [...result.output.matchAll(/error TS(\d+)/g)].map(row => Number(row[1])), boundary = codes.filter(code => document.compiler.declarationCodes.some(([from, to]) => code >= from && code <= to)).length, errors = codes.length - boundary, milliseconds = Math.round(performance.now() - started);
         if (existsSync(published)) rmSync(staging, {recursive: true, force: true}); else renameSync(staging, published);
         receipt = {version: 1, key, unit: unit.id, errors, boundary, diagnostics: result.output.trim(), declarations: treeDigest(published), milliseconds};
@@ -286,7 +290,9 @@ export type TypeScriptImportsMemoV1 = {readonly get: (file: string, digest: stri
 export function deriveTypeScriptImportsV1(ts: typeof import("typescript"), options: {readonly workspace: string; readonly compilerOptions: import("typescript").CompilerOptions; readonly roots: readonly string[]; readonly exists: (path: string) => boolean; readonly read: (path: string) => string | undefined; readonly digest?: (path: string) => string; readonly memo?: TypeScriptImportsMemoV1; readonly onFile?: (done: number, derived: number) => void; readonly signal?: AbortSignal}): TypeScriptImportsV1 {
   const prefix = options.workspace.endsWith("/") ? options.workspace : options.workspace + "/", cache = ts.createModuleResolutionCache(options.workspace, name => name, options.compilerOptions);
   const seen = new Set<string>(), queue = [...options.roots], edges: [string, string][] = [], json: [string, string][] = [], files: string[] = [];
-  const real = (ts.sys.realpath?.(options.workspace) ?? options.workspace).replace(/\/?$/, "/"), inside = (path: string): string | undefined => {
+  const portable=(path:string)=>process.platform==="win32"?path.replaceAll("\\","/"):path;
+  const real = portable(ts.sys.realpath?.(options.workspace) ?? options.workspace).replace(/\/?$/, "/"), inside = (input: string): string | undefined => {
+    const path=portable(input);
     if (path.includes("/node_modules/")) return undefined;
     return path.startsWith(prefix) ? path.slice(prefix.length) : path.startsWith(real) ? path.slice(real.length) : undefined;
   };

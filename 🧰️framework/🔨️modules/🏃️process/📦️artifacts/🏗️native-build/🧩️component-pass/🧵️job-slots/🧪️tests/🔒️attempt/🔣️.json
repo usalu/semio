@@ -1,0 +1,46 @@
+{
+  "passes": [
+    {
+      "id": "a",
+      "profile": "one"
+    },
+    {
+      "id": "b",
+      "profile": "two"
+    }
+  ],
+  "operations": [
+    {
+      "op": "acquire",
+      "id": "a"
+    },
+    {
+      "op": "acquire",
+      "id": "b"
+    },
+    {
+      "op": "release",
+      "id": "a"
+    },
+    {
+      "op": "acquire",
+      "id": "b"
+    },
+    {
+      "op": "release",
+      "id": "a"
+    },
+    {
+      "op": "acquire",
+      "id": "c"
+    },
+    {
+      "op": "release",
+      "id": "b"
+    },
+    {
+      "op": "acquire",
+      "id": "c"
+    }
+  ]
+}

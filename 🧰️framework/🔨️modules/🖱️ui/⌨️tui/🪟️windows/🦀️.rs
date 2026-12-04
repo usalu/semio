@@ -33,7 +33,6 @@ pub(crate) const CTRL_CLOSE_EVENT: u32 = 2;
 pub(crate) const CTRL_LOGOFF_EVENT: u32 = 5;
 pub(crate) const CTRL_SHUTDOWN_EVENT: u32 = 6;
 pub(crate) const PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE: usize = 0x0002_0016;
-pub(crate) const STILL_ACTIVE: i32 = 259;
 pub(crate) const WAIT_OBJECT_0: u32 = 0;
 pub(crate) const WAIT_TIMEOUT: u32 = 258;
 
@@ -313,6 +312,12 @@ impl OwnedPseudoConsole {
 
     pub(crate) fn as_raw(&self) -> HPCON {
         self.0
+    }
+
+    /// 📪️ Closes on a worker while the caller continues draining the console.
+    pub(crate) fn close_blocking(self) {
+        let handle = std::mem::ManuallyDrop::new(self);
+        unsafe { ClosePseudoConsole(handle.0); }
     }
 }
 

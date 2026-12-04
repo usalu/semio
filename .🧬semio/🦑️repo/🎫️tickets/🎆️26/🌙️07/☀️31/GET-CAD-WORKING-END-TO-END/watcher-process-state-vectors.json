@@ -1,0 +1,20 @@
+[
+  {
+    "case": "live",
+    "state": "live",
+    "hold": true,
+    "proof": true
+  },
+  {
+    "case": "absent",
+    "state": "absent",
+    "hold": false,
+    "proof": false
+  },
+  {
+    "case": "unknown",
+    "state": "unknown",
+    "hold": true,
+    "proof": false
+  }
+]

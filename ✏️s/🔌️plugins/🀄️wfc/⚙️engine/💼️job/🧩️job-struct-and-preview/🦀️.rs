@@ -211,7 +211,7 @@ impl<T: Topology + Clone> WfcJob<T> {
     }
 
     pub fn commit(&self) -> Option<WfcCommit> {
-        (self.state.stage == WfcStage::Complete).then(|| WfcCommit {
+        (self.state.stage == WfcStage::Complete && self.terminal_pulse() == SearchPulse::Solved).then(|| WfcCommit {
             assignment: self.state.domains.iter().map(|domain| domain.first_set().expect("complete WFC domain").get()).collect(),
             observations: self.state.observations,
             compatibility_edges: self.state.compatibility_edges,

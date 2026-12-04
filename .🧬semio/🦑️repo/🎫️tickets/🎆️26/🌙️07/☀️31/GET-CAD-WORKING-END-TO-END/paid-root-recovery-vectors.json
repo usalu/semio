@@ -1,0 +1,151 @@
+[
+  {
+    "id": "all-passed",
+    "cad": "passed",
+    "window": "passed",
+    "terminal": 0,
+    "want": "done"
+  },
+  {
+    "id": "capacity",
+    "cad": "capacity",
+    "window": "passed",
+    "terminal": 3,
+    "want": "cad"
+  },
+  {
+    "id": "both-capacity",
+    "cad": "capacity",
+    "window": "capacity",
+    "terminal": 3,
+    "want": "both"
+  },
+  {
+    "id": "headroom-deadline",
+    "cad": "deadline",
+    "window": "passed",
+    "terminal": 1,
+    "want": "cad"
+  },
+  {
+    "id": "test-failed",
+    "cad": "failed",
+    "window": "capacity",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "deadline-with-test",
+    "cad": "executed",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "deadline-stale",
+    "cad": "stale",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "unknown",
+    "cad": "skipped",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "terminal-contradiction",
+    "cad": "capacity",
+    "window": "passed",
+    "terminal": 0,
+    "want": "refuse"
+  },
+  {
+    "id": "duplicate-terminal",
+    "cad": "capacity",
+    "window": "passed",
+    "terminal": 3,
+    "duplicate": true,
+    "want": "refuse"
+  },
+  {
+    "id": "duplicate-result",
+    "cad": "capacity",
+    "window": "passed",
+    "terminal": 3,
+    "duplicateResult": true,
+    "want": "refuse"
+  },
+  {
+    "id": "owned preparation timeout",
+    "cad": "owner",
+    "window": "passed",
+    "terminal": 1,
+    "want": "cad"
+  },
+  {
+    "id": "owned timeout with omitted counters",
+    "cad": "owner-omitted",
+    "window": "passed",
+    "terminal": 1,
+    "want": "cad"
+  },
+  {
+    "id": "outer deadline with omitted counters",
+    "cad": "deadline-omitted",
+    "window": "passed",
+    "terminal": 1,
+    "want": "cad"
+  },
+  {
+    "id": "execution-sized timeout",
+    "cad": "owner-exec",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "timeout beyond prep bound",
+    "cad": "owner-too-large",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "one missing count",
+    "cad": "one-sided",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "null count",
+    "cad": "null-count",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "boolean count",
+    "cad": "bool-count",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "unexpected timeout label",
+    "cad": "other-label",
+    "window": "passed",
+    "terminal": 1,
+    "want": "refuse"
+  },
+  {
+    "id": "hard-image-space-deadline",
+    "cad": "hard-deadline",
+    "window": "passed",
+    "terminal": 1,
+    "want": "cad"
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "type": "array",
+  "minItems": 7,
+  "maxItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "phase",
+      "outcome",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "phase": {
+        "enum": [
+          "hub",
+          "browser"
+        ]
+      },
+      "outcome": {
+        "enum": [
+          "passed",
+          "skipped",
+          "unknown",
+          "zero",
+          "shared"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

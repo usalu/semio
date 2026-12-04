@@ -28,5 +28,9 @@ pub mod schema {
         pub use component::*;
     }
 }
-semio_s_artifact_stdio_semio_base::semio_member_owner!(semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValueSnapshot, schema::mutations::SemioValueMutation);
+semio_s_artifact_stdio_semio_base::semio_member_owner!(
+    semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValueSnapshot,
+    schema::mutations::SemioValueMutation,
+    open = semio_os_kernel::os_store::OriginalOwnedRecordMemberSnapshotOpen<semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValueSnapshot>
+);
 

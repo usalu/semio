@@ -10,26 +10,8 @@ use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
 semio_framework_dispatch_macros::dyn_enum_close! {
     /// 🗃️ The present owner-authored runtime app contributions.
     pub enum StdioCadApps: PluginApp {
-        StepAnyEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_base_editor::editor::step_any::StepAnyEditor>>),
-        StepAnyViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_base_editor::viewer::step_any::StepAnyViewer>>),
-        StepCc1Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc1_editor::editor::step_cc1::StepCc1Editor>>),
-        StepCc1Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc1_editor::viewer::step_cc1::StepCc1Viewer>>),
-        StepCc2Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc2_editor::editor::step_cc2::StepCc2Editor>>),
-        StepCc2Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc2_editor::viewer::step_cc2::StepCc2Viewer>>),
-        StepCc3Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc3_editor::editor::step_cc3::StepCc3Editor>>),
-        StepCc3Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc3_editor::viewer::step_cc3::StepCc3Viewer>>),
-        StepCc4Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc4_editor::editor::step_cc4::StepCc4Editor>>),
-        StepCc4Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc4_editor::viewer::step_cc4::StepCc4Viewer>>),
-        StepCc5Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc5_editor::editor::step_cc5::StepCc5Editor>>),
-        StepCc5Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc5_editor::viewer::step_cc5::StepCc5Viewer>>),
-        StepCc6Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_step_cc6_editor::editor::step_cc6::StepCc6Editor>>),
-        StepCc6Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_step_cc6_editor::viewer::step_cc6::StepCc6Viewer>>),
-        DxfAnyEditor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_dxf::editor::dxf::DxfAnyEditor>>),
-        DxfAnyViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_dxf::viewer::dxf::DxfAnyViewer>>),
-        DwgAc1018Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_dwg_editor_ac1018::editor::dwg_ac1018::DwgAc1018Editor>>),
-        DwgAc1018Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_dwg_editor_ac1018::viewer::dwg_ac1018::DwgAc1018Viewer>>),
-        DwgAc1024Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::DwgAc1024Editor>>),
-        DwgAc1024Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::DwgAc1024Viewer>>),
+        StdioCadEditorApps(semio_hub_stdio_cad_editors::StdioCadEditorApps),
+        StdioCadViewerApps(semio_hub_stdio_cad_viewers::StdioCadViewerApps),
     }
 }
 
@@ -39,26 +21,26 @@ pub fn plugin() -> Result<Plugin<StdioCadApps>, PluginAssemblyError> {
     builder = builder.host_artifact(semio_s_artifact_stdio_step::declaration(semio_s_artifact_stdio_step::definition()?).map_err(PluginAssemblyError::definition)?);
     builder = builder.host_artifact(semio_s_artifact_stdio_dwg::declaration(semio_s_artifact_stdio_dwg::definition()?).map_err(PluginAssemblyError::definition)?);
     builder = builder.host_artifact(semio_s_artifact_stdio_dxf::declaration(semio_s_artifact_stdio_dxf::definition()?).map_err(PluginAssemblyError::definition)?);
-    builder = builder.editor::<semio_s_artifact_stdio_step_base_editor::editor::step_any::StepAnyEditor>(semio_s_artifact_stdio_step_base_editor::editor::step_any::create_step_any_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_base_editor::viewer::step_any::StepAnyViewer>(semio_s_artifact_stdio_step_base_editor::viewer::step_any::create_step_any_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc1_editor::editor::step_cc1::StepCc1Editor>(semio_s_artifact_stdio_step_cc1_editor::editor::step_cc1::create_step_cc1_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc1_editor::viewer::step_cc1::StepCc1Viewer>(semio_s_artifact_stdio_step_cc1_editor::viewer::step_cc1::create_step_cc1_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc2_editor::editor::step_cc2::StepCc2Editor>(semio_s_artifact_stdio_step_cc2_editor::editor::step_cc2::create_step_cc2_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc2_editor::viewer::step_cc2::StepCc2Viewer>(semio_s_artifact_stdio_step_cc2_editor::viewer::step_cc2::create_step_cc2_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc3_editor::editor::step_cc3::StepCc3Editor>(semio_s_artifact_stdio_step_cc3_editor::editor::step_cc3::create_step_cc3_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc3_editor::viewer::step_cc3::StepCc3Viewer>(semio_s_artifact_stdio_step_cc3_editor::viewer::step_cc3::create_step_cc3_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc4_editor::editor::step_cc4::StepCc4Editor>(semio_s_artifact_stdio_step_cc4_editor::editor::step_cc4::create_step_cc4_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc4_editor::viewer::step_cc4::StepCc4Viewer>(semio_s_artifact_stdio_step_cc4_editor::viewer::step_cc4::create_step_cc4_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc5_editor::editor::step_cc5::StepCc5Editor>(semio_s_artifact_stdio_step_cc5_editor::editor::step_cc5::create_step_cc5_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc5_editor::viewer::step_cc5::StepCc5Viewer>(semio_s_artifact_stdio_step_cc5_editor::viewer::step_cc5::create_step_cc5_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_step_cc6_editor::editor::step_cc6::StepCc6Editor>(semio_s_artifact_stdio_step_cc6_editor::editor::step_cc6::create_step_cc6_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_step_cc6_editor::viewer::step_cc6::StepCc6Viewer>(semio_s_artifact_stdio_step_cc6_editor::viewer::step_cc6::create_step_cc6_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_dxf::editor::dxf::DxfAnyEditor>(semio_s_artifact_stdio_dxf::editor::dxf::create_dxf_any_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_dxf::viewer::dxf::DxfAnyViewer>(semio_s_artifact_stdio_dxf::viewer::dxf::create_dxf_any_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_dwg_editor_ac1018::editor::dwg_ac1018::DwgAc1018Editor>(semio_s_artifact_stdio_dwg_editor_ac1018::editor::dwg_ac1018::create_dwg_ac1018_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_dwg_editor_ac1018::viewer::dwg_ac1018::DwgAc1018Viewer>(semio_s_artifact_stdio_dwg_editor_ac1018::viewer::dwg_ac1018::create_dwg_ac1018_viewer());
-    builder = builder.editor::<semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::DwgAc1024Editor>(semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::create_dwg_ac1024_editor());
-    builder = builder.viewer::<semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::DwgAc1024Viewer>(semio_s_artifact_stdio_dwg_editor::viewer::dwg_ac1024::create_dwg_ac1024_viewer());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepAnyEditorCreate>(semio_hub_stdio_cad_editors_registration::step_any_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepAnyViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_any_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc1EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc1_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc1ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc1_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc2EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc2_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc2ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc2_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc3EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc3_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc3ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc3_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc4EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc4_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc4ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc4_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc5EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc5_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc5ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc5_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::StepCc6EditorCreate>(semio_hub_stdio_cad_editors_registration::step_cc6_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::StepCc6ViewerCreate>(semio_hub_stdio_cad_viewers_registration::step_cc6_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::DxfAnyEditorCreate>(semio_hub_stdio_cad_editors_registration::dxf_any_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::DxfAnyViewerCreate>(semio_hub_stdio_cad_viewers_registration::dxf_any_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::DwgAc1018EditorCreate>(semio_hub_stdio_cad_editors_registration::dwg_ac1018_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::DwgAc1018ViewerCreate>(semio_hub_stdio_cad_viewers_registration::dwg_ac1018_viewer_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_editors_registration::DwgAc1024EditorCreate>(semio_hub_stdio_cad_editors_registration::dwg_ac1024_editor_registration());
+    builder = builder.registered::<semio_hub_stdio_cad_viewers_registration::DwgAc1024ViewerCreate>(semio_hub_stdio_cad_viewers_registration::dwg_ac1024_viewer_registration());
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_step::artifact_kind().id });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dwg::artifact_kind().id });
     builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_dxf::artifact_kind().id });

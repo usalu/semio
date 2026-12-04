@@ -7,6 +7,7 @@ import{withPreparedCargoDependencyPairV1}from"../../🟦️.ts";
 import{repositoryCargoPreparationStorageV1}from"../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import{withBuildTestInvocationV1}from"@semio-tech/process/testing/invocation";
 import{scriptCompilerAdmissionControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+import{createRequestedIssuedResourceControlV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{captureOwnedCommandV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json";
 import corpus from"./🔣️.json";
@@ -57,3 +58,25 @@ for (const row of corpus.implementationCases) test("Cargo original preparation s
     }
   });
 },60000);
+
+/** 🧪️ Cargo failures retry only when a witnessed manifest changed. */
+for(const row of corpus.failureCases)test("Cargo failed "+row.command+" reconciliation "+row.expected,async()=>{
+ expect(new Ajv({strict:true}).validate(schema.definitions.FailureCase,row)).toBe(true);
+ await withBuildTestInvocationV1(async original=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"rf-")),storage=repositoryCargoPreparationStorageV1(repository.root),control=scriptCompilerAdmissionControlV1(original,"test:cargo-failed-replan",30000),db=new Database(":memory:"),failure=Error("original cargo failure");let failed=false,calls=0,result:unknown;
+  try{
+   mkdirSync(join(root,"kernel"));writeFileSync(join(root,"Cargo.toml"),workspaceManifest);writeFileSync(join(root,"kernel/Cargo.toml"),packageManifest("0.1.0"));writeFileSync(join(root,"kernel/lib.rs"),"pub fn current() {}\n");
+   expect(db.query("select case when ? then ? else ? end as outcome").get(Number(row.changed),"retry","original")).toEqual({outcome:row.expected});
+   try{await withPreparedCargoDependencyPairV1(storage,root,"Cargo.toml",control,async(args,cwd)=>{calls++;if(args[0]===row.command&&!failed){failed=true;if(row.changed)writeFileSync(join(root,"kernel/Cargo.toml"),packageManifest("0.2.0"));throw failure;}await captureOwnedCommandV1("cargo",[...args,"--offline"],cwd,{control});},async()=>"cargo fixture identity",{leaseControl:control,signal:control.signal,advance:async()=>{await control.yieldContinuation();},childBudget:requested=>Math.min(requested,control.remainingMilliseconds()!),childOptions:()=>{throw Error("Unowned recipe execution");}});}catch(error){result=error;}
+   expect(failed).toBe(true);if(row.expected==="original")expect(result).toBe(failure);else{expect(result).toBeUndefined();expect(calls).toBe(row.command==="update"?3:4);expect(readFileSync(join(root,"kernel/Cargo.toml"),"utf8")).toBe(packageManifest("0.2.0"));}
+  }finally{db.close();rmSync(root,{recursive:true,force:true});}
+ });
+},60000);
+
+/** 🛑️ Cancellation wins over both Cargo failure and simultaneous manifest churn. */
+test("Cargo failure reconciliation preserves cancellation",async()=>{await withBuildTestInvocationV1(async original=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"rc-")),storage=repositoryCargoPreparationStorageV1(repository.root),stop=new AbortController(),reason=Error("cancelled during cargo"),parent=scriptCompilerAdmissionControlV1(original,"test:cargo-failed-cancel",30000),control=createRequestedIssuedResourceControlV1(parent,0,stop.signal);
+ try{mkdirSync(join(root,"kernel"));writeFileSync(join(root,"Cargo.toml"),workspaceManifest);writeFileSync(join(root,"kernel/Cargo.toml"),packageManifest("0.1.0"));writeFileSync(join(root,"kernel/lib.rs"),"pub fn current() {}\n");
+ await expect(withPreparedCargoDependencyPairV1(storage,root,"Cargo.toml",control,async()=>{writeFileSync(join(root,"kernel/Cargo.toml"),packageManifest("0.2.0"));stop.abort(reason);throw Error("cargo failure");},async()=>"cargo fixture identity",{leaseControl:control,signal:control.signal,advance:async()=>{await control.yieldContinuation();},childBudget:requested=>Math.min(requested,control.remainingMilliseconds()!),childOptions:()=>{throw Error("Unowned recipe execution");}})).rejects.toBe(reason);
+ }finally{rmSync(root,{recursive:true,force:true});}
+ });},60000);

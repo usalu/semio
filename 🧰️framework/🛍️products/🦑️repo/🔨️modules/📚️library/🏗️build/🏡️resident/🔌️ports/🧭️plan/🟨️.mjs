@@ -6,6 +6,7 @@ import {canonicalJsonV1} from "../../📨️protocol/🔑️capability/🟨️.m
 import {stateConfigurationFromBuildGraphV1} from "../🗺️graph/🟨️.mjs";
 import {taskKeysV1} from "../../../🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs";
 import {createReadShareV1,readKeyV1} from "../../../🕸️graph/🤝️read-share/🟦️.ts";
+import {snapshotKeyV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 
 /** 🚨 A requested target does not exist in the graph. */
 export class UnknownTargetErrorV1 extends Error{constructor(target){super("Unknown target "+target);this.name="UnknownTargetErrorV1";this.code="unknown-target";this.target=target;}}
@@ -48,9 +49,9 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
    const tasks=indexOf(graph);
    return{key:graphDigestV1(graph),value:{tasks},bytes:bytesOf(graph)};
   },
-  async plan({index,targets,revision,parent,dirty,cursor,agent,priority,signal,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,batch,progress,wantsReport}){
-   const shared=loadSlice&&invocation?await reads.run(readKeyV1({batch,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,agent,parent,dirty,cursor}),{signal,onProgress:progress,wantsReport},async context=>{
-    const sliceLoad=()=>loadSlice({root,workspace,arguments:invocation,tool,graphPolicy,grant,owner,priority,signal:context.signal,onProgress:context.progress,wantsReport:context.wantsReport}),captured=capture?await capture({root,workspace,agent,parent,dirty,cursor,signal:context.signal},sliceLoad):undefined,slice=captured?captured.result:await sliceLoad();
+  async plan({index,targets,revision,parent,dirty,cursor,agent,priority,signal,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,snapshot,batch,progress,wantsReport}){
+   const shared=loadSlice&&invocation?await reads.run(readKeyV1({batch,workspace,root,arguments:invocation,tool,graphPolicy,grant,owner,snapshot:snapshotKeyV1(snapshot),agent,parent,dirty,cursor}),{signal,onProgress:progress,wantsReport},async context=>{
+    const sliceLoad=()=>loadSlice({root,workspace,arguments:invocation,tool,graphPolicy,grant,owner,snapshot,priority,signal:context.signal,onProgress:context.progress,wantsReport:context.wantsReport}),captured=capture?await capture({root,workspace,agent,parent,dirty,cursor,signal:context.signal},sliceLoad):undefined,slice=captured?captured.result:await sliceLoad();
     return{captured,slice,tasks:indexOf(slice.graph)};
    },batch!==undefined):undefined,captured=shared?.value.captured,slice=shared?.value.slice,tasks=shared?shared.value.tasks:index.value.tasks,order=[],seen=new Set(),visiting=new Set();
    if(slice&&targets.includes(ALL_TARGETS_V1))targets=rosterTaskIdsV1(slice.graph.admission?.selection,tasks);

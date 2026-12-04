@@ -1,0 +1,28 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-source-materialization"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded materialization of admitted repository source bytes"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-source-materialization"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

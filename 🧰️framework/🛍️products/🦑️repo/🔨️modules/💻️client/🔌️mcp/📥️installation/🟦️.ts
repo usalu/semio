@@ -2,75 +2,78 @@ import { BundleScript, type ScriptInvocation } from "../../../../../../🔨️mo
 import { checkScriptInvocation, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationBudget, scriptInvocationEnvironment, scriptResourceProcessEnvironmentV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { checkResourceLeaseControl, type ResourceLeaseControl } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { compilerAdmissionBudgetV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { resolveMcpBin } from "../../../📚️library/📦️packages/🟦️typescript/🚨️policy/🖥️cli/🟦️.ts";
-import { createHash, randomBytes } from "node:crypto";
+import { captureOwnedCommandResultV1, runOwnedCommand } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {nativeRepoPublicationV1} from "../🔨️build/📍️publication/🟦️.ts";
+import { repositoryLeaseDirectoryV1 } from "../../../📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, posix, win32 } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { nativeRepoLayoutV1 } from "./✅️verification/🟨️.mjs";
+import {withNativeRepoInstallationArtifactV1,type ExpectedNativeRepoReleaseV1} from "./✅️verification/📦️release/🟦️.ts";
 import installationSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 
+import generationSchema from "./🧬️schema/🧬️generation.json" with { type: "json" };
+
+const generationPolicy = generationSchema.$defs.Protocol.const;
 const installationPolicy = installationSchema.$defs.Protocol.const;
+
+/** 🐹️ Keeps the Go compiler output in its own artifact directory. */
+export function nativeRepoGoArtifactPathV1(executable:string):string {
+ return join(dirname(executable)+".go",basename(executable));
+}
 
 /** 📍️Selects the real native executable's user installation without a shell alias or wrapper. */
 export function nativeRepoInstallationPlanV1(platform:string,home:string,localAppData:string,digest:string):Readonly<{platform:string;home:string;localAppData:string;digest:string;directory:string;executable:string;root:string}> {
- if(!["darwin","linux","win32"].includes(platform)||!home||!/^([a-f0-9]{64})$/u.test(digest)||/[\r\n\0]/u.test(home+localAppData))throw Error("Supported native host and exact executable digest required");
- const path=platform==="win32"?win32:posix;if((platform==="win32"?(home+localAppData).includes(";"):home.includes(":"))||!path.isAbsolute(home)||(platform==="win32"&&!path.isAbsolute(localAppData)))throw Error("Absolute user installation roots required");
- const root=platform==="win32"?path.join(localAppData,...installationPolicy.windowsDirectory):path.join(home,...installationPolicy.unixReceiptDirectory),directory=platform==="win32"?path.join(root,digest):path.join(home,...installationPolicy.unixDirectory),executable=path.join(directory,platform==="win32"?"repo.exe":"repo");
- if([root,directory,executable,executable+".stage-"+"0".repeat(12),path.join(root,installationPolicy.receiptFile+".stage-"+"0".repeat(12))].some(value=>value.length>installationPolicy.maximumPathLength))throw Error("Native repository installation exceeds the host path contract");
- return Object.freeze({platform,home,localAppData,digest,directory,executable,root});
+ if(!/^([a-f0-9]{64})$/u.test(digest))throw Error("Exact executable digest required");
+ return Object.freeze({platform,home,localAppData,digest,...nativeRepoLayoutV1(platform,home,localAppData)});
 }
 
-/** 🧵️Updates only the managed shell block, retaining the surrounding user configuration. */
-export function nativeRepoShellProfileV1(before:string,directory:string):string {
- const start="# >>> "+installationPolicy.marker,end="# <<< "+installationPolicy.marker,first=before.indexOf(start),last=before.indexOf(end),quote="'"+directory.replaceAll("'","'\\''")+"'",block=start+"\n_semio_repo_remaining=\"$PATH:\"\n_semio_repo_path="+quote+"\nwhile [ -n \"$_semio_repo_remaining\" ]; do\n  _semio_repo_entry=${_semio_repo_remaining%%:*}\n  _semio_repo_remaining=${_semio_repo_remaining#*:}\n  if [ \"$_semio_repo_entry\" != "+quote+" ]; then _semio_repo_path=\"$_semio_repo_path:$_semio_repo_entry\"; fi\ndone\nexport PATH=\"$_semio_repo_path\"\nunset _semio_repo_remaining _semio_repo_path _semio_repo_entry\n"+end;
- if(first<0&&last<0)return before+(before&&!before.endsWith("\n")?"\n":"")+block+"\n";
- if(first<0||last<first||before.indexOf(start,first+start.length)>=0||before.indexOf(end,last+end.length)>=0)throw Error("Ambiguous managed repository PATH block");
- return before.slice(0,first)+block+before.slice(last+end.length);
-}
-
-/** 🔗️Recognizes the documented single-copy link from the user directory to the launcher so that the full native command may replace it atomically. */
-function nativeRepoLauncherLinkV1(executable:string,platform:string,home:string):boolean {
- if(platform==="win32")return false;
- try{const data=process.env.XDG_DATA_HOME||join(home,".local","share");return realpathSync(executable)===realpathSync(join(data,"semio","launcher","bin","repo"));}catch{return false;}
-}
-
-function publishNativeRepoFileV1(destination:string,bytes:Uint8Array,mode:number,check:()=>void):void {
- check();const temporary=destination+".stage-"+randomBytes(6).toString("hex");let published=false,created=false;
- try{const descriptor=openSync(temporary,"wx",mode);created=true;try{writeFileSync(descriptor,bytes);}finally{closeSync(descriptor);}check();renameSync(temporary,destination);published=true;}finally{if(created&&!published)rmSync(temporary,{force:true});}
-}
-
-function nativeRepoDirectoryV1(directory:string):void {
- const facts=lstatSync(directory,{throwIfNoEntry:false});if(facts){if(!facts.isDirectory()||facts.isSymbolicLink())throw Error("Physical native installation directory required: "+directory);return;}
- const parent=dirname(directory);if(parent!==directory)nativeRepoDirectoryV1(parent);mkdirSync(directory);
-}
-
-function nativeRepoBytesV1(file:string,platform:string):Buffer {
- const descriptor=openSync(file,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{const before=fstatSync(descriptor);if(!before.isFile()||before.size<4||before.size>installationPolicy.maximumBinaryBytes)throw Error("Bounded physical native executable required");const bytes=readFileSync(descriptor),after=fstatSync(descriptor);if(before.ino!==after.ino||before.dev!==after.dev||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||bytes.length!==before.size)throw Error("Native executable changed during installation");const magic=bytes.subarray(0,4).toString("hex"),native=platform==="win32"?magic.startsWith("4d5a"):platform==="linux"?magic==="7f454c46":["cffaedfe","cefaedfe","feedfacf","feedface","cafebabe","bebafeca"].includes(magic);if(!native)throw Error("Actual platform native executable required");return bytes;}finally{closeSync(descriptor);}
+/** 🧭️ Proves that an installation can launch a registered tool under its caller's control. */
+export async function probeNativeRepoToolDispatchV1(program:string,root:string,environment:NodeJS.ProcessEnv,invocation:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
+ requireIssuedResourceControlInvocationV1(control,invocation);
+ checkScriptInvocation(invocation);
+ const challenge=randomBytes(16).toString("hex");
+ const result=await captureOwnedCommandResultV1(program,[...installationPolicy.toolProbe,challenge],root,{
+  control,signal:control.signal,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,environment)),
+  output:{maximumBytes:4096,maximumLines:16},
+ });
+ checkResourceLeaseControl(control);
+ checkScriptInvocation(invocation);
+ if(result.signal!==null)throw Error(`Repository tool dispatch stopped by ${result.signal} / Repo-Werkzeugaufruf durch ${result.signal} beendet`);
+ if(result.status!==0)throw Error(`Repository tool dispatch exited with ${result.status} / Repo-Werkzeugaufruf endete mit ${result.status}`);
+ if(result.stdout!==challenge)throw Error("Repository tool dispatch produced an incorrect response / Repo-Werkzeugaufruf hat eine falsche Antwort geliefert");
 }
 
 /** 📦️Publishes the owned native executable, persists PATH and verifies the installed command under its Original. */
 export class InstallScript extends BundleScript {
  incomingControl?:ResourceLeaseControl;
+ expectedRelease?:ExpectedNativeRepoReleaseV1;
  async run(segments:string[]):Promise<void>{
-  if(segments.length)throw Error("Expected install without arguments");const control=this.incomingControl??createIssuedResourceControlV1(this.invocation,"repo:install",0);requireIssuedResourceControlInvocationV1(control,this.invocation);const check=()=>{checkScriptInvocation(this.invocation);checkResourceLeaseControl(control);};check();const source=resolveMcpBin(this.repoRoot),bytes=nativeRepoBytesV1(source,process.platform),digest=createHash("sha256").update(bytes).digest("hex"),plan=nativeRepoInstallationPlanV1(process.platform,homedir(),process.env.LOCALAPPDATA??"",digest),run=async(program:string,args:string[],env:NodeJS.ProcessEnv)=>{check();await runOwnedCommand(program,args,this.repoRoot,"repo:install",scriptInvocationBudget(this.invocation,compilerAdmissionBudgetV1(control)),{control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(this.invocation,env)),signal:control.signal});check();};
-  await run(source,["--help"],process.env);if(createHash("sha256").update(nativeRepoBytesV1(source,process.platform)).digest("hex")!==digest)throw Error("Native build changed after installation probe");
-  nativeRepoDirectoryV1(plan.root);nativeRepoDirectoryV1(plan.directory);const receiptPath=join(plan.root,installationPolicy.receiptFile);let previous:any;
-  const receiptFacts=lstatSync(receiptPath,{throwIfNoEntry:false});if(receiptFacts){if(!receiptFacts.isFile()||receiptFacts.isSymbolicLink()||receiptFacts.size>4096)throw Error("Physical native installation receipt required");previous=JSON.parse(readFileSync(receiptPath,"utf8"));}
-  const actual=lstatSync(plan.executable,{throwIfNoEntry:false}),launcherLink=Boolean(actual?.isSymbolicLink())&&nativeRepoLauncherLinkV1(plan.executable,plan.platform,plan.home);if(launcherLink)publishNativeRepoFileV1(plan.executable,bytes,0o755,check);else if(actual){if(!actual.isFile()||actual.isSymbolicLink())throw Error("Native installation refuses a non-file destination");const current=createHash("sha256").update(nativeRepoBytesV1(plan.executable,process.platform)).digest("hex");if(current!==digest&&(!previous||previous.executable!==plan.executable||previous.digest!==current))throw Error("Native installation refuses an executable owned by another installer");if(current!==digest)publishNativeRepoFileV1(plan.executable,bytes,0o755,check);}else publishNativeRepoFileV1(plan.executable,bytes,0o755,check);
-  if(process.platform==="win32"){
-   const script='$ErrorActionPreference="Stop";$root=$env:SEMIO_REPO_INSTALL_ROOT;$selected=$env:SEMIO_REPO_INSTALL_BIN;$old=[Environment]::GetEnvironmentVariable("Path","User");$kept=@();foreach($entry in ($old -split ";")){if(!$entry){if($null -ne $old -and $old.Length -gt 0){$kept+=$entry};continue};$parent=[IO.Path]::GetDirectoryName($entry.TrimEnd("\\"));$leaf=[IO.Path]::GetFileName($entry.TrimEnd("\\"));if($parent -ieq $root -and $leaf -cmatch "^[a-f0-9]{64}$"){continue};$kept+=$entry};[Environment]::SetEnvironmentVariable("Path",((@($selected)+$kept)-join ";"),"User")';
-   await run("powershell.exe",["-NoProfile","-NonInteractive","-Command",script],{...process.env,SEMIO_REPO_INSTALL_ROOT:plan.root,SEMIO_REPO_INSTALL_BIN:plan.directory});
-  }else{
-   const profiles=installationPolicy.shellProfiles.filter(name=>![".bash_profile",".bash_login"].includes(name)||Boolean(lstatSync(join(plan.home,name),{throwIfNoEntry:false})));
-   for(const name of profiles){check();const file=join(plan.home,name),facts=lstatSync(file,{throwIfNoEntry:false});if(facts&&(!facts.isFile()||facts.isSymbolicLink()))throw Error("Physical shell profile required: "+file);const before=facts?readFileSync(file,"utf8"):"";if(Buffer.byteLength(before)>installationPolicy.maximumProfileBytes)throw Error("Bounded shell profile required");const after=nativeRepoShellProfileV1(before,plan.directory);if(after!==before)publishNativeRepoFileV1(file,Buffer.from(after),facts?facts.mode&0o777:0o600,check);}
-  }
+  if(segments.length)throw Error("Expected install without arguments");
+  const control=this.incomingControl??createIssuedResourceControlV1(this.invocation,"repo:install",0);
+  requireIssuedResourceControlInvocationV1(control,this.invocation);
+  const check=()=>{checkScriptInvocation(this.invocation);checkResourceLeaseControl(control);};
+  check();
+  const {binary:source,mode}=nativeRepoPublicationV1(this.repoRoot,this.invocation,control);
+  const run=async(program:string,args:string[],env:NodeJS.ProcessEnv)=>{
+   check();
+   await runOwnedCommand(program,args,this.repoRoot,"repo:install",scriptInvocationBudget(this.invocation,compilerAdmissionBudgetV1(control)),{control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(this.invocation,env)),signal:control.signal});
+   check();
+  };
+  const plan=await withNativeRepoInstallationArtifactV1({source,mode,platform:process.platform,leaseDirectory:repositoryLeaseDirectoryV1(this.originalRoot),control,check,...this.expectedRelease?{expectedRelease:this.expectedRelease}:{}},async digest=>{
+   const candidate=nativeRepoInstallationPlanV1(process.platform,homedir(),process.env.LOCALAPPDATA??"",digest);
+   await run(source,["--help"],process.env);
+   await probeNativeRepoToolDispatchV1(source,this.repoRoot,process.env,this.invocation,control);
+   return candidate;
+  },(digest,receiptDigest)=>run(source,[generationPolicy.publishFlag,digest,mode,...receiptDigest?[receiptDigest]:[],generationPolicy.userPathFlag],process.env));
   const pathKey=Object.keys(process.env).find(key=>key.toLowerCase()==="path")??"PATH",environment={...process.env,[pathKey]:plan.directory+(process.platform==="win32"?";":":")+(process.env[pathKey]??"")};
-  await run("repo",["--help"],environment);publishNativeRepoFileV1(receiptPath,Buffer.from(JSON.stringify({version:1,platform:plan.platform,digest,executable:plan.executable,directory:plan.directory,source,mode:process.env.SEMIO_BUILD_MODE??"prototype"})+"\n"),0o600,check);console.log("[repo] Installed native repository command: "+plan.executable);
+  await run("repo",["--help"],environment);
+  await probeNativeRepoToolDispatchV1("repo",this.repoRoot,environment,this.invocation,control);
+  console.log("[repo] Installed native repository command: "+plan.executable);
  }
 }
 
 /** 🔗️Invokes the native installer with the existing authenticated root invocation. */
-export async function installNativeRepoV1(context:Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control?:ResourceLeaseControl}>):Promise<void>{
- await Object.assign(new InstallScript(context.root,context.repoRoot,context.invocation),{incomingControl:context.control}).run([]);
+export async function installNativeRepoV1(context:Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control?:ResourceLeaseControl;expectedRelease?:ExpectedNativeRepoReleaseV1}>):Promise<void>{
+ await Object.assign(new InstallScript(context.root,context.repoRoot,context.invocation),{incomingControl:context.control,expectedRelease:context.expectedRelease}).run([]);
 }

@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../../../../../../../../.."
+name = "semio-framework-repo-graph-verify"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded physical verification of admitted graph cache members"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-graph-verify"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

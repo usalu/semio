@@ -1,5 +1,9 @@
 {
  "version": 1,
+ "launches": [
+  {"tool":"bazel","args":["run","a:b","--","two words","--tool=literal"],"environment":{"SEMIO_REPO_BINARY":"chosen-repo"},"command":"chosen-repo","afterRoot":["--tool=bazel","run","a:b","--","two words","--tool=literal"]},
+  {"tool":"neutral","args":["--help"],"environment":{},"command":"repo","afterRoot":["--help"]}
+ ],
  "sensitivity": [
   {
    "family": "bun-script",

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "surfaces": [
+    {"source":"// ignored\n#define PLUS(x) ((x)+1)\n#define VALUE (2)\n","normalized":"#define PLUS( x ) ( ( x ) + 1 )\n#define VALUE ( 2 )"},
+    {"source":"int  f( int x ); /* comment */\nconst char* s=u8R\"qq(a+b\n**)qq\";\n","normalized":"int f ( int x ) ;\nconst char * s = u8R\"qq(a+b\n**)qq\" ;"},
+    {"source":"#include <file.h>\n[[nodiscard]] auto method()->int;\n","normalized":"#include <file.h>\n[ [ nodiscard ] ] auto method ( ) -> int ;"},
+    {"source":"#define A 1 + \\\n  2\n// continued \\\nprivate\nnamespace n { int x; }\n","normalized":"#define A 1 + 2\nnamespace n { int x ; }"}
+  ]
+}

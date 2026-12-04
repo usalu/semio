@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "id": "genesis-equal",
+      "kind": "genesis",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "id": "genesis-epoch",
+      "kind": "genesis",
+      "change": "epoch",
+      "accepted": false
+    },
+    {
+      "id": "generation-stale",
+      "kind": "edited",
+      "change": "authorityGeneration",
+      "accepted": false
+    },
+    {
+      "id": "head-stale",
+      "kind": "edited",
+      "change": "head",
+      "accepted": false
+    },
+    {
+      "id": "commit-stale",
+      "kind": "edited",
+      "change": "commit",
+      "accepted": false
+    },
+    {
+      "id": "hash-stale",
+      "kind": "edited",
+      "change": "hash",
+      "accepted": false
+    },
+    {
+      "id": "edit-stale",
+      "kind": "edited",
+      "change": "edit",
+      "accepted": false
+    },
+    {
+      "id": "document-foreign",
+      "kind": "edited",
+      "change": "document",
+      "accepted": false
+    },
+    {
+      "id": "edited-equal",
+      "kind": "edited",
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "id": "invalid-genesis",
+      "kind": "genesis",
+      "change": "invalidGenesis",
+      "accepted": false
+    },
+    {
+      "id": "edited-missing-head",
+      "kind": "edited",
+      "change": "headAbsent",
+      "accepted": false
+    },
+    {
+      "id": "genesis-has-head",
+      "kind": "genesis",
+      "change": "genesisHead",
+      "accepted": false
+    },
+    {
+      "id": "edited-epoch-stale",
+      "kind": "edited",
+      "change": "epoch",
+      "accepted": false
+    }
+  ],
+  "gates": {
+    "sameScopeBlocked": true,
+    "otherScopeAvailable": true,
+    "releasedAvailable": true
+  },
+  "selfCases": [
+    {
+      "id": "genesis-self",
+      "head": 0,
+      "commit": 0,
+      "hashByte": 0,
+      "edit": null,
+      "accepted": true
+    },
+    {
+      "id": "edited-self",
+      "head": 2,
+      "commit": 1,
+      "hashByte": 7,
+      "edit": "edit-a",
+      "accepted": true
+    },
+    {
+      "id": "zero-chain-self",
+      "head": 2,
+      "commit": 1,
+      "hashByte": 0,
+      "edit": "edit-a",
+      "accepted": false
+    },
+    {
+      "id": "ahead-commit-self",
+      "head": 1,
+      "commit": 2,
+      "hashByte": 7,
+      "edit": "edit-a",
+      "accepted": false
+    }
+  ]
+}

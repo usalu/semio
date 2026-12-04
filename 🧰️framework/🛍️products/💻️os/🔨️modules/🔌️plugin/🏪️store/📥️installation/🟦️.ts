@@ -304,12 +304,14 @@ function writeWatchMarker(installRoot: string, event: ExtensionSourceEvent): voi
 
 /** 🏪 Creates an extension store rooted at `installRoot`, using `materializer` for browser or native layouts. */
 
-export function createExtensionStore(options: { readonly installRoot: string; readonly repoRoot: string; readonly materializer: ExtensionMaterializer }): ExtensionStore {
+export function createExtensionStore(options: { readonly installRoot: string; readonly repoRoot: string; readonly materializer: ExtensionMaterializer; readonly mutate?: <T>(work: () => Promise<T>) => Promise<T> }): ExtensionStore {
   const { installRoot, repoRoot, materializer } = options;
+  const mutate = <T>(work: () => Promise<T>): Promise<T> => options.mutate ? options.mutate(work) : work();
   const preview2VendorDir = join(installRoot, PREVIEW2_VENDOR_RELATIVE);
   const materializeCtx: PluginWebMaterializeContext = { repoRoot, preview2VendorDir };
 
   async function materializeInstalled(manifest: ExtensionManifestRecord, wasmBytes: Uint8Array, assets: Map<string, Uint8Array>, packageHash: string): Promise<ExtensionInstallResult> {
+    return mutate(async () => {
     installationDirectoryEmoji(manifest.directoryName);
     if (existsSync(installRoot) && lstatSync(installRoot).isSymbolicLink()) throw new Error("Extension install root must not be a symlink");
     const outDir = join(installRoot, manifest.directoryName);
@@ -335,6 +337,7 @@ export function createExtensionStore(options: { readonly installRoot: string; re
     writeFileSync(join(outDir, EXTENSION_INSTALL_META), `${JSON.stringify(record, null, 2)}\n`);
     writeWatchMarker(installRoot, { kind: "installed", extensionId: manifest.extensionId, version: manifest.version, installedAt });
     return record;
+    });
   }
 
   return {
@@ -350,11 +353,13 @@ export function createExtensionStore(options: { readonly installRoot: string; re
       return this.installFromBytes(bytes);
     },
     async uninstall(extensionId) {
+      return mutate(async () => {
       if (existsSync(installRoot) && lstatSync(installRoot).isSymbolicLink()) throw new Error("Extension install root must not be a symlink");
       const installed = scanInstalledExtensions(installRoot).filter((entry) => entry.extensionId === extensionId);
       if (installed.length > 1) throw new Error("Extension identity owns multiple directories");
       if (installed[0]) rmSync(join(installRoot, installed[0].directoryName), { recursive: true, force: true });
       writeWatchMarker(installRoot, { kind: "uninstalled", extensionId });
+      });
     },
     async listInstalled() {
       return scanInstalledExtensions(installRoot);
@@ -384,11 +389,12 @@ function readRequestBody(req: { on(event: string, listener: (...args: unknown[])
  * `pre`, like the static mount of the same `/🧩️extension-modules` route: the mount answers 404 for every path its install
  * root lacks, so an unmarked store would never see its own install endpoint (ticket 26/09/23 U5). The dev serve lists the
  * store before its static mounts; law: "extension store route precedence" in `../🧪️tests/🧪️authored-extension-installation-identity`. */
-export function semioExtensionStoreVitePlugin<HttpServer>(options: { readonly installRoot: string; readonly repoRoot: string; readonly materializer?: ExtensionMaterializer; readonly streams: (httpServer: HttpServer | null | undefined) => StreamMuxServerV1 }) {
+export function semioExtensionStoreVitePlugin<HttpServer>(options: { readonly installRoot: string; readonly repoRoot: string; readonly materializer?: ExtensionMaterializer; readonly mutate?: <T>(work: () => Promise<T>) => Promise<T>; readonly streams: (httpServer: HttpServer | null | undefined) => StreamMuxServerV1 }) {
   const store = createExtensionStore({
     installRoot: options.installRoot,
     repoRoot: options.repoRoot,
     materializer: options.materializer ?? webMaterialize,
+    mutate: options.mutate,
   });
   return {
     name: "semio-extension-store",

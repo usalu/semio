@@ -1,0 +1,3 @@
+# Demonstrator Causal Observation
+
+The refreshed-model run reported four unresolved references to `semio_os_spr::causal::RetainedDagObservation` in Store Engine. Current replication causal defines the public borrowed observation and exports it; the replication facade exports it in `causal`, and SPR publicly re-exports `protocol::causal`. The constructor accepts the Store DAG and incoming identity and returns the expected value error; the delegating caller uses the same lifetime. Provider and exports changed between 01:28:01 and 01:29:06 during the 01:26:52–01:29:13 run, consistent with mixed live sources. No source fix or competing Cargo was made; retry after source owners finish.

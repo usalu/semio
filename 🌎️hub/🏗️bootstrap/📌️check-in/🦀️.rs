@@ -41,6 +41,9 @@ use db::storage::PayloadStorage as _;
 use server::storage::SessionStore as _;
 use semio_hub_route_models::check_in::{CheckInClaimGuardV1, CheckInEndV1, CheckInPairControlV1, check_in_ledger_point, check_in_refusal_of_ledger_error, check_in_status_response, ledger_artifact_frontier};
 
+#[path = "📥️ordinary/🦀️.rs"]
+mod ordinary;
+
 //#region 🔖️Rest
 //#region 📌️CheckIn
 
@@ -266,9 +269,11 @@ async fn materialize_and_publish_check_in(
     job.advance(DocumentCheckInPhaseV1::Materializing, 1);
     let storage = state.db.storage().await;
     let wal = storage.wal().await;
-    let commits = match db::document::artifact_ledger_tail(&wal, &db_core_document_id(&db_artifact_id(scope)), &check_in_ledger_point(baseline), &check_in_ledger_point(&head), job.cancellation()).await {
+    let max_payload_bytes = usize::try_from(context.limits().max_operation_bytes).map_err(|_| refuse(AuthorityError::ResourceLimit("operation byte")))?;
+    let commits = match db::document::artifact_ledger_tail(&wal, &db_core_document_id(&db_artifact_id(scope)), &check_in_ledger_point(baseline), &check_in_ledger_point(&head), Some(max_payload_bytes), job.cancellation()).await {
         Ok(commits) => commits,
         Err(_) if AuthorityOperationControl::is_cancelled(job.as_ref()) => return Err(None.into()),
+        Err(db::DbError::LimitExceeded("ledger tail payload bytes")) => return Err(refuse(AuthorityError::ResourceLimit("operation byte"))),
         Err(error) => return Err(CheckInEndV1 { refusal: check_in_refusal_of_ledger_error(&error), cause: Some(error.to_string()) }),
     };
     drop(wal);
@@ -284,8 +289,15 @@ async fn materialize_and_publish_check_in(
             commits.iter().map(|commit| (commit.original_edit.as_ref(), commit.envelopes.as_slice()))
         ).map_err(|error| CheckInEndV1 { refusal: Some(DocumentCheckInRefusalV1::CodecRefused), cause: Some(error.into()) })?
     } else {
-        let rows: Vec<MutationEnvelope> = commits.into_iter().flat_map(|commit| commit.envelopes).collect();
-        directory::os_spr::encode_envelopes(&rows)
+        let count = commits.iter().map(|commit| commit.envelopes.len()).sum();
+        ordinary::encode_flattened(
+            commits.into_iter().map(|commit| commit.envelopes),
+            count,
+            |output, count| directory::os_spr::write_varint_u64(output, count as u64),
+            directory::os_spr::encode_envelope,
+            || context.checkpoint().map_err(refuse),
+            semio_framework_async::yield_once,
+        ).await?
     };
     job.advance(DocumentCheckInPhaseV1::Materializing, 2);
     let candidate = authority

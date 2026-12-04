@@ -1,6 +1,8 @@
 {
   "version": 1,
   "plans": [
+    {"name":"global language precedes the test alias","language":"de","args":["repo","--lang=de","test","a.ts"],"route":{"kind":"light","operation":"test-file","args":["test-file","--affected","a.ts"]}},
+    {"name":"child flag spelling stays opaque during test alias expansion","language":"en","args":["repo","test","a.ts","--","--affected"],"route":{"kind":"light","operation":"test-file","args":["test-file","--affected","a.ts","--","--affected"]}},
     {
       "name": "bare repo prints the help",
       "args": [
@@ -784,5 +786,10 @@
       "start": "m/n",
       "expected": null
     }
+  ],
+  "capacityRestart": [
+    {"name": "stale before child", "args": ["repo", "capacity", "run", "--memory=1", "--", "probe"], "failure": "stale", "expected": "reexecuted"},
+    {"name": "ordinary failure", "args": ["repo", "capacity", "run", "--memory=1", "--", "probe"], "failure": "ordinary", "expected": "refused"},
+    {"name": "stale after child started", "args": ["repo", "capacity", "run", "--memory=1", "--", "probe"], "failure": "postspawn-stale", "expected": "refused"}
   ]
 }

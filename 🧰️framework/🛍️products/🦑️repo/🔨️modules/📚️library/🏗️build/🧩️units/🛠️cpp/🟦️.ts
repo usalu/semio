@@ -1,5 +1,8 @@
 import {mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
+import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import actionSchema from "./🏃️execution/🔣️.json" with {type: "json"};
+import executionSchema from "../🏃️exec/🔣️.json" with {type: "json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {compareCodePointsV1, sortedCodePointsV1, type UnitDependencyV1, type UnitGraphV1, type UnitsPolicyV1, type UnitV1} from "../🕸️graph/🟦️.ts";
 import type {ExecuteOutcomeV1, ExecuteRequestV1} from "../🏃️engine/🟦️.ts";
@@ -28,6 +31,10 @@ export function normalizeCppV1(text: string): string {
     if (c === "\\" && text[index + 1] === "\n") {index += 2; continue;}
     if (c === "/" && next === "/") {while (index < n && text[index] !== "\n") {if (text[index] === "\\" && text[index + 1] === "\n") index++; index++;} continue;}
     if (c === "/" && next === "*") {const end = text.indexOf("*/", index + 2); index = end < 0 ? n : end + 2; continue;}
+    if(c==="<"&&line.length===2&&line[0]==="#"&&(line[1]==="include"||line[1]==="import")){
+      const end=text.indexOf(">",index+1),newline=text.indexOf("\n",index+1);
+      if(end>index&&(newline<0||end<newline)){line.push(text.slice(index,end+1));index=end+1;continue;}
+    }
     const rawStart = /^(?:u8|u|U|L)?R"/.exec(text.slice(index, index + 4));
     if (rawStart) {
       const open = text.indexOf("(", index + rawStart[0].length), delimiter = text.slice(index + rawStart[0].length, open), close = text.indexOf(")" + delimiter + '"', open);
@@ -167,18 +174,35 @@ export function planCppUnitsV1(project: CppProjectV1, snapshot: CppWorkspaceSnap
 
 /** 🏭️ The process effect of the C/C++ executor. */
 export type CppRunnerV1 = (argv: readonly string[], options: {readonly cwd: string; readonly env: Readonly<Record<string, string>>; readonly signal: AbortSignal}) => Promise<{readonly code: number; readonly output: string}>;
+type CppArtifactV1 = {readonly headers: Readonly<Record<string, string>>; readonly includeDirectories: readonly string[]};
+const artifactSchema = compileJsonSchemaSubset({definitions: actionSchema.definitions, $ref: "#/definitions/Artifact"});
+const artifactPath = (path: string): boolean => !path.startsWith("-") && !/[\\:\0]/.test(path)
+  && path.split("/").every(part => part !== "" && part !== "." && part !== "..");
+/** 📎️ Decodes a reusable C/C++ interface from a shared unit receipt. */
+export function cppInterfaceArtifactV1(text: string | null | undefined): CppArtifactV1 | undefined {
+  if (!text || Buffer.byteLength(text) > executionSchema.definitions.Limits.const.maximumDocumentBytes) return undefined;
+  try {
+    const artifact = JSON.parse(text) as CppArtifactV1;
+    if (artifactSchema.validate(artifact).length === 0 && Object.entries(artifact.headers).every(([path, header]) => artifactPath(path) && typeof header === "string")
+      && artifact.includeDirectories.every(path => path === "." || artifactPath(path))) return artifact;
+  } catch {return undefined;}
+}
 /** ⚙️ Executes a C/C++ unit: every source is compiled with the target's flags, defines and include directories (a library against the normalized public headers of its dependencies when the request carries them, else against the workspace) and archived deterministically (`libtool -static -D` on macOS, `ar rcsD` elsewhere); an executable compiles its dependencies' sources too and links. The interface digest is that of the normalized public headers, the artifact the headers themselves with their include directories. */
 export function cppUnitExecutorV1(options: {readonly workspace: string; readonly outputRoot: string; readonly run: CppRunnerV1; readonly platform: string}): (request: ExecuteRequestV1) => Promise<ExecuteOutcomeV1> {
   return async request => {
     const {unit} = request, plan = JSON.parse(unit.action.env.SEMIO_CPP_PLAN ?? "{}") as CppPlanV1, out = join(options.outputRoot, sha256V1(unit.id).slice(0, 24));
     rmSync(out, {recursive: true, force: true}); mkdirSync(out, {recursive: true});
     const started = performance.now(), elapsed = (): number => Math.round(performance.now() - started), fail = (diagnostics: string): ExecuteOutcomeV1 => ({ok: false, diagnostics: diagnostics.trim(), outputs: sha256V1("failed:" + diagnostics), interface: null, milliseconds: elapsed()});
-    const headers: Record<string, string> = {}, includeDirectories = new Set<string>(), artifacts = request.dependencies.filter(row => row.use === "interface");
-    const fromArtifacts = artifacts.length > 0 && artifacts.every(row => row.artifact);
-    if (fromArtifacts) for (const row of artifacts) {const artifact = JSON.parse(row.artifact!) as {headers: Record<string, string>; includeDirectories: string[]}; Object.assign(headers, artifact.headers); for (const dir of artifact.includeDirectories) includeDirectories.add(dir);}
+    const headers: Record<string, string> = Object.create(null), includeDirectories = new Set<string>();
+    const artifacts = request.dependencies.filter(row => row.use === "interface" || row.use === "both").map(row => cppInterfaceArtifactV1(row.artifact));
+    const fromArtifacts = artifacts.length > 0 && artifacts.every(artifact => artifact !== undefined);
+    if (fromArtifacts) for (const {headers: inherited, includeDirectories: dirs} of artifacts) {
+      Object.assign(headers, inherited);
+      for (const dir of dirs) includeDirectories.add(dir);
+    }
     const dependencyRoot = join(out, "deps");
     for (const [path, text] of Object.entries(headers)) {mkdirSync(dirname(join(dependencyRoot, path)), {recursive: true}); writeFileSync(join(dependencyRoot, path), text);}
-    const own = unit.sources.filter(path => HEADER.test(path)), ownHeaders: Record<string, string> = {};
+    const own = unit.sources.filter(path => HEADER.test(path)), ownHeaders: Record<string, string> = Object.create(null);
     for (const path of own) ownHeaders[path] = normalizeCppV1(readFileSync(join(options.workspace, path), "utf8"));
     const include = [...plan.includeDirectories.map(dir => join(options.workspace, dir)), ...(fromArtifacts ? [...includeDirectories].map(dir => join(dependencyRoot, dir)) : plan.dependencyIncludeDirectories.map(dir => join(options.workspace, dir)))];
     const sources = plan.kind === "executable" ? [...plan.sources.map(row => row.path), ...plan.dependencySources.filter(path => SOURCE.test(path)).map(path => path)] : plan.sources.map(row => row.path);

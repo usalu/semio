@@ -1,0 +1,9 @@
+# XLSX Dispatch Registration Audit
+
+`🧬️schema/🧬️mutations/🧳️retained-store/dispatch.rs` defines `XlsxMutationDispatch` and `RoutedXlsxPreparation`, but the live XLSX production tree has no canonical `XlsxMutationDispatch` implementation or `RetainedMutation<XlsxSnapshot>` implementation. The framework requires the latter associated `Preparation` in `🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs:113`.
+
+The canonical mutation has `NumericInsertionInverse` and `NumericRemovalMutation` implementations in `➕️insert-cell/🦀️.rs` and `🧽️remove-cell/🦀️.rs`; `✍️set-cell/🦀️.rs` implements `SetCellReplacementSource` on both leaf and enum. Existing `RetainedNumericInsert<M>` and `RetainedNumericRemove<M>` satisfy the dispatcher preparation bounds. `ReplacementDecision` is a staged decision component, not yet a `RetainedMutationPreparation`: a wrapper must implement the full decision, inverse, cancellation and close protocol. `Other` also needs an explicit owner/refusal; the remaining mutation families are not implemented.
+
+The central retained diff currently admits only empty changes or one worksheet document modification (`🧬️schema/🔺️diff/🦀️.rs:76–82,878–881`): OPC, part insertion/deletion/moves and multi-part updates refuse. Therefore registering this partial dispatcher as the sole production owner would reject other workbook operations unless their retained routes are implemented.
+
+Mount through the editor `ArtifactEditor` owner wiring at `✏️editor/🦀️.rs:254` only after a real native codec/preparation factory exists. The existing editor `🧪️tests/🔌️mounted-store/🦀️.rs` contains `mounted_xlsx_fixture_scalar_smoke`, `mounted_xlsx_delete_cell_preserves_implicit_successor`, and `mounted_xlsx_replaces_implicit_cell_without_moving_it`; verify the installed factory first, since current cold-mounted success does not prove retained dispatch. Central-owner source tests can independently drive the retained diff. No native build was run.

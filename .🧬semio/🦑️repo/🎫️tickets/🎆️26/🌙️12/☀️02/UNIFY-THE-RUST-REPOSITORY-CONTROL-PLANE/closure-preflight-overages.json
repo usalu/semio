@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "outputs": [
+    {"package": "semio-framework-repo-cli", "name": "build-routes.json", "insert": 200000, "encoding": "spaces"},
+    {"package": "semio-framework-repo-mcp", "name": "build-patterns.rs", "insert": 200000, "encoding": "rust-comment"}
+  ],
+  "dimensions": ["bytes"],
+  "refusedLink": {"package": "semio-framework-repo-mcp", "name": "build-patterns.rs", "target": "absent.rs"}
+}

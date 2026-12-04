@@ -1,0 +1,76 @@
+{
+  "quietHours": 2,
+  "keepHours": 24,
+  "targetBytes": 300,
+  "initialBytes": 100,
+  "lanes": [
+    {
+      "name": "main",
+      "hours": 72,
+      "bytes": 500,
+      "held": false,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "held",
+      "hours": 20,
+      "bytes": 500,
+      "held": true,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "mounted",
+      "hours": 16,
+      "bytes": 500,
+      "held": false,
+      "mounted": true,
+      "mountAtRoot": false
+    },
+    {
+      "name": "oldest",
+      "hours": 15,
+      "bytes": 150,
+      "held": false,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "next",
+      "hours": 8,
+      "bytes": 80,
+      "held": false,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "untouched",
+      "hours": 5,
+      "bytes": 150,
+      "held": false,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "recent",
+      "hours": 1,
+      "bytes": 500,
+      "held": false,
+      "mounted": false,
+      "mountAtRoot": false
+    },
+    {
+      "name": "mounted-root",
+      "hours": 17,
+      "bytes": 500,
+      "held": false,
+      "mounted": true,
+      "mountAtRoot": true
+    }
+  ],
+  "expected": [
+    "oldest",
+    "next"
+  ]
+}

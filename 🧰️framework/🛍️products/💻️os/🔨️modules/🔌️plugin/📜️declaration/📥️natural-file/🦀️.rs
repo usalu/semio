@@ -19,7 +19,7 @@ use semio_plugin_decl_app::NaturalFileDecodeCursor;
 use semio_plugin_decl_app::NaturalFileDecodeOwner;
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
 use semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource;
-use semio_plugin_decl_app::NaturalFileDecodeProgress;
+use semio_plugin_decl_app::{NaturalFileDecodeFailure, NaturalFileDecodeProgress};
 use semio_plugin_decl_app::NaturalFileDecodeStep;
 use semio_plugin_decl_app::document_reference_load_emit;
 use semio_plugin_decl_app::natural_file_input_bytes;
@@ -265,6 +265,15 @@ impl<E: ArtifactEditor> semio_framework_job::InteractiveJob for NaturalFileImpor
         use semio_framework_job::InteractiveJobCloseStep as Step;
         self.closing=true;
         if self.pack_export.is_some() { return self.close_pack_export(cx); }
+        if let Some(NaturalFileDecodeOwner::Controlled(owner)) = self.decoder.as_mut() {
+            if owner.original_close_demand().is_some() {
+                let step = owner.close_original_step(cx)?;
+                return Ok(match step {
+                    Step::Complete { progress } => Step::Pending { progress },
+                    step => step,
+                });
+            }
+        }
         let demand=self.close_owned_demands(cx.retained_grant().maximum_copy_bytes)?;
         let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{self.pending=None;self.close_owned_turn(effect)})?;
         Ok(match step{Step::Pending{progress}|Step::Complete{progress}=>if self.terminal_is_empty(){Step::Complete{progress}}else{Step::Pending{progress}},Step::Blocked=>Step::Blocked})
@@ -340,7 +349,8 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                                 Err(error) => self.fail(&error.message),
                             }
                         }
-                        Err(error) => self.fail(&error.to_string()),
+                        Err(NaturalFileDecodeFailure::Format(error)) => self.fail(&error.to_string()),
+                        Err(NaturalFileDecodeFailure::Original(failure)) => return Err(failure),
                     }
                     return Ok(None);
                 }
@@ -534,6 +544,9 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         use semio_framework_value::retirement::owned_retirement_birth_bytes;
         if let Some(export) = self.pack_export.as_ref() {
             return if export.terminal_is_empty() { Ok(OriginalSnapshotPackExport::boxed_release_demands()) } else { export.close_demands() };
+        }
+        if let Some(NaturalFileDecodeOwner::Controlled(owner)) = self.decoder.as_ref() {
+            if let Some(demand) = owner.original_close_demand() { return Ok(demand); }
         }
         if !self.outcomes.terminal_is_empty(){return self.outcomes.close_demands();}
         if let Some(ticket)=self.retirement.as_ref(){return semio_framework_value::factory_ticket_demands(ticket,body);}

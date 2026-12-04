@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Idle change texts / Texte der Änderung ohne Leser",
+  "$defs": {
+    "Texts": {
+      "const": {
+        "sealed": {
+          "en": "Round {round}: {moved} path(s) changed under the read, no owner read any of them; the graph is sealed on the pass that read them and the next read observes them (first: {first}).",
+          "de": "Runde {round}: {moved} Pfad(e) während des Lesens geändert, kein Eigentümer hat einen davon gelesen; der Graph wird mit dem Durchgang versiegelt, der sie gelesen hat, und der nächste Lesevorgang beobachtet sie (zuerst: {first})."
+        }
+      }
+    }
+  }
+}

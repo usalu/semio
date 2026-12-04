@@ -1,0 +1,38 @@
+[
+  {
+    "elapsed": 0,
+    "memo": 0,
+    "discovered": 0,
+    "visibleMemo": 0,
+    "visibleDiscovered": 0,
+    "restored": 0,
+    "visible": 0
+  },
+  {
+    "elapsed": 10,
+    "memo": 4,
+    "discovered": 0,
+    "visibleMemo": 4,
+    "visibleDiscovered": 0,
+    "restored": 2,
+    "visible": 2
+  },
+  {
+    "elapsed": 25,
+    "memo": 4,
+    "discovered": 3,
+    "visibleMemo": 4,
+    "visibleDiscovered": 3,
+    "restored": 5,
+    "visible": 5
+  },
+  {
+    "elapsed": 50,
+    "memo": 1,
+    "discovered": 1,
+    "visibleMemo": 4,
+    "visibleDiscovered": 3,
+    "restored": 2,
+    "visible": 5
+  }
+]

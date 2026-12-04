@@ -1,0 +1,9 @@
+# Captured Root Dependency Gate
+
+The short source overlay copies the declared Python manifest and lock, but their managed interpreter lives under the original repository's dependency and toolchain roots. The original workspace gate looked under the overlay, so a valid received child could have tried provisioning into the captured workspace.
+
+The workspace entrypoint now lets the exact received command wrap dispatch. For the explicit React `s` source-cut child, it authenticates the parent pipe and verifies the overlay before the router gate runs. The gate requires the actual overlay's bound `node_modules` directory. When the captured Python manifest and lock exist, it uses their byte-derived environment key against the original managed toolchain roots. It refuses missing or incomplete dependencies before command loading. The child ServeScript consumes that already-held cut and control without reading the pipe again. Normal root routes retain the original provisioning gate.
+
+The real short-overlay child test uses the actual root entrypoint, gated router, source capture and child process. It passes with a captured Python lock even after the live lock changes, and refuses after the test removes the expected interpreter path. The fixture uses a placeholder interpreter to test admission only. Existing authenticated demand projection and backpressured output remain in the same fixture. The red fixture failed before the entry was implemented. The final test passed 1 test / 14 assertions, including a SQLite lock comparison. The adjacent original provisioning filter passed 25 tests / 123 assertions. Strict limits passed, and the normal root help ran successfully.
+
+This verifies the dependency gate, router and owned child boundary. The end-to-end captured Vite launch and qualified font result still need execution.

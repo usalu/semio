@@ -23,10 +23,14 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
+	"unicode/utf8"
 )
 
 // #region 🛰️Resident
@@ -217,13 +221,189 @@ func ResidentMode(args []string, env Environment) string {
 }
 
 var residentMessages = map[string]map[string]string{
-	"en": {"require": "--service=require: no resident service answered ({reason})."},
-	"de": {"require": "--service=require: kein residenter Dienst hat geantwortet ({reason})."},
+	"en": {"require": "--service=require: no resident service answered ({reason}).", "credentials": "The agent session's resident credentials are unavailable."},
+	"de": {"require": "--service=require: kein residenter Dienst hat geantwortet ({reason}).", "credentials": "Die Zugangsdaten der Agentensitzung sind nicht verfügbar."},
+}
+
+const residentSessionVariable = "SEMIO_AGENT_SESSION"
+
+var (
+	residentSessionAddress = regexp.MustCompile(`^([0-9a-f]{12})\.([a-z][a-z0-9]{0,11})$`)
+	residentSessionAgent   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	errResidentSession     = errors.New("invalid resident session credentials")
+)
+
+type residentIdentity struct{ agent, address, token string }
+
+type residentSessionRecord struct {
+	Version  int    `json:"version"`
+	ID       string `json:"id"`
+	Worktree string `json:"worktree"`
+	Agent    struct {
+		ID string `json:"id"`
+	} `json:"agent"`
+	Capability struct {
+		ExpiresAtMs *int64 `json:"expiresAtMs"`
+	} `json:"capability"`
+}
+
+func residentSessionRoot(env Environment) string {
+	if root := env("SEMIO_AGENT_SESSION_DIRECTORY"); root != "" {
+		return root
+	}
+	home, _ := os.UserHomeDir()
+	base := filepath.Join(home, ".cache")
+	switch runtime.GOOS {
+	case "darwin":
+		base = filepath.Join(home, "Library", "Caches")
+	case "windows":
+		base = env("LOCALAPPDATA")
+		if base == "" {
+			base = filepath.Join(home, "AppData", "Local")
+		}
+	default:
+		if override := env("XDG_CACHE_HOME"); filepath.IsAbs(override) {
+			base = override
+		}
+	}
+	return filepath.Join(base, "semio", "agent-sessions")
+}
+
+func residentSessionDigest(kind, value string) string {
+	digest := sha256.Sum256([]byte("semio-agent-session/v1\x00" + kind + "\x00" + value))
+	return hex.EncodeToString(digest[:6])
+}
+
+func residentSessionFile(path string, limit int64, private bool) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errResidentSession
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) || private && runtime.GOOS != "windows" && opened.Mode().Perm()&0077 != 0 {
+		return nil, errResidentSession
+	}
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) == 0 || int64(len(data)) > limit || !utf8.Valid(data) {
+		return nil, errResidentSession
+	}
+	return data, nil
+}
+
+func residentCredentials(root string, env Environment) (residentIdentity, error) {
+	absolute, err := filepath.Abs(root)
+	if err != nil {
+		return residentIdentity{}, err
+	}
+	name := strings.ReplaceAll(canonicalRoot(absolute), "\\", "/")
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		name = strings.ToLower(name)
+	}
+	tree := residentSessionDigest("worktree", name)
+	named := env(residentSessionVariable)
+	agent, id := "default", "d"
+	if named != "" {
+		parts := residentSessionAddress.FindStringSubmatch(named)
+		if parts == nil || parts[1] != tree {
+			return residentIdentity{}, errResidentSession
+		}
+		id = parts[2]
+	} else {
+		for _, variable := range []string{"CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID"} {
+			if value := env(variable); value != "" {
+				agent = strings.ReplaceAll(ResidentAgentID(value, "default"), ":", "_")
+				break
+			}
+		}
+		if agent != "default" {
+			hash, _ := strconv.ParseUint(residentSessionDigest("session", agent), 16, 64)
+			id = "a" + strconv.FormatUint(hash, 36)
+		}
+	}
+	path := filepath.Join(residentSessionRoot(env), tree, id)
+	var session residentSessionRecord
+	raw, err := residentSessionFile(path+".json", 1<<20, false)
+	if err == nil {
+		if json.Unmarshal(raw, &session) != nil || session.Version != 1 || session.ID != id || session.Worktree != tree || !residentSessionAgent.MatchString(session.Agent.ID) {
+			return residentIdentity{}, errResidentSession
+		}
+		agent = session.Agent.ID
+	} else if named != "" || !os.IsNotExist(err) {
+		return residentIdentity{}, errResidentSession
+	}
+	token := env("SEMIO_SERVICE_TOKEN")
+	if token == "" {
+		issued, err := residentSessionFile(path+".token", 3+8192+1+43, true)
+		if err != nil && (!os.IsNotExist(err) || session.Capability.ExpiresAtMs != nil) {
+			return residentIdentity{}, errResidentSession
+		}
+		token = string(issued)
+	}
+	return residentIdentity{agent: agent, address: tree + "." + id, token: token}, nil
+}
+
+const residentKeyLength = 32
+
+func readResidentKey(path string) ([]byte, error) {
+	invalid := errors.New("invalid resident service key")
+	directory, err := os.Lstat(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	if !directory.IsDir() || !residentPrivateKeyInfo(directory) {
+		return nil, invalid
+	}
+	before, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	valid := func(info os.FileInfo) bool {
+		return info.Mode().IsRegular() && info.Size() == residentKeyLength && residentPrivateKeyInfo(info)
+	}
+	if !valid(before) {
+		return nil, invalid
+	}
+	file, err := openProtectedAuthorityFile(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	opened, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !valid(opened) || !os.SameFile(before, opened) {
+		return nil, invalid
+	}
+	key, err := io.ReadAll(io.LimitReader(file, residentKeyLength+1))
+	if err != nil {
+		return nil, err
+	}
+	current, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(key) != residentKeyLength || !valid(current) || !os.SameFile(opened, current) || !opened.ModTime().Equal(current.ModTime()) {
+		return nil, invalid
+	}
+	return key, nil
 }
 
 var residentBound = []string{"SEMIO_BUILD_TOOL", "SEMIO_BUILD_MODE", "SEMIO_BUILD_WORKERS", "SEMIO_BUILD_GRAPH_POLICY"}
 
 type residentFrame struct {
+	ID      *int              `json:"id"`
 	T       string            `json:"t"`
 	Stream  string            `json:"stream"`
 	Text    string            `json:"text"`
@@ -232,6 +412,22 @@ type residentFrame struct {
 	Code    string            `json:"code"`
 	Retry   string            `json:"retry"`
 	Message map[string]string `json:"message"`
+}
+
+var errResidentFrameLimit = errors.New("resident frame exceeds limit")
+
+func readResidentFrame(reader *bufio.Reader) ([]byte, error) {
+	var line []byte
+	for {
+		data, err := reader.ReadSlice('\n')
+		if len(data) > residentFrameLimit-len(line) {
+			return nil, errResidentFrameLimit
+		}
+		line = append(line, data...)
+		if err != bufio.ErrBufferFull {
+			return line, err
+		}
+	}
 }
 
 // 🛰️ForwardResident hands an eligible build command to the resident service; handled=false means the caller continues with the normal path and nothing was printed.
@@ -259,6 +455,34 @@ func (h Host) ForwardResident(ctx context.Context, root, kind string, args []str
 		handled, code = h.forwardResidentOnce(ctx, root, kind, args, &busy)
 	}
 	return handled, code
+}
+
+// ⏱️ residentWaits reads the two reply deadlines from the checkout's service policy.
+func residentWaits(root string) (time.Duration, time.Duration, bool) {
+	const policyPath = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json"
+	file, err := os.Open(filepath.Join(root, filepath.FromSlash(policyPath)))
+	if err != nil {
+		return 0, 0, false
+	}
+	defer file.Close()
+	var schema struct {
+		Definitions struct {
+			Policy struct {
+				Const struct {
+					Acceptance   int64 `json:"requestAcceptanceMilliseconds"`
+					Cancellation int64 `json:"cancelReplyMilliseconds"`
+				}
+			}
+		}
+	}
+	if json.NewDecoder(io.LimitReader(file, 1<<20)).Decode(&schema) != nil {
+		return 0, 0, false
+	}
+	waits := schema.Definitions.Policy.Const
+	if waits.Acceptance < 1 || waits.Acceptance > 120000 || waits.Cancellation < 1 || waits.Cancellation > 120000 {
+		return 0, 0, false
+	}
+	return time.Duration(waits.Acceptance) * time.Millisecond, time.Duration(waits.Cancellation) * time.Millisecond, true
 }
 
 // 🛰️forwardResidentOnce is one attempt to ask the service; busy is set when the service refused with a later retry.
@@ -295,10 +519,6 @@ func (h Host) forwardResidentOnce(ctx context.Context, root, kind string, args [
 	if !residentTrusted(paths.Directory) {
 		return fail("down")
 	}
-	key, err := os.ReadFile(paths.Key)
-	if err != nil {
-		return fail("key")
-	}
 	languages := residentLanguages(h, root, args)
 	if languages == nil {
 		return fail("language")
@@ -308,14 +528,24 @@ func (h Host) forwardResidentOnce(ctx context.Context, root, kind string, args [
 		return fail("down")
 	}
 	defer connection.Close()
-	identifier := make([]byte, 8)
-	_, _ = rand.Read(identifier)
-	agent := ResidentAgentID(h.Env("SEMIO_AGENT_ID"), "launcher")
-	token := h.Env("SEMIO_SERVICE_TOKEN")
-	if token == "" {
-		token = ResidentLauncherCapability(key, hex.EncodeToString(identifier), time.Now(), ResidentWorktreeID(real), agent)
+	key, err := readResidentKey(paths.Key)
+	if err != nil {
+		return fail("key")
 	}
-	environment := map[string]string{}
+	identity, err := residentCredentials(real, h.Env)
+	if err != nil {
+		h.Stderr(residentMessages[languages[0]]["credentials"])
+		return true, 1
+	}
+	token := identity.token
+	if token == "" {
+		identifier := make([]byte, 8)
+		if _, err := rand.Read(identifier); err != nil {
+			return fail("key")
+		}
+		token = ResidentLauncherCapability(key, hex.EncodeToString(identifier), time.Now(), ResidentWorktreeID(real), identity.agent)
+	}
+	environment := map[string]string{residentSessionVariable: identity.address}
 	for _, name := range residentBound {
 		if value := h.Env(name); value != "" {
 			environment[name] = value
@@ -323,37 +553,87 @@ func (h Host) forwardResidentOnce(ctx context.Context, root, kind string, args [
 	}
 	verb, targets := residentSplit(args)
 	cwd, _ := os.Getwd()
-	hello, _ := json.Marshal(map[string]any{"t": "hello", "v": 1, "client": map[string]any{"name": "repo-launcher", "pid": os.Getpid(), "lane": agent}, "languages": languages, "cap": token})
+	hello, _ := json.Marshal(map[string]any{"t": "hello", "v": 1, "client": map[string]any{"name": "repo-launcher", "pid": os.Getpid(), "lane": identity.agent}, "languages": languages, "cap": token})
 	request, _ := json.Marshal(map[string]any{"t": "request", "id": 1, "command": verb, "args": targets, "cwd": cwd, "env": environment})
-	if _, err := connection.Write(append(append(hello, '\n'), append(request, '\n')...)); err != nil {
-		return fail("write")
+	acceptance, cancellation, valid := residentWaits(root)
+	if !valid {
+		return fail("policy")
 	}
 	interrupts := make(chan os.Signal, 1)
 	signal.Notify(interrupts, os.Interrupt)
 	defer signal.Stop(interrupts)
+	finished, admitted := make(chan struct{}), make(chan struct{})
+	defer close(finished)
+	var stop atomic.Int32
 	go func() {
-		select {
-		case <-interrupts:
-			_, _ = connection.Write([]byte(`{"t":"cancel","id":1}` + "\n"))
-		case <-ctx.Done():
+		timer := time.NewTimer(acceptance)
+		defer timer.Stop()
+		accept := (<-chan struct{})(admitted)
+		ctxDone := ctx.Done()
+		signals := (<-chan os.Signal)(interrupts)
+		cancel := func() {
+			signals, ctxDone = nil, nil
+			stop.Store(130)
+			timer.Reset(cancellation)
+			go func() { _, _ = connection.Write([]byte(`{"t":"cancel","id":1}` + "\n")) }()
+		}
+		for {
+			select {
+			case <-finished:
+				return
+			case <-accept:
+				accept = nil
+				if stop.Load() == 0 {
+					timer.Stop()
+				}
+			case <-signals:
+				cancel()
+			case <-ctxDone:
+				cancel()
+			case <-timer.C:
+				stop.CompareAndSwap(0, 70)
+				_ = connection.Close()
+				return
+			}
 		}
 	}()
+	if _, err := connection.Write(append(append(hello, '\n'), append(request, '\n')...)); err != nil {
+		if code := stop.Load(); code != 0 {
+			return true, int(code)
+		}
+		return fail("write")
+	}
 	reader := bufio.NewReaderSize(connection, 1<<16)
 	accepted, wrote := false, false
 	for {
-		line, readErr := reader.ReadBytes('\n')
-		if len(line) > residentFrameLimit {
-			return fail("protocol")
+		line, readErr := readResidentFrame(reader)
+		if code := stop.Load(); code != 0 && readErr != nil {
+			return true, int(code)
+		}
+		if errors.Is(readErr, errResidentFrameLimit) {
+			return residentLost(fail, accepted || wrote, h, "protocol")
 		}
 		if len(line) > 0 {
 			var frame residentFrame
 			if json.Unmarshal(line, &frame) != nil {
 				return residentLost(fail, accepted || wrote, h, "protocol")
 			}
+			if frame.ID != nil && *frame.ID != 1 {
+				continue
+			}
+			if frame.ID == nil && (frame.T == "accepted" || frame.T == "output" || frame.T == "result") {
+				return residentLost(fail, accepted || wrote, h, "protocol")
+			}
 			switch frame.T {
 			case "accepted":
+				if !accepted && !wrote {
+					close(admitted)
+				}
 				accepted = true
 			case "output":
+				if !accepted && !wrote {
+					close(admitted)
+				}
 				wrote = true
 				text := frame.Text
 				if frame.B64 != "" {
@@ -368,6 +648,9 @@ func (h Host) forwardResidentOnce(ctx context.Context, root, kind string, args [
 			case "result":
 				return true, frame.Exit
 			case "refused":
+				if accepted || wrote {
+					return residentLost(fail, true, h, "protocol")
+				}
 				if frame.Retry == "fallback" {
 					return fail(frame.Code)
 				}

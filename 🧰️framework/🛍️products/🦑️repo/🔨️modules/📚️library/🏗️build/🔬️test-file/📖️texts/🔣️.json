@@ -94,6 +94,10 @@
       "en": "[test-file] {file} ran on {origin} ({seconds} s)",
       "de": "[test-file] {file} lief auf {origin} ({seconds} s)"
     },
+    "run.remote-required": {
+      "en": "[test-file] {file}: remote execution required; no local run: {reason}",
+      "de": "[test-file] {file}: entfernte Ausführung erforderlich; kein lokaler Lauf: {reason}"
+    },
     "run.remote-local": {
       "en": "[test-file] {file} runs here, the remote run was not used: {reason}",
       "de": "[test-file] {file} läuft hier, der entfernte Lauf wurde nicht genutzt: {reason}"
@@ -270,6 +274,10 @@
       "en": "No Cargo manifest around {file} names a crate for it: a Rust test file needs a manifest in a parent directory or in its 📦️packages/🦀️rust",
       "de": "Kein Cargo-Manifest um {file} nennt eine Crate dafür: eine Rust-Testdatei braucht ein Manifest in einem übergeordneten Verzeichnis oder in ihrem 📦️packages/🦀️rust"
     },
+    "runner.cargo-target": {
+      "en": "Could not verify a Cargo test target for {file}. Declare an integration test or include the file from a test target.",
+      "de": "Für {file} ließ sich kein Cargo-Testziel nachweisen. Einen Integrationstest deklarieren oder die Datei aus einem Testziel einbinden."
+    },
     "runner.cargo-ambiguous": {
       "en": "More than one Cargo integration target includes {file}: {targets}. Select a target root explicitly.",
       "de": "Mehr als ein Cargo-Integrationstest bindet {file} ein: {targets}. Eine Zielwurzel ausdrücklich auswählen."
@@ -317,6 +325,18 @@
     "table.local": {
       "en": "here",
       "de": "hier"
+    },
+    "row.scheduler-waited": {
+      "en": ", waited {seconds} s for scheduler",
+      "de": ", wartete {seconds} s auf Scheduler"
+    },
+    "row.shared": {
+      "en": ", shared scheduler result",
+      "de": ", gemeinsames Scheduler-Ergebnis"
+    },
+    "runner.cargo-conditional": {
+      "en": "Cannot determine whether Cargo target {targets} includes {file}: an explicit source path has an unsupported native condition.",
+      "de": "Es lässt sich nicht feststellen, ob Cargo-Ziel {targets} {file} einbindet: Ein ausdrücklicher Quellpfad hat eine nicht unterstützte native Bedingung."
     }
   }
 }

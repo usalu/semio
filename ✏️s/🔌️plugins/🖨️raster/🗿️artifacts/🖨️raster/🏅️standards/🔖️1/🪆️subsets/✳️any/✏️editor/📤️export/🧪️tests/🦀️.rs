@@ -1,4 +1,6 @@
 //! 🧪️ Export retains exact pixels, bounded output and cancellation without document edits.
+use crate::context;
+use semio_framework_io_base64 as base64_codec;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use std::mem::size_of;
 use semio_s_artifact_raster_raster_editor::RasterPlayApp;
@@ -94,7 +96,6 @@ fn export_cancels_every_stage_and_refuses_an_empty_document() {
 #[semio_framework_async_macros::async_test]
 async fn retained_image_export_completes_or_cancels_without_mutating_history() {
     use semio_plugin::{PluginApp,ArtifactMediaExportPoll};
-    use crate::unit_tests::context;
     let mut app=context::app().await;
     context::dispatch(&mut app,semio_s_artifact_raster_raster_editor::RasterCommand::AddLayer(semio_s_artifact_raster_raster_editor::commands::add_layer::AddLayer {kind:"pixel".into()})).await;
     let before=app.snapshot().unwrap();
@@ -120,7 +121,6 @@ fn export_progress_uses_neutral_localized_stage_labels() {
 #[semio_framework_async_macros::async_test]
 async fn retained_export_refuses_a_superseded_document_and_retires_its_output() {
     use semio_plugin::{PluginApp,ArtifactMediaExportPoll};
-    use crate::unit_tests::context;
     use semio_s_artifact_raster_raster_editor::RasterCommand;
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, patch_layer};
     let mut app=context::app().await;context::dispatch(&mut app,RasterCommand::AddLayer(add_layer::AddLayer {kind:"pixel".into()})).await;
@@ -134,7 +134,6 @@ async fn retained_export_refuses_a_superseded_document_and_retires_its_output() 
 #[semio_framework_async_macros::async_test]
 async fn png_command_download_survives_operation_retirement_and_preserves_history() {
     use semio_plugin::{PluginApp,artifact_app_laws,app::TypedOperationResultLane};
-    use crate::unit_tests::context;
     use semio_s_artifact_raster_raster_editor::RasterCommand;
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, export_png};
     let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let expected=&fixture["download"];
@@ -166,7 +165,6 @@ async fn png_command_download_survives_operation_retirement_and_preserves_histor
 #[semio_framework_async_macros::async_test]
 async fn cancelled_png_command_never_publishes_a_download_or_changes_history() {
     use semio_plugin::{PluginApp,artifact_app_laws,app::{TypedOperationResultLane,ArtifactDocumentAuthority}};
-    use crate::unit_tests::context;
     use semio_s_artifact_raster_raster_editor::RasterCommand;
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, export_png};
     for cancel_after in [0,8] {
@@ -195,7 +193,6 @@ async fn png_progress_control_cancels_its_exact_visible_operation() {
     use semio_plugin::artifact_app_laws;
     use semio_plugin::app::TypedOperationResultLane;
     use semio_ui_locale::Locale;
-    use crate::unit_tests::context;
     use semio_s_artifact_raster_raster_editor::RasterCommand;
     use semio_s_artifact_raster_raster_editor::commands::{add_layer, export_png};
     use semio_s_artifact_raster_raster_editor::panels::document::RASTER_PLAY_BODY_LAYERS;

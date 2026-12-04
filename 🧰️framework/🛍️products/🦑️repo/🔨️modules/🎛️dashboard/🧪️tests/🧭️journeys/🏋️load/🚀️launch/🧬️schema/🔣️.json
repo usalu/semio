@@ -1,0 +1,18 @@
+{
+  "type":"object",
+  "additionalProperties":false,
+  "required":["commands","scanFolders","task","ready","input","echo","open","refresh","cancel","stop","warmOpenMilliseconds"],
+  "properties":{
+    "commands":{"type":"integer","minimum":1},
+    "scanFolders":{"type":"integer","minimum":0},
+    "task":{"type":"string","pattern":"^tool:[a-z0-9-]+/[a-z0-9-]+$"},
+    "ready":{"type":"string","minLength":1},
+    "input":{"type":"string","minLength":1},
+    "echo":{"type":"string","minLength":1},
+    "open":{"type":"string","pattern":"^[a-z]$"},
+    "refresh":{"type":"string","pattern":"^[a-z]$"},
+    "cancel":{"type":"string","pattern":"^[a-z]$"},
+    "stop":{"type":"string","pattern":"^[a-z]$"},
+    "warmOpenMilliseconds":{"type":"integer","minimum":40}
+  }
+}

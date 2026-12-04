@@ -3,6 +3,12 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 /** ⏱️ The authored step rule of a tool hook: heartbeat and derived bound per step. @see ./🧬️schema/🔣️.json */
 export const TOOL_HOOK_POLICY_V1=schema.definitions.Policy.const;
 const texts=schema.definitions.Texts.const;
+/** 🪪️ Admits only a fixed phase line authored by the pinned Tectonic verifier. */
+export function toolHookSafePhaseV1(tool:string,step:string,line:string):string|undefined{return tool==="tectonic"&&step==="verify"&&(schema.definitions.TectonicPhases.const as readonly string[]).includes(line)?line:undefined;}
+/** 🪪️ A fixed parent-owned boundary; it contains no child text or paths. */
+export function toolHookParentPhaseV1(index:0|1|2|3):string{return schema.definitions.TectonicParentPhases.const[index]!;}
+/** 🔎️ Recognizes only parent-owned boundary lines in the tools failure log. */
+export function toolHookSafeParentPhaseV1(line:string):string|undefined{return (schema.definitions.TectonicParentPhases.const as readonly string[]).includes(line)?line:undefined;}
 const fill=(text:string,values:Readonly<Record<string,string|number>>):string=>text.replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]??""));
 
 /** 🚫️ The typed refusal of a tool hook that did not finish within its bound: names the tool, the step, the script and the bound in English and German, rendered by the CLI boundary as itself (class `tool-hook-timeout`). */

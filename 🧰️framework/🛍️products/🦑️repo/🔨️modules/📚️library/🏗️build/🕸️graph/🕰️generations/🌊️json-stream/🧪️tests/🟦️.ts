@@ -52,3 +52,16 @@ test("a value of 400 MB of text is written without a resident copy of it",async(
  await writeJsonStreamV1(value,text=>{total+=text.length;if(++pieces%100===0)peak=Math.max(peak,live()-base);},{chunkCharacters:1<<20});
  expect(total).toBeGreaterThan(400_000_000);expect(peak).toBeLessThan(64*1048576);
 },300000);
+
+test("the native transport observes a member once and snapshots array length before callbacks",async()=>{
+ const vector=(await import("./member-observations.json")).default;
+ const make=()=>{
+  let reads=0;
+  const items=vector.items.map(i=>({toJSON(){if(i===1)items.length=1;return i;}}));
+  return {get title(){return ++reads===1?vector.first:vector.later;},items};
+ };
+ expect((await stream(make())).join("")).toBe(JSON.stringify(make(),null,2));
+ const value=vector.wide.repeat(150),parts=await stream(value,{chunkCharacters:vector.chunk});
+ expect(Math.max(...parts.map(part=>part.length))).toBeLessThanOrEqual(vector.chunk+1);
+ expect(Buffer.concat(parts.map(part=>Buffer.from(part))).toString()).toBe(JSON.stringify(value));
+});

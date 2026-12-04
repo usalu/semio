@@ -108,7 +108,7 @@ pub fn tree_json_text(root: &Path) -> String {
 
 fn leaf_json(registry: &Registry, leaf: &Leaf) -> serde_json::Value {
     match registry.find(&leaf.id).and_then(Entry::repo_action) {
-        Some(action) => serde_json::json!({ "kind": "repo", "action": dashboard_repo_domain::action_key(action), "goArgv": action.go_argv() }),
+        Some(action) => serde_json::json!({ "kind": "repo", "action": dashboard_repo_domain::action_key(action) }),
         None => serde_json::json!({ "kind": "command", "id": leaf.id, "parameters": leaf.parameters }),
     }
 }

@@ -1,0 +1,32 @@
+"""🧪 Run a native build or test against the ticket-local Cargo cache."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ticket = Path(__file__).resolve().parent
+root = next(parent for parent in ticket.parents if (parent / 'Cargo.toml').exists())
+generated = ticket / '🗑️generated'
+cargo = Path(os.environ.get('SEMIO_CROSS_CARGO') or shutil.which('cargo')).absolute()
+if cargo.resolve().stem == 'rustup':
+    cargo = Path(subprocess.check_output([cargo.resolve(), 'which', 'cargo'], cwd=root, text=True).strip())
+env = dict(os.environ, CARGO_HOME=os.environ.get('SEMIO_TICKET_CARGO_HOME',str(generated/'cargo-home')), CARGO_BUILD_JOBS=os.environ.get('SEMIO_TICKET_CARGO_JOBS','1'),
+           CARGO_TARGET_DIR=str(generated/os.environ.get('SEMIO_TICKET_TARGET','entry')), CARGO_PROFILE_DEV_DEBUG='0',
+           SEMIO_TEST_ARTIFACT_DIR=str(generated/'art'), SEMIO_WORKSPACE_ROOT=str(root))
+if 'SEMIO_TOOL_BUN' not in env:
+    candidates = sorted((root/'.cache/b/t/m/bun').glob('*/bun'))
+    if candidates: env['SEMIO_TOOL_BUN'] = str(candidates[0])
+if cargo.with_name('rustc').is_file():
+    env['RUSTC'] = str(cargo.with_name('rustc'))
+log = generated / (sys.argv[1] + '.log')
+lockfile = generated / os.environ.get("SEMIO_TICKET_LOCK", "lock") / "Cargo.lock"
+command = [cargo, '--config', f"resolver.lockfile-path='{lockfile}'", sys.argv[2], '--offline', '--manifest-path', root/os.environ.get('SEMIO_TICKET_MANIFEST','Cargo.toml'), *sys.argv[3:]]
+for attempt in range(16):
+    with log.open('wb') as output:
+        status = subprocess.run(command, cwd=tempfile.gettempdir(), env=env, stdout=output, stderr=subprocess.STDOUT).returncode
+    print(log.name, attempt + 1, status, flush=True)
+    if status not in (-9, -15):
+        break
+sys.exit(status)

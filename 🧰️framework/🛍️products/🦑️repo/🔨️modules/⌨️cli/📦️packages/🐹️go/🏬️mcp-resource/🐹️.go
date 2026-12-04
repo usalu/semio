@@ -12,8 +12,11 @@ import (
 	context "context"
 	json "encoding/json"
 	fmt "fmt"
+	os "os"
+	filepath "path/filepath"
 	strings "strings"
 
+	codebasepkg "github.com/usalu/semio/repo/codebase"
 	languagespkg "github.com/usalu/semio/repo/languages"
 	model "github.com/usalu/semio/repo/model"
 	ticketspkg "github.com/usalu/semio/repo/tickets"
@@ -105,9 +108,85 @@ func (repository *mcpRepository) handleBundleResource(ctx context.Context, reque
 	}, nil
 }
 
+// 🗂️ReadMcpInventory binds the closed file or folder projection to an explicit repository.
+func ReadMcpInventory(ctx context.Context, root, uri string) (string, error) {
+	repository, err := newMcpRepository(root)
+	if err != nil {
+		return "", err
+	}
+	return repository.inventoryResource(ctx, uri)
+}
+
+// 📄️ McpInventoryItem is the closed file or folder projection.
+type McpInventoryItem struct {
+	ID        string  `json:"id"`
+	Path      string  `json:"path"`
+	Name      string  `json:"name"`
+	Kind      string  `json:"kind"`
+	Extension *string `json:"extension,omitempty"`
+}
+
+// 🧭️ VisitMcpInventory reads only the needed part of the shared repository path inventory.
+func VisitMcpInventory(root, directory, after string, folders bool, check func() bool, visit func(McpInventoryItem) bool) error {
+	var index *model.ArtifactIndex
+	return workspace.VisitConsideredPaths(root, directory, after, folders, check, func(path string) bool {
+		physical, err := filepath.EvalSymlinks(filepath.Join(root, filepath.FromSlash(path)))
+		if err != nil {
+			return true
+		}
+		relative, err := filepath.Rel(root, physical)
+		if err != nil || !filepath.IsLocal(relative) {
+			return true
+		}
+		if index == nil {
+			index = model.NewArtifactIndex(root, codebasepkg.InventoryBundles(root))
+		}
+		name := filepath.Base(path)
+		if folders {
+			return visit(McpInventoryItem{ID: index.BuildFolderID(path, nil), Path: path, Name: name, Kind: index.FolderKind(path).String()})
+		}
+		extension := filepath.Ext(path)
+		return visit(McpInventoryItem{ID: index.BuildFileID(path, nil), Path: path, Name: name, Kind: model.DeriveFileKind(name), Extension: &extension})
+	})
+}
+
+// 🔐️ ValidateMcpInventoryDirectory accepts only ordinary directory components beneath the physical root.
+func ValidateMcpInventoryDirectory(root, directory string) bool {
+	scoped := root
+	for _, name := range strings.Split(directory, "/") {
+		if name == "" && directory == "" {
+			continue
+		}
+		if !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, ":\\") {
+			return false
+		}
+		scoped = filepath.Join(scoped, name)
+		info, err := os.Lstat(scoped)
+		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+			return false
+		}
+	}
+	physical, err := filepath.EvalSymlinks(scoped)
+	if err != nil {
+		return false
+	}
+	relative, err := filepath.Rel(root, physical)
+	return err == nil && filepath.IsLocal(relative)
+}
+
+func (repository *mcpRepository) inventoryResource(ctx context.Context, uri string) (string, error) {
+	switch uri {
+	case "repo://folders":
+		return repository.query(ctx, `query Folders { repo { folders { id path name kind } } }`, nil)
+	case "repo://files":
+		return repository.query(ctx, `query Files { repo { files { id path name kind extension } } }`, nil)
+	default:
+		return "", fmt.Errorf("unknown inventory resource: %s", uri)
+	}
+}
+
 func (repository *mcpRepository) handleFoldersResource(ctx context.Context, request ReadResourceRequest) ([]ResourceContents, error) {
-	query := `query Folders { repo { folders { id path name kind } } }`
-	result, err := repository.query(ctx,query, nil)
+	result, err := repository.inventoryResource(ctx, request.Params.URI)
 	if err != nil {
 		return nil, err
 	}
@@ -143,8 +222,7 @@ func (repository *mcpRepository) handleFolderResource(ctx context.Context, reque
 }
 
 func (repository *mcpRepository) handleFilesResource(ctx context.Context, request ReadResourceRequest) ([]ResourceContents, error) {
-	query := `query Files { repo { files { id path name kind extension } } }`
-	result, err := repository.query(ctx,query, nil)
+	result, err := repository.inventoryResource(ctx, request.Params.URI)
 	if err != nil {
 		return nil, err
 	}

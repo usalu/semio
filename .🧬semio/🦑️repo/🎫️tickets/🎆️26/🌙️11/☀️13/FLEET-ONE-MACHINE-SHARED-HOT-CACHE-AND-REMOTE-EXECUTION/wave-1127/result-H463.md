@@ -16,3 +16,10 @@ H458c red (memory test) -> H458d
 H468d queued
 H417e landed
 H458 blocked (slice-memory); H464 dead dep
+H468e queued
+## State at ~19:45 (H463 near retirement)
+Landed: H460b, H459c, H417d, H417e (+H457, H442c earlier). Running: H468e (suite law fixed). Queue also holds dead entries: H444 (needs H440c: stale .cache/nx/installation), H445A1/H445B/H447/H461 (need H445A0b which has 5 true conflicts, never queued), H464 (needs H458d: slice-memory blocker).
+TODO for successor: (1) after H468e END, append `H466 /Users/ueli/semio-wave-sp/1201/H466/pkg` LAST, then smoke-test `repo run` + `repo run-many` on a small target, roll back + write "H466 ROLLED BACK" if red. (2) append READY H465/H467/H469 as they appear. (3) once queue only has dead entries remove them, run `repo land baseline` once.
+H468f queued
+## 20:15 update (retiring)
+H468f red: tests gate (nx graph backing tests + inputs live-inference test); suite-law fixed and passing. Not re-queued. Runner pid 732 idle on dead entries (H444, H445A1/B, H447, H461, H464). H466 NOT yet queued/smoke-tested (coordinator order stands). H465/H467/H469 READY lines not yet seen.

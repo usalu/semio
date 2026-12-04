@@ -12,6 +12,8 @@
 
 //#endregion 🧲️Header
 
+#![cfg_attr(windows, feature(windows_process_extensions_raw_attribute))]
+
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
@@ -35,6 +37,9 @@ pub use event_log::*;
 mod session;
 pub use session::*;
 
+#[path = "⏳️tasks/🦀️.rs"]
+mod tasks;
+
 #[path = "🚦️routing/🦀️.rs"]
 mod routing;
 pub use routing::*;
@@ -42,6 +47,24 @@ pub use routing::*;
 #[path = "🗄️repository/🦀️.rs"]
 mod repository;
 pub use repository::*;
+
+#[path = "🏗️build-surface/🦀️.rs"]
+mod build_surface;
+pub use build_surface::*;
+
+#[path = "🧷️invocation/🦀️.rs"]
+mod invocation;
+pub use invocation::BuildInvocation;
+
+#[path = "🏃️process/🦀️.rs"]
+mod process;
+
+#[path = "📍️client-roots/🦀️.rs"]
+mod client_roots;
+
+#[path = "🔨️build-runner/🦀️.rs"]
+mod build_runner;
+pub use build_runner::register_build_tools;
 
 #[path = "🚀️entrypoint/🦀️.rs"]
 mod entrypoint;
@@ -54,5 +77,13 @@ pub use entrypoint::*;
 #[cfg(test)]
 #[path = "./🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🏗️build-surface/🦀️.rs"]
+mod build_surface_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/⏳️tasks/🦀️.rs"]
+mod task_tests;
 
 //#endregion 🧪️Tests

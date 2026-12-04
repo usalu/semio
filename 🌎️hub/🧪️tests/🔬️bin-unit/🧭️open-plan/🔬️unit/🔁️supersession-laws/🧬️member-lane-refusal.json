@@ -1,0 +1,8 @@
+{
+  "parent": "member-lane-parent",
+  "child": "member-lane-child",
+  "refusal": "envelope document does not match this socket",
+  "result": "rejected",
+  "frontier": "unchanged",
+  "nextRelay": "root"
+}

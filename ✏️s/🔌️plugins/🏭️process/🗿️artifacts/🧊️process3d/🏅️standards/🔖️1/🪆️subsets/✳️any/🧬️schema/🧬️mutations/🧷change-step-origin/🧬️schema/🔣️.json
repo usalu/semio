@@ -26,7 +26,8 @@
           "de": "Der zu ändernde Zeitleistenschritt."
         },
         "ref": {
-          "kind": "step"
+          "kind": "step",
+          "domain": "geometry"
         }
       }
     },
@@ -56,7 +57,8 @@
               "de": "Werkstattmaschine, die den Schritt erzeugt hat; nur informativ."
             },
             "ref": {
-              "kind": "machine"
+              "kind": "machine",
+              "domain": "geometry"
             }
           }
         },
@@ -74,7 +76,8 @@
               "de": "Maschinenfähigkeit, die den Schritt erzeugt hat; nur informativ."
             },
             "ref": {
-              "kind": "capability"
+              "kind": "capability",
+              "domain": "geometry"
             }
           }
         }

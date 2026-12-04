@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "files": {
+    "lib/leaf.ts": "export const leaf=1;",
+    "lib/first.ts": "import {leaf} from './leaf.js';",
+    "lib/second.ts": "const leaf = import(\n './leaf.ts');",
+    "lib/require.ts": "const leaf = require('./leaf.cjs');",
+    "lib/indirect.ts": "export * from './first.ts';",
+    "lib/script.mjs": "export const value=1;",
+    "lib/script.d.mts": "export const value: number;",
+    "lib/user.mts": "import {value} from './script.mjs';",
+    "lib/tsconfig.json": "{}",
+    "lib/node_modules/ignored.ts": "import '../leaf.ts';",
+    "other/leaf.ts": "export const outside=1;"
+  },
+  "cases": [
+    {
+      "args": ["--dry-run", "lib/leaf.ts"],
+      "maximumImporters": 400,
+      "expected": {"version":1,"touched":["lib/leaf.ts"],"importers":["lib/first.ts","lib/require.ts","lib/second.ts"],"truncated":false,"project":"mini","files":["lib/first.ts","lib/leaf.ts","lib/require.ts","lib/second.ts"]}
+    },
+    {
+      "args": ["--dry-run", "--", "lib/leaf.ts"],
+      "maximumImporters": 2,
+      "expected": {"version":1,"touched":["lib/leaf.ts"],"importers":[],"truncated":true,"project":"mini","files":["lib/leaf.ts"]}
+    },
+    {
+      "args": ["--dry-run", "--no-importers", "lib/leaf.ts", "lib/leaf.ts", "other/leaf.ts"],
+      "maximumImporters": 400,
+      "expected": {"version":1,"touched":["lib/leaf.ts","other/leaf.ts"],"importers":[],"truncated":false,"project":"mini,workspace","files":["lib/leaf.ts","other/leaf.ts"]}
+    },
+    {
+      "args": ["--dry-run", "--lang=de", "lib/script.mjs"],
+      "maximumImporters": 400,
+      "expected": {"version":1,"touched":["lib/script.d.mts"],"importers":["lib/user.mts"],"truncated":false,"project":"mini","files":["lib/script.d.mts","lib/user.mts"]}
+    }
+  ]
+}

@@ -1,9 +1,9 @@
+import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../🚪️door/🚀️launch/🟦️.ts";
 import {spawn} from "node:child_process";
 import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {homedir,setPriority} from "node:os";
 import {dirname,join} from "node:path";
 import {createInterface} from "node:readline";
-import {fileURLToPath} from "node:url";
 import {ownProcessIdentityV1,processPidExistsV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {liveIdleCollectorV1} from "../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts";
@@ -74,10 +74,10 @@ export function measureDiskImageFactsV1(workspace:string,partitions:readonly str
 const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
 
 /** 🚚️ Runs one reclaim as `repo cache gc …` of this workspace in a child of this process (the same entry the idle compaction uses): a soft reclaim at low scheduling priority, a hard one at normal; every output line is a progress line and the signal ends it with SIGTERM, which the reclaim answers by leaving its images whole. */
-export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;script?:string;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
- const script=input.script??fileURLToPath(new URL("../../../📜️script.ts",import.meta.url));
+export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
  return new Promise((accept,reject)=>{
-  const child=spawn(process.execPath,[script,"repo",...request.arguments],{cwd:input.workspace,env:{...graphCollectorEnvironmentV1(input.environment),...request.environment},stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
+  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
+  const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
   if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
   const note=(line:string)=>{if(input.log===undefined)return;try{appendFileSync(input.log,`${new Date((input.now??Date.now)()).toISOString()} ${line}\n`);if(statSync(input.log).size>RECLAIM_LOG_MAXIMUM_BYTES_V1)writeFileSync(input.log,readFileSync(input.log,"utf8").slice(-RECLAIM_LOG_KEEP_BYTES_V1));}catch{}};
   note(`start ${request.scope} ${request.level} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);

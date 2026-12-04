@@ -1,5 +1,178 @@
 {
   "schemaVersion": 1,
+  "launcherGraphPreview": {
+    "projects": 768,
+    "manifestPadding": 8192,
+    "cursorMoves": 14,
+    "prefix": "launch-preview-",
+    "maximumInteractionMilliseconds": 125
+  },
+  "fleetNavigation": {
+    "origins": 384,
+    "seriesColumns": 16,
+    "cursorMoves": 14,
+    "originPrefix": "g9-m",
+    "maximumInteractionMilliseconds": 125
+  },
+  "coldPreferences": {
+    "eventsPerJournal": 16000,
+    "maximumJournalBytes": 1048576,
+    "lockFrameMilliseconds": 650,
+    "publishedPrefix": "alt+x",
+    "labels": {
+      "en": {"loading": "Loading dashboard preferences", "ready": "New task"},
+      "de": {"loading": "Dashboard-Einstellungen werden geladen", "ready": "Neue Aufgabe"}
+    }
+  },
+  "testFileLaunch": {
+    "commandId": "tool:journey-fixture/test-file",
+    "toolId": "test-file",
+    "marker": "TEST-FILE-ARGV",
+    "path": "--draft/prüf suite_test.go",
+    "previewReceipt": {
+      "nativeHandler": "test_file_plan::try_run",
+      "en": "--draft/prüf suite_test.go: go go-test, typecheck none, budget 900 s, runs `go test .`",
+      "de": "--draft/prüf suite_test.go: go go-test, Typprüfung none, Budget 900 s, führt `go test .` aus"
+    },
+    "fleet": {
+      "mode": "fleet",
+      "origin": "g1-m42",
+      "readyMarker": "FLEET-TEST-ACCEPTED",
+      "stopMarker": "FLEET-TEST-STOPPED",
+      "stopCode": 130,
+      "argv": ["test-file", "--remote-only", "--", "--draft/prüf suite_test.go"]
+    },
+    "cases": {
+      "en": {"title": "Run a repository test file", "file": "Test file", "mode": "run", "argv": ["test-file", "--", "--draft/prüf suite_test.go"]},
+      "de": {"title": "Repository-Testdatei ausführen", "file": "Testdatei", "mode": "preview", "argv": ["test-file", "--dry-run", "--", "--draft/prüf suite_test.go"]}
+    }
+  },
+  "terminalReceipt": {
+    "commandId": "tool:journey-fixture/receipt",
+    "marker": "RECEIPT-READY",
+    "tool": {"id": "receipt", "verb": "dev", "command": ["bun", "{workspace}/📜️script.ts", "receipt", "23"], "continuous": true},
+    "cases": {
+      "en": {"input": "receipt-en-23", "echo": "RECEIPT-INPUT receipt-en-23", "receipt": "CANCEL-RECEIPT receipt-en-23", "exit": "exit 23"},
+      "de": {"input": "receipt-de-23", "echo": "RECEIPT-INPUT receipt-de-23", "receipt": "CANCEL-RECEIPT receipt-de-23", "exit": "Code 23"}
+    }
+  },
+  "retainedSessions": {
+    "count": 128,
+    "matchingIndex": 127,
+    "idPrefix": "archive-",
+    "titlePrefix": "history-command-",
+    "interactionMilliseconds": 5000,
+    "archiveBytes": 262144,
+    "archiveMarker": "EXACT-ARCHIVED-RECEIPT",
+    "archivePathHashes": [
+      "c9c7c74190e1c540", "2d7fd38f81756092", "b5af818972f78010", "10343c8a971b3b6f", "1c09f77f5999bc95", "ce05a23102170d90", "8bed35f17a223fbc", "e47e45418f6063a8",
+      "eadfc84634fff2c3", "e802b8ff62ecb78e", "70d568b35d24ceae", "6bd53c063e75a09f", "338dd07bdf3739fe", "53f96a3c802abea4", "b87b7f787b10d1ac", "a5a04ce51ea25383",
+      "7916f1c2692ac988", "fb875763c9d4837a", "7be9c7b6474aade3", "bc0a14fa0c6ed5bb", "19affd926d5d280e", "55a38bca1f96576c", "f36b9d7ba77f4fe0", "8678f5b715896859",
+      "51ffca14340962ee", "68182f034dbc7395", "bae51d49a2614e9b", "e336220b0ae80147", "ca479456c512f64e", "88977c6a26ded37e", "0da600f12bf82dd3", "bdb0317ec9294d9b",
+      "fa452a308f4cc113", "1732fff2af6ec85d", "8bef7e95696f61d5", "9d8b2e21521d55dd", "a0eeabd910859eb1", "f7079ea76a7126aa", "478d5f57a3f0b56c", "b0500ffa4648338d",
+      "2242970753b89704", "aec5279aabfd1c2d", "885c5813536dbeb8", "53fa17f896c34077", "e24aca8f2feab442", "5412ea7829ef9211", "84eec46688c77015", "aec379512976c216",
+      "a1408099227ac232", "814edcd1a61b385e", "dcfed607a6d1e0cb", "393096fa219b679d", "ff413f54715cfd0f", "5dc7c6d316368ccc", "a645b6de2db71a5d", "0d255133cfd587bb",
+      "b2bb31b56f8d99bf", "74be56009ceeba2f", "78ad3a7b6b5872d0", "8411fba7f9dc28a0", "17f243c0b3a38aac", "5dc87a166b2e8026", "89a7205a5b654457", "7d5225de635a977f",
+      "5cdc405ac98849f0", "4ca84dd3aed7efad", "3c3b9ff312670d41", "02e1a40a1c4cdd9c", "45c6f06b4b4ee503", "f73fba7590a4c480", "00a9f5b1c80d83d3", "93112347970757e1",
+      "17d432812f253012", "29c0c2ce0f59673b", "98bd77d78a4b926e", "a4b52f889fecd92c", "dac9e114eecffe0c", "c22baa552cb90d59", "40788e933c18b428", "5bf629cb82fe1b4a",
+      "86b8eab550972ec4", "a597be5ede4aa8fb", "46590d22253e0d6d", "199c3aa5aee6fdc5", "c7ec701ff9ff1f9a", "47c85acc25316a7d", "ce2ccc1696e1d3fb", "f6df2d32d5651f9b",
+      "702e70311b3b3bd6", "641c3eb0e92a736a", "47a6ec9ef271f7a3", "5a8807a749fbb127", "9606744b27aa10d7", "3982b9697e61b633", "b02d294a9947baac", "0aadbeeae94c2b43",
+      "f7ffa249520bcb8c", "6f103b83836da88d", "c47480651f3af57f", "c52dea0f3547b6b9", "a6eb2627d3e890f1", "d3664eaaa6d5ed77", "adc19194e5e92f35", "04b53f4c5828f3d9",
+      "bb056e91bfd40473", "0cd6eeb6dace01b0", "c75e0bd8951b0e04", "8967f26ba0cb1faa", "e6e367337140304e", "14e889aa49dcbcf3", "894cc2896df5fa23", "3530a3730e99965b",
+      "cda65903cc53fa0e", "81055dc6018b8856", "2ad3494aca71c4e6", "8b9abd79c69e74e1", "b6d5ffa5e12d3441", "b9f761a87c3d74fa", "8d3f5a9f88a92c31", "38b43b1cefea88c2",
+      "292cdef53abc75a9", "ae5da700cc202610", "fb0938a1fef7afec", "33a77ae568985bc6", "74ce1a0712fc0499", "221a019cd2bca0ee", "b4a9cb734e80dc05", "1ec72cb4f9c15d0e"
+    ],
+    "languages": {
+      "en": {"first": "New task", "filter": "Filter by task or status", "exited": "exited"},
+      "de": {"first": "Neue Aufgabe", "filter": "Nach Aufgabe oder Status filtern", "exited": "beendet"}
+    }
+  },
+  "newTicket": {
+    "commandId": "repo:ticket.open",
+    "title": "First Human Ticket",
+    "slug": "FIRST-HUMAN-TICKET",
+    "goal": "DASHBOARD/CREATE-TICKET",
+    "emoji": "🎫️",
+    "launches": {
+      "en": { "titleLabel": "Ticket Title", "client": "codex", "clientSteps": 5, "prompt": "English author's exact prompt", "confirmation": "changes the repository", "opened": "Opened ticket" },
+      "de": { "titleLabel": "Tickettitel", "client": "claude-code", "clientSteps": 4, "prompt": "Deutscher Auftrag für das Ticket", "confirmation": "ändert das Repository", "opened": "Ticket geöffnet" }
+    }
+  },
+  "ticketTask": {
+    "folder": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️24/LIVE-TICKET-TASK",
+    "ticketId": "26/09/24/LIVE-TICKET-TASK",
+    "title": "Live Ticket Task",
+    "commandId": "ticket:26/09/24/LIVE-TICKET-TASK/observe",
+    "declaration": {
+      "tools": [{ "id": "observe", "verb": "dev", "title": { "en": "Observe Ticket Task", "de": "Ticketaufgabe beobachten" }, "command": ["bun", "{workspace}/📜️script.ts", "words"], "continuous": true }]
+    },
+    "noMatch": { "en": "No command matches", "de": "Kein Befehl passt" },
+    "changed": { "en": "Ticket commands changed", "de": "Ticket-Befehle wurden geändert" }
+  },
+  "taskMonitoring": {
+    "commandId": "tool:journey-fixture/words",
+    "taskName": "words",
+    "marker": "WORDS-READY",
+    "input": "hello workspace",
+    "echo": "ECHO:hello workspace",
+    "origin": "g1-journey",
+    "deadlineMilliseconds": 4000,
+    "stopGroup": {
+      "commandId": "compound:journey-fixture/workfleet",
+      "members": ["tool:journey-fixture/words", "tool:journey-fixture/ticker"],
+      "selectedName": "ticker",
+      "outside": "tool:journey-fixture/idle",
+      "marker": "WORDS-READY",
+      "key": "T",
+      "alternateKey": "G",
+      "hints": { "en": "Ctrl+B {key} stop group (2)", "de": "Ctrl+B {key} Gruppe anhalten (2)" }
+    },
+    "restartTask": {
+      "commandId": "tool:journey-fixture/fail",
+      "taskName": "fail",
+      "key": "G",
+      "receipt": "EXITING with 3",
+      "exitCode": 3,
+      "hints": { "en": "Ctrl+B G restart", "de": "Ctrl+B G neu starten" }
+    },
+    "labels": {
+      "en": {
+        "launcher": "commands",
+        "matched": "1 of",
+        "running": "running",
+        "exited": "exited",
+        "stopHint": "Ctrl+B c stop",
+        "fleetHint": "Ctrl+B W Fleet",
+        "fleet": "Fleet · range",
+        "ready": "1/1 ready",
+        "detailState": "ready",
+        "unavailable": "The shared fleet store cannot be read"
+      },
+      "de": {
+        "launcher": "Befehle",
+        "matched": "1 von",
+        "running": "läuft",
+        "exited": "beendet",
+        "stopHint": "Ctrl+B c anhalten",
+        "fleetHint": "Ctrl+B W Flotte",
+        "fleet": "Flotte · Zeitraum",
+        "ready": "1/1 bereit",
+        "detailState": "bereit",
+        "unavailable": "Der gemeinsame Flottenspeicher ist nicht lesbar"
+      }
+    }
+  },
+  "listFilter": {
+    "key": "b",
+    "decoyTask": "tool:journey-fixture/ticker",
+    "decoyOrigin": "other",
+    "decoyOrigins": 64,
+    "originQuery": "JOURNEY LINUX",
+    "placeholders": {
+      "en": { "tasks": "Filter by task or status", "fleet": "Filter by origin or readiness" },
+      "de": { "tasks": "Nach Aufgabe oder Status filtern", "fleet": "Nach Herkunft oder Bereitschaft filtern" }
+    }
+  },
   "nativeSources": {
     "script": "🧪️tests/🧫️fixtures/🧭️journeys/🏗️workspace/📜️script.ts",
     "binaryEnvironment": "SEMIO_TEST_CLI",
@@ -31,28 +204,28 @@
     "corners": [
       {
         "x": 119,
-        "y": 31,
+        "y": 32,
         "right": true,
         "bottom": true,
         "label": "bottom right"
       },
       {
         "x": 2,
-        "y": 31,
+        "y": 32,
         "right": false,
         "bottom": true,
         "label": "bottom left"
       },
       {
         "x": 119,
-        "y": 4,
+        "y": 3,
         "right": true,
         "bottom": false,
         "label": "top right"
       },
       {
         "x": 2,
-        "y": 4,
+        "y": 3,
         "right": false,
         "bottom": false,
         "label": "top left"

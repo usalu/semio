@@ -1,0 +1,7 @@
+{
+  "platform": ["windows", "target_os=windows", "target_family=windows", "target_arch=x86_64", "target_pointer_width=64", "target_env=msvc"],
+  "packages": [
+    { "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface", "features": ["artifact-app-testing"], "tests": ["surface-child-row"] },
+    { "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app", "features": ["reserved-producer-testing"] }
+  ]
+}

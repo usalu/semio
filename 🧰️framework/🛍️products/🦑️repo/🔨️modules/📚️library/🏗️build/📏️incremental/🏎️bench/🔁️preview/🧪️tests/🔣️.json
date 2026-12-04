@@ -1,0 +1,302 @@
+{
+ "observe": [
+  {
+   "id": "all-phases",
+   "wall": 1000,
+   "documents": [
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 1,
+     "timeOrigin": 1000000,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "leases.wait",
+       "start": 0,
+       "duration": 120.25
+      },
+      {
+       "id": 2,
+       "depth": 0,
+       "phase": "graph.read",
+       "start": 120.25,
+       "duration": 30
+      },
+      {
+       "id": 3,
+       "depth": 0,
+       "phase": "cargo.link",
+       "start": 150.25,
+       "duration": 200
+      },
+      {
+       "id": 4,
+       "depth": 0,
+       "phase": "cargo.build",
+       "start": 350.25,
+       "duration": 300
+      },
+      {
+       "id": 5,
+       "depth": 0,
+       "phase": "publish.hub",
+       "start": 650.25,
+       "duration": 90
+      },
+      {
+       "id": 6,
+       "depth": 0,
+       "phase": "tests.start",
+       "start": 740.25,
+       "duration": 40
+      },
+      {
+       "id": 7,
+       "depth": 0,
+       "phase": "zzz.unknown",
+       "start": 780.25,
+       "duration": 10
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 2,
+     "timeOrigin": 1000000,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "rustc.link",
+       "start": 800,
+       "duration": 50
+      },
+      {
+       "id": 2,
+       "depth": 0,
+       "phase": "nx.run",
+       "start": 850,
+       "duration": 25.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nested-and-clamped",
+   "wall": 100,
+   "documents": [
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 1,
+     "timeOrigin": 5000,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "cargo.build",
+       "start": 0,
+       "duration": 80
+      },
+      {
+       "id": 2,
+       "depth": 1,
+       "phase": "publish.x",
+       "start": 20,
+       "duration": 60
+      },
+      {
+       "id": 3,
+       "depth": 0,
+       "phase": "tests.start",
+       "start": 90,
+       "duration": 50
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "later-process-owns-overlap",
+   "wall": 500,
+   "documents": [
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 1,
+     "timeOrigin": 2000,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "cargo.build",
+       "start": 0,
+       "duration": 300
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 2,
+     "timeOrigin": 2100,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "cargo.link",
+       "start": 0,
+       "duration": 100
+      }
+     ]
+    },
+    {
+     "version": 1,
+     "unit": "ms",
+     "pid": 2,
+     "timeOrigin": 2100,
+     "rows": [
+      {
+       "id": 1,
+       "depth": 0,
+       "phase": "cargo.link",
+       "start": 0,
+       "duration": 100
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no-profile",
+   "wall": 750.04,
+   "documents": []
+  }
+ ],
+ "summary": [
+  {
+   "id": "three-runs",
+   "samples": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wallMs": 900,
+     "processes": 2,
+     "phases": {
+      "admission": 100,
+      "compilation": 500,
+      "linking": 200,
+      "publication": 50,
+      "testStart": 10,
+      "other": 5,
+      "uncovered": 35
+     }
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wallMs": 1200,
+     "processes": 2,
+     "phases": {
+      "admission": 300,
+      "compilation": 450,
+      "linking": 250,
+      "publication": 80,
+      "testStart": 20,
+      "other": 10,
+      "uncovered": 90
+     }
+    },
+    {
+     "run": 3,
+     "exit": 0,
+     "wallMs": 1000,
+     "processes": 2,
+     "phases": {
+      "admission": 150,
+      "compilation": 520,
+      "linking": 230,
+      "publication": 60,
+      "testStart": 15,
+      "other": 7,
+      "uncovered": 18
+     }
+    }
+   ]
+  },
+  {
+   "id": "even-with-failure",
+   "samples": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wallMs": 400,
+     "processes": 1,
+     "phases": {
+      "admission": 10,
+      "compilation": 300,
+      "linking": 40,
+      "publication": 20,
+      "testStart": 5,
+      "other": 5,
+      "uncovered": 20
+     }
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wallMs": 600,
+     "processes": 1,
+     "phases": {
+      "admission": 30,
+      "compilation": 400,
+      "linking": 90,
+      "publication": 30,
+      "testStart": 5,
+      "other": 5,
+      "uncovered": 40
+     }
+    },
+    {
+     "run": 3,
+     "exit": 1,
+     "wallMs": 9999,
+     "processes": 1,
+     "phases": {
+      "admission": 9999,
+      "compilation": 0,
+      "linking": 0,
+      "publication": 0,
+      "testStart": 0,
+      "other": 0,
+      "uncovered": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "all-failed",
+   "samples": [
+    {
+     "run": 1,
+     "exit": 2,
+     "wallMs": 50,
+     "processes": 1,
+     "phases": {
+      "admission": 50,
+      "compilation": 0,
+      "linking": 0,
+      "publication": 0,
+      "testStart": 0,
+      "other": 0,
+      "uncovered": 0
+     }
+    }
+   ]
+  }
+ ]
+}

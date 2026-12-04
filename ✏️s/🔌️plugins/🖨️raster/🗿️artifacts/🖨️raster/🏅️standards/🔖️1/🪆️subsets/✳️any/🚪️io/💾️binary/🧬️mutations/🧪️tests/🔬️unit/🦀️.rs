@@ -15,6 +15,7 @@ use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_code
 use semio_s_artifact_raster_raster_model::{RasterImagePayload, SemioImageSnapshot, RasterLayerNode, RasterOwnedMap, RasterOwnedMapInsert, RasterTransform, RASTER_DOCUMENT_SCHEMA};
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_s_artifact_raster_raster_host::{raster_document_store_owners, RasterOneItemApply};
+use semio_s_artifact_raster_raster_host_retirement_bounds::RASTER_MAXIMUM_NESTED_DEPTH;
 use semio_s_artifact_raster_raster_model::retire_raster_value_cold;
 
 /// ⛽️ The step grant every retained candidate law drives under: ample items and credits for a bounded apply.

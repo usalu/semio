@@ -1,18 +1,27 @@
+import admissionSchema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
+
 /** 🔁️ The exit status of the build scheduler for a unit the broker refused beyond its parent memory grant (`EX_TEMPFAIL`).
  * @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs */
 export const PARENT_MEMORY_EXIT_V1=75;
 
-/** 🔁️ Settles a unit the broker refused beyond its grant (a transient refusal, never a build failure): the unit frees its local slot, is offered to the fleet and, while no machine takes it, is queued again after a pause until the grant has grown (the broker asks for growth on every attempt); other units keep running meanwhile. Only a cancellation ends the wait, with the status of the signal.
+/** 🔁️ Gives refused units the broker's shared queue budget: a fleet alternative may finish, and a started compiler attempt is allowed to settle, but no new local retry starts after the deadline.
  * @see ../🧪️tests/🔁️refused-unit/🟦️.ts */
-export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void}>):Promise<T>{
+export async function settleRefusedUnitV1<T extends Readonly<{status:number}>>(input:Readonly<{first:T;attempt:()=>Promise<T>;offload:()=>Promise<T|undefined>;release:()=>void;wait:(milliseconds:number)=>Promise<void>;pauseMilliseconds:number;cancelled:()=>number|undefined;report:(text:string)=>void;unit?:string;startedAt?:number;now?:()=>number;maximumWaitMilliseconds?:number}>):Promise<T>{
+ const now=input.now??Date.now,started=input.startedAt??now(),budget=input.maximumWaitMilliseconds??admissionSchema.definitions.Policy.const.bounds.queueMilliseconds,deadline=started+budget;
+ const expired=()=>now()>=deadline,stop=()=>{input.report(`parent memory wait limit reached for ${input.unit??"unit"} after ${Math.round((now()-started)/1000)} s; retry with more capacity or an eligible worker / Speicherwartefrist für ${input.unit??"Einheit"} nach ${Math.round((now()-started)/1000)} s erreicht; mit mehr Kapazität oder einem geeigneten Worker erneut versuchen`);};
  let outcome=input.first,rounds=0;
  while(outcome.status===PARENT_MEMORY_EXIT_V1){
-  const stop=input.cancelled();if(stop!==undefined)return{...outcome,status:stop};
+  const cancelled=input.cancelled();if(cancelled!==undefined)return{...outcome,status:cancelled};
   input.release();
   input.report(`unit refused beyond its memory grant, offered to the fleet or queued again (round ${++rounds}) / Einheit über ihrer Speicherzuteilung abgelehnt, der Flotte angeboten oder erneut eingereiht (Runde ${rounds})`);
-  const remote=await input.offload();if(remote!==undefined)return remote;
-  await input.wait(input.pauseMilliseconds);
+  if(rounds>1&&expired()){stop();return outcome;}
+  const remote=await input.offload(),afterOffload=input.cancelled();if(afterOffload!==undefined)return{...outcome,status:afterOffload};if(remote!==undefined)return remote;
+  if(expired()){stop();return outcome;}
+  await input.wait(Math.min(input.pauseMilliseconds,Math.max(0,deadline-now())));
+  const stopped=input.cancelled();if(stopped!==undefined)return{...outcome,status:stopped};
+  if(expired()){stop();return outcome;}
   outcome=await input.attempt();
+  const afterAttempt=input.cancelled();if(afterAttempt!==undefined)return{...outcome,status:afterAttempt};
  }
  return outcome;
 }

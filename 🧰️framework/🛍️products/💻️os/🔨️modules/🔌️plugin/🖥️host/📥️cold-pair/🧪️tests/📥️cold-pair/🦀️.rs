@@ -94,6 +94,22 @@ async fn native_cold_pages_use_dedicated_bounded_input() {
         page_index: 0,
         bytes: vec![1, 2, 3, 4, 5],
     };
+    let mut genesis = page.clone();
+    genesis.header.baseline_frontier = ColdDocumentPairFrontier { document_id: "map".into(), head_edit_ordinal: 0, head_edit_id: String::new(), last_commit_seq: 0, chain_sha256: [0; 32] };
+    let encoded = kernel_cold_page_to_wit(&genesis).unwrap();
+    assert_eq!(encoded.header.baseline_frontier.head_edit_ordinal, 0);
+    assert!(encoded.header.baseline_frontier.head_edit_id.is_empty());
+    assert_eq!(encoded.header.baseline_frontier.chain_sha256, vec![0; 32]);
+    for field in 0..4 {
+        let mut invalid = genesis.clone();
+        match field {
+            0 => invalid.header.baseline_frontier.head_edit_ordinal = 1,
+            1 => invalid.header.baseline_frontier.head_edit_id = "edit".into(),
+            2 => invalid.header.baseline_frontier.last_commit_seq = 1,
+            _ => invalid.header.baseline_frontier.chain_sha256 = [1; 32],
+        }
+        assert!(kernel_cold_page_to_wit(&invalid).is_err());
+    }
     let event = Event::ColdDocumentPairPage(page.clone());
     let (ordinary, command, cold) = kernel_turn_inputs_to_wit(&mut [event.clone()], 7).await.unwrap();
     assert!(ordinary.is_empty() && command.is_none());

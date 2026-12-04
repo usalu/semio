@@ -8,6 +8,7 @@ import{join}from"node:path";
 import{spawnSync}from"node:child_process";
 import{countSkipV1,countUnitV1}from"../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📊️counters/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import{READY_POLICY_V1 as P,createReadyLeaseV1,createReadyPortsV1,emptyReadyStateV1,readyDigestsV1,readyTimingUnitsV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyTimingV1}from"../../🟦️.ts";
@@ -17,8 +18,8 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`ready-units-${label}-`));scratch.push(path);return path;};
 const count=(root:string,kind:"localHit"|"remoteHit"|"miss"|"stored",times:number)=>{for(let index=0;index<times;index++)countUnitV1(root,kind);};
 
-test("a stage's units are the growth of the counters between its start and its end, equal to an independent byte count",()=>{
- const root=temp("grow"),ports=createReadyPortsV1({root,environment:{},origin:"g1-m98",group:"g1",say:()=>undefined});
+test("a stage's units are the growth of the counters between its start and its end, equal to an independent byte count",async()=>{
+ const root=temp("grow"),ports=await createReadyPortsV1({root,environment:{},origin:"g1-m98",group:"g1",say:()=>undefined});
  count(root,"localHit",3);count(root,"miss",2);
  const before=ports.units!();
  count(root,"localHit",5);count(root,"remoteHit",7);count(root,"miss",11);count(root,"stored",4);for(let index=0;index<2;index++)countSkipV1(root,"read-only");
@@ -37,9 +38,10 @@ test("a run without a start or an end reading carries no units, and an emptied c
  expect(readyTimingUnitsV1({localHit:9,remoteHit:9,miss:9,stored:9,skipped:9},{localHit:0,remoteHit:0,miss:0,stored:0,skipped:0})).toEqual({units:{restoredLocal:0,restoredFleet:0,compiled:0,stored:0,skipped:0}});
 });
 
-test("a timing row with units is written to the store and validates against the Timings schema; a row with a negative count is refused",()=>{
- const store=temp("store"),root=temp("root"),ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m98",group:"g1",say:()=>undefined});
+test("a timing row with units is written to the store and validates against the Timings schema; a row with a negative count is refused",async()=>{
+ const store=temp("store"),root=temp("root"),ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m98",group:"g1",say:()=>undefined});
  const row={stage:"workspace",startedMs:1000,endedMs:9000,seconds:8,exit:0,outcome:"ok" as const,peakMegabytes:1,attempts:0,digest:"abc",units:{restoredLocal:5,restoredFleet:7,compiled:11,stored:4,skipped:2}};
+ await storeGateV1.settle(store);
  ports.timing!(row);
  const doc=JSON.parse(readFileSync(join(store,"v1","origins","g1-m98",P.timingsName),"utf8")) as {runs:{units:unknown}[]};
  expect(doc.runs[0]!.units).toEqual(row.units);

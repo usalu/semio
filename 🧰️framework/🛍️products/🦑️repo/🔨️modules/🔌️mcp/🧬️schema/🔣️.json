@@ -122,6 +122,10 @@
         "ping",
         "tools/list",
         "tools/call",
+        "tasks/get",
+        "tasks/result",
+        "tasks/list",
+        "tasks/cancel",
         "resources/list",
         "resources/read",
         "resources/templates/list",
@@ -129,19 +133,43 @@
         "prompts/get",
         "notifications/initialized",
         "notifications/cancelled",
-        "notifications/progress"
+        "notifications/progress",
+        "notifications/tasks/status"
       ]
     },
     "Tool": {
       "type": "object",
       "required": ["name", "inputSchema"],
       "properties": {
-        "name": { "type": "string", "enum": ["ticket_open", "ticket_close", "ticket_reopen", "goal_open", "goal_close", "goal_reopen"] },
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
         "title": { "type": "string" },
         "description": { "type": "string" },
         "inputSchema": { "type": "object" },
-        "outputSchema": { "$ref": "#/$defs/ToolOutput" }
+        "outputSchema": { "$ref": "#/$defs/ToolOutput" },
+        "execution": {
+          "type": "object",
+          "properties": { "taskSupport": { "enum": ["forbidden", "optional", "required"] } }
+        }
       }
+    },
+    "Task": {
+      "description": "A task continues after its creating request answers. Its result remains available for ttl milliseconds after completion.",
+      "type": "object",
+      "required": ["taskId", "status", "createdAt", "lastUpdatedAt", "ttl"],
+      "properties": {
+        "taskId": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "status": { "enum": ["working", "completed", "failed", "cancelled"] },
+        "statusMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastUpdatedAt": { "type": "string", "format": "date-time" },
+        "ttl": { "type": "integer", "minimum": 1, "maximum": 86400000 },
+        "pollInterval": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "TaskRequest": {
+      "description": "Optional task object on tools/call. A positive ttl selects result retention with the server cap.",
+      "type": "object",
+      "properties": { "ttl": { "type": ["integer", "null"] } }
     },
     "ToolOutput": {
       "description": "📤️ The one `outputSchema` every repository tool declares. `structuredContent` is always a JSON object: object data is returned as is, array or scalar data is wrapped as `{\"result\": <value>}`, null is omitted. A tool without an `outputSchema` omits non-object data.",
@@ -295,7 +323,8 @@
         "maxRecentIds": { "type": "integer", "default": 4096 },
         "maxEventBytes": { "type": "integer", "default": 67108864 },
         "maxEvents": { "type": "integer", "default": 100000 },
-        "maxHandlers": { "type": "integer", "default": 8 }
+        "maxHandlers": { "type": "integer", "default": 8 },
+        "maxTasks": { "type": "integer", "default": 1024 }
       }
     }
   }

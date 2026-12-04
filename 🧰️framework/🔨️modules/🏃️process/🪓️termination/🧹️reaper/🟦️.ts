@@ -24,6 +24,19 @@ export function parseReaperLineV1(text: string): ReaperLineV1 | undefined {
   return found[3] === undefined ? undefined : { kind: "add", pid, spawnedMs: Number(found[3]) };
 }
 
+/** 🧹️ Drops the registrations whose process is gone (`alive` false) once the table reached `pruneEntries` and twice the size `floor` left by the last pruning; calls `drop` for each (the sentinel closes its Windows job) and answers the new floor. The table therefore stays within twice the live registrations plus `pruneEntries` whatever the parent forgets to unregister, and a pruning costs one liveness probe per entry only every doubling.
+ * @see ./🧬️schema/🔣️.json */
+export function pruneReaperRegistrationsV1(pinned: Map<number, number>, floor: number, alive: (pid: number) => boolean, drop: (pid: number) => void = () => {}, policy: Readonly<{ pruneEntries: number }> = REAPER_POLICY_V1): number {
+  if (pinned.size < Math.max(policy.pruneEntries, floor * 2)) return floor;
+  for (const pid of [...pinned.keys()]) if (!alive(pid)) { pinned.delete(pid); drop(pid); }
+  return pinned.size;
+}
+
+/** 💓️ Whether a process of this pid exists (a pid that cannot be signalled for lack of permission exists too). */
+export function reaperPidAliveV1(pid: number): boolean {
+  try { process.kill(pid, 0); return true; } catch (error) { return (error as NodeJS.ErrnoException).code === "EPERM"; }
+}
+
 /** 🔌️ How the sentinel is started: the program, its arguments and the spawn, replaced by a test. */
 export interface ReaperHostV1 { readonly spawn?: typeof spawn; readonly program?: string; readonly script?: string; readonly parent?: number }
 

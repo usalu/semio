@@ -14,7 +14,8 @@ export type NativeBuildJobV1 = Readonly<{ id: string; cwd: string; command: read
 export type NativeBuildPipelineJobV1 = Readonly<{ id: string; root: string; command: readonly string[]; after: readonly string[]; lane?: string; profile: string; target: string; workerProtocol: "jobserver" | "reserved" | "exclusive"; policies: readonly ("process" | "cargo" | "wasm")[] }>;
 
 /** 🗂️ A product's native build pipeline declaration (`PipelineV1`): build prerequisites and the jobs the driver runs beside the component passes. */
-export type NativeBuildPipelineV1 = Readonly<{ prerequisites: readonly string[]; jobs: readonly NativeBuildPipelineJobV1[]; stageAfter?: Readonly<Record<string, readonly string[]>> }>;
+export type NativeBuildPrimaryGroupV1 = Readonly<{workspace:string;mode:"prototype"|"release";lean:boolean;members:readonly string[]}>;
+export type NativeBuildPipelineV1 = Readonly<{ prerequisites: readonly string[]; jobs: readonly NativeBuildPipelineJobV1[]; primaryGroups?: readonly NativeBuildPrimaryGroupV1[]; serialPassFallback?: true; stageAfter?: Readonly<Record<string, readonly string[]>> }>;
 
 /** 🗺️ Every Cargo pass and job one native build driver owns (`NativeBuildPlanV1`). */
 export type NativeBuildPlanV1 = Readonly<{ version: 1; passes: readonly NativeBuildPassV1[]; jobs?: readonly NativeBuildJobV1[]; stageAfter?: Readonly<Record<string, readonly string[]>> }>;

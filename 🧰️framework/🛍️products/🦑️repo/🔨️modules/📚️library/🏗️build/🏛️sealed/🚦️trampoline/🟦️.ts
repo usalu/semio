@@ -50,7 +50,7 @@ export async function startImplementationV1(root:string,argv:readonly string[],e
  if(mode==="live")return live();
  const entry=options.entry??relative(root,fileURLToPath(new URL("../🚪️entry/🟦️.ts",import.meta.url))).split("\\").join("/"),store=sealedEntryOfV1(root,entry,policy),languages=sealedLanguagesV1(environment),promote=options.promote??promoteLiveV1,say=(text:string)=>{try{process.stderr.write(text);}catch{}};
  const kernelArgs=argv[0]==="repo"?argv.slice(1):argv,kernel=options.entry?undefined:repositoryCommandKernelV1(kernelArgs,environment),kernelEntry=kernel&&relative(root,kernel.entry).split("\\").join("/"),allKernels=kernelEntry&&(kernel?.kind==="utility"||argv[0]==="test"||argv[0]==="build")?Object.values(kernelSchema.properties.kernels.const).map(path=>relative(root,fileURLToPath(new URL("../../⌨️command/"+path,import.meta.url))).split("\\").join("/")):kernelEntry?[kernelEntry]:[];
- let promotionAccepted=true;const promotePartition=async(path:string)=>{const result=await promote(root,path,environment,say);if(!["fresh","refreshed","promoted","served"].includes(result.status))promotionAccepted=false;return result;};
+ let promotionAccepted=true;const promoted=new Set<string>(),promotePartition=async(path:string)=>{const result=await promote(root,path,environment,say);if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);else promotionAccepted=false;return result;};
  const inheritedToken=mode!=="promote"&&allKernels.length?environment.SEMIO_SEALED_PARTITION_PIN:undefined,inherited=inheritedToken?readPartitionPinV1(root,inheritedToken,policy):undefined,inheritedGroup=inherited&&inherited.door.entry===entry&&inherited.door.digest===environment.SEMIO_SEALED_DOOR_DIGEST&&allKernels.every(path=>inherited.kernels.some(value=>value.entry===path))?inherited:undefined;
  let pin:string|undefined,pointer=inheritedGroup?.door??readSealedPointerV1(store);
  const light=sealedLightCommandV1(argv,door.light.map(row=>row.operation)),verdict=startVerdictV1(root,store,mode,pointer,light,policy,(Number.parseInt(environment[stamps.$defs.Protocol.const.reexecutionEnvironment]??"0",10)||0)>0);
@@ -77,7 +77,7 @@ export async function startImplementationV1(root:string,argv:readonly string[],e
  for(const selectedEntry of inheritedGroup?[]:allKernels){
   const kernelStore=sealedEntryOfV1(root,selectedEntry,policy);let selected=readSealedPointerV1(kernelStore);
   const kernelVerdict=startVerdictV1(root,kernelStore,mode,selected,light,policy,(Number.parseInt(environment[stamps.$defs.Protocol.const.reexecutionEnvironment]??"0",10)||0)>0);
-  if(kernelVerdict.action!=="run"){try{await promotePartition(selectedEntry);}catch(error){promotionAccepted=false;say(String((error as Error).message??error)+"\n");}selected=readSealedPointerV1(kernelStore);}
+  if(kernelVerdict.action!=="run"&&(!selected||!promoted.has(selectedEntry))){try{await promotePartition(selectedEntry);}catch(error){promotionAccepted=false;say(String((error as Error).message??error)+"\n");}selected=readSealedPointerV1(kernelStore);}
   if(selected)selectedPointers.push(selected);
  }
  for(let attempt=0;!inheritedGroup&&allKernels.length&&promotionAccepted&&pointer&&selectedPointers.length===allKernels.length&&attempt<partitionAttemptsV1&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy);attempt++){

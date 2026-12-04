@@ -82,7 +82,9 @@ const run=(declared:number,mode:"owned"|"budgeted",extra:Record<string,string>={
  writeFileSync(join(root,"hold.ts"),FIXTURE);writeFileSync(join(root,"helper.ts"),HELPER);mkdirSync(join(root,".git"));
  writeFileSync(join(root,"table.json"),JSON.stringify({version:1,ceilingBasisPoints:15000,unlistedCeilingMegabytes:3072,files:[{path:"hold.ts",megabytes:declared,reason:"fixture"}]}));
  try{
-  const done=Bun.spawnSync([process.execPath,join(root,"helper.ts"),root,mode],{cwd:root,env:{...process.env,CEILING_FIXTURE_PID:pidFile,CEILING_FIXTURE_MB:String(fixture.run.holdMegabytes),CEILING_FIXTURE_MS:String(fixture.run.holdMilliseconds),LANG:"en_US.UTF-8",...extra},stdout:"pipe",stderr:"pipe"});
+  const inherited={...process.env};
+  for(const name of ["SEMIO_LANGUAGE","LANGUAGE","LC_ALL","LC_MESSAGES"])delete inherited[name];
+  const done=Bun.spawnSync([process.execPath,join(root,"helper.ts"),root,mode],{cwd:root,env:{...inherited,CEILING_FIXTURE_PID:pidFile,CEILING_FIXTURE_MB:String(fixture.run.holdMegabytes),CEILING_FIXTURE_MS:String(fixture.run.holdMilliseconds),LANG:"en_US.UTF-8",...extra},stdout:"pipe",stderr:"pipe"});
   const line=done.stdout.toString().split("\n").find(row=>row.startsWith("RESULT "));
   if(!line)throw Error("no result: "+done.stderr.toString().slice(-2000)+done.stdout.toString().slice(-2000));
   const pid=existsSync(pidFile)?Number(readFileSync(pidFile,"utf8")):0,alive=pid>0&&(()=>{try{process.kill(pid,0);return true;}catch{return false;}})();

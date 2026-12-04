@@ -1,0 +1,20 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Repository path collection page",
+ "type":"object",
+ "additionalProperties":false,
+ "required":["version","directory","items"],
+ "properties":{
+  "version":{"const":1},
+  "directory":{"type":"string","maxLength":256},
+  "items":{"type":"array","maxItems":128,"items":{"$ref":"#/definitions/Item"}},
+  "nextCursor":{"type":"string","pattern":"^v1[.][a-f0-9]{64}[.][a-f0-9]+$"}
+ },
+ "definitions":{
+  "Protocol":{"const":{"version":1,"defaultLimit":64,"maximumLimit":128,"maximumPathUnits":256,"maximumBytes":65536,
+   "templates":{"files":"repo://files/page{?directory,limit,cursor}","folders":"repo://folders/page{?directory,limit,cursor}"}}},
+  "Item":{"type":"object","additionalProperties":false,"required":["id","path","name","kind"],"properties":{
+   "id":{"type":"string"},"path":{"type":"string"},"name":{"type":"string"},"kind":{"type":"string"},"extension":{"type":"string"}
+  }}
+ }
+}

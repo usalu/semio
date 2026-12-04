@@ -1,0 +1,14 @@
+[
+  {"url":"https://example.test/download","accepted":true,"local":false},
+  {"url":"http://127.0.0.1:8080/download","accepted":true,"local":true},
+  {"url":"http://localhost:8080/download","accepted":true,"local":true},
+  {"url":"http://[::1]:8080/download","accepted":true,"local":true},
+  {"url":"http://[::ffff:127.0.0.1]:8080/download","accepted":true,"local":true},
+  {"url":"http://127.0.0.1.example.test/download","accepted":false,"local":false},
+  {"url":"http://127.0.0.1@example.test/download","accepted":false,"local":false},
+  {"url":"http://example.test\\@127.0.0.1/download","accepted":false,"local":false},
+  {"url":"http://example.test/download","accepted":false,"local":false},
+  {"url":"file:///tmp/archive.zip","accepted":false,"local":false},
+  {"url":"https:///archive.zip","accepted":false,"local":false},
+  {"url":"http://[localhost]:8080/download","accepted":false,"local":false}
+]

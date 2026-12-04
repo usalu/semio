@@ -163,6 +163,24 @@ const bodyOf=async(init:RequestInit|undefined,request:Request|undefined):Promise
 };
 const bodyless=(status:number):boolean=>status===101||status===204||status===205||status===304;
 
+/** 🧺️ Collects an HTTP body at a fixed byte bound even without a content length. */
+export async function collectBoundedCacheBodyV1(response:Response,limit:number):Promise<Uint8Array>{
+ const reader=response.body?.getReader();
+ if(reader===undefined)return new Uint8Array();
+ const parts:Uint8Array[]=[];let size=0;
+ try{
+  for(;;){
+   const part=await reader.read();
+   if(part.done)break;
+   size+=part.value.byteLength;if(size>limit)throw new SealedErrorV1("large");
+   parts.push(part.value);
+  }
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
+  return bytes;
+ }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+
 /** 🪝️ A `fetch` that sends every request as a sealed exchange to the server named by the URL: the server's key comes from `serverKey` (its origin public key, SPKI base64url: the registration in a store, or a pin of the topology); a server whose key is unknown answers 503 and nothing is sent. A refusal for the clock is retried once with the clock of the server. It never sends the real request in the clear, and an exchange that does not open is a 502, never a partial answer. */
 export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(url:URL,signal?:AbortSignal)=>Promise<string|undefined>|string|undefined;fetch?:typeof fetch;now?:()=>number;maximumBytes?:number}>):typeof fetch{
  const base=options.fetch??fetch,clock=options.now??Date.now,limit=options.maximumBytes??2**28;
@@ -186,10 +204,10 @@ export function createSealedFetchV1(options:Readonly<{group:string;serverKey:(ur
   const length=Number(response.headers.get("content-length"));
   if(Number.isFinite(length)&&length>limit+4096){await response.body?.cancel();return new Response("Sealed reply too large\n",{status:413});}
   try{
-   const reply=sealed.open(response.headers.get(SEALED_REPLY_HEADER_V1),new Uint8Array(await response.arrayBuffer()));
+   const reply=sealed.open(response.headers.get(SEALED_REPLY_HEADER_V1),await collectBoundedCacheBodyV1(response,limit+4096));
    if(reply.body.length>limit)return new Response("Sealed reply too large\n",{status:413});
    return new Response(bodyless(reply.status)?null:reply.body as BodyInit,{status:reply.status,headers:reply.headers});
-  }catch{return new Response("Sealed reply did not open\n",{status:502,headers:{"x-semio-sealed-error":"reply-refused"}});}
+  }catch(error){if(error instanceof SealedErrorV1&&error.code==="large")return new Response("Sealed reply too large\n",{status:413});return new Response("Sealed reply did not open\n",{status:502,headers:{"x-semio-sealed-error":"reply-refused"}});}
  };
  return ((input:RequestInfo|URL,init?:RequestInit)=>send(input,init,true)) as typeof fetch;
 }

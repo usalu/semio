@@ -10,22 +10,13 @@ pub const GRAPH_REUSE: (&str, &str) = ("SEMIO_BUILD_REUSE_GRAPH", "true");
 pub const GRAPH_OWNERS: &[&str] = &["package.json"];
 
 /// ⚙️ What the dashboard decides for every process it starts, in one place.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RunPolicy {
     /// ♻️ Finite build tasks start from the published project graph.
     pub reuse_published_graph: bool,
-    /// 🏭️ Which implementation answers the repo-domain commands.
-    pub repo: RepoImplementation,
-}
-
-impl Default for RunPolicy {
-    fn default() -> Self { Self { reuse_published_graph: false, repo: RepoImplementation::Rust } }
 }
 
 impl RunPolicy {
-    /// 🌍️ The policy the environment states: `SEMIO_REPO_IMPLEMENTATION` picks the repo implementation.
-    pub fn current() -> Self { Self { repo: dashboard_repo_domain::repo_implementation(), ..Self::default() } }
-
     pub(super) fn apply(self, env: &mut Vec<(String, String)>, build: bool, long_running: bool) {
         for (key, value) in RUNNER_ENV { set_env(env, key, value); }
         if build && !long_running && self.reuse_published_graph { set_env(env, GRAPH_REUSE.0, GRAPH_REUSE.1); }

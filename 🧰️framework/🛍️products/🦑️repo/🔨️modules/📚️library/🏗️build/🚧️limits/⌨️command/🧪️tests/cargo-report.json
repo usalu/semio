@@ -1,0 +1,24 @@
+{
+  "files": {
+    "🧰️framework/a/Cargo.toml": "[package]\nname = 'limits-alpha'\nversion = \"0.1.0\"\n[package.metadata.semio.rust-source-boundary]\nmaxActiveLines = 12\n[features]\ndefault = [\"feature-leaf\"]\nfeature-leaf = []\n[target.'cfg(unix)'.dependencies]\nmissing = \"1\"\n",
+    "🧰️framework/a/Cargo.lock": "version = 4\n[[package]]\nname = \"limits-alpha\"\nversion = \"0.1.0\"\n",
+    "🧰️framework/a/src/lib.rs": "#[cfg(feature = \"feature-leaf\")]\n#[path = \"mounted.rs\"]\nmod leaf;\n#[cfg(not(feature = \"feature-leaf\"))]\nmod missing;\n#[cfg(test)]\nmod tests;\nconst DATA: &str = include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), concat!(\"/\", \"data.txt\")));\nfn print() { eprintln!(\"trace\"); }\n#[derive(Mutations)]\n#[mutations(snapshot = S)]\npub enum Data { First, Second }\n",
+    "🧰️framework/a/src/mounted.rs": "pub struct Leaf;\n// CLOSEDIAG\n",
+    "🧰️framework/a/src/tests.rs": "fn test_branch() {}\nfn nested() { dbg!(2); }\n",
+    "🧰️framework/a/data.txt": "embedded text\n",
+    "🧰️framework/a/src/orphan.rs": "fn orphan() {}\n",
+    "🧰️framework/a/🗑️generated/Cargo.toml": "[package]\nname=\"ignored\"\nversion=\"0.1.0\"\n"
+  },
+  "history": [
+    {"key":"build@limits_alpha|aarch64-apple-darwin","peakRssBytes":1950351360,"wallMs":6810,"lines":8},
+    {"key":"build@limits_alpha|wasm32-wasip2","peakRssBytes":2202009600,"wallMs":11130,"lines":8}
+  ],
+  "expectedKinds": ["lock","derive","debug","debug","debug","crate","memory","predict"],
+  "scopes": [
+    ["--all"],
+    ["🧰️framework/a/src/mounted.rs"],
+    ["🧰️framework/a/src/orphan.rs"],
+    ["🧰️framework/a/Cargo.toml"],
+    ["🧰️framework/a"]
+  ]
+}

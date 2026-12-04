@@ -1,0 +1,18 @@
+{
+  "texts": {"en": "Fixture of declared owners, scopes, budgets and source rows closed under the schema.", "de": "Fixture deklarierter Owner, Hüllen, Budgets und Quellzeilen, unter dem Schema geschlossen."},
+  "owners": [
+    {"name":"app","dependencies":["lib","util"],"targets":{"build":["^build","gen:build"],"test":["build",{"target":"build","dependencies":true}]}},
+    {"name":"lib","dependencies":["util","core"],"targets":{"build":["^build"],"lint":[]}},
+    {"name":"util","dependencies":["core"],"targets":{"build":["^build"]}},
+    {"name":"core","dependencies":["app"],"targets":{"build":[]}},
+    {"name":"gen","dependencies":[],"targets":{"build":[]}},
+    {"name":"island","dependencies":[],"targets":{"build":["lib:lint","util:missing"]},"generated":{"build":["gen:build"]}}
+  ],
+  "scopes": [["app:build"],["app:test"],["island:build"],["lib:build","gen:build"]],
+  "rows": [
+    {"file":"a.ts","bytes":100,"lines":10,"features":["x"]},
+    {"file":"b.ts","bytes":900,"lines":500,"features":["x","y"]},
+    {"file":"c.ts","bytes":1200,"lines":20}
+  ],
+  "limits": {"bytes":1000,"lines":400,"features":["x"]}
+}

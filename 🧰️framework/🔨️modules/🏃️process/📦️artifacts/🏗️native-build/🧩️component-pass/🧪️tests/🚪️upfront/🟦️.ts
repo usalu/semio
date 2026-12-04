@@ -35,3 +35,19 @@ test("upfront admission credits measured APFS backing space and retains its rese
   expect(result).toBe(row.admitted);
  }
 });
+
+test("an opted-in release may use one pass at a time after the whole-build reclaim attempt", async () => {
+  const batches = [20, 20, 20].map(size => ({bytes: size * GIB}));
+  const base = {partition: "/", batches, reserveBytes: 2 * GIB, slack: () => 4 * GIB, policy: upfront};
+  let free = 21 * GIB;
+  const claimed: number[] = [];
+  const fallback = await admitNativeBuildUpfrontV1({
+    ...base, free: () => free, allowSerialFallback: true,
+    reclaim: async ({needBytes}) => { claimed.push(needBytes); free = 22 * GIB; },
+  });
+  expect(claimed).toEqual([9 * GIB]);
+  expect(fallback).toBe("serial-passes");
+  expect(await admitNativeBuildUpfrontV1({...base, allowSerialFallback: true, free: () => 30 * GIB})).toBe("whole-build");
+  await expect(admitNativeBuildUpfrontV1({...base, free: () => 22 * GIB})).rejects.toMatchObject({code: "refused"});
+  await expect(admitNativeBuildUpfrontV1({...base, allowSerialFallback: true, free: () => 21 * GIB})).rejects.toMatchObject({code: "refused"});
+});

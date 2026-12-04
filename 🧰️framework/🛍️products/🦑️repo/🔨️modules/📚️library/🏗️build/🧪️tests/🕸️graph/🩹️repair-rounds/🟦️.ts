@@ -1,11 +1,15 @@
 import{decodeAuthorityObservationsV1,distinctObservationRowsV1,encodeAuthorityObservationsV1}from"../../../👁️observation/🔢️row-table/🟨️.mjs";
+import{idleChangeTextV1,idleChangeV1}from"../../../🕸️graph/📥️load/💤️idle-change/🟦️.ts";
 import authoritySchema from"../../../🧬️schema/📥️authority.json";
 import sliceReportSchema from "../../../🧠️memory/📋️slice-report/🧬️schema/🔣️.json" with {type:"json"};
 import{test,expect}from"bun:test";
+import{Database}from"bun:sqlite";
 import{createPathRowMatcherV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🟨️.mjs";
 import{mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{createHash}from"node:crypto";
 import pinnedFixture from"./🔣️pinned-source.json" with {type:"json"};
+import repeatFixture from"./🔣️repeat.json" with {type:"json"};
+import proofFixture from"./🔣️proof.json" with {type:"json"};
 import{tmpdir}from"node:os";
 import*as originalObservation from"../../../👁️observation/🟨️.mjs";
 import{withImplementationPinV1}from"../../../📥️inputs/🔏️revision/🟨️.mjs";
@@ -18,6 +22,7 @@ import{createPlanPinV1,planPinDeferredTextV1,planPinRootsV1}from"../../../🕸�
 import{observeOwnerWithRetryV1,ownerWithheldTextV1}from"../../../🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts";
 import{createPassReuseV1}from"../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts";
 import{createStringSharingV1}from"../../../🕸️graph/📥️load/🪢️string-sharing/🟦️.ts";
+import{createPackedRowStoreV1,packRowListV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{SLICE_RECYCLE_POLICY_V1,sliceRecycleCarriedV1,sliceRecycleEnvironmentV1,sliceRecycleOfV1}from"../../../🧠️memory/♻️recycle/🟨️.mjs";
 const pagesV1={admit:()=>undefined,facts:(entry:{facts:unknown})=>entry.facts,release:()=>undefined};
 
@@ -35,18 +40,18 @@ const extract=(name:string):string=>{
 type Row={kind:"file"|"digest";path:string;fact:{version?:number;sha256?:string;size?:number;mtimeMs?:number;ctimeMs?:number;ino?:number}};
 const asRow=(row:originalObservation.SourceObservationV1):Row|undefined=>typeof row.fact==="object"&&"sha256" in row.fact?{kind:row.kind==="file"?"file":"digest",path:row.path,fact:row.fact}:undefined;
 
-const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number,tree:Map<string,number>)=>Error|undefined;membershipFailures?:(call:number,tree:Map<string,number>)=>string[]|undefined;onDiscover?:(call:number,tree:Map<string,number>)=>void;digestAt?:(call:number)=>string;admissionAt?:(call:number)=>string[];sharedInferenceRead?:boolean;settleRounds?:number;passReuse?:()=>unknown; farm?:{ready:()=>boolean;size:number;discover:(request:Record<string,unknown>,signal?:AbortSignal)=>Promise<unknown>}; pinned?:{rows:Row[];fail?:boolean;before?:()=>void}}={})=>{
+const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number,tree:Map<string,number>)=>Error|undefined;membershipFailures?:(call:number,tree:Map<string,number>)=>string[]|undefined;onDiscover?:(call:number,tree:Map<string,number>)=>void;digestAt?:(call:number)=>string;admissionAt?:(call:number)=>string[];sharedInferenceRead?:boolean;settleRounds?:number;passReuse?:()=>unknown;retainPublishedMemo?:boolean;storedMemo?:{version:number};authorityDigest?:string;farm?:{ready:()=>boolean;size:number;discover:(request:Record<string,unknown>,signal?:AbortSignal)=>Promise<unknown>}; pinned?:{rows:Row[];fail?:boolean;before?:()=>void}}={})=>{
  const tree=new Map<string,number>(),names=Array.from({length:owners},(_,index)=>"owner-"+index);
  for(const name of names)for(const file of["manifest","src"])tree.set(name+"/"+file,1);
  tree.set("tooling/shared.ts",1);tree.set("elsewhere/unrelated.ts",1);
- const lines:string[]=[],writes:string[]=[],stack:Map<string,Row>[]=[],observed:Record<string,number>={},counts={closes:0,discovered:0,holds:0,memoWrites:0,memberships:0,memoReads:0},memo=new Map<string,{facts:unknown;rows:readonly unknown[]}>();
+ const lines:string[]=[],writes:string[]=[],stack:Map<string,Row>[]=[],observed:Record<string,number>={},counts={closes:0,discovered:0,holds:0,memoWrites:0,memberships:0,memoReads:0,memoCloses:0,seeds:0},memo=new Map<string,{facts:unknown;rows:readonly unknown[]}>(),packedStore=createPackedRowStoreV1();
+ let readingProof=false;
  const record=(path:string)=>{const row:Row={kind:"file",path,fact:{version:tree.get(path)??0}};for(const each of stack)each.set(path,row);};
   const observation={
   observedFs:{readFileSync:(path:string|URL)=>{record(typeof path==="string"?path:path.pathname);return"";}},
   captureObservedSourceInputsV1:async(body:()=>Promise<unknown>,_failure?:unknown,authority=true)=>{const mine=new Map<string,Row>(),parent=stack.at(-1);stack.push(mine);try{const value=await body();return{value,observations:[...mine.values()],authorityObservations:authority?[]:[]};}catch(error){if(typeof _failure==="function")_failure([...mine.values()],[]);throw error;}finally{stack.pop();if(parent)for(const[path,row]of mine)parent.set(path,row);}},
   settleObservedComputationV1:async(body:()=>Promise<unknown>,options?:{onRound?:(round:{round:number})=>void})=>{for(let round=0;round<(scenario.settleRounds??0);round++){await body();options?.onRound?.({round});}return body();},
   staleSourceFactsErrorV1:(rows:readonly Row[])=>Object.assign(new Error("stale "+rows.map(row=>row.path).join(",")),{code:"BUILD_AUTHORITY_CHANGED"}),
-  requirePinnedImplementationFactsV1:originalObservation.requirePinnedImplementationFactsV1,
   retainObservedRowsV1:(rows:readonly Row[])=>{for(const row of rows)for(const each of stack)each.set(row.path,row);},
   shareObservationRowsV1:<Item>(rows:Item[])=>rows,
  };
@@ -57,77 +62,102 @@ const world=(owners:number,scenario:{discoveryFailure?:(owner:string,call:number
   ownerFactsFarmV1:()=>scenario.farm,
   discoverBuildOwnerAdmissionFactsV1:async(owner:{name:string})=>{observed[owner.name]=(observed[owner.name]??0)+1;const failure=scenario.discoveryFailure?.(owner.name,observed[owner.name]!,tree);if(failure)throw failure;observation.observedFs.readFileSync(owner.name+"/manifest");observation.observedFs.readFileSync("tooling/shared.ts");return{project:{name:owner.name,targets:{}},files:[],dependencies:[]};},
  };
- const bindings={distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,sourceAuthoritySchema:authoritySchema,sliceReportSchema,
+ const bindings={distinctObservationRowsV1,decodeAuthorityObservationsV1,encodeAuthorityObservationsV1,verifiedSelectionMissV1:Symbol("verified selection miss"),sourceAuthoritySchema:authoritySchema,sliceReportSchema,
   importMetaV1:{url:"file:///owned/graph.ts"},graphSelfUrlsV1:()=>[],physicalSourceOriginV1:(url:string)=>new URL(url),observationV1:observation,
   importModuleV1:async(specifier:string)=>specifier==="../📥️inference/🟨️.mjs"?producer:{},
   requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
-  process:{env:{},stderr:{write:(text:string)=>{lines.push(text);return true;}}},performance,JSON,Buffer,URL,join,dirname,
+  process:{env:{SEMIO_GRAPH_PHASES:"1"},stderr:{write:(text:string)=>{lines.push(text);return true;}}},performance,JSON,Buffer,URL,join,dirname,
   buildGraphPathV1:()=>"/owned/cache/canonical.json",graphDeclarationV1:()=>({properties:{authority:{const:"authority.json"}}}),
   createRequire:()=>(()=>observation),readBuildOwnerRegistryV1:(value:unknown)=>value,buildGraphScopeKeyV1:()=>"scope",ownerRegistryDigestV1:()=>"registry",askOwnerRegistryV1:()=>"registry",
   ownerRegistryInvalidationV1:{kind:"invalidated",reason:"owner-registry"},isOwnerRegistryInvalidationV1:(value:unknown)=>value===undefined?false:(value as{kind?:string})?.kind==="invalidated",
   buildGraphErrorCodeV1:(error:unknown)=>(error as{code?:string})?.code,
   openOwnerVouchV1:async()=>undefined,vouchedOwnerV1:(_vouch:unknown,_owner:string,probe:(rows:readonly unknown[],clean:undefined)=>Promise<boolean>)=>({hold:(rows:readonly unknown[])=>probe(rows,undefined),outcome:()=>undefined}),
-  readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,readAdmissionMemoV1:async()=>{counts.memoReads++;return undefined;},writeAdmissionMemoV1:async()=>{counts.memoWrites++;},
-  buildGraphProducerAuthorityV1:()=>true,loadedGraphModuleAuthorityV1:{implementation:"same",publication:"same"},loadedGraphAdmissionFormatV1:"same",selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>{}},packAdmissionMemoV1:(value:unknown)=>value,sharedPackedRowStoreV1:()=>undefined,ownersOfAdmissionMemoV1:()=>[],
+  readForgottenPathsV1:()=>({paths:new Map(),listings:new Map()}),rowsForgottenV1:()=>false,forgetPersistedPathsV1:async()=>true,
+  readAdmissionMemoV1:async()=>{
+   counts.memoReads++;if(scenario.storedMemo===undefined)return undefined;
+   const row={kind:"file",path:"owner-2/manifest",fact:{version:scenario.storedMemo.version}};
+   return{admission:admitted(),observations:packRowListV1(packedStore,[row]),close:async()=>{counts.memoCloses++;}};
+  },
+  writeAdmissionMemoV1:async()=>{counts.memoWrites++;return scenario.retainPublishedMemo;},
+  buildGraphProducerAuthorityV1:()=>true,loadedGraphModuleAuthorityV1:{implementation:"same",publication:"same"},loadedGraphAdmissionFormatV1:"same",selectedAdmissionFactsV1:{entries:()=>[],suffixes:()=>[],seed:()=>{counts.seeds++;}},packAdmissionMemoV1:(value:unknown)=>value,packRowListV1,sharedPackedRowStoreV1:()=>packedStore,ownersOfAdmissionMemoV1:()=>[{suffix:"owner-2\\0[[],[]]",facts:{},rows:[]}],
   closeBuildOwnerAdmissionV1:async(_selection:unknown,_registry:unknown,inspect:(owner:{name:string},targets:string[],inputs:string[])=>Promise<unknown>)=>{counts.closes++;for(const name of names)await inspect({name},[],[]);return admitted();},
   buildGraphMembershipV1:async(_root:string,_files:unknown,_invocation:unknown,_volatile:unknown,vanished?:(path:string)=>void)=>{const failing=scenario.membershipFailures?.(++counts.memberships,tree);if(failing&&vanished&&failing.length>0)for(const path of failing)vanished(path.replace("/owned/",""));else if(failing)throw Object.assign(new Error("Build membership changed during discovery: "+failing.join(", ")),{code:"BUILD_MEMBERSHIP_CHANGED",paths:failing});return scenario.digestAt?.(counts.discovered)??"membership";},buildGraphMembersV1:(files:string[])=>files,workspaceBuildFilesV1:async()=>[],inventoryDirectoriesV1:new WeakMap(),
-  readFile:async()=>{throw Object.assign(Error("absent"),{code:"ENOENT"});},
-  createStringSharingV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
-  buildGraphSourceFactsHoldV1:async(rows:readonly Row[],_invocation?:unknown,onStale?:(row:Row)=>void)=>{counts.holds++;const stale=rows.filter(row=>row.fact.version!==undefined&&(tree.get(row.path)??0)!==row.fact.version);for(const row of stale)onStale?.(row);return stale.length===0&&await originalObservation.observationsHold(rows.filter(row=>row.fact.sha256!==undefined),64,new Set(),new Set(),undefined,onStale===undefined?undefined:(row:originalObservation.SourceObservationV1)=>{const mapped=asRow(row);if(mapped!==undefined)onStale(mapped);});},
+  readFile:async(path:string)=>{
+   if(readingProof)return JSON.stringify(path.endsWith(".authority.json")?{membership:"members",graph:scenario.authorityDigest??"digest",observations:JSON.parse(encodeAuthorityObservationsV1([{kind:"file",path:"owner-2/manifest",fact:{version:1}}],65536))}:{version:1,projects:{},dependencies:[],admission:{selection:{kind:"tasks",tasks:[{project:"owner-0",target:"build"}]}}});
+   throw Object.assign(Error("absent"),{code:"ENOENT"});
+  },lstat:async()=>({size:512,mtimeMs:1,ino:1}),
+  createStringSharingV1,ownerFactsMemoV1:new Map(),memoryReleaseV1:{between:()=>undefined,settled:()=>undefined},createPassReuseV1:scenario.passReuse??(()=>({memo:undefined,carried:{recycles:0,round:0,passes:0,owners:0,heapMegabytes:0},references:()=>1,boundary:()=>{}})),discoverBuildGraphV1:async()=>{counts.discovered++;for(const name of names)observation.observedFs.readFileSync(name+"/src");if(scenario.sharedInferenceRead)observation.observedFs.readFileSync("tooling/shared.ts");scenario.onDiscover?.(counts.discovered,tree);if(scenario.pinned){scenario.pinned.before?.();observation.retainObservedRowsV1(scenario.pinned.rows);if(scenario.pinned.fail)throw Error("failed inference kept its original observations");}return{version:1,projects:Object.fromEntries(names.map(name=>[name,{root:name}])),dependencies:[]};},
+  buildGraphSourceFactsHoldV1:async(observations:Iterable<Row>,_invocation?:unknown,onStale?:(row:Row)=>void)=>{counts.holds++;const rows=[...observations],stale=rows.filter(row=>row.fact.version!==undefined&&(tree.get(row.path)??0)!==row.fact.version);for(const row of stale)onStale?.(row);return stale.length===0&&await originalObservation.observationsHold(rows.filter(row=>row.fact.sha256!==undefined),64,new Set(),new Set(),undefined,onStale===undefined?undefined:(row:originalObservation.SourceObservationV1)=>{const mapped=asRow(row);if(mapped!==undefined)onStale(mapped);});},
   mkdir:async()=>{},writeFile:async(_path:string,text:string)=>{writes.push(text);},sealVerdictV1,reportSealV1,sliceReadStepV1:(_id:string,run:()=>unknown)=>run(),rename:async()=>{},rm:async()=>{},createHash:()=>({update:()=>({digest:()=>"digest"})}),randomUUID:()=>"nonce",
   graphSnapshotPolicyV1:{maximumSnapshotBytes:1<<30},portableInputs:async(_root:string,value:unknown)=>value,readBuildGraphV1:(value:unknown)=>value,
-  GRAPH_LIMITS_V1:limits.definitions.Limits.const,observeOwnerFactsMemoizedV1:undefined as unknown,evictOwnerFactsReferencingV1:undefined as unknown,forgetOwnerFactsReferencingV1:undefined as unknown,graphInventoryTextV1,graphRetryTextV1,graphSettleTextV1,graphDirtyTextV1,graphVolatileTextV1,membershipChangePathsV1,followedPathsV1,untoleratedFollowedPathsV1,settleInventoryRoundsV1,followBoundV1,createPlanPinV1,planPinDeferredTextV1,PLAN_PIN_ROOTS_V1:planPinRootsV1("/planner/build/graph",2),awaitPlannerQuietV1:async()=>{},ownerWithheldTextV1,
+  GRAPH_LIMITS_V1:limits.definitions.Limits.const,observeOwnerFactsMemoizedV1:undefined as unknown,evictOwnerFactsReferencingV1:undefined as unknown,forgetOwnerFactsReferencingV1:undefined as unknown,graphInventoryTextV1,graphRetryTextV1,graphSettleTextV1,graphDirtyTextV1,graphVolatileTextV1,membershipChangePathsV1,followedPathsV1,untoleratedFollowedPathsV1,settleInventoryRoundsV1,followBoundV1,createPlanPinV1,planPinDeferredTextV1,PLAN_PIN_ROOTS_V1:planPinRootsV1("/planner/build/graph",2),awaitPlannerQuietV1:async()=>{},idleChangeV1,idleChangeTextV1,ownerWithheldTextV1,
  };
  if(source.includes("function observeOwnerFactsMemoizedV1"))bindings.observeOwnerFactsMemoizedV1=Function("ownerFactsMemoV1","GRAPH_LIMITS_V1","observeOwnerWithRetryV1","ownerFactsPagesV1",extract("rememberOwnerFactsV1")+";"+extract("forgetOwnerFactV1")+";"+extract("observeOwnerFactsMemoizedV1")+";return observeOwnerFactsMemoizedV1;")(memo,limits.definitions.Limits.const,observeOwnerWithRetryV1,pagesV1);
  if(source.includes("function forgetOwnerFactsReferencingV1")){const forget=Function("ownerFactsMemoV1","loadedGraphAdmissionFormatV1","ownerFactsPagesV1","movedRowRuleV1",extract("forgetOwnerFactV1")+";"+extract("forgetOwnerFactsReferencingV1")+";return forgetOwnerFactsReferencingV1;")(memo,"same",pagesV1,(paths:readonly string[])=>createPathRowMatcherV1(paths)) as(scope:string,paths:readonly string[])=>string[],local=(paths:readonly string[])=>paths.map(path=>path.replace("/owned/",""));bindings.forgetOwnerFactsReferencingV1=(scope:string,paths:readonly string[])=>forget(scope,local(paths));bindings.evictOwnerFactsReferencingV1=(scope:string,paths:readonly string[])=>forget(scope,local(paths)).length;}
- const run=async()=>{const execute=Function(...Object.keys(bindings),extract("createGraphInventoryAwaitReportV1")+";"+extract("loadBuildGraphAttemptV1")+";return loadBuildGraphAttemptV1;")(...Object.values(bindings));return execute("/owned",{control:{signal:new AbortController().signal}},{},{selection:{kind:"tasks",tasks:[{project:"owner-0",target:"build"}]}},registry,"scope");};
+ const run=async(verifiedSelection=false)=>{readingProof=verifiedSelection;const execute=Function(...Object.keys(bindings),extract("createGraphInventoryAwaitReportV1")+";"+extract("loadBuildGraphAttemptV1")+";return loadBuildGraphAttemptV1;")(...Object.values(bindings));return execute("/owned",{control:{signal:new AbortController().signal}},{},{selection:{kind:"tasks",tasks:[{project:"owner-0",target:"build"}]},verifiedSelection},registry,"scope");};
  const seal=()=>JSON.parse(writes.at(-1)!).seal as{mode:string;rounds:number;sealedWithLaterChanges:number;laterChangedOwners:string[];membershipMoved:boolean;admissionMoved:boolean;owners:Record<string,string>};
  return{run,tree,observed,counts,names,lines,writes,seal};
 };
 
 const observedOnce=(state:ReturnType<typeof world>)=>state.names.every(name=>state.observed[name]===1);
 
-for(const fail of [false,true]){
- test("a proven pinned implementation mismatch stops before rebuilding inventory after "+(fail?"failed":"successful")+" inference",async()=>{
-  const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"graph-pinned-repair-"));
-  const path=join(directory,"implementation.mjs"),sha=(text:string)=>createHash("sha256").update(text).digest("hex");
-  const {pinned:loaded,current:live,changedAgain}=pinnedFixture.values;
-  expect(sha(loaded)).toBe(pinnedFixture.sha256.pinned);
-  expect(sha(live)).toBe(pinnedFixture.sha256.current);
-  const row=async()=>(await originalObservation.captureObservedSourceInputsV1(()=>originalObservation.observedFs.readFileSync(path))).observations.find(row=>row.path===path&&row.kind==="file") as Row;
-  try{
-   writeFileSync(path,loaded);
-   const pinned=await row();
-   if(pinned.fact.sha256===undefined)throw Error("Actual file row with sha256 required");
-   originalObservation.registerLoadedImplementationRowsV1([{...pinned,kind:"digest",fact:{...pinned.fact,sha256:pinned.fact.sha256}}]);
-   writeFileSync(path,live);
-   const current=await row();
-   const state=world(6,{pinned:{rows:[current],fail}});
-   await expect(withImplementationPinV1(state.run)).rejects.toMatchObject({
-    code:"BUILD_AUTHORITY_CHANGED",
-    pinnedDrift:{path,expectedSha256:sha(live),currentSha256:sha(live),pinnedSha256:sha(loaded)},
-   });
-   expect(state.counts).toMatchObject({closes:1,discovered:1,memoWrites:1});
+for(const row of repeatFixture)test(`repeated selected admission on ${row.name}`,async()=>{
+ const scenario={membershipFailures:()=>undefined,onDiscover:(call:number,tree:Map<string,number>)=>{if(row.admissionEdit&&call===1)tree.set("owner-2/manifest",2);}};
+ const state=world(6,{...scenario,retainPublishedMemo:true}),control=world(6,scenario);
+ await state.run();await control.run();
+ expect(state.counts).toMatchObject({memoReads:row.memoReads,closes:row.admissionPasses,memberships:row.membershipReads});
+ const sql=new Database(":memory:");
+ try{const changes=sql.query("select 1 + (?2 and value = 'owner-2') as probes from json_each(?1) order by key").all(JSON.stringify(state.names),+row.admissionEdit) as {probes:number}[];expect(state.names.map(name=>state.observed[name])).toEqual(changes.map(each=>each.probes));}finally{sql.close();}
+ expect(state.seal().mode).toBe("quiet");
+ expect(state.writes).toEqual(control.writes);
+});
+
+test("a physically verified durable memo leaves owner recovery rows unread",async()=>{
+ const database=new Database(":memory:");
+ try{
+  for(const version of [1,2]){
+   const state=world(6,{storedMemo:{version},retainPublishedMemo:true});
+   await state.run();
+   const expected=database.query("select (? != 1) as seeds").get(version) as {seeds:number};
+   expect(state.counts.seeds).toBe(expected.seeds);
+   expect(state.counts.memoCloses).toBe(state.counts.memoReads);
+   expect(state.seal().mode).toBe("quiet");
+  }
+ }finally{database.close();}
+});
+
+test("the verified selection proof never enters discovery, including after a source or membership change",async()=>{
+ const database=new Database(":memory:");
+ try{
+  for(const {memoVersion,membershipMatches,graphMatches,accepted} of proofFixture){
+   const state=world(6,{storedMemo:{version:memoVersion},digestAt:()=>membershipMatches?"members":"changed",authorityDigest:graphMatches?"digest":"changed"});
+   const actual=await state.run(true);
+   const expected=database.query("select (?1 = 1 and ?2 and ?3) as held").get(memoVersion,+membershipMatches,+graphMatches) as {held:number};
+   expect(accepted).toBe(Boolean(expected.held));expect(actual!==undefined,state.lines.join("")).toBe(accepted);expect(state.counts.discovered).toBe(0);
+   expect(state.counts.seeds).toBe(0);expect(state.counts.memoWrites).toBe(0);expect(state.counts.memoCloses).toBe(1);
    expect(state.writes).toEqual([]);
-   const compatible=world(6,{pinned:{rows:[pinned]}});
-   expect(await withImplementationPinV1(compatible.run)).toBeDefined();
-   expect(compatible.counts.closes).toBe(2);
-   expect(compatible.seal().mode).toBe("quiet");
-   const unpinned=world(6,{pinned:{rows:[current]}});
-   expect(await unpinned.run()).toBeDefined();
-   expect(unpinned.seal().mode).toBe("quiet");
+  }
+ }finally{database.close();}
+});
 
-   writeFileSync(path,changedAgain);
-   const rows=[current];
-   let attempts=0;
-   const ordinaryRepair=world(6,{pinned:{rows,before:()=>{if(++attempts===2)rows[0]=pinned;}}});
-   expect(await withImplementationPinV1(ordinaryRepair.run)).toBeDefined();
-   expect(ordinaryRepair.counts.closes).toBe(3);
-   expect(ordinaryRepair.seal().mode).toBe("repaired");
-  }finally{rmSync(directory,{recursive:true,force:true});}
- });
-}
-
+test("a pinned command records the implementation file it loaded even though a peer edited it, so the edit never stops or restarts the command",async()=>{
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"graph-pinned-repair-"));
+ const path=join(directory,"implementation.mjs"),sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+ const {pinned:loaded,current:live}=pinnedFixture.values;
+ expect(sha(loaded)).toBe(pinnedFixture.sha256.pinned);expect(sha(live)).toBe(pinnedFixture.sha256.current);
+ const row=async()=>(await originalObservation.captureObservedSourceInputsV1(()=>originalObservation.observedFs.readFileSync(path))).observations.find(row=>row.path===path&&row.kind==="file") as Row;
+ try{
+  writeFileSync(path,loaded);
+  const pinned=await row();
+  originalObservation.registerLoadedImplementationRowsV1([{...pinned,kind:"digest",fact:{...pinned.fact,sha256:pinned.fact.sha256!}}]);
+  writeFileSync(path,live);
+  const current=await row();
+  expect(current.fact.sha256).toBe(pinnedFixture.sha256.current);
+  expect((originalObservation as Record<string,unknown>).requirePinnedImplementationFactsV1).toBeUndefined();
+  expect(await withImplementationPinV1(async()=>originalObservation.loadedImplementationRecordedFactV1("file",path,current.fact))).toMatchObject({sha256:pinnedFixture.sha256.pinned});
+  expect(originalObservation.loadedImplementationRecordedFactV1("file",path,current.fact)).toMatchObject({sha256:pinnedFixture.sha256.current});
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
 
 test("a fact consumed during both admission and inference is published once",async()=>{
  const state=world(4,{sharedInferenceRead:true});
@@ -352,10 +382,12 @@ test("an owner memo entry the caller trusts is not verified again and every answ
 });
 
 
+const stillRead={get size(){return 0;},evictReferencing:()=>0,countReferencing:()=>1} as never;
+
 /** ♻️ Recycling at a pass boundary: a worker whose live heap is above the declared threshold hands the read over between two passes; the fresh worker continues from the carried counters and the read ends as an uninterrupted one does. */
 const recycledRead=async(options:{heapMegabytes:number;edits?:boolean;shrinking?:boolean})=>{
  const lines:string[]=[],states:unknown[]=[];let environment:Record<string,string>={...sliceRecycleEnvironmentV1(undefined)};
- const reuse=()=>createPassReuseV1({environment,heapBytes:()=>Math.round(options.heapMegabytes*(options.shrinking===true?0.8**sliceRecycleCarriedV1(environment).recycles:1))*1048576,say:line=>{lines.push(line);}});
+ const reuse=()=>createPassReuseV1({memo:stillRead,environment,heapBytes:()=>Math.round(options.heapMegabytes*(options.shrinking===true?0.8**sliceRecycleCarriedV1(environment).recycles:1))*1048576,say:line=>{lines.push(line);}});
  const state=world(4,{passReuse:reuse,onDiscover:(_call,tree)=>{tree.set("owner-1/src",(tree.get("owner-1/src")??0)+1);}});
  let graph:unknown,workers=0;
  for(;;){
@@ -389,7 +421,7 @@ test("a fresh worker that is not smaller than the one it replaced keeps the read
 test("a worker below the threshold, or without one, never recycles",async()=>{
  const below=await recycledRead({heapMegabytes:SLICE_RECYCLE_POLICY_V1.heapMegabytes-1});
  expect(below.workers).toBe(1);expect(below.states).toEqual([]);expect(below.state.counts.discovered).toBe(1+limits.definitions.Limits.const.repairRounds);
- const lines:string[]=[],state=world(4,{passReuse:()=>createPassReuseV1({environment:{},heapBytes:()=>1e15,say:line=>{lines.push(line);}}),onDiscover:(_call,tree)=>{tree.set("owner-1/src",(tree.get("owner-1/src")??0)+1);}});
+ const lines:string[]=[],state=world(4,{passReuse:()=>createPassReuseV1({memo:stillRead,environment:{},heapBytes:()=>1e15,say:line=>{lines.push(line);}}),onDiscover:(_call,tree)=>{tree.set("owner-1/src",(tree.get("owner-1/src")??0)+1);}});
  expect(await state.run()).toBeDefined();expect(state.counts.discovered).toBe(1+limits.definitions.Limits.const.repairRounds);
 });
 

@@ -11,5 +11,61 @@
     {"name": "64 GiB partition", "volumeBytes": 68719476736, "share": {"softBasisPoints": 1500, "targetBasisPoints": 2500, "softFloorBytes": 2147483648, "targetFloorBytes": 4294967296}, "softAvailableBytes": 10307921510, "targetAvailableBytes": 17179869184},
     {"name": "96 GiB partition", "volumeBytes": 103079215104, "share": {"softBasisPoints": 1500, "targetBasisPoints": 2500, "softFloorBytes": 2147483648, "targetFloorBytes": 4294967296}, "softAvailableBytes": 15461882265, "targetAvailableBytes": 25769803776},
     {"name": "1 GiB partition lifts both to the floor share", "volumeBytes": 1073741824, "share": {"softBasisPoints": 1500, "targetBasisPoints": 2500, "softFloorBytes": 2147483648, "targetFloorBytes": 4294967296}, "softAvailableBytes": 241591909, "targetAvailableBytes": 402653184}
+  ],
+  "followers": [
+    {
+      "name": "fresh holder stamp",
+      "stampAgeMilliseconds": 0,
+      "restored": false,
+      "cancelled": false,
+      "outcome": "cooling",
+      "collections": 0,
+      "releases": 1
+    },
+    {
+      "name": "one millisecond before expiry",
+      "stampAgeMilliseconds": 29999,
+      "restored": false,
+      "cancelled": false,
+      "outcome": "cooling",
+      "collections": 0,
+      "releases": 1
+    },
+    {
+      "name": "exact expiry",
+      "stampAgeMilliseconds": 30000,
+      "restored": false,
+      "cancelled": false,
+      "outcome": "nothing",
+      "collections": 1,
+      "releases": 1
+    },
+    {
+      "name": "expired",
+      "stampAgeMilliseconds": 30001,
+      "restored": false,
+      "cancelled": false,
+      "outcome": "nothing",
+      "collections": 1,
+      "releases": 1
+    },
+    {
+      "name": "room restored",
+      "stampAgeMilliseconds": 0,
+      "restored": true,
+      "cancelled": false,
+      "outcome": "joined",
+      "collections": 0,
+      "releases": 0
+    },
+    {
+      "name": "cancelled after claim",
+      "stampAgeMilliseconds": 0,
+      "restored": false,
+      "cancelled": true,
+      "outcome": "cancelled",
+      "collections": 0,
+      "releases": 1
+    }
   ]
 }

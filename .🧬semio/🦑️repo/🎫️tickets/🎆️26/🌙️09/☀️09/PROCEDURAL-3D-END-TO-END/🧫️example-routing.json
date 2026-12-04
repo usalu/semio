@@ -1,0 +1,7 @@
+[
+  {"action":"setActiveExample","declaredAction":false,"declaredCommand":false,"catalogue":true},
+  {"action":"setActiveExample","declaredAction":true,"declaredCommand":false,"catalogue":false},
+  {"action":"setActiveExample","declaredAction":false,"declaredCommand":true,"catalogue":false},
+  {"action":"setActiveExample","declaredAction":true,"declaredCommand":true,"catalogue":false},
+  {"action":"unknownAction","declaredAction":false,"declaredCommand":false,"catalogue":false}
+]

@@ -1,5 +1,23 @@
 {
+  "recorded": {
+    "frozen": {"a":"old","b":"keep","c":"old","removed":"gone"},
+    "live": {"a":"new","b":"keep","c":"own","added":"new"},
+    "adopted": {"c":"own"},
+    "used":["removed","absent","a","b","c","added","a"],
+    "changed":["a","added","removed"]
+  },
+  "donors": [
+    {"name":"old","time":1,"open":false,"held":false},
+    {"name":"best","time":2,"open":false,"held":false},
+    {"name":"open","time":3,"open":true,"held":false},
+    {"name":"busy","time":4,"open":false,"held":true}
+  ],
   "version": 1,
+  "concurrentReceipts": {
+    "outer": "outer.ts",
+    "inner": "inner.ts",
+    "expected": ["inner.ts", "outer.ts"]
+  },
   "decisions": [
     {
       "frozen": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

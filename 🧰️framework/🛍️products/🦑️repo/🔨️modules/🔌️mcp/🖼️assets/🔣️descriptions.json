@@ -265,6 +265,9 @@
       "claude": "Use only when the Claude Code task is finished, the summary is final, the touched paths list is complete, and any bound plan should be archived into the ticket folder. Oversized ticket-folder artifacts (files above 5 MiB, folders above 10 MiB) are deleted automatically on close.",
       "codex": "Use only when the Codex task is finished, the summary is final, the touched paths list is complete, and any bound memory should be archived into the ticket folder. Oversized ticket-folder artifacts (files above 5 MiB, folders above 10 MiB) are deleted automatically on close."
     },
+    "tool_ticket_page": {
+      "generic": "Read the next bounded page of the ticket listing. Use the cursor from repo://tickets or the preceding page; a changed listing requires restarting."
+    },
     "tool_ticket_open": {
       "generic": "Use at the start of any tracked task that will touch the repository and needs a durable workspace folder.",
       "cursor": "Use at the start of a Cursor agent task that will touch the repository and needs a durable workspace folder; use when a plan id should be bound for later archival on close.",

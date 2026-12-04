@@ -1,0 +1,9 @@
+# Nested Original Work Routing
+
+The f66 native central-owner gate reported `original work requires its original issuer and resolved quote` during compound and whole-cell preflight. The outer original receiving action invokes worksheet preflight; capture metadata previously attempted a second native Original Work reservation on the same live `OriginalWorkState`. The operation contract rejects a second live action.
+
+Normal metadata, refusal handoff and actor-failure metadata expose direct control-only turns, retaining the exact Source and Work binding. Rejection delegates those turns and its native reconciliation; retry Admission, Effect, Work, Post and Publish run directly against the same resident payout/receipt and leave local RetryStage advancement to a later paid turn. Shaped tests cover denial, pending/recovery, refused payout and actor handback. The neutral `native-nested-work-phases.json` and `audit-native-nested-work-phases.py` independently model denial, exact pending binding and single-count work.
+
+`native-nested-work-repro.rs` is a drafted real OriginalWork regression. Direct rustc could not load the f66 cached metadata-stub artifacts; this source has not been typechecked or executed. No new native build was run. Retry and rejection still lack complete phase-aware cancellation/retirement of every pending native payout and receipt, and must not be presented as fully covered.
+
+Normal metadata cancellation now has source-bound local/control/refusal selection and drains the already-resident action via a private live-or-retirement control adapter. Twenty-eight shaped cancellation cuts cover local grant denial and original action recovery. The shaped retirement control is a nonexecuted stub; native retirement recovery and rejected payout teardown remain to be verified in the coordinated gate.

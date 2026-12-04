@@ -1,0 +1,64 @@
+import {test,expect} from "bun:test";
+import {mkdir,readFile,symlink,writeFile} from "node:fs/promises";
+import {dirname,join} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+const source=process.cwd(),ticket=dirname(fileURLToPath(import.meta.url)),artifacts=join(ticket,"🗑️generated","cs");
+const moduleRoot="🧰️framework/🛍️products/🦑️repo/🔨️modules",library=moduleRoot+"/📚️library";
+const from=(path:string)=>import(pathToFileURL(join(source,path)).href);
+const {privateRepositoryWorkspaceV1}=await from(library+"/🧪️testing/🧫️private-repository/🟦️.ts");
+const registryRelative=moduleRoot+"/🚀️launcher/🗂️registry/🔣️.json",registry=await readFile(join(source,registryRelative));
+const entry=JSON.parse(registry.toString()).implementation.entries.build.script as string;
+const fixture=JSON.parse(await readFile(join(source,library,"🏗️build/🧩️units/⌨️command/🚏️plan/🧪️tests/🛠️cpp.json"),"utf8"));
+process.env.SEMIO_PRIVATE_REPOSITORY_PARENT ??= process.env.SEMIO_CPP_PROOF_SANDBOX;
+process.env.SEMIO_TEST_SANDBOX = process.env.SEMIO_PRIVATE_REPOSITORY_PARENT;
+const repo=await privateRepositoryWorkspaceV1();
+
+test("public CMake units use the genuine pinned provisioner and match the retained planner",async()=>{
+ const put=async(name:string,text:string|Buffer)=>{const path=join(repo.root,name);await mkdir(dirname(path),{recursive:true});await writeFile(path,text);};
+ for(const [name,text] of Object.entries(fixture.files))await put(name,text as string);
+ await put(registryRelative,registry);
+ await put(entry,`import ${JSON.stringify(pathToFileURL(join(ticket,"cpp-fixture-door.ts")).href)};\n`);
+ await put("package.json",'{"private":true,"workspaces":[]}');
+ await put("📋️project.json",'{"name":"cpp-unit-fixture","root":".","targets":{}}');
+ const bootstrap=library+"/⚡️caching/🚀️bootstrap/📦️dependencies";
+ const toolchain="🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json";
+ const policies=[toolchain,JSON.parse(registry.toString()).language.protocol,moduleRoot+"/🚀️launcher/📦️workspaces/🧬️schema/🔣️.json",bootstrap+"/💾️storage/🧬️schema/📥️install.json",bootstrap+"/🔌️managers/🔣️policy.json",bootstrap+"/🔌️managers/🔣️catalog.json",bootstrap+"/🔌️managers/🍞️bun/🔣️.json",library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json","🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json"];
+ for(const path of policies)await put(path,await readFile(join(source,path)));
+ await symlink(".cache/b/d/m/j/00000000000000000000/node_modules",join(repo.root,"node_modules"),"dir");
+ const launcher=process.env.SEMIO_CPP_PROOF_REPO!;
+ const args=["units","plan","--for=cpp","--json","--file=units.json"];
+ const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_CPP_PROOF_SOURCE:source,SEMIO_PRIVATE_REPOSITORY:repo.root,SEMIO_REPO_PROFILE:"1",SEMIO_RUNTIME_CACHE:join(source,".cache/b/t/m"),TMPDIR:await repo.scratch("cmake-")};
+ delete env.SEMIO_TOOL_REPO;
+ delete env.SEMIO_WORKSPACE_ROOT;
+ delete env.REPO_ROOT;
+ const invoke=async (name:string,flags:Record<string,string>,root?:string)=>{
+  const child=Bun.spawn([launcher,"--repo",repo.root,...args,...(root===undefined?[]:["--root",root])],{cwd:repo.root,env:{...env,...flags},stdout:"pipe",stderr:"pipe"});
+  const [out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
+  await writeFile(join(artifacts,`cpp-owned-${name}.log`),err);
+  expect(code,err.slice(-6000)).toBe(0);
+  return {out,err,file:await readFile(join(repo.root,"units.json"),"utf8")};
+ };
+ const native=await invoke("native",{});
+ expect(native.err).toContain("units.native-cpp-plan.served");
+ const retained=await invoke("retained",{SEMIO_CPP_PROOF_RETAINED:"1"});
+ expect(retained.err).not.toContain("units.native-cpp-plan.served");
+ expect(native.out).toBe(retained.out);
+ expect(native.file).toBe(retained.file);
+ const graph=JSON.parse(native.out);
+ expect(graph.units.map((unit:{id:string})=>unit.id).sort()).toEqual(fixture.units);
+ const units=Object.fromEntries(graph.units.map((unit:{id:string})=>[unit.id,unit]));
+ expect(units["cpp:core"].inputs).toEqual(fixture.libraryInputs);
+ expect(units["cpp:front"].dependencies).toEqual(fixture.executableEdges);
+ const listed=Bun.spawn([launcher,"--repo",repo.root,"tools","list","--json"],{cwd:repo.root,env,stdout:"pipe",stderr:"pipe"});
+ const [listOut,listErr,listCode]=await Promise.all([new Response(listed.stdout).text(),new Response(listed.stderr).text(),listed.exited]);
+ expect(listCode,listErr).toBe(0);
+ const selected=JSON.parse(listOut).filter((row:{id:string})=>["cmake","ninja"].includes(row.id));
+ expect(selected.map((row:any)=>[row.id,row.pin.version,row.source])).toEqual([["cmake","4.4.4","provisioned"],["ninja","1.13.2","provisioned"]]);
+ for(const row of selected)expect(row.command.startsWith(join(repo.root,".cache","b","t","m","native"))).toBe(true);
+ if(process.env.SEMIO_CPP_PROOF_CHECKOUT==="1"){
+  const live=await invoke("checkout",{},source),reference=await invoke("checkout-retained",{SEMIO_CPP_PROOF_RETAINED:"1"},source);
+  expect(live.err).toContain("units.native-cpp-plan.served");
+  expect(live.out).toBe(reference.out);
+  expect(live.file).toBe(reference.file);
+ }
+},240000);

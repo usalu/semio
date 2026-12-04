@@ -1,0 +1,39 @@
+{
+  "identity": {
+    "space": "space-a",
+    "parent": "parent-a",
+    "owner": "",
+    "slot": "models",
+    "child": "child-a",
+    "artifact": "artifact-a",
+    "kind": "s.test.member",
+    "standard": "v1",
+    "subset": "all",
+    "actor": "actor-a",
+    "mutation": "mutation-a"
+  },
+  "payload": [
+    0,
+    195,
+    255
+  ],
+  "cases": [
+    {
+      "id": "stale-epoch",
+      "epoch_delta": 1,
+      "committed": false
+    },
+    {
+      "id": "foreign-child",
+      "epoch_delta": 0,
+      "foreign_child": true,
+      "committed": false
+    },
+    {
+      "id": "equal",
+      "epoch_delta": 0,
+      "committed": true
+    }
+  ],
+  "committed_records": 1
+}

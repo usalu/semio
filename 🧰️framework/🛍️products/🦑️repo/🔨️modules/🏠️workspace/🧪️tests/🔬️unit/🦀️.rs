@@ -126,3 +126,40 @@ fn windows_batch_invocation_preserves_literal_arguments() {
     assert_eq!(refused.kind(), std::io::ErrorKind::InvalidInput);
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[test]
+fn shared_glob_vectors_hold_for_the_bounded_matcher() {
+    let source: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📡️glob-vectors.json")).unwrap();
+    for row in source["vectors"].as_array().unwrap().iter().chain(source["braceVectors"].as_array().unwrap()) {
+        assert_eq!(glob_match(row["pattern"].as_str().unwrap(), row["path"].as_str().unwrap()).unwrap(), row["expected"].as_bool().unwrap(), "{row}");
+    }
+}
+
+#[test]
+fn filesystem_expansion_visits_only_reachable_physical_depths() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/physical-glob.json")).unwrap();
+    let scratch = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root = scratch.join(format!("glob-{}", std::process::id()));
+    for value in contract["files"].as_array().unwrap() {
+        let path = root.join(value.as_str().unwrap());
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, []).unwrap();
+    }
+    for case in contract["cases"].as_array().unwrap() {
+        let pattern = root.join(case["pattern"].as_str().unwrap());
+        let mut visited = 0;
+        let found = filepath_glob_with(pattern.to_str().unwrap(), &mut |count| visited = count).unwrap();
+        let expected: Vec<_> = case["expected"].as_array().unwrap().iter().map(|name| root.join(name.as_str().unwrap()).display().to_string()).collect();
+        assert_eq!(found, expected, "{pattern:?}");
+        assert!(visited <= case["maximumVisits"].as_u64().unwrap() as usize, "{pattern:?} visited {visited}");
+    }
+    assert!(filepath_glob_at(&root, "{..,one}/x.rs").is_err());
+    assert_eq!(filepath_glob_at(&root, "one/x.rs").unwrap(), vec![PathBuf::from("one").join("x.rs").to_string_lossy().to_string()]);
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&root, root.join("loop")).unwrap();
+        let found = filepath_glob(root.join("**/*.rs").to_str().unwrap()).unwrap();
+        assert_eq!(found.len(), 2);
+    }
+    fs::remove_dir_all(root).unwrap();
+}

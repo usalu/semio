@@ -1,3 +1,4 @@
+import {bootstrapRepoCommandV1} from "../../../🏗️build/🚪️door/🚀️launch/🟦️.ts";
 import { checkScriptInvocation, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,13 +37,19 @@ export function resolveOwnedScriptRoute(routes: readonly OwnedScriptRoute[], seg
   return { route: matches[0]!, args: segments.slice(matches[0]!.command.length) };
 }
 
+/** 🚀️ Binds an owner's build command to its workspace. */
+export function ownedScriptCommandV1(root:string,route:OwnedScriptRoute,args:readonly string[],environment:NodeJS.ProcessEnv){
+  return bootstrapRepoCommandV1(root,["run",`${route.project}:${route.target}`,...(args.length?["--",...args]:[])],environment);
+}
+
 /** ▶️ Executes an admitted owner's Nx target with progress, cancellation and inherited output ownership. */
 export async function dispatchOwnedScriptRoute(invocation: ScriptInvocation, repoRoot: string, segments: readonly string[]): Promise<boolean> {
   checkScriptInvocation(invocation);
   const selected = resolveOwnedScriptRoute(ownedScriptRoutes(repoRoot), segments);
   if (!selected) return false;
   const { route, args } = selected;
-  await runRepositoryCommand(invocation,process.execPath, ["repo", "run", `${route.project}:${route.target}`, ...(args.length ? ["--", ...args] : [])], repoRoot, `owned-command:${route.project}:${route.target}`, {version:1,maximumElapsedMilliseconds:0,output:null});
+  const [command,words,env]=ownedScriptCommandV1(repoRoot,route,args,process.env);
+  await runRepositoryCommand(invocation,command,words,repoRoot,`owned-command:${route.project}:${route.target}`,{version:1,maximumElapsedMilliseconds:0,output:null},{env});
   return true;
 }
 

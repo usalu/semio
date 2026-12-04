@@ -1,0 +1,11 @@
+# Capacity Wait Reaper Research
+
+The observed inventory Cargo orchestration grant was released before its retained flag could be read. Two contemporaneous grants of the same class were reported as `retainReservation: true`; this is evidence of a likely retained grant, not proof of the released grant’s fields.
+
+`process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts` requires every descendant leaf to have an identity-validated wait marker before it recognizes a waiting process tree. An idle managed reaper is a leaf and its script does not publish a wait marker. This can prevent a non-retained grant from being lent, but no actual eligible non-retained grant and reaper lifecycle were established in this investigation.
+
+The lender returns before reading markers when `retainsHostReservationV1(state)` is true, and also excludes a booked rebuild. The decision function treats an active `retainReservation: true` grant and an active graph-plan grant as retained. A reaper marker would therefore not cause the observed grant to lend if it was retained. The native build admission code specifically describes Cargo orchestration grants as exact reservations, and the gate’s exact admission path writes `retainReservation: true`. The live request creation and original grant row were not independently captured, so this is not a definitive reconstruction of that grant.
+
+Retained reservations are not necessarily charged at their full face value: the capacity decision supports a settled observed-memory-plus-margin charge and elastic charging. The 1536 MB reservation minus 664 MB observation is therefore not sufficient evidence that 872 MB was actually unavailable for admission. Determining the charge requires the grant’s age, policy, measurements, and complete ledger at the time.
+
+A safe future reaper change must validate that the exact non-retained grant is eligible, account for identity and grant inheritance, and synchronously withdraw its idle signal while it handles termination, including concurrent asynchronous stops. A focused lifecycle test must check active reaping and unrelated live children against an independent oracle. The periodic stopped state of the holder further limits any claim about observed lending until a live reproducible case and lender tick are captured. No product files were changed.

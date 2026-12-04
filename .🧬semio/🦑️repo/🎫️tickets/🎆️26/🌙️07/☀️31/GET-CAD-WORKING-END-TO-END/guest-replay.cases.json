@@ -1,0 +1,123 @@
+[
+  {
+    "name": "genesis",
+    "checkpoint": 0,
+    "target": 0,
+    "operations": [],
+    "receipt": 0,
+    "live": true,
+    "retired": false,
+    "publish": true
+  },
+  {
+    "name": "ordered replay",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      3,
+      4
+    ],
+    "receipt": 4,
+    "live": true,
+    "retired": false,
+    "publish": true
+  },
+  {
+    "name": "stale checkpoint",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [],
+    "receipt": 2,
+    "live": true,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "missing edit",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      4
+    ],
+    "receipt": 4,
+    "live": true,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "reordered edits",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      4,
+      3
+    ],
+    "receipt": 4,
+    "live": true,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "duplicate edit",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      3,
+      3,
+      4
+    ],
+    "receipt": 4,
+    "live": true,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "stale receipt",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      3,
+      4
+    ],
+    "receipt": 3,
+    "live": true,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "revoked session",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      3,
+      4
+    ],
+    "receipt": 4,
+    "live": false,
+    "retired": false,
+    "publish": false
+  },
+  {
+    "name": "retired read",
+    "checkpoint": 2,
+    "target": 4,
+    "operations": [
+      3,
+      4
+    ],
+    "receipt": 4,
+    "live": true,
+    "retired": true,
+    "publish": false
+  },
+  {
+    "name": "checkpoint beyond frontier",
+    "checkpoint": 5,
+    "target": 4,
+    "operations": [],
+    "receipt": 4,
+    "live": true,
+    "retired": false,
+    "publish": false
+  }
+]

@@ -92,3 +92,18 @@ fn empty_id_resolves_to_the_empty_document() {
     dismantle(document);
     dismantle(empty);
 }
+
+#[test]
+fn emblem_study_switches_with_materialized_media() {
+    use semio_plugin::{ArtifactView, ConfigView, Effect, HistoryView};
+    let demo = example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).unwrap();
+    let study = example_document("emblem-study").expect("registered study");
+    assert_ne!(demo.id, study.id);
+    assert_eq!(study.layers.len(), 1);
+    assert!(semio_s_artifact_raster_raster_model::raster_image(&study.assets, "semio-emblem").is_some());
+    let config = RasterConfig::default();
+    let result = handle(&SetActiveExample { example_id: "emblem-study".into() }, &ArtifactView::new(&demo, &HistoryView::empty()), &ConfigView { snapshot: &config, window: None }).unwrap();
+    assert!(matches!(result.effects.as_slice(), [Effect::LoadDocument { .. }]));
+    dismantle(demo);
+    dismantle(study);
+}

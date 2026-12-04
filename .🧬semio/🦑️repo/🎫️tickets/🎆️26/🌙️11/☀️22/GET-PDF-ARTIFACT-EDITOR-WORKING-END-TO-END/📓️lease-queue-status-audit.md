@@ -1,0 +1,7 @@
+# Lease Queue Status Audit
+
+`🧰️framework/🔨️modules/🏃️process/🔒️leases/📋️status/🟦️.ts:31–43` reads queue ticket files without checking PID liveness, and lines 74–80 infer that the first exclusive ticket or leading shared cohort are holders. Thus `source: queue` is an inference from stored order, not proof of an active kernel lease. Dead PIDs can remain visible with no waiter.
+
+Actual acquisition in `🔒️leases/🟦️.ts:644–664,760–780` probes each predecessor’s independent kernel claim, retires settled tickets in bounded slices, and filters vanished PIDs from turn decisions; the resource’s kernel lease is still separately acquired. A dead ticket alone therefore does not prove a real blocker. The ordinary bounded settled-claim sweep can also unlink its ticket after it obtains the claim lock. `repo doctor --fix` documents dead publications, stale registry rows and sessions, not queue-ticket cleanup; no general manual deletion is warranted.
+
+The small synthetic report harness is `🔒️leases/🧪️tests/📋️status/🟦️.ts`; the real dead-ticket reclamation test is `🔒️leases/⚖️fairness/🧪️tests/🟦️.ts`. Admission’s PID helper `🔖️identity/🫀️pid-existence/🟦️.ts` treats EPERM as existing, but other errors as absent, and PID is only a scheduling hint: the claim lock proves retirement. A diagnostic status correction should preserve unknown and permission-restricted cases using tri-state evidence, distinguish inferred tickets from confirmed holders, and avoid treating PID absence as a verified release. No files or processes were deleted.

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "exact-stale",
+    "sameOwner": true,
+    "stale": true,
+    "dispatch": false,
+    "expected": true
+  },
+  {
+    "id": "another-owner",
+    "sameOwner": false,
+    "stale": true,
+    "dispatch": false,
+    "expected": false
+  },
+  {
+    "id": "no-terminal",
+    "sameOwner": true,
+    "stale": false,
+    "dispatch": false,
+    "expected": false
+  },
+  {
+    "id": "already-dispatched",
+    "sameOwner": true,
+    "stale": true,
+    "dispatch": true,
+    "expected": false
+  }
+]

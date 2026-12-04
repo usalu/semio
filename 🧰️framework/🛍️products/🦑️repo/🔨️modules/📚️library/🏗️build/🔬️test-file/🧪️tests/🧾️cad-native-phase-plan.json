@@ -1,0 +1,16 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs",
+    "suite": "cargo-test",
+    "preparationMs": 7200000,
+    "budgetMs": 900000,
+    "totalSeconds": 8100
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs",
+    "suite": "cargo-test",
+    "preparationMs": 7200000,
+    "budgetMs": 900000,
+    "totalSeconds": 8100
+  }
+]

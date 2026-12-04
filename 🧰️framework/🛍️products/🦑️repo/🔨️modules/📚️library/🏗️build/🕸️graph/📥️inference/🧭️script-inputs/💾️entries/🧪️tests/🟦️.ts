@@ -1,9 +1,12 @@
 import{expect,test}from"bun:test";
-import{mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{createHash}from"node:crypto";
+import{brotliDecompressSync}from"node:zlib";
 import{tmpdir}from"node:os";
-import{join}from"node:path";
+import{dirname,join}from"node:path";
 import{createClosureStoreV1}from"../🟨️.mjs";
 import{closureStoreKeyV1}from"../../🟨️.mjs";
+import fixture from "./🔣️.json";
 
 /** 💾️ Loaded closure entries that name the same stored layers share the derived facts of a layer: the sidecar fact of a layer exists once however many entries name it (measured on the real store: 274 layers per entry, 3 766 entries held 4 GB of per-entry copies on a worker taking 180 owners). A command walk is no layer (it is one `closure-graph` row of its entry), so a sidecar names facts only. */
 test("many loaded entries that share their layers hold the sidecar fact of a layer once, not once per entry",async()=>{
@@ -52,4 +55,41 @@ test("the open store of a workspace is named by its directory and mode, not by t
  expect(key("/x",{writable:true})).not.toBe(key("/x",{writable:false}));
  expect(key("/x",{writable:true})).not.toBe(key("/x",{writable:true,limits:{closureStampCacheEntries:1}}));
  expect(closureStoreKeyV1("/w","/x")).not.toBe(closureStoreKeyV1("/v","/x"));
+});
+
+test("closure publication preserves every canonical UTF-8 byte and serializes unique layers",async()=>{
+ const root=mkdtempSync(join(realpathSync(tmpdir()),"closure-spool-"));
+ try{
+  const native=join(root,"native"),observed=join(root,"observed");
+  const text=(value:unknown)=>JSON.stringify(value),hash=(value:string)=>createHash("sha256").update(value).digest("hex"),decode=(path:string)=>brotliDecompressSync(readFileSync(path)).toString("utf8");
+  const rows=[...fixture.rows,{kind:"readdirNames",path:"/tree",fact:Array.from({length:22000},(_,index)=>"📜️é"+index)}];
+  const valueDigest=hash(text(fixture.value)),layers=fixture.layers.map(layer=>hash(text(layer))),digest=hash(text(rows)+layers.join(",")+valueDigest);
+  const expected=text({version:3,id:fixture.entry,digest,recipe:fixture.recipe,valueDigest,rows,layers,sidecar:fixture.sidecar});
+  const entry={...fixture,rows},name=hash(fixture.entry)+".json.br";
+  expect((await createClosureStoreV1({directory:native}).save(fixture.entry,entry)).digest).toBe(digest);
+  expect(decode(join(native,"e",name))).toBe(expected);
+  expect(readdirSync(join(native,"l")).sort()).toEqual([...new Set(layers)].sort().map(value=>value+".json.br"));
+  for(const [index,layer]of fixture.layers.entries())expect(decode(join(native,"l",layers[index]+".json.br"))).toBe(text(layer));
+  let running=0,maximum=0,writes=0;
+  const store=createClosureStoreV1({directory:observed,write:async(path,bytes)=>{
+   if(dirname(path)===join(observed,"l")){writes++;maximum=Math.max(maximum,++running);await Bun.sleep(5);running--;}
+   writeFileSync(path,bytes);
+  }});
+  expect((await store.save(fixture.entry,entry)).digest).toBe(digest);
+  expect({maximum,writes}).toEqual({maximum:1,writes:2});
+  expect(decode(join(observed,"e",name))).toBe(expected);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("cancellation during layer publication leaves no visible entry or temporary leaf",async()=>{
+ const directory=mkdtempSync(join(realpathSync(tmpdir()),"closure-cancel-")),controller=new AbortController(),reason=Error("graph owner cancelled");
+ try{
+  const store=createClosureStoreV1({directory,write:async(path,bytes)=>{writeFileSync(path,bytes);controller.abort(reason);}});
+  await expect(store.save(fixture.entry,{...fixture,signal:controller.signal})).rejects.toBe(reason);
+  expect(readdirSync(join(directory,"e"))).toEqual([]);
+  expect(readdirSync(join(directory,"l"))).toEqual([]);
+  const clean=createClosureStoreV1({directory});
+  await clean.save(fixture.entry,fixture);
+  expect(await clean.why(fixture.entry)).toBe("loads");
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });

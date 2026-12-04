@@ -30,6 +30,15 @@ const oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),sens=fixture.sensi
 const python=(input:unknown):any=>{const run=spawnSync(testPythonV1()??"python3",["-I",oracle],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:64*1024*1024});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 const slice=(value:unknown)=>value as IncrementalSliceV1;
 
+test("the machine-readable scenario list validates in each public language",()=>{
+ const validate=define("ScenarioListing");
+ for(const language of ["en","de"] as const){
+  const listing=JSON.parse(renderIncrementalScenariosV1(scenarios as IncrementalScenarioSetV1,language,"json"));
+  expect(validate(listing)).toBe(true);
+  expect(listing).toEqual(scenarios.scenarios.map(row=>({id:row.id,area:row.area,kind:row.kind,target:row.target,title:row.title[language]})));
+ }
+});
+
 test("the schema is valid and validates the fixture, the scenarios and every row the way the repository validator does",()=>{
  expect(ajv.validateSchema(schema)).toBe(true);
  expect(define("Fixture")(fixture)).toBe(true);
@@ -111,7 +120,11 @@ test("the child environment drops invocation, capability, build and Nx state and
  const answers=python(fixture).environments;
  for(const[index,row]of fixture.environments.entries()){expect(incrementalChildEnvironmentV1(row.parent as unknown as Record<string,string>,row.extra as unknown as Record<string,string>),row.name).toEqual(row.child as unknown as Record<string,string>);expect(answers[index]).toEqual(row.child);}
  const disposable=join(testScratchRootV1("incremental-root"),"sinc");
- expect(incrementalCliArgumentsV1("/bin/bun",disposable,"script.ts","bazel",["run","a:b"])).toEqual({command:"/bin/bun",args:[join(disposable,"script.ts"),"repo","--tool=bazel","run","a:b"]});
+ for(const [index,row] of fixture.launches.entries()){
+  const isBuild=row.args[0]==="run"||row.args[0]==="graph",expected={command:row.command,args:isBuild?row.afterRoot:["--repo",disposable,...row.afterRoot],environment:isBuild?{SEMIO_WORKSPACE_ROOT:disposable,REPO_ROOT:disposable}:{}};
+  expect(incrementalCliArgumentsV1(disposable,row.tool as "neutral"|"bazel",row.args,row.environment)).toEqual(expected);
+  expect(python(fixture).launches[index]).toEqual([row.command,...row.afterRoot]);
+ }
 });
 
 test("compact Bazel execution logs decode to the same spawns and observations as the Python wire decoder and Bazel's own summary",()=>{
@@ -370,7 +383,7 @@ test("the command arguments are closed, bilingual in their errors and default to
 
 const stubCli=(world:{base:string},sliceValue:IncrementalSliceV1,log:string[]):IncrementalCommandPortsV1["run"]=>async(command,args,cwd,env)=>{
  log.push([command,...args].join(" "));
- const rest=args.slice(args.indexOf("repo")+1).filter(argument=>!argument.startsWith("--tool=")),tool=args.find(argument=>argument.startsWith("--tool="))!.slice(7);
+ const rest=args.slice(args.indexOf("--repo")+2).filter(argument=>!argument.startsWith("--tool=")),tool=args.find(argument=>argument.startsWith("--tool="))!.slice(7);
  if(rest[0]==="graph"){const file=rest[1]!.slice(7);writeFileSync(file,"{}");return file+"\n";}
  if(rest[1]&&rest[2]==="--dry-run")return JSON.stringify({tasks:{roots:[],tasks:Object.fromEntries(Object.keys(sliceValue.tasks).map(id=>[id,{id}])),dependencies:Object.fromEntries(Object.keys(sliceValue.tasks).map(id=>[id,[]]))}},null,2);
  if(rest[0]==="run"){
@@ -389,15 +402,17 @@ test("the command lists, prepares, plans, runs and discards through its ports wi
   const ports=(over:Partial<IncrementalCommandPortsV1>={}):IncrementalCommandPortsV1=>({write:line=>out.push(line),progress:async stage=>{stages.push(stage);},check:()=>{},signal:new AbortController().signal,environment:{SEMIO_LANGUAGE:"en",SEMIO_X:"1",PATH:"/usr/bin"},platform:"linux",tmpdir:()=>"/tmp/t",home:()=>"/home/t",now:()=>Date.now(),run:stubCli({base},single,log),report:async(file,value)=>{reports.push([file,value]);},files:async()=>[script,"a.ts"],locks:()=>{},adapter:async()=>({...stubAdapter,planBazelTasksV1:()=>({selected:["lib:generate"],tasks:{"lib:generate":{id:"lib:generate",dependencies:[],definition:{outputs:["o"]}}}}),bazelTaskCoverageV1:()=>({family:"bun-script"}),bazelTaskInputsV1:()=>[]}),nxRecord:directory=>join(directory,"run.json"),exists:async path=>existsSync(path),scratch:async()=>mkdtempSync(join(base,"scratch-")),...over});
   await runIncrementalCommandV1(live,["incremental","list","--lang=de"],ports());
   expect(out.at(-1)).toContain(set.scenarios[0]!.title.de);
+  await runIncrementalCommandV1(live,["incremental","list","--lang=de","--json"],ports());
+  expect(define("ScenarioListing")(JSON.parse(out.at(-1)!))).toBe(true);
   await expect(runIncrementalCommandV1(live,["incremental","run","--root="+copy],ports())).rejects.toThrow("Prepare the disposable root first");
   stages.length=0;
   await expect(runIncrementalCommandV1(live,["incremental","prepare","--root="+copy],ports({locks:()=>{throw Error("wasm-bindgen lock drift");},files:async()=>{throw Error("inventory must not be read");}}))).rejects.toThrow("wasm-bindgen lock drift");
   expect(stages).toEqual([]);expect(existsSync(join(copy,script))).toBe(false);
   await runIncrementalCommandV1(live,["incremental","prepare","--root="+copy],ports());
   expect(existsSync(join(copy,script))).toBe(true);expect(stages.some(stage=>stage.startsWith("clone:"))).toBe(true);
-  expect(log.map(line=>line.split(" repo ")[1])).toEqual(["--tool=nx preflight","--tool=nx dependencies sync --all","--tool=nx tools setup all"]);
+  expect(log.map(line=>line.slice(("repo --repo "+copy+" ").length))).toEqual(["--tool=nx preflight","--tool=nx dependencies sync --all","--tool=nx tools setup all"]);
   stages.length=0;log.length=0;await runIncrementalCommandV1(live,["incremental","prepare","--root="+copy],ports());
-  expect(stages.some(stage=>stage.startsWith("refresh:"))).toBe(true);expect(stages.some(stage=>stage.startsWith("clone:"))).toBe(false);expect(log.length).toBe(4);
+  expect(stages.some(stage=>stage.startsWith("refresh:"))).toBe(true);expect(stages.some(stage=>stage.startsWith("clone:"))).toBe(false);expect(log).toEqual(incrementalBootstrapV1().map(step=>["repo","--repo",copy,"--tool=nx",...step].join(" ")));
   await expect(runIncrementalCommandV1(live,["incremental","plan","--scenario=lib-none","--root="+copy],ports())).rejects.toThrow("Unknown scenario");
   out.length=0;
   await runIncrementalCommandV1(live,["incremental","plan","--scenario=fw-ts-comment","--implementations=bazel","--root="+copy,"--json"],ports());
@@ -416,7 +431,7 @@ test("the real ports read and write only inside the disposable root and pass the
  const base=realpathSync(mkdtempSync(join(tmpdir(),"incr-ports-")));
  try{
   const copy=join(base,"copy"),scratch=join(base,"scratch"),calls:string[][]=[],envs:Record<string,string>[]=[];mkdirSync(copy);mkdirSync(scratch);writeFileSync(join(copy,"f.txt"),"one");
-  const host:IncrementalHostV1={live:join(base,"live"),root:copy,script:"s.ts",executable:"bun",scratch,signal:new AbortController().signal,environment:{PATH:"/bin",SEMIO_X:"1"},
+  const host:IncrementalHostV1={live:join(base,"live"),root:copy,repoExecutable:["selected-repo"],scratch,signal:new AbortController().signal,environment:{PATH:"/bin",SEMIO_X:"1"},
    run:async(command,args,cwd,env)=>{calls.push([command,...args]);envs.push({...env});const report=env.SEMIO_BUILD_TASK_REPORT;if(report)writeFileSync(report,Buffer.from(fixture.bazelLogs[0]!.compact,"base64"));else writeFileSync(join(copy,"run.json"),JSON.stringify(fixture.nxRecords[0]!.record));return "";},
    nxRecord:directory=>join(directory,"run.json"),adapter:async()=>stubAdapter,inventory:async()=>[],now:()=>1,check:()=>{},progress:async()=>{}};
   const ports=incrementalCliPortsV1(host),ids=fixture.bazelLogs[0]!.tasks,full=Object.fromEntries(ids.map(id=>[id,{family:"bun-script",cache:true,outputs:true,dependsOn:[],consumes:[],inputs:[]}]));
@@ -425,7 +440,7 @@ test("the real ports read and write only inside the disposable root and pass the
   expect(existsSync(join(base,"escape.txt"))).toBe(false);
   const bazel=await ports.execute("bazel","lib:generate",slice({version:1,selected:[],tasks:full}));
   expect(bazel.executed).toEqual(["app:build","app:test","lib:generate"]);
-  expect(envs[0]!.SEMIO_BUILD_TASK_REPORT).toBe(join(scratch,"bazel-1.zst"));expect(envs[0]!.SEMIO_X).toBeUndefined();expect(calls[0]).toEqual(["bun",join(copy,"s.ts"),"repo","--tool=bazel","run","lib:generate"]);
+  expect(envs[0]!.SEMIO_BUILD_TASK_REPORT).toBe(join(scratch,"bazel-1.zst"));expect(envs[0]!.SEMIO_X).toBeUndefined();expect(calls[0]).toEqual(["selected-repo","--repo",copy,"--tool=bazel","run","lib:generate"]);
   expect(existsSync(join(scratch,"bazel-1.zst"))).toBe(false);
   const nx=await ports.execute("nx","a:build",slice({version:1,selected:[],tasks:Object.fromEntries(["a:build","b:build","c:build"].map(id=>[id,full["lib:generate"]!]))}));
   expect(nx).toEqual({tool:"nx",executed:["b:build"],restored:["a:build","c:build"],cached:[],unmapped:["z:other"]});

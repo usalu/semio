@@ -24,19 +24,19 @@ export function readySidecarSilenceV1(input:Readonly<{status:unknown;nowMs:numbe
 
 /** 🐕️ The watchdog of the sidecar: `observe` takes the record and the clock and answers `restart` once per silence, at most once per `silenceRestartCooldownMilliseconds`, and `wait` otherwise. A pure function of the records seen so far.
  * @see ./🧪️tests/🟦️.ts */
-export function readySilenceWatchV1(policy:typeof P=P):Readonly<{observe(status:unknown,nowMs:number):"wait"|"restart"}>{
+export function readySilenceWatchV1(policy:typeof P=P):Readonly<{observe(status:unknown,nowMs:number,hung?:boolean):"wait"|"restart"}>{
  let restartedAt=-Infinity;
- return Object.freeze({observe(status,nowMs){
-  if(readySidecarSilenceV1({status,nowMs,policy}).state!=="silent"||nowMs-restartedAt<policy.silenceRestartCooldownMilliseconds)return"wait";
+ return Object.freeze({observe(status,nowMs,hung=false){
+  if((!hung&&readySidecarSilenceV1({status,nowMs,policy}).state!=="silent")||nowMs-restartedAt<policy.silenceRestartCooldownMilliseconds)return"wait";
   restartedAt=nowMs;return"restart";
  }});
 }
 
 /** 🔪️ The watchdog of the launcher that owns the readiness child: like {@link readySilenceWatchV1}, but a child younger than `silenceChildGraceMilliseconds` is never judged (the record it finds is the one of the child before it) and the cooldown holds across the children of one launcher, so a wedged child is ended once and a healthy machine never loops. A pure function of the records seen so far.
  * @see ./🧪️tests/🟦️.ts */
-export function readySilenceChildWatchV1(policy:typeof P=P):Readonly<{observe(status:unknown,nowMs:number,childStartedMs:number):"wait"|"restart"}>{
+export function readySilenceChildWatchV1(policy:typeof P=P):Readonly<{observe(status:unknown,nowMs:number,childStartedMs:number,hung?:boolean):"wait"|"restart"}>{
  const watch=readySilenceWatchV1(policy);
- return Object.freeze({observe(status,nowMs,childStartedMs){return nowMs-childStartedMs<policy.silenceChildGraceMilliseconds?"wait":watch.observe(status,nowMs);}});
+ return Object.freeze({observe(status,nowMs,childStartedMs,hung){return nowMs-childStartedMs<policy.silenceChildGraceMilliseconds?"wait":watch.observe(status,nowMs,hung);}});
 }
 
 /** 🔪️ The bilingual line the launcher says when it ends a silent readiness child (see `SilenceTexts` of the readiness schema). */

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ascii",
+    "prefixHex": "",
+    "encoding": "ascii"
+  },
+  {
+    "id": "ascii-space",
+    "prefixHex": "200a09",
+    "encoding": "ascii"
+  },
+  {
+    "id": "ascii-bom",
+    "prefixHex": "efbbbf",
+    "encoding": "ascii"
+  },
+  {
+    "id": "ascii-long-leading-space",
+    "prefixHex": "2020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020",
+    "encoding": "ascii"
+  },
+  {
+    "id": "ascii-bom-space",
+    "prefixHex": "efbbbf200a09",
+    "encoding": "ascii"
+  },
+  {
+    "id": "ascii-upper",
+    "prefixHex": "",
+    "encoding": "ascii-upper"
+  },
+  {
+    "id": "binary-solid-header",
+    "prefixHex": "736f6c696420",
+    "encoding": "binary"
+  },
+  {
+    "id": "binary-spaced-solid-header",
+    "prefixHex": "200a736f6c696420",
+    "encoding": "binary"
+  },
+  {
+    "id": "binary-bom-solid-header",
+    "prefixHex": "efbbbf736f6c696420",
+    "encoding": "binary"
+  }
+]

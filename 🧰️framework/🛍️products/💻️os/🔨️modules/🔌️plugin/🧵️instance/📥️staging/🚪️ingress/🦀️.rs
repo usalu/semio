@@ -180,6 +180,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
             std::ptr::addr_of_mut!((*target).app).write(app);
             std::ptr::addr_of_mut!((*target).mounted_policy).write(mounted_policy);
             std::ptr::addr_of_mut!((*target).original_controller_close).write(None);
+            std::ptr::addr_of_mut!((*target).member_read_slot).write(crate::MountedMemberReadSlot::empty());
             std::ptr::addr_of_mut!((*target).constructor).write(boxed(ConstructorState::new));
             std::ptr::addr_of_mut!((*target).stores).write(boxed(move || InstanceStores::new(store, config_store, draft_store, presence_store, window_config_store, window_transient_store, artifact_one_item_factory, config_one_item_factory, draft_one_item_factory, presence_one_item_factory, transient_one_item_factory, presence_local_root_retirement_factory, transient_local_root_retirement_factory, unsupported_publication_contracts, interaction_store)));
             std::ptr::addr_of_mut!((*target).roster).write(PeerRoster::new());

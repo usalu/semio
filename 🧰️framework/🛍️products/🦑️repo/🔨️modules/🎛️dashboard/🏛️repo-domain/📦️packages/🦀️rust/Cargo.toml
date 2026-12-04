@@ -26,6 +26,7 @@ dashboard_core = { path = "../../../🧱️invocation-catalog/📦️packages/�
 serde = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-repo-codebase = { path = "../../../../🗂️codebase/📦️packages/🦀️rust" }
+semio-framework-repo-contributors = { path = "../../../../🧑️contributors/📦️packages/🦀️rust" }
 semio-framework-repo-events = { path = "../../../../📡️events/📦️packages/🦀️rust" }
 semio-framework-repo-goals = { path = "../../../../🎯️goals/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../../📐️model/📦️packages/🦀️rust" }

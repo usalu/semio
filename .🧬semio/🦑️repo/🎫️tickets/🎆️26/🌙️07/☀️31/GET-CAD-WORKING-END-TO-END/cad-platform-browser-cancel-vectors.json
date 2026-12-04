@@ -1,0 +1,82 @@
+[
+  {
+    "id": "exact",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": true
+  },
+  {
+    "id": "alive",
+    "retired": false,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "wrong-sender",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75731): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "wrong-victim",
+    "retired": true,
+    "evidence": "Process 75747 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "submitted",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Submitting signed browser test: []\nWaiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "stale-terminal",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\nReadiness/preflight wait ended; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "missing-cancellation",
+    "retired": true,
+    "evidence": "",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "duplicate-cancellation",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\nProcess 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "wrong-platform",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  },
+  {
+    "id": "unknown-suffix",
+    "retired": true,
+    "evidence": "Process 75746 received SIGTERM from owned execution python (killing process 75730): cancelled Victim created at 1796304775000, sender created at 1796304774000 (ms since the epoch).\nInternal error: python stopped: cancelled. (reference 4d009193)\n",
+    "linux": "Waiting for g1-m04 native readiness and successful existing preflight; no browser submitted altered\n",
+    "windows": "Waiting for g1-m05 native readiness and successful existing preflight; no browser submitted\n",
+    "eligible": false
+  }
+]

@@ -1,0 +1,5 @@
+# Scheduler Lock Fallback Audit
+
+The scheduler uses a persistent kernel-backed physical lock. Its holder JSON is a diagnostic hint rather than the authority; the text `pid ? (?)` means the holder record was unavailable to that observation and does not prove a stale or unowned kernel lock. Its transaction body is synchronous, and the lock is released before an asynchronous `afterCommit`, so a subsequent transaction there is not nested under the previous lease.
+
+The isolated lock-contention and lock-queue suites passed eight tests and 84 assertions. They cover separate same-process lock handles, dead holder records, reused PIDs, FIFO ordering, cancellation, and refusing to stop a live silent holder. At the live read-only sample the default host scheduler directory retained the persistent lock file but had neither holder JSON nor queue entries; no scheduler-directory override was visible in the selected process environments. The old unknown-holder log lines were stale, so that sample does not establish a current queued acquisition or identify its original holder. No live lock, owner or job was changed.

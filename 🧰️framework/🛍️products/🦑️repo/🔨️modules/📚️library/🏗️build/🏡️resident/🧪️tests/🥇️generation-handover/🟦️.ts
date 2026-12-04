@@ -4,7 +4,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {olderBusyServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {olderBusyServiceV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./🔣️.json";
 
@@ -12,11 +12,11 @@ const elasticity=HOST_POLICY_V1.sliceHostElasticity as Record<string,number>,gua
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,value?:unknown,extra?:unknown)=>void};
 
-const harness=(predecessor?:()=>unknown,bound?:number)=>{
+const harness=(predecessor?:()=>unknown,bound?:number,wardenHold?:()=>Readonly<{level:string;trigger:string}>|undefined)=>{
  const workers:Fake[]=[],decisions:{key:string;used:number}[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:20,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:false}),stop:()=>undefined}),headroom:()=>({limitBytes:Infinity,currentBytes:100*MiB,availableBytes:8000*MiB}),
-  wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},reaper:{reap:async()=>0,killNow:()=>undefined},
+  wardenHold:wardenHold??(()=>undefined),awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},reaper:{reap:async()=>0,killNow:()=>undefined},
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),observe:async()=>1000,
   ...predecessor===undefined?{}:{predecessor},...bound===undefined?{}:{predecessorBoundMilliseconds:bound},
   createWorker:()=>{const listeners:Record<string,(value?:unknown,extra?:unknown)=>void>={},fake:Fake={emit:(event,value,extra)=>listeners[event]?.(value,extra)};workers.push(fake);return{pid:4242,on:(event:string,listener:(value?:unknown,extra?:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}} as never);
@@ -79,4 +79,29 @@ test("the declared wait for a busy older generation outlasts the longest graph p
  const run=pool.run({root:"/tmp/long-plan"},{signal:controller.signal,onProgress:(_ms:number,detail:any)=>{if(detail?.decision)seen.push(detail.decision.key);}}).then(()=>undefined,error=>error);
  await wait(200);expect(workers.length).toBe(0);expect(seen.filter(key=>key==="predecessor").length).toBeGreaterThan(2);
  controller.abort(new Error("stop"));await run;await pool.close();expect(decisions.length).toBe(0);
+});
+
+
+test("held and predecessor heartbeats are not observed work, but a worker event is",async()=>{
+ const db=new Database(":memory:"),oracle=db.query("select ?1 >= ?2 and ?3 > 0 and ?1-max(?2,?4) >= ?5 as drain");
+ try{
+  for(const {kind,observed:expected} of fixture.waitDecisions){
+   const controller=new AbortController(),seen:{key:string;observed:unknown}[]=[];
+   const waitingFixture=kind==="predecessor"?harness(()=>({pid:77,busy:1})):harness(undefined,undefined,()=>({level:"danger",trigger:"compressed"}));
+   const run=waitingFixture.pool.run({root:"/tmp/hold-"+kind},{signal:controller.signal,onProgress:(_ms:number,detail:any,observed:unknown)=>{if(detail?.decision)seen.push({key:detail.decision.key,observed});}}).catch(()=>undefined);
+   try{
+    await wait(100);const waits=seen.filter(row=>row.key===kind);expect(waits.length).toBeGreaterThan(1);expect(waits.every(row=>row.observed===expected)).toBe(true);
+    const input={supersededSinceMs:0,nowMs:1000,lastProgressMs:0,connections:1,inFlight:1,graceMilliseconds:0,stallMilliseconds:1000};
+    expect(supersededDrainDueV1(input)).toBe(Boolean((oracle.get(1000,0,1,0,1000) as {drain:number}).drain));
+   }finally{controller.abort(new Error("stop"));await run;await waitingFixture.pool.close();}
+  }
+  const workerFixture=harness(),seen:unknown[]=[];
+  const run=workerFixture.pool.run({root:"/tmp/observed-worker"},{onProgress:(_ms:number,_detail:unknown,observed:unknown)=>seen.push(observed)});
+  try{
+   const worker=(await workerFixture.next(1))!;worker.emit("message",{type:"progress",phase:"reading",done:1,total:2});await wait(80);
+   expect(seen).toContain(true);
+   expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,lastProgressMs:900,connections:1,inFlight:1,graceMilliseconds:0,stallMilliseconds:1000})).toBe(false);
+   worker.emit("message",{type:"done",graph:{ok:true}});await run;
+  }finally{await workerFixture.pool.close();}
+ }finally{db.close();}
 });

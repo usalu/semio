@@ -7,6 +7,7 @@ import { artifactState, post } from "../🧾️document-state/🟦️.ts";
 import { type ExecutionTargetReadControl, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
 import { hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
 import { SOCKET_GRANT_REQUEST_TIMEOUT_MS } from "../⚙️constants/🟦️.ts";
+import { sleepUnlessAborted } from "@semio-tech/framework/async";
 
 /** 🧯️ Concurrent hub Check Ins one worker drives. */
 const DOCUMENT_CHECK_IN_CAPACITY = 8;
@@ -62,13 +63,7 @@ async function readDocumentCheckInStatus(operation: DocumentCheckInOperationV1, 
 }
 
 function waitForDocumentCheckIn(operation: DocumentCheckInOperationV1, ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    operation.abort.signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
-  });
+  return sleepUnlessAborted(ms, operation.abort.signal);
 }
 
 /** ⏳️ The document's acknowledged head once nothing local is still unacknowledged, or `null` when the

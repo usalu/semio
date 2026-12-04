@@ -550,6 +550,22 @@
         }
       }
     },
+    "NativeDriftPolicy": {"const":{"maximumRequestBytes":8388608,"maximumRows":65536,"maximumListingEntries":65536,"parallelism":8}},
+    "NativeDriftRequest": {
+      "type":"object","additionalProperties":false,"required":["trees","stampedFiles"],
+      "properties":{
+        "trees":{"type":"array","maxItems":64,"items":{"$ref":"#/definitions/Tree"}},
+        "stampedFiles":{"type":"array","maxItems":64,"items":{"$ref":"#/definitions/Path"}}
+      }
+    },
+    "NativeDriftReading": {
+      "type":"object","additionalProperties":false,"required":["type","index","changed"],
+      "properties":{
+        "type":{"const":"drift"},
+        "index":{"type":"integer","minimum":0},
+        "changed":{"type":"array","items":{"$ref":"#/definitions/Path"}}
+      }
+    },
     "Tree": {
       "type": "object",
       "additionalProperties": false,

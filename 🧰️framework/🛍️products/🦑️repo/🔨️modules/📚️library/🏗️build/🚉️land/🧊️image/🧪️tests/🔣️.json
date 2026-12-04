@@ -1,0 +1,100 @@
+{
+ "version": 1,
+ "root": "🧰️framework",
+ "cases": [
+  {
+   "name": "static chain with json and a parent folder",
+   "entry": "🧰️framework/a.ts",
+   "files": {
+    "🧰️framework/a.ts": "import {b} from \"./m/b.ts\";\nimport data from \"./c.json\" with {type:\"json\"};\nexport const a=b+data.v;\n",
+    "🧰️framework/c.json": "{\"v\":1}\n",
+    "🧰️framework/🔬️x/d.ts": "export const d=2;\n",
+    "🧰️framework/m/b.ts": "export {d} from \"../🔬️x/d.ts\";\nexport const b=1;\n"
+   },
+   "closure": [
+    "🧰️framework/a.ts",
+    "🧰️framework/c.json",
+    "🧰️framework/m/b.ts",
+    "🧰️framework/🔬️x/d.ts"
+   ]
+  },
+  {
+   "name": "dynamic literal imports and require are followed, decoys are not",
+   "entry": "🧰️framework/a.ts",
+   "files": {
+    "🧰️framework/a.ts": "export async function late(){return (await import(\"./late.ts\")).value+require(\"./cjs.js\").n;}\nconst text=\"import \\\"./decoy-string.ts\\\"\";\n// import \"./decoy-comment.ts\"\n/* import x from \"./decoy-block.ts\" */\nconst template=`import y from \"./decoy-template.ts\"`;\n",
+    "🧰️framework/late.ts": "export const value=1;\n",
+    "🧰️framework/cjs.js": "exports.n=2;\n",
+    "🧰️framework/decoy-string.ts": "export {};\n",
+    "🧰️framework/decoy-comment.ts": "export {};\n",
+    "🧰️framework/decoy-block.ts": "export {};\n",
+    "🧰️framework/decoy-template.ts": "export {};\n"
+   },
+   "closure": [
+    "🧰️framework/a.ts",
+    "🧰️framework/cjs.js",
+    "🧰️framework/late.ts"
+   ]
+  },
+  {
+   "name": "extension, rewrite and index resolution",
+   "entry": "🧰️framework/a.ts",
+   "files": {
+    "🧰️framework/a.ts": "import \"./e\";\nimport \"./f.js\";\nimport \"./dir\";\nimport \"./g.mjs\";\n",
+    "🧰️framework/e.ts": "export {};\n",
+    "🧰️framework/f.ts": "export {};\n",
+    "🧰️framework/dir/index.ts": "export {};\n",
+    "🧰️framework/g.mts": "export {};\n"
+   },
+   "closure": [
+    "🧰️framework/a.ts",
+    "🧰️framework/dir/index.ts",
+    "🧰️framework/e.ts",
+    "🧰️framework/f.ts",
+    "🧰️framework/g.mts"
+   ]
+  },
+  {
+   "name": "outside, missing, builtin and non-code targets are not part of the image",
+   "entry": "🧰️framework/a.ts",
+   "files": {
+    "🧰️framework/a.ts": "import \"node:fs\";\nimport \"../outside.ts\";\nimport \"./missing.ts\";\nimport \"./note.txt\";\nimport \"./node_modules/p/i.ts\";\nimport \"./🗑️generated/o.ts\";\nimport \"./kept.ts\";\n",
+    "🧰️framework/../outside.ts": "export {};\n",
+    "🧰️framework/note.txt": "text\n",
+    "🧰️framework/node_modules/p/i.ts": "export {};\n",
+    "🧰️framework/🗑️generated/o.ts": "export {};\n",
+    "🧰️framework/kept.ts": "export {};\n"
+   },
+   "closure": [
+    "🧰️framework/a.ts",
+    "🧰️framework/kept.ts"
+   ]
+  },
+  {
+   "name": "a cycle is captured once",
+   "entry": "🧰️framework/a.ts",
+   "files": {
+    "🧰️framework/a.ts": "import \"./b.ts\";\n",
+    "🧰️framework/b.ts": "import \"./a.ts\";\nimport \"./c.ts\";\n",
+    "🧰️framework/c.ts": "export {};\n"
+   },
+   "closure": [
+    "🧰️framework/a.ts",
+    "🧰️framework/b.ts",
+    "🧰️framework/c.ts"
+   ]
+  },
+  {
+   "name": "emoji folders and files",
+   "entry": "🧰️framework/🚉️l/🟦️.ts",
+   "files": {
+    "🧰️framework/🚉️l/🟦️.ts": "import {x} from \"../🧪️t/🟦️.ts\";\nexport const y=x;\n",
+    "🧰️framework/🧪️t/🟦️.ts": "export const x=1;\n"
+   },
+   "closure": [
+    "🧰️framework/🚉️l/🟦️.ts",
+    "🧰️framework/🧪️t/🟦️.ts"
+   ]
+  }
+ ]
+}

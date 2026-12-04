@@ -22,7 +22,7 @@ const machine=(store:string)=>{
  return {root,target,context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};
 };
 const sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
-const run=(m:ReturnType<typeof machine>,counter:{builds:number},toolchain="tc1")=>shareSchedulerBuildV1({workspace:m.root,targetDirectory:m.target,toolchain,environment:{SEMIO_LANGUAGE:"en"},mode:"prototype",manifest:join(crate,"Cargo.toml"),context:m.context,say:()=>{},build:async()=>{
+const run=(m:ReturnType<typeof machine>,counter:{builds:number},toolchain="tc1")=>shareSchedulerBuildV1({workspace:m.root,targetDirectory:m.target,toolchain,environment:{SEMIO_LANGUAGE:"en"},mode:"prototype",manifest:join(crate,"Cargo.toml"),context:m.context,say:()=>{},verifyExecutable:()=>true,build:async()=>{
  counter.builds++;mkdirSync(join(m.target,"prototype"),{recursive:true});
  const name="semio-build-scheduler",path=join(m.target,"prototype",name+(process.platform==="win32"?".exe":""));
  writeFileSync(path,"#!/bin/sh\necho scheduler tc1\n");chmodSync(path,0o755);
@@ -50,6 +50,16 @@ test("a different compiler identity or changed source is never served a foreign 
 
 test("without a fleet store the scheduler is simply built locally",async()=>{
  const m=machine(directory("store")),counter={builds:0};
- const alone=await shareSchedulerBuildV1({workspace:m.root,targetDirectory:m.target,toolchain:"tc1",environment:{SEMIO_LANGUAGE:"en"},mode:"prototype",manifest:join(crate,"Cargo.toml"),context:fleetFetchContextV1({},m.root,{storeRoot:undefined,remote:undefined}),say:()=>{},build:async()=>{counter.builds++;return new Map([["semio-build-scheduler","x"]]);}});
+ const alone=await shareSchedulerBuildV1({workspace:m.root,targetDirectory:m.target,toolchain:"tc1",environment:{SEMIO_LANGUAGE:"en"},mode:"prototype",manifest:join(crate,"Cargo.toml"),context:fleetFetchContextV1({},m.root,{storeRoot:undefined,remote:undefined}),say:()=>{},verifyExecutable:()=>true,build:async()=>{counter.builds++;return new Map([["semio-build-scheduler","x"]]);}});
  expect(counter.builds).toBe(1);expect(alone.get("semio-build-scheduler")).toBe("x");
 },60000);
+
+ test("a source change during scheduler build refuses publication",async()=>{
+  const m=machine(directory("race-store")),source=join(crate,"main.rs");
+  try{
+   await expect(shareSchedulerBuildV1({workspace:m.root,targetDirectory:m.target,toolchain:"tc1",environment:{SEMIO_LANGUAGE:"en"},mode:"prototype",manifest:join(crate,"Cargo.toml"),context:m.context,say:()=>{},verifyExecutable:()=>true,build:async()=>{
+    writeFileSync(source,"fn main(){println!();}\n");
+    return new Map([["semio-build-scheduler","fixture"]]);
+   }})).rejects.toThrow("source proof changed");
+  }finally{writeFileSync(source,"fn main(){}\n");}
+ });

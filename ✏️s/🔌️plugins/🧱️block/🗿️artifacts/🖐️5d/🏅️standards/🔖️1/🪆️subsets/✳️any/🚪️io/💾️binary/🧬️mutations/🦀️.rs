@@ -31,8 +31,7 @@ mod native_codec {
 use semio_s_artifact_block_5d_mutations::Block5dMutation;
 #[cfg(test)] use semio_s_artifact_block_5d_mutations::inverse_block5d_mutation;
 
-dsl::original_decoded_operation_receiving!(Block5dMutation);
-dsl::artifact_persisted_binary_operation!(Block5dMutation);
+dsl::artifact_persisted_tagged_binary_operation!(Block5dMutation, COMPONENT_PROTOCOL_SEMIO, decoded_receiver);
 
 impl protocol::OpBinary for Block5dMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

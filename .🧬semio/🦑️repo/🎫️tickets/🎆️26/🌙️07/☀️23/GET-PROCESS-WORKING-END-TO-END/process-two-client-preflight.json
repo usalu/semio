@@ -1,0 +1,8 @@
+{
+  "hub": "http://127.0.0.1:6030",
+  "space": "preflight-space",
+  "document": "preflight-doc",
+  "schema": "process.3d",
+  "surface": "s.process.process3d@1/*#editor",
+  "runtimeKey": "v1:15:13:preflight-spacepreflight-doc"
+}

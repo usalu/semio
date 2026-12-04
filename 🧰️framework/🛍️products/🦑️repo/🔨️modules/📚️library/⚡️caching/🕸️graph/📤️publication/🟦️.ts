@@ -2,7 +2,6 @@ import{withRepositoryRuntimeEntriesV1}from"../../../🏗️build/📥️source/�
 import {withGraphPublicationLeaseV1,publishGraphTransactionV1,readGraphPublicationSnapshotV1,recoverGraphPublicationV1,requireGraphPublicationLeaseV1} from "./📦️transaction/🟦️.ts";
 import {graphPublicationFileAllocationV1} from "../../💾️storage/🔒️enforcement/🔌️nx/📦️graph/📒️journal/🟦️.ts";
 import {existsSync,lstatSync,mkdirSync,realpathSync} from "node:fs";
-import {manifestGateV1,manifestKeepV1} from "../../../🏗️build/📸️snapshot/📜️manifest/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
 import {receiveScriptProcessRequestInvocationV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -28,21 +27,24 @@ export async function publishGraphFilesV1(value:GraphPublicationV1):Promise<void
  for(let path=directory;;path=dirname(path)){try{const stat=lstatSync(path);if(!stat.isDirectory()||stat.isSymbolicLink())throw Error("Graph publication no-follow directory required");}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}if(dirname(path)===path)break;}
  await receiveScriptProcessRequestInvocationV1(value.environment,async original=>{
   const control=scriptCompilerAdmissionControlV1(original,"nx:graph-publication",0),check=()=>{checkResourceLeaseControl(control);if(!value.generationHolds())throw Error("Original graph publication generation changed");};
-  const workspace=readNativeCallerAuthorityV1(original.capabilities).repositoryRoot;
+  const caller=readNativeCallerAuthorityV1(original.capabilities),workspace=caller.repositoryRoot;
   value=graphPublicationWithWorkspaceRootV1(value,workspace);
   await withRepositoryRuntimeEntriesV1(workspace,original,control,()=>withRepositoryCacheStoreV1(workspace,"graph",original,control,(_graph,graphPhase)=>withNxGraphCacheStoreV1(workspace,original,graphPhase,async graph=>{const identity={version:1 as const,toolingIdentity:value.toolingIdentity,workspaceRoot:value.environment.NX_WORKSPACE_ROOT_PATH??workspace,graphIdentity:value.environment.SEMIO_BUILD_GRAPH_DIGEST??null,implementationIdentity:value.environment.SEMIO_NX_IMPLEMENTATION_IDENTITY!},namespace=await acquireNxGraphNamespaceV1(graph,identity);try{const base=nxGraphNamespaceDirectoryV1(graph.root,identity),watcher=value.environment.SEMIO_NX_WATCHER_IDENTITY,expected=watcher?join(base,"watchers",watcher):base;if(watcher&&!/^[a-f0-9]{24}$/u.test(watcher)||value.environment.SEMIO_NX_GRAPH_STORAGE!==graph.root||directory!==expected||value.environment.NX_WORKSPACE_DATA_DIRECTORY!==directory)throw Error("Original funded graph publication namespace required");mkdirSync(directory,{recursive:true});if(realpathSync(directory)!==directory)throw Error("Original graph directory changed");
-  await withGraphPublicationLeaseV1(directory,value.toolingIdentity,control,async lease=>{
-   await publishGraphGenerationV1(graph,lease,value);
-  });
+  check();await withGraphPublicationLeaseV1(directory,value.toolingIdentity,control,lease=>publishGraphGeneration(graph,lease,value));
   }finally{await namespace.release();}})));
  });
 }
 
 /** 📦️ Shares the same admitted generation step between genuine private fixtures and the public publisher. */
 export async function publishGraphGenerationV1(graph:NxGraphCacheStoreV1,lease:GraphPublicationLeaseV1,value:GraphPublicationV1):Promise<void>{
+ return publishGraphGeneration(graph,lease,value);
+}
+
+async function publishGraphGeneration(graph:NxGraphCacheStoreV1,lease:GraphPublicationLeaseV1,value:GraphPublicationV1):Promise<void>{
  requireGraphPublicationV1(value);requireNxGraphCacheStoreV1(graph);requireGraphPublicationLeaseV1(lease);if(lease.directory!==resolve(value.directory)||lease.toolingIdentity!==value.toolingIdentity)throw Error("Exact graph publication owner required");requireNxGraphNativeDirectoryV1(value.environment.NX_WORKSPACE_ROOT_PATH!,value.environment);if(value.environment.SEMIO_NX_GRAPH_STORAGE!==graph.root||value.environment.NX_WORKSPACE_DATA_DIRECTORY!==lease.directory)throw Error("Original graph publication namespace required");
- const stale=manifestGateV1({...process.env,...value.environment});if(stale?.publish==="keep"){manifestKeepV1(graph.root,stale.key,"project-graph.json",JSON.stringify(value.files.map(file=>file.name)));return;}
- const directory=lease.directory,rows=value.files.map(file=>({name:file.name,file:requireMaterializedPathV1(join(directory,file.name)),image:JSON.stringify(file.value)})),check=()=>{checkResourceLeaseControl(lease.control);if(!value.generationHolds())throw Error("Original graph publication generation changed");};await withNxGraphPoolAdmissionV1(graph.invocation,graph.storage,graph.control,graph.recheck,async()=>recoverGraphPublicationV1(lease));
+ const check=()=>{checkResourceLeaseControl(lease.control);if(!value.generationHolds())throw Error("Original graph publication generation changed");};
+ check();
+ const directory=lease.directory,rows=value.files.map(file=>({name:file.name,file:requireMaterializedPathV1(join(directory,file.name)),image:JSON.stringify(file.value)}));await withNxGraphPoolAdmissionV1(graph.invocation,graph.storage,graph.control,graph.recheck,async()=>recoverGraphPublicationV1(lease));
  if(!value.published&&generationUnchanged(rows,readGraphPublicationSnapshotV1(directory,value.files.map(file=>file.name),lease),check))return;
  const rounded=(bytes:number)=>Math.ceil(bytes/4096)*4096,nextBytes=rows.reduce((sum,row)=>sum+rounded(Buffer.byteLength(row.image)),0)+32768,priorBytes=rows.reduce((sum,row)=>{if(!existsSync(row.file))return sum;const stat=lstatSync(row.file);if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1)throw Error("Graph publication regular single-owner file required");return sum+Math.max(stat.blocks*512,rounded(stat.size));},0);
  await withNxGraphPublicationCapacityV1(graph,directory,nextBytes,0,()=>publishGraphTransactionV1(lease,value.files,value.generationHolds,async()=>value.published?.(lease)),priorBytes);

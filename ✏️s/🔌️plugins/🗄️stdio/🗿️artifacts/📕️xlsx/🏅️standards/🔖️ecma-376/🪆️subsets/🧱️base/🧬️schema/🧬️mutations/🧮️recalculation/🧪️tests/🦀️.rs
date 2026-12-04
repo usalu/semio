@@ -1,5 +1,12 @@
-use super::*;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::{build_minimal_xlsx, stamp_workbook_namespaces}, snapshot::{XlsxCell, XlsxSheet}};
+use crate::protocol;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{
+    construction::{build_minimal_xlsx, stamp_workbook_namespaces}, inferences::workbook::project_defined_names,
+    snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxSnapshot, XlsxWorkbook},
+};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{
+    cell_address, insert_sheet, move_sheet, recalculation::apply_checked, remove_sheet, rename_sheet, XlsxMutation,
+};
+use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlNode};
 
 fn fixture() -> XlsxSnapshot {
     let formula = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(XlsxCellValue::Number(value))) };

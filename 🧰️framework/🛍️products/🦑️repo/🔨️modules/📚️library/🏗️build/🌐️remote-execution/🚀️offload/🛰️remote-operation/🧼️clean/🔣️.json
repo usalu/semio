@@ -1,0 +1,6 @@
+{
+  "workerPrefix": "w-",
+  "leaseSuffix": ".remote-lease",
+  "marker": ".remote-owned",
+  "markerValue": "semio-remote-overlay-v1"
+}

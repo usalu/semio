@@ -1,6 +1,6 @@
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import { withRepositoryCacheStoreV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -26,7 +26,7 @@ export async function retainedPlaygroundSessionProjectionV1(workspace:string,inv
 }
 async function withSessionV1<T>(workspace:string,invocation:ScriptInvocation,variant:string,tolerateStale:boolean,body:(session:PlaygroundSession,projection:GeneratedCatalogProjection,control:ResourceLeaseControl)=>Promise<T>):Promise<T|undefined>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode,phase=scriptCompilerAdmissionControlV1(invocation,"browser:session-reader",0),policy=publicationSchema.definitions.Protocol.const;
- if(resolve(workspace)!==authority.repositoryRoot||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||variant.length>64||typeof body!=="function")throw Error("Actual finite session consumer required");
+ if(!sameCallerCheckoutV1(authority.original,workspace)||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||variant.length>64||typeof body!=="function")throw Error("Actual finite session consumer required");
  return withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(playgroundSessionsRootV1(workspace,mode),variant),owner:"playground-session:"+variant,maximumBytes:(schema.definitions.Protocol.const.files.length+1)*policy.maximumManifestBytes,maximumFiles:schema.definitions.Protocol.const.files.length}},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
   const names=[...schema.definitions.Protocol.const.files].sort();if(JSON.stringify([...artifact.files].sort())!==JSON.stringify(names))throw Error("Exact session publication roster required");
   const decode=async(name:string):Promise<unknown[]>=>{const value:unknown=JSON.parse(await textAt(join(artifact.path,name),policy.maximumManifestBytes,artifact.control));if(!Array.isArray(value))throw Error("Projected session rows required");return value;};

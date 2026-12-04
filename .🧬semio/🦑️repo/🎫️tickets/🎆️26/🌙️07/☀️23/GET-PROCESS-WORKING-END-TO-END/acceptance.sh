@@ -2,9 +2,11 @@
 # ✅️ Reproducible acceptance of the Process plugin: TS target + typecheck, every Rust workspace's tests (incl. descriptor freshness), optional hub wasm rebuild + publish (ACC_BUILD=1), and all browser scenarios against the published hub.
 # Each underlying command's own exit status is recorded in $G/acc-$V-status.txt (no output filter sits between a command and its status); the script exits non-zero when any check fails or is missing.
 # Usage: V=<tag> [ACC_BUILD=1] [ACC_ONLY="ts rust hub browser"] ./acceptance.sh
-T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END"; G=$T/🗑️generated; R=/Users/ueli/Documents/semio
-BUN_DIR=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f
-export PATH="$BUN_DIR:$PATH" SEMIO_LANGUAGE=en
+T=${0:A:h}
+R=${T:h:h:h:h:h:h:h}
+G="$T/🗑️generated"
+B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
+export PATH="${B:h}:$PATH" SEMIO_LANGUAGE=en
 ONLY=${ACC_ONLY:-"ts rust hub browser"}
 gates=(${=ONLY})
 for gate in $gates; do
@@ -61,13 +63,13 @@ if want hub; then
       ( cd "$T" && HUB_CPU=${HUB_CPU:-4} HUB_ATTEMPTS=3 ./hub-build.sh "$component" )
       s=$?; record "hub:$component:build" "$s"
       if [ "$s" -eq 0 ]; then
-        ( cd "$R" && "$BUN_DIR/bun" "$T/publish-hub.ts" "$component" ) > "$G/acc-$V-publish-$component.txt" 2>&1
+        ( cd "$R" && "$B" "$T/publish-hub.ts" "$component" ) > "$G/acc-$V-publish-$component.txt" 2>&1
         s=$?; record "hub:$component:publish" "$s"
       fi
       [ "$s" -eq 0 ] || pair_published=0
     done
     if [ "$pair_published" -eq 1 ]; then
-      "$BUN_DIR/bun" "$T/activate-published-process.ts" > "$G/acc-$V-activate.txt" 2>&1
+      "$B" "$T/activate-published-process.ts" > "$G/acc-$V-activate.txt" 2>&1
       record "hub:activate" $?
     fi
   fi
@@ -75,13 +77,13 @@ fi
 
 ready=1
 if want hub || want browser; then
-  served=$(cd "$R" && "$BUN_DIR/bun" "$T/publish-hub.ts" process --verify --with-provenance 2> "$G/acc-$V-verify-process.txt")
+  served=$(cd "$R" && "$B" "$T/publish-hub.ts" process --verify --with-provenance 2> "$G/acc-$V-verify-process.txt")
   s=$?; record "hub:process:served-is-built sha=${served:0:12}" "$s"; [ "$s" -eq 0 ] || ready=0
-  robotic=$(cd "$R" && "$BUN_DIR/bun" "$T/publish-hub.ts" process-extension-robotic --verify --with-provenance 2> "$G/acc-$V-verify-robotic.txt")
+  robotic=$(cd "$R" && "$B" "$T/publish-hub.ts" process-extension-robotic --verify --with-provenance 2> "$G/acc-$V-verify-robotic.txt")
   s=$?; record "hub:process-extension-robotic:served-is-built sha=${robotic:0:12}" "$s"; [ "$s" -eq 0 ] || ready=0
   curl -sf -o /dev/null http://127.0.0.1:6022/
   s=$?; record "hub:dev-server-6022" "$s"; [ "$s" -eq 0 ] || ready=0
-  "$BUN_DIR/bun" "$T/activate-published-process.ts" --verify > "$G/acc-$V-served-publication.txt" 2>&1
+  "$B" "$T/activate-published-process.ts" --verify > "$G/acc-$V-served-publication.txt" 2>&1
   s=$?; record "hub:activated-publication" "$s"; [ "$s" -eq 0 ] || ready=0
 fi
 
@@ -96,8 +98,8 @@ if want browser && [ "$ready" -eq 1 ]; then
       case "$group" in
         1) pairs="historyedit:9533 world:9534 machines-all:9535 machines-update:9536" ;;
         2) pairs="panels:9533 docs:9534 place:9535" ;;
-        3) pairs="steps:9533 transfer:9534 history:9535 viewer:9536" ;;
-        4) pairs="machines-import:9533 machines-metal:9534 machines-concrete:9535 machines-robotic:9536" ;;
+        3) pairs="steps:9533 transfer:9534 history:9535 viewer:9536 responsive:9541 locale:9542 tutorial-recording:9544" ;;
+        4) pairs="machines-import:9533 machines-closed-glb:9540 machines-metal:9534 machines-concrete:9535 machines-robotic:9536 reconnect:9543 edited-roundtrip:9545 viewer-copy:9546" ;;
       esac
       if [[ -n "$ACC_BROWSER_LIGHT_MEMORY" && ( "$group" == 2 || "$group" == 3 ) ]]; then
         ( cd $T && BROWSER_MEMORY="$ACC_BROWSER_LIGHT_MEMORY" V=$V PAIRS="$pairs" ./run-actions.sh )
@@ -118,7 +120,7 @@ if want browser && [ "$ready" -eq 1 ]; then
     fi
   done
   for n in interactions cancel-load load-trace role-cycle; do p=$(cat $G/$V-$n.pid); while kill -0 $p 2>/dev/null; do sleep 10; done; done
-  for n in panels docs place steps transfer history viewer historyedit world machines-all machines-update machines-import machines-metal machines-concrete machines-robotic interactions cancel-load load-trace role-cycle; do
+  for n in panels docs place steps transfer history viewer responsive locale tutorial-recording historyedit world machines-all machines-update machines-import machines-closed-glb machines-metal machines-concrete machines-robotic reconnect edited-roundtrip viewer-copy interactions cancel-load load-trace role-cycle; do
     python3 - "$G/$V-$n-report.json" "$served" "$robotic" "$(cat $G/$V-$n.status 2>/dev/null || echo missing)" <<'EOF'
 import json,sys
 path,served,robotic,status=sys.argv[1:]
@@ -138,11 +140,11 @@ EOF
   for component in process process-extension-robotic; do
     expected=$served
     [[ "$component" == process-extension-robotic ]] && expected=$robotic
-    actual=$(cd "$R" && "$BUN_DIR/bun" "$T/publish-hub.ts" "$component" --verify --with-provenance 2> "$G/acc-$V-recheck-$component.txt")
+    actual=$(cd "$R" && "$B" "$T/publish-hub.ts" "$component" --verify --with-provenance 2> "$G/acc-$V-recheck-$component.txt")
     [[ $? -eq 0 && "$actual" == "$expected" ]]
     record "hub:$component:publication-stable" $?
   done
-  "$BUN_DIR/bun" "$T/activate-published-process.ts" --verify > "$G/acc-$V-recheck-served-publication.txt" 2>&1
+  "$B" "$T/activate-published-process.ts" --verify > "$G/acc-$V-recheck-served-publication.txt" 2>&1
   record "hub:activated-publication-stable" $?
 fi
 

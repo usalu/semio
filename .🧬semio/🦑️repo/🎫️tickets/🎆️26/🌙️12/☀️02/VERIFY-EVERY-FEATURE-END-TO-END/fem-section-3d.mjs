@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { APPS } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/apps.mjs";
 import { Ctx } from "../../../🌙️11/☀️22/GET-FEM-PLUGIN-WORKING-END-TO-END/matrix-v3/lib.mjs";
 
-const app = APPS["3d"];
+const app = { ...APPS["3d"], url: process.argv[2] ?? APPS["3d"].url };
 const out = fileURLToPath(new URL("./🗑️generated/fem-3d-section", import.meta.url));
 const browser = await chromium.launch();
 const ctx = new Ctx(app, browser, { out, shots: out });

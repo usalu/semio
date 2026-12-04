@@ -1,0 +1,25 @@
+{
+  "rules": "ignored/\n*.tmp\n!important.tmp\ntracked.txt\n",
+  "paths": [
+    {
+      "path": "ignored/Cargo.toml",
+      "ignored": true
+    },
+    {
+      "path": "file.tmp",
+      "ignored": true
+    },
+    {
+      "path": "important.tmp",
+      "ignored": false
+    },
+    {
+      "path": "tracked.txt",
+      "ignored": false
+    },
+    {
+      "path": "visible/Cargo.toml",
+      "ignored": false
+    }
+  ]
+}

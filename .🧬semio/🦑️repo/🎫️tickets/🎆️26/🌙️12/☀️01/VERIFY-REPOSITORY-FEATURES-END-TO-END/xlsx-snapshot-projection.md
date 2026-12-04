@@ -1,0 +1,9 @@
+# XLSX Snapshot Projection
+
+`XlsxSnapshot` now delegates `SnapshotProjection<Output = Self>` to the framework `OwnedFieldProjection`, which uses the existing `RetainedFieldCursor` over the existing derived retained clone and owned retirement. `OwnedFieldProjection::new()` constructs the same vacant state previously used for String, Vec and Option; it allocates no payload. This is a full owned copy of the exact source schema, ordered OPC metadata, binary parts, and XML node variants; it does not share branches.
+
+The derived clone retains its original source and delegates demand, work, recovery, output transfer and incremental closure to existing framework machinery. A registered seed law verifies the by-value associated type, no initial capacity/release, and vacant unstarted state. Both edited production modules passed Rust parser-only checks.
+
+The seed law has not yet run under the native build, and the XLSX-specific full-copy, measured allocator receipts, grant denial, cancellation cuts and serialization oracle still require a real original-work fixture. The existing clone and projection implementations alone do not prove the configured XLSX factory grant progresses at arbitrary XML depth. No heavy build was launched.
+
+A registered `snapshot_projection_laws` now uses the real framework fixture source and original-effect authority, an XLSX snapshot with ordered binary parts and a preserved XML comment, measured allocation receipts, source pointer checks and selected cancellation cuts. It is syntax-checked only: its native execution, independent third-party parity, and original-control retirement handling are not yet established. Model limits were 3879/4000 active lines. Two test-only edges were added to the model manifest and the XLSX workspace Cargo.lock; other model consumers do not resolve its dev dependencies.

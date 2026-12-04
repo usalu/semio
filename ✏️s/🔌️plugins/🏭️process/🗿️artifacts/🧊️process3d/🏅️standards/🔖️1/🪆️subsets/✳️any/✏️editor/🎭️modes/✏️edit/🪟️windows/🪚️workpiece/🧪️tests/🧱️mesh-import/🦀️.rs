@@ -75,3 +75,43 @@ async fn mesh_imported_stock_previews_cuts_and_failed_previews_name_their_reason
     let german = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_DE).status.unwrap();
     assert!(german[0].text.contains("Vorschau fehlgeschlagen: "), "{german:?}");
 }
+
+
+/// 🪚 Centered mesh imports retain real stock volume after a generic saw cut at the stock edge.
+#[semio_framework_async_macros::async_test]
+async fn small_centered_mesh_stock_saw_preview() {
+    use semio_s_artifact_process_process3d_inferences::processed_volume;
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, process_working_scene_to_snapshot, Pose, ProcessMeasure, ProcessStep, Workshop, WorkingSolid};
+    use semio_s_artifact_process_process3d_config::Process3dConfig;
+    use semio_s_artifact_process_process3d_kit::editor::process3d::terminology::Process3dLabels;
+
+    for dimensions in [[0.045, 0.045, 0.045], [0.3, 0.2, 0.1]] {
+        let corners = UNIT_BOX_CORNERS.map(|point| std::array::from_fn::<_, 3, _>(|i| (point[i] - 0.5) * dimensions[i]));
+        let obj: String = corners.iter().map(|[x, y, z]| format!("v {x} {y} {z}\n")).chain(UNIT_BOX_TRIANGLES.iter().map(|[a, b, c]| format!("f {a} {b} {c}\n"))).collect();
+        let mut stl = vec![0u8; 80];
+        stl.extend_from_slice(&12u32.to_le_bytes());
+        for [a, b, c] in UNIT_BOX_TRIANGLES {
+            for float in [0.0f32; 3].into_iter().chain([a, b, c].into_iter().flat_map(|i| corners[i - 1].map(|v| v as f32))) {
+                stl.extend_from_slice(&float.to_le_bytes());
+            }
+            stl.extend_from_slice(&[0, 0]);
+        }
+        for (name, url) in [("box.obj", base64_data_url("text/plain", obj.as_bytes())), ("box.stl", base64_data_url("model/stl", &stl))] {
+            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &url).expect("mesh box imports");
+            let mut scene = process_working_scene_from_snapshot(&snapshot);
+            let quantized = dimensions.map(|dimension| f64::from((dimension / 2.0) as f32) * 2.0);
+            let whole = quantized.iter().product::<f64>();
+            let imported = processed_volume(&scene, Some(0)).expect("stock previews");
+            assert!((imported - whole).abs() <= whole * 1e-6, "{name} {dimensions:?}: imported {imported} != {whole}");
+            scene.steps.push(ProcessStep { id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width: 0.05, depth: 0.5, height: 0.5 }, pose: Pose { position: [dimensions[0] / 2.0, 0.0, 0.0], ..Default::default() } } });
+            let remaining = processed_volume(&scene, Some(1)).expect("saw cut previews");
+            let expected = (quantized[0] / 2.0 + dimensions[0] / 2.0 - 0.025) * quantized[1] * quantized[2];
+            assert!(remaining.is_finite() && remaining > 0.0 && remaining < imported, "{name} {dimensions:?}: cut did not decrease {imported} to {remaining}");
+            assert!((remaining - expected).abs() <= expected * 1e-6, "{name} {dimensions:?}: {remaining} != {expected}");
+            let snapshot = process_working_scene_to_snapshot(&scene, Workshop::default());
+            let config = Process3dConfig { resolved_up_to: Some(1), ..Default::default() };
+            let status = workpiece::engagement(&snapshot, &config, "select", &Process3dLabels::NATIVE_EN).status.unwrap();
+            assert!(!status[0].text.contains("Preview failed"), "{name}: {status:?}");
+        }
+    }
+}

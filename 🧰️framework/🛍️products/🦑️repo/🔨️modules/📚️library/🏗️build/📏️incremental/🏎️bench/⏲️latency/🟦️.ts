@@ -1,14 +1,14 @@
 import definition from "./🧬️schema/🔣️.json" with {type:"json"};
 import budgetTable from "./🎯️budgets/🔣️.json" with {type:"json"};
+import {profileProcessLinesV1,projectPhaseTimeV1,type ProfileProcessV1} from "../../../⏱️profile/📐️timeline/🟦️.ts";
 
 export type LatencyGroupV1="door"|"graph"|"source"|"tools"|"leases"|"children"|"other"|"uncovered";
 export type LatencyTripV1="graphService"|"cacheLookup"|"spawn";
 export type LatencyStatusV1="ok"|"warn"|"breach"|"unmeasured";
 export type LatencyTextV1=Readonly<{en:string;de:string}>;
-export type LatencyCommandV1=Readonly<{id:string;args:readonly string[];title:LatencyTextV1;wallMs:number;phases:Readonly<Partial<Record<LatencyGroupV1,number>>>;trips:Readonly<Partial<Record<LatencyTripV1,number>>>}>;
+export type LatencyCommandV1=Readonly<{id:string;args:readonly string[];title:LatencyTextV1;wallMs:number;expectedExit?:number;toleranceMs?:number;phases:Readonly<Partial<Record<LatencyGroupV1,number>>>;trips:Readonly<Partial<Record<LatencyTripV1,number>>>}>;
 export type LatencyBudgetsV1=Readonly<{version:1;reference:LatencyTextV1;targets:Readonly<{project:string;file:string}>;commands:readonly LatencyCommandV1[]}>;
-export type LatencyProfileRowV1=Readonly<{phase:string;self:number}>;
-export type LatencyProfileDocumentV1=Readonly<{pid?:number;total?:number;rows:readonly LatencyProfileRowV1[]}>;
+export type LatencyProfileDocumentV1=ProfileProcessV1;
 export type LatencyObservationV1=Readonly<{wallMs:number;processes:number;phases:Readonly<Record<LatencyGroupV1,number>>;trips:Readonly<Record<LatencyTripV1,number|null>>}>;
 export type LatencySampleV1=Readonly<{run:number;exit:number|null;observation:LatencyObservationV1}>;
 export type LatencyRowV1=Readonly<{metric:string;value:number|null;budget:number;ratio:number|null;status:LatencyStatusV1}>;
@@ -39,28 +39,24 @@ export function latencyGroupOfV1(phase:string):LatencyGroupV1|null{
 }
 
 /** 📖️ Reads every profile document (`SEMIO_REPO_PROFILE=json` prints one JSON line per process) out of a process's error output; other lines are ignored. */
-export function latencyParseProfileV1(text:string):readonly LatencyProfileDocumentV1[]{
- const found:LatencyProfileDocumentV1[]=[];
- for(const line of text.split("\n")){
-  const trimmed=line.trim();if(!trimmed.startsWith("{")||!trimmed.endsWith("}"))continue;
-  try{const value=JSON.parse(trimmed) as {version?:unknown;rows?:unknown};if(value.version===1&&Array.isArray(value.rows))found.push(value as unknown as LatencyProfileDocumentV1);}catch{}
- }
- return found;
-}
+export function latencyParseProfileV1(text:string):readonly LatencyProfileDocumentV1[]{ return profileProcessLinesV1(text); }
 
-/** ⏱️ Reduces the profile documents of one command to time per phase group (the self time of every row, so nested phases are never counted twice), the time no phase covers (outer wall minus the groups, never below zero) and the round trips counted from the markers; a kind nobody counts yet is `null`, not zero. */
+/** ⏱️ Reduces the owned action's wall timeline to phase groups and deduplicated round trips. */
 export function latencyObserveV1(documents:readonly LatencyProfileDocumentV1[],wallMs:number):LatencyObservationV1{
  const phases=Object.fromEntries(groupIds.map(id=>[id,0])) as Record<LatencyGroupV1,number>,counts=Object.fromEntries(tripIds.map(id=>[id,0])) as Record<LatencyTripV1,number>;
- for(const document of documents)for(const row of document.rows){
-  const group=latencyGroupOfV1(row.phase);
-  if(group!==null)phases[group]+=Number(row.self)||0;
-  for(const id of tripIds){const marker=LATENCY_TRIPS_V1[id].marker;if(marker.endsWith(".")?row.phase.startsWith(marker):row.phase===marker)counts[id]++;}
+ const timeline=projectPhaseTimeV1(documents,wallMs,phase=>phase.startsWith(LATENCY_POLICY_V1.tripPrefix));
+ for(const [phase,duration] of timeline.phases){
+  const group=latencyGroupOfV1(phase);
+  if(group!==null)phases[group]+=duration;
  }
- const covered=groupIds.filter(id=>id!=="uncovered").reduce((sum,id)=>sum+phases[id],0);
- phases.uncovered=Math.max(0,wallMs-covered);
+ for(const phase of timeline.events)for(const id of tripIds){
+  const marker=LATENCY_TRIPS_V1[id].marker;
+  if(marker.endsWith(".")?phase.startsWith(marker):phase===marker)counts[id]++;
+ }
+ phases.uncovered=timeline.uncovered;
  for(const id of groupIds)phases[id]=round(phases[id]);
  const trips=Object.fromEntries(tripIds.map(id=>[id,LATENCY_TRIPS_V1[id].measured?counts[id]:null])) as Record<LatencyTripV1,number|null>;
- return Object.freeze({wallMs:round(wallMs),processes:documents.length,phases:Object.freeze(phases),trips:Object.freeze(trips)});
+ return Object.freeze({wallMs:round(wallMs),processes:timeline.processes,phases:Object.freeze(phases),trips:Object.freeze(trips)});
 }
 
 /** 📈️ The median of the numbers, null when there are none. */
@@ -81,7 +77,7 @@ const worst=(rows:readonly LatencyRowV1[]):LatencyStatusV1=>rows.some(row=>row.s
 
 /** ⚖️ Judges one observation against the budget of a command on a machine with the given speed factor: a time limit is lengthened by the factor and takes the tolerance on top, a count limit is exact; `ok` up to the limit, `warn` up to the breach ratio times the limit, `breach` beyond, `unmeasured` for a round trip kind nobody counts yet. */
 export function latencyJudgeV1(observation:LatencyObservationV1,command:LatencyCommandV1,factor:number):LatencyVerdictV1{
- const scale=Math.max(1,factor),tolerance=LATENCY_POLICY_V1.toleranceMilliseconds,ratio=LATENCY_POLICY_V1.breachRatio;
+ const scale=Math.max(1,factor),tolerance=command.toleranceMs??LATENCY_POLICY_V1.toleranceMilliseconds,ratio=LATENCY_POLICY_V1.breachRatio;
  const time=(metric:string,value:number,budget:number):LatencyRowV1=>{
   const limit=Math.ceil(budget*scale),status:LatencyStatusV1=value<=limit+tolerance?"ok":value<=limit*ratio+tolerance?"warn":"breach";
   return Object.freeze({metric,value,budget:limit,ratio:limit===0?null:Math.round(value/limit*100)/100,status});
@@ -115,11 +111,12 @@ export function latencyArgumentsV1(command:LatencyCommandV1,targets:LatencyBudge
 
 /** ⚖️ Judges the runs of one command: the median observation of the runs that exited 0 against the budget; no such run leaves no verdict. */
 export function latencyResultV1(command:LatencyCommandV1,samples:readonly LatencySampleV1[],factor:number,state:Readonly<{status?:"ran"|"skipped"|"failed";reason?:string}>={}):LatencyResultV1{
- const good=samples.filter(sample=>sample.exit===0),status=state.status??(good.length?"ran":"failed");
- return Object.freeze({command:command.id,status,...(state.reason===undefined?{}:{reason:state.reason}),samples,verdict:good.length?latencyJudgeV1(latencyMedianObservationV1(good.map(sample=>sample.observation)),command,factor):null});
+ const complete=state.reason===undefined&&samples.length>0&&samples.every(sample=>sample.exit===(command.expectedExit??0));
+ const status=state.status??(complete?"ran":"failed");
+ return Object.freeze({command:command.id,status,...(state.reason===undefined?{}:{reason:state.reason}),samples,verdict:complete&&status==="ran"?latencyJudgeV1(latencyMedianObservationV1(samples.map(sample=>sample.observation)),command,factor):null});
 }
 
-const labels={command:{en:"Command",de:"Befehl"},metric:{en:"Metric",de:"Messgröße"},value:{en:"Median",de:"Median"},budget:{en:"Budget",de:"Budget"},ratio:{en:"Ratio",de:"Verhältnis"},status:{en:"Status",de:"Status"},unmeasured:{en:"unmeasured",de:"nicht gemessen"},ok:{en:"ok",de:"ok"},warn:{en:"WARN over budget",de:"WARNUNG über Budget"},breach:{en:"BREACH over twice the budget",de:"VERLETZT über dem Doppelten des Budgets"},wall:{en:"wall ms",de:"Laufzeit ms"},phase:{en:"phase ms",de:"Phase ms"},trips:{en:"round trips",de:"Rundreisen"},failed:{en:"failed",de:"fehlgeschlagen"},skipped:{en:"skipped",de:"übersprungen"},speed:{en:"Speed factor",de:"Geschwindigkeitsfaktor"}} as const;
+const labels=definition.definitions.Labels.const;
 
 /** 📋️ Renders a report as one markdown table per command in the language asked: the median of every metric, its (scaled) budget, the ratio and the status; a command that did not run says why. */
 export function latencyRenderV1(report:LatencyReportV1,language:"en"|"de",set:LatencyBudgetsV1=latencyBudgetsV1):string{

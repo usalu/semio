@@ -6,6 +6,10 @@
 
 #[path = "📥️natural/🦀️.rs"]
 mod natural;
+#[path = "📤️natural-output.rs"]
+mod natural_output;
+#[path = "📤️natural-request.rs"]
+mod natural_request;
 
 use crate::editor::txt::modes::edit;
 use crate::editor::txt::modes::edit::windows::main;

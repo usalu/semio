@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import captureLimits from "../🧫️fixtures/capture-limits.json" with {type:"json"};
+import probeLines from "../🧫️fixtures/probe-lines.json" with {type:"json"};
 import registryDocument from "../../🔣️.json" with { type: "json" };
 import capacityCases from "../🧫️fixtures/🎟️capacity.json" with { type: "json" };
 import toolSchema from "../../🧬️schema/🔣️.json" with { type: "json" };
@@ -20,17 +22,70 @@ const failure = (promise: Promise<unknown>): Promise<ToolErrorV1> => promise.the
 const program = (source: string) => ["-e", source];
 
 test("command capacity distinguishes format and inspection while retaining admission",async()=>{
- const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile({$schema:toolSchema.$schema,definitions:toolSchema.definitions,$ref:"#/definitions/CapacityCommandCase"});
- try{for(const row of capacityCases.cases){expect(validate(row)).toBe(true);const input:any=structuredClone(registryDocument),go=input.tools.find((tool:any)=>tool.id==="go")!;go.commands=row.command==="gofmt"?["gofmt","go"]:["go","gofmt"];go.locate=[{kind:"script",path:"🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🧫️fixtures/🎟️capacity-probe.mjs",via:"bun"}];const selected=readToolRegistryV1(input);let admissions=0;const admission:ToolAdmissionV1=async(ask,body)=>{admissions++;expect(ask.operation).toBe(row.operation);expect<unknown>(ask.kind).toBe(row.kind);return body({environment:{},jobs:1});};const result=await runToolV1("go",row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:false,admission});expect(result.status).toBe(0);expect(JSON.parse(result.stdout)).toEqual(row.arguments);expect(admissions).toBe(1);const oracle=db.query("SELECT CASE WHEN ?1='gofmt' OR ?2='fmt' THEN 'tool-format' WHEN ?1='go' AND ?2 IN('version','env') THEN 'tool-query' ELSE 'command' END operation").get(row.command,row.arguments[0]??"")as{operation:string};expect(oracle.operation).toBe(row.operation);}}
- finally{db.close();}
+ const db=new Database(":memory:");
+ const validate=new Ajv({strict:true}).compile({$schema:toolSchema.$schema,definitions:toolSchema.definitions,$ref:"#/definitions/CapacityCommandCase"});
+ try{
+  for(const row of capacityCases.cases){
+   expect(validate(row)).toBe(true);
+   const input:any=structuredClone(registryDocument);
+   const owner=input.tools.find((tool:any)=>tool.commands.includes(row.command))!;
+   owner.commands=[row.command,...owner.commands.filter((command:string)=>command!==row.command)];
+   owner.locate=[{kind:"script",path:"🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🧫️fixtures/🎟️capacity-probe.mjs",via:"bun"}];
+   const selected=readToolRegistryV1(input);
+   const oracle=db.query(`select case
+      when ?1 in ('gofmt','rustfmt') or (?1='go' and ?2='fmt') then 'tool-format'
+      when (?1='go' and ?2 in ('version','env')) or (?1='rustc' and ?2='-vV') then 'tool-query'
+      when ?1 in ('cargo','rustc') then 'cargo'
+      else 'command' end operation`).get(row.command,row.arguments[0]??"")as{operation:string};
+   expect(oracle.operation).toBe(row.operation);
+   let admissions=0;
+   const admission:ToolAdmissionV1=async(ask,body)=>{
+    admissions++;
+    expect(ask.operation).toBe(row.operation);
+    expect<unknown>(ask.kind).toBe(row.kind);
+    return body({environment:{},jobs:1});
+   };
+   const result=await runToolV1(owner.id,row.arguments,{registry:selected,command:row.command,trusted:true,root:process.cwd(),env:environment,capture:true,heavy:false,admission});
+   expect(result.status).toBe(0);
+   expect(JSON.parse(result.stdout)).toEqual(row.arguments);
+   expect(admissions).toBe(1);
+  }
+ }finally{db.close();}
 });
 
 describe("runToolV1", () => {
+  test("compares complete and first-line compiler probes independently",async()=>{
+    const raw=structuredClone(document),tool=raw.tools.find((entry:{id:string})=>entry.id==="light");
+    tool.probe.arguments=program("process.stdout.write("+JSON.stringify(probeLines.output)+")");
+    const scoped=readToolRegistryV1(raw),oracle=new Database(":memory:");
+    try{
+      for(const row of probeLines.cases){
+        const independent=oracle.query("select (case when ?1 then rtrim(substr(?2,1,instr(?2,char(10))-1),char(13)) else rtrim(?2,char(13)||char(10)) end)=?3 as matches").get(row.first?1:0,probeLines.output,row.expected)as{matches:number};
+        expect(independent.matches===1).toBe(row.accepted);
+        const result=runToolV1("light",program("process.stdout.write('accepted')"),{...options,registry:scoped,capture:true,expectedProbe:row.expected,firstProbeLine:row.first});
+        if(row.accepted)expect(await result).toMatchObject({status:0,stdout:"accepted"});
+        else await expect(result).rejects.toMatchObject({code:"failed"});
+      }
+    }finally{oracle.close();}
+  });
   test("captures output under the sanitized environment of the registry", async () => {
     const result = await runToolV1("heavy", program("console.log(process.env.FIXED, process.env.SEMIO_TOOL_RUN, process.env.LEAK_ME)"), { ...options, capture: true, admission: false });
     expect(result.stdout.trim()).toBe("yes heavy undefined");
     expect(result.status).toBe(0);
     expect(result.resolution.source).toBe("environment");
+  });
+  test("captured streams each enforce a complete byte boundary", async () => {
+    const oracle = new Database(":memory:");
+    try {
+      for (const row of captureLimits) {
+        const bytes = oracle.query("SELECT max(length(cast(?1 as blob)),length(cast(?2 as blob))) AS size").get(row.stdout,row.stderr) as {size:number};
+        expect(bytes.size <= row.limit).toBe(row.accepted);
+        const args = program(`process.stdout.write(${JSON.stringify(row.stdout)});process.stderr.write(${JSON.stringify(row.stderr)})`);
+        const result = runToolV1("light", args, {...options, capture:true, check:false, maxBuffer:row.limit});
+        if (row.accepted) expect(await result).toMatchObject({status:0, stdout:row.stdout, stderr:row.stderr});
+        else await expect(result).rejects.toMatchObject({code:"output-limit"});
+      }
+    } finally {oracle.close();}
   });
   test("throws on a failure by default and reports it with check false", async () => {
     await expect(runToolV1("light", program("process.exit(3)"), { ...options, capture: true })).rejects.toMatchObject({ code: "failed", status: 3 });

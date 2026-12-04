@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/repo/build/land/baseline/schema.json",
   "title": "Land Live Baseline",
-  "description": "📒️ The verdict of a test file on the live tree without the stage, keyed by the digest of everything the file can depend on (the verdict-reuse key of the file on the live checkout), and the ledger of the files that are red on the live tree: the tests gate of `repo land` refuses a stage only for the reds the stage causes and for the tests it touches, and reports a red that fails the same way on the live tree as a warning; the same for the type errors of the files a stage does not touch, keyed by file, code and normalized message.",
+  "description": "📒️ The verdict of a test file on the live tree without the stage, keyed by the digest of everything the file can depend on (the verdict-reuse key of the file on the live checkout), and the ledger of the files that are red on the live tree: the tests gate of `repo land` refuses a stage only for the reds the stage causes (a failing test that does not fail on the live tree), and reports a red that fails the same way on the live tree as a warning, whichever files the stage touches; the same for the type errors, keyed by file, code and normalized message.",
   "definitions": {
     "Language": {"type": "string", "enum": ["en", "de"]},
     "Digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -19,6 +19,7 @@
         "fillChunk": 24,
         "typecheckVerdictsFile": "live-typecheck.json",
         "typecheckMaximumAgeMs": 21600000,
+        "typecheckUncachedMaximumFiles": 16,
         "maximumDiagnostics": 200,
         "maximumMessageCharacters": 2000
       }
@@ -112,11 +113,10 @@
     },
     "Case": {
       "type": "object",
-      "required": ["name", "touched", "names", "live", "verdict", "stage", "preexisting"],
+      "required": ["name", "names", "live", "verdict", "stage", "preexisting"],
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "touched": {"type": "boolean"},
         "names": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "live": {
           "type": "object",
@@ -124,22 +124,31 @@
           "additionalProperties": false,
           "properties": {"status": {"type": "string", "enum": ["passed", "failed", "unknown"]}, "names": {"$ref": "#/definitions/Names"}}
         },
-        "verdict": {"type": "string", "enum": ["stage-caused", "touched", "unknown", "live-red"]},
+        "verdict": {"type": "string", "enum": ["stage-caused", "unknown", "live-red"]},
         "stage": {"$ref": "#/definitions/Names"},
         "preexisting": {"$ref": "#/definitions/Names"}
       }
     },
     "TypecheckCase": {
       "type": "object",
-      "required": ["name", "touched", "affected", "rows", "live", "verdicts"],
+      "required": ["name", "rows", "live", "verdicts"],
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "touched": {"type": "array", "items": {"type": "string", "minLength": 1}},
-        "affected": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^TS[0-9]+$"}, "message": {"type": "string", "minLength": 1}}}},
         "live": {"type": "object", "additionalProperties": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Diagnostics"}]}},
-        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["touched", "declarations", "unknown", "new", "live-red"]}}
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "new", "live-red"]}}
+      }
+    },
+    "MeasureCase": {
+      "type": "object",
+      "required": ["name", "limit", "files", "measured"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "limit": {"type": "integer", "minimum": 0},
+        "files": {"type": "array", "items": {"type": "object", "required": ["file", "cached", "keyed", "exists"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "cached": {"type": "boolean"}, "keyed": {"type": "boolean"}, "exists": {"type": "boolean"}}}},
+        "measured": {"type": "array", "items": {"type": "string", "minLength": 1}}
       }
     },
     "NormalizeCase": {
@@ -151,17 +160,6 @@
         "message": {"type": "string"},
         "roots": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "expected": {"type": "string"}
-      }
-    },
-    "DeclarationCase": {
-      "type": "object",
-      "required": ["name", "before", "after", "changed"],
-      "additionalProperties": false,
-      "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "before": {"type": ["string", "null"]},
-        "after": {"type": ["string", "null"]},
-        "changed": {"type": "boolean"}
       }
     },
     "Summary": {
@@ -195,7 +193,7 @@
         "live-red.crashed": {"en": "{file}: fails on the live tree too without a named test, not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: scheitert auch auf dem Live-Baum ohne benannten Test, nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "flaky": {"en": "{file}: crashed once without a named test, passed on a second run here and passes on the live tree; counted as green (a load or capacity fault, not the stage)", "de": "{file}: ist einmal ohne benannten Test abgestürzt, lief beim zweiten Durchlauf hier durch und läuft auf dem Live-Baum durch; gilt als grün (ein Last- oder Kapazitätsfehler, nicht die Stage)"},
         "refused.stage": {"en": " [green on the live tree: caused by this stage]", "de": " [auf dem Live-Baum grün: von dieser Stage verursacht]"},
-        "refused.touched": {"en": " [this stage touches the test or its folder, so a red there is never excused]", "de": " [diese Stage berührt den Test oder seinen Ordner, ein Rot dort wird nie entschuldigt]"},
+        "unknown.new-file": {"en": "the test file is not on the live tree, so its tests have no live verdict", "de": "die Testdatei liegt nicht auf dem Live-Baum, daher haben ihre Tests kein Live-Urteil"},
         "refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the red counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt das Rot als von dieser Stage verursacht]"},
         "unknown.not-verified": {"en": "not verified on this machine: {detail}", "de": "auf dieser Maschine nicht verifiziert: {detail}"},
         "unknown.expired": {"en": "stopped while waiting for a capacity grant", "de": "beim Warten auf eine Kapazitätszusage abgebrochen"},
@@ -211,8 +209,6 @@
         "fill.plan": {"en": "baseline (dry run): {total} test file(s), {cached} with a current verdict, {missing} would run on the live tree", "de": "Basislinie (Probelauf): {total} Testdatei(en), {cached} mit aktuellem Urteil, {missing} würden auf dem Live-Baum laufen"},
         "typecheck.live-red": {"en": "{file}: {count} type error(s) on the live tree too ({codes}), not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: {count} Typfehler auch auf dem Live-Baum ({codes}), nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "typecheck.refused.new": {"en": " [not on the live tree: caused by this stage]", "de": " [nicht auf dem Live-Baum: von dieser Stage verursacht]"},
-        "typecheck.refused.touched": {"en": " [this stage touches the file, so an error there is never excused]", "de": " [diese Stage berührt die Datei, ein Fehler dort wird nie entschuldigt]"},
-        "typecheck.refused.declarations": {"en": " [the file imports a file whose declarations this stage changes, so an error there is never excused]", "de": " [die Datei importiert eine Datei, deren Deklarationen diese Stage ändert, ein Fehler dort wird nie entschuldigt]"},
         "typecheck.refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the error counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt der Fehler als von dieser Stage verursacht]"},
         "typecheck.unreadable": {"en": "typecheck: the result is incomplete or has declaration drift, so no error is excused by the live tree", "de": "typecheck: das Ergebnis ist unvollständig oder hat Deklarationsabweichungen, daher entschuldigt der Live-Baum keinen Fehler"},
         "typecheck.progress": {"en": "baseline: type-checking {count} file(s) on the live tree without the stage ({cached} verdict(s) known)", "de": "Basislinie: {count} Datei(en) werden ohne die Stage auf dem Live-Baum typgeprüft ({cached} Urteil(e) bekannt)"},

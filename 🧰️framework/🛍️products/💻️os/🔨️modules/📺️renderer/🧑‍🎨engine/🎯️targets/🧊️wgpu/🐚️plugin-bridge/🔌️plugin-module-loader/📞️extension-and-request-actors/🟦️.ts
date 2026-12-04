@@ -1,3 +1,4 @@
+import { createWgpuRequestTimers, registerWgpuActorTimers } from "../../⏱️timers/🟦️.ts";
 /** 📞️ The extension completion capture, the request actor and the extension invoke and dispatch paths.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
@@ -6,10 +7,11 @@ import { decodeFaultFromWire } from "@semio-tech/framework/app-channel";
 import { decodePackValue, encodeFaultPack } from "@semio-tech/framework/packs";
 import { WGPU_TYPED_OPERATION_SETTLE_LIMIT, type WgpuPluginExtensionCompletion, type WgpuPluginHandle, type WgpuPluginInvokeContext, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
 import { admitSpawnedJob, loadedWgpuHandles, pendingTurnEffects, shellFrameAnswersACaller, wgpuHostEffect } from "../../🎛️contributions-and-effects/🟦️.ts";
-import { actorTurnChains, extensionRequestActivationReason, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
+import { actorTurnChains, extensionRequestActivationReason, getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { yieldWgpuUi } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { wgpuDocumentEffectHandoffs } from "../../📥️operation-document-load/🟦️.ts";
-import { driveInboundRequest } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts";
+import { createRetiredRequests, retiredResponsesOnly } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts";
+import { driveInboundRequest, INBOUND_REQUEST_TURN_BUDGET } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts";
 import { shellFrameBytes, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
 import { type ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client/wire";
 import type { acquirePluginDescriptor, createInstanceBookkeeping } from "../🪪️descriptor-and-instance-state/🟦️.ts";
@@ -106,12 +108,30 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
    * retired with it — an extension program declares no app, so it never gets a `createApp` instance
    * and `Event::Request` needs none. The actor activates `on-extension-request:<capability>` with the
    * capability whose request pulled it up — the declared extension point, not the host's `manual`. */
+  let requestOwner: { actorId: string; activation: ReturnType<ReturnType<typeof getShardClient>["captureActorActivation"]>; timers: ReturnType<typeof createWgpuRequestTimers>; retired: ReturnType<typeof createRetiredRequests>; release: () => void } | undefined;
+  let requestFailure: unknown;
   const ensureRequestActor = (capability: string): Promise<string> => {
     if (state.disposing) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
     state.requestActor ??= (async () => {
       const actorId = `${pluginId}#request`;
       await registry.activate(pluginId, actorId, extensionRequestActivationReason(capability));
-      return actorId;
+      try {
+        const activation = getShardClient().captureActorActivation(actorId);
+        const retired = createRetiredRequests();
+        const live = () => { if (state.disposing || state.requestActor === null) return false; try { activation.assertActive(); return true; } catch { return false; } };
+        const timers = createWgpuRequestTimers(live, work => serializeWgpuActorCall(actorId, work), async id => {
+          for (let turn = 0; turn < INBOUND_REQUEST_TURN_BUDGET; turn += 1) {
+            activation.assertActive();
+            const result = await submitTurn(actorId, turn === 0 ? [{ kind: "timer", payload: { id } }] : [], undefined, activation);
+            if (!retiredResponsesOnly(result.effects.filter(effect => effect.tag !== "set-timer"), retired) || result.uiPatches.length || result.presence.length || result.lifecycleReceipt || result.uiPatchReceipt || (result.commandIngress && result.commandIngress.tag !== "idle") || (result.coldPairIngress && result.coldPairIngress.kind !== "idle")) throw new Error("wgpu-extension.idle-timer-unrouted-effect");
+            if (wireTurnStatusTag(result.status) !== "more-work") return;
+          }
+          throw new Error("wgpu-extension.idle-timer-turn-limit");
+        }, error => { if (requestFailure === undefined) { requestFailure = error; console.error(`wgpu-extension timer failed for ${pluginId}`, error); } });
+        const release = registerWgpuActorTimers(actorId, timers.owner);
+        requestOwner = { actorId, activation, timers, retired, release };
+        return actorId;
+      } catch (error) { registry.cancel(actorId); throw error; }
     })().catch((error: unknown) => {
       state.requestActor = null;
       throw error;
@@ -124,6 +144,7 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
     if (!pending) return;
     const actorId = await pending.catch(() => null);
     if (!actorId) return;
+    if (requestOwner?.actorId === actorId) { requestOwner.release(); requestOwner = undefined; }
     registry.cancel(actorId);
     actorTurnChains.delete(actorId);
   };
@@ -135,17 +156,26 @@ export function createRequestActor({ state, pluginId, registry, captureExtension
     const payload = typeof request === "string" ? new TextEncoder().encode(request) : request;
     if (payload.byteLength > GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES) throw refuse("extension.request-too-large", `${capability} request of ${payload.byteLength} B for ${pluginId} exceeds the ${GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES}-byte contiguous guest-request ceiling`);
     const actorId = await ensureRequestActor(capability);
+    if (requestFailure !== undefined) throw requestFailure;
+    const owner = requestOwner;
+    if (!owner || owner.actorId !== actorId) throw Error("wgpu-extension.request-owner-missing");
+    const { activation } = owner;
     state.inboundRequestSeq += 1n;
     const req = state.inboundRequestSeq;
-    const answer = await driveInboundRequest({
+    const answer = await owner.timers.run(async timerPorts => {
+      let submitted = false;
+      try { return await driveInboundRequest({
+      ...timerPorts,
       req,
       capability,
       payload,
       originInstanceId: context?.originInstanceId ?? 0,
       signal: context?.signal,
       onProgress: context?.onProgress,
-      submit: (events) => submitTurn(actorId, events as readonly ShardEventEnvelope[]),
+      submit: async (events) => { activation.assertActive(); const result = await submitTurn(actorId, events as readonly ShardEventEnvelope[], undefined, activation); if (events.some(event => event.kind === "request")) submitted = true; return result; },
+      }); } finally { if (submitted) owner.retired.retire(req); }
     });
+    activation.assertActive();
     if (answer.status === "cancelled") throw refuse("extension.request-cancelled", `extension request ${req} to ${pluginId} was cancelled after ${answer.turns} turn(s)`);
     if (answer.status === "unanswered") throw refuse("extension.request-unanswered", `extension ${pluginId} did not answer ${capability} after ${answer.turns} turns`);
     if ("fault" in answer.result) {

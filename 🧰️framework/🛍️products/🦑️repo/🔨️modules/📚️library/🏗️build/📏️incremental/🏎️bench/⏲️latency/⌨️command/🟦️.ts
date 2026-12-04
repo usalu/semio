@@ -6,7 +6,7 @@ import {localMachineSpeedFactorV1} from "../../../../🐢️speed/🟨️.mjs";
 import {LATENCY_POLICY_V1,latencyBudgetIssuesV1,latencyBudgetsV1,latencyExceededV1,latencyRenderV1,type LatencyBudgetsV1,type LatencyReportV1} from "../🟦️.ts";
 import {runLatencyV1,latencySpawnV1,type LatencyPortsV1} from "../🏃️runner/🟦️.ts";
 
-const policy=LATENCY_POLICY_V1,both=(english:string,german:string)=>`${english}\n${german}`,script="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts";
+const policy=LATENCY_POLICY_V1,both=(english:string,german:string)=>`${english}\n${german}`;
 
 /** 🍘️ The closed arguments of `repo bench latency`. */
 export type LatencyArgumentsV1=Readonly<{commands:readonly string[]|"all";runs:number;root:string|undefined;file:string|undefined;json:boolean;strict:boolean;language:"en"|"de"|undefined}>;
@@ -38,7 +38,7 @@ export type LatencyCommandPortsV1=Readonly<{write(line:string):void;writeText(pa
 export async function runLatencyCommandV1(args:readonly string[],ports:LatencyCommandPortsV1,set:LatencyBudgetsV1=latencyBudgetsV1):Promise<LatencyReportV1>{
  const parsed=latencyArgumentsV1(args),issues=latencyBudgetIssuesV1(set);
  if(issues.length)throw Error(both(`Closed latency budget table required: ${issues.join("; ")}`,`Geschlossene Latenzbudgettabelle erforderlich: ${issues.join("; ")}`));
- const language=incrementalLanguageV1(parsed.language,ports.environment),report=await runLatencyV1({root:parsed.root===undefined?ports.root:resolve(parsed.root),executable:ports.executable,script,commands:parsed.commands,runs:parsed.runs,environment:ports.environment},ports.runs,set);
+ const language=incrementalLanguageV1(parsed.language,ports.environment),report=await runLatencyV1({root:parsed.root===undefined?ports.root:resolve(parsed.root),executable:ports.executable,commands:parsed.commands,runs:parsed.runs,environment:ports.environment},ports.runs,set);
  if(parsed.file)await ports.writeText(parsed.file,JSON.stringify(report,null,2)+"\n");
  ports.write(parsed.json?JSON.stringify(report,null,2):latencyRenderV1(report,language,set));
  const exceeded=latencyExceededV1(report);
@@ -56,7 +56,7 @@ export async function latencyCommandPortsV1(root:string,invocation:import("../..
   writeText:async(path:string,text:string)=>{const target=resolve(path);await mkdir(dirname(target),{recursive:true});await writeFile(target,text);},
   environment:process.env,
   root,
-  executable:process.execPath,
+  executable:process.env.SEMIO_REPO_BINARY??"repo",
   runs:Object.freeze({
    spawn:latencySpawnV1,
    progress:(stage:string)=>routing.advanceScriptInvocation(invocation,"bench:latency:"+stage,"running"),

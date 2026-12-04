@@ -77,10 +77,10 @@ test("waiting for a worker that has room asks the scheduler at the unit's peak, 
   clock = 0; slots = 0; seen.length = 0;
   expect(await awaitFleetFitV1(environment(), { ...base, fleet: { fetch: fleetOf(() => ({ slots, candidates: 1 }), seen) }, waitMilliseconds: 30000 }), "room frees after 6 s").toBe(true);
   expect(seen.length).toBe(4);
-  clock = 0; slots = -1; seen.length = 0;
-  expect(await awaitFleetFitV1(environment(), { ...base, sleep: async (milliseconds: number) => { clock += milliseconds; }, fleet: { fetch: fleetOf(() => ({ slots: 0, candidates: 0 }), seen) }, waitMilliseconds: 6000 }), "never room: gives up after the wait").toBe(false);
-  expect(seen.length).toBe(4);
+  clock = 0; slots = -1; seen.length = 0; let unavailable = 0;
+  expect(await awaitFleetFitV1(environment(), { ...base, onUnavailable: () => { unavailable++; }, sleep: async (milliseconds: number) => { clock += milliseconds; }, fleet: { fetch: fleetOf(() => ({ slots: 0, candidates: 0 }), seen) }, waitMilliseconds: 6000 }), "never room: gives up after the wait").toBe(false);
+  expect(seen.length).toBe(4); expect(unavailable).toBe(0);
   expect(await awaitFleetFitV1({ SEMIO_OFFLOAD: "never" }, { ...base, waitMilliseconds: 30000 }), "offloading off").toBe(false);
-  const quiet = await awaitFleetFitV1({ SEMIO_WORKSPACE_ROOT: fresh() }, { ...base, waitMilliseconds: 30000 });
-  expect(quiet, "no scheduler published: no wait").toBe(false);
+  const quiet = await awaitFleetFitV1({ SEMIO_WORKSPACE_ROOT: fresh() }, { ...base, onUnavailable: () => { unavailable++; }, waitMilliseconds: 30000 });
+  expect(quiet, "no scheduler published: no wait").toBe(false); expect(unavailable).toBe(1);
 });

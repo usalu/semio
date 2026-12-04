@@ -1,0 +1,11 @@
+# Typecheck Owner Generation Trace
+
+The live `process-ts-after-actor-d1204/tool.log` reported six stale generated owners. The assets owner was verified without a run, and the next owner initiated a nested `repo run`, which captured 178,286 entries and planned one target. The outer execution had waited over 2,000 seconds for capacity; the nested graph slice was still reading owners when inspected. No typecheck failure or repeated owner execution was observed.
+
+`produceTypecheckInputsV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/⌨️command/🟦️.ts` intentionally iterates targets sequentially, verifies the assets owner specially, and launches `repo run <target>` for other owners after removing `SEMIO_SOURCE_SNAPSHOT` variables. Consequently each owner run may capture a fresh snapshot and replan. This explains the observed overhead; the available evidence does not establish a functional defect or duplicate execution. No build was started and no source was changed.
+
+## Multi-root batching assessment
+
+`selectBuildTasksV1` accepts `repo run project:target[:configuration]` for one exact task. Its `run-many --projects=... --targets=...` selector selects every matching target in every selected project (a Cartesian selection), not an ordered list of exact project/target pairs. The owners here include distinct target names (`typegen` and `generate`), so using a union of projects and target names may select extra tasks. `run-many` dispatches a graph rather than preserving the caller’s owner order; `--parallel=1 --bail` limits concurrency and stops on failure but does not restore ordered exact-pair semantics. It also provides no per-owner settlement callback to this caller.
+
+Per-owner settlement is functional behavior: `runTypecheckV1` writes the owner receipt as each succeeds, and the tests explicitly require successful settlements to survive a later failed or cancelled producer. A single batch exit would lose that information and could repeat completed work. Safe batching therefore needs an exact ordered multi-root graph interface, task completion events, and defined fail-fast/partial-receipt semantics, together with validation of live-tree generation versus graph snapshot consistency. The existing public `run-many` is not a behavior-preserving replacement; no production change was made.

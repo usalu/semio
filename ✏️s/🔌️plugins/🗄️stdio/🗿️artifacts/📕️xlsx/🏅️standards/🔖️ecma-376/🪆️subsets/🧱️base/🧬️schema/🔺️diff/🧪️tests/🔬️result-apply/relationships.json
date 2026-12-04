@@ -1,0 +1,76 @@
+{
+  "owner": "xl/sharedStrings.xml",
+  "unaffectedOwner": "",
+  "base": [
+    {
+      "id": "rFirst",
+      "type": "https://example.invalid/relationships/fixture",
+      "target": "https://example.invalid/first",
+      "external": true
+    },
+    {
+      "id": "rSecond",
+      "type": "https://example.invalid/relationships/fixture",
+      "target": "https://example.invalid/second",
+      "external": true
+    }
+  ],
+  "cases": [
+    {
+      "kind": "insert",
+      "id": "rNew",
+      "index": 1,
+      "target": "https://example.invalid/新?a=1&b=2",
+      "expected": [
+        "rFirst",
+        "rNew",
+        "rSecond"
+      ],
+      "type": "https://example.invalid/relationships/新增",
+      "external": true
+    },
+    {
+      "kind": "modify",
+      "id": "rSecond",
+      "target": "https://example.invalid/modifié?a=1&b=2",
+      "expected": [
+        "rFirst",
+        "rSecond"
+      ]
+    },
+    {
+      "kind": "remove",
+      "id": "rFirst",
+      "index": 0,
+      "expected": [
+        "rSecond"
+      ]
+    },
+    {
+      "kind": "move",
+      "id": "rSecond",
+      "from": 1,
+      "to": 0,
+      "expected": [
+        "rSecond",
+        "rFirst"
+      ]
+    },
+    {
+      "kind": "remove",
+      "id": "rMissing",
+      "index": 0,
+      "error": "mutation.apply.missing-target"
+    }
+  ],
+  "ownerLifecycle": {
+    "owner": "xl/sharedStrings.xml",
+    "row": {
+      "id": "rFirst",
+      "type": "https://example.invalid/relationships/fixture",
+      "target": "https://example.invalid/first",
+      "external": true
+    },
+    "expectedOwnerCountChange": 1
+  }
+}

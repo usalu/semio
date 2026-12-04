@@ -1,4 +1,7 @@
-import {afterAll,expect,test} from "bun:test";
+import {afterAll,expect,spyOn,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import * as diskAdmission from "../💽️disk/🟦️.ts";
+import * as fleetAdmission from "../../🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import {EventEmitter} from "node:events";
 import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -9,7 +12,7 @@ import buildPolicy from "../../🔣️policy.json" with {type:"json"};
 import catalog from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {leasePriorityClassV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1,buildCapacityAskV1,buildCapacityDeferredV1,createCapacityControlV1,grantedBuildArgumentsV1,withBuildCapacityV1} from "../🟦️.ts";
-import {newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {hostCapacityNotAdmittedV1,newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {runCapacityCommandV1} from "../⌨️command/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {retryAfterHostWardenCancelV1,requireNoHostWardenCancelBelowV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
@@ -40,6 +43,37 @@ test("A grant rewrites the parallelism option and never touches what follows the
  for(const item of fixture.rewrites)expect(grantedBuildArgumentsV1(item.args,item.operation,item.jobs),item.args.join(" ")).toEqual(item.expect);
 });
 
+test("deferred disk relief runs after the owned grant ends on success and failure",async()=>{
+ const rows=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/deferred-relief.json"),"utf8")) as {id:string;fail:boolean;expected:string}[],db=new Database(":memory:");
+ for(const row of rows){
+  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},events:string[]=[],failure=Error("expected-body-failure");let grantAtRelief=-1;
+  const mocked=spyOn(diskAdmission,"admitBuildDiskV1").mockImplementation(async()=>async()=>{events.push("relief");grantAtRelief=rowsV1(directory).length;});
+  try{
+   let result="done";try{await withBuildCapacityV1(["run","@x/y:build","--parallel=1"],environment,async()=>{events.push("body");if(row.fail)throw failure;return "done";},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})});}catch(error){expect(error).toBe(failure);result="failed";}
+   const oracle=(db.query("select case when ? then 'failed' else 'done' end as value").get(row.fail) as {value:string}).value;expect(result,row.id).toBe(oracle);expect(result,row.id).toBe(row.expected);expect(events,row.id).toEqual(["body","relief"]);expect(grantAtRelief,row.id).toBe(0);
+  }finally{mocked.mockRestore();}
+ }
+ db.close();
+});
+
+test("deferred disk relief follows the fleet orchestration grant",async()=>{
+ const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",SEMIO_OFFLOAD:"distribute"},events:string[]=[];let grantAtRelief=-1;
+ const disk=spyOn(diskAdmission,"admitBuildDiskV1").mockImplementation(async()=>async()=>{events.push("relief");grantAtRelief=rowsV1(directory).length;}),fleet=spyOn(fleetAdmission,"offloadFanOutJobsV1").mockResolvedValue(1);
+ try{const result=await withBuildCapacityV1(["cargo","--","test"],environment,async()=>{await sleep(20);events.push("body");return "done";},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})});expect(result).toBe("done");expect(events).toEqual(["body","relief"]);expect(grantAtRelief).toBe(0);}finally{fleet.mockRestore();disk.mockRestore();}
+});
+
+test("deferred disk relief does not run when capacity acquisition fails",async()=>{
+ const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"};let reliefs=0,bodies=0;
+ const mocked=spyOn(diskAdmission,"admitBuildDiskV1").mockImplementation(async()=>async()=>{reliefs++;});
+ try{await expect(withBuildCapacityV1(["run","@x/y:build","--parallel=1"],environment,async()=>{bodies++;},{directory,policy:fast,strip,sample:async()=>{throw Error("sample-failed");}})).rejects.toThrow("sample-failed");expect(bodies).toBe(0);expect(reliefs).toBe(0);}finally{mocked.mockRestore();}
+});
+
+test("disk admission refusal starts neither capacity body nor deferred relief",async()=>{
+ const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"};let bodies=0;
+ const mocked=spyOn(diskAdmission,"admitBuildDiskV1").mockRejectedValue(Error("disk-refused"));
+ try{await expect(withBuildCapacityV1(["run","@x/y:build","--parallel=1"],environment,async()=>{bodies++;},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})})).rejects.toThrow("disk-refused");expect(bodies).toBe(0);expect(existsSync(join(directory,"grants"))).toBe(false);}finally{mocked.mockRestore();}
+});
+
 test("A heavy invocation runs under a reduced grant with rewritten arguments and inherited environment, then restores the environment",async()=>{
  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",SEMIO_BUILD_PARALLEL:"10"},lines:string[]=[];
  const result=await withBuildCapacityV1(["--tool=bazel","run","@x/y:typecheck","--parallel=10"],environment,async granted=>{
@@ -63,7 +97,7 @@ test("Light commands and fixed-block operations leave the arguments and the para
  const directory=join(fresh(),"gate"),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",SEMIO_BUILD_PARALLEL:"7"};
  await withBuildCapacityV1(["cache","status"],environment,async granted=>{expect(granted).toMatchObject({args:["cache","status"],handle:undefined,limit:undefined});},{directory,policy:fast,strip});
  expect(existsSync(directory)).toBe(false);
- await withBuildCapacityV1(["show","projects"],environment,async granted=>{expect(granted.args).toEqual(["show","projects"]);expect(environment.SEMIO_BUILD_PARALLEL).toBe("7");expect(granted.handle).toMatchObject({jobs:1,reservedMegabytes:3072});},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})});
+ await withBuildCapacityV1(["show","projects","--graph-policy=fresh"],environment,async granted=>{expect(granted.args).toEqual(["show","projects","--graph-policy=fresh"]);expect(environment.SEMIO_BUILD_PARALLEL).toBe("7");expect(granted.handle).toMatchObject({jobs:1,reservedMegabytes:3072});},{directory,policy:fast,strip,sample:async()=>({host:host(),swappedOutMegabytes:0})});
 });
 
 test("Law: `dependencies ensure` asks for no capacity up front (a fresh receipt never queues), only the installer asks, and sync and lock still ask",async()=>{
@@ -303,4 +337,23 @@ test("A build whose process the host warden cancelled for memory releases its gr
  expect(lines.filter(line=>/admitted run with/u.test(line))).toHaveLength(2);
  expect(reports[0]).toContain("queued again for capacity admission");
  expect(readdirSync(join(directory,"grants"))).toHaveLength(0);
+});
+
+test("optional disk recovery leaves the capacity queue when its collector cannot run",async()=>{
+ const schema=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/deferred-recovery-capacity.schema.json"),"utf8"));
+ using db=new Database(":memory:");
+ for(const row of schema.const as readonly {id:string;args:string[];recoveryChild:boolean;deferred:boolean;startsWithCapacity:boolean;outcome:string}[]){
+  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8",...row.recoveryChild?{SEMIO_DISK_RECOVERY_CHILD:"1"}:{},...row.deferred?{SEMIO_DISK_RECOVERY_DEFERRED:"1"}:{}};
+  const oracle=db.query("select case when ?1 and ?2 and not ?3 then 'not-admitted' else 'admitted' end outcome").get(row.recoveryChild,row.deferred,row.startsWithCapacity) as {outcome:string};
+  let bodies=0,samples=0,outcome="admitted";
+  const relief=spyOn(diskAdmission,"admitBuildDiskV1").mockResolvedValue(async()=>{});
+  try{
+   await withBuildCapacityV1(row.args,environment,async()=>{bodies++;},{directory,policy:fast,strip,write:()=>{},sample:async()=>({host:host({availableMegabytes:samples++>0||row.startsWithCapacity?20000:2048}),swappedOutMegabytes:0})});
+  }catch(error){if(!hostCapacityNotAdmittedV1(error))throw error;outcome="not-admitted";}
+  finally{relief.mockRestore();}
+  expect(outcome,row.id).toBe(oracle.outcome);
+  expect(outcome,row.id).toBe(row.outcome);
+  expect(bodies,row.id).toBe(outcome==="admitted"?1:0);
+  expect(readdirSync(join(directory,"queue")),row.id).toEqual([]);
+ }
 });

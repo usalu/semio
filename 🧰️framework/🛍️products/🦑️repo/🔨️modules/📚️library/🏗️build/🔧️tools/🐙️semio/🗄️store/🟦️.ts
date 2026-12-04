@@ -13,8 +13,8 @@ import {SEMIO_POLICY_V1 as policy,semioOutputsDigestV1,type SemioEntryV1,type Se
 const slash=(value:string)=>value.split(sep).join("/"),wait=(milliseconds:number,signal?:AbortSignal)=>new Promise<void>((accept,refuse)=>{const timer=setTimeout(()=>{signal?.removeEventListener("abort",abort);accept();},milliseconds),abort=()=>{clearTimeout(timer);refuse(signal!.reason??Error("Cancelled"));};if(signal?.aborted)abort();else signal?.addEventListener("abort",abort,{once:true});});
 
 /** 🔏️ Hashes a file by streaming it. */
-export function semioFileDigestV1(path:string):Promise<string>{
- return new Promise((accept,refuse)=>{const hash=createHash("sha256"),stream=createReadStream(path);stream.on("data",chunk=>hash.update(chunk));stream.once("error",refuse);stream.once("end",()=>accept(hash.digest("hex")));});
+export function semioFileDigestV1(path:string,signal?:AbortSignal):Promise<string>{
+ return new Promise((accept,refuse)=>{const hash=createHash("sha256"),stream=createReadStream(path,{signal});stream.on("data",chunk=>hash.update(chunk));stream.once("error",refuse);stream.once("end",()=>accept(hash.digest("hex")));});
 }
 
 /** 🧭️ Keeps a workspace-relative path inside the workspace. */
@@ -125,7 +125,7 @@ export class SemioStoreV1{
    const source=join(workspace,path),facts=await lstat(source),mode=facts.mode&0o777;
    if(facts.isSymbolicLink())files.push({path,kind:"symlink",mode,link:await readlink(source)});
    else if(facts.isDirectory()){files.push({path,kind:"directory",mode});for(const child of (await readdir(source)).sort())await visit(path+"/"+child);}
-   else{const sha=await semioFileDigestV1(source);files.push({path,kind:"file",mode,sha256:sha,size:facts.size});if(copy)try{await stat(this.blob(sha));}catch{await this.place(this.blob(sha),temporary=>copyFile(source,temporary,constants.COPYFILE_FICLONE));}}
+   else{const sha=await semioFileDigestV1(source,signal);files.push({path,kind:"file",mode,sha256:sha,size:facts.size});if(copy)try{await stat(this.blob(sha));}catch{await this.place(this.blob(sha),temporary=>copyFile(source,temporary,constants.COPYFILE_FICLONE));}}
   };
   const sorted=[...roots].sort();
   for(const path of sorted.filter(path=>!sorted.some(parent=>parent!==path&&path.startsWith(parent+"/"))))await visit(path);

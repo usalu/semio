@@ -1,20 +1,33 @@
-import pathlib,tomllib,os
-root=pathlib.Path('C:/semio')
-lock=tomllib.loads((root/'✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/Cargo.lock').read_text('utf-8'))
-packages={p['name']:p for p in lock['package'] if 'source' not in p}
-for directory, dirs, files in os.walk(root):
- dirs[:]=[d for d in dirs if not d.startswith('.') and d not in ('node_modules','target')]
- if 'Cargo.toml' not in files: continue
- path=pathlib.Path(directory)/'Cargo.toml'
- if any(part.startswith('.') for part in path.relative_to(root).parts): continue
- try: data=tomllib.loads(path.read_text('utf-8')); package=data.get('package',{}); name=package.get('name')
- except Exception: continue
- if name not in packages: continue
- actual=set()
- for section in ('dependencies','build-dependencies'):
-  for key,val in data.get(section,{}).items(): actual.add(('semio-framework-pack' if key == 'pack' else val.get('package',key)) if isinstance(val,dict) else key)
- locked={d.split(' ')[0] for d in packages[name].get('dependencies',[])}
- missing=actual-locked
- if missing: print(name, sorted(missing), str(path))
+from pathlib import Path
+import tomllib
 
-
+root = Path("✏️s/🔌️plugins/🀄️wfc/🗿️artifacts")
+for name in ("🧱️grid3d", "🖼️bitmap", "🔲️grid2d"):
+    workspace = root / name
+    declaration = tomllib.loads((workspace / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
+    locked = tomllib.loads((workspace / "Cargo.lock").read_text(encoding="utf-8"))["package"]
+    by_name = {row["name"]: row for row in locked if "source" not in row}
+    shared = declaration.get("dependencies", {})
+    missing = []
+    for member in declaration["members"]:
+        for directory in workspace.glob(member):
+            path = directory / "Cargo.toml"
+            manifest = tomllib.loads(path.read_text(encoding="utf-8"))
+            package = manifest["package"]["name"]
+            row = by_name.get(package)
+            if row is None:
+                missing.append((package, "<package>"))
+                continue
+            locked_names = {item.split(" ")[0] for item in row.get("dependencies", [])}
+            sections = [manifest, *manifest.get("target", {}).values()]
+            for section in sections:
+                for category in ("dependencies", "dev-dependencies", "build-dependencies"):
+                    for alias, value in section.get(category, {}).items():
+                        detail = value if isinstance(value, dict) else {}
+                        source = shared.get(alias, {}) if detail.get("workspace") else detail
+                        actual = source.get("package", alias) if isinstance(source, dict) else alias
+                        if actual not in locked_names:
+                            missing.append((package, actual))
+    print(name, "missing declared package/dependency entries", len(missing))
+    for package, dependency in sorted(set(missing)):
+        print(" ", package, "->", dependency)

@@ -29,6 +29,12 @@ pub struct Policy {
     pub minimum_run_columns: usize,
     pub heartbeat_ms: u64,
     pub remember_ms: u64,
+    pub store_read_milliseconds: u64,
+    pub saved_observation_milliseconds: u64,
+    pub maximum_observation_bytes: u64,
+    pub concurrent_store_reads: usize,
+    pub parallel_origin_reads: usize,
+    pub preview_milliseconds: u64,
     pub decimals: u32,
 }
 
@@ -152,7 +158,7 @@ pub enum HostName { Ok, Warning, Unknown }
 /// 🗄️ Whether the shared store could be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum StoreState { Available, Unavailable }
+pub enum StoreState { Available, Unavailable, SavedRefreshing, SavedUnavailable, Observing, Partial }
 
 /// 🚦️ The readiness record of an origin.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -265,12 +271,24 @@ pub struct Group {
     pub series: Vec<Series>,
 }
 
+/// 🩺️ Current readiness, retries and last observed stage outcomes in a selected worker.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerDiagnosis {
+    pub liveness: super::readiness::Liveness,
+    pub attempts: u64,
+    pub refusal: Option<super::readiness::Refusal>,
+    pub recent: Option<super::readiness::Recent>,
+}
+
 /// 🔬️ The drill-down of one origin.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Detail {
     pub origin: String,
     pub groups: Vec<Group>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readiness: Option<WorkerDiagnosis>,
 }
 
 /// 📸️ What the daemon tells the dashboard: the rows of the overview and, on request, the drill-down of one origin.
@@ -299,9 +317,10 @@ impl Snapshot {
         self.range == other.range && self.columns == other.columns && self.from_ms == other.from_ms && self.to_ms == other.to_ms && self.store == other.store && self.rows == other.rows && self.fleet == other.fleet && self.detail == other.detail
     }
 
-    /// 🎯️ Whether this snapshot answers `request`: the same range and the same origin (a drill-down of an origin the store does not have answers with no rows and no detail).
+    /// 🎯️ Whether this snapshot answers `request`: the same range, column count (zero allows any count), and requested origin.
     pub fn answers(&self, request: &Request) -> bool {
-        self.range == request.range && match &request.origin { None => self.detail.is_none(), Some(origin) => self.detail.as_ref().map_or(self.rows.is_empty(), |detail| &detail.origin == origin) }
+        self.range == request.range && (request.columns == 0 || self.columns == request.columns)
+            && self.detail.as_ref().map(|detail| &detail.origin) == request.origin.as_ref()
     }
 
     /// 🧐️ The row of an origin.

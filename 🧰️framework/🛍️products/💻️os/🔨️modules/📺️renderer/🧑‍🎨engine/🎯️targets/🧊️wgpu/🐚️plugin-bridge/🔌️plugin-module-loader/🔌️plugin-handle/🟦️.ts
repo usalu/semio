@@ -1,3 +1,4 @@
+import { collectWgpuOpeningTurns, createWgpuActorTimers, registerWgpuActorTimers, wgpuOpeningTimerQuiet } from "../../⏱️timers/🟦️.ts";
 /** 🔌️ The plugin handle: app creation and destruction, actions, rendering, codec access and disposal.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
@@ -11,7 +12,6 @@ import { declareWgpuBootSubphase, jsonEffects } from "../../🎛️contributions
 import { submitActorWork } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { retireWgpuOwnedUiInstanceLifecycle, settleInstanceLifecycle, WgpuOwnedUiInstanceRoute } from "../../🍽️ui-intake-and-route/🟦️.ts";
 import { coerceTurnResult } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
-import { continueOpeningTurns } from "@semio-tech/framework-actor/wire-turn/more-work-drive";
 import { DEFAULT_SHARD_BUDGET } from "@semio-tech/framework-actor/shard-runtime";
 import { settleFailedInstanceOpen } from "@semio-tech/framework-actor/shard-client/heartbeat";
 import { mediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/channel";
@@ -22,7 +22,8 @@ import type { createContributionsAndBackbone } from "../🧲️contributions-and
 import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
 
 /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+  const timerOwners = new Map<number, () => void>();
   const handle: WgpuPluginHandle = {
     pluginId,
     manifest,
@@ -47,21 +48,33 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
         const lifecycle = shardClient.captureInstanceLifecycle(actorId, instanceId);
         lifecycleByInstance.set(instanceId, lifecycle);
         const execute = executeFor(actorId);
-        const opened = await execute(() => lifecycle.open({ appId, purpose: { tag: "ordinary" }, actor: "local", config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) }, DEFAULT_SHARD_BUDGET));
-        const captureTurn = await continueOpeningTurns(opened, () => {
-          requireOpening();
-          return lifecycle.progress().kind === "opening" && !lifecycle.pendingReceipt;
-        }, () => execute(() => lifecycle.poll(DEFAULT_SHARD_BUDGET)));
+        const activation = lifecycle.activation;
+        const live = () => {
+          if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || lifecycleByInstance.get(instanceId) !== lifecycle) return false;
+          try { activation.assertActive(); return true; } catch { return false; }
+        };
+        const timers = createWgpuActorTimers(live, id => deliverTimer(instanceId, actorId, activation, id), error => { if (live()) turnOutcomes.push({ instanceId, error }); });
+        timerOwners.set(instanceId, registerWgpuActorTimers(actorId, timers));
+        const opened = coerceTurnResult(await execute(() => lifecycle.open({ appId, purpose: { tag: "ordinary" }, actor: "local", config: [], assets: [], capabilities: [], quotas: Array.from(encodePackValue({})) }, DEFAULT_SHARD_BUDGET)));
+        const openingTurns = await collectWgpuOpeningTurns(opened, timers, {
+          check: requireOpening,
+          captured: () => lifecycle.pendingReceipt !== null,
+          more: turn => (typeof turn.status === "string" ? turn.status : (turn.status as { tag?: string } | undefined)?.tag) === "more-work",
+          quiet: turn => wgpuOpeningTimerQuiet(turn, timers.pending() > 0),
+          poll: async () => coerceTurnResult(await execute(() => lifecycle.poll(DEFAULT_SHARD_BUDGET))),
+          pollTimer: async id => coerceTurnResult(await execute(() => lifecycle.pollTimer(id, DEFAULT_SHARD_BUDGET))),
+        });
         const captured = lifecycle.pendingReceipt;
         if (!captured || captured.kind !== "captured" || !lifecycle.lifetime) throw new Error("wgpu-ui.native-lifetime-required");
         const route = new WgpuOwnedUiInstanceRoute(lifecycle);
         uiRouteByInstance.set(instanceId, route);
         requireOpening();
-        await settleInstanceLifecycle(lifecycle, route, coerceTurnResult(captureTurn), execute, instanceId);
+        await settleInstanceLifecycle(lifecycle, route, openingTurns, execute, instanceId);
         requireOpening();
         const channel = new AppChannelClient(channelHandle, channelRequests, instanceId, appId);
         channel.onOperationCompleted((completion) => stashOperationPublication(instanceId, operationCompletionPublication(completion)));
         channelByInstance.set(instanceId, channel);
+        timers.opened();
         return instanceId;
         } finally {
           phase.leave();
@@ -85,6 +98,8 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       const actorId = actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
+      timerOwners.get(instanceId)?.();
+      timerOwners.delete(instanceId);
       const opening = openingInstances.get(instanceId);
       const retirement = Promise.resolve().then(async () => {
         await opening?.then(() => {}, () => {});

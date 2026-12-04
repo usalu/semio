@@ -1,0 +1,19 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "protocol": "dependency-stamp/v1",
+  "file": [".cache", "b", "c", "dependency-stamp.v1.json"],
+  "storeFile": [".cache", "b", "c", "dependency-store-stamp.v1.json"],
+  "verifyVariable": "SEMIO_DEPENDENCIES_VERIFY",
+  "manifestFile": "package.json",
+  "lockFile": "bun.lock",
+  "extraInputs": ["bunfig.toml", ".npmrc"],
+  "generationDirectory": [".cache", "b", "d", "m", "generation"],
+  "receiptSuffix": ".receipt.json",
+  "keyLines": ["protocol", "lock", "input", "manifest", "store", "generation", "receipt"],
+  "messages": {
+    "stamped": {
+      "en": "Dependencies unchanged since the last complete verification (sealed stamp); starting {command}.",
+      "de": "Abhängigkeiten seit der letzten vollständigen Prüfung unverändert (versiegelter Stempel); starte {command}."
+    }
+  }
+}

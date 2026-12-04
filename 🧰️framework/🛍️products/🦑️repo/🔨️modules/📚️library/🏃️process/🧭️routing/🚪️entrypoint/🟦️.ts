@@ -1,10 +1,11 @@
 import type { ScriptRouter } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {workspaceCallerV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import type { ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readScriptPolicy } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { SCRIPT_PROCESS_INVOCATION_ENV, createScriptProcessEnvelope, receiveScriptProcessInvocation, withScriptProcessEnvelope } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain, type RunScriptMainOptions } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
-export type RunRepoScriptMainOptions = Pick<RunScriptMainOptions, "defaultCommand"|"beforeDispatch"> & { readonly policyModule?: string };
+export type RunRepoScriptMainOptions = Pick<RunScriptMainOptions, "defaultCommand"|"beforeDispatch"> & { readonly policyModule?: string; readonly freshCapabilities?: (argv:readonly string[])=>Promise<object> };
 
 /** 🗺️ Names the module that exports `policy`: the script itself, or the owner module its relative specifier resolves to. */
 export function policyOwnerUrl(scriptUrl: string, policyModule?: string): string { return policyModule === undefined ? scriptUrl : new URL(policyModule, scriptUrl).href; }
@@ -18,5 +19,6 @@ export async function runRepoScriptMain(router: ScriptRouter, scriptUrl: string,
   } });
   if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) return receiveScriptProcessInvocation(process.env, run);
   const policy = readScriptPolicy({ version: 1, owner: "repo-script", maximumElapsedMilliseconds: 0 });
-  return withScriptProcessEnvelope(createScriptProcessEnvelope(policy, {}, Date.now()), run);
+  const capabilities=await options.freshCapabilities?.(process.argv.slice(2))??workspaceCallerV1(router.repoRoot,process.env);
+  return withScriptProcessEnvelope(createScriptProcessEnvelope(policy, capabilities, Date.now()), run);
 }

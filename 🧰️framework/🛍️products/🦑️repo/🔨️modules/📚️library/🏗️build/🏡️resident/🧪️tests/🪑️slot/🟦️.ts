@@ -74,3 +74,20 @@ test("cancellation during a replay detaches only the late slice subscriber",asyn
   first.abort();late.abort();await Promise.allSettled(pending);await pool.close();
  }
 },10000);
+
+test("a selected read cannot reach its worker while the sole slot waits for whole-read capacity",async()=>{
+ const row=fixture.reservationBoundary,entered=Promise.withResolvers<void>(),queued=Promise.withResolvers<void>(),whole=new AbortController(),selected=new AbortController(),reason=new Error(row.reason),db=new Database(":memory:");
+ db.exec("CREATE TABLE events (kind TEXT NOT NULL)");const record=db.query("INSERT INTO events VALUES (?)");
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused"),maximum:1,heartbeatMilliseconds:10,hostMegabytes:16384,unlearnedMegabytes:8192,wardenHold:()=>undefined,elasticity:{hostFloorMegabytes:1536,hostShareBasisPoints:7500,minimumReservationMegabytes:1024},headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:5660*1048576}),
+  pressure:()=>({sample:()=>({tripped:false})}),reaper:{reap:async()=>0,killNow:()=>undefined},
+  reserve:({signal}:{signal:AbortSignal})=>new Promise((_resolve,reject)=>{record.run("reserve");entered.resolve();signal.addEventListener("abort",()=>reject(signal.reason),{once:true});}),
+  createWorker:()=>{record.run("worker");throw Error("Unexpected worker");}
+ } as never);
+ const first=pool.run({root:row.root,owner:row.wholeOwner,arguments:row.wholeArguments},{signal:whole.signal});void first.catch(()=>undefined);let second:Promise<unknown>|undefined;
+ try{
+  await entered.promise;second=pool.run({root:row.root,owner:row.selectedOwner,arguments:row.selectedArguments},{signal:selected.signal,onProgress:(_ms:number,detail?:{decision?:{key:string}})=>{if(detail?.decision?.key==="queued-pool")queued.resolve();}});void second.catch(()=>undefined);
+  await queued.promise;expect(pool.stats()).toMatchObject({active:1,queued:1,started:0});
+  expect(db.query<{kind:string},[]>("SELECT kind FROM events").all()).toEqual([{kind:"reserve"}]);
+  selected.abort(reason);await expect(second).rejects.toBe(reason);expect(whole.signal.aborted).toBe(false);expect(pool.stats()).toMatchObject({active:1,queued:0,started:0});
+ }finally{selected.abort();whole.abort();await Promise.allSettled([first,...second?[second]:[]]);await pool.close();db.close();}
+},10000);

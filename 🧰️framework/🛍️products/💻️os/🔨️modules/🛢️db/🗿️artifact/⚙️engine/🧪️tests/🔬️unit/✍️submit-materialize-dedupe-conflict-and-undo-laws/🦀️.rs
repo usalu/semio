@@ -77,24 +77,31 @@ async fn ledger_tail_returns_exact_committed_batches_between_two_published_point
     let cancelled = || StdArc::new(std::sync::atomic::AtomicBool::new(false));
     let ids = |commits: &[ArtifactLedgerCommit]| commits.iter().map(|commit| commit.envelopes.iter().map(|envelope| envelope.mutation_id.0.clone()).collect::<Vec<_>>()).collect::<Vec<_>>();
 
-    let whole = artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, cancelled()).await.unwrap();
+    let whole = artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, None, cancelled()).await.unwrap();
     assert_eq!(ids(&whole), vec![vec!["op-1".to_string()], vec!["op-2".to_string(), "op-3".to_string()], vec!["op-4".to_string()]]);
     assert_eq!(whole.iter().map(|commit| commit.point.clone()).collect::<Vec<_>>(), vec![first.clone(), second.clone(), head.clone()]);
     assert_eq!(whole[1].point.head_seq, 3);
     assert_eq!(whole[1].point.head_edit_id, Some(protocol::MutationId("op-3".to_string())));
 
-    let tail = artifact_ledger_tail(&wal, &core, &first, &second, cancelled()).await.unwrap();
+    let tail = artifact_ledger_tail(&wal, &core, &first, &second, None, cancelled()).await.unwrap();
     assert_eq!(ids(&tail), vec![vec!["op-2".to_string(), "op-3".to_string()]]);
     assert_eq!(tail[0].envelopes[1], envelope("op-3", &["op-2"], "bob", &[("c", serde_json::json!(3))]).await);
 
     let mut forged = second.clone();
     forged.chain_hash[0] ^= 1;
-    assert!(matches!(artifact_ledger_tail(&wal, &core, &first, &forged, cancelled()).await, Err(DbError::NotFound(_))));
-    assert!(matches!(artifact_ledger_tail(&wal, &core, &forged, &head, cancelled()).await, Err(DbError::NotFound(_))));
-    assert!(matches!(artifact_ledger_tail(&wal, &core, &head, &head, cancelled()).await, Err(DbError::InvalidArgument(_))));
-    assert!(matches!(artifact_ledger_tail(&wal, &core, &second, &first, cancelled()).await, Err(DbError::InvalidArgument(_))));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &first, &forged, None, cancelled()).await, Err(DbError::NotFound(_))));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &forged, &head, None, cancelled()).await, Err(DbError::NotFound(_))));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &head, &head, None, cancelled()).await, Err(DbError::InvalidArgument(_))));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &second, &first, None, cancelled()).await, Err(DbError::InvalidArgument(_))));
+    let payload_bytes = |commits: &[ArtifactLedgerCommit]| commits.iter().flat_map(|commit| &commit.envelopes).map(|row| row.diff.payload.len() + row.inverse.payload.len()).sum::<usize>();
+    let total = payload_bytes(&whole);
+    let selected = payload_bytes(&tail);
+    assert!(total > 0);
+    assert_eq!(ids(&artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, Some(total), cancelled()).await.unwrap()), ids(&whole));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, Some(total - 1), cancelled()).await, Err(DbError::LimitExceeded("ledger tail payload bytes"))));
+    assert_eq!(ids(&artifact_ledger_tail(&wal, &core, &first, &second, Some(selected), cancelled()).await.unwrap()), ids(&tail));
     let stopped = StdArc::new(std::sync::atomic::AtomicBool::new(true));
-    assert!(matches!(artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, stopped).await, Err(DbError::Unavailable(_))));
+    assert!(matches!(artifact_ledger_tail(&wal, &core, &ArtifactLedgerPoint::genesis(), &head, None, stopped).await, Err(DbError::Unavailable(_))));
     drop(wal);
     engine.wal.close().await.unwrap();
     while engine.state.values.close_step().unwrap() {

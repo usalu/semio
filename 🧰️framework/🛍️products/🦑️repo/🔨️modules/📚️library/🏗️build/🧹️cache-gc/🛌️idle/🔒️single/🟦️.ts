@@ -43,3 +43,14 @@ export function tryAcquireIdleCollectorV1(directory:string,ports:IdleCollectorPo
 
 /** 🛌️ Whether a tool-stripped argument list is the background collector of idle moments (`cache gc --idle`): the only collection that runs alone per machine and never queues at the capacity gate; the explicit `cache gc` of a user or an agent is not. */
 export const idleCollectorInvocationV1=(args:readonly string[]):boolean=>args[0]==="cache"&&args[1]==="gc"&&args.includes("--idle");
+
+/** 🚦️ Leaves a busy host free for foreground work when either command entry invokes the idle collector.
+ * @see ../🧪️tests/🟦️.ts */
+export async function withIdleCollectorAdmissionV1(args:readonly string[],run:(options:Readonly<{immediate?:true}>)=>Promise<void>,write:(line:string)=>void):Promise<void>{
+ if(!idleCollectorInvocationV1(args))return run({});
+ try{await run({immediate:true});}catch(error){
+  const{hostCapacityNotAdmittedV1}=await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
+  if(!hostCapacityNotAdmittedV1(error))throw error;
+  write(String((error as Error).message));
+ }
+}

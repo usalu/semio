@@ -1,0 +1,24 @@
+{
+ "files":["a/nested/item.rs","a/z.rs","a-file.rs","b/β.rs","b/ignored.rs","empty/placeholder.txt"],
+ "ignore":["b/ignored.rs"],
+ "pages":[
+  {"uri":"repo://files/page?limit=1","paths":["a/nested/item.rs","a/z.rs","a-file.rs","b/β.rs"]},
+  {"uri":"repo://folders/page?limit=1","paths":["a","a/nested","b"]},
+  {"uri":"repo://files/page?directory=a&limit=1","paths":["a/nested/item.rs","a/z.rs"]},
+  {"uri":"repo://folders/page?directory=a&limit=1","paths":["a","a/nested"]},
+  {"uri":"repo://files/page?directory=b","paths":["b/β.rs"]},
+  {"uri":"repo://files/page?directory=empty","paths":[]}
+ ],
+ "invalid":[
+  {"uri":"repo://files/page?directory=%2e%2e%2fsibling","message":"invalid directory"},
+  {"uri":"repo://files/page?directory=C%3A%5Ctemp","message":"invalid directory"},
+  {"uri":"repo://files/page?directory=%2Fa","message":"invalid directory"},
+  {"uri":"repo://files/page?directory=alias","message":"invalid directory"},
+  {"uri":"repo://files/page?directory=missing","message":"invalid directory"},
+  {"uri":"repo://files/page?limit=0","message":"invalid limit"},
+  {"uri":"repo://files/page?limit=129","message":"invalid limit"},
+  {"uri":"repo://files/page?limit=2&limit=2","message":"invalid path page query"},
+  {"uri":"repo://files/page?directory=%FF","message":"invalid path page query"},
+  {"uri":"repo://files/page?cursor=unknown","message":"invalid cursor"}
+ ]
+}

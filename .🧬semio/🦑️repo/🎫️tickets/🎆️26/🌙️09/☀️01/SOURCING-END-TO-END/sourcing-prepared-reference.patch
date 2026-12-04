@@ -1,0 +1,96 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts
+@@ -1,27 +1,38 @@
+-import {parseComponentSourcesV1} from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+-import { withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+-import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1, type RepositoryArtifactV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+-import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+-import {componentModelGenerationV1,readComponentModelIntentV1,type ComponentModelIntentV1} from "../📋️contract/🟦️.ts";
+-import {withResolvedComponentModelV1} from "../🧭️head/🟦️.ts";
+-import {readArtifactBytesV1,readArtifactPrefixV1,fileDigest} from "../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+-import { COMPONENT_RECEIPT_MAX_BYTES, componentReceiptBindsV1, parseComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
+-import { type ComponentReceiptV1 } from "@semio-tech/framework/component-receipt";
+-import { CATALOG_DESCRIPTOR_MAX_BYTES, type OwnerDescriptorPairV1 } from "../../📇️registry/✅️catalog-verification/🟦️.ts";
+-import { verifySemanticDescriptorPairBytesV1 } from "../../📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts";
+-import { actorPreparationPolicyV1, readActorPreparationV1, type ActorPreparationReceiptV1 } from "../🌱️actor-preparation/🟦️.ts";
+-import { descriptorEmitterBindingPolicyV1,readDescriptorEmitterBindingV1,type DescriptorEmitterBindingV1 } from "../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
+-import nativeSchema from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
+-import { artifactsStorageSchema as publicationSchema } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+-import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+-import {basename,join,resolve} from "node:path";
+-import {lstat} from "node:fs/promises";
+-export interface ComponentModelV1{readonly intent:ComponentModelIntentV1;readonly root:string;readonly component:string;readonly descriptor:string;readonly descriptorPack:string;readonly receiptPath:string;readonly receipt:ComponentReceiptV1;readonly pair:OwnerDescriptorPairV1;readonly preparation?:ActorPreparationReceiptV1;readonly descriptorEmitter?:DescriptorEmitterBindingV1;readonly control:ResourceLeaseControl;recheck():Promise<void>}
+-/** 📌️ Retains the actual model publication through a checked Original consumer and every accepted task. */
+-export function withComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,body:(model:ComponentModelV1)=>Promise<T>):Promise<T>{
+- requireIssuedResourceControlInvocationV1(control,invocation);const intent=readComponentModelIntentV1(value),authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||intent.mode!==authority.original.buildMode||typeof body!=="function")throw Error("Actual model reader workspace and consumer required");
+- return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>withResolvedComponentModelV1(store.root,intent,storePhase.signal,(request,started)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{const model=await readRetainedComponentModelV1(intent,artifact);started();return body(model);}))));
++import {requirePreparedComponentCutV1,type PreparedComponentCutV1} from "../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
++import {sourceCutProductsRootV1} from "../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
++import {parseComponentSourcesV1} from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
++import { withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
++import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1, type RepositoryArtifactV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {componentModelGenerationV1,readComponentModelIntentV1,type ComponentModelIntentV1} from "../📋️contract/🟦️.ts";
++import {withResolvedComponentModelV1} from "../🧭️head/🟦️.ts";
++import {readArtifactBytesV1,readArtifactPrefixV1,fileDigest} from "../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
++import { COMPONENT_RECEIPT_MAX_BYTES, componentReceiptBindsV1, parseComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
++import { type ComponentReceiptV1 } from "@semio-tech/framework/component-receipt";
++import { CATALOG_DESCRIPTOR_MAX_BYTES, type OwnerDescriptorPairV1 } from "../../📇️registry/✅️catalog-verification/🟦️.ts";
++import { verifySemanticDescriptorPairBytesV1 } from "../../📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts";
++import { actorPreparationPolicyV1, readActorPreparationV1, type ActorPreparationReceiptV1 } from "../🌱️actor-preparation/🟦️.ts";
++import { descriptorEmitterBindingPolicyV1,readDescriptorEmitterBindingV1,type DescriptorEmitterBindingV1 } from "../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
++import nativeSchema from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
++import { artifactsStorageSchema as publicationSchema } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {basename,join,resolve} from "node:path";
++import {lstat} from "node:fs/promises";
++export interface ComponentModelV1{readonly intent:ComponentModelIntentV1;readonly root:string;readonly component:string;readonly descriptor:string;readonly descriptorPack:string;readonly receiptPath:string;readonly receipt:ComponentReceiptV1;readonly pair:OwnerDescriptorPairV1;readonly preparation?:ActorPreparationReceiptV1;readonly descriptorEmitter?:DescriptorEmitterBindingV1;readonly control:ResourceLeaseControl;recheck():Promise<void>}
++/** 📌️ Retains the actual model publication through a checked Original consumer and every accepted task. */
++export function withComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,body:(model:ComponentModelV1)=>Promise<T>):Promise<T>{
++ return withSelectedComponentModelV1(workspace,invocation,value,control,undefined,body);
++}
++
++/** 📸️ Retains the model generation selected by an actual prepared cut. */
++export function withPreparedComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,proof:PreparedComponentCutV1,body:(model:ComponentModelV1)=>Promise<T>):Promise<T>{
++ return withSelectedComponentModelV1(workspace,invocation,value,control,proof,body);
++}
++
++function withSelectedComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,proof:PreparedComponentCutV1|undefined,body:(model:ComponentModelV1)=>Promise<T>):Promise<T>{
++ requireIssuedResourceControlInvocationV1(control,invocation);const intent=readComponentModelIntentV1(value),authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||intent.mode!==authority.original.buildMode||typeof body!=="function")throw Error("Actual model reader workspace and consumer required");
++ return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>{const cut=proof?requirePreparedComponentCutV1(proof,invocation,storePhase):undefined,products=cut?sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}):store.root;return withResolvedComponentModelV1(products,intent,storePhase.signal,(request,started)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{const model=await readRetainedComponentModelV1(intent,artifact);if(proof)requirePreparedComponentCutV1(proof,invocation,model.control);started();const result=await body(model);if(proof)requirePreparedComponentCutV1(proof,invocation,model.control);return result;})));});
+ }
+ 
+ /** 🧾️ Verifies the model bytes and their binding within the caller's retained artifact task. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🟦️.ts
+@@ -10,10 +10,24 @@
+ import { builtPluginModulesRootIn } from "@semio-tech/framework-os-dev/activation";
+ import { assertComponentCheckoutProvenanceV1 } from "../📦️model/📸️provenance/🟦️.ts";
+ import { COMPONENT_SOURCES_FILE, parseComponentSourcesV1 } from "../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+-import { withComponentModelV1 } from "../📦️model/👓️reading/🟦️.ts";
+-import { encodeComponentReceiptV1 } from "../🖨️describe/🏷️component-receipt/🟦️.ts";
+-import { fileDigest, readArtifactBytesV1 } from "../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+-import { admitPublishedReferenceV1, verifyReferencePairV1, type CoreV1 } from "./📋️contract/🟦️.ts";
++import { withComponentModelV1,withPreparedComponentModelV1 } from "../📦️model/👓️reading/🟦️.ts";
++import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,type PreparedComponentCutV1} from "../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
++import type {ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import type {ResourceLeaseControl} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import { encodeComponentReceiptV1 } from "../🖨️describe/🏷️component-receipt/🟦️.ts";
++import { fileDigest, readArtifactBytesV1 } from "../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
++import { admitPublishedReferenceV1, verifyReferencePairV1, type CoreV1 } from "./📋️contract/🟦️.ts";
++
++/** 📸️ Retains and verifies one cut-authorized model and its exact browser publication during the consumer. */
++export async function withPreparedPluginReferenceV1<T>(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,row:Readonly<{pluginId:string;cratePath:string;directoryName:string}>,body:(recheck:()=>Promise<void>)=>Promise<T>):Promise<T>{
++ const cut=requirePreparedComponentCutV1(proof,invocation,control),mode=readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode;requirePreparedComponentCutPlanV1(proof,invocation,control,new Set([row.pluginId]));const path=join(builtPluginModulesRootIn(workspace,mode,{version:1,sourceDigest:cut.sourceDigest}),row.directoryName),policy=artifactsStorageSchema.definitions.Protocol.const;
++ return withPreparedComponentModelV1(workspace,invocation,{version:1,mode,pluginId:row.pluginId,cratePath:row.cratePath},control,proof,model=>withRepositoryCacheStoreV1(workspace,"products",invocation,model.control,(store,phase)=>withRepositoryArtifactGroupV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:phase,requests:[{version:1,path,owner:componentModuleOwnerV1(row.cratePath),maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}]},group=>withRepositoryArtifactGroupTaskV1(group,invocation,async artifacts=>{
++  const module=artifacts.artifacts.find(item=>item.path===path);if(!module)throw Error("Exact retained browser module required");const bytes=await readArtifactBytesV1(join(path,"🧾️transpile.json"),policy.maximumManifestBytes,module.control.signal),receipt:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)),componentReceiptSha256=createHash("sha256").update(encodeComponentReceiptV1(model.receipt)).digest("hex"),cores:CoreV1[]=[];
++  for(const name of module.files.filter(name=>/\.core[^/]*\.wasm$/u.test(name)).sort()){const file=join(path,name);cores.push({path:name,bytes:(await lstat(file)).size,sha256:await fileDigest(file,module.control.signal)});}verifyReferencePairV1(receipt,mode,componentReceiptSha256,model.receipt.wasmSha256,cores);
++  const sourceBytes=await readArtifactBytesV1(join(path,COMPONENT_SOURCES_FILE),policy.maximumOutputBytes,module.control.signal),sources=parseComponentSourcesV1(new TextDecoder("utf-8",{fatal:true}).decode(sourceBytes));if(sources.sourceTreeDigest!==model.receipt.sourceTreeDigest)throw Error("Model and browser source receipts differ");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},module.control.signal);
++  const recheck=async()=>{await artifacts.recheck();await model.recheck();requirePreparedComponentCutV1(proof,invocation,module.control);};await recheck();const value=await body(recheck);await recheck();return value;
++ }))));
++}
+ 
+ /** 🔐️ Reads one selected model and browser module concurrently under their issued publication leases. */
+ export class PluginReferenceScript extends BundleScript {

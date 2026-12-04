@@ -93,7 +93,8 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   let latest = started;
   let phase = "submit", state = "pending", polls = 0, pollAwaitMs = 0, pollAwaitTotalMs = 0, pollAwaitMaxMs = 0;
   let observedProgress = "0", lastSample = started, lastSignature = "";
-  const detail = (current: number, reason: string) => ({ instanceId: operation.instanceId, outputPort: operation.outputPort, phase, state, progress: observedProgress, polls, elapsedMs: Math.max(0, current - started), pollAwaitMs, pollAwaitTotalMs, pollAwaitMaxMs, reason });
+  let deliveryPages = 0, bytes = 0n;
+  const detail = (current: number, reason: string) => ({ instanceId: operation.instanceId, outputPort: operation.outputPort, phase, state, progress: observedProgress, polls, elapsedMs: Math.max(0, current - started), pollAwaitMs, pollAwaitTotalMs, pollAwaitMaxMs, deliveryPages, deliveryBytes: bytes.toString(), reason });
   const sample = (current: number, reason: string): void => {
     try { globalThis.performance?.measure("semio.media.export.poll", { start: started, end: current, detail: detail(current, reason) }); } catch {}
     lastSample = current;
@@ -108,7 +109,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     }
   };
   checkpoint();
-  if (operation.cancelled()) return null;
+  if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
   const handle = await operation.port.submitMediaExport(operation.instanceId, operation.outputPort, operation.parentDocumentId, operation.revision);
   if (!exactHandle(handle, operation, generation)) throw new Error("media-export.owner");
   phase = "poll";
@@ -118,6 +119,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   try {
     checkpoint();
     if (operation.cancelled()) {
+      sample(now(), "caller-cancelled");
       await cancelRunning(operation, handle);
       return null;
     }
@@ -144,6 +146,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       if (status.applied_progress < progress) throw new Error("media-export.progress-regression");
       progress = status.applied_progress;
       if (operation.cancelled()) {
+        sample(now(), "caller-cancelled");
         await cancelRunning(operation, handle);
         return null;
       }
@@ -154,7 +157,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     await cancelRunning(operation, handle).catch(() => {});
     throw error;
   }
-  if (status.state === "cancelled") return null;
+  if (status.state === "cancelled") { sample(now(), "producer-cancelled"); return null; }
   if (status.state === "failed") {
     if (status.detail === "media-export.reference-required" && status.total_bytes === 0n && status.descriptor.length === 0) throw new MediaExportReferenceRequired(status.detail);
     throw new Error(status.detail || "media-export.failed");
@@ -166,9 +169,9 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   if (status.total_bytes < 0n || status.total_bytes > BigInt(SEGMENTED_DOWNLOAD_CONTRACT.maximumTotalBytes)) refusal ??= new Error("media-export.capacity");
   const total = Number(status.total_bytes);
   let deliveryRefusal: { reason: unknown } | undefined;
-  let bytes = 0n;
   let drained = false;
   phase = "delivery";
+  sample(now(), "delivery-start");
   try {
     if (!operation.cancelled() && refusal === null) {
       try { await receiver.begin(status.descriptor); }
@@ -179,6 +182,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       checkpoint();
       const chunk = await operation.port.takeMediaExportChunk(operation.instanceId, handle);
       checkpoint();
+      deliveryPages = page;
       if (!sameHandle(chunk.handle, handle)) refusal ??= new Error("media-export.chunk-owner");
       if (page > maximumPages && (!chunk.terminal || chunk.data.byteLength !== 0)) refusal ??= new Error("media-export.pages");
       bytes += BigInt(chunk.data.byteLength);
@@ -193,12 +197,15 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
         catch (reason) { deliveryRefusal = { reason }; }
       }
       if (chunk.terminal) {
-        if (operation.cancelled()) return null;
+        if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
         if (refusal) throw refusal;
         if (deliveryRefusal !== undefined) throw deliveryRefusal.reason;
+        sample(now(), "delivery-complete");
         return status;
       }
       if (chunk.data.byteLength === 0) refusal ??= new Error("media-export.empty-page");
+      const current = now();
+      if (current - lastSample >= 10_000) sample(current, "delivery-interval");
       await yieldTurn();
     }
     throw refusal ?? new Error("media-export.pages");

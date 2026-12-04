@@ -1,31 +1,33 @@
 //! 🧬️ raster snapshot clone: the snapshot, dsl value and layer clone authorities that copy a snapshot incrementally.
 
 use super::*;
+use semio_framework_value::{RetainedAllocationEffect, RetainedWorkOutcome};
+use semio_s_artifact_raster_raster_model::RasterOwnedMapInsert;
 
 #[path="📜️demands/🦀️.rs"]mod demands;
 
-pub(super) fn admit_clone(cx:&mut dyn RasterWork,copy:usize,capacity:usize,release:usize)->bool{
+pub fn admit_clone(cx:&mut dyn RasterWork,copy:usize,capacity:usize,release:usize)->bool{
  let grant=cx.retained_grant();let d=semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,release_bytes:release,depth:1,..Default::default()};if grant.maximum_items==0||grant.maximum_depth<1||raster_short(grant,d){return false}raster_reserve_unit(cx)
 }
-pub(super) fn record_clone(cx:&mut dyn RasterWork,copy:usize,capacity:usize,release:usize)->Result<(),&'static str>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,released_bytes:release}).map_err(|_|"raster-store.clone-original-receipt")}
+pub fn record_clone(cx:&mut dyn RasterWork,copy:usize,capacity:usize,release:usize)->Result<(),&'static str>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,released_bytes:release}).map_err(|_|"raster-store.clone-original-receipt")}
 
-pub(super) fn empty_vec<T>(count:usize)->Vec<T>{let storage=Box::<[T]>::new_uninit_slice(count);let capacity=storage.len();let pointer=Box::into_raw(storage).cast::<std::mem::MaybeUninit<T>>().cast::<T>();unsafe{Vec::from_raw_parts(pointer,0,capacity)}}
+pub fn empty_vec<T>(count:usize)->Vec<T>{let storage=Box::<[T]>::new_uninit_slice(count);let capacity=storage.len();let pointer=Box::into_raw(storage).cast::<std::mem::MaybeUninit<T>>().cast::<T>();unsafe{Vec::from_raw_parts(pointer,0,capacity)}}
 
-pub(super) struct RasterSnapshotCloneAuthority {
-    pub(super) value: std::mem::ManuallyDrop<Option<RasterSnapshot>>,
-    pub(super) retirement: RasterRetirementSlot,
-    pub(super) layer: std::mem::ManuallyDrop<Option<Box<RasterLayerCloneAuthority>>>,
-    pub(super) pending_asset: std::mem::ManuallyDrop<Option<(String, RasterAssetChild)>>,
-    pub(super) bounds: RasterSnapshotBoundsAuthority,
-    pub(super) asset_key: RasterMapKeyCursor,
-    pub(super) phase: u8,
-    pub(super) index: usize,
-    pub(super) asset_field: u8,
-    pub(super) terminal: bool,
+pub struct RasterSnapshotCloneAuthority {
+    value: std::mem::ManuallyDrop<Option<RasterSnapshot>>,
+    retirement: RasterRetirementSlot,
+    layer: std::mem::ManuallyDrop<Option<Box<RasterLayerCloneAuthority>>>,
+    pending_asset: std::mem::ManuallyDrop<Option<(String, RasterAssetChild)>>,
+    bounds: RasterSnapshotBoundsAuthority,
+    asset_key: RasterMapKeyCursor,
+    phase: u8,
+    index: usize,
+    asset_field: u8,
+    terminal: bool,
 }
 
 impl RasterSnapshotCloneAuthority {
-    pub(super) fn new() -> Self {
+    pub fn new() -> Self {
         let value = RasterSnapshot { schema: String::new(), id: String::new(), title: None, layers: Vec::new(), assets: RasterOwnedMap::new() };
         Self {
             value: std::mem::ManuallyDrop::new(Some(value)),
@@ -41,7 +43,7 @@ impl RasterSnapshotCloneAuthority {
         }
     }
 
-    pub(super) fn step(&mut self, source: &RasterSnapshot, cx: &mut dyn RasterWork) -> Result<bool, &'static str> {
+    pub fn step(&mut self, source: &RasterSnapshot, cx: &mut dyn RasterWork) -> Result<bool, &'static str> {
         if self.phase == 0 {
             if self.bounds.step(source, cx)? {
                 self.phase = 1;
@@ -199,14 +201,14 @@ impl RasterSnapshotCloneAuthority {
         Ok(false)
     }
 
-    pub(super) fn take_value(&mut self) -> Option<RasterSnapshot> {
+    pub fn take_value(&mut self) -> Option<RasterSnapshot> {
         if !self.terminal {
             return None;
         }
         self.value.take()
     }
 
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if let Some(child) = self.layer.as_ref() {
             return if child.terminal_is_empty() { Ok(1) } else { child.close_work_demand(body) };
         }
@@ -214,7 +216,7 @@ impl RasterSnapshotCloneAuthority {
         Ok(u64::from(!self.terminal_is_empty()))
     }
 
-    pub(super) fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+    pub fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
         if let Some(layer) = self.layer.as_ref() {
             if layer.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{release_bytes:size_of::<RasterLayerCloneAuthority>(),depth:1,..Default::default()});}
             return raster_nested(layer.close_demands(body)?);
@@ -228,7 +230,7 @@ impl RasterSnapshotCloneAuthority {
         Ok(Default::default())
     }
 
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         let grant = effect.grant();
         let boundary = effect.performed_work();
         let result=(||{
@@ -243,7 +245,7 @@ impl RasterSnapshotCloneAuthority {
             if layer.terminal_is_empty(){let release=size_of::<RasterLayerCloneAuthority>();if grant.maximum_depth<1||grant.maximum_release_bytes<release{return Ok(RetainedCloneStep::Progress(empty));}raster_close_unit(effect)?;drop(self.layer.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()}));}
             let demand = raster_nested(layer.close_demands(grant.maximum_copy_bytes)?)?;
             if grant.maximum_depth < demand.depth {
-                return Err(invariant("Raster snapshot clone layer exceeds admitted depth"));
+                return Err(ValueError::new(ValueRefusalKind::InvariantViolated, "Raster snapshot clone layer exceeds admitted depth"));
             }
             if raster_short(grant, demand) {
                 return Ok(RetainedCloneStep::Progress(empty));
@@ -264,7 +266,9 @@ impl RasterSnapshotCloneAuthority {
         RetainedWorkOutcome { result, work: effect.performed_work() - boundary }
     }
 
-    pub(super) fn terminal_is_empty(&self) -> bool {
+    pub fn is_complete(&self) -> bool { self.terminal }
+
+    pub fn terminal_is_empty(&self) -> bool {
         self.value.is_none() && self.retirement.is_empty() && self.layer.is_none() && self.pending_asset.is_none()
     }
 }
@@ -275,7 +279,7 @@ impl Drop for RasterSnapshotCloneAuthority {
     }
 }
 
-pub(super) fn raster_exact_string_from_parts(parts: &[&[u8]]) -> Result<String, &'static str> {
+pub fn raster_exact_string_from_parts(parts: &[&[u8]]) -> Result<String, &'static str> {
     let length = parts.iter().try_fold(0usize, |length, part| length.checked_add(part.len())).ok_or("raster-store.clone-string-length-overflow")?;
     if length > RASTER_OWNED_FIELD_BYTES {
         return Err("raster-store.clone-string-capacity");
@@ -292,7 +296,7 @@ pub(super) fn raster_exact_string_from_parts(parts: &[&[u8]]) -> Result<String, 
     String::from_utf8(Vec::from(bytes)).map_err(|_| "raster-store.clone-string-utf8")
 }
 
-pub(super) fn raster_clone_owned_string(source: &String) -> Result<String, &'static str> {
+pub fn raster_clone_owned_string(source: &String) -> Result<String, &'static str> {
     if source.capacity() > RASTER_OWNED_FIELD_BYTES {
         return Err("raster-store.clone-string-capacity");
     }
@@ -494,20 +498,20 @@ impl Drop for RasterDslValueCloneAuthority {
     }
 }
 
-pub(super) struct RasterLayerCloneAuthority {
-    pub(super) value: std::mem::ManuallyDrop<Option<RasterLayerNode>>,
-    pub(super) retirement: RasterRetirementSlot,
-    pub(super) bounds: RasterLayerBoundsAuthority,
-    pub(super) totals: RasterOwnerTotals,
+pub struct RasterLayerCloneAuthority {
+    value: std::mem::ManuallyDrop<Option<RasterLayerNode>>,
+    retirement: RasterRetirementSlot,
+    bounds: RasterLayerBoundsAuthority,
+    totals: RasterOwnerTotals,
     admitted: bool,
     root_capacity_observed: bool,
-    pub(super) depth: usize,
-    pub(super) path: [usize; RASTER_MAXIMUM_NESTED_DEPTH],
-    pub(super) frames: [RasterTraversalFrame; RASTER_MAXIMUM_NESTED_DEPTH],
-    pub(super) parameter_key: RasterMapKeyCursor,
+    depth: usize,
+    path: [usize; RASTER_MAXIMUM_NESTED_DEPTH],
+    frames: [RasterTraversalFrame; RASTER_MAXIMUM_NESTED_DEPTH],
+    parameter_key: RasterMapKeyCursor,
     pending_parameter_key: std::mem::ManuallyDrop<Option<String>>,
-    pub(super) parameter_value: std::mem::ManuallyDrop<Option<Box<RasterDslValueCloneAuthority>>>,
-    pub(super) terminal: bool,
+    parameter_value: std::mem::ManuallyDrop<Option<Box<RasterDslValueCloneAuthority>>>,
+    terminal: bool,
 }
 
 impl RasterLayerCloneAuthority {
@@ -556,7 +560,7 @@ impl RasterLayerCloneAuthority {
         }
     }
 
-    pub(super) fn new(_source: &RasterLayerNode) -> Self {
+    pub fn new(_source: &RasterLayerNode) -> Self {
         Self {
             value: std::mem::ManuallyDrop::new(None),
             retirement: RasterRetirementSlot::new(),
@@ -591,7 +595,7 @@ impl RasterLayerCloneAuthority {
         }
     }
 
-    pub(super) fn step(&mut self, source_root: &RasterLayerNode, cx: &mut dyn RasterWork) -> Result<bool, &'static str> {
+    pub fn step(&mut self, source_root: &RasterLayerNode, cx: &mut dyn RasterWork) -> Result<bool, &'static str> {
         if self.terminal {
             return Ok(true);
         }
@@ -770,11 +774,11 @@ impl RasterLayerCloneAuthority {
         Ok(self.terminal)
     }
 
-    pub(super) fn take(&mut self) -> Option<RasterLayerNode> {
+    pub fn take(&mut self) -> Option<RasterLayerNode> {
         self.terminal.then(|| self.value.take()).flatten()
     }
 
-    pub(super) fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+    pub fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         if let Some(child) = self.parameter_value.as_ref() {
             return if child.terminal_is_empty() { Ok(1) } else { child.close_work_demand(body) };
         }
@@ -782,7 +786,7 @@ impl RasterLayerCloneAuthority {
         Ok(u64::from(!self.terminal_is_empty()))
     }
 
-    pub(super) fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+    pub fn close_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> {
         if let Some(authority) = self.parameter_value.as_ref() {
             if authority.terminal_is_empty(){return Ok(semio_framework_value::RetirementDemand{release_bytes:size_of::<RasterDslValueCloneAuthority>(),depth:1,..Default::default()});}
             return raster_nested(authority.close_demands(body)?);
@@ -796,7 +800,7 @@ impl RasterLayerCloneAuthority {
         Ok(Default::default())
     }
 
-    pub(super) fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
+    pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome {
         let grant = effect.grant();
         let boundary = effect.performed_work();
         let result=(||{
@@ -811,7 +815,7 @@ impl RasterLayerCloneAuthority {
             if authority.terminal_is_empty(){let release=size_of::<RasterDslValueCloneAuthority>();if grant.maximum_depth<1||grant.maximum_release_bytes<release{return Ok(RetainedCloneStep::Progress(empty));}raster_close_unit(effect)?;drop(self.parameter_value.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()}));}
             let demand = raster_nested(authority.close_demands(grant.maximum_copy_bytes)?)?;
             if grant.maximum_depth < demand.depth {
-                return Err(invariant("Raster layer clone parameter exceeds admitted depth"));
+                return Err(ValueError::new(ValueRefusalKind::InvariantViolated, "Raster layer clone parameter exceeds admitted depth"));
             }
             if raster_short(grant, demand) {
                 return Ok(RetainedCloneStep::Progress(empty));
@@ -832,7 +836,9 @@ impl RasterLayerCloneAuthority {
         RetainedWorkOutcome { result, work: effect.performed_work() - boundary }
     }
 
-    pub(super) fn terminal_is_empty(&self) -> bool {
+    pub fn is_complete(&self) -> bool { self.terminal }
+
+    pub fn terminal_is_empty(&self) -> bool {
         self.value.is_none() && self.retirement.is_empty() && self.pending_parameter_key.is_none() && self.parameter_value.is_none()
     }
 }

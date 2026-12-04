@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import Ajv from "ajv/dist/2020";
 import {readFileSync} from "node:fs";
 
@@ -23,4 +24,39 @@ test("a detached managed store is classified only for a generation of the declar
  }
  expect(classification({kind:"detached",authority:false,readiness:false,contentObserved:false})).toBe(true);
  expect(classification({kind:"detached",authority:false,readiness:true,contentObserved:false})).toBe(false);
+});
+
+test("namespace image admission depends on the mount field and unambiguous JSON",()=>{
+ const cases=read("📦️workspaces/🧫️fixtures/metadata.json");
+ const mounted=read(schema.$defs.Protocol.const.managed.nativeSchema,repository).definitions.ImageProtocol.const.mountDirectory;
+ const db=new Database(":memory:");
+ try{
+  const match=db.query(`select json_extract(?1,'$.definitions.ImageProtocol.const.mountDirectory') is ?2
+   and not exists(select 1 from json_tree(?1) where key is not null group by parent,key having count(*)>1) as accepted`);
+  for(const row of cases){
+   const valid=db.query("select json_valid(?) as valid").get(row.source) as {valid:number};
+   const accepted=Boolean(valid.valid&&(match.get(row.source,mounted) as {accepted:number}).accepted);
+   expect(accepted,row.id).toBe(row.accepted);
+  }
+ }finally{db.close();}
+});
+
+test("workspace classification preserves runtime schemas when the fixture corpus changes",()=>{
+ const db=new Database(":memory:");
+ const select=db.query(`select json_extract(?1,'$."$schema"') as dialect,
+   json_object('protocol',json_extract(?1,'$."$defs".Protocol'),
+     'classification',json_extract(?1,'$."$defs".NamespaceClassification'),
+     'workspace',json_extract(?1,'$."$defs".WorkspaceManifest'),
+     'path',json_extract(?1,'$."$defs".WorkspacePath'),
+     'package',json_extract(?1,'$."$defs".PackageManifest'),
+     'name',json_extract(?1,'$."$defs".PackageName')) as contracts`);
+ try{
+  const expected=select.get(JSON.stringify(schema));
+  for(const row of read("📦️workspaces/🧫️fixtures/policy.json")){
+   const modified=structuredClone(schema);
+   const parent=row.path.slice(0,-1).reduce((value:any,key:string)=>value[key],modified);
+   parent[row.path.at(-1)]=null;
+   expect(Bun.deepEquals(select.get(JSON.stringify(modified)),expected),row.id).toBe(row.accepted);
+  }
+ }finally{db.close();}
 });

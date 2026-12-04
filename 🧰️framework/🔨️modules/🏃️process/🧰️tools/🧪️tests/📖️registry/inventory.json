@@ -1,0 +1,34 @@
+[
+  {
+    "mutation": "translated-summary",
+    "accepted": true
+  },
+  {
+    "mutation": "reordered",
+    "accepted": true
+  },
+  {
+    "mutation": "additional-tool",
+    "accepted": true
+  },
+  {
+    "mutation": "duplicate-id",
+    "accepted": false
+  },
+  {
+    "mutation": "shared-command",
+    "accepted": false
+  },
+  {
+    "mutation": "unknown-via",
+    "accepted": false
+  },
+  {
+    "mutation": "primary-invocation",
+    "accepted": false
+  },
+  {
+    "mutation": "duplicate-capacity",
+    "accepted": false
+  }
+]

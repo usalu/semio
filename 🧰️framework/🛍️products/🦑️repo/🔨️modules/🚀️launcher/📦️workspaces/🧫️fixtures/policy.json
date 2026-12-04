@@ -1,0 +1,80 @@
+[
+  {
+    "id": "schema-dialect",
+    "path": [
+      "$schema"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "protocol",
+    "path": [
+      "$defs",
+      "Protocol"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "workspace-manifest",
+    "path": [
+      "$defs",
+      "WorkspaceManifest"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "workspace-path",
+    "path": [
+      "$defs",
+      "WorkspacePath"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "package-manifest",
+    "path": [
+      "$defs",
+      "PackageManifest"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "package-name",
+    "path": [
+      "$defs",
+      "PackageName"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "namespace-classification",
+    "path": [
+      "$defs",
+      "NamespaceClassification"
+    ],
+    "accepted": false
+  },
+  {
+    "id": "test-corpus",
+    "path": [
+      "$defs",
+      "Corpus"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "managed-example",
+    "path": [
+      "$defs",
+      "ManagedCase"
+    ],
+    "accepted": true
+  },
+  {
+    "id": "documentation",
+    "path": [
+      "description"
+    ],
+    "accepted": true
+  }
+]

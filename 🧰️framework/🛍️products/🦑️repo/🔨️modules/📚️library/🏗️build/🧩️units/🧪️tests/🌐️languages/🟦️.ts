@@ -309,7 +309,7 @@ describe("repo units --for the new languages", () => {
       write(directory, {...fixture.wit.workspace});
       const lines: string[] = [];
       await runUnitsCommandV1(directory, ["plan", "--for=wit", "--lang=de"], portsFor(Object.keys(fixture.wit.workspace), lines));
-      expect(lines).toEqual(["Plane 3 Kompilationseinheiten: 1 edges, 2 layers"]);
+      expect(lines).toEqual(["Kompilationseinheiten: 3, Kanten: 1, Ebenen: 2"]);
       const run = await (async () => {const out: string[] = []; await runUnitsCommandV1(directory, ["run", "--for=wit", "--receipts=.r"], portsFor(Object.keys(fixture.wit.workspace), out)); return out;})();
       expect(run.at(-1)).toBe("3 built, 0 cached, 0 cut off, 0 failed");
       await runUnitsCommandV1(directory, ["emit", "bazel", "--for=wit", "--out=bz"], portsFor(Object.keys(fixture.wit.workspace)));

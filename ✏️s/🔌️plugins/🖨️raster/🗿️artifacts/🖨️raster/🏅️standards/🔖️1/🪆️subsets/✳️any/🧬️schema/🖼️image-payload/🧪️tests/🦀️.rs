@@ -1,8 +1,13 @@
 //! 🖼️ Image payloads preserve original pixels, array wire and funded shared-owner closure.
-use super::*;
+use semio_s_artifact_raster_raster_model::{semio_image_from_rgba8, RasterImagePayload, SemioImageSnapshot};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
-use semio_framework_value::{ToValue,RetainedCloneGrant,RetainedCloneStep,RetainedWorkOutcome};
-use semio_framework_value::retained_clone::{RetainedClone,RetainedCloneCursor,RetainedCloneOwner,RetainedCloneSource};
+use semio_framework_value::{
+    OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneGrant,
+    RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, ToValue, ValueError,
+};
+use semio_framework_value::retained_clone::{
+    OriginalEffectReply, RetainedClone, RetainedCloneCursor, RetainedCloneOwner, RetainedCloneSource,
+};
 use semio_framework_value::retirement::{RetireOwned,arc_custody::ArcLease,controlled::ControlledRetirement};
 use semio_framework_job::{OriginalTurnFailure,OriginalTurnPrimary,StepContext};
 use semio_framework_pack_json::{ArtifactCanonicalJsonTree,ArtifactCanonicalJsonTreeCursor};
@@ -12,7 +17,7 @@ fn fixture()->serde_json::Value{serde_json::from_str(include_str!("🧫️fixtur
 fn stock()->RetainedCloneGrant{let f=fixture();let p=&f["stock"];RetainedCloneGrant{maximum_items:p["maximumItems"].as_u64().unwrap() as usize,maximum_copy_bytes:p["maximumCopyBytes"].as_u64().unwrap() as usize,maximum_capacity_bytes:p["maximumCapacityBytes"].as_u64().unwrap() as usize,maximum_release_bytes:p["maximumReleaseBytes"].as_u64().unwrap() as usize,maximum_depth:p["maximumDepth"].as_u64().unwrap() as usize}}
 fn caller()->OriginalWorkFixture{OriginalWorkFixture::with_source(semio_framework_job::OperationId(994),semio_framework_job::Generation(17),stock(),||Some(1),u64::MAX,1<<24)}
 fn loan()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096}}
-fn image(width:u32,height:u32,pixels:Vec<u8>)->SemioImageSnapshot{crate::semio_image_from_rgba8(width,height,pixels)}
+fn image(width:u32,height:u32,pixels:Vec<u8>)->SemioImageSnapshot{semio_image_from_rgba8(width,height,pixels)}
 fn owned(caller:&mut OriginalWorkFixture,image:SemioImageSnapshot)->RasterImagePayload{
     let mut output = None;
     caller.turn(loan(), |cx| {

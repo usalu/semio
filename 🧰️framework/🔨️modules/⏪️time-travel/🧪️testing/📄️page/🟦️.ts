@@ -54,7 +54,8 @@ export const openPage = async (device: Device, label: string, polls = 60): Promi
   }, wgpuSeedTerminology);
   listen(page);
   await page.goto(routeUrl(), { waitUntil: "domcontentloaded", timeout: 90000 }).catch((error) => log(`${label} goto failed ${String(error).split("\n")[0]}`));
-  const booted = await waitForBoot(label, polls, device.windows);
+  const windows = device.key === DESKTOP.key ? scenario?.desktopBootWindows ?? device.windows : device.windows;
+  const booted = await waitForBoot(label, polls, windows);
   if (booted) {
     await installBandTrace();
     await installNoticeTrace();

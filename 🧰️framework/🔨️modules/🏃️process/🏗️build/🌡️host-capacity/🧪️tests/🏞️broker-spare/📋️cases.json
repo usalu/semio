@@ -1,0 +1,28 @@
+{
+ "totalMegabytes": 16384,
+ "floorMegabytes": 2048,
+ "samples": [
+  {"name": "logged: 5254 MB kernel-available, 4572 MB compressed, 4847 MB swap, normal pressure", "kernelAvailableMegabytes": 5254, "compressedMegabytes": 4572, "swapMegabytes": 4847, "pressure": "normal"},
+  {"name": "live: 5629 MB kernel-available, 2882 MB compressed, 404 MB swap", "kernelAvailableMegabytes": 5629, "compressedMegabytes": 2882, "swapMegabytes": 404, "pressure": "normal"},
+  {"name": "the kernel reports warn: the compressor is not counted", "kernelAvailableMegabytes": 5254, "compressedMegabytes": 4572, "swapMegabytes": 4847, "pressure": "warn"},
+  {"name": "free memory below the warn share: warn is derived and the compressor is not counted", "kernelAvailableMegabytes": 1800, "compressedMegabytes": 3000, "swapMegabytes": 100, "pressure": "normal"},
+  {"name": "never above the total of the host", "kernelAvailableMegabytes": 15000, "compressedMegabytes": 4000, "swapMegabytes": 0, "pressure": "normal"},
+  {"name": "no compressor counter: nothing is added", "kernelAvailableMegabytes": 5254, "compressedMegabytes": null, "swapMegabytes": 4847, "pressure": "normal"}
+ ],
+ "ramps": [
+  {"name": "logged: 4337 MB reserved but not yet resident, 4837 MB kernel-available, 18 s into a 60 s ramp", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": null, "ageMilliseconds": 18000, "rampMilliseconds": 60000}], "logged": {"spareBefore": -1548}},
+  {"name": "the same grant at its first second", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": null, "ageMilliseconds": 0, "rampMilliseconds": 60000}]},
+  {"name": "half resident after 18 s: only what is expected ahead and not yet held is charged", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": 2000, "ageMilliseconds": 18000, "rampMilliseconds": 60000}]},
+  {"name": "ahead of its schedule: nothing more is charged beside what it holds", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": 3600, "ageMilliseconds": 0, "rampMilliseconds": 60000}]},
+  {"name": "a class that learned a 240 s ramp is charged slowly", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": 1200, "ageMilliseconds": 60000, "rampMilliseconds": 240000}]},
+  {"name": "within the look-ahead of its ramp end the whole reservation is charged", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": 1200, "ageMilliseconds": 45000, "rampMilliseconds": 60000}]},
+  {"name": "past its ramp the memory it holds speaks for itself", "kernelAvailableMegabytes": 4837, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 4337, "observedMegabytes": 1000, "ageMilliseconds": 61000, "rampMilliseconds": 60000}]},
+  {"name": "two ramping grants add up", "kernelAvailableMegabytes": 5254, "compressedMegabytes": 4572, "grants": [{"reservedMegabytes": 3600, "observedMegabytes": null, "ageMilliseconds": 18000, "rampMilliseconds": 60000}, {"reservedMegabytes": 2048, "observedMegabytes": 300, "ageMilliseconds": 5000, "rampMilliseconds": 120000}]}
+ ],
+ "priority": {
+  "availableMegabytes": 7000,
+  "plan": {"reservedMegabytes": 2436, "observedMegabytes": 2268, "ageMilliseconds": 400000, "wantsMegabytes": 7536},
+  "other": {"reservedMegabytes": 1500, "observedMegabytes": 1500, "ageMilliseconds": 120000},
+  "quietMegabytes": 512
+ }
+}

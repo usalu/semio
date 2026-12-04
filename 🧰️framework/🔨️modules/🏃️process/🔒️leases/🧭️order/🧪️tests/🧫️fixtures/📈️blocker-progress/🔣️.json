@@ -1,0 +1,45 @@
+{
+ "holder": {
+  "pid": 69485,
+  "command": "repo tools setup all worker",
+  "heldSeconds": 2001
+ },
+ "rows": [
+  {
+   "name": "counter without total",
+   "progress": {
+    "phase": "native-artifact-input-read",
+    "done": 16386,
+    "quietSeconds": 0
+   },
+   "en": ", held by process 69485 (repo tools setup all worker) for 2001 s; it is working on native-artifact-input-read (16386 counted), last progress 0 s ago",
+   "de": ", gehalten von Prozess 69485 (repo tools setup all worker) seit 2001 s; er arbeitet an native-artifact-input-read (16386 gezählt), letzter Fortschritt vor 0 s"
+  },
+  {
+   "name": "counter with total",
+   "progress": {
+    "phase": "dependencies:sync-bindings",
+    "done": 1525,
+    "total": 9000,
+    "quietSeconds": 42
+   },
+   "en": ", held by process 69485 (repo tools setup all worker) for 2001 s; it is working on dependencies:sync-bindings (1525 of 9000), last progress 42 s ago",
+   "de": ", gehalten von Prozess 69485 (repo tools setup all worker) seit 2001 s; er arbeitet an dependencies:sync-bindings (1525 von 9000), letzter Fortschritt vor 42 s"
+  },
+  {
+   "name": "phase only",
+   "progress": {
+    "phase": "source.inventory.imports",
+    "quietSeconds": 7
+   },
+   "en": ", held by process 69485 (repo tools setup all worker) for 2001 s; it is working on source.inventory.imports, last progress 7 s ago",
+   "de": ", gehalten von Prozess 69485 (repo tools setup all worker) seit 2001 s; er arbeitet an source.inventory.imports, letzter Fortschritt vor 7 s"
+  },
+  {
+   "name": "no phase published",
+   "progress": null,
+   "en": ", held by process 69485 (repo tools setup all worker) for 2001 s",
+   "de": ", gehalten von Prozess 69485 (repo tools setup all worker) seit 2001 s"
+  }
+ ]
+}

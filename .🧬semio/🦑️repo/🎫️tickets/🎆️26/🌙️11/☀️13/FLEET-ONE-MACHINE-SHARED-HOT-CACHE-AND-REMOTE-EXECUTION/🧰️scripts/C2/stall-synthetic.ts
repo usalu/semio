@@ -1,0 +1,17 @@
+import {heapSize} from "bun:jsc";
+const G=process.env.C2_GOV!,seconds=Number(process.argv[2]??40),label=process.argv[3]??"run";
+const {startRemoteCacheMemoryGovernorV1}=await import(G);
+const live:{id:number;name:string;rows:number[]}[]=[];for(let at=0;at<Number(process.env.C2_OBJECTS??3_000_000);at++)live.push({id:at,name:"entry-"+at,rows:[at,at+1]});
+const store={close:async()=>{}};
+Bun.gc(true);const retained=heapSize();
+const MB=1048576,bounds={softBytes:Math.floor(retained*0.6),hardBytes:Math.floor(retained*0.75),bufferBytes:MB};
+let calls=0,sync=0;const original=Bun.gc.bind(Bun);(Bun as any).gc=(force?:boolean)=>{calls++;if(force)sync++;return original(force as never);};
+const lags:number[]=[];let last=performance.now();const cpu0=process.cpuUsage(),began=performance.now();
+const timer=setInterval(()=>{const now=performance.now();lags.push(now-last-10);last=now;},10);
+let record:any;
+const governor=await startRemoteCacheMemoryGovernorV1({bounds,hostBytes:32*1024**3,sampleMilliseconds:250,report:(row:any)=>{record=row;}});
+await new Promise(done=>setTimeout(done,seconds*1000));
+governor.stop();clearInterval(timer);
+const wall=performance.now()-began,cpu=process.cpuUsage(cpu0),sorted=[...lags].sort((a,b)=>a-b),at=(q:number)=>Math.round(sorted[Math.min(sorted.length-1,Math.floor(sorted.length*q))]!*10)/10;
+console.log(JSON.stringify({label,retainedMB:Math.round(retained/MB),hardMB:Math.round(bounds.hardBytes/MB),seconds:Math.round(wall/1000),gcCalls:calls,syncGcCalls:sync,lagP50:at(0.5),lagP99:at(0.99),lagMax:Math.round(sorted[sorted.length-1]!),stalledOver50ms:Math.round(lags.filter(v=>v>50).reduce((a,b)=>a+b,0)),stallsOver50ms:lags.filter(v=>v>50).length,cpuPercent:Math.round((cpu.user+cpu.system)/1000/wall*100),stage:record?.stage}));
+console.log(live.length);process.exit(0);

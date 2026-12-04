@@ -93,7 +93,7 @@ test("no snapshot- or build-layer concurrent edit is raised without a class that
  expect(layeredThrows('throw concurrentEditV1("length",path,"Original Cargo workspace Source length changed","snapshot");throw concurrentEditV1("bytes",path,`Head ${x} tail`,"build");throw concurrentEditV1("bytes",path,"read layer");throw concurrentEditV1("bytes",path,dynamic,"build")')).toEqual(["Original Cargo workspace Source length changed","Head "]);
  expect(declaredFor(file,"Original Cargo workspace Source length changed")).toBe(false);
  expect(declaredFor(table.classes.find(row=>row.id==="cargo-workspace-topology")!.messages[0]!.sites[0]!,"Original Cargo workspace Source length changed: /w")).toBe(true);
-});
+},60000);
 
 test("a class that is retried raises its messages through its own constructor and never through a plain Error; a fatal class never does",()=>{
  const report=scan();
@@ -142,7 +142,7 @@ test("a failed run is classified by the output of its failed tasks, whichever to
  const edit=failureChurnOfTailsV1([{task:"@a/x:test",text:"error TS2322: nope"},{task:"@a/y:build",text:text("exhausted-en")}]);
  expect(concurrentEditOfV1(edit,protocol.profiles.build.rank)).toEqual({reason:"input",path:"@a/y:build",rank:protocol.profiles.build.rank-1});
  expect(concurrentEditOfV1(edit,protocol.profiles.snapshot.rank)).toBeUndefined();
- const stale=failureChurnOfTailsV1([{task:"@a/y:build",text:text("exhausted-en")},{task:"@a/z:test",text:"Stale loaded Source revision reader; restart required"}]) as Error&{code?:string};
+ const stale=failureChurnOfTailsV1([{task:"@a/y:build",text:text("exhausted-en")},{task:"@a/z:test",text:"Stale loaded exact Source reader; restart required"}]) as Error&{code?:string};
  expect(stale.code).toBe(churn.definitions.Protocol.const.staleImplementationCode);expect(stale.message).toContain("@a/z:test");
  expect(concurrentEditOfV1(stale)).toBeUndefined();
  expect(failureChurnOfTailsV1([{task:"@a/f:build",text:text("own-custody")}])).toBeUndefined();

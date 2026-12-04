@@ -53,7 +53,7 @@ const note = (text) => {
   console.log(`[DEBUG] ${text}`);
 };
 
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal", "--js-flags=--max-old-space-size=1024"] });
+const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--js-flags=--max-old-space-size=1024"] });
 const page = await browser.newPage({ viewport });
 page.on("console", (message) => {
   const body = message.text();
@@ -557,7 +557,7 @@ if (boot.booted && only !== "boot") {
  * else a boot-time `?mode=generate` reload recorded as `fallback`. */
 const enterGenerate = async () => {
   const before = JSON.stringify((await liveWindowIds()).sort());
-  await page.keyboard.press("Meta+Alt+ArrowRight").catch(() => {});
+  await page.keyboard.press("ControlOrMeta+Alt+ArrowRight").catch(() => {});
   await pump(4000);
   let after = JSON.stringify((await liveWindowIds()).sort());
   if (after !== before) return { via: "chord mod+alt+ArrowRight", verdict: "pass", before, after };
@@ -602,7 +602,7 @@ if (boot.booted && only !== "boot") {
 /** 🧑‍🤝‍🧑 Role: the `mod+alt+v` chord, else the navbar roles group, else `?role=viewer` as `fallback`. */
 const enterViewer = async () => {
   const mark = lines.length;
-  await page.keyboard.press("Meta+Alt+v").catch(() => {});
+  await page.keyboard.press("ControlOrMeta+Alt+v").catch(() => {});
   await pump(5000);
   const ladder = lines.slice(mark).filter((line) => line.includes("shell session switch"));
   if (viewerPublished(ladder, await liveWindowIds())) return { via: "chord mod+alt+v", verdict: "pass", ladder: ladder.slice(0, 8) };

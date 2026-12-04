@@ -40,8 +40,38 @@ test("neutral OS Vite artifact DATA matches neutral publication budgets and inde
   for(const row of fixture.invalid)expect(()=>frameworkOsViteArtifactInputsV1(products,row)).toThrow();
  }finally{db.close();}
 });
-test("neutral actual OS and app Vite callers explicitly carry their domain input inventory",()=>{
- for(const row of fixture.callers){const source=readFileSync(resolve(workspace,row.path),"utf8"),tree=ts.createSourceFile(row.path,source,ts.ScriptTarget.Latest,true),calls:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)===row.call)calls.push(node);ts.forEachChild(node,visit);};visit(tree);expect(calls.length,row.path).toBe(row.count);for(const call of calls){const argument=call.arguments[row.call==="runViteBunxDev"?4:0];expect(argument?.getText(tree),row.path).toContain("artifactInputs:");if(row.inputs==="bundle-engines"){expect(argument?.getText(tree),row.path).toContain("flowBrowserPackageRequestV1(");expect(argument?.getText(tree),row.path).toContain("frameworkOsEngineDeliveriesV1(");continue;}expect(argument?.getText(tree),row.path).toContain("frameworkOsViteArtifactInputsV1(");if(row.engines==="contribution")expect(argument?.getText(tree),row.path).toContain("frameworkOsEngineFacetV1(contribution?.browserSessionFactories??[])");else{const text=argument?.getText(tree)??"";expect(text.includes('engines:"'+row.engines+'"')||row.engines==="play"&&text.includes('engines:scope === undefined ? "play" : "renderer"'),row.path).toBe(true);}expect(argument?.getText(tree),row.path).toContain('command:"'+(row.call==="buildViteArtifact"?"build":"serve")+'"');} }
+test("neutral actual OS and app Vite callers explicitly carry their domain input inventory", () => {
+  for (const row of fixture.callers) {
+    const source = readFileSync(resolve(workspace, row.path), "utf8");
+    const tree = ts.createSourceFile(row.path, source, ts.ScriptTarget.Latest, true);
+    const calls: ts.CallExpression[] = [];
+    let contributionFacet: ts.Expression | undefined;
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && node.expression.getText(tree) === row.call) calls.push(node);
+      if (ts.isVariableDeclaration(node) && node.name.getText(tree) === "facet") contributionFacet = node.initializer;
+      ts.forEachChild(node, visit);
+    };
+    visit(tree);
+    expect(calls.length, row.path).toBe(row.count);
+    for (const call of calls) {
+      const argument = call.arguments[row.call === "runViteBunxDev" ? 4 : 0]?.getText(tree) ?? "";
+      expect(argument, row.path).toContain("artifactInputs:");
+      if (row.inputs === "bundle-engines") {
+        expect(argument, row.path).toContain("flowBrowserPackageRequestV1(");
+        expect(argument, row.path).toContain("frameworkOsEngineDeliveriesV1(");
+        continue;
+      }
+      expect(argument, row.path).toContain("frameworkOsViteArtifactInputsV1(");
+      if (row.engines === "contribution") {
+        expect(contributionFacet?.getText(tree).replace(/\s+/gu, ""), row.path).toBe("frameworkOsEngineFacetV1(contribution?.browserSessionFactories??[])");
+        expect(argument.replace(/\s+/gu, ""), row.path).toContain('engines:lazyPuzzle||received?.engineFacet==="renderer"?"renderer":facet');
+      } else {
+        expect(argument.includes('engines:"' + row.engines + '"') ||
+          row.engines === "play" && argument.includes('engines:scope === undefined ? "play" : "renderer"'), row.path).toBe(true);
+      }
+      expect(argument, row.path).toContain('command:"' + (row.call === "buildViteArtifact" ? "build" : "serve") + '"');
+    }
+  }
 });
 
 test("neutral config products-root DATA has no physical owner import",async()=>{
@@ -132,7 +162,7 @@ test("neutral managed shim relocation matches exact import corpus and independen
 
 
 test("neutral model reader requests are closed bounded DATA and match canonical publication through SQLite",async()=>{
- const api=await import("../../../../../🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts")as unknown as{componentModelRequestV1:(root:string,intent:unknown,generation:string)=>{version:number;path:string;owner:string;maximumBytes:number;maximumFiles:number}},db=new Database(":memory:");try{expect(typeof api.componentModelRequestV1,"actual shared model reader request codec").toBe("function");for(const mode of["prototype","release"]){const intent={version:1,mode,pluginId:"fixture",cratePath:"components/fixture"},actual=api.componentModelRequestV1(join(workspace,".fixture-products"),intent,"0123456789abcdef01234567");expect(actual.owner).toBe("components/fixture/Cargo.toml:component-model");expect(actual.maximumFiles).toBe(mode==="prototype"?7:6);expect(actual.maximumBytes).toBe(publication.definitions.Protocol.const.maximumOutputBytes);expect((db.query("select instr(?1,?2)>0 selected").get(actual.path,"/browser/"+mode+"/component-models/")as{selected:number}).selected).toBe(1);expect(actual.path.endsWith("/0123456789abcdef01234567")).toBe(true);}}finally{db.close();}
+ const api=await import("../../../../../🔌️plugin/📦️packages/🦀️rust/📦️model/📋️contract/🟦️.ts")as unknown as{componentModelRequestV1:(root:string,intent:unknown,generation:string)=>{version:number;path:string;owner:string;maximumBytes:number;maximumFiles:number}},db=new Database(":memory:");try{expect(typeof api.componentModelRequestV1,"actual shared model reader request codec").toBe("function");for(const mode of["prototype","release"]){const intent={version:1,mode,pluginId:"fixture",cratePath:"components/fixture"},actual=api.componentModelRequestV1(join(workspace,".fixture-products"),intent,"0123456789abcdef01234567");expect(actual.owner).toBe("components/fixture/Cargo.toml:component-model");expect(actual.maximumFiles).toBe(mode==="prototype"?8:7);expect(actual.maximumBytes).toBe(publication.definitions.Protocol.const.maximumOutputBytes);expect((db.query("select instr(?1,?2)>0 selected").get(actual.path,"/browser/"+mode+"/component-models/")as{selected:number}).selected).toBe(1);expect(actual.path.endsWith("/0123456789abcdef01234567")).toBe(true);}}finally{db.close();}
 });
 
 test("neutral component compiler callers use one actual driver without duplicate route or structural fresh Original",()=>{
@@ -213,7 +243,7 @@ test("neutral managed WASM Nx outputs interpolate to the exact paid producer pro
 
 
 test("neutral generic WASM reader requires the exact actual Original before opening a product",async()=>{
- const path=join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts");expect(existsSync(path)).toBe(true);const api=await import(pathToFileURL(path).href),source=readFileSync(path,"utf8");let entered=false;expect(()=>api.withRepositoryWasmPackageV1(Object.freeze({}),Object.freeze({signal:new AbortController().signal}),{version:1,sourceOwner:"components/fixture"},async()=>{entered=true;})).toThrow();expect(entered).toBe(false);const tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),calls=new Set<string>();const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node))calls.add(node.expression.getText(tree));ts.forEachChild(node,visit);};visit(tree);for(const name of["requireIssuedResourceControlInvocationV1","withRepositoryCacheStoreV1","withRepositoryArtifactV1","withRepositoryArtifactTaskV1","repositoryWasmPackageRequestV1"])expect(calls.has(name)).toBe(true);
+ const path=join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts");expect(existsSync(path)).toBe(true);const api=await import(pathToFileURL(path).href),source=readFileSync(path,"utf8");let entered=false;expect(()=>api.withRepositoryWasmPackageV1(Object.freeze({}),Object.freeze({signal:new AbortController().signal}),{version:1,sourceOwner:"components/fixture"},async()=>{entered=true;})).toThrow();expect(entered).toBe(false);const tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),calls=new Set<string>();const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node))calls.add(node.expression.getText(tree));ts.forEachChild(node,visit);};visit(tree);for(const name of["requireIssuedResourceControlInvocationV1","withRepositoryCacheStoreV1","withRepositoryArtifactGroupV1","withRepositoryArtifactGroupTaskV1","repositoryWasmPackageRequestV1"])expect(calls.has(name)).toBe(true);
 });
 
 

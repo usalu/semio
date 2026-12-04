@@ -300,4 +300,41 @@ fn a_multi_line_draft_commits_whole_when_focus_leaves() {
     let blurred = router.dispatch(&mut tree, root, &UiEvent::PointerDown { x: 190.0, y: 90.0, button: PointerButton::Primary, modifiers: Default::default() });
     assert_eq!(dispatched_values(&blurred), vec![DslValue::Object(vec![("value".into(), DslValue::String("one\ntwo".into()))])], "leaving the field commits every line");
 }
+#[test]
+fn enter_submission_is_not_repeated_by_blur_without_a_new_draft() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("submitted-draft.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut tree = UiTree::new();
+        let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 100.0));
+        let field = leaf(&mut tree, Some(root), 1, draft_field("text", "a"), (0.0, 0.0, 120.0, 24.0));
+        leaf(&mut tree, Some(root), 2, draft_field("text", "next"), (0.0, 30.0, 120.0, 24.0));
+        let mut router = EventRouter::new("main");
+        router.focus.set_focus(&mut tree, Some(field), true);
+        router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "b".into() });
+        let mut commands = router.dispatch(&mut tree, root, &key("Enter"));
+        assert_eq!(router.focus.focused, Some(field));
+        let later = row["afterEnter"].as_str().unwrap();
+        if !later.is_empty() { router.dispatch(&mut tree, root, &UiEvent::TextInput { text: later.into() }); }
+        if row["backspace"] == true { router.dispatch(&mut tree, root, &key("Backspace")); }
+        commands.extend(router.dispatch(&mut tree, root, &key("Tab")));
+        let expected = row["expected"].as_array().unwrap().iter().map(|value| DslValue::Object(vec![("value".into(), DslValue::String(value.as_str().unwrap().into()))])).collect::<Vec<_>>();
+        assert_eq!(dispatched_values(&commands), expected, "{}", row["id"]);
+    }
+}
+
+#[test]
+fn refused_enter_does_not_create_a_submission_witness() {
+    let mut tree = UiTree::new();
+    let root = leaf(&mut tree, None, 0, stack_ui(), (0.0, 0.0, 200.0, 100.0));
+    let field = leaf(&mut tree, Some(root), 1, draft_field("number", "7"), (0.0, 0.0, 120.0, 24.0));
+    leaf(&mut tree, Some(root), 2, draft_field("text", "next"), (0.0, 30.0, 120.0, 24.0));
+    let mut router = EventRouter::new("main");
+    router.focus.set_focus(&mut tree, Some(field), true);
+    router.dispatch(&mut tree, root, &UiEvent::KeyDown { key: "a".into(), modifiers: EventModifiers { ctrl: true, ..Default::default() } });
+    router.dispatch(&mut tree, root, &UiEvent::TextInput { text: "bad".into() });
+    assert!(dispatched_values(&router.dispatch(&mut tree, root, &key("Enter"))).is_empty());
+    assert!(!tree.node(field).unwrap().state.submitted_edit);
+    assert!(dispatched_values(&router.dispatch(&mut tree, root, &key("Tab"))).is_empty());
+    assert!(tree.node(field).unwrap().state.edit.is_some());
+}
 //#endregion 🖊️TextKeyboardLawTests

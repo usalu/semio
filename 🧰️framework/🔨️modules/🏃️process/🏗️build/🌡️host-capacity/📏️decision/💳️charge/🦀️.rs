@@ -1,0 +1,120 @@
+//! 💳️ Reservation accounting for ramping, retained, idle and elastic grants.
+use super::{age, fraction, observed, protocol, reserved, Field, Number};
+use serde_json::Value;
+
+pub(super) fn retains(grant:&Value)->bool{
+    !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.text("operation")=="graph-plan")
+}
+
+pub(super) fn ramping(memory:&Value,grant:&Value,now:Number)->bool{
+    !grant.yes("quiet")&&age(grant,now)<grant.optional("rampMilliseconds").unwrap_or(memory.number("rampMilliseconds"))
+}
+
+pub(super) fn idle_at_gate(memory:&Value,grant:&Value,now:Number)->bool {
+    memory.optional("rampIdleAfterMilliseconds").zip(memory.optional("rampIdleObservedBasisPoints")).zip(grant.optional("observedMegabytes"))
+        .is_some_and(|((after,basis),used)|age(grant,now)>=after&&used*10_000.<reserved(grant)*basis)
+}
+
+/// 💤️ The measured charge of a grant that has outlived its operation's work.
+pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+    let rules=memory.get("idle")?;
+    let used=grant.optional("observedMegabytes")?;
+    let low=now-grant.optional("lowSinceMs")?;
+    if grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
+        ||grant.has("lentSinceMs")||grant.text("phase")=="rebuild"||grant.has("rebuildBookedAtMs")
+        ||used*10_000.>=reserved(grant)*rules.number("observedBasisPoints"){return None;}
+    let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
+    let cutoff=rules.number("childlessAfterMilliseconds");
+    if low<rules.number("afterMilliseconds")&&(childless<cutoff||low<cutoff){return None;}
+    Some(reserved(grant).min(rules.number("keepMegabytes").max(fraction(used,rules.number("keepBasisPoints")).ceil())))
+}
+
+fn kept_before_idle(memory:&Value,grant:&Value,now:Number)->Number{
+    if let Some(start)=memory.optional("childStartMegabytes").filter(|_|grant.has("holder")||grant.text("label")=="graph-farm"){
+        return reserved(grant).min(observed(grant).max(grant.number("jobs")*start));
+    }
+    let keep=memory.number("rampIdleKeepMegabytes");
+    if let Some((after,basis))=memory.optional("settledAfterMilliseconds").zip(memory.optional("settledKeepBasisPoints")){
+        if age(grant,now)>=after&&observed(grant)>0. {return reserved(grant).min(keep.max(fraction(observed(grant),basis).ceil()));}
+    }
+    if let Some(basis)=memory.optional("rampIdleKeepBasisPoints").filter(|_|memory.has("rampIdleKeepMegabytes")&&idle_at_gate(memory,grant,now)){
+        return reserved(grant).min(keep.max(fraction(observed(grant),basis).ceil()));
+    }
+    reserved(grant)
+}
+
+pub(super) fn kept(memory:&Value,grant:&Value,now:Number)->Number{
+    kept_before_idle(memory,grant,now).min(idle(memory,grant,now).unwrap_or(Number::INFINITY))
+}
+
+fn settled(memory:&Value,grant:&Value,now:Number)->Number{
+    let rules=memory.optional("settledAfterMilliseconds").zip(memory.optional("retainedKeepMegabytes")).zip(memory.optional("retainedKeepBasisPoints"));
+    if let Some(((after,minimum),basis))=rules {
+        if grant.text("operation")!="graph-plan"&&!grant.has("holder")&&observed(grant)>0.&&age(grant,now)>=after{
+            return reserved(grant).min(fraction(observed(grant),basis).ceil().max(observed(grant)+minimum));
+        }
+    }
+    reserved(grant)
+}
+
+fn elastic(memory:&Value,grant:&Value,now:Number)->Option<Number>{
+    let rules=memory.get("elastic")?;
+    let peak=grant.optional("peakMegabytes")?;
+    if grant.yes("quiet")||grant.has("holder")||grant.text("label")=="graph-farm"||grant.number("observations")<rules.number("minimumObservations"){return None;}
+    let elapsed=age(grant,now)-rules.number("warmupMilliseconds");
+    if elapsed<0.{return None;}
+    let held=observed(grant);
+    let reserved=reserved(grant);
+    let minimum=rules.number("marginMinimumMegabytes");
+    let target=if grant.text("operation")=="graph-plan"{
+        let kept=held.max(fraction(peak,rules.number("planPeakKeepBasisPoints")).ceil());
+        kept+minimum.max(fraction((reserved-kept).max(0.),rules.number("classKeepBasisPoints")).ceil())
+    }else{
+        let rise=rules.number("riseFactor")*grant.number("riseMegabytes");
+        let curve=fraction((grant.number("curveMegabytes")-held).max(0.),rules.number("curveKeepBasisPoints")).ceil();
+        held+minimum.max(rise).max(curve)
+    }.min(reserved);
+    let convergence=rules.number("convergeMilliseconds");
+    Some(reserved-((reserved-target)*elapsed.min(convergence)/convergence).floor())
+}
+
+pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
+    settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
+        .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
+}
+
+pub(super) struct Charge<'a>{pub memory:&'a Value,pub share:Number,pub now:Number}
+
+impl Charge<'_>{
+    fn reservation(&self,grant:&Value)->Number{
+        let base=if retains(grant){charged(self.memory,grant,self.now)}
+            else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{0.};
+        let peak=grant.optional("peakMegabytes").zip(grant.optional("observedMegabytes"));
+        let past=self.memory.has("elastic")&&peak.is_some_and(|(peak,held)|held*10_000.<peak*self.memory["elastic"].number("planPeakKeepBasisPoints"));
+        if grant.text("operation")=="graph-plan"&&!past&&grant.number("wantedMegabytes")>reserved(grant)
+            &&self.memory.optional("settledAfterMilliseconds").is_none_or(|after|age(grant,self.now)<after){
+            base.max(self.share.min(grant.number("wantedMegabytes")))
+        }else{base}
+    }
+
+    pub fn unrealized(&self,grant:&Value)->Number{
+        let full=self.reservation(grant);
+        let raw=(full-observed(grant)).max(0.);
+        let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)){
+            Some(look)=>{
+                let ramp=grant.optional("rampMilliseconds").unwrap_or(self.memory.number("rampMilliseconds"));
+                raw.min(((full*(age(grant,self.now)+look).min(ramp)/ramp).ceil()-observed(grant)).max(0.))
+            }
+            None=>raw,
+        };
+        if grant.text("operation")=="graph-plan"&&retains(grant)
+            &&age(grant,self.now)>=self.memory.number("rampMilliseconds")+protocol().number("graphPlanRetainBoundMilliseconds"){
+            raw.min(fraction(observed(grant),protocol().number("graphPlanRetainUnrealizedBasisPoints")).floor())
+        }else{raw}
+    }
+
+    pub fn committed(&self,grant:&Value)->Number{
+        if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(observed(grant))}
+        else{grant.optional("observedMegabytes").unwrap_or_else(||reserved(grant))}
+    }
+}

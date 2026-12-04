@@ -1,10 +1,13 @@
 """🧪 Run the digest-verified browser and mounted native checks after the current CAD build."""
 
+import sys
+sys.dont_write_bytecode = True
+from watch_priority_owners import alive
+
 import argparse
 import hashlib
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -18,11 +21,7 @@ PREVIOUS = "550b7b8700b528f9ae5725204d429cf7714e944d5d0ee6337df546b79e6c3c74"
 def wait_for(pid):
     if not pid:
         return
-    while True:
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return
+    while alive(pid):
         time.sleep(2)
 
 

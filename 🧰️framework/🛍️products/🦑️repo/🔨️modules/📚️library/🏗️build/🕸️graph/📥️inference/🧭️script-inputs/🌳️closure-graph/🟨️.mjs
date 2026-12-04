@@ -35,7 +35,7 @@ export const closureToolDigestV1=name=>sha("\0tool\0"+name);
 /** 🌳️ Creates one module closure graph: `update(records, removed)` puts nodes `{key, name, kind, digest, edges, extra}` (edges are target keys) and drops keys; a node whose digest and edges did not change is left alone, any other change forgets the component digests of the node and of every node that reaches it (reverse edges), nothing else. The digest of a strongly connected component is the SHA-256 of its sorted member entry digests (`sha256(name NUL digest)`), an empty line, and the sorted distinct digests of the components and cut tools (`sha256(NUL tool NUL name)`) it imports; it is memoised per component and per family of stops and redirects, a component that reaches no redirected key sharing the digest of the family without redirects, so the whole graph is one linear pass (iterative Tarjan) and a question after it is a lookup. `closureDigest(roots, {stops, redirect})` is the SHA-256 of the sorted distinct component digests of `roots`, every edge first sent through `redirect` (key to key: a router read with selected command words is another node than the router read whole) and the `stops` (key to tool name; a root or a redirect target is never a stop) cut to tool entries; undefined while a reached key is not in the graph. A component digest is a function of the reached nodes and their edges alone, so an edit moves exactly the closures that reach it. */
 export function createClosureGraphV1(){
  const records=new Map(),reverse=new Map(),families=new Map();
- let edgeCount=0;
+ let edgeCount=0,witnessSharing;
  const byKey=([left],[right])=>left<right?-1:left>right?1:0;
  const familyOf=(stops,redirect)=>{
   const pairs=[...stops].sort(byKey),moved=[...redirect].sort(byKey),id=JSON.stringify([pairs,moved]);
@@ -100,6 +100,7 @@ export function createClosureGraphV1(){
    return{forgotten:moved.length?forgetAbove(moved):0};
   },
   get:key=>records.get(key),
+  witnessTuple:(kind,path,fact)=>(witnessSharing??=createWitnessSharingV1(true)).fields(kind,path,fact),
   has:key=>records.has(key),
   *records(){yield*records.values();},
   closureDigest(roots,{stops,redirect}={}){
@@ -162,17 +163,24 @@ function chunkRecordsV1(bytes,digest,bases,sharing){
   internJsonStringsV1(chunk.records,graphStringInternerV1);
  return chunk.records.map(([key,name,kind,digest,edges,extra])=>({key,name,kind,digest,edges,extra:sharedExtraV1(unpooledExtraV1(extra,bases),sharing)}));
 }
-/** 🧵️ The sharing of the typed rows `[kind, path, fact]` of the witnesses of ONE stored graph load: one shared tuple per distinct row (the table is keyed by the path string, which the loaded graph already holds once, so it holds no second copy of a path), however many nodes carry it. The type and existence rows that decide a node recur in the witness of every node, and a loaded graph held one three-element array for each of them (2.0 million arrays and 348 thousand path strings behind the `witness.typed` lists of one owner of 12,018 observations, in the heap summary of the inventory stage). The table belongs to the load and dies with it: a process-wide table kept up to 4 M tuples and 51 thousand maps alive after the graph that needed them was gone (about 100 MB of the cost of the first owner of a slice worker).
+/** 🧵️ The typed rows `[kind, path, fact]` of witnesses share one tuple within their pool. A load drops its temporary table after reconstruction; graph construction holds its own pool weakly so removed witnesses release their entries.
  * @see ./🧪️tests/🧵️shared-witness */
-export function createWitnessSharingV1(){
+export function createWitnessSharingV1(weak=false){
  const table=new Map();
- const tuple=row=>{
-  const fact=typeof row[2]==="string"?row[2]:JSON.stringify(row[2]),name=row[0]+"\0"+fact;
-  let byName=table.get(row[1]);if(byName===undefined){byName=new Map();table.set(row[1],byName);}
-  let known=byName.get(name);if(known===undefined){known=row;byName.set(name,known);}return known;
+ const expired=weak?new FinalizationRegistry(([path,name])=>{
+  const rows=table.get(path);
+  if(rows&&rows.get(name)?.deref()===undefined){rows.delete(name);if(!rows.size)table.delete(path);}
+ }):undefined;
+ const fields=(kind,path,fact,provided)=>{
+  const name=kind+"\0"+typeof fact+"\0"+(typeof fact==="string"?fact:JSON.stringify(fact));
+  let rows=table.get(path);if(!rows){rows=new Map();table.set(path,rows);}
+  const found=rows.get(name),known=expired===undefined?found:found?.deref();if(known!==undefined)return known;
+  const row=Object.freeze(provided??[kind,path,fact]);
+  rows.set(name,expired===undefined?row:new WeakRef(row));expired?.register(row,[path,name]);return row;
  };
+ const tuple=row=>fields(row[0],row[1],row[2],row);
  const witness=value=>{if(value===null||typeof value!=="object"||!Array.isArray(value.typed))return value;value.typed=value.typed.map(tuple);return value;};
- return Object.freeze({tuple,witness});
+ return Object.freeze({fields,tuple,witness});
 }
 const sharedExtraV1=(extra,sharing)=>{const witness=extra?.witness;return witness!==null&&typeof witness==="object"&&Array.isArray(witness.typed)?{...extra,witness:sharing.witness({...witness})}:extra;};
 /** 🧺️ The shared layers of the witnesses of one stored graph: a witness names its `base` (what the nodes of one pass share, thousands of rows) by index and the graph stores each distinct base once, in the pool the head names, so a node costs what it read itself and a loaded graph holds one copy of each base.

@@ -1,4 +1,4 @@
-import {readFileSync,rmSync} from "node:fs";
+import {rmSync} from "node:fs";
 import {join} from "node:path";
 import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1,type SidecarClosureMemoryV1,type SidecarRestartPolicyV1} from "./🧮️closure/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -10,9 +10,11 @@ import {startSidecarDeadlineV1} from "./🪓️deadline/🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {createSidecarCodeRecorderV1} from "./📇️code-record/🟦️.ts";
 import {readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "./🚦️ready/💔️silence/🟦️.ts";
+import {createReadyWatchStatusV1} from "./🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "./🚦️ready/💓️beat/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
 
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
@@ -88,7 +90,7 @@ export function createSidecarRestartV1(input:SidecarRestartInputV1):Readonly<{ti
   input.drain();
   const served=input.work,bound=now()+(input.policy.drainMaximumMilliseconds??sidecarRestartPolicyV1.agent.drainMaximumMilliseconds),poll=input.policy.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds;
   let told=false;
-  const inFlight=():boolean=>input.role==="ready"?(served?.running??0)>0:served?.busy===true;
+  const inFlight=():boolean=>input.role==="ready"?(served?.running??0)>0:served?.busy===true||served?.childDraining===true;
   const retire=():void=>{
    if(inFlight()&&now()<bound){
     if(!told){told=true;input.write(sidecarRestartTextV1(input.role==="ready"?"drainingSteps":"drainingServed",{role:input.role,running:served?.running??"?",minutes:Math.round((bound-now())/60000)}));}
@@ -180,17 +182,32 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   beat();setInterval(beat,protocol.sidecarProtocolV1.recordMilliseconds).unref();
   process.on("exit",()=>{try{if(protocol.readSidecarRecordV1(record)?.pid===process.pid)rmSync(record,{force:true});}catch{}});
  }
+ const entryHash=protocol.sidecarEntryHashV1(entry);
+ const handOverLauncher=async():Promise<number|undefined>=>{
+  try{
+   const next=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment}});
+   next.unref();
+   const bound=Date.now()+Math.min(restart.handoverMilliseconds,30_000);
+   while(Date.now()<bound){
+    if(next.exitCode!==null)return undefined;
+    if(record===undefined||record===""||protocol.readSidecarRecordV1(record)?.pid===next.pid)return next.pid;
+    await Bun.sleep(200);
+   }
+   try{next.kill("SIGTERM");}catch{}
+  }catch{}
+  return undefined;
+ };
  const silenceFile=role==="ready"?readySilenceStatusFileV1(environment):undefined;
  if(silenceFile!==undefined&&environment.SEMIO_FLEET_STORE_ROOT!==undefined)await storeGateV1.settle(environment.SEMIO_FLEET_STORE_ROOT);
  if(silenceFile!==undefined){
   const pick=(name:string,fallback:number):number=>Number(environment[name])||fallback,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:pick("SEMIO_SIDECAR_SILENCE_GRACE_MILLISECONDS",readySilencePolicyV1.silenceChildGraceMilliseconds)});
   let busySaid=-Infinity;
-  const beatFile=readyBeatFileV1(machinePathV1(environment.SEMIO_FLEET_ROOT??process.cwd(),...readySilencePolicyV1.directory));
+  const beatFile=readyBeatFileV1(machinePathV1(environment.SEMIO_FLEET_ROOT??process.cwd(),...readySilencePolicyV1.directory)),readStatus=createReadyWatchStatusV1(silenceFile);
   setInterval(()=>{
-   if(stopping||!alive||child===undefined||!storeGateV1.open(environment.SEMIO_FLEET_STORE_ROOT))return;
+   if(stopping||!alive||child===undefined)return;
    try{
-    const status=JSON.parse(readFileSync(silenceFile,"utf8")),now=Date.now(),old=child,decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:launchedMs,graceMilliseconds:pick("SEMIO_SIDECAR_SILENCE_GRACE_MILLISECONDS",readySilencePolicyV1.silenceChildGraceMilliseconds)});
-    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;process.stderr.write(`${new Date().toISOString()} ${role} ${decision.notice} [record: ${status.state}/${status.stage??"-"}]\n`);}
+    const status=readStatus(storeGateV1.open(environment.SEMIO_FLEET_STORE_ROOT)),now=Date.now(),old=child,decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:launchedMs,graceMilliseconds:pick("SEMIO_SIDECAR_SILENCE_GRACE_MILLISECONDS",readySilencePolicyV1.silenceChildGraceMilliseconds)});
+    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;process.stderr.write(`${new Date().toISOString()} ${role} ${decision.notice} [record: ${status?.state??"-"}/${status?.stage??"-"}]\n`);}
     if(decision.action!=="restart")return;
     process.stderr.write(`${new Date().toISOString()} ${role} ${decision.notice}\n`);
     void endReadyChildV1(old);
@@ -205,7 +222,16 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
   try{child=launch();alive=true;for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}
   alive=false;
   if(stopping)process.exit(code===75||asked?0:code);
-  if(code===75){delay=restart.initialMilliseconds;await Bun.sleep(500);continue;}
+  if(code===75){
+   delay=restart.initialMilliseconds;
+   if(!stopping&&entryHash!==undefined&&protocol.sidecarEntryHashV1(entry)!==entryHash){
+    say(sidecarRestartTextV1("launcherHandover",{role}));
+    const successor=await handOverLauncher();
+    if(successor!==undefined){say(sidecarRestartTextV1("launcherHandedOver",{role,pid:successor}));process.exit(0);}
+    say(sidecarRestartTextV1("launcherHandoverFailed",{role}));
+   }
+   await Bun.sleep(500);continue;
+  }
   if(Date.now()-started>=restart.stableMilliseconds)delay=restart.initialMilliseconds;
   process.stderr.write(`${new Date().toISOString()} ${role} ended with status ${code}, starting again in ${(delay/1000).toFixed(delay<1000?2:0)} s\n`);
   await Bun.sleep(delay);
@@ -228,6 +254,7 @@ if(import.meta.main){
  const controller=new AbortController(),launcher=process.ppid,watch=remoteExecutionSidecarWatchV1(role),work:SidecarWorkV1={busy:false,restartPending:false};
  let changed=false;
  const drain=new AbortController(),handover=():void=>{if(sidecarHandsOverV1(role,process.send!==undefined,process.env)){try{process.send?.({type:"successor"});return;}catch{}}controller.abort();},override=(name:string,fallback:number):number=>Number(process.env[name])||fallback,restart=sidecarRestartPolicyForV1(role);
+  if(role==="ready"&&process.env.SEMIO_READY_AGENT_CHANNEL==="1")process.on("message",message=>{if((message as {type?:string}|null)?.type!==READY_DRAIN_V1.request)return;drain.abort();const timer=setInterval(()=>{if(controller.signal.aborted){clearInterval(timer);return;}if(readyDrainAcknowledgableV1(work.drainGate===true,work.running??0)){clearInterval(timer);try{process.send?.({type:READY_DRAIN_V1.acknowledgment});}catch{}}},250);timer.unref();});
  const restarting=createSidecarRestartV1({role,watch,work,policy:{foreign:sidecarRestartScopeV1(role).foreign,quietMilliseconds:override("SEMIO_SIDECAR_QUIET_MILLISECONDS",restart.quietMilliseconds),maximumDeferralMilliseconds:override("SEMIO_SIDECAR_MAXIMUM_DEFERRAL_MILLISECONDS",restart.maximumDeferralMilliseconds),graceMilliseconds:override("SEMIO_SIDECAR_GRACE_MILLISECONDS",restart.graceMilliseconds),serveDeferralMilliseconds:override("SEMIO_SIDECAR_SERVE_DEFERRAL_MILLISECONDS",restart.serveDeferralMilliseconds),progressStallMilliseconds:override("SEMIO_SIDECAR_PROGRESS_STALL_MILLISECONDS",restart.progressStallMilliseconds),minimumIntervalMilliseconds:override("SEMIO_SIDECAR_MINIMUM_INTERVAL_MILLISECONDS",restart.minimumIntervalMilliseconds),drainMaximumMilliseconds:override("SEMIO_SIDECAR_DRAIN_MAXIMUM_MILLISECONDS",restart.drainMaximumMilliseconds??sidecarRestartPolicyV1.agent.drainMaximumMilliseconds),drainPollMilliseconds:override("SEMIO_SIDECAR_DRAIN_POLL_MILLISECONDS",restart.drainPollMilliseconds??sidecarRestartPolicyV1.agent.drainPollMilliseconds)},begin:()=>{changed=true;},drain:()=>{drain.abort();},abort:handover,write:line=>{process.stderr.write(`${new Date().toISOString()} ${line}\n`);}});
  setInterval(()=>{restarting.tick();},override("SEMIO_SIDECAR_WATCH_MILLISECONDS",restart.watchMilliseconds)).unref();
  const deadline=startSidecarDeadlineV1(),shutdown=override("SEMIO_SIDECAR_SHUTDOWN_MILLISECONDS",restart.shutdownMilliseconds);

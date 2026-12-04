@@ -1,0 +1,42 @@
+[
+  {
+    "name": "matching",
+    "blocked": false,
+    "rootMatches": true,
+    "stateMatches": true,
+    "answers": true,
+    "accepted": true
+  },
+  {
+    "name": "damaged",
+    "blocked": true,
+    "rootMatches": true,
+    "stateMatches": true,
+    "answers": true,
+    "accepted": false
+  },
+  {
+    "name": "foreign-root",
+    "blocked": false,
+    "rootMatches": false,
+    "stateMatches": true,
+    "answers": true,
+    "accepted": false
+  },
+  {
+    "name": "foreign-state",
+    "blocked": false,
+    "rootMatches": true,
+    "stateMatches": false,
+    "answers": true,
+    "accepted": false
+  },
+  {
+    "name": "absent",
+    "blocked": false,
+    "rootMatches": true,
+    "stateMatches": true,
+    "answers": false,
+    "accepted": false
+  }
+]

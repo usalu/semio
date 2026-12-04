@@ -1,0 +1,37 @@
+{
+  "title": "Compiler cache recovery progress",
+  "const": [
+    {
+      "id": "measured-physical-gain",
+      "gainedMiB": 64,
+      "targets": 0,
+      "retired": 0,
+      "otherCollector": true,
+      "expected": "quiet"
+    },
+    {
+      "id": "stale-targets-retired",
+      "gainedMiB": 0,
+      "targets": 1,
+      "retired": 0,
+      "otherCollector": false,
+      "expected": "quiet"
+    },
+    {
+      "id": "stale-units-retired",
+      "gainedMiB": 0,
+      "targets": 0,
+      "retired": 1,
+      "otherCollector": false,
+      "expected": "quiet"
+    },
+    {
+      "id": "no-progress",
+      "gainedMiB": 0,
+      "targets": 0,
+      "retired": 0,
+      "otherCollector": false,
+      "expected": "stalled"
+    }
+  ]
+}

@@ -57,3 +57,8 @@ export async function ensureFreshDescriptorEmitterWithV1(ports:DescriptorEmitter
  }
  return published?"built":"fresh";
 }
+
+/** 📌️ Captures a validated selection before retaining only that exact publication, without holding the reader across retention. */
+export async function retainFreshDescriptorEmitterWithV1<T>(ports:Readonly<{ensure:()=>Promise<unknown>;select:()=>Promise<T>;retain:(selected:T)=>Promise<void>}>):Promise<T>{
+ await ports.ensure();const selected=await ports.select();await ports.retain(selected);return selected;
+}

@@ -84,6 +84,26 @@ export function acceptNativeStorageCleanupV1(reservation:NativeStorageReservatio
 /** 📕️ Closes allocation births, joins accepted operations and retains its actual Native journal writer through work. */
 export function withNativeStorageCleanupV1<T>(owner:NativeStorageCleanupV1,body:(state:NativeStorageStateV1,access:NativeStorageCleanupAccessV1)=>Promise<T>):Promise<T>{const scope=allocationCleanups.get(owner);if(!scope||scope.used||typeof body!=="function")throw Error("Actual original Native allocation cleanup required");checkAcceptedPhysicalCleanupV1(scope.enrollment);scope.used=true;scope.source.accepting=false;return withAcceptedPhysicalCleanupOperationV1(scope.enrollment,async()=>{let failed=false,failure:unknown,value:T|undefined;try{while(scope.source.pending.size)await Promise.allSettled([...scope.source.pending]);value=await scope.physical.withOperation(async access=>withAcceptedResourceLeaseCleanupWriterV1(scope.loan,async proof=>{const check=()=>{access.recheck();requireAcceptedResourceLeaseCleanupWriterV1(proof,scope.loan);};check();if(access.backing.root!==scope.source.backing.root||access.backing.identity!==scope.source.backing.identity||access.backing.maximumPhysicalBytes!==scope.source.backing.maximumPhysicalBytes)throw Error("Original Native cleanup backing changed");const {state}=await readCleanupJournal(access.backing.root,Math.min(scope.source.options.policy.capacityBytes,access.backing.maximumPhysicalBytes),check,()=>checkAcceptedPhysicalCleanupV1(scope.enrollment));const value=await body(state,Object.freeze({backing:access.backing,recheck:check,syncMetadata:async(directory:string)=>{check();await access.syncMetadata(directory);check();}}));check();return value;}));}catch(error){failed=true;failure=error;}try{await scope.physical.close();}catch(error){if(failed&&!Object.is(failure,error))throw new AggregateError([failure,error],"Native allocation cleanup and reader release failed");throw error;}if(failed)throw failure;return value as T;});}
 
+/** 📚️ Holds one bounded original allocation read while a finite consumer checks its physical backing. */
+export async function withNativeStorageReadCustodyV1<T>(reservation:NativeStorageReservationV1,control:ResourceLeaseControl,maximumChecks:number,run:(check:()=>Promise<void>)=>Promise<T>):Promise<T>{
+ if(!Number.isSafeInteger(maximumChecks)||maximumChecks<1||maximumChecks>128||typeof run!=="function")throw Error("Finite Native allocation read custody required");
+ return withNativeStorageReservationOperationV1(reservation,control,async actual=>{
+  const source=reservationSources.get(reservation);if(!source)throw Error("Actual Native allocation required");const {port,policy}=source.options,backing=source.backing,allocation=source.allocation;
+  return port.withJournal(actual,async phase=>{
+   checkResourceLeaseControl(phase);await port.recheck(backing,phase);
+   const lease=await acquireQueuedResourceLease({directory:policy.leaseDirectory,resource:"native-storage:"+backing.identity,mode:"shared",sharedCohort:true,owner:randomBytes(16).toString("base64url"),signal:phase.signal,control:phase});
+   let active=true,checks=0;
+   try{
+    const {state}=await readCleanupJournal(backing.root,Math.min(policy.capacityBytes,backing.maximumPhysicalBytes),()=>checkResourceLeaseControl(phase),()=>phase.remainingMilliseconds()??Number.MAX_SAFE_INTEGER);
+    const held=state.allocations.find(row=>row.id===allocation.id);
+    if(!held||held.owner!==allocation.owner||held.kind!==allocation.kind||held.bytes!==allocation.bytes||held.phase==="retiring"||JSON.stringify(held.child)!==JSON.stringify(allocation.child)||JSON.stringify(held.namespace)!==JSON.stringify(allocation.namespace))throw Error("Original durable native storage allocation no longer held");
+    const pending=new Set<Promise<void>>();let checkFailure:unknown,failed=false;
+    const check=()=>{if(!active||++checks>maximumChecks)return Promise.reject(Error("Native allocation read custody exhausted"));const work=(async()=>{checkResourceLeaseControl(phase);await port.recheck(backing,phase);await port.measure?.(backing,{mode:"recheck",requestBytes:0},phase);verifyNativeStorageNamespaceV1(held,backing.root,()=>checkResourceLeaseControl(phase));checkResourceLeaseControl(phase);})();pending.add(work);void work.then(()=>pending.delete(work),error=>{pending.delete(work);if(!failed){failed=true;checkFailure=error;}});return work;};
+    let result:T|undefined,bodyFailure:unknown,bodyFailed=false;try{result=await run(check);}catch(error){bodyFailed=true;bodyFailure=error;}active=false;await Promise.allSettled([...pending]);if(bodyFailed)throw bodyFailure;if(failed)throw checkFailure;checkResourceLeaseControl(phase);return result as T;
+   }finally{active=false;lease.release();}
+  });
+ });
+}
 async function storageCustodyV1(options:StorageCustodyOptionsV1):Promise<Readonly<{backing:NativeStorageBackingV1;read:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1)=>T|Promise<T>)=>Promise<T>;transaction:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1,append:(event:NativeStorageEventV1)=>void,checkpoint:()=>void,captureJournalCleanup:(enrollment:AcceptedPhysicalCleanupV1,bodyControl:ResourceLeaseControl)=>AcceptedResourceLeaseCleanupV1)=>T|Promise<T>)=>Promise<T>}>>{
  const {control,port}=options;checkResourceLeaseControl(control);const policy=admit<NativeStoragePolicyV1>("Policy",options.policy),root=requireMaterializedPathV1(policy.root);
  if(root!==policy.root||policy.maximumWorkspaceBytes>policy.capacityBytes||policy.maximumArtifactBytes>policy.capacityBytes)throw Error("Invalid native storage envelope");
@@ -132,7 +152,7 @@ export function acquireNativeStorageV1(options:Readonly<{policy:NativeStoragePol
 }
 
 
-/** 🏦️ Recovers or commits one exact owner atomically under the genuine Native journal writer. */
+/** 🏦️ Recovers an exact committed quote under Native read custody or settles it atomically under its journal writer. */
 export function acquireNativeStorageOwnerV1(options:Readonly<{policy:NativeStoragePolicyV1;control:ResourceLeaseControl;port:NativeStoragePortV1;owner:string;kind:NativeStorageAllocationV1["kind"];bytes:number;expectedAllocation?:string}>):Promise<NativeStorageReservationV1>{return acquireNativeStorageOwnerBodyV1(options,options.control);}
 
 /** 🧭️ Commits preparation work under its bounded refinement while the resulting charge belongs to the actual consumer. */
@@ -143,6 +163,10 @@ function acquireNativeStorageOwnerBodyV1(options:Readonly<{policy:NativeStorageP
  return options.port.withOperation(preparation,async control=>{
   const custody=await storageCustodyV1({...options,control}),policy=options.policy;if(request.bytes>((request.kind==="compiler-workspace"||request.kind==="compiler-state")?policy.maximumWorkspaceBytes:policy.maximumArtifactBytes))throw Error("Native storage allocation exceeds kind capacity");
   await options.port.measure?.(custody.backing,{mode:"recheck",requestBytes:0},control);
+  if(request.expectedAllocation!==undefined){
+   const current=await custody.read(control,state=>nativeStorageOwnerAllocationV1(state.allocations,request));
+   if(current?.phase==="committed")return heldReservationV1(options,current,custody);
+  }
   const allocation=await custody.transaction(control,async(state,append)=>{
    let selected=nativeStorageOwnerAllocationV1(state.allocations,request);
    if(!selected){await options.port.measure?.(custody.backing,{mode:"reserve",requestBytes:request.bytes},control);selected=admit<NativeStorageAllocationV1>("Allocation",{id:randomBytes(16).toString("hex"),owner:request.owner,kind:request.kind,bytes:request.bytes,phase:"reserved"});append({type:"reserved",allocation:selected});}

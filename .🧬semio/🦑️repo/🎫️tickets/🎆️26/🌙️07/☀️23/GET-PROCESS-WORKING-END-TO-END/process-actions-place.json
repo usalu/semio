@@ -8,7 +8,7 @@
  },
  {
   "name": "PL0 demo loaded with the select utility",
-  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4,150000,'demo steps');window.__util=()=>{const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null};window.__stepEls=()=>{const H=window.__h;const els=H.treeLabels();const i=els.findIndex(e=>H.nm(e)==='STEPS');if(i<0)return [];const j=els.findIndex((e,k)=>k>i&&H.nm(e)===H.nm(e).toUpperCase());return els.slice(i+1,j<0?undefined:j)};window.__steps=()=>window.__stepEls().map(e=>window.__h.nm(e));window.__cuts=()=>window.__steps().filter(x=>x==='Cut').length;await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');window.__p0={s,cuts:window.__cuts(),util:window.__util()};h.ok(window.__p0.util==='select','initial utility '+window.__p0.util);h.ok(window.__p0.cuts===0&&window.__steps().length===4,'demo step rows '+h.json(window.__steps()));return h.json(window.__p0)})()",
+  "js": "(async()=>{const h=window.__h;await h.actions();const s=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0&&Math.abs(s.vol-0.174)<0.001,150000,'demo steps');window.__util=()=>{const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null};window.__stepEls=()=>{const H=window.__h;const els=H.treeLabels();const i=els.findIndex(e=>H.nm(e)==='STEPS');if(i<0)return [];const j=els.findIndex((e,k)=>k>i&&H.nm(e)===H.nm(e).toUpperCase());return els.slice(i+1,j<0?undefined:j)};window.__steps=()=>window.__stepEls().map(e=>window.__h.nm(e));window.__cuts=()=>window.__steps().filter(x=>x==='Cut').length;await h.panel('Artifact');await h.until(()=>h.find('Cut Lap Joint'),30000,'rows');window.__p0={s,cuts:window.__cuts(),util:window.__util()};h.ok(window.__p0.util==='select','initial utility '+window.__p0.util);h.ok(window.__p0.cuts===0&&window.__steps().length===4,'demo step rows '+h.json(window.__steps()));return h.json(window.__p0)})()",
   "settleMs": 300,
   "timeoutMs": 170000,
   "capture": true,
@@ -27,7 +27,7 @@
  },
  {
   "name": "PL3 placement is armed and nothing is committed yet",
-  "js": "(async()=>{const h=window.__h;const u=await h.until(()=>window.__util()==='placeCapability'?'armed':null,20000,'armed utility');const s=h.steps();h.ok(s.n===window.__p0.s.n&&Math.abs(s.vol-window.__p0.s.vol)<1e-4,'arming changed the document '+h.json(s));return h.json({util:window.__util(),s})})()",
+  "js": "(async()=>{const h=window.__h;const u=await h.until(()=>window.__util()==='placeCapability'?'armed':null,20000,'armed utility');const s=h.steps();h.ok(Number.isFinite(s.vol)&&s.vol>=0&&s.n===window.__p0.s.n&&Math.abs(s.vol-window.__p0.s.vol)<1e-4,'arming changed the document '+h.json(s));return h.json({util:window.__util(),s})})()",
   "settleMs": 300
  },
  {
@@ -38,8 +38,9 @@
  },
  {
   "name": "PL5 exactly one Cut step from the Generic Saw is added and the utility returns to select",
-  "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.n===window.__p0.s.n+1,60000,'one placed step');await h.until(()=>window.__util()==='select',20000,'utility back to select');await h.wait(1500);h.ok(h.steps().n===window.__p0.s.n+1,'more than one step '+h.json(h.steps()));await h.panel('Artifact');await h.until(()=>window.__cuts()===1,20000,'one Cut row');const row=window.__stepEls().find(e=>e.innerText.trim()==='Cut').closest('[data-slot=tree-row-content]');const en=[...row.querySelectorAll('button[data-slot=action]')].map(b=>[(b.getAttribute('aria-label')||b.textContent||'').trim(),b.getAttribute('aria-pressed')]);h.ok(en.some(a=>a[0]==='Enabled'&&a[1]==='true'),'new step row enabled toggle is aria-pressed true '+h.json(en));for(const l of ['Crosscut To Length','Cut Lap Joint','Drill Dowel Hole','Insert Dowel'])h.ok(window.__steps().includes(l),'existing step kept '+l);return h.json({s:h.steps(),util:window.__util(),actions:en})})()",
+  "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.n===window.__p0.s.n+1&&Number.isFinite(s.vol)&&s.vol>=0,60000,'one placed step');await h.until(()=>window.__util()==='select',20000,'utility back to select');await h.wait(1500);const latest=h.steps();h.ok(Number.isFinite(latest?.vol)&&latest.vol>=0&&latest.n===window.__p0.s.n+1,'expected one step with a successful preview '+h.json(latest));await h.panel('Artifact');await h.until(()=>window.__cuts()===1,20000,'one Cut row');const row=window.__stepEls().find(e=>e.innerText.trim()==='Cut').closest('[data-slot=tree-row-content]');const en=[...row.querySelectorAll('button[data-slot=action]')].map(b=>[(b.getAttribute('aria-label')||b.textContent||'').trim(),b.getAttribute('aria-pressed')]);h.ok(en.some(a=>a[0]==='Enabled'&&a[1]==='true'),'new step row enabled toggle is aria-pressed true '+h.json(en));for(const l of ['Crosscut To Length','Cut Lap Joint','Drill Dowel Hole','Insert Dowel'])h.ok(window.__steps().includes(l),'existing step kept '+l);return h.json({s:h.steps(),util:window.__util(),actions:en})})()",
   "settleMs": 300,
+  "timeoutMs": 120000,
   "capture": true,
   "minCanvasPixels": 200
  },

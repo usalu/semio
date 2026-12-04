@@ -488,6 +488,62 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 4000
+            },
+            "unitLimits": {
+              "type": "array",
+              "maxItems": 64,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "manifest",
+                  "packageName",
+                  "target",
+                  "kind",
+                  "maxSourceBytes",
+                  "maxSourceFiles",
+                  "maxActiveLines"
+                ],
+                "properties": {
+                  "manifest": {
+                    "type": "string",
+                    "pattern": "^(?:[^/\\\\:\\u0000]+/)*Cargo\\.toml$",
+                    "maxLength": 256
+                  },
+                  "packageName": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "maxLength": 128
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "maxLength": 128
+                  },
+                  "kind": {
+                    "enum": [
+                      "library",
+                      "binary"
+                    ]
+                  },
+                  "maxSourceBytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8388608
+                  },
+                  "maxSourceFiles": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 256
+                  },
+                  "maxActiveLines": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32768
+                  }
+                }
+              }
             }
           }
         }

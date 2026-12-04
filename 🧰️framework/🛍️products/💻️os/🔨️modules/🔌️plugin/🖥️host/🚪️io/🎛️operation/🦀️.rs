@@ -19,3 +19,7 @@ pub(crate) mod return_walk{semio_plugin_guest_contract::return_walk_template!();
 pub use wasmtime::{OperationHostStore, ReceiveError, Received, allocation_kind, receive, receive_retained, register, report_guest_fault, request, return_bytes};
 pub use slot::{OperationReply, OperationRequest, OperationSlot};
 pub use return_walk::{walk_snapshot_file_result, walk_snapshot_payload_result};
+
+#[path="💼️job-funds/🦀️.rs"]
+mod job_funds;
+pub use job_funds::{self_issued_input,JobCrossing,JobFunds};

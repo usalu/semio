@@ -66,7 +66,6 @@ pub fn generation3d_render_body(
     let active_utility = view_state.active_utility_id.as_deref().unwrap_or("move");
     let selected_generation_id = config.selected_generation_id.as_deref();
     if semio_framework_job::runtime_diagnostics_enabled() {
-        eprintln!("[TRACE] gen3d render body={body_key} generations={} selected={selected_generation_id:?}", document.generation.as_state().generations.len());
     }
     let node = match body_key {
         flow_window::GENERATION_3D_PLAY_BODY_MAIN => flow_window::render(document, config, session, marks, labels),
@@ -85,14 +84,10 @@ pub fn generation3d_render_body(
         inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION => {
             let evaluation = session.eval_json();
             let selected = marks.graph_selection_ids();
-            let export_widget = selected.first().filter(|id| document.host_snapshot.widgets.iter().any(|widget| matches!(widget, semio_framework_artifact_flow_flow::Widget::OutputExport { id: target, .. } if target == *id)));
-            let exported = match export_widget { Some(widget) => export_meshes_from_session(document, config, session, Some(widget.as_str())), None => Ok(Vec::new()) };
-            let export_ready = exported.is_ok();
-            let meshes = exported.unwrap_or_default();
             let component_output = marks.hovered.is_empty().then(|| marks.hovered_graph_target()).flatten()
                 .and_then(|target| Some(format!("{}@{}", target.node_id?, target.port_id?)));
             let hover = semio_s_artifact_procedural_3d_preview_eval::PreviewChannelHover::new(&document.host_snapshot, &marks.hovered, component_output);
-            inspection_panel::render(&document.host_snapshot, &selected, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION), view_state.locale, view_state.terminology, &meshes, evaluation, session.status_json(), export_ready,marks.source_revision.as_deref(), &|port| hover.matches(port))
+            inspection_panel::render(&document.host_snapshot, &selected, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION), view_state.locale, view_state.terminology, &|id| export_meshes_from_session(document, config, session, Some(id)).ok(), evaluation, session.status_json(), marks.source_revision.as_deref(), &|port| hover.matches(port))
         },
         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.unknown-body", "fixed UI unknown-body admission failed")),
     }?;

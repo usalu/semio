@@ -37,3 +37,7 @@ semio-framework-value-testing-allocator = { path = "../../../../🧪️testing/�
 [[test]]
 name = "producer-original-effects"
 path = "../../🏭️producer/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "construction-original-payouts"
+path = "../../🏭️construction/🧪️tests/payouts.rs"

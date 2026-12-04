@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Component describe arguments",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "all",
+    "pluginIds",
+    "profile",
+    "facet"
+  ],
+  "properties": {
+    "all": {
+      "type": "boolean"
+    },
+    "pluginIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+    },
+    "profile": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
+    },
+    "facet": {
+      "enum": [
+        "model",
+        "browser"
+      ]
+    },
+    "snapshotRoot": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path on the current host; managed checkout and source authority are verified by the driver."
+    },
+    "minimumLaneFreeBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 137438953472,
+      "description": "Optional compiler lane free-space reservation. The driver also enforces the measured compiler and staging requirements."
+    },
+    "snapshotSources": {
+      "const": true,
+      "description": "Capture a fresh managed source snapshot after preparation."
+    }
+  },
+  "not": {
+    "type": "object",
+    "properties": {
+      "snapshotRoot": {},
+      "snapshotSources": {}
+    },
+    "required": [
+      "snapshotRoot",
+      "snapshotSources"
+    ]
+  }
+}

@@ -9,6 +9,17 @@
     ]
   },
   "targets": {
+    "test-authenticated-cad": {
+      "executor": "repo:script",
+      "dependsOn": [],
+      "cache": false,
+      "options": {
+        "cwd": "🌎️hub/🧪️testing/🎛️run/🚪️acceptance",
+        "command": "repo ./📜️script.ts test authenticated-cad"
+      },
+      "outputs": [],
+      "metadata": {"semio": {"cache": {"version": 1, "class": "live", "reason": "drives-running-process"}}}
+    },
     "test-build-freshness": {
       "executor": "repo:script",
       "options": {

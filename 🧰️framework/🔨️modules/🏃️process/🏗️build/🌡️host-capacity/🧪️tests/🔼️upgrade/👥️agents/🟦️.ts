@@ -9,7 +9,9 @@ import {join} from "node:path";
 import {evaluateHostCapacityV1,formatHostCapacityV1,hostBootAtV1,hostFloorMegabytesV1,planHostCapacityV1,quietHostRequestV1,readHostCapacityPolicyV1,upgradeHostGrantV1,withHostCapacityV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../../🟦️.ts";
 import decisionFixture from "../../🧫️fixtures/🔣️.json";
 import upgradeFixture from "../🧫️fixtures/🔣️.json";
+import rebookingFixture from "./🧫️rebooking.json";
 import followupFixture from "../../🌤️followup/🧫️fixtures/🔣️.json";
+import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 
 const policy=readHostCapacityPolicyV1(decisionFixture.policy),fast=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:10}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16-"));roots.push(root);return root;};
@@ -72,7 +74,7 @@ test("A nested invocation that inherits a quiet grant works with the jobs of the
  const directory=fresh(),id="inheritedaaaaa01",now=Date.now();
  mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"queue"),{recursive:true});
  const request=full(id,300,400),plan=planHostCapacityV1(policy,{totalMegabytes:16384},request,8),row:HostGrantV1={id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:now,observedMegabytes:null,pid:process.pid,bootAtMs:hostBootAtV1(directory,now),quiet:true,arrivedAtMs:now};
- writeFileSync(join(directory,"grants",id+".format"),'{"format":2}');writeFileSync(join(directory,"grants",id+".json"),JSON.stringify(row));
+ writeFileSync(join(directory,"grants",id+".format"),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",id+".json"),JSON.stringify(row));
  const grown=()=>{const{quiet:_,...rest}=row;writeFileSync(join(directory,"grants",id+".json"),JSON.stringify({...rest,jobs:6,cpu:6,reservedMegabytes:3500,upgradedAtMs:Date.now(),resumedAtMs:Date.now()}));};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
  const nested=()=>withHostCapacityV1({directory,policy,request:quietHostRequestV1(request,{quiet:true,megabytes:2048,rampMilliseconds:60_000,samples:1,shareBasisPoints:10000}),upgrade:request,control,environment:{LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:id,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)},write:()=>undefined},async handle=>({inherited:handle.inherited,jobs:handle.jobs,cpu:handle.cpu,plan:handle.plan.jobs,quiet:JSON.parse(readFileSync(join(directory,"grants",id+".json"),"utf8")).quiet}));
@@ -140,3 +142,15 @@ test("An upgrade whose size is a guess (an unmeasured class, `rampSlot`) asks fo
  const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:tuned,request:{...request,minimumJobs:request.preferredJobs},control,state:()=>state,publish:next=>{state=next;},requested:()=>++polls<40,stopped:()=>false,now:()=>(clock+=1000),pid:mine.pid,language:"en",write:line=>lines.push(line),session:{address:mine.session!,weight:1}});
  expect([outcome,state.jobs,state.quiet]).toEqual(["upgraded",4,undefined]);
 });
+
+ test("Waits describe equal reservations as rebooking in both languages",async()=>{
+  for(const vector of rebookingFixture)for(const language of ["en","de"] as const){
+   const grant={...running("rebookaaa1",1,vector.from),jobs:1,cpu:1,rebuildScope:"source123"},request={...full(grant.id,vector.to,0),minimumJobs:1,preferredJobs:1},lines:string[]=[];let polls=0;
+   const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[grant],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(),pressure:"critical" as const,atMs:Date.now()})};
+   const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+   await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request,control,state:()=>grant,publish:()=>undefined,requested:()=>++polls<2,stopped:()=>false,now:Date.now,pid:grant.pid,language,write:line=>lines.push(line),...vector.rebuild?{rebuildAskedAtMs:Date.now()-1}:{}});
+   expect(lines.length,vector.name).toBeGreaterThan(0);
+   const marker=vector.message==="rebooking"?(language==="en"?`to rebook the ${vector.from} MB reservation`:`die Reservierung über ${vector.from} MB erneut zu buchen`):(language==="en"?`to grow the reservation from ${vector.from} MB to ${vector.to} MB`:`die Reservierung von ${vector.from} MB auf ${vector.to} MB zu vergrößern`);
+   expect(lines[0],`${vector.name} ${language}`).toContain(marker);
+  }
+ });

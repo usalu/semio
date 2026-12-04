@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scopes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scopes": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "manifest",
+          "package",
+          "runtimeContextMenu"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifest": {
+            "type": "string",
+            "minLength": 1
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runtimeContextMenu": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

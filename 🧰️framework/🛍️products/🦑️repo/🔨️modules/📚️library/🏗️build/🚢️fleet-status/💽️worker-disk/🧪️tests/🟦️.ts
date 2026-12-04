@@ -58,7 +58,7 @@ test("a disk at the low threshold, a stale reading and a worker without a readin
  expect(formatFleetReportV1("de",summarizeFleetV1(facts,"de"),20,new Set(["workers"])).join("\n")).toContain("Plattenmessung");
 });
 
-test("the reader takes the disk of every origin from its published partitions.json and skips a missing or oversized record",()=>{
+test("the reader takes the disk of every origin from its published partitions.json and skips a missing or oversized record",async()=>{
  const store=mkdtempSync(join(tmpdir(),"worker-disk-"));
  try{
   const put=(origin:string,text:string)=>{mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(store,"v1","origins",origin,"partitions.json"),text);};
@@ -66,7 +66,7 @@ test("the reader takes the disk of every origin from its published partitions.js
   put("a",JSON.stringify({atMs:now-5000,partitions:[{name:"r",allocatedBytes:10,top:[{path:"fixed.dmg",allocatedBytes:10}]}],volume:{freeBytes:3*GiB,totalBytes:228*GiB}}));
   put("b","{broken");
   put("c"," ".repeat(schema.definitions.Policy.const.readers.maximumMemoryRecordBytes+1));
-  const rows=readFleetWorkerDisksV1(store,["a","b","c","d"],now);
+  const rows=await readFleetWorkerDisksV1(store,["a","b","c","d"],now);
   expect([...rows.keys()]).toEqual(["a"]);
   expect(rows.get("a")).toEqual({ageSeconds:5,freeBytes:3*GiB,totalBytes:228*GiB,imagesBytes:10,ticketOutputBytes:0,largest:{name:"r",bytes:10}});
  }finally{rmSync(store,{recursive:true,force:true});}

@@ -1,0 +1,13 @@
+{
+  "commands":50000,
+  "scanFolders":768,
+  "task":"tool:journey-fixture/words",
+  "ready":"WORDS-READY",
+  "input":"hot path",
+  "echo":"ECHO:hot path",
+  "open":"n",
+  "refresh":"f",
+  "cancel":"e",
+  "stop":"c",
+  "warmOpenMilliseconds":70
+}

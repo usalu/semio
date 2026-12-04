@@ -46,6 +46,31 @@ test("a full warm lane releases its claim and the next writable lane is taken",a
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
+test("minimum write space can reject the warm lane and select another",async()=>{
+ const root=scratch(),db=new Database(":memory:");
+ try{
+  expect(new Ajv({strict:true}).compile(fullLaneSchema)(fullLane)).toBe(true);
+  const stamp=Date.now()/1000,minimumFreeBytes=1024**2;
+  for(const row of fullLane.lanes){
+   const lane=enterLaneV1(root,row.id,undefined,fullLane.crates);
+   lane.release();
+   utimesSync(lane.paths.metadata,stamp+row.lastUsed,stamp+row.lastUsed);
+  }
+  const expected=db.query("SELECT json_extract(value,'$.id') AS id FROM json_each(?) WHERE json_extract(value,'$.writable') ORDER BY json_extract(value,'$.lastUsed') DESC LIMIT 1").get(JSON.stringify(fullLane.lanes)) as {id:string};
+  const sampled:string[]=[],lane=await acquirePooledLaneV1(root,{crates:fullLane.crates,quotaBytes:big,minimumFreeBytes},{
+   availableBytes:(id)=>{
+    sampled.push(id);
+    return fullLane.lanes.find(candidate=>candidate.id===id)?.writable?minimumFreeBytes:minimumFreeBytes-1;
+   },
+  });
+  try{
+   expect(lane.paths.id).toBe(expected.id);
+   expect(sampled).toEqual(fullLane.lanes.map(row=>row.id));
+   expect(readPoolV1(root,Date.now()).find(row=>row.id===sampled[0])?.claimed).toBe(false);
+  }finally{lane.release();}
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
 test("a failed lane record replacement removes its temporary file",()=>{
  const root=scratch(),paths=lanePathsV1(root,fullLane.lanes[0]!.id);
  try{
@@ -56,6 +81,24 @@ test("a failed lane record replacement removes its temporary file",()=>{
   recordLaneBuildV1(root,paths.id,fullLane.lanes[0]!.lastUsed);
   expect(readdirSync(paths.base).sort()).toEqual(before);
   expect(readFileSync(prior,"utf8")).toBe("preserved");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a lane below the requested free space releases its claim before entry",async()=>{
+ const root=scratch(),crates=["minimum-space"];
+ try{
+  const warm=await acquirePooledLaneV1(root,{crates,quotaBytes:big});
+  const id=warm.paths.id,sampled:string[]=[];
+  warm.release();
+  await expect(acquirePooledLaneV1(root,{crates,quotaBytes:big,minimumFreeBytes:1},{
+   availableBytes:(id)=>{sampled.push(id);return 0;},
+   enter:()=>{throw Error("The insufficient lane must not be entered");},
+  })).rejects.toThrow(/Compiler lane .* has .* free and requires/);
+  expect(sampled).toHaveLength(2);
+  expect(sampled[0]).toBe(id);
+  expect(sampled[1]).not.toBe(id);
+  expect(readPoolV1(root,Date.now()).find(row=>row.id===id)?.claimed).toBe(false);
+  expect(readPoolV1(root,Date.now()).find(row=>row.id===sampled[1])?.claimed).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

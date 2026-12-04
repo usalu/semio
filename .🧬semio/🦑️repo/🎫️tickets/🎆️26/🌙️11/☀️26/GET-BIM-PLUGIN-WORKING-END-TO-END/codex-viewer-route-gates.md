@@ -1,0 +1,9 @@
+# Viewer catalogue route gate audit
+
+Read-only source review; no build or runtime probe was performed. No second definite route blocker was identified after the concurrent fallback correction. This is not a runtime acceptance receipt.
+
+The browser builds the example selection as a plain `setActiveExample` action with `exampleId`, not a typed `commandAddress`; the viewer mutation-command restriction therefore does not reject the declared View command. In guest action staging, ordinary document revision/loading, host-event and typing gates precede dispatch. The explicit viewer rejection and framework-reserved ID predicates do not name this action. Extension/tool/action ownership and an active document load remain real dynamic gates, so this conclusion assumes the clean boot and no conflicting registration.
+
+Current `catalogue_example_fallback` admits Viewer plus a declared View command only when no concrete action or tool owns that ID. It calls `ViewerApp::catalogue_example_document`, which resolves the app examples by ID, and `dispatch_catalogue_example` decodes the snapshot, encodes pack, creates SPR, and emits `LoadDocument`. The host consumes the effect only with pack, SPR, and `loadAppDocumentArchive`; it loads into the current session, then refreshes history. The effect path has no Viewer-role exclusion in the inspected host handler. Normal owner, cancellation, archive decode and identity checks can still reject the load, and require a real Viewer House runtime test.
+
+Key source: `plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs` lines 49–51, 183–232; `plugin/📜️declaration/🪟️surface/📖️viewer-app/🦀️.rs` lines 207–215; `plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs` line 473; renderer `🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts` lines 24–79. Existing generic archive host tests cover the protocol; they do not prove this newly declared Viewer example in the browser.

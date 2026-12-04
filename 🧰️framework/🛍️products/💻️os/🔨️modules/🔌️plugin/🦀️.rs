@@ -15,6 +15,9 @@ mod macros_wp2_declaration;
 #[path = "📣️macros/⚛️wp4-reactor/🦀️.rs"]
 mod macros_wp4_reactor;
 //#endregion 📣️FacadeMacroMounts
+pub use semio_plugin_decl_surface::{artifact_app_child_projection_for_parent, artifact_app_child_projection_for_parent_paid, artifact_app_child_row_matches_for_parent, child_projection_from_snapshot_paid, child_row_from_snapshot_scoped_paid, child_row_from_snapshot_paged_paid, child_projection_paid_demand, ChildRestoreProjection, ChildRowQueryStep, InlineChildRow, InlineChildRowRecipient, InlineChildRowSlot};
+pub use semio_plugin_decl_surface::{child_row_from_snapshot_owned_paged_paid, owned_child_projection_paid_demand};
+pub use semio_framework_schema_composition::ArtifactCompositionFields;
 pub use semio_plugin_mounted_owner::{MountedOwnerIdentityV1, MountedOwnerJobReceiptV1, MountedOwnerPhaseV1, MountedOwnerPolicyV1, MountedOwnerTurnV1};
 pub use semio_plugin_instance_initialization::registration as original_instance_registration;
 pub use semio_plugin_instance_initialization::ephemeral as original_ephemeral;
@@ -210,6 +213,7 @@ pub mod app {
     pub use super::tool_jobs::*;
     pub use super::artifact_instance::*;
     pub use super::plugin_app::*;
+    pub use super::plugin_app::operation_progress;
     pub use super::plugin_program::*;
     pub use super::declarations;
     #[cfg(any(test, feature = "artifact-app-testing"))]
@@ -344,6 +348,7 @@ pub use app::{
     admit_buffered_natural_decode,
     build_buffered_natural_decode,
     NaturalFileDecodeCursor,
+    NaturalFileDecodeFailure,
     NaturalFileDecodeOwner,
     NaturalFileDecodeProgress,
     NaturalFileDecodeStep,

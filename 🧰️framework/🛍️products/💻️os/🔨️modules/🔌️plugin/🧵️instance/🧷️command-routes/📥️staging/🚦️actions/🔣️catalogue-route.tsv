@@ -1,0 +1,8 @@
+viewer	setActiveExample	false	view	false	true
+viewer	setActiveExample	false	view	true	false
+viewer	setActiveExample	true	view	false	false
+viewer	setActiveExample	false	mutation	false	false
+editor	setActiveExample	false	view	false	false
+editor	setActiveExample	false	none	false	true
+viewer	setActiveExample	false	none	true	false
+viewer	other	false	view	false	false

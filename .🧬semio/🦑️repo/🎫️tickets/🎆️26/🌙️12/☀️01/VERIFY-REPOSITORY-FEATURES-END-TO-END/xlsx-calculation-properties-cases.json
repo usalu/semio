@@ -1,0 +1,9 @@
+[
+  {"name": "insert before extensions", "children": ["sheets", "extLst"], "node": {"calcMode": "auto"}, "action": "insert", "index": 1},
+  {"name": "replace existing", "children": ["sheets", "calcPr", "extLst"], "old": {"calcMode": "manual"}, "node": {"calcMode": "auto"}, "action": "replace", "index": 1},
+  {"name": "remove existing", "children": ["sheets", "calcPr"], "old": {"calcMode": "manual"}, "node": null, "action": "remove", "index": 1},
+  {"name": "replace prefixed", "prefix": "sheet", "children": ["sheets", "calcPr", "extLst"], "old": {"calcMode": "manual"}, "node": {"calcMode": "auto"}, "action": "replace", "index": 1},
+  {"name": "recalculate on open", "children": ["sheets", "extLst"], "node": {"fullCalcOnLoad": "1"}, "action": "insert", "index": 1},
+  {"name": "equal", "children": ["sheets", "calcPr"], "old": {"calcMode": "manual"}, "node": {"calcMode": "manual"}, "action": "none"},
+  {"name": "absent", "children": ["sheets"], "node": null, "action": "none"}
+]

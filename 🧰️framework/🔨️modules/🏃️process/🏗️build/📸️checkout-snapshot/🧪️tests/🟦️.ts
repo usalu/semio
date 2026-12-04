@@ -3,8 +3,9 @@ import {afterAll,beforeAll,expect,test} from "bun:test";
 import {spawn} from "node:child_process";
 import {chmodSync,constants,copyFileSync,existsSync,statfsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join} from "node:path";
+import {dirname,join,resolve,sep} from "node:path";
 import Ajv from "ajv";
+import {depInfoSourcesV1,usedRelativeV1} from "../../📋️used-record/🟦️.ts";
 import {makeTestTreeWritableV1,testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
 import {captureCheckoutSnapshotV1,checkoutRowsDigestV1,checkoutRowsTextV1,checkoutSnapshotBaseV1,checkoutSnapshotEnvironmentV1,checkoutSnapshotLiveTextV1,checkoutSnapshotOfV1,forgetCheckoutSnapshotStepV1,holdCheckoutSnapshotV1,checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,pruneCheckoutSnapshotsV1,readCheckoutSnapshotRowsV1,verifyCheckoutSnapshotV1,type CheckoutRowV1,type CheckoutSnapshotRequestV1} from "../🟦️.ts";
@@ -68,11 +69,11 @@ test("the language-agnostic fixture yields its recorded rows, digest and id, and
  const live=fresh("fixture"),state=fresh("state");
  fixtureTree(live);
  const snapshot=await capture(live,state);
- const expected=fixture.expected,executable=(row:{executable?:boolean}):boolean=>row.executable===true&&process.platform!=="win32";
+ const expected=fixture.expected;
  const rows:CheckoutRowV1[]=snapshot.rows as CheckoutRowV1[];
  expect(rows.filter(row=>row.kind==="file").map(row=>row.path)).toEqual(expect.arrayContaining(fixture.tree.files.map(row=>row.path)));
  for(const path of fixture.tree.excluded)expect(rows.some(row=>row.path===path||row.path.startsWith(path.split("/")[0]+"/"))).toBe(false);
- if(process.platform!=="win32"||!fixture.tree.files.some(executable)){
+ if(process.platform!=="win32"){
   expect(checkoutRowsTextV1(rows)).toBe(expected.text);
   expect(snapshot.digest).toBe(expected.digest);
   expect(snapshot.id).toBe(expected.id);
@@ -107,8 +108,8 @@ test("live edits, deletions and additions after the capture leave the snapshot b
  const again=await capture(live,state);
  expect(again.root).toBe(second.root);expect(again.reused).toBe(true);expect(again.digest).toBe(second.digest);
  expect((await verifyCheckoutSnapshotV1(first.root)).ok).toBe(true);
- if(process.platform!=="win32"){chmodSync(join(first.root,"z.bin"),0o644);writeFileSync(join(first.root,"z.bin"),"tampered");}
- else writeFileSync(join(first.root,"z.bin"),"tampered");
+ chmodSync(join(first.root,"z.bin"),0o644);
+ writeFileSync(join(first.root,"z.bin"),"tampered");
  const tampered=await verifyCheckoutSnapshotV1(first.root);
  expect(tampered.ok).toBe(false);expect(tampered.changed).toEqual(["z.bin"]);
 });
@@ -118,8 +119,9 @@ test("a file edited or deleted while the capture runs is observed again and the 
  fixtureTree(live);
  let edited=false,deleted=false;
  const snapshot=await capture(live,state,{afterCopy:async path=>{
-  if(!edited&&path.endsWith("data/ü.txt")){edited=true;write(live,"data/ü.txt","during\n");}
-  if(!deleted&&path.endsWith("ab/c.txt")){deleted=true;rmSync(path);}
+  const relativePath=path.split(sep).join("/");
+  if(!edited&&relativePath.endsWith("data/ü.txt")){edited=true;write(live,"data/ü.txt","during\n");}
+  if(!deleted&&relativePath.endsWith("ab/c.txt")){deleted=true;rmSync(path);}
  }});
  expect([edited,deleted]).toEqual([true,true]);
  expect(readFileSync(join(snapshot.root,"data/ü.txt"),"utf8")).toBe("during\n");
@@ -185,7 +187,7 @@ test("the free-space floor and the byte cap remove unprotected snapshots oldest 
  const readings=[0,50,200];
  const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,retained:10,maximumTotalBytes:Number.MAX_SAFE_INTEGER,minimumFreeBytes:100,free:()=>readings.shift()!});
  expect(removed).toEqual([ids[0]!,ids[1]!]);
- expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>!name.startsWith("."))).toEqual([ids[2]!,ids[3]!].sort());
+ expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>!name.startsWith(".")).sort()).toEqual([ids[2]!,ids[3]!].sort());
  const capped=await pruneCheckoutSnapshotsV1({workspace:live,state,retained:10,maximumTotalBytes:1,minimumFreeBytes:0,free:()=>Number.MAX_SAFE_INTEGER});
  expect(capped).toEqual([ids[2]!,ids[3]!]);
 });
@@ -212,6 +214,26 @@ test("a named step reuses its snapshot only for the live owner that recorded it,
  expect((await capture(live,state,{step:"queue:x",owner})).digest).not.toBe(fresher.digest);
 });
 
+test("a reused PID cannot reuse the previous checkout step",async()=>{
+ const live=fresh("reused-owner"),state=fresh("state"),owner=process.pid,witness=fixture.reusedOwner;
+ write(live,witness.path,witness.before);
+ const first=await capture(live,state,{step:"reused",owner});
+ const file=join(checkoutSnapshotBaseV1(live,state),protocol.stepPrefix+"reused");
+ const record=JSON.parse(readFileSync(file,"utf8")) as {id:string;owner:number;ownerStartMs?:number};
+ writeFileSync(file,JSON.stringify({...record,ownerStartMs:witness.previousStartMs}));
+ write(live,witness.path,witness.after);
+ const next=await capture(live,state,{step:"reused",owner});
+ expect(next.digest).not.toBe(first.digest);
+ expect(next.reused).toBe(false);
+ const current=JSON.parse(readFileSync(file,"utf8")) as {id:string;ownerStartMs:number};
+ expect(current.id).toBe(next.id);
+ expect(current.ownerStartMs).toBeGreaterThan(witness.previousStartMs);
+ const validates=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/StepRecord"});
+ expect(validates(current)).toBe(true);
+ expect(validates({id:current.id,owner})).toBe(false);
+ if(python)expect(independent(next.root).digest).toBe(next.digest);
+});
+
 test("a step mapping never outlives its owner or crosses owners, and a step without an owner is never reused",async()=>{
  const live=fresh("owner"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,state);
  write(live,"a.txt","one");
@@ -233,7 +255,7 @@ test("a step mapping never outlives its owner or crosses owners, and a step with
  expect(readdirSync(base).filter(name=>name.startsWith(protocol.stepPrefix)).sort()).toEqual([protocol.stepPrefix+"mine",protocol.stepPrefix+"s"].sort());
 });
 
-test("capturing a large file does not grow the disk where the filesystem clones (APFS, btrfs, xfs)",async()=>{
+test.skipIf(process.platform==="win32")("capturing a large file does not grow the disk where the filesystem clones (APFS, btrfs, xfs)",async()=>{
  const live=fresh("clone"),state=fresh("state"),probe=join(live,"probe");
  const big=Buffer.alloc(256*1048576,7);
  writeFileSync(probe,big);
@@ -278,10 +300,13 @@ test("a build inside the snapshot compiles the captured bytes although the live 
  expect(built.status,built.stderr).toBe(0);
  const executable=join(target,"debug","snap"+(process.platform==="win32"?".exe":"")),ran=Bun.spawnSync([executable]);
  expect(ran.stdout.toString()).toBe(oracle.stdout);
- const depinfo=readFileSync(join(target,"debug","snap.d"),"utf8"),consumed=new Map<string,string>();
- for(const match of depinfo.matchAll(/^(?:[^\s:]+): (.+)$/gmu))for(const path of match[1]!.split(/(?<!\\) /u).map(part=>part.replaceAll("\\ "," ")))if(path.startsWith(snapshot.root+"/"))consumed.set(path.slice(snapshot.root.length+1),"");
- expect([...consumed.keys()].sort()).toEqual(["build.rs","data/ü.txt","🧩️é/main.rs","🧩️é/part.rs"].sort());
- const rows=await readCheckoutSnapshotRowsV1(snapshot.root),sources=[...consumed.keys()].map(path=>[path,rows.get(path)!] as const);
+ const depinfo=readFileSync(join(target,"debug","snap.d"),"utf8"),consumed=new Set<string>();
+ for(const path of depInfoSourcesV1(depinfo)){
+  const source=usedRelativeV1(snapshot.root,resolve(snapshot.root,path));
+  if(source!==undefined)consumed.add(source);
+ }
+ expect([...consumed].sort()).toEqual(["build.rs","data/ü.txt","🧩️é/main.rs","🧩️é/part.rs"].sort());
+ const rows=await readCheckoutSnapshotRowsV1(snapshot.root),sources=[...consumed].map(path=>[path,rows.get(path)!] as const);
  const proof=await checkoutSnapshotProvesV1(snapshot.root,sources);
  expect(proof).toEqual({proved:4,missing:[],differing:[]});
  expect((await checkoutSnapshotProvesV1(snapshot.root,[["🧩️é/part.rs","0".repeat(64)]])).differing).toEqual(["🧩️é/part.rs"]);
@@ -291,10 +316,11 @@ test("a build inside the snapshot compiles the captured bytes although the live 
 },180_000);
 
 test("a directory is a snapshot of a workspace by its place alone",()=>{
- const state="/m/.cache",origin="/m";
- expect(checkoutSnapshotOfV1("/m/.cache/s/0123456789ab","/m",state)).toBe(true);
- expect(checkoutSnapshotOfV1("/m/.cache/s/0123456789ab/sub","/m",state)).toBe(false);
- expect(checkoutSnapshotOfV1("/m/.cache/s/xyz","/m",state)).toBe(false);
- expect(checkoutSnapshotOfV1("/other/.cache/s/0123456789ab","/m",state)).toBe(false);
- expect(checkoutSnapshotOfV1("/m","/m",state)).toBe(false);
+ const origin=fresh("place"),state=join(origin,".cache"),other=fresh("other");
+ const valid=join(state,"s","0123456789ab");
+ expect(checkoutSnapshotOfV1(valid,origin,state)).toBe(true);
+ expect(checkoutSnapshotOfV1(join(valid,"sub"),origin,state)).toBe(false);
+ expect(checkoutSnapshotOfV1(join(state,"s","xyz"),origin,state)).toBe(false);
+ expect(checkoutSnapshotOfV1(join(other,".cache","s","0123456789ab"),origin,state)).toBe(false);
+ expect(checkoutSnapshotOfV1(origin,origin,state)).toBe(false);
 });

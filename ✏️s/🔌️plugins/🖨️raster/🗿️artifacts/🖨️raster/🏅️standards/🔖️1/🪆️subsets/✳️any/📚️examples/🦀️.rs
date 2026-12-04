@@ -19,10 +19,16 @@ pub fn default_raster_document() -> RasterSnapshot {
 }
 
 pub fn raster_example_document(example_id: &str) -> Option<RasterSnapshot> {
-    (example_id == crate::art_raster_demo::ID).then(default_raster_document)
+    match example_id {
+        art_raster_demo::ID => Some(default_raster_document()),
+        art_raster_emblem_study::ID => semio_s_artifact_raster_raster_model::io::text::snapshot::parse_dsl(art_raster_emblem_study::PRIMARY_TEXT).ok(),
+        _ => None,
+    }
 }
 
 //#region 🪢️TaxonomyMounts
 #[path = "🎬️demo/🦀️.rs"]
 pub mod art_raster_demo;
+#[path = "🖼️emblem-study/🦀️.rs"]
+pub mod art_raster_emblem_study;
 //#endregion 🪢️TaxonomyMounts

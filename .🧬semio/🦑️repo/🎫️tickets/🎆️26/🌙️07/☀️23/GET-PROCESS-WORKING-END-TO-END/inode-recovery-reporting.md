@@ -1,0 +1,9 @@
+# Inode Recovery Reporting
+
+The g1-m04 readiness sweep reported each collector start and byte outcome, but its readiness status replaced the previous line whenever the next collector began. When the sweep completed with zero free inodes and readiness entered disk-unfit, the last refusal update replaced its tail again, hiding the actual collector results.
+
+`🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts` now reports a localized completed or failed outcome for each inode-targeted collector with measured free inodes before and after and the required floor. Unknown or invalid inode readings render `?`. The existing pre-collector floor reading is reused and one additional constant-time `free()` measurement follows each collector; no additional filesystem walk is introduced. Collector ordering, timeout, cancellation, failure isolation, target stopping and ordinary byte-mode messages remain unchanged. The English and German message templates are defined in the disk-recovery schema.
+
+The readiness inode-sweep callback now maintains the latest `tailLines` messages, bounded and individually truncated by the existing readiness policy. A stage/path-scoped copy survives the subsequent disk-short or disk-unfit status updates and is cleared when the shortage ends. No readiness status schema change is needed; unrelated byte sweeps retain their prior reporting.
+
+A shared JSON fixture drives the inode-report test, whose expected success, failure and unknown-reading lines are independently produced by SQLite. The real readiness loop test supplies more than the maximum number of collector lines and checks both the bounded in-progress tail and the final refusal tail. The full disk-recovery test file passed 26 tests and the full readiness early-admission file passed five tests. A further focused test passed for bilingual output and stopping immediately once the inode floor is met. No remote state was changed and no remote cleanup was run.

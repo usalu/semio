@@ -1,0 +1,10 @@
+{
+ "workspace": "/work/original",
+ "source": "/work/lanes/held",
+ "namespaces": ["inference", "build-input-closures"],
+ "refused": [
+  {"id": "the same folder is not a second root", "workspace": "/work/original", "source": "/work/original"},
+  {"id": "a relative workspace is no root", "workspace": "original", "source": "/work/lanes/held"},
+  {"id": "a relative project source is no root", "workspace": "/work/original", "source": "lanes/held"}
+ ]
+}

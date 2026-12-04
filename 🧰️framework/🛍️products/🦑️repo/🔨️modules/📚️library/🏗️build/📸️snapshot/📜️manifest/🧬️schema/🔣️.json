@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository execution input manifest projection",
+  "definitions": {
+    "Protocol": {"const":{"argument":"--inventory-input-manifest-v1","ready":"input-manifest-v1","maximumRequestBytes":4194304,"maximumCutBytes":268435456,"maximumOutputBytes":268435456,"maximumMilliseconds":120000}},
+    "Request": {
+      "type":"object","additionalProperties":false,
+      "required":["version","sources","toolchain","flags","used"],
+      "oneOf":[{"required":["cut"]},{"required":["entries"],"properties":{"used":{"minItems":1}}}],
+      "properties":{
+        "version":{"const":1},"cut":{"type":"string","minLength":1,"maxLength":32767},
+        "entries":{"type":"object","additionalProperties":{"type":["string","null"]}},
+        "sources":{"type":"string"},"toolchain":{"type":"string"},
+        "flags":{"type":"array","items":{"type":"string"}},
+        "used":{"type":"array","items":{"type":"string","minLength":1}}
+      }
+    }
+  }
+}

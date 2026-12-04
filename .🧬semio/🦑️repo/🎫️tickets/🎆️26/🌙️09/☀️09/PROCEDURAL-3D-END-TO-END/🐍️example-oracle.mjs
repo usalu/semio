@@ -196,6 +196,15 @@ export const gradeDeliveryBounds = (bounds, minimum, maximum, tolerance) => {
     .map(([value, expected, side]) => `delivery bbox ${side} axis ${axis}: ${value} vs ${expected} (tolerance ${tolerance})`));
 };
 
+/** 📦️ Checks that the reimport rendered its own triangle mesh at the exported source scale. */
+export function gradeImportedPreview(preview, sourceBounds, tolerance) {
+  const reasons = [];
+  if (typeof preview?.id !== "string" || !preview.id.startsWith("eval-imported-geometry@")) reasons.push("missing imported geometry mesh");
+  if (!(Number.isInteger(preview?.triangles) && preview.triangles > 0)) reasons.push("missing imported triangles");
+  reasons.push(...gradeDeliveryBounds(preview?.bounds, sourceBounds.min, sourceBounds.max, tolerance));
+  return { ok: reasons.length === 0, reasons };
+}
+
 /** ⚖️ The verdict a runtime mesh payload gets against its committed fixture — the reasons are the
  * report's own wording, so a red row never has to be re-derived by hand. */
 export const gradeMeshes = (oracle, host) => {

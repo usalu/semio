@@ -8,7 +8,7 @@ import {readFileSync,existsSync,statSync,realpathSync} from "node:fs";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import { withViteStorageV1, withViteArtifactInputsV1, withViteCompilerCapacityV1 } from "@semio-tech/repo-lib/dev";
-import { withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, readNativeCallerAuthorityV1,sameCallerCheckoutV1 } from "@semio-tech/repo-lib/artifacts";
 import {withCompilerState} from "@semio-tech/process/compiler-state";
 import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";
 import type {ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -28,7 +28,7 @@ import { runtimeKeyV1 } from "../../../../../../🔨️modules/⚙️runtime/�
 /** 🏗️ Owns actual inputs, paid compiler state and bounded publication within one isolated compile process. */
 export async function compileDistributionProductV1(workspace:string,invocation:ScriptInvocation):Promise<DistributionCompileReceiptV1>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode,owner=schema.definitions.Protocol.const.owner,phase=scriptCompilerAdmissionControlV1(invocation,"vite:distribution-compile",0);
- if(resolve(workspace)!==authority.repositoryRoot||process.env.SEMIO_BUILD_MODE!==mode||process.env.SEMIO_COMPILER_CAPACITY_HELD!==undefined)throw Error("Exact unmarked distribution compiler Original required");
+ if(!sameCallerCheckoutV1(authority.original,workspace)||process.env.SEMIO_BUILD_MODE!==mode||process.env.SEMIO_COMPILER_CAPACITY_HELD!==undefined)throw Error("Exact unmarked distribution compiler Original required");
  return withRepositoryCacheStoreV1(workspace,"dependencies",invocation,phase,(dependencies,dependenciesPhase)=>withViteStorageV1(workspace,mode,owner,invocation,dependenciesPhase,(products,layout,_temporary,productsPhase)=>withViteCompilerCapacityV1({store:products,control:productsPhase,environment:{...process.env,...dependencies.environment,...products.environment}},(capacityEnvironment,capacityControl)=>withViteArtifactInputsV1({workspace,invocation,store:products,control:capacityControl,requests:frameworkOsViteArtifactInputsV1(products.root,{version:1,mode,renderer:"react",command:"build",engines:"distribution"})},control=>withArtifactScratchV1({workspace,invocation,storage:products.storage,control:products.control,phaseControl:control,request:{version:1,mode,owner:schema.definitions.Protocol.const.scratchOwner}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
   const compiler=createRequire(join(workspace,"package.json"))("vite/package.json").version;
   return withCompilerState({capacity:null,root:layout.state,owner,compiler:"vite:"+compiler+":"+runtimeKeyV1(),configuration:JSON.stringify(DISTRIBUTION_LAYOUT),mode,control:sink.control,storage:products.storage,storageControl:products.control,files:["deps/_metadata.json"],environment:{...capacityEnvironment,...sink.environment}},async(directory,environment,control)=>{

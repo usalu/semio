@@ -1,0 +1,9 @@
+{
+  "atMs": 1795999999000,
+  "commands": ["repo graph", "repo cargo build"],
+  "resource": "repository-graph-facts:fixture",
+  "unlistedResource": "unknown-resource",
+  "violationLimits": [0, 1, 3],
+  "waitTask": 7,
+  "holdTask": 5
+}

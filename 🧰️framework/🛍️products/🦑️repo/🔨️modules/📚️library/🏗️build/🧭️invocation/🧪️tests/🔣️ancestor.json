@@ -1,0 +1,81 @@
+[
+  {
+    "name": "registered authoring",
+    "properties": {},
+    "schema": "authoring",
+    "accepted": true
+  },
+  {
+    "name": "snapshot caller",
+    "properties": {
+      "sourceRoot": "/snapshot",
+      "originalRoot": "/original"
+    },
+    "schema": "caller",
+    "accepted": true
+  },
+  {
+    "name": "issued artifact and service grant",
+    "properties": {
+      "artifacts": "/artifacts",
+      "service": {
+        "version": 1,
+        "worktree": "0123456789ab",
+        "keyDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "operations": [
+          "run"
+        ],
+        "maximumRequests": 1,
+        "maximumConcurrent": 1
+      }
+    },
+    "schema": "caller",
+    "accepted": true
+  },
+  {
+    "name": "unknown authority",
+    "properties": {
+      "sourceRoot": "/snapshot",
+      "unexpected": true
+    },
+    "schema": "neither",
+    "accepted": false,
+    "reason": "caller schema mismatch"
+  },
+  {
+    "name": "invalid snapshot type",
+    "properties": {
+      "sourceRoot": 42
+    },
+    "schema": "neither",
+    "accepted": false,
+    "reason": "caller schema mismatch"
+  },
+  {
+    "name": "verified original checkout",
+    "properties": {
+      "workspaceRoot": "$snapshot",
+      "originalRoot": "$root"
+    },
+    "schema": "authoring",
+    "accepted": true
+  },
+  {
+    "name": "unrelated checkout",
+    "properties": {
+      "workspaceRoot": "$snapshot"
+    },
+    "schema": "authoring",
+    "accepted": false,
+    "reason": "checkout mismatch"
+  },
+  {
+    "name": "relative checkout",
+    "properties": {
+      "workspaceRoot": "relative-checkout"
+    },
+    "schema": "authoring",
+    "accepted": false,
+    "reason": "workspace root is relative"
+  }
+]

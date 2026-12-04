@@ -58,3 +58,14 @@ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../�
 semio-framework-trace = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-s-artifact-stdio-semio = { workspace = true }
+
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-os-store-member-open = { package = "semio-os-store-member-open", path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📦️packages/🦀️rust" }
+semio-os-store-owned-schema-decode = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📦️packages/🦀️rust" }
+semio-os-store-engine-owners = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/📦️packages/🦀️rust" }
+semio-os-spr = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+
+[[test]]
+name = "original-ordinal"
+path = "../../🧪️tests/🔬️ordinal/🦀️.rs"

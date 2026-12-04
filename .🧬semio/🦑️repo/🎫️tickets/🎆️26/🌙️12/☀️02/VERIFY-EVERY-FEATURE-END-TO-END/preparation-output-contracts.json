@@ -1,0 +1,7 @@
+{
+  "bestestCases": ["600", "600FF", "610", "620", "630", "640", "650", "900", "900FF", "910", "920", "930", "940", "950"],
+  "bestestFixture": "🧪️tests/🧫️fixtures/🏛️bestest-",
+  "bestestAsset": "🖼️assets/🏛️bestest-",
+  "bestestDemo": "🖼️assets/🎬️demo/🗣️.dsl.semio",
+  "remodelOutput": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/📦️packages/🦀️rust/Cargo.toml"
+}

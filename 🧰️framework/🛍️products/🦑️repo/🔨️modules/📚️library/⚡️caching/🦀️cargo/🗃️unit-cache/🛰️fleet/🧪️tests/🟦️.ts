@@ -270,12 +270,19 @@ test("a requester whose compiler build differs from the fleet's gets no hit and 
 },600000);
 
 test("with signed access the client takes its fetch from the remote cache module and a request without a usable signer still reaches an open server",async()=>{
- const seen:string[]=[],stub=Bun.serve({port:0,hostname:"127.0.0.1",fetch:request=>{seen.push(request.method+" "+new URL(request.url).pathname+" "+(request.headers.get("authorization")?"auth":"plain"));return new Response("Stored");}});
+ const seen:string[]=[],bodies:number[][]=[],stub=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){
+  seen.push(request.method+" "+new URL(request.url).pathname+" "+(request.headers.get("authorization")?"auth":"plain"));
+  bodies.push([...new Uint8Array(await request.arrayBuffer())]);
+  return new Response("Stored");
+ }});
  try{
   const root=directory("signed"),settings=readFleetSettingsV1(root,{SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${stub.port}`,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_SIGNED:"1",SEMIO_UNIT_CACHE_WORKSPACE_ROOT:root})!;
   expect(settings.signedRoot).toBe(root);
-  expect(await createFleetClientV1(settings).putBlob("a".repeat(64),new Uint8Array([1]))).toBe(true);
-  expect(seen).toEqual(["PUT /main/cas/"+"a".repeat(64)+" plain"]);
+  const client=createFleetClientV1(settings),bytes=new Uint8Array([255,1,2,255]).subarray(1,3);
+  expect(await client.putBlob("a".repeat(64),bytes)).toBe(true);
+  expect(await client.putBlob("b".repeat(64),new Blob([bytes]))).toBe(true);
+  expect(seen).toEqual(["PUT /main/cas/"+"a".repeat(64)+" plain","PUT /main/cas/"+"b".repeat(64)+" plain"]);
+  expect(bodies).toEqual([[1,2],[1,2]]);
  }finally{stub.stop(true);}
 });
 

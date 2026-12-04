@@ -51,3 +51,26 @@ test("replay uses the provided source root and refuses recovery or prefetch", ()
   expect(source).toMatch(/if \(isReady\) return;\s*if \(options\.replaySourceRoot !== undefined\) throw Error/);
   expect(source).toContain('if (options.replaySourceRoot === undefined && options.prefetchMissingComponents !== false)');
 });
+
+
+test("lazy extension verification awaits the installed bytes with cancellation", () => {
+  const checks = calls("installed");
+  expect(checks.length).toBeGreaterThanOrEqual(3);
+  for (const check of checks) {
+    expect(ts.isAwaitExpression(check.parent)).toBe(true);
+    expect(check.arguments.length).toBe(4);
+    expect(["signal", "undefined"]).toContain(check.arguments[3]!.getText(tree));
+  }
+  const source = readFileSync(path, "utf8");
+  expect(source).toContain("activationComponentDigestV1(join(options.moduleRoot, component.directoryName), signal)");
+});
+
+
+test("extension route and store share the serve-owned publication gate", () => {
+  const runtime = readFileSync(path, "utf8");
+  const builder = readFileSync(new URL("../../../🏗️builder/🌐️vite/🟦️.ts", import.meta.url), "utf8");
+  expect(runtime).toContain("generationGate.write(");
+  expect(runtime).toContain("server.middlewares.use((request, response, next) => { void guard(");
+  expect(builder).toContain("receiptDirectory, extensionGate, playRoot: playDir");
+  expect(builder).toContain("mutate: work => extensionGate!.write(work)");
+});

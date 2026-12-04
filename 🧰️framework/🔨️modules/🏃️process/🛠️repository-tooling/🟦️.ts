@@ -15,9 +15,9 @@ export interface RunCmdOpts {
 /** 🔍️ Carries the captured outcome of one probe subprocess. */
 export interface RunProbeResult { status: number | null; stdout: string; stderr: string; signal: NodeJS.Signals | null }
 /** 📋️ Declares original child time and independent bounded or explicitly ordinary output authority. */
-export type RepositoryCommandPolicyV1 = Readonly<{ version: 1; maximumElapsedMilliseconds: number; idleMilliseconds?: number; output: Readonly<{ maximumBytes: number; maximumLines: number }> | null }>;
+export type RepositoryCommandPolicyV1 = Readonly<{ version: 1; maximumElapsedMilliseconds: number; idleMilliseconds?: number; output: Readonly<{ maximumBytes: number; maximumLines: number; stream?: true }> | null }>;
 /** 📤️ Supplies passive transport choices without overriding original cancellation or publication. */
-export type RepositoryCommandOptionsV1 = Pick<OwnedCommandOptions, "stdout" | "env" | "onLine">;
+export type RepositoryCommandOptionsV1 = Pick<OwnedCommandOptions, "stdout" | "env" | "onLine" | "outputConsumer">;
 /** 🧪️ Supplies generic test command options without creating compiler authority. */
 export type RepositoryTestCommandOptionsV1 = Readonly<{ cwd?: string; env?: Readonly<Record<string, string | undefined>>; budgetMs?: number; signal?: AbortSignal; onTimeoutHint?: string; throwOnFailure?: boolean }>;
 /** 🎛️ Bounds runtime inventory work inside the same Original compiler operation. */

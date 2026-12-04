@@ -4,6 +4,8 @@
 mod qualified_names;
 pub use qualified_names::{WorksheetNamespaceCursor, WorksheetQualifiedNameCursor};
 
+pub use semio_s_artifact_stdio_xlsx_base_scratch_growth::native_validation;
+
 #[path = "📦️part-path/🦀️.rs"]
 mod part_path;
 pub use part_path::CanonicalPartPathCursor;
@@ -214,16 +216,19 @@ pub fn workbook_namespaces(root: &semio_s_artifact_stdio_xml::schema::snapshot::
 //#region 🔖️ColumnLetters
 /// 🔤️ 0-indexed column number -> spreadsheet column letters (`0 -> "A"`, `25 -> "Z"`, `26 -> "AA"`).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-pub fn column_letter(mut index: u32) -> String {
-    let mut letters = Vec::new();
+pub fn column_letter(index: u32) -> String {
+    column_letter_in(index, &mut [0; 7]).to_owned()
+}
+
+fn column_letter_in(mut index: u32, letters: &mut [u8; 7]) -> &str {
+    let mut next = letters.len();
     loop {
-        letters.push((b'A' + (index % 26) as u8) as char);
-        if index < 26 {
-            break;
-        }
+        next -= 1;
+        letters[next] = b'A' + (index % 26) as u8;
+        if index < 26 { break; }
         index = index / 26 - 1;
     }
-    letters.iter().rev().collect()
+    std::str::from_utf8(&letters[next..]).expect("ASCII column")
 }
 
 /// 🔤️ Inverse of `column_letter`: spreadsheet column letters -> 0-indexed column number
@@ -274,12 +279,22 @@ impl WorksheetAxis {
         cursor.position(self, reference)
     }
 
+    /// 📍️ Checks the next implicit coordinate without allocating a diagnostic.
+    pub fn implicit_static(self, previous: Option<u32>) -> Result<u32, &'static str> {
+        let first = u32::from(matches!(self, Self::Rows));
+        let position = match previous { Some(value) => value.checked_add(1).ok_or("SpreadsheetML coordinate overflow")?, None => first };
+        self.validate_static(position)
+    }
+
+    fn validate_static(self, position: u32) -> Result<u32, &'static str> {
+        let (first, maximum) = match self { Self::Rows => (1, XLSX_MAX_ROW), Self::Columns(_) => (0, XLSX_MAX_COLUMN) };
+        if !(first..=maximum).contains(&position) { return Err("SpreadsheetML coordinate out of range"); }
+        Ok(position)
+    }
+
     fn validate(self, position: u32) -> Result<u32, String> {
         let (first, maximum) = match self { Self::Rows => (1, XLSX_MAX_ROW), Self::Columns(_) => (0, XLSX_MAX_COLUMN) };
-        if !(first..=maximum).contains(&position) {
-            return Err(format!("SpreadsheetML coordinate {position} is outside {first}..={maximum}"));
-        }
-        Ok(position)
+        self.validate_static(position).map_err(|_| format!("SpreadsheetML coordinate {position} is outside {first}..={maximum}"))
     }
 }
 
@@ -323,18 +338,33 @@ impl WorksheetCoordinateCursor {
         (self.offset - start, self.offset == reference.len() || self.invalid_reference)
     }
 
-    /// 📍️ Returns the checked position or the worksheet diagnostic after parsing completes.
-    pub fn position(&self, axis: WorksheetAxis, reference: &str) -> Result<u32, String> {
-        if self.offset != reference.len() && !self.invalid_reference { return Err("worksheet coordinate parse incomplete".into()); }
+    /// 📍️ Returns the checked position with an allocation-free diagnostic category.
+    pub fn position_static(&self, axis: WorksheetAxis, reference: &str) -> Result<u32, &'static str> {
+        if self.offset != reference.len() && !self.invalid_reference { return Err("worksheet coordinate parse incomplete"); }
         let invalid_row = !self.digits || self.row_overflow;
         let position = match axis {
-            WorksheetAxis::Rows if invalid_row || self.invalid_reference => return Err(format!("invalid SpreadsheetML row reference {reference:?}")),
+            WorksheetAxis::Rows if invalid_row || self.invalid_reference => return Err("invalid SpreadsheetML row reference"),
             WorksheetAxis::Rows => self.row,
-            WorksheetAxis::Columns(_) if self.column == 0 || self.invalid_reference => return Err(format!("invalid SpreadsheetML cell reference {reference:?}")),
-            WorksheetAxis::Columns(row) if invalid_row || self.row != row => return Err(format!("SpreadsheetML cell {reference:?} does not belong to row {row}")),
+            WorksheetAxis::Columns(_) if self.column == 0 || self.invalid_reference => return Err("invalid SpreadsheetML cell reference"),
+            WorksheetAxis::Columns(row) if invalid_row || self.row != row => return Err("SpreadsheetML cell does not belong to row"),
             WorksheetAxis::Columns(_) => self.column - 1,
         };
-        axis.validate(position)
+        axis.validate_static(position)
+    }
+
+    /// 📍️ Returns the checked position or the worksheet diagnostic after parsing completes.
+    pub fn position(&self, axis: WorksheetAxis, reference: &str) -> Result<u32, String> {
+        self.position_static(axis, reference).map_err(|reason| match reason {
+            "invalid SpreadsheetML row reference" => format!("invalid SpreadsheetML row reference {reference:?}"),
+            "invalid SpreadsheetML cell reference" => format!("invalid SpreadsheetML cell reference {reference:?}"),
+            "SpreadsheetML cell does not belong to row" => match axis { WorksheetAxis::Columns(row) => format!("SpreadsheetML cell {reference:?} does not belong to row {row}"), _ => reason.into() },
+            "SpreadsheetML coordinate out of range" => {
+                let position = match axis { WorksheetAxis::Rows => self.row, WorksheetAxis::Columns(_) => self.column - 1 };
+                let (first, maximum) = match axis { WorksheetAxis::Rows => (1, XLSX_MAX_ROW), WorksheetAxis::Columns(_) => (0, XLSX_MAX_COLUMN) };
+                format!("SpreadsheetML coordinate {position} is outside {first}..={maximum}")
+            }
+            _ => reason.into(),
+        })
     }
 }
 
@@ -345,6 +375,23 @@ pub struct PositionedWorksheetChild<'a> {
     pub scope: Vec<(String, String)>,
     pub position: u32,
     pub explicit: bool,
+}
+
+/// 📍️ Advances a worksheet axis to the given physical child and leaves the successor available.
+pub fn worksheet_child_at<'a>(
+    children: &mut impl Iterator<Item = Result<PositionedWorksheetChild<'a>, String>>,
+    index: usize,
+) -> Result<PositionedWorksheetChild<'a>, String> {
+    for child in children {
+        let child = child?;
+        if child.index == index {
+            return Ok(child);
+        }
+        if child.index > index {
+            break;
+        }
+    }
+    Err("XLSX cell address does not name a worksheet coordinate".into())
 }
 
 /// 🧮️ Resolves row or cell coordinates in document order. Only matching SpreadsheetML elements advance the axis.
@@ -402,47 +449,13 @@ pub fn visit_worksheet_cells<'a, E>(
     Ok(false)
 }
 
-
-#[cfg(test)]
-mod namespace_declaration_tests {
-    use super::expanded_attribute_name;
-
-    /// 🧪️ Every case of the language-agnostic fixture resolves exactly as declared; `xmlns:*` declaration attributes are never refused as unbound prefixes.
-    /// @see ./🧪️tests/🧫️fixtures/🔣️.json
-    #[test]
-    fn attribute_names_resolve_as_the_fixture_declares() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).expect("fixture is JSON");
-        let cases = fixture["cases"].as_array().expect("cases");
-        assert!(!cases.is_empty());
-        for case in cases {
-            let scope: Vec<(String, String)> = case["scope"].as_array().expect("scope").iter().map(|pair| (pair[0].as_str().expect("prefix").to_string(), pair[1].as_str().expect("uri").to_string())).collect();
-            let resolved = expanded_attribute_name(case["attribute"].as_str().expect("attribute"), &scope);
-            match case["expected"].as_object() {
-                Some(expected) => assert_eq!(resolved, Ok((expected["namespace"].as_str().expect("namespace").to_string(), expected["local"].as_str().expect("local").to_string())), "{}", case["name"]),
-                None => assert!(resolved.is_err(), "{}", case["name"]),
-            }
-        }
-    }
-    /// 🧪️ Every workbook of the fixture binds its relationship-id prefix wherever it declares it: on the root, on a descendant only, under another prefix, or not at all.
-    /// @see ./🧪️tests/🧫️fixtures/🔣️.json
-    #[test]
-    fn workbook_namespaces_resolve_as_the_fixture_declares() {
-        use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).expect("fixture is JSON");
-        let cases = fixture["workbooks"].as_array().expect("workbooks");
-        assert!(cases.iter().any(|case| case["name"].as_str().is_some_and(|name| name.contains("only on a child"))));
-        for case in cases {
-            let document = xml_document_from_text(case["xml"].as_str().expect("xml")).expect("fixture xml parses");
-            let resolved = super::workbook_namespaces(document.root.as_ref().expect("root"));
-            match case["expected"].as_object() {
-                Some(expected) => {
-                    let resolved = resolved.unwrap_or_else(|error| panic!("{}: {error}", case["name"]));
-                    assert_eq!(resolved.main, expected["main"].as_str().expect("main"), "{}", case["name"]);
-                    let ids: Vec<&str> = expected["relationshipIds"].as_array().expect("ids").iter().map(|id| id.as_str().expect("uri")).collect();
-                    assert_eq!(resolved.relationship_ids, ids, "{}", case["name"]);
-                }
-                None => assert!(resolved.is_err(), "{}", case["name"]),
-            }
-        }
-    }
-}
+#[path = "🧮️array-anchor/🦀️.rs"]
+pub mod array_anchor;
+#[path = "array-anchor-lexemes.rs"]
+pub mod array_anchor_lexemes;
+#[path = "array-anchor-backing.rs"]
+pub mod array_anchor_backing;
+#[path = "array-anchor-funding.rs"]
+pub mod array_anchor_funding;
+#[path = "array-anchor-input.rs"]
+pub mod array_anchor_input;

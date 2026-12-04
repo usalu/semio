@@ -6,7 +6,7 @@ use serde_json::Value;
 fn fixture() -> Value { serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap() }
 pub(super) fn root(name:&str)->PathBuf {
     let output=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("Explicit ticket artifact directory required");
-    let root=PathBuf::from(output).join(format!("source-{name}-{}-{}",std::process::id(),SERIAL.fetch_add(1,Ordering::Relaxed)));
+    let root=PathBuf::from(output).join(format!("{:.3}-{:x}-{:x}",name,std::process::id(),SERIAL.fetch_add(1,Ordering::Relaxed)));
     fs::create_dir_all(&root).unwrap();root
 }
 pub(super) fn journal(root:&Path)->PathBuf{root.join(STATE).join("segments").join("00000000")}
@@ -104,4 +104,45 @@ fn source_workspace_ancestry_replacement_cannot_redirect_a_save() {
     let outside=root("foreign");fs::write(outside.join("a.txt"),"foreign").unwrap();let root=root("ancestry");fs::create_dir(root.join("folder")).unwrap();fs::write(root.join("folder/a.txt"),"before").unwrap();let workspace=Workspace::new(&root).unwrap();let cancel=AtomicBool::new(false);let doc=workspace.load("folder/a.txt",&cancel,&mut |_|{}).unwrap();let mut replaced=false;
     let result=workspace.save("folder/a.txt",&doc.revision,"local",&cancel,&mut |p|{if p.stage==Stage::Publishing&&!replaced{fs::rename(root.join("folder"),root.join("moved")).unwrap();symlink(&outside,root.join("folder")).unwrap();replaced=true;}});
     assert!(result.is_err());assert_eq!(fs::read_to_string(outside.join("a.txt")).unwrap(),"foreign");assert_eq!(fs::read_to_string(root.join("moved/a.txt")).unwrap(),"before");
+}
+
+#[test]
+fn anchored_byte_observation_verifies_extent_revision_and_cancellation() {
+    let root = root("observation");
+    let source = root.join("bytes.txt");
+    let initial = b"binary\x00\xff\r\n";
+    fs::write(&source, initial).unwrap();
+    let workspace = Workspace::new(&root).unwrap();
+    let mut observed = Vec::new();
+    workspace.observe_bytes("bytes.txt", 1024, &|| false, &mut |chunk| observed.extend_from_slice(chunk)).unwrap();
+    assert_eq!(observed, initial);
+    assert_eq!(workspace.observe_bytes("bytes.txt", 1, &|| false, &mut |_| {}).unwrap_err().kind, ErrorKind::TooLarge);
+    assert_eq!(workspace.observe_bytes("bytes.txt", 1024, &|| true, &mut |_| {}).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(workspace.observe_bytes("../outside", 1024, &|| false, &mut |_| {}).unwrap_err().kind, ErrorKind::InvalidPath);
+    let failure = workspace.observe_bytes("bytes.txt", 1024, &|| false, &mut |_| fs::write(&source, b"short").unwrap()).unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Conflict);
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn nested_reads_stay_anchored_and_refuse_link_components() {
+    use std::os::unix::fs::symlink;
+    let case: Value = serde_json::from_str(include_str!("physical-read.json")).unwrap();
+    let root = root("anchored");
+    for name in case["directories"].as_array().unwrap() { fs::create_dir(root.join(name.as_str().unwrap())).unwrap(); }
+    let path = case["file"].as_str().unwrap();
+    let contents = case["contents"].as_str().unwrap();
+    fs::write(root.join(path), contents).unwrap();
+    for (link, target) in case["aliases"].as_object().unwrap() { symlink(target.as_str().unwrap(),root.join(link)).unwrap(); }
+    let workspace = Workspace::new(&root).unwrap();
+    let mut bytes = Vec::new();
+    workspace.observe_bytes(path, 1024, &|| false, &mut |chunk| bytes.extend_from_slice(chunk)).unwrap();
+    assert_eq!(bytes, contents.as_bytes());
+    for name in case["refused"].as_array().unwrap() {
+        let mut read = false;
+        assert!(workspace.observe_bytes(name.as_str().unwrap(),1024,&|| false,&mut |_| read=true).is_err());
+        assert!(!read);
+    }
+    fs::remove_dir_all(root).unwrap();
 }

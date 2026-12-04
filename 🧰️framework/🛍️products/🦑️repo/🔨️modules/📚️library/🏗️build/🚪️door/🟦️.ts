@@ -1,6 +1,5 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
-import {lstatSync,readFileSync} from "node:fs";
-import {dirname,isAbsolute,join,parse,relative,resolve,sep} from "node:path";
+import {findWorkspaceRoot} from "../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 import catalogue from "../⚙️operations/🔣️catalog.json" with {type:"json"};
 import policy from "./🔣️.json" with {type:"json"};
 import {buildOperationArgumentsV1,normalizeBuildOptionsV1} from "../⚙️operations/🔤️options/🟦️.ts";
@@ -13,7 +12,7 @@ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process
 export type BuildDoorCatalogueV1=Readonly<{languages:readonly string[];flags:readonly Readonly<{name:string;aliases?:readonly string[];value:string;valueName?:string;operations?:readonly string[]}>[];operations:readonly Readonly<{name:string;requires:string;synopsis?:string;subcommands?:readonly Readonly<{name:string}>[]}>[]}>;
 
 /** 🛅️ Which commands run without the build implementation, which subcommand sets are closed and the refusal texts. */
-export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];aliases:readonly Readonly<{command:string;operation:string;insert:readonly string[]}>[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options"}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
+export type BuildDoorPolicyV1=Readonly<{version:1;liveness:Readonly<{delaysSeconds:readonly number[];repeatSeconds:number;unknownPhase:string;texts:Readonly<Record<"en"|"de",string>>}>;passthrough:readonly string[];aliases:readonly Readonly<{command:string;operation:string;launcherPathOperands:boolean;launcherAnyOf:readonly string[];insert:readonly string[]}>[];fullTargetPrefixes:readonly string[];environment:Readonly<Record<"--tool"|"--workers",string>>;light:readonly Readonly<{operation:string;export:string;call:"root-args-environment"|"args-options"}>[];closedSubcommands:readonly string[];refusedExitCode:number;quiet:readonly Readonly<{command:string;subcommand:string;option:string}>[];texts:Readonly<Record<BuildDoorRefusalIdV1,Readonly<Record<string,string>>>>}>;
 
 /** 🚧️ The refusals the front door can state before any storage, lease or graph exists. */
 export type BuildDoorRefusalIdV1="unknownCommand"|"unknownSubcommand"|"invalidValue"|"missingArgument";
@@ -47,7 +46,7 @@ export const buildDoorLightLoadersV1:Readonly<Record<string,()=>Promise<Readonly
  scheduler:()=>import("../🗓️scheduler/⌨️command/🟦️.ts"),
  "test-file":()=>import("../🔬️test-file/⌨️command/🟦️.ts"),
  typecheck:()=>import("../🔬️typecheck/⌨️command/🟦️.ts"),
- land:()=>import("../🚉️land/⌨️command/🟦️.ts"),
+ land:()=>import("../🚉️land/🧊️image/🟦️.ts"),
  limits:()=>import("../🚧️limits/⌨️command/🟦️.ts"),
 });
 
@@ -55,6 +54,7 @@ const allowedValues=(source:BuildDoorCatalogueV1,option:string):readonly string[
 
 /** 🧮️ Names the operation arguments the way the invocation parser does (global selections consumed, the opaque tail kept) without loading it; a value outside the catalogue's enumeration is reported instead. */
 export function selectBuildDoorArgumentsV1(args:readonly string[],environment:NodeJS.ProcessEnv,source:BuildDoorCatalogueV1=catalogue as BuildDoorCatalogueV1,rules:BuildDoorPolicyV1=policy as BuildDoorPolicyV1):Readonly<{args:readonly string[]}>|Readonly<{refused:Readonly<{option:string;value:string;allowed:string}>}>{
+ if(args[0]==="fleet"&&args[1]==="run")return {args};
  const chosen:Record<"--tool"|"--workers",{value:string|undefined;from:string}>={"--tool":{value:environment[rules.environment["--tool"]],from:rules.environment["--tool"]},"--workers":{value:environment[rules.environment["--workers"]],from:rules.environment["--workers"]}},selected:string[]=[];
  for(let index=0;index<args.length;index++){
   const argument=args[index]!;
@@ -88,11 +88,13 @@ export function missingBuildDoorArgumentV1(row:Readonly<{name:string;synopsis?:s
 
 /** 🎯️ Chooses the language and the route of one invocation from the catalogue alone; nothing else is loaded, read or spawned. */
 export function planBuildDoorV1(typed:readonly string[],environment:NodeJS.ProcessEnv,sources:BuildDoorSourcesV1={}):BuildDoorPlanV1{
- const source=sources.catalogue??(catalogue as BuildDoorCatalogueV1),rules=sources.policy??(policy as BuildDoorPolicyV1),typedArgs=normalizeBuildOptionsV1(typed,source),lead=typedArgs[0]==="repo"?1:0,alias=rules.aliases.find(row=>typedArgs[lead]===row.command),args=alias===undefined?typedArgs:[...typedArgs.slice(0,lead),alias.operation,...alias.insert.filter(flag=>!typedArgs.includes(flag)),...typedArgs.slice(lead+1)],language=(sources.language??resolveBuildCliLanguageV1)(args,environment),full={language,route:{kind:"full"} as const};
- if(rules.passthrough.includes(args[0]??""))return full;
- const selection=selectBuildDoorArgumentsV1(args.slice(args[0]==="repo"?1:0),environment,source,rules);
+ const source=sources.catalogue??(catalogue as BuildDoorCatalogueV1),rules=sources.policy??(policy as BuildDoorPolicyV1),typedArgs=normalizeBuildOptionsV1(typed,source),language=(sources.language??resolveBuildCliLanguageV1)(typedArgs,environment),full={language,route:{kind:"full"} as const};
+ if(rules.passthrough.includes(typedArgs[0]??""))return full;
+ const selection=selectBuildDoorArgumentsV1(typedArgs.slice(typedArgs[0]==="repo"?1:0),environment,source,rules);
  if("refused" in selection)return {language,route:{kind:"refused",id:"invalidValue",values:selection.refused}};
- const operation=selection.args,command=operation[0];
+ const selected=selection.args,alias=rules.aliases.find(row=>row.command===selected[0]);
+ const boundary=selected.indexOf("--"),head=boundary<0?selected:selected.slice(0,boundary);
+ const operation=alias?[alias.operation,...alias.insert.filter(flag=>!head.includes(flag)),...selected.slice(1)]:selected,command=operation[0];
  if(nativeDashboardDoorV1(operation,rules.fullTargetPrefixes))return {language,route:{kind:"dashboard",args:operation}};
  if(command==="run"&&rules.fullTargetPrefixes.some(prefix=>operation[1]?.startsWith(prefix)))return full;
  if(buildDoorRequestsHelpV1(operation))return {language,route:{kind:"help",args:operation}};
@@ -114,7 +116,7 @@ export function renderBuildDoorRefusalV1(route:Extract<BuildDoorRouteV1,{kind:"r
 }
 
 /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
-export type BuildDoorPortsV1=Readonly<{write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>}>;
+export type BuildDoorPortsV1=Readonly<{snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
 
 /** 🖥️ The ports of the real process. */
 export function buildDoorProcessPortsV1():BuildDoorPortsV1{
@@ -153,28 +155,28 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
  try{plan=await profilePhaseV1("door.plan",()=>planBuildDoorV1(typed,environment,sources));}catch(error){ports.error(error instanceof Error?error.message:String(error));ports.exit(rules.refusedExitCode);return "handled";}
  if(environment===process.env)process.env.SEMIO_LANGUAGE=plan.language;
  const route=plan.route,localized={...environment,SEMIO_LANGUAGE:plan.language};
- if(route.kind==="full")return "full";
- if(route.kind==="dashboard"){const code=ports.dashboard?await ports.dashboard(root,route.args,localized):await (await profilePhaseV1("door.dashboard",()=>import("./🎛️control/🟦️.ts"))).runDashboardDoorV1(root,route.args,localized);ports.exit(code);return "handled";}
  if(route.kind==="help"){ports.write(buildHelpForArgumentsV1(route.args,localized));return "handled";}
  if(route.kind==="refused"){ports.error(renderBuildDoorRefusalV1(route,plan.language,rules));ports.exit(rules.refusedExitCode);return "handled";}
- const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
- ports.exit(row.call==="args-options"?await run(route.args.slice(1),{environment:localized,write:ports.write}):await run(root,route.args.slice(1),localized,ports.write));
+ if(ports.snapshot){
+  const code=await ports.snapshot(buildDoorOperationV1(typed,environment,sources.catalogue,rules));
+  if(code!==undefined){ports.exit(code);return "handled";}
+ }
+ if(route.kind==="full")return "full";
+ if(route.kind==="dashboard"){const code=ports.dashboard?await ports.dashboard(root,route.args,localized):await (await profilePhaseV1("door.dashboard",()=>import("./🎛️control/🟦️.ts"))).runDashboardDoorV1(root,route.args,localized);ports.exit(code);return "handled";}
+ let childStarted=false;
+ const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
+  const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
+  const code=await profilePhaseV1("tool."+route.operation,()=>row.call==="args-options"
+   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;}}:{}})
+   :run(root,route.args.slice(1),localized,ports.write));
+  ports.exit(code);
+ };
+ if(capacityRun)await (ports.restart??(await import("./🔄️restart/🟦️.ts")).runBuildWithRestartV1)(execute,typed,environment,()=>!childStarted);
+ else await execute();
  return "handled";
 }
 
-/** 🛬️ Resolves the nearest workspace with both build and package markers like the routing module does, without loading it. */
-export function findBuildDoorRootV1(start:string,environment:NodeJS.ProcessEnv=process.env):string{
- let directory=resolve(start.trim()||environment.SEMIO_WORKSPACE_ROOT?.trim()||environment.REPO_ROOT?.trim()||process.cwd());
- const boundary=parse(directory).root,distance=relative(boundary,directory);
- if(isAbsolute(distance)||distance===".."||distance.startsWith(`..${sep}`))throw Error("workspace root boundary must contain its start directory");
- for(let depth=0;depth<32;depth++){
-  if(["📋️project.json","package.json"].every(filename=>lstatSync(join(directory,filename),{throwIfNoEntry:false})?.isFile())){
-   const {workspaces}=JSON.parse(readFileSync(join(directory,"package.json"),"utf8"));
-   if(Array.isArray(workspaces)||workspaces!==null&&typeof workspaces==="object")return directory;
-  }
-  const parent=dirname(directory);
-  if(parent===directory)break;
-  directory=parent;
- }
- throw Error("workspace root with paired build and package markers was not found");
+/** 🛬️ Selects the build checkout through the shared paired-marker resolver. */
+export function findBuildDoorRootV1(start:string,environment:NodeJS.ProcessEnv=process.env,stopAt?:string):string{
+ return findWorkspaceRoot(start.trim()||environment.SEMIO_WORKSPACE_ROOT?.trim()||environment.REPO_ROOT?.trim()||process.cwd(),{stopAt});
 }

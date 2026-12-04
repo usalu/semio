@@ -43,7 +43,7 @@ use record_kinds_and_field_codec::{
 
 #[path = "🧱️wal-bytes/🦀️.rs"]
 mod wal_bytes;
-pub use wal_bytes::{WalBytes, WalBytesCursor, WalBytesRejected, WalPayloadRef};
+pub use wal_bytes::{WalBytes, WalBytesCursor, WalBytesPairIngress, WalBytesRejected, WalPayloadRef};
 
 #[path = "🧾️wal-record/🦀️.rs"]
 mod wal_record;

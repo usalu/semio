@@ -1,4 +1,4 @@
-/** 📒️ Contract: a red test file of a landing is refused only when the stage caused it (it passes on the live tree) or touches it, a red that fails the same way on the live tree is a bilingual warning that lands and is recorded in the ledger of the live reds, and the live verdict of a file is computed once per live revision of its inputs.
+/** 📒️ Contract: a red test file of a landing is refused only when the stage caused it (a failing test that does not fail on the live tree, whichever files the stage touches), a red that fails the same way on the live tree is a bilingual warning that lands and is recorded in the ledger of the live reds, and the live verdict of a file is computed once per live revision of its inputs.
  * @see ../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -14,7 +14,7 @@ import {landFleetPortsV1} from "../../⌨️command/🟦️.ts";
 import type {LandTestOutcomeV1} from "../../🔬️gates/🟦️.ts";
 import {landRunV1,type LandFlowPortsV1} from "../../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1,type LandRemotePortV1} from "../../🛰️remote/🟦️.ts";
-import {LAND_BASELINE_POLICY_V1,landBaselineClassifyV1,landBaselineLedgerNameV1,landBaselineLedgerPathV1,landBaselineLedgerV1,landBaselineSplitV1,landBaselineTextV1,landBaselineTouchedV1,landBaselineV1,type LandBaselinePortV1,type LandBaselineVerdictV1} from "../🟦️.ts";
+import {LAND_BASELINE_POLICY_V1,landBaselineClassifyV1,landBaselineLedgerNameV1,landBaselineLedgerPathV1,landBaselineLedgerV1,landBaselineSplitV1,landBaselineTextV1,landBaselineV1,type LandBaselinePortV1,type LandBaselineVerdictV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🔣️.json";
 
@@ -68,14 +68,12 @@ test("policy, verdicts, ledger and cases satisfy the closed schema under both va
 test("the verdict on a red test file: the rule, the language-agnostic table and the independent Python implementation agree",()=>{
  const rows=fixture.cases;
  const expected=rows.map(row=>({verdict:row.verdict as LandBaselineVerdictV1,stage:row.stage,preexisting:row.preexisting}));
- expect(rows.map(row=>landBaselineClassifyV1({touched:row.touched,names:row.names,live:row.live as never}))).toEqual(expected);
- expect(fixture.touched.map(row=>landBaselineTouchedV1(row.file,row.paths))).toEqual(fixture.touched.map(row=>row.touched));
+ expect(rows.map(row=>landBaselineClassifyV1({names:row.names,live:row.live as never}))).toEqual(expected);
  expect(python,"python3 is required for the independent model").toBeTruthy();
  const run=spawnSync(python!,["-I",join(here,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- const model=JSON.parse(run.stdout) as {cases:unknown[];touched:boolean[]};
+ const model=JSON.parse(run.stdout) as {cases:unknown[]};
  expect(model.cases).toEqual(expected);
- expect(model.touched).toEqual(fixture.touched.map(row=>row.touched));
 });
 
 test("a red unrelated to the stage that fails the same way on the live tree lands with a bilingual warning and is recorded in the ledger of the live reds",scratch(async directory=>{
@@ -94,12 +92,13 @@ test("a red that passes on the live tree is caused by the stage and refuses the 
  expect(ledger(env.root).reds).toEqual([]);
 }));
 
-test("a test the stage touches stays refused when it is red on the live tree too, and the live tree is never asked for it",scratch(async directory=>{
+test("a test the stage touches is judged by the same identity rule: red on the live tree too lands, a new failing test is refused, and the live tree is asked",scratch(async directory=>{
  const env=mini(directory),{result,calls,text}=await land(env,["same"],["same"],{"lib/a.ts":"export const a=2;\n",[TEST]:"test two\n"});
- expect(result.status).toBe("failed");expect(calls).toEqual(["overlay"]);
- expect(text).toContain("this stage touches the test or its folder, so a red there is never excused");
+ expect(result.status,JSON.stringify(result.gates)).toBe("checked");expect(calls).toEqual(["overlay","live"]);expect(text).toContain("red on the live tree too, not caused by this stage");
  const fixtureTouch=mini(join(directory,"f")),touchedFixture=await land(fixtureTouch,["same"],["same"],{"lib/a.ts":"export const a=2;\n","lib/🧪️tests/🧫️fixture.json":"{}\n"});
- expect(touchedFixture.result.status).toBe("failed");expect(touchedFixture.calls).toEqual(["overlay"]);
+ expect(touchedFixture.result.status).toBe("checked");expect(touchedFixture.calls).toEqual(["overlay","live"]);
+ const worse=mini(join(directory,"w")),added=await land(worse,["same","extra"],["same"],{[TEST]:"test two\n"});
+ expect(added.result.status).toBe("failed");expect(added.text).toContain("1 failing test(s): extra [green on the live tree: caused by this stage]");
 }));
 
 test("a stage that adds a failing test beside a live red one is refused for the new test only",scratch(async directory=>{
@@ -120,16 +119,16 @@ test("a crash without a named test is excused only when the live file crashes th
  expect(worse.gate.status).toBe("failed");
 }));
 
-const split=async(port:LandBaselinePortV1,names:readonly string[],paths:readonly string[]=["lib/a.ts"])=>landBaselineSplitV1({failures:[{file:TEST,names,detail:"d"}],paths,port,language:"en"});
+const split=async(port:LandBaselinePortV1,names:readonly string[])=>landBaselineSplitV1({failures:[{file:TEST,names,detail:"d"}],port,language:"en"});
 
-test("the split asks the port once for the untouched red files only and a port that throws leaves the verdict unknown, while a cancelled run rethrows",async()=>{
- const asked:string[][]=[],port:LandBaselinePortV1=async request=>{asked.push([...request.files]);return request.files.map(file=>({file,status:"failed" as const,names:["x"],cached:true}));};
- const both=await landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"},{file:"m/🧪️tests/🟦️.ts",names:["x"],detail:"d"}],paths:["m/🧪️tests/🧫️f.json"],port,language:"de"});
- expect(asked).toEqual([[TEST]]);expect(both.preexisting).toEqual([TEST]);expect(both.refused.map(row=>row.file)).toEqual(["m/🧪️tests/🟦️.ts"]);
+test("the split asks the port once for every red file, naming the files whose verdict depends on the whole tree, and a port that throws leaves the verdict unknown, while a cancelled run rethrows",async()=>{
+ const asked:{files:string[];fresh:string[]}[]=[],port:LandBaselinePortV1=async request=>{asked.push({files:[...request.files],fresh:[...request.fresh??[]]});return request.files.map(file=>({file,status:"failed" as const,names:["x"],cached:true}));};
+ const both=await landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"},{file:"m/🧪️tests/🟦️.ts",names:["x"],detail:"d"}],fresh:["m/🧪️tests/🟦️.ts"],port,language:"de"});
+ expect(asked).toEqual([{files:[TEST,"m/🧪️tests/🟦️.ts"],fresh:["m/🧪️tests/🟦️.ts"]}]);expect(both.preexisting).toEqual([TEST,"m/🧪️tests/🟦️.ts"]);expect(both.refused).toEqual([]);
  const broken=await split(async()=>{throw Error("boom");},["x"]);
  expect(broken.refused.length).toBe(1);expect(broken.suffix.get(TEST)).toContain("no verdict on the live tree (the run failed: boom)");
  const controller=new AbortController();controller.abort();
- await expect(landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"}],paths:[],port:async()=>{throw Error("aborted");},language:"en",signal:controller.signal})).rejects.toThrow("aborted");
+ await expect(landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"}],port:async()=>{throw Error("aborted");},language:"en",signal:controller.signal})).rejects.toThrow("aborted");
  expect((await split(async request=>[],["x"])).suffix.get(TEST)).toContain("the run named no result for the file");
 });
 
@@ -200,3 +199,12 @@ test("the command gives every landing the live baseline except a verify of files
  expect(typeof landFleetPortsV1(checkout,{},policy as unknown as LandPolicyV1,false).remote).toBe("function");
  expect(landBaselineTextV1("de","refused.stage")).toContain("verursacht");
 });
+
+test("a file named fresh is measured on every run although its verdict is stored, and a file that is not on the live tree has no live verdict and is never run",scratch(async directory=>{
+ const root=join(directory,"live"),calls:string[][]=[],now={at:NOW};put(root,"v1");
+ const port=portOf(root,calls,{[TEST]:null},now),again=()=>port({files:[TEST],fresh:[TEST],language:"en"});
+ expect((await again())[0]).toEqual({file:TEST,status:"passed",names:[],cached:false});expect((await again())[0]!.cached).toBe(false);expect(calls).toEqual([[TEST],[TEST]]);
+ expect((await ask(port,TEST))[0]!.cached).toBe(true);expect(calls.length).toBe(2);
+ const gone=await ask(port,"lib/🧪️tests/🧫️absent.ts");
+ expect(gone).toEqual([{file:"lib/🧪️tests/🧫️absent.ts",status:"unknown",names:[],reason:"the test file is not on the live tree, so its tests have no live verdict",cached:false}]);expect(calls.length).toBe(2);
+}));

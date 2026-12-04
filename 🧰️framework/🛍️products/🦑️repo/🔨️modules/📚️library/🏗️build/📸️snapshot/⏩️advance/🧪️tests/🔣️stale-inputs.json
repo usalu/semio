@@ -1,0 +1,23 @@
+{
+  "test": "🧰️framework/m/🧪️tests/t.test.ts",
+  "scope": "🧰️framework/m",
+  "before": {
+    "🧰️framework/m/🧪️tests/t.test.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "🧰️framework/m/a.ts": "export const a=1;\n",
+    "🧰️framework/m/🐍️oracle.py": "print(1)\n",
+    "🧰️framework/m/📋️cases.json": "{\"n\":1}\n",
+    "🧰️framework/m/🧬️schema/🔣️.json": "{\"v\":1}\n",
+    "🧰️framework/m/old.json": "{}\n",
+    "🧰️framework/n/unrelated.json": "{\"u\":1}\n"
+  },
+  "after": {
+    "🧰️framework/m/a.ts": "export const a=22;\n",
+    "🧰️framework/m/🐍️oracle.py": "print(1)\nprint(2)\n",
+    "🧰️framework/m/📋️cases.json": "{\"n\":1,\"extra\":[1,2,3]}\n",
+    "🧰️framework/m/🧬️schema/🔣️.json": "{\"v\":2,\"w\":[]}\n",
+    "🧰️framework/m/new.py": "print(3)\n",
+    "🧰️framework/n/unrelated.json": "{\"u\":2,\"more\":true}\n"
+  },
+  "removed": "🧰️framework/m/old.json",
+  "unchanged": "🧰️framework/n/unrelated.json"
+}

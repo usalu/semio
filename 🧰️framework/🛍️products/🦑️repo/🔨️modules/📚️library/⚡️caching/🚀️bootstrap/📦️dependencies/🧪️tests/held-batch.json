@@ -1,0 +1,1 @@
+{"version":1,"selections":[{"manifest":"Cargo.toml","packages":["alpha"]},{"manifest":"tools/Cargo.toml","packages":["beta"]}],"expectedCommands":["update","fetch","--version"]}

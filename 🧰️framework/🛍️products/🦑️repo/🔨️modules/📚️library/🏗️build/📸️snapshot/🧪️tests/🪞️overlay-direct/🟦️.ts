@@ -24,3 +24,13 @@ test("retiring an overlay removes its snapshot folder but never one a live lease
   expect(await snapshotRetireBaseV1(held,environment)).toBe(false);expect(existsSync(heldBase)).toBe(true);
  }finally{rmSync(home,{recursive:true,force:true});}
 });
+
+
+test("retirement waits for base custody and refuses an actually admitted lane",async()=>{
+ const home=mkdtempSync(join(tmpdir(),"semio-retire-custody-")),environment={SEMIO_LAND_CACHE:home} as NodeJS.ProcessEnv,root=join(home,"o","3f08","w-1");
+ try{
+  mkdirSync(root,{recursive:true});const {snapshotBaseV1}=await import("../../🟦️.ts"),{snapshotLeaseTakeV1,withSnapshotLeaseMutationV1}=await import("../../🔒️lease/🟦️.ts"),base=await snapshotBaseV1(root,environment),release=await snapshotLeaseTakeV1(base,"repo",".lock",process.pid,false);expect(release).toBeDefined();
+  let unlock!:()=>void,entered!:()=>void;const held=new Promise<void>(done=>{entered=done;}),wait=new Promise<void>(done=>{unlock=done;}),gate=withSnapshotLeaseMutationV1(base,async()=>{entered();await wait;});await held;
+  let done=false;const retirement=snapshotRetireBaseV1(root,environment).then(value=>{done=true;return value;});await new Promise(resolve=>setTimeout(resolve,100));expect(done).toBe(false);unlock();await gate;expect(await retirement).toBe(false);release!();expect(await snapshotRetireBaseV1(root,environment)).toBe(true);
+ }finally{rmSync(home,{recursive:true,force:true});}
+});

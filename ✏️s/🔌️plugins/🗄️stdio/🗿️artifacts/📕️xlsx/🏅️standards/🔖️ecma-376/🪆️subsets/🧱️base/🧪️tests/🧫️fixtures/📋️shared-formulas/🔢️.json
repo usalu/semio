@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "absent-default",
+      "type": null,
+      "xml": null,
+      "expected": null
+    },
+    {
+      "id": "empty-default",
+      "type": null,
+      "xml": "",
+      "expected": null
+    },
+    {
+      "id": "empty-numeric",
+      "type": "n",
+      "xml": "",
+      "expected": null
+    },
+    {
+      "id": "zero-default",
+      "type": null,
+      "xml": "0",
+      "expected": 0
+    },
+    {
+      "id": "negative-numeric",
+      "type": "n",
+      "xml": "-2.5",
+      "expected": -2.5
+    }
+  ]
+}

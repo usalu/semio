@@ -7,6 +7,7 @@
         "maximumPendingOperations": 32,
         "maximumInputBytes": 16777216,
         "maximumInputFrames": 256,
+        "maximumStreamChunkBytes": 1048576,
         "maximumArguments": 256,
         "maximumArgumentBytes": 65536
       }

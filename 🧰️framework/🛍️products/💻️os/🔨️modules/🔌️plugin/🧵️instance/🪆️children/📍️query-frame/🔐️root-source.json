@@ -1,0 +1,63 @@
+{
+  "parent": "root-a",
+  "issuer": 11,
+  "snapshot": 29,
+  "generation": 7,
+  "revisionByte": 42,
+  "cases": [
+    {
+      "name": "same",
+      "parent": "root-a",
+      "issuer": 11,
+      "snapshot": 29,
+      "generation": 7,
+      "revisionByte": 42,
+      "accepted": true
+    },
+    {
+      "name": "parent",
+      "parent": "root-b",
+      "issuer": 11,
+      "snapshot": 29,
+      "generation": 7,
+      "revisionByte": 42,
+      "accepted": false
+    },
+    {
+      "name": "issuer",
+      "parent": "root-a",
+      "issuer": 12,
+      "snapshot": 29,
+      "generation": 7,
+      "revisionByte": 42,
+      "accepted": false
+    },
+    {
+      "name": "snapshot",
+      "parent": "root-a",
+      "issuer": 11,
+      "snapshot": 30,
+      "generation": 7,
+      "revisionByte": 42,
+      "accepted": false
+    },
+    {
+      "name": "generation",
+      "parent": "root-a",
+      "issuer": 11,
+      "snapshot": 29,
+      "generation": 8,
+      "revisionByte": 42,
+      "accepted": false
+    },
+    {
+      "name": "revision",
+      "parent": "root-a",
+      "issuer": 11,
+      "snapshot": 29,
+      "generation": 7,
+      "revisionByte": 43,
+      "accepted": false
+    }
+  ]
+}

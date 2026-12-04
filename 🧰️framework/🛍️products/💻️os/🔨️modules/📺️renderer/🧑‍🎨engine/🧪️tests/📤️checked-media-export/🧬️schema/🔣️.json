@@ -87,7 +87,8 @@
               "deadline",
               "take-fault",
               "descriptor-empty",
-              "descriptor-too-large"
+              "descriptor-too-large",
+              "producer-cancelled"
             ]
           },
           "calls": {

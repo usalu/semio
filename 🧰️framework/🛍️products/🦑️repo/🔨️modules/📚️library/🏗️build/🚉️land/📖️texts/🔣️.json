@@ -142,6 +142,10 @@
       "en": "{gate}: no fleet worker verified it ({reason}); running here",
       "de": "{gate}: kein Flottenrechner hat geprüft ({reason}); läuft hier"
     },
+    "remote.store-full": {
+      "en": "{gate}: the fleet store is full, so this was not verified remotely; running here",
+      "de": "{gate}: der Flottenspeicher ist voll, daher nicht entfernt geprüft; läuft hier"
+    },
     "remote.retry": {
       "en": "{gate}: the host budget expired; asking the fleet again",
       "de": "{gate}: das Hostbudget ist abgelaufen; frage die Flotte erneut"
@@ -230,13 +234,25 @@
       "en": "{file}: failed without a named test: {detail}",
       "de": "{file}: fehlgeschlagen ohne benannten Test: {detail}"
     },
+    "tests.unexplained": {
+      "en": "tests: failed, but no test file reported a failure and nothing was printed; run `repo test-file` on the affected test files to see why",
+      "de": "tests: fehlgeschlagen, aber keine Testdatei meldete einen Fehler und es wurde nichts ausgegeben; `repo test-file` auf den betroffenen Testdateien zeigt den Grund"
+    },
     "tests.not-verified": {
       "en": "{file}: not verified, its declared needs are unmet on this machine: {missing}",
       "de": "{file}: nicht verifiziert, die deklarierten Voraussetzungen sind auf dieser Maschine nicht erfüllt: {missing}"
     },
     "tests.expired": {
-      "en": "{file}: NOT RUN (capacity): no capacity grant within {seconds} s (the declared bound of a test file in the gate), no test ran and nothing failed; waiting: {holder}",
-      "de": "{file}: NICHT AUSGEFÜHRT (Kapazität): keine Kapazitätszusage innerhalb von {seconds} s (die deklarierte Grenze einer Testdatei im Gate), kein Test lief und nichts ist fehlgeschlagen; wartet: {holder}"
+      "en": "{file}: NOT RUN (capacity): no capacity grant within the {seconds} s the gate waits in total (its capacity deadline), no test ran and nothing failed; waiting: {holder}",
+      "de": "{file}: NICHT AUSGEFÜHRT (Kapazität): keine Kapazitätszusage innerhalb der {seconds} s, die das Gate insgesamt wartet (seine Kapazitätsfrist), kein Test lief und nichts ist fehlgeschlagen; wartet: {holder}"
+    },
+    "tests.queue-waiting": {
+      "en": "tests: {file} ({index}/{total}) waits for a capacity grant in its place of the line since {waited} s ({remaining} s of {deadline} s left); {line}",
+      "de": "tests: {file} ({index}/{total}) wartet auf eine Kapazitätszusage an seinem Platz in der Schlange seit {waited} s (noch {remaining} s von {deadline} s); {line}"
+    },
+    "tests.offloaded": {
+      "en": "tests: {file} waited {waited} s for local capacity and was verified on the fleet worker {worker} instead",
+      "de": "tests: {file} wartete {waited} s auf lokale Kapazität und wurde stattdessen auf dem Flottenrechner {worker} geprüft"
     },
     "gate.not-run-capacity": {
       "en": "{gate}: NOT RUN (capacity) after {seconds} s, retry later: {running}",
@@ -350,22 +366,6 @@
       "en": "Rolled back {count} file(s) of {id}",
       "de": "{count} Datei(en) von {id} zurückgesetzt"
     },
-    "status.free": {
-      "en": "No landing lock is held",
-      "de": "Keine Landesperre wird gehalten"
-    },
-    "status.held": {
-      "en": "{area}: {owner}",
-      "de": "{area}: {owner}"
-    },
-    "state.open": {
-      "en": "open",
-      "de": "offen"
-    },
-    "state.closed": {
-      "en": "closed",
-      "de": "geschlossen"
-    },
     "path.outside": {
       "en": "Path is outside the checkout: {path}",
       "de": "Pfad liegt außerhalb des Checkouts: {path}"
@@ -449,22 +449,6 @@
     "reason.busy": {
       "en": "a running read holds the paths",
       "de": "eine laufende Lesung hält die Pfade"
-    },
-    "status.fixed": {
-      "en": "Fixed landing window {state}; next opening {next}",
-      "de": "Festes Landefenster {state}; nächste Öffnung {next}"
-    },
-    "status.reads": {
-      "en": "Running reads: {reads}",
-      "de": "Laufende Lesungen: {reads}"
-    },
-    "status.no-reads": {
-      "en": "No running read holds the door",
-      "de": "Keine laufende Lesung hält die Tür"
-    },
-    "status.unknown-reads": {
-      "en": "The running reads cannot be read; closure-bound landings follow the fixed window",
-      "de": "Die laufenden Lesungen sind nicht lesbar; abschlussgebundene Landungen folgen dem festen Fenster"
     },
     "batch.empty": {
       "en": "No changeset of the batch can land together; nothing was applied",

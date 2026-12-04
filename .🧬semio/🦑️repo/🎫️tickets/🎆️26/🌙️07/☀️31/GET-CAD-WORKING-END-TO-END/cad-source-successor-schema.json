@@ -1,0 +1,52 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "old",
+      "live",
+      "expected_snapshot",
+      "actual_snapshot",
+      "expected_digest",
+      "actual_digest",
+      "active",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "old": {
+        "type": "string"
+      },
+      "live": {
+        "type": "string"
+      },
+      "expected_snapshot": {
+        "type": "string"
+      },
+      "actual_snapshot": {
+        "type": "string"
+      },
+      "expected_digest": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "actual_digest": {
+        "type": "string"
+      },
+      "active": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

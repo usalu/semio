@@ -1,6 +1,6 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {cacheAreaHomeV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
-import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {existsSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {availableParallelism,homedir,hostname,networkInterfaces} from "node:os";
 import {delimiter,join} from "node:path";
@@ -23,12 +23,17 @@ import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remote
 import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
 import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
+import {createReadyWatchStatusV1,publishReadyWedgeV1} from "../🚦️ready/💓️beat/📖️watch-status/🟦️.ts";
+import {READY_DRAIN_V1} from "../🤝️ready-drain/🟦️.ts";
 
 /** 🌱️ Runs the graph server as a child process of the agent with a closure of its own: an edit of the graph code (hundreds of files) restarts only this child, never the agent and its workers, and the child resumes from its state file. It is started again with a back-off when it ends (at once after status 75, which means new code), is asked to end (SIGTERM, it saves its state) when the agent stops or restarts, and is not started at all with `SEMIO_GRAPH_SERVER=off`. */
 export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,entry:string,role:"graph"|"pool"|"ready"|"spool"="graph",options:Readonly<{graceMilliseconds?:number;silencePollMilliseconds?:number;silenceGraceMilliseconds?:number}>={}):Readonly<{stop():Promise<void>}>{
  const grace=options.graceMilliseconds??5000;
  const ended=new AbortController(),signal=AbortSignal.any([context.signal,ended.signal]);
  let child:ReturnType<typeof Bun.spawn>|undefined;
+ let drainingChild:ReturnType<typeof Bun.spawn>|undefined,finishDrain:(()=>void)|undefined,drained:Promise<void>|undefined;
+ const settleDrain=():void=>{drainingChild=undefined;if(context.work!==undefined)context.work.childDraining=false;finishDrain?.();finishDrain=undefined;};
+ const requestDrain=():void=>{if(role!=="ready"||child===undefined||signal.aborted||drained!==undefined)return;drainingChild=child;drained=new Promise(done=>{finishDrain=done;});if(context.work!==undefined)context.work.childDraining=true;try{child.send({type:READY_DRAIN_V1.request});}catch{}};
  const finished=(async():Promise<void>=>{
   if(context.environment[role==="graph"?"SEMIO_GRAPH_SERVER":role==="pool"?"SEMIO_OWNER_POOL":role==="spool"?"SEMIO_SPOOL":"SEMIO_READY"]==="off")return;
   const store=context.environment.SEMIO_FLEET_STORE_ROOT;
@@ -36,27 +41,30 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
   let delay=1000,startedMs=Date.now();
   const statusFile=role==="ready"?readySilenceStatusFileV1(context.environment):undefined,watch=readySilenceChildWatchV1({...readySilencePolicyV1,silenceChildGraceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
   const beatFile=role==="ready"?readyBeatFileV1(machinePathV1(context.root,...readySilencePolicyV1.directory)):undefined;let busySaid=-Infinity;
-  const watchdog=statusFile===undefined||beatFile===undefined?undefined:setInterval(()=>{
+  const readStatus=statusFile===undefined?undefined:createReadyWatchStatusV1(statusFile);
+  const watchdog=statusFile===undefined||beatFile===undefined||readStatus===undefined?undefined:setInterval(()=>{
    const old=child;
-   if(old===undefined||signal.aborted||!storeGateV1.open(store))return;
+   if(old===undefined||signal.aborted)return;
    try{
-    const status=JSON.parse(readFileSync(statusFile,"utf8")),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
-    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status.state}/${status.stage??"-"}]`);}
+    const available=storeGateV1.open(store),status=readStatus(available),now=Date.now(),decision=readyRestartDecisionV1({watch,status,beat:readReadyBeatV1(beatFile),pid:old.pid,nowMs:now,childStartedMs:startedMs,graceMilliseconds:options.silenceGraceMilliseconds??readySilencePolicyV1.silenceChildGraceMilliseconds});
+    if(decision.action==="busy"&&now-busySaid>=600_000){busySaid=now;context.write(`ready ${decision.notice} [record: ${status?.state??"-"}/${status?.stage??"-"}]`);}
     if(decision.action!=="restart")return;
     const silence=readySidecarSilenceV1({status,nowMs:now}),text=decision.notice!;
     context.write(`ready ${text}`);
-    try{const note=`${statusFile.slice(0,-"ready.json".length)}ready-wedge.json`,temporary=`${note}.${process.pid}.tmp`;mkdirSync(statusFile.slice(0,-"ready.json".length),{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,pid:old.pid,atMs:now,state:status.state,stage:status.stage??null,silentMs:silence.ageMs,missedBeats:silence.missedBeats,en:text.split(" / ")[0],de:text.split(" / ")[1]}));renameSync(temporary,note);}catch{}
-    void endReadyChildV1(old);
+     void endReadyChildV1(old);
+     if(available)void publishReadyWedgeV1(statusFile,now,{version:1,pid:old.pid,atMs:now,state:status?.state??null,stage:status?.stage??null,silentMs:silence.ageMs,missedBeats:silence.missedBeats,en:text.split(" / ")[0],de:text.split(" / ")[1]});
    }catch{}
   },options.silencePollMilliseconds??5000);
   watchdog?.unref?.();
-  while(!signal.aborted){
+  while(!signal.aborted&&!(role==="ready"&&context.drain?.aborted===true)){
    const started=Date.now();
    let code=1;
    startedMs=started;
-   try{child=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>});code=await child.exited;}catch{}
+   try{let spawned:ReturnType<typeof Bun.spawn>;spawned=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...context.environment,...role==="pool"?graphChildEnvironmentV1():{},...role==="ready"?{SEMIO_READY_AGENT_CHANNEL:"1"}:{},SEMIO_SIDECAR_CHILD:"1"} as Record<string,string>,...role==="ready"?{ipc:(message:unknown)=>{if(spawned===drainingChild&&(message as {type?:string}|null)?.type===READY_DRAIN_V1.acknowledgment)settleDrain();}}:{}});child=spawned;code=await spawned.exited;}catch{}
+   if(child===drainingChild)settleDrain();
    child=undefined;
    if(signal.aborted){if(watchdog!==undefined)clearInterval(watchdog);return;}
+    if(role==="ready"&&context.drain?.aborted===true){if(watchdog!==undefined)clearInterval(watchdog);return;}
    if(code===75){delay=1000;await sleep(500,signal);continue;}
    if(Date.now()-started>=60_000)delay=1000;
    context.write(`${role} ended with status ${code}, starting again in ${delay/1000} s`);
@@ -66,7 +74,9 @@ export function superviseGraphChildV1(context:RemoteExecutionSidecarContextV1,en
  })();
  const end=():void=>{const old=child;if(old===undefined)return;try{old.kill("SIGTERM");}catch{}const timer=setTimeout(()=>{try{old.kill("SIGKILL");}catch{}},grace);timer.unref();void old.exited.then(()=>clearTimeout(timer));};
  signal.addEventListener("abort",end,{once:true});
- return Object.freeze({async stop():Promise<void>{ended.abort();await Promise.race([finished,new Promise<void>(done=>{setTimeout(done,Math.max(15_000,grace+5000)).unref();})]);try{child?.kill("SIGKILL");}catch{}}});
+ context.drain?.addEventListener("abort",requestDrain,{once:true});if(context.drain?.aborted)requestDrain();
+ signal.addEventListener("abort",settleDrain,{once:true});
+ return Object.freeze({async stop():Promise<void>{if(drained!==undefined)await drained;ended.abort();await Promise.race([finished,new Promise<void>(done=>{setTimeout(done,Math.max(15_000,grace+5000)).unref();})]);try{child?.kill("SIGKILL");}catch{}}});
 }
 
 /** 👷️ The build agent (worker and load reporter) of this machine (which also keeps the fleet mirror state of the machine fresh, so a machine that has nothing to install still learns whether the mirror is healthy): finds the scheduler through the fleet facts (waiting, with the facts refreshed, until one is published), joins it with the fleet credential and runs the worker and the load reporter until the scheduler moves or the signal aborts. A worker that cannot be offered for a reason that is not the disk (no policy, no worker key, no sandbox, no compiler) is looked at again every 15 seconds and joins as soon as the reason is gone; free disk space is judged by the running worker with every admission, not here. */

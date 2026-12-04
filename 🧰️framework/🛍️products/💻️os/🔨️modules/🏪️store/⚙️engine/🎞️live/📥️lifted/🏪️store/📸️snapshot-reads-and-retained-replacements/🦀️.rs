@@ -296,6 +296,7 @@ where
                 if std::ptr::eq(self.current.as_ref(), store_log.envelope.vcs.genesis.facts().snapshot()) { birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()) }
                 else { root() }
             }
+            ArtifactStoreCursorDisposerPhase::Backbone if store_wire.member_inbound.is_some()=>ArtifactStoreBackboneRetirement::member_active_birth_demands(),
             ArtifactStoreCursorDisposerPhase::Backbone if !store_wire.original_outbox.terminal_is_empty()=>ArtifactStoreBackboneRetirement::original_outbox_birth_demands(),
             ArtifactStoreCursorDisposerPhase::Backbone if store_wire.member_inbox.capacity() != 0 || store_wire.backbone.is_some() => birth(ArtifactStoreBackboneRetirement::constructor_capacity_bytes()),
             ArtifactStoreCursorDisposerPhase::Causal => birth(size_of::<ArtifactStoreMutationDagRetirement>()),

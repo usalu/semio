@@ -1,0 +1,77 @@
+[
+  {
+    "id": "ordinary phase",
+    "prepares": false,
+    "fuel": 100,
+    "items": 100,
+    "after": 100,
+    "steps": 1
+  },
+  {
+    "id": "full preparation share",
+    "prepares": true,
+    "fuel": 100,
+    "items": 100,
+    "after": 100,
+    "steps": 32
+  },
+  {
+    "id": "no initial fuel",
+    "prepares": true,
+    "fuel": 0,
+    "items": 100,
+    "after": 100,
+    "steps": 0
+  },
+  {
+    "id": "one incoming work unit",
+    "prepares": true,
+    "fuel": 1,
+    "items": 100,
+    "after": 100,
+    "steps": 1
+  },
+  {
+    "id": "publication stock remains",
+    "prepares": true,
+    "fuel": 7,
+    "items": 100,
+    "after": 100,
+    "steps": 5
+  },
+  {
+    "id": "retained item floor",
+    "prepares": true,
+    "fuel": 100,
+    "items": 4,
+    "after": 100,
+    "steps": 3
+  },
+  {
+    "id": "preparation returns terminal",
+    "prepares": true,
+    "fuel": 100,
+    "items": 100,
+    "after": 3,
+    "steps": 3,
+    "stop": "terminal"
+  },
+  {
+    "id": "preparation moves to retirement",
+    "prepares": true,
+    "fuel": 100,
+    "items": 100,
+    "after": 5,
+    "steps": 5,
+    "stop": "deferred"
+  },
+  {
+    "id": "original caller reaches deadline",
+    "prepares": true,
+    "fuel": 100,
+    "items": 100,
+    "after": 2,
+    "steps": 2,
+    "stop": "deadline"
+  }
+]

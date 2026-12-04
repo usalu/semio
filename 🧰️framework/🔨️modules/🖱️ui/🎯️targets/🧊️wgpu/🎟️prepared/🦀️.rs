@@ -85,3 +85,7 @@ use semio_framework_value_testing_allocator as _;
 #[cfg(test)]
 #[path = "🧪️tests/📏️shared-border/🦀️.rs"]
 mod shared_border_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🎟️draw-measurement/🦀️.rs"]
+mod draw_measurement_tests;

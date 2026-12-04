@@ -63,7 +63,7 @@ impl<E:NativeReceivingEffectError> OriginalEffectProducer for AckResident<E>{
 fn settle<E:NativeReceivingEffectError>(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,frame:&mut NativeReceivingEffect<E>,interrupt:&mut bool){
  let mut output=None;let mut meta=NativeReceivingEffect::default();let mut ack=OriginalEffectAuthority::new(AckResident::<E>(std::marker::PhantomData));let d=frame.resident_success_ack_demand().unwrap();assert!(d.copy_bytes<=4096);let denied=bank.run(native,|native|native.receive_original_effect(d,0,&mut meta,&mut ack,|_,effect,authority,action|authority.drive(&mut (frame,&mut output),effect,action))).unwrap();match denied{NativeReceivingEffectPoll::Complete(turn)=>{assert_eq!(turn.work,0);assert_eq!(turn.result.unwrap().progress(),Default::default());},NativeReceivingEffectPoll::Pending{..}=>panic!("zero-work acknowledgement remained pending")}assert!(frame.transfer_ready()&&output.is_none());
  let calls=ACK_CALLS.load(Ordering::SeqCst);let recovers=ACK_RECOVERS.load(Ordering::SeqCst);ACK_INTERRUPT.store(*interrupt,Ordering::SeqCst);let first=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||bank.run(native,|native|native.receive_original_effect(d,1,&mut meta,&mut ack,|_,effect,authority,action|authority.drive(&mut (frame,&mut output),effect,action)))));
- let poll=if *interrupt{assert!(first.is_err());*interrupt=false;bank.run(native,|native|native.receive_original_effect(d,1,&mut meta,&mut ack,|_,effect,authority,action|authority.drive(&mut (frame,&mut output),effect,action))).unwrap()}else{first.unwrap().unwrap()};match poll{NativeReceivingEffectPoll::Complete(turn)=>{turn.result.unwrap();},NativeReceivingEffectPoll::Pending{..}=>panic!("resident acknowledgement remained pending")}assert!(output.take().is_some());assert_eq!(ACK_CALLS.load(Ordering::SeqCst)-calls,1);assert_eq!(ACK_RECOVERS.load(Ordering::SeqCst)-recovers,0);assert!(ack.into_producer().is_ok());
+ let poll=if *interrupt{assert!(first.is_err());assert!(meta.has_pending_recovery());assert!(ack.has_pending_action());assert!(output.is_some());*interrupt=false;bank.run(native,|native|native.receive_original_effect(d,1,&mut meta,&mut ack,|_,effect,authority,action|authority.drive(&mut (frame,&mut output),effect,action))).unwrap()}else{first.unwrap().unwrap()};match poll{NativeReceivingEffectPoll::Complete(turn)=>{turn.result.unwrap();},NativeReceivingEffectPoll::Pending{..}=>panic!("resident acknowledgement remained pending")}assert!(output.take().is_some());assert_eq!(ACK_CALLS.load(Ordering::SeqCst)-calls,1);assert_eq!(ACK_RECOVERS.load(Ordering::SeqCst)-recovers,0);assert!(ack.into_producer().is_ok());
 }
 #[test]
 fn shared_pending_close_reuses_actual_source_retirement_loan(){
@@ -101,11 +101,144 @@ fn actor_close_phase(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,actor:&m
  bank.run(native,|control|control.with_original_work_and_construction(|work,physical|{
   let(mut payout,mut action,mut receipt,mut claim,mut proof,mut marker)=(None,None,None,None,None,None);let d=OriginalConstructionCompletion::demand();assert!(d.copy_bytes<=4096);physical.begin(d,&mut payout,work)?;physical.quote(payout.as_mut().unwrap())?;let grant=physical.recover_grant(payout.as_mut().unwrap())?.unwrap().unwrap();assert_eq!(work.prepare(1,&mut action)?,Some(true));
   let progress={let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;frame.stage_accepted_receipt_with_loan(physical,payout.as_ref().unwrap(),&mut completion,&mut effect).result.expect("stage accepted completion").expect("accepted completion funded")};let actual=claim.take().unwrap()?;finish_partial(work,action,actual,&mut proof);physical.post(payout.as_mut().unwrap(),progress,None)?;assert_eq!(physical.recover_accept(payout.as_mut().unwrap())?,Some(OriginalConstructionAcceptStatus::Accepted));assert!(physical.publish_completion(completion.as_mut().unwrap(),payout.as_mut().unwrap(),work,proof.as_ref().unwrap()).expect("publish accepted completion"));
+  let published=frame.published_receipt_proof(physical,completion.as_ref().unwrap(),work,binding)?.expect("published original close");
+  assert_eq!(published.status(),OriginalConstructionAcceptStatus::Accepted);
   let accepted=OriginalConstructionAcceptedProof::authenticate(physical,completion.as_ref().unwrap(),work,frame.finished_work_proof().unwrap()).expect("authenticate actual close").expect("accepted actual close");assert!(actor.accept_close(&accepted).expect("actual close proof"));physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut action)?;Ok(())
- })).unwrap();bank.run(native,|control|frame.prepare_accepted_transfer(control,completion.as_ref().unwrap(),binding)).unwrap();let mut interrupt=false;settle(bank,native,&mut frame,&mut interrupt);
+ })).unwrap();bank.run(native,|control|frame.prepare_published_transfer(control,completion.as_ref().unwrap(),binding)).unwrap();let mut interrupt=false;settle(bank,native,&mut frame,&mut interrupt);
  bank.run(native,|control|control.with_original_work_and_construction(|work,physical|{
   let(mut payout,mut action,mut receipt,mut claim,mut proof,mut marker)=(None,None,None,None,None,None);let d=completion.as_ref().unwrap().release_demand();assert!(d.copy_bytes<=4096);physical.begin(d,&mut payout,work)?;physical.quote(payout.as_mut().unwrap())?;let grant=physical.recover_grant(payout.as_mut().unwrap())?.unwrap().unwrap();assert_eq!(work.prepare(1,&mut action)?,Some(true));let progress={let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;let mut effect=scope.effect(grant,1,&mut marker)?;physical.retire_completion(&mut completion,payout.as_ref().unwrap(),&mut effect).result?.unwrap()};let actual=claim.take().unwrap()?;finish_partial(work,action,actual,&mut proof);physical.post(payout.as_mut().unwrap(),progress,None)?;assert_eq!(physical.recover_accept(payout.as_mut().unwrap())?,Some(OriginalConstructionAcceptStatus::Accepted));physical.finish_accepted(&mut payout)?;work.finish(&mut proof,&mut action)?;Ok(())
  })).unwrap();assert!(completion.is_none());
+}
+#[test]
+fn preserving_receipt_keeps_refused_post(){
+ exercise_preserved_refused_post(true);
+ exercise_preserved_refused_post(false);
+}
+fn exercise_preserved_refused_post(publish:bool){
+ let law:serde_json::Value=serde_json::from_str(include_str!("original-loan.json")).unwrap();
+ let mut bank=Bank::from_stock(&law["stock"],false);
+ let mut observer=|_|true;
+ let mut native=NativeDecodeControl::new(1<<20,&mut observer);
+ let mut recipient=NativeDecodeRetirementRecipient::new();
+ native.install_retirement_recipient(&mut recipient).unwrap();
+ let mut frame=NativeReceivingEffect::<ValueError>::default();
+ let mut authority=OriginalEffectAuthority::new(PlainSuccess);
+ let mut binding=None;
+ let error=ValueError::new(ValueRefusalKind::Canceled,law["actorRefusalMessage"].as_str().unwrap().to_owned());
+ let pointer=error.message.as_ptr();
+ bank.wallet.lock().unwrap().post_error=Some(error);
+ let demand=RetirementDemand{depth:1,..Default::default()};
+ let mut drive=|bank:&mut Bank,native:&mut NativeDecodeControl<'_>|bank.run(native,|control|{
+  control.receive_original_effect_preserving_receipt_with(demand,1,&mut frame,&mut authority,|_,effect,owner,action,actual|{
+   assert!(binding.replace(*actual).is_none());
+   owner.drive(&mut (),effect,action)
+  })
+ }).unwrap();
+ assert!(matches!(drive(&mut bank,&mut native),NativeReceivingEffectState::Ready{..}));
+ let posts=bank.wallet.lock().unwrap().post_calls;
+ assert!(matches!(drive(&mut bank,&mut native),NativeReceivingEffectState::Ready{work:0}));
+ assert_eq!(bank.wallet.lock().unwrap().post_calls,posts);
+ assert!(frame.has_refused_receipt()&&!frame.transfer_ready());
+ let mut completion=None;
+ let binding=binding.unwrap();
+ assert_eq!(frame.settled_receipt_binding(),Some(binding));
+ bank.run(&mut native,|control|control.with_original_work_and_construction(|work,physical|{
+  let settled=frame.settled_receipt_proof(physical,work,binding)?.expect("preserved refused Post");
+  assert_eq!(settled.status(),OriginalConstructionAcceptStatus::Refused);
+  assert_eq!(settled.action_identity(),binding.action());
+  assert_eq!(settled.work_action(),binding.work_action());
+  let foreign=NativeReceivingEffect::<ValueError>::default();
+  assert!(foreign.settled_receipt_proof(physical,work,binding)?.is_none());
+  Ok(())
+ })).unwrap();
+ if !publish{
+  let mut consumer=OriginalEffectAuthority::new(PlainSuccess);
+  let mut receiving=NativeReceivingEffect::<ValueError>::default();
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_depth:8,..Default::default()};
+  let paid=bank.run(&mut native,|control|control.with_retirement::<_,ValueError>(grant,|cleanup|cleanup.receive_settled_receipt_effect(&frame,binding,demand,1,&mut receiving,&mut consumer,|_,effect,owner,action,proof|{
+   assert_eq!(proof.status(),OriginalConstructionAcceptStatus::Refused);
+   assert_eq!(proof.action_identity(),binding.action());
+   assert_ne!(effect.construction_action(),Some(binding.action()));
+   owner.drive(&mut (),effect,action)
+  }))).unwrap();
+  assert!(matches!(paid,NativeReceivingEffectPoll::Complete(turn) if turn.work==1&&turn.result.is_ok()));
+  assert!(consumer.into_producer().is_ok());
+  bank.run(&mut native,|control|control.with_retirement::<_,ValueError>(grant,|cleanup|cleanup.prepare_settled_receipt_transfer(&mut frame,binding))).unwrap();
+  assert!(frame.transfer_ready()&&frame.resident_success_step().is_none());
+  assert!(frame.settled_receipt_binding().is_none());
+  let demand=frame.transfer_demand().unwrap();
+  let(mut output,mut transfer)=(None,NativeReceivingEffect::<ValueError>::default());
+  let poll=bank.run(&mut native,|control|control.receive_effect(demand,1,&mut transfer,|_,effect|{
+   let before=effect.performed_work();
+   let mut reply=None;
+   let result=(||{
+    drop(frame.transfer_into(&mut output,effect,OriginalEffectReply::borrow(&mut reply)?)?);
+    reply.take().ok_or_else(||ValueError::invariant("refused original transfer pending"))?
+   })();
+   RetainedWorkOutcome{result,work:effect.performed_work()-before}
+  })).unwrap();
+  assert!(matches!(poll,NativeReceivingEffectPoll::Complete(turn) if turn.result.is_ok()));
+  let failure=output.take().unwrap().result.unwrap_err();
+  assert_eq!(failure.receiving.receipt_refusal.unwrap().message.as_ptr(),pointer);
+  assert!(frame.has_no_retained_custody()&&authority.into_producer().is_ok());
+  return
+ }
+ bank.run(&mut native,|control|control.with_original_work_and_construction(|work,physical|{
+  let(mut payout,mut action,mut receipt,mut claim,mut proof,mut marker)=(None,None,None,None,None,None);
+  physical.begin(OriginalConstructionCompletion::demand(),&mut payout,work)?;
+  physical.quote(payout.as_mut().unwrap())?;
+  let grant=physical.recover_grant(payout.as_mut().unwrap())?.unwrap().unwrap();
+  assert_eq!(work.prepare(1,&mut action)?,Some(true));
+  let progress={
+   let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;
+   let mut effect=scope.effect(grant,1,&mut marker)?;
+   frame.stage_original_receipt_with_loan(physical,payout.as_ref().unwrap(),&mut completion,&mut effect).result?.unwrap()
+  };
+  finish_partial(work,action,claim.take().unwrap()?,&mut proof);
+  physical.post(payout.as_mut().unwrap(),progress,None)?;
+  assert_eq!(physical.recover_accept(payout.as_mut().unwrap())?,Some(OriginalConstructionAcceptStatus::Accepted));
+  assert!(physical.publish_completion(completion.as_mut().unwrap(),payout.as_mut().unwrap(),work,proof.as_ref().unwrap())?);
+  let completion=completion.as_ref().unwrap();
+  let published=frame.published_receipt_proof(physical,completion,work,binding)?.unwrap();
+  assert!(frame.settled_receipt_proof(physical,work,binding)?.is_none());
+  let foreign=NativeReceivingEffect::<ValueError>::default();
+  assert!(foreign.published_receipt_proof(physical,completion,work,binding)?.is_none());
+  assert_eq!(published.status(),OriginalConstructionAcceptStatus::Refused);
+  assert_eq!(published.work_action(),binding.work_action());
+  assert_eq!(published.action_identity(),binding.action());
+  assert_eq!(completion.refusal().unwrap().message.as_ptr(),pointer);
+  physical.finish_accepted(&mut payout)?;
+  work.finish(&mut proof,&mut action)
+ })).unwrap();
+ bank.run(&mut native,|control|frame.prepare_published_transfer(control,completion.as_ref().unwrap(),binding)).unwrap();
+ let demand=frame.resident_success_ack_demand().unwrap();
+ let(mut output,mut ack)=(None,NativeReceivingEffect::<ValueError>::default());
+ let poll=bank.run(&mut native,|control|control.receive_effect(demand,1,&mut ack,|_,effect|{
+  let before=effect.performed_work();
+  let result=frame.retire_resident_success_into(&mut output,effect).map(|progress|RetainedCloneStep::Complete(progress.unwrap()));
+  RetainedWorkOutcome{result,work:effect.performed_work()-before}
+ })).unwrap();
+ assert!(matches!(poll,NativeReceivingEffectPoll::Complete(turn) if turn.result.is_ok()));
+ bank.run(&mut native,|control|control.with_original_work_and_construction(|work,physical|{
+  let(mut payout,mut action,mut receipt,mut claim,mut proof,mut marker)=(None,None,None,None,None,None);
+  assert!(frame.published_receipt_proof(physical,completion.as_ref().unwrap(),work,binding)?.is_none());
+  physical.begin(completion.as_ref().unwrap().release_demand(),&mut payout,work)?;
+  physical.quote(payout.as_mut().unwrap())?;
+  let grant=physical.recover_grant(payout.as_mut().unwrap())?.unwrap().unwrap();
+  assert_eq!(work.prepare(1,&mut action)?,Some(true));
+  let progress={
+   let mut scope=work.performed_scope(action,&mut receipt,&mut claim)?;
+   let mut effect=scope.effect(grant,1,&mut marker)?;
+   physical.retire_completion(&mut completion,payout.as_ref().unwrap(),&mut effect).result?.unwrap()
+  };
+  finish_partial(work,action,claim.take().unwrap()?,&mut proof);
+  physical.post(payout.as_mut().unwrap(),progress,None)?;
+  assert_eq!(physical.recover_accept(payout.as_mut().unwrap())?,Some(OriginalConstructionAcceptStatus::Accepted));
+  physical.finish_accepted(&mut payout)?;
+  work.finish(&mut proof,&mut action)
+ })).unwrap();
+ assert!(completion.is_none()&&frame.has_no_retained_custody());
+ assert!(authority.into_producer().is_ok());
 }
 fn exercise_vacant_binding_cancel(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,law:&serde_json::Value){let mut owner=NativeResidentSuccessAck::<ValueError>::vacant();assert!(owner.terminal_is_empty());assert!(!owner.semantic_success_ready());assert!(owner.binding_needed());assert!(!owner.source_post_pending());actor_close_phase(bank,native,&mut owner,0);assert!(!owner.terminal_is_empty());let before=bank.wallet.lock().unwrap().fuel;let mut foreign=bank.sibling_authority();let mut producer=OriginalEffectAuthority::new(PlainSuccess);let denied=foreign.run(native,|control|control.receive_resident_semantic(RetirementDemand{depth:1,..Default::default()},1,&mut owner,&mut producer,|_,effect,actual,action,_|actual.drive(&mut (),effect,action)));assert_eq!(denied.is_ok(),law["foreignWorkAccepted"].as_bool().unwrap());assert_eq!(bank.wallet.lock().unwrap().fuel,before);assert!(producer.into_producer().is_ok());actor_close_phase(bank,native,&mut owner,4);assert!(owner.terminal_is_empty());assert_eq!(law["bindingCancelPosts"].as_u64(),Some(1));drop(owner)}
 fn exercise_resident_ack_actor(bank:&mut Bank,native:&mut NativeDecodeControl<'_>,law:&serde_json::Value){

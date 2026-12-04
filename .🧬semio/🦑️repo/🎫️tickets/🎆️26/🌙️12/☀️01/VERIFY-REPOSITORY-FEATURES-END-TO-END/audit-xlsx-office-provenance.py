@@ -66,7 +66,9 @@ def main():
         f"{composition}/{extension}/🧩️component/🦀️.rs",
         *(f"{composition}/{apps}/{family}/{suffix}" for family in FAMILIES for suffix in ("🦀️.rs", "🪪️registration/🦀️.rs")),
     }
-    source_paths = replay.REQUIRED_SOURCES | partition_sources
+    zip_codec = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🔍️inspect-decode-and-sniff/🦀️.rs'
+    zip_owner = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/📦️opc/📦️packages/🦀️rust/🦀️.rs'
+    source_paths = replay.REQUIRED_SOURCES | partition_sources | {zip_codec, zip_owner}
     with tempfile.TemporaryDirectory(prefix="receipt-", dir=replay.GENERATED) as directory:
         replay.ROOT = Path(directory)
         replay.CORE = replay.ROOT / "semio_hub_stdio_office_component.core.wasm"
@@ -158,6 +160,16 @@ def main():
         assert retained[0][1] == retained[1][1] != source
         source.unlink()
         assert retained[1][1].read_bytes() == b"independent fixture"
+        for dependency in (zip_codec, zip_owner):
+            source = replay.ROOT / dependency
+            source.write_bytes(b"updated")
+            assert replay.publication_evidence()["changed"] == [dependency]
+            verify_replay_admission(replay, evidence["core_sha256"], admitted=False)
+            source.write_text(dependency, encoding="utf-8")
+        write_inventory([row for row in rows if row[0] != zip_codec])
+        assert replay.publication_evidence()["required_omissions"] == [zip_codec]
+        verify_replay_admission(replay, evidence["core_sha256"], admitted=False)
+        write_inventory(rows)
         family = f"{composition}/{apps}/📊️xlsx/🪪️registration/🦀️.rs"
         (replay.ROOT / family).write_bytes(b"updated")
         assert replay.publication_evidence()["changed"] == [family]

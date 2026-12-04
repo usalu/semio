@@ -1,12 +1,13 @@
 /** 📜️ Contract: every `repo` run keeps its output and log centrally on the machine under its run id, outside the replicated worktree; a ticket holds only a reference; old finished runs are removed by the bound, never a run whose process lives.
  * @see ../🧬️schema/🔣️.json */
 import{afterEach,expect,test}from"bun:test";
-import{spawnSync}from"node:child_process";
+import{spawn,spawnSync}from"node:child_process";
+import{once}from"node:events";
 import{existsSync,mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,readRunRecordV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
+import{RUN_RECORD_POLICY_V1,finishRunFromEnvironmentV1,finishRunV1,projectRunOutcomeV1,readRunRecordV1,runDirectoryV1,runIdV1,runsDirectoryV1,selectRunRecordsV1,startRunV1,type RunEntryV1}from"../🟦️.ts";
 import{MACHINE_STATE_PROTOCOL_V1}from"../../🏠️machine-state/🟦️.ts";
 
 const variable=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[variable],roots:string[]=[];
@@ -19,7 +20,27 @@ test("every id vector holds",()=>{
 });
 
 test("every selection vector holds",()=>{
- for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)),row.name).toEqual([...row.removed].sort());
+ for(const row of fixture.selections)expect(selectRunRecordsV1(row.entries as readonly RunEntryV1[],row.nowMs,row.bound,pid=>(row.alive as readonly number[]).includes(pid)?"unknown":"gone"),row.name).toEqual([...row.removed].sort());
+});
+
+test("run observation preserves unknown exit and distinguishes lost ownership",()=>{
+ for(const row of fixture.outcomes)expect(projectRunOutcomeV1(row.record as Parameters<typeof projectRunOutcomeV1>[0],()=>row.birth as number|"gone"|"unknown",row.bootAtMs),row.name).toBe(row.outcome);
+});
+
+test("a real child disappears without rewriting the run's evidence or inventing an exit",async()=>{
+ delete process.env[variable];
+ const root=temporary("run-record-child-"),child=spawn(process.execPath,["-e","setInterval(()=>{},1000)"]);
+ await once(child,"spawn");
+ const exit=once(child,"exit");
+ try{
+  const run=startRunV1(root,{command:"repo run fixture:build",pid:child.pid!,random:()=>"aaaaaa"});
+  const file=join(run.directory,"run.json"),before=readFileSync(file),record=readRunRecordV1(run.directory)!;
+  expect(projectRunOutcomeV1(record)).toBe("unverified");
+  child.kill();await exit;
+  expect(projectRunOutcomeV1(record)).toBe("lost");
+  expect(readFileSync(file)).toEqual(before);
+  expect(record.exitCode).toBeUndefined();
+ }finally{if(child.exitCode===null&&child.signalCode===null)child.kill();await exit;}
 });
 
 test("the independent Python oracle reaches the same verdicts",()=>{

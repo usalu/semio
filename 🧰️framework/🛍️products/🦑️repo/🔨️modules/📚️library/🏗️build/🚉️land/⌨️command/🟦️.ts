@@ -5,7 +5,7 @@ import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {landArgumentsV1,landCheckoutV1,landDeleteV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBatchV1,type LandBatchResultV1} from "../🧺️batch/🟦️.ts";
-import {landFixedWindowV1,landRunningReadsV1} from "../🚦️admission/🟦️.ts";
+import {landFixedWindowV1,landReadSummariesV1} from "../🚦️admission/🟦️.ts";
 import {landResultProblemsV1,landRunV1,landWaitingTextV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1} from "../🛰️remote/🟦️.ts";
 import {landBaselineV1} from "../📒️baseline/🟦️.ts";
@@ -15,7 +15,7 @@ import {landTypecheckBaselineV1} from "../📒️baseline/🔬️typecheck/🟦�
 import {landTextV1,landUnverifiedKeyV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the ports of the run; tests replace them. */
-export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:LandFlowPortsV1;policy?:LandPolicyV1;reads?:Parameters<typeof landRunningReadsV1>[1];baseline?:LandBaselineCommandPortsV1}>;
+export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:LandFlowPortsV1;policy?:LandPolicyV1;reads?:Parameters<typeof landReadSummariesV1>[1];baseline?:LandBaselineCommandPortsV1}>;
 
 /** 🛰️ The fleet ports of a landing: the fleet port of the gates and, for every landing that applies or checks a stage (not a `verify` of files that are already live), the live baselines (tests and type check) that tell a red caused by the stage from a red of the live tree. */
 export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:LandPolicyV1,baseline:boolean):LandFlowPortsV1=>{
@@ -67,8 +67,8 @@ export async function runLandCliV1(root:string,args:readonly string[],environmen
    return 0;
   }
   if(keyword==="status"){
-   const lockRoot=resolve(root,policy.locks.root),held=existsSync(lockRoot)?readdirSync(lockRoot).filter(name=>name.startsWith(policy.locks.directoryPrefix)).map(name=>({area:name.slice(policy.locks.directoryPrefix.length),owner:(()=>{try{return readFileSync(resolve(lockRoot,name,policy.locks.ownerFile),"utf8").trim();}catch{return "?";}})()})):[],at=Date.now(),window=landFixedWindowV1(at,at,-new Date(at).getTimezoneOffset(),policy),reads=await landRunningReadsV1(root,ports.reads),next=new Date(window.nextMs).toTimeString().slice(0,5);
-   if(options.json)write(JSON.stringify({version:1,fixed:{open:window.open,next},reads:reads===undefined?null:reads.map(row=>({id:row.id,command:row.command,etaMs:row.etaMs})),locks:held},null,2));
+   const lockRoot=resolve(root,policy.locks.root),held=existsSync(lockRoot)?readdirSync(lockRoot).filter(name=>name.startsWith(policy.locks.directoryPrefix)).sort().map(name=>({area:name.slice(policy.locks.directoryPrefix.length),owner:(()=>{try{return readFileSync(resolve(lockRoot,name,policy.locks.ownerFile),"utf8").trim();}catch{return "?";}})()})):[],at=Date.now(),window=landFixedWindowV1(at,at,-new Date(at).getTimezoneOffset(),policy),reads=await landReadSummariesV1(root,ports.reads),next=new Date(window.nextMs).toTimeString().slice(0,5);
+   if(options.json)write(JSON.stringify({version:1,fixed:{open:window.open,next},reads:reads??null,locks:held},null,2));
    else write([text("status.fixed",{state:text(window.open?"state.open":"state.closed"),next:window.open?"now":next}),reads===undefined?text("status.unknown-reads"):reads.length?text("status.reads",{reads:reads.map(row=>row.id+" ("+row.command+")").join("; ")}):text("status.no-reads"),...(held.length?held.map(row=>text("status.held",row)):[text("status.free")])].join("\n"));
    return 0;
   }

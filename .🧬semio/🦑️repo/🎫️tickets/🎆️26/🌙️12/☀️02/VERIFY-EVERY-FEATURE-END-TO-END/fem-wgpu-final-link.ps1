@@ -2,6 +2,9 @@ param(
     [switch]$Native,
     [switch]$Coalesce,
     [switch]$FastStorage,
+    [switch]$Frozen,
+    [switch]$Retirement,
+    [switch]$PrepareOnly,
     [ValidatePattern('^fem-wgpu-[a-z0-9-]+-args\.txt$')][string]$ArgumentFile = 'fem-wgpu-final-rustc-args.txt',
     [ValidatePattern('^[a-z0-9-]{1,42}$')][string]$OutputLabel
 )
@@ -23,11 +26,29 @@ if ($FastStorage -and !$Coalesce) {
     throw 'Fast storage requires coalescing'
 }
 
+$build = 'J:\t\codex-fem-camera\build'
+if ($Retirement) { $Frozen = $true }
+if ($Frozen) {
+    $snapshotLabel = if ($Retirement) { 'retirement' } else { 'authority' }
+    $receipt = Get-Content -LiteralPath (Join-Path $generated "fem-wgpu-checkout-$snapshotLabel.json") -Raw | ConvertFrom-Json
+    $metadata = Get-Content -LiteralPath (Join-Path $generated "fem-wgpu-frozen-$snapshotLabel-metadata.json") -Raw | ConvertFrom-Json
+    $root = (Resolve-Path -LiteralPath $receipt.root).Path
+    $build = [IO.Path]::GetFullPath($metadata.build_directory)
+    $expectedBuild = if ($Retirement) { 'C:\semio\.cache\fw2\b' } else { Join-Path $root '.cache/b/r/m/u/l/d/b' }
+    if ($build -ne $expectedBuild -or
+        $receipt.id -notmatch '^[a-f0-9]{12}$' -or
+        $root -ne (Join-Path $receipt.state ('s/' + $receipt.id))) {
+        throw 'Unexpected frozen dependency state'
+    }
+}
+if (!([IO.Path]::GetFullPath($arguments[$outputIndex + 1]).StartsWith("$build\", [StringComparison]::OrdinalIgnoreCase))) {
+    throw 'The renderer response was captured from a different compiler lane'
+}
+
 [IO.Directory]::CreateDirectory($destination) | Out-Null
 $arguments[$outputIndex + 1] = $destination
 if ($Coalesce) {
-    $build = 'J:\t\codex-fem-camera\build'
-    $dependencies = if ($FastStorage) { Join-Path $destination 'dependencies' } else { 'J:\t\codex-fem-camera\tmp\wgpu-final-deps' }
+    $dependencies = if ($FastStorage -or $Frozen) { Join-Path $destination 'dependencies' } else { 'J:\t\codex-fem-camera\tmp\wgpu-final-deps' }
     if ((Resolve-Path -LiteralPath $build).Path -ne $build -or
         ((Test-Path -LiteralPath $dependencies) -and (Get-ChildItem -LiteralPath $dependencies -Force | Select-Object -First 1))) {
         throw 'Unexpected renderer dependency directory'
@@ -43,9 +64,6 @@ if ($Coalesce) {
             if (!$source.StartsWith("$build\", [StringComparison]::OrdinalIgnoreCase)) { throw 'Dependency path is outside the live compiler lane' }
             if (Test-Path -LiteralPath $source -PathType Container) {
                 [void]$directories.Add((Resolve-Path -LiteralPath $source).Path)
-            } elseif ($FastStorage) {
-                [IO.File]::Copy($file.FullName, $target)
-                $files++
             } else {
                 $missing++
             }
@@ -67,6 +85,9 @@ if ($Coalesce) {
             }
             if (Test-Path -LiteralPath $target) {
                 if ((Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) { throw "Duplicate artifact differs: $($file.Name)" }
+            } elseif ($FastStorage) {
+                [IO.File]::Copy($file.FullName, $target)
+                $files++
             } else {
                 New-Item -ItemType HardLink -Path $target -Target $file.FullName | Out-Null
                 $files++
@@ -98,19 +119,27 @@ if ($Coalesce) {
 }
 $response = Join-Path $destination 'compile-arguments.txt'
 [IO.File]::WriteAllLines($response, $arguments, [Text.UTF8Encoding]::new($false))
+if ($PrepareOnly) { return }
 $env:CARGO_MAKEFLAGS = $null
 $env:MAKEFLAGS = $null
 $env:MFLAGS = $null
-$env:CARGO_MANIFEST_DIR = Join-Path $generated 'wgpu-manifest-probe'
+$env:CARGO_MANIFEST_DIR = Join-Path $generated $(if ($Retirement) { 'fz3' } elseif ($Frozen) { 'fz2' } else { 'wgpu-manifest-probe' })
+if ($Frozen) {
+    $env:SEMIO_WORKSPACE_ROOT = $root
+    $env:SEMIO_OFFLOAD_INPUT_ROOT = $root
+    $env:SEMIO_MACHINE_STATE_DIRECTORY = $receipt.state
+    $env:SEMIO_SOURCE_SNAPSHOT_DIGEST = $receipt.digest
+    $env:SEMIO_SOURCE_SNAPSHOT_ORIGIN = $receipt.origin
+}
 $env:CARGO_PKG_NAME = 'semio-renderer-wgpu-component'
 $env:CARGO_PKG_VERSION = '0.1.0'
 $env:SEMIO_BUILD_MODE = 'prototype'
 $log = Join-Path $generated "$lane.log"
 if ($Native) {
     $compiler = 'C:/Users/Ueli/.rustup/toolchains/nightly-2026-07-20-x86_64-pc-windows-msvc/bin/rustc.exe'
-    & $compiler '-Zthreads=1' '-Ztime-passes' "@$response" *> $log
+    & $compiler "@$response" '-Zthreads=1' '-Ztime-passes' *> $log
 } else {
-    repo tools exec --light rustc -- '-Zthreads=1' '-Ztime-passes' "@$response" *> $log
+    repo tools exec --light rustc -- "@$response" '-Zthreads=1' '-Ztime-passes' *> $log
 }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $wasm = @(Get-ChildItem -LiteralPath $destination -File -Filter '*.wasm')

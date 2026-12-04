@@ -13,8 +13,8 @@
       "laws": [
         {
           "name": "child_complete_actual_authored_paged_source8194_frame8202_physical4096",
-          "sha256": "86765d836fddb518badb929191967f94a62928fcc2a473408845fc60ec7dfebc",
-          "assertions": 45
+          "sha256": "7b6ae74d20ea80bfffc20987382a6409aa84badbf8f60f64bbc0150c2eadf0cf",
+          "assertions": 44
         },
         {
           "name": "child_complete_actual_authored_typed_source_event_observer_matches_system_backing",
@@ -23,22 +23,22 @@
         },
         {
           "name": "child_complete_actual_authored_typed_source_physical8194_grant4096",
-          "sha256": "413b9321f079ef02a6ceef5f94709f25573ff607d7c78b96e0d8ba9e1345fd6f",
-          "assertions": 29
+          "sha256": "a6f2bf351003969d4a924bfc902ac3e6aa4192e53067e113c0697b428348096a",
+          "assertions": 30
         }
       ],
       "closure": [
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/♻️source-retention-laws/🦀️.rs",
-          "bytes": 14673,
-          "nonblank": 94,
-          "sha256": "c252a28bbbfa0848c66fbdc5363d675a69d7eaa85f83afbd8ebc0f56126e62d8"
+          "bytes": 15186,
+          "nonblank": 96,
+          "sha256": "1eff2c3bdf03e8618485b71ecc718ce08024bc58fae583a243b347a970329e62"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations/🦀️.rs",
-          "bytes": 2214,
+          "bytes": 2206,
           "nonblank": 23,
-          "sha256": "523e63b1e6265e085c16772155fe769b901bd91ffab9dbafc6107aa5e370adde"
+          "sha256": "036da53700049f668cce2e2179e3c812fe022342224fa46e617da6d8a9e141b2"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations-config/🦀️.rs",
@@ -48,9 +48,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations-config/🧬️preparation/🦀️.rs",
-          "bytes": 14462,
+          "bytes": 14330,
           "nonblank": 74,
-          "sha256": "979fa326ddacb203603001dcd92c334f179145886d1de23cddbb6b5b40a35ae2"
+          "sha256": "31013b00a13b0d9df84e2f9cb556e94f91d34805f0311afa63280cd59d252baf"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/🦀️.rs",
@@ -66,9 +66,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🎚️test-app-config-selection-unit/🦀️.rs",
-          "bytes": 9331,
-          "nonblank": 95,
-          "sha256": "b332ab21f2ca7ce558e8308c7940a2fded7a36888a892423ee18e312ee9e0446"
+          "bytes": 9150,
+          "nonblank": 98,
+          "sha256": "a3bf26e5d7af3841c94064008ba83580bc484adb01742a59dd32242ea370b031"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/📝️change-test-config/🧪️tests/🧪️sum-law/🦀️.rs",
@@ -84,9 +84,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/🦀️.rs",
-          "bytes": 4009,
-          "nonblank": 63,
-          "sha256": "1d93b354a2141e85b7ff79ddc2813d4e4cc3fcf4ad3f798b05ef220bdbfcac07"
+          "bytes": 4086,
+          "nonblank": 64,
+          "sha256": "7fde433402e153aa0cca6776200caeb8634742e510c589649322dfd09ad0f763"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/📝️set-test-count/🦀️.rs",
@@ -108,9 +108,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/🏷️set-label/🦀️.rs",
-          "bytes": 7059,
-          "nonblank": 75,
-          "sha256": "f0e49f49988f50e16a3c2e49a9c4240ed1a33a1d1d010d6273bb98821de068a0"
+          "bytes": 7311,
+          "nonblank": 83,
+          "sha256": "9776e03f3c53f018d7c6ace17ff5a364cf4102b53e49958cf7f956d21eaf5159"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🏷️test-app-document-set-label-unit/🦀️.rs",
@@ -150,9 +150,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🧫️fixture-json/🦀️.rs",
-          "bytes": 786,
+          "bytes": 789,
           "nonblank": 9,
-          "sha256": "763a4b9d7cff3b2c29b9451f625f094f8d83ccc942a0ec774f1ba364d7fa8f07"
+          "sha256": "60782700e4ec2ccd4953061c16c589a13ec75664b9f90e10f7bba38e8bf431a7"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🏦️granted/🦀️.rs",
@@ -168,21 +168,21 @@
         },
         {
           "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/encoder-rig.rs",
-          "bytes": 32071,
-          "nonblank": 148,
-          "sha256": "821c4a37235dec5baf889ce40b93989977f820bb96ad0d22893f2c812cf91bbd"
+          "bytes": 33777,
+          "nonblank": 165,
+          "sha256": "48c2fc79077c5caf7912bcc9147270152e2ace069f4cce41d7d1487cd33d72f3"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🛫️encoder/🦀️.rs",
-          "bytes": 18388,
+          "bytes": 18546,
           "nonblank": 122,
-          "sha256": "f213f2e40ff1e65f945cb1ae7f10fcf6f5c52ef404b83d276486eab8d1e8668b"
+          "sha256": "417765d8e6da80cab2d82712aa98ffce1bc24d75df981f6dd1642dc86988b3ba"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🫙️owner/🦀️.rs",
-          "bytes": 44508,
-          "nonblank": 282,
-          "sha256": "ba31d094f4287d126d2a09ee7aecd7a01127dd68717e7da718da2929e10ab4e1"
+          "bytes": 46415,
+          "nonblank": 293,
+          "sha256": "715f9cce74da26397a7f872e64603a57007c486398dfab5f20e53d3dcecd1f28"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📖️reader/🦀️.rs",
@@ -220,6 +220,7 @@
         "semio-os-command",
         "semio-os-kernel",
         "semio-os-store-one-item",
+        "semio-os-store-test-support",
         "semio-plugin-decl-emission",
         "semio-ui-locale",
         "serde",
@@ -256,9 +257,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations/🦀️.rs",
-          "bytes": 2214,
+          "bytes": 2206,
           "nonblank": 23,
-          "sha256": "523e63b1e6265e085c16772155fe769b901bd91ffab9dbafc6107aa5e370adde"
+          "sha256": "036da53700049f668cce2e2179e3c812fe022342224fa46e617da6d8a9e141b2"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations-config/🦀️.rs",
@@ -268,9 +269,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🖥️test-app-mutations-config/🧬️preparation/🦀️.rs",
-          "bytes": 14462,
+          "bytes": 14330,
           "nonblank": 74,
-          "sha256": "979fa326ddacb203603001dcd92c334f179145886d1de23cddbb6b5b40a35ae2"
+          "sha256": "31013b00a13b0d9df84e2f9cb556e94f91d34805f0311afa63280cd59d252baf"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/🦀️.rs",
@@ -286,9 +287,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🎚️test-app-config-selection-unit/🦀️.rs",
-          "bytes": 9331,
-          "nonblank": 95,
-          "sha256": "b332ab21f2ca7ce558e8308c7940a2fded7a36888a892423ee18e312ee9e0446"
+          "bytes": 9150,
+          "nonblank": 98,
+          "sha256": "a3bf26e5d7af3841c94064008ba83580bc484adb01742a59dd32242ea370b031"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🎚️config/🧬️mutations/📝️change-test-config/🧪️tests/🧪️sum-law/🦀️.rs",
@@ -304,9 +305,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/🦀️.rs",
-          "bytes": 4009,
-          "nonblank": 63,
-          "sha256": "1d93b354a2141e85b7ff79ddc2813d4e4cc3fcf4ad3f798b05ef220bdbfcac07"
+          "bytes": 4086,
+          "nonblank": 64,
+          "sha256": "7fde433402e153aa0cca6776200caeb8634742e510c589649322dfd09ad0f763"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/📝️set-test-count/🦀️.rs",
@@ -328,9 +329,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/🧬️document/🧬️mutations/🏷️set-label/🦀️.rs",
-          "bytes": 7059,
-          "nonblank": 75,
-          "sha256": "f0e49f49988f50e16a3c2e49a9c4240ed1a33a1d1d010d6273bb98821de068a0"
+          "bytes": 7311,
+          "nonblank": 83,
+          "sha256": "9776e03f3c53f018d7c6ace17ff5a364cf4102b53e49958cf7f956d21eaf5159"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🏷️test-app-document-set-label-unit/🦀️.rs",
@@ -370,9 +371,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🧫️fixture-json/🦀️.rs",
-          "bytes": 786,
+          "bytes": 789,
           "nonblank": 9,
-          "sha256": "763a4b9d7cff3b2c29b9451f625f094f8d83ccc942a0ec774f1ba364d7fa8f07"
+          "sha256": "60782700e4ec2ccd4953061c16c589a13ec75664b9f90e10f7bba38e8bf431a7"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🏦️granted/🦀️.rs",
@@ -388,21 +389,21 @@
         },
         {
           "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/encoder-rig.rs",
-          "bytes": 32071,
-          "nonblank": 148,
-          "sha256": "821c4a37235dec5baf889ce40b93989977f820bb96ad0d22893f2c812cf91bbd"
+          "bytes": 33777,
+          "nonblank": 165,
+          "sha256": "48c2fc79077c5caf7912bcc9147270152e2ace069f4cce41d7d1487cd33d72f3"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🛫️encoder/🦀️.rs",
-          "bytes": 18388,
+          "bytes": 18546,
           "nonblank": 122,
-          "sha256": "f213f2e40ff1e65f945cb1ae7f10fcf6f5c52ef404b83d276486eab8d1e8668b"
+          "sha256": "417765d8e6da80cab2d82712aa98ffce1bc24d75df981f6dd1642dc86988b3ba"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🫙️owner/🦀️.rs",
-          "bytes": 44508,
-          "nonblank": 282,
-          "sha256": "ba31d094f4287d126d2a09ee7aecd7a01127dd68717e7da718da2929e10ab4e1"
+          "bytes": 46415,
+          "nonblank": 293,
+          "sha256": "715f9cce74da26397a7f872e64603a57007c486398dfab5f20e53d3dcecd1f28"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📖️reader/🦀️.rs",
@@ -440,6 +441,7 @@
         "semio-os-command",
         "semio-os-kernel",
         "semio-os-store-one-item",
+        "semio-os-store-test-support",
         "semio-plugin-decl-emission",
         "semio-ui-locale",
         "serde",
@@ -496,9 +498,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🧫️fixture-json/🦀️.rs",
-          "bytes": 786,
+          "bytes": 789,
           "nonblank": 9,
-          "sha256": "763a4b9d7cff3b2c29b9451f625f094f8d83ccc942a0ec774f1ba364d7fa8f07"
+          "sha256": "60782700e4ec2ccd4953061c16c589a13ec75664b9f90e10f7bba38e8bf431a7"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🏦️granted/🦀️.rs",
@@ -514,21 +516,21 @@
         },
         {
           "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/encoder-rig.rs",
-          "bytes": 32071,
-          "nonblank": 148,
-          "sha256": "821c4a37235dec5baf889ce40b93989977f820bb96ad0d22893f2c812cf91bbd"
+          "bytes": 33777,
+          "nonblank": 165,
+          "sha256": "48c2fc79077c5caf7912bcc9147270152e2ace069f4cce41d7d1487cd33d72f3"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🛫️encoder/🦀️.rs",
-          "bytes": 18388,
+          "bytes": 18546,
           "nonblank": 122,
-          "sha256": "f213f2e40ff1e65f945cb1ae7f10fcf6f5c52ef404b83d276486eab8d1e8668b"
+          "sha256": "417765d8e6da80cab2d82712aa98ffce1bc24d75df981f6dd1642dc86988b3ba"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🫙️owner/🦀️.rs",
-          "bytes": 44508,
-          "nonblank": 282,
-          "sha256": "ba31d094f4287d126d2a09ee7aecd7a01127dd68717e7da718da2929e10ab4e1"
+          "bytes": 46415,
+          "nonblank": 293,
+          "sha256": "715f9cce74da26397a7f872e64603a57007c486398dfab5f20e53d3dcecd1f28"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🧩️projection/🦀️.rs",
@@ -607,9 +609,9 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🧫️fixture-json/🦀️.rs",
-          "bytes": 786,
+          "bytes": 789,
           "nonblank": 9,
-          "sha256": "763a4b9d7cff3b2c29b9451f625f094f8d83ccc942a0ec774f1ba364d7fa8f07"
+          "sha256": "60782700e4ec2ccd4953061c16c589a13ec75664b9f90e10f7bba38e8bf431a7"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🏦️granted/🦀️.rs",
@@ -625,21 +627,21 @@
         },
         {
           "path": "🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/encoder-rig.rs",
-          "bytes": 32071,
-          "nonblank": 148,
-          "sha256": "821c4a37235dec5baf889ce40b93989977f820bb96ad0d22893f2c812cf91bbd"
+          "bytes": 33777,
+          "nonblank": 165,
+          "sha256": "48c2fc79077c5caf7912bcc9147270152e2ace069f4cce41d7d1487cd33d72f3"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🛫️encoder/🦀️.rs",
-          "bytes": 18388,
+          "bytes": 18546,
           "nonblank": 122,
-          "sha256": "f213f2e40ff1e65f945cb1ae7f10fcf6f5c52ef404b83d276486eab8d1e8668b"
+          "sha256": "417765d8e6da80cab2d82712aa98ffce1bc24d75df981f6dd1642dc86988b3ba"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🫙️owner/🦀️.rs",
-          "bytes": 44508,
-          "nonblank": 282,
-          "sha256": "ba31d094f4287d126d2a09ee7aecd7a01127dd68717e7da718da2929e10ab4e1"
+          "bytes": 46415,
+          "nonblank": 293,
+          "sha256": "715f9cce74da26397a7f872e64603a57007c486398dfab5f20e53d3dcecd1f28"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📖️reader/🦀️.rs",
@@ -649,15 +651,15 @@
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📢️publication/🦀️.rs",
-          "bytes": 8770,
+          "bytes": 8937,
           "nonblank": 53,
-          "sha256": "b11c0677c9530e696fa24fbcfb8497b665db1ea8647fa6946c6bec02f54b80eb"
+          "sha256": "0fbde0d8bd47dbb16e5f54c65a68725530f81bbd28a5cb927924f7248a292723"
         },
         {
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/🪪️registry/🦀️.rs",
-          "bytes": 8543,
+          "bytes": 8624,
           "nonblank": 49,
-          "sha256": "e631b4a3658e740229090de737977853ed29a323c1b8f7623ad093d139b6ed49"
+          "sha256": "b41b8769688dd0759340f11c8f802fabeb689861f58769725f89095d953d3fb1"
         }
       ],
       "dependencies": [
@@ -700,15 +702,15 @@
   "remaining": [
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/⚖️slot-and-publication-fairness/🦀️.rs",
-      "sha256": "433cba0eebb21a1caae641950889c06c6e57b853bfb77a2e96155aebc9be4a39",
+      "sha256": "6cdf3a0a29b10a7c8df4409daa9053825dfaf9dc545d588154563a3793610b77",
       "functions": [
         {
           "name": "retained_latest_wins_slot_and_publication_fairness",
-          "sha256": "2716095312a409147e594de4bae3da47dfe3d70c993ef9af4b0df3d454de06f0"
+          "sha256": "e30e1b53ab3c06e59b3b6e7b7b7604684283e98c377e097d5ab6e069dc3d3433"
         },
         {
           "name": "ack_page_only_operation",
-          "sha256": "eda23eb4b959808557d92d06ee24e1ff2d35f5f1df6db17d77a7a8cff2767e63"
+          "sha256": "6c4a41e8eada5b943604d1aa8d7e6f4e7eb56f67b68e31472c5da0d8ed163d76"
         },
         {
           "name": "ack_fixture_token",
@@ -734,7 +736,7 @@
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🌐️neutral-hostile-rows/🦀️.rs",
-      "sha256": "1a89e7d692ca53f8981e289b061007229e15a4a37489420dd30c4c1da0603f5a",
+      "sha256": "cf88693e804c23bc545e35fc0f1b57a791ea41d35d8edb1ec664a1eb5d2f26eb",
       "functions": [
         {
           "name": "language_neutral_empty_single_max_and_plus_one_match_the_test_only_oracle",
@@ -742,87 +744,71 @@
         },
         {
           "name": "every_language_neutral_hostile_row_executes_the_owned_state_machine_and_serde_oracle",
-          "sha256": "d2fd3d0833e962db31a4e04a9e38ab4c7c38f340ea92986e98ccdb970dde80cb"
+          "sha256": "791715c8eec461bdee823189da4bbdb91c6a568342727db840155a18a9b90023"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/👪️child-genesis-wire-and-group-owner/🦀️.rs",
-      "sha256": "b057dec8b19f74f566708d4d0b462aa6fa432379e2fc365560e877d2faea329e",
+      "sha256": "6b00dc26978fcd43b4a4d8972586ccae0344feb14b5d5fa6143d733e6f54da4f",
       "functions": [
         {
           "name": "document_revision_change_between_ephemeral_preparation_turns_closes_without_publishing_the_lane_root",
-          "sha256": "1b839aab5a1d33be818e0dc5bc7b4c135e68653dcf1765270a35c2c6d79c88db"
+          "sha256": "901a9cfcc89997eb3958292a18e2ac403a618f1e73c78d55f15d1c574ed69467"
         },
         {
           "name": "private_child_genesis_wire_retains_exact_identity_and_indivisible_backing",
-          "sha256": "f66f351eda04df25b72dc9207e51c07fba31e7a6ac7df3765bab2a12aa08c93a"
+          "sha256": "db7c67af822d5082e14c9cce12bdcdae46e706d357b8778067a6e776a46085ba"
         },
         {
-          "name": "retained_child_wire_rejection_retires_nested_owners_under_the_production_grant",
-          "sha256": "ecce1c4724790523d356b693b3749fe9f21534e2685ecbaa4b2bb70dbf6eb351"
+          "name": "retained_child_wire_rejection_waits_for_its_indivisible_backing_grant",
+          "sha256": "c2c9d13184ffb93afaa1ae41b76b1c90ccc29a7ca6f881c7aeb4d4ba0df5d1e2"
         },
         {
           "name": "typed_child_publication_has_one_retained_async_group_owner_and_never_clone_publishes",
-          "sha256": "91ec4edaf8b5a20b56713b9c52a31d2d673a85068eec6778ac97328036e1b4d4"
+          "sha256": "0222f8b1b73ebf6f916f50cd89e50a51cd80ce2d33e17abe3f08ce86efcdc5ae"
+        },
+        {
+          "name": "a_typed_mount_takes_its_original_owners_only_after_every_fallible_step",
+          "sha256": "60f4d8ac52e4b353745e212292a396dcd64e37bfe74c48a32322935b1d1f16e8"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/📌️document-cancellation-and-latest-wins-keys/🦀️.rs",
-      "sha256": "3622bb422cd46d6d58cccbcbaa89e180e1c6be10ede7dc47f0ece212722b5234",
+      "sha256": "b8710c7b389dadd22c1c2581d8381812940415f27495d413df2f335aca705e60",
       "functions": [
         {
           "name": "retained_document_cancellation",
-          "sha256": "b4527adf2152e9e823b524680ba64bb6f3812dfc598a1b6d07510a197b4a4de7"
+          "sha256": "8d875ca64e8994e581b976e3452d4baf0ac12cc74a9ab5fd55b227b6c5a5e66f"
         },
         {
-          "name": "open",
-          "sha256": "e98b8966d4c872ed808a258e5a7a7d6974edb510b05b8f197fecf4bd115d2848"
+          "name": "begin_registry",
+          "sha256": "57416065ad84a0ce8311b370c32a5d315ea3b66d93af1967fd71ac6b7031dd3a"
         },
         {
-          "name": "begin",
-          "sha256": "ae68b7a2d09e6bf06d1ab184c440b46ea03097058a482d19557dd8f520bcda73"
-        },
-        {
-          "name": "begin_keyed",
-          "sha256": "e118b09046349601eb1399e47cf4c44b26e66fd7f60254a7a5d7e937aee8bfa0"
-        },
-        {
-          "name": "handle",
-          "sha256": "3063fbe27db8a8fdda634b21f094a5632e57286225bc581b0ab62ce98a01df97"
-        },
-        {
-          "name": "cleanup",
-          "sha256": "11b005352d1885218bc6993c9e2ded247d23b62548297ea3ed465d99de12742d"
-        },
-        {
-          "name": "close_lease",
-          "sha256": "1a417acd05a679fe4b9d7c92e34e33fb6cc48180029a9d8e6d76cb45a59e6691"
-        },
-        {
-          "name": "close",
-          "sha256": "f5334565ba362dd5b69745a1f5a253903484602494d27a7f1a32b310d2706d2e"
+          "name": "release_key_alias",
+          "sha256": "d2537c37404e16247a546d8b9a6ef5cd4287831abd1ed0fb74d8a0804c395dac"
         },
         {
           "name": "retained_latest_wins_full_domain_exact_keys_match_serde_oracle_and_retire",
-          "sha256": "9465de860da34ae464587c6c0769894ffc537179209d6f72a92b45a2377c0886"
+          "sha256": "daad4b87f4f7e34719c03c6d5500c86cf9ee228ce1b59d92fbd8bdf0990d0814"
         },
         {
           "name": "retained_latest_wins_producer_child_cannot_bypass_document_or_app_publication_claim",
-          "sha256": "b02e907e04594cc851a05d7a5a1ec8a16dad3f525903aced70acfc0e7f3421d4"
+          "sha256": "647594e7977fe9c8a521ca28fc9d3f7e652c75eb6a2d22221fb89bb584835ba3"
         },
         {
-          "name": "retained_latest_wins_contended_finish_is_deferred_and_cannot_release_replacement",
-          "sha256": "56aec9fd071fe45aa5c05864ee12508699bbcb8c31b2e7bcbfd21e50f41d4f76"
+          "name": "retained_latest_wins_contended_finish_retains_custody_and_stale_key_cannot_cancel_replacement",
+          "sha256": "7196b9bbd3e608a0af8551c7202deda589b33cbca391f44b1f0adbe2cc5d5b53"
         },
         {
           "name": "retained_latest_wins_rebase_rebinds_exact_registered_cancellation_authority",
           "sha256": "3df8cdc7ca25753b31984369fc50c54d8a0df3ff14624166871b5ff490b55b8b"
         },
         {
-          "name": "retained_latest_wins_full_registry_reclaims_completed_targets_before_admission",
-          "sha256": "2f5a4bbaa5c4be2de85fb02bbf9d610c4910820f6bb1f8e5e5ea7147eead080e"
+          "name": "retained_latest_wins_reclaims_sequential_completed_targets_before_lease_close",
+          "sha256": "b213946d6d08cbcf9b076890e25e84cb1199f0dd8d36be9f51cb258c9cbba40f"
         }
       ]
     },
@@ -874,7 +860,7 @@
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🔐️two-turn-presence-and-root-retirement/🦀️.rs",
-      "sha256": "37825b24030de7ddcb4cea30b505d51369871d19ac8a5a5710f28e649b04e645",
+      "sha256": "a75bd804727b7b2c182619a04fc6fa122bdcf4a79690a67e55c52941a0bf5b9b",
       "functions": [
         {
           "name": "preflight",
@@ -934,33 +920,45 @@
         },
         {
           "name": "close_mounted",
-          "sha256": "88d18e6edacedb7dacb1afad20f45264186b72aea11a1ffa4a1d81d8e7ccd92d"
+          "sha256": "1f7ecb504340d03ff293f5589dde39f5343993c933fb4c8c039da463a48570e5"
         },
         {
           "name": "close_app",
-          "sha256": "93a61c0134a3dc37dcf55d1a54329dfcf06c3c9c45708ce589aabb63f6ae235f"
+          "sha256": "b03227b4b9fc32911976c8258850e20622e49e8f44ed4a70ba339c06606bbe63"
         },
         {
           "name": "advance_registry",
-          "sha256": "ac17ee97a9f8b38b7eab37bf9042348befbe787d9907a642cfe4b9997cd89984"
+          "sha256": "a8c4b217cc78b576f569e31fb265952582d495ead8cb096c6a48e028fb95f471"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs",
-      "sha256": "173fe65e70b7b8b9694e8e87c91840cad3d991a57002f43d54bff6e896c62ccf",
+      "sha256": "14edd32c5bdf0c5496da307a1b3a976818db779924f857ab14de7477959bbaa7",
       "functions": [
         {
           "name": "advance_cancellation_presence",
-          "sha256": "175185fb2ede2286811ff71523d3efc3bfb04abb69510231fd79772241abad18"
+          "sha256": "ff6983c95b23c2fb48cd7ea5931d5223c3e6f4a7bef2aa96f1cfa5a654f9a466"
         },
         {
           "name": "close_cancellation_presence_publication",
           "sha256": "c9c8011aba924ed453079c3c3bc8c5f983fb424a6c377a3e1c94ee0063fb2609"
         },
         {
+          "name": "presence_publication_operation",
+          "sha256": "e98ef00c380213deea695df1144a2bd73c5c8725ee4c8560b5434f640a5424df"
+        },
+        {
+          "name": "mount_presence_operation",
+          "sha256": "af2f8862b3d6a9f57462d37f3366bb41f8d30d2d9360bc8efc7e054e22490702"
+        },
+        {
+          "name": "retained_stale_window_publication",
+          "sha256": "1968244c89c5bcd7f0abdf32325093a271c75e600553f82889a82aeaca7ef794"
+        },
+        {
           "name": "retained_cancellation_publication_boundaries",
-          "sha256": "d4bf13403c3a4d2ca0227f348485a36a67884b676c5c64da62a011218892879e"
+          "sha256": "0416f1b780699f8512acafe5ebd4063166019a55d43a93c97a7c75b8bf2efcea"
         },
         {
           "name": "fixture_latest_wins_key",
@@ -968,13 +966,17 @@
         },
         {
           "name": "latest_wins_owned_key_retains_zero_and_subexact_headers",
-          "sha256": "c26b635ad208690b93f1eda560483949e046a88685e253f2e0c393a913e1a2c1"
+          "sha256": "ea825942304526dca464bb6fde423cc8bfc0482dd66b9147465ad5d6ed80a730"
+        },
+        {
+          "name": "retained_closing_publication_retires_through_the_publication_unit",
+          "sha256": "6a9ec3acd063562a8d99bb46f207018fd88204cccc6bde8ba4b92158c194e79d"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs",
-      "sha256": "61e9e6dde76be1d192a833b83f733e5bbb7a53d3b2acac4f1591602889d21ea6",
+      "sha256": "1bcefceec00e11d0b8c720d9b41e11f934ecf813aa4f89f5a021557ae9954ce2",
       "functions": [
         {
           "name": "module_source",
@@ -990,25 +992,29 @@
         },
         {
           "name": "present_mounted_page",
-          "sha256": "f5b2731ef0e8c1eefde3f0fd61850f7a6f738515d05cd153494f8a60bdbddb82"
+          "sha256": "f408b0dac401e414529ad53d0d40ba65d1fffe04c5bec7fc1abaf7ed9ae6ed04"
         },
         {
           "name": "retire_acknowledged_mounted_page",
-          "sha256": "282f3b06dde38ccdb90218263b77b03450f79fed67f9fd2e919f32a51d6aac79"
+          "sha256": "014a72e153cf36b6bbdb88a236642b24703b3eac22a29b24262bfd8911d5c93f"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs",
-      "sha256": "44ded390f0d08c997d608676b7f38edb002ad2325fb44fa1cc119f10ef941797",
+      "sha256": "0203ff383ce2f9636349c25ccb7d5e70b2b699b74b6ca61bda2fa24729c96b6f",
       "functions": [
         {
           "name": "full_operation_source_rejects_generic_reducers_and_old_monolithic_shells",
-          "sha256": "e1ff29f108b5984389e8c08b1c5432fb294fc8b1fba6e4858cdeaa8d92b6f767"
+          "sha256": "d037b3672ce016d60b5e64f894ba2c088a7e0e5b1c9521f0f0894b30d8563386"
         },
         {
           "name": "fixture_contract_is_anchored_to_the_production_retained_factory_publisher_and_host_receivers",
-          "sha256": "838878a7399b3e3a90fdde64f369988f51c727ceff2140bb939d17a5b1fdf42d"
+          "sha256": "762148f7b9b69532d5a34e94577935e42ad24af80b29f4ae2dcd411a5175fa00"
+        },
+        {
+          "name": "a_commit_publishes_its_effect_event_and_task_pages_before_its_ephemeral_pages",
+          "sha256": "24fe44ddb2cc594a5c085fb1af4b54c987448241bf68386ade6490dcd07f86d3"
         },
         {
           "name": "language_neutral_renderer_page_and_exact_ack_have_bounded_stable_wire_fields",
@@ -1016,25 +1022,57 @@
         },
         {
           "name": "host_configuration_uses_one_bounded_event_sourced_lane_before_the_generic_gate",
-          "sha256": "254f488838ed4881b24225c466f4e7beafcefd830d961a3cadd5cd5188340244"
+          "sha256": "1eeb51cfc96b357d7051f01be482b816826bf79a0a778a78a2b7221a9ebf3361"
+        },
+        {
+          "name": "an_addressed_command_delivers_window_facts_and_passes_the_action_gates",
+          "sha256": "b89c15a63d11141be81a2353f12f841b8700e2ccc9edd35a7131a8ff53f9e9bf"
         },
         {
           "name": "retained_command_job_retires_completion_before_the_boxed_context",
-          "sha256": "9ec884ba865604d44db32400adc307adbbd4d64cb8ad1ee5d62dd8ac54e9911d"
+          "sha256": "36c1ed2c4ce4fe4abd6411d44451795d5ad38722bde4fe3e6fdfc76ff0e29f1f"
+        },
+        {
+          "name": "a_press_commit_blocked_by_the_follow_read_drives_the_follow",
+          "sha256": "7616388883acf36406d9ecb240cd5bfb993f1b3a47a0eb5c0f6218d69d1e0c98"
+        },
+        {
+          "name": "a_typing_commit_blocked_by_the_follow_read_drives_the_follow",
+          "sha256": "2e72993898092b20fdcbfbc525300c6eaf65664c08d58f0ded7f291627eadcfa"
+        },
+        {
+          "name": "every_writer_waiting_on_a_follow_read_drives_the_follow",
+          "sha256": "272959f079fee0310cf206fd2b8b9b24c76742c30e64f8791417cbe66d68392a"
+        },
+        {
+          "name": "a_host_abort_during_a_follow_read_ends_its_slot_once_the_follow_returns_the_read",
+          "sha256": "857c488916ebc39772dc32f67564a29ab6130863e99c4baab19910793e642b96"
+        },
+        {
+          "name": "slice",
+          "sha256": "846fab0ac1250ccf476cab37ac93285ce54e73cb4a82fe4d35e4298dae22aab7"
+        },
+        {
+          "name": "a_failed_typed_start_closes_its_pending_command_and_frees_its_gesture_slot",
+          "sha256": "5b285b8450a155a6423b8387582ff58617f8ad3e90091a459bbe1e84622a3120"
+        },
+        {
+          "name": "follow_step_is_funded",
+          "sha256": "bfe4f181bbb5cee90fbd61d5583303aab95a5dafd0a2946d6f0ca74a1b40834c"
         }
       ]
     },
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs",
-      "sha256": "66af1e7be4823de906108d9015e4577fac427ca609cd78ebae41baa38b7696a2",
+      "sha256": "588ddb6e90463b245fd37cc10b5c871fb3de8f6564facb7b8f9f58598b490eb3",
       "functions": [
         {
           "name": "test_retained_keyed_dispatch",
-          "sha256": "1835c57558b2c3193a6f555f54af24b5e3959150aa3c260c02b354557a429076"
+          "sha256": "0a2a58ac1efd629ca2816162534c66e8aa9260708f3f5b5c88f97f3fedf5d1ba"
         },
         {
           "name": "test_typed_operation_slot_preadmission",
-          "sha256": "5335a5f8366f04be9a0ca3d34c4d4ee7e6fd7525a8416d5108ef997eed4f7974"
+          "sha256": "57af386fd58bb8bae8b2e4ee946a1b61b67459653761a2c96a4cccf96dbeeed9"
         },
         {
           "name": "test_typed_operation_slot_retirement_under_storm",
@@ -1094,7 +1132,15 @@
         },
         {
           "name": "test_retained_cancellation_publication_boundaries",
-          "sha256": "cc67b0c4b97995abab5047d9adb2caa6a4d357652124ab5797c61278cb414afc"
+          "sha256": "7dbeeebc83ad54c820fbb324bfe1e9f7e70c8b81751fe830c0318f22417b9972"
+        },
+        {
+          "name": "test_retained_stale_publication_boundary",
+          "sha256": "7440c7c6f6e041464f732890e1d19d851d9048d40ae7585a5cedb2ced35a9a49"
+        },
+        {
+          "name": "test_retained_stale_window_publication",
+          "sha256": "8c6cf08241f78d7664195c91068c6f83f91dfb1c969bb11d4eed10968534b3ca"
         },
         {
           "name": "fixture_close_turn",

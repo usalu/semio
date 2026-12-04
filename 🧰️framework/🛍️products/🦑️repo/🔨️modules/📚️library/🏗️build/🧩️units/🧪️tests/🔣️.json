@@ -1,4 +1,5 @@
 {
+ "depthCase": {"units": 24000},
  "policy": {
   "interfaceKinds": {
    "typescript-declarations": {

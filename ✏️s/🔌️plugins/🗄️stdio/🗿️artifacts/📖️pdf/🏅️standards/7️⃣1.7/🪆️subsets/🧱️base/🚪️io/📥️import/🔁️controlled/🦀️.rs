@@ -9,7 +9,7 @@ use crate::standards::v1_7::subsets::base::modules::xref::{XrefIndexStatus, Xref
 use crate::standards::v1_7::subsets::base::schema::graph_source::GraphSource;
 use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfPage, PdfSnapshot, STDIO_PDF17_DOCUMENT_SCHEMA};
 use semio_framework_value::{ByteReadRange, ByteReadSource, ErasedSnapshotRetirement, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
-use semio_plugin::{MediaError, NaturalFileDecodeCursor, NaturalFileDecodeOwner, NaturalFilePagedSource, NaturalFileDecodeProgress, NaturalFileDecodeStep, PluginLifecycleStep, StepContext, ToolExecutionContract, NATURAL_FILE_PORT};
+use semio_plugin::{MediaError, NaturalFileDecodeCursor, NaturalFileDecodeFailure, NaturalFileDecodeOwner, NaturalFilePagedSource, NaturalFileDecodeProgress, NaturalFileDecodeStep, PluginLifecycleStep, StepContext, ToolExecutionContract, NATURAL_FILE_PORT};
 use std::mem::{size_of, take};
 use store::os_store::snapshot_read::{artifact_retirement_box_close_step, artifact_retirement_box_demands, settle_close_poll};
 
@@ -414,7 +414,7 @@ impl NaturalPdfDecoder {
 }
 
 impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
-    fn advance(&mut self, context: &mut StepContext<'_>) -> Result<NaturalFileDecodeStep<PdfSnapshot>, MediaError> {
+    fn advance(&mut self, context: &mut StepContext<'_>) -> Result<NaturalFileDecodeStep<PdfSnapshot>, NaturalFileDecodeFailure> {
         use PdfByteGraphEvent as Event;
         let start = self.progress.completed_work_units;
         let max_work = self.contract.max_work_units_per_step;
@@ -455,7 +455,7 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
                 }
                 self.stall = self.stall.saturating_add(1);
                 if self.stall > 64 {
-                    return Err(failure(&format!("PDF decoder made no progress during {} at {where_}", phase_name(phase))));
+                    return Err(failure(&format!("PDF decoder made no progress during {} at {where_}", phase_name(phase))).into());
                 }
                 continue;
             }
@@ -476,7 +476,7 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
                         let (available, peak) = if matches!(event, Event::NeedsAllocation { .. }) { (grant.allocation_bytes, self.peak.0) } else { (grant.release_bytes, self.peak.1) };
                         if refused_for_good(&mut self.blocked, event, available, peak) {
                             let stage = self.lifting.as_ref().map_or_else(String::new, |owner| format!(" {} after {} pages", owner.stage_name(), owner.pages_lifted()));
-                            return Err(failure(&format!("PDF decoder needs a {bytes}-byte backing grant during {}{stage}", phase_name(self.phase))));
+                            return Err(failure(&format!("PDF decoder needs a {bytes}-byte backing grant during {}{stage}", phase_name(self.phase))).into());
                         }
                         return Ok(NaturalFileDecodeStep::Yield);
                     }
@@ -486,12 +486,12 @@ impl NaturalFileDecodeCursor<PdfSnapshot> for NaturalPdfDecoder {
                     return Err(match self.lifting.as_ref().and_then(|owner| owner.deferred_detail()) {
                         Some((reason, detail, pages)) => failure(&format!("PDF semantic import requires the reference reader for {reason:?} {detail} after {pages} pages")),
                         None => failure("PDF requires reference decoding for this file structure"),
-                    });
+                    }.into());
                 }
-                Ok(Event::NotPdf) => return Err(failure("input does not identify a PDF")),
-                Ok(Event::SecretRejected) => return Err(failure(SECRET_REJECTED)),
-                Err(error) => return Err(failure(&xref_message(error))),
-                _ => return Err(failure("unexpected PDF decoder continuation")),
+                Ok(Event::NotPdf) => return Err(failure("input does not identify a PDF").into()),
+                Ok(Event::SecretRejected) => return Err(failure(SECRET_REJECTED).into()),
+                Err(error) => return Err(failure(&xref_message(error)).into()),
+                _ => return Err(failure("unexpected PDF decoder continuation").into()),
             }
         }
         if self.progress.completed_work_units == start { Ok(NaturalFileDecodeStep::Yield) }

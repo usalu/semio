@@ -101,30 +101,32 @@ fn router_effect_close_demands(writer: &Option<RetainedPayloadBuilder>, source: 
     Ok(source.as_ref().map_or(Default::default(), |source| RetirementDemand { copy_bytes: size_of::<Option<Vec<u8>>>(), release_bytes: source.capacity(), depth: 1, ..Default::default() }))
 }
 
-fn close_router_effect_sources(writer: &mut Option<RetainedPayloadBuilder>, source: &mut Option<Vec<u8>>, grant: semio_framework_value::RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<InteractiveJobCloseStep> {
-    use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementTurnError};
-    let demand = match router_effect_close_demands(writer, source) { Ok(demand) => demand, Err(error) => return RetainedWorkOutcome { result: Err(error), work: 0 } };
-    let turn = semio_framework_value::advance_retirement_turn(demand, grant, |child| {
+fn close_router_effect_sources(cx: &mut StepContext<'_>, writer: &mut Option<RetainedPayloadBuilder>, source: &mut Option<Vec<u8>>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+    use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep};
+    if writer.is_none() && source.is_none() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
+    let demand = router_effect_close_demands(writer, source)?;
+    let grant = cx.retained_grant();
+    let step = semio_framework_job::close_original_retained_effect_step(cx, demand, |effect| -> Result<RetainedCloneStep, semio_framework_value::ValueError> {
         if let Some(original) = writer.as_mut() {
-            if original.terminal_is_empty() {
-                *writer = None;
-                return RetainedWorkOutcome { result: Ok((RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }), false)), work: 1 };
+            if !original.terminal_is_empty() {
+                let child = semio_framework_value::RetainedCloneGrant { maximum_depth: effect.grant().maximum_depth - 1, ..effect.grant() };
+                let remaining = effect.remaining_work_units()?;
+                let mut nested = effect.reborrow(child, remaining)?;
+                let turn = original.close_step(&mut nested);
+                return turn.result.and_then(|step| semio_framework_value::retained_clone::admit_retained_clone_close(child, step, original.terminal_is_empty(), "router effect writer")).map(|step| RetainedCloneStep::Progress(step.progress()));
             }
-            let turn = original.close_step_granted(semio_framework_value::RetainedCloneGrant { maximum_depth: child.maximum_depth.saturating_sub(1), ..child });
-            return RetainedWorkOutcome { result: turn.result.map(|step| (RetainedCloneStep::Progress(step.progress()), false)), work: turn.work };
         }
-        if source.is_some() {
-            drop(source.take());
-            return RetainedWorkOutcome { result: Ok((RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() }), true)), work: 1 };
+        if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        if writer.is_some() {
+            drop(writer.take());
+            return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }));
         }
-        RetainedWorkOutcome { result: Ok((RetainedCloneStep::Complete(Default::default()), true)), work: 0 }
-    });
-    let result = turn.result.map_err(|error| match error { RetirementTurnError::Owner(error) | RetirementTurnError::Receipt(error) => error }).and_then(|step| {
-        let done = writer.is_none() && source.is_none();
-        let step = if done { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { InteractiveJobCloseStep::Pending { progress: step.progress() } };
-        step.admit(grant, done)
-    });
-    RetainedWorkOutcome { result, work: turn.work }
+        drop(source.take());
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..Default::default() }))
+    })?;
+    let done = writer.is_none() && source.is_none();
+    let step = if done { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { step };
+    step.admit(grant, done).map_err(Into::into)
 }
 
 pub(super) struct FaultRouterEffectJob {
@@ -172,7 +174,7 @@ impl InteractiveJob for FaultRouterEffectJob {
 
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         self.begin_close();
-        close_original_granted_step(cx,|grant|close_router_effect_sources(&mut self.writer,&mut self.detail,grant))
+        close_router_effect_sources(cx,&mut self.writer,&mut self.detail)
     }
 
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(router_effect_close_demands(&self.writer, &self.detail)?.copy_bytes) }
@@ -233,7 +235,7 @@ impl InteractiveJob for CompleteRouterEffectJob {
 
     fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         self.begin_close();
-        close_original_granted_step(cx,|grant|close_router_effect_sources(&mut self.writer,&mut self.output,grant))
+        close_router_effect_sources(cx,&mut self.writer,&mut self.output)
     }
 
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(router_effect_close_demands(&self.writer, &self.output)?.copy_bytes) }

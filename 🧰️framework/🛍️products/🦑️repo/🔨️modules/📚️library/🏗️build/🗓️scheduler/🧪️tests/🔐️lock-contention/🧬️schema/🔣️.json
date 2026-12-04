@@ -10,11 +10,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "platform", "contended"],
+        "required": ["mode", "committed"],
         "properties": {
-          "code": {"type": "string", "pattern": "^E[A-Z]+$"},
-          "platform": {"enum": ["linux", "darwin", "win32"]},
-          "contended": {"type": "boolean"}
+          "mode": {"enum": ["release", "cancel"]},
+          "committed": {"type": "boolean"}
         }
       }
     }

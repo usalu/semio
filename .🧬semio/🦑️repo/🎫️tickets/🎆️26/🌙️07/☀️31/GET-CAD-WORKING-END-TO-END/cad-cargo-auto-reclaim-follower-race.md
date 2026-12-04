@@ -1,0 +1,9 @@
+# Cargo Auto-Reclaim Follower Race
+
+A follower can check the shared still-due cooldown stamp before another holder publishes it, wait for the claim, then acquire the released claim and collect again without rereading the stamp. A deterministic test reproduced this: the holder writes the stamp during the wait, while free space remains 1 GiB against a 12 GiB soft threshold. Before the fix the follower returned `nothing` after performing a second collection instead of observing `cooling`.
+
+The automatic reclaim now rechecks the shared stamp after acquiring the existing claim and remeasuring free space, before collection. It checks cancellation and releases the claim through the existing `finally`. The hard-floor admission, actual collection and held-unit ownership rules are unchanged. A second focused test checks that an expired cooldown still permits collection and a holder that restored space is joined. All 17 tests in the existing auto-reclaim suite passed, including ownership, admission and cancellation tests and the existing schema/Python oracle laws.
+
+This proves a source-level race, not that it caused the current Wasm delay. In the observed live sample, 11.7 GiB exceeds half the 14.1 GiB soft threshold; a follower encountering a busy cross-process claim at that level takes the existing `roomPercent` proceed path. The current running worker was not changed or restarted and may have captured older source. No collection or build was started by this audit.
+
+The follower race cases now use six schema-backed language-agnostic fixture vectors: fresh and near-expiry cooldowns, exact and past expiry, restored room, and cancellation immediately after claim acquisition. The real request path and an independent SQLite oracle both match each vector, including collection and claim-release counts. Ajv validates the fixture against the schema. The scoped suite passed 16 tests and 170 assertions; the production source fix was unchanged.

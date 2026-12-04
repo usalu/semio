@@ -1,0 +1,6 @@
+[
+  {"patterns":["vitest"],"extensions":[".ts"],"candidate":true},
+  {"patterns":["unmatched"],"extensions":[".ts"],"candidate":false},
+  {"patterns":["vitest"],"extensions":[".mts"],"candidate":false},
+  {"patterns":["vitest"],"extensions":[".ts"],"candidate":true}
+]

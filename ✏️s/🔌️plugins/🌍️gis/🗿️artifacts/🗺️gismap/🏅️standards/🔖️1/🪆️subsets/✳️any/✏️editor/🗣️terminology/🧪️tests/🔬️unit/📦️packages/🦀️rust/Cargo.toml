@@ -55,7 +55,6 @@ semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-s-artifact-stdio-semio-value-mutations = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
-semio-s-artifact-stdio-txt = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

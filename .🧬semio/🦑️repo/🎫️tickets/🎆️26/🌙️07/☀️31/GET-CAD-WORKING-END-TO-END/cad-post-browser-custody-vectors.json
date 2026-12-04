@@ -1,0 +1,62 @@
+[
+  {
+    "name": "unchanged",
+    "browser": 0,
+    "reference": "same",
+    "postCore": 0,
+    "postDescriptors": "same",
+    "exit": 0,
+    "verifications": 2,
+    "server": "live"
+  },
+  {
+    "name": "reference drift",
+    "browser": 0,
+    "reference": "changed",
+    "postCore": 0,
+    "postDescriptors": "same",
+    "exit": 2,
+    "verifications": 1,
+    "server": "live"
+  },
+  {
+    "name": "served core drift",
+    "browser": 0,
+    "reference": "same",
+    "postCore": 1,
+    "postDescriptors": "same",
+    "exit": 1,
+    "verifications": 2,
+    "server": "live"
+  },
+  {
+    "name": "served descriptor drift",
+    "browser": 0,
+    "reference": "same",
+    "postCore": 0,
+    "postDescriptors": "changed",
+    "exit": 2,
+    "verifications": 2,
+    "server": "live"
+  },
+  {
+    "name": "browser fails",
+    "browser": 1,
+    "reference": "same",
+    "postCore": 0,
+    "postDescriptors": "same",
+    "exit": 1,
+    "verifications": 1,
+    "server": "live"
+  },
+  {
+    "name": "server exits",
+    "browser": 0,
+    "reference": "same",
+    "postCore": 0,
+    "postDescriptors": "same",
+    "server": "dead",
+    "exit": 2,
+    "verifications": 1
+  }
+]

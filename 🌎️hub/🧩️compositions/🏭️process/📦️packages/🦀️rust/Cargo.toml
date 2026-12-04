@@ -16,6 +16,10 @@ role = "hub"
 name = "semio_hub_process_router"
 path = "🦀️.rs"
 
+[[test]]
+name = "component_cold_process_patch"
+path = "../../🧪️tests/🌉️component-cold-process-patch/🦀️.rs"
+
 [dependencies]
 semio-hub-process-editor-app = { workspace = true }
 semio-hub-process-viewer-app = { workspace = true }
@@ -40,3 +44,8 @@ semio-s-artifact-process-process3d-viewer = { workspace = true }
 [dev-dependencies]
 semio-framework-job = { path = "../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { path = "../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+semio-framework-actor = { workspace = true }
+semio-plugin-host = { path = "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📦️packages/🦀️rust" }
+semio-ui-contract = { path = "../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }
+semio-s-artifact-process-process3d-mutations = { path = "../../../../../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
+semio-s-artifact-process-process3d-host = { path = "../../../../../✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🔨️modules/🏠️host/🧰️owned/📦️packages/🦀️rust" }

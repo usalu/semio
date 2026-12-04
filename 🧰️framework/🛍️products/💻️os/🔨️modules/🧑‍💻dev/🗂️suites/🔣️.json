@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "suites": [
+    {
+      "id": "cad-managed-browser",
+      "budgetMs": 1800000,
+      "preparationMs": 14400000,
+      "typecheck": "none",
+      "files": ["🧪️tests/📐️cad-managed-browser/🟦️.ts"],
+      "capabilities": {"artifacts": true},
+      "launches": [{"command": "run", "arguments": ["@semio-tech/framework-os-dev:dev-cad-react-prototype"], "paths": []}, {"command": "cad-reference", "arguments": [], "paths": []}],
+      "platforms": ["darwin", "linux", "win32"]
+    }
+  ],
+  "codeSuites": [],
+  "helpers": []
+}

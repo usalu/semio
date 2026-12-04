@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-scratch-growth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "💾️ Resumable worksheet scratch backing growth."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../../🧭️cell-address/💾️scratch-growth/🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }

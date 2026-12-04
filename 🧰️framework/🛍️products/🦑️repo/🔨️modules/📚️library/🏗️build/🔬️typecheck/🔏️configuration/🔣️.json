@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Selection": { "type": "string", "pattern": "^[a-f0-9]{24}$" },
+    "Attempt": { "type": "string", "pattern": "^[a-f0-9]{24}$" },
+    "Layout": {
+      "const": {
+        "version": 1,
+        "identifierCharacters": 24,
+        "configurationSuffix": ".tsconfig.json",
+        "buildInfoSuffix": ".tsbuildinfo",
+        "attemptPrefix": ".tc-",
+        "maximumBuildInfoBytes": 67108864
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "blocked",
+      "rootMatches",
+      "stateMatches",
+      "answers",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "blocked": {
+        "type": "boolean"
+      },
+      "rootMatches": {
+        "type": "boolean"
+      },
+      "stateMatches": {
+        "type": "boolean"
+      },
+      "answers": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

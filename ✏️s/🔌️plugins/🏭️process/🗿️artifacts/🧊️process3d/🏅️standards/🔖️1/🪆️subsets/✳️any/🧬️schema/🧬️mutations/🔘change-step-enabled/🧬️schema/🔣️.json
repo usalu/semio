@@ -27,7 +27,8 @@
           "de": "Der Schritt, den diese Mutation adressiert."
         },
         "ref": {
-          "kind": "step"
+          "kind": "step",
+          "domain": "geometry"
         }
       }
     },

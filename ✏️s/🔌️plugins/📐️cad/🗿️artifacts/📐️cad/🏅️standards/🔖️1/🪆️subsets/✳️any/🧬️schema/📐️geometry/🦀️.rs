@@ -355,8 +355,27 @@ fn wire_points(wire: &CadWire, edges: &HashMap<String, &CadEdge>, vertices: &Has
     dedupe_consecutive_points(wire_vertex_chain(wire, edges).iter().filter_map(|vertex_id| vertices.get(vertex_id).map(|position| to_vec3(*position))).collect())
 }
 
+/// 🧭️ Orients the boundary by the authored plane normal before the kernel infers its plane.
 fn face_boundary_points(face: &CadFace, wires: &HashMap<String, &CadWire>, edges: &HashMap<String, &CadEdge>, vertices: &HashMap<String, [f64; 3]>) -> Vec<Vec3> {
-    face.wire_ids.iter().find_map(|wire_id| wires.get(wire_id)).map(|wire| wire_points(wire, edges, vertices)).unwrap_or_default()
+    let Some(wire) = face.wire_ids.iter().find_map(|wire_id| wires.get(wire_id)) else { return Vec::new() };
+    let mut points = wire_points(wire, edges, vertices);
+    if points.len() > 1 && points.first() == points.last() {
+        points.pop();
+    }
+    let Some(&[ox, oy, oz]) = points.first() else { return points };
+    let [nx, ny, nz] = face.surface.normal;
+    let mut oriented_area = 0.0;
+    for pair in points.windows(2) {
+        let [ax, ay, az] = pair[0];
+        let [bx, by, bz] = pair[1];
+        let (ax, ay, az) = (ax - ox, ay - oy, az - oz);
+        let (bx, by, bz) = (bx - ox, by - oy, bz - oz);
+        oriented_area += nx * (ay * bz - az * by) + ny * (az * bx - ax * bz) + nz * (ax * by - ay * bx);
+    }
+    if oriented_area < 0.0 {
+        points[1..].reverse();
+    }
+    points
 }
 
 pub fn import_geometry_handles(kernel: &mut Brep, geometry: &CadGeometry) -> HashMap<String, String> {
@@ -379,19 +398,6 @@ pub fn import_geometry_handles(kernel: &mut Brep, geometry: &CadGeometry) -> Has
     }
 
     for face in &geometry.faces {
-        if let Some(wire_id) = face.wire_ids.first() {
-            if let Some(wire_handle) = handles.get(wire_id) {
-                let wire = GeometryHandle(wire_handle.clone());
-                if let Ok(handle) = kernel.planar_face_from_wire(&wire) {
-                    handles.insert(face.id.clone(), handle.0.clone());
-                    continue;
-                }
-                if let Ok(handle) = kernel.face_from_wire(&wire) {
-                    handles.insert(face.id.clone(), handle.0.clone());
-                    continue;
-                }
-            }
-        }
         let points = face_boundary_points(face, &wires, &edges, &vertices);
         if points.len() < 3 {
             continue;

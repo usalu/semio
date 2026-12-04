@@ -1,0 +1,11 @@
+{
+  "base": "[package]\nname='limits-toml'\nversion='0.1.0'\n",
+  "lock": "version=4\n[[package]]\nname='limits-toml'\nversion='0.1.0'\n",
+  "documents": [
+    {"name":"implicit parent", "extension":"[package.metadata.semio]\ndescription = \"A unicode name 🧭\"\n[package.metadata]\nlabels = [\n  'semio', # comment\n  'repo',\n]\n", "valid":true},
+    {"name":"explicit repeated table", "extension":"[package.metadata]\nowner = \"fixture\"\n[package.metadata]\nauthor = \"other\"\n", "valid":false},
+    {"name":"duplicate dotted assignment", "extension":"metadata.enabled = true\nmetadata.enabled = false\n", "valid":false},
+    {"name":"invalid string escape", "extension":"metadata.invalid = \"\\q\"\n", "valid":false},
+    {"name":"array of distinct tables", "extension":"[[example]]\nname = 'a'\n[example.meta]\nscore=0x40\n[[example]]\nname='b'\n[example.meta]\nscore=31\n", "valid":true}
+  ]
+}

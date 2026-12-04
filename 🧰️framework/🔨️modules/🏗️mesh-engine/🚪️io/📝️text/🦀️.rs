@@ -163,45 +163,6 @@ fn mesh_json_step(root:&pack::value::DslValue,stack:&mut Vec<MeshJsonTask>,outpu
     Ok(())
 }
 
-/// 🌉️ `pack::json!` leaf conversion, mirroring this type's own serde attributes exactly: keys are
-/// camelCase, `positions`/`normals`/`colors`/`indices` are always emitted, and the remaining fields
-/// carry `skip_serializing_if` so they appear only when non-empty/`Some`. Widening `f32` to `f64`
-/// matches what `serde_json` itself does for `f32`, so the emitted numbers are unchanged.
-/// Needed because the viewer/editor main-window template moved from `serde_json::json!` (which
-/// reached this type through `Serialize`) to `pack::json!` (which reaches leaves through `From`).
-impl From<MeshData> for json::Value {
-    fn from(mesh: MeshData) -> Self {
-        fn floats(values: Vec<f32>) -> json::Value {
-            json::Value::Array(values.into_iter().map(|v| json::Value::from(v as f64)).collect())
-        }
-        fn ints(values: Vec<u32>) -> json::Value {
-            json::Value::Array(values.into_iter().map(json::Value::from).collect())
-        }
-        fn bytes(values: Vec<u8>) -> json::Value {
-            json::Value::Array(values.into_iter().map(|v| json::Value::from(u32::from(v))).collect())
-        }
-        let mut object = json::Object::new();
-        object.insert("positions", floats(mesh.positions));
-        object.insert("normals", floats(mesh.normals));
-        object.insert("colors", floats(mesh.colors));
-        object.insert("indices", ints(mesh.indices));
-        if !mesh.uvs.is_empty() { object.insert("uvs", floats(mesh.uvs)); }
-        if !mesh.face_ids.is_empty() { object.insert("faceIds", ints(mesh.face_ids)); }
-        if !mesh.vertex_ids.is_empty() { object.insert("vertexIds", ints(mesh.vertex_ids)); }
-        if !mesh.edge_positions.is_empty() { object.insert("edgePositions", floats(mesh.edge_positions)); }
-        if !mesh.edge_ids.is_empty() { object.insert("edgeIds", ints(mesh.edge_ids)); }
-        if !mesh.edge_uvs.is_empty() { object.insert("edgeUvs", floats(mesh.edge_uvs)); }
-        if !mesh.edge_is_seam.is_empty() { object.insert("edgeIsSeam", bytes(mesh.edge_is_seam)); }
-        if let Some(texture) = mesh.paint_texture_base64 { object.insert("paintTextureBase64", json::Value::from(texture)); }
-        use pack::value::ToValue;
-        if !mesh.attributes.is_empty() { object.insert("attributes", json::from_dsl_value(&mesh.attributes.to_value())); }
-        if !mesh.materials.is_empty() { object.insert("materials", json::from_dsl_value(&mesh.materials.to_value())); }
-        if !mesh.textures.is_empty() { object.insert("textures", json::from_dsl_value(&mesh.textures.to_value())); }
-        if !mesh.component_references.is_empty() { object.insert("componentReferences", json::from_dsl_value(&mesh.component_references.to_value())); }
-        json::Value::Object(object)
-    }
-}
-
 //#region Obj
 pub fn mesh_to_obj(mesh: &MeshData, object_name: &str) -> String {
     let mut out = format!("o {object_name}\n");
@@ -226,64 +187,92 @@ pub fn mesh_to_obj(mesh: &MeshData, object_name: &str) -> String {
     out
 }
 
-/// 🔤️ Hand-parses OBJ text (`v`/`vn`/`f` lines) back into `MeshData`; fan-triangulates n-gon faces and falls back to computed normals when the file has no `vn` lines or a mismatched vertex/normal count. Round-trips `mesh_to_obj`'s own output losslessly; general third-party OBJ interop is unvalidated.
+/// 🔤️ Parses OBJ positions, face corners and normals into `MeshData`, triangulates faces and computes normals for corners without an explicit normal.
 pub fn mesh_from_obj(text: &str) -> Result<MeshData, String> {
     let mut positions: Vec<f32> = Vec::new();
     let mut normals: Vec<f32> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
+    let mut corner_normals: Option<Vec<Option<u32>>> = None;
     let mut vertex_count = 0usize;
     let mut normal_count = 0usize;
     for line in text.lines() {
         let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
+        if line.is_empty() || line.starts_with('#') { continue; }
         let mut parts = line.split_whitespace();
-        let tag = match parts.next() {
-            Some(tag) => tag,
-            None => continue,
-        };
-        match tag {
-            "v" => {
+        match parts.next() {
+            Some("v") => {
                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
-                if coords.len() < 3 {
-                    return Err("obj: malformed v line".into());
-                }
+                if coords.len() < 3 { return Err("obj: malformed v line".into()); }
                 positions.extend_from_slice(&coords[..3]);
                 vertex_count += 1;
             }
-            "vn" => {
+            Some("vn") => {
                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
-                if coords.len() < 3 {
-                    return Err("obj: malformed vn line".into());
-                }
+                if coords.len() < 3 { return Err("obj: malformed vn line".into()); }
                 normals.extend_from_slice(&coords[..3]);
                 normal_count += 1;
             }
-            "f" => {
-                let mut face: Vec<usize> = Vec::new();
+            Some("f") => {
+                let mut face = Vec::new();
                 for token in parts {
-                    let raw_index = token.split('/').next().ok_or_else(|| "obj: malformed face token".to_string())?;
-                    let raw: i64 = raw_index.parse().map_err(|_| "obj: malformed face index".to_string())?;
-                    face.push(obj_resolve_index(raw, vertex_count)?);
+                    let mut fields = token.split('/');
+                    let raw: i64 = fields.next().ok_or_else(|| "obj: malformed face token".to_string())?.parse().map_err(|_| "obj: malformed face index".to_string())?;
+                    let position = u32::try_from(obj_resolve_index(raw, vertex_count)?).map_err(|_| "obj: face index out of range".to_string())?;
+                    let normal = fields.nth(1).filter(|value| !value.is_empty()).map(|value| {
+                        let raw = value.parse().map_err(|_| "obj: malformed normal index".to_string())?;
+                        u32::try_from(obj_resolve_index(raw, normal_count)?).map_err(|_| "obj: normal index out of range".to_string())
+                    }).transpose()?;
+                    face.push((position, normal));
                 }
-                if face.len() < 3 {
-                    continue;
-                }
-                for i in 1..face.len() - 1 {
-                    indices.push(face[0] as u32);
-                    indices.push(face[i] as u32);
-                    indices.push(face[i + 1] as u32);
+                for i in 1..face.len().saturating_sub(1) {
+                    for &(position, normal) in &[face[0], face[i], face[i + 1]] {
+                        if normal.is_some() && corner_normals.is_none() { corner_normals = Some(vec![None; indices.len()]); }
+                        indices.push(position);
+                        if let Some(corners) = &mut corner_normals { corners.push(normal); }
+                    }
                 }
             }
             _ => {}
         }
     }
+    if indices.iter().any(|&position| position as usize >= vertex_count) || corner_normals.as_ref().is_some_and(|corners| corners.iter().flatten().any(|&index| index as usize >= normal_count)) { return Err("obj: face index out of range".into()); }
     let mut mesh = MeshData { positions, indices, ..MeshData::default() };
-    if normal_count == vertex_count && normal_count > 0 {
-        mesh.normals = normals;
-    } else {
+    let Some(corner_normals) = corner_normals else {
         mesh.compute_normals();
+        return Ok(mesh);
+    };
+    let mut used = vec![false; vertex_count];
+    let mut has_missing_normals = false;
+    for (&position, normal) in mesh.indices.iter().zip(&corner_normals) {
+        if normal.is_none() {
+            used[position as usize] = true;
+            has_missing_normals = true;
+        }
+    }
+    if has_missing_normals {
+        mesh.compute_normals();
+    } else {
+        mesh.normals = vec![0.0; vertex_count * 3];
+    }
+    let mut corners = std::collections::HashMap::new();
+    for (slot, normal) in mesh.indices.iter_mut().zip(corner_normals) {
+        let Some(normal) = normal else { continue; };
+        let position = *slot as usize;
+        let normal = normal as usize;
+        let index = if let Some(&index) = corners.get(&(position, normal)) { index } else {
+            let index = if used[position] {
+                let index = mesh.positions.len() / 3;
+                let point = [mesh.positions[position * 3], mesh.positions[position * 3 + 1], mesh.positions[position * 3 + 2]];
+                mesh.positions.extend_from_slice(&point);
+                mesh.normals.extend_from_slice(&[0.0; 3]);
+                index
+            } else { used[position] = true; position };
+            mesh.normals[index * 3..index * 3 + 3].copy_from_slice(&normals[normal * 3..normal * 3 + 3]);
+            let index = u32::try_from(index).map_err(|_| "obj: too many vertices".to_string())?;
+            corners.insert((position, normal), index);
+            index
+        };
+        *slot = index;
     }
     Ok(mesh)
 }
@@ -306,8 +295,6 @@ fn obj_resolve_index(raw: i64, count: usize) -> Result<usize, String> {
 
 
 
-#[path="🧬️fields/🦀️.rs"]
-mod fields;
 
 #[cfg(test)]
 #[path="🧪️tests/🧬️ownership/🦀️.rs"]

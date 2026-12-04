@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Semio action key calculation",
+  "definitions": {
+    "Port": {"const": {"argument":"--project-build-action-key-v1","environment":"SEMIO_ADMITTED_ACTION_KEYS","ready":"repo-action-key-v1","maximumRequestBytes":4194304,"maximumFrames":255,"chunkBytes":65536}},
+    "Rows": {"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},
+    "Key": {
+      "type":"object","additionalProperties":false,
+      "required":["version","kind","task","execution","args","outputs","files","environment","dependencies"],
+      "properties":{
+        "version":{"const":1},"kind":{"const":"key"},"task":{"type":"string"},
+        "execution":{"type":"string"},"args":{"type":"array","items":{"type":"string"}},"outputs":{"type":"string"},
+        "files":{"$ref":"#/definitions/Rows"},"environment":{"$ref":"#/definitions/Rows"},"dependencies":{"$ref":"#/definitions/Rows"}
+      }
+    },
+    "Finish": {"type":"object","additionalProperties":false,"required":["version","kind"],"properties":{"version":{"const":1},"kind":{"const":"finish"}}},
+    "Result": {"type":"object","additionalProperties":false,"required":["version","key"],"properties":{"version":{"const":1},"key":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}
+  },
+  "oneOf":[{"$ref":"#/definitions/Key"},{"$ref":"#/definitions/Finish"}]
+}

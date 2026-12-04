@@ -134,6 +134,18 @@ fn canonical_pair_baseline_admits_exact_genesis_or_edited_before_pair_allocation
 }
 
 #[test]
+fn active_checkpoint_refuses_invalid_baseline_even_with_matching_digest() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪢️canonical-pair/🔣️.json")).expect("canonical pair fixture");
+    for row in fixture["frontierCases"].as_array().expect("frontier cases") {
+        let pair = canonical_pair_fixture();
+        let blob = |value: &PublishedArtifactBlob| directory::os_directory::ArtifactBlobRef { sha256: value.sha256, byte_length: value.byte_length, storage_key: String::new() };
+        let mut checkpoint = ArtifactCheckpoint { scope: pair.selection.scope, checkpoint_id: ArtifactHash([0; 32]), parent_checkpoint_id: None, descriptor_digest_v1: pair.selection.descriptor_digest_v1, baseline_frontier: frontier_from_host_snapshot(row), pack: blob(&pair.selection.pack), spr: blob(&pair.selection.spr), aggregate_sha256: pair.selection.aggregate_sha256, published_at_ms: 0 };
+        checkpoint.checkpoint_id = ArtifactHash(Sha256::digest(&checkpoint_id_encoding_v1(&checkpoint).expect("checkpoint identity")));
+        assert_eq!(exact_checkpoint(&checkpoint).is_ok(), row["accepted"].as_bool().expect("accepted"), "{}", row["id"]);
+    }
+}
+
+#[test]
 fn canonical_pair_encoding_cancels_without_terminal_acceptance() {
     let pair = canonical_pair_fixture();
     let control = test_control();

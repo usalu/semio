@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.launcher.runtime-adoption/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pinnedArchive", "cases"],
+  "properties": {
+    "pinnedArchive":{"$ref":"#/definitions/Sha256"},
+    "cases":{"type":"array","items":{"type":"object","additionalProperties":false,
+      "required":["name","payload","executable","archive","bytes","expected"],
+      "properties":{
+        "name":{"type":"string"},
+        "payload":{"type":"string"},
+        "executable":{"anyOf":[{"$ref":"#/definitions/Sha256"},{"type":"null"}]},
+        "archive":{"$ref":"#/definitions/Sha256"},
+        "bytes":{"type":"integer","minimum":0},
+        "expected":{"enum":["published","invalid","cancelled"]}
+      }
+    }}
+  },
+  "definitions":{"Sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+}

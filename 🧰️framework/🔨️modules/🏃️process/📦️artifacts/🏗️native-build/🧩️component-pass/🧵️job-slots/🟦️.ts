@@ -1,9 +1,13 @@
 import {validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import type{NativeBuildPassV1}from"../📋️contract/🟦️.ts";
-import{ADMISSION_POLICY_V1,componentFinalKeyV1,componentFinalPeaksV1,historyProfileLtoV1,predictPeakBytesV1,quantileR7V1,type UnitObservationV1}from"../../🎟️admission/🟦️.ts";
+import{ADMISSION_POLICY_V1,componentFinalKeyV1,componentFinalPeaksV1,unitKeyPartsV1,historyProfileLtoV1,predictPeakBytesV1,quantileR7V1,type UnitObservationV1}from"../../🎟️admission/🟦️.ts";
 
 const policy=schema.definitions.Policy.const;
+/** 🧵️ Final-only builds keep dependency jobserver tokens local. */
+export const componentFleetRemoteV1=(mode:string|undefined,remote:number):number=>mode===policy.serialUnitGrowth.mode?0:remote;
+/** 🌱️ A single final-only or local-only pass can grow its verified parent grant per compiler unit. */
+export const serialFinalUnitGrowthV1=(input:Readonly<{mode:string|undefined;tokens:number;passes:number;jobs:number;dependencies:number;remote:number;parent:boolean}>):boolean=>{const selected=policy.serialUnitGrowth;return (input.mode===selected.mode||input.mode===selected.localMode)&&input.tokens===selected.tokens&&input.passes===selected.passes&&input.jobs===selected.jobs&&input.dependencies===selected.dependencies&&input.remote===selected.remote&&input.parent;};
 /** 🎫️ What a running pass holds here: a `local` slot (a jobserver token and a reservation of its predicted peak when charged) or a `fleet` one (only its local footprint while compilation runs on workers). */
 export type PassJobSlotV1="local"|"fleet";
 
@@ -12,7 +16,7 @@ export type PassJobSlotV1="local"|"fleet";
 export const nativeBuildPassOffloadableV1=(pass:Pick<NativeBuildPassV1,"target">):boolean=>policy.offloadableTargetPrefixes.some(prefix=>pass.target.startsWith(prefix));
 
 /** 🧵️ Why a local component job may or may not start beside the running ones (also why a plan of local jobs is as large as it is): the first job always starts, the reservation fits, every listed final fits, the authored cap or the local grant is reached, the free memory above the floor is too small or cannot be read, or memory pressure is raised. */
-export type LocalJobReasonV1="local-first"|"local-fits"|"local-all"|"local-cap"|"local-grant"|"parent-memory"|"local-memory"|"local-pressure"|"local-unknown"|"local-alone";
+export type LocalJobReasonV1="local-first"|"local-fits"|"local-all"|"local-cap"|"local-grant"|"parent-memory"|"local-memory"|"local-pressure"|"local-unknown"|"local-alone"|"local-alone-wait"|"local-alone-bound";
 /** 🌡️ The memory pressure level of the machine as the capacity probe reports it. */
 export type LocalJobPressureV1="normal"|"warn"|"critical"|null;
 /** 📸️ One memory sample of this machine: the free megabytes (`null` when unreadable), the megabytes the compilers of this build already hold of them (`ownedMegabytes`, added back because the reservations are charged at their whole peak) and the pressure level. */
@@ -89,10 +93,20 @@ const pause=(milliseconds:number,wake:Iterable<Promise<void>>,signal?:AbortSigna
  for(const task of wake)void task.then(done,done);
 });
 
+/** 🔒️ Owns one target/build pair across Cargo attempt sequences. */
+export class CargoAttemptScopeV1{
+ #held=false;
+ tryAcquire():(()=>void)|undefined{
+  if(this.#held)return undefined;
+  this.#held=true;let released=false;
+  return()=>{if(!released){released=true;this.#held=false;}};
+ }
+}
+
 /** 🧵️ Runs up to `jobs` offloadable passes. A shared `parentMemory` grant charges the first and subsequent local passes at their predicted peak plus footprint, and fleet passes at their local footprint. Without a parent grant the first pass starts locally under the host guard. Further local passes observe host memory and pressure. A fleet placement failure requeues the pass for local admission only. Non-offloadable passes run alone within the lane. The first failure calls `fail` and is thrown after running passes settle.
  * @see ./🧪️tests/🟦️.ts
  * @see ./🧪️tests/🌐️fleet/🟦️.ts */
-export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"target">>(passes:readonly T[],options:Readonly<{jobs:number;check:()=>void;mayStart?:()=>boolean;run:(pass:T,slot:PassJobSlotV1)=>Promise<void>;fail?:(error:unknown)=>void;offloadable?:(pass:T)=>boolean;fleet?:FleetJobsOptionsV1<T>;signal?:AbortSignal}>&(Readonly<{local?:LocalJobsOptionsV1<T>;parentMemory?:undefined}>|Readonly<{local:LocalJobsOptionsV1<T>;parentMemory:ParentComponentMemoryV1}>)):Promise<void>{
+export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"target">>(passes:readonly T[],options:Readonly<{jobs:number;check:()=>void;mayStart?:()=>boolean;run:(pass:T,slot:PassJobSlotV1,releaseScope:()=>void)=>Promise<void>;scope?:CargoAttemptScopeV1;fail?:(error:unknown)=>void;offloadable?:(pass:T)=>boolean;fleet?:FleetJobsOptionsV1<T>;signal?:AbortSignal}>&(Readonly<{local?:LocalJobsOptionsV1<T>;parentMemory?:undefined}>|Readonly<{local:LocalJobsOptionsV1<T>;parentMemory:ParentComponentMemoryV1}>)):Promise<void>{
  const {parentMemory,local,fleet}=options;
  const running=new Set<Promise<void>>(),reservations=new Map<Promise<void>,number>(),footprints=new Map<Promise<void>,number>(),offloadable=options.offloadable??nativeBuildPassOffloadableV1,localMaximum=Math.max(1,local?.maximum??1),staticFleet=Math.max(0,options.jobs-localMaximum),fleetMaximum=fleet?Math.max(0,Math.min(fleet.maximum,options.jobs-(parentMemory?0:1))):staticFleet,now=local?.now??fleet?.now??Date.now,pending=[...passes],retries:T[]=[],states=new Map<T,{peak:number|undefined;waitedSince:number|undefined;reportedAt:number;alone?:boolean}>();
  let failure:{error:unknown}|undefined,localHeld=0,fleetHeld=0,idle:number|null|undefined,idleAt=-Infinity;
@@ -104,12 +118,12 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   if(idle===undefined||at-idleAt>=(fleet.pollMilliseconds??policy.fleetPollMilliseconds)){idleAt=at;const value=await fleet.slots().catch(()=>null);idle=value===null||value===undefined?null:Math.max(0,Math.floor(value));}
   return idle;
  };
- const launch=(pass:T,slot:PassJobSlotV1,peak:number,footprint:number,release?:()=>void):Promise<void>=>{
+ const launch=(pass:T,slot:PassJobSlotV1,peak:number,footprint:number,release?:()=>void,releaseScope:()=>void=()=>undefined):Promise<void>=>{
   if(slot==="local")localHeld++;else{fleetHeld++;if(typeof idle==="number")idle=Math.max(0,idle-1);}
-  const task:Promise<void>=(async()=>options.run(pass,slot))().catch(error=>{
+  const task:Promise<void>=(async()=>options.run(pass,slot,releaseScope))().catch(error=>{
    if(slot==="fleet"&&error instanceof FleetPlacementFailedErrorV1&&!failure){states.delete(pass);retries.push(pass);return;}
    if(!failure){failure={error};options.fail?.(error);}
-  }).finally(()=>{release?.();running.delete(task);reservations.delete(task);footprints.delete(task);if(slot==="local")localHeld--;else{fleetHeld--;idleAt=-Infinity;}});
+  }).finally(()=>{releaseScope();release?.();running.delete(task);reservations.delete(task);footprints.delete(task);if(slot==="local")localHeld--;else{fleetHeld--;idleAt=-Infinity;}});
   running.add(task);if(slot==="local")reservations.set(task,peak);else footprints.set(task,footprint);return task;
  };
  const attempt=async(pass:T,retry:boolean,localOnly=retry):Promise<"started"|"poll"|"settle">=>{
@@ -137,27 +151,38 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
      if(verdict.admit)slot="local";
     }else if(!slot&&parentMemory&&required>remaining())verdict={admit:false,reason:"parent-memory",freeMegabytes:remaining()};
   }
-  let alone=false;
-  if(!slot&&parentMemory&&state.alone===true&&localHeld===0&&running.size===0){slot="local";alone=true;}
+  let alone=false,bound=false;
+  if(!slot&&parentMemory&&state.alone===true){
+   if(localHeld===0&&running.size===0)alone=true;
+   else if(state.waitedSince!==undefined&&now()-state.waitedSince>=policy.aloneWaitMilliseconds)alone=bound=true;
+   if(alone)slot="local";
+  }
   if(!open())return"settle";
   options.signal?.throwIfAborted();
   const waited=state.waitedSince===undefined?0:now()-state.waitedSince;
   if(slot){
    if(slot==="local"&&local&&state.peak===undefined)state.peak=await local.peak(pass);
    if(!open())return"settle";
-   const extra=slot==="local"&&localHeld>0,peak=state.peak??0,amount=alone?Math.max(0,Math.min(required,parentMemory!.remainingMegabytes)):slot==="local"?required:footprint;
-   if(alone&&local)local.report?.(pass,{kind:"alone",running:0,peakMegabytes:amount,freeMegabytes:amount,floorMegabytes:local.floorMegabytes,reason:"local-alone",waitedMilliseconds:waited,requiredMegabytes:required});
-   if(extra&&local&&verdict)local.report?.(pass,{kind:"started",running:localHeld,peakMegabytes:peak,freeMegabytes:verdict.freeMegabytes,floorMegabytes:local.floorMegabytes,reason:verdict.reason,waitedMilliseconds:waited});
+   options.signal?.throwIfAborted();
+   const releaseScope=options.scope?.tryAcquire();
+   if(options.scope&&!releaseScope)return"poll";
+   let release:(()=>void)|undefined;
+   try{const extra=slot==="local"&&localHeld>0,peak=state.peak??0,amount=alone?Math.max(0,Math.min(required,parentMemory!.remainingMegabytes)):slot==="local"?required:footprint;
+   if(alone&&local)local.report?.(pass,{kind:"alone",running:localHeld,peakMegabytes:amount,freeMegabytes:amount,floorMegabytes:local.floorMegabytes,reason:bound?"local-alone-bound":"local-alone",waitedMilliseconds:waited,requiredMegabytes:required});
+   if(extra&&local&&verdict&&!alone)local.report?.(pass,{kind:"started",running:localHeld,peakMegabytes:peak,freeMegabytes:verdict.freeMegabytes,floorMegabytes:local.floorMegabytes,reason:verdict.reason,waitedMilliseconds:waited});
    if(slot==="fleet"&&fleet)fleet.report?.(pass,{kind:"started",waitsFor:null,running:fleetHeld,slots,footprintMegabytes:fleet.footprintMegabytes,peakMegabytes:peak,freeMegabytes:fleetVerdict?.freeMegabytes??0,floorMegabytes:fleet.floorMegabytes,fleetReason:fleetVerdict?.reason??null,localReason:verdict?.reason??null,waitedMilliseconds:waited});
-   const release=parentMemory?.reserve(amount);
-   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?amount:peak,footprint,release);
-   return"started";
+   release=parentMemory?.reserve(amount);
+   (retry?retries:pending).shift();states.delete(pass);launch(pass,slot,parentMemory?amount:peak,footprint,release,releaseScope);
+   return"started";}catch(error){release?.();releaseScope?.();throw error;}
   }
   const localFits=parentMemory===undefined||required<=parentMemory.maximumPassMegabytes;
   const fleetBusy=fleet?.waitForCompatibleSlot&&fleetVerdict?.reason==="fleet-busy"&&waited<policy.fleetBusyWaitMilliseconds;
   const growing=parentMemory!==undefined&&!localFits&&!fleetBusy&&parentMemory.growable(required)&&(state.waitedSince===undefined||waited<parentMemory.growth!.waitMilliseconds)&&state.alone!==true;
   if(growing&&parentMemory.growth!.acquire!==undefined){
-   if(await parentMemory.acquire(required,options.signal))return"poll";
+   const releaseScope=options.scope?.tryAcquire();
+   if(options.scope&&!releaseScope)return"poll";
+   try{if(await parentMemory.acquire(required,options.signal))return"poll";}
+   finally{releaseScope?.();}
    options.signal?.throwIfAborted();
    state.alone=true;
    return"poll";
@@ -166,6 +191,14 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   if(parentMemory&&!localFits&&!growing&&!fleetBusy&&!fleetVerdict?.admit){
    if(!parentMemory.withinCeiling(required))throw parentMemory.required(required);
    state.alone=true;
+  }
+  if(state.alone===true&&parentMemory){
+   const at=now();state.waitedSince??=at;
+   if(local&&at-state.reportedAt>=(local.progressMilliseconds??policy.localJobsProgressMilliseconds)){
+    state.reportedAt=at;
+    local.report?.(pass,{kind:"waiting",running:localHeld,peakMegabytes:state.peak??0,freeMegabytes:parentMemory.remainingMegabytes,floorMegabytes:local.floorMegabytes,reason:"local-alone-wait",waitedMilliseconds:at-state.waitedSince,requiredMegabytes:required});
+   }
+   return"poll";
   }
   if(!fleetVerdict&&!(verdict&&local))return"settle";
   const at=now();state.waitedSince??=at;
@@ -182,11 +215,11 @@ export async function runPassesInJobSlotsV1<T extends Pick<NativeBuildPassV1,"ta
   options.check();
   options.signal?.throwIfAborted();
   const sequential=next!==undefined&&(!offloadable(next)||!parentMemory&&options.jobs<=1);
-  if(retry===undefined&&sequential&&!parentMemory){if(running.size){await Promise.race(running);continue;}pending.shift();await launch(next,"local",0,0);continue;}
+  if(retry===undefined&&sequential&&!parentMemory){if(running.size){await Promise.race(running);continue;}const releaseScope=options.scope?.tryAcquire();if(options.scope&&!releaseScope){await pause(local?.pollMilliseconds??fleet?.pollMilliseconds??policy.localJobsPollMilliseconds,running,options.signal);continue;}pending.shift();await launch(next,"local",0,0,undefined,releaseScope);continue;}
   let outcome:"started"|"poll"|"settle"="settle";
   if(retry!==undefined)outcome=await attempt(retry,true);
   if(!open())break;
-  if(outcome!=="started"&&next!==undefined&&(!sequential||parentMemory&&retry===undefined&&!running.size)){
+  if(outcome!=="started"&&next!==undefined&&!(retry!==undefined&&states.get(retry)?.alone===true)&&(!sequential||parentMemory&&retry===undefined&&!running.size)){
    const second=await attempt(next,false,sequential);
    if(second==="started"&&sequential&&running.size)await Promise.race(running);
    outcome=second==="started"?"started":second==="poll"||outcome==="poll"?"poll":"settle";
@@ -290,8 +323,9 @@ export function serialFinalHistoryV1(history:ReadonlyMap<string,readonly UnitObs
 
 /** 📏️ The peak (megabytes) a pass is reserved at as a local job: its component finals are counted at the broker's own prediction from the recorded peaks of that crate (`predictPeakBytesV1`: headroom times the p95 of the last window), a final never recorded at the headroom times the `unmeasuredQuantile` of the recorded finals of the profile (the bound of the admission policy while fewer than `componentColdMinimumRows` exist), so an unseen big final is not mistaken for the median one; the pass holds the largest `units` finals at once (its cargo links up to `units` of them side by side).
  * @see ../../🎟️admission/🟦️.ts */
-export function componentPassPeakMegabytesV1(recorded:ReadonlyMap<string,readonly UnitObservationV1[]>,pass:Readonly<{profile:string;packages:readonly Readonly<{name:string}>[]}>,units:number):number{
- const history=serialFinalHistoryV1(recorded,pass.profile),family=componentFinalPeaksV1(history,pass.profile),crates=new Map<string,number[]>();
+export function componentPassPeakMegabytesV1(recorded:ReadonlyMap<string,readonly UnitObservationV1[]>,pass:Readonly<{profile:string;target?:string;packages:readonly Readonly<{name:string}>[]}>,units:number):number{
+ const matching=pass.target===undefined?recorded:new Map([...recorded].filter(([key])=>unitKeyPartsV1(key)?.target===pass.target));
+ const history=serialFinalHistoryV1(matching,pass.profile),family=componentFinalPeaksV1(history,pass.profile),crates=new Map<string,number[]>();
  for(const[key,rows]of history){
   if(!componentFinalKeyV1(key,pass.profile))continue;
   const identity=key.split("|")[0]??"",crate=identity.slice(identity.indexOf("@")+1);

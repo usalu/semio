@@ -12,7 +12,7 @@ import { DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES } from "@semio-tech/fram
 import { SHIPPED_COMPONENT_MAX_BYTES, SHIPPED_COMPONENT_PROFILE, componentDeliverableV1, componentReceiptFindingsV1, readComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/component-receipt";
 import { browserActorImportAdmissionV1 } from "@semio-tech/framework-plugin/browser-bundle/script";
 import { readStableBuildFile } from "@semio-tech/repo-lib/build";
-import { documentOpenNeutralObject, type TrustedBootstrapCodec, trustedBootstrapCodecOrder, trustedBootstrapDescriptorClaims, trustedBootstrapResolveClosure } from "../🧮️bootstrap-claims/🟦️.ts";
+import { documentOpenNeutralObject, type TrustedBootstrapCodec, trustedBootstrapCodecOrder, trustedBootstrapDescriptorClaims, type TrustedBootstrapDescriptorClaimsV1, trustedBootstrapResolveClosure } from "../🧮️bootstrap-claims/🟦️.ts";
 
 /** 🛫️ The selection-level rules the final staging and the hub's `validate_bundle` hold a publication to, judged from the package
  * rows and their COMMITTED descriptors alone, so a violation surfaces in seconds instead of after the release builds (ticket
@@ -83,24 +83,31 @@ export function trustedBootstrapPreflightSelectionV1(repoRoot: string, selection
   console.log(`trusted-catalog-preflight: selection of ${selection.length} packages publishes as ${trustedBootstrapProfileIdV1(selection)} with bounded identities and a codec of its own per package`);
 }
 
-/** 🛫️ Fails a publication in seconds, before any build or codec probe: every selected package's COMMITTED owner-root
- * descriptor must pass the same claim rules its fresh build is held to later (canonical bounded Pack, exact `=x.y.z`
- * dependency pins, every dependency inside the selected closure at that package's own version). A stale or malformed
- * declaration therefore surfaces before an hour of fresh release builds, and `describe` is the fix it names. */
-export function trustedBootstrapPreflightDescriptorsV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
+export type TrustedBootstrapCommittedClaimsV1 = Readonly<{ spec: TrustedBootstrapPackageSpecV1; cratePath: string; claims: TrustedBootstrapDescriptorClaimsV1 }>;
+
+/** 📜️ Reads the committed descriptor claims and crate directory of every selected package from the generated plugin registry. */
+export function trustedBootstrapCommittedClaimsV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): readonly TrustedBootstrapCommittedClaimsV1[] {
   const registry = readBootstrapRegistry(repoRoot);
-  const claims = selection.map((spec) => {
+  return selection.map((spec) => {
     const row = registry.find((entry) => entry.pluginId === spec.pluginId);
     if (typeof row?.cratePath !== "string") throw new Error(`trusted catalog preflight: the generated plugin registry lacks ${spec.pluginId}; run ${regenerateBootstrapRegistry}`);
     const bytes = trustedBootstrapReadRegular(join(repoRoot, row.cratePath, "..", "..", "🛂️.descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, `committed ${spec.pluginId} descriptor`, () => {});
     try {
-      return { spec, claims: trustedBootstrapDescriptorClaims(bytes) };
+      return { spec, cratePath: row.cratePath, claims: trustedBootstrapDescriptorClaims(bytes) };
     } catch (error) {
       throw new Error(`trusted catalog preflight: committed ${spec.pluginId} descriptor refused (${error instanceof Error ? error.message : String(error)}); fix the declaration, then repo run @semio-tech/${spec.pluginId}-plugin:describe`);
     } finally {
       bytes.fill(0);
     }
   });
+}
+
+/** 🛫️ Fails a publication in seconds, before any build or codec probe: every selected package's COMMITTED owner-root
+ * descriptor must pass the same claim rules its fresh build is held to later (canonical bounded Pack, exact `=x.y.z`
+ * dependency pins, every dependency inside the selected closure at that package's own version). A stale or malformed
+ * declaration therefore surfaces before an hour of fresh release builds, and `describe` is the fix it names. */
+export function trustedBootstrapPreflightDescriptorsV1(repoRoot: string, selection: readonly TrustedBootstrapPackageSpecV1[]): void {
+  const claims = trustedBootstrapCommittedClaimsV1(repoRoot, selection);
   const closure = claims.map((row) => ({ pluginId: row.spec.pluginId, packageId: row.spec.componentPackageId, version: row.claims.identity.version }));
   try {
     trustedBootstrapResolveClosure(trustedBootstrapProfileIdV1(selection), new Map(claims.map((row) => [row.spec.pluginId, row.claims])), closure);

@@ -25,11 +25,12 @@ mod commands_fill_selection_tests;
 mod commands_merge_down_tests;
 #[path = "../../💾️document/🧪️tests/🦀️.rs"]
 mod editor_document_tests;
-#[path = "../../📤️export/🧪️tests/🦀️.rs"]
-mod media_export_tests;
 #[path = "../🔬️unit/🦀️.rs"]
 mod unit_tests;
 #[path = "../🧪️fill-tool-transactions/🦀️.rs"]
 mod fill_tool_transactions;
 #[path = "../🧪️stroke-stream-transactions/🦀️.rs"]
 mod stroke_stream_transactions;
+
+#[path = "🌈️apply-filter/🦀️.rs"]
+mod apply_filter_tests;

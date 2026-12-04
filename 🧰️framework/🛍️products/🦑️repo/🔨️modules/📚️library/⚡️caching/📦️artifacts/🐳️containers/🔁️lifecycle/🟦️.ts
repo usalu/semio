@@ -10,6 +10,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { delimiter, join } from "node:path";
+import f3dPolicy from "./📦️f3d-policy.json" with {type:"json"};
 
 /** 📟️ What one external program answered. */
 export type LifecycleAnswer = Readonly<{ status: number; stdout: string; stderr: string }>;
@@ -17,8 +18,9 @@ export type LifecycleAnswer = Readonly<{ status: number; stdout: string; stderr:
 /** 🧩️ Everything the lifecycle touches outside plain files: programs, downloads, time and the log. */
 export type LifecycleHost = Readonly<{
   run: (command: string, args: readonly string[], options?: Readonly<{ input?: string; cwd?: string; env?: Readonly<Record<string, string>>; background?: boolean }>) => LifecycleAnswer;
-  download: (url: string, destination: string) => Promise<void>;
-  fetchJson: (url: string) => Promise<unknown>;
+  download: (url: string, destination: string, signal?: AbortSignal) => Promise<void>;
+  fetchJson: (url: string, signal?: AbortSignal) => Promise<unknown>;
+  apt: (args: readonly string[], signal?: AbortSignal) => Promise<boolean>;
   log: (line: string) => void;
 }>;
 
@@ -33,28 +35,40 @@ function commandCanStart(command: string, env: NodeJS.ProcessEnv): boolean {
 }
 
 /** 🖥️ The real host: `spawnSync` without a shell, `fetch` for downloads, and stdout for the log. */
-export function processLifecycleHost(): LifecycleHost {
+export function processLifecycleHost(cwd=process.cwd()): LifecycleHost {
   return {
     run: (command, args, options = {}) => {
       const env = options.env ? { ...process.env, ...options.env } : process.env;
       if (options.background) {
         if (!commandCanStart(command, env)) return { status: -1, stdout: "", stderr: `missing ${command}` };
-        const child = spawn(command, [...args], {windowsHide:true, detached: true, stdio: "ignore", cwd: options.cwd, env, shell: false });
+        const child = spawn(command, [...args], {windowsHide:true, detached: true, stdio: "ignore", cwd: options.cwd??cwd, env, shell: false });
         child.unref();
         return { status: 0, stdout: "", stderr: "" };
       }
-      const answer = spawnSync(command, [...args], {windowsHide:true, encoding: "utf8", input: options.input, cwd: options.cwd, env, shell: false });
+      const answer = spawnSync(command, [...args], {windowsHide:true, encoding: "utf8", input: options.input, cwd: options.cwd??cwd, env, shell: false });
       return { status: answer.error ? -1 : (answer.status ?? -1), stdout: answer.stdout ?? "", stderr: answer.error ? String(answer.error) : (answer.stderr ?? "") };
     },
-    download: async (url, destination) => {
-      const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
+    download: async (url, destination, signal) => {
+      const timeout=AbortSignal.timeout(300_000);
+      const response = await fetch(url, { signal: signal===undefined?timeout:AbortSignal.any([signal,timeout]) });
       if (!response.ok) throw new Error(`download ${url} answered ${response.status}`);
       writeFileSync(destination, new Uint8Array(await response.arrayBuffer()));
     },
-    fetchJson: async (url) => {
-      const response = await fetch(url, { headers: { accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(60_000) });
+    fetchJson: async (url, signal) => {
+      const timeout=AbortSignal.timeout(60_000);
+      const response = await fetch(url, { headers: { accept: "application/vnd.github+json" }, signal: signal===undefined?timeout:AbortSignal.any([signal,timeout]) });
       if (!response.ok) throw new Error(`${url} answered ${response.status}`);
       return response.json();
+    },
+    apt: async (args, signal) => {
+      signal?.throwIfAborted();
+      const {runOwnedCommand}=await import("../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts");
+      const timeout=f3dPolicy.aptNetworkSeconds;
+      const argv=["-n","env","DEBIAN_FRONTEND=noninteractive","apt-get","-o","Acquire::Retries=0","-o",`Acquire::http::Timeout=${timeout}`,"-o",`Acquire::https::Timeout=${timeout}`,...args];
+      try{
+        await runOwnedCommand("sudo",argv,cwd,f3dPolicy.name,f3dPolicy.aptCommandMilliseconds,{signal,outputStyle:"stream",progressIntervalMs:10_000});
+        return true;
+      }catch{signal?.throwIfAborted();return false;}
     },
     log: (line) => console.log(line),
   };
@@ -249,26 +263,39 @@ function onPath(host: LifecycleHost, command: string): boolean {
   return host.run(command, ["--version"]).status === 0;
 }
 
-async function installDebianPackage(host: LifecycleHost, url: string, name: string): Promise<boolean> {
+async function installDebianPackage(host: LifecycleHost, url: string|undefined, name: string, signal?: AbortSignal): Promise<boolean> {
+  const install=async(packageName:string)=>{
+    signal?.throwIfAborted();
+    await host.apt(["update"],signal);
+    signal?.throwIfAborted();
+    return host.apt(["install","-y",...url===undefined?["--no-install-recommends"]:[],packageName],signal);
+  };
+  if(url===undefined)return install(name);
   const directory = mkdtempSync(join(tmpdir(), "semio-devcontainer-"));
   try {
     const file = join(directory, `${name}.deb`);
-    await host.download(url, file);
-    host.run("sudo", ["-n", "apt-get", "update"]);
-    return host.run("sudo", ["-n", "apt-get", "install", "-y", file]).status === 0;
+    await host.download(url, file, signal);
+    return await install(file);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 }
 
-/** 📦️ F3D from its latest GitHub release's Debian package (a pinned 3.4.1 package when the release names none). */
-export async function installF3d(host: LifecycleHost, context: LifecycleContext): Promise<void> {
-  if (onPath(host, "f3d")) return;
-  const arch = toolArchitectures(context.arch).f3d;
-  if (!arch) return host.log(`⚠️  Skipping F3D install for unsupported architecture: ${context.arch}`);
-  const release = await host.fetchJson("https://api.github.com/repos/f3d-app/f3d/releases/latest").catch(() => null);
-  const url = releaseAssetUrl(release, `Linux-${arch}.deb`) ?? `https://github.com/f3d-app/f3d/releases/download/v3.4.1/F3D-3.4.1-Linux-${arch}.deb`;
-  host.log(await installDebianPackage(host, url, "f3d") ? "F3D installed." : "⚠️  F3D install failed.");
+/** 📦️ Installs the viewer through the distribution archive for ARM64 and the published Debian asset on x64. */
+export async function installF3d(host: LifecycleHost, context: LifecycleContext, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted();
+  const name=f3dPolicy.name;
+  if (onPath(host, name)) return;
+  const {debian,f3d}=toolArchitectures(context.arch);
+  if(debian===null||f3d===null)return host.log(`⚠️  Skipping F3D install for unsupported architecture: ${context.arch}`);
+  let url:string|undefined;
+  if(!f3dPolicy.distributionArchitectures.includes(debian)){
+    const release=await host.fetchJson(f3dPolicy.upstream,signal).catch(()=>{signal?.throwIfAborted();return null;});
+    url=releaseAssetUrl(release,`Linux-${f3d}.deb`)??f3dPolicy.pinnedAmd64;
+  }
+  const installed=await installDebianPackage(host,url,name,signal);
+  signal?.throwIfAborted();
+  host.log(installed?"F3D installed.":"⚠️  F3D install failed.");
 }
 //#endregion 📦️Tools
 
@@ -297,10 +324,19 @@ export function devcontainerStart(host: LifecycleHost, context: LifecycleContext
 }
 
 /** 📎️ Prepares the optional F3D viewer while developer control remains in the dashboard. */
-export async function devcontainerAttach(host: LifecycleHost, context: LifecycleContext): Promise<void> {
+export async function devcontainerAttach(host: LifecycleHost, context: LifecycleContext, signal?: AbortSignal): Promise<void> {
   const skipTools = Boolean(context.env.SEMIO_POST_ATTACH_SKIP_TOOL_INSTALL);
   if (skipTools) host.log("ℹ  Tool installation skipped.");
-  if (!skipTools) await installF3d(host, context).catch((error: unknown) => host.log(`⚠️  ${String(error)}`));
+  if (!skipTools) await installF3d(host, context, signal).catch((error: unknown) => { signal?.throwIfAborted(); host.log(`⚠️  ${String(error)}`); });
   host.log("✅️ Post-attach setup complete.");
+}
+
+/** 🐳️ Runs the authored terminal hook with its checkout as the tool directory. */
+export async function runDevcontainerHookV1(step:"start"|"attach",root:string,signal:AbortSignal):Promise<void>{
+  signal.throwIfAborted();
+  const host=processLifecycleHost(root),context=processLifecycleContext(root);
+  if(step==="start")devcontainerStart(host,context);
+  else await devcontainerAttach(host,context,signal);
+  signal.throwIfAborted();
 }
 //#endregion 🔁️Lifecycle

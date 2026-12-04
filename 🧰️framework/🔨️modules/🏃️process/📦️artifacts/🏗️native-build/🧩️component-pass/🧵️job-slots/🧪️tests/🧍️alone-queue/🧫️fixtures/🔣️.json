@@ -1,0 +1,42 @@
+{
+  "_comment": "Incident 2026-12-02: a component pass that waits to run alone must wait only for the passes of its own build, never for unrelated programs of the machine, and never for ever. Inputs are hand-authored; the start time of every pass is computed by the independent Python oracle (python3 🐍️oracle/🐍️.py). Times are milliseconds on a fake clock that advances by `stepMilliseconds`; a pass with `endsAtMilliseconds: null` never ends. The grant carries 2650 MiB beside a 750 MiB controller and has no growth path (exact), so a pass needing 2800 MiB can only run alone.",
+  "grantMegabytes": 3400,
+  "baselineMegabytes": 750,
+  "ceilingMegabytes": 14336,
+  "stepMilliseconds": 10000,
+  "boundMilliseconds": 600000,
+  "cases": [
+    {
+      "name": "alone-pass-starts-when-own-pass-ends-while-unrelated-work-keeps-running",
+      "unrelatedWork": true,
+      "passes": [
+        {"name": "A", "peakMegabytes": 1500, "endsAtMilliseconds": 120000},
+        {"name": "B", "peakMegabytes": 2800, "endsAtMilliseconds": 200000}
+      ]
+    },
+    {
+      "name": "alone-pass-starts-at-the-bound-when-own-pass-never-ends",
+      "unrelatedWork": true,
+      "passes": [
+        {"name": "A", "peakMegabytes": 1500, "endsAtMilliseconds": null},
+        {"name": "B", "peakMegabytes": 2800, "endsAtMilliseconds": 700000}
+      ]
+    },
+    {
+      "name": "later-passes-queue-behind-the-alone-pass",
+      "unrelatedWork": false,
+      "passes": [
+        {"name": "A", "peakMegabytes": 1500, "endsAtMilliseconds": 120000},
+        {"name": "B", "peakMegabytes": 2800, "endsAtMilliseconds": 200000},
+        {"name": "C", "peakMegabytes": 500, "endsAtMilliseconds": 260000}
+      ]
+    },
+    {
+      "name": "nothing-else-runs-so-it-starts-at-once-whatever-the-machine-does",
+      "unrelatedWork": true,
+      "passes": [
+        {"name": "B", "peakMegabytes": 2800, "endsAtMilliseconds": 50000}
+      ]
+    }
+  ]
+}

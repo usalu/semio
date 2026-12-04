@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "continuation",
+    "callback": true,
+    "qualification": true,
+    "receipt": true,
+    "label": "continuation callback"
+  },
+  {
+    "kind": "continuation",
+    "callback": false,
+    "qualification": true,
+    "receipt": true,
+    "label": "continuation qualification"
+  },
+  {
+    "kind": "continuation",
+    "callback": false,
+    "qualification": false,
+    "receipt": true,
+    "label": "continuation receipt qualification"
+  },
+  {
+    "kind": "continuation",
+    "callback": false,
+    "qualification": false,
+    "receipt": false,
+    "label": "continuation without cause"
+  },
+  {
+    "kind": "worker-fault",
+    "label": "worker fault"
+  },
+  {
+    "kind": "cancelled",
+    "label": "worker cancelled"
+  }
+]

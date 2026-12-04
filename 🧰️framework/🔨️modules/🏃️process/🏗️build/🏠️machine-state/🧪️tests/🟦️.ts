@@ -32,8 +32,24 @@ describe("machine state root",()=>{
   expect(machinePathV1("/machines/one",".cache","b")).toBe(join("/machines/one",".cache","b"));
   expect(machinePathV1("/machines/onetwo",".cache","b")).toBe(join("/machines/one","b"));
  });
+ test("a root whose own .cache is the declared directory keeps all its state, .nx included",()=>{
+  process.env[name]="/work/tree/.cache";
+  for(const segments of [[".cache","b"],[".nx","installation"]])expect(machinePathV1("/work/tree",...segments)).toBe(join("/work/tree",...segments));
+  expect(machinePathV1("/work/tree/s/1",".nx","installation")).toBe(join("/work/tree/.cache","nx","installation"));
+ });
  test("the declaration is read from the environment it is given",()=>{
   expect(machineStateDirectoryV1({[name]:"/a/b/"})).toBe("/a/b/");
   expect(machineStateDirectoryV1({})).toBeUndefined();
  });
+});
+
+test("authored machine state routing vectors", async()=>{
+ const {default:fixture}=await import("./🧫️fixtures/routing.json",{with:{type:"json"}});
+ const base=process.platform==="win32"?"C:\\":"/";
+ for(const row of fixture){
+  const root=join(base,row.root),given=row.stateLength===undefined?(row.relative?row.state!:join(base,row.state!)):base+"é".repeat(row.stateLength-base.length);
+  process.env[name]=given;
+  const [authority,...tail]=row.expected.split("/");
+  expect(machinePathV1(root,...row.segments)).toBe(join(authority==="$state"?given:root,...tail));
+ }
 });

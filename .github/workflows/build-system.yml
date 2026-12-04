@@ -14,6 +14,7 @@
 #   smoke    - per operating system: the launcher built from the checkout (it provisions the pinned runtime), `--help`, `preflight`, `tools setup`, `dependencies
 #              sync --all`, then the cache proof: empty the local cache, run one target (store grows), run it again (store
 #              unchanged, served from the cache).
+#   native-public - Linux and Windows install the paired Rust frontend and run actual public subprocess and MCP stdio probes.
 #   storage  - per operating system, after smoke: the native storage laws of the platform (`test-native-storage`): mounted sparse images on
 #              macOS, directory partitions on Linux and Windows, portable libc resolution and pinned system programs everywhere.
 #   host     - per operating system, after smoke: the suites that MUST really run on that kernel (`repo $CI_SUITES run --must-run`;
@@ -208,6 +209,35 @@ jobs:
           path: .cache/b/d/m/bun-cache
           key: ${{ steps.keys.outputs.bun }}
 
+
+  native-public:
+    name: native repository process (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: windows
+            os: windows-latest
+    env:
+      SEMIO_BUILD_MODE: prototype
+    steps:
+      - name: Enable long paths before checkout (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: pwsh
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/native-repo
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Probe public native process entry
+        run: repo tools exec --light bun -- test "./🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/🟦️.ts"
+
   storage:
     name: storage (${{ matrix.name }})
     needs: [smoke]
@@ -333,8 +363,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {table: process, index: 1, count: 2}
-          - {table: process, index: 2, count: 2}
+          - {table: process, index: 1, count: 3}
+          - {table: process, index: 2, count: 3}
+          - {table: process, index: 3, count: 3}
           - {table: caching, index: 1, count: 3}
           - {table: caching, index: 2, count: 3}
           - {table: caching, index: 3, count: 3}
@@ -367,27 +398,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: linux, os: ubuntu-latest, table: process, index: 1, count: 2}
-          - {name: linux, os: ubuntu-latest, table: process, index: 2, count: 2}
+          - {name: linux, os: ubuntu-latest, table: process, index: 1, count: 3}
+          - {name: linux, os: ubuntu-latest, table: process, index: 2, count: 3}
+          - {name: linux, os: ubuntu-latest, table: process, index: 3, count: 3}
           - {name: linux, os: ubuntu-latest, table: caching, index: 1, count: 3}
           - {name: linux, os: ubuntu-latest, table: caching, index: 2, count: 3}
           - {name: linux, os: ubuntu-latest, table: caching, index: 3, count: 3}
-          - {name: linux, os: ubuntu-latest, table: build, index: 1, count: 2}
-          - {name: linux, os: ubuntu-latest, table: build, index: 2, count: 2}
-          - {name: macos, os: macos-latest, table: process, index: 1, count: 2}
-          - {name: macos, os: macos-latest, table: process, index: 2, count: 2}
+          - {name: linux, os: ubuntu-latest, table: build, index: 1, count: 3}
+          - {name: linux, os: ubuntu-latest, table: build, index: 2, count: 3}
+          - {name: linux, os: ubuntu-latest, table: build, index: 3, count: 3}
+          - {name: macos, os: macos-latest, table: process, index: 1, count: 3}
+          - {name: macos, os: macos-latest, table: process, index: 2, count: 3}
+          - {name: macos, os: macos-latest, table: process, index: 3, count: 3}
           - {name: macos, os: macos-latest, table: caching, index: 1, count: 3}
           - {name: macos, os: macos-latest, table: caching, index: 2, count: 3}
           - {name: macos, os: macos-latest, table: caching, index: 3, count: 3}
-          - {name: macos, os: macos-latest, table: build, index: 1, count: 2}
-          - {name: macos, os: macos-latest, table: build, index: 2, count: 2}
-          - {name: windows, os: windows-latest, table: process, index: 1, count: 2}
-          - {name: windows, os: windows-latest, table: process, index: 2, count: 2}
+          - {name: macos, os: macos-latest, table: build, index: 1, count: 3}
+          - {name: macos, os: macos-latest, table: build, index: 2, count: 3}
+          - {name: macos, os: macos-latest, table: build, index: 3, count: 3}
+          - {name: windows, os: windows-latest, table: process, index: 1, count: 3}
+          - {name: windows, os: windows-latest, table: process, index: 2, count: 3}
+          - {name: windows, os: windows-latest, table: process, index: 3, count: 3}
           - {name: windows, os: windows-latest, table: caching, index: 1, count: 3}
           - {name: windows, os: windows-latest, table: caching, index: 2, count: 3}
           - {name: windows, os: windows-latest, table: caching, index: 3, count: 3}
-          - {name: windows, os: windows-latest, table: build, index: 1, count: 2}
-          - {name: windows, os: windows-latest, table: build, index: 2, count: 2}
+          - {name: windows, os: windows-latest, table: build, index: 1, count: 3}
+          - {name: windows, os: windows-latest, table: build, index: 2, count: 3}
+          - {name: windows, os: windows-latest, table: build, index: 3, count: 3}
     steps:
       - name: Enable long paths before checkout (Windows)
         if: ${{ runner.os == 'Windows' }}

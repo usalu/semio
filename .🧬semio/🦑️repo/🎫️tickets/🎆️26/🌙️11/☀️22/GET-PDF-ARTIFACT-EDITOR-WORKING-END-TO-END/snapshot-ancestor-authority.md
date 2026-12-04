@@ -1,0 +1,5 @@
+# Snapshot Graph Ancestor Authority
+
+The graph reader previously admitted only the closed authoring schema, while an issued caller may contain originalRoot, sourceRoot, artifacts, or service under the separate closed caller schema. Both caller issuers obtain originalRoot from frozenOriginOfV1, which matches the snapshot receipt digest and snapshot containment before naming its live root. Native orchestration reads an explicit sourceRoot or falls back to the caller workspace, which itself is the snapshot in the frozen-command route.
+
+The reader now accepts either complete schema and retains its exact workspace, namespace, launch and plan checks; it does not strip fields or issue capabilities. Neutral vectors and independent AJV checks cover authoring with and without tool, snapshot and service callers, unknown fields, malformed roots, and changed workspace, launch, namespace and plan. The snapshot test failed before the fix and passed afterward (22 assertions). No Cargo or browser was run.

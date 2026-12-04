@@ -1,23 +1,251 @@
 {
   "version": 1,
   "designations": [
-    { "id": "one-provider", "value": { "version": 1, "providers": { "cargo-admission": "/abs/provider.ts" } }, "valid": true },
-    { "id": "two-providers", "value": { "version": 1, "providers": { "cargo-admission": "/abs/a.ts", "wasm-build": "/abs/b.ts" } }, "valid": true },
-    { "id": "no-providers", "value": { "version": 1, "providers": {} }, "valid": false },
-    { "id": "wrong-version", "value": { "version": 2, "providers": { "cargo-admission": "/abs/provider.ts" } }, "valid": false },
-    { "id": "upper-case-name", "value": { "version": 1, "providers": { "Cargo": "/abs/provider.ts" } }, "valid": false },
-    { "id": "empty-path", "value": { "version": 1, "providers": { "cargo-admission": "" } }, "valid": false },
-    { "id": "extra-key", "value": { "version": 1, "providers": { "cargo-admission": "/abs/provider.ts" }, "extra": true }, "valid": false },
-    { "id": "numeric-path", "value": { "version": 1, "providers": { "cargo-admission": 1 } }, "valid": false }
+    {
+      "id": "one-provider",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "🧰️framework/a/provider.ts"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "two-providers",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a.ts",
+          "wasm-build": "x/b.ts"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "dot-segment",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "./provider.ts"
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "no-providers",
+      "value": {
+        "version": 1,
+        "providers": {}
+      },
+      "valid": false
+    },
+    {
+      "id": "wrong-version",
+      "value": {
+        "version": 2,
+        "providers": {
+          "cargo-admission": "a.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "upper-case-name",
+      "value": {
+        "version": 1,
+        "providers": {
+          "Cargo": "a.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "empty-path",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": ""
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "extra-key",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a.ts"
+        },
+        "extra": true
+      },
+      "valid": false
+    },
+    {
+      "id": "numeric-path",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "posix-absolute",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "/abs/provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "windows-absolute",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "C:/abs/provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "windows-absolute-lower",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "c:\\abs\\provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "parent-leading",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "../provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "parent-inner",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a/../../provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "parent-trailing",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a/.."
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "backslash",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a\\provider.ts"
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "dotted-name-kept",
+      "value": {
+        "version": 1,
+        "providers": {
+          "cargo-admission": "a/..b/provider.ts"
+        }
+      },
+      "valid": true
+    }
   ],
   "names": [
-    { "name": "cargo-admission", "valid": true },
-    { "name": "wasm-build", "valid": true },
-    { "name": "a", "valid": true },
-    { "name": "-lead", "valid": false },
-    { "name": "trail-", "valid": false },
-    { "name": "double--dash", "valid": false },
-    { "name": "Upper", "valid": false },
-    { "name": "", "valid": false }
+    {
+      "name": "cargo-admission",
+      "valid": true
+    },
+    {
+      "name": "wasm-build",
+      "valid": true
+    },
+    {
+      "name": "a",
+      "valid": true
+    },
+    {
+      "name": "-lead",
+      "valid": false
+    },
+    {
+      "name": "trail-",
+      "valid": false
+    },
+    {
+      "name": "double--dash",
+      "valid": false
+    },
+    {
+      "name": "Upper",
+      "valid": false
+    },
+    {
+      "name": "",
+      "valid": false
+    }
+  ],
+  "roots": [
+    {
+      "id": "issued-in-a-loaded-in-b",
+      "issuedRoot": "a",
+      "childRoot": "b",
+      "designated": "x/provider.ts",
+      "loadedFrom": "b"
+    },
+    {
+      "id": "issued-and-loaded-in-a",
+      "issuedRoot": "a",
+      "childRoot": "a",
+      "designated": "x/provider.ts",
+      "loadedFrom": "a"
+    }
+  ],
+  "outside": [
+    {
+      "id": "absolute-beside-root",
+      "via": "write",
+      "path": "../outside/provider.ts",
+      "message": "Skript-Provider probe-port liegt ausserhalb der Implementierungswurzel"
+    },
+    {
+      "id": "absolute-root-itself",
+      "via": "write",
+      "path": ".",
+      "message": "Script provider probe-port lies outside the implementation root"
+    },
+    {
+      "id": "wire-root-itself",
+      "via": "wire",
+      "path": ".",
+      "message": "Script provider probe-port lies outside the implementation root"
+    },
+    {
+      "id": "wire-escape",
+      "via": "wire",
+      "path": "../outside/provider.ts",
+      "message": "Complete script provider designation required"
+    }
   ]
 }

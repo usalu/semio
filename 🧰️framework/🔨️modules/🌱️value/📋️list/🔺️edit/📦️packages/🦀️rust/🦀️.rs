@@ -2,9 +2,9 @@
 
 pub use semio_framework_value_control_contract::{RetainedWorkOutcome,RetainedAllocationEffect};
 pub use semio_framework_value_retirement_contract::{OriginalRetirementCloseLoan,OriginalRetirementFailure};
-pub use semio_framework_value_retirement::OriginalRetirementOutcome;
+pub use semio_framework_value_retirement::{OriginalRetirementOutcome,OriginalRetirementPoll,RetainedWorkPoll};
 #[cfg(test)]
-pub use semio_framework_value_retirement::{retirement_fields_type,retirement_fields_seed,OriginalRetirementControl,RetirementPollExit,OriginalRetirementPoll,RetainedWorkPoll};
+pub use semio_framework_value_retirement::{retirement_fields_type,retirement_fields_seed,OriginalRetirementControl,RetirementPollExit};
 use semio_framework_value_control_contract::{ValueError, ValueRefusalKind};
 use semio_framework_value_intrinsic::{DslValue, Number};
 pub use semio_framework_value_native_decoding::OriginalReceivingPrimary;

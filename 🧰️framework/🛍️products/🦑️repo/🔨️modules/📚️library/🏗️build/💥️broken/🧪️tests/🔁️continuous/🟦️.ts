@@ -170,7 +170,7 @@ test("sweep: the Rust check runs with the test targets and a job count from the 
  expect(rows["ts:🧰️framework/user"]!.status).toBe("broken");expect(rows["ts:🧰️framework/user"]!.firstError?.code).toBe("TS2554");expect(rows["ts:🧰️framework/user"]!.lastEditor?.origin).toBe("g1-m07");
  expect(rows["ts:🧰️framework/api"]!.status).toBe("ok");
  expect(board.rows.some(row=>row.kind===undefined&&row.crate==="base")).toBe(true);
- const section=brokenSectionV1(brokenReadBoardsV1(h.store),h.clock());
+ const section=brokenSectionV1(await brokenReadBoardsV1(h.store),h.clock());
  expect(validateBrokenSectionV1(section)).toEqual([]);expect(brokenFormatV1(section,"en").join("\n")).toContain("ts:🧰️framework/user: TS2554 Expected 1 arguments");
 }));
 

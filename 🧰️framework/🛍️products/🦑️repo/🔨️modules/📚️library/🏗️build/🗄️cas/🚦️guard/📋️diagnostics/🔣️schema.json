@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "atMs",
+    "trigger",
+    "action",
+    "role",
+    "incomingBytes",
+    "usedBytes",
+    "capBytes",
+    "proportionalCapBytes",
+    "freeBytes",
+    "reserveBytes",
+    "targetBytes",
+    "automatic",
+    "status",
+    "freedBytes",
+    "evictedEntries"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "atMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "trigger": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "role": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "incomingBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "usedBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "capBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "proportionalCapBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "freeBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "reserveBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "targetBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "automatic": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "freedBytes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "evictedEntries": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  }
+}

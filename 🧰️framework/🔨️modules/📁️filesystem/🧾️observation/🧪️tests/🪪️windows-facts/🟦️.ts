@@ -40,7 +40,7 @@ test("the declared fields are exactly the facts the comparison reads, and moving
 test("the typed refusal keeps its declared sentence for retry policies and stays outside the concurrent-edit and busy classes like the plain error it replaces",()=>{
  const row=fixture.rows[0]!,[expected,actual]=pair(row),error=new ArtifactWindowsRelativeFactsChangedErrorV1("directory",row.directory,artifactWindowsRelativeFactsDifferencesV1(expected,actual));
  expect(error).toBeInstanceOf(Error);expect(error.message).toBe(row.texts!.en);expect(error.texts).toEqual(row.texts!);
- expect(error.refusal).toBe("Original Windows relative directory facts changed");expect(error.directory).toBe(row.directory);expect(error.differences).toEqual(row.differences);
+ expect(error.kind).toBe("directory");expect(error.refusal).toBe("Original Windows relative directory facts changed");expect(error.directory).toBe(row.directory);expect(error.differences).toEqual(row.differences);
  expect(artifactRelativeRefusalV1(error)).toBe(error.refusal);expect(artifactRelativeRefusalV1(Error("Current exact relative path descriptor changed"))).toBe("Current exact relative path descriptor changed");
  expect(artifactRelativeRefusalV1(new ArtifactWindowsRelativeFactsChangedErrorV1("pathDescriptor","C:\\released\\lease",[]))).toBe("Current exact Windows relative path descriptor changed");
  for(const candidate of[error,Error(error.refusal)]){expect(isConcurrentEditV1(candidate)).toBe(false);expect(filesystemBusyErrorV1(candidate,"win32")).toBe(false);}

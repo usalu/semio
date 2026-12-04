@@ -1,4 +1,7 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+import { productFingerprint } from "./browser-fingerprint.ts";
+import { buildSnapshotMcpArtifact, matchesSnapshotExecutable } from "./connected-pdf-source.ts";
 import { join } from "node:path";
 import { MCP_BINARY_NAME } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📦️binary/🟦️.ts";
 import { buildMcpArtifactV1, MCP_MANIFEST_REL } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🟦️.ts";
@@ -7,6 +10,7 @@ import { runOwnedCommand } from "@semio-tech/process/owned-execution";
 import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, runScriptMain, scriptResourceProcessEnvironmentV1 } from "@semio-tech/process/routing";
 import { CARGO_ADMISSION_PROVIDER_V1, withAdmittedPublishedCargoExecutableV1 } from "@semio-tech/process/cargo-test";
 import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { withRepositoryPublishedCargoExecutableV1 } from "@semio-tech/repo-lib/cargo";
 import { loadScriptProviderV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔌️providers/🟦️.ts";
 import { ARTIFACT_STAGING_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🔌️provider/🟦️.ts";
 import { CARGO_WORKSPACE_PROVIDER_V1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🟦️.ts";
@@ -21,23 +25,48 @@ class ConnectedPdfOwner extends BundleScript {
     if (args.length > 1 || (args[0] !== undefined && args[0] !== "--auth-only")) throw new Error("Expected no argument or --auth-only");
     if (readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode !== "release") throw new Error("Connected PDF requires release authority from SEMIO_BUILD_MODE=release");
     const authOnly = args[0] === "--auth-only";
+    const sourceOptions = process.env.PDF_CONNECTED_SNAPSHOT_SOURCES === "1" ? { snapshotSources: true } as const : undefined;
+    const sourceRoot = process.env.PDF_CONNECTED_SOURCE_ROOT;
+    if (sourceRoot && (sourceOptions || authOnly)) throw new Error("A retained native release source requires the full snapshot-only journey");
+    const mcpName = process.platform === "win32" ? `${MCP_BINARY_NAME}.exe` : MCP_BINARY_NAME;
     const phase = scriptCompilerAdmissionControlV1(this.invocation, "pdf:connected", 0);
     const selection = trustedBootstrapSelectPackages("stdio,stdio-pdf,gis,space");
-    await mkdir(join(import.meta.dir, "🗑️generated"), { recursive: true });
-    if (!authOnly) await buildMcpArtifactV1(this.repoRoot, this.invocation, phase);
+    const generated = join(import.meta.dir, "🗑️generated");
+    await mkdir(generated, { recursive: true });
+    let activationRoot: string | undefined;
+    let mcpPublication: Awaited<ReturnType<typeof buildSnapshotMcpArtifact>> | undefined;
+    if (!authOnly) {
+      const proofPath = process.env.PDF_CONNECTED_COMPONENT_PROOF;
+      if (!proofPath) throw new Error("Connected PDF requires the verified browser component receipt");
+      activationRoot = process.env.PDF_CONNECTED_REUSE_ACTIVATION_ROOT ?? (await readFile(join(generated, "connected-activation-root"), "utf8")).trim();
+      const proof = JSON.parse(await readFile(proofPath, "utf8"));
+      if (!isDeepStrictEqual(proof.files, await productFingerprint(join(activationRoot, "modules", "📘️stdio-pdf")))) throw new Error("Connected PDF activation differs from the verified browser component receipt");
+      if (sourceRoot) {
+        mcpPublication = await buildSnapshotMcpArtifact(this.repoRoot, sourceRoot, this.invocation, phase, mcpName);
+        console.log("Verified native MCP publication for " + sourceRoot);
+      } else {
+        await buildMcpArtifactV1(this.repoRoot, this.invocation, phase, undefined, sourceOptions);
+      }
+    }
     await withBuiltLocalHubHostV1(this.invocation, phase, (host, context) =>
       withMaterializedTrustedCatalogBundleV1(host, context.control, selection, async (receipt, actualPhase) => {
         await validateAndPublishTrustedStdioGisCandidate(host, actualPhase, receipt);
         await withLocalHubHostTaskV1(host, actualPhase, async owned => {
           const run = async (control: typeof owned.control, binary?: string) => {
-            const env = scriptResourceProcessEnvironmentV1(control, { ...process.env, ...owned.environment, PDF_CONNECTED_HUB_BIN: owned.binaryPath, PDF_CONNECTED_CATALOG_ROOT: owned.dataRoot, SEMIO_OS_MCP_BIN: binary });
+            const env = scriptResourceProcessEnvironmentV1(control, { ...process.env, ...owned.environment, PDF_CONNECTED_HUB_BIN: owned.binaryPath, PDF_CONNECTED_CATALOG_ROOT: owned.dataRoot, PDF_CONNECTED_ASSETS_ROOT: activationRoot, SEMIO_OS_MCP_BIN: binary });
             await runOwnedCommand(process.execPath, [join(import.meta.dir, "run-connected-pdf-native.ts"), ...args], owned.workspace, "pdf:connected", 0, { env, control, deadline: control, signal: control.signal });
           };
           if (authOnly) return run(owned.control);
-          const name = process.platform === "win32" ? `${MCP_BINARY_NAME}.exe` : MCP_BINARY_NAME;
-          await withAdmittedPublishedCargoExecutableV1(MCP_MANIFEST_REL, name, this.repoRoot, "release", this.invocation, owned.control, (artifact, control) => run(control, artifact.path));
+          if (!sourceRoot || !mcpPublication) {
+            return withAdmittedPublishedCargoExecutableV1(MCP_MANIFEST_REL, mcpName, this.repoRoot, "release", this.invocation, owned.control, (artifact, control) => run(control, artifact.path));
+          }
+          const { manifest, binding } = mcpPublication;
+          return withRepositoryPublishedCargoExecutableV1(manifest, mcpName, this.repoRoot, "release", this.invocation, owned.control, (artifact, control) => {
+            if (!matchesSnapshotExecutable(binding, artifact.receipt)) throw new Error("Current MCP publication differs from its completed snapshot compiler output");
+            return run(control, artifact.path);
+          }, { sourceRoot });
         });
-      }));
+      }), sourceRoot ? { snapshotSourceRoot: sourceRoot } : sourceOptions);
   }
 }
 

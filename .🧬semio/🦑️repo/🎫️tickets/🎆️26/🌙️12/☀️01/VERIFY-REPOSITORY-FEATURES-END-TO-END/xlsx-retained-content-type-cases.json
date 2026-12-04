@@ -1,0 +1,99 @@
+[
+  {
+    "rows": [
+      [
+        "xml",
+        "old"
+      ],
+      [
+        "rels",
+        "rel"
+      ]
+    ],
+    "override": false,
+    "name": "csv",
+    "value": "new",
+    "index": 1,
+    "expected": "Insert:1"
+  },
+  {
+    "rows": [
+      [
+        "xml",
+        "old"
+      ],
+      [
+        "rels",
+        "rel"
+      ]
+    ],
+    "override": false,
+    "name": "xml",
+    "value": "new",
+    "expected": "Update:0"
+  },
+  {
+    "rows": [
+      [
+        "xml",
+        "old"
+      ]
+    ],
+    "override": false,
+    "name": "xml",
+    "value": "old",
+    "expected": "Same:0"
+  },
+  {
+    "rows": [
+      [
+        "xml",
+        "old"
+      ],
+      [
+        "rels",
+        "rel"
+      ]
+    ],
+    "override": false,
+    "name": "rels",
+    "value": null,
+    "expected": "Remove:1"
+  },
+  {
+    "rows": [
+      [
+        "xml",
+        "old"
+      ]
+    ],
+    "override": false,
+    "name": "none",
+    "value": null,
+    "expected": "Absent"
+  },
+  {
+    "rows": [
+      [
+        "XML",
+        "old"
+      ]
+    ],
+    "override": false,
+    "name": "xml",
+    "value": "new",
+    "expected": "CaseConflict"
+  },
+  {
+    "rows": [
+      [
+        "/A.xml",
+        "old"
+      ]
+    ],
+    "override": true,
+    "name": "/a.xml",
+    "value": "new",
+    "expected": "Insert:1"
+  }
+]

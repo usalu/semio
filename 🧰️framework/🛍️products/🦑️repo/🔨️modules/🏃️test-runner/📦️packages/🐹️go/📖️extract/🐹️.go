@@ -31,8 +31,9 @@ func ExtractMarkdownSection(content string, sectionName string) string {
 	inSection := false
 	sectionLevel := 0
 	var result []string
+	var headings languages.MarkdownHeadingScan
 	for _, line := range lines {
-		if match := headerRe.FindStringSubmatch(line); match != nil {
+		if match := headerRe.FindStringSubmatch(headings.HeadingLine(line)); match != nil {
 			level := len(match[1])
 			name := strings.TrimSpace(headingEmojiRe.ReplaceAllString(match[2], ""))
 			if !inSection && name == sectionName && level == 1 {

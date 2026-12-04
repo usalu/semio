@@ -5,7 +5,7 @@ import{EventEmitter}from"node:events";
 import{PassThrough}from"node:stream";
 import schema from"../🧬️schema/🔣️.json";
 import fixture from"./🔣️.json";
-import{isOwnedChildLostErrorV1,ownedChildDecisionV1,ownedChildLostErrorV1,ownedChildNoticeV1,settleOwnedChildV1}from"../🟦️.ts";
+import{isOwnedChildLostErrorV1,requireOwnedChildTerminalV1,ownedChildDecisionV1,ownedChildLostErrorV1,ownedChildNoticeV1,settleOwnedChildV1}from"../🟦️.ts";
 const oracle="SELECT CASE WHEN :closed=1 THEN 'closed' WHEN :exited=1 THEN CASE WHEN :sinceExit>=:grace THEN 'force' ELSE 'wait' END WHEN :alive=0 THEN CASE WHEN :sinceVanished>=:grace THEN 'lost' ELSE 'wait' END ELSE 'wait' END AS decision";
 test("the settlement decision agrees with the closed schema and an independent SQLite table",()=>{
  const database=new Database(":memory:"),validate=new Ajv({strict:true,allowUnionTypes:true}).compile({...schema.definitions.State,definitions:{}});
@@ -30,7 +30,13 @@ test("only a lost child is refused with the closed typed cause, the capture refu
  const database=new Database(":memory:"),validate=new Ajv({strict:true,allowUnionTypes:true}).compile({...schema.definitions.LostCause,definitions:{}}),muted=process.stderr.write.bind(process.stderr);process.stderr.write=(()=>true)as typeof process.stderr.write;
  try{for(const row of fixture.children){const child=new FakeChild();for(const event of row.events)setTimeout(()=>child.emit(event.type,event.code,null),event.at);
   const result=await settleOwnedChildV1(child as never,"fixture",{graceMilliseconds:60,livenessMilliseconds:10,present:()=>row.present}),refused=result.kind==="lost",oracle=database.query<{refused:number},[string]>("select ?1='lost' refused").get(result.kind)!;
-  expect(Number(refused)).toBe(oracle.refused);const error=ownedChildLostErrorV1("fixture",child.pid);expect(isOwnedChildLostErrorV1(error)).toBe(true);expect(validate(error.cause)).toBe(true);expect(error.message).toBe(schema.definitions.Lost.const.message+": fixture");}
+  expect(Number(refused)).toBe(oracle.refused);
+  if(oracle.refused){
+   let failure:unknown;try{requireOwnedChildTerminalV1(result,"fixture",child.pid);}catch(error){failure=error;}
+   expect(isOwnedChildLostErrorV1(failure)).toBe(true);
+   expect((failure as Error).cause).toEqual({version:1,kind:"terminal-lost",program:"fixture",pid:424242});
+  }else expect(requireOwnedChildTerminalV1(result,"fixture",child.pid)).toBe(result);
+const error=ownedChildLostErrorV1("fixture",child.pid);expect(isOwnedChildLostErrorV1(error)).toBe(true);expect(validate(error.cause)).toBe(true);expect(error.message).toBe(schema.definitions.Lost.const.message+": fixture");}
   for(const other of[Error("x"),Error("x",{cause:{version:1,kind:"other"}}),"lost",undefined,null])expect(isOwnedChildLostErrorV1(other)).toBe(false);
   const capture=await Bun.file(new URL("../../📥️capture/🟦️.ts",import.meta.url)).text();expect(capture).toContain('settleOwnedChildV1(child,command).then(row=>{closed=true;if(row.kind==="lost")stop(ownedChildLostErrorV1(command,child.pid));');}
  finally{process.stderr.write=muted;database.close();}

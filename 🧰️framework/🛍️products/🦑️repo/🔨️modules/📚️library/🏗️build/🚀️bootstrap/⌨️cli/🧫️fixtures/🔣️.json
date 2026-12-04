@@ -1,4 +1,15 @@
 {
+  "terminalHooks": [
+    {"arguments": ["run", "workspace:setup-devcontainer-start"], "hook": "start"},
+    {"arguments": ["run", "workspace:setup-devcontainer-attach"], "hook": "attach"},
+    {"arguments": ["run", "workspace:setup-devcontainer-start", "--parallel=1"], "hook": "start"},
+    {"arguments": ["run", "workspace:setup"], "hook": null},
+    {"arguments": ["run", "workspace:setup-devcontainer-start", "--dry-run"], "hook": null},
+    {"arguments": ["run", "workspace:setup-devcontainer-attach", "--", "operand"], "hook": null},
+    {"arguments": ["run-many", "--targets=setup-devcontainer-start"], "hook": null},
+    {"arguments": ["run", "foreign:setup-devcontainer-start"], "hook": null},
+    {"arguments": ["run", "workspace:setup-devcontainer-attach:prototype"], "hook": null}
+  ],
   "cases": [
     {
       "name": "build",
@@ -1445,6 +1456,12 @@
     "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/⚙️runtime/🟦️.ts",
     "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts",
     "documents": [
+      {
+        "path": "📋️project.json",
+        "request": "workspace:setup-devcontainer-start",
+        "kind": "terminal-hook",
+        "target": "start"
+      },
       {
         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json",
         "request": "repo-cache-reset:cache-reset-graph",

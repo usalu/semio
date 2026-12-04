@@ -4,44 +4,207 @@
   "$defs": {
     "Protocol": {
       "const": {
-        "prefix": ["dev", "mcp", "stdio", "os"],
-        "helpFlags": ["-h", "--help"],
+        "prefix": [
+          "dev",
+          "mcp",
+          "stdio",
+          "os"
+        ],
+        "helpFlags": [
+          "-h",
+          "--help"
+        ],
         "catalogFlag": "--catalog-target",
         "outputFlag": "--output=stream"
       }
     },
     "PlaygroundProtocol": {
       "const": {
-        "prefix": ["dev", "playground"],
+        "prefix": [
+          "dev",
+          "playground"
+        ],
         "operands": 5,
-        "publishedEmitterFlag": "--published-emitter"
+        "publishedEmitterFlag": "--published-emitter",
+        "sourceCutFlag": "--source-cut",
+        "sourceCutGisFlag": "--source-cut=gis",
+        "freshLaneFlag": "--fresh-lane"
       }
     },
     "HubProtocol": {
-      "const": { "prefix": ["dev", "hub"], "packagesFlag": "--packages", "profile": "release" }
+      "const": {
+        "prefix": [
+          "dev",
+          "hub"
+        ],
+        "packagesFlag": "--packages",
+        "profile": "release"
+      }
+    },
+    "TimeTravelProtocol": {
+      "const": {
+        "prefix": ["dev", "time-travel"],
+        "profile": "prototype"
+      }
     },
     "HubRequest": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "url": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^https?://[^\\s]+$" },
-        "packages": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^[a-z0-9, -]+$" }
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "packages": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^[a-z0-9, -]+$"
+        }
       }
     },
     "PlaygroundRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["variant", "renderer", "profile"],
+      "required": [
+        "variant",
+        "renderer",
+        "profile"
+      ],
       "properties": {
-        "variant": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
-        "renderer": { "enum": ["react", "wgpu", "native"] },
-        "profile": { "enum": ["prototype", "release"] },
-        "publishedEmitter": { "type": "string", "pattern": "^(?:[0-9a-f]{64}:){2}[0-9a-f]{64}$" }
+        "variant": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "renderer": {
+          "enum": [
+            "react",
+            "wgpu",
+            "native"
+          ]
+        },
+        "profile": {
+          "enum": [
+            "prototype",
+            "release"
+          ]
+        },
+        "publishedEmitter": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{64}:){2}[0-9a-f]{64}$"
+        },
+        "sourceCut": {
+          "const": true
+        },
+        "sourceCutComponent": {
+          "const": "gis"
+        },
+        "freshLane": {
+          "const": true
+        }
       },
-      "allOf": [{
-        "if": { "type": "object", "required": ["publishedEmitter"], "properties": { "publishedEmitter": true } },
-        "then": { "type": "object", "properties": { "renderer": { "const": "react" }, "profile": { "const": "prototype" } } }
-      }]
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "publishedEmitter"
+            ],
+            "properties": {
+              "publishedEmitter": true
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "renderer": {
+                "const": "react"
+              },
+              "profile": {
+                "const": "prototype"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "sourceCut"
+            ],
+            "properties": {
+              "sourceCut": true
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "enum": ["s", "generation3d"]
+              },
+              "renderer": {
+                "const": "react"
+              },
+              "profile": {
+                "const": "prototype"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["sourceCut", "publishedEmitter"],
+            "properties": {"sourceCut": true, "publishedEmitter": true}
+          },
+          "then": {
+            "properties": {"variant": {"const": "generation3d"}}
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "sourceCutComponent"
+            ],
+            "properties": {
+              "sourceCutComponent": true
+            }
+          },
+          "then": {
+            "required": [
+              "sourceCut"
+            ],
+            "properties": {
+              "sourceCut": true,
+              "variant": {"const": "s"}
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "freshLane"
+            ],
+            "properties": {
+              "freshLane": true
+            }
+          },
+          "then": {
+            "not": {
+              "type": "object",
+              "required": [
+                "sourceCut"
+              ],
+              "properties": {
+                "sourceCut": true
+              }
+            }
+          }
+        }
+      ]
     },
     "Target": {
       "type": "string",
@@ -50,16 +213,41 @@
     "Case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "argv", "targets", "rejected"],
+      "required": [
+        "id",
+        "argv",
+        "targets",
+        "rejected"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "argv": { "type": "array", "items": { "type": "string" } },
-        "targets": { "type": ["array", "null"], "items": { "$ref": "#/$defs/Target" } },
-        "rejected": { "type": "boolean" }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targets": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/Target"
+          }
+        },
+        "rejected": {
+          "type": "boolean"
+        }
       }
     }
   },
   "type": "array",
-  "items": { "$ref": "#/$defs/Case" },
+  "items": {
+    "$ref": "#/$defs/Case"
+  },
   "minItems": 8
 }

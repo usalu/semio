@@ -1,5 +1,10 @@
 use crate::SchemaError;
 use semio_framework_pack_json::{parse as parse_json, Number, Object, Value};
+pub use semio_framework_pack_json::{value_eq_ignoring_object_order as json_values_equal, Value as JsonValue};
+
+#[path = "📥️bounded-json/🦀️.rs"]
+mod bounded_json;
+pub use bounded_json::{parse_bounded_buffer, JsonBufferBounds};
 use semio_framework_value::DslValue;
 use std::fmt;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -150,6 +155,7 @@ impl fmt::Display for SchemaFragmentError {
 impl std::error::Error for SchemaFragmentError {}
 
 struct Traversal<'a> {
+    cancelled: &'a dyn Fn() -> bool,
     control: &'a ValidationControl,
     visited_nodes: usize,
     active: Vec<(usize, usize)>,
@@ -159,11 +165,15 @@ struct Traversal<'a> {
 
 impl<'a> Traversal<'a> {
     fn new(control: &'a ValidationControl) -> Self {
-        Self { control, visited_nodes: 0, active: Vec::new(), patterns: SchemaIndex::new(), compiled_schemas: std::collections::BTreeSet::new() }
+        Self { control, cancelled: &|| false, visited_nodes: 0, active: Vec::new(), patterns: SchemaIndex::new(), compiled_schemas: std::collections::BTreeSet::new() }
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.control.is_cancelled() || (self.cancelled)()
     }
 
     fn visit(&mut self) -> Result<(), SchemaError> {
-        if self.control.is_cancelled() {
+        if self.is_cancelled() {
             return Err(SchemaError::Cancelled);
         }
         self.visited_nodes = self.visited_nodes.saturating_add(1);
@@ -249,9 +259,30 @@ impl OwnedJsonSchemaValidator {
 
     /// 🎛️ Validates with cooperative cancellation and a bounded node traversal.
     pub fn validate_json_with_control(&self, value_json: &str, control: &ValidationControl) -> Result<ValidationProgress, SchemaError> {
-        let value = parse_json(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| SchemaError::Validation(format!("invalid instance JSON: {error}")))?;
+        self.validate_document_with_control(value_json, control).map(|(_, progress)| progress)
+    }
+
+    /// 📖️ Returns the parsed document together with its completed validation traversal.
+    pub fn validate_document_with_control(&self, value_json: &str, control: &ValidationControl) -> Result<(JsonValue, ValidationProgress), SchemaError> {
+        self.validate_document_observing(value_json, control, &|| false)
+    }
+
+    /// 📡️ Observes the caller's cancellation source during validation, including pattern matching.
+    pub fn validate_document_observing(&self, value_json: &str, control: &ValidationControl, cancelled: &dyn Fn() -> bool) -> Result<(JsonValue, ValidationProgress), SchemaError> {
         let mut traversal = Traversal::new(control);
+        traversal.cancelled = cancelled;
+        if traversal.is_cancelled() { return Err(SchemaError::Cancelled); }
+        let value = parse_json(value_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| SchemaError::Validation(format!("invalid instance JSON: {error}")))?;
         validate_value(Scope { root: &self.schema, base: &self.schema, documents: &self.documents, patterns: &self.patterns }, &self.schema, &value, "$", &mut traversal)?;
+        Ok((value, traversal.progress()))
+    }
+
+    /// 📑️ Validates an already decoded owned JSON value with the same traversal and cancellation limits.
+    pub fn validate_value_observing(&self, value: &JsonValue, control: &ValidationControl, cancelled: &dyn Fn() -> bool) -> Result<ValidationProgress, SchemaError> {
+        let mut traversal = Traversal::new(control);
+        traversal.cancelled = cancelled;
+        if traversal.is_cancelled() { return Err(SchemaError::Cancelled); }
+        validate_value(Scope { root: &self.schema, base: &self.schema, documents: &self.documents, patterns: &self.patterns }, &self.schema, value, "$", &mut traversal)?;
         Ok(traversal.progress())
     }
 
@@ -293,7 +324,7 @@ impl OwnedJsonSchemaValidator {
                     if operation == SchemaFragmentOperation::Remove {
                         return Ok(traversal.progress());
                     }
-                    cursor = descend_fragment_cursor(cursor, segment, &prefix)?;
+                    cursor = descend_fragment_cursor(cursor, segment, &prefix, &control)?;
                     prefix.push(segment.clone());
                     continue;
                 }
@@ -306,7 +337,7 @@ impl OwnedJsonSchemaValidator {
                 validate_fragment_context(cursor, &prefix, &mut context, &mut traversal)?;
                 return Ok(traversal.progress());
             }
-            cursor = descend_fragment_cursor(cursor, segment, &prefix)?;
+            cursor = descend_fragment_cursor(cursor, segment, &prefix, &control)?;
             prefix.push(segment.clone());
         }
         cursor = normalize_fragment_cursor(cursor, &prefix)?;

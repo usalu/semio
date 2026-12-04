@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cache-status"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Shallow cache ledger and machine storage budget for the repository control plane"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cache-status"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "browser",
+      "reference",
+      "postCore",
+      "postDescriptors",
+      "server",
+      "exit",
+      "verifications"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "browser": {
+        "type": "integer"
+      },
+      "reference": {
+        "enum": [
+          "same",
+          "changed"
+        ]
+      },
+      "postCore": {
+        "type": "integer"
+      },
+      "postDescriptors": {
+        "enum": [
+          "same",
+          "changed"
+        ]
+      },
+      "server": {
+        "enum": [
+          "live",
+          "dead"
+        ]
+      },
+      "exit": {
+        "type": "integer"
+      },
+      "verifications": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

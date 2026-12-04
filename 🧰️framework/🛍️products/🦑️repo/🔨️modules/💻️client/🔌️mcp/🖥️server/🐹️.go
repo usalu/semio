@@ -104,6 +104,7 @@ type Server struct {
 	tools          map[string]toolRegistration
 	resources      map[string]resourceRegistration
 	templates      map[string]ResourceTemplate
+	queryResources map[string]ResourceHandler
 	prompts        map[string]promptRegistration
 	generations    map[string]uint64
 	sessions       map[string]*Session
@@ -126,7 +127,7 @@ func NewServer(config Config) (*Server, error) {
 	if limits.RingEvents {
 		log = NewRingEventLog(limits.MaxEventBytes, limits.MaxEvents)
 	}
-	return &Server{config: config, log: log, tasks: NewTaskStore(limits.MaxTasks), tools: map[string]toolRegistration{}, resources: map[string]resourceRegistration{}, templates: map[string]ResourceTemplate{}, prompts: map[string]promptRegistration{}, generations: map[string]uint64{}, sessions: map[string]*Session{}}, nil
+	return &Server{config: config, log: log, tasks: NewTaskStore(limits.MaxTasks), tools: map[string]toolRegistration{}, resources: map[string]resourceRegistration{}, templates: map[string]ResourceTemplate{}, queryResources: map[string]ResourceHandler{}, prompts: map[string]promptRegistration{}, generations: map[string]uint64{}, sessions: map[string]*Session{}}, nil
 }
 
 func (server *Server) RegisterTool(schema Tool, handler ToolHandler) error {
@@ -177,6 +178,27 @@ func (server *Server) RegisterResourceTemplate(schema ResourceTemplate) error {
 		return ErrLimit
 	}
 	server.templates[schema.URITemplate] = schema
+	return nil
+}
+
+func (server *Server) registerQueryResource(schema ResourceTemplate, handler ResourceHandler) error {
+	base, _, ok := strings.Cut(schema.URITemplate, "{?")
+	if !ok || base == "" || strings.TrimSpace(schema.Name) == "" || handler == nil {
+		return errors.New("mcp: invalid query resource template")
+	}
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	if _, exists := server.queryResources[base]; exists {
+		return errors.New("mcp: duplicate query resource")
+	}
+	if _, exists := server.templates[schema.URITemplate]; exists {
+		return errors.New("mcp: duplicate resource template")
+	}
+	if len(server.templates) == server.config.Limits.MaxRegistryItems {
+		return ErrLimit
+	}
+	server.templates[schema.URITemplate] = schema
+	server.queryResources[base] = handler
 	return nil
 }
 
@@ -634,15 +656,24 @@ func (session *Session) readResource(ctx context.Context, raw json.RawMessage) (
 		return nil, rpcError(CodeInvalidParams, "invalid resource params")
 	}
 	session.server.mu.RLock()
-	registration, exists := session.server.resources[params.URI]
+	handler := session.server.resources[params.URI].handler
+	query := handler == nil
+	if handler == nil {
+		base, _, _ := strings.Cut(params.URI, "?")
+		handler = session.server.queryResources[base]
+	}
 	session.server.mu.RUnlock()
-	if !exists {
+	if handler == nil {
 		return nil, rpcError(CodeInvalidParams, "resource not found")
 	}
 	result, err := guarded(func() (ReadResourceResult, error) {
-		return registration.handler(ctx, params, progress{session: session, token: params.Meta.ProgressToken()})
+		return handler(ctx, params, progress{session: session, token: params.Meta.ProgressToken()})
 	})
 	if err != nil {
+		var owned *HandlerError
+		if query && ctx.Err() == nil && errors.As(err, &owned) && owned.Code == CodeInvalidParams {
+			return nil, rpcError(CodeInvalidParams, owned.Message)
+		}
 		return nil, handlerRPCError(ctx, err)
 	}
 	if err := ctx.Err(); err != nil {

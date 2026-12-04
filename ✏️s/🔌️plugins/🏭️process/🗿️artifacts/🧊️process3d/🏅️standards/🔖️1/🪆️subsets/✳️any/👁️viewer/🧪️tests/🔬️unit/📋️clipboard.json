@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"id": "first", "label": "First", "enabled": true, "depth": 0.1},
+    {"id": "second", "label": "Second", "enabled": false, "depth": 0.2},
+    {"id": "third", "label": "Third", "enabled": true, "depth": 0.3}
+  ],
+  "schema": "process.3d.clipboard.v1"
+}

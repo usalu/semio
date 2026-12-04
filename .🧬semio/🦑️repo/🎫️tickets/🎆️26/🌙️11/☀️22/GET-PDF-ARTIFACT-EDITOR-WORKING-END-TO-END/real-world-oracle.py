@@ -2,6 +2,7 @@
 
 usage: uv run --offline --with pymupdf==1.26.7 python -I real-world-oracle.py <original.pdf> <saved.pdf> <edited title> <inserted text>
 """
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -62,7 +63,8 @@ def main():
     checks.append(("incremental append", len(saved_bytes) > len(original_bytes) and saved_bytes.startswith(original_bytes), f"{len(original_bytes)} -> {len(saved_bytes)} bytes"))
     checks.append(("page count", len(before) == len(after), f"{len(before)} -> {len(after)}"))
     for index, (old, new) in enumerate(zip(before, after)):
-        checks.append((f"page {index + 1} rendered pixels outside the insertion", unchanged_render(original[index], saved[index], inserted if index == 0 else None), ""))
+        rendered = subprocess.run([sys.executable, __file__, "--render-page", original_path, saved_path, str(index), inserted if index == 0 else ""], capture_output=True, text=True)
+        checks.append((f"page {index + 1} rendered pixels outside the insertion", rendered.returncode == 0, rendered.stderr.strip()))
         for key in ("images", "links"):
             checks.append((f"page {index + 1} {key}", old[key] == new[key], f"{old[key]} -> {new[key]}"))
         if index == 0:
@@ -86,4 +88,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--render-page":
+        original, saved = pymupdf.open(sys.argv[2]), pymupdf.open(sys.argv[3])
+        index = int(sys.argv[4])
+        sys.exit(0 if unchanged_render(original[index], saved[index], sys.argv[5] or None) else 1)
     main()

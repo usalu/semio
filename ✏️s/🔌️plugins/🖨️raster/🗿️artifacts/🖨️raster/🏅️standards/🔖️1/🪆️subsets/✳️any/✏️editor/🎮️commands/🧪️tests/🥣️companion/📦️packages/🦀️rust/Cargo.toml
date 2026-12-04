@@ -1,0 +1,38 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-raster-raster-command-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Raster command white-box laws"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+default = ["command-whitebox-tests"]
+command-whitebox-tests = []
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+semio-framework-dsl-record = { workspace = true }
+semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+semio-s-artifact-raster-raster-editor-session = { workspace = true }
+semio-s-artifact-raster-raster-host = { workspace = true }
+semio-s-artifact-raster-raster-model = { workspace = true }
+semio-s-artifact-raster-raster-mutations = { workspace = true }
+semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+serde_json = { workspace = true }

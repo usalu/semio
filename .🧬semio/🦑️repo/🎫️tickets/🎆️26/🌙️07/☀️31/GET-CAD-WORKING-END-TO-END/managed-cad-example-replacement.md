@@ -1,0 +1,7 @@
+# Managed CAD Example Replacement
+
+The existing bilingual I/O session now runs the real Set Active Example flow after an Add Object edit. The baseline must contain the selected Forest fixture's exact Shape and Building IDs, and the witness captures all rendered pane instance IDs and placements plus accessible tree IDs. It requires one newly added identity, chooses the actual localized Forest option, then checks that the original tree and pane projections are restored and the new identity is gone.
+
+The shared archive observer is installed before boot. The witness marks its observation boundary immediately before executing the example choice and requires one new completed Ready load; a startup Ready alone cannot pass. Source tracing shows the CAD reset-document effect reaches the channel adapter's `loadDocumentArchive` path. This is authored coverage; it is not a browser success receipt. Energy and Structure are checked for restoration against their observed baseline, while exact fixture identities are asserted for Shape and Building.
+
+The ten schema-first cases passed Ajv and a SQLite expectation oracle, including stale, failed and incomplete terminals, missing edit and wrong restored identity. Seven focused Bun fixture tests, 14 canonical roster tests and the roster custody test passed. SQLite independently counted 35 checks per locale. The follower was waiting for its live producer at inspection; no browser or build was launched.

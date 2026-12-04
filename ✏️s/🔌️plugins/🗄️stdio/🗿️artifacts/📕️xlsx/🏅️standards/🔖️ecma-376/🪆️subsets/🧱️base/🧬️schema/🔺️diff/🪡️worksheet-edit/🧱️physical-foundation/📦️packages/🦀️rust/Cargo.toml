@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-worksheet-foundation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🧱️ Physical worksheet insertion and swap foundations."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-edit = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust" }
+semio-framework-value-native-storage = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-vocabulary = { path = "../../../../../🗣️vocabulary/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../../../../📘️workbook-selection/📦️packages/🦀️rust" }

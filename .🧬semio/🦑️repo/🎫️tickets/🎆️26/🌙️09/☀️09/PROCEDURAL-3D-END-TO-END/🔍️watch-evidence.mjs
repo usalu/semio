@@ -10,8 +10,22 @@ export function deadlineMs(value) {
   if (!Number.isFinite(seconds) || seconds <= 0) throw Error("SEMIO_PROBE_DEADLINE must be positive seconds");
   return seconds * 1000;
 }
+export function validateReactLease({ owner, root, notBefore, logModified, alive, lease, log, previous }) {
+  if (!owner || !root || !Number.isSafeInteger(notBefore) || notBefore <= 0 || !Number.isFinite(logModified) || logModified < notBefore || !alive ||
+      lease?.version !== 1 || lease.owner !== owner || lease.variant !== "generation3d" || lease.profile !== "prototype" || lease.state !== "serving" ||
+      !Number.isSafeInteger(lease.pid) || lease.pid <= 0 || !Number.isSafeInteger(lease.startedAtMs) || lease.startedAtMs < notBefore) throw Error("Canonical React lease is stale or belongs to another owner");
+  const origin = new URL(lease.origin);
+  if (origin.protocol !== "http:" || !["127.0.0.1", "0.0.0.0", "[::1]"].includes(origin.hostname) || Number(origin.port) !== lease.port || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) throw Error("Canonical React lease origin is invalid");
+  const lines = log.split(/\r?\n/);
+  if (!lines.some(line => line.startsWith(`[dev] instance ${root}: `)) || !lines.includes(`[dev] serving generation3d for agent ${owner} at ${lease.origin}`)) throw Error("Canonical React log does not attest this instance and origin");
+  if (previous && ["version", "owner", "variant", "profile", "pid", "port", "origin", "startedAtMs"].some(key => previous[key] !== lease[key])) throw Error("Canonical React lease changed during the probe");
+  return lease;
+}
+export function validateReactInstall(install, activation, owner, route) {
+  if (!activation || activation.pluginId !== owner || install?.extensionId !== owner || install.moduleUrl !== route + "🌉️bridge.js" || install.packageHash !== activation.artifactSha256 || install.installedAt !== activation.rebuiltAt) throw Error(`Canonical extension install differs from source activation: ${owner}`);
+}
 export function reactEvidence(id, directory, summary, hover, started, modified, now) {
-  return started?.id === id && Number.isFinite(started.started) && Number.isFinite(started.deadline) && now <= started.deadline && modified >= started.started && directory.startsWith(`probe-canonical-react-${id}-`) && summary?.label === `canonical-react-${id}` && summary.ok === true && hover?.graphToPreview === true && hover?.previewToGraph === true && hover?.cleared === true && !hover.error;
+  return started?.id === id && started.firstComplete === true && Number.isFinite(started.started) && Number.isFinite(started.deadline) && now <= started.deadline && modified >= started.started && directory.startsWith(`probe-canonical-react-${id}-`) && summary?.label === `canonical-react-${id}` && summary.ok === true && hover?.graphToPreview === true && hover?.previewToGraph === true && hover?.cleared === true && !hover.error;
 }
 export function reactJourneyEvidence(rows, examples, generationError) {
   if (generationError || examples.length === 0 || !rows.every(row => row.converged === true)) return false;
@@ -34,11 +48,16 @@ export function wgpuEvidence(boot, rows, only) {
   return required.every(label => labels.has(label));
 }
 
+/** 🧹️ Removes inherited probe controls from a canonical child environment. */
+export function probeEnvironment(parent, overrides, isolated) {
+  return { ...Object.fromEntries(Object.entries(parent).filter(([key]) => !isolated || !key.startsWith("SEMIO_PROBE_"))), ...overrides };
+}
+
 /** 🕰️ Runs one canonical browser check within the caller's remaining deadline. */
-export async function runWatchedProbe(deadline, argv, env = {}) {
+export async function runWatchedProbe(deadline, argv, env = {}, isolatedProbeEnv = false) {
   if (Date.now() >= deadline) throw Error("Canonical browser deadline expired");
   const child = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--", ...argv], {
-    stdout: "inherit", stderr: "inherit", env: { ...process.env, ...env },
+    stdout: "inherit", stderr: "inherit", env: probeEnvironment(process.env, env, isolatedProbeEnv),
   });
   const stop = () => child.kill("SIGINT");
   process.once("SIGINT", stop);

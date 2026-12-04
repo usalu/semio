@@ -1,12 +1,15 @@
 import {bindCatalogV1,textV1,type TextValuesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {repoErrorV1,type RepoErrorCodeV1,type RepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import texts from "./🔣️.json" with {type:"json"};
+import status from "../📋️status/📖️texts/🔣️.json" with {type:"json"};
+
+const messages={...texts.messages,...status.messages};
 
 /** 📖️ The texts of `repo land`: usage, refusals, progress lines, gate verdicts and totals in English and German. */
-export const LAND_TEXTS_V1=bindCatalogV1("land",texts);
+export const LAND_TEXTS_V1=bindCatalogV1("land",{...texts,messages});
 
 /** 🔑️ Every message key of this catalogue. */
-export type LandTextKeyV1=keyof typeof texts.messages;
+export type LandTextKeyV1=keyof typeof messages;
 
 /** 🌍️ The two languages of the texts. */
 export type LandLanguageV1="en"|"de";

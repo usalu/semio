@@ -1,5 +1,8 @@
 //! 🛬️ A source-bound cursor exposes one canonical causal field per funded turn.
 use semio_framework_replication_wire_core::{OriginalWireSourceIdentity,RetainedWireByteSource};
+#[path="batch.rs"]
+mod batch;
+pub use batch::RetainedCausalBatchReceiver;
 #[path="recipient.rs"]
 mod recipient;
 pub use recipient::RetainedCausalEnvelopeRecipient;
@@ -13,10 +16,39 @@ pub enum RetainedCausalScalar { BatchCount,DependencyCount,ObservedFlag,TargetCo
 pub enum RetainedCausalToken { Field(RetainedCausalField,(usize,usize)),Scalar(RetainedCausalScalar,u64),EndEnvelope }
 
 /// 🧭️ Traverses canonical batch fields while the caller retains the same immutable original source.
+#[derive(semio_framework_value::RetireOwned)]
 pub enum RetainedCausalFieldDecoder { Text(semio_framework_replication_wire_core::RetainedWireFieldDecode), Bytes(semio_framework_replication_wire_core::RetainedWireBytesDecode) }
 
 #[derive(Clone)]
 pub struct RetainedCausalCursor { identity:OriginalWireSourceIdentity,position:usize,phase:u8,remaining:usize,entries:usize,dependencies:usize,targets:usize,payload:usize,flags:u64,complete:bool,cancelled:bool,pending:Option<(RetainedCausalField,(usize,usize))>,receipt:Option<(RetainedCloneGrant,RetainedCloneProgress)> }
+/// 🧹️ Retains the unique source-bound cursor until its paid inline close completes.
+pub struct RetainedCausalCursorRetirement { original:Option<RetainedCausalCursor> }
+impl semio_framework_value::retirement::RetireOwned for RetainedCausalCursor {
+ type RetirementCursor=RetainedCausalCursorRetirement;
+ fn retirement_ready(&self)->bool{self.receipt.is_none()}
+ fn retirement_seed(self)->Self::RetirementCursor{RetainedCausalCursorRetirement{original:Some(self)}}
+ fn controlled_retirement_supported()->bool{true}
+}
+impl semio_framework_value::retirement::RetirementCursor for RetainedCausalCursorRetirement {
+ semio_framework_value::native_retirement_reply!();
+ fn next_demand(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:if self.original.is_some(){std::mem::size_of::<Option<RetainedCausalCursor>>()}else{0},depth:usize::from(self.original.is_some()),..Default::default()})}
+ fn terminal_is_empty(&self)->bool{self.original.is_none()}
+ fn next_close_byte_demand(&self)->Option<usize>{Some(0)}
+ fn next_birth_bytes(&self,_:usize)->Option<usize>{Some(0)}
+ fn terminal_release_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self>())}
+}
+impl RetainedCausalCursorRetirement {
+ fn close_step(&mut self,_:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::retirement::RetirementStep{
+  use semio_framework_value::retirement::{RetirementCursor,RetirementStep};
+  if self.original.is_none(){return RetirementStep::Complete(0)}
+  let demand=self.next_demand(0).expect("inline causal cursor demand");if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),demand)||effect.maximum_work_units()==0{return RetirementStep::BudgetExhausted}
+  let work=match semio_framework_value::retirement::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>return RetirementStep::Failure(error.into(),work)};
+  self.original=None;RetirementStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()},work)
+ }
+}
+semio_framework_value::artifact_retire_leaf!(RetainedCausalField);
+semio_framework_value::artifact_retire_leaf!(RetainedCausalScalar);
+semio_framework_value::artifact_retire_leaf!(RetainedCausalToken);
 fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 impl RetainedCausalCursor {
     pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{let identity=source.original_source_identity();if identity.extent>super::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES{return Err(invalid("causal batch exceeds byte limit"))}Ok(Self{identity,position:0,phase:0,remaining:0,entries:0,dependencies:0,targets:0,payload:0,flags:0,complete:false,cancelled:false,pending:None,receipt:None})}

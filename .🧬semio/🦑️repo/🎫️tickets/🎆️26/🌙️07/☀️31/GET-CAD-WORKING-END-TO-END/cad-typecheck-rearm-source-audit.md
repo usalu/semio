@@ -1,0 +1,21 @@
+# Typecheck Rearm Source Audit
+
+The previous watcher correctly skipped because three of its seven tested source hashes changed. Relative to `🏗️build/🔬️typecheck`, `🟦️.ts` changed from `f421145790fcda34740a9bee558203aa943897adbd00a2f5704a8184a4063d3c` to `5ed9d8a45c44720c455806c0183988808617a139373a12225d0f0ac3a5dec2c0`; `⚙️compiler/🟦️.ts` from `064fbee65642b2619303b3ce309de439cad774ecb3205f387900fbd84b28c58f` to `87b52f6e4c988e9fed5a2cf4107c83fc36eb637b92a4c1a7a1d915e530366a3b`; and `🏃️local/🟦️.ts` from `86afa6ee65e565a5851b127d590ba5a954b4d4b066aa818fd8fd663ee75c649e` to `3f7215b63fb67e9174f2ed36b0feae078e61dd4bc1ed05719a1b01926b1a8573`. Capacity code, its test and both fixtures still match the old proof.
+
+The focused capacity law passed one test and 16 assertions; the typecheck `STALENESS` subset passed five tests and 48 assertions. The three changed hashes remained the same immediately after the first law. These checks do not prove the full compiler. The test command requires `./` before its path; Repo refused the unprefixed form without running it.
+
+A rearm requires a fresh generated proof mapping all seven `SOURCES` in `watch-cad-typecheck-admission.py` to hashes, captured around the chosen focused tests. The command shape is `repo tools exec --light python -- <ticket>/watch-cad-typecheck-admission.py --label <unique-label> --source-proof <new-generated-proof.json> --wait-pid <new-warm-owner> --wait-pid <new-warm-wrapper> --wait-pid <new-receipt-verifying-follower> --wait-pid <other-live-priority-owner>`; use only the actual new positive PIDs and repeat the final flag as needed. No proof file or new watcher was created here.
+
+## Current rearm at 13:05:47 UTC
+
+Three compiler source hashes changed again, so the existing owner could not dispatch against its older source proof. The first current check also showed the tiny interrupted-compiler fixture waiting on a 4 GiB production reservation until its five-second test timeout. Its subprocess now uses the real compiler transport with the host capacity governor disabled only for that fixture’s request. The separate capacity law still verifies production admission and cleanup. The interruption case passed with six assertions, and the fresh combined focused check passed eight tests. The seven source hashes and both test files remained stable throughout the check.
+
+The successor typecheck watcher PID 83117 is live. It waits for the warm Wasm and browser owners, paid-root owner and previous typecheck PID 76773 before rechecking source and admission. No full compiler run has started under the new proof.
+
+## Just-in-time source proof at 18:40 CET
+
+The current source diverged from four entries in the after-disk-admission proof and two entries in the after-graph-refresh proof. Live predecessor owners 76773 and 83117 still had no terminal and had not dispatched the full compiler. Both wait on the paid-root owner, and the second also waits on the first. The current nine focused TypeScript, capacity, and local planning checks passed with 76 assertions on unchanged checked inputs. A repeat without a host grant was terminated by the enforcing memory warden. An explicit 768 MiB capacity invocation was still in its outer Repo wrapper when the initial three-minute observation deadline terminated that request, before any focused verdict. The armed continuation uses a longer bounded capacity window and writes any captured output when it expires.
+
+The existing typecheck watcher now supports just-in-time verification after named predecessors. It refuses to dispatch if either predecessor started a normal command, skipped for another reason, or lacks the exact stale-before-dispatch terminal. It runs the focused laws with an actual capacity reservation, checks source and test bytes again, and rechecks the enforcing warden before running the existing normal typecheck. The old owners retain their original code and files. Two focused Python laws passed, and the four neutral predecessor cases matched independent SQLite and Ajv checks.
+
+Wrapper 38365 and watcher 38371 are armed as after-current-stale-proofs. The watcher recorded both named predecessors and also waits for the current Stdio and paid-root owner pairs. No full typecheck was dispatched by this continuation. It does not infer a stale terminal from source hashes alone.

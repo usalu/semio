@@ -1,0 +1,53 @@
+{
+  "bound": 262144,
+  "files": [
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🚚️apply/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🩹️patch/🧪️tests/🎟️demand/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🎛️set-field/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🫴️receiving/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧪️tests/harness.rs",
+    "🧰️framework/🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs"
+  ],
+  "diffFiles": [
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🪢️sequence/🦀️.rs"
+  ],
+  "package": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/📦️packages/🦀️rust/Cargo.toml",
+  "parent": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/Cargo.toml",
+  "dependencies": [
+    "semio-framework-mutation-diff",
+    "semio-framework-replication-mutation",
+    "semio-framework-replication-mutation-messages",
+    "semio-framework-replication-retained-field",
+    "semio-framework-value",
+    "semio-framework-value-native-owned",
+    "semio-framework-value-persistent",
+    "semio-framework-value-snapshot-projection"
+  ],
+  "syntaxFiles": [
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🪢️sequence/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🧪️tests/🦀️.rs",
+    "🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🦀️.rs",
+    "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/🦀️.rs",
+    "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/🦀️.rs",
+    "🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🪡️field/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🫴️receiving/🧪️tests/same-source-cases.rs"
+  ],
+  "fileBound": 32,
+  "standaloneFiles": [
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🫴️receiving/🧪️tests/same-source.rs",
+    "🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧪️tests/source-bank.rs",
+    "🧰️framework/🔨️modules/🌱️value/📽️projection/👁️post/🧪️testing/🦀️.rs",
+    "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/🫴️receiving/🧪️tests/same-source-cases.rs"
+  ]
+}

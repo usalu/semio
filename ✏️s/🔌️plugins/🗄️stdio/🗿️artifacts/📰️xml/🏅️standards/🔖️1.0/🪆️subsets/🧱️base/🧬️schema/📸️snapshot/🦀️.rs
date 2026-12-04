@@ -3,11 +3,14 @@
 #[path = "💡️markup-facts/🦀️.rs"]
 pub mod markup_facts;
 
+/// 🟰️ Paid structural equality for original XML nodes and attributes.
+pub use semio_framework_value_equality::retained_equality;
+
 //#region 🔖️XmlModel
 /// 🏷️ XML attribute pair.
-#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, Default, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::RetainedEquality)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", equality = "::semio_framework_value_equality")]
 pub struct XmlAttr {
     pub name: String,
     pub value: String,
@@ -18,10 +21,10 @@ pub struct XmlAttr {
 /// so decode->encode preserves the ORIGINAL form -- a `<![CDATA[...]]>` section (common inside
 /// real SVG `<style>`/`<script>` elements) re-emits as CDATA, not as entity-escaped text, and a
 /// `<!--comment-->` between siblings survives instead of being silently dropped.
-#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::RetainedEquality)]
 #[retire_owned(recursive)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(tag = "kind", rename_all = "camelCase")]
+#[value(tag = "kind", rename_all = "camelCase", equality = "::semio_framework_value_equality")]
 pub enum XmlNode {
     Element {
         name: String,

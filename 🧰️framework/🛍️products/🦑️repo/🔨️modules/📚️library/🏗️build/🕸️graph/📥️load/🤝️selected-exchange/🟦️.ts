@@ -22,7 +22,7 @@ export type SelectedSealedV1=Readonly<{graph:string;rows:readonly ObservationRow
 /** 🏷️ The head a machine publishes: see the schema definition `Head`. */
 export type SelectedHeadV1=Readonly<{version:1;revision:number;scope:string;platform:string;createdMs:number;membership:string;owners:Readonly<Record<string,string>>;documents:readonly Readonly<{name:string;hash:string;size:number}>[];closureGraph?:string}>;
 /** 🌳️ The module closure graph exchange of the machine a selection is read on: `offer` hands the fleet the machine's graph and answers its head digest, `adopt` takes the graph a head names into the machine's graph by digests (`../../📥️inference/🧭️script-inputs/🌳️closure-graph/🛰️fleet`). */
-export type SelectedClosureGraphV1=Readonly<{offer():Promise<string|undefined>;adopt(head:string):Promise<Readonly<{outcome:string;confirmed:number;refused:number}>>}>;
+export type SelectedClosureGraphV1=Readonly<{offer(signal?:AbortSignal):Promise<string|undefined>;adopt(head:string):Promise<Readonly<{outcome:string;confirmed:number;refused:number}>>}>;
 /** 📥️ The generation of a head as the reader's machine installs it: the graph text at its own root, the rows of every owner in its own spelling. */
 export type SelectedFetchedV1=Readonly<{head:SelectedHeadV1;graph:string;rowsByOwner:ReadonlyMap<string,readonly ObservationRowV1[]>;admission:readonly SelectedAdmissionEntryV1[]}>;
 
@@ -53,11 +53,12 @@ export function selectedOwnerDigestV1(rows:readonly ObservationRowV1[]):string{r
 export function selectedOwnerDigestsV1(groups:ReadonlyMap<string,readonly ObservationRowV1[]>):Record<string,string>{return Object.fromEntries([...groups].map(([owner,rows])=>[owner,selectedOwnerDigestV1(rows)]));}
 
 const encode=(value:unknown):Uint8Array=>Buffer.from(JSON.stringify(value));
-const swapped=async(client:GraphFleetClientV1,key:string,result:Uint8Array,slot:string)=>{
+const swapped=async(client:GraphFleetClientV1,key:string,result:Uint8Array,slot:string,signal?:AbortSignal)=>{
  let last:Awaited<ReturnType<GraphFleetClientV1["putResult"]>>={stored:false} as never;
  for(let attempt=0;attempt<policy.headSwapAttempts;attempt++){
-  const current=await client.getResult(key),expect=current==="miss"?"none":typeof current==="string"?undefined:sha(current);
-  last=await client.putResult(key,result,slot,expect);
+  const current=await client.getResult(key,signal),expect=current==="miss"?"none":typeof current==="string"?undefined:sha(current);
+  signal?.throwIfAborted();
+  last=await client.putResult(key,result,slot,expect,signal);
   if(last.stored||expect===undefined)return last;
  }
  return last;
@@ -82,9 +83,9 @@ export function buildSelectedGenerationV1(input:Readonly<{scope:string;platform:
 export function retentionManifestV1():Readonly<{bytes:Uint8Array;hash:string}>{return graphRetentionManifestV1();}
 
 /** 🛡️ Whether the head the fleet holds carries the retention manifest of this code (declared into the protected graph class); a held head that does not is offered again, its documents unchanged, so the server learns the class. */
-async function declaredAsKeptV1(client:GraphFleetClientV1,key:string):Promise<boolean>{
+async function declaredAsKeptV1(client:GraphFleetClientV1,key:string,signal?:AbortSignal):Promise<boolean>{
  try{
-  const answer=await client.getResult(key);if(typeof answer==="string")return false;
+  const answer=await client.getResult(key,signal);if(typeof answer==="string")return false;
   const files=(decodeProtobufV1(REAPI_V1.actionResult,answer).output_files??[]) as {path:string;digest:{hash:string}}[];
   return files.some(file=>file.path===policy.retentionManifest&&file.digest.hash===retentionManifestV1().hash);
  }catch{return false;}
@@ -111,15 +112,16 @@ export async function publishSelectedGenerationV1(input:Readonly<{client:GraphFl
  try{
   if(!client.settings.upload)return{stored:false,reason:"no-upload"};
   if(!client.usable())return{stored:false,reason:"breaker"};
-  const streamed=await streamSelectedDocumentsV1({signal:input.signal,host:input.host,sealed:input.sealed,ownerOf:input.ownerOf,current:async owners=>input.held!==undefined&&JSON.stringify(input.held.owners)===JSON.stringify(owners)&&input.held.membership===input.sealed.membership&&input.held.closureGraph===input.closureGraph&&await declaredAsKeptV1(client,selectedHeadKeyV1(input)),put:async blob=>{const hash=sha(blob.bytes);return await client.hasBlob(hash)===true||(await client.putBlob(hash,blob.bytes)).stored;}});
+  input.signal?.throwIfAborted();
+  const streamed=await streamSelectedDocumentsV1({signal:input.signal,host:input.host,sealed:input.sealed,ownerOf:input.ownerOf,current:async owners=>input.held!==undefined&&JSON.stringify(input.held.owners)===JSON.stringify(owners)&&input.held.membership===input.sealed.membership&&input.held.closureGraph===input.closureGraph&&await declaredAsKeptV1(client,selectedHeadKeyV1(input),input.signal),put:async blob=>{const hash=sha(blob.bytes);return await client.hasBlob(hash,input.signal)===true||(await client.putBlob(hash,blob.bytes,input.signal)).stored;}});
   if("refusal" in streamed)return{stored:false,reason:streamed.refusal==="blob"?"blob: "+streamed.text.slice(0,100):streamed.refusal};
   if(streamed.current)return{stored:false,head:input.held,reason:"current"};
   if(Object.keys(streamed.owners).length>policy.maximumOwners)return{stored:false,reason:"limit-owners"};
   const built={head:{version:1,revision:policy.revision,scope:input.scope,platform:input.platform,createdMs:(input.now??Date.now)(),membership:input.sealed.membership,owners:streamed.owners,documents:streamed.blobs,...input.closureGraph===undefined?{}:{closureGraph:input.closureGraph}} as SelectedHeadV1};
   const kept=retentionManifestV1();
-  if(await client.hasBlob(kept.hash)!==true){const put=await client.putBlob(kept.hash,kept.bytes);if(!put.stored)return{stored:false,reason:"blob: "+put.refusal.text.slice(0,100)};}
+  if(await client.hasBlob(kept.hash,input.signal)!==true){const put=await client.putBlob(kept.hash,kept.bytes,input.signal);if(!put.stored)return{stored:false,reason:"blob: "+put.refusal.text.slice(0,100)};}
   const result=encodeProtobufV1(REAPI_V1.actionResult,{output_files:[...built.head.documents.map(row=>({path:row.name,digest:{hash:row.hash,size_bytes:row.size}})),{path:policy.retentionManifest,digest:{hash:kept.hash,size_bytes:kept.bytes.length}}],stdout_raw:Buffer.from(JSON.stringify(built.head))});
-  const stored=await swapped(client,selectedHeadKeyV1(input),result,selectedHeadSlotV1(input));
+  const stored=await swapped(client,selectedHeadKeyV1(input),result,selectedHeadSlotV1(input),input.signal);
   return stored.stored?{stored:true,head:built.head}:{stored:false,reason:"head: "+stored.refusal.text.slice(0,100)};
  }catch(error){if(input.signal?.aborted)return{stored:false,reason:"bound: "+String((input.signal.reason as Error|undefined)?.message??"aborted").slice(0,160)};return{stored:false,reason:"network:"+String((error as Error)?.message??error).slice(0,120)};}
 }
@@ -206,8 +208,11 @@ export async function selectedGenerationV1(input:Readonly<{
  const finish=(outcome:SelectedOutcomeV1["outcome"],held:number,differing:readonly string[],published:boolean):SelectedOutcomeV1=>({outcome,held,differing,waitedMilliseconds:now()-started,published});
  const publish=async(sealed:SelectedSealedV1|undefined,held:SelectedHeadV1|undefined)=>{
   if(sealed===undefined)return false;
-  const closureGraph=await input.graph?.offer().catch(()=>undefined);
-  const stored=await step("exchange-publish",()=>publishSelectedGenerationV1({client,scope:input.scope,platform:input.platform,host:input.host,sealed,ownerOf:input.ownerOf,now,held,...input.publishSignal===undefined?{}:{signal:input.publishSignal},...closureGraph===undefined?{}:{closureGraph}}));
+  const stored=await step("exchange-publish",async()=>{
+   const signal=input.publishSignal??input.signal;
+   const closureGraph=client.settings.upload&&client.usable()&&!signal?.aborted?await input.graph?.offer(signal).catch(()=>undefined):undefined;
+   return publishSelectedGenerationV1({client,scope:input.scope,platform:input.platform,host:input.host,sealed,ownerOf:input.ownerOf,now,held,signal,closureGraph});
+  });
   if(stored.stored)say("published",{owners:Object.keys(stored.head!.owners).length});
   else if(stored.reason!==undefined&&stored.reason!=="current")say("not-published",{reason:stored.reason});
   return stored.stored;

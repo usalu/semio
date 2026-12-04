@@ -13,12 +13,12 @@ export function cargoSelectedPackagesV1(cargo:readonly string[]):readonly string
 
 /** 🧭️ The Cargo request with the manifest of the one workspace that owns every selected package, found in the Rust ownership graph (any workspace of the checkout, no graph plan); a request with `--manifest-path`, without a selector, or whose selectors the graph does not know (dependencies from a registry) stays as it is, and packages of different workspaces are refused.
  * @see ../../../🏗️build/🦀️rust-change/🧭️ownership/🟦️.ts */
-export function cargoOwnedRequestV1(root:string,cargo:readonly string[],crates:ReadonlyMap<string,RustCrateRowV1>=rustReadCratesV1(root)):readonly string[]{
+export function cargoOwnedRequestV1(root:string,cargo:readonly string[],crates?:ReadonlyMap<string,RustCrateRowV1>,discover:typeof rustReadCratesV1=rustReadCratesV1):readonly string[]{
  const head=cargo.indexOf("--")<0?cargo:cargo.slice(0,cargo.indexOf("--"));
  if(head.some(word=>word==="--manifest-path"||word.startsWith("--manifest-path=")))return cargo;
  const names=new Set(cargoSelectedPackagesV1(cargo));if(names.size===0)return cargo;
  const workspaces=new Map<string,Set<string>>();
- for(const row of crates.values())if(names.has(row.name))workspaces.set(row.name,new Set([...workspaces.get(row.name)??[],row.workspace]));
+ for(const row of (crates??discover(root)).values())if(names.has(row.name))workspaces.set(row.name,new Set([...workspaces.get(row.name)??[],row.workspace]));
  const owners=new Set([...workspaces.values()].flatMap(set=>[...set]));
  if(owners.size===0)return cargo;
  const ambiguous=[...workspaces].find(([,set])=>set.size>1);

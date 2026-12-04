@@ -1,0 +1,32 @@
+[
+  {
+    "name": "verified-viewer",
+    "viewerExit": 0,
+    "viewerSignature": true,
+    "controllerExit": 0,
+    "attempts": [
+      "viewer",
+      "mesh"
+    ]
+  },
+  {
+    "name": "viewer-test-failed",
+    "viewerExit": 101,
+    "viewerSignature": true,
+    "controllerExit": 101,
+    "attempts": [
+      "viewer",
+      "mesh"
+    ]
+  },
+  {
+    "name": "viewer-signature-missing",
+    "viewerExit": 0,
+    "viewerSignature": false,
+    "controllerExit": 1,
+    "attempts": [
+      "viewer",
+      "mesh"
+    ]
+  }
+]

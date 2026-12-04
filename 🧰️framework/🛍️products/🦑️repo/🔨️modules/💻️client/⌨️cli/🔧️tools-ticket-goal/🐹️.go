@@ -402,7 +402,7 @@ func ToolTechnologyList() ToolResult {
 
 // 🔖️ToolBundleList MUST complete the operation successfully.
 func ToolBundleList() ToolResult {
-	bundles := LoadBundles()
+	bundles := bundlesOf(loadTechnologiesInternal())
 	sort.Slice(bundles, func(i, j int) bool { return bundles[i].Name < bundles[j].Name })
 	var events []Event
 	for _, b := range bundles {

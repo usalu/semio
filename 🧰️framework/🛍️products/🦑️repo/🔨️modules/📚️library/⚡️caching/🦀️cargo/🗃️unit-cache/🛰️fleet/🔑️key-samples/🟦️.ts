@@ -4,6 +4,12 @@ import {dirname,join} from "node:path";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {readLookupsV1,type UnitLookupV1} from "../../💾️store/🟦️.ts";
 import {type FleetClientV1} from "../📡️client/🟦️.ts";
+import {mapBoundedV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
+import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const readPolicy=schema.definitions.KeySampleReadPolicy.const;
+const sampleShape=compileJsonSchemaSubset(schema.definitions.KeySamples,schema);
 
 /** 🔑️ One recent miss of a unit as digests only: the crate, its slot (the identity without content inputs) and one digest per key component (`toolchain`, `source`, `platform`, `roots`, `extern:<name>`, `env:<NAME>`, `args.<class>`), never a path, an argument text or a value. */
 export type KeySampleV1=Readonly<{crate:string;slot:string;atMs:number;components:Readonly<Record<string,string>>;values?:Readonly<Record<string,string>>}>;
@@ -44,9 +50,7 @@ export function collectKeySamplesV1(rows:readonly UnitLookupV1[],now:number,limi
 
 /** 🔑️ Whether a value is a `KeySamples` document of the closed shape. */
 export function isKeySamplesV1(value:unknown):value is KeySamplesV1{
- const row=value as {version?:unknown;atMs?:unknown;samples?:unknown};
- if(row===null||typeof row!=="object"||row.version!==1||!Number.isSafeInteger(row.atMs)||!Array.isArray(row.samples)||row.samples.length>LIMIT)return false;
- return row.samples.every(sample=>{const s=sample as KeySampleV1;return s!==null&&typeof s==="object"&&typeof s.crate==="string"&&s.crate.length<=200&&typeof s.slot==="string"&&/^[0-9a-f]{64}$/u.test(s.slot)&&Number.isSafeInteger(s.atMs)&&s.components!==null&&typeof s.components==="object"&&Object.keys(s.components).length<=400&&Object.values(s.components).every(digest=>typeof digest==="string"&&/^[0-9a-f]{4,64}$/u.test(digest))&&(s.values===undefined||(s.values!==null&&typeof s.values==="object"&&Object.keys(s.values).length<=12&&Object.values(s.values).every(text=>typeof text==="string"&&text.length<=300&&!/[\\/]/u.test(text))));});
+ return sampleShape.validate(value).length===0;
 }
 
 type StoredRefV1=KeySamplesRefV1&Readonly<{stable:string}>;
@@ -76,30 +80,60 @@ export async function publishKeySamplesV1(client:FleetClientV1,input:Readonly<{r
 
 /** 📥️ Reads the samples the origins published (`refs` by origin, the blob fetched by `get`, bounded to one mebibyte, its sha256 and its closed shape checked; an origin whose blob is missing, altered or malformed is left out) and compares them; `undefined` when no origin has a readable sample. */
 export async function readKeyComparisonV1(refs:Readonly<Record<string,KeySamplesRefV1>>,get:(blob:string)=>Promise<Uint8Array|undefined>):Promise<KeyComparisonV1|undefined>{
- const found:Record<string,KeySamplesV1>={};
- await Promise.all(Object.entries(refs).map(async([origin,ref])=>{
+ const unique=[...new Set(Object.values(refs).map(ref=>ref.blob))];
+ const loaded=await mapBoundedV1(unique,readPolicy.parallelBlobs,async blob=>{
   try{
-   const bytes=await get(ref.blob);
-   if(bytes===undefined||bytes.length>1<<20||createHash("sha256").update(bytes).digest("hex")!==ref.blob)return;
-   const document:unknown=JSON.parse(new TextDecoder().decode(bytes));
-   if(isKeySamplesV1(document))found[origin]=document;
-  }catch{}
+   const bytes=await get(blob);
+   if(bytes===undefined||bytes.length>readPolicy.maximumBytes||createHash("sha256").update(bytes).digest("hex")!==blob)return undefined;
+   const document:unknown=JSON.parse(new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes));
+   return isKeySamplesV1(document)?[blob,document] as const:undefined;
+  }catch{return undefined;}
+ });
+ const byDigest=new Map(loaded.flatMap(row=>row===undefined?[]:[row]));
+ const found=Object.fromEntries(Object.entries(refs).flatMap(([origin,ref])=>{
+  const sample=byDigest.get(ref.blob);
+  return sample===undefined?[]:[[origin,sample]];
  }));
- return Object.keys(found).length===0?undefined:compareKeySamplesV1(found);
+ return byDigest.size===0?undefined:compareKeySamplesV1(found);
+}
+
+/** 📦️ Reads a bounded cache object without allocating its untrusted full response. */
+export async function readKeySampleBodyV1(response:Response,signal:AbortSignal):Promise<Uint8Array|undefined>{
+ const size=response.headers.get("content-length"),body=response.body;
+ if(body===null)return undefined;
+ if(!response.ok||signal.aborted||size!==null&&Number(size)>readPolicy.maximumBytes){await body.cancel();return undefined;}
+ const reader=body.getReader(),chunks:Uint8Array[]=[],abort=()=>{void reader.cancel().catch(()=>{});};
+ signal.addEventListener("abort",abort,{once:true});
+ let total=0;
+ try{
+  for(;;){
+   signal.throwIfAborted();
+   const {done,value}=await reader.read();
+   signal.throwIfAborted();
+   if(done)break;
+   total+=value.length;
+   if(total>readPolicy.maximumBytes)return undefined;
+   chunks.push(value);
+  }
+  const bytes=new Uint8Array(total);
+  let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  return bytes;
+ }finally{signal.removeEventListener("abort",abort);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 
 /** 🔬️ Compares the samples of several origins: every unit (crate and slot) that at least two origins sampled and whose key components are not equal in all of them is a difference; a component differs when its digests are not the same everywhere or some origin lacks it. `diffs` is sorted by the number of origins, then crate; `byComponent` counts the units each component differs in. */
 export function compareKeySamplesV1(samples:Readonly<Record<string,KeySamplesV1>>):KeyComparisonV1{
  const groups=new Map<string,{crate:string;slot:string;rows:Map<string,KeySampleV1>}>();
  for(const [origin,document] of Object.entries(samples))for(const sample of document.samples){const name=sample.crate+"\u0000"+sample.slot;let group=groups.get(name);if(group===undefined){group={crate:sample.crate,slot:sample.slot,rows:new Map()};groups.set(name,group);}group.rows.set(origin,sample);}
- const diffs:KeyDiffV1[]=[],byComponent:Record<string,number>={};let units=0;
+ const diffs:KeyDiffV1[]=[],byComponent:Record<string,number>=Object.create(null);let units=0;
  for(const group of groups.values()){
   if(group.rows.size<2)continue;units++;
-  const rows=[...group.rows.values()],names=new Set(rows.flatMap(row=>Object.keys(row.components))),differs=[...names].filter(name=>new Set(rows.map(row=>row.components[name]??"")).size>1).sort();
+  const rows=[...group.rows.values()],names=new Set(rows.flatMap(row=>Object.keys(row.components))),differs=[...names].filter(name=>new Set(rows.map(row=>Object.hasOwn(row.components,name)?row.components[name]:"")).size>1).sort();
   if(differs.length===0)continue;
   for(const name of differs.map(name=>name.replace(/^(extern|env):.*$/u,"$1:*")))byComponent[name]=(byComponent[name]??0)+1;
-  const shown:Record<string,Record<string,string>>={};
-  for(const name of differs)for(const [origin,sample] of group.rows){const text=sample.values?.[name];if(text!==undefined)(shown[name]??={})[origin]=text;}
+  const shown:Record<string,Record<string,string>>=Object.create(null);
+  for(const name of differs)for(const [origin,sample] of group.rows){const values=sample.values;if(values!==undefined&&Object.hasOwn(values,name))(shown[name]??=Object.create(null))[origin]=values[name]!;}
   diffs.push(Object.freeze({crate:group.crate,slot:group.slot,origins:[...group.rows.keys()].sort(),differs,sameSource:!differs.includes("source"),...Object.keys(shown).length===0?{}:{values:shown}}));
  }
  diffs.sort((left,right)=>right.origins.length-left.origins.length||(left.crate<right.crate?-1:left.crate>right.crate?1:0));

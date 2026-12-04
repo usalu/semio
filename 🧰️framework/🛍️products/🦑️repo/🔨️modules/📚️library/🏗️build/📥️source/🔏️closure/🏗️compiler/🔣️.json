@@ -2,6 +2,7 @@
   "cases": [
     {
       "id": "dormant-source-literal",
+      "runtimeData": [],
       "files": {
         "entry.ts": "import{value}from\"./helper.ts\";import policy from\"./schema.json\";export const result=value+policy.delta;const dormant=\"./dormant.ts\";export{dormant};",
         "helper.ts": "export const value=40;",
@@ -16,6 +17,7 @@
     },
     {
       "id": "literal-program-data",
+      "runtimeData": ["fixture.json"],
       "files": {
         "entry.ts": "import{value}from\"./helper.ts\";export const result=value;export const arguments_=[\"./test.ts\",\"./fixture.json\"];",
         "helper.ts": "export const value=42;",

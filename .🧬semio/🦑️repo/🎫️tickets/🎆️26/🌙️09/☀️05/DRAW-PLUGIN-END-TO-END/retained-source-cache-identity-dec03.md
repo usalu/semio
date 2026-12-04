@@ -1,0 +1,11 @@
+# Cargo Cache Identity Across Retained Draw Sources
+
+The native deferred redo run admitted 634 units and 3,894 source files. At one sample it had 113 compilation announcements and 28 cache-miss explanations. All 28 named argument source and remap differences. Some also named dependency artifacts or selected environment fields. The earlier editor run used a sealed source directory ending in `repo`; the deferred redo run uses `repo-2`. A diagnostic comparison with an unspecified nearest entry does not identify which build supplied that entry or which argument value differed.
+
+The unit-cache owner lives under `⚡️caching/🦀️cargo/🗃️unit-cache` in the repository library. Its `🧭️remap/🟦️.ts` canonicalizes known remap roots. Its `🛰️fleet/🪪️identity/🟦️.ts` makes recognized checkout and tool roots portable, with explicit real-root identity for path-sensitive units. If source inspection cannot exclude embedding a path, `🧭️remap/🔍️embedding/🟦️.ts` preserves scope. `📜️script.ts` adds a validated snapshot frame marker, and `🔏️key/🟦️.ts` keys normalized rustc flags, source, extern artifact digests and selected environment. The observed misses therefore do not establish that the source slot itself defeats reuse.
+
+A future targeted proof can compile one byte-identical portable unit through two owned sealed slots and compare remap tokens, source identity, frame and exact output digests. Preserve root-specific keys for units that embed their source path. No production cache policy changed in this audit.
+
+## Existing relocated-root fixture coverage
+
+The unit-cache churn fixture checks portable keys across real and relocated roots, target directories and Cargo homes. The portable fixture replays a recorded compiler invocation, checks fleet key equality across relocated environments, and compares with a Python hashlib oracle. These tests cover key normalization. A pair of actual compiler invocations from named retained slots still needs matching normalized remap/source identities, source and extern digests, compiler, profile, features, environment hashes and snapshot frame values before attributing cache misses to slot relocation. The portable test file also contains real compile cases, so profiling should use the named identity cases or a separately admitted compiler experiment.

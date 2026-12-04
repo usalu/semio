@@ -1,5 +1,5 @@
 /** 👷 One slice load in its own process (`🧵️process`): the body of the host service's `loadSlice` (the graph of one request's selection under the service's own birth) so that its synchronous phases never block the service's event loop. */
-import{errorMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
+import{endWithPoolV1,errorMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
 import{exitIfStaleImplementationV1,isHalfEditedModuleLoadV1}from"../../../../🧷️format-stamps/🟨️.mjs";
 import{heapStats}from"bun:jsc";
 import{graphQueueYieldPolicyV1}from"../../../../🕸️graph/🕰️generations/🛌️yield/🟨️.mjs";
@@ -9,6 +9,9 @@ import{heapSnapshotControlV1,heapSnapshotDecisionV1,writeHeapSummaryV1}from"../.
 /** 🛌 A slice worker is no front door: the yield ticket of the command that started the service (inherited through the service environment) is not read by anyone, so a worker that offered it left the graph queue with the restart code every 15 s and the pool restarted it for ever as if the code kept changing. Without the ticket it waits for the peer build in place and keeps reporting.
  * @see ../../../../🕸️graph/🕰️generations/🛌️yield/🟨️.mjs `graphQueueYieldsV1` */
 delete process.env[graphQueueYieldPolicyV1().environment.ticket];
+/** 🪢 A load whose pool is gone has nobody to answer: the worker ends with everything it started the moment its channel closes, before it imports the build.
+ * @see ./🧵️process/🟨️.mjs `endWithPoolV1` */
+endWithPoolV1();
 /** 🫀 The heap statistics walk every object of the heap, which cost an eighth of the time of a load (21 s of 173 s) when taken every heartbeat at gigabytes of heap: the next sample waits for `SAMPLE_SHARE` times the time the last one took, never less than a heartbeat. The opt-in heap summary (declared environment or control file) is checked by its own cheap timer on `process.memoryUsage()`, not by this walk, whose pace stretches with the heap and would miss a fast growth.
  * @see ../../../../🧠️memory/📸️heap-snapshot/🟨️.mjs */
 const MiB=1048576,SAMPLE_SHARE=200,pace=workerData.heartbeatMilliseconds??2000,sample=():number=>{const started=performance.now(),heap=heapStats();parentPort!.postMessage({type:"memory",heapMb:Math.round(heap.heapSize/MiB*10)/10,extraMb:Math.round(heap.extraMemorySize/MiB*10)/10,objectCount:heap.objectCount,objectTypes:Object.entries(heap.objectTypeCounts).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count}))});return performance.now()-started;},schedule=(cost:number):void=>{setTimeout(()=>schedule(sample()),Math.max(pace,cost*SAMPLE_SHARE)).unref();};
@@ -37,6 +40,8 @@ const{publishBuildBootstrapSourcesV1}=await import("../../../../🚀️bootstrap
 const{buildBackendCompactGraphV1,buildBackendDefaultIdV1}=await import("../../../../🔌️backends/🟦️.ts"),{loadBuildBackendV1}=await import("../../../../🔌️backends/🚚️loading/🟦️.ts");
 const{sealedGenerationPinV1}=await import("../../../../🕸️graph/🟦️.ts"),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
 const{inferenceCacheSizesV1,observationCollectionsV1}=await import("../../../../👁️observation/🟨️.mjs");
+const{snapshotTextV1}=await import("../../../../📸️snapshot/📖️texts/🟦️.ts");
+const{snapshotBindDependenciesV1}=await import("../../../../📸️snapshot/📌️read/🟦️.ts");
 const{boundedCacheStatsV1}=await import("../../../../🧊️bounded/🟨️.mjs"),{graphStringInternerV1}=await import("../../../../🧠️memory/🟨️.mjs");
 report.registerSliceCollectionsV1("observation",()=>observationCollectionsV1());
 report.registerSliceCollectionsV1("bounded",()=>boundedCacheStatsV1().map((row:{name:string;entries:number;bytes:number})=>({name:"bounded:"+row.name,entries:row.entries,bytes:row.bytes})));
@@ -49,6 +54,8 @@ report.registerSliceReportSourceV1("closureCounts",()=>closureEntryCountsV1());
 const{recipeFarmStatsV1}=await import("../../../../🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs");
 report.registerSliceReportSourceV1("walkFarm",()=>recipeFarmStatsV1());
 const{readProcessFootprintBytesV1,readTreeFootprintBytesV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
+if(workerData.snapshot!==undefined)process.stderr.write("[graph-snapshot] "+JSON.stringify({version:1,digest:workerData.snapshot,sourceRoot:workerData.sourceRoot,workspaceRoot:workerData.root,text:Object.fromEntries((["en","de"] as const).map(language=>[language,snapshotTextV1(language,"read.bound",{digest:workerData.snapshot.slice(0,19)})]))})+"\n");
+if(workerData.sourceRoot!==undefined)await snapshotBindDependenciesV1(workerData.root,workerData.sourceRoot);
 const reporter=report.startSliceReportV1({root:workerData.root,footprint:{self:()=>readProcessFootprintBytesV1(process.pid),tree:()=>readTreeFootprintBytesV1(process.pid)},heap:()=>{try{return heapStats();}catch{return undefined;}}});
 onGenerationProgressV1((event:{phase:string;done:number;total:number;running?:unknown;decision?:unknown})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});});
 const{onGraphPassNoticeV1}=await import("../../../../🕸️graph/📥️load/♻️pass-reuse/🟦️.ts");
@@ -63,7 +70,7 @@ const{settleGraphMemoryV1}=await import("../../../../🧠️memory/🧽️settle
 const{useSliceCeilingGateV1}=await import("../../../../🧠️memory/🦶️footprint/🟨️.mjs");
 useSliceCeilingGateV1();
 const{storeGateV1}=await import("../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts");
-void storeGateV1.settle(process.env.SEMIO_FLEET_STORE_ROOT);
+const{bindSliceWorkerModeV1,requireSliceWorkerDispatchV1,sliceWorkerReplyV1}=await import("./🛡️dispatch/🟦️.ts");
 process.on("message",(message:{type?:string})=>{
  if(message?.type==="settle")void settleGraphMemoryV1({force:true,report:()=>undefined}).finally(()=>parentPort!.postMessage({type:"settled"}));
  if(message?.type==="slice-report"){const text=reporter.read();if(text!==undefined&&Buffer.byteLength(text)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)parentPort!.postMessage({type:"slice-report",report:text});}
@@ -72,19 +79,29 @@ process.channel?.unref?.();
 leaveBoot();
 try{
   await withImplementationPinV1(()=>routing.receiveScriptProcessInvocation(process.env,async(original:any)=>{
-    const control=routing.createIssuedResourceControlV1(original,"graph:slice-worker",0),tool=workerData.tool??buildBackendDefaultIdV1();
+    routing.checkScriptInvocation(original);
+    const tool=workerData.tool??buildBackendDefaultIdV1(),code=hostImplementationV1(workerData.root,process.env),mode=bindSliceWorkerModeV1(workerData.readMode,{backend:tool,implementation:code});
+    requireSliceWorkerDispatchV1(mode);
+    void storeGateV1.settle(process.env.SEMIO_FLEET_STORE_ROOT);
+    const control=routing.createIssuedResourceControlV1(original,"graph:slice-worker",0);
     const plan=async():Promise<{graph:any;stats?:any}>=>({graph:await report.sliceReadWaitStepV1("slice-prepare",async(leave:()=>void)=>{
      const backend=await loadBuildBackendV1(tool);
      publishBuildBootstrapSourcesV1(workerData.root);
      return withRepositoryCompilerRuntimeEntriesV1(workerData.root,original,control,async()=>{
       const externalInputs=await backend.graphExternalInputs?.()??[];
-      return withResidentSliceNativeRecheckV1(original,control,()=>{leave();return loadBuildInvocationGraphV1(workerData.root,workerData.arguments,original,original,control,false,undefined,workerData.graphPolicy,buildBackendCompactGraphV1(tool),externalInputs,workerData.selection);});
+      return withResidentSliceNativeRecheckV1(original,control,async()=>{
+       leave();
+       const graph=await loadBuildInvocationGraphV1(workerData.root,workerData.arguments,original,original,control,false,undefined,workerData.graphPolicy,buildBackendCompactGraphV1(tool),externalInputs,workerData.selection,workerData.sourceRoot);
+       const {flushClosureGraphsV1}=await import("../../../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs");
+       await flushClosureGraphsV1(control.signal);
+       return graph;
+      });
      });
     })});
-    const code=hostImplementationV1(workerData.root,process.env),fleet=workerFleetSliceV1({root:workerData.root,environment:process.env,code,plan,trees:({signal}={})=>withRepositoryCacheStoreV1(workerData.root,"graph",original,control,async store=>fleetTreesOfStoreV1({fs:generationFilesV1(store),root:join(store.root,"generations"),identity:async()=>code,platform:`${process.platform}-${process.arch}`.toLowerCase(),code,signal}))}),request={arguments:workerData.arguments,tool,graphPolicy:workerData.graphPolicy},slice:{graph:any;stats?:any}=fleet===undefined?await plan():await fleet(undefined,request);
+    const fleet=workerFleetSliceV1({root:workerData.root,environment:process.env,code,plan,trees:({signal}={})=>withRepositoryCacheStoreV1(workerData.root,"graph",original,control,async store=>fleetTreesOfStoreV1({fs:generationFilesV1(store),root:join(store.root,"generations"),identity:async()=>code,platform:`${process.platform}-${process.arch}`.toLowerCase(),code,signal}))}),request={arguments:workerData.arguments,tool,graphPolicy:workerData.graphPolicy},slice:{graph:any;stats?:any}=fleet===undefined?await plan():await fleet(undefined,request);
     await fleet?.idle();
     const graph=slice.graph,served=slice.stats?.served==="fleet",stats=slice.stats??graph?.stats;
-    reporter.stop();parentPort!.postMessage({type:"done",graph,...served?{}:{generationPin:sealedGenerationPinV1(tool)},...stats===undefined?{}:{stats}});
+    reporter.stop();parentPort!.postMessage(sliceWorkerReplyV1(mode,{graph,...stats===undefined?{}:{stats}},served?undefined:()=>sealedGenerationPinV1(tool)));
   }));
 }catch(error:any){reporter.stop();const recycle=sliceRecycleOfV1(error);if(recycle!==undefined)parentPort!.postMessage({type:"recycle",state:recycle});else{if(isHalfEditedModuleLoadV1(error)||error?.replicaUnsettled===true)exitIfStaleImplementationV1(error);parentPort!.postMessage({type:"error",...errorMessageV1(error)});}}
 }catch(error){

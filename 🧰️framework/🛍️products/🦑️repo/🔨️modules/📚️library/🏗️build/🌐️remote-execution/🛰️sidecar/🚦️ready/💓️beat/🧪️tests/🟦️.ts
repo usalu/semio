@@ -5,6 +5,8 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyHangNoticeV1,readyHangVerdictV1,readyRestartDecisionV1,startReadyBeatV1} from "../🟦️.ts";
 import {readySilenceChildWatchV1,readySilencePolicyV1} from "../../💔️silence/🟦️.ts";
+import unavailableStatusCases from "./📋️unavailable-status.json" with {type:"json"};
+import {createReadyWatchStatusV1} from "../📖️watch-status/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 /** 💓️ Contract: a silent `ready.json` ends the supervisor only when its heartbeat thread or its event loop stood still for `hangMilliseconds`; a supervisor that is busy (record silent, thread and loop alive) is left alone; a child is asked to hand its work back (SIGTERM) before it is killed. */
@@ -108,4 +110,57 @@ test("the notices say the numbers in both languages",()=>{
  expect(text).toContain("95 s");expect(text).toContain("301 s");expect(text).toContain(" / ");expect(text).toContain("SIGTERM");
  expect(readyHangNoticeV1({verdict:"busy",part:null,standMs:0,loopAgeMs:2000},{missedBeats:3,ageMs:95_000})).toContain("2 s");
  expect(readFileSync(join(import.meta.dir,"..","..","🧬️schema","🔣️.json"),"utf8")).toContain("ready-beat.json");
+});
+
+test("an unavailable shared status leaves the watchdog with only exact local child evidence",()=>{
+ for(const row of unavailableStatusCases){
+  const local=row.heartbeat===null?undefined:beat({pid:row.pid,atMs:now-row.heartbeat,loopAgeMs:row.loop});
+  const watch=readySilenceChildWatchV1(),input={watch,status:undefined,beat:local,pid:42,nowMs:now,childStartedMs:now-row.age};
+  const result=readyRestartDecisionV1(input);
+  expect(result.action,JSON.stringify(row)).toBe(row.action);
+  if(row.action==="restart"){
+   expect(result.notice).toContain("SIGTERM");
+   expect(readyRestartDecisionV1(input).action).toBe("wait");
+  }
+ }
+});
+
+test("an unresolved shared-store read expires without blocking the watchdog or opening another handle",async()=>{
+ let time=now,calls=0;
+ const read=createReadyWatchStatusV1("ready.json",{now:()=>time,read:async()=>{
+  calls++;
+  if(calls===1)return{state:"running",stage:"dependencies"};
+  return new Promise(()=>undefined);
+ }});
+ expect(read(true)).toBeUndefined();
+ await Bun.sleep(0);
+ expect(read(true)).toEqual({state:"running",stage:"dependencies"});
+ await Bun.sleep(0);
+ expect(calls).toBe(2);
+ expect(read(false)).toBeUndefined();
+ time+=P.storeWriteDeadlineMilliseconds;
+ for(let look=0;look<5;look++){expect(read(true)).toBeUndefined();await Bun.sleep(0);}
+ expect(calls).toBe(2);
+});
+
+test("shared status reading accepts physical bounded JSON and gives up cleanly on malformed or oversized files",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"ready-watch-status-")),path=join(root,"ready.json");
+ try{
+  const until=async(read:()=>unknown,wanted:unknown)=>{
+   for(let look=0;look<200;look++){
+    if(JSON.stringify(read())===JSON.stringify(wanted))return true;
+    await Bun.sleep(5);
+   }
+   return false;
+  };
+  writeFileSync(path,'{"state":"running","stage":"tools"}');
+  const read=createReadyWatchStatusV1(path);
+  expect(await until(()=>read(true),{state:"running",stage:"tools"})).toBe(true);
+  for(const body of ["{not JSON",JSON.stringify({state:"ready",stage:"x".repeat(300_000)})]){
+   writeFileSync(path,body);
+   expect(await until(()=>read(true),undefined)).toBe(true);
+   writeFileSync(path,'{"state":"running","stage":"tools"}');
+   expect(await until(()=>read(true),{state:"running",stage:"tools"})).toBe(true);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

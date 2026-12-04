@@ -1,0 +1,12 @@
+{
+  "source": "original\n",
+  "sourceSha256": "25718360e05d3c2d0963d1381e9dd4dae5fca789244ee4b9f861adcc0cc96218",
+  "cases": [
+    {"name": "escaped space and normalized parent", "dependency": "folder/../folder/file\\ name.rs", "ok": true},
+    {"name": "source mutation", "dependency": "folder/file\\ name.rs", "mutation": "changed\n", "ok": false},
+    {"name": "missing manifest membership", "dependency": "folder/extra.rs", "ok": false},
+    {"name": "live symlink alias", "dependency": "alias.rs", "alias": true, "ok": false},
+    {"name": "symlink followed by parent", "dependency": "dirlink/../file\\ name.rs", "ok": false},
+    {"name": "unknown external dependency", "dependency": "../other.rs", "ok": false}
+  ]
+}

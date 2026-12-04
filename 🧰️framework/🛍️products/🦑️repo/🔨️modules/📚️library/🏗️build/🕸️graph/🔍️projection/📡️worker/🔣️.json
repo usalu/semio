@@ -1,0 +1,452 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Admitted native graph projection request",
+  "type": "object",
+  "definitions": {
+    "Names": {"type": "array", "items": {"type": "string"}},
+    "RunManySelection": {
+      "type":"object","additionalProperties":false,"required":["operation","projects","exclude","targets"],
+      "properties":{
+        "operation":{"const":"run-many"},"projects":{"$ref":"#/definitions/Names"},
+        "exclude":{"$ref":"#/definitions/Names"},"targets":{"$ref":"#/definitions/Names"},
+        "mode":{"type":"string"}
+      }
+    },
+    "TaskSelectionResult": {
+      "type":"object","additionalProperties":false,"required":["version","tasks"],
+      "properties":{"version":{"const":1},"tasks":{"$ref":"#/definitions/Names"}}
+    },
+    "ProjectEdges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target"],
+        "properties": {"source": {"type": "string"}, "target": {"type": "string"}}
+      }
+    },
+    "DryRunGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "projects", "dependencies"],
+      "properties": {
+        "version": {"const": 1},
+        "projects": {"type": "object"},
+        "dependencies": {"$ref": "#/definitions/ProjectEdges"},
+        "namedInputs": {"type": "object"}
+      }
+    },
+    "DryRunRefusalResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "refusal"],
+      "properties": {
+        "version": {"const": 1},
+        "refusal": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "task"],
+              "properties": {
+                "kind": {"enum": ["task.arguments-policy", "task.arguments-refused"]},
+                "task": {"type": "string", "minLength": 1}
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "tasks"],
+              "properties": {
+                "kind": {"const": "dependency-cycle"},
+                "tasks": {"type": "array", "minItems": 3, "items": {"type": "string", "minLength": 1}}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "TaskInputsResult": {
+      "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["version","document"],"properties":{"version":{"const":1},"document":{"type":"string","minLength":2}}},
+        {"type":"object","additionalProperties":false,"required":["version","reason"],"properties":{"version":{"const":1},"reason":{"type":"string","minLength":1}}}
+      ]
+    },
+    "AffectedGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "projects", "dependencies"],
+      "properties": {
+        "version": {"const": 1},
+        "dependencies": {"$ref": "#/definitions/ProjectEdges"},
+        "namedInputs": {"type": "object"},
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "root", "targets"],
+            "properties": {
+              "name": {"type": "string"},
+              "root": {"type": "string"},
+              "namedInputs": {"type": "object"},
+              "targets": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {"inputs": {"type": "array"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "AffectedProjectsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "projects"],
+      "properties": {
+        "version": {"const": 1},
+        "projects": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "TaskPlanGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "projects", "dependencies"],
+      "properties": {
+        "version": {"const": 1},
+        "projects": {"type": "object"},
+        "dependencies": {"$ref": "#/definitions/ProjectEdges"}
+      }
+    },
+    "TaskPlanRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tasks", "args", "excludeDependencies", "projectOrder", "targetOrder"],
+      "properties": {
+        "tasks": {"$ref": "#/definitions/Names"},
+        "args": {"$ref": "#/definitions/Names"},
+        "excludeDependencies": {"type": "boolean"},
+        "projectOrder": {"$ref": "#/definitions/Names"},
+        "targetOrder": {"$ref": "#/definitions/Names"},
+        "configuration": {"type": "string"},
+        "authority": {"enum": ["prototype", "release"]}
+      }
+    },
+    "TaskPlanResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "plan"],
+      "properties": {
+        "version": {"const": 1},
+        "plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selected", "tasks"],
+          "properties": {
+            "selected": {"$ref": "#/definitions/Names"},
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "project", "target", "dependencies", "arguments"],
+                "properties": {
+                  "id": {"type": "string"},
+                  "project": {"type": "string"},
+                  "target": {"type": "string"},
+                  "configuration": {"type": "string"},
+                  "dependencies": {"$ref": "#/definitions/Names"},
+                  "arguments": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "SealedCatalogueHeader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "subject", "sha256", "identity", "generation"],
+      "properties": {
+        "version": {"const": 1},
+        "subject": {"enum": ["projects", "targets"]},
+        "presentation": {"enum": ["text", "json"]},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "generation": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      }
+    },
+    "SealedCatalogue": {
+      "description": "One UTF-8 header line followed by the exact manifest bytes through EOF.",
+      "const": {
+        "argument": "--project-build-sealed-catalogue-v1",
+        "environment": "SEMIO_ADMITTED_SEALED_CATALOGUE",
+        "presentationEnvironment": "SEMIO_ADMITTED_SEALED_CATALOGUE_PRESENTATION",
+        "maximumHeaderBytes": 1024
+      }
+    },
+    "SealedCatalogueResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unavailable"],
+      "properties": {
+        "names": {"$ref": "#/definitions/Names"},
+        "document": {"type": "string"},
+        "unavailable": {"type": "array", "items": {"type": "object"}}
+      },
+      "oneOf": [{"required": ["names"]}, {"required": ["document"]}]
+    },
+    "Stream": {
+      "const": {
+        "argument": "--project-build-graph-stream-v1",
+        "ready": "repo-graph-stream-v1",
+        "chunkBytes": 65536,
+        "maxDepth": 1024,
+        "maximumMilliseconds": 3600000
+      }
+    },
+    "Worker": {
+      "const": {
+        "argument": "--project-build-graph-v1",
+        "environment": "SEMIO_ADMITTED_GRAPH_WORKER",
+        "taskInputsEnvironment": "SEMIO_ADMITTED_TASK_INPUTS",
+        "taskSelectionEnvironment": "SEMIO_ADMITTED_TASK_SELECTION",
+        "unitLayersEnvironment": "SEMIO_ADMITTED_UNIT_LAYERS",
+        "unavailable": 75,
+        "maximumBytes": 4194304
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "type":"object","additionalProperties":false,"required":["version","operation","graph","request"],
+      "properties":{
+        "version":{"const":1},"operation":{"const":"task-selection"},
+        "graph":{
+          "type":"object","additionalProperties":false,"required":["version","projects"],
+          "properties":{
+            "version":{"const":1},
+            "projects":{"type":"object","additionalProperties":{
+              "type":"object","additionalProperties":false,"required":["root","targets"],
+              "properties":{
+                "root":{"type":"string"},"tags":{"$ref":"#/definitions/Names"},
+                "targets":{"type":"object","additionalProperties":{
+                  "type":"object","additionalProperties":false,
+                  "properties":{"configurations":{"type":"object","additionalProperties":{"const":true}}}
+                }}
+              }
+            }}
+          }
+        },
+        "request":{
+          "type":"object","additionalProperties":false,"required":["selection"],
+          "properties":{"selection":{"$ref":"#/definitions/RunManySelection"},"configuration":{"type":"string"}}
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "graph", "request"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "task-plan"},
+        "graph": {"$ref": "#/definitions/TaskPlanGraph"},
+        "request": {"$ref": "#/definitions/TaskPlanRequest"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "graph", "files"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "affected-projects"},
+        "graph": {"$ref": "#/definitions/AffectedGraph"},
+        "files": {"$ref": "#/definitions/Names"}
+      }
+    },
+
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "project"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "single-project"},
+        "project": {"type": "object", "required": ["name","root","targets"]}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "subject", "rows"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "catalogue"},
+        "subject": {"enum": ["projects", "targets"]},
+        "rows": {"type": "array", "items": {"$ref": "#/definitions/Names"}}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "dependencies"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "unit-layers"},
+        "dependencies": {"type": "array", "items": {"type": "array", "items": {"type": "integer", "minimum": 0}}}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "operation",
+        "project",
+        "graph"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "declared-inputs"
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graph": {
+          "type": "object"
+        },
+        "inputs": {
+          "type": "array"
+        }
+      }
+    },
+    {
+      "type":"object","additionalProperties":false,"required":["version","operation","graph","request"],
+      "properties":{
+        "version":{"const":1},
+        "operation":{"const":"task-inputs"},
+        "graph":{"$ref":"#/definitions/DryRunGraph"},
+        "request":{
+          "type":"object","additionalProperties":false,"required":["target","projectOrder","targetOrder"],
+          "properties":{
+            "target":{"type":"string"},
+            "projectOrder":{"$ref":"#/definitions/Names"},
+            "targetOrder":{"$ref":"#/definitions/Names"}
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "operation",
+        "graph",
+        "request"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "operation": {
+          "const": "dry-run"
+        },
+        "graph": {
+          "$ref": "#/definitions/DryRunGraph"
+        },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selection",
+            "projectOrder",
+            "targetOrder",
+            "args",
+            "excludeDependencies"
+          ],
+          "properties": {
+            "selection": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "operation",
+                    "task"
+                  ],
+                  "properties": {
+                    "operation": {
+                      "const": "run"
+                    },
+                    "task": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {"$ref":"#/definitions/RunManySelection"},
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["operation", "files", "all", "exclude", "targets"],
+                  "properties": {
+                    "operation": {"const": "affected"},
+                    "files": {"$ref": "#/definitions/Names"},
+                    "all": {"type": "boolean"},
+                    "exclude": {"$ref": "#/definitions/Names"},
+                    "targets": {"$ref": "#/definitions/Names"},
+                    "mode": {"type": "string"}
+                  }
+                }
+              ]
+            },
+            "projectOrder": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "targetOrder": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "configuration": {
+              "type": "string"
+            },
+            "authority": {
+              "enum": [
+                "release",
+                "prototype"
+              ]
+            },
+            "excludeDependencies": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

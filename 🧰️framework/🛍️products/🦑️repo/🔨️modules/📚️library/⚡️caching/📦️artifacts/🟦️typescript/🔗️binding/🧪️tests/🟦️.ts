@@ -5,6 +5,7 @@ import {join,resolve} from "node:path";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {typeScriptPackageBindingPlanV1,typeScriptPackageLinkModeV1} from "../🟦️.ts";
+import {authoredTypeScriptPackageRootV1} from "../🏭️producer/🟦️.ts";
 import receiptSchema from "../🧬️schema/🔣️.json";
 import layoutSchema from "../../../💾️storage/🧬️schema/🔣️.json";
 import own from "./🔣️.json";
@@ -63,4 +64,14 @@ test("an existing fixed link is bound to the mode its receipt records, or, with 
  const run=spawnSync(python,["-I",oracleFile],{input:JSON.stringify({links:corpus.links}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
  const answers=JSON.parse(run.stdout);
  for(const[index,row]of corpus.links.entries()){expect(typeScriptPackageLinkModeV1(row as never)??null,row.name).toBe(row.expected as never);expect(answers[index],row.name).toBe(row.expected);}
+});
+
+test("a staged entry resolves to the same authored owner inside the authorized workspace",()=>{
+ const base=resolve("workspace-roots"),workspace=join(base,"owner"),implementation=join(base,"pinned"),outside=join(base,"pinned-other");
+ const directory=["artifacts","bitmap","packages","typescript"];
+ const canonical=join(workspace,...directory);
+ expect(authoredTypeScriptPackageRootV1(join(implementation,...directory),implementation,workspace)).toBe(canonical);
+ expect(authoredTypeScriptPackageRootV1(canonical,implementation,workspace)).toBe(canonical);
+ expect(()=>authoredTypeScriptPackageRootV1(join(outside,...directory),implementation,workspace)).toThrow("escapes its authorized roots");
+ expect(()=>authoredTypeScriptPackageRootV1("artifacts/bitmap",implementation,workspace)).toThrow("Absolute TypeScript package roots required");
 });

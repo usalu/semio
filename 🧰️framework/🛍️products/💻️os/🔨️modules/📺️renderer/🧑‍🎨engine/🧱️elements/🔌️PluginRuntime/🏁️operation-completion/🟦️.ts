@@ -4,18 +4,18 @@
  */
 
 import { drainTypedOperationTurns as driveTypedOperationDrain } from "@semio-tech/framework/actor/wire-turn";
+import { type Effect } from "@semio-tech/framework";
 import { type PluginOperationCompletion } from "../🧷️handle-contract/🟦️.ts";
 import { type WireVariant } from "../🪝️wire-codec/🟦️.ts";
-import { TYPED_OPERATION_PENDING_OUTPUT, TYPED_OPERATION_TERMINAL_OUTPUT } from "../📬️typed-result/🟦️.ts";
+import { TYPED_OPERATION_PENDING_OUTPUT, TYPED_OPERATION_TERMINAL_OUTPUT, TYPED_OPERATION_TERMINAL_SEEN } from "../📬️typed-result/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 
 //#region 🔖️plugin-runtime
 //#region 🔖️ActorAdapter
 /** 🎯️ Per-instance "leftover" `TurnResult.effects` — everything a turn produced that was NOT a
  * `SendMessage{Shell}` reply frame (the old `AppFrame::Effects` wrapper's replacement, design-abi.md
- * §2). `runQueuedTurn` fills this on every turn; `performInvocation` drains it right after its own
- * `client.command()` call resolves — both operations share one turn, so this is never stale by more
- * than the caller's own await. */
+ * §2). `runQueuedTurn` parks effects for their owning invocation or media receiver.
+ * `performInvocation` consumes its effects when its `client.command()` resolves. */
 export const pendingTurnEffects = new Map<number, WireVariant[]>();
 
 /** 🎯️ Per-instance leftover effects produced by the CONTINUATION turns
@@ -100,6 +100,58 @@ export function takeTypedOperationTerminalOutputV1(instanceId: number): unknown 
  * one host effect per continuation turn, so a completion that never arrives would otherwise
  * accumulate without bound. Exceeding it fails closed rather than growing. */
 export const PLUGIN_OPERATION_EFFECT_CAPACITY = 4_096;
+
+/** 🧰️ Separates invocation and media receipts from effects nobody is awaiting in the channel reply. */
+export function partitionChannelHostEffectsV1(effects: readonly WireVariant[], invocation: boolean, media: boolean): { readonly reply: readonly WireVariant[]; readonly unsolicited: readonly WireVariant[] } {
+  if (invocation) return { reply: effects, unsolicited: [] };
+  const reply: WireVariant[] = [];
+  const unsolicited: WireVariant[] = [];
+  for (const effect of effects) {
+    const retained = effect.tag === TYPED_OPERATION_PENDING_OUTPUT || effect.tag === TYPED_OPERATION_TERMINAL_OUTPUT || effect.tag === TYPED_OPERATION_TERMINAL_SEEN || media && effect.tag === "load-document";
+    (retained ? reply : unsolicited).push(effect);
+  }
+  return { reply, unsolicited };
+}
+
+/** 📣️ Delivers host effects that cross during channel work with no invocation receiver. */
+export function createUnsolicitedHostEffectsV1() {
+  type Listener = (effects: readonly Effect[]) => boolean;
+  type Receiver = { readonly listeners: Set<Listener>; readonly pending: Effect[] };
+  const receivers = new Map<number, Receiver>();
+  const receiverFor = (instanceId: number): Receiver => {
+    let receiver = receivers.get(instanceId);
+    if (!receiver) {
+      receiver = { listeners: new Set(), pending: [] };
+      receivers.set(instanceId, receiver);
+    }
+    return receiver;
+  };
+  const deliver = (receiver: Receiver): void => {
+    if (receiver.pending.length === 0 || receiver.listeners.size === 0) return;
+    const batch = receiver.pending.splice(0);
+    for (const listener of [...receiver.listeners]) {
+      try { if (listener(batch)) return; }
+      catch (error) { console.error("unsolicited host effect subscriber failed", error); }
+    }
+    receiver.pending.unshift(...batch);
+  };
+  return {
+    subscribe(instanceId: number, listener: Listener): () => void {
+      const receiver = receiverFor(instanceId);
+      receiver.listeners.add(listener);
+      deliver(receiver);
+      return () => { receiver.listeners.delete(listener); };
+    },
+    publish(instanceId: number, effects: readonly Effect[]): void {
+      if (effects.length === 0) return;
+      const receiver = receiverFor(instanceId);
+      if (effects.length > PLUGIN_OPERATION_EFFECT_CAPACITY - receiver.pending.length) throw new Error("unsolicited host effect capacity exceeded");
+      receiver.pending.push(...effects);
+      deliver(receiver);
+    },
+    retire(instanceId: number): void { receivers.delete(instanceId); },
+  };
+}
 
 /** 📏️ Continuation turns per standing drain batch for one instance. The next batch retains
  * the same operation owner and uses the same cooperative yields. */

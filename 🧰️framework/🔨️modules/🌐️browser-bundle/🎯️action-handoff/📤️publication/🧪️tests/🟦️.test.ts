@@ -63,3 +63,15 @@ test("retired Studio owners cannot open a Terrain document", async () => {
   await publishBrowserActorHostEffectsV1([bytes], () => true, publish);
   expect(received).toEqual([vector.expected]);
 });
+
+
+test("clipboard handoff admits one MiB without widening other effects", () => {
+  const limit = 1024 * 1024;
+  const fragment = (dslText: string) => ({ schema: "process.3d.clipboard.v1", mediaType: { class: "computation", form: "procedure" }, dslText, sourceApp: "process3d", label: "1 steps" });
+  const wire = (dslText: string) => ({ tag: "clipboard-write", val: { fragment: encodePackValue(fragment(dslText)) } });
+  const text = "é".repeat(limit / 2);
+  expect(decodeBrowserActorHostEffectsV1([encodeBrowserActorHostEffectV1(wire(text))])).toEqual([{ clipboardWrite: { fragment: fragment(text) } }]);
+  expect(() => encodeBrowserActorHostEffectV1(wire(text + "é"))).toThrow();
+  expect(() => encodeBrowserActorHostEffectV1({ tag: "notify", val: { message: "x".repeat(256 * 1024) } })).toThrow();
+  expect(() => decodeBrowserActorHostEffectsV1([Array.from(encodePackValue({ notify: { message: "x".repeat(256 * 1024) } }))])).toThrow();
+});

@@ -14,8 +14,14 @@ pub mod clients;
 #[path = "🧩️groups/🦀️.rs"]
 pub mod groups;
 
+#[path = "📬️delivery/🦀️.rs"]
+mod delivery;
+
 #[path = "📊️fleet/🦀️.rs"]
 pub mod fleet;
+
+#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"]
+mod machine_state;
 
 #[path = "🧠️supervisor/🦀️.rs"]
 pub mod supervisor;

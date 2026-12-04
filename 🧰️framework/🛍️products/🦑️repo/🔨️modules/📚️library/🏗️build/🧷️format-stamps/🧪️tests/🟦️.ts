@@ -110,7 +110,7 @@ const opening=text("⚡️caching","💾️storage","🔒️enforcement","📦�
  const script=text("🏗️build","📜️script.ts");
  expect(text("🏗️build","🚪️door","🔄️restart","🟦️.ts")).toContain("outermost=environment[invocationEnvironmentV1]===undefined");expect(script).toContain("if(isMainModuleV1(import.meta.url)){");expect(script).toContain("runBuildMainV1(findWorkspaceRoot(import.meta.dirname)");
  expect(text("🏗️build","🕸️graph","📥️inference","🔖️stamps","🧬️schema","🔣️.json")).toContain('"🏗️build/🧷️format-stamps/"');
-  const door=text("🏗️build","🚪️door","🏃️main","🟦️.ts"),restart=text("🏗️build","🚪️door","🔄️restart","🟦️.ts");expect(door).toContain("runBuildWithRestartV1(async()=>{const{runBuildCliV1}=await import(\"../../📜️script.ts\");");expect(restart).toContain("useProcessWideImplementationPinV1()");expect(restart).toContain("runWithStaleReexecV1(run,{environment,outermost,yielded:");expect(script).toContain("runBuildWithRestartV1(()=>runBuildCliV1(root,argv,environment),argv,environment)");expect(script).toContain("export async function runBuildCliWithRestartV1(");
+  const door=text("🏗️build","🚪️door","🏃️main","🟦️.ts"),restart=text("🏗️build","🚪️door","🔄️restart","🟦️.ts");expect(door).toContain("runBuildWithRestartV1(async()=>{");expect(door).toContain("const {runBuildCliV1}=await import(\"../../📜️script.ts\");await runBuildCliV1(root,argv);");expect(restart).toContain("useProcessWideImplementationPinV1()");expect(restart).toContain("runWithStaleReexecV1(run,{environment,outermost,canRestart,yielded:");expect(script).toContain("runBuildWithRestartV1(()=>runBuildCliV1(root,argv,environment),argv,environment)");expect(script).toContain("export async function runBuildCliWithRestartV1(");
 
 });
 
@@ -232,12 +232,12 @@ catch(error){exitIfStaleImplementationV1(error);throw error;}
 },60000);
 
 test("a reader whose own source changed on disk after it loaded it is a stale implementation: the outermost command starts again, bounded like a moved stamp",async()=>{
- const error=staleImplementationV1("Stale loaded Source revision reader; restart required");
+ const error=staleImplementationV1("Stale loaded exact Source reader; restart required");
  expect(staleImplementationOfV1(error)).toEqual({origin:"error",moved:[],message:error.message});
  const calls:{environment:Record<string,string|undefined>}[]=[],written:string[]=[];
  const options={environment:{SEMIO_LANGUAGE:"en"},argv:["bun","/repo/script.ts","repo","run","a:b"],execPath:"bun",execArgv:[],launch:async(row:{environment:Record<string,string|undefined>})=>{calls.push(row);return 0;},write:(text:string)=>{written.push(text);},outermost:true};
  expect(await runWithStaleReexecV1(async()=>{throw error;},options)).toEqual({status:"reexecuted",code:0});
- expect(calls[0]!.environment.SEMIO_STALE_REEXEC).toBe("1");expect(written.join("")).toContain("Stale loaded Source revision reader; restart required");expect(written.join("")).toContain("(1 of "+protocol.maximumReexecutions+")");
+ expect(calls[0]!.environment.SEMIO_STALE_REEXEC).toBe("1");expect(written.join("")).toContain("Stale loaded exact Source reader; restart required");expect(written.join("")).toContain("(1 of "+protocol.maximumReexecutions+")");
  expect(await runWithStaleReexecV1(async()=>{throw error;},{...options,environment:{SEMIO_LANGUAGE:"en",SEMIO_STALE_REEXEC:String(protocol.maximumReexecutions)}})).toEqual({status:"exhausted",code:75});
  expect(calls.length).toBe(1);
 });

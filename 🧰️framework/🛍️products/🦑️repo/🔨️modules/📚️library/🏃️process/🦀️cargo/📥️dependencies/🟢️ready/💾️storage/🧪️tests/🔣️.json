@@ -1,0 +1,1 @@
+{"phases":["cargo.registry.sources-intact","cargo.registry.lock-preparation","cargo.registry.source-integrity","cargo.registry.memo-flush"],"operations":["prepare","integrity","flush"]}

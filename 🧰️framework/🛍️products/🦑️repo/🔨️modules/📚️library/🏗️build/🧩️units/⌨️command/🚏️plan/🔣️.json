@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Admitted Compilation Unit Plan",
+  "oneOf": [
+    {"$ref": "#/definitions/Wit"},
+    {"$ref": "#/definitions/Tex"},
+    {"$ref": "#/definitions/Dotnet"},
+    {"$ref": "#/definitions/Cpp"},
+    {"$ref": "#/definitions/Python"},
+    {"$ref": "#/definitions/Go"}
+  ],
+  "definitions": {
+    "Files": {"type": "array", "maxItems": 65536, "items": {"type": "string", "minLength": 1, "maxLength": 256}},
+    "BazelLanguage": {"enum": ["en", "de"]},
+    "Go": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files", "toolchain", "context"],
+      "oneOf": [
+        {"properties": {"replacements": {"type": "array"}}, "required": ["replacements"]},
+        {"properties": {"layout": {"type": "object"}}, "required": ["layout"]}
+      ],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "go"},
+        "files": {"$ref": "#/definitions/Files"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "toolchain": {"type": "string", "minLength": 1, "maxLength": 16384},
+        "layout": {"type": "object"},
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goos", "goarch", "goMinor", "cgo", "tags"],
+          "properties": {
+            "goos": {"type": "string", "pattern": "^[a-z0-9]+$", "maxLength": 32},
+            "goarch": {"type": "string", "pattern": "^[a-z0-9]+$", "maxLength": 32},
+            "goMinor": {"type": "integer", "minimum": 0, "maximum": 65535},
+            "cgo": {"type": "boolean"},
+            "tags": {"type": "array", "maxItems": 256, "items": {"type": "string", "maxLength": 256}}
+          }
+        },
+        "replacements": {
+          "type": "array", "maxItems": 65536,
+          "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string", "minLength": 1, "maxLength": 256}}
+        }
+      }
+    },
+    "Wit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files"],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "wit"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "files": {"$ref": "#/definitions/Files"}
+      }
+    },
+    "Tex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files", "toolchain"],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "tex"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "files": {"$ref": "#/definitions/Files"},
+        "toolchain": {"type": "string", "minLength": 1, "maxLength": 16384}
+      }
+    },
+    "Dotnet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files", "toolchain"],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "dotnet"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "files": {"$ref": "#/definitions/Files"},
+        "toolchain": {"type": "string", "minLength": 1, "maxLength": 16384}
+      }
+    },
+    "Python": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files", "toolchain"],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "python"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "files": {"$ref": "#/definitions/Files"},
+        "toolchain": {"type": "string", "minLength": 1, "maxLength": 16384}
+      }
+    },
+    "Cpp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "language", "files", "project"],
+      "properties": {
+        "version": {"const": 1},
+        "language": {"const": "cpp"},
+        "bazelLanguage": {"$ref": "#/definitions/BazelLanguage"},
+        "files": {"$ref": "#/definitions/Files"},
+        "project": {"$ref": "#/definitions/CppProject"}
+      }
+    },
+    "CppProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compiler", "targets"],
+      "properties": {
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["c", "cxx", "version"],
+          "properties": {"c": {"type": "string"}, "cxx": {"type": "string"}, "version": {"type": "string"}}
+        },
+        "targets": {"type": "array", "maxItems": 65536, "items": {"$ref": "#/definitions/CppTarget"}}
+      }
+    },
+    "CppTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "sourceDirectory", "sources", "includeDirectories", "publicIncludeDirectories", "defines", "flags", "dependencies"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "type": {"enum": ["static", "shared", "executable", "object", "interface"]},
+        "sourceDirectory": {"type": "string"},
+        "sources": {"$ref": "#/definitions/Files"},
+        "includeDirectories": {"$ref": "#/definitions/CppStrings"},
+        "publicIncludeDirectories": {"$ref": "#/definitions/CppStrings"},
+        "defines": {"$ref": "#/definitions/CppStrings"},
+        "flags": {"$ref": "#/definitions/CppStrings"},
+        "dependencies": {"$ref": "#/definitions/CppStrings"}
+      }
+    },
+    "CppStrings": {"type": "array", "maxItems": 65536, "items": {"type": "string", "maxLength": 16384}},
+    "Worker": {"const": {
+      "argument": "--plan-repo-units-v1",
+      "environment": "SEMIO_NATIVE_UNIT_PLAN",
+      "texEnvironment": "SEMIO_NATIVE_TEX_PLAN",
+      "dotnetEnvironment": "SEMIO_NATIVE_DOTNET_UNIT_PLAN",
+      "pythonEnvironment": "SEMIO_NATIVE_PYTHON_UNIT_PLAN",
+      "goEnvironment": "SEMIO_NATIVE_GO_UNIT_PLAN",
+      "goOverlayEnvironment": "SEMIO_NATIVE_GO_UNIT_OVERLAY",
+      "bazelEnvironment": "SEMIO_NATIVE_BAZEL_UNIT_EMIT",
+      "cppEnvironment": "SEMIO_NATIVE_CPP_UNIT_PLAN",
+      "maximumBytes": 4194304,
+      "maximumSourceBytes": 8388608,
+      "maximumTotalSourceBytes": 134217728,
+      "maximumItemDepth": 128,
+      "maximumBazelVisits": 4194304,
+      "maximumGoOverlayEntries": 65536,
+      "maximumGoOverlayModules": 256,
+      "maximumGoPackageHeaderBytes": 65536,
+      "maximumGoOverlayHeaderBytes": 16777216,
+      "maximumIndexedInventoryBytes": 4194304,
+      "maximumIndexedInventoryMilliseconds": 30000,
+      "maximumCppCoordinatorMilliseconds": 2400000,
+      "progressMilliseconds": 1500,
+      "unavailable": 75
+    }}
+  }
+}

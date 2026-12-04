@@ -338,7 +338,7 @@ func ParseScope(raw string) Scope {
 		return Scope{Raw: raw, Kind: ScopeSection, FilePath: parts[0], SectionPath: parts[1:]}
 	}
 	ext := strings.ToLower(filepath.Ext(raw))
-	codeExtensions := map[string]bool{".ts": true, ".tsx": true, ".js": true, ".jsx": true, ".py": true, ".cs": true, ".go": true, ".json": true, ".md": true, ".yaml": true, ".yml": true, ".sql": true, ".graphql": true}
+	codeExtensions := map[string]bool{".ts": true, ".tsx": true, ".js": true, ".jsx": true, ".py": true, ".cs": true, ".go": true, ".rs": true, ".json": true, ".md": true, ".yaml": true, ".yml": true, ".sql": true, ".graphql": true}
 	if codeExtensions[ext] {
 		return Scope{Raw: raw, Kind: ScopeFile, FilePath: raw}
 	}

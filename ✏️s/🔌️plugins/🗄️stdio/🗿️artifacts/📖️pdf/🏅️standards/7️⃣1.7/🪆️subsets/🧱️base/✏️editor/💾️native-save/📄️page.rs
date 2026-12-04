@@ -26,6 +26,19 @@ pub fn admit_pdf_save_page(
     })
 }
 
+/// 🪜️ Advances only funded admission phases on the same Original turn.
+pub fn admit_pdf_save_page_batch(
+    page: &mut Option<Vec<u8>>, construction: &mut MediaConstruction, cx: &mut StepContext<'_>,
+) -> Result<bool, OriginalTurnFailure> {
+    for _ in 0..4 {
+        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
+        let before = cx.fuel_remaining();
+        if admit_pdf_save_page(page, construction, cx)? { return Ok(true); }
+        if cx.fuel_remaining() == before { return Ok(false); }
+    }
+    Ok(false)
+}
+
 /// 🖋️ Borrows only the paid output frontier, then accounts for the actual emitted byte prefix.
 pub fn write_pdf_save_turn<R>(
     page: &mut Vec<u8>,
@@ -51,6 +64,20 @@ pub fn write_pdf_save_turn<R>(
         cx.consume_fuel(total as u64);
     }
     Ok(Some(output))
+}
+
+/// 📦️ Resumes at most one paid tail reservation before donating the same page.
+pub fn donate_pdf_save_page_batch(
+    page: &mut Option<Vec<u8>>, finished: bool, output: &ArtifactOutputChunks,
+    credit: Option<&ArtifactMediaExportCredit>, cx: &mut StepContext<'_>,
+) -> Result<bool, OriginalTurnFailure> {
+    for _ in 0..2 {
+        if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
+        let before = cx.fuel_remaining();
+        if donate_pdf_save_page(page, finished, output, credit, cx)? { return Ok(true); }
+        if cx.fuel_remaining() == before { return Ok(false); }
+    }
+    Ok(false)
 }
 
 struct OutputWindow<'a> {

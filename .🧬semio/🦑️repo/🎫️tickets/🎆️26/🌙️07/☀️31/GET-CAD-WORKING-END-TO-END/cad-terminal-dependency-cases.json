@@ -1,0 +1,20 @@
+[
+  {
+    "name": "cargo-refusal",
+    "exit": 1,
+    "snapshot": "sha256:abc123",
+    "accepted": false
+  },
+  {
+    "name": "matching-success",
+    "exit": 0,
+    "snapshot": "sha256:abc123",
+    "accepted": true
+  },
+  {
+    "name": "wrong-snapshot",
+    "exit": 0,
+    "snapshot": "sha256:bad999",
+    "accepted": false
+  }
+]

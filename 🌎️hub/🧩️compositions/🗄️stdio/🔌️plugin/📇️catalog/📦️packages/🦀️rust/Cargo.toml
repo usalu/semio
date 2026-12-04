@@ -10,7 +10,7 @@ description = "Feature-free full stdio artifact catalog: contribution registry, 
 role = "library"
 
 [package.metadata.semio.preparation]
-script = "../../../../📦️packages/🦀️rust/📜️script.ts"
+script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
 command = ["composition", "prepare"]
 
 [lints]

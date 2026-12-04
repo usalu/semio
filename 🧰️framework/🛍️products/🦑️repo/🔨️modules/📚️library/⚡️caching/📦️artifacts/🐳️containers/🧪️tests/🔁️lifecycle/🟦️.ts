@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { homedir, userInfo } from "node:os";
@@ -19,6 +19,7 @@ function recordingHost(answer: (command: string, args: readonly string[]) => Par
       if (options?.input !== undefined) inputs.set([command, ...args].join(" "), options.input);
       return { status: 0, stdout: "", stderr: "", ...answer(command, args) };
     },
+    apt: async (args,signal) => { signal?.throwIfAborted();calls.push(["sudo","-n","apt-get",...args]);return true; },
     download: async () => undefined,
     fetchJson: async () => ({}),
     log: (line) => void lines.push(line),
@@ -103,11 +104,10 @@ export async function testDevcontainerLifecycle(workspace: string, generated: st
   devcontainerStart(display, { ...context, env: { DISPLAY: fixture.headlessDisplay.display } });
   assert.deepEqual(lodash.find(display.calls, (call: string[]) => call[0] === "Xvfb"), fixture.headlessDisplay.argv);
   assert.deepEqual(display.backgrounds, ["Xvfb"]);
-  const marker = join(generated, "xvfb-background.pid"), script = join(generated, "xvfb-background.sh");
+  const marker = join(generated, "xvfb-background.pid");
   rmSync(marker, {force: true});
-  writeFileSync(script, `#!/bin/sh\necho $$ > ${JSON.stringify(marker)}\nexec sleep 30\n`);
-  chmodSync(script, 0o755);
-  const began = Date.now(), background = processLifecycleHost().run(script, [], { background: true });
+  const child = `require("node:fs").writeFileSync(${JSON.stringify(marker)},String(process.pid));setTimeout(()=>{},30000)`;
+  const began = Date.now(), background = processLifecycleHost().run(process.execPath, ["-e", child], { background: true });
   assert.equal(background.status, 0);
   assert.ok(Date.now() - began < 1500, "a headless display server must not be waited on");
   assert.equal(processLifecycleHost().run("semio-missing-xvfb", [], { background: true }).status, -1);
@@ -118,6 +118,7 @@ export async function testDevcontainerLifecycle(workspace: string, generated: st
   const warm = recordingHost((command) => command === "test" ? { status: 0 } : {});
   devcontainerStart(warm, { ...context, env: { DISPLAY: fixture.headlessDisplay.display } });
   assert.equal(warm.calls.some((call) => call[0] === "Xvfb"), false);
+  await testF3dReleaseInstall(context);
   const missingF3d = recordingHost((command) => command === "f3d" ? { status: 1 } : {});
   await installF3d(missingF3d, context);
   const sudo = missingF3d.calls.filter((call) => call[0] === "sudo");
@@ -163,4 +164,32 @@ export async function testDevcontainerDashboardOwnership(workspace: string): Pro
   }
   }finally{database.close();}
   console.log("✅️ Devcontainer dashboard ownership: retired controls absent; attach installs no automatic Git hooks or editor controls (lodash/SQLite oracles) PASS");
+}
+
+/** 📦️ Checks the authored repository and distribution package selections using the same recording host. */
+export async function testF3dReleaseInstall(context: LifecycleContext): Promise<void> {
+  const cases = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🔁️lifecycle/f3d-install.json"), "utf8"));
+  for (const row of cases) {
+    const host = recordingHost((command) => command === "f3d" ? { status: row.present ? 0 : 1 } : {});
+    const downloads: string[] = [];
+    await installF3d({...host, download: async (url) => { downloads.push(url); }, fetchJson: async () => row.release}, {...context, arch:row.arch});
+    assert.deepEqual(downloads, row.download === null ? [] : [row.download], row.arch);
+    const install = host.calls.find((args) => args[0] === "sudo" && args.includes("install"));
+    assert.equal(install?.at(-1)?.split(/[\\/]/u).at(-1) ?? null, row.install, row.arch);
+  }
+  const stop=new AbortController(),reason=Error("leave F3D setup"),aptCalls:string[]=[];
+  const missing=recordingHost(command=>command==="f3d"?{status:1}:{});
+  await assert.rejects(devcontainerAttach({
+    ...missing,
+    apt:async (args,signal)=>{
+      assert.equal(signal,stop.signal);
+      aptCalls.push(args[0]!);
+      stop.abort(reason);
+      return false;
+    },
+  },{...context,arch:"arm64"},stop.signal),cause=>cause===reason);
+  assert.deepEqual(aptCalls,["update"]);
+  await devcontainerAttach({...missing,apt:async()=>false},{...context,arch:"arm64"});
+  assert.ok(missing.lines.includes("⚠️  F3D install failed."));
+  assert.ok(missing.lines.includes("✅️ Post-attach setup complete."));
 }

@@ -2,6 +2,15 @@
 
 use super::*;
 
+/// 🧭️ Searches one Store’s committed-visible transition history for the same retained mutation ID.
+/// A candidate key is not an acknowledgement; canonical payload equivalence must still be checked.
+pub struct RetainedTransitionKeySearch<'a>{incoming:&'a semio_os_spr::MutationEnvelope,issuance:u64,authority:usize,revision:u64,cursor:semio_os_vcs::ArtifactHistoryReverseCursor,candidate:Option<ArtifactHistoryKey>,finished:bool}
+impl RetainedTransitionKeySearch<'_>{
+ pub fn candidate(&self)->Option<ArtifactHistoryKey>{self.candidate}
+ pub fn finished(&self)->bool{self.finished}
+ pub fn step_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+semio_os_vcs::ArtifactHistoryReverseCursor::copy_bytes(),depth:2,..Default::default()}}
+}
+
 //#region 🔖️EphemeralLanes
 //#region 🔖️Backbone
 //#region 🔖️Backbone
@@ -519,6 +528,49 @@ where
             return Ok(());
         }
         Err(VcsError::ValidationFailed(format!("remote mutation id {} conflicts with its established payload", incoming.mutation_id.0)))
+    }
+
+    /// 📐️ Quotes a retained candidate search without cloning the incoming identity.
+    pub fn transition_key_search_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<RetainedTransitionKeySearch<'static>>()+std::mem::size_of::<Option<RetainedTransitionKeySearch<'static>>>(),depth:1,..Default::default()}}
+    /// 🎟️ Binds a search to this Store’s original transition ledger and the borrowed incoming row.
+    pub fn begin_transition_key_search<'a>(&self,incoming:&'a semio_os_spr::MutationEnvelope,revision:u64,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedTransitionKeySearch<'a>>,RetainedCloneProgress)>{
+        let d=Self::transition_key_search_demands();let left=incoming.document_id.0.as_bytes();let right=self.envelope.id.as_bytes();let work=2u64.saturating_add(if left.len()==right.len(){left.len() as u64}else{0});if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d)||fuel<work{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        if left.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES||right.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES||incoming.mutation_id.0.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"member search identity exceeds its bound")),work:2}}
+        let mut mismatch=left.len()!=right.len();if !mismatch{for(a,b)in left.iter().zip(right){mismatch|=a!=b}}if mismatch{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"member row names another Store document")),work:u128::from(work)}}
+        let search=RetainedTransitionKeySearch{incoming,issuance:self.envelope.transitions.retained_issuance(),authority:self.envelope.transitions.authority(),revision,cursor:semio_os_vcs::ArtifactHistoryReverseCursor::new(),candidate:None,finished:false};semio_framework_value::RetainedWorkOutcome{result:Ok((Some(search),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:u128::from(work)}
+    }
+    /// 🔎️ Inspects at most one visible transition and returns a candidate key, never a commit receipt.
+    pub fn advance_transition_key_search(&self,search:&mut RetainedTransitionKeySearch<'_>,revision:u64,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<ArtifactHistoryKey>,RetainedCloneProgress)>{
+        let ledger=&self.envelope.transitions;if search.issuance!=ledger.retained_issuance()||search.authority!=ledger.authority()||search.revision!=revision{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::invariant("transition search Store authority or revision changed")),work:0}}if search.finished{return semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate,Default::default())),work:0}}
+        let d=RetainedTransitionKeySearch::step_demands();let left=search.incoming.document_id.0.as_bytes();let right=self.envelope.id.as_bytes();let document_work=1u64.saturating_add(if left.len()==right.len(){left.len() as u64}else{0});let reserve=1u64+semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES as u64;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d)||fuel<document_work.saturating_add(reserve){return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        let mut mismatch=left.len()!=right.len();if !mismatch{for(a,b)in left.iter().zip(right){mismatch|=a!=b}}if mismatch{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::invariant("transition search Store document changed")),work:u128::from(document_work)}}
+        let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-std::mem::size_of::<RetainedTransitionKeySearch<'_>>(),maximum_depth:grant.maximum_depth-1,..grant};let turn=search.cursor.advance(ledger,revision,child,fuel-document_work-reserve);let (entry,mut progress)=match turn.result{Ok(value)=>value,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error),work:u128::from(document_work)+turn.work}};let mut work=u128::from(document_work)+turn.work;
+        if let Some((key,known))=entry{let left=search.incoming.mutation_id.0.as_bytes();let right=known.mutation_id.0.as_bytes();work+=1;let mut mismatch=left.len()!=right.len();if !mismatch{for(a,b)in left.iter().zip(right){mismatch|=a!=b}work+=left.len() as u128}if !mismatch{search.candidate=Some(key);search.finished=true}}
+        if search.cursor.complete(){search.finished=true}if progress!=Default::default(){progress.copied_bytes+=std::mem::size_of::<RetainedTransitionKeySearch<'_>>()}semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate,progress)),work}
+    }
+
+    /// 📐️ Quotes a bounded causal identity observation borrowing this exact Store and incoming row.
+    pub fn causal_identity_observation_demands()->semio_framework_value::RetirementDemand { semio_framework_value::RetirementDemand { copy_bytes:std::mem::size_of::<semio_os_spr::causal::RetainedDagObservation<'static>>() + std::mem::size_of::<Option<semio_os_spr::causal::RetainedDagObservation<'static>>>(), depth:1, ..Default::default() } }
+    /// 🧭️ Lends this Store’s causal DAG after checking the incoming row names this exact document.
+    pub fn causal_identity_observation<'a>(&'a self,incoming:&'a semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<semio_os_spr::causal::RetainedDagObservation<'a>>,RetainedCloneProgress)> {
+        let demand=Self::causal_identity_observation_demands();let left=incoming.document_id.0.as_bytes();let right=self.envelope.id.as_bytes();let work=2u64.saturating_add(if left.len()==right.len(){left.len() as u64}else{0});
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||fuel<work{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        if left.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES||right.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"member document identity exceeds its bound")),work:2}}
+        let mut mismatch=left.len()!=right.len();if !mismatch{for (a,b) in left.iter().zip(right){mismatch|=a!=b}}if mismatch{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"member row names another Store document")),work:u128::from(work)}}
+        match semio_os_spr::causal::RetainedDagObservation::new(&self.dag,&incoming.mutation_id.0){Ok(cursor)=>semio_framework_value::RetainedWorkOutcome{result:Ok((Some(cursor),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:u128::from(work)},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error),work:u128::from(work)}}
+    }
+
+    /// 📐️ Quotes one borrowed comparison birth against this Store’s exact visible transition slot.
+    pub fn committed_transition_comparison_demands()->semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes:std::mem::size_of::<semio_os_spr::causal::RetainedMutationPayloadComparison<'static>>() + std::mem::size_of::<Option<semio_os_spr::causal::RetainedMutationPayloadComparison<'static>>>(), depth:1, ..Default::default() }
+    }
+    /// 🔎️ Borrows this Store and an exact visible transition while comparing the retained incoming row.
+    pub fn committed_transition_comparison<'a>(&'a self,incoming:&'a semio_os_spr::MutationEnvelope,key:ArtifactHistoryKey,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<semio_os_spr::causal::RetainedMutationPayloadComparison<'a>>,RetainedCloneProgress)> {
+        let demand=Self::committed_transition_comparison_demands();let lookup=if (key.index as usize)<self.envelope.transitions.retained_terminal_slot_count(){self.envelope.transitions.retained_key_lookup_work(key)}else{0};let work=lookup.saturating_add(1);
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||fuel<work{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        let Some(established)=self.envelope.transitions.get_key(key)else{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"transition key is stale, absent or not committed")),work:u128::from(work)}};
+        let cursor=semio_os_spr::causal::RetainedMutationPayloadComparison::new(incoming,established,&self.envelope.id);
+        semio_framework_value::RetainedWorkOutcome{result:Ok((Some(cursor),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:u128::from(work)}
     }
 
     pub fn assert_equivalent_remote_mutation(&self, incoming: &semio_os_spr::MutationEnvelope) -> Result<(), VcsError> {

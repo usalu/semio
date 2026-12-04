@@ -37,6 +37,7 @@ export function createPassReuseV1(ports:ReusePortsV1={}){
   if(ports.memo!==undefined)(memo as Partial<{distrust():void}>).distrust?.();
   return Object.freeze({
     memo,carried,
+    references(moved:readonly string[]):number{return memo.countReferencing(moved);},
     boundary(input:{readonly round:number;readonly moved:readonly string[]}):void{
       if(passes++===0)return;
       const movedKey=[...input.moved].sort().join("\0"),exact=movedKey.length>0&&movedKey===previousMoved;previousMoved=movedKey;

@@ -16,7 +16,7 @@ export function registerExampleOffersAndSwitchingTests(): void {
     expect(commandRoutesThroughInputFunnelV1(SET_ACTIVE_EXAMPLE_ACTION_ID)).toBe(true);
     expect(commandRoutesThroughInputFunnelV1("setStock")).toBe(false);
     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx"), "utf8");
-    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId\)\)\s*\{\s*void onActionStable\(/);
+    expect(source).toMatch(/commandRoutesThroughInputFunnelV1\(commandId\).*\)\s*\{\s*void onActionStable\(/);
   });
   it("shows an example loaded through any route as the picker value only when the picker offers it, else as no example", () => {
     const offered = [{ id: "demo" }, { id: "concrete-forest" }];

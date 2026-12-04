@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-value-retirement-recipient"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "framework"
+id = "value-retirement-recipient"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-retirement-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-retirement = { path = "../../../📦️packages/🦀️rust" }

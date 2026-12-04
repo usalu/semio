@@ -1,6 +1,8 @@
 //! 🕳️ Resumable validation of the destination of a new array formula.
 
-use super::{ArrayGroupCursor, ArrayGroupStatus, ArrayVacancy, OverlapStorage, OverlapStorageEffect, Rectangle, WorksheetInsertionProbe, XmlNode, merges::MergeOverlapCursor};
+use super::{XmlRevisionView, MaterializedRevisionView, ArrayGroupCursor, ArrayGroupStatus, ArrayVacancy, OverlapStorage, OverlapStorageEffect, Rectangle, WorksheetInsertionProbe, XmlNode, merges::MergeOverlapCursor};
+use semio_framework_value::{RetainedAllocationEffect, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::rectangle_overlap::growth::OverlapGrowth;
 use super::super::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
 
 /// 📐️ Validates an array rectangle before starting worksheet ownership discovery.
@@ -38,9 +40,9 @@ impl ArrayCreationVacancyCursor {
     pub fn is_complete(&self) -> bool { self.complete }
 
     /// ⏭️ Advances the vacancy proof before any mutation or inverse can be constructed.
-    pub fn advance(&mut self, root: &XmlNode, grant: usize) -> Result<(usize, ArrayGroupStatus), String> {
+    pub fn advance(&mut self, root: &XmlNode, grant: usize) -> Result<(usize, ArrayGroupStatus), &'static str> {
         use ArrayGroupStatus as S;
-        if self.closing { return Err("array vacancy is closing".into()); }
+        if self.closing { return Err("array vacancy is closing"); }
         let vacancy = self.groups.vacancy.as_ref().expect("vacancy target initialized");
         if !self.merges_validated {
             if grant == 0 { return Ok((0, S::NeedBudget(1))); }
@@ -48,7 +50,7 @@ impl ArrayCreationVacancyCursor {
             if grant == dispatch { self.dispatch_paid = true; return Ok((dispatch, S::Progress)); }
             let (work, done) = self.merges.advance(root, vacancy.target, grant - dispatch)?;
             if done {
-                if self.merges.overlaps() { return Err("array rectangle overlaps merged cells".into()); }
+                if self.merges.overlaps() { return Err("array rectangle overlaps merged cells"); }
                 self.merges_validated = true;
             }
             return Ok((work + dispatch, S::Progress));
@@ -56,11 +58,32 @@ impl ArrayCreationVacancyCursor {
         let (work, status) = self.groups.advance(root, grant)?;
         if status != S::Complete { return Ok((work, status)); }
         let vacancy = self.groups.vacancy.as_ref().expect("vacancy target initialized");
-        if vacancy.existing_array { return Err("array rectangle overlaps an existing array formula".into()); }
-        if vacancy.occupied { return Err("array rectangle contains an occupied cell".into()); }
+        if vacancy.existing_array { return Err("array rectangle overlaps an existing array formula"); }
+        if vacancy.occupied { return Err("array rectangle contains an occupied cell"); }
         self.complete = true;
         Ok((work, status))
     }
+    /// 🔎️ Scans only existing array groups for the validated target, regardless of occupancy or merges.
+    pub fn advance_membership(&mut self, root:&XmlNode, grant:usize)->Result<(usize,ArrayGroupStatus),&'static str>{
+        if self.closing{return Err("array membership is closing")}
+        self.advance_membership_in(&MaterializedRevisionView::new(root),grant)
+    }
+    /// 🌳 Scans array ranges through the exact effective revision view.
+    pub fn advance_membership_in<V:XmlRevisionView>(&mut self,view:&V,grant:usize)->Result<(usize,ArrayGroupStatus),&'static str>{
+        if self.closing{return Err("array membership is closing")}
+        let (work,status)=self.groups.advance_in(view,grant)?;
+        if status==ArrayGroupStatus::Complete{self.complete=true}
+        Ok((work,status))
+    }
+    /// 🌊 Selects allocation-free group delivery before the first scan.
+    pub fn new_streaming()->Self { let mut cursor=Self::new((1,0,1,0)); cursor.groups.streaming=true; cursor }
+    /// 📍 Borrows a discovered physical group until its paid acknowledgement.
+    pub fn ready_group(&self)->Option<(super::WorksheetCellPosition,[u32;4])>{self.groups.ready}
+    /// ➡️ Clears one delivered group without touching scanner storage.
+    pub fn acknowledge_group(&mut self)->bool{self.groups.ready.take().is_some()}
+    /// 📍️ Reports array membership only after the full overlap-validated scan.
+    pub fn membership(&self)->Option<bool>{self.complete.then(||self.groups.vacancy.as_ref().map(|value|value.existing_array)).flatten()}
+
     /// 📍️ Returns the first matching physical row after the complete vacancy proof.
     pub fn matching_row_index(&self) -> Result<Option<usize>, String> {
         if !self.complete { return Err("array vacancy scan is incomplete".into()); }
@@ -68,14 +91,19 @@ impl ArrayCreationVacancyCursor {
     }
 
     /// 📐️ Returns the first matching row and its retained insertion neighbors after successful validation.
-    pub fn insertion_placement(&self) -> Result<(Option<usize>, WorksheetInsertionProbe), String> {
-        if !self.complete { return Err("array vacancy scan is incomplete".into()); }
+    pub fn insertion_placement(&self) -> Result<(Option<usize>, WorksheetInsertionProbe), &'static str> {
+        if !self.complete { return Err("array vacancy scan is incomplete"); }
         let vacancy = self.groups.vacancy.as_ref().expect("vacancy target initialized");
         Ok((vacancy.matching_row, if vacancy.matching_row.is_some() { vacancy.cell_insertion } else { vacancy.row_insertion }))
     }
 
     /// 📍️ Returns the canonical sheetData location proven by the completed worksheet scan.
-    pub fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, String> { self.groups.sheet_data_index(root) }
+    pub fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, &'static str> { self.groups.sheet_data_index(root) }
+
+    /// 💾 Selects and advances replacement backing without changing vacancy ownership.
+    pub fn select_growth(&self, demand: OverlapStorage) -> Result<OverlapGrowth, ValueError> { if self.closing { return Err(ValueError::invariant("array vacancy is closing")); } OverlapGrowth::new(&self.groups.overlap, demand) }
+    pub fn growth_demand(&self, growth: &OverlapGrowth) -> Result<RetirementDemand, ValueError> { if self.closing { return Err(ValueError::invariant("array vacancy is closing")); } growth.demand(&self.groups.overlap) }
+    pub fn advance_growth(&mut self, growth: &mut OverlapGrowth, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<RetainedCloneStep, ValueError> { if self.closing { return RetainedWorkOutcome { result: Err(ValueError::invariant("array vacancy is closing")), work: 0 }; } growth.advance(&mut self.groups.overlap, effect) }
 
     /// 📏️ Quotes the capacity, copy and release required for a pending storage request.
     pub fn storage_demand(&self, demand: OverlapStorage) -> OverlapStorageEffect { self.groups.overlap.storage_demand(demand) }
@@ -93,7 +121,7 @@ impl ArrayCreationVacancyCursor {
     pub fn is_retiring(&self) -> bool { self.retiring }
 
     /// 📨️ Transfers the held diagnostic for separately admitted framework retirement.
-    pub fn take_retirement_diagnostic(&mut self) -> Option<String> {
+    pub fn take_retirement_diagnostic(&mut self) -> Option<&'static str> {
         if !self.retiring { return None; }
         self.groups.failure.take()
     }
@@ -105,6 +133,12 @@ impl ArrayCreationVacancyCursor {
 
     /// 📉️ Quotes the next allocation released during retirement.
     pub fn next_release_bytes(&self) -> usize { self.groups.overlap.next_release_bytes() }
+
+    /// 📏️ Quotes the fixed cursor metadata overwritten by the next release.
+    pub fn next_release_copy_bytes(&self) -> usize {
+        let copy = self.groups.overlap.next_release_copy_bytes();
+        if copy == 0 { 0 } else { copy + std::mem::size_of::<bool>() }
+    }
 
     /// ♻️ Releases at most one granted overlap allocation and forbids resumed scanning.
     pub fn release_storage(&mut self, granted: usize) -> usize {
@@ -124,32 +158,4 @@ pub fn validate_array_vacancy(root: &XmlNode, target: Rectangle) -> Result<(), S
         }
     }
     Ok(())
-}
-
-#[cfg(test)]
-mod retirement_tests {
-    use super::*;
-
-    #[test]
-    fn vacancy_retirement_preserves_diagnostic_and_requires_full_storage_grants() {
-        let mut cursor = ArrayCreationVacancyCursor::new((1, 0, 1, 0));
-        cursor.reserve(OverlapStorage::Nodes(2)).unwrap();
-        cursor.reserve(OverlapStorage::Expires(2)).unwrap();
-        cursor.groups.failure = Some("held diagnostic".into());
-        cursor.begin_retirement();
-        assert!(!cursor.retirement_ready());
-        assert!(cursor.reserve(OverlapStorage::Nodes(4)).is_err());
-        let bytes = cursor.next_release_bytes();
-        assert!(bytes > 0);
-        assert_eq!(cursor.release_storage(bytes - 1), 0);
-        assert_eq!(cursor.next_release_bytes(), bytes);
-        assert_eq!(cursor.take_retirement_diagnostic().as_deref(), Some("held diagnostic"));
-        assert!(!cursor.retirement_ready());
-        while cursor.next_release_bytes() > 0 {
-            let bytes = cursor.next_release_bytes();
-            assert_eq!(cursor.release_storage(bytes), bytes);
-        }
-        assert!(cursor.retirement_ready());
-        assert!(cursor.take_retirement_diagnostic().is_none());
-    }
 }

@@ -1,0 +1,8 @@
+{
+  "initialStates": [
+    "Pending",
+    "Running"
+  ],
+  "terminalState": "Cancelled",
+  "reloadState": "Ready"
+}

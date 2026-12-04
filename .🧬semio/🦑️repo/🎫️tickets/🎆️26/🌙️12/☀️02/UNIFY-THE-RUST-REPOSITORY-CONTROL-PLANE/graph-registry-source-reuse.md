@@ -1,0 +1,7 @@
+# Reusing the build-owner registry across graph reads
+
+The graph discovery and prefetch paths previously reparsed and revalidated every owner when checking whether their registry still matched the pinned source file. Each check now reads the same physical source boundary, obtains the validated registry associated with those exact bytes, and compares object identity when possible. The shared instance freezes its nested arrays and rows. Distinct instances retain the full comparison, including the existing duplicate and schema rules.
+
+On the live 5,202-owner registry, seven timed repetitions after a warmup took 37.03 ms median before this change and 2.21 ms after it. Both measurements include reading the registry from disk. They measure one authority check. The complete graph plan also performs owner inference, file observations, and capacity admission. [Measurement script](measure-graph-registry-reads.ts)
+
+Graph module startup now derives the implementation hash and the published facts from the same ordered set of captured revisions. This also removes the opportunity for an edit between the two capture passes to produce conflicting identities. The admission-format hash reuses overlapping captured rows. Six focused tests passed 68 assertions. The existing pinned-publication refusal passed 17 more assertions with the independent schema and equality checks. The affected TypeScript source files passed scoped compiler checks.

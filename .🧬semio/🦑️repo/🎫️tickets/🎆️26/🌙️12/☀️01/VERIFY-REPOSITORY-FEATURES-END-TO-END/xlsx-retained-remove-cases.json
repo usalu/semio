@@ -1,0 +1,104 @@
+[
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "row"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c></row></sheetData></worksheet>",
+    "keep_row": true,
+    "status": "ready",
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c><c><v>5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell",
+    "anchor": [
+      1,
+      "C2"
+    ]
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c><c r=\"C2\"><v>5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c></row><row><c r=\"A3\"><v>7</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"02\"><c r=\"B2\"><v>12.5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><f>1</f><v>12.5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "shape"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.50</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "shape"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\" force-array=\"1\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "array"
+  },
+  {
+    "xml": "<p:worksheet xmlns:p=\"$NS\"><p:sheetData><p:row r=\"2\"><p:c r=\"B2\"><p:v>12.5</p:v></p:c></p:row></p:sheetData></p:worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "row"
+  },
+  {
+    "xml": "<px:worksheet xmlns:px=\"$NS\" xmlns:py=\"$NS\"><px:sheetData><py:row r=\"2\"><py:c r=\"B2\"><py:v>12.5</py:v></py:c></py:row></px:sheetData></px:worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\" t=\"b\"><v>1</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "value": true,
+    "removal": "row"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\" t=\"b\"><v>0</v></c></row></sheetData></worksheet>",
+    "keep_row": true,
+    "status": "ready",
+    "value": false,
+    "removal": "cell"
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\" t=\"b\"><v>true</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "shape",
+    "value": true
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\" xmlns:p=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c><!-- gap --><p:c s=\"0\" ξ=\"value\"><p:v>5</p:v></p:c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "ready",
+    "removal": "cell",
+    "anchor": [
+      2,
+      "C2"
+    ]
+  },
+  {
+    "xml": "<worksheet xmlns=\"$NS\"><sheetData><row r=\"2\"><c r=\"B2\"><v>12.5</v></c><c r=\"B2\"><v>5</v></c></row></sheetData></worksheet>",
+    "keep_row": false,
+    "status": "shape"
+  }
+]

@@ -199,6 +199,7 @@
           "minimum": 0
         },
         "storeBytes": {
+          "description": "Host blocks committed to the simulated images, including their bounded growth reserves.",
           "type": "number",
           "minimum": 0
         },

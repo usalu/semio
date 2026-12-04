@@ -1,0 +1,37 @@
+[
+  {
+    "id": "expired-unsubmitted",
+    "linux": "Readiness/preflight wait ended; no browser submitted\n",
+    "windows": "Readiness/preflight wait ended; no browser submitted\n",
+    "retired": true,
+    "eligible": true
+  },
+  {
+    "id": "still-live",
+    "linux": "Readiness/preflight wait ended; no browser submitted\n",
+    "windows": "Readiness/preflight wait ended; no browser submitted\n",
+    "retired": false,
+    "eligible": false
+  },
+  {
+    "id": "no-terminal",
+    "linux": "Waiting\n",
+    "windows": "Readiness/preflight wait ended; no browser submitted\n",
+    "retired": true,
+    "eligible": false
+  },
+  {
+    "id": "submitted",
+    "linux": "Submitting signed browser test: []\nReadiness/preflight wait ended; no browser submitted\n",
+    "windows": "Readiness/preflight wait ended; no browser submitted\n",
+    "retired": true,
+    "eligible": false
+  },
+  {
+    "id": "terminal-not-final",
+    "linux": "Readiness/preflight wait ended; no browser submitted\nunknown\n",
+    "windows": "Readiness/preflight wait ended; no browser submitted\n",
+    "retired": true,
+    "eligible": false
+  }
+]

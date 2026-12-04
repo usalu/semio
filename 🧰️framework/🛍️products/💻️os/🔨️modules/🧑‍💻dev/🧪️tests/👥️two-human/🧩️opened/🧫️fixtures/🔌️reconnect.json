@@ -1,0 +1,127 @@
+[
+  {
+    "rows": [
+      {
+        "stage": "initial",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "offline",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "caught-up",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-reconnect",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": true
+  },
+  {
+    "rows": [
+      {
+        "stage": "initial",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "offline",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "caught-up",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  },
+  {
+    "rows": [
+      {
+        "stage": "offline",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "initial",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "caught-up",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-reconnect",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  },
+  {
+    "rows": [
+      {
+        "stage": "initial",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "offline",
+        "spaceId": "s",
+        "documentId": "other",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "caught-up",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-reconnect",
+        "spaceId": "s",
+        "documentId": "d",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  }
+]

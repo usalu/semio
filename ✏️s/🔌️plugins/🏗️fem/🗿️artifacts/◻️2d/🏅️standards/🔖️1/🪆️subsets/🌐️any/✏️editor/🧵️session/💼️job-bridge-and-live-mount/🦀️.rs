@@ -171,6 +171,16 @@ pub fn take_pending_effects_retry(app: u32) -> bool {
 }
 
 /// ⏳️ Whether a current result request awaits retirement of its exact owner.
+/// 🪟️ Requests a redraw when a Results window selects a published analysis.
+pub fn mounted_ui_refresh_pending(app: u32) -> bool {
+    MOUNTED.with(|registry| { let registry = registry.borrow(); registry.app_slots.lookup(app).is_some_and(|slot| registry.ui_refresh_pending[slot.index()]) })
+}
+
+/// 📬️ Clears the redraw request after the host admits its UI scope.
+pub fn take_mounted_ui_refresh(app: u32) -> bool {
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); registry.app_slots.lookup(app).is_some_and(|slot| std::mem::take(&mut registry.ui_refresh_pending[slot.index()])) })
+}
+
 pub fn deferred_retirement_pending(app: u32) -> bool { MOUNTED.with(|registry| registry.borrow().requests.has_closing_selector(app)) }
 //#endregion 💼️JobBridge
 
@@ -344,7 +354,23 @@ pub(super) fn prepare_result_demand(registry:&mut MountedRegistry,render:AppRend
   let Some(step)=registry.requests.stage_controlled(render.app_instance_id,consumer,key,grant)else{return Default::default();};if step.admission.fresh{let slot=step.admission.owner.index();registry.source_apps[slot]=Some(render.app_instance_id);registry.source_kinds[slot]=source.map_or(2,|source|if source.kind=="loadCase"{0}else{1});registry.families[slot]=family;registry.mode_indices[slot]=index;registry.request_cancelled[slot]=false;}if consumer==ConsumerKey::Model{registry.model_requests[app.index()]=Some(key);}return step.progress;
  }
  let consumer_index=consumer_index.unwrap();if registry.verified_sources[consumer_index]!=Some((version,key)){if source.is_none(){registry.verified_sources[consumer_index]=Some((version,key));}else{match registry.requests.prepare_request(render.app_instance_id,key,source.map_or("none",|source|source.id),grant){Ok(step)=>{if step.ready{registry.verified_sources[consumer_index]=Some((version,key));}return step.progress;},Err(_)=>return Default::default()}}}
- let owner=candidate.unwrap();if registry.requests.live_binding(render.app_instance_id,consumer)!=Some(owner){return registry.requests.admit_controlled(render.app_instance_id,consumer,key,grant).map_or(Default::default(),|step|step.progress);}Default::default()
+    let owner = candidate.unwrap();
+    if registry.requests.live_binding(render.app_instance_id, consumer) != Some(owner) {
+        let app_slot = app.index();
+        let refresh = matches!(consumer, ConsumerKey::Window(_)) && !registry.ui_refresh_pending[app_slot]
+            && (registry.current[owner.index()].is_some_and(|current| current.matches(render))
+                || registry.requests.terminal(owner, source_version(render)).is_some());
+        let bytes = if refresh { size_of::<bool>() } else { 0 };
+        let Some(maximum_copy_bytes) = grant.maximum_copy_bytes.checked_sub(bytes) else { return Default::default() };
+        let control = RetainedCloneGrant { maximum_copy_bytes, ..grant };
+        let Some(mut step) = registry.requests.admit_controlled(render.app_instance_id, consumer, key, control) else { return Default::default() };
+        if refresh {
+            registry.ui_refresh_pending[app_slot] = true;
+            step.progress.copied_bytes += bytes;
+        }
+        return step.progress;
+    }
+    Default::default()
 }
 
 /// 🧭️ Committed window partitions and source revisions admit one fair original preparation frontier.
@@ -776,9 +802,9 @@ fn close_turn(app_instance_id: u32, cx: &mut StepContext<'_>, grant: RetainedClo
     if let Some(owner) = owner { return Ok(close_request_step(app_instance_id, owner, cx, grant)?); }
     let step = retire_one(app_instance_id, cx, grant)?;
     if !matches!(step, PluginLifecycleStep::Complete(_)) { return Ok(step); }
-    let copy_bytes = size_of::<RequestKey>() + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2 + size_of::<bool>();
+    let copy_bytes = size_of::<RequestKey>() + size_of::<semio_framework_value_registry::fixed_key_slots::FixedKeySlot>() * 2 + size_of::<Option<u32>>() + size_of::<usize>() * 2 + size_of::<bool>() * 2;
     if grant.maximum_copy_bytes < copy_bytes || grant.maximum_depth == 0 { return Ok(session_pending(0, 0)); }
-    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let Some(app) = registry.app_slots.lookup(app_instance_id) else { return Ok(PluginLifecycleStep::Complete(Default::default())); }; registry.model_requests[app.index()] = None; registry.snapshot_owners[app.index()] = None; registry.retry_pending_effects[app.index()] = false; assert!(registry.app_slots.release(app_instance_id, app)); Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })) })
+    MOUNTED.with(|registry| { let mut registry = registry.borrow_mut(); let Some(app) = registry.app_slots.lookup(app_instance_id) else { return Ok(PluginLifecycleStep::Complete(Default::default())); }; registry.model_requests[app.index()] = None; registry.snapshot_owners[app.index()] = None; registry.retry_pending_effects[app.index()] = false; registry.ui_refresh_pending[app.index()] = false; assert!(registry.app_slots.release(app_instance_id, app)); Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })) })
 }
 
 pub fn terminal_is_empty(app_instance_id: u32) -> bool {

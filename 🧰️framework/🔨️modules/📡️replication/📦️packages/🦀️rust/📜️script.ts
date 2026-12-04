@@ -400,7 +400,6 @@ class RetainedRecordObservationScript extends BundleScript {
         ? { frameStart: 32, payloadStart: readyAt, payloadEnd, frameEnd: bytes.length, kind: row.kind, flags: row.flags, rawBytes } : null;
       assert.equal(error, row.error, row.id); assert.deepEqual(observation, row.observation, row.id); if (observation) observed++;
     }
-    console.log(`[TRACE] retained SPR observation oracle: ${fixture.cases.length} exact rows, ${observed} scalar observations; compressed raw-length/empty payload/clear/error/cancel; zero commit or input authority`);
     const source = readFileSync(join(owner, "🦀️.rs"), "utf8");
     const law = "retained_record_observation_uses_the_existing_framing_state_without_authority";
     assert(source.includes('include_str!("🧪️tests/🧫️fixtures/🔣️.json")') && source.includes(`fn ${law}(`));

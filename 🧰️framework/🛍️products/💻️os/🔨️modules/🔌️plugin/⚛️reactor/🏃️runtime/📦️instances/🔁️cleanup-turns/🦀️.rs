@@ -8,7 +8,7 @@ use semio_plugin_reactor_lifecycle::life_instance_registry::{PLUGIN_RUNTIME_INST
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_plugin_program::PluginProgram;
-use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::{RUNTIME_CLEANUP_UNMEASURED_US, RUNTIME_MAINTENANCE_ZERO_PROGRESS_LIMIT, RuntimeCleanupFault, RuntimeCloseStatus, RuntimeMaintenanceStatus, runtime_live_prior_outcome_status, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
+use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::{RUNTIME_CLEANUP_UNMEASURED_US, RUNTIME_MAINTENANCE_ZERO_PROGRESS_LIMIT, RuntimeCleanupFault, RuntimeClosePriorOutcome, RuntimeCloseStatus, RuntimeMaintenanceStatus, runtime_live_prior_outcome_status, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
 use crate::inst_opening::{RUNTIME_CLOSE_INNER_GRANT_US, RUNTIME_CLOSE_STALL_CREDIT_US, RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT};
 use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
 use semio_plugin_reactor_lifecycle::life_app_cell::{RuntimeAppCell, RuntimeInstanceRefusal};
@@ -370,6 +370,8 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
     pump.callback_entered=session.callback_verdict().is_some();
     pump.pause_after_pump=runtime_close_preparation_stalled(pump.callback_entered,before,cx.retained_progress(),work_before,cx.original_work_units_spent());
     if let Some(continuation) = session.checked_out_continuation() {
+        let prior = RuntimeClosePriorOutcome::continuation(continuation.callback.is_some(), continuation.qualification.is_some(), continuation.receipt_qualification.is_some());
+        state.prior_outcome.store(prior as u8, Ordering::SeqCst);
         let cause = continuation.callback.or(continuation.qualification).or(continuation.receipt_qualification);
         debug_cleanup_continuation("close", state.instance_id, cause);
         pump.terminal = true;
@@ -378,6 +380,11 @@ pub fn runtime_close_cleanup_pump_one<PA: PluginApp + 'static>(state: &std::sync
     }
     let (terminal, faulted) = match session.checked_out_outcome() {
         Ok(Some(view)) => {
+            match &view {
+                semio_framework_job::JobOutcomeView::Fault { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::WorkerFault as u8, Ordering::SeqCst),
+                semio_framework_job::JobOutcomeView::Cancelled { .. } => state.prior_outcome.store(RuntimeClosePriorOutcome::Cancelled as u8, Ordering::SeqCst),
+                _ => {}
+            }
             #[cfg(test)]
             if let semio_framework_job::JobOutcomeView::Fault { detail, .. } = &view {
                 if let Some(bytes) = detail.single_page() {

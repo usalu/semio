@@ -247,5 +247,44 @@
     "headerClearItems": 1,
     "headerClearWork": 1,
     "sameOriginalPathBacking": true
-  }
+  },
+  "pathAdmissionResume": {
+    "path": "native/assets/shape.glb",
+    "first": "Pending",
+    "births": 1,
+    "closed": true
+  },
+  "contiguousRestart": {
+    "pageBytes": 16384,
+    "length": 16385,
+    "expectedPageLengths": [
+      16384,
+      1
+    ],
+    "missingOldResult": "resumeRestart",
+    "births": 1,
+    "missingStatus": [
+      {
+        "stage": "awaitingPage",
+        "restart": false
+      },
+      {
+        "stage": "consumed",
+        "restart": false
+      },
+      {
+        "stage": "restarting",
+        "restart": true
+      }
+    ]
+  },
+  "wrongResultDiagnostics": [
+    "mode=Contiguous",
+    "stage=AwaitingPage",
+    "acknowledged=false",
+    "status=None",
+    "known_length=None",
+    "page_length=None",
+    "published=false"
+  ]
 }

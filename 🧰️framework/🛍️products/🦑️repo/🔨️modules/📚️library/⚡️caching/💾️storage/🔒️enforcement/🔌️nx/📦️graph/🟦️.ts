@@ -31,6 +31,7 @@ import {recoverBuildGraphImageHeadroomV1} from "../../📦️budget/🕸️graph
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {retireBuildGraphOptionalHeadroomV1} from "../../../../../🏗️build/📥️inputs/💾️storage/🟨️.mjs";
 import {callerRepositoryRootV1} from "../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧭️ Binds one recomputable graph namespace to its actual toolkit, workspace, graph and evaluated implementation. */
 export interface NxGraphNamespaceV1 {readonly version:1;readonly toolingIdentity:string;readonly workspaceRoot:string;readonly graphIdentity:string|null;readonly implementationIdentity:string}
@@ -193,7 +194,7 @@ async function poolWithRoom<T>(store:NxGraphCacheStoreV1,body:(snapshot:NativeSt
   try{await evictIdleNamespacesV1(store,error);}catch(refusal){
    if(!(refusal instanceof NxGraphCapacityExhaustedV1)||Date.now()-waitStarted>=nxGraphCapacityWaitMillisecondsV1())throw refusal;
    const control=nxGraphOperationControlV1(store.storage,store.control);control.signal.throwIfAborted();
-   await control.publish({resource:"nx:graph-capacity",mode:"exclusive",elapsedMs:Date.now()-waitStarted});await new Promise<void>(accept=>{const timer=setTimeout(accept,policy.capacityPollMilliseconds);control.signal.addEventListener("abort",()=>{clearTimeout(timer);accept();},{once:true});});control.signal.throwIfAborted();check(store);
+   await control.publish({resource:"nx:graph-capacity",mode:"exclusive",elapsedMs:Date.now()-waitStarted});await sleepUnlessAborted(policy.capacityPollMilliseconds,control.signal);control.signal.throwIfAborted();check(store);
   }
  }
 }

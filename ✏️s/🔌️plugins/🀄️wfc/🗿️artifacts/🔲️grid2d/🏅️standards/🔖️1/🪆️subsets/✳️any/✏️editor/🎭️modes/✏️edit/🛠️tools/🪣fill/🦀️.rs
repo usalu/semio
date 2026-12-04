@@ -15,7 +15,7 @@ use semio_plugin::ToolDefinition;
 use semio_plugin::ToolRunJobPort;
 use semio_framework_tool_run::{
     JobKindId, ToolRunCounter, ToolRunCounterDefinition, ToolRunDefinition, ToolRunIdentity, ToolRunProgress, ToolRunRebasePolicy, ToolRunReasonDefinition, ToolRunReconfigurePolicy, ToolRunSettingsReads,
-    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_START_ACTION_ID,
+    ToolRunStageDefinition, ToolRunState, ToolRunStepArg, ToolRunStepKind, ToolRunTickWriter, ToolRunTraceKind, ToolRunVerdict, TOOL_RUN_ARG_TOOL_ID, TOOL_RUN_ARG_WINDOW_ID, TOOL_RUN_START_ACTION_ID,
 };
 use semio_s_plugin_wfc_engine as wfc;
 use serde::{Deserialize, Serialize};
@@ -142,8 +142,8 @@ pub fn live_fill_run(tool_run: Option<&semio_plugin::ToolRunView>) -> Option<&se
 }
 
 /// 🎬 `toolRunStart` effect that arms this fill tool.
-pub fn start_effect() -> semio_framework::kernel::Effect {
-    let args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID });
+pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
+    let args = semio_framework::dsl_value!({ TOOL_RUN_ARG_TOOL_ID: TOOL_ID, TOOL_RUN_ARG_WINDOW_ID: window_id, "windowKindId": preview::WINDOW_KIND_ID });
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
         action: TOOL_RUN_START_ACTION_ID.into(),
@@ -153,9 +153,9 @@ pub fn start_effect() -> semio_framework::kernel::Effect {
 }
 
 /// 💾 `commit-fill` effect that lands the finished cache in `solve_json`.
-pub fn commit_effect(commit: Grid2dInferenceCommit, source_revision: [u8; 32]) -> semio_framework::kernel::Effect {
+pub fn commit_effect(commit: Grid2dInferenceCommit, source_revision: [u8; 32], window_id: &str) -> semio_framework::kernel::Effect {
     let cache = Grid2dCachedSolve { source_revision: source_revision.to_vec(), commit };
-    let args = semio_framework::dsl_value!({ "solveJson": semio_framework_pack_json::to_json_string(&cache), "sourceRevision": source_revision.to_vec() });
+    let args = semio_framework::dsl_value!({ "solveJson": semio_framework_pack_json::to_json_string(&cache), "sourceRevision": source_revision.to_vec(), TOOL_RUN_ARG_WINDOW_ID: window_id, "windowKindId": preview::WINDOW_KIND_ID });
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
         action: COMMIT_FILL_ACTION_ID.into(),
@@ -345,6 +345,7 @@ enum FillSettled {
 /// 🀄️ Interactive fill run: one preparation unit or one `WfcJob::step` per framework step.
 pub struct Grid2dFillRunJob {
     identity: ToolRunIdentity,
+    window_id: String,
     writer: ToolRunTickWriter,
     port: ToolRunJobPort,
     snapshot: Arc<Grid2dSnapshot>,
@@ -374,9 +375,10 @@ pub struct Grid2dFillRunJob {
 }
 
 impl Grid2dFillRunJob {
-    pub fn new(identity: ToolRunIdentity, snapshot: Arc<Grid2dSnapshot>, port: ToolRunJobPort) -> Self {
+    pub fn new(identity: ToolRunIdentity, window_id: &str, snapshot: Arc<Grid2dSnapshot>, port: ToolRunJobPort) -> Self {
         Self {
             identity,
+            window_id: window_id.into(),
             writer: ToolRunTickWriter::new(identity),
             port,
             snapshot,
@@ -649,7 +651,7 @@ impl Grid2dFillRunJob {
         self.stage = FillStage::Complete;
         let run = self.publish_tick(ToolRunState::Complete, Some((reason, &[decided])), Some(FillSettled::Complete));
         if matches!(self.settled, Some(FillSettled::Complete)) && !self.committed {
-            self.port.dispatch(commit_effect(self.last_payload.as_commit(), self.identity.base_revision));
+            self.port.dispatch(commit_effect(self.last_payload.as_commit(), self.identity.base_revision, &self.window_id));
             self.committed = true;
         }
         run
@@ -797,7 +799,7 @@ impl Grid2dFillRunJob {
         if let Some(child) = self.child.as_ref() {
             return Ok(semio_framework_value::RetirementDemand { copy_bytes: child.next_close_copy_byte_demand()?, capacity_bytes: child.next_close_capacity_byte_demand(0)?, release_bytes: child.next_close_release_byte_demand()?, depth: child.next_close_depth_demand()?.saturating_add(1) });
         }
-        Ok(semio_framework_value::RetirementDemand::default())
+        Ok(semio_framework_value::RetirementDemand { release_bytes: self.window_id.capacity(), depth: 1, ..Default::default() })
     }
 }
 
@@ -890,7 +892,9 @@ impl InteractiveJob for Grid2dFillRunJob {
                 let step = cx.with_retained_loan(child_grant, |same| InteractiveJob::close_step(child, same))?;
                 return Ok(match step { InteractiveJobCloseStep::Complete { progress } => InteractiveJobCloseStep::Pending { progress }, step => step });
             }
-            Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() })
+            let window_id = std::mem::take(&mut self.window_id);
+            cx.consume_fuel(1);
+            Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress { copied_items: 1, released_bytes: window_id.capacity(), ..Default::default() } })
         })
     }
 
@@ -911,7 +915,7 @@ impl InteractiveJob for Grid2dFillRunJob {
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.settled.is_none() && self.publication.is_none() && self.child.is_none()
+        self.settled.is_none() && self.publication.is_none() && self.child.is_none() && self.window_id.capacity() == 0
     }
 }
 

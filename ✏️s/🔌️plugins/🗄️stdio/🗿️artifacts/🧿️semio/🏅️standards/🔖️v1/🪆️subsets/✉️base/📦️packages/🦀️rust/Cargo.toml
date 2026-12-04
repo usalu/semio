@@ -17,7 +17,7 @@ path = "../../🦀️.rs"
 
 [features]
 testing = []
-model-owned-measurement = []
+geometry-owned-receiving = []
 
 [dependencies]
 semio-os-command = { path = "../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }

@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "name": "GisMapMutation",
+      "encoder": "🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "framing": "record-body"
+    },
+    {
+      "name": "EnergyModelMutation",
+      "encoder": "🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "framing": "record-body"
+    },
+    {
+      "name": "RemodelingMutation",
+      "encoder": "📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "record-body"
+    },
+    {
+      "name": "GisTerrainMutation",
+      "encoder": "🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "LayoutMutation",
+      "encoder": "📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "SemioGraphMutation",
+      "encoder": "🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc1Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/1️⃣cc1/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/1️⃣cc1/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc2Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/2️⃣cc2/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/2️⃣cc2/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc3Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/3️⃣cc3/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/3️⃣cc3/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc4Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/4️⃣cc4/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/4️⃣cc4/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc5Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/5️⃣cc5/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/5️⃣cc5/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "StepCc6Mutation",
+      "encoder": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/6️⃣cc6/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/6️⃣cc6/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-key-record-body"
+    },
+    {
+      "name": "ShootingMutation",
+      "encoder": "🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🦀️.rs",
+      "registration": "🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs",
+      "framing": "tagged-field-record-body"
+    }
+  ]
+}

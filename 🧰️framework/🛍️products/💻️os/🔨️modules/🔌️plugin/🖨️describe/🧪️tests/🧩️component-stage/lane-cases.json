@@ -1,0 +1,11 @@
+[
+  { "tail": ["--minimum-lane-free", "19360907264"], "accepted": 19360907264 },
+  { "tail": ["--minimum-lane-free", "137438953472"], "accepted": 137438953472 },
+  { "tail": ["--minimum-lane-free", "137438953473"], "accepted": null },
+  { "tail": ["--minimum-lane-free", "0"], "accepted": null },
+  { "tail": ["--minimum-lane-free", "-1"], "accepted": null },
+  { "tail": ["--minimum-lane-free", "1.5"], "accepted": null },
+  { "tail": ["--minimum-lane-free", "0x400000"], "accepted": null },
+  { "tail": ["--minimum-lane-free"], "accepted": null },
+  { "tail": ["--minimum-lane-free", "8", "--minimum-lane-free", "9"], "accepted": null }
+]

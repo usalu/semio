@@ -25,6 +25,7 @@
     "tool:cargo-lock-owner"
   ],
   "files": {
+    "📋️build-owners.json": "{\"version\":1,\"owners\":[{\"name\":\"@fixture/script-providers\",\"root\":\"lib/providers\",\"manifest\":\"lib/providers/📋️project.json\",\"packages\":[]}],\"catalogProviders\":[]}\n",
     "lib/🦀️cargo/🏃️execution/📜️script.ts": "export const execution = 1;\n",
     "lib/🧭️routing/📥️owner-command/📜️script.ts": "export const fixture = 1;\n",
     "📦️packages/🟦️typescript/📇️inventory/🟦️.ts": "export const fixture = 1;\n",
@@ -32,7 +33,7 @@
     "📦️packages/🟦️typescript/🧪️testing/🟦️.ts": "export const testing = 1;\n",
     "app/own.ts": "import { util } from \"../lib/util.ts\";\nexport const own = util;\n",
     "app/📜️script.ts": "import { defineScriptProviderV1 } from \"../lib/port.ts\";\nimport { own } from \"./own.ts\";\ndefineScriptProviderV1(\"tooling\");\nexport const script = own;\n",
-    "lib/cargo/provider.ts": "import { util } from \"../util.ts\";\nimport { args } from \"../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/args.ts\";\nexport const provider = util + args;\n",
+    "lib/cargo/provider.ts": "/** The defineScriptProviderV1 contract uses an explicit port. */\nexport const documentation = \"Mentioning defineScriptProviderV1 does not request a port.\";\nimport { util } from \"../util.ts\";\nimport { args } from \"../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/args.ts\";\nexport const provider = util + args;\n",
     "lib/chain/c0.ts": "import \"./c1.ts\";\nexport const c0 = 0;\n",
     "lib/chain/c1.ts": "import \"./c2.ts\";\nexport const c1 = 1;\n",
     "lib/chain/c10.ts": "import \"./c11.ts\";\nexport const c10 = 10;\n",

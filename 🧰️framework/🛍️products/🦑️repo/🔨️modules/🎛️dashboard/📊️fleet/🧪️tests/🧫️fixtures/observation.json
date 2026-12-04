@@ -1,0 +1,46 @@
+{
+  "observation": {
+    "version": 1,
+    "source": "fixture-store/v1/origins",
+    "snapshot": {
+      "atMs": 1800000000000,
+      "range": "5m",
+      "columns": 16,
+      "fromMs": 1799999700000,
+      "toMs": 1800000000000,
+      "store": "available",
+      "rows": [
+        {"origin": "g1-m01", "freshness": "live", "hostName": "ok", "duplicates": 0}
+      ]
+    }
+  },
+  "progress": {
+    "atMs": 1800000000000, "range":"5m", "columns":16, "fromMs":1799999700000,
+    "toMs":1800000000000, "store":"observing",
+    "rows":[{"origin":"g1-m01","freshness":"live","hostName":"unknown","duplicates":0,
+      "ready":{"state":"running","ready":true,"stage":null,"stageIndex":0,"stageCount":0,"updatedMs":1800000000000,"beatMs":120000}}]
+  },
+  "cachedLabels": {
+    "en": "Last observation",
+    "de": "Letzte Beobachtung"
+  },
+  "daemonSkewLabels": {"en":"daemon build", "de":"Dienst-Build"},
+  "interruption": {
+    "origin": "g1-m01",
+    "malformed": "{\"state\":",
+    "steps": [
+      {"record":"valid","nativeState":"available","visibleState":"available"},
+      {"record":"invalid","nativeState":"unavailable","visibleState":"saved_unavailable"},
+      {"record":"valid","nativeState":"available","visibleState":"available"},
+      {"record":"absent","nativeState":"available","visibleState":"available"}
+    ]
+  },
+  "cases": [
+    {"ageMs": 0, "source": "fixture-store/v1/origins", "columns": 16, "visible": true},
+    {"ageMs": 29999, "source": "fixture-store/v1/origins", "columns": 16, "visible": true},
+    {"ageMs": 30000, "source": "fixture-store/v1/origins", "columns": 16, "visible": false},
+    {"ageMs": -1, "source": "fixture-store/v1/origins", "columns": 16, "visible": false},
+    {"ageMs": 1, "source": "another-store/v1/origins", "columns": 16, "visible": false},
+    {"ageMs": 1, "source": "fixture-store/v1/origins", "columns": 24, "visible": false}
+  ]
+}

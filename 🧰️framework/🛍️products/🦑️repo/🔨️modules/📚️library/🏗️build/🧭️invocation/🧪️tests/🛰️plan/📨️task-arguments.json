@@ -23,8 +23,11 @@
   {"args":["run", "app:build", "--graph"],"planOnly":true},
   {"args":["run", "app:build", "--graph=plan.json"],"planOnly":true},
   {"args":["run", "app:build", "--dry-run=true"],"planOnly":true},
+  {"args":["run", "app:build", "--dry-run=false", "--dry-run"],"planOnly":true},
   {"args":["run", "app:build", "--lang=en"],"planOnly":false},
   {"args":["run", "app:build", "--dry-run=false"],"planOnly":false},
-  {"args":["run", "app:build", "--", "--dry-run"],"planOnly":false}
+  {"args":["run", "app:build", "--dry-run", "--dry-run=false"],"planOnly":false},
+  {"args":["run", "app:build", "--", "--dry-run"],"planOnly":false},
+  {"args":["run", "app:build", "--", "--graph=plan.json"],"planOnly":false}
  ]
 }

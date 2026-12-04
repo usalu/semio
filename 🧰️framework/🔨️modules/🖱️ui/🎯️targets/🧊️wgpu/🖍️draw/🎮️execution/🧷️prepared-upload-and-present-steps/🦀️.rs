@@ -151,6 +151,31 @@ impl GpuContext {
                 cursor.phase = PreparedGpuPresentPhase::Commands;
             }
             PreparedGpuPresentPhase::Commands => {
+                let candidate = if cursor.clip_piece == 0 {
+                    match packet.command_pages().get(cursor.command) {
+                        Some(command) => match command.draw_cursor() {
+                            Some(draw_cursor @ DrawMeasureCursor::LayerUi { layer, item, overlay }) => {
+                                let draw = if command.packet_overlay() { packet.overlay().ok_or_else(|| "prepared command overlay owner was missing".to_string())? } else { packet.draw() };
+                                let owner = draw.layers.get(layer).ok_or_else(|| "prepared UI batch layer was stale".to_string())?;
+                                let instances = if overlay { &owner.overlay_ui_instances } else { &owner.ui_instances };
+                                instances.get(item).ok_or_else(|| "prepared UI batch instance was stale".to_string())?;
+                                match (prepared_command_clip_piece(draw, draw_cursor, 0, self.logical_width, self.logical_height)?, prepared_command_clip_piece(draw, draw_cursor, 1, self.logical_width, self.logical_height)?) {
+                                    (PreparedCommandClipPiece::Scissor(scissor), PreparedCommandClipPiece::Complete) => Some(PreparedUiBatch { layer, overlay, packet_overlay: command.packet_overlay(), start: item, count: 1, scissor: [scissor.x, scissor.y, scissor.w, scissor.h] }),
+                                    _ => None,
+                                }
+                            }
+                            _ => None,
+                        },
+                        None => None,
+                    }
+                } else { None };
+                if let Some(batch) = cursor.ui_batch {
+                    if !candidate.is_some_and(|next| batch.accepts(next.layer, next.overlay, next.packet_overlay, next.start, next.scissor)) {
+                        self.encode_prepared_ui_batch(packet, batch)?;
+                        cursor.ui_batch = None;
+                        return Ok(false);
+                    }
+                }
                 let Some(command) = packet.command_pages().get(cursor.command) else {
                     cursor.phase = PreparedGpuPresentPhase::Present;
                     return Ok(false);
@@ -161,6 +186,15 @@ impl GpuContext {
                     let record = [command.kind().code(), source, digest as u32, (digest >> 32) as u32];
                     let offset = u64::try_from(cursor.command).ok().and_then(|value| value.checked_mul(16)).ok_or_else(|| "prepared command buffer offset exhausted".to_string())?;
                     self.roots.queue.write_buffer(&self.roots.commands, offset, bytemuck::cast_slice(&record));
+                }
+                if let Some(candidate) = candidate {
+                    if let Some(batch) = cursor.ui_batch.as_mut() {
+                        batch.count += 1;
+                    } else {
+                        cursor.ui_batch = Some(candidate);
+                    }
+                    cursor.command = cursor.command.checked_add(1).ok_or_else(|| "prepared command cursor exhausted".to_string())?;
+                    return Ok(false);
                 }
                 let Some(draw_cursor) = command.draw_cursor() else {
                     cursor.command = cursor.command.checked_add(1).ok_or_else(|| "prepared command cursor exhausted".to_string())?;

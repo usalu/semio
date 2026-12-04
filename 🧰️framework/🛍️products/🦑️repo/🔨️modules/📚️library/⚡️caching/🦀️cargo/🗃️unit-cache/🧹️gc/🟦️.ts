@@ -4,6 +4,7 @@ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {pruneEntriesV1,pruneSpillObjectsV1,recordEvictionV1} from "../💾️store/🟦️.ts";
 import {lanePathsV1,listLanesV1,removeLaneV1} from "../🧵️lane/🟦️.ts";
 import {ensureBallastV1,releaseBallastV1,tryClaimWithBallastV1} from "./🛟️ballast/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {collectIncrementalV1,type IncrementalReportV1} from "./🌱️incremental/🟦️.ts";
 import {collectTemporariesV1} from "./🗑️temporaries/🟦️.ts";
 import {collectStaleTargetsV1} from "./🎯️targets/🟦️.ts";
@@ -177,7 +178,7 @@ export type GcWatchV1=Readonly<{state:"running"}|{state:"done";reason:"quiet"|"e
 export async function watchUnitCachePressureV1(root:string,capacityBytes:number,options:Readonly<{signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;measure?:typeof measureVolumeV1;collect?:typeof collectGarbageSingleFlightV1;host?:()=>number;shrink?:()=>Promise<unknown>;profiles?:()=>Promise<Readonly<Record<string,number>>>;report?:IncrementalReportV1}>={}):Promise<GcWatchV1>{
  const claim=tryClaimWithBallastV1(join(root,layout.locks),policy.watchClaim);if(!claim)return{state:"running"};
  capacityBytes=gcCapacityBytesV1(root,capacityBytes);
- const now=options.now??Date.now,sleep=options.sleep??((milliseconds:number,signal?:AbortSignal)=>new Promise<void>((done,fail)=>{const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);fail(signal.reason);},{once:true});})),measure=options.measure??measureVolumeV1,collect=options.collect??collectGarbageSingleFlightV1,started=now();
+ const now=options.now??Date.now,sleep=options.sleep??((milliseconds:number,signal?:AbortSignal)=>sleepUnlessAborted(milliseconds,signal).then(()=>signal?.throwIfAborted())),measure=options.measure??measureVolumeV1,collect=options.collect??collectGarbageSingleFlightV1,started=now();
  const scan=options.profiles??(async()=>{const store=dirname(root),totals:Record<string,number>={};for(const unit of await measureUnitsV1(unitProfilesV1(store),{nowMs:now(),busy:()=>true,signal:options.signal}))totals[dirname(dirname(dirname(unit.path))).slice(store.length+1)]=(totals[dirname(dirname(dirname(unit.path))).slice(store.length+1)]??0)+unit.bytes;return totals;});
  const host=options.host??(()=>hostFreeBytesOfRootV1(root));let shrunk=-Infinity,rounds=0,collections=0,freedBytes=0,idle=0,quietSince:number|null=null,scanned=-Infinity,sampled=-Infinity,maintained=-Infinity,retryAt=-Infinity;
  try{
@@ -192,7 +193,9 @@ export async function watchUnitCachePressureV1(root:string,capacityBytes:number,
     quietSince=null;
     if(at>=retryAt){
      const result=await collect(root,capacityBytes,{nowMs:at,signal:options.signal,report:options.report});collections++;
-     const after=measure(root,capacityBytes),gained=Math.max(0,after.freeBytes-before.freeBytes);freedBytes+=gained;idle=!result.running&&result.applied.lanes+result.applied.incremental+result.applied.sessions+result.applied.units+(result.applied.temporaries??0)>0?0:idle+1;
+     const after=measure(root,capacityBytes),gained=Math.max(0,after.freeBytes-before.freeBytes);
+      const removed=result.running?0:result.applied.lanes+result.applied.incremental+result.applied.sessions+result.applied.units+(result.applied.temporaries??0)+(result.applied.targets??0)+(result.applied.retired??0);
+      freedBytes+=gained;idle=gained>0||removed>0?0:idle+1;
      if(idle>=policy.watchStalledRounds)return{state:"done",reason:"stalled",rounds,collections,freedBytes};
      retryAt=idle===0?at:now()+policy.watchPollMilliseconds;
     }

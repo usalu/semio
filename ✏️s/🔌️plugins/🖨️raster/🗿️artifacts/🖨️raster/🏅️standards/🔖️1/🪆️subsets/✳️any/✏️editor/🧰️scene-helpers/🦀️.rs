@@ -90,7 +90,10 @@ pub fn document_sync_json(document: &RasterSnapshot) -> String {
 /// other exemplar in this ticket).
 fn assets_json_from_document(document: &RasterSnapshot) -> String {
     let resolved: std::collections::BTreeMap<String, semio_s_artifact_raster_raster_model::RasterImageAsset> = document.assets.keys().filter_map(|asset_id| semio_s_artifact_raster_raster_io::raster_asset(&document.assets, asset_id).map(|asset| (asset_id.clone(), asset))).collect();
-    let object: semio_framework_pack_json::Object = resolved.into_iter().map(|(id, asset)| (id, semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(&asset)))).collect();
+    let object: semio_framework_pack_json::Object = resolved.into_iter().map(|(id, asset)| {
+        let fields = [("mime".to_string(), Value::String(asset.mime)), ("data".to_string(), Value::String(semio_framework_value::bytes::encode_base64(asset.data.as_slice())))].into_iter().collect();
+        (id, Value::Object(fields))
+    }).collect();
     semio_framework_pack_json::to_string(&Value::Object(object))
 }
 

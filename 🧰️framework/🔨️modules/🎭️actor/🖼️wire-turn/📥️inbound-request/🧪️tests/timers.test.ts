@@ -1,0 +1,5 @@
+import { expect,test } from "bun:test";
+import fixture from "./🔣️timers.json" with { type: "json" };
+import { driveInboundRequest } from "../🟦️.ts";
+import { createOpeningTimerQueue } from "../../⏱️timers/🟦️.ts";
+for(const row of fixture.cases)test(row.name,async()=>{const queue=createOpeningTimerQueue(),controller=new AbortController(),events:string[]=[];let submitted=0;const drive=driveInboundRequest({req:BigInt(fixture.requestId),capability:"fixture",payload:new Uint8Array(),originInstanceId:1,signal:controller.signal,timersPending:()=>row.pending,nextTimer:signal=>queue.next(signal),submit:async batch=>{events.push(batch[0]!.kind);submitted++;return submitted===1?{status:{tag:"idle"},effects:[]}:{status:{tag:"idle"},effects:[{tag:"respond",val:{req:BigInt(fixture.requestId),outcome:{tag:"ok",val:new Uint8Array([7])}}}]}}});await Promise.resolve();let delivery:Promise<void>|undefined;if(row.cancel)controller.abort();else if(row.pending)delivery=queue.deliver(BigInt(fixture.timerId));const result=await drive;expect(result.status).toBe(row.expected);expect(events).toEqual(row.events);if(delivery)await delivery;queue.close(Error("closed"))});

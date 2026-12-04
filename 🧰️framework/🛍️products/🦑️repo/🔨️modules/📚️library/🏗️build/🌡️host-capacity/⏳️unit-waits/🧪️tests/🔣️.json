@@ -1,0 +1,15 @@
+[
+  {
+    "unit": "neutral_component",
+    "reason": "idle",
+    "predictedMegabytes": 2400,
+    "seconds": 12,
+    "place": 1,
+    "count": 1,
+    "running": 0,
+    "heldMegabytes": 0,
+    "budgetMegabytes": 1200,
+    "grantMegabytes": 1500,
+    "foreignMegabytes": 300
+  }
+]

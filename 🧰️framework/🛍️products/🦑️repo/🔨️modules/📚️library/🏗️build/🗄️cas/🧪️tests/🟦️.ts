@@ -7,6 +7,8 @@ import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import dryProgress from "./🧾️dry-progress.json" with {type:"json"};
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import traces from "./📋️traces/🔣️.json" with {type:"json"};
 import enforcement from "./📋️enforcement/🔣️.json" with {type:"json"};
@@ -1060,4 +1062,26 @@ test("the bun cache place of the adoption policy is private and writable",async(
   await adoptCasV1({root:join(root,"store"),places:[{id:"bun-cache",directory:cache,mode:bun.mode}],policy:{...CAS_ADOPTION_V1,minBytes:1000,quietMs:60_000}});
   for(const name of["a","b"]){const facts=statSync(join(cache,name));expect(facts.nlink).toBe(1);if(process.platform!=="win32")expect(facts.mode&0o200).toBe(0o200);}
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("dry-run eviction reports checked entries before completion and cancellation removes nothing",async()=>{
+ const root=scratch("dry-progress"),clock={value:2_000_000_000},{store,put}=fill(root,0,dryProgress.objectBytes,clock),hashes:string[]=[];
+ for(let index=0;index<dryProgress.objectCount;index++)hashes.push(await put(index));
+ await store.pin("reader",[hashes[0]!],60000);
+ const policy={...small,capBytes:dryProgress.capBytes,checkEvery:1,progressMs:0},preview:number[]=[];
+ const result=await collectCasV1({root,policy,now:()=>clock.value,dryRun:true,progress:event=>{if(event.stage==="evict")preview.push(event.entries);}});
+ using db=new Database(":memory:");
+ const oracle=db.query(`with recursive visited(n) as (select 1 union all select n+1 from visited where n<?1)
+  select json_group_array(?1+n) as entries from visited`).get(dryProgress.objectCount) as {entries:string};
+ expect(JSON.parse(oracle.entries)).toEqual(dryProgress.expectedProgress);
+ expect([...new Set(preview)]).toEqual(dryProgress.expectedProgress);
+ expect(result.scanned).toBe(dryProgress.objectCount);
+ expect(result.evicted).toBeGreaterThan(0);
+ expect((await store.has(hashes)).every(Boolean)).toBe(true);
+ const abort=new AbortController();let reported=0;
+ const partial=await collectCasV1({root,policy,now:()=>clock.value,dryRun:true,signal:abort.signal,progress:event=>{
+  if(event.stage==="evict"&&++reported===dryProgress.abortAt)abort.abort();
+ }});
+ expect(partial.partial).toBe(true);
+ expect((await store.has(hashes)).every(Boolean)).toBe(true);
 });

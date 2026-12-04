@@ -15,8 +15,6 @@ pub(crate) mod app_contract {
     pub use semio_plugin_decl_app::*;
     pub use semio_plugin_document_media::{MediaArtifact, whole_document_media};
     pub use semio_plugin_document_media::copy_media_text_parts;
-    #[cfg(test)]
-    pub(crate) use semio_plugin_document_media::{receive_media_artifact_fault, receive_media_output};
 }
 pub(crate) mod app_views {
     pub use semio_plugin_decl_views::*;

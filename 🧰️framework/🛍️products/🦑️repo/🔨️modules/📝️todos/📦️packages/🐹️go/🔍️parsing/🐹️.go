@@ -18,7 +18,7 @@ const TodoMarkdownName = ".todos.md"
 const TodoMarkdownPrefix = "- TODO "
 
 // 🗂️TodoScanExtensions are the file extensions a scan reads todo comments out of.
-var TodoScanExtensions = []string{".ts", ".js", ".tsx", ".jsx", ".go", ".cs", ".py", ".md", ".json"}
+var TodoScanExtensions = []string{".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".json"}
 
 // 💬️TodoCommentOpeners are the comment openers a todo comment may start with.
 var TodoCommentOpeners = []string{"//", "#", "--"}
@@ -67,22 +67,24 @@ func SplitTodoCommentParts(line string) (string, string, string, bool) {
 	return prefix, strings.TrimSpace(name), strings.TrimSpace(description), true
 }
 
+func markdownItem(line string) (string, string, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(line), TodoMarkdownPrefix)
+	if !ok {
+		return "", "", false
+	}
+	name, description, _ := strings.Cut(rest, ":")
+	return strings.TrimSpace(name), strings.TrimSpace(description), true
+}
+
 // 📰️ParseTodoMarkdown parses a todo markdown document. Every item becomes a todo whose name is the
 // text before the first colon and whose description is everything after it.
 func ParseTodoMarkdown(content string, parentPath string) []*model.Todo {
 	found := make([]*model.Todo, 0)
 	for _, line := range strings.Split(content, "\n") {
-		trimmed := strings.TrimSpace(line)
-		if !strings.HasPrefix(trimmed, TodoMarkdownPrefix) {
+		name, description, ok := markdownItem(line)
+		if !ok {
 			continue
 		}
-		rest := trimmed[len(TodoMarkdownPrefix):]
-		name, description := rest, ""
-		if colon := strings.Index(rest, ":"); colon >= 0 {
-			name, description = rest[:colon], rest[colon+1:]
-		}
-		name = strings.TrimSpace(name)
-		description = strings.TrimSpace(description)
 		found = append(found, &model.Todo{
 			ID:          identity.Slugify(name),
 			Name:        name,

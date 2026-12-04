@@ -1,0 +1,349 @@
+{
+  "baselines": {
+    "edited": {
+      "frontier": {
+        "document": "internal-parent",
+        "head": 3,
+        "commit": 2,
+        "chain": "abababababababababababababababababababababababababababababababab",
+        "epoch": 7,
+        "edit": "edit-a"
+      },
+      "identity": {
+        "space": "space-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "models",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "kind": "s.test.member",
+        "standard": "v1",
+        "subset": "all",
+        "actor": "actor-a",
+        "mutation": "mutation-a"
+      }
+    },
+    "genesis": {
+      "frontier": {
+        "document": "internal-parent",
+        "head": 0,
+        "commit": 0,
+        "chain": "0000000000000000000000000000000000000000000000000000000000000000",
+        "epoch": 0,
+        "edit": null
+      },
+      "identity": {
+        "space": "space-a",
+        "parent": "parent-a",
+        "owner": "",
+        "slot": "models",
+        "child": "child-a",
+        "artifact": "artifact-a",
+        "kind": "s.test.member",
+        "standard": "v1",
+        "subset": "all",
+        "actor": "actor-a",
+        "mutation": "mutation-a"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "edited-equal",
+      "base": "edited",
+      "area": "frontier",
+      "field": "head",
+      "value": 3,
+      "both": false,
+      "accept": true
+    },
+    {
+      "id": "genesis-equal",
+      "base": "genesis",
+      "area": "frontier",
+      "field": "edit",
+      "value": null,
+      "both": false,
+      "accept": true
+    },
+    {
+      "id": "stale-document",
+      "base": "edited",
+      "area": "frontier",
+      "field": "document",
+      "value": "other",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "stale-head",
+      "base": "edited",
+      "area": "frontier",
+      "field": "head",
+      "value": 4,
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "stale-commit",
+      "base": "edited",
+      "area": "frontier",
+      "field": "commit",
+      "value": 3,
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "stale-chain",
+      "base": "edited",
+      "area": "frontier",
+      "field": "chain",
+      "value": "acacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacac",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "stale-epoch",
+      "base": "edited",
+      "area": "frontier",
+      "field": "epoch",
+      "value": 8,
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "stale-edit",
+      "base": "edited",
+      "area": "frontier",
+      "field": "edit",
+      "value": "edit-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "genesis-null-mismatch",
+      "base": "genesis",
+      "area": "frontier",
+      "field": "edit",
+      "value": "edit-a",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-space",
+      "base": "edited",
+      "area": "identity",
+      "field": "space",
+      "value": "space-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-parent",
+      "base": "edited",
+      "area": "identity",
+      "field": "parent",
+      "value": "parent-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-owner",
+      "base": "edited",
+      "area": "identity",
+      "field": "owner",
+      "value": "nested",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-slot",
+      "base": "edited",
+      "area": "identity",
+      "field": "slot",
+      "value": "other",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-child",
+      "base": "edited",
+      "area": "identity",
+      "field": "child",
+      "value": "child-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-artifact",
+      "base": "edited",
+      "area": "identity",
+      "field": "artifact",
+      "value": "artifact-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-kind",
+      "base": "edited",
+      "area": "identity",
+      "field": "kind",
+      "value": "s.test.other",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-standard",
+      "base": "edited",
+      "area": "identity",
+      "field": "standard",
+      "value": "v2",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-subset",
+      "base": "edited",
+      "area": "identity",
+      "field": "subset",
+      "value": "other",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-actor",
+      "base": "edited",
+      "area": "identity",
+      "field": "actor",
+      "value": "actor-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "foreign-mutation",
+      "base": "edited",
+      "area": "identity",
+      "field": "mutation",
+      "value": "mutation-b",
+      "both": false,
+      "accept": false
+    },
+    {
+      "id": "empty-slot",
+      "base": "edited",
+      "area": "identity",
+      "field": "slot",
+      "value": "",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "oversized-child",
+      "base": "edited",
+      "area": "identity",
+      "field": "child",
+      "value": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "utf8-limit",
+      "base": "edited",
+      "area": "identity",
+      "field": "child",
+      "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "both": true,
+      "accept": true
+    },
+    {
+      "id": "genesis-has-edit",
+      "base": "genesis",
+      "area": "frontier",
+      "field": "edit",
+      "value": "edit-a",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "genesis-has-hash",
+      "base": "genesis",
+      "area": "frontier",
+      "field": "chain",
+      "value": "abababababababababababababababababababababababababababababababab",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "edited-missing-head",
+      "base": "edited",
+      "area": "frontier",
+      "field": "edit",
+      "value": null,
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "edited-empty-head",
+      "base": "edited",
+      "area": "frontier",
+      "field": "edit",
+      "value": "",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "edited-zero-head",
+      "base": "edited",
+      "area": "frontier",
+      "field": "head",
+      "value": 0,
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "empty-db-document",
+      "base": "edited",
+      "area": "frontier",
+      "field": "document",
+      "value": "",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "genesis-new-epoch",
+      "base": "genesis",
+      "area": "frontier",
+      "field": "epoch",
+      "value": 1,
+      "both": true,
+      "accept": true
+    },
+    {
+      "id": "edit-id-256",
+      "base": "edited",
+      "area": "frontier",
+      "field": "edit",
+      "value": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "both": true,
+      "accept": true
+    },
+    {
+      "id": "edit-id-over",
+      "base": "edited",
+      "area": "frontier",
+      "field": "edit",
+      "value": "äääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+      "both": true,
+      "accept": false
+    },
+    {
+      "id": "db-id-over",
+      "base": "edited",
+      "area": "frontier",
+      "field": "document",
+      "value": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "both": true,
+      "accept": false
+    }
+  ]
+}

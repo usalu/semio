@@ -1,0 +1,5 @@
+[
+  { "name": "new lane", "usedGiB": 0, "requiredFreeGiB": 18, "existing": false, "holders": 0, "outcome": "birth" },
+  { "name": "quiet existing lane", "usedGiB": 7, "requiredFreeGiB": 18, "existing": true, "holders": 0, "outcome": "grown" },
+  { "name": "held existing lane", "usedGiB": 7, "requiredFreeGiB": 18, "existing": true, "holders": 1, "outcome": "existing" }
+]

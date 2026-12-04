@@ -1,0 +1,22 @@
+[
+  {
+    "custom": "unsupported",
+    "outcome": "fallback",
+    "fallback": 1
+  },
+  {
+    "custom": "pending",
+    "outcome": "pending",
+    "fallback": 0
+  },
+  {
+    "custom": "accepted",
+    "outcome": "accepted",
+    "fallback": 0
+  },
+  {
+    "custom": "error",
+    "outcome": "error",
+    "fallback": 0
+  }
+]

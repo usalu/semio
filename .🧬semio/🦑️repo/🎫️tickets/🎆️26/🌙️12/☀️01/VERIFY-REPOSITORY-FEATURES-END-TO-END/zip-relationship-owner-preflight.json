@@ -1,0 +1,241 @@
+[
+  {
+    "owner": "",
+    "owners": [
+      [
+        "a",
+        [
+          "r1"
+        ]
+      ],
+      [
+        "é",
+        [
+          "r2"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 0,
+    "ids": [
+      "",
+      "r2"
+    ],
+    "expected": "insert:0"
+  },
+  {
+    "owner": "中",
+    "owners": [
+      [
+        "",
+        [
+          "r"
+        ]
+      ],
+      [
+        "a",
+        [
+          "r"
+        ]
+      ],
+      [
+        "é",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 3,
+    "ids": [
+      "r1",
+      "r2"
+    ],
+    "expected": "insert:3"
+  },
+  {
+    "owner": "é",
+    "owners": [
+      [
+        "",
+        [
+          "r"
+        ]
+      ],
+      [
+        "a",
+        [
+          "r"
+        ]
+      ],
+      [
+        "é",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "index": 2,
+    "expected": "remove:2"
+  },
+  {
+    "owner": "a",
+    "owners": [
+      [
+        "",
+        [
+          "r"
+        ]
+      ],
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 1,
+    "ids": [
+      "r1"
+    ],
+    "expected": "invalid"
+  },
+  {
+    "owner": "x",
+    "owners": [
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 0,
+    "ids": [
+      "r1"
+    ],
+    "expected": "invalid"
+  },
+  {
+    "owner": "x",
+    "owners": [
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 1,
+    "ids": [
+      "r1",
+      "r1"
+    ],
+    "expected": "invalid"
+  },
+  {
+    "owner": "x",
+    "owners": [
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 1,
+    "ids": [],
+    "expected": "invalid"
+  },
+  {
+    "owner": "a",
+    "owners": [
+      [
+        "z",
+        [
+          "r"
+        ]
+      ],
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "index": 1,
+    "expected": "invalid"
+  },
+  {
+    "owner": "a",
+    "owners": [
+      [
+        "a",
+        [
+          "r"
+        ]
+      ],
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "index": 0,
+    "expected": "invalid"
+  },
+  {
+    "owner": "é",
+    "owners": [
+      [
+        "é",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "index": 1,
+    "expected": "invalid"
+  },
+  {
+    "owner": "missing",
+    "owners": [
+      [
+        "a",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "index": 0,
+    "expected": "invalid"
+  },
+  {
+    "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owners": [
+      [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        [
+          "r"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "index": 0,
+    "ids": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxy"
+    ],
+    "expected": "insert:0"
+  }
+]

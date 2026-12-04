@@ -3,7 +3,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { parseReaperLineV1, reapWithParentV1, REAPER_POLICY_V1, reaperLineTextV1, stopRegisteredV1 } from "../🟦️.ts";
+import { parseReaperLineV1, pruneReaperRegistrationsV1, reapWithParentV1, REAPER_POLICY_V1, reaperLineTextV1, stopRegisteredV1 } from "../🟦️.ts";
+import pruneFixture from "./🔣️.json" with { type: "json" };
 
 /** 🧹️ Reaper law: a parent that is killed by SIGKILL leaves no registered child behind (not the child, not what it started), a child that was unregistered is left alone, a child that ignores SIGTERM is killed after the declared grace, and the reaping is logged with victim and sender identity. Liveness and descendants are cross-checked with `ps` and `pgrep`, the line grammar with a Python regular expression.
  * @see ../🧬️schema/🔣️.json */
@@ -105,4 +106,26 @@ describe.skipIf(process.platform === "win32")("stop of one registered child", ()
     expect(alive(strange.pid!)).toBe(true);
     try { process.kill(-strange.pid!, "SIGKILL"); } catch {}
   });
+});
+
+describe("bounded registrations", () => {
+  const play = (row: (typeof pruneFixture.rows)[number]): Record<string, unknown> => {
+    if (row.turns !== undefined) {
+      const pinned = new Map<number, number>();
+      let floor = 0, largest = 0;
+      for (let pid = 1; pid <= row.turns; pid++) { floor = pruneReaperRegistrationsV1(pinned, floor, () => false, () => {}, { pruneEntries: row.pruneEntries }); pinned.set(pid, pid); largest = Math.max(largest, pinned.size); }
+      return { largest };
+    }
+    const pinned = new Map(row.pinned!.map((pid) => [pid, pid] as const)), alive = new Set(row.alive), dropped: number[] = [];
+    const floor = pruneReaperRegistrationsV1(pinned, row.floor!, (pid) => alive.has(pid), (pid) => dropped.push(pid), { pruneEntries: row.pruneEntries });
+    expect(dropped.sort((a, b) => a - b)).toEqual(row.pinned!.filter((pid) => !pinned.has(pid)));
+    return { left: [...pinned.keys()], floor };
+  };
+  for (const row of pruneFixture.rows) test(row.name, () => { expect(play(row)).toEqual(row.expected); });
+  test("the Python oracle prunes every row the same way", () => {
+    const python = spawnSync("python3", ["-I", join(import.meta.dir, "🐍️.py"), join(import.meta.dir, "🔣️.json")], { encoding: "utf8" });
+    expect(python.status, python.stderr).toBe(0);
+    for (const row of JSON.parse(python.stdout) as { name: string; actual: unknown }[]) expect(row.actual).toEqual(pruneFixture.rows.find((fixture) => fixture.name === row.name)!.expected);
+  });
+  test("the default policy prunes from 64 registrations on", () => { expect(REAPER_POLICY_V1.pruneEntries).toBe(64); expect(REAPER_POLICY_V1.lineBytesMaximum).toBeGreaterThanOrEqual(64); });
 });

@@ -1,0 +1,6 @@
+[
+  {"admission":"available","runs":true},
+  {"admission":"cancelled","runs":false},
+  {"admission":"queued-cancelled","runs":false},
+  {"admission":"store-unavailable","runs":false}
+]

@@ -1,0 +1,15 @@
+# Deferred CAD Component Recovery Owner
+
+The failed `after-disk-preflight` producer has no successful receipt, so the existing source successor cannot admit it. `watch-cad-component-recovery.py` composes the existing normal fresh component producer with the existing receipt-verifying private continuation. It does not claim that the earlier disk refusal caused the later failed build.
+
+From the repository root, invoke the following only after identifying the current priority processes and replacing the example names and positive PIDs with their actual values. Each named PID must be positively present in the process census when the owner arms. Use a fresh label of at most 32 lowercase letters, digits and single hyphens.
+
+```sh
+repo tools exec --light python -- '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/watch-cad-component-recovery.py' --label fresh-recovery-1 --priority hub=1234 --priority stdio=2345 --priority browser=3456
+```
+
+The watcher records each named process birth and waits up to eight hours for those exact births to retire. It requires a fresh, clear, live enforcing host warden, refuses an observed competing CAD producer, claims the recovery workflow exclusively, runs `repo preflight`, and repeats admission and tracked source checks before starting the producer. Repo Cargo governs its own disk and capacity admission. A zero producer exit alone is insufficient: the follower verifier requires its unique owner header, held-source witness, matching successful compiler stream, receipt and exact artifact digest. The continuation independently verifies the same evidence and executes the four private journeys. The producer and continuation have bounded process groups and explicit timeout cancellation. No Dev CAD PID is required.
+
+The shared claim only coordinates instances of this workflow. The process census is a point-in-time check and cannot prevent unrelated, uncoordinated commands launching after it. An exceptional interruption leaves `cad-component-recovery.claim` in generated output as a fail-closed fence; inspect the recorded owner, its descendants and any build or browser processes before manually resolving a stale claim. The source witness attests the held snapshot and the two corrective tracked inputs as documented by the producer; it does not prove that every later live source remains unchanged.
+
+Verification without dispatch: `test-cad-component-recovery.py` passed nine JSON admission vectors against an independent SQLite predicate, producer command cases, and a real bounded lightweight process cancellation. Injecting `--inject-producer-fault` failed at the active-producer vector before the unmodified test passed. The existing private continuation suite passed 13 tests, the held-source suite passed seven cases, and the watcher process-state suite passed four tests. The census helper was exercised on this macOS host. Windows and Linux execution, actual Cargo build, snapshot receipt, component output and browser journeys remain unverified; none were dispatched by this change.

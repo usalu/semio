@@ -51,7 +51,7 @@ export class TestScript extends Script {
       const env = devToolingEnv({ SEMIO_PROCESS_OWNER_CONTEXT: JSON.stringify(repositoryProcessOwnerContextV1(cwd)), SEMIO_TEST_LEVEL: level });
       if (native) {
         const [{ repositoryCargoPreparationStorageV1 }, { prepareCargoWorkspaceInvocation }] = await Promise.all([import("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts"), import("../../🗂️workspaces/🦀️cargo/🟦️.ts")]);
-        await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(this.root),this.root,["test", "--manifest-path", join(cwd, "Cargo.toml")],cwd,scriptInvocationEnvironment(this.invocation,env),scriptCompilerAdmissionControlV1(this.invocation,"canvas:native:preparation",testLevelBudgetMs(level)));
+        await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(this.originalRoot,this.implementationRoot),this.root,["test", "--manifest-path", join(cwd, "Cargo.toml")],cwd,scriptInvocationEnvironment(this.invocation,env),scriptCompilerAdmissionControlV1(this.invocation,"canvas:native:preparation",testLevelBudgetMs(level)));
         env.SEMIO_CARGO_TEST_POLICY = JSON.stringify(repositoryCargoTestPolicyV1(join(cwd, "Cargo.toml"), cwd));
       } else env.SEMIO_VITEST_POLICY = JSON.stringify(repositoryVitestPolicyV1(cwd, env));
       const { runOwnedCommand } = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts");

@@ -22,7 +22,7 @@ fn now()->Option<u64>{Some(1)}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<28,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<26,maximum_release_bytes:1<<26,maximum_depth:4096}}
 #[test]
 fn original_caller_decoder_receives_outgoing_bytes_and_closes_after_real_token_cancellation(){
-    use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,OriginalConstructionDemand,admit_original_construction,close_original_retained_step};
+    use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,OriginalConstructionDemand,admit_original_construction,close_original_quoted_retained_step,close_original_retained_step};
     for cut in std::iter::once(None).chain(law()["cancelAt"].as_array().unwrap().iter().map(|value|Some(value.as_u64().unwrap()as usize))){
         let mut caller=OriginalJobFixtureCaller::admit(OperationId(813),Generation(7),stock(),now,1000,1<<26);let mut decoder=OriginalJobDecodeOwner::empty();
         let text="λ🌿\n".repeat(1300);let expected=[b"op".as_slice(),serde_json::to_vec(&text).unwrap().as_slice()].concat();let d=RetainedCloneSource::<String>::owned_constructor_demand::<()>();let(mut source,_,_)=semio_framework_value::testing::admit_owned_source(text,());let mut original=Some(crate::effect_fixture::alias(&source).0);let mut owner=None;
@@ -30,7 +30,17 @@ fn original_caller_decoder_receives_outgoing_bytes_and_closes_after_real_token_c
         for turn in 0..100000{if cut.is_some_and(|cut|turn>=cut)||owner.bytes().is_some(){break}let d=owner.demands(4096).unwrap();assert!(d.copy_bytes<=4096);let((result,rc,rl),h)=observe(||crate::effect_fixture::construct_ready(&mut caller,&mut decoder,fund(d),OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth},&mut None::<()>,&mut |_,_|semio_framework_value::RetainedWorkOutcome{result:(||->Result<((),semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>{let step=crate::effect_fixture::fx(fund(d),|e|owner.advance(e))?;Ok(((),step.progress()))})(),work:1}));assert_eq!(result,semio_framework_job::OriginalConstructionStatus::Ready);assert_eq!((h.requested_bytes,h.released_bytes),(rc,rl));assert!(turn<99999);}
         if cut.is_none(){assert_eq!(owner.bytes().unwrap(),expected)}else{caller.cancel().cancel_now();let d=owner.demands(4096).unwrap();let phase=owner.phase;assert_ne!(crate::effect_fixture::construct_ready(&mut caller,&mut decoder,fund(d),OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth},&mut None::<()>,&mut |_,_|semio_framework_value::RetainedWorkOutcome{result:(||->Result<((),semio_framework_value::RetainedCloneProgress),semio_framework_value::ValueError>{let p=crate::effect_fixture::fx(fund(d),|e|owner.advance(e))?.progress();Ok(((),p))})(),work:1}).0,semio_framework_job::OriginalConstructionStatus::Ready);assert_eq!(owner.phase,phase);assert_eq!(caller.receipt(),Default::default());}
         owner.begin_close();while !owner.terminal_is_empty(){let d=owner.close_demands(4096).unwrap();let(result,h)=observe(||caller.turn_with_decoder(fund(d),&mut decoder,|cx|cx.with_original_retirement(|cx|close_original_retained_step(cx,d,|g|semio_framework_value::RetainedWorkOutcome{result:crate::effect_fixture::fx(g,|e|owner.close_step(e)),work:1}))));result.unwrap();assert_eq!((h.requested_bytes,h.released_bytes),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));}
-        while !source.terminal_is_empty(){let d=source.next_close_demand(4096).unwrap();let(result,h)=observe(||caller.turn_with_decoder(fund(d),&mut decoder,|cx|cx.with_original_retirement(|cx|close_original_retained_step(cx,d,|g|crate::effect_fixture::settled(crate::effect_fixture::fx(g,|e|source.close_step(4096,e)))))));result.unwrap();assert_eq!((h.requested_bytes,h.released_bytes),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));}
+        while !source.terminal_is_empty(){
+            let d=source.next_close_demand(4096).unwrap();
+            let work=source.next_close_work_demand(4096).unwrap();
+            let(result,h)=observe(||caller.turn_with_decoder(fund(d),&mut decoder,|cx|cx.with_original_retirement(|cx|{
+                close_original_quoted_retained_step(cx,d,work,|grant|crate::effect_fixture::settled(
+                    crate::effect_fixture::with_effect(grant,work,&mut None,|effect|source.close_step(4096,effect)).0
+                ))
+            })));
+            result.unwrap();
+            assert_eq!((h.requested_bytes,h.released_bytes),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));
+        }
         while !decoder.terminal_is_empty(){let d=decoder.retirement_demands(4096).unwrap();let(result,h)=observe(||caller.turn(fund(d),|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))));result.unwrap();assert_eq!((h.requested_bytes,h.released_bytes),(caller.receipt().retained_capacity_bytes,caller.receipt().released_bytes));}caller.retire(stock());
     }
 }

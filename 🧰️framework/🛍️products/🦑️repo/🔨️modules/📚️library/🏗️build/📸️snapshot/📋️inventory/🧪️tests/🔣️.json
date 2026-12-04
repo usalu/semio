@@ -1,0 +1,79 @@
+{
+  "roots": [
+    "src",
+    "cargo-extra"
+  ],
+  "rustRoots": [
+    "crates"
+  ],
+  "excludedSegments": [
+    "custom-exclude",
+    "node_modules"
+  ],
+  "heavyMembers": [
+    "heavy"
+  ],
+  "files": [
+    "Cargo.toml",
+    "top.log",
+    "src/hello 🥾.rs",
+    "src/line\nbreak",
+    "src/nested/data",
+    "src/nested/timing.log",
+    "src/custom-exclude/secret",
+    "src/.tmp-sandbox/nothing",
+    "src/target-special/no",
+    "src/generated/no",
+    "cargo-extra/lib.rs",
+    "crates/manifest.json",
+    "crates/regular/Cargo.toml",
+    "crates/heavy/Cargo.toml",
+    "other/hidden",
+    "other/linked/never-descend",
+    ".cargo/config",
+    ".cargo/config.toml",
+    ".cargo/credentials.toml"
+  ],
+  "links": [
+    [
+      "src/relative",
+      "nested/data"
+    ],
+    [
+      "crates/held-link",
+      "manifest.json"
+    ],
+    [
+      "src/dangling",
+      "deleted"
+    ],
+    [
+      "src/directory-link",
+      "../other/linked"
+    ],
+    [
+      "top-link",
+      "src/nested/data"
+    ]
+  ],
+  "expected": [
+    "Cargo.toml",
+    "cargo-extra/lib.rs",
+    "crates/held-link",
+    "crates/manifest.json",
+    "crates/regular/Cargo.toml",
+    "src/dangling",
+    "src/directory-link",
+    "src/hello 🥾.rs",
+    "src/line\nbreak",
+    "src/nested/data",
+    "src/relative",
+    "top.log",
+    ".cargo/config",
+    ".cargo/config.toml"
+  ],
+  "rootInputs": [
+    ".cargo/config",
+    ".cargo/config.toml"
+  ]
+}

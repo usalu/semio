@@ -109,7 +109,7 @@ const copies=new Map<string,{at:number;copy:FleetCacheLocalCopyV1|undefined}>();
 const facted=(root:string):FleetCacheLocalCopyV1|undefined=>{const known=copies.get(root),now=Date.now();if(known!==undefined&&now-known.at<5000)return known.copy;const copy=readLocalFleetCacheFactsV1(root);copies.set(root,{at:now,copy});return copy;};
 
 /** 🪝️ The `fetch` every client of the remote cache uses: it adds what the resolved credential needs. An operator token of the environment becomes a bearer header. Otherwise, for an origin that the fleet facts of this machine name (the cache endpoints and the scheduler), every request is signed with the machine's role key (`cache-read` for reads, `cache-write` for writes, `submit` or `worker` as `roleOf` says), so no secret is ever sent; any other URL is requested as it is. */
-export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;audience?:"cache"|"execution";roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
+export function remoteCacheFetchV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;base?:typeof fetch;audience?:"cache"|"execution";maximumResponseBytes?:number;roleOf?:(method:string,pathname:string)=>import("./🪪️identity/🟦️.ts").FleetRoleV1}>={}):typeof fetch{
  const policy=readRemoteCachePolicyV1(),root=options.root??fleetCacheRootV1(environment),base=options.base??fetch,tokenName=filled(environment,policy.environment.tokenEnvironment)??policy.defaults.tokenEnvironment,token=filled(environment,tokenName),audience=options.audience??"cache";
  const signed=root===undefined?undefined:fleetSignedFetchV1({root,audience,...(options.roleOf===undefined?{}:{roleOf:options.roleOf}),fetch:base});
  const named=(url:string):boolean=>{if(root===undefined)return false;const copy=facted(root);if(copy===undefined)return false;const where=origin(url);return copy.candidates.some(endpoint=>origin(endpoint)===where)||(copy.selectedExecution!==null&&(origin(copy.selectedExecution)===where||sameHost(copy.selectedExecution,url)))||(copy.facts.execution!==undefined&&copy.candidates.some(endpoint=>sameHost(endpoint,url)));};
@@ -117,7 +117,7 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
  const send=((input:RequestInfo|URL,init?:RequestInit)=>{
   const url=typeof input==="string"||input instanceof URL?String(input):input.url,isNamed=named(url);
   const copied=root===undefined||!isNamed?undefined:facted(root),facts=copied?.facts;
-  if(facts!==undefined&&facts.cache.transport==="sealed"&&copied?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&root!==undefined&&loadFleetSignerV1(root,"cache-read")!==undefined)return sealedSignedV1(root,facts.group,audience,base,options.roleOf)(input,init);
+  if(facts!==undefined&&facts.cache.transport==="sealed"&&copied?.candidates.some(endpoint=>origin(endpoint)===origin(url))===true&&root!==undefined&&loadFleetSignerV1(root,"cache-read")!==undefined)return sealedSignedV1(root,facts.group,audience,base,options.roleOf,options.maximumResponseBytes)(input,init);
   if(isNamed&&signed!==undefined&&root!==undefined&&loadFleetSignerV1(root,"cache-read")!==undefined)return signed(input,init);
   if(token!==undefined&&(isNamed||(explicit=>explicit!==undefined&&origin(url)===origin(explicit))(explicitNow()))){const headers=new Headers(init?.headers);headers.set("authorization",`Bearer ${token}`);return base(input,{...init,headers});}
   return base(input,init);
@@ -128,8 +128,8 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
  }) as typeof fetch;
 }
 const sealedFetchers=new Map<string,typeof fetch>();
-const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base:typeof fetch,roleOf:Parameters<typeof fleetSignedFetchV1>[0]["roleOf"]):typeof fetch=>{
- const key=`${root}\0${group}\0${audience}`;
+const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base:typeof fetch,roleOf:Parameters<typeof fleetSignedFetchV1>[0]["roleOf"],maximumBytes?:number):typeof fetch=>{
+ const key=`${root}\0${group}\0${audience}\0${maximumBytes??"standard"}`;
  let found=sealedFetchers.get(key);
  if(found===undefined){
   let held:{key:string;at:number}|undefined;
@@ -140,7 +140,7 @@ const sealedSignedV1=(root:string,group:string,audience:"cache"|"execution",base
    if(read!==undefined)held={key:read,at:Date.now()};
    return read;
   };
-  found=fleetSignedFetchV1({root,audience,...(roleOf===undefined?{}:{roleOf}),fetch:createSealedFetchV1({group,serverKey,fetch:base})});
+  found=fleetSignedFetchV1({root,audience,...(roleOf===undefined?{}:{roleOf}),fetch:createSealedFetchV1({group,serverKey,fetch:base,...maximumBytes===undefined?{}:{maximumBytes}})});
   if(sealedFetchers.size>64)sealedFetchers.clear();
   sealedFetchers.set(key,found);
  }
@@ -225,11 +225,11 @@ export function refreshFleetCacheFactsV1(options:FleetCacheRefreshOptionsV1):Pro
 export type AuthorisedRemoteCacheV1=Readonly<{resolution:RemoteCacheResolutionV1|undefined;refresh:FleetCacheRefreshV1|undefined;status:number|null;authorised:boolean}>;
 
 /** 🔐️ Resolves the remote cache the way a build needs it: refresh the facts (TTL, timeout; this also registers the identity of the machine in the group store), resolve, probe the Nx archive route once. A 401 or an unreachable endpoint with fleet facts at hand forces a refresh (a new identity may not be known to the server yet, another endpoint may answer) and tries once more. Never throws and never waits longer than a few probes, so a dead cache degrades to local. */
-export async function resolveAuthorisedRemoteCacheV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;probeMilliseconds?:number;timeoutMilliseconds?:number;fetch?:typeof fetch;now?:number}>={}):Promise<AuthorisedRemoteCacheV1>{
+export async function resolveAuthorisedRemoteCacheV1(environment:Readonly<Record<string,string|undefined>>,options:Readonly<{root?:string;probeMilliseconds?:number;timeoutMilliseconds?:number;fetch?:typeof fetch;now?:number;maximumResponseBytes?:number}>={}):Promise<AuthorisedRemoteCacheV1>{
  const root=options.root??fleetCacheRootV1(environment),ask=options.fetch??fetch,refreshOptions=(force:boolean)=>({root:root!,force,...(options.timeoutMilliseconds===undefined?{}:{timeoutMilliseconds:options.timeoutMilliseconds}),...(options.probeMilliseconds===undefined?{}:{probeMilliseconds:options.probeMilliseconds}),...(options.fetch===undefined?{}:{fetch:options.fetch}),...(options.now===undefined?{}:{now:options.now})});
  const probe=async(resolution:RemoteCacheResolutionV1):Promise<number|null>=>{
   try{
-   const response=await remoteCacheFetchV1({...environment,...resolution.environment},{...(root===undefined?{}:{root}),base:ask})(`${resolution.contract.endpoint}/${resolution.contract.instance}/v1/cache/semio-probe`,{signal:AbortSignal.timeout(options.probeMilliseconds??1500)});
+   const response=await remoteCacheFetchV1({...environment,...resolution.environment},{...(root===undefined?{}:{root}),base:ask,...options.maximumResponseBytes===undefined?{}:{maximumResponseBytes:options.maximumResponseBytes}})(`${resolution.contract.endpoint}/${resolution.contract.instance}/v1/cache/semio-probe`,{signal:AbortSignal.timeout(options.probeMilliseconds??1500)});
    await response.body?.cancel();return response.status;
   }catch{return null;}
  };

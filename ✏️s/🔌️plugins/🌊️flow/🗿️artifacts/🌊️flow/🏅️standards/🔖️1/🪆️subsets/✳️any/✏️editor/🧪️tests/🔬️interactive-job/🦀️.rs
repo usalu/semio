@@ -277,7 +277,8 @@ fn graph_operation_route_declares_one_work_capacity() {
 async fn flow_play_app_boots_through_the_real_registry_without_a_catalog_authority_fault() {
     let mut app = flow_app_closing().await;
     assert!(!semio_plugin::PluginApp::has_pending_typed_operations(&*app), "a freshly booted flow app owns no in-flight typed operation");
-    let demand = semio_plugin::PluginApp::maintenance_retirement_demands(&*app, store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES).expect("a booted flow app quotes its own maintenance turn");
+    let maximum_work_units = app.1.cx().fuel_remaining();
+    let demand = semio_plugin::PluginApp::maintenance_retirement_demands(&*app, store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES, maximum_work_units).expect("a booted flow app quotes its own maintenance turn");
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes.max(store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
     assert!(matches!(semio_plugin::PluginApp::maintenance_step(&mut app.0, app.1.cx(), grant), Ok(_)), "a booted flow app runs its own maintenance turn");
 }
@@ -342,7 +343,7 @@ fn booting_renders_and_evaluates_without_dropping_a_live_flow_owner() {
     let bodies = [
         main::render(&snapshot, &config, &session, &[], view_state.locale),
         compiled::render(&snapshot, &config, &session, view_state.locale),
-        catalogue_panel::render(&snapshot, &config, &session, labels, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_CATALOGUE)),
+        catalogue_panel::render(&config, labels, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_CATALOGUE)),
         document_panel::render(&snapshot, labels, &semio_plugin::TreeWindows::for_body(&view_state, FLOW_PLAY_BODY_ARTIFACT)),
     ];
     for body in bodies {

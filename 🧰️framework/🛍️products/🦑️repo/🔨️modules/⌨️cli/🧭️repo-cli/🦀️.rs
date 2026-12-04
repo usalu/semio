@@ -4,8 +4,9 @@
 
 //#region 🧭️RepoCli
 
-#[path = "🌳️command-tree/🦀️.rs"]
-mod command_tree;
+use semio_framework_runtime_language as language;
+
+use semio_framework_repo_cli_command_tree as command_tree;
 
 //#region 🚦️Verbs
 /// 🚦️ One handler per verb, each a thin front for its domain owner.
@@ -14,9 +15,261 @@ pub use semio_framework_repo_cli_verbs as verbs;
 
 #[path = "🚀️run-and-projection/🦀️.rs"]
 mod run_and_projection;
-pub use run_and_projection::{command_paths, export_records_json, graphql_roundtrip_json, hook_verb_dispatch_json, mcp_conversation, projection, render_stream_json, run, test_verb_lines_json, usage};
+pub use run_and_projection::{command_paths, export_records_json, graphql_roundtrip_json, hook_verb_dispatch_json, mcp_conversation, projection, render_stream_json, run, run_selected, test_verb_lines_json, usage};
 
 //#endregion 🧭️RepoCli
 
 #[path = "🚪️entrypoint/🦀️.rs"]
 pub mod entrypoint;
+
+#[path = "📖️help/🦀️.rs"]
+pub mod help;
+
+#[path = "../../📚️library/🏗️build/🗂️queries/🦀️.rs"]
+pub mod build_queries;
+
+/// 🩺️ Handles the private worker before public CLI parsing or profiling.
+pub fn preflight_worker(args: &[std::ffi::OsString]) -> Option<i32> {
+    if !semio_framework_repo_preflight::worker::matches(args) { return None; }
+    let observe = script_runtime::observe_cancellation();
+    semio_framework_repo_preflight::worker::try_run(args, &|| observe.as_ref().is_some_and(|check| check()))
+}
+
+/// 📋️ Refuses invalid public preflight operands before a kernel or tool scope is acquired.
+pub mod preflight {
+    pub fn try_run(args: &[String]) -> Option<i32> {
+        use super::{entrypoint::build_operation_index, version};
+        let mut tail = args;
+        let mut at = build_operation_index(tail)?;
+        if tail[at] == "build" { tail = &tail[at+1..];at = build_operation_index(tail)?; }
+        if tail[at] != "preflight" { return None; }
+        let mut filtered = vec!["preflight".to_owned()];
+        let mut words = tail[at+1..].iter();
+        while let Some(word) = words.next() {
+            let (flag, value) = word.split_once('=').map_or((word.as_str(),None),|(name,value)|(name,Some(value)));
+            if matches!(flag,"--lang"|"--workers"|"--graph-policy"|"--tool") {
+                if value.is_none() { words.next()?; }
+            } else {
+                filtered.push(word.clone());
+            }
+        }
+        if semio_framework_repo_preflight::accepts_arguments(&filtered) { return None; }
+        let notice = semio_framework_repo_preflight::arguments_diagnostic();
+        let env=|name:&str|std::env::var(name).ok();
+        let language = (|| {
+            let start=version::start_directory(&env).ok()?;
+            let root=version::paired_root(&start).ok()??;
+            let registry=version::registry(root).ok()?;
+            let protocol=version::language_protocol(root,&registry).ok()?;
+            version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok().map(str::to_owned)
+        })();
+        match language.as_deref() {
+            Some("en") => eprintln!("{}",notice.en),
+            Some("de") => eprintln!("{}",notice.de),
+            _ => eprintln!("{} / {}",notice.en,notice.de),
+        }
+        Some(2)
+    }
+}
+
+pub use semio_framework_repo_source_materialization as source_materialization;
+
+#[path = "../../📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🦀️.rs"]
+pub mod unit_plan;
+pub use semio_framework_repo_library_build_unit_planner::source_inventory as unit_source_inventory;
+
+pub use semio_framework_repo_source_inventory as snapshot_inventory;
+
+#[path = "../../📚️library/🏗️build/🚧️limits/📁️inventory/🦀️.rs"]
+pub mod limits_inventory;
+
+pub use semio_framework_repo_source_inventory::source_digests;
+
+#[path = "../../📚️library/🏗️build/🚧️limits/⌨️command/🦀️.rs"]
+pub mod limits;
+
+#[path = "../../📚️library/🏗️build/📏️incremental/🏎️bench/⏲️latency/⌨️command/🦀️.rs"]
+pub mod latency;
+
+#[path = "../../📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/⌨️command/🦀️.rs"]
+mod bench_compare;
+
+#[path = "🔖️version/🦀️.rs"]
+pub mod version;
+
+#[path = "🧰️tools/🦀️.rs"]
+pub mod tools;
+
+#[path = "🧰️tools/🚀️exec/🧒️process/🦀️.rs"]
+mod owned_child;
+
+/// 🛑️ Observes terminal cancellation in the internal graph verification reader.
+pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
+
+#[path = "🏃️script-runtime/🦀️.rs"]
+pub mod script_runtime;
+
+#[path = "../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs"]
+mod session_store;
+
+#[path = "../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs"]
+mod run_record;
+
+#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪞️profile/🦀️.rs"]
+mod host_profile;
+
+#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs"]
+mod host_capacity;
+
+#[path = "../../📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs"]
+pub mod capacity_observation;
+
+#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"]
+mod machine_state;
+
+#[path = "🪪️session/🦀️.rs"]
+pub mod session;
+
+#[path = "../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🦀️.rs"]
+mod file_claims;
+
+#[path = "../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🦀️.rs"]
+mod store_gate;
+
+#[path = "../../📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs"]
+mod cache_status;
+
+#[path = "../../📚️library/🏗️build/🚉️land/📋️status/⌨️command/🦀️.rs"]
+pub mod land_status;
+
+#[path = "../../📚️library/🏗️build/🏷️claims/⌨️command/🦀️.rs"]
+pub mod claim;
+
+pub use semio_framework_repo_installation as installation;
+
+#[path = "../../📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs"]
+pub mod resident;
+
+#[path = "../../📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs"]
+pub mod rust_change;
+
+#[path = "../../📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs"]
+pub mod scheduler;
+
+#[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
+pub mod fleet;
+
+#[path = "../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/🦀️.rs"]
+pub mod lease_status;
+
+#[path = "../../📚️library/🏗️build/🔒️leases/⌨️command/🦀️.rs"]
+pub mod leases;
+
+#[path = "../../📚️library/🏗️build/🔬️typecheck/⌨️command/🦀️.rs"]
+pub mod typecheck;
+
+#[path = "../../📚️library/🎛️commands/🧬️schema/🔏️atomic-write/🦀️.rs"]
+mod atomic_write;
+
+mod test_file_plan {
+    use std::io::Write;
+    use super::{script_runtime,version};
+    use semio_framework_repo_test_runner::direct_test_file::{self,Outcome};
+
+    pub(super) fn try_run(args:&[String])->Option<i32>{
+        let env=|name:&str|std::env::var(name).ok();
+        let empty_run = env("SEMIO_SOURCE_SNAPSHOT_MODE").as_deref() == Some("off");
+        if !direct_test_file::eligible(args, empty_run){return None;}
+        if env("SEMIO_BUILD_WORKERS").is_some_and(|value| !matches!(value.as_str(), "" | "on" | "off")) { return None; }
+        if ["SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_USED","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_SOURCE_SNAPSHOT_FRESH"]
+            .iter().any(|name|env(name).is_some_and(|value|!value.is_empty()))
+            || std::env::var_os("SEMIO_SNAPSHOT_TERMINAL_REQUEST").is_some()
+            || env("SEMIO_SOURCE_SNAPSHOT_MODE").is_some_and(|mode|mode!="off"){return None;}
+        let root=version::paired_root(&version::start_directory(&env).ok()?).ok()??.canonicalize().ok()?;
+        let registry=version::registry(&root).ok()?;
+        let protocol=version::language_protocol(&root,&registry).ok()?;
+        let lang=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
+        let cancelled = script_runtime::observe_cancellation()?;
+        let (output, notices, deliver) = match direct_test_file::direct_plan(&root, &std::env::current_dir().ok()?, args, lang, &cancelled)? {
+            Outcome::Output(output) => (output, Vec::new(), false),
+            Outcome::Affected { output, notices } => (output, notices, false),
+            Outcome::EmptyRun { output, notices, json } => (output, notices, json),
+            Outcome::Refused(message) => { eprintln!("{message}"); return Some(2); }
+            Outcome::Cancelled => return Some(130),
+        };
+        let channel = deliver.then(|| std::env::var_os("SEMIO_TEST_FILE_RESULT")).flatten().filter(|value| !value.is_empty());
+        if let Some(destination) = &channel {
+            let path = std::path::Path::new(destination);
+            if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+                std::fs::create_dir_all(parent).ok()?;
+            }
+            if !super::atomic_write::write_text_atomic(path, &output, &cancelled).ok()? { return Some(130); }
+        }
+        let mut diagnostics = std::io::stderr().lock();
+        for line in notices { if writeln!(diagnostics, "{line}").is_err() { return Some(1); } }
+        if channel.is_some() { Some(0) } else { Some(i32::from(writeln!(std::io::stdout().lock(), "{output}").is_err())) }
+    }
+}
+
+
+/// 📊️ Binds native remote-cache presentation to the scoped credentialed observation process.
+mod remote_cache_status {
+    use super::{entrypoint::build_operation_index, owned_child, script_runtime, version};
+    use semio_framework_repo_remote_cache_status as status;
+    use semio_framework_repo_profile as profile;
+    use std::{io::{self, Write}, process::Command, time::{Duration, Instant}};
+
+    pub(super) fn try_run(args: &[String]) -> Option<i32> {
+        let mut at=build_operation_index(args)?;
+        let build=(args[at]=="build").then_some(at);
+        if build.is_some() { at+=1+build_operation_index(&args[at+1..])?; }
+        if args[at]!="remote-cache" { return None; }
+        let subcommand=at+1+build_operation_index(&args[at+1..])?;
+        if args[subcommand]!="status" { return None; }
+        let prefix:Vec<_>=args[..subcommand].iter().enumerate().filter(|(index,_)|*index!=at&&Some(*index)!=build).map(|(_,word)|word.clone()).collect();
+        let env=|name:&str|std::env::var(name).ok();
+        let start=version::start_directory(&env).ok()?;
+        let root=version::paired_root(&start).ok()??;
+        let helper=root.join("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🟦️.ts");
+        if !std::fs::symlink_metadata(&helper).is_ok_and(|metadata|metadata.is_file()) { return None; }
+        let result=status::arguments(&prefix,&args[subcommand+1..],env).and_then(|options|run(root,&helper,args,options));
+        Some(result.unwrap_or_else(|error| { eprintln!("{error}");2 }))
+    }
+
+    fn run(root: &std::path::Path, helper: &std::path::Path, argv: &[String], args: status::Arguments) -> Result<i32, String> {
+        let cancellation=script_runtime::observe_cancellation();
+        let stopped=||cancellation.as_ref().is_some_and(|check|check());
+        let language=(|| {
+            let env=|name:&str|std::env::var(name).ok();
+            let registry=version::registry(root).ok()?;
+            let protocol=version::language_protocol(root,&registry).ok()?;
+            version::language(&protocol,registry["languages"].as_array()?,argv,&env,version::system_languages).ok().map(str::to_owned)
+        })();
+        let mut last=Instant::now();
+        profile::mark("remote-cache.scan",None);
+        let store=match status::scan(root,&args,|| {
+            if stopped() { return Err(io::ErrorKind::Interrupted.into()); }
+            if last.elapsed()>=Duration::from_secs(1) { eprintln!("{}",status::progress(false,language.as_deref()));profile::mark("remote-cache.scan.progress",None);last=Instant::now(); }
+            Ok(())
+        }) {
+            Ok(store)=>store,
+            Err(error) if error.kind()==io::ErrorKind::Interrupted=>return Ok(130),
+            Err(error)=>return Err(format!("Local remote-cache scan failed / Lokale Remote-Cache-Prüfung fehlgeschlagen: {error}")),
+        };
+        let mut command=Command::new(std::env::current_exe().map_err(|error|error.to_string())?);
+        command.arg("--repo").arg(root).arg(helper).current_dir(root).env_remove("SEMIO_REPO_PROFILE");
+        profile::mark("remote-cache.observe",None);
+        let (bytes,timeout)=status::observation_bounds();
+        let mut heartbeat=Instant::now();
+        let evidence=owned_child::capture_output_scoped(command,timeout,bytes,Some(&stopped),|| {
+            if heartbeat.elapsed()>=Duration::from_secs(1) { eprintln!("{}",status::progress(true,language.as_deref()));profile::mark("remote-cache.observe.progress",None);heartbeat=Instant::now(); }
+        });
+        if stopped() { return Ok(130); }
+        let evidence=evidence.map_err(|_|"Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen")?;
+        if let Some(signal)=evidence.interruption { return Ok(128+signal); }
+        if evidence.exit!=Some(0) || evidence.overflow { return Err("Remote-cache observation failed / Remote-Cache-Beobachtung fehlgeschlagen".into()); }
+        let document=status::report(&evidence.stdout,store).map_err(|_|"Invalid remote-cache observation / Ungültige Remote-Cache-Beobachtung")?;
+        io::stdout().lock().write_all(status::render(&document,&args,language.as_deref())?.as_bytes()).map_err(|error|error.to_string())?;
+        Ok(0)
+    }
+}

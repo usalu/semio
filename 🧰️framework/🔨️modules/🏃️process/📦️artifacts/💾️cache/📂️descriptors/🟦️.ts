@@ -2,6 +2,7 @@ import {constants} from "node:fs";
 import {open,lstat} from "node:fs/promises";
 import{resolve,sep,posix}from"node:path";
 import schema from"../🧬️schema/🔣️.json" with{type:"json"};
+import {sleepUnlessAborted} from "../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 export type NativeCacheDescriptorObservationV1=Readonly<{status:number|null;signal:string|null;reason?:"exit"|"timeout"|"cancelled"|"output-limit"|"spawn-error";stdout:string;stderr:string}>;
 export type NativeCacheDescriptorFormatV1="nul-pcfatn"|"newline-pn";
 const policy=Object.freeze({...schema.definitions.DescriptorPolicy.const});
@@ -77,6 +78,6 @@ export async function observeNativeSelectedCensusV1(observe:()=>Promise<void>,at
  for(let attempt=1;;attempt++){
   signal.throwIfAborted();
   try{await observe();return attempt;}
-  catch(error){if(attempt>=attempts||!(error instanceof Error)||!error.message.startsWith("Exact own selected Native process required"))throw error;await new Promise<void>((accept,reject)=>{const timer=setTimeout(accept,backoffMilliseconds),abort=()=>{clearTimeout(timer);reject(signal.reason);};signal.addEventListener("abort",abort,{once:true});});}
+  catch(error){if(attempt>=attempts||!(error instanceof Error)||!error.message.startsWith("Exact own selected Native process required"))throw error;await sleepUnlessAborted(backoffMilliseconds,signal);signal.throwIfAborted();}
  }
 }

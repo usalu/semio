@@ -1,7 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { readNativeCallerAuthorityV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { readNativeCallerAuthorityV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { repositoryCachePartitionDirectoryV1, withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1, type ScriptInvocation } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type { ResourceLeaseControl } from "@semio-tech/process/leases";
@@ -40,7 +40,7 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
   delete childEnvironment[policy.environment];
   if (!catalogRoot) return body(childEnvironment, phase);
   const authority = readNativeCallerAuthorityV1(invocation.capabilities);
-  if (resolve(workspace) !== authority.repositoryRoot) throw Error("Actual MCP component workspace required");
+  if (!sameCallerCheckoutV1(authority.original,workspace)) throw Error("Actual MCP component workspace required");
   const mode = authority.original.buildMode;
   const catalog = readNativeCatalogV1(JSON.parse(await readFile(join(catalogRoot, "🦀️catalog.json"), { encoding: "utf8", signal: phase.signal })));
   try {

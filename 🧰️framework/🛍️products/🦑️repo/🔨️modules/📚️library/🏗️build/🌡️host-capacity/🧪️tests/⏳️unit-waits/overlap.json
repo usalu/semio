@@ -1,0 +1,57 @@
+[
+  {
+    "publisher": 0,
+    "units": [
+      "alpha"
+    ],
+    "expected": [
+      "alpha"
+    ]
+  },
+  {
+    "publisher": 1,
+    "units": [
+      "beta"
+    ],
+    "expected": [
+      "alpha",
+      "beta"
+    ]
+  },
+  {
+    "publisher": 0,
+    "units": [
+      "gamma"
+    ],
+    "expected": [
+      "beta",
+      "gamma"
+    ]
+  },
+  {
+    "publisher": 0,
+    "units": [],
+    "expected": [
+      "beta"
+    ]
+  },
+  {
+    "publisher": 1,
+    "units": [],
+    "expected": []
+  },
+  {
+    "publisher": 0,
+    "units": [
+      "delta"
+    ],
+    "expected": [
+      "delta"
+    ]
+  },
+  {
+    "publisher": 0,
+    "units": [],
+    "expected": []
+  }
+]

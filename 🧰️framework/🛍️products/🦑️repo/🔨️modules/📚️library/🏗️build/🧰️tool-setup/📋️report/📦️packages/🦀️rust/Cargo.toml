@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-tool-report"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native reporting for issued repository tool verification"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-tool-report"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

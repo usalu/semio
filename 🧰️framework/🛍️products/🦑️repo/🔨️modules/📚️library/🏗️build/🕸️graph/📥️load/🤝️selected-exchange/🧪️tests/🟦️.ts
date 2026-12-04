@@ -26,6 +26,7 @@ test("a machine that takes a head published by an older code declares it into th
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
+import{Database}from"bun:sqlite";
 import{createHash}from"node:crypto";
 import{hostname}from"node:os";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -146,6 +147,26 @@ test("a machine with enough memory reads beside a renewing holder at once, a sma
  const waited:string[]=[],result=await run(small.fleet,small.machines[0]!,{readBesideMegabytes:policy.readBesideMinimumTotalMegabytes-1,waitMaximumMilliseconds:200,say:name=>waited.push(name)});
  clearInterval(beat);
  expect(waited).toContain("waiting");expect(waited).not.toContain("reading-beside");expect(result.outcome).toBe("unreachable");
+});
+
+test("optional fleet publication keeps the local seal across breaker, rights and cancellation",async()=>{
+ const cases=schema.definitions.PublishGateCases.const,ajv=new Ajv({strict:false});
+ expect(ajv.compile(schema.definitions.PublishGateCases)(cases)).toBe(true);
+ using oracle=new Database(":memory:");
+ const select=oracle.query("SELECT CASE WHEN ?1 AND ?2 AND ?3!='seal' THEN 1 ELSE 0 END AS offers, CASE WHEN ?1 AND ?2 AND ?3='never' THEN 1 ELSE 0 END AS published");
+ for(const row of cases){
+  expect(select.get(Number(row.upload),Number(row.usable),row.cancel)).toEqual({offers:row.offers,published:Number(row.published)});
+  const{fleet,machines:[machine]}=world(3,["a"]),base=fleet.client("a"),controller=new AbortController();
+  const client={...base,settings:{...base.settings,upload:row.upload},usable:()=>row.usable};
+  let offers=0,offerCancelled=false;
+  const result=await run(fleet,machine!,{client,publishSignal:controller.signal,
+   read:async differing=>{const sealed=await machine!.read(differing);if(row.cancel==="seal")controller.abort();return sealed;},
+   graph:{offer:async(signal?:AbortSignal)=>{offers++;if(row.cancel==="offer"){controller.abort();offerCancelled=signal?.aborted===true;}return undefined;},adopt:async()=>{throw Error("unexpected adoption");}}
+  });
+  expect({name:row.name,offers,published:result.published,heads:fleet.results.size}).toEqual({name:row.name,offers:row.offers,published:row.published,heads:Number(row.published)});
+  expect(offerCancelled).toBe(row.cancel==="offer");
+  expect(machine!.counters.reads).toBe(1);
+ }
 });
 
 test("a fleet that is down, denied or breaks mid-read never fails or hangs the read",async()=>{
@@ -289,11 +310,17 @@ test("a head written under the key of this revision by another revision is a mis
  const{encodeProtobufV1,REAPI_V1}=await import("../../../../🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts");
  const{packGraphDocumentV1}=await import("../../../../🪪️graph-state/🛰️exchange/🟦️.ts");
  for(const blob of built.documents.flatMap(document=>packGraphDocumentV1(document)))fleet.blobs.set(sha(blob.bytes),blob.bytes);
- const future={...built.head,revision:policy.revision+1},put=(head:typeof built.head)=>fleet.results.set(selectedHeadKeyV1({scope,platform}),encodeProtobufV1(REAPI_V1.actionResult,{output_files:head.documents.map(row=>({path:row.name,digest:{hash:row.hash,size_bytes:row.size}})),stdout_raw:Buffer.from(JSON.stringify(head))}));
+ const current=selectedHeadKeyV1({scope,platform}),previous=policy.revision-1,stale={...built.head,revision:previous},future={...built.head,revision:policy.revision+1};
+ const put=(head:typeof built.head,key=current)=>fleet.results.set(key,encodeProtobufV1(REAPI_V1.actionResult,{output_files:head.documents.map(row=>({path:row.name,digest:{hash:row.hash,size_bytes:row.size}})),stdout_raw:Buffer.from(JSON.stringify(head))}));
+ const look=()=>lookSelectedGenerationV1({client:fleet.client("x"),scope,platform,host:a.host});
+ put(stale,selectedHeadKeyV1({scope,platform,revision:previous}));
+ expect(await look()).toBe("miss");
+ put(stale);
+ expect(await look()).toBe("miss");
  put(future);
- expect(await lookSelectedGenerationV1({client:fleet.client("x"),scope,platform,host:a.host})).toBe("miss");
+ expect(await look()).toBe("miss");
  put(built.head);
- expect(typeof await lookSelectedGenerationV1({client:fleet.client("x"),scope,platform,host:a.host})).toBe("object");
+ expect(await look()).toMatchObject({head:{revision:policy.revision}});
 });
 
 test("a machine that may not upload never claims the head: waiters would wait for a head that cannot come",async()=>{

@@ -1,0 +1,35 @@
+[
+  {
+    "name": "separate stage does not constrain cargo",
+    "compiler": 24576,
+    "stage": 2946,
+    "host": 24576,
+    "prediction": 7068,
+    "stagePrediction": 500,
+    "reserve": 2048,
+    "compilerAdmitted": true,
+    "stageAdmitted": true
+  },
+  {
+    "name": "stage forecast held alone",
+    "compiler": 24576,
+    "stage": 2946,
+    "host": 24576,
+    "prediction": 7068,
+    "stagePrediction": 1000,
+    "reserve": 2048,
+    "compilerAdmitted": true,
+    "stageAdmitted": false
+  },
+  {
+    "name": "compiler shortage held alone",
+    "compiler": 8000,
+    "stage": 24576,
+    "host": 24576,
+    "prediction": 7068,
+    "stagePrediction": 500,
+    "reserve": 2048,
+    "compilerAdmitted": false,
+    "stageAdmitted": true
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "entry": "entry.ts",
+  "files": [
+    {"path":"a.json","source":"true\n","imports":{}},
+    {"path":"entry.ts","source":"import a from './a.json' with {type:'json'};\nexport async function runCapturedBuildSourceV1(args, proof) { console.log(JSON.stringify({args,a,sha256:proof.sha256,fileBinding:process.env.SEMIO_CAPTURED_SOURCE_FILE??null})); }\n","imports":{"./a.json":"a.json"}}
+  ]
+}

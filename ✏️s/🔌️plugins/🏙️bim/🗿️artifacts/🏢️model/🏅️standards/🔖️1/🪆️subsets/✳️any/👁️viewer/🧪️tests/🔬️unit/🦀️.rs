@@ -377,3 +377,66 @@ async fn an_unknown_body_is_named_in_the_viewers_language() {
         assert!(artifact_app_laws::project_and_retire_fixture_tree(tree).expect("projects").contains(expected), "{locale:?}");
     }
 }
+
+#[test]
+fn viewer_opens_authored_catalogue_without_document_mutation_commands() {
+    use semio_plugin::ArtifactApp;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️catalogue.json")).unwrap();
+    let sources = <BimModelViewer as ArtifactViewer>::examples();
+    for case in fixture["examples"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let expected = sources.iter().find(|source| source.id() == id).expect("authored example").document();
+        let actual = <ViewerApp<BimModelViewer> as ArtifactApp>::catalogue_example_document(id).expect("catalogue").expect("known example");
+        assert_eq!(actual, expected);
+        let snapshot = parse_dsl(&actual).expect("example snapshot");
+        assert_eq!(snapshot.project.name, case["name"].as_str().unwrap());
+        assert!(!snapshot.storeys.is_empty());
+    }
+    let refusal = <ViewerApp<BimModelViewer> as ArtifactApp>::catalogue_example_document(fixture["unknown"].as_str().unwrap()).expect("catalogue").expect_err("unknown example");
+    assert_eq!(refusal.code.0, "app.example.unknown");
+    let definition = create_bim_viewer();
+    let command = definition.commands.iter().find(|command| command.id == fixture["command"].as_str().unwrap()).expect("view command");
+    assert_eq!(command.kind, ActionKind::View);
+    assert_eq!(command.semantics.execution.interactive_job, InteractiveJobClassification::Migrated);
+    assert!(semio_framework::validate_interactive_job_classification(std::iter::empty(), std::iter::once((definition.id.as_str(), command))).is_ok());
+    assert!(command.args.iter().any(|arg| arg.id == fixture["argument"].as_str().unwrap()));
+    assert!(definition.commands.iter().all(|command| command.kind != ActionKind::Mutation));
+}
+
+#[test]
+fn addressed_viewer_catalogue_command_loads_house_and_office() {
+    std::thread::Builder::new().name("bim-viewer-catalogue".into()).stack_size(16 * 1024 * 1024)
+        .spawn(|| semio_framework_async::block_on(exercise_addressed_viewer_catalogue()))
+        .expect("catalogue fixture thread").join().unwrap_or_else(|failure| std::panic::resume_unwind(failure));
+}
+
+async fn exercise_addressed_viewer_catalogue() {
+    use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+    use protocol::snapshot::ArtifactPack;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️catalogue.json")).unwrap();
+    let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = Box::new(artifact_app_laws::new_app_with_registry::<ViewerApp<BimModelViewer>>(manifest, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity()).await);
+    app.bind_instance_id(93).await;
+    let outcome: Result<(), String> = async {
+        let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "bim".into(), app_id: app.app.instance_id().await.to_string() }, command_id: fixture["command"].as_str().unwrap().into() };
+        let meta = ActionMeta { instance_id: 93, ..artifact_app_laws::meta(protocol::LOCAL_ACTOR_ID) };
+        for case in fixture["examples"].as_array().unwrap() {
+            let id = case["id"].as_str().unwrap();
+            let args = object(&[("exampleId", text(id))]);
+            let receipt = artifact_app_laws::dispatch_fixture_command(&mut *app, &address, Some(args), Some(view::BIM_VIEW_MODE_VIEW), &meta, &mut artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await.map_err(|error| format!("{id} dispatch: {error:?}"))?;
+            if !receipt.mutations.is_empty() { return Err(format!("{id} emitted document mutations")); }
+            let effect = receipt.requested_effects.iter().find_map(|effect| match effect {
+                semio_framework::kernel::Effect::LoadDocument { pack, .. } | semio_framework::kernel::Effect::LoadOperationDocument { pack, .. } => Some(pack),
+                _ => None,
+            }).ok_or_else(|| format!("{id} did not emit LoadDocument"))?;
+            let snapshot = ModelSnapshot::decode_pack(effect).map_err(|error| format!("{id} pack: {error:?}"))?;
+            if snapshot.project.name != case["name"].as_str().unwrap() { return Err(format!("{id} loaded the wrong document")); }
+        }
+        let args = object(&[("exampleId", text(fixture["unknown"].as_str().unwrap()))]);
+        let refused = artifact_app_laws::dispatch_fixture_command(&mut *app, &address, Some(args), Some(view::BIM_VIEW_MODE_VIEW), &meta, &mut artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await;
+        if !matches!(refused, Err(ref error) if format!("{error:?}").contains("app.example.unknown")) { return Err(format!("unknown example was not refused: {refused:?}")); }
+        Ok(())
+    }.await;
+    artifact_app_laws::close_registered_fixture_app(&mut *app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("viewer terminal close");
+    outcome.expect("addressed Viewer catalogue");
+}

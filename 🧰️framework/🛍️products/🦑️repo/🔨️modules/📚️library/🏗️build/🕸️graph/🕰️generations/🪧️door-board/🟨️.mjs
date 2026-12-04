@@ -69,8 +69,8 @@ export function holderTextV1(claim,now,language){
 export function holderSuffixV1(claim,now,language){const text=holderTextV1(claim,now,language);return text===""?"":fill((M[language]??M.en).holderSuffix,{holder:text});}
 const readJson=path=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch{return undefined;}};
 /** 👀 The claims that hold the door of `directory`, read without the custody: only held claims whose process lives, with their progress and ask, in ticket order. */
-export function readDoorV1(directory,{isAlive=alive}={}){
- let names;try{names=readdirSync(directory);}catch{return[];}
+export function readDoorV1(directory,{isAlive=alive,requireReadable=false}={}){
+ let names;try{names=readdirSync(directory);}catch(error){if(requireReadable&&error?.code!=="ENOENT")throw error;return[];}
  const side=new Set(names.filter(name=>SIDE.test(name))),rows=[];
  for(const name of names){
   if(!CLAIM.test(name))continue;

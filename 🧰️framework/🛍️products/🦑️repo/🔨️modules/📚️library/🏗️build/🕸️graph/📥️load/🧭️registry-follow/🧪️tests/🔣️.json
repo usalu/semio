@@ -1,0 +1,7 @@
+{
+ "cases": [
+  {"id": "the live registry holds a row the cut lacks", "live": ["crate-a", "crate-b"], "snapshot": ["crate-a"], "needs": "crate-b"},
+  {"id": "neither registry holds the row", "live": ["crate-a"], "snapshot": ["crate-a"], "needs": "crate-b"},
+  {"id": "the cut holds the row", "live": ["crate-a", "crate-b"], "snapshot": ["crate-a", "crate-b"], "needs": "crate-b"}
+ ]
+}

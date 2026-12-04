@@ -12,6 +12,7 @@ import {SELECTED_GRAPH_HANDOFF_ENV} from "../📥️handoff/🟦️.ts";
 import type {SelectedGraphScopeV1} from "../🟦️.ts";
 import type {SelectedTaskSelectionV1} from "../📥️scope/🟦️.ts";
 import{captureSelectedTaskDataV1}from"../📥️scope/📋️data/🟦️.ts";
+import {sameWorkspaceCheckoutV1} from "../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 
 /** 🎯️ Only one explicit finite run can narrow its original task graph. */
 export function selectedTaskSelectionV1(args:readonly string[],mode:"prototype"|"release"):SelectedTaskSelectionV1|null{
@@ -34,7 +35,7 @@ export async function selectedGraphSdkPortsV1(root:string,implementationFile:str
 export async function originalSelectedGraphHandoffHoldsV1(root:string,implementationFile:string):Promise<boolean>{
  if(process.env[SELECTED_GRAPH_HANDOFF_ENV]===undefined)return true;
  return receiveScriptProcessInvocation(process.env,async original=>{
-  const requested=original.capabilities as {workspaceRoot?:unknown;arguments?:unknown;buildMode?:unknown};if(requested.workspaceRoot!==root||!Array.isArray(requested.arguments)||requested.arguments.some(value=>typeof value!=="string"))throw Error("Original selected graph caller refused");
+  const requested=original.capabilities as {workspaceRoot?:unknown;arguments?:unknown;buildMode?:unknown};if(typeof requested.workspaceRoot!=="string"||!sameWorkspaceCheckoutV1(requested as {workspaceRoot:string;originalRoot?:string},root)||!Array.isArray(requested.arguments)||requested.arguments.some(value=>typeof value!=="string"))throw Error("Original selected graph caller refused");
   const control=scriptCompilerAdmissionControlV1(original,"nx:selected-source-custody",0),ports=await selectedGraphSdkPortsV1(root,implementationFile,requested.arguments,readBuildMode(requested.buildMode),control,process.env),{authorizers}=await openNxSdkV1(implementationFile).authorizers();
   return authorizers.selectedGraphHandoffHoldsV1(root,process.env.NX_WORKSPACE_DATA_DIRECTORY!,process.env[SELECTED_GRAPH_HANDOFF_ENV],ports,original.control.signal);
  });

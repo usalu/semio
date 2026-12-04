@@ -64,6 +64,12 @@ export function diskAdmissionShortfallBytesV1(facts: DiskAdmissionV1): number {
   return Math.max(0, diskAdmissionNeedBytesV1(facts).needBytes + facts.reserveBytes - facts.hostFreeBytes);
 }
 
+/** 🚦️ Selects whole-build admission, a physically funded serial path, or refusal. */
+export function diskAdmissionDecisionV1(facts: DiskAdmissionV1, allowSerial: boolean): "whole-build" | "serial-passes" | "refused" {
+  if (diskAdmissionShortfallBytesV1(facts) <= 0) return "whole-build";
+  return allowSerial && facts.hostFreeBytes >= facts.minimumBytes + facts.reserveBytes ? "serial-passes" : "refused";
+}
+
 /** 🚪️ The bilingual refusal of a build the partition cannot take: it names the partition, its free bytes, the planned and the credited bytes, the reserve, what is missing and the command that frees space. */
 export const refuseDiskAdmissionV1 = (facts: DiskAdmissionV1): RepoErrorV1 => {
   const need = diskAdmissionNeedBytesV1(facts);

@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "valid",
+      "mode": "root",
+      "consistent": true,
+      "verdict": "valid",
+      "exit": 0,
+      "sameToken": true,
+      "sameDigest": true,
+      "valid": true
+    },
+    {
+      "id": "void",
+      "mode": "root",
+      "consistent": true,
+      "verdict": "void",
+      "exit": 0,
+      "sameToken": true,
+      "sameDigest": true,
+      "valid": false
+    },
+    {
+      "id": "digest",
+      "mode": "digest",
+      "consistent": true,
+      "verdict": "valid",
+      "exit": 0,
+      "sameToken": true,
+      "sameDigest": true,
+      "valid": false
+    },
+    {
+      "id": "inconsistent",
+      "mode": "root",
+      "consistent": false,
+      "verdict": "valid",
+      "exit": 0,
+      "sameToken": true,
+      "sameDigest": true,
+      "valid": false
+    },
+    {
+      "id": "failed",
+      "mode": "root",
+      "consistent": true,
+      "verdict": "valid",
+      "exit": 1,
+      "sameToken": true,
+      "sameDigest": true,
+      "valid": false
+    },
+    {
+      "id": "wrong-token",
+      "mode": "root",
+      "consistent": true,
+      "verdict": "valid",
+      "exit": 0,
+      "sameToken": false,
+      "sameDigest": true,
+      "valid": false
+    },
+    {
+      "id": "wrong-cut",
+      "mode": "root",
+      "consistent": true,
+      "verdict": "valid",
+      "exit": 0,
+      "sameToken": true,
+      "sameDigest": false,
+      "valid": false
+    }
+  ]
+}

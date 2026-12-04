@@ -6,10 +6,12 @@ import hashlib
 import json
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+from browser_preload_provenance import digest as preload_digest, reconnect_digest
 
 ROOT = Path(__file__).resolve().parent
-CASES = ('historyedit', 'world', 'machines-all', 'machines-update', 'panels', 'docs', 'place', 'steps', 'transfer', 'history', 'viewer', 'machines-import', 'machines-metal', 'machines-concrete', 'machines-robotic', 'interactions', 'cancel-load', 'load-trace', 'role-cycle')
+CASES = ('historyedit', 'world', 'machines-all', 'machines-update', 'panels', 'docs', 'place', 'steps', 'transfer', 'history', 'viewer', 'responsive', 'locale', 'tutorial-recording', 'machines-import', 'machines-closed-glb', 'machines-metal', 'machines-concrete', 'machines-robotic', 'reconnect', 'edited-roundtrip', 'viewer-copy', 'interactions', 'cancel-load', 'load-trace', 'role-cycle')
 OTHER = frozenset(('interactions', 'cancel-load', 'load-trace', 'role-cycle'))
 SAFE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$')
 IDENTITY = re.compile(r'^[0-9a-f]{64}:[0-9a-f]{64}$')
@@ -39,7 +41,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def check(generated, tag, scenario, process, robotic):
+def check(generated, tag, scenario, process, robotic, fixture_receipt=None):
     errors = []
     evidence = {'tag': tag, 'scenario': scenario}
     try:
@@ -59,6 +61,25 @@ def check(generated, tag, scenario, process, robotic):
         evidence['reportSha256'] = sha(report_raw)
         evidence['report'] = str(report_path)
         expected = {'tag': tag, 'scenario': scenario, 'scenarioSha256': evidence['scenarioSha256'], 'expectedSteps': len(names), 'ranSteps': len(names), 'passed': True, 'failures': []}
+        expected['preloadSha256'] = evidence['preloadSha256'] = preload_digest(scenario)
+        if scenario == 'process-actions-reconnect.json':
+            expected['reconnectPreloadSha256'] = evidence['reconnectPreloadSha256'] = reconnect_digest()
+        if fixture_receipt is not None:
+            expected['fixtureReceiptSha256'] = evidence['fixtureReceiptSha256'] = fixture_receipt
+            saved = run.get('savedFiles')
+            save_paths = {step['save']['path'] for step in fixture_steps if 'save' in step}
+            if not isinstance(saved, dict) or set(saved) != save_paths:
+                errors.append('saved file receipt inventory mismatch')
+            else:
+                evidence['savedFiles'] = saved
+                for identifier, receipt in saved.items():
+                    location = PurePosixPath(receipt['path'])
+                    if (not identifier.startswith('@run/') or location.is_absolute() or len(location.parts) != 2 or not location.parts[0].startswith('files-') or location.name != identifier.removeprefix('@run/')):
+                        errors.append(f'invalid run-local saved file {identifier}')
+                        continue
+                    path = (generated / location).resolve()
+                    if generated.resolve() not in path.parents or sha(path.read_bytes()) != receipt['sha256']:
+                        errors.append(f'saved file content mismatch for {identifier}')
         for key, value in expected.items():
             if run.get(key) != value or (key == 'passed' and run.get(key) is not True):
                 errors.append(f'run.{key} mismatch')
@@ -86,12 +107,21 @@ def main():
     parser.add_argument('--robotic', required=True, type=pair)
     parser.add_argument('--attempt', action='append', default=[])
     parser.add_argument('--world-chain', action='append', default=[])
+    parser.add_argument('--fixture-receipt', type=Path)
+    parser.add_argument('--require-history-reference', action='store_true')
+    parser.add_argument('--require-history-capability')
     parser.add_argument('--generated', type=Path, default=ROOT / '🗑️generated')
     args = parser.parse_args()
     if not SAFE.fullmatch(args.primary_tag):
         parser.error('invalid primary tag')
+    cases = CASES + ('history-reference',) if args.require_history_reference else CASES
+    if args.require_history_capability is not None:
+        if not re.fullmatch(r'🗑️generated/[a-zA-Z0-9][a-zA-Z0-9._-]{0,40}-scenario-inputs/history-capability\.json', args.require_history_capability):
+            parser.error('History capability requires a generated grouped scenario path')
+        cases += ('history-capability',)
     try:
-        attempts = mappings(args.attempt, CASES, 'attempt')
+        fixture_receipt = sha(args.fixture_receipt.read_bytes()) if args.fixture_receipt else None
+        attempts = mappings(args.attempt, cases, 'attempt')
         chains = mappings(args.world_chain, ('1', '2', '3'), 'world-chain')
         if len(set(attempts.values())) != len(attempts) or args.primary_tag in attempts.values():
             raise ValueError('retry tags must be distinct and fresh')
@@ -99,17 +129,19 @@ def main():
             raise ValueError('three distinct world-chain tags for rounds 1, 2 and 3 are required')
         if set(chains.values()) & ({args.primary_tag} | set(attempts.values())):
             raise ValueError('world-chain tags must be distinct from primary and retries')
-        report_tags = [attempts.get(case, f'{args.primary_tag}-{case}') for case in CASES]
+        report_tags = [attempts.get(case, f'{args.primary_tag}-{case}') for case in cases]
         for base in chains.values():
             report_tags.extend([f'{base}-{n}-wu' for n in range(1, 4)] + [f'{base}-world'])
         if len(report_tags) != len(set(report_tags)):
             raise ValueError('all selected report tags must be distinct')
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         parser.error(str(error))
     output = {'passed': True, 'cases': {}, 'worldChains': {}}
-    for case in CASES:
+    if fixture_receipt is not None:
+        output['fixtureReceiptSha256'] = fixture_receipt
+    for case in cases:
         tag = attempts.get(case, f'{args.primary_tag}-{case}')
-        errors, evidence = check(args.generated, tag, fixture(case), args.process, args.robotic)
+        errors, evidence = check(args.generated, tag, (args.require_history_capability if case == 'history-capability' else fixture(case)), args.process, args.robotic, fixture_receipt)
         output['cases'][case] = {'errors': errors, **evidence}
     for round_id, base in sorted(chains.items()):
         errors, checks, chain_hash = [], {}, None
@@ -124,7 +156,7 @@ def main():
         except (OSError, UnicodeError) as error:
             errors.append(f'chain status: {error}')
         for name, tag, scenario in [(f'utility-{n}', f'{base}-{n}-wu', 'process-actions-wu.json') for n in range(1, 4)] + [('world', f'{base}-world', fixture('world'))]:
-            item_errors, evidence = check(args.generated, tag, scenario, args.process, args.robotic)
+            item_errors, evidence = check(args.generated, tag, scenario, args.process, args.robotic, fixture_receipt)
             checks[name] = {'errors': item_errors, **evidence}
         output['worldChains'][round_id] = {'tag': base, 'errors': errors, 'chainStatusSha256': chain_hash, 'reports': checks}
     output['passed'] = all(not case['errors'] for case in output['cases'].values()) and all(not chain['errors'] and all(not item['errors'] for item in chain['reports'].values()) for chain in output['worldChains'].values())

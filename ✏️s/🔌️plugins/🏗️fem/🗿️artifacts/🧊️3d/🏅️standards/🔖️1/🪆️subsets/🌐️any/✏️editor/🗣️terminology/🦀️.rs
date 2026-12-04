@@ -172,9 +172,9 @@ mod tests;
 
 //#region 🎛️Controller
 /// 🪪️ The fem3d play app id.
-pub const FEM3D_APP_ID: &str = "fem3d-play";
+pub const FEM3D_APP_ID: &str = "s.fem.fem3d@1/*#editor";
 /// 🎛️ Stable controller/action-factory tag every panel row and control binds its actions under
-/// (the `ActionFactory` id, distinct from the derived surface app id) — the same string as the app id.
+/// using the same identity as the mounted editor.
 pub const FEM3D_PLAY_CONTROLLER_ID: &str = FEM3D_APP_ID;
 
 /// 🏷️ Admits resolved fem3d text into the semantic UI contract.

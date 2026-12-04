@@ -15,7 +15,11 @@ test("allocation marker remains closed primitive DATA and matches independent Aj
 import{Database}from"bun:sqlite";
 import ts from"typescript";
 import{readFileSync}from"node:fs";
-import{basename}from"node:path";
+import{basename,relative}from"node:path";
+import{repositoryCacheImagePublicationOptionsV1}from"../../🟦️.ts";
+import{createIssuedResourceControlV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{privateRepositoryWorkspaceV1}from"../../../../../../../../🧪️testing/🧫️private-repository/🟦️.ts";
+
 
 test("current retained funding reaches the published envelope before the producer takes custody",async()=>{
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("setup.ts",source,ts.ScriptTarget.Latest,true);
@@ -140,3 +144,47 @@ import{readRepositoryDependencyMarkerJournalV1}from"../💰️funding/📋️int
 test("funding marker journal reserves exact descriptor names before a prepared publication event",()=>{const db=new Database(":memory:"),rowSchema=new Ajv({strict:true}).compile(schema.definitions.MarkerJournalCase);try{for(const row of corpus.markerJournal){expect(rowSchema(row)).toBe(true);const contextSha256="a".repeat(64),allocation:any={id:"2".repeat(32),owner:"repository:dependencies-store",kind:"artifact-publication",phase:"committed",bytes:38653657088,funding:{version:1,phase:"settled",predecessor:{id:"1".repeat(32),owner:"repository:dependencies-store",kind:"artifact-publication",phase:"committed",bytes:8588886016},targetBytes:38653657088,contextSha256}},parent={dev:"1",ino:"2",mode:"16877",size:"0",nlink:"1",mtimeNs:"1",ctimeNs:"1"},prior={identity:{...parent,ino:"4",mode:"33152",size:"100"},sha256:contextSha256},baseline:any={version:1,purpose:"plan-funded-system-metadata",roleSha256:"d".repeat(64),allocation,contextSha256,backingStamp:"actual-backing",expectedSequence:12,parent,prior,names:["dependencies.json"],plan:{name:"dependencies.json",stageName:"."+"b".repeat(metadataStageNonceUnits),retainedName:"."+"b".repeat(metadataStageNonceUnits),windows:null}},prepared:any={version:1,platform:"posix",windows:null,parent,names:baseline.names,name:baseline.plan.name,stage:{name:baseline.plan.stageName,identity:{...parent,ino:"3",mode:"33152",size:String(repositoryDependencyFundingMarkerBytesV1(allocation).length)},sha256:createHash("sha256").update(repositoryDependencyFundingMarkerBytesV1(allocation)).digest("hex")},prior,retainedName:baseline.plan.retainedName,authority:false},event:any={version:1,purpose:"publish-current-dependency-funding-marker",allocation,contextSha256,backingStamp:baseline.backingStamp,expectedSequence:12,prepared};if(row.change==="foreign-plan")prepared.stage.name="."+"c".repeat(metadataStageNonceUnits);if(row.change==="foreign-allocation")event.allocation={...allocation,id:"3".repeat(32)};if(row.change==="foreign-prior")prepared.prior={...prior,identity:{...prior.identity,ino:"5"}};let text=JSON.stringify(baseline)+"\n";if(!["baseline","unprepared-stage"].includes(row.change))text+=JSON.stringify(event)+"\n";if(row.change==="extra-record")text+="{}\n";if(row.change==="partial-record")text=text.slice(0,-1);let accepted=true,failure:string|undefined;try{const value=readRepositoryDependencyMarkerJournalV1(text);expect(value.baseline.plan.stageName).toBe(baseline.plan.stageName);expect(!!value.intent).toBe(row.change==="prepared");}catch(error){failure=String(error);accepted=false;}expect(accepted,row.id+":"+(failure??"")).toBe(row.accept);const oracle=db.query("select ? in ('baseline','prepared','unprepared-stage') accepted").get(row.change)as{accepted:number};expect(accepted,row.id).toBe(Boolean(oracle.accepted));}}finally{db.close();}});
 
 test("actual setup frontdoor returns a proved current empty image to the existing initializer without effects",async()=>{const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("setup.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="setupRepositoryDependencyPublicationV1");expect(node).toBeDefined();const db=new Database(":memory:"),admit=new Ajv({strict:true}).compile(schema.definitions.InitializationDispatchCase);try{for(const row of corpus.initializationDispatch){expect(admit(row)).toBe(true);const invocation=Symbol("unit-source-invocation"),control=Symbol("unit-source-control"),events:string[]=[],effect=()=>{events.push("unexpected-effect");throw Error("Empty initial branch must not publish prepare retire or replace funding");},ports={join:(...parts:string[])=>parts.join("/"),metadataSchema:{definitions:{Slot:{const:{directory:".publication"}}}},checkResourceLeaseControl:(actual:unknown)=>expect(actual).toBe(control),repositoryCacheImagePublicationOptionsV1:(original:unknown,phase:unknown)=>{expect(original).toBe(invocation);expect(phase).toBe(control);return{directory:"/image",filesystemBytes:36,maximumPhysicalBytes:40};},readNativeImageRetirementFileV1:()=>({bytes:Buffer.from(JSON.stringify({filesystemBytes:row.current?36:8,maximumPhysicalBytes:40}))}),lstatSync:()=>{if(!row.pending)throw Object.assign(Error("No pending namespace"),{code:"ENOENT"});return{};},observeRepositoryDependencyBootstrapFundingV1:async(original:unknown,phase:unknown)=>{expect(original).toBe(invocation);expect(phase).toBe(control);events.push("actual-empty-observation");return{presence:"initial-empty",authority:false};},observeRepositoryDependencyMaintenanceParentV1:effect,dependencyStoreShelteredByAncestorV1:()=>undefined,observeDependencyStoreHoldersV1:()=>({live:[],gone:[]}),readRepositoryDependencyFundingCurrentV1:()=>false,dependencyStoreVerdictV1,withDependencyStoreWaitBoundV1:(_milliseconds:number,body:()=>Promise<void>)=>body(),DEPENDENCY_STORE_WAIT_V1,isRepoErrorV1:()=>false,sayCachingV1:effect,prepareRepositoryDependencyBootstrapV1:effect,retireObsoleteRepositoryDependencyGenerationsV1:effect,publishObservedNativePlatformImageV1:effect,reconcileRepositoryDependencyBootstrapFundingV1:effect},run=new Function(...Object.keys(ports),ts.transpileModule(node!.getText(tree).replace(/^export\s+/u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+";return setupRepositoryDependencyPublicationV1;")(...Object.values(ports));let accepted=true;try{await run(invocation,control);}catch{accepted=false;}expect(accepted,row.id).toBe(row.accept);expect(events,row.id).toEqual(["actual-empty-observation"]);expect(accepted,row.id).toBe(Boolean((db.query("select ?1=1 and ?2=0 accepted").get(Number(row.current),Number(row.pending))as{accepted:number}).accepted));}}finally{db.close();}});
+
+test("asset publication accepts the exact role-scoped readiness Original",()=>{
+ const file=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("publication.ts",file,ts.ScriptTarget.Latest,true);
+ const declaration=tree.statements.find((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="repositoryCacheImagePublicationOptionsV1");
+ expect(declaration).toBeDefined();
+ using oracle=new Database(":memory:");
+ const admitted=oracle.query<{ok:number},[string]>("select json_extract(?1,'$[0]')='tools' and json_extract(?1,'$[1]')='setup' and json_extract(?1,'$[2]')='all' and (json_array_length(?1)=3 or (json_array_length(?1)=4 and json_extract(?1,'$[3]') in ('worker','server'))) as ok");
+ for(const row of corpus.setupAllPublication){
+  expect(Boolean(admitted.get(JSON.stringify(row.args[0]==="repo"?row.args.slice(1):row.args))?.ok)).toBe(row.accepted);
+  const issued=Symbol("Original"),control=Symbol("control"),partition={directory:"/dependencies",filesystemBytes:32,capacityBytes:64,maximumLogicalBytes:64};
+  let budgetReads=0;
+  const ports={
+   requireIssuedResourceControlInvocationV1:(phase:unknown,invocation:unknown)=>{expect(phase).toBe(control);if(invocation!==issued)throw Error("Unissued");},
+   checkResourceLeaseControl:(phase:unknown)=>expect(phase).toBe(control),
+   readIssuedScriptProcessEnvelopeV1:()=>({capabilities:issued}),
+   readNativeCallerAuthorityV1:()=>({role:"build-orchestration",original:{arguments:row.args},repositoryRoot:"/repo"}),
+   resolve:(...parts:string[])=>parts.join("/"),nativeImageRootV1:(path:string)=>path,
+   repositoryCacheBudgetV1:()=>{budgetReads++;return {partitions:{dependencies:partition,leases:{directory:"/leases"}}};},
+   isToolsSetupAllV1,
+  };
+  const compiled=ts.transpileModule(declaration!.getText(tree).replace(/^export\s+/u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const run=new Function(...Object.keys(ports),compiled+";return repositoryCacheImagePublicationOptionsV1;")(...Object.values(ports));
+  if(row.accepted)expect(run(issued,control,"dependencies").directory,row.id).toBe(partition.directory);
+  else expect(()=>run(issued,control,"dependencies"),row.id).toThrow(/setup-all/);
+  expect(()=>run(Symbol("foreign"),control,"dependencies")).toThrow("Unissued");
+  expect(budgetReads,row.id).toBe(Number(row.accepted));
+ }
+});
+
+import{isToolsSetupAllV1}from"../../../../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
+
+test("issued worker bootstrap reaches its Dependencies publication options",async()=>{
+ const repository=await privateRepositoryWorkspaceV1();
+ for(const row of corpus.setupAllPublication.filter(row=>row.id==="readiness-worker"||row.id==="foreign-role")){
+  const result=repository.invoke(async original=>{
+   const control=createIssuedResourceControlV1(original,"test:setup-role",0);
+   const options=repositoryCacheImagePublicationOptionsV1(original,control,"dependencies");
+   expect(options.control).toBe(control);
+   expect(relative(repository.root,options.directory).startsWith("..")).toBe(false);
+  },{arguments:row.args,maximumElapsedMilliseconds:30000});
+  if(row.accepted)await result;
+  else await expect(result).rejects.toThrow("setup-all");
+ }
+},30000);

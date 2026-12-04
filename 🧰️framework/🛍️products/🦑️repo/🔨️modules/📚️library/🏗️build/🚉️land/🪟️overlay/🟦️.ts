@@ -1,10 +1,12 @@
 import {spawn} from "node:child_process";
-import {constants,copyFileSync,cpSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {cp,rm} from "node:fs/promises";
 import {dirname,isAbsolute,join,relative,resolve} from "node:path";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landCopyInputsV1} from "../📥️inputs/🟦️.ts";
 import {writeLandCheckoutRecordV1} from "../🏷️checkout/🟦️.ts";
 import {refuseLandV1} from "../📖️texts/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔌️ The dependencies of overlay creation and cleanup. */
 export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
@@ -12,20 +14,24 @@ export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,si
 /** 🏃️ Waits for a child process and collects its output. */
 export const landSpawnWaitV1=(command:string,args:readonly string[],options:Readonly<{cwd?:string;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>):Promise<Readonly<{status:number|null;output:string}>>=>new Promise((finish,fail)=>{
  const child=spawn(command,[...args],{cwd:options.cwd,stdio:["ignore","pipe","pipe"],signal:options.signal,env:options.environment??process.env,windowsHide:true});
- let output="";
+ let output="",aborted:Error|undefined;
  child.stdout.on("data",chunk=>{output+=chunk;});child.stderr.on("data",chunk=>{output+=chunk;});
- child.on("error",fail);child.on("close",status=>finish({status,output}));
+ child.on("error",error=>{if(options.signal?.aborted)aborted=error;else fail(error);});
+ child.on("close",status=>{if(aborted)fail(aborted);else finish({status,output});});
 });
 
 /** 🪞️ Clones a tree copy-on-write where the file system can (APFS `cp -c`, reflink `cp`), else copies it. */
 export async function landCloneTreeV1(source:string,target:string,signal?:AbortSignal,platform:string=process.platform):Promise<void>{
+ signal?.throwIfAborted();
  mkdirSync(dirname(target),{recursive:true});
  try{
   const run=platform==="darwin"?await landSpawnWaitV1("cp",["-cR",source,target],{signal}):platform==="linux"?await landSpawnWaitV1("cp",["-a","--reflink=auto",source,target],{signal}):{status:1,output:""};
+  signal?.throwIfAborted();
   if(run.status===0)return;
- }catch(error){if(signal?.aborted)throw error;}
- rmSync(target,{recursive:true,force:true});
- cpSync(source,target,{recursive:true,mode:constants.COPYFILE_FICLONE,verbatimSymlinks:true});
+ }catch{signal?.throwIfAborted();}
+ await rm(target,{recursive:true,force:true});
+ await cp(source,target,{recursive:true,mode:constants.COPYFILE_FICLONE,verbatimSymlinks:true,filter:()=>{signal?.throwIfAborted();return true;}});
+ signal?.throwIfAborted();
 }
 
 /** 🧹️ Removes a scratch overlay and tolerates a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code the policy lists is tried again after a pause and the last refusal is returned, never thrown, so that a verdict that is already known is never lost to the cleanup; undefined when the overlay is gone.
@@ -190,9 +196,8 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
 }
 
 /** ⏳️ Sleeps for `milliseconds`; rejects at once when `signal` aborts. */
-export const landPauseV1=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise((finish,fail)=>{
- if(signal?.aborted){fail(new Error("aborted"));return;}
- const timer=setTimeout(finish,milliseconds);
- signal?.addEventListener("abort",()=>{clearTimeout(timer);fail(new Error("aborted"));},{once:true});
-});
+export const landPauseV1=async(milliseconds:number,signal?:AbortSignal):Promise<void>=>{
+ await sleepUnlessAborted(milliseconds,signal);
+ if(signal?.aborted)throw new Error("aborted");
+};
 

@@ -1,5 +1,5 @@
 import descriptorSchema from "../🧬️schema/🧷️descriptor.json" with {type:"json"};
-import {concurrentEditV1,type ConcurrentEditErrorV1} from "../🟦️.ts";
+import {concurrentEditV1,type ChurnProfileNameV1,type ConcurrentEditErrorV1} from "../🟦️.ts";
 
 const protocol=Object.freeze(JSON.parse(JSON.stringify(descriptorSchema.definitions.Protocol.const)) as Readonly<{version:1;kinds:readonly DescriptorKindV1[];pausesMilliseconds:readonly number[];stampFields:readonly string[];texts:Readonly<Record<DescriptorKindV1,Readonly<{en:string;de:string}>>>}>);
 const sleeper=new Int32Array(new SharedArrayBuffer(4));
@@ -30,18 +30,26 @@ export function descriptorFactsOfStampV1(stamp:string):DescriptorFactsV1{
  const parts=stamp.split(":");if(parts.length!==protocol.stampFields.length||parts.some(part=>!/^\d+$/u.test(part)))throw Error("Declared descriptor stamp required: "+stamp);
  const row=Object.fromEntries(protocol.stampFields.map((field,at)=>[field,BigInt(parts[at]!)]));return Object.freeze(row as unknown as DescriptorFactsV1);
 }
+/** 🏷️ How two stamps of one file relate: `same`, `touched` (only the change time moved, which macOS and sync daemons do for extended attributes and indexing without writing a byte, so identity, size and modification time still prove the content), or `moved` (anything else, a concurrent edit). */
+export type DescriptorDriftV1="same"|"touched"|"moved";
+/** ⚖️ Compares two stamp strings field by field in the order of the schema; a stamp that does not follow the declared shape is `moved` unless equal. */
+export function descriptorDriftV1(expected:string,actual:string):DescriptorDriftV1{
+ if(expected===actual)return"same";
+ const left=expected.split(":"),right=actual.split(":"),change=protocol.stampFields.indexOf("ctimeNs");
+ return left.length===protocol.stampFields.length&&right.length===left.length&&left.every((part,at)=>at===change||part===right[at])?"touched":"moved";
+}
 const identity=(facts:DescriptorFactsV1):string=>facts.dev+":"+facts.ino;
 const judge=(kind:DescriptorKindV1,expected:DescriptorFactsV1,actual:DescriptorFactsV1):DescriptorVerdictV1["state"]|undefined=>{
  const stamp=descriptorStampV1(actual)===descriptorStampV1(expected);
- if(kind==="immutable")return stamp?"same":undefined;
+ if(kind==="immutable"){const drift=descriptorDriftV1(descriptorStampV1(expected),descriptorStampV1(actual));return drift==="moved"?undefined:drift;}
  if(actual.dev!==expected.dev||actual.ino!==expected.ino||actual.nlink!==expected.nlink||actual.size<expected.size)return undefined;
  return stamp?"same":actual.size>expected.size?"grew":"touched";
 };
 /** 🛑️ The refusal of a file that kept differing: a concurrent edit of the `read` layer, whose text names what the file is in both languages, so the retry layers of the churn policy run the read again and callers classify it as a transient source change. */
-export function descriptorRefusalV1(kind:DescriptorKindV1,path:string,label:DescriptorLabelV1):ConcurrentEditErrorV1{
- const text=protocol.texts[kind];return concurrentEditV1("descriptor",path,label.en+" "+text.en+" / "+label.de+" "+text.de);
+export function descriptorRefusalV1(kind:DescriptorKindV1,path:string,label:DescriptorLabelV1,from:ChurnProfileNameV1="read"):ConcurrentEditErrorV1{
+ const text=protocol.texts[kind];return concurrentEditV1("descriptor",path,label.en+" "+text.en+" / "+label.de+" "+text.de,from);
 }
-/** ⚖️ Verifies one open descriptor against its earlier observation by its class and returns the verdict; a mismatch is observed again after each declared pause and only a mismatch that survives all of them is refused with {@link descriptorRefusalV1}. For `renamed` a descriptor that is not the file the name denotes now is replaced through `reopen` before the next observation. The append-only identity ignores the modification and change times, so a sibling's append or a metadata-only touch is not a refusal. */
+/** ⚖️ Verifies one open descriptor against its earlier observation by its class and returns the verdict; a mismatch is observed again after each declared pause and only a mismatch that survives all of them is refused with {@link descriptorRefusalV1}. For `renamed` a descriptor that is not the file the name denotes now is replaced through `reopen` before the next observation. An immutable file tolerates a moved change time alone (verdict `touched`, see {@link descriptorDriftV1}). The append-only identity ignores the modification and change times, so a sibling's append or a metadata-only touch is not a refusal. */
 export function settleDescriptorV1(input:DescriptorSettleV1):DescriptorVerdictV1{
  const{kind,path,label,expected,descriptor,named,reopen}=input,pauses=input.pausesMilliseconds??protocol.pausesMilliseconds,sleep=input.sleepSync??((milliseconds:number)=>{Atomics.wait(sleeper,0,0,milliseconds);});
  if(!protocol.kinds.includes(kind))throw Error("Declared descriptor kind required: "+kind);

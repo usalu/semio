@@ -37,7 +37,7 @@ pub(super) fn schema_ticket() -> Vec<NamedType> {
                 Field::new("goal", ty("String")),
                 Field::new("parent", ty("String")),
                 Field::new("bundles", nn_list(ty("Bundle"))),
-                Field::new("files", nn_list(ty("File"))),
+                Field::resolved("files", nn_list(ty("File")), "ticket.files"),
             ],
         }),
         NamedType::Object(ObjectType {

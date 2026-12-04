@@ -1,4 +1,5 @@
 /** 🔖️ The source freshness Vite plugins of the dev server: the unwatched segments, the react refresh coherence plugin, the freshness registry and the source watch and transform freshness plugins. */
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { readdirSync, realpathSync, statSync, watch } from "node:fs";
 import { dirname, isAbsolute, join, normalize } from "node:path";
 import { unwatchedSegmentsV1 } from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
@@ -175,7 +176,8 @@ type FreshnessServer = {
  * boundaries, config-dependency restarts). `onFileChange` walks importers, so an importer that inlined
  * the edited module's output is retired with it. */
 function retireStaleModule(server: FreshnessServer, file: string): void {
-  for (const environment of Object.values(server.environments ?? {})) environment.moduleGraph.onFileChange(file);
+  const graphFile = process.platform === "win32" ? file.replaceAll("\\", "/") : file;
+  for (const environment of Object.values(server.environments ?? {})) environment.moduleGraph.onFileChange(graphFile);
   server.watcher.emit("change", file);
 }
 
@@ -195,26 +197,26 @@ export function semioSourceWatchVitePlugin(options: { readonly repoRoot: string;
         const directory = dirname(path);
         const changed = (): boolean => freshness?.tracks(path) !== true || freshness.movedFile(path);
         if (eventType !== "rename") {
-          if (changed()) server.watcher.emit("change", path);
-          for (const moved of freshness?.movedInDirectory(directory) ?? []) if (moved !== path) server.watcher.emit("change", moved);
+          if (changed()) retireStaleModule(server, path);
+          for (const moved of freshness?.movedInDirectory(directory) ?? []) if (moved !== path) retireStaleModule(server, moved);
           return;
         }
         let entry: ReturnType<typeof statSync>;
         try { entry = statSync(path, { throwIfNoEntry: false }); }
-        catch (error) { if (!filesystemBusyErrorV1(error)) throw error; if (changed()) server.watcher.emit("change", path); return; }
+        catch (error) { if (!filesystemBusyErrorV1(error)) throw error; if (changed()) retireStaleModule(server, path); return; }
         if (!entry) {
           server.watcher.emit("unlink", path);
-          for (const moved of freshness?.movedInDirectory(directory) ?? []) server.watcher.emit("change", moved);
+          for (const moved of freshness?.movedInDirectory(directory) ?? []) retireStaleModule(server, moved);
           return;
         }
         if (entry.isDirectory()) {
           server.watcher.emit("addDir", path);
-          for (const moved of freshness?.movedInDirectory(path) ?? []) server.watcher.emit("change", moved);
+          for (const moved of freshness?.movedInDirectory(path) ?? []) retireStaleModule(server, moved);
           return;
         }
         if (freshness?.tracks(path) !== true) server.watcher.emit("add", path);
-        if (changed()) server.watcher.emit("change", path);
-        for (const moved of freshness?.movedInDirectory(directory) ?? []) if (moved !== path) server.watcher.emit("change", moved);
+        if (changed()) retireStaleModule(server, path);
+        for (const moved of freshness?.movedInDirectory(directory) ?? []) if (moved !== path) retireStaleModule(server, moved);
       }));
       server.httpServer?.once("close", () => {
         for (const handle of handles) handle.close();
@@ -301,12 +303,53 @@ export function semioTransformFreshnessVitePlugin(options: { readonly freshness:
   };
 }
 
+type DependencyImageServe = {
+  readonly middlewares: { use(handler: (request: IncomingMessage, response: ServerResponse, next: () => void) => void): void };
+  readonly config: { readonly logger: { error(message: string): void } };
+  restart(forceOptimize: boolean): Promise<void>;
+};
+
+/** 📦️ Restarts Vite's resolver when the workspace dependency mount changes generations. */
+function semioDependencyImageFreshnessVitePlugin(repoRoot: string) {
+  function dependencyImage(): string | undefined {
+    try { return realpathSync(join(repoRoot, "node_modules")); }
+    catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT" || code === "ENOTDIR") return undefined;
+      throw error;
+    }
+  }
+  return {
+    name: "semio-dependency-image-freshness",
+    apply: "serve" as const,
+    configureServer(server: DependencyImageServe) {
+      const mounted = dependencyImage();
+      let restart: Promise<void> | undefined;
+      server.middlewares.use((request: IncomingMessage, response: ServerResponse, next: () => void) => {
+        const current = dependencyImage();
+        if (current === mounted) { next(); return; }
+        if (current !== undefined && restart === undefined) {
+          restart = Promise.resolve().then(() => server.restart(true)).catch(error => {
+            server.config.logger.error("Could not reload the mounted dependency image: " + String(error));
+          }).finally(() => { restart = undefined; });
+        }
+        const document = request.headers.accept?.includes("text/html") === true;
+        response.writeHead(503, { "content-type": document ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+          "cache-control": "no-store", "retry-after": "1" });
+        response.end(document ? '<!doctype html><meta http-equiv="refresh" content="1"><p>Reloading development dependencies.</p>' :
+          "Reloading development dependencies.");
+      });
+    },
+  };
+}
+
 /** 🛰️ The dev server's complete "never serve a stale module" contract: the source watcher that
  * pushes edits into Vite's module graph, and the request-time stat guard that verifies what the watcher
  * delivered. They share one {@link createSourceFreshnessRegistry}, so the watcher can resolve a
  * temporary-file event into the module it was renamed onto. Mount both or neither. */
 export function semioSourceFreshnessVitePlugins(options: { readonly repoRoot: string }) {
   const freshness = createSourceFreshnessRegistry();
-  return [semioTransformFreshnessVitePlugin({ freshness }), semioSourceWatchVitePlugin({ repoRoot: options.repoRoot, freshness })];
+  return [semioDependencyImageFreshnessVitePlugin(options.repoRoot),
+    semioTransformFreshnessVitePlugin({ freshness }), semioSourceWatchVitePlugin({ repoRoot: options.repoRoot, freshness })];
 }
 //#endregion 🔖️SourceFreshnessVitePlugins

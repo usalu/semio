@@ -1,0 +1,7 @@
+# CAD Graph Attempt Four Audit
+
+At 2026-12-03 15:46:08 UTC, `.cache/f/slice-memory.json` identified worker 2639. Its structured inventory reported completed memo-read in 15,051 ms and memo-check in 42 ms with 300,391 observations. Scoped discovery was active with 31 completed owner checks, 28 memoized and 3 discovered, 627 admitted owners and 13,888 verified memo rows. The display string and done counter were less current than the structured counters. The earlier 0/600 memo sample was a phase-start observation, not proof of an empty memo or of a failed check.
+
+Current `graph/load/🟦️.ts` increments `inventoryAttempts` on every inventory step (lines 356–365). `settledInventory` is invoked for initial inventory (line 392) and again after discovery (line 460), as well as in a failure path (line 445). Thus the displayed attempt four does not on its own establish a retry or identify a drift. Actual follow events are emitted as `[graph-retry]` or `[graph-repair]` with paths or membership/admission state (lines 373–376 and 460–475). The descriptor for parent 58419 names host log `host-181eb621d425.log`, but that path was absent at inspection; no worker-specific follow record was recovered. Current source has not been authenticated as the exact captured worker implementation. The precise transition cause remains unproven.
+
+No source edit or graph restart was made: a corrective change based on a phase counter would not be justified by the available evidence and could undermine exact input binding. The worker and existing builds were left running.

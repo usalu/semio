@@ -23,6 +23,8 @@
           "enum": [
             "lines",
             "crate",
+            "source-files",
+            "source-bytes",
             "memory",
             "estimate",
             "predict",

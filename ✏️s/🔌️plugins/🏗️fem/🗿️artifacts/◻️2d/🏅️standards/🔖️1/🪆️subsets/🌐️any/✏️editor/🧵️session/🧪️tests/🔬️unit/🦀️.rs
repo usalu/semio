@@ -880,6 +880,49 @@ async fn fem2d_return_to_retiring_modal_rearms_pending_effects_once() {
     windows.fixture_close();
 }
 
+#[semio_framework_async_macros::async_test]
+async fn fem2d_results_return_to_the_model_completed_source_refreshes_once() {
+    use semio_s_fem_analyses_model::ResultSourceIdentity;
+    use semio_s_fem_app_surface::ResultMode;
+    let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 };
+    let kind = <semio_s_artifact_fem_2d_results_state::config::Fem2dResultsWindowConfigOwner as semio_plugin::WindowConfigOwner>::WINDOW_KIND_ID;
+    let render = AppRenderOperationContext { app_instance_id: 2_000_000_043, base_revision: semio_framework_job::RevisionId(17), generation: semio_framework_job::Generation(19), canonical_base_revision: [23; 32], mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: grant, maintenance: grant, close: grant } };
+    let mut windows = semio_plugin::WindowConfigOwnerRegistry::new(protocol::ActorId("fem2d-cached-source-test".into()));
+    windows.register::<semio_s_artifact_fem_2d_results_state::config::Fem2dResultsWindowConfigOwner>().unwrap();
+    windows.fixture_partition_authority(kind, "results").await.unwrap();
+    let results = ConsumerKey::Window(windows.borrow(kind, "results").unwrap().authority);
+    let prepare = |consumer, id, edit| {
+        let version = semio_framework_value_registry::fixed_request_owners::RequestCandidateVersion {
+            source: source_version(render), consumer_generation: u64::from(edit), consumer_revision: [edit; 32],
+        };
+        let source = Some(ResultSourceIdentity { kind: "loadCase", id });
+        let name = if consumer == ConsumerKey::Model { "model" } else { "results" };
+        let progress = MOUNTED.with(|registry| prepare_result_demand(&mut registry.borrow_mut(), render, consumer, name, source, ResultMode::Static, 0, version, grant));
+        assert!(progress.fits(grant));
+    };
+    for _ in 0..128 {
+        prepare(ConsumerKey::Model, "dead", 0);
+        prepare(results, "dead", 1);
+    }
+    let dead_owner = MOUNTED.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let owner = registry.requests.live_binding(render.app_instance_id, ConsumerKey::Model).unwrap();
+        assert_eq!(registry.requests.live_binding(render.app_instance_id, results), Some(owner));
+        assert!(registry.requests.begin_execution(owner, source_version(render), 99));
+        assert!(registry.requests.record_terminal(owner, source_version(render), 99, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated));
+        owner
+    });
+    for _ in 0..128 { prepare(results, "live", 2); }
+    assert!(!take_mounted_ui_refresh(render.app_instance_id));
+    for _ in 0..128 { prepare(results, "dead", 3); }
+    MOUNTED.with(|registry| assert_eq!(registry.borrow().requests.live_binding(render.app_instance_id, results), Some(dead_owner)));
+    assert!(take_mounted_ui_refresh(render.app_instance_id), "reusing a finished analysis must refresh the Results view");
+    assert!(!take_mounted_ui_refresh(render.app_instance_id));
+    for _ in 0..512 { if terminal_is_empty(render.app_instance_id) { break; } close(render.app_instance_id, grant); }
+    assert!(terminal_is_empty(render.app_instance_id));
+    windows.fixture_close();
+}
+
 /// 🔀️ LAW (vectors `🔀️source-switching`, the same vector file as the 3D twin): a window that switches its result source and mode over and over ends bound to exactly its last choice, with the scheduler key of that choice and every earlier request released.
 #[semio_framework_async_macros::async_test]
 async fn repeated_source_and_mode_switches_settle_on_the_last_choice() {

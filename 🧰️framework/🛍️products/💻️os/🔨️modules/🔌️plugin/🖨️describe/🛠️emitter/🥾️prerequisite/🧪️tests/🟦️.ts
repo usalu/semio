@@ -1,13 +1,18 @@
 import {test,expect} from "bun:test";
 import {createHash} from "node:crypto";
-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import ts from "typescript";
 import {Database} from "bun:sqlite";
 import authored from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json";
 import {checkHoldAndWaitV1,checkLeaseOrderV1,classifyLeaseResourceV1,leaseOrderPolicyV1,readLeaseOrderPolicyV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
 import {staleDescriptorEmitterInputsV1} from "../../🌡️freshness/🟦️.ts";
-import {descriptorEmitterPrerequisiteResourceV1,ensureFreshDescriptorEmitterWithV1,type DescriptorEmitterPrerequisitePortsV1,type DescriptorEmitterStateV1} from "../🟦️.ts";
+import {concurrentEditOfV1,concurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {retainFreshDescriptorEmitterWithV1,descriptorEmitterPrerequisiteResourceV1,ensureFreshDescriptorEmitterWithV1,type DescriptorEmitterPrerequisitePortsV1,type DescriptorEmitterStateV1} from "../🟦️.ts";
+
+import pinCases from "./🔣️pin-cases.json" with {type:"json"};
+import validationCases from "./🔣️validation-cases.json" with {type:"json"};
 
 const ABC="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
@@ -131,4 +136,19 @@ test("the Windows compiler lifetime names aggregate children with their cause ch
  const {describeAggregateChildrenV1}=await import("../../../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🪟️windows/🧬️lifetime/🟦️.ts");
  const text=describeAggregateChildrenV1([new Error("consumer broke",{cause:new Error("EBUSY")}),"integrity moved"]);
  expect(text).toBe("[1] consumer broke <- EBUSY; [2] integrity moved");
+});
+
+test("source-checked emitter handoff never substitutes a replacement",async()=>{
+ const db=new Database(":memory:");try{for(const row of pinCases){let ordinary=row.candidate,held=false;const pinned=new Map<string,string>(),events:string[]=[];
+  const work=retainFreshDescriptorEmitterWithV1({ensure:async()=>{events.push("ensure");},select:async()=>{held=true;events.push("read");try{return ordinary;}finally{held=false;ordinary=row.replacement;}},retain:async selected=>{expect(held).toBe(false);events.push("retain");if(ordinary!==selected)throw Error("publication changed");pinned.set(selected,ordinary);}});
+  const result=await work.then(value=>({value}),()=>({value:undefined})),oracle=db.query("select ? = ? as accepted").get(row.candidate,row.replacement) as {accepted:number};expect(result.value!==undefined,row.id).toBe(Boolean(oracle.accepted));expect(Boolean(oracle.accepted)).toBe(row.accepted);if(row.accepted)expect(pinned.get(result.value!)).toBe(row.candidate);expect(held).toBe(false);expect(events).toEqual(["ensure","read","retain"]);
+ }}finally{db.close();}
+});
+
+test("prototype handoff validates the actual selected source and retains its exact identity",async()=>{
+ const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("emitter.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="ensureFreshPinnedDescriptorEmitterV1");expect(node).toBeDefined();const code=ts.transpileModule(node!.getText(tree).replace("export function","function"),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+ try{for(const row of validationCases){let held=false,retained=false,ordinary="a";const invocation={},control={signal:new AbortController().signal},tool={sha256:"a",observation:"receipt",control,compilation:{observationSha256:"r",files:new Map(row.index?[["index.json",{sha256:"i"}]]:[])}};
+  const bindings={console,process,join,concurrentEditV1,sameCallerCheckoutV1:(_original:unknown,workspace:string)=>workspace==="/workspace",requireIssuedResourceControlInvocationV1:()=>{},readNativeCallerAuthorityV1:()=>({repositoryRoot:"/workspace",original:{buildMode:"prototype"}}),retainFreshDescriptorEmitterWithV1,ensureFreshDescriptorEmitterV1:async()=>{},withDescriptorEmitterV1:async(_w:unknown,_i:unknown,_c:unknown,body:Function)=>{held=true;try{return await body({});}finally{held=false;if(row.replace)ordinary="b";}},inspectDescriptorEmitterWorkspaceV1:async()=>({kind:row.foreign?"foreign":"local"}),withDescriptorEmitterTaskV1:async(_e:unknown,_i:unknown,body:Function)=>body(tool),staleDescriptorEmitterInputsV1:async(_o:unknown,sourceRoot:string)=>{expect(sourceRoot).toBe("/selected");return {stale:row.sourceFresh?[]:["changed"]};},staleDescriptorEmitterCargoInputsV1:async(_r:unknown,sourceRoot:string)=>{expect(sourceRoot).toBe("/selected");return {stale:row.cargoFresh?[]:["Cargo.lock"]};},decodeCargoProvenanceV1:()=>({}),readDescriptorEmitterPinV1:(pin:unknown)=>pin,ensurePinnedDescriptorEmitterV1:async(_w:unknown,_i:unknown,_c:unknown,pin:{binarySha256:string})=>{expect(held).toBe(false);if(pin.binarySha256!==ordinary)throw Error("publication changed");retained=true;}};
+  const run=new Function(...Object.keys(bindings),code+";return ensureFreshPinnedDescriptorEmitterV1;")(...Object.values(bindings)),outcome=await run("/workspace",invocation,control,()=>{},"/selected").then(()=>({accepted:true,edit:undefined}),(error:unknown)=>({accepted:false,edit:concurrentEditOfV1(error)})),result=outcome.accepted,oracle=db.query("select ? and ? and not ? and ? and not ? as accepted").get(Number(row.sourceFresh),Number(row.cargoFresh),Number(row.foreign),Number(row.index),Number(row.replace)) as {accepted:number};expect(result,row.id).toBe(Boolean(oracle.accepted));expect(result).toBe(row.accepted);expect(retained).toBe(result);expect(held).toBe(false);expect(outcome.edit?.reason,row.id).toBe(row.editPath?"input":undefined);expect(outcome.edit?.path,row.id).toBe(row.editPath?join("/selected",row.editPath):undefined);
+ }}finally{db.close();}
 });

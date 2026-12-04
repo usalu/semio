@@ -703,6 +703,7 @@
   ],
   "expectedRoutes": {
     "dev": [
+      { "segments": ["hub"], "requires": "dependencies" },
       {
         "segments": [
           "mcp",

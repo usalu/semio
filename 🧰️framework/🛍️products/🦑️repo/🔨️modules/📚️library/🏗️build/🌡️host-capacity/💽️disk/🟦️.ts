@@ -12,6 +12,7 @@ import {realDiskWritersV1} from "../🧹️disk-recovery/🔌️real/🟦️.ts"
 import {hostCapacityDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {awaitDiskWatermarkV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔌️ What the disk admission touches, replaceable by tests: the guard of the cache store, the workspace whose partition is checked too, the measurement and the mount of a path, and the line writer. */
 export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;images?:()=>readonly DiskImageFactsV1[];now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
@@ -50,26 +51,39 @@ async function waitForDiskReclaimV1(input:Readonly<{environment:Readonly<Record<
  const{createDiskWatermarkOverrideReaderV1,measureDiskImageFactsV1,measureDiskWatermarkFactsV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),now=input.watermark?.now??Date.now;
  const places=[input.root,...input.mount(input.workspace)===input.mount(input.root)?[]:[input.workspace]],override=input.watermark?.override??createDiskWatermarkOverrideReaderV1({workspace:input.workspace});
  const state=input.watermark?.state??(()=>readDiskWatermarkStateV1(hostWardenDirectoryV1(hostCapacityDirectoryV1(input.environment)),now()));
- await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??((milliseconds,signal)=>new Promise<void>(done=>{if(signal?.aborted)return done();const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});})),...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
+ await awaitDiskWatermarkV1({facts:()=>measureDiskWatermarkFactsV1(places,input.measure),marks:facts=>{const value=override().value;try{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskWatermarksV1({platform:process.platform,totalBytes:facts.totalBytes});}},state,needBytes:input.need,images:input.watermark?.images??(()=>measureDiskImageFactsV1(input.workspace)),imageMarks:image=>{const value=override().value;try{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes,...value===undefined?{}:{override:value}});}catch{return resolveDiskImageMarksV1({capacityBytes:image.capacityBytes});}},now,sleep:input.watermark?.sleep??sleepUnlessAborted,...input.signal===undefined?{}:{signal:input.signal},report:input.write,language:input.language});
 }
 
 /** ⏭️ The recovery that only keeps the reserve and never blocks a command: it is not started while the command is admitted but handed back to run after the command ended (once, never failing). */
 export type DeferredReliefV1=()=>Promise<void>;
 const noRelief:DeferredReliefV1=async()=>undefined;
 const recoveries=new Map<string,Promise<unknown>>();
+const completedRecoveries=new Map<string,Readonly<{sequence:number;partition:string;totalBytes:number;freeBytes:number;targetFreeBytes:number;writers:string}>>();
+let recoverySequence=0;
 /** 🧹️ Frees the machine before the gate judges it: a volume that can derive its disk budget and has less than the command's need plus its reserve free runs the registered collectors in priority order (derivable artefacts first, then the least recently used cache objects). Below the cushion the command waits for them and is refused with the largest remaining consumers when they free too little; between the cushion and the reserve they run after the command, not beside it, and the command goes on. One recovery per store root at a time. @see ../🧹️disk-recovery/🟦️.ts */
 async function recoverBuildDiskV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;root:string;home:string;workspace:string;need:number;measure:(path:string)=>CasPartitionV1|undefined;language:"en"|"de";write:(line:string)=>void;signal?:AbortSignal;writers?:readonly DiskWriterV1[]}>):Promise<DeferredReliefV1>{
  const facts=()=>input.measure(input.root),current=facts(),judged=judgeDiskV1(current,input.need);
  if(current===undefined||judged.action==="fixed-shares"||judged.action==="allow")return noRelief;
- const writers=input.writers??realDiskWritersV1({
-  workspace:input.workspace,home:input.home,tmp:input.environment.TMPDIR??tmpdir(),uid:process.getuid?.()??0,environment:input.environment,background:judged.action==="collect-background",
+ const bindWriters=(background:boolean)=>input.writers??realDiskWritersV1({
+  workspace:input.workspace,home:input.home,tmp:input.environment.TMPDIR??tmpdir(),uid:process.getuid?.()??0,environment:input.environment,background,
   reclaimPressure:{path:current.partition,requiredFreeBytes:judged.targetFreeBytes,
    freeBytes:()=>{const measured=facts();return measured?.partition===current.partition?measured.freeBytes:undefined;}},
  });
- const start=()=>{const running=recoveries.get(input.root)??recoverDiskV1({facts,needBytes:input.need,writers,language:input.language,report:input.write,signal:input.signal}).finally(()=>{recoveries.delete(input.root);});recoveries.set(input.root,running);return running;};
- if(judged.action==="collect-background"){let once:Promise<void>|undefined;return()=>once??=start().then(()=>undefined,()=>undefined);}
- const outcome=await start() as Awaited<ReturnType<typeof recoverDiskV1>>,last=facts();
- if(outcome.verdict==="refuse"&&last)throw refuseDiskRecoveryV1(outcome,last);
+ const eligible=(writers:readonly DiskWriterV1[])=>writers.filter(writer=>writer.row.relief==="host"&&writer.row.collector!=="manual"&&writer.collect!==undefined);
+ const key=(writers:readonly DiskWriterV1[])=>JSON.stringify(writers.map(writer=>[writer.row.id,writer.row.priority,writer.row.collector,writer.root]).sort());
+ const start=(writers:readonly DiskWriterV1[])=>{const active=recoveries.get(input.root);if(active!==undefined)return active;const selected=eligible(writers);completedRecoveries.delete(input.root);const running=recoverDiskV1({facts,needBytes:input.need,writers,language:input.language,report:input.write,signal:input.signal}).then(outcome=>{
+  const observed=facts();if(input.signal?.aborted!==true&&outcome.verdict==="admit"&&outcome.facts?.partition===current.partition&&outcome.facts.totalBytes===current.totalBytes&&observed?.partition===current.partition&&observed.totalBytes===current.totalBytes&&observed.freeBytes>=outcome.facts.freeBytes&&outcome.steps.every(step=>step.failure===undefined)&&(outcome.steps.length===selected.length||observed.freeBytes>=outcome.targetFreeBytes)){
+   completedRecoveries.delete(input.root);completedRecoveries.set(input.root,{sequence:++recoverySequence,partition:observed.partition,totalBytes:observed.totalBytes,freeBytes:observed.freeBytes,targetFreeBytes:outcome.targetFreeBytes,writers:key(selected)});if(completedRecoveries.size>128)completedRecoveries.delete(completedRecoveries.keys().next().value!);
+  }return outcome;
+ }).finally(()=>{recoveries.delete(input.root);});recoveries.set(input.root,running);return running;};
+ const deferred=()=>{const writers=bindWriters(true),writerKey=key(eligible(writers)),baseline=completedRecoveries.get(input.root)?.sequence??0;let once:Promise<void>|undefined;return()=>once??=(async()=>{try{if(input.signal?.aborted)return;const latest=completedRecoveries.get(input.root),observed=facts(),currentJudged=judgeDiskV1(observed,input.need);if(latest!==undefined&&latest.sequence>baseline&&observed?.partition===latest.partition&&observed.totalBytes===latest.totalBytes&&observed.freeBytes>=latest.freeBytes&&currentJudged.action!=="collect-now"&&currentJudged.targetFreeBytes<=latest.targetFreeBytes&&latest.writers===writerKey)return;if(!recoveries.has(input.root))await start(writers);}catch{}})();};
+ if(judged.action==="collect-background")return deferred();
+ const outcome=await start(bindWriters(false)) as Awaited<ReturnType<typeof recoverDiskV1>>;input.signal?.throwIfAborted();
+ const last=facts();
+ if(last===undefined||last.partition!==current.partition)throw Error("Disk recovery volume is unavailable or changed / Das Laufwerk der Datenträgerbereinigung ist nicht verfügbar oder hat sich geändert");
+ const final=judgeDiskV1(last,input.need);
+ if(final.action==="collect-now")throw refuseDiskRecoveryV1({...outcome,verdict:"refuse",facts:last,needBytes:input.need,mustFreeBytes:final.mustFreeBytes,targetFreeBytes:final.targetFreeBytes},last);
+ if(final.action==="collect-background")return deferred();
  return noRelief;
 }
 

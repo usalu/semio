@@ -15,6 +15,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/usalu/semio/repo/providers"
+	"github.com/usalu/semio/repo/workspace"
+	sandbox "github.com/usalu/semio/repo/workspace/sandbox"
 	"io"
 	"net"
 	"os"
@@ -24,10 +27,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"github.com/usalu/semio/repo/providers"
-	"github.com/usalu/semio/repo/workspace"
-	sandbox "github.com/usalu/semio/repo/workspace/sandbox"
-
 )
 
 // #region 🤝️ProtocolContract
@@ -44,16 +43,16 @@ type contractFixture struct {
 }
 
 type entrypointContractFixture struct {
-	Schema             string   `json:"schema"`
-	ProfileEnvironment string   `json:"profileEnvironment"`
-	Arguments          []string `json:"arguments"`
-	ResourceContents []json.RawMessage `json:"resourceContents"`
-	ReopenPrompt struct {
+	Schema             string            `json:"schema"`
+	ProfileEnvironment string            `json:"profileEnvironment"`
+	Arguments          []string          `json:"arguments"`
+	ResourceContents   []json.RawMessage `json:"resourceContents"`
+	ReopenPrompt       struct {
 		Invalid []json.RawMessage `json:"invalid"`
-		Valid []string `json:"valid"`
+		Valid   []string          `json:"valid"`
 	} `json:"reopenPrompt"`
-	ProtocolVersions   []string `json:"protocolVersions"`
-	Profiles           []struct {
+	ProtocolVersions []string `json:"protocolVersions"`
+	Profiles         []struct {
 		Slug       string `json:"slug"`
 		Kind       string `json:"kind"`
 		ServerName string `json:"serverName"`
@@ -179,15 +178,25 @@ func TestRepositoryEntrypointContract(t *testing.T) {
 
 func TestRepositoryReopenPromptContract(t *testing.T) {
 	data, err := os.ReadFile(repositoryContractFixture("🚪️entrypoint-contract.json"))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var fixture entrypointContractFixture
-	if err := decodeExact(data, &fixture); err != nil { t.Fatal(err) }
+	if err := decodeExact(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
 	root, err := os.MkdirTemp(os.TempDir(), "rp")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() { os.RemoveAll(root) })
-	if err := os.Mkdir(filepath.Join(root, ".git"), 0700); err != nil { t.Fatal(err) }
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0700); err != nil {
+		t.Fatal(err)
+	}
 	sandbox.BindRoot(t, root)
-	if workspace.CanonicalPath(workspace.GetRootDir()) != workspace.CanonicalPath(root) { t.Fatal("private repository root refused") }
+	if workspace.CanonicalPath(workspace.GetRootDir()) != workspace.CanonicalPath(root) {
+		t.Fatal("private repository root refused")
+	}
 	for _, prompt := range fixture.ReopenPrompt.Invalid {
 		arguments := json.RawMessage(fmt.Sprintf(`{"path":"26/09/23/PROMPT-CONTRACT","prompt":%s,"no_management":true}`, prompt))
 		_, err := NewClientRepository(providers.McpClientGeneric).Call(context.Background(), "ticket_reopen", arguments)
@@ -198,26 +207,46 @@ func TestRepositoryReopenPromptContract(t *testing.T) {
 	}
 	_, err = NewClientRepository(providers.McpClientGeneric).Call(context.Background(), "ticket_reopen", json.RawMessage(`{"path":"26/09/23/PROMPT-CONTRACT","no_management":true}`))
 	var failure *HandlerError
-	if !errors.As(err, &failure) || failure.Code != -32010 || failure.Message != "invalid ticket_reopen arguments" { t.Errorf("missing prompt: got %v", err) }
+	if !errors.As(err, &failure) || failure.Code != -32010 || failure.Message != "invalid ticket_reopen arguments" {
+		t.Errorf("missing prompt: got %v", err)
+	}
 	entries, err := os.ReadDir(root)
-	if err != nil { t.Fatal(err) }
-	if len(entries) != 1 || entries[0].Name() != ".git" { t.Fatal("refused prompt changed repository metadata") }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != ".git" {
+		t.Fatal("refused prompt changed repository metadata")
+	}
 }
 
 func TestResourceContentContract(t *testing.T) {
 	data, err := os.ReadFile(repositoryContractFixture("🚪️entrypoint-contract.json"))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var fixture entrypointContractFixture
-	if err := decodeExact(data, &fixture); err != nil { t.Fatal(err) }
+	if err := decodeExact(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
 	for _, expected := range fixture.ResourceContents {
 		var content ResourceContent
-		if err := decodeExact(expected, &content); err != nil { t.Fatal(err) }
+		if err := decodeExact(expected, &content); err != nil {
+			t.Fatal(err)
+		}
 		actual, err := json.Marshal(content)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		var actualValue, expectedValue any
-		if err := json.Unmarshal(actual, &actualValue); err != nil { t.Fatal(err) }
-		if err := json.Unmarshal(expected, &expectedValue); err != nil { t.Fatal(err) }
-		if !reflect.DeepEqual(actualValue, expectedValue) { t.Errorf("resource content got=%s want=%s", actual, expected) }
+		if err := json.Unmarshal(actual, &actualValue); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(expected, &expectedValue); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(actualValue, expectedValue) {
+			t.Errorf("resource content got=%s want=%s", actual, expected)
+		}
 	}
 }
 
@@ -449,7 +478,7 @@ func TestG2ProductionComponentRejectsDirectDelegationMutation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, forbidden := range [][]byte{[]byte("client.RunMCP"), []byte("client.RunCLI"), []byte(`[]string{"mcp"`)} {
+	for _, forbidden := range [][]byte{[]byte("client.RunMCP"), []byte("client.RunCLI"), []byte(`append([]string{"mcp"`)} {
 		if bytes.Contains(source, forbidden) {
 			t.Fatalf("production restored legacy delegation marker %q", forbidden)
 		}
@@ -509,11 +538,13 @@ func verifyBusyBranch(source []byte) error {
 // 🧱️The tool-result shape fixture is owned by the `🔌️mcp` module (every twin reads the same file): `content` is always an array, `structuredContent` is omitted or an object, array or scalar data is wrapped as `result` for a tool that declares an `outputSchema`.
 func TestToolResultShapeContract(t *testing.T) {
 	data, err := os.ReadFile(repositoryContractFixture("🧱️tool-result-shape.json"))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var fixture struct {
 		Schema       string          `json:"schema"`
 		OutputSchema json.RawMessage `json:"outputSchema"`
-		Vectors []struct {
+		Vectors      []struct {
 			Name         string          `json:"name"`
 			OutputSchema bool            `json:"outputSchema"`
 			Content      []Content       `json:"content"`
@@ -522,24 +553,46 @@ func TestToolResultShapeContract(t *testing.T) {
 			Expected     json.RawMessage `json:"expected"`
 		} `json:"vectors"`
 	}
-	if err := json.Unmarshal(data, &fixture); err != nil { t.Fatal(err) }
-	if fixture.Schema != "semio.mcp.tool-result-shape/2" || len(fixture.Vectors) == 0 { t.Fatalf("unexpected fixture identity: %#v", fixture.Schema) }
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	if fixture.Schema != "semio.mcp.tool-result-shape/2" || len(fixture.Vectors) == 0 {
+		t.Fatalf("unexpected fixture identity: %#v", fixture.Schema)
+	}
 	declared, err := json.Marshal(ToolResultOutputSchema())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var declaredValue, fixtureValue any
-	if err := json.Unmarshal(declared, &declaredValue); err != nil { t.Fatal(err) }
-	if err := json.Unmarshal(fixture.OutputSchema, &fixtureValue); err != nil { t.Fatal(err) }
-	if !reflect.DeepEqual(declaredValue, fixtureValue) { t.Errorf("declared output schema got=%s want=%s", declared, fixture.OutputSchema) }
+	if err := json.Unmarshal(declared, &declaredValue); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(fixture.OutputSchema, &fixtureValue); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(declaredValue, fixtureValue) {
+		t.Errorf("declared output schema got=%s want=%s", declared, fixture.OutputSchema)
+	}
 	for _, vector := range fixture.Vectors {
 		t.Run(vector.Name, func(t *testing.T) {
 			result := CallToolResult{Content: vector.Content, IsError: vector.IsError, OutputSchemaDeclared: vector.OutputSchema}
-			if vector.Structured != nil { result.StructuredContent = json.RawMessage(*vector.Structured) }
+			if vector.Structured != nil {
+				result.StructuredContent = json.RawMessage(*vector.Structured)
+			}
 			actual, err := json.Marshal(result)
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			var actualValue, expectedValue any
-			if err := json.Unmarshal(actual, &actualValue); err != nil { t.Fatal(err) }
-			if err := json.Unmarshal(vector.Expected, &expectedValue); err != nil { t.Fatal(err) }
-			if !reflect.DeepEqual(actualValue, expectedValue) { t.Errorf("tool result got=%s want=%s", actual, vector.Expected) }
+			if err := json.Unmarshal(actual, &actualValue); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(vector.Expected, &expectedValue); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(actualValue, expectedValue) {
+				t.Errorf("tool result got=%s want=%s", actual, vector.Expected)
+			}
 		})
 	}
 }
@@ -547,21 +600,43 @@ func TestToolResultShapeContract(t *testing.T) {
 // 🧱️Every repository tool listed by the server declares the fixture's `outputSchema`, and a registration with a non-object `outputSchema` is refused.
 func TestRepositoryToolsDeclareTheSharedOutputSchema(t *testing.T) {
 	data, err := os.ReadFile(repositoryContractFixture("🧱️tool-result-shape.json"))
-	if err != nil { t.Fatal(err) }
-	var fixture struct { OutputSchema json.RawMessage `json:"outputSchema"` }
-	if err := json.Unmarshal(data, &fixture); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		OutputSchema json.RawMessage `json:"outputSchema"`
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
 	server, err := NewRepositoryServer(ClientRepository{})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var want any
-	if err := json.Unmarshal(fixture.OutputSchema, &want); err != nil { t.Fatal(err) }
-	if len(server.tools) != 7 { t.Fatalf("tools=%d want 7", len(server.tools)) }
+	if err := json.Unmarshal(fixture.OutputSchema, &want); err != nil {
+		t.Fatal(err)
+	}
+	if len(server.tools) != 7 {
+		t.Fatalf("tools=%d want 7", len(server.tools))
+	}
 	for name, registration := range server.tools {
 		encoded, err := json.Marshal(registration.schema.OutputSchema)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		var got any
-		if err := json.Unmarshal(encoded, &got); err != nil { t.Fatal(err) }
-		if !reflect.DeepEqual(got, want) { t.Errorf("%s outputSchema got=%s want=%s", name, encoded, fixture.OutputSchema) }
+		if err := json.Unmarshal(encoded, &got); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s outputSchema got=%s want=%s", name, encoded, fixture.OutputSchema)
+		}
 	}
 	bad := Tool{Name: "bad", InputSchema: Schema{Type: "object"}, OutputSchema: &Schema{Type: "array"}}
-	if err := server.RegisterTool(bad, func(context.Context, CallToolParams, ProgressReporter) (CallToolResult, error) { return CallToolResult{}, nil }); err == nil { t.Error("a non-object outputSchema must be refused") }
+	if err := server.RegisterTool(bad, func(context.Context, CallToolParams, ProgressReporter) (CallToolResult, error) {
+		return CallToolResult{}, nil
+	}); err == nil {
+		t.Error("a non-object outputSchema must be refused")
+	}
 }

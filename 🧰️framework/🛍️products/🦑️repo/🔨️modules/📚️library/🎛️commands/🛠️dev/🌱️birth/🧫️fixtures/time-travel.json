@@ -1,0 +1,27 @@
+[
+  {
+    "route": "time-travel",
+    "environment": null,
+    "mode": "prototype"
+  },
+  {
+    "route": "time-travel",
+    "environment": "prototype",
+    "mode": "prototype"
+  },
+  {
+    "route": "time-travel",
+    "environment": "release",
+    "mode": "release"
+  },
+  {
+    "route": "time-travel",
+    "environment": "preview",
+    "mode": null
+  },
+  {
+    "route": "time-travel-extra",
+    "environment": "release",
+    "mode": null
+  }
+]

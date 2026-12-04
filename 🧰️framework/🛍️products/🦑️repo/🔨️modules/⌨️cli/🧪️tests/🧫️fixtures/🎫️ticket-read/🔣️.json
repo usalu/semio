@@ -1,0 +1,36 @@
+{
+  "workspaceFiles": ["src/active.rs"],
+  "tickets": [
+    {"date":"26/09/05","slug":"FIRST","document":{"title":"First","status":"open"}},
+    {
+      "date":"26/09/05",
+      "slug":"PARENT/CHILD",
+      "document":{
+        "title":"Child",
+        "status":"closed",
+        "interactions":[
+          {"kind":"ticket.close","summary":"Earlier finish","files":[{"path":"src/active.rs","id":"recorded-active"}]},
+          {"kind":"ticket.close.ended","summary":"Final finish","files":[{"path":"./src\\active.rs"},{"path":"src/removed.rs"}]},
+          {"kind":"ticket.edited","summary":"Unrelated update","files":[{"path":"docs/notes.md"},{"path":""}]}
+        ]
+      }
+    },
+    {"date":"25/09/05","slug":"EARLIER","document":{"title":"Earlier","status":"closed","summary":"Stored summary","interactions":[{"kind":"ticket.close","summary":"Older summary"}]}}
+  ],
+  "cases": [
+    {"args":["list","--year","2026","--month","9","--day","5","--status","closed"],"slugs":["PARENT/CHILD"]},
+    {"args":["list","--status","OPEN"],"slugs":["FIRST"]},
+    {"args":["list","--year","25"],"slugs":["EARLIER"]},
+    {"args":["list","--day","6"],"slugs":[]},
+    {"args":["show","2026/09/05/PARENT/CHILD"],"ticketFields":{"slug":"PARENT/CHILD","summary":"Final finish"}},
+    {"args":["show","2025/09/05/EARLIER"],"ticketFields":{"slug":"EARLIER","summary":"Stored summary"}},
+    {"args":["show","--slug","FIRST"],"ticketFields":{"slug":"FIRST","summary":null}},
+    {"args":["files","🎆️26/🌙️09/☀️05/PARENT/CHILD"],"ticketFields":{"files":[
+      {"id":"recorded-active","path":"src/active.rs","name":"active.rs","kind":"code"},
+      {"id":"file:src/removed.rs","path":"src/removed.rs","name":"removed.rs","kind":"code"},
+      {"id":"file:docs/notes.md","path":"docs/notes.md","name":"notes.md","kind":"docs"}
+    ]}},
+    {"args":["files","26/09/05/FIRST"],"ticketFields":{"files":[]}},
+    {"args":["list","--status","invalid"],"error":true}
+  ]
+}

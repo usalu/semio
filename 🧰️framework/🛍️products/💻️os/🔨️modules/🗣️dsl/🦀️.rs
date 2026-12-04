@@ -151,6 +151,26 @@ pub mod protocol_record {
         tag as u32
     }
 
+    /// 📐️ Resolves unique authored tags in the borrowed variant declaration order.
+    pub const fn variant_tags<const N: usize>(
+        protocol: &str,
+        variants: &[(&str, fn() -> semio_framework_dsl_record::BorrowedRecordSpec)],
+    ) -> [u64; N] {
+        assert!(variants.len() == N, "operation tags require one entry per variant");
+        let mut tags = [0; N];
+        let mut index = 0;
+        while index < N {
+            tags[index] = tag(protocol, variants[index].0);
+            let mut previous = 0;
+            while previous < index {
+                assert!(tags[previous] != tags[index], "authored operation tags must be unique");
+                previous += 1;
+            }
+            index += 1;
+        }
+        tags
+    }
+
     /// 📇️ Every `(kind, tag)` record, in file order.
     pub fn records(protocol: &str) -> impl Iterator<Item = (&str, u64)> {
         let mut line = 0;
@@ -388,6 +408,18 @@ use semio_framework_value::ToValue;
         }
     }
 
+    /// 🏷️ Maps a typed variant spelling to its declared protocol tag without allocating its kebab-case name.
+    pub fn value_variant_tag(protocol: &str, variant: &str) -> Option<u64> {
+        protocol_record::records(protocol).find_map(|(record,tag)| {
+            let mut expected=record.bytes();
+            let equal=variant.bytes().enumerate().all(|(index,byte)| {
+                (!byte.is_ascii_uppercase() || index==0 || expected.next()==Some(b'-'))
+                    && expected.next()==Some(byte.to_ascii_lowercase())
+            });
+            (equal&&expected.next().is_none()).then_some(tag)
+        })
+    }
+
     fn key_payload(kind: &str, payload: DslValue) -> DslValue {
         DslValue::Object(vec![(cased(kind, true), payload)])
     }
@@ -408,8 +440,7 @@ use semio_framework_value::ToValue;
                 (variant, payload)
             }
         };
-        let kind = kebab(&variant);
-        let tag = protocol_record::records(protocol).find(|(record, _)| *record == kind).map(|(_, tag)| tag).ok_or_else(|| malformed("op tag", 1, format!("📡️.protocol.semio declares no record for '{kind}'")))?;
+        let tag = value_variant_tag(protocol,&variant).ok_or_else(|| malformed("op tag",1,format!("📡️.protocol.semio declares no record for '{}'",kebab(&variant))))?;
         let body = encode_wire_value(&payload);
         let mut out = Vec::with_capacity(body.len() + 3);
         out.push(OP_BINARY_FORMAT);

@@ -1,0 +1,12 @@
+{
+  "observed": [
+    {"kind":"exists","path":"/tree/😀.ts","fact":true},
+    {"kind":"lstat","path":"/tree/é.ts","fact":"file"},
+    {"kind":"exists","path":"/tree/missing.ts","fact":false}
+  ],
+  "typed": [
+    ["exists","/tree/😀.ts",true],
+    ["lstat","/tree/é.ts","file"],
+    ["exists","/tree/missing.ts",false]
+  ]
+}

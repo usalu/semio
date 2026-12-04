@@ -31,12 +31,6 @@ fn cursor_after(delta: &ToolRunTraceDelta) -> ToolRunTraceCursor {
     ToolRunTraceCursor { run: delta.identity.id.run, generation: delta.identity.generation, page: delta.next }
 }
 
-async fn abort_and_close(app: &mut ToyApp, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
-    run_action(app, "toolRunAbort", caller).await;
-    pump_until(app, "abort settles", |app| app.tool_runs.state() == Some(ToolRunState::Aborted) && !app.tool_runs.has_pending_work(), caller).await;
-    close(app, caller);
-}
-
 #[semio_framework_async_macros::async_test]
 async fn tool_run_scene_render_carries_the_trace_lane_and_honours_the_echoed_cursor() {
     let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original external fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{

@@ -1,0 +1,214 @@
+{
+ "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+ "other": "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+ "bindings": [
+  {
+   "id": "a consistent digest receipt of this checkout binds the read",
+   "receipt": {
+    "mode": "digest",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "bound"
+  },
+  {
+   "id": "a digest-mode request at the already-selected cut keeps original workspace authority",
+   "receipt": {
+    "mode": "digest",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "bound",
+   "candidate": "lane",
+   "workspace": "live"
+  },
+  {
+   "id": "an inconsistent cut binds nothing",
+   "receipt": {
+    "mode": "digest",
+    "consistent": false,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a root-mode receipt from the original directory does not bind the read",
+   "receipt": {
+    "mode": "root",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a root-mode command sends the original workspace and held snapshot separately",
+   "candidate": "lane",
+   "receipt": {
+    "mode": "root",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "bound",
+   "workspace": "live"
+  },
+  {
+   "id": "a source lane cannot bind a root-mode receipt for a different lane",
+   "candidate": "other",
+   "receipt": {
+    "mode": "root",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a root-mode lane with the wrong digest retains its existing root",
+   "candidate": "lane",
+   "receipt": {
+    "mode": "root",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a receipt of another checkout binds nothing",
+   "receipt": {
+    "mode": "digest",
+    "consistent": true,
+    "live": "other",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a marker that names another digest binds nothing",
+   "receipt": {
+    "mode": "digest",
+    "consistent": true,
+    "live": "live",
+    "marker": "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+   },
+   "expect": "none"
+  },
+  {
+   "id": "a command without a receipt reads the live tree",
+   "receipt": null,
+   "expect": "none"
+  }
+ ],
+ "usable": [
+  {
+   "id": "a real folder outside the live root",
+   "root": "lane",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": true
+  },
+  {
+   "id": "the mutable persistent base",
+   "root": "main",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "the live root",
+   "root": "live",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a folder inside the live root",
+   "root": "inside",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a file",
+   "root": "file",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a link",
+   "root": "link",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a folder that is gone",
+   "root": "gone",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a relative root",
+   "root": "relative",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+   "expect": false
+  },
+  {
+   "id": "a short digest",
+   "root": "lane",
+   "digest": "sha256:abc",
+   "expect": false
+  }
+ ],
+ "keys": [
+  {
+   "id": "live read",
+   "root": "/w/live",
+   "arguments": [
+    "run",
+    "a:b"
+   ],
+   "tool": "nx",
+   "graphPolicy": "current",
+   "grant": null,
+   "owner": null,
+   "digest": null
+  },
+  {
+   "id": "snapshot read",
+   "root": "/w/live",
+   "arguments": [
+    "run",
+    "a:b"
+   ],
+   "tool": "nx",
+   "graphPolicy": "current",
+   "grant": "grant-0001",
+   "owner": "try:1",
+   "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+   "id": "other snapshot",
+   "root": "/w/live",
+   "arguments": [
+    "run",
+    "a:b"
+   ],
+   "tool": "nx",
+   "graphPolicy": "current",
+   "grant": "grant-0001",
+   "owner": "try:1",
+   "digest": "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+  }
+ ],
+ "workers": [
+  {
+   "id": "a load bound to a snapshot reads the project from the snapshot and keeps the workspace",
+   "snapshot": true
+  },
+  {
+   "id": "a load without a snapshot reads the project from the workspace",
+   "snapshot": false
+  }
+ ]
+}

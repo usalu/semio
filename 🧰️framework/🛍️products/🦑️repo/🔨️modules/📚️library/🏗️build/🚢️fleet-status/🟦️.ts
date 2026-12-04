@@ -400,7 +400,11 @@ export function fleetOriginsV1(report:FleetReportV1):readonly string[]{
 /** 🎯️ Keeps of a detail report only what concerns one origin (its worker, machine, counters and findings; the host and fleet-wide parts stay). An unknown origin is refused with the known ones in both languages. */
 export function filterFleetReportV1(report:FleetReportV1,origin:string):FleetReportV1{
  const known=fleetOriginsV1(report);
- if(!known.includes(origin))throw Error(fleetTextV1("en","error.origin",{origin,list:known.join(", ")})+"\n"+fleetTextV1("de","error.origin",{origin,list:known.join(", ")}));
+ if(!known.includes(origin)){
+  const failed=report.sources.filter(row=>!row.ok&&SUMMARY.originReaders.includes(row.id)).map(row=>row.id);
+  const key=failed.length===0?"error.origin":"error.originIncomplete",values={origin,list:(failed.length===0?known:failed).join(", ")};
+  throw Error(fleetTextV1("en",key,values)+"\n"+fleetTextV1("de",key,values));
+ }
  const rates=report.rates===undefined?undefined:{...report.rates,origins:Object.fromEntries(Object.entries(report.rates.origins as Row).filter(([name])=>name===origin))};
  return Object.freeze({...report,...report.workers===undefined?{}:{workers:{...report.workers,rows:(report.workers.rows as Row[]).filter(row=>row.origin===origin)}},...report.fleet===undefined?{}:{fleet:{...report.fleet,machines:(report.fleet.machines as Row[]).filter(row=>row.origin===origin)}},...rates===undefined?{}:{rates},findings:report.findings.filter(finding=>finding.subject===origin||finding.values.origin===origin)}) as FleetReportV1;
 }

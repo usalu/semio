@@ -19,10 +19,17 @@ path = "🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-s-artifact-stdio-xlsx-base-retained-calculation = { path = "../../🧳️retained-calculation/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-retained-insert = { path = "../../🧳️retained-insert/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-retained-inverse = { path = "../../↩️retained-inverse/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-retained-relationship = { path = "../../🧳️retained-relationship/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-retained-remove = { path = "../../↩️retained-inverse/📦️packages/🦀️remove" }
+semio-s-artifact-stdio-xlsx-base-retained-store = { path = "../../🧳️retained-store/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-xlsx-base-opc-diff = { path = "../../🔗opc-layer/📦️packages/🦀️rust" }
 semio-os-command = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-os-store-one-item = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-replication-retained = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
@@ -32,11 +39,20 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-inferences = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decode-handoff = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 zip = { version = "6", default-features = false, features = ["deflate"] }
 serde_json = { workspace = true }
+
+[[test]]
+name = "retained_replacement_native"
+path = "../../🧪️tests/🔬️retained/🦀️.rs"

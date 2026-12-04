@@ -1,0 +1,23 @@
+{
+  "files": [
+    {"path":"input/a.ts","modifiedMs":1000},
+    {"path":"input/b/x.ts","modifiedMs":2000},
+    {"path":"input/b/y.rs","modifiedMs":2500},
+    {"path":"input/b/node_modules/unrelated.ts","modifiedMs":9000},
+    {"path":"generated/x.ts","modifiedMs":1500},
+    {"path":"generated/y.ts","modifiedMs":2400},
+    {"path":"complete/x.ts","modifiedMs":4000},
+    {"path":"path-dependency/source.rs","modifiedMs":3500}
+  ],
+  "directoriesModifiedMs": 1100,
+  "candidates": [
+    {"target":"fresh:build","roots":["complete"],"patterns":["input/**/*.ts"],"sources":[],"asked":0},
+    {"target":"stale:build","roots":["generated"],"patterns":["input/**/*x.ts"],"sources":[],"asked":0},
+    {"target":"same:build","roots":["generated"],"patterns":["input/**/*x.ts"],"sources":[],"asked":2000},
+    {"target":"cargo:build","roots":["generated"],"patterns":[],"sources":["path-dependency/source.rs"],"asked":0},
+    {"target":"absent:build","roots":["missing"],"patterns":["input/**/*.ts"],"sources":[],"asked":0},
+    {"target":"wrong:build","roots":["generated"],"patterns":["input/b/missing*"],"sources":[],"asked":0}
+  ],
+  "stale":[{"target":"cargo:build","newestInput":3500},{"target":"stale:build","newestInput":2000}],
+  "stamp":{"roots":["generated","missing"],"count":2,"newest":2400}
+}

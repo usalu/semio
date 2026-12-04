@@ -1,0 +1,76 @@
+[
+  {
+    "name": "split marker, retry HTTP",
+    "chunks": [
+      "before serving cad ",
+      "for agent after",
+      "noise"
+    ],
+    "polls": [
+      null,
+      null,
+      null
+    ],
+    "http": [
+      503,
+      200
+    ],
+    "exit": 0,
+    "httpCalls": 2
+  },
+  {
+    "name": "transport timeout then ready",
+    "chunks": [
+      "serving cad for agent",
+      "later"
+    ],
+    "polls": [
+      null,
+      null
+    ],
+    "http": [
+      "timeout",
+      200
+    ],
+    "exit": 0,
+    "httpCalls": 2
+  },
+  {
+    "name": "process exit precedes readiness",
+    "chunks": [
+      "serving cad for agent"
+    ],
+    "polls": [
+      7
+    ],
+    "http": [],
+    "exit": 7,
+    "httpCalls": 0
+  },
+  {
+    "name": "successful process exit is not readiness",
+    "chunks": [
+      "serving cad for agent"
+    ],
+    "polls": [
+      0
+    ],
+    "http": [],
+    "exit": 2,
+    "httpCalls": 0
+  },
+  {
+    "name": "missing marker times out",
+    "chunks": [
+      "unrelated output"
+    ],
+    "polls": [
+      null,
+      null,
+      null
+    ],
+    "http": [],
+    "exit": 124,
+    "httpCalls": 0
+  }
+]

@@ -11090,6 +11090,7 @@
               "drill",
               "attach"
             ],
+            "initialUtilityId": "select",
             "interactions": [
               "geometry"
             ],
@@ -15625,7 +15626,7 @@
             },
             "iconId": "mouse-pointer",
             "category": "selection",
-            "allowsActionsWhileActive": false
+            "allowsActionsWhileActive": true
           },
           {
             "id": "cut",

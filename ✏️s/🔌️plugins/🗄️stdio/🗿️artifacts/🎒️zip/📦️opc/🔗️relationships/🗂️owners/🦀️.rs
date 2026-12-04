@@ -36,6 +36,37 @@ impl OpcRelationshipOwners{
  pub fn owner_count(&self)->usize{self.groups.len()}
  pub fn groups(&self)->impl DoubleEndedIterator<Item=(&String,&Vec<OpcRelationship>)>+ExactSizeIterator{self.groups.iter().map(|(owner,relationships)|(owner,relationships))}
  pub fn groups_mut(&mut self)->impl DoubleEndedIterator<Item=(&str,&mut Vec<OpcRelationship>)>+ExactSizeIterator{self.groups.iter_mut().map(|(owner,relationships)|(owner.as_str(),relationships))}
+ /// 🎯 Borrows the relationship list at its already-proved sorted owner index.
+ pub fn group_at_mut(&mut self,index:usize)->Option<(&str,&mut Vec<OpcRelationship>)>{
+  self.groups.get_mut(index).map(|(owner,relationships)|(owner.as_str(),relationships))
+ }
+ /// 📖 Borrows the existing owner rows in their physical order.
+ pub fn as_rows(&self)->&[(String,Vec<OpcRelationship>)]{&self.groups}
+ /// 📏 Reports spare physical room for a paid structural insertion.
+ pub fn owner_capacity(&self)->usize{self.groups.capacity()}
+ /// 📦 Exchanges one row while moving a private candidate to funded backing.
+ pub fn replace_owner_row_for_apply(&mut self,rank:usize,row:(String,Vec<OpcRelationship>),_:semio_os_kernel::ApplyCapability)->Result<(String,Vec<OpcRelationship>),(String,Vec<OpcRelationship>)>{
+  let Some(target)=self.groups.get_mut(rank) else{return Err(row)};
+  Ok(std::mem::replace(target,row))
+ }
+ /// 🔄 Exchanges vector backing with the private candidate's paid row storage.
+ pub fn exchange_owner_backing_for_apply(&mut self,replacement:&mut Vec<(String,Vec<OpcRelationship>)>,_:semio_os_kernel::ApplyCapability){
+  std::mem::swap(&mut self.groups,replacement);
+ }
+ /// 🔀 Exchanges adjacent rows on an unpublished structural candidate.
+ pub fn swap_adjacent_for_apply(&mut self,lower:usize,_:semio_os_kernel::ApplyCapability)->bool{
+  let Some(upper)=lower.checked_add(1).filter(|index|*index<self.groups.len()) else{return false};
+  self.groups.swap(lower,upper);
+  true
+ }
+ /// 📤 Transfers the tail owner of an unpublished structural candidate.
+ pub fn pop_owner_for_apply(&mut self,_:semio_os_kernel::ApplyCapability)->Option<(String,Vec<OpcRelationship>)>{self.groups.pop()}
+ /// 📥 Appends an owned row to a private candidate only when existing capacity suffices.
+ pub fn push_owner_for_apply(&mut self,row:(String,Vec<OpcRelationship>),_:semio_os_kernel::ApplyCapability)->Result<(),(String,Vec<OpcRelationship>)>{
+  if self.groups.len()==self.groups.capacity(){return Err(row)}
+  self.groups.push(row);
+  Ok(())
+ }
  pub fn relationships(&self,owner:&str)->Option<&Vec<OpcRelationship>>{self.groups.binary_search_by(|(path,_)|path.as_str().cmp(owner)).ok().map(|index|&self.groups[index].1)}
  pub fn relationships_mut(&mut self,owner:&str)->Option<&mut Vec<OpcRelationship>>{self.groups.binary_search_by(|(path,_)|path.as_str().cmp(owner)).ok().map(|index|&mut self.groups[index].1)}
  pub fn replace_owner(&mut self,owner:String,relationships:Vec<OpcRelationship>)->Option<Vec<OpcRelationship>>{match self.groups.binary_search_by(|(path,_)|path.cmp(&owner)){Ok(index)=>Some(std::mem::replace(&mut self.groups[index].1,relationships)),Err(index)=>{self.groups.insert(index,(owner,relationships));None}}}

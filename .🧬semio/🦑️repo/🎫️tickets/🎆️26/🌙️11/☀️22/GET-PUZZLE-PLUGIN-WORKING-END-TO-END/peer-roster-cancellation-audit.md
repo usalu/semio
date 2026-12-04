@@ -41,3 +41,9 @@ The verified n2 metadata restore recovered the app's original check fingerprint 
 ## Linux App Typecheck
 
 The real Repo-managed Linux Cargo check of semio-plugin-instance-app completed successfully after 462 compiler starts. The actual build checked peer, instance-ladders, instance-commands, and instance-app. Cargo reported the default dev profile with debuginfo and completed in 13 minutes 30 seconds. The generated receipt is codex-native-instance-app-admitted-dec02.log. The app emitted 124 warnings, and Cargo reported future incompatibility notices for the existing UI contract crates. This verifies production typechecking across the native publication path. The focused publication fixture still needs to link and execute.
+
+## Native fixture code generation
+
+The focused native test run compiled 433 units, including the production instance app and the fixture support packages. It stopped before the test binary because rustc for semio-plugin-tests-06 received SIGTERM while emitting code. The exact invocation used threads=0 and debuginfo=2, with no Rust compiler error. The real host warden recorded a local-unit danger cancellation at 18:57:01 UTC with 3,376 MB attributed to that subtree. The verbose receipt is codex-native-peer-roster-admitted-dec02.log.
+
+A warm retry is queued. It adds debug=0 and one compiler thread with serial backend code generation only for the measured tests-06 crate, retaining the existing package-scoped limits for the test root. This leaves the rest of the compiled dependency cache and the production profile unchanged. The new receipt is codex-native-peer-roster-serial-codegen-dec02.log. The test has not executed.

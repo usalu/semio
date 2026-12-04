@@ -6,28 +6,40 @@ import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../..
 import {createServer,connect} from "node:net";
 import {chmodSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {createHash,randomBytes} from "node:crypto";
-import {join} from "node:path";
+import {isAbsolute,join,relative,resolve} from "node:path";
 import {totalmem} from "node:os";
 import {idleBudgetMegabytesV1} from "../../../🧠️memory/🪫️retention/🟨️.mjs";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1,renderTextV1,SUPPORTED_LANGUAGES_V1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
-import {authorizeCapabilityV1,createRootKeyV1,verifyCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
+import {authorizeCapabilityV1,verifyCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
 import {keepRootKeyV1} from "../../📨️protocol/🔑️capability/🛟️keeper/🟨️.mjs";
 import {workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+import {openServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
 import {BusyErrorV1,createGovernorV1} from "../🚦️governor/🟨️.mjs";
 import {failureRefusalV1,serviceRouteV1,settleFailureMirrorV1} from "../🧯️failure/🟨️.mjs";
 import {createIndexPoolV1} from "./🧊️pool/🟨️.mjs";
+import {snapshotKeyV1,snapshotReadHeldV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 import {planRetentionV1} from "./🧹️retention/🟨️.mjs";
 import {boundedCacheStatsV1} from "../../../🧊️bounded/🟨️.mjs";
 import {describeHostReasonV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {createHostReloadV1} from "../../🔄️reload/🟨️.mjs";
 import {claimHostWardenSubjectV1,releaseHostWardenClaimV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
-/** 🏃 Whether a build or test run of this machine still holds a live capacity grant (its row is touched by the run's heartbeat): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. */
-async function runInFlightV1(){
+/** 🏃 Whether a build or test run of this service's own checkout (`root`) still holds a live capacity grant (its row is touched by the run's heartbeat and names a working directory inside the checkout): the service hosts the cache endpoint of that run, so a silent run, a long test suite that prints nothing, is not idle time, and the service must outlive it. A run of another checkout of the machine never keeps it: a fleet worker always holds some grant, and counting those kept every idle lane service alive for days. `directory` replaces the grant directory in tests.
+ * @see ../../🧪️tests/🏃️run-in-flight/🟦️.ts */
+export async function runInFlightV1(root,{directory,at=Date.now()}={}){
  try{
-  const{hostCapacityDirectoryV1}=await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),directory=join(hostCapacityDirectoryV1(process.env),"grants"),at=Date.now();
-  return readdirSync(directory).some(name=>name.endsWith(".json")&&at-statSync(join(directory,name)).mtimeMs<120000);
+  const grants=directory??join((await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts")).hostCapacityDirectoryV1(process.env),"grants"),own=resolve(root);
+  return readdirSync(grants).some(name=>{
+   if(!name.endsWith(".json"))return false;
+   try{
+    const path=join(grants,name);if(at-statSync(path).mtimeMs>=120000)return false;
+    const checkout=JSON.parse(readFileSync(path,"utf8"))?.checkout;
+    if(typeof checkout!=="string")return false;
+    const inside=relative(own,resolve(checkout));
+    return inside===""||!inside.startsWith("..")&&!isAbsolute(inside);
+   }catch{return false;}
+  });
  }catch{return false;}
 }
 
@@ -38,6 +50,15 @@ function memoryStatusV1(workers=[]){
  const usage=process.memoryUsage(),peak=(()=>{try{return Number(/^VmHWM:\s+(\d+) kB/mu.exec(readFileSync("/proc/self/status","utf8"))?.[1]);}catch{return NaN;}})(),heap=jsc?.heapStats?.();
  return{rssMb:mebibytes(usage.rss),...Number.isFinite(peak)?{hwmMb:mebibytes(peak*1024)}:{},heapMb:mebibytes(heap?.heapSize??usage.heapUsed),extraMb:mebibytes(heap?.extraMemorySize??usage.external),objectCount:heap?.objectCount??0,objectTypes:Object.entries(heap?.objectTypeCounts??{}).sort((a,b)=>b[1]-a[1]).slice(0,RELEVANT_OBJECT_TYPES).map(([type,count])=>({type,count})),caches:boundedCacheStatsV1().slice(0,64),workers:workers.slice(0,2)};
 }
+
+/** ⏱️ Tracks unobserved worker time after host admission. */
+export function sliceQuietSinceV1(previous,now,detail,observed){
+ return observed===true||detail?.phase==="queue"||detail?.decision?.key==="warden-held"?undefined:previous??now;
+}
+
+const queuePhasesV1=new Set(["predecessor","warden","capacity","worker","mixed","starting"]);
+/** 🪑️ Names localized aggregate slot state without exposing any owner identities. */
+export const sliceProgressTextKeyV1=decision=>"host-slice-owners-"+decision.key+(decision.key==="queued-pool"&&queuePhasesV1.has(decision.kind)?"-"+decision.kind:"");
 
 const validateClient=validatorV1("ClientFrame");
 const validateReply=validatorV1("PlanReply");
@@ -51,13 +72,34 @@ export class HostRunningErrorV1 extends Error{constructor(endpoint){super("A hos
 
 const MiB=1024*1024;
 /** 🧭️ The decisions of a slice read that end or restart a worker or start a pass again, and how long the line that names the last one stays in every progress line after it (the next progress frame would otherwise replace it before anyone reads it). */
-const NOTICE_KEYS_V1=new Set(["recycled","cut","killed","handoff","restarted","restarted-cause","round"]),NOTICE_MILLISECONDS_V1=300000;
+const NOTICE_KEYS_V1=new Set(["recycled","cut","readmitted","killed","handoff","restarted","restarted-cause","round"]),NOTICE_MILLISECONDS_V1=300000;
 /** 🔑 What makes two plan requests the same job: the digest of the index, the content scope (the digest of the captured inputs where the planner can bind a reply to each workspace, else the one workspace), revision, parent, tool, graph policy, arguments, targets and the dirty set. */
-const jobKeyV1=(indexKey,scope,frame)=>sha(JSON.stringify([indexKey,scope,frame.revision??null,frame.parent??null,frame.tool??null,frame.graphPolicy??null,frame.grant??null,frame.owner??null,frame.arguments??null,[...new Set(frame.targets)].sort(),frame.dirty??null]));
+const jobKeyV1=(indexKey,scope,frame)=>sha(JSON.stringify([indexKey,scope,frame.revision??null,frame.parent??null,frame.tool??null,frame.graphPolicy??null,frame.grant??null,frame.owner??null,frame.arguments??null,[...new Set(frame.targets)].sort(),frame.dirty??null,snapshotKeyV1(frame.snapshot)]));
 const sha=text=>createHash("sha256").update(text).digest("hex");
 /** 💓 Whether a request that has been quiet for `intervalMilliseconds` is sent a keepalive frame: only while the service really holds it, that is before it is attached to a job and while a job holds it as a client, so that a request no job holds any more falls silent and its client's silence deadline ends the wait instead of a keepalive hiding the loss.
  * @see ../../🧪️tests/💓️keepalive/🟦️.ts */
 export const keepaliveDueV1=({stage,held,sentAt,now,intervalMilliseconds})=>now-sentAt>=intervalMilliseconds&&(stage==="starting"||stage==="attached"&&held===true);
+
+/** 🌊️ Samples progress during socket backpressure and sends reliable frames once the socket can accept more data. */
+export async function sendHostFrameV1(connection,frame,now){
+ const {socket}=connection;
+ if(frame.t==="progress"&&connection.waitingForDrain!==undefined)return;
+ while(connection.waitingForDrain!==undefined)await connection.waitingForDrain;
+ if(socket.destroyed||!socket.writable)return;
+ connection.sentAt=now();
+ if(socket.write(encodeFrameV1(frame)))return;
+ connection.waitingForDrain=new Promise(resolve=>{
+  const done=()=>{
+   socket.off("drain",done);
+   socket.off("close",done);
+   connection.waitingForDrain=undefined;
+   resolve();
+  };
+  socket.once("drain",done);
+  socket.once("close",done);
+ });
+ if(frame.t!=="progress")await connection.waitingForDrain;
+}
 const hangUp=socket=>{socket.end();setTimeout(()=>socket.destroy(),100).unref?.();};
 const alive=(pid,startMs)=>processHolderAliveV1({pid,startMs:Number.isSafeInteger(startMs)&&startMs>0?startMs:0});
 const ownStartMsV1=()=>{try{return ownProcessIdentityV1().startMs;}catch{return 0;}};
@@ -176,13 +218,7 @@ export function createHostServiceV1(options){
  const closed=new Promise(resolve=>{closeResolve=resolve;});
  const touch=()=>{lastActivity=now();};
 
- const send=(connection,frame)=>{
-  const socket=connection.socket;
-  connection.sentAt=now();
-  if(socket.destroyed||!socket.writable)return Promise.resolve();
-  if(socket.write(encodeFrameV1(frame)))return Promise.resolve();
-  return new Promise(resolve=>{const done=()=>{socket.off("drain",done);socket.off("close",done);resolve();};socket.once("drain",done);socket.once("close",done);});
- };
+ const send=(connection,frame)=>sendHostFrameV1(connection,frame,now);
  const refuse=(connection,id,code,key,fields,retry)=>{
   counters.refused++;
   return send(connection,{t:"refused",...(id!==undefined?{id}:{}),code,message:renderBothV1(key,fields),retry});
@@ -262,6 +298,7 @@ export function createHostServiceV1(options){
    controller.signal.throwIfAborted();
    const workspace=openWorkspace(frame);
    if(!workspace){await refuse(connection,frame.id,"invalid","host-unknown-workspace",{workspace:frame.workspace},"never");return;}
+   if(frame.snapshot!==undefined&&!(options.snapshotHeld??snapshotReadHeldV1)(frame.snapshot,workspace.root)){await refuse(connection,frame.id,"invalid","host-unknown-snapshot",{digest:frame.snapshot.digest.slice(0,19),root:frame.snapshot.root},"never");return;}
    releaseWorkspace=retainWorkspace(workspace);
    client.aliveKey="host-alive-identify";
    const indexKey=await indexKeyOf(workspace,controller.signal);
@@ -276,6 +313,7 @@ export function createHostServiceV1(options){
    else if(error?.code==="handover")await refuse(connection,frame.id,"handover","host-service-handover",{reason:String(error.reason)},"later");
    else if(error?.code==="memory-pressure"){planned.budgetRefusals++;await refuse(connection,frame.id,"memory","host-memory-pressure-"+error.kind,{value:error.value,limit:error.limit,seconds:error.seconds},"later");}
    else if(error?.code==="slice-worker-failing"){await refuse(connection,frame.id,"failed","host-slice-worker-failing",{count:error.count,exit:error.exit,cause:error.cause},"never");}
+   else if(error?.code==="slice-import-missing"){await refuse(connection,frame.id,"stale",error.key,error.fields,"later");}
    else if(error?.code==="slice-restarts"){await refuse(connection,frame.id,"stale","host-slice-restarts",{restarts:error.restarts,exit:error.exit},"later");}
    else if(error?.code==="memory-budget"){planned.budgetRefusals++;await refuse(connection,frame.id,"memory","host-memory-budget",{current:error.currentMegabytes,limit:error.limitMegabytes,margin:error.marginMegabytes},"later");}
    else if(error?.code==="plan-memory"){planned.budgetRefusals++;log("graph-plan-too-heavy",JSON.stringify({stage:error.stage,operation:error.operation,megabytes:error.currentMegabytes,limit:error.limitMegabytes,available:error.availableMegabytes,reserve:error.reserveMegabytes,reason:error.reason,worker:error.sample}));await refuse(connection,frame.id,"unserved","host-graph-plan-too-heavy",{stage:error.stage,operation:error.operation,megabytes:error.currentMegabytes,limit:error.limitMegabytes,available:error.availableMegabytes,reserve:error.reserveMegabytes},"later");}
@@ -322,7 +360,7 @@ export function createHostServiceV1(options){
   if(typeof message!=="object"||message===null||typeof extra!=="object"||extra===null)return message;
   return Object.fromEntries(Object.entries(message).map(([language,line])=>[language,extra[language]===undefined?line:line+" | "+extra[language]]));
  };
- const sendProgress=(client,{phase,done,total,key,fields},observed=false)=>{const{running,decision,reservation,leaseWait,notice,...rest}=fields,owners=running===undefined?undefined:running.slice(0,3).map(ownerLine).join(", ");return send(client.connection,{t:"progress",id:client.frame.id,phase,done,total,...observed?{observed:true}:{},message:withNoticeV1(client.connection,notice,rest,leaseWait!==undefined?renderLeaseWaitV1(leaseWait,rest.seconds,client.connection.languages):reservation===undefined?text(client.connection,owners===undefined?key:decision===undefined?"host-slice-owners":"host-slice-owners-"+decision.key,{...rest,...owners===undefined?{}:{owners},...decision===undefined?{}:{used:decision.used,budget:decision.budget,kind:decision.kind??"",minimum:decision.minimum??0,floor:decision.floor??0,limit:decision.limit??0,cause:decision.cause??""}}):renderSliceReservationV1(reservation,rest.seconds,client.connection.languages))});};
+ const sendProgress=(client,{phase,done,total,key,fields},observed=false)=>{const{running,decision,reservation,leaseWait,notice,...rest}=fields,owners=running===undefined?undefined:running.slice(0,3).map(ownerLine).join(", ");return send(client.connection,{t:"progress",id:client.frame.id,phase,done,total,...observed?{observed:true}:{},message:withNoticeV1(client.connection,notice,rest,leaseWait!==undefined?renderLeaseWaitV1(leaseWait,rest.seconds,client.connection.languages):reservation===undefined?text(client.connection,owners===undefined?key:decision===undefined?"host-slice-owners":sliceProgressTextKeyV1(decision),{...rest,...owners===undefined?{}:{owners},...decision===undefined?{}:{used:decision.used,budget:decision.budget,kind:decision.kind??"",minimum:decision.minimum??0,floor:decision.floor??0,limit:decision.limit??0,cause:decision.cause??""}}):renderSliceReservationV1(reservation,rest.seconds,client.connection.languages))});};
 
  const settleAfterJobV1=async()=>{if(jobs.size>0||governor.inFlight>0)return;try{await ports.settle?.();}catch{}};
  function startJob(key,workspace,frame,indexKey){
@@ -358,8 +396,9 @@ export function createHostServiceV1(options){
      const subscribers=()=>[...job.clients].filter(client=>client.frame.sliceReport===true&&!client.controller.signal.aborted&&!client.reportPending);
      const reportProgress=(milliseconds,detail,observed)=>{
       if(detail?.decision!==undefined&&NOTICE_KEYS_V1.has(detail.decision.key))job.notice={decision:detail.decision,atMs:Date.now()};
-      if(observed===true)job.quietAt=undefined;else job.quietAt??=Date.now();
-      const quietMilliseconds=job.quietAt===undefined?0:Date.now()-job.quietAt;
+      const now=Date.now();
+      job.quietAt=sliceQuietSinceV1(job.quietAt,now,detail,observed);
+      const quietMilliseconds=job.quietAt===undefined?0:now-job.quietAt;
       if(quietMilliseconds>=policy.workerQuietNoticeMilliseconds)job.quietNotice={key:"worker-quiet",used:0,budget:0,limit:Math.round(quietMilliseconds/1000)};else job.quietNotice=undefined;
       if(detail?.sliceReport!==undefined){
        const report=detail.sliceReport;
@@ -371,7 +410,7 @@ export function createHostServiceV1(options){
       }
       return progress("slice",milliseconds,0,detail===undefined?"host-slice":detail.step===true?(detail.done>detail.total?"host-slice-step-over":"host-slice-step"):"host-slice-detail",{seconds:detail?.step===true?detail.done:Math.round(milliseconds/1000),...detail?{bound:detail.total,phase:detail.phase,done:detail.done,total:detail.total,...detail.reservation===undefined?{}:{reservation:detail.reservation},...detail.leaseWait===undefined?{}:{leaseWait:detail.leaseWait},...detail.running===undefined?{}:{running:detail.running,...detail.decision===undefined?{}:{decision:detail.decision}}}:{},...job.quietNotice!==undefined?{notice:job.quietNotice}:detail?.decision===undefined&&job.notice!==undefined&&Date.now()-job.notice.atMs<NOTICE_MILLISECONDS_V1?{notice:job.notice.decision}:{}},observed);
      };
-     const answer=await ports.planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
+     const answer=await ports.planner.plan({index:workspace.handle,targets:frame.targets,revision:frame.revision,parent:frame.parent,dirty:frame.dirty,cursor,agent:frame.agent,priority:frame.priority,workspace:workspace.id,root:workspace.root,arguments:frame.arguments,tool:frame.tool,graphPolicy:frame.graphPolicy,grant:frame.grant,owner:frame.owner,snapshot:frame.snapshot,batch:frame.batch,signal:job.controller.signal,progress:reportProgress,wantsReport:()=>subscribers().length>0});
     planned.computed++;planned.lastMilliseconds=Math.round(performance.now()-started);planned.milliseconds+=planned.lastMilliseconds;planned.captureFiles=answer.stats?.captureFiles??0;planned.captureProbes=answer.stats?.captureProbes??0;planned.unstaged=answer.stats?.unstaged??0;planned.load=answer.stats?.load;
     plan={revision:answer.revision,tasks:answer.tasks,...answer.slice?{slice:spill(answer.slice).ref}:{},...answer.manifest?{manifest:answer.manifest}:{},...answer.pin?{pin:answer.pin}:{}};
     if(!live&&!answer.pin){memo.set(memoKey,plan);while(memo.size>policy.planMemoEntries)memo.delete(memo.keys().next().value);}
@@ -399,7 +438,7 @@ export function createHostServiceV1(options){
  function handleConnection(socket){
   if(connections.size>=policy.maximumClients){socket.end(encodeFrameV1({t:"refused",code:"busy",message:renderBothV1("busy",{inFlight:governor.inFlight,queued:governor.queued}),retry:"later"}));return;}
   touch();
-  const connection={socket,languages:undefined,cap:undefined,requests:new Map(),helloDone:false,implementation:undefined};
+  const connection={socket,languages:undefined,cap:undefined,requests:new Map(),helloDone:false,implementation:undefined,sentAt:undefined,waitingForDrain:undefined};
   connections.add(connection);
   const decoder=createFrameDecoderV1({maximumFrameBytes:policy.maximumFrameBytes,
    onFrame:frame=>{
@@ -531,13 +570,12 @@ export function createHostServiceV1(options){
   instance,closed,pool,counters,
   async start(){
    preparePrivateDirectoryV1(runtime.directory);
-   if(existsSync(runtime.key))rootKey=readFileSync(runtime.key);
-   else{rootKey=createRootKeyV1();try{writeFileSync(runtime.key,rootKey,{flag:"wx",mode:0o600});}catch{rootKey=readFileSync(runtime.key);}}
+   rootKey=openServiceKeyV1(runtime.key);
    keeper=keepRootKeyV1({path:runtime.key,key:rootKey,touch:[runtime.descriptor],refreshMilliseconds:policy.keyRefreshMilliseconds,now});
    await listen();writeDescriptor();
    standing=ports.standingClaim===false?undefined:standingServiceClaimV1({pids:[process.pid,process.ppid],...ports.standingClaim??{}});standing?.tick();standingTimer=setInterval(()=>standing?.tick(),Math.max(50,policy.serviceStandingGrant.refreshMilliseconds));standingTimer.unref?.();
    sweepPlans();sweepTimer=setInterval(sweepPlans,Math.max(50,policy.planSweepMilliseconds));sweepTimer.unref?.();
-   idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??runInFlightV1)().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();
+   idleTimer=setInterval(()=>{if(connections.size===0&&governor.inFlight===0&&now()-lastActivity>idleLimit)void (ports.runInFlight??(()=>runInFlightV1(options.access?.root??process.cwd())))().then(running=>{if(running)lastActivity=now();else if(connections.size===0&&governor.inFlight===0)void drainAndExit("idle");});},Math.max(250,Math.min(idleLimit/4,30000)));idleTimer.unref?.();
    residentTimer=setInterval(sweep,Math.max(50,policy.residentCheckMilliseconds));residentTimer.unref?.();
    if(reload){reloadTimer=setInterval(()=>{void reload.tick(cacheStop.signal);},Math.max(50,policy.reload.checkMilliseconds));reloadTimer.unref?.();}
    if(ports.cache?.tick){cacheTimer=setInterval(cacheTick,Math.max(50,policy.cacheTickMilliseconds));cacheTimer.unref?.();cacheTick();}

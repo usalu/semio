@@ -261,6 +261,8 @@ export type PluginWasmHandle = {
   /** 💼️ Fires (coalesced) while an Isolated spawned job of `instanceId` reports `step-job` progress — the
    * shell answers with a full refresh so surfaces adopting the job's retained output re-render as it advances. */
   readonly subscribeSpawnedJobProgress?: (instanceId: number, listener: () => void) => () => void;
+  /** 📣️ Accepts host effects from outside invocation replies when this subscriber owns the live receiver. */
+  readonly subscribeUnsolicitedHostEffects?: (instanceId: number, listener: (effects: readonly Effect[]) => boolean) => () => void;
   readonly dispose: () => Promise<void>;
 };
 //#endregion 🔖️Merge

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "authority": {
+    "variant": "sourcing",
+    "renderer": "react",
+    "profile": "prototype",
+    "sourceCut": true
+  },
+  "required": [
+    "sourcing",
+    "sourcing-module-beams",
+    "sourcing-module-slabs",
+    "sourcing-module-windows"
+  ],
+  "cases": [
+    {
+      "id": "complete",
+      "mutation": "none",
+      "outcome": "publish"
+    },
+    {
+      "id": "foreign-cut",
+      "mutation": "original-cut-digest",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "wrong-source",
+      "mutation": "browser-sources-other-model",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "stale-source",
+      "mutation": "captured-source-byte",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "stale-core",
+      "mutation": "core-byte",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "wrong-owner",
+      "mutation": "browser-artifact-owner",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "stale-proof",
+      "mutation": "released-prepared-proof",
+      "outcome": "refuse-before-publish"
+    },
+    {
+      "id": "cancelled",
+      "mutation": "cancel-before-recheck",
+      "outcome": "refuse-before-publish"
+    }
+  ]
+}

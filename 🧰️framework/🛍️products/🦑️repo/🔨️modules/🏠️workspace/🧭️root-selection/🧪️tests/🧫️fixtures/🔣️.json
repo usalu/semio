@@ -2,6 +2,12 @@
   "version": 1,
   "cases": [
     {
+      "name": "nested-replica-without-git",
+      "cwd": "replica/package/src",
+      "explicit": null,
+      "expected": "replica"
+    },
+    {
       "name": "absent-discovers",
       "cwd": "first/child",
       "explicit": null,

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "commands": [
+    {"command":"repo ./📜️script.ts test","args":["./📜️script.ts","test"]},
+    {"command":"repo ./src/helper.mjs --mode=release","args":["./src/helper.mjs","--mode=release"]},
+    {"command":"repo ./hello.js","args":["./hello.js"]},
+    {"command":"repo ./📜️script.ts test\n","args":null},
+    {"command":"repo ./📜️script.ts test && echo skip","args":null},
+    {"command":"repo './script with spaces.ts' test","args":null},
+    {"command":"repo ./📜️script.ts $FOO","args":null},
+    {"command":"repo ./📜️script.ts *.ts","args":null},
+    {"command":"repo ./📜️script.ts {prototype,release}","args":null},
+    {"command":"repo ./📜️script.ts foo > out.txt","args":null},
+    {"command":"repo ./📜️script.ts  test","args":null},
+    {"command":"repo ./📜️script.ts watch `pwd`","args":null},
+    {"command":"repo --cwd=src ./📜️script.ts test","args":null},
+    {"command":"repo ./run.rs test","args":null},
+    {"command":"repo ./look.ts?test","args":null},
+    {"command":"bun ./📜️script.ts test","args":null}
+  ]
+}

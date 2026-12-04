@@ -4,6 +4,7 @@ usage: 🐍️.py cargo <fixture.json>   print {world: {request id: fingerprint 
 usage: 🐍️.py command <directory>   print the fingerprint of a working directory of an unplanned command (or `unbounded`)
 usage: 🐍️.py <fixture.json>   print one JSON document {"keys": {id: key}, "fingerprints": {id: sha256}, "retries": {id: verdict}}
 Python 3.9 compatible."""
+import re
 import hashlib,json,os,sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 POLICY=json.load(open(os.path.join(HERE,"..","..","..","📋️queue-view","🧬️schema","🔣️.json"),encoding="utf8"))["definitions"]["Policy"]["const"]
@@ -98,7 +99,11 @@ def cargo_fingerprint(spec,world,request):
         for m in sorted(mounts[name]):
             for fname in sorted(mounts[name][m]): h.update((m+"/"+fname+"\0").encode()+sha(mounts[name][m][fname].encode()).encode()+b"\n")
         rows.append([name,h.hexdigest()])
-    stamp=sorted([k,v] for k,v in env.items() if CARGO_ENV.match(k))
+    declared=env.get("SEMIO_CARGO_RUNTIME_INPUTS")
+    runtime=[] if declared is None else declared.split(",")
+    if len(runtime)>32 or len(runtime)!=len(set(runtime)) or any(not re.fullmatch(r"[A-Z_][A-Z0-9_]{0,127}",k) or k not in env for k in runtime):
+        return "unresolved"
+    stamp=sorted([k,v] for k,v in env.items() if CARGO_ENV.match(k) or k in runtime)
     root_rows=[[n,sha(root[n].encode())] for n in ["Cargo.toml","Cargo.lock","rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"] if n in root]
     doc={"selection":{"workspace":workspace,"packages":sorted(packages),"excluded":sorted(excluded)},"command":cargo,"environment":stamp,"rootFiles":root_rows,"workspaces":[["Cargo.toml",sha(root["Cargo.toml"].encode()),sha(root["Cargo.lock"].encode())]],"crates":rows}
     return sha(json.dumps(doc,separators=(",",":"),ensure_ascii=False).encode())

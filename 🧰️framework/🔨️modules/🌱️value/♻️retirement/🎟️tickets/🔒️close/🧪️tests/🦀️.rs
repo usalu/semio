@@ -2,6 +2,19 @@
 use super::*;
 use semio_framework_value_control_contract as core;
 use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
+#[test]
+fn external_reply_slot_requires_idle_metadata_and_preserves_a_recorded_reply(){
+ let mut close=FactoryTicketClose::vacant();
+ *close.vacant_reply_slot().unwrap()=Some(Ok(RetainedCloneStep::Complete(Default::default())));
+ assert!(!close.is_empty());
+ assert!(close.vacant_reply_slot().unwrap().is_some());
+ close.grant=Some(Default::default());assert!(close.vacant_reply_slot().is_err());close.grant=None;
+ close.work=Some(0);assert!(close.vacant_reply_slot().is_err());close.work=None;
+ close.original=Some(None);assert!(close.vacant_reply_slot().is_err());close.original=None;
+ close.body=Some(0);assert!(close.vacant_reply_slot().is_err());close.body=None;
+ assert!(matches!(close.vacant_reply_slot().unwrap().take(),Some(Ok(RetainedCloneStep::Complete(_)))));
+ assert!(close.is_empty());
+}
 use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
 struct Child{error:Option<ValueError>,calls:Arc<AtomicUsize>,recoveries:Arc<AtomicUsize>}
 impl ErasedSnapshotRetirement for Child{

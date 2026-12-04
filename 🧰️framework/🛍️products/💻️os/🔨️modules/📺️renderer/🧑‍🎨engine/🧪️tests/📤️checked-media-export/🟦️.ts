@@ -5,6 +5,7 @@ import { createActor, createMachine } from "xstate";
 import fixture from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
 import declarations from "./📜️declarations.json";
+import cancellation from "./🩺️cancellation.json";
 import declarationSchema from "./🧬️schema/📜️declarations.json";
 import operationPolicySchema from "../../🎬️media/🚚️lifecycle/🧬️schema/🔣️.json";
 import agentRouteSchema from "../../🧱️elements/🏛️ShellHost/🌉️agent-artifact-route/🧬️schema/🔣️.json";
@@ -86,7 +87,6 @@ describe("checked media export lifecycle", () => {
     } catch (error) { failure = error; }
     expect(delivered).toBe(row.delivered);
     expect(failure instanceof Error ? failure.message : null).toBe(row.error);
-    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs, reason: "deadline" });
     expect(sink).toEqual(row.sink);
     if (row.transport !== undefined) expect(transport).toEqual(row.transport);
     for (const name of names) expect(name).toEqual([declarations.defaults.filename, declarations.defaults.mediaType]);
@@ -116,7 +116,7 @@ describe("checked media export lifecycle", () => {
         if (row.fault === "poll-fault") throw new Error("fixture-fault");
         if (row.fault === "cancel-running") cancelled = true;
         if (row.fault === "deadline") clock = MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs;
-        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: polls === 1 || row.fault === "progress-regression" ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
+        const status: MediaExportStatus = { handle: row.fault === "foreign-status" ? { ...handle, operation_id: 10n } : handle, state: row.fault === "producer-cancelled" ? "cancelled" : polls === 1 || row.fault === "progress-regression" ? "running" : "complete", applied_progress: row.fault === "progress-regression" && polls === 2 ? 0n : BigInt(polls), checkpoint_available: false, mime_type: fixture.mediaType, total_bytes: row.fault === "wrong-length" ? 5n : 4n, detail: "", descriptor: row.fault === "descriptor-empty" ? [] : row.fault === "descriptor-too-large" ? Array(MEDIA_EXPORT_OPERATION_POLICY.maximumDescriptorBytes + 1).fill(0) : [1, 2] };
         return status;
       },
       cancelMediaExport: async (_instanceId, authority) => { record("cancel"); authorities.push(authority); },
@@ -127,6 +127,7 @@ describe("checked media export lifecycle", () => {
         return { handle: row.fault === "foreign-chunk" ? { ...handle, generation: 72n } : handle, data, terminal: pages > fixture.chunks.length };
       },
     };
+    performance.clearMeasures("semio.media.export.poll");
     let result: MediaExportBytes | null | undefined, failure: unknown;
     try {
       result = await collectMediaExportBytes({ instanceId: fixture.instanceId, parentDocumentId: fixture.documentId, revision: handle.base_revision, outputPort: fixture.outputPort, mediaType: fixture.mediaType, port, cancelled: () => cancelled, progress: () => {}, yieldTurn: async () => {}, now: () => clock });
@@ -138,11 +139,14 @@ describe("checked media export lifecycle", () => {
       expect(result.descriptor).toEqual([1, 2]);
     }
     expect(failure instanceof Error ? failure.message : null).toBe(row.error);
+    if (row.fault === "deadline") expect((failure as Error).cause).toMatchObject({ phase: "poll", state: "running", progress: "1", polls: 1, elapsedMs: MEDIA_EXPORT_OPERATION_POLICY.maximumDurationMs, reason: "deadline" });
     expect(transitions.every(Boolean)).toBe(true);
     for (const authority of authorities) expect(authority).toEqual(handle);
     for (const submission of submissions) expect(submission).toEqual([fixture.instanceId, fixture.outputPort, fixture.documentId, handle.base_revision]);
     expect(calls).toEqual(row.calls);
     expect(outcome).toBe(row.outcome);
+    const expected = cancellation.find(entry => entry.id === row.id);
+    if (expected !== undefined) expect(performance.getEntriesByName("semio.media.export.poll", "measure").map(entry => (entry as PerformanceMeasure).detail)).toContainEqual(expect.objectContaining({ reason: expected.reason, phase: expected.phase }));
   });
 });
 

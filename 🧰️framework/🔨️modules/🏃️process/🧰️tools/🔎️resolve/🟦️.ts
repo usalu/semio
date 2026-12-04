@@ -1,3 +1,4 @@
+import { registeredEnvironmentV1, toolEnvironmentKeyV1 } from "../🌿️environment/🟦️.ts";
 import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, basename } from "node:path";
@@ -47,6 +48,7 @@ const packageRoots = (registry: ToolRegistryV1, host: ToolHostV1): readonly stri
 
 /** 🧱️ Finds one tool on a host by trying its locators in order; a missing tool answers `source: "missing"` with what was tried. An explicitly declared invocation uses the same qualified primary with its prefix; genuine sibling programs (`rustc`) keep their path lookup. */
 export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: ToolRegistryV1 = TOOL_REGISTRY_V1, depth = 0, command?: string): ToolResolutionV1 {
+  if (depth === 0 && host.platform === "win32") host = { ...host, environment: registeredEnvironmentV1(host.environment, host.platform) };
   const pin = readToolPinV1(entry, host.root, host.pins), tried: string[] = [];
   const found = (command: string, source: ToolLocatorV1["kind"], prefix: readonly string[] = [], suffix: readonly string[] = []): ToolResolutionV1 => Object.freeze({ id: entry.id, command, prefix, ...(suffix.length ? { suffix } : {}), source, tried, pin });
   const through = (via: string): ToolResolutionV1 | undefined => {
@@ -60,9 +62,9 @@ export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: To
   if (invocation) { const primary = resolveToolV1(entry, host, registry, depth, entry.commands[0]); return primary.command === null ? primary : Object.freeze({ ...primary, prefix: Object.freeze([...primary.prefix, ...invocation.prefix]) }); }
   const secondary = requested !== undefined && requested !== entry.commands[0];
   for (const locator of entry.locate) {
-    if (secondary && locator.kind !== "path") continue;
+    if (secondary && locator.kind !== "path" && locator.kind !== "provisioned") continue;
     if (locator.kind === "environment") {
-      const value = host.environment[locator.name] ?? host.environment[`SEMIO_TOOL_${entry.id.toUpperCase().replace(/-/gu, "_")}`];
+      const value = host.environment[toolEnvironmentKeyV1(locator.name, host.platform)] ?? host.environment[`SEMIO_TOOL_${entry.id.toUpperCase().replace(/-/gu, "_")}`];
       tried.push(locator.name);
       if (value !== undefined && value !== "" && host.exists(value)) return found(value, "environment");
     } else if (locator.kind === "native-compiler") {
@@ -76,10 +78,12 @@ export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: To
       const partition = machinePathV1(host.root, registry.partitions[locator.partition] ?? locator.partition);
       const digest = toolDigestForHostV1(pin, host.platform, host.architecture, entry.pin.digests?.hostExtras ?? {});
       const segments = locator.segments.map(segment => segment.replace(/\{sha256(?::(\d+))?\}/gu, (_, length?: string) => digest === undefined ? "" : length ? digest.sha256.slice(0, Number(length)) : digest.sha256).replace(/\{extra:([A-Za-z0-9]+)\}/gu, (_, key: string) => String(digest?.extras[key] ?? "")).replace("{version}", pin.version ?? "").replace("{host}", `${host.platform}-${host.architecture}`));
-      tried.push(join(partition, ...segments, locator.executable));
+      if (secondary && !(Array.isArray(digest?.extras.binaries) && digest.extras.binaries.some(name => name === requested || name === requested + ".exe"))) continue;
+      const executable = secondary ? requested! : locator.executable;
+      tried.push(join(partition, ...segments, executable));
       const needsDigest = locator.segments.some(segment => segment.includes("{sha256") || segment.includes("{extra:"));
       if (digest !== undefined || !needsDigest) {
-        const hit = withSuffix(join(partition, ...segments, locator.executable), host);
+        const hit = withSuffix(join(partition, ...segments, executable), host);
         if (hit !== undefined) return found(hit, "provisioned");
       }
     } else if (locator.kind === "managed-python") {

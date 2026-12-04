@@ -1,10 +1,11 @@
+import { usesLeanCargoComponentProfileV1 } from "../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
 import {bindHostPlatformJobArgumentsV1} from "../../🏗️build/🎯️host-platform/🟦️.ts";
 import { canonicalArchitectureEnvironment, type CanonicalExecutionEnvironment } from "./🌿️environment/🟦️.ts";
 export { canonicalArchitectureEnvironment, type CanonicalExecutionEnvironment } from "./🌿️environment/🟦️.ts";
 import { buildModePolicy, readBuildMode, type BuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { admitNativeBuildPipelineV1, admitNativeBuildPlanV1, type NativeBuildGenerationV1, type NativeBuildJobV1, type NativeBuildPipelineV1, type NativeBuildPlanV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
+import { admitNativeBuildPipelineV1, admitNativeBuildPlanV1, type NativeBuildGenerationV1, type NativeBuildJobV1, type NativeBuildPipelineV1, type NativeBuildPrimaryGroupV1, type NativeBuildPlanV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
 import { ownerEnvironmentV1 } from "../📦️artifacts/📋️native-orchestration/🌱️environment/🟦️.ts";
 import { repoCacheDirectory } from "../🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, SHIPPED_COMPONENT_PROFILE } from "../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
@@ -53,21 +54,47 @@ export function componentWorkspacesV1(repoRoot: string, workspaces?: readonly st
 }
 
 /** 🗺️ The release driver's plan: one pass per component workspace and release profile, staging each component into its profile's deliverable directory.
- * `pluginIds` restricts the passes to exactly those components (a dev launch builds only its closure); unknown ids are refused. */
-export function componentPassPlanV1(repoRoot: string, pluginIds: ReadonlySet<string> | undefined, mode: BuildMode): NativeBuildPlanV1 {
-  const workspaces = componentWorkspacesV1(repoRoot), known = new Set(workspaces.flatMap((workspace) => Object.values(workspace.pluginIds)));
+ * `pluginIds` restricts the passes to exactly those components (a dev launch builds only its closure); unknown ids are refused.
+ * An explicit workspace inventory projects one discovery and validates assignments for the included workspaces; pass inventoryComplete when it is authoritative. Omit it to discover and validate the full live workspace. */
+export function componentPassPlanV1(repoRoot: string, pluginIds: ReadonlySet<string> | undefined, mode: BuildMode, workspaces?: readonly ComponentWorkspaceV1[], primaryGroups?: readonly NativeBuildPrimaryGroupV1[], inventoryComplete: boolean = workspaces === undefined): NativeBuildPlanV1 {
+  workspaces ??= componentWorkspacesV1(repoRoot);
+  const known = new Set(workspaces.flatMap((workspace) => Object.values(workspace.pluginIds)));
   const unknown = [...pluginIds ?? []].filter((id) => !known.has(id));
   if (unknown.length) throw Error(`Release plan names no discovered component: ${unknown.join(", ")}`);
-  return admitNativeBuildPlanV1({ version: 1, passes: [buildModePolicy(mode).cargoProfile].flatMap((profile) => workspaces.flatMap((workspace, index) => {
+  const assignments=admitNativeBuildPipelineV1({prerequisites:[],jobs:[],...(primaryGroups===undefined?{}:{primaryGroups})}).primaryGroups??[],seen=new Set<string>();
+  for(const entry of assignments){
+    const workspace=workspaces.find(row=>row.manifest===resolve(repoRoot,entry.workspace));
+    if(!workspace&&inventoryComplete)throw Error("Primary group requires a discovered workspace: "+entry.workspace);
+    for(const name of entry.members){
+      const key=JSON.stringify([resolve(repoRoot,entry.workspace),entry.mode,name]);
+      if(seen.has(key)||workspace!==undefined&&(!workspace.packages.includes(name)||usesLeanCargoComponentProfileV1(entry.mode,name)!==entry.lean))throw Error("Invalid or duplicate primary group member: "+name);
+      seen.add(key);
+    }
+  }
+  const profile = buildModePolicy(mode).cargoProfile;
+  const passes = workspaces.flatMap((workspace, index) => {
     const packages = workspace.packages.filter((name) => !pluginIds || pluginIds.has(workspace.pluginIds[name]!));
-    return packages.length ? [{ id: `${profile}-${String(index).padStart(2, "0")}`, manifest: workspace.manifest, packages: packages.map((name) => ({ name, manifest: workspace.manifests[name]! })), target: "wasm32-wasip2", profile }] : [];
-  })) });
+    const id = `${profile}-${String(index).padStart(2, "0")}`;
+    return [true, false].flatMap(lean => {
+      const group = packages.filter(name => usesLeanCargoComponentProfileV1(mode, name) === lean);
+      if (!group.length) return [];
+      const selected=assignments.filter(row=>row.mode===mode&&row.lean===lean&&resolve(repoRoot,row.workspace)===workspace.manifest);
+      const assigned=new Set(selected.flatMap(row=>[...row.members]));
+      const parts=selected.map(row=>group.filter(name=>row.members.includes(name))).concat([group.filter(name=>!assigned.has(name))]);
+      return parts.flatMap((part,index)=>part.length?[{
+        id: (lean ? `${id}-lean` : id)+(selected.length?`-g${index}`:""), manifest: workspace.manifest,
+        packages: part.map(name => ({ name, manifest: workspace.manifests[name]! })),
+        target: "wasm32-wasip2", profile,
+      }]:[]);
+    });
+  });
+  return admitNativeBuildPlanV1({ version: 1, passes });
 }
 
-/** 🚀️ A product's release plan: one Cargo pass per component workspace restricted to `components` (every discovered component when omitted) and the
+/** 🚀️ A product's release plan: one Cargo pass per workspace and component profile restricted to `components` (every discovered component when omitted) and the
  * pipeline's jobs with absolute working directories, plus the hook that gives each job its owner policies inside the driver's generation. */
 export function nativeBuildPipelinePlanV1(repoRoot: string, pipeline: NativeBuildPipelineV1, mode: BuildMode, components?: ReadonlySet<string>): Readonly<{ plan: NativeBuildPlanV1; jobEnvironment: (job: NativeBuildJobV1, generation?: NativeBuildGenerationV1) => Readonly<Record<string, string>> }> {
-  const admitted = admitNativeBuildPipelineV1(pipeline), passes = componentPassPlanV1(repoRoot, components, mode).passes, policies = new Map(admitted.jobs.map((job) => [job.id, job.policies]));
+  const admitted = admitNativeBuildPipelineV1(pipeline), passes = componentPassPlanV1(repoRoot, components, mode, undefined, admitted.primaryGroups).passes, policies = new Map(admitted.jobs.map((job) => [job.id, job.policies]));
   const policy = buildModePolicy(mode), profile = (value: string): string => {readBuildMode(value);return policy.cargoProfile;};
   const jobs: NativeBuildJobV1[] = admitted.jobs.map((job) => ({ id: job.id, cwd: resolve(repoRoot, job.root), command: bindHostPlatformJobArgumentsV1(job.command,process.platform), after: job.after, profile: profile(job.profile), target: job.target, workerProtocol: job.workerProtocol, ...(job.lane === undefined ? {} : { lane: profile(job.lane) }) }));
   return Object.freeze({ plan: admitNativeBuildPlanV1({ version: 1, passes, jobs, ...(admitted.stageAfter ? { stageAfter: admitted.stageAfter } : {}) }), jobEnvironment: (job: NativeBuildJobV1, generation?: NativeBuildGenerationV1) => ownerEnvironmentV1(job.cwd, policies.get(job.id) ?? [], generation?.build, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(job.profile) }) });

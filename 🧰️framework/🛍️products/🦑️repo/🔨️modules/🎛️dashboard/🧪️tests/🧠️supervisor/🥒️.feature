@@ -47,3 +47,10 @@ Scenario: Every Launched Process Owns One Selected Deadline
   And absent or zero selections remain unbounded
   And invalid selections are refused before spawning
   And an explicit restart receives a fresh selected deadline
+
+  Scenario: A signaled task retains its exit receipt and a restart replaces its running identity
+    Given a process with the numeric exit value also used by Windows for a pending process
+    When the process handle has signaled termination
+    Then reattaching shows its final output and the operating system's exit code
+    When the developer restarts the task
+    Then a stop for the old process instance is refused and a stop for the current instance still works

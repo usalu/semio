@@ -4,6 +4,8 @@
   "namedInputs": {
     "default": [
       "{workspaceRoot}/🧰️framework/🔨️modules/🖼️assets/**/*",
+      "{workspaceRoot}/🧰️framework/📦️packages/🟦️typescript/🪪️identity/🧩️grapheme/🟦️.ts",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🪪️identity/🧩️grapheme/🟦️.ts",
       "{workspaceRoot}/🧰️framework/🔨️modules/🖌️raster/🎥️video/🖋️svg-export/**/*",
       "{workspaceRoot}/🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts",
       "sharedGlobals"

@@ -52,15 +52,15 @@ test("the areas of a sweep are valid collectable ids of the command, never owner
 
 function harness(stamp:number|null,failure?:Error){
  const calls:Array<{command:string;args:readonly string[];log:string;env:Readonly<Record<string,string>>}>=[],reports:string[]=[],written:string[]=[],stamps:string[]=[];
- const ports:Partial<GraphCollectorPortsV1>={now:()=>10_000_000_000,readStamp:async()=>stamp,writeStamp:async path=>{stamps.push(path);},start:(command,args,options)=>{if(failure)throw failure;calls.push({command,args,log:options.log,env:options.env});},writeStatus:async(_,text)=>{written.push(text);},report:line=>{reports.push(line);},environment:{PATH:"/bin",SEMIO_BUILD_INVOCATION:"leak"},execPath:"/bun",script:"/script.ts"};
+ const ports:Partial<GraphCollectorPortsV1>={now:()=>10_000_000_000,readStamp:async()=>stamp,writeStamp:async path=>{stamps.push(path);},start:(command,args,options)=>{if(failure)throw failure;calls.push({command,args,log:options.log,env:options.env});},writeStatus:async(_,text)=>{written.push(text);},report:line=>{reports.push(line);},environment:{PATH:"/bin",SEMIO_BUILD_INVOCATION:"leak"},command:["/repo"]};
  return{ports,calls,reports,written,stamps};
 }
 
 test("the launcher starts one detached gc of the due areas, honours the stamp, strips the caller's envelope and reports a failed start in both languages",async()=>{
  const none:CacheSizeLedgerV1={version:1,records:{}},first=harness(null);
  expect(await launchBudgetSweepIfDueV1("/w",first.ports,ledger,none)).toBe("launch");
- expect(first.calls.length).toBe(1);expect(first.calls[0]!.args).toEqual(["/script.ts","repo","cache","gc","--area="+budgetSweepAreasV1(ledger).join(",")]);
- expect(first.calls[0]!.env.SEMIO_BUILD_INVOCATION).toBeUndefined();expect(first.calls[0]!.env.SEMIO_CACHE_BACKGROUND).toBe("1");expect(first.stamps.length).toBe(1);
+ expect(first.calls.length).toBe(1);expect(first.calls[0]!.args).toEqual(["cache","gc","--area="+budgetSweepAreasV1(ledger).join(",")]);
+ expect(first.calls[0]!.env.SEMIO_BUILD_INVOCATION).toBeUndefined();expect(first.calls[0]!.env.SEMIO_CACHE_BACKGROUND).toBe("1");expect(first.calls[0]!.env.SEMIO_WORKSPACE_ROOT).toBe("/w");expect(first.calls[0]!.env.REPO_ROOT).toBe("/w");expect(first.stamps.length).toBe(1);
  const recent=harness(10_000_000_000-MINUTE);expect(await launchBudgetSweepIfDueV1("/w",recent.ports,ledger,none)).toBe("enough");expect(recent.calls).toEqual([]);expect(recent.stamps).toEqual([]);
  const budget=cacheAreaBudgetBytesV1(ledger,ledger.areas.find(row=>row.id==="compile-cache-rust")!)!,over:CacheSizeLedgerV1={version:1,records:{"compile-cache-rust":{usedBytes:budget*2,partial:false,atMs:1}}};
  const soon=harness(10_000_000_000-MINUTE);expect(await launchBudgetSweepIfDueV1("/w",soon.ports,ledger,over)).toBe("throttled");expect(soon.calls).toEqual([]);

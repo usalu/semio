@@ -57,6 +57,17 @@ test("a directory the ignore list names is machine-local: it never changes the b
  expect(unprotected).not.toBe(clean);expect(unprotected.includes("ghost")).toBe(true);
 });
 
+test("anchored ignored directories exclude only their workspace paths in discovery and document traversal",async()=>{
+ const fixture=JSON.parse(readFileSync(new URL("../🧫️fixtures/🗂️schema-anchored-ignore/🔣️.json",import.meta.url),"utf8")) as {ignore:string;source:[string,string][];ignored:[string,string][];expectedIds:string[]};
+ const clean=tree("anchored-clean/ws",fixture.source,fixture.ignore),dirty=tree("anchored-dirty/ws",[...fixture.source,...fixture.ignored],fixture.ignore);
+ const projection=mutationSchemaDocumentIndexProjection(dirty),roots=JSON.parse(projection).roots as Record<string,Record<string,string>>;
+ expect(projection).toBe(mutationSchemaDocumentIndexProjection(clean));
+ const files=await fg("**/🧬️schema/**/*.json",{cwd:dirty,onlyFiles:true,dot:false,followSymbolicLinks:false,ignore:["units/**","🧰️framework/🔨️modules/alpha/hidden/**","🧰️framework/🔨️modules/blocked/**"]});
+ const oracle=files.map(file=>JSON.parse(readFileSync(join(dirty,file),"utf8")).$id as string).sort();
+ expect(oracle).toEqual(fixture.expectedIds);
+ expect(Object.values(roots).flatMap(documents=>Object.keys(documents)).sort()).toEqual(oracle);
+});
+
 test("an unchanged projection is not rewritten: same inode, same modification time; a changed one is",async()=>{
  const path=join(scratch,"index.json"),text=mutationSchemaDocumentIndexProjection(tree("g/ws",FILES));
  expect(writeProjectionIfChangedV1(path,text)).toBe("written");

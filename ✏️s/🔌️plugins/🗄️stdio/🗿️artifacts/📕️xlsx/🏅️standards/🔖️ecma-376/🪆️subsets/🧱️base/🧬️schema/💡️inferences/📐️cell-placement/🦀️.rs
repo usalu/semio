@@ -23,15 +23,15 @@ impl WorksheetInsertionProbe {
     }
 
     /// 🧭️ Checks the saved successor and returns the insertion index and preceding coordinate.
-    pub fn resolve(&self, axis: WorksheetAxis, target: u32) -> Result<(usize, Option<u32>), String> {
+    pub fn resolve(&self, axis: WorksheetAxis, target: u32) -> Result<(usize, Option<u32>), &'static str> {
         validate_insertion_next(axis, target, self.next.map(|(_, position, explicit)| (position, explicit)))?;
         Ok((self.next.map_or(self.after_previous, |(index, _, _)| index), self.previous))
     }
 }
 
-fn validate_insertion_next(axis: WorksheetAxis, coordinate: u32, next: Option<(u32, bool)>) -> Result<(), String> {
+fn validate_insertion_next(axis: WorksheetAxis, coordinate: u32, next: Option<(u32, bool)>) -> Result<(), &'static str> {
     if let Some((position, explicit)) = next {
-        if position == coordinate || (!explicit && axis.coordinate(None, Some(coordinate))? != position) { return Err("XLSX insertion would overwrite or move a worksheet coordinate".into()); }
+        if position == coordinate || (!explicit && axis.implicit_static(Some(coordinate))? != position) { return Err("XLSX insertion would overwrite or move a worksheet coordinate"); }
     }
     Ok(())
 }
@@ -83,7 +83,7 @@ mod retained_tests {
         ] {
             let mut probe = WorksheetInsertionProbe::default();
             for (index, position, explicit) in events { probe.record(index, position, explicit, target); }
-            assert_eq!(probe.resolve(WorksheetAxis::Columns(1), target), expected.map_err(String::from));
+            assert_eq!(probe.resolve(WorksheetAxis::Columns(1), target), expected);
         }
     }
 }

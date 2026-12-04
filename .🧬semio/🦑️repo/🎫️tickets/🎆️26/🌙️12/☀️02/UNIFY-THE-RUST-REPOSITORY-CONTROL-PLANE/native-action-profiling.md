@@ -1,0 +1,13 @@
+# Native action profiling
+
+The Rust repository dispatcher now emits the same phase profile JSON and tab-separated stderr table as the existing script runtime. It records startup, operation selection, compiled ownership, interpreter preparation and Windows child waits. Native and script actions keep their normal stdout and exit codes. The capture policy bounds rows, nesting and detail length. Profiling is off unless requested by the existing environment variable.
+
+The latency benchmark aligns the monotonic intervals from each process using their host time origins. It charges an instant once, with a later worker taking precedence during its parent's wait and a nested phase taking precedence within its process. Replayed records do not add time or trips. A Unix exec can emit separate intervals while keeping one process identity. The benchmark reports this exclusive wall-time projection.
+
+The independent Python model agreed with the Rust and TypeScript benchmark. The TypeScript profiler and latency suites passed 22 tests with 228 assertions, and the Rust core passed the shared span and table cases. Windows GNU compiled the production CLI. On macOS, one genuine Rust-to-Bun action kept its PID across exec. A second action ran an actual nested child, and the verifier reduced four process intervals to two PIDs and charged their overlapping spans once. Ajv validated 31 real JSON profiles. The native route reported compiled ownership for `land status`; enabled and disabled help and version had identical stdout.
+
+Twelve alternating macOS debug launch measurements gave median help times of 10.43 ms with profiling off and 10.72 ms with JSON profiling. Version medians were 7.46 ms and 7.15 ms. The strict public benchmark passed three samples per command. Its median wall times were 9.9 ms for help, 7.0 ms for version, 5.2 ms for build routes and 10.5 ms for the expected missing-target refusal. Each sample observed one process. The frozen debug executable had SHA-256 `ff2bfadd87794a91e320a5a4c297b8ee34ec28a4427dd165addeb863fc595277`.
+
+The first live fleet sample exposed that the existing lightweight script dispatcher profiled its import but skipped the action itself. The dispatcher now times the selected operation. In a separate live sample, `repo bench latency --commands=fleet-status` recorded 3,883 ms of tool action on a 4,165 ms wall clock, with 184 ms uncovered. The earlier sample left 5,141 ms uncovered out of 5,181 ms. The samples ran against a moving fleet and measure accounting coverage. The fleet verdict still exceeded its authored latency budget.
+
+[Public verifier](verify-native-action-profile.py)

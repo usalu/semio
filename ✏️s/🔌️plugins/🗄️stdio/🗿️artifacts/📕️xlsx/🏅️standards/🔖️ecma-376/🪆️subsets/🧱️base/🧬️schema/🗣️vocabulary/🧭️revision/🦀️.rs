@@ -1,6 +1,7 @@
 //! 🧮 Canonical XLSX target revision framing over immutable XML.
 
-use semio_s_artifact_stdio_xml::schema::{diff::{XmlPatchNode, XmlPatchView}, snapshot::XmlNode};
+use semio_s_artifact_stdio_xml::schema::diff::{XmlPatchNode, XmlPatchView};
+pub use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 
 #[path = "🌿️stable-traversal/🦀️.rs"]
 mod stable;
@@ -11,7 +12,17 @@ mod pages;
 #[path = "🧷️original-poll/🦀️.rs"]
 mod pinned;
 
-pub use pinned::{RevisionPollTurn, poll_original_revision_seeded_guarded};
+#[path = "removal.rs"]
+mod removal;
+#[path = "insertion.rs"]
+mod insertion;
+#[path = "replacement.rs"]
+mod replacement;
+
+pub use removal::{WorksheetChildRemoval, WorksheetRemovalView};
+pub use insertion::{WorksheetChildInsertion, WorksheetInsertionView};
+pub use replacement::WorksheetCellReplacementView;
+pub use pinned::{RevisionPollTurn, WorksheetReplacementSources, poll_original_replaced_insertion_revision_seeded_guarded, poll_original_insertion_revision_seeded_guarded, poll_original_removal_revision_seeded_guarded, poll_original_revision_seeded_guarded};
 
 impl<'a> XmlRevisionView for XmlPatchView<'a> {
     type Node = XmlPatchNode<'a>;
@@ -46,16 +57,16 @@ impl RevisionHashStream {
     pub fn append_address_in<V: XmlRevisionView>(&mut self, view: &V, path: &[usize]) -> Result<(), &'static str> {
         let mut node = view.root();
         for &index in path {
-            let (header, children) = view.header(node);
+            let (_, children) = view.header(node);
             let count = children.ok_or("revision address descends through a non-element")?;
             if index >= count { return Err("revision address child is missing"); }
-            RevisionNodeHeaderCursor::default().advance_header(self, header, children, usize::MAX)?;
+            RevisionNodeHeaderCursor::default().advance_view(self, view, node, children, usize::MAX)?;
             self.advance(&(index as u64).to_le_bytes(), usize::MAX);
             let mut selected = None;
             for sibling in 0..count {
                 let child = view.child(node, sibling).ok_or("revision address siblings changed")?;
-                let (header, children) = view.header(child);
-                RevisionNodeHeaderCursor::default().advance_header(self, header, children, usize::MAX)?;
+                let (_, children) = view.header(child);
+                RevisionNodeHeaderCursor::default().advance_view(self, view, child, children, usize::MAX)?;
                 if sibling == index { selected = Some(child); }
             }
             node = selected.ok_or("revision address child is missing")?;
@@ -67,8 +78,8 @@ impl RevisionHashStream {
         let mut next = Some(node);
         loop {
             if let Some(node) = next.take() {
-                let (header, children) = view.header(node);
-                RevisionNodeHeaderCursor::default().advance_header(self, header, children, usize::MAX)?;
+                let (_, children) = view.header(node);
+                RevisionNodeHeaderCursor::default().advance_view(self, view, node, children, usize::MAX)?;
                 if let Some(count @ 1..) = children {
                     let frame = (node, 0, count);
                     if depth < inline.len() {
@@ -99,6 +110,15 @@ impl RevisionHashStream {
     /// 🔢 Returns the canonical stream value for incremental hexadecimal output.
     pub fn hash_value(&self) -> u64 { self.hash }
 
+    /// 🔍 Compares the canonical hexadecimal token without allocating an owned string.
+    pub fn matches_revision(&self, revision: &str) -> bool {
+        const DIGITS: &[u8; 16] = b"0123456789abcdef";
+        let bytes = revision.as_bytes();
+        bytes.len() == 16 && bytes.chunks_exact(2).zip(self.hash.to_be_bytes()).all(|(pair, byte)| {
+            pair == [DIGITS[usize::from(byte >> 4)], DIGITS[usize::from(byte & 0x0f)]]
+        })
+    }
+
     /// 🔐️ Returns the canonical sixteen-digit hexadecimal token for the completed stream.
     pub fn revision(&self) -> String { format!("{:016x}", self.hash) }
 }
@@ -110,6 +130,12 @@ pub trait XmlRevisionView {
     fn root(&self) -> Self::Node;
     fn header(&self, node: Self::Node) -> (&XmlNode, Option<usize>);
     fn child(&self, node: Self::Node, index: usize) -> Option<Self::Node>;
+
+    /// 📏 Reports the projected attribute count without materializing a node.
+    fn attribute_count(&self, node: Self::Node) -> Option<usize> { match self.header(node).0 { XmlNode::Element { attrs, .. } => Some(attrs.len()), _ => None } }
+
+    /// 🏷 Borrows a projected attribute at its materialized order.
+    fn attribute(&self, node: Self::Node, index: usize) -> Option<(&str, &str)> { match self.header(node).0 { XmlNode::Element { attrs, .. } => attrs.get(index).map(|a| (a.name.as_str(), a.value.as_str())), _ => None } }
 }
 
 /// 🌳 Borrows the original materialized XML root for revision traversal.
@@ -171,11 +197,12 @@ impl RevisionNodeHeaderCursor {
     /// ⏭️ Hashes no more than `maximum_bytes` of one node header.
     pub fn advance(&mut self, stream: &mut RevisionHashStream, node: &XmlNode, maximum_bytes: usize) -> Result<usize, &'static str> {
         let view = MaterializedRevisionView(node);
-        let (header, children) = view.header(view.root());
-        self.advance_header(stream, header, children, maximum_bytes)
+        let (_, children) = view.header(view.root());
+        self.advance_view(stream, &view, view.root(), children, maximum_bytes)
     }
 
-    fn advance_header(&mut self, stream: &mut RevisionHashStream, node: &XmlNode, children: Option<usize>, maximum_bytes: usize) -> Result<usize, &'static str> {
+    fn advance_view<V: XmlRevisionView>(&mut self, stream: &mut RevisionHashStream, view: &V, handle: V::Node, children: Option<usize>, maximum_bytes: usize) -> Result<usize, &'static str> {
+        let node = view.header(handle).0;
         let mut used = 0;
         while used < maximum_bytes && !self.is_complete() {
             let budget = maximum_bytes - used;
@@ -196,12 +223,12 @@ impl RevisionNodeHeaderCursor {
                 (0, XmlNode::Text { .. } | XmlNode::CData { .. } | XmlNode::Comment { .. }) => { self.phase = 10; 0 },
                 (0, XmlNode::ProcessingInstruction { .. }) => { self.phase = 11; 0 },
                 (1, XmlNode::Element { name, .. }) => field(self, stream, name, 2)?,
-                (2, XmlNode::Element { attrs, .. }) => fixed(self, stream, &(attrs.len() as u64).to_le_bytes(), 3),
-                (3, XmlNode::Element { attrs, .. }) if self.attribute == attrs.len() => { self.phase = 5; 0 },
-                (3, XmlNode::Element { attrs, .. }) => { let attr = attrs.get(self.attribute).ok_or("revision node attributes changed")?; field(self, stream, &attr.name, 4)? },
-                (4, XmlNode::Element { attrs, .. }) => {
-                    let attr = attrs.get(self.attribute).ok_or("revision node attributes changed")?;
-                    let count = field(self, stream, &attr.value, 3)?;
+                (2, XmlNode::Element { .. }) => fixed(self, stream, &(view.attribute_count(handle).ok_or("revision attributes missing")? as u64).to_le_bytes(), 3),
+                (3, XmlNode::Element { .. }) if self.attribute == view.attribute_count(handle).ok_or("revision attributes missing")? => { self.phase = 5; 0 },
+                (3, XmlNode::Element { .. }) => { let (name, _) = view.attribute(handle, self.attribute).ok_or("revision node attributes changed")?; field(self, stream, name, 4)? },
+                (4, XmlNode::Element { .. }) => {
+                    let (_, value) = view.attribute(handle, self.attribute).ok_or("revision node attributes changed")?;
+                    let count = field(self, stream, value, 3)?;
                     if self.phase == 3 { self.attribute += 1; }
                     count
                 },
@@ -256,8 +283,8 @@ impl RevisionTreeCursor {
             used += self.depth + 1;
             let frame_capacity = frames.len();
             let frame = &mut frames[self.depth];
-            let (header, children) = view.header(node);
-            used += frame.header.advance_header(stream, header, children, maximum_work - used)?;
+            let (_, children) = view.header(node);
+            used += frame.header.advance_view(stream, view, node, children, maximum_work - used)?;
             if !frame.header.is_complete() { return Ok((used, RevisionTreeStatus::Progress)); }
             if let Some(children) = children {
                 if self.recursive && frame.next_child < children {
@@ -305,10 +332,10 @@ impl RevisionAddressCursor {
             used += navigation;
             match self.phase {
                 0 => {
-                    let (header, children) = view.header(node);
+                    let (_, children) = view.header(node);
                     let children = children.ok_or("revision address descends through a non-element")?;
                     if path[self.depth] >= children { return Err("revision address child is missing"); }
-                    used += self.header.advance_header(stream, header, Some(children), maximum_work - used)?;
+                    used += self.header.advance_view(stream, view, node, Some(children), maximum_work - used)?;
                     if self.header.is_complete() { self.header = RevisionNodeHeaderCursor::default(); self.phase = 1; }
                 }
                 1 => {
@@ -322,8 +349,8 @@ impl RevisionAddressCursor {
                     let children = children.ok_or("revision address descends through a non-element")?;
                     if self.sibling == children { self.phase = 3; continue; }
                     let child = view.child(node, self.sibling).ok_or("revision address siblings changed")?;
-                    let (header, children) = view.header(child);
-                    used += self.header.advance_header(stream, header, children, maximum_work - used)?;
+                    let (_, children) = view.header(child);
+                    used += self.header.advance_view(stream, view, child, children, maximum_work - used)?;
                     if self.header.is_complete() { self.header = RevisionNodeHeaderCursor::default(); self.sibling += 1; }
                 }
                 3 => { self.depth += 1; self.sibling = 0; self.phase = 0; }

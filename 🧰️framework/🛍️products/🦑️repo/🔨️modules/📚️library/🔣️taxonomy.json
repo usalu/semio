@@ -30189,6 +30189,7 @@
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/Cargo.toml",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/📋️project.json",
         "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust/📜️script.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🧬️typegen/🦀️.rs",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🏃️execution/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📋️plan/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🧬️typegen/📤️publication/🟦️.ts",
@@ -30203,7 +30204,7 @@
       ],
       "outputRoots": [
         {
-          "path": "🧰️framework/🔨️modules/🎭️actor/🤖️generated",
+          "path": "🧰️framework/🔨️modules/🎭️actor/🤖️generated/🎭️actor",
           "inclusion": "ignored"
         }
       ],
@@ -30225,15 +30226,16 @@
         "🧰️framework/🔨️modules/🖼️canvas/🪪️icon-codec/📦️packages/🦀️rust"
       ],
       "inputPatterns": [
+        "🧰️framework/📦️packages/🟦️typescript/🪪️identity/🧩️grapheme/🟦️.ts",
         "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🏗️builder/📽️projection/🟦️.ts",
-        "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/*.svg",
-        "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/*/*/*.svg",
+        "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/**/*.svg",
         "🧰️framework/🔨️modules/🖼️assets/🏗️builder/📦️publication/🟦️.ts",
         "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📋️project.json",
         "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📜️script.ts",
-        "🧰️framework/🔨️modules/🖼️assets/🔣️icons/*/*.svg",
+        "🧰️framework/🔨️modules/🖼️assets/🔣️icons/**/*.svg",
         "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️builder/📽️projection/🟦️.ts",
-        "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔣️shortcodes.json"
+        "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔣️shortcodes.json",
+        "🧰️framework/🔨️modules/🪪️identity/🧩️grapheme/🟦️.ts"
       ],
       "outputRoots": [
         {
@@ -31906,6 +31908,8 @@
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🩹️ui-patch/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts",
+            "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts",
             "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
@@ -32149,6 +32153,7 @@
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/⏱️steps-and-reporting/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎞️frame-and-introspection/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/📮️receipts/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
@@ -32164,6 +32169,7 @@
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎬️renderer-boot/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎬️renderer-boot/🧩️selection/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🟦️.ts",
+            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/⏱️timers/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🍽️ui-intake-and-route/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts",
             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts",
@@ -32401,6 +32407,8 @@
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🩹️ui-patch/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts",
+        "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts",
         "🧰️framework/🔨️modules/🎭️actor/🖼️wire-turn/🚚️more-work-drive/🟦️.ts",
@@ -32657,6 +32665,7 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/⏱️steps-and-reporting/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎞️frame-and-introspection/🟦️.ts",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/📮️receipts/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📦️assets-and-host-io/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/📨️receive/🟦️.ts",
@@ -32676,6 +32685,7 @@
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️builder/🦀️.rs",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏠️os-host/🦀️.rs",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/⏱️timers/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🍽️ui-intake-and-route/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts",
         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts",

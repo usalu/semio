@@ -18,7 +18,9 @@ import {lstatSync,mkdirSync,writeFileSync} from "node:fs";
 import {repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1} from "../🟦️.ts";
 import {requireRepositoryWorkspaceRootV1} from "../🧭️root/🟦️.ts";
 import {openNativePlatformStorageV1,requireNativePlatformImageCloseV1,withNativePlatformChildStorageV1,withNativePlatformFundedChildStorageV1,retireNativePlatformFundedChildStorageV1,withNativePlatformMaintenanceChildStorageV1,withNativePlatformDisposableChildStorageV1,requireNativeStoragePathV1,type NativeImageStorageV1,type NativeDisposableImageV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
-import {checkResourceLeaseControl,leaseStoreFreeRatioV1,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {nativeFreeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {formatResourceLeaseSweepFailureV1,formatResourceLeaseSweepV1,resourceLeaseSweepModeV1,sweepResourceLeaseStoreV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/♻️retirement/🧹️sweep/🟦️.ts";
 import {resourceLeaseRetirementIdlePolicyV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/♻️retirement/🟦️.ts";
 import{requireIssuedResourceControlRefinementV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -63,9 +65,9 @@ async function openRepositoryLeasePartitionV1(workspace:string,control:ResourceL
  const budget=repositoryCacheBudgetV1(workspace),partition=budget.partitions.leases,image=await openNativePlatformStorageV1({directory:partition.directory,leaseDirectory:budget.controlDirectory,filesystemBytes:partition.filesystemBytes,maximumPhysicalBytes:partition.capacityBytes,control,maximumLeaseDatabaseBytes:16384});
  try{const directory=repositoryLeaseDirectoryV1(workspace);await image.recheck();requireNativeStoragePathV1(image.root,directory);const stamp=requireNativeStoragePathV1(image.root,join(directory,parentSchema.definitions.Protocol.const.leaseRetirementStamp));
   if(lstatSync(directory,{throwIfNoEntry:false})===undefined)return image;
-  const ratio=leaseStoreFreeRatioV1(directory);if(leaseRetirementFreshV1(stamp,Date.now(),resourceLeaseSweepModeV1(ratio).pressure?resourceLeaseRetirementIdlePolicyV1.pressureSweepIntervalMilliseconds:undefined))return image;
+  const readRatio=()=>{const space=nativeFreeSpaceSyncV1(directory);return space?.totalBytes?space.availableBytes/space.totalBytes:undefined;},ratio=readRatio(),hostFreeBytes=freeSpaceSyncV1(partition.directory,{nearest:true})?.availableBytes??null;if(leaseRetirementFreshV1(stamp,Date.now(),resourceLeaseSweepModeV1(ratio,hostFreeBytes).pressure?resourceLeaseRetirementIdlePolicyV1.pressureSweepIntervalMilliseconds:undefined))return image;
   touchLeaseRetirementV1(stamp);const languages=noticeLanguagesV1(["en","de"] as const);
-  try{const sweep=await sweepResourceLeaseStoreV1(directory,control,{freeRatio:ratio});if(sweep.cancelled||sweep.pressure&&sweep.databases+sweep.queues+sweep.claims+sweep.stores>0)for(const language of languages)for(const line of formatResourceLeaseSweepV1(language,sweep))process.stderr.write(sweepNoticeV1(line));}
+  try{const sweep=await sweepResourceLeaseStoreV1(directory,control,{readFreeRatio:readRatio,hostFreeBytes});if(sweep.cancelled||sweep.pressure&&sweep.databases+sweep.queues+sweep.claims+sweep.stores>0)for(const language of languages)for(const line of formatResourceLeaseSweepV1(language,sweep))process.stderr.write(sweepNoticeV1(line));}
   catch(error){for(const language of languages)process.stderr.write(sweepNoticeV1(formatResourceLeaseSweepFailureV1(language,error)));}
   await image.recheck();return image;
  }catch(error){try{await image.close();}catch(closing){if(!Object.is(error,closing))throw new AggregateError([error,closing],"Lease image opening and actual close failed");}throw error;}

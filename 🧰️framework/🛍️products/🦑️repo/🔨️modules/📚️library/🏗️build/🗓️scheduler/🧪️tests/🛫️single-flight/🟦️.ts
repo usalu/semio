@@ -165,6 +165,24 @@ test("two scripted `repo cargo` invocations of the same directory share one run,
   expect(bodies).toBe(1);expect(failed.status).toBe("rejected");expect(shared.status).toBe("rejected");expect(String((shared as PromiseRejectedResult).reason)).toContain(schedulerTextV1("en","sharedFailed"));
  }finally{rmSync(directory,{recursive:true,force:true});}
 },30000);
+test("concurrent cargo tests with different declared runtime input values each run",async()=>{
+ const directory=realpathSync(mkdtempSync(join(tmpdir(),"single-flight-cargo-input-")));
+ try{
+  const gate=sharedGate(directory),graph=materialize(directory,{}),executed:string[]=[];
+  let started!:()=>void;
+  const firstStarted=new Promise<void>(resolve=>{started=resolve;});
+  const run=(input:string)=>withBuildCapacityV1(
+   ["cargo","--store=shared","--","test","--workspace"],
+   {...gate.environment(),SEMIO_CARGO_RUNTIME_INPUTS:"TEST_ARTIFACT_PATH",TEST_ARTIFACT_PATH:input},
+   async()=>{executed.push(input);started();await new Promise(resolve=>setTimeout(resolve,400));return input;},
+   {directory:join(directory,"gate"),store:gate.store,cwd:directory,repositoryRoot:directory,cargoGraph:graph,strip:()=>["tools"],write:()=>undefined} as never);
+  const first=run("first");
+  const second=Promise.race([firstStarted,first]).then(()=>run("second"));
+  expect(await Promise.all([first,second])).toEqual(["first","second"]);
+  expect(executed).toEqual(["first","second"]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+},30000);
+
 const readFileSyncText=(path:string):string=>require("node:fs").readFileSync(path,"utf8");
 
 type CargoWorld={crates?:Record<string,Record<string,string>>;mounts?:Record<string,Record<string,Record<string,string>>>;root?:Record<string,string>;environment?:Record<string,string>};
@@ -198,6 +216,10 @@ test("the key of a repo cargo command is its package selection, command line, ca
  expect(same("edit-c","pkg-a")).toBe(true);expect(same("edit-c","pkg-b")).toBe(true);expect(same("edit-c","cwd-c")).toBe(false);expect(same("edit-c","workspace-minus-c")).toBe(true);
  expect(same("edit-mount","pkg-b")).toBe(false);expect(same("edit-mount","pkg-a")).toBe(false);expect(same("edit-mount","cwd-c")).toBe(false);expect(same("edit-lock","pkg-b")).toBe(false);expect(same("edit-flags","pkg-a")).toBe(false);
  expect(actual.base!["pkg-a"]).not.toBe(actual.base!["pkg-a-release"]);expect(actual.base!["pkg-a"]).not.toBe(actual.base!["pkg-a-lang"]);
+ expect(actual["runtime-input-a"]!["pkg-a"]).toBe(actual["runtime-input-same"]!["pkg-a"]);
+ expect(actual["runtime-input-a"]!["pkg-a"]).not.toBe(actual["runtime-input-b"]!["pkg-a"]);
+ expect(actual["runtime-input-missing"]!["pkg-a"]).toBe("unresolved");
+ expect(actual["runtime-input-invalid"]!["pkg-a"]).toBe("unresolved");
  expect(actual.base!.unknown).toBe("unresolved");expect(actual.base!["no-command"]).toBe("unresolved");
 });
 

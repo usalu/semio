@@ -1,0 +1,351 @@
+{
+ "version": 1,
+ "silenceMs": 45000,
+ "owner": [
+  {
+   "name": "same-process",
+   "recordToken": "t1",
+   "probe": "t1",
+   "alive": true
+  },
+  {
+   "name": "pid-reused-by-another-process",
+   "recordToken": "t1",
+   "probe": "t2",
+   "alive": false
+  },
+  {
+   "name": "no-such-process",
+   "recordToken": "t1",
+   "probe": null,
+   "alive": false
+  },
+  {
+   "name": "host-cannot-tell",
+   "recordToken": "t1",
+   "probe": "unknown",
+   "alive": true
+  }
+ ],
+ "queue": [
+  {
+   "name": "first-in-line",
+   "self": "c-1",
+   "entries": [
+    {
+     "name": "c-1",
+     "alive": true
+    },
+    {
+     "name": "c-2",
+     "alive": true
+    },
+    {
+     "name": "c-3",
+     "alive": true
+    }
+   ],
+   "expected": {
+    "drop": [],
+    "position": 1
+   }
+  },
+  {
+   "name": "second-in-line",
+   "self": "c-2",
+   "entries": [
+    {
+     "name": "c-3",
+     "alive": true
+    },
+    {
+     "name": "c-1",
+     "alive": true
+    },
+    {
+     "name": "c-2",
+     "alive": true
+    }
+   ],
+   "expected": {
+    "drop": [],
+    "position": 2
+   }
+  },
+  {
+   "name": "third-in-line",
+   "self": "c-3",
+   "entries": [
+    {
+     "name": "c-2",
+     "alive": true
+    },
+    {
+     "name": "c-3",
+     "alive": true
+    },
+    {
+     "name": "c-1",
+     "alive": true
+    }
+   ],
+   "expected": {
+    "drop": [],
+    "position": 3
+   }
+  },
+  {
+   "name": "dead-waiter-ahead-is-dropped",
+   "self": "c-2",
+   "entries": [
+    {
+     "name": "c-1",
+     "alive": false
+    },
+    {
+     "name": "c-2",
+     "alive": true
+    }
+   ],
+   "expected": {
+    "drop": [
+     "c-1"
+    ],
+    "position": 1
+   }
+  },
+  {
+   "name": "dead-waiter-behind-does-not-count",
+   "self": "c-1",
+   "entries": [
+    {
+     "name": "c-1",
+     "alive": true
+    },
+    {
+     "name": "c-2",
+     "alive": false
+    }
+   ],
+   "expected": {
+    "drop": [
+     "c-2"
+    ],
+    "position": 1
+   }
+  }
+ ],
+ "lock": [
+  {
+   "name": "progressing-0s",
+   "now": 0,
+   "locked": false,
+   "position": 2,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 0,
+    "alive": true
+   },
+   "expected": {
+    "action": "wait",
+    "key": "lockWaiting",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 0,
+     "position": 2
+    },
+    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 0s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 0s"
+   }
+  },
+  {
+   "name": "progressing-60s",
+   "now": 60000,
+   "locked": false,
+   "position": 2,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 60000,
+    "alive": true
+   },
+   "expected": {
+    "action": "wait",
+    "key": "lockWaiting",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 60,
+     "position": 2
+    },
+    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 60s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 60s"
+   }
+  },
+  {
+   "name": "progressing-120s",
+   "now": 120000,
+   "locked": false,
+   "position": 2,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 120000,
+    "alive": true
+   },
+   "expected": {
+    "action": "wait",
+    "key": "lockWaiting",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 120,
+     "position": 2
+    },
+    "en": "Waiting in the scheduler writer queue, position 2; last recorded holder pid 4242 (heartbeat), record age 120s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 2; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 120s"
+   }
+  },
+  {
+   "name": "silent-at-bound-still-waits",
+   "now": 45000,
+   "locked": false,
+   "position": 1,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 0,
+    "alive": true
+   },
+   "expected": {
+    "action": "wait",
+    "key": "lockWaiting",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 45,
+     "position": 1
+    },
+    "en": "Waiting in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat), record age 45s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 45s"
+   }
+  },
+  {
+   "name": "silent-past-bound",
+   "now": 46000,
+   "locked": false,
+   "position": 1,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 0,
+    "alive": true
+   },
+   "expected": {
+    "action": "silent",
+    "key": "lockHolderSilent",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 46,
+     "position": 1
+    },
+    "en": "The scheduler lock holder pid 4242 (heartbeat) is alive but silent for 46s; it is not stopped, stop or wait for it",
+    "de": "Der Halter der Planer-Sperre, Prozess 4242 (heartbeat), lebt, schweigt aber seit 46s; er wird nicht beendet, beenden oder abwarten"
+   }
+  },
+  {
+   "name": "dead-silent-holder-is-not-reported",
+   "now": 90000,
+   "locked": false,
+   "position": 1,
+   "holder": {
+    "pid": 4242,
+    "operation": "heartbeat",
+    "since": 0,
+    "heartbeat": 0,
+    "alive": false
+   },
+   "expected": {
+    "action": "wait",
+    "key": "lockWaiting",
+    "values": {
+     "pid": 4242,
+     "operation": "heartbeat",
+     "seconds": 90,
+     "position": 1
+    },
+    "en": "Waiting in the scheduler writer queue, position 1; last recorded holder pid 4242 (heartbeat), record age 90s",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 1; zuletzt eingetragener Halter Prozess 4242 (heartbeat), Eintragsalter 90s"
+   }
+  },
+  {
+   "name": "dead-holder-record-reclaimed",
+   "now": 5000,
+   "locked": true,
+   "position": 1,
+   "holder": {
+    "pid": 4242,
+    "operation": "complete",
+    "since": 0,
+    "heartbeat": 0,
+    "alive": false
+   },
+   "expected": {
+    "action": "take",
+    "key": "lockReclaimed",
+    "values": {
+     "pid": 4242,
+     "operation": "complete",
+     "seconds": 5,
+     "position": 1
+    },
+    "en": "Reclaimed the scheduler lock left by pid 4242 (complete) that is gone",
+    "de": "Sperre des Planers zurückgewonnen, die Prozess 4242 (complete) hinterlassen hat und den es nicht mehr gibt"
+   }
+  },
+  {
+   "name": "released-lock-is-taken-quietly",
+   "now": 5000,
+   "locked": true,
+   "position": 1,
+   "holder": null,
+   "expected": {
+    "action": "take",
+    "key": null,
+    "values": {
+     "pid": "?",
+     "operation": "?",
+     "seconds": 0,
+     "position": 1
+    }
+   }
+  },
+  {
+   "name": "foreign-holder-without-record",
+   "now": 5000,
+   "locked": false,
+   "position": 3,
+   "holder": null,
+   "expected": {
+    "action": "wait",
+    "key": "lockWaitingNoHolder",
+    "values": {
+     "pid": "?",
+     "operation": "?",
+     "seconds": 0,
+     "position": 3
+    },
+    "en": "Waiting in the scheduler writer queue, position 3; no holder record available",
+    "de": "Wartet in der Schreibwarteschlange des Planers, Position 3; kein Haltereintrag verfügbar"
+   }
+  }
+ ]
+}

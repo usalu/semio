@@ -5806,6 +5806,7 @@ dependencies = [
  "semio-framework-dsl",
  "semio-framework-io-base64",
  "semio-framework-pack-json",
+ "semio-framework-rust-syntax",
  "semio-framework-test-fixtures",
  "semio-framework-value",
 ]
@@ -7301,6 +7302,7 @@ dependencies = [
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-mesh-component-references",
+ "semio-framework-mesh-model",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-replication",
@@ -7309,6 +7311,25 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-framework-value-testing-admission",
+ "semio-framework-value-testing-allocator",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-framework-mesh-model"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl-record",
+ "semio-framework-job",
+ "semio-framework-mesh-component-references",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-test-fixtures",
+ "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-testing-admission",
  "semio-framework-value-testing-allocator",
  "serde",
@@ -8224,19 +8245,27 @@ name = "semio-framework-replication-retained"
 version = "0.1.0"
 dependencies = [
  "semio-framework-diagnostic",
+ "semio-framework-job-context",
+ "semio-framework-job-testing-caller",
  "semio-framework-mutation-diff",
  "semio-framework-replication-ids",
  "semio-framework-replication-mutation",
  "semio-framework-replication-mutation-messages",
+ "semio-framework-replication-retained-diagnostic",
+ "semio-framework-replication-retained-diff",
  "semio-framework-replication-retained-field",
  "semio-framework-replication-retained-key",
+ "semio-framework-replication-retained-span",
  "semio-framework-test-fixtures",
  "semio-framework-trace",
  "semio-framework-trace-memory-testing",
  "semio-framework-value",
  "semio-framework-value-clone-source-testing",
+ "semio-framework-value-control-contract",
  "semio-framework-value-derive",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decode-handoff",
+ "semio-framework-value-native-decoding",
  "semio-framework-value-native-owned",
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
@@ -8244,6 +8273,31 @@ dependencies = [
  "semio-framework-value-testing-effect-bank",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-framework-replication-retained-diagnostic"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-replication-mutation",
+ "semio-framework-replication-mutation-messages",
+ "semio-framework-replication-retained-field",
+ "semio-framework-value",
+]
+
+[[package]]
+name = "semio-framework-replication-retained-diff"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-mutation-diff",
+ "semio-framework-replication-mutation",
+ "semio-framework-replication-mutation-messages",
+ "semio-framework-replication-retained-field",
+ "semio-framework-value",
+ "semio-framework-value-native-owned",
+ "semio-framework-value-persistent",
+ "semio-framework-value-snapshot-projection",
 ]
 
 [[package]]
@@ -8287,6 +8341,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-framework-replication-retained-span"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-replication-retained-field",
+ "semio-framework-test-fixtures",
+ "semio-framework-trace-memory-testing",
+ "semio-framework-value",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-framework-replication-wire-core"
 version = "0.1.0"
 dependencies = [
@@ -8308,6 +8373,10 @@ dependencies = [
  "semio-framework-value-testing-effect-bank",
  "serde_json",
 ]
+
+[[package]]
+name = "semio-framework-rust-syntax"
+version = "0.1.0"
 
 [[package]]
 name = "semio-framework-schema"
@@ -9102,6 +9171,7 @@ dependencies = [
  "semio-framework-value-receiving",
  "semio-framework-value-retirement",
  "semio-framework-value-retirement-contract",
+ "semio-framework-value-retirement-recipient",
  "semio-framework-value-shared-issuance",
  "semio-framework-value-testing-allocator",
  "semio-framework-value-testing-effect-bank",
@@ -9863,6 +9933,15 @@ dependencies = [
  "semio-framework-value-testing-allocator",
  "semio-framework-value-testing-effect-bank",
  "serde_json",
+]
+
+[[package]]
+name = "semio-framework-value-retirement-recipient"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value-control-contract",
+ "semio-framework-value-retirement",
+ "semio-framework-value-retirement-contract",
 ]
 
 [[package]]

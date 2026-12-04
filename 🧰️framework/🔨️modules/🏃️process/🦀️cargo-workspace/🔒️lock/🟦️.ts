@@ -21,7 +21,7 @@ export interface CargoLockPortV1{
  pause(milliseconds:number):Promise<void>;
  report(line:string):void;
 }
-export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean}>;
+export type CargoLockRequestV1=Readonly<{workspaceRoot:string;manifest:string;receiptDirectory:string|null;language:CargoLockLanguageV1;offline:boolean;force:boolean;immutable?:boolean}>;
 
 /** 🧾️ Retains separated original resolver streams within the authored Unicode character and line bounds. */
 export interface CargoLockDiagnosticV1{readonly version:1;readonly status:number|null;readonly stderr:string;readonly stdout:string;readonly truncated:boolean}
@@ -105,7 +105,7 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
  const record=async():Promise<void>=>{
   if(receipt===null)return;
   try{
-   const listing=await port.run(["metadata","--no-deps","--format-version=1","--offline","--manifest-path",manifest]);if(listing.status!==0)return;
+   const listing=await port.run(["metadata","--no-deps","--format-version=1","--offline",...(request.immutable?["--locked"]:[]),"--manifest-path",manifest]);if(listing.status!==0)return;
    const members=(JSON.parse(listing.stdout) as{packages:{manifest_path:string}[]}).packages.map(row=>row.manifest_path),lock=join(workspace,"Cargo.lock"),lockDigest=fileDigest(lock);if(lockDigest===null)return;
    const manifests=cargoLockManifestsV1(request.workspaceRoot,[owner,...members]).map(path=>({path,sha256:fileDigest(path)})).filter((row):row is{path:string;sha256:string}=>row.sha256!==null);
    mkdirSync(dirname(receipt),{recursive:true});const temporary=receipt+"."+randomBytes(6).toString("hex");writeFileSync(temporary,JSON.stringify({version:1,lock:{path:lock,sha256:lockDigest},manifests}));renameSync(temporary,receipt);rmSync(temporary,{force:true});
@@ -119,6 +119,7 @@ export async function ensureCargoLockV1(request:CargoLockRequestV1,port:CargoLoc
  if(located.status===null)throw refuse(null,located);
  const refresh=async():Promise<CargoLockOutcomeV1>=>{
   if(!request.force&&current())return"current";
+  if(request.immutable){const checked=await port.run(probe(manifest));if(checked.status!==0)throw refuse(cargoLockMissingCrateV1(checked.stderr+"\n"+checked.stdout),checked);await record();return "current";}
   const dropped=repairCargoLockV1(join(workspace,"Cargo.lock"));if(dropped.length)port.report(text("deduplicated",request.language,{workspace,count:dropped.length}));
   const first=await port.run(probe(manifest));if(first.status===0){await record();return"current";}
   if(first.status===null)throw refuse(null,first);

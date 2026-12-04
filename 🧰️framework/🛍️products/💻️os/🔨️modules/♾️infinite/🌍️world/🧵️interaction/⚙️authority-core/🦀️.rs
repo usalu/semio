@@ -344,7 +344,9 @@ impl WorldInteractionAuthority {
             context.consume_fuel(1);
             return WorldInteractionAuthorityStep::Complete;
         }
-        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engagement_session_active && session_state.active_utility == "select" && self.gumball.is_none() && world3d_offers_transform_gumball(session_state) {
+        let selection_utility = matches!(session_state.active_utility.as_str(), "select" | "transform");
+        let selection_gesture = selection_utility && selection_state.interaction_mode != "paint";
+        if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && !selection_state.engagement_session_active && selection_gesture && self.gumball.is_none() && world3d_transform_gumball_is_active(session_state, gumball_state) {
             self.active = Some(WorldInteractionActive::GumballPick { cursor: WorldGumballPickCursor::new(session_state, selection_state, generation, intent.x, intent.y), retirement: None });
             context.consume_fuel(1);
             return WorldInteractionAuthorityStep::Pending;
@@ -410,9 +412,16 @@ impl WorldInteractionAuthority {
             let released = intent.phase == WorldInteractionPhase::PointerButton && !intent.down;
             let moved = intent.phase == WorldInteractionPhase::PointerMove && intent.down;
             if pressed {
-                self.left_orbit = self.gumball.is_none() && world3d_left_press_orbits(session_state, selection_state, &modifiers);
+                self.left_orbit = false;
+                if self.gumball.is_none() && world3d_left_press_orbits(session_state, selection_state, &modifiers) {
+                    self.begin_left_orbit([intent.x, intent.y]);
+                }
             }
             if self.left_orbit && (pressed || released || moved) {
+                let dx = intent.x - self.left_orbit_origin[0];
+                let dy = intent.y - self.left_orbit_origin[1];
+                self.left_orbit_moved |= (dx * dx + dy * dy).sqrt() > CLICK_DRAG_THRESHOLD_PX;
+                let click = released && !self.left_orbit_moved && selection_gesture && session_state.active_utility != "select";
                 if released {
                     self.left_orbit = false;
                 }
@@ -423,9 +432,11 @@ impl WorldInteractionAuthority {
                         return WorldInteractionAuthorityStep::Pending;
                     }
                 }
-                self.queue.retire_front(intent.generation);
-                context.consume_fuel(1);
-                return WorldInteractionAuthorityStep::Complete;
+                if !click {
+                    self.queue.retire_front(intent.generation);
+                    context.consume_fuel(1);
+                    return WorldInteractionAuthorityStep::Complete;
+                }
             }
         }
         if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && !intent.down && session_state.active_utility == "brush" {
@@ -446,7 +457,7 @@ impl WorldInteractionAuthority {
                 }
             }
         }
-        let select_marquee_route = session_state.active_utility == "select";
+        let select_marquee_route = selection_gesture && (session_state.active_utility == "select" || intent.shift || intent.ctrl || intent.meta);
         if intent.phase == WorldInteractionPhase::PointerButton && intent.button == 0 && intent.down && select_marquee_route {
             if self.marquee.is_some() {
                 self.faulted = true;
@@ -571,16 +582,16 @@ impl WorldInteractionAuthority {
                         cursor.merge = world_merge_code(intent.shift, intent.ctrl, intent.meta);
                         WorldInteractionActive::ObjectPick { cursor, retirement: None }
                     })
-                } else if !intent.down && intent.button == 0 && session_state.active_utility == "select" && component_mode_active(selection_state) {
+                } else if !intent.down && intent.button == 0 && selection_utility && component_mode_active(selection_state) {
                     WorldComponentPickCursor::new(session_state, camera_state, selection_state, generation, WorldComponentPickPurpose::Select, intent.x, intent.y).map(|mut cursor| {
                         cursor.merge = world_merge_code(intent.shift, intent.ctrl, intent.meta);
                         WorldInteractionActive::ComponentPick { cursor, retirement: None }
                     })
-                } else if intent.down && intent.button == 0 && session_state.active_utility == "select" && component_mode_active(selection_state) {
+                } else if intent.down && intent.button == 0 && selection_utility && component_mode_active(selection_state) {
                     self.queue.retire_front(intent.generation);
                     context.consume_fuel(1);
                     return WorldInteractionAuthorityStep::Complete;
-                } else if intent.button == 0 && session_state.active_utility == "select" && !component_mode_active(selection_state) {
+                } else if intent.button == 0 && selection_utility && !component_mode_active(selection_state) {
                     if intent.down {
                         self.queue.retire_front(intent.generation);
                         context.consume_fuel(1);
@@ -629,6 +640,12 @@ impl WorldInteractionAuthority {
 
     /// 🧲️ A hover that hit NEITHER a mesh nor a sub-object pick target falls through to
     /// the reference-plane tier; one that hit a pick target has its answer already.
+    fn begin_left_orbit(&mut self, point: [f32; 2]) {
+        self.left_orbit = true;
+        self.left_orbit_moved = false;
+        self.left_orbit_origin = point;
+    }
+
     fn step_active(&mut self, active: WorldInteractionActive, session_state: &mut WorldSessionState, camera_state: &mut WorldCameraState, selection_state: &mut WorldSelectionState, gumball_state: &mut WorldGumballState, interaction_state: &mut WorldInteractionState, scene_state: &mut WorldSceneState, generation: u64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>, context: &mut semio_framework_job::StepContext<'_>) -> WorldInteractionAuthorityStep {
         match active {
             WorldInteractionActive::Plan { mut plan, retirement } => {
@@ -836,9 +853,9 @@ impl WorldInteractionAuthority {
                                     return WorldInteractionAuthorityStep::Fault;
                                 };
                                 self.active = if let Some(kind) = component_kind {
-                                    Some(WorldInteractionActive::ComponentMarqueePublish { job: WorldComponentMarqueePublishJob::new(cursor_generation, gesture, results, kind, intent.shift, intent.ctrl), retirement: None })
+                                    Some(WorldInteractionActive::ComponentMarqueePublish { job: WorldComponentMarqueePublishJob::new(cursor_generation, gesture, results, kind, intent.shift, intent.ctrl || intent.meta), retirement: None })
                                 } else {
-                                    Some(WorldInteractionActive::MarqueePublish { job: WorldMarqueePublishJob::new(cursor_generation, gesture, results, intent.shift, intent.ctrl), retirement: None })
+                                    Some(WorldInteractionActive::MarqueePublish { job: WorldMarqueePublishJob::new(cursor_generation, gesture, results, intent.shift, intent.ctrl || intent.meta), retirement: None })
                                 };
                                 context.consume_fuel(1);
                                 WorldInteractionAuthorityStep::Pending
@@ -965,7 +982,16 @@ impl WorldInteractionAuthority {
                                 WorldInteractionAuthorityStep::Complete
                             }
                             Ok(None) => {
-                                self.marquee = Some(WorldMarqueeGesture::new(cursor_revision, cursor_generation, point));
+                                let Some(press) = self.queue.front().copied().filter(|intent| intent.generation == cursor_generation) else {
+                                    self.faulted = true;
+                                    return WorldInteractionAuthorityStep::Fault;
+                                };
+                                let modifiers = PointerModifiers { shift: press.shift, ctrl: press.ctrl, alt: press.alt, meta: press.meta, repeat: false };
+                                if world3d_left_press_orbits(session_state, selection_state, &modifiers) {
+                                    self.begin_left_orbit(point);
+                                } else {
+                                    self.marquee = Some(WorldMarqueeGesture::new(cursor_revision, cursor_generation, point));
+                                }
                                 self.queue.retire_front(cursor_generation);
                                 WorldInteractionAuthorityStep::Complete
                             }

@@ -2,21 +2,23 @@
  * @see ../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
  * @see ../../🧬️schema/🔣️.json `sliceGrantGrowth` */
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+import selectionGrants from "./🧫️selection-grants.json";
 
 delete process.env.SEMIO_HOST_CAPACITY;
 const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},growth=HOST_POLICY_V1.sliceGrantGrowth as {standingBasisPoints:number;minimumMegabytes:number;headroomBasisPoints:number;triggerBasisPoints:number;maximum:number;cutsBeforeReadmit:number},MiB=1048576;
 const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
 type Fake={emit:(event:string,...values:unknown[])=>void;env:Record<string,string|undefined>;calls:string[]};
-type Ask={signal?:AbortSignal;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number};
+type Ask={signal?:AbortSignal;megabytes:number;minimumMegabytes?:number;floorMegabytes?:number;queuedSinceMs?:number;parentGrant?:string};
 
-const harness=(options:{short?:boolean;hostMegabytes:number;footprint:(index:number)=>number;grant?:number;extra?:(ask:Ask,index:number)=>Promise<void>;refuseFull?:boolean;growth?:Record<string,number>;learned?:{read(scope?:string):number;write(megabytes:number,scope?:string):void}}) => {
+const harness=(options:{short?:boolean;hostMegabytes:number;footprint:(index:number)=>number;grant?:number;extra?:(ask:Ask,index:number)=>Promise<void>;beforeReservation?:(ask:Ask,index:number)=>Promise<void>;refuseFull?:boolean;growth?:Record<string,number>;learned?:{read(scope?:string):number;write(megabytes:number,scope?:string):void}}) => {
  const workers:Fake[]=[],asks:Ask[]=[],released:number[]=[],claimed:{pid:number;grantMegabytes?:number;stopped:boolean;owner?:string}[]=[],freed:number[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:options.hostMegabytes,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,...options.learned===undefined?{}:{learned:options.learned},...options.growth===undefined?{}:{growth:options.growth},claims:{claim:(pid:number,facts:{grantMegabytes?:number;stopped:boolean;owner?:string})=>{claimed.push({pid,...facts});},release:(pid:number)=>{freed.push(pid);}},
+  planGuard:{...guard,settleWaitMilliseconds:20},wardenHold:()=>undefined,awaitCalm:async()=>0,reaper:{reap:async()=>0,killNow:()=>undefined},hostPressure:()=>options.short?"warn":"normal",report:()=>undefined,...options.learned===undefined?{}:{learned:options.learned},...options.growth===undefined?{}:{growth:options.growth},claims:{claim:(pid:number,facts:{grantMegabytes?:number;stopped:boolean;owner?:string})=>{claimed.push({pid,...facts});},release:(pid:number)=>{freed.push(pid);}},
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:(options.short?1000:8000)*MiB}),
-  reserve:async(ask:Ask)=>{asks.push(ask);const index=asks.length;if(options.refuseFull&&index===1)throw new Error("the minimum never fits");return{megabytes:index===1&&options.grant!==undefined?options.grant:ask.megabytes,attach:()=>undefined,grow:async(more:Ask)=>{asks.push(more);await options.extra?.(more,asks.length);return more.megabytes;},release:()=>{released.push(index);}};},
+  reserve:async(ask:Ask)=>{asks.push(ask);const index=asks.length;await options.beforeReservation?.(ask,index);if(options.refuseFull&&index===1)throw new Error("the minimum never fits");return{megabytes:index===1&&options.grant!==undefined?options.grant:ask.megabytes,attach:()=>undefined,grow:async(more:Ask)=>{asks.push(more);await options.extra?.(more,asks.length);return more.megabytes;},release:()=>{released.push(index);}};},
   observe:async()=>options.footprint(workers.length),
   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(...values:unknown[])=>void>={},calls:string[]=[],fake:Fake={emit:(event,...values)=>listeners[event]?.(...values),env,calls};workers.push(fake);
    return{pid:4242,on:(event:string,listener:(...values:unknown[])=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},suspend:()=>{calls.push("suspend");},resume:()=>{calls.push("resume");},terminate:async()=>{calls.push("terminate");return 0;}};}});
@@ -52,14 +54,26 @@ test("while the gate has no room the worker waits stopped in admission: it is ne
 });
 
 test("a plan that legitimately needs more than its grant is never failed for it: with no growth left it is ended and admitted again at a booking that holds its footprint, and that admission waits in the queue like any other",async()=>{
- const{pool,asks,workers,next}=harness({hostMegabytes:65536,grant:1024,footprint:()=>3000,growth:{...growth,maximum:0}}),run=pool.run({root:"/tmp/readmit-wait"},{});
+ const row=selectionGrants.readmission,seen:Record<string,unknown>[]=[];
+ const{pool,asks,workers,next}=harness({hostMegabytes:65536,grant:row.reserved,footprint:()=>row.measured,growth:{...growth,maximum:0}}),run=pool.run({root:"/tmp/readmit-wait"},{onProgress:(_ms:number,detail:any)=>{if(detail?.decision)seen.push(detail.decision);}});
  const last=await next(2);await wait(100);
  expect(workers).toHaveLength(2);last.emit("message",{type:"done",graph:{ok:2}});
  expect(await run).toEqual({graph:{ok:2}});await pool.close();
  expect(pool.stats().overGrant,"the worker that outgrew its booking was ended, the plan was not failed").toBe(1);
  expect(workers[0]!.calls).toContain("terminate");expect(workers[0]!.calls).not.toContain("resume");
  expect(asks[1]!.megabytes,"the second admission books at least the footprint of the first times the headroom").toBeGreaterThanOrEqual(Math.ceil(3000*growth.headroomBasisPoints/10000));
- expect(asks[1]!.minimumMegabytes!,"and asks the gate for all of it: it waits in the queue for the full booking").toBeGreaterThanOrEqual(Math.ceil(3000*growth.headroomBasisPoints/10000));
+ expect(asks[1]!.minimumMegabytes!,"and waits for the measured requirement with headroom").toBeGreaterThanOrEqual(Math.ceil(3000*growth.headroomBasisPoints/10000));
+ const db=new Database(":memory:");
+ try{
+  const independent=db.query("select case when ?1*10000>?2*11500 then 'readmitted' end decision").get(row.measured,row.reserved)as{decision:string};
+  expect(independent.decision).toBe(row.decision);
+ }finally{db.close();}
+ const decision={key:row.decision,used:row.used,budget:row.budget,kind:String(row.measured),limit:row.reserved};
+ expect(seen).toEqual([expect.objectContaining(decision)]);
+ const words=renderBothV1("host-slice-owners-"+decision.key,{seconds:1,...decision});
+ expect(words.en).toContain("requested a larger reservation (attempt 1 of 1)");
+ expect(words.de).toContain("hat eine größere Reservierung angefordert (Versuch 1 von 1)");
+
 },20000);
 
 test("a plan whose footprint is above everything the host can book is not re-admitted for ever: the guard stops at the booking ceiling and the plan guard answers with its typed refusal",async()=>{
@@ -76,7 +90,7 @@ test("a load cut twice asks the gate for its measured peak, not for the reduced 
  const final=asks[asks.length-1]!;
  expect(final.minimumMegabytes!,"the booking is already the full share up front, a re-admission never asks for less").toBeGreaterThanOrEqual(asks[0]!.minimumMegabytes??0);
  expect(final.minimumMegabytes!).toBeGreaterThanOrEqual(Math.min(Math.ceil(10500*growth.headroomBasisPoints/10000),Math.floor(16384*elasticity.hostCapBasisPoints/10000))-1);
- expect(final.floorMegabytes).toBe(Math.min(elasticity.minimumMegabytes,final.megabytes));expect(final.floorMegabytes!).toBeLessThan(final.minimumMegabytes!);expect(final.queuedSinceMs).toBeDefined();
+ expect(final.floorMegabytes).toBe(final.minimumMegabytes);expect(final.queuedSinceMs).toBeDefined();
  expect(workers.length).toBeLessThanOrEqual(growth.cutsBeforeReadmit+2);expect(booked.length).toBeGreaterThan(0);
 });
 
@@ -105,6 +119,52 @@ test("the peak a load reached is written for its own scope",async()=>{
  expect(writes.length).toBeGreaterThanOrEqual(1);expect(writes.every(([megabytes,scope])=>megabytes>0&&scope==="/tmp/scope-b")).toBe(true);
 });
 
+test("selected graph memory uses its own measured scope",async()=>{
+ const root=selectionGrants.workspace,reads:(string|undefined)[]=[],writes:(string|undefined)[]=[];
+ const {pool,asks,next}=harness({hostMegabytes:65536,footprint:()=>1000,learned:{
+  read:scope=>{reads.push(scope);return scope===root?6000:3000;},
+  write:(_megabytes,scope)=>{writes.push(scope);},
+ }});
+ for(const [index,entry] of selectionGrants.requests.entries()){
+  const run=pool.run({root,arguments:entry.arguments},{}),worker=await next(index+1);
+  await wait(60);
+  worker.emit("message",{type:"done",graph:{}});
+  await run;
+ }
+ await pool.close();
+ expect(asks.map(ask=>ask.megabytes)).toEqual(selectionGrants.requests.map(entry=>entry.expectedMegabytes));
+ expect(new Set(writes).size).toBe(3);
+ expect(writes.at(-1)).toBe(root);
+ expect(writes.every(scope=>reads.includes(scope))).toBe(true);
+});
+
+test("a larger selected graph rebooks capacity before its worker starts",async()=>{
+ let startReservation!:()=>void,finishReservation!:()=>void;
+ let firstScope:string|undefined;
+ const started=new Promise<void>(resolve=>{startReservation=resolve;}),waiting=new Promise<void>(resolve=>{finishReservation=resolve;});
+ const root=selectionGrants.workspace,{pool,asks,next,released,workers}=harness({
+  hostMegabytes:65536,footprint:()=>1000,
+  beforeReservation:async(_ask,index)=>{if(index===1){startReservation();await waiting;}},
+  learned:{read:scope=>{firstScope??=scope;return scope===firstScope?3000:5000;},write:()=>undefined},
+ });
+ const first=pool.run({root,arguments:selectionGrants.requests[0]!.arguments,grant:"cad-grant"},{});
+ await started;
+ const second=pool.run({root,arguments:selectionGrants.requests[1]!.arguments,grant:"assets-grant"},{});
+ finishReservation();
+ const worker=await next(1);
+ const releasedBeforeStart=[...released];
+ worker.emit("message",{type:"done",graph:{}});
+ const [firstResult,secondResult]=await Promise.all([first,second]);
+ await pool.close();
+ for(let tries=0;!released.includes(2)&&tries<300;tries++)await wait(10);
+ expect(asks.map(ask=>ask.megabytes)).toEqual(selectionGrants.coalescedMegabytes);
+ expect(asks.map(ask=>ask.parentGrant)).toEqual(["cad-grant",undefined]);
+ expect(releasedBeforeStart).toEqual([1]);
+ expect(workers).toHaveLength(1);
+ expect(firstResult).toEqual(secondResult);
+ expect(released).toEqual([1,2]);
+});
+
 test("when the gate refuses the full booking the load falls back to the smaller booking and the grant growth keeps working",async()=>{
  const{pool,asks,next,workers}=harness({hostMegabytes:65536,footprint:()=>1000,refuseFull:true,learned:{read:()=>3000,write:()=>undefined}}),run=pool.run({root:"/tmp/fallback"},{}),first=await next(1);
  expect(asks[0]!.minimumMegabytes!).toBeLessThan(asks[0]!.megabytes);
@@ -127,7 +187,7 @@ test("the grant of a read stands at its measured peak: the first growth asks the
 });
 
 test("a growth that the gate cannot answer never lets the worker run on above its grant: after the declared wait it is ended and admitted again with the booking its footprint needs (no deadlock between two planners, no memory the gate does not know)",async()=>{
- const{pool,workers,asks,next}=harness({hostMegabytes:65536,grant:2048,footprint:index=>index<2?3500:1000,growth:{...growth,waitMilliseconds:150,cooldownMilliseconds:60000},extra:(ask,index)=>index===2?new Promise((_resolve,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal?.reason),{once:true});}):Promise.resolve()}),run=pool.run({root:"/tmp/deadlock"},{}),first=await next(1);
+ const{pool,workers,asks,next}=harness({hostMegabytes:65536,grant:2048,footprint:index=>index<2?3500:1000,growth:{...growth,waitMilliseconds:150,cooldownMilliseconds:60000,patientDenials:0},extra:(ask,index)=>index===2?new Promise((_resolve,reject)=>{ask.signal?.addEventListener("abort",()=>reject(ask.signal?.reason),{once:true});}):Promise.resolve()}),run=pool.run({root:"/tmp/deadlock"},{}),first=await next(1);
  const second=await next(2);
  expect(first.calls[0]).toBe("suspend");expect(first.calls).toContain("terminate");
  expect(asks[2]!.megabytes,"the admission of the second worker books what the first one needed").toBeGreaterThanOrEqual(Math.ceil(3500*growth.headroomBasisPoints/10000));

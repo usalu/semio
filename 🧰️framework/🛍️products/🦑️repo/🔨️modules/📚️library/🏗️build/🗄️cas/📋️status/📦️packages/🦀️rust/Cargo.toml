@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cas-status"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Read-only host content-addressed store status"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cas-status"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cache-status = { path = "../../../../🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-preflight = { path = "../../../../🩺️preflight/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+semio-framework-schema-validator = { workspace = true }

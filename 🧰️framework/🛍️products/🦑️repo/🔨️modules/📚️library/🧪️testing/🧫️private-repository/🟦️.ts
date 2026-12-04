@@ -22,9 +22,9 @@ import {createIssuedResourceControlV1,type ScriptInvocation} from "../../../../.
 
 /** 🧫️ One private repository: its root, whether this process owns it (an adopted one is retired by its parent), invocations issued for it, partitions prepared ahead of a timed test, scratch directories inside it, the isolation check and its retirement. */
 export interface PrivateRepositoryWorkspaceV1{readonly root:string;readonly owned:boolean;invoke<T>(body:(invocation:ScriptInvocation)=>Promise<T>,options?:PrivateRepositoryInvocationOptionsV1):Promise<T>;within<T>(body:()=>Promise<T>):Promise<T>;prepare(...partitions:RepositoryCachePartitionIdV1[]):Promise<void>;scratch(prefix:string):Promise<string>;requireIsolated():Promise<string>;close():Promise<void>}
-/** 🪦️ Retires the private root through its declared unit-test invocation. */
+/** 🪦️ Retires the private root from the caller’s working directory through its declared unit-test invocation. */
 async function retirePrivateRootV1(root:string):Promise<void>{
- await privateRepositoryInvocationV1(root)(async original=>retirePrivateRepositoryRootV1(root,original,createIssuedResourceControlV1(original,"repository:private-retire",0)),{owner:"private-repository-retirement",maximumElapsedMilliseconds:120000});
+ await privateRepositoryInvocationV1(root,false)(async original=>retirePrivateRepositoryRootV1(root,original,createIssuedResourceControlV1(original,"repository:private-retire",0)),{owner:"private-repository-retirement",maximumElapsedMilliseconds:120000});
 }
 /** 🧹️ Sweeps the private repositories a killed test process left behind: images of dead owners (identity by pid and start time) are detached nested first and the dead directories removed. */
 function reapStalePrivateRootsV1(parent:string):void{

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "absent path",
+    "root": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo",
+    "directory": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin",
+    "before": null,
+    "after": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin"
+  },
+  {
+    "name": "same managed path under casing and alternate separators",
+    "root": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo",
+    "directory": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin",
+    "before": "D:\\tools;c:/users/dev/appdata/local/SEMIO/repo/Bin/;C:\\Windows\\system32;C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin",
+    "after": "C:\\Users\\Dev\\AppData\\Local\\Semio\\repo\\bin;D:\\tools;C:\\Windows\\system32"
+  },
+  {
+    "name": "preserve raw expansions spaces empty entries and non-owners",
+    "root": "C:\\Semio\\repo",
+    "directory": "C:\\Semio\\repo\\bin",
+    "before": ";%LOCALAPPDATA%\\Tools;;C:\\Semio\\repo\\bin-extra; C:\\kept ;",
+    "after": "C:\\Semio\\repo\\bin;;%LOCALAPPDATA%\\Tools;;C:\\Semio\\repo\\bin-extra; C:\\kept ;"
+  },
+  {
+    "name": "remove only a managed lowercase generation directly below its root",
+    "root": "C:\\Semio\\repo",
+    "directory": "C:\\Semio\\repo\\bin",
+    "before": "c:\\semio\\repo\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\;C:\\Semio\\repo-other\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;C:\\Semio\\repo\\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;C:\\Semio\\repo\\x\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "after": "C:\\Semio\\repo\\bin;C:\\Semio\\repo-other\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;C:\\Semio\\repo\\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA;C:\\Semio\\repo\\x\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+    "name": "normalize extended UNC spelling for managed matches only",
+    "root": "\\\\Server\\Users\\Dev\\Sémio\\repo",
+    "directory": "\\\\Server\\Users\\Dev\\Sémio\\repo\\bin",
+    "before": "\\\\?\\UNC\\server\\users\\dev\\SÉMIO\\repo\\BIN\\;\\\\other\\apps\\bin;\\\\Server\\Users\\Dev\\Sémio\\repo\\bin\\extra",
+    "after": "\\\\Server\\Users\\Dev\\Sémio\\repo\\bin;\\\\other\\apps\\bin;\\\\Server\\Users\\Dev\\Sémio\\repo\\bin\\extra"
+  }
+]

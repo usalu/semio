@@ -173,6 +173,14 @@ export function readyStalledV1(sinceProgressMs:number,policy:typeof P=P,exempt:b
  * @see ./🧪️tests/🧊️warden-hold */
 export function readyWardenHoldsV1(mirror:Readonly<{absent?:true;suspended?:readonly Readonly<{pid:number}>[]}>,tree:ReadonlySet<number>):boolean{return mirror.absent!==true&&(mirror.suspended??[]).some(row=>tree.has(row.pid));}
 
+/** 🚧️ Recognises the graph service's machine-wide warden hold in either supported language. */
+export function readyWardenWaitLineV1(line:string,policy:typeof P=P):boolean{return policy.wardenWaitPatterns.some(pattern=>new RegExp(pattern,"u").test(line));}
+
+/** ⏳️ Exempts only the owned reading stage while its hold and heartbeat remain current and bounded. */
+export function readyWardenWaitLiveV1(input:Readonly<{phase:ReadyPhaseV1;owned:boolean;hold:boolean;sinceMs:number|null;logWrittenMs:number|null;nowMs:number;policy?:typeof P}>):boolean{
+ return input.phase==="reading"&&input.owned&&input.hold&&input.sinceMs!==null&&input.logWrittenMs!==null&&input.sinceMs<=input.nowMs&&input.logWrittenMs<=input.nowMs&&readyCapacityWaitLiveV1(input);
+}
+
 /** 🧯️ The newest cancel record the host warden wrote for the stage process itself (`pid`, the wrapper that owns the stage tree), `undefined` when it cancelled none: only then is a SIGTERM of the stage the warden's and not a crash or a person's. A pure function.
  * @see ./🧪️tests/🧯️warden-cancel */
 export function readyWardenCancelOfStageV1<Row extends Readonly<{pid:number;atMs:number}>>(cancels:readonly Row[],pid:number):Row|undefined{
@@ -374,9 +382,9 @@ export function readyHolderRestartV1(waitingMs:number,codeChanged:boolean,policy
  * @see ./🧪️tests/🕰️stale-stage */
 export function readyStaleRestartV1(ageMs:number,codeChanged:boolean,policy:typeof P=P):boolean{return codeChanged&&ageMs>=policy.staleStageMilliseconds;}
 
-/** ⏳️ Whether a log line only says that the stage WAITS for the capacity gate or a named holder (`waitPatterns`): such a line changes its numbers with every look (`short by 790 MB`, `load 6.99`) and is therefore never progress. A pure function.
+/** ⏳️ Whether a log line only says that the stage WAITS for the capacity gate, a Cargo product lane, or a named holder (`waitPatterns`): such a line changes its numbers with every look (`short by 790 MB`, `load 6.99`) and is therefore never progress. A pure function.
  * @see ./🧪️tests/🕰️stale-waiting */
-export function readyWaitLineV1(line:string,policy:typeof P=P):boolean{return policy.waitPatterns.some(pattern=>new RegExp(pattern,"u").test(line))||readyCapacityWaitLineV1(line,policy);}
+export function readyWaitLineV1(line:string,policy:typeof P=P):boolean{return policy.waitPatterns.some(pattern=>new RegExp(pattern,"u").test(line))||readyCapacityWaitLineV1(line,policy)||productLaneWaitMilliseconds(line,policy)!==null;}
 
 /** 🚦️ Whether a log line says that the read or the command WAITS for the capacity gate of the host (`capacityWaitPatterns`: the `[capacity] waiting` line of a command and the slice reservation, memory headroom and previous generation lines of the graph service, in both languages). A pure function.
  * @see ./🧪️tests/🚦️capacity-wait */
@@ -393,9 +401,36 @@ export function readyCapacityWaitLiveV1(input:Readonly<{sinceMs:number|null;logW
  return input.sinceMs!==null&&input.logWrittenMs!==null&&input.nowMs-input.logWrittenMs<policy.capacityWaitFreshMilliseconds&&input.nowMs-input.sinceMs<policy.capacityWaitMaximumMilliseconds;
 }
 
-/** ⏱️ How long the wait line says the stage has been waiting (`[capacity] waiting 15549s for command: ...`), in milliseconds; `null` for any other line. A supervisor that adopts a stage hours into its wait learns the age of the wait from the line itself instead of starting its own clock, so a worker whose supervisor is restarted by every landing still reaches the stale-waiting verdict. A pure function.
+/** 🚉 A Cargo product-lane waiter periodically declares that it holds no leases. Its latest notice must advance even when surrounding command heartbeats keep the log fresh. */
+export function readyProductLaneWaitTrackerV1(policy:typeof P=P):Readonly<{observe(lines:readonly string[],nowMs:number):void;live(nowMs:number):boolean}>{
+ let notice:Readonly<{text:string;at:number;elapsed:number}>|undefined;
+ return {
+  observe(lines,nowMs){
+   for(let index=lines.length-1;index>=0;index--){
+    const text=lines[index]!,elapsed=productLaneWaitMilliseconds(text,policy);
+    if(elapsed===null)continue;
+    if(notice?.text!==text)notice={text,at:nowMs,elapsed};
+    break;
+   }
+  },
+  live(nowMs){
+   return notice!==undefined&&readyCapacityWaitLiveV1({sinceMs:notice.at-notice.elapsed,logWrittenMs:notice.at,nowMs,policy});
+  }
+ };
+}
+
+function productLaneWaitMilliseconds(line:string,policy:typeof P):number|null{
+ if(!line.startsWith("[repo cargo] "))return null;
+ for(const pattern of policy.productLaneWaitPatterns){
+  const seconds=new RegExp(pattern,"u").exec(line)?.groups?.seconds;
+  if(seconds!==undefined)return Number(seconds)*1000;
+ }
+ return null;
+}
+
+/** ⏱️ How long the wait line says the stage has been waiting (`[capacity] waiting 15549s for command: ...`), in milliseconds; `null` for any other line. A supervisor that adopts a stage hours into its wait learns the age of the capacity or product-lane wait from the line itself instead of starting its own clock, so a worker whose supervisor is restarted by every landing still reaches the stale-waiting verdict. A pure function.
  * @see ./🧪️tests/🕰️stale-waiting */
-export function readyWaitedMillisecondsV1(line:string):number|null{const found=/^\[(?:capacity\] waiting|Kapazität\] wartet) (\d{1,9}) ?s\b/u.exec(line);return found===null?null:Number(found[1])*1000;}
+export function readyWaitedMillisecondsV1(line:string):number|null{const found=/^\[(?:capacity\] waiting|Kapazität\] wartet) (\d{1,9}) ?s\b/u.exec(line);return found===null?productLaneWaitMilliseconds(line,P):Number(found[1])*1000;}
 
 /** 🕰️ Whether a stage that runs older code than the code now running is stopped to start again on the current one: its last line is a wait (`waiting`) and nothing but waits was new for `staleWaitingMilliseconds` (`quietMs`: no new line besides waits, no processor time, no new process, no counter), 15 minutes, three times the quiet window of a stale read. Code that is not older never stops by it, and a stage that makes progress has a young `quietMs`, so it is never stopped. A pure function.
  * @see ./🧪️tests/🕰️stale-waiting */

@@ -30,6 +30,7 @@ export abstract class OriginalBootstrapOwner {
  abstract admit():Promise<OriginalOperationAdmission>;
  abstract succeed(original:OriginalOperationAdmission):Promise<OriginalOperationAdmission>;
  abstract receive(original:OriginalOperationAdmission,receipt:OriginalOperationReceipt):Promise<void>;
+ async receiveBatch(original:OriginalOperationAdmission,receipts:readonly OriginalOperationReceipt[]):Promise<void>{let acceptedPrefix=0;try{for(const receipt of receipts){await this.receive(original,receipt);acceptedPrefix++}}catch(refusal){throw Object.assign(Error("original-bootstrap.batch-refused"),{acceptedPrefix,refusal})}}
  abstract hold(original:OriginalOperationAdmission,refusal:unknown):Promise<void>;
  abstract returnClosed(original:OriginalOperationAdmission,sourceClosed:boolean):Promise<void>;
 }

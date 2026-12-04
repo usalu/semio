@@ -5,7 +5,8 @@
     "variants",
     "causes",
     "progress",
-    "wrappingAllocations"
+    "wrappingAllocations",
+    "retirementLayout"
   ],
   "properties": {
     "variants": {
@@ -34,6 +35,27 @@
     },
     "wrappingAllocations": {
       "const": 0
+    },
+    "retirementLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "examplePayloadBytes",
+        "maximumPayloadBytes"
+      ],
+      "properties": {
+        "examplePayloadBytes": {
+          "const": [
+            72,
+            80,
+            88,
+            96
+          ]
+        },
+        "maximumPayloadBytes": {
+          "const": 96
+        }
+      }
     }
   }
 }

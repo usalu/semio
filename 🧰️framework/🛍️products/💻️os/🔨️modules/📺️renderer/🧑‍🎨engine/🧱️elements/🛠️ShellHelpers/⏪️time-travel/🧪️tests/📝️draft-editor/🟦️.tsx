@@ -196,7 +196,7 @@ describe("♿️ the draft editor is named, operable by keyboard alone and says 
     const rowOf = (text: string) => [...view.container.querySelectorAll<HTMLElement>("*")].find((element) => element.childElementCount === 0 && element.textContent === text) ?? null;
     const toneOf = (text: string) => Object.values(TREE_ROW_TONE_CLASSES).find((name) => rowOf(text)?.closest(`.${name}`)) ?? null;
     expect(["Warning: Partially applied", "Error: Target missing", "Edited", "Draft: Drag selection · Error: Target missing", "Editing a mutation: Drag selection · Error"].map(toneOf)).toEqual(["text-warning-ink", "text-destructive", null, "text-destructive", "text-destructive"]);
-    for (const text of ["Warning: Partially applied", "Error: Target missing"]) expect(rowOf(text)?.closest("[id]")?.querySelector("svg"), text).not.toBeNull();
+    for (const [text, icon] of [["Warning: Partially applied", "triangle-alert"], ["Error: Target missing", "alert-circle"]]) expect(rowOf(text)?.closest('[data-slot="tree-item-row"]')?.querySelector(`[data-slot="tree-icon"] [data-icon="${icon}"] svg`), text).not.toBeNull();
   });
 
   it("fits a phone: the band wraps within 90 % of the viewport, paints its own opaque surface, and every control is at least a 24 × 24 touch target from the size tokens", () => {

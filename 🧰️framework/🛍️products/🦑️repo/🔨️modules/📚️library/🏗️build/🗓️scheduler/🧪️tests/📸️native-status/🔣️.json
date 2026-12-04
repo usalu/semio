@@ -1,0 +1,28 @@
+{
+  "now": 200000,
+  "budget": 4096,
+  "events": [
+    { "type": "submitted", "at": 500, "jobId": "active", "request": { "id": "run", "agent": "alice", "workspace": "repo", "key": "build", "class": "compile", "priority": "background", "depth": 0, "weight": 2, "estimate": { "class": "compile", "floorMegabytes": 0, "limitMegabytes": 1024 } } },
+    { "type": "attached", "at": 750, "jobId": "active", "subscriber": { "ticket": "joined", "agent": "bob", "workspace": "repo", "priority": "agent", "depth": 3 } },
+    { "type": "started", "at": 1200, "jobId": "active", "runner": "run", "reserveMegabytes": 1024 },
+    { "type": "heartbeat", "at": 1300, "ticket": "joined" },
+    { "type": "progressed", "at": 1800, "ticket": "run", "progress": { "phase": "compile", "done": 2, "total": 4 } },
+    { "type": "cancelled", "at": 1900, "ticket": "run" },
+    { "type": "submitted", "at": 2000, "jobId": "second", "request": { "id": "second", "agent": "bob", "workspace": "repo", "key": "test", "class": "test", "priority": "interactive", "depth": 2, "estimate": { "class": "test", "floorMegabytes": 0, "limitMegabytes": 2048 } } },
+    { "type": "submitted", "at": 2500, "jobId": "first", "request": { "id": "first", "agent": "alice", "workspace": "repo", "key": "prepare", "class": "plan", "priority": "background", "depth": 0, "estimate": { "class": "plan", "floorMegabytes": 0, "limitMegabytes": 512 } } },
+    { "type": "prioritized", "at": 3000, "jobId": "first", "priority": "top" },
+    { "type": "submitted", "at": 3200, "jobId": "old", "request": { "id": "old", "agent": "alice", "workspace": "repo", "key": "old", "class": "plan", "priority": "agent", "depth": 0, "estimate": { "class": "plan", "floorMegabytes": 0, "limitMegabytes": 10 } } },
+    { "type": "started", "at": 3300, "jobId": "old", "runner": "old", "reserveMegabytes": 10 },
+    { "type": "completed", "at": 3400, "jobId": "old", "exit": "ok", "observedPeakMegabytes": 6, "reason": "omitted on success" },
+    { "type": "pruned", "at": 4000 }
+  ],
+  "expected": {
+    "queued": ["first", "second"],
+    "agents": ["alice", "bob"],
+    "waitedMs": 700,
+    "runMs": 198800,
+    "reservedMegabytes": 1024,
+    "recorded": ["old"],
+    "en": "Scheduler: 1 running, 2 queued, 1024 of 4096 MB reserved"
+  }
+}

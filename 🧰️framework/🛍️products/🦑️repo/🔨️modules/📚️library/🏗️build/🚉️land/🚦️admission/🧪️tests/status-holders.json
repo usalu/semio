@@ -1,0 +1,12 @@
+{
+  "now": 5000,
+  "rows": [
+    {"holder":{"pid":7,"command":"graph read","startedMs":1000},"progress":{"done":10,"total":40}},
+    {},
+    {"holder":{"pid":9,"command":"build","startedMs":3000}}
+  ],
+  "reads": [
+    {"id":"pid 7","command":"graph read","etaMs":17000},
+    {"id":"pid 9","command":"build","etaMs":null}
+  ]
+}

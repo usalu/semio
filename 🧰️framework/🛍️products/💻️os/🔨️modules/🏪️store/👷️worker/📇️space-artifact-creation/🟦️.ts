@@ -8,6 +8,7 @@ import { post } from "../🧾️document-state/🟦️.ts";
 import { directoryWorkerEpoch, hubSessionFetch } from "../🔐️hub-session/🟦️.ts";
 import { type ExecutionTargetReadControl, readBoundedExecutionTargetBody } from "../📥️execution-target-read/🟦️.ts";
 import { SOCKET_GRANT_REQUEST_TIMEOUT_MS } from "../⚙️constants/🟦️.ts";
+import { sleepUnlessAborted } from "@semio-tech/framework/async";
 
 /** 📇️ Directory hub lane (contract §C6) — the shell's only path to the directory control plane;
  * plugin surfaces never talk to the network, and the shell never opens a directory socket on the UI
@@ -121,16 +122,11 @@ async function readSpaceArtifactCreationStatus(operation: SpaceArtifactCreationO
   }
 }
 
-function waitForSpaceArtifactCreationPoll(operation: SpaceArtifactCreationOperationV1): Promise<void> {
+async function waitForSpaceArtifactCreationPoll(operation: SpaceArtifactCreationOperationV1): Promise<void> {
   const delayMs = spaceArtifactCreationPollDelayV1(operation.polls);
   operation.polls += 1;
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, delayMs);
-    operation.abort.signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      reject(new Error("space artifact creation: cancelled"));
-    }, { once: true });
-  });
+  await sleepUnlessAborted(delayMs, operation.abort.signal);
+  if (operation.abort.signal.aborted) throw new Error("space artifact creation: cancelled");
 }
 
 function settleSpaceArtifactCreation(operation: SpaceArtifactCreationOperationV1, status?: Extract<BackboneWorkerResponse, { readonly kind: "space-artifact-creation-status" }>): void {

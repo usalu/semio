@@ -31,7 +31,7 @@ Owners: V = views/history worker (`sweep-views-history.ts`), A = content and pag
 | F-4 | Incremental Save of an opened PDF (original bytes kept) | Save File | J | ✅ | r10-baseline open-* |
 | F-5 | Reopen saved files | Open File… | J | ✅ | r10-baseline |
 | F-6 | Export Document / Import Document (archive) | Transfer | J, B | ✅ / ⏳ failure path | r10-baseline transfer-* |
-| F-7 | Export PDF File (`exportMediaFile`) | ? | B | ⏳ | |
+| F-7 | Export PDF File (`exportMediaFile`) | Command palette › Export PDF File | B | ⏳ | Bilingual PDF download and independent reader check |
 | F-8 | Open corrupt / non-PDF / encrypted / large PDF | Open File… | B | ⏳ | |
 | F-9 | Repo fixtures indirect-length, repair-stream | Open → Save | B | ⏳ | |
 

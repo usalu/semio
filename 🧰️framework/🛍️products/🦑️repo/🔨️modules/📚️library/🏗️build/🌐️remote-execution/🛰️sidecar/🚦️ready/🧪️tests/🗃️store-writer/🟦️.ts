@@ -1,4 +1,5 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {rename} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -6,6 +7,8 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createReadyMemoryMirrorV1,createReadyStatusV1,createReadyStoreWriterV1,readyWriteStoreFileV1} from "../../🟦️.ts";
 import {withProvisionedPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
+import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import latePublications from "./🔣️.json";
 
 /** 🗃️ Contract: the store writers of the readiness service never block the event loop; per file only the newest pending text is written, in order, through a temporary file renamed over the target; a write that fails leaves the same outcome as the synchronous writer (nothing thrown, no temporary file left). The final contents agree with an independent model in Python. */
 const scratch=():string=>mkdtempSync(join(tmpdir(),"ready-store-writer-"));
@@ -59,6 +62,7 @@ test("a write that takes 400 ms on the store does not delay the timers of the ev
 test("the status and the memory mirror written through the writer equal the synchronous ones, and an update burst is one write after the first",async()=>{
  const sync=scratch(),async_=scratch(),clock={now:1_000_000};
  try{
+  expect(await storeGateV1.settle(sync)).toBe("ok");
   const writer=createReadyStoreWriterV1(),make=(store:string,asynchronous:boolean)=>createReadyStatusV1({store,origin:"g1-m94",platform:"linux",now:()=>clock.now,...asynchronous?{writer}:{}});
   const first=make(sync,false),second=make(async_,true);
   for(const status of [first,second]){status.update({state:"running",ready:false,stage:"workspace"});status.update({tail:["a"]});status.update({tail:["b"]});}
@@ -102,4 +106,37 @@ test("a write that never settles is abandoned after its deadline, so the newest 
   expect(readFileSync(file,"utf8")).toBe("newest");
   expect(writer.pending()).toBe(0);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a late store rename or refusal cannot replace a newer readiness record",async()=>{
+ const root=scratch(),db=new Database(":memory:");
+ try{
+  db.run("CREATE TABLE published (sequence INTEGER, text TEXT)");
+  for(const row of latePublications){
+   db.run("DELETE FROM published");
+   db.query("INSERT INTO published VALUES (1,?),(2,?)").run(row.earlier,row.later);
+   const expected=db.query("SELECT text FROM published ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+   const file=join(root,row.publication+".json"),hold=gate(),began=gate(),ended=gate();
+   let calls=0;
+   const writer=createReadyStoreWriterV1({deadlineMilliseconds:60,rename:async(from,to)=>{
+    if(++calls!==1){await rename(from,to);return;}
+    began.open();
+    await hold.opened;
+    try{
+     if(row.publication==="refused-rename")throw Object.assign(Error("rename refused"),{code:"EPERM"});
+     await rename(from,to);
+    }finally{ended.open();}
+   }});
+   writer.write(file,row.earlier);
+   await began.opened;
+   writer.write(file,row.later);
+   await writer.flush();
+   expect(readFileSync(file,"utf8")).toBe(expected);
+   hold.open();
+   await ended.opened;
+   await Bun.sleep(40);
+   expect(readFileSync(file,"utf8"),row.publication).toBe(expected);
+  }
+  expect(readdirSync(root).sort()).toEqual(latePublications.map(row=>row.publication+".json").sort());
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });

@@ -1,8 +1,14 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
+import {readdir} from "node:fs/promises";
+import {readBoundedRecordV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
+import {CURRENT_PHYSICAL_CONCURRENCY_V1,mapBoundedV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {execFile} from "node:child_process";
 import {homedir,hostname} from "node:os";
 import {join,resolve} from "node:path";
+import type {FleetCacheFaultV1} from "../../🌐️remote-execution/🚢️status/🟦️.ts";
+import type {GapWindowV1,ReplicaGapReaderV1} from "../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
+import type {ReplicaViewDifferenceV1,ReplicaViewReaderV1} from "../../../../🤝️shared-worktree/🩺️attest/🌳️views/🟦️.ts";
 import type {LeaseHolderV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/🟦️.ts";
 import sessionSchema from "../../🔧️tools/🏗️bazel/🧵️sessions/🧬️schema/🔣️.json" with {type:"json"};
 import unitCacheSchema from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json" with {type:"json"};
@@ -10,9 +16,14 @@ import generationSchema from "../../🕸️graph/🕰️generations/🧬️schem
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetTextV1} from "../🟦️.ts";
+import {profilePhaseV1,repoProfileV1} from "../../⏱️profile/🟨️.mjs";
+import {readNativeFleetV1} from "./🦀️native/🟦️.ts";
+import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {shareFleetAttestationsV1,type FleetAttestationFrameV1} from "./🩺️attestations/🟦️.ts";
+import type {BacklogReadV1,TicketActivityObservationV1} from "../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {fleetWorkerDiskV1,type FleetWorkerDiskV1} from "../💽️worker-disk/🟦️.ts";
-import {fleetCollectLastV1,fleetCollectFilesV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
+import {FLEET_COLLECT_POLICY_V1,fleetCollectLastV1,type FleetCollectLastV1} from "../../🧺️fleet-collect/🟦️.ts";
 import type {HostWardenMirrorV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,FleetOffloadFactV1,FleetFactsV1,FleetGrantFactV1,FleetHolderFactV1,FleetLanguageV1,FleetSealedEntryFactV1,FleetWorkerHostNameV1,FleetWorkerMappingV1,FleetWorkerMemoryV1,FleetWorkerTreeV1,FleetSourceV1,FleetStandingFactV1,FleetWaiterFactV1} from "../🟦️.ts";
 
@@ -21,13 +32,14 @@ import type {FleetBazelSlotFactV1,FleetCapacityWaiterFactV1,FleetCasFactV1,Fleet
 const policy=schema.definitions.Policy.const;
 export const REPOSITORY_LEASE_DIRECTORY_FLEET_V1=".cache/b/l/m/data";
 /** 🔌️ What a reader may use from its surroundings; tests replace it. */
-export type FleetReaderContextV1=Readonly<{root:string;environment:NodeJS.ProcessEnv;language:FleetLanguageV1;now:()=>number;signal?:AbortSignal;publish?:(facts:Partial<FleetFactsV1>)=>void}>;
+export type FleetReaderContextV1=Readonly<{root:string;environment:NodeJS.ProcessEnv;language:FleetLanguageV1;now:()=>number;origin?:string;workerOrigin?:string;signal?:AbortSignal;storeObservation?:()=>Promise<string|undefined>;sharedAttestations?:ReturnType<typeof shareFleetAttestationsV1>;publish?:(facts:Partial<FleetFactsV1>)=>void}>;
 export type FleetReaderV1=(context:FleetReaderContextV1)=>Promise<Partial<FleetFactsV1>>;
 export type FleetReadersV1=Readonly<Partial<Record<FleetSourceV1["id"],FleetReaderV1>>>;
 
 /** 🚪️ The fleet store of a reader, asked at the gate first: `undefined` without a store, the root while it answers, and a refusal that names why in the chosen language (the source then shows as failed with that reason) when it holds its opens, does not answer or is gone, so no reader blocks on it.
  * @see ../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts */
 export async function fleetStoreOfReaderV1(context:FleetReaderContextV1):Promise<string|undefined>{
+ if(context.storeObservation!==undefined)return context.storeObservation();
  const {fleetStoreRootV1}=await import("../../🌐️remote-cache/🛰️fleet/🟦️.ts"),store=context.environment.SEMIO_FLEET_STORE_ROOT??fleetStoreRootV1(context.root);
  if(store===undefined||store==="")return undefined;
  await storeGateV1.settle(store);
@@ -112,17 +124,42 @@ const promotionOf=(path:string):FleetSealedEntryFactV1["last"]=>{
 };
 /** 🏛️ Sealed implementation: the mode, and for every entry of the store its pointer, whether the live tree still equals the tree it was captured from (stat only, nothing is hashed unless a stamp moved), a blocked promotion and the last promotion. */
 export const readFleetSealedV1:FleetReaderV1=async context=>{
- const {implementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,sealedEntryOfV1,sealedPointerOfV1,sealedStoreDirectoryV1,sealedTreeDriftV1}=await import("../../🏛️sealed/🟦️.ts");
- const store=sealedStoreDirectoryV1(context.root),entries:FleetSealedEntryFactV1[]=[];
+ const {implementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,sealedEntryOfV1,sealedManagerStampedFilesV1,sealedPointerOfV1,sealedStoreDirectoryV1,sealedTreeDriftV1}=await import("../../🏛️sealed/🟦️.ts");
+ const store=sealedStoreDirectoryV1(context.root),mode=implementationModeV1(context.environment),entries:FleetSealedEntryFactV1[]=[],trees:{entry:number;tree:NonNullable<NonNullable<ReturnType<typeof readSealedReceiptV1>>["tree"]>}[]=[];
  let names:string[]=[];try{names=readdirSync(store,{withFileTypes:true}).filter(row=>row.isDirectory()).map(row=>row.name).sort();}catch{}
  for(const name of names){
+  if(context.signal?.aborted)break;
   let pointer;try{pointer=sealedPointerOfV1(JSON.parse(readFileSync(join(store,name,"current.json"),"utf8")));}catch{pointer=undefined;}
   if(!pointer)continue;
   const entry=sealedEntryOfV1(context.root,pointer.entry),current=readSealedPointerV1(entry);if(!current)continue;
-  const receipt=readSealedReceiptV1(entry,current.digest),drift=receipt?.tree?sealedTreeDriftV1(context.root,receipt.tree):undefined,blocked=readSealedBlockedV1(entry),last=promotionOf(join(entry.directory,"promotions.jsonl")),parts=current.entry.split("/");
-  entries.push({entry:parts.slice(-3,-1).join("/")||current.entry,digest:current.digest,files:current.files,bytes:current.bytes,promotedAtMs:current.promotedAtMs,fresh:drift===undefined?null:drift.fresh,changed:drift?.changed.length??0,...blocked===undefined?{}:{blocked:{atMs:blocked.atMs,rows:blocked.rows.length,...blocked.rows[0]===undefined?{}:{first:`${blocked.rows[0].path.split("/").slice(-2).join("/")}:${blocked.rows[0].line}:${blocked.rows[0].column} ${blocked.rows[0].message}`.slice(0,160)}}},...last===undefined?{}:{last}});
+  const receipt=readSealedReceiptV1(entry,current.digest),blocked=readSealedBlockedV1(entry),last=promotionOf(join(entry.directory,"promotions.jsonl")),parts=current.entry.split("/");
+  if(receipt?.tree)trees.push({entry:entries.length,tree:receipt.tree});
+  entries.push({entry:parts.slice(-3,-1).join("/")||current.entry,digest:current.digest,files:current.files,bytes:current.bytes,promotedAtMs:current.promotedAtMs,fresh:null,changed:0,...blocked===undefined?{}:{blocked:{atMs:blocked.atMs,rows:blocked.rows.length,...blocked.rows[0]===undefined?{}:{first:`${blocked.rows[0].path.split("/").slice(-2).join("/")}:${blocked.rows[0].line}:${blocked.rows[0].column} ${blocked.rows[0].message}`.slice(0,160)}}},...last===undefined?{}:{last}});
  }
- return {sealed:{mode:implementationModeV1(context.environment),entries}};
+ const snapshot=()=>({sealed:{mode,entries:[...entries]}});
+ if(trees.length===0||context.signal?.aborted)return snapshot();
+ const update=(index:number,changed:number)=>{
+  const at=trees[index]?.entry;
+  if(at===undefined)return;
+  entries[at]={...entries[at]!,fresh:changed===0,changed};
+ };
+ const executable=context.environment.SEMIO_FLEET_NATIVE_READER;
+ if(executable===undefined){
+  for(const [index,row] of trees.entries())update(index,sealedTreeDriftV1(context.root,row.tree,undefined,context.environment).changed.length);
+  return snapshot();
+ }
+ context.publish?.(snapshot());
+ type Reading=Readonly<{type:"drift";index:number;changed:readonly string[]}>;
+ const input=JSON.stringify({trees:trees.map(row=>row.tree),stampedFiles:sealedManagerStampedFilesV1(undefined,context.environment)});
+ const completed=new Set<number>();
+ const done=await readNativeFleetV1<Reading>({executable,section:"sealed",store:context.root,nowMs:context.now(),signal:context.signal,input},row=>{
+  if(row.type!=="drift"||!Number.isSafeInteger(row.index)||trees[row.index]===undefined||!Array.isArray(row.changed))return;
+  completed.add(row.index);
+  update(row.index,row.changed.length);
+  context.publish?.(snapshot());
+ });
+ if(!done||completed.size!==trees.length)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+ return snapshot();
 };
 
 const popcount=(base64:string):number=>{let count=0;for(const byte of Buffer.from(base64,"base64")){let value=byte;while(value){count+=value&1;value>>=1;}}return count;};
@@ -149,97 +186,164 @@ export async function readFleetSchedulerV1(context:FleetReaderContextV1):Promise
 /** 🌍️ Fleet: the machines of the fleet with their load, pressure, queue, worker and offload counters from the scheduler of remote execution, and the counters and claims of the cache server; nothing while no scheduler is published. */
 export async function readFleetLoadV1(context:FleetReaderContextV1):Promise<Partial<FleetFactsV1>>{
  const {readRemoteExecutionFleetFactsV1}=await import("../../🌐️remote-execution/🚢️status/🟦️.ts");
- const fleet=await readRemoteExecutionFleetFactsV1({root:context.root,environment:context.environment});
- return fleet===undefined?{}:{fleet};
+ const observed:{fault?:FleetCacheFaultV1}={};
+ const fleet=await readRemoteExecutionFleetFactsV1({root:context.root,environment:context.environment,signal:context.signal,cacheFault:fault=>{observed.fault=fault;}});
+ if(fleet===undefined)return {};
+ if(observed.fault!==undefined){
+  context.publish?.({fleet});
+  const fault=observed.fault;
+  throw Error(fleetTextV1(context.language,`error.cache-${fault.kind}`,fault.kind==="http"?{status:fault.status}:{}));
+ }
+ return {fleet};
 }
 
 /** 🏷️ The host name state of every given origin from the address sets the machines published in the fleet store: `duplicate` when another origin published the same label (or the label with macOS's conflict suffix), `named-as` when the label is the semantic name of another origin, `unknown` without a set or a usable label. Read-only; only the `hostLabel` of each published set is read, so a set from an agent that is not updated yet still counts; the same gate the agents run before they advertise.
  * @see ../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts */
-export async function readFleetHostNamesV1(store:string,origins:readonly string[]):Promise<ReadonlyMap<string,FleetWorkerHostNameV1>>{
- const {fleetAdvertiseGateV1}=await import("../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts"),base=join(store,"v1","origins"),names=(()=>{try{return readdirSync(base).filter(name=>/^[a-z][a-z0-9-]{0,63}$/u.test(name)).slice(0,512);}catch{return [];}})(),labels=names.map(origin=>{try{const label=(JSON.parse(readFileSync(join(base,origin,"addresses.json"),"utf8")) as {hostLabel?:unknown}).hostLabel;return {origin,hostLabel:typeof label==="string"&&/^[a-z0-9][a-z0-9-]{0,62}$/u.test(label)?label:null};}catch{return {origin,hostLabel:null};}});
+export async function readFleetHostNamesV1(store:string,origins:readonly string[],signal?:AbortSignal):Promise<ReadonlyMap<string,FleetWorkerHostNameV1>>{
+ const {fleetAdvertiseGateV1}=await import("../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts"),base=join(store,"v1","origins");
+ const names=(await readdir(base).catch(()=>[] as string[])).filter(name=>/^[a-z][a-z0-9-]{0,63}$/u.test(name)).slice(0,512);
+ const labels=await mapBoundedV1(names,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  const label=(await readRecordJsonV1(join(base,origin,"addresses.json"),policy.readers.maximumMemoryRecordBytes,signal) as {hostLabel?:unknown}|undefined)?.hostLabel;
+  return {origin,hostLabel:typeof label==="string"&&/^[a-z0-9][a-z0-9-]{0,62}$/u.test(label)?label:null};
+ });
+ const byOrigin=new Map(labels.map(row=>[row.origin,row.hostLabel]));
  return new Map(origins.map(origin=>{
-  const label=labels.find(row=>row.origin===origin)?.hostLabel??null;
+  const label=byOrigin.get(origin)??null;
   if(label===null)return [origin,{state:"unknown",label:null,others:[]}];
   const gate=fleetAdvertiseGateV1({origin,hostLabel:label,others:labels});
   return [origin,gate.namedAs!==null?{state:"named-as",label,others:[gate.namedAs]}:gate.duplicates.length>0?{state:"duplicate",label,others:gate.duplicates}:{state:"ok",label,others:[]}];
  }) as [string,FleetWorkerHostNameV1][]);
 }
 
-/** 🧺️ The last collection of every given origin as its `collect-last.json` in the fleet store states it (see `fleetCollectLastV1`); an origin that never answered a request is absent from the answer. Read-only.
- * @see ../../🧺️fleet-collect/🟦️.ts */
-export function readFleetWorkerCollectsV1(store:string,origins:readonly string[],nowMs:number):ReadonlyMap<string,FleetCollectLastV1>{
- const rows=new Map<string,FleetCollectLastV1>(),io=fleetCollectFilesV1(store);
- for(const origin of origins){const last=fleetCollectLastV1(io.read(origin,"collect-last.json"),nowMs);if(last!==null)rows.set(origin,last);}
- return rows;
+async function readRecordJsonV1(file:string,maximum:number,signal?:AbortSignal):Promise<unknown>{
+ const record=await readBoundedRecordV1(file,maximum,{signal});
+ try{return record===undefined?undefined:JSON.parse(record.text);}catch{return undefined;}
 }
 
-/** 💽️ The disk of every given origin as its `partitions.json` in the fleet store states it (see `fleetWorkerDiskV1`); an origin without a readable, small enough record is absent from the answer. Read-only.
- * @see ../💽️worker-disk/🟦️.ts */
-export function readFleetWorkerDisksV1(store:string,origins:readonly string[],nowMs:number):ReadonlyMap<string,FleetWorkerDiskV1>{
- const rows=new Map<string,FleetWorkerDiskV1>();
- for(const origin of origins)try{
-  const file=join(store,"v1","origins",origin,"partitions.json");
-  if(statSync(file).size>policy.readers.maximumMemoryRecordBytes)continue;
-  const disk=fleetWorkerDiskV1(JSON.parse(readFileSync(file,"utf8")),nowMs);
-  if(disk!==null)rows.set(origin,disk);
- }catch{}
- return rows;
+/** 🧺️ The last collection of every given origin as its `collect-last.json` in the fleet store states it. */
+export async function readFleetWorkerCollectsV1(store:string,origins:readonly string[],nowMs:number,signal?:AbortSignal):Promise<ReadonlyMap<string,FleetCollectLastV1>>{
+ if(!storeGateV1.open(store))return new Map();
+ const rows=await mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  const record=await readBoundedRecordV1(join(store,"v1","origins",origin,FLEET_COLLECT_POLICY_V1.lastName),FLEET_COLLECT_POLICY_V1.maximumRecordBytes,{signal});
+  return [origin,fleetCollectLastV1(record?.text,nowMs)] as const;
+ });
+ return new Map(rows.filter((row):row is readonly [string,FleetCollectLastV1]=>row[1]!==null));
+}
+
+/** 💽️ The disk of every given origin as its `partitions.json` in the fleet store states it. */
+export async function readFleetWorkerDisksV1(store:string,origins:readonly string[],nowMs:number,signal?:AbortSignal):Promise<ReadonlyMap<string,FleetWorkerDiskV1>>{
+ const rows=await mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  const value=await readRecordJsonV1(join(store,"v1","origins",origin,"partitions.json"),policy.readers.maximumMemoryRecordBytes,signal);
+  return [origin,fleetWorkerDiskV1(value,nowMs)] as const;
+ });
+ return new Map(rows.filter((row):row is readonly [string,FleetWorkerDiskV1]=>row[1]!==null));
 }
 
 /** 🪬️ The workers whose replica cannot read its worktree, by origin, from the `access.json` records of the fleet store: `waiting-for-consent` (the operating system consent prompt has no answer) or `denied`; empty without records.
  * @see ../../../../🤝️shared-worktree/🔐️access/🟦️.ts */
-export async function readWorkerAccessV1(store:string):Promise<ReadonlyMap<string,"waiting-for-consent"|"denied">>{
- const {listAccessV1}=await import("../../../../🤝️shared-worktree/🔐️access/🟦️.ts");
- return new Map((await listAccessV1(store)).map(row=>[row.originId,row.state]));
+export async function readWorkerAccessV1(store:string,origins:readonly string[],signal?:AbortSignal):Promise<ReadonlyMap<string,"waiting-for-consent"|"denied">>{
+ const {readAccessV1}=await import("../../../../🤝️shared-worktree/🔐️access/🟦️.ts");
+ const records=await mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,origin=>readAccessV1(store,origin,{maximumBytes:policy.readers.maximumMemoryRecordBytes,signal}));
+ return new Map(records.flatMap(row=>row===undefined?[]:[[row.originId,row.state] as const]));
 }
 
 /** 🩺️ Workers: every origin of the fleet store judged by the age of its readiness record and of the heartbeats of its machine, so a receipt that claims `running` with no live writer shows as offline; nothing without a fleet store. */
 export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<Partial<FleetFactsV1>>{
- const {readReadyWorkersV1,READY_OFFLINE_SECONDS_V1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
- if(store===undefined)return {};
- const rows=readReadyWorkersV1({store,nowMs:context.now()});
- if(rows.length===0)return {};
- const at=context.now(),hosts=await readFleetHostNamesV1(store,rows.map(row=>row.origin)),disks=readFleetWorkerDisksV1(store,rows.map(row=>row.origin),at),collects=readFleetWorkerCollectsV1(store,rows.map(row=>row.origin),at),access=await readWorkerAccessV1(store).catch(()=>new Map<string,"waiting-for-consent"|"denied">());
- const ready=rows.map(row=>{
-  const mapping=readWorkerMappingV1(join(store,"v1","origins",row.origin,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds);
-  return {...row,hostName:hosts.get(row.origin)!,...disks.has(row.origin)?{disk:disks.get(row.origin)!}:{},...collects.has(row.origin)?{collect:collects.get(row.origin)!}:{},...access.has(row.origin)?{access:access.get(row.origin)!}:{},...mapping===undefined?{}:{mapping}};
- });
- const workers={offlineSeconds:READY_OFFLINE_SECONDS_V1,rows:ready};
- context.publish?.({workers});
- const trees=await readWorkerTreesV1(store,context);
- return {workers:trees===undefined?workers:{...workers,rows:ready.map(row=>trees.has(row.origin)?{...row,tree:trees.get(row.origin)!}:row)}};
+ const {collectReadyWorkersV1,READY_OFFLINE_SECONDS_V1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ const {signal,workerOrigin:origin}=context;
+ if(store===undefined||signal?.aborted)return {};
+ const native=context.environment.SEMIO_FLEET_NATIVE_READER,nativeEnrichment=native!==undefined&&context.environment.SEMIO_FLEET_NATIVE_ENRICHMENT==="2";
+ type Worker=NonNullable<FleetFactsV1["workers"]>["rows"][number];
+ let latest:readonly Worker[]=[];
+ const details=new Map<string,Partial<Worker>>();
+ const snapshot=()=>latest.length===0?{}:{workers:{offlineSeconds:READY_OFFLINE_SECONDS_V1,rows:latest.map(row=>({...row,...details.get(row.origin)}))}};
+ const publish=()=>{if(!signal?.aborted&&latest.length>0)context.publish?.(snapshot());};
+ const merge=<Key extends keyof Worker>(key:Key,list:Iterable<readonly [string,Worker[Key]]>)=>{
+  if(signal?.aborted)return;
+  for(const [id,value] of list)details.set(id,{...details.get(id),[key]:value});
+  publish();
+ };
+ const trees=Promise.allSettled([profilePhaseV1("tool.fleet.workers.trees",()=>readWorkerTreesV1(store,context)).then(rows=>{if(rows!==undefined)merge("tree",rows);})]);
+ let observations:Promise<readonly PromiseSettledResult<void>[]>|undefined;
+ const rows=await profilePhaseV1(nativeEnrichment?"tool.fleet.workers.native-enrichment":"tool.fleet.workers.readiness",()=>collectReadyWorkersV1({store,origin,nowMs:context.now(),executable:native,signal,
+  enrich:nativeEnrichment?(id,value)=>{if(!signal?.aborted){details.set(id,{...details.get(id),...value});publish();}}:undefined,
+  publish:rows=>{latest=rows;publish();},
+  ready:ready=>{
+   if(signal?.aborted||nativeEnrichment)return;
+   const at=context.now(),origins=ready.map(row=>row.origin).filter(id=>origin===undefined||id===origin);
+   if(origins.length===0)return;
+   observations=Promise.allSettled([
+    readFleetWorkerCollectsV1(store,origins,at,signal).then(rows=>merge("collect",rows)),
+     readFleetHostNamesV1(store,origins,signal).then(rows=>merge("hostName",rows)),
+     readFleetWorkerDisksV1(store,origins,at,signal).then(rows=>merge("disk",rows)),
+     readWorkerAccessV1(store,origins,signal).then(rows=>merge("access",rows)),
+     mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async id=>[id,await readWorkerMappingV1(join(store,"v1","origins",id,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds,signal)] as const).then(rows=>merge("mapping",rows.filter(([,value])=>value!==undefined))),
+   ]);
+  },
+ }));
+ if(rows===undefined)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+ latest=rows;
+ publish();
+ const [readings,[tree]]=await Promise.all([observations,trees]);
+ if(tree?.status==="rejected")throw tree.reason;
+ for(const reading of readings??[])if(reading.status==="rejected")throw reading.reason;
+ return snapshot();
 }
 
 /** 🔒️ The mapping grant queue a worker's graph read published in its `slice-memory.json` (`sources.owners.presence.mappingQueue`, the owners taken beside it): undefined for a missing, oversized, torn, stale or unrelated file, never throws. @see ../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔒️mapping/🟦️.ts */
-export function readWorkerMappingV1(file:string,nowMs:number,limit:number,freshSeconds:number):FleetWorkerMappingV1|undefined{
+export async function readWorkerMappingV1(file:string,nowMs:number,limit:number,freshSeconds:number,signal?:AbortSignal):Promise<FleetWorkerMappingV1|undefined>{
  try{
-  const stat=statSync(file),age=Math.max(0,Math.floor((nowMs-stat.mtimeMs)/1000));
-  if(stat.size>limit||age>freshSeconds)return undefined;
-  const owners=(JSON.parse(readFileSync(file,"utf8")) as {sources?:{owners?:{taken?:unknown;presence?:{mappingQueue?:Record<string,any>}}}}).sources?.owners,queue=owners?.presence?.mappingQueue;
+  const record=await readBoundedRecordV1(file,limit,{signal,freshAfter:nowMs-(freshSeconds+1)*1000});
+  if(record===undefined)return undefined;
+  const age=Math.max(0,Math.floor((nowMs-record.modifiedMs)/1000));
+  if(age>freshSeconds)return undefined;
+  const owners=(JSON.parse(record.text) as {sources?:{owners?:{taken?:unknown;presence?:{mappingQueue?:Record<string,any>}}}}).sources?.owners,queue=owners?.presence?.mappingQueue;
   if(queue===undefined||queue===null||typeof queue!=="object")return undefined;
   const waits=Array.isArray(queue.waiting)?queue.waiting as {step:"slot"|"grant";waitedMilliseconds:number}[]:[],longest=waits.reduce((best,row)=>row.waitedMilliseconds>best.waitedMilliseconds?row:best,{step:"grant" as const,waitedMilliseconds:0}),head=queue.head,shared=queue.granted?.shared??{},num=(value:unknown):number=>typeof value==="number"&&Number.isFinite(value)&&value>=0?value:0;
   return Object.freeze({taken:typeof owners?.taken==="number"?owners.taken:null,waiting:waits.length,step:waits.length===0?null:longest.step,longestWaitedSeconds:Math.floor(num(longest.waitedMilliseconds)/1000),holderKind:head?.holderKind==="shared"||head?.holderKind==="exclusive"?head.holderKind:null,holderPid:typeof head?.holderPid==="number"?head.holderPid:null,holderCommand:typeof head?.holderCommand==="string"?head.holderCommand.slice(0,120):null,holderSeconds:typeof head?.holderSeconds==="number"?head.holderSeconds:null,queued:typeof head?.queued==="number"?head.queued:null,sharedGrants:num(shared.count),sharedWaitedSeconds:Math.floor(num(shared.waitedMilliseconds)/1000),sharedLongestSeconds:Math.floor(num(shared.maximumMilliseconds)/1000),exclusiveHeldSeconds:Math.floor(num(queue.exclusiveHeld?.waitedMilliseconds)/1000),ageSeconds:age});
  }catch{return undefined;}
 }
 
-/** 🌳️ The paths whose state differs between two views: the union of the paths of the lines only one side shows (the first three characters of a line are its state), each counted once. */
-export function treeDifferenceV1(onlyThere:readonly string[],onlyHere:readonly string[]):Readonly<{files:number;onlyThere:number;onlyHere:number}>{
- const pathOf=(line:string):string=>line.slice(3),there=new Set(onlyThere.map(pathOf)),here=new Set(onlyHere.map(pathOf)),all=new Set([...there,...here]);
- return Object.freeze({files:all.size,onlyThere:[...there].filter(path=>!here.has(path)).length,onlyHere:[...here].filter(path=>!there.has(path)).length});
-}
+export {treeDifferenceV1} from "../../../../🤝️shared-worktree/🩺️attest/🌳️views/🟦️.ts";
 
 /** 🌳️ How the tree of every worker differs from the tree of this machine, by the replica's own view comparison (`viewDiffV1`: the multiset difference of the sorted view lines each origin publishes with its digest) and not by a walk over the checkout: `null` for an origin whose view is missing or torn, no entry for an origin whose view equals the reference, `files` 0 for it as well; `undefined` when this machine is not an origin of the store or attests no view. */
 export async function readWorkerTreesV1(store:string,context:FleetReaderContextV1):Promise<ReadonlyMap<string,FleetWorkerTreeV1|null>|undefined>{
  try{
-  const [{viewDiffV1,readAttestationsV1,fleetReportV1},{remoteExecutionOriginV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts"),import("../../🌐️remote-execution/🌡️load/🟦️.ts")]);
-  const reference=remoteExecutionOriginV1(context.root,context.environment),report=await viewDiffV1(store,reference,context.signal);
-  if(report.here===null)return undefined;
-  const [attestations,fleet]=await Promise.all([readAttestationsV1(store,context.signal),fleetReportV1(store,context.now(),context.signal)]),stale=attestations[reference]?.view?.stale===true,verdicts=new Map(fleet.rows.map(row=>[row.originId,row.verdict])),found=new Map<string,FleetWorkerTreeV1|null>();
-  for(const [origin,attestation] of Object.entries(attestations))if(origin!==reference&&attestation.view!==null)found.set(origin,Object.freeze({reference,files:0,onlyThere:0,onlyHere:0,stale,verdict:verdicts.get(origin)??"missing"}));
-  for(const row of report.differing)found.set(row.originId,Object.freeze({reference,...treeDifferenceV1(row.onlyThere,row.onlyHere),stale,verdict:verdicts.get(row.originId)??"missing"}));
-  for(const origin of report.unavailable)found.set(origin,null);
+  const [{fleetViewStatusV1},{remoteExecutionOriginV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts"),import("../../🌐️remote-execution/🌡️load/🟦️.ts")]);
+  const reference=remoteExecutionOriginV1(context.root,context.environment),executable=context.environment.SEMIO_FLEET_NATIVE_READER;
+  const observe:ReplicaViewReaderV1|undefined=executable===undefined?undefined:async(reference,targets)=>{
+   const rows=new Map<string,ReplicaViewDifferenceV1|null>(),input=JSON.stringify({workspace:context.root,reference,targets});
+   let found=false;
+   const complete=await readNativeFleetV1<{type:"reference";found:boolean}|{type:"view";origin:string;difference:ReplicaViewDifferenceV1|null}>(
+    {executable,section:"replica-views",store,nowMs:context.now(),signal:context.signal,input},row=>{
+     if(row.type==="reference")found=row.found;
+     if(row.type==="view")rows.set(row.origin,row.difference);
+    });
+   if(!complete)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+   return found?rows:undefined;
+  };
+  const gaps:ReplicaGapReaderV1|undefined=executable===undefined||context.environment.SEMIO_FLEET_NATIVE_GAPS!=="1"?undefined:async ranges=>{
+   if(ranges.length===0)return {};
+   const pending=new Map<string,GapWindowV1["events"][number][]>(),confirmed=new Set<string>(),input=JSON.stringify({ranges,...context.environment.SEMIO_FLEET_JOURNAL_WITNESSES==="1"?{workspace:context.root}:{}});
+   const complete=await readNativeFleetV1<{type:"events";origin:string;events:GapWindowV1["events"]}|{type:"window";origin:string;available:boolean}>(
+    {executable,section:"replica-gaps",store,nowMs:context.now(),signal:context.signal,input},row=>{
+     if(row.type==="events"){
+      const events=pending.get(row.origin)??[];
+      events.push(...row.events);pending.set(row.origin,events);
+     }else if(row.available)confirmed.add(row.origin);
+    });
+   if(!complete)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+   return Object.fromEntries(ranges.filter(row=>confirmed.has(row.origin)).map(({origin,start,to})=>[origin,{from:start,to,events:pending.get(origin)??[]}]));
+  };
+  const observed=await fleetViewStatusV1(store,reference,context.now(),context.origin,context.signal,observe,(phase,read)=>profilePhaseV1(`tool.fleet.workers.trees.${phase}`,read),gaps,context.sharedAttestations?.read(store,context.signal));
+  if(observed===undefined)return undefined;
+  const {diff,stale,verdicts,withView}=observed,found=new Map<string,FleetWorkerTreeV1|null>();
+  for(const origin of withView){
+   const difference=diff.get(origin);
+   found.set(origin,difference===null?null:Object.freeze({reference,...(difference??{files:0,onlyThere:0,onlyHere:0}),stale,verdict:verdicts.get(origin)??"missing"}));
+  }
   return found;
- }catch{return undefined;}
+ }catch(error){if(context.environment.SEMIO_FLEET_NATIVE_READER!==undefined)throw error;return undefined;}
 }
 
 /** 🛡️ Turns a validated `memory.json` record (a warden state or the absent record) into the memory fact of one origin; null for no record. The last alarm is the newest of the state. */
@@ -253,20 +357,53 @@ export function workerMemoryOfV1(origin:string,mirror:HostWardenMirrorV1|null,no
 
 /** 🛡️ Memory: the `memory.json` every worker mirrors to the group store (`<store>/v1/origins/<origin>/memory.json`) next to its readiness record, plus the state of the warden of this machine; no scheduler is asked. A missing, oversized, half-written or invalid file is null for that origin and never throws. */
 export const readFleetMemoryV1:FleetReaderV1=async context=>{
- const [{hostCapacityDirectoryV1},{readHostWardenMirrorV1,readHostWardenStateV1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")]);
+ const [{hostCapacityDirectoryV1},{readHostWardenStateV1}]=await Promise.all([import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")]);
  const store=await fleetStoreOfReaderV1(context),base=store===undefined?undefined:join(store,"v1","origins"),origins:Record<string,FleetWorkerMemoryV1|null>={},limit=policy.readers.maximumMemoryRecordBytes,at=context.now();
- let names:string[]=[];
- if(base!==undefined)try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)).map(row=>row.name).sort();}catch{}
- for(const origin of names){
-  const file=join(base!,origin,"memory.json");
-  try{origins[origin]=statSync(file).size>limit?null:workerMemoryOfV1(origin,readHostWardenMirrorV1(file),at);}catch{origins[origin]=null;}
- }
  let state=null;
  try{state=readHostWardenStateV1(hostCapacityDirectoryV1(context.environment),at);}catch{}
- const name=context.environment.SEMIO_FLEET_ORIGIN||hostname(),local=state===null?null:workerMemoryOfV1(name,state,at);
- if(local!==null&&name in origins)origins[name]=local;
- return {memory:{local,origins}};
+ const name=context.environment.SEMIO_FLEET_ORIGIN||hostname(),local=state===null?null:workerMemoryOfV1(name,state,at),signal=context.signal;
+ const snapshot=()=>({memory:{local,origins:{...origins}}});
+ if(store===undefined||base===undefined||signal?.aborted)return snapshot();
+ const executable=context.environment.SEMIO_FLEET_NATIVE_READER;
+ if(executable!==undefined&&context.environment.SEMIO_FLEET_NATIVE_MEMORY==="1"){
+  await profilePhaseV1("tool.fleet.workers.native-memory",()=>readWorkerMemoryNativeV1(context,store,executable,at,name,local,origins,()=>context.publish?.(snapshot())));
+  return snapshot();
+ }
+ const {isHostWardenV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts");
+ const entries=await readdir(base,{withFileTypes:true}).catch(()=>[]),names=entries.filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)&&(context.workerOrigin===undefined||row.name===context.workerOrigin)).map(row=>row.name).sort();
+ for(const origin of names)origins[origin]=origin===name?local:null;
+ context.publish?.(snapshot());
+ await mapBoundedV1(names,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  if(origin===name&&local!==null)return;
+  const value=await readRecordJsonV1(join(base,origin,"memory.json"),limit,signal);
+  if(signal?.aborted||!isHostWardenV1("Mirror",value))return;
+  origins[origin]=workerMemoryOfV1(origin,value as HostWardenMirrorV1,at);
+  if(context.publish!==undefined)context.publish(snapshot());
+ });
+ return snapshot();
 };
+
+type WorkerMemoryReading=Readonly<{type:"origins";origins:readonly string[]}|{type:"memory";origin:string;memory:FleetWorkerMemoryV1}>;
+
+async function readWorkerMemoryNativeV1(context:FleetReaderContextV1,store:string,executable:string,nowMs:number,name:string,local:FleetWorkerMemoryV1|null,origins:Record<string,FleetWorkerMemoryV1|null>,publish:()=>void):Promise<void>{
+ const validate=compileJsonSchemaSubset(schema.definitions.WorkerMemoryReadMessage,schema);
+ const invalid=()=>Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+ let inventory=false;
+ publish();
+ const complete=await readNativeFleetV1<WorkerMemoryReading>({section:"memory",executable,store,nowMs,origin:context.workerOrigin,local:local===null?undefined:name,signal:context.signal,validate:message=>validate.validate(message).length===0},message=>{
+  if(message.type==="origins"){
+   if(inventory||message.origins.some(id=>context.workerOrigin!==undefined&&context.workerOrigin!==id))throw invalid();
+   inventory=true;
+   for(const id of message.origins)origins[id]=id===name?local:null;
+  }else{
+   const {origin,memory}=message;
+   if(!inventory||!Object.hasOwn(origins,origin)||origins[origin]!==null||memory.origin!==origin)throw invalid();
+   origins[origin]=memory;
+  }
+  publish();
+ });
+ if(!complete||!inventory)throw invalid();
+}
 
 /** 🗄️ Host store: the cap in force with its watermarks and the last finished collection from the usage hint the collector leaves, and the leased and expired transient inputs (objects and bytes) from the census the last complete scan left. It reads no object tree and no lease ledger: only the hint and the census (bytes are null while no census exists). */
 export const readFleetCasV1:FleetReaderV1=async context=>{
@@ -295,9 +432,25 @@ export const readFleetOffloadV1:FleetReaderV1=async context=>{
 /** 🏭️ The readers of the real workspace. */
 /** 🪟️ Rates: what the counters of every machine (the metrics of `policy.rates`) added up to in the trailing windows, from the metric rings each machine published to `<store>/v1/origins/<origin>/metrics/`; one machine at a time with a look at the loop in between, the machines read so far are kept when the deadline comes, a machine without rings has no entry. @see ../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts */
 export const readFleetRatesV1:FleetReaderV1=async context=>{
- const {metricWindowTotalsV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ const store=await fleetStoreOfReaderV1(context);
  if(store===undefined)return {};
- const base=join(store,"v1","origins"),names=(()=>{try{return readdirSync(base).filter(name=>/^[a-z][a-z0-9-]{0,63}$/u.test(name)).sort().slice(0,512);}catch{return [] as string[];}})(),origins:Record<string,Record<string,readonly number[]>>={},at=context.now();
+ const executable=context.environment.SEMIO_FLEET_NATIVE_READER;
+ if(executable!==undefined){
+  type Counters=Record<string,readonly number[]>;
+  type Reading=Readonly<{type:"origin";origin:string;totals:Counters|null}>;
+  const origins:Record<string,Counters>=Object.create(null);
+  const windowsSeconds=policy.rates.windowsSeconds;
+  const complete=await readNativeFleetV1<Reading>({executable,section:"rates",store,nowMs:context.now(),workspace:context.root,signal:context.signal},message=>{
+   if(message.type!=="origin"||message.totals===null)return;
+   origins[message.origin]=message.totals;
+   context.publish?.({rates:{windowsSeconds,origins:{...origins}}});
+  });
+  if(!complete)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+  const ordered=Object.fromEntries(Object.keys(origins).sort().map(origin=>[origin,origins[origin]!]));
+  return Object.keys(ordered).length===0?{}:{rates:{windowsSeconds,origins:ordered}};
+ }
+ const {metricWindowTotalsV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🪟️windows/🟦️.ts");
+ const base=join(store,"v1","origins"),names=(()=>{try{return readdirSync(base).filter(name=>/^[a-z][a-z0-9-]{0,63}$/u.test(name)).sort().slice(0,schema.definitions.NativeRatesReadPolicy.const.maximumOrigins);}catch{return [] as string[];}})(),origins:Record<string,Record<string,readonly number[]>>={},at=context.now();
  for(const origin of names){
   if(context.signal?.aborted)break;
   const found=metricWindowTotalsV1({directory:join(base,origin,"metrics"),ids:policy.rates.metrics,nowMs:at,windowsSeconds:policy.rates.windowsSeconds});
@@ -312,31 +465,75 @@ export const readFleetRatesV1:FleetReaderV1=async context=>{
 export const readFleetBrokenV1:FleetReaderV1=async context=>{
  const {brokenReadBoardsV1,brokenSectionV1}=await import("../../💥️broken/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
  if(store===undefined)return {};
- const boards=brokenReadBoardsV1(store);
- return boards.length===0?{}:{broken:brokenSectionV1(boards,context.now())};
+ const facts=(boards:Awaited<ReturnType<typeof brokenReadBoardsV1>>)=>boards.length===0?{}:{broken:brokenSectionV1(boards,context.now())};
+ return facts(await brokenReadBoardsV1(store,undefined,context.signal,context.publish===undefined?undefined:boards=>context.publish?.(facts(boards))));
 };
 
 /** 🏥️ The compile health of the fleet: the records every scheduled machine publishes in the fleet store, merged to the newest revision any machine checked; nothing when no machine publishes one. @see ../../🏥️compile-health/🟦️.ts */
 export const readFleetHealthV1:FleetReaderV1=async context=>{
  const {healthReadRecordsV1,healthSectionV1}=await import("../../🏥️compile-health/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
  if(store===undefined)return {};
- const section=healthSectionV1(healthReadRecordsV1(store),context.now());
- return section===undefined?{}:{health:section};
+ const facts=(records:Awaited<ReturnType<typeof healthReadRecordsV1>>)=>{
+  const section=healthSectionV1(records,context.now());
+  return section===undefined?{}:{health:section};
+ };
+ return facts(await healthReadRecordsV1(store,undefined,context.signal,context.publish===undefined?undefined:records=>context.publish?.(facts(records))));
 };
 
 /** 🌊️ The replication backlog of the fleet: the replicas whose events behind exceed the declared bound with the busiest source of the events they still have to read, and the ticket files that look like tool output (large or rewritten often), both from the group store and its journal; nothing when the store is unreachable. Progress and cancellation follow the journal read. @see ../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts */
 export const readFleetBacklogV1:FleetReaderV1=async context=>{
- const {readBacklogFactsV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
+ const {readBacklogFactsV1,backlogFactsOfV1,ticketActivityOfV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts"),store=await fleetStoreOfReaderV1(context);
  if(store===undefined)return {};
- const backlog=await readBacklogFactsV1(store,context.now(),context.signal);
- return backlog.over.length===0&&backlog.toolOutput.length===0?{}:{backlog};
+ const now=context.now(),executable=context.environment.SEMIO_FLEET_NATIVE_READER;
+ const facts=(backlog:NonNullable<FleetFactsV1["backlog"]>):Partial<FleetFactsV1>=>backlog.over.length===0&&backlog.toolOutput.length===0?{}:{backlog};
+ if(executable===undefined)return facts(await readBacklogFactsV1(store,now,context.signal));
+ type Reading=Readonly<{type:"origin";origin:string;events:readonly TicketActivityObservationV1[]}>;
+ const seen=new Map<string,readonly TicketActivityObservationV1[]>();
+ let lag:BacklogReadV1|undefined;
+ const snapshot=()=>facts(backlogFactsOfV1(lag,ticketActivityOfV1([...seen.keys()].sort().flatMap(origin=>seen.get(origin)!))));
+ const publish=()=>{if(context.publish!==undefined&&!context.signal?.aborted)context.publish(snapshot());};
+ const [read,activity]=await Promise.allSettled([
+  profilePhaseV1("tool.fleet.backlog.lag",async()=>{
+   const tail:string[]=[],state:{error?:string;behind?:BacklogReadV1["behind"]}={};
+   const profile=repoProfileV1(),started=profile.enabled?performance.now():undefined;
+   let checkpoint=started,planned:number|undefined;
+   const completedPhase=(phase:string,from:number|undefined)=>{
+    const at=from===undefined?undefined:performance.now();
+    if(at!==undefined&&from!==undefined)profile.event(`tool.fleet.backlog.lag.${phase}`,at-from);
+    return at;
+   };
+   const complete=await readNativeFleetV1<{type:"behind";rows:BacklogReadV1["behind"]}|{type:"paths";paths:readonly string[]}|{type:"error";message:string}|FleetAttestationFrameV1>(
+    {executable,section:"replica-lag",store,nowMs:now,signal:context.signal,...context.environment.SEMIO_FLEET_JOURNAL_WITNESSES==="1"?{workspace:context.root}:{},attestations:context.sharedAttestations!==undefined},message=>{
+     if(message.type==="attestation-origins"||message.type==="attestation"||message.type==="attestations-complete")context.sharedAttestations?.publish(store,message);
+     if(message.type==="attestation-origins")checkpoint=completedPhase("roster",checkpoint);
+     if(message.type==="attestations-complete")checkpoint=completedPhase("attestations",checkpoint);
+     if(message.type==="behind"){planned=completedPhase("plan",checkpoint);state.behind=message.rows;lag={behind:message.rows,tail:[]};publish();}
+     if(message.type==="paths")tail.push(...message.paths);
+     if(message.type==="error")state.error=message.message;
+    });
+   completedPhase(complete?"journal":"pending",planned??checkpoint);
+   if(!complete||state.behind===undefined)throw Error(state.error??fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+   lag={behind:state.behind,tail};
+   publish();
+  }).finally(()=>context.sharedAttestations?.close()),
+  profilePhaseV1("tool.fleet.backlog.activity",()=>readNativeFleetV1<Reading>({executable,section:"backlog",store,nowMs:now,workspace:context.root,signal:context.signal},message=>{
+   if(message.type==="origin"&&message.events.length>0){seen.set(message.origin,message.events);publish();}
+  })),
+ ]);
+ if(read.status==="rejected")throw read.reason;
+ if(activity.status==="rejected")throw activity.reason;
+ if(!activity.value)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+ return snapshot();
 };
 
 export const FLEET_READERS_V1:Required<FleetReadersV1>=Object.freeze({backlog:readFleetBacklogV1,broken:readFleetBrokenV1,health:readFleetHealthV1,leases:readFleetLeasesV1,capacity:readFleetCapacityV1,bazel:readFleetBazelV1,storage:readFleetStorageV1,sealed:readFleetSealedV1,generation:readFleetGenerationV1,scheduler:readFleetSchedulerV1,fleet:readFleetLoadV1,workers:readFleetWorkersV1,memory:readFleetMemoryV1,cas:readFleetCasV1,offload:readFleetOffloadV1,rates:readFleetRatesV1});
 
 /** 🧺️ Runs every reader at once (only the ones in `only` when a caller asks for a single section: the others would only compete for the event loop of a loaded machine), times it and merges what it returned; a reader that throws is a failed source, never a failed command. */
-export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds,only?:readonly FleetSourceV1["id"][]):Promise<FleetFactsV1>{
+export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"signal"|"publish"|"storeObservation"|"sharedAttestations">,readers:FleetReadersV1=FLEET_READERS_V1,timeoutMilliseconds:number=policy.readers.timeoutMilliseconds,only?:readonly FleetSourceV1["id"][]):Promise<FleetFactsV1>{
  const ids=(Object.keys(readers) as FleetSourceV1["id"][]).filter(id=>only===undefined||only.includes(id)),sources:FleetSourceV1[]=[],parts:Partial<FleetFactsV1>[]=[];
+ const sharedAttestations=readers.backlog===readFleetBacklogV1&&readers.workers===readFleetWorkersV1&&ids.includes("backlog")&&ids.includes("workers")&&context.environment.SEMIO_FLEET_SHARE_ATTESTATIONS==="1"&&context.environment.SEMIO_FLEET_NATIVE_READER!==undefined?shareFleetAttestationsV1():undefined;
+ let store:Promise<string|undefined>|undefined;
+ const storeObservation=()=>store??=fleetStoreOfReaderV1(context);
  await Promise.all(ids.map(async id=>{
   const started=performance.now(),controller=new AbortController();
   let partial:Partial<FleetFactsV1>|undefined;
@@ -349,13 +546,13 @@ export async function collectFleetFactsV1(context:Omit<FleetReaderContextV1,"sig
    },timeoutMilliseconds);
   });
   try{
-   const reader=readers[id]!({...context,signal:controller.signal,publish:facts=>{partial=facts;}});
-   parts.push(await Promise.race([reader,deadline]));
+   parts.push(await profilePhaseV1("tool.fleet."+id,()=>Promise.race([readers[id]!({...context,storeObservation,sharedAttestations,signal:controller.signal,publish:facts=>{partial=facts;}}),deadline])));
    sources.push({id,ok:true,milliseconds:Math.round(performance.now()-started)});
   }catch(error){
+   controller.abort(error);
    if(partial!==undefined)parts.push(partial);
    sources.push({id,ok:false,milliseconds:Math.round(performance.now()-started),error:String((error as Error).message??error).slice(0,200)});
-  }finally{if(timer!==undefined)clearTimeout(timer);}
+  }finally{if(timer!==undefined)clearTimeout(timer);if(id==="backlog")sharedAttestations?.close();}
  }));
  const merged:Record<string,unknown>={};
  for(const part of parts)Object.assign(merged,part);

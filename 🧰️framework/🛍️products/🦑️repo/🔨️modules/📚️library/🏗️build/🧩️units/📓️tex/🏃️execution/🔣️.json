@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TeX Unit Action",
+  "definitions": {
+    "Rules": {"const": {
+      "command": "tectonic",
+      "arguments": ["-X", "compile", "{source}", "--outdir", "{out}", "--keep-intermediates", "--keep-logs"],
+      "epoch": "0",
+      "forceSourceDate": "1",
+      "interface": "tex-aux",
+      "maximumOutputs": 4096,
+      "maximumPathBytes": 256
+    }},
+    "CompilerVersion": {"type":"string","pattern":"^Tectonic [0-9]+\\.[0-9]+\\.[0-9]+$"}
+  }
+}

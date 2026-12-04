@@ -1,0 +1,37 @@
+[
+  {
+    "id": "same-origin",
+    "sameRuntime": true,
+    "sameCompiled": true,
+    "accepted": true,
+    "cancelled": false
+  },
+  {
+    "id": "foreign-runtime",
+    "sameRuntime": false,
+    "sameCompiled": true,
+    "accepted": false,
+    "cancelled": false
+  },
+  {
+    "id": "foreign-compiled-same-hash",
+    "sameRuntime": true,
+    "sameCompiled": false,
+    "accepted": false,
+    "cancelled": false
+  },
+  {
+    "id": "both-foreign",
+    "sameRuntime": false,
+    "sameCompiled": false,
+    "accepted": false,
+    "cancelled": false
+  },
+  {
+    "id": "cancelled",
+    "sameRuntime": true,
+    "sameCompiled": true,
+    "cancelled": true,
+    "accepted": false
+  }
+]

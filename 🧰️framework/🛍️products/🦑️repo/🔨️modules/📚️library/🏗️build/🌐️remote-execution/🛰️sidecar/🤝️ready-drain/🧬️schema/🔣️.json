@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "request": "ready-drain-request-v1",
+  "acknowledgment": "ready-drain-ack-v1",
+  "vectors": [
+    {"gate": false, "running": 0, "ack": false},
+    {"gate": true, "running": 1, "ack": false},
+    {"gate": true, "running": 0, "ack": true}
+  ]
+}

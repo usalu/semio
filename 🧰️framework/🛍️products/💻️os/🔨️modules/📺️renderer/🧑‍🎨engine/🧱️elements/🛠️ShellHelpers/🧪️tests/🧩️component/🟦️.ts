@@ -181,8 +181,8 @@ describe("actions pane utility gate", () => {
    * (2026-09-17 ◻️2d battery, `undo-action-row-changes-document`). */
   it("keeps framework-reserved rows pressable while an armed utility gates the app's own verbs", () => {
     const gated = rows(true);
-    expect(gated.byId.get("action.deleteSelection")?.className).toContain("pointer-events-none");
-    expect(gated.byId.get("action.undo")?.className).toBeUndefined();
+    expect(gated.byId.get("action.deleteSelection")?.disabled).toBe(true);
+    expect(gated.byId.get("action.undo")?.disabled).toBe(false);
     gated.byId.get("action.deleteSelection")?.onClick?.(...treeDataActivation());
     gated.byId.get("action.undo")?.onClick?.(...treeDataActivation());
     expect(gated.executed).toEqual(["undo"]);

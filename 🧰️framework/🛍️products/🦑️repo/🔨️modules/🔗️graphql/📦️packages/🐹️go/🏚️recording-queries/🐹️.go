@@ -70,6 +70,12 @@ func (recording *RecordingContext) GetTickets(year, month, day *int, status *mod
 	return rows, nil
 }
 
+// 📍️GetTicket selects one recorded row without materialising a dated collection.
+func (recording *RecordingContext) GetTicket(year, month, day int, slug string) (*model.Ticket, error) {
+	ticket, _ := recording.ticket(year, month, day, slug)
+	return ticket, nil
+}
+
 func (recording *RecordingContext) GetPolicies() []*model.Policy { return recording.records.Policies }
 
 func (recording *RecordingContext) GetDrafts() ([]*model.Draft, error) {

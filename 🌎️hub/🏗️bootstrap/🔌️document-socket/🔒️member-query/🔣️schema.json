@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HeldMemberFrontierLaw",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "gates",
+    "selfCases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "change",
+          "accepted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "genesis",
+              "edited"
+            ]
+          },
+          "change": {
+            "enum": [
+              "none",
+              "epoch",
+              "authorityGeneration",
+              "head",
+              "commit",
+              "hash",
+              "edit",
+              "document",
+              "invalidGenesis",
+              "headAbsent",
+              "genesisHead"
+            ]
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sameScopeBlocked",
+        "otherScopeAvailable",
+        "releasedAvailable"
+      ],
+      "properties": {
+        "sameScopeBlocked": {
+          "const": true
+        },
+        "otherScopeAvailable": {
+          "const": true
+        },
+        "releasedAvailable": {
+          "const": true
+        }
+      }
+    },
+    "selfCases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "head",
+          "commit",
+          "hashByte",
+          "edit",
+          "accepted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "head": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hashByte": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "edit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

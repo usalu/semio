@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pinned native launcher bootstrap",
+  "const": {
+    "command": "launcher",
+    "defaultDirectory": ["semio", "launcher", "bin"],
+    "destinationOption": "Destination",
+    "toolchain": "rust-toolchain.toml",
+    "registry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json",
+    "seed": "🦀️.rs",
+    "binary": "repo",
+    "maximumPath": 256
+  }
+}

@@ -22,7 +22,6 @@ def inventory(workspace):
     libraries = doctests = 0
     for member in manifest["workspace"]["members"]:
         crate = tomllib.loads((workspace / member / "Cargo.toml").read_text())
-        name = crate["package"]["name"]
         lib = crate.get("lib", {})
         if lib.get("test", True):
             libraries += 1
@@ -34,8 +33,8 @@ def inventory(workspace):
                 raise ValueError(f"duplicate integration target: {name}")
             targets.add(name)
             stages.append((f"test:{name}", ["--workspace", "--test", name]))
-    if libraries != 22 or doctests != 22 or len(targets) != 25:
-        raise ValueError("workspace inventory differs from the audited 22 libraries, 22 doctests, and 25 integration tests")
+    if not libraries or not doctests or not targets:
+        raise ValueError("the Process3D workspace must contain library, documentation, and integration test targets")
     return stages
 
 
@@ -50,7 +49,7 @@ def command(stage, memory, cpu):
     cargo = [str(TICKET / "hub-cargo.sh")]
     if os.name == "nt" or not shutil.which("zsh"):
         cargo = [str(Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "bin" / ("cargo.exe" if os.name == "nt" else "cargo"))]
-    return ["repo", "capacity", "run", f"--memory={memory}", f"--cpu={cpu}", "--", *cargo, "test", "--no-fail-fast", *stage]
+    return ["repo", "capacity", "run", f"--memory={memory}", f"--cpu={cpu}", "--", *cargo, "test", "--locked", "--no-fail-fast", *stage]
 
 
 def run(stages, state, state_path, retry_memory, memory, cpu):

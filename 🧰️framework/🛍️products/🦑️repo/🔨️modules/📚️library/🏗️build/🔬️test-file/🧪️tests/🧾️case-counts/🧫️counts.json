@@ -1,0 +1,39 @@
+[
+  {
+    "line": "[test] level=quick cases=1 executed=4 passed=4 failed=0 errored=0 parity=2/2",
+    "expected": [
+      4,
+      0
+    ]
+  },
+  {
+    "line": "[test] level=quick cases=1 executed=4 passed=2 failed=1 errored=1 parity=2/2",
+    "expected": [
+      2,
+      2
+    ]
+  },
+  {
+    "line": "[test] level=quick cases=1 executed=4 passed=3 failed=0 errored=0 parity=2/2",
+    "expected": null
+  },
+  {
+    "line": "[test] level=quick cases=1 executed=4 passed=4 failed=0 errored=0 parity=2/2 oracle-unavailable=1",
+    "expected": [
+      4,
+      0
+    ]
+  },
+  {
+    "line": " 400 pass",
+    "expected": null
+  },
+  {
+    "line": "[test] level=quick cases=2 executed=4 passed=4 failed=0 errored=0 parity=2/2",
+    "expected": null
+  },
+  {
+    "line": "[test] level=quick cases=1 executed=9999999999999999999 passed=4 failed=0 errored=0 parity=2/2",
+    "expected": null
+  }
+]

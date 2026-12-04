@@ -99,10 +99,17 @@ export function runtimeCeilingOfCommandV1(policy: CompileBudgetPolicyV1, command
 /** 🚛️ Whether a unit is known to need more memory than a machine of `hostMegabytes` can carry: its largest known peak (the carving entry measured for its crate and target, or the peak learned on this machine, `learnedMegabytes`) is above the final budget of the worker class and the machine is no larger than that class. Such a unit belongs to a bigger machine and is queued for one instead of compiling here; a machine larger than the class, and a unit never measured, answer `false`, except that a unit whose peak is above what the machine can ever hold beside its reserves (`holdableMegabytes`, see `hostHoldableMegabytesV1`) is always beyond it.
  * @see ../🧬️schema/🔣️.json */
 export function unitBeyondHostV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string }>, learnedMegabytes: number | undefined, hostMegabytes: number, holdableMegabytes?: number): boolean {
+  return unitBeyondHostKindV1(policy, unit, learnedMegabytes, hostMegabytes, holdableMegabytes) !== undefined;
+}
+
+/** 🚛️ Why a unit is beyond the host of its requester: `larger` (its peak is above what the machine can ever hold, `holdableMegabytes`: no wait here helps and a larger machine must take it) or `budget` (its peak is only above the per-unit budget of the worker class: the machine does carry it, a larger one is merely preferred and the unit compiles here alone when none takes it); `undefined` when it is not beyond the host.
+ * @see unitBeyondHostV1 */
+export function unitBeyondHostKindV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string }>, learnedMegabytes: number | undefined, hostMegabytes: number, holdableMegabytes?: number): "larger" | "budget" | undefined {
   const budget = policy.classes[policy.workerClass];
   if (!budget) throw Error(`Unknown worker class ${policy.workerClass}`);
   const entry = carvingOfUnitV1(policy, unit), peak = Math.max(entry?.measuredMegabytes ?? 0, learnedMegabytes !== undefined && Number.isFinite(learnedMegabytes) ? learnedMegabytes : 0);
-  return peak > budget.finalMegabytes && hostMegabytes <= budget.hostMegabytes || holdableMegabytes !== undefined && peak > holdableMegabytes;
+  if (holdableMegabytes !== undefined && peak > holdableMegabytes) return "larger";
+  return peak > budget.finalMegabytes && hostMegabytes <= budget.hostMegabytes ? "budget" : undefined;
 }
 
 /** 📈️ The memory facts of one machine that decide whether it can hold a unit: its total, the free-memory floor and the interactive reserve it keeps back (`hostFloorMegabytesV1`, `hostInteractiveReserveMegabytesV1` of the host-capacity policy), the share of the rest the policy lets reservations take, and, for the machine the unit runs on, what is available now. */

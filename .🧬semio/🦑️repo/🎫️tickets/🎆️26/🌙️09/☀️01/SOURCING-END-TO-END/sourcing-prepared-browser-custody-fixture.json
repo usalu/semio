@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "domain": "prepared-browser-publication",
+  "files": [
+    "bridge",
+    "rewritten-js",
+    "core"
+  ],
+  "cases": [
+    {
+      "id": "unchanged-four",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "changed-bridge-before-reader",
+      "mutation": "bridge-byte",
+      "accepted": false
+    },
+    {
+      "id": "changed-js-before-reader",
+      "mutation": "rewritten-js-byte",
+      "accepted": false
+    },
+    {
+      "id": "changed-core-before-reader",
+      "mutation": "core-byte",
+      "accepted": false
+    },
+    {
+      "id": "deleted-file",
+      "mutation": "delete",
+      "accepted": false
+    },
+    {
+      "id": "added-file",
+      "mutation": "add",
+      "accepted": false
+    },
+    {
+      "id": "wrong-owner",
+      "mutation": "marker-owner",
+      "accepted": false
+    },
+    {
+      "id": "wrong-cut",
+      "mutation": "cut",
+      "accepted": false
+    },
+    {
+      "id": "wrong-invocation",
+      "mutation": "invocation",
+      "accepted": false
+    },
+    {
+      "id": "missing-completion",
+      "mutation": "completion",
+      "accepted": false
+    },
+    {
+      "id": "abandoned-attempt",
+      "mutation": "retry",
+      "accepted": false
+    },
+    {
+      "id": "wrong-source",
+      "mutation": "source",
+      "accepted": false
+    },
+    {
+      "id": "cancelled",
+      "mutation": "cancel",
+      "accepted": false
+    }
+  ]
+}

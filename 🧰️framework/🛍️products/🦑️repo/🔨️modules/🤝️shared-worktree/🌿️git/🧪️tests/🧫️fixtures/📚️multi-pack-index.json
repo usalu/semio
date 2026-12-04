@@ -1,0 +1,5 @@
+{
+  "blobs": ["shared object", "retired object", "remaining object"],
+  "packs": [[0, 1], [0, 2]],
+  "removedFiles": 1
+}

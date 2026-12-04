@@ -18,7 +18,7 @@ fn leaves(node: &CommandNode, found: &mut Vec<Leaf>) {
 fn playground_renderers_and_examples_select_actual_nx_targets() {
     let root = temp_root("playgrounds");
     fs::create_dir_all(root.join("catalog")).unwrap();
-    fs::write(root.join("catalog").join("🚀️playgrounds.json"), r#"[{"variant":"demo","pluginId":"plugin","cratePath":"plugin/rs","aliases":[],"ports":{"react":3100,"wgpu":3200},"examples":["first","second"]}]"#).unwrap();
+    fs::write(root.join("catalog").join("🚀️playgrounds.json"), r#"[{"variant":"demo","pluginId":"plugin","cratePath":"plugin/rs","aliases":[],"ports":{"react":3100,"wgpu":3200},"examples":["🎬️first","🎬️second"]}]"#).unwrap();
     let registry = crate::discover_with_catalog(&root,&std::sync::atomic::AtomicBool::new(false),Some(&root.join("catalog")));
     let tree = tree(&registry, true);
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🗣️launch-axes/🔣️.json")).unwrap();
@@ -96,7 +96,7 @@ fn the_repo_domain_branches_carry_repo_leaves() {
 }
 
 #[test]
-fn tree_json_states_every_leaf_kind_and_the_go_argv_of_repo_leaves() {
+fn tree_json_states_every_leaf_kind_and_the_native_repo_action() {
     let tmp = temp_root("json");
     let registry = crate::discover(&tmp, &std::sync::atomic::AtomicBool::new(false));
     let node = CommandNode {
@@ -110,7 +110,7 @@ fn tree_json_states_every_leaf_kind_and_the_go_argv_of_repo_leaves() {
     };
     let json = tree_json(&registry, &node);
     assert_eq!(json["children"][0]["leaf"], serde_json::json!({ "kind": "command", "id": "workspace:build", "parameters": [["cache", "skip-all"]] }));
-    assert_eq!(json["children"][1]["leaf"], serde_json::json!({ "kind": "repo", "action": "statutes.catalog", "goArgv": ["statute", "list"] }));
+    assert_eq!(json["children"][1]["leaf"], serde_json::json!({ "kind": "repo", "action": "statutes.catalog" }));
     fs::remove_dir_all(&tmp).ok();
 }
 

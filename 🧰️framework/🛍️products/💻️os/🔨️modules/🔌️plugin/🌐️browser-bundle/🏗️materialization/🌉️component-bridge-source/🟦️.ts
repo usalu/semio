@@ -170,6 +170,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   hostShim.__bindOriginalClock(operationClockUs);
   const originalSource = new OriginalOperationSource(originalAdmission, () => hostShim.operationClockUs());
   let refusalDetail;
+  const terminalPollErrors = new WeakSet();
   function receiveOriginal(call, workUnitsSpent) {
     let receipt;
     try { receipt = originalReceiptFromWit(call, workUnitsSpent); originalSource.receive(receipt); }
@@ -235,6 +236,7 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
   if (channelRefusal !== null) throw Object.assign(new Error(\`\${channelRefusal.code}: \${channelRefusal.message}\`), { fault: channelRefusal });
   return {
     originalSource,
+    isTerminalPollError: (error) => typeof error === "object" && error !== null && terminalPollErrors.has(error),
     closeOriginal: async () => {
       if (originalSource.outstanding || originalSource.nativeRefusal !== undefined || originalSource.producerRefusal !== undefined || originalSource.receiptRefusal !== undefined) throw new Error("original-turn.original-return-pending");
       if (jobsStarted) await fundedJob(undefined, (funds) => funds.close(jobs), true);
@@ -273,11 +275,13 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
         if (typeof budget.fuel === "number" && budget.fuel > 0 && BigInt(budget.fuel) < slice.fuel) slice.fuel = BigInt(budget.fuel);
         result = await reactor.poll(slice);
       } catch (failure) {
+        let semantic = false;
         try {
           const receipt = failure?.payload ?? failure;
           const accounted = !!(receipt && receipt.input && receipt.spent && typeof receipt.workUnitsSpent === "bigint");
           if (accounted) receiveOriginal(receipt, receipt.workUnitsSpent);
           const refusal = receipt?.failure;
+          semantic = accounted && refusal?.tag === "semantic";
           const typed = accounted && ((refusal?.tag === "authority" && refusal.val === "work-limit") || refusal?.tag === "semantic");
           if (!typed && originalSource.nativeRefusal === undefined) { originalSource.holdNativeRefusal(failure); originalReturn.hold(failure); }
         } finally {
@@ -285,7 +289,11 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
           if (raw !== undefined) { originalSource.holdProducerRefusal(raw); originalReturn.hold(raw); }
         }
         const detail = hostShim.__takeActorFault();
-        if (originalSource.nativeRefusal === undefined) throw nativeRefusalError(failure, detail) ?? failure;
+        if (originalSource.nativeRefusal === undefined) {
+          const error = nativeRefusalError(failure, detail) ?? failure;
+          if (semantic && typeof error === "object" && error !== null) terminalPollErrors.add(error);
+          throw error;
+        }
         refusalDetail ??= detail;
         throw nativeRefusalError(failure, refusalDetail) ?? failure;
       }

@@ -1,5 +1,8 @@
 //! 🔤️ Owned backtracking matcher for the ECMA-262 `pattern` subset.
 
+#[path = "🧬️unicode/🦀️.rs"]
+mod unicode;
+
 //#region 🔤️Pattern
 
 /// 🔣️ Owned backtracking matcher for the ECMA-262 subset JSON Schema `pattern` needs — anchors,
@@ -44,6 +47,20 @@ enum ClassItem {
     Digit(bool),
     Word(bool),
     Space(bool),
+    Property(UnicodeProperty, bool),
+}
+
+#[derive(Clone, Copy, Debug, semio_framework_value::RetireOwned)]
+enum UnicodeProperty { Control, ExtendedPictographic, EmojiModifier }
+
+impl UnicodeProperty {
+    fn contains(self, value: char) -> bool {
+        match self {
+            Self::Control => value.is_control(),
+            Self::ExtendedPictographic => unicode::contains(unicode::EXTENDED_PICTOGRAPHIC, value),
+            Self::EmojiModifier => unicode::contains(unicode::EMOJI_MODIFIER, value),
+        }
+    }
 }
 
 impl PatternMatcher {
@@ -60,8 +77,90 @@ impl PatternMatcher {
 
     /// 🔎 Whether the pattern matches anywhere in `text`, the unanchored JSON Schema semantics.
     pub fn is_match(&self, text: &str) -> bool {
-        let input: Vec<char> = text.chars().collect();
-        (0..=input.len()).any(|start| match_node(&self.node, &input, start, &mut |_| true))
+        if let Some(run) = self.anchored_class_run() {
+            return run.matches(text, &|| false) == Some(true);
+        }
+        let chars: Vec<char> = text.chars().collect();
+        self.search(&chars, None) == Some(true)
+    }
+
+    /// 🛑 Returns no verdict when cancellation interrupts input decoding or matching.
+    pub fn is_match_with_cancellation(&self, text: &str, cancelled: &dyn Fn() -> bool) -> Option<bool> {
+        if cancelled() { return None; }
+        if let Some(run) = self.anchored_class_run() {
+            return run.matches(text, cancelled);
+        }
+        let mut chars = Vec::with_capacity(text.chars().size_hint().0);
+        for (index, ch) in text.chars().enumerate() {
+            if index != 0 && index % 4096 == 0 && cancelled() { return None; }
+            chars.push(ch);
+        }
+        self.search(&chars, Some(cancelled))
+    }
+
+    fn anchored_class_run(&self) -> Option<ClassRun<'_>> {
+        let PatternNode::Concat(nodes) = &self.node else { return None; };
+        let [PatternNode::Start, PatternNode::Repeat(repeat), PatternNode::End] = nodes.as_slice() else { return None; };
+        let PatternNode::Class { negated, items } = &repeat.node else { return None; };
+        Some(ClassRun { negated: *negated, items, min: repeat.min, max: repeat.max })
+    }
+
+    fn search(&self, chars: &[char], cancelled: Option<&dyn Fn() -> bool>) -> Option<bool> {
+        let input = MatchInput { chars, cancelled, steps: std::cell::Cell::new(0), stopped: std::cell::Cell::new(false) };
+        for start in 0..=chars.len() {
+            let matched = match_node(&self.node, &input, start, &mut |_| true);
+            if input.stopped.get() { return None; }
+            if matched { return Some(true); }
+        }
+        Some(false)
+    }
+}
+
+struct ClassRun<'a> {
+    negated: bool,
+    items: &'a [ClassItem],
+    min: usize,
+    max: Option<usize>,
+}
+
+impl ClassRun<'_> {
+    fn matches(self, text: &str, cancelled: &dyn Fn() -> bool) -> Option<bool> {
+        let maximum = self.max.unwrap_or(usize::MAX);
+        if !self.negated && matches!(self.items, [ClassItem::Range(48,57),ClassItem::Range(97,102)] | [ClassItem::Range(97,102),ClassItem::Range(48,57)]) {
+            if !(self.min..=maximum).contains(&text.len()) { return Some(false); }
+            for (index, chunk) in text.as_bytes().chunks(256).enumerate() {
+                if index != 0 && cancelled() { return None; }
+                if !chunk.iter().all(|byte| matches!(byte,b'0'..=b'9'|b'a'..=b'f')) { return Some(false); }
+            }
+            return Some(true);
+        }
+        let mut count = 0;
+        for value in text.chars() {
+            if count != 0 && count % 256 == 0 && cancelled() { return None; }
+            if count == maximum || self.items.iter().any(|item| class_item_matches(*item, value)) == self.negated {
+                return Some(false);
+            }
+            count += 1;
+        }
+        Some(count >= self.min)
+    }
+}
+
+struct MatchInput<'a> {
+    chars: &'a [char],
+    cancelled: Option<&'a dyn Fn() -> bool>,
+    steps: std::cell::Cell<u8>,
+    stopped: std::cell::Cell<bool>,
+}
+
+impl MatchInput<'_> {
+    fn active(&self) -> bool {
+        let Some(cancelled) = self.cancelled else { return true; };
+        if self.stopped.get() { return false; }
+        let step = self.steps.get().wrapping_add(1);
+        self.steps.set(step);
+        if step == 0 && cancelled() { self.stopped.set(true); return false; }
+        true
     }
 }
 
@@ -213,10 +312,14 @@ impl PatternParser<'_> {
                 match self.parse_escape(true)? {
                     PatternNode::Literal(literal) => ClassItem::Literal(literal),
                     PatternNode::Class { negated: shorthand_negated, items: shorthand } => {
+                        if self.peek() == Some('-') && self.chars.get(self.position + 1).is_some_and(|next| *next != ']') {
+                            return Err("unsupported escape as a class range bound".to_string());
+                        }
                         items.extend(shorthand.into_iter().map(|item| match (item, shorthand_negated) {
                             (ClassItem::Digit(polarity), true) => ClassItem::Digit(!polarity),
                             (ClassItem::Word(polarity), true) => ClassItem::Word(!polarity),
                             (ClassItem::Space(polarity), true) => ClassItem::Space(!polarity),
+                            (ClassItem::Property(property, polarity), true) => ClassItem::Property(property, !polarity),
                             (item, _) => item,
                         }));
                         continue;
@@ -264,6 +367,7 @@ impl PatternParser<'_> {
             'W' => shorthand(ClassItem::Word(false)),
             's' => shorthand(ClassItem::Space(true)),
             'S' => shorthand(ClassItem::Space(false)),
+            'p' | 'P' => shorthand(ClassItem::Property(self.parse_unicode_property()?, current == 'p')),
             'n' => Ok(PatternNode::Literal('\n' as u32)),
             'r' => Ok(PatternNode::Literal('\r' as u32)),
             't' => Ok(PatternNode::Literal('\t' as u32)),
@@ -278,6 +382,23 @@ impl PatternParser<'_> {
             'B' if !in_class => Ok(PatternNode::Boundary(false)),
             'B' => Err("invalid character class escape".to_string()),
             literal => Ok(PatternNode::Literal(literal as u32)),
+        }
+    }
+
+    fn parse_unicode_property(&mut self) -> Result<UnicodeProperty, String> {
+        if self.peek() != Some('{') { return Err("Unicode property escape requires braces".to_string()); }
+        self.position += 1;
+        let start = self.position;
+        while !matches!(self.peek(), None | Some('}')) { self.position += 1; }
+        if self.peek().is_none() { return Err("unclosed Unicode property escape".to_string()); }
+        let property: String = self.chars[start..self.position].iter().collect();
+        self.position += 1;
+        let category = property.strip_prefix("General_Category=").or_else(|| property.strip_prefix("gc="));
+        match (property.as_str(), category) {
+            ("Cc" | "Control" | "cntrl", _) | (_, Some("Cc" | "Control" | "cntrl")) => Ok(UnicodeProperty::Control),
+            ("Extended_Pictographic" | "ExtPict", _) => Ok(UnicodeProperty::ExtendedPictographic),
+            ("Emoji_Modifier" | "EMod", _) => Ok(UnicodeProperty::EmojiModifier),
+            _ => Err(format!("unsupported Unicode property `{property}`")),
         }
     }
 
@@ -321,30 +442,59 @@ fn class_item_matches(item: ClassItem, value: char) -> bool {
         ClassItem::Digit(polarity) => value.is_ascii_digit() == polarity,
         ClassItem::Word(polarity) => is_word(&value) == polarity,
         ClassItem::Space(polarity) => is_space(value) == polarity,
+        ClassItem::Property(property, polarity) => property.contains(value) == polarity,
     }
 }
 
-fn match_node(node: &PatternNode, input: &[char], position: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
+fn consuming_width(node: &PatternNode) -> Option<usize> {
+    match node {
+        PatternNode::Literal(_) | PatternNode::Class { .. } | PatternNode::Any => Some(1),
+        PatternNode::Concat(nodes) => nodes.iter().try_fold(0usize, |total, part| total.checked_add(consuming_width(part)?)),
+        _ => None,
+    }
+}
+
+fn match_fixed_repeat(repeat: &Repeat, width: usize, input: &MatchInput<'_>, start: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
+    let limit = repeat.max.unwrap_or(usize::MAX).min((input.chars.len() - start) / width);
+    let mut count = 0;
+    loop {
+        let position = start + count * width;
+        if !repeat.greedy && count >= repeat.min && next(position) {
+            return true;
+        }
+        if count == limit || !match_node(&repeat.node, input, position, &mut |_| true) {
+            break;
+        }
+        count += 1;
+    }
+    repeat.greedy && (repeat.min..=count).rev().take_while(|_| input.active()).any(|offset| next(start + offset * width))
+}
+
+fn match_node(node: &PatternNode, input: &MatchInput<'_>, position: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
+    if !input.active() { return false; }
     match node {
         PatternNode::Empty => next(position),
-        PatternNode::Literal(literal) => input.get(position).is_some_and(|value| *value as u32 == *literal) && next(position + 1),
-        PatternNode::Any => input.get(position).is_some_and(|value| *value != '\n') && next(position + 1),
-        PatternNode::Class { negated, items } => input.get(position).is_some_and(|value| items.iter().any(|item| class_item_matches(*item, *value)) != *negated) && next(position + 1),
+        PatternNode::Literal(literal) => input.chars.get(position).is_some_and(|value| *value as u32 == *literal) && next(position + 1),
+        PatternNode::Any => input.chars.get(position).is_some_and(|value| !matches!(*value, '\n' | '\r' | '\u{2028}' | '\u{2029}')) && next(position + 1),
+        PatternNode::Class { negated, items } => input.chars.get(position).is_some_and(|value| items.iter().any(|item| class_item_matches(*item, *value)) != *negated) && next(position + 1),
         PatternNode::Boundary(positive) => {
-            let left = position.checked_sub(1).and_then(|index| input.get(index)).is_some_and(is_word);
-            let right = input.get(position).is_some_and(is_word);
+            let left = position.checked_sub(1).and_then(|index| input.chars.get(index)).is_some_and(is_word);
+            let right = input.chars.get(position).is_some_and(is_word);
             (left != right) == *positive && next(position)
         }
         PatternNode::Start => position == 0 && next(position),
-        PatternNode::End => position == input.len() && next(position),
+        PatternNode::End => position == input.chars.len() && next(position),
         PatternNode::Concat(nodes) => match_concat(nodes, input, position, next),
         PatternNode::Alternate(branches) => branches.iter().any(|branch| match_node(branch, input, position, next)),
-        PatternNode::Repeat(repeat) => match_repeat(repeat, input, position, 0, next),
+        PatternNode::Repeat(repeat) => match consuming_width(&repeat.node) {
+            Some(width) if width > 0 => match_fixed_repeat(repeat, width, input, position, next),
+            _ => match_repeat(repeat, input, position, next),
+        },
         PatternNode::Look { negated, node } => match_node(node, input, position, &mut |_| true) != *negated && next(position),
     }
 }
 
-fn match_concat(nodes: &[PatternNode], input: &[char], position: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
+fn match_concat(nodes: &[PatternNode], input: &MatchInput<'_>, position: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
     match nodes.split_first() {
         None => next(position),
         Some((head, rest)) => {
@@ -354,27 +504,28 @@ fn match_concat(nodes: &[PatternNode], input: &[char], position: usize, next: &m
     }
 }
 
-fn match_repeat(repeat: &Repeat, input: &[char], position: usize, count: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
-    let can_stop = count >= repeat.min;
-    let can_repeat = match repeat.max {
-        Some(maximum) => count < maximum,
-        None => true,
-    };
-    if !repeat.greedy && can_stop && next(position) {
-        return true;
-    }
-    if can_repeat {
-        let mut continuation = |resumed: usize| {
-            if resumed == position {
-                return count + 1 >= repeat.min && next(position);
-            }
-            match_repeat(repeat, input, resumed, count + 1, next)
-        };
-        if match_node(&repeat.node, input, position, &mut continuation) {
+fn match_repeat(repeat: &Repeat, input: &MatchInput<'_>, start: usize, next: &mut dyn FnMut(usize) -> bool) -> bool {
+    let mut pending = vec![(start, 0usize)];
+    let mut seen = std::collections::HashSet::from([(start, 0usize)]);
+    while let Some((position, count)) = pending.pop() {
+        if !input.active() { return false; }
+        if count >= repeat.min && next(position) {
             return true;
         }
+        if repeat.max == Some(count) {
+            continue;
+        }
+        let following = if repeat.max.is_none() && count >= repeat.min { count } else { count + 1 };
+        let first = pending.len();
+        match_node(&repeat.node, input, position, &mut |end| {
+            if (end != position || count < repeat.min) && seen.insert((end, following)) {
+                pending.push((end, following));
+            }
+            false
+        });
+        pending[first..].reverse();
     }
-    repeat.greedy && can_stop && next(position)
+    false
 }
 
 //#endregion 🔤️Pattern

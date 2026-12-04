@@ -5,7 +5,7 @@
 
 //#region 🔌️Adapters
 import { type Implementation } from "@semio-tech/framework/test/adapter";
-import { existsSync, lstatSync, readdirSync } from "node:fs";
+import { lstatSync, readdirSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findWorkspaceRoot } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -54,15 +54,49 @@ export function walkDirectories(root: string, onDir: (absDir: string, relDir: st
   }
 }
 
-/** 🏷️ Deterministic identity of one case — its owner's Nx project name (`test-<slug>-<hash>`, see `./🟨️.mjs`) followed by the case slug; stable across
- * platforms, safe for the CLI, and the key of the case's work, result and host directories. */
-export function testProjectName(ownerRel: string, caseSlug: string): string {
+/** 🏷️ Resolves the build project shared by the authored cases of one owner. */
+export function testOwnerProjectName(ownerRel: string): string {
   const slug = ownerRel
     .split("/")
     .map((segment) => segment.replace(/[^a-zA-Z0-9]+/g, "").toLowerCase())
     .filter(Boolean)
     .join("-");
-  return `test-${slug || "root"}-${digest(ownerRel).slice(0, 6)}-${caseSlug}`;
+  return `test-${slug || "root"}-${digest(ownerRel).slice(0, 6)}`;
+}
+
+/** 🏷️ Identifies a case within its owning test project. */
+export function testProjectName(ownerRel: string, caseSlug: string): string {
+  return `${testOwnerProjectName(ownerRel)}-${caseSlug}`;
+}
+
+function readCase(root: string, owner: string, name: string, vocabulary: TestTaxonomy): DiscoveredCase | undefined {
+  if (name === vocabulary.testFixturesDirName) return;
+  const collection = join(root,owner,vocabulary.testsDirName), directory = join(collection,name);
+  const local = (path: string) => relative(root,path).split(sep).join("/");
+  const feature = join(directory,testFeatureFilename(vocabulary));
+  if (!lstatSync(directory,{throwIfNoEntry:false})?.isDirectory() || !lstatSync(feature,{throwIfNoEntry:false})?.isFile()) return;
+  const adapters: Partial<Record<Implementation,string>> = {};
+  for (const [key,filename] of Object.entries(testAdapterFilenames(vocabulary))) {
+    const path = join(directory,filename), implementation = implementationOfAdapterKey(root,key);
+    if (implementation && lstatSync(path,{throwIfNoEntry:false})?.isFile()) adapters[implementation] = local(path);
+  }
+  const fixtures = join(collection,vocabulary.testFixturesDirName);
+  return {owner, ownerName:basename(join(root,owner)), case:name, caseDir:local(directory), featurePath:local(feature), adapters,
+    sharedFixtureDir:lstatSync(fixtures,{throwIfNoEntry:false})?.isDirectory()?local(fixtures):null, projectName:testProjectName(owner,name)};
+}
+
+/** 🎯️ Reads one authored case with the same physical boundaries as whole-repository discovery. */
+export function discoverExactTestCase(root: string, owner: string, name: string): DiscoveredCase | undefined {
+  const segments = owner === "." ? [] : owner.split("/");
+  if ([...segments,name].some(part=>!part || part==="." || part===".." || /[/:\\]/u.test(part))) return;
+  const vocabulary = testTaxonomy(root), collection = [...segments,vocabulary.testsDirName].join("/");
+  if (testCollectionIndexes(collection,vocabulary.testsDirName,vocabulary).length!==1 || segments.at(-1)===vocabulary.schemaScopeOwnerLevels.moduleMemberDirName || testFixtureCollectionIndex(collection,vocabulary)>=0) return;
+  let path = root;
+  for (const part of [...segments,vocabulary.testsDirName]) {
+    path = join(path,part);
+    if (SKIP_DIR_NAMES.has(part) || !lstatSync(path,{throwIfNoEntry:false})?.isDirectory() || isExcludedTestPath(root,relative(root,path))) return;
+  }
+  return readCase(root,owner,name,vocabulary);
 }
 
 /**
@@ -72,8 +106,6 @@ export function testProjectName(ownerRel: string, caseSlug: string): string {
  */
 export function discoverTestCases(repoRoot: string): DiscoveredCase[] {
   const taxonomy = testTaxonomy(repoRoot);
-  const featureFilename = testFeatureFilename(taxonomy);
-  const adapterFilenames = testAdapterFilenames(taxonomy);
   const found: DiscoveredCase[] = [];
   walkDirectories(repoRoot, (abs, rel) => {
     if (isExcludedTestPath(repoRoot, rel) || testFixtureCollectionIndex(rel, taxonomy) >= 0) return "skip";
@@ -81,35 +113,8 @@ export function discoverTestCases(repoRoot: string): DiscoveredCase[] {
     const ownerAbs = dirname(abs);
     const ownerRel = relative(repoRoot, ownerAbs).split(sep).join("/") || ".";
     for (const entry of readdirSync(abs)) {
-      if (entry === taxonomy.testFixturesDirName) continue;
-      const caseDir = join(abs, entry);
-      let st;
-      try {
-        st = lstatSync(caseDir);
-      } catch {
-        continue;
-      }
-      if (!st.isDirectory()) continue;
-      const featurePath = join(caseDir, featureFilename);
-      if (!existsSync(featurePath)) continue;
-      const adapters: Partial<Record<Implementation, string>> = {};
-      for (const [key, filename] of Object.entries(adapterFilenames)) {
-        const impl = implementationOfAdapterKey(repoRoot, key);
-        if (!impl) continue;
-        const adapterPath = join(caseDir, filename);
-        if (existsSync(adapterPath)) adapters[impl] = relative(repoRoot, adapterPath).split(sep).join("/");
-      }
-      const sharedFixtureDir = join(ownerAbs, taxonomy.testsDirName, taxonomy.testFixturesDirName);
-      found.push({
-        owner: ownerRel,
-        ownerName: basename(ownerAbs),
-        case: entry,
-        caseDir: relative(repoRoot, caseDir).split(sep).join("/"),
-        featurePath: relative(repoRoot, featurePath).split(sep).join("/"),
-        adapters,
-        sharedFixtureDir: existsSync(sharedFixtureDir) ? relative(repoRoot, sharedFixtureDir).split(sep).join("/") : null,
-        projectName: testProjectName(ownerRel, entry),
-      });
+      const discovered=readCase(repoRoot,ownerRel,entry,taxonomy);
+      if(discovered) found.push(discovered);
     }
     return "skip";
   });

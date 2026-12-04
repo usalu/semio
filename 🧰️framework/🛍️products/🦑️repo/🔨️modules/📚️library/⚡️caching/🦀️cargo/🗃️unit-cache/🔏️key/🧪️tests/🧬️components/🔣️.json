@@ -1,5 +1,41 @@
 {
   "version": 1,
+  "localScope": {
+    "views": [
+      {
+        "root": "/view/one",
+        "realPaths": []
+      },
+      {
+        "root": "/view/two",
+        "realPaths": []
+      },
+      {
+        "root": "/view/two",
+        "realPaths": [
+          "/view/two"
+        ]
+      },
+      {
+        "root": "/view/two",
+        "realPaths": [
+          "/view/two",
+          "output=/build/out"
+        ]
+      }
+    ],
+    "normalizedSource": "src/lib.rs",
+    "token": "@@semio-workspace@@",
+    "changes": [
+      [],
+      [
+        "roots"
+      ],
+      [
+        "roots"
+      ]
+    ]
+  },
   "input": {
     "toolchain": "rustc 1.99.0-nightly\nhost: aarch64-apple-darwin\n",
     "normalized": [

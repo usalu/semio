@@ -15,3 +15,27 @@ The generic typed mount gets snapshot/config/history via `command_cache_inputs`,
 ## Current source and executable check
 
 The live set-example emitter, editor retained work, pack codec, DSL mirror, generic retained job and typed publication unit each byte-match the captured `~/.l/3f08/s/repo-3` source; none of those six files acquired a later fix. A bounded executable-name search of the active Cargo/cache lane roots and ticket generated files found no reusable native Generation3d test binary. The exact B4 requester core has a `producers` custom section but no Wasm `name` section, so its function indices cannot be symbolized from that core alone. A direct real emit test would require its actual editor dependency closure; an isolated stub would not discriminate this ownership failure. No compilation or product edit was started.
+
+## Decoded caller and recovered component
+
+The exact B4 stack shows the framework action dispatcher in Wasm function 1844 and its combined action resolver in function 1845. Function 1844 contains caller locations at lines 136, 138 and 141 of the action route. The resolver directly calls the drop shim for the seven-entry layout in the failing stack. The framework catalogue fallback parses a stack-owned snapshot, encodes it and permits a bare drop. The current materialized Generation 3D editor descriptor declares setActiveExample in its command list and leaves it out of the action list. An action-only registry lookup consequently misses that declaration when selecting the catalogue fallback.
+
+The successful managed build for snapshot d564722439a5 published raw requester SHA-256 428207d5cd815a28f1349a4d8e912c1ee1d0760bd5fd157f21ead846998eb189, 225,991,890 bytes. Its original lane was removed, and the same bytes were recovered from the unit CAS and verified. Browser materialization and the diagnostic installer completed. The primary browser core is b90b3bcd5215216a185b154d4ac2fd905a8d1bee3d1fbf98cde161c7b7c9bd3f, 225,904,610 bytes. Canonical compiler source witnesses have not been verified.
+
+The ticket probe accepts addressed-example-after-open as a direct comparison. Both variants first settle the real editor opening, then submit the same selected example and require a new completed operation plus a newly emitted archive. Only the active action address and the app-owned command address differ. The exact recovered component runs are queued at a 1,408 MB host reservation and use a comparable reconstructed stock input with the recorded clock.
+
+## Declared command route
+
+The member gate now validates the active mode and uses the declared command kind for command-only example actions, including a viewer’s View kind. The dispatcher checks the declared command’s interactive classification and forwards the example to the existing typed action producer. It keeps the generic catalogue route for IDs with neither an action nor a command declaration. The focused ownership routing law ran five neutral cases in isolated Rust and the independent Python oracle. The full crate and newly compiled browser route remain unverified.
+
+The post-fix managed requester rebuild captured snapshot 274d312650de. The process is live, with output in requester-example-route-fixed.log. Its wrapper tries to retain the selected raw Cargo output immediately after success. Both older-binary comparison scenarios are managed by the host governor. The source change cannot be attested by either older binary.
+
+## Snapshot and checks
+
+The frozen repo-2 checkout contains byte-identical copies of both corrected action route files. A read-only scoped git diff --check passed with the filesystem monitor disabled. The requester capture and closure-launch tests passed five tests with 23 assertions, including rejecting ambiguous Cargo output and tampered retained bytes. The browser probe bundled successfully.
+
+The older-binary comparison, fixed requester compilation and native canonical closure all still await host admission. The latest status reported 2,907 MB available of 16,384 MB with a 2,048 MB floor, active swap pressure and no spare admitted memory. The older WGPU publication has an ownership marker but lacks current compiler and transform witnesses. The native canonical binder invokes wasm-bindgen locally and the fleet command allow-list has no wasm-bindgen route. See [the WGPU audit](wgpu-existing-publication-offload-audit.md).
+
+## Reproduction on the recovered component
+
+The recovered browser core b90b3bcd… opened the editor, acknowledged its real instance and reached idle at crossing 7. The action-addressed setActiveExample was offered at crossing 8. After crossing 12 it trapped on the unretired seven-entry OrderedMap<WidgetLayout> before any command completion or archive. Its stack reaches drop glue 485 from combined action resolver 1844 at 0x3541fb, then action dispatcher 1843 at 0x34fee0 and member gate 2385. Extracted caller-location constants identify the same source boundaries as the older B4 stack. The diagnostic used reconstructed receipt stock and a fixed clock. The app-owned command comparison remains queued.

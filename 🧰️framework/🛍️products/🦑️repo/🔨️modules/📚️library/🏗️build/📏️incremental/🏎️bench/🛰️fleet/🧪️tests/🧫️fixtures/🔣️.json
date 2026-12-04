@@ -222,24 +222,30 @@
   {
    "name": "three images within the share",
    "freeBytes": 60129542144,
-   "born": [
-    34359738368,
-    6442450944,
-    8589934592
-   ],
    "sharePercent": 90,
    "mebibyte": 1048576,
    "expected": {
     "value": 49392123904,
     "breaches": []
-   }
+   },
+   "images": [
+    {
+     "capacityBytes": 34359738368,
+     "allocatedBytes": 34359738368
+    },
+    {
+     "capacityBytes": 6442450944,
+     "allocatedBytes": 6442450944
+    },
+    {
+     "capacityBytes": 8589934592,
+     "allocatedBytes": 8589934592
+    }
+   ]
   },
   {
    "name": "an image that is not a whole number of mebibytes",
    "freeBytes": 60129542144,
-   "born": [
-    1000
-   ],
    "sharePercent": 90,
    "mebibyte": 1048576,
    "expected": {
@@ -247,14 +253,17 @@
     "breaches": [
      "image of 1000 bytes is not a whole number of mebibytes"
     ]
-   }
+   },
+   "images": [
+    {
+     "capacityBytes": 1000,
+     "allocatedBytes": 1000
+    }
+   ]
   },
   {
    "name": "images beyond the share",
    "freeBytes": 60129542144,
-   "born": [
-    60129542144
-   ],
    "sharePercent": 90,
    "mebibyte": 1048576,
    "expected": {
@@ -262,6 +271,32 @@
     "breaches": [
      "images of 60129542144 bytes exceed 90 % of 60129542144 free bytes"
     ]
+   },
+   "images": [
+    {
+     "capacityBytes": 60129542144,
+     "allocatedBytes": 60129542144
+    }
+   ]
+  },
+  {
+   "name": "sparse birth and partial allocation charge separate growth reserves",
+   "freeBytes": 60129542144,
+   "images": [
+    {
+     "capacityBytes": 34359738368,
+     "allocatedBytes": 0
+    },
+    {
+     "capacityBytes": 34359738368,
+     "allocatedBytes": 3221225472
+    }
+   ],
+   "sharePercent": 90,
+   "mebibyte": 1048576,
+   "expected": {
+    "value": 11811160064,
+    "breaches": []
    }
   }
  ],

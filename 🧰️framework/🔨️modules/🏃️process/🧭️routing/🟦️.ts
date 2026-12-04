@@ -1,14 +1,36 @@
-import { lstatSync, readFileSync } from "node:fs";
-import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
+import { isAbsolute, resolve } from "node:path";
+import { findWorkspaceRoot } from "./🏠️workspace/🟦️.ts";
+export { findWorkspaceRoot, type WorkspaceRootSearch } from "./🏠️workspace/🟦️.ts";
 import { advanceScriptInvocation, checkScriptInvocation, type ScriptInvocation } from "./📥️invocation/🟦️.ts";
 export { readScriptPolicy, checkScriptInvocation, scriptInvocationBudget, type ScriptPolicy, type ScriptControl, type ScriptInvocation, type ScriptProgress } from "./📥️invocation/🟦️.ts";
 export {createIssuedResourceControlV1} from "./📥️invocation/🏃️process/🟦️.ts";
+
+const implementationRoots = new WeakMap<object, string>();
+
+/** 🏠️ The workspace root of the issued caller for a script whose own code lives in `implementationRoot`: the repository root the caller names when the environment of the issuer (`SEMIO_WORKSPACE_ROOT`) names the same checkout (the caller's root or its original), else the implementation root itself. Where the code is loaded from (a pinned lane, a snapshot) never decides where a script reads and writes the workspace. The same identity law as `sameCheckoutRootsV1` of the repository library, which this neutral layer cannot import. */
+export function invocationWorkspaceRootV1(capabilities: object, implementationRoot: string, environment: Readonly<Record<string, string | undefined>> = process.env): string {
+  const held = capabilities as { workspaceRoot?: unknown; repositoryRoot?: unknown; originalRoot?: unknown };
+  const root = typeof held.workspaceRoot === "string" ? held.workspaceRoot : typeof held.repositoryRoot === "string" ? held.repositoryRoot : undefined;
+  if (root === undefined || !isAbsolute(root) || resolve(root) !== root) return implementationRoot;
+  if (root === implementationRoot) return root;
+  const original = typeof held.originalRoot === "string" && isAbsolute(held.originalRoot) ? resolve(held.originalRoot) : root, declared = environment.SEMIO_WORKSPACE_ROOT?.trim();
+  return declared && [root, original].includes(resolve(declared)) ? root : implementationRoot;
+}
 
 /** 🧭️Bundle command; `run` receives argv segments after the subcommand (e.g. `dev mcp` → `["mcp"]`). */
 export abstract class Script<Capabilities extends object = object> {
   protected readonly root: string;
   protected readonly repoRoot: string;
   protected readonly invocation: ScriptInvocation<Capabilities>;
+
+  /** 🧬️ The checkout this script's own code was loaded from (a pinned lane or snapshot): the only root for reading the implementation's sources; `repoRoot` is the caller's workspace. */
+  protected get implementationRoot(): string { return implementationRoots.get(this) ?? this.repoRoot; }
+
+  /** 🏛️ The original checkout of the caller's workspace, where stores, receipts and publications live: the issued `originalRoot` of a caller born in a command snapshot, else `repoRoot`. */
+  protected get originalRoot(): string {
+    const original = (this.invocation.capabilities as { originalRoot?: unknown }).originalRoot;
+    return typeof original === "string" && isAbsolute(original) && invocationWorkspaceRootV1(this.invocation.capabilities, this.repoRoot) === this.repoRoot ? resolve(original) : this.repoRoot;
+  }
 
   constructor(root: string, repoRoot: string, invocation: ScriptInvocation<Capabilities>) {
     checkScriptInvocation(invocation);
@@ -101,30 +123,9 @@ export class ScriptRouter<Capabilities extends object = object> {
     await advanceScriptInvocation(invocation, name, "loading");
     const Command = await load(invocation, segments.slice(1));
     await advanceScriptInvocation(invocation, name, "running");
-    await Promise.resolve(new Command(this.bundleRoot, this.repoRoot, invocation).run(segments.slice(1)));
+    const command = new Command(this.bundleRoot, invocationWorkspaceRootV1(invocation.capabilities, this.repoRoot), invocation);
+    implementationRoots.set(command, this.repoRoot);
+    await Promise.resolve(command.run(segments.slice(1)));
     await advanceScriptInvocation(invocation, name, "complete");
   }
-}
-
-/** 🔎️ Limits paired workspace-marker discovery to one caller-owned ancestry. */
-export interface WorkspaceRootSearch {
-  readonly stopAt?: string;
-}
-
-/** 📁️ Resolves the nearest declared package workspace with build authority and refuses missing or escaping roots. */
-export function findWorkspaceRoot(start?: string, options: WorkspaceRootSearch = {}): string {
-  let directory = resolve(start?.trim() || process.env.SEMIO_WORKSPACE_ROOT?.trim() || process.env.REPO_ROOT?.trim() || process.cwd());
-  const boundary = resolve(options.stopAt ?? parse(directory).root), distance = relative(boundary, directory);
-  if (isAbsolute(distance) || distance === ".." || distance.startsWith(`..${sep}`)) throw Error("workspace root boundary must contain its start directory");
-  for (let depth = 0; depth < 32; depth++) {
-    if (["📋️project.json", "package.json"].every((filename) => lstatSync(join(directory, filename), { throwIfNoEntry: false })?.isFile())) {
-      const { workspaces } = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
-      if (Array.isArray(workspaces) || workspaces !== null && typeof workspaces === "object") return directory;
-    }
-    if (directory === boundary) break;
-    const parent = dirname(directory);
-    if (parent === directory) break;
-    directory = parent;
-  }
-  throw Error("workspace root with paired build and package markers was not found");
 }

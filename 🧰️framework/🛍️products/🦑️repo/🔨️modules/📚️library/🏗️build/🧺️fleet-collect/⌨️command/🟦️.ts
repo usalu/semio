@@ -1,10 +1,11 @@
 import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{storeGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
-import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1,fleetCollectBothV1,fleetCollectFilesV1,fleetCollectStateV1,fleetCollectTextV1,readFleetCollectRequestV1,readFleetCollectResultV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectIoV1,type FleetCollectLanguageV1,type FleetCollectRowV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1,fleetCollectBothV1,fleetCollectFilesV1,fleetCollectStateV1,fleetCollectTextV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,readFleetCollectWithdrawalV1,withdrawFleetCollectDryRunV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectIoV1,type FleetCollectLanguageV1,type FleetCollectRowV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧷️ The closed arguments of `repo fleet collect`: a request for named workers or all of them, or `status <id>`. */
-export type FleetCollectArgumentsV1=Readonly<{kind:"status";id:string;json:boolean}>|Readonly<{kind:"request";targets:readonly string[];all:boolean;classes:readonly string[];dryRun:boolean;wait:boolean;waitSeconds:number;json:boolean}>;
+export type FleetCollectArgumentsV1=Readonly<{kind:"status";id:string;json:boolean}>|Readonly<{kind:"cancel";id:string;resultSha256:string;json:boolean}>|Readonly<{kind:"request";targets:readonly string[];all:boolean;classes:readonly string[];dryRun:boolean;wait:boolean;waitSeconds:number;json:boolean}>;
 
 /** 🧷️ Reads `collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json]` and `collect status <id> [--json]`; the global `--lang` is consumed here; every unknown, repeated or contradicting option is refused in both languages. Without `--what` every class of the closed set is asked.
  * @see ./🧪️tests/🟦️.ts */
@@ -13,6 +14,7 @@ export function fleetCollectArgumentsV1(args:readonly string[]):FleetCollectArgu
  for(let at=0;at<rest.length;at++)if(rest[at]==="--lang")rest.splice(at,2);else if(rest[at]!.startsWith("--lang="))rest.splice(at--,1);
  const json=rest.includes("--json"),words=rest.filter(word=>!word.startsWith("--")),flags=rest.filter(word=>word.startsWith("--")&&word!=="--json");
  if(rest.filter(word=>word==="--json").length>1)syntax();
+ if(words[0]==="cancel"){if(words.length!==3||flags.length>0||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(words[1]!)||!/^[a-f0-9]{64}$/u.test(words[2]!))syntax();return{kind:"cancel",id:words[1]!,resultSha256:words[2]!,json};}
  if(words[0]==="status"){if(words.length!==2||flags.length>0||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(words[1]!))syntax();return{kind:"status",id:words[1]!,json};}
  let all=false,dryRun=false,wait=true,waitSeconds:number=P.waitSeconds;const classes:string[]=[],seen=new Set<string>();
  for(const flag of flags){
@@ -55,7 +57,6 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
 /** 🎛️ What the command touches besides the checkout; tests replace them. */
 export type FleetCollectCommandPortsV1=Readonly<{io?:FleetCollectIoV1;signing?:FleetCollectSigningV1;machine?:Readonly<{originId:string;storeRoot:string|undefined}>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal;id?:()=>string}>;
 
-const sleepV1=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise(done=>{const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
 
 /** ▶️ Runs `repo fleet collect`: writes one signed request per target worker into the fleet store, then waits for the answers (bounded by `--wait`, default 600 s; Ctrl-C withdraws the requests that no worker has finished) printing every change of state and progress, or with `--no-wait` prints the request ids. `status <id>` reads one answer. Exit codes: 0 every worker done, 1 a worker refused, expired or cancelled, 2 timed out or cancelled here. It takes no lease, loads no graph and runs nothing on this machine; the worker's own role does the work.
  * @see ./🧪️tests/🟦️.ts */
@@ -65,12 +66,14 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
  if(machine===undefined||ports.io===undefined&&(store===undefined||store===""))throw Error(fleetCollectBothV1("error.store"));
  if(ports.io===undefined){await storeGateV1.settle(store);const skipped=storeGateV1.skip(store);if(skipped!==undefined)throw Error(`${skipped.en} / ${skipped.de}`);}
  const io=ports.io??fleetCollectFilesV1(store!),signing=ports.signing??(await import("../🔌️real/🟦️.ts")).realFleetCollectSigningV1(root,store!),requester=machine.originId;
+ if(parsed.kind==="cancel"){const receipt=await withdrawFleetCollectDryRunV1({io,signing,requester,id:parsed.id,resultSha256:parsed.resultSha256,now});write(parsed.json?JSON.stringify(receipt,null,2):language==="de"?`Rücknahme für ${parsed.id} angefordert; ein signiertes Worker-Endergebnis steht noch aus.`:`Withdrawal requested for ${parsed.id}; a signed worker terminal result is still pending.`);return 0;}
  if(parsed.kind==="status"){
-  const request=readFleetCollectRequestV1(io,requester,parsed.id);
+  const withdrawal=await readFleetCollectWithdrawalV1(io,signing,requester,parsed.id),liveRequest=readFleetCollectRequestV1(io,requester,parsed.id),request=liveRequest??withdrawal?.request.request;
   if(request===undefined)throw Error(fleetCollectBothV1("error.unknown-id",{id:parsed.id}));
   const result=await readFleetCollectResultV1(io,signing,request),row:FleetCollectRowV1={target:request.target,id:request.id,state:fleetCollectStateV1({expiresAtMs:request.expiresAtMs,nowMs:now(),...result===undefined?{}:{result}}),...result===undefined?{}:{result}};
-  if(parsed.json)write(JSON.stringify(row,null,2));
-  else{write(fleetCollectTextV1(language,"line.status",{id:row.id,target:row.target,requester,state:fleetCollectTextV1(language,`state.${row.state}`)}));for(const line of fleetCollectLinesV1(language,row))write(line);}
+  const ownerObservation=await readFleetCollectPickupOwnersV1(io,signing,request);
+  if(parsed.json)write(JSON.stringify({...row,ownerObservation,...withdrawal===undefined?{}:{withdrawal:withdrawal.withdrawal,withdrawalDisposition:liveRequest===undefined?"withdrawn":"intent"}},null,2));
+  else{write(fleetCollectTextV1(language,"line.status",{id:row.id,target:row.target,requester,state:fleetCollectTextV1(language,`state.${row.state}`)}));if(withdrawal!==undefined)write(liveRequest!==undefined?(language==="de"?"Signierte Rücknahmeabsicht gespeichert; die Anfrage ist noch vorhanden.":"Signed withdrawal intent recorded; the request is still present."):(language==="de"?"Anfrage zurückgezogen; nur ein signiertes Worker-Endergebnis bestätigt den Abschluss.":"Request withdrawn; only a signed worker terminal confirms completion."));for(const line of fleetCollectLinesV1(language,row))write(line);}
   return row.state==="done"?0:row.state==="requested"||row.state==="picked-up"||row.state==="running"?2:1;
  }
  const workers=io.origins().filter(origin=>origin!==requester&&!origin.endsWith("-server")&&io.files(origin).includes("ready.json")),targets=parsed.all?workers:parsed.targets;
@@ -85,7 +88,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
  }
  const controller=new AbortController(),interrupt=():void=>controller.abort();ports.signal?.addEventListener("abort",interrupt,{once:true});process.once("SIGINT",interrupt);process.once("SIGTERM",interrupt);
  try{
-  const waited=await waitFleetCollectV1({io,signing,requester,targets:sent.map(request=>({origin:request.target,id:request.id,expiresAtMs:request.expiresAtMs})),waitSeconds:parsed.waitSeconds,now,sleep:ports.sleep??sleepV1,signal:controller.signal,...parsed.json?{}:{onUpdate:row=>{for(const line of fleetCollectLinesV1(language,row))write(line);}}});
+  const waited=await waitFleetCollectV1({io,signing,requester,targets:sent.map(request=>({origin:request.target,id:request.id,expiresAtMs:request.expiresAtMs})),waitSeconds:parsed.waitSeconds,now,sleep:ports.sleep??sleepUnlessAborted,signal:controller.signal,...parsed.json?{}:{onUpdate:row=>{for(const line of fleetCollectLinesV1(language,row))write(line);}}});
   if(parsed.json)write(JSON.stringify({outcome:waited.outcome,requests:waited.rows},null,2));
   else if(waited.outcome==="timeout")write(fleetCollectTextV1(language,"line.timeout",{seconds:parsed.waitSeconds,ids:waited.rows.filter(row=>row.state==="requested"||row.state==="picked-up"||row.state==="running").map(row=>row.id).join(", ")}));
   else if(waited.outcome==="cancelled")write(fleetCollectTextV1(language,"line.cancelled",{count:waited.rows.filter(row=>!["done","refused","expired","cancelled"].includes(row.state)).length}));

@@ -398,6 +398,21 @@
         }
       }
     },
+    "ScenarioListing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "area", "kind", "target", "title"],
+        "properties": {
+          "id": { "$ref": "#/definitions/Scenario/properties/id" },
+          "area": { "$ref": "#/definitions/Scenario/properties/area" },
+          "kind": { "$ref": "#/definitions/EditKind" },
+          "target": { "$ref": "#/definitions/TaskId" },
+          "title": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "Scenario": {
       "type": "object",
       "additionalProperties": false,
@@ -703,6 +718,7 @@
         "mutations",
         "labels",
         "environments",
+        "launches",
         "refusals",
         "bazelLogs",
         "nxRecords"
@@ -835,6 +851,20 @@
                 "type": "string",
                 "pattern": "^t_[0-9a-f]{16}$"
               }
+            }
+          }
+        },
+        "launches": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["tool", "args", "environment", "command", "afterRoot"],
+            "properties": {
+              "tool": {"enum": ["neutral", "nx", "bazel", "semio"]},
+              "args": {"type": "array", "items": {"type": "string"}},
+              "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+              "command": {"type": "string", "minLength": 1},
+              "afterRoot": {"type": "array", "items": {"type": "string"}}
             }
           }
         },

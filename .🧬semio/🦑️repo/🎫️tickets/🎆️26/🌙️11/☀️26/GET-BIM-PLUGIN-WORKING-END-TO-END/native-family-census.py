@@ -1,13 +1,13 @@
 from pathlib import Path
 import argparse, json, re, sys
 
-def inspect_pages(events, window):
+def inspect_pages(events, window, requested_generation=None):
     lanes = {}
     pending = {}
     ready = set()
     errors = []
     for event in events:
-        if event.get("window") != window:
+        if event.get("window") != window or (requested_generation is not None and event.get("generation") != requested_generation):
             continue
         try:
             generation = event["generation"]
@@ -61,24 +61,41 @@ def inspect_pages(events, window):
     return {"pageDrainPass": bool(verified) and not errors and not pending and all(state["verified"] for state in lanes.values()),
             "verifiedLanes": len(verified), "pendingRequests": len(pending), "errors": errors[:8]}
 
-def inspect(lines, surface):
+def inspect(lines, surface, window, generation=None):
     chosen = False
     faults = []
+    fault_count = 0
     stable = []
+    stable_count = 0
     pages = []
+    active = generation is None
+    found = False
+    ended = False
     for line in lines:
-        if "[TRACE] ui-scene-resource " in line:
-            try:
-                pages.append(json.loads(line.split("[TRACE] ui-scene-resource ", 1)[1]))
-            except ValueError:
-                pages.append({"window": surface, "event": "invalid"})
         if '[TRACE] wgpu-shell session example ' in line:
             try:
                 chosen |= json.loads(line.split('[TRACE] wgpu-shell session example ', 1)[1])['exampleId'] == 'house'
             except (ValueError, KeyError):
                 pass
+        if generation is not None:
+            ingress = re.search(r'\[TRACE\] ui-doc ingress window=(\S+) generation=(\d+)(?:\s|$)', line)
+            if ingress and ingress[1] == window:
+                if found and int(ingress[2]) != generation:
+                    active, ended = False, True
+                elif not ended and int(ingress[2]) == generation:
+                    active, found = True, True
+            if not active:
+                continue
+        if "[TRACE] ui-scene-resource " in line:
+            try:
+                event = json.loads(line.split("[TRACE] ui-scene-resource ", 1)[1])
+                pages.append(event if isinstance(event, dict) else {"window": window, "generation": generation, "event": "invalid"})
+            except ValueError:
+                pages.append({"window": window, "generation": generation, "event": "invalid"})
         if re.search(r'ui-doc (?:resource|reconcile|page) fault|original-turn\..*(?:refused|invariant)|\bpanicked at\b', line, re.I):
-            faults.append(line[:1000])
+            fault_count += 1
+            if len(faults) < 8:
+                faults.append(line[:1000])
         if '[TRACE] world3d surface=' not in line:
             continue
         match = re.search(r'world3d surface=(\S+).*?draws=(\d+).*?instances=(\d+).*?passes=(\d+).*?state-draws=(\d+).*?state-instances=(\d+).*?bridge=(\S+).*?apply=(\S+).*?apply-faulted=(\S+).*?rebuild=(\S+).*?fault=(\S+).*?meshes=\[(.*?)\].*?meshes=(\d+)b instances=(\d+)b.*?lanes=\[([^]]*)\]', line)
@@ -91,24 +108,31 @@ def inspect(lines, surface):
         extents = lanes.get('meshes') == mesh_bytes and lanes.get('instances') == instance_bytes and int(mesh_bytes) > 2 and int(instance_bytes) > 2
         if settled and extents and mesh_valid and all(int(value) > 0 for value in (draws, instances, passes, state_draws, state_instances)):
             stable.append({'surface': surface, 'draws': int(draws), 'instances': int(instances), 'meshBytes': int(mesh_bytes), 'instanceBytes': int(instance_bytes)})
+            stable = stable[-2:]
+            stable_count += 1
         else:
             stable.clear()
-    return {'houseSelected': chosen, 'faultCount': len(faults), 'faults': faults[:8], 'qualifiedCensusCount': len(stable), 'lastCensus': stable[-1] if stable else None,
-            'censusPass': chosen and not faults and len(stable) >= 2 and stable[-1] == stable[-2],
+            stable_count = 0
+    page_result = inspect_pages(pages, window, generation)
+    return {'houseSelected': chosen, 'faultCount': fault_count, 'faults': faults, 'qualifiedCensusCount': stable_count, 'lastCensus': stable[-1] if stable else None,
+            'censusPass': chosen and not fault_count and len(stable) >= 2 and stable[-1] == stable[-2],
+            **page_result,
             'nativeEndToEndPass': False,
-            'remaining': ['confirm the actual on-screen Family House visually', 'prove page request and verified segment drain with owner-bound observations', 'verify executable and model publication receipts and source freshness', 'close and reopen the same window and verify retirement']}
+            'remaining': ['confirm the actual on-screen Family House visually', 'verify executable and model publication receipts and source freshness', 'close and reopen the same window and verify retirement']}
 
 def main():
-    parser = argparse.ArgumentParser(description='Check native diagnostic census only; never certifies end-to-end rendering.')
+    parser = argparse.ArgumentParser(description='Check native diagnostic census and page drain; never certifies end-to-end rendering.')
     parser.add_argument('log', type=Path)
     parser.add_argument('--surface', required=True, help='Exact surface id observed in the native run')
+    parser.add_argument('--window', required=True, help='Exact runtime window id in resource events')
+    parser.add_argument('--generation', type=int, help='Exact observed window generation; restrict evidence to its ingress interval')
     args = parser.parse_args()
     if args.log.stat().st_size > 64 * 1024 * 1024:
         raise ValueError('diagnostic log exceeds 64 MiB')
     with args.log.open(encoding='utf-8', errors='replace') as source:
-        result = inspect(source, args.surface)
+        result = inspect(source, args.surface, args.window, args.generation)
     print(json.dumps(result, indent=2))
-    return 0 if result['censusPass'] else 1
+    return 0 if result['censusPass'] and result['pageDrainPass'] else 1
 
 if __name__ == '__main__':
     sys.exit(main())

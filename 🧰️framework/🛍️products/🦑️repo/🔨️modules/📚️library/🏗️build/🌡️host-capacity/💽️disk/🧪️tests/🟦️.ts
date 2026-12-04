@@ -12,6 +12,9 @@ import type {CasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.
 import {withBuildCapacityV1} from "../../🟦️.ts";
 import {admitBuildDiskV1,expectedDiskGrowthBytesV1} from "../🟦️.ts";
 import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import recheck from "./🧫️recovery-recheck.json" with {type:"json"};
+import recheckSchema from "./🧬️recovery-recheck.json" with {type:"json"};
 import {CAS_BUDGET_V1,CAS_RESERVE_FACTOR_V1} from "../../../🗄️cas/🧬️schema/🟦️.ts";
 import {DISK_WRITERS_V1} from "../../🧹️disk-recovery/🟦️.ts";
 import {casPartitionBudgetV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
@@ -25,6 +28,29 @@ const MIB=1024*1024;
 const stub:CasCollectionV1={status:"collected",partial:false,dryRun:false,scanned:0,evicted:0,freedBytes:0,busy:0,skipped:0,totals:{totalBytes:0,protectedBytes:0,candidateBytes:0,plannedBytes:0,keptBytes:0,shortfallBytes:0,capShortfallBytes:0,partitionShortfallBytes:0,needBytes:0},byReason:{age:0,area:0,host:0}};
 const volume=(freeMiB:number,name="/volume"):CasPartitionV1=>({partition:name,totalBytes:1000*MIB,freeBytes:freeMiB*MIB});
 const real=(language:"en"|"de")=>{const root=fresh();return{SEMIO_CAS_ROOT:join(root,"cas"),HOME:root,SEMIO_LANGUAGE:language};};
+
+test("overlapping deferred relief reuses only an unchanged complete volume observation",async()=>{
+ const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️deferred-dedupe.json")).text()) as {id:string;afterGiB:number;needSecondGiB:number;failed:boolean;volumeChanged:boolean;expectedRuns:number}[],db=new Database(":memory:"),GIB=1024**3;
+ for(const row of rows){
+  const environment=real("en");let free=11*GIB,partition="/vol",runs=0;const measure=()=>({partition,totalBytes:100*GIB,freeBytes:free}),guard={admit:async()=>{}} as never,base=DISK_WRITERS_V1.find(item=>item.relief==="host"&&item.collector!=="manual")!,writers=[{row:base,root:"/fake",measure:()=>0,collect:async()=>{runs++;if(row.failed)throw Error("incomplete");return 0;}}],common={guard,partition:measure,mount:()=>"/same",workspace:environment.HOME,writers,write:()=>{}};
+  const first=await admitBuildDiskV1(environment,{...common,expectedBytes:4*GIB}),second=await admitBuildDiskV1(environment,{...common,expectedBytes:row.needSecondGiB*GIB});await first();free=row.afterGiB*GIB;if(row.volumeChanged)partition="/other";await second();
+  const oracle=(db.query("select case when ?1=0 and ?2=0 and ?3>=11 and ?4<=4 then 1 else 2 end as runs").get(row.failed,row.volumeChanged,row.afterGiB,row.needSecondGiB) as {runs:number}).runs;expect(row.expectedRuns,row.id).toBe(oracle);expect(runs,row.id).toBe(row.expectedRuns);
+ }
+ db.close();
+});
+
+test("a later independent relief does not reuse an old pass and cancellation is not a pass",async()=>{
+ const environment=real("en"),GIB=1024**3,measure=()=>({partition:"/vol",totalBytes:100*GIB,freeBytes:11*GIB}),guard={admit:async()=>{}} as never,base=DISK_WRITERS_V1.find(item=>item.relief==="host"&&item.collector!=="manual")!;let runs=0,abort:AbortController|undefined;
+ const writers=[{row:base,root:"/fake",measure:()=>0,collect:async()=>{runs++;abort?.abort();return 0;}}],common={guard,partition:measure,mount:()=>"/same",workspace:environment.HOME,writers,write:()=>{},expectedBytes:4*GIB};
+ const first=await admitBuildDiskV1(environment,common);await first();const later=await admitBuildDiskV1(environment,common);await later();expect(runs).toBe(2);
+ abort=new AbortController();const cancelled=await admitBuildDiskV1(environment,{...common,signal:abort.signal}),other=await admitBuildDiskV1(environment,common);await cancelled();abort=undefined;await other();expect(runs).toBe(4);
+});
+
+test("foreground recovery does not retire its own later deferred relief",async()=>{
+ const environment=real("en"),GIB=1024**3,guard={admit:async()=>{}} as never,base=DISK_WRITERS_V1.find(item=>item.relief==="host"&&item.collector!=="manual")!;let free=5*GIB,runs=0;
+ const writers=[{row:base,root:"/fake",measure:()=>0,collect:async()=>{runs++;free=11*GIB;return 0;}}],relief=await admitBuildDiskV1(environment,{guard,partition:()=>({partition:"/vol",totalBytes:100*GIB,freeBytes:free}),mount:()=>"/same",workspace:environment.HOME,writers,write:()=>{},expectedBytes:4*GIB});
+ expect(runs).toBe(1);await relief();expect(runs).toBe(2);
+});
 
 test("a partition at its critical share makes the command wait for the collection and refuses it with the typed refusal, naming the partition, the free bytes and the gc command in both languages",async()=>{
  for(const [language,refusal] of [["en","Partition /volume has only 10 MiB free (99% used, limit 97%)"],["de","Partition /volume hat nur noch 10 MiB frei (99 % belegt, Grenze 97 %)"]] as const){
@@ -160,4 +186,53 @@ test("the background ledger collector starts only when the size ledger records a
  }
  const root=fresh(),calls:(string|undefined)[]=[],blocking=realDiskRecovery.realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},ledger:async(_signal,_need,areas)=>{calls.push(areas);}},[row])[0]!;
  await collectorOfV1(blocking)({needBytes:1,signal:undefined as never});expect(calls.length).toBe(1);
+});
+
+
+test("disk recovery rechecks the same volume after asynchronous consumer inventory",async()=>{
+ const GIB=1024**3,total=256*GIB,need=4*GIB,budget=casPartitionBudgetV1(total),threshold=need+budget.cushionBytes;
+ const validate=new Ajv().compile(recheckSchema);expect(validate(recheck),JSON.stringify(validate.errors)).toBe(true);
+ const db=new Database(":memory:"),oracle=db.query("SELECT ? = 1 AND ? >= ? AS admitted");
+ for(const row of recheck.cases){
+  resetCasGuardsV1();const environment=real("en"),workspace=join(environment.HOME,"ws");let free=threshold-1024,partition="/cache";
+  const measure=():CasPartitionV1=>({partition,totalBytes:total,freeBytes:free});
+  const guard={admit:async()=>({action:"allow"})} as never;
+  const writer={row:DISK_WRITERS_V1.find(candidate=>candidate.floor===true&&candidate.relief==="host")!,root:workspace,collect:async()=>0,measure:async()=>{free=threshold+row.offset;partition=row.sameVolume?"/cache":"/foreign";return 100;}};
+  const observed=await admitBuildDiskV1(environment,{guard,partition:measure,mount:()=>"/cache",workspace,expectedBytes:need,write:()=>{},writers:[writer]}).then(()=>true,()=>false);
+  expect(Boolean((oracle.get(Number(row.sameVolume),threshold+row.offset,threshold) as {admitted:number}).admitted),row.name).toBe(row.admit);
+  expect(observed,row.name).toBe(row.admit);
+ }
+ db.close();
+});
+
+
+test("disk admission judges its own fresh volume after recovery completes",async()=>{
+ const GIB=1024**3,total=256*GIB,need=4*GIB,threshold=need+casPartitionBudgetV1(total).cushionBytes;
+ const db=new Database(":memory:"),oracle=db.query("SELECT ? >= ? AS admitted");
+ for(const row of recheck.boundaryCases){
+  resetCasGuardsV1();const environment=real("en"),workspace=join(environment.HOME,"ws");let reads=0;
+  const measure=():CasPartitionV1=>({partition:"/cache",totalBytes:total,freeBytes:threshold+(++reads<=3?-1024:reads===4?row.recoveryOffset:row.lastOffset)});
+  const writer={row:DISK_WRITERS_V1.find(candidate=>candidate.floor===true&&candidate.relief==="host")!,root:workspace,collect:async()=>0,measure:async()=>100};
+  const observed=await admitBuildDiskV1(environment,{guard:{admit:async()=>({action:"allow"})} as never,partition:measure,mount:()=>"/cache",workspace,expectedBytes:need,write:()=>{},writers:[writer]}).then(()=>true,()=>false);
+  expect(Boolean((oracle.get(threshold+row.lastOffset,threshold) as {admitted:number}).admitted),row.name).toBe(row.admit);expect(observed,row.name).toBe(row.admit);expect(reads).toBeGreaterThanOrEqual(5);
+ }
+ db.close();
+});
+
+
+test("coalesced disk callers retain their own required cushion",async()=>{
+ const GIB=1024**3,total=256*GIB,small=4*GIB,large=8*GIB,cushion=casPartitionBudgetV1(total).cushionBytes;
+ resetCasGuardsV1();const environment=real("en"),workspace=join(environment.HOME,"ws"),entered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();let free=0,runs=0;
+ const measure=():CasPartitionV1=>({partition:"/cache",totalBytes:total,freeBytes:free});
+ const writer={row:DISK_WRITERS_V1.find(candidate=>candidate.floor===true&&candidate.relief==="host")!,root:workspace,collect:async()=>{runs++;entered.resolve();await release.promise;free=small+cushion+1;return 0;},measure:async()=>0};
+ const ports={guard:{admit:async()=>({action:"allow"})} as never,partition:measure,mount:()=>"/cache",workspace,write:()=>{},writers:[writer]};
+ const first=admitBuildDiskV1(environment,{...ports,expectedBytes:small});await entered.promise;
+ const second=admitBuildDiskV1(environment,{...ports,expectedBytes:large});release.resolve();
+ const [a,b]=await Promise.allSettled([first,second]);expect(a.status).toBe("fulfilled");expect(b.status).toBe("rejected");expect(runs).toBe(1);
+});
+
+test("disk recovery propagates cancellation during consumer inventory",async()=>{
+ const GIB=1024**3,total=256*GIB,environment=real("en"),controller=new AbortController(),workspace=join(environment.HOME,"ws");
+ const writer={row:DISK_WRITERS_V1.find(candidate=>candidate.floor===true&&candidate.relief==="host")!,root:workspace,collect:async()=>0,measure:async()=>{controller.abort();return 100;}};
+ await expect(admitBuildDiskV1(environment,{guard:{admit:async()=>({action:"allow"})} as never,partition:()=>({partition:"/cache",totalBytes:total,freeBytes:0}),mount:()=>"/cache",workspace,expectedBytes:4*GIB,write:()=>{},writers:[writer],signal:controller.signal})).rejects.toBeDefined();
 });

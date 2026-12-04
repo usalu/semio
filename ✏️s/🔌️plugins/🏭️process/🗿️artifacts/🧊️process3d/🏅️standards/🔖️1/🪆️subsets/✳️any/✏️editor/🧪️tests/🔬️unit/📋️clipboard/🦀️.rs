@@ -60,6 +60,27 @@ fn the_editor_declares_the_process_clipboard_media_type() {
     assert_eq!(<Process3dPlayApp as ArtifactEditor>::clipboard_accepts(), vec![media_type]);
 }
 
+/// 🔗️ LAW: a viewer's complete timeline pastes through the editor with the same order and step parameters.
+#[test]
+fn viewer_copy_pastes_into_the_editor() {
+    use semio_s_artifact_process_process3d_viewer::Process3dViewer;
+    let source = base();
+    let history = semio_plugin::HistoryView::empty();
+    let cfg = semio_plugin::NoConfig::default();
+    let state = Default::default();
+    let emit = semio_plugin::app::viewer_copy_emit::<Process3dViewer>(&semio_plugin::ArtifactView::new(&source, &history), &semio_plugin::ConfigView { snapshot: &cfg, window: None }, &state).expect("viewer copy");
+    let [semio_plugin::kernel::Effect::ClipboardWrite { fragment }] = emit.effects.as_slice() else { panic!("one clipboard write") };
+    assert_eq!(Some(fragment.media_type), <Process3dPlayApp as ArtifactEditor>::clipboard_media_type());
+    let paste = clipboard::paste_emit(&source, &config(None), fragment, &PastePlacement::default()).expect("editor paste");
+    let (after, _) = apply_batch(&source, &paste.artifact_mutations);
+    assert_eq!(labels(&after), ["A", "B", "C", "A", "B", "C"]);
+    for (copy, original) in after.step_payloads[3..].iter().zip(&source.step_payloads) {
+        assert_eq!((&copy.label, copy.enabled, &copy.origin), (&original.label, original.enabled, &original.origin));
+        assert_eq!(moved_back(&copy.measure), original.measure);
+        assert_ne!(copy.id, original.id);
+    }
+}
+
 /// 📋️ LAW: copying nothing, or only non-step selections, copies nothing.
 #[test]
 fn copying_no_step_is_an_empty_selection() {

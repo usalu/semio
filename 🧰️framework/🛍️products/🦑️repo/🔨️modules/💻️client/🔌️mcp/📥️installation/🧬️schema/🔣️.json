@@ -53,6 +53,7 @@
           "Semio",
           "repo"
         ],
+        "windowsPublicDirectory": "bin",
         "unixReceiptDirectory": [
           ".local",
           "share",
@@ -60,6 +61,7 @@
           "repo"
         ],
         "receiptFile": "installed.json",
+        "backendName": "repo-build",
         "maximumPathLength": 256,
         "maximumBinaryBytes": 536870912,
         "maximumProfileBytes": 1048576,
@@ -71,7 +73,9 @@
           ".zprofile",
           ".zshrc"
         ],
-        "marker": "semio native repo PATH"
+        "existingShellProfiles": [".bash_profile", ".bash_login"],
+        "marker": "semio native repo PATH",
+        "toolProbe": ["tools", "exec", "--light", "bun", "--", "-e", "process.stdout.write(process.argv.at(-1))"]
       }
     },
     "ReceiptCase": {
@@ -118,13 +122,16 @@
           "enum": [
             "ready",
             "cancelled-probe",
+            "wrong-tool-output",
+            "tool-exit",
+            "tool-signal",
             "expired"
           ]
         },
         "probes": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 2
+          "maximum": 5
         },
         "published": {
           "type": "boolean"
@@ -252,6 +259,7 @@
         "version",
         "platform",
         "digest",
+        "backendDigest",
         "executable",
         "directory",
         "source",
@@ -271,6 +279,12 @@
         "digest": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "backendDigest": {
+          "anyOf": [
+            {"type": "null"},
+            {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          ]
         },
         "executable": {
           "type": "string",

@@ -189,13 +189,15 @@ func (store *TaskStore) CancelOwner(owner *Session, cause error) {
 	}
 }
 
-func (store *TaskStore) list() []Task {
+func (store *TaskStore) list(owner *Session) []Task {
 	store.mu.Lock()
 	defer store.mu.Unlock()
 	store.sweep()
 	entries := make([]*taskEntry, 0, len(store.entries))
 	for _, entry := range store.entries {
-		entries = append(entries, entry)
+		if entry.owner == owner {
+			entries = append(entries, entry)
+		}
 	}
 	sort.Slice(entries, func(left, right int) bool { return entries[left].order < entries[right].order })
 	tasks := make([]Task, len(entries))
@@ -263,7 +265,7 @@ func (session *Session) taskOf(raw json.RawMessage) (*taskEntry, *RPCError) {
 		return nil, rpcError(CodeInvalidParams, "invalid task params")
 	}
 	entry, ok := session.server.tasks.lookup(params.TaskID)
-	if !ok {
+	if !ok || entry.owner != session {
 		return nil, rpcError(CodeInvalidParams, "task not found")
 	}
 	return entry, nil
@@ -307,7 +309,7 @@ func (session *Session) listTasks(raw json.RawMessage) (any, *RPCError) {
 	if callError != nil {
 		return nil, callError
 	}
-	tasks := session.server.tasks.list()
+	tasks := session.server.tasks.list(session)
 	end, next, err := page(offset, len(tasks), session.server.config.Limits.MaxPageItems)
 	if err != nil {
 		return nil, rpcError(CodeInvalidParams, "invalid cursor")

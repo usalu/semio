@@ -333,5 +333,93 @@
     "20261130T000000002Z-102-abcde2"
    ]
   }
+ ],
+ "outcomes": [
+  {
+   "name": "confirmed absent",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "running"
+   },
+   "birth": "gone",
+   "bootAtMs": 500,
+   "outcome": "lost"
+  },
+  {
+   "name": "birth after start",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "running"
+   },
+   "birth": 14001,
+   "bootAtMs": 500,
+   "outcome": "lost"
+  },
+  {
+   "name": "birth resolution overlap",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "running"
+   },
+   "birth": 11000,
+   "bootAtMs": 500,
+   "outcome": "unverified"
+  },
+  {
+   "name": "read uncertainty",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "running"
+   },
+   "birth": "unknown",
+   "bootAtMs": 500,
+   "outcome": "unverified"
+  },
+  {
+   "name": "prior boot",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "running"
+   },
+   "birth": 4000,
+   "bootAtMs": 16000,
+   "outcome": "lost"
+  },
+  {
+   "name": "recorded settlement",
+   "record": {
+    "version": 1,
+    "id": "19700101T000010000Z-7-abcde1",
+    "command": "repo run fixture:build",
+    "pid": 7,
+    "startedAtMs": 10000,
+    "state": "finished",
+    "finishedAtMs": 12000,
+    "exitCode": 17
+   },
+   "birth": "gone",
+   "bootAtMs": 16000,
+   "outcome": "finished"
+  }
  ]
 }

@@ -1,0 +1,14 @@
+[
+  {
+    "fault": "learn",
+    "expected": true
+  },
+  {
+    "fault": "terminate",
+    "expected": true
+  },
+  {
+    "fault": "never",
+    "expected": true
+  }
+]

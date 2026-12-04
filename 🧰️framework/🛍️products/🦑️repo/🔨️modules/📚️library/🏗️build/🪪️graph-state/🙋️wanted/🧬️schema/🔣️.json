@@ -509,7 +509,7 @@
           "generationPatterns": ["^graph: generation ([0-9]+) published(?:,|$)", "^Graph: Generation ([0-9]+) veröffentlicht(?:,|$)"]
         },
         "inferStallMilliseconds": 1500000,
-        "inferMaximumMilliseconds": 43200000,
+        "inferMaximumMilliseconds": 14400000,
         "watchMilliseconds": 5000,
         "yieldPollMilliseconds": 5000,
         "yieldNoticeMilliseconds": 60000,

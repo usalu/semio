@@ -1,16 +1,18 @@
 //! 📂️ The reader of the shared store: it turns `origins/<origin>/…` into the rows and the drill-down of a snapshot. Nothing
-//! here writes, waits for a lock or follows a path outside the origin folder; a file that cannot be read leaves its part of
-//! the row empty and the row says what is missing.
+//! here writes or waits for a lock. Missing publications leave their metric or readiness values empty.
+//! A failed readiness observation cannot replace a complete fleet snapshot.
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/📊️fleet/🔣️.json
 //! @see 🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics/🦀️.rs
 
-use super::model::{group_table, overview_ids, Detail, Freshness, Group, HostName, Point, Policy, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StoreState, Totals};
-use semio_framework_process_metrics::{read_series, MetricsError, Point as RingPoint};
+use super::model::{group_table, overview_ids, Detail, Freshness, Group, HostName, Point, Policy, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StoreState, Totals, WorkerDiagnosis};
+use super::{journal_observations, readiness};
+use semio_framework_process_metrics::{read_available_series, ring_tiers, Point as RingPoint};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, OnceLock};
 
 const CATALOGUE: &str = include_str!("../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📇️catalogue/🔣️.json");
 const MAXIMUM_FILE_BYTES: u64 = 1 << 20;
@@ -70,10 +72,37 @@ pub fn origins_directory(workspace: &Path, explicit: Option<&str>, state: Option
     Some(named.join("v1").join("origins"))
 }
 
+/// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
+pub fn read_record(path: &Path, maximum: u64) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > maximum { return None; }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= maximum).then_some(bytes)
+}
+
 fn read_small(path: &Path) -> Option<Vec<u8>> {
-    let length = std::fs::metadata(path).ok()?.len();
-    if length > MAXIMUM_FILE_BYTES { return None; }
-    std::fs::read(path).ok()
+    read_record(path, MAXIMUM_FILE_BYTES)
+}
+
+/// 🗂️ Lists physical origin directories with the caller's naming and scan limits.
+pub fn origin_names(origins: &Path, limit: usize, accept: impl Fn(&str) -> bool) -> std::io::Result<(Vec<String>, bool)> {
+    let mut names = Vec::new();
+    let mut complete = true;
+    for (index, entry) in std::fs::read_dir(origins)?.enumerate() {
+        if index == limit { complete = false; break; }
+        let Ok(entry) = entry else { complete = false; continue };
+        let Ok(name) = entry.file_name().into_string() else { continue };
+        if !accept(&name) { continue; }
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => names.push(name),
+            Ok(_) => {},
+            Err(_) => complete = false,
+        }
+    }
+    names.sort_unstable();
+    Ok((names, complete))
 }
 
 fn read_json(path: &Path) -> Option<serde_json::Value> {
@@ -180,27 +209,18 @@ pub struct Bucket {
 }
 
 fn load_samples(directory: &Path, ids: &[String], from: u64, to: u64) -> Option<Samples> {
-    if !directory.is_dir() { return None; }
-    let mut wanted: Vec<String> = ids.to_vec();
-    for _ in 0..2 {
-        if wanted.is_empty() { return None; }
-        match read_series(&directory, from, to, Some(&wanted)) {
-            Ok(series) => {
-                let mut tier_ms: Vec<u64> = Vec::new();
-                for (_, points) in &series.metrics {
-                    for point in points.iter().filter(|point| !point.partial) {
-                        let index = usize::from(point.tier);
-                        if tier_ms.len() <= index { tier_ms.resize(index + 1, 0); }
-                        tier_ms[index] = tier_ms[index].max(point.width);
-                    }
-                }
-                return Some(Samples { tier_ms, series: series.metrics.into_iter().collect() });
-            }
-            Err(MetricsError::Unknown(missing)) => wanted.retain(|id| !missing.contains(id)),
-            Err(_) => return None,
+    if ids.is_empty() { return None; }
+    let series = read_available_series(directory, from, to, ids).ok()?;
+    if series.metrics.is_empty() { return None; }
+    let mut tier_ms: Vec<u64> = Vec::new();
+    for (_, points) in &series.metrics {
+        for point in points.iter().filter(|point| !point.partial) {
+            let index = usize::from(point.tier);
+            if tier_ms.len() <= index { tier_ms.resize(index + 1, 0); }
+            tier_ms[index] = tier_ms[index].max(point.width);
         }
     }
-    None
+    Some(Samples { tier_ms, series: series.metrics.into_iter().collect() })
 }
 
 /// 🌍️ The series of the fleet-scope metrics among `ids`: each lives in the fleet rings of its catalogue source, `<store>/v1/fleet/metrics/<source>/`; `origins` is the origins folder, so the fleet folder is its sibling.
@@ -282,7 +302,7 @@ fn percent_used(free: Option<f64>, total: Option<f64>) -> Option<f64> {
     (total > 0.0).then(|| round(((total - free) / total * 100.0).clamp(0.0, 100.0)))
 }
 
-fn row_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize, now: u64) -> Row {
+fn row_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize) -> Row {
     let directory = origins.join(origin);
     let mut row = Row::empty(origin);
     row.ready = read_json(&directory.join("ready.json")).as_ref().and_then(ready_of);
@@ -308,7 +328,6 @@ fn row_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize, now:
         (row.local_hit, row.local_miss, row.remote_hit, row.remote_miss, row.offload_out) = (total("localHit"), total("localMiss"), total("remoteHit"), total("remoteMiss"), total("offloadOut"));
     }
     if row.memory.is_none() { row.memory = memory_percent_from_record(&directory); }
-    classify(&mut row, now);
     row
 }
 
@@ -323,12 +342,38 @@ fn classify(row: &mut Row, now: u64) {
     };
 }
 
-type Stamp = Vec<Option<(u128, u64)>>;
+type Revision = journal_observations::Revision;
 
-fn stamp_of(directory: &Path) -> Stamp {
-    let mut files = vec![directory.join("ready.json"), directory.join("addresses.json"), directory.join("memory.json")];
-    files.extend((0..8).map(|tier| directory.join("metrics").join(format!("t{tier}.ring"))));
-    files.iter().map(|path| std::fs::metadata(path).ok().map(|meta| (meta.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |span| span.as_nanos()), meta.len()))).collect()
+#[derive(PartialEq, Eq)]
+struct Stamp {
+    readiness: Option<Revision>,
+    addresses: Option<Revision>,
+    memory: Option<Revision>,
+    rings: Vec<(u16, Revision)>,
+}
+
+fn file_revision(path: &Path) -> Option<Option<Revision>> {
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_file() => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(None),
+        _ => return None,
+    };
+    #[cfg(windows)]
+    let file = Some(std::fs::File::open(path).ok()?);
+    #[cfg(not(windows))]
+    let file = None;
+    journal_observations::revision(file.as_ref(), &metadata).map(Some)
+}
+
+fn stamp_of(directory: &Path) -> Option<Stamp> {
+    let readiness = file_revision(&directory.join("ready.json"))?;
+    let addresses = file_revision(&directory.join("addresses.json"))?;
+    let memory = file_revision(&directory.join("memory.json"))?;
+    let metrics = directory.join("metrics");
+    let rings = ring_tiers(&metrics)?.into_iter().map(|tier| {
+        Some((tier, file_revision(&metrics.join(format!("t{tier}.ring")))??))
+    }).collect::<Option<Vec<_>>>()?;
+    Some(Stamp { readiness, addresses, memory, rings })
 }
 
 struct Remembered {
@@ -338,18 +383,28 @@ struct Remembered {
     row: Row,
 }
 
-/// 🧠️ What the daemon remembers between two reads: the row of every origin with the modification stamp of the files behind it. A read of an origin none of whose files changed (and that is younger than `rememberMs`) costs one `stat` per file instead of the rings; the freshness of a remembered row is judged again at every read.
+/// 🧠️ What the daemon remembers between two reads: the row of every origin with physical revisions of its records and tiers. A read of an origin none of whose physical revisions changed (and that is younger than `rememberMs`) probes those revisions without loading the rings; the freshness of a remembered row is judged again at every read.
 #[derive(Default)]
 pub struct Reader {
+    origins: Option<PathBuf>,
     rows: BTreeMap<String, Remembered>,
 }
 
-fn detail_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize) -> Option<Detail> {
+fn detail_of(origins: &Path, row: &Row, from: u64, to: u64, columns: usize, now: u64) -> Option<Detail> {
+    let origin = row.origin.as_str();
     let directory = origins.join(origin);
     if !directory.is_dir() { return None; }
+    let readiness = readiness::valid_origin(origin).then(|| readiness::observe(&directory, origin, now)).and_then(|worker| {
+        let recent = worker.stage.as_deref().and_then(|stage| readiness::recent_of(&directory, stage, now));
+        let compact = |text: String| text.chars().take(512).map(|character| if character.is_control() { ' ' } else { character }).collect();
+        let refusal = worker.refusal.map(|value| readiness::Refusal { code: compact(value.code), en: compact(value.en), de: compact(value.de) });
+        (worker.stage.is_some() || worker.attempts > 0 || refusal.is_some() || recent.is_some()).then_some(WorkerDiagnosis {
+            liveness: worker.liveness, attempts: worker.attempts, refusal, recent,
+        })
+    });
     let table = group_table();
-    let platform = read_json(&directory.join("ready.json")).as_ref().and_then(ready_of).and_then(|ready| ready.platform);
-    let unsupported = |id: &str| platform.as_deref().is_some_and(|platform| !metric_supported(id, platform));
+    let platform = row.ready.as_ref().and_then(|ready| ready.platform.as_deref());
+    let unsupported = |id: &str| platform.is_some_and(|platform| !metric_supported(id, platform));
     let ids: Vec<String> = table.iter().flat_map(|(_, _, metrics)| metrics.iter().cloned()).collect();
     let own: Vec<String> = ids.iter().filter(|id| metric_scope(id) == Some(Scope::Origin) && !unsupported(id)).cloned().collect();
     let mut samples = load_samples(&directory.join("metrics"), &own, from, to);
@@ -365,7 +420,30 @@ fn detail_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize) -
         }).collect();
         Group { id, series }
     }).collect();
-    Some(Detail { origin: origin.into(), groups })
+    Some(Detail { origin: origin.into(), groups, readiness })
+}
+
+fn observe_origins<T: Send>(count: usize, cancelled: &AtomicBool, read: impl Fn(usize) -> T + Sync, mut observed: impl FnMut(usize, T)) {
+    let next = AtomicUsize::new(0);
+    let (writer, reader) = mpsc::channel();
+    let read = &read;
+    let next = &next;
+    let work = |send: mpsc::Sender<(usize, T)>| {
+        while !cancelled.load(Ordering::Acquire) {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            if index >= count || send.send((index, read(index))).is_err() { break; }
+        }
+    };
+    std::thread::scope(|scope| {
+        let mut started = false;
+        for _ in 0..count.min(Policy::get().parallel_origin_reads) {
+            let send = writer.clone();
+            started |= std::thread::Builder::new().name("fleet-origin".into()).spawn_scoped(scope, move || work(send)).is_ok();
+        }
+        if !started { work(writer.clone()); }
+        drop(writer);
+        for (index, record) in reader { observed(index, record); }
+    });
 }
 
 /// 📸️ Reads the snapshot a request asks for at `now_ms`: one row per origin folder (sorted by id) and, when the request names an origin, its drill-down.
@@ -376,32 +454,128 @@ pub fn read_snapshot(origins: Option<&Path>, request: &Request, now_ms: u64) -> 
 
 /// 📸️ Like `read_snapshot`, reusing what `reader` remembers of the origins that did not change since its last read.
 pub fn read_snapshot_with(reader: &mut Reader, origins: Option<&Path>, request: &Request, now_ms: u64) -> Snapshot {
+    read_snapshot_with_control(reader, origins, request, now_ms, &AtomicBool::new(false), None)
+}
+
+/// 🛰️ Refreshes physically witnessed origins in parallel while the watch remains active.
+pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, request: &Request, now_ms: u64, cancelled: &AtomicBool, preview: Option<&mut dyn FnMut(&Snapshot)>) -> Snapshot {
     let request = request.clone().clamped();
     let span = request.range.span_ms();
     let step = (span / u64::from(request.columns)).max(1000);
     let to = (now_ms / step + 1) * step;
     let from = to.saturating_sub(span);
-    let mut snapshot = Snapshot { at_ms: now_ms, range: request.range, columns: request.columns, from_ms: from, to_ms: to, store: StoreState::Unavailable, rows: Vec::new(), fleet: None, detail: None };
-    let Some(origins) = origins else { return snapshot };
-    let Ok(entries) = std::fs::read_dir(origins) else { return snapshot };
-    snapshot.store = StoreState::Available;
-    let mut names: Vec<String> = entries.filter_map(Result::ok).filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir())).filter_map(|entry| entry.file_name().into_string().ok()).filter(|name| !name.starts_with('.') && name.len() <= 128).collect();
-    names.sort();
-    let wanted: Vec<&String> = names.iter().filter(|name| request.origin.as_ref().is_none_or(|origin| origin == *name)).collect();
+    let detail = request.origin.as_ref().map(|origin| Detail { origin: origin.clone(), groups: Vec::new(), readiness: None });
+    let mut snapshot = Snapshot { at_ms: now_ms, range: request.range, columns: request.columns, from_ms: from, to_ms: to, store: StoreState::Unavailable, rows: Vec::new(), fleet: None, detail };
+    if reader.origins.as_deref() != origins {
+        reader.origins = origins.map(Path::to_path_buf);
+        reader.rows.clear();
+    }
+    let Some(origins) = origins.filter(|_| !cancelled.load(Ordering::Acquire)) else { return snapshot };
+    let Ok((names, complete)) = origin_names(origins, usize::MAX, |name| !name.starts_with('.') && name.len() <= 128) else {
+        reader.rows.clear();
+        return snapshot;
+    };
+    let wanted: Vec<_> = names.iter().filter(|name| request.origin.as_ref().is_none_or(|origin| origin == *name)).collect();
     let window = (from, to, request.columns);
-    snapshot.rows = wanted.into_iter().map(|name| {
-        let stamp = stamp_of(&origins.join(name));
-        if let Some(kept) = reader.rows.get(name).filter(|kept| kept.window == window && kept.stamp == stamp && now_ms.saturating_sub(kept.read_ms) < Policy::get().remember_ms) {
-            let mut row = kept.row.clone();
+    if let Some(publish) = preview.filter(|_| request.origin.is_none()) {
+        let mut status = Snapshot { store: StoreState::Observing, ..snapshot.clone() };
+        let read = |index: usize| {
+            let origin = wanted[index];
+            let mut row = Row::empty(origin);
+            row.ready = read_json(&origins.join(origin).join("ready.json")).as_ref().and_then(ready_of);
             classify(&mut row, now_ms);
-            return row;
+            row
+        };
+        observe_origins(wanted.len(), cancelled, read, |_, row| {
+            if row.ready.is_none() || cancelled.load(Ordering::Acquire) { return; }
+            let index = status.rows.binary_search_by(|other| other.origin.cmp(&row.origin)).unwrap_or_else(|index| index);
+            status.rows.insert(index, row);
+            publish(&status);
+        });
+    }
+    if !complete { return snapshot; }
+    let previous = &reader.rows;
+    let mut observed = Vec::new();
+    observe_origins(wanted.len(), cancelled, |index| {
+        let name = wanted[index];
+        let stamp = stamp_of(&origins.join(name));
+        if cancelled.load(Ordering::Acquire) { return None; }
+        let kept = previous.get(name).filter(|kept| kept.window == window && stamp.as_ref() == Some(&kept.stamp)
+            && now_ms.checked_sub(kept.read_ms).is_some_and(|age| age < Policy::get().remember_ms));
+        let (mut row, read_ms) = kept.map_or_else(|| (row_of(origins, name, from, to, usize::from(request.columns)), now_ms),
+            |kept| (kept.row.clone(), kept.read_ms));
+        classify(&mut row, now_ms);
+        Some((index, row, stamp, read_ms))
+    }, |_, row| observed.extend(row));
+    if cancelled.load(Ordering::Acquire) { return snapshot; }
+    observed.sort_unstable_by_key(|(index, ..)| *index);
+    let mut complete = true;
+    for (_, row, stamp, read_ms) in observed {
+        if let Some(stamp) = stamp.filter(|stamp| stamp.readiness.is_some() == row.ready.is_some()) {
+            reader.rows.insert(row.origin.clone(), Remembered { stamp, window, read_ms, row: row.clone() });
+        } else {
+            reader.rows.remove(&row.origin);
+            complete = false;
+            continue;
         }
-        let row = row_of(origins, name, from, to, usize::from(request.columns), now_ms);
-        reader.rows.insert(name.clone(), Remembered { stamp, window, read_ms: now_ms, row: row.clone() });
-        row
-    }).collect();
-    reader.rows.retain(|name, _| names.contains(name));
+        snapshot.rows.push(row);
+    }
+    reader.rows.retain(|name, _| names.binary_search(name).is_ok());
+    if !complete {
+        if request.origin.is_some() { return read_snapshot(None, &request, now_ms); }
+        snapshot.rows.retain(|row| row.ready.is_some());
+        for row in &mut snapshot.rows {
+            let ready = row.ready.take();
+            let freshness = row.freshness;
+            *row = Row { ready, freshness, ..Row::empty(&row.origin) };
+        }
+        if !snapshot.rows.is_empty() { snapshot.store = StoreState::Partial; }
+        return snapshot;
+    }
+    snapshot.store = StoreState::Available;
     if request.origin.is_none() { snapshot.fleet = totals_of(origins, from, to); }
-    if let Some(origin) = &request.origin { snapshot.detail = detail_of(origins, origin, from, to, usize::from(request.columns)); }
+    if let Some(detail) = request.origin.as_ref().and_then(|origin| snapshot.row(origin)).and_then(|row| detail_of(origins, row, from, to, usize::from(request.columns), now_ms)) {
+        snapshot.detail = Some(detail);
+    }
+    if cancelled.load(Ordering::Acquire) { return read_snapshot(None, &request, now_ms); }
     snapshot
 }
+
+/// 🪜️ Dispatches a bounded set of concurrent fleet reads.
+pub fn read_parallel<T: Send + Sync + 'static, R: Send + 'static>(
+    items: Vec<T>, parallelism: usize, read: impl Fn(&T) -> R + Send + Sync + 'static,
+) -> mpsc::Receiver<R> {
+    let concurrency = parallelism.min(items.len());
+    let items = Arc::new(items);
+    let next = Arc::new(AtomicUsize::new(0));
+    let read = Arc::new(read);
+    let (send, receive) = mpsc::sync_channel(concurrency.max(1));
+    for _ in 0..concurrency {
+        let (items, next, read, send) = (items.clone(), next.clone(), read.clone(), send.clone());
+        std::thread::spawn(move || {
+            while let Some(item) = items.get(next.fetch_add(1, Ordering::Relaxed)) {
+                if send.send(read(item)).is_err() { break; }
+            }
+        });
+    }
+    receive
+}
+
+/// 🔤️ Renders an authored fleet text template.
+pub fn format_template(mut template: &str, values: &[(&str, &str)]) -> String {
+    let mut output = String::new();
+    while let Some((head, tail)) = template.split_once('{') {
+        output.push_str(head);
+        let Some((key, rest)) = tail.split_once('}') else {
+            output.push('{');
+            output.push_str(tail);
+            return output;
+        };
+        if let Some((_, value)) = values.iter().find(|(name, _)| *name == key) { output.push_str(value); }
+        else { output.push_str(&format!("{{{key}}}")); }
+        template = rest;
+    }
+    output.push_str(template);
+    output
+}
+

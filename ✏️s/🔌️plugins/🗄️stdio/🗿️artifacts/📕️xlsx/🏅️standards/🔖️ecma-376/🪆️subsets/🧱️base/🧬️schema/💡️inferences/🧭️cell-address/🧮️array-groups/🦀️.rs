@@ -1,6 +1,6 @@
 //! 🧮️ Resumable worksheet array ownership discovery and overlap validation.
 
-use super::{WorksheetAttributeCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode};
+use super::{XmlRevisionView, MaterializedRevisionView, WorksheetAttributeCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode};
 use super::worksheet_cells::{WorksheetCellCursor, WorksheetCellPosition, WorksheetCellStatus};
 use crate::standards::v_ecma_376::subsets::base::schema::inferences::inventory::rectangle_scan::{rectangle_intersects, Rectangle};
 use crate::standards::v_ecma_376::subsets::base::schema::inferences::cell_placement::WorksheetInsertionProbe;
@@ -12,7 +12,7 @@ mod merges;
 mod vacancy;
 pub use vacancy::{validate_array_creation_bounds, validate_array_vacancy, ArrayCreationVacancyCursor};
 
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::rectangle_overlap::{ArrayOverlapSweep, OverlapStatus};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::rectangle_overlap::{ArrayOverlapSweep, OverlapRecordStatus, OverlapStatus};
 pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::rectangle_overlap::{OverlapStorage, OverlapStorageEffect};
 
 const OVERLAP: &str = "overlapping array formula ranges";
@@ -29,9 +29,10 @@ pub struct ArrayGroupCursor {
     formulas: FormulaChildCursor,
     overlap: ArrayOverlapSweep,
     candidate: Option<[u32; 4]>,
+    streaming: bool, ready: Option<(WorksheetCellPosition,[u32;4])>,
     groups: Vec<ArrayFormulaGroup>,
     vacancy: Option<ArrayVacancy>,
-    failure: Option<String>,
+    failure: Option<&'static str>,
     cells_complete: bool,
     dispatch_paid: bool,
     complete: bool,
@@ -49,24 +50,37 @@ struct ArrayVacancy {
 
 impl ArrayGroupCursor {
     /// ⏭️ Advances the scan by at most the granted work while retaining physical worksheet positions.
-    pub fn advance(&mut self, root: &XmlNode, maximum_work: usize) -> Result<(usize, ArrayGroupStatus), String> {
+    pub fn advance(&mut self, root: &XmlNode, maximum_work: usize) -> Result<(usize, ArrayGroupStatus), &'static str> { self.advance_in(&MaterializedRevisionView::new(root), maximum_work) }
+
+    /// 🌳 Discovers groups in the same effective child order as canonical revisions.
+    pub fn advance_in<V: XmlRevisionView>(&mut self, view: &V, maximum_work: usize) -> Result<(usize, ArrayGroupStatus), &'static str> {
+        let root = view.header(view.root()).0;
         use ArrayGroupStatus as S;
         if self.complete { return Ok((0, S::Complete)); }
+        if self.ready.is_some() { return Ok((0, S::Progress)); }
         if maximum_work == 0 { return Ok((0, S::NeedBudget(1))); }
         if let (false, Some(bounds @ [first_row, first_col, last_row, last_col])) = (self.cells_complete, self.candidate) {
-            if let Some(demand) = self.overlap.next_storage() { return Ok((0, S::NeedStorage(demand))); }
-            let recorded = self.overlap.record(bounds).ok_or("array overlap storage was not admitted")?;
+            let (work, status) = self.overlap.record_step(bounds, maximum_work);
+            let recorded = match status {
+                OverlapRecordStatus::Progress => return Ok((work, S::Progress)),
+                OverlapRecordStatus::NeedStorage(demand) => return Ok((work, S::NeedStorage(demand))),
+                OverlapRecordStatus::Mismatch => return Err("array overlap record state changed"),
+                OverlapRecordStatus::Duplicate => false,
+                OverlapRecordStatus::Inserted => true,
+            };
             self.candidate = None;
             if !recorded {
-                self.failure = Some(OVERLAP.into());
+                self.failure = Some(OVERLAP);
                 self.current = None;
+            } else if self.streaming {
+                self.ready = Some((*self.current.as_ref().expect("array candidate cell"), bounds));
             } else if let Some(vacancy) = &mut self.vacancy {
                 vacancy.existing_array |= rectangle_intersects(vacancy.target, (first_row, first_col, last_row, last_col));
             } else {
                 let position = self.current.as_ref().expect("array candidate cell");
                 self.groups.push(ArrayFormulaGroup { anchor_path: position.path.to_vec(), first_row, first_col, last_row, last_col });
             }
-            return Ok((1, S::Progress));
+            return Ok((work, S::Progress));
         }
         let dispatch = if self.dispatch_paid { self.dispatch_paid = false; 0 } else { 1 };
         if maximum_work == dispatch { self.dispatch_paid = true; return Ok((dispatch, S::Progress)); }
@@ -75,24 +89,24 @@ impl ArrayGroupCursor {
             let (work, status) = self.overlap.advance(grant);
             return match status {
                 OverlapStatus::Pending => Ok((work + dispatch, S::Progress)),
-                OverlapStatus::Overlapping => Err(OVERLAP.into()),
+                OverlapStatus::Overlapping => Err(OVERLAP),
                 OverlapStatus::Clear => {
-                    if let Some(error) = &self.failure { return Err(error.clone()); }
+                    if let Some(error) = &self.failure { return Err(*error); }
                     self.complete = true;
                     Ok((work + dispatch, S::Complete))
                 }
             };
         }
         if let Some(position) = &self.current {
-            let ancestors = cell_ancestors(root, position.path)?;
+            let (ancestors, cell) = cell_ancestors_in(view, position.path)?;
             let namespace = self.cells.namespace(root).ok_or("worksheet namespace missing")?;
-            let result = self.formulas.advance(ancestors, namespace, grant);
+            let result = self.formulas.advance_in(view, cell, ancestors, namespace, grant);
             let work = match result {
                 Ok((work, FormulaStatus::Progress)) => work,
                 Ok((work, FormulaStatus::Complete)) => { self.current = None; work }
                 Ok((work, FormulaStatus::Candidate((first_row, first_col, last_row, last_col)))) => {
                     if (first_row, first_col) != (position.row, position.col) {
-                        self.failure = Some("invalid array formula anchor or range".into());
+                        self.failure = Some("invalid array formula anchor or range");
                         self.current = None;
                     } else {
                         self.candidate = Some([first_row, first_col, last_row, last_col]);
@@ -107,7 +121,7 @@ impl ArrayGroupCursor {
             };
             return Ok((work + dispatch, S::Progress));
         }
-        let (work, status) = self.cells.advance(root, grant)?;
+        let (work, status) = self.cells.advance_in(view, grant)?;
         match status {
             WorksheetCellStatus::Progress => {},
             WorksheetCellStatus::Row { index, row, explicit } => {
@@ -130,8 +144,8 @@ impl ArrayGroupCursor {
         Ok((work + dispatch, S::Progress))
     }
 
-    fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, String> {
-        if !self.complete { return Err("array group scan is incomplete".into()); }
+    fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, &'static str> {
+        if !self.complete { return Err("array group scan is incomplete"); }
         self.cells.sheet_data_index(root)
     }
 
@@ -155,13 +169,12 @@ pub fn array_formula_groups(root: &XmlNode) -> Result<Vec<ArrayFormulaGroup>, St
     cursor.finish().ok_or_else(|| "array group scan incomplete".into())
 }
 
-fn cell_ancestors(root: &XmlNode, path: [usize; 3]) -> Result<[&XmlNode; 4], String> {
-    let mut nodes = [root; 4];
+fn cell_ancestors_in<V: XmlRevisionView>(view: &V, path: [usize; 3]) -> Result<([&XmlNode; 4], V::Node), &'static str> {
+    let root = view.root(); let mut handles = [root; 4];
     for (depth, index) in path.into_iter().enumerate() {
-        let XmlNode::Element { children, .. } = nodes[depth] else { return Err("worksheet cell path changed".into()) };
-        nodes[depth + 1] = children.get(index).ok_or("worksheet cell path changed")?;
+        handles[depth + 1] = view.child(handles[depth], index).ok_or("worksheet cell path changed")?;
     }
-    Ok(nodes)
+    Ok((handles.map(|node| view.header(node).0), handles[3]))
 }
 
 enum FormulaStatus { Progress, Complete, Candidate((u32, u32, u32, u32)) }
@@ -182,11 +195,11 @@ impl FormulaChildCursor {
         *self = Self { index: self.index + 1, ..Self::default() };
     }
 
-    fn advance(&mut self, cells: [&XmlNode; 4], expected: &str, grant: usize) -> Result<(usize, FormulaStatus), String> {
+    fn advance_in<V: XmlRevisionView>(&mut self, view: &V, cell: V::Node, cells: [&XmlNode; 4], expected: &str, grant: usize) -> Result<(usize, FormulaStatus), &'static str> {
         use FormulaStatus as S;
-        let XmlNode::Element { children, .. } = cells[3] else { return Err("worksheet cell changed".into()) };
-        let Some(node) = children.get(self.index) else { return Ok((0, S::Complete)) };
-        let XmlNode::Element { name, attrs, .. } = node else {
+        if !matches!(cells[3], XmlNode::Element { .. }) { return Err("worksheet cell changed"); }
+        let Some(child) = view.child(cell, self.index) else { return Ok((0, S::Complete)) }; let node = view.header(child).0;
+        let XmlNode::Element { name, .. } = node else {
             self.next();
             return Ok((1, S::Progress));
         };
@@ -202,7 +215,7 @@ impl FormulaChildCursor {
                 let (work, done) = self.namespace.advance(&ancestors, prefix, grant);
                 if done {
                     let ns = self.namespace.namespace(&ancestors).or_else(|| prefix.is_empty().then_some(""))
-                        .ok_or_else(|| format!("unbound XML namespace prefix in element {name}"))?;
+                        .ok_or("unbound XML namespace prefix in formula element")?;
                     if local == "f" && ns.len() == expected.len() { self.phase = 2; } else { self.next(); }
                 }
                 Ok((work, S::Progress))
@@ -222,12 +235,7 @@ impl FormulaChildCursor {
             3 | 4 => {
                 let attribute = if self.phase == 3 { "t" } else { "ref" };
                 let (work, done) = self.attribute.advance_for(&ancestors, attribute, &[""], grant)
-                    .map_err(|error| {
-                        if error == "unbound XML namespace prefix in sheet attribute" {
-                            let name = attrs.get(self.attribute.index).map_or("", |attr| attr.name.as_str());
-                            format!("unbound XML namespace prefix in attribute {name}")
-                        } else { error.into() }
-                    })?;
+?;
                 if !done { return Ok((work, S::Progress)); }
                 if self.phase == 3 {
                     if self.attribute.value(node) == Some("array") {
@@ -235,7 +243,7 @@ impl FormulaChildCursor {
                         self.phase = 4;
                     } else { self.next(); }
                 } else {
-                    if self.attribute.value(node).is_none() { return Err("array formula has no range".into()); }
+                    if self.attribute.value(node).is_none() { return Err("array formula has no range"); }
                     self.phase = 5;
                 }
                 Ok((work, S::Progress))
@@ -248,7 +256,7 @@ impl FormulaChildCursor {
                 self.next();
                 Ok((work, S::Candidate(bounds)))
             }
-            _ => Err("invalid array formula candidate cursor".into()),
+            _ => Err("invalid array formula candidate cursor"),
         }
     }
 }

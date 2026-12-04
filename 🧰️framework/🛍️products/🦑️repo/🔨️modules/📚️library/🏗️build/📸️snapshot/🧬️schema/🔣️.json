@@ -23,6 +23,7 @@
         "roots",
         "rustRoots",
         "rootFiles",
+        "rootInputs",
         "excludedSegments",
         "capture",
         "storage",
@@ -90,6 +91,7 @@
         "rootFiles": {
           "const": "*"
         },
+        "rootInputs": {"type": "array", "uniqueItems": true, "items": {"enum": [".cargo/config", ".cargo/config.toml"]}},
         "excludedSegments": {
           "type": "array",
           "items": {

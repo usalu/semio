@@ -1,0 +1,13 @@
+{
+  "megabytes": 128,
+  "timeoutMilliseconds": 3000,
+  "cancelReason": "handoff cancelled",
+  "message": {
+    "version": 1,
+    "kind": "capacity-offer",
+    "pid": 42,
+    "grant": "12345678",
+    "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "megabytes": 128
+  }
+}

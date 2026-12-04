@@ -20,7 +20,7 @@ export type GraphPutTimeoutV1=Readonly<{request:"cas-put"|"action-result-put";de
 /** 📥️ What a write ended with: stored, or the refusal with its true reason (the status and first words of the answer of the cache, no answer in time, no connection). */
 export type GraphPutV1=Readonly<{stored:true}>|Readonly<{stored:false;refusal:GraphRefusalV1;timeout?:GraphPutTimeoutV1}>;
 
-/** 📡️ The fleet cache as the graph exchange uses it. Every call is bounded by a timeout and never throws; a fault is an answer and is remembered beside the cache so the next processes skip the tier for a while. */
+/** 📡️ The fleet cache as the graph exchange uses it. Each request has a timeout. Transport faults produce an answer and can open the shared breaker. A supplied cancellation signal rejects with its reason. */
 export interface GraphFleetClientV1{
  readonly settings:GraphFleetSettingsV1;
  usable():boolean;
@@ -28,9 +28,9 @@ export interface GraphFleetClientV1{
  claimsUsable():boolean;
  getResult(key:string,signal?:AbortSignal):Promise<Uint8Array|"miss"|GraphFleetFaultV1>;
  getBlob(hash:string,size:number,signal?:AbortSignal,onFault?:(reason:GraphBlobFaultV1)=>void):Promise<Uint8Array|undefined>;
- hasBlob(hash:string):Promise<boolean|undefined>;
- putBlob(hash:string,bytes:Uint8Array):Promise<GraphPutV1>;
- putResult(key:string,bytes:Uint8Array,slot:string,expect?:string):Promise<GraphPutV1>;
+ hasBlob(hash:string,signal?:AbortSignal):Promise<boolean|undefined>;
+ putBlob(hash:string,bytes:Uint8Array,signal?:AbortSignal):Promise<GraphPutV1>;
+ putResult(key:string,bytes:Uint8Array,slot:string,expect?:string,signal?:AbortSignal):Promise<GraphPutV1>;
  claim(key:string,owner:string,ttlMilliseconds:number,expectedMilliseconds?:number):Promise<GraphFleetClaimV1>;
  renew(key:string,owner:string,ttlMilliseconds:number):Promise<"granted"|"lost"|"fault">;
  release(key:string,owner:string):Promise<void>;
@@ -96,14 +96,14 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
   catch(error){signal?.throwIfAborted();return{error:(error as {name?:string})?.name==="TimeoutError"||(error as {name?:string})?.name==="AbortError"?"timeout":"network",late:Math.max(0,Math.round(performance.now()-began-timeout))};}
   finally{release();}
  }
- async function put(request:GraphPutTimeoutV1["request"],url:string,deadlineMilliseconds:number,init:{body:BodyInit;headers:Record<string,string>}):Promise<GraphPutV1>{
-  const answer=await attempt("PUT",url,deadlineMilliseconds,init);
+ async function put(request:GraphPutTimeoutV1["request"],url:string,deadlineMilliseconds:number,init:{body:BodyInit;headers:Record<string,string>},signal?:AbortSignal):Promise<GraphPutV1>{
+  const answer=await attempt("PUT",url,deadlineMilliseconds,init,signal);
   if("error" in answer){
    mark("down");
    return{stored:false,refusal:graphRefusalOfV1(answer.error),...(answer.error==="timeout"?{timeout:{request,deadlineMilliseconds}}:{})};
   }
   if(answer.status===200)return{stored:true};
-  let body="";try{body=await answer.response.text();}catch{}
+  let body="";try{body=await answer.response.text();}catch{signal?.throwIfAborted();}
   return{stored:false,refusal:graphRefusalOfV1(answer.status,body)};
  }
  const json=async<T>(response:Response):Promise<T|undefined>=>{try{return await response.json() as T;}catch{return undefined;}};
@@ -134,18 +134,20 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
    if(bytes!==undefined&&createHash("sha256").update(bytes).digest("hex")===hash)return bytes;
    onFault?.("blob-integrity");return undefined;
   },
-  async hasBlob(hash){
+  async hasBlob(hash,signal){
+   signal?.throwIfAborted();
    if(hash===EMPTY)return true;
-   const answer=await attempt("HEAD",`${base}/cas/${hash}`,t.headMilliseconds,{});
+   const answer=await attempt("HEAD",`${base}/cas/${hash}`,t.headMilliseconds,{},signal);
    if("error" in answer)return undefined;
    return answer.status===200?true:answer.status===404?false:undefined;
   },
-  async putBlob(hash,bytes){
+  async putBlob(hash,bytes,signal){
+   signal?.throwIfAborted();
    if(hash===EMPTY)return{stored:true};
-   return put("cas-put",`${base}/cas/${hash}`,blobTimeout(bytes.length),{body:body(bytes),headers:{"content-type":"application/octet-stream"}});
+   return put("cas-put",`${base}/cas/${hash}`,blobTimeout(bytes.length),{body:body(bytes),headers:{"content-type":"application/octet-stream"}},signal);
   },
-  async putResult(key,bytes,slot,expect){
-   return put("action-result-put",`${base}/ac/${key}`,t.claimMilliseconds*4,{body:body(bytes),headers:{"content-type":"application/octet-stream",[policy.slotHeader]:slot,...(expect===undefined?{}:{"x-semio-expect":expect})}});
+  async putResult(key,bytes,slot,expect,signal){
+   return put("action-result-put",`${base}/ac/${key}`,t.claimMilliseconds*4,{body:body(bytes),headers:{"content-type":"application/octet-stream",[policy.slotHeader]:slot,...(expect===undefined?{}:{"x-semio-expect":expect})}},signal);
   },
   async claim(key,owner,ttlMilliseconds,expectedMilliseconds){
    const answer=await call("POST",`${base}/claim/ac/${key}`,t.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds,...(expectedMilliseconds===undefined?{}:{expectedMilliseconds})})});

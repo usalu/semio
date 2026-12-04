@@ -31,6 +31,13 @@ impl Object {
         None
     }
 
+    /// 📥️ Appends a unique member and returns an already present key without replacing its value.
+    pub fn insert_unique(&mut self, key: String, value: Value) -> Result<(), String> {
+        if self.contains_key(&key) { return Err(key); }
+        self.0.push((key,value));
+        Ok(())
+    }
+
     /// 🔎️ Borrows an object member at its retained ordinal.
     pub fn member_at(&self, index: usize) -> Option<(&str, &Value)> {
         self.0.get(index).map(|(key, value)| (key.as_str(), value))

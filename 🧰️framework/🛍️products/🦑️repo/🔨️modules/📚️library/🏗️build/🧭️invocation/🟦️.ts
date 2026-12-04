@@ -8,6 +8,7 @@ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../.
 import{extractGraphPolicyV1}from"../🕸️graph/🕰️generations/🔌️load/🟨️.mjs";
 import dependencySchema from "../🧬️schema/📥️dependencies.json" with { type: "json" };
 import authoringSchema from "../🧬️schema/📥️authoring.json" with { type: "json" };
+import callerSchema from "../🧬️schema/📥️caller.json" with { type: "json" };
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {readFileSync,statSync} from "node:fs";
 import {join,resolve,isAbsolute} from "node:path";
@@ -22,6 +23,7 @@ import policy from "../🔣️policy.json" with { type: "json" };
 import projectSchema from "../🧬️schema/📋️project/🔣️.json" with { type: "json" };
 import {readWorkerSwitchV1} from "../👷️workers/🟦️.ts";
 import {declaredCapabilitiesV1} from "../📥️caller/🛰️service/🟦️.ts";
+import {sameWorkspaceCheckoutV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 
 /** 📖️ Admits public help before storage while preserving an opaque child argument tail. */
 export function buildInvocationRequestsHelpV1(args:readonly string[]):boolean {
@@ -174,6 +176,10 @@ export function resolveBuildModeV1(selection: Selection, environment: NodeJS.Pro
 /** 🛠️ Selects a configured implementation without consuming task arguments after the separator. */
 export function parseBuildInvocationV1(args:readonly string[],environment:NodeJS.ProcessEnv=process.env):{tool:string;args:string[];workers?:"on"|"off";graphPolicy?:"fresh"|"current"} {
   let tool=environment.SEMIO_BUILD_TOOL??buildBackendDefaultIdV1(),workers=environment.SEMIO_BUILD_WORKERS;
+  if(args[0]==="fleet"&&args[1]==="run"){
+    requireBuildBackendIdV1(tool);readWorkerSwitchV1(workers);
+    return {tool,args:[...args],...(workers?{workers:workers as "on"|"off"}:{})};
+  }
   const graph=extractGraphPolicyV1(args,environment),selected:string[]=[];
   args=graph.args;
   for(let index=0;index<args.length;index++){
@@ -217,7 +223,9 @@ export function resolveBuildInvocationV1(root:string,args:readonly string[],envi
 export function readBuildGraphAncestorSelectionV1(root:string,value:unknown):BuildGraphSelectionV1|undefined{
  const caller=(value===null||typeof value!=="object"?value:declaredCapabilitiesV1(value)) as {workspaceRoot?:unknown;native?:unknown;arguments?:string[];selection?:string[];launches?:string[][];buildMode?:string;tool?:string}|undefined;
  if(!caller||caller.native===undefined&&caller.selection===undefined)return undefined;
- if(validateJsonSchemaSubset(authoringSchema,caller).length||typeof caller.workspaceRoot!=="string"||!isAbsolute(caller.workspaceRoot)||resolve(caller.workspaceRoot)!==resolve(root))throw Error("Original nested build caller authority required");
+ if(validateJsonSchemaSubset(authoringSchema,caller).length&&validateJsonSchemaSubset(callerSchema,caller).length)throw Error("Original nested build caller authority required (caller schema mismatch)");
+ if(typeof caller.workspaceRoot!=="string"||!isAbsolute(caller.workspaceRoot))throw Error("Original nested build caller authority required (workspace root is relative)");
+ if(!sameWorkspaceCheckoutV1(caller,root))throw Error("Original nested build caller authority required (checkout mismatch)");
  const namespace=caller.arguments![0];if(!["repo",...buildBackendNativeNamespacesV1()].includes(namespace!)||caller.selection![0]!==namespace||!caller.launches!.some(launch=>JSON.stringify(launch)===JSON.stringify(caller.selection)))throw Error("Original nested build launch authority required");
  const selection=(args:readonly string[])=>{if(args[0]!==namespace)throw Error("Original nested build namespace changed");const parsed=parseBuildInvocationV1(args.slice(1),{SEMIO_BUILD_TOOL:caller.tool??buildBackendDefaultIdV1()});return buildInvocationGraphSelectionV1(resolveBuildInvocationV1(root,parsed.args,{SEMIO_BUILD_MODE:caller.buildMode}).args);},ancestor=selection(caller.arguments!);
  if(!caller.launches!.some(launch=>launch[0]===namespace&&JSON.stringify(selection(launch))===JSON.stringify(ancestor)))throw Error("Original nested build request is undeclared");

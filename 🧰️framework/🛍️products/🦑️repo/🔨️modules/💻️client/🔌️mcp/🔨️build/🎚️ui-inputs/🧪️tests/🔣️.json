@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "🧰️framework/🔨️modules/🖱️ui/🎚️axes/🤖️generated/🦀️.rs",
+    "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs"
+  ],
+  "operations": [
+    {"kind":"absent","permitsPublication":true,"writes":2},
+    {"kind":"current","permitsPublication":true,"writes":0},
+    {"kind":"stale","permitsPublication":true,"writes":1},
+    {"kind":"cancelled","permitsPublication":false,"writes":0},
+    {"kind":"foreign-directory","permitsPublication":false,"writes":0},
+    {"kind":"foreign-file","permitsPublication":false,"writes":0}
+  ]
+}

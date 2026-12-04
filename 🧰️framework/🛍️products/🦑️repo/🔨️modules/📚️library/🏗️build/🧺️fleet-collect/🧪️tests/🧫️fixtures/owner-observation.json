@@ -1,0 +1,7 @@
+{
+  "unknown": "unknown",
+  "oneValid": "observed",
+  "twoValid": "ambiguous",
+  "wrongRequest": "unverified",
+  "tampered": "unverified"
+}

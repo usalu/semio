@@ -1,0 +1,50 @@
+[
+  {
+    "action": "setCursor",
+    "args": {
+      "value": 0
+    },
+    "expected": "0"
+  },
+  {
+    "action": "stepCursorBack",
+    "args": {},
+    "expected": "0"
+  },
+  {
+    "action": "stepCursorForward",
+    "args": {},
+    "expected": "1"
+  },
+  {
+    "action": "stepCursor",
+    "args": {
+      "delta": 2
+    },
+    "expected": "3"
+  },
+  {
+    "action": "stepCursor",
+    "args": {
+      "delta": -1000
+    },
+    "expected": "0"
+  },
+  {
+    "action": "stepCursor",
+    "args": {
+      "delta": 1000
+    },
+    "expected": "end"
+  },
+  {
+    "action": "stepCursorForward",
+    "args": {},
+    "expected": "end"
+  },
+  {
+    "action": "stepCursorBack",
+    "args": {},
+    "expected": "end-1"
+  }
+]

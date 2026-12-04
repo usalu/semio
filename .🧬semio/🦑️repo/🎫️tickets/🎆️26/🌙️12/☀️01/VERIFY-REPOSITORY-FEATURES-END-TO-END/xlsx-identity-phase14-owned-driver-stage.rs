@@ -27,10 +27,23 @@ pub async fn owned_worksheet_revision(
 pub struct WorksheetRevisionBinding {owner:Option<Weak<XlsxSnapshot>>,generation:u64,revision:[u8;32]}
 impl WorksheetRevisionBinding {
     /// 🎫 Captures only a prepared and current source. Weak-owner transfer must be prepaid.
-    pub fn from_prepared<A:ArtifactApp<Snapshot=XlsxSnapshot>>(source:&Phase14Source,input:&ArtifactCommandInputs<'_,A>)->Result<Self,ValueError>{
+    fn from_prepared<A:ArtifactApp<Snapshot=XlsxSnapshot>>(source:&Phase14Source,input:&ArtifactCommandInputs<'_,A>)->Result<Self,ValueError>{
         if !source.matches(input){return Err(ValueError::invariant("worksheet revision source changed"));}
         let owner=input.snapshot_owner.ok_or_else(||ValueError::invariant("worksheet revision owner absent"))?;
         Ok(Self{owner:Some(Arc::downgrade(owner)),generation:input.operation.generation,revision:input.operation.canonical_base_revision})
+    }
+    /// 🎟️ Pays the weak-owner and binding slot transfer on the original source turn.
+    pub fn capture_metered<A:ArtifactApp<Snapshot=XlsxSnapshot>>(source:&Phase14Source,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>,output:&mut Option<Self>)->Result<bool,OriginalTurnFailure>{
+        if output.is_some(){return Err(ValueError::invariant("worksheet revision binding slot occupied").into());}
+        if !source.matches(input){return Err(ValueError::invariant("worksheet revision binding source changed").into());}
+        let demand=RetirementDemand{copy_bytes:size_of::<Weak<XlsxSnapshot>>()+size_of::<Option<Self>>(),depth:1,..Default::default()};
+        if !super::phase14_handoff::admit(cx,demand,false)?{return Ok(false);}
+        let grant=cx.retained_grant();
+        let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|->Result<bool,ValueError>{
+            if !effect.performed(1)?{return Ok(false);}
+            *output=Some(Self::from_prepared(source,input)?);Ok(true)
+        })? else{return Ok(false);};
+        cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));result.map_err(Into::into)
     }
     /// ♻️ Returns the exact weak alias while its actual source parent is held.
     pub fn close_weak(&mut self,owner:&Arc<XlsxSnapshot>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
@@ -127,6 +140,9 @@ impl WorksheetRevisionDriver {
 
 /// ♻️ Releases only the exact completed future allocation recorded at birth.
 pub struct CompletedWorksheetFuture{future:Option<WorksheetRevisionFuture>,layout:std::alloc::Layout}
+impl Drop for CompletedWorksheetFuture{
+    fn drop(&mut self){assert!(std::thread::panicking()||self.future.is_none(),"completed worksheet future requires controlled retirement");}
+}
 impl CompletedWorksheetFuture{
     /// 📏 Quotes the original allocator extent and the option-owner transfer.
     pub fn close_demand(&self)->RetirementDemand{

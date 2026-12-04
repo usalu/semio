@@ -1,0 +1,13 @@
+{
+  "package": "semio-vite-image-fixture",
+  "images": [
+    {
+      "id": "initial-image",
+      "css": "body { color: red; }"
+    },
+    {
+      "id": "current-image",
+      "css": "body { color: green; }"
+    }
+  ]
+}

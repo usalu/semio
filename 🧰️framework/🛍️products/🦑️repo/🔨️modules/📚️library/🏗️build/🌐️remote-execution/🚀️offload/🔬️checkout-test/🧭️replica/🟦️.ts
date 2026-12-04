@@ -5,10 +5,10 @@ import {resolve} from "node:path";
 import {readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {readReadyWorkersV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
-import {CHECKOUT_TEST_POLICY_V1,checkoutTestCoversV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 
 /** 🧭️ What this machine knows about its own place in the fleet: who it is, which replica cut it has applied (`undefined` while it has published none), whether it is Ready, the digest of a checkout file (`undefined` when it has none) and the other machines of its platform that are Ready now (`peers`, in the order to try them; absent where the fleet is not asked, then the scheduler picks). The one seam of the checkout test offload that touches the replica and the readiness records, so tests replace it. */
-export type CheckoutTestReplicaV1=Readonly<{origin:string;cut():Promise<CheckoutTestCutV1|undefined>;ready():Promise<Readonly<{ready:boolean;detail:string}>>;digest(file:string):string|undefined;peers?():Promise<readonly string[]>}>;
+export type CheckoutTestReplicaV1=Readonly<{origin:string;cut():Promise<CheckoutTestCutV1|undefined>;ready():Promise<Readonly<{ready:boolean;detail:string}>>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1):Promise<readonly string[]>}>;
 
 /** 🔏️ The SHA-256 of one file of a checkout, `undefined` when it cannot be read. */
 export function checkoutTestFileDigestV1(root:string,file:string):string|undefined{
@@ -31,9 +31,9 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now):Chec
    return row===undefined?{ready:false,detail:"no readiness record"}:{ready:row.liveness==="ready",detail:row.liveness};
   },
   digest:file=>checkoutTestFileDigestV1(root,file),
-  async peers(){
+  async peers(platform?:CheckoutExecutionPlatformV1){
    await storeGateV1.settle(store);
-   const own=(await readAttestationV1(store,origin))?.platform,rows=readReadyWorkersV1({store,nowMs:now()}).filter(row=>row.origin!==origin&&row.liveness==="ready"&&(own===undefined||row.platform===null||row.platform===own)).map(row=>row.origin);
+   const own=(await readAttestationV1(store,origin))?.platform,rows=readReadyWorkersV1({store,nowMs:now()}).filter(row=>row.origin!==origin&&row.liveness==="ready"&&(platform===undefined?(own===undefined||row.platform===null||row.platform===own):checkoutReadyPlatformV1(platform,row.platform))).map(row=>row.origin);
    for(let at=rows.length-1;at>0;at--){const other=Math.floor(Math.random()*(at+1));[rows[at],rows[other]]=[rows[other]!,rows[at]!];}
    return rows;
   },

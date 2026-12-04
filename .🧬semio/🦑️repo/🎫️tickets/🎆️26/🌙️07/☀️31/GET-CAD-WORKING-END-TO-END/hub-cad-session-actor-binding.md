@@ -1,0 +1,5 @@
+# Authenticated CAD Session Actor Binding
+
+The authenticated CAD smoke previously waited for any `Session` frame but compared socket holder actor fields populated from the requested grants. This did not verify that the server-reported session actor matched the exact granted actor. Existing GIS integration checks the actual `Session.actor` against its grant.
+
+The CAD smoke now verifies the received frame against the corresponding grant for both initial sessions and the reopened B session. The schema-first neutral fixture covers matching, foreign and empty actor cases; an independent SQLite comparison supplies the oracle, and a missing Session is refused. The focused Bun test failed before the helper was added and then passed two tests with 19 assertions, including the existing reconnect law. This test does not constitute a live Hub or browser result. The currently waiting Hub command must separately establish which source revision it executed and produce the exact test receipt; no duplicate build was started.

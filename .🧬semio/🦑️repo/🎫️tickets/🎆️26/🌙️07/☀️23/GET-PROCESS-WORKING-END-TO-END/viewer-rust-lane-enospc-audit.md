@@ -1,0 +1,33 @@
+# Viewer Rust Lane ENOSPC Audit
+
+Read-only inspection on 2026-12-03; no image, process, grant or build was changed. The `full-d1203-viewer-load-cancel-fixed` native Viewer log first reported `rustc-LLVM ERROR: IO failure on output stream: No space left on device`. Its exact rustc `--out-dir` was below `.cache/b/r/m/u/l/p354d9f`. `statvfs` on that mount reported a distinct 16.0 GiB volume, about 35.8 MiB available and 366,600 free inodes. `diskutil info` identifies APFS device `disk43s1` and `hdiutil info` maps it to the owned `.cache/b/r/s/p354d9f/fixed.dmg`; the image file is 16.0 GiB fully allocated on the host. The separately mounted `.cache/b/r/m` home image is 40.0 GiB with about 30.8 GiB free; the physical host holding the backing image had about 33.9 GiB free of 228.27 GiB. Free inodes do not suggest inode exhaustion at the lane.
+
+The automatic first retry reported 28.0 GiB free of 102.0 GiB and zero reclaimed. `retryingFullImage` in `🏃️process/🦀️cargo/🚪️launcher/🟦️.ts:252-254,301-309` passes the unit-cache root to `collectAfterOutOfSpaceV1`; its `measureVolumeV1` in `⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts:100-108` returns aggregate shard volume facts. The message therefore did not describe the distinct full lane filesystem. This is a deterministic diagnostic/accounting distinction; aggregate collection and retry need not relieve the selected lane. Do not equate aggregate free space with writable capacity in the actual out-dir.
+
+The automatic second attempt also failed and the terminal receipt now records `complete status=1`, exit 101, with all 12 named tests missing. The product then reported `lane p354d9f is full`, 15.9 of 16.0 GiB used, nothing reclaimable, observed peak recorded, and a 32.0 GiB growth verdict for a quiet image. The result is bound to source snapshot `sha256:d9e411b93703`; the terminal log reports 1,223 consumed files changed in the live tree, so current-source proof requires a fresh exact source check.
+
+## Supported next acquisition
+
+After the current owner and all holders have exited, a normal managed same-workspace, same-crate `repo cargo --store=shared` acquisition prefers an idle matching warm lane (`planPoolAcquireV1`), then `ensureLaneImageV1` attempts the existing image's guarded growth before use. Selection is conditional: another workspace snapshot changes the workspace affinity, or another claimant or pool policy may select another lane. macOS growth is detached, runs through the owned lifecycle with lane claim and holder checks, and refuses or waits instead of resizing a busy image. No direct resize or unmount is warranted.
+
+The Darwin shard cap is 32 GiB; the Rust shard rule requests 100% headroom, with 1 GiB alignment and a 66% host-free share. The growth plan keeps between 3 and 8 GiB, clamping the larger machine floor to that maximum. At the sampled ~33.9 GiB host free, those raw host-space rules alone permit the +16 GiB to 32 GiB. A read-only native commitment census at that time reported 85.23 GiB committed, 101 GiB ceiling and 15.77 GiB room. That exceeds the 4 GiB growth-reserve threshold which makes the host commitment declaration unbounded; this is not a guarantee of growth. The selected lane's per-partition commitment room, all current leases/holders, actual source affinity, and host free space at acquisition still control the result. The lane's existing size/peak evidence of 47.8 GB is logical counted content, not the physical 16 GiB allocation, and supports neither an additional current mount nor a physical-free claim.
+
+After natural settlement, inspect the receipt and run the same owner-managed command only with the intended current source custody; observe `[lane] ... grown` or an explicit held/budget/host refusal. A later real compilation and named-test receipt remain necessary. No attempt was made here to restart, resize or clean the lane.
+
+The managed fresh run is `full-d1203-viewer-disk-recovered`, PID 9658 (session 23948). Repo accepted coherent source `20f12114a67b`. The independent verdict watcher is PID 19154 (session 71257). The volume still measured 16 GiB before managed lane acquisition. No manual image action was taken.
+
+## Subsequent free-space and recovered owner observation
+
+The same `disk43s1` lane later remained 16.0 GiB but showed 7.529 GiB free; the backing `fixed.dmg` physical allocation was 8.734 GiB, down from about 16 GiB. The home image had 28.651 GiB free and the host volume 36.379 GiB. The current lane's persisted workspace/crate affinity is `568ec3ca8fc6/114012bb9510`, matching `/Users/ueli/.l/3f08/s/repo-5` and Viewer crate. Its `lane.peaks` record remains 47,781,329,700 logical bytes; 32 GiB was the prior computed growth verdict, not a separately observed stored target. The last lane size estimate is 25,388,838,084 logical bytes and is not physical allocation. The lane live marker reported false at inspection.
+
+The recovered owner PID 9658 launched repo PID 9662 and pinned snapshot door PID 14229, running the same Viewer cargo command. The new source snapshot is `sha256:20f12114a67b`; scheduler checkpoint/journal associates PID 14229 with queued job `ecebb96d-2d70-4a59-b06f-2568ed9d1fa1` (position 8 in the sampled scheduler status). No current host capacity grant or waiter was attributed to these PIDs; the queued process has not acquired or grown this lane.
+
+The unit-cache collector log reports later generic unit retirement and collection, but does not attribute bytes to this lane or establish when they were freed; termination of compiler temporaries or other owned cleanup are also possibilities. The available facts do not prove the cause of the increase, or that 7.529 GiB will suffice for the retry. Preserve normal acquisition and observe the actual grown/reused lane and final named test receipt; no process or image was touched.
+
+## Prior Viewer Lane Reused by Clipboard Build
+
+At 2026-12-03 19:17 CET, lane `p354d9f` was physically 19.0 GiB with 10.0 GiB free. Its live metadata and compiler output identify the clipboard WIT bridge owner, whose log records the image growth. This is a separate build using the pooled lane. The recovered Viewer still waits for repository admission and has yet to select a lane.
+
+## Viewer Historical Peak Still Present
+
+At 2026-12-03 19:19 CET, the separate peak ledger still held 47,781,329,700 logical bytes under the earlier Viewer affinity `568ec3ca8fc6/114012bb9510`. That record survived the pooled lane reassigning its current owner and metadata to clipboard WIT. The WIT image and current size therefore have separate attribution. Repository admission will protect the active WIT claim. Viewer has yet to select a lane or obtain a new write admission.

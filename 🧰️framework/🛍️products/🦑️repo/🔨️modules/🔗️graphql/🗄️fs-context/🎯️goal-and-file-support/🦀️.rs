@@ -55,6 +55,34 @@ impl FsRepoContext {
         GoalStore::write(&FsGoalStore::new(&self.root), &goal.id, &document).map_err(|error| ContextError::new(error.to_string()))
     }
 
+    fn listed_parent(&self, path: &str) -> Option<String> {
+        path.rsplit_once('/').map(|(parent, _)| self.codebase.build_folder_id(parent))
+    }
+
+    /// 📄 Metadata of a considered source path without opening its content.
+    pub fn listed_file(&self, path: &str) -> File {
+        let mut file = self.file_record(path);
+        file.folder_id = self.listed_parent(path);
+        file.bundle_id = self.codebase.bundle_by_path(path).map(|bundle| self.codebase.bundle_id(&bundle));
+        file
+    }
+
+    /// 📂 Metadata of a directory containing considered source paths.
+    pub fn listed_folder(&self, path: &str) -> Folder {
+        Folder {
+            kind: self.codebase.derive_folder_kind(path),
+            generated: semio_framework_repo_codebase::is_generated_folder(path),
+            id: self.codebase.build_folder_id(path),
+            path: path.to_owned(),
+            uri: self.codebase.file_uri(path),
+            name: semio_framework_repo_identity::base_of(path),
+            parent_id: self.listed_parent(path),
+            bundle_id: self.codebase.bundle_by_path(path).map(|bundle| self.codebase.bundle_id(&bundle)),
+            emoji: String::new(),
+            ignored: false,
+        }
+    }
+
     pub(super) fn file_record(&self, path: &str) -> File {
         let name = semio_framework_repo_identity::base_of(path);
         File {

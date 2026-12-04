@@ -10,6 +10,43 @@
   },
   "commands": [
     {
+      "id": "help",
+      "args": ["--help"],
+      "title": {"en": "repo --help", "de": "repo --help"},
+      "wallMs": 25,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "version",
+      "args": ["--version"],
+      "title": {"en": "repo --version", "de": "repo --version"},
+      "wallMs": 25,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "build-routes",
+      "args": ["doctor", "--build-routes", "--json"],
+      "title": {"en": "repo doctor --build-routes", "de": "repo doctor --build-routes"},
+      "wallMs": 25,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "missing-target",
+      "args": ["--lang=en", "run"],
+      "title": {"en": "Missing build target", "de": "Fehlendes Build-Ziel"},
+      "expectedExit": 2,
+      "wallMs": 25,
+      "toleranceMs": 0,
+      "phases": {},
+      "trips": {}
+    },
+    {
       "id": "inputs",
       "args": ["inputs", "{project}"],
       "title": {"en": "repo inputs <project:target>", "de": "repo inputs <Projekt:Ziel>"},

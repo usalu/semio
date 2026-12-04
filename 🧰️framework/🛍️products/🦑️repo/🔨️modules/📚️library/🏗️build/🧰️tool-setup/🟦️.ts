@@ -304,6 +304,12 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
   return Object.freeze(reports);
 }
 
+/** 🧊️ Reads the closed readiness warm scope; an absent scope keeps manual setup warm. */
+export function toolWarmScopeV1(environment:Readonly<Record<string,string|undefined>>):"all"|"required"{const policy=schema.definitions.WarmScope.const,value=environment[policy.environment];if(value===undefined)return "all";if(value===policy.required)return "required";throw Error("Closed tool setup warm scope required");}
+
+/** 🪜️ Selects required steps for cold readiness and every step for manual setup. */
+export function toolWarmStepsForScopeV1(steps:readonly ToolStepV1[],scope:"all"|"required"):readonly ToolStepV1[]{return scope==="all"?steps:steps.filter(step=>!step.optional);}
+
 /** 🪜️ The steps of the table that apply to a platform, in table order. */
 export function toolStepsV1(platform: NodeJS.Platform): readonly ToolStepV1[] {
   return document.steps.filter(step => (step.platforms as readonly string[]).includes(platform));

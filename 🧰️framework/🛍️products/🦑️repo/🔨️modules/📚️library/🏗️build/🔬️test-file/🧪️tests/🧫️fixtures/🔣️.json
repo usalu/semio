@@ -1,13 +1,36 @@
 {
   "version": 1,
+  "nestedGraphLearning": [
+    {"name": "failed managed browser reported a graph minimum", "status": "failed", "peakMegabytes": 2805, "needMegabytes": 4850, "pressured": false},
+    {"name": "failed managed browser supplied no minimum", "status": "failed", "peakMegabytes": 2805, "needMegabytes": null, "pressured": false},
+    {"name": "a pressured sample supplies no learning", "status": "failed", "peakMegabytes": 2805, "needMegabytes": 4850, "pressured": true},
+    {"name": "a successful run records its peak", "status": "ok", "peakMegabytes": 4700, "needMegabytes": null, "pressured": false}
+  ],
+  "nestedGraphCapacity": [
+    {"arguments": [], "graph": false},
+    {"arguments": ["run", "@semio-tech/framework-os-dev:dev-cad-react-prototype"], "graph": true}
+  ],
   "childEnvironment": [
     {"mode": "plain", "machineState": false},
     {"mode": "cargo", "machineState": true},
+    {"mode": "case", "machineState": true},
     {"mode": "go", "machineState": false},
-    {"mode": "vitest", "machineState": false}
+    {"mode": "vitest", "machineState": false},
+    {"mode": "suite", "launchCommands": [], "machineState": false},
+    {"mode": "suite", "launchCommands": ["cad-reference"], "machineState": false},
+    {"mode": "suite", "launchCommands": ["run", "cad-reference"], "machineState": true},
+    {"mode": "plain", "launchCommands": ["run"], "machineState": false}
   ],
   "arguments": [
+    {"id":"remote-only", "args":["--remote-only","--","a.rs"], "expected":{"files":["a.rs"],"json":false,"bail":false,"dryRun":false,"affected":false,"remoteOnly":true,"language":null}},
+    {"id":"empty-plan", "args":["--dry-run","--"], "refusal":"usage"},
+    {"id":"valued-plan-switch", "args":["--dry-run","--bail=false","a.rs"], "refusal":"option.unknown"},
+    {"id":"repeated-plan-switch", "args":["--dry-run","--dry-run","a.rs"], "refusal":"option.repeated"},
+    {"id":"remote-only-plan", "args":["--remote-only","--dry-run","--json","--","a.rs"], "expected":{"files":["a.rs"],"json":true,"bail":false,"dryRun":true,"affected":false,"remoteOnly":true,"language":null}},
+    {"id":"remote-only-plan-repeated", "args":["--dry-run","--remote-only","--remote-only","a.rs"], "refusal":"option.repeated"},
+    {"id":"remote-only-valued", "args":["--remote-only=yes","a.rs"], "refusal":"option.unknown"},
     {"id": "one-file", "args": ["a.ts"], "expected": {"files": ["a.ts"], "json": false, "bail": false, "dryRun": false, "affected": false, "language": null}},
+    {"id": "affected-direct-planning", "args": ["--affected", "--dry-run", "--json", "one_test.go"], "expected": {"files": ["one_test.go"], "json": true, "bail": false, "dryRun": true, "affected": true, "language": null}},
     {"id": "affected-names-changed-files", "args": ["--affected", "--json", "a.ts"], "expected": {"files": ["a.ts"], "json": true, "bail": false, "dryRun": false, "affected": true, "language": null}},
     {"id": "affected-repeated", "args": ["--affected", "a.ts", "--affected"], "refusal": "option.repeated"},
     {"id": "affected-takes-no-value", "args": ["--affected=yes", "a.ts"], "refusal": "option.unknown"},
@@ -30,7 +53,7 @@
     {"id": "build-file-in-tree", "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/🟦️.ts"},
     {"id": "build-door", "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🟦️.ts"},
     {"id": "caching-suite-table", "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧪️tests/🟦️.ts"},
-    {"id": "process-routing", "file": "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧪️tests/📈️progress/🟦️.ts"},
+    {"id": "process-conditional-retirement", "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪟️conditional-retirement/🧪️tests/🟦️.ts"},
     {"id": "plain-law", "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/📦️package-export-targets/🧪️tests/🟦️.ts"}
   ],
   "oracleArguments": [

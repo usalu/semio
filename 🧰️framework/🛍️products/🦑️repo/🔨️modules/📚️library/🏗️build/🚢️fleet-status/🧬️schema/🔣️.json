@@ -161,6 +161,7 @@
       "findings",
       "sources"
      ],
+     "originReaders": ["fleet", "workers", "rates"],
      "sectionReaders": {
       "memory": ["memory"],
       "bazel": ["bazel"],
@@ -169,7 +170,7 @@
       "generation": ["generation"],
       "scheduler": ["scheduler"],
       "fleet": ["fleet"],
-      "workers": ["workers"],
+      "workers": ["workers", "memory"],
       "cas": ["cas"],
       "offload": ["offload"],
       "rates": ["rates"],
@@ -418,6 +419,7 @@
       "maximumReasonsShown",
       "maximumSubjects",
       "phaseCharacters",
+      "originReaders",
       "sectionReaders",
       "sections",
       "textCharacters"
@@ -454,6 +456,7 @@
         "type": "string"
        }
       },
+      "originReaders": {"type":"array","uniqueItems":true,"minItems":1,"items":{"type":"string","minLength":1}},
       "sectionReaders": {
        "type": "object",
        "additionalProperties": {
@@ -1103,8 +1106,13 @@
      "de": "Worker {origin}: sein Wächter braucht {percent} % eines Kerns (Takt p95 {tick} ms, {resident} MB resident)"
     },
     "error.syntax": {"en": "Usage: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]", "de": "Verwendung: repo fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]"},
+    "error.originIncomplete": {"en": "Could not verify origin {origin} because these fleet readers did not finish successfully: {list}.", "de": "Origin {origin} konnte nicht geprüft werden, weil diese Flottenleser ihre Abfrage nicht erfolgreich abschlossen: {list}."},
     "error.origin": {"en": "Unknown origin {origin}; known: {list}", "de": "Unbekannter Origin {origin}; bekannt: {list}"},
+    "error.cache-unavailable": {"en": "The signed fleet cache could not be reached.", "de": "Der signierte Flotten-Cache war nicht erreichbar."},
+    "error.cache-http": {"en": "The signed fleet cache returned HTTP {status}.", "de": "Der signierte Flotten-Cache antwortete mit HTTP {status}."},
+    "error.cache-malformed": {"en": "The signed fleet cache returned an invalid status report.", "de": "Der signierte Flotten-Cache lieferte einen ungültigen Statusbericht."},
     "error.absent": {"en": "Section {section} is not available: {reason}", "de": "Der Abschnitt {section} ist nicht verfügbar: {reason}"},
+    "error.partial": {"en": "Section {section} is incomplete: {reason}", "de": "Der Abschnitt {section} ist unvollständig: {reason}"},
     "error.section": {"en": "Unknown section {section}; known: {list}", "de": "Unbekannter Abschnitt {section}; bekannt: {list}"},
     "summary.run": {"en": "  {pid} {state} {who} {what}{progress} · {age}{waiting}", "de": "  {pid} {state} {who} {what}{progress} · {age}{waiting}"},
     "summary.run.waiting": {"en": " · waits for {kind} {waited}", "de": " · wartet auf {kind} {waited}"},
@@ -5189,6 +5197,68 @@
     "keys": {"$ref": "#/definitions/KeyComparison"}
    }
   },
+  "WorkerReadMessage": {
+   "oneOf": [
+    {"type":"object","additionalProperties":false,"required":["type","row"],"properties":{"type":{"const":"row"},"row":{"$ref":"#/definitions/WorkerRow"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","recent"],"properties":{"type":{"const":"recent"},"origin":{"type":"string"},"recent":{"$ref":"#/definitions/WorkerRow/properties/recent"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","details"],"properties":{"type":{"const":"enrichment"},"origin":{"type":"string"},"details":{"$ref":"#/definitions/WorkerNativeEnrichment"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"enum":["readiness","complete"]},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "WorkerMemoryReadMessage": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origins"],"properties":{"type":{"const":"origins"},"origins":{"type":"array","maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","memory"],"properties":{"type":{"const":"memory"},"origin":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},"memory":{"$ref":"#/definitions/WorkerMemory"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeWorkerReportPolicy": {
+   "const":{"maximumInputBytes":16777216,"maximumOutputBytes":16777216,"maximumRows":512}
+  },
+  "NativeKeySamplePolicy": {
+   "const":{"maximumBlobs":32,"maximumHeaderBytes":131072,"maximumOutputBytes":16777216,"validationParallelism":8}
+  },
+  "NativeKeySampleRequest": {
+   "type":"object","additionalProperties":false,"required":["version","refs"],
+   "properties":{
+    "version":{"const":1},
+    "refs":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","blob"],"properties":{"origin":{"type":"string","minLength":1,"maxLength":256},"blob":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}
+   }
+  },
+  "NativeKeySampleFrame": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","comparison"],"properties":{"type":{"const":"keys"},"comparison":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/KeyComparison"}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"const":true}}}
+   ]
+  },
+  "NativeWorkerReportRequest": {
+   "type":"object","additionalProperties":false,
+   "required":["version","language","format","origin","workers","memory"],
+   "properties":{
+    "version":{"const":1},
+    "language":{"enum":["en","de"]},
+    "format":{"enum":["json","text"]},
+    "origin":{"type":["string","null"]},
+    "workers":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/WorkersFact"}]},
+    "memory":{"type":"object","additionalProperties":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/WorkerMemory"}]}}
+   }
+  },
+  "NativeWorkerReportFrame": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","line"],"properties":{"type":{"const":"line"},"line":{"type":"string"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"const":true}}}
+   ]
+  },
+  "WorkerNativeEnrichment": {
+   "type":"object","additionalProperties":false,
+   "properties":{
+    "hostName":{"$ref":"#/definitions/WorkerRow/properties/hostName"},
+    "disk":{"$ref":"#/definitions/WorkerRow/properties/disk"},
+    "access":{"$ref":"#/definitions/WorkerRow/properties/access"},
+    "collect":{"$ref":"#/definitions/WorkerRow/properties/collect"},
+    "mapping":{"$ref":"#/definitions/WorkerRow/properties/mapping"}
+   }
+  },
   "WorkerRow": {
    "type": "object",
    "additionalProperties": false,
@@ -5439,6 +5509,67 @@
     "retired": {"type": "integer", "minimum": 0},
     "refused": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
    }
+  },
+  "NativeBacklogReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":4,"maximumSegmentsPerOrigin":16384,"maximumSegmentBytes":8388608,"segmentReadBlockBytes":131072,"maximumEventsPerOrigin":8192,"maximumEvents":65536,"maximumPathBytes":1024,"maximumCacheBytes":8388608,"maximumCachedSegments":512}},
+  "NativeBacklogReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origin","events"],"properties":{"type":{"const":"origin"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"scannedSegments":{"type":"integer","minimum":0},"reusedSegments":{"type":"integer","minimum":0},"events":{"type":"array","maxItems":8192,"items":{"type":"object","additionalProperties":false,"required":["path","at"],"properties":{"path":{"type":"string"},"at":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0}}}}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaViewPolicy": {"const":{"maximumInputBytes":131072,"maximumViewBytes":8388608,"maximumWitnessSlots":24,"parallelOrigins":4}},
+  "NativeReplicaViewIdentity": {"type":"object","additionalProperties":false,"required":["origin","digest"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"digest":{"type":"string","pattern":"^[0-9a-f]{64}$"}}},
+  "NativeReplicaViewRequest": {
+   "type":"object","additionalProperties":false,"required":["workspace","reference","targets"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"reference":{"$ref":"#/definitions/NativeReplicaViewIdentity"},"targets":{"type":"array","maxItems":512,"items":{"$ref":"#/definitions/NativeReplicaViewIdentity"}}}
+  },
+  "NativeReplicaViewReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","found"],"properties":{"type":{"const":"reference"},"found":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","difference","reused"],"properties":{"type":{"const":"view"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"reused":{"type":"boolean"},"difference":{"anyOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["files","onlyThere","onlyHere"],"properties":{"files":{"type":"integer","minimum":0},"onlyThere":{"type":"integer","minimum":0},"onlyHere":{"type":"integer","minimum":0}}}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaLagPolicy": {"const":{"maximumAttestationBytes":1048576,"maximumSharedAttestationBytes":8388608}},
+  "NativeReplicaLagReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origins"],"properties":{"type":{"const":"attestation-origins"},"origins":{"type":"array","maxItems":512,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","document","digest","older"],"properties":{"type":{"const":"attestation"},"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"document":{"type":"string","maxLength":1048576},"digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},"older":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"attestations-complete"},"complete":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","rows"],"properties":{"type":{"const":"behind"},"rows":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","events"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"events":{"type":"integer","minimum":0}}}}}},
+    {"$ref":"#/definitions/NativeReplicaTailReading"}
+   ]
+  },
+  "NativeReplicaTailPolicy": {"const":{"maximumInputBytes":131072,"batchPaths":128,"parallelOrigins":4,"maximumWitnessSlots":24,"maximumWitnessBytes":2097152,"maximumWitnessSegments":32}},
+  "NativeReplicaTailPosition": {"type":"object","additionalProperties":false,"required":["segment","bytes"],"properties":{"segment":{"type":"integer","minimum":0,"maximum":9007199254740991},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991}}},
+  "NativeReplicaGapRequest": {
+   "type":"object","additionalProperties":false,"required":["ranges"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"ranges":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","start","to","head"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"start":{"$ref":"#/definitions/NativeReplicaTailPosition"},"to":{"$ref":"#/definitions/NativeReplicaTailPosition"},"head":{"$ref":"#/definitions/NativeReplicaTailPosition"}}}}}
+  },
+  "NativeReplicaGapReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","origin","events"],"properties":{"type":{"const":"events"},"origin":{"type":"string"},"events":{"type":"array","maxItems":128,"items":{"type":"object","additionalProperties":false,"required":["path","end","ms"],"properties":{"path":{"type":"string","maxLength":1024},"end":{"$ref":"#/definitions/NativeReplicaTailPosition"},"ms":{"type":"integer","minimum":0}}}}}},
+    {"type":"object","additionalProperties":false,"required":["type","origin","available"],"properties":{"type":{"const":"window"},"origin":{"type":"string"},"available":{"type":"boolean"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeReplicaTailRequest": {
+   "type":"object","additionalProperties":false,"required":["ranges"],
+   "properties":{"workspace":{"type":"string","maxLength":256},"ranges":{"type":"array","maxItems":512,"items":{"type":"object","additionalProperties":false,"required":["origin","start","head"],"properties":{"origin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"start":{"$ref":"#/definitions/NativeReplicaTailPosition"},"head":{"$ref":"#/definitions/NativeReplicaTailPosition"}}}}}
+  },
+  "NativeReplicaTailReading": {
+   "oneOf":[
+    {"type":"object","additionalProperties":false,"required":["type","paths"],"properties":{"type":{"const":"paths"},"paths":{"type":"array","minItems":1,"maxItems":128,"items":{"type":"string","maxLength":1024}}}},
+    {"type":"object","additionalProperties":false,"required":["type","message"],"properties":{"type":{"const":"error"},"message":{"type":"string"}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
+  },
+  "NativeRatesReadPolicy": {"const":{"maximumEntries":2048,"maximumOrigins":512,"parallelism":4,"maximumWitnessSlots":24,"maximumWitnessBytes":8388608,"witnessTier":2}},
+  "NativeRatesReadMessage": {
+   "oneOf": [
+    {"type":"object","additionalProperties":false,"required":["type","origin","totals"],"properties":{"type":{"const":"origin"},"origin":{"type":"string","pattern":"^[a-z][a-z0-9-]{0,63}$"},"reusedMinuteRing":{"type":"boolean"},"totals":{"anyOf":[{"type":"null"},{"$ref":"#/definitions/RatesFact/properties/origins/additionalProperties"}]}}},
+    {"type":"object","additionalProperties":false,"required":["type","complete"],"properties":{"type":{"const":"complete"},"complete":{"type":"boolean"}}}
+   ]
   },
   "RatesFact": {
    "description": "What the cumulative counters of every machine added up to inside each trailing window, read from the multi-resolution metric rings the machines publish (a machine without rings has no entry); a counter that only ever adds up shows history, a window shows what goes on.",

@@ -200,15 +200,26 @@ async function recordBrowserDiagnostics(page: Page) {
         assert(body.includes(old), `The running turn driver does not contain ${old}`);
         body = body.replace(old, next);
       };
-      replace("await shardClient.startJob(actorId, job, kind, input);", `await shardClient.startJob(actorId, job, kind, input);
+      replace("await shardClient.startJob(actorId, job, kind, input);\n      runningJobs.add(key);", `await shardClient.startJob(actorId, job, kind, input);\n        runningJobs.add(key);
         console.warn("[DEBUG] Raster drive reserved start", job.toString(), kind);
         let rasterJobSteps = 0;`);
       replace("const outcome = await shardClient.stepJob(actorId, job, jobStepBudget);", `const outcome = await shardClient.stepJob(actorId, job, jobStepBudget);
         rasterJobSteps++;
-        if (rasterJobSteps <= 4 || rasterJobSteps % 128 === 0 || outcome.status !== "running") {
+        if (rasterJobSteps <= 4 || rasterJobSteps % 128 === 0 || outcome.status !== "running" || outcome.progress?.byteLength) {
+          const detail = outcome.status === "running" ? outcome.progress : outcome.status === "failed" ? outcome.value : undefined;
           console.warn("[DEBUG] Raster drive reserved step", job.toString(), rasterJobSteps, outcome.status,
-            outcome.status === "failed" ? new TextDecoder().decode(outcome.value).slice(0, 300) : "");
+            detail ? new TextDecoder().decode(detail.subarray(0, 300)) : "");
         }`);
+      replace("last = await shardClient.stepJob(actorId, job, jobStepBudget);\n            step += 1;", `last = await shardClient.stepJob(actorId, job, jobStepBudget);
+            step += 1;
+            if (step <= 4 || step % 128 === 0 || last.status !== "running" || last.progress?.byteLength) {
+              const detail = last.status === "running" ? last.progress : last.status === "failed" ? last.value : undefined;
+              console.warn("[DEBUG] Raster drive spawned step", job.toString(), kind, step, last.status,
+                detail ? new TextDecoder().decode(detail.subarray(0, 300)) : "");
+            }`);
+      replace('for (const effect of routeHostEffects(instanceId, settled.effects, port, "job-completion"))', `
+        console.warn("[DEBUG] Raster drive job completion", job.toString(), outcome.status, settled.effects.map(effect => effect.tag).join(","));
+        for (const effect of routeHostEffects(instanceId, settled.effects, port, "job-completion"))`);
       replace("const previousIngress = terminal;", `const previousIngress = terminal;
         if (continuations < 4 || continuations % 128 === 0) {
           console.warn("[DEBUG] Raster drive ingress", inspected.actionId, continuations, terminal,
@@ -227,7 +238,7 @@ async function recordBrowserDiagnostics(page: Page) {
       const diagnostic = `console.warn("[DEBUG] Raster invocation failed", String(actionId), error instanceof Error ? error.message : String(error));`;
       const done = /return response;/;
       assert.match(body, done, "The live invocation reply trace could not be found");
-      const result = `if (actionId === "importPngFile" || actionId === "setCompositeViewport") console.warn(
+      const result = `if (actionId === "importPngFile" || actionId === "exportPng" || actionId === "setCompositeViewport") console.warn(
         "[DEBUG] Raster invocation reply", String(actionId), JSON.stringify({
           frames: frames.map(frame => Object.keys(frame)),
           mutations: response.mutations.length,
@@ -245,7 +256,7 @@ async function recordBrowserDiagnostics(page: Page) {
     if (message.type() === "error" || message.type() === "warning") {
       const line = message.text();
       record(line);
-      if (/importPngFile|file-open|typed command|command ingress|refused|invocation (failed|reply)|Raster drive/i.test(line)) {
+      if (/importPngFile|exportPng|file-open|segmented-download|typed command|command ingress|refused|invocation (failed|reply)|Raster drive/i.test(line)) {
         if (process.env.RASTER_WORKFLOW_TRACE_DRIVE === "1" && line.includes("Raster drive")) console.log(line);
         transportDiagnostics.push(line.slice(0, 700));
         if (transportDiagnostics.length > 18) transportDiagnostics.shift();
@@ -347,7 +358,7 @@ try {
       id: item.id, accept: item.getAttribute("accept"),
     }))).catch(() => []);
     const invocations = await page.evaluate(() => (performance.getEntriesByType("measure") as PerformanceMeasure[])
-      .filter((entry) => entry.name.startsWith("semio.hop.") && String(entry.detail?.actionId).startsWith("importPng"))
+      .filter((entry) => entry.name.startsWith("semio.hop.") && /^(importPng|exportPng)/.test(String(entry.detail?.actionId)))
       .slice(-18).map(({ name, duration, detail }) => ({ name, duration, action: detail?.actionId, effects: detail?.effects, failed: detail?.failed }))).catch(() => []);
     console.error("[DEBUG] Raster browser failure", { status: status.map((value) => value.trim().slice(0, 300)), notices, inputs, invocations, transportDiagnostics, errors, browserDiagnostics });
   }

@@ -33,8 +33,13 @@ pub const NATIVE_VERBS: &[&str] = &["dashboard", "preferences", "repo-view", "da
 pub const INTERNAL_VERBS: &[&str] = &["repo-view"];
 
 /// 🚦️ Runs one `semio` invocation and returns its process exit code.
-pub fn run(argv: &[String]) -> i32 {
-    let root = semio_framework_repo_workspace::find_repo_root(&std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")));
+pub fn run(argv: &[String]) -> i32 { run_selected(argv, None) }
+
+/// 📍️ Runs the dashboard with an explicitly selected repository when supplied.
+pub fn run_selected(argv: &[String], selected: Option<&std::path::Path>) -> i32 {
+    let root = selected.map(std::path::Path::to_path_buf).unwrap_or_else(|| {
+        semio_framework_repo_workspace::find_repo_root(&std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")))
+    });
     if argv.first().is_some_and(|first| matches!(first.as_str(), "--help" | "-h" | "help")) { show_usage(&root, &invocation(argv), usage::help); return 0; }
     let parsed = invocation(argv);
     let rest = without_language(argv.get(1..).unwrap_or_default());

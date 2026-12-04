@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "grant",
+      "overhead",
+      "available",
+      "reason"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "grant": {
+        "type": "integer"
+      },
+      "overhead": {
+        "type": "integer"
+      },
+      "available": {
+        "type": "integer"
+      },
+      "growthMegabytes": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "reason": {
+        "enum": [
+          "parent-memory",
+          "alone"
+        ]
+      }
+    }
+  }
+}

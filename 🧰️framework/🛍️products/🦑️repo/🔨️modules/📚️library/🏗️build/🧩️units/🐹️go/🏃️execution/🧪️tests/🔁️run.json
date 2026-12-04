@@ -1,0 +1,21 @@
+{
+  "files": {
+    "go.mod": "module example.test/admitted\n\ngo 1.24\n",
+    "model/model.go": "package model\n//go:noinline\nfunc Value() int { return 7 }\n",
+    "other/other.go": "package other\nfunc Other() int { return 0 }\n",
+    "use/use.go": "package use\nimport \"example.test/admitted/model\"\nfunc Read() int { return int(model.Value()) }\n"
+  },
+  "consumer": "package use\nimport \"example.test/admitted/model\"\nfunc Read() int { return int(model.Value()) + 1 }\n",
+  "body": "package model\n//go:noinline\nfunc Value() int { return 8 }\n",
+  "interface": "package model\n//go:noinline\nfunc Value() int64 { return 8 }\n",
+  "failed": "package model\n//go:noinline\nfunc Value() int64 { return Missing }\n",
+  "units": ["go:example.test/admitted/model", "go:example.test/admitted/other", "go:example.test/admitted/use"],
+  "statuses": [
+    ["ran", "ran", "ran"],
+    ["hit", "hit", "hit"],
+    ["hit", "hit", "ran"],
+    ["ran", "hit", "hit"],
+    ["ran", "hit", "ran"],
+    ["failed", "hit", "blocked"]
+  ]
+}

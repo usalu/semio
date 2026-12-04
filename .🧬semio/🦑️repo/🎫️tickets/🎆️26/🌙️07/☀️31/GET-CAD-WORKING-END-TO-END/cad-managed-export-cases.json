@@ -1,0 +1,30 @@
+[
+  {
+    "scenario": null,
+    "formats": [
+      "STEP",
+      "OBJ",
+      "STL"
+    ]
+  },
+  {
+    "scenario": "managed",
+    "formats": [
+      "STEP",
+      "OBJ",
+      "STL"
+    ]
+  },
+  {
+    "scenario": "positive",
+    "formats": []
+  },
+  {
+    "scenario": "stl",
+    "formats": []
+  },
+  {
+    "scenario": "cancel",
+    "formats": []
+  }
+]

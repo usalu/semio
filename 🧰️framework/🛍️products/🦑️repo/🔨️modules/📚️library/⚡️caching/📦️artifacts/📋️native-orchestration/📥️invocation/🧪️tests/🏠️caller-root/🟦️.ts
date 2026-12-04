@@ -1,17 +1,56 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { callerRepositoryRootV1 } from "../../🟦️.ts";
+import { callerRepositoryRootV1, callerOriginalRootV1, readNativeCallerAuthorityV1 } from "../../🟦️.ts";
+import {ownedWorkspaceOfV1} from "../../🧊️frozen-origin/🟦️.ts";
+import {resolve,join} from "node:path";
+import {tmpdir} from "node:os";
+import {randomUUID} from "node:crypto";
+import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {observeInactivePublicationV1} from "../../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts";
 import fixture from "./🔣️.json";
 
 test("every admitted caller principal names its repository root and every other shape is refused, as an independent SQLite projection says", () => {
   const database = new Database(":memory:");
   try {
     for (const row of fixture.cases) {
-      const wire = JSON.stringify(row.value), oracle = database.query("select case when ?1 is null or json_type(?1,'$.version') is null and json_type(?1,'$.native') is null then null when json_type(?1,'$.native')='object' then json_extract(?1,'$.workspaceRoot') else json_extract(?1,'$.repositoryRoot') end root").get(wire) as { root: string | null };
+      const value = row.name.startsWith("workspace command") && row.value && "workspaceRoot" in row.value && row.value.workspaceRoot === "/repo" ? {...row.value,workspaceRoot:resolve("repo")} : row.value;
+      const wire = JSON.stringify(value), oracle = database.query("select case when ?1 is null then null when json_type(?1,'$.version') is null and json_type(?1,'$.native') is null then json_extract(?1,'$.workspaceRoot') when json_type(?1,'$.native')='object' then json_extract(?1,'$.workspaceRoot') else json_extract(?1,'$.repositoryRoot') end root").get(wire) as { root: string | null };
       if (row.accepted) {
-        expect(callerRepositoryRootV1(row.value), row.name).toBe(oracle.root!);
+        expect(callerRepositoryRootV1(value), row.name).toBe(oracle.root!);
         expect(oracle.root, row.name).not.toBeNull();
       } else expect(() => callerRepositoryRootV1(row.value), row.name).toThrow("Original");
     }
   } finally { database.close(); }
+});
+
+test("workspace authority supplies only the repository root", () => {
+  const caller = {workspaceRoot: resolve("repo")};
+  expect(callerRepositoryRootV1(caller)).toBe(caller.workspaceRoot);
+  expect(() => readNativeCallerAuthorityV1(caller)).toThrow("Original native caller capabilities required");
+});
+
+test("issued workspace caller can inspect its own partition and foreign workspaces remain refused", async () => {
+  const root=join(tmpdir(),"semio-clean-authority-"+randomUUID());
+  const envelope=createScriptProcessEnvelope({version:1,owner:"workspace-root",maximumElapsedMilliseconds:10000},{workspaceRoot:root},Date.now());
+  await withScriptProcessEnvelope(envelope,async invocation=>{
+    const control=createIssuedResourceControlV1(invocation,"clean:dependency-preservations",10000);
+    expect(await observeInactivePublicationV1(root,"leases",control)).toBeNull();
+    expect(ownedWorkspaceOfV1({root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)},resolve(root,"..","foreign"))).toBeUndefined();
+  });
+});
+
+test("an issued caller that runs in a command snapshot inspects the original workspace although the checking process carries no snapshot environment", async () => {
+  const root=join(tmpdir(),"semio-clean-authority-"+randomUUID()),frozen=root+"-lane",saved={marker:process.env.SEMIO_SOURCE_SNAPSHOT,receipt:process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT};
+  delete process.env.SEMIO_SOURCE_SNAPSHOT;delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;
+  try{
+    const envelope=createScriptProcessEnvelope({version:1,owner:"workspace-root",maximumElapsedMilliseconds:10000},{workspaceRoot:frozen,originalRoot:root},Date.now());
+    await withScriptProcessEnvelope(envelope,async invocation=>{
+      const control=createIssuedResourceControlV1(invocation,"clean:snapshot-caller",10000);
+      expect(callerRepositoryRootV1(invocation.capabilities)).toBe(frozen);
+      expect(callerOriginalRootV1(invocation.capabilities)).toBe(root);
+      expect(await observeInactivePublicationV1(root,"leases",control)).toBeNull();
+      expect(await observeInactivePublicationV1(join(frozen,"a"),"leases",control)).toBeNull();
+      expect(ownedWorkspaceOfV1({root:callerRepositoryRootV1(invocation.capabilities),original:callerOriginalRootV1(invocation.capabilities)},resolve(root,"..","foreign"))).toBeUndefined();
+    });
+  }finally{for(const[key,value]of[["SEMIO_SOURCE_SNAPSHOT",saved.marker],["SEMIO_SOURCE_SNAPSHOT_RECEIPT",saved.receipt]]as const){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

@@ -27,6 +27,18 @@ fn the_manifest_declares_both_window_kinds_and_the_three_utilities() {
 }
 
 #[test]
+fn the_fill_completion_is_owned_by_the_editor_across_window_focus() {
+    let definition = create_grid3d_editor();
+    let completion = definition.actions.iter().find(|action| action.id == "commit-fill").expect("the editor owns fill completion");
+    assert!(!completion.in_palette);
+    assert_eq!(completion.semantics.execution.interactive_job, semio_framework::InteractiveJobClassification::Migrated);
+    for window in &definition.window_kinds {
+        assert!(window.actions.iter().all(|action| action.id != completion.id));
+        assert!(semio_framework::resolve_window_actions(&definition, window).into_iter().any(|action| action.id == completion.id));
+    }
+}
+
+#[test]
 fn every_declared_action_is_migrated_so_it_can_actually_be_dispatched() {
     let definition = create_grid3d_editor();
     for window in &definition.window_kinds {

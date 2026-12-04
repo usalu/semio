@@ -2,13 +2,13 @@
 
 use semio_framework_deflate::{DeflateError, InflateOutcome, Inflater};
 use semio_framework_value::{ByteReadSource, ErasedSnapshotRetirement, RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
-use semio_plugin::{MediaError, NaturalFileDecodeCursor, NaturalFileDecodeOwner, NaturalFileDecodeProgress, NaturalFileDecodeStep, NaturalFilePagedSource, PluginLifecycleStep, StepContext, ToolExecutionContract, NATURAL_FILE_PORT};
+use semio_plugin::{MediaError, NaturalFileDecodeCursor, NaturalFileDecodeFailure, NaturalFileDecodeOwner, NaturalFileDecodeProgress, NaturalFileDecodeStep, NaturalFilePagedSource, PluginLifecycleStep, StepContext, ToolExecutionContract, NATURAL_FILE_PORT};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::refusal::XlsxError;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{xlsx_part_is_xml, XlsxSnapshot, XlsxXmlPart};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{XmlCursorStep, XmlDocumentCursor};
 use semio_s_artifact_stdio_zip::opc::{check_opc_member_names, opc_content_types_from_document, opc_part_content_type, opc_relationships_from_document, OpcError, OpcPackage, OpcPart, CONTENT_TYPES_PART};
-use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{close_zip_directory, open_zip_directory, plan_zip_entry, validate_zip_comment, validate_zip_entry_headers, Crc32, ZipDirectory, ZipEntryPlan, ZipError};
+use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{close_zip_directory, plan_zip_entry, validate_zip_comment, validate_zip_entry_headers, Crc32, ZipDirectory, ZipDirectoryLocator, ZipEntryPlan, ZipError};
 use std::mem::size_of;
 use store::os_store::snapshot_read::{artifact_retirement_box_close_step, artifact_retirement_box_demands, settle_close_poll};
 
@@ -102,6 +102,7 @@ struct NaturalXlsxDecoder {
     paged: Option<NaturalFilePagedSource>,
     archive: Option<Vec<u8>>,
     total: usize,
+    directory_locator: Option<ZipDirectoryLocator>,
     directory: Option<ZipDirectory>,
     position: usize,
     members: Vec<Option<ZipEntryPlan>>,
@@ -129,7 +130,7 @@ impl NaturalXlsxDecoder {
         let total = contiguous.as_ref().map_or_else(|| paged.as_ref().and_then(|owner| owner.original()).map_or(0, |bytes| bytes.byte_len()), Vec::len);
         let phase = if contiguous.is_some() { Phase::OpenDirectory } else { Phase::Gather };
         Self {
-            phase, gate, contract, paged, archive: contiguous, total, directory: None, position: 0, members: Vec::new(), content_types: 0, ordinal: 0,
+            phase, gate, contract, paged, archive: contiguous, total, directory_locator: None, directory: None, position: 0, members: Vec::new(), content_types: 0, ordinal: 0,
             current: None, inflater: None, pending: None, input: 0, crc: Crc32::new(), output: None, target: None, parsing: None, parsed: 0,
             snapshot: Some(XlsxSnapshot::from_parts(OpcPackage::default(), Vec::new())), partial: None, text: None, retained_bytes: 0,
             progress: Default::default(), retirement: None,
@@ -156,7 +157,17 @@ impl NaturalXlsxDecoder {
         match self.phase {
             Phase::Gather => self.gather(allowance).map(|units| (units, None)),
             Phase::OpenDirectory => {
-                let directory = open_zip_directory(self.archive()?).map_err(zip_failure)?;
+                let archive = self.archive.as_deref().ok_or_else(|| failure("XLSX archive is no longer owned"))?;
+                if self.directory_locator.is_none() {
+                    self.directory_locator = Some(ZipDirectoryLocator::new(archive.len()).map_err(zip_failure)?);
+                }
+                let locator = self.directory_locator.as_mut().expect("XLSX directory search is initialized");
+                let Some(directory) = locator.directory(archive).map_err(zip_failure)? else {
+                    let maximum = usize::try_from(allowance).unwrap_or(usize::MAX);
+                    let (used, _) = locator.advance(archive, maximum).map_err(zip_failure)?;
+                    return Ok((used as u64, None));
+                };
+                self.directory_locator = None;
                 validate_zip_comment(&directory.comment, directory.comment_utf8).map_err(zip_failure)?;
                 if directory.count > self.contract.max_decoded_items {
                     return Err(failure(&format!("workbook declares {} members; maximum is {}", directory.count, self.contract.max_decoded_items)));
@@ -364,7 +375,7 @@ impl NaturalXlsxDecoder {
 }
 
 impl NaturalFileDecodeCursor<XlsxSnapshot> for NaturalXlsxDecoder {
-    fn advance(&mut self, context: &mut StepContext<'_>) -> Result<NaturalFileDecodeStep<XlsxSnapshot>, MediaError> {
+    fn advance(&mut self, context: &mut StepContext<'_>) -> Result<NaturalFileDecodeStep<XlsxSnapshot>, NaturalFileDecodeFailure> {
         let limit = self.contract.max_work_units_per_step.min(context.fuel_remaining());
         let mut spent = 0u64;
         let mut finished = None;
@@ -391,6 +402,7 @@ impl NaturalFileDecodeCursor<XlsxSnapshot> for NaturalXlsxDecoder {
         self.inflater = None;
         self.current = None;
         self.members = Vec::new();
+        self.directory_locator = None;
         self.directory = None;
         self.target = None;
         self.phase = Phase::Closing;

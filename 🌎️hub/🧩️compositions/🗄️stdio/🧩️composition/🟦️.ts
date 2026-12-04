@@ -3,7 +3,7 @@ import { observeCargoPreparationSourceV1, observeCargoPreparationInputV1, observ
 /** 🏗️ Publishes the concrete Stdio composition from present artifact-owned contributions. */
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { admitCompositionContributionV1, selectCompositionContributionsV1, resolveCompositionNativeFactoriesV1, resolveCompositionOpenTargetsV1, type CompositionNativeReceiptV1, type CompositionContributionV1, type CompositionAppV1 } from "./📋️contract/🟦️.ts";
 
@@ -305,14 +305,20 @@ export function prepareStdioCatalogDefinition(repoRoot: string, hubRoot: string)
 }
 
 /** 🛂️ Refreshes only this composition's authored output regions and source projections. */
-export function prepareStdioComposition(repoRoot: string, hubRoot: string): { contributions: number; apps: number; receipts: number } {
+export function prepareStdioComposition(repoRoot: string, hubRoot: string, selectedOwner?: string, excludedOwner?: string): { contributions: number; apps: number; receipts: number } {
   observeCargoPreparationSourceV1(fileURLToPath(import.meta.url),fileURLToPath(new URL("./📋️contract/🟦️.ts",import.meta.url)));
   const inputs = readStdioCompositionInputs(repoRoot, hubRoot), rows = selectedRows(inputs);
   const ownerSource = read(hubRoot, "🧩️composition/🔣️.json"), config = owners(JSON.parse(ownerSource)), ids = new Set(config.map((owner) => owner.id));
   if (rows.some((row) => row.apps.some((app) => !ids.has(app.owner)) || row.playgrounds.some((entry) => !ids.has(entry.owner)))) throw new Error("Artifact app contribution targets an undeclared composition owner");
   if (rows.some((row) => row.runtimeHost !== undefined && !config.some((owner) => owner.id === row.runtimeHost && !owner.main))) throw new Error("Artifact runtime host is not a declared deployable composition owner");
+  const selected = selectedOwner === undefined ? undefined : config.find(owner => owner.id === selectedOwner);
+  if (selectedOwner !== undefined && !selected) throw Error("Unknown Stdio composition owner");
+  const allowed = selected === undefined ? undefined : new Set([selected.root, ...["📦️packages/🦀️rust/Cargo.toml",COMPONENT_MANIFEST,"🧩️component/🦀️.rs"].map(path => join(ownerDirectory(selected),path)), ...appPartitions(selected).flatMap(partition => [partition,...(partition.appLibraries ?? [])]).flatMap(partition => [partition.root,join(dirname(partition.root),"📦️packages/🦀️rust/Cargo.toml"),...(selected.appLibraries ? [join(dirname(partition.root),"🪪️registration/🦀️.rs"),join(dirname(partition.root),"🪪️registration/📦️packages/🦀️rust/Cargo.toml")] : [join(dirname(partition.root),"🧩️component/🦀️.rs")])])].map(path => resolve(hubRoot,path)));
   const outputs = new Map<string, { previous: string | undefined; next: string }>();
+  let publishingOwner: string | undefined;
   const publish = (path: string, next: string) => {
+    if (excludedOwner !== undefined && publishingOwner === excludedOwner) return;
+    if (allowed && (publishingOwner !== selectedOwner || !allowed.has(resolve(hubRoot,path)))) return;
     const absolute = resolve(hubRoot, path), local = relative(hubRoot, absolute);
     if (local.startsWith(".." + sep) || local === "..") throw new Error("Composition output escapes its owner");
     let current = hubRoot;
@@ -327,6 +333,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string): { co
   const registrationPackageNames = new Map(config.filter((owner) => owner.appLibraries).flatMap(appPartitions).map((library) => [library.root, (Bun.TOML.parse(read(hubRoot, registrationManifest(library))) as { package: { name: string } }).package.name]));
   const registrationCrates = new Map([...registrationPackageNames].map(([root, name]) => [root, name.replaceAll("-", "_")]));
   for (const owner of config) {
+    publishingOwner = owner.id;
     const partitions = appPartitions(owner);
     if (partitions.length) verifyPartitionCoverage(ownerApps(owner, rows).map((app) => app.variant), partitions, owner.id);
     publish(owner.root, rustSource(owner, rows, shardCrates, shardPackages, registrationCrates));
@@ -365,6 +372,7 @@ export function prepareStdioComposition(repoRoot: string, hubRoot: string): { co
     const emoji = basename(resolve(hubRoot, directory)).match(/^[^a-z0-9]+/u)?.[0] ?? "🧩️";
     publish(relative(hubRoot, resolve(hubRoot, directory, "🧩️component/🦀️.rs")), componentSource(owner, library, lib?.name ?? library.replaceAll("-", "_"), emoji));
   }
+  publishingOwner = undefined;
   const catalogCrate = (row: CompositionContributionV1) => row.runtimeHost === undefined ? row.catalogPackage ?? row.package : row.package;
   const runtimeHosts = rows.filter((row) => row.runtimeHost !== undefined);
   const catalogManifest = region(read(hubRoot, CATALOG_MANIFEST), "Composition Dependencies", unique(rows.map(catalogCrate)).map((name) => `${name} = { workspace = true }`).join("\n"));

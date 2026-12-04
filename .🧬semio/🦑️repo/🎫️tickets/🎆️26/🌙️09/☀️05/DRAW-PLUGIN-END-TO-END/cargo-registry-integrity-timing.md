@@ -1,0 +1,11 @@
+# Cargo Registry Integrity Timing
+
+The existing opt-in repository profile now records at most three child phases for each `cargo.registry.sources-intact` invocation: `cargo.registry.lock-preparation` covers manifest-to-lock discovery and parsing; `cargo.registry.source-integrity` covers the combined extracted-tree and archive checks, including any restoration; `cargo.registry.memo-flush` covers persistence of the digest memo. The parent phase retains its `check` or `repair` detail. No per-package or per-file rows are emitted. Source and archive costs are combined and cannot be individually attributed from these spans.
+
+The lock preparation still handles unsupported sources before entering the integrity and flush block. The integrity block still flushes on both success and failure. Its check, traversal, acceptance, repair, custody and memo operations are unchanged. Nested phases use the existing shared profile directly, preserving the current progress phase when profiling is disabled.
+
+The fixture-driven focused test exercised disabled and JSON capture, deterministic phase durations, ordering, and flush after a thrown integrity operation. AJV independently validated emitted summaries against the existing language-neutral profile schema. Three cases passed under Node 24 before changing the test import to `bun:test` for repository runner discovery; test body and implementation were unchanged. `repo test-file` and `repo typecheck` were attempted, but the edit-health gate waited for unrelated broken concurrent edits; both commands were interrupted without running their checks. No live Cargo timing measurement or publisher process was started.
+
+The repository-pinned Bun runner then passed the final unchanged fixture semantics after the source formatting pass. The three tests passed with zero failures, including the disabled profile and mandatory flush after a thrown integrity operation. This confirms the final Bun test version. The registered suite and broad typecheck still lack a verdict.
+
+The managed Bun production-import probe also loaded the actual Cargo registry readiness owner and verified its callable export. This checks linkage in the changed production module independently of the focused timing fixture.

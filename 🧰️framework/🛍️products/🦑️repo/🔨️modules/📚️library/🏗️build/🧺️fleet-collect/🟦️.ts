@@ -1,10 +1,11 @@
-import{randomBytes}from"node:crypto";
-import{mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{createHash,randomBytes}from"node:crypto";
+import{closeSync,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{dirname,join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{storeGateV1}from"../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import{processIdentityOfV1}from"../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const P=schema.definitions.Policy.const;
@@ -20,6 +21,7 @@ export type FleetCollectLanguageV1="en"|"de";
 export type FleetCollectStateV1="requested"|"picked-up"|"running"|"done"|"refused"|"expired"|"cancelled";
 export type FleetCollectRefusalV1=Readonly<{code:string;en:string;de:string}>;
 export type FleetCollectRequestV1=Readonly<{version:1;kind:"collect-request";id:string;requester:string;target:string;classes:readonly string[];dryRun:boolean;createdAtMs:number;expiresAtMs:number}>;
+export type FleetCollectPickupOwnerV1=Readonly<{version:1;kind:"collect-pickup-owner";id:string;requester:string;origin:string;requestSha256:string;nonce:string;pid:number;startMs:number;observedAtMs:number}>;
 export type FleetCollectEnvelopeV1=Readonly<{request:FleetCollectRequestV1;signature:string}>;
 export type FleetCollectKeptV1=Readonly<{reason:string;count:number;bytes:number}>;
 export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string}>;
@@ -28,10 +30,10 @@ export type FleetCollectResultV1=Readonly<{version:1;kind:"collect-result";id:st
 export type FleetCollectResultEnvelopeV1=Readonly<{result:FleetCollectResultV1;signature:string}>;
 /** 🧺️ What one collector answers: the bytes freed (or, in a dry run, that would be), what it kept and why (grouped by reason, and every kept item with its size and reason), the removed items, or a typed refusal. */
 export type FleetCollectClassOutcomeV1=Readonly<{bytes:number;kept?:readonly FleetCollectKeptV1[];keptItems?:readonly FleetCollectItemV1[];items?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1}>;
-export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void}>)=>Promise<FleetCollectClassOutcomeV1>;
+export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;advance():void}>)=>Promise<FleetCollectClassOutcomeV1>;
 
 /** 🧺️ The fleet store as the two sides use it: the origins, the files of one origin, one file's text, an atomic write and a removal. Tests replace it with a memory store. */
-export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:string):readonly string[];read(origin:string,name:string):string|undefined;write(origin:string,name:string,text:string):void;remove(origin:string,name:string):void}>;
+export type FleetCollectIoV1=Readonly<{origins():readonly string[];files(origin:string):readonly string[];read(origin:string,name:string):string|undefined;present(origin:string,name:string):boolean|undefined;write(origin:string,name:string,text:string):void;writeNew?(origin:string,name:string,text:string):boolean;remove(origin:string,name:string):void}>;
 /** 🧺️ Signing and verification of documents with the fleet identity, as `signFleetDocumentV1` and `verifyFleetDocumentV1` do. */
 export type FleetCollectSigningV1=Readonly<{sign(role:string,label:string,text:string):Readonly<{origin:string;signature:string}>|undefined;verify(origin:string,role:string,label:string,text:string,signature:string):Promise<boolean>}>;
 
@@ -42,7 +44,15 @@ export function fleetCollectFilesV1(store:string):FleetCollectIoV1{
   origins:()=>{if(!open())return[];try{return readdirSync(join(store,"v1","origins")).sort();}catch{return[];}},
   files:origin=>{if(!open())return[];try{return readdirSync(base(origin)).sort();}catch{return[];}},
   read:(origin,name)=>{if(!open())return undefined;try{if(statSync(base(origin,name)).size>P.maximumRecordBytes)return undefined;return readFileSync(base(origin,name),"utf8");}catch{return undefined;}},
+  present:(origin,name)=>{
+   if(!open())return undefined;
+   try{statSync(base(origin,name));return true;}catch(error){
+    if((error as NodeJS.ErrnoException).code!=="ENOENT")return undefined;
+    try{return statSync(base(origin)).isDirectory()?false:undefined;}catch{return undefined;}
+   }
+  },
   write:(origin,name,text)=>{if(!open())refuse();const file=base(origin,name),temporary=`${file}.${process.pid}.tmp`;mkdirSync(dirname(file),{recursive:true});try{writeFileSync(temporary,text);renameSync(temporary,file);}finally{rmSync(temporary,{force:true});}},
+  writeNew:(origin,name,text)=>{if(!open())refuse();const file=base(origin,name);mkdirSync(dirname(file),{recursive:true});let fd:number;try{fd=openSync(file,"wx",0o600);}catch(error){if((error as NodeJS.ErrnoException).code==="EEXIST")return false;throw error;}try{writeFileSync(fd,text);}finally{closeSync(fd);}return true;},
   remove:(origin,name)=>{if(!open())refuse();rmSync(base(origin,name),{force:true});},
  });
 }
@@ -55,7 +65,7 @@ export const fleetCollectBothV1=(key:string,values:Readonly<Record<string,string
 export const fleetCollectRefusalV1=(code:string,values:Readonly<Record<string,string|number>>={}):FleetCollectRefusalV1=>({code,en:fleetCollectTextV1("en",`refusal.${code}`,values),de:fleetCollectTextV1("de",`refusal.${code}`,values)});
 
 /** 🛂️ Validates a value against a definition of the schema and names the first problem; nothing is thrown. */
-export function fleetCollectProblemV1(definition:"Request"|"Envelope"|"Result"|"ResultEnvelope",value:unknown):string|undefined{
+export function fleetCollectProblemV1(definition:"PickupOwner"|"PickupOwnerEnvelope"|"Request"|"Envelope"|"Result"|"ResultEnvelope"|"Withdrawal"|"WithdrawalEnvelope",value:unknown):string|undefined{
  const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never);
  return errors.length===0?undefined:String(typeof errors[0]==="string"?errors[0]:(errors[0] as{message?:string}).message??JSON.stringify(errors[0]));
 }
@@ -65,7 +75,7 @@ const canonical=(value:unknown):string=>value===null||typeof value!=="object"?JS
 export const fleetCollectSignedTextV1=(document:FleetCollectRequestV1|FleetCollectResultV1):string=>canonical(document);
 
 /** 📍️ The file names of the records: a request lives in the requester's origin directory, the result and the last result in the target's. */
-export const fleetCollectNamesV1=Object.freeze({request:(id:string)=>`${P.requestPrefix}${id}${P.suffix}`,result:(id:string)=>`${P.resultPrefix}${id}${P.suffix}`,last:P.lastName});
+export const fleetCollectNamesV1=Object.freeze({request:(id:string)=>`${P.requestPrefix}${id}${P.suffix}`,result:(id:string)=>`${P.resultPrefix}${id}${P.suffix}`,withdrawal:(id:string)=>`${P.withdrawalPrefix}${id}${P.suffix}`,last:P.lastName});
 
 /** 🔀️ Whether a worker may publish `to` after `from` (`none` before its first record): picked-up or refused first, running until done or cancelled, nothing after a final state. */
 export const fleetCollectTransitionV1=(from:"none"|FleetCollectResultV1["state"],to:FleetCollectResultV1["state"]):boolean=>((P.transitions as Readonly<Record<string,readonly string[]>>)[from]??[]).includes(to);
@@ -117,8 +127,33 @@ export function readFleetCollectRequestV1(io:FleetCollectIoV1,requester:string,i
  try{const envelope=JSON.parse(io.read(requester,fleetCollectNamesV1.request(id))??"") as unknown;return fleetCollectProblemV1("Envelope",envelope)===undefined?(envelope as FleetCollectEnvelopeV1).request:undefined;}catch{return undefined;}
 }
 
+type FleetCollectWithdrawalV1=Readonly<{version:1;kind:"collect-withdrawal";id:string;requester:string;target:string;resultSha256:string;atMs:number}>;
+type FleetCollectWithdrawalEnvelopeV1=Readonly<{withdrawal:FleetCollectWithdrawalV1;request:FleetCollectEnvelopeV1;signature:string}>;
+
+/** 🧾️ Reads a signed withdrawal and its original signed request without claiming worker termination. */
+export async function readFleetCollectWithdrawalV1(io:FleetCollectIoV1,signing:FleetCollectSigningV1,requester:string,id:string):Promise<FleetCollectWithdrawalEnvelopeV1|undefined>{
+ if(!/^[a-z][a-z0-9-]{0,63}$/u.test(requester)||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(id))return undefined;
+ try{const value=JSON.parse(io.read(requester,fleetCollectNamesV1.withdrawal(id))??"") as FleetCollectWithdrawalEnvelopeV1;if(fleetCollectProblemV1("WithdrawalEnvelope",value)!==undefined)return undefined;const{withdrawal,request,signature}=value,r=request.request;if(withdrawal.id!==id||withdrawal.requester!==requester||r.id!==id||r.requester!==requester||r.target!==withdrawal.target||r.dryRun!==true)return undefined;if(!await signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(r),request.signature)||!await signing.verify(requester,P.requestRole,P.withdrawalLabel,canonical(withdrawal),signature))return undefined;return value;}catch{return undefined;}
+}
+
+/** 🛑️ Withdraws only an owned dry-run request bound to the exact verified live worker receipt. */
+export async function withdrawFleetCollectDryRunV1(input:Readonly<{io:FleetCollectIoV1;signing:FleetCollectSigningV1;requester:string;id:string;resultSha256:string;now?:()=>number}>):Promise<Readonly<{outcome:"withdrawn";withdrawal:FleetCollectWithdrawalV1}>>{
+ const{io,signing,requester,id,resultSha256}=input;if(!/^[a-z][a-z0-9-]{0,63}$/u.test(requester)||!new RegExp(`^[a-z0-9]{${P.idLength}}$`,"u").test(id)||!/^[a-f0-9]{64}$/u.test(resultSha256))throw Error("Exact owned dry-run request and fresh withdrawal required / Exakte eigene Probeanfrage und neue Rücknahme erforderlich");
+ const requestName=fleetCollectNamesV1.request(id),withdrawalName=fleetCollectNamesV1.withdrawal(id),requestText=io.read(requester,requestName),priorText=io.read(requester,withdrawalName);
+ if(requestText===undefined)throw Error("Exact owned dry-run request required / Exakte eigene Probeanfrage erforderlich");
+ let envelope:FleetCollectEnvelopeV1;try{envelope=JSON.parse(requestText) as FleetCollectEnvelopeV1;}catch{throw Error("Signed dry-run request required / Signierte Probeanfrage erforderlich");}
+ if(fleetCollectProblemV1("Envelope",envelope)!==undefined||envelope.request.id!==id||envelope.request.requester!==requester||envelope.request.dryRun!==true||!await signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(envelope.request),envelope.signature))throw Error("Signed owned dry-run request required / Signierte eigene Probeanfrage erforderlich");
+ if(priorText!==undefined){const prior=await readFleetCollectWithdrawalV1(io,signing,requester,id);if(prior===undefined||canonical(prior.request)!==canonical(envelope)||io.read(requester,withdrawalName)!==priorText)throw Error("Original signed withdrawal intent required / Ursprüngliche signierte Rücknahmeabsicht erforderlich");}
+ const request=envelope.request,resultName=fleetCollectNamesV1.result(id),resultText=io.read(request.target,resultName);if(resultText===undefined||createHash("sha256").update(resultText).digest("hex")!==resultSha256)throw Error("Exact signed running worker receipt required / Exakter signierter laufender Worker-Beleg erforderlich");
+ let resultEnvelope:FleetCollectResultEnvelopeV1;try{resultEnvelope=JSON.parse(resultText) as FleetCollectResultEnvelopeV1;}catch{throw Error("Signed worker receipt required / Signierter Worker-Beleg erforderlich");}
+ const result=resultEnvelope.result;if(fleetCollectProblemV1("ResultEnvelope",resultEnvelope)!==undefined||result.id!==id||result.requester!==requester||result.origin!==request.target||result.dryRun!==true||!(result.state==="picked-up"||result.state==="running")||!await signing.verify(request.target,P.resultRole,P.resultLabel,fleetCollectSignedTextV1(result),resultEnvelope.signature))throw Error("Signed running dry-run receipt required / Signierter laufender Probe-Beleg erforderlich");
+ const withdrawal:FleetCollectWithdrawalV1={version:1,kind:"collect-withdrawal",id,requester,target:request.target,resultSha256,atMs:(input.now??Date.now)()},proof=signing.sign(P.requestRole,P.withdrawalLabel,canonical(withdrawal));if(fleetCollectProblemV1("Withdrawal",withdrawal)!==undefined||proof===undefined||proof.origin!==requester)throw Error("Signed withdrawal authority required / Signierte Rücknahmebefugnis erforderlich");
+ const tombstone=JSON.stringify({withdrawal,request:envelope,signature:proof.signature});if(fleetCollectProblemV1("WithdrawalEnvelope",JSON.parse(tombstone))!==undefined||io.read(requester,requestName)!==requestText||io.read(requester,withdrawalName)!==priorText||io.read(request.target,resultName)!==resultText)throw Error("Original request or receipt changed before withdrawal / Ursprüngliche Anfrage oder Beleg vor Rücknahme geändert");
+ io.write(requester,withdrawalName,tombstone);if(io.read(requester,withdrawalName)!==tombstone||io.read(requester,requestName)!==requestText||io.read(request.target,resultName)!==resultText)throw Error("Original request or receipt changed while recording withdrawal / Ursprüngliche Anfrage oder Beleg beim Speichern der Rücknahme geändert");io.remove(requester,requestName);return{outcome:"withdrawn",withdrawal};
+}
+
 /** 🧺️ What a worker needs to answer requests: its origin and the fleet store, the clock, signing, whether it is busy with something else (text, or `null`), its collectors by class and a line reporter. `cancelled` says a request was withdrawn. */
-export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal}>;
+export type FleetCollectWorkerPortsV1=Readonly<{origin:string;io:FleetCollectIoV1;signing:FleetCollectSigningV1;now():number;busy():string|null;collectors:Readonly<Partial<Record<string,FleetCollectCollectorV1>>>;report(line:string):void;signal?:AbortSignal;ownerIdentity?:()=>Readonly<{pid:number;startMs:number}>|undefined}>;
 export type FleetCollectWorkerStateV1={handled:Set<string>;running:string|null;lastPickupAt:number|undefined};
 export const createFleetCollectWorkerStateV1=():FleetCollectWorkerStateV1=>({handled:new Set<string>(),running:null,lastPickupAt:undefined});
 
@@ -144,29 +179,53 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
  const startedAtMs=ports.now(),rows:FleetCollectClassRowV1[]=[],known=request.classes.filter(name=>ports.collectors[name]!==undefined),total=request.classes.length;
  const base={version:1 as const,kind:"collect-result" as const,id:request.id,requester:request.requester,origin:ports.origin,dryRun:request.dryRun,startedAtMs};
  const result=(state:FleetCollectResultV1["state"],current:string|null,extra:Partial<FleetCollectResultV1>={}):FleetCollectResultV1=>({...base,state,updatedAtMs:ports.now(),progress:{done:rows.length,total,current},classes:[...rows],...extra});
- const withdrawn=():boolean=>ports.signal?.aborted===true||ports.io.read(request.requester,fleetCollectNamesV1.request(request.id))===undefined;
+ const withdrawn=():boolean=>ports.signal?.aborted===true||ports.io.present(request.requester,fleetCollectNamesV1.request(request.id))===false;
  publish(ports,last,result("picked-up",null));
  const controller=new AbortController(),abort=():void=>controller.abort();ports.signal?.addEventListener("abort",abort,{once:true});
+ const checkWithdrawal=():void=>{if(withdrawn())abort();};
+ const watch=setInterval(checkWithdrawal,P.waitPollMilliseconds);watch.unref?.();
  try{
   for(const name of request.classes){
    const collector=ports.collectors[name];
    if(collector===undefined){rows.push({class:name,state:"refused",bytes:0,kept:[],items:[],refusal:fleetCollectRefusalV1("unknown-class",{class:name,list:P.classes.join(", ")})});continue;}
    if(withdrawn()){publish(ports,last,result("cancelled",null,{finishedAtMs:ports.now(),durationMs:ports.now()-startedAtMs}));return result("cancelled",null);}
    publish(ports,last,result("running",name));
+   let active=true,lastReport=ports.now();
+   const advance=():void=>{
+    if(!active)return;
+    checkWithdrawal();
+    const at=ports.now();
+    if(controller.signal.aborted||at-lastReport<P.pollMilliseconds)return;
+    publish(ports,last,result("running",name));
+    lastReport=at;
+   };
    try{
-    const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report});
+    const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report,advance});
+    checkWithdrawal();controller.signal.throwIfAborted();
     rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal}});
    }catch(error){
     const cancelled=controller.signal.aborted;
     rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)})}});
     if(cancelled)break;
-   }
+   }finally{active=false;}
   }
- }finally{ports.signal?.removeEventListener("abort",abort);}
+ }finally{clearInterval(watch);ports.signal?.removeEventListener("abort",abort);}
  const finished=ports.now(),bytes=rows.reduce((sum,row)=>sum+(row.state==="done"||row.state==="dry-run"?row.bytes:0),0);
  const final=known.length===0?result("refused",null,{finishedAtMs:finished,durationMs:finished-startedAtMs,bytes:0,...rows[0]?.refusal===undefined?{}:{refusal:rows[0].refusal}}):result(controller.signal.aborted?"cancelled":"done",null,{finishedAtMs:finished,durationMs:finished-startedAtMs,bytes});
  publish(ports,last,{...final,progress:{done:rows.length,total,current:null}});
  return final;
+}
+
+/** 🪪️ Signed pickup evidence reports only an OS-observed process identity; it is not a lease, liveness proof or terminal result. */
+export async function readFleetCollectPickupOwnersV1(io:FleetCollectIoV1,signing:FleetCollectSigningV1,request:FleetCollectRequestV1):Promise<Readonly<{state:"unknown"|"observed"|"ambiguous"|"unverified";owners:readonly FleetCollectPickupOwnerV1[]}>>{
+ const prefix=`${P.ownerPrefix}${request.id}-`,names=io.files(request.target).filter(name=>name.startsWith(prefix)&&name.endsWith(P.suffix));
+ if(names.length===0)return{state:"unknown",owners:[]};if(names.length>32)return{state:"ambiguous",owners:[]};
+ const digest=createHash("sha256").update(fleetCollectSignedTextV1(request)).digest("hex"),owners:FleetCollectPickupOwnerV1[]=[];
+ for(const name of names){try{const envelope=JSON.parse(io.read(request.target,name)??"") as {owner:FleetCollectPickupOwnerV1;signature:string};if(fleetCollectProblemV1("PickupOwnerEnvelope",envelope)!==undefined)return{state:"unverified",owners};const o=envelope.owner;if(o.id!==request.id||o.requester!==request.requester||o.origin!==request.target||o.requestSha256!==digest||name!==`${prefix}${o.nonce}${P.suffix}`||!await signing.verify(request.target,P.resultRole,P.ownerLabel,canonical(o),envelope.signature))return{state:"unverified",owners};owners.push(o);}catch{return{state:"unverified",owners};}}
+ return{state:owners.length>1?"ambiguous":"observed",owners};
+}
+function observePickupOwnerV1(ports:FleetCollectWorkerPortsV1,request:FleetCollectRequestV1):void{
+ try{if(ports.io.writeNew===undefined)return;const identity=ports.ownerIdentity===undefined?processIdentityOfV1(process.pid):ports.ownerIdentity();if(identity===undefined)return;const owner:FleetCollectPickupOwnerV1={version:1,kind:"collect-pickup-owner",id:request.id,requester:request.requester,origin:ports.origin,requestSha256:createHash("sha256").update(fleetCollectSignedTextV1(request)).digest("hex"),nonce:randomBytes(16).toString("hex"),...identity,observedAtMs:Date.now()},proof=ports.signing.sign(P.resultRole,P.ownerLabel,canonical(owner));if(fleetCollectProblemV1("PickupOwner",owner)!==undefined||proof===undefined||proof.origin!==ports.origin)return;ports.io.writeNew(ports.origin,`${P.ownerPrefix}${request.id}-${owner.nonce}${P.suffix}`,JSON.stringify({owner,signature:proof.signature}));}catch{}
 }
 
 async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerStateV1,requester:string,name:string):Promise<boolean>{
@@ -186,6 +245,7 @@ async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerSt
  const busy=state.running!==null?state.running:ports.busy();
  if(busy!==null)return refuse(fleetCollectRefusalV1("busy",{detail:busy}));
  state.running=request.id;
+ observePickupOwnerV1(ports,request);
  ports.report(fleetCollectBothV1("worker.picked",{id:request.id,requester,classes:request.classes.join(", "),dry:request.dryRun?fleetCollectBothV1("line.dry"):""}));
  try{const result=await runFleetCollectRequestV1(ports,request,last);ports.report(fleetCollectBothV1("worker.finished",{id:request.id,state:result.state,bytes:formatDiskBytesV1(result.bytes??0)}));}
  finally{state.running=null;}

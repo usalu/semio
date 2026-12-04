@@ -22,4 +22,9 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-task-model = { path = "../../../../🧮️task-model/📦️packages/🦀️rust" }
+semio-framework-repo-library-build-unit-planner = { path = "../../../../🧩️units/📋️plan/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }

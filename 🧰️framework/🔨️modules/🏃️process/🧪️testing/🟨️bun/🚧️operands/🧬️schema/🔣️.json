@@ -8,7 +8,11 @@
       "const": {
         "version": 1,
         "guardSwitch": "SEMIO_TEST_OPERAND_GUARD",
-        "hostCommands": ["bun", "bun.exe"]
+        "hostCommands": ["bun", "bun.exe"],
+        "valueFlags": ["--timeout", "--rerun-each", "--test-name-pattern", "-t", "--preload", "-r", "--reporter", "--reporter-outfile", "--coverage-reporter", "--coverage-dir", "--max-concurrency"],
+        "directSwitches": ["--smol", "--only", "--todo", "--concurrent", "--bail"],
+        "directValueFlags": ["--timeout", "--rerun-each", "--test-name-pattern", "-t", "--max-concurrency"],
+        "maximumDirectOperands": 256
       }
     },
     "Messages": {

@@ -31,8 +31,8 @@ def reverse(files):
     return out
 def signatures(source):
     out={}
-    for m in re.finditer(r"(?:^|\n)\s*(pub(?:\([^)]*\))?\s+)?fn\s+(\w+)\s*(\([^)]*\))\s*(->\s*[^{;]+?)?\s*\{",source):
-        out.setdefault(m.group(2),set()).add((bool(m.group(1)),re.sub(r"\s+"," ",(m.group(3)+(m.group(4) or "")).strip())))
+    for m in re.finditer(r"(?:^|[\n{;}])\s*(pub(?:\([^)]*\))?\s+)?(?:async\s+|const\s+|unsafe\s+)*fn\s+(\w+)\s*([^{;]*?)\s*\{",source):
+        out.setdefault(m.group(2),set()).add((bool(m.group(1)),re.sub(r"\s+"," ",m.group(3).strip())))
     return out
 def changed(before,after):
     one,two=signatures(before),signatures(after)

@@ -1,0 +1,193 @@
+[
+  {
+    "stage": "initial",
+    "before": [],
+    "a": [],
+    "b": [],
+    "pass": true
+  },
+  {
+    "stage": "offline",
+    "before": [],
+    "a": [],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "pass": true
+  },
+  {
+    "stage": "offline",
+    "before": [],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "pass": false
+  },
+  {
+    "stage": "offline",
+    "before": [],
+    "a": [],
+    "b": [],
+    "pass": false
+  },
+  {
+    "stage": "caught-up",
+    "before": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "pass": true
+  },
+  {
+    "stage": "caught-up",
+    "before": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-x",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-x",
+        "kind": "Cut"
+      }
+    ],
+    "pass": false
+  },
+  {
+    "stage": "after-reconnect",
+    "before": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      },
+      {
+        "index": 1,
+        "id": "step-b",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      },
+      {
+        "index": 1,
+        "id": "step-b",
+        "kind": "Cut"
+      }
+    ],
+    "pass": true
+  },
+  {
+    "stage": "after-reconnect",
+    "before": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "pass": false
+  },
+  {
+    "stage": "after-reconnect",
+    "before": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      }
+    ],
+    "a": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      },
+      {
+        "index": 1,
+        "id": "step-b",
+        "kind": "Cut"
+      }
+    ],
+    "b": [
+      {
+        "index": 0,
+        "id": "step-a",
+        "kind": "Cut"
+      },
+      {
+        "index": 0,
+        "id": "step-x",
+        "kind": "Cut"
+      }
+    ],
+    "pass": false
+  }
+]

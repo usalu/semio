@@ -33,6 +33,24 @@ impl<'a> WorksheetRevisionTarget<'a> {
     pub fn root(&self) -> &'a XmlNode { self.root }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct WorksheetRevisionSelection { part: usize, child: usize, shared: bool }
+
+impl WorksheetRevisionSelection {
+    pub(super) fn root(self, snapshot: &XlsxSnapshot) -> Option<&XmlNode> {
+        let root = snapshot.xml_parts.get(self.part)?.document.root.as_ref()?;
+        if !self.shared { return Some(root); }
+        let XmlNode::Element { children, .. } = root else { return None; };
+        children.get(self.child)
+    }
+}
+
+impl AsRef<[usize]> for WorksheetRevisionSelection {
+    fn as_ref(&self) -> &[usize] {
+        if self.shared { &[] } else { std::slice::from_ref(&self.child) }
+    }
+}
+
 /// 📍️ Caller-owned checkpoint over an immutable snapshot, relationship buffers and traversal frames.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WorksheetIdentityCursor {
@@ -61,7 +79,16 @@ pub struct WorksheetIdentityCursor {
 }
 
 impl WorksheetIdentityCursor {
-    pub(super) fn workbook_path<'a>(&self, bytes: &'a [u8]) -> Option<&'a [u8]> { bytes.get(self.workbook_target.result_range(bytes.len())?) }
+    /// ⏭️ Resolves the canonical workbook path without requiring a worksheet name.
+    pub fn advance_workbook_path(&mut self, snapshot: &XlsxSnapshot, bytes: &mut [u8], maximum_work: usize) -> Result<(usize, WorksheetIdentityStatus), &'static str> {
+        if self.phase >= 2 { return Ok((0, WorksheetIdentityStatus::Complete)); }
+        let paths = WorksheetIdentityPaths { workbook: bytes, worksheet: &mut [], shared_strings: &mut [] };
+        let (work, status) = self.advance(snapshot, "", paths, &mut [], maximum_work)?;
+        Ok((work, if self.phase == 2 { WorksheetIdentityStatus::Complete } else { status }))
+    }
+
+    /// 📦 Returns the canonical workbook path from the completed path scratch.
+    pub fn workbook_path<'a>(&self, bytes: &'a [u8]) -> Option<&'a [u8]> { bytes.get(self.workbook_target.result_range(bytes.len())?) }
     /// 🔗️ Borrows the resolved worksheet path from the completed worksheet buffer.
     pub fn worksheet_path<'a>(&self, bytes: &'a [u8]) -> Option<&'a [u8]> { bytes.get(self.worksheet_target.result_range(bytes.len())?) }
     /// 📦️ Returns the selected worksheet part index after lookup.
@@ -92,12 +119,19 @@ impl WorksheetIdentityCursor {
         self.revision_target(snapshot)
     }
 
+    pub(super) fn retained_revision_selection(&self, snapshot: &XlsxSnapshot) -> Result<Option<WorksheetRevisionSelection>, &'static str> {
+        if self.phase == 17 {
+            return Ok(self.shared_entry.untouched_entry().map(|(part, child)| WorksheetRevisionSelection { part, child, shared: true }));
+        }
+        Ok(self.unstarted_revision_target(snapshot)?.map(|target| WorksheetRevisionSelection { part: target.part_index, child: target.path[0], shared: false }))
+    }
+
     pub(super) fn revision_seed(&self) -> RevisionHashStream { self.hash }
 
-    pub(super) fn install_retained_revision(&mut self, stream: RevisionHashStream) -> Result<(), &'static str> {
-        if self.phase != 14 || self.revision_started { return Err("worksheet revision is not untouched"); }
+    pub(super) fn install_retained_revision(&mut self, snapshot: &XlsxSnapshot, selection: WorksheetRevisionSelection, stream: RevisionHashStream) -> Result<(), &'static str> {
+        if self.retained_revision_selection(snapshot)? != Some(selection) { return Err("worksheet revision frontier changed"); }
         self.hash = stream;
-        self.phase = 15;
+        self.phase = if selection.shared { 19 } else { 15 };
         self.dispatch_paid = false;
         Ok(())
     }

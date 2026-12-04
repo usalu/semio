@@ -1,5 +1,5 @@
 //! 🪪️ Fixed identity writes preserve the shared namespace and match the independent standard hex formatter.
-use super::*;
+use semio_s_artifact_raster_raster_model::{raster_id_bytes, write_raster_id};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome};
 #[test]

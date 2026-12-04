@@ -27,7 +27,8 @@
           "de": "Der zu ändernde Zeitleistenschritt."
         },
         "ref": {
-          "kind": "step"
+          "kind": "step",
+          "domain": "geometry"
         }
       }
     },

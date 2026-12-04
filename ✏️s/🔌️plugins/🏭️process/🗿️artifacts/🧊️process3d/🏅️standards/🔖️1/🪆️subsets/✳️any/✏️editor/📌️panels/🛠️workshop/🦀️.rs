@@ -82,6 +82,16 @@ pub fn render(snapshot: &Process3dSnapshot, contributions_json: &str, labels: &P
             machine_row(machine, labels)
         })?
         .interaction_domain(PROCESS_3D_PLAY_CONTROLLER_ID, PROCESS3D_INTERACTION_DOMAIN)?;
+    let capabilities: Vec<_> = snapshot.workshop.machines.iter().flat_map(|machine| machine.capabilities.iter().map(move |capability| (machine, capability))).collect();
+    builder = builder.window_section(windows, "process3d-play-workshop.capabilities", Some(semio_s_artifact_process_process3d_kit::ui_label(labels.capability_field.as_str())?), true, &capabilities, |(machine, capability)| {
+        let label = format!("{} — {}", machine.label, capability.label);
+        let mut item = tree_item(semio_s_artifact_process_process3d_kit::process3d_capability_row_id(&machine.id, &capability.id), semio_s_artifact_process_process3d_kit::ui_label(&label)?)?;
+        if let semio_plugin::Component::TreeItem(props) = &mut item.component {
+            props.icon = Some(ui_text(&capability.icon_id)?);
+            props.granularity = Some(ui_text(PROCESS3D_GRANULARITY_OBJECT)?);
+        }
+        Ok(item)
+    })?;
     let installed_ids: std::collections::BTreeSet<&str> = snapshot.workshop.machines.iter().map(|machine| machine.id.as_str()).collect();
     for catalog in installed_catalogs(contributions_json) {
         let catalog_id = catalog.catalog_id();

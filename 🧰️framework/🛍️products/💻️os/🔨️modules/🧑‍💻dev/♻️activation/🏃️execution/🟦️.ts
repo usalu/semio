@@ -63,7 +63,7 @@ import { publishActivatedExtension } from "../📥️installation/🟦️.ts";
 import { activationFilesDigest, collectActivationArtifactsV1 } from "../🔖️identity/🟦️.ts";
 
 import { stagedComponentFacts } from "../🔍️freshness/🟦️.ts";
-import { hostStaleActivationV1 } from "../🔁️host-stale/🟦️.ts";
+import { hostStaleActivationV1, requireBootVerdictsV1 } from "../🔁️host-stale/🟦️.ts";
 
 import { playgroundCatalog } from "../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
 
@@ -71,7 +71,9 @@ import { playgroundCatalog } from "../../../🔌️plugin/📦️packages/🦀�
 
 
 class ActivationScript extends BundleScript {
-  async run(args: string[]): Promise<void> {
+  async run(args: string[]): Promise<void> { return this.runWithRequired(args); }
+
+  async runWithRequired(args: string[], required?: ReadonlySet<string>): Promise<void> {
     const [variant, renderer, selectedProfile] = args, profile = selectedProfile;
     if (args.length !== 3 || typeof variant!=="string" || (renderer!=="react"&&renderer!=="wgpu") || (profile!=="prototype"&&profile!=="release") || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)) throw new Error("activate <variant> react|wgpu <prototype|release>");
     const moduleRoot = builtPluginModulesRootIn(repoRoot, profile);
@@ -85,7 +87,8 @@ class ActivationScript extends BundleScript {
       const support = new Map<string, string>();
       for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(moduleRoot, directory))) support.set(join(directory, name), path);
       const fontControl=createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"activation:font-digest",60000),0,controller.signal),supportDigest=await withInfiniteFontArtifactV1(repoRoot,profile,this.invocation,fontControl,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));try{return await activationFilesDigest(support,fontControl.signal);}finally{support.delete(FONT_ASSET);}});
-      const verdicts = session.plugins.map((plugin: { readonly pluginId: string }) => preparedComponentVerdict(stagedComponentFacts(moduleRoot, plugin.pluginId)));
+      const verdicts = session.plugins.map((plugin: { readonly pluginId: string }) => preparedComponentVerdict(stagedComponentFacts(moduleRoot, plugin.pluginId, this.repoRoot), required?.has(plugin.pluginId) ? {} : process.env));
+      if (required) requireBootVerdictsV1(required, verdicts, id => join(moduleRoot, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)));
       const hostId = playgroundCatalog().find((row) => row.variant === variant)?.pluginId ?? variant;
       const healthy = healthyPreparedComponents(verdicts, hostId);
       for (const line of preparedComponentReportLines(healthy.excluded, `repo run @semio-tech/framework-os-dev:activate-${variant}-${renderer}-${profile}`)) console.warn(line);

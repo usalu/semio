@@ -1,0 +1,32 @@
+{
+  "type": "array",
+  "minItems": 5,
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "linux",
+      "windows",
+      "retired",
+      "eligible"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "linux": {
+        "type": "string"
+      },
+      "windows": {
+        "type": "string"
+      },
+      "retired": {
+        "type": "boolean"
+      },
+      "eligible": {
+        "type": "boolean"
+      }
+    }
+  }
+}

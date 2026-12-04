@@ -93,6 +93,7 @@ where
     /// ordinary `dispatch` can never silently drop a child's remote edit, drained by
     /// {@link take_member_inbound}, and retired with the transport when the store closes.
     pub member_inbox: VecDeque<BackboneMessage>,
+    pub member_inbound: Option<Box<semio_os_store_backbone::member_inbound::RetainedMemberInbound>>,
     pub original_outbox: semio_os_store_backbone::original_outbox::OriginalBackboneOutbox,
     pub durable_group_root: std::mem::ManuallyDrop<Option<semio_os_store_durable_group_wire::lifted_durable_group::ArtifactStoreDurableGroupRootV1<P, Mutation>>>,
 }

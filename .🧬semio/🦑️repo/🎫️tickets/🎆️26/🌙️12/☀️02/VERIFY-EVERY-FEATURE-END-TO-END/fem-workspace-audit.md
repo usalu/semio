@@ -4,4 +4,8 @@ On 2026-12-02, a read-only check of every literal member in `🌎️hub/Cargo.to
 
 These are not merely removable workspace entries: `🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/💼️office/📦️packages/🦀️rust/Cargo.toml` lines 47–54 directly depend on all eight paths, and its `🦀️.rs` lines 13–46 uses their types and registrations. Distinct artifact implementation sources exist under `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx`, but are not the missing Hub app crates. Removing members or redirecting to artifact crates would not preserve the office composition.
 
-The smallest safe source fix is to restore or complete all eight genuine app/registration crates at their intended paths, or coordinate an authoritative taxonomy move and update both workspace members and office dependencies to actual corresponding crates. No verified replacement path or authority to fabricate these implementations was found. The existing `fem-component-publication.md` records that canonical `components iterate fem` requires the original workspace and provenance, and no supported detached workspace route issuing the same receipt was found. No alternative FEM publication or expensive build was executed in this audit; a restored workspace may reveal further failures.
+The smallest safe source fix was to restore all eight genuine app and registration crates at their intended paths. The original component publication requires that workspace and its normal source provenance. [Publication investigation](fem-component-publication.md)
+
+## Shared workspace recovery
+
+A later live check on December 2 found all eight Cargo manifests and their Rust sources at the original declared paths. Managed offline Cargo metadata passed with dependency resolution disabled. It reported 286 workspace members and included `semio-hub-fem-component`. A separate full locked metadata check and the owned FEM-only model publication are running.

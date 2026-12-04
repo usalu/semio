@@ -1,0 +1,20 @@
+[
+  {
+    "form": "shared",
+    "controller": "named-fem-controller",
+    "tool": "solve",
+    "schema": "fem.2d"
+  },
+  {
+    "form": "per-tool",
+    "controller": "named-fem-controller",
+    "tool": "cancel",
+    "schema": "fem.2d"
+  },
+  {
+    "form": "literal",
+    "controller": "literal-controller",
+    "tool": "inspect",
+    "schema": "fem.2d"
+  }
+]

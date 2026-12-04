@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS lease (
     epoch INTEGER NOT NULL,
     expires_at_ms INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS db_io_stage (
+CREATE TEMP TABLE IF NOT EXISTS db_io_stage (
     operation INTEGER PRIMARY KEY,
     bytes BLOB NOT NULL,
     number INTEGER

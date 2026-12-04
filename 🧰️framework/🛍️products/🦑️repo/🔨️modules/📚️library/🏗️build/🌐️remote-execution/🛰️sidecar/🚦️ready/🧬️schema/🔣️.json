@@ -4,6 +4,7 @@
   "definitions": {
     "Hex": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "DependencyInputs": {"const": {"manifest": "package.json", "lock": "bun.lock"}},
+    "WorkerReadPolicy": {"const":{"maximumOrigins":512,"maximumEntries":2048,"parallelism":8,"maximumStatusBytes":262144,"maximumTimingsBytes":2097152,"recentHours":12}},
     "Policy": {
       "const": {
         "version": 1,
@@ -58,7 +59,7 @@
         "refusalLineCharacters": 4000,
         "mirrorErrorLines": 8,
         "mirrorErrorPatterns": ["^(?:Internal error|Error|error)[: ]", "\\b(?:EPERM|EACCES|EBUSY|ENOSPC|ENOENT|EEXIST|EDQUOT)\\b", "(?:^|\\s)(?:failed|refused|panicked)\\b", "^\\[DATA\\] Store dependency installer (?:failed|stderr) ", "^\\[DATA\\] Fault detail / Fehlerdetail "],
-        "longRefusalPatterns": ["^\\[DATA\\] Store dependency installer (?:failed|stderr|move failure) ","^(?:The project graph could not be read|Der Projektgraph konnte|graph: plan (?:stop|stage)|Graph: Plan)","^\\[DATA\\] Fault detail / Fehlerdetail ","^(?:Internal error: )?Current expected JavaScript dependency binding required \\{\"version\":1,\"purpose\":\"javascript-dependency-binding-mismatch\","],
+        "longRefusalPatterns": ["^\\[DATA\\] Store dependency binding profile \\{\"version\":1,\"purpose\":\"binding-profile\",","^\\[DATA\\] Store dependency installer (?:failed|stderr|move failure) ","^(?:The project graph could not be read|Der Projektgraph konnte|graph: plan (?:stop|stage)|Graph: Plan)","^\\[DATA\\] Fault detail / Fehlerdetail ","^(?:Internal error: )?Current expected JavaScript dependency binding required \\{\"version\":1,\"purpose\":\"javascript-dependency-binding-mismatch\","],
         "sliceReport": {"name": "slice-memory.json", "fileBytes": 65536},
         "mirrorBytes": 65536,
         "mirrorMilliseconds": 10000,
@@ -93,7 +94,7 @@
         "providerRepeatLimit": 3,
         "providerRefusalMilliseconds": 21600000,
         "diskDefaultRequirement": {"megabytes": 1024, "inodes": 20000},
-        "scopeDerivation": {"stage": "dependencies", "from": "workspace", "projectsPrefix": "--projects=", "projectFile": "📋️project.json", "nameKey": "name", "ownerManifest": "package.json", "ownerLockfile": "bun.lock", "rootOwner": ".", "flag": "--scope", "skip": ["node_modules", "target", "dist", "🗑️generated", "🤖️generated", "🎫️tickets", "🧪️tests", "🧫️fixtures", "bazel-out", "tmp", "temp", "test-results", "staged"], "maximumEntries": 600000},
+        "scopeDerivation": {"stage": "dependencies", "from": "workspace", "projectsPrefix": "--projects=", "projectFile": "📋️project.json", "nameKey": "name", "ownerManifest": "package.json", "ownerLockfile": "bun.lock", "rootOwner": ".", "flag": "--scope", "skip": ["node_modules", "target", "dist", "🗑️generated", "🤖️generated", "🎫️tickets", "🧪️tests", "🧫️fixtures", "bazel-out", "tmp", "temp", "test-results", "staged"], "maximumEntries": 600000, "maximumProjectBytes": 8388608, "yieldEveryEntries": 128, "progress": {"en": "discovering readiness project scopes", "de": "Projektbereiche für die Bereitschaft werden ermittelt"}},
         "diskDerivation": {"stage": "dependencies", "lockfile": "bun.lock", "entriesPerLockfileLine": 3.6},
         "diskGrowth": {"keptRuns": 5, "floorMegabytes": 1024, "consumerCount": 5, "ceilingPercent": 25, "measuredCeilingMegabytes": 16384},
         "diskGuard": {"floorMegabytes": 2048, "floorBasisPoints": 100, "floorInodes": 15000, "floorInodeBasisPoints": 25, "checkMilliseconds": 5000},
@@ -132,8 +133,10 @@
         }
       }
     },
-    "SilenceTexts": {"const": {"en": {"busy": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats), but its heartbeat thread and its event loop are alive (loop last ran {loop} s ago): it is busy, not hung, and is left alone", "hung": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) and its {part} stood still for {stood} s: the launcher asks it to hand its work back (SIGTERM), then ends it", "childRestart": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) while its machine lives: the launcher ends it and starts it again"}, "de": {"busy": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), aber sein Herzschlag-Thread und seine Ereignisschleife leben (Schleife lief zuletzt vor {loop} s): er ist beschäftigt, nicht hängend, und bleibt unberührt", "hung": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge) und sein {part} stand {stood} s still: der Starter bittet ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann", "childRestart": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), obwohl seine Maschine lebt: der Starter beendet ihn und startet ihn neu"}}},
-    "Inflight": {"type": "object", "additionalProperties": false, "required": ["stage", "pid", "startedMs", "exitFile", "log"], "if":{"required":["toolsGraceDenial"]},"then":{"required":["launch","stop","deadline"],"properties":{"stage":{"const":"tools"},"stop":{"const":"timeout"},"deadline":{"const":"hard-cap"}}},"properties": {"stage": {"type": "string"}, "pid": {"type": "integer", "minimum": 1}, "startedMs": {"type": "integer", "minimum": 1}, "exitFile": {"type": "string"}, "log": {"type": "string"}, "supervisor": {"type": "integer", "minimum": 1}, "code": {"type": "string"}, "watchdog": {"$ref": "#/definitions/Watchdog"}, "launch": {"$ref": "#/definitions/StageLaunch"}, "stop": {"$ref": "#/definitions/StageStop"}, "stopBy": {"$ref": "#/definitions/StopBy"}, "toolsGraceDenial":{"$ref":"#/definitions/ToolsGraceDenial"},"deadline": {"$ref": "#/definitions/DeadlineStop"}, "stepOverdue": {"$ref": "#/definitions/StepOverdueEvidence"}}},
+    "SilenceTexts": {"const": {"en": {"busy": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats), but its heartbeat thread and its event loop are alive (loop last ran {loop} s ago): it is busy, not hung, and is left alone", "hung": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) and its {part} stood still for {stood} s: the launcher asks it to hand its work back (SIGTERM), then ends it", "localHung": "the readiness supervisor’s {part} stood still for {stood} s according to its live local heartbeat: the launcher asks it to hand its work back (SIGTERM), then ends it", "childRestart": "the readiness supervisor wrote nothing for {seconds} s ({beats} missed beats) while its machine lives: the launcher ends it and starts it again"}, "de": {"busy": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), aber sein Herzschlag-Thread und seine Ereignisschleife leben (Schleife lief zuletzt vor {loop} s): er ist beschäftigt, nicht hängend, und bleibt unberührt", "hung": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge) und sein {part} stand {stood} s still: der Starter bittet ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann", "localHung": "die {part} des Bereitschafts-Supervisors stand laut seinem aktiven lokalen Herzschlag {stood} s still: der Starter bittet ihn, seine Arbeit zurückzugeben (SIGTERM), und beendet ihn dann", "childRestart": "der Bereitschafts-Supervisor schrieb seit {seconds} s nichts ({beats} verpasste Schläge), obwohl seine Maschine lebt: der Starter beendet ihn und startet ihn neu"}}},
+    "InodeBaseline": {"type":"object","additionalProperties":false,"required":["origin","stage","digest","device","total","free"],"properties":{"origin":{"type":"string","minLength":1},"stage":{"type":"string","minLength":1},"digest":{"$ref":"#/definitions/Hex"},"device":{"type":"string","pattern":"^[0-9]+$"},"total":{"type":"integer","minimum":1},"free":{"type":"integer","minimum":0}}},
+    "InodeGuard": {"type":"object","additionalProperties":false,"required":["baseline","free","floor"],"properties":{"baseline":{"$ref":"#/definitions/InodeBaseline"},"free":{"type":"integer","minimum":0},"floor":{"type":"integer","minimum":1}}},
+    "Inflight": {"type": "object", "additionalProperties": false, "required": ["stage", "pid", "startedMs", "exitFile", "log"], "if":{"required":["toolsGraceDenial"]},"then":{"required":["launch","stop","deadline"],"properties":{"stage":{"const":"tools"},"stop":{"const":"timeout"},"deadline":{"const":"hard-cap"}}},"properties": {"stage": {"type": "string"}, "pid": {"type": "integer", "minimum": 1}, "startedMs": {"type": "integer", "minimum": 1}, "exitFile": {"type": "string"}, "log": {"type": "string"}, "supervisor": {"type": "integer", "minimum": 1}, "code": {"type": "string"}, "inodeBaseline":{"$ref":"#/definitions/InodeBaseline"}, "inodeGuard":{"$ref":"#/definitions/InodeGuard"}, "watchdog": {"$ref": "#/definitions/Watchdog"}, "launch": {"$ref": "#/definitions/StageLaunch"}, "stop": {"$ref": "#/definitions/StageStop"}, "stopBy": {"$ref": "#/definitions/StopBy"}, "toolsGraceDenial":{"$ref":"#/definitions/ToolsGraceDenial"},"deadline": {"$ref": "#/definitions/DeadlineStop"}, "stepOverdue": {"$ref": "#/definitions/StepOverdueEvidence"}}},
     "StageStop": {"enum": ["timeout", "cancel", "stall", "overdue", "restart"]},
     "StopBy": {"type": "object", "additionalProperties": false, "required": ["supervisor", "reason", "atMs"], "properties": {"supervisor": {"type": "integer", "minimum": 1}, "reason": {"$ref": "#/definitions/StageStop"}, "atMs": {"type": "integer", "minimum": 1}}, "description": "Who stopped the stage and why, written into the stage record BEFORE the signal is sent (also for a stage that has no launch record): the readiness supervisor that sends it, the reason and the time. A supervisor that adopts the stage later, or any reader of the end, finds the sender here instead of an unknown SIGTERM."},
     "ReceivedSignals": {"type": "array", "maxItems": 8, "items": {"type": "object", "additionalProperties": false, "required": ["signal", "atMs"], "properties": {"signal": {"type": "string"}, "atMs": {"type": "integer"}}}, "description": "The termination signals the stage wrapper itself received (and forwarded to its command), with the time: a command that ended by a signal without an entry here was signalled directly below the wrapper."},
@@ -231,7 +234,7 @@
         {"name": "native", "kind": "bootstrap", "arguments": ["setup"], "timeoutMilliseconds": 7200000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json", "global.json"], "bootstrapInput": true},
         {"name": "repo-mcp", "kind": "repo", "arguments": ["run", "repo-mcp:install"], "timeoutMilliseconds": 3600000, "inputs": [], "bootstrapInput": false},
         {"name": "dependencies", "kind": "repo", "arguments": ["dependencies", "sync", "--all"], "timeoutMilliseconds": 3600000, "inputs": ["bun.lock", "package.json"], "bootstrapInput": false, "dependencyInputs": true},
-        {"name": "tools", "kind": "repo", "arguments": ["tools", "setup", "all"], "timeoutMilliseconds": 3600000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json", "package.json"], "bootstrapInput": false},
+        {"name": "tools", "kind": "repo", "arguments": ["tools", "setup", "all"], "timeoutMilliseconds": 3600000, "inputs": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json", "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🧬️schema/🔣️.json", "package.json"], "bootstrapInput": false},
         {"name": "workspace", "kind": "repo", "arguments": ["run-many", "--projects=@semio-tech/norm-din4108,@semio-tech/norm-din4108-rs,repo-mcp", "--targets=build"], "timeoutMilliseconds": 3600000, "inputs": [
           "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️caller/🟦️.ts",
           "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🎚️mode/🟦️.ts",
@@ -274,6 +277,12 @@
         ]
       }
     },
+    "MemoryGateReasons": {
+      "const": {
+        "floor": {"en":"Free memory below the floor","de":"Freier Speicher unter der Grenze"},
+        "warden": {"en":"Host memory warden hold","de":"Speicherwächter hält die Stufe an"}
+      }
+    },
     "Texts": {
       "const": {
         "en": {
@@ -281,7 +290,7 @@
           "release-build-running": "A release build is running on this machine: the background refresh of stage {stage} waits until it ends.",
           "human-running": "A person is running the setup on this machine; this machine only observes.",
           "lease-held": "Another runner on this machine (process {holder}) holds the setup lease; this runner waits and observes.",
-          "memory-low": "Not enough free memory for stage {stage} ({available} MB free, {needed} MB needed); waiting.",
+          "memory-low": "{reason} for stage {stage} ({available} MB available, {needed} MB floor); waiting.",
           "fleet-building": "Another machine of the fleet builds stage {stage} for this digest and publishes its units; this machine waits and then restores them instead of compiling the same units again.",
           "stage-failed": "Stage {stage} failed ({ending}); retrying with back-off.",
           "provider-missing": "Stage {stage} refused after {repeats} identical failures: package {package} ({range}), declared by {manifest}, is missing in the dependency store and re-running dependencies did not provide it. No further attempt before the inputs change or {hours} h have passed; fix the declaration in that manifest or reinstall the dependencies on this machine.",
@@ -320,7 +329,7 @@
           "release-build-running": "Auf dieser Maschine läuft ein Release-Build: die Hintergrund-Auffrischung der Stufe {stage} wartet, bis er endet.",
           "human-running": "Eine Person führt das Setup auf dieser Maschine aus; diese Maschine beobachtet nur.",
           "lease-held": "Ein anderer Läufer auf dieser Maschine (Prozess {holder}) hält die Setup-Sperre; dieser Läufer wartet und beobachtet.",
-          "memory-low": "Zu wenig freier Speicher für Stufe {stage} ({available} MB frei, {needed} MB nötig); wartet.",
+          "memory-low": "{reason}. Stufe {stage} wartet ({available} MB verfügbar, {needed} MB Untergrenze).",
           "fleet-building": "Eine andere Maschine der Flotte baut die Stufe {stage} für diesen Digest und veröffentlicht ihre Einheiten; diese Maschine wartet und holt sie danach, statt dieselben Einheiten nochmals zu übersetzen.",
           "stage-failed": "Stufe {stage} schlug fehl ({ending}); neuer Versuch mit Wartezeit.",
           "provider-missing": "Stufe {stage} verweigert nach {repeats} gleichen Fehlschlägen: Paket {package} ({range}), deklariert von {manifest}, fehlt im Abhängigkeitsspeicher und ein erneuter Lauf von dependencies hat es nicht geliefert. Kein weiterer Versuch, bevor sich die Eingaben ändern oder {hours} h vergangen sind; die Deklaration in diesem Manifest korrigieren oder die Abhängigkeiten auf dieser Maschine neu installieren.",
@@ -377,7 +386,7 @@
         "version": {"const": 1}, "origin": {"type": "string"}, "updatedMs": {"type": "integer"},
         "runs": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["stage", "startedMs", "endedMs", "seconds", "exit", "outcome", "peakMegabytes", "attempts", "digest"],
           "if":{"required":["watchdog"],"properties":{"watchdog":{"required":["toolsGraceDenial"]}}},"then":{"properties":{"stage":{"const":"tools"},"outcome":{"const":"stage-timeout"}}},
-          "properties": {"stage": {"type": "string"}, "startedMs": {"type": "integer"}, "endedMs": {"type": "integer"}, "seconds": {"type": "integer"}, "exit": {"type": ["integer", "null"]}, "outcome": {"enum": ["ok", "stage-failed", "stage-timeout", "stalled", "spawn-failed", "interrupted"]}, "peakMegabytes": {"type": ["integer", "null"]}, "growthMegabytes": {"type": ["integer", "null"]}, "growthInodes": {"type": ["integer", "null"]}, "attempts": {"type": ["integer", "null"]}, "digest": {"type": ["string", "null"]}, "endEvidence": {"enum": ["exit-receipt", "observed"]}, "signal": {"type": ["string", "null"]}, "sender": {"type": "string"}, "stopBy": {"$ref": "#/definitions/StopBy"}, "watchdog": {"$ref": "#/definitions/TimingWatchdog"}, "units": {"$ref": "#/definitions/TimingUnits"}}}}
+          "properties": {"stage": {"type": "string"}, "startedMs": {"type": "integer"}, "endedMs": {"type": "integer"}, "seconds": {"type": "integer"}, "exit": {"type": ["integer", "null"]}, "outcome": {"enum": ["ok", "stage-failed", "stage-timeout", "stalled", "spawn-failed", "interrupted"]}, "peakMegabytes": {"type": ["integer", "null"]}, "growthMegabytes": {"type": ["integer", "null"]}, "growthInodes": {"type": ["integer", "null"]}, "inodeGuard":{"$ref":"#/definitions/InodeGuard"}, "attempts": {"type": ["integer", "null"]}, "digest": {"type": ["string", "null"]}, "endEvidence": {"enum": ["exit-receipt", "observed"]}, "signal": {"type": ["string", "null"]}, "sender": {"type": "string"}, "stopBy": {"$ref": "#/definitions/StopBy"}, "watchdog": {"$ref": "#/definitions/TimingWatchdog"}, "units": {"$ref": "#/definitions/TimingUnits"}}}}
       }
     },
     "TimingUnits": {

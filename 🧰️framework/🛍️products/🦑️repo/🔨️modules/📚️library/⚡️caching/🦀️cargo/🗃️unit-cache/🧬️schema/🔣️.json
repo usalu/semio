@@ -5,13 +5,38 @@
   "definitions": {
     "SlotTicket": {
       "type": "object",
-      "required": ["pid", "startMs", "token", "atMs", "count"],
+      "required": [
+        "pid",
+        "startMs",
+        "token",
+        "atMs",
+        "count"
+      ],
       "properties": {
-        "pid": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "startMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "token": { "type": "string", "minLength": 1 },
-        "atMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-        "count": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        "pid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
       },
       "additionalProperties": false
     },
@@ -37,13 +62,19 @@
           "target": "t",
           "live": "v",
           "lookups": "y",
-      "compilerTemporaries": "z",
+          "compilerTemporaries": "z",
           "metadata": "lane.json",
           "size": "lane.size",
           "peaks": "lane.peaks",
           "builds": "lane.builds",
           "destination": "lane.ledger",
-          "volumeMetadata": [".fseventsd", ".Spotlight-V100", ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"],
+          "volumeMetadata": [
+            ".fseventsd",
+            ".Spotlight-V100",
+            ".Trashes",
+            ".TemporaryItems",
+            ".DocumentRevisions-V100"
+          ],
           "targetIdentityVersion": 1
         },
         "lock": {
@@ -233,7 +264,8 @@
             "line": {
               "en": "{at} unit cache retired {removed} of {scanned} entries ({stale} stale, {unreached} unreached, {aged} unused for over {days} days, {surplus} beyond the newest {keep}), {bytes} reclaimed from the host store",
               "de": "{at} Unit-Cache hat {removed} von {scanned} Einträgen entfernt ({stale} veraltet, {unreached} unerreichbar, {aged} seit über {days} Tagen ungenutzt, {surplus} jenseits der neuesten {keep}), {bytes} im Host-Speicher freigegeben"
-            }
+            },
+            "unreachedGraceMilliseconds": 86400000
           },
           "collectorIntervalMilliseconds": 300000,
           "maintenanceIntervalMilliseconds": 600000,
@@ -293,7 +325,10 @@
           },
           "retries": 1,
           "retryThreads": 1,
-          "causes": ["hung", "starved"],
+          "causes": [
+            "hung",
+            "starved"
+          ],
           "exitStatus": 124
         },
         "pool": {
@@ -931,7 +966,7 @@
           "type": "string"
         },
         "peakRssBytes": {
-          "description": "The peak resident memory of the compiler run behind a miss event, in bytes, as the operating system reports it for the compiler process and its waited-for children; absent for hits, offloaded units and failures. Compared with the unit ceiling of the native-build admission policy.",
+          "description": "The operating system peak for a local compiler and its waited-for children, in bytes. For a miss it is a completed-run measurement used by the unit ceiling; for a failed event it is an incomplete observation and is not a completed-run memory sample. Absent for hits and offloaded units.",
           "type": "integer",
           "minimum": 1
         }
@@ -1088,7 +1123,10 @@
         },
         "reason": {
           "$comment": "EN: Why entries left, so a loss can be attributed: `capacity` the host store evicted least recently used entries for its own cap; `lost` entries were dropped because an object they name vanished from the host store behind them. DE: Warum Einträge gingen, damit ein Verlust zuordenbar ist: `capacity` der Host-Speicher verdrängte am längsten ungenutzte Einträge für seine eigene Grenze; `lost` Einträge fielen weg, weil ein benanntes Objekt hinter ihnen aus dem Host-Speicher verschwand.",
-          "enum": ["capacity", "lost"]
+          "enum": [
+            "capacity",
+            "lost"
+          ]
         },
         "role": {
           "type": "string",

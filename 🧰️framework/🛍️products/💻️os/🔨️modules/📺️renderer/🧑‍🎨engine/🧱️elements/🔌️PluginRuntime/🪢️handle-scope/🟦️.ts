@@ -20,7 +20,7 @@ import { ActorDocumentBindingV1 } from "@semio-tech/framework/backbone/binding";
 import { type WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
 import { forgetInstanceForRecovery, getShardClient } from "../🛰️runtime-singletons/🟦️.ts";
 import { submitPluginTurn, teardownPluginActor } from "../🧵️turn-dispatch/🟦️.ts";
-import { completionFanouts, pendingCompletionEffects, pendingTurnEffects } from "../🏁️operation-completion/🟦️.ts";
+import { completionFanouts, createUnsolicitedHostEffectsV1, pendingCompletionEffects, pendingTurnEffects } from "../🏁️operation-completion/🟦️.ts";
 import { markPluginInstanceRetiredV1 } from "../🪦️instance-retirement/🟦️.ts";
 import { guestIngressGenerationByInstance } from "../📥️invocation-frames/🟦️.ts";
 
@@ -51,6 +51,7 @@ export type PluginHandleScope = Readonly<{
   registry: ActivationRegistry;
   shardClient: ShardClient;
   turnOutcomes: ReturnType<typeof createTurnOutcomeBroadcast<TurnOutcome>>;
+  unsolicitedHostEffects: ReturnType<typeof createUnsolicitedHostEffectsV1>;
   state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; requestActor: Promise<string> | null; extensionRequestSeq: bigint };
   actorIdByInstance: Map<number, string>;
   appIdByInstance: Map<number,string>;
@@ -98,6 +99,7 @@ export function createPluginHandleScope(pluginId: string, manifest: KernelPlugin
     registry,
     shardClient,
     turnOutcomes,
+    unsolicitedHostEffects: createUnsolicitedHostEffectsV1(),
     state,
     actorIdByInstance,
     appIdByInstance,
@@ -141,6 +143,7 @@ export function createInstanceTable(scope: PluginHandleScope) {
     pendingTurnEffects.delete(instanceId);
     pendingCompletionEffects.delete(instanceId);
     completionFanouts.delete(instanceId);
+    scope.unsolicitedHostEffects.retire(instanceId);
     operationDiagnosticFanouts.delete(instanceId);
     operationFaultFanouts.delete(instanceId);
     teardownPluginActor(actorId);

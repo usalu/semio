@@ -24,6 +24,8 @@ MARKETPLACE = ROOT / "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕�
 
 XLSX_STANDARD = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets'
 XLSX_BASE = f"{XLSX_STANDARD}/🧱️base"
+ZIP_ROOT = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip"
+ZIP_IO = f"{ZIP_ROOT}/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io"
 STDIO = "🌎️hub/🧩️compositions/🗄️stdio"
 OFFICE = f"{STDIO}/🧩️extensions/💼️office"
 OFFICE_SOURCES = {
@@ -33,6 +35,10 @@ OFFICE_SOURCES = {
 }
 REQUIRED_SOURCES = {
     *OFFICE_SOURCES,
+    f"{ZIP_IO}/🔍️inspect-decode-and-sniff/🦀️.rs",
+    f"{ZIP_IO}/🧮️byte-primitives-and-text/🦀️.rs",
+    f"{ZIP_IO}/📮️encode/🦀️.rs",
+    f"{XLSX_BASE}/🚪️io/📥️import/🔁️controlled/🦀️.rs",
     '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🦀️.rs',
     '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🌿️patch-view/🦀️.rs',
     '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪞️identity/🦀️.rs',
@@ -46,7 +52,6 @@ REQUIRED_SOURCES = {
     f"{XLSX_BASE}/🧬️schema/💡️inferences/🌿️xml-edits/🦀️.rs",
     f"{XLSX_BASE}/🧬️schema/🏗️construction/🦀️.rs",
     f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧭️canonical-edit/🦀️.rs",
-    f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧭️canonical-edit/🔁️restore-shared/🦀️.rs",
     f"{XLSX_BASE}/🧬️schema/🧬️mutations/🔁️restore-shared-formula/🦀️.rs",
     f"{XLSX_BASE}/🧬️schema/🧬️mutations/🔁️restore-shared-formula/🧬️schema/🔣️.json",
     f"{XLSX_BASE}/🧬️schema/🧬️mutations/🧮️create-array-formula/🧬️schema/🔣️.json",
@@ -164,7 +169,11 @@ def publication_evidence(captured=None):
     committed = json.loads((ROOT / OFFICE / "🧩️component/🔣️.json").read_text(encoding="utf-8"))
     if registered_surfaces(published) != registered_surfaces(committed):
         raise RuntimeError("Published Office registered surfaces disagree with the committed descriptor")
-    rows = {path: value for path, value in source_rows if ("/📕️xlsx/" in path and path.endswith(".rs")) or path in REQUIRED_SOURCES}
+    rows = {
+        path: value for path, value in source_rows
+        if path in REQUIRED_SOURCES
+        or path.endswith(".rs") and ("/📕️xlsx/" in path or path.startswith(f"{ZIP_ROOT}/"))
+    }
     if not rows:
         raise RuntimeError("Published Office source inventory omits XLSX")
     changed = []
@@ -186,6 +195,7 @@ def publication_evidence(captured=None):
         "registered_apps": len(published["manifest"]["apps"]),
         "source_tree_sha256": sources["sourceTreeDigest"],
         "xlsx_rust_sources": sum("/📕️xlsx/" in path for path in rows),
+        "zip_rust_sources": sum(path.startswith(f"{ZIP_ROOT}/") and path.endswith(".rs") for path in rows),
         "office_assembly_sources": len(OFFICE_SOURCES & rows.keys()),
         "required_omissions": omitted,
         "changed": changed,
@@ -343,12 +353,16 @@ def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, 
         case_env.update(XLSX_REPLAY_CELL_LABEL="E1", XLSX_REPLAY_INITIAL="  Pool  ", XLSX_REPLAY_VALUE="  _x000D_  ")
     if name == "phonetic":
         case_env.update(XLSX_REPLAY_INITIAL="東京", XLSX_REPLAY_VALUE="Tokyo")
+    formula_history = name in {"clear-shared-formula-master", "clear-implicit-shared-formula-master"}
+    history_check = "--restored-shared-formula-master" if formula_history else "--restored-shared-text" if name == "escaped-shared-text" else None
     undo_saved = None
-    clear_saved = None
-    if name in {"clear-shared-formula-master", "clear-implicit-shared-formula-master"}:
+    before_undo = None
+    if history_check:
         undo_saved = saved.with_name(f"{saved.stem}-undo.xlsx")
-        clear_saved = saved.with_name(f"{saved.stem}-before-undo.xlsx")
-        case_env.update(XLSX_REPLAY_INITIAL="=C1+1", XLSX_REPLAY_VALUE="", XLSX_REPLAY_DEPENDENT="=D1+1", XLSX_REPLAY_SHARED_UNDO_PATH=str(undo_saved), XLSX_REPLAY_SHARED_CLEARED_PATH=str(clear_saved))
+        before_undo = saved.with_name(f"{saved.stem}-before-undo.xlsx")
+        case_env.update(XLSX_REPLAY_UNDO_PATH=str(undo_saved), XLSX_REPLAY_BEFORE_UNDO_PATH=str(before_undo))
+    if formula_history:
+        case_env.update(XLSX_REPLAY_INITIAL="=C1+1", XLSX_REPLAY_VALUE="", XLSX_REPLAY_DEPENDENT="=D1+1")
     if name in {"array-formula", "array-fallback", "array-create"}:
         expression = "TRANSPOSE(A2:A4)" if name == "array-fallback" else "A2:A4*3"
         case_env.update(XLSX_REPLAY_CELL_LABEL="B2 array formula B2:B4", XLSX_REPLAY_VALUE=f"={expression}", XLSX_REPLAY_SENTINEL="=A2:A4*4")
@@ -361,13 +375,15 @@ def replay_case(profile, expected, name, source, saved, env, attempt, audit, *, 
     run(managed(1536, *bun(TICKET / "xlsx-strict-journey.ts"), shared_grant=shared_grant), attempt / f"{profile}-{name}-browser.log", case_env)
     check_core(expected)
     run(python(audit, "--profile", profile, saved), attempt / f"{profile}-{name}-saved-schema.log")
-    if undo_saved is not None:
+    if history_check:
         run(python(audit, "--profile", profile, undo_saved), attempt / f"{profile}-{name}-undo-schema.log")
-        run(python(TICKET / "xlsx-strict-oracle.py", "--profile", profile, "--restored-shared-formula-master", source, undo_saved), attempt / f"{profile}-{name}-undo-cells.log")
+        run(python(TICKET / "xlsx-strict-oracle.py", "--profile", profile, history_check, source, undo_saved), attempt / f"{profile}-{name}-undo-cells.log")
+        run(python(audit, "--profile", profile, before_undo), attempt / f"{profile}-{name}-before-undo-schema.log")
     oracle_args = [f"--{name}"] if name in {"escaped-text", "escaped-shared-text", "phonetic"} else []
-    if clear_saved is not None:
-        run(python(audit, "--profile", profile, clear_saved), attempt / f"{profile}-{name}-before-undo-schema.log")
-        oracle_args.extend(("--clear-shared-formula-master", "--cleared-before-undo", str(clear_saved)))
+    if formula_history:
+        oracle_args.append("--clear-shared-formula-master")
+    if before_undo is not None:
+        oracle_args.extend(("--before-undo", str(before_undo)))
     oracle = "xlsx-strict-oracle.py"
     if name in {"array-formula", "array-fallback", "array-create"}:
         oracle = "audit-xlsx-array-browser-output.py"

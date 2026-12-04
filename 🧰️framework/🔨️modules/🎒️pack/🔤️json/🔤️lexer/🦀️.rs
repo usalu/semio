@@ -147,7 +147,15 @@ impl<'a> Lexer<'a> {
     }
 
     fn read_string(&mut self) -> Result<String, JsonError> {
-        self.pos += 1; let mut output = String::new();
+        self.pos += 1;
+        let start = self.pos;
+        let prefix = self.input.as_bytes()[start..].iter().take_while(|&&byte| byte >= 0x20 && !matches!(byte,b'"'|b'\\')).count();
+        self.pos += prefix;
+        let mut output = self.input[start..self.pos].to_owned();
+        if self.peek_byte() == Some(b'"') {
+            self.pos += 1;
+            return Ok(output);
+        }
         while let Some(character) = json_character(self)? { output.push(character); }
         Ok(output)
     }

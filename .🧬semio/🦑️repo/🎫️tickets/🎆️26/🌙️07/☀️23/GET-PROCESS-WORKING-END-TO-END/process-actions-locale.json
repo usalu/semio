@@ -1,0 +1,36 @@
+[
+  {
+    "name": "L0 English Process loads the initial demonstration",
+    "js": "(async()=>{const h=window.__h;const s=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,75000,\"English model\");window.__localizedVolume=s.vol;return h.json(s)})()",
+    "settleMs": 300,
+    "timeoutMs": 90000
+  },
+  {
+    "name": "L1 choose German using the labeled Settings language control",
+    "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Settings\")||h.find(\"Settings\");h.ok(tab,'missing '+\"Settings\");tab.click()}const control=await h.until(language,20000,'language settings');h.ok(control.getAttribute('aria-labelledby')==='framework.settings.language.label','language control lacks its accessible label');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(German|Deutsch)$/.test(o.textContent.trim())),10000,'language option');option.click();return h.nm(option)})()",
+    "settleMs": 300,
+    "timeoutMs": 35000
+  },
+  {
+    "name": "L2 Process repaints its workpiece in German with the same model",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>new RegExp('4/4 '+\"Schritte\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Schritte\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));const m=document.getElementById('framework.window.processWorkpiece.measures.unfold');if(m)m.click();await h.until(()=>{const root=document.getElementById('framework.window.processWorkpiece.measures');const text=root?.innerText||'';return /Sonne/i.test(text)&&/Azimut/i.test(text)&&/Höhe/.test(text)&&/Intensität/.test(text)},20000,'German sun labels');return String(window.__localizedVolume)})()",
+    "settleMs": 300,
+    "timeoutMs": 70000,
+    "capture": true,
+    "minCanvasPixels": 200
+  },
+  {
+    "name": "L3 restore English through Settings",
+    "js": "(async()=>{const h=window.__h;const language=()=>document.querySelector('[role=combobox][id=\"framework.settings.language\"]');if(!language()){const tab=h.tabBtn(\"Einstellungen\")||h.find(\"Einstellungen\");h.ok(tab,'missing '+\"Einstellungen\");tab.click()}const control=await h.until(language,20000,'language settings');h.ok(control.getAttribute('aria-labelledby')==='framework.settings.language.label','language control lacks its accessible label');control.click();const option=await h.until(()=>[...document.querySelectorAll('[role=option]')].find(o=>/^(English|Englisch)$/.test(o.textContent.trim())),10000,'language option');option.click();return h.nm(option)})()",
+    "settleMs": 300,
+    "timeoutMs": 35000
+  },
+  {
+    "name": "L4 English Process returns with the same model and drawn workpiece",
+    "js": "(async()=>{const h=window.__h;await h.until(()=>new RegExp('4/4 '+\"Steps\"+' ·').test(document.body.innerText),45000,'translated Process timeline');const v=document.body.innerText.match(new RegExp('4/4 '+\"Steps\"+' · ([0-9.]+) m³'));h.ok(v&&Number(v[1])===window.__localizedVolume,'locale changed model: '+h.json(v&&v[1]));return String(window.__localizedVolume)})()",
+    "settleMs": 300,
+    "timeoutMs": 50000,
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

@@ -210,33 +210,54 @@ pub struct TestScope {
 pub type ScopeKindField = ScopeKind;
 
 impl TestScope {
-    /// 🕳️ The scope an empty or unrecognised selector resolves to.
+    /// 🕳️ The workspace scope selected by an empty operand list.
     pub fn all() -> Self {
         Self { kind: ScopeKind::All, ..Self::default() }
     }
 }
 
-/// 🔗️ Go `resolveTestScopes`: no selector means one `all` scope.
-pub fn resolve_test_scopes(ids: &[String], snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable) -> Vec<TestScope> {
-    if ids.is_empty() {
-        return vec![TestScope::all()];
+/// 🔎️ An explicit operand that names no supported test scope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownTestSelector(pub String);
+
+impl std::fmt::Display for UnknownTestSelector {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(out, "unknown test selector: {}", self.0)
     }
-    ids.iter().map(|raw| resolve_test_scope(raw, snapshot, identity, languages)).collect()
 }
 
-/// 🔷️ Go `resolveTestScope`: variation-selector stripping, `repo://` parsing, `p/` and `f/` routes.
-pub fn resolve_test_scope(raw: &str, snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable) -> TestScope {
-    let normalized = raw.replace(['\u{FE0E}', '\u{FE0F}'], "").trim().to_string();
-    let uri = if normalized.starts_with("repo://") { normalized } else { identity.id_to_uri(&normalized) };
+/// 🔗️ Go `resolveTestScopes`: no selector means one `all` scope.
+pub fn resolve_test_scopes(ids: &[String], snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable) -> Result<Vec<TestScope>, UnknownTestSelector> {
+    resolve_test_scopes_with(ids, snapshot, identity, languages, &|path| snapshot.selector_entry(path))
+}
+
+pub(crate) fn resolve_test_scopes_with(ids: &[String], snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable, entry: &dyn Fn(&str) -> Option<EntryKind>) -> Result<Vec<TestScope>, UnknownTestSelector> {
+    if ids.is_empty() {
+        return Ok(vec![TestScope::all()]);
+    }
+    ids.iter().map(|raw| resolve_test_scope_with(raw, snapshot, identity, languages, entry)).collect()
+}
+
+/// 🔷️ Resolves the repository test URI against an immutable filesystem snapshot.
+pub fn resolve_test_scope(raw: &str, snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable) -> Result<TestScope, UnknownTestSelector> {
+    resolve_test_scope_with(raw, snapshot, identity, languages, &|path| snapshot.selector_entry(path))
+}
+
+fn resolve_test_scope_with(raw: &str, snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable, entry: &dyn Fn(&str) -> Option<EntryKind>) -> Result<TestScope, UnknownTestSelector> {
+    let raw_uri = raw.trim();
+    let uri = if raw_uri.starts_with("repo://") { raw_uri.to_owned() } else {
+        let normalized = raw_uri.replace(['\u{FE0E}', '\u{FE0F}'], "");
+        if normalized.starts_with("repo://") { normalized } else { identity.id_to_uri(&normalized) }
+    };
     if uri.is_empty() {
-        return TestScope::all();
+        return Err(UnknownTestSelector(raw.to_owned()));
     }
     let path = uri.strip_prefix("repo://").unwrap_or(&uri).to_string();
 
     if let Some(rest) = path.strip_prefix("p/") {
         let parts = split_n(rest, '/', 3);
         if parts.len() == 2 {
-            return TestScope { kind: ScopeKind::Technology, bundle_root: identity.path_from_uri_path(&parts[1]), ..TestScope::default() };
+            return Ok(TestScope { kind: ScopeKind::Technology, bundle_root: identity.path_from_uri_path(&parts[1]), ..TestScope::default() });
         }
         if parts.len() >= 3 {
             if let Some(bundle_rest) = parts[2].strip_prefix("b/") {
@@ -248,28 +269,22 @@ pub fn resolve_test_scope(raw: &str, snapshot: &FilesystemSnapshot, identity: &d
                     let bundle_root = snapshot.bundle_by_name(&bundle_name).map_or(bundle_name, |found| found.root.clone());
                     if bundle_parts.len() == 2 {
                         let language = detect_bundle_language(snapshot, &bundle_root);
-                        return TestScope { kind: ScopeKind::Bundle, bundle_root, language, ..TestScope::default() };
+                        return Ok(TestScope { kind: ScopeKind::Bundle, bundle_root, language, ..TestScope::default() });
                     }
-                    return resolve_test_scope_from_bundle_sub_path(&bundle_root, &bundle_parts[2], snapshot, identity, languages);
+                    return Ok(resolve_bundle_selector(&bundle_root, &bundle_parts[2], snapshot, identity, languages, entry));
                 }
             }
         }
     }
 
     if let Some(rest) = path.strip_prefix("f/") {
-        let parts = split_n(rest, '/', 2);
-        let file_path = identity.path_from_uri_path(&parts[0]);
-        let language = languages.language_of(&file_path).unwrap_or_default();
-        if parts.len() == 1 {
-            return TestScope { kind: ScopeKind::File, file_path, language, ..TestScope::default() };
-        }
-        return resolve_test_scope_from_file_sub_path(&file_path, &language, &parts[1], identity);
+        return Ok(resolve_file_selector("", rest, snapshot, identity, languages, entry));
     }
 
-    TestScope::all()
+    Err(UnknownTestSelector(raw.to_owned()))
 }
 
-/// 🪓️ Go `resolveTestScopeFromBundleSubPath`: `f`/`s`/`d`/`fd` markers narrow the scope in order.
+/// 🪓️ Resolves an authored bundle subpath against the snapshot's file and directory entries.
 pub fn resolve_test_scope_from_bundle_sub_path(
     bundle_root: &str,
     sub_path: &str,
@@ -277,57 +292,89 @@ pub fn resolve_test_scope_from_bundle_sub_path(
     identity: &dyn EntityIdentity,
     languages: &dyn LanguageTable,
 ) -> TestScope {
-    let mut language = detect_bundle_language(snapshot, bundle_root);
-    let parts: Vec<&str> = sub_path.split('/').collect();
-    let mut file_path = String::new();
-    let mut section = String::new();
-    let mut test_name = String::new();
-    let mut kind = ScopeKind::Bundle;
-    let mut index = 0;
-    while index < parts.len() {
-        if parts[index] == "f" && index + 1 < parts.len() {
-            file_path = join_path(bundle_root, &identity.path_from_uri_path(parts[index + 1]));
-            kind = ScopeKind::File;
-            index += 1;
-        } else if parts[index] == "s" && index + 1 < parts.len() {
-            section = identity.path_from_uri_path(parts[index + 1]);
-            kind = ScopeKind::Section;
-            index += 1;
-        } else if parts[index] == "d" && index + 2 < parts.len() {
-            test_name = identity.path_from_uri_path(parts[index + 2]);
-            kind = ScopeKind::Definition;
-            index += 2;
-        } else if parts[index] == "fd" && index + 2 < parts.len() {
-            index += 2;
-        }
-        index += 1;
-    }
-    if let Some(found) = languages.language_of(&file_path) {
-        language = found;
-    }
-    TestScope { kind, bundle_root: bundle_root.to_string(), file_path, section, test_name, language }
+    resolve_bundle_selector(bundle_root, sub_path, snapshot, identity, languages, &|path| snapshot.selector_entry(path))
 }
 
-/// 📄️ Go `resolveTestScopeFromFileSubPath`.
+impl FilesystemSnapshot {
+    fn selector_entry(&self, path: &str) -> Option<EntryKind> {
+        let wanted = self.absolute(path);
+        self.entries.iter().find(|row| clean_path(&row.path) == wanted).map(|row| row.kind)
+    }
+}
+
+fn resolve_bundle_selector(bundle_root: &str, sub_path: &str, snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable, entry: &dyn Fn(&str) -> Option<EntryKind>) -> TestScope {
+    let mut path = sub_path;
+    while let Some(rest) = path.strip_prefix("fd/") {
+        let Some((_, name)) = rest.split_once('/') else { break };
+        let Some((_, tail)) = name.split_once('/') else { break };
+        path = tail;
+    }
+    if let Some(tail) = path.strip_prefix("f/") {
+        return resolve_file_selector(bundle_root, tail, snapshot, identity, languages, entry);
+    }
+    let mut scope = resolve_test_scope_from_file_sub_path("", &detect_bundle_language(snapshot, bundle_root), path, identity);
+    if scope.kind == ScopeKind::File { scope.kind = ScopeKind::Bundle; }
+    scope.bundle_root = bundle_root.to_owned();
+    scope
+}
+
+/// 📄️ Applies a complete terminal selector to an already resolved file.
 pub fn resolve_test_scope_from_file_sub_path(file_path: &str, language: &str, sub_path: &str, identity: &dyn EntityIdentity) -> TestScope {
     let parts: Vec<&str> = sub_path.split('/').collect();
-    let mut section = String::new();
-    let mut test_name = String::new();
-    let mut kind = ScopeKind::File;
-    let mut index = 0;
-    while index < parts.len() {
-        if parts[index] == "s" && index + 1 < parts.len() {
-            section = identity.path_from_uri_path(parts[index + 1]);
-            kind = ScopeKind::Section;
-            index += 1;
-        } else if parts[index] == "d" && index + 2 < parts.len() {
-            test_name = identity.path_from_uri_path(parts[index + 2]);
-            kind = ScopeKind::Definition;
-            index += 2;
+    let (_, section, name) = terminal_file_selectors(&parts).find(|(cut, _, _)| *cut == 0).unwrap_or((0, "", ""));
+    file_scope("", file_path.to_owned(), language.to_owned(), section, name, identity)
+}
+
+fn resolve_file_selector(bundle_root: &str, tail: &str, snapshot: &FilesystemSnapshot, identity: &dyn EntityIdentity, languages: &dyn LanguageTable, entry: &dyn Fn(&str) -> Option<EntryKind>) -> TestScope {
+    let path_of = |value: &str| {
+        let path = identity.path_from_uri_path(value);
+        if bundle_root.is_empty() { path } else { join_path(bundle_root, &path) }
+    };
+    let parts: Vec<_> = tail.split('/').collect();
+    let path = path_of(tail);
+    let language = languages.language_of(&path);
+    let mut selected = None;
+    let mut selectors = terminal_file_selectors(&parts).peekable();
+    if selectors.peek().is_some() && entry(&path).is_none() {
+        for (cut, section, name) in selectors.filter(|(cut, _, _)| *cut > 0) {
+            let candidate = path_of(&parts[..cut].join("/"));
+            let candidate_language = languages.language_of(&candidate);
+            let kind = entry(&candidate);
+            if kind == Some(EntryKind::File) {
+                selected = Some((candidate, candidate_language, section, name));
+                break;
+            }
+            if language.is_none() && candidate_language.is_some() && kind.is_none() {
+                selected = Some((candidate, candidate_language, section, name));
+            }
         }
-        index += 1;
     }
-    TestScope { kind, bundle_root: String::new(), file_path: file_path.to_string(), section, test_name, language: language.to_string() }
+    let (path, language, section, name) = selected.unwrap_or((path, language, "", ""));
+    let language = language.unwrap_or_else(|| if bundle_root.is_empty() { String::new() } else { detect_bundle_language(snapshot, bundle_root) });
+    file_scope(bundle_root, path, language, section, name, identity)
+}
+
+fn terminal_file_selectors<'a>(parts: &'a [&'a str]) -> impl Iterator<Item = (usize, &'a str, &'a str)> {
+    let mut cut = parts.len();
+    let mut section = "";
+    let mut definition = "";
+    std::iter::from_fn(move || {
+        if cut == parts.len() && cut >= 3 && parts[cut - 3] == "d" && !parts[cut - 2].is_empty() && !parts[cut - 1].is_empty() {
+            definition = parts[cut - 1];
+            cut -= 3;
+        } else if cut >= 2 && parts[cut - 2] == "s" && !parts[cut - 1].is_empty() {
+            if section.is_empty() { section = parts[cut - 1]; }
+            cut -= 2;
+        } else {
+            return None;
+        }
+        Some((cut, section, definition))
+    })
+}
+
+fn file_scope(bundle_root: &str, file_path: String, language: String, section: &str, name: &str, identity: &dyn EntityIdentity) -> TestScope {
+    let kind = if !name.is_empty() { ScopeKind::Definition } else if !section.is_empty() { ScopeKind::Section } else { ScopeKind::File };
+    TestScope { kind, bundle_root: bundle_root.to_owned(), file_path, language, section: identity.path_from_uri_path(section), test_name: identity.path_from_uri_path(name) }
 }
 
 /// ✂️ Go `strings.SplitN`: at most `n` pieces, the last one keeping every remaining separator.

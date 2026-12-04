@@ -1,24 +1,26 @@
 /** 🐙️ The in-house build engine: its schema and constants, file selection against an independent implementation, the content-addressed store with its atomic writes and single-flight locks across real processes, the cache archive and its refusals, the shared-cache client against the repository's own server, the planner and input expansion against the Bazel adapter's, and the scheduler's behaviour on failures, cancellation, bounds and early cut-off. */
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import closureCases from "./scheduler-closure.json" with {type:"json"};
 import {spawn,spawnSync} from "node:child_process";
 import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync,appendFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {rm} from "node:fs/promises";
 import {dirname,join,resolve} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
+import {createTestScratchDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {SEMIO_POLICY_V1 as policy,semioActionKeyV1,semioCanonicalV1,semioHashV1,semioLowerBoundV1,semioOutputsDigestV1,semioPatternPrefixV1,semioSelectFilesV1,type SemioEntryV1,type SemioEventV1} from "../🟦️.ts";
 import {SemioStoreV1,semioFileDigestV1,semioInsideV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,semioHttpRemoteV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
-import {semioCommandsV1,semioInterpolateV1,semioLocalExecutorV1,semioRuntimeOutputV1,type SemioExecutorV1} from "../🚀️exec/🟦️.ts";
+import {semioCommandsV1,semioInterpolateV1,semioLocalExecutorV1,semioRuntimeOutputV1,withSemioTaskStoreReceiptV1,type SemioExecutorV1} from "../🚀️exec/🟦️.ts";
 import {semioFailureDetailsV1,semioAuthorizedRequestV1,semioBudgetBytesV1,semioCargoDirectoriesV1,semioStoreDirectoryV1,semioTaskBaseEnvironmentV1} from "../🔌️backend/🟦️.ts";
 import ledger from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 import ledgerSchema from "../../../../⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json" with {type:"json"};
 import budget from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
-import {runSemioTasksV1,semioInventoryV1,semioFilesystemInventoryV1,type SemioPortsV1} from "../🏁️scheduler/🟦️.ts";
+import {runPlannedSemioTasksV1,runSemioTasksV1,semioInventoryV1,semioFilesystemInventoryV1,type SemioPortsV1} from "../🏁️scheduler/🟦️.ts";
 import {buildCacheDecisionV1,buildDryRunPlanV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
 import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
@@ -27,12 +29,12 @@ import {stubGlobV1,stubSelectV1} from "../../../📐️conformance/🎭️stub/�
 const repositoryRoot=join(import.meta.dir,"../../../../../../../../../"),oracle=join(import.meta.dir,"../../../📐️conformance/🧪️tests/🐍️oracle/🐍️.py");
 const python=(input:unknown):any=>{const run=spawnSync(testPythonV1()??"python3",["-I",oracle],{input:JSON.stringify(input),encoding:"utf8",maxBuffer:64*1024*1024});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),define=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
-const root=testScratchRootV1("semio-engine"),fresh=(name:string)=>{const directory=join(root,name+"-"+Math.random().toString(36).slice(2,8));mkdirSync(directory,{recursive:true});return directory;};
+const root=createTestScratchDirectoryV1("semio-engine"),fresh=(name:string)=>{const directory=join(root,name+"-"+Math.random().toString(36).slice(2,8));mkdirSync(directory,{recursive:true});return directory;};
 const sha=(text:string)=>semioHashV1(text);
 
 test("the schema is valid, the policy is closed, and entries and records validate the way the repository validator does",()=>{
  expect(ajv.validateSchema(schema)).toBe(true);
- expect(Object.keys(policy).sort()).toEqual(["archiveMagic","collectGraceMilliseconds","directory","killGraceMilliseconds","ledgerArea","ledgerDirectory","lockHeartbeatMilliseconds","lockPollMilliseconds","lockStaleMilliseconds","maximumEntryBytes","maximumOutputFiles","remoteKeyPrefix","remotePath","remoteTimeoutMilliseconds","touchIntervalMilliseconds","version"]);
+ expect(Object.keys(policy).sort()).toEqual(["archiveMagic","collectGraceMilliseconds","directory","killGraceMilliseconds","ledgerArea","ledgerDirectory","lockHeartbeatMilliseconds","lockPollMilliseconds","lockStaleMilliseconds","maximumEntryBytes","maximumInventoryBytes","maximumInventoryPathBytes","maximumInventoryRecords","maximumOutputFiles","minimumNativeInputDigests","remoteKeyPrefix","remotePath","remoteTimeoutMilliseconds","touchIntervalMilliseconds","version"]);
  const entry={version:1,key:"a".repeat(64),task:"a:b",files:[{path:"a/out.txt",kind:"file",mode:0o644,sha256:"b".repeat(64),size:3}],digest:"c".repeat(64)};
  const record={version:1,exitCode:0,cancelled:false,tasks:[{id:"a:b",status:"restored",source:"remote",key:"a".repeat(64),startedMs:1,endedMs:2}]};
  for(const[name,value,ok]of [["Entry",entry,true],["Entry",{...entry,key:"short"},false],["Entry",{...entry,files:[{...entry.files[0]!,mode:512}]},false],["Entry",{...entry,extra:1},false],["Record",record,true],["Record",{...record,tasks:[{id:"a:b",status:"weird",startedMs:1,endedMs:2}]},false],["Record",{...record,exitCode:"0"},false],["File",{path:"d",kind:"directory",mode:0o755},true],["File",{path:"d",kind:"socket",mode:0o755},false]] as const){
@@ -83,6 +85,8 @@ test("the store captures outputs with content, modes and links, restores them ex
  expect(await store.status()).toEqual({entries:0,bytes:0});
  expect(()=>semioInsideV1(work,"../x")).toThrow();expect(()=>semioInsideV1(work,"/etc/passwd")).toThrow();expect(semioInsideV1(work,"a/b")).toBe(join(work,"a/b"));
  expect(await semioFileDigestV1(join(work,"p/out/a.txt"))).toBe(sha("alpha\n"));
+ const stopDigest=new AbortController();stopDigest.abort();
+ await expect(semioFileDigestV1(join(work,"p/out/a.txt"),stopDigest.signal)).rejects.toThrow();
 });
 
 test("the store treats a damaged, mismatched or incomplete entry as a miss and a damaged blob as an error",async()=>{
@@ -315,7 +319,7 @@ type Behaviour=(task:BuildTaskV1,signal:AbortSignal,directory:string,write:(chun
 const harness=(directory:string,behaviour:Behaviour,extra:Partial<SemioPortsV1>={})=>{
  const executed:string[]=[],events:SemioEventV1[]=[],store=new SemioStoreV1(fresh("harness-store"));let running=0,peak=0;
  const execute:SemioExecutorV1=async(task,signal,write,started)=>{executed.push(task.id);running++;peak=Math.max(peak,running);try{return {exitCode:await behaviour(task,signal,directory,write,started)};}finally{running--;}};
- const ports:SemioPortsV1={workspace:directory,store,inventory:()=>semioInventoryV1(directory),execute,environment:{},now:Date.now,write:()=>{},...extra};
+ const ports:SemioPortsV1={workspace:directory,store,inventory:signal=>semioFilesystemInventoryV1(directory,signal),execute,environment:{},now:Date.now,write:()=>{},...extra};
  return {executed,events,store,ports,peak:()=>peak,run:(graph:BuildGraphV1,request:Parameters<typeof runSemioTasksV1>[1],signal=new AbortController().signal,onSettled?:()=>void|Promise<void>)=>runSemioTasksV1(graph,request,ports,{signal,onEvent:event=>{events.push(event);},...(onSettled?{onSettled}:{})})};
 };
 const writes=(path:string,body:string)=>(task:BuildTaskV1,_signal:AbortSignal,directory:string,..._rest:unknown[])=>{mkdirSync(dirname(join(directory,path)),{recursive:true});writeFileSync(join(directory,path),body);return 0;};
@@ -361,6 +365,41 @@ test("the key reacts to arguments, execution, environment inputs, outputs and th
  writeFileSync(join(directory,"a/src/t.txt"),"changed\n");const changed=await keysOf(graph());expect(changed).not.toBe(base);
  writeFileSync(join(directory,"a/src/t.txt"),"w\n");expect(await keysOf(graph())).toBe(base);
 });
+
+test("the issued scheduler handles deep closures and drains a wide ready queue",async()=>{
+ const oracle=new Database(":memory:"),matches=define("SchedulerCase"),validate=define("Record");
+ const query=oracle.query(`WITH RECURSIVE seq(id) AS (SELECT 0 UNION ALL SELECT id+1 FROM seq WHERE id+1 < ?1)
+ SELECT id, CASE WHEN ?2 = 'complete' THEN 'executed' WHEN ?2 = 'cancel' THEN 'cancelled'
+ WHEN id = CASE ?3 WHEN 'chain' THEN ?1-1 ELSE 0 END THEN 'failed'
+ WHEN ?2 = 'failure' THEN 'skipped' ELSE 'cancelled' END AS status FROM seq`);
+ const id=(index:number)=>`t${String(index).padStart(6,"0")}:work`,digest="a".repeat(64);
+ class Store extends SemioStoreV1{
+  override async capture(_root:string,task:string,key:string){return {entry:{version:1 as const,task,key,files:[],digest},missing:[]};}
+ }
+ try{for(const row of closureCases){
+  expect(matches(row)).toBe(true);
+  const ctl=new AbortController(),failure=row.shape==="chain"?row.tasks-1:0,started:string[]=[];
+  const definition={execution:{kind:"command" as const,command:"unused"},cache:false},tasks:Record<string,BuildTaskV1>={};
+  for(let i=0;i<row.tasks;i++)tasks[id(i)]={id:id(i),project:id(i),root:".",target:"work",label:id(i),dependencies:row.shape==="chain"&&i+1<row.tasks?[id(i+1)]:[],args:[],definition};
+  const selected=row.shape==="chain"?[id(0)]:Object.keys(tasks),workspace=root;
+  const result=await runPlannedSemioTasksV1(graphOf({}),{tasks:selected,parallel:row.parallel,bail:row.stop==="bail"},{version:1,tasks,selected},
+   {workspace,store:new Store(workspace),inventory:async()=>[],environment:{},now:Date.now,write:()=>{},execute:async(task,signal)=>{
+    started.push(task.id);
+    if(row.stop==="complete")return {exitCode:0};
+    if((row.stop==="bail"||row.stop==="failure")&&task.id===id(failure))return {exitCode:1};
+    if(row.stop==="cancel"&&started.length===(row.shape==="chain"?1:row.parallel))ctl.abort(Error("cancelled by fixture"));
+    if(signal.aborted)signal.throwIfAborted();
+    return new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));
+   }},{signal:ctl.signal});
+  const expected=query.all(row.tasks,row.stop,row.shape) as {id:number;status:string}[];
+  expect(validate(result),JSON.stringify(row)).toBe(true);
+  expect(result.exitCode,JSON.stringify(row)).toBe(row.exitCode);
+  expect(result.cancelled).toBe(row.stop==="cancel");
+  expect(result.tasks.map(task=>[task.id,task.status]).sort()).toEqual(expected.map(task=>[id(task.id),task.status]));
+  expect(started.length).toBe(row.shape==="wide"?row.parallel:row.stop==="complete"?row.tasks:1);
+  if(row.shape==="chain"&&row.stop==="complete")expect(started).toEqual(expected.map(task=>id(task.id)).reverse());
+ }}finally{oracle.close();}
+},15000);
 
 test("failures skip dependents, are never stored, and a bail stops the rest; undeclared and unsupported inputs run uncached",async()=>{
  const directory=workspace("fail",{"a/src/s.txt":"1","b/src/s.txt":"2","c/src/s.txt":"3"});
@@ -408,6 +447,23 @@ test("the parallel bound holds, cancellation stops everything and reports it, an
  const record=await c.run(wide,{tasks:["a:build","b:build","c:build","d:build"],parallel:2,skipCache:true},stopper.signal);
  expect(record).toMatchObject({exitCode:130,cancelled:true});expect(record.tasks.every(task=>task.status==="cancelled")).toBe(true);expect(record.tasks.length).toBe(4);
  expect(existsSync(join(c.store.directory,"locks"))?readdirSync(join(c.store.directory,"locks")):[]).toEqual([]);
+});
+
+test("cancelling the scheduler reaches the shared inventory before any task executes",async()=>{
+ const directory=workspace("inventory-stop",{"a/src/s.txt":"one"}),controller=new AbortController(),reason=Error("stop shared inventory");
+ let calls=0,stopped=false;
+ const run=harness(directory,()=>0,{inventory:async(signal?:AbortSignal)=>{
+  calls++;
+  queueMicrotask(()=>controller.abort(reason));
+  await Promise.resolve();
+  stopped=signal?.aborted===true&&signal.reason===reason;
+  signal?.throwIfAborted();
+  return ["a/src/s.txt"];
+ }});
+ const record=await run.run(chain(),{tasks:["a:build"]},controller.signal);
+ expect(define("Record")(record)).toBe(true);
+ using oracle=new Database(":memory:");
+ expect({calls,commands:run.executed.length,status:record.tasks[0]?.status,code:record.exitCode,stopped:Number(stopped)}).toEqual(oracle.query("SELECT 1 AS calls, 0 AS commands, 'cancelled' AS status, 130 AS code, 1 AS stopped").get());
 });
 
 test("a task and an input shared by two requests in one process execute once",async()=>{
@@ -475,7 +531,9 @@ test("the local executor runs programs and shell commands, stops a failing sibli
 
 test("the inventory lists workspace files without ignored directories, with and without Git",async()=>{
  const directory=workspace("inventory",{"a/x.ts":"1","a/node_modules/m/i.js":"2","b/y.ts":"3",".cache/c":"4","dist/o.js":"5"});
- expect(await semioInventoryV1(directory)).toEqual(["a/x.ts","b/y.ts"]);
+ expect(await semioFilesystemInventoryV1(directory)).toEqual(["a/x.ts","b/y.ts"]);
+ const cancelled=Error("cancelled inventory");
+ await expect(semioInventoryV1(directory,AbortSignal.abort(cancelled))).rejects.toBe(cancelled);
  if(spawnSync("git",["--version"]).status===0){
   spawnSync("git",["init","-q"],{cwd:directory});writeFileSync(join(directory,".gitignore"),"b/\n");appendFileSync(join(directory,"a/x.ts"),"2");
   expect(await semioInventoryV1(directory)).toEqual([".gitignore","a/x.ts"]);
@@ -638,4 +696,39 @@ test("Semio reports a child process that cannot start",async()=>{
  const task={id:"p:t",project:"p",target:"t",label:"t",dependencies:[],args:[],root:".",definition:{execution:{kind:"command",program:join(directory,"absent-executable"),args:[]}}} as BuildTaskV1;
  const result=await run(task,new AbortController().signal,chunk=>output.push(chunk));
  expect(result.exitCode).toBe(127);expect(output.join("")).toContain("ENOENT");
+});
+
+
+test("Semio settles only a successful task-owned store receipt before returning",async()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./store-receipt-cases.json",import.meta.url),"utf8"));
+ expect(new Ajv({strict:true}).validate({type:"object",required:["cases"],additionalProperties:false,properties:{cases:{type:"array",minItems:3,maxItems:3,items:{type:"object",required:["outcome","exitCode","settles"],additionalProperties:false,properties:{outcome:{enum:["success","failure","cancel"]},exitCode:{type:["integer","null"]},settles:{type:"boolean"}}}}}},fixture)).toBe(true);
+ const {recordStoreContentV1,parseStoreReceiptV1}=await import("../../../🧾️store-receipt/🟨️.mjs");
+ const work=fresh("receipt-scope"),product=join(work,"product"),receipt=join(work,"pkg/.🧾️store/build.json");
+ mkdirSync(product,{recursive:true});writeFileSync(join(product,"tool"),"first");
+ const task:BuildTaskV1={id:"p:build:prototype",project:"p",target:"build",label:"build",dependencies:[],args:[],root:"pkg",definition:{execution:{kind:"noop"},outputs:["{projectRoot}/.🧾️store/build.json"]}};
+ let initial="";
+ for(const row of fixture.cases){
+  const run=()=>withSemioTaskStoreReceiptV1(work,task,async issued=>{
+   expect(issued.SEMIO_TASK_RECEIPT).toBeDefined();
+   await recordStoreContentV1({workspaceRoot:work,environment:{...issued,SEMIO_TASK_PROJECT:"p",SEMIO_TASK_TARGET:"build"},paths:[product]});
+   if(row.outcome==="cancel")throw Error("cancelled");
+   return {exitCode:row.exitCode as number};
+  });
+  if(row.outcome==="cancel")await expect(run()).rejects.toThrow("cancelled");else expect((await run()).exitCode).toBe(row.exitCode);
+  const actual=readFileSync(receipt,"utf8");
+  if(row.settles){initial=actual;expect(parseStoreReceiptV1(actual).entries[0].path).toBe("product");writeFileSync(join(product,"tool"),"changed");}
+  else expect(actual).toBe(initial);
+  expect(readdirSync(dirname(receipt)).filter(name=>name!=="build.json")).toEqual([]);
+ }
+ const noReceipt:BuildTaskV1={...task,definition:{...task.definition,outputs:[]}};
+ await withSemioTaskStoreReceiptV1(work,noReceipt,async issued=>{expect(issued.SEMIO_TASK_RECEIPT).toBeUndefined();return {exitCode:0};});
+ const moduleUrl=new URL("../../../🧾️store-receipt/🟨️.mjs",import.meta.url).href;
+ const code=`const {recordStoreContentV1}=await import(${JSON.stringify(moduleUrl)}); await recordStoreContentV1({workspaceRoot:${JSON.stringify(work)},paths:[${JSON.stringify(product)}]});`;
+ const executable={...task,definition:{...task.definition,execution:{kind:"command",program:process.execPath,args:["-e",code]}}} as BuildTaskV1;
+ const output:string[]=[];const execute=semioLocalExecutorV1(work,()=>({...process.env,SEMIO_TASK_PROJECT:"p",SEMIO_TASK_TARGET:"build"}));
+ expect((await execute(executable,new AbortController().signal,chunk=>output.push(chunk))).exitCode,output.join("")).toBe(0);
+ expect(readFileSync(receipt,"utf8")).not.toBe(initial);
+ const capture=await new SemioStoreV1(join(work,"cache")).capture(work,task.id,sha("receipt"),["pkg/.🧾️store/build.json"],true);
+ expect(capture.missing).toEqual([]);
+ rmSync(work,{recursive:true,force:true});
 });

@@ -140,19 +140,35 @@ fn prepared_operation_wire_borrowed_json_matches_serde_without_birth_or_owner_co
         if hex { expected.extend_from_slice(b"snapshot="); for byte in raw { expected.push(b"0123456789abcdef"[usize::from(byte >> 4)]); expected.push(b"0123456789abcdef"[usize::from(byte & 15)]); } } else { expected.extend(raw); }
         let wire_source = || if hex { ArtifactPreparedOperationSource::HexJson { header, prefix: b"snapshot=", body: &source } } else { ArtifactPreparedOperationSource::CanonicalJson { header, body: &source } };
         for maximum in [1, 3, 7, 64, 256] {
-            let mut cursor=original_codec(wire_source());
+            let mut cursor=ArtifactPreparedOperationCursor::default();
+            let birth=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:cursor.codec_birth_copy_bytes(),maximum_depth:1,..Default::default()};
+            let (denied,work)=effect_fixture::with_effect(RetainedCloneGrant{maximum_copy_bytes:birth.maximum_copy_bytes-1,..birth},64,&mut None,|e|cursor.advance(wire_source(),&mut [0;64],e));
+            assert_eq!(denied.unwrap(),ArtifactPreparedOperationProgress::default());assert_eq!(work,0);
+            let (denied,work)=effect_fixture::with_effect(birth,0,&mut None,|e|cursor.advance(wire_source(),&mut [0;64],e));
+            assert_eq!(denied.unwrap(),ArtifactPreparedOperationProgress::default());assert_eq!(work,0);
+            let (born,work)=effect_fixture::with_effect(birth,64,&mut None,|e|cursor.advance(wire_source(),&mut [0;64],e));
+            assert_eq!(born.unwrap().processed_items,1);assert_eq!(work,1);
+            let (denied,work)=effect_fixture::with_effect(original_json_policy(&fixture),0,&mut None,|e|cursor.advance(wire_source(),&mut [0;64],e));
+            assert_eq!(denied.unwrap(),ArtifactPreparedOperationProgress::default());assert_eq!(work,0);
             let mut actual = Vec::with_capacity(expected.len());
+            let mut depth_refused = false;
             for _ in 0..expected.len() * 2 + 8 {
                 let mut output = [0; 256];
                 for grant in [RetainedCloneGrant::default(), RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: maximum, ..Default::default() }] {
-                    let (progress, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| effect_fixture::fx(grant,|e|cursor.advance(wire_source(),&mut output,e)).unwrap());
+                    let ((progress,work), heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| effect_fixture::with_effect(grant,64,&mut None,|e|cursor.advance(wire_source(),&mut output,e)));
+                    let progress=progress.unwrap();assert_eq!(work,0);
                     assert_eq!(progress, ArtifactPreparedOperationProgress::default());
                     assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
                 }
                 let depth = cursor.next_depth_demand(wire_source()).unwrap();
                 assert!((1..=64).contains(&depth));
                 let grant = RetainedCloneGrant { maximum_depth: depth, ..original_json_policy(&fixture) };
-                let (progress, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| effect_fixture::fx(grant,|e|cursor.advance(wire_source(),&mut output[..maximum.min(64)],e)).unwrap());
+                if depth>1 && !depth_refused {
+                    let (refused,work)=effect_fixture::with_effect(RetainedCloneGrant{maximum_depth:depth-1,..grant},64,&mut None,|e|cursor.advance(wire_source(),&mut output,e));
+                    assert_eq!(refused.unwrap_err().reason.kind,ValueRefusalKind::DepthLimit);assert_eq!(work,0);depth_refused=true;
+                }
+                let ((progress,work), heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| effect_fixture::with_effect(grant,64,&mut None,|e|cursor.advance(wire_source(),&mut output[..maximum.min(64)],e)));
+                let progress=progress.unwrap();assert_eq!(work,1,"row={row_index} hex={hex} maximum={maximum} progress={progress:?}");
                 assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0), "row={row_index} hex={hex} maximum={maximum} progress={progress:?}");
                 assert!(progress.processed_items <= 1);
                 assert!(progress.written_bytes <= maximum.min(64));
@@ -161,6 +177,8 @@ fn prepared_operation_wire_borrowed_json_matches_serde_without_birth_or_owner_co
             }
             assert_eq!(actual, expected);
             if !hex { assert_eq!(serde_json::from_slice::<serde_json::Value>(&actual[header.len()..]).unwrap(), source.0); }
+            let (terminal,work)=effect_fixture::with_effect(original_json_policy(&fixture),64,&mut None,|e|cursor.advance(wire_source(),&mut [0;64],e));
+            assert!(terminal.unwrap().complete);assert_eq!(work,0);
             assert_eq!(cursor.next_minimum_copy_bytes(), 0);
             assert_eq!((cursor.next_capacity_byte_demand().unwrap(), cursor.next_close_byte_demand().unwrap()), (0, 0));
             let (_, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| effect_fixture::fx(RetainedCloneGrant { maximum_items: 1, maximum_depth: 8, ..Default::default() },|e|cursor.close(e)).unwrap());

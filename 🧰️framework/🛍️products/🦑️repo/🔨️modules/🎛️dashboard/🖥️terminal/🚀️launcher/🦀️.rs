@@ -9,12 +9,12 @@
 use dashboard_labels::{labels, verb_text, DashboardLabels};
 use dashboard_launch::Launch;
 use dashboard_preferences::Preferences;
-use dashboard_registry::{split_arguments, Entry, Parameter, ParameterKind, Registry, Request, Suggestions, Suggestion};
+use dashboard_registry::{split_arguments, Entry, Parameter, ParameterKind, Registry, Request, RunPolicy, Suggestions, Suggestion};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 use ui_locale::Locale;
 use semio_ui_tui_core::event::{mods, Key, KeyEvent};
-use semio_ui_tui_widgets::widget::{TreeItem, TreeState, WidgetState};
+use semio_ui_tui_widgets::widget::{TreeItem, TreeModel, TreeState, WidgetState};
 use semio_ui_tui_core::signal::WidgetSignal;
 
 static NEXT_SOURCE_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -45,8 +45,10 @@ pub enum Outcome { Idle, Leave, Start(Start) }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Screen { pub input: String, pub placeholder: String, pub caption: String, pub items: Vec<String>, pub selected: usize }
 
-#[derive(Clone, Debug)]
-struct Node { key: String, label: String, depth: u16, entry: Option<usize>, children: usize }
+#[derive(Clone, Copy)]
+enum NodeKind<'a> { Verb(&'a str), Group(&'a str), Command(usize) }
+
+struct Node<'a> { key: String, depth: u16, kind: NodeKind<'a> }
 
 #[derive(Clone, Debug)]
 struct Field { parameter: Parameter, value: Option<String>, suggested: bool }
@@ -91,7 +93,7 @@ pub struct LauncherState {
     registry: Option<Arc<Registry>>,
     preferences: Preferences,
     locale: Locale,
-    nodes: Vec<Node>,
+    catalogue: Option<Arc<LauncherCatalogue>>,
     offset: usize,
     page: usize,
     discovery_revision: u64,
@@ -102,50 +104,104 @@ pub struct LauncherState {
 // #endregion 🔖️Model
 
 // #region 🔖️Tree
-fn build_nodes(registry: &Registry, locale: Locale) -> Vec<Node> {
-    let mut nodes: Vec<Node> = Vec::new();
+fn build_nodes<'a>(registry: &'a Registry, cancelled: &AtomicBool) -> Option<Vec<Node<'a>>> {
+    let mut nodes: Vec<Node<'a>> = Vec::new();
     let mut open: Vec<usize> = Vec::new();
-    for (position, entry) in registry.entries().iter().enumerate().filter(|(_, entry)| entry.listed) {
-        let mut groups: Vec<(String, String)> = vec![(format!("verb:{}", entry.verb), verb_text(&entry.verb, locale).to_string())];
-        let (leaf, parents) = entry.path.split_last().map_or((entry.verb.clone(), &[][..]), |(last, rest)| (last.label.clone(), rest));
-        let leaf = entry.title.as_ref().map_or(leaf, |title| title.get(locale).to_string());
-        groups.extend(parents.iter().map(|segment| (segment.key.clone(), segment.label.clone())));
-        let key_of = |depth: usize| groups[..=depth].iter().map(|(key, _)| key.as_str()).collect::<Vec<_>>().join("/");
-        let mut keep = 0;
-        while keep < open.len() && keep < groups.len() && nodes[open[keep]].key == key_of(keep) { keep += 1; }
-        open.truncate(keep);
-        for (depth, (_, label)) in groups.iter().enumerate().skip(keep) {
-            let parent = open.last().copied();
-            nodes.push(Node { key: key_of(depth), label: label.clone(), depth: depth as u16, entry: None, children: 0 });
-            if let Some(parent) = parent { nodes[parent].children += 1; }
-            open.push(nodes.len() - 1);
+    for (position, entry) in registry.entries().iter().enumerate() {
+        if position % 256 == 0 && cancelled.load(Ordering::Relaxed) { return None; }
+        if !entry.listed { continue; }
+        let parents = entry.path.split_last().map_or(&[][..], |(_, parents)| parents);
+        let verb_key = format!("verb:{}", entry.verb);
+        let groups = std::iter::once((verb_key.as_str(), NodeKind::Verb(entry.verb.as_str())))
+            .chain(parents.iter().map(|segment| (segment.key.as_str(), NodeKind::Group(segment.label.as_str()))));
+        let mut path = String::new();
+        for (depth, (key, kind)) in groups.enumerate() {
+            if depth > 0 { path.push('/'); }
+            path.push_str(key);
+            if open.get(depth).is_some_and(|&index| nodes[index].key == path) { continue; }
+            open.truncate(depth);
+            open.push(nodes.len());
+            nodes.push(Node { key: path.clone(), depth: depth as u16, kind });
         }
-        let parent = open.last().copied();
-        nodes.push(Node { key: format!("entry:{}", entry.id), label: leaf, depth: groups.len() as u16, entry: Some(position), children: 0 });
-        if let Some(parent) = parent { nodes[parent].children += 1; }
+        let depth = parents.len() + 1;
+        open.truncate(depth);
+        nodes.push(Node { key: format!("entry:{}", entry.id), depth: depth as u16, kind: NodeKind::Command(position) });
     }
-    nodes
+    Some(nodes)
+}
+
+/// 📚️ Immutable launcher rows and filter keys prepared for the declared languages.
+pub struct LauncherCatalogue {
+    pub registry: Arc<Registry>,
+    trees: Vec<(Locale, TreeModel)>,
+    entries: Vec<Option<usize>>,
+    positions: HashMap<String, usize>,
+    count: usize,
+}
+
+impl LauncherCatalogue {
+    pub fn prepare(registry: Arc<Registry>, cancelled: &AtomicBool) -> Option<Arc<Self>> {
+        let nodes = build_nodes(&registry, cancelled)?;
+        let entries: Vec<_> = nodes.iter().map(|node| match node.kind {
+            NodeKind::Command(index) => Some(index),
+            _ => None,
+        }).collect();
+        let positions = nodes.iter().enumerate().map(|(index, node)| (node.key.clone(), index)).collect();
+        let count = entries.iter().filter(|entry| entry.is_some()).count();
+        let mut trees = Vec::new();
+        for choice in dashboard_preferences::language::declared().choices() {
+            if cancelled.load(Ordering::Relaxed) { return None; }
+            let locale = Locale::parse(&choice.language).expect("validated language choice");
+            let items = nodes.iter().map(|node| {
+                let label = match node.kind {
+                    NodeKind::Verb(verb) => verb_text(verb, locale).to_string(),
+                    NodeKind::Group(group) => group.to_string(),
+                    NodeKind::Command(index) => {
+                        let entry = &registry.entries()[index];
+                        let leaf = entry.title.as_ref().map_or_else(
+                            || entry.path.last().map_or(entry.verb.as_str(), |last| last.label.as_str()),
+                            |title| title.get(locale),
+                        );
+                        format!("{leaf}{}   {}", if entry.mutating { " ⚠" } else { "" }, entry.id)
+                    }
+                };
+                TreeItem::new(node.key.clone(), label, node.depth)
+            }).collect();
+            trees.push((locale, TreeModel::new(items)));
+        }
+        Some(Arc::new(Self { registry, trees, entries, positions, count }))
+    }
+
+    fn tree(&self, locale: Locale) -> &TreeModel {
+        &self.trees.iter().find(|(language, _)| *language == locale).expect("declared launcher language").1
+    }
 }
 // #endregion 🔖️Tree
 
 impl LauncherState {
     /// 🌱️ A launcher without commands; they arrive with [`LauncherState::set_registry`].
     pub fn new(preferences: Preferences, locale: Locale) -> Self {
-        Self { registry: None, preferences, locale, nodes: Vec::new(), offset: 0, page: 10, discovery_revision: 0, source_session: NEXT_SOURCE_SESSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed), stage: Stage::Browse, form: None }
+        Self { registry: None, preferences, locale, catalogue: None, offset: 0, page: 10, discovery_revision: 0, source_session: NEXT_SOURCE_SESSION.fetch_add(1, Ordering::Relaxed), stage: Stage::Browse, form: None }
     }
 
     pub fn stage(&self) -> Stage { self.stage }
 
     /// 📚️ Adopts a newer registry; the view rebuilds its tree with [`LauncherState::rebuild_tree`].
     pub fn set_registry(&mut self, registry: Arc<Registry>) {
-        if let Some(previous) = self.registry.as_ref().filter(|previous| !Arc::ptr_eq(previous, &registry)) {
+        self.set_catalogue(LauncherCatalogue::prepare(registry, &AtomicBool::new(false)).expect("uncancelled launcher projection"));
+    }
+
+    /// 📥️ Shares prepared rows while reconciling a partially configured command.
+    pub fn set_catalogue(&mut self, catalogue: Arc<LauncherCatalogue>) {
+        let registry = &catalogue.registry;
+        if let Some(previous) = self.registry.as_ref().filter(|previous| !Arc::ptr_eq(previous, registry)) {
             previous.release_suggestions(self.source_session);
-            self.form = self.form.take().and_then(|form| Self::refreshed_form(form, &registry, &self.preferences));
+            self.form = self.form.take().and_then(|form| Self::refreshed_form(form, registry, &self.preferences));
             self.stage = if self.form.is_some() { Stage::Configure } else { Stage::Browse };
             self.offset = 0; self.discovery_revision = 0;
         }
-        self.nodes = build_nodes(&registry, self.locale);
-        self.registry = Some(registry);
+        self.registry = Some(registry.clone());
+        self.catalogue = Some(catalogue);
     }
 
     fn refreshed_form(form: Form, registry: &Registry, preferences: &Preferences) -> Option<Form> {
@@ -167,9 +223,7 @@ impl LauncherState {
 
     /// 🌐️ Re-files the tree under the verbs of another language.
     pub fn set_locale(&mut self, locale: Locale) {
-        if self.locale == locale { return; }
         self.locale = locale;
-        if let Some(registry) = self.registry.clone() { self.set_registry(registry); }
     }
 
     /// ⚙️ Adopts changed preferences, which pre-select the parameters of forms opened afterwards.
@@ -184,27 +238,26 @@ impl LauncherState {
     /// 🌳️ Every node of the registry's tree as a flat pre-order forest; a command's label carries its id so the
     /// tree's own filter finds it by id as well.
     pub fn tree_items(&self) -> Vec<TreeItem> {
-        let entries = self.registry.as_ref().map(|registry| registry.entries()).unwrap_or_default();
-        self.nodes.iter().map(|node| match node.entry.and_then(|entry| entries.get(entry)) {
-            Some(entry) => TreeItem::new(node.key.clone(), format!("{}{}   {}", node.label, if entry.mutating { " ⚠" } else { "" }, entry.id), node.depth),
-            None => TreeItem::new(node.key.clone(), node.label.clone(), node.depth),
-        }).collect()
+        self.catalogue.as_ref().map_or_else(Vec::new, |catalogue| catalogue.tree(self.locale).items().to_vec())
     }
 
     /// 🍃️ A tree of the current commands that keeps the open folders, the filter and the selection of `old`.
     pub fn rebuild_tree(&self, old: Option<&TreeState>) -> TreeState {
-        let mut tree = TreeState::new(self.tree_items());
+        let mut tree = self.catalogue.as_ref().map_or_else(
+            || TreeState::new(Vec::new()),
+            |catalogue| TreeState::from_model(catalogue.tree(self.locale).clone()),
+        );
         tree.empty = labels(self.locale).launcher_empty.as_str().to_string();
+        let Some(catalogue) = &self.catalogue else { return tree };
         let Some(old) = old else { return tree };
-        let at: HashMap<String, usize> = (0..tree.len()).filter_map(|item| tree.item(item).map(|found| (found.id.clone(), item))).collect();
-        let named = |item: usize| old.item(item).and_then(|found| at.get(&found.id)).copied();
-        for item in (0..old.len()).filter(|item| old.is_folder(*item) && old.is_expanded(*item)) { if let Some(found) = named(item) { tree.set_expanded(found, true); } }
+        let named = |item: usize| old.item(item).and_then(|found| catalogue.positions.get(&found.id)).copied();
+        tree.open_folders(old.expanded_items().filter_map(named));
         if !old.query().is_empty() { tree.set_query(old.query()); }
         if let Some(found) = old.selected_item().and_then(named) { tree.select_item(found); }
         tree
     }
 
-    fn entry_of(&self, item: usize) -> Option<usize> { self.nodes.get(item).and_then(|node| node.entry) }
+    fn entry_of(&self, item: usize) -> Option<usize> { self.catalogue.as_ref()?.entries.get(item).copied().flatten() }
 
     /// 🔎️ The ids of the commands the tree shows now, in tree order.
     pub fn visible_ids(&self, tree: &TreeState) -> Vec<String> {
@@ -227,7 +280,7 @@ impl LauncherState {
             None => text.launcher_loading.as_str().to_string(),
             Some(_) if tree.count() == 0 => text.launcher_empty.as_str().to_string(),
             Some(registry) => {
-                let total = registry.entries().iter().filter(|entry| entry.listed).count().to_string();
+                let total = self.catalogue.as_ref().map_or(0, |catalogue| catalogue.count).to_string();
                 let counts = if tree.query().is_empty() { text.state_commands.fill(&[("count", &total)]).into_string() } else { text.launcher_counts.fill(&[("shown", &self.leaf_count(tree).to_string()), ("total", &total)]).into_string() };
                 match self.preview_of(registry, tree) { Some(preview) => format!("{counts} · {preview}"), None => counts }
             }
@@ -238,7 +291,7 @@ impl LauncherState {
     fn preview_of(&self, registry: &Registry, tree: &TreeState) -> Option<String> {
         let entry = registry.entries().get(self.entry_of(tree.selected_item()?)?)?;
         if entry.repo_action().is_some() { return Some(entry.id.clone()); }
-        let command = match registry.resolve(&entry.id, &Request::default()) {
+        let command = match registry.resolve_with(&entry.id, &Request::default(), RunPolicy::default()) {
             Ok(launch) => launch.processes.first().map_or_else(|| entry.id.clone(), |process| format!("{} {}", process.cmd, process.args.join(" "))),
             Err(_) => entry.id.clone(),
         };
@@ -413,7 +466,7 @@ impl LauncherState {
             Input::Activate => {
                 let Some(registry) = self.registry.clone() else { return Outcome::Idle };
                 let start = match form.start() { Ok(start) => start, Err(_) => return Outcome::Idle };
-                if registry.resolve(&start.id, &start.request()).is_err() { return Outcome::Idle; }
+                if registry.resolve_with(&start.id, &start.request(), RunPolicy::default()).is_err() { return Outcome::Idle; }
                 if form.mutating { self.stage = Stage::Confirm; return Outcome::Idle; }
                 return Outcome::Start(start);
             }
@@ -460,7 +513,7 @@ impl LauncherState {
     fn preview(&self, form: &Form) -> Result<Launch, String> {
         let registry = self.registry.as_ref().ok_or("no registry")?;
         let start = form.start()?;
-        registry.resolve(&start.id, &start.request())
+        registry.resolve_with(&start.id, &start.request(), RunPolicy::default())
     }
 }
 

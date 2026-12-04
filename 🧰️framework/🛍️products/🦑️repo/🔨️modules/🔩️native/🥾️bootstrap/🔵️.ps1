@@ -15,8 +15,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("setup", "rust", "node", "rust-toolchain")]
+    [ValidateSet("setup", "rust", "node", "rust-toolchain", "launcher")]
     [string]$Command = "setup",
+    [ValidateNotNullOrEmpty()]
+    [string]$Destination,
     [switch]$SkipMachineInstall,
     [switch]$SkipGlobalCliInstall,
     [switch]$SkipPlaywrightInstall,
@@ -32,6 +34,7 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 #region 🎯️Targets
 $script:PythonKind = "3.14"
 $script:VerifiedNodeDirectory = $null
+$script:VerifiedRepoDirectory = $null
 #endregion 🎯️Targets
 
 #region 🔧️Helpers
@@ -92,7 +95,7 @@ function Refresh-CurrentProcessPath {
         (Join-HomePath @(".local", "bin")),
         (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links")
     ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
-    $segments = @($script:VerifiedNodeDirectory, $machinePath, $userPath) + $extraPaths + @($env:Path)
+    $segments = @($script:VerifiedRepoDirectory, $script:VerifiedNodeDirectory, $machinePath, $userPath) + $extraPaths + @($env:Path)
     $env:Path = (($segments -join ";") -split ";" | Where-Object { $_ } | Select-Object -Unique) -join ";"
 }
 
@@ -105,8 +108,8 @@ function Set-UserPathPriority {
         $segments = ($userPath -split ";") | Where-Object { $_ }
     }
 
-    $normalizedPreferred = $PreferredEntries | Where-Object { $_ } | Select-Object -Unique
-    $remaining = $segments | Where-Object { $normalizedPreferred -notcontains $_ }
+    $normalizedPreferred = @($PreferredEntries | Where-Object { $_ } | Select-Object -Unique)
+    $remaining = @($segments | Where-Object { $normalizedPreferred -notcontains $_ })
     $ordered = @($normalizedPreferred + $remaining | Select-Object -Unique)
     $updated = $ordered -join ";"
     [Environment]::SetEnvironmentVariable("Path", $updated, "User")
@@ -230,20 +233,6 @@ function Get-PinnedAsset {
         throw "No pinned $Tool for win32/$architecture in $script:PinsFile."
     }
     return $asset
-}
-
-function Get-PinnedGoDirectory {
-    param([string]$RepoRoot)
-
-    $asset = Get-PinnedAsset -Tool "go"
-    $share = Join-Path $env:LOCALAPPDATA "semio\go\v$($asset.version)\bin\go.exe"
-    if (Test-Path -LiteralPath $share -PathType Leaf) { return (Split-Path -Parent $share) }
-    $prefix = $asset.sha256.Substring(0, 16)
-    $partition = Join-Path $RepoRoot ".cache\b\t\m\native\go\$($asset.version)\win32-$($asset.arch)-$prefix\bin\go.exe"
-    if (Test-Path -LiteralPath $partition -PathType Leaf) { return (Split-Path -Parent $partition) }
-    $found = Get-FirstCommandPath @("go.exe")
-    if ($found) { return (Split-Path -Parent $found) }
-    return $null
 }
 
 function Get-InstalledVersion {
@@ -402,12 +391,12 @@ function Invoke-WithRustupInstallLock {
 }
 
 function Invoke-RustupCommandUnderLock {
-    param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot, [switch]$Bootstrap)
+    param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot, [switch]$Bootstrap, [string]$Retire)
     if (-not ("Semio.Bootstrap.RustupProcess" -as [type])) {
         $policy = (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.RustupInstallation.const
         Add-Type -Path (Join-Path $repoRoot $policy.windowsProcess)
     }
-    $exit = [Semio.Bootstrap.RustupProcess]::Run($Lock.SafeFileHandle, $FilePath, $repoRoot, [bool]$Bootstrap)
+    $exit = [Semio.Bootstrap.RustupProcess]::Run($Lock.SafeFileHandle, $FilePath, $repoRoot, [bool]$Bootstrap, $Retire)
     if ($exit -ne 0) { throw "$FilePath failed with exit code $exit" }
 }
 
@@ -438,6 +427,86 @@ function Ensure-RustupUnderLock {
     }
 }
 
+function Get-RustupAttemptToolchain {
+    param([string]$repoRoot, [string]$FilePath, [string]$Pattern)
+    $config = Join-Path $repoRoot "rust-toolchain.toml"
+    $entry = Get-Item -LiteralPath $config -Force -ErrorAction SilentlyContinue
+    if (-not $entry -or ($entry.Attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint))) { return }
+    $oldAutoInstall = $env:RUSTUP_AUTO_INSTALL
+    $oldUpdateCheck = $env:RUSTUP_NO_UPDATE_CHECK
+    $ErrorActionPreference = "Continue"
+    $PSNativeCommandUseErrorActionPreference = $false
+    Push-Location -LiteralPath $repoRoot
+    try {
+        $env:RUSTUP_AUTO_INSTALL = "0"
+        $env:RUSTUP_NO_UPDATE_CHECK = "1"
+        $selection = ((& $FilePath show active-toolchain 2>&1 | ForEach-Object { $_.ToString() }) -join "`n").TrimEnd()
+    } finally {
+        $env:RUSTUP_AUTO_INSTALL = $oldAutoInstall
+        $env:RUSTUP_NO_UPDATE_CHECK = $oldUpdateCheck
+        Pop-Location
+    }
+    $missingPrefix = "error: override toolchain '"
+    $missingSuffix = "' is not installed: the toolchain file at '$config' specifies an uninstalled toolchain"
+    $activeSuffix = " (overridden by '$config')"
+    $toolchain = if ($selection.StartsWith($missingPrefix, [StringComparison]::Ordinal) -and $selection.EndsWith($missingSuffix, [StringComparison]::Ordinal)) {
+        $selection.Substring($missingPrefix.Length, $selection.Length - $missingPrefix.Length - $missingSuffix.Length)
+    } elseif ($selection.EndsWith($activeSuffix, [StringComparison]::Ordinal)) {
+        $selection.Substring(0, $selection.Length - $activeSuffix.Length)
+    }
+    if ($toolchain -and [Regex]::IsMatch($toolchain, "\A(?:$Pattern)\z")) { return $toolchain }
+}
+
+function Test-RustupAttemptReceipt {
+    param([string]$Receipt, [string]$Toolchain)
+    $entry = Get-Item -LiteralPath $Receipt -Force -ErrorAction SilentlyContinue
+    $kind = [IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint
+    return ($entry -and -not ($entry.Attributes -band $kind) -and $entry.Length -eq ($Toolchain.Length + 1) -and [IO.File]::ReadAllText($Receipt) -ceq "$Toolchain`n")
+}
+
+function Invoke-PinnedRustupToolchain {
+    param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot)
+    $policy = (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.RustupInstallation.const
+    $owned = $false
+    $toolchain = if ($policy.attemptPrefix -and $policy.attemptToolchain) {
+        Get-RustupAttemptToolchain -repoRoot $repoRoot -FilePath $FilePath -Pattern $policy.attemptToolchain
+    }
+    if ($toolchain) {
+        $tools = Join-Path $env:RUSTUP_HOME "toolchains"
+        $target = Join-Path $tools $toolchain
+        $receipt = Join-Path $env:RUSTUP_HOME ($policy.attemptPrefix + $toolchain)
+        $toolDirectory = Get-Item -LiteralPath $tools -Force -ErrorAction SilentlyContinue
+        $targetEntry = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        $reparse = [IO.FileAttributes]::ReparsePoint
+        $physicalTools = -not $toolDirectory -or ($toolDirectory.PSIsContainer -and -not ($toolDirectory.Attributes -band $reparse))
+        if ($physicalTools -and -not ($targetEntry -and ($targetEntry.Attributes -band $reparse))) {
+            if (Test-RustupAttemptReceipt -Receipt $receipt -Toolchain $toolchain) {
+                $owned = $true
+                $bin = Join-Path $target "bin"
+                $binEntry = Get-Item -LiteralPath $bin -Force -ErrorAction SilentlyContinue
+                $compiler = Get-Item -LiteralPath (Join-Path $bin "rustc.exe") -Force -ErrorAction SilentlyContinue
+                if ($targetEntry -and $targetEntry.PSIsContainer -and -not ($binEntry -and ($binEntry.Attributes -band $reparse)) -and -not $compiler) {
+                    Write-Step "Repairing the interrupted installation of $toolchain... / Unterbrochene Installation von $toolchain wird repariert..."
+                    Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot -Retire $toolchain
+                    if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) { throw "Interrupted Rustup toolchain still exists: $target" }
+                }
+            } elseif (-not $targetEntry -and -not (Get-Item -LiteralPath $receipt -Force -ErrorAction SilentlyContinue)) {
+                $stream = [IO.FileStream]::new($receipt, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None, 4096, [IO.FileOptions]::WriteThrough)
+                try {
+                    $bytes = [Text.Encoding]::ASCII.GetBytes("$toolchain`n")
+                    $stream.Write($bytes, 0, $bytes.Length)
+                    $stream.Flush($true)
+                    $owned = $true
+                } finally { $stream.Dispose() }
+            }
+        }
+    }
+    Invoke-RustupCommandUnderLock -Lock $Lock -FilePath $FilePath -repoRoot $repoRoot
+    if ($owned -and (Test-RustupAttemptReceipt -Receipt $receipt -Toolchain $toolchain)) {
+        [IO.File]::Delete($receipt)
+    }
+}
+
 function Ensure-RustToolchain {
     param([string]$repoRoot)
     Invoke-WithRustupInstallLock -repoRoot $repoRoot -Action {
@@ -447,7 +516,7 @@ function Ensure-RustToolchain {
         $previousRustupToolchain = $env:RUSTUP_TOOLCHAIN
         Remove-Item Env:RUSTUP_TOOLCHAIN -ErrorAction SilentlyContinue
         try {
-            Invoke-RustupCommandUnderLock -Lock $held -FilePath $rustupPath -repoRoot $repoRoot
+            Invoke-PinnedRustupToolchain -Lock $held -FilePath $rustupPath -repoRoot $repoRoot
         } finally {
             $env:RUSTUP_TOOLCHAIN = $previousRustupToolchain
         }
@@ -457,7 +526,9 @@ function Ensure-RustToolchain {
 function Get-MsvcInstallation {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) { return $null }
-    return (& $vswhere -latest -products '*' -property installationPath | Select-Object -First 1)
+    $paths = & $vswhere -sort -products '*' -property installationPath
+    if ($LASTEXITCODE -ne 0) { throw "Visual Studio instance discovery failed / Visual-Studio-Instanzsuche fehlgeschlagen" }
+    return $paths | Where-Object { $_ }
 }
 
 function Test-MsvcLinker {
@@ -475,6 +546,14 @@ function Get-CppBootstrap {
     return (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.MsvcBootstrap.const
 }
 
+function Get-CppComponentArguments {
+    param($Plan)
+    $architecture = Get-HostArchitecture
+    $component = $Plan.compilerComponents.$architecture
+    if (-not $component) { throw "Native C++ component required for $architecture / Native C++-Komponente für $architecture erforderlich" }
+    return @("--add", $Plan.workload, "--add", $component, "--includeRecommended")
+}
+
 function Install-CppBuildTools {
     $plan = Get-CppBootstrap
     $scratch = New-ScratchDirectory
@@ -482,7 +561,8 @@ function Install-CppBuildTools {
         $installer = Join-Path $scratch $plan.file
         Save-VerifiedDownload -Url $plan.url -Sha256 $plan.sha256 -Destination $installer
         Write-Step "Installing C++ Build Tools bootstrapper release $($plan.release)..."
-        $result = Start-BoundedProcess -FilePath $installer -ArgumentList @("--wait", "--quiet", "--norestart", "--add", $plan.workload, "--includeRecommended") -WorkingDirectory $repoRoot
+        $arguments = @("--wait", "--quiet", "--norestart") + @(Get-CppComponentArguments -Plan $plan)
+        $result = Start-BoundedProcess -FilePath $installer -ArgumentList $arguments -WorkingDirectory $repoRoot
         if ($result.ExitCode -ne 0 -and $result.ExitCode -ne 3010) { throw "C++ Build Tools bootstrapper failed with exit code $($result.ExitCode)" }
     } finally {
         Remove-ScratchDirectory -Path $scratch
@@ -490,24 +570,37 @@ function Install-CppBuildTools {
 }
 
 function Ensure-CppBuildTools {
-    $installation = Get-MsvcInstallation
-    if ($installation -and (Test-MsvcLinker -Path $installation)) { return }
-    $plan = Get-CppBootstrap
+    $installations = @(Get-MsvcInstallation)
+    foreach ($candidate in $installations) {
+        if (Test-MsvcLinker -Path $candidate) { return }
+    }
+    $installation = $installations | Select-Object -First 1
     if ($installation) {
+        $plan = Get-CppBootstrap
         $installer = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\setup.exe"
         if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Visual Studio Installer is missing for $installation" }
-        $result = Start-BoundedProcess -FilePath $installer -ArgumentList @("modify", "--installPath", ('"' + $installation + '"'), "--add", $plan.workload, "--includeRecommended", "--quiet", "--norestart") -WorkingDirectory $repoRoot
+        $arguments = @("modify", "--installPath", ('"' + $installation + '"')) + @(Get-CppComponentArguments -Plan $plan) + @("--quiet", "--norestart")
+        $result = Start-BoundedProcess -FilePath $installer -ArgumentList $arguments -WorkingDirectory $repoRoot
         if ($result.ExitCode -ne 0 -and $result.ExitCode -ne 3010) { throw "C++ Build Tools workload installation failed with exit code $($result.ExitCode)" }
     } else {
         Install-CppBuildTools
     }
-    if (-not (Test-MsvcLinker -Path (Get-MsvcInstallation))) { throw "The required native MSVC linker is missing after C++ Build Tools setup" }
+    foreach ($candidate in (Get-MsvcInstallation)) {
+        if (Test-MsvcLinker -Path $candidate) { return }
+    }
+    throw "The required native MSVC linker is missing after C++ Build Tools setup / Der native MSVC-Linker fehlt nach der Installation der C++-Buildtools"
 }
 
 function Install-RustProfile {
     param([string]$repoRoot)
     Ensure-CppBuildTools
     Ensure-RustToolchain -repoRoot $repoRoot
+}
+
+function Install-LauncherSeed {
+    param([string]$RepoRoot, [string]$Target)
+    $node = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
+    Invoke-RepoCommand -FilePath $node -ArgumentList @($script:LauncherInstall, $Target) -WorkingDirectory $RepoRoot
 }
 
 function Test-PinnedNodeDirectory {
@@ -671,10 +764,14 @@ function Stop-RepoPythonProcesses {
 
 #endregion 🔧️Helpers
 
+if ($PSBoundParameters.ContainsKey("Destination")) {
+    if ($Command -ne "launcher") { throw "Destination requires launcher / Destination erfordert launcher" }
+    $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+}
 $repoRoot = Get-RepoRoot
 Set-Location $repoRoot
 $script:PinsFile = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\🔩️native\🥾️bootstrap\🧬️schema\🔣️.json"
-$script:LauncherInstall = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\🚀️launcher\📥️install\🔵️.ps1"
+$script:LauncherInstall = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\🚀️launcher\📥️install\🟨️.mjs"
 $script:LauncherBin = Join-Path $env:LOCALAPPDATA "semio\launcher\bin"
 if ($Command -eq "node") {
     $env:SEMIO_WORKSPACE_ROOT = $repoRoot
@@ -694,6 +791,16 @@ if ($Command -eq "rust") {
     Install-RustProfile -repoRoot $repoRoot
     Set-UserPathPriority -PreferredEntries @((Join-HomePath @(".cargo", "bin")))
     Write-Step "Pinned Rust and the native C++ toolchain are ready."
+    exit 0
+}
+if ($Command -eq "launcher") {
+    $env:SEMIO_WORKSPACE_ROOT = $repoRoot
+    Refresh-CurrentProcessPath
+    $null = Install-PinnedNode -RepoRoot $repoRoot
+    Refresh-CurrentProcessPath
+    Install-RustProfile -repoRoot $repoRoot
+    if (-not $Destination) { $Destination = $script:LauncherBin }
+    Install-LauncherSeed -RepoRoot $repoRoot -Target $Destination
     exit 0
 }
 Set-RepoLocalGitConfig -RepoRoot $repoRoot
@@ -763,19 +870,42 @@ if (-not $SkipGlobalCliInstall) {
 #endregion 🌐️GlobalCliInstall
 
 #region 🧱️RepoBootstrap
-if (-not $SkipRepoBootstrap) {
+if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     Refresh-CurrentProcessPath
-
+    $nodePath = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
+    $verifier = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\💻️client\🔌️mcp\📥️installation\✅️verification\🟨️.mjs"
+    $bootstrapRepo = & $nodePath $verifier
+    if ($LASTEXITCODE -ne 0) { throw "Verified native repo installation generation required." }
     Stop-RepoPythonProcesses -RepoRoot $repoRoot -Consent:$StopRepoPython
-    Invoke-RepoCommand -FilePath (Get-Command "powershell.exe").Source -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $script:LauncherInstall, "-Destination", $script:LauncherBin) -WorkingDirectory $repoRoot
-    Invoke-RepoCommand -FilePath (Join-Path $script:LauncherBin "repo.exe") -ArgumentList @("run", "repo-mcp:install") -WorkingDirectory $repoRoot
-    $repoReceipt = Get-Content -Raw -LiteralPath (Join-Path $env:LOCALAPPDATA "Semio\repo\installed.json") | ConvertFrom-Json
-    if ($repoReceipt.version -ne 1 -or $repoReceipt.platform -ne "win32" -or -not (Test-Path -LiteralPath $repoReceipt.executable -PathType Leaf)) { throw "Verified native repo installation receipt required." }
-    $goDirectory = Get-PinnedGoDirectory -RepoRoot $repoRoot
-    Set-UserPathPriority -PreferredEntries @($repoReceipt.directory, $goDirectory)
+    $cold = [string]::IsNullOrEmpty($bootstrapRepo)
+    $seedDirectory = $null
+    $previousPath = $env:Path
+    try {
+        if ($cold) {
+            if ($SkipGlobalCliInstall) { Ensure-RustToolchain -repoRoot $repoRoot }
+            $seedDirectory = New-ScratchDirectory
+            Install-LauncherSeed -RepoRoot $repoRoot -Target $seedDirectory
+            $bootstrapRepo = Join-Path $seedDirectory "repo.exe"
+            $env:Path = $seedDirectory + ";" + $env:Path
+        } else {
+            Write-Step "Reusing the verified native repository command."
+            $script:VerifiedRepoDirectory = Split-Path -Parent $bootstrapRepo
+            Refresh-CurrentProcessPath
+        }
+        Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("run", "repo-mcp:install") -WorkingDirectory $repoRoot
+    } finally {
+        if ($seedDirectory) {
+            $env:Path = $previousPath
+            Remove-ScratchDirectory -Path $seedDirectory
+        }
+    }
+    $publicExecutable = & $nodePath $verifier
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrEmpty($publicExecutable)) { throw "Verified native repo installation generation required." }
+    $publicDirectory = Split-Path -Parent $publicExecutable
+    $script:VerifiedRepoDirectory = $publicDirectory
     Refresh-CurrentProcessPath
     $repoPath = Get-CommandPathOrThrow -Label "repo" -Candidates @("repo.exe")
-    if ([IO.Path]::GetFullPath($repoPath) -ine [IO.Path]::GetFullPath($repoReceipt.executable)) { throw "Current process PATH must select the installed native repository command." }
+    if ([IO.Path]::GetFullPath($repoPath) -ine [IO.Path]::GetFullPath($publicExecutable)) { throw "Current process PATH must select the installed native repository command." }
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("--help") -WorkingDirectory $repoRoot
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("dependencies", "sync", "--all") -WorkingDirectory $repoRoot
     Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "workspace:setup") -WorkingDirectory $repoRoot

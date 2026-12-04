@@ -1,0 +1,9 @@
+# Process Editor Source Closure Audit
+
+The logged snapshot `9ca64ad37747` failed source admission at 262,980/262,144 bytes after 20 reads. The count was stopped on first excess, not the complete closure. That snapshot has rotated out of the reusable forest.
+
+The production `readRustSourceClosureV1` walker on live macOS aarch64 source measured editor library normal cfg at 142,075 bytes / 8 reads and cfg(test) at 274,839 / 22 reads, 12,695 bytes over. The standalone existing `🧪️tests/🔬️unit/🦀️.rs` root measures 132,404 bytes / 13 reads under cfg(test). Its largest files are command-surface 40,505, test harness 28,912, production-envelope 17,316, contributions/examples 11,711, and clipboard 11,360 bytes. Point-in-time read; source can change concurrently.
+
+The editor lib has `#[cfg(test)]` on its unit root. The root already imports `semio_s_artifact_process_process3d_editor::*` externally, and no files in its unit subtree use `crate::` or `super::super`; nested modules use the root via `super::*`. Moving the existing test root to a registered `[[test]]` target, with no law or fixture deletion, would bound production-lib and test-target closures independently. Verify actual compilation, macro expansion, test listing and full target execution. In particular, `--lib` alone no longer selects those laws, so callers and CI need the named target or normal all-target selection.
+
+Adjacent live cfg(test) measurements (bytes/reads): commands 86,033/15; modes 26,083/6; kit 28,767/3; panels 38,272/5; config 65,300/12; inferences 48,489/13; mutations 158,607/20; IO 34,425/7. None are near the 262,144-byte or 32-file cap. Parent separately measured model 249,786 bytes under test cfg and retained 253,884 bytes normal; those have tighter headroom. No product files were edited and no compilation was performed.

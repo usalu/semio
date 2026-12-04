@@ -86,10 +86,11 @@ export async function pollFolderOnce(state: ArtifactState, binding: Extract<Pers
       if (state.folderArchive !== held) return;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
       state.folderBootstrapped = true;
-      if (held !== null) {
-        state.folderArchive = null;
-        setStatus(state, {});
-      }
+      if (held !== null) state.folderArchive = null;
+      if (state.status.writeFailure?.code === "folder-unreadable") {
+        resumeBlockedFolderArchive(state, binding);
+        setStatus(state, { writeFailure: undefined });
+      } else if (held !== null) setStatus(state, {});
             seedConfigFacet(state, null);
 return;
     }
@@ -118,7 +119,7 @@ return;
 
 /** 🛟️ Slow, jittered sanity fallback (finding 1): reschedules itself with fresh jitter every tick
  * (a recursive `setTimeout`, not `setInterval`, since the delay must vary tick to tick) and only
- * actually revalidates when {@link ArtifactState.watchHealthy} is `false` — the change stream is the primary wake,
+ * actually revalidates when {@link ArtifactState.watchHealthy} is `false` or the last folder read failed — the change stream is the primary wake,
  * this is the self-heal for "SSE looks fine but nothing has arrived in a while" or "SSE never
  * managed to open at all". Every revalidation goes through the same `latestWins`-wrapped
  * {@link ArtifactState.revalidateFolder} the SSE wake uses, so a tick can never overlap a
@@ -131,7 +132,7 @@ function startSanityPolling(state: ArtifactState): void {
   };
   const tick = (): void => {
     if (state.closed) return;
-    if (!state.watchHealthy) void state.revalidateFolder();
+    if (!state.watchHealthy || state.status.writeFailure?.code === "folder-unreadable") void state.revalidateFolder();
     scheduleNext();
   };
   scheduleNext();

@@ -1,6 +1,6 @@
 //! 🧬️ Genuine retained decision, central preflight, inverse and capability commit share one original issuer.
 use super::{PagedOneItemEdit,PagedOneItemEditStep,PagedOneItemPreparationFactory};
-use semio_framework_value_snapshot_projection::snapshot_projection::post::{PagedOneItemPostMode,PagedOneItemPostRead,PagedOneItemPost};
+use semio_framework_value_snapshot_projection::snapshot_projection::post::{PagedOneItemPostMode,PagedOneItemPostRead,PagedOneItemPost,OriginalPostHandback};
 use semio_framework_value_snapshot_projection::snapshot_projection::SnapshotProjection;
 use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 use semio_os_store_one_item_publication::{ArtifactStoreOneItemPreparationFactory,native_source::pay};
@@ -10,13 +10,16 @@ use semio_framework_value::{retirement::{RetireOwned,controlled::ControlledRetir
 use semio_framework_value_factory::{ArtifactOwnedValueRetirementFactory,vector::FactoryVectorRetirement};
 use std::{mem::{size_of,ManuallyDrop},sync::Arc};
 use protocol::MutationMessageConcat;
+#[path="commit-post.rs"]
+mod commit_post;
+use commit_post::{CommitPost,CommitPostControl};
 /// ⛽️ The work ceiling one retained edit turn quotes; a quote beyond the Job's fuel is refused and the turn makes no progress.
 const EDIT_TURN_WORK:u64=1<<12;
 fn fault(reason:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,reason)}
 fn scalar(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
 fn perform(effect:&mut RetainedAllocationEffect<'_>,units:u64)->Result<(),ValueError>{if effect.performed(units)?{Ok(())}else{Err(ValueError::literal(ValueRefusalKind::WorkLimit,"retained mutation action exceeds its work ceiling"))}}
 fn once<R>(last_work:&mut u64,receiving:&mut NativeDecodeControl<'_>,grant:RetainedCloneGrant,quote:u64,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>)->R)->Result<Option<R>,ValueError>{
- Ok(receiving.with_effect(grant,quote,|control,effect|{let result=run(control,effect);(result,effect.performed_work())})?.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
+ Ok(receiving.with_effect_reported(grant,quote,run)?.map(|(result,work)|{*last_work=last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));result}))
 }
 fn framed<E:NativeReceivingEffectError>(last_work:&mut u64,poll:NativeReceivingEffectPoll<E>,primary:impl FnOnce(semio_framework_value::native_decoding::NativeReceivingEffectFailure<E>)->semio_framework_value::OriginalReceivingPrimary)->Result<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
  match poll{
@@ -29,11 +32,16 @@ enum Action<'t,S:SnapshotProjection,M:RetainedMutation<S>>{
  Decide{owner:&'t mut RetainedMutationOwner<S,M>,mutation:RetainedCloneRef<'t,M>,before:RetainedCloneRef<'t,S>,slot:&'t mut Option<RetainedMutationDecisionStep<M::Diff>>},
  Inverse{owner:&'t mut RetainedMutationOwner<S,M>,mutation:RetainedCloneRef<'t,M>,admission:RetainedDiffAdmission<'t,S,M::Diff>,slot:&'t mut Option<RetainedMutationInverseStep<M>>},
  Preflight{plan:&'t mut RetainedDiffOwner<S,M::Diff>,diff:RetainedCloneRef<'t,M::Diff>,before:RetainedCloneRef<'t,S>,post:RetainedCloneRef<'t,S>,slot:&'t mut Option<RetainedDiffPreflightStep>},
+ Commit{plan:&'t mut RetainedDiffOwner<S,M::Diff>,diff:RetainedCloneRef<'t,M::Diff>,before:RetainedCloneRef<'t,S>,post:&'t mut S,handback:Option<OriginalPostHandback<'t>>,ready:&'t mut bool},
+ CancelUnstartedCommit,
+ AcknowledgePost{plan:&'t mut RetainedDiffOwner<S,M::Diff>,diff:RetainedCloneRef<'t,M::Diff>,before:RetainedCloneRef<'t,S>,post:&'t mut S,proof:&'t semio_framework_value::native_decoding::OriginalConstructionPostProof<'t>,recorded:&'t mut Option<RetainedCloneProgress>},
  CloseSemantics{owner:&'t mut RetainedMutationOwner<S,M>,context:RetainedMutationCloseContext<'t,M>},
  ClosePlan{plan:&'t mut RetainedDiffOwner<S,M::Diff>},
+ ClosePlanOriginal{plan:&'t mut RetainedDiffOwner<S,M::Diff>},
+ CommitOriginalClose{plan:&'t mut RetainedDiffOwner<S,M::Diff>,diff:RetainedCloneRef<'t,M::Diff>,before:RetainedCloneRef<'t,S>,post:&'t mut S,handback:Option<OriginalPostHandback<'t>>},
 }
 /// 🛰️ Lends one turn's request to the resident producer; its results stay in the edit's own slots.
-pub struct Call<'t,'s,S:SnapshotProjection,M:RetainedMutation<S>>{body:usize,maximum:u64,turn:Option<OriginalSourceTurnIdentity>,control:Option<&'t mut NativeDecodeControl<'s>>,action:Action<'t,S,M>}
+pub struct Call<'t,'s,S:SnapshotProjection,M:RetainedMutation<S>>{body:usize,maximum:u64,turn:Option<OriginalSourceTurnIdentity>,control:Option<&'t mut NativeDecodeControl<'s>>,original:Option<&'t mut semio_framework_value::OriginalRetirementCloseLoan<'s>>,action:Action<'t,S,M>}
 /// 🏭️ Runs each pending-capable semantic child as an original action whose reply is recovered on later turns.
 pub struct ApplyProducer<S,M>(std::marker::PhantomData<fn()->(S,M)>);
 impl<S,M> Default for ApplyProducer<S,M>{fn default()->Self{Self(std::marker::PhantomData)}}
@@ -42,7 +50,7 @@ fn recorded<'r,T>(result:Option<Result<T,OriginalRetirementFailure>>,reply:Origi
 }
 impl<S:SnapshotProjection,M:RetainedMutation<S>> ApplyProducer<S,M>{
  fn run<'r>(call:&mut Call<'_,'_,S,M>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'r,RetainedCloneStep,OriginalRetirementFailure>,recover:bool)->Result<OriginalEffectReplyComplete<'r,RetainedCloneStep,OriginalRetirementFailure>,ValueError>{
-  let(body,maximum)=(call.body,call.maximum);let control=call.control.as_deref_mut();
+  let(body,maximum)=(call.body,call.maximum);let control=call.control.as_deref_mut();let original=call.original.as_deref_mut();
   match &mut call.action{
    Action::Decide{owner,mutation,before,slot}=>{
     let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
@@ -54,10 +62,53 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> ApplyProducer<S,M>{
     drop(if recover{recover_inverse_retained_mutation_into(owner,*mutation,admission,body,maximum,effect,inner)}else{inverse_retained_mutation_into(owner,*mutation,admission,body,maximum,effect,inner)}?);
     Ok(recorded(stash.take(),reply,|step|{let progress=step.progress();if !matches!(&step,RetainedMutationInverseStep::Progress(_)){**slot=Some(step);}progress}))
    }
+   Action::Commit{plan,diff,before,post,handback,ready}=>{
+    let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
+    if plan.commit_requires_original_control(){
+     let control=control.ok_or_else(||fault("retained commit requires its receiving control"))?;
+     control.with_retirement::<_,ValueError>(effect.grant(),|retirement|retirement.with_original_close(|loan|{
+      drop(plan.commit_handback_into(*diff,*before,post,*handback,Some(loan),body,maximum,effect,inner,recover)?);Ok(())
+     }))?;
+    }else{
+     drop(plan.commit_handback_into(*diff,*before,post,*handback,None,body,maximum,effect,inner,recover)?);
+    }
+    Ok(recorded(stash.take(),reply,|step|{let progress=step.progress();if matches!(step,RetainedCloneStep::Complete(_)){**ready=true;}progress}))
+   }
    Action::CloseSemantics{owner,context}=>{
     let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
     drop(if recover{owner.recover_close_into(*context,body,effect,inner)}else{owner.close_into(*context,body,effect,inner)}?);
     Ok(recorded(stash.take(),reply,|step|step.progress()))
+   }
+   Action::CommitOriginalClose{plan,diff,before,post,handback}=>{
+    let original=original.ok_or_else(||fault("closing commit requires its original loan"))?;
+    let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
+    if !recover{return Err(fault("closing commit cannot start a new action"))}
+    drop(plan.commit_handback_into(*diff,*before,post,*handback,Some(original),body,maximum,effect,inner,true)?);
+    Ok(recorded(stash.take(),reply,|step|step.progress()))
+   }
+   Action::ClosePlanOriginal{plan}=>{
+    let original=original.ok_or_else(||fault("closing plan requires its original loan"))?;
+    let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
+    drop(if recover{plan.recover_close_original_into(original,body,effect,inner)}else{plan.close_original_into(original,body,effect,inner)}?);
+    Ok(recorded(stash.take(),reply,|step|step.progress()))
+   }
+   Action::CancelUnstartedCommit=>Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default())))),
+   Action::AcknowledgePost{plan,diff,before,post,proof,recorded}=>{
+    if let Some(recorded)=**recorded{
+     if !recover{return Err(fault("typed Post acknowledgement was already invoked"))}
+     return Ok(reply.complete(Ok(RetainedCloneStep::Complete(recorded))))
+    }
+    if !recover{perform(effect,1)?;}
+    let result=plan.acknowledge_commit_post(*diff,*before,post,proof,effect,recover).and_then(|mut p|{
+     let waiting=p==RetainedCloneProgress::default();
+     if waiting!=plan.commit_post_pending(){return Err(fault("typed Post acknowledgement did not match its retained progress"))}
+     if !waiting{
+      p.copied_bytes=p.copied_bytes.checked_add(size_of::<Option<RetainedCloneProgress>>()).ok_or_else(||fault("typed Post receipt overflow"))?;
+      **recorded=Some(p);
+     }
+     Ok(RetainedCloneStep::Complete(p))
+    });
+    Ok(reply.complete(result.map_err(Into::into)))
    }
    Action::ClosePlan{plan}=>{
     let mut stash=None;let inner=OriginalEffectReply::borrow(&mut stash)?;
@@ -91,11 +142,15 @@ pub struct MutationApplyEdit<S:SnapshotProjection,M:RetainedMutation<S>>{
  semantics:ManuallyDrop<Option<RetainedMutationOwner<S,M>>>,
  birth_effect:semio_framework_value::native_decoding::NativeReceivingEffect,
  semantic_effect:semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::OriginalRetirementFailure>,
+ original_close_effect:semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::OriginalRetirementFailure>,
+ original_close_body:Option<usize>,
  decision_result:ManuallyDrop<Option<RetainedMutationDecisionStep<M::Diff>>>,
  inverse_result:ManuallyDrop<Option<RetainedMutationInverseStep<M>>>,
  preflight_result:ManuallyDrop<Option<RetainedDiffPreflightStep>>,
  authority:Option<OriginalEffectAuthority<ApplyProducer<S,M>>>,
  pending_work:u64,
+ commit_ready:bool,
+ commit_post:Option<CommitPost>,
  close_action:Option<OriginalEffectAction<RetainedCloneStep,OriginalRetirementFailure>>,
  diff:ManuallyDrop<Option<M::Diff>>,
  source:ManuallyDrop<Option<RetainedCloneSource<M::Diff>>>,
@@ -112,19 +167,32 @@ pub struct MutationApplyEdit<S:SnapshotProjection,M:RetainedMutation<S>>{
  closing:bool,
  last_work:u64,
 }
-impl<S:SnapshotProjection,M:RetainedMutation<S>> Default for MutationApplyEdit<S,M>{fn default()->Self{Self{stage:Stage::Birth,semantics:ManuallyDrop::new(None),birth_effect:Default::default(),semantic_effect:Default::default(),decision_result:ManuallyDrop::new(None),inverse_result:ManuallyDrop::new(None),preflight_result:ManuallyDrop::new(None),authority:Some(OriginalEffectAuthority::new(Default::default())),pending_work:0,close_action:None,diff:ManuallyDrop::new(None),source:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),projection:None,projection_action:None,plan:ManuallyDrop::new(None),inverse:ManuallyDrop::new(None),inverse_close:None,messages:ManuallyDrop::new([None,None]),join:ManuallyDrop::new(None),retirement:Default::default(),refused:false,closing:false,last_work:0}}}
+impl<S:SnapshotProjection,M:RetainedMutation<S>> Default for MutationApplyEdit<S,M>{fn default()->Self{Self{stage:Stage::Birth,semantics:ManuallyDrop::new(None),birth_effect:Default::default(),semantic_effect:Default::default(),original_close_effect:Default::default(),original_close_body:None,decision_result:ManuallyDrop::new(None),inverse_result:ManuallyDrop::new(None),preflight_result:ManuallyDrop::new(None),authority:Some(OriginalEffectAuthority::new(Default::default())),pending_work:0,commit_ready:false,commit_post:None,close_action:None,diff:ManuallyDrop::new(None),source:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),projection:None,projection_action:None,plan:ManuallyDrop::new(None),inverse:ManuallyDrop::new(None),inverse_close:None,messages:ManuallyDrop::new([None,None]),join:ManuallyDrop::new(None),retirement:Default::default(),refused:false,closing:false,last_work:0}}}
 impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
  fn context(mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>)->RetainedMutationCloseContext<'_,M>{RetainedMutationCloseContext{mutations}}
  fn parent_copy()->usize{size_of::<Stage>()}
- fn handoff(&self)->bool{self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&(self.stage==Stage::Decide&&self.decision_result.is_some()||self.stage==Stage::Inverse&&self.inverse_result.is_some()||self.stage==Stage::Preflight&&self.preflight_result.is_some()||self.stage==Stage::Plan&&self.plan.is_some()&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty)}
+ fn handoff(&self)->bool{self.commit_post.is_none()&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&(self.stage==Stage::Decide&&self.decision_result.is_some()||self.stage==Stage::Inverse&&self.inverse_result.is_some()||self.stage==Stage::Preflight&&self.preflight_result.is_some()||self.stage==Stage::Plan&&self.plan.is_some()&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.stage==Stage::Commit&&self.commit_ready)}
  fn close_child(authority:&mut Option<OriginalEffectAuthority<ApplyProducer<S,M>>>,slot:&mut Option<OriginalEffectAction<RetainedCloneStep,OriginalRetirementFailure>>,effect:&mut RetainedAllocationEffect<'_>,body:usize,action:Action<'_,S,M>)->Result<RetainedCloneProgress,RetirementPollExit>{
   let authority=authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?;
-  if !authority.drive(&mut Call{body,maximum:0,turn:effect.work_source_turn(),control:None,action},effect,slot)?{return Err(fault("retained child close left its reply pending").into())}
+  if !authority.drive(&mut Call{body,maximum:0,turn:effect.work_source_turn(),control:None,original:None,action},effect,slot)?{return Err(fault("retained child close left its reply pending").into())}
   let mut output=None;slot.as_mut().ok_or_else(||fault("retained child close action is absent"))?.transfer_reply(&mut output)?;authority.finish(slot)?;
   match output{Some(Ok(step))=>Ok(step.progress()),Some(Err(failure))=>Err(RetirementPollExit::Failed(failure)),None=>Err(fault("retained child close recorded no reply").into())}
  }
  fn drive(last_work:&mut u64,receiving:&mut NativeDecodeControl<'_>,frame:&mut NativeReceivingEffect<OriginalRetirementFailure>,authority:&mut OriginalEffectAuthority<ApplyProducer<S,M>>,demand:RetirementDemand,work:u64,body:usize,action:Action<'_,S,M>)->Result<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
-  let poll=receiving.receive_original_effect(demand,work,frame,authority,|control,effect,authority,slot|authority.drive(&mut Call{body,maximum:work,turn:effect.work_source_turn(),control:Some(control),action},effect,slot))?;
+  let poll=receiving.receive_original_effect(demand,work,frame,authority,|control,effect,authority,slot|{
+   let action=match action{
+    Action::Decide{owner,mutation,before,slot}=>Action::Decide{owner,mutation,before,slot},
+    Action::Inverse{owner,mutation,admission,slot}=>Action::Inverse{owner,mutation,admission,slot},
+    Action::Preflight{plan,diff,before,post,slot}=>Action::Preflight{plan,diff,before,post,slot},
+    Action::Commit{plan,diff,before,post,handback,ready}=>Action::Commit{plan,diff,before,post,handback,ready},
+    Action::CloseSemantics{owner,context}=>Action::CloseSemantics{owner,context},
+    Action::ClosePlan{plan}=>Action::ClosePlan{plan},
+    Action::ClosePlanOriginal{..}|Action::CommitOriginalClose{..}=>return Err(fault("original close action requires its own retirement loan")),
+    Action::AcknowledgePost{..}|Action::CancelUnstartedCommit=>return Err(fault("tracked Post action requires its resident receiving frame")),
+   };
+   let maximum=if matches!(&action,Action::Preflight{..}){EDIT_TURN_WORK}else{work};
+   authority.drive(&mut Call{body,maximum,turn:effect.work_source_turn(),control:Some(control),original:None,action},effect,slot)
+  })?;
   framed(last_work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
  }
  fn progress(grant:RetainedCloneGrant,mut progress:RetainedCloneProgress)->Result<RetainedCloneProgress,ValueError>{if progress!=Default::default(){progress.copied_bytes=progress.copied_bytes.checked_add(Self::parent_copy()).ok_or_else(||fault("retained semantic receipt overflow"))?;}admit_retained_clone_progress(grant,progress,"original structural semantic parent")}
@@ -137,14 +205,17 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  fn advance_demands(&self,before:RetainedCloneRef<'_,S>,mutation:RetainedCloneRef<'_,M>,post:PagedOneItemPostRead<'_,S>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{
   if self.closing||self.stage==Stage::Done{return Err(fault("retained mutation edit is closed"));}
   let parent=Self::parent_copy();
-  let mut demand=if self.handoff(){Default::default()}else if let Some(pending)=self.semantic_effect.pending_demand(){pending}else{match self.stage{
+  let mut demand=if let Some(post)=self.commit_post{self.commit_post_demand(post)?}else if self.handoff(){Default::default()}else if let Some(pending)=self.semantic_effect.pending_demand(){pending}else{match self.stage{
    Stage::Birth=>retained_mutation_birth_demand::<S,M>(),
    Stage::Decide=>self.semantics.as_ref().unwrap().decision_demand(mutation,before,body,maximum_work_units)?,
    Stage::Source=>{let admission=self.admission.as_ref().ok_or_else(||fault("retained mutation diff admission is absent"))?;if let Some(stage)=admission.projection_stage(&self.projection)?{admission.projection_stage_quote(&self.projection,stage)?.0}else if admission.projection_result()==Some(false){admission.take_projection_failure_demand()}else{admission.next_demand()?}},
    Stage::Plan=>semio_os_spr::retained_diff_birth_demand::<S,M::Diff>(),
    Stage::Preflight=>self.plan.as_ref().unwrap().preflight_demand(self.source.as_ref().unwrap().try_borrow()?,before,post.original()?,body,maximum_work_units)?,
    Stage::Inverse=>{let a=self.plan.as_ref().unwrap().inverse_admission(self.source.as_ref().unwrap().try_borrow()?,before)?;self.semantics.as_ref().unwrap().inverse_demand(mutation,&a,body,maximum_work_units)?},
-   Stage::Commit=>self.plan.as_ref().unwrap().commit_demand(self.source.as_ref().unwrap().try_borrow()?,before,post.get(),body)?,
+   Stage::Commit=>{
+    let plan=self.plan.as_ref().unwrap();
+    if plan.commit_post_demand().is_some()&&!plan.commit_requires_original_birth(){CommitPost::birth_demand()}else{plan.commit_demand(self.source.as_ref().unwrap().try_borrow()?,before,post.get(),body)?}
+   },
    Stage::Join=>if let Some(join)=self.join.as_ref(){join.demand()?}else{MutationMessageConcat::<2>::constructor_demand()},
    Stage::Publish=>self.join.as_ref().unwrap().demand()?,Stage::Done=>unreachable!()
   }};demand.copy_bytes=demand.copy_bytes.checked_add(parent).ok_or_else(||fault("retained semantic header quote overflow"))?;demand.depth=demand.depth.checked_add(1).ok_or_else(||fault("retained semantic depth quote overflow"))?.max(2);Ok(demand)
@@ -155,19 +226,83 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  }
  fn last_turn_work(&self)->u64{self.last_work}
 
- fn has_pending_receiving_recovery(&self)->bool{self.birth_effect.has_pending_recovery()||self.semantic_effect.has_pending_recovery()}
- fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.birth_effect.pending_demand().or_else(||self.semantic_effect.pending_demand())}
+ fn has_pending_receiving_recovery(&self)->bool{self.birth_effect.has_pending_recovery()||self.semantic_effect.has_pending_recovery()||self.commit_post.is_some()&&self.original_close_effect.has_pending_recovery()||self.preflight_close_demand().is_some()}
+ fn pending_receiving_demand(&self)->Option<RetirementDemand>{self.commit_post.and_then(|post|self.commit_post_demand(post).ok()).or_else(||self.birth_effect.pending_demand()).or_else(||self.semantic_effect.pending_demand()).or_else(||self.preflight_close_demand())}
  fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{
   use semio_framework_value::native_decoding::construction::NativeRecoveryLoan;
   if self.birth_effect.has_pending_recovery(){return self.birth_effect.pending_recovery().map(NativeRecoveryLoan::Value)}
+  if self.commit_post.is_some()&&self.original_close_effect.has_pending_recovery(){return self.original_close_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)}
   self.semantic_effect.pending_recovery().map(NativeRecoveryLoan::Retirement)
  }
  fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
-  let turn=if self.birth_effect.has_pending_recovery(){control.finish_receiving(&mut self.birth_effect)}else if self.semantic_effect.has_pending_recovery(){control.finish_retirement_receiving(&mut self.semantic_effect)}else{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}};
-  if self.closing&&!self.birth_effect.has_pending_recovery()&&!self.semantic_effect.has_pending_recovery(){if let Some(o)=self.semantics.as_mut(){o.begin_close();}if let Some(o)=self.plan.as_mut(){o.begin_close();}if let Some(o)=self.join.as_mut(){o.begin_close();}}
+  let turn=if self.birth_effect.has_pending_recovery(){control.finish_receiving(&mut self.birth_effect)}else if self.semantic_effect.has_pending_recovery(){control.finish_retirement_receiving(&mut self.semantic_effect)}else if self.preflight_close_demand().is_some(){self.plan.as_mut().expect("checked native preflight owner").recover_preflight_close(control)}else{semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}};
+  if self.closing&&!self.has_pending_receiving_recovery(){if let Some(o)=self.semantics.as_mut(){o.begin_close();}if let Some(o)=self.plan.as_mut(){o.begin_close();}if let Some(o)=self.join.as_mut(){o.begin_close();}}
   turn
  }
- fn begin_close(&mut self){self.closing=true;if !self.birth_effect.has_pending_recovery()&&!self.semantic_effect.has_pending_recovery(){if let Some(o)=self.semantics.as_mut(){o.begin_close();}if let Some(o)=self.plan.as_mut(){o.begin_close();}if let Some(o)=self.join.as_mut(){o.begin_close();}}}
+ fn closing_recovery_post_mode(&self)->Option<PagedOneItemPostMode>{
+  if !self.closing||!self.has_pending_receiving_recovery(){return None}
+  match self.stage{
+   Stage::Preflight if self.semantic_effect.child_work().is_none()&&self.plan.as_ref().and_then(RetainedDiffOwner::pending_original_preflight_body).is_some()=>Some(PagedOneItemPostMode::Original),
+   Stage::Commit if self.commit_post.is_some()||self.plan.as_ref().and_then(RetainedDiffOwner::pending_original_commit_body).is_some()=>Some(PagedOneItemPostMode::Mutable),
+   _=>None,
+  }
+ }
+ fn recover_closing_edit(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
+  if self.closing_recovery_post_mode()?==PagedOneItemPostMode::Original{
+   return self.recover_closing_preflight(before,post,control)
+  }
+  if self.commit_post.is_some(){
+   self.last_work=0;
+   let result=self.advance_commit_post(before,post,CommitPostControl::Closing(control));
+   if self.commit_post.is_none(){self.begin_close()}
+   return Some(RetainedWorkOutcome{result,work:u128::from(self.last_work)})
+  }
+  if !self.semantic_effect.has_pending_recovery(){return None}
+  let body=self.plan.as_ref()?.pending_original_commit_body()?;
+  let mut work=0u64;let result=(||{
+   let(demand,quote)=self.semantic_effect.pending_request().ok_or_else(||fault("pending commit lost its receiving request"))?;
+   let diff=self.source.as_ref().ok_or_else(||fault("pending commit lost its diff source"))?.try_borrow()?;
+   let (target,handback)=post.mutable_with_handback()?;let plan=self.plan.as_mut().ok_or_else(||fault("pending commit lost its plan"))?;let authority=self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?;
+   let poll=control.receive_original_effect(demand,quote,&mut self.semantic_effect,authority,|control,effect,authority,slot|{
+    if plan.commit_requires_original_control(){control.with_original_close(|loan|authority.drive(&mut Call{body,maximum:quote,turn:effect.work_source_turn(),control:None,original:Some(loan),action:Action::CommitOriginalClose{plan,diff,before,post:target,handback}},effect,slot))}
+    else{authority.drive(&mut Call{body,maximum:quote,turn:effect.work_source_turn(),control:None,original:None,action:Action::Commit{plan,diff,before,post:target,handback,ready:&mut self.commit_ready}},effect,slot)}
+   })?;
+   framed(&mut work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
+  })();
+  if self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{if let Some(owner)=self.semantics.as_mut(){owner.begin_close()}if let Some(plan)=self.plan.as_mut(){plan.begin_close()}if let Some(join)=self.join.as_mut(){join.begin_close()}}
+  Some(RetainedWorkOutcome{result,work:u128::from(work)})
+ }
+ fn original_close_receiving_demand(&self,_:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<Option<RetirementDemand>,ValueError>{
+  if !self.closing||self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.decision_result.is_some()||self.preflight_result.is_some()||self.inverse_result.is_some()||self.semantics.is_some(){return Ok(None)}
+  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return self.original_close_effect.pending_demand().map(Some).ok_or_else(||fault("original plan close lost its receiving demand"))}
+  let Some(plan)=self.plan.as_ref()else{return Ok(None)};
+  if plan.terminal_is_empty()||!(plan.requires_original_birth()||plan.requires_original_control()){return Ok(None)}
+  if self.original_close_body.is_none(){return Ok(Some(scalar(size_of::<Option<usize>>())))}
+  let selected_body=self.original_close_body.unwrap_or(body);
+  Ok(Some(if plan.requires_original_birth(){plan.close_original_birth_demand(selected_body)?}else{plan.close_demand(selected_body)?}))
+ }
+ fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{self.original_close_effect.pending_recovery().map(semio_framework_value::native_decoding::construction::NativeRecoveryLoan::Retirement)}
+ fn original_close_receiving_step(&mut self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{
+  let mut work=0u64;let result=(||{
+   let demand=self.original_close_receiving_demand(mutations,body)?.ok_or_else(||fault("original plan close is not selected"))?;
+   if self.original_close_body.is_none(){
+    let body_slot=&mut self.original_close_body;
+    let turn=control.with_original_effect(demand,1,|effect|{let result=(||{if !effect.performed(1)?{return Ok::<_,ValueError>(RetainedCloneProgress::default())}*body_slot=Some(body);Ok(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Option<usize>>(),..Default::default()})})();(result,effect.performed_work())})?;
+    return match turn{Some((result,used))=>{work=u64::try_from(used).unwrap_or(u64::MAX);result.map_err(Into::into)},None=>Ok(Default::default())};
+   }
+   let body=self.original_close_body.ok_or_else(||fault("original plan close body is absent"))?;
+   let plan=self.plan.as_mut().ok_or_else(||fault("original plan close is absent"))?;
+   if self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&plan.requires_original_birth(){
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
+    return match control.with_original_close(|loan|Ok::<_,ValueError>(plan.close_original_birth_step(loan,grant)))?{RetainedWorkPoll::Pending{work:used}=>{work=u64::try_from(used).unwrap_or(u64::MAX);Ok(Default::default())},RetainedWorkPoll::Complete(turn)=>{work=u64::try_from(turn.work).unwrap_or(u64::MAX);turn.result.map(|step|step.progress()).map_err(Into::into)}};
+   }
+   let quote=if self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{plan.close_work_demand(body)?}else{self.original_close_effect.pending_request().ok_or_else(||fault("original plan close lost its receiving work"))?.1};
+   let authority=self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?;
+   let poll=control.receive_original_effect(demand,quote,&mut self.original_close_effect,authority,|control,effect,authority,slot|control.with_original_close(|loan|authority.drive(&mut Call{body,maximum:quote,turn:effect.work_source_turn(),control:None,original:Some(loan),action:Action::ClosePlanOriginal{plan}},effect,slot)))?;
+   framed(&mut work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
+  })();RetainedWorkOutcome{result,work:u128::from(work)}
+ }
+ fn begin_close(&mut self){self.closing=true;if !self.has_pending_receiving_recovery(){self.commit_post=None;if let Some(o)=self.semantics.as_mut(){o.begin_close();}if let Some(o)=self.plan.as_mut(){o.begin_close();}if let Some(o)=self.join.as_mut(){o.begin_close();}}}
  fn close_demands(&self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<RetirementDemand,ValueError>{self.owner_close_demands(mutations,body)}
  fn close_work_demand(&self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<u64,ValueError>{
   self.close_demands(mutations,body)?;
@@ -200,6 +335,31 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> PagedOneItemEdit<S,M> for Mutat
  fn terminal_is_empty(&self)->bool{self.owner_terminal_is_empty()}
 }
 impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
+ fn recover_closing_preflight(&mut self,before:RetainedCloneRef<'_,S>,post:PagedOneItemPost<'_,S>,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{
+  let body=self.plan.as_ref()?.pending_original_preflight_body()?;
+  let mut work=0u64;
+  let result=(||{
+   self.semantic_effect.pending_request().ok_or_else(||fault("pending preflight lost its receiving request"))?;
+   let maximum=EDIT_TURN_WORK;
+   let diff=self.source.as_ref().ok_or_else(||fault("pending preflight lost its diff source"))?.try_borrow()?;
+   let plan=self.plan.as_mut().ok_or_else(||fault("pending preflight lost its plan"))?;
+   let authority=self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?;
+   let post=post.original()?;
+   let slot=&mut self.preflight_result;
+   let poll=control.recover_original_effect(&mut self.semantic_effect,authority,|control,effect,authority,action|{
+    authority.drive(&mut Call{body,maximum,turn:effect.work_source_turn(),control:Some(control),original:None,action:Action::Preflight{plan,diff,before,post,slot}},effect,action)
+   })?;
+   framed(&mut work,poll,|failure|{let mut receiving=failure.receiving;receiving.retirement_failure=failure.child;receiving.work_refusal=failure.work_refusal;receiving})
+  })();
+  let unreported=if result.is_err(){self.semantic_effect.claim_child_work()}else{0};
+  self.begin_close();
+  Some(RetainedWorkOutcome{result,work:u128::from(work)+unreported})
+ }
+
+ fn preflight_close_demand(&self)->Option<RetirementDemand>{
+  if !self.closing||self.stage!=Stage::Preflight{return None}
+  self.plan.as_ref()?.pending_preflight_close_demand()
+ }
  fn advance_impl(&mut self,before:RetainedCloneRef<'_,S>,mutation:RetainedCloneRef<'_,M>,post:PagedOneItemPost<'_,S>,body:usize,grant:RetainedCloneGrant,receiving:&mut NativeDecodeControl<'_>)->Result<PagedOneItemEditStep<M>,semio_framework_value::OriginalReceivingPrimary>{
   self.last_work=0;
   if self.closing||self.stage==Stage::Done{return Err(fault("retained mutation edit is closed").into());}
@@ -264,6 +424,12 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
      match self.preflight_result.take().ok_or_else(||fault("retained preflight handoff is absent"))?{RetainedDiffPreflightStep::Admitted(_,rows)=>{self.messages[1]=Some(rows);self.stage=Stage::Inverse;},RetainedDiffPreflightStep::Refused(_,rows)=>{self.messages[1]=Some(rows);self.refused=true;self.stage=Stage::Join;},RetainedDiffPreflightStep::Progress(_)=>return Err(fault("retained preflight handoff was not terminal").into())}RetainedCloneProgress::default()
     }else{
      let plan=self.plan.as_mut().unwrap();let diff=self.source.as_ref().unwrap().try_borrow()?;let original=post.original()?;
+     if !recovering{
+      let before_work=receiving.actual_work();
+      let selected=plan.advance_preflight_control(diff,before,original,body,EDIT_TURN_WORK,g,receiving);
+      self.last_work=u64::try_from(receiving.actual_work().checked_sub(before_work).ok_or_else(||fault("native preflight Work regressed"))?).map_err(|_|fault("native preflight Work overflow"))?;
+      if selected?{return Ok(PagedOneItemEditStep::Progress(Default::default()))}
+     }
      let(d,q)=if recovering{(self.semantic_effect.pending_demand().ok_or_else(||fault("retained preflight recovery lost its demand"))?,self.pending_work)}else{(plan.preflight_demand(diff,before,original,body,EDIT_TURN_WORK)?,plan.preflight_work_demand(diff,before,original,body,EDIT_TURN_WORK)?)};
      self.pending_work=q;
      Self::drive(&mut self.last_work,receiving,&mut self.semantic_effect,self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?,d,q,body,Action::Preflight{plan,diff,before,post:original,slot:&mut self.preflight_result})?
@@ -281,11 +447,35 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
     }
    }
    Stage::Commit=>{
-    let plan=self.plan.as_mut().unwrap();let diff=self.source.as_ref().unwrap().try_borrow()?;
-    let quote=plan.commit_work_demand(diff,before,post.read().get(),body)?;
-    let target=post.mutable()?;
-    let Some(step)=once(&mut self.last_work,receiving,g,quote,|_,effect|commit_retained_diff(plan,diff,before,target,effect).result)?else{return Ok(PagedOneItemEditStep::Progress(Default::default()));};
-    let step=step?;let p=step.progress();if matches!(step,RetainedCloneStep::Complete(_)){self.stage=Stage::Join;}p
+    if self.commit_post.is_some(){
+     self.advance_commit_post(before,post,CommitPostControl::Live(receiving,g))?
+    }else if handoff{
+     if once(&mut self.last_work,receiving,g,1,|_,effect|perform(effect,1))?.transpose()?.is_none(){return Ok(PagedOneItemEditStep::Progress(Default::default()));}
+     self.commit_ready=false;self.stage=Stage::Join;RetainedCloneProgress::default()
+    }else{
+     let plan=self.plan.as_mut().unwrap();let diff=self.source.as_ref().unwrap().try_borrow()?;
+     if !recovering&&plan.commit_requires_original_birth(){
+      let turn=receiving.with_retirement::<_,ValueError>(g,|retirement|retirement.with_original_close(|loan|Ok(plan.commit_original_birth_step(loan,g))))?;
+      match turn{RetainedWorkPoll::Pending{work}=>{self.last_work=self.last_work.saturating_add(u64::try_from(work).unwrap_or(u64::MAX));RetainedCloneProgress::default()},RetainedWorkPoll::Complete(turn)=>{self.last_work=self.last_work.saturating_add(u64::try_from(turn.work).unwrap_or(u64::MAX));turn.result?.progress()}}
+     }else if !recovering&&plan.commit_post_demand().is_some(){
+      let(ack,work)=plan.commit_post_demand().ok_or_else(||fault("typed Post quote changed"))?;
+      let physical=plan.commit_demand(diff,before,post.read().get(),body)?;
+      let physical_work=plan.commit_work_demand(diff,before,post.read().get(),body)?;
+      let post=CommitPost::new(body,physical,physical_work,ack,work)?;
+      let slot=&mut self.commit_post;
+      match once(&mut self.last_work,receiving,g,1,|_,effect|{perform(effect,1)?;*slot=Some(post);Ok::<_,ValueError>(RetainedCloneProgress{copied_items:1,copied_bytes:CommitPost::birth_demand().copy_bytes,..Default::default()})})?.transpose()?{
+       Some(progress)=>progress,None=>return Ok(PagedOneItemEditStep::Progress(Default::default())),
+      }
+     }else if recovering||plan.commit_requires_original_control()||plan.commit_requires_reply(){
+      let(d,q)=if recovering{(self.semantic_effect.pending_demand().ok_or_else(||fault("retained commit recovery lost its demand"))?,self.pending_work)}else{(plan.commit_demand(diff,before,post.read().get(),body)?,plan.commit_work_demand(diff,before,post.read().get(),body)?)};self.pending_work=q;
+      let (target,handback)=post.mutable_with_handback()?;
+      Self::drive(&mut self.last_work,receiving,&mut self.semantic_effect,self.authority.as_mut().ok_or_else(||fault("retained edit authority is absent"))?,d,q,body,Action::Commit{plan,diff,before,post:target,handback,ready:&mut self.commit_ready})?
+     }else{
+      let quote=plan.commit_work_demand(diff,before,post.read().get(),body)?;let target=post.mutable()?;
+      let Some(step)=once(&mut self.last_work,receiving,g,quote,|_,effect|commit_retained_diff(plan,diff,before,target,effect).result)?else{return Ok(PagedOneItemEditStep::Progress(Default::default()));};
+      let step=step?;let p=step.progress();if matches!(step,RetainedCloneStep::Complete(_)){self.stage=Stage::Join;}p
+     }
+    }
    }
    Stage::Join=>{
     if self.join.is_none(){
@@ -319,7 +509,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
  pub fn source_publication_pending(&self)->bool{self.source.as_ref().is_some_and(RetainedCloneSource::publication_pending)}
  pub fn inverse_rows(&self)->Option<&[M]>{self.inverse.as_deref()}
  fn owner_close_demands(&self,mutations:&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<RetirementDemand,ValueError>{
-  if self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original receiving frame requires its original recovery loan"));}
+  if self.original_close_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.birth_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty||self.semantic_effect.phase()!=semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original receiving frame requires its original recovery loan"));}
   if self.decision_result.is_some(){return Ok(scalar(size_of::<Option<RetainedMutationDecisionStep<M::Diff>>>().saturating_mul(2)));}
   if self.inverse_result.is_some(){return Ok(scalar(size_of::<Option<RetainedMutationInverseStep<M>>>().saturating_mul(2)));}
   if self.preflight_result.is_some(){return Ok(scalar(size_of::<Option<RetainedDiffPreflightStep>>().saturating_mul(2)));}
@@ -373,7 +563,7 @@ impl<S:SnapshotProjection,M:RetainedMutation<S>> MutationApplyEdit<S,M>{
   if self.messages.iter().any(Option::is_some){let batches=std::array::from_fn(|i|self.messages[i].take().unwrap_or_default());return match MutationMessageConcat::admit(batches,grant){Ok((mut o,p))=>{o.begin_close();*self.join=Some(o);Ok(RetainedCloneStep::Progress(p))},Err((e,batches))=>{for(i,b)in batches.into_iter().enumerate(){self.messages[i]=Some(b);}Err(e.into())}};}
   Ok(RetainedCloneStep::Complete(Default::default()))
  }
- fn owner_terminal_is_empty(&self)->bool{self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.decision_result.is_none()&&self.inverse_result.is_none()&&self.preflight_result.is_none()&&self.close_action.is_none()&&self.semantics.is_none()&&self.plan.is_none()&&self.source.is_none()&&self.admission.is_none()&&self.projection.is_none()&&self.projection_action.is_none()&&self.diff.is_none()&&self.inverse.is_none()&&self.inverse_close.is_none()&&self.join.is_none()&&self.messages.iter().all(Option::is_none)&&self.retirement.is_empty()}
+ fn owner_terminal_is_empty(&self)->bool{self.commit_post.is_none()&&self.original_close_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.birth_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.semantic_effect.phase()==semio_framework_value::native_decoding::NativeReceivingEffectPhase::Empty&&self.decision_result.is_none()&&self.inverse_result.is_none()&&self.preflight_result.is_none()&&self.close_action.is_none()&&self.semantics.is_none()&&self.plan.is_none()&&self.source.is_none()&&self.admission.is_none()&&self.projection.is_none()&&self.projection_action.is_none()&&self.diff.is_none()&&self.inverse.is_none()&&self.inverse_close.is_none()&&self.join.is_none()&&self.messages.iter().all(Option::is_none)&&self.retirement.is_empty()}
 }
 impl<S:SnapshotProjection,M:RetainedMutation<S>> Drop for MutationApplyEdit<S,M>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(std::thread::panicking()||empty,"retained mutation edit requires complete original ownership closure");if let Some(authority)=self.authority.take(){drop(authority.into_producer());}if empty{unsafe{ManuallyDrop::drop(&mut self.decision_result);ManuallyDrop::drop(&mut self.inverse_result);ManuallyDrop::drop(&mut self.preflight_result);ManuallyDrop::drop(&mut self.admission);ManuallyDrop::drop(&mut self.semantics);ManuallyDrop::drop(&mut self.diff);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.plan);ManuallyDrop::drop(&mut self.inverse);ManuallyDrop::drop(&mut self.messages);ManuallyDrop::drop(&mut self.join);}}}}
 /// 🏭️ Every mounted mutation family supplies required retained semantics and a typed central apply plan.

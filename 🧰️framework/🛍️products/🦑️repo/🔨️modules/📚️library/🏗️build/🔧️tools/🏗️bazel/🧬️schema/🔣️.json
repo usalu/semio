@@ -66,6 +66,7 @@
   "definitions": {
     "ActionBirth": {
       "title": "Private Bazel Action Birth",
+      "description": "The live control returns the same issued process projection published beside the immutable action manifest, byte for byte.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2236,7 +2237,7 @@
           "sourceIdentityDepth": "The deepest directory nesting the identity of a source tree walks.",
           "sourceIdentityEntries": "The most entries the identity of a source tree visits.",
           "classifyBatch": "How many paths are classified at once while the inputs of a plan are expanded.",
-          "immutableInputBytes": "The most bytes of one immutable input the script writes: a snapshot, an overlay or the loader (24 MiB).",
+          "immutableInputBytes": "The most bytes of an immutable overlay or loader (24 MiB). Executable Source snapshots use the Source closure policy.",
           "writeChunkBytes": "The size of one write while an immutable input is written (64 KiB).",
           "scopeReasonCharacters": "The most characters of the reason an out-of-date implementation scope reports.",
           "planReasonCharacters": "The most characters of the reason a failed plan reuse or planner reports.",
@@ -2246,7 +2247,7 @@
           "sourceIdentityDepth": "Die tiefste Verzeichnisverschachtelung, die die Identität eines Quellbaums durchläuft.",
           "sourceIdentityEntries": "Die meisten Einträge, die die Identität eines Quellbaums besucht.",
           "classifyBatch": "Wie viele Pfade gleichzeitig klassifiziert werden, während die Eingaben eines Plans entfaltet werden.",
-          "immutableInputBytes": "Die meisten Bytes einer unveränderlichen Eingabe, die das Skript schreibt: ein Schnappschuss, ein Overlay oder der Lader (24 MiB).",
+          "immutableInputBytes": "Die maximale Größe eines unveränderlichen Overlays oder Laders (24 MiB). Ausführbare Source-Snapshots folgen der Richtlinie für den Source-Abschluss.",
           "writeChunkBytes": "Die Größe eines Schreibvorgangs, während eine unveränderliche Eingabe geschrieben wird (64 KiB).",
           "scopeReasonCharacters": "Die meisten Zeichen des Grundes, den ein veralteter Implementierungs-Scope meldet.",
           "planReasonCharacters": "Die meisten Zeichen des Grundes, den eine fehlgeschlagene Plan-Wiederverwendung oder ein fehlgeschlagener Planer meldet.",

@@ -11,6 +11,7 @@
         "consumerCount": 5,
         "measureEntryLimit": 2000000,
         "environmentChild": "SEMIO_DISK_RECOVERY_CHILD",
+        "environmentDeferred": "SEMIO_DISK_RECOVERY_DEFERRED",
         "environmentBunCache": "SEMIO_DISK_RECOVERY_BUN_CACHE",
         "namedConsumers": ["image-slack", "replica-store"],
         "watermark": {"intervalMilliseconds": 300000, "cooldownMilliseconds": 1800000, "deadlineMilliseconds": 900000}
@@ -47,7 +48,7 @@
         "class": {"enum": ["derivable", "recoverable", "content", "store", "image"]},
         "relief": {"enum": ["host", "image", "none"]},
         "root": {"type": "string", "minLength": 1},
-        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "age-prune", "log-rotate", "native-shards", "image-reset", "store-compaction", "ticket-output", "manual"]},
+        "collector": {"enum": ["ledger", "bun-cache", "cas-lru", "staging-sweep", "image-sweep", "age-prune", "log-rotate", "native-shards", "snapshot-lanes", "image-reset", "store-compaction", "ticket-output", "manual"]},
         "command": {"type": "string", "minLength": 1},
         "bound": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}}
       }
@@ -66,6 +67,7 @@
         {"id": "run-records", "priority": 44, "class": "derivable", "relief": "host", "root": "{workspace}/.cache/f/runs", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A run folder of a finished run goes after maximumAgeMilliseconds (a failed or crashed run after failedMaximumAgeMilliseconds), never a run whose process lives and never one of the keepNewest newest.", "de": "Ein Lauf-Ordner eines beendeten Laufs geht nach maximumAgeMilliseconds (ein fehlgeschlagener oder abgestürzter Lauf nach failedMaximumAgeMilliseconds), nie ein Lauf, dessen Prozess lebt, und nie einer der keepNewest neuesten."}},
         {"id": "land-overlays", "priority": 45, "class": "derivable", "relief": "host", "root": "{home}/.l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay beside the checkout's device (an APFS or reflink clone of it) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay.", "de": "Ein Scratch-Overlay auf dem Gerät des Checkouts (ein APFS- oder Reflink-Klon davon), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben."}},
         {"id": "land-overlays-cas", "priority": 46, "class": "derivable", "relief": "host", "root": "{home}/.cache/semio/cas/l", "collector": "age-prune", "command": "repo cache gc", "bound": {"en": "A scratch overlay left on the volume of the host store (overlays no longer live there; a clone cannot cross devices) that nothing wrote to for maximumAgeMilliseconds goes, the keepNewest newest of a checkout stay; the content store of the same volume is not touched.", "de": "Ein auf dem Volume des Rechnerspeichers zurückgebliebenes Scratch-Overlay (Overlays liegen dort nicht mehr; ein Klon kann kein Gerät überqueren), in das maximumAgeMilliseconds nichts geschrieben wurde, geht, die keepNewest neuesten je Checkout bleiben; der Inhaltsspeicher desselben Volumes bleibt unberührt."}},
+        {"id": "source-snapshots", "priority": 47, "class": "derivable", "relief": "host", "root": "{home}/.l", "collector": "snapshot-lanes", "command": "repo cache gc --area=source-snapshots", "bound": {"en": "Quiet source snapshot lanes on the constrained volume, protected by lane leases.", "de": "Ruhende Quell-Snapshot-Lanes auf dem betroffenen Laufwerk, geschützt durch Lane-Leases."}},
         {"id": "ticket-output", "priority": 66, "class": "derivable", "relief": "host", "root": "{workspace}/.🧬semio/🦑️repo/🎫️tickets", "collector": "ticket-output", "command": "repo fleet collect", "bound": {"en": "The generated folder of a closed ticket goes by the local output policy; the output of an open ticket, a folder with a live process, a live writer or tracked files is never removed.", "de": "Der generated-Ordner eines geschlossenen Tickets geht nach der Richtlinie für lokale Ausgaben; die Ausgaben eines offenen Tickets, ein Ordner mit lebendem Prozess, lebendem Schreiber oder verfolgten Dateien werden nie entfernt."}},
         {"id": "dependency-generations", "priority": 50, "inodeRank": 1, "class": "derivable", "relief": "image", "root": "{workspace}/.cache/b/d/m/j", "collector": "ledger", "command": "repo cache gc --area=dependencies", "bound": {"en": "Superseded unpinned generations after the grace and rollback window.", "de": "Abgelöste, nicht angeheftete Generationen nach Karenz- und Rücknahmefenster."}},
         {"id": "leaked-staging", "priority": 60, "class": "derivable", "relief": "host", "floor": true, "root": "{tmp}/semio-owner-pool-*", "collector": "staging-sweep", "command": "repo cache gc", "bound": {"en": "Staging directories of gone owners (pid and start time) and temporary directories older than maximumAgeMilliseconds.", "de": "Staging-Verzeichnisse beendeter Eigner (PID und Startzeit) und temporäre Verzeichnisse älter als maximumAgeMilliseconds."}},
@@ -92,6 +94,18 @@
           "recovery.collector-start": {
             "en": "Starting collector {id}.",
             "de": "Sammler {id} startet."
+          },
+          "recovery.inode-start": {
+            "en": "Partition {partition} needs {needed} free inodes. Current reading: {free}. Running collectors in inode priority order.",
+            "de": "Partition {partition} braucht {needed} freie Inodes. Aktueller Messwert: {free}. Sammler laufen nach Inode-Priorität."
+          },
+          "recovery.inode-step": {
+            "en": "Collector {id} completed: inodes {before} -> {after} (need {needed}).",
+            "de": "Sammler {id} abgeschlossen: Inodes {before} -> {after} ({needed} nötig)."
+          },
+          "recovery.inode-failed": {
+            "en": "Collector {id} failed: inodes {before} -> {after} (need {needed}): {message}",
+            "de": "Sammler {id} fehlgeschlagen: Inodes {before} -> {after} ({needed} nötig): {message}"
           },
           "recovery.inode-holder": {
             "en": "Inode holder {root}: {entries} entries{partial}.",

@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const repoRoot = resolve(root, "../../../../../..");
 
 /** 🧪️ Suites that run under `bun test` (the owner's `test-*-contract` scripts), plus the playground proof modules and the composition config, which carry no Vitest suite. */
-const NOT_VITEST_SUITES = ["🔎️discovery/🧪️tests/**", "🛂️descriptor-verification/🧪️tests/**", "🧪️tests/🧩️composition/🟦️.ts", "🧪️tests/🧩️composition/🎚️config/**", "🧪️tests/🧬️semantic-source-pairs/**", "🧪️tests/🔁️rebuild/**", "📣️publication/🧪️tests/**", "📣️publication/🏗️build/🧪️tests/**", "📥️runtime/🧪️tests/**", "🎮️playground/**/🧪️tests/**"];
+const NOT_VITEST_SUITES = ["🔎️discovery/🧪️tests/**", "🛂️descriptor-verification/🧪️tests/**", "🧪️tests/🧩️composition/🟦️.ts", "🧪️tests/🧩️composition/🎚️config/**", "🧪️tests/🧬️semantic-source-pairs/**", "🧪️tests/🔁️rebuild/**", "🧪️tests/🗿️artifact-root-ownership/**", "📣️publication/🧪️tests/**", "📣️publication/🏗️build/🧪️tests/**", "📥️runtime/🧪️tests/**", "🎮️playground/**/🧪️tests/**"];
 
 export default defineConfig({
   root: testRoot,

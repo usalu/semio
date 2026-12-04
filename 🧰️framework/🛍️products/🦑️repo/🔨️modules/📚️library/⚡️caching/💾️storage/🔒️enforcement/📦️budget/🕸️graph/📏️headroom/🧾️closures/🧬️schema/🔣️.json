@@ -82,6 +82,7 @@
         "version": 1,
         "maximumEntries": 1048576,
         "maximumFileBytes": 536870912,
+        "concurrentEditCodes": ["CLOSURE_DESCRIPTOR_STAMP", "CLOSURE_DESCRIPTOR_CHANGED", "CLOSURE_DESCRIPTOR_SHORT"],
         "maximumExpandedBytes": 268435456,
         "maximumProofBytes": 17179869184,
         "maximumReferences": 262144,

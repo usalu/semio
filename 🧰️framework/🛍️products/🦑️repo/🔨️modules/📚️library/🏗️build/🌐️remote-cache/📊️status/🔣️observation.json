@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "maximumServerBytes": 4194304,
+  "maximumFrameBytes": 5242880,
+  "maximumSeconds": 2500,
+  "configuredFields": ["version", "configured", "contract", "token", "renderings", "probes", "server", "serverFault", "resolution"],
+  "unconfiguredFields": ["version", "configured"]
+}

@@ -37,7 +37,11 @@ use crate::schema::mutations::{NoteMutation};
 #[cfg(test)] use crate::schema::mutations::{apply_note_mutation};
 
 protocol::original_ordinal_operation_receiving!(NoteMutation);
-protocol::artifact_persisted_binary_operation!(NoteMutation);
+impl protocol::os_store::ArtifactPersistedOperation for NoteMutation {
+    fn install_persisted_receiving(wire: protocol::os_store::ArtifactOperationWire<Self>) -> protocol::os_store::ArtifactOperationWire<Self> {
+        wire.with_original_ordinal_binary_receiving()
+    }
+}
 
 impl protocol::OpBinary for NoteMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

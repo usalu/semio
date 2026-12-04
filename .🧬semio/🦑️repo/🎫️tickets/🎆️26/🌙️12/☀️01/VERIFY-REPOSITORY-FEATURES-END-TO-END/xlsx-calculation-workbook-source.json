@@ -1,0 +1,106 @@
+[
+  {
+    "name": "transitional_precedes_strict",
+    "targets": [
+      [
+        "strict",
+        "ignored.xml"
+      ],
+      [
+        "other",
+        "custom/doc.xml"
+      ],
+      [
+        "transitional",
+        "pkg/../xl/./book.xml"
+      ]
+    ],
+    "parts": [
+      "ignored.xml",
+      "xl/book.xml"
+    ],
+    "workbook": "xl/book.xml"
+  },
+  {
+    "name": "strict_absolute_unicode",
+    "targets": [
+      [
+        "other",
+        "wrong.xml"
+      ],
+      [
+        "strict",
+        "/xl/Ä.xml"
+      ]
+    ],
+    "parts": [
+      "wrong.xml",
+      "xl/Ä.xml"
+    ],
+    "workbook": "xl/Ä.xml"
+  },
+  {
+    "name": "first_transitional_matches_cold",
+    "targets": [
+      [
+        "transitional",
+        "book.xml"
+      ],
+      [
+        "transitional",
+        "later.xml"
+      ]
+    ],
+    "parts": [
+      "book.xml",
+      "later.xml"
+    ],
+    "workbook": "book.xml"
+  },
+  {
+    "name": "resolved_target_distinct_from_stored_part_key",
+    "targets": [["transitional", "//xl/book.xml"]],
+    "parts": ["xl/book.xml"],
+    "workbook": "xl/book.xml"
+  },
+  {
+    "name": "missing_relationship",
+    "targets": [
+      [
+        "other",
+        "xl/book.xml"
+      ]
+    ],
+    "parts": [
+      "xl/book.xml"
+    ],
+    "error": "relationship"
+  },
+  {
+    "name": "missing_part",
+    "targets": [
+      [
+        "strict",
+        "xl/archive.xml"
+      ]
+    ],
+    "parts": [
+      "xl/book.xml"
+    ],
+    "error": "part"
+  },
+  {
+    "name": "missing_root",
+    "targets": [
+      [
+        "transitional",
+        "xl/book.xml"
+      ]
+    ],
+    "parts": [
+      "xl/book.xml"
+    ],
+    "rootless": true,
+    "error": "root"
+  }
+]

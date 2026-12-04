@@ -1,0 +1,14 @@
+{
+  "implementation": "/lanes/repo",
+  "rows": [
+    {"id": "live-caller-in-a-pinned-lane", "capabilities": {"workspaceRoot": "/checkout"}, "environment": "/checkout", "workspace": "/checkout", "original": "/checkout"},
+    {"id": "native-owner-in-a-pinned-lane", "capabilities": {"repositoryRoot": "/checkout"}, "environment": "/checkout", "workspace": "/checkout", "original": "/checkout"},
+    {"id": "snapshot-caller-keeps-its-original", "capabilities": {"workspaceRoot": "/lanes/repo-2", "originalRoot": "/checkout"}, "environment": "/checkout", "workspace": "/lanes/repo-2", "original": "/checkout"},
+    {"id": "snapshot-caller-environment-names-its-lane", "capabilities": {"workspaceRoot": "/lanes/repo-2", "originalRoot": "/checkout"}, "environment": "/lanes/repo-2", "workspace": "/lanes/repo-2", "original": "/checkout"},
+    {"id": "environment-names-another-checkout", "capabilities": {"workspaceRoot": "/checkout"}, "environment": "/elsewhere", "workspace": "/lanes/repo", "original": "/lanes/repo"},
+    {"id": "environment-absent", "capabilities": {"workspaceRoot": "/checkout"}, "environment": null, "workspace": "/lanes/repo", "original": "/lanes/repo"},
+    {"id": "caller-without-a-root", "capabilities": {}, "environment": "/checkout", "workspace": "/lanes/repo", "original": "/lanes/repo"},
+    {"id": "caller-with-a-relative-root", "capabilities": {"workspaceRoot": "checkout"}, "environment": "checkout", "workspace": "/lanes/repo", "original": "/lanes/repo"},
+    {"id": "caller-root-is-the-implementation", "capabilities": {"workspaceRoot": "/lanes/repo"}, "environment": null, "workspace": "/lanes/repo", "original": "/lanes/repo"}
+  ]
+}

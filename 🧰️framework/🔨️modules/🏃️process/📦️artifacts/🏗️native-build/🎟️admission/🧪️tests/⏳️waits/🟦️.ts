@@ -129,7 +129,7 @@ test("a queue whose whole budget is held by work outside it says so and then dra
   expect(broker.stats()).toMatchObject({running:1,waiting:1});
   second.socket.destroy();
   expect(await admitted(third)).toMatchObject({op:"verdict",admitted:true});
-  expect(lines.filter(line=>line.includes("runs alone now"))).toHaveLength(1);
+  expect(lines.filter(line=>line.includes("selected for the next solo admission check"))).toHaveLength(1);
  }finally{first.socket.destroy();second.socket.destroy();third.socket.destroy();await broker.close();}
 });
 

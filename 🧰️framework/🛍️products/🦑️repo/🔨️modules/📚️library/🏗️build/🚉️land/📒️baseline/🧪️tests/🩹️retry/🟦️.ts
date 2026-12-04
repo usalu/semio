@@ -1,4 +1,4 @@
-/** 🩹️ Contract: a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree is run once more here, counted as green only when that run passes.
+/** 🩹️ Contract: a gate whose every red fails on the live tree too passes and names each of them, a failed gate always prints its non-excused reasons first, and a red the live tree does not share is refused with its reason at the front of the line (it survives the line cut), and a crash without a named test that passes on the live tree is run once more here, counted as green only when that run passes.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -45,7 +45,7 @@ const land=async(overlayRuns:readonly LandTestOutcomeV1[],live:LandTestOutcomeV1
 };
 const split=(live:"passed"|"failed",names:readonly string[],retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>,language:"en"|"de"="en")=>{
  const port:LandBaselinePortV1=async request=>request.files.map(file=>({file,status:live,names:live==="failed"?[...names]:[],cached:true}));
- return landBaselineSplitV1({failures:[{file:TEST,names,detail:"d"}],paths:["lib/a.ts"],port,language,...retry?{retry}:{}});
+ return landBaselineSplitV1({failures:[{file:TEST,names,detail:"d"}],port,language,...retry?{retry}:{}});
 };
 
 test("a nameless crash that passes on the live tree is run once more and counts as green only when that run passes",async()=>{
@@ -76,4 +76,41 @@ test("the reason of a refused crash stands in front of its detail, so the line c
  const long=await land([crash("x".repeat(2000))],green);
  const line=long.gate.detail.find(row=>row.includes(TEST))!;
  expect(line.length).toBeLessThanOrEqual(400);expect(line).toContain("failed without a named test: [green on the live tree: caused by this stage] xxx");
+}));
+
+const many=async(count:number,fresh:readonly number[],silent=false)=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-excused-")),env=mini(directory),saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+ try{
+  const names=Array.from({length:count},(_,index)=>`lib/n${index}/🧪️tests/🟦️.ts`);
+  names.forEach((file,index)=>{write(env.root,`lib/n${index}/a.ts`,"export const a=1;\n");write(env.root,file,"test one\n");});
+  landCheckoutV1(env.root,env.stage,names.map((_,index)=>`lib/n${index}/a.ts`),{lane:"T1",title:"Test landing"},env.root,env.limits);
+  names.forEach((_,index)=>write(join(env.stage,"tree"),`lib/n${index}/a.ts`,"export const a=2;\n"));
+  const shared=(file:string)=>!fresh.some(index=>names[index]===file),tests:NonNullable<LandFlowPortsV1["tests"]>=async request=>{
+   const reds=request.files.filter(file=>names.includes(file)&&(request.overlay!==env.root||shared(file)));
+   if(silent&&request.overlay!==env.root)return {passed:false,lines:[],failures:[]};
+   return reds.length?{passed:false,lines:[],failures:reds.map(file=>({file,names:[],detail:"Cannot find module"}))}:green;
+  };
+  const baseline=landBaselineV1({root:env.root,tests,now:()=>1_800_000_000_000}),notes:string[]=[];
+  const result=await landRunV1(env.root,{mode:"check",directory:env.stage,id:undefined,options:{...landArgumentsV1(["x"]),lane:"T1",title:"Test landing",wave:"Wave T",outage:true},language:"en",environment:{} as NodeJS.ProcessEnv},{...stub,tests,baseline,notice:line=>notes.push(line),cacheDirectory:env.cache,now:inSlot},env.limits);
+  const gate=result.gates.find(row=>row.id==="tests")!;
+  return {result,gate,names,notes};
+ }finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;rmSync(directory,{recursive:true,force:true});}
+};
+
+test("a gate whose every red fails on the live tree too passes and names each excused red (the shape of the B210917 log: twenty-four nameless crashes, all live reds)",scratch(async()=>{
+ const run=await many(24,[]);
+ expect(run.gate.status,JSON.stringify(run.gate.detail)).toBe("passed");expect(run.result.status).toBe("checked");
+ for(const file of run.names)expect(run.notes.some(line=>line.includes(file)&&line.includes("fails on the live tree too")),file).toBe(true);
+}));
+
+test("a failed gate prints its non-excused reason before twenty-three excused lines, so the line cut keeps it",scratch(async()=>{
+ const run=await many(24,[23]);
+ expect(run.gate.status).toBe("failed");expect(run.result.status).toBe("failed");
+ expect(run.gate.detail.length).toBeLessThanOrEqual(20);expect(run.gate.detail[0]).toContain(run.names[23]!);expect(run.gate.detail[0]).not.toContain("fails on the live tree too");
+ expect(run.gate.detail.some(line=>line.includes("fails on the live tree too"))).toBe(true);
+}));
+
+test("a gate that failed without any failing test file still prints a reason line",scratch(async()=>{
+ const run=await many(2,[],true);
+ expect(run.gate.status).toBe("failed");expect(run.gate.detail[0]).toContain("no test file reported a failure");
 }));

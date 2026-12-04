@@ -1,0 +1,8 @@
+[
+  {"tool":"cmake","command":"cmake","platform":"darwin","arch":"arm64","path":".cache/b/t/m/native/cmake/4.4.4/darwin-arm64-4b7b73704b1db9b3/CMake.app/Contents/bin/cmake"},
+  {"tool":"cmake","command":"ctest","platform":"darwin","arch":"x64","path":".cache/b/t/m/native/cmake/4.4.4/darwin-x64-4b7b73704b1db9b3/CMake.app/Contents/bin/ctest"},
+  {"tool":"cmake","command":"cpack","platform":"linux","arch":"arm64","path":".cache/b/t/m/native/cmake/4.4.4/linux-arm64-a1b6cc63636a0e55/bin/cpack"},
+  {"tool":"cmake","command":"ctest","platform":"win32","arch":"x64","path":".cache/b/t/m/native/cmake/4.4.4/win32-x64-bace36e94b31c68a/bin/ctest.exe"},
+  {"tool":"ninja","command":"ninja","platform":"linux","arch":"x64","path":".cache/b/t/m/native/ninja/1.13.2/linux-x64-5749cbc4e6682735/ninja"},
+  {"tool":"ninja","command":"ninja","platform":"win32","arch":"arm64","path":".cache/b/t/m/native/ninja/1.13.2/win32-arm64-e52f0bdef9dfb100/ninja.exe"}
+]

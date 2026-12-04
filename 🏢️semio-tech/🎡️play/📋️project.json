@@ -304,6 +304,7 @@
             ]
           },
           "release": {
+            "serialPassFallback": true,
             "prerequisites": [
               "workspace:deps-wasm",
               "@semio-tech/plugin-registry:generate",
@@ -325,7 +326,7 @@
             "jobs": [
               {
                 "id": "stdio-catalog-definition",
-                "root": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust",
+                "root": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/🛠️prepare",
                 "command": [
                   "repo",
                   "./📜️script.ts",

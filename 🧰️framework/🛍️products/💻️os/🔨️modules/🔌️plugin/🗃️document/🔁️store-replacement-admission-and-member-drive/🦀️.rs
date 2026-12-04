@@ -273,6 +273,14 @@ where
         self.local_member_genesis.as_ref().map_or("member-open.ingress", |stage| stage.advance_witness())
     }
 
+    /// 🔎️ Borrows the active member's existing custody diagnostic.
+    pub fn member_open_detail(&self) -> Option<&'static str> {
+        self.active_member_open.as_ref().map(store::MemberOpenOperation::close_diagnostic)
+    }
+
+    /// 🔢️ The next sealed member ordinal during member opening.
+    pub fn member_open_ordinal(&self) -> usize { self.next_member_ordinal }
+
     /// 📈️ Members opened plus candidate views prepared so far: the load reports them as the items done of its two member passes.
     pub fn member_progress(&self) -> u64 {
         (self.next_member_ordinal + self.view_member_ordinal) as u64

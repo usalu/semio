@@ -42,7 +42,7 @@ test("a disconnected recall client leaves the broker available for the next comp
   }
 });
 const HERMETIC={available:()=>undefined,warden:()=>"calm" as const,cancels:()=>[]};
-const key="a".repeat(64),unit=(crate:string,outDir:string)=>({v:1,pass:"p1",pid:4242,crate,package:crate,version:"0.1.0",target:"host",crateTypes:["lib"],outDir,extraFilename:"-1f",source:"/ws/"+crate+"/src/lib.rs",manifestDir:"/ws/"+crate,primary:false,buildScriptOutDir:null,externs:["/lane/b/deps/libdep-9.rmeta"]});
+const key="a".repeat(64),unit=(crate:string,outDir:string)=>({v:1,pass:"p1",pid:4242,crate,package:crate,version:"0.1.0",target:"host",crateTypes:["lib"],outDir,extraFilename:"-1f",source:"/ws/"+crate+"/src/lib.rs",manifestDir:"/ws/"+crate,primary:false,emitsLink:false,buildScriptOutDir:null,externs:["/lane/b/deps/libdep-9.rmeta"]});
 function converse(endpoint:string,lines:readonly object[],replies:number):Promise<Record<string,unknown>[]>{
  return new Promise((done,fail)=>{
   const socket:Socket=createConnection(endpoint),rows:Record<string,unknown>[]=[],timer=setTimeout(()=>{socket.destroy();done(rows);},3000);

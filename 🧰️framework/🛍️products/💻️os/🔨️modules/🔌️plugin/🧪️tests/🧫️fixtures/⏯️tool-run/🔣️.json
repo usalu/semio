@@ -216,6 +216,7 @@
   "readOnlyRun": {
     "toolId": "toyReadOnlyFill",
     "units": 3,
+    "finalPanelProgress": { "completed": 3, "total": 3 },
     "note": "A run that declares `mutating: false` authors no provisional edit, so there is nothing for a finalize to publish and nothing for a user to review: its completion IS its finalization, applied in the same driver turn that completed the job. Leaving it parked in `complete` only holds the tool's single run slot open, and a start against a non-terminal run is `toolRun.busy` — which is how a read-only preview run could run exactly once per session. Ticket 26/09/09/PROCEDURAL-3D-END-TO-END.",
     "stateAfterJobCompletes": "finalizing",
     "startsAgainWithoutAnyFinalizeAction": true

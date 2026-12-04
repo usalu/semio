@@ -1,5 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {closeSync,fsyncSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readlinkSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {closeSync,fsyncSync,lstatSync,realpathSync,mkdirSync,openSync,readdirSync,readFileSync,readlinkSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {nativeStatfsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {dirname,join,resolve,sep} from "node:path";
 import {waitingDelayV1 as delay} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
@@ -7,6 +7,9 @@ import {acquireResourceLease,type ResourceLease,type ResourceLeaseControl} from 
 import {observeDependencyStoreHoldersV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/💰️funding/🟦️.ts";
 import {concurrentEventV1,concurrentLeaseResourceV1,type ConcurrentHolderV1,concurrentPinNamesV1,concurrentPinResourceV1,concurrentPointerNameV1,concurrentProtocolV1 as protocol,concurrentStaleTemporariesV1,concurrentTextV1,concurrentWaitStepV1,encodeConcurrentPointerV1,parseConcurrentPointerV1,type ConcurrentEventV1,type ConcurrentLeaseKindV1,type ConcurrentPointerV1} from "../🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+
+/** 🏠️ Identifies the physical managed dependency store shared by checkout aliases. */
+export function concurrentStoreIdentityV1(root:string):string{return realpathSync(root);}
 
 /** 👁️ Is what one look at the lease registry found for one resource: the holders that are alive (an ancestor of this process can never be waited for) and those whose process is gone or whose pid was reused (their registration is removed by the look). */
 export type ConcurrentHoldersViewV1=Readonly<{live:readonly (ConcurrentHolderV1&Readonly<{ancestor:boolean}>)[];gone:readonly ConcurrentHolderV1[]}>;

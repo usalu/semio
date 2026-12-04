@@ -13,7 +13,7 @@ afterAll(()=>{rmSync(workspace,{recursive:true,force:true});});
 
 type Started=Array<{command:string;args:readonly string[];cwd:string;env:Readonly<Record<string,string>>;log:string}>;
 function ports(state:{now:number;stamp:number|null;started:Started;fail?:boolean;reports?:string[];statuses?:string[]}):Partial<GraphCollectorPortsV1>{
- return{now:()=>state.now,readStamp:async()=>state.stamp,writeStamp:async()=>{if(state.fail)throw Error("disk full");state.stamp=state.now;},start:(command,args,options)=>{state.started.push({command,args:[...args],...options});},writeStatus:async(_path,text)=>{state.statuses?.push(text);},report:line=>{state.reports?.push(line);},environment:{PATH:"/bin",HOME:"/h",SEMIO_SCRIPT_PROCESS_INVOCATION:"{}"},execPath:"/bin/bun",script:"/repo/script.ts"};
+ return{now:()=>state.now,readStamp:async()=>state.stamp,writeStamp:async()=>{if(state.fail)throw Error("disk full");state.stamp=state.now;},start:(command,args,options)=>{state.started.push({command,args:[...args],...options});},writeStatus:async(_path,text)=>{state.statuses?.push(text);},report:line=>{state.reports?.push(line);},environment:{PATH:"/bin",HOME:"/h",SEMIO_SCRIPT_PROCESS_INVOCATION:"{}"},command:["/bin/repo"]};
 }
 
 test("the tools image declares a soft threshold between the reactive headroom and its target, and the collector interval is the bound policy's",()=>{
@@ -26,8 +26,8 @@ test("a run below the soft threshold starts one detached collector per interval 
  const state={now:50_000_000,stamp:null as number|null,started:[] as Started,reports:[] as string[],statuses:[] as string[]};
  expect(await launchNxToolingCollectorV1(workspace,reclaim.softAvailableBytes+GIB,ports(state),ledger)).toBe("enough");expect(state.started).toEqual([]);
  expect(await launchNxToolingCollectorV1(workspace,2*GIB,ports(state),ledger)).toBe("launch");
- expect(state.started.length).toBe(1);expect(state.started[0]!.args).toEqual(["/repo/script.ts","repo","cache","gc","--area=nx-tooling,nx-tmp"]);expect(state.started[0]!.cwd).toBe(workspace);
- expect(state.started[0]!.env).toEqual({SEMIO_CACHE_BACKGROUND:"1",PATH:"/bin",HOME:"/h"});expect(state.started[0]!.log).toContain("nx-tooling-collector");
+ expect(state.started.length).toBe(1);expect(state.started[0]!.args).toEqual(["cache","gc","--area=nx-tooling,nx-tmp"]);expect(state.started[0]!.cwd).toBe(workspace);
+ expect(state.started[0]!.env).toEqual({SEMIO_CACHE_BACKGROUND:"1",PATH:"/bin",HOME:"/h",SEMIO_WORKSPACE_ROOT:workspace,REPO_ROOT:workspace});expect(state.started[0]!.log).toContain("nx-tooling-collector");
  state.now+=policy.intervalMs-1;expect(await launchNxToolingCollectorV1(workspace,0,ports(state),ledger)).toBe("throttled");expect(state.started.length).toBe(1);
  state.now+=1;expect(await launchNxToolingCollectorV1(workspace,0,ports(state),ledger)).toBe("launch");expect(state.started.length).toBe(2);
  const failing={now:90_000_000,stamp:null as number|null,started:[] as Started,fail:true,reports:[] as string[],statuses:[] as string[]};

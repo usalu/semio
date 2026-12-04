@@ -11,6 +11,11 @@ import { python } from "./command-python.ts";
 async function newDocument(browser: Browser, language: "en" | "de") {
   const pane = await session(browser, language === "en" ? "en-US" : "de-DE", "new", undefined, { officialProof: true });
   try {
+    const documentStart = await pane.page.evaluate(() => performance.timeOrigin);
+    const requireSameDocument = async (step: string) => {
+      const current = await pane.page.evaluate(() => performance.timeOrigin);
+      if (current !== documentStart) throw new Error(`${language} new document reloaded before ${step} (time origin ${documentStart} → ${current})`);
+    };
     await pane.text();
     await pane.shot(`${language}-1-new`);
     const title = language === "en" ? "Edited in English" : "Geändert auf Deutsch";
@@ -30,6 +35,7 @@ async function newDocument(browser: Browser, language: "en" | "de") {
     const textShown = edited.includes(body);
     const sizes = await pane.page.evaluate((names) => names.map(name => (document.querySelector(`input[aria-label="${name}"]`) as HTMLInputElement | null)?.value), labels[language].pageSize);
     const pageSize = sizes[0] === "612" && sizes[1] === "792";
+    await requireSameDocument("the range check");
     const rangeAttempt = await pane.insertText("Out Of Range", "99");
     let rangeLines: string[] = [];
     for (const deadline = Date.now() + 15_000; rangeLines.length === 0 && Date.now() < deadline; await pane.page.waitForTimeout(500)) rangeLines = [...await pane.alerts(), ...(await pane.notices()).map(line => line.slice(line.indexOf("|") + 1)), (await pane.text())].filter(line => labels[language].range.test(line));
@@ -38,7 +44,9 @@ async function newDocument(browser: Browser, language: "en" | "de") {
     const rangeNotice = await pane.noticeWithCode("stdio.pdf.page-number-out-of-range", labels[language].range);
     const announced = rangeNotice !== null && rangeNotice.role === "alert" && rangeNotice.live === "assertive";
     verdicts.push({ step: `${language}: an out-of-range page number shows the localized range fault as an announced notice`, pass: rangeLines.length > 0 && !rangeLeaked && rangeNotice !== null && announced, evidence: { rangeAttempt, rangeLines: rangeLines.map(line => line.slice(0, 200)), rangeNotice, announced, rangeLeaked, notices: await pane.notices(), alerts: await pane.alerts() } });
+    await requireSameDocument("Save");
     const saved = await pane.save(`${language}-edited.pdf`).catch(error => ({ pressed: "failed", path: "", suggested: String(error).slice(0, 120), bytes: new Uint8Array() }));
+    await requireSameDocument("the saved-file assertion");
     const content = pdfText(saved.bytes);
     const headerOk = content.startsWith("%PDF-1.7");
     const titleOk = titleInFile(content, title);

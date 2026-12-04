@@ -1,0 +1,11 @@
+{
+  "windowsSeconds": [900, 3600, 86400],
+  "metric": "build.units.compiled",
+  "origins": {
+    "g1-m01": {"samples": [[7200, 22], [1800, 11], [180, 7]], "totals": [7, 18, 40]},
+    "g1-m02": {"samples": [[7200, 40], [1800, 9], [180, 3]], "totals": [3, 12, 52]}
+  },
+  "fleet": [10, 30, 92],
+  "partialLabels": {"en": "Section rates is incomplete", "de": "Der Abschnitt rates ist unvollständig"},
+  "degraded": [{"root":"missing","exit":1},{"root":"","exit":0},{"root":"empty","exit":0}]
+}

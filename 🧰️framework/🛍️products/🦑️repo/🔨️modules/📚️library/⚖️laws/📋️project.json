@@ -408,7 +408,7 @@
     "verify-dependencies-freeze-write-baseline": {
       "executor": "repo:script",
       "dependsOn": [],
-      "cache": true,
+      "cache": false,
       "outputs": [
         "{workspaceRoot}/🔒️dependencies.json"
       ],
@@ -416,9 +416,19 @@
         "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/📜️script.ts verify dependencies write-baseline",
         "cwd": "."
       },
+      "metadata": {
+        "semio": {
+          "cache": {
+            "version": 1,
+            "class": "side-effecting",
+            "reason": "mutates-workspace"
+          }
+        }
+      },
       "inputs": [
         "policyEngine",
-        "dependencyFiles"
+        "dependencyFiles",
+        "!{workspaceRoot}/🔒️dependencies.json"
       ]
     },
     "verify-abstraction-ownership": {

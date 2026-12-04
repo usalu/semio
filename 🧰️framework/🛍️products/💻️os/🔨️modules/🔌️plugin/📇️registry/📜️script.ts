@@ -66,6 +66,18 @@ class RebuildContractTestScript extends BundleScript {
   }
 }
 
+/** 🌳️ Verifies artifact-root and subset diagnostics through the native registry loader. */
+class TaxonomyContractTestScript extends BundleScript {
+  async run(args: string[]): Promise<void> {
+    if (args.length) throw new Error("test-taxonomy-contract accepts no arguments");
+    const { runOwnedCommand } = await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts");
+    const { findWorkspaceRoot, scriptInvocationBudget } = await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+    const { repoTestArtifactEnvironment } = await import("../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏃️process/🌿️environment/🧪️test-output/🟦️.ts");
+    const env = repoTestArtifactEnvironment(findWorkspaceRoot(), "plugin-registry-taxonomy");
+    await runOwnedCommand(process.execPath, ["test", "./🧪️tests/🗿️artifact-root-ownership/🟦️.ts"], this.root, "registry:taxonomy-contract", scriptInvocationBudget(this.invocation, 120_000), { env, signal: this.invocation.control.signal });
+  }
+}
+
 const router = new ScriptRouter(import.meta.dirname)
   .registerLazy("generate", async () => (await import("./📽️projection/🟦️.ts")).GenerateScript)
   .registerLazy("session", async () => (await import("./🎮️playground/🧭️session/🟦️.ts")).SessionScript)
@@ -84,6 +96,7 @@ const router = new ScriptRouter(import.meta.dirname)
   .register("test-asset-contract", AssetContractTestScript)
   .register("test-deployment-contract", DeploymentContractTestScript)
   .register("test-rebuild-contract", RebuildContractTestScript)
+  .register("test-taxonomy-contract", TaxonomyContractTestScript)
   .register("test-component-owners", ComponentOwnerContractTestScript)
   .register("test-semantic-source-pairs", SemanticSourcePairTestScript)
   .register("test-playground-default-contract", PlaygroundDefaultContractTestScript)

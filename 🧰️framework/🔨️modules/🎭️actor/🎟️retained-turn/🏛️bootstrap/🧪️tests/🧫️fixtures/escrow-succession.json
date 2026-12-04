@@ -1,0 +1,1 @@
+{"pool":100,"predecessor":70,"predecessorFresh":50,"predecessorHeld":10,"priorSpend":10,"successionCost":1,"successor":70,"expectedPool":19,"expectedSuccessorFresh":60,"expectedHeld":10,"expectedSpent":11,"expectedClosePool":89}

@@ -47,6 +47,38 @@ mod tests {
         assert_eq!(payload, ("blob".to_string(), 5, "00FF80C328".to_string()));
     }
 
+    #[test]
+    fn sqlite_stage_is_connection_local_and_does_not_survive_reopen() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("./🔣️stage.json")).unwrap();
+        let operation = fixture["operation"].as_i64().unwrap();
+        let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).expect("caller-owned test artifact directory required");
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = base.join(format!("sqlite-stage-{}-{nonce}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("stage.sqlite3");
+        let first = Connection::open(&path).unwrap();
+        init_connection(&first).unwrap();
+        let second = Connection::open(&path).unwrap();
+        init_connection(&second).unwrap();
+        let stage = |connection: &Connection, bytes: &[u8]| {
+            connection.execute("INSERT OR IGNORE INTO db_io_stage (operation, bytes, number) VALUES (?1, x'', NULL)", params![operation]).unwrap();
+            connection.execute(STAGE_APPEND_SQL, params![operation, bytes]).unwrap();
+        };
+        stage(&first, &[0xde, 0xad]);
+        stage(&second, &[0xbe, 0xef]);
+        let hex = |connection: &Connection| connection.query_row("SELECT hex(bytes) FROM db_io_stage WHERE operation = ?1", params![operation], |row| row.get::<_, String>(0)).unwrap();
+        assert_eq!(hex(&first), fixture["first"].as_str().unwrap());
+        assert_eq!(hex(&second), fixture["second"].as_str().unwrap());
+        drop(first);
+        drop(second);
+        let reopened = Connection::open(&path).unwrap();
+        init_connection(&reopened).unwrap();
+        let count: i64 = reopened.query_row("SELECT count(*) FROM db_io_stage", [], |row| row.get(0)).unwrap();
+        assert_eq!(count, 0);
+        drop(reopened);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[semio_framework_async_macros::async_test]
     async fn payload_roundtrip_obeys_neutral_page_boundaries_and_arbitrary_bytes() {
         let fixture: PageLifecycleFixture = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️page-lifecycle/🔣️.json")).unwrap();

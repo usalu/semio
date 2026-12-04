@@ -1,0 +1,32 @@
+{
+  "type": "array",
+  "minItems": 6,
+  "maxItems": 6,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "tamper",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "tamper": {
+        "enum": [
+          "none",
+          "snapshot",
+          "component",
+          "witness",
+          "digest",
+          "cargo-failure"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

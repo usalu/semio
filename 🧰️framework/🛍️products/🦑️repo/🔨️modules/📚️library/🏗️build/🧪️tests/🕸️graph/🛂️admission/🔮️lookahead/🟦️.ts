@@ -47,3 +47,17 @@ test("an early flight that fails is a failure of the owner only where the closur
  expect(await flights.take("good")).toBe("good");
  await expect(flights.take("bad")).rejects.toThrow("bad owner");
 });
+
+test("taking an owner drops its completed facts and cannot prefetch the consumed question again",async()=>{
+ const started:string[]=[],flights=createDiscoveryAheadV1<string,{owner:string;input:string[]}>({
+  key:request=>request,width:()=>2,start:async owner=>{started.push(owner);return {owner,input:[owner+"/source.ts"]};},
+ });
+ expect(flights.ahead(["a","b"])).toBe(2);
+ expect(await flights.take("a")).toEqual({owner:"a",input:["a/source.ts"]});
+ expect(flights.retained).toBe(1);
+ expect(flights.ahead(["a","b","c"])).toBe(1);
+ expect(await flights.take("b")).toEqual({owner:"b",input:["b/source.ts"]});
+ expect(await flights.take("c")).toEqual({owner:"c",input:["c/source.ts"]});
+ expect(flights.retained).toBe(0);
+ expect(started).toEqual(["a","b","c"]);
+});

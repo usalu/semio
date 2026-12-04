@@ -145,7 +145,7 @@ async fn worksheet_progress_renders_exact_cancellation_identity() {
         generation: fixture["generation"].as_u64().unwrap(), label: LocalizedLabel::native("Create array formula", "Matrixformel erstellen"),
         completed_units: 2, cancelling: false,
     };
-    let grid = ui::column().try_id("grid").unwrap().try_build().unwrap();
+    let grid = ui::column().try_id("grid").unwrap_or_else(|_| panic!("grid ID admission")).try_build().unwrap();
     let node = with_operation_progress(grid, &[operation], BASE_CONTROLLER_ID, Locale::De).unwrap();
     semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
         let mut nodes = Vec::new();

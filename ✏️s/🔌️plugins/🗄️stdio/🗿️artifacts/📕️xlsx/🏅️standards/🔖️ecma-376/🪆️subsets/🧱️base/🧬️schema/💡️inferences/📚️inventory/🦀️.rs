@@ -74,11 +74,11 @@ pub fn collect_references(node: &XmlNode, scope: &[(String, String)], namespace:
                     continue;
                 }
                 let XmlNode::Element { children: values, .. } = child else { continue };
-                for value in values {
-                    if let XmlNode::Text { text } = value {
-                        out.push(text.trim().parse::<usize>().map_err(|_| format!("shared-string cell value {text:?} is not an integer"))?);
-                    }
-                }
+                let text: String = values.iter().filter_map(|value| match value {
+                    XmlNode::Text { text } | XmlNode::CData { text } => Some(text.as_str()),
+                    _ => None,
+                }).collect();
+                out.push(text.trim().parse::<usize>().map_err(|_| format!("shared-string cell value {text:?} is not an integer"))?);
             }
         }
         return Ok(());

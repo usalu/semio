@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stockId",
+    "stockLabel",
+    "stepIds"
+  ],
+  "properties": {
+    "stockId": {
+      "type": "string"
+    },
+    "stockLabel": {
+      "type": "string"
+    },
+    "stepIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

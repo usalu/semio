@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "arguments": [
+    "run",
+    "repo-mcp:build:release"
+  ],
+  "policy": {
+    "fixedMiB": 1536,
+    "perJobMiB": 2048,
+    "preferred": 8,
+    "floorMiB": 2048
+  },
+  "sample": {
+    "totalMiB": 16384,
+    "availableMiB": 5632,
+    "cores": 10
+  },
+  "expected": {
+    "jobs": 1,
+    "grantMiB": 3584,
+    "workerAllowanceMiB": 2048,
+    "hostRows": 1,
+    "newNestedWaiters": 0
+  },
+  "compile": {
+    "jobs": 1,
+    "release": true,
+    "name": "release_grant_fixture"
+  },
+  "growth": [
+    {
+      "unitMiB": 4096,
+      "availableMiB": 5632,
+      "interactiveReserveMiB": 4096,
+      "extraMiB": 512,
+      "kind": "wait"
+    },
+    {
+      "unitMiB": 4096,
+      "availableMiB": 8192,
+      "interactiveReserveMiB": 4096,
+      "extraMiB": 512,
+      "kind": "grow"
+    }
+  ]
+}

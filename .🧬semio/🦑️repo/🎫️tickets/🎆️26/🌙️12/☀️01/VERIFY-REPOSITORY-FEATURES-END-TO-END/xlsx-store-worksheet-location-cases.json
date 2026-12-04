@@ -1,0 +1,92 @@
+[
+  {
+    "part": "xl/sheets/a.xml",
+    "names": [
+      "xl/workbook.xml",
+      "xl/sheets/a.xml"
+    ],
+    "xml": "<w:worksheet xmlns:w=\"urn:sml\"><w:other/><w:sheetData/></w:worksheet>",
+    "rawPrefix": "w",
+    "namespace": "urn:sml",
+    "index": 1,
+    "valid": true
+  },
+  {
+    "part": "xl/sheets/a.xml",
+    "names": [
+      "xl/sheets/a.xml",
+      "xl/sheets/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:sml\"><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:sml",
+    "index": 0,
+    "valid": false
+  },
+  {
+    "part": "/xl/sheets/a.xml",
+    "names": [
+      "xl/sheets/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:sml\"><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:sml",
+    "index": 0,
+    "valid": false
+  },
+  {
+    "part": "xl/sheets/a.xml",
+    "names": [
+      "xl/sheets/other.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:sml\"><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:sml",
+    "index": 0,
+    "valid": false
+  },
+  {
+    "part": "strict/a.xml",
+    "names": [
+      "strict/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:strict\"><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:strict",
+    "index": 0,
+    "valid": true
+  },
+  {
+    "part": "strict/a.xml",
+    "names": [
+      "strict/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:strict\"><sheetData xmlns=\"urn:sml\"/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:strict",
+    "index": 0,
+    "valid": false
+  },
+  {
+    "part": "strict/a.xml",
+    "names": [
+      "strict/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:strict\"><x/><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:strict",
+    "index": 0,
+    "valid": false
+  },
+  {
+    "part": "strict/a.xml",
+    "names": [
+      "strict/a.xml"
+    ],
+    "xml": "<worksheet xmlns=\"urn:strict\"><sheetData/></worksheet>",
+    "rawPrefix": "",
+    "namespace": "urn:sml",
+    "index": 0,
+    "valid": false
+  }
+]

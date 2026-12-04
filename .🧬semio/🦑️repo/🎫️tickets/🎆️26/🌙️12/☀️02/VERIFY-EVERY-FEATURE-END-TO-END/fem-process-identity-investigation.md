@@ -1,0 +1,19 @@
+# FEM Process Identity Investigation
+
+The live setup owner PID 39304 launched individual `powershell.exe` CIM creation-time probes for different PIDs while the model owner PID 35780 waited on its native image lease. A later observation showed a separate full-table PID/parent watchdog probe, so the sampled child commands alone do not identify their callers or establish that a specific lease sweep dominates the phase.
+
+`🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts` reads a directory's registry entries and calls `processRecordAliveV1` once for each valid entry. On Windows the default identity reader starts a PowerShell CIM query per uncached PID. Registry reads are also used by lease standing, order, and status paths. This establishes a candidate repeated-call boundary, but not that it is the observed setup owner's active call path.
+
+`🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts` already offers a scoped Windows kernel process snapshot and per-PID detail containing creation time, with handles closed within its callback. Its detail API returns undefined for either a vanished process or denied access. A safe batch design must retain unknown/live conservatism and fall back for inaccessible, missing, or changing identities, reject reused PIDs using the existing creation-time verdict, preserve cancellation at each ordinal, and discard the snapshot at each checkpoint. A snapshot's missing PID alone does not establish that a process did not appear after the snapshot.
+
+No production batching change was made: the observed live call chain and the requested focused red regression at the relevant checkpoint remain unproven. Both managed owners and their leases were preserved.
+
+## Scoped Windows creation-time read
+
+The TypeScript `readProcessStartV1` now first uses the existing Windows process binding for one process handle, without a Toolhelp snapshot or command-line read. It releases that handle and the libraries, converts the same FILETIME to Unix milliseconds, and falls back to the unchanged CIM query on any inconclusive native read. The JavaScript twin continues using CIM, retaining the same return semantics; this optimization applies to TypeScript callers. Already captured owners do not recapture this change.
+
+The dispatch test first failed with the mocked CIM result instead of the native result, then passed. Neutral JSON cases and injected kernel bindings cover creation, denied access, unreadable creation, an exited handle, exceptions, no snapshot or command-line reads, and handle/library closure. A fresh Windows child matched independent CIM to the millisecond. Targeted results: dispatch 2 tests / 8 assertions; native fixture and real child 2 tests / 18 assertions; existing twin suite 5 tests / 338 assertions with a 30-second test timeout.
+
+The twin suite initially exposed an exited process whose open Windows handle still supplied a creation time after CIM said gone; the kernel path now checks the exit FILETIME and falls back. The broader existing ancestry suite initially failed two cases. Its Python oracle decoded Bun's UTF-8 input with the Windows legacy pipe encoding (`é` became `Ã`); explicitly enabling Python UTF-8 fixed that test transport. The real ancestry walk returned null because `OpenProcess` refused PID 2532 (`svchost.exe`); its test now verifies the existing CIM fallback when a host ancestor is inaccessible. Neither failing path calls the new identity reader. The ancestry suite then passed 7 tests / 992 assertions. The first identity/twin run also hit the default 5-second timeout; the bounded 30-second twin rerun passed. Focused repo typecheck passed for both production files with 44 used inputs unchanged, snapshot `201f382d3431`.
+
+The sole model session 4481 remains active; its last explicit heartbeat at the time of this record was still waiting for the dependency-image lease held by setup PID 39304, with no new descriptor receipt.

@@ -1,0 +1,21 @@
+[
+  {
+    "args": [
+      "absent-command"
+    ],
+    "errors": {
+      "en": "Unknown command \"absent-command\".",
+      "de": "Unbekannter Befehl \"absent-command\"."
+    }
+  },
+  {
+    "args": [
+      "ticket",
+      "absent-command"
+    ],
+    "errors": {
+      "en": "Unknown subcommand \"absent-command\" of \"ticket\".",
+      "de": "Unbekannter Unterbefehl \"absent-command\" von \"ticket\"."
+    }
+  }
+]

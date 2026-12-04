@@ -1,8 +1,10 @@
 /** 🔕️ The quiet gate of a slice worker restart: a worker that ended because the build tool's own code changed under it (a pinned implementation drift, a changed module-load authority) is started again only after that code has been unchanged for a quiet period, so a burst of edits restarts a load once instead of once per edit, and the new worker never loads a module a peer is still writing.
  * @see ../🟨️.mjs `createSlicePoolV1`
- * @see ../../../../../👁️observation/🟨️.mjs `staleSourceFactsErrorV1`, `requirePinnedImplementationFactsV1` */
+ * @see ../../../../../👁️observation/🟨️.mjs `staleSourceFactsErrorV1` */
+import {execFileSync} from "node:child_process";
 import {lstatSync} from "node:fs";
-import {isAbsolute,relative,sep} from "node:path";
+import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
+import formatStampSchema from "../../../../../🧷️format-stamps/🧬️schema/🔣️.json" with {type:"json"};
 
 const DRIFT_MARKERS_V1=["restart required","restart the owned build invocation","BUILD_AUTHORITY_CHANGED"];
 
@@ -58,4 +60,54 @@ export async function awaitImplementationQuietV1({paths,policy,heartbeatMillisec
    signal?.addEventListener("abort",finish,{once:true});
   });
  }
+}
+
+const IMPORT_MISSING_V1=formatStampSchema.$defs.Protocol.const.loadFailure.importMissing,IMPORT_MISSING_PATTERN_V1=new RegExp(IMPORT_MISSING_V1.pattern,"u");
+
+/** 🧩️ The import a worker's restart cause says is not there (`Private Nx engine import missing: <specifier> from <importer>`, with or without the unsettled prefix): the specifier, the importing file and the path the specifier names beside it; nothing for any other cause.
+ * @see ../../../../../🧷️format-stamps/🧬️schema/🔣️.json `importMissing` */
+export function missingImportOfV1(cause){
+ const found=IMPORT_MISSING_PATTERN_V1.exec(String(cause??"").trim());
+ if(found===null||!found[1].startsWith(".")||!isAbsolute(found[2]))return undefined;
+ return Object.freeze({specifier:found[1],importer:found[2],target:resolve(dirname(found[2]),found[1])});
+}
+
+/** 🛬️ Whether a missing import has landed: any file the specifier resolves to (the suffixes the engine resolves with) exists now. */
+export function missingImportLandedV1(missing,stat=lstatSync){
+ return IMPORT_MISSING_V1.suffixes.some(suffix=>{try{return stat(missing.target+suffix).isFile();}catch{return false;}});
+}
+
+/** 🕰️ The last change of the importer and of the directory its missing file would land in, as a path-to-time map for {@link implementationQuietV1}: the writer of the half-landed edit moves one of them. */
+export function missingImportStampsV1(missing,stat=lstatSync){
+ return implementationStampsV1([missing.importer,dirname(missing.target)],stat);
+}
+
+/** ⏳️ Waits for a missing import to land: resolves `landed` the moment a file the specifier names exists (or `gone` when the importer itself is gone, a peer moved it), `settled` when neither the importer nor the directory of the missing file changed for `policy.milliseconds` and the import is still missing, `exhausted` after `policy.maximumMilliseconds`, `aborted` when `signal` aborts. Checks every `heartbeatMilliseconds` and announces each check through `announce(quietForMilliseconds,waitedMilliseconds)`.
+ * @see ./🟨️.d.mts */
+export async function awaitMissingImportV1({missing,policy,heartbeatMilliseconds,signal,announce=()=>undefined,stat=lstatSync,now=()=>Date.now()}){
+ const began=now();
+ for(;;){
+  const at=now(),waited=at-began;
+  if(missingImportLandedV1(missing,stat))return{outcome:"landed",waited};
+  if(signal?.aborted)return{outcome:"aborted",waited};
+  const stamps=missingImportStampsV1(missing,stat);
+  if(stamps.get(missing.importer)===undefined)return{outcome:"gone",waited};
+  const verdict=implementationQuietV1({stamps,nowMs:at,quietMilliseconds:policy.milliseconds});
+  if(verdict.quiet)return{outcome:"settled",waited,quietFor:verdict.quietForMilliseconds};
+  if(waited>=policy.maximumMilliseconds)return{outcome:"exhausted",waited};
+  announce(verdict.quietForMilliseconds,waited);
+  const pause=Math.max(1,Math.min(heartbeatMilliseconds,policy.milliseconds-verdict.quietForMilliseconds,policy.maximumMilliseconds-waited));
+  await new Promise(done=>{
+   const finish=()=>{clearTimeout(timer);signal?.removeEventListener("abort",finish);done();};
+   const timer=setTimeout(finish,pause);
+   signal?.addEventListener("abort",finish,{once:true});
+  });
+ }
+}
+
+/** 🖋️ Who last changed a file and when, as far as this machine knows: the status change time of the file and, when a read-only `git log` of the checkout names one, the author (`undefined` otherwise: the history is not replicated to every machine). */
+export function lastChangeOfV1(path,{stat=lstatSync,git=file=>execFileSync("git",["log","-1","--format=%an","--",file],{cwd:dirname(file),encoding:"utf8",timeout:3000,stdio:["ignore","pipe","ignore"]})}={}){
+ let at;try{at=new Date(stat(path).ctimeMs).toISOString();}catch{}
+ let author;try{author=String(git(path)).trim()||undefined;}catch{}
+ return Object.freeze({at,author});
 }

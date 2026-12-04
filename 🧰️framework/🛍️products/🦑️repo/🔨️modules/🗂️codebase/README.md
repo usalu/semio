@@ -5,6 +5,10 @@ technology and bundle detection from the layout convention, the folder and file 
 projects, the three exclusion rules that decide what is considered, and the emoji artifact-id and
 `repo://` URI builders for folders, files, sections and definitions.
 
+Technologies declare their name and kind in README front matter. Discovery follows the physical
+product, module and plugin groups. A technology owns the children of its module, artifact and site
+groups as bundles. Package workspaces describe builds inside those domains.
+
 ## 📦️ Packages
 
 - `📦️packages/🦀️rust` — `semio-framework-repo-codebase`

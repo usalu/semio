@@ -3,6 +3,20 @@
   "$id": "https://semio.tech/framework/process/component-storage-gate/v1",
   "title": "Component storage gate: a pass is charged what it has still to write",
   "definitions": {
+    "LaneShortfall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laneDevice", "homeDevice", "hostBytes", "neededBytes", "started", "serial", "mounts"],
+      "properties": {
+        "laneDevice": { "type": "string", "minLength": 1 },
+        "homeDevice": { "type": "string", "minLength": 1 },
+        "hostBytes": { "type": "number", "minimum": 0 },
+        "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
+        "started": { "type": "integer", "minimum": 0 },
+        "serial": { "type": "boolean" },
+        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,
@@ -14,8 +28,7 @@
         "ledgerQuantile": 0.9,
         "growHostReserveBytes": 77309411328,
         "growAlignBytes": 1048576,
-        "growInitialBytes": 67108864,
-        "presentDepth": 2
+        "growInitialBytes": 67108864
       }
     },
     "Messages": {
@@ -23,6 +36,7 @@
         "en": {
           "waiting": "{pass} waits for storage: it needs {needed} MiB ({predicted} MiB still to write{unmeasured} + {reserve} MiB reserve), {free} MiB are free after {charged} MiB are charged to {running} running pass(es), each charged what it predicted less what it already wrote ({written} MiB so far); it starts when {short} MiB more are free: every byte a running pass writes lowers its charge and a settling pass releases the rest; {growth}",
           "unmeasured": ", unmeasured units estimated by kind",
+          "credit": "{pass}: {credit} MiB of its predicted {predicted} MiB are already on disk; {remaining} MiB remain",
           "reclaiming": "{pass}: {short} MiB short of its predicted footprint; asking the cache collector to free the incremental sessions no running compiler holds",
           "grown": "{pass}: the image grew by {added} MiB to {target} MiB; the host keeps {hostFree} MiB free above its {hostReserve} MiB reserve",
           "growthRefused": "{pass}: the image does not grow ({reason})",
@@ -34,12 +48,12 @@
             "host-unknown": "the free room of the host is unknown",
             "grow": "the image grows by {added} MiB",
             "failed": "the grow failed: {error}"
-          },
-          "credit": "{pass}: {credit} MiB of its predicted {predicted} MiB are already on disk in the shared build directory from earlier work, {remaining} MiB are still to write"
+          }
         },
         "de": {
           "waiting": "{pass} wartet auf Speicher: es braucht {needed} MiB ({predicted} MiB noch zu schreiben{unmeasured} + {reserve} MiB Reserve), {free} MiB sind frei, nachdem {charged} MiB {running} laufenden Durchgängen zugerechnet sind, jeder mit dem, was er vorhergesagt hat, abzüglich des bereits Geschriebenen ({written} MiB bisher); es startet, sobald {short} MiB mehr frei sind: jedes geschriebene Byte eines laufenden Durchgangs senkt dessen Anteil und ein endender Durchgang gibt den Rest frei; {growth}",
           "unmeasured": ", ungemessene Einheiten nach Art geschätzt",
+          "credit": "{pass}: {credit} MiB der vorhergesagten {predicted} MiB liegen schon im gemeinsamen Build-Verzeichnis; {remaining} MiB bleiben",
           "reclaiming": "{pass}: {short} MiB fehlen zum vorhergesagten Platzbedarf; der Cache-Sammler gibt die inkrementellen Sitzungen frei, die kein laufender Compiler hält",
           "grown": "{pass}: das Image wuchs um {added} MiB auf {target} MiB; der Host behält {hostFree} MiB frei über seiner Reserve von {hostReserve} MiB",
           "growthRefused": "{pass}: das Image wächst nicht ({reason})",
@@ -51,8 +65,87 @@
             "host-unknown": "der freie Platz des Hosts ist unbekannt",
             "grow": "das Image wächst um {added} MiB",
             "failed": "das Wachsen schlug fehl: {error}"
-          },
-          "credit": "{pass}: {credit} MiB der vorhergesagten {predicted} MiB liegen schon im gemeinsamen Build-Verzeichnis aus früherer Arbeit auf der Platte, {remaining} MiB sind noch zu schreiben"
+          }
+        }
+      }
+    },
+    "UnverifiedPresentCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "presentMiB",
+        "predictedMiB",
+        "reserveMiB",
+        "headroomMiB",
+        "admitted"
+      ],
+      "properties": {
+        "presentMiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "predictedMiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserveMiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "headroomMiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "admitted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "MountHeadroomCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rootDevice",
+        "rootBytes",
+        "hostBytes",
+        "mounts",
+        "expected"
+      ],
+      "properties": {
+        "rootDevice": {
+          "type": "string"
+        },
+        "rootBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hostBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device",
+              "available"
+            ],
+            "properties": {
+              "device": {
+                "type": "string"
+              },
+              "available": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

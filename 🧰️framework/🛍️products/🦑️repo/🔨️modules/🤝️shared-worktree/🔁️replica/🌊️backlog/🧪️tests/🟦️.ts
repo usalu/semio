@@ -1,11 +1,16 @@
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import Ajv from "ajv";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {WATCH_POLICY_V1,backlogLinesV1,backlogReportV1,toolOutputFindingsV1,toolOutputLinesV1} from "../../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
 import {appendEventsV1,type FleetEventV1} from "../../../📒️journal/🟦️.ts";
 import {writeAttestationV1,type FleetAttestationV1} from "../../../🩺️attest/🟦️.ts";
 import {readBacklogFactsV1,readBacklogV1,readTicketActivityV1} from "../🟦️.ts";
+import vectors from "./🔣️.json" with {type:"json"};
+import fleetSchema from "../../../../📚️library/🏗️build/🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
+import {readFleetBacklogV1} from "../../../../📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts";
 
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -32,6 +37,45 @@ test("no origin over the bound reads no journal tail",async()=>{
  await appendEventsV1(store,"s",[put("s",1_700_000_000_000,1,"a.ts",1)]);
  await writeAttestationV1(store,attestation("w",{}));
  expect((await readBacklogV1(store)).tail).toEqual([]);
+});
+
+test("the bounded backlog sample does not decode an event after the requested prefix",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"backlog-"));scratch.push(store);
+ await appendEventsV1(store,"s",vectors.tail.paths.map((path,index)=>put("s",vectors.nowMs,index,path,1)));
+ await writeAttestationV1(store,attestation("w",{}));
+ const segment=join(store,"v1","origins","s","segments","000000000000.jsonl");
+ const bytes=readFileSync(segment,"utf8"),lines=bytes.split("\n");
+ lines[vectors.tail.limit]="x"+lines[vectors.tail.limit]!.slice(1);
+ writeFileSync(segment,lines.join("\n"));
+ const read=await readBacklogV1(store,undefined,{...WATCH_POLICY_V1,backlog:{...WATCH_POLICY_V1.backlog,maximumBehindEvents:0,tailEvents:vectors.tail.limit}});
+ expect(read.tail).toEqual(vectors.tail.paths.slice(0,vectors.tail.limit));
+});
+
+test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("bounded native ticket observations match the TypeScript policy and retain published progress on cancel",async()=>{
+ const output=process.env.SEMIO_TEST_BACKLOG_STORE_OUT,executable=process.env.SEMIO_TEST_FLEET_READER!;
+ const store=output??mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"native-backlog-"));
+ if(output!==undefined)mkdirSync(store);else scratch.push(store);
+ for(const origin of new Set(vectors.activity.map(row=>row.origin))){
+  const rows=vectors.activity.filter(row=>row.origin===origin).sort((a,b)=>a.offset-b.offset);
+  await appendEventsV1(store,origin,rows.map((event,index)=>put(origin,vectors.nowMs+event.offset,index,`${ticket}/${event.path}`,event.bytes)));
+  const segments=join(store,"v1","origins",origin,"segments");
+  for(const name of readdirSync(segments))utimesSync(join(segments,name),vectors.nowMs/1000,vectors.nowMs/1000);
+ }
+ const context={root:store,environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_NATIVE_READER:executable},language:"en" as const,now:()=>vectors.nowMs};
+ const original=await readBacklogFactsV1(store,vectors.nowMs);
+ expect(original.toolOutput).toEqual(vectors.findings.map(row=>({...row,path:`${ticket}/${row.path}`})));
+ const published:unknown[]=[];
+ expect(await readFleetBacklogV1({...context,publish:facts=>published.push(facts)})).toEqual({backlog:original});
+ expect(published.length).toBeGreaterThan(1);
+ const observed=spawnSync(executable,["--read-fleet","backlog",store,String(vectors.nowMs)],{encoding:"utf8"});
+ expect(observed.status,observed.stderr).toBe(0);
+ const messages=observed.stdout.trim().split("\n").map(line=>JSON.parse(line));
+ const validate=new Ajv({strict:false}).compile({definitions:fleetSchema.definitions,$ref:"#/definitions/NativeBacklogReading"});
+ for(const message of messages)expect(validate(message),JSON.stringify(validate.errors)).toBe(true);
+ expect(messages.flatMap(row=>row.events?.map((event:{path:string})=>event.path.slice(ticket.length+1))??[]).sort()).toEqual([...vectors.nativeCandidates].sort());
+ const cancellation=new AbortController(),retained:unknown[]=[];
+ await expect(readFleetBacklogV1({...context,signal:cancellation.signal,publish:facts=>{if(facts.backlog!==undefined){retained.push(facts);cancellation.abort();}}})).rejects.toBeDefined();
+ expect(retained).toHaveLength(1);
 });
 
 test("the ticket activity counts the rewrites inside the look-back and names the tool output that belongs in the generated folder",async()=>{

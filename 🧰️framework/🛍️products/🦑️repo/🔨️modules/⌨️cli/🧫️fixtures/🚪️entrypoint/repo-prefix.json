@@ -1,0 +1,14 @@
+[
+  {"args":[],"root":null,"remaining":[]},
+  {"args":["--repo","../Répo alémanique","--version"],"root":"../Répo alémanique","remaining":["--version"]},
+  {"args":["--repo=./root with spaces","tools","list"],"root":"./root with spaces","remaining":["tools","list"]},
+  {"args":["--repo",".","probe.ts","--repo","arg",""],"root":".","remaining":["probe.ts","--repo","arg",""]},
+  {"args":["--repo=./-root","mcp","--dry-run"],"root":"./-root","remaining":["mcp","--dry-run"]},
+  {"args":["--","--repo","x"],"root":null,"remaining":["--","--repo","x"]},
+  {"args":["mcp","--repo","x"],"root":null,"remaining":["mcp","--repo","x"]},
+  {"args":["--repo"],"error":"requires a directory"},
+  {"args":["--repo=","mcp"],"error":"requires a directory"},
+  {"args":["--repo","--help"],"error":"requires a directory"},
+  {"args":["--repo=-foo"],"error":"requires a directory"},
+  {"args":["--repo","a","--repo=b","run","a:build"],"error":"specified twice"}
+]

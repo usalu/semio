@@ -42,5 +42,10 @@ impl<A:ArtifactApp,W:ArtifactReservedWork<A>> InteractiveJob for ArtifactReserve
         }return semio_framework_job::close_original_retained_effect_step(cx,RetirementDemand{depth:1,..Default::default()},|effect|{if !effect.performed(1)?{return Ok::<_,ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default()))}self.work.take();Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))})}let body=cx.retained_grant().maximum_copy_bytes;let demand=self.demands(body)?;let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|if self.retirement.is_empty(){let turn=self.retirement.begin_granted(&mut self.request,effect);semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(semio_framework_value::RetainedCloneStep::Complete(Default::default()))).map_err(semio_framework_value::OriginalRetirementFailure::from),work:turn.work})}else{self.retirement.step_granted(body,effect)})?;Ok(if self.terminal_is_empty(){InteractiveJobCloseStep::Complete{progress:step.progress()}}else{step})}
  fn terminal_is_empty(&self)->bool{self.request.is_none()&&self.work.is_none()&&self.retirement.is_empty()}
 }
-impl<A:ArtifactApp,W:ArtifactReservedWork<A>> ArtifactReservedJob for ArtifactReservedRequestJob<A,W>{}
+impl<A:ArtifactApp,W:ArtifactReservedWork<A>> ArtifactReservedJob for ArtifactReservedRequestJob<A,W>{
+ fn original_reserved_action_id(&self)->Option<&str>{
+  let original=self.request.as_ref()?;
+  matches!(original.input,Some(super::ArtifactReservedToolInput::Action{..})).then(||original.tool_id.as_str())
+ }
+}
 impl<A:ArtifactApp,W:ArtifactReservedWork<A>> Drop for ArtifactReservedRequestJob<A,W>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"reserved request and private work require original funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.work)}}}}

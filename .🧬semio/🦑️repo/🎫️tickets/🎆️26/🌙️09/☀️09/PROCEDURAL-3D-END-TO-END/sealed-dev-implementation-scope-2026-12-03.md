@@ -1,0 +1,3 @@
+# Scope of sealed repository commands during dev
+
+`SEMIO_REPO_SEAL` is a real selector for authenticated repository command kernel partitions. The root `📜️script.ts` separately imports live host-capacity code and routes the native dev command to the workspace `DevScript`. The built-in repo command launcher wraps its particular kernel in `executeImplementationV1`, which accepts a sealed loader only with a matching authenticated partition and door digest. Reuse of an inherited partition depends on coverage of the selected kernel. The source does not establish that enabling sealed mode freezes the root playground launch or its early workspace reads. The exact nested Cargo invocation's sealed coverage remains unverified. No promotion or parallel dev launch was attempted.

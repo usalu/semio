@@ -1,0 +1,30 @@
+{
+  "brep": {
+    "directory": "🧊️flow-extension-brep",
+    "sha256": {
+      "semio_s_plugin_flow_brep_component.core.wasm": "108e5a2584e143876d87218bdf526cb05931979ca66e979068b8001789946963",
+      "semio_s_plugin_flow_brep_component.core2.wasm": "d0b7711541423eaabf52422d475a2e71405b66f6b20862993c7b9b4be57fc77b",
+      "semio_s_plugin_flow_brep_component.core3.wasm": "ad60f6b6bdfc91a6376c89f428045bce4d58cf8c360c57c3df53b56fe1c8de2d",
+      "semio_s_plugin_flow_brep_component.js": "af4667502ee1c7080aed3351f344f766a2c2bb51847d6b1ad7cbb7692c91368c",
+      "🌉️bridge.js": "0458add02118c56cb541657a8b219b747dc088f8845186790bf02cfbdb785ef1",
+      "📥️install.json": "49e396b6574809c195dc86a1b8e051c06d344b93152d11c588b478f01bde0f72",
+      "🔣️.json": "812ced3c0740ee28c8f5e4a13be3c72fc2637c7a3fc5f413142704d5624f7787",
+      "🛂️.descriptor.semio": "6aadcdfff60c93bd6fee47a9d7322068c7724ec1e81aff5b668a3fa1bed8aa24",
+      "🟨️.js": "230af4656d7afbcf62f3fd8ee9abb99b57e6d54c513b0249b1f472101b951189"
+    }
+  },
+  "math": {
+    "directory": "🧮️flow-extension-math",
+    "sha256": {
+      "semio_s_plugin_flow_math_component.core.wasm": "822cc1ed8e281ee6638c0a542b381ad33287adbaead3778f9593a15e4d043c4e",
+      "semio_s_plugin_flow_math_component.core2.wasm": "d0b7711541423eaabf52422d475a2e71405b66f6b20862993c7b9b4be57fc77b",
+      "semio_s_plugin_flow_math_component.core3.wasm": "ad60f6b6bdfc91a6376c89f428045bce4d58cf8c360c57c3df53b56fe1c8de2d",
+      "semio_s_plugin_flow_math_component.js": "1aceb7b3127f924e531a5a68206dd9b35079ca7cf1a5c2bc8979ee3bce0a0e8f",
+      "🌉️bridge.js": "0ec04bbc89b444397edcc00224f6fa5aa29ffd00599a005e15b372b2185b0e88",
+      "📥️install.json": "97eb77de8e3e54ad8149dce84eab8157f1e738da69175c8e61ac8c74cbdb9ea9",
+      "🔣️.json": "5b7634a64df4cb3da9af52d849b649bb3b84564127dcdf1838eda20ae17a9c96",
+      "🛂️.descriptor.semio": "4b648d40901d60d509154498df9c5523e5f4686c4befd2784e0ccf5216b918ad",
+      "🟨️.js": "230af4656d7afbcf62f3fd8ee9abb99b57e6d54c513b0249b1f472101b951189"
+    }
+  }
+}

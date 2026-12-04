@@ -10,21 +10,29 @@
       "en": "Capturing a consistent source snapshot for repo {command} ...",
       "de": "Erfasse eine konsistente Quelltext-Momentaufnahme für repo {command} ..."
     },
+    "capture.clone": {
+      "en": "Cloning {files} source snapshot entries into lane {lane}.",
+      "de": "Klone {files} Einträge der Quelltext-Momentaufnahme in Lane {lane}."
+    },
     "capture.done": {
       "en": "Source snapshot {digest}: {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This run reads only the snapshot; edits by others from now on do not touch it.",
       "de": "Quelltext-Momentaufnahme {digest}: {files} Dateien ({copied} kopiert, {removed} entfernt, {rounds} Runden, {seconds} s). Dieser Lauf liest nur die Momentaufnahme; Änderungen anderer ab jetzt berühren ihn nicht."
     },
     "capture.done.digest": {
-      "en": "Recorded source digest {digest} for {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This command reads the working tree. Later edits can affect it.",
-      "de": "Quelltext-Prüfsumme {digest} für {files} Dateien erfasst ({copied} kopiert, {removed} entfernt, {rounds} Runden, {seconds} s). Dieser Befehl liest den aktuellen Arbeitsbaum. Spätere Änderungen können ihn beeinflussen."
+      "en": "Recorded source digest {digest} for {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). The project graph is read from this snapshot; the command then runs on the working tree, so later edits can still affect its tasks.",
+      "de": "Quelltext-Prüfsumme {digest} für {files} Dateien erfasst ({copied} kopiert, {removed} entfernt, {rounds} Runden, {seconds} s). Der Projektgraph wird aus dieser Momentaufnahme gelesen; der Befehl läuft danach auf dem Arbeitsbaum, spätere Änderungen können also seine Aufgaben noch beeinflussen."
     },
     "capture.inconsistent": {
-      "en": "Source snapshot {digest} was taken while others kept editing ({moved} files moved in the last round, for example {first}). Every file is a complete version, but the set may mix two moments.",
-      "de": "Quelltext-Momentaufnahme {digest} entstand, während andere weiter bearbeiteten ({moved} Dateien bewegten sich in der letzten Runde, zum Beispiel {first}). Jede Datei ist eine vollständige Fassung, die Menge kann aber zwei Zeitpunkte mischen."
+      "en": "Source snapshot {digest} was taken while others kept editing ({moved} recorded examples of files changed in the last round, including {first}). Every file is a complete version, but the set may mix two moments.",
+      "de": "Quelltext-Momentaufnahme {digest} entstand, während andere weiter bearbeiteten ({moved} erfasste Beispiele für Dateien, die sich in der letzten Runde änderten, darunter {first}). Jede Datei ist eine vollständige Fassung, die Menge kann aber zwei Zeitpunkte mischen."
     },
     "capture.failed": {
       "en": "The source snapshot could not be taken ({reason}); the command runs on the live tree.",
       "de": "Die Quelltext-Momentaufnahme war nicht möglich ({reason}); der Befehl läuft auf dem lebenden Baum."
+    },
+    "capture.refused": {
+      "en": "The required source snapshot could not be taken ({reason}); the command did not start.",
+      "de": "Die erforderliche Quelltext-Momentaufnahme war nicht möglich ({reason}); der Befehl wurde nicht gestartet."
     },
     "run.report": {
       "en": "Result is bound to source snapshot {digest} ({mode}).",
@@ -58,6 +66,14 @@
       "en": "{path} exists in the live tree but not in the source snapshot of this command ({root}): its top folder is not a root of the snapshot closure (`roots` of the snapshot policy). This is not an edit by another process and running again cannot help: add the root to the snapshot policy.",
       "de": "{path} existiert im lebenden Baum, aber nicht in der Quelltext-Momentaufnahme dieses Befehls ({root}): der oberste Ordner ist keine Wurzel des Momentaufnahme-Abschlusses (`roots` der Momentaufnahme-Richtlinie). Das ist keine Änderung eines anderen Prozesses, und ein erneuter Lauf hilft nicht: die Wurzel in die Momentaufnahme-Richtlinie aufnehmen."
     },
+    "tool.unsealed": {
+      "en": "The captured build door {entry} must belong to the same source revision as the snapshot.",
+      "de": "Der erfasste Build-Einstieg {entry} muss zum selben Quelltextstand wie die Momentaufnahme gehören."
+    },
+    "manifest.required": {
+      "en": "The fresh source snapshot requires its execution manifest before the command can start.",
+      "de": "Die frische Quelltext-Momentaufnahme benötigt ihr Ausführungsmanifest, bevor der Befehl starten kann."
+    },
     "tool.pinned": {
       "en": "Tool code pinned for this run: {entry} {sha} ({runtime}). Edits to the tool by others do not reach it.",
       "de": "Werkzeugcode für diesen Lauf festgehalten: {entry} {sha} ({runtime}). Änderungen anderer am Werkzeug erreichen ihn nicht."
@@ -70,6 +86,10 @@
       "en": "The command rewrote {files} but someone else changed the live file meanwhile; the live file stays as it is and the command's version is dropped.",
       "de": "Der Befehl hat {files} neu geschrieben, aber jemand anderes hat die lebende Datei inzwischen geändert; die lebende Datei bleibt wie sie ist, die Fassung des Befehls wird verworfen."
     },
+    "verdict.failed": {
+      "en": "Could not verify the command result against the live checkout ({reason}).",
+      "de": "Das Befehlsergebnis konnte nicht mit dem aktuellen Arbeitsbaum abgeglichen werden ({reason})."
+    },
     "verdict.valid": {
       "en": "The {used} files this command used are unchanged on the live tree: the result holds for it.",
       "de": "Die {used} Dateien, die dieser Befehl benutzt hat, sind im lebenden Baum unverändert: das Ergebnis gilt auch dort."
@@ -77,6 +97,14 @@
     "verdict.void": {
       "en": "{changed} of the {used} files this command used changed on the live tree while it ran (first: {first}): the result describes the snapshot; run again to check the live tree.",
       "de": "{changed} der {used} Dateien, die dieser Befehl benutzt hat, haben sich im lebenden Baum während des Laufs geändert (zuerst: {first}): das Ergebnis beschreibt die Momentaufnahme; zur Prüfung des lebenden Baums erneut ausführen."
+    },
+    "read.bound": {
+      "en": "The project graph is read from the source snapshot {digest} of this command: edits of the live tree meanwhile neither restart the read nor change its result, and reach the next command.",
+      "de": "Der Projektgraph wird aus der Quelltext-Momentaufnahme {digest} dieses Befehls gelesen: Änderungen des lebenden Baums währenddessen starten das Lesen weder neu noch ändern sie sein Ergebnis, sie erreichen den nächsten Befehl."
+    },
+    "read.missing": {
+      "en": "The source snapshot {digest} of this command is gone ({root}): the project graph cannot be read from it.",
+      "de": "Die Quelltext-Momentaufnahme {digest} dieses Befehls ist verschwunden ({root}): der Projektgraph kann nicht aus ihr gelesen werden."
     }
   }
 }

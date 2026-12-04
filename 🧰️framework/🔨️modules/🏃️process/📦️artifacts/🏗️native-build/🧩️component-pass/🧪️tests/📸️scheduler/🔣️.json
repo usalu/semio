@@ -1,0 +1,27 @@
+{
+  "selected": {
+    "manifest": "/live/s/Cargo.toml",
+    "args": [
+      "build",
+      "--locked",
+      "--manifest-path",
+      "/live/s/Cargo.toml",
+      "--bins"
+    ]
+  },
+  "cases": [
+    {
+      "options": {
+        "cwd": "/live"
+      },
+      "cwd": "/live"
+    },
+    {
+      "options": {
+        "cwd": "/snap",
+        "originCwd": "/live"
+      },
+      "cwd": "/live"
+    }
+  ]
+}

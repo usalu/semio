@@ -1,8 +1,9 @@
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { basename, dirname, join } from "node:path";
 import { activationSourceFreshnessDirectory, nextActivationReceipt, readActivationReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 import { activationComponentDigestV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
-import { claimServeInstanceV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceLayoutV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
+import { claimServeInstanceV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceLayoutV1, SERVE_INSTANCE_POLICY_V1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
 import { writeStagedSourceFreshness } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🔍️freshness/🟦️.ts";
 import { COMPONENT_RECEIPT_FILE, componentProfileV1, componentReceiptValueV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { readComponentSourceVerdictV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
@@ -10,6 +11,7 @@ import { playScopeTargets, playRuntimeComponentIds } from "../../../../../../../
 import { playActivationComponents } from "../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🧩️runtime/♻️activation/🟦️.ts";
 import { holdNormSourceSnapshot, inspectNormSourceCohort } from "./verify-norm-source-cohort.ts";
 import { publishedModules, root } from "./guarded-play.ts";
+import { normReplayComponentsV1, requireNormReplayContentsV1 } from "./norm-replay-cohort.ts";
 
 /** 🎚️ Selects the published guest profile for the private Play host. */
 export const normReplayProfile = () => componentProfileV1(process.env.NORM_PLAY_REPLAY_PROFILE ?? "prototype");
@@ -19,13 +21,13 @@ export async function stageNormPlayReplay(sourceRoot: string, port: number, sign
   const { digest } = await holdNormSourceSnapshot(sourceRoot);
   const scope = "standards";
   const profile = normReplayProfile();
-  const ids = playRuntimeComponentIds(playScopeTargets(scope)).sort();
-  const expected = ["norm", "norm-energy", "norm-eurocode", "norm-eurocode-materials", "norm-eurocode-structural"];
-  if (ids.join() !== expected.join()) throw Error("Unexpected Standards replay closure: " + ids.join(", "));
+  const catalogIds = playRuntimeComponentIds(playScopeTargets(scope)).sort(), expected = normReplayComponentsV1(undefined);
+  if (catalogIds.join() !== expected.join()) throw Error("Unexpected Standards replay closure: " + catalogIds.join(", "));
+  const ids = normReplayComponentsV1(process.env.NORM_PLAY_REPLAY_COHORT);
   const selected = (await publishedModules(join(root, ".cache/b/p/m/browser", profile))).filter(row => ids.includes(row.pluginId));
   const verdicts = await inspectNormSourceCohort(ids, selected, sourceRoot);
   if (verdicts.some(row => row.verdict?.kind !== "current")) throw Error("Every replay module must attest the same checkout");
-  const owner = `norm-replay-${process.pid}-${digest.slice(0, 12)}`;
+  const owner = `norm-replay-${process.pid}-${digest.slice(0, 12)}-${randomBytes(8).toString("hex")}`;
   const layout = serveInstanceLayoutV1(root, owner, scope, profile);
   if (claimServeInstanceV1(layout, { version: 1, owner, variant: scope, profile, pid: process.pid,
     port, origin: `http://127.0.0.1:${port}`, state: "starting", startedAtMs: Date.now() }).role !== "holder") throw Error("Replay instance is already held");
@@ -61,9 +63,12 @@ export async function stageNormPlayReplay(sourceRoot: string, port: number, sign
           !checks.get(row.pluginId)!.equals(await readFile(join(directory, COMPONENT_RECEIPT_FILE))) ||
           readComponentSourceVerdictV1(directory, sourceRoot).kind !== "current") throw Error(`Replay copy failed receipt verification for ${row.pluginId}`);
     }
-    console.log(`Standards replay uses ${profile} components from snapshot ${digest}`);
+    requireNormReplayContentsV1(await readdir(layout.modules), [...names.values()], SERVE_INSTANCE_POLICY_V1.sharedDirectories);
+    const active = readActivationReceipt(layout.activation);
+    if (active.plugins.map(row=>row.pluginId).sort().join() !== [...ids].sort().join()) throw Error("Replay activation contains unselected components");
+    console.log(`Standards replay uses ${profile} components ${ids.join(",")} from snapshot ${digest}`);
     return { sourceRoot, moduleRoot: layout.modules, activation: { receiptDirectory: layout.activation,
-      extensionsDirectory: layout.extensions, extensionDirectories: new Map<string, string>(), receipt: readActivationReceipt(layout.activation) }, close };
+      extensionsDirectory: layout.extensions, extensionDirectories: new Map<string, string>(), receipt: active }, close };
   } catch (error) {
     await close();
     throw error;

@@ -1,0 +1,88 @@
+{
+  "items": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+  ],
+  "pageSize": 2,
+  "cases": [
+    {
+      "cursor": "",
+      "items": [
+        "a",
+        "b"
+      ],
+      "next": "2"
+    },
+    {
+      "cursor": "2",
+      "items": [
+        "c",
+        "d"
+      ],
+      "next": "4"
+    },
+    {
+      "cursor": "4",
+      "items": [
+        "e"
+      ]
+    },
+    {
+      "cursor": "5",
+      "items": []
+    },
+    {
+      "cursor": "6",
+      "invalid": true
+    },
+    {
+      "cursor": "bad",
+      "invalid": true
+    }
+  ],
+  "cursorTypes": [
+    {
+      "params": {},
+      "accepted": true
+    },
+    {
+      "params": {
+        "cursor": "0"
+      },
+      "accepted": true
+    },
+    {
+      "params": {
+        "cursor": null
+      },
+      "accepted": false
+    },
+    {
+      "params": {
+        "cursor": false
+      },
+      "accepted": false
+    },
+    {
+      "params": {
+        "cursor": 0
+      },
+      "accepted": false
+    },
+    {
+      "params": {
+        "cursor": []
+      },
+      "accepted": false
+    },
+    {
+      "params": {
+        "cursor": {}
+      },
+      "accepted": false
+    }
+  ]
+}

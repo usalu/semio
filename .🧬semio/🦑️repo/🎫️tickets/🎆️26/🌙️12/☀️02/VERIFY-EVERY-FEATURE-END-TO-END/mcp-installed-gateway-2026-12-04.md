@@ -1,0 +1,5 @@
+# Installed MCP Gateway — 4 December 2026
+
+The actual Windows root entry `repo ./📜️script.ts dev mcp stdio os` was launched with a ticket-owned empty folder and only the `workspace.read` scope. The retained `mcp-installed-probe.py` sent JSON-RPC `initialize`, `notifications/initialized`, and `tools/list`; closing stdin yielded exit 0. The initialized identity was `semio`, version `warming`, with negotiated protocol `2026-07-28`, and discovery returned an empty tools array. This was the installed **gateway** answering while staging, not the native Assistant server; it does not establish native discovery or tool execution.
+
+A second short run reproduced the same gateway result and clean exit. Its parsed instructions contained German umlauts and zero Unicode replacement characters; apparent corruption in the first displayed transcript arose after protocol decoding. The empty ticket-owned probe folder was removed. No artifact was created or reopened, and no user credentials or external Hub were used. Native readiness and an actual folder create/reopen remain open.

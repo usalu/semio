@@ -11,7 +11,7 @@ export type WindowsProcessBindingV1=Readonly<{
  first(snapshot:bigint,entry:Buffer):number;
  next(snapshot:bigint,entry:Buffer):number;
  open(pid:number):bigint;
- creation(process:bigint,filetime:Buffer):number;
+ creation(process:bigint,filetime:Buffer,exitTime?:Buffer):number;
  commandLine(process:bigint,buffer:Buffer,returned:Buffer):number;
  close(handle:bigint):number;
  release():void;
@@ -76,11 +76,29 @@ export function openWindowsProcessBindingV1(system:Pick<ReturnType<typeof runtim
   first:(snapshot,entry)=>Number(k.Process32FirstW!(snapshot,ptr(entry))),
   next:(snapshot,entry)=>Number(k.Process32NextW!(snapshot,ptr(entry))),
   open:pid=>BigInt(k.OpenProcess!(windows.queryLimitedInformation,0,pid)as bigint),
-  creation:(process,filetime)=>Number(k.GetProcessTimes!(process,ptr(filetime),ptr(exit),ptr(kernelTime),ptr(user))),
+  creation:(process,filetime,exitTime)=>Number(k.GetProcessTimes!(process,ptr(filetime),ptr(exitTime??exit),ptr(kernelTime),ptr(user))),
   commandLine:(process,buffer,returned)=>Number(n.NtQueryInformationProcess!(process,line.informationClass,ptr(buffer),buffer.length,ptr(returned))),
   close:handle=>Number(k.CloseHandle!(handle)),
   release:()=>{let failure:unknown,failed=false;for(const library of[kernel,nt])try{library.close();}catch(error){if(!failed){failed=true;failure=error;}}if(failed)throw failure;},
  });
+}
+
+/** 🕰️ Reads the exact creation FILETIME of a live Windows process without taking a snapshot. */
+export function readWindowsProcessCreationTicksNativeV1(pid:number,options:WindowsProcessOptionsV1={}):bigint|undefined{
+ const{open=()=>openWindowsProcessBindingV1(),platform=process.platform,architecture=process.arch,ffi=()=>runtimeSupportsV1("ffi")}=options;
+ if(platform!=="win32"||!(windows.architectures as readonly string[]).includes(architecture)||!ffi())return undefined;
+ let binding:WindowsProcessBindingV1|undefined;
+ try{
+  binding=open();const handle=binding.open(pid);if(handle===0n)return undefined;
+  try{const filetime=Buffer.alloc(8),exitTime=Buffer.alloc(8);if(binding.creation(handle,filetime,exitTime)!==1||exitTime.readBigUInt64LE(0)!==0n)return undefined;return filetime.readBigUInt64LE(0);}finally{binding.close(handle);}
+ }catch{return undefined;}finally{try{binding?.release();}catch{}}
+}
+
+/** ⏱️ Reads the live process creation time in Unix milliseconds for callers that compare it with platform timestamps. */
+export function readWindowsProcessStartNativeV1(pid:number,options:WindowsProcessOptionsV1={}):number|undefined{
+ const ticks=readWindowsProcessCreationTicksNativeV1(pid,options),iso=ticks===undefined?undefined:windowsFileTimeIsoV1(ticks);
+ if(iso===undefined)return undefined;
+ const value=Date.parse(iso);return Number.isSafeInteger(value)&&value>0?value:undefined;
 }
 
 /** 🪟️ Runs one read of the process listing against the real kernel and releases it: the value of `use`, or null when this is not Windows on x64 or arm64, the runtime has no foreign-function interface, a library or call is refused, or `use` throws (the caller then asks the shell). */

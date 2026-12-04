@@ -1,3 +1,6 @@
+import {createInterface} from "node:readline";
+import {FLEET_POINTER_OVERRIDE_ENVIRONMENT_V1} from "../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
+import {bootstrapRepoCommandV1,publicRepoCommandV1} from "../../../../🚪️door/🚀️launch/🟦️.ts";
 import {spawn,type ChildProcess} from "node:child_process";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
@@ -92,19 +95,22 @@ async function wrappedUnit(directory:string,environment:Readonly<Record<string,s
  }finally{process.chdir(previous);}
 }
 
-async function offloadPressure(directory:string):Promise<FleetValuesV1>{
+async function offloadPressure(directory:string,root:string):Promise<FleetValuesV1>{
  const entry=fileURLToPath(new URL("../../../../🌐️remote-execution/🏃️entry/🟦️.ts",import.meta.url)),services=await startFleetServicesV1(directory),children=new Set<ChildProcess>();
  const idle=join(directory,"idle-host.json");
  writeFileSync(idle,JSON.stringify({host:{version:1,atMs:Date.now()+86400000,platform:process.platform==="darwin"?"darwin":"linux",cores:16,totalMegabytes:65536,availableMegabytes:48000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0.5,openFiles:null,openFilesMaximum:null,attachedImages:null},grants:[],waiters:[]}));
  try{
   for(let index=0;index<policy.offload.workers;index++){
    const name="w"+index,work=join(directory,"worker-"+name);mkdirSync(work,{recursive:true});
-   const child=spawn(process.execPath,[entry,"--join",services.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(work,"work"),"--concurrency","2"],{windowsHide:true,cwd:work,env:workerEnvironmentV1(idle),stdio:"ignore"});
-   children.add(child);child.on("close",()=>children.delete(child));
+   const env=workerEnvironmentV1(idle),[command,args]=publicRepoCommandV1(root,[entry,"--join",services.server.workerUrl,"--name",name,"--origin",name,"--work-directory",join(work,"work"),"--concurrency","2"],env);
+   const child=spawn(command,args,{windowsHide:true,cwd:work,env,stdio:"ignore"});
+   children.add(child);child.once("close",()=>children.delete(child));
+   await new Promise<void>((ready,failed)=>{child.once("error",failed);child.once("spawn",ready);});
   }
   await eventuallyV1(async()=>{const status=await (await fetch(services.server.workerUrl+"/status")).json() as {workers?:unknown[]};return (status.workers?.length??0)>=policy.offload.workers;},120000,"the worker to join");
   await eventuallyV1(async()=>{const response=await fetch(services.server.workerUrl+"/v1/fleet/load");if(!response.ok)return false;const table=await response.json() as {machines?:{headroom?:boolean}[]};return table.machines?.some(row=>row.headroom===true)===true;},120000,"the worker to report its load");
-  const run=await wrappedUnit(directory,{SEMIO_REMOTE_EXECUTION_ENDPOINT:services.server.grpcUrl,SEMIO_REMOTE_CACHE_ENDPOINT:services.cache.url.replace("//0.0.0.0","//127.0.0.1"),SEMIO_REMOTE_CACHE_INSTANCE:"main"},"offload",policy.offload.wallTimeoutMilliseconds,{pressed:true,offload:"distribute"}),moved=run.status===0&&run.localCalls===0&&run.kinds.includes("offload-run");
+  const run=await wrappedUnit(directory,{[FLEET_POINTER_OVERRIDE_ENVIRONMENT_V1]:"1",SEMIO_REMOTE_EXECUTION_ENDPOINT:services.server.grpcUrl,SEMIO_REMOTE_CACHE_ENDPOINT:services.cache.url.replace("//0.0.0.0","//127.0.0.1"),SEMIO_REMOTE_CACHE_INSTANCE:"main"},"offload",policy.offload.wallTimeoutMilliseconds,{pressed:true,offload:"distribute"}),moved=run.status===0&&run.localCalls===0&&run.kinds.includes("offload-run")&&services.cache.store.usage().entries>0;
+  if(!moved)process.stderr.write(`[fleet] loopback offload did not complete remotely: status=${run.status} local=${run.localCalls} events=${JSON.stringify(run.events)}\n`);
   return moved?{offloadedUnits:1,offloadMs:run.milliseconds}:{offloadedUnits:0};
  }finally{
   for(const child of children)terminateOwnedChildTree(child);
@@ -113,7 +119,7 @@ async function offloadPressure(directory:string):Promise<FleetValuesV1>{
 }
 
 async function offloadFallback(directory:string):Promise<FleetValuesV1>{
- const run=await wrappedUnit(directory,{SEMIO_REMOTE_EXECUTION_ENDPOINT:policy.fallback.deadEndpoint,SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_INSTANCE:"main"},"fallback",policy.fallback.wallTimeoutMilliseconds,{pressed:true,offload:"distribute"});
+ const run=await wrappedUnit(directory,{[FLEET_POINTER_OVERRIDE_ENVIRONMENT_V1]:"1",SEMIO_REMOTE_EXECUTION_ENDPOINT:policy.fallback.deadEndpoint,SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:1",SEMIO_REMOTE_CACHE_INSTANCE:"main"},"fallback",policy.fallback.wallTimeoutMilliseconds,{pressed:true,offload:"distribute"});
  return run.status===0&&run.localCalls===1?{executedActions:1,fallbackMs:run.milliseconds}:{executedActions:run.status===0?run.localCalls:0};
 }
 
@@ -195,12 +201,17 @@ async function liveOffload(directory:string,root:string):Promise<FleetValuesV1>{
  return moved?{offloadedUnits:1,offloadMs:run.milliseconds}:{offloadedUnits:0};
 }
 
+/** 🚀️ Binds a live fleet build to its workspace. */
+export function fleetLiveRunCommandV1(root:string,target:string,environment:Readonly<Record<string,string|undefined>>){
+ return bootstrapRepoCommandV1(root,["run",target,"--tool=nx"],environment);
+}
+
 async function liveRunWarm(root:string):Promise<FleetValuesV1>{
  const target=policy.live.runTarget,environment=incrementalChildEnvironmentV1(process.env,{SEMIO_LANGUAGE:process.env.SEMIO_LANGUAGE??"en"}),run=()=>new Promise<{lines:{atMs:number;text:string}[];wallMs:number}>((accept,reject)=>{
-  const started=performance.now(),lines:{atMs:number;text:string}[]=[],pending=["",""];
-  const child=spawn("repo",["run",target,"--tool=nx"],{windowsHide:true,cwd:root,env:environment,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"]}),timer=setTimeout(()=>terminateOwnedChildTree(child),policy.live.runTimeoutMilliseconds);
-  const scan=(at:0|1)=>(chunk:Buffer)=>{const now=performance.now()-started;pending[at]+=chunk.toString();for(let cut=pending[at]!.indexOf("\n");cut>=0;cut=pending[at]!.indexOf("\n")){lines.push({atMs:now,text:pending[at]!.slice(0,cut).replace(/\r$/u,"")});pending[at]=pending[at]!.slice(cut+1);}};
-  child.stdout!.on("data",scan(0));child.stderr!.on("data",scan(1));
+  const started=performance.now(),lines:{atMs:number;text:string}[]=[];
+  const [command,args,env]=fleetLiveRunCommandV1(root,target,environment);
+  const child=spawn(command,args,{windowsHide:true,cwd:root,env,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"]}),timer=setTimeout(()=>terminateOwnedChildTree(child),policy.live.runTimeoutMilliseconds);
+  for(const input of [child.stdout,child.stderr])createInterface({input,crlfDelay:Infinity}).on("line",text=>lines.push({atMs:performance.now()-started,text}));
   child.on("error",error=>{clearTimeout(timer);reject(error);});
   child.on("close",(code,signal)=>{clearTimeout(timer);code===0?accept({lines,wallMs:performance.now()-started}):reject(Error(both(`repo run ${target} failed (exit ${code??signal})`,`repo run ${target} ist gescheitert (Exit ${code??signal})`)));});
  });
@@ -227,12 +238,12 @@ async function host16g():Promise<FleetValuesV1>{
   memory.push(fleetMemoryLawsV1({cores:sizing.cores,floorMegabytes:hostFloorMegabytesV1(capacity,host),availableMegabytes:Math.floor(sizing.totalMegabytes*free),pressure,decisions:evaluation.decisions}));
  }
  const rules=budget.default as {partitions:Record<string,{capacityBytes:number;hostSharePercent?:number;needBytes?:Record<string,number>}>;elastic:Record<string,Parameters<typeof elastic.elasticCapacityV1>[0]>},born=Object.entries(rules.partitions).map(([id,row])=>{const rule=rules.elastic[id];return rule?elastic.elasticCapacityV1(rule,elastic.elasticMinimumV1(rule,rule.minimumBytes,sizing.freeDiskBytes),sizing.freeDiskBytes):elastic.hostShareCapacityV1(row.capacityBytes,row.hostSharePercent!,sizing.freeDiskBytes,elastic.partitionNeedBytesV1(budget.default as never,id,"darwin"));});
- return fleetHostV1({memory,disk:fleetDiskLawsV1({freeBytes:sizing.freeDiskBytes,born,sharePercent:sizing.diskSharePercent,mebibyte:sizing.mebibyte}),mebibyte:sizing.mebibyte});
+ return fleetHostV1({memory,disk:fleetDiskLawsV1({freeBytes:sizing.freeDiskBytes,images:born.map(capacityBytes=>({capacityBytes,allocatedBytes:0})),sharePercent:sizing.diskSharePercent,mebibyte:sizing.mebibyte}),mebibyte:sizing.mebibyte});
 }
 
 /** 🏁️ Runs one fleet scenario inside this process on a scratch directory: every machine is a second workspace and cache directory of this host, every server listens on loopback and every unit is a small slice; the values are closed against the scenario's declared metrics. */
 export async function runFleetScenarioV1(id:string,directory:string,root:string=process.cwd()):Promise<FleetOutcomeV1>{
- const runners:Readonly<Record<string,()=>Promise<FleetValuesV1>>>={"unit-cache-warm":()=>unitCacheWarm(directory),"nx-cache-warm":()=>nxCacheWarm(directory),"twin-build":()=>twinBuild(directory),"offload-pressure":()=>offloadPressure(directory),"offload-fallback":()=>offloadFallback(directory),"host-16g":host16g,"live-unit-cache":()=>liveUnitCache(directory,root),"live-nx-cache":()=>liveNxCache(directory,root),"live-bazel-cache":()=>liveBazelCache(directory,root),"live-offload":()=>liveOffload(directory,root),"live-run-warm":()=>liveRunWarm(root),"fleet-ready":fleetReady};
+ const runners:Readonly<Record<string,()=>Promise<FleetValuesV1>>>={"unit-cache-warm":()=>unitCacheWarm(directory),"nx-cache-warm":()=>nxCacheWarm(directory),"twin-build":()=>twinBuild(directory),"offload-pressure":()=>offloadPressure(directory,root),"offload-fallback":()=>offloadFallback(directory),"host-16g":host16g,"live-unit-cache":()=>liveUnitCache(directory,root),"live-nx-cache":()=>liveNxCache(directory,root),"live-bazel-cache":()=>liveBazelCache(directory,root),"live-offload":()=>liveOffload(directory,root),"live-run-warm":()=>liveRunWarm(root),"fleet-ready":fleetReady};
  const run=runners[id];
  if(!run||!fleetScenariosV1.scenarios.some(row=>row.id===id))throw Error(both(`Unknown fleet scenario: ${id}`,`Unbekanntes Flottenszenario: ${id}`));
  return fleetOutcomeV1(id,await run());
@@ -245,7 +256,8 @@ export async function runFleetScenarioChildV1(id:string,signal:AbortSignal,envir
  try{
   return await new Promise<FleetOutcomeV1>((accept,reject)=>{
    if(signal.aborted){reject(signal.reason);return;}
-   const child=spawn(process.execPath,[self,id,directory,live],{cwd:directory,env,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"],windowsHide:true}),out:Buffer[]=[],err:Buffer[]=[],stop=()=>terminateOwnedChildTree(child),timer=setTimeout(stop,policy.scenarioTimeoutSeconds*1000);
+   const [command,args]=publicRepoCommandV1(live,[self,id,directory,live],env);
+   const child=spawn(command,args,{cwd:directory,env,detached:process.platform!=="win32",stdio:["ignore","pipe","pipe"],windowsHide:true}),out:Buffer[]=[],err:Buffer[]=[],stop=()=>terminateOwnedChildTree(child),timer=setTimeout(stop,policy.scenarioTimeoutSeconds*1000);
    signal.addEventListener("abort",stop,{once:true});
    child.stdout!.on("data",chunk=>out.push(chunk));child.stderr!.on("data",chunk=>err.push(chunk));
    child.on("error",error=>{clearTimeout(timer);signal.removeEventListener("abort",stop);reject(error);});

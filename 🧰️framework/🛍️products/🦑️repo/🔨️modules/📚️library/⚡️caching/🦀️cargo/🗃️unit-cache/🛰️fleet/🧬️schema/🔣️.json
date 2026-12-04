@@ -179,6 +179,7 @@
         "atMs": { "type": "integer", "minimum": 0 }
       }
     },
+    "KeySampleReadPolicy": {"const":{"parallelBlobs":8,"maximumBytes":1048576}},
     "KeySamples": {
       "description": "The key inputs of the most recent misses of one origin as digests only (never a path, argument text or value): per unit the crate, its slot and one digest per key component. Published as one content-addressed blob; compared across origins by `repo fleet status`.",
       "type": "object",

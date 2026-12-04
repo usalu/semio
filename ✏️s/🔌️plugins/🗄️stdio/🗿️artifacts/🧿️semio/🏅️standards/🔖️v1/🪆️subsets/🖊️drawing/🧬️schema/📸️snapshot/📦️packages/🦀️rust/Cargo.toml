@@ -38,7 +38,7 @@ semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-native-owned-try-map = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract = { workspace = true }
-semio-s-artifact-stdio-semio-base = { workspace = true }
+semio-s-artifact-stdio-semio-base = { workspace = true, features = ["geometry-owned-receiving"] }
 semio-s-artifact-stdio-semio-base-examples = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

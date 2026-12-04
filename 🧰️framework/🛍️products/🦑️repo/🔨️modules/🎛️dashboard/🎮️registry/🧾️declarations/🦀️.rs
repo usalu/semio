@@ -58,10 +58,20 @@ pub(super) struct TargetDeclaration { #[serde(default, deserialize_with = "local
 #[serde(deny_unknown_fields)]
 pub struct Mcp { pub server: String, pub clients: BTreeMap<String, McpClient> }
 
-/// 🤖️ What one agent client states for the server: the value of each parameter it passes.
+/// 🛡️ The tool approval modes understood by Codex client configurations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CodexToolApprovalMode { Auto, Prompt, Writes, Approve }
+
+/// 🤖️ What one agent client states for the server.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct McpClient { #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub parameters: BTreeMap<String, String> }
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct McpClient {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub parameters: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_tools_approval_mode: Option<CodexToolApprovalMode>,
+}
 
 /// 🧑‍💻️ The agent clients whose MCP configuration the workspace derives (`#/$defs/AgentClientId`).
 pub const AGENT_CLIENTS: [&str; 2] = ["claude-code", "codex"];

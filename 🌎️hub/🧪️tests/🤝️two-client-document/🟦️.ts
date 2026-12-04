@@ -1,3 +1,4 @@
+import "./📐️cad-authenticated-root/🟦️.ts";
 import type {LocalProfile} from "../../🚀️local-bootstrap/🛂authentication/🟦️.ts";
 import {receiveScriptProcessInvocation,scriptInvocationEnvironment} from "@semio-tech/process/routing";
 import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "deny-before-loan",
+      "maxCharges": 0,
+      "result": "pending",
+      "callback": false
+    },
+    {
+      "id": "deny-after-loan",
+      "maxCharges": 2,
+      "result": "pending",
+      "callback": false
+    },
+    {
+      "id": "complete",
+      "maxCharges": 10,
+      "result": "ready",
+      "callback": true
+    }
+  ]
+}

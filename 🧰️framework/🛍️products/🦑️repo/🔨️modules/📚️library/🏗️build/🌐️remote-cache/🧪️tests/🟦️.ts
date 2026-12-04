@@ -9,6 +9,7 @@ import {dirname,join} from "node:path";
 import schema from "../../🏃️execution/🧬️schema/🌐️remote-cache.json" with {type:"json"};
 import policy from "../../🔣️policy.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import usageFixture from "../🧹️collector/📊️usage/🧪️tests/cases.json" with {type:"json"};
 import wire from "./🧫️fixtures/📡️wire.json" with {type:"json"};
 import bounds from "./🧫️fixtures/💾️store.json" with {type:"json"};
 import {readRemoteCachePolicyV1,resolveRemoteCacheContractV1,requireRemoteCacheShapeV1,type RemoteCacheContractV1} from "../🟦️.ts";
@@ -262,6 +263,19 @@ test("every message exists in English and German with the same placeholders",()=
 });
 
 const toolsFor=async()=>[nxRemoteCacheToolV1(),bazelRemoteCacheToolV1()];
+
+test("remote-cache status counts stored entries at shard depth across namespaces",async()=>{
+ const folder=directory("usage"),root=join(folder,"v1");
+ for(const [name,size] of Object.entries(usageFixture.files)){
+  const path=join(root,name);
+  mkdirSync(dirname(path),{recursive:true});
+  writeFileSync(path,new Uint8Array(size));
+ }
+ const result=await remoteCacheStatusV1(["--directory",folder],{
+  root:folder,environment:{},signal:new AbortController().signal,tools:toolsFor,progress:async()=>{},write:()=>{}
+ });
+ expect(result).toMatchObject({configured:false,store:{directory:folder,...usageFixture.expected}});
+});
 
 test("remote-cache status reports the contract, both renderings, a probe per protocol, the server and the store, redacts the token, and obeys the contract's token and cancellation",async()=>{
  const folder=directory("status-store"),server=await serve({directory:folder,tokens:{read:"read-only-token-9",write:"write-token-7"}}),written:string[]=[];

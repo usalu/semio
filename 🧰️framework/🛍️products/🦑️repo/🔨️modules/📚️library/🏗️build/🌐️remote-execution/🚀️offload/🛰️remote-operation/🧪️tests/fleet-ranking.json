@@ -1,0 +1,88 @@
+{
+  "ready": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f"
+  ],
+  "expireSeconds": 30,
+  "machines": [
+    {
+      "origin": "e",
+      "headroom": true,
+      "ageSeconds": 1,
+      "worker": {
+        "state": "idle"
+      }
+    },
+    {
+      "origin": "f",
+      "headroom": true,
+      "ageSeconds": 31,
+      "worker": {
+        "state": "idle"
+      }
+    },
+    {
+      "origin": "a",
+      "headroom": false,
+      "ageSeconds": 1,
+      "worker": {
+        "state": "idle"
+      }
+    },
+    {
+      "origin": "b",
+      "headroom": true,
+      "ageSeconds": 1,
+      "worker": {
+        "state": "busy"
+      }
+    }
+  ],
+  "expected": [
+    "e",
+    "a",
+    "b",
+    "c"
+  ],
+  "placement": [
+    {
+      "free": 3035,
+      "committed": 0,
+      "cooldown": 0,
+      "admit": false,
+      "available": 3035
+    },
+    {
+      "free": 4096,
+      "committed": 0,
+      "cooldown": 3072,
+      "admit": false,
+      "available": 4096
+    },
+    {
+      "free": 4096,
+      "committed": 0,
+      "cooldown": 4096,
+      "admit": true,
+      "available": 4096
+    },
+    {
+      "free": 4096,
+      "committed": 1025,
+      "cooldown": 0,
+      "admit": false,
+      "available": 3071
+    },
+    {
+      "free": 4096,
+      "committed": 0,
+      "cooldown": 0,
+      "admit": true,
+      "available": 4096
+    }
+  ]
+}

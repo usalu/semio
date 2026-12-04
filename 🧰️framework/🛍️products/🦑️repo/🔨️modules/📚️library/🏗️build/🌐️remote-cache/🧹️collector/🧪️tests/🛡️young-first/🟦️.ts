@@ -17,7 +17,7 @@ const scenario=(seed:number):CaseV1=>{
   const refs=Array.from({length:Math.floor(random()*4)},()=>hash(Math.floor(random()*40))),storedAt=now-Math.floor(random()*72*HOUR),accessed=storedAt+Math.floor(random()*(now-storedAt));
   rows.push({key:`main/ac/${index.toString(16).padStart(2,"0")}/${hash(index)}`,accessed,storedAt,tier:Math.floor(random()*3),refs,guarded:random()<0.1,young:now-storedAt<MINIMUM});
  }
- const total=new Set(rows.flatMap(row=>row.refs)),bytes=[...total].reduce((sum,blob)=>sum+sizes[blob]!,0);
+ const total=new Set(rows.flatMap(row=>[...row.refs])),bytes=[...total].reduce((sum,blob)=>sum+sizes[blob]!,0);
  return {rows,sizes,bound:Math.floor(bytes*[0.2,0.5,0.8,1.2][seed%4]!),now,minimum:MINIMUM};
 };
 

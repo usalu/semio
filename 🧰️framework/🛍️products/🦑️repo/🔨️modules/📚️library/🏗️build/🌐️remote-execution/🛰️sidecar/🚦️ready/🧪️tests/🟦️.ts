@@ -11,7 +11,7 @@ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import heartbeatFixture from"./💓️heartbeat/🔣️.json"with{type:"json"};
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import{READY_TREE_POLICY_V1 as TREE}from"../🌲️process-tree/🟦️.ts";
-import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../🟦️.ts";
+import{createReadyMemoryMirrorV1,READY_POLICY_V1 as P,READY_STAGES_V1 as STAGES,READY_STATUS_SCHEMA_V1,createReadyLeaseV1,createReadyPortsV1,createReadyStatusV1,readyWriteStoreFileV1,readyInputHashV1,readyReasonV1,readyRepoBinaryV1,emptyReadyStateV1,readyBackoffV1,readyDecideV1,readyDigestsV1,readyHumanActiveV1,readyHumanRecordV1,readyHumanVerdictV1,readyIsServerV1,readyJobsV1,readyRefusalV1,readyStoreFullV1,mirrorLinesV1,readyTreeMegabytesV1,runReadyStageV1,runReadyV1,type ReadyCodeV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyRunResultV1,type ReadyStatusV1}from"../🟦️.ts";
 
 /** 🚦️ Readiness that drives itself: a ready machine does nothing, a machine that is not ready runs its stages and records them, a failed stage waits for its back-off and is recorded, the group server never runs, and two runners on one machine never overlap. */
 /** ⚖️ How many times slower a process gets on this host: the one-minute load per core halved, from 1 to 4. The documented load of the fleet coordinator is 60 to 70 on 16 cores, where a child needs seconds to start and a busy loop gets a fraction of a core, so a timing bound that holds at load 1 is the wrong bound there. */
@@ -77,12 +77,12 @@ test("Ready input hashing observes original bytes after stale path identity, mis
  const root=temp("inputs"),file=join(root,"nx-material"),replacement=join(root,"next");
  const workspace=STAGES.find(stage=>stage.name==="workspace")!;
  const args={root,environment:{},origin:"g1-m97",group:"g1",stages:[{...workspace,inputs:["nx-material"]}],say:()=>undefined};
- const port=createReadyPortsV1(args),read=async()=>((await port.digests()).stages[0]!.digest);
+ const port=await createReadyPortsV1(args),read=async()=>((await port.digests()).stages[0]!.digest);
  const absent=await read(),date=new Date(2026,0,1);
  writeFileSync(file,"alpha");utimesSync(file,date,date);
  const first=await read();expect(first).not.toBe(absent);
  expect(await read()).toBe(first);
- expect((await createReadyPortsV1(args).digests()).stages[0]!.digest).toBe(first);
+ expect((await (await createReadyPortsV1(args)).digests()).stages[0]!.digest).toBe(first);
  writeFileSync(replacement,"bravo");utimesSync(replacement,date,date);renameSync(replacement,file);
  const second=await read();expect(second).not.toBe(first);expect(second).not.toBe(absent);
  rmSync(file);expect(await read()).toBe(absent);
@@ -376,7 +376,7 @@ posix("a stage that runs too long is stopped as timed out, with its group",async
 
 test("the output of a stage and its timings are mirrored into the store: at most 200 lines and 64 KiB per stage, rotated by stage, timings capped, both validated",async()=>{
  const store=await settledTemp("mirror"),root=temp("mirror-root");
- const ports=createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined});
+ const ports=await createReadyPortsV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m97",group:"g1",say:()=>undefined});
  const origin=join(store,"v1","origins","g1-m97");
  ports.mirror!("tools",Array.from({length:200},(_all,index)=>`line ${index} ${"x".repeat(600)}`));
  const text=readFileSync(join(origin,`${P.mirrorPrefix}tools.txt`),"utf8");
@@ -548,6 +548,20 @@ posix("a stage that only counts seconds is stopped with every process below it a
   expect((()=>{try{process.kill(sleeper,0);return false;}catch{return true;}})(),"the sleeper below the stage is gone").toBe(true);
  }finally{counting.restore();}
 },90000);
+
+test("the live readiness mirror preserves complete dependency binding profiles",()=>{
+ const fixturePath=join(import.meta.dir,"🧫️fixtures","🔗️binding-log.json");
+ const {profilePrefix,profile,ordinary,ordinaryLength}=JSON.parse(readFileSync(fixturePath,"utf8"));
+ const raw=profilePrefix+JSON.stringify(profile),log=join(temp("binding-profile"),"stage.log");
+ expect(raw.length).toBeGreaterThan(P.mirrorLineCharacters);
+ writeFileSync(log,[raw,ordinary+"x".repeat(ordinaryLength),raw,""].join("\n"));
+ const rows=mirrorLinesV1(log);
+ const profiles=rows.filter(line=>line.startsWith(profilePrefix));
+ const oracle=spawnSync("python3",["-I","-c","import json,sys; f=json.load(open(sys.argv[1],encoding='utf-8')); rows=sys.stdin.read().splitlines(); print(json.dumps(len(rows)==2 and all(json.loads(r.removeprefix(f['profilePrefix']))==f['profile'] for r in rows)))",fixturePath],{input:profiles.join("\n"),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toBe(true);
+ expect(rows.find(line=>line.startsWith(ordinary))?.length).toBe(P.mirrorLineCharacters);
+});
 
 posix("a long exact dependency binding refusal keeps all three paths in the failed stage mirror",async()=>{
  const fixturePath=join(import.meta.dir,"🧫️fixtures","🔗️binding-log.json");

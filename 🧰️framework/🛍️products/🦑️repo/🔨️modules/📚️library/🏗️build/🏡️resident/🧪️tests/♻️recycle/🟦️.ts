@@ -14,7 +14,7 @@ type Fake={emit:(event:string,value:unknown)=>void;env:Record<string,string|unde
 const harness=(recycle?:null)=>{
  const workers:Fake[]=[],decisions:{key:string;used:number;budget:number;kind?:string;limit?:number}[]=[];
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
   pressure:()=>({sample:()=>({tripped:false,kind:"memory",value:0,limit:20,seconds:30}),stop:()=>undefined}),
   headroom:()=>({limitBytes:Infinity,currentBytes:100*MiB,availableBytes:8000*MiB}),
   reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),

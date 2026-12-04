@@ -25,6 +25,20 @@ const python=(rows:readonly unknown[]):unknown[]=>{const run=Bun.spawnSync(["pyt
 const scratch=():string=>mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"h-"));
 const noSleep=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise((done,fail)=>{if(signal?.aborted){fail(signal.reason);return;}setTimeout(done,Math.min(milliseconds,4));});
 
+test("an explicit retry minimum is held in the existing headroom ledger",async()=>{
+ const root=scratch();
+ try{
+  const base={root,capacityBytes:volume,classes:["lane"],temperature:"cold" as const,label:"retry",language:"en" as const,report:()=>{},measure:()=>({volumeBytes:volume,freeBytes:40*GIB}),sleep:noSleep};
+  const minimumBytes=12*GIB,lease=await admitImageHeadroomV1({...base,minimumBytes});
+  expect(lease.reservedBytes).toBeGreaterThanOrEqual(minimumBytes);
+  expect(readHeadroomLedgerV1(root).find(row=>row.id===lease.id)?.reservedBytes).toBe(lease.reservedBytes);
+  await lease.release();
+  await expect(admitImageHeadroomV1({...base,minimumBytes:-1})).rejects.toThrow();
+  await expect(admitImageHeadroomV1({...base,minimumBytes,measure:()=>({volumeBytes:volume,freeBytes:0,unmeasured:true})})).rejects.toThrow();
+  await expect(admitImageHeadroomV1({...base,minimumBytes,writeRecord:()=>{throw Error("ledger unavailable");}})).rejects.toThrow("ledger unavailable");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("the fixture is closed and every vector equals the independent Python oracle",()=>{
  const validate=ajv.compile({$ref:"headroom.json#/definitions/Vectors"});expect(validate(fixture),JSON.stringify(validate.errors)).toBe(true);
  for(const vector of fixture.floors)expect(headroomFloorBytesV1(vector.volumeBytes),vector.name).toBe(vector.expected);
@@ -158,10 +172,10 @@ test("the only command left goes on after one completed cleanup found nothing mo
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a silent record, a record of a dead process and an unmeasurable image never hold anyone back",async()=>{
+test("a silent waiter, a record of a dead process and an unmeasurable image never hold anyone back",async()=>{
  const root=scratch(),directory=join(root,layout.headroom);mkdirSync(directory,{recursive:true});
  try{
-  const record=(id:string,pid:number)=>JSON.stringify({version:1,pid,startMs:pid===process.pid?ownProcessIdentityV1().startMs:Date.now(),label:id,id,state:"running",reservedBytes:40*GIB,rampMilliseconds:1800000,arrivedMs:1,admittedMs:Date.now()});
+  const record=(id:string,pid:number)=>JSON.stringify({version:1,pid,startMs:pid===process.pid?ownProcessIdentityV1().startMs:Date.now(),label:id,id,state:id==="silent"?"waiting":"running",reservedBytes:40*GIB,rampMilliseconds:1800000,arrivedMs:1,admittedMs:Date.now()});
   writeFileSync(join(directory,"silent.json"),record("silent",process.pid));const old=new Date(Date.now()-policy.staleMilliseconds-5000);utimesSync(join(directory,"silent.json"),old,old);
   const dead=Bun.spawnSync(["true"]).pid;writeFileSync(join(directory,"dead.json"),record("dead",dead));
   writeFileSync(join(directory,"broken.json"),"{");writeFileSync(join(directory,"live.json"),record("live",process.pid));
@@ -390,4 +404,21 @@ test("full-volume admission propagates callback failures and bounds repeated cla
   await expect(admitImageHeadroomV1({...options,signal:controller.signal,claim:()=>{throw full;},sleep:async()=>{controller.abort(cancelled);}})).rejects.toBe(cancelled);
   expect(readHeadroomLedgerV1(root)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+/** 🕰️ A live image writer keeps its admission even when its heartbeat stalls. */
+test("live running headroom survives heartbeat aging",()=>{
+ const rows=JSON.parse(require("node:fs").readFileSync(new URL("./🧫️fixtures/🕰️row-age.json",import.meta.url),"utf8")),schema=JSON.parse(require("node:fs").readFileSync(new URL("./🧫️fixtures/🕰️row-age.schema.json",import.meta.url),"utf8"));
+ expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);
+ using db=new Database(":memory:");const deadPid=Bun.spawnSync([process.execPath,"-e",""]).pid,oracle=db.query("select (?1 and ?2 and (?3 = 1 or ?4 <= ?5)) as visible, (not (?1 and ?2 and ?3 = 1) and (?4 > ?6 or (?4 > ?5 and not ?2))) as removed");
+ for(const row of rows){
+  const root=scratch(),directory=join(root,layout.headroom),path=join(directory,"owner.json"),now=Date.now(),identity=ownProcessIdentityV1();mkdirSync(directory,{recursive:true});
+  try{
+   writeFileSync(path,JSON.stringify({version:1,pid:row.live?identity.pid:deadPid,startMs:identity.startMs,label:row.id,id:row.id,state:row.state,reservedBytes:row.valid?1000:"invalid",rampMilliseconds:60000,arrivedMs:now-row.age,admittedMs:row.state==="running"?now-row.age:null}));const old=new Date(now-row.age);utimesSync(path,old,old);
+   const expected=oracle.get(+row.valid,+row.live,+(row.state==="running"),row.age,policy.staleMilliseconds,policy.abandonedMilliseconds) as {visible:number;removed:number};
+   expect(!!expected.visible,row.id).toBe(row.visible);expect(!!expected.removed,row.id).toBe(row.removed);
+   const actual=readHeadroomLedgerV1(root,now);expect(actual.some(value=>value.id===row.id),row.id).toBe(row.visible);expect(!existsSync(path),row.id).toBe(row.removed);
+   if(row.live&&row.valid&&row.state==="running"&&row.age>policy.staleMilliseconds){const decision=decideHeadroomV1({freeBytes:2*GIB,volumeBytes:volume,nowMs:now,request:{id:"other",reservedBytes:4*GIB,arrivedMs:now},rows:actual,reclaimed:true});expect(decision.running,row.id).toBe(1);expect(decision.verdict,row.id).toBe("wait");}
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
 });

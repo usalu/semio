@@ -1,6 +1,5 @@
 //! 🧪️ Clone physical receipts bind every payload page to the actual caller grant.
 use super::*;
-use crate::tests::with_effect;
 use semio_s_artifact_raster_raster_model::retire_raster_value_cold;
 
 fn turn(clone:&mut RasterDslValueCloneAuthority,source:&semio_framework_value::DslValue,totals:&mut RasterOwnerTotals,grant:RetainedCloneGrant)->RetainedCloneProgress{
@@ -45,4 +44,32 @@ fn nested_snapshot_clone_finishes_with_only_each_quoted_effect(){
   let mut context=semio_framework_job::StepContext::new(semio_framework_job::OperationId(720),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,grant),semio_framework_job::root_cancel_token(),semio_framework_job::default_now_us,&mut sequence,&mut progress);clone.step(&source,&mut context).unwrap();drop(context);assert!(progress.fits(grant));
  }
  assert!(clone.terminal);let result=clone.take_value().unwrap();assert_eq!(result,source);retire_raster_value_cold(result);retire_raster_value_cold(source);
+}
+
+fn with_effect<T>(grant: RetainedCloneGrant, budget: u64, run: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> T) -> T {
+    let mut turn = semio_framework_job::OriginalRetirementPump::new().turn(budget.max(1), u64::MAX, semio_framework_job::default_now_us, grant).unwrap();
+    let (result, _) = turn.with_effect(|effect| run(&mut effect.nested_within(grant, budget))).unwrap().expect("test work quote");
+    result
+}
+
+#[test]
+fn expired_snapshot_clone_leaves_the_original_frontier_untouched() {
+    fn expired_now() -> Option<u64> { Some(10) }
+    let source = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
+    let mut clone = RasterSnapshotCloneAuthority::new();
+    let mut sequence = 0;
+    let mut progress = RetainedCloneProgress::default();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32768, maximum_capacity_bytes: 32768, maximum_release_bytes: 32768, maximum_depth: 64 };
+    let mut context = semio_framework_job::StepContext::new(
+        semio_framework_job::OperationId(705), semio_framework_job::Generation(37),
+        semio_framework_job::StepBudget::new(1, 10, grant), semio_framework_job::root_cancel_token(),
+        expired_now, &mut sequence, &mut progress,
+    );
+    assert!(!clone.step(&source, &mut context).unwrap());
+    assert_eq!(clone.phase, 0);
+    assert_eq!(clone.bounds.phase, 0);
+    assert!(clone.value.as_ref().expect("clone shell").layers.is_empty());
+    let shell = clone.value.take().unwrap();
+    retire_raster_value_cold(shell);
+    retire_raster_value_cold(source);
 }

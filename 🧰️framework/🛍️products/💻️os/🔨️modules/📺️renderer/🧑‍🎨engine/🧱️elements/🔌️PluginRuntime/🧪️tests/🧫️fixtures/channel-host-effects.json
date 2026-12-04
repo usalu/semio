@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "id": "channel-read",
+      "receiver": 1,
+      "invocation": false,
+      "media": false,
+      "tags": [
+        "dispatch-action",
+        "notify"
+      ],
+      "reply": [],
+      "ambient": [
+        "dispatch-action",
+        "notify"
+      ]
+    },
+    {
+      "id": "invocation",
+      "receiver": 1,
+      "invocation": true,
+      "media": false,
+      "tags": [
+        "dispatch-action",
+        "notify"
+      ],
+      "reply": [
+        "dispatch-action",
+        "notify"
+      ],
+      "ambient": []
+    },
+    {
+      "id": "media-import",
+      "receiver": 2,
+      "invocation": false,
+      "media": true,
+      "tags": [
+        "load-document",
+        "dispatch-action"
+      ],
+      "reply": [
+        "load-document"
+      ],
+      "ambient": [
+        "dispatch-action"
+      ]
+    },
+    {
+      "id": "typed-terminal",
+      "receiver": 2,
+      "invocation": false,
+      "media": false,
+      "tags": [
+        "typed-operation-pending-output",
+        "dispatch-action",
+        "typed-operation-terminal-output",
+        "typed-operation-terminal-seen"
+      ],
+      "reply": [
+        "typed-operation-pending-output",
+        "typed-operation-terminal-output",
+        "typed-operation-terminal-seen"
+      ],
+      "ambient": [
+        "dispatch-action"
+      ]
+    }
+  ]
+}

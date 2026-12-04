@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "initial": 7,
+      "born": 59,
+      "released": 0,
+      "admitted": 66,
+      "physical": 66
+    },
+    {
+      "initial": 7,
+      "born": 69,
+      "released": 10,
+      "admitted": 76,
+      "physical": 66
+    },
+    {
+      "initial": 7,
+      "born": 59,
+      "released": 59,
+      "admitted": 66,
+      "physical": 7
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "files": {
+    "default/cas/ab/abcd": 13,
+    "default/ac/ff/ff00": 0,
+    "zweite/nx/00/😀": 7,
+    ".partial/cas/01/0101": 50,
+    "ignore": 71,
+    "default/ignore": 25,
+    "default/ac/ignore": 39,
+    "default/ac/cc/deeper/too-deep": 101,
+    "default/ac/cc/.entry": 4
+  },
+  "links": {
+    "alias": "default",
+    "default/cas/alias": "ab",
+    "default/cas/ab/link": "abcd"
+  },
+  "expected": {
+    "entries": 4,
+    "bytes": 24
+  }
+}

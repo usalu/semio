@@ -63,7 +63,7 @@ export async function superviseStudioWatchV1(options:{watcher:string;executable:
    return runner.stdin!;
   });
   const ended=forward.then(()=>{if(!stopping)throw Error("Native watcher stream ended");});
-  const runEnded=new Promise<void>((resolve,reject)=>{const poll=()=>{if(runnerDone){runnerDone.then(({code,signal})=>{if(!stopping&&(code!==0||signal))reject(Error("OS runner exited: "+(signal??code)));else resolve();},reject);}else if(stopping)resolve();else setTimeout(poll,5);};poll();});
+  const runEnded=new Promise<void>((resolve,reject)=>{const poll=()=>{if(runnerDone){runnerDone.then(({code,signal})=>{if(!stopping)reject(Error("OS runner exited: "+(signal??code)));else resolve();},reject);}else if(stopping)resolve();else setTimeout(poll,5);};poll();});
   const watchEnded=watcherDone.then(()=>{if(!stopping)throw Error("Native watcher exited");});
   await Promise.race([readyTimeout,ended,runEnded,watchEnded]);
  }finally{

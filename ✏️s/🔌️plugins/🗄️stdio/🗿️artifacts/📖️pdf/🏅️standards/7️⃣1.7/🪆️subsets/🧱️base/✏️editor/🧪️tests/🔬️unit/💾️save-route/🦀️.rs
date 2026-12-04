@@ -193,8 +193,9 @@ async fn natural_file_route_save_appends_to_the_opened_file_and_stacks_the_secon
 async fn natural_source_route_save_appends_to_a_120_page_document_under_the_browser_grants() {
     use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
     use semio_plugin::artifact_app_laws as laws;
-    let spec = serde_json::json!({ "pageCount": 120, "segmentCount": 4, "labelPrefix": "Page", "font": { "name": "helv", "face": "Helvetica", "encoding": "WinAnsiEncoding" } });
+    let spec = serde_json::json!({ "pageCount": 120, "segmentCount": 32, "labelPrefix": "Page", "font": { "name": "helv", "face": "Helvetica", "encoding": "WinAnsiEncoding" } });
     let input = large_pdf(&spec);
+    assert!(input.len() >= 64 * 1024, "the native Save crosses a checkpoint");
     let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().expect("PDF editor declares paired natural IO");
     let meta = laws::meta("local");
     let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
@@ -205,7 +206,9 @@ async fn natural_source_route_save_appends_to_a_120_page_document_under_the_brow
     let dump = |name: &str, bytes: &[u8]| if let Some(directory) = std::env::var_os("SEMIO_PDF_INCREMENTAL_DIR") { std::fs::write(std::path::Path::new(&directory).join(name), bytes).unwrap(); };
 
     edit_open_pdf(&mut app, &mut scope, vec![insert_text_edit(1.0, "Hello")]).await;
-    let first = save_natural_bytes_under(&mut app, &mut scope, meta.instance_id, &*codec.format_kind, &*codec.media_type, false, browser).await;
+    let (first, checkpoints) = save_natural_bytes_with_checkpoints(&mut app, &mut scope, meta.instance_id, &*codec.format_kind, &*codec.media_type, false, browser).await;
+    let expected: Vec<u64> = (1..=first.len() / (64 * 1024)).map(|index| (index * 64 * 1024) as u64).collect();
+    assert_eq!(checkpoints, expected, "registered Save publishes every complete 64 KiB output checkpoint");
     dump("app-large-first.pdf", &first);
     assert_appended(&input, &first, 16 * 1024);
     assert_eq!(oracle::reference_page_count(&first).unwrap(), 120);

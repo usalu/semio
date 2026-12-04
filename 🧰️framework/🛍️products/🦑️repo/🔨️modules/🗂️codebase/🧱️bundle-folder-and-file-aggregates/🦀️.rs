@@ -125,7 +125,7 @@ impl<'a> CodebaseContext<'a> {
                     parent if parent != "." && !parent.is_empty() => Some(self.codebase.build_folder_id(&parent)),
                     _ => None,
                 },
-                bundle_id: self.codebase.bundle_by_path(folder).map(|bundle| self.codebase.bundle_id(&bundle)),
+                bundle_id: self.codebase.bundle_id_by_path(folder),
                 metrics: Some(FolderMetricsInternal {
                     files: file_counts.get(folder).copied().unwrap_or_default(),
                     lines: line_counts.get(folder).copied().unwrap_or_default(),
@@ -163,7 +163,7 @@ impl<'a> CodebaseContext<'a> {
                         parent if parent != "." && !parent.is_empty() => Some(self.codebase.build_folder_id(&parent)),
                         _ => None,
                     },
-                    bundle_id: self.codebase.bundle_by_path(file).map(|bundle| self.codebase.bundle_id(&bundle)),
+                    bundle_id: self.codebase.bundle_id_by_path(file),
                     metrics,
                     breachs: breachs_by_file
                         .get(file)

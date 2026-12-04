@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
+import {Database} from "bun:sqlite";
+import surplusCases from "./🧫️fixtures/🎰️surplus.json";
+import surplusSchema from "./🧫️fixtures/🎰️surplus.schema.json";
 import Ajv from "ajv";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { closeSync, openSync, readSync, writeSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { registeredToolExecutableV1 } from "../../../../🧰️tools/🏃️run/🟦️.ts";
@@ -249,4 +252,35 @@ test("a pool that cannot be retired yields typed warnings instead of throwing, a
   expect(retireJobserverV1(jobserver, directory)).toEqual([]);
   expect(existsSync(directory)).toBe(false);
   rmSync(parent, { recursive: true, force: true });
+});
+
+/** 🧮️ Surplus external bytes cannot enlarge the pool, and handback repairs its channel. */
+test("external surplus cannot expand the jobserver pool",async()=>{
+ expect(new Ajv({strict:true}).validate(surplusSchema,surplusCases)).toBe(true);
+ using db=new Database(":memory:");const oracle=db.query("select (?1 > 0) as replace, ?2 as maximum");
+ for(const row of surplusCases){
+  const expected=oracle.get(row.surplus,row.tokens) as {replace:number;maximum:number};expect(!!expected.replace,row.id).toBe(row.replace);
+  if(process.platform==="win32")continue;
+  const jobs=await pool(row.tokens),before=jobs.endpoint;
+  try{
+   await jobs.withClient(async()=>{
+    if(row.surplus){const fd=openSync(jobs.endpoint,"r+");try{writeSync(fd,Buffer.alloc(row.surplus,43));}finally{closeSync(fd);}}
+    const slots=Array.from({length:expected.maximum},()=>jobs.tryAcquire());
+    try{expect(slots.every(Boolean),row.id).toBe(true);const extra=jobs.tryAcquire();try{expect(extra,row.id).toBeNull();}finally{extra?.release();}}finally{for(const slot of slots)slot?.release();}
+   });
+   expect(jobs.endpoint!==before,row.id).toBe(row.replace);
+   const slots=Array.from({length:row.tokens},()=>jobs.tryAcquire());try{expect(slots.every(Boolean),row.id).toBe(true);expect(jobs.tryAcquire(),row.id).toBeNull();}finally{for(const slot of slots)slot?.release();}
+  }finally{jobs.close();}
+ }
+});
+
+/** 🧯️ A failed replacement leaves every probed byte on the old owned channel. */
+test("failed surplus replacement restores the old channel",async()=>{
+ if(process.platform==="win32")return;
+ const jobs=await pool(1),directory=dirname(jobs.endpoint),fd=openSync(jobs.endpoint,"r+");
+ try{
+  writeSync(fd,Buffer.from("++"));
+  await expect(jobs.withClient(async()=>{rmSync(directory,{recursive:true});writeFileSync(directory,"blocked");})).rejects.toThrow();
+  const bytes=Buffer.alloc(2);expect(readSync(fd,bytes,0,2,null)).toBe(2);expect(bytes.toString()).toBe("++");
+ }finally{closeSync(fd);rmSync(directory,{force:true});mkdirSync(directory,{recursive:true});try{jobs.close();}finally{rmSync(directory,{recursive:true,force:true});}}
 });

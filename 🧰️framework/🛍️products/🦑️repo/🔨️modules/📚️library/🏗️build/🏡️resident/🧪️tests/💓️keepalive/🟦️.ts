@@ -39,7 +39,7 @@ test("a keepalive is due only after the quiet interval and only while the servic
 
 test("a request whose reply is lost ends with the bilingual failure silent instead of waiting for ever, and is asked again",async()=>{
  const{dir,env}=environmentOf("lost"),implementation=createHash("sha256").update("impl-keepalive-lost").digest("hex"),runtime=hostEndpointsV1(implementation,env),workspace=workspaceOf("lost");
- mkdirSync(runtime.directory,{recursive:true});writeFileSync(runtime.key,Buffer.alloc(32,7));
+ mkdirSync(runtime.directory,{recursive:true,mode:0o700});writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  let connections=0,plans=0;const sockets=new Set<import("node:net").Socket>();
  const server=createServer(socket=>{
   connections++;sockets.add(socket);

@@ -1,0 +1,53 @@
+{
+  "pinnedArchive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+  "cases": [
+    {
+      "name": "valid",
+      "payload": "verified runtime\n",
+      "executable": "8e3199402cf75c6f7382c57d94b0ddf7c0429f6f33b9b7e5637fc412339a1050",
+      "archive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+      "bytes": 17,
+      "expected": "published"
+    },
+    {
+      "name": "legacy receipt",
+      "payload": "verified runtime\n",
+      "executable": null,
+      "archive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+      "bytes": 0,
+      "expected": "invalid"
+    },
+    {
+      "name": "modified executable",
+      "payload": "modified runtime\n",
+      "executable": "8e3199402cf75c6f7382c57d94b0ddf7c0429f6f33b9b7e5637fc412339a1050",
+      "archive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+      "bytes": 17,
+      "expected": "invalid"
+    },
+    {
+      "name": "wrong size",
+      "payload": "verified runtime\n",
+      "executable": "8e3199402cf75c6f7382c57d94b0ddf7c0429f6f33b9b7e5637fc412339a1050",
+      "archive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+      "bytes": 18,
+      "expected": "invalid"
+    },
+    {
+      "name": "wrong archive",
+      "payload": "verified runtime\n",
+      "executable": "8e3199402cf75c6f7382c57d94b0ddf7c0429f6f33b9b7e5637fc412339a1050",
+      "archive": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 17,
+      "expected": "invalid"
+    },
+    {
+      "name": "cancelled",
+      "payload": "verified runtime\n",
+      "executable": "8e3199402cf75c6f7382c57d94b0ddf7c0429f6f33b9b7e5637fc412339a1050",
+      "archive": "22bac7333c5b8908cfdd5c21fbf755bdd41ce4b40d7be696ac4b6ca8c87687c5",
+      "bytes": 17,
+      "expected": "cancelled"
+    }
+  ]
+}

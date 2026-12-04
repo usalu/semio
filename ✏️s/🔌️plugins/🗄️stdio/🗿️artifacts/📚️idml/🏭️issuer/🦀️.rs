@@ -11,11 +11,7 @@ pub fn owners_demand(children:RetainedCloneBirthDemand,child_copy_bytes:usize)->
 pub fn admit_owners(grant:RetainedCloneGrant,children:RetainedCloneBirthDemand,child_copy_bytes:usize)->Result<(owners::DocumentStoreOwners<IdmlSnapshot,IdmlMutation>,RetainedCloneProgress),owners::DocumentStoreOwnersAdmissionError<IdmlSnapshot,IdmlMutation>>{owners::bounded_artifact_store_owners_with_shared_semantic_preparation::<IdmlSnapshot,IdmlMutation,IdmlSemanticPreparation>(grant,children,child_copy_bytes,IdmlSemanticPreparation::default)}
 
 /// 🪪️ The IDML codec's explicit native source policy, shared by declaration and direct factory.
-pub struct IdmlCodecOwners;
-impl protocol::ArtifactCodecOwnerSource<IdmlSnapshot,IdmlMutation> for IdmlCodecOwners {
- fn demand()->Result<RetirementDemand,ValueError>{owners_demand(RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
- fn admit(grant:RetainedCloneGrant)->Result<(owners::DocumentStoreOwners<IdmlSnapshot,IdmlMutation>,RetainedCloneProgress),owners::DocumentStoreOwnersAdmissionError<IdmlSnapshot,IdmlMutation>>{admit_owners(grant,RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
-}
+pub type IdmlCodecOwners=protocol::SharedSemanticArtifactCodecOwners<IdmlSemanticPreparation>;
 
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]

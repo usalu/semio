@@ -3,6 +3,27 @@
  "$id": "https://semio.tech/framework/build/scheduler/v1",
  "title": "Fair global build scheduler: job requests, tickets, events, snapshot, policy and EN+DE texts",
  "definitions": {
+  "StoreProtocol": {
+   "const": {
+    "directoryEnvironment": "SEMIO_SCHEDULER_DIRECTORY",
+    "directory": [
+     "semio",
+     "scheduler"
+    ],
+    "checkpoint": "state.json",
+    "journal": "log.ndjson",
+    "lock": "lock",
+    "holder": "holder.json",
+    "queue": "queue",
+    "finishedRows": 16,
+    "holderSilenceDivisor": 2,
+    "heartbeatJournalDivisor": 4,
+    "lockPollMs": 10,
+    "lockPollMaxMs": 250,
+    "lockProgressMs": 1000,
+    "probeTtlMs": 2000
+   }
+  },
   "Policy": {
    "const": {
     "version": 1,
@@ -15,11 +36,12 @@
     "agingMs": 120000,
     "maxConcurrent": 8,
     "maxPerAgent": 2,
+    "extraPlansPerAgent": 1,
     "maxQueued": 512,
     "maxAttached": 64,
     "maxFinished": 256,
     "maxAgents": 256,
-    "heartbeatTimeoutMs": 30000,
+    "heartbeatTimeoutMs": 90000,
     "pollMs": 500,
     "referenceMegabytes": 1024,
     "fairnessSlack": 1,
@@ -31,7 +53,6 @@
      "wasm": 1
     },
     "compactEveryEvents": 512,
-    "lockStaleMs": 15000,
     "minimumCostMilli": 100,
     "maxResubmits": 3,
     "breakRetries": 2,
@@ -62,6 +83,7 @@
     "agingMs",
     "maxConcurrent",
     "maxPerAgent",
+    "extraPlansPerAgent",
     "maxQueued",
     "maxAttached",
     "maxFinished",
@@ -74,7 +96,6 @@
     "availableHeadroomMegabytes",
     "sharedCompilerLanes",
     "compactEveryEvents",
-    "lockStaleMs",
     "minimumCostMilli",
     "maxResubmits",
     "breakRetries",
@@ -109,6 +130,10 @@
     "maxPerAgent": {
      "type": "integer",
      "minimum": 1
+    },
+    "extraPlansPerAgent": {
+     "type": "integer",
+     "minimum": 0
     },
     "maxQueued": {
      "type": "integer",
@@ -158,10 +183,6 @@
      }
     },
     "compactEveryEvents": {
-     "type": "integer",
-     "minimum": 1
-    },
-    "lockStaleMs": {
      "type": "integer",
      "minimum": 1
     },
@@ -241,6 +262,15 @@
     }
    }
   },
+  "TicketProcess": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["pid", "start"],
+   "properties": {
+    "pid": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+    "start": { "type": "string", "minLength": 1, "maxLength": 128 }
+   }
+  },
   "JobRequest": {
    "type": "object",
    "additionalProperties": false,
@@ -296,6 +326,7 @@
     "estimate": {
      "$ref": "#/definitions/Estimate"
     },
+    "process": { "$ref": "#/definitions/TicketProcess" },
     "deadlineMs": {
      "type": "integer",
      "minimum": 1
@@ -345,6 +376,7 @@
     "depth"
    ],
    "properties": {
+    "process": { "$ref": "#/definitions/TicketProcess" },
     "ticket": {
      "type": "string",
      "minLength": 1
@@ -550,6 +582,9 @@
       "type": {
        "const": "lost"
       },
+      "pauseEvidence": {
+       "enum": ["accepted", "unavailable", "unsupported", "directory", "receipt", "subject", "expired", "authority", "not-stopped", "unreadable"]
+      },
       "at": {
        "type": "integer"
       },
@@ -716,6 +751,13 @@
        "reason": {
         "type": "string",
         "maxLength": 300
+       },
+       "cancelledTickets": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "uniqueItems": true
        }
       }
      }
@@ -891,6 +933,9 @@
         "type": "integer",
         "minimum": 0
        },
+       "class": {
+        "enum": ["plan", "compile", "test", "generate"]
+       },
        "lane": {
         "type": "string"
        },
@@ -1004,9 +1049,25 @@
      "en": "scheduler lost the job runner; resubmit",
      "de": "Der Planer hat den Ausführenden verloren; erneut einreichen"
     },
-    "error.lock": {
-     "en": "scheduler lock not acquired within {seconds}s",
-     "de": "Sperre des Planers nicht innerhalb von {seconds}s erhalten"
+    "lockWaiting": {
+     "en": "Waiting in the scheduler writer queue, position {position}; last recorded holder pid {pid} ({operation}), record age {seconds}s",
+     "de": "Wartet in der Schreibwarteschlange des Planers, Position {position}; zuletzt eingetragener Halter Prozess {pid} ({operation}), Eintragsalter {seconds}s"
+    },
+    "lockWaitingNoHolder": {
+     "en": "Waiting in the scheduler writer queue, position {position}; no holder record available",
+     "de": "Wartet in der Schreibwarteschlange des Planers, Position {position}; kein Haltereintrag verfügbar"
+    },
+    "lockReclaimed": {
+     "en": "Reclaimed the scheduler lock left by pid {pid} ({operation}) that is gone",
+     "de": "Sperre des Planers zurückgewonnen, die Prozess {pid} ({operation}) hinterlassen hat und den es nicht mehr gibt"
+    },
+    "lockHolderSilent": {
+     "en": "The scheduler lock holder pid {pid} ({operation}) is alive but silent for {seconds}s; it is not stopped, stop or wait for it",
+     "de": "Der Halter der Planer-Sperre, Prozess {pid} ({operation}), lebt, schweigt aber seit {seconds}s; er wird nicht beendet, beenden oder abwarten"
+    },
+    "error.writer": {
+     "en": "The scheduler could not finish this update ({reason})",
+     "de": "Der Planer konnte diese Änderung nicht abschließen ({reason})"
     },
     "queuedAt": {
      "en": "Waiting in the scheduler queue at position {position}",
@@ -1039,6 +1100,10 @@
     "breakRetry": {
      "en": "The build failed while its inputs changed (an edit of another agent was in flight); trying again in {seconds}s ({attempt}/{max})",
      "de": "Der Build schlug fehl, während sich seine Eingaben änderten (die Änderung eines anderen Agenten war im Gang); neuer Versuch in {seconds}s ({attempt}/{max})"
+    },
+    "resetWaiter": {
+     "en": "Memory request {target}: top override cleared; original priority restored",
+     "de": "Speicheranfrage {target}: Vorrang aufgehoben; ursprüngliche Priorität wiederhergestellt"
     },
     "prioritizedWaiter": {
      "en": "Memory request {target} now has priority {priority}",

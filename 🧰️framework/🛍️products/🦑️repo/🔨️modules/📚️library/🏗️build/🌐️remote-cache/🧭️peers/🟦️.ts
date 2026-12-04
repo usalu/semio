@@ -2,6 +2,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {mkdir,readdir,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {followAbort,sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {platformClassV1} from "../../🪪️graph-state/🌍️platform-class/🟦️.ts";
 import {networkInterfaces} from "node:os";
 import {fleetCacheFactsPathV1,parseFleetCacheFactsV1} from "../🛰️fleet/🟦️.ts";
@@ -32,7 +33,6 @@ export interface FleetPeerReadThroughV1{
 }
 
 const sha=(bytes:Uint8Array|string):string=>createHash("sha256").update(bytes).digest("hex");
-const wait=(milliseconds:number,signal:AbortSignal):Promise<void>=>new Promise(done=>{if(signal.aborted)return done();const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
 const readable=(path:string):boolean=>validateJsonSchemaSubset({$ref:"#/definitions/Path"},path,schema).length===0;
 
 /** 🛡️ Validates one value against a definition of the exchange schema and names the first problem. */
@@ -55,15 +55,18 @@ export function directPeerTransportV1(options:Readonly<{group:string;endpoints:(
   requireFleetPeerShapeV1("Path",path,"Readable cache path required");
   const all=await options.endpoints(),candidates=preferred!==undefined&&all.includes(preferred)?[preferred,...all.filter(endpoint=>endpoint!==preferred)]:all;
   let response:Response|undefined;
-  const found=await connectFleetEndpointV1({candidates,signal,probe:async(endpoint,own)=>{try{response=await options.fetch(endpoint+path,{signal:AbortSignal.any([own,signal]),headers:{[FLEET_HOP_HEADER_V1]:"1"}});return true;}catch{return false;}}});
-  if(found===undefined||response===undefined){preferred=undefined;return {status:503};}
-  preferred=found.endpoint;
-  if(response.status===404){await response.body?.cancel();return {status:404};}
-  if(response.status!==200){await response.body?.cancel();return {status:response.status};}
-  const length=Number(response.headers.get("content-length"));
-  if(Number.isFinite(length)&&length>options.maximumBytes){await response.body?.cancel();return {status:413};}
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  return bytes.byteLength>options.maximumBytes?{status:413}:{status:200,bytes};
+  const releases:(()=>void)[]=[];
+  try{
+   const found=await connectFleetEndpointV1({candidates,signal,probe:async(endpoint,own)=>{const link=new AbortController();releases.push(followAbort(link,own),followAbort(link,signal));try{response=await options.fetch(endpoint+path,{signal:link.signal,headers:{[FLEET_HOP_HEADER_V1]:"1"}});return true;}catch{return false;}}});
+   if(found===undefined||response===undefined){preferred=undefined;return {status:503};}
+   preferred=found.endpoint;
+   if(response.status===404){await response.body?.cancel();return {status:404};}
+   if(response.status!==200){await response.body?.cancel();return {status:response.status};}
+   const length=Number(response.headers.get("content-length"));
+   if(Number.isFinite(length)&&length>options.maximumBytes){await response.body?.cancel();return {status:413};}
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   return bytes.byteLength>options.maximumBytes?{status:413}:{status:200,bytes};
+  }finally{for(const release of releases)release();}
  }});
 }
 
@@ -94,7 +97,7 @@ export function relayedPeerTransportV1(options:Readonly<{group:string;ownGroup:s
      if(bytes.byteLength>options.maximumBytes)return {status:413};
      return bytes.byteLength===answer.size&&sha(bytes)===answer.sha256?{status:200,bytes}:{status:502};
     }
-    await wait(poll,signal);
+    await sleepUnlessAborted(poll,signal);
    }
    return {status:504};
   }finally{await rm(file,{force:true}).catch(()=>{});}
@@ -129,7 +132,7 @@ export async function servePeerExchangeV1(options:Readonly<{ownGroup:string;ownS
    }catch{}
   }
   if(done.size>4096)done.clear();
-  await wait(poll,options.signal);
+  await sleepUnlessAborted(poll,options.signal);
  }
 }
 

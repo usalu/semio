@@ -1,0 +1,7 @@
+# Energy and Remodel graph publications
+
+The full graph audit reported that the Energy BESTEST regeneration target claimed the entire assets directory and that the Remodel preparation target declared no result. The regeneration test writes one JSON fixture and one DSL asset for each of the 14 cases from the Energy engine, plus the separate demo DSL asset. It does not write the weather dataset or the other fixture families. The Remodel preparation writes the video editor Cargo manifest after computing its optional container capabilities, and observes that same file as its published result.
+
+The Energy target now names the 29 written leaves, including the JSON fixtures under the tests directory. The Remodel target declares the exact video editor manifest. The focused case reproduced both graph findings before the change. Afterward, the production graph laws and independent SQLite enumeration agreed on all 29 Energy paths and the Remodel output. No error remained in that focused graph.
+
+The full current graph audit completed on 4,144 targets and 2,116 edges. It reports 15 errors and three warnings, down from 17 errors before these two changes. The remaining errors are Stdio preparation routing and native codec projection. A separate corpus test invocation passed its synthetic and independent oracle checks, then timed out in two workspace-dependent cases at the default five-second ceiling. A rerun with a longer observation budget is active.

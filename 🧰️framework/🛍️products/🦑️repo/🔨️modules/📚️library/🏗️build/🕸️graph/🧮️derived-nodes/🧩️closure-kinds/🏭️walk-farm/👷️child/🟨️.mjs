@@ -20,7 +20,7 @@ async function openInferenceDeriverV1(workspaceRoot){
  const producer=await import("../../../../📥️inference/🟨️.mjs"),{readBuildOwnerRegistryV1}=await import("../../../../🚪️admission/🟦️.ts");
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
  const derive=await producer.openGenerationDeriverV1({workspaceRoot,registry:readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(workspaceRoot)))}),scriptInputs=await import("../../../../📥️inference/🧭️script-inputs/🟨️.mjs");
- derive.recipe=recipe=>scriptInputs.deriveClosureRecipeForChildV1(workspaceRoot,recipe,derive.scripts);
+ derive.recipe=(recipe,providerDesignation)=>scriptInputs.deriveClosureRecipeForChildV1(workspaceRoot,recipe,derive.scripts,providerDesignation);
  return derive;
 }
 
@@ -33,7 +33,7 @@ process.stdin.on("end",()=>chain.then(()=>process.exit(0)));
 const serve=async message=>{
  try{
   if(message.row.kind==="recipe"){
-   const{value,rows,layers,sidecar}=await derive.recipe(JSON.parse(message.row.path));
+   const{value,rows,layers,sidecar}=await derive.recipe(JSON.parse(message.row.path),message.row.providerDesignation);
    send({id:message.id,answer:{fact:{value:value===undefined?null:value,sidecar:sidecar??null},parts:[rows,...layers].map(part=>({id:partIdOfV1(part),rows:[...part]}))}});
    if(++served%P.roundResetEvery===0)delete pass.round;
    return;

@@ -1,0 +1,19 @@
+[
+  {
+    "version": 1,
+    "facet": "model",
+    "expected": [
+      "prepare",
+      "build"
+    ]
+  },
+  {
+    "version": 1,
+    "facet": "browser",
+    "expected": [
+      "support",
+      "prepare",
+      "build"
+    ]
+  }
+]

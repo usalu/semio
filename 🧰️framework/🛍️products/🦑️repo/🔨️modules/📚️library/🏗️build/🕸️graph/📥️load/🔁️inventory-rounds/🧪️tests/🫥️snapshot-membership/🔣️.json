@@ -1,0 +1,107 @@
+{
+ "scenarios": [
+  {
+   "id": "nothing vanished",
+   "snapshot": [
+    "a/package.json",
+    "b/package.json",
+    "c/package.json"
+   ],
+   "remembered": [
+    "a/package.json",
+    "b/package.json",
+    "c/package.json"
+   ],
+   "readers": {
+    "a/package.json": [
+     "owner-a"
+    ],
+    "b/package.json": [
+     "owner-b"
+    ],
+    "c/package.json": [
+     "owner-c"
+    ]
+   }
+  },
+  {
+   "id": "two members the snapshot never held",
+   "snapshot": [
+    "a/package.json",
+    "b/package.json"
+   ],
+   "remembered": [
+    "a/package.json",
+    "b/package.json",
+    "c/package.json",
+    "c/src/x.ts"
+   ],
+   "readers": {
+    "a/package.json": [
+     "owner-a"
+    ],
+    "b/package.json": [
+     "owner-b"
+    ],
+    "c/package.json": [
+     "owner-c"
+    ],
+    "c/src/x.ts": [
+     "owner-c",
+     "owner-b"
+    ]
+   }
+  },
+  {
+   "id": "a member only one owner reads",
+   "snapshot": [
+    "a/package.json"
+   ],
+   "remembered": [
+    "a/package.json",
+    "z/package.json"
+   ],
+   "readers": {
+    "a/package.json": [
+     "owner-a"
+    ],
+    "z/package.json": [
+     "owner-d"
+    ]
+   }
+  },
+  {
+   "id": "every member vanished but one",
+   "snapshot": [
+    "a/package.json"
+   ],
+   "remembered": [
+    "a/package.json",
+    "b/package.json",
+    "c/package.json",
+    "d/package.json"
+   ],
+   "readers": {
+    "b/package.json": [
+     "owner-b"
+    ],
+    "c/package.json": [
+     "owner-c"
+    ],
+    "d/package.json": [
+     "owner-d",
+     "owner-a"
+    ],
+    "a/package.json": [
+     "owner-a"
+    ]
+   }
+  }
+ ],
+ "owners": [
+  "owner-a",
+  "owner-b",
+  "owner-c",
+  "owner-d"
+ ]
+}

@@ -10,7 +10,7 @@ import type { Browser, Locator, Page } from "playwright";
 export const root = process.cwd();
 const osDev = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev";
 export const url = process.env.CAD_URL ?? "http://127.0.0.1:6020/";
-export const out = join(import.meta.dir, "🗑️generated", "journey");
+export const out = process.env.CAD_JOURNEY_OUTPUT ?? join(import.meta.dir, "🗑️generated", "journey");
 export const languages = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ["en", "de"];
 const { ensureRepositoryBrowserPathV1 } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts"));
 export const { awaitBeacon, dismissIntroduction } = await import(join(root, osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
@@ -21,6 +21,8 @@ await mkdir(out, { recursive: true });
 
 export type Verdict = { step: string; pass: boolean; evidence: Record<string, unknown> };
 const verdicts: Verdict[] = [];
+const lifecycleEnabled = process.env.CAD_BROWSER_LIFECYCLE_TRACE === "1";
+const lifecycle = (event: string, detail: Record<string, unknown> = {}) => { if (lifecycleEnabled) console.error("[cad-browser-lifecycle]", JSON.stringify({ at: new Date().toISOString(), pid: process.pid, event, ...detail })); };
 
 /** 📣️ Publishes the verdict as soon as its step finishes, before later scenarios run. */
 function recordVerdict(verdict: Verdict) {
@@ -37,6 +39,12 @@ export async function session(browser: Browser, language: "en" | "de") {
   const diagnoseArchive = process.env.CAD_ARCHIVE_DIAGNOSTICS === "1";
   if (diagnoseArchive) await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   const page = await context.newPage();
+  if (lifecycleEnabled) {
+    lifecycle("page-open", { language });
+    page.on("crash", () => lifecycle("page-crash", { language }));
+    page.on("close", () => lifecycle("page-close", { language }));
+    context.on("close", () => lifecycle("context-close", { language }));
+  }
   if (diagnoseArchive) page.on("console", message => {
     const value = message.text();
     if (/document load stalled|worker quarantine at plugin_runtime_live_cleanup|maintenance stage=14 elapsed|live cleanup continuation/u.test(value)) console.log("[cad-archive-diagnostic]", value);
@@ -55,6 +63,7 @@ export async function session(browser: Browser, language: "en" | "de") {
     for (;;) { try { return await check(); } catch (error) { if (Date.now() > deadline) throw error; await page.waitForTimeout(250); } }
   };
   const step = async (name: string, run: () => Promise<Record<string, unknown>>) => {
+    lifecycle("step-start", { language, name });
     const before = faults.length;
     let verdict: Verdict;
     try { verdict = { step: `${language}: ${name}`, pass: true, evidence: await run() }; }
@@ -66,6 +75,7 @@ export async function session(browser: Browser, language: "en" | "de") {
     if (Object.keys(seen).length > 0) verdict.evidence.notices = seen;
     await shot(`${verdicts.length}`).catch(() => undefined);
     recordVerdict(verdict);
+    lifecycle("step-end", { language, name, pass: verdict.pass });
   };
   return { context, page, faults, shot, body, settle, eventually, step };
 }
@@ -128,11 +138,16 @@ export const readArchiveLoads = (page: Page) => page.evaluate(() => (globalThis 
 
 /** 🏁️ Runs one journey per requested language in a fresh browser, writes `<name>.json` of all verdicts and sets the exit code. */
 export async function runJourneys(name: string, journey: (browser: Browser, language: "en" | "de") => Promise<void>) {
+  lifecycle("browser-launch-start", { name });
   const browser = await chromium.launch();
+  if (lifecycleEnabled) browser.on("disconnected", () => lifecycle("browser-disconnected", { name }));
+  lifecycle("browser-launched", { name });
   try {
     for (const language of languages) await journey(browser, language as "en" | "de").catch(error => recordVerdict({ step: `${language}: journey`, pass: false, evidence: { error: String(error).slice(0, 1500) } }));
   } finally {
+    lifecycle("browser-close-requested", { name });
     await browser.close();
+    lifecycle("browser-close-completed", { name });
     await writeFile(join(out, `${name}.json`), `${JSON.stringify(verdicts, null, 2)}\n`);
   }
   process.exitCode = verdicts.every(verdict => verdict.pass) ? 0 : 1;

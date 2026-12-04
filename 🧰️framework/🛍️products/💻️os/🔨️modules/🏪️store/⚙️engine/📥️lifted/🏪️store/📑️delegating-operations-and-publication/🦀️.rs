@@ -477,6 +477,23 @@ where
     /// 🪞️ Delegates to [`StoreLog::assert_equivalent_remote_envelope`].
     #[inline] fn assert_equivalent_remote_envelope(&self, existing: &Edit<Mutation>, incoming: &semio_os_spr::MutationEnvelope) -> Result<(), VcsError> { self.log.assert_equivalent_remote_envelope(existing, incoming) }
 
+    /// 📐️ Quotes a search for a transition key from this Store and an exact retained incoming row.
+    pub fn transition_key_search_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::transition_key_search_demands() }
+    /// 🎟️ Binds the search to this Store’s current generation and original transition ledger.
+    pub fn begin_transition_key_search<'a>(&self,incoming:&'a semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedTransitionKeySearch<'a>>,RetainedCloneProgress)> { self.log.begin_transition_key_search(incoming,self.cursor.generation,grant,fuel) }
+    /// 🔎️ Advances one visible transition lookup without materializing the history.
+    pub fn advance_transition_key_search(&self,search:&mut RetainedTransitionKeySearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<ArtifactHistoryKey>,RetainedCloneProgress)> { self.log.advance_transition_key_search(search,self.cursor.generation,grant,fuel) }
+
+    /// 📐️ Quotes borrowing this Store’s causal identity frontier.
+    pub fn causal_identity_observation_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::causal_identity_observation_demands() }
+    /// 🧭️ Observes one retained member identity against this exact Store’s causal DAG.
+    pub fn causal_identity_observation<'a>(&'a self,incoming:&'a semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<semio_os_spr::causal::RetainedDagObservation<'a>>,RetainedCloneProgress)> { self.log.causal_identity_observation(incoming,grant,fuel) }
+
+    /// 📐️ Quotes borrowing this Store’s exact visible transition for canonical comparison.
+    pub fn committed_transition_comparison_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::committed_transition_comparison_demands() }
+    /// 🔎️ Borrows the retained incoming row and a committed transition from this exact Store.
+    pub fn committed_transition_comparison<'a>(&'a self,incoming:&'a semio_os_spr::MutationEnvelope,key:ArtifactHistoryKey,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<semio_os_spr::causal::RetainedMutationPayloadComparison<'a>>,RetainedCloneProgress)> { self.log.committed_transition_comparison(incoming,key,grant,fuel) }
+
     /// 🪞️ Delegates to [`StoreLog::assert_equivalent_remote_mutation`].
     #[inline] fn assert_equivalent_remote_mutation(&self, incoming: &semio_os_spr::MutationEnvelope) -> Result<(), VcsError> { self.log.assert_equivalent_remote_mutation(incoming) }
 

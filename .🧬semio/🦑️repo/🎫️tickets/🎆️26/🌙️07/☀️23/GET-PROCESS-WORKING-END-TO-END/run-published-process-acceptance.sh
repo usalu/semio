@@ -14,7 +14,7 @@ cd "$T" || exit 1
 mkdir -p "$G" || exit 1
 setopt NULL_GLOB
 tags=("$V" "$V-published" "$V-world-focus" "$V-historyedit-focus")
-for n in panels docs place steps transfer history viewer historyedit world machines-all machines-update machines-import machines-metal machines-concrete machines-robotic interactions cancel-load load-trace role-cycle; do
+for n in panels docs place steps transfer history viewer responsive locale tutorial-recording historyedit world machines-all machines-update machines-import machines-closed-glb machines-metal machines-concrete machines-robotic reconnect edited-roundtrip viewer-copy interactions cancel-load load-trace role-cycle; do
   tags+=("$V-$n")
 done
 for round in a b c; do

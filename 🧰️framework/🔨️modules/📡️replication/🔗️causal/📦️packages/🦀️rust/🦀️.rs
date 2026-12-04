@@ -10,6 +10,10 @@ use semio_framework_value_testing_allocator as _;
 mod component;
 pub use component::*;
 
+#[path = "../../payload-equivalence.rs"]
+mod payload_equivalence;
+pub use payload_equivalence::RetainedMutationPayloadComparison;
+
 #[path = "../../../🚪️io/💾️binary/🔗️causal/🦀️.rs"]
 pub mod binary;
 

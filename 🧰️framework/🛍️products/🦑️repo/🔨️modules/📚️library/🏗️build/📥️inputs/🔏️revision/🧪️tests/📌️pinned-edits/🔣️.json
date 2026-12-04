@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "files": {"a.json": "{\"v\":1}\n", "b.ts": "export const b = 1;\n", "c.json": "{\"c\":1}\n"},
+ "scenarios": [
+  {"id": "edit-before-every-read", "steps": [
+   {"edit": "a.json", "to": "{\"v\":2}\n"}, {"edit": "b.ts", "to": "export const b = 2;\n"},
+   {"read": "a.json", "text": true}, {"read": "b.ts", "text": false}, {"read": "c.json", "text": true}]},
+  {"id": "edit-between-reads", "steps": [
+   {"read": "a.json", "text": true}, {"edit": "a.json", "to": "{\"v\":3}\n"}, {"read": "a.json", "text": true},
+   {"edit": "b.ts", "to": ""}, {"read": "b.ts", "text": false}, {"edit": "b.ts", "to": "export const b = 4;\n"}, {"read": "b.ts", "text": false}]},
+  {"id": "file-removed-and-replaced-by-a-larger-one", "steps": [
+   {"remove": "c.json"}, {"read": "c.json", "text": true}, {"edit": "c.json", "to": "{\"c\":1,\"padding\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}\n"}, {"read": "c.json", "text": true}, {"read": "c.json", "text": false}]},
+  {"id": "code-text-comes-from-the-pinned-image-too", "steps": [
+   {"edit": "b.ts", "to": "export const b = 9;\n"}, {"read": "b.ts", "text": true}]}
+ ]
+}

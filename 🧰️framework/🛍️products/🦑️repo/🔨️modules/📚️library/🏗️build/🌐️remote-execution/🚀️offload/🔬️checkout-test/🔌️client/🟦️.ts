@@ -3,18 +3,42 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {decodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
+import {RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
+import {readRemoteExecutionPolicyV1} from "../../../🟦️.ts";
 import {fleetHeadersV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {remoteExecutionHostPropertiesV1} from "../../../🟦️.ts";
 import {remoteExecutionOriginV1} from "../../../🌡️load/🟦️.ts";
 import {shipOffloadActionV1} from "../../📜️action/🟦️.ts";
 import {executeOffloadV1,offloadExecuteBudgetMillisecondsV1,readOffloadOutputsV1,runBoundedOffloadPhaseV1,type OffloadStageV1} from "../../🔌️client/🟦️.ts";
 import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
 import {readUnitPeakV1,writeUnitPeakV1} from "../../🚦️admission/🟦️.ts";
 import type {OffloadReasonV1} from "../../📐️policy/🟦️.ts";
-import {checkoutTestNeedV1,checkoutTestPeakKeyV1,checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
+import {checkoutTestNeedV1,checkoutTestPeakKeyV1,checkoutTestForwardedV1,checkoutTestOverlayInputV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestChunkKeyV1,checkoutTestLinesV1,checkoutExecutionHostV1,type CheckoutExecutionPlatformV1,checkoutTestPlatformV1,checkoutTestProgramV1,checkoutTestProblemV1,decodeCheckoutTestChunkV1,requireCheckoutTestShapeV1,type CheckoutTestFaultV1,type CheckoutTestOverlayV1,type CheckoutTestRequestV1,type CheckoutTestResultV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import {fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
+import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
+
+/** 🛟️ Retries replayable input transfers during a short content-store outage within the upload deadline. */
+export function checkoutContentRecoveryV1(content:RemoteExecutionContentV1,now:()=>number=Date.now,sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>):RemoteExecutionContentV1{
+ const policy=readRemoteExecutionPolicyV1().worker.outage,limit=Math.min(policy.seconds,30)*1000;
+ const pause=sleep??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(resolve=>{const done=()=>{clearTimeout(timer);signal.removeEventListener("abort",done);resolve();},timer=setTimeout(done,milliseconds);signal.addEventListener("abort",done,{once:true});if(signal.aborted)done();}));
+ const retry=async<T>(operation:()=>Promise<T>,signal?:AbortSignal):Promise<T>=>{
+  let began:number|undefined,delay=policy.initialMilliseconds;
+  for(;;){
+   signal?.throwIfAborted();
+   try{return await operation();}catch(error){
+    if(!(error instanceof RemoteExecutionContentErrorV1)||error.code!==14||signal?.aborted)throw error;
+    const status=error.status;
+    if(status!==undefined&&status!==408&&status!==429&&(status<500||status===507))throw error;
+    began??=now();const left=limit-(now()-began);if(left<=0)throw error;
+    await pause(Math.min(delay,left),signal??new AbortController().signal);
+    signal?.throwIfAborted();if(now()-began>=limit)throw error;
+    delay=Math.min(delay*2,policy.maximumMilliseconds);
+   }
+  }
+ };
+ return Object.freeze<RemoteExecutionContentV1>({has:(...args)=>content.has(...args),missing:(instance,digests,signal,intent)=>retry(()=>content.missing(instance,digests,signal,intent),signal),read:(...args)=>content.read(...args),stream:(...args)=>content.stream(...args),write:(instance,digest,source,signal,intent)=>source instanceof Uint8Array?retry(()=>content.write(instance,digest,source,signal,intent),signal):content.write(instance,digest,source,signal,intent),readActionResult:(...args)=>content.readActionResult(...args),writeActionResult:(...args)=>content.writeActionResult(...args),...content.release===undefined?{}:{release:(...args)=>content.release!(...args)}});
+}
 
 /** 🔌️ The seams of one remote test run; tests replace them (a fake scheduler answers `execute`, an in-memory store backs the session), production uses the fleet. */
 export type CheckoutTestPortsV1=Readonly<{replica?:CheckoutTestReplicaV1;openSession?:typeof openOffloadSessionV1;execute?:typeof executeOffloadV1;ship?:typeof shipOffloadActionV1;read?:typeof readOffloadOutputsV1;readChunk?:(hash:string,signal:AbortSignal)=>Promise<Uint8Array|undefined>;sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>;now?:()=>number}>;
@@ -30,7 +54,7 @@ export type CheckoutTestOutcomeV1=Readonly<{kind:"done";origin:string;result:unk
 export const checkoutTestMemoRootV1=(root:string):string=>join(root,".cache","f","offload-test");
 
 /** 🚀️ Hands one test file to an idle Ready machine of the fleet and waits for it: takes the Ready machines of this platform from their readiness records (`peers`), ships the request (the file's digest and this replica's applied cut) as the one input file of an action the scheduler places on any Ready machine with room for the need of the file (`if-idle`, unpinned: it spreads the files of a batch over every machine that has room, charging each placed file once), then, when that machine lacks what the file needs or the scheduler found none fit, pinned to one of them at a time (`if-idle`: a machine without room or that refuses the file answers at once and the next one is tried, at most `maximumCandidates`; without `peers` the scheduler picks; when every one had no room all are asked again every `pauseMilliseconds` for at most `retryMilliseconds`), follows its stages, cancels it when `signal` aborts, and reads the worker's result from the standard output of the action. With `overlay` the work is one gate of a changeset (the delta travels as input files, the worker checks its replica against the bases of the entries and `file` only names the gate); every other fault (no scheduler, no credential, no idle machine, refusal, replica behind, lost operation, deadline, unreadable answer) is a `local` outcome with its reason and the caller runs the file here; nothing throws. Output of the worker is delivered when its file ends, with the stages (`QUEUED`, `EXECUTING`) as progress meanwhile. */
-export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;needMegabytes?:number;needs?:CheckoutTestRequestV1["needs"];language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
+export async function offloadCheckoutTestV1(input:Readonly<{target?:Readonly<{platform:CheckoutExecutionPlatformV1;worker?:string}>;root:string;memoRoot:string;environment:Environment;file:string;overlay?:Readonly<{value:CheckoutTestOverlayV1;bytes:ReadonlyMap<string,Uint8Array>}>;budgetSeconds:number;stretchBasisPoints?:number;needMegabytes?:number;needs?:CheckoutTestRequestV1["needs"];language:"en"|"de";retryMilliseconds?:number;signal?:AbortSignal;claim?:Set<string>;onOutput?:(text:string,origin:string)=>void;onStage?:(stage:OffloadStageV1)=>void;ports?:CheckoutTestPortsV1}>):Promise<CheckoutTestOutcomeV1>{
  const policy=CHECKOUT_TEST_POLICY_V1,local=(reason:OffloadReasonV1,detail="",retryAfterMilliseconds?:number):CheckoutTestOutcomeV1=>({kind:"local",reason,detail:detail.slice(0,300),...retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds}}),ports=input.ports??{},cancelled=input.signal??new AbortController().signal,started=Date.now();
  try{
   const replica=ports.replica??fleetCheckoutReplicaV1(input.root);
@@ -38,9 +62,14 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
   const cut=await replica.cut(),sha=input.overlay===undefined?replica.digest(input.file):input.overlay.value.entries.find(row=>row.after!==undefined)?.after??"0".repeat(64);
   if(cut===undefined)return local("infrastructure",checkoutTestBothV1("detail.no-cut"));
   if(sha===undefined)return local("unreadable-input",input.file);
-  const peers=await replica.peers?.();
+  const host=checkoutExecutionHostV1(input.target?.platform),worker=input.target?.worker;
+  const eligiblePeers=async()=>{
+   const ready=await replica.peers?.(input.target?.platform);
+   return worker===undefined?ready:ready===undefined||ready.includes(worker)?[worker]:[];
+  };
+  const peers=await eligiblePeers();
   if(peers!==undefined&&peers.length===0)return local("no-idle-machine",checkoutTestBothV1("detail.no-ready"));
-  const session=await (ports.openSession??openOffloadSessionV1)({root:input.memoRoot,environment:input.environment,signal:cancelled});
+  const session=await (ports.openSession??openOffloadSessionV1)({root:input.memoRoot,workspace:input.root,environment:input.environment,signal:cancelled});
   if("decline" in session)return local(session.decline,session.detail);
   const {endpoint,content,instance,executionToken,workspace}=session as OffloadSessionV1,origin=workspace===undefined?replica.origin:remoteExecutionOriginV1(workspace,input.environment),seconds=input.budgetSeconds+policy.timeouts.marginSeconds;
   const klass=input.overlay?.value.gate.kind==="typecheck"?"typecheck" as const:input.overlay?.value.gate.kind==="cargo"?"cargo" as const:"test-file" as const,peaks=join(input.memoRoot,".cache","f",policy.measured.directory),peakKey=checkoutTestPeakKeyV1(klass,input.file);
@@ -55,8 +84,8 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
     writeFileSync(real,text);
     const shipped=new Map<string,string>([[policy.request.path,real]]);
     for(const [after,bytes] of input.overlay?.bytes??[]){const path=join(staging,after);writeFileSync(path,bytes);shipped.set(checkoutTestOverlayInputV1(after),path);}
-    const platform=checkoutTestPlatformV1(remoteExecutionHostPropertiesV1(),origin,pin,klass,need);
-    const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files:shipped,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content,instance,platform,signal}),{cancelled,milliseconds:policy.timeouts.uploadMilliseconds});
+    const platform=checkoutTestPlatformV1(host,origin,pin,klass,need);
+    const phase=await runBoundedOffloadPhaseV1(signal=>(ports.ship??shipOffloadActionV1)({spec:{files:shipped,arguments:[checkoutTestProgramV1()],environment:[],outputPaths:[],seconds},content:checkoutContentRecoveryV1(content,ports.now,ports.sleep),instance,platform,signal}),{cancelled,milliseconds:policy.timeouts.uploadMilliseconds,discard:value=>{if(!("declined" in value))void value.release().catch(()=>{});}});
     if(phase.kind==="timeout")return local("infrastructure",checkoutTestBothV1("detail.upload"));
     if(phase.kind==="cancelled")return local("cancelled");
     const built=phase.value;
@@ -67,7 +96,7 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
      execution=await (ports.execute??executeOffloadV1)({deadlineMilliseconds:seconds*1000,executeMilliseconds:offloadExecuteBudgetMillisecondsV1(seconds),endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method:string,body:string)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,body)}),instance,action:built.digest,signal:cancelled,onStage:stage=>{if(stage==="EXECUTING")begin();input.onStage?.(stage);},repair:(missing,signal)=>built.repair(missing,signal)});
     }finally{void built.release();await following.current?.stop();}
     if(execution.kind==="declined")return local(execution.reason,execution.detail,execution.retryAfterMilliseconds);
-    const downloading=AbortSignal.any([cancelled,AbortSignal.timeout(policy.timeouts.downloadMilliseconds)]),outputs=await (ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading);
+    const outputs=await withDeadline(policy.timeouts.downloadMilliseconds,cancelled,downloading=>(ports.read??readOffloadOutputsV1)(content,instance,execution.actionResult,"",[],downloading));
     const full=outputs.stderr.toString("utf8"),live=following.current,streamedBytes=live?.bytes()??0,stderr=streamedBytes>0?live!.finish(outputs.stderr.subarray(Math.min(streamedBytes,outputs.stderr.length))):full,limit=policy.limits.maximumResultBytes;
     if(outputs.stdout.length>limit)return local("remote-failed-local-redo",checkoutTestBothV1("detail.too-large",{maximum:limit}));
     const lacking=checkoutTestUnmetOfV1(outputs.stdout);
@@ -84,13 +113,13 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
     return{kind:"done",origin:answer.origin,result:answer.result,exitCode:outputs.exitCode,stderr,streamed:streamedBytes>0,seconds:Math.round((Date.now()-started)/100)/10};
    }finally{rmSync(staging,{recursive:true,force:true});}
   };
-  const now=ports.now??Date.now,until=now()+(input.retryMilliseconds??policy.wait.retryMilliseconds),pause=ports.sleep??((milliseconds,signal)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+  const now=ports.now??Date.now,until=now()+(input.retryMilliseconds??policy.wait.retryMilliseconds),pause=ports.sleep??sleepUnlessAborted;
   let last:CheckoutTestOutcomeV1=local("no-idle-machine"),candidates=peers,lacking:CheckoutTestOutcomeV1|undefined,predicted:number|undefined;const lacked=new Set<string>();
   const settle=(outcome:CheckoutTestOutcomeV1):CheckoutTestOutcomeV1=>outcome.kind==="local"&&NEXT_MACHINE_V1.has(outcome.reason)?local(outcome.reason,outcome.detail,predicted):outcome;
   for(let busy=false;;busy=false){
    const pinned=candidates===undefined?[]:candidates.filter(pin=>!lacked.has(pin)&&(input.claim===undefined||!input.claim.has(pin))).slice(0,policy.limits.maximumCandidates);
    if(candidates!==undefined&&candidates.length>0&&pinned.length===0&&lacked.size<candidates.length)return local("no-idle-machine",checkoutTestBothV1("detail.claimed"));
-   const free:(string|undefined)[]=candidates===undefined?[undefined]:[undefined,...pinned];
+   const free:(string|undefined)[]=worker!==undefined?pinned:candidates===undefined?[undefined]:[undefined,...pinned];
    for(const pin of free){
     if(cancelled.aborted)return local("cancelled");
     if(pin!==undefined&&lacked.has(pin))continue;
@@ -106,7 +135,7 @@ export async function offloadCheckoutTestV1(input:Readonly<{root:string;memoRoot
    if(candidates===undefined||last.kind!=="local"||last.reason!=="no-idle-machine"||now()+policy.wait.pauseMilliseconds>until)return settle(last);
    await pause(policy.wait.pauseMilliseconds,cancelled);
    if(cancelled.aborted)return local("cancelled");
-   candidates=await replica.peers?.();
+   candidates=await eligiblePeers();
    if(candidates===undefined||candidates.length===0)return settle(last);
   }
  }catch(error){
@@ -134,7 +163,7 @@ export type ChunkFollowV1=Readonly<{stop:()=>Promise<void>;bytes:()=>number;fini
 
 /** 🌊️ Starts a follower of the live output of the request `nonce`; it never throws and ends with its signal. */
 export function followCheckoutTestChunksV1(input:Readonly<{nonce:string;read:(hash:string,signal:AbortSignal)=>Promise<Uint8Array|undefined>;onText:(text:string,origin:string)=>void;signal:AbortSignal;pollMilliseconds:number;sleep?:((milliseconds:number,signal:AbortSignal)=>Promise<void>)|undefined}>):ChunkFollowV1{
- const stopper=new AbortController(),decoder=new TextDecoder(),link=():void=>{stopper.abort();},pause=input.sleep??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const stopper=new AbortController(),decoder=new TextDecoder(),link=():void=>{stopper.abort();},pause=input.sleep??sleepUnlessAborted;
  input.signal.addEventListener("abort",link,{once:true});
  let index=0,offset=0,ended=false;
  const next=async():Promise<boolean>=>{

@@ -1,0 +1,5 @@
+# Equal-size rebuild booking diagnostic
+
+A non-quiet held grant can request rebuild booking with the same advertised memory as its existing reservation. The pressure refusal path in `host-capacity/🔼️upgrade/🟦️.ts` previously described the wait as growing 1536 MB to 1536 MB. The existing grant, pressure decision, queue position, deadlines and pacing are unchanged. Only a rebuild wait whose displayed target equals its current reservation selects a new schema-owned bilingual rebooking message; a real growth and an ordinary equal-size upgrade keep their existing text.
+
+The neutral JSON cases exercise equal rebuild, growing rebuild and equal ordinary upgrade, in both languages through the real upgrade waiting loop under critical pressure. Before the fix the first case failed on the old growth wording. Afterwards the full agents suite passed 13 tests and the existing gate suite passed 11 tests. An independent SQLite CASE expression agreed with all three neutral vectors. A source scan under the process module found the English/German growth text only in the two existing test suites, with no production text parser found. No live grant or running process was changed.

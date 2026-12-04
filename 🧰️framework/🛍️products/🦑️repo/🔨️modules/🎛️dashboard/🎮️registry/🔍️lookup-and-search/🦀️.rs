@@ -20,6 +20,17 @@ impl Registry {
     /// 🔎️ The command with this identity. `<project>:<target>:<configuration>` finds its target.
     pub fn find(&self, id: &str) -> Option<&Entry> { self.member(id).map(|(entry, _)| entry) }
 
+    /// 🧾️ Binds ticket declarations to the document and command versions observed during discovery.
+    pub fn adopt_ticket_sources(&mut self, sources: impl IntoIterator<Item = (String, [(String, Option<Fingerprint>); 2])>) {
+        self.ticket_sources = sources.into_iter().collect();
+    }
+
+    /// 📌️ Refuses to launch a displayed ticket declaration that changed after it was discovered.
+    pub fn ticket_command_is_current(&self, id: &str) -> bool {
+        self.find(id).and_then(|entry| self.ticket_sources.get(&entry.source)).is_none_or(|sources|
+            sources.iter().all(|(path, known)| Fingerprint::of(&self.root.join(path)) == *known))
+    }
+
     pub(super) fn member<'a, 'b>(&'a self, reference: &'b str) -> Option<(&'a Entry, Option<&'b str>)> {
         if let Some(position) = self.index.get(reference) { return Some((&self.entries[*position], None)); }
         let (head, configuration) = reference.rsplit_once(':')?;

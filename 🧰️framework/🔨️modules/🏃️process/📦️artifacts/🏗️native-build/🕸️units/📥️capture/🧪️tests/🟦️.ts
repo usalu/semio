@@ -17,12 +17,13 @@ test("Cargo run compiler projection preserves exact selectors and excludes runti
 });
 
 test("Cargo planning verifies the lockfile before locked metadata and repairs one stale failure",async()=>{
- const calls:boolean[]=[];registerCargoLockEnsurerV1(async request=>{calls.push(request.force);return"refreshed";});
+ const calls:boolean[]=[],custody:unknown[]=[];registerCargoLockEnsurerV1(async request=>{calls.push(request.force);custody.push(request.lockCustody);return"refreshed";});
  let metadata=0;const stale="error: cannot update the lock file /x/Cargo.lock because --locked was passed to prevent this";
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}},root="/x";
- const plan=(args:string[],capture:(args:readonly string[])=>unknown)=>captureCargoCompilationGraphV1({workspaceRoot:root,cwd:root,program:"cargo",prefix:[],args,environment:{},maximumOutputBytes:1024},control,{capture:async(_program:string,argv:readonly string[])=>capture(argv)} as unknown as CargoCompilerPlanningPortV1).then(()=>null,error=>error);
+ const lockCustody={leaseDirectory:"/lease",receiptWorkspace:"/owner",immutable:true};
+ const plan=(args:string[],capture:(args:readonly string[])=>unknown)=>captureCargoCompilationGraphV1({workspaceRoot:root,cwd:root,program:"cargo",prefix:[],args,environment:{},maximumOutputBytes:1024,lockCustody},control,{capture:async(_program:string,argv:readonly string[])=>capture(argv)} as unknown as CargoCompilerPlanningPortV1).then(()=>null,error=>error);
  const failure=await plan(["build","--manifest-path","/x/Cargo.toml"],argv=>{if(argv[0]==="metadata"){metadata++;throw new Error(metadata===1?stale:"sentinel after repair");}return{};});
- expect(String(failure)).toContain("sentinel after repair");expect(calls).toEqual([false,true]);expect(metadata).toBe(2);
+ expect(String(failure)).toContain("sentinel after repair");expect(calls).toEqual([false,true]);expect(custody).toEqual([lockCustody,lockCustody]);expect(metadata).toBe(2);
  calls.length=0;
  const other=await plan(["build"],argv=>{if(argv[0]==="metadata")throw new Error("error: no matching package named `x` found");return{};});
  expect(String(other)).toContain("no matching package");expect(calls).toEqual([false]);

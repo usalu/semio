@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "without-standards",
+      "directories": [
+        "🧬️schema/🧬️mutations/🧪️change/🦠️mutation",
+        "🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧪️input"
+      ],
+      "files": [],
+      "required": [
+        "🧬️schema/🧬️mutations/🧪️change/🦀️.rs",
+        "🧬️schema/🧬️mutations/🧪️change/🔣️.json",
+        "🧬️schema/🧬️mutations/🧪️change/🦠️mutation/🦀️.rs",
+        "🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧪️input/🦀️.rs"
+      ]
+    },
+    {
+      "id": "multiple-subsets",
+      "directories": [
+        "🏅️standards/🧪️one/🪆️subsets/🧪️a/⚙️engine",
+        "🏅️standards/🧪️one/🪆️subsets/🧪️b",
+        "🧬️schema/🧬️mutations/📝️text",
+        "🧬️schema/🧬️mutations/📦️packages",
+        "🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧪️output",
+        "🏅️standards/🧪️one/🪆️subsets/🧪️b/📚️examples",
+        "🚪️io/📥️import/🧪️other/🗿️artifacts/🧪️ignored",
+        "🚪️io/🧪️other/🧩️deserializers/🗿️artifacts/🧪️ignored"
+      ],
+      "files": [
+        "🧬️schema/🧬️mutations/📝️text/🦀️.rs"
+      ],
+      "required": [
+        "🧬️schema/🧬️mutations/📝️text/🦀️.rs",
+        "🧬️schema/🧬️mutations/📝️text/🔣️.json",
+        "🧬️schema/🧬️mutations/📦️packages/🦀️.rs",
+        "🧬️schema/🧬️mutations/📦️packages/🔣️.json",
+        "🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧪️output/🦀️.rs"
+      ],
+      "subsetEngine": true,
+      "subsetExamples": true
+    }
+  ]
+}

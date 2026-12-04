@@ -1,0 +1,5 @@
+[
+  {"name":"unanswered-interrupt","accept":true,"cancel":true,"exit":130,"maximumMilliseconds":3500},
+  {"name":"unaccepted-interrupt","accept":false,"cancel":true,"exit":130,"maximumMilliseconds":3500},
+  {"name":"silent-after-send","accept":false,"cancel":false,"exit":70,"maximumMilliseconds":8000}
+]

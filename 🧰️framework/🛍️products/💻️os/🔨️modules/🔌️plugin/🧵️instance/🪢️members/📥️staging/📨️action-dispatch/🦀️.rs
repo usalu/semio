@@ -11,7 +11,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         if address.window_instance_id.trim().is_empty() {
             return Err((plugin_sdk_fault("action window instance id must be non-empty")).into());
         }
-        let reserved_kind = framework_reserved_action_kind(&address.action_id).or_else(|| (address.action_id == semio_plugin_command::CATALOGUE_EXAMPLE_ACTION_ID && self.tools.registry.get(&address.action_id).is_none()).then_some(ActionKind::Mutation));
+        let example_command_kind = (address.action_id == semio_plugin_command::CATALOGUE_EXAMPLE_ACTION_ID && self.tools.registry.get(&address.action_id).is_none()).then(|| self.tools.registry.get_command(&address.action_id).map(|command| command.kind)).flatten();
+        let reserved_kind = framework_reserved_action_kind(&address.action_id).or_else(|| (address.action_id == semio_plugin_command::CATALOGUE_EXAMPLE_ACTION_ID && self.tools.registry.get(&address.action_id).is_none() && example_command_kind.is_none()).then_some(ActionKind::Mutation));
         if reserved_kind.is_none() {
             if !self.tools.registry.has_mode(&address.mode_id).await {
                 return Err((plugin_sdk_fault(format!("unknown action mode owner {}", address.mode_id))).into());
@@ -22,7 +23,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         }
         let kind = match self.tools.registry.window_action(&address.window_kind_id, &address.action_id).await {
             Some(definition) => definition.kind,
-            None => reserved_kind.ok_or_else(|| plugin_sdk_fault(format!("window kind {} does not own action {}", address.window_kind_id, address.action_id)))?,
+            None => example_command_kind.or(reserved_kind).ok_or_else(|| plugin_sdk_fault(format!("window kind {} does not own action {}", address.window_kind_id, address.action_id)))?,
         };
         if !self.ingress.action_source_capture_ready(&address.action_id, cx){return Ok(None)}
         let log_generation_before = self.history.log_generation;

@@ -106,7 +106,7 @@ test("a loaded closure graph leaves no table behind: its typed rows are shared w
   await saveClosureGraphV1(graph,directory);
   graphStringInternerV1.clear();
   const before=await settled();
-  {const loaded=loadClosureGraphSyncV1(directory)!;expect(loaded.get("n0")!.extra!.witness!.typed.length).toBe(typedRowsPerNode);}
+  {const loaded=loadClosureGraphSyncV1(directory)!;expect((loaded.get("n0")!.extra as {witness:{typed:readonly unknown[]}}).witness.typed.length).toBe(typedRowsPerNode);}
   graphStringInternerV1.clear();
   const retained=((await settled())-before)/(nodes*typedRowsPerNode);
   report("witnessLoad",{retainedBytesPerTypedRow:+retained.toFixed(2)});

@@ -84,7 +84,6 @@ func bundleCommand(factory EngineFactory, config *Config) *Command {
 			if statusFilter != nil {
 				bundlesWithOpenTickets = testrunner.GetBundlesWithOpenTickets()
 			}
-			_ = bundlesWithOpenTickets
 
 			stream := make(chan Event)
 			go func() {
@@ -98,6 +97,9 @@ func bundleCommand(factory EngineFactory, config *Config) *Command {
 
 				var bundles []model.Bundle
 				for b := range bundleChan {
+					if statusFilter != nil && ((*statusFilter == "open" && !bundlesWithOpenTickets[b.Name]) || (*statusFilter == "closed" && bundlesWithOpenTickets[b.Name])) {
+						continue
+					}
 					bundles = append(bundles, b)
 				}
 

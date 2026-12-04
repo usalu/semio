@@ -1,0 +1,66 @@
+[
+  {
+    "args": [
+      "alpha"
+    ],
+    "source": "none"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-sources"
+    ],
+    "source": "capture"
+  },
+  {
+    "args": [
+      "--snapshot-sources",
+      "--facet",
+      "browser",
+      "alpha"
+    ],
+    "source": "capture"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "<absolute>"
+    ],
+    "source": "retained"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-sources",
+      "--snapshot-root",
+      "<absolute>"
+    ],
+    "source": "invalid"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "<absolute>",
+      "--snapshot-sources"
+    ],
+    "source": "invalid"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-sources",
+      "--snapshot-sources"
+    ],
+    "source": "invalid"
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-sources",
+      "value"
+    ],
+    "source": "capture"
+  }
+]

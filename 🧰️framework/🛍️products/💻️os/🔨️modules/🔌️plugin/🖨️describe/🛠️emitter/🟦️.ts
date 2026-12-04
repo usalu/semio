@@ -4,6 +4,7 @@ import {inspectCompletedCargoRetainedWorkspaceV1,readCompletedCargoRetainedIndex
 import type {RetainedCompilationFileV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📁️copy/🟦️.ts";
 import type {CompletedCargoCompilationViewV1} from "@semio-tech/process/artifacts/native-build/receipt/retention/snapshot";
 import {CurrentPhysicalOwnerV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
+import {concurrentEditV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {cargoProvenancePhysicalControlV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {acquireResourceLease,checkResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import compilerInventory from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🧬️schema/🔣️json/🟦️.ts";
@@ -12,7 +13,7 @@ import {type CompilerAdmissionControl} from "@semio-tech/process/compiler-capaci
 import {requestedCompilerAdmissionControlV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {readNativeStorageReservationPolicyV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {buildModePolicy} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
-import { readNativeCallerAuthorityV1, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, type RepositoryArtifactReaderV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { readNativeCallerAuthorityV1, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, type RepositoryArtifactReaderV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { repositoryCargoNetworkV1, buildRepositoryCargoArtifacts } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import {withCapturedCargoArtifactsTaskV1,withCapturedCargoCompilationTaskV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import {decodeCargoProvenanceV1,CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
@@ -25,7 +26,7 @@ import {lstat,writeFile} from "node:fs/promises";
 import {descriptorEmitterReleaseArtifactRequestV1,descriptorEmitterReleaseHandoffPolicyV1,readDescriptorEmitterReleaseReplyV1,requireDescriptorEmitterReleaseRequestV1,type DescriptorEmitterReleaseEvidenceV1,type DescriptorEmitterReleaseRequestV1} from "./🤝️release-handoff/🟦️.ts";
 import {assertSealedFilesV1} from "./🔏️sealed/🟦️.ts";
 import {descriptorEmitterRecordedPathV1,staleDescriptorEmitterCargoInputsV1,staleDescriptorEmitterInputsV1} from "./🌡️freshness/🟦️.ts";
-import {ensureFreshDescriptorEmitterWithV1,descriptorEmitterPrerequisiteResourceV1} from "./🥾️prerequisite/🟦️.ts";
+import {ensureFreshDescriptorEmitterWithV1,retainFreshDescriptorEmitterWithV1,descriptorEmitterPrerequisiteResourceV1} from "./🥾️prerequisite/🟦️.ts";
 
 declare const emitterBrand:unique symbol;
 export type DescriptorEmitterV1=Readonly<{readonly[emitterBrand]:true}>;
@@ -34,7 +35,7 @@ const emitters=new WeakMap<DescriptorEmitterV1,Scope>();
 /** 🔧️ Publishes the actual captured executable and actual completed compiler observation before producer cleanup; the registry fetch and compilation run first, and only the final publication runs inside `publishing`, so a caller that serializes publications never holds its singleton while it waits for the registry fetch lease.
  * @see ./🥾️prerequisite/🟦️.ts */
 export function buildDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,publishing:(body:()=>Promise<void>)=>Promise<void>=body=>body(),release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace):Promise<void>{
- requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),intent=readDescriptorEmitterIntentV1({version:1,mode:authority.original.buildMode,platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);if(workspace!==authority.repositoryRoot)throw Error("Actual emitter workspace required");
+ requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),intent=readDescriptorEmitterIntentV1({version:1,mode:authority.original.buildMode,platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual emitter workspace required");
  return buildRepositoryCargoArtifacts(join(sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
   const binary=native.files.get(name);if(!binary||[...native.files.keys()].some(file=>file!==name&&!/\.(?:pdb|dwp)$/u.test(file)))throw Error("One self-contained captured descriptor executable required");
   await publishing(async()=>{
@@ -97,7 +98,7 @@ export async function descriptorEmitterAbsentV1(directory:string,intent:Descript
 export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace):Promise<"fresh"|"built">{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);
- if(workspace!==authority.repositoryRoot)throw Error("Actual emitter workspace required");
+ if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual emitter workspace required");
  const intent=readDescriptorEmitterIntentV1({version:1,mode:authority.original.buildMode,platform:process.platform}),request=descriptorEmitterRequestV1(repositoryCachePartitionRootDataV1(workspace,"products"),intent);
  return withRepositoryCacheStoreV1(workspace,"dependencies",invocation,control,(store,actual)=>{
   const directory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory,phase=()=>requestedCompilerAdmissionControlV1(actual,0);
@@ -132,7 +133,7 @@ export function ensureFreshDescriptorEmitterV1(workspace:string,invocation:Scrip
 export function ensurePinnedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,value:DescriptorEmitterPinV1):Promise<void>{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),pin=readDescriptorEmitterPinV1(value);
- if(workspace!==authority.repositoryRoot||authority.original.buildMode!==pin.mode||process.platform!==pin.platform)throw Error("Published emitter must match the actual prototype invocation");
+ if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!==pin.mode||process.platform!==pin.platform)throw Error("Published emitter must match the actual prototype invocation");
  const request=descriptorEmitterPinnedRequestV1(repositoryCachePartitionRootDataV1(workspace,"products"),pin);
  return withRepositoryCacheStoreV1(workspace,"dependencies",invocation,control,(_store,phase)=>
   withRepositoryCompilerStoreV1(workspace,pin.mode,phase,scriptInvocationEnvironment(invocation,process.env),async(compiler,actual)=>{
@@ -148,6 +149,25 @@ export function ensurePinnedDescriptorEmitterV1(workspace:string,invocation:Scri
       stageRepositoryArtifacts(destination,request.owner,files)));
    }));
   }));
+}
+
+/** 📌️ Retains the exact source-checked prototype emitter before the component compiler takes custody. */
+export function ensureFreshPinnedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void=console.log,sourceRoot:string=workspace):Promise<DescriptorEmitterPinV1>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(authority.original.buildMode!=="prototype"||!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual prototype emitter owner required");
+ return retainFreshDescriptorEmitterWithV1({
+  ensure:()=>ensureFreshDescriptorEmitterV1(workspace,invocation,control,report,undefined,sourceRoot),
+  select:()=>withDescriptorEmitterV1(workspace,invocation,control,async emitter=>{
+   if((await inspectDescriptorEmitterWorkspaceV1(emitter,invocation)).kind==="foreign")throw Error("Descriptor emitter compiler workspace changed");
+   return withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
+    const sources=await staleDescriptorEmitterInputsV1(tool.observation,sourceRoot,tool.control.signal,workspace),cargo=await staleDescriptorEmitterCargoInputsV1(decodeCargoProvenanceV1(tool.observation),sourceRoot,tool.compilation,tool.control.signal,workspace),index=tool.compilation.files.get("index.json");
+    if(!index)throw Error("Actual retained descriptor emitter compiler index required");
+    const changed=sources.stale[0]??cargo.stale[0];
+    if(changed!==undefined)throw concurrentEditV1("input",join(sourceRoot,changed),"Descriptor emitter sources changed during selection");
+    return readDescriptorEmitterPinV1({version:1,mode:"prototype",platform:process.platform,binarySha256:tool.sha256,receiptSha256:tool.compilation.observationSha256,indexSha256:index.sha256});
+   });
+  }),
+  retain:pin=>ensurePinnedDescriptorEmitterV1(workspace,invocation,control,pin),
+ });
 }
 
 /** 🔗️ Ties the managed executable bytes to the exact completed Cargo receipt and index. */
@@ -186,7 +206,7 @@ export function withCompilerStoreDescriptorEmitterV1<T>(workspace:string,invocat
 export function withDescriptorEmitterV1<T>(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,body:(emitter:DescriptorEmitterV1,control:CompilerAdmissionControl)=>Promise<T>,release?:DescriptorEmitterReleaseRequestV1):Promise<T>{
  requireIssuedResourceControlInvocationV1(control,invocation);
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);
- if(workspace!==authority.repositoryRoot||typeof body!=="function")throw Error("Actual descriptor emitter owner required");
+ if(!sameCallerCheckoutV1(authority.original,workspace)||typeof body!=="function")throw Error("Actual descriptor emitter owner required");
  return withRepositoryCacheStoreV1(workspace,"dependencies",invocation,control,(_dependency,phase)=>
   withRepositoryCompilerStoreV1(workspace,authority.original.buildMode,phase,scriptInvocationEnvironment(invocation,process.env),(compiler,actual)=>
    withCompilerStoreDescriptorEmitterV1(workspace,invocation,compiler,actual,body,undefined,release)));

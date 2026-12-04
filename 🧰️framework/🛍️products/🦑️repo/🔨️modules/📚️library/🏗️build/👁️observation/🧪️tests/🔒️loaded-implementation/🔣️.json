@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "description": "EN: Every invocation that runs pinned finishes on the implementation it loaded; so does every process that declared it. An edit of a loaded file after load never changes what such a run records or holds, and a run outside both judges by the tree. DE: Jede angeheftete Ausführung und jeder Prozess, der es erklärt hat, beendet seine Arbeit auf der geladenen Implementierung; ausserhalb von beidem entscheidet der Baum.",
+ "loaded": "export const a=1;\n",
+ "edited": "export const a=2;\n",
+ "scenarios": [
+  {"id": "pinned-edited", "pinned": true, "declared": false, "edit": true},
+  {"id": "declared-edited", "pinned": false, "declared": true, "edit": true},
+  {"id": "pinned-and-declared-edited", "pinned": true, "declared": true, "edit": true},
+  {"id": "unpinned-edited", "pinned": false, "declared": false, "edit": true},
+  {"id": "pinned-unedited", "pinned": true, "declared": false, "edit": false},
+  {"id": "unpinned-unedited", "pinned": false, "declared": false, "edit": false}
+ ]
+}

@@ -5,13 +5,13 @@
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/✉️ipc/🦀️.rs
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🦀️.rs
 
-use super::launcher::Start;
+use super::launcher::{LauncherCatalogue, Start};
 use dashboard_feedback::{Failure,Operation};
 use super::windows::{Body, Dashboard, Kind, LinkState, Place};
 use dashboard_inventory::Update;
 use dashboard_wire::client::{Connection, Message};
 use dashboard_wire::ipc::{task_language, ClientMsg, ServerMsg, SessionCommand, SessionInfo, SessionStatus, SpawnGroup};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::{Duration, Instant};
 use semio_ui_tui_engine::Tui;
 use semio_ui_tui_core::geometry::Size;
@@ -25,13 +25,36 @@ const RESET: &[u8] = &[0x1b, b'c', 0x1b, b'[', b'3', b'J'];
 const RECONNECT_FIRST: Duration = Duration::from_millis(500);
 const RECONNECT_LAST: Duration = Duration::from_secs(8);
 
+struct StopIntent {
+    pid: u32,
+    started_ms: u64,
+    confirmed: bool,
+    sent: bool,
+}
+
+impl StopIntent {
+    fn matches(&self, session: &SessionInfo) -> bool { session.pid == Some(self.pid) && session.started_ms == self.started_ms }
+}
+
+struct SentStart {
+    message: ClientMsg,
+    withdrawn: bool,
+}
+
 /// 🔗️ The connection to the daemon and the work waiting for it.
 pub struct Link {
     pub connection: Option<Connection>,
     connecting: Option<std::sync::mpsc::Receiver<std::io::Result<Connection>>>,
     next_reconnect: Instant,
     pub pending: VecDeque<ClientMsg>,
+    sent_starts: BTreeMap<String, SentStart>,
+    launch_epoch: Option<String>,
+    launch_sequence: u64,
+    stops: BTreeMap<String, StopIntent>,
     pub restoring: bool,
+    archive_restore: bool,
+    archive_request: bool,
+    replaying: BTreeSet<String>,
     pub enabled: bool,
     pub outbox: Vec<ClientMsg>,
     backoff: Duration,
@@ -42,7 +65,7 @@ pub struct Link {
 }
 
 impl Default for Link {
-    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), restoring: true, enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
+    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), sent_starts: BTreeMap::new(), launch_epoch: None, launch_sequence: 0, stops: BTreeMap::new(), restoring: true, archive_restore: false, archive_request: false, replaying: BTreeSet::new(), enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
 }
 
 impl Link {
@@ -94,16 +117,64 @@ impl Dashboard {
         self.link.connection.as_mut().ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotConnected))?.send(message)
     }
 
+    fn send_start(&mut self, mut message: ClientMsg) -> Result<(), (ClientMsg, std::io::Error)> {
+        let mut assigned = false;
+        if let ClientMsg::SpawnGroup { receipt, .. } = &mut message {
+            if receipt.is_none() {
+                if let Some(epoch) = &self.link.launch_epoch {
+                    self.link.launch_sequence += 1;
+                    *receipt = Some(dashboard_wire::ipc::LaunchReceipt { epoch: epoch.clone(), sequence: self.link.launch_sequence });
+                    assigned = true;
+                }
+            }
+        }
+        if let Err(error) = self.send(&message) {
+            if assigned {
+                if let ClientMsg::SpawnGroup { receipt, .. } = &mut message { *receipt = None; }
+            }
+            return Err((message, error));
+        }
+        if let ClientMsg::SpawnGroup { members, .. } = &message {
+            if let Some(primary) = members.first() {
+                self.link.sent_starts.insert(primary.session_id.clone(), SentStart { message, withdrawn: false });
+            }
+        }
+        Ok(())
+    }
+
+    fn flush_starts(&mut self) -> bool {
+        if self.link.restoring || !self.online() { return false; }
+        let mut changed = false;
+        while let Some(request) = self.link.pending.pop_front() {
+            changed = true;
+            if let Err((request, error)) = self.send_start(request) {
+                self.link.pending.push_front(request);
+                self.record_io(Operation::Start, error);
+                break;
+            }
+        }
+        changed
+    }
+
     /// 🚀️ Resolves a launcher request through the registry and starts it: the launcher window becomes the
     /// terminal of the primary process; services it requires and the other members of a compound follow
     /// as windows of their own once the daemon announces them.
     pub fn start(&mut self, tui: &mut Tui, index: usize, request: &Start) -> Result<(), String> {
         let registry = self.registry.clone().ok_or_else(|| self.text().start_unavailable.as_str().to_string())?;
-        let launch = registry.resolve(&request.id, &request.request())?;
-        let mut group = SpawnGroup::from_launch(&launch, &[task_language(self.locale.as_str())]);
+        if !registry.ticket_command_is_current(&request.id) {
+            self.refresh_ticket_commands();
+            return Err(self.text().start_ticket_changed.as_str().to_string());
+        }
+        let launch = registry.resolve_with(&request.id, &request.request(), dashboard_registry::RunPolicy::default())?;
+        let mut group = SpawnGroup::from_host_launch(&launch, &[task_language(self.locale.as_str())]);
         let Some(primary) = group.members.first() else { return Err(format!("{} starts nothing", request.id)) };
-        if let Some(live) = self.sessions.values().find(|session| matches!(session.status, SessionStatus::Running | SessionStatus::Stopping) && without_graph_reuse(&session.command).same_task(&without_graph_reuse(&primary.command))).cloned() {
-            self.reveal_session(tui, &live.session_id);
+        let task = without_graph_reuse(&primary.command);
+        if let Some(live) = self.sessions.values().find(|session| session.status.live() && without_graph_reuse(&session.command).same_task(&task)).cloned() {
+            if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == live.session_id)) {
+                self.focus_window(tui, index);
+            } else {
+                self.reveal_session(tui, &live.session_id);
+            }
             return Ok(());
         }
         tui.layout();
@@ -111,18 +182,22 @@ impl Dashboard {
         let size = if rect.width > 1 && rect.height > 1 { Size { width: rect.width, height: rect.height } } else { Size { width: 80, height: 24 } };
         for member in group.requires.iter_mut().chain(group.members.iter_mut()) { (member.command.cols, member.command.rows) = (size.width, size.height); }
         group.requires.retain(|member| !self.sessions.values().any(|session| session.status.live() && session.command.command_id == member.command.command_id));
-        if self.link.pending.len() >= PENDING_LIMIT { return Err(self.text().start_pending_full.as_str().to_string()); }
+        if self.link.pending.len() + self.link.sent_starts.len() >= PENDING_LIMIT { return Err(self.text().start_pending_full.as_str().to_string()); }
         let primary_id = group.members[0].session_id.clone();
         let info = SessionInfo { session_id: primary_id.clone(), command: group.members[0].command.clone(), status: SessionStatus::Pending, pid: None, code: None, ..Default::default() };
+        let message = group.message();
+        message.validate().map_err(|error| error.to_string())?;
         self.set_body(tui, index, Kind::Output, Some(size));
         self.sessions.insert(primary_id, info.clone());
         if let Body::Output { session, sent } = &mut self.windows[index].body { *session = Some(Box::new(info)); *sent = size; }
-        let message = group.message();
-        if self.online() {
-            if let Err(error)=self.send(&message) {
-                self.record_io(Operation::Start,error);
-                self.link.pending.push_back(message);
-                self.notice = Some(self.text().start_requeued.as_str().to_string());
+        if self.online() && !self.link.restoring && self.link.pending.is_empty() {
+            match self.send_start(message) {
+                Ok(()) => {}
+                Err((message, error)) => {
+                    self.record_io(Operation::Start, error);
+                    self.link.pending.push_back(message);
+                    self.notice = Some(self.text().start_requeued.as_str().to_string());
+                }
             }
         } else {
             self.link.pending.push_back(message);
@@ -140,7 +215,7 @@ impl Dashboard {
     /// 📥️ Feeds child output into the terminal of a window; replayed history is not answered, live output is.
     pub fn feed_output(&mut self, tui: &mut Tui, index: usize, data: &[u8]) {
         let Some(node) = self.terminal_node(index) else { return };
-        let replay = self.link.restoring;
+        let replay = self.windows[index].session().is_some_and(|session| self.link.replaying.contains(&session.session_id));
         let signals = match tui.scene.node_mut(node).widget() {
             Some(WidgetState::Terminal(terminal)) if replay => { terminal.feed_replay(data); Vec::new() }
             Some(WidgetState::Terminal(terminal)) => terminal.feed(data),
@@ -157,18 +232,91 @@ impl Dashboard {
         true
     }
 
-    /// 🎛️ Restarts, stops or kills the task of a window.
+    /// 🎛️ Restarts, stops or kills the task selected in the overview or open in an output window.
     pub fn control_session(&mut self, tui: &mut Tui, index: usize, action: &str) {
-        let Some(session_id) = self.windows.get(index).and_then(|window| window.session()).map(|session| session.session_id.clone()) else { return };
+        let Some(session_id) = self.selected_session_id(index).map(str::to_owned) else { return };
         if action != "restart-task" && self.cancel_pending_start(tui, &session_id) { return; }
+        if action != "restart-task" {
+            if let Some(start) = self.link.sent_starts.get_mut(&session_id) {
+                start.withdrawn = true;
+                if !self.online() || self.link.restoring {
+                    self.notice = Some(self.text().start_withdrawn.as_str().into());
+                    return;
+                }
+            }
+        }
+        if action == "stop-task" {
+            if self.sessions.get(&session_id).is_some_and(|session| session.status == SessionStatus::Stopping) { return; }
+            if let Some(session) = self.sessions.get(&session_id).filter(|session| session.status == SessionStatus::Running && session.started_ms != 0) {
+                if let Some(pid) = session.pid {
+                    if self.link.stops.len() >= PENDING_LIMIT && !self.link.stops.contains_key(&session_id) {
+                        self.notice = Some(self.text().stop_queue_full.as_str().into());
+                        return;
+                    }
+                    let confirmed = self.online() && !self.link.restoring;
+                    self.link.stops.entry(session_id).or_insert(StopIntent { pid, started_ms: session.started_ms, confirmed, sent: false });
+                    self.notice = Some(self.text().stop_waiting.as_str().into());
+                    self.flush_stops();
+                    return;
+                }
+            }
+        }
         let message = match action { "restart-task" => ClientMsg::Restart { session_id }, "stop-task" => ClientMsg::Stop { session_id }, _ => ClientMsg::Kill { session_id } };
         if let Err(error) = self.send(&message) { self.record_io(match action{"restart-task"=>Operation::Restart,"stop-task"=>Operation::Stop,_=>Operation::Kill},error); }
+    }
+
+    fn observe_stop(&mut self, session: &SessionInfo) {
+        let Some(intent) = self.link.stops.get_mut(&session.session_id) else { return; };
+        if intent.matches(session) && session.status == SessionStatus::Running {
+            intent.confirmed = true;
+        } else {
+            let requested = intent.matches(session) && session.status == SessionStatus::Stopping
+                || intent.sent && !session.status.live();
+            self.link.stops.remove(&session.session_id);
+            self.notice = Some(if requested { self.text().stop_sent } else { self.text().stop_expired }.as_str().into());
+        }
+    }
+
+    fn flush_stops(&mut self) -> bool {
+        if self.link.restoring || !self.online() { return false; }
+        let requests: Vec<_> = self.link.stops.iter().filter(|(_, intent)| intent.confirmed && !intent.sent)
+            .map(|(session_id, intent)| ClientMsg::StopRun { session_id: session_id.clone(), pid: intent.pid, started_ms: intent.started_ms }).collect();
+        let mut changed = false;
+        for request in requests {
+            if let Err(error) = self.send(&request) {
+                self.record_io(Operation::Stop, error);
+                break;
+            }
+            if let ClientMsg::StopRun { session_id, .. } = request {
+                if let Some(intent) = self.link.stops.get_mut(&session_id) { intent.sent = true; }
+            }
+            self.notice = Some(self.text().stop_sent.as_str().into());
+            changed = true;
+        }
+        changed
     }
 
     /// 🎯️ The task selected by an output window or an overview row.
     pub fn selected_session_id(&self, index: usize) -> Option<&str> {
         let window = self.windows.get(index)?;
         window.session().map(|session| session.session_id.as_str()).or_else(|| match window.pane.current() { Some(super::panes::RowAction::Session(id) | super::panes::RowAction::OpenReady(id)) => Some(id.as_str()), _ => None })
+    }
+
+    /// 🧩️ Resolves the selected task's attached group and its remaining stoppable members.
+    pub fn selected_active_group(&self, index: usize) -> Option<(&str, usize)> {
+        if !self.online() || self.link.restoring { return None; }
+        let group = self.sessions.get(self.selected_session_id(index)?)?.group.as_deref()?;
+        let count = self.sessions.values().filter(|session| {
+            session.group.as_deref() == Some(group) && matches!(session.status, SessionStatus::Pending | SessionStatus::Running)
+        }).count();
+        (count > 0).then_some((group, count))
+    }
+
+    /// 🛑️ Stops the selected compound through the daemon that owns its launch queue.
+    pub fn stop_selected_group(&mut self, index: usize) {
+        let Some((group, _)) = self.selected_active_group(index) else { return };
+        let message = ClientMsg::StopGroup { group_id: group.to_owned() };
+        if let Err(error) = self.send(&message) { self.record_io(Operation::Stop, error); }
     }
 
     pub fn ready_address(&self, index: usize) -> Option<&str> {
@@ -227,8 +375,27 @@ impl Dashboard {
 impl Dashboard {
     /// 🔁️ Re-attaches so the daemon replays every session's screen.
     pub fn restore_sessions(&mut self) {
-        self.link.restoring = true;
-        if let Err(error) = self.send(&ClientMsg::Attach { client_id: format!("dashboard-{}", std::process::id()) }) { self.record_io(Operation::Attach,error); }
+        if self.link.archive_restore { return; }
+        if !self.online() || self.link.restoring {
+            self.link.archive_request = true;
+            return;
+        }
+        match self.send(&ClientMsg::Attach { client_id: format!("dashboard-{}", std::process::id()), resume: None }) {
+            Ok(()) => self.link.archive_restore = true,
+            Err(error) => self.record_io(Operation::Attach, error),
+        }
+    }
+
+    /// 🗂️ Restores closed task panes in start order and replays their retained output.
+    pub fn show_hidden_sessions(&mut self, tui: &mut Tui) {
+        self.hidden.clear();
+        let mut sessions: Vec<_> = self.sessions.values().cloned().collect();
+        sessions.sort_by(|left, right| (left.started_ms, &left.session_id).cmp(&(right.started_ms, &right.session_id)));
+        for session in sessions { self.project_session(tui, session); }
+        self.focus_newest_session(tui);
+        self.refresh_panes(tui);
+        self.restore_focus = true;
+        self.restore_sessions();
     }
 
     /// 🔝️ Focuses the most recently started visible task after the requested snapshot completes.
@@ -243,14 +410,21 @@ impl Dashboard {
         if let Some(info) = self.sessions.get(session_id).cloned() { self.update_session(tui, info); }
         if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)) {
             self.focus_window(tui, index);
-            self.restore_sessions();
+            if self.online() {
+                if let Err(error) = self.send(&ClientMsg::Subscribe { session_id: session_id.into() }) { self.record_io(Operation::Attach, error); }
+            }
         }
     }
 
     /// 🪟️ Projects one session change onto its window, creating the window for a task seen first.
     pub fn update_session(&mut self, tui: &mut Tui, info: SessionInfo) {
+        if self.project_session(tui, info) { self.remount(tui); }
+        self.refresh_panes(tui);
+    }
+
+    fn project_session(&mut self, tui: &mut Tui, info: SessionInfo) -> bool {
         self.sessions.insert(info.session_id.clone(), info.clone());
-        if self.hidden.contains(&info.session_id) { return; }
+        if self.hidden.contains(&info.session_id) { return false; }
         let existing = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == info.session_id));
         let index = match existing {
             Some(index) => index,
@@ -258,54 +432,130 @@ impl Dashboard {
                 let focused = self.windows.get(self.focused_index(tui)).map(|window| window.id.clone());
                 let index = self.create_window(tui, Kind::Output, Place::Preference);
                 if let Some(focused) = focused { activate_stack_tab(&mut self.layout, &focused); }
-                self.remount(tui);
                 index
             }
         };
         if let Body::Output { session, .. } = &mut self.windows[index].body { *session = Some(Box::new(info)); }
-        self.remount(tui);
-        self.refresh_panes(tui);
+        true
     }
 
     pub fn apply(&mut self, tui: &mut Tui, message: Message) -> bool {
         match message {
+            Message::Control(ServerMsg::LaunchEpoch { epoch }) => { self.link.launch_epoch = Some(epoch); }
             Message::Control(ServerMsg::Sessions { sessions, more }) => {
-                for session in sessions { self.update_session(tui, session); }
-                if !more && std::mem::take(&mut self.restore_focus) {
+                let changed = !sessions.is_empty();
+                let mut projected = false;
+                for session in sessions {
+                    self.link.sent_starts.remove(&session.session_id);
+                    self.observe_stop(&session);
+                    if self.link.archive_restore || session.status.live() || self.windows.iter().any(|window| window.session().is_some_and(|open| open.session_id == session.session_id)) {
+                        projected |= self.project_session(tui, session);
+                    } else {
+                        self.sessions.insert(session.session_id.clone(), session);
+                    }
+                }
+                if projected { self.remount(tui); }
+                if changed { self.refresh_panes(tui); }
+                if !more && self.restore_focus {
                     self.focus_newest_session(tui);
                 }
             }
             Message::Control(ServerMsg::ReplayStart { session_id, truncated }) => {
-                self.link.restoring = true;
                 if let Some(index) = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id)) { self.reset_terminal(tui, index); }
+                self.link.replaying.insert(session_id);
                 if truncated { self.notice = Some(self.text().replay_truncated.as_str().into()); }
             }
-            Message::Control(ServerMsg::SessionChanged { session }) => self.update_session(tui, *session),
+            Message::Control(ServerMsg::SessionChanged { session }) => {
+                self.link.sent_starts.remove(&session.session_id);
+                self.observe_stop(&session);
+                self.update_session(tui, *session);
+            }
             Message::Control(ServerMsg::Fleet { snapshot }) => self.apply_fleet(tui, *snapshot),
-            Message::Control(ServerMsg::SessionRemoved { session_id }) => { self.sessions.remove(&session_id); self.refresh_panes(tui); }
+            Message::Control(ServerMsg::SessionRemoved { session_id }) => {
+                self.link.replaying.remove(&session_id);
+                self.link.sent_starts.remove(&session_id);
+                if self.link.stops.remove(&session_id).is_some() { self.notice = Some(self.text().stop_expired.as_str().into()); }
+                self.sessions.remove(&session_id);
+                self.refresh_panes(tui);
+            }
             Message::Output { session_id, data } => {
                 let found = self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == session_id));
                 if let Some(index) = found { self.feed_output(tui, index, &data); }
             }
-            Message::Control(ServerMsg::ReplayComplete { session_id: None }) => {
-                self.link.restoring = false;
-                for window in &mut self.windows { if let Body::Output { sent, .. } = &mut window.body { *sent = Size::default(); } }
+            Message::Control(ServerMsg::ReplayComplete { session_id: None }) if self.link.archive_restore => {
+                self.link.archive_restore = false;
             }
-            Message::Control(ServerMsg::ReplayComplete { session_id: Some(_) }) => {}
+            Message::Control(ServerMsg::ReplayComplete { session_id: None }) if self.link.restoring && matches!(self.state, LinkState::Connected) => {
+                self.link.restoring = false;
+                self.link.replaying.clear();
+                let before = self.link.stops.len();
+                self.link.stops.retain(|_, intent| intent.confirmed);
+                if self.link.stops.len() != before { self.notice = Some(self.text().stop_expired.as_str().into()); }
+                self.flush_stops();
+                let mut retries = Vec::new();
+                for (id, start) in std::mem::take(&mut self.link.sent_starts) {
+                    if start.withdrawn {
+                        self.finish_unconfirmed_start(tui, &id, SessionStatus::Exited, None);
+                    } else if let ClientMsg::SpawnGroup { receipt: Some(receipt), .. } = &start.message {
+                        retries.push((receipt.sequence, start.message));
+                    } else {
+                        self.finish_unconfirmed_start(tui, &id, SessionStatus::Interrupted, None);
+                    }
+                }
+                if !retries.is_empty() { self.notice = Some(self.text().start_requeued.as_str().into()); }
+                retries.sort_unstable_by_key(|(sequence, _)| *sequence);
+                for (_, request) in retries.into_iter().rev() { self.link.pending.push_front(request); }
+                self.flush_starts();
+                for window in &mut self.windows { if let Body::Output { sent, .. } = &mut window.body { *sent = Size::default(); } }
+                if std::mem::take(&mut self.link.archive_request) { self.restore_sessions(); }
+            }
+            Message::Control(ServerMsg::ReplayComplete { session_id: Some(id) }) => { self.link.replaying.remove(&id); }
             Message::Control(ServerMsg::Error { message, code: Some(dashboard_wire::ipc::ErrorCode::ViewLimit), .. }) => {
                 let text = self.text().error(Some(dashboard_wire::ipc::ErrorCode::ViewLimit), &message);
-                self.link.connection = None;
+                self.clear_daemon_link();
                 self.link.schedule_reconnect(false, Instant::now());
                 self.state = LinkState::Failed(text.clone());
                 self.diagnostics.push(Failure::text(Operation::Attach,text.clone()));
                 self.notice = Some(text);
             }
-            Message::Control(ServerMsg::Error { message, code, .. }) => {let detail=self.text().error(code,&message);self.diagnostics.push(Failure::text(Operation::Start,detail.clone()));self.notice=Some(detail);},
-            Message::Disconnected(message) => { if self.shutdown_since.is_none(){self.diagnostics.push(Failure::text(Operation::Attach,message.clone()));}self.link.connection = None; self.link.schedule_reconnect(false, Instant::now()); self.state = if self.shutdown_since.is_some() { LinkState::Stopped } else { LinkState::Failed(message) }; return self.shutdown_since.is_some(); }
-            Message::Control(ServerMsg::Shutdown {}) => { self.link.connection = None; self.state = LinkState::Stopped; return self.shutdown_since.is_some(); }
+            Message::Control(ServerMsg::Error { message, code, session_id }) => {
+                let detail = self.text().error(code, &message);
+                let stop_failed = code == Some(dashboard_wire::ipc::ErrorCode::StaleTask);
+                if stop_failed {
+                    if let Some(id) = session_id.as_ref() { self.link.stops.remove(id); }
+                } else if let Some(id) = session_id.filter(|id| self.link.sent_starts.remove(id).is_some()) {
+                    let status = if code == Some(dashboard_wire::ipc::ErrorCode::StaleLaunch) { SessionStatus::Interrupted } else { SessionStatus::Failed };
+                    self.finish_unconfirmed_start(tui, &id, status, Some(&detail));
+                }
+                self.diagnostics.push(Failure::text(if stop_failed { Operation::Stop } else { Operation::Start }, detail.clone()));
+                self.notice = Some(detail);
+            }
+            Message::Disconnected(message) => { if self.shutdown_since.is_none(){self.diagnostics.push(Failure::text(Operation::Attach,message.clone()));}self.clear_daemon_link(); self.link.schedule_reconnect(false, Instant::now()); self.state = if self.shutdown_since.is_some() { LinkState::Stopped } else { LinkState::Failed(message) }; return self.shutdown_since.is_some(); }
+            Message::Control(ServerMsg::Shutdown {}) => { self.clear_daemon_link(); self.state = LinkState::Stopped; return self.shutdown_since.is_some(); }
             Message::Control(_) => {}
         }
         false
+    }
+
+    fn clear_daemon_link(&mut self) {
+        self.link.connection = None;
+        self.link.launch_epoch = None;
+        self.link.archive_request |= std::mem::take(&mut self.link.archive_restore);
+        for intent in self.link.stops.values_mut() { intent.confirmed = false; intent.sent = false; }
+        self.link.replaying.clear();
+        self.fleet.clear();
+    }
+
+    fn finish_unconfirmed_start(&mut self, tui: &mut Tui, id: &str, status: SessionStatus, detail: Option<&str>) {
+        if let Some(mut info) = self.sessions.get(id).cloned() {
+            info.status = status;
+            if status == SessionStatus::Exited { info.code = Some(130); }
+            info.ended_ms = Some(dashboard_wire::ipc::now_ms());
+            self.update_session(tui, info);
+            if let (Some(detail), Some(index)) = (detail, self.windows.iter().position(|window| window.session().is_some_and(|session| session.session_id == id))) {
+                self.feed(tui, index, detail);
+            }
+        }
     }
 
     fn reset_terminal(&mut self, tui: &mut Tui, index: usize) {
@@ -325,6 +575,7 @@ impl Dashboard {
             let (sender, receiver) = std::sync::mpsc::sync_channel(1);
             let root = self.root.clone();
             let text = self.text();
+            let waker = self.waker.clone();
             std::thread::spawn(move || {
                 let result = Connection::connect(&root).or_else(|_| {
                     let executable = std::env::current_exe()?;
@@ -332,6 +583,7 @@ impl Dashboard {
                     Connection::connect(&root)
                 });
                 let _ = sender.send(result);
+                if let Some(waker) = waker { waker.wake(); }
             });
             self.link.connecting = Some(receiver);
         }
@@ -348,7 +600,14 @@ impl Dashboard {
                     }
                     if let Some(skew) = skew { self.notice = Some(self.text().skew(&skew)); }
                     if let Some(waker) = self.waker.clone() { connection.set_notifier(std::sync::Arc::new(move || waker.wake())); }
-                    if let Err(error)=connection.send(&ClientMsg::Attach { client_id: format!("dashboard-{}", std::process::id()) }){self.record_io(Operation::Attach,error);}
+                    let open = self.windows.iter().filter_map(|window| window.session().map(|session| session.session_id.clone())).take(dashboard_wire::ipc::MAX_ATTACH_RESUME).collect();
+                    if let Err(error) = connection.send(&ClientMsg::Attach { client_id: format!("dashboard-{}", std::process::id()), resume: Some(open) }) {
+                        self.record_io(Operation::Attach, error);
+                        self.link.schedule_reconnect(true, Instant::now());
+                        self.state = LinkState::Reconnecting;
+                        polled.changed = true;
+                        return polled;
+                    }
                     self.link.connection = Some(connection);
                     self.link.schedule_reconnect(false, Instant::now());
                     self.link.restoring = true;
@@ -359,19 +618,16 @@ impl Dashboard {
             polled.changed = true;
         }
         let Some(connection) = self.link.connection.as_mut() else { return polled };
-        let mut pending_error=None;
-        while let Some(request) = self.link.pending.front() {
-            if let Err(error) = connection.send(request) { pending_error=Some(error); break; }
-            self.link.pending.pop_front();
-            polled.changed = true;
-        }
         let messages = match connection.receive(Duration::ZERO) {
             Ok(messages) => messages,
-            Err(error) => { self.link.connection = None; if let Some(error)=pending_error{self.record_io(Operation::Start,error);}self.record_io(Operation::Attach,error); self.link.schedule_reconnect(false, Instant::now()); self.state = LinkState::Reconnecting; polled.changed = true; return polled; }
+            Err(error) => { self.clear_daemon_link(); self.record_io(Operation::Attach,error); self.link.schedule_reconnect(false, Instant::now()); self.state = LinkState::Reconnecting; polled.changed = true; return polled; }
         };
-        if let Some(error)=pending_error{self.record_io(Operation::Start,error);polled.changed=true;}
         polled.changed |= !messages.is_empty();
         for message in messages { polled.quit |= self.apply(tui, message); }
+        if !self.link.restoring && self.online() {
+            polled.changed |= self.flush_stops();
+            polled.changed |= self.flush_starts();
+        }
         polled
     }
 }
@@ -379,8 +635,18 @@ impl Dashboard {
 
 // #region 🔖️Discovery
 impl Dashboard {
+    pub fn discover_inventory(&mut self, refresh: bool) {
+        self.inventory = Some(dashboard_inventory::start_projected(&self.root, refresh, LauncherCatalogue::prepare));
+    }
+
+    pub(super) fn refresh_ticket_commands(&mut self) {
+        if self.catalogue.is_some() && self.inventory.is_none() {
+            self.inventory = Some(dashboard_inventory::refresh_ticket_commands(&self.root, LauncherCatalogue::prepare));
+        }
+    }
+
     pub fn refresh_inventory(&mut self) {
-        self.inventory = Some(dashboard_inventory::start(&self.root, true));
+        self.discover_inventory(true);
         self.notice = Some(self.text().state_discovering.as_str().into());
     }
 
@@ -391,13 +657,19 @@ impl Dashboard {
 
     /// 📚️ Adopts a newer registry in the dashboard and in every launcher, whose trees keep their open folders, filter and selection.
     pub fn set_registry(&mut self, tui: &mut Tui, registry: std::sync::Arc<dashboard_registry::Registry>) {
+        let catalogue = LauncherCatalogue::prepare(registry, &std::sync::atomic::AtomicBool::new(false)).expect("uncancelled launcher projection");
+        self.set_catalogue(tui, catalogue);
+    }
+
+    fn set_catalogue(&mut self, tui: &mut Tui, catalogue: std::sync::Arc<LauncherCatalogue>) {
         for window in &mut self.windows {
             let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
-            launcher.set_registry(registry.clone());
+            launcher.set_catalogue(catalogue.clone());
             let mut found = tui.scene.node_mut(node);
             if let Some(WidgetState::Tree(tree)) = found.widget() { *tree = launcher.rebuild_tree(Some(tree)); }
         }
-        self.registry = Some(registry);
+        self.registry = Some(catalogue.registry.clone());
+        self.catalogue = Some(catalogue);
     }
 
     /// 🔃️ Takes what discovery and the preference writer have finished since the last poll.
@@ -414,15 +686,17 @@ impl Dashboard {
             match result { Ok(_) => self.adopt_preference(tui, &change), Err(error) if error.kind()==std::io::ErrorKind::Interrupted=>self.notice=Some(self.text().prefs_cancelled.as_str().into()), Err(error)=>self.record_io(Operation::Preferences,error) }
             changed = true;
         }
-        let updates: Vec<Update> = self.inventory.as_ref().map(|job| job.receiver.try_iter().collect()).unwrap_or_default();
+        let updates: Vec<_> = self.inventory.as_ref().map(|job| job.receiver.try_iter().collect()).unwrap_or_default();
+        let mut catalogue = None;
         for update in updates {
             match update {
-                Update::Ready(..) => { if let Some(registry) = self.inventory.as_ref().and_then(dashboard_inventory::Job::registry) { self.set_registry(tui, registry); } }
+                Update::Ready(found, _) => catalogue = Some(found),
                 Update::Finished => self.inventory = None,
                 Update::Failed(error) => self.record_failure(Failure::text(Operation::Discovery,error)),
             }
             changed = true;
         }
+        if let Some(catalogue) = catalogue { self.set_catalogue(tui, catalogue); }
         if let Some(job) = &self.inventory {
             self.phase = Some(job.progress.phase());
             let elapsed = job.started.elapsed().as_secs();

@@ -1,0 +1,30 @@
+{
+  "tickets": [
+    {"path":"25/12/31/OLD","title":"Prior year","status":"open"},
+    {"path":"26/01/01/FIRST","title":"Prior month","status":"closed"},
+    {"path":"26/12/01/A/CHILD","title":"Nested","status":"open","goal":"DEC"},
+    {"path":"26/12/01/A-B","title":"Second & <item>","status":"closed"},
+    {"path":"26/12/01/INVALID","invalid":true},
+    {"path":"26/12/01/ÜBER","title":"Unicode 🧰️","status":"open"},
+    {"path":"26/12/02/LATER","title":"Next day","status":"closed"}
+  ],
+  "pages": [
+    {"query":"","date":"","paths":["25/12/31/OLD","26/01/01/FIRST","26/12/01/A/CHILD","26/12/01/A-B","26/12/01/ÜBER","26/12/02/LATER"]},
+    {"query":"year=2026","date":"2026","paths":["26/01/01/FIRST","26/12/01/A/CHILD","26/12/01/A-B","26/12/01/ÜBER","26/12/02/LATER"]},
+    {"query":"year=26&month=12","date":"2026/12","paths":["26/12/01/A/CHILD","26/12/01/A-B","26/12/01/ÜBER","26/12/02/LATER"]},
+    {"query":"year=2026&month=12&day=1","date":"2026/12/01","paths":["26/12/01/A/CHILD","26/12/01/A-B","26/12/01/ÜBER"]},
+    {"query":"year=2026&month=3&day=3","date":"2026/03/03","paths":[]}
+  ],
+  "invalid": [
+    {"query":"month=12","message":"invalid ticket date"},
+    {"query":"year=26&day=1","message":"invalid ticket date"},
+    {"query":"year=2026&month=13","message":"invalid ticket date"},
+    {"query":"year=1026","message":"invalid ticket date"},
+    {"query":"year=26&month=2&day=31","message":"invalid ticket date"},
+    {"query":"year=2026&year=26","message":"invalid ticket page query"},
+    {"query":"limit=0","message":"invalid limit"},
+    {"query":"limit=129","message":"invalid limit"},
+    {"query":"year=%GG","message":"invalid ticket page query"},
+    {"query":"cursor=v1.bad.aa","message":"invalid cursor"}
+  ]
+}

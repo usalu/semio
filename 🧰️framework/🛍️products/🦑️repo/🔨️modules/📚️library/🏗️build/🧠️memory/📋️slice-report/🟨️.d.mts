@@ -1,14 +1,14 @@
 /** 📋️ The declared numbers of the slice memory report. */
-export const SLICE_REPORT_POLICY_V1:Readonly<{version:1;directory:string;name:string;fileBytes:number;collectionsTop:number;collectionsBytes:number;collectionSample:number;collectMinimumHeapMegabytes:number;intervalMilliseconds:number;topTypes:number;stopLines:number;progressMilliseconds:number;censusChildren:number;censusTimeoutMilliseconds:number}>;
+export const SLICE_REPORT_POLICY_V1:Readonly<{version:1;directory:string;name:string;fileBytes:number;collectionsTop:number;collectionsBytes:number;collectionSample:number;referenceSlotBytes:number;collectMinimumHeapMegabytes:number;intervalMilliseconds:number;topTypes:number;stopLines:number;progressMilliseconds:number;censusChildren:number;censusTimeoutMilliseconds:number}>;
 export function registerSliceReportSourceV1(name:string,read:()=>unknown):()=>void;
 export function readSliceReportSourceV1(name:string):unknown;
 export function readFinalSliceReportSourceV1(name:string):unknown;
 export function startSliceProgressV1(input:{emit:(event:{phase:string;done:number;total:number;step?:boolean})=>void;read?:(name:string)=>unknown;final?:(name:string)=>unknown;milliseconds?:number}):()=>void;
-export type SliceCollectionV1={name:string;entries:number;sample?:()=>unknown[];bytes?:number};
+export type SliceCollectionV1={name:string;entries:number;sample?:()=>unknown[];bytes?:number;logicalRows?:number};
 export function describeCollectionV1(name:string,collection:unknown):SliceCollectionV1;
 export function registerSliceCollectionsV1(name:string,read:()=>SliceCollectionV1[]):()=>void;
 export function estimateCollectionBytesV1(entries:number,sample:unknown[]):number;
-export function collectSliceCollectionsV1(policy?:unknown):{name:string;entries:number;estimatedBytes:number}[];
+export function collectSliceCollectionsV1(policy?:unknown):{name:string;entries:number;estimatedBytes:number;logicalRows?:number}[];
 export function noteSliceReportPhaseV1(event:{phase?:string;done?:number;total?:number}):void;
 export function noteSliceReportStageV1(event:{stage?:string;operation?:string;managedMegabytes?:number;residentMegabytes?:number}):void;
 export function noteSliceReportStopV1(event:{stage:string;operation:string;usedMegabytes:number;budgetMegabytes:number}):void;

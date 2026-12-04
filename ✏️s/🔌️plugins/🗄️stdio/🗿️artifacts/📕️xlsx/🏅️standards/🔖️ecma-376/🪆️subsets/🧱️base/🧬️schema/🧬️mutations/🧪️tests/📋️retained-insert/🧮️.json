@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "array-owned",
+      "target": [
+        2,
+        1
+      ],
+      "groups": [
+        [
+          1,
+          0,
+          3,
+          2
+        ]
+      ],
+      "merged": false,
+      "admitted": false
+    },
+    {
+      "id": "array-disjoint",
+      "target": [
+        2,
+        3
+      ],
+      "groups": [
+        [
+          1,
+          0,
+          3,
+          2
+        ]
+      ],
+      "merged": false,
+      "admitted": true
+    },
+    {
+      "id": "merged-target",
+      "target": [
+        2,
+        1
+      ],
+      "groups": [],
+      "merged": true,
+      "admitted": true
+    },
+    {
+      "id": "empty",
+      "target": [
+        2,
+        1
+      ],
+      "groups": [],
+      "merged": false,
+      "admitted": true
+    }
+  ]
+}

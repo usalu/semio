@@ -1,0 +1,70 @@
+{
+ "rows": [
+  {
+   "path": "a/one.txt",
+   "operation": "put",
+   "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "accept": true
+  },
+  {
+   "path": "a/two.txt",
+   "operation": "put",
+   "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "accept": true
+  },
+  {
+   "path": "b/held-back.txt",
+   "operation": "put",
+   "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "accept": false
+  },
+  {
+   "path": "b/later.txt",
+   "operation": "put",
+   "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "accept": true
+  },
+  {
+   "path": "c/deleted.txt",
+   "operation": "delete",
+   "sha": null,
+   "accept": true
+  },
+  {
+   "path": "c/link",
+   "operation": "link",
+   "sha": null,
+   "accept": true
+  },
+  {
+   "path": "d/prefix-twin.txt",
+   "operation": "put",
+   "sha": "ccccccccdddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+   "accept": true
+  },
+  {
+   "path": "d/🧬️emoji.txt",
+   "operation": "put",
+   "sha": "cccccccceeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "accept": true
+  },
+  {
+   "path": "e/executable",
+   "operation": "put",
+   "sha": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "accept": true,
+   "executable": true
+  }
+ ],
+ "wants": [
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "cccccccceeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "ccccccccdddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "not-hex",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ]
+}

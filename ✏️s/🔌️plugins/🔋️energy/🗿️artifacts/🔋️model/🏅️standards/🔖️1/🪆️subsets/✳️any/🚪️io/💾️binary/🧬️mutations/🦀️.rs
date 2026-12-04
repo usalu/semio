@@ -24,8 +24,7 @@ pub fn decode_op(bytes: &[u8]) -> Result<EnergyModelMutation, protocol::Protocol
 mod native_codec {
 use crate::EnergyModelMutation;
 
-dsl::original_pack_value_operation_receiving!(EnergyModelMutation);
-dsl::artifact_persisted_binary_operation!(EnergyModelMutation);
+dsl::artifact_persisted_wire_value_operation!(EnergyModelMutation);
 
 impl protocol::OpBinary for EnergyModelMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

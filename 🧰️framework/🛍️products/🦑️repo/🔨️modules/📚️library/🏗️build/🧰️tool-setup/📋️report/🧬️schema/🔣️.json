@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository tool verification report / Repository-Werkzeugprüfung",
+  "definitions": {
+    "Protocol": {"const":{"argument":"--render-tool-verification-v1","environment":"SEMIO_TOOL_REPORT_EXECUTABLE","maximumBytes":262144,"maximumRows":256,"maximumLines":8}},
+    "Tool": {
+      "type":"object","additionalProperties":false,"required":["id","pin","found","status","location"],
+      "properties":{
+        "id":{"type":"string","minLength":1},"pin":{"type":"string"},
+        "found":{"type":["string","null"]},"location":{"type":["string","null"]},"message":{"type":"string"},
+        "status":{"enum":["ok","missing","differs","failed","deferred"]}
+      }
+    },
+    "Request": {
+      "type":"object","additionalProperties":false,"required":["version","language","catalogue","reports","runtime"],
+      "properties":{
+        "version":{"const":1},"language":{"enum":["en","de",null]},"catalogue":{"type":"object"},
+        "reports":{"type":"array","maxItems":256,"items":{"$ref":"#/definitions/Tool"}},
+        "runtime":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["version","path"],"properties":{"version":{"type":"string"},"path":{"type":"string"}}}]}
+      }
+    },
+    "Response": {
+      "type":"object","additionalProperties":false,"required":["version","exit","lines"],
+      "properties":{"version":{"const":1},"exit":{"enum":[0,1]},"lines":{"type":"array","items":{"type":"string"},"maxItems":260}}
+    }
+  }
+}

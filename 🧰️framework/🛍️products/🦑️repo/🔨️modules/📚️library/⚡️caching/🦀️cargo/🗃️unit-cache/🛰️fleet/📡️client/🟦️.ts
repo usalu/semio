@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {appendFileSync,mkdirSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {createFleetOutageCheckV1} from "./🧯️outage/🟦️.ts";
 import {fleetCacheRootV1,instanceRefusedV1,readLocalFleetCacheFactsV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
@@ -40,6 +41,9 @@ export type FleetVerdictV1="stored"|"capacity"|"busy"|"refused"|"down"|"diverged
 /** 🎟️ The server's answer to a claim, or the fault that makes the caller compute locally. */
 export type FleetClaimV1={state:"granted";untilMilliseconds:number}|{state:"held";by:string;untilMilliseconds:number;expectedMilliseconds?:number}|{state:"stored"}|{state:"full"}|{state:"unavailable";fault:FleetFaultV1};
 
+/** 📤️ The bytes or blob uploaded to the fleet cache. */
+export type UploadBlobV1=Uint8Array|Blob;
+
 /** 📡️ The fleet cache as the unit cache uses it. Every call is bounded by a timeout and never throws, and a server that was reachable a moment ago and is not now (a restart takes a few seconds) is retried with jittered back-off for `rideThroughMilliseconds` before the call counts as a fault: a fault is an answer, and the client remembers it beside the cache so the next processes skip the tier for a while instead of each paying the timeout. */
 export interface FleetClientV1{
  readonly settings:FleetSettingsV1;
@@ -50,19 +54,19 @@ export interface FleetClientV1{
  hasResult(key:string):Promise<boolean|undefined>;
  slotKeys?(slot:string):Promise<readonly Readonly<{key:string;storedAtMs:number}>[]|undefined>;
  getBlob(hash:string,size:number):Promise<Uint8Array|undefined>;
- hasBlob(hash:string):Promise<boolean|undefined>;
- putBlob(hash:string,bytes:Uint8Array):Promise<boolean>;
- storeBlob(hash:string,bytes:Uint8Array):Promise<FleetVerdictV1>;
+  hasBlob(hash:string,signal?:AbortSignal):Promise<boolean|undefined>;
+ putBlob(hash:string,bytes:UploadBlobV1):Promise<boolean>;
+  storeBlob(hash:string,bytes:UploadBlobV1,signal?:AbortSignal):Promise<FleetVerdictV1>;
  putResult(key:string,bytes:Uint8Array,slot:string):Promise<boolean|"diverged"|"stale">;
- storeResult(key:string,bytes:Uint8Array,slot:string):Promise<FleetVerdictV1>;
+  storeResult(key:string,bytes:Uint8Array,slot:string,signal?:AbortSignal):Promise<FleetVerdictV1>;
  claim(key:string,owner:string,ttlMilliseconds:number,expectedMilliseconds?:number):Promise<FleetClaimV1>;
- renew(key:string,owner:string,ttlMilliseconds:number):Promise<"granted"|"lost"|"fault">;
+  renew(key:string,owner:string,ttlMilliseconds:number,signal?:AbortSignal):Promise<"granted"|"lost"|"fault">;
  release(key:string,owner:string):Promise<void>;
  claimSlot(key:string,slot:string):Promise<boolean>;
  await(key:string,timeoutMilliseconds:number):Promise<"stored"|"lapsed"|"timeout"|"fault">;
 }
 
-const sendable=(bytes:Uint8Array):Uint8Array<ArrayBuffer>=>bytes.buffer instanceof ArrayBuffer?new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength):new Uint8Array(bytes);
+const sendable=(bytes:UploadBlobV1):Uint8Array<ArrayBuffer>|Blob=>!(bytes instanceof Uint8Array)?bytes:bytes.buffer instanceof ArrayBuffer?new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength):new Uint8Array(bytes);
 function fresh(path:string,windowMs:number):boolean{try{return Date.now()-statSync(path).mtimeMs<windowMs;}catch{return false;}}
 function stamp(directory:string,name:string,identity=""):void{try{mkdirSync(directory,{recursive:true});const path=join(directory,name);writeFileSync(path,identity);const now=new Date();utimesSync(path,now,now);}catch{}}
 
@@ -84,19 +88,21 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const reachableNow=():boolean=>fresh(reachablePath,fleet.breaker.reachableMilliseconds);
  let stampedAt=0;
  const reachable=():void=>{const at=Date.now();if(at-stampedAt<5000)return;stampedAt=at;stamp(settings.stateDirectory,fleet.layout.reachable);};
- const pause=(milliseconds:number)=>new Promise<void>(done=>{setTimeout(done,milliseconds);});
- async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean}={}):Promise<{status:number;response:Response}|FleetFaultV1>{
+ /** 📞️ One request with ride-through: the answer is the status and the whole body, read under the same deadline as the request ({@link withDeadline}: one timer and one listener on `signal`, both gone when the call returns, so a worker that makes thousands of calls on its long-lived signal keeps nothing per call, and no unread body holds a connection). */
+ async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean}={},signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
   const started=Date.now(),budget=reachableNow()?fleet.timeouts.rideThroughMilliseconds:0;
   for(let attempt=0;;attempt++){
+   if(signal?.aborted)return "down";
    try{
-    const response=await request(url,{method,headers:headers(init.headers),signal:AbortSignal.timeout(init.transfer?timeout:bounded(timeout)),...(init.body===undefined?{}:{body:init.body})});
+    const answer=await withDeadline(init.transfer?timeout:bounded(timeout),signal,async deadline=>{const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
     reachable();
-    if(response.status===401)mark("denied");
-    return {status:response.status,response};
+    if(answer.status===401)mark("denied");
+    return answer;
    }catch{
+    if(signal?.aborted)return "down";
     const wait=Math.min(fleet.timeouts.rideThroughMaximumMilliseconds,fleet.timeouts.rideThroughInitialMilliseconds*2**attempt)*(0.5+Math.random());
     if(attempt>=(settings.retries??Infinity)||Date.now()-started+wait>budget){try{rmSync(reachablePath,{force:true});}catch{}mark("down");return "down";}
-    await pause(wait);
+    await sleepUnlessAborted(wait,signal);if(signal?.aborted)return "down";
    }
   }
  }
@@ -105,12 +111,12 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   const status=answer.status;
   return status===200?"stored":status===507?"capacity":status===409?"diverged":status===422?"stale":status===400||status===413?"refused":"busy";
  };
- const storeBlob=async(hash:string,bytes:Uint8Array):Promise<FleetVerdictV1>=>{
+ const storeBlob=async(hash:string,bytes:UploadBlobV1,signal?:AbortSignal):Promise<FleetVerdictV1>=>{
   if(hash===EMPTY)return "stored";
-  return verdictOf(await call("PUT",`${base}/cas/${hash}`,blobTimeout(bytes.length),{body:sendable(bytes),headers:{"content-type":"application/octet-stream"},transfer:true}));
+  return verdictOf(await call("PUT",`${base}/cas/${hash}`,blobTimeout(bytes instanceof Uint8Array?bytes.byteLength:bytes.size),{body:sendable(bytes),headers:{"content-type":"application/octet-stream"},transfer:true},signal));
  };
- const storeResult=async(key:string,bytes:Uint8Array,slot:string):Promise<FleetVerdictV1>=>verdictOf(await call("PUT",`${base}/ac/${key}`,fleet.timeouts.claimMilliseconds*4,{body:sendable(bytes),headers:{"content-type":"application/octet-stream",[fleet.slotHeader]:slot}}));
- const json=async<T>(response:Response):Promise<T|undefined>=>{try{return await response.json() as T;}catch{return undefined;}};
+ const storeResult=async(key:string,bytes:Uint8Array,slot:string,signal?:AbortSignal):Promise<FleetVerdictV1>=>verdictOf(await call("PUT",`${base}/ac/${key}`,fleet.timeouts.claimMilliseconds*4,{body:sendable(bytes),headers:{"content-type":"application/octet-stream",[fleet.slotHeader]:slot}},signal));
+ const json=<T>(body:Uint8Array):T|undefined=>{try{return JSON.parse(new TextDecoder().decode(body)) as T;}catch{return undefined;}};
  const blobTimeout=(size:number)=>bounded(fleet.timeouts.blobMilliseconds)+Math.ceil(size/fleet.timeouts.blobBytesPerSecond*1000);
  return Object.freeze<FleetClientV1>({
   settings,
@@ -122,7 +128,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    if(typeof answer==="string")return answer;
    if(answer.status===404)return "miss";
    if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault);return fault==="unsupported"?"down":fault;}
-   try{return new Uint8Array(await answer.response.arrayBuffer());}catch{mark("down");return "down";}
+   return answer.body;
   },
   async hasResult(key){
    const answer=await call("HEAD",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds);
@@ -132,21 +138,19 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   async slotKeys(slot){
    const answer=await call("GET",`${base}/v1/slots/${slot}`,fleet.timeouts.lookupMilliseconds);
    if(typeof answer==="string"||answer.status!==200)return undefined;
-   const body=await json<{slot?:string;keys?:{key?:unknown;storedAtMs?:unknown}[]}>(answer.response);
+   const body=json<{slot?:string;keys?:{key?:unknown;storedAtMs?:unknown}[]}>(answer.body);
    return body?.slot===slot&&Array.isArray(body.keys)?body.keys.filter((row):row is {key:string;storedAtMs:number}=>typeof row.key==="string"&&/^[a-f0-9]{64}$/u.test(row.key)&&typeof row.storedAtMs==="number"):undefined;
   },
   async getBlob(hash,size){
    if(hash===EMPTY)return new Uint8Array(0);
    const answer=await call("GET",`${base}/cas/${hash}`,blobTimeout(size),{transfer:true});
    if(typeof answer==="string"||answer.status!==200)return undefined;
-   try{
-    const bytes=new Uint8Array(await answer.response.arrayBuffer());
-    return bytes.length===size&&createHash("sha256").update(bytes).digest("hex")===hash?bytes:undefined;
-   }catch{return undefined;}
+   const bytes=answer.body;
+   return bytes.length===size&&createHash("sha256").update(bytes).digest("hex")===hash?bytes:undefined;
   },
-  async hasBlob(hash){
+  async hasBlob(hash,signal){
    if(hash===EMPTY)return true;
-   const answer=await call("HEAD",`${base}/cas/${hash}`,fleet.timeouts.headMilliseconds);
+   const answer=await call("HEAD",`${base}/cas/${hash}`,fleet.timeouts.headMilliseconds,{},signal);
    if(typeof answer==="string")return undefined;
    return answer.status===200?true:answer.status===404?false:undefined;
   },
@@ -160,7 +164,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   async claim(key,owner,ttlMilliseconds,expectedMilliseconds){
    const answer=await call("POST",`${base}/claim/ac/${key}`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds,...(expectedMilliseconds===undefined?{}:{expectedMilliseconds})})});
    if(typeof answer==="string")return {state:"unavailable",fault:answer};
-   const body=await json<FleetClaimV1 & {untilMilliseconds?:number}>(answer.response);
+   const body=json<FleetClaimV1 & {untilMilliseconds?:number}>(answer.body);
    if(answer.status===200&&body?.state==="granted")return {state:"granted",untilMilliseconds:Number(body.untilMilliseconds)};
    if(answer.status===200&&body?.state==="stored")return {state:"stored"};
    if(answer.status===409&&body?.state==="held")return {state:"held",by:String((body as {by?:string}).by),untilMilliseconds:Number(body.untilMilliseconds),...((body as {expectedMilliseconds?:number}).expectedMilliseconds===undefined?{}:{expectedMilliseconds:Number((body as {expectedMilliseconds?:number}).expectedMilliseconds)})};
@@ -168,8 +172,8 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    const fault=faultOf(answer.status);mark(fault);
    return {state:"unavailable",fault};
   },
-  async renew(key,owner,ttlMilliseconds){
-   const answer=await call("POST",`${base}/claim/ac/${key}/renew`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds})});
+  async renew(key,owner,ttlMilliseconds,signal){
+   const answer=await call("POST",`${base}/claim/ac/${key}/renew`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds})},signal);
    if(typeof answer==="string")return "fault";
    return answer.status===200?"granted":answer.status===409?"lost":"fault";
   },
@@ -183,7 +187,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    const slice=Math.min(fleet.timeouts.awaitSliceMilliseconds,Math.max(0,Math.floor(timeoutMilliseconds)));
    const answer=await call("GET",`${base}/claim/ac/${key}/await?timeoutMilliseconds=${slice}`,slice+fleet.timeouts.claimMilliseconds*2);
    if(typeof answer==="string"||answer.status!==200)return "fault";
-   const body=await json<{state?:string}>(answer.response);
+   const body=json<{state?:string}>(answer.body);
    return body?.state==="stored"||body?.state==="lapsed"||body?.state==="timeout"?body.state:"fault";
   },
  });

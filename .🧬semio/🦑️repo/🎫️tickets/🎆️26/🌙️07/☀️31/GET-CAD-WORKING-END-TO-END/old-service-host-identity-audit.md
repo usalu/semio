@@ -1,0 +1,11 @@
+# Old Service Host Identity Audit
+
+The long-lived host wrapper PID 20568 runs `repo service host run` from the sealed root `/Users/ueli/.l/3f08/s/repo`. Its Bun child PID 20671 listens on `h-33bd8fb80681.sock` and its descriptor records implementation `47cd3ba0c23f5a55f3611cd35ea0069a8f0c7665f9db97786b3d641f577636ff`, root `/Users/ueli/.l/3f08/s/repo`, machine state `/Users/ueli/Documents/semio/.cache`, instance `1c1aeb9bc902125f`, owner PID 20568, and busy zero. The only observed connected Unix peer was its own termination reaper PID 20743. A later CPU sample showed 0.2%, so the earlier high sample was transient.
+
+The supported first-party `requestHostStatusV1` was called using that exact implementation and root/state identity. It returned the same PID and instance, zero in-flight plans and queue entries, one client, zero total plans, and current reload state. This is a point-in-time status; it does not reserve idleness or prevent a later request. The current checkout’s official status instead names separate resident PID 58714, instance `981de6c291bd2457`, with two in-flight plans; the old root is a different checkout identity, not proven to be a superseded generation of the active checkout.
+
+The existing `retireHostServiceV1` helper queries the implementation-derived endpoint and supports an exact `only` PID before sending SIGTERM, but it does not validate the status instance/owner or atomically require idle. The generic service command is not a safely scoped old-instance stop for the current checkout. No host or process was changed.
+
+## Exact idle retirement
+
+At 12:43:56 UTC, the follow-up confirmed that Repo retired PID 20671. The status callback immediately before retirement revalidated implementation, instance, direct owner, zero in-flight requests, zero queued requests, zero plans and only its own status connection. The retirement API returned retired true for the exact PID. A process resample found the old service, its wrapper and its reaper gone. The current resident PID 58714, its Hub request and both Cargo processes remained live. The status check and signal are separate operations. The exact old endpoint handles SIGTERM by closing its listener and draining or handing over existing requests. This retirement did not establish a new capacity grant or test verdict.

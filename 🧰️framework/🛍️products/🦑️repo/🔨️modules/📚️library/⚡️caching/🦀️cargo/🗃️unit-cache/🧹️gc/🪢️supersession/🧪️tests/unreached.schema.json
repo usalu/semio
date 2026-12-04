@@ -1,0 +1,28 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ageMs",
+      "stale",
+      "expected"
+    ],
+    "properties": {
+      "ageMs": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "stale": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "grace",
+          "unreached",
+          "stale"
+        ]
+      }
+    }
+  }
+}

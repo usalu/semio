@@ -1,6 +1,14 @@
 import {expect,test} from "bun:test";
 import {createGenerationFilesV1,generationRecheckWindowV1} from "../🟦️.ts";
 
+test("generation metadata remains inside its rechecked store",async()=>{
+ const events:string[]=[];
+ const files=createGenerationFilesV1({store:{root:"/store",recheck:async()=>{events.push("recheck");}},base:{...port(),modifiedAt:async(path:string)=>{events.push(path);return 123500;}},requirePath:(root,path)=>{if(!path.startsWith(root+"/"))throw Error("escapes");return path;},window:1});
+ expect(await files.modifiedAt!("/store/generation.json")).toBe(123500);
+ await expect(files.modifiedAt!("/another/generation.json")).rejects.toThrow("escapes");
+ expect(events).toEqual(["recheck","/store/generation.json","recheck"]);
+});
+
 const port=()=>({read:async(path:string)=>path,write:async()=>undefined,names:async()=>[],list:async()=>[],remove:async()=>undefined});
 const store=(milliseconds:number)=>{const state={calls:0,active:0,peak:0};return{state,root:"/store",recheck:async()=>{state.calls++;state.active++;state.peak=Math.max(state.peak,state.active);await Bun.sleep(milliseconds);state.active--;}};};
 

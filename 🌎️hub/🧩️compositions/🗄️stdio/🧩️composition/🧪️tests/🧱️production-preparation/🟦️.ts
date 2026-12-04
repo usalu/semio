@@ -112,6 +112,22 @@ for (const row of cases.cases) test(`production preparation isolates examples: $
       examples.set(path, bytes);
     }
     const result = prepareStdioComposition(root, scratch);
+    const selectedRoot = join(scratch, owners.find(entry => entry.id === "stdio-text")!.root), otherRoot = join(scratch, owners.find(entry => entry.id === "stdio-cad")!.root), selectedBefore = readFileSync(selectedRoot,"utf8"), otherBefore = readFileSync(otherRoot,"utf8");
+    writeFileSync(selectedRoot,"selected sentinel");writeFileSync(otherRoot,"other sentinel");
+    expect(()=>prepareStdioComposition(root,scratch,"unknown-owner")).toThrow("Unknown Stdio composition owner");
+    expect(readFileSync(selectedRoot,"utf8")).toBe("selected sentinel");expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");
+    prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(selectedRoot,"utf8")).toBe(selectedBefore);expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");
+    const first=readFileSync(selectedRoot,"utf8");prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(selectedRoot,"utf8")).toBe(first);expect(readFileSync(otherRoot,"utf8")).toBe("other sentinel");writeFileSync(otherRoot,otherBefore);
+    writeFileSync(selectedRoot, "selected sentinel");
+    writeFileSync(otherRoot, "other sentinel");
+    prepareStdioComposition(root, scratch, undefined, "stdio-cad");
+    expect(readFileSync(selectedRoot, "utf8")).toBe(selectedBefore);
+    expect(readFileSync(otherRoot, "utf8")).toBe("other sentinel");
+    prepareStdioComposition(root, scratch, "stdio-cad");
+    expect(readFileSync(otherRoot, "utf8")).toBe(otherBefore);
+    const authorityPath=join(scratch,"🧩️composition/🔣️.json"),authorityBefore=readFileSync(authorityPath,"utf8"),authority=JSON.parse(authorityBefore),textOwner=authority.owners.find((entry:CompositionOwner)=>entry.id==="stdio-text"),cadOwner=authority.owners.find((entry:CompositionOwner)=>entry.id==="stdio-cad"),collision=join(dirname(textOwner.appLibraries[0].root),"🪪️registration/🦀️.rs"),collisionPath=join(scratch,collision),collisionBefore=readFileSync(collisionPath,"utf8"),componentSource=readFileSync(join(scratch,dirname(cadOwner.root),COMPONENT_MANIFEST),"utf8"),componentCollision=join(scratch,dirname(collision),COMPONENT_MANIFEST);
+    mkdirSync(dirname(componentCollision),{recursive:true});writeFileSync(componentCollision,componentSource);cadOwner.root=collision;writeFileSync(authorityPath,JSON.stringify(authority));
+    prepareStdioComposition(root,scratch,"stdio-text");expect(readFileSync(collisionPath,"utf8")).toBe(collisionBefore);writeFileSync(authorityPath,authorityBefore);
     expect(result.contributions).toBeGreaterThan(0);
     expect(result.apps).toBeGreaterThan(0);
     expect(result.receipts).toBeGreaterThan(0);

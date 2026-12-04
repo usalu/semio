@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-replication-retained-span"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded retained byte-range ownership and copying"
+
+[package.metadata.semio]
+role = "framework"
+id = "replication-retained-span"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replication-retained-field = { path = "../../../🪡️field/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true
+
+[dev-dependencies]
+semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-framework-trace-memory-testing = { path = "../../../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1308,7 +1308,8 @@
         "linux"
       ],
       "platformCauses": [
-        "symlink"
+        "symlink",
+        "permission-bits"
       ]
     },
     {
@@ -1431,6 +1432,7 @@
         "posix-program",
         "posix-shell-script",
         "python3-command",
+        "symlink",
         "permission-bits"
       ]
     },

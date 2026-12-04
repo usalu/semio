@@ -9,6 +9,11 @@ export async function testWgpuBootInputs(workspace: string, generated: string): 
   const require = createRequire(import.meta.url), ts = require("typescript"), fixture = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🧊️wgpu-browser-boot-cache-inputs/🔣️.json"), "utf8"));
   const entry = resolve(import.meta.dir, "../../🎯️targets/🧊️wgpu/🚀️browser-boot/🟦️.ts");
   const packageRoot = resolve(entry, "../../📦️packages/🟦️typescript"), project = JSON.parse(readFileSync(join(packageRoot, "📋️project.json"), "utf8"));
+  const sourceInputs = project.namedInputs.browserBootSources;
+  const workspacePaths: string[] = JSON.parse(readFileSync(join(workspace, "package.json"), "utf8")).workspaces;
+  const workspacePackages = new Set<string>(workspacePaths.map(path => JSON.parse(readFileSync(join(workspace, path, "package.json"), "utf8")).name));
+  const externalDependencies: string[] = sourceInputs.flatMap((input: { externalDependencies?: string[] }) => input.externalDependencies ?? []);
+  assert.deepEqual(externalDependencies.filter(name => workspacePackages.has(name)), [], "Nx external inputs must name third-party packages");
   assert.equal(project.targets["check-browser-worker"].cache, true, "Generated-file freshness checks must stay cached — a repeat check without a source change is otherwise a wasted 🧵️Trunk-less bundle rebuild every single run");
   const { cacheInternals } = await import(join(workspace, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs"));
   const bootOutput = resolve(packageRoot, "../../🚀️browser-boot/🤖️generated/🟨️.js"), frameWorkerOutput = resolve(packageRoot, "../../🎞️frame-worker/🤖️generated/🟨️.js");
@@ -29,11 +34,12 @@ export async function testWgpuBootInputs(workspace: string, generated: string): 
   for (const target of [wasmTarget, ...Object.values(wasmTarget.configurations)] as { dependsOn?: string[] }[]) {
     assert.ok(!target.dependsOn?.includes(fixture.generator.target), "Rust compilation must leave browser entry generation to its own producer");
   }
-  const sourceInputs = project.namedInputs.browserBootSources;
   const sourceFiles = sourceInputs.filter((input: unknown) => typeof input === "string").map((input: string) => input.replace("{workspaceRoot}/", ""));
   assert.ok(sourceFiles.includes(entry.slice(workspace.length + 1)));
   assert.ok(!sourceFiles.some((path: string) => path.includes(".vscode") || path.includes("⚡️caching/📦️artifacts/🦀️rust/") || path.endsWith("📦️packages/🟦️typescript/📜️script.ts") || path.endsWith("🤖️generated/🎮️playgrounds/🟦️.ts")));
   assert.deepEqual(sourceInputs.filter((input: any) => input.externalDependencies), [{ externalDependencies: fixture.generator.externalDependencies }]);
+  const browserBuild = JSON.parse(readFileSync(resolve(packageRoot, "../../⚙️browser-build/🔣️.json"), "utf8"));
+  assert.deepEqual(browserBuild.externalDependencies, fixture.generator.externalDependencies);
   const resolverPath = resolve(entry, "../../🧭️boot-descriptor/🟦️.ts"), resolver = await import(resolverPath);
   const output = mkdtempSync(join(generated, "wgpu-boot-inputs-"));
   const input = (row: any) => ({ defaultVariant: fixture.defaultVariant, search: row.search, hash: row.hash, overrides: row.overrides, meta: (name: string) => row.meta?.[name] ?? "" });

@@ -10,7 +10,7 @@
     "🧰️framework/🔨️modules/🎭️actor/📦️packages/🦀️rust"
    ],
    "exporter": "🧰️framework/🔨️modules/🎭️actor/🧪️tests/🧬️typegen/🦀️.rs",
-   "output": "🧰️framework/🔨️modules/🎭️actor/🤖️generated"
+   "output": "🧰️framework/🔨️modules/🎭️actor/🤖️generated/🎭️actor"
   },
   {
    "rule": "framework-generate",

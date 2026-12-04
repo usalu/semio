@@ -1,8 +1,10 @@
+import {treeDifferenceV1,type ReplicaViewDifferenceV1,type ReplicaViewObservationV1,type ReplicaViewReaderV1,type ReplicaViewTraceV1} from "./🌳️views/🟦️.ts";
 import {createHash} from "node:crypto";
 import {readFile,stat} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {listOriginsV1,readEventSpansV1,readHeadV1,readThroughReplacementV1,replaceOriginFileV1,storePathsV1,type FleetCursorV1} from "../📒️journal/🟦️.ts";
+import {mapBoundedV1} from "../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
+import {CURRENT_HEAD_POLICY_V1,listOriginsV1,readEventSpansV1,readCurrentHeadV1,readThroughReplacementV1,replaceOriginFileV1,storePathsV1,type FleetCursorV1,type FleetHeadV1} from "../📒️journal/🟦️.ts";
 import {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,type FailureSummaryV1} from "../🛡️resilience/🧱️attestation-support/🟦️.ts";
 import gitSchema from "../🌿️git/🧬️schema/🔣️.json" with {type:"json"};
 import type {GitStageObservationV1,GitStateV1} from "../🌿️git/🟦️.ts";
@@ -18,6 +20,7 @@ export type FleetGuardsV1=Readonly<{version:string|null;pins:string;volume:Reado
 
 /** 🩺️ What one worker states about itself in `origins/<origin>/attest.json`: identity, clocks, replication cursors, the order-independent digest of its shared files, the git state, the working-tree view, the guards of that view and the digest of its own code. */
 export type FleetAttestationV1=Readonly<{version:1;originId:string;groupId:string;platform:string;wallMs:number;hlc:string;sync:boolean;code:string;cursors:Readonly<Record<string,FleetCursorV1>>;files:number;manifest:string;head:Readonly<{ref:string;commit:string}>|null;indexTree:string|null;view:FleetViewV1|null;guards:FleetGuardsV1|null;latency:LatencyReportV1;queue:Readonly<{incoming:number}>;checkpoints?:FleetCheckpointsV1;pending?:Readonly<{code:string;ok:false;reason:string}>;failures?:readonly FailureSummaryV1[];fallback?:FleetFallbackV1;legacy?:true}>;
+export type FleetAttestationInputV1=Readonly<{origins:Promise<readonly string[]|undefined>;records:Promise<Readonly<Record<string,FleetAttestationV1>>|undefined>}>;
 
 /** 📍️ A cut through the event history: for every origin the position up to which the worker has read and folded its journal. The fold of the events below a cut is deterministic, so two workers that hold the same cut hold the same shared files. */
 export type FleetCutV1=Readonly<Record<string,FleetCursorV1>>;
@@ -222,23 +225,28 @@ export function sameCutV1(left:FleetCutV1,right:FleetCutV1):boolean{
 const holdGitMilliseconds=30_000;
 
 /** 📖️ The most events and the most segments of one origin that the comparison reads. */
-export const gapLimitsV1=Object.freeze({events:50_000,segments:8});
+export const gapLimitsV1=Object.freeze(schema.definitions.GapReadPolicy.const);
+export type ReplicaGapRangeV1=Readonly<{origin:string;start:FleetCursorV1;to:FleetCursorV1;head:FleetCursorV1}>;
+export type ReplicaGapReaderV1=(ranges:readonly ReplicaGapRangeV1[])=>Promise<Readonly<Record<string,GapWindowV1>>>;
 
 /** 📖️ Reads, for every origin whose position differs between the cuts, the events between its lowest and its highest position. An origin whose journal cannot be read back to the lowest position, or not up to the highest, or that exceeds the limits, gets no window; a comparison that needs it is not decided. */
-export async function readGapWindowsV1(storeRoot:string,cuts:readonly FleetCutV1[],signal?:AbortSignal):Promise<Readonly<Record<string,GapWindowV1>>>{
- const windows:Record<string,GapWindowV1>={};
- for(const origin of new Set(cuts.flatMap(cut=>Object.keys(cut)))){
+export async function readGapWindowsV1(storeRoot:string,cuts:readonly FleetCutV1[],signal?:AbortSignal,heads?:Readonly<Record<string,FleetHeadV1>>,native?:ReplicaGapReaderV1):Promise<Readonly<Record<string,GapWindowV1>>>{
+ const ranges=[...new Set(cuts.flatMap(cut=>Object.keys(cut)))].flatMap(origin=>{
+  let start=cuts[0]![origin]??startOfJournal,to=start;
+  for(const cut of cuts){const at=cut[origin]??startOfJournal;if(behind(at,start))start=at;if(behind(to,at))to=at;}
+  const head=heads?.[origin];
+  return behind(start,to)&&to.segment-start.segment<gapLimitsV1.segments&&(heads===undefined||head!==undefined)?[{origin,start,to,head}]:[];
+ });
+ if(native!==undefined&&heads!==undefined)return native(ranges.flatMap(({origin,start,to,head})=>head===undefined?[]:[{origin,start,to,head:{segment:head.segment,bytes:head.bytes}}]));
+ const windows=await mapBoundedV1(ranges,schema.definitions.ViewReadPolicy.const.parallelOrigins,async({origin,start,to,head})=>{
   signal?.throwIfAborted();
-  let low=cuts[0]![origin]??startOfJournal,high=low;
-  for(const cut of cuts){const at=cut[origin]??startOfJournal;if(behind(at,low))low=at;if(behind(high,at))high=at;}
-  if(!behind(low,high)||high.segment-low.segment>=gapLimitsV1.segments)continue;
   try{
-   const read=await readEventSpansV1(storeRoot,origin,low,high.segment-low.segment+1,undefined,gapLimitsV1.events);
-   if(behind(read.cursor,high))continue;
-   windows[origin]={from:low,to:high,events:read.events.flatMap((event,index)=>behind(high,read.ends[index]!)?[]:[{end:read.ends[index]!,path:event.path,ms:Number(event.hlc.slice(0,13))}])};
-  }catch(error){if(signal?.aborted===true)throw error;}
- }
- return windows;
+   const read=await readEventSpansV1(storeRoot,origin,start,to.segment-start.segment+1,head,gapLimitsV1.events,signal);
+   if(behind(read.cursor,to))return undefined;
+   return [origin,{from:start,to,events:read.events.flatMap((event,index)=>behind(to,read.ends[index]!)?[]:[{end:read.ends[index]!,path:event.path,ms:Number(event.hlc.slice(0,13))}])}] as const;
+  }catch(error){if(signal?.aborted===true)throw error;return undefined;}
+ });
+ return Object.fromEntries(windows.filter(row=>row!==undefined));
 }
 
 /** 🧬️ The sha256 over the module sources and the files they import: first every `🟦️.ts` and `📜️script.ts` below the module directory (tests excluded, sorted by relative path), then every other file those sources import, directly or through each other (shared libraries, JSON schemas and text catalogues, sorted by the path relative to the module directory); each file contributes `path\0length\0bytes`. */
@@ -287,12 +295,12 @@ const olderV1=(value:unknown):{attestation:unknown;legacy:boolean}=>{
  if(typeof value!=="object"||value===null||Array.isArray(value)||(value as {version?:unknown}).version!==1)return {attestation:value,legacy:false};
  const record=value as Record<string,unknown>;
  if("guards" in record)return {attestation:value,legacy:false};
- return {attestation:{...record,guards:null,..."latency" in record?{}:{latency:silentLatencyV1()}},legacy:true};
+ return {attestation:{...record,guards:null,..."latency" in record?{}:{latency:schema.definitions.UnobservedLatency.const}},legacy:true};
 };
 
 /** 👀️ Reads the attestation of one origin; `undefined` when there is none, it is torn or invalid, or it was replaced under every attempt to read it. */
-export async function readAttestationV1(storeRoot:string,originId:string):Promise<FleetAttestationV1|undefined>{
- const text=await readThroughReplacementV1(()=>readFile(attestPathV1(storeRoot,originId),"utf8"));
+export async function readAttestationV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<FleetAttestationV1|undefined>{
+ const text=await readThroughReplacementV1(()=>readFile(attestPathV1(storeRoot,originId),{encoding:"utf8",signal}));
  if(text===undefined)return undefined;
  try{
   const {attestation,legacy}=olderV1(JSON.parse(text) as unknown);
@@ -304,13 +312,12 @@ export async function readAttestationV1(storeRoot:string,originId:string):Promis
 
 /** 📚️ Reads the attestations of all origins of a store. */
 export async function readAttestationsV1(storeRoot:string,signal?:AbortSignal):Promise<Readonly<Record<string,FleetAttestationV1>>>{
- const found:Record<string,FleetAttestationV1>={};
- for(const origin of await listOriginsV1(storeRoot)){
+ const origins=await listOriginsV1(storeRoot);
+ const rows=await mapBoundedV1(origins,schema.definitions.ViewReadPolicy.const.parallelOrigins,async origin=>{
   signal?.throwIfAborted();
-  const attestation=await readAttestationV1(storeRoot,origin);
-  if(attestation!==undefined)found[origin]=attestation;
- }
- return found;
+  return readAttestationV1(storeRoot,origin,signal);
+ });
+ return Object.fromEntries(rows.flatMap(row=>row===undefined?[]:[[row.originId,row] as const]));
 }
 
 /** 📍️ The path of the working-tree view of an origin: the sorted `XY path` lines of everything that is not purely staged, joined by `\n` without a trailing newline, so that its sha256 is `view.digest`. */
@@ -322,8 +329,8 @@ export async function writeViewLinesV1(storeRoot:string,originId:string,lines:re
 }
 
 /** 👀️ Reads the view lines of one origin; `undefined` when there is no file, or when its digest is not the one `expected` (a torn or outdated copy). */
-export async function readViewLinesV1(storeRoot:string,originId:string,expected?:string):Promise<readonly string[]|undefined>{
- const text=await readThroughReplacementV1(()=>readFile(viewPathV1(storeRoot,originId),"utf8"));
+export async function readViewLinesV1(storeRoot:string,originId:string,expected?:string,signal?:AbortSignal):Promise<readonly string[]|undefined>{
+ const text=await readThroughReplacementV1(()=>readFile(viewPathV1(storeRoot,originId),{encoding:"utf8",signal}));
  if(text===undefined)return undefined;
  if(expected!==undefined&&createHash("sha256").update(text).digest("hex")!==expected)return undefined;
  return text===""?[]:text.split("\n");
@@ -337,20 +344,32 @@ export type ViewDiffReportV1=Readonly<{here:string|null;differing:readonly ViewD
 
 /** 🔬️ Compares the view lines of this machine with those of every other origin that is not retired and attests a view (an origin without git is exempt). Each side is the multiset difference of the sorted lines. */
 export async function viewDiffV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<ViewDiffReportV1>{
- const attestations=await readAttestationsV1(storeRoot,signal),retirements=await readRetirementsV1(storeRoot,signal),own=attestations[originId]?.view??null,here=own===null?undefined:await readViewLinesV1(storeRoot,originId,own.digest);
- const differing:ViewDifferenceV1[]=[],unavailable:string[]=[];
- if(here===undefined)return {here:null,differing,unavailable};
+ const attestations=await readAttestationsV1(storeRoot,signal),retirements=await readRetirementsV1(storeRoot,signal),own=attestations[originId]?.view;
+ const here=own==null?undefined:await readViewLinesV1(storeRoot,originId,own.digest,signal);
+ if(own==null||here===undefined)return {here:null,differing:[],unavailable:[]};
+ return comparePublishedViewsV1(storeRoot,originId,attestations,retirements,own.digest,here,undefined,signal);
+}
+
+const publishedViewOriginsV1=(reference:string,attestations:Readonly<Record<string,FleetAttestationV1>>,retirements:Readonly<Record<string,RetirementV1>>,target?:string):string[]=>Object.keys(attestations).sort().filter(origin=>origin!==reference&&(target===undefined||origin===target)&&attestations[origin]!.view!==null&&retirements[origin]?.retired!==true);
+
+async function comparePublishedViewsV1(storeRoot:string,reference:string,attestations:Readonly<Record<string,FleetAttestationV1>>,retirements:Readonly<Record<string,RetirementV1>>,digest:string,here:readonly string[],target?:string,signal?:AbortSignal):Promise<ViewDiffReportV1>{
  const count=(lines:readonly string[]):Map<string,number>=>{const found=new Map<string,number>();for(const line of lines)found.set(line,(found.get(line)??0)+1);return found;};
  const left=(lines:readonly string[],other:Map<string,number>):string[]=>{const rest=new Map(other),kept:string[]=[];for(const line of lines){const have=rest.get(line)??0;if(have>0)rest.set(line,have-1);else kept.push(line);}return kept;};
- for(const [origin,attestation] of Object.entries(attestations).sort(([one],[two])=>one<two?-1:1)){
+ const candidates=publishedViewOriginsV1(reference,attestations,retirements,target);
+ const hereCounts=count(here);
+ const compared=await mapBoundedV1(candidates,schema.definitions.ViewReadPolicy.const.parallelOrigins,async origin=>{
   signal?.throwIfAborted();
-  if(origin===originId||attestation.view===null||retirements[origin]?.retired===true)continue;
-  const there=await readViewLinesV1(storeRoot,origin,attestation.view.digest);
-  if(there===undefined){unavailable.push(origin);continue;}
-  if(attestation.view.digest===own!.digest)continue;
-  differing.push({originId:origin,onlyThere:left(there,count(here)),onlyHere:left(here,count(there))});
+  const other=attestations[origin]!.view!,there=await readViewLinesV1(storeRoot,origin,other.digest,signal);
+  if(there===undefined)return {origin,unavailable:true};
+  if(other.digest===digest)return {origin};
+  return {origin,difference:{originId:origin,onlyThere:left(there,hereCounts),onlyHere:left(here,count(there))}};
+ });
+ const differing:ViewDifferenceV1[]=[],unavailable:string[]=[];
+ for(const row of compared){
+  if(row.unavailable)unavailable.push(row.origin);
+  if(row.difference!==undefined)differing.push(row.difference);
  }
- return {here:own!.digest,differing,unavailable};
+ return {here:digest,differing,unavailable};
 }
 
 /** 📍️ The path of the retirement record of an origin. */
@@ -363,8 +382,8 @@ export async function writeRetirementV1(storeRoot:string,retirement:RetirementV1
 }
 
 /** 👀️ Reads the retirement record of one origin; `undefined` when there is none or it is invalid. */
-export async function readRetirementV1(storeRoot:string,originId:string):Promise<RetirementV1|undefined>{
- const text=await readThroughReplacementV1(()=>readFile(retiredPathV1(storeRoot,originId),"utf8"));
+export async function readRetirementV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<RetirementV1|undefined>{
+ const text=await readThroughReplacementV1(()=>readFile(retiredPathV1(storeRoot,originId),{encoding:"utf8",signal}));
  if(text===undefined)return undefined;
  try{
   const value=JSON.parse(text) as unknown;
@@ -600,17 +619,74 @@ export function repairableDriftV1(report:FleetReportV1,originId:string):readonly
 
 /** 🌐️ Reads the attestations, retirement records and heads of a store, reads the journal events that lie between the cuts of the checkpoints, and judges the fleet at `now`. */
 export async function fleetReportV1(storeRoot:string,now:number=Date.now(),signal?:AbortSignal):Promise<FleetReportV1>{
- const attestations=await readAttestationsV1(storeRoot,signal),retirements=await readRetirementsV1(storeRoot,signal),heads:Record<string,{segment:number;bytes:number}>={};
- for(const origin of await listOriginsV1(storeRoot)){
+ const attestations=await readAttestationsV1(storeRoot,signal),retirements=await readRetirementsV1(storeRoot,signal),origins=await listOriginsV1(storeRoot);
+ return judgePublishedFleetV1(storeRoot,now,origins,attestations,retirements,true,signal);
+}
+
+async function readPublishedHeadsV1(storeRoot:string,origins:readonly string[],signal?:AbortSignal):Promise<Readonly<Record<string,FleetHeadV1>>>{
+ const observed=await mapBoundedV1(origins,CURRENT_HEAD_POLICY_V1.parallelOrigins,async origin=>{
   signal?.throwIfAborted();
-  const head=await readHeadV1(storeRoot,origin);
-  if(head!==undefined)heads[origin]={segment:head.segment,bytes:head.bytes};
- }
+  const head=await readCurrentHeadV1(storeRoot,origin,signal);
+  return head===undefined?undefined:[origin,head] as const;
+ });
+ return Object.fromEntries(observed.filter(row=>row!==undefined));
+}
+
+async function judgePublishedFleetV1(storeRoot:string,now:number,origins:readonly string[],attestations:Readonly<Record<string,FleetAttestationV1>>,retirements:Readonly<Record<string,RetirementV1>>,registrations:boolean,signal?:AbortSignal,observedHeads?:Readonly<Record<string,FleetHeadV1>>,gaps?:ReplicaGapReaderV1):Promise<FleetReportV1>{
+ const heads=observedHeads??await readPublishedHeadsV1(storeRoot,origins,signal);
  const cuts=Object.values(attestations).filter(item=>item.sync&&item.checkpoints!==undefined).flatMap(item=>[item.checkpoints!.manifest,item.checkpoints!.git,item.checkpoints!.view]).filter(item=>item!==undefined&&recentAt(now,item.wallMs)).flatMap(item=>[item!.cursors,..."until" in item!&&item.until!==undefined?[item.until]:[]]);
- const windows=cuts.length>0?await readGapWindowsV1(storeRoot,[...cuts,Object.fromEntries(Object.entries(heads).filter(([origin])=>retirements[origin]?.retired!==true))],signal):{};
+ const windows=cuts.length>0?await readGapWindowsV1(storeRoot,[...cuts,Object.fromEntries(Object.entries(heads).filter(([origin])=>retirements[origin]?.retired!==true))],signal,heads,gaps):{};
  const registered:string[]=[];
- for(const origin of await listOriginsV1(storeRoot)){signal?.throwIfAborted();if(await stat(join(storePathsV1(storeRoot).origins,origin,"fleet-auth.json")).then(()=>true,()=>false))registered.push(origin);}
+ if(registrations)for(const origin of await listOriginsV1(storeRoot)){signal?.throwIfAborted();if(await stat(join(storePathsV1(storeRoot).origins,origin,"fleet-auth.json")).then(()=>true,()=>false))registered.push(origin);}
  return judgeFleetV1({now,heads,attestations,retirements,windows,registered});
+}
+
+/** 🌳️ Observes the same published views and journal verdicts for fleet status from one set of attestations. */
+export async function fleetViewStatusV1(storeRoot:string,reference:string,now:number,target?:string,signal?:AbortSignal,observe?:ReplicaViewReaderV1,trace?:ReplicaViewTraceV1,gaps?:ReplicaGapReaderV1,input?:FleetAttestationInputV1):Promise<Readonly<{diff:ReplicaViewObservationV1;withView:readonly string[];stale:boolean;verdicts:ReadonlyMap<string,FleetVerdictV1>}>|undefined>{
+ signal?.throwIfAborted();
+ const timed:ReplicaViewTraceV1=trace??((_phase,read)=>read());
+ const origins=await timed("plan.roster",async()=>await input?.origins??await listOriginsV1(storeRoot));
+ signal?.throwIfAborted();
+ if(!origins.includes(reference)||target===reference||target!==undefined&&!origins.includes(target))return undefined;
+ const readOne=async(origin:string)=>{
+  const records=await input?.records;
+  signal?.throwIfAborted();
+  return records===undefined?readAttestationV1(storeRoot,origin,signal):records[origin];
+ };
+ const parallel=schema.definitions.ViewReadPolicy.const.parallelOrigins,pending=readOne(reference);
+ const heads=timed("plan.heads",()=>readPublishedHeadsV1(storeRoot,origins,signal));
+ const plan=timed("plan",async()=>{
+  const [own,here,attestations,retired]=await Promise.all([
+   pending,
+   observe===undefined?pending.then(own=>own?.view==null?undefined:readViewLinesV1(storeRoot,reference,own.view.digest,signal)):undefined,
+   timed("plan.attestations",async()=>{
+    const records=await input?.records;
+    if(records!==undefined)return records;
+    const rows=await mapBoundedV1(origins,parallel,async origin=>[origin,await (origin===reference?pending:readOne(origin))] as const);
+    return Object.fromEntries(rows.filter((row):row is readonly [string,FleetAttestationV1]=>row[1]!==undefined));
+   }),
+   timed("plan.retirements",()=>mapBoundedV1(origins,parallel,async origin=>{signal?.throwIfAborted();return [origin,await readRetirementV1(storeRoot,origin,signal)] as const;})),
+  ]);
+  if(own?.view==null||observe===undefined&&here===undefined)return undefined;
+  return {view:own.view,here,attestations,retirements:Object.fromEntries(retired.filter((row):row is readonly [string,RetirementV1]=>row[1]!==undefined))};
+ });
+ const [sampled,diff,report]=await Promise.all([
+  plan,
+  plan.then(input=>input===undefined?undefined:timed("views",()=>observe===undefined?(async()=>{
+   const {attestations,retirements,view,here}=input;
+   const compared=await comparePublishedViewsV1(storeRoot,reference,attestations,retirements,view.digest,here!,target,signal);
+   const result=new Map<string,ReplicaViewDifferenceV1|null>(compared.unavailable.map(origin=>[origin,null]));
+   for(const row of compared.differing)result.set(row.originId,treeDifferenceV1(row.onlyThere,row.onlyHere));
+   return result;
+  })():observe({origin:reference,digest:input.view.digest},publishedViewOriginsV1(reference,input.attestations,input.retirements,target)
+   .map(origin=>({origin,digest:input.attestations[origin]!.view!.digest}))))),
+  Promise.all([plan,heads]).then(([input,heads])=>input===undefined?undefined:timed("verdict",()=>judgePublishedFleetV1(storeRoot,now,origins,input.attestations,input.retirements,false,signal,heads,gaps))),
+ ]);
+ signal?.throwIfAborted();
+ if(sampled===undefined||diff===undefined||report===undefined)return undefined;
+ return {diff,stale:sampled.view.stale===true,
+  withView:Object.keys(sampled.attestations).filter(origin=>origin!==reference&&(target===undefined||origin===target)&&sampled.attestations[origin]!.view!==null),
+  verdicts:new Map(report.rows.map(row=>[row.originId,row.verdict]))};
 }
 
 /** 🧰️ What the attester reads from the replica every round. */

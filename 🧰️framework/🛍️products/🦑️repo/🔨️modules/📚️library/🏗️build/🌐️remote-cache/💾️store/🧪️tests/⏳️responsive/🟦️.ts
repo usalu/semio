@@ -9,6 +9,7 @@ import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
 import {readCasPinsV1} from "../../../../🗄️cas/📌️pins/🟦️.ts";
 import {createCasStoreV1} from "../../../../🗄️cas/🗃️store/🟦️.ts";
 import {RemoteCacheStoreV1} from "../../🟦️.ts";
+import type {RemoteCacheIndexV1} from "../../../🗂️index/🟦️.ts";
 
 const scratch:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-slice-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -22,15 +23,19 @@ const open=async(slicers:CasSlicerV1[],extra:Readonly<Record<string,unknown>>={}
  return {host,store};
 };
 
+type InternalsV1={index:RemoteCacheIndexV1;scanned:boolean};
+const internalsOf=(store:RemoteCacheStoreV1)=>store as unknown as InternalsV1;
+const slotted=(store:RemoteCacheStoreV1,relative:string,meta:Readonly<{slot:string;storedAt:number;refs:readonly string[]}>,accessed:number=meta.storedAt):number=>{const index=internalsOf(store).index,row=index.upsert(relative,1600,accessed);index.setMeta(row,{...meta});return row;};
+const measure=(store:RemoteCacheStoreV1,hash:string,bytes:number):void=>{const digests=internalsOf(store).index.digests;digests.measured(digests.find(hash),bytes);};
+
 const fill=(store:RemoteCacheStoreV1,count:number):Set<string>=>{
- const internals=store as unknown as {index:Map<string,{size:number;accessed:number}>;slots:Map<string,unknown>;blobSizes:Map<string,number>;scanned:boolean;setSlot(relative:string,meta:unknown):void},hashes=new Set<string>(),now=Date.now();
+ const hashes=new Set<string>(),now=Date.now();
  for(let at=0;at<count;at++){
   const key=hex(`ac-${at}`),relative=`main/ac/${key.slice(0,2)}/${key}`,refs=[hex(`out-${at}`),hex(`out-${at%5000}`)];
-  for(const hash of refs){hashes.add(hash);internals.blobSizes.set(hash,4096);}
-  internals.index.set(relative,{size:1600,accessed:now-at*1000});
-  internals.setSlot(relative,{version:1,slot:`slot-${at%9000}`,storedAt:now-at*1000,refs});
+  slotted(store,relative,{slot:`slot-${at%9000}`,storedAt:now-at*1000,refs});
+  for(const hash of refs){hashes.add(hash);measure(store,hash,4096);}
  }
- internals.scanned=true;
+ internalsOf(store).scanned=true;
  return hashes;
 };
 
@@ -48,16 +53,16 @@ test("a collection and a pin over 150 000 entries yield to the event loop at eve
 },120000);
 
 test("keysOfSlot answers from the slot index, newest first and at most sixteen, and follows an entry that moves to another slot or leaves",async()=>{
- const slicers:CasSlicerV1[]=[],{store}=await open(slicers),internals=store as unknown as {setSlot(relative:string,meta:unknown):void;dropSlot(relative:string):void};
+ const slicers:CasSlicerV1[]=[],{store}=await open(slicers),index=internalsOf(store).index;
  const key=(name:string)=>hex(name),at=(name:string)=>`main/ac/${key(name).slice(0,2)}/${key(name)}`;
- for(let number=0;number<20;number++)internals.setSlot(at(`a${number}`),{version:1,slot:"s",storedAt:1000+number,refs:[]});
- internals.setSlot(at("other"),{version:1,slot:"t",storedAt:5,refs:[]});
+ for(let number=0;number<20;number++)slotted(store,at(`a${number}`),{slot:"s",storedAt:1000+number,refs:[]});
+ slotted(store,at("other"),{slot:"t",storedAt:5,refs:[]});
  const rows=store.keysOfSlot("main","s");
  expect(rows.length).toBe(16);expect(rows[0]).toEqual({key:key("a19"),storedAtMs:1019});expect(rows[15]!.storedAtMs).toBe(1004);
- internals.setSlot(at("a19"),{version:1,slot:"t",storedAt:2000,refs:[]});
+ slotted(store,at("a19"),{slot:"t",storedAt:2000,refs:[]});
  expect(store.keysOfSlot("main","s")[0]).toEqual({key:key("a18"),storedAtMs:1018});
  expect(store.keysOfSlot("main","t").map(row=>row.key)).toEqual([key("a19"),key("other")]);
- internals.dropSlot(at("a19"));
+ index.clearMeta(index.row(at("a19")));
  expect(store.keysOfSlot("main","t").map(row=>row.key)).toEqual([key("other")]);
  expect(store.keysOfSlot("other","s")).toEqual([]);
  await store.close();
@@ -90,15 +95,15 @@ test("closing a store whose collection never ends is bounded by its close budget
 },30000);
 
 test("the pins of 120 000 entries stored within one hour (a store that has just read its index) are ordered in slices: the comparison of the order never runs longer than the budget between two turns",async()=>{
- const slicers:CasSlicerV1[]=[],{host,store}=await open(slicers),internals=store as unknown as {index:Map<string,{size:number;accessed:number}>;slots:Map<string,unknown>;blobSizes:Map<string,number>;scanned:boolean;setSlot(relative:string,meta:unknown):void};
+ const slicers:CasSlicerV1[]=[],{host,store}=await open(slicers),index=internalsOf(store).index;
  let reads=0;const base=Date.now()-3_000_000,refs=Array.from({length:20},(_,at)=>hex(`one-hour-${at}`));
- for(const hash of refs)internals.blobSizes.set(hash,4096);
  for(let at=0;at<120_000;at++){
-  const key=hex(`hour-${at}`),relative=`main/ac/${key.slice(0,2)}/${key}`,storedAt=base+((at*7919)%100_003);
-  internals.index.set(relative,{size:1600,accessed:storedAt});
-  internals.setSlot(relative,{version:1,slot:`slot-${at%900}`,get storedAt(){reads++;return storedAt;},refs:[refs[at%20]!]});
+  const key=hex(`hour-${at}`),relative=`main/ac/${key.slice(0,2)}/${key}`;
+  slotted(store,relative,{slot:`slot-${at%900}`,storedAt:base+((at*7919)%100_003),refs:[refs[at%20]!]});
  }
- internals.scanned=true;
+ for(const hash of refs)measure(store,hash,4096);
+ const storedAtOf=index.storedAtOf.bind(index);index.storedAtOf=row=>{reads++;return storedAtOf(row);};
+ internalsOf(store).scanned=true;
  const slicer=createCasSlicerV1(100_000,{every:1,now:()=>reads});
  await store.pinLive(slicer);
  expect(reads,"the order compared the rows many times").toBeGreaterThan(120_000*10);
@@ -109,11 +114,11 @@ test("the pins of 120 000 entries stored within one hour (a store that has just 
 },120000);
 
 test("keysOfSlot of a slot of 20 000 entries with many equal times is the plain stable sort cut at the limit, for every limit",async()=>{
- const slicers:CasSlicerV1[]=[],{store}=await open(slicers),internals=store as unknown as {setSlot(relative:string,meta:unknown):void};
+ const slicers:CasSlicerV1[]=[],{store}=await open(slicers);
  const rows:{key:string;storedAtMs:number}[]=[];
  for(let at=0;at<20_000;at++){
   const key=hex(`big-${at}`),storedAtMs=1000+(at*31)%97;
-  internals.setSlot(`main/ac/${key.slice(0,2)}/${key}`,{version:1,slot:"big",storedAt:storedAtMs,refs:[]});
+  slotted(store,`main/ac/${key.slice(0,2)}/${key}`,{slot:"big",storedAt:storedAtMs,refs:[]});
   rows.push({key,storedAtMs});
  }
  const oracle=[...rows].sort((left,right)=>right.storedAtMs-left.storedAtMs);

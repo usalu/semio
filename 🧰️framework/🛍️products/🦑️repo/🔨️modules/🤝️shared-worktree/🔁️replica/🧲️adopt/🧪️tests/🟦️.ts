@@ -8,7 +8,8 @@ import replicaFixture from "../../🧪️tests/🧫️fixtures/🔣️.json" wit
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import {listOriginsV1,storePathsV1} from "../../../📒️journal/🟦️.ts";
+import {blobPathV1,listOriginsV1,storePathsV1} from "../../../📒️journal/🟦️.ts";
+import {readWantsV1} from "../../🩹️blobs/🟦️.ts";
 import {adoptV1,AdoptRefusedV1,classifyV1,planAdoptV1,readAdoptStepV1,reasonV1,type AdoptReportV1,type AdoptStepV1} from "../🟦️.ts";
 import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../../🟦️.ts";
 
@@ -392,3 +393,14 @@ for(const seed of [1,2,3,4,5,6,7,8,9,10,11,12]){
   }finally{await shut(follower);}
  },180_000);
 }
+
+
+posixTest("adoption announces a missing worktree blob while draining",async()=>{
+ const fleet=await build(),hash=sha("bravo fleet\n");
+ try{
+  rmSync(blobPathV1(fleet.store,hash));
+  await run(fleet.adopter);
+  const wants=await readWantsV1(fleet.store,fleet.adopter.name);
+  expect(wants?.wants).toContainEqual({path:"b.txt",sha256:hash});
+ }finally{for(const who of [fleet.server,fleet.worker,fleet.adopter])await shut(who);}
+},180_000);

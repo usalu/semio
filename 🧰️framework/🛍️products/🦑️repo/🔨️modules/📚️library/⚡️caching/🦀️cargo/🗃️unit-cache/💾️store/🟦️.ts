@@ -1,6 +1,7 @@
 import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
+import {spooledLocalKeysV1} from "../🛰️fleet/📏️spool-size/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
-import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,openAsBlob,readFileSync,readdirSync,readlinkSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {buildDependencyPathsV1,differingComponentsV1,extraNeutralV1,extraRestoreV1,laneNeutralV1,laneRestoreV1,parseDepInfoV1,sha256V1,UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
@@ -48,11 +49,11 @@ export function keepHostObjectsV1(root:string,entry:Readonly<{outputs:readonly{s
  try{keepCasObjectsSyncV1(casRootV1(),CAS_POLICY_V1,casHolderIdV1("unit-cache",resolve(root)),[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].filter((sha):sha is string=>typeof sha==="string"));}catch{}
 }
 
-/** 🔏️ Content digest of a file, memoised per lane by (size, mtime, inode) so unchanged dependency artifacts are hashed once. */
+/** 🔏️ Content digest of a file, memoised per lane by (size, mtime, ctime, inode) so unchanged dependency artifacts are hashed once. */
 export function digestFileV1(path:string,stampDirectory:string|undefined):string|null{
  let stat;try{stat=statSync(path,{bigint:true});}catch{return null;}
  if(!stat.isFile())return null;
- const stamp=stampDirectory?join(stampDirectory,sha256V1(path).slice(0,2),sha256V1(path).slice(2,34)):undefined,mark=`${stat.size}:${stat.mtimeNs}:${stat.ino}`;
+ const stamp=stampDirectory?join(stampDirectory,sha256V1(path).slice(0,2),sha256V1(path).slice(2,34)):undefined,mark=`${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.ino}`;
  if(stamp){try{const line=readFileSync(stamp,"utf8"),at=line.indexOf(" ");if(at>0&&line.slice(0,at)===mark)return line.slice(at+1);}catch{}}
  const digest=sha256V1(readFileSync(path));
  if(stamp){try{ensure(dirname(stamp));const temporary=stamp+"."+randomBytes(3).toString("hex");writeFileSync(temporary,mark+" "+digest);rmSync(stamp,{force:true});renameSync(temporary,stamp);}catch{}}
@@ -157,8 +158,15 @@ export function putSpillObjectV1(root:string,bytes:Uint8Array|string):string{
 export function readSpillObjectV1(root:string,sha:string):Buffer|undefined{
  try{const path=join(spillDirectory(root),sha),data=readFileSync(path);if(createHash("sha256").update(data).digest("hex")!==sha)return undefined;touchSpillObjectV1(path);return data;}catch{return undefined;}
 }
+/** 🌊️ An object of the host store or the spill folder (in that order) as a file-backed `Blob` (`node:fs` `openAsBlob`): a request streams it from disk, so an upload never holds the object in memory; `undefined` when it is in neither place. The digest is not checked here: the cache server hashes what it receives and refuses bytes that do not match the address. */
+export async function openObjectBlobV1(root:string,sha:string,cas:string=casRootV1()):Promise<Blob|undefined>{
+ for(const [path,touch] of [[casObjectPathV1(cas,sha),()=>touchCasObjectSyncV1(cas,sha)],[join(spillDirectory(root),sha),()=>touchSpillObjectV1(join(spillDirectory(root),sha))]] as const){
+  try{if(!statSync(path).isFile())continue;const blob=await openAsBlob(path);touch();return blob;}catch{}
+ }
+ return undefined;
+}
 /** 🧽️ Bounds the spill folder of a cache root to what its volume can spare, least recently used entries first, keeping whatever a build or upload used lately ({@link pruneSpillV1}); `incomingBytes` is what the caller is about to write. */
-export function pruneSpillObjectsV1(root:string,options:Readonly<{nowMs?:number;incomingBytes?:number;boundBytes?:number}>={}):SpillPruneV1{return pruneSpillV1(spillDirectory(root),options);}
+export function pruneSpillObjectsV1(root:string,options:Readonly<{nowMs?:number;incomingBytes?:number;boundBytes?:number}>={}):SpillPruneV1{return pruneSpillV1(spillDirectory(root),{...options,keepKeys:spooledLocalKeysV1(root)});}
 const spilledEntryPath=(root:string,key:string)=>join(spillDirectory(root),"entries",key+".json");
 /** 💧️ Removes the spilled objects of an entry, and its spilled entry file, once its upload is over, whatever the outcome. */
 export function dropSpillObjectsV1(root:string,entry:Readonly<{key?:string;outputs:readonly{sha256:string}[];stdout?:string|null;stderr?:string|null}>):void{
@@ -226,7 +234,7 @@ export const generatedNeutralV1=(text:string,generated:string|undefined):string=
 export const generatedRestoreV1=(text:string,generated:string|undefined):string=>generated===undefined||generated===""?text:text.split(policy.key.generatedToken).join(generated);
 
 function stampFile(path:string,sha:string,stampDirectory:string):void{
- try{const stat=statSync(path,{bigint:true}),hash=sha256V1(path),stamp=join(stampDirectory,hash.slice(0,2),hash.slice(2,34));ensure(dirname(stamp));const temporary=stamp+"."+randomBytes(3).toString("hex");writeFileSync(temporary,`${stat.size}:${stat.mtimeNs}:${stat.ino} ${sha}`);rmSync(stamp,{force:true});renameSync(temporary,stamp);}catch{}
+ try{const stat=statSync(path,{bigint:true}),hash=sha256V1(path),stamp=join(stampDirectory,hash.slice(0,2),hash.slice(2,34));ensure(dirname(stamp));const temporary=stamp+"."+randomBytes(3).toString("hex");writeFileSync(temporary,`${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.ino} ${sha}`);rmSync(stamp,{force:true});renameSync(temporary,stamp);}catch{}
 }
 
 /** 📥️ Publishes one successful compilation. Objects are content-addressed and the entry is renamed into place last, so a reader sees all of it or none of it. Returns the digests, `undefined` when the dependency file is missing, an `expected` output is absent (an entry that cannot serve its dependants is never stored) or the outputs exceed the bound. */

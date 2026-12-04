@@ -2,6 +2,8 @@
  * @see ../../🟨️.mjs */
 import{expect,test}from"bun:test";
 import{readFileSync}from"node:fs";
+import{join}from"node:path";
+import{observationsHold}from"../../../../👁️observation/🟨️.mjs";
 import{Database}from"bun:sqlite";
 import{readyStepOverdueSecondsV1,readyStepWatchV1}from"../../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
 import samples from"./🔣️.json"with{type:"json"};
@@ -23,6 +25,30 @@ test("a running step is named in both languages with its seconds and its bound, 
   expect(describeSliceReadStepV1()!.phase).toContain("reading the owners (round 1)");
  });
  expect(describeSliceReadStepV1()).toBeUndefined();
+});
+
+test("facts-hold shows only monotonic verified rows and resets for each verification",async()=>{
+ let verified=0;const diagnostics=()=>({verifiedRows:verified}),db=new Database(":memory:");
+ try{
+  await sliceReadStepV1("facts-hold",async()=>{
+   expect(describeSliceReadStepV1()!.phase).not.toContain("verified source facts");
+   for(const [index,sample] of samples.entries()){
+    verified=sample.rows;const peak=(db.query("select max(json_extract(value,'$.rows')) as peak from json_each(?1) where key<=?2").get(JSON.stringify(samples),index) as {peak:number}).peak;
+    const row=describeSliceReadStepV1()!;expect(row.phase).toContain(peak+" verified source facts");expect(row.phase).toContain(peak+" bestätigte Quellfakten");expect(row.total).toBe(600);
+   }
+  },{round:1},diagnostics);
+  verified=0;await sliceReadStepV1("facts-hold",async()=>expect(describeSliceReadStepV1()!.phase).not.toContain("verified source facts"),{round:2},diagnostics);
+  expect(describeSliceReadStepV1()).toBeUndefined();
+ }finally{db.close();}
+});
+
+test("real fact verification publishes only completed rows without implying a seal",async()=>{
+ const rows=Array.from({length:128},(_,i)=>({kind:"exists",path:join(import.meta.dir,"not-present-"+i),fact:false})),seen:number[]=[];let verifiedRows=0;
+ await sliceReadStepV1("facts-hold",async()=>{
+  const holds=await observationsHold(rows,4,new Set(),new Set(),undefined,undefined,(count:number)=>{verifiedRows=Math.max(verifiedRows,count);seen.push(count);expect(describeSliceReadStepV1()!.phase).toContain(count+" verified source facts");});
+  expect(holds).toBe(true);expect(seen.length).toBeGreaterThan(0);expect(seen.every((count,i)=>count>0&&(i===0||count>=seen[i-1]!))).toBe(true);
+ },{round:1},()=>({verifiedRows}));
+ const abort=new AbortController();abort.abort();await expect(observationsHold(rows,4,new Set(),new Set(),abort.signal)).rejects.toThrow();expect(describeSliceReadStepV1()).toBeUndefined();
 });
 
 test("a step past its bound is still named, with the note, and a step that throws is removed",async()=>{

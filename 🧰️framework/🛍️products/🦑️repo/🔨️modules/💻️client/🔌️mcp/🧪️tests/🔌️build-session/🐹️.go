@@ -222,16 +222,21 @@ printf '{"address":"%s","tool":"%s","language":"%s","level":"%s","policy":"%s","
 
 func TestServerListsDerivedBuildToolsAndTasks(t *testing.T) {
 	fixture := newBuildSession(t, reportScript, nil)
-	reply := fixture.peer.call("tools/list", map[string]any{})
-	var listing struct {
-		Tools []Tool `json:"tools"`
-	}
-	if err := json.Unmarshal(reply.Result, &listing); err != nil {
-		t.Fatal(err)
-	}
 	index := map[string]Tool{}
-	for _, tool := range listing.Tools {
-		index[tool.Name] = tool
+	params := map[string]any{}
+	for {
+		reply := fixture.peer.call("tools/list", params)
+		var listing ListToolsResult
+		if err := json.Unmarshal(reply.Result, &listing); err != nil {
+			t.Fatal(err)
+		}
+		for _, tool := range listing.Tools {
+			index[tool.Name] = tool
+		}
+		if listing.NextCursor == "" {
+			break
+		}
+		params["cursor"] = listing.NextCursor
 	}
 	for _, name := range append(golden(t).Tools, "ticket_open", "goal_close") {
 		if _, found := index[name]; !found {
@@ -280,7 +285,7 @@ func TestToolCallReturnsStructuredResultAndAttributesTheAgent(t *testing.T) {
 	if len(text.Content) != 1 || !strings.HasPrefix(text.Content[0].Text, "OK repo run a:b") {
 		t.Fatalf("text %+v", text.Content)
 	}
-	other := fixture.callTool("test", map[string]any{"project": "@semio-tech/repo-client", "test_level": "quick"}, nil)
+	other := fixture.callTool("test_target", map[string]any{"project": "@semio-tech/repo-client", "test_level": "quick"}, nil)
 	_, tested := decodeToolResult(t, other)
 	var testData struct{ Address, Level, Args string }
 	_ = json.Unmarshal(tested.Data, &testData)
@@ -325,10 +330,10 @@ func TestEachAgentOpensItsSessionOnceAndAFailureNeverStopsTheCall(t *testing.T) 
 
 func TestSessionRequestsBuildTheRepoArguments(t *testing.T) {
 	cases := map[string]SessionRequest{
-		"session open --json --agent=x":                                          {Agent: "x"},
-		"session open --json --client=c --client-pid=3 --owner-pid=4":            {Client: "c", ClientProcess: 3, Process: 4},
-		"session open --json --client=c":                                         {Client: "c"},
-		"session open --json":                                                    {},
+		"session open --json --agent=x":                               {Agent: "x"},
+		"session open --json --client=c --client-pid=3 --owner-pid=4": {Client: "c", ClientProcess: 3, Process: 4},
+		"session open --json --client=c":                              {Client: "c"},
+		"session open --json":                                         {},
 	}
 	for want, request := range cases {
 		if got := strings.Join(request.Argv(), " "); got != want {

@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "parent",
+    "issuer",
+    "snapshot",
+    "generation",
+    "revisionByte",
+    "cases"
+  ],
+  "properties": {
+    "parent": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "issuer": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "snapshot": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revisionByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "parent",
+          "issuer",
+          "snapshot",
+          "generation",
+          "revisionByte",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "issuer": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "snapshot": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revisionByte": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

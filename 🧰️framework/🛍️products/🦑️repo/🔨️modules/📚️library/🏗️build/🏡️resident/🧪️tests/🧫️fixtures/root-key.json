@@ -1,0 +1,13 @@
+[
+  {"name":"private key","bytes":32,"mode":384,"accepted":true},
+  {"name":"missing key","kind":"missing","accepted":false},
+  {"name":"empty key","bytes":0,"mode":384,"accepted":false},
+  {"name":"short key","bytes":31,"mode":384,"accepted":false},
+  {"name":"long key","bytes":33,"mode":384,"accepted":false},
+  {"name":"oversized file","bytes":8192,"mode":384,"accepted":false},
+  {"name":"public key","bytes":32,"mode":420,"accepted":false,"posix":true},
+  {"name":"symlink key","kind":"symlink","accepted":false},
+  {"name":"directory key","kind":"directory","accepted":false},
+  {"name":"public authority directory","bytes":32,"mode":384,"directoryMode":493,"accepted":false,"posix":true},
+  {"name":"symlink authority directory","kind":"symlinkDirectory","bytes":32,"mode":384,"accepted":false}
+]

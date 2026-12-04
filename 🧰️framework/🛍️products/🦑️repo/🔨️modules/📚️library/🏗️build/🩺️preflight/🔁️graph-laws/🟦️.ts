@@ -1,6 +1,7 @@
-import {readFileSync} from "node:fs";
+import {lstatSync,readFileSync} from "node:fs";
 import {join,posix} from "node:path";
 import {runToolSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import {gitV1} from "../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🟦️.ts";
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
 /** 🧾️ One declared target as the laws read it: its prerequisites, inputs, outputs and command. */
@@ -23,6 +24,9 @@ export type GraphLawFindingV1=Readonly<{law:"cycle"|"outputs"|"preparation"|"man
 export type GraphLawStepV1=Readonly<{id:string;directory:string;script:string;command:readonly string[];project:string;target:string;declared:readonly string[]}>;
 /** 🎭️ Runs one step and answers the workspace-relative paths it published. */
 export type GraphLawExecutorV1=(step:GraphLawStepV1,signal:AbortSignal)=>Promise<readonly string[]>;
+type ReadCycles=(edges:readonly GraphLawEdgeV1[])=>Promise<readonly GraphLawCycleV1[]>;
+type ReadPreparation=(world:GraphLawWorldV1,executor:GraphLawExecutorV1|undefined,signal:AbortSignal)=>Promise<readonly GraphLawFindingV1[]>;
+type ReadOutputs=(world:GraphLawWorldV1,signal:AbortSignal)=>Promise<readonly GraphLawFindingV1[]>;
 /** 📈️ The verdict of all laws. */
 export type GraphLawReportV1=Readonly<{findings:readonly GraphLawFindingV1[];blocking:readonly GraphLawFindingV1[];errors:number;warnings:number;tasks:number;edges:number;millis:number}>;
 /** 🔌️ The seams of the reader: tracked files, file contents, git's ignore answer and the changed paths. */
@@ -183,6 +187,44 @@ export function graphLawCyclesV1(edges:readonly GraphLawEdgeV1[]):GraphLawCycleV
 const cycleFinding=(cycle:GraphLawCycleV1):GraphLawFindingV1=>({law:"cycle",code:"cycle",severity:"error",subject:[...cycle.edges.map(edge=>edge.from),cycle.edges[0]!.from].join(" -> "),declarations:cycle.edges.flatMap(edge=>edge.declarations),cycle});
 /** 🌀️ The cycle law. */
 export function taskCycleLawV1(world:GraphLawWorldV1,signal?:AbortSignal):GraphLawFindingV1[]{return graphLawCyclesV1(graphLawEdgesV1(world,signal)).map(cycleFinding);}
+/** 🎚️ Collects the normalized declaration shapes and ignore observations used by output decisions. */
+export function graphLawOutputObservationsV1(world:GraphLawWorldV1,signal:AbortSignal){
+ const files=new Set(world.files),ignored=new Set(world.ignored),prefixes=new Set<string>();
+ const text:string[]=[],shapes:number[][]=[],words=new Map<string,number>(),patterns=new Map<string,number>();
+ const word=(value:string):number=>{
+  const known=words.get(value);
+  if(known!==undefined)return known;
+  const at=text.length;text.push(value);words.set(value,at);return at;
+ };
+ const pattern=(path:Shape):number=>{
+  const parts=path.map(word),key=parts.join(","),known=patterns.get(key);
+  if(known!==undefined)return known;
+  const at=shapes.length;shapes.push(parts);patterns.set(key,at);return at;
+ };
+ const tasks=[...taskTable(world).values()].flatMap(({id,project,name,target})=>{
+  signal.throwIfAborted();
+  const outputs=(target.outputs??[]).filter(text=>!text.startsWith("!")).flatMap(text=>shapesOf(text,project.root,files)).map(shape=>{
+   const hidden=ignored.has(probeOf(shape)),literal=literalOf(shape);
+   if(!hidden&&literal.length!==shape.length)prefixes.add(literal.join("/"));
+   return {shape:pattern(shape),hidden};
+  });
+  const {positive,negative}=inputsOf(project,target,world,files);
+  if(!outputs.length&&!positive.length)return [];
+  return [{id:word(id),name:word(name),manifest:word(project.manifest),positive:[...new Set(positive.map(pattern))],negative:outputs.length?[...new Set(negative.map(pattern))]:[],outputs}];
+ });
+ function* sources():Iterable<string>{
+  if(!prefixes.size)return;
+  for(const path of world.files){
+   signal.throwIfAborted();
+   if(prefixes.has("")){yield path;continue;}
+   for(let at=path.lastIndexOf("/");at>=0;at=path.lastIndexOf("/",at-1)){
+    if(prefixes.has(path.slice(0,at))){yield path;break;}
+    if(at===0)break;
+   }
+  }
+ }
+ return {table:{text,shapes,tasks},sources:sources()};
+}
 /** 📏️ The narrow outputs law: outputs may not overlap other outputs, wrap other targets' inputs wholesale or be a parent of tracked source files; a target that reads its own output is warned. */
 export function narrowOutputsLawV1(world:GraphLawWorldV1,signal?:AbortSignal):GraphLawFindingV1[]{
  const tasks=taskTable(world),files=new Set(world.files),sorted=[...world.files].sort(compare),ignored=new Set(world.ignored),findings:GraphLawFindingV1[]=[],trie=emptyTrie(),own=new Map<string,Readonly<{shape:Shape;hidden:boolean}>[]>(),inputs=new Map<string,Readonly<{positive:Shape[];negative:Shape[]}>>();
@@ -232,9 +274,10 @@ export async function preparationLawV1(world:GraphLawWorldV1,executor?:GraphLawE
 }
 type GraphLawProject=GraphLawProjectV1;
 /** ⚖️ Runs the three laws over a world; `changed` limits the blocking findings to cycles and to manifests the caller changed. */
-export async function graphLawsV1(world:GraphLawWorldV1,options:Readonly<{executor?:GraphLawExecutorV1;changed?:readonly string[];signal?:AbortSignal;now?:()=>number}>={}):Promise<GraphLawReportV1>{
+export async function graphLawsV1(world:GraphLawWorldV1,options:Readonly<{executor?:GraphLawExecutorV1;changed?:readonly string[];signal?:AbortSignal;now?:()=>number;cycles?:ReadCycles;preparation?:ReadPreparation;outputs?:ReadOutputs}>={}):Promise<GraphLawReportV1>{
  const now=options.now??(()=>performance.now()),started=now(),signal=options.signal??new AbortController().signal,edges=graphLawEdgesV1(world,signal);
- const findings=[...graphLawCyclesV1(edges).map(cycleFinding),...narrowOutputsLawV1(world,signal),...await preparationLawV1(world,options.executor,signal)],changed=options.changed?new Set(options.changed):undefined;
+ const cycles=options.cycles?await options.cycles(edges):graphLawCyclesV1(edges);
+ const findings=[...cycles.map(cycleFinding),...await (options.outputs??narrowOutputsLawV1)(world,signal),...await (options.preparation??preparationLawV1)(world,options.executor,signal)],changed=options.changed?new Set(options.changed):undefined;
  const blocking=findings.filter(finding=>finding.severity==="error"&&(changed===undefined||finding.law==="cycle"||finding.declarations.some(row=>changed.has(row.file))));
  return{findings,blocking,errors:findings.filter(finding=>finding.severity==="error").length,warnings:findings.filter(finding=>finding.severity==="warning").length,tasks:taskTable(world).size,edges:edges.length,millis:Math.round(now()-started)};
 }
@@ -311,9 +354,37 @@ export function defaultGraphLawPortV1(root:string):GraphLawPortV1{
   changed:()=>{const result=git(["-c","core.fsmonitor=false","status","--porcelain=v1","-z","--no-renames"]);return result.status===0?result.stdout.split("\0").filter(Boolean).map(row=>row.slice(3)):undefined;},
  };
 }
+async function observeGraphLawWorld(root:string,scoped:boolean,signal?:AbortSignal){
+ const git=(args:readonly string[],input?:string)=>gitV1(args,{cwd:root,signal,maxBuffer:1<<29,...input===undefined?{}:{input}});
+ const result=await git(["ls-files","-z","-c","-o","--exclude-standard"]);
+ signal?.throwIfAborted();
+ if(result.status!==0){
+  try{lstatSync(join(root,".git"));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")throw new GraphLawUnavailableV1();throw error;}
+  throw Error(result.stderr.trim()||"Git could not list the declared graph tables / Git konnte die deklarierten Graphtabellen nicht auflisten");
+ }
+ const files=result.stdout.split("\0").filter(Boolean);
+ const read=(path:string)=>{try{return readFileSync(join(root,path),"utf8");}catch{return undefined;}};
+ let requested:readonly string[]=[];
+ const {world,unreadable}=readGraphLawWorldV1({list:()=>files,read,ignored:probes=>{requested=probes;return [];},changed:()=>undefined},signal);
+ const ignored=async(probes:readonly string[]):Promise<string[]>=>{
+  if(!probes.length)return [];
+  const found=await git(["check-ignore","--stdin","-z","--no-index"],probes.join("\0")+"\0");
+  signal?.throwIfAborted();
+  if(found.status===0||found.status===1)return found.stdout.split("\0").filter(Boolean);
+  if(probes.length===1)return [];
+  const half=probes.length>>1;
+  return [...await ignored(probes.slice(0,half)),...await ignored(probes.slice(half))];
+ };
+ const checked=await ignored(requested);
+ const changed=scoped?await git(["-c","core.fsmonitor=false","status","--porcelain=v1","-z","--no-renames"]):undefined;
+ signal?.throwIfAborted();
+ return {world:{...world,ignored:checked},unreadable,changed:changed?.status===0?changed.stdout.split("\0").filter(Boolean).map(row=>row.slice(3)):undefined};
+}
 /** 🚀️ Reads the declared tables of `root` and runs the laws; manifest findings count as blocking errors. */
-export async function runGraphLawsV1(root:string,options:Readonly<{port?:GraphLawPortV1;executor?:GraphLawExecutorV1;scoped?:boolean;signal?:AbortSignal;now?:()=>number}>={}):Promise<GraphLawReportV1>{
- const port=options.port??defaultGraphLawPortV1(root),{world,unreadable}=readGraphLawWorldV1(port,options.signal),report=await graphLawsV1(world,{executor:options.executor,changed:options.scoped?port.changed():undefined,signal:options.signal,now:options.now});
+export async function runGraphLawsV1(root:string,options:Readonly<{port?:GraphLawPortV1;executor?:GraphLawExecutorV1;scoped?:boolean;signal?:AbortSignal;now?:()=>number;cycles?:ReadCycles;preparation?:ReadPreparation;outputs?:ReadOutputs}>={}):Promise<GraphLawReportV1>{
+ const {port,signal}=options;
+ const {world,unreadable,changed}=port?{...readGraphLawWorldV1(port,signal),changed:options.scoped?port.changed():undefined}:await observeGraphLawWorld(root,options.scoped===true,signal);
+ const report=await graphLawsV1(world,{executor:options.executor,changed,signal,now:options.now,cycles:options.cycles,preparation:options.preparation,outputs:options.outputs});
  if(!unreadable.length)return report;
  const extra:GraphLawFindingV1[]=unreadable.map(path=>({law:"manifest",code:"manifest-unreadable",severity:"error",subject:path,declarations:[{file:path,key:"$"}]}));
  return{...report,findings:[...extra,...report.findings],blocking:[...extra,...report.blocking],errors:report.errors+extra.length};

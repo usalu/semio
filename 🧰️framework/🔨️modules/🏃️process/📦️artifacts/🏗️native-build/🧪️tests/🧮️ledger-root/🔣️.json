@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "live",
+      "source": "live",
+      "owner": "live",
+      "state": null,
+      "expected": "live"
+    },
+    {
+      "id": "cut",
+      "source": "live/.cache/s/cut",
+      "owner": "live",
+      "state": null,
+      "expected": "live"
+    },
+    {
+      "id": "remote-cut",
+      "source": "remote/.cache/s/cut",
+      "owner": "remote",
+      "state": null,
+      "expected": "remote"
+    },
+    {
+      "id": "state-redirect",
+      "source": "live/.cache/s/cut",
+      "owner": "live",
+      "state": "state",
+      "expected": "state"
+    }
+  ]
+}

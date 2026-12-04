@@ -1,0 +1,22 @@
+[
+  {
+    "scenario": "managed",
+    "override": "/other.step",
+    "expectDefault": true
+  },
+  {
+    "scenario": "managed",
+    "override": null,
+    "expectDefault": true
+  },
+  {
+    "scenario": "step",
+    "override": "/other.step",
+    "expectDefault": false
+  },
+  {
+    "scenario": "step",
+    "override": null,
+    "expectDefault": true
+  }
+]

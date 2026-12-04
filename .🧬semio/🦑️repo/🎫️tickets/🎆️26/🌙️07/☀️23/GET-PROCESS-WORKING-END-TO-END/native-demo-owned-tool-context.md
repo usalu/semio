@@ -1,0 +1,3 @@
+# Demonstrator Owned Tool Context
+
+The refreshed-causal Demonstrator build reported E0432 for the XLSX array command work import of `semio_plugin::ArtifactOwnedToolJobContext`. The live plugin facade exposes the existing tool contract through `semio_plugin::app`, not its root. The caller now imports `semio_plugin::app::ArtifactOwnedToolJobContext`; this is the same context type required by the retained command trait, with no runtime change. A lightweight source assertion verified the public re-export and corrected import. No concurrent Cargo build was started; full compilation remains pending.

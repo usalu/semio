@@ -1,0 +1,13 @@
+# Resident Root Grant Forwarding
+
+Resident commands dispatch immediately while their root capacity reservation waits. Before this change, the admitted result was discarded even if the reservation later succeeded. In the playground path, a missing descriptor emitter reaches buildRepositoryCargoArtifacts, which projected its invocation environment before native planning; its CPU and storage controls did not issue the missing root memory grant.
+
+The root now carries the actual reservation promise into the live issued invocation frame. Resident dispatch remains immediate. The managed Cargo artifact producer awaits that promise before capturing its environment, and normal child projection then carries the admitted grant and plan. Cancellation rejects the wait; root teardown releases its existing reservation. The disabled gate resolves without a grant. A root already launched with an inherited grant has an immediately resolving reservation that retains its inherited envelope. An unrelated invocation cannot consume another frame's promise. No process-global capacity variables are changed and the Warden and ledger accounting remain active.
+
+The focused pinned Bun light run passed 19 tests and 96 assertions across root-command and resident-server files, including the independent Python resident-server oracle. It checks immediate background dispatch, admission waiting, the real isolated ledger, inherited and disabled environments, cancellation, and foreground behavior. The artifact boundary case executes the actual extracted and TypeScript-transpiled buildRepositoryCargoArtifacts function with its downstream ports mocked: its first environment capture is held until admission and is checked against the live ledger. It does not compile Cargo or establish cross-process descriptor-emitter startup. The canonical dev process PID 57634 was neither stopped nor restarted, and was launched before this change. Normal repo typecheck was previously blocked by unrelated edit-health gates.
+
+The existing Cargo-adapter forwarding subset also passed: 3 tests and 27 assertions. Its extracted-function port was updated to model the new invocation admission boundary.
+
+## Canonical dev process observation
+
+The fresh canonical Process dev launch progressed to the descriptor-emitter Cargo planning process. Its actual child process held both capacity grant and plan environment entries. A separate live machine ledger observation matched the child's grant to the root dev process and its 768 MB reservation. This verifies the actual cross-process forwarding that the focused resident test could only exercise at a mocked boundary. The canonical dev listener and installed Process runtime are still pending compiler completion.

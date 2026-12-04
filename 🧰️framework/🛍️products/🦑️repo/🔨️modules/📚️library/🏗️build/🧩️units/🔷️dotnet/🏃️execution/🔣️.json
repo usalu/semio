@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": ".NET Unit Action",
+  "definitions": {
+    "Rules": {"const": {
+      "command": "dotnet",
+      "arguments": ["{verb}", "{project}", "-c", "{configuration}", "--nologo", "-p:ProduceReferenceAssembly=true", "-p:Deterministic=true", "-p:DeterministicSourcePaths=false", "-p:DebugType=none", "-p:UseSharedCompilation=false", "-p:BaseIntermediateOutputPath={out}/obj/", "-p:OutDir={out}/bin/"],
+      "environment": {"DOTNET_CLI_TELEMETRY_OPTOUT":"1","DOTNET_NOLOGO":"1","MSBUILDDISABLENODEREUSE":"1"},
+      "assemblyVariable": "SEMIO_DOTNET_ASSEMBLY",
+      "interface": "dotnet-reference-assembly",
+      "graphElements": ["ProjectReference", "Import", "UsingTask"],
+      "standaloneArguments": ["-p:EnableSourceControlManagerQueries=false"],
+      "directoryImports": [
+        {"file":"Directory.Build.props","path":"DirectoryBuildPropsPath","enabled":"ImportDirectoryBuildProps"},
+        {"file":"Directory.Build.targets","path":"DirectoryBuildTargetsPath","enabled":"ImportDirectoryBuildTargets"},
+        {"file":"Directory.Packages.props","path":"DirectoryPackagesPropsPath","enabled":"ImportDirectoryPackagesProps"}
+      ],
+      "maximumOutputs": 4096,
+      "maximumPathBytes": 256
+    }},
+    "SdkVersion": {"type":"string","pattern":"^dotnet [0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "Configuration": {"type":"string","pattern":"^[A-Za-z0-9_-]+$","minLength":1,"maxLength":64},
+    "Assembly": {"type":"string","minLength":1,"maxLength":240}
+  }
+}

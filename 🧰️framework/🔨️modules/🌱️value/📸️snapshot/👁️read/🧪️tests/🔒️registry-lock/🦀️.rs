@@ -117,3 +117,82 @@ fn owned_retirement_birth_funds_the_original_header_before_moving_it() {
         }
     }
 }
+
+/// ⚖️ Transient contention and capacity preserve retry; terminal issuer states refuse without losing the exact owner.
+#[test]
+fn snapshot_read_admission_distinguishes_retryable_and_terminal_states() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("admission-cases.json")).unwrap();
+    for row in fixture["lease"].as_array().unwrap() {
+        let registry = SnapshotReadRegistryHandle::new();
+        let owner = Arc::new(73u64);
+        let state = row["state"].as_str().unwrap();
+        let guard = if state == "busy" { Some(registry.state.try_lock().unwrap()) } else {
+            let mut held = registry.state.try_lock().unwrap();
+            match state {
+                "full" => held.free_len = 0,
+                "generation-exhausted" => held.next_generation = (1u64 << 63) - 1,
+                "released" => { held.slots.release_page(); },
+                _ => panic!("unknown lease case"),
+            }
+            None
+        };
+        let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| registry.try_issue_original(owner.clone()));
+        let (reason, original) = result.err().expect("the fixture must refuse admission");
+        assert_eq!(reason.into_value_error().kind.as_str(), row["kind"].as_str().unwrap(), "{state}");
+        assert!(Arc::ptr_eq(&owner, &original), "{state}: exact owner retained");
+        assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0), "{state}: refusal allocates nothing");
+        drop((original, guard));
+        if state == "full" { registry.state.try_lock().unwrap().free_len = SNAPSHOT_READ_LEASE_CAPACITY; }
+    }
+    for row in fixture["authority"].as_array().unwrap() {
+        let registry = SnapshotReadRegistryHandle::new();
+        let state = row["state"].as_str().unwrap();
+        let sequence = match state { "busy" => 1, "revoked" => u64::MAX, "exhausted" => u64::MAX - 1, _ => panic!("unknown authority case") };
+        registry.authority_sequence.store(sequence, std::sync::atomic::Ordering::Release);
+        let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| registry.try_publish_authority(4, [17; 32]));
+        assert_eq!(result.unwrap_err().into_value_error().kind.as_str(), row["kind"].as_str().unwrap(), "{state}");
+        assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0), "{state}: refusal allocates nothing");
+        assert_eq!(registry.authority_sequence.load(std::sync::atomic::Ordering::Acquire), sequence);
+        if state == "busy" { registry.authority_sequence.store(0, std::sync::atomic::Ordering::Release); assert!(registry.try_publish_authority(4, [17; 32]).is_ok()); assert!(registry.authority_matches(4, [17; 32])); }
+    }
+}
+
+#[test]
+fn typed_snapshot_read_optional_borrow_tracks_its_original_alias() {
+    let registry = SnapshotReadRegistryHandle::new();
+    let owner = Arc::new(41u32);
+    let lease = registry.try_issue(owner.clone()).unwrap();
+    let mut read = SnapshotRead::new(owner, lease);
+    assert_eq!(read.try_get().copied(), Some(41));
+    let original = read.owner.take();
+    assert_eq!(read.try_get(), None);
+    read.owner = original;
+    assert_eq!(read.try_get().copied(), Some(41));
+    drop(read.into_erased().into_typed::<u32>(&registry).ok().unwrap());
+    assert!(registry.terminal_is_empty());
+}
+
+#[test]
+fn issuer_ownership_rejects_foreign_lease_with_same_root_and_authority() {
+    use crate::presence_test_retirement::{settled, with_effect, CLOSE_GRANT};
+    let registry = SnapshotReadRegistryHandle::new();
+    let foreign = SnapshotReadRegistryHandle::new();
+    assert!(registry.publish_authority(7, [9; 32]));
+    assert!(foreign.publish_authority(7, [9; 32]));
+    let mut issuer = SnapshotReadLeaseRegistryOwner::from_original(registry.clone());
+    let mut other = SnapshotReadLeaseRegistryOwner::from_original(foreign.clone());
+    let root = Arc::new(41u32);
+    let lease = registry.try_issue(root.clone()).unwrap();
+    let read = SnapshotRead::new(root, lease);
+    assert!(issuer.owns_read(&read));
+    assert!(!other.owns_read(&read));
+    drop(read.into_erased().into_typed::<u32>(&registry).ok().unwrap());
+    drop(registry);
+    drop(foreign);
+    for _ in 0..4096 {
+        with_effect(CLOSE_GRANT, 1 << 20, &mut None, |effect| settled(issuer.close_custody_step(effect))).result.unwrap();
+        with_effect(CLOSE_GRANT, 1 << 20, &mut None, |effect| settled(other.close_custody_step(effect))).result.unwrap();
+        if issuer.closed() && other.closed() { break; }
+    }
+    assert!(issuer.closed() && other.closed());
+}

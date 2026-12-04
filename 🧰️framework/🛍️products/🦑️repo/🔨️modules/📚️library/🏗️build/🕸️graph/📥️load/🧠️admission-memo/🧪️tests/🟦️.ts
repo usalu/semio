@@ -1,14 +1,15 @@
 /** 🧠️ Contract: the closed owner admission of a selected read and the facts of each of its owners are remembered on the machine, keyed by the scope and the admission format (the hash of the admission modules and schemas and of the declared inferrer stamps only, never of the whole graph implementation or of the bytes of a discovery module); the admission is served again only while every fact it was derived from holds, a memo that no longer holds still lends the facts of the owners whose own rows hold, and a corrupt, foreign, other-format or oversized memo is a miss, never an error.
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
-import{mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{createHash}from"node:crypto";
+import{mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{fileURLToPath}from"node:url";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import ts from"typescript";
 import{Database}from"bun:sqlite";
 import cases from"./🧫️cases.json";
-import{ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1,type AdmissionMemoV1}from"../🟦️.ts";
+import{admissionMemoObservationDigestV1,ownersOfAdmissionMemoV1,packAdmissionMemoV1,readAdmissionMemoV1,writeAdmissionMemoV1,type AdmissionMemoV1}from"../🟦️.ts";
 import{observeOwnerWithRetryV1}from"../../🛟️owner-isolation/🟦️.ts";
 import{createPackedRowListBuilderV1,createPackedRowStoreV1}from"../../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import{observationsHold}from"../../../../👁️observation/🟨️.mjs";
@@ -36,6 +37,28 @@ test("a written memo is served for its format and scope and its observations are
 test("the rows of an owner are stored once as indexes, an owner row the capture did not retain is appended",()=>{
  const memo=record();
  expect(memo.observations.length).toBe(3);expect(memo.owners[0]!.rows).toEqual([0,2]);
+});
+
+test("the verified memo identity detects same-size replacement with the same timestamp",async()=>{
+ const root=directory(),database=new Database(":memory:");
+ try{
+  const path=join(root,"s.admission.json"),memo=record(),oracle=(value:AdmissionMemoV1)=>{
+   const text=database.query("select group_concat(value,char(10)) as rows from (select value from json_each(?) order by key)").get(JSON.stringify(value.observations)) as {rows:string};
+   return createHash("sha256").update(JSON.stringify([value.version,value.format,value.scope,value.admission])+"\n"+text.rows).digest("hex");
+  };
+  await writeAdmissionMemoV1(path,memo,1<<20);utimesSync(path,1,1);
+  const original=await readAdmissionMemoV1(path,memo.scope,accept);
+  expect(original?.observedDigest).toBe(oracle(memo));
+  expect(original?.observedDigest).toBe(admissionMemoObservationDigestV1(memo));
+  await original?.close();
+  const updated={...memo,observations:[row("/w/o/📋️project.json",2),...memo.observations.slice(1)]};
+  await writeAdmissionMemoV1(path,updated,1<<20);utimesSync(path,1,1);
+  const replacement=await readAdmissionMemoV1(path,memo.scope,accept);
+  expect(replacement?.storedAt).toBe(original?.storedAt);
+  expect(replacement?.observedDigest).toBe(oracle(updated));
+  expect(replacement?.observedDigest).not.toBe(original?.observedDigest);
+  await replacement?.close();
+ }finally{database.close();rmSync(root,{recursive:true,force:true});}
 });
 
 test("a memo of another admission format, another scope, a corrupt file or a missing file is a miss",async()=>{
@@ -110,7 +133,9 @@ test("the selected inventory checks the registry scope, then asks the memo, deri
  expect(inventory).toBeGreaterThan(0);expect(scope).toBeGreaterThan(inventory);expect(read).toBeGreaterThan(scope);expect(derive).toBeGreaterThan(read);expect(write).toBeGreaterThan(derive);
  expect(source).toContain("remembered===undefined&&selected&&scope&&captured!==undefined");
  expect(source).toContain("value.format===loadedGraphAdmissionFormatV1");
- expect(source).toContain("for await(const owner of ownersOfAdmissionMemoV1(lent,known))");expect(source).toContain("finally{await lent.close();}");expect(source).toContain("ownerFactsPagesV1.admit(entry)");expect(source).not.toContain("readFile(memoPath");
+ const checked=source.indexOf("await buildGraphSourceFactsHoldV1(lent.observations",read),seed=source.indexOf("ownersOfAdmissionMemoV1(lent,known)",checked);
+ expect(checked).toBeGreaterThan(read);expect(seed).toBeGreaterThan(checked);expect(source.slice(seed,derive)).toMatch(/finally\s*\{\s*await lent\?\.close\(\);/u);
+ expect(source).toContain("ownerFactsPagesV1.admit(entry)");expect(source).not.toContain("readFile(memoPath");
  expect(source.slice(inventory,write)).not.toContain("loadedGraphModuleAuthorityV1");
 });
 

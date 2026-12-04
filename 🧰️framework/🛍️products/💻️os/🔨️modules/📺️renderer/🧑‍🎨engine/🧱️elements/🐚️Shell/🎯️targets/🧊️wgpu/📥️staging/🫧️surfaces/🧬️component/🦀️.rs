@@ -147,8 +147,8 @@ pub struct SettleState {
     /// 🐢️ The union of every [`UiDirtyScope`] declared since the last refresh pass drained it — this
     /// shell's half of React's `createUiRefreshCoalescerV1` owed slot. Producers (a dispatched
     /// action's `InvocationResult::ui_scope`, a command's, an extension answer's, plus whatever the
-    /// HOST dirtied by applying that pass's own effects) only DECLARE dirt here; `refresh_ui` is the
-    /// one place that takes it. Starts [`UiDirtyScope::None`], so a refresh nobody owes anything to
+    /// HOST dirtied by applying that pass's own effects) only DECLARE dirt here. A refresh takes
+    /// its scope at admission. Starts [`UiDirtyScope::None`], so a refresh nobody owes anything to
     /// re-renders nothing at all.
     pub owed_refresh_scope: UiDirtyScope,
     /// 🫀️ The runtime-owned settle lane's shell half — see [`ShellSettlePump`]. Producers only ARM it

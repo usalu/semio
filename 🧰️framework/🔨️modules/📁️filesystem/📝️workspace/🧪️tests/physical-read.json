@@ -1,0 +1,1 @@
+{"directories":["a","a/b"],"file":"a/b/source","contents":"one physical source","aliases":{"alias":"a","a/alias":"b","leaf":"a/b/source"},"refused":["alias/b/source","a/alias/source","leaf"]}

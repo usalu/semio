@@ -59,13 +59,18 @@ export function assertActorComponentExports(component: Record<string, unknown>, 
 }
 
 export const PLUGIN_DESCRIPTOR_PROBE_SOURCE = `
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 ${assertActorComponentExports.toString()}
 const moduleUrl = pathToFileURL(process.argv[1]);
 const factory = await import(moduleUrl.href);
 const { createActorHost } = await import(new URL(${JSON.stringify(PLUGIN_HOST_IMPORT)}, moduleUrl).href);
-const component = await factory.instantiate(async (name) => WebAssembly.compile(await readFile(new URL(name, moduleUrl))), { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: createActorHost("describe-probe", 1n) });
+const compileCore = (name) => {
+  const body = Readable.toWeb(createReadStream(new URL(name, moduleUrl)));
+  return WebAssembly.compileStreaming(new Response(body, { headers: { "Content-Type": "application/wasm" } }));
+};
+const component = await factory.instantiate(compileCore, { ...factory.wasiImports, ${JSON.stringify(PLUGIN_HOST_IMPORT)}: createActorHost("describe-probe", 1n) });
 assertActorComponentExports(component, ${JSON.stringify(ACTOR_COMPONENT_EXPORTS)});
 const grant = { maximumItems: 1n << 20n, maximumCopyBytes: 64n << 20n, maximumCapacityBytes: 64n << 20n, maximumReleaseBytes: 64n << 20n, maximumDepth: 64n };
 const fuel = 1n << 24n;

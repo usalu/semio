@@ -1,4 +1,4 @@
-import { examplesForApp, type ManifestExample } from "@semio-tech/framework-manifest/contributions-and-examples";
+import { examplesForApp, type ManifestExample } from "../../../../../../../🔨️modules/🛂️manifest/🗣️contributions-and-examples/🟦️.ts";
 import type { ArtifactDialect } from "@semio-tech/schema-ts/artifact-reference";
 import { declaredPlaygroundCatalogDefaultV1 } from "../⭐️default/🟦️.ts";
 import { declaredPlaygroundCompositionPathV1 } from "../🧩️composition/🟦️.ts";
@@ -10,7 +10,7 @@ import { join, posix, relative } from "node:path";
 import type { RegistryCatalogInputView } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
 import { findWorkspaceRoot } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { registryCatalogInputView, registryExampleCatalog } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟦️.ts";
-import { generatePluginRegistry, parseTomlStringArray, readDescriptorJson, tomlBlocksAfterHeader, TAXONOMY, type GeneratePluginRegistryOptions, type RegistryChannelDiagnosticV1 } from "../../🔎️discovery/🟦️.ts";
+import { generatePluginRegistry, parseTomlStringArray, readDescriptorJson, tomlBlocksAfterHeader, TAXONOMY, type DeployedRegistryEntryV1, type GeneratePluginRegistryOptions, type RegistryChannelDiagnosticV1 } from "../../🔎️discovery/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
 /** 🔢️ Every integer in a `key = [1, 2]` inline TOML array found inside `text` (used for
@@ -157,13 +157,19 @@ export function parsePlaygroundsForCrate(manifestPath: string, pluginId: string,
 /** 🕹️ Scans every plugin/module crate for `[[package.metadata.semio.playground]]` rows and flattens them into one repo-wide catalog. */
 export function generatePlaygroundRegistry(repoRoot = findWorkspaceRoot(), options: GeneratePluginRegistryOptions = {}): PlaygroundEntry[] {
   const view = options.view ?? registryCatalogInputView(repoRoot, TAXONOMY);
-  const entries = generatePluginRegistry(repoRoot, { ...options, view });
+  return projectPlaygroundRegistryV1(repoRoot, generatePluginRegistry(repoRoot, { ...options, view }), view);
+}
+
+/** 🪞️ Projects authored playground rows from the same admitted entries used by component selection. */
+export function projectPlaygroundRegistryV1(repoRoot: string, entries: readonly DeployedRegistryEntryV1[], view: RegistryCatalogInputView): PlaygroundEntry[] {
   const playgrounds: PlaygroundEntry[] = [];
   for (const entry of entries) {
     const manifestPath = join(repoRoot, entry.cratePath, "Cargo.toml");
+    const rows = parsePlaygroundsForCrate(manifestPath, entry.pluginId, entry.cratePath, repoRoot, view);
+    if (rows.length === 0) continue;
     const crateAssets = parseAssetsForCrate(manifestPath, repoRoot, view);
     const descriptor = readDescriptorJson(repoRoot, entry.cratePath, view);
-    for (const playground of parsePlaygroundsForCrate(manifestPath, entry.pluginId, entry.cratePath, repoRoot, view)) {
+    for (const playground of rows) {
       const assets = crateAssets.filter((asset) => asset.app === undefined || asset.app === playground.app);
       const declared = declaredExampleIdsForPlayground(descriptor, playground.app);
       playgrounds.push({ ...playground, examples: discoverExamplesForPlayground(repoRoot, entry.cratePath, declared, view), assets });

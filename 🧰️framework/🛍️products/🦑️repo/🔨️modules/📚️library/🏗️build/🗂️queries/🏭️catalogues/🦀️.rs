@@ -1,0 +1,189 @@
+//! 🗂️ Compiles the incremental and concurrency listings from their authored catalogues.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{fs, path::Path};
+
+#[derive(Serialize)]
+struct ScenarioListingRow<'a> {
+    id: &'a str,
+    area: &'a str,
+    kind: &'a str,
+    target: &'a str,
+    title: &'a str,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Session {
+    id: String,
+    group: String,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Workload {
+    id: String,
+    criteria: String,
+    sessions: Vec<Session>,
+}
+
+fn read(path: &str) -> Value {
+    println!("cargo:rerun-if-changed={path}");
+    serde_json::from_slice(&fs::read(path).expect("read catalogue")).expect("parse catalogue")
+}
+
+fn text(value: &Value) -> String {
+    value.as_str().expect("catalogue text").to_owned()
+}
+
+fn grid(rows: Vec<[String; 5]>, right: Option<usize>) -> String {
+    let widths: [usize; 5] = std::array::from_fn(|i| {
+        rows.iter().map(|row| row[i].encode_utf16().count()).max().unwrap_or_default()
+    });
+    rows.into_iter().map(|row| {
+        let cells = row.into_iter().enumerate().map(|(i, value)| {
+            let pad = " ".repeat(widths[i] - value.encode_utf16().count());
+            if Some(i) == right { pad + &value } else { value + &pad }
+        }).collect::<Vec<_>>();
+        cells.join("  ").trim_end().to_owned()
+    }).collect::<Vec<_>>().join("\n")
+}
+
+#[derive(Serialize)]
+struct Subcommand<'a> {
+    name: &'a str,
+    flags: &'a Value,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuildRoute<'a> {
+    operation: &'a str,
+    kernel: &'a str,
+    module: &'a str,
+    native_handlers: Vec<&'a str>,
+    flags: &'a Value,
+    subcommands: Vec<Subcommand<'a>>,
+    dry_run: bool,
+    progress: bool,
+    cancellable: bool,
+    reads_graph: bool,
+    memory_capped: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RouteInventory<'a> { version: u8, global_flags: Vec<&'a str>, examples: &'a Value, operations: Vec<BuildRoute<'a>> }
+
+fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Value) {
+    use std::fmt::Write as _;
+    let names: Vec<_> = routes.iter().map(|row| row.operation).collect();
+    let mut source = format!("const BUILD_VERBS: &[&str] = &{names:?};\n");
+    println!("cargo:rerun-if-changed=../../../📚️library/🏗️build/🚪️door/🔣️.json");
+    let policy: Value = serde_json::from_str(include_str!("../../🚪️door/🔣️.json")).expect("parse build door policy");
+    source.push_str("const BUILD_ALIASES: &[BuildAlias] = &[\n");
+    for alias in policy["aliases"].as_array().expect("build door aliases") {
+        let options = |key: &str| alias[key].as_array().expect("alias options").iter().map(text).collect::<Vec<_>>();
+        let command = text(&alias["command"]);
+        let operation = text(&alias["operation"]);
+        assert!(names.contains(&operation.as_str()), "unknown alias operation {operation}");
+        let path_operands = alias["launcherPathOperands"].as_bool().expect("alias path operand policy");
+        writeln!(source, "BuildAlias {{ command: {command:?}, operation: {operation:?}, path_operands: {path_operands}, any_of: &{:?}, insert: &{:?} }},", options("launcherAnyOf"), options("insert")).unwrap();
+    }
+    source.push_str("];\n");
+    source.push_str("pub(super) fn required_argument(command: &str) -> Option<&'static str> { match command {\n");
+    for row in catalogue["operations"].as_array().expect("build operations") {
+        let name = row["name"].as_str().expect("operation name");
+        let synopsis = row["synopsis"].as_str().expect("operation synopsis");
+        if let Some(operand) = synopsis.split_whitespace().nth(1).filter(|word| word.starts_with('<')) {
+            writeln!(source, "{name:?} => Some({operand:?}),").unwrap();
+        }
+    }
+    source.push_str("_ => None, } }\n");
+    source.push_str("pub(super) fn closed_subcommands(command: &str) -> Option<&'static [&'static str]> { match command {\n");
+    for name in policy["closedSubcommands"].as_array().expect("closed build operations").iter().map(text) {
+        let operation = catalogue["operations"].as_array().unwrap().iter().find(|row| row["name"] == name)
+            .expect("catalogued closed operation");
+        let choices: Vec<_> = operation["subcommands"].as_array().expect("closed subcommands").iter()
+            .map(|row| text(&row["name"])).collect();
+        writeln!(source, "{name:?} => Some(&{choices:?}),").unwrap();
+    }
+    source.push_str("_ => None, } }\n");
+    source.push_str("fn native_handlers(operation: &str) -> &'static [NativeHandler] { match operation {\n");
+    for route in routes.iter().filter(|row| !row.native_handlers.is_empty()) {
+        write!(source, "{:?} => &[", route.operation).unwrap();
+        for handler in &route.native_handlers {
+            let (module, function) = handler.split_once("::").expect("native module and function");
+            for identifier in [module, function] {
+                assert!(identifier.starts_with(|c: char| c.is_ascii_lowercase())
+                    && identifier.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_'), "invalid native handler {handler}");
+            }
+            write!(source, "NativeHandler {{ name: {handler:?}, run: super::{module}::{function} }},").unwrap();
+        }
+        source.push_str("],\n");
+    }
+    source.push_str("_ => &[],\n} }\n");
+    fs::write(out.join("build-verbs.rs"), source).expect("emit native dispatch");
+}
+
+fn write_build_routes(out: &Path) {
+    let catalogue = read("../../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
+    let schema = read("../../../📚️library/🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json");
+    let policy = &schema["properties"];
+    let graph = &policy["graph"]["const"];
+    let contains = |items: &Value, id: &str| items.as_array().unwrap().iter().any(|item| item.as_str() == Some(id));
+    let operations: Vec<_> = catalogue["operations"].as_array().unwrap().iter().map(|row| {
+        let operation = row["name"].as_str().expect("operation name");
+        let kernel = row["kernel"].as_str().expect("operation kernel");
+        let module = policy["kernels"]["const"][kernel].as_str().expect("registered kernel module");
+        let reads_graph = contains(&graph["kinds"], kernel) && !contains(&graph["freeVerbs"], operation);
+        let memory_capped = reads_graph || contains(&policy["capped"]["const"]["kinds"], kernel);
+        let native_handlers = row["nativeHandlers"].as_array().into_iter().flatten()
+            .map(|handler| handler.as_str().expect("native handler name")).collect();
+        let flags = &row["flags"];
+        let subcommands = row["subcommands"].as_array().into_iter().flatten().map(|sub| Subcommand {
+            name: sub["name"].as_str().expect("subcommand name"),
+            flags: sub.get("flags").unwrap_or(flags),
+        }).collect();
+        let capability = |name: &str| row[name].as_bool().expect("declared operation capability");
+        BuildRoute { operation, kernel, module, native_handlers, reads_graph, memory_capped, flags, subcommands,
+            dry_run: capability("dryRun"), progress: capability("progress"), cancellable: capability("cancellable") }
+    }).collect();
+    write_native_dispatch(out, &operations, &catalogue);
+    let routing = read("../../../📚️library/🏗️build/⌨️command/🧭️selection/🔣️.json");
+    let global_flags = catalogue["flags"].as_array().expect("catalogue flags").iter()
+        .filter(|flag| flag.get("operations").is_none()).map(|flag| flag["name"].as_str().expect("flag name")).collect();
+    let mut bytes = serde_json::to_vec(&RouteInventory {version: 1, global_flags, examples: &routing["cases"], operations}).expect("encode build routes");
+    bytes.push(b'\n');
+    fs::write(out.join("build-routes.json"), bytes).expect("emit build routes");
+}
+
+pub(super) fn write(out: &Path) {
+    write_build_routes(out);
+    let inc_schema = read("../../../📚️library/🏗️build/📏️incremental/🧬️schema/🔣️.json");
+    let con_schema = read("../../../📚️library/🏗️build/📏️incremental/🤝️concurrent/🧬️schema/🔣️.json");
+    let phases = inc_schema["definitions"]["Policy"]["const"]["phases"].as_array().unwrap().iter().map(text).collect::<Vec<_>>();
+    let limit = con_schema["definitions"]["Policy"]["const"]["maximumSessions"].as_u64().unwrap();
+    fs::write(out.join("scenario-options.rs"), format!("const PHASES: &[&str] = &{phases:?};\nconst MAX_SESSIONS: u64 = {limit};")).unwrap();
+    let incremental = read("../../../📚️library/🏗️build/📏️incremental/📋️scenarios/🔣️.json");
+    let concurrent = read("../../../📚️library/🏗️build/📏️incremental/🤝️concurrent/🎬️workloads/🔣️.json");
+    let workloads: Vec<Workload> = serde_json::from_value(concurrent["workloads"].clone()).expect("workload rows");
+    fs::write(out.join("concurrency-list.json"), serde_json::to_string_pretty(&workloads).unwrap()).unwrap();
+    for lang in ["en", "de"] {
+        let heading = |catalogue: &Value, keys: [&str; 5]| keys.map(|key| text(&catalogue["labels"][key][lang]));
+        let mut scenarios = vec![heading(&incremental, ["scenario", "area", "kind", "target", "title"])];
+        for row in incremental["scenarios"].as_array().expect("scenarios") {
+            scenarios.push([text(&row["id"]), text(&row["area"]), text(&row["kind"]), text(&row["target"]), text(&row["title"][lang])]);
+        }
+        let listing: Vec<_> = scenarios.iter().skip(1).map(|[id, area, kind, target, title]| ScenarioListingRow {
+            id, area, kind, target, title,
+        }).collect();
+        fs::write(out.join(format!("incremental-list-{lang}.json")), serde_json::to_string_pretty(&listing).unwrap()).unwrap();
+        let mut groups = vec![heading(&concurrent, ["workload", "criteria", "sessions", "group", "title"])];
+        for (row, facts) in workloads.iter().zip(concurrent["workloads"].as_array().unwrap()) {
+            let sessions = row.sessions.iter().map(|s| format!("{}[{}]", s.id, s.group)).collect::<Vec<_>>();
+            groups.push([row.id.clone(), row.criteria.clone(), sessions.len().to_string(), sessions.join(" "), text(&facts["title"][lang])]);
+        }
+        fs::write(out.join(format!("incremental-list-{lang}.txt")), grid(scenarios, None)).unwrap();
+        fs::write(out.join(format!("concurrency-list-{lang}.txt")), grid(groups, Some(2))).unwrap();
+    }
+}

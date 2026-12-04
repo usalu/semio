@@ -131,8 +131,8 @@ impl NativePureHost for NativeBrowserHost {
         }
     }
 
-    fn operation_reserve_return(&self, _kind: OperationReturnAllocation, count: u64) -> u32 {
-        self.admit(|turn| count > turn.maximum_items)
+    fn operation_reserve_return(&self, kind: OperationReturnAllocation, count: u64) -> u32 {
+        self.admit(|turn| count > if matches!(kind, OperationReturnAllocation::Bytes | OperationReturnAllocation::StringBytes) { turn.maximum_capacity_bytes } else { turn.maximum_items })
     }
 
     fn operation_finish(&self, owned: u64) -> u32 {

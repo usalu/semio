@@ -82,7 +82,7 @@ pub fn build_bounded_native_edit_tool_job<E: BoundedNativeEditingEditor>(request
         return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "bounded native edit command does not match its addressed tool").into());
     }
     let tool_id = E::command_id(&original.command);
-    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, E::command_id, E::NATIVE_MAXIMUM_RAW_BYTES, E::NATIVE_MAXIMUM_WORK_ITEMS, E::NATIVE_CHECKPOINT_RESUME, |_request| E::native_edit_work(tool_id))
+    semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, E::command_id, E::NATIVE_MAXIMUM_RAW_BYTES, E::native_edit_maximum_work_items(tool_id), E::NATIVE_CHECKPOINT_RESUME, |_request| E::native_edit_work(tool_id))
 }
 
 pub fn bounded_native_edit_bounded_first_step_proofs<E: BoundedNativeEditingEditor>(owner_file: &'static str, controller_id: &'static str, artifact_schema: &'static str) -> Vec<ArtifactBoundedFirstStepProof> {

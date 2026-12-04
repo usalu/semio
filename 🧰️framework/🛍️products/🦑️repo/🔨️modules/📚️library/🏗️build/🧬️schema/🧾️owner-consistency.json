@@ -9,12 +9,13 @@
     "version": { "const": 1 },
     "policy": {
       "type": "object",
-      "required": ["collections", "moduleMember", "generated"],
+      "required": ["collections", "moduleMember", "generated", "runtimeStateDirectories"],
       "additionalProperties": false,
       "properties": {
         "collections": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "moduleMember": { "type": "string", "minLength": 1 },
-        "generated": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        "generated": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "runtimeStateDirectories": { "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     },
     "moveScopes": {

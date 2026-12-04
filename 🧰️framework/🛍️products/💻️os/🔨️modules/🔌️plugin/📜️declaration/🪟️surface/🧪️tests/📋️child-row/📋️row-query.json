@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "id": "no-funding",
+      "index": 0,
+      "funded": false,
+      "result": "pending"
+    },
+    {
+      "id": "exact-first",
+      "index": 0,
+      "funded": true,
+      "result": "ready"
+    },
+    {
+      "id": "exact-end",
+      "index": 1,
+      "funded": true,
+      "result": "end"
+    },
+    {
+      "id": "beyond-end",
+      "index": 2,
+      "funded": true,
+      "result": "refused"
+    }
+  ],
+  "lifecycle": {
+    "stagedReadable": false,
+    "publishedReadable": true,
+    "deniedClearRetains": true,
+    "paidClearEmpty": true,
+    "samePlacement": true
+  }
+}

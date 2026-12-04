@@ -1,0 +1,5 @@
+# Live Compiler Admission Waits
+
+The active Stdio registration Cargo process repeatedly encounters units whose estimated need is slightly above the 1,536 MB parent grant including driver overhead. One sampled unit requested 25 MB, waited for growth for up to one minute under machine pressure and then ran alone using the existing fallback. The admission policy explicitly declares this bounded overhead wait and fallback; the observation demonstrates real delay but does not by itself establish an erroneous queue decision or justify changing the timeout. The independent graph planner was reserving 5.47 GiB in the same sample.
+
+The same Wasm retry continued through SEMIO and PNG crates with no component terminal; the count of 1,977 artifact events includes replay from both attempts and is not a unique closure or completion percentage. Both live Cargo processes remained present, with no registration test result, component receipt or compiler failure in the sampled output. No build, source or existing process was changed.

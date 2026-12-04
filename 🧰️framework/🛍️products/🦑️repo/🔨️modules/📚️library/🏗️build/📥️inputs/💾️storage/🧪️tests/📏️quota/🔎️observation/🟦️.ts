@@ -1,3 +1,4 @@
+import {relative,resolve,join,sep} from "node:path";
 import {test,expect} from "bun:test";
 import {loadProductFunctionsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
 import Ajv from "ajv";
@@ -17,4 +18,21 @@ test("optional quota refusal observes exact closed DATA without changing capacit
  }
  const refused=actual.observe(new Proxy({},{get(){throw Error("Refused observation");}}));expect(refused).toEqual({version:1,observed:false});expect(validate(refused)).toBe(true);
  }finally{db.close();}
+});
+
+
+test("a writer can adopt a lower checked durable count without disturbing pending reservations",()=>{
+ const owner=loadProductFunctionsSyncV1(new URL("../../../🟨️.mjs",import.meta.url),["optionalGraphQuotaObservationV1","createBuildGraphOptionalQuotaV1"],{quotaSchema:contract.definitions.OptionalQuota,schema:contract,validateJsonSchemaSubset}),row=fixture.adoption,quota=owner.createBuildGraphOptionalQuotaV1({maximumBytes:row.maximumBytes,usedBytes:row.oldUsedBytes,availableBytes:row.availableBytes,minimumAvailableBytes:row.minimumAvailableBytes}),plan={peakBytes:row.peakBytes,retainedDeltaBytes:row.peakBytes},db=new Database(":memory:");
+ try{expect(quota.reserve(plan)).toBeUndefined();const oracle=db.query("select ?1+?2<=?3 accepted").get(row.actualBytes,row.peakBytes,row.maximumBytes) as {accepted:number};expect(oracle.accepted).toBe(1);quota.adopt(row.actualBytes,row.availableBytes);const pending=quota.reserve(plan);expect(pending).toBeDefined();expect(()=>quota.adopt(0,row.availableBytes)).toThrow("Clean optional graph quota adoption required");pending.commit();expect(quota.usedBytes).toBe(row.actualBytes+row.peakBytes);expect(()=>quota.adopt(quota.usedBytes+1,row.availableBytes)).toThrow();}finally{db.close();}
+});
+
+
+test("a live writer adopts a clean durable recount before retrying its quota refusal",()=>{
+ const row=fixture.adoption;let current:any,writes=0,dirty=false,physical=row.actualBytes;const backing={optionalMinimumAvailableBytes:row.minimumAvailableBytes,observeOptionalPublication:()=>{}};
+ const bindings={quotaSchema:contract.definitions.OptionalQuota,schema:contract,validateJsonSchemaSubset,stagings:{getStore:()=>undefined},writers:{getStore:()=>current},backings:{getStore:()=>backing},requireRepositoryBuildGraphObservationPathV1:()=>{},requireRepositoryBuildGraphWriterV1:()=>{},requireNativeStoragePathV1:()=>{},isolatedGraphWriterScopeV1:()=>undefined,isBuildGraphOptionalCachePathV1:()=>true,nativeStatfsSyncV1:()=>({bavail:row.availableBytes,bsize:1}),relative,resolve,join,sep,recordBuildGraphOptionalMemberV1:()=>{}};
+ const owner=loadProductFunctionsSyncV1(new URL("../../../🟨️.mjs",import.meta.url),["optionalGraphQuotaObservationV1","createBuildGraphOptionalQuotaV1","withBuildGraphOptionalPublicationsV1"],bindings),quota=owner.createBuildGraphOptionalQuotaV1({maximumBytes:row.maximumBytes,usedBytes:row.oldUsedBytes,availableBytes:row.availableBytes,minimumAvailableBytes:row.minimumAvailableBytes});
+ current={workspace:"/graph",store:{root:"/graph"},optionalQuota:quota,ledger:{observe:()=>({usedBytes:physical,dirty}),publish:(_plan:unknown,write:()=>void)=>{writes++;write();return true;}}};const plan={peakBytes:row.peakBytes,retainedDeltaBytes:row.peakBytes};
+ expect(owner.withBuildGraphOptionalPublicationsV1(["/graph/inference/np/a"],plan,()=>{})).toBe(true);expect(writes).toBe(1);expect(quota.usedBytes).toBe(row.actualBytes+row.peakBytes);
+ current.optionalQuota=owner.createBuildGraphOptionalQuotaV1({maximumBytes:row.maximumBytes,usedBytes:row.oldUsedBytes,availableBytes:row.availableBytes,minimumAvailableBytes:row.minimumAvailableBytes});dirty=true;expect(owner.withBuildGraphOptionalPublicationsV1(["/graph/inference/np/a"],plan,()=>{})).toBe(false);expect(writes).toBe(1);expect(current.optionalQuota.usedBytes).toBe(row.oldUsedBytes);
+ current.ledger.observe=()=>{throw Object.assign(Error("busy"),{code:"SQLITE_BUSY"});};const reasons:string[]=[];expect(owner.withBuildGraphOptionalPublicationsV1(["/graph/inference/np/a"],plan,()=>{},(reason:string)=>reasons.push(reason))).toBe(false);expect(reasons).toEqual(["ledger-contention"]);expect(writes).toBe(1);
 });

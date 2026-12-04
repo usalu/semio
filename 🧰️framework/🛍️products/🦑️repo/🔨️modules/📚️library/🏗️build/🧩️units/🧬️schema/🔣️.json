@@ -284,6 +284,11 @@
             }
           ]
         },
+        "artifact": {
+          "description": "A serialized Go interface archive set retained for dependent compilation.",
+          "type": "string",
+          "maxLength": 4194304
+        },
         "milliseconds": {
           "type": "integer",
           "minimum": 0
@@ -394,7 +399,8 @@
         "go",
         "python",
         "rust",
-        "messages"
+        "messages",
+        "sources"
       ],
       "properties": {
         "version": {
@@ -602,6 +608,38 @@
               }
             }
           }
+        },
+        "sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "go",
+            "python",
+            "dotnet",
+            "cpp",
+            "wit",
+            "tex"
+          ],
+          "properties": {
+            "go": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            },
+            "python": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            },
+            "dotnet": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            },
+            "cpp": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            },
+            "wit": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            },
+            "tex": {
+              "$ref": "#/definitions/UnitSourceSelector"
+            }
+          }
         }
       }
     },
@@ -639,6 +677,38 @@
         },
         "closure": {
           "$ref": "#/definitions/Digest"
+        }
+      }
+    },
+    "UnitSourceSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suffixes",
+        "names",
+        "foldedSuffixes"
+      ],
+      "properties": {
+        "suffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "foldedSuffixes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     }

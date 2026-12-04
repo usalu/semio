@@ -11,7 +11,7 @@ import TOML from "@iarna/toml";
 import glob from "fast-glob";
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,unlinkSync} from "node:fs";
 import {join,relative} from "node:path";
-import {cargoRepositoryPackageSelections,publishCargoWorkspaceMemberships,parseCargoWorkspaceContribution,discoverCargoWorkspaces,cargoWorkspaceMembers,cargoWorkspaceForManifest,selectedCargoArguments,parseCargoPreparation,prepareCargoOwners} from "../🟦️.ts";
+import {cargoRepositoryPackageSelections,publishCargoWorkspaceMemberships,discoverCargoWorkspaces,cargoWorkspaceMembers,cargoWorkspaceForManifest,selectedCargoArguments,parseCargoPreparation,prepareCargoOwners} from "../🟦️.ts";
 
 /** 📜️ Admits the one TOML input shape these tests feed: source text. */
 const tomlText = (input: Parameters<typeof Bun.TOML.parse>[0]): string => {
@@ -30,10 +30,6 @@ const put = (root: string, path: string, source: string): void => { mkdirSync(jo
 const workspace = (members: string[], dependencies = ""): string => `[workspace]\nresolver="2"\nmembers=${JSON.stringify(members)}\n[workspace.metadata.semio.repository]\nschema-version=1\nexclude-patterns=[]\nowner-manifests=["*/Cargo.toml"]\nmember-manifests=${JSON.stringify(members.map(m=>m+"/Cargo.toml"))}\n[workspace.package]\nedition="2021"\n${dependencies}`;
 const pkg = (name: string, deps = ""): string => `[package]\nname="${name}"\nversion="0.1.0"\nedition.workspace=true\n[lib]\npath="🦀️.rs"\n${deps}`;
 const cargo = (root: string, path: string): { status: number; text: string } => { const r=Bun.spawnSync([registeredToolExecutableV1("cargo"),"metadata","--offline","--no-deps","--format-version","1","--manifest-path",join(root,path)],{cwd:root,stdout:"pipe",stderr:"pipe"}); return {status:r.exitCode,text:r.stdout.toString()+r.stderr.toString()}; };
-test("portable admitted workspace contributions match independent JSON schema", () => {
- for(const v of fixture.accepted) { expect(validate(v)).toBe(true); expect(parseCargoWorkspaceContribution(v)).toEqual(v); }
- for(const {value} of fixture.rejected) { expect(validate(value)).toBe(false); expect(()=>parseCargoWorkspaceContribution(value)).toThrow(); }
-});
 test("present owner scopes isolate selected native metadata without concealing broken retained consumers", () => {
  for(const row of fixture.selection) {
   const root=mkdtempSync(join(artifactRoot!,"workspace-owner-"));

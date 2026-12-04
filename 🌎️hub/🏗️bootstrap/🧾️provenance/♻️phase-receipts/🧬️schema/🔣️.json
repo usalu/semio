@@ -36,6 +36,25 @@
         },
         "receiptId": { "$ref": "#/$defs/Sha256" }
       }
+    },
+    "CatalogPackageStateV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "pluginId", "parts", "files"],
+      "properties": {
+        "schema": { "const": "semio.hub.catalog-package-state/v1" },
+        "pluginId": { "type": "string", "minLength": 1 },
+        "parts": { "type": "object" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "byteLength"],
+            "properties": { "path": { "type": "string", "minLength": 1 }, "sha256": { "$ref": "#/$defs/Sha256" }, "byteLength": { "type": "integer", "minimum": 0 } }
+          }
+        }
+      }
     }
   }
 }

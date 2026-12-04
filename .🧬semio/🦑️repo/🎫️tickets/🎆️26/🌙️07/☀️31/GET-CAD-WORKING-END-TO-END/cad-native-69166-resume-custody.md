@@ -1,0 +1,7 @@
+# Native owner 69166 custody sample
+
+The enforcing warden's latest sampled action says it **resumed** PID 69166 when memory was calm again. The same status currently reports tight/warn pressure. Repo leases still attributes its shared Cargo store/build leases, exclusive Cargo custody lease, and exclusive compiler CPU slot to 69166, started by orchestration PID 89291. The last displayed source-admission progress is 992/992 and was silent for 104 seconds. This is not an authoritative process terminal or proof of a Cargo result.
+
+The scheduler still lists one running job, `cargo --store=shared#fc644bfb55b2@39bd968dff999626`, with 4098 MiB reserved, and no queued scheduler jobs in this sample. The orchestration grant for 89291 remains active. A stopped-process observation before the resume is not a completed owner, and current status cannot establish a full descendant tree or that Cargo has succeeded.
+
+The existing Stdio proof watcher waits for its specified live priority owners to end, then invokes the ordinary admitted Repo Cargo path; its descriptor and registration proofs each require an exact source snapshot and named test verdicts. The compiler image owner separately accounts for live writers, headroom and its collector. Normal owner completion, release/cleanup, and fresh admission govern advancement; no manual lease deletion, resume signal, duplicate Cargo or other process intervention was made.

@@ -1,0 +1,60 @@
+{
+  "selected": [
+    "cad",
+    "forms",
+    "bim"
+  ],
+  "workspaces": [
+    {
+      "root": "hub",
+      "packages": {
+        "semio-hub-bim-component": "bim",
+        "semio-hub-cad-component": "cad",
+        "semio-hub-forms-component": "forms",
+        "semio-hub-stdio-component": "stdio"
+      }
+    },
+    {
+      "root": "extensions",
+      "packages": {
+        "semio-s-plugin-example-component": "example"
+      }
+    }
+  ],
+  "modes": {
+    "release": [
+      {
+        "id": "release-00-lean",
+        "lto": "off",
+        "packages": [
+          "semio-hub-cad-component"
+        ]
+      },
+      {
+        "id": "release-00",
+        "lto": "thin",
+        "packages": [
+          "semio-hub-bim-component",
+          "semio-hub-forms-component"
+        ]
+      }
+    ],
+    "prototype": [
+      {
+        "id": "prototype-00-lean",
+        "lto": "off",
+        "packages": [
+          "semio-hub-bim-component"
+        ]
+      },
+      {
+        "id": "prototype-00",
+        "lto": "thin",
+        "packages": [
+          "semio-hub-cad-component",
+          "semio-hub-forms-component"
+        ]
+      }
+    ]
+  }
+}

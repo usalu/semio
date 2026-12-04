@@ -7,6 +7,7 @@ import Ajv from "ajv";
 import setupSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {systemToolContextV1} from "../../⌨️command/🟦️.ts";
+import {runToolStepV1} from "../../📈️step-progress/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {setupToolsV1,toolRowV1,toolSetupMessageV1,verifyToolV1,type ToolContextV1} from "../../🟦️.ts";
 
@@ -54,6 +55,22 @@ test("a real verification child can report absence, followed by a successful pro
    expect(result.found,JSON.stringify(result)).toBe(expected.status==="ok"?"1":null);
    if(expected.status==="missing")expect(result.reason).toContain(expected.output);
   }
+ });
+});
+
+test("a bounded tool step captures the real version probe and retains cancellation", async () => {
+ const root = import.meta.dir, args = [join(root, "🟨️.cjs"), "present"];
+ const independent = spawnSync(process.execPath, args, {encoding: "utf8"});
+ expect(independent.status).toBe(fixture.present.code);
+ expect(independent.stdout.trim()).toBe(fixture.present.output);
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version: 1, owner: "test:tool-probe", maximumElapsedMilliseconds: 10000}, {}, Date.now()), async original => {
+  const parent = createIssuedResourceControlV1(original, "test:tool-probe", 0);
+  const context = systemToolContextV1(root, parent);
+  const captured = await runToolStepV1({tool: "probe", step: "verify", signal: parent.signal}, stop => context.capture(process.execPath, args, root, stop));
+  expect(captured.trim()).toBe(independent.stdout.trim());
+  const alreadyAborted = new AbortController(), reason = new Error("probe cancelled");
+  alreadyAborted.abort(reason);
+  await expect(context.capture(process.execPath, args, root, alreadyAborted.signal)).rejects.toBe(reason);
  });
 });
 

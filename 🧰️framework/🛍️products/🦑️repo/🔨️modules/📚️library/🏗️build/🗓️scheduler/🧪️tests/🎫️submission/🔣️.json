@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "phase": "submit",
+      "writer": "release",
+      "executions": 1
+    },
+    {
+      "phase": "submit",
+      "writer": "cancel",
+      "executions": 0
+    },
+    {
+      "phase": "observe",
+      "writer": "release",
+      "executions": 1
+    }
+  ]
+}

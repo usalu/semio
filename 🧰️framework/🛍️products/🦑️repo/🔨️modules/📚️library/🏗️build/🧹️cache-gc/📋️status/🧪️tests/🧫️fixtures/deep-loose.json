@@ -1,0 +1,23 @@
+{
+  "area": "boot-recovery",
+  "files": [
+    [
+      "object",
+      "physical first object"
+    ],
+    [
+      "nested/file",
+      "physical second object"
+    ]
+  ],
+  "hardlink": [
+    "object",
+    "object-hardlink"
+  ],
+  "symlink": "outside",
+  "entries": 5,
+  "filesToCharge": [
+    "object",
+    "nested/file"
+  ]
+}

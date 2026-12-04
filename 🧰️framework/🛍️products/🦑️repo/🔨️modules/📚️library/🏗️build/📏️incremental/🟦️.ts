@@ -214,8 +214,9 @@ export function renderIncrementalReportV1(report:IncrementalReportV1,set:Increme
  return out.join("\n");
 }
 
-/** 📑️ Renders the scenario list as an aligned table in the chosen language. */
-export function renderIncrementalScenariosV1(set:IncrementalScenarioSetV1,language:"en"|"de"):string{
+/** 📑️ Renders the scenario list in the selected language and public output format. */
+export function renderIncrementalScenariosV1(set:IncrementalScenarioSetV1,language:"en"|"de",format:"text"|"json"="text"):string{
+ if(format==="json")return JSON.stringify(set.scenarios.map(({id,area,kind,target,title})=>({id,area,kind,target,title:title[language]})),null,2);
  const text=(key:string)=>localized(set,key,language),head=[text("scenario"),text("area"),text("kind"),text("target"),text("title")],body=set.scenarios.map(row=>[row.id,row.area,row.kind,row.target,row.title[language]]);
  const widths=head.map((cell,column)=>Math.max(cell.length,...body.map(row=>row[column]!.length)));
  return [head,...body].map(cells=>cells.map((cell,column)=>cell.padEnd(widths[column]!)).join("  ").trimEnd()).join("\n");

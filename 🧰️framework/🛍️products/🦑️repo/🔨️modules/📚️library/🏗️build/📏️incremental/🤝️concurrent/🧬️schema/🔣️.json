@@ -34,6 +34,7 @@
         "ignoredPrefixes": [
           "javascript-source-provider:",
           "javascript-preserving-source:",
+          "javascript-rechecking-preservation-source:",
           "cargo:source-admission:",
           "build:parser-source:",
           "build:graph-phase:",

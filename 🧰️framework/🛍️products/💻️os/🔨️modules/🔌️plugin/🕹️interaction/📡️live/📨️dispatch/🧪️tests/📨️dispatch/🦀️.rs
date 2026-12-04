@@ -98,7 +98,7 @@ fn terminal_close_state(complete: bool, faulted: bool, blocked: bool,cx:&mut sem
     std::sync::Arc::new(RuntimeCloseWorkerState {
         instance_id: 7, generation: semio_framework_job::Generation(1), mounted_policy: semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),
         cell: std::sync::Mutex::new(std::mem::ManuallyDrop::new(None)), pump: std::sync::Mutex::new(pump),
-        status: AtomicU8::new(RuntimeCloseStatus::Queued.repr()), deadline_resume: AtomicU8::new(u8::MAX), deadline_elapsed_us: AtomicU64::new(0), stalled_steps: AtomicU8::new(0),
+        status: AtomicU8::new(RuntimeCloseStatus::Queued.repr()), prior_outcome: AtomicU8::new(0), deadline_resume: AtomicU8::new(u8::MAX), deadline_elapsed_us: AtomicU64::new(0), stalled_steps: AtomicU8::new(0),
         stall_since_us: AtomicU64::new(0), stall_credit_spent_us: AtomicU64::new(0),
         last_callback_elapsed_us: AtomicU64::new(0), last_reading: std::sync::Mutex::new(String::new()),
         last_fault: std::sync::Mutex::new([0; 256]), last_fault_origin: AtomicU8::new(0), physical_close_calls: AtomicU64::new(0),
@@ -708,3 +708,32 @@ fn typed_wire_values_leave_in_key_byte_order_whatever_their_types_declare() {
     assert_eq!(<DeclaredOrderWitness as semio_framework_value::FromValue>::from_value(read).expect("the witness reads back"), witness);
 }
 //#endregion 📡️RegisteredQueryDispatch
+
+/// 🧭️ A drained close retains the original bounded outcome class in its existing fault.
+#[test]
+fn close_prior_outcome_discriminator_survives_session_drain() {
+    use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::RuntimeClosePriorOutcome as Prior;
+    let fixture: Value = serde_json::from_str(include_str!("🧭️prior-outcomes.json")).unwrap();
+    let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let cx = &mut context;
+    for row in fixture.as_array().unwrap() {
+        let kind = match row["kind"].as_str().unwrap() {
+            "continuation" => Prior::continuation(row["callback"].as_bool().unwrap(), row["qualification"].as_bool().unwrap(), row["receipt"].as_bool().unwrap()),
+            "worker-fault" => Prior::WorkerFault,
+            "cancelled" => Prior::Cancelled,
+            _ => panic!("unknown close outcome"),
+        };
+        let state = terminal_close_state(true, true, false, cx);
+        state.prior_outcome.store(kind as u8, Ordering::SeqCst);
+        let status = runtime_close_cleanup_pump_one(&state, &mut state.pump.lock().unwrap(), cx).unwrap();
+        assert_eq!(status, RuntimeCloseStatus::Fault(RuntimeCleanupFault::PriorOutcome));
+        let fault = state.close_fault(RuntimeCleanupFault::PriorOutcome);
+        assert_eq!(fault.code.0, "plugin.internal.prior-outcome");
+        assert!(fault.message.contains(row["label"].as_str().unwrap()), "{}", fault.message);
+        assert!(state.pump.lock().unwrap().session.is_none());
+    }
+    let fuel = cx.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+}

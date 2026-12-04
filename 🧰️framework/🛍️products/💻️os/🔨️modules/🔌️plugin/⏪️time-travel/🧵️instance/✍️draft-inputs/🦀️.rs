@@ -14,7 +14,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// list edit). Fails closed: a payload schema that compiles no validator or describes no inputs admits no draft
     /// (`timeTravel.schema-unavailable`), never an unvalidated payload.
     #[allow(clippy::too_many_arguments, reason = "the verb's path, value and list edit beside the session plumbing every draft verb carries")]
-    pub(super) async fn draft_time_travel_input(&mut self, path: Option<&str>, value: Option<DslValue>, edit: Option<&str>, generation: u32, meta: &ActionMeta, effects: &mut Vec<Effect>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<TimeTravelActionOutcome, Fault> {
+    pub(super) async fn draft_time_travel_input(&mut self, path: Option<&str>, value: Option<DslValue>, edit: Option<&str>, companion: Option<(String, String)>, generation: u32, meta: &ActionMeta, effects: &mut Vec<Effect>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<TimeTravelActionOutcome, Fault> {
         if generation != self.time_travel.session.generation {
             return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::Session(TimeTravelRefusal::Stale)));
         }
@@ -37,7 +37,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             editor.refused = Some((at.to_string(), reason));
             TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput)
         };
-        let (at, candidate) = match edit {
+        let (at, mut candidate) = match edit {
             Some(edit) => {
                 let Some((list, _)) = path.rsplit_once('/') else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
                 let Some((list_input, false)) = time_travel_input_at(&editor.inputs, &editor.value, list) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
@@ -96,6 +96,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 (path, candidate)
             }
         };
+        if let Some((companion_path, companion_value)) = companion {
+            if edit.is_some() || path.rsplit_once('/').map(|value| value.0) != companion_path.rsplit_once('/').map(|value| value.0) || path == companion_path {
+                return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput));
+            }
+            let Some((companion_input, false)) = time_travel_input_at(&editor.inputs, &candidate, &companion_path) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
+            if !matches!(&companion_input.schema, ArgSchema::Reference { many: false, .. }) { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput)); }
+            let Some(coerced) = time_travel_coerce(&companion_input, false, &DslValue::String(companion_value)) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput)) };
+            if !time_travel_pointer_set(&mut candidate, &companion_path, coerced) { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)); }
+        }
         let verdict = mutation_input_instance(schema, &registered_input_schema_document, &candidate)
             .map_err(|error| error.to_string())
             .and_then(|instance| editor.validator.as_ref().map_err(String::clone).and_then(|validator| validator.validate_json(&time_travel_json(&instance)).map(|_| ()).map_err(|error| error.to_string())));
@@ -127,15 +136,22 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// 🎯️ Drafts the reference input at `path` from the current selection of its declared domain, every row mapped to the
     /// entity id it names (`ArtifactApp::selection_reference_id`) ([`time_travel_selection_value`]), then validates and
-    /// rebuilds it like any other input.
+    /// rebuilds it like any other input, including a declared sibling reference in the same candidate.
     pub(super) async fn draft_time_travel_selection(&mut self, path: Option<&str>, generation: u32, meta: &ActionMeta, effects: &mut Vec<Effect>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<TimeTravelActionOutcome, Fault> {
         let Some(editor) = self.time_travel.editor.as_ref() else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::Session(TimeTravelRefusal::Illegal))) };
         let Some((input, false)) = path.and_then(|path| time_travel_input_at(&editor.inputs, &editor.value, path)) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
         let ArgSchema::Reference { domain: Some(domain), kinds, .. } = &input.schema else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
+        let Some(path) = path else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
         let state = self.interaction.interaction_selection_snapshot(&*self.stores);
-        let selection = state.selection.get(domain).map(|selection| protocol::DomainSelection { ids: selection.ids.iter().filter_map(|row| A::selection_reference_id(kinds, row)).collect(), ..selection.clone() });
+        let mut companion = None;
+        let selection = state.selection.get(domain).map(|selection| {
+            let resolved: Vec<_> = selection.ids.iter().filter_map(|row| A::selection_reference_id(self.stores.snapshot_ref(), kinds, row, path, &editor.value)).collect();
+            if resolved.len() == 1 { companion = resolved[0].1.clone(); }
+            let ambiguous = resolved.len() != 1 && resolved.iter().any(|value| value.1.is_some());
+            protocol::DomainSelection { ids: if ambiguous { Vec::new() } else { resolved.into_iter().map(|value| value.0).collect() }, ..selection.clone() }
+        });
         match time_travel_selection_value(&input, selection.as_ref()) {
-            Ok(value) => self.draft_time_travel_input(path, Some(value), None, generation, meta, effects, identity).await,
+            Ok(value) => self.draft_time_travel_input(Some(path), Some(value), None, companion, generation, meta, effects, identity).await,
             Err(refusal) => Ok(TimeTravelActionOutcome::Rejected(refusal)),
         }
     }

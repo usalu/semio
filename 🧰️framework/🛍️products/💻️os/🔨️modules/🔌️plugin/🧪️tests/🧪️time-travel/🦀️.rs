@@ -109,6 +109,11 @@ impl ArtifactApp for ToyHistoryApp {
         Some(LocalizedLabel::native(&format!("Child {child}"), &format!("Kind {child}")))
     }
 
+    async fn interaction_topology(doc: &ArtifactView<'_, TestSnapshot>, _cfg: &ConfigView<'_, TestConfig>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        let ordered = if doc.snapshot.label.is_empty() { Vec::new() } else { vec![protocol::TopologyNode { id: "item-1".into(), granularity: "item".into(), parent: None }] };
+        Ok(protocol::InteractionTopology { domains: std::collections::BTreeMap::from([("items".into(), protocol::DomainTopology { ordered })]) })
+    }
+
     fn tool_intent_kinds(tool: &str) -> &'static [&'static str] {
         if tool.ends_with("#gesture") {
             &["set-label"]
@@ -225,6 +230,14 @@ pub async fn toy_manifest() -> App {
     App::from_builder(builder).await
 }
 
+
+#[doc(hidden)]
+pub async fn redo_work_manifest() -> App {
+    let builder = App::builder(ToyHistoryApp::APP_ID, LocalizedLabel::data("Deferred redo")).await.document(["state"]).mode("edit", LocalizedLabel::data("Edit"), "pencil").await.window_kind("main", LocalizedLabel::data("Main"), "time-travel.main", SurfaceKind::Canvas2d, IconName::AppWindow).await
+        .interaction(InteractionDefinition { id: "items".into(), label: LocalizedLabel::data("Items"), granularities: vec![GranularityDefinition { id: "item".into(), label: LocalizedLabel::data("Item"), icon_id: IconName::AppWindow }], hierarchy: HierarchyProvider::Topology, hover: HoverSpec::default(), selection: SelectionSpec { modes: vec![SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true } }).await.window_kind_interactions("main", vec![InteractionRef::new("items")]).await;
+    App::from_builder(builder).await
+}
+
 #[doc(hidden)]
 pub fn seed_op(op: &Value) -> TestMutation {
     match text(&op["kind"]) {
@@ -285,19 +298,38 @@ pub fn rejected(result: &InvocationResult) -> Option<&str> {
     result.output.get("rejected").and_then(DslValue::as_str)
 }
 
+fn history_census_bucket(before:u8,after:u8)->usize{if before==after{usize::from(before)}else{25}}
+fn history_census_scope(what:&str)->bool{matches!(what,"the history verb lands"|"the undo lands")}
+
+#[test]
+fn history_census_uses_neutral_phase_vectors(){let rows:Value=serde_json::from_str(include_str!("../🧫️fixtures/🧫️time-travel/census.json")).unwrap();for row in rows["turns"].as_array().unwrap(){assert_eq!(history_census_bucket(row["before"].as_u64().unwrap()as u8,row["after"].as_u64().unwrap()as u8),row["bucket"].as_u64().unwrap()as usize)}for row in rows["scopes"].as_array().unwrap(){assert_eq!(history_census_scope(row["name"].as_str().unwrap()),row["measure"].as_bool().unwrap())}}
+
+#[test]
+fn replay_unit_census_uses_neutral_vectors(){eprintln!("cold replay frames: {:?}",semio_os_store_paged_one_item::cold_replay_frame_sizes::<TestSnapshot,TestMutation>());eprintln!("native receiving effect frame sizes: birth={} semantic={}",std::mem::size_of::<semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::ValueError>>(),std::mem::size_of::<semio_framework_value::native_decoding::NativeReceivingEffect<semio_framework_value::OriginalRetirementFailure>>());let rows:Value=serde_json::from_str(include_str!("../🧫️fixtures/🧫️time-travel/census.json")).unwrap();for row in rows["units"].as_array().unwrap(){assert_eq!(store::replay_census::classify(row["mask"].as_u64().unwrap()as u16),row["bucket"].as_u64().unwrap()as usize)}for row in rows["transitions"].as_array().unwrap(){assert_eq!(store::replay_census::transition(row["prepBefore"].as_bool().unwrap(),row["prepAfter"].as_bool().unwrap(),row["retireBefore"].as_bool().unwrap(),row["retireAfter"].as_bool().unwrap()),row["bits"].as_u64().unwrap()as u8)}}
+
+#[test]
+fn renewed_host_turn_keeps_original_event_stock(){let rows:Value=serde_json::from_str(include_str!("../🧫️fixtures/🧫️time-travel/census.json")).unwrap();for row in rows["renewals"].as_array().unwrap(){let mut cx=artifact_app_laws::fixture_step_context();let mut event=cx.original_turn_ceiling().0;event.maximum_copy_bytes=row["eventStock"].as_u64().unwrap()as usize;semio_framework_job::testkit::issue_initiating_event(&mut cx,event).unwrap();let mut turn=event;turn.maximum_copy_bytes=row["turnCeiling"].as_u64().unwrap()as usize;let _guard=artifact_app_laws::arm_host_turn_grant(turn);let mut remaining=row["eventSpent"].as_u64().unwrap()as usize;while remaining>0{artifact_app_laws::fixture_next_host_turn(&mut cx).unwrap();let copy=remaining.min(cx.retained_grant().maximum_copy_bytes);assert!(copy>0);cx.consume_retained(RetainedCloneProgress{copied_bytes:copy,..Default::default()}).unwrap();remaining-=copy;}artifact_app_laws::fixture_next_host_turn(&mut cx).unwrap();assert_eq!(cx.retained_grant().maximum_copy_bytes,row["nextGrant"].as_u64().unwrap()as usize);}}
+
 #[doc(hidden)]
 pub async fn pump_until(app: &mut ToyApp, what: &str, done: impl Fn(&ToyApp) -> bool, mounted_policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) {
     assert_eq!(app.mounted_policy,mounted_policy);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    let mut copied=[0usize;26];let mut turns=[0usize;26];let census=history_census_scope(what);let unit_scope=if what=="the history verb lands"{Some(store::replay_census::Scope::start().expect("exclusive original replay census"))}else{None};let mut turn=0usize;
     while std::time::Instant::now() < deadline {
         if done(app) {
+            if census{eprintln!("history copy census [{what}]: phase 0..15 publication, 16 preparation, 17 other, 19 preparation retirement, 20 prepared, 21 settlement, 22 plan, 23 input/birth, 24 other replay, 25 mixed; turns={turns:?} copied={copied:?}");}
+            if let Some(scope)=unit_scope.as_ref(){let snapshot=scope.snapshot();assert!(!snapshot.identity_mismatch&&!snapshot.overflow,"original replay census requires one owner and bounded totals: {snapshot:?}");eprintln!("history replay unit census: {snapshot:?}");}
             return;
         }
-        app.advance_typed_operation_publication(identity,cx).await.unwrap_or_else(|fault| panic!("{what}: driver turn faulted: {fault:?}"));
-        collect_original_history_command_receipt(app);
+        let phase=app.time_travel.original_history_census_phase();let before=cx.retained_progress();
+        artifact_app_laws::fixture_next_host_turn(cx).unwrap_or_else(|fault|panic!("{what}: host turn {turn} renewal fault {fault:?}; phase={phase} progress={:?} turn_grant={:?} total_grant={:?} fuel={} total_fuel={}; census turns={turns:?} copied={copied:?} units={:?}",cx.retained_progress(),cx.retained_grant(),cx.original_total_retained_grant(),cx.fuel_remaining(),cx.original_total_fuel_remaining(),unit_scope.as_ref().map(|scope|scope.snapshot())));
+        let turn_grant=cx.retained_grant();let total_grant=cx.original_total_retained_grant();let fuel=cx.fuel_remaining();let total_fuel=cx.original_total_fuel_remaining();
+        app.advance_typed_operation_publication(identity,cx).await.unwrap_or_else(|fault| panic!("{what}: driver turn {turn} faulted: {fault:?}; phase={phase} after_phase={} before={before:?} after={:?} turn_grant={turn_grant:?} remaining_turn={:?} total_grant={total_grant:?} remaining_total={:?} fuel={fuel} remaining_fuel={} total_fuel={total_fuel} remaining_total_fuel={}; census turns={turns:?} copied={copied:?} units={:?}",app.time_travel.original_history_census_phase(),cx.retained_progress(),cx.retained_grant(),cx.original_total_retained_grant(),cx.fuel_remaining(),cx.original_total_fuel_remaining(),unit_scope.as_ref().map(|scope|scope.snapshot())));
+        if census{let after=app.time_travel.original_history_census_phase();let bucket=history_census_bucket(phase,after);turns[bucket]+=1;copied[bucket]+=cx.retained_progress().copied_bytes.checked_sub(before.copied_bytes).expect("original copy receipt remains monotone");}
+        turn+=1;collect_original_history_command_receipt(app);
         while app.take_typed_operation_ui_progress().is_some() {}
     }
-    panic!("{what} never settled; stage {:?}, processed {:?}, replaying {}, preview live {}, queued {}, base {:?} vs store {:?}; {} progress {:?} grant {:?}", app.time_travel.session().stage, app.time_travel.processed(), app.time_travel.replaying(), app.time_travel.preview_live(), !app.time_travel.queued.is_empty(), app.time_travel.session().base.content_revision, app.stores.store.content_revision(), app.time_travel.original_history_diagnostic(), cx.retained_progress(), cx.retained_grant());
+    panic!("{what} never settled after {turn} turns; stage {:?}, processed {:?}, replaying {}, preview live {}, queued {}, base {:?} vs store {:?}; {} progress {:?} turn_grant {:?} total_grant {:?} fuel {} total_fuel {}; census turns={turns:?} copied={copied:?}", app.time_travel.session().stage, app.time_travel.processed(), app.time_travel.replaying(), app.time_travel.preview_live(), !app.time_travel.queued.is_empty(), app.time_travel.session().base.content_revision, app.stores.store.content_revision(), app.time_travel.original_history_diagnostic(), cx.retained_progress(), cx.retained_grant(),cx.original_total_retained_grant(),cx.fuel_remaining(),cx.original_total_fuel_remaining());
 }
 
 #[doc(hidden)]

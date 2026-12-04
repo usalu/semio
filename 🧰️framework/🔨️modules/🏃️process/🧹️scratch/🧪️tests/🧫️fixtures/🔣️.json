@@ -6,6 +6,10 @@
   {"name": "sanitises-the-prefix", "prefix": "a/b c\u0000d", "ending": "complete", "fills": 0},
   {"name": "bounds-the-prefix", "prefix": "abcdefghijklmnopqrstuvwxyz0123456789", "ending": "complete", "fills": 0}
  ],
+ "machineState": [
+  {"name": "external-machine-state", "workspaceInsideState": false},
+  {"name": "private-workspace-within-machine-state", "workspaceInsideState": true}
+ ],
  "process": [
   {"name": "private-temporary-directory", "environment": {}, "isolates": true},
   {"name": "scratch-switched-off", "environment": {"SEMIO_SCRATCH": "off"}, "isolates": false},

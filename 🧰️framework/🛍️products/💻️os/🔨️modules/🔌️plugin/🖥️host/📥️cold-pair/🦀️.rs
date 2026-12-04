@@ -18,14 +18,9 @@ fn hash(bytes: Vec<u8>) -> Result<[u8; 32], TurnFault> {
 }
 
 fn frontier(value: wit_reactor::ColdDocumentPairFrontier) -> Result<ColdDocumentPairFrontier, TurnFault> {
-    if value.document_id.is_empty() || value.document_id.len() > 512 || value.head_edit_id.is_empty() || value.head_edit_id.len() > 512 || value.last_commit_seq > value.head_edit_ordinal {
-        return Err(invalid("cold-pair frontier is invalid"));
-    }
-    let chain_sha256 = hash(value.chain_sha256)?;
-    if chain_sha256 == [0; 32] {
-        return Err(invalid("cold-pair frontier has no verified chain"));
-    }
-    Ok(ColdDocumentPairFrontier { document_id: value.document_id, head_edit_ordinal: value.head_edit_ordinal, head_edit_id: value.head_edit_id, last_commit_seq: value.last_commit_seq, chain_sha256 })
+    let frontier = ColdDocumentPairFrontier { document_id: value.document_id, head_edit_ordinal: value.head_edit_ordinal, head_edit_id: value.head_edit_id, last_commit_seq: value.last_commit_seq, chain_sha256: hash(value.chain_sha256)? };
+    frontier.validate().map_err(invalid)?;
+    Ok(frontier)
 }
 
 fn cursor(value: wit_reactor::ColdDocumentPairCursor) -> Result<ColdDocumentPairCursor, TurnFault> {

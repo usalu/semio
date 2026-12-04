@@ -1,50 +1,17 @@
 //! 🏛️ The repo domain behind the dashboard's repo commands: tickets, goals, analysis, trees and
-//! statutes, answered in process by the Rust domain crates or, with `SEMIO_REPO_IMPLEMENTATION=go`,
-//! by the `repo` binary in a pseudo-terminal window. The command registry owns which of these
+//! statutes, answered by the Rust domain crates in a managed task. The command registry owns which of these
 //! operations are commands; this module owns what each one does.
 //!
 //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🦀️.rs
 
 use std::path::{Path, PathBuf};
 
-// #region 🔖️RepoImplementation
-/// 🧬️ Which repo implementation the dashboard's repo-domain leaves run.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RepoImplementation {
-    /// 🦀️ The Rust domain crates, called in process (the default).
-    Rust,
-    /// 🐹️ The Go `repo` binary, spawned into a pseudo-terminal window.
-    Go,
-}
-
-/// 🔀️ Reads `SEMIO_REPO_IMPLEMENTATION`; anything other than `go` selects the Rust crates.
-pub fn repo_implementation() -> RepoImplementation {
-    match std::env::var("SEMIO_REPO_IMPLEMENTATION").unwrap_or_default().trim().to_ascii_lowercase().as_str() {
-        "go" => RepoImplementation::Go,
-        _ => RepoImplementation::Rust,
-    }
-}
-
-/// 🗃️ Build output never lives in the taxonomy tree, so the Go binaries land in the marked cache.
-pub const REPO_BIN_CACHE_DIR: &str = ".🧬semio/🦑️repo/⚡️cache/🗃️bin";
-
-/// 📍️ Where the Go `repo` binary lives once its build target has run.
-pub fn go_binary_path(root: &Path) -> PathBuf {
-    let name = if cfg!(windows) { "repo.exe" } else { "repo" };
-    let mode = if std::env::var("SEMIO_BUILD_MODE").as_deref() == Ok("release") { "release" } else { "prototype" };
-    root.join(REPO_BIN_CACHE_DIR).join(mode).join("repo").join(name)
-}
-// #endregion 🔖️RepoImplementation
-
 // #region 🔖️RepoAction
 /// 🦑️ One repo-domain operation a wizard leaf activates.
-///
-/// The Rust implementation answers every variant in process through the domain crates — the same
-/// functions the `semio` verbs call — and the Go implementation answers the same variant by
-/// spawning `repo` with [`RepoAction::go_argv`] into a pseudo-terminal window.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum RepoAction {
+    TicketOpen { title: String, goal: String, prompt: String, client: String },
     TicketShow { id: String },
     TicketFiles { id: String },
     TicketClose { id: String },
@@ -63,7 +30,7 @@ pub enum RepoAction {
 
 impl RepoAction {
     /// ⚠️ Whether the operation changes repository state, so a view asks before running it.
-    pub fn mutates(&self) -> bool { matches!(self, RepoAction::TicketClose { .. } | RepoAction::TicketReopen { .. } | RepoAction::DraftStart { .. } | RepoAction::DraftDiscard { .. }) }
+    pub fn mutates(&self) -> bool { matches!(self, RepoAction::TicketOpen { .. } | RepoAction::TicketClose { .. } | RepoAction::TicketReopen { .. } | RepoAction::DraftStart { .. } | RepoAction::DraftDiscard { .. }) }
 
     /// 🛡️ Checks the schema's text, identity and supported analysis choices.
     pub fn validate(&self) -> Result<(), String> {
@@ -71,6 +38,7 @@ impl RepoAction {
         let slug = |value: &str| value.len() <= 1024 && value.split('-').all(|word| !word.is_empty() && word.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()));
         let ticket = |id: &str| { let parts = id.split('/').collect::<Vec<_>>(); parts.len() >= 4 && parts[..3].iter().all(|part| part.len() == 2 && part.bytes().all(|c| c.is_ascii_digit())) && parts[3..].iter().all(|part| slug(part)) };
         let valid = match self {
+            Self::TicketOpen { title, goal, prompt, client } => human(title) && human(goal) && human(prompt) && human(client) && ticket_clients().contains(client),
             Self::TicketShow { id } | Self::TicketFiles { id } | Self::TicketClose { id } => ticket(id),
             Self::TicketReopen { id, prompt } => ticket(id) && human(prompt),
             Self::DraftStart { title } => human(title),
@@ -81,10 +49,11 @@ impl RepoAction {
         if valid { Ok(()) } else { Err("invalid repo action parameters".into()) }
     }
 
-    /// 🎛️ Binds the request's typed values before either implementation is selected.
+    /// 🎛️ Binds the request's typed values before the action is admitted.
     pub fn selected(&self, value: &impl Fn(&str) -> Option<String>) -> Result<Self, String> {
         let required = |name: &str| value(name).ok_or_else(|| format!("required parameter {name}"));
         let selected = match self {
+            Self::TicketOpen { .. } => Self::TicketOpen { title: required("title")?, goal: required("goal")?, prompt: required("prompt")?, client: required("client")? },
             Self::DraftStart { .. } => Self::DraftStart { title: required("title")? },
             Self::DraftDiscard { .. } => Self::DraftDiscard { slug: required("slug")? },
             Self::TicketReopen { id, .. } => Self::TicketReopen { id: id.clone(), prompt: required("prompt")? },
@@ -95,7 +64,7 @@ impl RepoAction {
         Ok(selected)
     }
 
-    /// 📁️ Admits filesystem targets before either implementation receives the action.
+    /// 📁️ Admits filesystem targets before the action is run.
     pub fn admit_root(&self, root: &Path) -> Result<(), String> {
         self.validate()?;
         match self {
@@ -104,27 +73,6 @@ impl RepoAction {
             _ => {},
         }
         Ok(())
-    }
-
-    /// 🧷️ The `repo` argv that performs the same operation in the Go implementation.
-    pub fn go_argv(&self) -> Vec<String> {
-        let owned = |parts: &[&str]| parts.iter().map(|part| (*part).to_string()).collect::<Vec<String>>();
-        match self {
-            RepoAction::TicketShow { id } => owned(&["ticket", "show", id]),
-            RepoAction::TicketFiles { id } => owned(&["ticket", "files", id]),
-            RepoAction::TicketClose { id } => owned(&["ticket", "close", id, "--summary", DASHBOARD_CLOSE_SUMMARY, "--no-management"]),
-            RepoAction::TicketReopen { id, prompt } => owned(&["ticket", "reopen", id, "--prompt", prompt, "--client", DASHBOARD_CLIENT, "--no-management"]),
-            RepoAction::DraftStart { title } => owned(&["draft", "create", title]),
-            RepoAction::DraftDiscard { slug } => owned(&["draft", "delete", slug]),
-            RepoAction::GoalsList => owned(&["goal", "list"]),
-            RepoAction::GoalsTree => owned(&["goal", "tree"]),
-            RepoAction::Analyze { scope, policy } => match policy { Some(policy) => owned(&["analyze", scope, "--policy", policy]), None => owned(&["analyze", scope]) },
-            RepoAction::TreeMonorepo => owned(&["tree", "monorepo"]),
-            RepoAction::TreeGoal => owned(&["tree", "goal"]),
-            RepoAction::TreeStatute => owned(&["tree", "statute"]),
-            RepoAction::TreeTerritory => owned(&["tree", "territory"]),
-            RepoAction::StatutesCatalog => owned(&["statute", "list"]),
-        }
     }
 
     /// ⚙️ Runs the operation against the Rust domain crates and renders what it answered.
@@ -136,6 +84,7 @@ impl RepoAction {
     pub fn execute_result(&self, root: &Path) -> Result<String, String> {
         self.validate()?;
         Ok(match self {
+            RepoAction::TicketOpen { title, goal, prompt, client } => return ticket_open(root, title, goal, prompt, client),
             RepoAction::TicketShow { id } => ticket_show(root, id),
             RepoAction::TicketFiles { id } => ticket_files(root, id),
             RepoAction::TicketClose { id } => ticket_close(root, id),
@@ -144,7 +93,7 @@ impl RepoAction {
             RepoAction::DraftDiscard { slug } => return draft_discard(root, slug),
             RepoAction::GoalsList => goals_list(root),
             RepoAction::GoalsTree => goals_tree(root),
-            RepoAction::Analyze { scope, .. } => analyze(root, scope),
+            RepoAction::Analyze { scope, policy } => analyze(root, scope, policy.as_deref()),
             RepoAction::TreeMonorepo => tree_monorepo(root),
             RepoAction::TreeGoal => tree_goal(root),
             RepoAction::TreeStatute => tree_statute(root),
@@ -155,6 +104,12 @@ impl RepoAction {
 }
 
 fn explicit_policy<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> { serde::Deserialize::deserialize(deserializer) }
+
+/// 🎟️ The icon assigned to a ticket started from the dashboard.
+pub const DASHBOARD_TICKET_EMOJI: &str = "🎫️";
+
+/// 💻️ The authored client choices available to ticket creators.
+pub fn ticket_clients() -> &'static [String] { semio_framework_repo_model::allowed_clients() }
 
 /// 🪪️ The client alias a dashboard-driven ticket interaction is recorded under.
 pub const DASHBOARD_CLIENT: &str = "claude-code";
@@ -249,15 +204,17 @@ fn layout(root: &Path) -> tickets::TicketLayout {
 }
 
 /// 🗂️ Every ticket on disk, newest first, as the wizard lists them.
-pub fn ticket_index(root: &Path) -> Vec<TicketEntry> {
+pub fn ticket_index(root: &Path) -> Vec<TicketEntry> { ticket_index_while(root, || true).unwrap_or_default() }
+
+/// 🧵️ Returns the ticket index, or abandons discovery at the next ticket boundary.
+pub fn ticket_index_while(root: &Path, permit: impl Fn() -> bool) -> Option<Vec<TicketEntry>> {
     let store = tickets::FileTicketStore::new();
     let tracker = semio_framework_repo_providers::system_management_provider();
     let clock = SystemClock;
     let events = tickets::CoordinatorEventSink;
     let service = tickets::TicketService::new(layout(root), &store, &tracker, &clock, &events);
     let mut entries: Vec<TicketEntry> = service
-        .list(None, None, None)
-        .unwrap_or_default()
+        .list_matching_while(None, None, None, |_| true, permit)?
         .into_iter()
         .map(|ticket| TicketEntry {
             id: format!("{:02}/{:02}/{:02}/{}", ticket.year, ticket.month, ticket.day, ticket.slug),
@@ -271,7 +228,7 @@ pub fn ticket_index(root: &Path) -> Vec<TicketEntry> {
         })
         .collect();
     entries.sort_by(|left, right| right.id.cmp(&left.id));
-    entries
+    Some(entries)
 }
 
 fn with_service<R>(root: &Path, body: impl FnOnce(&tickets::TicketService<'_, tickets::FileTicketStore, tickets::ManagementProviders, SystemClock, tickets::CoordinatorEventSink>) -> R) -> R {
@@ -312,6 +269,27 @@ fn collect_files<S: tickets::TicketStore>(store: &S, directory: &str, found: &mu
             tickets::NodeKind::Directory => collect_files(store, &child, found),
             _ => found.push(child),
         }
+    }
+}
+
+/// 📬️ Opens a ticket through the local ticket lifecycle and emits the canonical open event.
+pub fn ticket_open(root: &Path, title: &str, goal: &str, prompt: &str, client: &str) -> Result<String, String> {
+    use semio_framework_repo_providers::VersionControlProvider;
+    let store = tickets::FileTicketStore::new();
+    let tracker = tickets::NullIssueTracker;
+    let clock = tickets::SystemClock;
+    let events = tickets::CoordinatorEventSink;
+    let metadata = tickets::InteractionMetadata {
+        author: semio_framework_repo_contributors::git_author_alias(root),
+        system: (if cfg!(target_os = "macos") { "mac" } else if cfg!(windows) { "windows" } else { "linux" }).into(),
+        checkpoint: VersionControlProvider::current_checkpoint(&semio_framework_repo_providers::system_version_control_provider(), &root.display().to_string().replace('\\', "/")).unwrap_or_default(),
+    };
+    let service = tickets::TicketService::new(layout(root), &store, &tracker, &clock, &events).with_interaction_metadata(metadata);
+    let request = tickets::TicketOpenRequest { emoji: DASHBOARD_TICKET_EMOJI.into(), title: title.into(), goal: goal.into(), prompt: prompt.into(), client: client.into(), no_issue: true, no_management: true, ..Default::default() };
+    let german = std::env::var("SEMIO_LANGUAGE").as_deref() == Ok("de");
+    match service.open(&request) {
+        Ok(result) => Ok(format!("{} {}", if german { "Ticket geöffnet" } else { "Opened ticket" }, result.id)),
+        Err(error) => Err(format!("{}\n{}", if german { "Ticket konnte nicht geöffnet werden" } else { "Could not open ticket" }, error.message)),
     }
 }
 
@@ -415,7 +393,7 @@ fn scope_files(root: &Path, scope: &str) -> Vec<String> {
 }
 
 /// ⚖️ Runs the statute analysis over one scope of the codebase and lists every breach.
-pub fn analyze(root: &Path, scope: &str) -> String {
+fn analyze(root: &Path, scope: &str, policy: Option<&str>) -> String {
     println!("[dashboard] analyze {scope}: scanning workspace");
     let files = scope_files(root, scope);
     let sources: Vec<statutes::SourceFile> = files
@@ -424,7 +402,11 @@ pub fn analyze(root: &Path, scope: &str) -> String {
         .collect();
     let considered = sources.len();
     let set = statutes::SourceSet::new(sources);
-    let breachs = statutes::filter_ignored(statutes::analyze(&set), &set);
+    let mut breachs = statutes::filter_ignored(statutes::analyze(&set), &set);
+    if let Some(policy) = policy.and_then(statutes::find_policy) {
+        let kinds = statutes::policy_kinds(policy);
+        breachs.retain(|breach| kinds.contains(&breach.kind));
+    }
     let mut out = format!("analyze {scope}: {considered} files, {} breaches\n", breachs.len());
     for breach in &breachs {
         out.push_str(&format!("{} {}:{} {}\n", breach.kind, breach.scope, breach.line, breach.summary));
@@ -531,6 +513,7 @@ pub fn statutes_catalog() -> String {
 /// 🔑️ The stable key of a repo action, used by the projection and by the wizard's window title.
 pub fn action_key(action: &RepoAction) -> String {
     match action {
+        RepoAction::TicketOpen { .. } => "ticket.open".into(),
         RepoAction::TicketShow { id } => format!("ticket.show:{id}"),
         RepoAction::TicketFiles { id } => format!("ticket.files:{id}"),
         RepoAction::TicketClose { id } => format!("ticket.close:{id}"),

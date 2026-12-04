@@ -2,7 +2,7 @@ import type { ShardClientState } from "../🗃️state/🟦️.ts";
 import type { ShardClientHubPort } from "../🧩️hub/🟦️.ts";
 import { hopTraceEpochNowMs } from "../../../⏱️trace/🟦️.ts";
 import type { OwnedActorTurnOutput } from "../../🪪️activation/🚪️instance/📥️output/🟦️.ts";
-import { type ShardSlot, graftWorkerStack } from "../🔐️activation/🟦️.ts";
+import { type ShardActivation, type ShardSlot, graftWorkerStack } from "../🔐️activation/🟦️.ts";
 import { describeShardMessageError, describeShardWorkerError, formatShardWorkerFault, freshHeartbeatState } from "../💓️heartbeat/🟦️.ts";
 import { type InboundMessage, type OutboundMessage, publishShardWorkerTurnSpans } from "../📨️messages/🟦️.ts";
 
@@ -11,7 +11,18 @@ export class ShardRequestTransport {
   private readonly state: ShardClientState;
   private readonly hub: ShardClientHubPort;
   private readonly closingSources = new Set<bigint>();
+  private readonly terminalActorFailures = new WeakMap<Error, ShardActivation>();
+  private readonly reportedTerminalActors = new WeakSet<ShardActivation>();
   constructor(hub: ShardClientHubPort) { this.hub = hub; this.state = hub.state; }
+
+  /** 📍 Claims the first accounted terminal Poll failure of this live activation for host reporting. */
+  takeTerminalActorFailure(error: unknown, activation: ShardActivation): boolean {
+    if (!(error instanceof Error) || this.terminalActorFailures.get(error) !== activation ||
+      this.reportedTerminalActors.has(activation) ||
+      this.hub.activations.inboundActivation(activation.slot, activation.actorId, activation.generation) !== activation) return false;
+    this.reportedTerminalActors.add(activation);
+    return true;
+  }
 
   spawnShard(index: number): ShardSlot {
     const worker = this.state.createWorker(index);
@@ -106,7 +117,16 @@ export class ShardRequestTransport {
       if (entry.kind === "turn" && entry.actorId !== "") this.state.actorsPastFirstTurn.add(entry.actorId);
       this.recomputeOldestPending(slot);
       if (message.ok) entry.resolve(message.value);
-      else entry.reject(graftWorkerStack(entry.actorId, message.error, message.stack, message.type, message.framesBytes, message.retryableLifecycle, message.fault));
+      else {
+        const error = graftWorkerStack(entry.actorId, message.error, message.stack, message.type, message.framesBytes, message.retryableLifecycle, message.fault);
+        const terminal = message.terminalActor;
+        if (terminal && !message.retryableLifecycle && typeof terminal.activationGeneration === "bigint" &&
+          terminal.actorId === entry.actorId && terminal.activationGeneration === entry.activationGeneration) {
+          const activation = this.hub.activations.inboundActivation(slot, terminal.actorId, terminal.activationGeneration);
+          if (activation) this.terminalActorFailures.set(error, activation);
+        }
+        entry.reject(error);
+      }
     } catch (error) { entry.reject(error); }
   }
 
@@ -179,7 +199,8 @@ export class ShardRequestTransport {
       const startedAtMs = this.state.now();
       const actorId = "actorId" in message ? message.actorId : "";
       const firstTurn = message.kind === "turn" && actorId !== "" && !this.state.actorsPastFirstTurn.has(actorId);
-      this.state.pending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, slot, startedAtMs, actorId, kind: message.kind, firstTurn, output });
+      const activationGeneration = message.kind === "turn" || message.kind === "frame" ? message.activationGeneration : undefined;
+      this.state.pending.set(requestId, { resolve: resolve as (value: unknown) => void, reject, slot, startedAtMs, actorId, activationGeneration, kind: message.kind, firstTurn, output });
       slot.pendingRequestIds.add(requestId);
       if (slot.heartbeat.oldestPendingStartedAtMs === null) slot.heartbeat.oldestPendingStartedAtMs = startedAtMs;
       try { slot.worker.postMessage(message.kind === "turn" ? { ...message, postedAtEpochMs: hopTraceEpochNowMs() } : message); posted?.(); }

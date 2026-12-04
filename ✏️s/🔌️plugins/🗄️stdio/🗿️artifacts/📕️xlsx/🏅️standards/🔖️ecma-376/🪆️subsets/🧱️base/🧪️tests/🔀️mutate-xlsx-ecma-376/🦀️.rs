@@ -109,7 +109,7 @@ fn mutate_oracle(ctx: &Context) -> Result<Outcome, String> {
     let project = |bytes: &[u8]| -> Result<Json, String> {
         if is_pool_kind(&kind) {
             project_shared_string_pool(bytes)
-        } else if kind == "create-array-formula" {
+        } else if kind == "create-array-formula" || kind == "set-array-anchor" {
             project_array_creation(&input, bytes, &spec)
         } else {
             project_xlsx_workbook(bytes, shared_string_count_after(BASELINE_SHARED_STRING_COUNT, &kind))
@@ -142,7 +142,7 @@ fn inverse_oracle(ctx: &Context) -> Result<Outcome, String> {
     let restored = oracle_apply_inverse(&input, &mutated, &spec)?;
     let (projection, original) = if is_pool_kind(&kind) {
         (project_shared_string_pool(&restored)?, project_shared_string_pool(&input)?)
-    } else if kind == "create-array-formula" {
+    } else if kind == "create-array-formula" || kind == "set-array-anchor" {
         (project_array_creation(&input, &restored, &spec)?, project_array_creation(&input, &input, &spec)?)
     } else {
         (project_xlsx_workbook(&restored, BASELINE_SHARED_STRING_COUNT)?, project_xlsx_workbook(&input, BASELINE_SHARED_STRING_COUNT)?)
@@ -194,7 +194,7 @@ mod subject {
         let output = encode_xlsx(snapshot).map_err(|error| error.to_string())?;
         let projection = if is_pool_kind(kind) {
             project_shared_string_pool(&output)?
-        } else if kind == "create-array-formula" {
+        } else if kind == "create-array-formula" || kind == "set-array-anchor" {
             let (original, spec) = context.ok_or("array projection requires its original input and mutation")?;
             project_array_creation(original, &output, spec)?
         } else {

@@ -1,0 +1,4 @@
+[
+  {"name":"native executable", "target":"host", "crateTypes":["bin"]},
+  {"name":"wasm component", "target":"wasm32-wasip2", "crateTypes":["cdylib"]}
+]

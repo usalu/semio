@@ -9,6 +9,7 @@ import{MEMBER_INDEX_FILE_V1,appendMemberRowsV1,compactMemberIndexV1,encodeMember
 import graphStorageSchema from"../../../../../../../../../🏗️build/📥️inputs/💾️storage/🧬️schema/🔣️.json"with{type:"json"};
 import closures from"../../🧬️schema/🔣️.json"with{type:"json"};
 import protocol from"../🧬️schema/🔣️.json"with{type:"json"};
+import{withNativeGraphDigestV1,type PhysicalGraphDigestV1}from"./🔐️digest/🟦️.ts";
 
 const P=closures.definitions.Protocol.const,M=protocol.definitions.Protocol.const,fs={openSync,fstatSync,readSync,writeSync,closeSync,lstatSync,readFileSync}as never,hex=/^[a-f0-9]{64}$/u,worker=fileURLToPath(new URL("../../👷️closure-read-worker/🟨️.mjs",physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL)));
 
@@ -77,7 +78,23 @@ async function hashFile(path:string,control:MemberScanControlV1):Promise<string|
 }
 
 /** 🔬️ Re-hashes every indexed leaf of every group and every content-addressed closure inventory, reports what disagrees with its recorded hash or name, and honours cancellation between files; the one place a leaf is read again after it was written. */
-export async function verifyBuildGraphMembersDeepV1(root:string,control:MemberScanControlV1):Promise<MemberVerifyReportV1>{
+export async function verifyBuildGraphMembersDeepV1(root:string,control:MemberScanControlV1,signal?:AbortSignal):Promise<MemberVerifyReportV1>{
+ if(signal!==undefined){
+  const result=await withNativeGraphDigestV1(root,signal,digest=>verifyMembers(root,control,(path,stamp)=>digest(path,stamp).catch(error=>{
+   if(signal.aborted)return undefined;
+   throw error;
+  }))).catch(error=>{
+   if(signal.aborted)return {...emptyVerification(),cancelled:true};
+   throw error;
+  });
+  if(result!==undefined)return result;
+ }
+ return verifyMembers(root,control);
+}
+
+const emptyVerification=():MemberVerifyReportV1=>({groups:0,verified:0,bytes:0,mismatched:[],mismatches:0,stale:0,unindexed:0,vanished:0,closures:0,closureMismatched:[],closureMismatches:0,cancelled:false});
+
+async function verifyMembers(root:string,control:MemberScanControlV1,native?:(path:string,stamp:string|null)=>Promise<PhysicalGraphDigestV1|undefined>):Promise<MemberVerifyReportV1>{
  const groups=listBuildGraphMemberGroupsV1(root),mismatched:string[]=[],closureMismatched:string[]=[];
  let files=0,verified=0,bytes=0,mismatches=0,stale=0,unindexed=0,vanished=0,closures=0,closureMismatches=0,cancelled=false;
  const finish=():MemberVerifyReportV1=>Object.freeze({groups:groups.length,verified,bytes,mismatched,mismatches,stale,unindexed,vanished,closures,closureMismatched,closureMismatches,cancelled});
@@ -90,7 +107,14 @@ export async function verifyBuildGraphMembersDeepV1(root:string,control:MemberSc
    const row=index.valid?index.rows.get(leaf.name):undefined;
    if(!row){unindexed++;continue;}
    if(row.k!==leaf.kind||row.b!==leaf.bytes||row.s!==leaf.stamp){stale++;continue;}
-   let digest:string|undefined;try{digest=await hashFile(leaf.path,control);}catch(error){if(absent(error)){vanished++;continue;}throw error;}
+   let digest:string|undefined;
+   if(native!==undefined){
+    const read=await native(directoryOf(group)+"/"+leaf.name,leaf.stamp);
+    if(read?.status==="missing"){vanished++;continue;}
+    if(read?.status==="stale"){stale++;continue;}
+    if(read?.status==="refused")throw Error("Physical graph member refused / Physisches Graph-Mitglied abgelehnt: "+group+"/"+leaf.name);
+    digest=read?.digest;
+   }else try{digest=await hashFile(leaf.path,control);}catch(error){if(absent(error)){vanished++;continue;}throw error;}
    if(digest===undefined){cancelled=true;return finish();}
    verified++;bytes+=leaf.bytes;
    if(digest!==row.h){mismatches++;if(mismatched.length<100)mismatched.push(group+"/"+leaf.name);}
@@ -102,7 +126,13 @@ export async function verifyBuildGraphMembersDeepV1(root:string,control:MemberSc
    const name=names[at]!;
    if(at%512===0){await turn();if(control.cancelled()){cancelled=true;return finish();}await control.progress(namespace,at,names.length);}
    if(!/^[a-f0-9]{64}\.json$/u.test(name))continue;
-   let digest:string|undefined;try{digest=await hashFile(join(root,namespace,name),control);}catch(error){if(absent(error))continue;throw error;}
+   let digest:string|undefined;
+   if(native!==undefined){
+    const read=await native(namespace+"/"+name,null);
+    if(read?.status==="missing")continue;
+    if(read!==undefined&&read.status!=="hashed")throw Error("Physical closure inventory refused / Physisches Abschluss-Inventar abgelehnt: "+namespace+"/"+name);
+    digest=read?.digest;
+   }else try{digest=await hashFile(join(root,namespace,name),control);}catch(error){if(absent(error))continue;throw error;}
    if(digest===undefined){cancelled=true;return finish();}
    closures++;
    if(digest!==name.slice(0,64)){closureMismatches++;if(closureMismatched.length<100)closureMismatched.push(namespace+"/"+name);}
@@ -236,7 +266,7 @@ async function referencedClosuresV1(root:string,groups:readonly string[],ports:P
 }
 
 /** 🏗️ Removes, under the shared hold of the graph image, the closure inventories no leaf of any group names: a leaf's references are proven by its index row (or read once more), an inventory younger than the grace may belong to a leaf still being written, and each batch is removed while every group's non-blocking writer lease is held and the references are proven again, so no writer can start naming an inventory that is being removed. Nothing is removed while any reference is unproven or a writer is busy. */
-export async function supersedeBuildGraphClosuresV1(root:string,ports:Pick<MemberIndexPortsV1,"lease"|"read">&Readonly<{queue?(kind:"selection"|"dataset"|"canonical",identity:string):Promise<Readonly<{release():void}>|undefined>}>,control:MemberScanControlV1,{dryRun=false,graceMilliseconds=3600000,now=Date.now(),maximumPending=65536,batch=256,attempts=8}:Readonly<{dryRun?:boolean;graceMilliseconds?:number;now?:number;maximumPending?:number;batch?:number;attempts?:number}>={}):Promise<ClosureSupersedeReportV1>{
+export async function supersedeBuildGraphClosuresV1(root:string,ports:Pick<MemberIndexPortsV1,"lease"|"read">,control:MemberScanControlV1,{dryRun=false,graceMilliseconds=3600000,now=Date.now(),maximumPending=65536,batch=256}:Readonly<{dryRun?:boolean;graceMilliseconds?:number;now?:number;maximumPending?:number;batch?:number}>={}):Promise<ClosureSupersedeReportV1>{
  const groups=listBuildGraphMemberGroupsV1(root),cut=groups.join("\0"),known:LeafKnowledgeV1=new Map(),keys:LeaseKeyV1[]=[["canonical",""],...groups.flatMap<LeaseKeyV1>(group=>{const[kind,identity]=group.split("/");return identity?[[kind==="contexts"?"dataset":"selection",identity]]:[];})];let unvouched=0,busy=0,removed=0,bytes=0,cancelled=false,candidates=0;
  const done=()=>Object.freeze({groups:groups.length,unvouched,busy,candidates,removed,bytes,cancelled});
  const collect=(referenced:ReadonlySet<string>)=>{
@@ -260,25 +290,15 @@ export async function supersedeBuildGraphClosuresV1(root:string,ports:Pick<Membe
  for(let from=0;from<list.length;from+=batch){
   if(control.cancelled()){cancelled=true;break;}
   await control.progress("closures:remove",from,list.length);await turn();
-  let held:Array<{release():void}>|undefined;
-  for(let attempt=0;attempt<attempts&&!held;attempt++){
-   if(control.cancelled()){cancelled=true;break;}
-   const taken:Array<{release():void}>=[];let blocked:LeaseKeyV1|undefined;
-   for(const key of keys){const lease=await ports.lease(key[0],key[1]);if(!lease){blocked=key;break;}taken.push(lease);}
-   if(blocked===undefined){held=taken;break;}
-   for(const lease of taken)lease.release();busy++;
-   if(ports.queue){
-    const first=await ports.queue(blocked[0],blocked[1]);
-    if(first){
-     const rest:Array<{release():void}>=[first];let all=true;
-     for(const key of keys){if(key===blocked)continue;const lease=await ports.lease(key[0],key[1]);if(!lease){all=false;break;}rest.push(lease);}
-     if(all){held=rest;break;}
-     for(const lease of rest)lease.release();
-    }
-   }else if(attempt+1<attempts)await new Promise<void>(resolve=>setTimeout(resolve,500));
-  }
-  if(!held)break;
+  const held:Array<{release():void}>=[];
   try{
+   for(const [kind,identity] of keys){
+    if(control.cancelled()){cancelled=true;break;}
+    const lease=await ports.lease(kind,identity);
+    if(!lease){busy++;break;}
+    held.push(lease);
+   }
+   if(held.length!==keys.length)break;
    const referenced=await referencedClosuresV1(root,groups,ports,control,maximumPending,known,now-graceMilliseconds);
    if(control.cancelled()){cancelled=true;break;}
    if(!referenced||listBuildGraphMemberGroupsV1(root).join("\0")!==cut){unvouched++;break;}
@@ -301,8 +321,8 @@ const optionalLeafPatternV1=new RegExp(graphStorageSchema.definitions.OptionalQu
 /** 📌️ The optional units a read still needs resident: the owner record headers (`np/<24 hex>.json`) of the owners of the newest sealed generation, or of its parent while the pointer is a quarantine, and every unit written since a live builder began (`sinceMs`, the oldest holder of the generation custody whose process still runs). No retirement removes a pinned unit, so a read that takes hours never loses the records it wrote or the base it resumes from. */
 export type OptionalPinsV1=Readonly<{keys:ReadonlySet<string>;sinceMs:number|undefined;groups:ReadonlySet<string>}>;
 
-/** 📌️ Reads the pins of an image root from its generation store (`<root>/generations`): nothing pinned when the store is absent or unreadable. */
-export function pinnedOptionalUnitsV1(root:string):OptionalPinsV1{
+/** 📌️ Reads generation and in-flight pins and includes the selected group whose writer lease is already held, before that writer opens its reader. */
+export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string):OptionalPinsV1{
  const keys=new Set<string>(),base=join(root,"generations");let sinceMs:number|undefined;
  try{
   const pointer=JSON.parse(readFileSync(join(base,"current.json"),"utf8")) as {manifest?:string|null;parent?:string|null},digest=pointer.manifest??pointer.parent??undefined;
@@ -320,7 +340,7 @@ export function pinnedOptionalUnitsV1(root:string):OptionalPinsV1{
    }catch{}
   }
  }catch{}
- const groups=new Set<string>(),inflight=join(root,"inflight");
+ const groups=new Set<string>(heldSelectionGroup===undefined?[]:[heldSelectionGroup]),inflight=join(root,"inflight");
  try{
   for(const name of readdirSync(inflight)){
    try{
@@ -344,11 +364,13 @@ const unitPinnedV1=(pins:OptionalPinsV1,key:string,newest:number,group?:string):
 const optionalDirectoryOfV1=(root:string,group:string)=>join(root,"inference",...(group==="canonical"?[]:group.split("/")));
 
 /** 🗃️ Lists the optional leaves of one group (index files, receipts and publications never match the optional pattern), records before the packs they index and observation blocks last, so a pass cut short never leaves a record naming a removed block. */
-function optionalLeavesOfV1(root:string,group:string):{leaves:OptionalLeafV1[];newest:number}{
- const directory=optionalDirectoryOfV1(root,group),prefix=group==="canonical"?"":group+"/",leaves:OptionalLeafV1[]=[],pending=[""];let newest=0;
+async function optionalLeavesOfV1(root:string,group:string,control:MemberScanControlV1):Promise<{leaves:OptionalLeafV1[];newest:number}|undefined>{
+ const directory=optionalDirectoryOfV1(root,group),prefix=group==="canonical"?"":group+"/",leaves:OptionalLeafV1[]=[],pending=[""];let newest=0,scanned=0;
  while(pending.length){
+  if(control.cancelled())return undefined;
   const at=pending.pop()!;let entries;try{entries=readdirSync(join(directory,at),{withFileTypes:true});}catch(error){if(absent(error))continue;throw error;}
   for(const entry of entries){
+   if(++scanned%256===0){await turn();if(control.cancelled())return undefined;}
    const name=at?at+"/"+entry.name:entry.name;
    if(entry.isDirectory()){if(group==="canonical"&&!at&&(entry.name==="selections"||entry.name==="contexts"))continue;pending.push(name);continue;}
    if(!entry.isFile()||!optionalLeafPatternV1.test(prefix+name))continue;
@@ -360,14 +382,27 @@ function optionalLeavesOfV1(root:string,group:string):{leaves:OptionalLeafV1[];n
  return{leaves:leaves.sort((left,right)=>left.rank-right.rank||(left.name<right.name?-1:left.name>right.name?1:0)),newest};
 }
 
-/** ♻️ Retires optional graph cache groups least recently written first until the optional bytes are at most `targetBytes` (the ledger's low-water mark unless given), so an insertion into a full cache stores its records instead of being declined. Optional leaves are recomputable accelerators that no generation, pin or mandatory publication names; a group is retired only under its non-blocking writer lease (every reader and writer of a namespace holds it, so a busy group is skipped, never waited for), never when it is the caller's own (`exclude`) and never while an optional leaf of it is younger than the protected idle time. Its member index is compacted to the leaves that remain. Reports progress per group and stops at the next group when cancelled; `dryRun` only plans. */
+/** ♻️ Retires optional graph cache groups least recently written first until the optional bytes are at most `targetBytes` (the ledger's low-water mark unless given), so an insertion into a full cache stores its records instead of being declined. Optional leaves are recomputable accelerators that no generation, pin or mandatory publication names; a group is retired only under its non-blocking writer lease (every reader and writer of a namespace holds it, so a busy group is skipped, never waited for), never when it is the caller's own (`exclude`) and never while an optional leaf of it is younger than the protected idle time. Its member index is compacted to the leaves that remain. Reports progress per group and checks cancellation during inventory and retirement. A dry run only plans. */
 export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>):Promise<OptionalLruReportV1>{
  if(!Number.isSafeInteger(targetBytes)||targetBytes<0)throw Error("exact-optional-graph-target-bytes-required");
- const groups=["canonical",...listBuildGraphMemberGroupsV1(root).filter(group=>group.startsWith("selections/")||group.startsWith("contexts/"))].map(group=>{const{leaves,newest}=optionalLeavesOfV1(root,group);return{group,newest,bytes:leaves.reduce((sum,leaf)=>sum+leaf.bytes,0),free:leaves.filter(leaf=>!unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,group)).reduce((sum,leaf)=>sum+leaf.bytes,0)};}).filter(row=>row.bytes>0).sort((left,right)=>left.newest-right.newest||(left.group<right.group?-1:left.group>right.group?1:0));
- const usedBytes=groups.reduce((sum,row)=>sum+row.bytes,0);let remaining=usedBytes,retiredGroups=0,retiredFiles=0,retiredBytes=0,busy=0,protectedGroups=0,excluded=0,excludedBytes=0,cancelled=false;
- for(let at=0;at<groups.length&&remaining>targetBytes;at++){
+ const groups:{group:string;newest:number;bytes:number;free:number}[]=[];
+ let cancelled=false;
+ for(const group of ["canonical",...listBuildGraphMemberGroupsV1(root).filter(group=>group.startsWith("selections/")||group.startsWith("contexts/"))]){
+  const inventory=await optionalLeavesOfV1(root,group,control);
+  if(!inventory){cancelled=true;break;}
+  let bytes=0,free=0;
+  for(const leaf of inventory.leaves){
+   bytes+=leaf.bytes;
+   if(!unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,group))free+=leaf.bytes;
+  }
+  if(bytes>0)groups.push({group,newest:inventory.newest,bytes,free});
+ }
+ groups.sort((left,right)=>left.newest-right.newest||(left.group<right.group?-1:left.group>right.group?1:0));
+ const usedBytes=groups.reduce((sum,row)=>sum+row.bytes,0);let remaining=usedBytes,retiredGroups=0,retiredFiles=0,retiredBytes=0,busy=0,protectedGroups=0,excluded=0,excludedBytes=0;
+ for(let at=0;at<groups.length&&remaining>targetBytes&&!cancelled;at++){
   if(control.cancelled()){cancelled=true;break;}
   const row=groups[at]!;await control.progress(row.group,at,groups.length);await turn();
+  if(control.cancelled()){cancelled=true;break;}
   if(exclude.includes(row.group)){excluded++;excludedBytes+=row.bytes;continue;}
   if(memberGroupProtectedV1(row.newest,now,protectedMilliseconds)){protectedGroups++;continue;}
   if(row.free===0){protectedGroups++;continue;}
@@ -375,11 +410,17 @@ export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick
   const[kind,identity]=row.group.split("/") as [string,string|undefined],lease=await ports.lease(kind==="contexts"?"dataset":kind==="selections"?"selection":"canonical",identity??"");
   if(!lease){busy++;continue;}
   try{
-   const{leaves,newest}=optionalLeavesOfV1(root,row.group);
-   if(memberGroupProtectedV1(newest,Date.now(),protectedMilliseconds)){protectedGroups++;continue;}
-   let bytes=0;for(const leaf of leaves){if(unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,row.group))continue;try{unlinkSync(leaf.path);}catch(error){if(absent(error))continue;throw error;}retiredFiles++;bytes+=leaf.bytes;}
-   compactGroupIndexV1(root,row.group);
-   retiredGroups++;retiredBytes+=bytes;remaining-=bytes;
+   const inventory=await optionalLeavesOfV1(root,row.group,control);
+   if(!inventory||control.cancelled()){cancelled=true;break;}
+   if(memberGroupProtectedV1(inventory.newest,Date.now(),protectedMilliseconds)){protectedGroups++;continue;}
+   let bytes=0,files=0,scanned=0;
+   for(const leaf of inventory.leaves){
+    if(++scanned%256===0){await turn();if(control.cancelled()){cancelled=true;break;}}
+    if(unitPinnedV1(pins,optionalEntryOfV1(leaf.name)??leaf.name,leaf.mtimeMs,row.group))continue;
+    try{unlinkSync(leaf.path);}catch(error){if(absent(error))continue;throw error;}
+    files++;bytes+=leaf.bytes;
+   }
+   if(files>0){compactGroupIndexV1(root,row.group);retiredGroups++;retiredFiles+=files;retiredBytes+=bytes;remaining-=bytes;}
   }finally{lease.release();}
  }
  return Object.freeze({usedBytes,maximumBytes:graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.maximumBytes,targetBytes,remainingBytes:Math.max(0,remaining),groups:groups.length,retiredGroups,retiredFiles,retiredBytes,busy,protected:protectedGroups,excluded,excludedBytes,cancelled});
@@ -400,7 +441,9 @@ export const optionalAcceleratorV1=(name:string):boolean=>/\.records\/|^(?:mr|oc
 /** ♻️ Retires the least recently written units of ONE group (the writer's own, whose group a pass over other groups must keep) until its bytes plus `otherBytes` are at most `targetBytes`, so a full cache whose bytes sit in the live group still takes new records instead of declining every publication for ever. Two tiers, each oldest first: first the accelerator packs of every unit (a finished owner keeps its record), then, only when that is not enough, whole units, header first and packs after, so a pass cut short never leaves a header naming a removed pack. A unit written within the protected idle time stays; the member index is compacted to the leaves that remain. The caller holds the group's writer lease. */
 export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:string,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,otherBytes=0,dryRun=false,protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;otherBytes?:number;dryRun?:boolean;protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>={}):Promise<OptionalEntriesReportV1>{
  if(!Number.isSafeInteger(targetBytes)||targetBytes<0||!Number.isSafeInteger(otherBytes)||otherBytes<0)throw Error("exact-optional-graph-target-bytes-required");
- const{leaves}=optionalLeavesOfV1(root,group),units=new Map<string,{key:string;newest:number;bytes:number;leaves:OptionalLeafV1[]}>();
+ const inventory=await optionalLeavesOfV1(root,group,control);
+ if(!inventory||control.cancelled())return Object.freeze({usedBytes:otherBytes,targetBytes,remainingBytes:otherBytes,entries:0,shedUnits:0,shedBytes:0,retiredEntries:0,retiredFiles:0,retiredBytes:0,protected:0,cancelled:true});
+ const{leaves}=inventory,units=new Map<string,{key:string;newest:number;bytes:number;leaves:OptionalLeafV1[]}>();
  for(const leaf of leaves){const key=optionalEntryOfV1(leaf.name);if(key===undefined)continue;const unit=units.get(key)??{key,newest:0,bytes:0,leaves:[]};unit.newest=Math.max(unit.newest,leaf.mtimeMs);unit.bytes+=leaf.bytes;unit.leaves.push(leaf);units.set(key,unit);}
  const order=[...units.values()].sort((left,right)=>left.newest-right.newest||(left.key<right.key?-1:left.key>right.key?1:0)),usedBytes=leaves.reduce((sum,leaf)=>sum+leaf.bytes,0)+otherBytes,byRank=(left:OptionalLeafV1,right:OptionalLeafV1)=>left.rank-right.rank||(left.name<right.name?-1:left.name>right.name?1:0);
  let remaining=usedBytes,retiredEntries=0,retiredFiles=0,retiredBytes=0,shedUnits=0,shedBytes=0,protectedEntries=0,cancelled=false;
@@ -410,12 +453,14 @@ export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:str
   const unit=order[at]!,fast=unit.leaves.filter(leaf=>optionalAcceleratorV1(leaf.name)&&!(unit.key.startsWith("oc/")&&unitPinnedV1(pins,unit.key,unit.newest,group)));
   if(!fast.length||memberGroupProtectedV1(unit.newest,now,protectedMilliseconds))continue;
   await control.progress(group+"/"+unit.key,at,order.length);await turn();
+  if(control.cancelled()){cancelled=true;break;}
   const freed=fast.reduce((sum,leaf)=>sum+leaf.bytes,0);drop(fast);
   shedUnits++;shedBytes+=freed;remaining-=freed;unit.bytes-=freed;unit.leaves=unit.leaves.filter(leaf=>!optionalAcceleratorV1(leaf.name));
  }
  for(let at=0;at<order.length&&remaining>targetBytes&&!cancelled;at++){
   if(control.cancelled()){cancelled=true;break;}
   const unit=order[at]!;if(!unit.leaves.length)continue;await control.progress(group+"/"+unit.key,at,order.length);await turn();
+  if(control.cancelled()){cancelled=true;break;}
   if(memberGroupProtectedV1(unit.newest,now,protectedMilliseconds)||unitPinnedV1(pins,unit.key,unit.newest,group)){protectedEntries++;continue;}
   drop(unit.leaves);
   retiredEntries++;retiredBytes+=unit.bytes;remaining-=unit.bytes;

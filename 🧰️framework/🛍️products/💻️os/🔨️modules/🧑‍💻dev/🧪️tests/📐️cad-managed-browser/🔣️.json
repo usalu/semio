@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "target": "@semio-tech/framework-os-dev:dev-cad-react-prototype",
+  "languages": [
+    {
+      "language": "en",
+      "locale": "en-US",
+      "panel": "Artifact",
+      "action": "Add Object",
+      "window": "Building",
+      "windows": [
+        "Shape",
+        "Building",
+        "Energy",
+        "Structure Classic"
+      ],
+      "undo": "Undo",
+      "redo": "Redo",
+      "exportDocument": "Export Document",
+      "importDocument": "Import Document",
+      "opened": "Opened “{file}” as a new document."
+    },
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "panel": "Dokument",
+      "action": "Objekt hinzufügen",
+      "window": "Gebäude",
+      "windows": [
+        "Form",
+        "Gebäude",
+        "Energie",
+        "Tragwerk Klassisch"
+      ],
+      "undo": "Rückgängig",
+      "redo": "Wiederholen",
+      "exportDocument": "Dokument exportieren",
+      "importDocument": "Dokument importieren",
+      "opened": "„{file}“ als neues Dokument geöffnet."
+    }
+  ],
+  "preparationMs": 14400000,
+  "executionMs": 1800000
+}

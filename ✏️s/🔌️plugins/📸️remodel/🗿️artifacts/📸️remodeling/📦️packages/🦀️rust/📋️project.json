@@ -145,6 +145,9 @@
     "composition-prepare": {
       "executor": "repo:script",
       "cache": false,
+      "outputs": [
+        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/📦️packages/🦀️rust/Cargo.toml"
+      ],
       "options": {
         "cwd": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/📦️packages/🦀️rust",
         "command": "repo ./📜️script.ts composition prepare"

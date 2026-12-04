@@ -2,5 +2,5 @@
 
 extern crate semio_os_kernel as protocol;
 
-#[path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧭️edit-rules/🧪️tests/🦀️.rs"]
+#[path = "../../🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧭️edit-rules/🧪️tests/🦀️.rs"]
 mod edit_rules_tests;

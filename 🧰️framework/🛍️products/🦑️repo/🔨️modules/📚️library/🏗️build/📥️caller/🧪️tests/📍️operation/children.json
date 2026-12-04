@@ -1,0 +1,11 @@
+{
+  "children": [
+    {"project":"worker","target":"compile","configuration":"build-mode","skipCache":true,"outputStyle":"static"},
+    {"project":"worker","target":"generate","skipCache":true,"outputStyle":"static"}
+  ],
+  "expected": {
+    "prototype": ["repo","run","worker:compile:prototype","--skip-cache","--output=static"],
+    "release": ["repo","run","worker:compile:release","--skip-cache","--output=static"]
+  },
+  "generate":["repo","run","worker:generate","--skip-cache","--output=static"]
+}

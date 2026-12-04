@@ -90,3 +90,32 @@ fn retained_recipient_matches_canonical_envelopes_and_retires_partial_rows(){
     }}
     assert!(cursor.is_complete());assert_eq!(row,expected.len());retire(recipient,grant);for row in expected{retire(row,grant);}
 }
+
+#[test]
+fn retained_batch_receiver_preserves_rows_source_and_cancellation(){
+ let hex=include_str!("../🛫️native/📬️.hex").trim();let bytes=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect::<Vec<_>>();
+ let source=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();let foreign=semio_framework_value::paged::PagedBytes::<65536>::try_from_slice(&bytes).unwrap();let expected=super::super::decode_envelopes(&source).unwrap();
+ let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};let denied=semio_framework_value::RetainedCloneGrant::default();
+ let mut receiver=RetainedCausalBatchReceiver::new(&source).unwrap();assert!(receiver.step(&source,grant,0).unwrap().is_none());assert!(receiver.step(&foreign,grant,2).is_err());assert!(receiver.step(&source,denied,2).unwrap().is_none());let mut rows=0;
+ for _ in 0..10000{if receiver.is_complete(){break}if receiver.row_ready(){let mut row=None;assert!(receiver.take_row(&source,&mut row,denied,2).unwrap().is_none());assert!(receiver.take_row(&foreign,&mut row,grant,2).is_err());assert!(receiver.take_row(&source,&mut row,grant,2).unwrap().is_some());assert_eq!(row.as_ref().unwrap(),&expected[rows]);retire(row.unwrap(),grant);rows+=1;}else{receiver.step(&source,grant,2).unwrap();}}
+ assert!(receiver.is_complete());assert_eq!(rows,expected.len());retire(receiver,grant);
+ let mut receiver=RetainedCausalBatchReceiver::new(&source).unwrap();for _ in 0..5{receiver.step(&source,grant,2).unwrap();}receiver.cancel();assert!(receiver.is_cancelled());assert!(receiver.step(&source,grant,2).unwrap().is_none());retire(receiver,grant);for row in expected{retire(row,grant);}
+}
+
+#[test]
+fn retained_batch_requires_terminal_extent_before_completion(){
+ let source=semio_framework_value::paged::PagedBytes::<32>::try_from_slice(&[0,0]).unwrap();let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};let mut receiver=RetainedCausalBatchReceiver::new(&source).unwrap();
+ assert!(receiver.step(&source,grant,1).unwrap().is_some());assert!(!receiver.is_complete());assert!(receiver.step(&source,grant,1).is_err());assert!(!receiver.is_complete());receiver.cancel();retire(receiver,grant);
+}
+
+#[test]
+fn source_bound_cursor_preserves_receipt_until_paid_retirement(){
+ use semio_framework_value::retirement::RetireOwned;
+ fn exclusive<T:RetireOwned>(){}
+ exclusive::<RetainedCausalBatchReceiver>();
+ let source=[0u8];let mut cursor=RetainedCausalCursor::new(source.as_slice()).unwrap();
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+ assert!(cursor.retirement_ready());assert!(cursor.advance(source.as_slice(),grant).unwrap().is_some());assert!(!cursor.retirement_ready());
+ let (_,receipt)=cursor.take_receipt().expect("original cursor receipt remains owned");assert_eq!(receipt.copied_items,1);assert!(cursor.retirement_ready());
+ retire(cursor,grant);
+}

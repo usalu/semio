@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "maximum": 2,
+  "finished": [
+    {"heapMb": 512.5, "extraMb": 64.1, "objectCount": 1200000, "objectTypes": [{"type": "string", "count": 700000}, {"type": "Object", "count": 300000}]},
+    {"heapMb": 1024, "extraMb": 256.2, "objectCount": 2400000, "objectTypes": [{"type": "string", "count": 1400000}]},
+    {"heapMb": 1536.7, "extraMb": 512, "objectCount": 3600000, "objectTypes": [{"type": "Array", "count": 900000}]}
+  ],
+  "running": {"heapMb": 2048, "extraMb": 713.6, "objectCount": 10111073, "objectTypes": [{"type": "string", "count": 5942637}, {"type": "WeakRef", "count": 675573}]}
+}

@@ -1,0 +1,266 @@
+{
+ "idle": {
+  "afterMilliseconds": 600000,
+  "childlessAfterMilliseconds": 120000,
+  "observedBasisPoints": 1500,
+  "keepMegabytes": 512,
+  "keepBasisPoints": 20000
+ },
+ "cases": [
+  {
+   "name": "the incident: 5382 MB reserved, 284 MB observed, no child for 30 min is charged what it holds plus headroom",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 568
+  },
+  {
+   "name": "low for 30 min with a child under it is idle too once the long window has passed",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": null,
+   "expected": 568
+  },
+  {
+   "name": "low for 5 min with a child under it is not idle yet",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 300000,
+   "childlessAgeMilliseconds": null,
+   "expected": null
+  },
+  {
+   "name": "low and childless for 3 min is idle (childless window 2 min)",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 180000,
+   "childlessAgeMilliseconds": 180000,
+   "expected": 568
+  },
+  {
+   "name": "childless for 3 min but low for only 1 min is not idle yet",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 60000,
+   "childlessAgeMilliseconds": 180000,
+   "expected": null
+  },
+  {
+   "name": "childless for 1 min is not idle yet",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 60000,
+   "childlessAgeMilliseconds": 60000,
+   "expected": null
+  },
+  {
+   "name": "a grant whose tree holds 900 MB of 5382 (16.7 percent) is not idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 900
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a grant without a written clock is charged as before",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": null,
+   "childlessAgeMilliseconds": null,
+   "expected": null
+  },
+  {
+   "name": "a grant never observed is charged as before",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": null
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a small reservation is never charged more than reserved",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 400,
+    "observedMegabytes": 50
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 400
+  },
+  {
+   "name": "the keep floor of 512 MB applies to a tiny tree",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 4000,
+    "observedMegabytes": 100
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": 512
+  },
+  {
+   "name": "a graph plan is never idle",
+   "grant": {
+    "operation": "graph-plan",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a farm child is never idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284,
+    "holder": "hhhhhhhh1"
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a farm grant by label is never idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284,
+    "label": "graph-farm"
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a quiet grant is never idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284,
+    "quiet": true
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a lent grant is never idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284,
+    "lentAgeMilliseconds": 1000
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  },
+  {
+   "name": "a grant in its rebuild phase is never idle",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 284,
+    "phase": "rebuild"
+   },
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000,
+   "expected": null
+  }
+ ],
+ "admission": {
+  "totalMegabytes": 16384,
+  "availableMegabytes": 7000,
+  "cores": 10,
+  "grant": {
+   "id": "gggggggg1",
+   "operation": "run",
+   "jobs": 5,
+   "cpu": 5,
+   "reservedMegabytes": 5120,
+   "observedMegabytes": 284,
+   "ageMilliseconds": 1800000,
+   "rampMilliseconds": 36000000,
+   "lowAgeMilliseconds": 1800000,
+   "childlessAgeMilliseconds": 1800000
+  },
+  "request": {
+   "id": "aaaaaaaa1",
+   "operation": "slice",
+   "priority": "interactive",
+   "megabytes": 4096
+  },
+  "cases": [
+   {
+    "name": "a 5 GB grant at 284 MB observed with no children for 30 min does not block a 4 GB request",
+    "grant": {},
+    "policy": "idle",
+    "expected": "admit"
+   },
+   {
+    "name": "the same grant under a policy without the safety net blocks it",
+    "grant": {},
+    "policy": "none",
+    "expected": "wait"
+   },
+   {
+    "name": "a holder that never wrote the clocks keeps the old charge",
+    "grant": {
+     "lowAgeMilliseconds": null,
+     "childlessAgeMilliseconds": null
+    },
+    "policy": "idle",
+    "expected": "wait"
+   },
+   {
+    "name": "a grant that grew back to 2000 MB loses its idle charge at once",
+    "grant": {
+     "observedMegabytes": 2000
+    },
+    "policy": "idle",
+    "expected": "wait"
+   },
+   {
+    "name": "a grant that is only low for 2 min between phases keeps its charge",
+    "grant": {
+     "lowAgeMilliseconds": 120000,
+     "childlessAgeMilliseconds": null
+    },
+    "policy": "idle",
+    "expected": "wait"
+   }
+  ]
+ }
+}

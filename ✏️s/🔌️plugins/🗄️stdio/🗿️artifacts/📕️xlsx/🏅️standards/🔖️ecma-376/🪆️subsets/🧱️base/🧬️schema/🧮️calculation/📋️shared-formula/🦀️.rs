@@ -2,7 +2,7 @@
 //! Relative reference parts shift, `$`-anchored parts stay, and a reference pushed off the grid becomes `#REF!`, exactly as Excel and LibreOffice expand a fill-down group.
 //! See [ECMA-376 §18.3.1.40](https://ecma-international.org/publications-and-standards/standards/ecma-376/).
 
-use crate::standards::v_ecma_376::subsets::base::schema::vocabulary::{column_index, column_letter, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
+use semio_s_artifact_stdio_xlsx_base_vocabulary::{column_index, column_letter, XLSX_MAX_COLUMN, XLSX_MAX_ROW};
 
 /// 🧭️ The master of one shared-formula group: its formula text and its own coordinates (1-based row, 0-based column).
 #[derive(Clone, Debug, PartialEq)]
@@ -212,12 +212,17 @@ fn part_at(chars: &[char], at: usize, digits: bool) -> Option<Part> {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 fn continues_identifier(chars: &[char], at: usize) -> bool {
-    chars.get(at).is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '(' | '!' | '.'))
+    chars.get(at).is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '(' | '!' | '.' | '['))
 }
 
 fn precedes_sheet_qualifier(chars: &[char], at: usize) -> bool {
     if chars.get(at) != Some(&':') { return false; }
     let tail = at + 1;
+    if chars.get(tail) == Some(&'[') {
+        let bracket_end = bracketed_end(chars, tail);
+        let end = bracketed_sheet_reference_end(chars, tail);
+        return end > bracket_end && chars.get(end - 1) == Some(&'!');
+    }
     let end = if chars.get(tail) == Some(&'\'') {
         quoted_end(chars, tail, '\'')
     } else {

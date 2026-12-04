@@ -1,4 +1,4 @@
-/** ⌛️ Contract: every request to the admission broker ends in a verdict, never in silence. A waiting unit hears from the broker every heartbeat, a unit that waits with nothing running runs alone after the stall bound, a unit older than the queue bound is refused, a grant growth that never answers ends at its own bound, and the Rust scheduler's silence bound and attempts equal the policy.
+/** ⌛️ Contract: every request to the admission broker ends in a verdict, never in silence. A waiting unit hears from the broker every heartbeat, a unit that waits with nothing running runs alone after the stall bound, a unit older than the queue bound is refused only when it can never run (above the whole memory of the machine, or beyond the grant of its build) and otherwise holds the admission door until it runs alone, a grant growth that never answers ends at its own bound, and the Rust scheduler's silence bound and attempts equal the policy.
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`, `Policy.bounds`)
  * @see ../../🦀️.rs (`ADMISSION_SILENCE`, `admit_with_retries`) */
 import {readFileSync} from "node:fs";
@@ -44,7 +44,7 @@ test("a unit that waits with nothing running (the driver holds the whole grant) 
   expect(await first.next()).toMatchObject({op:"verdict",admitted:false});
   expect(await eventually(()=>first.replies.some(reply=>reply.admitted===true))).toBe(true);
   expect(first.replies.filter(reply=>reply.admitted===false).length).toBeGreaterThanOrEqual(2);
-  expect(lines.some(line=>line.includes("unit first waited")&&line.includes("with nothing running")&&line.includes(" / Einheit first wartete"))).toBe(true);
+  expect(lines.some(line=>line.includes("unit first waited")&&line.includes("with no unit running")&&line.includes(" / Einheit first wartete"))).toBe(true);
   expect(broker.stats()).toMatchObject({running:1,waiting:0});
  }finally{first.socket.destroy();await broker.close();}
 });
@@ -77,18 +77,37 @@ test("a unit queued behind a running unit gets a heartbeat of the broker at ever
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
 });
 
-test("a unit older than the queue bound is refused with a verdict, in both languages in the log",async()=>{
- const lines:string[]=[],broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,history:history({first:600,second:600}),...common,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{heartbeatMilliseconds:60,queueMilliseconds:300}});
+test("a unit older than the queue bound that fits the machine is never refused: it holds the admission door, no other unit is admitted, and it runs alone once the running one is done",async()=>{
+ const lines:string[]=[],broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,history:history({first:600,second:600,third:100}),...common,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{heartbeatMilliseconds:60,queueMilliseconds:300}});
  broker.registerPass(pass);
  const first=connect(broker.endpoint,unit("first")),second=connect(broker.endpoint,unit("second"));
  try{
   expect(await first.next()).toMatchObject({op:"verdict",admitted:true});
-  expect(await eventually(()=>second.replies.some(reply=>reply.op==="refused"))).toBe(true);
-  expect(second.replies.at(-1)).toMatchObject({v:1,op:"refused",reason:"parent-memory"});
-  expect(await eventually(()=>broker.stats().waiting===0)).toBe(true);
-  expect(lines.some(line=>line.includes("unit second waited")&&line.includes("is refused")&&line.includes(" / Einheit second wartete"))).toBe(true);
-  expect(broker.stats()).toMatchObject({running:1,waiting:0});
+  expect(await eventually(()=>lines.some(line=>line.includes("unit second waited")&&line.includes("holds the admission door")&&line.includes(" / Einheit second wartete")&&line.includes("Zulassungstür")))).toBe(true);
+  const third=connect(broker.endpoint,unit("third"));
+  expect(await eventually(()=>broker.stats().waiting===2)).toBe(true);
+  await new Promise(done=>setTimeout(done,400));
+  expect(second.replies.some(reply=>reply.op==="refused")).toBe(false);
+  expect([second,third].some(row=>row.replies.some(reply=>reply.admitted===true))).toBe(false);
+  first.socket.destroy();
+  expect(await eventually(()=>second.replies.some(reply=>reply.admitted===true))).toBe(true);
+  expect(lines.some(line=>line.includes("is refused"))).toBe(false);
+  third.socket.destroy();
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
+});
+
+test("a unit above the whole memory of the machine is refused at once as beyond the host, in both languages in the log; a unit that only does not fit now is not",async()=>{
+ const lines:string[]=[],broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,totalBytes:1024*MiB,history:history({huge:2048,fits:500}),...common,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{heartbeatMilliseconds:60,queueMilliseconds:600000}});
+ broker.registerPass(pass);
+ const huge=connect(broker.endpoint,unit("huge")),fits=connect(broker.endpoint,unit("fits"));
+ try{
+  expect(await eventually(()=>huge.replies.some(reply=>reply.op==="refused"))).toBe(true);
+  expect(huge.replies.at(-1)).toMatchObject({v:1,op:"refused",reason:"beyond-host",allowanceBytes:1024*MiB});
+  expect((huge.replies.at(-1) as {predictedBytes:number}).predictedBytes).toBeGreaterThan(1024*MiB);
+  expect(lines.some(line=>line.includes("unit huge needs about ")&&line.includes(" MB but this machine carries 1024 MB in all")&&line.includes(" / Einheit huge braucht etwa "))).toBe(true);
+  expect(await eventually(()=>fits.replies.some(reply=>reply.admitted===true))).toBe(true);
+  expect(fits.replies.some(reply=>reply.op==="refused")).toBe(false);
+ }finally{huge.socket.destroy();fits.socket.destroy();await broker.close();}
 });
 
 test("a grant growth whose gate never answers (it ignores its signal) ends at its bound, the waiter is withdrawn and the unit still gets its verdict",async()=>{
@@ -113,4 +132,53 @@ test("a fleet-only pass says so in its headroom probe, so that the wrapper never
  broker.registerPass({...pass,id:"fleet-pass",placement:"fleet-only"});
  const probe=connect(broker.endpoint,{...unit("first"),pass:"fleet-pass",op:"probe"});
  try{expect(await probe.next()).toEqual({v:1,op:"headroom",wait:true,fleetOnly:true});}finally{probe.socket.destroy();await broker.close();}
+});
+
+
+test("managed Wasm finals are refused only when their grant cannot carry them; when only the physical room is short they hold the door and wait for it",async()=>{
+ const {default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),schema=await Bun.file(new URL("./wasm-schema.json",import.meta.url)).json(),cases=await Bun.file(new URL("./wasm-cases.json",import.meta.url)).json();
+ expect(new Ajv().validate(schema,cases)).toBe(true);
+ const wire=await Bun.file(new URL("../../🧬️schema/🔣️.json",import.meta.url)).json(),validRefusal=new Ajv({strict:true}).compile(wire.definitions.RefusalV1);
+ const db=new Database(":memory:");
+ try{for(const row of cases){
+  const request={...unit("wasm_final"),target:"wasm32-wasip2",crateTypes:["cdylib"],primary:true,emitsLink:true},key=unitKeyV1(request,pass.profile),rows=new Map<string,readonly UnitObservationV1[]>([[key,[{v:1,key,peakRssBytes:100*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]]);
+  const predictedMegabytes=256;
+  const oracle=db.query("select case when ?1 + ?2 - ?3 < ?4 then 'parent-memory' else 'alone' end reason").get(row.grant,row.growthMegabytes??0,row.overhead,predictedMegabytes) as {reason:string};
+  expect(oracle.reason,row.name).toBe(row.reason);
+  let asks=0,released=0,availableNow=row.available;
+  const amounts:number[]=[];
+  const growth:GrantGrowthPortV1={local:()=>({origin:"test",totalMegabytes:32768,availableMegabytes:20000,floorMegabytes:2048,interactiveReserveMegabytes:4096,budgetBasisPoints:9000}),fleet:()=>[],acquire:async request=>{
+   asks++;
+   if(row.growthMegabytes===undefined)return {granted:false,reason:"timeout"};
+   amounts.push(request.extraMegabytes);
+   return {granted:true,release:()=>{released++;}};
+  }};
+  const broker=await startAdmissionBrokerV1({physicalBytes:15*1024*MiB,reserveBytes:0,totalBytes:16*1024*MiB,parentMemoryAllowanceBytes:row.grant*MiB,history:rows,growth,available:()=>availableNow*MiB,warden:()=>"calm",cancels:()=>[],waits:{publishMilliseconds:20,progressMilliseconds:40},growthPolicy:{overheadWaitMilliseconds:20},bounds:{heartbeatMilliseconds:40,stallMilliseconds:80,queueMilliseconds:300}});
+  broker.registerPass(pass);broker.observe({nonRustcBytes:row.overhead*MiB,swapOutBytesPerSecond:null});const client=connect(broker.endpoint,request);
+  try{
+   if(row.reason==="alone"){
+    await new Promise(done=>setTimeout(done,700));
+    expect(client.replies.some(reply=>reply.op==="refused"),row.name).toBe(false);
+    expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
+    expect(broker.stats().waiting,row.name).toBe(1);
+    availableNow=20000;
+    expect(await eventually(()=>client.replies.some(reply=>reply.admitted===true)),row.name).toBe(true);
+    client.socket.destroy();
+    expect(await eventually(()=>released===(row.growthMegabytes===undefined?0:1)),row.name).toBe(true);
+   }else{
+    expect(await eventually(()=>client.replies.some(reply=>reply.op==="refused")),row.name).toBe(true);
+    expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
+    expect(client.replies.at(-1),row.name).toMatchObject({op:"refused",reason:row.reason,predictedBytes:predictedMegabytes*MiB});
+    expect(validRefusal(client.replies.at(-1)),row.name).toBe(true);
+   }
+   if(row.growthMegabytes!==undefined){expect(amounts).toEqual([row.growthMegabytes]);expect(released).toBe(1);}
+  }finally{client.socket.destroy();await broker.close();}
+ }}finally{db.close();}
+});
+
+
+test("a cold managed Wasm final with no grant room gets a bounded refusal",async()=>{
+ const request={...unit("cold_wasm"),target:"wasm32-wasip2",crateTypes:["cdylib"],primary:true,emitsLink:true};
+ const broker=await startAdmissionBrokerV1({physicalBytes:15*1024*MiB,parentMemoryAllowanceBytes:1*MiB,history:new Map(),available:()=>0,warden:()=>"calm",cancels:()=>[],bounds:{predictMilliseconds:100}});broker.registerPass(pass);const client=connect(broker.endpoint,request);
+ try{expect(await eventually(()=>client.replies.some(reply=>reply.op==="refused"))).toBe(true);expect(client.replies.some(reply=>reply.admitted===true)).toBe(false);expect(client.replies.at(-1)).toMatchObject({op:"refused",reason:"parent-memory"});}finally{client.socket.destroy();await broker.close();}
 });

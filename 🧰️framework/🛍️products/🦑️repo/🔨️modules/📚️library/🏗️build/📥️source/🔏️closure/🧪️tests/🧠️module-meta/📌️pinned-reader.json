@@ -1,0 +1,6 @@
+{
+  "description": "Language-agnostic contract of the pinned image reader of a captured command: the reader answers the bytes the command was admitted with, whatever the live tree holds before, between or after its reads. `files` is the admitted tree; `edits` are written to the live `data.json` one before each read; every read must name the admitted bytes.",
+  "files": {"data.json": "{\"admitted\":true}\n"},
+  "edits": ["", "{\"admitted\":false}\n", "x", "{\"admitted\":true,\"grown\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}\n"],
+  "unadmitted": "other.json"
+}

@@ -1,0 +1,45 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "env",
+      "level",
+      "budget"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "env": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "SEMIO_TEST_LEVEL": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "SEMIO_TEST_BUDGET_MS": {
+            "type": "string"
+          }
+        }
+      },
+      "level": {
+        "enum": [
+          "fundamental",
+          "quick",
+          "long",
+          "exhaustive"
+        ]
+      },
+      "budget": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

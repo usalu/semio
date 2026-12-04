@@ -81,5 +81,5 @@ export async function recheckCargoResolverLockV1(lock:CargoResolverLockV1,contro
  const pinned=await readPhysicalFileV1(view.path,physical(control));
  if(pinned.claim.sha256!==view.digest)throw Error("Owned Cargo resolver lock bytes changed");
  const real=await readLive(view.source,control);
- if(projectCargoLockClosureV1(real.bytes,scope.roots).digest!==scope.closure)throw concurrentEditV1("input",view.source,"Cargo.lock changed in the packages the build depends on","build");
+ if(real.claim.sha256!==view.digest&&projectCargoLockClosureV1(real.bytes,scope.roots).digest!==scope.closure)throw concurrentEditV1("input",view.source,"Cargo.lock changed in the packages the build depends on","build");
 }

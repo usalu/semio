@@ -6,7 +6,7 @@ import discovery from "./📁️discovery.json" with { type: "json" };
 import { readdirSync } from "node:fs";
 import * as custody from "../../🟦️.ts";
 import * as routing from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { concurrentEditOfV1, retryOnConcurrentEditV1 } from "../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { concurrentEditOfV1, retryOnConcurrentEditV1, STALE_IMPLEMENTATION_CODE_V1 } from "../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 test("Cargo preparation retries changed reads and refuses conflicting output writes", async () => {
   const root = custody.cargoPreparationSourceRootV1(), path = resolve(import.meta.dirname, "🔣️.json");
@@ -38,15 +38,18 @@ test("Cargo preparation retries changed reads and refuses conflicting output wri
         const oracle = sql.query("SELECT ?1 AND ?2 IN ('edit','vanished') AND ?3>0 AND ?4 IS NULL AS retry").get(Number(row.source || Boolean(row.input)), row.effect, row.status, row.signal) as { retry: number };
         expect(Boolean(restored)).toBe(Boolean(oracle.retry));
         expect(Boolean(restored)).toBe(row.retry);
-        if (restored) expect(concurrentEditOfV1(restored)).toMatchObject({ reason: row.effect === "vanished" ? "vanished" : "bytes", path: observed.path });
+        const restart = sql.query("SELECT ?1 AND ?2 AS restart").get(Number(row.source), Number(Boolean(restored))) as { restart: number };
+        if (restart.restart) expect(restored).toMatchObject({ code: STALE_IMPLEMENTATION_CODE_V1 });
+        else if (restored) expect(concurrentEditOfV1(restored)).toMatchObject({ reason: row.effect === "vanished" ? "vanished" : "bytes", path: observed.path });
         let attempts = 0;
         const terminal = row.effect === "cancel" ? failure : new Error("Native Cargo owner preparation failed");
         const operation = retryOnConcurrentEditV1("build", async () => {
           if (++attempts === 1) throw restored ?? terminal;
         }, { modifiedAgeMs: () => undefined, sleep: async () => {}, onRetry: () => {} });
-        if (restored) await operation;
+        if (restart.restart) await expect(operation).rejects.toBe(restored);
+        else if (restored) await operation;
         else await expect(operation).rejects.toBe(terminal);
-        expect(attempts).toBe(row.retry ? 2 : 1);
+        expect(attempts).toBe(row.retry && !restart.restart ? 2 : 1);
       });
     }
   } finally { sql.close(); }

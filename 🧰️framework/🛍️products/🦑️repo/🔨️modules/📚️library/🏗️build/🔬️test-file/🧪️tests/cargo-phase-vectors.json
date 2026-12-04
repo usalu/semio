@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "name": "target and test filter",
+      "arguments": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "cad",
+        "--test",
+        "archive",
+        "--",
+        "probe",
+        "--exact"
+      ],
+      "preparationMs": 7200000,
+      "executionMs": 900000,
+      "expected": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "cad",
+        "--test",
+        "archive",
+        "--message-format=json-render-diagnostics",
+        "--",
+        "probe",
+        "--exact"
+      ]
+    },
+    {
+      "name": "library target",
+      "arguments": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "flow",
+        "--lib"
+      ],
+      "preparationMs": 7200000,
+      "executionMs": 900000,
+      "expected": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "test",
+        "-p",
+        "flow",
+        "--lib",
+        "--message-format=json-render-diagnostics"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "success",
+      "line": "{\"reason\":\"build-finished\",\"success\":true}",
+      "starts": 1
+    },
+    {
+      "name": "failure",
+      "line": "{\"reason\":\"build-finished\",\"success\":false}",
+      "starts": 0
+    },
+    {
+      "name": "other",
+      "line": "{\"reason\":\"compiler-artifact\",\"success\":true}",
+      "starts": 0
+    }
+  ],
+  "retryCases": [
+    {
+      "name": "failed compilation unwinds",
+      "events": [
+        false
+      ],
+      "starts": 0,
+      "aborted": false
+    },
+    {
+      "name": "failed attempts may retry and succeed",
+      "events": [
+        false,
+        false,
+        true
+      ],
+      "starts": 1,
+      "aborted": false
+    },
+    {
+      "name": "duplicate success is invalid",
+      "events": [
+        true,
+        true
+      ],
+      "starts": 1,
+      "aborted": true
+    }
+  ]
+}

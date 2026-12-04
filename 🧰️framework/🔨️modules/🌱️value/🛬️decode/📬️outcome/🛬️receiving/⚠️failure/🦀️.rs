@@ -1,5 +1,5 @@
 //! 🌉️ Native receiving retains the complete original effect owner at every Nested boundary.
-use crate::{ValueError,OriginalReceivingPrimary,OriginalRetirementFailure,RetainedCloneProgress,NativeReceivingEffectError,NativeReceivingEffectFailure,retirement::RetireOwned};
+use crate::{ValueError,OriginalReceivingPrimary,OriginalRetirementFailure,RetainedCloneProgress,NativeReceivingEffectError,NativeReceivingEffectFailure,retirement::{RetireOwned,RetirementCursor,RetirementShell,ShellCursor}};
 /// 🧳️ Owns the exact selected error domain without overwriting any independent receiving cause.
 #[derive(Debug)]
 pub enum NativeReceivingFailure{Primary(OriginalReceivingPrimary),ValueEffect(NativeReceivingEffectFailure<ValueError>),RetirementEffect(NativeReceivingEffectFailure<OriginalRetirementFailure>),ReceivingEffect(NativeReceivingEffectFailure<OriginalReceivingPrimary>)}
@@ -16,10 +16,45 @@ impl From<NativeReceivingEffectFailure<ValueError>> for NativeReceivingFailure{f
 impl From<NativeReceivingEffectFailure<OriginalRetirementFailure>> for NativeReceivingFailure{fn from(error:NativeReceivingEffectFailure<OriginalRetirementFailure>)->Self{Self::RetirementEffect(error)}}
 impl From<NativeReceivingEffectFailure<OriginalReceivingPrimary>> for NativeReceivingFailure{fn from(error:NativeReceivingEffectFailure<OriginalReceivingPrimary>)->Self{Self::ReceivingEffect(error)}}
 impl NativeReceivingEffectError for NativeReceivingFailure{fn receiving_progress(&self)->RetainedCloneProgress{self.retained_progress()}fn cause(&self)->Option<&ValueError>{match self{Self::Primary(error)=>error.cause(),Self::ValueEffect(error)=>error.cause(),Self::RetirementEffect(error)=>error.cause(),Self::ReceivingEffect(error)=>error.cause()}}}
+#[doc(hidden)]
+pub enum NativeReceivingRetirement {
+    Primary(<OriginalReceivingPrimary as RetireOwned>::RetirementCursor),
+    ValueEffect(<NativeReceivingEffectFailure<ValueError> as RetireOwned>::RetirementCursor),
+    RetirementEffect(<NativeReceivingEffectFailure<OriginalRetirementFailure> as RetireOwned>::RetirementCursor),
+    ReceivingEffect(<NativeReceivingEffectFailure<OriginalReceivingPrimary> as RetireOwned>::RetirementCursor),
+}
+
+impl RetirementShell for NativeReceivingRetirement {
+    fn shell(&self) -> &dyn RetirementCursor {
+        match self {
+            Self::Primary(cursor) => cursor,
+            Self::ValueEffect(cursor) => cursor,
+            Self::RetirementEffect(cursor) => cursor,
+            Self::ReceivingEffect(cursor) => cursor,
+        }
+    }
+
+    fn shell_mut(&mut self) -> &mut dyn RetirementCursor {
+        match self {
+            Self::Primary(cursor) => cursor,
+            Self::ValueEffect(cursor) => cursor,
+            Self::RetirementEffect(cursor) => cursor,
+            Self::ReceivingEffect(cursor) => cursor,
+        }
+    }
+}
+
 impl RetireOwned for NativeReceivingFailure{
  fn retirement_ready(&self)->bool{match self{Self::Primary(error)=>error.retirement_ready(),Self::ValueEffect(error)=>error.retirement_ready(),Self::RetirementEffect(error)=>error.retirement_ready(),Self::ReceivingEffect(error)=>error.retirement_ready()}}
- type RetirementCursor=<(Option<OriginalReceivingPrimary>,Option<NativeReceivingEffectFailure<ValueError>>,Option<NativeReceivingEffectFailure<OriginalRetirementFailure>>,Option<NativeReceivingEffectFailure<OriginalReceivingPrimary>>)as RetireOwned>::RetirementCursor;
- fn retirement_seed(self)->Self::RetirementCursor{let values=match self{Self::Primary(error)=>(Some(error),None,None,None),Self::ValueEffect(error)=>(None,Some(error),None,None),Self::RetirementEffect(error)=>(None,None,Some(error),None),Self::ReceivingEffect(error)=>(None,None,None,Some(error))};values.retirement_seed()}
+ type RetirementCursor=ShellCursor<NativeReceivingRetirement>;
+ fn retirement_seed(self)->Self::RetirementCursor{
+    ShellCursor(match self{
+        Self::Primary(error)=>NativeReceivingRetirement::Primary(error.retirement_seed()),
+        Self::ValueEffect(error)=>NativeReceivingRetirement::ValueEffect(error.retirement_seed()),
+        Self::RetirementEffect(error)=>NativeReceivingRetirement::RetirementEffect(error.retirement_seed()),
+        Self::ReceivingEffect(error)=>NativeReceivingRetirement::ReceivingEffect(error.retirement_seed()),
+    })
+ }
  fn retirement_birth_bytes(&self)->Option<usize>{self.retirement_ready().then_some(size_of::<Self::RetirementCursor>())}
  fn controlled_retirement_supported()->bool{true}
 }

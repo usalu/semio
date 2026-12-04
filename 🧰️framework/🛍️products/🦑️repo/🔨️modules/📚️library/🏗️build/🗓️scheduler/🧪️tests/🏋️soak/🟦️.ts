@@ -41,6 +41,8 @@ test("16 real client processes: no ticket lost, dedupe executes once, fair finis
   const log=readFileSync(join(directory,"log.ndjson"),"utf8").split("\n").filter(Boolean).length;
   expect(log).toBeLessThan(64+40);
   expect(readFileSync(join(directory,"state.json")).length).toBeLessThan(200_000);
-  expect(existsSync(join(directory,"lock"))).toBe(false);
+  expect(readFileSync(join(directory,"lock")).length).toBe(0);
+  expect(existsSync(join(directory,"holder.json"))).toBe(false);
+  expect(readdirSync(join(directory,"queue"))).toEqual([]);
  }finally{rmSync(directory,{recursive:true,force:true});}
 },120_000);

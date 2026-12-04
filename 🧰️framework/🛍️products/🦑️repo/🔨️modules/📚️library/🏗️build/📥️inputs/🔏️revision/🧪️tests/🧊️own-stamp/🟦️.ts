@@ -41,21 +41,20 @@ function scenario(made:Sandbox,steps:(helpers:Helpers)=>readonly string[]):Row[]
 }
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 
-test("An unchanged settled module is trusted by its stamp: exact digests, and later captures cost fewer lstat calls than after a touch",()=>{
+test("A capture never looks at the reader's own files: exact digests, and the same lstat cost whether the module is untouched or touched",()=>{
  const unchanged=scenario(prepared[0]!,({file})=>[`run(${file(0)});run(${file(1)});run(${file(2)});`]);
  expect(unchanged.map(row=>row.sha)).toEqual([0,1,2].map(index=>sha(`source ${index}\n`)));
  if(python)for(const index of [0,1,2]){const digest=spawnSync(python,["-I","-c","import hashlib,sys;print(hashlib.sha256(sys.argv[1].encode()).hexdigest())",`source ${index}\n`],{encoding:"utf8"}).stdout.trim();expect(digest).toBe(unchanged[index]!.sha!);}
  const touched=scenario(prepared[1]!,({file,own})=>[`run(${file(0)});const now=new Date();fs.utimesSync(${own},now,now);run(${file(1)});run(${file(2)});`]);
  expect(touched.map(row=>row.sha)).toEqual([0,1,2].map(index=>sha(`source ${index}\n`)));
- expect(unchanged[1]!.lstat).toBeLessThan(touched[1]!.lstat);
+ expect(touched[1]!.lstat).toBe(unchanged[1]!.lstat);
 });
 
-test("A change of the module bytes after load is still refused, whether it grows the file or keeps its size, and a pure touch is not",()=>{
+test("A change of the module bytes after load, grown or same-size, or its removal, never refuses a capture",()=>{
  const grown=scenario(prepared[2]!,({file,own})=>[`run(${file(0)});fs.appendFileSync(${own},"\\n//changed\\n");run(${file(1)});`]);
- expect(grown[0]!.sha).toBe(sha("source 0\n"));
- expect(grown[1]!.error).toMatch(/^(Stale loaded Source revision reader; restart required|Bounded physical Source revision required)$/u);
- const flipped=scenario(prepared[3]!,({file,own})=>[`run(${file(0)});fs.writeFileSync(${own},fs.readFileSync(${own},"utf8").replace("Stale loaded","Stale LOADED"));run(${file(1)});`]);
- expect(flipped[1]!.error).toBe("Stale loaded Source revision reader; restart required");
- const touched=scenario(prepared[4]!,({file,own})=>[`run(${file(0)});const now=new Date();fs.utimesSync(${own},now,now);run(${file(1)});`]);
- expect(touched[1]!.sha).toBe(sha("source 1\n"));
+ expect(grown.map(row=>row.sha)).toEqual([0,1].map(index=>sha(`source ${index}\n`)));
+ const flipped=scenario(prepared[3]!,({file,own})=>[`run(${file(0)});fs.writeFileSync(${own},fs.readFileSync(${own},"utf8").replace("Reducing finite","Reducing FINITE"));run(${file(1)});`]);
+ expect(flipped.map(row=>row.sha)).toEqual([0,1].map(index=>sha(`source ${index}\n`)));
+ const removed=scenario(prepared[4]!,({file,own})=>[`run(${file(0)});fs.rmSync(${own});run(${file(1)});`]);
+ expect(removed.map(row=>row.sha)).toEqual([0,1].map(index=>sha(`source ${index}\n`)));
 });

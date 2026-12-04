@@ -1,10 +1,13 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{retireBuildGraphOptionalGroupsHeadroomV1}from"../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts";
 import {repositoryCacheBudgetV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+import {growElasticImageForHeadroomV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📈️headroom/🟦️.ts";
+import {ELASTIC_HEADROOM_PROTOCOL_V1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🚦️headroom/🟦️.ts";
 import {buildGraphWriterResourceV1} from "./🔒️writer/🟨️.mjs";
 import { requireNativePlatformImageWriterV1, requireNativePlatformImageBindingV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
 import {join,resolve,dirname,relative,sep,isAbsolute} from "node:path";
 import {randomBytes} from "node:crypto";
+import {AsyncLocalStorage} from "node:async_hooks";
 import {statSync,lstatSync,mkdirSync,rmSync,openSync,fstatSync,readSync,writeSync,closeSync,readFileSync} from "node:fs";
 import {recordMemberLeafV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🟨️.mjs";
 import{nativeStatfsSyncV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -28,7 +31,7 @@ function optionalGraphQuotaObservationV1(state){
 export function createBuildGraphOptionalQuotaV1(state,check=()=>{}){
  if(validateJsonSchemaSubset(quotaSchema,state,schema).length||state.usedBytes>state.maximumBytes)throw Error("Closed optional graph cache quota required: "+JSON.stringify(optionalGraphQuotaObservationV1(state)));
  let used=state.usedBytes,available=state.availableBytes,pending=0;
- return Object.freeze({get usedBytes(){return used;},get pendingBytes(){return pending;},reserve(request,onDecline){
+ return Object.freeze({get usedBytes(){return used;},get pendingBytes(){return pending;},adopt(observed,free){check();if(pending!==0||!Number.isSafeInteger(observed)||observed<0||observed>used||!Number.isSafeInteger(free)||free<0)throw Error("Clean optional graph quota adoption required");used=observed;available=free;},reserve(request,onDecline){
   check();if(!request||Object.keys(request).sort().join()!=="peakBytes,retainedDeltaBytes"||!Number.isSafeInteger(request.peakBytes)||request.peakBytes<0||!Number.isSafeInteger(request.retainedDeltaBytes)||request.retainedDeltaBytes>request.peakBytes||used+request.retainedDeltaBytes<0)throw Error("Exact optional graph publication peak required");
   if(used+pending+request.peakBytes>state.maximumBytes){onDecline?.("retained-quota");return undefined;}
   if(available-pending-request.peakBytes<state.minimumAvailableBytes){onDecline?.("disk-headroom");return undefined;}
@@ -36,9 +39,11 @@ export function createBuildGraphOptionalQuotaV1(state,check=()=>{}){
  }});
 }
 
+const optionalCachePathV1=new RegExp(quotaSchema.definitions.OptionalPath.const,"u");
+
 /** 🏷️ Identifies only recomputable optional leaves, never producer or graph publications. */
 export function isBuildGraphOptionalCachePathV1(path){
- return typeof path==="string"&&new RegExp(quotaSchema.definitions.OptionalPath.const,"u").test(path);
+ return typeof path==="string"&&optionalCachePathV1.test(path);
 }
 
 /** 🗂️ Restricts isolated writers to immutable closures and their own inference directory. */
@@ -56,9 +61,35 @@ function isolatedGraphWriterScopeV1(current){if(!current.namespace)return undefi
 
 /** 📏️ Inventories optional regular leaves without following another physical owner. */
 async function optionalInventoryV1(image,control){
- const directory=join(image.root,"inference"),entries=[];let count=0;
- const walk=async path=>{checkResourceLeaseControl(control);if(++count>ledgerSchema.definitions.Protocol.const.inventoryEntryLimit)throw Error("Finite optional graph inventory exceeded");if(count%64===0){await control.publish({resource:"repository:graph-cache-inventory",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}let status;try{status=await lstat(path);}catch(error){if(error.code==="ENOENT")return;throw error;}if(status.isSymbolicLink()||status.dev!==statSync(image.root).dev)throw Error("Original graph cache physical ancestry required");if(status.isDirectory()){for(const name of(await readdir(path)).sort())await walk(join(path,name));return;}const name=relative(directory,path).split(sep).join("/");if(!isBuildGraphOptionalCachePathV1(name))return;if(!status.isFile()||status.nlink!==1)throw Error("Original optional graph cache leaf required");entries.push({path,bytes:status.size,modified:status.mtimeMs,device:status.dev,inode:status.ino});};
- await walk(directory);return entries;
+ const directory=join(image.root,"inference"),root=statSync(image.root);
+ let count=0,bytes=0;
+ const checkRoot=()=>{
+  checkResourceLeaseControl(control);
+  const current=statSync(image.root);
+  if(!current.isDirectory()||current.dev!==root.dev||current.ino!==root.ino)throw Error("Original graph cache physical ancestry required");
+ };
+ const walk=async path=>{
+  checkResourceLeaseControl(control);
+  if(++count>ledgerSchema.definitions.Protocol.const.inventoryEntryLimit)throw Error("Finite optional graph inventory exceeded");
+  if(count%64===0){
+   await control.publish({resource:"repository:graph-cache-inventory",mode:"exclusive",elapsedMs:0});
+   await control.yieldContinuation();
+   checkRoot();
+  }
+  let status;
+  try{status=await lstat(path);}catch(error){if(error.code==="ENOENT")return;throw error;}
+  if(status.isSymbolicLink()||status.dev!==root.dev)throw Error("Original graph cache physical ancestry required");
+  if(status.isDirectory()){
+   for(const name of (await readdir(path)).sort())await walk(join(path,name));
+   return;
+  }
+  if(!isBuildGraphOptionalCachePathV1(relative(directory,path).split(sep).join("/")))return;
+  if(!status.isFile()||status.nlink!==1)throw Error("Original optional graph cache leaf required");
+  bytes+=status.size;
+ };
+ await walk(directory);
+ checkRoot();
+ return bytes;
 }
 
 const ledgerBusyLimitMsV1=5000;
@@ -66,7 +97,7 @@ const ledgerBusyLimitMsV1=5000;
 /** 📒️ Awaits original ledger initialization custody without retaining it through producer work. */
 async function openOriginalGraphLedgerV1(workspace,original,control,options){
  const maximumBytes=quotaSchema.definitions.DefaultPolicy.const.maximumBytes,limitMs=options?.busyLimitMs??ledgerBusyLimitMsV1,deadline=Date.now()+limitMs,isBusy=error=>error?.code==="SQLITE_BUSY"||error?.errcode===5||error?.errno===5;
- const unavailable=()=>Object.freeze({unavailable:true,observe:()=>({version:1,root:original.root,maximumBytes,usedBytes:maximumBytes,dirty:false}),publish:(_plan,_write,decline)=>{decline?.("ledger-contention");return false;},retire:()=>{throw Object.assign(Error("Optional graph ledger busy"),{code:"SQLITE_BUSY"});},close:()=>{}});
+ const unavailable=()=>Object.freeze({unavailable:true,opening:Object.freeze({version:1,root:original.root,maximumBytes,usedBytes:maximumBytes,dirty:false}),observe(){return this.opening;},publish:(_plan,_write,decline)=>{decline?.("ledger-contention");return false;},retire:()=>{throw Object.assign(Error("Optional graph ledger busy"),{code:"SQLITE_BUSY"});},close:()=>{}});
  for(;;){
   const remaining=deadline-Date.now();if(remaining<=0)return unavailable();
   let lease;try{lease=await acquireQueuedResourceLease({directory:repositoryLeaseDirectoryV1(workspace),resource:"repository-graph-optional-ledger:"+resolve(workspace),mode:"exclusive",owner:randomBytes(16).toString("base64url"),control:control,signal:control.signal,timeoutMs:remaining});}catch(error){checkResourceLeaseControl(control);if(error instanceof Error&&error.message==="Resource lease timed out: repository-graph-optional-ledger:"+resolve(workspace))return unavailable();throw error;}
@@ -88,7 +119,7 @@ export function buildGraphWriterMaintenanceDueV1(request){
 
 /** 🧯️ Reports optional reclamation pressure under already held exclusive custody. */
 async function retireOptionalGraphHeadroomV1(image,custody,request){
- requireNativePlatformImageWriterV1(image,custody);const minimumAvailableBytes=request.minimumAvailableBytes;if(validateJsonSchemaSubset(quotaSchema.definitions.Reclamation,{minimumAvailableBytes},schema).length)throw Error("Closed optional graph reclamation request required");const result=await retireBuildGraphOptionalGroupsHeadroomV1(image,custody,{minimumAvailableBytes});const entries=await optionalInventoryV1(image,custody.control);await image.recheck();checkResourceLeaseControl(custody.control);const free=nativeStatfsSyncV1(image.root);return Object.freeze({retainedOptionalBytes:entries.reduce((sum,row)=>sum+row.bytes,0),availableBytes:free.bavail*free.bsize,requiredAvailableBytes:minimumAvailableBytes,retiredBytes:result.retiredBytes,retiredFiles:result.retiredFiles,...(result.partial?{partial:true}:{}),...(result.refusal?{refusal:result.refusal}:{})});
+ requireNativePlatformImageWriterV1(image,custody);const minimumAvailableBytes=request.minimumAvailableBytes;if(validateJsonSchemaSubset(quotaSchema.definitions.Reclamation,{minimumAvailableBytes},schema).length)throw Error("Closed optional graph reclamation request required");const result=await retireBuildGraphOptionalGroupsHeadroomV1(image,custody,{minimumAvailableBytes});const retainedOptionalBytes=await optionalInventoryV1(image,custody.control);await image.recheck();checkResourceLeaseControl(custody.control);const free=nativeStatfsSyncV1(image.root);return Object.freeze({retainedOptionalBytes,availableBytes:free.bavail*free.bsize,requiredAvailableBytes:minimumAvailableBytes,retiredBytes:result.retiredBytes,retiredFiles:result.retiredFiles,...(result.partial?{partial:true}:{}),...(result.refusal?{refusal:result.refusal}:{})});
 }
 
 /** 🔐️ Retires optional leaves only under the original canonical image writer, without acquiring it again. */
@@ -96,7 +127,7 @@ export async function retireBuildGraphOptionalHeadroomV1(image,custody,request){
 
 /** 🧹️ Reclaims explicit optional leaves under actual exclusive custody and defers while readers remain. */
 export async function prepareBuildGraphOptionalHeadroomV1(image,control,request){
- if(validateJsonSchemaSubset(quotaSchema.definitions.Headroom,request,schema).length)throw Error("Closed optional graph headroom request required");await image.recheck();const result=await image.withExclusiveMaintenance({version:1,wait:false},async(_port,custody)=>retireOptionalGraphHeadroomV1(repositoryCachePartitionNativeImageV1(image),custody,request));if(!result.acquired)return false;const value=result.value;if(value.partial)return false;if(value.retainedOptionalBytes>quotaSchema.definitions.DefaultPolicy.const.maximumBytes||value.availableBytes<value.requiredAvailableBytes)throw Error("Graph cache cannot admit original required publication headroom: "+JSON.stringify(value));return value.retiredFiles>0;
+ if(validateJsonSchemaSubset(quotaSchema.definitions.Headroom,request,schema).length)throw Error("Closed optional graph headroom request required");await image.recheck();const result=await image.withExclusiveMaintenance({version:1,wait:false},async(_port,custody)=>retireOptionalGraphHeadroomV1(repositoryCachePartitionNativeImageV1(image),custody,request));if(!result.acquired)return false;const value=result.value;if(value.partial)return false;if(value.retainedOptionalBytes>quotaSchema.definitions.DefaultPolicy.const.maximumBytes||value.availableBytes<value.requiredAvailableBytes)throw Object.assign(Error("Graph cache cannot admit original required publication headroom: "+JSON.stringify(value)),{code:"graph-headroom-shortfall",headroom:value});return value.retiredFiles>0;
 }
 
 /** 🚰️ Preserves the ordinary producer low-water and mandatory publication floor. */
@@ -127,7 +158,38 @@ export function withBuildGraphOptionalPublicationsV1(paths,plan,write,onDecline)
  if(!Array.isArray(paths)||!paths.length)throw Error("Explicit optional graph cache leaves required");
  const staged=stagings.getStore();if(staged){for(const path of paths)requireBuildGraphStagedPathV1(staged,path);write();for(const path of paths)staged.published?.(resolve(path));return true;}
  const scope=writers.getStore();for(const path of paths)requireRepositoryBuildGraphObservationPathV1(path,"write");if(!scope){write();return true;}
- requireRepositoryBuildGraphWriterV1(scope.workspace);const backing=backings.getStore();backing?.observeOptionalPublication?.("attempted");const decline=reason=>{backing?.observeOptionalPublication?.("declined");onDecline?.(reason);return false;};const isolated=isolatedGraphWriterScopeV1(scope);for(const path of paths){requireNativeStoragePathV1(scope.store.root,resolve(path));const name=relative(join(scope.store.root,"inference"),resolve(path)).split(sep).join("/");if(!isBuildGraphOptionalCachePathV1(name))throw Error("Explicit optional graph cache leaf required");if(isolated&&!buildGraphWriterOptionalPathAdmittedV1(isolated,name))throw Error("Original isolated graph optional namespace required");}const free=nativeStatfsSyncV1(scope.store.root),minimum=backing?backing.optionalMinimumAvailableBytes:quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes;if(free.bavail*free.bsize-plan.peakBytes<minimum)return decline("disk-headroom");const reservation=scope.optionalQuota.reserve(plan,decline);if(!reservation)return false;try{if(!scope.ledger.publish(plan,write,decline))return false;reservation.commit();for(const path of paths)recordBuildGraphOptionalMemberV1(scope.store.root,resolve(path));return true;}finally{reservation.release();}
+ requireRepositoryBuildGraphWriterV1(scope.workspace);
+ const backing=backings.getStore(),isolated=isolatedGraphWriterScopeV1(scope);
+ backing?.observeOptionalPublication?.("attempted");
+ for(const path of paths){
+  requireNativeStoragePathV1(scope.store.root,resolve(path));
+  const name=relative(join(scope.store.root,"inference"),resolve(path)).split(sep).join("/");
+  if(!isBuildGraphOptionalCachePathV1(name))throw Error("Explicit optional graph cache leaf required");
+  if(isolated&&!buildGraphWriterOptionalPathAdmittedV1(isolated,name))throw Error("Original isolated graph optional namespace required");
+ }
+ const free=nativeStatfsSyncV1(scope.store.root),availableBytes=free.bavail*free.bsize,policy=quotaSchema.definitions.DefaultPolicy.const;
+ const decline=reason=>{
+  backing?.observeOptionalPublication?.("declined");
+  if(reason==="retained-quota"&&!backing&&!scope.optionalReclaimRequested){
+   scope.optionalReclaimRequested=true;
+   const retained={usedBytes:scope.optionalQuota.usedBytes,targetBytes:policy.lowWaterBytes};
+   void import("../../🧹️cache-gc/🚀️launch/🟦️.ts").then(({launchGraphOptionalCollectorV1})=>
+    launchGraphOptionalCollectorV1(scope.workspace,availableBytes,{},undefined,retained)).catch(()=>undefined);
+  }
+  onDecline?.(reason);
+  return false;
+ };
+ const minimum=backing?backing.optionalMinimumAvailableBytes:policy.minimumAvailableBytes;
+ if(availableBytes-plan.peakBytes<minimum)return decline("disk-headroom");
+ let reason,reservation=scope.optionalQuota.reserve(plan,value=>{reason=value;});
+ if(!reservation&&reason==="retained-quota"&&!scope.ledger.unavailable){let observed;try{observed=scope.ledger.observe();}catch(error){if(error?.code==="SQLITE_BUSY"||error?.errcode===5||error?.errno===5)return decline("ledger-contention");throw error;}if(observed.dirty===false&&observed.usedBytes<scope.optionalQuota.usedBytes&&scope.optionalQuota.pendingBytes===0){scope.optionalQuota.adopt(observed.usedBytes,availableBytes);reason=undefined;reservation=scope.optionalQuota.reserve(plan,value=>{reason=value;});}}
+ if(!reservation)return decline(reason);
+ try{
+  if(!scope.ledger.publish(plan,write,decline))return false;
+  reservation.commit();
+  for(const path of paths)recordBuildGraphOptionalMemberV1(scope.store.root,resolve(path));
+  return true;
+ }finally{reservation.release();}
 }
 
 /** 📇️ Seals a freshly published group leaf into its group's member index (name, size, kind, stamp and the hash of its bytes, taken once, now); a leaf the index cannot take stays unindexed for the background collector and never fails the publication. */
@@ -136,9 +198,27 @@ function recordBuildGraphOptionalMemberV1(root,path){try{recordMemberLeafV1({ope
 /** 🔌️ Closes retained cache descriptors before releasing original image custody. */
 export function registerBuildGraphOptionalHandleV1(close){const scope=writers.getStore();if(!scope)return()=>{};scope.handles.add(close);return()=>{scope.handles.delete(close);};}
 
-/** 🪪️ Resolves only the source root admitted by a live original dataset. */
+const projections=new AsyncLocalStorage();
+
+/** 🪞️ Runs `body` over the project source of a held snapshot while the graph stores stay those of the original workspace: inside it a store entry point that is handed `sourceRoot` (the one folder an inference reads its project from) resolves to `workspace`, the original checkout, so no store, writer custody, cache partition or publication is ever opened in the snapshot. Both roots are absolute and distinct; the snapshot folder is the only path the projection maps, every other path keeps its own custody.
+ * @param {string} workspace @param {string} sourceRoot @template T @param {() => Promise<T>} body @returns {Promise<T>} */
+export function withBuildGraphProjectSourceV1(workspace,sourceRoot,body){
+ const original=resolve(workspace),source=resolve(sourceRoot);
+ if(!isAbsolute(workspace)||!isAbsolute(sourceRoot)||source===original)throw Error("Distinct original workspace and project source root required");
+ const held=projections.getStore();if(held!==undefined){if(held.workspace===original&&held.sourceRoot===source)return body();throw Error("Nested project source of another snapshot refused");}
+ return projections.run(Object.freeze({workspace:original,sourceRoot:source}),body);
+}
+
+/** 🪞️ The same file inside the project source of a held snapshot: a path of the original workspace maps to the snapshot folder while a projection is open, every other path (and every path outside a projection) stays as it is. The implementation's own tool scripts live in the original workspace, and a graph that is a function of a snapshot reads them from that snapshot.
+ * @param {string} path @returns {string} */
+export function projectSourcePathV1(path){
+ const view=projections.getStore();if(view===undefined)return path;
+ const inside=relative(view.workspace,path);return inside===""||inside.startsWith("..")||isAbsolute(inside)?path:join(view.sourceRoot,inside);
+}
+
+/** 🪪️ Resolves only the source root admitted by a live original dataset, and a held snapshot's project source to the original workspace it was captured from. */
 function graphDatasetWorkspaceV1(workspace){
- const root=resolve(workspace),fixture=backings.getStore();if(fixture){if(!fixture.live)throw Error("Graph fixture lifetime ended");if(root!==fixture.workspace)throw Error("Graph fixture workspace identity required");return fixture.workspace;}const dataset=datasets.getStore();if(!dataset)return root;
+ const view=projections.getStore(),root=view!==undefined&&resolve(workspace)===view.sourceRoot?view.workspace:resolve(workspace),fixture=backings.getStore();if(fixture){if(!fixture.live)throw Error("Graph fixture lifetime ended");if(root!==fixture.workspace)throw Error("Graph fixture workspace identity required");return fixture.workspace;}const dataset=datasets.getStore();if(!dataset)return root;
  if(!dataset.live||root!==dataset.workspace&&root!==dataset.sourceRoot)throw Error("Original inference dataset lifetime and source root required");return dataset.workspace;
 }
 
@@ -170,16 +250,16 @@ export function requireRepositoryBuildGraphObservationPathV1(path,mode){
 /** 🎟️ Holds enforcing storage before any synchronous graph fact producer runs. */
 export async function withRepositoryBuildGraphFactStoreV1(workspace,invocation,phaseControl,body){return withGraphFactWriterV1(workspace,invocation,phaseControl,body);}
 
-/** 🪫️ Brings the optional cache down to its low-water mark before a writer inserts, instead of declining every later record: least recently written groups first, each under its own non-blocking writer lease, never the writer's own namespace or lease shard; when the other groups cannot bring it down, the least recently written units of the writer's own group (whose lease it holds) go too; returns whether anything was retired. */
+/** 🪫️ Brings the optional cache down to its low-water mark before a writer inserts, instead of declining every later record: least recently written groups first, each under its own non-blocking writer lease, never the writer's own namespace or lease shard; when the other groups cannot bring it down, the least recently written units of the writer's own group go too, while the held selection keeps the checkpoint packs it is about to read; returns whether anything was retired. */
 /** ⏱️ The cancellation of one inline eviction: it ends with the lease control or after the declared budget, so a reader that opens the graph store never waits minutes for a cleanup; what it retired stays retired and the next writer goes on (the ledger declines records only while it is full). */
 export function optionalEvictionCancelV1(control,{budgetMilliseconds=quotaSchema.definitions.Protocol.const.inlineEvictionMilliseconds,now=Date.now}={}){const deadline=now()+budgetMilliseconds;return()=>control.signal.aborted||now()>deadline;}
 async function evictOptionalGraphLruV1(workspace,root,own,namespace,control){
  const cancelled=optionalEvictionCancelV1(control);
- const{retireBuildGraphOptionalGroupsLruV1,retireBuildGraphOptionalEntriesLruV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),directory=repositoryLeaseDirectoryV1(workspace),[kind,identity]=namespace?namespace.split(":"):["canonical",""],ownGroup=kind==="selection"?"selections/"+identity:kind==="dataset"?"contexts/"+identity:"canonical";
+ const{retireBuildGraphOptionalGroupsLruV1,retireBuildGraphOptionalEntriesLruV1,pinnedOptionalUnitsV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),directory=repositoryLeaseDirectoryV1(workspace),[kind,identity]=namespace?namespace.split(":"):["canonical",""],ownGroup=kind==="selection"?"selections/"+identity:kind==="dataset"?"contexts/"+identity:"canonical";
  const lease=async(group,id)=>{const resource=group==="canonical"?"repository-graph-facts:"+resolve(workspace):buildGraphWriterResourceV1(workspace,group,id);if(resource===own)return undefined;try{return await acquireResourceLease({directory,resource,mode:"exclusive",timeoutMs:0,signal:control.signal,control});}catch(error){checkResourceLeaseControl(control);if(error instanceof Error&&error.message==="Resource lease timed out: "+resource)return undefined;throw error;}};
  const report=await retireBuildGraphOptionalGroupsLruV1(root,{lease},{cancelled,progress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"repository:graph-optional-lru",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}},{exclude:[ownGroup]});
  checkResourceLeaseControl(control);
- const lowWater=quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes,entries=report.remainingBytes>lowWater?await retireBuildGraphOptionalEntriesLruV1(root,ownGroup,{cancelled,progress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"repository:graph-optional-lru",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}},{targetBytes:lowWater,otherBytes:Math.max(0,report.remainingBytes-report.excludedBytes)}):undefined;
+ const lowWater=quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes,entries=!report.cancelled&&!cancelled()&&report.remainingBytes>lowWater?await retireBuildGraphOptionalEntriesLruV1(root,ownGroup,{cancelled,progress:async()=>{checkResourceLeaseControl(control);await control.publish({resource:"repository:graph-optional-lru",mode:"exclusive",elapsedMs:0});await control.yieldContinuation();}},{targetBytes:lowWater,otherBytes:Math.max(0,report.remainingBytes-report.excludedBytes),pins:pinnedOptionalUnitsV1(root,kind==="selection"?ownGroup:undefined)}):undefined;
  checkResourceLeaseControl(control);return report.retiredFiles>0||(entries?.retiredFiles??0)>0;
 }
 
@@ -192,7 +272,7 @@ async function withGraphFactWriterV1(workspace,invocation,phaseControl,body,name
  const leasePhase=phaseControl,leases=await openRepositoryCachePartitionV1(workspace,schema.definitions.GraphWriterLeaseProtocol.const.partition,leasePhase);let leaseFailed=false;
  try{return await withRepositoryCommandCustodyV1(workspace,leases,async()=>{
   await leases.recheck();const check=()=>{checkResourceLeaseControl(phaseControl);checkResourceLeaseControl(leasePhase);};check();let maintained=false;
-  const maintain=async force=>{for(let again=true;again;force=false){again=false;const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);let failed=false;try{await image.recheck();check();const space=nativeStatfsSyncV1(image.root);if(force||space.bavail*space.bsize<quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes){maintained=true;again=await maintainBuildGraphOptionalCachesV1(image,leasePhase);check();if(!force){const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,nativeStatfsSyncV1(image.root).bavail*nativeStatfsSyncV1(image.root).bsize);}}else{{const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,space.bavail*space.bsize);}await image.recheck();check();}}catch(error){failed=true;throw error;}finally{try{await image.close();}catch(error){if(!failed)throw error;}}}};
+  const maintain=async force=>{let shortfall,failure,grows=0;for(let again=true;again;force=false){again=false;const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);let failed=false;try{await image.recheck();check();const space=nativeStatfsSyncV1(image.root);if(force||space.bavail*space.bsize<quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes){maintained=true;try{again=await maintainBuildGraphOptionalCachesV1(image,leasePhase);}catch(error){if(!(error?.code==="graph-headroom-shortfall"&&error.headroom.availableBytes<error.headroom.requiredAvailableBytes))throw error;failure=error;shortfall={requiredBytes:error.headroom.requiredAvailableBytes,availableBytes:error.headroom.availableBytes};}check();if(!force&&!shortfall){const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,nativeStatfsSyncV1(image.root).bavail*nativeStatfsSyncV1(image.root).bsize);}}else{{const{launchGraphOptionalCollectorV1}=await import("../../🧹️cache-gc/🚀️launch/🟦️.ts");await launchGraphOptionalCollectorV1(workspace,space.bavail*space.bsize);}await image.recheck();check();}}catch(error){failed=true;throw error;}finally{try{await image.close();}catch(error){if(!failed)throw error;}}if(shortfall){if(grows++>=ELASTIC_HEADROOM_PROTOCOL_V1.maximumGrowAttempts)throw failure;await growElasticImageForHeadroomV1(workspace,leasePhase,"graph",shortfall);shortfall=undefined;again=true;}}};
   if(!current&&optional)await maintain(false);
   const resource=namespace?buildGraphWriterResourceV1(workspace,...namespace.split(":")):"repository-graph-facts:"+resolve(workspace),request={directory:repositoryLeaseDirectoryV1(workspace),resource,mode:options?.shared===true?"shared":"exclusive",...(options?.shared===true?{sharedCohort:true}:{}),owner:randomBytes(16).toString("base64url"),control:leasePhase,signal:leasePhase.signal};
   for(;;){
@@ -204,7 +284,7 @@ async function withGraphFactWriterV1(workspace,invocation,phaseControl,body,name
      await leases.recheck();checkActual();
      await original.recheck();checkActual();const status=statSync(original.root);let ledger=await openOriginalGraphLedgerV1(workspace,original,actualControl),failed=false;
      try{
-      checkActual();let observed=ledger.observe();if(!current&&!ledger.unavailable&&observed.usedBytes>quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes&&await evictOptionalGraphLruV1(workspace,original.root,resource,namespace,actualControl)){ledger.close();ledger=await openOriginalGraphLedgerV1(workspace,original,actualControl);checkActual();observed=ledger.observe();}const space=nativeStatfsSyncV1(original.root);
+      checkActual();let observed=ledger.opening;if(!current&&!ledger.unavailable&&observed.usedBytes>quotaSchema.definitions.DefaultPolicy.const.lowWaterBytes){const retired=await evictOptionalGraphLruV1(workspace,original.root,resource,namespace,actualControl);checkActual();if(retired)observed=ledger.recount()||observed;}const space=nativeStatfsSyncV1(original.root);
       if(optional&&!current&&!maintained&&!ledger.unavailable&&buildGraphOptionalRetirementDueV1(observed.usedBytes,space.bavail*space.bsize))return{again:true};
       const optionalQuota=current?.store.invocation===invocation?current.optionalQuota:createBuildGraphOptionalQuotaV1({maximumBytes:quotaSchema.definitions.DefaultPolicy.const.maximumBytes,usedBytes:observed.usedBytes,availableBytes:space.bavail*space.bsize,minimumAvailableBytes:quotaSchema.definitions.DefaultPolicy.const.minimumAvailableBytes},()=>{checkActual();requireRepositoryBuildGraphWriterV1(workspace);}),store=original,scope={workspace:resolve(workspace),store,device:status.dev,inode:status.ino,live:true,handles:new Set(),ledger,optionalQuota,namespace,phaseControl:actualControl};
       try{return{value:await writers.run(scope,async()=>{let failed=false;try{const value=await body(store,actualControl);checkActual();return value;}catch(error){failed=true;throw error;}finally{let closeFailed=false,failure;for(const close of scope.handles)try{close();}catch(error){if(!closeFailed){closeFailed=true;failure=error;}}if(closeFailed&&!failed)throw failure;}})};}finally{scope.live=false;}

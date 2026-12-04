@@ -61,10 +61,12 @@
       "description": "A command word that is served by another operation, with the flags that operation needs inserted ahead of the arguments the caller typed: `repo test <path>...` is `repo test-file --affected <path>...`, so the tests of the files an agent names are selected and run file by file; the whole-target route is `repo run <project>:test`.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["command", "operation", "insert"],
+      "required": ["command", "operation", "insert", "launcherAnyOf", "launcherPathOperands"],
       "properties": {
         "command": { "$ref": "#/definitions/Word" },
         "operation": { "$ref": "#/definitions/Word" },
+        "launcherPathOperands": { "type": "boolean", "description": "Select the file route for explicit path syntax, including a separator or dot, or an explicit operand list after --. Entity URIs and command help retain their own route." },
+        "launcherAnyOf": { "description": "Any one of these options before the separator selects this build alias at the public launcher.", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^--[a-z][a-z0-9-]*$" } },
         "insert": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^--[a-z][a-z0-9-]*$" } }
       }
     },

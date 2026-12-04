@@ -961,6 +961,7 @@
                   }
                 },
                 "codex": {
+                  "defaultToolsApprovalMode": "approve",
                   "parameters": {
                     "client": "codex"
                   }
@@ -993,7 +994,7 @@
               "server": "semio",
               "clients": {
                 "claude-code": {},
-                "codex": {}
+                "codex": { "defaultToolsApprovalMode": "approve" }
               }
             }
           },
@@ -1052,6 +1053,73 @@
               "port": 6010,
               "portEnv": "STORYBOOK_PORT"
             }
+          },
+          {
+            "id": "test-file",
+            "title": {
+              "en": "Run a repository test file",
+              "de": "Repository-Testdatei ausführen"
+            },
+            "description": {
+              "en": "Run one test file under its declared runner or preview its exact route.",
+              "de": "Eine Testdatei mit ihrem hinterlegten Test-Runner ausführen oder ihren genauen Ausführungsweg anzeigen."
+            },
+            "verb": "test",
+            "command": [
+              "repo",
+              "test-file"
+            ],
+            "parameters": [
+              {
+                "id": "mode",
+                "title": {
+                  "en": "Test action",
+                  "de": "Testaktion"
+                },
+                "description": {
+                  "en": "Run uses normal test routing. Preview prints the route. Fleet requires an eligible worker and refuses to run locally.",
+                  "de": "run verwendet die normale Testzuordnung. preview zeigt den Ausführungsweg. fleet benötigt einen geeigneten Worker und führt lokal keinen Test aus."
+                },
+                "kind": "choice",
+                "default": "run",
+                "values": [
+                  {
+                    "id": "run",
+                    "args": [
+                      "--"
+                    ]
+                  },
+                  {
+                    "id": "preview",
+                    "args": [
+                      "--dry-run",
+                      "--"
+                    ]
+                  },
+                  {
+                    "id": "fleet",
+                    "args": [
+                      "--remote-only",
+                      "--"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "file",
+                "title": {
+                  "en": "Test file",
+                  "de": "Testdatei"
+                },
+                "description": {
+                  "en": "Enter the test file path relative to the workspace root.",
+                  "de": "Pfad der Testdatei relativ zum Arbeitsbereich eingeben."
+                },
+                "kind": "text",
+                "required": true,
+                "valuePositional": true
+              }
+            ]
           },
           {
             "id": "bun-test",
@@ -2327,7 +2395,7 @@
         "@semio-tech/stdio-plugin:composition-prepare-catalog-definition"
       ],
       "options": {
-        "command": "repo ./📜️script.ts components",
+        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🚀️release/📜️script.ts components",
         "forwardAllArgs": true
       },
       "cache": false,

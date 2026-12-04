@@ -1,0 +1,15 @@
+# Mounted Publication and Redo Audit
+
+## Branch distinction
+
+In 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs, advance_typed_operation_publication_unit only calls revalidate_mounted_publication after advancing a mounted operation in Publishing. Revalidation requires published_artifact and an unset interaction_revalidated flag. The borrowed branch checks borrows_original_emission_authority and validate_original_emission_authoring, then passes the incoming identity directly. The owned branch resumes the mounted receipt with MountedIdentityWork.
+
+Ordinary document undo/redo instead goes through 🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs: commit_framework_history_route dispatches the history command directly to the store. A synchronous generation change enters FrameworkReservedCommitStage::RevalidateHistory, whose revalidation receives its incoming identity. If the store reports local_step_pending, the route calls defer_history_step_row; deferred revalidation is in ⏪️time-travel/🧵️instance/🔄️reprojection-turns-and-base-watch/🦀️.rs. Neither history branch itself calls the mounted-publication revalidator. Other concurrent actions may still publish an original emission in the same browser session; this static distinction does not identify which call caused the observed German failure.
+
+## Native fixture evidence
+
+🧪️tests/📤️original-emission/🦀️.rs original_emission_law explicitly asserts borrows_original_emission_authority and drives real publication of an emitted SetCount artifact mutation with noncancelled and cancelled cases. It does not set a selection, drive history undo/redo, or assert a changed selection across revalidation; its successful publication exercises the borrowed mounted route but does not establish a selection-changing encoding result.
+
+🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🎚️selection-modes-verbs-and-hover/🦀️.rs redo_then_undo_restores_the_pruned_selection_again tests selection pruning and restoration by repeatedly dispatching typed SetLabel commands, which simulate history effects rather than invoking actual Undo/Redo. Its ContractApp dispatch_typed helper in 🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🏃️contract-app-drivers/🦀️.rs calls dispatch_original_typed_command, not dispatch_original_emission. It is not evidence that the borrowed original-emission branch handles selection-changing revalidation.
+
+🧪️tests/🧪️time-travel-part-1/⏲️interior-undo-pure-lane-and-wall-deadline/🦀️.rs contains the deferred redo selection fixture; it targets the separate deferred route. No inspected native fixture combines a borrowed original emission with a selection-changing revalidation and explicitly observes that branch. A focused law could adapt the genuine original-emission fixture to emit a document change that removes a selected topology id, assert the mounted borrowed owner and resulting selection, and supply actual incoming identity Work; its result must not be presented as a test of reserved history redo. No tests were run in this audit.

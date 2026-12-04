@@ -19,31 +19,37 @@
       "const": "createArrayFormula"
     },
     "worksheet": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress",
+      "x-semio-ui": {"label": {"en": "Worksheet", "de": "Arbeitsblatt"}, "widget": "hidden"}
     },
     "firstRow": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 1048576
+      "maximum": 1048576,
+      "x-semio-ui": {"label": {"en": "First row", "de": "Erste Zeile"}}
     },
     "firstCol": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 16383
+      "maximum": 16383,
+      "x-semio-ui": {"label": {"en": "First column", "de": "Erste Spalte"}}
     },
     "lastRow": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 1048576
+      "maximum": 1048576,
+      "x-semio-ui": {"label": {"en": "Last row", "de": "Letzte Zeile"}}
     },
     "lastCol": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 16383
+      "maximum": 16383,
+      "x-semio-ui": {"label": {"en": "Last column", "de": "Letzte Spalte"}}
     },
     "formula": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "x-semio-ui": {"label": {"en": "Formula", "de": "Formel"}}
     }
   }
 }

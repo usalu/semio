@@ -1,3 +1,4 @@
+import type {HeldCargoHostV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
 /** 📋️ Repository Cargo dependency inputs: the contract the readiness storage and the dependency owner share, held apart so neither imports the other.
  * @see ../🟦️.ts — the owner that admits and consumes the inputs
  */
@@ -9,4 +10,4 @@ import type {NativeStorageReservationV1} from "../../../../../../../../🔨️mo
 /** 🌐️ Retains the original caller's explicit offline grant without ambient network inference. */
 export interface CargoDependencyNetworkV1 {readonly offline:boolean}
 /** 📥️ Names one bounded registry owner and the exact original manifest selection. */
-export interface RepositoryCargoInputsV1 {readonly invocation:ScriptInvocation;readonly consumption:CargoProfileConsumptionV1;readonly workspace:string;readonly sourceRoot?:string;readonly cwd:string;readonly manifest:string;readonly args:readonly string[];readonly additionalManifests?:readonly Readonly<{manifest:string;cwd:string;args:readonly string[];environment?:Readonly<Record<string,string|undefined>>}>[];readonly network:CargoDependencyNetworkV1;readonly control:ResourceLeaseControl;readonly storage:NativeStorageReservationV1;readonly environment:Readonly<Record<string,string|undefined>>}
+export interface RepositoryCargoInputsV1 {readonly invocation:ScriptInvocation;readonly consumption:CargoProfileConsumptionV1;readonly workspace:string;readonly sourceRoot?:string;readonly heldStandaloneDirectory?:HeldCargoHostV1;readonly cwd:string;readonly manifest:string;readonly args:readonly string[];readonly additionalManifests?:readonly Readonly<{manifest:string;cwd:string;args:readonly string[];environment?:Readonly<Record<string,string|undefined>>}>[];readonly network:CargoDependencyNetworkV1;readonly control:ResourceLeaseControl;readonly storage:NativeStorageReservationV1;readonly environment:Readonly<Record<string,string|undefined>>}

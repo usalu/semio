@@ -16,9 +16,7 @@ fn row(x: u32, y: u32, z: u32, tile: &str) -> Grid3dAssignment {
 fn the_window_kind_is_a_read_only_world3d_surface() {
     let definition = definition();
     assert_eq!(definition.id, WINDOW_KIND_ID);
-    assert_eq!(definition.actions.len(),1);
-    assert_eq!(definition.actions[0].id,"commit-fill");
-    assert!(!definition.actions[0].in_palette);
+    assert!(definition.actions.is_empty());
     assert!(definition.utilities.is_empty());
 }
 
@@ -29,7 +27,7 @@ fn every_example_renders_a_completed_instance_local_payload() {
         let solved=solve(&document).expect("example solves");
         let payload=Grid3dFillPayload{source_revision:vec![7;32],assignments:solved.assignments.iter().map(|row|Grid3dFillCell{x:row.x,y:row.y,z:row.z,tile_id:Some(row.tile_id.clone())}).collect(),done:true,..Default::default()};
         let transient=Grid3dTransient{payload_json:String::from_utf8(payload.encode()).unwrap()};
-        let node=render(&document,&Grid3dWindowConfig::default(),&transient,None,Some(&[7;32])).expect("preview renders");
+        let node=render(&document,&Grid3dWindowConfig::default(),&transient,None,Some(&[7;32]), semio_ui_locale::Locale::En).expect("preview renders");
         assert!(!format!("{node:?}").is_empty());
         let (assignments,_)=paint_assignments(&transient,None,Some(&[7;32]));
         let instances=preview_instances_json(&document,&assignments);
@@ -42,7 +40,7 @@ fn every_example_renders_a_completed_instance_local_payload() {
 fn a_contradiction_paints_the_empty_scene_and_says_so() {
     let mut document = crate::examples::blocks::snapshot();
     document.rules.clear();
-    render(&document, &Grid3dWindowConfig::default(), &crate::editor::grid3d::transient::Grid3dTransient::default(), None, Some(&[7;32])).expect("preview renders");
+    render(&document, &Grid3dWindowConfig::default(), &crate::editor::grid3d::transient::Grid3dTransient::default(), None, Some(&[7;32]), semio_ui_locale::Locale::En).expect("preview renders");
     let status = status_json(&document, false, "[]");
     assert!(status.contains("contradiction"));
 }
@@ -87,7 +85,7 @@ fn an_unsolved_preview_never_creates_an_assignment() {
     let (assignments,satisfiable)=paint_assignments(&transient,None,Some(&[7;32]));
     assert!(assignments.is_empty());
     assert!(satisfiable);
-    let node=render(&document,&Grid3dWindowConfig::default(),&transient,None,Some(&[7;32])).unwrap();
+    let node=render(&document,&Grid3dWindowConfig::default(),&transient,None,Some(&[7;32]), semio_ui_locale::Locale::En).unwrap();
     let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("the fixture tree projects");
     assert!(projection.contains("unsolved"));
 }

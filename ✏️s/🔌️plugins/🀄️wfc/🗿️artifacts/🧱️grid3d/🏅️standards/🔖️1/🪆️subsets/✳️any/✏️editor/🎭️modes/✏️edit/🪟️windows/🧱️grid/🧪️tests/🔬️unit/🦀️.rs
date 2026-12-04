@@ -18,7 +18,7 @@ fn the_window_kind_is_a_world3d_surface_bound_to_its_own_interaction_domain() {
 fn every_example_renders_a_non_empty_grid_scene() {
     for document in [crate::examples::blocks::snapshot(), crate::examples::pipes_3d::snapshot()] {
         let config = Grid3dWindowConfig::default();
-        let node = render(&document, &config, &[], None, UTILITY_SELECT).expect("grid window renders");
+        let node = render(&document, &config, &[], None, UTILITY_SELECT, semio_ui_locale::Locale::En).expect("grid window renders");
         assert!(!format!("{node:?}").is_empty());
         let cells = (document.width * document.height * document.depth) as usize;
         assert_eq!(grid_instances_json(&document).matches("\"meshId\"").count(), cells);
@@ -39,7 +39,7 @@ fn a_writing_utility_hands_the_pick_to_the_app_instead_of_the_framework_selectio
         let method = if expects_domain { "interactionSelect" } else { ACTION_WORLD_SELECT };
         assert!(painted.selection_json.contains(method), "utility '{utility}' must report through {method}: {}", painted.selection_json);
         assert!(painted.selection_json.contains(INTERACTION_GRANULARITY_CELL), "the selection lane must carry the cell granularity");
-        assert!(render(&document, &config, &[], None, utility).is_ok(), "utility '{utility}' must still render");
+        assert!(render(&document, &config, &[], None, utility, semio_ui_locale::Locale::En).is_ok(), "utility '{utility}' must still render");
     }
 }
 

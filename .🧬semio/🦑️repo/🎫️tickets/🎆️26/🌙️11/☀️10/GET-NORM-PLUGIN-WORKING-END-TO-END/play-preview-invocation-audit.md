@@ -1,0 +1,11 @@
+# Play Preview Invocation Audit
+
+HTTP 200 confirms only the Vite shell. The activation route first checks `ready()` in `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🚀️activation-vite-plugin/🏭️runtime/🟦️.ts:241-255,324-331`: a fully prepared, installed, receipt-bound and source-current closure returns without a Script invocation. A pre-staged browser bundle alone does not establish those conditions. For a closure that is not ready, the route calls `leaseMaterialization`, which obtains `serverInvocation()` before deciding whether it needs a build or only publication; the host-only preview without Original therefore fails on that path. Prefetch uses the same readiness and materialization path and catches failures, so a warning is not evidence that every route is unavailable.
+
+The supported existing launch is ticket `play-standards-native.sh serve`: it starts `repo <ticket>/native-exec.ts 🏢️semio-tech/🎡️play ./🔨️modules/🧩️runtime/📜️script.ts serve` with the Standards scope, port and prototype environment. The `ServeScript` passes its issued invocation to `serveVite`; native-exec obtains or requires a live retained capacity reservation. Its memory envelope is policy-owned, so tiny available memory may leave it waiting; no supported smaller reservation or invocation-free lazy-build path was established. `serve-play-native.ts` calls Vite directly and supplies no Original invocation. Its replay-source mode stages a private verified cohort and disables prefetch; a missing replay closure is refused, not lazily rebuilt.
+
+No browser or build was started for this audit.
+
+## Live DIN18599 and Norm inspection
+
+The prototype Norm Energy and Norm module receipts and bridge files exist and each receipt equals an active prototype model head. The Standards activation receipt contains both Norm Energy and Norm rows. Comparing each module source-list row with the live workspace found 274 of 3,619 Energy rows and 264 of 4,406 Norm rows changed; the published source cohorts are stale against the live tree. HTTP requests for both module receipts on port 6033 timed out after three seconds, so the bytes currently served and full runtime readiness remain unverified. No browser or build was started.

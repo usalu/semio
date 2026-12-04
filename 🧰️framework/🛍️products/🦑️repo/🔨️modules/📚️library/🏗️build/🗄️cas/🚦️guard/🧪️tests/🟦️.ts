@@ -1,10 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {casReserveBytesV1,type CasPartitionV1} from "../../🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
-import {CasCapRefusalV1,createCasGuardV1} from "../🟦️.ts";
+import {casPinDirectoryV1,casPinnedBytesSinceV1,pinCasV1} from "../../📌️pins/🟦️.ts";
+import {casObjectPathV1} from "../../🗃️store/🟦️.ts";
+import {CasCapRefusalV1,casEnforceTickV1,createCasGuardV1,resetCasGuardsV1} from "../🟦️.ts";
 
 const GiB=2**30,directories:string[]=[];
 afterAll(()=>{for(const directory of directories)rmSync(directory,{recursive:true,force:true});});
@@ -43,3 +46,61 @@ test("a census older than the believed age promises nothing: the write is refuse
  const root=store(38*GiB);writeFileSync(join(root,"v1","census.json"),JSON.stringify({version:1,atMs:Date.now()-7*3_600_000,objects:2,bytes:48*GiB,classes:classes(38*GiB),holders:[]}));
  await expect(guardOf(root,reserve-2**30,[]).admit(2**20)).rejects.toBeInstanceOf(CasCapRefusalV1);
 });
+
+const overCap=()=>{const root=mkdtempSync(join(tmpdir(),"cas-guard-flight-"));directories.push(root);mkdirSync(join(root,"v1"),{recursive:true});writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:60*GiB,atMs:Date.now()}));return root;};
+
+test("every guard of one root shares one watermark cycle: a thousand writes through a thousand short-lived guards (one per synchronous put) start one debounced cycle, not a thousand concurrent sweeps",async()=>{
+ resetCasGuardsV1();
+ const root=overCap(),policy={...CAS_POLICY_V1,capBytes:50*GiB,watermarkDebounceMs:5},guards=Array.from({length:1000},()=>createCasGuardV1({root,policy,partition:()=>partitionAt(400*GiB),usage:async()=>60*GiB}));
+ const first=guards[0]!.watermark.tick();
+ for(const guard of guards)expect(guard.watermark.tick()).toBe(first);
+ for(const guard of guards)guard.account(4096);
+ await first;await guards[999]!.watermark.settle();
+ expect(guards[1]!.watermark.tick()).not.toBe(first);
+ await guards[0]!.watermark.settle();
+});
+
+test("one sweep and one walk of the store at a time per root: concurrent sweeps join the one in flight and ticks whose walk outlives the stall bound never start a second walk",async()=>{
+ resetCasGuardsV1();
+ const root=overCap();let walks=0,inFlight=0,most=0,finish=():void=>{};
+ const gate=new Promise<void>(done=>{finish=done;}),usage=async():Promise<number>=>{walks++;inFlight++;most=Math.max(most,inFlight);await gate;inFlight--;return 60*GiB;};
+ const left=createCasGuardV1({root,usage}),right=createCasGuardV1({root,usage});
+ expect(left.sweep()).toBe(right.sweep());
+ const measures=[left.remeasure(),right.remeasure(),left.remeasure()];
+ const policy={...CAS_POLICY_V1,watermarkStallMs:1,sweepEveryMs:1};writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:1,atMs:1}));
+ const ticks=Array.from({length:5},()=>casEnforceTickV1({root,policy,usage,partition:()=>partitionAt(400*GiB),sweep:false}));
+ await new Promise(done=>setTimeout(done,50));
+ expect(most).toBe(1);expect(walks).toBe(1);
+ finish();await Promise.all([...measures,...ticks]);expect(walks).toBe(1);
+});
+
+test("an over-cap write with refuseOverCap is refused while a shared sweep is in flight when a holder pinned, after the census, the objects the census counted as unreferenced: they promise no room",async()=>{
+ const MiB=2**20,policy={...CAS_POLICY_V1,capBytes:4*MiB,minimumCapBytes:1,admissionBudgetMs:200};
+ const storeOf=(known=false)=>{
+  const root=mkdtempSync(join(tmpdir(),"cas-guard-pinned-"));directories.push(root);mkdirSync(join(root,"v1"),{recursive:true});
+  const digests=Array.from({length:5},(_,index)=>{const bytes=Buffer.alloc(MiB,index),digest=createHash("sha256").update(bytes).digest("hex"),fan=policy.fanOutHexLength;mkdirSync(join(root,"v1","o",digest.slice(0,fan)),{recursive:true});writeFileSync(join(root,"v1","o",digest.slice(0,fan),digest.slice(fan)),bytes);return digest;});
+  writeFileSync(join(root,"v1","census.json"),JSON.stringify({version:1,atMs:Date.now()-1000,objects:5,bytes:5*MiB,classes:classes(5*MiB),holders:known?[{kind:"pin",holder:"late-holder",label:"late-holder",entries:0,objects:1,bytes:MiB}]:[]}));
+  writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:5*MiB,atMs:Date.now()}));
+  return {root,digests};
+ };
+ const admit=(root:string)=>{resetCasGuardsV1();const guard=createCasGuardV1({root,policy,refuseOverCap:true,partition:()=>partitionAt(400*GiB)}),sweeping=createCasGuardV1({root,policy}).sweep();return {verdict:guard.admit(MiB),sweeping};};
+ const pinned=storeOf();await pinCasV1(pinned.root,policy,"late-holder",pinned.digests,600000,Date.now());
+ const refused=admit(pinned.root);await expect(refused.verdict).rejects.toBeInstanceOf(CasCapRefusalV1);await refused.sweeping;
+ const renewed=storeOf(true);await pinCasV1(renewed.root,policy,"late-holder",renewed.digests,600000,Date.now());
+ const refusedRenewal=admit(renewed.root);await expect(refusedRenewal.verdict).rejects.toBeInstanceOf(CasCapRefusalV1);await refusedRenewal.sweeping;
+ const free=storeOf(),admitted=admit(free.root);expect((await admitted.verdict).action).toBe("collect-background");await admitted.sweeping;
+});
+
+ test("pin changes since a census are counted once and bounded",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"cas-guard-pin-bound-"));directories.push(root);
+ const digests=["a".repeat(64),"b".repeat(64)];
+ for(const [index,digest] of digests.entries()){const path=casObjectPathV1(root,digest,CAS_POLICY_V1.fanOutHexLength);mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,Buffer.alloc(index===0?3:5));}
+ const now=Date.now(),known=new Set(["known"]);
+ await pinCasV1(root,CAS_POLICY_V1,"known",[digests[0]!],600000,now);
+ const path=join(casPinDirectoryV1(root),"known.json");utimesSync(path,(now-10000)/1000,(now-10000)/1000);
+ expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,100)).toBe(0);
+ await pinCasV1(root,CAS_POLICY_V1,"known",digests,600000,now);
+ await pinCasV1(root,CAS_POLICY_V1,"new",[digests[0]!],600000,now);
+ expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,100)).toBe(8);
+ expect(await casPinnedBytesSinceV1(root,CAS_POLICY_V1,now-5000,known,now,6)).toBe(6);
+ });

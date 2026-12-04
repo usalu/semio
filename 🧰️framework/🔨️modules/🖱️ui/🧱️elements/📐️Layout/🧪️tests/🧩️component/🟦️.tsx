@@ -14,6 +14,9 @@ import reserveFixture from "../../../../🧪️tests/🧫️fixtures/🛟️pane
 import scrollFixture from "./scroll-canvas.cases.json";
 import bandsFixture from "./shell-borders.cases.json";
 import { launchChromium } from "../../../../🧪️tests/🌐️chromium-launch/🟦️";
+import { createShellScope, ShellScopeProvider, type ShellScope } from "../../../🐚️ShellScope/🟦️.tsx";
+import { useShellChromePanelBoxes } from "../../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
+import { createBrowserStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 // #endregion 🔌️Adapters
 
 describe("Layout panel overlay", () => {
@@ -160,6 +163,37 @@ describe("Layout docked windows between the bands", () => {
       await browser.close();
     }
   }, 30_000);
+
+  it("publishes the measured bands to their mounted shell root", async () => {
+    const first = createShellScope({ storage: createBrowserStoragePort(), initialLocale: "en" });
+    const second = createShellScope({ storage: createBrowserStoragePort(), initialLocale: "en" });
+    const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.dataset.layoutBand !== "end") return new DOMRect();
+      const footer = this.firstElementChild?.getAttribute("data-testid");
+      return footer === "first-footer" ? new DOMRect(0, 575, 800, 25) : new DOMRect(810, 564, 600, 36);
+    });
+    function BandProbe({ scope }: { scope: ShellScope }) {
+      const [, setMounted] = React.useState(false);
+      React.useEffect(() => setMounted(true), []);
+      const panels = useShellChromePanelBoxes(scope.rootRef.current ?? undefined);
+      return <output data-testid={scope.shellId}>{panels.map(panel => panel.box.top).join(",")}</output>;
+    }
+    const shell = (scope: ShellScope, name: string) => <ShellScopeProvider scope={scope}>
+      <div ref={element => { scope.rootRef.current = element; }}>
+        <Layout canvas={<BandProbe scope={scope} />} footer={<div data-testid={name} />} />
+      </div>
+    </ShellScopeProvider>;
+    const view = render(<>{shell(first, "first-footer")}{shell(second, "second-footer")}</>);
+    try {
+      await waitFor(() => {
+        expect(view.getByTestId(first.shellId).textContent).toBe("575");
+        expect(view.getByTestId(second.shellId).textContent).toBe("564");
+      });
+    } finally {
+      view.unmount();
+      measure.mockRestore();
+    }
+  });
 
   it("publishes the band heights as clearance of the layout root", () => {
     const heights = new Map([["navbar", 29], ["footer", 25]]);

@@ -18,6 +18,7 @@ pub enum MemberSnapshotOpenStep {
 
 pub trait MemberSnapshotOpenOperation: ErasedSnapshotRetirement {
     type Snapshot;
+    fn retirement_diagnostic(&self) -> &'static str { "snapshot-open" }
     fn begin_birth_bytes(request: &MemberOpenRequest) -> Result<usize, MemberOpenDiagnostic>;
     /// 🎟️ Concrete constructor and returned owner header moves precede any decoder work.
     fn begin_copy_byte_demand(request: &MemberOpenRequest) -> Result<usize, MemberOpenDiagnostic> where Self:Sized { request.admitted_expected().map(|_|std::mem::size_of::<Self>().saturating_mul(2)) }

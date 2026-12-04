@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/bench/fanout/schema.json",
+  "title": "Rebuild Fan-Out Report",
+  "description": "🕸️ Which workspace crates and binaries rebuild when one crate changes, and which of them are shared hubs. / Welche Workspace-Crates und Binärdateien neu gebaut werden, wenn ein Crate sich ändert, und welche davon gemeinsame Knotenpunkte sind.",
+  "definitions": {
+    "Text": {"type": "object", "required": ["en", "de"], "additionalProperties": false, "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
+    "Policy": {
+      "const": {
+        "version": 1,
+        "operation": "fanout",
+        "edgeKinds": ["normal", "build"],
+        "binaryKinds": ["bin", "cdylib"],
+        "sharedMinimumDependents": 8,
+        "sharedNameTokens": ["value", "store"],
+        "metadataArguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "metadata", "--format-version", "1", "--offline"],
+        "maximumOutputBytes": 268435456,
+        "timeoutMilliseconds": 600000,
+        "options": {"valued": ["--crate", "--metadata"], "plain": [], "shared": ["--root", "--lang", "--file", "--json"]}
+      }
+    }
+  }
+}

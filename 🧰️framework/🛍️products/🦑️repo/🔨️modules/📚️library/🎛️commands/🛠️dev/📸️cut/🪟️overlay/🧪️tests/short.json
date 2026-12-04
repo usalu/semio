@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"free":100,"bytes":50,"floor":40,"allowed":true},{"free":89,"bytes":50,"floor":40,"allowed":false},{"free":90,"bytes":50,"floor":40,"allowed":true}]}

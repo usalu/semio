@@ -19,8 +19,27 @@ path = "../../🦀️.rs"
 name = "repo"
 path = "../../🚪️entrypoint/🦀️.rs"
 
+[[test]]
+name = "test-file-verdict"
+path = "../../🧪️tests/🧪️test-verb-planning/verdict.rs"
+
 [dependencies]
+serde = { workspace = true }
+semio-framework-repo-bench-comparison = { path = "../../../📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/📦️packages/🦀️rust" }
+semio-framework-repo-build-catalogue = { path = "../../../📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust" }
+semio-framework-repo-installation = { path = "../../../💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust" }
+semio-framework-repo-cache-status = { path = "../../../📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-cas-status = { path = "../../../📚️library/🏗️build/🗄️cas/📋️status/📦️packages/🦀️rust" }
+semio-framework-deflate = { path = "../../../../../../🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-repo-dashboard = { path = "../../../🎛️dashboard/📦️packages/🦀️rust" }
+semio-framework-repo-dashboard-fleet = { path = "../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-worker-memory = { path = "../../../📚️library/🏗️build/🚢️fleet-status/🛡️memory/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-worker-report = { path = "../../../📚️library/🏗️build/🚢️fleet-status/📝️worker-report/📦️packages/🦀️rust" }
 semio-framework-repo-cli-command-framework = { path = "../../🧭️repo-cli/🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-repo-cli-command-tree = { path = "../../🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust" }
 semio-framework-repo-cli-event-stream = { path = "../../📡️event-stream/📦️packages/🦀️rust" }
 semio-framework-repo-cli-mcp-verb = { path = "../../🔌️mcp-verb/📦️packages/🦀️rust" }
 semio-framework-repo-cli-tree-source-and-search = { path = "../../🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust" }
@@ -28,9 +47,34 @@ semio-framework-repo-cli-verbs = { path = "../../🧭️repo-cli/🚦️verbs/�
 semio-framework-repo-events = { path = "../../../📡️events/📦️packages/🦀️rust" }
 semio-framework-repo-graphql = { path = "../../../🔗️graphql/📦️packages/🦀️rust" }
 semio-framework-repo-hooks = { path = "../../../🪝️hooks/📦️packages/🦀️rust" }
+semio-framework-repo-graph-verify = { path = "../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🔐️digest/📦️packages/🦀️rust" }
+semio-framework-repo-tool-report = { path = "../../../📚️library/🏗️build/🧰️tool-setup/📋️report/📦️packages/🦀️rust" }
+semio-framework-repo-land-status = { path = "../../../📚️library/🏗️build/🚉️land/📋️status/📦️packages/🦀️rust" }
+semio-framework-repo-profile = { path = "../../../📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust" }
+semio-framework-repo-preflight = { path = "../../../📚️library/🏗️build/🩺️preflight/📦️packages/🦀️rust" }
+semio-framework-repo-remote-cache-status = { path = "../../../📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust" }
+semio-framework-repo-typecheck-observations = { path = "../../../📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/📦️packages/🦀️rust" }
+semio-framework-repo-typecheck-planner = { path = "../../../📚️library/🏗️build/🔬️typecheck/📋️plan/📦️packages/🦀️rust" }
+semio-framework-repo-library-build-graph = { path = "../../../📚️library/🏗️build/🕸️graph/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-repo-library-build-unit-exec = { path = "../../../📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust" }
+semio-framework-repo-library-build-unit-planner = { path = "../../../📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust" }
+semio-framework-repo-source-inventory = { path = "../../../📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-runtime-language = { path = "../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+semio-framework-repo-source-materialization = { path = "../../../📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust" }
 semio-framework-repo-mcp = { path = "../../../🔌️mcp/📦️packages/🦀️rust" }
+semio-framework-process-metrics = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../📊️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }
 semio-framework-repo-test-runner = { path = "../../../🏃️test-runner/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../🏠️workspace/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-toml-syntax = { path = "../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+semio-framework-warden-pause = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[build-dependencies]
+semio-framework-repo-cli-help-catalogue = { path = "../../🧭️repo-cli/📖️help/🏭️catalogue/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }

@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "name": "exact cad target",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "@semio-tech/framework-os-dev:dev-cad-react-prototype"
+        ],
+        "paths": []
+      },
+      "accepted": true
+    },
+    {
+      "name": "other exact target",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "app:serve"
+        ],
+        "paths": []
+      },
+      "accepted": true
+    },
+    {
+      "name": "extra argument",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "app:serve",
+          "--"
+        ],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "shell injection",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "app:serve;whoami"
+        ],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "extra path",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "app:serve"
+        ],
+        "paths": [
+          "fixture"
+        ]
+      },
+      "accepted": false
+    },
+    {
+      "name": "arbitrary command",
+      "launch": {
+        "command": "exec",
+        "arguments": [
+          "app:serve"
+        ],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "missing target",
+      "launch": {
+        "command": "run",
+        "arguments": [],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "cargo remains admitted",
+      "launch": {
+        "command": "cargo",
+        "arguments": [
+          "--",
+          "check"
+        ],
+        "paths": []
+      },
+      "accepted": true
+    },
+    {
+      "name": "trailing newline",
+      "launch": {
+        "command": "run",
+        "arguments": [
+          "app:serve\n"
+        ],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "CAD reference reader",
+      "launch": {
+        "command": "cad-reference",
+        "arguments": [],
+        "paths": []
+      },
+      "accepted": true
+    },
+    {
+      "name": "CAD reference injected arguments",
+      "launch": {
+        "command": "cad-reference",
+        "arguments": [
+          "other"
+        ],
+        "paths": []
+      },
+      "accepted": false
+    },
+    {
+      "name": "CAD reference injected path",
+      "launch": {
+        "command": "cad-reference",
+        "arguments": [],
+        "paths": [
+          "outside"
+        ]
+      },
+      "accepted": false
+    }
+  ]
+}

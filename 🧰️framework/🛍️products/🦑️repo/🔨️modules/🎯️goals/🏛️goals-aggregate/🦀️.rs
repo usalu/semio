@@ -19,7 +19,18 @@ impl<'a> Goals<'a> {
 
     /// 📋️ Every goal, identifier ascending.
     pub fn list(&self) -> Result<Vec<Goal>, GoalError> {
-        self.store.ids().iter().map(|id| self.read(id)).collect()
+        Ok(self.list_while(|| true)?.unwrap_or_default())
+    }
+
+    /// 🛑️ Returns the goals or stops at the next record boundary when permission to continue ends.
+    pub fn list_while(&self, permit: impl Fn() -> bool) -> Result<Option<Vec<Goal>>, GoalError> {
+        if !permit() { return Ok(None); }
+        let mut goals = Vec::new();
+        for id in self.store.ids() {
+            if !permit() { return Ok(None); }
+            goals.push(self.read(&id)?);
+        }
+        Ok(permit().then_some(goals))
     }
 
     /// 📖️ One goal by identifier, accepting the compose form.

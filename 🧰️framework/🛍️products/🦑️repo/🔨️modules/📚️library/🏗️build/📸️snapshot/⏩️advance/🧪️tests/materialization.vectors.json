@@ -1,0 +1,23 @@
+[
+  {
+    "name": "warm reuse repairs stale bytes in the lane",
+    "fresh": false,
+    "damageBase": false,
+    "old": "export const x=1;\n",
+    "current": "export const x=1;\nexport const named=2;\n"
+  },
+  {
+    "name": "journal acquire repairs stale bytes in its base and lane",
+    "fresh": false,
+    "damageBase": true,
+    "old": "export const x=1;\n",
+    "current": "export const x=1;\nexport const named=2;\n"
+  },
+  {
+    "name": "full listing repairs stale bytes behind an unchanged manifest",
+    "fresh": true,
+    "damageBase": true,
+    "old": "export const x=1;\n",
+    "current": "export const x=1;\nexport const named=2;\n"
+  }
+]

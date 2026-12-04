@@ -6,6 +6,7 @@ import {readRustPolicyV1,rustGraphV1,rustJobsV1,type RustGraphV1} from "../../�
 import {rustSourcePortV1} from "../../🦀️rust-change/🚦️gate/🟦️.ts";
 import {healthArgumentsV1,healthCountsV1,healthMergeV1,healthPlanV1,healthReadRecordsV1,healthRevisionV1,healthShareV1,healthWriteRecordV1,type HealthJobRowV1,type HealthJobV1,type HealthLandingV1,type HealthOutcomeV1,type HealthPolicyV1,type HealthRecordV1,type HealthRevisionV1,type HealthRowV1} from "../🟦️.ts";
 import {healthTextV1} from "../📖️texts/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const rules=policy as HealthPolicyV1,rust=readRustPolicyV1(),AGENT="compile-health";
 
@@ -14,7 +15,7 @@ export type HealthRunRequestV1=Readonly<{argv:readonly string[];cwd:string;envir
 /** 🔌️ The seams of a round; tests replace them, the defaults read the real landing records, the fleet store, the scheduler and run the real compiler at the lowest priority. */
 export type HealthRoundPortsV1=Readonly<{
  now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;notice?:(line:string)=>void;languages?:readonly ("en"|"de")[];environment?:NodeJS.ProcessEnv;
- landings?:()=>readonly HealthLandingV1[];records?:(store:string)=>readonly HealthRecordV1[];publish?:(store:string,record:HealthRecordV1)=>void;
+ landings?:()=>readonly HealthLandingV1[];records?:(store:string)=>readonly HealthRecordV1[]|Promise<readonly HealthRecordV1[]>;publish?:(store:string,record:HealthRecordV1)=>void;
  snapshot?:(root:string)=>Promise<Readonly<{root:string;digest:string}>>;graph?:(root:string)=>RustGraphV1;source?:(root:string,graph:RustGraphV1)=>(crate:string)=>string;
  self?:BrokenSelfV1;peers?:(store:string,nowMs:number,self:BrokenSelfV1)=>readonly BrokenPeerV1[];
  busy?:()=>Promise<boolean>;run?:(request:HealthRunRequestV1)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
@@ -46,13 +47,13 @@ export function healthYieldWatchV1(controller:AbortController,busy:()=>Promise<b
 let remembered:{key:string;plan:readonly HealthJobV1[]}|undefined;
 const planOf=(key:string,make:()=>readonly HealthJobV1[]):readonly HealthJobV1[]=>{if(remembered?.key!==key)remembered={key,plan:make()};return remembered.plan;};
 
-const sleeper=(signal?:AbortSignal)=>(milliseconds:number):Promise<void>=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
+const sleeper=(signal?:AbortSignal)=>(milliseconds:number):Promise<void>=>sleepUnlessAborted(milliseconds,signal);
 
 /** 🏃️ Runs one round of the compile health schedule for the current tree revision (the newest landing): decides from the records of all machines whether a round is due (a new revision starts one only when the last round began at least `minimumRoundMinutes` ago), takes the jobs this machine owns (see `healthShareV1`), and runs them one after the other on a consistent source snapshot at the lowest priority, each only while the machine is idle and stopped (state `yielded`, retried later) when other work needs it. After every job the record of this machine is published, so a round survives a restart and the fleet status shows partial progress. Cancellable. */
 export async function healthRoundV1(request:Readonly<{root:string;origin:string;store:string}>,ports:HealthRoundPortsV1={},limits:HealthPolicyV1=rules):Promise<HealthRoundResultV1>{
  const now=ports.now??Date.now,languages=ports.languages??["en","de"],environment=ports.environment??process.env,notice=ports.notice??(()=>{});
  const say=(key:Parameters<typeof healthTextV1>[1],values:Record<string,string|number>={})=>{for(const language of languages)notice(healthTextV1(language,key,values));};
- const landings=(ports.landings??(()=>[]))(),revision=healthRevisionV1(landings),records=(ports.records??(store=>healthReadRecordsV1(store,limits)))(request.store),began=now();
+ const landings=(ports.landings??(()=>[]))(),revision=healthRevisionV1(landings),records=await (ports.records??(store=>healthReadRecordsV1(store,limits,ports.signal)))(request.store),began=now();
  const current=records.filter(record=>record.revision.id===revision.id),own=current.find(record=>record.origin===request.origin);
  const done=new Set(current.flatMap(record=>record.jobs.filter(job=>job.state==="done").map(job=>job.id))),planned=Math.max(0,...current.map(record=>record.planned));
  const latestStart=Math.max(0,...records.map(record=>record.startedAtMs));

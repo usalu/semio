@@ -5,7 +5,7 @@ import { wireOptionValue } from "../../../🎭️actor/🖼️wire-turn/🟦️.
 import { decodeAppFrame, encodeAppFrame } from "../../../🧾️app-channel/🎞️frame-codec/🟦️.ts";
 import { faultDisplayMessage } from "../../../🧾️app-channel/📋️report-decoders/🟦️.ts";
 import { decodeInvocationResultPacks, decodePackValue, encodePackValue, packValueToExactJson } from "../../../🎁️packs/🟦️.ts";
-import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
+import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES, parseBrowserActorHostEffectBytesV1 } from "../🟦️.ts";
 
 /** 🕰️ A pack-encoded `HistoryPatch` the guest published with a result, forwarded verbatim to the Shell's History projection. */
 export type BrowserActorHistoryPatchBytesV1 = readonly number[] | null;
@@ -95,8 +95,8 @@ function decodeExactOpsVector(bytes: ArrayLike<number>): readonly Uint8Array[] {
   return operations;
 }
 
-function text(value: unknown): string {
-  if (typeof value !== "string" || new TextEncoder().encode(value).length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: invalid effect text");
+function text(value: unknown, maximum = BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES): string {
+  if (typeof value !== "string" || new TextEncoder().encode(value).length > maximum) throw new Error("browser-actor-publication: invalid effect text");
   return value;
 }
 
@@ -116,7 +116,7 @@ function clipboardFragment(value: unknown): unknown {
   const { class: mediaClass, form } = exact(mediaType, ["class", "form"]);
   if (packBytes !== undefined && (!Array.isArray(packBytes) || packBytes.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES)) throw new Error("browser-actor-publication: invalid clipboard bytes");
   return {
-    schema: identity(schema), mediaType: { class: identity(mediaClass), form: identity(form) }, dslText: text(dslText),
+    schema: identity(schema), mediaType: { class: identity(mediaClass), form: identity(form) }, dslText: text(dslText, BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES),
     ...(packBytes === undefined ? {} : { packBytes: packBytes.map(byte => integer(byte, 255)) }),
     sourceApp: identity(sourceApp), label: text(label),
   };
@@ -362,7 +362,7 @@ function projectWireEffect(value: unknown): unknown {
     case "notify":
       return { notify: val };
     case "clipboard-write":
-      return { clipboardWrite: { fragment: exactPack(exact(val, ["fragment"]).fragment, BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) } };
+      return { clipboardWrite: { fragment: exactPack(exact(val, ["fragment"]).fragment, BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES) } };
     case "open-dialog": {
       const { req, params } = exact(val, ["req", "params"]);
       const { dialogId, args } = exact(params, ["dialogId"], ["args"]);
@@ -387,8 +387,10 @@ function projectWireEffect(value: unknown): unknown {
 
 /** 💡️ Converts exact WIT intents into host effects without guest callback or document authority. */
 export function encodeBrowserActorHostEffectV1(value: unknown): readonly number[] {
-  const encoded = encodePackValue(projection(projectWireEffect(value)));
-  if (encoded.length > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browser-actor-publication: oversized host effect");
+  const effect = projection(projectWireEffect(value));
+  const encoded = encodePackValue(effect);
+  const maximum = "clipboardWrite" in effect ? BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES : BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES;
+  if (encoded.length > maximum) throw new Error("browser-actor-publication: oversized host effect");
   return Array.from(encoded);
 }
 

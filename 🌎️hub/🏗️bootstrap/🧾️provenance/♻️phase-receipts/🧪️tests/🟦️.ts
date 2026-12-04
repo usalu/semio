@@ -24,7 +24,7 @@ function fakeStore() {
 const NAMES = ["hub", "component:stdio", "component:gis", "descriptor:gis", "actor:gis", "candidate", "publication-input"];
 function plan(calls: string[], crashAt?: string): PhaseDeclarationV1[] {
   return NAMES.map((phase, index) => ({
-    phase, inputHashes: [sha(`input-${index}`)], recipe: "release", lockfileSha256: sha("lock"), toolchain: "rustc 1.99.0", target: "wasm32-wasip2", features: ["b", "a"],
+    phase, needs: index === 0 ? [] : [NAMES[index - 1]!], inputHashes: [sha(`input-${index}`)], recipe: "release", lockfileSha256: sha("lock"), toolchain: "rustc 1.99.0", target: "wasm32-wasip2", features: ["b", "a"],
     run: async prerequisites => { if (phase === crashAt) throw new Error("owner terminated"); calls.push(phase); return bytes(`${phase}:${prerequisites.size}`); },
   }));
 }
@@ -65,15 +65,15 @@ export async function createPhaseReceiptTests() {
   }
   const corrupt = await damaged(w => w.receipts.set("component:stdio", "{not json"));
   assert.deepEqual(corrupt.run.rejected, [{ phase: "component:stdio", reason: "corrupt-receipt" }]);
-  assert.deepEqual(corrupt.calls, NAMES.slice(1));
+  assert.deepEqual(corrupt.calls, ["component:stdio"]);
   const missing = await damaged(w => w.receipts.delete("component:gis"));
-  assert.deepEqual(missing.calls, NAMES.slice(2));
+  assert.deepEqual(missing.calls, ["component:gis"]);
   assert.deepEqual(missing.run.rejected, []);
   const tampered = await damaged(w => w.outputs.set("hub", bytes("other")));
   assert.deepEqual(tampered.run.rejected, [{ phase: "hub", reason: "output-witness-mismatch" }]);
-  assert.deepEqual(tampered.calls, NAMES);
+  assert.deepEqual(tampered.calls, ["hub"]);
   const mixed = await damaged(() => {}, "gen-2");
-  assert.deepEqual(mixed.run.rejected, [{ phase: "hub", reason: "mixed-generation" }]);
+  assert.deepEqual(mixed.run.rejected, NAMES.map(phase => ({ phase, reason: "mixed-generation" })));
   assert.deepEqual(mixed.calls, NAMES);
   const forged = await damaged(w => w.receipts.set("hub", w.receipts.get("hub")!.replace(/"byteLength":\d+/u, '"byteLength":1')));
   assert.deepEqual(forged.run.rejected, [{ phase: "hub", reason: "corrupt-receipt" }]);

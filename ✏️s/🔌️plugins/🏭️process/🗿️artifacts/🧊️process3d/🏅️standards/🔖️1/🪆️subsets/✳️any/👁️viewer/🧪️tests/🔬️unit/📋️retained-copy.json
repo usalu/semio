@@ -1,0 +1,90 @@
+{
+  "schema": "process.3d.clipboard.v1",
+  "sourceApp": "process3d",
+  "maximumUtf8Bytes": 1048576,
+  "expectedCompactJson": "[{\"id\":\"α\\n\",\"label\":\"Cut \\\"é\\\"\",\"enabled\":false,\"origin\":{\"machineId\":\"m1\",\"capabilityId\":\"c1\"},\"measure\":{\"measure\":\"cut\",\"tool\":{\"kind\":\"box\",\"width\":0.5,\"depth\":1.5,\"height\":2.5},\"pose\":{\"position\":[0.5,1.5,2.5],\"axis\":[0.5,1.5,2.5],\"angle\":0.5}}},{\"id\":\"b\",\"label\":\"Drill\",\"enabled\":true,\"measure\":{\"measure\":\"drill\",\"radius\":0.5,\"depth\":1.5,\"pose\":{\"position\":[0.5,1.5,2.5],\"axis\":[0.5,1.5,2.5],\"angle\":0.5}}}]",
+  "steps": [
+    {
+      "id": "α\n",
+      "label": "Cut \"é\"",
+      "enabled": false,
+      "origin": {
+        "machineId": "m1",
+        "capabilityId": "c1"
+      },
+      "measure": {
+        "measure": "cut",
+        "tool": {
+          "kind": "box",
+          "width": 0.5,
+          "depth": 1.5,
+          "height": 2.5
+        },
+        "pose": {
+          "position": [
+            0.5,
+            1.5,
+            2.5
+          ],
+          "axis": [
+            0.5,
+            1.5,
+            2.5
+          ],
+          "angle": 0.5
+        }
+      }
+    },
+    {
+      "id": "b",
+      "label": "Drill",
+      "enabled": true,
+      "measure": {
+        "measure": "drill",
+        "radius": 0.5,
+        "depth": 1.5,
+        "pose": {
+          "position": [
+            0.5,
+            1.5,
+            2.5
+          ],
+          "axis": [
+            0.5,
+            1.5,
+            2.5
+          ],
+          "angle": 0.5
+        }
+      }
+    }
+  ],
+  "sizing": {
+    "repeatedStepIndex": 1,
+    "labelFill": "x",
+    "acceptBytes": 1048576,
+    "refuseBytes": 1048577
+  },
+  "cancelBeforeCommit": [
+    "before-measure",
+    "measuring",
+    "before-allocation",
+    "writing",
+    "before-effect-stage",
+    "before-publication",
+    "closing"
+  ],
+  "solidKinds": [
+    "box",
+    "cylinder",
+    "sphere",
+    "importedMesh",
+    "importedSolid",
+    "reference"
+  ],
+  "measureKinds": [
+    "cut",
+    "attach",
+    "drill"
+  ]
+}

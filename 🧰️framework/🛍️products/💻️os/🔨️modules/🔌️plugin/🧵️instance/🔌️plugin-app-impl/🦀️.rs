@@ -170,12 +170,16 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn mounted_owner_close_step(&mut self,turn:&mut MountedOwnerTurnV1<'_,'_>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         let identity=turn.identity();if self.tools.live_runtime_instance_id!=Some(identity.instance_id)||turn.phase()!=MountedOwnerPhaseV1::Close{return Err(plugin_sdk_fault("mounted close does not own this live instance and phase").into())}
+        let baseline = turn.grant();
         let step = turn.advance_close_batch(PluginLifecycleStep::with_progress, |cx, loan| {
             if A::mounted_jobs_terminal_is_empty(identity.instance_id) {
-                return self.close_step(cx, loan);
+                let demand = self.close_retirement_demands(loan.maximum_copy_bytes)?;
+                let covered = semio_plugin_mounted_owner::covering_close_grant(loan, baseline, demand, cx.retained_grant());
+                return self.close_step(cx, covered);
             }
             let demand = A::mounted_job_close_demands(identity.instance_id, loan.maximum_copy_bytes)?;
-            semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx, loan, demand, |same, actual| {
+            let covered = semio_plugin_mounted_owner::covering_close_grant(loan, baseline, demand, cx.retained_grant());
+            semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx, covered, demand, |same, actual| {
                 Ok((A::mounted_job_close_step(identity.instance_id, same, actual)?, A::mounted_jobs_terminal_is_empty(identity.instance_id)))
             })
         })?;
@@ -408,7 +412,8 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if matches!(ladder.close_rung(), semio_plugin_instance_ladders::ladders_close_ladder::CloseRung::StoreReplacement) {
             if let Some((operation, replacement)) = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|index| self.ingest.store_replacement_jobs.entry(index)) {
                 let worker = replacement.session.as_ref().map(|session| session.poll());
-                return format!("StoreReplacement operation={operation} state={:?} worker={worker:?} target={:?} outcome={} resume={}", replacement.state, replacement.terminal_target, replacement.outcome_pending, replacement.resume_pending);
+                let owner = replacement.retirement_owner_diagnostic();
+                return format!("StoreReplacement operation={operation} state={:?} owner={owner} worker={worker:?} target={:?} outcome={} resume={}", replacement.state, replacement.terminal_target, replacement.outcome_pending, replacement.resume_pending);
             }
         }
         if matches!(ladder.close_rung(), semio_plugin_instance_ladders::ladders_close_ladder::CloseRung::DocumentArchive) {
@@ -862,7 +867,15 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         if self.ingest.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::awaits_merge) {
             self.command_ctx().merge_document_archive(operation, identity, cx).await?;
         }
-        self.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"))
+        let status = |app: &Self| app.ingest.document_archive_status(operation).ok_or_else(|| document_load_fault(DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "recursive document archive authority changed before status publication"));
+        let seen = status(self)?;
+        if matches!(seen.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
+            let stalled = self.maintenance.archive_stall.observe_poll(cx.now_us(), seen.completed);
+            self.expire_archive_stall(cx, stalled);
+            return status(self);
+        }
+        self.maintenance.archive_stall.clear_poll();
+        Ok(seen)
     }
 
     fn cancel_document_archive_load(&mut self, operation: u64) -> Result<(), Fault> { self.ingest.cancel_document_archive_load(operation) }

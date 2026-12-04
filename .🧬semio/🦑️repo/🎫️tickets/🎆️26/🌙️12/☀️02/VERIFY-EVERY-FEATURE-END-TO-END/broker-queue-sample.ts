@@ -1,0 +1,6 @@
+import {connect} from "node:net";
+const ps = `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'semio-build-scheduler.exe' } | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress`;
+const raw=Bun.spawnSync(["powershell.exe","-NoProfile","-NonInteractive","-Command",ps],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
+const found=JSON.parse(raw), processes=(Array.isArray(found)?found:[found]).filter((p:any)=>p.CommandLine?.includes("p946141"));
+const endpoint=`\\\\.\\pipe\\${process.argv[2] ?? "semio-broker-39916-feebde364edf"}`;
+await Promise.all(processes.map(async(p:any)=>{const response=await new Promise<string>(resolve=>{const s=connect(endpoint);let text="";s.setTimeout(5000,()=>{s.destroy();resolve("timeout")});s.on("connect",()=>s.write(JSON.stringify({v:1,op:"queue",pass:"diagnostic",pids:[p.ProcessId]})+"\n"));s.on("data",data=>text+=data);s.on("end",()=>resolve(text.trim()));s.on("error",e=>resolve(e.message));});const name=p.CommandLine.match(/--crate-name ([^ ]+)/)?.[1];const source=p.CommandLine.match(/registry\\src\\[^\\]+\\([^\\ ]+)/)?.[1];console.log(JSON.stringify({pid:p.ProcessId,parent:p.ParentProcessId,crate:name,package:source,response}));}));

@@ -17,3 +17,13 @@ fn a_committed_descriptor_is_fresh_only_when_it_equals_the_assembled_one() {
     assert!(descriptor_freshness_fault(ASSEMBLED, b"not a pack").is_some_and(|fault| fault.contains("committed")));
     assert!(descriptor_freshness_fault(b"not a pack", ASSEMBLED).is_some_and(|fault| fault.contains("assembled")));
 }
+
+/// 🛣️ LAW: committed JSON must be the exact catalog projection of the assembled descriptor.
+#[test]
+fn committed_json_is_the_assembled_catalog_projection() {
+    let json = include_bytes!("../🧫️fixtures/🧫️descriptor-freshness/🔣️.json");
+    assert_eq!(super::descriptor_json_freshness_fault(ASSEMBLED, json), None);
+    assert!(super::descriptor_json_freshness_fault(ASSEMBLED, br#"{"stale":true}"#).is_some());
+    assert!(super::descriptor_json_freshness_fault(ASSEMBLED, b"not JSON").is_some());
+    assert!(super::descriptor_json_freshness_fault(b"not a pack", json).is_some());
+}

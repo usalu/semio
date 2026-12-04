@@ -40,3 +40,7 @@ semio-framework-value-clone-source-testing = { path = "../../../../🌱️value/
 
 sha2 = "0.10"
 semio-framework-value-testing-allocator = { path = "../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+
+[[test]]
+name = "causal_public"
+path = "../../🧪️tests/🔬️unit/public.rs"

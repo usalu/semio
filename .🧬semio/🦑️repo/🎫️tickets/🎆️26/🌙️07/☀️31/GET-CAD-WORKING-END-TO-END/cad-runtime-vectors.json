@@ -1,0 +1,44 @@
+[
+  {
+    "system": "Darwin",
+    "machine": "arm64",
+    "declaresContainer": false,
+    "marker": false,
+    "expected": "macos"
+  },
+  {
+    "system": "Windows",
+    "machine": "AMD64",
+    "declaresContainer": false,
+    "marker": false,
+    "expected": "windows"
+  },
+  {
+    "system": "Linux",
+    "machine": "x86_64",
+    "declaresContainer": false,
+    "marker": false,
+    "expected": "linux"
+  },
+  {
+    "system": "Linux",
+    "machine": "x86_64",
+    "declaresContainer": true,
+    "marker": true,
+    "expected": "devcontainer"
+  },
+  {
+    "system": "Linux",
+    "machine": "aarch64",
+    "declaresContainer": false,
+    "marker": true,
+    "expected": "linux-container"
+  },
+  {
+    "system": "Linux",
+    "machine": "x86_64",
+    "declaresContainer": true,
+    "marker": false,
+    "expected": "unverified-devcontainer"
+  }
+]

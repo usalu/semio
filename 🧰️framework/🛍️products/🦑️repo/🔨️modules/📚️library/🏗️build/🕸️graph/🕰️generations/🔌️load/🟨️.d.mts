@@ -5,7 +5,7 @@ export function renderWholeReadProgressV1(builder:{readonly phase?:string;readon
 /** ⏳️ Words an age in seconds as days, hours and minutes. */
 export function generationAgeTextV1(seconds:number):string;
 /** 🕰️ The age in seconds of the sealed generation whose manifest is `digest`; undefined when its manifest cannot be listed. */
-export function generationAgeSecondsV1(fs:{list(directory:string):Promise<readonly {name:string;modifiedMs:number}[]>},root:string,digest:string,nowMs:number):Promise<number|undefined>;
+export function generationAgeSecondsV1(fs:Pick<import("../🟨️.mjs").GenerationFilePortV1,"list"|"modifiedAt">,root:string,digest:string,nowMs:number):Promise<number|undefined>;
 export function renderGenerationMessageV1(key:keyof typeof GENERATION_MESSAGES_V1["en"],fields:Readonly<Record<string,string|number>>,language:"en"|"de"):string;
 /** 🚧️ One project the graph withholds: where it is declared, the digest of the observed bytes, the English reason and, for a test project that waits for projects the snapshot lacks, their names. */
 export interface WithheldProjectV1{readonly root:string;readonly project?:string;readonly source:string;readonly sha256:string;readonly reason:string;readonly missing?:readonly string[]}
@@ -95,11 +95,24 @@ export function restoreExpectedWholeGenerationV1(host:GenerationHostV1,expected:
 /** 🫧️ The engine result of an owner-rows read: the manifest the read answered from (an overlay manifest holds the rows its waves computed, `built.dirty` names them), the names of the closure and how it was served. */
 export type OwnerRowsResultV1={readonly current:{readonly pointer:any;readonly manifest:any};readonly names?:ReadonlySet<string>;readonly served?:string;readonly computed?:number;readonly ephemeral?:boolean;readonly built?:boolean;readonly base?:number;readonly facts?:Readonly<Record<string,string>>};
 export function loadGenerationGraphV1(host:GenerationHostV1,options:{rowsOnly:true;closure:readonly string[];policy?:"fresh";seed?:string}):Promise<{result:OwnerRowsResultV1}>;
-export function loadGenerationGraphV1(host:GenerationHostV1,options?:{policy?:GenerationGraphPolicyV1;closure?:readonly string[];sealedOnly?:boolean;selection?:unknown;slice?:{selection:unknown;roots:readonly string[];providers?:readonly {consumerRoots:readonly string[];sourcePath:string}[]};lean?:boolean;externalInputs?:readonly string[];pin?:import("../🧷️pin/🟨️.mjs").GenerationPinV1}):Promise<{graph:unknown;stats:GenerationLoadStatsV1}>;
+export type GenerationCatalogueV1=Readonly<{projects:readonly {name:string;root:string;targets:readonly string[]}[];unavailable:readonly import("../../📋️model/🟦️.ts").BuildUnavailableProjectV1[];sealed?:{document:string;sha256:string;identity:string;generation:number}}>;
+export function loadGenerationGraphV1<T>(host:GenerationHostV1,options:{policy:"current";lean:true;catalogue:(listing:GenerationCatalogueV1,control:unknown)=>Promise<T>}):Promise<{graph:T}>;
+export function loadGenerationGraphV1(host:GenerationHostV1,options:{policy:"current";headOnly:true}):Promise<{graph:true}>;
+export interface GenerationAssemblyV1 {
+ readonly witness: Readonly<{document:string;sha256:string;identity:string;generation:number}>;
+ readonly registry: string;
+ readonly owners: GenerationManifestV1["owners"];
+ readonly namedInputs: unknown;
+ read(consume:(projects:Record<string,unknown>)=>Promise<void>):Promise<Omit<import("../🟨️.mjs").GenerationAssembledV1,"projects"|"unavailable">&{
+  unavailable: NonNullable<import("../../📋️model/🟦️.ts").BuildGraphV1["unavailable"]>;
+ }>;
+}
+export function loadGenerationGraphV1<T>(host:GenerationHostV1,options:{policy:"current";closure?:readonly string[];sealedOnly?:true;project:(graph:import("../../📋️model/🟦️.ts").BuildGraphV1,control:unknown)=>Promise<T>;assembleCurrent?:(source:GenerationAssemblyV1,control:unknown)=>Promise<boolean>}):Promise<{graph:T}>;
+export function loadGenerationGraphV1(host:GenerationHostV1,options?:{policy?:GenerationGraphPolicyV1;closure?:readonly string[];sealedOnly?:boolean;selection?:unknown;slice?:{selection:unknown;roots:readonly string[];providers?:readonly {consumerRoots:readonly string[];sourcePath:string}[]};lean?:boolean;externalInputs?:readonly string[];overlayOnly?:boolean;pin?:import("../🧷️pin/🟨️.mjs").GenerationPinV1}):Promise<{graph:unknown;stats:GenerationLoadStatsV1}>;
 /** 📦️ Expands compact inputs within the capacity of one capture. */
 export function expandInChunksV1(projects:Record<string,unknown>,expand:(chunk:Record<string,unknown>)=>Promise<Record<string,unknown>>,limits:{maximumProjects:number;maximumBytes:number}):Promise<Record<string,unknown>>;
 /** 🌊️ Expands compact inputs chunk by chunk while the nodes of the assembly arrive. */
-export function expandStreamV1(entries:AsyncIterable<[string,unknown]>|Iterable<[string,unknown]>,expand:(chunk:Record<string,unknown>)=>Promise<Record<string,unknown>>,limits:{maximumProjects:number;maximumBytes:number}):Promise<Record<string,unknown>>;
+export function expandStreamV1(entries:AsyncIterable<[string,unknown]>|Iterable<[string,unknown]>,expand:(chunk:Record<string,unknown>)=>Promise<Record<string,unknown>>,limits:{maximumProjects:number;maximumBytes:number},consume?:(chunk:Record<string,unknown>)=>void|Promise<void>):Promise<Record<string,unknown>>;
 /** 🍰️ The owners a selected scope needs. */
 export function sliceClosureV1(input:{owners:Readonly<Record<string,string>>;fragment:(name:string)=>Promise<{edges:readonly {target:string}[];node?:unknown}>;selection:{kind:string;tasks?:readonly {project:string;target:string}[]};roots?:readonly string[];external?:readonly string[];providers?:readonly {consumerRoots:readonly string[];sourcePath:string}[]}):Promise<Set<string>>;
 /** 🔍️ Names the exact input behind one stale reason of a plan, in the language the caller resolved. */

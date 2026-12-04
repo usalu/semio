@@ -56,12 +56,22 @@ dashboard_labels! {
     keymap_cancel_save: "Cancel pending preference save", "Ausstehendes Speichern abbrechen";
     prefs_cancel_requested: "Cancellation requested; waiting for the durable result.", "Abbruch angefordert; das endgültige Speicherergebnis wird abgewartet.";
     prefs_cancelled: "Preference save cancelled.", "Speichern der Einstellungen abgebrochen.";
+    prefs_startup: "Loading dashboard preferences", "Dashboard-Einstellungen werden geladen";
+    prefs_startup_cancel: "Press Esc to cancel startup.", "Esc bricht den Start ab.";
     nav_brand: "semio", "semio";
     nav_mode: "dashboard", "Übersicht";
     title_fleet: "Fleet", "Flotte";
     action_show_fleet: "show fleet monitoring", "Flottenüberwachung anzeigen";
+    action_filter_rows: "filter list", "Liste filtern";
+    filter_tasks: "Filter by task or status", "Nach Aufgabe oder Status filtern";
+    filter_fleet: "Filter by origin or readiness", "Nach Herkunft oder Bereitschaft filtern";
+    filter_no_matches: "No matches", "Keine Treffer";
     fleet_summary: "Fleet · range {range} · sort {sort} · columns {columns}", "Flotte · Zeitraum {range} · Sortierung {sort} · Spalten {columns}";
     fleet_hint: "1-5 range · ←/→ zoom · s sort · c columns · Enter details · Esc back", "1-5 Zeitraum · ←/→ Zoom · s Sortierung · c Spalten · Eingabe Details · Esc zurück";
+    fleet_saved_refreshing: "Last observation {age} ago. Refreshing from the fleet…", "Letzte Beobachtung vor {age}. Flottendaten werden aktualisiert…";
+    fleet_saved_unavailable: "Last observation {age} ago. The fleet store could not be read.", "Letzte Beobachtung vor {age}. Der Flottenspeicher ist nicht lesbar.";
+    fleet_observing: "Worker readiness observed. Reading the remaining fleet data…", "Bereitschaft der Arbeiter erfasst. Weitere Flottendaten werden gelesen…";
+    fleet_partial: "Worker readiness observed. The remaining fleet data is delayed or unavailable.", "Bereitschaft der Arbeiter erfasst. Weitere Flottendaten sind verspätet oder nicht verfügbar.";
     fleet_loading: "Waiting for the fleet snapshot from the daemon…", "Warte auf den Flottenstand vom Hintergrunddienst…";
     fleet_store_unavailable: "The shared fleet store cannot be read. Set SEMIO_FLEET_STORE_ROOT or provision this machine.", "Der gemeinsame Flottenspeicher ist nicht lesbar. SEMIO_FLEET_STORE_ROOT setzen oder diesen Rechner einrichten.";
     fleet_no_origins: "The store has no origin folders yet.", "Der Speicher enthält noch keine Herkunftsordner.";
@@ -102,6 +112,13 @@ dashboard_labels! {
     fleet_preset_host: "host", "Rechner";
     fleet_preset_build: "build", "Bauen";
     fleet_preset_compact: "compact", "kompakt";
+    fleet_worker_health: "Worker {state} · attempt {attempts}", "Arbeitsstation {state} · Versuch {attempts}";
+    fleet_worker_retry: "retrying", "erneuter Versuch";
+    fleet_worker_silent: "silent", "stumm";
+    fleet_worker_offline: "offline", "offline";
+    fleet_worker_idle: "idle", "untätig";
+    fleet_worker_refusal: "Worker refusal {code} · {reason}", "Ablehnung {code} · {reason}";
+    fleet_worker_recent: "Last {hours} h · {ok} OK · {failed} failed · {stalled} stalled · {timedOut} timed out", "Letzte {hours} Std. · {ok} OK · {failed} Fehler · {stalled} Stillstand · {timedOut} Zeitlimit";
     fleet_detail_title: "{origin} · {range} · {state}", "{origin} · {range} · {state}";
     fleet_detail_missing: "The store has no folder for origin {origin}.", "Der Speicher hat keinen Ordner für die Herkunft {origin}.";
     fleet_detail_empty: "no samples in this range", "keine Messwerte in diesem Zeitraum";
@@ -230,6 +247,10 @@ dashboard_labels! {
     prefs_keymap_problem: "keymap: {problem}", "Tastenbelegung: {problem}";
     key_unbound: "{keys} is not bound", "{keys} ist nicht belegt";
     key_armed: "waiting for the next key", "nächste Taste erwartet";
+    stop_waiting: "Stop will be sent when the daemon reconnects.", "Stopp wird nach der Wiederverbindung gesendet.";
+    stop_sent: "Stop request sent.", "Stoppanforderung gesendet.";
+    stop_expired: "The selected task instance has ended or changed.", "Die ausgewählte Aufgabeninstanz ist beendet oder hat sich geändert.";
+    stop_queue_full: "Too many pending stop requests.", "Zu viele ausstehende Stoppanforderungen.";
     start_waiting: "Waiting for workspace daemon; {cancel} cancels", "Warten auf Arbeitsbereich; {cancel} bricht ab";
     pane_waiting: "[semio] waiting for workspace daemon", "[semio] warten auf Arbeitsbereich";
     pane_limit: "[semio] pending task limit reached", "[semio] Grenze wartender Aufgaben erreicht";
@@ -292,8 +313,11 @@ dashboard_labels! {
     error_input_backlog: "the task is not reading its input; keys were dropped", "Die Aufgabe liest ihre Eingabe nicht; Tasten gingen verloren";
     error_unspecified: "{message}", "{message}";
     start_pending_full: "too many starts are waiting for the daemon", "Zu viele Starts warten auf den Dienst";
+    start_ticket_changed: "Ticket commands changed. Review the refreshed choice before starting.", "Ticket-Befehle wurden geändert. Prüfe die aktualisierte Auswahl vor dem Start.";
     start_unavailable: "commands are still being discovered", "Befehle werden noch gesucht";
     start_requeued: "the daemon connection dropped; the start is kept and sent again on reconnect", "Die Verbindung zum Dienst brach ab; der Start bleibt erhalten und wird nach dem Verbinden gesendet";
+    start_expired: "The daemon can no longer confirm this start. Select the task and start it again if needed.", "Der Dienst kann diesen Start nicht mehr bestätigen. Bei Bedarf die Aufgabe erneut auswählen und starten.";
+    start_withdrawn: "Start retry withdrawn. Reconnect to see whether the task started.", "Startwiederholung zurückgenommen. Nach dem Wiederverbinden ist sichtbar, ob die Aufgabe gestartet wurde.";
     cli_daemon_usage: "usage: repo dashboard daemon start|stop|status|attach|serve", "Verwendung: repo dashboard daemon start|stop|status|attach|serve";
     cli_daemon_serve_failed: "daemon serve failed: {error}", "Der Dienst konnte nicht laufen: {error}";
     cli_daemon_ready: "workspace dashboard daemon ready at pid {pid}", "Dashboard-Dienst des Arbeitsbereichs bereit unter pid {pid}";
@@ -347,6 +371,8 @@ dashboard_labels! {
     action_cancel_discovery: "cancel discovery", "Suche abbrechen";
     action_restart_task: "restart", "neu starten";
     action_stop_task: "stop", "anhalten";
+    action_stop_group: "stop group", "Gruppe anhalten";
+    stop_group_count: "stop group ({count})", "Gruppe anhalten ({count})";
     action_open_ready: "Open ready address", "Bereitschaftsadresse öffnen";
     action_cancel_open_ready: "Cancel opening", "Öffnen abbrechen";
     action_kill_task: "kill", "beenden";
@@ -417,7 +443,7 @@ impl DashboardLabels {
         let text = match code {
             Some(Kind::Protocol) => self.error_protocol, Some(Kind::Decode) => self.error_decode, Some(Kind::Invalid) => self.error_invalid, Some(Kind::HelloRequired) => self.error_hello_required,
             Some(Kind::UnknownSession) => self.error_unknown_session, Some(Kind::UnknownGroup) => self.error_unknown_group, Some(Kind::AlreadyRunning) => self.error_already_running, Some(Kind::Limit) => self.error_limit, Some(Kind::ViewLimit) => self.error_view_limit,
-            Some(Kind::Spawn) => self.error_spawn, Some(Kind::NotRunning) => self.error_not_running, Some(Kind::InputBacklog) => self.error_input_backlog, None => self.error_unspecified,
+            Some(Kind::Spawn) => self.error_spawn, Some(Kind::NotRunning) => self.error_not_running, Some(Kind::StaleTask) => self.stop_expired, Some(Kind::StaleLaunch) => self.start_expired, Some(Kind::InputBacklog) => self.error_input_backlog, None => self.error_unspecified,
         };
         text.fill(&[("message", message)]).into_string()
     }
@@ -440,7 +466,7 @@ impl DashboardLabels {
             "new-task" => self.action_new_task, "show-tasks" => self.action_show_tasks, "show-diagnostics" => self.diagnostics_title,
             "show-fleet" => self.action_show_fleet, "show-settings" => self.action_show_settings, "show-help" => self.action_show_help,
             "show-hidden-tasks" => self.action_show_hidden_tasks, "refresh-commands" => self.action_refresh_commands, "cancel-discovery" => self.action_cancel_discovery,
-            "search-output" => self.action_search_output, "restart-task" => self.action_restart_task, "stop-task" => self.action_stop_task, "kill-task" => self.action_kill_task, "copy-selection" => self.action_copy_selection,
+            "filter-rows" => self.action_filter_rows, "search-output" => self.action_search_output, "restart-task" => self.action_restart_task, "stop-task" => self.action_stop_task, "stop-group" => self.action_stop_group, "kill-task" => self.action_kill_task, "copy-selection" => self.action_copy_selection,
             "open-ready" => self.action_open_ready, "cancel-open-ready" => self.action_cancel_open_ready,
             "toggle-input" => self.action_toggle_input, "toggle-appearance" => self.action_toggle_appearance, "toggle-language" => self.action_toggle_language,
             "next-window" => self.action_next_window, "previous-window" => self.action_previous_window, "split-down" => self.action_split_down, "split-right" => self.action_split_right,

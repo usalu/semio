@@ -3,8 +3,8 @@
   "languages": ["en", "de"],
   "labels": {
     "tagline": {
-      "en": "Tool-neutral build entry with two implementations: Nx with Bun (default) and Bazel.",
-      "de": "Werkzeugneutraler Build-Einstieg mit zwei Implementierungen: Nx mit Bun (Standard) und Bazel."
+      "en": "Run repository operations. Select the build backend with --tool.",
+      "de": "Führt Repository-Operationen aus. Mit --tool lässt sich das Build-Backend wählen."
     },
     "usage": { "en": "Usage", "de": "Verwendung" },
     "commands": { "en": "Commands", "de": "Befehle" },
@@ -168,6 +168,12 @@
       "value": "none",
       "operations": ["test-file"],
       "description": { "en": "Treat the paths as changed files and run the test files they affect: tests that import them within a few steps, the declared test beside them, and for a widely imported module the declared suites that own it; never the whole workspace (more than 64 tests are refused).", "de": "Behandelt die Pfade als geänderte Dateien und führt die Testdateien aus, die sie betreffen: Tests, die sie in wenigen Schritten importieren, den deklarierten Test daneben und für ein weit verbreitetes Modul die deklarierten Suiten, die es besitzen; nie den ganzen Arbeitsbereich (mehr als 64 Tests werden abgelehnt)." }
+    },
+    {
+      "name": "--remote-only",
+      "value": "none",
+      "operations": ["test-file"],
+      "description": { "en": "Run each file only on an eligible fleet worker; fail without running locally when no verified remote result is available.", "de": "Führt jede Datei nur auf einem geeigneten Flotten-Worker aus; ohne verifiziertes entferntes Ergebnis schlägt sie ohne lokalen Lauf fehl." }
     },
     { "name": "--verbose", "value": "none", "operations": ["run", "run-many", "affected"], "description": { "en": "Print more detail.", "de": "Gibt mehr Details aus." } },
     {
@@ -443,7 +449,7 @@
       "value": "required",
       "valueName": "ids|all",
       "operations": ["bench"],
-      "description": { "en": "bench latency: comma list of the budgeted developer commands (inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (inputs, run, test-file, typecheck, fleet-status) oder all." }
+      "description": { "en": "bench latency: comma list of the budgeted developer commands (help, version, inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (help, version, inputs, run, test-file, typecheck, fleet-status) oder all." }
     },
     {
       "name": "--scope",
@@ -618,6 +624,11 @@
       "operations": ["remote-execution"],
       "description": { "en": "remote-execution workers: platform properties the worker offers in addition to OSFamily and Arch.", "de": "remote-execution workers: Plattform-Eigenschaften, die der Worker zusätzlich zu OSFamily und Arch anbietet." }
     },
+    {"name":"--on","value":"required","valueName":"worker|any","operations":["fleet"],"description":{"en":"Fleet operation worker or eligible worker class.","de":"Worker der Flottenoperation oder passende Worker-Klasse."}},
+    {"name":"--platform","value":"required","valueName":"os-arch","operations":["fleet"],"description":{"en":"Require an operating system and architecture for a fleet operation, for example win32-x64.","de":"Verlangt ein Betriebssystem und eine Architektur für eine Flottenoperation, zum Beispiel win32-x64."}},
+    {"name":"--capability","value":"required","valueName":"name","operations":["fleet"],"description":{"en":"Filter eligible workers by capability.","de":"Filtert passende Worker nach Fähigkeit."}},
+    {"name":"--headroom","value":"required","valueName":"megabytes","operations":["fleet"],"description":{"en":"Minimum available memory of an eligible worker.","de":"Verfügbarer Mindestspeicher eines passenden Workers."}},
+    {"name":"--seconds","value":"required","valueName":"n","operations":["fleet"],"description":{"en":"Time budget of a fleet operation in seconds.","de":"Zeitbudget einer Flottenoperation in Sekunden."}},
     {
       "name": "--operation",
       "value": "required",
@@ -629,8 +640,8 @@
       "name": "--memory",
       "value": "required",
       "valueName": "megabytes",
-      "operations": ["capacity"],
-      "description": { "en": "capacity run: reserve exactly this many megabytes instead of an operation's estimate.", "de": "capacity run: reserviert genau so viele Megabyte statt der Schätzung einer Operation." }
+      "operations": ["capacity", "fleet"],
+      "description": { "en": "capacity run: reserve this many megabytes. Fleet run: set the operation's requested memory budget.", "de": "capacity run: reserviert diese Anzahl Megabyte. Fleet run: setzt das angefragte Speicherbudget der Operation." }
     },
     {
       "name": "--cpu",
@@ -711,7 +722,7 @@
       "value": "required",
       "valueName": "section",
       "operations": ["fleet"],
-      "description": { "en": "fleet status: print one section of the full report only (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, findings, sources); implies --detail.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, findings, sources); schließt --detail ein." }
+      "description": { "en": "fleet status: print one section of the full report only (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources); implies --detail.", "de": "fleet status: gibt nur einen Abschnitt des vollständigen Berichts aus (summary, memory, runs, queues, bazel, storage, sealed, generation, scheduler, fleet, workers, cas, retention, offload, rates, broken, health, findings, sources); schließt --detail ein." }
     },
     {
       "name": "--key",
@@ -739,7 +750,7 @@
       "value": "required",
       "valueName": "n",
       "operations": ["scheduler"],
-      "description": { "en": "scheduler run: expected peak memory in MB that is reserved for the command (default: 1024).", "de": "scheduler run: erwarteter Spitzenspeicher in MB, der für den Befehl reserviert wird (Standard: 1024)." }
+      "description": { "en": "scheduler run: minimum memory reservation in MB (default: 1024). A learned estimate may raise the reservation and memory limit.", "de": "scheduler run: kleinste Speicherreservierung in MB (Standard: 1024). Ein gelernter Schätzwert kann die Reservierung und das Speicherlimit erhöhen." }
     },
     {
       "name": "--lane",
@@ -780,6 +791,12 @@
       "value": "none",
       "operations": ["doctor", "bench", "limits"],
       "description": { "en": "doctor, bench latency: exit with status 1 for warnings as well as errors.", "de": "doctor, bench latency: beendet sich mit Status 1 auch bei Warnungen, nicht nur bei Fehlern." }
+    },
+    {
+      "name": "--build-routes",
+      "value": "none",
+      "operations": ["doctor"],
+      "description": {"en": "Print the default captured kernel, command module, graph use and memory-cap policy for each build operation as JSON.", "de": "Gibt für jede Build-Operation den regulären Ausführungskern, das Befehlsmodul, die Graphnutzung und die Speicherbegrenzung als JSON aus."}
     },
     {
       "name": "--facts",
@@ -980,6 +997,7 @@
   "operations": [
     {
       "name": "run",
+      "kernel": "task",
       "requires": "dependencies",
       "synopsis": "run <project:target[:configuration]>",
       "summary": { "en": "Run one task of one project.", "de": "Führt eine Task eines Projekts aus." },
@@ -1010,6 +1028,7 @@
     },
     {
       "name": "run-many",
+      "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "run-many --targets=<targets> [--projects=<projects>]",
       "summary": { "en": "Run the same targets in many projects.", "de": "Führt dieselben Targets in mehreren Projekten aus." },
@@ -1041,6 +1060,7 @@
     },
     {
       "name": "affected",
+      "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "affected --targets=<targets>",
       "summary": { "en": "Run targets in the projects changed against HEAD and their dependents.", "de": "Führt Targets in den gegenüber HEAD geänderten Projekten und deren Abhängigen aus." },
@@ -1086,14 +1106,16 @@
     },
     {
       "name": "test-file",
+      "kernel": "runtime",
+      "nativeHandlers": ["test_file_plan::try_run"],
       "remote": {"mode": "allowed", "execution": "command", "capability": "test", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "bail", "kind": "flag", "flag": "--bail"}, {"name": "paths", "kind": "paths", "min": 1, "max": 64}]},
       "requires": "none",
-      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>...",
+      "synopsis": "test-file [--json] [--bail] [--dry-run] [--affected] [--remote-only] [--] <path>...",
       "summary": { "en": "Run one or more test files exactly as their suite runner would, without reading the project graph.", "de": "Führt eine oder mehrere Testdateien genau so aus, wie ihr Suite-Runner es täte, ohne den Projektgraphen zu lesen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--bail", "--dry-run", "--affected"],
+      "flags": ["--json", "--bail", "--dry-run", "--affected", "--remote-only"],
       "examples": [
         {
           "command": "repo test-file --affected path/to/changed-file.ts",
@@ -1118,13 +1140,15 @@
           "de": "Jede Datei wird über die Suite-Tabelle des Bereichs geleitet, der sie enthält (build, caching oder process): Die Suite-Zeile, die die Datei besitzt, wird auf diese Datei verengt, sodass die Datei in einem eigenen Prozess mit Strenge, Budget, Starter (genuine birth), Original-Umschlag mit der nativen Aufruferberechtigung des Ziels der Suite, verwalteter Python-Bindung und Artefakt-Sandbox läuft, die ihr Suite-Runner ihr gibt, mit dem Checkout als Arbeitsverzeichnis; die Typprüfung der Suite deckt nur diese Datei ab. Eine Datei, die keine Suite besitzt, läuft schlicht (bun test im Checkout, Python gebunden, wenn die Quelle es nennt). Es wird kein Projektgraph gelesen, daher funktioniert es auch, während der Graph neu gebaut wird; --dry-run gibt den Ablauf jeder Datei aus und führt nichts aus."
         },
         {
-          "en": "A path is resolved against the current directory when it exists there, else against the checkout; it must be a regular TypeScript or JavaScript file inside the checkout. Stdout carries one line per file and the totals, or with --json one result document (version, status, seconds, bail, counts, one row per file with status passed|failed|skipped|not-run, bun's pass and fail counts and, for a failure, the error and the tail of its output); the test output itself goes to stderr under --json. A suite not declared for this host is reported skipped, which never reads as a pass. Exit code 0 when every file passed, 1 when a file failed, 2 when a file or an option is refused. Progress goes to stderr; Ctrl-C or SIGTERM cancels the run and its children.",
-          "de": "Ein Pfad wird gegen das aktuelle Verzeichnis aufgelöst, wenn er dort existiert, sonst gegen den Checkout; er muss eine reguläre TypeScript- oder JavaScript-Datei im Checkout sein. Stdout trägt eine Zeile je Datei und die Summen oder mit --json ein Ergebnisdokument (Version, Status, Sekunden, bail, Zähler, eine Zeile je Datei mit Status passed|failed|skipped|not-run, den Pass- und Fail-Zahlen von bun und bei einem Fehler dem Fehler und dem Ende seiner Ausgabe); die Testausgabe selbst geht mit --json nach stderr. Eine Suite, die für diesen Rechner nicht deklariert ist, wird als übersprungen gemeldet, was nie als bestanden gilt. Exit-Code 0, wenn jede Datei bestand, 1, wenn eine Datei fehlschlug, 2, wenn eine Datei oder eine Option abgelehnt wird. Der Fortschritt geht nach stderr; Strg-C oder SIGTERM bricht den Lauf und seine Kinder ab."
+          "en": "A path is resolved against the current directory when it exists there, else against the checkout; it must be a regular test file supported by its owning runner inside the checkout. Stdout carries one line per file and the totals, or with --json one result document (version, status, seconds, bail, counts, one row per file with status passed|failed|skipped|not-run, bun's pass and fail counts and, for a failure, the error and the tail of its output); the test output itself goes to stderr under --json. A suite not declared for this host is reported skipped, which never reads as a pass; with --remote-only it fails without a run. Exit code 0 when every file passed, 1 when a file failed, 2 when a file or an option is refused. With --remote-only every runnable file must run on an eligible fleet worker; an unavailable or failed remote offer fails the file without local execution. Progress goes to stderr; Ctrl-C or SIGTERM cancels the run and its children.",
+          "de": "Ein Pfad wird gegen das aktuelle Verzeichnis aufgelöst, wenn er dort existiert, sonst gegen den Checkout; er muss eine reguläre, vom zuständigen Runner unterstützte Testdatei im Checkout sein. Stdout trägt eine Zeile je Datei und die Summen oder mit --json ein Ergebnisdokument (Version, Status, Sekunden, bail, Zähler, eine Zeile je Datei mit Status passed|failed|skipped|not-run, den Pass- und Fail-Zahlen von bun und bei einem Fehler dem Fehler und dem Ende seiner Ausgabe); die Testausgabe selbst geht mit --json nach stderr. Eine Suite, die für diesen Rechner nicht deklariert ist, wird als übersprungen gemeldet, was nie als bestanden gilt; mit --remote-only schlägt sie ohne Lauf fehl. Exit-Code 0, wenn jede Datei bestand, 1, wenn eine Datei fehlschlug, 2, wenn eine Datei oder eine Option abgelehnt wird. Mit --remote-only muss jede ausführbare Datei auf einem geeigneten Flotten-Worker laufen; ein nicht verfügbares oder fehlgeschlagenes entferntes Angebot lässt die Datei ohne lokale Ausführung fehlschlagen. Der Fortschritt geht nach stderr; Strg-C oder SIGTERM bricht den Lauf und seine Kinder ab."
         }
       ]
     },
     {
       "name": "typecheck",
+      "nativeHandlers": ["typecheck::try_run"],
+      "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "typecheck", "memoryMegabytes": 3072, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "noImporters", "kind": "flag", "flag": "--no-importers"}, {"name": "allErrors", "kind": "flag", "flag": "--all-errors"}, {"name": "paths", "kind": "paths", "min": 1, "max": 512}]},
       "requires": "none",
       "synopsis": "typecheck [--json] [--dry-run] [--no-importers] [--all-errors] [--declarations] [--local] [--] <path>...",
@@ -1164,6 +1188,7 @@
     },
     {
       "name": "land",
+      "kernel": "runtime",
       "requires": "none",
       "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | status | baseline [--json] [--dry-run] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
@@ -1171,6 +1196,7 @@
       "progress": true,
       "cancellable": true,
       "flags": ["--json", "--dry-run", "--outage", "--rebase", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
+      "nativeHandlers": ["land_status::try_run"],
       "examples": [
         {
           "command": "repo land checkout ./stage path/to/file.ts",
@@ -1214,12 +1240,14 @@
     },
     {
       "name": "limits",
+      "kernel": "runtime",
+      "nativeHandlers": ["limits::try_run"],
       "requires": "none",
       "synopsis": "limits [--all | <path>...] [--strict] [--json]",
       "summary": { "en": "Warn before a source file reaches the line limit, a compile unit the memory ceiling (recorded or predicted peak), and refuse early what a build or a landing refuses late: a Cargo.lock that does not resolve its Cargo.toml and a #[derive(Mutations)] type with a missing or ambiguous setting.", "de": "Warnt, bevor eine Quelldatei die Zeilengrenze und eine Kompilationseinheit die Speicher-Obergrenze erreicht (aufgezeichneter oder vorhergesagter Spitzenwert), und lehnt früh ab, was ein Bau oder eine Landung spät ablehnt: eine Cargo.lock, die ihre Cargo.toml nicht auflöst, und einen #[derive(Mutations)]-Typ mit fehlender oder mehrdeutiger Einstellung." },
       "dryRun": false,
-      "progress": false,
-      "cancellable": false,
+      "progress": true,
+      "cancellable": true,
       "flags": ["--all", "--strict", "--json"],
       "examples": [
         {
@@ -1240,6 +1268,7 @@
     },
     {
       "name": "exec",
+      "kernel": "task",
       "requires": "dependencies",
       "synopsis": "exec --projects=<projects> -- <command>",
       "summary": { "en": "Run a command once per selected project, in the project root.", "de": "Führt einen Befehl einmal je gewähltem Projekt in der Projektwurzel aus." },
@@ -1261,6 +1290,7 @@
     },
     {
       "name": "watch",
+      "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "watch --projects=<projects> -- <command>",
       "summary": { "en": "Rerun a command when selected source files change.", "de": "Führt einen Befehl erneut aus, wenn gewählte Quelldateien sich ändern." },
@@ -1277,6 +1307,7 @@
     },
     {
       "name": "graph",
+      "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
       "requires": "dependencies",
       "synopsis": "graph",
@@ -1289,6 +1320,7 @@
     },
     {
       "name": "show",
+      "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "show projects|project <name>|targets",
       "summary": { "en": "Print projects, one project or all targets of the neutral graph.", "de": "Gibt Projekte, ein Projekt oder alle Targets des neutralen Graphen aus." },
@@ -1308,6 +1340,7 @@
     },
     {
       "name": "inputs",
+      "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "inputs <project:target[:configuration]>",
       "summary": { "en": "Print what the selected implementation hashes for one task: files, environment, runtime values and external packages.", "de": "Gibt aus, was die gewählte Implementierung für eine Task hasht: Dateien, Umgebung, Laufzeitwerte und externe Pakete." },
@@ -1322,6 +1355,7 @@
     },
     {
       "name": "reset",
+      "kernel": "runtime",
       "requires": "none",
       "synopsis": "reset",
       "summary": { "en": "Invalidate the graph and reset the selected tool's local state.", "de": "Verwirft den Graphen und setzt den lokalen Zustand des gewählten Werkzeugs zurück." },
@@ -1333,6 +1367,8 @@
     },
     {
       "name": "tools",
+      "kernel": "runtime",
+      "nativeHandlers": ["tools::show_fast_tools_list", "tools::try_light_exec"],
       "requires": "none",
       "synopsis": "tools setup [{backends}|toolchains [tool...]|all [role]]|verify [tool...]|list [--json]|exec <tool|command> -- <arguments>",
       "summary": { "en": "Provision the pinned tools for this host, report where it differs from the pins and run every other external tool through the tool registry.", "de": "Richtet die gepinnten Werkzeuge für diesen Rechner ein, meldet, wo er von den Pins abweicht, und führt jedes andere externe Werkzeug über die Werkzeugregistratur aus." },
@@ -1368,7 +1404,7 @@
         { "command": "repo tools setup all", "description": { "en": "Provision Nx, Bazel and every native toolchain at its pin.", "de": "Richtet Nx, Bazel und jede native Toolchain auf ihrem Pin ein." } },
         { "command": "repo tools verify", "description": { "en": "Report every pinned tool that is missing or differs from its pin.", "de": "Meldet jedes gepinnte Werkzeug, das fehlt oder von seinem Pin abweicht." } },
         { "command": "repo tools list", "description": { "en": "See which external tools exist, how they are pinned and where this host has them.", "de": "Zeigt, welche externen Werkzeuge es gibt, wie sie gepinnt sind und wo dieser Rechner sie hat." } },
-        { "command": "repo tools exec cargo -- check -p semio-framework-value", "description": { "en": "Run Cargo through the registry instead of calling it directly.", "de": "Führt Cargo über die Registratur aus, statt es direkt aufzurufen." } },
+        { "command": "repo tools exec --light cargo -- --version", "description": { "en": "Print the registered Cargo version. Use repo cargo --store=shared for workspace builds.", "de": "Gibt die registrierte Cargo-Version aus. Verwende für Builds im Arbeitsbereich repo cargo --store=shared." } },
         { "command": "repo tools exec --light rustc -- -vV", "description": { "en": "Ask an executable that a registered tool owns (rustc belongs to Cargo) for its version.", "de": "Fragt ein Programm, das ein registriertes Werkzeug besitzt (rustc gehört zu Cargo), nach seiner Version." } },
         { "command": "repo tools exec uv -- run python3 <script>.py", "description": { "en": "Run a Python script through uv without calling uv directly.", "de": "Führt ein Python-Skript über uv aus, ohne uv direkt aufzurufen." } }
       ],
@@ -1379,6 +1415,8 @@
     },
     {
       "name": "preflight",
+      "kernel": "preflight",
+      "nativeHandlers": ["preflight::try_run"],
       "requires": "none",
       "synopsis": "preflight [<path>...]",
       "summary": { "en": "Check the host against the finite requirements before any store is provisioned; with paths, also run the limits check on them.", "de": "Prüft den Rechner gegen die endlichen Anforderungen, bevor ein Speicher bereitgestellt wird; mit Pfaden zusätzlich die Grenzprüfung auf ihnen." },
@@ -1395,6 +1433,8 @@
     },
     {
       "name": "incremental",
+      "kernel": "utility",
+      "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "none",
       "synopsis": "incremental list|plan|prepare|run|discard",
       "summary": { "en": "Prove in a disposable copy that Nx and Bazel rebuild exactly what an edit affects, no more and no less.", "de": "Beweist in einer Wegwerf-Kopie, dass Nx und Bazel nach einer Änderung genau das Betroffene neu bauen, nicht mehr und nicht weniger." },
@@ -1402,7 +1442,7 @@
       "progress": true,
       "cancellable": true,
       "subcommands": [
-        { "name": "list", "synopsis": "incremental list", "flags": [], "summary": { "en": "List the authored scenarios.", "de": "Listet die verfassten Szenarien auf." } },
+        { "name": "list", "synopsis": "incremental list [--json]", "flags": ["--json"], "summary": { "en": "List the authored scenarios.", "de": "Listet die verfassten Szenarien auf." } },
         { "name": "plan", "synopsis": "incremental plan [--scenario=<ids|all>]", "flags": ["--scenario", "--implementations", "--root", "--json"], "examples": [{"command": "repo incremental plan --scenario=fw-ts-comment", "description": {"en": "Print the tasks one scenario must and may re-execute.", "de": "Gibt die Tasks aus, die ein Szenario neu ausführen muss und darf."}}], "summary": { "en": "Print the tasks each scenario must and may re-execute, per implementation.", "de": "Gibt je Implementierung aus, welche Tasks ein Szenario neu ausführen muss und darf." } },
         { "name": "prepare", "synopsis": "incremental prepare [--fresh]", "flags": ["--root", "--fresh"], "examples": [{"command": "repo incremental prepare --fresh", "description": {"en": "Clone the checkout into the disposable root and bootstrap it.", "de": "Klont den Checkout in das Wegwerf-Verzeichnis und richtet es ein."}}], "summary": { "en": "Clone the checkout into the disposable root and provision it.", "de": "Klont den Checkout in das Wegwerf-Verzeichnis und richtet es ein." } },
         { "name": "run", "synopsis": "incremental run [--scenario=<ids|all>]", "flags": ["--scenario", "--implementations", "--root", "--phases", "--file", "--json"], "summary": { "en": "Run the scenarios warm, edited and reverted with every implementation and judge the executed tasks.", "de": "Führt die Szenarien warm, geändert und zurückgenommen mit jeder Implementierung aus und beurteilt die ausgeführten Tasks." } },
@@ -1416,6 +1456,8 @@
     },
     {
       "name": "concurrency",
+      "kernel": "utility",
+      "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "none",
       "synopsis": "concurrency list|plan|run",
       "summary": { "en": "Prove that simulated agents working in one checkout copy at the same time never wait for unrelated projects, share cached work and get the results of a serial run, with Nx and Bazel.", "de": "Beweist, dass simulierte Agenten, die gleichzeitig in einer Checkout-Kopie arbeiten, nie auf fremde Projekte warten, Zwischengespeichertes gemeinsam nutzen und die Ergebnisse eines seriellen Laufs erhalten, mit Nx und Bazel." },
@@ -1439,6 +1481,8 @@
     },
     {
       "name": "conformance",
+      "kernel": "utility",
+      "nativeHandlers": ["build_queries::show_fast_build_query"],
       "requires": "dependencies",
       "synopsis": "conformance list|plan|run",
       "summary": { "en": "Judge every build backend against the same language-agnostic scenarios: plan, run, cache hit and miss, outputs, test results, affected, cancellation, progress, concurrency and remote cache.", "de": "Beurteilt jedes Build-Backend an denselben sprachunabhängigen Szenarien: Plan, Lauf, Cache-Treffer und -Fehltreffer, Ausgaben, Testergebnisse, Betroffene, Abbruch, Fortschritt, Nebenläufigkeit und Remote-Cache." },
@@ -1446,8 +1490,8 @@
       "progress": true,
       "cancellable": true,
       "subcommands": [
-        { "name": "list", "synopsis": "conformance list", "summary": { "en": "List the scenarios and what each backend claims for them.", "de": "Listet die Szenarien und den Anspruch jedes Backends auf." } },
-        { "name": "plan", "synopsis": "conformance plan [--scenario=<ids|all>]", "summary": { "en": "Print the backend and scenario pairs a run would judge.", "de": "Gibt die Paare aus Backend und Szenario aus, die ein Lauf beurteilen würde." } },
+        { "name": "list", "synopsis": "conformance list [--json]", "summary": { "en": "List the scenarios and what each backend claims for them.", "de": "Listet die Szenarien und den Anspruch jedes Backends auf." } },
+        { "name": "plan", "synopsis": "conformance plan [--scenario=<ids|all>] [--json]", "summary": { "en": "Print the backend and scenario pairs a run would judge.", "de": "Gibt die Paare aus Backend und Szenario aus, die ein Lauf beurteilen würde." } },
         { "name": "run", "synopsis": "conformance run [--scenario=<ids|all>]", "summary": { "en": "Run the scenarios in isolated workspaces and judge each backend against its registry claim.", "de": "Führt die Szenarien in isolierten Arbeitsverzeichnissen aus und beurteilt jedes Backend an seinem Anspruch in der Registry." } }
       ],
       "flags": ["--scenario", "--implementations", "--keep", "--file", "--json"],
@@ -1461,6 +1505,8 @@
     },
     {
       "name": "units",
+      "nativeHandlers": ["unit_plan::try_public"],
+      "kernel": "utility",
       "requires": "none",
       "synopsis": "units plan|run|emit|exec",
       "summary": {
@@ -1583,6 +1629,8 @@
     },
     {
       "name": "bench",
+      "kernel": "utility",
+      "nativeHandlers": ["build_queries::show_fast_build_query", "latency::try_run", "bench_compare::try_run"],
       "requires": "none",
       "synopsis": "bench list|run|compare|acceptance|latency",
       "summary": { "en": "Measure the performance objectives (hot-cache latency, edit to rebuild per language, cache hit rate, graph, memory, concurrent agents) in a disposable checkout copy, judge them against the SLO table and compare with a stored baseline; `bench acceptance` holds the acceptance scenarios of the three products (hot no-op, peer edit, one-line edit with byte-exact revert) on the checkout itself to declared budgets.", "de": "Misst die Leistungsziele (Latenz bei heißem Cache, Änderung bis Neubau je Sprache, Cache-Trefferquote, Graph, Speicher, gleichzeitige Agenten) in einer Wegwerf-Kopie des Checkouts, beurteilt sie anhand der Zieltabelle und vergleicht mit einer gespeicherten Referenz; `bench acceptance` hält die Abnahmeszenarien der drei Produkte (heißer Leerlauf, fremde Änderung, einzeilige Änderung mit byteidentischer Rücknahme) im Checkout selbst an deklarierte Budgets." },
@@ -1598,7 +1646,7 @@
         { "name": "run", "synopsis": "bench run [--slo=<ids|all>] [--runs=<n>] [--baseline=<report>] [--save-baseline=<report>] [--history=<folder>] [--prepare]", "flags": ["--slo", "--runs", "--baseline", "--save-baseline", "--history", "--markdown", "--max-load", "--prepare", "--implementations", "--root", "--file", "--json"], "summary": { "en": "Measure the selected objectives with every implementation, print percentiles, host load and verdicts, and compare with the baseline.", "de": "Misst die gewählten Ziele mit jeder Implementierung, gibt Perzentile, Rechnerlast und Urteile aus und vergleicht mit der Referenz." } },
         { "name": "compare", "synopsis": "bench compare [--current=<report> --baseline=<report> | --history=<folder>]", "flags": ["--current", "--baseline", "--history", "--markdown", "--json"], "summary": { "en": "Compare two stored reports of the same host class, name every regression beyond the tolerance of its objective and every blocking objective over its budget.", "de": "Vergleicht zwei gespeicherte Berichte derselben Rechnerklasse und nennt jede Verschlechterung über die Toleranz ihres Ziels sowie jedes verbindliche Ziel über dem Budget." } },
         { "name": "acceptance", "synopsis": "bench acceptance [--scenario=<ids|all>] [--in-place]", "flags": ["--scenario", "--in-place", "--markdown", "--file", "--json"], "summary": { "en": "Run the acceptance scenarios (hot no-op three times, peer edit, one-line edit with byte-exact revert) of the course, print and the dashboard through the official route on this checkout, with the exact wall clock and the physical footprint, judge them against the declared budgets and fail when a blocking budget is broken.", "de": "Führt die Abnahmeszenarien (heißer Leerlauf dreimal, fremde Änderung, einzeilige Änderung mit byteidentischer Rücknahme) von Kurs, Druck und Dashboard über den offiziellen Weg in diesem Checkout aus, mit exakter Laufzeit und physischem Speicherbedarf, beurteilt sie anhand der deklarierten Budgets und schlägt fehl, wenn ein verbindliches Budget verletzt ist." } },
-        { "name": "latency", "synopsis": "bench latency [--commands=<ids|all>] [--runs=<n>] [--strict]", "flags": ["--commands", "--runs", "--strict", "--root", "--file", "--json"], "summary": { "en": "Run the developer commands (inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) on a fixed small target with the phase profile on, and judge the time per phase group and the round trips (graph service requests, child processes, cache lookups) against the declared budgets; budgets exceeded are warnings, only --strict turns them into a failing exit code.", "de": "Führt die Entwicklerbefehle (inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) auf einem festen kleinen Ziel mit eingeschaltetem Phasenprofil aus und beurteilt die Zeit je Phasengruppe und die Rundreisen (Graphdienst-Anfragen, Kindprozesse, Cache-Abfragen) anhand der deklarierten Budgets; überschrittene Budgets sind Warnungen, erst --strict macht daraus einen fehlschlagenden Exit-Code." } }
+        { "name": "latency", "synopsis": "bench latency [--commands=<ids|all>] [--runs=<n>] [--strict]", "flags": ["--commands", "--runs", "--strict", "--root", "--file", "--json"], "summary": { "en": "Run the developer commands (--help, --version, inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) on a fixed small target with the phase profile on, and judge the time per phase group and the round trips (graph service requests, child processes, cache lookups) against the declared budgets; budgets exceeded are warnings, only --strict turns them into a failing exit code.", "de": "Führt die Entwicklerbefehle (--help, --version, inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) auf einem festen kleinen Ziel mit eingeschaltetem Phasenprofil aus und beurteilt die Zeit je Phasengruppe und die Rundreisen (Graphdienst-Anfragen, Kindprozesse, Cache-Abfragen) anhand der deklarierten Budgets; überschrittene Budgets sind Warnungen, erst --strict macht daraus einen fehlschlagenden Exit-Code." } }
       ],
       "flags": ["--slo", "--runs", "--baseline", "--save-baseline", "--current", "--history", "--markdown", "--max-load", "--prepare", "--implementations", "--root", "--file", "--json", "--scenario", "--in-place", "--commands", "--strict"],
       "examples": [
@@ -1610,6 +1658,7 @@
     },
     {
       "name": "dependencies",
+      "kernel": "dependencies",
       "requires": "none",
       "synopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
       "summary": { "en": "Install, lock or ensure the workspace dependencies.", "de": "Installiert, sperrt oder stellt die Abhängigkeiten des Workspace sicher." },
@@ -1645,6 +1694,7 @@
     },
     {
       "name": "cargo",
+      "kernel": "cargo",
       "requires": "none",
       "synopsis": "cargo --store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <cargo subcommand> <args>",
       "summary": { "en": "Compile through the repository's Cargo ingress gate.", "de": "Kompiliert über das Cargo-Eingangstor des Repositorys." },
@@ -1665,7 +1715,9 @@
     },
     {
       "name": "cache",
+      "kernel": "cache",
       "requires": "none",
+      "nativeHandlers": ["cache_status::try_run"],
       "synopsis": "cache status|gc|verify|dedupe|cas|clear",
       "summary": {
         "en": "Show and collect every declared cache home with its budget, or clear the selected tool's local task cache.",
@@ -1752,6 +1804,8 @@
     },
     {
       "name": "remote-cache",
+      "nativeHandlers": ["remote_cache_status::try_run"],
+      "kernel": "cache",
       "requires": "none",
       "synopsis": "remote-cache serve|status|gc|rotate|evidence",
       "summary": {
@@ -1839,6 +1893,8 @@
     },
     {
       "name": "capacity",
+      "kernel": "runtime",
+      "nativeHandlers": ["capacity_observation::try_run"],
       "requires": "none",
       "synopsis": "capacity status|run",
       "summary": {
@@ -1896,6 +1952,8 @@
     },
     {
       "name": "leases",
+      "kernel": "runtime",
+      "nativeHandlers": ["leases::try_run"],
       "requires": "none",
       "synopsis": "leases status",
       "summary": {
@@ -1945,9 +2003,11 @@
     },
     {
       "name": "fleet",
+      "kernel": "runtime",
+      "nativeHandlers": ["rust_change::try_run", "fleet::try_run"],
       "remote": {"verb": "clean", "mode": "allowed", "execution": "command", "capability": "clean", "memoryMegabytes": 64, "seconds": 600, "arguments": [{"name": "names", "kind": "names", "min": 1, "max": 32}]},
       "requires": "none",
-      "synopsis": "fleet status|hostname|broken|schedule|collect",
+      "synopsis": "fleet status|hostname|broken|schedule|collect|run",
       "summary": {
         "en": "Show one picture of the shared workspace: who runs what (phase, progress, age, priority, code freshness), the queues with waiting-time estimates, memory admitted against really used, the Bazel servers, storage against its budgets, the sealed implementation and the last graph generation.",
         "de": "Zeigt ein Gesamtbild des gemeinsamen Arbeitsbereichs: wer was ausführt (Phase, Fortschritt, Alter, Priorität, Aktualität des Codes), die Warteschlangen mit Wartezeitschätzungen, zugesagter gegen tatsächlich genutzten Speicher, die Bazel-Server, den Speicher auf dem Datenträger gegen seine Budgets, die versiegelte Implementierung und die letzte Graph-Generation."
@@ -1958,6 +2018,7 @@
       "subcommands": [
         {
           "name": "status",
+          "flags": ["--json", "--detail", "--origin", "--section", "--limit"],
           "synopsis": "fleet status [--json] [--detail] [--origin=<id>] [--section=<name>] [--limit=<n>]",
           "summary": {
             "en": "Print the fleet summary (under 16 KB: totals per window, anomalous counters per origin, findings with counts, workers that need a look) as compact text, or with --json as one document whose schema is validated before it is printed; --detail, --origin and --section print the full report or a part of it.",
@@ -1989,8 +2050,16 @@
           }
         },
         {
+          "name": "run",
+          "synopsis": "fleet run --on <worker|any> [--platform=<os-arch>] [--capability=<name>] [--headroom=<MB>] [--memory=<MB>] [--seconds=<n>] <operation> [arguments]",
+          "summary": {
+            "en": "Run a declared operation on a ready worker. Use --platform=win32-x64, linux-x64, or another declared platform to request a different host. The fleet validates and signs the action and reports progress until it completes or is cancelled.",
+            "de": "Führt eine deklarierte Operation auf einem bereiten Worker aus. Mit --platform=win32-x64, linux-x64 oder einer anderen deklarierten Plattform wird ein anderer Host angefragt. Die Flotte validiert und signiert die Aktion und meldet den Fortschritt bis zum Abschluss oder Abbruch."
+          }
+        },
+        {
           "name": "collect",
-          "synopsis": "fleet collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json] | fleet collect status <id>",
+          "synopsis": "fleet collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json] | fleet collect status <id> | fleet collect cancel <id> <result-sha256>",
           "summary": {
             "en": "Ask workers to clean up after themselves: writes one signed request per worker into the fleet store, each worker's own role verifies it and runs its own collectors for the named classes of a closed set (unit cache, content store, ticket output, overlays, leaked images; never a command or a path), and answers with the bytes freed per class, what it kept and why, and a typed refusal when it is busy or does not know a class; the command waits for the answers within --wait with progress and Ctrl-C withdraws unfinished requests. --dry-run reports what would be freed, --no-wait prints the request ids, `status <id>` reads one answer.",
             "de": "Bittet Worker, hinter sich aufzuräumen: schreibt je Worker eine signierte Anfrage in den Flottenspeicher, die eigene Rolle jedes Workers prüft sie und führt ihre eigenen Sammler für die genannten Klassen einer geschlossenen Menge aus (Einheiten-Cache, Inhaltsspeicher, Ticket-Ausgabe, Overlays, verwaiste Images; nie ein Befehl oder ein Pfad) und antwortet mit den freigegebenen Bytes je Klasse, was sie behielt und warum, und einer typisierten Ablehnung, wenn sie beschäftigt ist oder eine Klasse nicht kennt; der Befehl wartet innerhalb von --wait mit Fortschritt auf die Antworten, Strg-C zieht unfertige Anfragen zurück. --dry-run meldet, was freigegeben würde, --no-wait gibt die Anfrage-Ids aus, `status <id>` liest eine Antwort."
@@ -2007,7 +2076,13 @@
         "--wait",
         "--dry-run",
         "--no-wait",
-        "--all"
+        "--all",
+        "--on",
+        "--platform",
+        "--capability",
+        "--headroom",
+        "--memory",
+        "--seconds"
       ],
       "examples": [
         {
@@ -2037,8 +2112,8 @@
       ],
       "notes": [
         {
-          "en": "The command answers from the existing status readers of the leases, the capacity gate, the Bazel slots, the cache ledger, the sealed implementation store and the graph generation pointer in parallel; it takes no lease, loads no graph, starts no build and answers within a second on a loaded machine. A reader that fails is named under the sources and leaves only its own section out.",
-          "de": "Der Befehl antwortet aus den vorhandenen Statusquellen der Leases, des Kapazitäts-Tors, der Bazel-Slots, des Cache-Verzeichnisses, des versiegelten Implementierungsspeichers und des Zeigers der Graph-Generation gleichzeitig; er nimmt keine Lease, lädt keinen Graphen, startet keinen Build und antwortet auch auf einem ausgelasteten Rechner innerhalb einer Sekunde. Eine Quelle, die ausfällt, steht unter den Quellen und lässt nur ihren eigenen Abschnitt aus."
+          "en": "Status readers run in parallel. If a reader fails or reaches its deadline, the report identifies the affected source and returns the available sections.",
+          "de": "Die Statusquellen werden parallel abgefragt. Schlägt eine Abfrage fehl oder läuft ihre Frist ab, nennt der Bericht die betroffene Quelle und zeigt die verfügbaren Abschnitte."
         },
         {
           "en": "Waiting-time estimates add the time left of the holder (its own progress counter, else earlier holds of the same kind) to the typical hold of everyone ahead; a memory waiter is admitted once the memory of the running grants, released after the typical duration of their operation, covers its need. No estimate is printed where nothing is known.",
@@ -2048,6 +2123,8 @@
     },
     {
       "name": "scheduler",
+      "kernel": "runtime",
+      "nativeHandlers": ["scheduler::try_run"],
       "requires": "none",
       "synopsis": "scheduler status|cancel|prioritize|run",
       "summary": {
@@ -2123,6 +2200,8 @@
     },
     {
       "name": "service",
+      "kernel": "utility",
+      "nativeHandlers": ["resident::run_status"],
       "requires": "none",
       "synopsis": "service host start|status|stop|run",
       "summary": {
@@ -2161,6 +2240,7 @@
     },
     {
       "name": "remote-execution",
+      "kernel": "runtime",
       "requires": "none",
       "synopsis": "remote-execution serve|status|workers|cancel",
       "summary": {
@@ -2232,14 +2312,16 @@
     },
     {
       "name": "doctor",
-      "remote": {"mode": "allowed", "execution": "command", "capability": "doctor", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "fix", "kind": "flag", "flag": "--fix"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "strict", "kind": "flag", "flag": "--strict"}, {"name": "only", "kind": "token", "flag": "--only", "pattern": "^[a-z]+(,[a-z]+)*$"}]},
+      "kernel": "runtime",
+      "nativeHandlers": ["build_queries::show_fast_build_query"],
+      "remote": {"mode": "allowed", "execution": "command", "capability": "doctor", "memoryMegabytes": 1024, "seconds": 1800, "arguments": [{"name": "buildRoutes", "kind": "flag", "flag": "--build-routes"}, {"name": "json", "kind": "flag", "flag": "--json"}, {"name": "fix", "kind": "flag", "flag": "--fix"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "strict", "kind": "flag", "flag": "--strict"}, {"name": "only", "kind": "token", "flag": "--only", "pattern": "^[a-z]+(,[a-z]+)*$"}]},
       "requires": "none",
-      "synopsis": "doctor [--json] [--fix [--dry-run]] [--only=<area>[,<area>]] [--strict] [--facts]",
+      "synopsis": "doctor [--json] [--fix [--dry-run]] [--only=<area>[,<area>]] [--strict] [--facts | --build-routes]",
       "summary": { "en": "Answer in one shot why work is waiting, slow or failing: tool pins, storage images, leases, capacity grants, agent sessions, graph and dependency generations, caches, running repo processes and the host, each problem with its owner and the command that resolves it.", "de": "Beantwortet auf einmal, warum Arbeit wartet, langsam ist oder scheitert: Werkzeug-Pins, Speicher-Images, Leases, Kapazitätszusagen, Agent-Sitzungen, Graph- und Abhängigkeits-Generationen, Caches, laufende repo-Prozesse und der Rechner, jedes Problem mit seinem Eigentümer und dem Befehl, der es löst." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--fix", "--dry-run", "--only", "--strict", "--facts"],
+      "flags": ["--json", "--fix", "--dry-run", "--only", "--strict", "--facts", "--build-routes"],
       "examples": [
         { "command": "repo doctor", "description": { "en": "See who waits for whom, what is slow and what is broken, with the command that fixes each finding.", "de": "Zeigt, wer auf wen wartet, was langsam und was kaputt ist, mit dem Befehl, der jeden Befund behebt." } },
         { "command": "repo doctor --only=leases,capacity", "description": { "en": "Look only at leases, capacity and the processes behind them.", "de": "Betrachtet nur Leases, Kapazität und die Prozesse dahinter." } },
@@ -2255,6 +2337,8 @@
     },
     {
       "name": "session",
+      "kernel": "runtime",
+      "nativeHandlers": ["session::try_run"],
       "requires": "none",
       "synopsis": "session open|status|close|list",
       "summary": {
@@ -2346,6 +2430,8 @@
     },
     {
       "name": "claim",
+      "kernel": "runtime",
+      "nativeHandlers": ["claim::try_run"],
       "requires": "none",
       "synopsis": "claim add|release|list|who",
       "summary": {

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["hostMegabytes", "availableMegabytes", "requests", "startOrder"],
+  "properties": {
+    "hostMegabytes": {"type": "integer", "minimum": 1},
+    "availableMegabytes": {"type": "integer", "minimum": 1},
+    "requests": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["name", "minimumMegabytes"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "minimumMegabytes": {"type": "integer", "minimum": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "startOrder": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

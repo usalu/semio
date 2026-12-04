@@ -3,7 +3,7 @@ import {readRustSourceClosureV1} from "@semio-tech/process/artifacts/native-buil
 import {readFile} from "node:fs/promises";
 import {test,expect} from "bun:test";
 import {readFileSync} from "node:fs";
-import {join} from "node:path";
+import {dirname,join,resolve} from "node:path";
 import Ajv from "ajv";
 import {parse} from "smol-toml";
 import {Database} from "bun:sqlite";
@@ -28,4 +28,29 @@ test("Store and Plugin consume canonical projection owner without legacy type fa
 
 test("all declared canonical projection callers have a direct physical Cargo owner",()=>{
  expect(new Ajv({strict:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/CallerCorpus"})(callers)).toBe(true);const seen=new Set<string>();for(const row of callers.callers){expect(seen.has(row.source),row.source).toBe(false);seen.add(row.source);const source=readModuleTreeSource(join(process.cwd(),row.source)),manifest=parse(readFileSync(join(process.cwd(),row.manifest),"utf8"))as any;expect(source,row.source).toContain("semio_framework_composition_admission::");expect(source,row.source).not.toMatch(/(?:os_store|store)::ChildRestoreProjection/u);expect(manifest.dependencies,row.manifest).toHaveProperty("semio-framework-composition-admission");}
+});
+
+test("metered projection reports zero, partial and complete copy",()=>{
+ const law=JSON.parse(readFileSync(join(import.meta.dir,"🎟️meter-law.json"),"utf8"));const valid=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["cases"],properties:{cases:{type:"array",items:{type:"object",additionalProperties:false,required:["id","maxCharges","accepted","copy"],properties:{id:{type:"string"},maxCharges:{type:"integer",minimum:0},accepted:{type:"boolean"},copy:{enum:["zero","partial","complete"]}}}}}});expect(valid(law)).toBe(true);
+ for(const row of law.cases){let charges=0,frame=false,complete=false;const pay=()=>charges++<row.maxCharges;if(pay()&&pay()){frame=true;if(pay()&&pay())complete=true;}expect(complete,row.id).toBe(row.accepted);expect(complete?"complete":frame?"partial":"zero",row.id).toBe(row.copy);}
+});
+
+test("scoped recipient refuses incomplete traversal and clears its loan",()=>{
+ const law=JSON.parse(readFileSync(join(import.meta.dir,"🧺️scoped-law.json"),"utf8"));const validate=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["cases"],properties:{cases:{type:"array",items:{type:"object",additionalProperties:false,required:["id","maxCharges","result","callback"],properties:{id:{type:"string"},maxCharges:{type:"integer",minimum:0},result:{enum:["pending","ready"]},callback:{type:"boolean"}}}}}});expect(validate(law)).toBe(true);for(const row of law.cases){let left=row.maxCharges;const paid=()=>left-->0;const complete=paid()&&paid()&&paid()&&paid();expect(complete?"ready":"pending",row.id).toBe(row.result);expect(complete,row.id).toBe(row.callback);}
+});
+
+test("scoped page admission and cancellation retain only paid pages",()=>{
+ const law=JSON.parse(readFileSync(join(import.meta.dir,"🧺️pages-law.json"),"utf8"));const valid=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["pageRows","pageCount","cancelAfter","underfunded","full","released","row"],properties:{pageRows:{type:"integer",minimum:1},pageCount:{type:"integer",minimum:1},cancelAfter:{type:"array",items:{type:"integer",minimum:0}},underfunded:{const:"pending"},full:{const:"ready"},released:{const:"empty"},row:{type:"array",minItems:6,maxItems:6,items:{type:"string",minLength:1}}}});expect(valid(law)).toBe(true);expect(law.row).toEqual(["members","child","artifact","s.test.member","v1","all"]);for(const n of law.cancelAfter){let retained=0;for(let i=0;i<n;i++)retained++;expect(retained===law.pageCount?"ready":"pending").toBe(n===law.pageCount?law.full:law.underfunded);while(retained>0)retained--;expect(retained===0?"empty":"retained").toBe(law.released);}
+});
+
+test("owned pages retain the schema-selected identity",()=>{
+ const law=JSON.parse(readFileSync(join(import.meta.dir,"🧺️owned-pages.json"),"utf8"));const spec=JSON.parse(readFileSync(join(import.meta.dir,"🧺️owned-pages.schema.json"),"utf8"));expect(new Ajv({strict:true}).compile(spec)(law)).toBe(true);
+ const db=new Database(":memory:");try{const selected=db.query("select json_extract(value,'$.childId') child, json_extract(value,'$.artifactId') artifact from json_each(?1) where key=?2").get(JSON.stringify(law.rows),law.selectedIndex) as {child:string;artifact:string};expect(selected).toEqual({child:law.expectedChild,artifact:law.expectedArtifact});expect(selected.child).not.toBe(selected.artifact);for(const n of law.cancelAfter)expect(n<=law.pageCount).toBe(true);}finally{db.close();}
+});
+
+/** 🔋️ Both actually registered energy surfaces project their typed child-owning snapshot. */
+test("registered energy surfaces bind the canonical child projection",()=>{
+ const rows=JSON.parse(readFileSync(join(import.meta.dir,"🔋️registered-surfaces.json"),"utf8")),spec=JSON.parse(readFileSync(join(import.meta.dir,"🔋️registered-surfaces.schema.json"),"utf8"));expect(new Ajv({strict:true}).validate(spec,rows)).toBe(true);
+ using db=new Database(":memory:");const summary=db.query("select count(*) n,count(distinct json_extract(value, char(36,46,105,100))) unique_ids from json_each(?1)").get(JSON.stringify(rows)) as {n:number;unique_ids:number};expect(summary).toEqual({n:2,unique_ids:2});
+ for(const row of rows){const manifest=join(process.cwd(),row.manifest),root=join(process.cwd(),row.root),cargo=parse(readFileSync(manifest,"utf8")) as any;expect(resolve(dirname(manifest),cargo.lib.path),row.id).toBe(root);expect(cargo.dependencies,row.id).toHaveProperty("semio-framework-composition-admission");const actual=readModuleTreeSource(root);expect(actual,row.id).toContain(`impl ${row.trait} for ${row.type}`);expect(actual,row.id).toContain("snapshot::reference::energy_child_restore_projection(snapshot)");expect(actual,row.id).toContain("semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)");}
 });

@@ -1,6 +1,10 @@
 /** 🎯️ Contract: `repo test-file --affected` selects the tests a change reaches through the import graph: a leaf module selects its importing tests and the declared test beside it, a widely imported module selects the declared suite that owns it, a file no suite table covers selects nothing, and a selection never grows past the limit; the import graph agrees with the TypeScript compiler's own scan.
  * @see ../🟦️.ts */
 import {expect,test} from "bun:test";
+import member from "./direct-member.json" with {type:"json"};
+import directTests from "./direct-tests.json" with {type:"json"};
+import classification from "./classification.json" with {type:"json"};
+import emptySelection from "./empty-selection.json" with {type:"json"};
 import Ajv from "ajv";
 import ts from "typescript";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -131,13 +135,14 @@ test("a Vitest file counts as a test only when a declared Vitest config selects 
 });
 
 test("repo test-file --affected routes a changed module of a Vitest project to its Vitest tests and keeps the process-runner tests of the other modules",async()=>{
- const {root,cache,policy,tables}=build(),lines:string[]=[],notices:string[]=[];
+ const {root,cache,policy,tables}=build(),lines:string[]=[],notices:string[]=[],loaded:string[]=[];
  try{
-  const run=async(file:string)=>{lines.length=0;const code=await runTestFileCliV1(root,["--affected","--dry-run","--json","--",file],{SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{directory:root,notice:line=>{notices.push(line);},run:{tables,policy},vitest,affected:{cacheDirectory:cache}});return {code,plan:JSON.parse(lines.join("\n")) as {files:{file:string;mode:string;vitestRoot?:string;vitestConfig?:string}[]}};};
+  const run=async(file:string)=>{lines.length=0;const code=await runTestFileCliV1(root,["--affected","--dry-run","--json","--",file],{SEMIO_LANGUAGE:"en"},line=>{lines.push(line);},{directory:root,notice:line=>{notices.push(line);},run:{tables,policy},vitest:async(root,project)=>{loaded.push(project);return vitest(root,project);},affected:{cacheDirectory:cache}});return {code,plan:JSON.parse(lines.join("\n")) as {files:{file:string;mode:string;vitestRoot?:string;vitestConfig?:string}[]}};};
   const vt=await run("area/vt/🟦️.ts"),leaf=await run("area/leaf/🟦️.ts");
   expect(vt.code).toBe(0);expect(leaf.code).toBe(0);
   expect(vt.plan.files).toMatchObject([{file:"area/vt/🧪️tests/🟦️.ts",mode:"vitest",vitestRoot:"area/vt",vitestConfig:"vitest.config.ts"}]);
   expect(leaf.plan.files).toMatchObject([{file:"area/leaf/🧪️tests/🟦️.ts",mode:"suite"}]);
+  expect(loaded).toEqual(["area/vt"]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -171,11 +176,54 @@ test("the import graph equals the TypeScript compiler's own reverse closure, and
    expect([...mine.modules,...mine.tests].sort()).toEqual(oracle(file,depth));
   }
   expect([...graph.tests].sort()).toEqual(["area/leaf/🧪️tests/🟦️.ts","area/consumers/c1/🧪️tests/🟦️.ts","area/other/🧪️tests/🟦️.ts","area/shared/🧪️tests/🟦️.ts"].sort());
-  const index=JSON.parse(readFileSync(join(cache,rules.indexFile),"utf8")) as Record<string,unknown>;
+  const index=JSON.parse(readFileSync(join(cache,rules.indexFile),"utf8")).files as Record<string,unknown>;
   expect(Object.keys(index)).toContain("area/leaf/🟦️.ts");
   writeFileSync(join(root,"area/lonely/🟦️.ts"),'import {shared} from "../shared/🟦️.ts";\nexport const lonely=shared;\n');
   const later=affectedGraphV1(root,rules,[...policy.extensions],cache);
   expect((await affectedClosureV1(later,"area/shared/🟦️.ts",1)).modules).toContain("area/lonely/🟦️.ts");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("changed native tests and Python oracles select their own runner outside JavaScript scan roots",async()=>{
+ const {root,cache,policy,tables}=build();
+ try{
+  for(const row of directTests){
+   const path=join(root,row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,"");
+   const result=await selectAffectedTestsV1(root,[row.path],tables,policy,{cacheDirectory:cache});
+   expect(result.tests,row.path).toEqual(row.selected?[row.path]:[]);
+   if(row.selected)expect(result.rows[0]?.mode).toBe("test");
+  }
+  const member=await selectAffectedTestsV1(root,["lib"],tables,policy,{cacheDirectory:cache});
+  expect(member.tests).toEqual(directTests.filter(row=>row.selected&&row.path.startsWith("lib/")).map(row=>row.path).sort());
+  expect(member.rows[0]?.mode).toBe("member");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the persistent affected index classifies unchanged sources under the current policy",()=>{
+ const {root,cache,policy}=build(),file="area/vt/🧪️tests/🟦️.ts";
+ try{
+  for(const row of classification){
+   const rules={...policy.affected,vitestImportPatterns:row.patterns};
+   const warm=affectedGraphV1(root,rules,row.extensions,cache);
+   expect(warm.candidates.has(file)).toBe(row.candidate);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("an empty affected selection delivers the requested document to its declared channel",async()=>{
+ const {root,cache,policy,tables}=build(),channel=join(root,"verdict.json");
+ try{
+  for(const row of emptySelection){
+   const lines:string[]=[];
+   const code=await runTestFileCliV1(root,["--affected","--json",...row.flags,"--","elsewhere/x.ts"],{SEMIO_LANGUAGE:"en",[policy.result.variable]:channel},line=>lines.push(line),{directory:root,notice:()=>{},run:{tables,policy},vitest,affected:{cacheDirectory:cache}});
+   expect(code).toBe(0);
+   expect(existsSync(channel)).toBe(row.destination==="file");
+   expect(lines.length).toBe(row.destination==="stdout"?1:0);
+   const answer=JSON.parse(row.destination==="file"?readFileSync(channel,"utf8"):lines[0]!);
+   const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/"+row.document});
+   expect(validate(answer),JSON.stringify(validate.errors)).toBe(true);
+   expect(answer.files).toEqual([]);
+  }
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
@@ -190,6 +238,30 @@ test("changed files resolve inside the checkout only, and a deleted file is stil
 const checkout=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const cli=async(args:readonly string[],language:string)=>{const lines:string[]=[],notices:string[]=[],code=await runTestFileCliV1(checkout,args,{...process.env,SEMIO_LANGUAGE:language},line=>{lines.push(line);},{notice:line=>{notices.push(line);}});return {code,lines,notices};};
 const modules="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
+
+test("executing an empty affected directory returns the shared result",async()=>{
+ const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Result",definitions:schema.definitions});
+ for(const language of ["en","de"]){
+  const result=await cli(["--affected","--bail","--json","--",member.empty],language);
+  expect(result.code).toBe(0);
+  const report=JSON.parse(result.lines.join("\n"));
+  expect(validate(report)).toBe(true);
+  expect(report).toEqual(member.emptyRun);
+  expect(result.notices.length).toBe(2);
+ }
+},60000);
+
+test("changed directory members count each canonical case once and agree with the shared plan",async()=>{
+ const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/Plan",definitions:schema.definitions});
+ for(const [changes,expected] of [[member.changed,member.routes],[[member.empty],[]],[[member.insideScanRoot],member.insideScanRoutes],[[member.scriptDirectory],member.scriptRoutes]] as const){
+  const result=await cli(["--affected","--dry-run","--json","--",...changes],"en");
+  expect(result.code).toBe(0);
+  const plan=JSON.parse(result.lines.join("\n")) as {files:{file:string}[]};
+  expect(validate(plan)).toBe(true);
+  expect(plan.files.map(row=>row.file)).toEqual(expected);
+  if(changes===member.changed)expect(result.notices[0]).toContain("its "+member.memberTests+" declared test files");
+ }
+},60000);
 
 test("repo test-file --affected --dry-run on the real checkout selects the tests of the module itself and prints one line per changed file, bilingual",async()=>{
  const own=`${modules}/🔬️test-file/🎯️affected/🟦️.ts`;

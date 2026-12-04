@@ -61,6 +61,7 @@ export function registerInferenceStampsV1(entries:Iterable<readonly [string,stri
 /** 📌️ Records the stamp of each named inferrer in the active inference scope. */
 export function observedInferenceStampsV1(paths:readonly string[]):void;
 /** 🧵️ Replays complete original observations into every receiving synchronous scope. */
+export function roundObservedComputationV1<T>(rounds:WeakMap<object,WeakMap<object,Map<unknown,unknown>>>,key:unknown,compute:()=>T):T;
 export function memoizedObservedComputationV1<T>(cache:Map<unknown,unknown>,key:unknown,compute:()=>T):T;
 /** 🧪️ Replays original facts while checking the receiving caller's continuation. */
 export function memoizedObservedAsyncComputationV1<T>(cache:Map<unknown,unknown>,key:unknown,compute:()=>Promise<T>,checkpoint:()=>Promise<void>):Promise<T>;
@@ -88,7 +89,7 @@ export function recordClosureFactV1(path:string,answer:string):void;
 /** 🕊️ Drops every in-process cache a graph construction filled; safe only when no inference runs. */
 export function releaseInferenceMemoryV1():void;
 /** 📏️ The entry counts of the in-process caches a graph construction fills. */
-export function observationCollectionsV1():{name:string;entries:number;sample?:()=>unknown[];bytes?:number}[];
+export function observationCollectionsV1():{name:string;entries:number;sample?:()=>unknown[];bytes?:number;logicalRows?:number}[];
 export function inferenceCacheSizesV1():{interned:number;rowStore:{rows:number;strings:number;characters:number;bytes:number};analysisImages:number;analysisBytes:number;settledReadBytes:number;fileRecordImageBytes:number;verifiedBlockRows:number;settledReads:number;projectImages:number;publications:number;registryFiles:number};
 /** 🗄️ Uses a machine store of source analyses (a directory shared by the processes of the machine), or none. */
 export function useSourceAnalysisStoreV1(store:{root:string;directory:string}|undefined):void;
@@ -111,7 +112,7 @@ export function observationLookupClockV1():Record<string,number>;
 export function observationRowFreshV1(row:unknown):boolean;
 /** 🪪️ The stamps of the few files and directories whose state decides a set of rows that all hold now, `typed` rows (existence and type of a name, probed by name), `live` rows probed again by every verification, and the parser revisions it was taken under; undefined while it cannot be taken. */
 export type ObservationWitnessV1 = Readonly<{paths:readonly string[];tuples:readonly string[];typed:readonly (readonly [string,string,unknown])[];code:readonly (readonly [string,string])[];live:readonly string[];base?:ObservationWitnessV1|null}>;
-export function observationWitnessV1(rows:Iterable<unknown>,options?:{since?:number}):ObservationWitnessV1|undefined;
+export function observationWitnessV1(rows:Iterable<unknown>,options?:{since?:number;typedRow?:(kind:string,path:string,fact:unknown)=>readonly [string,string,unknown]}):ObservationWitnessV1|undefined;
 export function observationWitnessHoldsV1(witness:ObservationWitnessV1,options?:{tuples?:Map<string,string>;verdicts?:Map<unknown,boolean>;step?:()=>Promise<void>}):Promise<boolean>;
 /** 🪪️ The same verdict without turns, for a synchronous judge. */
 export function observationWitnessHoldsSyncV1(witness:ObservationWitnessV1,options?:{tuples?:Map<string,string>;verdicts?:Map<unknown,boolean>}):boolean;
@@ -170,7 +171,6 @@ export function requireCurrentObservationV1():void;
 export function registerLoadedImplementationRowsV1(rows:readonly {kind:string;path:string;fact:{sha256:string;ignore?:unknown}}[]):void;
 export function finishOnLoadedImplementationV1():void;
 export function loadedImplementationRecordedFactV1(kind:string,path:string,fact:unknown):unknown;
-export function requirePinnedImplementationFactsV1(observations:readonly SourceObservationV1[],signal?:AbortSignal):void;
 export function staleSourceFactsErrorV1(rows:readonly {kind:string;path:string}[]):Error;
 
 /** 🪡️ Projects finite aggregate observation budget admission DATA. */

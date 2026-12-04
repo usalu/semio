@@ -11,13 +11,14 @@ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, reque
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
-import { documentTransferTasksV1, type TaskManagerDocumentTransferV1 } from "../../../🧵️TaskManager/🟦️.tsx";
+import { documentTransferTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerArchiveLoadV1 } from "../../../🧵️TaskManager/🟦️.tsx";
 import { openPickedFileV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1 } from "../../📂️picked-file-opening/🟦️.ts";
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
 import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifact/💾️opening/🟦️.ts";
-import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedProgramWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
@@ -88,7 +89,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
   };
   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
    * `completed` of `total` units (`null` = open-ended), Cancel aborts `signal`, `finish` removes the row. */
-  const trackDocumentTransfer = (file: string, pluginId: string): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void } => {
+  const trackDocumentTransfer = (file: string, pluginId: string): { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null, archiveLoad?: TaskManagerArchiveLoadV1) => void; readonly finish: () => void } => {
     const id = crypto.randomUUID();
     const abort = new AbortController();
     const update = (patch: Partial<TaskManagerDocumentTransferV1>): void => {
@@ -103,7 +104,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
     return {
       signal: abort.signal,
       cancel: () => abort.abort(),
-      progress: (completed, total) => update({ progress: { completed, total, text: `${completed}/${total ?? "?"}` } }),
+      progress: (completed, total, archiveLoad) => update({ progress: { completed, total, text: `${completed}/${total ?? "?"}` }, ...(archiveLoad ? { archiveLoad } : {}) }),
       finish: () => {
         documentTransfersRef.current.delete(id);
         publishDocumentTransfers();
@@ -193,7 +194,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       if (!current()) throw new Error("archive-file.owner-retired");
       instanceId = await owned.handle.createApp(owned.target.app.id);
       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
-      await load(instanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null));
+      const archiveInstanceId = instanceId;
+      await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
       published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
@@ -271,14 +273,25 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       throw task.signal.reason ?? new Error("natural-file.persistence-owner-unavailable");
     }
   };
-  const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession }, signal: AbortSignal, current: () => boolean = () => true) => {
+  const persistAttachedProgramDocument = async (owned: { readonly handle: PluginWasmHandle; readonly target: ActiveSession }, signal: AbortSignal, current: () => boolean = () => true, inspectCurrent: () => Record<string, boolean> = () => ({})) => {
     const entries = [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
       if (entries.length !== 1) throw new Error("natural-file.archive-owner-ambiguous");
       const [runtimeKey, entry] = entries[0]!;
       const archive = await readOwnedDocumentArchiveV1(owned.handle, entry, runtimeKey, core.openDocumentSessionsRef.current);
       if (archive === null) throw new Error("natural-file.archive-owner-retired");
       const expected = encodeDocumentArchiveBytes(archive), worker = core.ensureBackboneWorker();
-      const heldArchive = (): boolean => current() && core.openDocumentSessionsRef.current.get(runtimeKey) === entry && core.backboneWorkerRef.current === worker && core.loadedPluginsRef.current.some((candidate) => candidate.handle === owned.handle);
+      const heldArchive = (): boolean => {
+        const callerCurrent = current(), entryCurrent = core.openDocumentSessionsRef.current.get(runtimeKey) === entry, workerCurrent = core.backboneWorkerRef.current === worker, pluginCurrent = core.loadedPluginsRef.current.some((candidate) => candidate.handle === owned.handle);
+        const held = callerCurrent && entryCurrent && workerCurrent && pluginCurrent;
+        if (!held) try {
+          if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_MEDIA_EXPORT") === "1") {
+            const name = "semio.natural-file.owner";
+            if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name);
+            performance.mark(name, { detail: { callerCurrent, entryCurrent, workerCurrent, pluginCurrent, signalAborted: signal.aborted, ...inspectCurrent() } });
+          }
+        } catch {}
+        return held;
+      };
       const readback = await awaitVerifiedReadbackV1<Uint8Array>({
         signal: signal, timeoutMs: LOCAL_CATALOG_WRITE_DEADLINE_MS_V1,
         current: heldArchive,
@@ -402,7 +415,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         if (pending !== undefined) return pending;
         const detached = detachedDocumentId === null ? null : await readDetachedDocumentArchiveV1(owned.handle, owned.target.instanceId, detachedDocumentId);
         if (detachedDocumentId !== null && detached === null) throw new Error("natural-file.archive-owner-changed");
-        const attached = detached === null ? await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined) : null;
+        const attached = detached === null ? await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined, () => ({ sealed: core.sealedInstancesRef.current.sealed(handle, target.pluginId, target.instanceId), operationActive: core.pluginOpInFlightRef.current.has(target.pluginId), historyActive: programTimeTravelActiveV1(core.historyStore.get(), target) })) : null;
         const expected = detached ?? attached!.expected;
         const heldArchive = attached?.heldArchive ?? ((): boolean => saveBlock() === undefined && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle));
         const verifyDelivery = async (): Promise<void> => {
@@ -411,16 +424,27 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
           const exportedBytes = exportedArchive === null ? null : exportedArchive instanceof Uint8Array ? exportedArchive : encodeDocumentArchiveBytes(exportedArchive);
           if (task.signal.aborted || !heldArchive() || exportedBytes === null || !sameLocalDocumentArchiveV1(exportedBytes, expected)) throw task.signal.reason ?? new Error("natural-file.saved-revision-changed");
         };
-        await deliverNaturalMediaFileV1(declaration === null ? null : () =>
-          downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
-        verifyDelivery, async () => {
-          if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
-          const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
-          if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
-          await verifyDelivery();
-          if (!naturalMediaDescriptorMatchesV1(decodePackValue(artifact.descriptor), format)) throw new Error("natural-file.export-descriptor-mismatch");
-          downloadMediaExportBytes(file, format.mediaType, artifact.data);
-        });
+        const host = core.sessionRef.current;
+        const spawned = host === null ? undefined : parsePanelState(host.viewState)?.spawnedApps.find(entry => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id && entry.instanceId === owned.target.instanceId);
+        const primary = host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id;
+        const scheduler = core.treeWindowSchedulerRef.current;
+        const resourceBodies = primary ? owned.target.app.windowKinds.map(kind => kind.bodyKey) : spawned === undefined ? [] :
+          spawnedProgramWindowInstancesV1(spawned.id, owned.target.app.windowKinds, frameworkLayoutDeclaredInstances(owned.target.app.defaultLayout, owned.target.app.windowKinds)).map(window => window.id);
+        const releaseResources = scheduler?.deferResourceContinuations(resourceBodies);
+        try {
+          await deliverNaturalMediaFileV1(declaration === null ? null : () =>
+            downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
+          verifyDelivery, async () => {
+            if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
+            const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
+            if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
+            await verifyDelivery();
+            if (!naturalMediaDescriptorMatchesV1(decodePackValue(artifact.descriptor), format)) throw new Error("natural-file.export-descriptor-mismatch");
+            downloadMediaExportBytes(file, format.mediaType, artifact.data);
+          });
+        } finally {
+          releaseResources?.();
+        }
       }, { signal: task.signal, onRetry: () => task.progress(0, 1) });
       if (settled !== undefined) return notifyDocumentTransfer(settled, file, "info");
       task.progress(1, 1);

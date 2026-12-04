@@ -6,9 +6,11 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 #[path = "../🧰️helpers/🦀️.rs"]
 mod helpers;
 use helpers::{address, set_cell_at, remove_cell_at, workbook, formula_cells};
+#[path = "../../🧮️recalculation/🧪️tests/🦀️.rs"]
+mod typed_recalculation_laws;
 
 fn formulas_and_values(snapshot: &XlsxSnapshot) -> (std::collections::BTreeMap<String, String>, std::collections::BTreeMap<String, XlsxCellValue>) {
-    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::recalculate_workbook;
+    use semio_s_artifact_stdio_xlsx_base_calculation::recalculate_workbook;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
     let projected = workbook(snapshot);
     let (mut formulas, mut values) = (std::collections::BTreeMap::new(), std::collections::BTreeMap::new());
@@ -23,6 +25,75 @@ fn formulas_and_values(snapshot: &XlsxSnapshot) -> (std::collections::BTreeMap<S
         values.insert(format!("{}!{}{}", cell.sheet, column_letter(cell.col), cell.row), cell.cached);
     }
     (formulas, values)
+}
+
+#[test]
+fn empty_numeric_cell_survives_workbook_roundtrip() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let mut snapshot = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
+    let path = address(&snapshot, "Sheet1", 1, 0).part_path;
+    let source = snapshot.part_text(&path).unwrap();
+    assert!(source.contains("<c r=\"A1\"><v>10</v></c>"));
+    let xml = source.replace("<c r=\"A1\"><v>10</v></c>", "<c r=\"A1\" t=\"n\"><v/></c>");
+    snapshot.xml_parts.iter_mut().find(|part| part.path == path).unwrap().document = xml_document_from_text(&xml).unwrap();
+    let reopened = decode_xlsx(&encode_xlsx(&snapshot).unwrap()).unwrap();
+    let projected = reopened.project_workbook().unwrap();
+    let cell = projected.sheets.iter().find(|sheet| sheet.name == "Sheet1").unwrap().cells.iter().find(|cell| cell.row == 1 && cell.col == 0).unwrap();
+    assert_eq!(cell.value, XlsxCellValue::Empty);
+}
+
+#[test]
+fn empty_shared_and_array_formula_caches_project_as_uncalculated() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::{export::serializers::encode_xlsx, import::deserializers::decode_xlsx};
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let mut snapshot = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
+    let path = address(&snapshot, "Sheet1", 1, 2).part_path;
+    let source = snapshot.part_text(&path).unwrap();
+    let (follower, array) = ("<f t=\"shared\" si=\"1\"/>", "<f t=\"array\" ref=\"F1\">SUM(A2:A5)</f>");
+    assert!(source.contains(follower) && source.contains(array));
+    let xml = source.replace(follower, &format!("{follower}<v/>" )).replace(array, &format!("{array}<v/>"));
+    snapshot.xml_parts.iter_mut().find(|part| part.path == path).unwrap().document = xml_document_from_text(&xml).unwrap();
+    let reopened = decode_xlsx(&encode_xlsx(&snapshot).unwrap()).unwrap();
+    let projected = reopened.project_workbook().unwrap();
+    let sheet = projected.sheets.iter().find(|sheet| sheet.name == "Sheet1").unwrap();
+    for (col, expected) in [(3, "B1+Other!$A$1"), (5, "SUM(A2:A5)")] {
+        let cell = sheet.cells.iter().find(|cell| cell.row == 1 && cell.col == col).unwrap();
+        assert!(matches!(&cell.value, XlsxCellValue::Formula { expr, cached: None } if expr == expected));
+    }
+}
+
+#[test]
+fn shared_followers_preserve_structured_identifiers_in_projected_workbook() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let mut snapshot = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
+    let path = address(&snapshot, "Sheet1", 1, 2).part_path;
+    let source = snapshot.part_text(&path).unwrap();
+    assert!(source.contains("A1+Other!$A$1") && source.contains("A2*2+$A$1"));
+    let xml = source.replace("A1+Other!$A$1", "A1[Value]+D5").replace("A2*2+$A$1", "XFD1048576[Value]+D5");
+    snapshot.xml_parts.iter_mut().find(|part| part.path == path).unwrap().document = xml_document_from_text(&xml).unwrap();
+    let projected = snapshot.project_workbook().unwrap();
+    let sheet = projected.sheets.iter().find(|sheet| sheet.name == "Sheet1").unwrap();
+    for (row, col, expected) in [(1, 3, "A1[Value]+E5"), (3, 1, "XFD1048576[Value]+D6")] {
+        let cell = sheet.cells.iter().find(|cell| cell.row == row && cell.col == col).unwrap();
+        assert!(matches!(&cell.value, XlsxCellValue::Formula { expr, .. } if expr == expected));
+    }
+}
+
+#[test]
+fn shared_follower_keeps_external_range_start_during_projection() {
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx;
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    let mut snapshot = decode_xlsx(include_bytes!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/📊️workbook.xlsx")).unwrap();
+    let path = address(&snapshot, "Sheet1", 1, 2).part_path;
+    let source = snapshot.part_text(&path).unwrap();
+    assert!(source.contains("A1+Other!$A$1"));
+    let xml = source.replace("A1+Other!$A$1", "D5:[Book.xlsx]Sheet1!F9");
+    snapshot.xml_parts.iter_mut().find(|part| part.path == path).unwrap().document = xml_document_from_text(&xml).unwrap();
+    let projected = snapshot.project_workbook().unwrap();
+    let cell = projected.sheets.iter().find(|sheet| sheet.name == "Sheet1").unwrap().cells.iter().find(|cell| cell.row == 1 && cell.col == 3).unwrap();
+    assert!(matches!(&cell.value, XlsxCellValue::Formula { expr, .. } if expr == "D5:[Book.xlsx]Sheet1!G9"));
 }
 
 #[semio_framework_async_macros::async_test]

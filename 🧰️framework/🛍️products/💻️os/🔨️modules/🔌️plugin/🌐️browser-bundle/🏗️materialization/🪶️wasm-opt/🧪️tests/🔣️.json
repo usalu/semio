@@ -1,0 +1,22 @@
+[
+  {
+    "bytes": 0,
+    "optimized": true
+  },
+  {
+    "bytes": 134217727,
+    "optimized": true
+  },
+  {
+    "bytes": 134217728,
+    "optimized": true
+  },
+  {
+    "bytes": 134217729,
+    "optimized": false
+  },
+  {
+    "bytes": 226492416,
+    "optimized": false
+  }
+]

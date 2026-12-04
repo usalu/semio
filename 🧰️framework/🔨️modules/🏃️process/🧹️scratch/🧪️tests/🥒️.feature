@@ -9,6 +9,11 @@ Feature: Repo-Owned Scratch Lives In One Declared Home And Never Outlives Its Wo
     Given a scratch directory
     Then its name is the process id, a bounded prefix and a random part, matching the unit pattern of the cache ledger
 
+  Scenario: Scratch Follows The Machine Cache Root
+    Given a checkout with a declared absolute machine state directory
+    Then its scratch is placed below that state directory
+    And a private checkout within the declared directory keeps its own scratch below its cache
+
   Scenario: A Process Gets A Private Temporary Directory
     Given a test or tool process
     When it starts with scratch isolation

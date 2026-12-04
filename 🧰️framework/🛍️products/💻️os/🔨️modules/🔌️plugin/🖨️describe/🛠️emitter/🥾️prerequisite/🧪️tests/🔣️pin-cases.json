@@ -1,0 +1,14 @@
+[
+  {
+    "id": "unchanged",
+    "candidate": "a",
+    "replacement": "a",
+    "accepted": true
+  },
+  {
+    "id": "replaced-before-copy",
+    "candidate": "a",
+    "replacement": "b",
+    "accepted": false
+  }
+]

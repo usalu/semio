@@ -7,9 +7,10 @@ import {blobPathV1,listOriginsV1,mergeClockV1,readHeadV1,storePathsV1} from "../
 import {compileIgnoreV1,hashFileV1,linkRefusalV1,refusePathV1,scanSharedV1,sharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../../🚧️boundary/🟦️.ts";
 import {diffTreeV1,gitStateV1,indexRealmV1,readTreeV1,requestRebaseV1,resolveGitV1,updateIndexV1,writeTreeV1} from "../../🌿️git/🟦️.ts";
 import {normaliseNamesV1} from "../🥾️bootstrap/🟦️.ts";
+import {tendBlobsV1} from "../🛬️materialise/🟦️.ts";
 import {applyQueue,closeReplicaV1,CompactTableV1,enqueueId,filesKey,queueKey,foldInto,foldStoreV1,guarded,localPathsV1,openReplicaV1,persist,publishOnceV1,settle,storeReachableV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1} from "../🟦️.ts";
 
-/** 🧲️ What one local path becomes when an existing repository is adopted into the fleet, decided from the content and never from a modification time: `same` is adopted as it is, `materialise` is missing locally and comes from the store, `publish` is local work at a path the fleet does not hold (or deleted while the repository's base never had it), `edit` is local work on top of a fleet version that has not changed since the repository's base and is published as a new edit, `stale` is an older version of what the fleet holds or a file the fleet deleted since, so the fleet wins and nothing is published, `conflict` was changed here and in the fleet since the base, so the fleet's version stays and the local one is kept in `lost/`, `nested` lies inside a nested repository and is left alone. */
+/** 🧲️ What one local path becomes when an existing repository is adopted into the fleet, decided from the content and never from a modification time: `same` is adopted as it is, `materialise` is missing locally and comes from the store, `publish` is local work at a path the fleet does not hold (or deleted while the repository's base never had it), `edit` is local work on top of a fleet version that has not changed since the repository's base and is published as a new edit, `stale` is an older version of what the fleet holds or a file the fleet deleted since, so the fleet wins and nothing is published, `conflict` was changed here and in the fleet since the base, so the fleet's version stays and the local one is kept in `lost/`, `nested` is the root of a nested repository and is left alone. */
 export type AdoptCategoryV1="same"|"materialise"|"publish"|"edit"|"stale"|"conflict"|"nested";
 
 /** 🪞️ One local file or link as the classification sees it: `sha256` and, where the volume can represent it, the `executable` bit are the identity of a file, `target` of a link; `mtimeMs` is shown to people and never decides. */
@@ -301,12 +302,14 @@ async function survey(worktree:string,storeRoot:string,manifest:CompactTableV1,i
  };
  const nestedRoots=await nestedRootsOf(worktree,directories,concurrency,disk,signal),counts=empty(),samples=emptySamples(),decisions:AdoptDecisionV1[]=[],same:Array<{path:string;mtimeMs:number}>=[],publish:string[]=[],edit:string[]=[],moves:Move[]=[],present=new Set<string>(),pending:Pending[]=[],unhashed:Pending[]=[];
  const note=(category:AdoptCategoryV1,path:string):void=>{counts[category]++;if(samples[category].length<sample)samples[category].push(path);};
+ const nested=[...nestedRoots].sort(ordered);
+ for(const path of nested)note("nested",path);
  const repository=await lstat(join(worktree,".git","HEAD")).then(()=>true,()=>false),head=repository?await runGit(worktree,["rev-parse","--verify","-q","HEAD^{commit}"],signal):null,localTip=head!==null&&head.code===0&&oid.test(head.out)?head.out:null;
  const format=repository&&(await runGit(worktree,["rev-parse","--show-object-format"],signal))?.out==="sha256"?"sha256":"sha1";
  let done=0;
  await each(found,concurrency,signal,async entry=>{
   present.add(entry.path);
-  if(insideNested(nestedRoots,entry.path)){note("nested",entry.path);return;}
+  if(insideNested(nestedRoots,entry.path))return;
   if(entry.path.startsWith(".git/"))return;
   const id=manifest.idOf(entry.path),operation=id===undefined?undefined:manifest.operationAt(id);
   const remote:AdoptRemoteV1|undefined=id===undefined||operation===undefined?undefined:{operation,hlc:manifest.hlcAt(id),...(operation==="put"?{sha256:manifest.shaAt(id),executable:manifest.executableAt(id)}:operation==="link"?{target:manifest.targets.get(id)}:{})};
@@ -369,7 +372,7 @@ async function survey(worktree:string,storeRoot:string,manifest:CompactTableV1,i
  const staged=repository?await runGit(worktree,["diff","--cached","--name-only"],signal):null;
  const relation=await relationOf(worktree,fleetTip,localTip,signal);
  sink({version:1,event:"progress",stage:"adopt-plan",done:found.length,total:found.length});
- const plan:AdoptPlanV1={version:1,dryRun:false,renamed:aliases.map(pair=>pair[0]).sort(ordered),counts,samples,decisions,nested:[...nestedRoots].sort(),git:{fleetTip,localTip,relation,stagedPaths:staged===null||staged.code!==0?null:staged.out===""?0:staged.out.split("\n").length},evidence:{events,commits:tips.length}};
+ const plan:AdoptPlanV1={version:1,dryRun:false,renamed:aliases.map(pair=>pair[0]).sort(ordered),counts,samples,decisions,nested,git:{fleetTip,localTip,relation,stagedPaths:staged===null||staged.code!==0?null:staged.out===""?0:staged.out.split("\n").length},evidence:{events,commits:tips.length}};
  return {plan,same,publish,edit,moves,nestedRoots,present};
 }
 
@@ -623,6 +626,7 @@ async function drain(replica:ReplicaV1,signal?:AbortSignal):Promise<void>{
  for(let round=0;round<80&&replica.queue.size>0&&stalled<8;round++){
   const before=replica.queue.size;
   await applyQueue(replica,signal,"adopt");
+  await tendBlobsV1(replica,signal);
   await persist(replica,true);
   stalled=replica.queue.size<before?0:stalled+1;
   if(replica.queue.size>0)await new Promise<void>(done=>{setTimeout(done,stalled===0?0:150);});

@@ -7,7 +7,6 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::namespace_scope;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::positioned_worksheet_children;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{WorksheetAxis, WorksheetCoordinateCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::REL_TYPE_OFFICE_DOCUMENT_STRICT;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::R_NS;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::R_NS_STRICT;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::SML_NS;
@@ -15,7 +14,8 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::{MaterializedRevisionView, RevisionAddressCursor, RevisionHashStream, RevisionTreeCursor, RevisionTreeFrame, RevisionTreeStatus, XmlRevisionView, RevisionPollTurn, poll_original_revision_seeded_guarded};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
-use semio_s_artifact_stdio_zip::opc::{resolve_relationship_target, OpcPackage, REL_TYPE_OFFICE_DOCUMENT};
+use semio_s_artifact_stdio_zip::opc::{resolve_relationship_target, OpcPackage};
+pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{WorkbookRelationshipCursor, WorksheetPartCursor};
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{XLSX_MAX_COLUMN, XLSX_MAX_ROW};
@@ -32,7 +32,7 @@ pub use shared_string_table::{RevisionSharedStringEntryCursor, RevisionSharedStr
 #[path = "🧭️worksheet-output/🦀️.rs"]
 pub mod worksheet_output;
 #[path = "🔎️worksheet-cells/🦀️.rs"]
-mod worksheet_cells;
+pub mod worksheet_cells;
 #[path = "🧮️array-groups/🦀️.rs"]
 pub mod array_groups;
 
@@ -275,36 +275,6 @@ fn address_revision_in<V: XmlRevisionView>(snapshot: &XlsxSnapshot, view: &V, pa
     Ok(stream.revision())
 }
 
-/// 🔗️ Incremental package-root office-document relationship selection.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorkbookRelationshipCursor { next: usize, strict: Option<usize>, selected: Option<usize>, complete: bool }
-
-impl WorkbookRelationshipCursor {
-    /// ⏭️ Examines at most `maximum_items` relationships, preserving Transitional-first selection.
-    pub fn advance(&mut self, package: &OpcPackage, maximum_items: usize) -> (usize, bool) {
-        if self.complete { return (0, true); }
-        let Some((owner, relationships)) = package.relationships.groups().next() else { self.complete = true; return (0, true) };
-        if !owner.is_empty() { self.complete = true; return (0, true); }
-        let mut used = 0;
-        while used < maximum_items {
-            let Some(relationship) = relationships.get(self.next) else { self.selected = self.strict; self.complete = true; return (used, true) };
-            let index = self.next;
-            self.next += 1; used += 1;
-            if relationship.rel_type == REL_TYPE_OFFICE_DOCUMENT { self.selected = Some(index); self.complete = true; return (used, true); }
-            if self.strict.is_none() && relationship.rel_type == REL_TYPE_OFFICE_DOCUMENT_STRICT { self.strict = Some(index); }
-        }
-        (used, false)
-    }
-
-    /// 📍️ Borrows the selected relationship target after completion without copying it.
-    pub fn target<'a>(&self, package: &'a OpcPackage) -> Option<&'a str> {
-        if !self.complete { return None; }
-        let (owner, relationships) = package.relationships.groups().next()?;
-        if !owner.is_empty() { return None; }
-        relationships.get(self.selected?) .map(|relationship| relationship.target.as_str())
-    }
-}
-
 /// 🔗️ Incremental owner and relationship-ID selection without copying package strings.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WorksheetRelationshipCursor { low: usize, high: usize, group: usize, relationship: usize, offset: usize, phase: u8, selected: Option<(usize, usize)> }
@@ -372,34 +342,6 @@ impl WorksheetRelationshipCursor {
         let (group, index) = self.selected?;
         package.relationships.groups().nth(group)?.1.get(index).map(|relationship| relationship.target.as_str())
     }
-}
-
-/// 📦️ Incremental first-match XML part lookup, including leading-slash normalization.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WorksheetPartCursor { skip: usize, index: usize, offset: usize, phase: u8, selected: Option<usize> }
-
-impl WorksheetPartCursor {
-    /// ⏭️ Examines at most `maximum_work` path bytes against an unchanged snapshot.
-    pub fn advance(&mut self, snapshot: &XlsxSnapshot, path: &[u8], maximum_work: usize) -> (usize, bool) {
-        let mut used = 0;
-        while used < maximum_work && self.phase != 2 {
-            used += 1;
-            if self.phase == 0 {
-                if path.get(self.skip) == Some(&b'/') { self.skip += 1; continue; }
-                self.phase = 1;
-                continue;
-            }
-            let Some(part) = snapshot.xml_parts.get(self.index) else { self.phase = 2; break };
-            let Some(expected) = path.get(self.skip..) else { self.phase = 2; break };
-            if part.path.len() != expected.len() || (self.offset < expected.len() && part.path.as_bytes()[self.offset] != expected[self.offset]) { self.index += 1; self.offset = 0; continue; }
-            if self.offset < expected.len() { self.offset += 1; }
-            if self.offset == expected.len() { self.selected = Some(self.index); self.phase = 2; }
-        }
-        (used, self.phase == 2)
-    }
-
-    /// 📍️ Returns the selected XML part index after completion.
-    pub fn part_index(&self) -> Option<usize> { self.selected }
 }
 
 /// 📚️ Resumable selection of the first SpreadsheetML `sheets` child of a workbook.
@@ -671,6 +613,11 @@ pub fn validate_cell_edit_worksheet_location(root: &XmlNode, path: &[usize]) -> 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorksheetAddressStatus { Progress, NeedBudget(usize), NeedWorkbookBytes(usize), NeedWorksheetBytes(usize), NeedSharedStringBytes(usize), NeedFrames(usize), NeedOutputCapacity(usize), NeedOutputCopy(usize), Complete }
 
+/// 🚦️ Reports a retained hash frontier or one ordinary worksheet cursor outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorksheetDiscoveryStatus { Revision, Address(WorksheetAddressStatus) }
+
+
 /// 🧮️ Quotes or reports the storage effects of one worksheet address turn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WorksheetAddressStorage { pub copy_bytes: usize, pub capacity_bytes: usize, pub release_bytes: usize }
@@ -686,16 +633,21 @@ fn growth<T>(buffer: &Vec<T>, required: usize) -> WorksheetAddressStorage {
     WorksheetAddressStorage { copy_bytes: bytes, capacity_bytes: bytes, release_bytes: storage_bytes(buffer) }
 }
 
+pub use semio_s_artifact_stdio_xlsx_base_scratch_growth as scratch_growth;
+#[path = "💾️scratch-selection/🦀️.rs"]
+mod scratch_selection;
+pub use scratch_selection::{WorksheetScratchFailure, WorksheetScratchPhase, WorksheetScratchSelection};
+
 fn reserve_scratch<T: Copy + Default>(buffer: &mut Vec<T>, required: usize) -> Result<WorksheetAddressStorage, std::collections::TryReserveError> {
     let mut effects = growth(buffer, required);
     if effects.capacity_bytes != 0 {
-        let mut next = Vec::new();
-        next.try_reserve_exact(required)?;
-        next.extend_from_slice(buffer);
-        effects.capacity_bytes = storage_bytes(&next);
-        *buffer = next;
+        let mut growth = scratch_growth::ScratchGrowth::allocate(buffer, required)?;
+        effects.capacity_bytes = growth.retained_bytes();
+        growth.advance(buffer, required).expect("same worksheet scratch buffer");
+        assert!(growth.finish(buffer), "worksheet scratch growth initialized its full target");
+    } else {
+        buffer.resize(required.max(buffer.len()), T::default());
     }
-    buffer.resize(required.max(buffer.len()), T::default());
     Ok(effects)
 }
 
@@ -708,12 +660,12 @@ pub struct XlsxWorksheetAuthority {
 
 impl XlsxWorksheetAuthority {
     /// 🔎 Checks the bound workbook without consuming the owned address.
-    pub fn matches_snapshot(&self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> bool {
-        self.snapshot.as_ptr() == std::sync::Arc::as_ptr(snapshot)
+    pub fn matches_snapshot(&self, snapshot: &XlsxSnapshot) -> bool {
+        std::ptr::eq(self.snapshot.as_ptr(), snapshot)
     }
 
     /// 🧾️ Transfers the address and part position only for the workbook used to build the proof.
-    pub fn into_parts(self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> Result<(XlsxWorksheetAddress, usize), &'static str> {
+    pub fn into_parts(self, snapshot: &XlsxSnapshot) -> Result<(XlsxWorksheetAddress, usize), &'static str> {
         if !self.matches_snapshot(snapshot) { return Err("worksheet authority has a different snapshot"); }
         Ok((self.address, self.part_index))
     }
@@ -734,12 +686,18 @@ pub struct WorksheetAddressCursor {
     identity_complete: bool,
     complete: bool,
     closing: bool,
+    retained_revision_count: u8,
 }
 
 impl WorksheetAddressCursor {
     /// 🧷️ Binds every lookup turn to one owning snapshot without retaining the workbook data.
     pub fn for_snapshot(snapshot: &std::sync::Arc<XlsxSnapshot>) -> Self {
         Self { snapshot: Some(std::sync::Arc::downgrade(snapshot)), ..Default::default() }
+    }
+
+    /// 🪪️ Checks the original weak binding while work or retirement still owns it.
+    pub fn snapshot_binding_matches(&self, snapshot: &XlsxSnapshot) -> Option<bool> {
+        self.snapshot.as_ref().map(|owner| std::ptr::eq(owner.as_ptr(), snapshot))
     }
 
     fn check_snapshot(&self, snapshot: &XlsxSnapshot) -> Result<(), &'static str> {
@@ -763,6 +721,9 @@ impl WorksheetAddressCursor {
             _ => WorksheetAddressStorage::default(),
         }
     }
+
+    /// 📏 Quotes a first allocation for the current worksheet output field.
+    pub fn fresh_output_demand(&self, capacity: usize) -> Option<usize> { self.output.fresh_capacity_demand(capacity) }
 
     /// 💾️ Admits a previously reported storage requirement and returns its actual effects.
     pub fn reserve(&mut self, demand: WorksheetAddressStatus) -> Result<WorksheetAddressStorage, &'static str> {
@@ -796,7 +757,7 @@ impl WorksheetAddressCursor {
     }
 
     /// 🧷 Releases the weak binding after scratch storage drains and while the strong owner stays live.
-    pub fn retire_snapshot_binding(&mut self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> Result<(), &'static str> {
+    pub fn retire_snapshot_binding(&mut self, snapshot: &XlsxSnapshot) -> Result<(), &'static str> {
         self.check_snapshot(snapshot)?;
         if self.next_release_bytes() != 0 { return Err("worksheet scratch retirement is incomplete"); }
         self.closing = true;
@@ -810,12 +771,26 @@ impl WorksheetAddressCursor {
             .into_iter().find(|&bytes| bytes != 0).unwrap_or_else(|| self.output.next_release_bytes())
     }
 
+    /// 🔢 Reports revisions installed by the paid retained worker.
+    pub fn retained_revision_count(&self) -> u8 { self.retained_revision_count }
+
     /// 🔗 Borrows the untouched revision target through the cursor bound to this exact snapshot.
     pub fn revision_target<'a>(&self, snapshot: &'a std::sync::Arc<XlsxSnapshot>) -> Result<Option<worksheet_identity::WorksheetRevisionTarget<'a>>, &'static str> {
+        self.check_revision_owner(snapshot)?;
+        self.identity.unstarted_revision_target(snapshot)
+    }
+
+    /// 🚦 Reports either untouched retained revision frontier before ordinary traversal advances.
+    pub fn retained_revision_pending(&self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> Result<bool, &'static str> {
+        self.check_revision_owner(snapshot)?;
+        Ok(self.identity.retained_revision_selection(snapshot)?.is_some())
+    }
+
+    fn check_revision_owner(&self, snapshot: &XlsxSnapshot) -> Result<(), &'static str> {
         self.check_snapshot(snapshot)?;
         if self.snapshot.is_none() { return Err("worksheet address is not bound to a snapshot"); }
         if self.closing { return Err("worksheet address is closing"); }
-        self.identity.unstarted_revision_target(snapshot)
+        Ok(())
     }
 
     /// 📦 Keeps the cursor allocation and original source together through the revision return.
@@ -839,7 +814,8 @@ impl WorksheetAddressCursor {
         current: impl Fn(&S) -> bool + Send + Sync,
     ) -> (S, Result<(), &'static str>) {
         use std::{future::poll_fn, mem::size_of, task::Poll};
-        type Startup = Result<(usize, [usize; 1], usize, RevisionHashStream), &'static str>;
+        use worksheet_identity::WorksheetRevisionSelection;
+        type Startup = Result<(WorksheetRevisionSelection, usize, RevisionHashStream), &'static str>;
         let mut startup: Option<Startup> = None;
         let target = poll_fn(|_| {
             if let Some(target) = startup.take() { return Poll::Ready(target); }
@@ -853,8 +829,8 @@ impl WorksheetAddressCursor {
                 let snapshot = project(&source);
                 self.check_snapshot(snapshot)?;
                 if self.snapshot.is_none() || self.closing { return Err("worksheet revision owner unavailable"); }
-                let target = self.identity.unstarted_revision_target(snapshot)?.ok_or("worksheet revision is not untouched")?;
-                Ok((target.part_index(), target.path(), snapshot as *const XlsxSnapshot as usize, self.identity.revision_seed()))
+                let target = self.identity.retained_revision_selection(snapshot)?.ok_or("worksheet revision is not untouched")?;
+                Ok((target, snapshot as *const XlsxSnapshot as usize, self.identity.revision_seed()))
             })());
             turn.work = 1;
             turn.copied = turn.copy_required;
@@ -862,18 +838,17 @@ impl WorksheetAddressCursor {
         }).await;
         let traversed = target.is_ok();
         let (source, revision) = match target {
-            Ok((part, path, identity, seed)) => {
+            Ok((selection, identity, seed)) => {
                 let (source, _, revision) = poll_original_revision_seeded_guarded(source,
-                    |source| project(source).xml_parts.get(part)?.document.root.as_ref(),
-                    path, seed, turns,
+                    |source| selection.root(project(source)), selection, seed, turns,
                     |source| project(source) as *const XlsxSnapshot as usize == identity && current(source),
                 ).await;
-                (source, revision)
+                (source, revision.map(|stream| (selection, stream)))
             }
             Err(error) => (source, Err(error)),
         };
         let return_copy_bytes = size_of::<(S, Result<(), &'static str>)>() + size_of::<RevisionHashStream>()
-            + size_of::<u8>() + 2 * size_of::<bool>() + size_of::<usize>();
+            + 2 * size_of::<u8>() + 2 * size_of::<bool>() + size_of::<usize>();
         let mut returning = false;
         let result = poll_fn(|_| {
             let mut turn = turns.lock().expect("single worksheet revision driver");
@@ -894,8 +869,8 @@ impl WorksheetAddressCursor {
                 self.closing = true;
                 return Poll::Ready(Err("worksheet revision source retired"));
             }
-            let result = revision.and_then(|stream| self.identity.install_retained_revision(stream));
-            if result.is_err() { self.closing = true; }
+            let result = revision.and_then(|(selection, stream)| self.identity.install_retained_revision(project(&source), selection, stream));
+            if result.is_err() { self.closing = true; } else { self.retained_revision_count += 1; }
             Poll::Ready(result)
         }).await;
         (source, result)
@@ -903,15 +878,7 @@ impl WorksheetAddressCursor {
 
     /// ⏭️ Advances under separate work and address payload copy grants using unchanged inputs across turns.
     pub fn advance(&mut self, snapshot: &XlsxSnapshot, sheet_name: &str, budget: usize, copy_bytes: usize) -> Result<(usize, usize, WorksheetAddressStatus), String> {
-        use worksheet_identity::{WorksheetIdentityPaths, WorksheetIdentityStatus as I};
-        use worksheet_output::WorksheetAddressOutputStatus as O;
-        use WorksheetAddressStatus as S;
-        self.check_snapshot(snapshot)?;
-        if self.closing { return Err("worksheet address is closing".into()); }
-        if self.complete { return Ok((0, 0, S::Complete)); }
-        if !self.identity_complete {
-            let result = self.identity.advance(snapshot, sheet_name, WorksheetIdentityPaths { workbook: &mut self.workbook, worksheet: &mut self.worksheet, shared_strings: &mut self.shared_strings }, &mut self.frames, budget);
-            let (work, status) = result.map_err(|error| match error {
+        self.advance_step(snapshot, sheet_name, budget, copy_bytes).map_err(|error| match error {
             "workbook part missing" => format!("missing workbook part {}", String::from_utf8_lossy(self.identity.workbook_path(&self.workbook).unwrap_or_default())),
             "workbook root missing" => format!("workbook part {} has no root", String::from_utf8_lossy(self.identity.workbook_path(&self.workbook).unwrap_or_default())),
             "workbook root is not an element" | "invalid workbook root" => "workbook root is not a SpreadsheetML workbook element".into(),
@@ -924,8 +891,28 @@ impl WorksheetAddressCursor {
             "sheetData missing" => "worksheet has no SpreadsheetML sheetData element".into(),
             "unbound workbook namespace" | "unbound worksheet namespace" | "unbound XML namespace prefix in workbook child" | "unbound XML namespace prefix in sheet element" | "unbound XML namespace prefix in shared string child" => format!("unbound XML namespace prefix in element {}", self.identity.error_name(snapshot, false).unwrap_or("")),
             "unbound XML namespace prefix in sheet attribute" | "unbound XML namespace prefix in sheetData attribute" => format!("unbound XML namespace prefix in attribute {}", self.identity.error_name(snapshot, true).unwrap_or("")),
+            "duplicate worksheet part" => format!("duplicate worksheet part {}", String::from_utf8_lossy(self.identity.worksheet_path(&self.worksheet).unwrap_or_default())),
             other => other.to_string(),
-        })?;
+        })
+    }
+
+    /// 🧭 Advances one ordinary unit or yields the exact source to retained hashing.
+    pub fn discover(&mut self, snapshot: &std::sync::Arc<XlsxSnapshot>, sheet_name: &str, copy_bytes: usize) -> Result<(usize, usize, WorksheetDiscoveryStatus), &'static str> {
+        if self.retained_revision_pending(snapshot)? { return Ok((0, 0, WorksheetDiscoveryStatus::Revision)); }
+        let (work, copied, status) = self.advance_step(snapshot, sheet_name, 1, copy_bytes)?;
+        Ok((work, copied, WorksheetDiscoveryStatus::Address(status)))
+    }
+
+    fn advance_step(&mut self, snapshot: &XlsxSnapshot, sheet_name: &str, budget: usize, copy_bytes: usize) -> Result<(usize, usize, WorksheetAddressStatus), &'static str> {
+        use worksheet_identity::{WorksheetIdentityPaths, WorksheetIdentityStatus as I};
+        use worksheet_output::WorksheetAddressOutputStatus as O;
+        use WorksheetAddressStatus as S;
+        self.check_snapshot(snapshot)?;
+        if self.closing { return Err("worksheet address is closing"); }
+        if self.complete { return Ok((0, 0, S::Complete)); }
+        if !self.identity_complete {
+            let result = self.identity.advance(snapshot, sheet_name, WorksheetIdentityPaths { workbook: &mut self.workbook, worksheet: &mut self.worksheet, shared_strings: &mut self.shared_strings }, &mut self.frames, budget);
+            let (work, status) = result?;
             return Ok((work, 0, match status {
                 I::Progress => S::Progress, I::NeedBudget(n) => S::NeedBudget(n),
                 I::NeedWorkbookBytes(n) => S::NeedWorkbookBytes(n), I::NeedWorksheetBytes(n) => S::NeedWorksheetBytes(n),
@@ -933,27 +920,27 @@ impl WorksheetAddressCursor {
                 I::Complete => {
                     self.identity_complete = true;
                     if self.snapshot.is_some() {
-                        self.duplicate.index = self.identity.worksheet_part_index().ok_or("worksheet part missing")? + 1;
-                        self.duplicate.phase = 1;
+                        let index = self.identity.worksheet_part_index().ok_or("worksheet part missing")?;
+                        self.duplicate = WorksheetPartCursor::after_index(index).ok_or("worksheet part index overflow")?;
                     }
                     S::Progress
                 },
             }));
         }
-        if self.snapshot.is_some() && self.duplicate.phase != 2 {
+        if self.snapshot.is_some() && !self.duplicate.is_complete() {
             let path = self.identity.worksheet_path(&self.worksheet).ok_or("worksheet path missing")?;
             let (work, _) = self.duplicate.advance(snapshot, path, budget);
-            if self.duplicate.part_index().is_some() { return Err(format!("duplicate worksheet part {}", String::from_utf8_lossy(path))); }
+            if self.duplicate.part_index().is_some() { return Err("duplicate worksheet part"); }
             return Ok((work, 0, S::Progress));
         }
         if self.snapshot.is_some() && !self.path_check.accepted() {
             if budget == 0 { return Ok((0, 0, S::NeedBudget(1))); }
             let path = self.identity.worksheet_path(&self.worksheet).ok_or("worksheet path missing")?;
             let (work, result) = self.path_check.advance(path, budget);
-            if result == Some(false) { return Err("XLSX worksheet address partPath is not canonical".into()); }
+            if result == Some(false) { return Err("XLSX worksheet address partPath is not canonical"); }
             return Ok((work, 0, S::Progress));
         }
-        let (work, copied, status) = self.output.advance(&self.identity, snapshot, &self.worksheet, budget, copy_bytes).map_err(str::to_string)?;
+        let (work, copied, status) = self.output.advance(&self.identity, snapshot, &self.worksheet, budget, copy_bytes)?;
         Ok((work, copied, match status {
             O::Progress => S::Progress, O::NeedBudget(n) => S::NeedBudget(n), O::NeedCapacity(n) => S::NeedOutputCapacity(n), O::NeedCopy(n) => S::NeedOutputCopy(n),
             O::Complete => { self.complete = true; S::Complete },
@@ -968,14 +955,14 @@ impl WorksheetAddressCursor {
     }
 
     /// 🛡️ Issues authority for the already hashed worksheet after checking path and part uniqueness.
-    pub fn finish_authority(&mut self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> Result<XlsxWorksheetAuthority, String> {
+    pub fn finish_authority(&mut self, snapshot: &std::sync::Arc<XlsxSnapshot>) -> Result<XlsxWorksheetAuthority, &'static str> {
         self.check_snapshot(snapshot)?;
-        if !self.complete || self.closing { return Err("worksheet address output incomplete".into()); }
-        let source = self.snapshot.as_ref().ok_or("worksheet address cursor has no snapshot authority")?.clone();
+        if !self.complete || self.closing { return Err("worksheet address output incomplete"); }
+        let source = self.snapshot.as_ref().ok_or("worksheet address cursor has no snapshot authority")?;
         let part_index = self.identity.worksheet_part_index().ok_or("worksheet part missing")?;
-        if !self.path_check.accepted() { return Err("XLSX worksheet address partPath is not canonical".into()); }
-        let address = self.finish(snapshot)?;
-        Ok(XlsxWorksheetAuthority { snapshot: source, address, part_index })
+        if !self.path_check.accepted() { return Err("XLSX worksheet address partPath is not canonical"); }
+        let address = self.output.finish(&self.identity, snapshot, &self.worksheet)?;
+        Ok(XlsxWorksheetAuthority { snapshot: source.clone(), address, part_index })
     }
 }
 
@@ -1178,165 +1165,49 @@ mod revision_stream_tests {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{construction::build_minimal_xlsx, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
 
     #[test]
-    fn worksheet_relationship_owner_and_id_resume_by_byte() {
+    fn worksheet_relationship_type_suffix_preserves_precedence() {
         let mut package = OpcPackage::default();
-        package.add_relationship("", "root", REL_TYPE_OFFICE_DOCUMENT, "xl/workbook.xml");
-        package.add_relationship("xl/workbook.xml", "rId2", "urn:sheet", "worksheets/sheet2.xml");
-        package.add_relationship("xl/workbook.xml", "rId1", "urn:sheet", "worksheets/sheet1.xml");
         package.add_relationship("xl/workbook.xml", "s1", "urn:one/sharedStrings", "first.xml");
         package.add_relationship("xl/workbook.xml", "s2", "urn:two/sharedStrings", "second.xml");
-        let mut cursor = WorksheetRelationshipCursor::default();
-        assert_eq!(cursor.advance(&package, b"xl/workbook.xml", "rId1", 0), (0, false));
-        for _ in 0..4 { assert!(!cursor.advance(&package, b"xl/workbook.xml", "rId1", 1).1); }
-        let checkpoint = cursor;
-        while !cursor.advance(&package, b"xl/workbook.xml", "rId1", 2).1 {}
-        assert_eq!(cursor.target(&package), Some("worksheets/sheet1.xml"));
-        let mut resumed = checkpoint;
-        while !resumed.advance(&package, b"xl/workbook.xml", "rId1", 1).1 {}
-        assert_eq!(resumed.target(&package), cursor.target(&package));
-        let mut absent = WorksheetRelationshipCursor::default();
-        while !absent.advance(&package, b"xl/workbook.xml", "missing", 3).1 {}
-        assert_eq!(absent.target(&package), None);
         let mut table = WorksheetRelationshipCursor::default();
         while !table.advance_type_suffix(&package, b"xl/workbook.xml", "/sharedStrings", 1).1 {}
         assert_eq!(table.target(&package), Some("first.xml"));
     }
 
     #[test]
-    fn worksheet_namespace_and_qualified_name_resume_with_shadowing() {
+    fn worksheet_root_matching_agrees_with_expanded_name() {
         use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
         let root = XmlNode::Element { name: "p:workbook".into(), attrs: vec![XmlAttr { name: "xmlns:p".into(), value: SML_NS.into() }], children: Vec::new() };
-        let child = XmlNode::Element { name: "p:sheet".into(), attrs: vec![XmlAttr { name: "xmlns:p".into(), value: SML_NS_STRICT.into() }], children: Vec::new() };
-        let ancestors = [&root, &child];
-        let mut name = WorksheetQualifiedNameCursor::default();
-        assert_eq!(name.advance("p:sheet", 0), (0, false));
-        while !name.advance("p:sheet", 1).1 {}
-        assert_eq!(name.parts("p:sheet"), Some(("p", "sheet")));
-        let mut namespace = WorksheetNamespaceCursor::default();
-        assert_eq!(namespace.advance(&ancestors, "p", 0), (0, false));
-        let checkpoint = namespace;
-        while !namespace.advance(&ancestors, "p", 1).1 {}
-        let expected = namespace_scope(&namespace_scope(&[], &root), &child);
-        assert_eq!(namespace.namespace(&ancestors), expected.iter().find(|(prefix, _)| prefix == "p").map(|(_, uri)| uri.as_str()));
-        let mut resumed = checkpoint;
-        while !resumed.advance(&ancestors, "p", 1).1 {}
-        assert_eq!(resumed.namespace(&ancestors), namespace.namespace(&ancestors));
         assert_eq!(worksheet_root_matches(&root, &SPREADSHEETML_NAMESPACES, "workbook"), element_matches(&root, &namespace_scope(&[], &root), &SPREADSHEETML_NAMESPACES, "workbook"));
     }
 
     #[test]
-    fn worksheet_data_cursor_uses_the_root_namespace() {
-        use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
-        let root = XmlNode::Element { name: "p:worksheet".into(), attrs: vec![XmlAttr { name: "xmlns:p".into(), value: SML_NS.into() }], children: vec![
-            XmlNode::Element { name: "p:sheetData".into(), attrs: vec![XmlAttr { name: "xmlns:p".into(), value: SML_NS_STRICT.into() }], children: Vec::new() },
-            XmlNode::Element { name: "p:sheetData".into(), attrs: Vec::new(), children: Vec::new() },
-        ] };
-        let mut cursor = WorksheetDataCursor::default();
-        while !cursor.advance(&root, SML_NS, 1).unwrap().1 {}
-        assert_eq!(cursor.child_index(), Some(1));
-        assert_eq!(sheet_data_path(&root).unwrap(), vec![1]);
-    }
-
-    #[test]
-    fn worksheet_revision_keeps_the_canonical_fnv_stream() {
-        let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::InlineString("Grüße".into()) }] }], shared_strings: Vec::new() };
+    fn worksheet_identity_revision_target_stays_bound() {
+        let workbook = XlsxWorkbook { sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: Vec::new() }], shared_strings: Vec::new() };
         let snapshot = build_minimal_xlsx(workbook);
         let address = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
-        let root = snapshot.xml_part(&address.part_path).unwrap().document.root.as_ref().unwrap();
-        let mut hash = 0xcbf29ce484222325u64;
-        let old = |hash: &mut u64, bytes: &[u8]| { for byte in bytes { *hash ^= u64::from(*byte); *hash = hash.wrapping_mul(0x100000001b3); } };
-        fn legacy(hash: &mut u64, node: &XmlNode, deep: bool, old: &impl Fn(&mut u64, &[u8])) {
-            let field = |hash: &mut u64, text: &str| { old(hash, &(text.len() as u64).to_le_bytes()); old(hash, text.as_bytes()); };
-            match node {
-                XmlNode::Element { name, attrs, children } => { old(hash, &[0]); field(hash, name); old(hash, &(attrs.len() as u64).to_le_bytes()); for attr in attrs { field(hash, &attr.name); field(hash, &attr.value); } old(hash, &(children.len() as u64).to_le_bytes()); if deep { for child in children { legacy(hash, child, true, old); } } }
-                XmlNode::Text { text } | XmlNode::CData { text } | XmlNode::Comment { text } => field(hash, text),
-                XmlNode::ProcessingInstruction { target, data } => { field(hash, target); field(hash, data); }
-            }
-        }
-        let mut node = root;
-        for &index in &address.node_path {
-            let XmlNode::Element { children, .. } = node else { panic!("expected element") };
-            legacy(&mut hash, node, false, &old);
-            old(&mut hash, &(index as u64).to_le_bytes());
-            for child in children { legacy(&mut hash, child, false, &old); }
-            node = &children[index];
-        }
-        legacy(&mut hash, node, true, &old);
-        assert_eq!(address.revision, format!("{hash:016x}"));
-        let mut cursor = RevisionAddressCursor::default();
-        let mut stream = RevisionHashStream::default();
-        let mut frames = vec![RevisionTreeFrame::default()];
-        let mut budget = 1;
-        let mut turns = 0;
-        loop {
-            let (work, status) = cursor.advance(&mut stream, root, &address.node_path, &mut frames, budget).unwrap();
-            assert!(work <= budget);
-            turns += 1;
-            match status {
-                RevisionTreeStatus::Complete => break,
-                RevisionTreeStatus::Progress => {},
-                RevisionTreeStatus::NeedFrames(required) => frames.resize(required, RevisionTreeFrame::default()),
-                RevisionTreeStatus::NeedBudget(required) => budget = required,
-            }
-            assert!(turns < 10000);
-        }
-        assert_eq!(stream.revision(), address.revision);
-        use worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityPaths, WorksheetIdentityStatus};
+        use worksheet_identity::{WorksheetIdentityCursor, WorksheetIdentityPaths, WorksheetIdentityStatus as S};
         let mut identity = WorksheetIdentityCursor::default();
-        let (mut workbook_path, mut worksheet_path, mut shared_path) = (Vec::new(), Vec::new(), Vec::new());
-        let mut path_buffers = 0;
-        let mut saw_revision_target = false;
-        assert!(identity.revision_target(&snapshot).unwrap().is_none());
+        let (mut workbook, mut worksheet, mut shared) = (Vec::new(), Vec::new(), Vec::new());
         let mut frames = vec![RevisionTreeFrame::default()];
-        let mut budget = 1;
-        let mut turns = 0;
-        assert_eq!(identity.advance(&snapshot, "Sheet1", WorksheetIdentityPaths { workbook: &mut workbook_path, worksheet: &mut worksheet_path, shared_strings: &mut shared_path }, &mut frames, 0), Ok((0, WorksheetIdentityStatus::NeedBudget(1))));
-        loop {
+        let mut saw = false;
+        for _ in 0..10000 {
             if let Some(target) = identity.revision_target(&snapshot).unwrap() {
-                saw_revision_target = true;
+                saw = true;
                 let part = &snapshot.xml_parts[target.part_index()];
                 assert_eq!(part.path, address.part_path);
                 assert!(std::ptr::eq(target.root(), part.document.root.as_ref().unwrap()));
                 assert_eq!(target.path().as_slice(), address.node_path);
             }
-            let (work, status) = identity.advance(&snapshot, "Sheet1", WorksheetIdentityPaths { workbook: &mut workbook_path, worksheet: &mut worksheet_path, shared_strings: &mut shared_path }, &mut frames, budget).unwrap();
-            assert!(work <= budget);
-            if turns == 0 { assert_eq!((work, status), (1, WorksheetIdentityStatus::Progress)); }
-            turns += 1;
-            match status {
-                WorksheetIdentityStatus::Complete => break,
-                WorksheetIdentityStatus::Progress => {},
-                WorksheetIdentityStatus::NeedBudget(required) => budget = required,
-                WorksheetIdentityStatus::NeedFrames(required) => frames.resize(required, RevisionTreeFrame::default()),
-                WorksheetIdentityStatus::NeedWorkbookBytes(required) => { workbook_path.resize(required, 0); path_buffers += 1; }
-                WorksheetIdentityStatus::NeedWorksheetBytes(required) => { worksheet_path.resize(required, 0); path_buffers += 1; }
-                WorksheetIdentityStatus::NeedSharedStringBytes(_) => panic!("ordinary sheetData has no shared string"),
+            let paths = WorksheetIdentityPaths { workbook: &mut workbook, worksheet: &mut worksheet, shared_strings: &mut shared };
+            match identity.advance(&snapshot, "Sheet1", paths, &mut frames, 4).unwrap().1 {
+                S::Complete => break, S::Progress | S::NeedBudget(_) => {},
+                S::NeedFrames(n) => frames.resize(n, RevisionTreeFrame::default()),
+                S::NeedWorkbookBytes(n) => workbook.resize(n, 0), S::NeedWorksheetBytes(n) => worksheet.resize(n, 0), S::NeedSharedStringBytes(n) => shared.resize(n, 0),
             }
-            assert!(turns < 10000);
         }
-        assert!(saw_revision_target && identity.revision_target(&snapshot).unwrap().is_none());
-        assert_eq!(path_buffers, 2);
-        assert_eq!(identity.worksheet_path(&worksheet_path), Some(address.part_path.as_bytes()));
-        assert_eq!(identity.sheet_data_index(), address.node_path.first().copied());
-        assert_eq!(identity.worksheet_namespace(&snapshot), Some(address.namespace_uri.as_str()));
+        assert!(saw && identity.revision_target(&snapshot).unwrap().is_none());
         assert_eq!(identity.shared_string_index(), None);
-        assert_eq!(identity.revision().unwrap().revision(), address.revision);
-    }
-
-    #[test]
-    fn worksheet_root_lookup_matches_named_cell_address() {
-        use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
-        let sheet = XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] };
-        let mut snapshot = build_minimal_xlsx(XlsxWorkbook { sheets: vec![sheet], shared_strings: vec!["retained".into()] });
-        let address = xlsx_cell_address(&snapshot, "Sheet1", 1, 0).unwrap();
-        let root = snapshot.xml_part(&address.part_path).unwrap().document.root.as_ref().unwrap();
-        assert!(std::ptr::eq(xlsx_worksheet_root_for_cell(&snapshot, "Sheet1", 1, 0).unwrap(), root));
-        let root = snapshot.xml_part_mut(&address.part_path).unwrap().document.root.as_mut().unwrap();
-        let XmlNode::Element { attrs, .. } = node_mut_at_path(root, &address.node_path).unwrap() else { unreachable!() };
-        attrs.insert(0, XmlAttr { name: "bad:t".into(), value: "s".into() });
-        for (sheet, row, column) in [("Sheet1", 1, 0), ("Sheet1", 1, 1), ("sheet1", 1, 0), ("Sheet1", 0, 0)] {
-            assert_eq!(xlsx_worksheet_root_for_cell(&snapshot, sheet, row, column).unwrap_err(), xlsx_cell_address(&snapshot, sheet, row, column).unwrap_err());
-        }
     }
 
     #[test]

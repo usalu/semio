@@ -27,7 +27,7 @@ import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/�
 import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {validateJsonSchemaSubset} from "./../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "./../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {readNativeCallerAuthorityV1,requireNativeCallerCheckoutV1} from "./../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import {ensureRepositoryCargoLockV1} from "../../../🗂️workspaces/🦀️cargo/🔒️lock/🟦️.ts";
 import {checkoutSnapshotOriginPathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
@@ -59,7 +59,7 @@ const adoptedCargoSelections=new AsyncLocalStorage<ReadonlyMap<NativeStorageRese
 export function adoptedCargoSelectionKeyV1(manifest:string,cwd:string,args:readonly string[],consumption:CargoProfileConsumptionV1,environment:Readonly<Record<string,string|undefined>>):string{return JSON.stringify([resolve(manifest),resolve(cwd),args,consumption,Object.entries(environment).filter(([,value])=>value!==undefined).sort(([left],[right])=>left<right?-1:left>right?1:0)]);}
 
 /** 🕸️ Projects only an actual native caller's authored network grant. */
-export function repositoryCargoNetworkV1(invocation:ScriptInvocation,workspace:string):CargoDependencyNetworkV1{const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(resolve(authority.repositoryRoot)!==resolve(workspace))throw Error("Original Cargo network grant belongs to another workspace");return authority.network;}
+export function repositoryCargoNetworkV1(invocation:ScriptInvocation,workspace:string):CargoDependencyNetworkV1{const authority=readNativeCallerAuthorityV1(invocation.capabilities);requireNativeCallerCheckoutV1(authority,workspace,"orchestration.cargo-network-workspace-refused");return authority.network;}
 
 
 /** 🎬️ Closes actual Cargo argv to an explicit compiler or noncompiling resolution intent. */

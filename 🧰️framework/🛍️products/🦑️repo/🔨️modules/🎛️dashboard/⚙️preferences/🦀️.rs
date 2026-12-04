@@ -2,8 +2,9 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use serde::{Deserialize, Serialize};
 
 #[path = "⌨️keymap/🦀️.rs"]
@@ -36,30 +37,38 @@ impl Default for Preferences {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Change {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub appearance: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub terminology: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub renderer: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub layout: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub prefix: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
     pub bindings: Option<BTreeMap<String, Vec<String>>>,
+}
+
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(input: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(input).map(Some)
 }
 
 fn invalid(message: impl Into<String>) -> io::Error { io::Error::new(io::ErrorKind::InvalidData, message.into()) }
 
+fn object(text: &[u8]) -> io::Result<()> {
+    if text.iter().copied().find(|byte| !byte.is_ascii_whitespace()) == Some(b'{') { Ok(()) }
+    else { Err(invalid("preference event or change must be a JSON object")) }
+}
+
 impl Change {
     /// 🔎️ Validates an optional customization without accepting implicit nulls or unknown keys.
     pub fn parse(text: &str) -> io::Result<Self> {
-        let value: serde_json::Value = serde_json::from_str(text).map_err(|error| invalid(error.to_string()))?;
-        if !value.as_object().is_some_and(|object| !object.is_empty() && object.iter().all(|(key, value)| if key == "bindings" { value.is_object() } else { value.is_string() })) { return Err(invalid("preference changes must contain string values, and bindings an object")); }
-        let change: Self = serde_json::from_value(value).map_err(|error| invalid(error.to_string()))?;
+        object(text.as_bytes())?;
+        let change: Self = serde_json::from_str(text).map_err(|error| invalid(error.to_string()))?;
         change.validate()?;
         Ok(change)
     }
@@ -104,35 +113,38 @@ impl Preferences {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Event { version: u32, revision: u64, change: Change }
+struct Event<T> { version: u32, revision: u64, change: T }
 
 /// 📖️ Folds the complete events of a journal into `preferences`. A last line the writer did not finish
 /// (a crash between write and newline) is ignored; the byte length up to the last complete event is returned
 /// so the next writer can cut the torn tail off.
-fn project(file: &mut File, preferences: &mut Preferences) -> io::Result<(u64, u64, bool)> {
+fn project(file: &mut File, preferences: &mut Preferences, cancel: &AtomicBool) -> io::Result<(u64, u64, bool)> {
     if file.metadata()?.len() > LIMIT { return Err(invalid("preference journal exceeds 1 MiB")); }
     file.seek(SeekFrom::Start(0))?;
-    let mut bytes = Vec::new(); file.take(LIMIT + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > LIMIT { return Err(invalid("preference journal exceeds 1 MiB")); }
-    let complete = bytes.iter().rposition(|byte| *byte == b'\n').map_or(0, |at| at + 1);
-    let text = std::str::from_utf8(&bytes[..complete]).map_err(|error| invalid(error.to_string()))?;
-    let (mut revision, mut language_set) = (0, false);
-    for line in text.lines() {
-        let value: serde_json::Value = serde_json::from_str(line).map_err(|error| invalid(error.to_string()))?;
-        let change = Change::parse(&value.get("change").ok_or_else(|| invalid("preference event missing change"))?.to_string())?;
-        let event: Event = serde_json::from_str(line).map_err(|error| invalid(error.to_string()))?;
+    let mut reader = BufReader::new(file.take(LIMIT + 1));
+    let mut line = Vec::new();
+    let (mut revision, mut complete, mut language_set) = (0, 0, false);
+    loop {
+        check_cancelled(cancel)?;
+        line.clear();
+        let read = reader.read_until(b'\n', &mut line)? as u64;
+        if complete + read > LIMIT { return Err(invalid("preference journal exceeds 1 MiB")); }
+        if line.last() != Some(&b'\n') { break; }
+        object(&line)?;
+        let event: Event<&serde_json::value::RawValue> = serde_json::from_slice(&line).map_err(|error| invalid(error.to_string()))?;
         if event.version != 1 || event.revision != revision + 1 { return Err(invalid("preference events must have consecutive revisions at version 1")); }
+        let change = Change::parse(event.change.get())?;
         language_set |= change.language.is_some();
-        preferences.apply(&change); revision = event.revision;
+        preferences.apply(&change);
+        revision = event.revision;
+        complete += read;
     }
-    Ok((revision, complete as u64, language_set))
+    Ok((revision, complete, language_set))
 }
 
+fn check_cancelled(cancel:&AtomicBool)->io::Result<()>{if cancel.load(std::sync::atomic::Ordering::Acquire){Err(io::Error::new(io::ErrorKind::Interrupted,"preference operation cancelled"))}else{Ok(())}}
+
 /// ⏳️ Takes a journal lock, waiting a bounded time for another process to finish publishing.
-fn lock(file: &File, path: &Path, shared: bool) -> io::Result<()> { lock_cancellable(file,path,shared,&std::sync::atomic::AtomicBool::new(false)) }
-
-fn check_cancelled(cancel:&std::sync::atomic::AtomicBool)->io::Result<()>{if cancel.load(std::sync::atomic::Ordering::Acquire){Err(io::Error::new(io::ErrorKind::Interrupted,"language preference publication cancelled"))}else{Ok(())}}
-
 fn lock_cancellable(file:&File,path:&Path,shared:bool,cancel:&std::sync::atomic::AtomicBool)->io::Result<()> {
     let started = std::time::Instant::now();
     loop {
@@ -148,9 +160,13 @@ fn lock_cancellable(file:&File,path:&Path,shared:bool,cancel:&std::sync::atomic:
 
 /// 📼️ Replays a bounded event journal; absence means the opinionated defaults remain.
 pub fn replay(path: &Path, preferences: &mut Preferences) -> io::Result<u64> {
+    replay_cancellable(path, preferences, &AtomicBool::new(false))
+}
+
+fn replay_cancellable(path: &Path, preferences: &mut Preferences, cancel: &AtomicBool) -> io::Result<u64> {
     let mut file = match File::open(path) { Ok(file) => file, Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0), Err(error) => return Err(error) };
-    lock(&file, path, true)?;
-    project(&mut file, preferences).map(|(revision, _, _)| revision)
+    lock_cancellable(&file, path, true, cancel)?;
+    project(&mut file, preferences, cancel).map(|(revision, _, _)| revision)
 }
 
 /// 🗜️ The single event that states every setting the journal currently holds; a language the journal never chose stays with the system.
@@ -176,7 +192,7 @@ pub fn append_cancellable(path:&Path,change:&Change,cancel:&std::sync::atomic::A
     let mut file = OpenOptions::new().create(true).read(true).write(true).truncate(false).open(path)?;
     lock_cancellable(&file,path,false,cancel)?;
     let mut current = Preferences::default();
-    let (revision, complete, language_set) = project(&mut file, &mut current)?;
+    let (revision, complete, language_set) = project(&mut file, &mut current, cancel)?;
     check_cancelled(cancel)?;
     if file.metadata()?.len() > complete { file.set_len(complete)?; }
     let mut bytes = line(revision + 1, change)?;
@@ -239,6 +255,12 @@ fn environment_change(lookup: language::Lookup<'_>) -> io::Result<Option<Change>
 /// 🧭️ Resolves the system language, shared events, local events, environment and explicit arguments over the opinionated settings.
 pub fn load(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> io::Result<Preferences> { load_in(root, parsed, &language::process_environment) }
 
+/// 🧮️ Rejects invalid invocation overrides before claiming a terminal or opening a journal.
+pub fn validate_overrides(parsed: &dashboard_core::args::ParsedArgs) -> io::Result<()> {
+    environment_change(&language::process_environment)?;
+    apply_arguments(&mut Preferences::default(), parsed)
+}
+
 /// 🎯️ [`load`] over an explicit environment, so a test or an embedder does not depend on the process.
 pub fn load_in(root: &Path, parsed: &dashboard_core::args::ParsedArgs, lookup: language::Lookup<'_>) -> io::Result<Preferences> {
     let mut preferences = Preferences::baseline(lookup);
@@ -255,12 +277,26 @@ pub fn load_lenient(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i
 
 /// 🛟️ [`load_lenient`] over an explicit environment.
 pub fn load_lenient_in(root: &Path, parsed: &dashboard_core::args::ParsedArgs, lookup: language::Lookup<'_>) -> io::Result<(Preferences, Vec<String>)> {
+    load_lenient_with(root, parsed, lookup, &AtomicBool::new(false))
+}
+
+/// 🛑️ Resolves the layered preferences and observes cancellation between records and while waiting on locks.
+pub fn load_lenient_cancellable(root: &Path, parsed: &dashboard_core::args::ParsedArgs, cancel: &AtomicBool) -> io::Result<(Preferences, Vec<String>)> {
+    load_lenient_with(root, parsed, &language::process_environment, cancel)
+}
+
+fn load_lenient_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs, lookup: language::Lookup<'_>, cancel: &AtomicBool) -> io::Result<(Preferences, Vec<String>)> {
     let mut preferences = Preferences::baseline(lookup);
     let mut problems = Vec::new();
     for path in [shared_path(root), local_path(root, parsed)] {
         let mut layer = preferences.clone();
-        match replay(&path, &mut layer) { Ok(_) => preferences = layer, Err(error) => problems.push(format!("{}: {error}", path.display())) }
+        match replay_cancellable(&path, &mut layer, cancel) {
+            Ok(_) => preferences = layer,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => return Err(error),
+            Err(error) => problems.push(format!("{}: {error}", path.display())),
+        }
     }
+    check_cancelled(cancel)?;
     if let Some(change) = environment_change(lookup)? { preferences.apply(&change); }
     apply_arguments(&mut preferences, parsed)?;
     Ok((preferences, problems))

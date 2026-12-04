@@ -1,0 +1,19 @@
+{
+  "peer": "büro",
+  "generation": 2,
+  "events": [
+    {
+      "kind": "request.received",
+      "requestId": "1",
+      "payload": "{ \"text\" : \"<α&β>\" }",
+      "hash": "f96927378ee44e18b6b5fdee846af7367fae5adcd794a058a057b31b4acd5d44"
+    },
+    {
+      "kind": "response.sent",
+      "requestId": "1",
+      "payload": "{\"result\":[1,true,\"✓\"]}",
+      "hash": "77dfc9990709a29ba46df5d0c2285883c0b147518b8d39c10544d5cb5a868829"
+    }
+  ],
+  "jsonlBytes": 535
+}

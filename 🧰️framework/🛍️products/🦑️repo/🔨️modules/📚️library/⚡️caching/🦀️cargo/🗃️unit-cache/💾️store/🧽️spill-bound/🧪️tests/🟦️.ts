@@ -61,3 +61,17 @@ test("pruning a spill folder removes the least recently used entries beyond the 
   dropSpillObjectsV1(root,{key:"k3",outputs:[{sha256:shas[3]!}]});expect(readdirSync(entries)).toEqual(["k4.json"]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("pruning never removes the entry of a waiting unit nor its objects, however old and over the bound, while an unwaited old entry goes",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"spill-keep-")),entries=join(directory,"entries"),old=new Date(Date.now()-3*60*60_000);
+ try{
+  mkdirSync(entries,{recursive:true});
+  for(const [key,object] of [["waiting",name(1)],["idle",name(2)]] as const){
+   writeFileSync(join(directory,object),"x".repeat(100));utimesSync(join(directory,object),old,old);
+   const file=join(entries,key+".json");writeFileSync(file,JSON.stringify({outputs:[{sha256:object}],stdout:null,stderr:null}));utimesSync(file,old,old);
+  }
+  const result=pruneSpillV1(directory,{boundBytes:0,keepKeys:new Set(["waiting"])});
+  expect(result.removedEntries).toBe(1);expect(result.removedObjects).toBe(1);
+  expect(readdirSync(entries)).toEqual(["waiting.json"]);expect(existsSync(join(directory,name(1)))).toBe(true);expect(existsSync(join(directory,name(2)))).toBe(false);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

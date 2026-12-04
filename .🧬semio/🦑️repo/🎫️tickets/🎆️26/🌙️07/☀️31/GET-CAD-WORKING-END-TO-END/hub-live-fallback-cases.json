@@ -1,0 +1,118 @@
+{
+  "decision": [
+    {
+      "live": true,
+      "code": 1,
+      "planning": true,
+      "executed": false,
+      "expected": "wait"
+    },
+    {
+      "live": false,
+      "code": 0,
+      "planning": false,
+      "executed": true,
+      "expected": "complete"
+    },
+    {
+      "live": false,
+      "code": 1,
+      "planning": true,
+      "executed": false,
+      "expected": "retry"
+    },
+    {
+      "live": false,
+      "code": 1,
+      "planning": true,
+      "executed": true,
+      "expected": "refuse"
+    },
+    {
+      "live": false,
+      "code": 124,
+      "planning": true,
+      "executed": false,
+      "expected": "refuse"
+    },
+    {
+      "live": false,
+      "code": 1,
+      "planning": false,
+      "executed": false,
+      "expected": "refuse"
+    }
+  ],
+  "verdict": [
+    {
+      "id": "actual",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 1,
+      "fail": 0,
+      "marker": 1,
+      "expected": true
+    },
+    {
+      "id": "missing-marker",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 1,
+      "fail": 0,
+      "marker": 0,
+      "expected": false
+    },
+    {
+      "id": "duplicate-marker",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 1,
+      "fail": 0,
+      "marker": 2,
+      "expected": false
+    },
+    {
+      "id": "no-tests",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 0,
+      "fail": 0,
+      "marker": 1,
+      "expected": false
+    },
+    {
+      "id": "skip",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "skipped",
+      "pass": 1,
+      "fail": 0,
+      "marker": 1,
+      "expected": false
+    },
+    {
+      "id": "failed-exit",
+      "exit": 1,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 1,
+      "fail": 0,
+      "marker": 1,
+      "expected": false
+    },
+    {
+      "id": "failed-test",
+      "exit": 0,
+      "status": "passed",
+      "rowStatus": "passed",
+      "pass": 1,
+      "fail": 1,
+      "marker": 1,
+      "expected": false
+    }
+  ]
+}

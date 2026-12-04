@@ -105,10 +105,10 @@ func (q ProvisionRequest) row() (Distribution, error) {
 	return row, nil
 }
 
-func verifyInstalled(directory string, name string, row Distribution) bool {
+func (q ProvisionRequest) verifyInstalled(directory string, name string, row Distribution) bool {
 	executable := filepath.Join(directory, name)
 	info, err := os.Lstat(executable)
-	if err != nil || !info.Mode().IsRegular() || (runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0) {
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > q.Runtime.Download.MaximumExtractedBytes || (runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0) {
 		return false
 	}
 	raw, err := os.ReadFile(filepath.Join(directory, receiptName))
@@ -135,7 +135,7 @@ func (q ProvisionRequest) Locate() (Install, bool, error) {
 		candidates[0], candidates[1] = candidates[1], candidates[0]
 	}
 	for _, candidate := range candidates {
-		if verifyInstalled(candidate.directory, name, row) {
+		if q.verifyInstalled(candidate.directory, name, row) {
 			return Install{Executable: filepath.Join(candidate.directory, name), Directory: candidate.directory, Origin: candidate.origin}, true, nil
 		}
 	}
@@ -241,13 +241,13 @@ func (q ProvisionRequest) adopt(from Install) (Install, error) {
 			return Install{}, err
 		}
 	}
-	if !verifyInstalled(staging, name, row) {
+	if !q.verifyInstalled(staging, name, row) {
 		return Install{}, Failure{ID: "integrityFailed", Values: map[string]string{"what": "copy", "archive": row.Archive, "actual": "unverified", "expected": row.Sha256}}
 	}
-	if !verifyInstalled(final, name, row) {
+	if !q.verifyInstalled(final, name, row) {
 		_ = os.RemoveAll(final)
 	}
-	if err := os.Rename(staging, final); err != nil && !verifyInstalled(final, name, row) {
+	if err := os.Rename(staging, final); err != nil && !q.verifyInstalled(final, name, row) {
 		return Install{}, err
 	}
 	return Install{Executable: filepath.Join(final, name), Directory: final, Origin: "user-cache"}, nil
@@ -350,11 +350,11 @@ func (q ProvisionRequest) fetch(ctx context.Context, row Distribution, final str
 	if err := os.WriteFile(filepath.Join(staging, receiptName), receipt, 0o644); err != nil {
 		return err
 	}
-	if !verifyInstalled(final, q.Runtime.ExecutableName(), row) {
+	if !q.verifyInstalled(final, q.Runtime.ExecutableName(), row) {
 		_ = os.RemoveAll(final)
 	}
 	if err := renameRetrying(os.Rename, renameTransient, time.Sleep, staging, final); err != nil {
-		if verifyInstalled(final, q.Runtime.ExecutableName(), row) {
+		if q.verifyInstalled(final, q.Runtime.ExecutableName(), row) {
 			return nil
 		}
 		return Failure{ID: "cacheUnavailable", Values: map[string]string{"reason": err.Error()}}

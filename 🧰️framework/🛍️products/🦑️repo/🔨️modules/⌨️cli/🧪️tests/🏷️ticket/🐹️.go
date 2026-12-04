@@ -3,15 +3,83 @@
 package cli
 
 import (
+	bytes "bytes"
+	json "encoding/json"
 	os "os"
 	filepath "path/filepath"
+	reflect "reflect"
+	strings "strings"
 	testing "testing"
 	time "time"
 
 	model "github.com/usalu/semio/repo/model"
 	providers "github.com/usalu/semio/repo/providers"
+	workspace "github.com/usalu/semio/repo/workspace"
 	sandbox "github.com/usalu/semio/repo/workspace/sandbox"
 )
+
+func TestTicketReadProjection(t *testing.T) {
+	raw, err := os.ReadFile(sandbox.OriginPath("..", "..", "🧪️tests", "🧫️fixtures", "🎫️ticket-read", "🔣️.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus struct {
+		WorkspaceFiles []string
+		Tickets        []struct {
+			Date, Slug string
+			Document   json.RawMessage
+		}
+		Cases []struct {
+			Args         []string
+			TicketFields map[string]interface{}
+		}
+	}
+	if err := json.Unmarshal(raw, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	sandbox.BindRoot(t, root)
+	write := func(file string, contents []byte) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, contents, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, file := range corpus.WorkspaceFiles {
+		write(filepath.Join(root, filepath.FromSlash(file)), nil)
+	}
+	for _, ticket := range corpus.Tickets {
+		date := strings.Split(ticket.Date, "/")
+		directory := filepath.Join(workspace.TicketsDirForRoot(root), "🎆️"+date[0], "🌙️"+date[1], "☀️"+date[2], filepath.FromSlash(ticket.Slug))
+		write(filepath.Join(directory, "🎫️ticket.json"), ticket.Document)
+	}
+	for _, row := range corpus.Cases {
+		if row.TicketFields == nil {
+			continue
+		}
+		t.Run(strings.Join(row.Args, " "), func(t *testing.T) {
+			var output bytes.Buffer
+			command := NewRoot(defaultEngineFactory)
+			command.SetOut(&output)
+			command.SetArgs(append([]string{"--repo", root, "--json", "ticket"}, row.Args...))
+			if err := command.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			var result struct{ Ticket map[string]interface{} }
+			if err := json.Unmarshal(output.Bytes(), &result); err != nil {
+				t.Fatal(err)
+			}
+			for field, expected := range row.TicketFields {
+				if actual, ok := result.Ticket[field]; !ok || !reflect.DeepEqual(actual, expected) {
+					t.Errorf("%s = %#v, want %#v", field, actual, expected)
+				}
+			}
+		})
+	}
+}
 
 func TestTicketOpenNoticketKeyword(t *testing.T) {
 	result := ToolTicketOpen("🎫️", "Skip Ticket", "NOTICKET skip ticket creation", "gpt-5-mini", "", "codex", "", true, "", "", false, "", providers.McpClientGeneric, "", "")

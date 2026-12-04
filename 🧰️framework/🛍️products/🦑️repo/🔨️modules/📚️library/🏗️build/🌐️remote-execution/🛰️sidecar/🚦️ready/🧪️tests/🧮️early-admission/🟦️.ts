@@ -5,9 +5,14 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{spawnSync}from"node:child_process";
 import{READY_POLICY_V1 as P,createReadyLeaseV1,emptyReadyStateV1,readyDigestsV1,readyDiskNeedV1,readyDiskShortV1,readyMemoryFloorMegabytesV1,runReadyV1,type ReadyLocalStateV1,type ReadyPortsV1,type ReadyStatusV1}from"../../🟦️.ts";
+import{requireTestToolV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
-const model=(...args:string[]):unknown=>JSON.parse(spawnSync("/usr/bin/python3",["-I",join(import.meta.dir,"🐍️.py"),...args],{encoding:"utf8"}).stdout);
+const model=(...args:string[]):unknown=>{
+ const result=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),...args],{encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ return JSON.parse(result.stdout);
+};
 const MB=1048576;
 
 type World={ports:ReadyPortsV1;controller:AbortController;sleeps:number[];updates:Partial<ReadyStatusV1>[];said:string[];calls:string[];shared:{state:ReadyLocalStateV1;marker:boolean;now:number}};
@@ -61,6 +66,23 @@ test("a memory wait ends after the maximum and the stage starts under its own ca
  expect(fine.sleeps.some(value=>value===P.memoryPollMilliseconds)).toBe(false);
 });
 
+test("memory wait identifies a warden hold separately from the free-memory floor",async()=>{
+ const samples=[
+  {availableMegabytes:8834,floorMegabytes:1267,heldByWarden:true},
+  {availableMegabytes:1000,floorMegabytes:1267,heldByWarden:false},
+ ];
+ const reasons=model("memory-gate",JSON.stringify(samples)) as string[];
+ for(const [index,sample] of samples.entries()){
+  const w=world({memory:()=>({...sample,ok:false}),stopAfterSleeps:1});
+  await runReadyV1(w.ports,w.controller.signal);
+  const refusal=w.updates.find(update=>update.refusal?.code==="memory-low")?.refusal;
+  expect(refusal?.en).toContain(reasons[index]!);
+  expect(refusal?.de).toContain(index===0?"Speicherwächter":"Freier Speicher");
+  expect(refusal?.en).toContain(String(sample.availableMegabytes));
+  expect(w.calls).toEqual([]);
+ }
+});
+
 test("a stage short of inodes collects every build-owned cache once, starts when that frees them and does not sweep again within the retry bound",async()=>{
  let free=false,sweeps=0;
  const short={path:"/home/deck/.cache",resource:"inodes" as const,needed:300000,available:251913};
@@ -77,4 +99,17 @@ test("a stage short of inodes collects every build-owned cache once, starts when
  expect(stuck).toBe(1);
  expect(never.updates.some(update=>update.refusal?.code==="disk-short")).toBe(true);
  expect(never.calls).not.toContain("dependencies");
+});
+
+
+test("inode sweep preserves bounded recent outcomes when the next collector starts",async()=>{
+ const short={path:"/volume",resource:"inodes" as const,needed:100000,available:12};
+ const w=world({disk:stage=>stage==="dependencies"?short:null,sweep:async request=>{for(let i=0;i<P.tailLines+4;i++)request.report(`collector ${i} completed: ${i} -> ${i+1}`);request.report("Starting collector next.");return{fits:false,consumers:[]};},stopAfterSleeps:2});
+ await runReadyV1(w.ports,w.controller.signal);
+ const tails=w.updates.filter(update=>update.tail?.length).map(update=>update.tail!);
+ expect(tails.length).toBeGreaterThan(1);
+ expect(tails.every(tail=>tail.length<=P.tailLines)).toBe(true);
+ expect(tails.at(-1)?.slice(-2)).toEqual([`collector ${P.tailLines+3} completed: ${P.tailLines+3} -> ${P.tailLines+4}`,"Starting collector next."]);
+ const refusal=w.updates.filter(update=>update.refusal?.code==="disk-short").at(-1);
+ expect(refusal?.tail?.slice(-2)).toEqual([`collector ${P.tailLines+3} completed: ${P.tailLines+3} -> ${P.tailLines+4}`,"Starting collector next."]);
 });

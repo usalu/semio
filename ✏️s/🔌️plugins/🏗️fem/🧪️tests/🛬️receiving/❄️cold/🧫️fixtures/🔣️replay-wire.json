@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "root": "◻️2d",
+      "mutation": "Fem2dMutation",
+      "wire": "pack-value"
+    },
+    {
+      "root": "🧊️3d",
+      "mutation": "Fem3dMutation",
+      "wire": "pack-value"
+    }
+  ]
+}

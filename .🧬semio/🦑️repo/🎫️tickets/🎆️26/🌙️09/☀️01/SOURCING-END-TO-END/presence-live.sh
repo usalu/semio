@@ -28,6 +28,10 @@ check_http() {
 }
 launch_owner() {
   if [ "${S_PRESENCE_LOCAL_COMPILER:-0}" = 1 ]; then
+    SEMIO_OFFLOAD=never
+    export SEMIO_OFFLOAD
+  fi
+  if [ "${S_PRESENCE_LOCAL_COMPILER:-0}" = 1 ] || [ "${S_PRESENCE_DIRECT_OWNER:-0}" = 1 ]; then
     SEMIO_SCRIPT_CAPABILITIES=$("$BUN" "$here/hub-owner-grant.ts" "$@") || exit 1
     export SEMIO_SCRIPT_CAPABILITIES
   fi
@@ -62,9 +66,14 @@ S_PRESENCE_PORTS="$ports" "$BUN" -e '
 if [ "${S_PRESENCE_PRESTARTED:-0}" = 1 ]; then
   check_http "$hub/healthz" && check_http "$hub/readyz" || exit 1
 else
-  set -- run os-hub:local-hub-owner:release --graph-policy=current --exclude-task-dependencies
-  if [ "${S_PRESENCE_LOCAL_COMPILER:-0}" = 1 ]; then set -- "$@" --offload=never; fi
-  launch_owner "$@" -- "$hub" --packages stdio,stdio-text,gis,sourcing,space > "$out/presence-live-hub.log" 2>&1 &
+  if [ "${S_PRESENCE_DIRECT_OWNER:-0}" = 1 ]; then
+    set -- ./📜️script.ts dev hub "$hub" --packages stdio,stdio-text,gis,sourcing,space
+  else
+    set -- run os-hub:local-hub-owner:release --graph-policy=current --exclude-task-dependencies
+    if [ "${S_PRESENCE_LOCAL_COMPILER:-0}" = 1 ]; then set -- "$@" --offload=never; fi
+    set -- "$@" -- "$hub" --packages stdio,stdio-text,gis,sourcing,space
+  fi
+  launch_owner "$@" > "$out/presence-live-hub.log" 2>&1 &
   pid=$!; pids="$pids $pid"
   wait_log "$pid" "$out/presence-live-hub.log" "\[dev-local-hub\] ready" "$owner_timeout" || exit 1
   check_http "$hub/healthz" && check_http "$hub/readyz" || exit 1

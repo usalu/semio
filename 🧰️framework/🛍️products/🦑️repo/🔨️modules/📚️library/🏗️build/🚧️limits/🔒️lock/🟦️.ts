@@ -1,6 +1,7 @@
-import {existsSync,readFileSync,readdirSync} from "node:fs";
+import {existsSync,readdirSync} from "node:fs";
 import {join,posix} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
+import {limitsPhysicalDirectoryV1,readLimitsFileV1} from "../📁️inventory/🟦️.ts";
 
 /** 🔒️ One difference between a `Cargo.toml` and the `Cargo.lock` that must resolve it: a typed code, the manifest, the item and the facts a message names. */
 export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
@@ -72,8 +73,13 @@ const entryVersion=(entry:string):string|undefined=>entry.split(" ")[1]?.replace
 /** 🔒️ Compares every changed `Cargo.toml` with the `Cargo.lock` of its workspace without cargo, network or build: the lock must hold the package at its version, list exactly its declared dependencies (dev, build and target tables, `workspace = true` inherited, renames resolved) and hold a version that satisfies every registry requirement. A manifest that holds a `[workspace]` is checked for every member it lists. Nothing is written: the findings name the manifest, the item and the regeneration command. */
 export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPortsV1={}):readonly LockFindingV1[]{
  const parse=ports.toml??bunToml,findings:LockFindingV1[]=[],parsedFiles=new Map<string,Table|null>(),locks=new Map<string,Lock|null>(),reported=new Set<string>();
+ const readPhysical=(file:string):unknown=>{
+  const data=readLimitsFileV1(root,file,policy.limits.maximumFileBytes);
+  if(data===null)throw Error("Physical Cargo input unavailable");
+  return parse(new TextDecoder().decode(data));
+ };
  const read=(file:string):Table|undefined=>{
-  if(!parsedFiles.has(file)){let value:Table|null=null;try{value=table(parse(readFileSync(join(root,file),"utf8")))??null;}catch(error){parsedFiles.set(file,null);if(existsSync(join(root,file)))manifestError(file,String((error as Error).message??error));return undefined;}parsedFiles.set(file,value);}
+  if(!parsedFiles.has(file)){let value:Table|null=null;try{value=table(readPhysical(file))??null;}catch(error){parsedFiles.set(file,null);if(existsSync(join(root,file)))manifestError(file,String((error as Error).message??error));return undefined;}parsedFiles.set(file,value);}
   return parsedFiles.get(file)??undefined;
  };
  const manifestError=(file:string,reason:string):void=>{if(reported.has(file))return;reported.add(file);findings.push({code:"manifest",file,item:file,detail:{reason:reason.split("\n")[0]!.slice(0,160),command:command(posix.dirname(file))}});};
@@ -82,7 +88,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   const file=posix.join(workspace,rules.lock);
   if(!locks.has(file)){
    let lock:Lock|null=null;
-   try{const packages=((table(parse(readFileSync(join(root,file),"utf8")))??{}).package as Table[]|undefined)??[],byName=new Map<string,Table[]>();for(const one of packages){const name=String(one.name),list=byName.get(name)??[];list.push(one);byName.set(name,list);}lock={packages,byName};}catch{lock=null;}
+   try{const packages=((table(readPhysical(file))??{}).package as Table[]|undefined)??[],byName=new Map<string,Table[]>();for(const one of packages){const name=String(one.name),list=byName.get(name)??[];list.push(one);byName.set(name,list);}lock={packages,byName};}catch{lock=null;}
    locks.set(file,lock);
   }
   return locks.get(file)??undefined;
@@ -105,6 +111,7 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
    const star=entry.indexOf("*");
    if(star<0){out.push(posix.join(workspace,entry));continue;}
    const base=posix.join(workspace,entry.slice(0,star)),tail=entry.slice(star+1);
+   if(!limitsPhysicalDirectoryV1(root,base))continue;
    try{for(const child of readdirSync(join(root,base),{withFileTypes:true}))if(child.isDirectory()&&child.name!=="target"&&child.name!=="node_modules")out.push(posix.join(base,child.name+tail));}catch{continue;}
   }
   return out.filter(directory=>!excluded.has(directory)&&existsSync(join(root,directory,rules.manifest))).slice(0,rules.maximumMembers);

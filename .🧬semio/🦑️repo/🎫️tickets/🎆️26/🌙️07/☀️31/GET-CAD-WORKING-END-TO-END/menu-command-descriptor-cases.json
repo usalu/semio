@@ -1,0 +1,115 @@
+[
+  {
+    "plugin": "📐️cad",
+    "app": "s.cad.cad@1/*#editor",
+    "source": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs",
+    "commands": [
+      "translateSelection",
+      "rotateSelection",
+      "scaleSelection",
+      "duplicateObject",
+      "deleteObject"
+    ]
+  },
+  {
+    "plugin": "🕸️dag",
+    "app": "s.dag.dag@1/*#editor",
+    "source": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+    "commands": [
+      "addNode",
+      "renameDagNode",
+      "disconnect"
+    ]
+  },
+  {
+    "plugin": "🌊️flow",
+    "app": "s.flow.flow@1/*#editor",
+    "source": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🙈️internal-actions-and-context-menu/🦀️.rs",
+    "commands": [
+      "reorganize"
+    ]
+  },
+  {
+    "plugin": "🌀️procedural",
+    "app": "s.procedural.generation2d@1/*#editor",
+    "source": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs",
+    "commands": [
+      "reorganize",
+      "addGeneration"
+    ]
+  },
+  {
+    "plugin": "🌀️procedural",
+    "app": "s.procedural.generation3d@1/*#editor",
+    "source": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+    "commands": [
+      "reorganize",
+      "addGeneration",
+      "removeWidget",
+      "removeGeneration",
+      "renameGeneration",
+      "updateGenerationValues",
+      "patchFlowWidgets",
+      "exportDocument"
+    ]
+  },
+  {
+    "plugin": "🏭️process",
+    "app": "s.process.process3d@1/*#editor",
+    "source": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+    "commands": [
+      "addStep",
+      "removeSelectedStep"
+    ]
+  },
+  {
+    "plugin": "🧩️puzzle",
+    "app": "s.puzzle.puzzle5d@1/*#editor",
+    "source": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🦀️.rs",
+    "commands": [
+      "openAddPartDialog",
+      "duplicateSelection"
+    ]
+  },
+  {
+    "plugin": "🔱️trinity",
+    "app": "s.trinity.jack@1/*#editor",
+    "source": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+    "commands": [
+      "formatDocument",
+      "setActiveExample"
+    ]
+  },
+  {
+    "plugin": "🔱️trinity",
+    "app": "s.trinity.rewriting@1/*#editor",
+    "source": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+    "commands": [
+      "addRuleClause",
+      "setParameter",
+      "reorganize",
+      "patchNodes",
+      "resetRule",
+      "setActiveExample",
+      "setLhsJson",
+      "setRhsJson"
+    ]
+  },
+  {
+    "plugin": "✒️writer",
+    "app": "s.writer.writer@1/*#editor",
+    "source": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️command-admission-emission-and-retained-work/🦀️.rs",
+    "commands": [
+      "formatDocument"
+    ]
+  },
+  {
+    "plugin": "🎬️sequence",
+    "app": "s.sequence.sequence@1/*#editor",
+    "source": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎹️app/🦀️.rs",
+    "commands": [
+      "addStep",
+      "reorganize"
+    ]
+  }
+]

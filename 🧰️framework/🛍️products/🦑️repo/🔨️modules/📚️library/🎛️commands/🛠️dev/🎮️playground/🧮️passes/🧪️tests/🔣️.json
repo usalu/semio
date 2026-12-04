@@ -1,0 +1,10 @@
+[
+  {"host":"bim","missing":["bim","stdio"],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true},{"selected":["stdio"],"freshLane":false}],"strategy":"grouped"},
+  {"host":"bim","missing":[],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true}],"strategy":"grouped"},
+  {"host":"bim","missing":["bim","stdio"],"fresh":false,"passes":[{"selected":["bim","stdio"],"freshLane":false}],"strategy":"grouped"},
+  {"host":"bim","missing":[],"fresh":false,"passes":[],"strategy":"grouped"},
+  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing","sourcing-module-windows","sourcing-module-beams"],"fresh":false,"passes":[{"selected":["sourcing"],"freshLane":false},{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false},{"selected":["sourcing-module-beams"],"freshLane":false}],"strategy":"per-component"},
+  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing-module-windows","sourcing-module-beams"],"fresh":true,"passes":[{"selected":["sourcing"],"freshLane":true},{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false},{"selected":["sourcing-module-beams"],"freshLane":false}],"strategy":"per-component"},
+  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing-module-windows"],"fresh":false,"passes":[{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false}],"strategy":"per-component"},
+  {"host":"sourcing","missing":[],"fresh":false,"passes":[],"strategy":"per-component"}
+]

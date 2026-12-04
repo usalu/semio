@@ -116,7 +116,6 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
                 plugin_job_yield_once().await;
             }
             assert!(app.close_terminal_is_empty());
-            eprintln!("[TRACE] actual registered keyed dispatch {} preserved exact target supersession, rebased its worker, published count{expected}, and closed every retained owner", case["id"]);
         }
         for case in fixture["lostReservations"].as_array().unwrap() {
             let mut app = VcsArtifactApp::<A>::with_registry(A::default(), registry().await, protocol::ActorId("fixture".into()), mounted_policy, identity).await.expect("the reference snapshot births");
@@ -178,7 +177,6 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
                 plugin_job_yield_once().await;
             }
             assert!(app.close_terminal_is_empty());
-            eprintln!("[TRACE] actual registered keyed dispatch {} preserved foreign reservation, retired seven UTF-8 bytes exactly, and delivered rejection after vacancy", case["id"]);
         }
     }
     #[doc(hidden)]
@@ -245,7 +243,6 @@ pub async fn test_typed_operation_slot_preadmission<A: ArtifactApp + Default>(re
             plugin_job_yield_once().await;
         }
         assert!(app.close_terminal_is_empty());
-        eprintln!("[TRACE] actual typed ingress pre-admitted slot {VACANT} under 63 live foreign reservations and retained its funded input without minting an operation at true saturation");
     }
     #[doc(hidden)]
 pub async fn test_typed_operation_slot_retirement_under_storm<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
@@ -268,7 +265,6 @@ pub async fn test_typed_operation_slot_retirement_under_storm<A: ArtifactApp + D
             assert_eq!(live, 0, "action {index} {}; an admitted slot must have exactly one release path the same turn driver walks", released_slot_census(&app, HOST_CONTINUATIONS_PER_ACTION));
         }
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
-        eprintln!("[TRACE] actual {ACTIONS} storm actions each released their typed-operation slot within {HOST_CONTINUATIONS_PER_ACTION} host continuations, peak occupancy {highest}");
     }
     #[doc(hidden)]
 pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
@@ -293,7 +289,6 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         drive_host_typed_continuations(&mut app, RECEIVER, CONTINUATIONS, mounted_policy, identity, cx).await;
         assert_eq!(app.live_typed_operation_slots(), 0, "a cancelled operation {}", released_slot_census(&app, CONTINUATIONS));
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
-        eprintln!("[TRACE] actual settled, latest-wins-replaced and cancelled typed operations each released their exact slot within {CONTINUATIONS} host continuations");
     }
     fn fixture_cancellation_lease<A: ArtifactApp>(app: &mut VcsArtifactApp<A>, key: &semio_plugin_operation::ToolOperationKey, cx: &mut semio_framework_job::StepContext<'_>) -> semio_plugin_operation::ToolCancellationLease {
         artifact_app_laws::ensure_fixture_cancellation_issuer(app, cx).expect("original cancellation issuer");
@@ -437,7 +432,6 @@ pub async fn test_typed_operation_never_parks_a_turn_that_reports_no_runnable_wo
         assert!(!app.has_pending_typed_operations(), "the admitting call ended owing typed-operation work; it {}", released_slot_census(&app, spent));
         assert_landing_terminal_lane(terminal.as_ref(), verb, spent);
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
-        eprintln!("[TRACE] actual one mutating typed operation kept its turn runnable through all {spent} continuations of the call that admitted it");
     }
     #[doc(hidden)]
 pub async fn test_typed_operation_completes_under_a_status_only_host_call<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
@@ -459,7 +453,6 @@ pub async fn test_typed_operation_completes_under_a_status_only_host_call<A: Art
         );
         assert_landing_terminal_lane(terminal.as_ref().or(drain.terminal.as_ref()), verb, spent + drained);
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
-        eprintln!("[TRACE] actual a status-only host call finished its typed operation in {spent} continuations, with {drained} drain continuations after it");
     }
     #[doc(hidden)]
 pub async fn test_typed_operation_lands_its_edit_inside_the_admitting_call<A: ArtifactApp + Default>(registry: AppActionRegistry, verb: &str, command: fn(&str, i32) -> A::Command, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) {
@@ -493,7 +486,6 @@ pub async fn test_typed_operation_lands_its_edit_inside_the_admitting_call<A: Ar
             released_slot_census(&app, spent)
         );
         close_fixture_app_to_terminal_emptiness(&mut app, mounted_policy, cx).await;
-        eprintln!("[TRACE] actual the admitting call handed back the {lane:?} lane ({body:?}), {} completion witness(es) and {} history patch(es) within {spent} continuations", census.completions, census.history_patches);
     }
     fn released_slot_census<A: ArtifactApp>(app: &VcsArtifactApp<A>, continuations: usize) -> String {
         let owners: Vec<String> = (0..ARTIFACT_LIVE_OUTPUT_SLOTS)

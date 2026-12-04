@@ -1,0 +1,9 @@
+{
+  "workspaces": {"shell":"pkg","nested":"pkg/sub","alias":"pkg/sub","sibling":"pkg/subset"},
+  "cases": [
+    ["pkg", "shell/dep"], ["pkg/index.ts", "shell/dep"],
+    ["pkg/sub", "nested/dep"], ["pkg/sub/src/file.ts", "nested/dep"],
+    ["pkg/subset/z.ts", "sibling/dep"], ["pkg/submarine/z.ts", "shell/dep"],
+    ["outside.ts", "dep"], ["pkg-other/index.ts", "dep"]
+  ]
+}

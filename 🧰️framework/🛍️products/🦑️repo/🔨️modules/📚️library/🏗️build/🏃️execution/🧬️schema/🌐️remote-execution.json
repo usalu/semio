@@ -2151,7 +2151,7 @@
                   "cause": {"$ref": "#/definitions/Refusal"},
                   "scope": {"$ref": "#/definitions/RefusalScope"},
                   "secondsLeft": {"type": "integer", "minimum": 0},
-                  "streak": {"type": "integer", "minimum": 1},
+                  "streak": {"description": "Consecutive refusals for this cause; zero after an action completes while the cooldown remains active.", "type": "integer", "minimum": 0},
                   "peakMegabytes": {"type": "integer", "minimum": 0}
                 }
               }

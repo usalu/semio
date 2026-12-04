@@ -2,6 +2,9 @@ import registryData from "./🔣️.json" with { type: "json" };
 import registrySchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { compileJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { resolveBuildHelpLanguageV1 } from "../../🏗️build/⚙️operations/📖️help/🟦️.ts";
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { ScriptCommand, ScriptInvocation, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
 /** 🛗️ What a command's process needs before it can start: `none` runs on a fresh clone with only Bun, `dependencies` needs the locked dependencies, which the router provisions first, `staged` needs them installed to load and ensures their freshness during its own staging. */
@@ -11,7 +14,10 @@ export type RootCommandRequiresV1 = "none" | "dependencies" | "staged";
 export type RootCommandTextV1 = Readonly<Record<string, string>>;
 
 /** 🛤️ A route of a command whose need differs from the command's, selected by its leading segments. */
-export type RootCommandRouteV1 = Readonly<{ segments: readonly string[]; requires: RootCommandRequiresV1; reason: RootCommandTextV1 }>;
+export type RootCommandRouteV1 = Readonly<{ segments: readonly string[]; requires: RootCommandRequiresV1; reason: RootCommandTextV1; owner?: RootCommandOwnerV1 }>;
+
+/** 📦️ A root route whose implementing class is supplied by its package. */
+export type RootCommandOwnerV1 = Readonly<{ packageRoot: string; loader: string }>;
 
 /** 🧭️ One command of the root script as the registry declares it. */
 export type RootCommandV1 = Readonly<{ id: string; module: string; export: string; requires: RootCommandRequiresV1; reason: RootCommandTextV1; routes?: readonly RootCommandRouteV1[]; synopsis?: string; summary: RootCommandTextV1 }>;
@@ -50,6 +56,22 @@ export function readRootCommandRegistryV1(value: unknown): RootCommandRegistryV1
 export function rootCommandRequirementV1(command: RootCommandV1, segments: readonly string[]): RootCommandRequiresV1 {
   const matches = (command.routes ?? []).filter((route) => route.segments.every((segment, index) => segments[index] === segment));
   return matches.reduce<RootCommandRouteV1 | undefined>((best, route) => (best === undefined || route.segments.length > best.segments.length ? route : best), undefined)?.requires ?? command.requires;
+}
+
+/** 💤️ Loads the selected declared package's own lazy command while preserving the original process. */
+export async function loadRootCommandOwnerV1(repoRoot: string, command: string, segments: readonly string[]): Promise<{ Owner: ScriptCommand; packageRoot: string }> {
+  const routes = rootCommandRegistryV1().commands.find(row => row.id === command)?.routes ?? [];
+  const selected = routes.filter(row => row.owner && row.segments.every((segment, at) => segments[at] === segment)).sort((a,b) => b.segments.length-a.segments.length)[0]?.owner;
+  if (!selected || selected.packageRoot.split("/").some(part => !part || part === "." || part === ".." || /[\\:\0]/u.test(part))) throw Error("Declared root route package owner required");
+  const packageRoot = join(realpathSync(repoRoot),selected.packageRoot);
+  const entry = join(packageRoot,"📜️script.ts");
+  if (realpathSync(entry) !== entry) throw Error("Physical root route package owner required");
+  const module:Record<string,unknown> = await import(pathToFileURL(entry).href);
+  const load = module[selected.loader];
+  if (typeof load !== "function") throw Error("Declared root route package loader required");
+  const Owner = await load();
+  if (typeof Owner !== "function" || typeof Owner.prototype?.run !== "function") throw Error("Declared root route command required");
+  return {Owner,packageRoot};
 }
 
 const REQUIRES_LABELS: Readonly<Record<RootCommandRequiresV1, string>> = { none: "requiresNone", dependencies: "requiresDependencies", staged: "requiresStaged" };

@@ -146,7 +146,3 @@ impl RetainedClone for RasterImagePayload {
     type Cursor = RetainedAliasCursor<Self>;
     fn retained_clone_cursor() -> Self::Cursor { Self::Cursor::default() }
 }
-
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-mod tests;

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "active-backup-is-not-a-lane",
+    "maximumLanes": 2,
+    "lanes": [
+      {
+        "name": "held",
+        "hours": 72,
+        "held": true,
+        "backup": true
+      },
+      {
+        "name": "fresh",
+        "hours": 1,
+        "held": false,
+        "backup": false
+      }
+    ],
+    "gone": [],
+    "preservedBackups": [
+      "held"
+    ]
+  },
+  {
+    "id": "preserve-backups-while-pruning-real-lane",
+    "maximumLanes": 2,
+    "lanes": [
+      {
+        "name": "live",
+        "hours": 72,
+        "held": true,
+        "backup": true
+      },
+      {
+        "name": "stale",
+        "hours": 30,
+        "held": false,
+        "backup": false
+      },
+      {
+        "name": "fresh",
+        "hours": 1,
+        "held": false,
+        "backup": false
+      }
+    ],
+    "gone": [
+      "stale"
+    ],
+    "preservedBackups": [
+      "live"
+    ]
+  },
+  {
+    "id": "two-held-backups-do-not-evict-fresh-lane",
+    "maximumLanes": 3,
+    "lanes": [
+      {
+        "name": "held",
+        "hours": 72,
+        "held": true,
+        "backup": true
+      },
+      {
+        "name": "also-held",
+        "hours": 71,
+        "held": true,
+        "backup": true
+      },
+      {
+        "name": "fresh",
+        "hours": 1,
+        "held": false,
+        "backup": false
+      }
+    ],
+    "gone": [],
+    "preservedBackups": [
+      "held",
+      "also-held"
+    ]
+  },
+  {
+    "id": "retired-lane-takes-its-backup",
+    "maximumLanes": 2,
+    "lanes": [
+      {"name": "retired", "hours": 30, "held": false, "backup": true}
+    ],
+    "gone": ["retired"],
+    "preservedBackups": []
+  }
+]

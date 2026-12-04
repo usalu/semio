@@ -1,0 +1,5 @@
+# Canonical CAD viewer acceptance
+
+The ready-to-run canonical browser journey now requires a real editor to viewer to editor round trip in both English and German. The shared viewer journey makes an edit, requires the exact rendered instance IDs, mesh bindings and geometry in the viewer, confirms only its Shape pane remains and the palette does not expose edit operations, and requires the same rendered scene and editor panes on return. The canonical route exercises the ordinary browser module. The standalone viewer runner still enables its diagnostic module interception and optional archive capture.
+
+The authored roster already contained 70 steps at the start of this change, 35 per locale. The two viewer steps bring it to 72. The earlier progress entry stating 54 was stale. The new wiring test failed before integration and all 15 roster tests passed afterwards, including omission of either locale's viewer step. Bun parsed the changed TypeScript sources. These results establish selection and receipt requirements. The actual managed and canonical browser owners are still waiting, with no viewer runtime result.

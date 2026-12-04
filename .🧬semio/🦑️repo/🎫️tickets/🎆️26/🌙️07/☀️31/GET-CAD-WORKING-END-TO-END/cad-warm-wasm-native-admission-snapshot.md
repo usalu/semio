@@ -1,0 +1,7 @@
+# Warm Wasm and Native Admission Snapshot
+
+At the 2026-12-03 09:34 UTC scheduler snapshot, archive-cancellation job `36b7a818-5743-462f-ae38-c52582be62d9` and the exact `command-fixtures-and-retained-lanes` test-file job `67beca27-2223-4847-9faa-8e76f92ea1d7` held the two scheduler slots. The warm Cargo/Wasm job `5ba42ca6-656c-4994-94ff-3aa802db5a17` was first in the scheduler queue after about 1,727 seconds, requesting 4,098 MiB at that gate.
+
+The native test-file owner PID 7328 was initially observed waiting on a 1,659 MiB capacity grant; a subsequent snapshot showed that exact grant admitted, and its real child PID 80312 had begun `repo cargo --store=shared --configuration=prototype -- test -p semio-s-artifact-cad-cad-editor --test cad_editor_commands_lanes --no-run`. No test verdict is established. The other active Cargo owner PID 71237 was running its distinct archive-cancellation test target; its compiler broker reported individual unit admission waits.
+
+In the later capacity snapshot, the host had 4,509 MiB available but 5,783 MiB unrealized reservations; computed headroom was −6,239 MiB with the managed budget binding. Therefore a hypothetical free scheduler slot alone would not demonstrate that the warm Wasm request could start: it would still need its own genuine capacity admission. Values are a momentary observation, not a forecast or a reason to interrupt any owner. No work was submitted, signalled, or changed.

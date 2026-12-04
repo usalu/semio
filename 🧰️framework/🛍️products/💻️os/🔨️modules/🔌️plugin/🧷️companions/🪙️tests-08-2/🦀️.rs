@@ -19,3 +19,9 @@ pub mod runtime_ops_test_hosts;
 #[cfg(test)]
 #[path = "../../🪝️mounts/⚛️wp4-reactor/🧪️test-hosts/🖼️reactor-surfaces/🦀️.rs"]
 pub mod reactor_surfaces_test_hosts;
+
+#[cfg(test)]
+pub use semio_plugin_runtime_ops::ops_ingress;
+#[cfg(test)]
+#[path = "../../⚛️reactor/🏃️runtime/🎞️command/📥️custody/🧪️tests/🦀️.rs"]
+mod original_media_command_custody_tests;

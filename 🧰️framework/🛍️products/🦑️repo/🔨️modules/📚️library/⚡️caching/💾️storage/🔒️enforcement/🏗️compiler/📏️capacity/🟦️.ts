@@ -3,7 +3,7 @@ import{withRetainedOperationsV1,withRetainedOperationV1,requireRetainedOperation
 import{withNativeImageTerminalCloseV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📋️state/🟦️.ts";
 import{AsyncLocalStorage}from"node:async_hooks";
 import{nativeStatfsV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import{resolve}from"node:path";
+import{dirname,resolve}from"node:path";
 import{randomBytes}from"node:crypto";
 import{acquireFreshResourceLeaseV1,acquireQueuedResourceLease,acquireResourceLease,checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import type{NativeImageStorageV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -21,13 +21,13 @@ function writerOperation<T>(scope:WriterScope,control:ResourceLeaseControl,body:
 function workspaceOwner(storage:NativeStorageReservationV1,control:ResourceLeaseControl):WriterScope{requireIssuedResourceControlV1(control);requireNativeStorageReservationV1(storage,control);const owner=owners.get(storage);if(!owner?.live||storage.allocation.kind!=="compiler-workspace")throw Error("Original compiler workspace writer lifetime retired");requireNativeStorageReservationV1(storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);return owner;}
 type HeadroomAdmissionV1<T>=Readonly<{admitted:true;value:T}>|Readonly<{admitted:false;availableBytes:number}>;
 /** ⏳️ Queues a short image with progress and cancellation instead of failing while other compiles or maintenance still free it; only an impossible or long-expired requirement refuses. */
-async function admitCompilerHeadroomV1<T>(image:Pick<NativeImageStorageV1,"maximumPhysicalBytes">,control:ResourceLeaseControl,requiredBytes:number,request:Readonly<{wait:boolean;maximumWaitMilliseconds?:number}>,attempt:()=>Promise<HeadroomAdmissionV1<T>>):Promise<T>{
- const pace=schema.definitions.Wait.const,language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,start=Date.now(),gib=(bytes:number)=>(bytes/1073741824).toFixed(1),format=(key:"waiting"|"refused",availableBytes:number,seconds:number)=>pace.messages[language][key].replace("{seconds}",String(seconds)).replace("{available}",gib(availableBytes)).replace("{required}",gib(requiredBytes));
+async function admitCompilerHeadroomV1<T>(image:Pick<NativeImageStorageV1,"maximumPhysicalBytes"|"root">,control:ResourceLeaseControl,requiredBytes:number,request:Readonly<{wait:boolean;maximumWaitMilliseconds?:number}>,attempt:()=>Promise<HeadroomAdmissionV1<T>>):Promise<T>{
+ const pace=schema.definitions.Wait.const,language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,start=Date.now(),gib=(bytes:number)=>(bytes/1073741824).toFixed(1),format=(key:"waiting"|"refused",availableBytes:number,seconds:number,hostFreeBytes?:number)=>pace.messages[language][key].replace("{seconds}",String(seconds)).replace("{available}",gib(availableBytes)).replace("{required}",gib(requiredBytes)).replace("{hostFree}",hostFreeBytes===undefined?"unknown":gib(hostFreeBytes)).replace("{imageMaximum}",gib(image.maximumPhysicalBytes));
  let interval=pace.minimumMilliseconds,reported=-pace.reportMilliseconds;
  for(;;){
   const outcome=await attempt();if(outcome.admitted)return outcome.value;
   const elapsed=Date.now()-start;
-  if(!request.wait||requiredBytes>image.maximumPhysicalBytes||elapsed>=Math.min(pace.maximumMilliseconds,request.maximumWaitMilliseconds??pace.maximumMilliseconds))throw Error(format("refused",outcome.availableBytes,Math.round(elapsed/1000)));
+  if(!request.wait||requiredBytes>image.maximumPhysicalBytes||elapsed>=Math.min(pace.maximumMilliseconds,request.maximumWaitMilliseconds??pace.maximumMilliseconds))throw Error(format("refused",outcome.availableBytes,Math.round(elapsed/1000),await nativeStatfsV1(dirname(image.root),{bigint:true}).then(host=>Number(host.bavail*host.bsize),()=>undefined)));
   const remaining=checkResourceLeaseControl(control);await control.publish({resource:schema.definitions.Protocol.const.resource+":headroom",mode:"shared",elapsedMs:elapsed});
   if(elapsed-reported>=pace.reportMilliseconds){reported=elapsed;process.stderr.write(format("waiting",outcome.availableBytes,Math.round(elapsed/1000))+"\n");}
   await sleepV1(Math.min(interval,remaining??interval),undefined,{signal:control.signal}).catch(error=>{control.signal.throwIfAborted();throw error;});interval=Math.min(interval*2,pace.maximumIntervalMilliseconds);

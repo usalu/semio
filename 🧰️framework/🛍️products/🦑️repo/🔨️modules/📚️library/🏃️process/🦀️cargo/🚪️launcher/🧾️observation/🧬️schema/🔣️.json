@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo Invocation Observation V1",
+  "definitions": {
+    "Limits": {
+      "const": {
+        "maximumLineBytes": 1048576,
+        "maximumMessages": 100000,
+        "maximumMessageBytes": 67108864
+      }
+    },
+    "Outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "units",
+        "buildScripts"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "buildScripts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

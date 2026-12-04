@@ -1,0 +1,7 @@
+# Hub Locked Metadata Preparation Failure
+
+The `cad-locked-metadata-hub-warm-priority-1.stderr.log` run exited 1 for captured source snapshot `sha256:d93e7b66e8ae`. The retained output reaches Cargo preparation, including Trinity Jack `graph-generate`, and then reports concurrent source editing of the captured Jack directory (reference `b9f4353f`). It announces a 250 ms wait and a new snapshot retry, then the outer repository command reports failure. The retained stream contains an explicit ellipsis, so it does not establish the outcome of that announced retry. No Cargo metadata or `--locked` dependency resolution verdict appears in the retained output.
+
+The preceding graph progress line names Jack’s manifest; the concurrent-edit report names the enclosing Jack directory and does not identify that manifest as the changed input. The current live and captured manifest bytes match, but that later observation cannot establish their contents at the time of the failure. The outer report also says 129 live files changed after the captured snapshot; this does not establish which observation caused the preparation refusal.
+
+The restart owner announces the retry before launching its replacement. A fresh, normally owned metadata run with complete retained child output and its typed reference is needed to distinguish a preparation retry failure from a later command failure and to determine whether any lock defect remains. No replacement run was launched and the active Wasm owner was not disturbed.

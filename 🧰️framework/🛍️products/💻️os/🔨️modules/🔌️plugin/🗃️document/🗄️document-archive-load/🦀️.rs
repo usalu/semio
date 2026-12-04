@@ -276,33 +276,48 @@ where
 }
 
 
-/// ⏳️ How long an owner has waited while its witness of progress stayed unchanged; the pure rule behind the whole-document wait ceiling of the maintenance ladder.
+/// ⏳️ How long an owner has waited while its witness of progress stayed unchanged; the pure rule behind the whole-document wait ceiling of the maintenance ladder. Without a clock every observation counts as `STALL_WAIT_TICK_US`, so the ceiling always arms.
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug)]
 pub struct StallWait<W> {
-    since: Option<(u64, W)>,
+    clocked: Option<(u64, W)>,
+    ticked: Option<(u64, W)>,
+    ticks: u64,
 }
+
+/// ⏳️ The wait one observation counts for while no clock is available.
+#[doc(hidden)]
+pub const STALL_WAIT_TICK_US: u64 = 1_000;
 
 impl<W> Default for StallWait<W> {
     fn default() -> Self {
-        Self { since: None }
+        Self { clocked: None, ticked: None, ticks: 0 }
     }
 }
 
 impl<W: Copy + PartialEq> StallWait<W> {
-    pub fn observe(&mut self, now_us: Option<u64>, witness: W) -> Option<u64> {
-        let now_us = now_us?;
-        match self.since {
-            Some((since_us, seen)) if seen == witness => Some(now_us.saturating_sub(since_us)),
-            _ => {
-                self.since = Some((now_us, witness));
-                Some(0)
+    pub fn observe(&mut self, now_us: Option<u64>, witness: W) -> u64 {
+        fn step<W: Copy + PartialEq>(slot: &mut Option<(u64, W)>, now_us: u64, witness: W) -> u64 {
+            match *slot {
+                Some((since_us, seen)) if seen == witness => now_us.saturating_sub(since_us),
+                _ => {
+                    *slot = Some((now_us, witness));
+                    0
+                }
+            }
+        }
+        match now_us {
+            Some(now_us) => step(&mut self.clocked, now_us, witness),
+            None => {
+                self.ticks = self.ticks.saturating_add(STALL_WAIT_TICK_US);
+                step(&mut self.ticked, self.ticks, witness)
             }
         }
     }
 
     pub fn clear(&mut self) {
-        self.since = None;
+        self.clocked = None;
+        self.ticked = None;
     }
 }
 
@@ -654,7 +669,7 @@ mod progress_laws {
 mod stall_wait_laws {
     use super::StallWait;
 
-    /// ⏳️ LAW (vectors `⏳️archive-wait`): a wait ends as expired exactly when its witness stayed unchanged for the ceiling; any witness change or clear restarts it; no clock never expires.
+    /// ⏳️ LAW (vectors `⏳️archive-wait`): a wait ends as expired exactly when its witness stayed unchanged for the ceiling; any witness change or clear restarts it; no clock counts one tick per observation and expires by count.
     #[test]
     fn a_wait_expires_only_while_its_witness_stays_unchanged() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/⏳️archive-wait/🔣️.json")).unwrap();
@@ -667,9 +682,12 @@ mod stall_wait_laws {
                     wait.clear();
                     continue;
                 }
-                let waited = wait.observe(step["nowUs"].as_u64(), step["witness"].as_u64().unwrap());
-                assert_eq!(waited, step["waitedUs"].as_u64(), "{sequence}");
-                expired |= waited.is_some_and(|waited| waited >= ceiling);
+                let mut waited = 0;
+                for _ in 0..step["repeat"].as_u64().unwrap_or(1) {
+                    waited = wait.observe(step["nowUs"].as_u64(), step["witness"].as_u64().unwrap());
+                    expired |= waited >= ceiling;
+                }
+                assert_eq!(waited, step["waitedUs"].as_u64().unwrap(), "{sequence}");
             }
             assert_eq!(expired, sequence["expires"].as_bool().unwrap(), "{sequence}");
         }

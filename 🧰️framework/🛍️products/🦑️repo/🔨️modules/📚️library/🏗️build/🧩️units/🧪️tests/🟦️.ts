@@ -73,6 +73,19 @@ describe("schema, policy and graph laws", () => {
       if (failures.length === 0) {const plan = planUnitsV1(row.graph); expect(answers[row.name].order).toEqual([...plan.order]); expect(answers[row.name].layer).toEqual(plan.layer);}
     }
   });
+  test("deep dependency chains match the graphlib oracle", async () => {
+    const expected: number[] = oracle("depth", fixture.depthCase);
+    const template = fixture.graphs[0]!.graph.units[0]! as UnitV1;
+    const id = (index: number) => "go:" + index;
+    const units = expected.map(index => ({...template, id: id(index), dependencies: index ? [{unit: id(index - 1), use: "declared" as const}] : []})).reverse();
+    const plan = planUnitsV1({version: 1, units});
+    expect(plan.order).toEqual(expected.map(id));
+    expect(plan.layer[id(units.length - 1)]).toBe(units.length - 1);
+    expect(criticalPathV1(plan, () => 1).path).toEqual(plan.order);
+    const result = await runUnitsV1(plan, policy, {digest: () => "", execute: () => {throw Error("cancelled work ran");}}, memoryUnitsStoreV1(), {concurrency: 1, signal: AbortSignal.abort(), only: [id(units.length - 1)]});
+    expect(result.cancelled).toBe(true);
+    expect(result.units.length).toBe(units.length);
+  });
   test("planning helpers: affected units, critical path, condensation", () => {
     const row = (fixture.scenarios as any[])[0], plan = planUnitsV1(row.graph as UnitGraphV1);
     expect(affectedUnitsV1(plan, ["a.src"])).toEqual(["go:a", "go:b", "go:c", "go:c#test", "go:d"]);

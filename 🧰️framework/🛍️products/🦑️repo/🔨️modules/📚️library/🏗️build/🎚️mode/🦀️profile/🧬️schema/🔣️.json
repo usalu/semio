@@ -322,6 +322,11 @@
             "rustdoc"
           ]
         },
+        "selectedManifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
         "compositions": {
           "type": "array",
           "minItems": 1,
@@ -432,6 +437,7 @@
             "semio-hub-procedural-component",
             "semio-hub-sourcing-component",
             "semio-hub-space-component",
+            "semio-hub-stdio-bim-component",
             "semio-hub-stdio-component",
             "semio-hub-stdio-office-component",
             "semio-hub-stdio-pdf-component",
@@ -450,6 +456,10 @@
             "semio-hub-fem-component",
             "semio-hub-flow-component",
             "semio-hub-gis-component",
+            "semio-hub-norm-component",
+            "semio-hub-norm-eurocode-component",
+            "semio-hub-norm-eurocode-materials-component",
+            "semio-hub-norm-eurocode-structural-component",
             "semio-hub-playbook-component",
             "semio-hub-procedural-component",
             "semio-hub-process-component",
@@ -460,6 +470,15 @@
             "semio-hub-stdio-text-component"
           ]
         },
+        "browserLeanCanvasManifests": [
+          "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+          "🧰️framework/🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+        ],
+        "browserLeanManifests": [
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+          "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+        ],
         "evidence": {
           "dev": "authored:interactive-native-package-constraints",
           "wasm-prototype": "authored:interactive-wasm-package-constraints",
@@ -572,6 +591,23 @@
             "llvm-cov",
             "nextest"
           ]
+        ],
+        "nativeReleaseCodegenOverrides": [
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-s-artifact-stdio-txt-tests",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-hub-gis-gismap-editor",
+            "codegenUnits": 8
+          },
+          {
+            "owner": "Cargo.toml",
+            "package": "semio-os-mcp-plugin-runtime",
+            "codegenUnits": 8
+          }
         ]
       }
     },
@@ -680,7 +716,8 @@
         "requiresConsumedView",
         "digest",
         "workspaceOwner",
-        "workspaceKind"
+        "workspaceKind",
+        "nativeReleaseCodegenOverrides"
       ],
       "properties": {
         "version": {
@@ -780,6 +817,13 @@
             "repository",
             "isolated"
           ]
+        },
+        "nativeReleaseCodegenOverrides": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/definitions/NativeReleaseCodegenOverride"
+          }
         }
       }
     },
@@ -959,6 +1003,30 @@
         },
         "prebuilt": {
           "type": "boolean"
+        }
+      }
+    },
+    "NativeReleaseCodegenOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "package",
+        "codegenUnits"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "package": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "codegenUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
         }
       }
     }

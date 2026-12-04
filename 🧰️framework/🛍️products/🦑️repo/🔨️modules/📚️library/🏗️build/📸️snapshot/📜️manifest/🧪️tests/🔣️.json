@@ -1,4 +1,13 @@
 {
+  "canonical": {"files":{"2":"two","10":"ten","__proto__":"source","constructor":"member","😀":"supplementary","":"private"},"flags":"--release","generated":"","lockfiles":{},"sources":"sha256:s","toolchain":"t1","version":1},
+  "membership": {
+    "before": "🧰️framework/app/known.ts",
+    "selected": "🧰️framework/app/",
+    "added": "🧰️framework/app/new/deep.ts",
+    "excluded": "🧰️framework/app/.cache/generated.ts",
+    "unrelated": "🧰️framework/other/unrelated.ts",
+    "outside": "♻️mit-bestand/package.json"
+  },
   "applies": [
     {"name": "all same", "files": {"a": "h1", "b": "h2"}, "lock": {}, "live": {"a": "h1", "b": "h2"}, "adopted": {}, "publish": "current", "changed": []},
     {"name": "one moved", "files": {"a": "h1", "b": "h2"}, "lock": {}, "live": {"a": "h1", "b": "h9"}, "adopted": {}, "publish": "keep", "changed": ["b"]},

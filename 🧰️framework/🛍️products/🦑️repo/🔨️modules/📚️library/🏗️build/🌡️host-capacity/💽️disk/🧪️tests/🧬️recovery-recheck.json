@@ -1,0 +1,7 @@
+{
+ "type": "object", "additionalProperties": false, "required": ["cases", "boundaryCases"],
+ "properties": {
+  "cases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["name", "offset", "sameVolume", "admit"], "properties": {"name": {"type": "string"}, "offset": {"type": "integer"}, "sameVolume": {"type": "boolean"}, "admit": {"type": "boolean"}}}},
+  "boundaryCases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["name", "recoveryOffset", "lastOffset", "admit"], "properties": {"name": {"type": "string"}, "recoveryOffset": {"type": "integer"}, "lastOffset": {"type": "integer"}, "admit": {"type": "boolean"}}}}
+ }
+}

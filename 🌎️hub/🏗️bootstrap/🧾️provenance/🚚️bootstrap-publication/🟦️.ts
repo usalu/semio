@@ -25,7 +25,8 @@ import { type LocalProfile } from "../../../🚀️local-bootstrap/🛂authentic
 import { finishLocalHub, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS, type LocalHubRun, type LocalHubHostV1, withLocalHubHostTaskV1, withLocalHubHostCandidateV1, withLocalHubRunTaskV1, withCapturedLocalHubHostV1, startLocalHub, waitForReadiness } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { type TrustedBootstrapMaterializationV1, type TrustedBootstrapPublishedV1, trustedBootstrapRecordReceipt } from "../🗃️bootstrap-bundle/🟦️.ts";
 import { trustedBootstrapExecutionProtocol } from "../🧮️bootstrap-claims/🟦️.ts";
-import { trustedBootstrapReadRegular } from "../🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapReadRegular, type TrustedBootstrapPackageSpecV1 } from "../🧭️bootstrap-selection/🟦️.ts";
+import { withMaterializedTrustedCatalogBundleV1 } from "./🧱️materialized-bundle/🟦️.ts";
 import { liveDirectoryCommandRequestId, postLiveDirectoryCommand } from "../../../🚀️local-bootstrap/🧰️mcp-process-support/🟦️.ts";
 import { proveTrustedGisColdMapComponentV1, stageTrustedBootstrapCandidateCurrent } from "./🗺️gis-proofs-and-staging/🟦️.ts";
 import { trustedBootstrapCurrent, trustedBootstrapPublicationRevision, trustedBootstrapReadCurrentPointer, trustedBootstrapVerifyPublication } from "./🔄️rotation-and-current-pointer/🟦️.ts";
@@ -56,6 +57,14 @@ async function publishTrustedBootstrapCurrent(host:LocalHubHostV1,phaseControl:C
 
   }
   }));
+}
+
+/** 🧪️ Builds and publishes one real generation exclusively inside a fresh candidate Host. */
+export function withPublishedIsolatedTrustedCatalogV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,published:TrustedBootstrapPublishedV1)=>Promise<T>):Promise<T>{
+  return withLocalHubHostCandidateV1(host,phaseControl,(candidate,context)=>withMaterializedTrustedCatalogBundleV1(candidate,context.control,selection,(receipt,actual)=>withLocalHubHostTaskV1(candidate,actual,async owned=>{
+    const published=await publishTrustedBootstrapCurrent(candidate,actual,receipt,mkdtempSync(join(owned.dataRoot,"publication-")),null);
+    return consume(candidate,actual,receipt,published);
+  })));
 }
 
 async function proveTrustedStdioGisCandidatePlan(run: LocalHubRun, receipt: TrustedBootstrapMaterializationV1, envelope: Record<string, any>): Promise<Record<string, any>> {

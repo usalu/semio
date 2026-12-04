@@ -1,0 +1,7 @@
+# Retained clone reply API build blocker
+
+The wu9THyA component compile reported E0599 at `RetainedCloneClose::vacant_ticket_reply_slot`: `FactoryTicketClose` lacked `vacant_reply_slot`. The current shared source already has a public method on `FactoryTicketClose` in `retirement/tickets/close`, reexported by retirement, and clone-source has the direct retirement dependency. The method refuses resident invocation, grant, work, original loan or body metadata and lends the same resident reply slot; its focused unit test checks refusal for populated metadata, recorded-reply preservation and drain. `ManuallyDrop<T>` dereferences to `T`, so the live forwarding call uses that method directly.
+
+Current live and current `bim-example` held source bytes for the defining file are identical (SHA-256 `29a703510fba6b4eb316d5dff2fb4df3a6685fb97a04c2a0a2a7f43fdc6d5e8e`) and contain the method. These current bytes do not establish what the failed compiler read or whether a stale dependency artifact was reused. No production edit, new test run, build, or cache cleanup was performed; the next capture must verify the exact compiler input and dependency artifact provenance.
+
+Independent unit-provenance audit found the wu9THyA Cargo JSON marked both host and wasm `semio-framework-value-retirement-contract` artifacts `fresh:true`. The three-unit run did not recompile the API-defining crate; this supports a stale reused dependency artifact, though it does not by itself prove why Cargo considered it fresh.

@@ -1,0 +1,14 @@
+[
+  {
+    "dimension": "2d",
+    "artifactDirectory": "◻️2d",
+    "editor": "🎛️play-app-editor",
+    "controller": "s.fem.fem2d@1/*#editor"
+  },
+  {
+    "dimension": "3d",
+    "artifactDirectory": "🧊️3d",
+    "editor": "🖥️play-app",
+    "controller": "s.fem.fem3d@1/*#editor"
+  }
+]

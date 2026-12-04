@@ -67,6 +67,30 @@ impl<E:semio_framework_value_native_decoding::native_decoding::NativeReceivingEf
  /// 🪪️ Freezes and authenticates the actual resident local request before the original Source quote.
  pub fn poll_local<P>(&mut self,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:retained_clone::RetainedCloneGrant,work:u64,body:usize,maximum_work_units:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut crate::RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{let request=(body,maximum_work_units);if self.request.is_some_and(|original|original!=request){return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("original local receiver request changed").into()),work:0})}self.request=Some(request);let turn=self.poll(control,demand,grant,work,maximum_work_units,authority,invoke);if matches!(turn,crate::RetainedWorkPoll::Complete(_))&&self.demand.is_none(){self.request=None}turn}
 
+
+ /// 🧳️ Keeps each local outcome in its original frame until a separately paid handback.
+ pub fn poll_local_retained<P>(&mut self,control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,work:u64,body:usize,maximum:u64,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->crate::RetainedWorkPoll<RetainedCloneStep,NativeReceivingFailure> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+  if self.effect.transfer_ready(){return crate::RetainedWorkPoll::Pending{work:0}}
+  if self.request.is_some_and(|request|request!=(body,maximum)){return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("original local receiving request changed").into()),work:0})}
+  if self.ceiling.is_some_and(|old|old!=maximum)||self.ceiling.unwrap_or(maximum)<work||self.grant.is_some_and(|old|old!=grant){return if self.pending(){crate::RetainedWorkPoll::Pending{work:0}}else{crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0})}}
+  self.request=Some((body,maximum));let _=*self.ceiling.get_or_insert(maximum);let grant=*self.grant.get_or_insert(grant);let selected=*self.demand.get_or_insert(demand);let units=*self.work.get_or_insert(work);
+  match control.receive_original_effect_retained_with(selected,units,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=units.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)}){
+   Ok(NativeReceivingEffectState::Pending{work})|Ok(NativeReceivingEffectState::Ready{work})=>crate::RetainedWorkPoll::Pending{work},
+   Err(error)=>{if self.effect.has_no_retained_custody(){self.demand=None;self.grant=None;self.work=None;self.ceiling=None;self.request=None;self.tag=0}crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+  }
+ }
+ /// 🛟️ Resumes the exact pending action while its complete outcome stays resident.
+ pub fn recover_original_retained<P>(&mut self,control:&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,authority:&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,invoke:impl FnOnce(&mut semio_framework_value_native_decoding::native_decoding::NativeRetirementDecodeControl<'_, '_>,&mut RetainedAllocationEffect<'_>,&mut semio_framework_value_native_decoding::native_decoding::OriginalEffectAuthority<P>,&mut Option<semio_framework_value_native_decoding::native_decoding::OriginalEffectAction<RetainedCloneStep,E>>)->Result<bool,ValueError>)->Result<semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState,ValueError> where E:NativeReceivingChildError,P:semio_framework_value_native_decoding::native_decoding::OriginalEffectProducer<Output=RetainedCloneStep,Failure=E>{
+  use semio_framework_value_native_decoding::native_decoding::NativeReceivingEffectState;
+  if self.effect.transfer_ready(){return Ok(NativeReceivingEffectState::Ready{work:0})}
+  let demand=self.demand.ok_or_else(||ValueError::invariant("native receiving recovery has no original demand"))?;
+  let grant=self.grant.ok_or_else(||ValueError::invariant("native receiving recovery has no original grant"))?;
+  let work=self.work.ok_or_else(||ValueError::invariant("native receiving recovery has no original work"))?;
+  let state=control.receive_original_effect_retained_with(demand,work,&mut self.effect,authority,|control,effect,authority,action|{let selected=grant.restricted_by(effect.grant());let units=work.min(effect.maximum_work_units());let mut child=effect.reborrow(selected,units)?;invoke(control,&mut child,authority,action)})?;
+  Ok(state)
+ }
+
 }
 
 
@@ -532,5 +556,5 @@ impl<I:NativeValueSource+?Sized,T:NativeReceive<I>,U:NativeReceiveMap<T>>NativeR
 };}
 
 #[path="../../♻️backing/🦀️.rs"]mod backing;
-pub use backing::NativeReceiverBackingClose;
+pub use backing::{NativeReceiverBackingClose,NativeReceiverBackingCloseState};
 

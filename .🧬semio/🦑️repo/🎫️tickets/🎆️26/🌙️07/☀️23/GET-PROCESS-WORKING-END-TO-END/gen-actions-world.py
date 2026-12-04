@@ -13,7 +13,7 @@ async settle(fn,ms,what){const t=Date.now();let v;while(Date.now()-t<ms){try{v=f
 stepEls(){return [...document.querySelectorAll('[data-slot=tree-row-content]')].filter(r=>[...r.querySelectorAll('button')].some(b=>{const t=(b.getAttribute('aria-label')||b.innerText||'').trim();return /^(enabled|disabled)$/i.test(t)||/enable/i.test(t)})).map(r=>r.querySelector('[data-slot=tree-label]')).filter(Boolean)},
 steps(){return this.stepEls().map(e=>window.__h.nm(e).replace(/ pending$/,''))}};"""
 
-LOAD="await h.actions();await h.stepsNow(s=>s.n===4,150000,'demo');"
+LOAD="await h.actions();await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0&&Math.abs(s.vol-0.174)<0.001,150000,'demo');"
 CANVAS_C="(async()=>{const p=window.__w.pt(0.5,0.5);const e=document.elementFromPoint(p[0],p[1]);if(!e||!e.closest('.semio-world-3d-host'))throw new Error('workpiece point covered by '+(e?e.tagName+'#'+e.id+'.'+String(e.className).slice(0,60):'nothing'));return JSON.stringify(p)})()"
 PLACEB="(async()=>window.__pc)()"
 ARM="const row=h.find('Generic Saw — Cut').closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('no Place capability button');window.__pc=window.__w.bpt(b);"
@@ -22,11 +22,11 @@ step("W0b unfold window options and utility bar","const u=document.getElementByI
 # placement
 step("P0 locate Place capability on Generic Saw — Cut","window.__p0=h.steps();"+ARM+"return h.json(window.__p0)")
 step("P1 click Place capability (real pointer)","return 'x'",pointer=PLACEB,settleMs=1500)
-step("P2 armed, document untouched","const w=window.__w;await w.settle(()=>w.util()==='placeCapability',60000,'armed');h.ok(h.steps().n===window.__p0.n,'arming changed the document');h.ok(!w.prev(),'preview before hover');window.__hv=w.hover(w.pt(0.9,0.1),w.pt(0.5,0.55));return 'armed'")
+step("P2 armed, document untouched","const w=window.__w;await w.settle(()=>w.util()==='placeCapability',60000,'armed');const s=h.steps();h.ok(Number.isFinite(s?.vol)&&s.n===window.__p0.n&&Math.abs(s.vol-window.__p0.vol)<1e-6,'arming changed the document');h.ok(!w.prev(),'preview before hover');window.__hv=w.hover(w.pt(0.9,0.1),w.pt(0.5,0.55));return 'armed'")
 step("P3 hover the workpiece (worldPointerMove)","return 'x'",input="(async()=>window.__hv)()",settleMs=2000)
 step("P4 engagement preview appears with role cut","const w=window.__w;const p=await w.settle(()=>w.prev(),30000,'engagement preview');h.ok(Array.isArray(p)&&p.length>0,'preview empty');h.ok(p.every(x=>x.role==='cut'),'roles '+h.json(p.map(x=>x.role)));return h.json({items:p.length})")
 step("P5 click the workpiece to commit","return 'commit'",pointer=CANVAS_C,settleMs=3000)
-step("P6 exactly one Cut step, utility back to select, preview gone","const s=await h.stepsNow(s=>s.n===window.__p0.n+1,90000,'one placed step');const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select, util stays '+w.util());await h.wait(1500);h.ok(h.steps().n===window.__p0.n+1,'more than one step');await h.panel('Artifact');await h.until(()=>w.steps().filter(x=>x==='Cut').length===1,20000,'one Cut row');h.ok(!w.prev(),'preview remains');return h.json({s,rows:w.steps()})",timeoutMs=150000,capture=True,minCanvasPixels=200)
+step("P6 exactly one Cut step, utility back to select, preview gone","const s=await h.stepsNow(s=>s.n===window.__p0.n+1&&Number.isFinite(s.vol)&&s.vol>=0,90000,'one placed step');const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select, util stays '+w.util());await h.wait(1500);const latest=h.steps();h.ok(Number.isFinite(latest?.vol)&&latest.vol>=0&&latest.n===window.__p0.n+1,'expected one step with a successful preview '+h.json(latest));await h.panel('Artifact');await h.until(()=>w.steps().filter(x=>x==='Cut').length===1,20000,'one Cut row');h.ok(!w.prev(),'preview remains');return h.json({s,rows:w.steps()})",timeoutMs=200000,capture=True,minCanvasPixels=200)
 # cancel
 step("C0 re-arm placeCapability","await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue row');window.__c0=h.steps();"+ARM+"return h.json(window.__c0)")
 step("C1 click Place capability","return 'x'",pointer=PLACEB,settleMs=1500)
@@ -34,27 +34,27 @@ step("C2 armed, hover shows preview","const w=window.__w;await w.settle(()=>w.ut
 step("C2b hover","return 'x'",input="(async()=>window.__hv)()",settleMs=2000)
 step("C3 preview present before Escape","const w=window.__w;await w.settle(()=>w.prev(),30000,'preview');return 'p'")
 step("C4 Escape aborts the engagement (cancelTypedOperation)","return 'esc'",keys=["Escape"],settleMs=2500)
-step("C5 utility back to select, document unchanged, preview gone","const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select after Escape');await h.wait(1000);const s=h.steps();h.ok(s.n===window.__c0.n&&Math.abs(s.vol-window.__c0.vol)<1e-6,'document changed '+h.json(s));h.ok(!w.prev(),'preview still present');return h.json({s,util:w.util()})")
+step("C5 utility back to select, document unchanged, preview gone","const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select after Escape');await h.wait(1000);const s=h.steps();h.ok(Number.isFinite(s.vol)&&s.vol>=0&&Number.isFinite(window.__c0.vol)&&s.n===window.__c0.n&&Math.abs(s.vol-window.__c0.vol)<1e-6,'document changed '+h.json(s));h.ok(!w.prev(),'preview still present');return h.json({s,util:w.util()})")
 # engagement command line: typed value + submit
-step("E0 record cursor","window.__e0=h.steps();h.ok(window.__e0.k===window.__e0.n,'cursor not at end '+h.json(window.__e0));return h.json(window.__e0)")
+step("E0 record cursor","window.__e0=h.steps();h.ok(Number.isFinite(window.__e0.vol)&&window.__e0.k===window.__e0.n,'cursor not at end '+h.json(window.__e0));return h.json(window.__e0)")
 step("E0b open the window search (focus the command line)","return 'x'",pointer="(async()=>{const b=document.getElementById('framework.window.processWorkpiece.search.toggle');return window.__w.bpt(b)})()",settleMs=1500)
 step("E1 type `back` and Enter (engagementInput then engagementSubmit)","return 'type'",keys=["b","a","c","k"],settleMs=1500)
 step("E1d diagnose the search line before Enter","const i=document.querySelector('[data-slot=search] input')||document.activeElement;return h.json({tag:document.activeElement.tagName,id:document.activeElement.id,value:i&&i.value,ph:i&&i.getAttribute('aria-label'),popup:[...document.querySelectorAll('[role=option],[data-slot=search-possible]')].map(e=>e.innerText.trim()).slice(0,6),notices:h.notices()})")
 step("E1e Enter submits","return 'enter'",keys=["Enter"],settleMs=3000)
-step("E2 cursor moved one step back","const s=await h.stepsNow(s=>s.k===window.__e0.k-1&&s.n===window.__e0.n,60000,'cursor back');return h.json(s)",timeoutMs=90000)
+step("E2 cursor moved one step back","const s=await h.stepsNow(s=>s.k===window.__e0.k-1&&s.n===window.__e0.n&&Number.isFinite(s.vol)&&s.vol>=0,60000,'cursor back');return h.json(s)",timeoutMs=90000)
 step("E3 type `all` and Enter returns the cursor to the end","return 'type'",keys=["a","l","l","Enter"],settleMs=3000)
-step("E4 cursor at end again","const s=await h.stepsNow(s=>s.k===window.__e0.n&&s.n===window.__e0.n,60000,'cursor all');return h.json(s)",timeoutMs=90000)
+step("E4 cursor at end again","const s=await h.stepsNow(s=>s.k===window.__e0.n&&s.n===window.__e0.n&&Number.isFinite(s.vol)&&s.vol>=0&&Math.abs(s.vol-window.__e0.vol)<1e-6,60000,'cursor all');return h.json(s)",timeoutMs=90000)
 step("E5 type `drill` and Enter arms the drill utility","return 'type'",keys=["d","r","i","l","l","Enter"],settleMs=3000)
 step("E6 utility is drill, then Escape returns to select","const w=window.__w;await w.settle(()=>w.util()==='drill',60000,'drill armed by typing');return w.util()")
 step("E7 Escape","return 'esc'",keys=["Escape"],settleMs=2000)
-step("E8 select again, document unchanged","const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select');h.ok(h.steps().n===window.__e0.n,'document changed');return w.util()")
+step("E8 select again, document unchanged","const w=window.__w;await w.settle(()=>w.util()==='select',60000,'select');const s=h.steps();h.ok(Number.isFinite(s?.vol)&&s.n===window.__e0.n&&Math.abs(s.vol-window.__e0.vol)<1e-6,'document changed');return w.util()")
 # utilities
 for u,cap in (("Cut","cut"),("Drill","drill"),("Attach","attach")):
     UB="(async()=>{const w=window.__w;const b=document.getElementById('%s');if(!b)throw new Error('no utility button %s');return w.bpt(b)})()"%(cap,u)
     step("U-%s-1 click the %s utility button"%(u,u),"await h.panel('Artifact');window.__n0=h.steps().n;window.__lab0=window.__w.steps();return h.json({n:window.__n0,rows:window.__lab0})",pointer=UB,settleMs=1500)
     step("U-%s-2 utility armed"%u,"const w=window.__w;await w.settle(()=>w.util()==='%s',60000,'armed %s');return w.util()"%(cap,cap))
     step("U-%s-3 click the workpiece"%u,"return 'apply'",pointer=CANVAS_C,settleMs=3000)
-    step("U-%s-4 exactly one new step with the %s label"%(u,u),"const s=await h.stepsNow(s=>s.n===window.__n0+1,90000,'one new step');await h.wait(1500);h.ok(h.steps().n===window.__n0+1,'more than one step');const w=window.__w;await w.settle(()=>w.util()==='select',60000,'utility returns to select after apply');await h.panel('Artifact');const l=await w.settle(()=>{const x=w.steps();return x.length===window.__n0+1?x:null},20000,'rows');const rest=[...window.__lab0];const added=l.filter(x=>{const i=rest.indexOf(x);if(i>=0){rest.splice(i,1);return false}return true});h.ok(added.length===1&&added[0]==='%s','added rows '+h.json(added));return h.json({s,added,util:w.util()})"%u,timeoutMs=150000,capture=True,minCanvasPixels=200)
+    step("U-%s-4 exactly one new step with the %s label"%(u,u),"const s=await h.stepsNow(s=>s.n===window.__n0+1&&Number.isFinite(s.vol)&&s.vol>=0,90000,'one new step');await h.wait(1500);const latest=h.steps();h.ok(Number.isFinite(latest?.vol)&&latest.vol>=0&&latest.n===window.__n0+1,'expected one step with a successful preview '+h.json(latest));const w=window.__w;await w.settle(()=>w.util()==='select',60000,'utility returns to select after apply');await h.panel('Artifact');const l=await w.settle(()=>{const x=w.steps();return x.length===window.__n0+1?x:null},20000,'rows');const rest=[...window.__lab0];const added=l.filter(x=>{const i=rest.indexOf(x);if(i>=0){rest.splice(i,1);return false}return true});h.ok(added.length===1&&added[0]==='%s','added rows '+h.json(added));return h.json({s,added,util:w.util()})"%u,timeoutMs=200000,capture=True,minCanvasPixels=200)
     step("U-%s-5 Escape back to select"%u,"return 'esc'",keys=["Escape"],settleMs=1500)
 step("X0 log pointer events (diagnostic)","window.__pe=[];for(const t of ['pointerdown','pointermove','pointerup','click','wheel','dragstart','dragover','drop'])document.addEventListener(t,e=>{if(window.__pe.length<400)window.__pe.push([t,Math.round(e.clientX),Math.round(e.clientY),e.target.tagName+'#'+(e.target.id||'')+(e.target.closest&&e.target.closest('.semio-world-3d-host')?'@host':'')])},true);return 'on'")
 def dump(name): step(name+" pointer events seen (diagnostic)","const pe=window.__pe.splice(0);const w=window.__w;return h.json({n:pe.length,first:pe.slice(0,3),last:pe.slice(-3),down:pe.filter(x=>x[0]==='pointerdown').slice(0,2),sel:w.sel(),inter:w.inter(),cam:w.cam()&&w.cam().position})")
@@ -66,7 +66,7 @@ dump("F1d")
 step("F2 a face is selected","const w=window.__w;const s=await w.settle(()=>{const x=w.sel();return x&&x.componentIds&&x.componentIds.length?x:null},30000,'face selected');return h.json({mode:s.selectionMode,ids:s.componentIds})")
 step("F3 drag the selected face (real pointer)","const w=window.__w;window.__fd=w.drag(w.pt(0.5,0.5),w.pt(0.5,0.38),16);return 'drag'")
 step("F3b perform face drag","return 'x'",input="(async()=>window.__fd)()",settleMs=3000)
-step("F4 worldFaceDragEnd added exactly one push/pull step","const s=await h.stepsNow(s=>s.n===window.__f0.n+1,60000,'face drag step');await h.wait(1500);h.ok(h.steps().n===window.__f0.n+1,'more than one');return h.json({s,rows:window.__w.steps()})",timeoutMs=90000,capture=True,minCanvasPixels=200)
+step("F4 worldFaceDragEnd added exactly one push/pull step","const s=await h.stepsNow(s=>s.n===window.__f0.n+1&&Number.isFinite(s.vol)&&s.vol>=0,60000,'face drag step');await h.wait(1500);const latest=h.steps();h.ok(Number.isFinite(latest?.vol)&&latest.vol>=0&&latest.n===window.__f0.n+1,'expected one face drag step with a successful preview '+h.json(latest));return h.json({s,rows:window.__w.steps()})",timeoutMs=90000,capture=True,minCanvasPixels=200)
 step("F5 restore granularity object",GRANULARITY % "'object'"+"const w=window.__w;await w.settle(()=>{const s=w.sel();return s&&!s.targets?.face},30000,'scene face pick disabled');return 'ok'")
 # hover channel
 WORKPIECE_HOVER_POINT=r"""
@@ -126,6 +126,18 @@ step("S1 click the sun Enabled checkbox","return 'x'",pointer=SUNBTN,settleMs=15
 step("S2 toggleSun flips the published sun state","const w=window.__w;const s=await w.settle(()=>{const x=w.sun();return x&&x.enabled!==window.__sun0.enabled?x:null},20000,'sun state flip');return h.json({before:window.__sun0.enabled,after:s.enabled})")
 step("S3 click again","return 'x'",pointer=SUNBTN,settleMs=1500)
 step("S4 sun restored","const w=window.__w;const s=await w.settle(()=>{const x=w.sun();return x&&x.enabled===window.__sun0.enabled?x:null},20000,'sun restore');return h.json(s)")
+
+for field in ("azimuth", "elevation", "intensity"):
+    key = json.dumps(field)
+    control = """const id='process-workpiece/process3d-measure-sun-'+%s;const root=document.getElementById(id);const thumb=root?.matches('[role=slider]')?root:root?.querySelector('[role=slider]');h.ok(root&&thumb,'slider '+id);""" % key
+    step("Sun "+field+" accepts a real keyboard increment",
+         control+"const w=window.__w;const s=w.sun();h.ok(Number.isFinite(s["+key+"]),'invalid initial sun value '+h.json(s));window.__sunBeforeSlider=s;thumb.focus();h.ok(document.activeElement===thumb,'slider focus failed '+id);return h.json(s)",
+         keys=[""])
+    step("Sun "+field+" publishes the changed value",
+         control+"const w=window.__w;const before=window.__sunBeforeSlider;const field="+key+";const value=await w.settle(()=>{const s=w.sun();const shown=document.getElementById(id)?.dataset.publishedValue;return Number.isFinite(s?.[field])&&s[field]>before[field]&&shown!==undefined&&Number(shown)===s[field]?s:null},30000,'published '+field);for(const other of ['azimuth','elevation','intensity','enabled'])if(other!==field)h.ok(value[other]===before[other],'changed unrelated sun field '+other);thumb.focus();return h.json(value)",
+         keys=[""])
+    step("Sun "+field+" publishes restoration",
+         "const w=window.__w;const before=window.__sunBeforeSlider;const field="+key+";const value=await w.settle(()=>{const s=w.sun();return s?.[field]===before[field]?s:null},30000,'restored '+field);return h.json(value)")
 # camera
 step("K0 camera before","window.__cam0=window.__w.cam();return h.json(window.__cam0)")
 step("K1 prepare a middle-button orbit drag","const w=window.__w;window.__drag=w.drag(w.free(0.45,0.7),w.free(0.65,0.6),14,1);return 'drag'")

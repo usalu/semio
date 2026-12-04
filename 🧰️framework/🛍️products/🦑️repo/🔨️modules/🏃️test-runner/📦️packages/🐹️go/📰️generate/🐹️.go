@@ -376,16 +376,15 @@ func GetBundlesWithOpenTickets() map[string]bool {
 		return bundlesWithOpenTickets
 	}
 
+	index := model.NewArtifactIndex(workspace.GetRootDir(), codebase.LoadBundles())
 	for _, t := range tickets {
 		if t.Status != model.TicketStatusOpen {
 			continue
 		}
 		for _, iter := range t.Interactions {
 			for _, f := range iter.Files {
-				parts := strings.Split(f.Path, "/")
-				if len(parts) >= 2 && strings.HasPrefix(parts[0], "@") {
-					bundleName := parts[0] + "/" + parts[1]
-					bundlesWithOpenTickets[bundleName] = true
+				if bundle := index.GetBundleByPath(workspace.NormalizePath(f.Path)); bundle != nil {
+					bundlesWithOpenTickets[bundle.Name] = true
 				}
 			}
 		}

@@ -1,0 +1,9 @@
+# Warm Example Rerun
+
+The held `bim-example` build linked the component but descriptor execution trapped on the unclassified Viewer command. Its final report was 1,152 compiled units and 654 reused; transpilation of that exact failed component was shared to the fleet cache. The component failed before publication and cannot be accepted as the fixed build.
+
+Once the source fix is complete, the supported existing ticket launcher `run-bim-held-generation.ts` with `BIM_HELD_LANE=bim-example` takes the lane lease and captures a fresh consistent source generation (`SEMIO_SOURCE_SNAPSHOT_FRESH=1`), then holds the lease for the child. This reuses the established lane rather than modifying the held tree or copying artifacts. Verify the new receipt and relevant changed source hashes before accepting; another live owner can cause a numbered lane. Unit-cache root normalization is covered by the snapshot unit-key tests, but cache matches and relinking still depend on exact sources, toolchain and flags. No source establishes that all dependency compilations will be hits.
+
+The descriptor-emitter prerequisite checks the published host executable and retained consumed-source and Cargo-input provenance against the new snapshot. If the Viewer fix does not touch the emitter closure, the host executable can be retained; edits to that closure legitimately trigger its rebuild. The previous transpile cache entry is for the failed component bytes and cannot be assumed reusable after a WASM change. Never force stale publication or manually transplant the linked component: normal stage custody ties the component, descriptor, sources, provenance and output bytes. Inspect actual freshness and cache messages rather than promising a fully warm rebuild.
+
+This was source/log inspection only; no build or other process was started.

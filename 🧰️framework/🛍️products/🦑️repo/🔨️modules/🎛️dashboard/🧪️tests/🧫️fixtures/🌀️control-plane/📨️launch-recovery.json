@@ -1,0 +1,21 @@
+{
+  "owner": "original-view",
+  "firstSequence": 1,
+  "receipt": {"epoch": "launch-original", "sequence": 1},
+  "epochMessage": {"type": "launch_epoch", "epoch": "launch-original"},
+  "newEpoch": {"type": "launch_epoch", "epoch": "launch-reconnected"},
+  "withdrawn": {"en":"Start retry withdrawn.","de":"Startwiederholung zurückgenommen."},
+  "terminal": [
+    {"name":"same request after replay omission","confirmed":false,"withdraw":false,"resend":true,"status":"pending"},
+    {"name":"view replay confirms the start","confirmed":true,"withdraw":false,"resend":false,"status":"running"},
+    {"name":"an offline Stop withdraws an uncertain start","confirmed":false,"withdraw":true,"resend":false,"status":"exited"}
+  ],
+  "cases": [
+    {"name": "new attempt after socket loss", "owner": "original-view", "state": "detached", "observed": [], "sequence": 1, "admit": true},
+    {"name": "already observed and forgotten", "owner": "original-view", "state": "detached", "observed": [1], "sequence": 1, "admit": false},
+    {"name": "newer starts establish the floor", "owner": "original-view", "state": "attached", "observed": [3], "sequence": 1, "admit": false},
+    {"name": "other view cannot replay the epoch", "owner": "different-view", "state": "attached", "observed": [], "sequence": 1, "admit": false},
+    {"name": "an expired epoch cannot recover", "owner": "original-view", "state": "expired", "observed": [], "sequence": 1, "admit": false},
+    {"name": "a restarted daemon has no original epoch", "owner": "original-view", "state": "missing", "observed": [], "sequence": 1, "admit": false}
+  ]
+}

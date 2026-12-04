@@ -4,6 +4,40 @@
   "title": "🗂️ Repo codebase fixtures and wire shapes",
   "description": "🗂️ The three vector files the codebase cases read, and the projections every implementation of the repository walk, the technology and bundle detection, the artifact id builders and the ignore integration must produce.",
   "$defs": {
+    "GroupedBundleDiscovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "entries", "technologies", "bundles", "lookup"],
+      "properties": {
+        "schema": {"const": "semio.repo.codebase.grouped-bundles/1"},
+        "entries": {"type": "array", "items": {"$ref": "#/$defs/TreeEntry"}},
+        "technologies": {"type": "array", "items": {"type": "string"}},
+        "bundles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "root", "kind", "sourceRoot", "tags"],
+            "properties": {
+              "name": {"type": "string"},
+              "root": {"type": "string"},
+              "kind": {"type": "string"},
+              "sourceRoot": {"type": "string"},
+              "tags": {"type": "array", "items": {"type": "string"}}
+            }
+          }
+        },
+        "lookup": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "name"],
+            "properties": {"path": {"type": "string"}, "name": {"type": ["string", "null"]}}
+          }
+        }
+      }
+    },
     "TreeEntry": {
       "type": "object",
       "additionalProperties": false,
@@ -142,6 +176,7 @@
   "oneOf": [
     {
       "$ref": "#/$defs/RepoTree"
-    }
+    },
+    {"$ref": "#/$defs/GroupedBundleDiscovery"}
   ]
 }

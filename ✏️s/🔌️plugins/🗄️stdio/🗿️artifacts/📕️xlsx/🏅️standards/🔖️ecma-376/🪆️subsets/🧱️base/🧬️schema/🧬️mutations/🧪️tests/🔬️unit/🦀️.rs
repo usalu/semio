@@ -368,8 +368,17 @@ fn array_mutation_text_cases() {
             XlsxMutation::ReplaceArrayCells(value) => { assert_eq!(case["kind"], "replace-array-cells"); assert_eq!((value.first_row, value.first_col, value.last_row, value.last_col), (2, 1, 4, 1)); assert!(value.cells.is_empty()); }
             XlsxMutation::UpdateArrayFormula(value) => { assert_eq!(case["kind"], "update-array-formula"); assert_eq!(value.formula.as_deref(), Some("SUM(A1:A4)")); }
             XlsxMutation::CreateArrayFormula(value) => { assert_eq!(case["kind"], "create-array-formula"); assert_eq!((value.first_row, value.first_col, value.last_row, value.last_col), (2, 1, 4, 1)); assert_eq!(value.formula, "A2:A4*3"); }
+            XlsxMutation::SetArrayAnchor(value) => {
+                assert_eq!(case["kind"], "set-array-anchor");
+                assert_eq!((value.first_row, value.first_col, value.last_row, value.last_col), (2, 1, 4, 1));
+                assert_eq!(value.child_index, 3);
+                assert_eq!(Some(value.result_revision.as_str()), case["resultRevision"].as_str());
+                assert_eq!(value.row_index.map(|index| index as u64), case["rowIndex"].as_u64());
+                assert_eq!(value.formula.as_deref(), case["formula"].as_str());
+            }
             other => panic!("unexpected array mutation: {other:?}"),
         }
+        assert_eq!(mutation.print_op(), line);
         assert_eq!(XlsxMutation::parse_op(&mutation.print_op()).unwrap(), mutation);
         assert_eq!(XlsxMutation::decode_op(&mutation.encode_op().unwrap()).unwrap(), mutation);
     }
@@ -402,6 +411,8 @@ async fn kinds_match_enum_and_catalog() {
             XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { .. }) => "replace-array-cells",
             XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { .. }) => "update-array-formula",
             XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { .. }) => "create-array-formula",
+            XlsxMutation::RestoreSharedFormula(_) => "restore-shared-formula",
+            XlsxMutation::SetArrayAnchor(_) => "set-array-anchor",
             XlsxMutation::InsertSheet(insert_sheet::InsertSheet { .. }) => "insert-sheet",
             XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { .. }) => "remove-sheet",
             XlsxMutation::RenameSheet(rename_sheet::RenameSheet { .. }) => "rename-sheet",
@@ -438,6 +449,8 @@ async fn kinds_match_enum_and_catalog() {
         XlsxMutation::ReplaceArrayCells(replace_array_cells::ReplaceArrayCells { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, cells: Vec::new(), restore: None }),
         XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address: address(&fixture(), "Sheet1", 1, 0), formula: None, cache: None, restore: None }),
         XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, formula: "1".into() }),
+        XlsxMutation::RestoreSharedFormula(restore_shared_formula::RestoreSharedFormula { set_anchor: None, insert_anchor: None, followers: Vec::new(), members: Vec::new() }),
+        XlsxMutation::SetArrayAnchor(set_array_anchor::SetArrayAnchor { worksheet: cell_address::xlsx_worksheet_address(&fixture(), "Sheet1").unwrap(), first_row: 1, first_col: 0, last_row: 1, last_col: 0, row_index: None, child_index: 0, result_revision: String::new(), formula: None }),
     ];
     let from_enum: Vec<&'static str> = samples.iter().map(kind_of).collect();
     assert_eq!(from_enum, KINDS, "KINDS must list every XlsxMutation variant, in declaration order");

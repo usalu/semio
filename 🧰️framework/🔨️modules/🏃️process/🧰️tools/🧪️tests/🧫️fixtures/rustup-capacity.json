@@ -4,5 +4,6 @@
   {"args":["run","stable","--","rustdoc","lib.rs"],"tool":"cargo","output":["run","stable","--","rustdoc","lib.rs"],"operation":"cargo"},
   {"args":["run","stable","--install","rustc","main.rs"],"tool":"cargo","output":["run","stable","--install","rustc","main.rs"],"operation":"cargo"},
   {"args":["show","active-toolchain"],"tool":null,"output":["show","active-toolchain"],"operation":null},
-  {"args":["run","stable","rustc","--version"],"tool":"cargo","operation":"tool-query","output":["run","stable","rustc","--version"]}
+  {"args":["run","stable","rustc","--version"],"tool":"cargo","operation":"tool-query","output":["run","stable","rustc","--version"]},
+  {"args":["run","stable","rustfmt","--edition","2024","--emit","stdout","file.rs"],"tool":"cargo","operation":"tool-format","output":["run","stable","rustfmt","--edition","2024","--emit","stdout","file.rs"]}
 ]

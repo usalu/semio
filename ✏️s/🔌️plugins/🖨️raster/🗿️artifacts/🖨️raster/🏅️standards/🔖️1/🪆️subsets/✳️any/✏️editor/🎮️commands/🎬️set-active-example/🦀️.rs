@@ -27,7 +27,7 @@ fn drain_owned_map<V>(map: &mut RasterOwnedMap<V>) {
 /// 🎞️ Media a committed example declares but its `.dsl.semio` carrier cannot carry — the same split
 /// `📸️remodel`'s `example_media_operations` uses for synthetic-orbit frame PNGs.
 pub fn example_media(example_id: &str) -> Vec<(String, semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot)> {
-    if example_id != semio_s_artifact_raster_raster_examples::art_raster_demo::ID {
+    if example_id != semio_s_artifact_raster_raster_examples::art_raster_demo::ID && example_id != semio_s_artifact_raster_raster_examples::art_raster_emblem_study::ID {
         return Vec::new();
     }
     vec![("semio-emblem".to_owned(), semio_s_artifact_raster_raster_io::semio_image_snapshot_from_raster_asset(&semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset()).expect("curated image decodes"))]

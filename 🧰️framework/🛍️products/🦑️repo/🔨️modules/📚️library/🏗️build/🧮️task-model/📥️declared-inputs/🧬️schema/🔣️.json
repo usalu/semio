@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Expanded task input declarations",
+  "description": "Expanded declarations from the admitted portable graph. Runtime commands are reported without execution.",
+  "type": "array",
+  "maxItems": 1000000,
+  "items": {
+    "oneOf": [
+      {"type":"object","required":["kind","pattern","exclude"],"additionalProperties":false,"properties":{"kind":{"const":"file"},"pattern":{"type":"string"},"exclude":{"type":"boolean"}}},
+      {"type":"object","required":["kind","name"],"additionalProperties":false,"properties":{"kind":{"const":"environment"},"name":{"type":"string"}}},
+      {"type":"object","required":["kind","command"],"additionalProperties":false,"properties":{"kind":{"const":"runtime"},"command":{"type":"string"}}},
+      {"type":"object","required":["kind","names"],"additionalProperties":false,"properties":{"kind":{"const":"external"},"names":{"type":"array","items":{"type":"string"}}}},
+      {"type":"object","required":["kind"],"additionalProperties":false,"properties":{"kind":{"const":"dependency-outputs"}}},
+      {"type":"object","required":["kind","description"],"additionalProperties":false,"properties":{"kind":{"const":"unsupported"},"description":{"type":"string"}}}
+    ]
+  },
+  "definitions": {
+    "ExpansionPolicy": {"const":{"maximumDepth":128,"maximumEntries":1000000}},
+    "MissingTask": {"const":{"en":"Expected repo inputs <project:target>","de":"Erwartet: repo inputs <project:target>"}}
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "source": "src/a.rs",
+      "rows": [
+        "src/a.rs"
+      ],
+      "expected": "live"
+    },
+    {
+      "source": "src/missing.rs",
+      "rows": [
+        "src/a.rs"
+      ],
+      "expected": "refuse"
+    },
+    {
+      "source": "foreign",
+      "rows": [],
+      "expected": "foreign"
+    }
+  ]
+}

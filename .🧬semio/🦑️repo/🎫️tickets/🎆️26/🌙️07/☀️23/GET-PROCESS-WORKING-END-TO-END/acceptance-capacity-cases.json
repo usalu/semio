@@ -1,0 +1,38 @@
+[
+  {
+    "native": false,
+    "shrinkFails": false,
+    "expected": [
+      "seal",
+      "settle",
+      "shrink",
+      "publish",
+      "hold",
+      "release"
+    ],
+    "fails": false
+  },
+  {
+    "native": true,
+    "shrinkFails": false,
+    "expected": [
+      "seal",
+      "settle",
+      "publish",
+      "hold",
+      "release"
+    ],
+    "fails": false
+  },
+  {
+    "native": false,
+    "shrinkFails": true,
+    "expected": [
+      "seal",
+      "settle",
+      "shrink",
+      "release"
+    ],
+    "fails": true
+  }
+]

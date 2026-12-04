@@ -154,7 +154,7 @@ function swapIn(source: string, destination: string): void {
 }
 
 /** 🔁️ Stages one built component into one instance: its module directory is cloned copy-on-write and swapped in atomically, and only that component's receipt row changes, so the instance's activation watcher reloads exactly that component. Unchanged bytes stage nothing. */
-export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number; signal?: AbortSignal; beforePublish?: (receipt: ActivationReceipt) => void }>): Promise<ServeInstanceStageV1> {
+export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number; signal?: AbortSignal; beforePublish?: (receipt: ActivationReceipt, source: string) => void | Promise<void> }>): Promise<ServeInstanceStageV1> {
   const { pluginId, directoryName, signal } = input;
   const source = join(input.sourceModuleRoot, directoryName), destination = join(layout.modules, directoryName);
   const artifactSha256 = await activationComponentDigestV1(source, signal);
@@ -162,7 +162,12 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
   const current = (): ActivationReceipt | undefined => existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
   if (current()?.plugins.find(row => row.pluginId === pluginId)?.artifactSha256 === artifactSha256 && existsSync(join(destination, MODULE_BRIDGE_FILE))) {
     const installed = await activationComponentDigestV1(destination, signal);
-    if (installed === artifactSha256 && current()?.plugins.some(row => row.pluginId === pluginId && row.artifactSha256 === artifactSha256 && row.sourceContentSha256 === input.sourceContentSha256)) return { pluginId, changed: false, artifactSha256 };
+    const unchanged = current();
+    if (installed === artifactSha256 && unchanged?.plugins.some(row => row.pluginId === pluginId && row.artifactSha256 === artifactSha256 && row.sourceContentSha256 === input.sourceContentSha256)) {
+      await input.beforePublish?.(unchanged, source);
+      signal?.throwIfAborted();
+      return { pluginId, changed: false, artifactSha256 };
+    }
   }
   mkdirSync(layout.modules, { recursive: true });
   const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`;
@@ -177,7 +182,9 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
     const completed = [...(previous?.plugins ?? []).filter(row => row.pluginId !== pluginId), { pluginId, artifactSha256, sourceContentSha256: input.sourceContentSha256 }];
     const next = nextActivationReceipt(layout.variant, layout.profile, completed, previous, input.now);
     signal?.throwIfAborted();
-    input.beforePublish?.(next);
+    await input.beforePublish?.(next, source);
+    signal?.throwIfAborted();
+    if (await activationComponentDigestV1(stage, signal) !== artifactSha256) throw Error("Browser component changed before publication");
     replaceDirectory(stage, destination, () => publishActivationReceipt(layout.activation, next));
     return { pluginId, changed: true, artifactSha256 };
   } finally { rmSync(stage, { recursive: true, force: true }); }

@@ -9,6 +9,7 @@
 package testrunner
 
 import (
+	"fmt"
 	gopath "path"
 	sort "sort"
 	strings "strings"
@@ -236,36 +237,36 @@ type TestScope struct {
 	Language string `json:"language"`
 }
 
-// 🌍️AllScope is the scope an empty or unrecognised selector resolves to.
+// 🌍️AllScope selects the workspace for an empty operand list.
 func AllScope() TestScope { return TestScope{Kind: ScopeKindAll} }
 
 // 🔗️ResolveTestScopes answers one `all` scope when no selector is given.
-func (snapshot *FilesystemSnapshot) ResolveTestScopes(ids []string, identity EntityIdentity, languages LanguageTable) []TestScope {
+func (snapshot *FilesystemSnapshot) ResolveTestScopes(ids []string, identity EntityIdentity, languages LanguageTable) ([]TestScope, error) {
 	if len(ids) == 0 {
-		return []TestScope{AllScope()}
+		return []TestScope{AllScope()}, nil
 	}
 	scopes := make([]TestScope, 0, len(ids))
 	for _, raw := range ids {
-		scopes = append(scopes, snapshot.ResolveTestScope(raw, identity, languages))
+		scope, err := snapshot.ResolveTestScope(raw, identity, languages)
+		if err != nil {
+			return nil, err
+		}
+		scopes = append(scopes, scope)
 	}
-	return scopes
+	return scopes, nil
 }
 
 // 🔷️ResolveTestScope strips variation selectors, parses `repo://` and follows the `p/` and `f/` routes.
-func (snapshot *FilesystemSnapshot) ResolveTestScope(raw string, identity EntityIdentity, languages LanguageTable) TestScope {
-	normalized := strings.TrimSpace(strings.Map(stripVariationSelector, raw))
-	uri := normalized
-	if !strings.HasPrefix(normalized, "repo://") {
-		uri = identity.IdToUri(normalized)
-	}
+func (snapshot *FilesystemSnapshot) ResolveTestScope(raw string, identity EntityIdentity, languages LanguageTable) (TestScope, error) {
+	uri := testSelectorURI(raw, identity.IdToUri)
 	if uri == "" {
-		return AllScope()
+		return TestScope{}, fmt.Errorf("unknown test selector: %s", raw)
 	}
 	path := strings.TrimPrefix(uri, "repo://")
 	if rest, ok := strings.CutPrefix(path, "p/"); ok {
 		parts := strings.SplitN(rest, "/", 3)
 		if len(parts) == 2 {
-			return TestScope{Kind: ScopeKindTechnology, BundleRoot: identity.PathFromUriPath(parts[1])}
+			return TestScope{Kind: ScopeKindTechnology, BundleRoot: identity.PathFromUriPath(parts[1])}, nil
 		}
 		if len(parts) >= 3 {
 			if bundleRest, ok := strings.CutPrefix(parts[2], "b/"); ok {
@@ -278,23 +279,29 @@ func (snapshot *FilesystemSnapshot) ResolveTestScope(raw string, identity Entity
 						bundleRoot = found.Root
 					}
 					if len(bundleParts) == 2 {
-						return TestScope{Kind: ScopeKindBundle, BundleRoot: bundleRoot, Language: snapshot.DetectBundleLanguage(bundleRoot)}
+						return TestScope{Kind: ScopeKindBundle, BundleRoot: bundleRoot, Language: snapshot.DetectBundleLanguage(bundleRoot)}, nil
 					}
-					return snapshot.ResolveTestScopeFromBundleSubPath(bundleRoot, bundleParts[2], identity, languages)
+					return snapshot.ResolveTestScopeFromBundleSubPath(bundleRoot, bundleParts[2], identity, languages), nil
 				}
 			}
 		}
 	}
 	if rest, ok := strings.CutPrefix(path, "f/"); ok {
-		parts := strings.SplitN(rest, "/", 2)
-		filePath := identity.PathFromUriPath(parts[0])
-		language, _ := languages.LanguageOf(filePath)
-		if len(parts) == 1 {
-			return TestScope{Kind: ScopeKindFile, FilePath: filePath, Language: language}
-		}
-		return ResolveTestScopeFromFileSubPath(filePath, language, parts[1], identity)
+		return resolveFileSelector("", rest, identity.PathFromUriPath, languages.LanguageOf, snapshot.selectorEntry, snapshot.DetectBundleLanguage), nil
 	}
-	return AllScope()
+	return TestScope{}, fmt.Errorf("unknown test selector: %s", raw)
+}
+
+func testSelectorURI(raw string, idToURI func(string) string) string {
+	uri := strings.TrimSpace(raw)
+	if strings.HasPrefix(uri, "repo://") {
+		return uri
+	}
+	uri = strings.Map(stripVariationSelector, uri)
+	if strings.HasPrefix(uri, "repo://") {
+		return uri
+	}
+	return idToURI(uri)
 }
 
 func stripVariationSelector(value rune) rune {
@@ -306,51 +313,118 @@ func stripVariationSelector(value rune) rune {
 
 // 📦️ResolveTestScopeFromBundleSubPath narrows on the `f`, `s`, `d` and `fd` markers in order.
 func (snapshot *FilesystemSnapshot) ResolveTestScopeFromBundleSubPath(bundleRoot string, subPath string, identity EntityIdentity, languages LanguageTable) TestScope {
-	language := snapshot.DetectBundleLanguage(bundleRoot)
-	parts := strings.Split(subPath, "/")
-	scope := TestScope{Kind: ScopeKindBundle, BundleRoot: bundleRoot}
-	for index := 0; index < len(parts); index++ {
-		switch {
-		case parts[index] == "f" && index+1 < len(parts):
-			scope.FilePath = JoinPath(bundleRoot, identity.PathFromUriPath(parts[index+1]))
-			scope.Kind = ScopeKindFile
-			index++
-		case parts[index] == "s" && index+1 < len(parts):
-			scope.Section = identity.PathFromUriPath(parts[index+1])
-			scope.Kind = ScopeKindSection
-			index++
-		case parts[index] == "d" && index+2 < len(parts):
-			scope.TestName = identity.PathFromUriPath(parts[index+2])
-			scope.Kind = ScopeKindDefinition
-			index += 2
-		case parts[index] == "fd" && index+2 < len(parts):
-			index += 2
-		}
-	}
-	if found, ok := languages.LanguageOf(scope.FilePath); ok {
-		language = found
-	}
-	scope.Language = language
-	return scope
+	return resolveBundleSubPath(bundleRoot, subPath, identity.PathFromUriPath, languages.LanguageOf, snapshot.selectorEntry, snapshot.DetectBundleLanguage)
 }
 
 // 📄️ResolveTestScopeFromFileSubPath narrows a file scope on the `s` and `d` markers.
 func ResolveTestScopeFromFileSubPath(filePath string, language string, subPath string, identity EntityIdentity) TestScope {
-	parts := strings.Split(subPath, "/")
-	scope := TestScope{Kind: ScopeKindFile, FilePath: filePath, Language: language}
-	for index := 0; index < len(parts); index++ {
-		switch {
-		case parts[index] == "s" && index+1 < len(parts):
-			scope.Section = identity.PathFromUriPath(parts[index+1])
-			scope.Kind = ScopeKindSection
-			index++
-		case parts[index] == "d" && index+2 < len(parts):
-			scope.TestName = identity.PathFromUriPath(parts[index+2])
-			scope.Kind = ScopeKindDefinition
-			index += 2
+	return scopeFromFile("", filePath, language, fullFileSuffix(subPath), identity.PathFromUriPath)
+}
+
+func (snapshot *FilesystemSnapshot) selectorEntry(path string) EntryKind {
+	absolute := snapshot.Absolute(path)
+	if snapshot.FileExists(absolute) {
+		return EntryKindFile
+	}
+	if snapshot.DirectoryExists(absolute) {
+		return EntryKindDirectory
+	}
+	return ""
+}
+
+func resolveBundleSubPath(bundleRoot, path string, decode func(string) string, languageOf func(string) (string, bool), entry func(string) EntryKind, bundleLanguage func(string) string) TestScope {
+	for strings.HasPrefix(path, "fd/") {
+		parts := strings.SplitN(path, "/", 4)
+		if len(parts) != 4 {
+			break
 		}
+		path = parts[3]
+	}
+	if tail, ok := strings.CutPrefix(path, "f/"); ok {
+		return resolveFileSelector(bundleRoot, tail, decode, languageOf, entry, bundleLanguage)
+	}
+	scope := scopeFromFile(bundleRoot, "", bundleLanguage(bundleRoot), fullFileSuffix(path), decode)
+	if scope.Kind == ScopeKindFile {
+		scope.Kind = ScopeKindBundle
 	}
 	return scope
+}
+
+func resolveFileSelector(bundleRoot, tail string, decode func(string) string, languageOf func(string) (string, bool), entry func(string) EntryKind, bundleLanguage func(string) string) TestScope {
+	pathOf := func(text string) string {
+		path := decode(text)
+		if bundleRoot != "" {
+			return JoinPath(bundleRoot, path)
+		}
+		return path
+	}
+	parts := strings.Split(tail, "/")
+	selectors := terminalFileSelectors(parts)
+	path := pathOf(tail)
+	language, fullLanguage := languageOf(path)
+	var selected fileSuffix
+	if len(selectors) != 0 && entry(path) == "" {
+		for _, suffix := range selectors {
+			if suffix.cut == 0 {
+				break
+			}
+			candidate := pathOf(strings.Join(parts[:suffix.cut], "/"))
+			candidateLanguage, known := languageOf(candidate)
+			kind := entry(candidate)
+			if kind == EntryKindFile || !fullLanguage && known && kind == "" {
+				path, language, selected = candidate, candidateLanguage, suffix
+			}
+			if kind == EntryKindFile {
+				break
+			}
+		}
+	}
+	if language == "" && bundleRoot != "" {
+		language = bundleLanguage(bundleRoot)
+	}
+	return scopeFromFile(bundleRoot, path, language, selected, decode)
+}
+
+type fileSuffix struct {
+	cut           int
+	section, name string
+}
+
+func terminalFileSelectors(parts []string) []fileSuffix {
+	var selectors []fileSuffix
+	suffix := fileSuffix{cut: len(parts)}
+	if cut := suffix.cut; cut >= 3 && parts[cut-3] == "d" && parts[cut-2] != "" && parts[cut-1] != "" {
+		suffix.cut -= 3
+		suffix.name = parts[cut-1]
+		selectors = append(selectors, suffix)
+	}
+	for suffix.cut >= 2 && parts[suffix.cut-2] == "s" && parts[suffix.cut-1] != "" {
+		if suffix.section == "" {
+			suffix.section = parts[suffix.cut-1]
+		}
+		suffix.cut -= 2
+		selectors = append(selectors, suffix)
+	}
+	return selectors
+}
+
+func fullFileSuffix(path string) fileSuffix {
+	for _, suffix := range terminalFileSelectors(strings.Split(path, "/")) {
+		if suffix.cut == 0 {
+			return suffix
+		}
+	}
+	return fileSuffix{}
+}
+
+func scopeFromFile(bundleRoot, path, language string, suffix fileSuffix, decode func(string) string) TestScope {
+	kind := ScopeKindFile
+	if suffix.name != "" {
+		kind = ScopeKindDefinition
+	} else if suffix.section != "" {
+		kind = ScopeKindSection
+	}
+	return TestScope{Kind: kind, BundleRoot: bundleRoot, FilePath: path, Language: language, Section: decode(suffix.section), TestName: decode(suffix.name)}
 }
 
 // #endregion 🔭️Scope

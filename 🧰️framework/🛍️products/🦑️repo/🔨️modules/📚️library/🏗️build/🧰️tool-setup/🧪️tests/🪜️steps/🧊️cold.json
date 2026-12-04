@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "manual",
+      "scope": null,
+      "optional": true,
+      "selected": true
+    },
+    {
+      "id": "manual-required",
+      "scope": null,
+      "optional": false,
+      "selected": true
+    },
+    {
+      "id": "cold-optional",
+      "scope": "required",
+      "optional": true,
+      "selected": false
+    },
+    {
+      "id": "cold-required",
+      "scope": "required",
+      "optional": false,
+      "selected": true
+    },
+    {
+      "id": "unknown",
+      "scope": "other",
+      "optional": false,
+      "selected": null
+    }
+  ]
+}

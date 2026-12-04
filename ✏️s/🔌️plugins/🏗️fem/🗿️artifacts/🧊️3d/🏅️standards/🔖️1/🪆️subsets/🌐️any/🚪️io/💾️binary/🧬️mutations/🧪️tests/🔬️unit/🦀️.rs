@@ -30,6 +30,8 @@ fn cantilever_value() -> semio_s_artifact_fem_3d_model::standards::v1::subsets::
 #[test]
 fn op_binary_round_trips_and_agrees_with_text() {
     let operation = Fem3dMutation::UpdateAnalysisSettings(semio_s_artifact_fem_3d_analysis::standards::v1::subsets::any::schema::mutations::update_analysis_settings::UpdateAnalysisSettings { settings: FemAnalysisSettings { modal_count: 5, buckling_count: 2, deformation_scale: 10.0 } });
+    let wire = <Fem3dMutation as store::ArtifactPersistedOperation>::install_persisted_receiving(store::ArtifactOperationWire::canonical());
+    assert!(wire.original_pack_value(&operation).is_some());
     semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
     let bytes = encode_op(&operation).expect("encode");
     assert_eq!(decode_op(&bytes).expect("decode"), operation);

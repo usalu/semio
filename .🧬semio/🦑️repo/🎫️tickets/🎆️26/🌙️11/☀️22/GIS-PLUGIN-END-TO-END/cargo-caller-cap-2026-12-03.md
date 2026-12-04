@@ -1,0 +1,7 @@
+# Cargo Caller Capacity Limit
+
+Standalone artifact capture previously replaced `CARGO_BUILD_JOBS` with the compiler lease width. The host planner may grant more compiler units than the enclosing machine job count when its memory permits, so the caller's explicit one-job limit could become two. This is independent of the latest Hub cancellation: Warden recorded that Cargo within its 3,843 MB grant and cancelled under critical host pressure, so the observed cancellation is not attributed to the width defect.
+
+Standalone capture now feeds a positive explicit job count into the compiler planner and caps the launched Cargo environment at the smaller of the caller's count and the actual compiler lease. An absent explicit environment inherits the process environment. An existing Make/Cargo jobserver retains its own environment and remote slots; local jobserver handling remains owned by the component pass. This change addresses the environment-declared limit, not a separately supplied Cargo `--jobs` argument.
+
+The focused extracted capture regression first failed on the missing planner limit, then passed with explicit and ambient limits, a larger caller limit, a jobserver with remote slots, and cancellation. SQLite independently computes the minimum in the fixture; the existing jobserver limit and host planner suites use Python oracles. The three suites passed: 18 tests, 46,846 assertions. No broad build or GIS verification was run for this repair.

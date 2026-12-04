@@ -25,3 +25,108 @@ fn parses_every_scope_vector() {
         assert_eq!(describe(&parsed), (cells[1], cells[2]), "{:?}", cells[0]);
     }
 }
+
+#[test]
+fn dated_ticket_returns_the_addressed_document_or_null() {
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    let fixture: Json = serde_json::from_str(include_str!("../../🧪️tests/🌿️tickets/📁️scope/dated-ticket.json")).unwrap();
+    let date = fixture["date"].as_array().unwrap().iter().map(|value| value.as_i64().unwrap()).collect::<Vec<_>>();
+    let (year, month, day) = (date[0], date[1], date[2]);
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let directory = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifact directory");
+    let root = Scratch(std::path::Path::new(&directory).join(format!("t-{nonce}")));
+    let context = FsRepoContext::open(&root.0);
+    let executor = semio_framework_repo_graphql::Executor::new(&context);
+    let variables = serde_json::Map::new();
+    context.with_ticket_reads(|service| {
+        for (slug, document) in fixture["documents"].as_object().unwrap() {
+            let path = service.layout.document_path(&TicketId::new(year, month, day, slug));
+            let path = std::path::Path::new(&path);
+            assert!(path.to_string_lossy().encode_utf16().count() <= 256);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, document.as_str().unwrap()).unwrap();
+        }
+    });
+    for row in fixture["queries"].as_array().unwrap() {
+        let day = row["day"].as_i64().unwrap_or(day);
+        let slug = row["slug"].as_str().unwrap();
+        let query = format!("{{ ticket(year: {year}, month: {month}, day: {day}, slug: {}) {{ title }} }}", row["slug"]);
+        let wanted = row["title"].as_str().map(|title| serde_json::json!({"title": title}));
+        let actual = executor.execute(&query, &variables).unwrap();
+        assert_eq!(actual, serde_json::json!({"ticket": wanted}), "{slug}");
+        let reference = context.with_ticket_reads(|service| {
+            service.list(Some(year), Some(month), Some(day)).unwrap().into_iter()
+                .find(|ticket| ticket.slug == slug).map(|ticket| serde_json::json!({"title": ticket.title}))
+        });
+        assert_eq!(wanted, reference, "{slug}");
+    }
+    let incomplete = executor.execute(r#"{ ticket(year: 26, month: 2, slug: "OTHER") { title } }"#, &variables).unwrap();
+    assert_eq!(incomplete, serde_json::json!({"ticket": {"title": "Sibling ticket"}}));
+
+    let stopped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let watch = stopped.clone();
+    let context = FsRepoContext::open(&root.0).with_cancellation(move || watch.load(std::sync::atomic::Ordering::Relaxed));
+    let executor = semio_framework_repo_graphql::Executor::new(&context);
+    for query in ["{ tickets { slug } }", "{ repo { goals { id } } }", "{ todos { id } }", r#"mutation { todoDelete(id: "nonexistent") }"#] {
+        let error = executor.execute(query, &variables).unwrap_err();
+        assert!(error.message.contains("request cancelled"), "{error}");
+    }
+    stopped.store(false, std::sync::atomic::Ordering::Relaxed);
+    assert!(!executor.execute("{ tickets { slug } }", &variables).unwrap()["tickets"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn ticket_and_goal_reads_do_not_warm_the_technology_cache() {
+    struct Scratch(std::path::PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let root = Scratch(std::env::temp_dir().join(format!("semio-graphql-{}-{nonce}", std::process::id())));
+    std::fs::create_dir(&root.0).unwrap();
+    let context = FsRepoContext::open(&root.0);
+    let executor = semio_framework_repo_graphql::Executor::new(&context);
+    let variables = serde_json::Map::new();
+    let fixture: Json = serde_json::from_str(include_str!("🧫️fixtures/🪶️read-startup.json")).unwrap();
+    let read = &fixture["read"];
+    assert_eq!(
+        executor.execute(read["query"].as_str().unwrap(), &variables).unwrap(),
+        read["data"],
+    );
+
+    let technology = &fixture["technology"];
+    let directory = root.0.join(technology["directory"].as_str().unwrap());
+    std::fs::create_dir(&directory).unwrap();
+    std::fs::write(directory.join("README.md"), technology["readme"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        executor.execute(technology["query"].as_str().unwrap(), &variables).unwrap(),
+        technology["data"],
+    );
+}
+
+#[test]
+fn returned_todo_ids_address_the_created_changed_and_removed_item() {
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifacts");
+    let root = std::path::Path::new(&artifacts).join(format!("todo-roundtrip-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let document = root.join(".todos.md");
+    std::fs::write(&document, "- TODO Existing").unwrap();
+    let context = FsRepoContext::open(&root);
+    let executor = semio_framework_repo_graphql::Executor::new(&context);
+    let run = |query: &str, vars: Json| executor.execute(query, vars.as_object().unwrap()).unwrap();
+    let item = run("mutation($input: TodoCreateInput!) { todoCreate(input: $input) { id } }",
+                   json!({"input":{"parentId":".","name":"Repeated Word","description":"item"}}));
+    let changed = run("mutation($input: TodoChangeInput!) { todoChange(input: $input) { id } }",
+                      json!({"input":{"id":item["todoCreate"]["id"],"name":"Updated Word"}}));
+    let removed = run("mutation($id: ID!) { todoDelete(id: $id) }", json!({"id":changed["todoChange"]["id"]}));
+    assert_eq!(removed, json!({"todoDelete":true}));
+    assert_eq!(std::fs::read_to_string(document).unwrap(), "- TODO Existing\n");
+    std::fs::remove_dir_all(root).unwrap();
+}

@@ -5,6 +5,17 @@
   "description": "Pinned tectonic release downloaded per platform.",
   "$ref": "#/$defs/PrintToolchainManifest",
   "$defs": {
+    "TectonicReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "target", "archiveSha256", "binarySha256"],
+      "properties": {
+        "version": {"type":"string","pattern":"^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+        "target": {"type":"string","minLength":1},
+        "archiveSha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+        "binarySha256": {"type":"string","pattern":"^[0-9a-f]{64}$"}
+      }
+    },
     "PrintToolchainManifest": {
       "type": "object",
       "additionalProperties": false,

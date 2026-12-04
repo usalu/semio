@@ -1,0 +1,8 @@
+[
+  {"label":"matching-native","exit":0,"verdicts":2,"terminalSnapshot":"bbbbbbbbbbbb","accepted":true},
+  {"label":"only-one-verdict","exit":0,"verdicts":1,"terminalSnapshot":"bbbbbbbbbbbb","accepted":false},
+  {"label":"different-snapshot","exit":0,"verdicts":2,"terminalSnapshot":"cccccccccccc","accepted":false},
+  {"label":"failed-native","exit":101,"verdicts":2,"terminalSnapshot":"bbbbbbbbbbbb","accepted":false},
+  {"label":"known-heartbeat","exit":0,"verdicts":2,"terminalSnapshot":"bbbbbbbbbbbb","heartbeat":"[repo] still working after 42 s; last phase started: source.inventory.imports","accepted":true},
+  {"label":"unknown-heartbeat","exit":0,"verdicts":2,"terminalSnapshot":"bbbbbbbbbbbb","heartbeat":"another process","accepted":false}
+]

@@ -1,0 +1,87 @@
+{
+  "baseline": {
+    "origin": "worker",
+    "stage": "tools",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device": "123",
+    "total": 2000000,
+    "free": 238748
+  },
+  "free": 12310,
+  "floor": 15000,
+  "identity": {
+    "origin": "worker",
+    "device": "123",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": [
+    {
+      "name": "adopted guard",
+      "change": {},
+      "expected": "guard"
+    },
+    {
+      "name": "device changed",
+      "change": {
+        "device": "124"
+      },
+      "expected": "none"
+    },
+    {
+      "name": "origin changed",
+      "change": {
+        "origin": "other"
+      },
+      "expected": "none"
+    },
+    {
+      "name": "digest changed",
+      "change": {
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "expected": "none"
+    },
+    {
+      "name": "stage changed",
+      "change": {
+        "stage": "workspace"
+      },
+      "expected": "none"
+    },
+    {
+      "name": "volume changed",
+      "change": {
+        "total": 2000001
+      },
+      "expected": "none"
+    },
+    {
+      "name": "missing inodes",
+      "change": {
+        "total": null
+      },
+      "expected": "none"
+    },
+    {
+      "name": "generic interrupt",
+      "change": {
+        "guard": false
+      },
+      "expected": "none"
+    },
+    {
+      "name": "later success",
+      "change": {
+        "success": true
+      },
+      "expected": "none"
+    },
+    {
+      "name": "ceiling",
+      "change": {
+        "ceiling": true
+      },
+      "expected": "ceiling"
+    }
+  ]
+}

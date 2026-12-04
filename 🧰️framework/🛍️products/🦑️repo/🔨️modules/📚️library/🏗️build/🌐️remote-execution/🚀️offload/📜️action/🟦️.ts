@@ -1,4 +1,4 @@
-import {createHash} from "node:crypto";
+import {createHash,randomBytes} from "node:crypto";
 import {readFileSync,statSync} from "node:fs";
 import {encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import {readRemoteCachePolicyV1} from "../../../🌐️remote-cache/🟦️.ts";
@@ -83,20 +83,32 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
   output_files:[],output_directories:[],output_paths:[...spec.outputPaths],platform:{properties},working_directory:"",
  }));
  const action=stage(encodeProtobufV1(REAPI_V1.action,{command_digest:command,input_root_digest:rootDigest,timeout:{seconds:spec.seconds},platform:{properties}}));
- const lease=`input:${action.hash.slice(0,32)}` as const,release=async():Promise<void>=>{try{await content.release?.(instance,[...blobs.keys()],lease,AbortSignal.timeout(policy.timeouts.requestMilliseconds));}catch{}};
+ const lease=`input:${action.hash.slice(0,32)}-${randomBytes(16).toString("hex")}` as const;
+ let released:Promise<void>|undefined,transferred=false;
+ const release=():Promise<void>=>released??=(async()=>{try{await content.release?.(instance,[...blobs.keys()],lease,AbortSignal.timeout(policy.timeouts.requestMilliseconds));}catch{}})();
+ try{
+ signal?.throwIfAborted();
  const absent=new Set((await content.missing(instance,[...blobs.values()].map(row=>({hash:row.digest.hash,size:row.digest.size_bytes})),signal,lease)).map(row=>row.hash));
+ signal?.throwIfAborted();
  type Row={digest:OffloadDigestV1;path?:string;bytes?:Uint8Array};
  const rows=[...blobs.values()].filter(row=>absent.has(row.digest.hash)),sizeOf=(list:readonly Row[]):number=>list.reduce((sum,row)=>sum+row.digest.size_bytes,0),travelling=sizeOf(rows);
- if(travelling>policy.limits.maximumUploadBytes)return{declined:"inputs-too-large",detail:`upload ${travelling}`};
- const send=async(list:readonly Row[],stop?:AbortSignal):Promise<void>=>{let next=0;await Promise.all(Array.from({length:Math.min(8,list.length)},async()=>{for(;;){const row=list[next++];if(row===undefined)return;await content.write(instance,{hash:row.digest.hash,size:row.digest.size_bytes},row.bytes??readFileSync(row.path!),stop,lease);}}));};
+ const maximumUploadBytes=policy.limits.maximumUploadBytes;
+ if(travelling>maximumUploadBytes){
+  const largest=rows.map(row=>row.digest).sort((left,right)=>right.size_bytes-left.size_bytes||(left.hash<right.hash?-1:1)).slice(0,3);
+  const sizes=largest.map(row=>`${row.hash.slice(0,12)}=${row.size_bytes}`).join(", ");
+  return{declined:"inputs-too-large",detail:`upload ${travelling}/${maximumUploadBytes} bytes, ${rows.length} missing blobs, largest ${sizes}`};
+ }
+ const send=async(list:readonly Row[],stop?:AbortSignal):Promise<void>=>{let next=0;const results=await Promise.allSettled(Array.from({length:Math.min(8,list.length)},async()=>{for(;;){stop?.throwIfAborted();const row=list[next++];if(row===undefined)return;await content.write(instance,{hash:row.digest.hash,size:row.digest.size_bytes},row.bytes??readFileSync(row.path!),stop,lease);}}));const failed=results.find(row=>row.status==="rejected");if(failed?.status==="rejected")throw failed.reason;};
  await send(rows,signal);
+ signal?.throwIfAborted();
  const repair=async(named:readonly OffloadDigestV1[],stop?:AbortSignal):Promise<Readonly<{blobs:number;bytes:number}>|undefined>=>{
   for(const row of named)if(row.size_bytes>0&&!blobs.has(row.hash))return undefined;
   const wanted=new Set(named.map(row=>row.hash)),gone=new Set((await content.missing(instance,[...blobs.values()].map(row=>({hash:row.digest.hash,size:row.digest.size_bytes})),stop,lease)).map(row=>row.hash)),again=[...blobs.values()].filter(row=>gone.has(row.digest.hash)||wanted.has(row.digest.hash)),resend=sizeOf(again);
   if(resend>policy.limits.maximumUploadBytes)return undefined;
   await send(again,stop);return{blobs:again.length,bytes:resend};
  };
- return{digest:action,files:spec.files.size,bytes,uploaded:rows.length,release,repair};
+ transferred=true;return{digest:action,files:spec.files.size,bytes,uploaded:rows.length,release,repair};
+ }finally{if(!transferred)void release();}
 }
 
 /** 🏗️ Builds the action of one planned rustc unit: its compiler command in argv form, the two virtual output paths and the time the unit may run, shipped like every offloaded action. */

@@ -116,7 +116,7 @@ async fn retained_vacancy_selects_first_matching_empty_row() {
         let mut cursor = ArrayCreationVacancyCursor::new((2, 1, 2, 1));
         loop {
             match cursor.advance(&root, 4) {
-                Err(error) => { assert_eq!(error, "invalid SpreadsheetML row reference \"bad\""); break; }
+                Err(error) => { assert_eq!(error, "invalid SpreadsheetML row reference"); break; }
                 Ok((_, ArrayGroupStatus::NeedStorage(demand))) => { cursor.reserve(demand).unwrap(); }
                 Ok((_, ArrayGroupStatus::Complete)) => panic!("malformed row was accepted"),
                 _ => {}
@@ -134,7 +134,7 @@ async fn retained_row_selection_matches_cold_creation() {
     use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
     let bytes = include_bytes!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/vacant.xlsx");
     for (strict, namespace) in [(false, "http://schemas.openxmlformats.org/spreadsheetml/2006/main"), (true, "http://purl.oclc.org/ooxml/spreadsheetml/main")] {
-        for rows in ["<row r=\"1\"/><row/>", "<row r=\"5\"/><row r=\"2\"/><row r=\"2\"/>", "<row r=\"1\"/><row r=\"3\"/>", "<row r=\"2\"><c r=\"A2\"/><c r=\"C2\"/></row>", "<row r=\"2\"><c/><c r=\"C2\"/></row>", "<row r=\"2\"><c r=\"C2\"/><c r=\"A2\"/></row>"] {
+        for rows in ["<row r=\"2\"/>", "<row r=\"1\"/><row/>", "<row r=\"5\"/><row r=\"2\"/><row r=\"2\"/>", "<row r=\"1\"/><row r=\"3\"/>", "<row r=\"2\"><c r=\"A2\"/><c r=\"C2\"/></row>", "<row r=\"2\"><c/><c r=\"C2\"/></row>", "<row r=\"2\"><c r=\"C2\"/><c r=\"A2\"/></row>"] {
             let mut base = stamp_workbook_namespaces(decode_xlsx(bytes).unwrap(), strict);
             let address = cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap();
             let XmlNode::Element { children, .. } = base.xml_part_mut(&address.part_path).unwrap().document.root.as_mut().unwrap() else { unreachable!() };
@@ -144,7 +144,20 @@ async fn retained_row_selection_matches_cold_creation() {
             *target = replacement;
             let payload = create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 2, last_col: 1, formula: "1+1".into() };
             let expected = recalculation::xlsx_apply_array_creation(&base, &payload).unwrap();
-            let mut preview = recalculation::ArrayCreationPreview::new(std::sync::Arc::new(base), payload.clone()).unwrap();
+            if rows == "<row r=\"2\"/>" {
+                let inverse = ColdMutation::inverse(&XlsxMutation::CreateArrayFormula(payload.clone()), &base).unwrap();
+                let Some(XlsxMutation::SetArrayAnchor(anchor)) = inverse.last() else { panic!("expected sparse inverse") };
+                assert_eq!(anchor.row_index, Some(0));
+                assert_eq!(anchor.child_index, 0);
+                assert_eq!(anchor.result_revision, payload.worksheet.revision);
+                let mut forged = anchor.clone();
+                forged.row_index = None;
+                assert!(matches!(ColdMutation::diff(&XlsxMutation::SetArrayAnchor(forged), &expected).admit(), protocol::MutationAdmission::Refused(_)));
+            }
+            let shared = std::sync::Arc::new(base);
+            let mut preview = recalculation::ArrayCreationPreview::new(std::sync::Arc::clone(&shared), payload.clone()).unwrap();
+            assert!(preview.anchor_placement().is_err());
+            assert!(preview.revision_target(&shared).is_err());
             loop {
                 let (work, status) = preview.advance(4).unwrap();
                 assert!(work <= 4);
@@ -155,6 +168,26 @@ async fn retained_row_selection_matches_cold_creation() {
                 }
             }
             while let size @ 1.. = preview.next_release_bytes() { assert_eq!(preview.release_storage(size), size); }
+            let post = expected.xml_part(&payload.worksheet.part_path).unwrap().document.root.as_ref().unwrap();
+            let groups = cell_address::array_groups::array_formula_groups(post).unwrap();
+            let [sheet_data, row, cell] = groups[0].anchor_path.as_slice() else { panic!("expected canonical anchor path") };
+            let site = preview.anchor_placement().unwrap();
+            assert_eq!(site.worksheet.node_path, [*sheet_data]);
+            assert_eq!(site.worksheet.namespace_uri, namespace);
+            let (part, path, insertion) = preview.revision_target(&shared).unwrap();
+            assert_eq!(path, [*sheet_data]);
+            assert_eq!(shared.xml_parts[part].path, payload.worksheet.part_path);
+            assert!(preview.revision_target(&(*shared).clone()).is_err());
+            use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::WorksheetChildInsertion;
+            match (site.row_index, insertion) {
+                (Some(expected_row), WorksheetChildInsertion::Cell { sheet_data: s, row, cell }) => assert_eq!((s,row,cell),(*sheet_data,expected_row,site.child_index)),
+                (None, WorksheetChildInsertion::Row { sheet_data: s, row }) => assert_eq!((s,row),(*sheet_data,site.child_index)),
+                _ => panic!("insertion target changed kind"),
+            }
+            match site.row_index {
+                Some(index) => assert_eq!((site.parent_name, index, site.child_index), ("row", *row, *cell)),
+                None => assert_eq!((site.parent_name, site.child_index, *cell), ("sheetData", *row, 0)),
+            }
             assert_eq!(preview.finish().unwrap(), (payload, expected));
         }
     }
@@ -180,7 +213,7 @@ async fn retained_vacancy_preserves_canonical_sheet_data_proof() {
                 _ => {}
             }
         }
-        assert_eq!(cursor.sheet_data_index(&root), expected.map_err(String::from));
+        assert_eq!(cursor.sheet_data_index(&root), expected);
     }
 }
 
@@ -282,6 +315,9 @@ async fn array_creation_matches_independent_group_and_undoes() {
         let mut adjacent_preview = ArrayCreationPreview::take_from_worksheet(&owner, &mut verified, (2, 2, 4, 2), &mut formula).unwrap();
         assert!(verified.is_none());
         assert!(formula.is_none());
+        let mut anchor_formula = None;
+        assert!(adjacent_preview.take_anchor_formula(&mut anchor_formula).is_err());
+        assert!(anchor_formula.is_none());
         assert_eq!(adjacent_preview.prepared_diff().unwrap_err(), "array creation vacancy is incomplete");
         let mut charged = 0;
         let mut adjacent_ready = false;
@@ -302,6 +338,7 @@ async fn array_creation_matches_independent_group_and_undoes() {
             }
         }
         assert!(adjacent_ready && charged > 0);
+        assert!(adjacent_preview.take_anchor_formula(&mut anchor_formula).is_err());
         assert_eq!(adjacent_preview.prepared_diff().unwrap_err(), "retire array vacancy storage before applying the preview");
         assert!(adjacent_preview.finish().is_err());
         let mut released = 0;
@@ -311,6 +348,13 @@ async fn array_creation_matches_independent_group_and_undoes() {
             released += bytes;
         }
         assert_eq!(released, charged);
+        adjacent_preview.take_anchor_formula(&mut anchor_formula).unwrap();
+        assert_eq!(anchor_formula.as_ref().unwrap().as_ptr(), backing);
+        assert!(adjacent_preview.formula().is_none());
+        assert!(adjacent_preview.prepared_diff().is_err());
+        assert_eq!(adjacent_preview.anchor_placement().unwrap().worksheet, &adjacent.worksheet);
+        adjacent_preview.restore_anchor_formula(&mut anchor_formula).unwrap();
+        assert_eq!(adjacent_preview.formula().unwrap().as_ptr(), backing);
         let forward = adjacent_preview.prepared_diff().unwrap();
         assert_eq!(protocol::apply_diff_cold(&forward, &after).unwrap(), expected_adjacent);
         assert_eq!(adjacent_preview.finish().unwrap(), (adjacent, expected_adjacent));
@@ -347,19 +391,34 @@ async fn array_creation_matches_independent_group_and_undoes() {
         assert_eq!(formula_cells(&after).get("Sheet1!B2").map(|entry| entry.0.as_str()), Some("A2:A4*3"));
         assert!(after.part_text("xl/workbook.xml").unwrap().contains("fullCalcOnLoad=\"1\""));
         assert_eq!(decode_xlsx(&encode_xlsx(&after).unwrap()).unwrap().project_workbook().unwrap(), after.project_workbook().unwrap());
-        let Some(XlsxMutation::ReplaceArrayCells(restore)) = inverse.last() else { panic!("expected array restore") };
-        let mut equivalent = restore.clone();
-        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { children: rows, .. } = equivalent.restore.as_mut().unwrap() else { unreachable!() };
-        let row = rows.iter_mut().find(|row| matches!(row, semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } if attrs.iter().any(|attr| attr.name == "r" && attr.value == "3"))).unwrap();
-        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { children: cells, .. } = row else { unreachable!() };
-        let cell = cells.iter_mut().find(|cell| matches!(cell, semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } if attrs.iter().any(|attr| attr.name == "r" && attr.value == "A3"))).unwrap();
-        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = cell else { unreachable!() };
-        attrs.retain(|attr| attr.name != "r");
-        assert!(matches!(ColdMutation::diff(&XlsxMutation::ReplaceArrayCells(equivalent), &after).admit(), protocol::MutationAdmission::Admitted(_)));
+        let Some(XlsxMutation::SetArrayAnchor(restore)) = inverse.last() else { panic!("expected sparse array undo") };
+        assert!(restore.formula.is_none());
         let mut forged = restore.clone();
-        let semio_s_artifact_stdio_xml::schema::snapshot::XmlNode::Element { attrs, .. } = forged.restore.as_mut().unwrap() else { unreachable!() };
+        forged.child_index = usize::MAX;
+        assert!(matches!(ColdMutation::diff(&XlsxMutation::SetArrayAnchor(forged), &after).admit(), protocol::MutationAdmission::Refused(_)));
+        let original = cell_address::resolve_xlsx_worksheet_address(&base, &payload.worksheet).unwrap().node.clone();
+        let mut replacement = replace_array_cells::ReplaceArrayCells {
+            worksheet: restore.worksheet.clone(), first_row: payload.first_row, first_col: payload.first_col,
+            last_row: payload.last_row, last_col: payload.last_col, cells: Vec::new(), restore: Some(original),
+        };
+        let XmlNode::Element { children: rows, .. } = replacement.restore.as_mut().unwrap() else { unreachable!() };
+        let row = rows.iter_mut().find(|row| matches!(row, XmlNode::Element { attrs, .. } if attrs.iter().any(|attr| attr.name == "r" && attr.value == "3"))).unwrap();
+        let XmlNode::Element { children: cells, .. } = row else { unreachable!() };
+        let cell = cells.iter_mut().find(|cell| matches!(cell, XmlNode::Element { attrs, .. } if attrs.iter().any(|attr| attr.name == "r" && attr.value == "A3"))).unwrap();
+        let XmlNode::Element { attrs, .. } = cell else { unreachable!() };
+        attrs.retain(|attr| attr.name != "r");
+        assert!(matches!(ColdMutation::diff(&XlsxMutation::ReplaceArrayCells(replacement.clone()), &after).admit(), protocol::MutationAdmission::Admitted(_)));
+        let XmlNode::Element { attrs, .. } = replacement.restore.as_mut().unwrap() else { unreachable!() };
         attrs.push(semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr { name: "unrelated".into(), value: "change".into() });
-        assert!(matches!(ColdMutation::diff(&XlsxMutation::ReplaceArrayCells(forged), &after).admit(), protocol::MutationAdmission::Refused(_)));
+        assert!(matches!(ColdMutation::diff(&XlsxMutation::ReplaceArrayCells(replacement), &after).admit(), protocol::MutationAdmission::Refused(_)));
+        let anchor = XlsxMutation::SetArrayAnchor(restore.clone());
+        let sparse_redo = ColdMutation::inverse(&anchor, &after).unwrap();
+        assert_eq!(sparse_redo.len(), 1);
+        let mut worksheet_only = after.clone();
+        assert!(apply_xlsx_mutation(&mut worksheet_only, &anchor).messages().is_empty());
+        assert_eq!(worksheet_only.part_text("xl/workbook.xml"), after.part_text("xl/workbook.xml"));
+        assert!(apply_xlsx_mutation(&mut worksheet_only, &sparse_redo[0]).messages().is_empty());
+        assert_eq!(worksheet_only, after);
         for mutation in inverse { assert!(apply_xlsx_mutation(&mut after, &mutation).messages().is_empty()); }
         assert_eq!(after, base, "creation undo restores the exact original sparse worksheet and calculation properties");
         for bytes in [include_bytes!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/occupied.xlsx").as_slice(), include_bytes!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/overlap.xlsx").as_slice(), include_bytes!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/merged.xlsx").as_slice()] {
@@ -408,7 +467,7 @@ async fn array_creation_inverse_footprint_covers_calculation() {
             let operation = XlsxMutation::CreateArrayFormula(create_array_formula::CreateArrayFormula { worksheet: cell_address::xlsx_worksheet_address(&base, "Sheet1").unwrap(), first_row: 2, first_col: 1, last_row: 4, last_col: 1, formula: "A2:A4*3".into() });
             let inverse = ColdMutation::inverse(&operation, &base).unwrap();
             assert_eq!(inverse.len(), expected);
-            assert!(matches!(inverse.last(), Some(XlsxMutation::ReplaceArrayCells(_))));
+            assert!(matches!(inverse.last(), Some(XlsxMutation::SetArrayAnchor(_))));
             if expected == 2 { assert!(matches!(inverse.first(), Some(XlsxMutation::SetCalculationProperties(_)))); }
             assert!(inverse.len() <= <XlsxMutation as protocol::Mutation<XlsxSnapshot>>::inverse_rows(&operation));
             let mut after = base.clone();

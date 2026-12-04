@@ -22,5 +22,16 @@
     {"path": "package.json", "member": true},
     {"path": "🌎️hub/a.ts", "member": false},
     {"path": ".git/HEAD", "member": false}
-  ]
+  ],
+  "references": {
+    "files": {
+      "🧰️framework/a/x.ts": "import a from \"../../.storybook/main.ts\";\nimport b from \"../../.hidden/cfg.json\";\nimport c from \"../../.untracked/z.json\";\nimport d from \"../b/y.ts\";\n",
+      "🧰️framework/a/🧪️tests/t.ts": "import e from \"../../../.hidden/t.json\";\n",
+      "🧰️framework/b/y.ts": "export const y = 1;\n",
+      ".storybook/main.ts": "export default {};\n",
+      ".hidden/cfg.json": "{}\n",
+      ".hidden/t.json": "{}\n"
+    },
+    "missing": ["🧰️framework/a/x.ts -> .hidden/cfg.json"]
+  }
 }

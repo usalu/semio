@@ -114,10 +114,10 @@ impl StableRevisionTreeCursor {
             return Ok((1, S::Progress));
         }
         let frame = frames.frame(self.depth).ok_or("revision frame missing")?;
-        let (header, children) = view.header(frame.node);
+        let (_, children) = view.header(frame.node);
         if !frame.header.is_complete() {
             let frame = frames.frame_mut(self.depth).ok_or("revision frame missing")?;
-            frame.header.advance_header(stream, header, children, 1)?;
+            frame.header.advance_view(stream, view, frame.node, children, 1)?;
             return Ok((1, S::Progress));
         }
         if self.recursive && children.is_some_and(|count| frame.next_child < count) {

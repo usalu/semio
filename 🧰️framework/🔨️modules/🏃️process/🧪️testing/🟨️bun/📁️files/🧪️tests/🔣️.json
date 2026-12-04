@@ -153,6 +153,7 @@
     "source-missing",
     "output-limit",
     "terminal-failure",
+    "terminal-warden-cancel",
     "cohort-limit",
     "sibling-drain",
     "path-code-units",

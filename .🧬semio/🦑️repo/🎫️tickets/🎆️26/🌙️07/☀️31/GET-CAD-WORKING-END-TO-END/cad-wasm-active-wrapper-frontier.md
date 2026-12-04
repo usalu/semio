@@ -1,0 +1,7 @@
+# Wasm Active Wrapper Frontier
+
+The same-snapshot attempt 2 had 900 reused and 124 newly built artifact events at this sample. Its Cargo PID 54410 held eight first-party Bun compiler wrappers for STEP cc1/4/5/6, SEMIO KIT editor, PNG mutations IO, and CAD config and interaction; no child rustc was visible in the process-tree sample. The live capacity owner simultaneously reported the enforcing warden tight, memory pressure warning, 3.3 GiB available, and heavy graph and Cargo reservations. These observations identify a resource wait, not proof of deadlock or an erroneous scheduler decision.
+
+The frozen component manifest requires `semio-hub-cad` followed by the CAD component cdylib; the composition has direct CAD editor, IO, model and viewer and SEMIO dependencies. The available Hub metadata output is empty, so this sample cannot certify a count or complete ordered list of remaining transitive actions. No component terminal or private stage receipt was present. No compiler, scheduler or cache was changed and no duplicate build was started.
+
+In a later sample, the exact same Cargo child 54410 resumed named compilation. The warden/broker granted 301 MiB of growth for the CAD picking unit and 216 MiB for the presentation-member unit, and the stream showed compilation of the CAD member crate. The browser follower and the separately owned Stdio registration Cargo were still live. The active component still has no terminal receipt, and the browser has not started.

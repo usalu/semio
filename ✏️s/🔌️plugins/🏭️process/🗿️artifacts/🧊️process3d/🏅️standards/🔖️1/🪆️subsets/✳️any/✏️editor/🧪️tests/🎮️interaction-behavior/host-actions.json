@@ -1,0 +1,27 @@
+{
+  "events": [
+    {
+      "kind": "blur",
+      "fault": null
+    },
+    {
+      "kind": "captureLost",
+      "fault": null
+    },
+    {
+      "kind": "retiring",
+      "fault": null
+    },
+    {
+      "kind": "unknown",
+      "fault": "hostEvent.invalid"
+    }
+  ],
+  "note": {
+    "commandId": "shell.panelToggle",
+    "label": {
+      "en": "Toggle panel",
+      "de": "Panel umschalten"
+    }
+  }
+}

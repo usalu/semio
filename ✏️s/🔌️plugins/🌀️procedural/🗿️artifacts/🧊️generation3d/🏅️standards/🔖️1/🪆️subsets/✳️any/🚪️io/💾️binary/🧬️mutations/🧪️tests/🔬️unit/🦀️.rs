@@ -6,6 +6,14 @@ use semio_os_store_test_support as test_support;
 use store::{os_store::document_materialize::create_document_envelope, os_store::store_schema::ArtifactCommand};
 
 #[test]
+fn persisted_receiver_accepts_the_full_pack_value_operation() {
+    let mutation = Generation3dMutation::ChangeSchema(ChangeSchema { new_schema: "flow.host_snapshot".into() });
+    let wire = <Generation3dMutation as store::ArtifactPersistedOperation>::install_persisted_receiving(store::ArtifactOperationWire::canonical());
+    assert!(wire.original_pack_value(&mutation).is_some());
+    assert_eq!(decode_op(&encode_op(&mutation).unwrap()).unwrap(), mutation);
+}
+
+#[test]
 fn op_text_round_trip_create_widget() {
     test_support::assert_op_line_round_trip(&Generation3dMutation::CreateWidget(CreateWidget { index: 2, widget: Widget::InputNote { id: "note-9".into(), text: "hello \"world\"".into() } }));
 }

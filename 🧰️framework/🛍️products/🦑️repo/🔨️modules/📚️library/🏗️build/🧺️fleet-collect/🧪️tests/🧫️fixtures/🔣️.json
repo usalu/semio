@@ -1,4 +1,17 @@
 {
+ "activeProgress": [
+  {"elapsed":0,"updated":0},
+  {"elapsed":14999,"updated":0},
+  {"elapsed":15000,"updated":15000},
+  {"elapsed":300000,"updated":300000}
+ ],
+ "cacheHost": [
+  {"class":"content-store","state":"dry-run"},
+  {"class":"unit-cache","state":"refused"},
+  {"class":"ticket-output","state":"refused"},
+  {"class":"overlays","state":"refused"},
+  {"class":"leaked-images","state":"refused"}
+ ],
  "decisions": [
   {
    "name": "outside the declared roots is never touched",

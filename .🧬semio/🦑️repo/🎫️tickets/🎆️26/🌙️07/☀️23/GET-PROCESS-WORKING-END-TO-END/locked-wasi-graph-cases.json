@@ -1,0 +1,72 @@
+[
+  {
+    "case": "actual linked product",
+    "lane": "process",
+    "component": "semio_hub_process_component",
+    "target": "wasm32-wasip2",
+    "reachable": true,
+    "direct": true,
+    "alias": true,
+    "ok": true
+  },
+  {
+    "case": "prior dev-only dependency",
+    "lane": "process",
+    "component": "semio_hub_process_component",
+    "target": "wasm32-wasip2",
+    "reachable": true,
+    "direct": false,
+    "alias": true,
+    "ok": false
+  },
+  {
+    "case": "unreachable Editor",
+    "lane": "process",
+    "component": "semio_hub_process_component",
+    "target": "wasm32-wasip2",
+    "reachable": false,
+    "direct": true,
+    "alias": true,
+    "ok": false
+  },
+  {
+    "case": "incorrect Rust import name",
+    "lane": "process",
+    "component": "semio_hub_process_component",
+    "target": "wasm32-wasip2",
+    "reachable": true,
+    "direct": true,
+    "alias": false,
+    "ok": false
+  },
+  {
+    "case": "native root",
+    "lane": "process",
+    "component": "semio_hub_process_component",
+    "target": null,
+    "reachable": true,
+    "direct": true,
+    "alias": true,
+    "ok": false
+  },
+  {
+    "case": "actual Robotic root",
+    "lane": "process-extension-robotic",
+    "component": "semio_s_plugin_process_robotic_component",
+    "target": "wasm32-wasip2",
+    "reachable": false,
+    "direct": false,
+    "alias": true,
+    "ok": true
+  },
+  {
+    "case": "cross-package substitution",
+    "lane": "process-extension-robotic",
+    "component": "semio_hub_process_component",
+    "target": "wasm32-wasip2",
+    "reachable": true,
+    "direct": true,
+    "alias": true,
+    "ok": false
+  }
+]

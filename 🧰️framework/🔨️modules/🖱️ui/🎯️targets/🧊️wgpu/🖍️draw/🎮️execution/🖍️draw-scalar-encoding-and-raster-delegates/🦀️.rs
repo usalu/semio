@@ -4,6 +4,25 @@ use super::*;
 
 // #region gpu
 impl GpuContext {
+    pub(super) fn encode_prepared_ui_batch(&mut self, packet: &PreparedRenderPacket, batch: PreparedUiBatch) -> Result<(), String> {
+        let draw = if batch.packet_overlay { packet.overlay().ok_or_else(|| "prepared overlay owner was missing".to_string())? } else { packet.draw() };
+        let layer = draw.layers.get(batch.layer).ok_or_else(|| "prepared UI batch layer was stale".to_string())?;
+        let instances = if batch.overlay { &layer.overlay_ui_instances } else { &layer.ui_instances };
+        let end = batch.start.checked_add(batch.count).ok_or_else(|| "prepared UI batch range overflowed".to_string())?;
+        let instances = instances.get(batch.start..end).ok_or_else(|| "prepared UI batch range was stale".to_string())?;
+        let color_view = match Self::open_group_target(&self.group_targets, self.group_open.len()) {
+            Some(group) => &group.view,
+            None => self.composite_color.as_ref().ok_or_else(|| "prepared composite target was missing".to_string())?.view(),
+        };
+        let depth = self.depth_view.as_ref().ok_or_else(|| "prepared depth owner was missing".to_string())?;
+        let [x, y, w, h] = batch.scissor;
+        let scissor = Some(semio_ui_draw_contract::ScissorRect { x, y, w, h });
+        let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("prepared_ui_batch") });
+        self.pipelines.encode_prepared_ui_instances(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &mut self.frame_buffers, &self.raster_store, instances, None, scissor, self.logical_width, self.logical_height, packet.time_seconds()).map_err(str::to_owned)?;
+        self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
+        Ok(())
+    }
+
     /// 🫥️ The offscreen target of the innermost open group, `None` outside every group.
     pub(super) fn open_group_target(targets: &[Option<PreparedGroupTarget>], open: usize) -> Option<&PreparedGroupTarget> {
         targets.get(open.checked_sub(1)?)?.as_ref()
@@ -66,7 +85,7 @@ impl GpuContext {
                 let instances = if overlay { &layer.overlay_ui_instances } else { &layer.ui_instances };
                 let instance = instances.get(item).ok_or_else(|| "prepared UI scalar cursor was stale".to_string())?;
                 let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("prepared_ui_scalar") });
-                self.pipelines.encode_prepared_ui_scalar(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &mut self.frame_buffers, &self.raster_store, instance, None, scissor, width, height, packet.time_seconds()).map_err(str::to_owned)?;
+                self.pipelines.encode_prepared_ui_instances(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &mut self.frame_buffers, &self.raster_store, std::slice::from_ref(instance), None, scissor, width, height, packet.time_seconds()).map_err(str::to_owned)?;
                 self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
             }
             DrawMeasureCursor::LayerVector { layer, item, overlay } if item % 3 == 2 => {
@@ -84,7 +103,7 @@ impl GpuContext {
                 let (key, instance) = instances.get(raster).ok_or_else(|| "prepared raster scalar cursor was stale".to_string())?;
                 let mut encoder = self.roots.device.create_command_encoder(&gpu_device::CommandEncoderDescriptor { label: Some("prepared_raster_scalar") });
                 self.pipelines
-                    .encode_prepared_ui_scalar(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &mut self.frame_buffers, &self.raster_store, instance, Some(key), scissor, width, height, packet.time_seconds())
+                    .encode_prepared_ui_instances(&self.roots.device, &self.roots.queue, &mut encoder, color_view, depth, &mut self.frame_buffers, &self.raster_store, std::slice::from_ref(instance), Some(key), scissor, width, height, packet.time_seconds())
                     .map_err(str::to_owned)?;
                 self.roots.queue.submit(encoder.finish()).expect("same-session recorded command");
             }

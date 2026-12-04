@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "model-owned-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
+#[cfg_attr(feature = "geometry-owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioPoint3 {
     pub x: f64,
     pub y: f64,
@@ -37,6 +37,7 @@ pub struct SemioPoint3 {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(feature = "geometry-owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioPoint2 {
     pub x: f64,
     pub y: f64,
@@ -61,6 +62,7 @@ pub struct SemioUv {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
+#[cfg_attr(feature = "geometry-owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioRgba {
     pub r: f32,
     pub g: f32,
@@ -78,7 +80,7 @@ pub struct SemioRgba {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "model-owned-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
+#[cfg_attr(feature = "geometry-owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioQuaternion {
     pub x: f64,
     pub y: f64,
@@ -98,7 +100,7 @@ impl Default for SemioQuaternion {
 #[cfg_attr(any(test, feature = "testing"), derive(Serialize, Deserialize))]
 #[cfg_attr(any(test, feature = "testing"), serde(rename_all = "camelCase", deny_unknown_fields))]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
-#[cfg_attr(feature = "model-owned-measurement", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
+#[cfg_attr(feature = "geometry-owned-receiving", derive(semio_framework_dsl_record_derive::DslOwnedReceiving))]
 pub struct SemioTransform {
     pub translation: SemioPoint3,
     pub rotation: SemioQuaternion,

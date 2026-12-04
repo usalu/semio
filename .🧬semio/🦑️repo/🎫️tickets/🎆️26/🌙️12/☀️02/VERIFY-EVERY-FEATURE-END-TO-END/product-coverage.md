@@ -46,3 +46,15 @@ The Grasshopper manual URL in the checkout could not be opened during this audit
 The local Ubuntu 24.04 WSL distribution can see the shared checkout and runs Linux 6.18 with Git 2.43. It exposes a Windows npm Bun shim through PATH and no Linux Repo or Node command. This is a local environment inventory on the Windows-mounted checkout, so no native Linux or devcontainer workflow is verified by it.
 
 The local Docker CLI is installed, but the registry-wrapped server version check failed because the Docker Desktop Linux engine pipe was absent. The devcontainer's declared storage requirement is 278 GB. The active Windows volume had under 10 GiB of free space while the product and infrastructure checks ran, so no full devcontainer build was attempted on that volume.
+
+### Current Hub backup and restore run
+
+The declared live `os-hub-ts:backup-restore-drill` target is running with its default 20 edits and one round. The optional outer snapshot is off because it previously obstructed other live Hub targets on the shared tree. The authored drill still requires an issued Hub, waits for readiness, creates and edits a private space document, stops the Hub, uses platform tar, restores into another owned root, compares every file digest, and checks the restored directory, frontier, checkpoint, descriptor and next edit. Session 63463 has passed host admission and is queued for its graph slice. No current drill round has completed.
+
+## December 4 installed Assistant and Stdio catalog observations
+
+Two real installed Assistant runs answered initialization, listed no tools while warming, and exited cleanly. The native backend never reached readiness during the probes, so creation and reopening remain unverified. The current Stdio catalog process published 35 native codec rows with schema and digest verification. No execution component was admitted, so the process did not convert a document. [Assistant gateway](mcp-installed-gateway-2026-12-04.md) [Stdio host admission](stdio-host-gate-2026-12-04.md)
+
+## December 4 SQLite staging integrity
+
+The production SQL witness reproduced a stale temporary operation joining two different writes after a crash and reopen. SQLite staging now lives in a connection-local table. Fresh connections discard interrupted stages and isolate simultaneous writers reusing the same process-local operation ID. The exact production statements passed the file-backed reopen and concurrent-connection fixtures against independent SQLite reads. The registered native adapter regression and full backup/restore flow remain open. [SQLite staging integrity](sqlite-staging-integrity-2026-12-04.md)

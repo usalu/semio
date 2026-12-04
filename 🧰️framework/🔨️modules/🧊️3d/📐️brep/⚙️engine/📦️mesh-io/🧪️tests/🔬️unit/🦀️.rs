@@ -34,6 +34,30 @@ async fn obj_export_import_round_trip() {
     assert!(mesh.indices.len() >= 3);
 }
 
+#[test]
+fn indexed_obj_normals_preserve_imported_face_orientation() {
+    use semio_framework_3d_brep_surface::Surface;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../🏗️mesh-engine/🚪️io/📝️text/🧪️tests/🧬️ownership/🔣️obj-normals.json"
+    )).unwrap();
+    let row = fixture.as_array().unwrap().iter().find(|row| row["id"] == "indexed-normal").unwrap();
+    let normals: Vec<f64> = serde_json::from_value(row["normals"].clone()).unwrap();
+    let expected = Vec3::new(normals[0], normals[1], normals[2]);
+    let mut body = Body::new();
+    let EntityRef::Shell(shell) = import_obj_to_body(&mut body, row["text"].as_str().unwrap(), 1e-6).unwrap() else {
+        panic!("one open OBJ triangle requires a shell");
+    };
+    let faces = &body.shells.get(shell).unwrap().faces;
+    assert_eq!(faces.len(), 1);
+    let face = body.faces.get(faces[0]).unwrap();
+    let Surface::Plane { frame } = body.surfaces.get(face.surface).unwrap() else {
+        panic!("an imported triangle has a planar face");
+    };
+    let normal = if face.flipped { -frame.z } else { frame.z };
+    assert!(normal.dot(expected) > 0.999999);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn glb_export_import_round_trip() {
     let mut body = Body::new();
@@ -163,4 +187,38 @@ fn original_import_rollback_debits_each_caller_funded_body_turn() {
     assert!(cursor.retirement_complete());
     assert_eq!(removed_faces, fixture["rollbackFaceDelta"].as_u64().unwrap() as usize);
     assert!(body.vertices.is_empty() && body.edges.is_empty() && body.faces.is_empty());
+}
+
+#[test]
+fn stl_admission_preserves_geometry_for_prefixed_ascii_and_exact_binary() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️stl-prefix.json")).unwrap();
+    let triangle = TriangleMesh { positions: vec![Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(2.0, 0.0, 0.0), Pnt3::new(0.0, 3.0, 0.0)], normals: vec![Vec3::Z; 3], indices: vec![0, 1, 2] };
+    for row in rows.as_array().unwrap() {
+        let prefix = row["prefixHex"].as_str().unwrap().as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect::<Vec<_>>();
+        let encoding = row["encoding"].as_str().unwrap();
+        let bytes = if encoding == "binary" {
+            let mut bytes = export_stl(&triangle).unwrap();
+            bytes[..prefix.len()].copy_from_slice(&prefix);
+            bytes
+        } else {
+            let mut bytes = prefix;
+            bytes.extend_from_slice(if encoding == "ascii-upper" { b"SOLID test\n" } else { b"solid test\n" });
+            bytes.extend_from_slice(b"facet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 2 0 0\nvertex 0 3 0\nendloop\nendfacet\nendsolid test\n");
+            bytes
+        };
+        let imported = import_stl(&bytes).unwrap_or_else(|error| panic!("{}: {error:?}", row["id"]));
+        assert_eq!(imported.indices, triangle.indices, "{}", row["id"]);
+        assert_eq!(imported.positions, triangle.positions, "{}", row["id"]);
+    }
+}
+
+#[test]
+fn exact_empty_binary_precedes_ascii_but_mismatched_count_does_not() {
+    let mut bytes = [0u8; 84];
+    bytes[..5].copy_from_slice(b"solid");
+    assert!(!is_ascii_stl(&bytes));
+    assert!(import_stl(&bytes).unwrap().indices.is_empty());
+    bytes[80..84].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(is_ascii_stl(&bytes));
+    assert!(import_stl(&bytes).is_err());
 }

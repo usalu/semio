@@ -1,0 +1,33 @@
+{
+  "target": "wasm32-unknown-unknown",
+  "generations": [
+    [
+      {
+        "path": "bin/rustc",
+        "kind": "file",
+        "bytes": 8,
+        "digest": "ec9a6e9fe278eb1a471fbab6f40367d8548078b651d9c71581c57c2a6ca379e0"
+      },
+      {
+        "path": "lib/driver",
+        "kind": "file",
+        "bytes": 8,
+        "digest": "6cfcc864fbbcf4e5ac9c71c71e94bda38d3b68ccf2d71223ba0b795d2648254e"
+      }
+    ],
+    [
+      {
+        "path": "bin/rustc",
+        "kind": "file",
+        "bytes": 8,
+        "digest": "ec9a6e9fe278eb1a471fbab6f40367d8548078b651d9c71581c57c2a6ca379e0"
+      },
+      {
+        "path": "lib/driver",
+        "kind": "file",
+        "bytes": 8,
+        "digest": "e28bfdff8de055367435abd3af2293c4a1408dfbeaf1ab1164b2e0077f0d4495"
+      }
+    ]
+  ]
+}

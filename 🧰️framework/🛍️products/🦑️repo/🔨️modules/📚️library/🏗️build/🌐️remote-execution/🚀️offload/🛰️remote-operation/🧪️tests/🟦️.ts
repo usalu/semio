@@ -11,14 +11,17 @@ import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts"
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
 import {executeRemoteExecutionActionV1} from "../../../👷️worker/🟦️.ts";
 import {selectRemoteExecutionSandboxV1} from "../../../🔒️sandbox/🟦️.ts";
-import type {OffloadSessionV1} from "../../🟦️.ts";
+import {openOffloadSessionV1,type OffloadSessionV1} from "../../🟦️.ts";
+import {fleetCacheLocalPathV1} from "../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
 import type {executeOffloadV1} from "../../🔌️client/🟦️.ts";
 import {createCheckoutTestsV1} from "../../🔬️checkout-test/👷️worker/🟦️.ts";
+import {offloadCheckoutTestV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
 import type {CheckoutTestReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
 import {adoptRemoteGenerationV1,remoteHeadOfAdoptionV1} from "../🧲️adopt/🟦️.ts";
 import {runRemoteOperationV1,selectRemoteWorkersV1} from "../🔌️client/🟦️.ts";
 import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
-import {remoteRunArgumentsV1} from "../⌨️command/🟦️.ts";
+import {planBuildDoorV1} from "../../../../🚪️door/🟦️.ts";
+import {remoteRunArgumentsV1,runFleetRunCliV1} from "../⌨️command/🟦️.ts";
 import {createRemoteProgressV1,REMOTE_OPERATION_POLICY_V1,remoteBudgetV1,remoteFaultOfLineV1,remoteFaultLineV1,remoteFaultV1,remoteOperationProblemV1,remoteOperationTableV1,remoteProgressLineV1,resolveRemoteOperationV1,type RemoteOperationRowV1,type RemoteSpecV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,readRemoteRunningV1,remoteRunningLineV1} from "../📋️registry/🟦️.ts";
 import {createRemoteOperationsV1} from "../👷️worker/🟦️.ts";
@@ -26,10 +29,15 @@ import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {t
 import operationsSchema from "../../../../⚙️operations/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
+import nativeSourceVectors from "./native-source-vectors.json" with {type:"json"};
+import nativeSourceLinkVectors from "./native-source-link-vectors.json" with {type:"json"};
+import {admitNativeSourceEvidenceV1,verifyNativeSourceOutcomeV1} from "../🧾️native-source/🟦️.ts";
+import {selectedNativeSourceV1} from "../🧾️native-source/🎯️selection/🟦️.ts";
+import {beginHeldNativeV1} from "../🧾️native-source/📸️held/🟦️.ts";
 
 const scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
-const temporary=():string=>{const path=mkdtempSync(join(tmpdir(),"semio-remote-operation-"));scratch.push(path);return path;};
+const temporary=():string=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-remote-operation-"));scratch.push(path);return path;};
 const ajv=new Ajv({strict:false,allowUnionTypes:true}),validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
 const table=remoteOperationTableV1();
 const cut={"g1-m01":{segment:2,bytes:50}};
@@ -152,13 +160,14 @@ test("a sealed generation is adopted by its digest: exactly the reported head is
  expect(thrown.ok).toBe(false);
 });
 
-test("the store-safe cleanup removes only plain folders directly below its base and keeps links, files, absent folders, bad names and every folder that holds the checkout or a machine store",()=>{
+test("the store-safe cleanup removes only plain folders directly below its base and keeps links, files, absent folders, bad names and every folder that holds the checkout or a machine store",async()=>{
  const state=new Map<string,{directory:boolean;symbolicLink:boolean}>([["/b/hpilot",{directory:true,symbolicLink:false}],["/b/hheap",{directory:true,symbolicLink:false}],["/b/link",{directory:true,symbolicLink:true}],["/b/file",{directory:false,symbolicLink:false}],["/b/home",{directory:true,symbolicLink:false}],["/b/s",{directory:true,symbolicLink:false}]]),removed:string[]=[];
- const done=cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],files:{status:path=>state.get(path),remove:path=>{removed.push(path);}}});
+ const preview=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],dryRun:true,files:{status:path=>state.get(path),remove:path=>{removed.push(path);}}});expect(preview.removed).toEqual(["hpilot","hheap"]);expect(preview.kept.map(row=>row.name)).toEqual(["link","file","gone","../etc","home","s"]);expect(removed).toEqual([]);
+ const done=await cleanRemoteRootsV1({base:"/b",checkout:"/b/home/semio",stores:["/b/s/store"],names:["hpilot","hheap","link","file","gone","../etc","home","s","hpilot"],files:{status:path=>state.get(path),remove:path=>{removed.push(path);}}});
  expect(done.removed).toEqual(["hpilot","hheap"]);expect(removed).toEqual(["/b/hpilot","/b/hheap"]);
  expect(done.kept).toEqual([{name:"link",reason:"protected"},{name:"file",reason:"protected"},{name:"gone",reason:"absent"},{name:"../etc",reason:"name"},{name:"home",reason:"protected"},{name:"s",reason:"protected"}]);
  const real=temporary();mkdirSync(join(real,"a"));writeFileSync(join(real,"a","x"),"1");symlinkSync(join(real,"a"),join(real,"l"));
- expect(cleanRemoteRootsV1({base:real,checkout:"/elsewhere",stores:[],names:["a","l"]}).removed).toEqual(["a"]);
+ expect((await cleanRemoteRootsV1({base:real,checkout:"/elsewhere",stores:[],names:["a","l"]})).removed).toEqual(["a"]);
  expect(readdirSync(real)).toEqual(["l"]);
 });
 
@@ -225,6 +234,15 @@ test("an operation goes through the scheduler to a worker, runs its catalogue co
  expect(nobody).toMatchObject({kind:"fault",fault:{code:"unavailable"}});
 });
 
+test("the terminal receipt belongs to the selected worker and requested operation",async()=>{
+ for(const row of vectors.resultCorrelation){
+  const {ask}=fleet("process.stdout.write('{}')");
+  const result=await ask({}, {read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:row.worker,operation:row.operation,status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result:{}}))})});
+  if(row.ok)expect(result).toMatchObject({kind:"done",worker:row.worker});
+  else expect(result).toMatchObject({kind:"fault",fault:{code:"result-identity"}});
+ }
+});
+
 test("a worker that cannot take the operation refuses with a typed fault and the requester reports it; capability lacking is tried elsewhere and finally reported",async()=>{
  const lacking=await fleet("1",{capabilities:["graph"]}).ask();
  expect(lacking).toMatchObject({kind:"fault",fault:{code:"no-capability"}});
@@ -260,4 +278,151 @@ test("a sealed generation the worker published is adopted by its digest on the r
  expect(changed).toMatchObject({kind:"fault",fault:{code:"adoption"}});
  const unpublished=await fleet("process.stdout.write('{}');",{adopts:true,publish:async()=>undefined}).ask({},{adopt:async()=>({status:"restored"})});
  expect(unpublished).toMatchObject({kind:"fault",fault:{code:"adoption"}});
+});
+
+
+test("the public build door retains the graph policy of a remote operation",()=>{
+ const args=["fleet","run","graph","--on=any","--graph-policy=fresh"];
+ const {route}=planBuildDoorV1(["repo",...args],{SEMIO_LANGUAGE:"en"});
+ expect(route.kind).toBe("light");
+ if(route.kind!=="light")return;
+ expect(route.args).toEqual(args);
+ expect(remoteRunArgumentsV1(route.args.slice(1)).arguments).toEqual({policy:"fresh"});
+});
+
+test("the MCP wire reports a bilingual fault and propagates an already stopped call",async()=>{
+ const root=temporary(),env={SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},args=["run","leases","status","--on=fixture"],stdout:string[]=[],progress:string[]=[];
+ const ports={registry:join(root,"request"),scratch:root,progress:(text:string)=>progress.push(text),ports:{replica:replica({origin:"requester",peers:async()=>[]})}};
+ const code=await runFleetRunCliV1(root,args,env,text=>stdout.push(text),ports);
+ expect(code).toBe(2);expect(stdout).toHaveLength(1);
+ expect(JSON.parse(stdout.pop()!)).toMatchObject({version:1,operation:"leases status",kind:"fault",fault:{code:"unavailable"}});
+ expect(progress).toEqual([]);
+ const stop=new AbortController();stop.abort();
+ expect(await runFleetRunCliV1(root,args,env,text=>stdout.push(text),{...ports,signal:stop.signal})).toBe(2);
+ const cancelled=JSON.parse(stdout.pop()!);
+ expect(cancelled.fault.code).toBe("cancelled");expect(cancelled.fault.en).not.toBe(cancelled.fault.de);
+ expect(readdirSync(ports.registry)).toEqual([]);
+});
+
+
+test("remote operation resolves its checkout fleet facts independently of its memo directory",async()=>{
+ const root=temporary(),memoRoot=temporary(),path=fleetCacheLocalPathV1(root),endpoint="http://10.0.0.5:8980",now=Date.now();
+ mkdirSync(join(root,".cache","f"),{recursive:true});
+ writeFileSync(path,JSON.stringify({version:1,fetchedAtMs:now,checkedAtMs:now,selectedEndpoint:null,candidates:[],selectedExecution:endpoint,facts:{version:1,group:"g1",generation:7,publishedAtMs:1,publisher:{origin:"g1-server",directory:"/store",port:6090},cache:{instance:"semio",access:"read-write",protocols:["bazel-http","nx-self-hosted"],protocolVersion:1},auth:{scheme:"semio-fleet-v1",roles:["cache-read","cache-write","submit","worker","admin"]},execution:{origin:"g1-server",port:8980,protocolVersion:1}}}));
+ let found:unknown;
+ const outcome=await runRemoteOperationV1({root,memoRoot,environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"g1-m04"},budget:{seconds:30,memoryMegabytes:64},language:"en",ports:{replica:replica({origin:"requester",peers:async()=>["g1-m04"]}),openSession:async input=>{found=await openOffloadSessionV1({...input,ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});return{decline:"cancelled",detail:""};}}});
+ expect(outcome).toMatchObject({kind:"fault",fault:{code:"cancelled"}});
+ expect(found).toMatchObject({endpoint,workspace:root});
+ const checkout=await offloadCheckoutTestV1({root,memoRoot,environment:{},file:"fixture.ts",budgetSeconds:30,language:"en",ports:{replica:replica({origin:"requester",peers:async()=>["g1-m04"]}),openSession:async input=>{found=await openOffloadSessionV1({...input,ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});return{decline:"cancelled",detail:""};}}});
+ expect(checkout).toMatchObject({kind:"local",reason:"cancelled"});
+ expect(found).toMatchObject({endpoint,workspace:root});
+ const override=await openOffloadSessionV1({root:memoRoot,workspace:root,environment:{SEMIO_WORKSPACE_ROOT:memoRoot,SEMIO_REMOTE_EXECUTION_ENDPOINT:"http://explicit:1"},ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});
+ expect(override).toMatchObject({endpoint:"http://explicit:1",workspace:memoRoot});
+});
+
+
+test("candidate declines preserve safe categories and leave wire output unchanged",async()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./declines.json",import.meta.url),"utf8")) as {codes:string[];expected:string[]};
+ const root=temporary(),stdout:string[]=[],progress:string[]=[],memory=new Memory();let at=0;
+ const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:replica({origin:"requester"}),candidates:async()=>fixture.codes.map((_,i)=>({origin:"worker-"+i})),openSession:async()=>({endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async()=>{const code=fixture.codes[at++]!;return {kind:"declined" as const,reason:"no-idle-machine" as const,detail:code==="private"?"secret worker detail":remoteFaultLineV1(remoteFaultV1(code,{detail:"secret worker detail"}))};}}};
+ const code=await runFleetRunCliV1(root,["run","leases","status","--on=any"],{SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},line=>stdout.push(line),ports as never);
+ expect(code).toBe(2);expect(at).toBe(fixture.codes.length);expect(progress).toEqual(fixture.expected);expect(progress.join(" ")).not.toContain("secret");expect(stdout).toHaveLength(1);expect(JSON.parse(stdout[0]!)).toEqual({version:1,operation:"leases status",kind:"fault",fault:remoteFaultV1("unavailable",{detail:"secret worker detail"})});
+});
+
+
+test("unsafe candidate names and upload refusals never enter diagnostics",async()=>{
+ const root=temporary(),stdout:string[]=[],progress:string[]=[],memory=new Memory();
+ const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:replica({origin:"requester"}),candidates:async()=>[{origin:"unsafe\nsecret"}],openSession:async()=>({endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({declined:"unavailable",detail:"private upload detail"})}};
+ expect(await runFleetRunCliV1(root,["run","leases","status","--on=any"],{SEMIO_LANGUAGE:"de",SEMIO_FLEET_RUN_WIRE:"1"},line=>stdout.push(line),ports as never)).toBe(2);
+ expect(progress).toEqual(["worker: abgelehnt (refused)"]);expect(stdout).toHaveLength(1);
+});
+
+
+test("explicit native source requests are closed and fail before execution without a producer witness",async()=>{
+ const oracle=spawnSync(testPythonV1()??"python3",["-I","-c",`import json,re,sys
+v=json.load(sys.stdin)
+def valid(x):
+ s=x.get("source",{})
+ return set(x)=={"version","source","platform","arch"} and x["version"]==1 and x["platform"] in ("linux","win32","darwin") and x["arch"] in ("x64","arm64") and set(s)=={"version","algorithm","digest","files"} and s["version"]==1 and s["algorithm"]=="sha256-path-content-v1" and re.fullmatch("[a-f0-9]{64}",s["digest"]) is not None and type(s["files"]) is int and s["files"]>0
+print(json.dumps([valid(c["value"]) for c in v["cases"]]))`],{input:JSON.stringify(nativeSourceVectors),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout),validate=validator("NativeSourceRequest");
+ nativeSourceVectors.cases.forEach((row,index)=>{expect(validate(row.value),row.name).toBe(row.valid);expect(expected[index],row.name).toBe(row.valid);});
+ const begun=await workerOf().begin(request({nativeSource:nativeSourceVectors.cases[0]!.value}) as never,signal);
+ expect(begun.kind).toBe("fail");expect(remoteFaultOfLineV1((begun as {message:string}).message)?.code).toBe("refused-argument");
+});
+
+
+test("held native source evidence joins issuer, before and after identities and the successful exact terminal result",async()=>{
+ const oracle=spawnSync(testPythonV1()??"python3",["-I","-c",`import json,sys
+v=json.load(sys.stdin)
+print(json.dumps([r["before"]==r["after"]==r["expected"] and r["platform"]==r["expectedPlatform"] and r["arch"]==r["expectedArch"] and r["status"]==0 for r in v["cases"]]))`],{input:JSON.stringify(nativeSourceLinkVectors),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout),crypto=await import("node:crypto"),{snapshotReceiptSetV1}=await import("../../../../📸️snapshot/🧾️terminal/🟦️.ts"),token="1".repeat(32),hash="2".repeat(64),result=JSON.stringify({status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0,provisionalCargoReceipt:{version:1,token,sha256:hash,name:`cargo-provisional-${token}-${hash.slice(0,12)}.json`}}]}),set=snapshotReceiptSetV1({version:1,token},result),terminal={version:1 as const,token,snapshotDigest:"sha256:"+"3".repeat(64),resultSha256:crypto.createHash("sha256").update(result).digest("hex"),...set};
+ const heldResult=JSON.stringify({status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0}]}),heldTerminal={version:1,token,snapshotDigest:terminal.snapshotDigest,resultSha256:crypto.createHash("sha256").update(heldResult).digest("hex")};
+ expect(admitNativeSourceEvidenceV1({request:{version:1,source:{version:1,algorithm:"sha256-path-content-v1",digest:"a".repeat(64),files:1},platform:"linux",arch:"x64"},nonce:token,file:"a.rs",before:{version:1,algorithm:"sha256-path-content-v1",digest:"a".repeat(64),files:1},after:{version:1,algorithm:"sha256-path-content-v1",digest:"a".repeat(64),files:1},actual:{platform:"linux",arch:"x64"},terminal:heldTerminal as never,result:heldResult,status:0})).toBeDefined();
+ const source=(letter:string)=>({version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:letter.repeat(64),files:1});
+ for(const [index,row] of nativeSourceLinkVectors.cases.entries()){
+  const request={version:1 as const,source:source(row.expected),platform:row.expectedPlatform as "linux",arch:row.expectedArch as "x64"};
+  const input={request,nonce:token,file:"a.rs",before:source(row.before),after:source(row.after),actual:{platform:row.platform,arch:row.arch},terminal,result,status:row.status};
+  let value:unknown;try{value=admitNativeSourceEvidenceV1(input);}catch{}
+  expect(Boolean(value),row.id).toBe(row.valid);expect(expected[index],row.id).toBe(row.valid);if(value)expect(validator("NativeSourceEvidence")(value)).toBe(true);
+ }
+});
+
+
+test("held selected source uses only the exact original native Cargo route",()=>{
+ const calls:unknown[]=[],identity={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:2},base={root:"/held",cwd:"/held",file:"a.rs",receipt:{} as never,manifest:7},route={file:"a.rs",mode:"cargo",runsOnHost:true,selection:{program:"repo",arguments:["cargo","--","test","-p","a"]}};
+ const ports={route:()=>[route] as never,identity:(input:unknown)=>{calls.push(input);return identity;}};
+ expect(selectedNativeSourceV1(base,ports)).toEqual(identity);expect(calls).toHaveLength(1);expect(calls[0]).toMatchObject({root:"/held",cwd:"/held",manifest:7,args:route.selection.arguments});
+ for(const row of [{...route,mode:"suite"},{...route,runsOnHost:false},{...route,file:"other.rs"},{...route,selection:{...route.selection,program:"go"}}])expect(()=>selectedNativeSourceV1(base,{...ports,route:()=>[row] as never})).toThrow();
+});
+
+
+test("held source guard requires the same issued identity before and after the actual test",async()=>{
+ const source={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:1},request={version:1 as const,source,platform:"linux" as const,arch:"x64" as const};let calls=0;
+ const guard=await beginHeldNativeV1({request,actual:{platform:"linux",arch:"x64"},measure:async()=>{calls++;return source;}});expect(calls).toBe(1);expect(await guard.finish()).toEqual(source);expect(calls).toBe(2);
+ const drift=await beginHeldNativeV1({request,actual:{platform:"linux",arch:"x64"},measure:(()=>{let n=0;return async()=>({...source,digest:(++n===1?"a":"b").repeat(64)});})()});await expect(drift.finish()).rejects.toThrow();
+ await expect(beginHeldNativeV1({request,actual:{platform:"win32",arch:"x64"},measure:async()=>source})).rejects.toThrow();
+});
+
+
+test("remote native worker carries only its own successful matching held terminal result",async()=>{
+ const crypto=await import("node:crypto"),source={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:1},nativeSource={version:1 as const,source,platform:process.platform,arch:process.arch},token="1".repeat(32),operation={id:"test-file",arguments:{json:true,paths:["a.rs"]}},begun=await workerOf({capabilities:["test"],environment:{SEMIO_SOURCE_SNAPSHOT:"stale",SEMIO_SOURCE_SNAPSHOT_RECEIPT:"stale",SEMIO_SCRIPT_PROCESS_INVOCATION:"stale",SEMIO_HOST_CAPACITY_GRANT:"keep"},nativeSign:()=>({origin:"g1-m04",signature:"A".repeat(86)})}).begin(request({operation,nativeSource}) as never,signal);
+ expect(begun.kind).toBe("run");if(begun.kind!=="run")return;
+ const {snapshotDueV1}=await import("../../../../📸️snapshot/🟦️.ts");expect(snapshotDueV1(["test-file"],begun.env)).toBe("root");expect(begun.env.SEMIO_SOURCE_SNAPSHOT).toBeUndefined();expect(begun.env.SEMIO_SCRIPT_PROCESS_INVOCATION).toBeUndefined();expect(begun.env.SEMIO_HOST_CAPACITY_GRANT).toBe("keep");
+ const directory=begun.env.SEMIO_TEST_ARTIFACT_DIR!,result=JSON.stringify({status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0}]},null,2),terminal={version:1,token,snapshotDigest:"sha256:"+"b".repeat(64),resultSha256:crypto.createHash("sha256").update(result).digest("hex")},evidence={version:1,source,platform:process.platform,arch:process.arch,terminal};
+ writeFileSync(begun.env.SEMIO_TEST_FILE_RESULT!,result);writeFileSync(join(directory,"snapshot-terminal-"+token+".json"),JSON.stringify(terminal));writeFileSync(join(directory,"snapshot-native-"+token+".json"),JSON.stringify(evidence));
+ const streams=await begun.finish!({exitCode:0,stdout:new Uint8Array(),stderr:new Uint8Array()} as never),answer=JSON.parse(new TextDecoder().decode(streams.stdout));expect(answer.status).toBe("done");expect(answer.nativeSource).toEqual(evidence);expect(answer.result).toEqual(JSON.parse(result));expect(existsSync(directory)).toBe(false);
+});
+
+
+test("remote native worker fails closed and retires its directory when a terminal is absent",async()=>{
+ const source={version:1,algorithm:"sha256-path-content-v1",digest:"a".repeat(64),files:1},nativeSource={version:1,source,platform:process.platform,arch:process.arch},operation={id:"test-file",arguments:{json:true,paths:["a.rs"]}},begun=await workerOf({capabilities:["test"],nativeSign:()=>({origin:"g1-m04",signature:"A".repeat(86)})}).begin(request({operation,nativeSource}) as never,signal);
+ expect(begun.kind).toBe("run");if(begun.kind!=="run")return;const directory=begun.env.SEMIO_TEST_ARTIFACT_DIR!;
+ const streams=await begun.finish!({exitCode:0,stdout:new Uint8Array(),stderr:new Uint8Array()} as never),answer=JSON.parse(new TextDecoder().decode(streams.stdout));expect(answer.status).toBe("failed");expect(answer.nativeSource).toBeUndefined();expect(existsSync(directory)).toBe(false);
+});
+
+
+test("issuer rejects absent or mismatched native evidence on a successful-looking remote result",async()=>{
+ const crypto=await import("node:crypto"),source={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:1},request={version:1 as const,source,platform:"linux" as const,arch:"x64" as const},token="1".repeat(32),result={status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0}]},terminal={version:1 as const,token,snapshotDigest:"sha256:"+"b".repeat(64),resultSha256:crypto.createHash("sha256").update(JSON.stringify(result,null,2)).digest("hex")},nativeSource={version:1 as const,source,platform:"linux" as const,arch:"x64" as const,terminal},outcome={version:1 as const,kind:"operation" as const,origin:"g1-m04",operation:"test-file",status:"done" as const,exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result,nativeSource};
+ expect(verifyNativeSourceOutcomeV1(request,token,"a.rs",outcome)).toEqual(nativeSource);
+ for(const row of [{...outcome,nativeSource:undefined},{...outcome,exitCode:1},{...outcome,nativeSource:{...nativeSource,terminal:{...terminal,token:"2".repeat(32)}}},{...outcome,nativeSource:{...nativeSource,arch:"arm64"}},{...outcome,result:{...result,files:[{...result.files[0],file:"b.rs"}]}}])expect(()=>verifyNativeSourceOutcomeV1(request,token,"a.rs",row as never)).toThrow();
+});
+
+
+test("remote client checks the original action token and held native source evidence",async()=>{
+ const crypto=await import("node:crypto"),{ask,memory}=fleet("1"),source={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:1},nativeSource={version:1 as const,source,platform:process.platform as "linux",arch:process.arch as "x64"},result={status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0}]};
+ let wrong=false,wrongSignature=false;
+ const read=async()=>{let sent:any;for(const bytes of memory.blobs.values())try{const v=JSON.parse(new TextDecoder().decode(bytes));if(v.kind==="operation"&&v.nativeSource)sent=v;}catch{}if(!sent)throw Error("native action absent");const terminal={version:1,token:wrong?"f".repeat(32):sent.nonce,snapshotDigest:"sha256:"+"b".repeat(64),resultSha256:crypto.createHash("sha256").update(JSON.stringify(result,null,2)).digest("hex")},answer={version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result,nativeSource:{...nativeSource,terminal},nativeSignature:"A".repeat(86)};return{directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify(answer))};};
+ const input={id:"test-file",arguments:{json:true,paths:["a.rs"]},target:{kind:"worker" as const,name:"g1-m04"},platform:`${process.platform}-${process.arch}` as never,nativeSource},ports={table:new Map([["test-file",table.get("test-file")!]]),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read,nativeVerify:async()=>!wrongSignature};
+ expect((await ask(input,ports)).kind).toBe("done");wrong=true;expect(await ask(input,ports)).toMatchObject({kind:"fault",fault:{code:"result-identity"}});wrong=false;wrongSignature=true;expect(await ask(input,ports)).toMatchObject({kind:"fault",fault:{code:"result-identity"}});
+});
+
+
+test("remote client verifies the real registered worker document signature",async()=>{
+ const crypto=await import("node:crypto"),identity=await import("../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts"),signature=await import("../🧾️native-source/🔏️signature/🟦️.ts"),{ask,memory}=fleet("1"),issuer=temporary(),worker=temporary(),store=temporary();
+ const {registration}=await identity.ensureFleetIdentityV1({root:worker,originId:"g1-m04",group:"g1"}),registrationPath=identity.fleetRegistrationPathV1(store,"g1-m04");mkdirSync(join(store,"v1","origins","g1-m04"),{recursive:true});writeFileSync(registrationPath,JSON.stringify(registration));mkdirSync(join(issuer,".cache","f"),{recursive:true});writeFileSync(join(issuer,".cache","f","machine.json"),JSON.stringify({originId:"g1-m13",groupId:"g1",storeRoot:store}));
+ const source={version:1 as const,algorithm:"sha256-path-content-v1" as const,digest:"a".repeat(64),files:1},nativeSource={version:1 as const,source,platform:process.platform as "linux",arch:process.arch as "x64"},result={status:"passed",files:[{file:"a.rs",mode:"cargo",status:"passed",pass:1,fail:0}]};let corrupt=false;
+ const read=async()=>{let sent:any;for(const bytes of memory.blobs.values())try{const v=JSON.parse(new TextDecoder().decode(bytes));if(v.kind==="operation"&&v.nativeSource)sent=v;}catch{}if(!sent)throw Error("native action absent");const terminal={version:1 as const,token:sent.nonce,snapshotDigest:"sha256:"+"b".repeat(64),resultSha256:crypto.createHash("sha256").update(JSON.stringify(result,null,2)).digest("hex")},evidence={...nativeSource,terminal},text=signature.nativeSourceSignatureTextV1("g1-m04","test-file",evidence),signed=identity.signFleetDocumentV1(worker,"worker",signature.NATIVE_SOURCE_SIGNATURE_LABEL_V1,text)!,answer={version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result,nativeSource:evidence,nativeSignature:corrupt?"A".repeat(86):signed.signature};return{directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify(answer))};};
+ const input={root:issuer,environment:{SEMIO_FLEET_STORE_ROOT:store},id:"test-file",arguments:{json:true,paths:["a.rs"]},target:{kind:"worker" as const,name:"g1-m04"},platform:`${process.platform}-${process.arch}` as never,nativeSource},ports={table:new Map([["test-file",table.get("test-file")!]]),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read};
+ expect((await ask(input,ports)).kind).toBe("done");corrupt=true;expect(await ask(input,ports)).toMatchObject({kind:"fault",fault:{code:"result-identity"}});
 });

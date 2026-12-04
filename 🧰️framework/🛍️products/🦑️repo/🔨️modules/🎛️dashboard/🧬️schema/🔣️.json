@@ -38,17 +38,16 @@
     },
     "RepoLeaf": {
       "type": "object",
-      "description": "🦑️ A repo-domain operation the Rust domain crates answer in process; `goArgv` states the same operation for the Go implementation, which `SEMIO_REPO_IMPLEMENTATION=go` spawns instead.",
+      "description": "🦑️ A repo-domain operation answered by the Rust domain crates.",
       "properties": {
         "kind": { "const": "repo" },
         "action": {
           "type": "string",
           "description": "🔑️ The action key: a bare name, or `<name>:<argument>` for a ticket or an analysis scope.",
-          "pattern": "^(ticket\\.(show|files|close|reopen):.+|draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$"
-        },
-        "goArgv": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          "pattern": "^(ticket\\.open|ticket\\.(show|files|close|reopen):.+|draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$"
+        }
       },
-      "required": ["kind", "action", "goArgv"],
+      "required": ["kind", "action"],
       "additionalProperties": false
     }
   }

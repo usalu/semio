@@ -184,7 +184,11 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   }, [scene?.meshesJson]);
   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);
   const meshVisuals=useWorldMeshVisuals(heatmap.records as readonly WorldMeshRecord[]);
-  const paneLeftover = useSyncExternalStore(subscribeLeftoverWorldSelectionV1, () => leftoverWorldWindowOverlayV1(windowInstanceId), () => leftoverWorldWindowOverlayV1(windowInstanceId));
+  const paneLeftover = useSyncExternalStore(
+    subscribeLeftoverWorldSelectionV1,
+    () => interactionDomainId === undefined ? null : leftoverWorldWindowOverlayV1(windowInstanceId),
+    () => interactionDomainId === undefined ? null : leftoverWorldWindowOverlayV1(windowInstanceId),
+  );
   const guestSelection = useMemo(() => parseSelection(scene?.selectionJson ?? "{}"), [scene?.selectionJson]);
   const overlayCoverRef = useRef<{ overlay: unknown; guestIds: readonly string[] }>({ overlay: undefined, guestIds: [] });
   if (overlayCoverRef.current.overlay !== paneLeftover) overlayCoverRef.current = { overlay: paneLeftover, guestIds: guestSelection.ids ?? [] };

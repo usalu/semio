@@ -39,9 +39,11 @@ test("Vite binds its serve roots to the selected cut", () => {
   expect(source).toContain('semioRuntimeChannelV1("playground-cut-v1")');
   expect(source).toContain("readSourceCutViteChannelV1(cutChannel, repoRoot)");
   expect(source).toContain("sourceCutProductsRootV1(products, sourceCut)");
-  expect(source).toContain("serveInstanceRootsV1(repoRoot, profile, process.env, sourceCut)");
-  expect(source).toContain("builtPluginModulesRootIn(repoRoot, buildMode, sourceCut)");
-  expect(source).toContain("playgroundSessionsRootV1(repoRoot, buildMode, sourceCut)");
+  expect(source).toContain("workspaceRoot = cutData?.workspaceRoot ?? repoRoot");
+  expect(source).toContain("path.resolve(repoRoot, componentOwnerRootV1(target.cratePath))");
+  expect(source).toContain("serveInstanceRootsV1(workspaceRoot, profile, process.env, sourceCut)");
+  expect(source).toContain("builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut)");
+  expect(source).toContain("playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut)");
 });
 
 test("managed Puzzle producer and Vite project the same source-cut artifact path", () => {

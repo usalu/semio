@@ -27,7 +27,7 @@ export async function createSuiteRemoteV1(checkout:string,suite:string,environme
    try{routes=route(file);}catch{return undefined;}
    const only=routes[0];
    if(routes.length!==1||only===undefined||only.mode!=="suite"||only.suite!==suite||only.launcher!==null||!only.runsOnHost)return undefined;
-   const outcome=await port(file,stretchedBudgetV1(context.budgetMs).milliseconds+policy.elapsedSlackMs,{language,notice,output:write,tag:context.total>1?`${context.index+1}/${context.total} `:""});
+   const outcome=await port(file,stretchedBudgetV1(context.budgetMs).milliseconds+(context.preparationMs??0)+policy.elapsedSlackMs,{language,notice,output:write,tag:context.total>1?`${context.index+1}/${context.total} `:""});
    if(outcome.kind==="cancelled"||context.signal.aborted)throw refuseTestFileV1("failed","run.cancelled");
    if(outcome.kind==="local"){
     if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(language,"run.fleet-store-full",{file:file}));

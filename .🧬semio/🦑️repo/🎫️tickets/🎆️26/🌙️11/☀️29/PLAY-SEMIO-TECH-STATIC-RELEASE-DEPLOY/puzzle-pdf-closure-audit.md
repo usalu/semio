@@ -1,0 +1,22 @@
+# Puzzle PDF Dependency Closure Audit
+
+## Evidence and bounds
+
+The retained `🗑️generated/wXs-disk-replay/l/unit-graph-release-00.json` is a captured WASI release graph, not the current browser WASM graph. Its Puzzle component has 1,386 reachable compile units; 17 units directly depend on `semio-s-artifact-stdio-pdf`. The live manifests still declare all 17 as ordinary dependencies. A textual scan of all Rust files under the complete Puzzle 2D and Trinity rewriting trees found zero references to `semio_s_artifact_stdio_pdf`. This is a candidate inventory, not proof: inspect aliasing, macro expansion, generated code, all mounted paths and features before changing each manifest. No build was run.
+
+## Candidate edges
+
+The 14 Puzzle 2D dependents are `semio-s-artifact-puzzle-2d`, `semio-s-artifact-puzzle-2d-connect-handles-preparation`, `semio-s-artifact-puzzle-2d-history-edit-runtime-tests`, `semio-s-artifact-puzzle-2d-interaction`, `semio-s-artifact-puzzle-2d-mut-any-5`, `semio-s-artifact-puzzle-2d-mut-any-6`, `semio-s-artifact-puzzle-2d-mut-any-7`, `semio-s-artifact-puzzle-2d-mut-any-8`, `semio-s-artifact-puzzle-2d-mut-any-9`, `semio-s-artifact-puzzle-2d-retained`, `semio-s-artifact-puzzle-2d-tests`, `semio-s-artifact-puzzle-2d-text-inverse`, `semio-s-artifact-puzzle-2d-unit-tests`, and `semio-s-artifact-puzzle-2d-v1`. Their manifests are under `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d`. The three Trinity rewriting dependents are `semio-s-artifact-trinity-rewriting-inferences`, `semio-s-artifact-trinity-rewriting-layout`, and `semio-s-artifact-trinity-rewriting-model`; their manifests are under `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting`. All use the direct dependency name; no narrower replacement is evidenced by the scanned Rust source. Each may be removable if its complete mounted module tree and generated inputs confirm that result.
+
+## Modeled result
+
+Graph traversal with only the 14 Puzzle 2D-to-PDF edges removed leaves **zero fewer units** in the isolated Puzzle closure: the Trinity edges still reach PDF. Removing only the three Trinity edges also removes zero. Removing all 17 removes 48 of the 1,386 isolated Puzzle units; the model does not establish compile time or browser results. On the union of all 47 release-00 roots, the same 17-edge cut removes **zero units** because other roots still require PDF. Thus this cleanup is not, on its own, a demonstrated whole-Play release speedup when those roots share one Cargo pass.
+
+The Puzzle composition registers the PDF export artifact; retain that capability. Its PDF-export edge itself accounts for only two unique units in this graph, so removing that export would sacrifice behavior for little modeled gain. Test-named crates cannot be blindly deleted: the 2D root uses their runtime tool identifiers and reexports editor features.
+
+## Lockfiles and ranked follow-ups
+
+1. Verify the 17 candidate manifests against all mounted modules, build scripts and feature sets, then remove only independently proven unused edges. Recompute real browser and complete Play graphs; preserve the Puzzle PDF export and descriptor contract. Avoid claiming a full-release improvement unless the actual plan demonstrates it.
+2. If isolated Puzzle/browser builds are an important workload, measure cold and repeated builds before and after the full safe carve. Exact package and output comparisons are needed; the 48-unit estimate is WASI graph reachability only.
+3. Coordinate Cargo resolution after manifest changes. A bounded scan of 192 `Cargo.lock` files under `✏️s`, `🌎️hub`, `🧰️framework` and `🏢️semio-tech` found both Puzzle 2D and PDF package names in four: `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock`, `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock`, `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock`, and `🌎️hub/Cargo.lock`. Their presence does not establish which lockfile bytes change: Cargo locks include other workspace members and features. Resolve and verify every affected workspace with repository tooling; do not assume the PDF package disappears from any lock. Other root locations and ignored generated locks were not exhaustively audited.
+4. For CI, reuse the existing authenticated remote-cache contract and measure a second identical Play build with receipt and per-tier hit/miss evidence. Current browser WASM producers opt out of the unit cache and require a separate sound custody design before claiming warm browser reuse.

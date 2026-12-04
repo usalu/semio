@@ -42,6 +42,22 @@ def main():
         if got != sorted(case["removed"]):
             mismatches += 1
             print("MISMATCH", case["name"], got)
+    identity_schema = os.path.join(HERE, "..", "..", "..", "🔖️identity", "🧬️schema", "🔣️.json")
+    with open(identity_schema, encoding="utf8") as source:
+        tolerance = json.load(source)["definitions"]["Policy"]["const"]["toleranceMilliseconds"]
+    for case in FIXTURE["outcomes"]:
+        record = case["record"]
+        deadline = record["startedAtMs"] + tolerance
+        birth = case["birth"]
+        if record["state"] == "finished":
+            outcome = "finished"
+        elif birth == "gone" or deadline < case["bootAtMs"] or isinstance(birth, int) and deadline < birth:
+            outcome = "lost"
+        else:
+            outcome = "unverified"
+        if outcome != case["outcome"]:
+            mismatches += 1
+            print("MISMATCH", case["name"], outcome)
     print("%d ids, %d selections, %d mismatches" % (len(FIXTURE["ids"]), len(FIXTURE["selections"]), mismatches))
     return 1 if mismatches else 0
 

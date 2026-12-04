@@ -1,0 +1,22 @@
+[
+  {
+    "admitted": false,
+    "childExit": 0,
+    "expectedExit": 2
+  },
+  {
+    "admitted": false,
+    "childExit": 7,
+    "expectedExit": 7
+  },
+  {
+    "admitted": true,
+    "childExit": 0,
+    "expectedExit": 0
+  },
+  {
+    "admitted": true,
+    "childExit": 7,
+    "expectedExit": 7
+  }
+]

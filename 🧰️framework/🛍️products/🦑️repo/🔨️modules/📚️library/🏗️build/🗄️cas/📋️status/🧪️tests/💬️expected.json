@@ -1,0 +1,214 @@
+{
+  "unmeasurable": {
+    "json": {
+      "version": 1,
+      "root": "/cas",
+      "role": "builder",
+      "capBytes": 274877906944,
+      "budgetCapBytes": 274877906944,
+      "heldCapBytes": 274877906944,
+      "effectiveCapBytes": 274877906944,
+      "highWatermarkBytes": 247390116249,
+      "lowWatermarkBytes": 206158430208,
+      "incrementBytes": 2147483648,
+      "transientLeaseMs": 1800000,
+      "requesterLeaseMs": 600000,
+      "transient": {
+        "leased": 0,
+        "expired": 0
+      },
+      "lastCollection": null,
+      "holders": [],
+      "referencedBytes": 0,
+      "unreferencedBytes": 0,
+      "objects": 0,
+      "bytes": 0
+    },
+    "text": "Cache store /cas: 0 objects, 0 GiB of 256 GiB cap in force, 256 GiB for held entries.\nNo census yet: the next sweep of the store writes it (status never walks the store).\nCap in force 256 GiB for role builder (machine budget ceiling 256 GiB, held entries are judged against 256 GiB): collection from 230.4 GiB in steps of 2 GiB down to 192 GiB, writes refused above the cap; transient inputs: 0 leased or expired blobs, lease 10 min.\nNo finished collection recorded."
+  },
+  "small-volume": {
+    "json": {
+      "version": 1,
+      "root": "/cas",
+      "role": "worker",
+      "reserveBytes": 2576980377,
+      "reserveDistanceBytes": 2791728743,
+      "capBytes": 274877906944,
+      "budgetCapBytes": 12884901888,
+      "heldCapBytes": 4294967296,
+      "effectiveCapBytes": 4294967296,
+      "highWatermarkBytes": 3865470566,
+      "lowWatermarkBytes": 3221225472,
+      "incrementBytes": 2147483648,
+      "transientLeaseMs": 1800000,
+      "requesterLeaseMs": 600000,
+      "transient": {
+        "leased": 0,
+        "expired": 0
+      },
+      "lastCollection": null,
+      "holders": [],
+      "referencedBytes": 0,
+      "unreferencedBytes": 0,
+      "objects": 0,
+      "bytes": 0,
+      "partition": {
+        "partition": "/small",
+        "totalBytes": 21474836480,
+        "freeBytes": 5368709120,
+        "role": "worker",
+        "usedFraction": 0.75
+      }
+    },
+    "text": "Cache-Speicher /cas: 0 Objekte, 0 GiB von 4 GiB wirksamer Grenze, 4 GiB für gehaltene Einträge.\nNoch keine Zählung: der nächste Durchgang des Speichers schreibt sie (der Status durchläuft den Speicher nie).\nWirksame Grenze 4 GiB für Rolle worker (Obergrenze des Maschinenbudgets 12 GiB, gehaltene Einträge werden an 4 GiB gemessen): Bereinigung ab 3.6 GiB in Schritten von 2 GiB bis auf 3 GiB, Schreiben über der Grenze abgelehnt; flüchtige Eingaben: 0 geleaste oder abgelaufene Blobs, Lease 10 Min.\nHarte Freiraum-Reserve 2.4 GiB für Rolle worker (größter von 4 % der Partition, der auf das Volume skalierten 2.4 GiB Untergrenze und der Host-Freiraum-Untergrenze des Rechners): 5 GiB frei, 2.6 GiB darüber; der Speicher wächst nie hinein.\nKeine abgeschlossene Sammlung verzeichnet.\nPartition /small: 75 % belegt, 5 GiB frei (Bereinigung ab 90 % bis auf 80 %, Schreiben und Builds abgelehnt ab 97 %)."
+  },
+  "host-store": {
+    "json": {
+      "version": 1,
+      "root": "/cas",
+      "role": "cache-host",
+      "reserveBytes": 64424509440,
+      "reserveDistanceBytes": -57982058496,
+      "capBytes": 274877906944,
+      "budgetCapBytes": 274877906944,
+      "heldCapBytes": 25769803776,
+      "effectiveCapBytes": 17179869184,
+      "highWatermarkBytes": 15461882265,
+      "lowWatermarkBytes": 12884901888,
+      "incrementBytes": 2147483648,
+      "transientLeaseMs": 1800000,
+      "requesterLeaseMs": 600000,
+      "transient": {
+        "leased": 4,
+        "expired": 2
+      },
+      "lastCollection": {
+        "atMs": 1799999999000,
+        "bytes": 75161927680
+      },
+      "holders": [
+        {
+          "kind": "units",
+          "holder": "a",
+          "label": "A {note}",
+          "entries": 5,
+          "digests": 5,
+          "bytes": 51539607552
+        },
+        {
+          "kind": "inputs",
+          "holder": "transient-inputs",
+          "label": "transient-inputs",
+          "entries": 0,
+          "digests": 4,
+          "bytes": 4294967296
+        }
+      ],
+      "referencedBytes": 56908316672,
+      "unreferencedBytes": 39728447488,
+      "objects": 21,
+      "bytes": 96636764160,
+      "partition": {
+        "partition": "/store",
+        "totalBytes": 536870912000,
+        "freeBytes": 6442450944,
+        "role": "cache-host",
+        "hostTotalBytes": 1073741824000,
+        "usedFraction": 0.988
+      }
+    },
+    "text": "Cache-Speicher /cas: 21 Objekte, 90 GiB von 16 GiB wirksamer Grenze, 24 GiB für gehaltene Einträge.\nZählung des letzten vollständigen Durchgangs, 10 s alt: gepinnt 1 GiB, gehalten 48 GiB, geleast 4 GiB, verlinkt 0 GiB, abgelaufen 2 GiB, jung 0 GiB, unreferenziert 35 GiB.\nWirksame Grenze 16 GiB für Rolle cache-host (Obergrenze des Maschinenbudgets 256 GiB, gehaltene Einträge werden an 24 GiB gemessen): Bereinigung ab 14.4 GiB in Schritten von 2 GiB bis auf 12 GiB, Schreiben über der Grenze abgelehnt; flüchtige Eingaben: 6 geleaste oder abgelaufene Blobs, Lease 10 Min.\nHarte Freiraum-Reserve 60 GiB für Rolle cache-host (größter von 8 % der Partition, der auf das Volume skalierten 60 GiB Untergrenze und der Host-Freiraum-Untergrenze des Rechners): nur 6 GiB frei, 54 GiB UNTER der Reserve; der Speicher bereinigt abgelaufene Eingaben, dann unreferenzierte Daten, bis die Reserve wieder erreicht ist, und lehnt solange Schreiben ab.\nGehalten von: 2 (Server-Pins, Unit-Cache-Wurzeln, flüchtige Eingaben); 53 GiB insgesamt referenziert, 37 GiB von niemandem.\n  units A {note}: 5 Einträge, 5 Objekte, 48 GiB\n  inputs transient-inputs: 0 Einträge, 4 Objekte, 4 GiB\nLetzte Sammlung vor 0 Min. ließ 70 GiB übrig.\nPartition /store: 98.8 % belegt, 6 GiB frei (Bereinigung ab 97.6 % bis auf 96.4 %, Schreiben und Builds abgelehnt ab 99.7 %)."
+  },
+  "invalid-hint": {
+    "json": {
+      "version": 1,
+      "root": "/cas",
+      "role": "builder",
+      "reserveBytes": 64424509440,
+      "reserveDistanceBytes": 472446402560,
+      "capBytes": 274877906944,
+      "budgetCapBytes": 274877906944,
+      "heldCapBytes": 64424509440,
+      "effectiveCapBytes": 64424509440,
+      "highWatermarkBytes": 57982058496,
+      "lowWatermarkBytes": 48318382080,
+      "incrementBytes": 2147483648,
+      "transientLeaseMs": 1800000,
+      "requesterLeaseMs": 600000,
+      "transient": {
+        "leased": 0,
+        "expired": 0
+      },
+      "lastCollection": null,
+      "holders": [],
+      "referencedBytes": 0,
+      "unreferencedBytes": 0,
+      "objects": 0,
+      "bytes": 0,
+      "partition": {
+        "partition": "/big",
+        "totalBytes": 1073741824000,
+        "freeBytes": 536870912000,
+        "role": "builder",
+        "usedFraction": 0.5
+      }
+    },
+    "text": "Cache store /cas: 0 objects, 0 GiB of 60 GiB cap in force, 60 GiB for held entries.\nNo census yet: the next sweep of the store writes it (status never walks the store).\nCap in force 60 GiB for role builder (machine budget ceiling 256 GiB, held entries are judged against 60 GiB): collection from 54 GiB in steps of 2 GiB down to 45 GiB, writes refused above the cap; transient inputs: 0 leased or expired blobs, lease 10 min.\nHard free-space reserve 60 GiB for role builder (largest of 6% of the partition, the 16 GiB floor scaled to the volume and the machine's host free floor): 500 GiB free, 440 GiB above it; the store never grows into it.\nNo finished collection recorded.\nPartition /big: 50% used, 500 GiB free (collection from 98.8% down to 98.2%, writes and builds refused from 99.9%)."
+  },
+  "equal-age": {
+    "json": {
+      "version": 1,
+      "root": "/cas",
+      "role": "builder",
+      "reserveBytes": 17179869184,
+      "reserveDistanceBytes": -15032385536,
+      "capBytes": 274877906944,
+      "budgetCapBytes": 128849018880,
+      "heldCapBytes": 1073741824,
+      "effectiveCapBytes": 1073741824,
+      "highWatermarkBytes": 966367641,
+      "lowWatermarkBytes": 805306368,
+      "incrementBytes": 2147483648,
+      "transientLeaseMs": 1800000,
+      "requesterLeaseMs": 600000,
+      "transient": {
+        "leased": 4,
+        "expired": 2
+      },
+      "lastCollection": {
+        "atMs": 1799999990000,
+        "bytes": 0
+      },
+      "holders": [
+        {
+          "kind": "units",
+          "holder": "a",
+          "label": "A {note}",
+          "entries": 5,
+          "digests": 5,
+          "bytes": 51539607552
+        },
+        {
+          "kind": "inputs",
+          "holder": "transient-inputs",
+          "label": "transient-inputs",
+          "entries": 0,
+          "digests": 4,
+          "bytes": 4294967296
+        }
+      ],
+      "referencedBytes": 56908316672,
+      "unreferencedBytes": 39728447488,
+      "objects": 21,
+      "bytes": 96636764160,
+      "partition": {
+        "partition": "/near",
+        "totalBytes": 214748364800,
+        "freeBytes": 2147483648,
+        "role": "builder",
+        "usedFraction": 0.99
+      }
+    },
+    "text": "Cache store /cas: 21 objects, 90 GiB of 1 GiB cap in force, 1 GiB for held entries.\nCensus of the last complete scan, 10 s old: pinned 1 GiB, held 48 GiB, leased 4 GiB, linked 0 GiB, expired 2 GiB, young 0 GiB, unreferenced 35 GiB.\nCap in force 1 GiB for role builder (machine budget ceiling 120 GiB, held entries are judged against 1 GiB): collection from 0.9 GiB in steps of 2 GiB down to 0.75 GiB, writes refused above the cap; transient inputs: 6 leased or expired blobs, lease 10 min.\nHard free-space reserve 16 GiB for role builder (largest of 6% of the partition, the 16 GiB floor scaled to the volume and the machine's host free floor): only 2 GiB free, 14 GiB BELOW it; the store collects expired inputs, then unreferenced data, until the reserve is back and refuses writes meanwhile.\nHeld by: 2 (server pins, unit-cache roots, transient inputs); 53 GiB referenced in all, 37 GiB by nobody.\n  units A {note}: 5 entries, 5 objects, 48 GiB\n  inputs transient-inputs: 0 entries, 4 objects, 4 GiB\nLast collection 0 min ago left 0 GiB.\nPartition /near: 99% used, 2 GiB free (collection from 94% down to 91%, writes and builds refused from 99.3%)."
+  }
+}

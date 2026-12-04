@@ -1,0 +1,5 @@
+# Worksheet Edit Compilation Investigation
+
+The frozen source snapshot `.cache/s/54b1b0b08b7c` failed with Rust E0283 at `capture-metadata.rs:286`: `transfer_into` could not infer error type parameter `F` from an initially untyped reply. The live file `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🪡️worksheet-edit/capture-metadata.rs` already calls `transfer_into::<ValueError>`, which supplies the missing type. The other call passes a reply explicitly typed with `ValueError`. No production edit was necessary. The frozen snapshot does not contain the live fix and must be refreshed before a release build can validate it.
+
+Validation: `repo cargo --store=shared --configuration=prototype --parallelism=1 -- check -p semio-s-artifact-stdio-xlsx-base-worksheet-edit --lib` succeeded (exit 0; Rust prototype profile, 24m 27s) against source snapshot `sha256:d2829c07b26d`. The wrapper reported that 133 of 177311 inputs changed on the live tree during the run, so this result applies to that snapshot only. The check confirms compilation, not a language-agnostic behavioral test; no feature was changed.

@@ -1,0 +1,4 @@
+[
+  {"name":"same verified source","admissionEdit":false,"memoReads":1,"admissionPasses":1,"membershipReads":2},
+  {"name":"changed owner manifest","admissionEdit":true,"memoReads":2,"admissionPasses":2,"membershipReads":2}
+]

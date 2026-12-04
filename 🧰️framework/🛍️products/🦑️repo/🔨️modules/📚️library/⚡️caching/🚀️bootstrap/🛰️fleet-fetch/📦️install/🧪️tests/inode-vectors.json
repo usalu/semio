@@ -1,0 +1,62 @@
+[
+  {
+    "id": "empty",
+    "directories": [],
+    "links": [],
+    "free": 0,
+    "windows": false,
+    "required": 0,
+    "refused": false
+  },
+  {
+    "id": "below",
+    "directories": [
+      "node_modules",
+      "node_modules/@a"
+    ],
+    "links": [
+      "node_modules/.bin/a"
+    ],
+    "free": 2,
+    "windows": false,
+    "required": 3,
+    "refused": true
+  },
+  {
+    "id": "exact",
+    "directories": [
+      "a",
+      "a"
+    ],
+    "links": [
+      "b"
+    ],
+    "free": 2,
+    "windows": false,
+    "required": 2,
+    "refused": false
+  },
+  {
+    "id": "case-insensitive",
+    "directories": [
+      "A",
+      "a"
+    ],
+    "links": [],
+    "free": 1,
+    "windows": true,
+    "required": 1,
+    "refused": false
+  },
+  {
+    "id": "unknown",
+    "directories": [
+      "a"
+    ],
+    "links": [],
+    "free": null,
+    "windows": false,
+    "required": 1,
+    "refused": false
+  }
+]

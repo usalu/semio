@@ -1,0 +1,12 @@
+# Non-Rust Control Plane Audit
+
+The installed `repo` is a native Go launcher. Its source entry is `🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️packages/🐹️go/📦️main/🐹️.go:20`, which calls `launcher.DefaultHost().Main`. Route selection is in `🚀️launcher/📦️packages/🐹️go/🏗️entry/🐹️.go:141`: MCP is a separate route; dashboard expands to a build target at lines 99–100 and 165–166; default/help and build verbs route to `build`. The registry at `🚀️launcher/🗂️registry/🔣️.json:125` resolves build to the TypeScript `📚️library/🏗️build/🚪️door/📜️script.ts` and prefix `repo`. A route contract test at `🚀️launcher/🧪️tests/🏗️entry-contract/🐹️.go:58` explicitly expects the Bun executable and TypeScript script for `run`. This is the principal native-to-non-Rust boundary.
+
+Priority command families behind that boundary:
+
+1. `run`, `test`, `run-many`, graph and build tool dispatch: the build entry `📚️library/🏗️build/📜️script.ts:97` calls TypeScript invocation and admission. Go's optional resident forwarder is at `🚀️launcher/📦️packages/🐹️go/🛰️resident/🐹️.go:166`; its eligible verbs are `run`, `test`, `run-many`. The dashboard Rust native command list at `🎛️dashboard/🦀️.rs:31` has its own `run`, so routing must distinguish dashboard `run` from repository builds.
+2. Fleet, scheduler, service, remote execution and capacity: the exposed CLI lists these as build commands. TypeScript diagnostic entry explicitly dispatches `leases` and `capacity` at `📚️library/🏗️build/📜️script.ts:114,116`; admission is at line 126. These paths govern contention and should share one authoritative Rust service rather than be replaced piecemeal with competing state.
+3. `land` and Rust change checking: `📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts:201` dynamically imports `🦀️rust-change/🚦️gate/🟦️.ts`. That gate's local port spawns `repo` at line 69, fleet port starts at line 85, and group/fallback orchestration starts at line 130. The edit-health adapter also imports that gate (`🤝️shared-worktree/🔁️replica/🚒️edit-health/🔌️adapters/🟦️.ts:50`).
+4. Native-domain CLI and MCP still have Go implementations: `💻️client/⌨️cli/📦️packages/🐹️go/📦️main/🐹️.go` and `💻️client/🔌️mcp/🧩️component/🐹️.go`. Their routing differs from build routing, so full single-language convergence requires explicit scope and behavior parity.
+
+This is a source-level audit, not a proof of runtime route identity or command coverage. No dashboard or mutating Git command was run.

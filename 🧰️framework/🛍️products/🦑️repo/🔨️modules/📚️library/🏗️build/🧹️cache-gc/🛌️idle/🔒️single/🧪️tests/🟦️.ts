@@ -5,7 +5,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import corpus from "./🔣️.json";
-import {idleCollectorInvocationV1,liveIdleCollectorV1,tryAcquireIdleCollectorV1} from "../🟦️.ts";
+import {idleCollectorInvocationV1,liveIdleCollectorV1,tryAcquireIdleCollectorV1,withIdleCollectorAdmissionV1} from "../🟦️.ts";
 
 const roots:string[]=[],fresh=():string=>{const root=mkdtempSync(join(tmpdir(),"idle-gc-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -59,4 +59,16 @@ test("the liveness is the one of the lane pool: a reused pid does not hold the l
 test("many collectors that start together leave exactly one holder",async()=>{
  const directory=fresh(),leases=await Promise.all(Array.from({length:12},(_,index)=>Promise.resolve().then(()=>tryAcquireIdleCollectorV1(directory,{self:{pid:9000+index,startMs:1800000000000+index},alive:()=>true}))));
  expect(leases.filter(lease=>lease.acquired).length).toBe(1);
+});
+
+test("an idle collector declines capacity immediately while explicit collection keeps ordinary admission",async()=>{
+ const messages:string[]=[],mode:boolean[]=[],write=(line:string)=>messages.push(line);
+ const refused=Object.assign(new Error("no room for idle collection"),{code:"not-admitted-at-once"});
+ const run=async(options:Readonly<{immediate?:true}>)=>{mode.push(options.immediate===true);throw refused;};
+ await withIdleCollectorAdmissionV1(["cache","gc","--idle"],run,write);
+ await expect(withIdleCollectorAdmissionV1(["cache","gc"],run,write)).rejects.toBe(refused);
+ const failure=new Error("collector failed");
+ await expect(withIdleCollectorAdmissionV1(["cache","gc","--idle"],async()=>{throw failure;},write)).rejects.toBe(failure);
+ expect(mode).toEqual([true,false]);
+ expect(messages).toEqual([refused.message]);
 });

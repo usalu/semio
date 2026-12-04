@@ -1,0 +1,7 @@
+# Parent Memory Retry Bound
+
+The scheduler returns status 75 on a parent-memory refusal. The unit-cache wrapper previously released its local slot, offered fleet execution and repeated local attempts indefinitely, each opening a fresh broker growth wait. The wrapper now starts one monotonic retry clock before the initial scheduler call and uses the existing broker `bounds.queueMilliseconds` (45 minutes) as the deadline for starting another local retry. Sleeps are clamped to the remaining time. It preserves the refused result and its stderr on expiry and reports a bilingual actionable capacity/worker message.
+
+An eligible remote opportunity is offered even if the first refusal already exhausted the budget; after a subsequent refusal passes the cutoff, no further remote offer or local retry starts. A local or remote attempt already started is allowed to finish, including a successful compile. Thus the deadline bounds when new attempts start; it is not an absolute wall-clock runtime limit. Broker admission, physical checks, and wire protocols are unchanged.
+
+The focused suite passed 8 tests and 44 assertions, with a language-neutral controlled-clock corpus and SQLite cross-check, covering retries, budget exhaustion, in-flight refusal and success, remote timing, cancellation, and refusal context. The fake primary Wasm local cache-hit regression also passed 7 assertions; the strict final physical-room regression passed 3. No compiler build was started.

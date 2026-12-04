@@ -36,7 +36,15 @@ const object = (value: unknown): Record<string, any> => { if (!value || typeof v
 export function parseCargoWorkspaceContribution(value: unknown): CargoWorkspaceContributionV1 {
   const row = object(value);
   if (Object.keys(row).some(k => !["schemaVersion", "members", "exclude"].includes(k)) || row.schemaVersion !== 1 || !Array.isArray(row.members) || !row.members.length || !Array.isArray(row.exclude)) throw new Error("Invalid Cargo workspace contribution");
-  for (const values of [row.members, row.exclude]) if (values.some(v => !pathPattern(v)) || new Set(values).size !== values.length) throw new Error("Invalid Cargo workspace member patterns");
+  for (const field of ["members", "exclude"] as const) {
+    const first = new Map<string, number>();
+    for (const [index, pattern] of row[field].entries()) {
+      if (!pathPattern(pattern)) throw new Error(`Invalid Cargo workspace ${field}[${index}] path pattern`);
+      const previous = first.get(pattern);
+      if (previous !== undefined) throw new Error(`Duplicate Cargo workspace ${field}[${index}]: ${pattern} (first at index ${previous})`);
+      first.set(pattern, index);
+    }
+  }
   return { schemaVersion: 1, members: [...row.members], exclude: [...row.exclude] };
 }
 
@@ -392,8 +400,7 @@ export type CargoPreparationDiagnosticPhaseV1 = "lease-wait" | "lease" | "discov
 export function logCargoPreparationDiagnosticV1(phase: CargoPreparationDiagnosticPhaseV1, owner: string, elapsedMs: number, items: number): void {
   console.error("[cargo-preparation-timing] " + JSON.stringify({ phase, owner, elapsedMs, items }));
 }
-/** 🩺️ Keeps the head of a failed preparation's output, where the cause is written, and its tail, where the stack ends. */
-const preparationDiagnosticV1=(text:string)=>text.length<=4096?text:text.slice(0,2048)+"\n…\n"+text.slice(-2048);
+import {preparationDiagnosticV1} from "./🩺️diagnostic/🟦️.ts";
 /** 📖️ Admits an owner-authored executable recipe with literal argv and no implicit producer identity. */
 export function parseCargoPreparation(value: unknown): CargoPreparationV1 {
  const row=object(value);if(Object.keys(row).some(k=>!["script","command"].includes(k)) || (typeof row.script!=="string" || !row.script || isAbsolute(row.script) || /^[A-Za-z]:\//.test(row.script) || row.script.includes("\\")) || row.script.split("/").at(-1)!=="📜️script.ts" || !Array.isArray(row.command) || !row.command.length || row.command.some((v:unknown)=>typeof v!=="string" || !v || v.includes("\0")))throw new Error("Invalid Cargo preparation recipe");return {script:row.script,command:[...row.command]};
@@ -486,6 +493,14 @@ export function cargoInvocationManifestV1(args: readonly string[], cwd: string):
   const index = args.indexOf("--manifest-path"), inline = args.find(arg => arg.startsWith("--manifest-path="));
   const selected = index >= 0 ? args[index+1] : inline?.slice(16);
   return selected ? resolve(cwd, selected) : join(cwd, "Cargo.toml");
+}
+
+/** 🏠️ Checks the standalone manifest of a generated workspace while its caller holds its artifact directory. */
+export function requireStandaloneCargoWorkspaceV1(heldDirectory:string,args:readonly string[],cwd:string):void{
+ const manifest=cargoInvocationManifestV1(args,cwd);
+ if(manifest!==join(heldDirectory,"Cargo.toml"))throw Error("Generated Cargo manifest must belong to its held directory");
+ const document=read(heldDirectory,"Cargo.toml"),workspace=object(document.workspace);
+ if(typeof document.package?.name!=="string"||document.package.workspace!==undefined||document.package.metadata?.semio?.preparation!==undefined||Object.keys(workspace).length!==0)throw Error("Generated Cargo package requires a standalone workspace");
 }
 
 /** 🪶️ Dependency preparation (`update`, `fetch`) compiles nothing, so no rustc wrapper may stand between Cargo and the compiler: an empty wrapper resets the configured one, and its target-info probe `rustc -vV` then reaches the compiler instead of the launcher's `repo rustc`, which refuses it. */

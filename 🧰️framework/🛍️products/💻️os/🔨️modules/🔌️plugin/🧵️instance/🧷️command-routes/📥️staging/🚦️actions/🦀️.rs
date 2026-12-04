@@ -45,6 +45,28 @@ use crate::commands_instance_root::framework_reserved_action_kind;
 use semio_plugin_instance_docs::docs_instance_root::artifact_handle_of;
 use semio_plugin_instance_docs::docs_instance_root::viewer_read_only_fault;
 
+/// 📚️ Opens the catalogue for an undeclared route or an explicit Viewer view command without an authored tool.
+fn catalogue_example_fallback(action: &str, role: AppRole, has_action: bool, command: Option<ActionKind>, has_tool: bool) -> bool {
+    action == CATALOGUE_EXAMPLE_ACTION_ID && !has_action && !has_tool
+        && (command.is_none() || (role == AppRole::Viewer && command == Some(ActionKind::View)))
+}
+
+#[cfg(test)]
+mod catalogue_tests {
+    use super::*;
+
+    #[test]
+    fn catalogue_route_respects_explicit_viewer_and_authored_tool_ownership() {
+        for row in include_str!("🔣️catalogue-route.tsv").lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            let role = if fields[0] == "viewer" { AppRole::Viewer } else { AppRole::Editor };
+            let kind = match fields[3] { "view" => Some(ActionKind::View), "mutation" => Some(ActionKind::Mutation), _ => None };
+            let actual = catalogue_example_fallback(fields[1], role, fields[2] == "true", kind, fields[4] == "true");
+            assert_eq!(actual, fields[5] == "true", "{row}");
+        }
+    }
+}
+
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> CommandCtx<'ctx, A, M, X> {
     async fn drive_original_host_configuration(&mut self,action:&str,kind:ActionKind,source:&mut semio_plugin_instance_stores::action_ingress::ActionIngressSource,metadata:&mut Option<ActionMeta>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure>{
         let declaration=A::original_host_configuration(action).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"host action has no original producer declaration"))?;
@@ -200,16 +222,27 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if is_framework_reserved_action_id(action) {
             return self.dispatch_framework_reserved_action(action, source.original_arguments_mut(), meta, cx).await;
         }
-        if action == CATALOGUE_EXAMPLE_ACTION_ID && self.tools.registry.get(action).is_none() {
+        let catalogue_tool_owned = <A::Command as ::protocol::OpBinary>::TOOL_JOB_IDS.contains(&action)
+            || self.tools.app_tool_registrations.contains_key(action)
+            || self.tools.framework_tool_registrations.contains_key(action);
+        if catalogue_example_fallback(action, A::ROLE, self.tools.registry.get(action).is_some(), self.tools.registry.get_command(action).map(|command| command.kind), catalogue_tool_owned) {
             let example_id = args.and_then(|value| value.get("exampleId")).and_then(DslValue::as_str).unwrap_or("");
             if let Some(document) = A::catalogue_example_document(example_id) {
                 let body = document?;
                 return self.dispatch_catalogue_example(action, &body, meta, identity, cx).await.map(Some).map_err(semio_framework_job::OriginalTurnFailure::from);
             }
         }
-        let definition = self.tools.registry.get(action).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")))?;
-        validate_ui_dispatch_classification("action", action, definition.semantics.execution.interactive_job)?;
-        if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,definition.kind,source,source_meta,identity,cx).await}
+        let kind = if let Some(definition) = self.tools.registry.get(action) {
+            validate_ui_dispatch_classification("action", action, definition.semantics.execution.interactive_job)?;
+            definition.kind
+        } else if action == CATALOGUE_EXAMPLE_ACTION_ID {
+            let command = self.tools.registry.get_command(action).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")))?;
+            validate_ui_dispatch_classification("command", action, command.semantics.execution.interactive_job)?;
+            command.kind
+        } else {
+            return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")).into());
+        };
+        if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
         if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
             semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
@@ -270,7 +303,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(command_id,&mut source,cx).await?{return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,identity,cx).await}
-        let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
+        if source_meta.is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original command metadata source is absent").into()); }
         let kind = self.manifest_command_kind(address, active_mode_id).await?;
         if A::original_host_configuration(command_id).is_some(){return self.drive_original_host_configuration(command_id,kind,&mut source,source_meta,identity,cx).await}
         if A::ROLE == AppRole::Viewer && viewer_rejects_action(command_id) {
@@ -284,6 +317,24 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err((Fault::new(FaultOrigin::Framework, FaultCode::new(PURE_HISTORY_UNAVAILABLE_CODE), format!("'{command_id}' needs the document's history, which this head-only pure evaluation does not hold; use a live instance"))).into());
         }
         if let Some(turn)=self.drive_host_events(command_id,&source,source_meta,identity,cx).await?{return Ok(turn)}
+        let catalogue_tool_owned = <A::Command as ::protocol::OpBinary>::TOOL_JOB_IDS.contains(&command_id)
+            || self.tools.app_tool_registrations.contains_key(command_id)
+            || self.tools.framework_tool_registrations.contains_key(command_id);
+        if catalogue_example_fallback(command_id, A::ROLE, self.tools.registry.get(command_id).is_some(), Some(kind), catalogue_tool_owned) {
+            if !self.prepare_action_typing_before(command_id, &mut source, source_meta, identity, cx).await? { return Ok(None); }
+            if source.original_tool_dispatch == Some(true) && self.tools.original_scrub_dispatch.is_none() {
+                self.original_emission.admit_empty(command_id, source_meta, cx)?; return Ok(None);
+            }
+            let meta = source_meta.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original typing restored no command metadata"))?;
+            let args = source.assembled.as_ref().or(source.prepared.as_ref()).or(source.args.as_ref());
+            let example_id = args.and_then(|value| value.get("exampleId")).and_then(DslValue::as_str).unwrap_or("");
+            if let Some(document) = A::catalogue_example_document(example_id) {
+                if let Some(fault) = source.fault.take() { return Err(fault.into()); }
+                let body = document?;
+                return self.dispatch_catalogue_example(command_id, &body, meta, identity, cx).await.map(Some).map_err(semio_framework_job::OriginalTurnFailure::from);
+            }
+        }
+        let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
         if source.assembled.is_none() {
             match self.ingest.import_staging.admit_args(source.args.as_ref()).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),

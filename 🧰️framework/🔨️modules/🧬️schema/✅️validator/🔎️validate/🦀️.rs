@@ -75,7 +75,7 @@ fn validate_value_inner(scope: Scope<'_>, schema: &Object, value: &Value, path: 
     }
     validate_object(scope, schema, value, path, traversal)?;
     validate_array(scope, schema, value, path, traversal)?;
-    validate_string(scope, schema, value, path)?;
+    validate_string(scope, schema, value, path, &|| traversal.is_cancelled())?;
     validate_number(schema, value, path)?;
     Ok(())
 }
@@ -144,34 +144,37 @@ fn validate_object(scope: Scope<'_>, schema: &Object, value: &Value, path: &str,
     if let Some(pattern_properties) = pattern_properties {
         for (pattern, property_schema) in pattern_properties {
             for (key, property_value) in object {
-                if pattern_matches(scope, pattern, key, &format!("{path}.patternProperties"))? {
+                if pattern_matches(scope, pattern, key, &format!("{path}.patternProperties"), &|| traversal.is_cancelled())? {
                     validate_value(scope, property_schema, property_value, &format!("{path}.{key}"), traversal)?;
                 }
             }
         }
     }
     if let Some(additional) = schema.get("additionalProperties") {
-        for (key, property_value) in object {
-            if properties.is_some_and(|properties| properties.contains_key(key)) {
-                continue;
-            }
-            let matched_pattern = match pattern_properties {
-                Some(pattern_properties) => {
-                    let mut matched = false;
-                    for (pattern, _) in pattern_properties {
-                        matched |= pattern_matches(scope, pattern, key, &format!("{path}.patternProperties"))?;
-                    }
-                    matched
+        let validated_string_map = properties.is_none() && pattern_properties.is_none() && validate_string_map(scope, additional, object, path, traversal)?;
+        if !validated_string_map {
+            for (key, property_value) in object {
+                if properties.is_some_and(|properties| properties.contains_key(key)) {
+                    continue;
                 }
-                None => false,
-            };
-            if matched_pattern {
-                continue;
-            }
-            match additional.as_bool() {
-                Some(true) => {}
-                Some(false) => return Err(SchemaError::Validation(format!("{path}: additional property `{key}` is not allowed"))),
-                None => validate_value(scope, additional, property_value, &format!("{path}.{key}"), traversal)?,
+                let matched_pattern = match pattern_properties {
+                    Some(pattern_properties) => {
+                        let mut matched = false;
+                        for (pattern, _) in pattern_properties {
+                            matched |= pattern_matches(scope, pattern, key, &format!("{path}.patternProperties"), &|| traversal.is_cancelled())?;
+                        }
+                        matched
+                    }
+                    None => false,
+                };
+                if matched_pattern {
+                    continue;
+                }
+                match additional.as_bool() {
+                    Some(true) => {}
+                    Some(false) => return Err(SchemaError::Validation(format!("{path}: additional property `{key}` is not allowed"))),
+                    None => validate_value(scope, additional, property_value, &format!("{path}.{key}"), traversal)?,
+                }
             }
         }
     }
@@ -193,6 +196,23 @@ fn validate_object(scope: Scope<'_>, schema: &Object, value: &Value, path: &str,
         }
     }
     Ok(())
+}
+
+fn validate_string_map(scope: Scope<'_>, schema: &Value, values: &Object, path: &str, traversal: &mut Traversal<'_>) -> Result<bool, SchemaError> {
+    let Some(schema) = schema.as_object().filter(|schema| schema.len() == 2 && schema.get("type").and_then(Value::as_str) == Some("string")) else {
+        return Ok(false);
+    };
+    let Some(matcher) = schema.get("pattern").and_then(Value::as_str).and_then(|pattern| scope.patterns.get(pattern)) else {
+        return Ok(false);
+    };
+    for (name, value) in values {
+        traversal.visit()?;
+        let text = value.as_str().ok_or_else(|| SchemaError::Validation(format!("{path}.{name}: expected string")))?;
+        if !matcher.is_match_with_cancellation(text, &|| traversal.is_cancelled()).ok_or(SchemaError::Cancelled)? {
+            return Err(SchemaError::Validation(format!("{path}.{name}: string does not match pattern")));
+        }
+    }
+    Ok(true)
 }
 
 fn validate_array(scope: Scope<'_>, schema: &Object, value: &Value, path: &str, traversal: &mut Traversal<'_>) -> Result<(), SchemaError> {
@@ -251,7 +271,7 @@ fn validate_array(scope: Scope<'_>, schema: &Object, value: &Value, path: &str, 
     Ok(())
 }
 
-fn validate_string(scope: Scope<'_>, schema: &Object, value: &Value, path: &str) -> Result<(), SchemaError> {
+fn validate_string(scope: Scope<'_>, schema: &Object, value: &Value, path: &str, cancelled: &dyn Fn() -> bool) -> Result<(), SchemaError> {
     let Some(value) = value.as_str() else { return Ok(()) };
     let length = value.chars().count();
     for (keyword, violated) in
@@ -262,7 +282,7 @@ fn validate_string(scope: Scope<'_>, schema: &Object, value: &Value, path: &str)
         }
     }
     if let Some(pattern) = schema.get("pattern").and_then(Value::as_str) {
-        if !pattern_matches(scope, pattern, value, &format!("{path}.pattern"))? {
+        if !pattern_matches(scope, pattern, value, &format!("{path}.pattern"), cancelled)? {
             return Err(SchemaError::Validation(format!("{path}: string does not match pattern")));
         }
     }
@@ -274,11 +294,16 @@ fn validate_string(scope: Scope<'_>, schema: &Object, value: &Value, path: &str)
     Ok(())
 }
 
-pub(super) fn pattern_matches(scope: Scope<'_>, pattern: &str, text: &str, path: &str) -> Result<bool, SchemaError> {
-    match scope.patterns.get(pattern) {
-        Some(matcher) => Ok(matcher.is_match(text)),
-        None => PatternMatcher::compile(pattern).map(|matcher| matcher.is_match(text)).map_err(|reason| SchemaError::Validation(format!("{path}: {reason}"))),
-    }
+pub(super) fn pattern_matches(scope: Scope<'_>, pattern: &str, text: &str, path: &str, cancelled: &dyn Fn() -> bool) -> Result<bool, SchemaError> {
+    let compiled;
+    let matcher = match scope.patterns.get(pattern) {
+        Some(matcher) => matcher,
+        None => {
+            compiled = PatternMatcher::compile(pattern).map_err(|reason| SchemaError::Validation(format!("{path}: {reason}")))?;
+            &compiled
+        }
+    };
+    matcher.is_match_with_cancellation(text, cancelled).ok_or(SchemaError::Cancelled)
 }
 
 fn validate_number(schema: &Object, value: &Value, path: &str) -> Result<(), SchemaError> {

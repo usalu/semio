@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "files": {
+    "docs/main.tex": "\\documentclass[option]{course}\n\\usepackage{first,second}\n% \\input{ignored}\n\\input{parts/intro}\n\\bibliography{refs, more.bib}\n\\includegraphics[width=10cm]{plot}\n\\externaldocument{second}\n",
+    "docs/second.tex": "\\documentclass{article}\n",
+    "docs/parts/intro.tex": "hello \\% \\subfile{nested}\n\\input{preface}\n\\input{intro}\n\\addbibresource[sorting=y]{../more.bib}\n\\includegraphics{../plot.png}\n",
+    "docs/parts/nested.tex": "\\input{intro}\n",
+    "docs/preface.tex": "\\input{parts/intro}\n",
+    "docs/ignored.tex": "not a document\n",
+    "docs/refs.bib": "identity",
+    "docs/more.bib": "identity",
+    "docs/plot.png": "identity",
+    "docs/plot.pdf": "precedence",
+    "docs/first.sty": "identity",
+    "docs/second.sty": "identity",
+    "docs/course.cls": "identity",
+    "docs/windows.tex": "% \\documentclass{article}\r\n"
+  },
+  "stats": {
+    "units": 3,
+    "edges": 1,
+    "layers": 2
+  },
+  "scope": "docs/main.tex",
+  "includes": [
+    "docs/course.cls",
+    "docs/first.sty",
+    "docs/more.bib",
+    "docs/parts/intro.tex",
+    "docs/parts/nested.tex",
+    "docs/plot.pdf",
+    "docs/plot.png",
+    "docs/preface.tex",
+    "docs/refs.bib",
+    "docs/second.sty"
+  ]
+}

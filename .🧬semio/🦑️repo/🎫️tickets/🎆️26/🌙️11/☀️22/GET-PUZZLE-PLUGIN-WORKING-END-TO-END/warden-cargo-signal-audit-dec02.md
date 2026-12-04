@@ -67,3 +67,15 @@ The sustained gate admitted the WASIp2 check with 124,412 free inodes and then o
 The later warden log shows Bun Repo door PID 4150968 classified as `local-unit`, suspended under low swap headroom and resumed when memory was calm. Those lines do not record a grant or identify an associated WASIp2 Cargo child. The live policy can suspend `local-unit` subjects based on resource pressure and does not make that classification proof of a recognized capacity grant. The latest retained Cargo cancellation record visible at this audit was a WASIp2 command at 17:41:28.761 UTC, reason `unadmitted`, without an attributed grant. Current `repo capacity status` subsequently reported critical/enforce for swap and this sandbox’s view showed zero running grants.
 
 These observations do not establish that host grant propagation was repaired or that a subsequent WASIp2 launch will be admitted. The appropriate evidence is a host-visible live Cargo grant and matching ancestry under the original admission domain, together with adequate resource headroom. No new configuration, build, or service was started.
+
+## WASIp2 attempt after the Linux app pass
+
+The WASIp2 check obtained a calm window and launched with 233,654 available inodes. Cargo started ten compiler units and reached the replication library. It then exited with SIGTERM. The real host warden recorded unadmitted Cargo cancellation for host process 20772 at 18:31:08 UTC, with 1,396 MB attributed to that subtree. There was no Rust compiler diagnostic. The detailed command and progress receipt is codex-wasip2-pinned-abi-native-pass-dec02.log. The Linux app check had already finished successfully before this run, so the two Cargo jobs did not overlap.
+
+The focused Linux publication integration test is now queued using the same single-job measured admission that allowed the app check to finish. It writes its separate verbose receipt, codex-native-peer-roster-admitted-dec02.log. The current WASIp2 ABI and link gates remain open.
+
+## Effective WASIp2 compiler flags
+
+The verbose WASIp2 attempt recorded the effective rustc invocation, including the authored target's threads=0 setting and its 512 MiB memory and 8 MiB stack link arguments. The Repo Cargo registry drops ambient RUSTFLAGS, encoded build flags and target rustflags variables before invoking Cargo. The ticket producer's ambient threads=1 setting was therefore ineffective and has been removed. The actual command and artifact identities are unchanged by this removal.
+
+A localized Cargo profile rustflags override is the smallest supported candidate if a particular compiler unit needs one-thread frontend behavior. It would have to be confirmed in the actual verbose command and invalidates the affected unit and dependent fingerprints. A target-wide override would invalidate the entire warmed graph. No such override was applied in this check. Host grant attribution remains a separate condition.

@@ -8,3 +8,4 @@ pub use semio_os_vcs::io::binary::entity_identity::*;
 pub use semio_framework_value::{NativeEncodeControl, native_encoding::{NativeEncodeContinuation, NativeEncodeProgress, NativeForwardedEncodeContinuation, NativeRetirementEncodeContinuation}};
 #[path = "../../../../🚪️io/💾️binary/🪪️entity-identity/🎛️control/🧪️tests/🦀️.rs"]
 mod receiving_input_tests;
+

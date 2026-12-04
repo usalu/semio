@@ -57,8 +57,17 @@ for(const vector of cases)test("inventory receipt "+vector.mode,async()=>{
   if(vector.settlement==="cancelled")await expect(result).rejects.toBe(cause);else expect(await result).toMatchObject({files:admission.files,digest:"digest"});
   expect(db.query("select value from json_each(?1) order by key").all(JSON.stringify(calls))).toEqual(vector.calls.map(value=>({value})));
   expect((buildSliceReportV1({reason:"end"}).sources as {inventory?:Report}).inventory).toBeUndefined();
-  if(["write-refused","memo-over-size","write-completed"].includes(vector.mode)){const completed=samples.at(-1)!.completed;expect(completed.find(row=>row.phase==="scoped-discovery")).toMatchObject({elapsedMilliseconds:13,completedOwners:vector.mode==="write-completed"?2:1});const publish=completed.find(row=>row.phase==="memo-publish");expect(publish?.observations).toBe(1);expect(publish?.published).toBe(vector.mode==="write-refused"?undefined:vector.mode==="write-completed");}
-  if(vector.mode==="hit")expect(samples.at(-1)!.completed.find(row=>row.phase==="memo-publish")).toBeUndefined();
+  if(["write-refused","memo-over-size","write-completed"].includes(vector.mode)){
+   const completed=samples.at(-1)!.completed,discovered=vector.mode==="write-completed"?2:1;
+   expect(completed.find(row=>row.phase==="scoped-discovery")).toMatchObject({elapsedMilliseconds:13,completedOwners:discovered,memoizedOwners:0,discoveredOwners:discovered,checkpointRestoredOwners:0});
+   const publish=completed.find(row=>row.phase==="memo-publish");
+   expect(publish?.observations).toBe(1);expect(publish?.published).toBe(vector.mode==="write-refused"?undefined:vector.mode==="write-completed");
+  }
+  if(vector.mode==="hit"){
+   const completed=samples.at(-1)!.completed;
+   expect(completed.find(row=>row.phase==="memo-publish")).toBeUndefined();
+   expect(completed.find(row=>row.phase==="scoped-discovery")).toMatchObject({memoizedOwners:1,discoveredOwners:0,checkpointRestoredOwners:0});
+  }
  }finally{db.close();}
 });
 

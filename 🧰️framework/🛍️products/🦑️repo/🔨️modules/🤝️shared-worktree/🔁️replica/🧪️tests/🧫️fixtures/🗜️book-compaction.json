@@ -1,0 +1,456 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:shared-worktree:replica:book-compaction:tests:v1",
+ "title": "Compacting the path book drops exactly the paths no table holds and keeps every other path, in its first-intern order, under dense ids",
+ "description": "Each case replays `steps` on fresh tables. `intern` only interns the path (a hint or an ignored path); `put`, `link` and `delete` write a file row (`delete` is a tombstone and stays); `forget` clears the file row; `queue` writes a manifest row and queues it, `park` writes one and parks it, `unqueue` takes it off the queue (the manifest row stays); `dir` and `undir` list and unlist a directory. A put or link outside `.cache/f/index` joins the case fold, a delete or forget leaves it. `forget`, `unqueue` and `undir` of a path the book does not know do nothing. Compaction is due when at least `rule.minimumPaths` paths are interned and at least `rule.deadShare` of them are held by no table. `expected.paths` lists the paths of the book after the call in id order.",
+ "cases": [
+  {
+   "name": "a third of the book is dead: the dead paths go and the rest keep their order",
+   "rule": {
+    "deadShare": 0.2,
+    "minimumPaths": 0
+   },
+   "steps": [
+    {
+     "op": "intern",
+     "path": "hints/only-hinted.txt"
+    },
+    {
+     "op": "put",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "put",
+     "path": "src/🧬️b.ts"
+    },
+    {
+     "op": "put",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "forget",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "delete",
+     "path": "old/tomb.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/q.txt"
+    },
+    {
+     "op": "park",
+     "path": "incoming/parked.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "unqueue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "dir",
+     "path": "src"
+    },
+    {
+     "op": "dir",
+     "path": "gone"
+    },
+    {
+     "op": "undir",
+     "path": "gone"
+    },
+    {
+     "op": "put",
+     "path": ".cache/f/index/abc"
+    },
+    {
+     "op": "intern",
+     "path": ".cache/f/index/dead"
+    },
+    {
+     "op": "put",
+     "path": ".git/objects/pack/pack-1.idx"
+    },
+    {
+     "op": "intern",
+     "path": ".git/objects/pack/pack-2.idx"
+    },
+    {
+     "op": "link",
+     "path": "links/l"
+    },
+    {
+     "op": "intern",
+     "path": "a/b/c/deep.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "dir",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "unqueue",
+     "path": "never/interned.txt"
+    },
+    {
+     "op": "forget",
+     "path": "never/forgotten.txt"
+    },
+    {
+     "op": "undir",
+     "path": "never/listed"
+    }
+   ],
+   "expected": {
+    "due": true,
+    "before": 17,
+    "after": 11,
+    "paths": [
+     "src/a.ts",
+     "src/🧬️b.ts",
+     "old/tomb.txt",
+     "incoming/q.txt",
+     "incoming/parked.txt",
+     "incoming/drop.txt",
+     "src",
+     ".cache/f/index/abc",
+     ".git/objects/pack/pack-1.idx",
+     "links/l",
+     "later/revived.txt"
+    ]
+   }
+  },
+  {
+   "name": "below the dead share nothing moves",
+   "rule": {
+    "deadShare": 0.5,
+    "minimumPaths": 0
+   },
+   "steps": [
+    {
+     "op": "intern",
+     "path": "hints/only-hinted.txt"
+    },
+    {
+     "op": "put",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "put",
+     "path": "src/🧬️b.ts"
+    },
+    {
+     "op": "put",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "forget",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "delete",
+     "path": "old/tomb.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/q.txt"
+    },
+    {
+     "op": "park",
+     "path": "incoming/parked.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "unqueue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "dir",
+     "path": "src"
+    },
+    {
+     "op": "dir",
+     "path": "gone"
+    },
+    {
+     "op": "undir",
+     "path": "gone"
+    },
+    {
+     "op": "put",
+     "path": ".cache/f/index/abc"
+    },
+    {
+     "op": "intern",
+     "path": ".cache/f/index/dead"
+    },
+    {
+     "op": "put",
+     "path": ".git/objects/pack/pack-1.idx"
+    },
+    {
+     "op": "intern",
+     "path": ".git/objects/pack/pack-2.idx"
+    },
+    {
+     "op": "link",
+     "path": "links/l"
+    },
+    {
+     "op": "intern",
+     "path": "a/b/c/deep.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "dir",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "unqueue",
+     "path": "never/interned.txt"
+    },
+    {
+     "op": "forget",
+     "path": "never/forgotten.txt"
+    },
+    {
+     "op": "undir",
+     "path": "never/listed"
+    }
+   ],
+   "expected": {
+    "due": false,
+    "before": 17,
+    "after": 17,
+    "paths": [
+     "hints/only-hinted.txt",
+     "src/a.ts",
+     "src/🧬️b.ts",
+     "gone/x.txt",
+     "old/tomb.txt",
+     "incoming/q.txt",
+     "incoming/parked.txt",
+     "incoming/drop.txt",
+     "src",
+     "gone",
+     ".cache/f/index/abc",
+     ".cache/f/index/dead",
+     ".git/objects/pack/pack-1.idx",
+     ".git/objects/pack/pack-2.idx",
+     "links/l",
+     "a/b/c/deep.txt",
+     "later/revived.txt"
+    ]
+   }
+  },
+  {
+   "name": "below the minimum book size nothing moves",
+   "rule": {
+    "deadShare": 0.2,
+    "minimumPaths": 1000
+   },
+   "steps": [
+    {
+     "op": "intern",
+     "path": "hints/only-hinted.txt"
+    },
+    {
+     "op": "put",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "put",
+     "path": "src/🧬️b.ts"
+    },
+    {
+     "op": "put",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "forget",
+     "path": "gone/x.txt"
+    },
+    {
+     "op": "delete",
+     "path": "old/tomb.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/q.txt"
+    },
+    {
+     "op": "park",
+     "path": "incoming/parked.txt"
+    },
+    {
+     "op": "queue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "unqueue",
+     "path": "incoming/drop.txt"
+    },
+    {
+     "op": "dir",
+     "path": "src"
+    },
+    {
+     "op": "dir",
+     "path": "gone"
+    },
+    {
+     "op": "undir",
+     "path": "gone"
+    },
+    {
+     "op": "put",
+     "path": ".cache/f/index/abc"
+    },
+    {
+     "op": "intern",
+     "path": ".cache/f/index/dead"
+    },
+    {
+     "op": "put",
+     "path": ".git/objects/pack/pack-1.idx"
+    },
+    {
+     "op": "intern",
+     "path": ".git/objects/pack/pack-2.idx"
+    },
+    {
+     "op": "link",
+     "path": "links/l"
+    },
+    {
+     "op": "intern",
+     "path": "a/b/c/deep.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "put",
+     "path": "later/revived.txt"
+    },
+    {
+     "op": "forget",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "dir",
+     "path": "src/a.ts"
+    },
+    {
+     "op": "unqueue",
+     "path": "never/interned.txt"
+    },
+    {
+     "op": "forget",
+     "path": "never/forgotten.txt"
+    },
+    {
+     "op": "undir",
+     "path": "never/listed"
+    }
+   ],
+   "expected": {
+    "due": false,
+    "before": 17,
+    "after": 17,
+    "paths": [
+     "hints/only-hinted.txt",
+     "src/a.ts",
+     "src/🧬️b.ts",
+     "gone/x.txt",
+     "old/tomb.txt",
+     "incoming/q.txt",
+     "incoming/parked.txt",
+     "incoming/drop.txt",
+     "src",
+     "gone",
+     ".cache/f/index/abc",
+     ".cache/f/index/dead",
+     ".git/objects/pack/pack-1.idx",
+     ".git/objects/pack/pack-2.idx",
+     "links/l",
+     "a/b/c/deep.txt",
+     "later/revived.txt"
+    ]
+   }
+  },
+  {
+   "name": "a book without a dead path stays",
+   "rule": {
+    "deadShare": 0.0001,
+    "minimumPaths": 0
+   },
+   "steps": [
+    {
+     "op": "put",
+     "path": "one.txt"
+    },
+    {
+     "op": "dir",
+     "path": "d"
+    },
+    {
+     "op": "queue",
+     "path": "two.txt"
+    }
+   ],
+   "expected": {
+    "due": false,
+    "before": 3,
+    "after": 3,
+    "paths": [
+     "one.txt",
+     "d",
+     "two.txt"
+    ]
+   }
+  }
+ ]
+}

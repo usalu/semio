@@ -8,7 +8,7 @@ type Config={origin:string;root:string;group:string;stages:readonly ReadyStageV1
 const config=JSON.parse(readFileSync(process.argv.find(value=>value.startsWith("--config="))!.slice(9),"utf8")) as Config;
 const timings:ReadyTimingV1[]=[],controller=new AbortController();
 const file=(value:unknown)=>{mkdirSync(dirname(config.result),{recursive:true});const temporary=`${config.result}.${process.pid}.tmp`;writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,config.result);};
-const ports=createReadyPortsV1({root:config.root,environment:process.env,origin:config.origin,group:config.group,home:process.env.HOME,stages:config.stages,say:line=>process.stdout.write(`${new Date().toISOString()} ${line}\n`)});
+const ports=await createReadyPortsV1({root:config.root,environment:process.env,origin:config.origin,group:config.group,home:process.env.HOME,stages:config.stages,say:line=>process.stdout.write(`${new Date().toISOString()} ${line}\n`)});
 const timing=ports.timing;
 if(process.env.SEMIO_LAB_POOL==="1"){
  const say=(line:string)=>process.stdout.write(`${new Date().toISOString()} ${line}\n`);

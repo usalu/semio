@@ -6,6 +6,8 @@
   "required": [
     "buildVerbs",
     "dashboardArguments",
+    "dashboardChildExecutables",
+    "mcpBuildExecutables",
     "vectors",
     "rootScriptPrefixes",
     "scriptExtensions",
@@ -17,8 +19,11 @@
         "run",
         "run-many",
         "affected",
-        "exec",
         "test-file",
+        "typecheck",
+        "land",
+        "limits",
+        "exec",
         "watch",
         "graph",
         "show",
@@ -42,7 +47,8 @@
         "service",
         "remote-execution",
         "doctor",
-        "session"
+        "session",
+        "claim"
       ]
     },
     "dashboardArguments": {
@@ -52,6 +58,30 @@
         "--output=stream",
         "--"
       ]
+    },
+    "dashboardChildExecutables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["executable", "prefix"],
+        "properties": {
+          "executable": {"type": "string", "minLength": 1},
+          "prefix": {"enum": [[], ["dashboard"]]}
+        }
+      }
+    },
+    "mcpBuildExecutables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["executable", "frontend"],
+        "properties": {
+          "executable": {"type": "string", "minLength": 1},
+          "frontend": {"type": "string", "minLength": 1}
+        }
+      }
     },
     "vectors": {
       "type": "array",
@@ -89,6 +119,28 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "native": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "arguments"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "build",
+                  "dashboard"
+                ]
+              },
+              "arguments": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         }

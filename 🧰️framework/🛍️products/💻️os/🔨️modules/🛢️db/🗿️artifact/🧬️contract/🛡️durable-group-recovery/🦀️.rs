@@ -137,6 +137,36 @@ where
     }
 }
 
+pub(crate) fn is_valid_member_wal_event(bytes: &db_wal_log::WalBytes, control: &mut db_wal_log::WalCursorControl) -> Result<bool, DbError> {
+    let mut matched = 0;
+    for fragment in bytes.fragments() {
+        if matched == crate::MEMBER_EVENT_WAL_V1.len() { break }
+        control.grant()?;
+        let count = fragment.len().min(crate::MEMBER_EVENT_WAL_V1.len() - matched);
+        if fragment[..count] != crate::MEMBER_EVENT_WAL_V1[matched..matched + count] { return Ok(false) }
+        matched += count;
+    }
+    if matched != crate::MEMBER_EVENT_WAL_V1.len() { return Ok(false) }
+    let mut reader = crate::MemberEventWalReader::new(bytes);
+    while !reader.advance(control)? {}
+    reader.view(db_io_core::DB_IO_MAX_READ_BYTES as usize).map_err(|_| DbError::Corrupt("invalid member WAL event".to_string()))?;
+    Ok(true)
+}
+
+enum RecoveryEvent { Group(Vec<u8>), Member, Refused(DbError) }
+fn group_recovery_bytes(event: RecoveryEvent) -> Result<Vec<u8>, DbError> {
+    match event {
+        RecoveryEvent::Group(bytes) => Ok(bytes),
+        RecoveryEvent::Member => Err(DbError::Unavailable("member WAL recovery is not enabled".to_string())),
+        RecoveryEvent::Refused(error) => Err(error),
+    }
+}
+#[cfg(test)]
+#[test]
+fn member_wal_recovery_is_explicitly_gated() {
+    assert!(matches!(group_recovery_bytes(RecoveryEvent::Member), Err(DbError::Unavailable(message)) if message == "member WAL recovery is not enabled"));
+}
+
 pub async fn committed_durable_group_decision_from_transaction<S: WalStorage>(document: &ArtifactId, mut transaction: db_wal_log::WalCommittedTransaction<'_, '_, S>) -> Result<Option<ArtifactCommittedDurableGroupDecisionV1>, DbError> {
     let transaction_id = transaction.transaction_id();
     let segment_index = transaction.segment_index();
@@ -144,36 +174,43 @@ pub async fn committed_durable_group_decision_from_transaction<S: WalStorage>(do
     let mut event = None;
     let mut mixed = false;
     loop {
-        match transaction.next_record_step()? {
-            db_wal_log::WalCommittedRecordStep::Record(db_wal_log::WalRecord::Event(bytes)) => {
-                if event.is_some() {
-                    mixed = true;
-                } else {
-                    let mut canonical_pack = Vec::with_capacity(bytes.len());
-                    for fragment in bytes.fragments() {
-                        canonical_pack.extend_from_slice(fragment);
-                    }
-                    event = Some(canonical_pack);
-                }
-            }
-            db_wal_log::WalCommittedRecordStep::Record(_) => mixed = event.is_some() || record_count > 1,
+        let is_event = match transaction.next_record_step()? {
+            db_wal_log::WalCommittedRecordStep::Record(db_wal_log::WalRecord::Event(_)) => true,
+            db_wal_log::WalCommittedRecordStep::Record(_) => false,
             db_wal_log::WalCommittedRecordStep::Yield => {
                 transaction.replenish(std::time::Instant::now() + std::time::Duration::from_secs(2), 65_536)?;
                 semio_framework_async::yield_once().await;
                 continue;
             }
             db_wal_log::WalCommittedRecordStep::Done => break,
-        }
+        };
+        if is_event {
+            if event.is_some() { mixed = true; } else {
+                transaction.replenish(std::time::Instant::now() + std::time::Duration::from_secs(2), 65_536)?;
+                let (record, control) = transaction.record_and_control()?;
+                let db_wal_log::WalRecord::Event(bytes) = record else { unreachable!() };
+                event = Some(match is_valid_member_wal_event(bytes, control) {
+                    Ok(true) => RecoveryEvent::Member,
+                    Ok(false) => {
+                        let mut canonical_pack = Vec::with_capacity(bytes.len());
+                        for fragment in bytes.fragments() { canonical_pack.extend_from_slice(fragment); }
+                        RecoveryEvent::Group(canonical_pack)
+                    }
+                    Err(error) => RecoveryEvent::Refused(error),
+                });
+            }
+        } else { mixed = event.is_some() || record_count > 1; }
         while transaction.close_record_step()? {
             transaction.replenish(std::time::Instant::now() + std::time::Duration::from_secs(2), 65_536)?;
             semio_framework_async::yield_once().await;
         }
     }
     transaction.finish()?;
-    let Some(canonical_pack) = event else { return Ok(None) };
+    let Some(event) = event else { return Ok(None) };
     if mixed || record_count != 1 {
         return Err(DbError::Corrupt("durable group decision must be the sole committed transaction body".to_string()));
     }
+    let canonical_pack = group_recovery_bytes(event)?;
     let record = store::durable_group::DurableOwnedGroupJournalRecordV1::admit_canonical(canonical_pack).map_err(|error| DbError::Corrupt(format!("committed durable group decision is invalid: {error}")))?;
     if record.document().artifact_id != document.0 {
         return Err(DbError::Corrupt("committed durable group decision targets a different replay document".to_string()));

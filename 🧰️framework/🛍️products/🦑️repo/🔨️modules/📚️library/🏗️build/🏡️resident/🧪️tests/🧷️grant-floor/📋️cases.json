@@ -1,0 +1,137 @@
+{
+  "policy": {
+    "hostCapBasisPoints": 4000,
+    "maximumMegabytes": 8192,
+    "minimumMegabytes": 2048,
+    "unlearnedMegabytes": 2048,
+    "measuredBasisPoints": 11500
+  },
+  "bookings": [
+    {
+      "id": "worker measured at 4490 MB on the 16 GB host is booked at 5164 MB although a shrunk grant of 1838 MB was declared",
+      "input": {
+        "declaredMegabytes": 1838,
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 4490
+      },
+      "wantedMegabytes": 5164,
+      "minimumMegabytes": 5164
+    },
+    {
+      "id": "worker measured at 3237 MB",
+      "input": {
+        "declaredMegabytes": 2033,
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 3237
+      },
+      "wantedMegabytes": 3723,
+      "minimumMegabytes": 3723
+    },
+    {
+      "id": "a measured peak above what the host can ever give is booked at the host cap",
+      "input": {
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 6000
+      },
+      "wantedMegabytes": 6553,
+      "minimumMegabytes": 6553
+    },
+    {
+      "id": "an unmeasured load keeps its declared booking",
+      "input": {
+        "declaredMegabytes": 3000,
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 0
+      },
+      "wantedMegabytes": 3000,
+      "minimumMegabytes": 2048
+    },
+    {
+      "id": "a service limit below the measured floor is still the bound",
+      "input": {
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 4490,
+        "serviceLeftMegabytes": 4000
+      },
+      "wantedMegabytes": 4000,
+      "minimumMegabytes": 4000
+    },
+    {
+      "id": "a host of unknown memory books the measured peak with its headroom",
+      "input": {
+        "declaredMegabytes": 1838,
+        "hostMegabytes": 0,
+        "measuredMegabytes": 4490
+      },
+      "wantedMegabytes": 5164,
+      "minimumMegabytes": 5164
+    },
+    {
+      "id": "a measured peak below the booking never lowers it",
+      "input": {
+        "declaredMegabytes": 5000,
+        "hostMegabytes": 16384,
+        "measuredMegabytes": 1000
+      },
+      "wantedMegabytes": 5000,
+      "minimumMegabytes": 2048
+    },
+    {
+      "id": "an 8 GB host",
+      "input": {
+        "hostMegabytes": 8192,
+        "measuredMegabytes": 4490
+      },
+      "wantedMegabytes": 3276,
+      "minimumMegabytes": 3276
+    }
+  ],
+  "grants": {
+    "hostMegabytes": 16384,
+    "grantSeries": [
+      2965,
+      2813,
+      2033,
+      1838,
+      3869,
+      4290,
+      5612
+    ],
+    "workerPeakMegabytes": 4490,
+    "minimumBooking": 5164,
+    "firstFundedGrant": 5612
+  },
+  "externalKill": {"usedMegabytes": 4617, "reservedMegabytes": 6491, "retryMegabytes": 4800, "hostMegabytes": 16384, "headroomBasisPoints": 12500},
+  "nestedReadmission": {"parent": "cad-browser-fixture", "reservedMegabytes": 2805, "usedMegabytes": 4217, "hostMegabytes": 16384, "minimumMegabytes": 4850, "waitMilliseconds": 90000},
+  "replay": {
+    "hostMegabytes": 16384,
+    "attempts": [
+      {
+        "usedMegabytes": 3712,
+        "reservedMegabytes": 2379
+      },
+      {
+        "usedMegabytes": 4622,
+        "reservedMegabytes": 3899
+      },
+      {
+        "usedMegabytes": 1999,
+        "reservedMegabytes": 1733
+      },
+      {
+        "usedMegabytes": 2710,
+        "reservedMegabytes": 2264
+      },
+      {
+        "usedMegabytes": 2259,
+        "reservedMegabytes": 1892
+      },
+      {
+        "usedMegabytes": 3313,
+        "reservedMegabytes": 1875
+      }
+    ],
+    "minimumBookings": [4269, 5316, 2299, 3117, 2598, 3810],
+    "requestedMegabytes": 5977
+  }
+}

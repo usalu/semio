@@ -91,6 +91,10 @@ pub struct InverseMutation {
 
 //#endregion 🔖️Envelope
 
+#[path="dag-observation.rs"]
+mod dag_observation;
+pub use dag_observation::{CausalIdentityObservation,RetainedDagObservation};
+
 //#region 🔖️MutationDag
 // Moved verbatim from framework/core L6266-6379 including its existing unit tests (L6488-6572),
 // field names adapted to the new `MutationEnvelope` shape (`id` -> `mutation_id`, `deps` ->

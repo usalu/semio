@@ -1,0 +1,15 @@
+# Jobserver Surplus At Client Handback
+
+Read-only inspection of paid Cargo PID 21070 and Stdio Cargo PID 73547 found `CARGO_BUILD_JOBS=1`, `SEMIO_COMPILER_PARALLELISM=1`, and the repository-issued `-j1` FIFO jobserver flags on both; neither Cargo command supplied a jobs flag. Non-consuming FIFO byte-count observations found 21 then 27 available bytes in the paid pool, versus zero in the Stdio pool. The first-party one-token pool publishes zero external bytes at creation. At a sampled point paid Cargo had over 100 direct Bun wrapper children. This establishes surplus in the active FIFO and explains how excess token availability can permit extra work; it does not identify which process wrote it. The paid environment also had unit-cache slots 10 versus Stdio 1, but causation is not established. Sampled shared-FIFO descriptors belonged to Cargo and its driver; sampled wrappers used separate per-wrapper pools.
+
+The first-party jobserver had two separate defensive gaps. `tryAcquire` could consume surplus external bytes after already holding its configured number of slots. Reconciliation on final joined-client handback sampled no more than the expected byte count, so surplus was invisible, including when zero bytes were expected. It now refuses `tryAcquire` once configured capacity is held and samples at most expected plus one byte; any deficit or surplus replaces the old channel with exactly the expected published count. If probing or replacement creation throws before the channel changes, the existing `finally` returns all successfully sampled bytes to the old channel. An unusable descriptor can itself prevent physical restoration and is not claimed as recovered.
+
+The real isolated FIFO law uses schema-backed neutral single- and two-token clean/surplus vectors, Ajv schema validation and an independent SQLite expectation. It first failed on excess `tryAcquire`, then failed on missing surplus replacement after that guard was fixed, and passed after reconciliation was fixed (25 assertions). A second isolated FIFO law forces replacement creation failure and confirms the old two bytes are restored (3 assertions); the existing nested-client/abandoned-token test passed (13 assertions). The tests used ticket-generated scratch only. Windows semaphore inflation was not induced: its kernel maximum prevents the same over-release; cross-platform runtime execution remains unverified.
+
+This defensive change acts only when a final client hands back and for later local acquisitions. It cannot remove surplus while the paid Cargo is running and does not establish or prevent the live source of token inflation. Existing processes retain their pinned source. No active FIFO byte was consumed or written and no process was changed.
+
+Focused later rerun from repository root with ticket-generated scratch:
+
+```sh
+SEMIO_TEST_ARTIFACT_DIR="$PWD/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/🗑️generated" repo tools exec --light bun -- test "./🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎰️jobserver/🧪️tests/🟦️.ts" -t "external surplus cannot expand|failed surplus replacement|a retired client cannot strand"
+```

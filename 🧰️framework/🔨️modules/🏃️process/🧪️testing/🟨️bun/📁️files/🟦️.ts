@@ -1,9 +1,11 @@
 import{availableParallelism}from"node:os";
-import{isAbsolute,relative,resolve,sep}from"node:path";
+import{isAbsolute,join,relative,resolve,sep}from"node:path";
 import{lstatSync}from"node:fs";
 import{types}from"node:util";
 import{describeTestFileExceededV1,type TestFileMemoryV1}from"../../👷️workers/📏️file-budgets/🟦️.ts";
 import{captureOwnedCommandResultV1,type OwnedCommandCaptureV1,type OwnedCommandSpawnHookV1}from"../../../🎛️owned-execution/🟦️.ts";
+import{deathCauseV1,ownedDeathNoteV1,wardenKillSenderV1}from"../../../🎛️owned-execution/🪦️death-note/🟦️.ts";
+import{hostCapacityDirectoryV1}from"../../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
 import{requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptInvocationEnvironment,scriptProcessEnvironment,readIssuedScriptProcessEnvelopeV1}from"../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import type{ScriptInvocation}from"../../../🧭️routing/📥️invocation/🟦️.ts";
 import type{ResourceLeaseControl}from"../../../🔒️leases/🟦️.ts";
@@ -21,7 +23,7 @@ export interface OwnedBunFilesPolicyV1{readonly version:1;readonly maximumParall
 /** 📋️ Selects explicit test files beneath one caller's working directory and live Original phase; `timeoutMilliseconds` bounds every test of a file and `capabilities` are authored string grants every child birth receives beside the caller's own. */
 export interface OwnedBunFilesRequestV1{readonly invocation:ScriptInvocation;readonly control:ResourceLeaseControl;readonly cwd:string;readonly files:readonly string[];readonly arguments:readonly string[];readonly timeoutMilliseconds?:number;readonly capabilities?:Readonly<Record<string,string>>;readonly launches?:readonly(readonly string[])[];readonly environment:Readonly<Record<string,string|undefined>>;readonly policy:OwnedBunFilesPolicyV1;readonly memory?:TestFileMemoryV1;readonly remote?:OwnedBunFilesRemoteV1;readonly onFileResult:(result:OwnedBunFileResultV1,index:number,control:ResourceLeaseControl)=>Promise<void>}
 /** 📬️ Returns terminal child DATA in authored file order without escaping a process owner. */
-export interface OwnedBunFileResultV1{readonly file:string;readonly capture:OwnedCommandCaptureV1;readonly memory?:Readonly<{peakMegabytes:number;ceilingMegabytes:number;exceeded:boolean}>}
+export interface OwnedBunFileResultV1{readonly file:string;readonly capture:OwnedCommandCaptureV1;readonly terminationNote?:string;readonly memory?:Readonly<{peakMegabytes:number;ceilingMegabytes:number;exceeded:boolean}>}
 
 /** 🌐️ Hands files to other machines while the local lanes run the rest: `width` files are offered at once (each by its own lane), `take` answers the terminal result of a file that ran elsewhere or `undefined` when it must run here, and `measure` hears how long a file took here. A file `take` keeps here goes to the local lanes, which never wait for a file that is still out. */
 export interface OwnedBunFilesRemoteV1{readonly width:number;readonly take:(file:string,index:number,signal:AbortSignal)=>Promise<OwnedBunFileResultV1|undefined>;readonly measure?:(file:string,seconds:number)=>void|Promise<void>}
@@ -62,7 +64,8 @@ export function runOwnedBunFilesV1(options:OwnedBunFilesRequestV1):Promise<reado
      await phase.publish({resource:"bun:test:file:"+index,mode:"shared",elapsedMs:performance.now()-started});await phase.yieldContinuation();checkResourceLeaseControl(phase);
     };
     const local=async(index:number):Promise<void>=>{const file=files[index];if(file===undefined)throw Error("Exact admitted Bun file required");
-     checkResourceLeaseControl(phase);const began=performance.now(),run=(onSpawn?:OwnedCommandSpawnHookV1)=>captureOwnedCommandResultV1(process.execPath,[...runtimeTestArgumentsV1([file],selection.timeoutMilliseconds===undefined?undefined:{timeoutMilliseconds:selection.timeoutMilliseconds}),...selection.arguments],cwd,{control:phase,env:granted===undefined?scriptInvocationEnvironment(invocation,environment):scriptProcessEnvironment({...readIssuedScriptProcessEnvelopeV1(invocation),capabilities:granted},environment),output:{maximumBytes:policy.maximumFileOutputBytes,maximumLines:policy.maximumFileOutputLines,overflow:policy.overflow??"refuse"},...(onSpawn?{onSpawn}:{})});
+     checkResourceLeaseControl(phase);let childPid:number|undefined, childBorn=0;
+     const began=performance.now(),run=(onSpawn?:OwnedCommandSpawnHookV1)=>captureOwnedCommandResultV1(process.execPath,[...runtimeTestArgumentsV1([file],selection.timeoutMilliseconds===undefined?undefined:{timeoutMilliseconds:selection.timeoutMilliseconds}),...selection.arguments],cwd,{control:phase,env:granted===undefined?scriptInvocationEnvironment(invocation,environment):scriptProcessEnvironment({...readIssuedScriptProcessEnvelopeV1(invocation),capabilities:granted},environment),output:{maximumBytes:policy.maximumFileOutputBytes,maximumLines:policy.maximumFileOutputLines,overflow:policy.overflow??"refuse"},onSpawn:(pid,kill)=>{childPid=pid;childBorn=Date.now();return onSpawn?.(pid,kill);}});
      let capture:OwnedCommandCaptureV1,memory:OwnedBunFileResultV1["memory"];
      if(!options.memory)capture=await run();
      else{
@@ -73,7 +76,10 @@ export function runOwnedBunFilesV1(options:OwnedBunFilesRequestV1):Promise<reado
       memory=Object.freeze({peakMegabytes:Math.max(peak,hit),ceilingMegabytes:limits.ceilingMegabytes,exceeded:hit>0});
      }
      if(remote?.measure!==undefined)void Promise.resolve().then(()=>remote.measure!(file,Math.round((performance.now()-began)/100)/10)).catch(()=>undefined);
-     await settle(index,Object.freeze({file,capture,...(memory?{memory}:{})}));
+     const death=deathCauseV1(capture.signal,capture.status);
+     const alarm=childPid!==undefined&&death==="SIGKILL"&&!memory?.exceeded?wardenKillSenderV1(childPid,join(hostCapacityDirectoryV1(environment),"warden","alarms.jsonl"),Date.now(),childBorn):undefined;
+     const terminationNote=death===undefined||memory?.exceeded?undefined:ownedDeathNoteV1({label:relative(cwd,file).split(sep).join("/"),pid:childPid,signal:death,status:capture.status,stderrTail:capture.stderr.slice(-500),...alarm?.action==="cancel"?{warden:alarm}:{}});
+     await settle(index,Object.freeze({file,capture,...terminationNote===undefined?{}:{terminationNote},...(memory?{memory}:{})}));
     };
     const worker=async():Promise<void>=>{for(;;){
      if(failed)return;let index:number|undefined;

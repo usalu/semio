@@ -1,0 +1,88 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🟦️.ts
+@@ -1,8 +1,9 @@
+ /** 🧭️ Isolates an explicit fresh host component while retaining normal missing-component work. */
+-export function playgroundComponentPassesV1(host:string,missing:ReadonlySet<string>,freshLane:boolean):readonly Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[]{
++export function playgroundComponentPassesV1(host:string,missing:ReadonlySet<string>,freshLane:boolean,strategy:"grouped"|"per-component"="grouped"):readonly Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[]{
+  const remaining=new Set(missing),passes:Readonly<{selected:ReadonlySet<string>;freshLane:boolean}>[]=[];
+  if(freshLane){if(!host)throw Error("Fresh playground component requires its host");passes.push({selected:new Set([host]),freshLane:true});remaining.delete(host);}
+- if(remaining.size)passes.push({selected:remaining,freshLane:false});
++ if(strategy==="per-component"){if(remaining.delete(host))passes.push({selected:new Set([host]),freshLane:false});for(const id of remaining)passes.push({selected:new Set([id]),freshLane:false});}
++ else if(remaining.size)passes.push({selected:remaining,freshLane:false});
+  return passes;
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🟦️.ts
+@@ -176,16 +176,17 @@
+ }
+ 
+ /** 📦️ Builds missing browser boot components through their managed driver using the original launch. */
+-async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean }>> {
++async function ensureBootComponents(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], emitterPin?: DescriptorEmitterPinV1, freshLane = false, strategy: "grouped" | "per-component" = "grouped"): Promise<Readonly<{ componentIds: ReadonlySet<string>; restaged: boolean }>> {
+   const { playgroundComponentClosureV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts");
+   const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
+   const modules = builtPluginModulesRootIn(workspace, mode);
+   const boot = playgroundComponentClosureV1(variant, "boot");
+   const selected = new Set(emitterPin === undefined ? missingPlaygroundBootComponentsV1(boot, id => stagedComponentFacts(modules, id)) : boot);
+-  const host = freshLane ? playgroundCatalog().find(row => row.variant === variant)?.pluginId : "";
+-  if (freshLane && !host) throw Error(`Missing playground host component: ${variant}`);
+-  const passes = playgroundComponentPassesV1(host ?? "", selected, freshLane);
+-  for (const pass of passes) await preparePlaygroundModels(workspace, invocation, pass.selected, mode, "browser", generated, emitterPin, pass.freshLane);
++  const host = freshLane || strategy === "per-component" ? playgroundCatalog().find(row => row.variant === variant)?.pluginId : "";
++  if ((freshLane || strategy === "per-component") && !host) throw Error(`Missing playground host component: ${variant}`);
++  const passes = playgroundComponentPassesV1(host ?? "", selected, freshLane, strategy);
++  if (passes.length) await ensurePlaygroundGeneratedInputsV1(workspace, invocation, generated);
++  for (const pass of passes) await preparePlaygroundModels(workspace, invocation, pass.selected, mode, "browser", [], emitterPin, pass.freshLane);
+   return { componentIds: boot, restaged: passes.length > 0 };
+ }
+ 
+@@ -388,7 +389,7 @@
+     await ensureBrowserSupport(workspace, invocation, request.profile);
+     if (request.renderer === "wgpu") await ensureWgpuRenderer(workspace, invocation, request.profile, generated);
+     const emitterPin = request.publishedEmitter === undefined ? undefined : descriptorEmitterPinArgumentsV1(request.publishedEmitter, request.profile, process.platform);
+-    const { componentIds, restaged } = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin, request.freshLane === true);
++    const { componentIds, restaged } = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin, request.freshLane === true, request.renderer === "react" && request.profile === "prototype" ? "per-component" : "grouped");
+     await ensurePlaygroundEngines(workspace, invocation, request.variant);
+     const activationRoot = join(developmentRuntimeRoot(workspace, request.variant, request.profile, request.renderer), "activation");
+     const activationRequired = restaged || sessionRefreshed || playgroundActivationRequiredV1(request.variant, request.profile, componentIds,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🧪️tests/🔣️.json
+@@ -1 +1,10 @@
+-[{"host":"bim","missing":["bim","stdio"],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true},{"selected":["stdio"],"freshLane":false}]},{"host":"bim","missing":[],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true}]},{"host":"bim","missing":["bim","stdio"],"fresh":false,"passes":[{"selected":["bim","stdio"],"freshLane":false}]},{"host":"bim","missing":[],"fresh":false,"passes":[]}]
++[
++  {"host":"bim","missing":["bim","stdio"],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true},{"selected":["stdio"],"freshLane":false}],"strategy":"grouped"},
++  {"host":"bim","missing":[],"fresh":true,"passes":[{"selected":["bim"],"freshLane":true}],"strategy":"grouped"},
++  {"host":"bim","missing":["bim","stdio"],"fresh":false,"passes":[{"selected":["bim","stdio"],"freshLane":false}],"strategy":"grouped"},
++  {"host":"bim","missing":[],"fresh":false,"passes":[],"strategy":"grouped"},
++  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing","sourcing-module-windows","sourcing-module-beams"],"fresh":false,"passes":[{"selected":["sourcing"],"freshLane":false},{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false},{"selected":["sourcing-module-beams"],"freshLane":false}],"strategy":"per-component"},
++  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing-module-windows","sourcing-module-beams"],"fresh":true,"passes":[{"selected":["sourcing"],"freshLane":true},{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false},{"selected":["sourcing-module-beams"],"freshLane":false}],"strategy":"per-component"},
++  {"host":"sourcing","missing":["sourcing-module-slabs","sourcing-module-windows"],"fresh":false,"passes":[{"selected":["sourcing-module-slabs"],"freshLane":false},{"selected":["sourcing-module-windows"],"freshLane":false}],"strategy":"per-component"},
++  {"host":"sourcing","missing":[],"fresh":false,"passes":[],"strategy":"per-component"}
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧮️passes/🧪️tests/🟦️.test.ts
+@@ -1,7 +1,21 @@
+ import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import Ajv from "ajv";
+ import cases from "./🔣️.json" with {type:"json"};
+ import {playgroundComponentPassesV1} from "../🟦️.ts";
+-test("fresh lane selects only the host and preserves ordinary work",()=>{
+- for(const row of cases)expect(playgroundComponentPassesV1(row.host,new Set(row.missing),row.fresh).map(pass=>({selected:[...pass.selected],freshLane:pass.freshLane}))).toEqual(row.passes);
++
++test("prototype component passes preserve host order, selection and singleton plans",()=>{
++ const validate=new Ajv({strict:true}).compile({type:"array",items:{type:"object",additionalProperties:false,required:["host","missing","fresh","strategy","passes"],properties:{host:{type:"string"},missing:{type:"array",uniqueItems:true,items:{type:"string"}},fresh:{type:"boolean"},strategy:{enum:["grouped","per-component"]},passes:{type:"array",items:{type:"object",additionalProperties:false,required:["selected","freshLane"],properties:{selected:{type:"array",minItems:1,items:{type:"string"}},freshLane:{type:"boolean"}}}}}}});
++ expect(validate(cases)).toBe(true);
++ const db=new Database(":memory:");
++ try{for(const row of cases){
++  const actual=playgroundComponentPassesV1(row.host,new Set(row.missing),row.fresh,row.strategy as "grouped"|"per-component").map(pass=>({selected:[...pass.selected],freshLane:pass.freshLane}));
++  expect(actual).toEqual(row.passes);
++  if(row.strategy==="per-component"){
++   const oracle=db.query(`WITH selected AS (SELECT value AS id, CAST(key AS INTEGER) AS position FROM json_each(?1)), ordered AS (SELECT id FROM selected WHERE id != ?2 ORDER BY position) SELECT json_group_array(id) AS ids FROM (SELECT ?2 AS id WHERE ?3 OR EXISTS(SELECT 1 FROM selected WHERE id=?2) UNION ALL SELECT id FROM ordered)`).get(JSON.stringify(row.missing),row.host,row.fresh?1:0) as {ids:string};
++   expect(actual.map(pass=>pass.selected[0])).toEqual(JSON.parse(oracle.ids));
++   expect(actual.every(pass=>pass.selected.length===1)).toBe(true);
++  }
++ }}finally{db.close();}
+  expect(()=>playgroundComponentPassesV1("",new Set(),true)).toThrow();
+ });

@@ -1,0 +1,72 @@
+{
+  "files": [
+    {
+      "path": "scripts/clean.ts",
+      "repeat": 1,
+      "content": "export const value = 2;\n"
+    },
+    {
+      "path": "scripts/near.ts",
+      "repeat": 3200,
+      "content": "export const value = 2;\n"
+    },
+    {
+      "path": "scripts/over.go",
+      "repeat": 4001,
+      "content": "// sample source\n"
+    },
+    {
+      "path": "scripts/probes.js",
+      "repeat": 1,
+      "content": "// [DEBUG] aTEMPDIAG TEMPDIAG _VPHASE VPHASE TRACE-one TRACE-two\n﻿ debugger ; // temporary\ndebugger; run();\n// CLOSEDIAG\ndebugger; // CRLF\r\ndebugger; // Unicode line\n"
+    },
+    {
+      "path": "scripts/generated.d.ts",
+      "repeat": 4200,
+      "content": "// generated declaration\n"
+    }
+  ],
+  "selection": [
+    "scripts",
+    "scripts/near.ts",
+    "scripts/probes.js",
+    "scripts"
+  ],
+  "peakKeys": [
+    "build@alpha|host",
+    "build@beta|host",
+    "build@alpha|wasm",
+    "expired"
+  ],
+  "fleetUnits": [
+    "alpha",
+    "gamma"
+  ],
+  "report": {
+    "files": 4,
+    "manifests": 0,
+    "crates": 0,
+    "aggregates": 0,
+    "peaks": 3,
+    "counts": {
+      "near": 1,
+      "over": 8
+    }
+  },
+  "expectedMarkers": [
+    "CLOSEDIAG",
+    "TEMPDIAG",
+    "TRACE-",
+    "TRACE-",
+    "VPHASE",
+    "[DEBUG]",
+    "debugger"
+  ],
+  "truncated": {
+    "findings": 230,
+    "reported": 200
+  },
+  "cancellation": {
+    "telemetryRows": 450000
+  }
+}

@@ -8,6 +8,7 @@ import{isDeposedV1,readAskV1}from"../../../../🕸️graph/🕰️generations/�
 import{wantedTextV1}from"../../../../🪪️graph-state/🙋️wanted/🟦️.ts";
 import type{ReadTreeSummaryV1}from"./🌳️tree/🟦️.ts";
 import{wantedServerPolicyV1,type WantedServerPolicyV1}from"../../../../🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 👀️ Every live entry of the lease registry of this user, of all lease directories (nothing is pruned: the graph server only looks). */
 export function readGraphLeaseEntriesV1(environment:Readonly<Record<string,string|undefined>>=process.env,nowMs:number=Date.now()):readonly LeaseRegistryEntryV1[]{
@@ -76,15 +77,9 @@ export function graphReadBlockersV1(input:Readonly<{entries:readonly LeaseRegist
  return found.sort((left,right)=>right.heldMilliseconds-left.heldMilliseconds||left.pid-right.pid);
 }
 
-const pause=(milliseconds:number,signal?:AbortSignal):Promise<void>=>new Promise<void>(done=>{
- if(signal?.aborted)return done();
- const timer=setTimeout(done,milliseconds);
- signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});
-});
-
 /** ⏳️ Holds the start of the read of a request while another command holds the native image exclusively (`tools setup all` runs for a quarter of an hour): a start now would only reserve gigabytes of the capacity gate and idle behind the hold. Looks every `leasePollMilliseconds`, tells the holder every `leaseNoticeMilliseconds`, and starts anyway after `leaseWaitMilliseconds` (the read then queues in the highest class, so the wait is bounded and never silent). Answers the milliseconds waited. */
 export async function awaitGraphReadLeasesV1(input:Readonly<{blockers():readonly GraphLeaseBlockerV1[];language:"en"|"de";say(line:string):void;signal:AbortSignal|undefined;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;now?:()=>number;policy?:WantedServerPolicyV1}>):Promise<number>{
- const now=input.now??Date.now,policy=input.policy??wantedServerPolicyV1,sleep=input.sleep??pause,started=now();let noticed=-Infinity,last:GraphLeaseBlockerV1|undefined;
+ const now=input.now??Date.now,policy=input.policy??wantedServerPolicyV1,sleep=input.sleep??sleepUnlessAborted,started=now();let noticed=-Infinity,last:GraphLeaseBlockerV1|undefined;
  for(;;){
   if(input.signal?.aborted)return 0;
   const found=input.blockers(),blocker=found[0],waited=now()-started;

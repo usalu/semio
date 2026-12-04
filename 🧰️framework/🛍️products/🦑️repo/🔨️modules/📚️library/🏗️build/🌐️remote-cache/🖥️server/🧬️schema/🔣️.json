@@ -1,0 +1,49 @@
+{
+  "definitions": {
+    "FleetStatusRequest": {
+      "const": {"path": "/status", "parameter": "view", "value": "fleet"}
+    },
+    "Counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hits", "misses", "puts", "conflicts", "rejected", "stale"],
+      "properties": {
+        "hits": {"type": "integer", "minimum": 0},
+        "misses": {"type": "integer", "minimum": 0},
+        "puts": {"type": "integer", "minimum": 0},
+        "conflicts": {"type": "integer", "minimum": 0},
+        "rejected": {"type": "integer", "minimum": 0},
+        "stale": {"type": "integer", "minimum": 0}
+      }
+    },
+    "FleetStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "counters", "claims"],
+      "properties": {
+        "version": {"const": 1},
+        "counters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ac", "cas", "nx"],
+          "properties": {
+            "ac": {"$ref": "#/definitions/Counter"},
+            "cas": {"$ref": "#/definitions/Counter"},
+            "nx": {"$ref": "#/definitions/Counter"}
+          }
+        },
+        "claims": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active", "waiting", "oldestSeconds"],
+          "properties": {
+            "active": {"type": "integer", "minimum": 0},
+            "waiting": {"type": "integer", "minimum": 0},
+            "oldestSeconds": {"type": "number", "minimum": 0}
+          }
+        },
+        "retention": {"type": "object"}
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "nowMs": 1800000000000,
+  "store": {
+    "g1-absent": {"heartbeatAgeMs": 1200},
+    "g1-idle": {"ageMs": 5000, "state": "error", "attempts": -1},
+    "g1-offline": {"ageMs": 600000, "state": "running", "heartbeatAgeMs": 600000},
+    "g1-refresh": {"ageMs": 300000, "state": "ready", "ready": true, "refreshing": true, "heartbeatAgeMs": 2000},
+    "g1-ready": {"ageMs": 1000, "state": "ready", "ready": true},
+    "g1-server": {"ageMs": 0, "state": "ready", "ready": true},
+    "g1-silent": {"ageMs": 120000, "state": "backoff", "heartbeatAgeMs": 2000, "refusal": {"code":"stage-timeout","en":"Timed out","de":"Zeitüberschreitung"}},
+    "g1-torn": {"torn": true},
+    "g1-working": {"ageMs": 2510, "state": "running", "platform": "windows", "heartbeatAgeMs": 1200, "attempts": 17},
+    "invalid name": {"ageMs": 2000, "state": "running"}
+  },
+  "runs": [
+    {"ageMs": 43200000, "stage": "tools", "outcome": "ok", "seconds": 2.4},
+    {"ageMs": 60000, "stage": "tools", "outcome": "stage-timeout", "seconds": 60},
+    {"ageMs": 60000, "stage": "tools", "outcome": "stalled", "seconds": 3.2},
+    {"ageMs": 60000, "stage": "tools", "outcome": "stage-failed", "seconds": -1},
+    {"ageMs": 43200001, "stage": "tools", "outcome": "ok", "seconds": 100},
+    {"ageMs": 60000, "stage": "workspace", "outcome": "ok", "seconds": 100}
+  ],
+  "expected": {
+    "g1-absent":"absent", "g1-idle":"idle", "g1-offline":"offline",
+    "g1-ready":"ready", "g1-refresh":"silent", "g1-silent":"silent", "g1-torn":"absent", "g1-working":"working"
+  },
+  "recent": {"hours":12,"ok":1,"failed":1,"stalled":1,"timedOut":1,"seconds":66}
+}

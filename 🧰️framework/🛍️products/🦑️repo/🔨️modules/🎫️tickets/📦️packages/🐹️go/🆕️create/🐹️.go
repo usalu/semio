@@ -206,17 +206,7 @@ func hasTicketKeyword(text, keyword string) bool {
 // 🎯️FindTicketBySlug MUST return nil when no match is found.
 // 🔎️FindTicketBySlug searches for and returns the matching ticket by slug.
 func FindTicketBySlug(slug string) (*model.Ticket, error) {
-	tickets, err := ListTickets(nil, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-	for i := len(tickets) - 1; i >= 0; i-- {
-		t := tickets[i]
-		if t.Slug == slug || filepath.Base(t.Slug) == slug {
-			return &t, nil
-		}
-	}
-	return nil, fmt.Errorf("ticket not found: %s", slug)
+	return queryTicketService().FindBySlug(slug)
 }
 
 // 🧪️LatestTicket MUST complete the operation and return consistent results.
@@ -439,7 +429,8 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 		year = pTicket.Year
 		month = pTicket.Month
 		day = pTicket.Day
-		slug = filepath.ToSlash(filepath.Join(pTicket.Slug, slug))
+		parent = pTicket.Slug
+		slug = filepath.ToSlash(filepath.Join(parent, slug))
 	}
 
 	var llmSlug string
@@ -467,7 +458,7 @@ func CreateTicket(emoji, title, prompt, llm, effort, client, draft string, noIss
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
-	if err := workspace.EnsureDir(ticketDir); err != nil {
+	if err := NewFileTicketStore().CreateDirectoryExclusive(ticketDir); err != nil {
 		return nil, err
 	}
 	jsonPath := GetTicketJsonPath(year, month, day, slug)

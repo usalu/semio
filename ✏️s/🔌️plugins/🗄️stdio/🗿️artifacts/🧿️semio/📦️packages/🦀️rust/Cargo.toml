@@ -132,8 +132,8 @@ semio-s-artifact-stdio-semio-table-model = { path = "../../🏅️standards/🔖
 manifest = "../../🧩️composition/🔣️.json"
 
 [package.metadata.semio.preparation]
-script = "📜️script.ts"
-command = ["composition", "prepare"]
+script = "../../🧩️composition/🔗️conversions/📜️script.ts"
+command = ["prepare"]
 
 [[test]]
 name = "preparation_law"

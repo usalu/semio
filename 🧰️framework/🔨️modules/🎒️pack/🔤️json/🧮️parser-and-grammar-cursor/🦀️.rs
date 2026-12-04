@@ -33,12 +33,14 @@ pub(super) fn normal_remaining(grant:RetainedCloneGrant,progress:RetainedClonePr
     Ok(RetainedCloneGrant{maximum_items:grant.maximum_items-progress.copied_items,maximum_copy_bytes:grant.maximum_copy_bytes-progress.copied_bytes,maximum_capacity_bytes:grant.maximum_capacity_bytes-progress.retained_capacity_bytes,maximum_release_bytes:grant.maximum_release_bytes-progress.released_bytes,..grant})
 }
 
+const SORTED_KEY_SEARCH:u8=7;
+
 type JsonCandidates<T> = semio_framework_value_persistent::list::PagedList<T,{usize::MAX}>;
 
 #[doc(hidden)]
 pub struct JsonFrame<V:JsonParsedValue> {
     pub object: bool, pub state: u8, item_count:u64, pub values: JsonCandidates<V>, pub entries: JsonCandidates<(String,V)>,
-    pub key: Option<String>, key_offset: usize, probe: usize, pub compare: usize, pub(super) duplicate: Option<usize>,
+    pub key: Option<String>, key_offset: usize, sorted_members:usize, lower:usize, upper:usize, probe: usize, pub compare: usize, pub(super) duplicate: Option<usize>,
     pub array:Vec<V>, pub(super) members:Vec<(String,V)>, pub(super) admitted:bool, pub(super) reverse:usize,
 }
 
@@ -195,7 +197,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
         }
         if self.pending.is_some(){if let Some(frame)=self.frames.last(){if let Some(index)=frame.duplicate{json_candidate_demand(&self.retired,&mut demand)?;if self.retired.has_reserved_slot(){demand.depth=demand.depth.max(frame.entries.next_get_depth_demand(index).map_err(ValueError::from)?);}}else if frame.object{json_candidate_demand(&frame.entries,&mut demand)?;}else{json_candidate_demand(&frame.values,&mut demand)?;}}return Ok(demand);}
         if self.lexeme.is_none()&&self.result.is_none()&&self.frames.last().map_or(true,|frame|if frame.object{frame.state==4}else{matches!(frame.state,0|2)})&&matches!(input.byte_at(self.position),Some(b'{'|b'[')){self.admit_container_depth()?;}
-        if let Some(frame)=self.frames.last().filter(|frame|frame.state==6){demand.depth=demand.depth.max(frame.entries.next_get_depth_demand(frame.probe).map_err(ValueError::from)?);}
+        if let Some(frame)=self.frames.last().filter(|frame|matches!(frame.state,6|SORTED_KEY_SEARCH)){demand.depth=demand.depth.max(frame.entries.next_get_depth_demand(frame.probe).map_err(ValueError::from)?);}
         if let Some(JsonLexeme::String(scan))=&self.lexeme{
             if scan.writing&&!scan.admitted{demand.capacity_bytes=scan.bytes;}
             else if scan.writing{let mut position=scan.position;demand.copy_bytes=if scan.pending_index<scan.pending_width{1}else{usize::from(borrowed_read_source::json_character(input,&mut position)?.is_some())};}
@@ -253,6 +255,9 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                         let old=std::mem::replace(&mut frame.entries.get_mut(index).unwrap().1,self.pending.take().unwrap());self.retired.push_reserved(old).unwrap_or_else(|_|unreachable!());self.obsolete=frame.key.take().map(V::json_string);frame.duplicate=None;
                     } else {
                         if !json_candidate_slot(&mut frame.entries,control,effect,receipt)? {return Ok(());}
+                        if frame.entries.len()==frame.sorted_members && frame.lower==frame.sorted_members {
+                            frame.sorted_members+=1;
+                        }
                         frame.entries.push_reserved((frame.key.take().unwrap(),self.pending.take().unwrap())).unwrap_or_else(|_|unreachable!());
                     }
                     frame.state=5;
@@ -278,13 +283,45 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
                     if !scan.writing {scan.writing=true;scan.position=scan.start;return Ok(());}
                     if scan.output.len()!=scan.bytes {return Err(ValueError::new(ValueRefusalKind::InvariantViolated,"JSON string changed after measurement").into());}
                     let Some(JsonLexeme::String(scan))=self.lexeme.take() else {unreachable!()};let text=unsafe{String::from_utf8_unchecked(scan.output)};
-                    if let Some(frame)=self.frames.last_mut().filter(|frame|frame.object && matches!(frame.state,0|2)) {frame.key=Some(text);frame.state=6;frame.probe=0;frame.compare=0;frame.duplicate=None;}
+                    if let Some(frame)=self.frames.last_mut().filter(|frame|frame.object && matches!(frame.state,0|2)) {
+                        frame.key=Some(text);
+                        frame.lower=0;
+                        frame.upper=frame.sorted_members;
+                        frame.probe=frame.upper.saturating_sub(1);
+                        frame.state=if frame.upper==0 {6} else {SORTED_KEY_SEARCH};
+                        frame.compare=0;
+                        frame.duplicate=None;
+                    }
                     else {self.pending=Some(V::json_string(text));}
                 },
                 JsonLexeme::Number(number)=>{
                     if let Some(value)=number.step(input)? {self.position=number.position;self.lexeme=None;self.pending=Some(V::json_number(value));}
                     else {self.position=number.position;}
                 },
+            }
+            return Ok(());
+        }
+        if let Some(frame)=self.frames.last_mut().filter(|frame|frame.state==SORTED_KEY_SEARCH) {
+            let name=&frame.entries.get(frame.probe).unwrap().0;
+            let key=frame.key.as_ref().unwrap();
+            let next=key.as_bytes().get(frame.compare);
+            match next.cmp(&name.as_bytes().get(frame.compare)) {
+                std::cmp::Ordering::Less=>frame.upper=frame.probe,
+                std::cmp::Ordering::Greater=>frame.lower=frame.probe+1,
+                std::cmp::Ordering::Equal if next.is_some()=>{frame.compare+=1;return Ok(());}
+                std::cmp::Ordering::Equal=>{
+                    if self.policy==JsonMemberPolicy::Reject {return Err(JsonError::DuplicateMember {name:frame.key.take().unwrap(),offset:frame.key_offset});}
+                    frame.duplicate=Some(frame.probe);
+                    frame.state=3;
+                    return Ok(());
+                }
+            }
+            frame.compare=0;
+            if frame.lower==frame.upper {
+                frame.probe=frame.sorted_members;
+                frame.state=6;
+            }else{
+                frame.probe=frame.lower+(frame.upper-frame.lower)/2;
             }
             return Ok(());
         }
@@ -325,7 +362,7 @@ impl<V:JsonParsedValue> JsonGrammarCursor<V> {
             b'{'|b'['=>{
                 self.admit_container_depth()?;
                 if !json_candidate_slot(&mut self.frames,control,effect,receipt)?{return Ok(());}
-                self.frames.push_reserved(JsonFrame {object:byte==b'{',state:0,item_count:0,values:Default::default(),entries:Default::default(),key:None,key_offset:0,probe:0,compare:0,duplicate:None,array:Vec::new(),members:Vec::new(),admitted:false,reverse:0}).unwrap_or_else(|_|unreachable!("original JSON grammar reserved its exact next frame"));self.position+=1;
+                self.frames.push_reserved(JsonFrame {object:byte==b'{',state:0,item_count:0,values:Default::default(),entries:Default::default(),key:None,key_offset:0,sorted_members:0,lower:0,upper:0,probe:0,compare:0,duplicate:None,array:Vec::new(),members:Vec::new(),admitted:false,reverse:0}).unwrap_or_else(|_|unreachable!("original JSON grammar reserved its exact next frame"));self.position+=1;
             },
             b't'|b'f'|b'n'=>{let (text,value)=match byte {b't'=>("true",V::json_bool(true)),b'f'=>("false",V::json_bool(false)),_=>("null",V::json_null())};if !borrowed_read_source::starts_with(input,self.position,text) {return Err(error());}self.position+=text.len();self.pending=Some(value);},
             _=>return Err(error()),

@@ -730,7 +730,7 @@ fn a_plain_left_press_orbits_unless_something_owns_the_left_button() {
     let mut state = World3dState::new("surface".into(), "controller".into());
     let plain = PointerModifiers::default();
     for (utility, orbits) in [("", true), ("transform", true), ("select", false), ("fill", false), ("worldRelocate", false), ("brush", false), ("volumeBrush", false), ("surfaceBrush", false)] {
-        state.session.active_utility = utility.into();
+        state.session.set_window_utility((!utility.is_empty()).then_some(utility));
         assert_eq!(semio_os_infinite_world_interaction::world3d_left_press_orbits(&state.session, &state.selection, &plain), orbits, "utility {utility:?}");
     }
     state.session.active_utility = "transform".into();
@@ -742,4 +742,16 @@ fn a_plain_left_press_orbits_unless_something_owns_the_left_button() {
     state.selection.interaction_mode = "select".into();
     state.selection.engagement_session_active = true;
     assert!(!semio_os_infinite_world_interaction::world3d_left_press_orbits(&state.session, &state.selection, &plain));
+}
+
+#[test]
+fn window_utility_routes_default_pick_and_armed_selection() {
+    let mut state = World3dState::new("surface".into(), "controller".into());
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🖱️window-utility/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        state.session.set_window_utility(row["utility"].as_str());
+        assert_eq!(state.session.active_utility, row["effective"].as_str().unwrap());
+        assert_eq!(state.session.select_utility_armed, row["armed"].as_bool().unwrap());
+        assert_eq!(semio_os_infinite_world_interaction::world3d_left_press_orbits(&state.session, &state.selection, &PointerModifiers::default()), row["orbit"].as_bool().unwrap());
+    }
 }

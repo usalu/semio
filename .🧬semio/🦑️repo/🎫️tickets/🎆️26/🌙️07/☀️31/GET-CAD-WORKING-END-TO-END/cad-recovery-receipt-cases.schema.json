@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 3,
+  "maxItems": 3,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "component",
+      "witness",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "component": {
+        "enum": [
+          "same",
+          "other"
+        ]
+      },
+      "witness": {
+        "enum": [
+          "same",
+          "other"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

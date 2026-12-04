@@ -657,7 +657,36 @@
       "version": 1,
       "maxSourceBytes": 262144,
       "maxSourceFiles": 32,
-      "maxActiveLines": 4000
+      "maxActiveLines": 4000,
+      "unitLimits": [
+        {
+          "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-s-artifact-stdio-xlsx-base-mutations",
+          "target": "semio_s_artifact_stdio_xlsx_base_mutations",
+          "kind": "library",
+          "maxSourceBytes": 294912,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cli",
+          "target": "semio_framework_repo_cli",
+          "kind": "library",
+          "maxSourceBytes": 3145728,
+          "maxSourceFiles": 192,
+          "maxActiveLines": 18500
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-mcp",
+          "target": "semio_framework_repo_mcp",
+          "kind": "library",
+          "maxSourceBytes": 655360,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 5000
+        }
+      ]
     }
   },
   "manifestBasenames": [

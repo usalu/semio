@@ -1,0 +1,38 @@
+{
+  "bounds": [
+    0,
+    10
+  ],
+  "cases": [
+    {
+      "id": "two-diagonals",
+      "mode": "diagonal",
+      "accept": true
+    },
+    {
+      "id": "four-per-face",
+      "mode": "center",
+      "accept": true
+    },
+    {
+      "id": "missing-triangle",
+      "mode": "hole",
+      "accept": false
+    },
+    {
+      "id": "duplicate-masks-hole",
+      "mode": "duplicate",
+      "accept": false
+    },
+    {
+      "id": "degenerate-triangle",
+      "mode": "degenerate",
+      "accept": false
+    },
+    {
+      "id": "interior-triangle",
+      "mode": "interior",
+      "accept": false
+    }
+  ]
+}

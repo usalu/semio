@@ -1,0 +1,27 @@
+{
+  "files": {
+    "lab/__init__.py": "",
+    "lab/model.py": "\"\"\"é Python package.\"\"\"\nfrom typing import Final\nAPI: Final[int] = 0xff\n\ndef version() -> str:\n    return 'runtime'\n",
+    "lab/model.pyi": "from typing import Final\nAPI: Final[int] = 0xff\n\ndef version() -> str: ...\n",
+    "lab/use.py": "from lab.model import API, version\n\nif False:\n    from lab.model import optionally_missing\n\ndef public(prefix: str,) -> str:\n    return f'{prefix}:{version()}'\n"
+  },
+  "units": [
+    "python:lab.model",
+    "python:lab.use"
+  ],
+  "artifact": {
+    "modules": {
+      "lab.model": {
+        "names": [
+          "API",
+          "Final",
+          "version"
+        ],
+        "dynamic": false
+      }
+    }
+  },
+  "failure": "from lab.model import absent\n",
+  "diagnostic": "lab/use.py:1: cannot import name 'absent' from 'lab.model'",
+  "syntax": "def cannot_parse(:\n"
+}

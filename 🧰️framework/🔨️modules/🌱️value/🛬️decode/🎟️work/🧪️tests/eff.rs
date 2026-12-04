@@ -1,14 +1,6 @@
 //! 🎟️ Shared original Work effect, allocation port and typed close for the decoder laws.
 use crate::*;
-pub struct Producer{pub maximum:u64}
-impl OriginalWorkRecipient for Producer{
- type Context<'turn,'source>=() where 'source:'turn;
- fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError>where 'source:'turn{Ok(())}
- fn source_turn<'turn,'source>(&self,_:&())->Option<OriginalSourceTurnIdentity>where 'source:'turn{None}
- fn admits<'reply,'turn,'source>(&mut self,_:&mut (),quote:OriginalWorkQuote<'reply>,observed:u64,additional:u64)->OriginalWorkQuoteComplete<'reply>where 'source:'turn{quote.complete(Ok(observed.checked_add(additional).is_some_and(|total|total<=self.maximum)))}
- fn settle_partial<'reply,'turn,'source>(&mut self,context:&mut (),check:OriginalWorkPartialCheck<'reply>)->OriginalWorkPartialCheckComplete<'reply>where 'source:'turn{check.complete(self.validate_context(context))}
- fn recover_partial<'reply,'turn,'source>(&mut self,context:&mut (),check:OriginalWorkPartialCheck<'reply>)->OriginalWorkPartialCheckComplete<'reply>where 'source:'turn{check.complete(self.validate_context(context))}
-}
+pub use semio_framework_value_testing_effect_bank::original::{Producer,Port};
 /// 🪢️ Runs one operation inside one actual original Work effect over the caller's allocation marker.
 pub fn with_effect<R>(grant:RetainedCloneGrant,maximum:u64,actual:&mut Option<usize>,operation:impl FnOnce(&mut RetainedAllocationEffect<'_>)->R)->R{
  let mut authority=OriginalWorkAuthority::new(Producer{maximum});
@@ -43,13 +35,4 @@ pub fn close<T:retirement::RetireOwned>(value:T){
  let mut owner=retirement::controlled::ControlledRetirement::new(value).map_err(|(error,_)|error).expect("fixture owner supports typed retirement");
  for _ in 0..4096{if owner.terminal_is_empty(){return}let mut actual=None;let turn=with_effect(stock(),1<<20,&mut actual,|effect|close_step(&mut owner,effect));turn.result.expect("fixture close step refused");}
  panic!("fixture close exhausted its turns")
-}
-/// 🛂️ Adapts one recording closure to the original allocation authority port.
-pub struct Port<F>(pub F);
-impl<F:FnMut(NativeAllocationEvent)->Result<(),ValueError>> NativeAllocationAuthorityPort for Port<F>{
- type Context<'turn,'source>=() where 'source:'turn;
- fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError>where 'source:'turn{Ok(())}
- fn source_turn<'turn,'source>(&self,_:&())->Option<OriginalSourceTurnIdentity>where 'source:'turn{None}
- fn receive<'reply,'turn,'source>(&mut self,_:&mut (),event:NativeAllocationEvent,reply:NativeAllocationReply<'reply>)->Result<NativeAllocationReplyComplete<'reply>,ValueError>where 'source:'turn{Ok(reply.complete((self.0)(event).map_err(Into::into)))}
- fn recover<'reply,'turn,'source>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'reply>)->Result<NativeAllocationReplyComplete<'reply>,ValueError>where 'source:'turn{Ok(reply.pending())}
 }

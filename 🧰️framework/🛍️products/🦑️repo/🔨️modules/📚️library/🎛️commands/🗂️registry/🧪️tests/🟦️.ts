@@ -164,7 +164,7 @@ for (const row of fixture.gate) {
     const calls: { command: string; args: readonly string[]; cwd: string; label: string; environment: Readonly<Record<string, string | undefined>> }[] = [], lines: string[] = [];
     let clock = 0;
     const ports: DependencyProvisionPortsV1 = {
-      ...dependencyProvisionPortsV1,
+      ...dependencyProvisionPortsV1, stamp: undefined,
       available: () => "available" in row && row.available !== undefined ? row.available : true,
       run: async (command, args, cwd, label, environment) => { calls.push({ command, args, cwd, label, environment }); clock += 2500; if ("fail" in row && row.fail) throw new Error("boom"); },
       write: (line) => { lines.push(line); },
@@ -218,7 +218,7 @@ test("dependencies without a synchronized Python environment are not available, 
 
 test("disconnect preserves the staging signal reason while a provisioning child stops", async () => {
   const controller = new AbortController();
-  const ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, write: () => {}, run: (command, _args, cwd, label, environment, signal) => {
+  const ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, stamp: undefined, write: () => {}, run: (command, _args, cwd, label, environment, signal) => {
     const pending = dependencyProvisionPortsV1.run(command, ["-e", "setInterval(() => {}, 1000)"], cwd, label, environment, signal);
     controller.abort(new Error("client EOF"));
     return pending;
@@ -228,7 +228,7 @@ test("disconnect preserves the staging signal reason while a provisioning child 
 });
 
 test("an aborted invocation stops before anything is provisioned", async () => {
-  const controller = new AbortController(), calls: string[] = [], ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, run: async () => { calls.push("run"); }, write: () => {}, now: () => 0 };
+  const controller = new AbortController(), calls: string[] = [], ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, stamp: undefined, run: async () => { calls.push("run"); }, write: () => {}, now: () => 0 };
   const command = registry.commands.find((candidate) => candidate.id === "verify")!, gate = dependencyGateV1(root, registry, { SEMIO_LANGUAGE: "en" }, ports);
   const error = await run({}, async (invocation) => { controller.abort(); return gate(command, [], { ...invocation, control: { ...invocation.control, signal: controller.signal } }); }).then(() => undefined, (failure: Error) => failure);
   expect(error).toBeDefined();
@@ -236,7 +236,7 @@ test("an aborted invocation stops before anything is provisioned", async () => {
 });
 
 test("a dependent command without any language refuses before it provisions anything", async () => {
-  const calls: string[] = [], ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, run: async () => { calls.push("run"); }, write: (line) => { calls.push(line); }, now: () => 0 };
+  const calls: string[] = [], ports: DependencyProvisionPortsV1 = { ...dependencyProvisionPortsV1, stamp: undefined, run: async () => { calls.push("run"); }, write: (line) => { calls.push(line); }, now: () => 0 };
   const command = { ...registry.commands.find((candidate) => candidate.id === "verify")!, requires: "dependencies" } as RootCommandV1;
   const gate = dependencyGateV1(root, registry, { PATH: "/bin" }, ports, () => []);
   const error = await run({}, (invocation) => gate(command, [], invocation)).then(() => undefined, (failure: Error) => failure);

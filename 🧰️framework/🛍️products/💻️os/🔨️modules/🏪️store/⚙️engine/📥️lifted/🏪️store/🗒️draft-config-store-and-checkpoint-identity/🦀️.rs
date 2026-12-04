@@ -86,6 +86,7 @@ where
         wire: StoreWire {
             backbone: std::mem::ManuallyDrop::new(None),
             member_inbox: VecDeque::new(),
+                member_inbound: None,
                 original_outbox: Default::default(),
             durable_group_root: std::mem::ManuallyDrop::new(None),
         },

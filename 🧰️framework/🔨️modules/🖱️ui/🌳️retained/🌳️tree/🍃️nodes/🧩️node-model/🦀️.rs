@@ -187,6 +187,8 @@ impl EditTextLayout {
 #[derive(Clone, Debug, Default)]
 pub struct WidgetState {
     pub edit: Option<EditState>,
+    /// 📮️ Whether Enter submitted the current, unmodified draft during this focus session.
+    pub submitted_edit: bool,
     /// 📅️ An open date popup's focused day (days since 1970-01-01); the shown month follows it. `None` while closed.
     pub picker_day: Option<i64>,
     /// 🏷️ The open popup's localized accessible names — previous month, next month, colours — written by the sync pass (empty while the host named no locale).

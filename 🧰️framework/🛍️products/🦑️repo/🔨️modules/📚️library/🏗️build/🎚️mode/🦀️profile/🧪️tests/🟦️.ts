@@ -33,8 +33,8 @@ test("neutral derived producer roles preserve authored package constraints and s
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),validate=compile("PolicyRequest"),database=new Database(":memory:"),group=constraints.groups.repository;try{database.exec("create table constraints(package text primary key,level text,origin text)");for(const row of corpus.policyCases){expect(validate(row.request)).toBe(true);const plan=planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"Cargo.toml"});expect(String(plan.role)).toBe(row.role);expect(String(plan.profile)).toBe(row.request.mode);expect(String(plan.target.optLevel)).toBe(row.optLevel);expect<unknown>(plan.target.debug).toBe(row.debug);if("lto" in row)expect<unknown>(plan.target.lto).toBe(row.lto);expect(plan.preserved).toEqual(schema.definitions.PolicyProtocol.const.preserved);expect(plan.requiresConsumedView).toBe(true);expect(compile("PolicyPlan")(plan)).toBe(true);expect(validateJsonSchemaSubset(schema.definitions.PolicyPlan,plan,schema)).toEqual([]);expect(Object.isFrozen(plan.packageOverrides)).toBe(true);database.exec("delete from constraints");if(row.request.mode==="prototype"){for(const item of group.native)database.query("insert or replace into constraints values(?,?,?)").run(item.package,item.optLevel,"native");if(row.role==="component"||row.role==="browser")for(const item of group.wasm)database.query("insert or replace into constraints values(?,?,?)").run(item.package,item.optLevel,"wasm");if(row.role==="browser")for(const name of browserPackages())database.query("insert or replace into constraints values(?,?,?)").run(name,"3","browser-canvas");}expect(JSON.stringify(plan.packageOverrides.map(value=>({package:value.package,level:value.optLevel,origin:value.origin})))).toBe(JSON.stringify(database.query("select package,level,origin from constraints order by package").all()));expect(plan.digest).toMatch(/^[0-9a-f]{64}$/u);const{digest,...content}=plan;expect(new Bun.CryptoHasher("sha256").update(JSON.stringify({protocol:schema.definitions.PolicyProtocol.const,content})).digest("hex")).toBe(digest);expect(planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"Cargo.toml"}).digest).toBe(plan.digest);expect(planCargoProfilePolicyV1(row.request,{kind:"repository",owner:"🧰️framework/Cargo.toml"}).digest).not.toBe(plan.digest);}for(const row of corpus.policyRejected){expect(validate(row)).toBe(false);expect(()=>planCargoProfilePolicyV1(row,{kind:"repository",owner:"Cargo.toml"})).toThrow();}expect(()=>planCargoProfilePolicyV1(corpus.policyCases[0]!.request,{kind:"repository",owner:"Cargo.toml",text:corpus.policyManifest})).toThrow();}finally{database.close();}
 });
 
-test("PDF component vectors agree with SQLite's independent composition selection",async()=>{
- const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),db=new Database(":memory:");try{for(const row of corpus.policyCases.filter(row=>row.name.includes("pdf"))){const request=row.request,allowed=schema.definitions.PolicyProtocol.const.leanCompositions[request.mode as "prototype"|"release"],oracle=db.query("select case when exists(select 1 from json_each(?1) c where not exists(select 1 from json_each(?2) a where a.value=c.value)) then 'thin' else 'off' end lto").get(JSON.stringify(request.compositions),JSON.stringify(allowed))as{lto:string};expect(oracle.lto,row.name).toBe(row.lto);expect(planCargoProfilePolicyV1(request,{kind:"repository",owner:"🌎️hub/Cargo.toml"}).target.lto,row.name).toBe(oracle.lto);}}finally{db.close();}
+test("component vectors agree with SQLite's independent composition selection",async()=>{
+ const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),db=new Database(":memory:");try{for(const row of corpus.policyCases.filter(row=>row.name.includes("pdf")||row.name.includes("stdio-bim"))){const request=row.request,allowed=schema.definitions.PolicyProtocol.const.leanCompositions[request.mode as "prototype"|"release"],oracle=db.query("select case when exists(select 1 from json_each(?1) c where not exists(select 1 from json_each(?2) a where a.value=c.value)) then 'thin' else 'off' end lto").get(JSON.stringify(request.compositions),JSON.stringify(allowed))as{lto:string};expect<unknown>(oracle.lto,row.name).toBe(row.lto);expect<unknown>(planCargoProfilePolicyV1(request,{kind:"repository",owner:"🌎️hub/Cargo.toml"}).target.lto,row.name).toBe(oracle.lto);}}finally{db.close();}
 });
 
 test("neutral current authored package rows remain complete across growing workspace owners",async()=>{
@@ -76,17 +76,33 @@ test("neutral local LTO fixtures retain false as distinct from disabled LTO",asy
 test("the energy component final links under the lean release row: no thin LTO over the bitcode of its whole Energy closure",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"release",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const plan=planCargoProfilePolicyV1(request(["semio-hub-energy-component"]),owner);
- expect(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.release).toContain("semio-hub-energy-component");
+ expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.release).toContain("semio-hub-energy-component");
  expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component","semio-hub-bim-component"]),owner).target.lto).toBe("thin");
 });
 
 test("every norm component final links under the lean prototype row: no thin LTO over its 800-unit closure, and a component off the list keeps the prototype row",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const norms=["semio-hub-norm-component","semio-hub-norm-energy-component","semio-hub-norm-eurocode-component","semio-hub-norm-eurocode-materials-component","semio-hub-norm-eurocode-structural-component"];
- for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.prototype).toContain(name);}
- expect(planCargoProfilePolicyV1(request(norms),owner).target).toEqual(settings["component-lean"]);
- expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
- expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target).toEqual(settings["prototype-component"]);
+ for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.prototype).toContain(name);}
+ expect(planCargoProfilePolicyV1(request(norms),owner).target as unknown).toEqual(settings["component-lean"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
+});
+
+test("large Norm release links select the existing component profile without LTO", async () => {
+ const { renderCargoProfileConfigurationV1 } = await import("../🟦️.ts");
+ const allowed = schema.definitions.PolicyProtocol.const.leanCompositions.release;
+ const db = new Database(":memory:");
+ try {
+  for (const { compositions, lto } of corpus.normReleaseLinks) {
+   const request = { version: 1, mode: "release", target: "wasm32-wasip2", producer: "wasm-component", operation: "build", compositions };
+   expect(compile("PolicyRequest")(request)).toBe(true);
+   const oracle = db.query("select case when exists(select value from json_each(?1) except select value from json_each(?2)) then 'thin' else 'off' end as lto").get(JSON.stringify(compositions), JSON.stringify(allowed)) as { lto: string };
+   expect(oracle.lto).toBe(lto);
+   const { selectors } = renderCargoProfileConfigurationV1(request, "🌎️hub/Cargo.toml", "repository");
+   expect(TOML.parse(selectors.join("\n"))).toMatchObject({ profile: { release: { lto, "opt-level": "s", "codegen-units": 16 } } });
+  }
+ } finally { db.close(); }
 });
 
 test("the GIS shell components use the lean profile alone or together", async () => {
@@ -97,7 +113,7 @@ test("the GIS shell components use the lean profile alone or together", async ()
   for (const compositions of [packages, ...packages.map(name => [name])]) {
    const request = { version: 1, mode, target: "wasm32-wasip2", producer: "wasm-component", operation: "build", compositions };
    const { plan, selectors } = renderCargoProfileConfigurationV1(request, "🌎️hub/Cargo.toml", "repository");
-   expect(plan.target).toEqual(settings["component-lean"]);
+   expect<unknown>(plan.target).toEqual(settings["component-lean"]);
    expect(TOML.parse(selectors.join("\n"))).toMatchObject({ profile: { [mode]: { lto: "off", debug: 0 } } });
   }
  }
@@ -109,3 +125,11 @@ test("neutral authored profiles carry no debuginfo, so rustc keeps no codegen ob
  const{renderCargoProfileConfigurationV1}=require("../🟦️.ts"),rendered=renderCargoProfileConfigurationV1({version:1,mode:"prototype",target:"aarch64-apple-darwin",producer:"artifact",operation:"build"},"Cargo.toml","repository");
  expect(rendered.selectors).toContain("profile.prototype.debug=0");expect(rendered.selectors.some((value:string)=>value.includes("split-debuginfo"))).toBe(false);
 });
+
+
+test("native Hub release verifies the authored TXT and Map Editor codegen settings",async()=>{
+ const{renderCargoProfileConfigurationV1,verifyCargoProfileConfigurationV1}=await import("../🟦️.ts"),fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️release-codegen.json"),"utf8"));
+ for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document)as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(actual.profile[row.mode].package?.[fixture.mapPackage]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(Object.keys(actual.profile.release.package).sort()).toEqual([fixture.package,fixture.mapPackage].sort());expect(actual.profile.release.package[fixture.mapPackage]["codegen-units"]).toBe(fixture.units);const tampered=structuredClone(actual);tampered.profile.release.package[fixture.mapPackage]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,tampered)).toThrow();expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}
+});
+
+test("native MCP release uses the authored bounded codegen setting",async()=>{const {renderCargoProfileConfigurationV1,verifyCargoProfileConfigurationV1}=await import("../🟦️.ts"),fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️mcp-release-codegen.json"),"utf8"));for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document) as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}});

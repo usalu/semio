@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-cli-help-catalogue"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Compiles the repository command's localized help from owned catalogues"
+build = false
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cli-help-catalogue"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

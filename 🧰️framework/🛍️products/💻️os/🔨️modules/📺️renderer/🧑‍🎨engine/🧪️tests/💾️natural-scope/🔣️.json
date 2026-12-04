@@ -35,7 +35,11 @@
     "focus",
     "shell.documentTransfer.file-opened"
   ],
-  "archiveFailureBeforeRetirement": ["create", "shell.documentTransfer.import-failed", "destroy"],
+  "archiveFailureBeforeRetirement": [
+    "create",
+    "shell.documentTransfer.import-failed",
+    "destroy"
+  ],
   "expectedFailureCleanup": [
     "drain",
     "destroy"
@@ -82,5 +86,67 @@
       ],
       "delivered": false
     }
+  ],
+  "archiveTaskWitness": [
+    {
+      "instanceId": 7,
+      "operation": 23,
+      "state": "running"
+    },
+    {
+      "instanceId": 7,
+      "operation": 23,
+      "state": "cancelled"
+    }
+  ],
+  "archiveTaskWitnessSchema": {
+    "type": "array",
+    "minItems": 2,
+    "maxItems": 2,
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "operation",
+        "state"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "enum": [
+            "pending",
+            "running",
+            "ready",
+            "cancelled",
+            "fault"
+          ]
+        }
+      }
+    }
+  },
+  "archiveReadyAfterCancelWitness": [
+    {
+      "instanceId": 7,
+      "operation": 23,
+      "state": "running"
+    },
+    {
+      "instanceId": 7,
+      "operation": 23,
+      "state": "ready"
+    }
+  ],
+  "archiveReadyAfterCancelCleanup": [
+    "create",
+    "shell.documentTransfer.import-cancelled",
+    "destroy"
   ]
 }

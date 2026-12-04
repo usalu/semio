@@ -55,10 +55,9 @@ func ReplaceLineInFile(path string, lineNum int, newName, newDescription string)
 // ✏️ReplaceInMarkdown rewrites the item of a markdown document with a new name and description,
 // leaving every other line untouched.
 func ReplaceInMarkdown(document, oldName, newName, newDescription string) (string, error) {
-	prefix := TodoMarkdownPrefix + oldName + ":"
 	lines := strings.Split(document, "\n")
 	for index, line := range lines {
-		if strings.HasPrefix(strings.TrimLeft(line, " \t\r\n\v\f"), prefix) {
+		if name, _, ok := markdownItem(line); ok && name == oldName {
 			lines[index] = TodoMarkdownPrefix + newName + ": " + newDescription
 			return strings.Join(lines, "\n"), nil
 		}
@@ -68,10 +67,9 @@ func ReplaceInMarkdown(document, oldName, newName, newDescription string) (strin
 
 // 🗑️RemoveFromMarkdown removes the item of a markdown document.
 func RemoveFromMarkdown(document, name string) string {
-	prefix := TodoMarkdownPrefix + name + ":"
 	kept := make([]string, 0)
 	for _, line := range strings.Split(document, "\n") {
-		if strings.HasPrefix(strings.TrimLeft(line, " \t\r\n\v\f"), prefix) {
+		if item, _, ok := markdownItem(line); ok && item == name {
 			continue
 		}
 		kept = append(kept, line)

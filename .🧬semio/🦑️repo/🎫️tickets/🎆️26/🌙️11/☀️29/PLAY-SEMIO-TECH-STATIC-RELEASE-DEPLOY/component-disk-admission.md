@@ -17,3 +17,9 @@ A read-only live measurement found that the Rust image’s 96 GiB nominal filesy
 The component driver now awaits the existing portable volume-occupancy reader, uses zero credit when the measurement is unavailable, and remeasures after reclaim. Its existing plan and slack percentage caps and 2 GiB floor stay in force. The focused tests passed two cases with 15 assertions, including a neutral APFS fixture, an independent SQLite calculation, a declined low-headroom case, and the zero-credit missing-measurement case.
 
 Generation `w8ls0oz` was still on Flow and had not started component staging when I cancelled my own invocation. I queued the same frozen build with only the three reviewed driver hunks applied under its source-lane lease and verified by digest. Concurrent unrelated component-driver changes in the live checkout are excluded from that overlay.
+
+## Replayed component forecast
+
+`wXsRIHw` completed Puzzle and the 14 prerequisite jobs. The corrected APFS measurement credited 5.66 GiB, exactly the intended class of credit, but the full-plan forecast was 95.41 GiB. Free host disk was 26.73 GiB. The driver stopped before the first component and recorded 65.02 GiB short after the 2 GiB floor.
+
+I retained the 27 generated Cargo graphs and a bounded copy of the unit-output measurements in the ticket’s generated directory. The read-only replay used the actual frozen release recipe and source slots, verified all 73 roots, and reused the real component planning function. With positive output measurements only, the existing high quantile reproduced the 95.41 GiB plan exactly, with a largest batch of 23.64 GiB. The proposed pooled median still required 74.60 GiB with a largest batch of 23.82 GiB. Including zero-byte observations yielded a superficially feasible 0.49 GiB median plan. That estimate cannot fund a release with unmeasured linked components. It is not a recovery path. [Forecast audit](release-disk-forecast-audit.md)

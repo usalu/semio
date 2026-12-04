@@ -1130,10 +1130,8 @@
       "budget": {
         "bytes": 536870912
       },
-      "collect": {
-        "unusedAgeMs": 2592000000,
-        "quietMs": 600000,
-        "custody": "quiet"
+      "managed": {
+        "owner": "sealed"
       },
       "writers": [
         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts"

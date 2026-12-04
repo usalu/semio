@@ -34,7 +34,8 @@
     "definitions": {
       "const": [
         "ChildRestoreProjection",
-        "ChildRestoreProjectionError"
+        "ChildRestoreProjectionError",
+        "ChildRestoreCursor"
       ]
     },
     "limits": {

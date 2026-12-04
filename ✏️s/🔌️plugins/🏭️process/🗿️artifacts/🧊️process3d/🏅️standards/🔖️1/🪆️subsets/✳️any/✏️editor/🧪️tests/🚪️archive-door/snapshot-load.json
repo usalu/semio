@@ -1,0 +1,5 @@
+{
+  "stockId": "plate",
+  "stockLabel": "Plate",
+  "stepIds": ["drill-1", "drill-2", "drill-3", "drill-4"]
+}

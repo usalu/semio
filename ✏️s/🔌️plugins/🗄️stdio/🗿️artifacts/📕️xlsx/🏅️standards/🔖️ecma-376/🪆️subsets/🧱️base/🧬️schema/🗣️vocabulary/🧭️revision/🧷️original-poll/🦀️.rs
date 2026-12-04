@@ -1,17 +1,26 @@
 //! 🧷 Retains borrowed XML navigation inside one scheduler-polled pinned future.
-use super::{XmlNode, XmlRevisionView, RevisionHashStream, stable::{StableRevisionStatus, StableRevisionView}, pages::SegmentedRevisionFrames, address::StableRevisionAddressCursor};
+use super::{MaterializedRevisionView, WorksheetChildRemoval, WorksheetRemovalView, WorksheetChildInsertion, WorksheetInsertionView, WorksheetCellReplacementView, XmlNode, XmlRevisionView, RevisionHashStream, stable::{StableRevisionStatus, StableRevisionView}, pages::SegmentedRevisionFrames, address::StableRevisionAddressCursor};
 use std::{future::poll_fn, sync::Mutex, task::Poll};
 
-struct BorrowedXml<'a>(&'a XmlNode);
+enum BorrowedXml<'a> {
+    Original(MaterializedRevisionView<'a>),
+    Removed(WorksheetRemovalView<'a>),
+    Inserted(WorksheetInsertionView<'a>),
+    Replaced(WorksheetCellReplacementView<'a, WorksheetInsertionView<'a>>),
+}
 impl<'a> XmlRevisionView for BorrowedXml<'a> {
     type Node = &'a XmlNode;
 
-    fn root(&self) -> Self::Node { self.0 }
-    fn header(&self, node: Self::Node) -> (&XmlNode, Option<usize>) {
-        (node, match node { XmlNode::Element { children, .. } => Some(children.len()), _ => None })
+    fn root(&self) -> Self::Node {
+        match self { Self::Original(view) => view.root(), Self::Removed(view) => view.root(), Self::Inserted(view) => view.root(), Self::Replaced(view) => view.root() }
     }
+
+    fn header(&self, node: Self::Node) -> (&XmlNode, Option<usize>) {
+        match self { Self::Original(view) => view.header(node), Self::Removed(view) => view.header(node), Self::Inserted(view) => view.header(node), Self::Replaced(view) => view.header(node) }
+    }
+
     fn child(&self, node: Self::Node, index: usize) -> Option<Self::Node> {
-        match node { XmlNode::Element { children, .. } => children.get(index), _ => None }
+        match self { Self::Original(view) => view.child(node, index), Self::Removed(view) => view.child(node, index), Self::Inserted(view) => view.child(node, index), Self::Replaced(view) => view.child(node, index) }
     }
 }
 impl StableRevisionView for BorrowedXml<'_> {}
@@ -66,6 +75,55 @@ pub async fn poll_original_revision_seeded_guarded<S: Send + Sync, P: AsRef<[usi
     snapshot: S, select: impl for<'a> FnOnce(&'a S) -> Option<&'a XmlNode> + Send, path: P,
     seed: RevisionHashStream, turns: &Mutex<RevisionPollTurn>, validate: impl Fn(&S) -> bool + Send,
 ) -> (S, P, RevisionResult) {
+    poll_original_revision(snapshot, move |source| Ok(BorrowedXml::Original(MaterializedRevisionView::new(select(source).ok_or("revision root missing")?))), path, seed, turns, validate).await
+}
+
+/// 🔁 Streams the effective worksheet after one physical removal with the original lease kept alive.
+pub async fn poll_original_removal_revision_seeded_guarded<S: Send + Sync, P: AsRef<[usize]> + Send + Sync>(
+    snapshot: S, select: impl for<'a> FnOnce(&'a S) -> Option<&'a XmlNode> + Send, path: P,
+    seed: RevisionHashStream, turns: &Mutex<RevisionPollTurn>, validate: impl Fn(&S) -> bool + Send,
+    removal: WorksheetChildRemoval,
+) -> (S, P, RevisionResult) {
+    poll_original_revision(snapshot, move |source| WorksheetRemovalView::new(select(source).ok_or("revision root missing")?, removal).map(BorrowedXml::Removed), path, seed, turns, validate).await
+}
+
+/// ➕️ Streams one staged row or cell while the exact original owner remains pinned.
+pub async fn poll_original_insertion_revision_seeded_guarded<S:Send+Sync,P:AsRef<[usize]>+Send+Sync>(
+    snapshot:S,select:impl for<'a> FnOnce(&'a S)->Option<(&'a XmlNode,&'a XmlNode)>+Send,path:P,
+    seed:RevisionHashStream,turns:&Mutex<RevisionPollTurn>,validate:impl Fn(&S)->bool+Send,
+    insertion:WorksheetChildInsertion,
+)->(S,P,RevisionResult) {
+    poll_original_revision(snapshot, move |source| {
+        let (root, inserted) = select(source).ok_or("revision root missing")?;
+        WorksheetInsertionView::new(root, inserted, insertion).map(BorrowedXml::Inserted)
+    }, path, seed, turns, validate).await
+}
+
+/// ⛓ Borrows the exact original worksheet and both successive native edit stages.
+pub struct WorksheetReplacementSources<'a> {
+    pub worksheet: &'a XmlNode,
+    pub inserted: &'a XmlNode,
+    pub expected: &'a XmlNode,
+    pub replacement: &'a XmlNode,
+}
+
+/// 🧮 Streams the effective worksheet after an insertion and a subsequent exact cell replacement.
+pub async fn poll_original_replaced_insertion_revision_seeded_guarded<S: Send + Sync, P: AsRef<[usize]> + Send + Sync>(
+    snapshot: S, select: impl for<'a> FnOnce(&'a S) -> Option<WorksheetReplacementSources<'a>> + Send, path: P,
+    seed: RevisionHashStream, turns: &Mutex<RevisionPollTurn>, validate: impl Fn(&S) -> bool + Send,
+    insertion: WorksheetChildInsertion, replaced: [usize; 3],
+) -> (S, P, RevisionResult) {
+    poll_original_revision(snapshot, move |source| {
+        let nodes = select(source).ok_or("revision root missing")?;
+        let base = WorksheetInsertionView::new(nodes.worksheet, nodes.inserted, insertion)?;
+        WorksheetCellReplacementView::new(base, replaced, nodes.expected, nodes.replacement).map(BorrowedXml::Replaced)
+    }, path, seed, turns, validate).await
+}
+
+async fn poll_original_revision<S: Send + Sync, P: AsRef<[usize]> + Send + Sync>(
+    snapshot: S, select: impl for<'a> FnOnce(&'a S) -> Result<BorrowedXml<'a>, &'static str> + Send, path: P,
+    seed: RevisionHashStream, turns: &Mutex<RevisionPollTurn>, validate: impl Fn(&S) -> bool + Send,
+) -> (S, P, RevisionResult) {
     let mut select = Some(select);
     let mut active = None;
     let mut refused = None;
@@ -86,10 +144,13 @@ pub async fn poll_original_revision_seeded_guarded<S: Send + Sync, P: AsRef<[usi
             turn.copied = turn.copy_required;
             if turn.cancel { refused = Some("revision cancelled"); }
             else if !validate(&snapshot) { refused = Some("revision source authority changed"); }
-            else if let Some(root) = select.take().expect("revision root selector used once")(&snapshot) {
-                active = Some((StableRevisionAddressCursor::new(BorrowedXml(root), path.as_ref()),
-                    SegmentedRevisionFrames::default(), seed, None));
-            } else { refused = Some("revision root missing"); }
+            else {
+                match select.take().expect("revision root selector used once")(&snapshot) {
+                    Ok(view) => active = Some((StableRevisionAddressCursor::new(view, path.as_ref()),
+                        SegmentedRevisionFrames::default(), seed, None)),
+                    Err(error) => refused = Some(error),
+                }
+            }
             return Poll::Pending;
         };
         if !funded { return Poll::Pending; }

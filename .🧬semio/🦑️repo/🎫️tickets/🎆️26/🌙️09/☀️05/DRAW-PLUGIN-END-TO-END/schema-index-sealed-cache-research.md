@@ -1,0 +1,15 @@
+# Schema Index Sealed Cache Drift
+
+The mutation schema document index generator is `🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-index/🟦️.ts`. Its `schemaIndexRoots` walks the workspace and treats directories beneath `🔨️modules` and `🔌️plugins` as schema search roots. `schemaDocumentIndex` then records their schema documents. Both walkers apply the same bare-name exclusions, collection exclusions, and symbolic-link guard.
+
+The root `.gitignore` explicitly describes `/units/` as a sealed unit-cache launcher snapshot at the checkout root and as build state, never source. The sealed unit cache writes snapshots beneath `<root>/sealed/<digest>`. The catalog currently includes four search roots under `units/sealed/e8b14fe0d81d9155`, with document paths inside that snapshot. These are machine-local cache outputs, not schema source. `schemaIndexIgnoredNamesV1` discards anchored entries containing `/`, so it never applies `/units/`; neither walker otherwise excludes this subtree.
+
+The captured catalog has 138 roots and no sealed cache entries; the current catalog has 142 roots, including the four sealed groups. The current catalog also includes new legitimate schema URLs under the stable process and OS plugin roots, so restoring the captured file wholesale would discard unrelated changes.
+
+Test first in `✨️derive/🧪️tests/🗂️schema-index-stability/🟦️.ts`: compare projections of the same fixture workspace with and without a `units/sealed/<digest>/🔨️modules/.../🧬️schema` tree, under an ignore file containing `/units/`; require identical output, and require a legitimate nested production directory named `units` to remain indexed. Validate the expected discovery with the independent fast-glob oracle and a root-anchored `units/**` ignore. Then extend the ignore policy to recognize literal root-anchored ignored directory paths and prune that exact root-relative subtree in both walkers, retaining their current guards and deterministic ordering. Avoid excluding every directory named `units` or `sealed`. Regenerate the catalog only after the active source-pinned publication completes.
+
+The focused regression initially failed with the sealed root, ignored module, and ignored nested document all present. After implementing literal anchored-directory matching in both walkers, the stability and schema-document-index suites passed together: 8 tests, 0 failures, 7,765 assertions. The independent fast-glob oracle matched the language-neutral fixture. The catalog was not regenerated.
+
+## Canonical catalog regeneration
+
+2026-12-04T06:40:42.317Z — The updated owner projection generated 138 roots from the current workspace. Comparing parsed tables against the live 142-root catalog found four removals, all under the same machine-local units/sealed generation, with zero additions and zero modifications to existing stable roots. Both legitimate post-snapshot schema additions remain. The exact candidate SHA-256 d65b8d03bc76deb35e6a3c8cbf1faefb2f4c71ef91f07d9990eae39a88e128eb was verified after publication. The active component build remains bound to its captured source.

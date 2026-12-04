@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-rust-syntax"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Rust source tokenization and authored path analysis"
+
+[package.metadata.semio]
+role = "framework"
+id = "rust-syntax"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }

@@ -1,0 +1,7 @@
+# Prototype Descriptor Emitter Handoff
+
+The ordinary prototype descriptor emitter is mutable. A component driver previously checked its freshness before Cargo, then reopened the ordinary publication for description, so a peer could replace the validated emitter in between. The live, bim-integrated, and bim-native products mount paths resolved to the same physical products root when audited.
+
+The prototype driver now runs the ordinary freshness prerequisite, reopens one retained emitter and checks both source and Cargo freshness against the selected source root, derives the binary/receipt/index pin, releases the reader, and retains that exact pin using the existing immutable publication path. Capability checking and component description use that pin. A replacement before retention fails closed rather than substituting the newer publication; no emitter reader lock is held during component Cargo. Explicit pins, release handoffs, emitter-held and plan-owned emitter paths retain their existing handling.
+
+The focused prerequisite suite passed 16 tests and 89 assertions through `repo tools exec --light bun -- test`. Neutral fixture cases with a SQLite oracle cover unchanged and replaced publications, stale source and Cargo inputs, foreign workspace and missing index. The test extracts and invokes the actual selection function with modeled ports; no heavy component build was run. TypeScript transpilation reported no syntax diagnostics, but a full typecheck and end-to-end component build were not run.

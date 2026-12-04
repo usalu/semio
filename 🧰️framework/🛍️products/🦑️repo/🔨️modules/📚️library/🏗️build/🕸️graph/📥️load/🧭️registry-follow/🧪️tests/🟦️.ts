@@ -4,6 +4,7 @@ import {afterEach,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
 import catalogue from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import graphSchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 import generationSchema from "../../../🕰️generations/🧬️schema/🔣️.json" with {type:"json"};
@@ -90,4 +91,22 @@ test("a repair that throws is reported in the refusal instead of being swallowed
  try{await settle(root,()=>"crates/c0");}catch(error){caught=error;}
  expect(caught?.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");
  expect(caught.message).toContain("the repair failed");
+});
+
+const heldOracle=JSON.parse(Bun.spawnSync(["python3","-I",join(fileURLToPath(new URL(".",import.meta.url)),"🐍️.py"),join(fileURLToPath(new URL(".",import.meta.url)),"🔣️.json")]).stdout.toString()) as Record<string,{outcome:string;attempts:number;live:string[];snapshot:string[];moved:boolean}>;
+const seed=(root:string,names:string[])=>{
+ for(const name of ["crate-a","crate-b"])write(root,`crates/${name}/Cargo.toml`,`[package]\nname = "${name}"\n`);
+ write(root,"📋️build-owners.json",JSON.stringify({version:1,owners:names.map(name=>({name,root:`crates/${name}`,manifest:`crates/${name}/Cargo.toml`,packages:[]})),catalogProviders:[]}));
+};
+
+for(const [id,expected] of Object.entries(heldOracle))test(`a read of a held snapshot never repairs or follows the live registry: ${id}`,async()=>{
+ const live=scratch(),snapshot=scratch();
+ seed(live,expected.live);seed(snapshot,expected.snapshot);
+ const before=[readFileSync(registryOf(live),"utf8"),readFileSync(registryOf(snapshot),"utf8")];
+ let attempts=0,caught:any,value:string|undefined;
+ try{value=await withImplementationPinV1(()=>settleOwnerRegistryV1(live,()=>withOwnerRegistryCustodyV1(signal,async contain=>contain(async()=>{attempts++;if(!rows(snapshot).includes("crate-b"))throw fault("crates/crate-b");return "settled";})),{sourceRoot:snapshot}));}catch(error){caught=error;}
+ expect(attempts).toBe(expected.attempts);
+ expect(caught===undefined?"settled":"refused").toBe(expected.outcome);
+ if(caught!==undefined){expect(caught.code).toBe("BUILD_OWNER_REGISTRY_INCONSISTENT");expect(caught.message).toContain("(registry moved: "+expected.moved+")");}else expect(value).toBe("settled");
+ expect([readFileSync(registryOf(live),"utf8"),readFileSync(registryOf(snapshot),"utf8")]).toEqual(before);
 });

@@ -18,5 +18,6 @@ use semio_framework_value_testing_admission::{EffectBank,Wallet};
   }
   driver::close(&mut receiver,&mut bank,4096);assert!(receiver.terminal_is_empty());drop(receiver);driver::close_source(source,&mut bank);
  }
- case::<0>(&f,vec![],None);case::<3>(&f,serde_json::from_value(f["cases"][1]["values"].clone()).unwrap(),None);case::<4097>(&f,vec![true;4097],None);for cut in f["cancelCuts"].as_array().unwrap(){case::<3>(&f,vec![true,false,true],Some(cut.as_u64().unwrap()));}
+ fn values(f:&serde_json::Value,count:usize)->Vec<bool>{let row=f["cases"].as_array().unwrap().iter().find(|row|row["count"].as_u64()==Some(count as u64)).unwrap();if row["values"]=="allTrue"{vec![true;count]}else{serde_json::from_value(row["values"].clone()).unwrap()}}
+ case::<0>(&f,values(&f,0),None);case::<2>(&f,values(&f,2),None);case::<3>(&f,values(&f,3),None);case::<4>(&f,values(&f,4),None);case::<4097>(&f,values(&f,4097),None);for cut in f["cancelCuts"].as_array().unwrap(){case::<3>(&f,values(&f,3),Some(cut.as_u64().unwrap()));}
 }

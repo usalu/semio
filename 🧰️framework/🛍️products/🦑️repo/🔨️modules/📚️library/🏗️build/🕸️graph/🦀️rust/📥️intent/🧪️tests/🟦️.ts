@@ -95,3 +95,21 @@ test("neutral build orchestration loaded helper identity refuses stale imports b
  for(const mutation of [helper,argumentsPath,implementationPath,fileURLToPath(new URL("../../../../📥️caller/📤️orchestration/🧬️schema/🔣️.json",import.meta.url))]){virtual.clear();const loadedHelper=await evaluate(helper,{}),loadedArguments=await evaluate(argumentsPath,{"../../../../🏗️build/📥️caller/📤️orchestration/🟨️.mjs":loadedHelper}),loadedImplementation=await evaluate(implementationPath,{}),dependencies={"./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🟨️.mjs":loadedArguments,"./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs":loadedImplementation},before=await evaluate(root,dependencies);expect(before.nxBuildDependencyImplementationV1()).toBe(before.nxBuildDependencyImplementationV1());virtual.set(mutation,Buffer.concat([readFileSync(mutation),Buffer.from("\n")]));const later=await evaluate(root,dependencies);expect(()=>later.nxBuildDependencyImplementationV1()).toThrow("Source changed");}
  for(const [modulePath,schemaPath,dependency] of [[helper,fileURLToPath(new URL("../../../../📥️caller/📤️orchestration/🧬️schema/🔣️.json",import.meta.url)),false],[argumentsPath,fileURLToPath(new URL("../../../../../⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/🔣️executor.json",import.meta.url)),true]] as const){virtual.clear();const loadedHelper=await evaluate(helper,{});mutateAfterRead=schemaPath;const loaded=await evaluate(modulePath,dependency?{"../../../../🏗️build/📥️caller/📤️orchestration/🟨️.mjs":loadedHelper}:{[revisionKey]:revised()});expect(()=>dependency?loaded.nxTaskArgumentsSourceIdentityV1():loaded.buildOrchestrationSourceIdentityV1()).toThrow("Source changed");}
 });
+
+test("the bounded fallback maps only a live or retained workspace to the issued compiler and network owner",async()=>{
+ const {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync}=await import("node:fs"),{join}=await import("node:path"),{tmpdir}=await import("node:os");
+ const {declaredRustFallbackPackageV1}=await import("../🏃️routing/🟦️.ts"),{default:cases}=await import("./🏠️fallback-workspace.json",{with:{type:"json"}});
+ const {Database}=await import("bun:sqlite"),db=new Database(":memory:");
+ const base=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cargo-fallback-"))),receiptFile=join(base,"receipt.json"),digest="a".repeat(64);
+ try{
+  for(const name of ["live","lane","foreign","other-lane"])mkdirSync(join(base,name,"leaf"),{recursive:true});
+  for(const row of cases){
+   const independentlySelected=db.query<{value:string|null},[string]>(`select case when instr(json_extract(?1,'$.package'),json_extract(?1,'$.workspace')||'/')=1 and (json_extract(?1,'$.workspace') in (json_extract(?1,'$.issued'),json_extract(?1,'$.original')) or (json_extract(?1,'$.receipt[0]')=json_extract(?1,'$.workspace') and json_extract(?1,'$.receipt[1]')=json_extract(?1,'$.issued'))) then json_extract(?1,'$.issued')||substr(json_extract(?1,'$.package'),length(json_extract(?1,'$.workspace'))+1) end value`).get(JSON.stringify(row))!.value;
+   expect(independentlySelected,row.id).toBe(row.expected);
+   if(row.receipt)writeFileSync(receiptFile,JSON.stringify({digest,snapshotRoot:join(base,row.receipt[0]!),liveRoot:join(base,row.receipt[1]!)}));
+   const environment=row.receipt?{SEMIO_SOURCE_SNAPSHOT:digest,SEMIO_SOURCE_SNAPSHOT_RECEIPT:receiptFile}:{};
+   const map=()=>declaredRustFallbackPackageV1(join(base,row.workspace),join(base,row.package),join(base,row.issued),join(base,row.original),environment);
+   if(row.expected===null)expect(map,row.id).toThrow();else expect(map(),row.id).toBe(join(base,row.expected));
+  }
+ }finally{db.close();rmSync(base,{recursive:true,force:true});}
+});

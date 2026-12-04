@@ -1,0 +1,7 @@
+# Sourcing Required Boot Recovery
+
+Ordinary Sourcing React dev uses the authentic boot closure as its required roster. Each contained attempt checks strict live verdicts, including when a receipt already exists; activation independently validates that same roster against the actual session verdicts before artifact collection and publication. A receipt missing required identities triggers activation and is checked again before serving. Optional session rows retain their existing policy.
+
+Only observed stale members issue retryable errors, authenticated by the exact roster identity. Refresh rescans and rebuilds stale required members through existing component passes and original invocation, preserving the emitter pin, strategy, fresh host lane when selected, cancellation and bounded churn. Missing, duplicate, incomplete and unattested required rows refuse rather than retry. A live tree may still change after a verdict; this does not establish a transactional source snapshot.
+
+Focused verification: `repo tools exec bun -- test` for `required-boot-policy.test.ts`, activation host-stale tests and playground activation pass tests: 14 passed, 92 assertions. The JSON scenarios are independently checked against SQLite; simulated tests cover mutation at activation, stale policy, roster authentication, exhaustion, cancellation, refresh failure, missing receipt members and duplicate verdicts. Source wiring assertions check production guard placement. No heavy build or end-to-end live Sourcing launch was run by this work.

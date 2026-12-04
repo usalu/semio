@@ -43,7 +43,8 @@
         "command": "repo ./📜️script.ts test runtime-bootstrap",
         "sourceInputObservation": "freshness",
         "runtimeSourceEntries": [
-          "{projectRoot}/📦️artifacts/🐳️containers/🧪️tests/🚀️runtime-bootstrap/🟦️.ts"
+          "{projectRoot}/📦️artifacts/🐳️containers/🧪️tests/🚀️runtime-bootstrap/🟦️.ts",
+          "{projectRoot}/📦️artifacts/🐳️containers/🧪️tests/🧫️fixtures/🚀️runtime-bootstrap/oci-index.json"
         ]
       }
     }

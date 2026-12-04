@@ -1,0 +1,21 @@
+[
+  {
+    "raw": "pkg/ordinary_test.go",
+    "posix": "pkg/ordinary_test.go",
+    "windows": "pkg/ordinary_test.go"
+  },
+  {
+    "raw": "pkg/one\\example_test.go",
+    "posix": "pkg/one\\example_test.go",
+    "windows": "pkg/one/example_test.go"
+  },
+  {
+    "raw": "lib/tests\\case/file.rs",
+    "posix": "lib/tests\\case/file.rs",
+    "windows": "lib/tests/case/file.rs",
+    "direct": {
+      "posix": false,
+      "windows": true
+    }
+  }
+]

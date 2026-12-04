@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "name": "same loan",
+      "identity": true,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": true,
+      "birth": true
+    },
+    {
+      "name": "cancelled cleanup",
+      "identity": true,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": true,
+      "stock": true,
+      "quote": true,
+      "birth": true
+    },
+    {
+      "name": "no Birth stock",
+      "identity": true,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": false,
+      "quote": true,
+      "birth": false
+    },
+    {
+      "name": "metadata unfunded",
+      "identity": true,
+      "body": true,
+      "phase": true,
+      "metadata": false,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    },
+    {
+      "name": "foreign loan",
+      "identity": false,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    },
+    {
+      "name": "changed body",
+      "identity": true,
+      "body": false,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    },
+    {
+      "name": "changed phase",
+      "identity": true,
+      "body": true,
+      "phase": false,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    },
+    {
+      "name": "equal-looking foreign source",
+      "identity": false,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    },
+    {
+      "name": "same source foreign Work",
+      "identity": false,
+      "body": true,
+      "phase": true,
+      "metadata": true,
+      "cancelled": false,
+      "stock": true,
+      "quote": false,
+      "birth": false
+    }
+  ]
+}

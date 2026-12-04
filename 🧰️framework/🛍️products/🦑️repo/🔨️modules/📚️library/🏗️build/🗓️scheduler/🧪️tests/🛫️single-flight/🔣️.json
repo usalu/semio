@@ -299,6 +299,38 @@
      "RUSTFLAGS": "-C target-cpu=native"
     }
    },
+   "runtime-input-a": {
+    "environment": {
+     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
+     "TEST_ARTIFACT_PATH": "/owned/a.wasm",
+     "TEST_ARTIFACT_SHA256": "same"
+    }
+   },
+   "runtime-input-b": {
+    "environment": {
+     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH,TEST_ARTIFACT_SHA256",
+     "TEST_ARTIFACT_PATH": "/owned/b.wasm",
+     "TEST_ARTIFACT_SHA256": "same"
+    }
+   },
+   "runtime-input-same": {
+    "environment": {
+     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_SHA256,TEST_ARTIFACT_PATH",
+     "TEST_ARTIFACT_PATH": "/owned/a.wasm",
+     "TEST_ARTIFACT_SHA256": "same",
+     "UNDECLARED": "ignored"
+    }
+   },
+   "runtime-input-missing": {
+    "environment": {
+     "SEMIO_CARGO_RUNTIME_INPUTS": "TEST_ARTIFACT_PATH"
+    }
+   },
+   "runtime-input-invalid": {
+    "environment": {
+     "SEMIO_CARGO_RUNTIME_INPUTS": "BAD=NAME"
+    }
+   },
    "edit-mount": {
     "mounts": {
      "b": {

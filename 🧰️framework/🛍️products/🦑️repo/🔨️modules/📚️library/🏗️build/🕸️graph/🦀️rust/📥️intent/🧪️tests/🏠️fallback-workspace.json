@@ -1,0 +1,8 @@
+[
+  {"id":"live","workspace":"live","package":"live/leaf","issued":"live","original":"live","receipt":null,"expected":"live/leaf"},
+  {"id":"frozen-command","workspace":"lane","package":"lane/leaf","issued":"live","original":"live","receipt":["lane","live"],"expected":"live/leaf"},
+  {"id":"frozen-caller","workspace":"live","package":"live/leaf","issued":"lane","original":"live","receipt":null,"expected":"lane/leaf"},
+  {"id":"foreign-workspace","workspace":"foreign","package":"foreign/leaf","issued":"live","original":"live","receipt":null,"expected":null},
+  {"id":"sibling-snapshot","workspace":"other-lane","package":"other-lane/leaf","issued":"live","original":"live","receipt":["lane","live"],"expected":null},
+  {"id":"outside-package","workspace":"live","package":"foreign/leaf","issued":"live","original":"live","receipt":null,"expected":null}
+]

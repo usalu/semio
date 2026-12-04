@@ -1,10 +1,12 @@
 import {registeredToolExecutableV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
 /** 📥️ Proves actual Nx dispatch issues exact original native child authority. */
 import {test,expect} from "bun:test";
+import {closeLingeringNxPipesV1} from "../../../../../../🏗️build/🔧️tools/🧶️nx/🧷️pipe-linger/🟦️.ts";
 import Ajv from "ajv";
-import {readFileSync,mkdtempSync,rmSync} from "node:fs";
+import {readFileSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {createRequire} from "node:module";
-import {dirname,resolve,join} from "node:path";
+import {dirname,resolve,join,relative} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../📦️packages/🟦️typescript/🧬️schema/🟦️.ts";
 import nativeSchema from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json";
 import {cargoExecutionSchemaV1 as cargoExecutionSchema} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️execution/🟦️.ts";
@@ -127,8 +129,8 @@ test("original Nx launch issues authority for each actual provision user and wat
  const original=processApi.createScriptProcessEnvelope({version:1,owner:"original-launch-parent",maximumElapsedMilliseconds:0},{workspaceRoot:"/repo",codeRoot:"/repo",buildMode:fixture.buildModes[0],arguments:["nx","run","workspace:dev"]},Date.now()),environment={SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify(original)};
  for(const compile of [(text:string)=>new Bun.Transpiler({loader:"ts"}).transformSync(text),(text:string)=>ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText]){
   let observed:any,admissions=0;const children:any[]=[];const {leaseInvocationChainV1}=await import("@semio-tech/process/leases");
-  const spawn=(program:string,args:string[],options:any)=>{observed={program,args,options};return {pid:1};};
-  const execute=new Function("spawnNxProcess","nxChildEnvironment","nativeNxChildEnvironmentV1","issueSelectedNxCallerEnvelopeV1","readScriptProcessEnvelope","SCRIPT_PROCESS_INVOCATION_ENV","nxCli","children","invocation","env","exports","outputLog","check","admitProjection","tooling","leaseInvocationChainV1",compile("function retainOriginalLaunch(){return "+source+";}")+";return retainOriginalLaunch.call(this);").call({root:"/repo"},spawn,bootstrap.nxChildEnvironment,producer.nativeNxChildEnvironmentV1,producer.issueSelectedNxCallerEnvelopeV1,processApi.readScriptProcessEnvelope,processApi.SCRIPT_PROCESS_INVOCATION_ENV,"nx-cli",children,{watch:"app:activate"},environment,bootstrap,undefined,()=>{},()=>{admissions++;},{bun:process.execPath},leaseInvocationChainV1);
+  const spawn=(program:string,args:string[],options:any)=>{observed={program,args,options};return {pid:1,once(){return this;}};};
+  const execute=new Function("spawnNxProcess","nxChildEnvironment","nativeNxChildEnvironmentV1","issueSelectedNxCallerEnvelopeV1","readScriptProcessEnvelope","SCRIPT_PROCESS_INVOCATION_ENV","nxCli","children","invocation","env","exports","outputLog","check","admitProjection","tooling","leaseInvocationChainV1","closeLingeringNxPipesV1",compile("function retainOriginalLaunch(){return "+source+";}")+";return retainOriginalLaunch.call(this);").call({root:"/repo"},spawn,bootstrap.nxChildEnvironment,producer.nativeNxChildEnvironmentV1,producer.issueSelectedNxCallerEnvelopeV1,processApi.readScriptProcessEnvelope,processApi.SCRIPT_PROCESS_INVOCATION_ENV,"nx-cli",children,{watch:"app:activate"},environment,bootstrap,undefined,()=>{},()=>{admissions++;},{bun:process.execPath},leaseInvocationChainV1,closeLingeringNxPipesV1);
   for(const selected of fixture.launchCases){const caller=processApi.createScriptProcessEnvelope(original.policy,{...original.capabilities,selection:["nx",...selected],native:structuredClone(fixture.launchResources)},Date.now()),declaredEnvironment={...environment,SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify(caller)};execute.call({root:"/repo"},selected,false,declaredEnvironment);const issued=JSON.parse(observed.options.env.SEMIO_SCRIPT_PROCESS_INVOCATION);expect(new Ajv({strict:true}).compile(schema)(issued.capabilities)).toBe(true);expect(issued.capabilities.selection).toEqual(["nx",...selected]);expect(issued.capabilities.arguments).toEqual(original.capabilities.arguments);expect(issued.policy).toEqual(original.policy);expect(issued.deadlineEpochMilliseconds).toBeNull();expect(observed.args).toEqual(["nx-cli",...selected]);}
   expect(children.length).toBe(fixture.launchCases.length);expect(admissions).toBe(fixture.launchCases.length);
  }
@@ -195,16 +197,39 @@ test("actual native owner process receives original build mode policy and deadli
  const {NativeScript}=await import(new URL("../../../../../📦️artifacts/📋️native-orchestration/🟦️.ts",import.meta.url).href),processApi=await import(new URL("../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts",import.meta.url).href);
  const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original generated test output directory required");
  const root=process.cwd(),directory=mkdtempSync(join(artifacts,"native-handoff-")),saved=process.env.SEMIO_SCRIPT_PROCESS_INVOCATION,savedTarget=process.env.CARGO_TARGET_DIR;
- const artifactDirectory=resolve(root,process.env.CARGO_TARGET_DIR??(Bun.TOML.parse(readFileSync(join(root,".cargo/config.toml"),"utf8"))as any).build["target-dir"]),schemaOracle=new Ajv({strict:true}).addSchema(cargoExecutionSchema).compile(nativeSchema);
+ const originalRoot=realpathSync(mkdtempSync(join(tmpdir(),"semio-original-"))),artifactDirectory=resolve(root,process.env.CARGO_TARGET_DIR??(Bun.TOML.parse(readFileSync(join(root,".cargo/config.toml"),"utf8"))as any).build["target-dir"]),schemaOracle=new Ajv({strict:true}).addSchema(cargoExecutionSchema).compile(nativeSchema);
  try{process.env.CARGO_TARGET_DIR=artifactDirectory;
   for(const mode of fixture.buildModes){
    const output=join(directory,mode+".json"),program="const fs=require('node:fs');fs.writeFileSync(process.argv[1],JSON.stringify(JSON.parse(process.env.SEMIO_SCRIPT_PROCESS_INVOCATION)));",arguments_=["-e",program,output],command={kind:"native-owner-command",manifest:fixture.ownerHandoff.manifest,workingDirectory:".",program:"node",arguments:arguments_};
-   const capabilities={version:1,buildMode:mode,repositoryRoot:root,codeRoot:root,artifactDirectory,command,transport:fixture.resources.transport,child:fixture.resources.child,network:fixture.resources.network};
+   const capabilities={version:1,buildMode:mode,repositoryRoot:root,originalRoot,codeRoot:root,artifactDirectory,command,transport:fixture.resources.transport,child:fixture.resources.child,network:fixture.resources.network};
    const original=processApi.createScriptProcessEnvelope({version:1,owner:fixture.ownerHandoff.parentOwner,maximumElapsedMilliseconds:fixture.ownerHandoff.maximumElapsedMilliseconds},capabilities,Date.now()),before=JSON.stringify(original);
    process.env.SEMIO_SCRIPT_PROCESS_INVOCATION=JSON.stringify({...original,capabilities:{buildMode:fixture.ownerHandoff.staleMode}});
    await processApi.withScriptProcessEnvelope(original,async(invocation:any)=>{await new NativeScript(root,root,invocation).run(["owner-command","--manifest",command.manifest,"--cwd",".","--",command.program,...arguments_]);});
    const observed=JSON.parse(readFileSync(output,"utf8"));expect(schemaOracle(observed.capabilities),JSON.stringify(schemaOracle.errors)).toBe(true);expect(observed.capabilities).toEqual(capabilities);expect(observed.policy).toEqual(original.policy);expect(observed.deadlineEpochMilliseconds).toBeLessThanOrEqual(original.deadlineEpochMilliseconds);expect(observed.deadlineEpochMilliseconds).toBeGreaterThan(Date.now());expect(JSON.stringify(original)).toBe(before);
   }
- }finally{if(savedTarget===undefined)delete process.env.CARGO_TARGET_DIR;else process.env.CARGO_TARGET_DIR=savedTarget;if(saved===undefined)delete process.env.SEMIO_SCRIPT_PROCESS_INVOCATION;else process.env.SEMIO_SCRIPT_PROCESS_INVOCATION=saved;rmSync(directory,{recursive:true,force:true});}
+ }finally{if(savedTarget===undefined)delete process.env.CARGO_TARGET_DIR;else process.env.CARGO_TARGET_DIR=savedTarget;if(saved===undefined)delete process.env.SEMIO_SCRIPT_PROCESS_INVOCATION;else process.env.SEMIO_SCRIPT_PROCESS_INVOCATION=saved;rmSync(directory,{recursive:true,force:true});rmSync(originalRoot,{recursive:true,force:true});}
 });
 
+/** 🧊️ The original checkout of a command snapshot reaches the native owner and the Cargo grant check through every closed capability schema. */
+test("original root travels from the issued Nx caller through the native owner invocation to the same-checkout law",async()=>{
+ const producer=await import(new URL("../../../../../📦️artifacts/📋️native-orchestration/📥️caller/🟦️.ts",import.meta.url).href),invocation=await import(new URL("../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts",import.meta.url).href);
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original generated test output directory required");
+ const directory=mkdtempSync(join(artifacts,"original-root-")),admitCaller=new Ajv({strict:true}).compile(schema),admitOwner=new Ajv({strict:true}).addSchema(cargoExecutionSchema).compile(nativeSchema),digest="sha256:"+"a".repeat(64);
+ const independent=(roots:string[],path:string)=>roots.some(root=>relative(root,path)==="");
+ try{for(const row of fixture.originalRootCases){
+  const environment:Record<string,string>={};
+  if(row.receipt){const file=join(directory,row.id+".json");writeFileSync(file,JSON.stringify({version:1,digest,...row.receipt}));environment.SEMIO_SOURCE_SNAPSHOT=digest;environment.SEMIO_SOURCE_SNAPSHOT_RECEIPT=file;}
+  const selected=["run",fixture.selected],caller=producer.createNativeNxCallerCapabilitiesV1(row.root,["nx",...selected],selected,environment);
+  expect(caller.originalRoot??null,row.id).toBe(row.originalRoot);expect(admitCaller(caller),row.id+JSON.stringify(admitCaller.errors)).toBe(true);
+  const roots=[row.root,row.originalRoot??row.root],fromCaller=invocation.readNativeCallerAuthorityV1(caller);
+  expect(fromCaller.originalRoot,row.id).toBe(roots[1]);
+  for(const[path,same]of Object.entries(row.same) as [string,boolean][]){expect(invocation.sameCallerCheckoutV1(fromCaller.original,path),row.id+" caller "+path).toBe(same);expect(independent(roots,path),row.id+" oracle "+path).toBe(same);}
+  const input=inputs();input.original.capabilities=structuredClone(caller);input.context.root=row.root;
+  const options=optionsFor(input,fixture.commands[0]);options.env.CARGO_TARGET_DIR=caller.native.artifactDirectory;options.env.CARGO_NET_OFFLINE=String(caller.native.network.offline);
+  let issued:any;await api.executeOwnerArgumentsV1(options,input.context,async(plan:any)=>{issued=JSON.parse(plan.env.SEMIO_SCRIPT_PROCESS_INVOCATION).capabilities;return {success:true};});
+  expect(admitOwner(issued),row.id+JSON.stringify(admitOwner.errors)).toBe(true);expect(issued.repositoryRoot).toBe(row.root);expect(issued.originalRoot??null,row.id).toBe(row.originalRoot);
+  const fromOwner=invocation.readNativeCallerAuthorityV1(issued);expect(fromOwner.role).toBe("native-owner-command");expect(fromOwner.originalRoot,row.id).toBe(roots[1]);
+  for(const[path,same]of Object.entries(row.same) as [string,boolean][])expect(invocation.sameCallerCheckoutV1(fromOwner.original,path),row.id+" owner "+path).toBe(same);
+  expect(()=>invocation.readNativeCallerAuthorityV1({...issued,originalRoot:"relative/live"}).original&&invocation.sameCallerCheckoutV1({...issued,originalRoot:"relative/live"},row.root)).toThrow();
+ }}finally{rmSync(directory,{recursive:true,force:true});}
+});

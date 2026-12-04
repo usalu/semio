@@ -4,6 +4,7 @@ import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{argumentClassesV1,differingComponentsV1,unitKeyComponentsV1,unitKeyV1,UNIT_CACHE_POLICY_V1}from"../../🟦️.ts";
+import{localKeyV1,localUnitKeyComponentsV1}from"../../../🛰️fleet/🪪️identity/🟦️.ts";
 import Ajv from"ajv";
 import schema from"../../../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🔣️.json"with{type:"json"};
@@ -22,6 +23,20 @@ test("exactly the changed input moves exactly its component, and the key moves w
  }
  expect(named(input,fixture.extra)).toEqual(base);
  for(const digest of Object.values(base))expect(digest).toMatch(/^[0-9a-f]{16}$/u);
+});
+
+test("local lookup components distinguish only the real path scope applied to a relocated key",()=>{
+ const {views,normalizedSource,token,changes}=fixture.localScope;
+ const rows=views.map(view=>{
+  const relocated={...input,normalized:input.normalized.map(arg=>arg===normalizedSource?`${view.root}/${arg}`:arg)};
+  const roots=[{path:view.root,token}];
+  return {key:localKeyV1(relocated,roots,view.realPaths),components:localUnitKeyComponentsV1(relocated,roots,view.realPaths).components};
+ });
+ for(const [index,expected] of changes.entries()){
+  const current=rows[index+1]!,previous=rows[index]!;
+  expect(differingComponentsV1([previous.components,current.components])).toEqual(expected);
+  expect(current.key===previous.key).toBe(expected.length===0);
+ }
 });
 
 test("every argument class is named and the dependencies stay out of the argument classes",()=>{
@@ -46,5 +61,5 @@ test("Python computes the same component digests",()=>{
  const directory=mkdtempSync(join(tmpdir(),"rf-components-")),file=join(directory,"fixture.json");writeFileSync(file,JSON.stringify({...fixture,determinism:UNIT_CACHE_POLICY_V1.key.outputDeterminism.version}));
  const out=spawnSync(python!,["-I",join(import.meta.dir,"🐍️.py"),file],{encoding:"utf8"});rmSync(directory,{recursive:true,force:true});
  expect(out.status,out.stderr).toBe(0);
- expect(JSON.parse(out.stdout)).toEqual({base:named(input,fixture.extra),variants:fixture.variants.map(row=>named(variantOf(row),("extra"in row?row.extra:fixture.extra) as Record<string,string>))});
+ expect(JSON.parse(out.stdout)).toEqual({base:named(input,fixture.extra),variants:fixture.variants.map(row=>named(variantOf(row),("extra"in row?row.extra:fixture.extra) as Record<string,string>)),rootDigests:fixture.localScope.views.map(view=>localUnitKeyComponentsV1(input,[],view.realPaths).components.roots)});
 });

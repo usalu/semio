@@ -4,18 +4,92 @@
     "preflight": "🩺️preflight/🟦️.ts",
     "dependencies": "📦️dependencies/🟦️.ts",
     "runtime": "⚙️runtime/🟦️.ts",
+    "graph-current": "🔎️graph-query/🚪️current/🟦️.ts",
     "utility": "🧰️utility/🟦️.ts",
     "cache": "💾️cache/🟦️.ts",
     "cache-ledger": "💾️cache/📋️ledger/🟦️.ts",
     "cargo": "🦀️cargo/🟦️.ts",
     "task": "🏃️task/🟦️.ts"
   },
-  "graph": {"kinds": ["runtime", "task"], "freeVerbs": ["tools", "reset", "remote-execution", "leases", "doctor", "capacity", "fleet", "scheduler", "test-file", "typecheck", "land", "limits"]},
-  "capped": {"kinds": ["cargo", "cache", "cache-ledger"]},
+  "graph": {
+    "kinds": [
+      "runtime",
+      "task",
+      "graph-current"
+    ],
+    "freeVerbs": [
+      "tools",
+      "reset",
+      "remote-execution",
+      "leases",
+      "doctor",
+      "capacity",
+      "fleet",
+      "scheduler",
+      "test-file",
+      "typecheck",
+      "land",
+      "limits"
+    ]
+  },
+  "capped": {
+    "kinds": [
+      "cargo",
+      "cache",
+      "cache-ledger"
+    ]
+  },
   "cases": [
-    {"args": ["incremental", "list"], "kind": "utility"},
-    {"args": ["service", "status"], "kind": "utility"},
-    {"args": ["units", "plan", "--for=go"], "kind": "utility"},
+    {
+      "args": ["graph"],
+      "kind": "graph-current"
+    },
+    {
+      "args": ["graph", "--graph-policy=fresh"],
+      "kind": "runtime"
+    },
+    {
+      "args": ["graph", "--", "--graph-policy=fresh"],
+      "kind": "graph-current"
+    },
+    {
+      "args": ["show", "projects"],
+      "kind": "graph-current"
+    },
+    {
+      "args": ["show", "targets", "--graph-policy=fresh"],
+      "kind": "runtime"
+    },
+    {
+      "args": ["show", "project", "example"],
+      "kind": "runtime"
+    },
+    {
+      "args": ["show", "project", "example", "--graph-policy=current"],
+      "kind": "graph-current"
+    },
+    {
+      "args": [
+        "incremental",
+        "list"
+      ],
+      "kind": "utility"
+    },
+    {
+      "args": [
+        "service",
+        "status"
+      ],
+      "kind": "utility"
+    },
+    {
+      "args": [
+        "units",
+        "plan",
+        "--for=go"
+      ],
+      "kind": "utility"
+    },
     {
       "args": [
         "preflight"
@@ -145,7 +219,7 @@
         "--",
         "--tasks"
       ],
-      "kind": "cache"
+      "kind": "cache-ledger"
     },
     {
       "args": [

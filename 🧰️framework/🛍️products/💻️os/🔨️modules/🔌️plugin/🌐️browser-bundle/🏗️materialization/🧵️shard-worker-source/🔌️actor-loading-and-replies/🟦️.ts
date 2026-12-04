@@ -37,7 +37,7 @@ let lastReplyCloneMs = 0;
 // lone buffer, so summing member byte lengths is the only path that reports wire bytes: the stringify
 // fallback renders each byte as \`"index":value\` and inflated a 6 MB payload to 63 MB, which is a
 // memory diagnosis this ticket had to walk back (26/09/09/PROCEDURAL-3D-END-TO-END).
-function replyError(requestId, error, frames, retryableLifecycle) {
+function replyError(requestId, error, frames, retryableLifecycle, terminalActor) {
   const payload = error && typeof error === "object" && "payload" in error ? error.payload : undefined;
   const detail = payload !== undefined ? \` payload=\${(() => { try { return JSON.stringify(payload, (_key, item) => (typeof item === "bigint" ? item.toString() + "n" : item instanceof Uint8Array ? "<" + item.byteLength + " bytes>" : item)); } catch { const seen = new WeakSet(); try { return JSON.stringify(payload, (_key, item) => { if (typeof item === "bigint") return item.toString() + "n"; if (item instanceof Uint8Array) return "<" + item.byteLength + " bytes>"; if (item instanceof Error) return { name: item.name, message: item.message }; if (item && typeof item === "object") { if (seen.has(item)) return "<cycle>"; seen.add(item); } return item; }); } catch (inner) { return String(payload) + " (unserializable: " + String(inner) + ")"; } } })()}\` : "";
   let stack;
@@ -66,7 +66,7 @@ function replyError(requestId, error, frames, retryableLifecycle) {
   else if (error && typeof error === "object") { try { reason = JSON.stringify(error); } catch { reason = String(error); } }
   else reason = String(error);
   const fault = error && typeof error === "object" && error.fault && typeof error.fault.code === "string" ? error.fault : undefined;
-  self.postMessage({ kind: "result", requestId, ok: false, error: reason + detail, fault, stack, type, framesBytes, retryableLifecycle: retryableLifecycle === true, beat: beat("fault") });
+  self.postMessage({ kind: "result", requestId, ok: false, error: reason + detail, fault, stack, type, framesBytes, retryableLifecycle: retryableLifecycle === true, ...(terminalActor === undefined ? {} : { terminalActor }), beat: beat("fault") });
 }
 
 // 🩺️ Hands every component this worker hosts the guest-side diagnostics switch through

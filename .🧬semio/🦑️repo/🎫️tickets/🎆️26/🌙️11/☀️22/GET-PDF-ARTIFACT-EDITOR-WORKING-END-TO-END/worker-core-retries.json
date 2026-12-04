@@ -1,0 +1,6 @@
+[
+  { "name": "disk cache 200 then direct 200", "first": { "status": 200, "fromDiskCache": true }, "accepted": false },
+  { "name": "service worker 200 then direct 200", "first": { "status": 200, "fromServiceWorker": true }, "accepted": false },
+  { "name": "foreign response 200 then direct 200", "first": { "status": 200, "foreign": true }, "accepted": false },
+  { "name": "failed 503 then direct 200", "first": { "status": 503 }, "accepted": true }
+]

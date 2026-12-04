@@ -7,6 +7,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {enterScriptProcessWaitV1,liveChildPidsV1} from "../../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {attachHostCapacityProcessV1,hostCapacityNotAdmittedV1,bindHostCapacityWaitMarkerV1,hostCapacityDirectoryV1,hostTreeWaitsV1,processChildrenTableV1,processStartV1,readHostCapacityWaitMarkersV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,takeHostLockV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 const base=readHostCapacityPolicyV1(decisionFixture.policy),policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:150},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const entries=(directory:string,folder:string):number=>{try{return readdirSync(join(directory,folder)).filter(name=>name.endsWith(".json")).length;}catch{return 0;}};
@@ -58,9 +59,9 @@ test("Waiting reports progress lines in English and German and publishes to the 
  const second=withHostCapacityV1(options(directory,{control:waiting.value,write:line=>english.push(line),environment:{LANG:"en_US.UTF-8"}}),async()=>undefined);
  const third=withHostCapacityV1(options(directory,{write:line=>german.push(line),environment:{LANG:"de_DE.UTF-8"}}),async()=>undefined);
  await sleep(150);release();await Promise.all([first,second,third]);
- expect(english.some(line=>/^\[capacity\] waiting \d+s for run: (?:an earlier request is still waiting and holds the next reservation; smaller requests that fit beside it run first|not enough free memory)/u.test(line))).toBe(true);
+ expect(english.some(line=>/^\[capacity\] waiting \d+s for run: (?:an earlier request has priority for the next reservation|not enough free memory)/u.test(line))).toBe(true);
  expect(english.at(-1)).toMatch(/^\[capacity\] admitted run: 1 job\(s\), 8000 MB reserved/u);
- expect(german.some(line=>/^\[capacity\] wartet seit \d+ s auf run: (?:eine frühere Anfrage wartet noch und hält die nächste Reservierung; kleinere Anfragen, die daneben passen, laufen zuerst|nicht genug freier Speicher)/u.test(line))).toBe(true);
+ expect(german.some(line=>/^\[capacity\] wartet seit \d+ s auf run: (?:eine frühere Anfrage hat Vorrang bei der nächsten Reservierung|nicht genug freier Speicher)/u.test(line))).toBe(true);
  expect(german.at(-1)).toMatch(/^\[capacity\] zugelassen run: 1 Job\(s\), 8000 MB reserviert/u);
  expect(waiting.published.length).toBeGreaterThan(0);
  expect(waiting.published[0]).toMatchObject({resource:"semio.host.capacity/v1",mode:"shared"});
@@ -120,7 +121,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
  const directory=fresh(),dead=spawnSync(process.execPath,["--eval","process.exit(0)"]),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
  const bootAt=Math.round((Date.now()-require("node:os").uptime()*1000)/1000)*1000;
- writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,bootAtMs:bootAt}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,bootAtMs:bootAt}));
  const started=Date.now();
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(Date.now()-started).toBeLessThan(2000);
@@ -130,7 +131,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
 test("A grant from before a reboot is reclaimed even when its pid is alive again",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(existsSync(join(directory,"grants",`${id}.json`))).toBe(false);
 });

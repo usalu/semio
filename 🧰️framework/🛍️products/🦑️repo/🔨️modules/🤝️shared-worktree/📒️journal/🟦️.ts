@@ -2,6 +2,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {constants,createReadStream} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,rename,stat,unlink,utimes} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
+import {setTimeout as wait} from "node:timers/promises";
 import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {yieldingV1} from "../🛡️resilience/⏳️yielding/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -25,9 +26,10 @@ export type FleetManifestEntryV1=Readonly<{hlc:string;operation:"put"|"delete"|"
 /** 🗂️ The fixed directories of a store below `<storeRoot>/v1`. */
 export type StorePathsV1=Readonly<{root:string;origins:string;blobs:string;tmp:string;snapshots:string;heads:string}>;
 
-const snapshotChunk=1<<20,headRevalidateMilliseconds=5000,segmentBytes=4*1024*1024,segmentEvents=4096,futureMilliseconds=60_000,maximumCounter=999_999,maximumMilliseconds=9_999_999_999_999;
+const snapshotChunk=1<<20,headRevalidateMilliseconds=5000,segmentBytes=4*1024*1024,segmentEvents=schema.definitions.SegmentPolicy.const.maximumEvents,futureMilliseconds=60_000,maximumCounter=999_999,maximumMilliseconds=9_999_999_999_999;
 const hlcPattern=/^([0-9]{13})-([0-9]{6})-([a-z0-9][a-z0-9-]{0,39})$/u,originPattern=/^[a-z0-9][a-z0-9-]{0,39}$/u,hexPattern=/^[0-9a-f]{64}$/u;
 const verifiedBlobs=new Set<string>(),validators=new Map<string,CompiledJsonSchemaSubset>(),resolvedStores=new Map<string,StorePathsV1>(),knownHeads=new Map<string,Readonly<{signature:string;at:number;text:string;head:FleetHeadV1}>>();
+const verifiedBlobLimit=100_000,noteVerifiedBlob=(target:string):void=>{if(verifiedBlobs.size>=verifiedBlobLimit)verifiedBlobs.clear();verifiedBlobs.add(target);};
 const check=(definition:string,value:unknown,message:string):void=>{
  let validator=validators.get(definition);
  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);validators.set(definition,validator);}
@@ -382,8 +384,7 @@ async function intact(target:string,sha256:string,alive?:()=>void):Promise<boole
  const hash=createHash("sha256");
  try{for await(const chunk of createReadStream(target)){hash.update(chunk);alive?.();}}catch(error){if(missing(error))return false;throw error;}
  if(hash.digest("hex")!==sha256)return false;
- if(verifiedBlobs.size>=100_000)verifiedBlobs.clear();
- verifiedBlobs.add(target);
+ noteVerifiedBlob(target);
  return true;
 }
 
@@ -437,7 +438,7 @@ export async function storeBlobV1(storeRoot:string,originId:string,source:string
    if((error as {code?:string}).code!=="EEXIST"&&!await exists(target))throw error;
    await unlink(temporary).catch(()=>{});return {sha256:copied.sha256,bytes:copied.bytes,stable:true,created:false};
   }
-  verifiedBlobs.add(target);
+  noteVerifiedBlob(target);
   return {sha256:copied.sha256,bytes:copied.bytes,stable:true,created:true};
  }catch(error){await unlink(temporary).catch(()=>{});throw error;}
 }
@@ -460,7 +461,7 @@ export async function repairBlobV1(storeRoot:string,originId:string,sha256:strin
   const copied=await inDirectory(storeRoot,tmp,()=>copyHashedV1(source,temporary,{sync:true}));
   if(!copied.stable||copied.sha256!==sha256){await unlink(temporary).catch(()=>{});return "unstable";}
   await inDirectory(storeRoot,dirname(target),()=>renameWithRetry(temporary,target));
-  verifiedBlobs.add(target);
+  noteVerifiedBlob(target);
   return "repaired";
  }catch(error){await unlink(temporary).catch(()=>{});throw error;}
 }
@@ -582,6 +583,46 @@ export async function readFlatHeadsV1(storeRoot:string):Promise<ReadonlyMap<stri
  return heads;
 }
 
+function decodeHeadV1(text:string):FleetHeadV1{
+ const value=JSON.parse(text) as unknown;
+ if(!isHeadV1(value))check("Head",value,"Closed fleet head required");
+ return value as FleetHeadV1;
+}
+
+/** 📏️ Bounds independently opened head records for a fleet report. */
+export const CURRENT_HEAD_POLICY_V1=schema.definitions.CurrentHeadPolicy.const;
+
+/** ⚡️ Reads the physical head current when opened, without consulting the poller's cached head. */
+export async function readCurrentHeadV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<FleetHeadV1|undefined>{
+ requireOriginIdV1(originId);
+ const path=join(storePathsV1(storeRoot).origins,originId,"head.json"),maximum=CURRENT_HEAD_POLICY_V1.maximumBytes;
+ const noFollow=process.platform==="win32"?0:(constants.O_NOFOLLOW??0);
+ const changed=()=>Object.assign(Error("The fleet head changed during observation"),{code:"ESTALE"});
+ return readThroughReplacementV1(async()=>{
+  signal?.throwIfAborted();
+  const before=noFollow===0?await lstat(path):undefined;
+  if(before!==undefined&&!before.isFile())throw Error("Expected a physical fleet head");
+  const file=await open(path,constants.O_RDONLY|noFollow|(constants.O_NONBLOCK??0));
+  try{
+   signal?.throwIfAborted();
+   const opened=await file.stat();
+   if(!opened.isFile()||opened.size>maximum)throw Error("Expected a bounded physical fleet head");
+   if(before!==undefined&&(before.dev!==opened.dev||before.ino!==opened.ino||before.size!==opened.size||before.ctimeMs!==opened.ctimeMs))throw changed();
+   const bytes=Buffer.alloc(opened.size+1);
+   let used=0;
+   while(used<opened.size){
+    signal?.throwIfAborted();
+    const {bytesRead}=await file.read(bytes,used,bytes.length-used,used);
+    if(bytesRead===0)break;
+    used+=bytesRead;
+   }
+   signal?.throwIfAborted();
+   if(used!==opened.size)throw changed();
+   return decodeHeadV1(bytes.toString("utf8",0,used));
+  }finally{await file.close();}
+ },milliseconds=>wait(milliseconds,undefined,{signal}));
+}
+
 /** 👀️ Reads the published head of an origin; `undefined` when the origin has none yet. */
 export async function readHeadV1(storeRoot:string,originId:string):Promise<FleetHeadV1|undefined>{
  requireOriginIdV1(originId);
@@ -594,11 +635,10 @@ export async function readHeadV1(storeRoot:string,originId:string):Promise<Fleet
  if(read.text===undefined)return known!.head;
  const {signature,text}=read;
  if(known!==undefined&&known.text===text){knownHeads.set(key,{signature,at:now,text,head:known.head});return known.head;}
- const value=JSON.parse(text) as unknown;
- if(!isHeadV1(value))check("Head",value,"Closed fleet head required");
+ const head=decodeHeadV1(text);
  if(knownHeads.size>=4096)knownHeads.clear();
- knownHeads.set(key,{signature,at:now,text,head:value as FleetHeadV1});
- return value as FleetHeadV1;
+ knownHeads.set(key,{signature,at:now,text,head});
+ return head;
 }
 
 /** 📇️ Lists the origin directories of a store in sorted order; a missing store has none. */
@@ -626,18 +666,21 @@ async function readRange(file:string,from:number,to:number):Promise<Buffer>{
 }
 
 /** 📏️ Like `readEventsV1` and additionally returns `ends`, the cursor just behind each event (`ends[i]` belongs to `events[i]`), so a caller can consume only a prefix of the batch and keep a byte cursor in front of the first unconsumed event. With `segments` it reads at most that many segments (from the cursor's), so a long journal can be folded in bounded memory by calling it again with the returned cursor until the cursor stops advancing. With `maxEvents` it stops after that many events inside a segment, with the cursor right behind the last one, so one call costs a bounded amount of parsing and memory whatever the backlog. With `known` (a head the caller already read, for instance from `readFlatHeadsV1`) it does not read `head.json` again. */
-export async function readEventSpansV1(storeRoot:string,originId:string,after:FleetCursorV1|undefined,segments?:number,known?:FleetHeadV1,maxEvents?:number):Promise<Readonly<{events:readonly FleetEventV1[];ends:readonly FleetCursorV1[];cursor:FleetCursorV1}>>{
+export async function readEventSpansV1(storeRoot:string,originId:string,after:FleetCursorV1|undefined,segments?:number,known?:FleetHeadV1,maxEvents?:number,signal?:AbortSignal):Promise<Readonly<{events:readonly FleetEventV1[];ends:readonly FleetCursorV1[];cursor:FleetCursorV1}>>{
+ signal?.throwIfAborted();
  const start=after??{segment:0,bytes:0},head=known??await readHeadV1(storeRoot,originId);
  if(!head||start.segment>head.segment||(start.segment===head.segment&&start.bytes>=head.bytes))return {events:[],ends:[],cursor:start};
  const directory=join(storePathsV1(storeRoot).origins,originId,"segments"),events:FleetEventV1[]=[],ends:FleetCursorV1[]=[],turn=yieldingV1();
  let cursor:FleetCursorV1=start;
  const last=segments===undefined?head.segment:Math.min(head.segment,start.segment+segments-1);
  for(let segment=start.segment;segment<=last;segment++){
+  signal?.throwIfAborted();
   const from=segment===start.segment?start.bytes:0,limit=segment===head.segment?head.bytes:Infinity;
   const data=limit<=from?Buffer.alloc(0):await readRange(join(directory,segmentName(segment)),from,limit);
   let local=0;
   for(;;){
    await turn();
+   signal?.throwIfAborted();
    const newline=data.indexOf(10,local);
    if(newline<0)break;
    const line=data.toString("utf8",local,newline);

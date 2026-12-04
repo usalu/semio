@@ -3,7 +3,7 @@ import {recoverRepositoryRustPassStorageV1,reclaimImageIfQuiescentV1,relayoutRep
 import type {RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import {BundleScript,ScriptRouter,runScriptMain,receiveScriptProcessInvocation,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,createIssuedResourceControlV1,advanceScriptInvocation,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {sameCallerCheckoutV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import diskRecoverySchema from "../../../../../../🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import { isMainModuleV1 } from "../../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
@@ -12,7 +12,7 @@ export function readInactiveRepositoryCacheResetProfileV1(args:readonly string[]
 /** ♻️ Runs one fixed recomputable inactive repository namespace operation. */
 class InactiveRepositoryCacheResetScript extends BundleScript {async run(args:string[]):Promise<void>{const profile=readInactiveRepositoryCacheResetProfileV1(args);await runInactiveRepositoryCacheResetV1({root:this.root,repoRoot:this.repoRoot,invocation:this.invocation,control:createIssuedResourceControlV1(this.invocation,"cache:reset-inactive-"+profile,schema.$defs.Protocol.const.maximumMilliseconds)},profile);}}
 /** 🛡️ Receives the same issued caller phase without entering the generic build graph or cache. */
-export function runInactiveRepositoryCacheResetV1(context:Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>,profile:RepositoryCacheResetProfileV1):Promise<void>{readInactiveRepositoryCacheResetProfileV1([profile]);requireIssuedResourceControlInvocationV1(context.control,context.invocation);checkResourceLeaseControl(context.control);if(readNativeCallerAuthorityV1(context.invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache reset owner required");return withRequestedIssuedResourceControlV1(context.control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{const result=await resetInactiveRepositoryCacheNamespaceV1(context.invocation,phase,profile);console.log(JSON.stringify(result));});}
+export function runInactiveRepositoryCacheResetV1(context:Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>,profile:RepositoryCacheResetProfileV1):Promise<void>{readInactiveRepositoryCacheResetProfileV1([profile]);requireIssuedResourceControlInvocationV1(context.control,context.invocation);checkResourceLeaseControl(context.control);if(!sameCallerCheckoutV1(context.invocation.capabilities,context.repoRoot))throw Error("Exact repository cache reset owner required");return withRequestedIssuedResourceControlV1(context.control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{const result=await resetInactiveRepositoryCacheNamespaceV1(context.invocation,phase,profile);console.log(JSON.stringify(result));});}
 /** 🌱️ Reads one declared elastic profile and the `--pressed` flag of the gate, nothing else. */
 export function readElasticRegrowArgumentsV1(args:readonly string[]):Readonly<{profile:"graph"|"products"|"rust";pressed:boolean}>{
  if(args.length<1||args.length>2||!(["graph","products","rust"] as readonly string[]).includes(args[0])||(args.length===2&&args[1]!=="--pressed"))throw Error("One elastic repository cache profile and optionally --pressed required");
@@ -26,7 +26,7 @@ export function runRepositoryElasticRegrowV1(context:ImageOwnerContextV1,profile
  readElasticRegrowArgumentsV1([profile,...(pressed?["--pressed"]:[])]);
  const{invocation,control}=context;
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache regrow owner required");
+ if(!sameCallerCheckoutV1(invocation.capabilities,context.repoRoot))throw Error("Exact repository cache regrow owner required");
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const outcome=await regrowElasticImageOutcomeV1(invocation,phase,profile,pressed,readImageRecoveryVolumeV1(process.env[IMAGE_RECOVERY_VOLUME_ENV_V1]));
   console.log(JSON.stringify({version:1,kind:"repository-cache-regrow",partition:profile,outcome}));
@@ -44,7 +44,7 @@ class ElasticRepositoryCacheGrowScript extends BundleScript {async run(args:stri
 export function runRepositoryElasticGrowV1(context:ImageOwnerContextV1,profile:"rust",minimumFreeBytes:number):Promise<void>{
  const{invocation,control}=context;
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache grow owner required");
+ if(!sameCallerCheckoutV1(invocation.capabilities,context.repoRoot))throw Error("Exact repository cache grow owner required");
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const result=await recoverRepositoryRustPassStorageV1(invocation,phase,minimumFreeBytes);
   console.log(JSON.stringify({version:1,kind:"repository-cache-grow",partition:profile,outcome:result===true?"grown":result==="held"?"held":"declined"}));
@@ -62,7 +62,7 @@ export function runRepositoryImageReclaimV1(context:ImageOwnerContextV1,profile:
  readImageReclaimArgumentsV1([profile]);
  const{invocation,control}=context;
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache reclaim owner required");
+ if(!sameCallerCheckoutV1(invocation.capabilities,context.repoRoot))throw Error("Exact repository cache reclaim owner required");
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const result=await reclaimImageIfQuiescentV1(invocation,phase,profile,undefined,readImageRecoveryVolumeV1(process.env[IMAGE_RECOVERY_VOLUME_ENV_V1]));
   console.log(JSON.stringify(result));
@@ -75,7 +75,7 @@ export function runRepositoryImageRelayoutV1(context:ImageOwnerContextV1,profile
  readImageReclaimArgumentsV1([profile]);
  const{invocation,control}=context;
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- if(readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact repository cache relayout owner required");
+ if(!sameCallerCheckoutV1(invocation.capabilities,context.repoRoot))throw Error("Exact repository cache relayout owner required");
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const result=await relayoutRepositoryPartitionIfQuiescentV1(invocation,phase,profile,(done,total)=>{void advanceScriptInvocation(invocation,`cache:relayout-${profile}-${done}-${total}`,"running").catch(()=>undefined);});
   console.log(JSON.stringify({version:1,kind:"repository-cache-relayout",partition:profile,...result}));
@@ -90,7 +90,7 @@ class RustImageReclaimWaitScript extends BundleScript {async run(args:string[]):
 export function runRepositoryRustImageReclaimWaitV1(context:ImageOwnerContextV1):Promise<void>{
  const{invocation,control}=context;
  requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
- if(process.env[diskRecoverySchema.definitions.Policy.const.environmentChild]!==undefined||process.env[IMAGE_RECOVERY_VOLUME_ENV_V1]!==undefined||readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot!==context.repoRoot)throw Error("Exact operator Rust reclaim owner required");
+ if(process.env[diskRecoverySchema.definitions.Policy.const.environmentChild]!==undefined||process.env[IMAGE_RECOVERY_VOLUME_ENV_V1]!==undefined||!sameCallerCheckoutV1(invocation.capabilities,context.repoRoot))throw Error("Exact operator Rust reclaim owner required");
  return withRequestedIssuedResourceControlV1(control,schema.$defs.Protocol.const.maximumMilliseconds,async phase=>{
   const result=await reclaimRepositoryRustImageWithWaitV1(invocation,phase,(done,total)=>{void advanceScriptInvocation(invocation,`cache:reclaim-wait-rust-${done}-${total}`,"running").catch(()=>undefined);});
   console.log(JSON.stringify(result));

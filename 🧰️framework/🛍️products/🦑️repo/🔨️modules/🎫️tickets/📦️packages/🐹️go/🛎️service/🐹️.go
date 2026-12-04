@@ -3,6 +3,7 @@ package tickets
 import (
  "fmt"
  "path"
+ "slices"
  "unicode/utf16"
 	sort "sort"
 	strings "strings"
@@ -119,24 +120,95 @@ func (service *TicketService) WithMcpClient(kind providers.McpClientKind) *Ticke
 
 // 📖️Read reads one ticket, filling in every derived path.
 func (service *TicketService) Read(id TicketID) (*model.Ticket, error) {
- if err:=service.validateID(id);err!=nil {return nil,err}
-	documentPath := service.Layout.DocumentPath(id)
-	if err:=service.validateAncestors(id);err!=nil {return nil,err}
- metadata,found:=service.Store.Metadata(documentPath)
-	if !found {
-		return nil, errTicketNotFound("ticket not found: " + documentPath)
+	return service.readTicket(id, false)
+}
+
+// 📍️ReadListed reads the single addressed ticket when its path is visible to a collection listing.
+func (service *TicketService) ReadListed(id TicketID) (*model.Ticket, error) {
+	return service.readTicket(id, true)
+}
+
+func (service *TicketService) readTicket(id TicketID, listed bool) (*model.Ticket, error) {
+	if err := service.validateID(id); err != nil {
+		return nil, err
 	}
- if metadata.Kind!=NodeFile {return nil,errInvalid("ticket document must be a regular file")}
+	if err := service.validateAncestors(id); err != nil {
+		return nil, err
+	}
+	if listed {
+		return service.readVisibleDocument(id)
+	}
+	return service.readDocument(id)
+}
+
+func (service *TicketService) readDocument(id TicketID) (*model.Ticket, error) {
+	ticket, _, err := service.readDocumentWithText(id)
+	return ticket, err
+}
+
+func (service *TicketService) readDocumentWithText(id TicketID) (*model.Ticket, string, error) {
+	documentPath := service.Layout.DocumentPath(id)
+	metadata, found := service.Store.Metadata(documentPath)
+	if !found {
+		return nil, "", errTicketNotFound("ticket not found: " + documentPath)
+	}
+	if metadata.Kind != NodeFile {
+		return nil, "", errInvalid("ticket document must be a regular file")
+	}
 	document, err := service.Store.Read(documentPath)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	ticket, err := DecodeTicketDocument(document)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	service.hydrate(ticket, id)
-	return ticket, nil
+	return ticket, document, nil
+}
+
+func (service *TicketService) readVisibleDocument(id TicketID) (*model.Ticket, error) {
+	missing := errTicketNotFound("ticket not found: " + service.Layout.DocumentPath(id))
+	directory := service.Layout.DayDir(id.Year, id.Month, id.Day)
+	prefix := NewTicketID(id.Year, id.Month, id.Day, "")
+	parentIsTicket, parentVerified := false, false
+	var current *model.Ticket
+	for _, segment := range strings.Split(id.Slug, "/") {
+		if !visibleTicketSegment(segment) {
+			return nil, missing
+		}
+		rows, err := service.Store.Entries(directory)
+		if err != nil || !slices.ContainsFunc(rows, func(entry DirectoryEntry) bool { return entry.Kind == NodeDirectory && entry.Name == segment }) {
+			return nil, missing
+		}
+		candidate := NewTicketID(id.Year, id.Month, id.Day, JoinPath(prefix.Slug, segment))
+		metadata, exists := service.Store.Metadata(service.Layout.DocumentPath(candidate))
+		current = nil
+		if parentIsTicket {
+			if !exists || metadata.Kind != NodeFile {
+				return nil, missing
+			}
+			child, err := service.readDocument(candidate)
+			if err != nil || !declaresTicketParent(child.Parent, prefix.Slug) {
+				return nil, missing
+			}
+			if !parentVerified {
+				if _, err := service.readDocument(prefix); err != nil {
+					return nil, missing
+				}
+			}
+			current = child
+		} else if exists && metadata.Kind != NodeFile {
+			return nil, missing
+		}
+		parentIsTicket, parentVerified = exists, current != nil
+		prefix = candidate
+		directory = JoinPath(directory, segment)
+	}
+	if current != nil {
+		return current, nil
+	}
+	return service.readDocument(id)
 }
 
 // 💾️Save writes one ticket back.
@@ -159,60 +231,196 @@ func (service *TicketService) List(year, month, day *int) ([]*model.Ticket, erro
 		return nil, nil
 	}
 	found := make([]*model.Ticket, 0)
-	for _, yearValue := range service.datedChildren(ticketsDir, EmojiYear, year) {
-		yearPath := JoinPath(ticketsDir, FormatYearDir(yearValue))
-		for _, monthValue := range service.datedChildren(yearPath, EmojiMonth, month) {
-			monthPath := JoinPath(yearPath, FormatMonthDir(monthValue))
-			for _, dayValue := range service.datedChildren(monthPath, EmojiDay, day) {
-				dayPath := JoinPath(monthPath, FormatDayDir(dayValue))
-				for _, slug := range service.slugsUnder(dayPath, "") {
-					if ticket, err := service.Read(NewTicketID(yearValue, monthValue, dayValue, slug)); err == nil {
-						found = append(found, ticket)
-					}
+	service.VisitPage(year, month, day, nil, func() bool { return true }, func(ticket *model.Ticket) bool {
+		found = append(found, ticket)
+		return true
+	})
+	return found, nil
+}
+
+// 🗂️VisitPage visits dated tickets after a key in chronological and slug-component order.
+func (service *TicketService) VisitPage(year, month, day *int, after *TicketID, permit func() bool, visit func(*model.Ticket) bool) {
+	var minimum []int
+	if after != nil {
+		minimum = []int{after.Year, after.Month, after.Day}
+	}
+	service.visitTicketDaysFrom(year, month, day, false, minimum, func(y, m, d int, path string) bool {
+		if !permit() {
+			return true
+		}
+		if err := service.validateParentDirectories(path); err != nil {
+			return false
+		}
+		afterSlug := ""
+		if after != nil && after.Year == y && after.Month == m && after.Day == d {
+			afterSlug = after.Slug
+		}
+		return !service.visitVisible(NewTicketID(y, m, d, ""), afterSlug, false, false, permit, func(id TicketID, row *model.Ticket) bool {
+			if row == nil {
+				row, _ = service.Read(id)
+			}
+			return row == nil || visit(row)
+		})
+	})
+}
+
+func (service *TicketService) visitVisible(parent TicketID, after string, parentIsTicket, parentVerified bool, permit func() bool, visit func(TicketID, *model.Ticket) bool) bool {
+	if !permit() {
+		return false
+	}
+	directory := service.Layout.DayDir(parent.Year, parent.Month, parent.Day)
+	if parent.Slug != "" {
+		directory = service.Layout.TicketDir(parent)
+	}
+	entries, err := service.Store.Entries(directory)
+	if err != nil {
+		return true
+	}
+	for _, entry := range entries {
+		if !permit() {
+			return false
+		}
+		if entry.Kind != NodeDirectory || !visibleTicketSegment(entry.Name) {
+			continue
+		}
+		slug := JoinPath(parent.Slug, entry.Name)
+		order := slices.Compare(strings.Split(slug, "/"), strings.Split(after, "/"))
+		if order < 0 && !strings.HasPrefix(after, slug+"/") {
+			continue
+		}
+		id := NewTicketID(parent.Year, parent.Month, parent.Day, slug)
+		if service.validateID(id) != nil {
+			continue
+		}
+		metadata, exists := service.Store.Metadata(service.Layout.DocumentPath(id))
+		if exists && metadata.Kind != NodeFile {
+			continue
+		}
+		var decoded *model.Ticket
+		if parentIsTicket {
+			if !exists {
+				continue
+			}
+			child, err := service.Read(id)
+			if err != nil || !declaresTicketParent(child.Parent, parent.Slug) {
+				continue
+			}
+			if !parentVerified {
+				if _, err := service.Read(parent); err != nil {
+					return true
+				}
+				parentVerified = true
+			}
+			decoded = child
+		}
+		if exists && order > 0 && !visit(id, decoded) {
+			return false
+		}
+		if !service.visitVisible(id, after, exists, decoded != nil, permit, visit) {
+			return false
+		}
+	}
+	return true
+}
+
+func visibleTicketSegment(name string) bool {
+	return portableDraftSegment(name) && !strings.HasPrefix(name, ".") && name != TicketGeneratedDirectory &&
+		name != ImportantDirName && !containsTicketString(SkippedWalkDirs, name)
+}
+
+func declaresTicketParent(declared, parent string) bool {
+	declared = strings.TrimSpace(declared)
+	return declared == parent || (strings.Contains(parent, "/") && declared == BaseName(parent))
+}
+
+func (service *TicketService) visitTicketDays(year, month, day *int, newest bool, visit func(int, int, int, string) bool) {
+	service.visitTicketDaysFrom(year, month, day, newest, nil, visit)
+}
+
+func (service *TicketService) visitTicketDaysFrom(year, month, day *int, newest bool, minimum []int, visit func(int, int, int, string) bool) {
+	dates := func(path, prefix string, pinned *int) []int {
+		values := service.datedChildren(path, prefix, pinned)
+		if newest {
+			slices.Reverse(values)
+		}
+		return values
+	}
+	root := service.Layout.TicketsDir()
+	for _, y := range dates(root, EmojiYear, year) {
+		if minimum != nil && y < minimum[0] { continue }
+		yearPath := service.Layout.YearDir(y)
+		for _, m := range dates(yearPath, EmojiMonth, month) {
+			if minimum != nil && slices.Compare([]int{y,m},minimum[:2]) < 0 { continue }
+			monthPath := service.Layout.MonthDir(y, m)
+			for _, d := range dates(monthPath, EmojiDay, day) {
+				if minimum != nil && slices.Compare([]int{y,m,d},minimum) < 0 { continue }
+				if visit(y, m, d, service.Layout.DayDir(y, m, d)) {
+					return
 				}
 			}
 		}
 	}
-	return found, nil
+}
+
+func (service *TicketService) newestTicket(matches func(string) bool, sortSlugs bool) *model.Ticket {
+	var found *model.Ticket
+	service.visitTicketDays(nil, nil, nil, true, func(y, m, d int, path string) bool {
+		if service.validateParentDirectories(path) != nil {
+			return false
+		}
+		type candidate struct {
+			id TicketID
+			decoded *model.Ticket
+		}
+		var candidates []candidate
+		service.visitVisible(NewTicketID(y, m, d, ""), "", false, false, func() bool { return true }, func(id TicketID, decoded *model.Ticket) bool {
+			if matches(id.Slug) {
+				candidates = append(candidates, candidate{id, decoded})
+			}
+			return true
+		})
+		if sortSlugs {
+			sort.Slice(candidates, func(i, j int) bool { return candidates[i].id.Slug < candidates[j].id.Slug })
+		}
+		for index := len(candidates) - 1; index >= 0; index-- {
+			row := candidates[index]
+			ticket := row.decoded
+			if ticket == nil {
+				ticket, _ = service.Read(row.id)
+			}
+			if ticket != nil {
+				found = ticket
+				return true
+			}
+		}
+		return false
+	})
+	return found
 }
 
 // 🔎️FindBySlug returns the most recently created ticket whose slug matches.
 func (service *TicketService) FindBySlug(slug string) (*model.Ticket, error) {
-	tickets, err := service.List(nil, nil, nil)
-	if err != nil {
-		return nil, err
+	var ticket *model.Ticket
+	if strings.Contains(slug, "/") {
+		service.visitTicketDays(nil, nil, nil, true, func(y, m, d int, _ string) bool {
+			ticket, _ = service.ReadListed(NewTicketID(y, m, d, slug))
+			return ticket != nil
+		})
+	} else {
+		ticket = service.newestTicket(func(candidate string) bool { return candidate == slug || BaseName(candidate) == slug }, false)
 	}
-	for index := len(tickets) - 1; index >= 0; index-- {
-		if tickets[index].Slug == slug || BaseName(tickets[index].Slug) == slug {
-			return tickets[index], nil
-		}
+	if ticket != nil {
+		return ticket, nil
 	}
 	return nil, errTicketNotFound("ticket not found: " + slug)
 }
 
 // 🕰️Latest returns the newest ticket by date, then by slug.
 func (service *TicketService) Latest() (*model.Ticket, error) {
-	tickets, err := service.List(nil, nil, nil)
-	if err != nil {
-		return nil, err
+	if ticket := service.newestTicket(func(string) bool { return true }, true); ticket != nil {
+		return ticket, nil
 	}
-	if len(tickets) == 0 {
-		return nil, errTicketNotFound("no tickets found")
-	}
-	sort.SliceStable(tickets, func(left, right int) bool {
-		first, second := tickets[left], tickets[right]
-		if first.Year != second.Year {
-			return first.Year > second.Year
-		}
-		if first.Month != second.Month {
-			return first.Month > second.Month
-		}
-		if first.Day != second.Day {
-			return first.Day > second.Day
-		}
-		return first.Slug > second.Slug
-	})
-	return tickets[0], nil
+	return nil, errTicketNotFound("no tickets found")
 }
 
 // 📬️Open opens a ticket: validates, materialises the folder, syncs the issue and emits.
@@ -228,13 +436,15 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 	llm,effort,client,err:=ResolveTicketInteraction(request.LLM,request.Effort,request.Client)
 	if err!=nil {return TicketOutcome{},err}
 	year, month, day := service.Clock.Today()
+	parentSlug := ""
 	if strings.TrimSpace(request.Parent) != "" {
 		parent, err := service.FindBySlug(strings.TrimSpace(request.Parent))
 		if err != nil {
 			return TicketOutcome{}, err
 		}
 		year, month, day = parent.Year, parent.Month, parent.Day
-		slug = parent.Slug + "/" + slug
+		parentSlug = parent.Slug
+		slug = parentSlug + "/" + slug
 	}
 	id := NewTicketID(year, month, day, slug)
 	if err:=service.validateID(id);err!=nil {return TicketOutcome{},err}
@@ -254,7 +464,7 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 		Status:      model.TicketStatusOpen,
 		Description: request.Prompt,
 		Goal:        request.Goal,
-		Parent:      request.Parent,
+		Parent:      parentSlug,
 		Interactions: []model.Interaction{{
 			Kind:   "ticket.open",
 			Date:   service.Clock.Stamp(),
@@ -275,7 +485,7 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
  transfer,err:=service.prepareDraft(ticket,request.Draft);if err!=nil {return TicketOutcome{},err}
 	if err:=ticketPathBound(service.Layout.ImportantPath(id));err!=nil {return TicketOutcome{},err}
  if err:=service.validateAncestors(id);err!=nil {return TicketOutcome{},err}
-	if err := service.Store.CreateDirectory(ticketDir); err != nil {
+	if err := service.Store.CreateDirectoryExclusive(ticketDir); err != nil {
 		return TicketOutcome{}, err
 	}
 	if err := service.Store.Write(service.Layout.ImportantPath(id), ""); err != nil {
@@ -294,7 +504,7 @@ func (service *TicketService) Open(request TicketOpenRequest) (TicketOutcome, er
 	}
 	service.emitTicketEvent(string(events.EventTicketOpenEnded), id, map[string]interface{}{
 		"title": ticket.Title, "prompt": request.Prompt, "llm": llm, "effort": effort,
-		"client": client, "goal": request.Goal, "parent": request.Parent,
+		"client": client, "goal": request.Goal, "parent": ticket.Parent,
 	})
 	return service.outcome(id, ticket, journal, warnings), nil
 }

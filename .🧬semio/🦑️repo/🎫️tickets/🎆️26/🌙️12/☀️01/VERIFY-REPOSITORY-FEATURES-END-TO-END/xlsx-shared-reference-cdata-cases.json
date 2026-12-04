@@ -1,0 +1,10 @@
+[
+  {
+    "value_xml": "<![CDATA[1]]>",
+    "index": 1
+  },
+  {
+    "value_xml": "1<![CDATA[0]]>",
+    "index": 10
+  }
+]

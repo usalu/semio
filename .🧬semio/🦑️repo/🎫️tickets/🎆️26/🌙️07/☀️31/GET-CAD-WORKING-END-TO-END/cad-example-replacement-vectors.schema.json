@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 10,
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "variant",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "variant": {
+        "enum": [
+          "exact",
+          "wrong-example",
+          "no-edit",
+          "different-restored-object",
+          "changed-transform",
+          "stale-startup",
+          "failed-terminal",
+          "incomplete",
+          "wrong-tree",
+          "missing-placement"
+        ]
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -63,7 +63,7 @@ fn gis_map_window_ownership_mutations_match_neutral_fixture_and_codecs() {
 fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows() {
     std::thread::Builder::new()
         .name("gis-map-window-ownership-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(256 * 1024 * 1024)
         .spawn(|| block_on_gis_map_windows(async {
             use crate::editor::gis2d::commands::example::set_active_example;
             use crate::editor::gis2d::commands::view::{fit_world, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility};
@@ -77,11 +77,29 @@ fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows
                 command: Gis2dCommand,
                 view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<usize, String> {
                 let command_id = command.command_id();
+                let command_context = match &command { Gis2dCommand::SetActiveExample(payload) => format!("{command_id} exampleId={:?}", payload.example_id), _ => command_id.to_string() };
                 let meta = ActionMeta { instance_id: 86, view_state: Some(semio_plugin::artifact_app_laws::receive_view_fixture(view.clone(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock())), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
-                semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_id}: {error:?}"))?;
-                let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_id}: {error:?}"))?;
-                Box::pin(artifact_app_laws::load_published_documents(app, &receipt.effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx)).await.map_err(|error| format!("{command_id}: {error:?}"))?;
+                semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_context} dispatch: {error:?}"))?;
+                let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{command_context} settlement: {error:?}"))?;
+                Box::pin(artifact_app_laws::load_published_documents(app, &receipt.effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx)).await.map_err(|error| format!("{command_context} document load: {error:?}; {}", artifact_app_laws::fixture_document_load_diagnostic(&*app, cx)))?;
                 Ok(receipt.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowConfig).count())
+            }
+
+            fn begin_close_event(cx: &mut semio_framework_job::StepContext<'_>) {
+                artifact_app_laws::fixture_end_turn(cx).expect("settle prior fixture event");
+                let stock = artifact_app_laws::OriginalFixtureCaller::event_stock();
+                if semio_framework_job::testkit::return_budget_is_bound(cx) {
+                    let before = semio_framework_job::testkit::return_budget_snapshot(cx);
+                    let recipient = cx.original_recipient_identity();
+                    artifact_app_laws::fixture_succeed_event_stock(cx, stock).expect("fund the native close event and its live claims");
+                    let after = semio_framework_job::testkit::return_budget_snapshot(cx);
+                    assert_eq!(cx.original_recipient_identity(), recipient);
+                    assert_eq!(after.granted, stock);
+                    assert_eq!(after.spent, Default::default());
+                    assert_eq!((after.claims, after.held_items, after.held_copy_bytes, after.held_capacity_bytes, after.held_release_bytes, after.held_fuel), (before.claims, before.held_items, before.held_copy_bytes, before.held_capacity_bytes, before.held_release_bytes, before.held_fuel));
+                } else {
+                    semio_framework_job::testkit::issue_initiating_event(cx, stock).expect("fund the native close event");
+                }
             }
 
             async fn render(app: &mut Gis2dApp, view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::TiledMapScene, String> {
@@ -219,6 +237,7 @@ fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows
                     .ok_or_else(|| "GIS Map reopened right config is absent".to_string())?;
                 let reopened_left = render(&mut *reopened, &left, scope.cx()).await?;
                 let reopened_right = render(&mut *reopened, &right, scope.cx()).await?;
+                begin_close_event(scope.cx());
                 artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
                 if reopened_payloads != persisted_payloads
                     || reopened_left_config != persisted_left
@@ -234,6 +253,7 @@ fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows
                 if addressed(&wrong, MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: "{}".into() })).is_ok() { return Err("GIS Map accepted the wrong concrete window kind".into()); }
                 Ok(())
             }.await;
+            begin_close_event(scope.cx());
             artifact_app_laws::close_registered_fixture_app(&mut *app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
             outcome.expect("GIS Map exact-window runtime law");
         }))

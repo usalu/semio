@@ -75,11 +75,6 @@ environment = {
     "CARGO_PROFILE_DEV_DEBUG_ASSERTIONS": "true",
     "CARGO_PROFILE_DEV_OVERFLOW_CHECKS": "true",
     "RUST_MIN_STACK": "134217728",
-    "RUSTFLAGS": (
-        "-Z threads=1 -C symbol-mangling-version=hashed -C linker-features=+lld "
-        "-C link-self-contained=+linker -Z unstable-options -C embed-bitcode=no "
-        "-C strip=symbols -Zembed-metadata=no"
-    ),
     "TMPDIR": str(generated / "guest-tmp"),
     "ZIG_GLOBAL_CACHE_DIR": str(generated / "guest-zig"),
     "ZIG_LOCAL_CACHE_DIR": str(generated / "guest-zig-local"),

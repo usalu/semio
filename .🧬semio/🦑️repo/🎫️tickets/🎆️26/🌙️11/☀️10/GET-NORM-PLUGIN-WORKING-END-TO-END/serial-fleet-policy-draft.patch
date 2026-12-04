@@ -1,0 +1,50 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🧵️serial-fallback/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🧵️serial-fallback/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🧵️serial-fallback/🟦️.ts
+@@ -0,0 +1,45 @@
++//! 🧵️ Draft: select a fixed-serial fleet fallback only from verified matching evidence.
++
++export type SerialIdentityV1 = Readonly<{
++  source: string;
++  command: string;
++  toolchain: string;
++  linker: string;
++}>;
++
++export type SerialFallbackInputV1 = Readonly<{
++  offload: boolean;
++  linkedWasm: boolean;
++  fairSlots: number | null;
++  serialSlots: number | null;
++  ordinaryPeakMegabytes: number;
++  policy: Readonly<{ marginPercent: number; minimumMegabytes: number; maximumMegabytes: number }>;
++  serialPeakMegabytes?: number;
++  expected: SerialIdentityV1;
++  observed?: SerialIdentityV1;
++  evidenceAuthenticated: boolean;
++  serialWorkerCapabilityAuthenticated: boolean;
++}>;
++
++export type SerialFallbackDecisionV1 =
++  | Readonly<{ mode: "local" | "fair"; peakMegabytes: number }>
++  | Readonly<{ mode: "serial"; peakMegabytes: number; identity: SerialIdentityV1 }>;
++
++export function planSerialFallbackV1(input: SerialFallbackInputV1): SerialFallbackDecisionV1 {
++  const ordinary = input.ordinaryPeakMegabytes;
++  if (!Number.isSafeInteger(ordinary) || ordinary <= 0) throw Error("Positive bounded ordinary peak required");
++  const local = (): SerialFallbackDecisionV1 => ({ mode: "local", peakMegabytes: ordinary });
++  if (!input.offload) return local();
++  if (Number.isSafeInteger(input.fairSlots) && input.fairSlots! > 0) return { mode: "fair", peakMegabytes: ordinary };
++  const expected = input.expected, observed = input.observed, peak = input.serialPeakMegabytes;
++  if (input.fairSlots !== 0 || !Number.isSafeInteger(input.serialSlots) || input.serialSlots! <= 0 || !input.linkedWasm ||
++      !input.evidenceAuthenticated || !input.serialWorkerCapabilityAuthenticated || observed === undefined ||
++      !["source", "command", "toolchain", "linker"].every(key => {
++        const name = key as keyof SerialIdentityV1;
++        return expected[name].length > 0 && expected[name] === observed[name];
++      }) || !Number.isSafeInteger(peak) || peak! <= 0 || peak! > 16384) return local();
++  const { marginPercent, minimumMegabytes, maximumMegabytes } = input.policy;
++  if (![marginPercent, minimumMegabytes, maximumMegabytes].every(Number.isSafeInteger) || marginPercent < 0 || minimumMegabytes < 1 || maximumMegabytes < minimumMegabytes) throw Error("Invalid placement policy");
++  const placed = Math.min(maximumMegabytes, Math.max(minimumMegabytes, Math.ceil(peak! * (100 + marginPercent) / 100))); 
++  return { mode: "serial", peakMegabytes: placed, identity: expected };
++}

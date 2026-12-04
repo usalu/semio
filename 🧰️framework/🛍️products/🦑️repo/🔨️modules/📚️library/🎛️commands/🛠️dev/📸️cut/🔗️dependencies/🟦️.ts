@@ -1,12 +1,21 @@
 import {existsSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import schema from "../🪟️overlay/🧬️schema/🔣️.json" with {type:"json"};
+
+/** 📏️ Bounds every package link before a binder creates any destination. */
+export function requireBoundedWorkspaceBindingPathsV1(workspace:string,overlay:string,signal?:AbortSignal):void{
+ const policy=schema.definitions.Policy.const;let checked=0;
+ const bound=(path:string)=>{signal?.throwIfAborted();if(++checked>policy.maximumBindings||path.length>policy.maximumPathCharacters)throw Error("Workspace dependency binding exceeds 256 characters or its finite inventory");};
+ const scan=(folder:string)=>{const source=join(workspace,folder,"node_modules"),target=join(overlay,folder,"node_modules");if(!existsSync(source))return;bound(target);for(const entry of readdirSync(source,{withFileTypes:true})){const from=join(source,entry.name),to=join(target,entry.name);bound(to);if(entry.name.startsWith("@")&&statSync(from).isDirectory())for(const name of readdirSync(from))bound(join(to,name));}};
+ scan("");for(const entry of readdirSync(overlay,{withFileTypes:true}))if(entry.isDirectory()&&entry.name!=="node_modules")scan(entry.name);
+}
 
 /** 🔗️ Refuses dependency links that resolve a workspace package outside the copied source overlay. */
 export function requirePinnedWorkspaceBindingsV1(workspace:string,overlay:string):void{
  const live=realpathSync(workspace),held=realpathSync(overlay);let checked=0;
  const inside=(root:string,path:string):string|undefined=>{const part=relative(root,path);return part!==""&&!part.startsWith(".."+sep)&&part!==".."&&!isAbsolute(part)?part:undefined;};
  const check=(from:string,to:string):void=>{
-  if(++checked>65536)throw Error("Bounded workspace dependency inventory required");
+  if(++checked>schema.definitions.Policy.const.maximumBindings)throw Error("Bounded workspace dependency inventory required");
   const source=realpathSync(from),part=inside(live,source);
   if(part===undefined||["node_modules",".cache"].includes(part.split(sep)[0]!))return;
   const expected=join(held,part);

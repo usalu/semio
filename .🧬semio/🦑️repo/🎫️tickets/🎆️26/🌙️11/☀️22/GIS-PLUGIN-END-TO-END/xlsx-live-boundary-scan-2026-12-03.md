@@ -1,0 +1,5 @@
+# Live XLSX Source Boundary Scan
+
+A bounded scan of the 24 explicit XLSX workspace library members used the existing readRustSourceClosureV1 with static wasm32/wasi/p2 cfg, no feature cfg and live source. It took under one second. This is a conservative signal, not the actual Hub native Cargo unit graph, feature selection, generated output accounting, or a compile result. It found no unresolved module errors in the selected cfg.
+
+Against the 262144-byte boundary cited for the failing worksheet-edit unit, worksheet-edit was 301138 bytes in 20 files, over by 38994. The live tree can change while the XLSX owner carves it. Other closest units were base-mutations 253691 (8453 headroom), reference-work 250644 (11500), inferences 239489 (22655), commands 230326 (31818), worksheet-source 229291 (32853), model 205939 (56205), vocabulary 202748 (59396), and base 199277 (62867). Remaining listed members were below 180000 bytes. Unit-specific limits may differ, and feature-selected files or generated sources can alter actual accounting. These are XLSX workspace members, not a proof every unit appears in the planned Hub graph.

@@ -1,0 +1,5 @@
+# Native Execution Route Refresh, 2026-12-04
+
+The fleet worker census reported 0 ready, 15 working, 0 idle, 1 silent, 1 offline, and 1 without a record. No remote action was submitted. The signed fleet operation supports a closed test-file route on a Ready worker, but the prior detailed audit in wasmtime-fleet-refresh-dec02.md found no route for the verified Draw component and descriptor or the registered guest-instance-check envelope. Readiness alone would not prove exact component custody.
+
+Remote execution status reports hermetic workers with network-denied sandboxes. This establishes infrastructure availability, not custody of the exact b8816d9a40d40aa032ef724e5e5055f4041af4974d80d6e12df000371d8340d9 component or an executable acceptance route. The existing native planner requires its content-addressed executable and verified publication and can use only a trusted matching complete cache entry for the warm route, as documented in wasmtime-resource-route-dec01.md. No fresh native acceptance, build, install, remote dispatch, or session change was attempted.

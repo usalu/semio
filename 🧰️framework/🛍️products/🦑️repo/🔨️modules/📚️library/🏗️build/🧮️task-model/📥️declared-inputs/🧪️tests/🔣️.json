@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "graph": {
+    "version": 1,
+    "namedInputs": {"shared":["{workspaceRoot}/manifest.json"]},
+    "projects": {
+      "app": {"name":"app","root":"src/app","namedInputs":{"own":["{projectRoot}/main.ts",{"fileset":"!{projectRoot}/secret/**"}],"cycle":["cycle"]},"targets":{
+        "build":{"execution":{"kind":"noop"},"inputs":["own","^shared","^{projectRoot}/declared",{"input":"shared","projects":["lib","leaf"]},{"input":"shared","dependencies":true},{"env":"MODE"},{"externalDependencies":["z","a",7,"😀","\ue000"]},{"runtime":"tool --version"},{"dependentTasksOutputFiles":"**/*"},{"b":true,"a":true},["value"],null,false,3]},
+        "cycle":{"execution":{"kind":"noop"},"inputs":["cycle"]},
+        "missing-group":{"execution":{"kind":"noop"},"inputs":["^absent"]},
+        "missing-owner":{"execution":{"kind":"noop"},"inputs":[{"input":"shared","projects":["foreign"]}]},
+        "empty":{"execution":{"kind":"noop"},"inputs":[]},
+        "configured":{"execution":{"kind":"noop"},"inputs":["own"],"configurations":{"dev":{"execution":{"env":{"MODE":"dev"}}}},"defaultConfiguration":"dev"},
+        "bad-edge":{"execution":{"kind":"noop"},"dependsOn":["lib:missing"],"inputs":[]}
+      }},
+      "lib":{"name":"lib","root":"src/lib","namedInputs":{"shared":["{projectRoot}/über.rs"]},"targets":{}},
+      "leaf":{"name":"leaf","root":".","targets":{"build":{"execution":{"kind":"noop"}}}}
+    },
+    "dependencies":[{"source":"app","target":"lib","type":"static"},{"source":"app","target":"lib","type":"static"},{"source":"lib","target":"leaf","type":"static"},{"source":"leaf","target":"app","type":"static"}]
+  },
+  "projections": {
+    "app:build":[
+      {"kind":"file","exclude":false,"pattern":"src/app/main.ts"},
+      {"kind":"file","exclude":true,"pattern":"src/app/secret/**"},
+      {"kind":"file","exclude":false,"pattern":"src/lib/über.rs"},
+      {"kind":"file","exclude":false,"pattern":"manifest.json"},
+      {"kind":"file","exclude":false,"pattern":"src/lib/declared"},
+      {"kind":"file","exclude":false,"pattern":"declared"},
+      {"kind":"file","exclude":false,"pattern":"src/lib/über.rs"},
+      {"kind":"file","exclude":false,"pattern":"manifest.json"},
+      {"kind":"file","exclude":false,"pattern":"src/lib/über.rs"},
+      {"kind":"file","exclude":false,"pattern":"manifest.json"},
+      {"kind":"environment","name":"MODE"},
+      {"kind":"external","names":["a","z","😀","\ue000"]},
+      {"kind":"runtime","command":"tool --version"},
+      {"kind":"dependency-outputs"},
+      {"kind":"unsupported","description":"a,b"},
+      {"kind":"unsupported","description":"0"},
+      {"kind":"unsupported","description":"object"},
+      {"kind":"unsupported","description":"boolean"},
+      {"kind":"unsupported","description":"number"}
+    ],
+    "app:empty":[],
+    "app:configured:dev":[
+      {"kind":"file","exclude":false,"pattern":"src/app/main.ts"},
+      {"kind":"file","exclude":true,"pattern":"src/app/secret/**"}
+    ],
+    "leaf:build":[{"kind":"file","exclude":false,"pattern":"**/*"}]
+  },
+  "refusals": {
+    "app:cycle":"Build input group cycle: app:cycle",
+    "app:missing-group":"Unknown build input group: lib:absent",
+    "app:missing-owner":"Unknown build input project: foreign"
+  },
+  "targetRefusals": {
+    "app":"Unknown build task: app",
+    "app:unknown":"Unknown build task: app:unknown",
+    "app:configured:absent":"Unknown build configuration: app:configured:absent\nUnbekannte Build-Konfiguration: app:configured:absent",
+    "app:bad-edge":"Unknown build task dependency: app:bad-edge depends on lib:missing, but project lib defines no target missing",
+    "":"Expected repo inputs <project:target>\nErwartet: repo inputs <project:target>"
+  }
+}

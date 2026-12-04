@@ -29,3 +29,6 @@ Ueli: "Restarting must never be the solution. Fix everything and make sure this 
 - No fix may rely on restarting a process, a service, a daemon or a machine to reclaim memory or recover (no self-restart guards, no checkpoint-restart to drop heap, no reboot advice, no watchdog kills). Memory must stay bounded by construction at any uptime: find the retainer/leak with measurements (heap snapshots, footprint over time) and remove it; under pressure, shed caches and apply backpressure, never restart.
 - OS daemons (fseventsd, Spotlight, git fsmonitor) must stay small because we stop the churn/leaked watchers that make them grow — never by restarting them.
 - Existing restart-based stopgaps (T/🧰️scripts/cache-rss-guard) stay only until their root fix lands, then are deleted.
+
+## Addendum L13 (12/03): lanes test via `repo stage test|typecheck`; never edit live
+Once L13 lands, test and type-check a stage with `repo stage test <stage> [-- files...]` and `repo stage typecheck <stage> [files...]` (warm overlay at `~/.l/<4hex>/st-<lane>-<6hex>`, live plus stage, real folders for ✏️s/.🧬semio/🌎️hub, same markers/aliases/harness as the land check, one process at nice 10). Never edit live files to run a test, not even briefly. Until it lands, run it from a land overlay: see `/Users/ueli/semio-wave-sp/1201/L13/boot.ts` and `selfhost.ts`.

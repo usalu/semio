@@ -3,6 +3,31 @@
   "$id": "https://semio.tech/framework/build/land/v1",
   "title": "Land: a changeset staged in a scratch overlay, checked against that overlay and applied atomically under the area locks",
   "definitions": {
+    "Status": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "fixed", "reads", "locks"],
+      "properties": {
+        "version": {"const": 1},
+        "fixed": {
+          "type": "object", "additionalProperties": false, "required": ["open", "next"],
+          "properties": {"open": {"type": "boolean"}, "next": {"type": "string", "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"}}
+        },
+        "reads": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "command", "etaMs"],
+            "properties": {"id": {"type": "string", "pattern": "^pid [1-9][0-9]*$"}, "command": {"type": "string"}, "etaMs": {"type": ["integer", "null"], "minimum": 0}}
+          }
+        },
+        "locks": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["area", "owner"],
+            "properties": {"area": {"type": "string"}, "owner": {"type": "string"}}
+          }
+        }
+      }
+    },
     "Sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "Area": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
     "Path": {"type": "string", "minLength": 1, "maxLength": 256},
@@ -123,7 +148,7 @@
             "testBudgetMs": {"type": "integer", "minimum": 1000},
             "offloadEnvironment": {"type": "object", "additionalProperties": {"type": "string"}},
             "workspaceBound": {"type": "array", "items": {"type": "string", "minLength": 3}},
-            "grantWait": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "waiting", "admitted"], "properties": {"milliseconds": {"type": "integer", "minimum": 1000}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
+            "grantWait": {"type": "object", "additionalProperties": false, "description": "The capacity wait of the test files of one gate run: they queue once, in order, and wait together for at most `deadlineMilliseconds` (the time spent waiting for a grant, never the time a file runs); while a file waits the gate says every `progressMilliseconds` where it stands, and after `offloadAfterMilliseconds` it asks the fleet to run that file instead.", "required": ["deadlineMilliseconds", "progressMilliseconds", "offloadAfterMilliseconds", "waiting", "repeated", "admitted"], "properties": {"deadlineMilliseconds": {"type": "integer", "minimum": 1000}, "progressMilliseconds": {"type": "integer", "minimum": 1000}, "offloadAfterMilliseconds": {"type": "integer", "minimum": 1000}, "repeated": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "waiting": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}, "admitted": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}}}},
             "benchCommand": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
             "remote": {"type": "object", "additionalProperties": false, "required": ["variable", "modes", "typecheckSeconds", "testSeconds", "parallel", "waitSeconds", "pollSeconds"], "properties": {"variable": {"type": "string", "minLength": 1}, "modes": {"type": "array", "minItems": 1, "items": {"enum": ["auto", "never"]}}, "typecheckSeconds": {"type": "integer", "minimum": 1}, "testSeconds": {"type": "integer", "minimum": 1}, "parallel": {"type": "integer", "minimum": 1}, "waitSeconds": {"type": "integer", "minimum": 0}, "pollSeconds": {"type": "integer", "minimum": 1}}}
           }

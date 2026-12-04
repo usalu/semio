@@ -1,5 +1,6 @@
 /** 🧪️ Backup restore: test support exporting `BackupRestoreRound`, `runBackupRestoreDrill`, `ShutdownDrillRound`, `SHUTDOWN_EXIT_BOUND_MS` and more. */
 import {readHubDrillRequestV1} from "./🎛️request/🟦️.ts";
+import {hubArchiveArgumentsV1} from "./📦️archive/🟦️.ts";
 /** 💾️ The hub backup/restore drill, zero-touch: a fresh data root carrying a copy of a published trusted catalog, one
  * credential user, the real `os-hub` binary, and per round:
  *
@@ -131,11 +132,11 @@ export async function runBackupRestoreDrill(parent:LocalHubHostV1,phase:Resource
       onProgress(`round ${round}: SIGTERM → exit ${result.sigtermToExitMs} ms; archiving`);
       const archiveStarted = Date.now();
       const originalDigests = await fileDigests(original,context.control);
-      await command(context,"tar",["-cf",archive,"-C",original,"."]);
+      await command(context,"tar",hubArchiveArgumentsV1("create",context.diagnosticsRoot,archive,original));
       result.archiveMs = Date.now() - archiveStarted;
       result.archiveBytes = (await lstat(archive)).size;
       const restoreStarted = Date.now();
-      await command(restoredContext,"tar",["-xf",archive,"-C",restored]);
+      await command(restoredContext,"tar",hubArchiveArgumentsV1("restore",restoredContext.diagnosticsRoot,archive,restored));
       result.restoreMs = Date.now() - restoreStarted;
       const restoredDigests = await fileDigests(restored,restoredContext.control);
       result.files = originalDigests.size;

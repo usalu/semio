@@ -164,6 +164,7 @@ export function analyzeDoctorV1(facts:DoctorFactsV1,options:DoctorAnalysisOption
    if(waiter.waitedSeconds<policy.capacity.waitWarnSeconds)continue;
    add("capacity.wait-long",waiter.waitedSeconds>=policy.capacity.waitErrorSeconds?"error":"warn",waiter.operation,{operation:waiter.operation,pid:waiter.pid,command:commandOf(waiter.pid),waitedSeconds:waiter.waitedSeconds,reason:waiter.reason,blocker:waiter.blocker??"-",holder:waiter.holder??"none",needMegabytes:waiter.needMegabytes,headroomMegabytes:capacity.headroomMegabytes,floorMegabytes:host?.floorMegabytes??0});
   }
+  for(const grant of capacity.grants)if(grant.orphaned!==undefined)add("capacity.grant-orphaned","warn",grant.operation,{operation:grant.operation,pid:grant.pid,command:commandOf(grant.pid),idleSeconds:grant.orphaned.idleSeconds,heldSeconds:grant.heldSeconds,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes??0,chargedMegabytes:grant.orphaned.chargedMegabytes});
   if(capacity.waiters.length>0)for(const grant of capacity.grants){
    if(grant.heldSeconds>=policy.capacity.idleGrantSeconds&&grant.observedMegabytes!==null&&grant.reservedMegabytes>0&&grant.observedMegabytes*100<grant.reservedMegabytes*policy.capacity.idleObservedPercent)add("capacity.grant-idle","warn",grant.operation,{operation:grant.operation,pid:grant.pid,command:commandOf(grant.pid),heldSeconds:grant.heldSeconds,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes});
   }

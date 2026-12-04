@@ -16,7 +16,8 @@ import (
 
 // #region 🗣️McpDescriptions
 
-func mcpDesc(kind providers.McpClientKind, key string) string {
+// 🗣️McpDescription selects the client profile text with the generic text as the fallback.
+func McpDescription(kind providers.McpClientKind, key string) string {
 	if kind == "" {
 		kind = providers.McpClientGeneric
 	}
@@ -249,6 +250,7 @@ var mcpDescriptionTable = map[string]map[providers.McpClientKind]string{
 		providers.McpClientClaude:  "Fetch when Claude Code must read one checkpoint record before tying hooks or tickets to history.",
 		providers.McpClientCodex:   "Fetch when Codex must read one checkpoint record before tying hooks or tickets to history.",
 	},
+	"tool_ticket_page": {providers.McpClientGeneric: "Read the next bounded page of the ticket listing. Use the cursor from repo://tickets or the preceding page; a changed listing requires restarting."},
 	"tool_ticket_open": {
 		providers.McpClientGeneric: "Use at the start of any tracked task that will touch the repository and needs a durable workspace folder.",
 		providers.McpClientCursor:  "Use at the start of a Cursor agent task that will touch the repository and needs a durable workspace folder; use when a plan id should be bound for later archival on close.",

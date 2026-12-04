@@ -1,0 +1,42 @@
+[
+  {
+    "name": "R0 load the Process demo at desktop size",
+    "js": "(async()=>{const h=window.__h;const state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,75000,'initial Process demo');window.__responsiveState=state;return h.json(state)})()",
+    "timeoutMs": 90000,
+    "capture": true,
+    "minCanvasPixels": 200
+  },
+  {
+    "name": "R1 a narrow portrait viewport keeps the workpiece and timeline",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "js": "(async()=>{const h=window.__h;await h.until(()=>innerWidth===390&&innerHeight===844,15000,'resized viewport');const c=await h.until(()=>{const canvas=document.querySelector('.semio-world-3d-host canvas');const r=canvas?.getBoundingClientRect();return r&&Math.min(r.right,innerWidth)-Math.max(r.left,0)>120&&Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>120?canvas:null},20000,'visible workpiece canvas');const s=await h.stepsNow(s=>s.n===4&&s.k===4&&Number.isFinite(s.vol),30000,'same timeline');h.ok(s.vol===window.__responsiveState.vol,'viewport resize changed stock volume');h.ok(c.width>0&&c.height>0,'empty canvas');return h.json({width:innerWidth,height:innerHeight,state:s})})()",
+    "timeoutMs": 65000,
+    "capture": true,
+    "minCanvasPixels": 200
+  },
+  {
+    "name": "R2 tablet viewport keeps the workpiece and timeline",
+    "viewport": {
+      "width": 834,
+      "height": 1112
+    },
+    "js": "(async()=>{const h=window.__h;await h.until(()=>innerWidth===834&&innerHeight===1112,15000,'resized viewport');const c=await h.until(()=>{const canvas=document.querySelector('.semio-world-3d-host canvas');const r=canvas?.getBoundingClientRect();return r&&Math.min(r.right,innerWidth)-Math.max(r.left,0)>120&&Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>120?canvas:null},20000,'visible workpiece canvas');const s=await h.stepsNow(s=>s.n===4&&s.k===4&&Number.isFinite(s.vol),30000,'same timeline');h.ok(s.vol===window.__responsiveState.vol,'viewport resize changed stock volume');h.ok(c.width>0&&c.height>0,'empty canvas');return h.json({width:innerWidth,height:innerHeight,state:s})})()",
+    "timeoutMs": 65000,
+    "capture": true,
+    "minCanvasPixels": 200
+  },
+  {
+    "name": "R3 restoring desktop size keeps the same model",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "js": "(async()=>{const h=window.__h;await h.until(()=>innerWidth===1440&&innerHeight===900,15000,'resized viewport');const c=await h.until(()=>{const canvas=document.querySelector('.semio-world-3d-host canvas');const r=canvas?.getBoundingClientRect();return r&&Math.min(r.right,innerWidth)-Math.max(r.left,0)>120&&Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>120?canvas:null},20000,'visible workpiece canvas');const s=await h.stepsNow(s=>s.n===4&&s.k===4&&Number.isFinite(s.vol),30000,'same timeline');h.ok(s.vol===window.__responsiveState.vol,'viewport resize changed stock volume');h.ok(c.width>0&&c.height>0,'empty canvas');return h.json({width:innerWidth,height:innerHeight,state:s})})()",
+    "timeoutMs": 65000,
+    "capture": true,
+    "minCanvasPixels": 200
+  }
+]

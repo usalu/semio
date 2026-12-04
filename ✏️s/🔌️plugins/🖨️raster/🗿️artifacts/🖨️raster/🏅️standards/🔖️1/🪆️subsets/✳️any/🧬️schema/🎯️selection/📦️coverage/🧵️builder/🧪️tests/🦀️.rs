@@ -1,4 +1,12 @@
-use super::*;
+use std::mem::size_of;
+use semio_framework_value::{
+    retained_clone::OriginalEffectReply, shared_issuance::SealedShared,
+    RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneStep,
+};
+use semio_s_artifact_raster_raster_model::{
+    RasterSelectionSpan, RasterSelectionSpans, RasterSelectionSpansBuilder,
+    RasterSpanPage, RASTER_SELECTION_PAGE_ROWS,
+};
 use semio_framework_value::OriginalRetirementFailure;
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 

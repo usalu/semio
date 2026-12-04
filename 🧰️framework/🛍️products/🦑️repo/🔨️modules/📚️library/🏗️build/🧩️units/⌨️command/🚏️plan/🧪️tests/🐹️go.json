@@ -1,0 +1,14 @@
+{
+  "files": {
+    "go.mod": "module example.com/units\n\ngo 1.25\n",
+    "core/core.go": "package core\nimport \"strings\"\nfunc Value(s string) string { return strings.TrimSpace(s) }\n",
+    "client/client.go": "package client\nimport \"example.com/units/core\"\nfunc Value(s string) string { return core.Value(s) }\n",
+    "client/unselected_plan9.go": "package client\n",
+    "client/client_test.go": "package client_test\nimport (\"testing\"; \"example.com/units/client\")\nfunc TestValue(t *testing.T) { if client.Value(\" ok \") != \"ok\" { t.Fail() } }\n",
+    "cmd/main.go": "package main\nimport \"example.com/units/client\"\nfunc main(){_ = client.Value(\"ok\")}\n"
+  },
+  "units": ["go:example.com/units/client", "go:example.com/units/client#test", "go:example.com/units/cmd", "go:example.com/units/core"],
+  "edges": 3,
+  "layers": 3,
+  "bazel": {"unit": "go:example.com/units/cmd", "dependencySources": ["client/client.go", "core/core.go"]}
+}

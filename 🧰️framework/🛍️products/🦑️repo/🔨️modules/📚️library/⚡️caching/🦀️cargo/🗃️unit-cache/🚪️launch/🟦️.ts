@@ -214,23 +214,25 @@ export async function retryAfterOutOfSpaceV1<T>(options:Readonly<{store:string;l
 }
 
 /** 🛑️ After a compile ran out of space: collects once, right now, and says so in the selected language. The caller retries its command once and calls `reportUnitCacheStillFullV1` if that fails the same way. */
-export async function collectAfterOutOfSpaceV1(options:Readonly<{root:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void;nowMs?:number}>):Promise<Readonly<{lanes:number;incremental:number;sessions:number;units:number}>>{
- const volume=measureVolumeV1(options.root,options.capacityBytes);let applied={lanes:0,incremental:0,sessions:0,units:0};
+export const outOfSpaceVolumePathV1=(root:string,writeRoot?:string):string=>writeRoot??root;
+
+export async function collectAfterOutOfSpaceV1(options:Readonly<{root:string;writeRoot?:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void;nowMs?:number}>):Promise<Readonly<{lanes:number;incremental:number;sessions:number;units:number}>>{
+ const volume=measureVolumeV1(outOfSpaceVolumePathV1(options.root,options.writeRoot),options.capacityBytes);let applied={lanes:0,incremental:0,sessions:0,units:0};
  try{const result=await collectGarbageSingleFlightV1(options.root,options.capacityBytes,{nowMs:options.nowMs});if(!result.running)applied=result.applied;}catch{}
  options.report(laneMessageV1("outOfSpace",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes),...applied},options.language));
  return applied;
 }
 
 /** 🔄️ Runs a command; while it reports a full image and retries remain, collects and runs it again. The command that is returned is the last one run; `stillFull` is called when the last retry failed the same way. */
-export async function retryWhenFullV1<E extends Readonly<{full:boolean}>>(run:()=>Promise<E>,ports:Readonly<{collect:()=>Promise<unknown>;stillFull:()=>void}>,retries:number=UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1):Promise<E>{
+export async function retryWhenFullV1<E extends Readonly<{full:boolean}>>(run:()=>Promise<E>,ports:Readonly<{collect:()=>Promise<unknown>;stillFull:()=>void|Promise<void>}>,retries:number=UNIT_CACHE_OUT_OF_SPACE_RETRIES_V1):Promise<E>{
  let execution=await run();
- for(let attempt=0;execution.full&&attempt<retries;attempt++){await ports.collect();execution=await run();if(execution.full)ports.stillFull();}
+ for(let attempt=0;execution.full&&attempt<retries;attempt++){await ports.collect();execution=await run();if(execution.full)await ports.stillFull();}
  return execution;
 }
 
 /** 🧾️ The retry failed the same way: the space is held by running lanes, not by anything collectable. */
-export function reportUnitCacheStillFullV1(options:Readonly<{root:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void}>):void{
- const volume=measureVolumeV1(options.root,options.capacityBytes);options.report(laneMessageV1("stillFull",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes)},options.language));
+export function reportUnitCacheStillFullV1(options:Readonly<{root:string;writeRoot?:string;capacityBytes:number;language:"en"|"de";report:(line:string)=>void}>):void{
+ const volume=measureVolumeV1(outOfSpaceVolumePathV1(options.root,options.writeRoot),options.capacityBytes);options.report(laneMessageV1("stillFull",{freeGib:gib(volume.freeBytes),volumeGib:gib(volume.volumeBytes)},options.language));
 }
 
 /** 🈵️ After a compile in a lane found its image full and nothing reclaimable (the retry failed the same way): records the capacity as the peak the crate set needs (so the next birth and the next growth aim above it), decides from the growth plan whether the image grows when no build holds it or is capped, and says which in the selected language: the typed refusal of a full lane, never a silent restart from an empty lane. Answers the verdict, `undefined` for a lane without an image of its own. Never throws. */

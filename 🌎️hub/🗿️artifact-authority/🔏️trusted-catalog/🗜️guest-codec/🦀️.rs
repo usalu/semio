@@ -1,6 +1,7 @@
 //! 🗜️ Guest codec calls: a verified package's lazily compiled actor, its pinned codec rows and the off-worker interpreter with cancellation.
 
 use super::*;
+use semio_plugin_host::GuestRuntime;
 
 /// 🗜️ One verified package's actor, compiled when a document operation needs it and kept within the
 /// catalog's residency budget ([`GuestResidencyLedgerV1`]). Its codec rows that neither a linked native
@@ -9,10 +10,10 @@ use super::*;
 /// by that call, whichever comes first — so a hub serves without interpreting its whole catalog first and
 /// no codec call ever runs on a row its component did not answer as the trust record says.
 pub(super) struct GuestArtifactComponent {
-    pub(super) runtime: Arc<semio_plugin_interpreter_runtime::OwnedRuntime>,
+    pub(super) runtime: Arc<semio_plugin_host::GuestRuntimes>,
     pub(super) package: PackageRef,
     pub(super) component: TrustedCatalogAsset,
-    pub(super) compiled: GuestResidencyV1<semio_plugin_interpreter_runtime::OwnedCompiledGuest>,
+    pub(super) compiled: GuestResidencyV1<semio_plugin_host::CompiledHandle>,
     pub(super) position: usize,
     pub(super) component_sha256: [u8; 32],
     pub(super) rows: Vec<(String, [u8; 32])>,
@@ -22,13 +23,14 @@ pub(super) struct GuestArtifactComponent {
 }
 
 impl GuestArtifactComponent {
-    async fn compiled(&self, context: &OperationContext<'_>) -> Result<Arc<semio_plugin_interpreter_runtime::OwnedCompiledGuest>, AuthorityError> {
+    async fn compiled(&self, context: &OperationContext<'_>) -> Result<Arc<semio_plugin_host::CompiledHandle>, AuthorityError> {
         self.compiled
             .acquire(context, || async {
                 context.report(AuthorityProgress { stage: AuthorityProgressStage::GuestCompiling, completed_units: 0, total_units: 1 })?;
                 let bytes = self.component.read(context).await?;
                 let runtime = Arc::clone(&self.runtime);
-                let compiled = interpret_off_worker(context, move |_handle, _progress, _cancellation| runtime.compile_component(&bytes).map_err(semio_plugin_guest_contract::TurnFault::Host)).await?.map_err(|error| catalog_error(format!("{}: {error}", self.package.package.0)))?;
+                let package = self.package.clone();
+                let compiled = interpret_off_worker(context, move |handle, _progress, _cancellation| handle.block_on(runtime.compile(&package, &bytes)).map_err(semio_plugin_guest_contract::TurnFault::Host)).await?.map_err(|error| catalog_error(format!("{}: {error}", self.package.package.0)))?;
                 context.report(AuthorityProgress { stage: AuthorityProgressStage::GuestCompiling, completed_units: 1, total_units: 1 })?;
                 Ok(compiled)
             })
@@ -90,7 +92,7 @@ impl GuestArtifactComponent {
     }
 
     /// 🔐️ One row: the component's own `pack-schema-hash`, compared with the trust record and remembered for this engine.
-    async fn verify_row(&self, compiled: Arc<semio_plugin_interpreter_runtime::OwnedCompiledGuest>, schema: &str, expected: [u8; 32], context: &OperationContext<'_>) -> Result<(), AuthorityError> {
+    async fn verify_row(&self, compiled: Arc<semio_plugin_host::CompiledHandle>, schema: &str, expected: [u8; 32], context: &OperationContext<'_>) -> Result<(), AuthorityError> {
         context.checkpoint()?;
         let (runtime, row_schema) = (Arc::clone(&self.runtime), schema.to_string());
         let observed = interpret_off_worker(context, move |handle, progress, cancellation| handle.block_on(runtime.codec_pack_schema_hash_observed(&compiled, &row_schema, GUEST_CODEC_BUDGET, |fuel, _elapsed| progress(fuel), cancellation)))

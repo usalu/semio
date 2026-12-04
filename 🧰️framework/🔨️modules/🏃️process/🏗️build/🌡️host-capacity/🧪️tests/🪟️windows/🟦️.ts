@@ -8,6 +8,7 @@ import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,requireHostCapacityV1,withHostCapacityV1,type HostSampleV1} from "../../🟦️.ts";
 import type {WindowsMemoryPortV1,WindowsMemoryUnknownV1} from "../../🪟️native-memory/🟦️.ts";
+import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
 import {cgroupV1CpuFilesV1,observeTreeMegabytesV1,parseProcessTableV1,readHostCoresV1,readHostCountersV1,reduceHostSampleV1,treeMegabytesV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -16,7 +17,7 @@ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 const here=fileURLToPath(new URL(".",import.meta.url)),policy=readHostCapacityPolicyV1(decisionFixture.policy);
 const blind:WindowsMemoryUnknownV1={known:false,reason:"host-call",call:"CreateToolhelp32Snapshot",error:5,detail:"",text:{en:"the Windows call CreateToolhelp32Snapshot failed (error 5)",de:"der Windows-Aufruf CreateToolhelp32Snapshot schlug fehl (Fehler 5)"}};
 const blindPort:WindowsMemoryPortV1={memory:()=>blind,processes:()=>blind};
-const portOf=(text:string):WindowsMemoryPortV1=>({memory:()=>blind,processes:()=>({known:true,unreadable:0,rows:parseProcessTableV1(text).map(row=>({pid:row.pid,parent:row.parent,name:"p.exe",workingSetBytes:row.rssKilobytes*1024,privateBytes:row.rssKilobytes*1024}))})});
+const portOf=(text:string):WindowsMemoryPortV1=>({memory:()=>blind,processes:()=>({known:true,unreadable:0,rows:parseProcessTableV1(text).map(row=>({pid:row.pid,parent:row.parent,name:"p.exe",commandLine:null,workingSetBytes:row.rssKilobytes*1024,privateBytes:row.rssKilobytes*1024}))})});
 
 test("the Windows process table is parsed through the shared parser and equals the independent Python tree sum", async () => {
  const rows=parseProcessTableV1(fixture.processTable);expect(rows.length).toBe(5);
@@ -78,4 +79,10 @@ test("a cgroup v1 CPU quota bounds the cores like the v2 quota, from the same ki
 
 test("the fixture file is the one the tests read", () => {
  expect(JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")).trees["100"]).toBe(35);
+});
+
+test("the Windows process rows the warden classifies carry the full command line, the image name where the kernel refuses it, and nothing from a blind walk",async()=>{
+ const port:WindowsMemoryPortV1={memory:()=>blind,processes:()=>({known:true,unreadable:1,rows:[{pid:4,parent:0,name:"System",commandLine:null,workingSetBytes:null,privateBytes:null},{pid:40,parent:4,name:"bun.exe",commandLine:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run",workingSetBytes:4096,privateBytes:2048}]})};
+ expect(await readHostProcessRowsV1("win32",port)).toEqual([{pid:4,ppid:0,kilobytes:0,name:"System",command:"System"},{pid:40,ppid:4,kilobytes:2,name:"bun.exe",command:"C:\\semio\\bun.exe C:\\semio\\🧰️framework\\x\\🟦️.ts --boot-child run"}]);
+ expect(await readHostProcessRowsV1("win32",blindPort)).toEqual([]);
 });

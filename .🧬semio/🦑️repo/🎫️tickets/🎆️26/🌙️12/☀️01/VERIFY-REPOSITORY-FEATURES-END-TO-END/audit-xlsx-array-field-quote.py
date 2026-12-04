@@ -1,4 +1,4 @@
-"""🧪 Run staged borrowed-field quotes with actual framework grant accounting."""
+"""🧪 Run live borrowed-field quotes with actual framework grant accounting."""
 
 import json
 from pathlib import Path
@@ -34,14 +34,7 @@ borrowed = borrowed[borrowed.index("pub trait OriginalBinaryReadSource"):borrowe
 atoms = (reader / "🔤️.rs").read_text()
 atoms = "\n".join(line.replace(",semio_framework_value::RetireOwned", "")
                   for line in atoms.splitlines() if not line.startswith(("//!", "use super", "#[value")))
-patch = (ticket / "xlsx-array-field-quote.patch").read_text()
-for name, next_name in (("OriginalCommandVarint", "OriginalCommandField"), ("OriginalCommandField", None)):
-    start = patch.index(" impl " + name + "{")
-    end = patch.index(" impl " + next_name + "{", start) if next_name else len(patch)
-    added = "\n".join(line[1:] for line in patch[start:end].splitlines() if line.startswith("+"))
-    anchor = "impl " + name + "{"
-    assert atoms.count(anchor) == 1 and "borrowed_next_demand(&self)" in added
-    atoms = atoms.replace(anchor, anchor + "\n" + added)
+assert atoms.count("fn borrowed_next_demand(&self)") == 2
 
 fixture = json.loads((ticket / "xlsx-array-original-payload.json").read_bytes())
 cases = [(list(bytes.fromhex(case["wire"])[3:]), case["fields"]) for case in fixture["valid"]]

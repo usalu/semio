@@ -3,7 +3,7 @@ import {createHash,randomBytes} from "node:crypto";
 import {createReadStream,createWriteStream,readdirSync,type BigIntStats} from "node:fs";
 import {lstat,mkdir,readdir,readFile,readlink,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
 import {hostname} from "node:os";
-import {dirname,isAbsolute,join,posix} from "node:path";
+import {dirname,join,posix} from "node:path";
 import {spawn} from "node:child_process";
 import {createGunzip,createGzip,gunzipSync,gzipSync} from "node:zlib";
 import {Writable} from "node:stream";
@@ -12,7 +12,9 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {FLEET_FETCH_POLICY_V1 as policy,fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,planFleetInstallHardlinkRestoreV1,type FleetInstallHardlinkV1} from "./🔗️hardlinks/🟦️.ts";
+import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+import {FleetInstallInodeRefusalV1,FleetInstallInodeProofRefusalV1,fleetInstallInodeLowerBoundV1,fleetInstallPlannedInodeUpperBoundV1,fleetInstallInodeRefusalV1,isFleetInstallInodeRefusalV1} from "./📏️inode/🟦️.ts";
+import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,fleetInstallRelativeNameV1,planFleetInstallHardlinkRestoreV1,type FleetInstallHardlinkV1} from "./🔗️hardlinks/🟦️.ts";
 
 /** 🔒️ The tarball integrities a lockfile pins: `name@version integrity` for every entry of the lockfile that has one, sorted, with their count and digest. */
 export function fleetInstallLockV1(text:string):Readonly<{packages:number;sha256:string}>{
@@ -27,7 +29,7 @@ export function fleetInstallLockV1(text:string):Readonly<{packages:number;sha256
 }
 const lockOf=async(directory:string,file:string):Promise<Readonly<{packages:number;sha256:string}>|undefined>=>{try{return fleetInstallLockV1(await readFile(join(directory,file),"utf8"));}catch{return undefined;}};
 const installIndexVersion=schema.definitions.InstallIndex.properties.version.const;
-const signedText=(manifest:Omit<FleetInstallManifestV1,"publisher">,origin:string):string=>JSON.stringify([installIndexVersion,origin,manifest.key,manifest.index.sha256,manifest.fingerprint,manifest.shape.sha256,manifest.lock.sha256,manifest.projectionSha256,manifest.installed,manifest.roots,manifest.storeRoot]);
+const signedText=(manifest:Omit<FleetInstallManifestV1,"publisher">,origin:string):string=>JSON.stringify([installIndexVersion,origin,manifest.key,manifest.index.sha256,manifest.fingerprint,schema.definitions.InstallShapeSignedFields.const.map(field=>manifest.shape[field as keyof FleetInstallShapeV1]),manifest.lock.sha256,manifest.projectionSha256,manifest.installed,manifest.roots,manifest.storeRoot]);
 
 /** 🧬️ What a restored tree must equal: the counts and digest the installer's own scan reports. */
 export type FleetInstallShapeV1=Readonly<{entries:number;directories:number;files:number;links:number;sha256:string}>;
@@ -70,7 +72,7 @@ export type FleetInstallRequestV1=Readonly<{
 }>;
 
 /** 📚️ What the index blob of a pack lists: the directories to create, the links to recreate and the unit blobs to extract. */
-export type FleetInstallIndexV1=Readonly<{version:typeof installIndexVersion;directories:readonly string[];links:readonly Readonly<{path:string;target:string}>[];hardlinks:readonly FleetInstallHardlinkV1[];units:readonly Readonly<{path:string;sha256:string;bytes:number;maximumPathUnits:number}>[]}>;
+export type FleetInstallIndexV1=Readonly<{version:typeof installIndexVersion;inodeUpperBound:number;directories:readonly string[];links:readonly Readonly<{path:string;target:string}>[];hardlinks:readonly FleetInstallHardlinkV1[];units:readonly Readonly<{path:string;sha256:string;bytes:number;maximumPathUnits:number}>[]}>;
 const KEY=/^inst-[a-f0-9]{64}$/u;
 const guard=(value:unknown,message:string):void=>{const errors=validateJsonSchemaSubset({$ref:"#/definitions/InstallManifest"},value,schema);if(errors.length)throw Error(`${message}: ${errors[0]}`);};
 const guardIndex=(value:unknown):void=>{const errors=validateJsonSchemaSubset({$ref:"#/definitions/InstallIndex"},value,schema);if(errors.length)throw Error(`Closed install index required: ${errors[0]}`);};
@@ -100,33 +102,41 @@ const runTar=(argv:readonly string[],cwd:string,check:()=>void,stdio:["pipe"|"ig
 };
 const closed=(child:ReturnType<typeof spawn>):Promise<number>=>new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",code=>resolve(code??-1));});
 
-/** 🧭️ Checks whether a pack can reproduce the exact raw link target in another worktree. */
-function fleetInstallLinkRelocatableV1(target:string,relative:string,storeRoot:string):boolean{
- if(/^[a-zA-Z]:[\\/]/u.test(target))return false;
- if(isAbsolute(target))return storeRoot!==""&&(target===storeRoot||target.startsWith(storeRoot.replace(/[\\/]+$/u,"")+"/"));
- return !posix.normalize(posix.join(posix.dirname(relative),target.replaceAll("\\","/"))).startsWith("..");
+function absoluteFleetInstallLinkV1(path:string,platform:NodeJS.Platform):string|undefined{
+ if(platform==="win32")return /^[A-Za-z]:\//u.test(path)&&fleetInstallRelativeNameV1(path.slice(3))?path[0]!.toUpperCase()+path.slice(1):undefined;
+ return path.startsWith("/")&&!path.startsWith("//")&&posix.normalize(path)===path?path:undefined;
 }
 
-/** 🚫️ Names the first symbolic link below the roots that cannot be moved to another worktree path: an absolute target outside `storeRoot` (the prefix a restore rewrites to the local one; the caller passes the worktree root, which holds both the dependency store and the workspace packages the generation links to) or a relative target that escapes the roots. */
-export async function firstNonRelocatableLinkV1(directory:string,roots:readonly string[],check:()=>void,storeRoot:string=""):Promise<string|undefined>{
- const walk=async(path:string,relative:string):Promise<string|undefined>=>{
-  check();
-  let names:string[];try{names=await readdir(path);}catch{return undefined;}
-  for(const name of names){
-   const child=join(path,name),facts=await lstat(child).catch(()=>undefined),here=posix.join(relative,name);
-   if(!facts)continue;
-   if(facts.isSymbolicLink()){if(!fleetInstallLinkRelocatableV1(await readlink(child).catch(()=>"/"),here,storeRoot))return here;}
-   else if(facts.isDirectory()){const found=await walk(child,here);if(found)return found;}
-  }
-  return undefined;
- };
- for(const root of roots){const path=join(directory,...root.split("/")),facts=await lstat(path).catch(()=>undefined);if(!facts)continue;if(facts.isSymbolicLink())return root;const found=await walk(path,root);if(found)return found;}
- return undefined;
+type FleetInstallLinkBindingV1=Readonly<{kind:"relative"}|{kind:"store";suffix:string}>;
+
+/** 🧭️ Classifies a pack link using the actual host's path dialect and the signed checkout boundary. */
+export function fleetInstallLinkBindingV1(raw:string,relative:string,storeRoot:string,platform:NodeJS.Platform=process.platform):FleetInstallLinkBindingV1|undefined{
+ if(!raw||/[\u0000-\u001f]/u.test(raw))return undefined;
+ const target=fleetInstallLinkTextV1(raw,platform),drive=/^[A-Za-z]:/u.test(target);
+ if(target.startsWith("/")||platform==="win32"&&(drive||raw.startsWith("\\"))){
+  const path=absoluteFleetInstallLinkV1(target,platform);
+  const root=absoluteFleetInstallLinkV1(fleetInstallLinkTextV1(storeRoot,platform).replace(/\/+$/u,""),platform);
+  if(path===undefined||root===undefined||path!==root&&!path.startsWith(root+"/"))return undefined;
+  return {kind:"store",suffix:path.slice(root.length)};
+ }
+ if(/^[A-Za-z]:[\\/]/u.test(raw)||platform==="win32"&&target.split("/").some(part=>part!=="."&&part!==".."&&!fleetInstallRelativeNameV1(part)))return undefined;
+ const resolved=posix.normalize(posix.join(posix.dirname(relative),target));
+ return resolved===".."||resolved.startsWith("../")?undefined:{kind:"relative"};
+}
+
+function fleetInstallRetargetV1(raw:string,binding:FleetInstallLinkBindingV1,root:string,platform:NodeJS.Platform):string|undefined{
+ if(binding.kind==="relative")return raw;
+ const local=fleetInstallLinkTextV1(root,platform).replace(/\/+$/u,"");
+ const destination=absoluteFleetInstallLinkV1(local+binding.suffix,platform);
+ if(destination===undefined||absoluteFleetInstallLinkV1(local,platform)===undefined)return undefined;
+ return platform==="win32"?destination.replaceAll("/","\\"):destination;
 }
 
 /** 🪟️ The text of a link target in the one spelling the pack compares and rewrites: on Windows a junction reads back with backslashes and often the `\\?\` prefix, which would never match the store prefix written with `/`; elsewhere the text is kept. */
 export function fleetInstallLinkTextV1(text:string,platform:NodeJS.Platform=process.platform):string{
- return platform==="win32"?text.replace(/^\\\\\?\\/u,"").replaceAll("\\","/"):text;
+ if(platform!=="win32")return text;
+ const target=text.startsWith("\\\\?\\")||text.startsWith("\\??\\")?text.slice(4):text;
+ return target.replaceAll("\\","/");
 }
 
 /** 🔬️ Digests what a restore must reproduce independently of the checkout path. */
@@ -135,17 +145,18 @@ export async function fleetInstallFingerprintV1(directory:string,roots:readonly 
 }
 
 /** 🧾️ Reads the portable fingerprint and, for publication, verifies the same links can be relocated. */
-async function inspectFleetInstallMetadataV1(directory:string,roots:readonly string[],storeRoot:string,check:()=>void,platform:NodeJS.Platform,requireRelocatable:boolean):Promise<{fingerprint:string;bad?:never}|{bad:string;fingerprint?:never}>{
- const rows:string[]=[],prefix=fleetInstallLinkTextV1(storeRoot,platform).replace(/[\\/]+$/u,"");
+async function inspectFleetInstallMetadataV1(directory:string,roots:readonly string[],storeRoot:string,check:()=>void,platform:NodeJS.Platform,requireRelocatable:boolean):Promise<{fingerprint:string;links:ReadonlyMap<string,string>;bad?:never}|{bad:string;fingerprint?:never}>{
+ const rows:string[]=[],links=new Map<string,string>();
  const walk=async(path:string,relative:string):Promise<string|undefined>=>{
   check();
   for(const name of (await readdir(path)).sort()){
    const child=join(path,name),facts=await lstat(child),here=posix.join(relative,name);
    if(facts.isSymbolicLink()){
     const raw=await readlink(child);
-    if(requireRelocatable&&!fleetInstallLinkRelocatableV1(raw,here,storeRoot))return here;
-    const target=fleetInstallLinkTextV1(raw,platform);
-    rows.push(`l ${here} ${prefix!==""&&target.startsWith(prefix+"/")?"<store>"+target.slice(prefix.length):target}`);
+    const binding=fleetInstallLinkBindingV1(raw,here,storeRoot,platform);
+    if(requireRelocatable){if(binding===undefined)return here;links.set(here,raw);}
+    const target=binding?.kind==="store"?"<store>"+binding.suffix:fleetInstallLinkTextV1(raw,platform);
+    rows.push(`l ${here} ${target}`);
    }else if(facts.isDirectory()){
     rows.push(`d ${here}`);
     const bad=await walk(child,here);if(bad!==undefined)return bad;
@@ -159,7 +170,7 @@ async function inspectFleetInstallMetadataV1(directory:string,roots:readonly str
   rows.push(`r ${root}`);
   const bad=await walk(path,root);if(bad!==undefined)return {bad};
  }
- return {fingerprint:createHash("sha256").update(rows.join("\n")).digest("hex")};
+ return {fingerprint:createHash("sha256").update(rows.join("\n")).digest("hex"),links};
 }
 
 /** 🚧️ Finds a physical install directory without following workspace or generation aliases. */
@@ -175,24 +186,6 @@ async function fleetInstallDirectoryV1(directory:string,root:string,check:()=>vo
   device??=facts.dev;
  }
  return path;
-}
-
-/** 🔁️ Points every absolute link below the roots that starts with the publisher's dependency store at the local one. */
-export async function rewriteFleetInstallLinksV1(directory:string,roots:readonly string[],from:string,to:string,check:()=>void,platform:NodeJS.Platform=process.platform):Promise<number>{
- const source=fleetInstallLinkTextV1(from,platform).replace(/[\\/]+$/u,""),target=to.replace(/[\\/]+$/u,"");let changed=0;
- if(source===fleetInstallLinkTextV1(target,platform))return 0;
- const walk=async(path:string)=>{
-  check();
-  for(const name of await readdir(path)){
-   const child=join(path,name),facts=await lstat(child);
-   if(facts.isSymbolicLink()){const text=fleetInstallLinkTextV1(await readlink(child),platform);if(text.startsWith(source+"/")){const next=target+text.slice(source.length);await rm(child);await symlink(platform==="win32"?next.replaceAll("/","\\"):next,child,platform==="win32"?"junction":"dir");changed++;}}
-   else if(facts.isDirectory())await walk(child);
-  }
- };
- const paths:string[]=[];
- for(const root of roots){const path=await fleetInstallDirectoryV1(directory,root,check);if(path!==undefined)paths.push(path);}
- for(const path of paths)await walk(path);
- return changed;
 }
 
 /** 🧱️ One unit of a pack: a directory subtree or a single file at the depth where packages live (`node_modules/<name>`, `node_modules/@scope/<name>`), listed pre-order and sorted, with the stat signature that lets a later publish reuse its blob. */
@@ -305,6 +298,7 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
  await mkdir(directory,{recursive:true});
  try{
   const linking=captureFleetInstallHardlinksV1(request.directory,request.check),plan=await planFleetInstallPackV1(request.directory,roots,request.check,linking.omit);
+  if(plan.links.length!==metadata.links.size||plan.links.some(link=>metadata.links.get(link.path)!==link.target))throw Error("Pack links changed after ownership verification");
   const proof=await linking.prove(),cache=await readUnitCache(context.root),packed:Array<FleetInstallIndexV1["units"][number]>=[];
   let total=0;
   await poolV1(plan.units,policy.installPackConcurrency,async unit=>{
@@ -317,7 +311,9 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   });
   request.check();
   packed.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
-  const index={version:installIndexVersion,directories:[...plan.directories].sort(),links:[...plan.links].sort((left,right)=>left.path<right.path?-1:1),hardlinks:proof.rows,units:packed};
+  const plannedPaths=function*(){yield* plan.directories;for(const row of plan.links)yield row.path;for(const row of proof.rows)yield row.path;for(const unit of plan.units)yield* unit.entries;};
+  const inodeUpperBound=fleetInstallPlannedInodeUpperBoundV1(plannedPaths(),request.check);
+  const index={version:installIndexVersion,inodeUpperBound,directories:[...plan.directories].sort(),links:[...plan.links].sort((left,right)=>left.path<right.path?-1:1),hardlinks:proof.rows,units:packed};
   guardIndex(index);
   const encoded=Buffer.from(JSON.stringify(index));
   if(encoded.byteLength>policy.installIndexMaximumBytes)throw Error("Install index exceeds its bound");
@@ -441,8 +437,22 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
   request.event?.({stage:"skip",detail:"the archive counts or sizes disagree with the index"});return false;
  }
  let restoreHardlinks:ReturnType<typeof planFleetInstallHardlinkRestoreV1>;
- try{restoreHardlinks=planFleetInstallHardlinkRestoreV1(request.directory,found.roots,index);}
- catch(error){request.event?.({stage:"skip",detail:error instanceof Error?error.message:String(error)});return false;}
+ const platform=process.platform,links:{path:string;target:string;relative:boolean}[]=[];
+ try{
+  restoreHardlinks=planFleetInstallHardlinkRestoreV1(request.directory,found.roots,index);
+  for(const link of index.links){
+   request.check();
+   const binding=fleetInstallLinkBindingV1(link.target,link.path,found.storeRoot,platform);
+   const target=binding===undefined?undefined:fleetInstallRetargetV1(link.target,binding,request.storeRoot,platform);
+   if(binding===undefined||target===undefined)throw Error("Install link lies outside its authenticated checkout: "+link.path);
+   links.push({path:link.path,target,relative:binding.kind==="relative"});
+  }
+ }catch(error){request.check();request.event?.({stage:"skip",detail:error instanceof Error?error.message:String(error)});return false;}
+ const indexedMinimum=fleetInstallInodeLowerBoundV1(index.directories,[...index.links.map(link=>link.path),...index.hardlinks.map(link=>link.path),...index.units.map(unit=>unit.path)],true);
+ if(index.inodeUpperBound<indexedMinimum)throw new FleetInstallInodeProofRefusalV1();
+ const requiredInodes=Math.max(index.inodeUpperBound,found.shape.entries)+policy.installInodeReserve,space=readFreeSpaceV1(request.directory,{nearest:true});
+ if(!Number.isSafeInteger(requiredInodes))throw new FleetInstallInodeProofRefusalV1();
+ if(space.known&&fleetInstallInodeRefusalV1(space.freeInodes,requiredInodes))throw new FleetInstallInodeRefusalV1(request.directory,space.freeInodes!,requiredInodes);
  const placed=found.roots.map(root=>join(request.directory,...root.split("/")));
  const undo=async()=>{for(const path of [...placed].reverse())await request.remove(path).catch(()=>{});};
  try{
@@ -451,15 +461,17 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
   await extractFleetPackUnitsV1(directory,index.units,request.directory,request.check);
   await restoreHardlinks(request.check);
   request.check();
-  const platform=process.platform,source=fleetInstallLinkTextV1(found.storeRoot,platform).replace(/[\\/]+$/u,""),target=request.storeRoot.replace(/[\\/]+$/u,"");
-  for(const link of index.links){
+  for(const link of links){
    request.check();
-   const path=join(request.directory,...link.path.split("/")),text=fleetInstallLinkTextV1(link.target,platform);
+   const path=join(request.directory,...link.path.split("/"));
    await mkdir(dirname(path),{recursive:true});
-   const next=source!==target&&text.startsWith(source+"/")?target+text.slice(source.length):link.target;
-   await symlink(platform==="win32"?next.replaceAll("/","\\"):next,path,platform==="win32"?"junction":undefined);
+   let type:"dir"|"file"|"junction"|undefined;
+   if(platform==="win32"){
+    const relativeDirectory=link.relative&&(await stat(join(dirname(path),link.target))).isDirectory();
+    type=link.relative?(relativeDirectory?"dir":"file"):"junction";
+   }
+   await symlink(link.target,path,type);
   }
-  await rewriteFleetInstallLinksV1(request.directory,found.roots,found.storeRoot,request.storeRoot,request.check);
   if(await fleetInstallFingerprintV1(request.directory,found.roots,request.storeRoot,request.check)!==found.fingerprint)throw Error("Restored tree differs from its publisher");
   const shape=await request.scan(),expected=found.shape;
   if(found.storeRoot===request.storeRoot&&(shape.entries!==expected.entries||shape.directories!==expected.directories||shape.files!==expected.files||shape.links!==expected.links||shape.sha256!==expected.sha256))throw Error("Restored tree differs from its publisher");
@@ -545,7 +557,7 @@ export type FleetInstallScopeResultV1<T>=Readonly<{origin:"restored"|"installed"
 export async function fleetInstallScopeV1<T>(request:FleetInstallRequestV1,steps:Readonly<{install:()=>Promise<void>;qualify:()=>Promise<T>}>):Promise<FleetInstallScopeResultV1<T>>{
  const key=fleetInstallKeyV1(request.projectionSha256,request.runtime);
  let acquisition:FleetInstallAcquisitionV1={restored:false,publish:async()=>false,release:async()=>{}};
- try{acquisition=await fleetInstallAcquireV1(request);}catch(error){request.check();request.event?.({stage:"skip",detail:`fleet lookup failed: ${error instanceof Error?error.message:String(error)}`});}
+ try{acquisition=await fleetInstallAcquireV1(request);}catch(error){request.check();if(isFleetInstallInodeRefusalV1(error))throw error;request.event?.({stage:"skip",detail:`fleet lookup failed: ${error instanceof Error?error.message:String(error)}`});}
  let repaired=false;
  try{
   if(acquisition.restored){

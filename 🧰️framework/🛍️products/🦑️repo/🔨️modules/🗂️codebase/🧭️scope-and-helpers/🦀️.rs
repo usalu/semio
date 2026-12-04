@@ -31,11 +31,8 @@ pub(super) fn read_dir_names(dir: &Path, directories_only: bool) -> Vec<String> 
 }
 
 /// 📦️ Splits a bundle name into its technology and bundle code.
-pub(super) fn split_bundle_name(name: &str) -> (String, String) {
-    match name.split_once('/') {
-        Some((technology, bundle)) => (technology.to_string(), bundle.to_string()),
-        None => (name.to_string(), name.to_string()),
-    }
+pub(super) fn split_bundle_name(name: &str) -> (&str, &str) {
+    name.split_once('/').unwrap_or((name, name))
 }
 
 /// 🙈️ Reports whether one ignore pattern excludes a path.

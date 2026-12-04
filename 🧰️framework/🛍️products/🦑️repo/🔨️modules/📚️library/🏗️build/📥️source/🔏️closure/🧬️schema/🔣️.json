@@ -68,7 +68,8 @@
         "maximumSourceBytes": 67108864,
         "maximumSnapshotBytes": 100663296,
         "readChunkBytes": 65536,
-        "progressFiles": 16
+        "progressFiles": 16,
+        "traceLines": 65536
       }
     },
     "AdmittedSources": {
@@ -150,6 +151,7 @@
       "required": [
         "id",
         "files",
+        "runtimeData",
         "expected"
       ],
       "properties": {
@@ -162,6 +164,10 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "runtimeData": {
+          "type": "array",
+          "items": { "type": "string" }
         },
         "expected": {
           "type": "array",
@@ -789,15 +795,6 @@
             "$ref": "#/definitions/NodeProgramCase"
           }
         }
-      }
-    },
-    "DependencyReadmissionProtocol": {
-      "const": {
-        "exitCode": 76,
-        "publication": "closed-source-owner-producer",
-        "original": "unchanged",
-        "snapshot": "fresh-compiler-admission",
-        "restart": "existing-external-reexecution"
       }
     },
     "DependencyReadmissionCase": {

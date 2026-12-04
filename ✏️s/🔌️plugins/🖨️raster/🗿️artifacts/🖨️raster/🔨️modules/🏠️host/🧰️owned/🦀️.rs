@@ -24,9 +24,10 @@ pub use owned_field_decode::*;
 mod store_initialization;
 pub use store_initialization::*;
 
-#[path = "🧬️snapshot-clone/🦀️.rs"]
-mod snapshot_clone;
-use snapshot_clone::*;
+use semio_s_artifact_raster_raster_host_retirement_bounds::snapshot_clone::{
+    RasterLayerCloneAuthority, RasterSnapshotCloneAuthority, admit_clone, empty_vec,
+    raster_clone_owned_string, raster_exact_string_from_parts, record_clone,
+};
 
 
 #[path = "🧩️mutation-candidate/🦀️.rs"]

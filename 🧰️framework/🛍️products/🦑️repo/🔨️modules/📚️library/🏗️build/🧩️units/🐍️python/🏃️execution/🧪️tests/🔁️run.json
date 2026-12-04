@@ -1,0 +1,84 @@
+{
+  "files": {
+    "pkg/__init__.py": "",
+    "pkg/model.py": "def get() -> int:\n    return 17\n",
+    "pkg/model.pyi": "def get() -> int: ...\n",
+    "pkg/use.py": "from pkg.model import get\n\nVALUE = get()\n",
+    "peer.py": "VALUE = 42\n",
+    "unused.py": "def unused(): pass\n"
+  },
+  "only": [
+    "python:pkg.use",
+    "python:peer"
+  ],
+  "ids": [
+    "python:peer",
+    "python:pkg.model",
+    "python:pkg.use"
+  ],
+  "body": "def get() -> int:\n    return 23\n",
+  "stub": "def renamed() -> int: ...\n",
+  "invalid": "return 0\n",
+  "rounds": {
+    "initial": {
+      "statuses": [
+        "ran",
+        "ran",
+        "ran"
+      ],
+      "cutoffs": [
+        false,
+        false,
+        false
+      ]
+    },
+    "hits": {
+      "statuses": [
+        "hit",
+        "hit",
+        "hit"
+      ],
+      "cutoffs": [
+        false,
+        false,
+        false
+      ]
+    },
+    "body": {
+      "statuses": [
+        "hit",
+        "ran",
+        "hit"
+      ],
+      "cutoffs": [
+        false,
+        true,
+        false
+      ]
+    },
+    "interface": {
+      "statuses": [
+        "hit",
+        "ran",
+        "failed"
+      ],
+      "cutoffs": [
+        false,
+        false,
+        false
+      ]
+    },
+    "blocked": {
+      "statuses": [
+        "hit",
+        "failed",
+        "blocked"
+      ],
+      "cutoffs": [
+        false,
+        false,
+        false
+      ]
+    }
+  }
+}

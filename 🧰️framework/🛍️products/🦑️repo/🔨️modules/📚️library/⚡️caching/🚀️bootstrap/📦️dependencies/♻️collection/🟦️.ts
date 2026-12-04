@@ -44,13 +44,13 @@ export function holdDependencyGenerationsV1(storeRoot:string,keys:readonly strin
  }catch{}
 }
 
-/** 👁️ The generations that a live process holds; holds of dead processes are removed on the way. */
-export function readHeldDependencyGenerationsV1(storeRoot:string,alive:(pid:number)=>boolean=processAlive):readonly string[]{
+/** 👁️ The generations that a live process holds; dead holds are removed unless the caller requests a read-only observation. */
+export function readHeldDependencyGenerationsV1(storeRoot:string,alive:(pid:number)=>boolean=processAlive,readOnly:boolean=false):readonly string[]{
  const directory=join(storeRoot,policy.holdDirectory),held=new Set<string>();
  let names:string[]=[];try{names=readdirSync(directory);}catch{return[];}
  for(const name of names){
   const match=/^([a-f0-9]{20})\.(\d+)\.json$/u.exec(name);if(!match)continue;
-  if(alive(Number(match[2])))held.add(match[1]!);else try{unlinkSync(join(directory,name));}catch{}
+  if(alive(Number(match[2])))held.add(match[1]!);else if(!readOnly)try{unlinkSync(join(directory,name));}catch{}
  }
  return[...held].sort();
 }
@@ -116,7 +116,7 @@ const volumeFreeFraction=(root:string):number=>{
 };
 
 export type DependencyGenerationCollectionPlanV1=Readonly<{retire:readonly DependencyGenerationRetirementV1[];tombstones:readonly string[];kept:number;pressure:boolean;refused?:string}>;
-export type DependencyGenerationPlanOptionsV1=Readonly<{now?:()=>number;alive?:(pid:number)=>boolean;commands?:()=>readonly string[]|undefined;only?:ReadonlySet<string>;freeFraction?:()=>number}>;
+export type DependencyGenerationPlanOptionsV1=Readonly<{now?:()=>number;alive?:(pid:number)=>boolean;commands?:()=>readonly string[]|undefined;only?:ReadonlySet<string>;freeFraction?:()=>number;readOnly?:boolean}>;
 
 /** 🔭️ The generations that a live process runs from: the keys whose directory a command line of the process table names (any separator, any case), so a server started from an installed `node_modules` by any tool keeps it without having announced a hold; `undefined` when the table cannot be read, because then nothing is known to be unused. */
 export function dependencyGenerationsInUseV1(keys:readonly string[],commands:()=>readonly string[]|undefined=()=>processTableSnapshot()?.map(row=>row.command)):ReadonlySet<string>|undefined{
@@ -126,7 +126,7 @@ export function dependencyGenerationsInUseV1(keys:readonly string[],commands:()=
  return new Set(keys.filter(key=>new RegExp(marker+key+"(?![a-f0-9])","u").test(text)));
 }
 
-/** 🗺️ Reads the store and plans one collection without touching it: the generations to retire, the tombstones of earlier interrupted removals to finish, and whether the image is under pressure. Refuses (retires nothing, still lists the tombstones, which are garbage already) when no pointer or no binding record can be read. */
+/** 🗺️ Plans one collection, optionally preserving dead holds for a read-only observation. Refuses when pointers, bindings or the process table cannot prove a candidate unused. */
 export function planDependencyGenerationCollectionV1(storeRoot:string,options:DependencyGenerationPlanOptionsV1={}):DependencyGenerationCollectionPlanV1{
  const now=(options.now??Date.now)(),generations=join(storeRoot,policy.generationDirectory),pressure=(options.freeFraction??(()=>volumeFreeFraction(storeRoot)))()<policy.pressureFreeFraction;
  let entries:string[]=[],tombstones:string[]=[];
@@ -140,10 +140,16 @@ export function planDependencyGenerationCollectionV1(storeRoot:string,options:De
   let mtime:number;try{mtime=newestChangeMs(join(generations,key));}catch{continue;}
   facts.push({key,ready:existsSync(join(generations,key,policy.readyMarker)),ageSeconds:Math.max(0,Math.floor((now-mtime)/1000))});
  }
- const held=readHeldDependencyGenerationsV1(storeRoot,options.alive),due=planDependencyGenerationRetirementV1({generations:facts,current:pointers.current,retained:pointers.retained,held,bound,pressure}),used=dependencyGenerationsInUseV1(due.map(row=>row.key),options.commands);
+ const held=readHeldDependencyGenerationsV1(storeRoot,options.alive,options.readOnly===true),due=planDependencyGenerationRetirementV1({generations:facts,current:pointers.current,retained:pointers.retained,held,bound,pressure}),used=dependencyGenerationsInUseV1(due.map(row=>row.key),options.commands);
  if(used===undefined)return{retire:[],tombstones,kept:facts.length,pressure,refused:"no readable process table"};
  const all=due.filter(row=>!used.has(row.key)),retire=all.filter(row=>options.only===undefined||options.only.has(row.key));
  return{retire,tombstones,kept:facts.length-retire.length,pressure};
+}
+
+/** 🔎️ Inspects candidates without altering holds; pin leases are not acquired and must be checked by the owner at collection time. */
+export function inspectDependencyGenerationCollectionV1(storeRoot:string,options:DependencyGenerationPlanOptionsV1={}):Readonly<{version:1;mode:"read-only";pinStatus:"unverified";candidates:readonly DependencyGenerationRetirementV1[];tombstones:readonly string[];kept:number;pressure:boolean;refused?:string}>{
+ const plan=planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:true});
+ return{version:1,mode:"read-only",pinStatus:"unverified",candidates:plan.retire,tombstones:plan.tombstones,kept:plan.kept,pressure:plan.pressure,...plan.refused===undefined?{}:{refused:plan.refused}};
 }
 
 export type DependencyGenerationProgressV1=Readonly<{key:string;phase:"finishing"|"retiring";entries:number;done:number;total:number}>;
@@ -171,7 +177,7 @@ async function removeTreePagedV1(path:string,batch:number,tick:(removed:number)=
 
 /** 🧹️ Retires what `planDependencyGenerationCollectionV1` names, even while other processes use the store, in bounded batches: first the tombstones of earlier interrupted removals, then every planned generation, which is renamed to its tombstone after its ready marker went (so a crash leaves a tombstone that the next run finishes, never a half-removed generation under its name) and removed batch by batch. Reports progress per batch, stops at the signal (throws) or at the time budget (`more` is true, the tombstone stays), and never gives up on a store because it is large: any number of generations and entries is paged through. A failing removal leaves its tombstone and the next generation goes on. */
 export async function collectDependencyGenerationsV1(storeRoot:string,options:DependencyGenerationCollectionOptionsV1):Promise<DependencyGenerationCollectionResultV1>{
- const generations=join(storeRoot,policy.generationDirectory),plan=planDependencyGenerationCollectionV1(storeRoot,options),batch=Math.max(1,options.batchEntries??policy.batchEntries),clock=options.clock??(()=>performance.now()),started=clock(),total=plan.tombstones.length+plan.retire.length,retired:DependencyGenerationRetirementV1[]=[],finished:string[]=[];
+ const generations=join(storeRoot,policy.generationDirectory),plan=planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:options.dryRun}),batch=Math.max(1,options.batchEntries??policy.batchEntries),clock=options.clock??(()=>performance.now()),started=clock(),total=plan.tombstones.length+plan.retire.length,retired:DependencyGenerationRetirementV1[]=[],finished:string[]=[];
  let entries=0,more=false,done=0;
  const base={kept:plan.kept,pressure:plan.pressure,...plan.refused===undefined?{}:{refused:plan.refused}};
  if(options.dryRun)return{retired:plan.retire,finished:plan.tombstones,entries:0,more:false,...base};
@@ -216,7 +222,7 @@ export type DependencyGenerationPinV1=Readonly<{release:()=>void}>;
 
 /** 📌️ Collects like `collectDependencyGenerationsV1` but only what it can pin exclusively: every candidate is first claimed through the shared pin leases that readers and producers of any binary hold, a candidate that a live pin holds is kept, and an unreadable lease registry (the claim throws) releases everything and retires nothing (the tombstones are still finished: nobody can pin what is already retired). `acquire` returns the exclusive pin, or `null` while a reader holds it. The pins stay held during the removal and are released afterwards. */
 export async function collectUnpinnedDependencyGenerationsV1(storeRoot:string,options:DependencyGenerationCollectionOptionsV1&Readonly<{acquire:(key:string)=>Promise<DependencyGenerationPinV1|null>}>):Promise<DependencyGenerationCollectionResultV1>{
- const base=planDependencyGenerationCollectionV1(storeRoot,options);
+ const base=planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:options.dryRun});
  if(base.refused!==undefined||options.dryRun)return collectDependencyGenerationsV1(storeRoot,options);
  const pins=new Map<string,DependencyGenerationPinV1>(),release=()=>{for(const pin of pins.values())try{pin.release();}catch{}pins.clear();};
  try{

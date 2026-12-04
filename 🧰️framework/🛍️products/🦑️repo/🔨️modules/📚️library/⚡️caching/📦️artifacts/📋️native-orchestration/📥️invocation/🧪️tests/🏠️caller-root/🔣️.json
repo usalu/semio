@@ -140,6 +140,28 @@
       "name": "no capabilities are refused",
       "value": null,
       "accepted": false
+    },
+    {
+      "name": "workspace command names its original root",
+      "value": {
+        "workspaceRoot": "/repo"
+      },
+      "accepted": true
+    },
+    {
+      "name": "workspace command with foreign capabilities is refused",
+      "value": {
+        "workspaceRoot": "/repo",
+        "foreign": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "workspace command with relative root is refused",
+      "value": {
+        "workspaceRoot": "repo"
+      },
+      "accepted": false
     }
   ]
 }

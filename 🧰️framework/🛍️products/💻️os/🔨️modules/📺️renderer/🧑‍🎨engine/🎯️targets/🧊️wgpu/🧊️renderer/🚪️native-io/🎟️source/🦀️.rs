@@ -4,7 +4,7 @@ use crate::{renderer_worker_pool,RENDERER_IO_WAKE};
 use crate::native_caller::NativeFrameCaller;
 use semio_framework_actor::retained_context::{OriginalActorCall,OriginalActorContextError};
 use semio_plugin_guest_contract::original_actor_context::OriginalActorEntryFailure;
-use semio_framework_job::{OriginalJobPageReturnRegistry,OriginalSuppliedJobPage,OriginalContiguousJobBytes,OriginalJobBytesReturnRegistry,OriginalJobBytesReservation,OriginalSuppliedJobBytes,OriginalTurnFailure,OriginalConstructionDemand,StepContext,JobOutcomeView,admit_original_construction_settled};
+use semio_framework_job::{OriginalJobPageReturnRegistry,OriginalSuppliedJobPage,OriginalContiguousJobBytes,OriginalJobBytesReturnRegistry,OriginalJobBytesReservation,OriginalSuppliedJobBytes,OriginalTurnFailure,OriginalConstructionDemand,OriginalConstructionAdmission,StepContext,JobOutcomeView,admit_original_construction_resumable};
 use semio_os_services_native_io::{NativeIoJob, NativeIoRequest, NativeIoResultStatus, NativeIoStreamRefusal, OriginalNativePathReturnRegistry, OriginalNativePathReservation, OriginalSuppliedNativePath};
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetirementDemand,ValueError,ValueRefusalKind};
 use std::sync::{Mutex,MutexGuard};
@@ -47,8 +47,12 @@ impl<'a> RendererIoPath<'a>{
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum RendererSourceIoFailureKind{Source,NativeFault,Cancelled,Extent(NativeIoStreamRefusal),ChangedExtent{expected:u64,actual:u64},WrongResult,RecipientRefused,RegistryFull,Stale,WorkerShutdown}
 
-#[derive(Clone,Copy)]
+#[derive(Clone,Copy,Debug)]
 enum RendererSourceIoMode{World,Contiguous{maximum:u64},Directory,Resident,Modified}
+
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+enum ContiguousStage{AwaitingPage,Consumed,Restarting}
+impl ContiguousStage{fn restarting(self)->bool{matches!(self,Self::Restarting)}}
 
 /// 🚨️ A semantic refusal retains the actual registry/source and every complete cause until its consumer releases this owner.
 pub struct RendererSourceIoError{pub kind:RendererSourceIoFailureKind,handle:Option<RendererSourceIoHandle>,launch:Option<ValueError>}
@@ -60,10 +64,12 @@ impl std::fmt::Debug for RendererSourceIoError{fn fmt(&self,f:&mut std::fmt::For
 impl std::fmt::Display for RendererSourceIoError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{
  if let Some(error)=self.launch.as_ref(){return std::fmt::Display::fmt(error,f)}
  if let Some(handle)=self.handle.as_ref(){if let Some(result)=with_node(handle.slot,handle.generation,|node|{
+  if let Some((source,child))=node.request_admission.failure_view(){return write!(f,"original native path construction: source={source:?} child={child:?}")}
   if let Some(error)=node.refusals.iter().flatten().next(){return write!(f,"{error}")}
   if let Some(error)=node.caller.original_failure(){return write!(f,"{error:?}")}
   if let Some(error)=node.caller.original_cleanup_failure(){return write!(f,"{error:?}")}
   if let Some(error)=node.root_failure.as_ref(){return write!(f,"{error:?}")}
+  if self.kind==RendererSourceIoFailureKind::WrongResult{return write!(f,"WrongResult mode={:?} stage={:?} acknowledged={} status={:?} known_length={:?} page_length={:?} published={}",node.mode,node.contiguous_stage,node.invocation.outcome_is_acknowledged(),node.invocation.result_status(),node.invocation.known_file_length(),node.invocation.result_page(0).map(|page|page.len()),node.published_bytes.is_some())}
   let invocation=&node.invocation;if let Some(view)=invocation.borrow_continuation(){for cause in [view.callback,view.qualification,view.receipt_qualification].into_iter().flatten(){write!(f,"{cause:?}")?;}return Ok(())}if let Ok(Some(JobOutcomeView::Fault{detail,..}))=invocation.borrow_outcome(){for index in 0..detail.page_count(){if let Some(bytes)=detail.page(index){match std::str::from_utf8(bytes){Ok(text)=>f.write_str(text)?,Err(_)=>write!(f,"{:?}",self.kind)?}}}return Ok(())}
   write!(f,"{:?}",self.kind)
  }){return result}}
@@ -85,7 +91,9 @@ struct RendererSourceIoNode{
  caller:NativeFrameCaller,
  mode:RendererSourceIoMode,
  request:Option<NativeIoRequest>,
+ request_admission:OriginalConstructionAdmission,
  request_committed:bool,
+ prepare_wake:bool,
  invocation:RendererOriginalIoNode<RETURN_SLOTS>,
  invocation_committed:bool,
  orphan:Option<NativeIoJob>,
@@ -94,7 +102,7 @@ struct RendererSourceIoNode{
  page_requested:bool,
  contiguous:Option<OriginalContiguousJobBytes>,
  contiguous_extent:Option<u64>,
- contiguous_consumed:bool,
+ contiguous_stage:ContiguousStage,
  bytes_reservation:Option<OriginalJobBytesReservation<INVOCATIONS>>,
  bytes_identity:Option<usize>,
  published_bytes:Option<OriginalSuppliedJobBytes>,
@@ -112,24 +120,28 @@ struct RendererSourceIoNode{
  waker:Option<Waker>,
 }
 impl RendererSourceIoNode{
- fn new(caller:NativeFrameCaller,mode:RendererSourceIoMode)->Self{Self{caller,mode,request:None,request_committed:false,invocation:RendererOriginalIoNode::new(&RETURNS),invocation_committed:false,orphan:None,page:None,page_committed:false,page_requested:false,contiguous:None,contiguous_extent:None,contiguous_consumed:false,bytes_reservation:None,bytes_identity:None,published_bytes:None,path_reservation:None,path_identity:None,published_path:None,metadata_consumed:false,ready:false,status:None,failure:None,refusals:std::array::from_fn(|_|None),root_failure:None,closing:false,closed:false,waker:None}}
+ fn new(caller:NativeFrameCaller,mode:RendererSourceIoMode)->Self{Self{caller,mode,request:None,request_admission:Default::default(),request_committed:false,prepare_wake:false,invocation:RendererOriginalIoNode::new(&RETURNS),invocation_committed:false,orphan:None,page:None,page_committed:false,page_requested:false,contiguous:None,contiguous_extent:None,contiguous_stage:ContiguousStage::AwaitingPage,bytes_reservation:None,bytes_identity:None,published_bytes:None,path_reservation:None,path_identity:None,published_path:None,metadata_consumed:false,ready:false,status:None,failure:None,refusals:std::array::from_fn(|_|None),root_failure:None,closing:false,closed:false,waker:None}}
  fn room(&self)->bool{self.refusals.iter().any(Option::is_none)}
  fn retain(&mut self,error:ValueError){*self.refusals.iter_mut().find(|slot|slot.is_none()).expect("an original callback reserved a refusal slot")=Some(error);self.failure.get_or_insert(RendererSourceIoFailureKind::Source);}
  fn accept<T>(&mut self,result:Result<OriginalActorCall<T,OriginalActorEntryFailure>,ValueError>)->Option<T>{match result{Ok(call)=>match call.result{Ok(value)=>Some(value),Err(OriginalActorEntryFailure::Semantic)=>{self.failure.get_or_insert(RendererSourceIoFailureKind::Source);None},Err(OriginalActorEntryFailure::Authority(error))=>{self.retain(error);None}},Err(error)=>{self.retain(error);None}}}
- fn prepare(&mut self,path:RendererIoPath<'_>){
-  if self.request.is_some()||!self.room()||self.failure.is_some()||!self.caller.ready(){return}
-  if matches!(self.mode,RendererSourceIoMode::Resident){let request=&mut self.request;let call=self.caller.dispatch_step(|cx|admit_original_construction_settled(cx,&mut Default::default(),request,OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|semio_framework_value::RetainedWorkOutcome::<_,ValueError>{result:Ok((NativeIoRequest::ProcessResidentBytes,RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}));if self.accept(call)==Some(true){self.request_committed=true;}return}
-  let length=match path.extent(){Ok(length)=>length,Err(error)=>{self.retain(error);return}};
-  let mode=self.mode;let request=&mut self.request;let call=self.caller.dispatch_step(|cx|admit_original_construction_settled(cx,&mut Default::default(),request,OriginalConstructionDemand{items:1,copy_bytes:length,capacity_bytes:length,release_bytes:0,depth:1},1,|_,actual|{let result=path.receive(length,mode);if let Ok((_,progress))=&result{if progress.retained_capacity_bytes!=0&&actual.is_none(){*actual=Some(progress.retained_capacity_bytes)}}semio_framework_value::RetainedWorkOutcome{work:u128::from(result.is_ok()),result}}));
-  if self.accept(call)==Some(true){self.request_committed=true;}
+ fn finish_prepare(&mut self,call:Result<OriginalActorCall<(bool,bool),OriginalActorEntryFailure>,ValueError>){
+  match self.accept(call){Some((true,_))=>self.request_committed=true,Some((false,true))=>self.prepare_wake=true,Some((false,false))=>self.retain(ValueError::literal(ValueRefusalKind::WorkLimit,"original native path admission made no progress under its remaining turn")),None=>{}}
  }
- fn needs_work(&self)->bool{!self.closed&&self.root_failure.is_none()&&(self.closing||self.failure.is_none()&&(!self.caller.ready()||self.request_committed&&!self.ready||self.page_requested&&!self.page_committed))}
- fn frontier(&self)->[usize;21]{[self.ready as usize,self.closed as usize,self.request_committed as usize,self.invocation_committed as usize,self.page_committed as usize,self.request.is_some()as usize,(!self.invocation.terminal_is_empty())as usize,self.orphan.is_some()as usize,self.page.is_some()as usize,self.refusals.iter().flatten().count(),self.failure.is_some()as usize,self.caller.ready()as usize,self.contiguous.is_some()as usize,self.contiguous_consumed as usize,self.bytes_reservation.is_some()as usize,self.published_bytes.is_some()as usize,self.contiguous_extent.is_some()as usize,self.contiguous.as_ref().map_or(0,OriginalContiguousJobBytes::retained_length),self.path_reservation.is_some()as usize,self.published_path.is_some()as usize,self.metadata_consumed as usize]}
+ fn prepare(&mut self,path:RendererIoPath<'_>){
+  if self.request_committed||!self.room()||self.failure.is_some()||!self.caller.ready(){return}
+  if matches!(self.mode,RendererSourceIoMode::Resident){let request=&mut self.request;let admission=&mut self.request_admission;let call=self.caller.dispatch_step(|cx|{let before=cx.retained_progress();let fuel=cx.fuel_remaining();let ready=admit_original_construction_resumable(cx,admission,request,OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|semio_framework_value::RetainedWorkOutcome::<_,ValueError>{result:Ok((NativeIoRequest::ProcessResidentBytes,RetainedCloneProgress{copied_items:1,..Default::default()})),work:1})?;Ok((ready,cx.retained_progress()!=before||cx.fuel_remaining()!=fuel))});self.finish_prepare(call);return}
+  let length=match path.extent(){Ok(length)=>length,Err(error)=>{self.retain(error);return}};
+  let mode=self.mode;let request=&mut self.request;let admission=&mut self.request_admission;let call=self.caller.dispatch_step(|cx|{let before=cx.retained_progress();let fuel=cx.fuel_remaining();let ready=admit_original_construction_resumable(cx,admission,request,OriginalConstructionDemand{items:1,copy_bytes:length,capacity_bytes:length,release_bytes:0,depth:1},1,|_,actual|{let result=path.receive(length,mode);if let Ok((_,progress))=&result{if progress.retained_capacity_bytes!=0&&actual.is_none(){*actual=Some(progress.retained_capacity_bytes)}}semio_framework_value::RetainedWorkOutcome{work:u128::from(result.is_ok()),result}})?;Ok((ready,cx.retained_progress()!=before||cx.fuel_remaining()!=fuel))});
+  self.finish_prepare(call);
+ }
+ fn needs_work(&self)->bool{!self.closed&&self.root_failure.is_none()&&(self.closing||self.failure.is_none()&&(self.prepare_wake||!self.caller.ready()||self.request_committed&&!self.ready||self.page_requested&&!self.page_committed))}
+ fn frontier(&self)->[usize;22]{[self.ready as usize,self.closed as usize,self.request_committed as usize,self.prepare_wake as usize,self.invocation_committed as usize,self.page_committed as usize,self.request.is_some()as usize,(!self.invocation.terminal_is_empty())as usize,self.orphan.is_some()as usize,self.page.is_some()as usize,self.refusals.iter().flatten().count(),self.failure.is_some()as usize,self.caller.ready()as usize,self.contiguous.is_some()as usize,self.contiguous_stage as usize,self.bytes_reservation.is_some()as usize,self.published_bytes.is_some()as usize,self.contiguous_extent.is_some()as usize,self.contiguous.as_ref().map_or(0,OriginalContiguousJobBytes::retained_length),self.path_reservation.is_some()as usize,self.published_path.is_some()as usize,self.metadata_consumed as usize]}
  fn pump(&mut self)->bool{
   if !self.room()||self.root_failure.is_some(){return false}
   let before=(self.caller.retained_spent(),self.caller.fuel_remaining(),self.frontier());
   if self.closing{self.close_one();}
   else if self.failure.is_some(){return false}
+  else if self.prepare_wake{self.prepare_wake=false;}
   else if !self.caller.ready(){match self.caller.admit_step(){Ok(call)=>if let Err(failure)=call.result{self.retain(match failure.primary{semio_framework_job::OriginalTurnPrimary::Value(error)=>error,_=>failure.receipt_refusal.or(failure.context_refusal).or(failure.work_refusal).unwrap_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original native admission was refused by its context"))})},Err(error)=>self.retain(error)}}
   else if self.request_committed&&!self.invocation_committed{
    let request=&mut self.request;let invocation=&mut self.invocation;let call=self.caller.dispatch_step(|cx|invocation.admit(request,cx));if self.accept(call)==Some(true){self.invocation_committed=true;}
@@ -180,21 +192,24 @@ impl RendererSourceIoNode{
    let failure=match self.invocation.borrow_outcome(){Ok(Some(JobOutcomeView::Fault{..}))=>Some(RendererSourceIoFailureKind::NativeFault),Ok(Some(JobOutcomeView::Cancelled{..}))=>Some(RendererSourceIoFailureKind::Cancelled),Ok(_)=>None,Err(error)=>{self.retain(error);return}};
    if let Some(failure)=failure{self.failure=Some(failure);return}self.advance_invocation();return
   }
+  if self.contiguous_stage.restarting(){
+   let Some(contiguous)=self.contiguous.as_ref()else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};let offset=contiguous.retained_length()as u64;let invocation=&mut self.invocation;let call=self.caller.dispatch_step(|cx|invocation.restart_read_page(offset,semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES,cx));if self.accept(call)==Some(true){self.contiguous_stage=ContiguousStage::AwaitingPage;}return
+  }
   let Some(NativeIoResultStatus::Page{length,pages,eof})=self.invocation.result_status()else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};
   let Some(actual)=self.invocation.known_file_length()else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};
   if actual>maximum{self.failure=Some(RendererSourceIoFailureKind::Extent(NativeIoStreamRefusal{length:actual,maximum_bytes:maximum}));return}
   if let Some(expected)=self.contiguous_extent{if expected!=actual{self.failure=Some(RendererSourceIoFailureKind::ChangedExtent{expected,actual});return}}else{self.contiguous_extent=Some(actual);}
   if !self.contiguous.as_ref().is_some_and(OriginalContiguousJobBytes::ready){let Ok(length)=usize::try_from(actual)else{self.failure=Some(RendererSourceIoFailureKind::Extent(NativeIoStreamRefusal{length:actual,maximum_bytes:usize::MAX as u64}));return};let output=&mut self.contiguous;let call=self.caller.dispatch_step(|cx|OriginalContiguousJobBytes::admit(length,output,cx));self.accept(call);return}
-  if !self.contiguous_consumed{
+  if self.contiguous_stage==ContiguousStage::AwaitingPage{
    let copied=self.contiguous.as_ref().unwrap().retained_length();if (pages==0&&length!=0)||pages>1||copied.checked_add(length).is_none_or(|total|total as u64>actual)||length==0&&!eof{self.failure=Some(RendererSourceIoFailureKind::ChangedExtent{expected:actual,actual:copied.saturating_add(length)as u64});return}
-   let page=if pages==0{&[][..]}else{let Some(page)=self.invocation.result_page(0)else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};if page.len()!=length{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return}page};let output=&mut self.contiguous;let call=self.caller.dispatch_step(|cx|output.as_mut().unwrap().append(page,cx));if self.accept(call)==Some(true){self.contiguous_consumed=true;}return
+   let page=if pages==0{&[][..]}else{let Some(page)=self.invocation.result_page(0)else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};if page.len()!=length{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return}page};let output=&mut self.contiguous;let call=self.caller.dispatch_step(|cx|output.as_mut().unwrap().append(page,cx));if self.accept(call)==Some(true){self.contiguous_stage=ContiguousStage::Consumed;}return
   }
   if eof{
    let length=self.contiguous.as_ref().unwrap().retained_length()as u64;if length!=actual{self.failure=Some(RendererSourceIoFailureKind::ChangedExtent{expected:actual,actual:length});return}
    if !self.bytes_reservation.as_ref().is_some_and(OriginalJobBytesReservation::ready){let reservation=&mut self.bytes_reservation;let identity=&mut self.bytes_identity;let call=self.caller.dispatch_step(|cx|{*identity=Some(cx.original_source_parent()?.source_identity()?);BYTE_RETURNS.reserve(reservation,cx)});self.accept(call);return}
    let reservation=&mut self.bytes_reservation;let bytes=&mut self.contiguous;let output=&mut self.published_bytes;let call=self.caller.dispatch_step(|cx|reservation.as_mut().unwrap().publish(bytes,output,cx));self.accept(call);return
   }
-  let Some(contiguous)=self.contiguous.as_ref()else{self.failure=Some(RendererSourceIoFailureKind::WrongResult);return};let offset=contiguous.retained_length()as u64;let invocation=&mut self.invocation;let call=self.caller.dispatch_step(|cx|invocation.restart_read_page(offset,semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES,cx));if self.accept(call)==Some(true){self.contiguous_consumed=false;}
+  self.contiguous_stage=ContiguousStage::Restarting;
  }
  fn close_one(&mut self){
   use semio_framework_job::InteractiveJob;
@@ -205,6 +220,7 @@ impl RendererSourceIoNode{
   if self.bytes_reservation.is_some(){let reservation=&mut self.bytes_reservation;let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{reservation.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;Ok(())});self.accept(call);return}
   if self.page.is_some(){let page=&mut self.page;let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{page.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;Ok(())});self.accept(call);return}
   if !self.invocation.terminal_is_empty(){let invocation=&mut self.invocation;invocation.begin_close();let call=self.caller.dispatch_cleanup_step(|cx|invocation.close_step(cx).map(|_|()));self.accept(call);return}
+  if !self.request_admission.terminal_is_empty(){let admission=&mut self.request_admission;let call=self.caller.dispatch_cleanup_step(|cx|admission.retire_step(cx).map(|_|()));self.accept(call);return}
   if self.request.is_some(){let request=&mut self.request;let orphan=&mut self.orphan;let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{*orphan=Some(NativeIoJob::new(request.take().unwrap()));orphan.as_mut().unwrap().begin_close();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;Ok(())});self.accept(call);return}
   if let Some(orphan)=self.orphan.as_ref(){if !orphan.terminal_is_empty(){let orphan=&mut self.orphan;let call=self.caller.dispatch_cleanup_step(|cx|orphan.as_mut().unwrap().close_step(cx).map(|_|()));self.accept(call);}else{let orphan=&mut self.orphan;let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{orphan.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;Ok(())});self.accept(call);}return}
   if let Some(index)=self.refusals.iter().position(Option::is_some){if !self.caller.ready(){if self.refusals[index].as_ref().is_some_and(|refusal|matches!(refusal.message,std::borrow::Cow::Borrowed(_))){self.refusals[index].take();}else{return}}else{let refusal=&mut self.refusals[index];let release=match refusal.as_ref().map(|refusal|&refusal.message){Some(std::borrow::Cow::Owned(text))=>text.capacity(),_=>0};let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{release_bytes:release,depth:1,..Default::default()},|_|{refusal.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()})),work:1}})?;Ok(())});self.accept(call);}return}
@@ -213,7 +229,7 @@ impl RendererSourceIoNode{
   if !self.caller.original_loans_are_returned(){return}
   match self.caller.close_step(){Ok(call)=>match call.result{Ok(RetainedCloneStep::Complete(_))if self.caller.terminal_is_empty()=>self.closed=true,Ok(_)=>{},Err(error)=>{self.root_failure=Some(error);}},Err(error)=>self.retain(error)}
  }
- fn terminal_is_empty(&self)->bool{self.closed&&self.caller.terminal_is_empty()&&self.request.is_none()&&self.invocation.terminal_is_empty()&&self.orphan.is_none()&&self.page.is_none()&&self.contiguous.is_none()&&self.bytes_reservation.is_none()&&self.published_bytes.is_none()&&self.path_reservation.is_none()&&self.published_path.is_none()&&self.refusals.iter().all(Option::is_none)&&self.root_failure.is_none()}
+ fn terminal_is_empty(&self)->bool{self.closed&&self.caller.terminal_is_empty()&&self.request_admission.terminal_is_empty()&&self.request.is_none()&&self.invocation.terminal_is_empty()&&self.orphan.is_none()&&self.page.is_none()&&self.contiguous.is_none()&&self.bytes_reservation.is_none()&&self.published_bytes.is_none()&&self.path_reservation.is_none()&&self.published_path.is_none()&&self.refusals.iter().all(Option::is_none)&&self.root_failure.is_none()}
 }
 impl Drop for RendererSourceIoNode{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"fixed native I/O source cannot drop before its original page/job/failure/root close");}}
 

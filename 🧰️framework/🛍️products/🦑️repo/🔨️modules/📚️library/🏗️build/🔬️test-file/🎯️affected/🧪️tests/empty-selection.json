@@ -1,0 +1,4 @@
+[
+  {"flags":["--dry-run"],"document":"Plan","destination":"stdout"},
+  {"flags":[],"document":"Result","destination":"file"}
+]

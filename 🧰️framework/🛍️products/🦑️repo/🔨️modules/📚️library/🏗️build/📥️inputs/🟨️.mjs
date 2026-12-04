@@ -1,3 +1,4 @@
+
 import{isOpaqueSourcePathV1,opaqueSourceInputExclusionsV1}from"./👻️opaque-source/🟨️.mjs";
 import { buildSchedulingDomainOfV1 } from "../📥️source/🔏️closure/🗓️scheduling/🟦️.ts";
 import{REVISION_POLICY_V1,physicalSourceOriginV1}from"./🔏️revision/🟨️.mjs";
@@ -5,7 +6,7 @@ import limitsSchema from"./🧬️schema/🔣️.json"with{type:"json"};
 import managersV1 from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
 const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
 import{captureSourceInputInventoryV1,captureCargoLockInventoryV1}from"./📋️data/📥️load/🟨️.mjs";
-import {repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
+import {projectSourcePathV1, repositoryBuildGraphWriterDirectoryV1, withBuildGraphOptionalPublicationV1, withBuildGraphOptionalPublicationsV1, noteBuildGraphStagedLeafV1} from "./💾️storage/🟨️.mjs";
 import { brotliDecompressSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { createCargoResolutionContextV1, cargoResolutionPartsV1, flushCargoReceiptsV1, readCargoResolutionPolicyV1 } from "./🦀️resolution/🟦️.ts";
@@ -286,7 +287,7 @@ export async function inferProjectInputs(json, root, workspaceRoot, facts, scrip
   for (const tool of toolchainsActivatedByV1(json.targets, POLICY.toolchains)) if (!tools.includes(tool)) tools.push(tool);
   const nativeSources = tools.includes("cargo") ? cargoSourceInputs(nativeRoot, workspaceRoot, facts, false) : undefined;
   const nativeTests = tools.includes("cargo") ? cargoSourceInputs(nativeRoot, workspaceRoot, facts, true) : undefined;
-  const runner = buildPath(relative(workspaceRoot, LIBRARY_ROOT));
+  const runner = buildPath(relative(workspaceRoot, projectSourcePathV1(LIBRARY_ROOT)));
   const inputs = [
     "{projectRoot}/**/*",
     { runtime: 'node -p "process.platform.concat(process.arch)"' },

@@ -29,8 +29,7 @@ pub enum ZipMutation {
     RenameEntry(rename_entry::RenameEntry),
     SetEntryData(set_entry_data::SetEntryData),
 }
-dsl::original_pack_value_operation_receiving!(ZipMutation);
-dsl::artifact_persisted_binary_operation!(ZipMutation);
+dsl::artifact_persisted_tagged_binary_operation!(ZipMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), decoded_receiver);
 //#endregion 🔖️Model
 
 //#region 🔖️Kinds

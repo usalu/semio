@@ -67,3 +67,17 @@ The current source-built guest fixture drove the retained WASIp2 component throu
 ## Current Linux App Gate
 
 The scoped Linux instance app typecheck passed under the default Cargo dev profile, including the current peer roster and maintenance ladder. It did not execute the focused native publication fixture. The fresh WASIp2 component typecheck is queued in the freed compiler slot with the same measured admission threshold that launched the successful Linux check. It captures the current source witness when its build starts. [Publication typecheck](peer-roster-cancellation-audit.md#linux-app-typecheck)
+
+## Completion audit and current blockers
+
+Linux checks passed for the three Puzzle libraries and the current instance app. The current native reactor passed all 20 tests. The native publication test built 433 units and was terminated in tests-06 during code generation before it could run. Its lower-memory retry remains queued. Three consecutive checks found the host warden holding new leases, with the latest at 1,185 MB of available headroom and 34 MB of free swap. The retry has no compiler output. [Native publication evidence](peer-roster-cancellation-audit.md)
+
+Previous linked artifacts provide functional browser and WASIp2 evidence. The retained component also passed both inline and file-picker interruption with the current source-built fixture, and the current verifier now contains both cases. The new WASIp2 component still needs its ABI check, link, and full 20-scenario run. Its last attempt ended due to missing host-visible Cargo admission after ten units. The current browser link also remains open with a partially restored, verified warm cache. [WASIp2 admission evidence](warden-cargo-signal-audit-dec02.md) · [Browser cache restore](browser-cache-restore-preflight-dec02.md)
+
+Registered producer and activation still require an accessible Repo graph service and writable host startup path. The default, Semio, and Bazel routes all failed at the startup lock. The configured fleet executor returned an unreachable capability probe. This session could not launch Chromium due to sandbox socket restrictions. No rendered 2D, 3D or 5D integration verdict or native macOS and Windows runtime receipt is claimed. [Registered producer checks](host-activation-retry-2026-12-02.md) · [Chromium checks](browser-lifecycle-sandbox-2026-12-01.md)
+
+The environment currently needs a host-capacity recovery or a compatible managed build runner, followed by a reachable registration and browser host. The open ticket and build receipts preserve the next verification inputs.
+
+## December 3 resumed admission audit
+
+The resumed WASIp2 check is queued against the intact warm cache. Across three resumed goal turns the host warden kept its swap-pressure hold. The latest sample showed 6,632 MB of reported headroom and 977 MB free swap, with no build log. Fresh read-only checks found no accessible Repo graph service or compatible fleet execution endpoint. Current-source preflights passed for 13,346 WASIp2 inputs and 13,491 browser inputs. The attempt remains queued for automatic admission when conditions change. No new compiler or rendered result was produced.

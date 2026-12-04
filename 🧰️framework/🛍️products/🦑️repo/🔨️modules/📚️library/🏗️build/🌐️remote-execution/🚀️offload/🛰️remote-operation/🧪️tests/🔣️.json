@@ -667,5 +667,22 @@
    "ok": false,
    "code": "refused-argument"
   }
+ ],
+ "resultCorrelation": [
+  {
+   "worker": "g1-m04",
+   "operation": "demo",
+   "ok": true
+  },
+  {
+   "worker": "g1-m05",
+   "operation": "demo",
+   "ok": false
+  },
+  {
+   "worker": "g1-m04",
+   "operation": "graph",
+   "ok": false
+  }
  ]
 }

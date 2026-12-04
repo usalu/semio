@@ -7,6 +7,8 @@ from tempfile import TemporaryDirectory
 root=Path("✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📐️tessellate")
 source=(root/"🦀️.rs").read_text()
 owner=source[source.index("pub struct TessellationResources"):source.index(" pub fn begin_close(&mut self){if let Some(cursor)=self.cursor")]
+physical=Path("🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs").read_text()
+progress=physical[physical.index("    pub fn saturating_add(self, other: Self)"):physical.index("    pub fn fits(self, grant: RetainedCloneGrant)")]
 cancel=source[source.index("fn cancelled()->ValueError"):source.index("fn invariant()->ValueError")]
 fixtures=json.loads((root/"🧪️tests/🔣️interleaved-tessellation.json").read_text())
 cancelled_rows=", ".join(f'Some({x["cancel"]})' if x["cancel"] is not None else 'None' for x in fixtures["cases"])
@@ -17,7 +19,7 @@ extern crate self as flow_extension_sdk;
 use std::sync::{Mutex,TryLockError};
 #[derive(Clone,Copy,PartialEq,Debug,Default)]struct RetainedCloneProgress{copied_items:usize,copied_bytes:usize,retained_capacity_bytes:usize,released_bytes:usize}
 #[derive(Clone,Copy)]struct Grant{maximum_items:usize,maximum_depth:usize}
-#[derive(Clone,Copy,PartialEq,Debug)]enum ValueRefusalKind{Canceled,InvariantViolated}
+#[derive(Clone,Copy,PartialEq,Debug)]enum ValueRefusalKind{Canceled,InvariantViolated,WorkLimit,OwnershipLimit}
 #[derive(Debug)]struct ValueError(ValueRefusalKind,&'static str);
 impl ValueError{fn literal(kind:ValueRefusalKind,message:&'static str)->Self{Self(kind,message)}}
 type Fault=ValueError;
@@ -96,6 +98,6 @@ scratch=Path(__file__).parent/"🗑️generated"
 with TemporaryDirectory(dir=scratch) as work:
     original=Path(work)/"lane.rs"
     binary=original.with_suffix("")
-    original.write_text(preamble+cancel+owner+"}\n"+tests.replace("CANCELLATIONS",cancelled_rows))
+    original.write_text(preamble+"impl RetainedCloneProgress {\n"+progress+"}\n"+cancel+owner+"}\n"+tests.replace("CANCELLATIONS",cancelled_rows))
     subprocess.run(["rustc","-Awarnings","--edition=2024","--test",str(original),"-o",str(binary)],check=True)
     subprocess.run([str(binary)],check=True)

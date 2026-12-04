@@ -12,7 +12,7 @@
   ],
   "definitions": {
     "Policy": {
-      "description": "Numbers that decide what a row is, as data: after `staleBeats` missed beats a live origin is stale; its metrics are stale after `staleMetricsMs`; the overview sparklines have `overviewColumns` columns unless the request says otherwise; the column budget of a request is clamped to `minimumColumns`..`maximumColumns`; every tier run keeps at least `minimumRunColumns` columns. `rememberMs`: the daemon reuses the row of an origin it read before while none of the files behind it changed (modification time and size) and the row is younger than this, so a refresh costs what changed, not what exists.",
+      "description": "Numbers that decide what a row is, as data: after `staleBeats` missed beats a live origin is stale; its metrics are stale after `staleMetricsMs`; the overview sparklines have `overviewColumns` columns unless the request says otherwise; the column budget of a request is clamped to `minimumColumns`..`maximumColumns`; every tier run keeps at least `minimumRunColumns` columns. `rememberMs`: the daemon reuses the row of an origin it read before while none of the files behind it changed (physical file identity, size, modification and change time) and the row is younger than this, so a refresh costs what changed, not what exists.",
       "const": {
         "staleBeats": 2,
         "defaultBeatMs": 120000,
@@ -23,7 +23,13 @@
         "minimumRunColumns": 6,
         "heartbeatMs": 5000,
         "decimals": 3,
-        "rememberMs": 30000
+        "rememberMs": 30000,
+        "storeReadMilliseconds": 5000,
+        "savedObservationMilliseconds": 30000,
+        "maximumObservationBytes": 8388608,
+        "concurrentStoreReads": 4,
+        "parallelOriginReads": 8,
+        "previewMilliseconds": 100
       }
     },
     "Ranges": {
@@ -512,7 +518,20 @@
               }
             }
           }
+        },
+        "readiness": {
+          "$ref": "#/definitions/WorkerDiagnosis"
         }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "source", "snapshot"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"type": "string", "minLength": 1},
+        "snapshot": {"allOf":[{"$ref":"#/definitions/Snapshot"},{"properties":{"store":{"const":"available"}}}]}
       }
     },
     "Snapshot": {
@@ -527,6 +546,26 @@
         "store",
         "rows"
       ],
+      "if": {"required":["store"],"properties":{"store":{"enum":["observing","partial"]}}},
+      "then": {
+        "properties": {
+          "fleet": false,
+          "detail": false,
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["origin","freshness","ready","hostName","duplicates"],
+              "properties": {
+                "origin": {}, "freshness":{"enum":["live","stale"]}, "ready": {},
+                "hostName":{"const":"unknown"}, "duplicates":{"const":0}
+              }
+            }
+          }
+        }
+      },
       "properties": {
         "atMs": {
           "type": "integer",
@@ -557,8 +596,13 @@
         "store": {
           "enum": [
             "available",
-            "unavailable"
-          ]
+            "unavailable",
+            "saved_refreshing",
+            "saved_unavailable",
+            "observing",
+            "partial"
+          ],
+          "description": "Saved observations carry their original read time. Observing and partial frames contain readiness already observed from the current source, while remaining data is pending or unavailable."
         },
         "rows": {
           "type": "array",
@@ -567,6 +611,7 @@
           }
         },
         "detail": {
+          "description": "Identifies the requested origin in every drill-down snapshot. An unreadable store or absent origin has no series groups.",
           "$ref": "#/definitions/Detail"
         },
         "fleet": {
@@ -593,6 +638,113 @@
         },
         "remoteBytes": {
           "type": "number"
+        }
+      }
+    },
+    "WorkerRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "en",
+        "de"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "en": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "de": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "WorkerRecent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hours",
+        "ok",
+        "failed",
+        "stalled",
+        "timedOut",
+        "seconds"
+      ],
+      "properties": {
+        "hours": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stalled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timedOut": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "WorkerDiagnosis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "liveness",
+        "attempts",
+        "refusal",
+        "recent"
+      ],
+      "properties": {
+        "liveness": {
+          "enum": [
+            "absent",
+            "offline",
+            "silent",
+            "ready",
+            "working",
+            "idle"
+          ]
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "refusal": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WorkerRefusal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recent": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WorkerRecent"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

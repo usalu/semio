@@ -1,0 +1,126 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "VC0 record Process timeline and arm browser clipboard observation",
+  "js": "(async()=>{const h=window.__h;\nconst labels=[\"Crosscut To Length\", \"Cut Lap Joint\", \"Drill Dowel Hole\", \"Insert Dowel\"];\nawait h.panel('Artifact');\nawait h.stepsRows(labels,60000);\nconst before=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,150000,'initial demo');\nwindow.__copyDemo={labels,volume:before.vol};\nwindow.__viewerCopied=[];\nObject.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__viewerCopied.push(text)}}});\nreturn h.json(before);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 240000
+ },
+ {
+  "name": "VC1 mount the Viewer",
+  "js": "(async()=>{const h=window.__h;await h.panel('Artifact');h.find('Viewer').click();return 'viewer'})()",
+  "settleMs": 300,
+  "until": "String(!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length>0)",
+  "timeoutMs": 120000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "VC2 activate Copy in the Viewer",
+  "js": "(async()=>{const h=window.__h;await h.click('Copy');return 'copy'})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "VC3 browser clipboard receives exactly the ordered Process steps",
+  "js": "(async()=>{const h=window.__h;\nconst text=await h.until(()=>window.__viewerCopied.at(-1),60000,'clipboard not written');\nconst copied=JSON.parse(text);\nconst labels=Array.isArray(copied)?copied.map(step=>step.label):[];\nh.ok(h.json(labels)===h.json([\"Crosscut To Length\", \"Cut Lap Joint\", \"Drill Dowel Hole\", \"Insert Dowel\"]),'ordered Process steps '+h.json(labels));\nh.ok(copied.every(step=>typeof step.id==='string'&&step.id&&step.measure&&typeof step.measure==='object')&&new Set(copied.map(step=>step.id)).size===copied.length,'distinct step IDs and measures');\nreturn h.json({labels,ids:copied.map(step=>step.id),utf8Bytes:new TextEncoder().encode(text).byteLength});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 75000
+ },
+ {
+  "name": "VC4 return to the Editor with the original document unchanged",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),90000,'Editor role');\nconst demo=window.__copyDemo;\nconst state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-demo.volume)<1e-6,60000,'copy leaves the document intact');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 170000
+ },
+ {
+  "name": "VC5.3 remove original Insert Dowel",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Insert Dowel\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===3&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Insert Dowel\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 230000
+ },
+ {
+  "name": "VC5.2 remove original Drill Dowel Hole",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Drill Dowel Hole\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===2&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Drill Dowel Hole\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 230000
+ },
+ {
+  "name": "VC5.1 remove original Cut Lap Joint",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Cut Lap Joint\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===1&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Cut Lap Joint\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 230000
+ },
+ {
+  "name": "VC5.0 remove original Crosscut To Length",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Crosscut To Length\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Crosscut To Length\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 230000
+ },
+ {
+  "name": "VC6 paste restores ordered steps and original preview",
+  "js": "(async()=>{const h=window.__h;\nconst demo=window.__copyDemo;\nawait h.form('Paste…');await h.exec();\nconst restored=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-demo.volume)<1e-6,150000,'restored preview');\nawait h.panel('Artifact');\nawait h.stepsRows(demo.labels,60000);\nconst rows=h.rowLabels().filter(label=>demo.labels.includes(label));\nh.ok(h.json(rows)===h.json(demo.labels),'restored row order '+h.json(rows));\nreturn h.json({restored,rows});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 270000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "VC7 Drilled Plate has a rendered timeline before switching to Viewer",
+  "js": "(async()=>{const h=window.__h;\nconst example=\"Drilled Plate\";\nawait h.form('Set Active Example…');await h.pick(example);await h.exec();\nconst picker=()=>document.querySelector('[role=combobox][aria-label=Example]')?.innerText.trim();\nawait h.until(()=>picker()===example&&!/Loading document/.test(document.body.innerText),150000,'active '+example);\nawait h.panel('Artifact');await h.stepsRows([\"Drill Corner 1\", \"Drill Corner 2\", \"Drill Corner 3\", \"Drill Corner 4\"],60000);\nconst state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&s.vol>=0,60000,'finite preview for '+example);\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 340000
+ },
+ {
+  "name": "VC7 Drilled Plate invokes Copy from the mounted Viewer",
+  "js": "(async()=>{const h=window.__h;\nwindow.__viewerCopied.length=0;\nh.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,100000,'Viewer mounted');\nawait h.click('Copy');return 'copy';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 160000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "VC8 Drilled Plate clipboard matches the ordered steps",
+  "js": "(async()=>{const h=window.__h;\nconst text=await h.until(()=>window.__viewerCopied.at(-1),60000,'clipboard not written');\nconst copied=JSON.parse(text);\nconst ids=Array.isArray(copied)?copied.map(step=>step.id):[];\nh.ok(h.json(ids)===h.json([\"drill-1\", \"drill-2\", \"drill-3\", \"drill-4\"]),'exact example IDs '+h.json(ids));\nconst labels=copied.map(step=>step.label);\nh.ok(h.json(labels)===h.json([\"Drill Corner 1\", \"Drill Corner 2\", \"Drill Corner 3\", \"Drill Corner 4\"]),'ordered Process steps '+h.json(labels));\nh.ok(copied.every(step=>step.measure&&typeof step.measure==='object'),'copied step measures');\nreturn h.json({ids,labels,utf8Bytes:new TextEncoder().encode(text).byteLength});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 75000
+ },
+ {
+  "name": "VC9 Drilled Plate remains intact on returning to Editor",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.panel('Artifact');await h.stepsRows([\"Drill Corner 1\", \"Drill Corner 2\", \"Drill Corner 3\", \"Drill Corner 4\"],60000);\nconst state=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 300000
+ },
+ {
+  "name": "VC7 Concrete Forest has a rendered timeline before switching to Viewer",
+  "js": "(async()=>{const h=window.__h;\nconst example=\"Concrete Forest\";\nawait h.form('Set Active Example…');await h.pick(example);await h.exec();\nconst picker=()=>document.querySelector('[role=combobox][aria-label=Example]')?.innerText.trim();\nawait h.until(()=>picker()===example&&!/Loading document/.test(document.body.innerText),150000,'active '+example);\nawait h.panel('Artifact');await h.stepsRows([\"Wall Saw Slab Cut\", \"Diamond Saw Beam Relief\", \"Wire Saw Column Cut\", \"Core Sample\", \"Anchor Hole\", \"Set Anchor\", \"Grind Surface Patch\"],60000);\nconst state=await h.stepsNow(s=>s.k===7&&s.n===7&&Number.isFinite(s.vol)&&s.vol>=0,60000,'finite preview for '+example);\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 340000
+ },
+ {
+  "name": "VC7 Concrete Forest invokes Copy from the mounted Viewer",
+  "js": "(async()=>{const h=window.__h;\nwindow.__viewerCopied.length=0;\nh.find('Viewer').click();\nawait h.until(()=>!document.querySelector('[role=combobox][aria-label=Example]')&&document.querySelectorAll('canvas').length,100000,'Viewer mounted');\nawait h.click('Copy');return 'copy';\n})()",
+  "settleMs": 300,
+  "timeoutMs": 160000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "VC8 Concrete Forest clipboard matches the ordered steps",
+  "js": "(async()=>{const h=window.__h;\nconst text=await h.until(()=>window.__viewerCopied.at(-1),60000,'clipboard not written');\nconst copied=JSON.parse(text);\nconst ids=Array.isArray(copied)?copied.map(step=>step.id):[];\nh.ok(h.json(ids)===h.json([\"wall-saw-cut\", \"beam-relief-cut\", \"column-wire-cut\", \"core-sample\", \"anchor-hole\", \"anchor-set\", \"surface-grind\"]),'exact example IDs '+h.json(ids));\nconst labels=copied.map(step=>step.label);\nh.ok(h.json(labels)===h.json([\"Wall Saw Slab Cut\", \"Diamond Saw Beam Relief\", \"Wire Saw Column Cut\", \"Core Sample\", \"Anchor Hole\", \"Set Anchor\", \"Grind Surface Patch\"]),'ordered Process steps '+h.json(labels));\nh.ok(copied.every(step=>step.measure&&typeof step.measure==='object'),'copied step measures');\nreturn h.json({ids,labels,utf8Bytes:new TextEncoder().encode(text).byteLength});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 75000
+ },
+ {
+  "name": "VC9 Concrete Forest remains intact on returning to Editor",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.panel('Artifact');await h.stepsRows([\"Wall Saw Slab Cut\", \"Diamond Saw Beam Relief\", \"Wire Saw Column Cut\", \"Core Sample\", \"Anchor Hole\", \"Set Anchor\", \"Grind Surface Patch\"],60000);\nconst state=await h.stepsNow(s=>s.n===7&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
+  "settleMs": 300,
+  "timeoutMs": 300000
+ }
+]

@@ -39,6 +39,30 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn child_restore_projection(_snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         Err(plugin_sdk_fault("app did not declare a loaded-parent child projection"))
     }
+    /// 📏️ Quotes the app-owned structural demand; no producer is available by default.
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🧺️ Selects one row in the caller's scoped frame; undeclared producers refuse.
+    fn child_restore_row_scoped<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a scoped child projection")), work: 0 }
+    }
+    /// 🧺️ Selects one row in the caller's paged frame; undeclared producers refuse.
+    fn child_restore_row_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare a paged child projection")), work: 0 }
+    }
+    /// 📏️ Quotes the lifetime-free paged selector; undeclared producers refuse.
+    fn owned_child_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🧺️ Selects one typed row without retaining its snapshot borrow in the page owner.
+    fn child_restore_row_owned_paged<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an owned paged child projection")), work: 0 }
+    }
+    /// 🎟️ Explicit Original-funded child projection; undeclared producers refuse.
+    fn child_restore_projection_paid<'a>(_snapshot: &'a Self::Snapshot, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        *_progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "app did not declare an Original child projection")), work: 0 }
+    }
     /// 🌱️ Initial pack for one composed child the parent snapshot declares (`slot`/`child_id`) but no
     /// archive member carries — the content-addressed half a parent derives from its own state, such as
     /// sourcing's kit catalogue. `None` keeps the closure strict: a missing member the app cannot derive
@@ -132,6 +156,11 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// 👆️ Selects a concrete attached window as the retained command's window-transient owner.
     /// The runtime validates the id and expected kind against the command's trusted ViewModel
     /// roster before it captures mutation authority for the current app and document.
+    /// 🎯️ Declares an exact attached config owner for a command verb.
+    fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Ok(None)
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -438,10 +467,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     }
     /// 🖱️ The entity id one selected row `row` of a reference input's interaction domain names for an input of entity
     /// `kinds` — what a history edit's "Use selection" drafts (design §16.4). `None` drops a row the input cannot name.
-    /// The default is the row id itself (the domain's rows ARE the entity ids); an app whose rows are composite (an
-    /// owner prefix, a component path) answers the bare entity id.
-    fn selection_reference_id(_kinds: &[String], row: &str) -> Option<String> {
-        Some(row.to_string())
+    /// The default is the row id itself. A composite row can also provide one sibling reference update, which is
+    /// applied and validated atomically with the selected value against the current draft.
+    fn selection_reference_id(_snapshot: &Self::Snapshot, _kinds: &[String], row: &str, _path: &str, _draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
+        Some((row.to_string(), None))
     }
     /// 🍃️ The leaf kinds (`SemanticDescriptor::kind`, e.g. `"drag-selection"`) that state the intent of a transaction the
     /// tool `tool` (the stamped `TransactionRef.tool`, `<appId>#<toolId>`) commits (design §19.1): its history row is

@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "🎮️ Original command intake and worksheet source custody for the XLSX editor."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-framework-value-native-storage = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-stdio-contract = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-calculation = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-numeric = { path = "../../../🔢️numeric/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-worksheet-source = { path = "../../../🧵️retained-source/📦️packages/🦀️rust" }
+

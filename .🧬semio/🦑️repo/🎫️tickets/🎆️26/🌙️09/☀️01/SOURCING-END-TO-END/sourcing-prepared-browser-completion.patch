@@ -1,0 +1,226 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts	
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts	
+@@ -137,7 +137,7 @@
+ }
+ 
+ /** 🛟️ Requires the exact pre-funded token and body authority before accepting the actual publication writer. */
+-export function stageOwnedArtifactsV1(staging:string,owner:string,files:ReadonlyMap<string,string>,options:ArtifactPublicationOptions&Readonly<{control:ResourceLeaseControl;cleanup:AcceptedPhysicalCleanupV1}>):Promise<void>{const captured=Object.freeze({...options}),facts=readAcceptedPhysicalCleanupV1(captured.cleanup);requireAcceptedPhysicalCleanupControlV1(captured.cleanup,captured.control);if(facts.kind!=="artifact-scratch"||facts.resource!=="artifact:"+resolve(staging))throw Error("Exact artifact publication cleanup enrollment required");return withArtifactSourceCaptureV1(resolve(staging),files,{...captured,owner,cleanup:captured.cleanup},capture=>executeArtifactPublicationV1(staging,owner,capture,captured,captured.cleanup));}
++export function stageOwnedArtifactsV1(staging:string,owner:string,files:ReadonlyMap<string,string>,options:ArtifactPublicationOptions&Readonly<{control:ResourceLeaseControl;cleanup:AcceptedPhysicalCleanupV1;onPublished?:(rows:readonly Readonly<{name:string;byteLength:number;sha256:string}>[])=>void}>):Promise<void>{const captured=Object.freeze({...options}),facts=readAcceptedPhysicalCleanupV1(captured.cleanup);requireAcceptedPhysicalCleanupControlV1(captured.cleanup,captured.control);if(facts.kind!=="artifact-scratch"||facts.resource!=="artifact:"+resolve(staging))throw Error("Exact artifact publication cleanup enrollment required");return withArtifactSourceCaptureV1(resolve(staging),files,{...captured,owner,cleanup:captured.cleanup},async capture=>{const rows=artifactCaptureEntriesV1(capture);await executeArtifactPublicationV1(staging,owner,capture,captured,captured.cleanup);return rows;}).then(rows=>{captured.onPublished?.(rows);});}
+ 
+ /** 📍️ Recognises the owner marker of a relocated worktree: the same owner below a different absolute root, judged by the relative tail both owners share, so a moved checkout re-owns its artifact directories instead of refusing them. */
+ export function artifactOwnerRelocatedV1(markerOwner:string,owner:string):boolean{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️.ts	
+@@ -30,7 +30,7 @@
+ }
+ 
+ /** 📤️ Publishes bounded physical files under the original artifact EX and opaque funded cleanup enrollment; an `immutable` destination is content-addressed, so intact bytes are reused under the shared lease and only a new or damaged one takes the exclusive lease, bounded by `timeoutMs`. */
+-export function stageRepositoryArtifacts(destination:RepositoryArtifactDestinationV1,owner:string,files:ReadonlyMap<string,string>,publication:Readonly<{immutable?:boolean;timeoutMs?:number}>={}):Promise<void>{
++export function stageRepositoryArtifacts(destination:RepositoryArtifactDestinationV1,owner:string,files:ReadonlyMap<string,string>,publication:Readonly<{immutable?:boolean;timeoutMs?:number;onPublished?:(rows:readonly Readonly<{name:string;byteLength:number;sha256:string}>[])=>void}>={}):Promise<void>{
+  const scope=requireDestination(destination),policy=limits.definitions.Protocol.const,count=Object.getOwnPropertyDescriptor(Map.prototype,"size")!.get!.call(files)as number;if(scope.writing)throw Error("Artifact destination already has an accepted publisher");if(typeof owner!=="string"||!owner||owner.length>4096||count>policy.maximumFiles)throw Error("Finite artifact publication identity and file capacity required");const captured=new Map<string,string>();let bytes=0;for(const[name,path]of Map.prototype.entries.call(files)as MapIterator<[unknown,unknown]>){if(typeof name!=="string"||typeof path!=="string")throw Error("Primitive artifact source names and paths required");if(name===".semio-artifact.json"||name.startsWith(".semio-artifact.json/"))throw Error("Reserved artifact publication manifest");if(!name||isAbsolute(name)||name.includes("\\")||name.includes(":")||name.split("/").some(part=>!part||part==="."||part==="..")||/[\u0000-\u001f\u007f]/u.test(name)||join(dirname(scope.directory),".stage-xxxxxxxx.previous",name).length>256)throw Error("Canonical finite artifact file name required");const source=resolve(path);requireRecomputableStatePathV1(repositoryCachePartitionRootDataV1(scope.options.workspace,"products"),source);const distance=relative(scope.directory,source);if(!distance||!isAbsolute(distance)&&distance!==".."&&!distance.startsWith(".."+sep))throw Error("Artifact Source and destination overlap");for(let ancestor=source;;ancestor=dirname(ancestor)){const value=lstatSync(ancestor);if(value.isSymbolicLink()||ancestor===source&&(!value.isFile()||value.nlink!==1||value.size>policy.maximumOutputBytes-bytes))throw Error("Finite physical artifact Source required");if(ancestor===source)bytes+=value.size;if(dirname(ancestor)===ancestor)break;}captured.set(name,source);}if(captured.size!==count||Buffer.byteLength(JSON.stringify({version:1,owner,files:[...captured.keys()].sort()}))>policy.maximumManifestBytes)throw Error("Finite artifact manifest capacity exceeded");scope.writing=true;
+- const task=withIssuedResourceOperationV1(scope.control,async()=>{try{await scope.options.storage.recheck();await withAcceptedPhysicalCleanupV1(scope.control,{version:1,kind:"artifact-scratch",resource:"artifact:"+scope.directory,reserveMilliseconds:5000},async(cleanup,bodyControl)=>stageOwnedArtifactsV1(scope.directory,owner,captured,{control:bodyControl,signal:bodyControl.signal,cleanup,leaseDirectory:machinePathV1(scope.options.workspace,".cache/b/l/m/data"),onWait:scope.options.onWait,...publication.immutable?{immutable:true}:{},...publication.timeoutMs===undefined?{}:{timeoutMs:publication.timeoutMs}}));await scope.options.storage.recheck();}finally{scope.writing=false;}});scope.pending.push(task);void task.catch(()=>{});return task;
++ const task=withIssuedResourceOperationV1(scope.control,async()=>{try{await scope.options.storage.recheck();await withAcceptedPhysicalCleanupV1(scope.control,{version:1,kind:"artifact-scratch",resource:"artifact:"+scope.directory,reserveMilliseconds:5000},async(cleanup,bodyControl)=>stageOwnedArtifactsV1(scope.directory,owner,captured,{control:bodyControl,signal:bodyControl.signal,cleanup,leaseDirectory:machinePathV1(scope.options.workspace,".cache/b/l/m/data"),onWait:scope.options.onWait,...publication.onPublished?{onPublished:publication.onPublished}:{},...publication.immutable?{immutable:true}:{},...publication.timeoutMs===undefined?{}:{timeoutMs:publication.timeoutMs}}));await scope.options.storage.recheck();}finally{scope.writing=false;}});scope.pending.push(task);void task.catch(()=>{});return task;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	
+@@ -9,7 +9,7 @@
+ import {copyFile} from "node:fs/promises";
+ import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { withRepositoryCacheStoreV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+-import { checkResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import { checkResourceLeaseControl,type ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import { terminateOwnedChildTree } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+ import { scriptCompilerAdmissionControlV1, compilerCapacityWorkerCountV1, compilerAdmissionBudgetV1, requestedCompilerAdmissionControlV1, type CompilerAdmissionControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+ import { readBuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+@@ -317,11 +317,21 @@
+   return readArtifactBytesV1(join(output,"semantic.bin"),CATALOG_DESCRIPTOR_MAX_BYTES,work.control.signal);
+ }
+ 
++declare const browserCompletionBrand:unique symbol;
++export type PreparedBrowserCompletionV1=Readonly<{readonly [browserCompletionBrand]:true}>;
++type BrowserCompletionScopeV1=Readonly<{proof:PreparedComponentCutV1;invocation:ScriptInvocation;pluginId:string;sourceDigest:string;owner:string;rows:readonly Readonly<{name:string;byteLength:number;sha256:string}>[]}>;
++const browserCompletionsV1=new WeakMap<object,BrowserCompletionScopeV1>();
++
++/** 🪪️ Checks a producer-issued browser publication against the live prepared cut. */
++export function requirePreparedBrowserCompletionV1(value:unknown,proof:PreparedComponentCutV1,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginId:string):BrowserCompletionScopeV1{
++ const cut=requirePreparedComponentCutV1(proof,invocation,control),scope=value&&typeof value==="object"?browserCompletionsV1.get(value):undefined;if(!scope||scope.proof!==proof||scope.invocation!==invocation||scope.pluginId!==pluginId||scope.sourceDigest!==cut.sourceDigest)throw Error("Exact prepared browser completion required");return scope;
++}
++
+ /** 📦️ Publishes the assembled module: its semantic descriptor, the bridge, a copy of the receipt that binds the two and the source list the receipt's
+  * source tree digest names, staged atomically under the component's one ownership key. The module's `describe()` must hash to the receipt's semantic
+  * descriptor and the sources to its source tree digest, so activation can refuse the module once its sources move on.
+  * @see ../../../🖨️describe/🏷️component-receipt/🌳️sources/🧬️schema/🔣️.json */
+-async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,transpileReceipt:TranspileReceiptV1,maximumFiles:number,maximumBytes:number): Promise<string> {
++async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: string, semantic: Uint8Array, receipt: ComponentReceiptV1,sources:ComponentSourcesV1,transpileReceipt:TranspileReceiptV1,maximumFiles:number,maximumBytes:number): Promise<PreparedBrowserCompletionV1|undefined> {
+   checkResourceLeaseControl(work.control);
+   const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,output=join(componentBrowserProductsRootV1(work),work.target.directoryName!),base=componentBaseV1(work.target);
+   if(receipt.profile!==mode)throw Error("Component receipt must match its actual Original mode");
+@@ -335,16 +345,17 @@
+     work.control.signal.throwIfAborted();
+     const files=artifactFiles(module);
+     componentBrowserProductsRootV1(work);
+-    await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactDestinationV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,directory:output},destination=>stageRepositoryArtifacts(destination,componentModuleOwnerV1(work.target.cratePath),files)));
+-    return output;
++    let rows:readonly Readonly<{name:string;byteLength:number;sha256:string}>[]|undefined;const owner=componentModuleOwnerV1(work.target.cratePath);
++    await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactDestinationV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,directory:output},destination=>stageRepositoryArtifacts(destination,owner,files,work.preparedCut?{onPublished:value=>{rows=value;}}:{})));
++    if(!work.preparedCut)return undefined;const cut=requirePreparedComponentCutV1(work.preparedCut,work.invocation,work.control);const finalRows=rows as readonly Readonly<{name:string;byteLength:number;sha256:string}>[]|undefined;if(!finalRows)throw Error("Completed browser capture required");const token=Object.freeze({}) as PreparedBrowserCompletionV1;browserCompletionsV1.set(token,Object.freeze({proof:work.preparedCut,invocation:work.invocation,pluginId:work.target.pluginId,sourceDigest:cut.sourceDigest,owner,rows:Object.freeze(finalRows.map(row=>Object.freeze({name:row.name,byteLength:row.byteLength,sha256:row.sha256})))}));return token;
+ }
+ 
+ /** 🌐️ Retains one genuine vendor reader and funded assembled module through actual probe and final publication. */
+-export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<void>{
++export async function publishComponentBrowserV1(work:ComponentModuleWorkV1,transpiled:TranspiledComponentV1,optimized:OptimizedComponentV1|null,receipt:ComponentReceiptV1,sources:ComponentSourcesV1,withCompilerFiles:<T>(phase:CompilerAdmissionControl,body:(writer:CompilerAdmissionControl)=>Promise<T>)=>Promise<T>):Promise<PreparedBrowserCompletionV1|undefined>{
+  const mode=readNativeCallerAuthorityV1(work.invocation.capabilities).original.buildMode,policy=publicationSchema.definitions.Protocol.const;if(receipt.profile!==mode)throw Error("Exact actual browser publication mode required");
+  if(work.preparedCut!==undefined){const cut=requirePreparedComponentCutV1(work.preparedCut,work.invocation,work.control);componentBrowserProductsRootV1(work);if(receipt.sourceTreeDigest!==sources.sourceTreeDigest)throw Error("Browser receipt provenance mismatch");await assertComponentCheckoutProvenanceV1(cut.sourceRoot,{sourceTreeDigest:sources.sourceTreeDigest,sources:sources.rows},work.control.signal);}
+- await withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(componentBrowserProductsRootV1(work),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
+-  await withArtifactScratchV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/module/"+work.target.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,work.invocation,async sink=>{
++ return withRepositoryCacheStoreV1(work.repoRoot,"products",work.invocation,work.control,(store,storePhase)=>withRepositoryArtifactV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,path:join(componentBrowserProductsRootV1(work),PREVIEW2_VENDOR_RELATIVE),owner:"browser-support:preview2",maximumBytes:policy.maximumOutputBytes,maximumFiles:policy.maximumFiles}},reader=>withRepositoryArtifactTaskV1(reader,work.invocation,async artifact=>{
++  return withArtifactScratchV1({workspace:work.repoRoot,invocation:work.invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,request:{version:1,mode,owner:"browser/module/"+work.target.pluginId}},scratch=>withArtifactDestinationTaskV1(scratch,work.invocation,async sink=>{
+    let total=0;const vendor=join(sink.directory,PREVIEW2_VENDOR_RELATIVE);for(const name of artifact.files){const source=join(artifact.path,name),destination=join(vendor,name),size=lstatSync(source).size;if(destination.length>policy.maximumPathUnits||size>policy.maximumOutputBytes-total)throw Error("Browser vendor scratch extent exceeded");total+=size;mkdirSync(dirname(destination),{recursive:true});await withArtifactDescriptorSlotV1(()=>withArtifactDescriptorSlotV1(()=>copyFile(source,destination)));}
+    const maximumFiles=policy.maximumFiles-artifact.files.length,maximumBytes=policy.maximumOutputBytes-total;
+    const {module,semantic,transpileReceipt}=await withCompilerFiles(sink.control,async writer=>{
+@@ -356,7 +367,7 @@
+     return {module,transpileReceipt,semantic:await probeComponentModuleV1(compilerWork,module,vendor,transpileReceipt)};
+    });
+    await artifact.recheck();
+-   await publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,sources,transpileReceipt,maximumFiles,maximumBytes);
++   return publishComponentModuleV1({...work,control:sink.control},module,semantic,receipt,sources,transpileReceipt,maximumFiles,maximumBytes);
+   }));
+  })));
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts	
+@@ -30,7 +30,7 @@
+ import { basename, join,resolve } from "node:path";
+ import { nativeBuildGenerationKindV1, nativeBuildPassInputRequestsV1, nativeBuildSchedulerInputRequestV1, requireNativeBuildSchedulerCompatibilityV1, runNativeBuildDriverV1, type LinkedComponentV1, type NativeBuildOutcomeV1, type NativeBuildDriverOptionsV1, type NativeBuildStageContextV1, type NativeBuildStageV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts";
+ import{nativeReleaseWorkUnitsV1,type NativeBuildGenerationKindV1,type NativeBuildGenerationV1,type NativeBuildJobV1,type NativeBuildPipelineV1,type NativeBuildPlanV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
+-import { optimizeComponentCoresV1,publishComponentBrowserV1, transpileComponentModulesV1, type ComponentModuleWorkV1, type TranspiledComponentV1, type OptimizedComponentV1 } from "../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
++import { optimizeComponentCoresV1,publishComponentBrowserV1, transpileComponentModulesV1, type ComponentModuleWorkV1, type TranspiledComponentV1, type OptimizedComponentV1,type PreparedBrowserCompletionV1 } from "../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
+ import { componentDeliverableV1, SHIPPED_COMPONENT_PROFILE, componentProfileV1, type ComponentReceiptV1 } from "../../🖨️describe/🏷️component-receipt/🟦️.ts";
+ import { componentSourcesV1, type ComponentSourcesV1 } from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+ import { componentStageTargetV1, componentsDescribeArgumentsV1, settleComponentDescriptorV1, type ComponentDescribeModeV1 } from "../../🖨️describe/🧩️component-stage/🟦️.ts";
+@@ -120,7 +120,7 @@
+  * @see ../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json
+  * @see ../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
+  * @see ../../../../../🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts */
+-async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot: string, mode: BuildMode, plan: NativeBuildPlanV1, options: Readonly<{ invocation:ScriptInvocation;preparedCut?:PreparedComponentCutV1;facet:ComponentStageFacetV1;describeMode:ComponentDescribeModeV1;network: CargoDependencyNetworkV1; control: CompilerAdmissionControl; environment: Readonly<Record<string, string | undefined>>; generation: NativeBuildGenerationKindV1; emitterHeld?:true; emitterPin?:DescriptorEmitterPinV1; releaseEmitter?:DescriptorEmitterReleaseJobV1; independentJobs?:true; serialPassFallback?:true; serialCompilerGrowth?:true; partialProvenance?:true; releaseWorkUnits?: number; consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number; jobEnvironment?: (job: NativeBuildJobV1, generation: NativeBuildGenerationV1) => Readonly<Record<string, string>>; log?: (line: string) => void }> & ComponentCargoLaneV1): Promise<NativeBuildOutcomeV1> {
++async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot: string, mode: BuildMode, plan: NativeBuildPlanV1, options: Readonly<{ invocation:ScriptInvocation;preparedCut?:PreparedComponentCutV1;facet:ComponentStageFacetV1;describeMode:ComponentDescribeModeV1;network: CargoDependencyNetworkV1; control: CompilerAdmissionControl; environment: Readonly<Record<string, string | undefined>>; generation: NativeBuildGenerationKindV1; emitterHeld?:true; emitterPin?:DescriptorEmitterPinV1; releaseEmitter?:DescriptorEmitterReleaseJobV1; independentJobs?:true; serialPassFallback?:true; serialCompilerGrowth?:true; partialProvenance?:true; releaseWorkUnits?: number; consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number; jobEnvironment?: (job: NativeBuildJobV1, generation: NativeBuildGenerationV1) => Readonly<Record<string, string>>; log?: (line: string) => void;onBrowserCompletion?:(completion:PreparedBrowserCompletionV1)=>void;resetBrowserCompletions?:()=>void }> & ComponentCargoLaneV1): Promise<NativeBuildOutcomeV1> {
+   if (!plan.passes.length) throw Error("Component build driver requires declared Cargo passes");
+   requireNativeBuildSchedulerCompatibilityV1({cwd:sourceRoot,originCwd:repoRoot,environment:{...options.environment,SEMIO_BUILD_MODE:mode}});
+   const source=Object.freeze({root:sourceRoot,origin:repoRoot}),toSource=(path:string):string=>checkoutSnapshotPathV1(source,path),toOrigin=(path:string):string=>checkoutSnapshotOriginPathV1(source,path);
+@@ -161,7 +161,7 @@
+      requireNativeStoragePathV1(store.storage.backing.root,transpiled.directory);
+      if(optimized!==null)requireNativeStoragePathV1(store.storage.backing.root,optimized.directory);
+      return body(writer);
+-    })));
++    })).then(completion=>{if(completion)options.onBrowserCompletion?.(completion);}));
+ 
+    return withRepositoryComponentLaneV1({storage:store.storage,root:store.root,sharedBuild:store.buildDirectory,workspace:repoRoot,crates:declarations.map(row=>row.packageName),environment,control,policyControl:store.control,...(options.freshLane===true?{fresh:options.freshLane}:{}),...(options.minimumLaneFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumLaneFreeBytes})},async lane=>{
+    let fleetLight=0;
+@@ -174,7 +174,7 @@
+     const linker=offloadLinkerIdentityV1(store.toolchain.root);
+     return linker===undefined?Promise.resolve(null):fleetLinkedSlotsV1(store.environment,{signal,peakMegabytes},{linker,target:"wasm32-wasip2"});
+    };
+-   return retryAfterOutOfSpaceV1({store:store.root,language,report:say},()=>withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>withRepositoryCargoPassInputsV1({...passInputs,control},requests,inputs=>runNativeBuildDriverV1({storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs,withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),cwd:sourceRoot,originCwd:repoRoot,cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,invocation:options.invocation,preparedCut:options.preparedCut,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},publisher=>compile(facts,held,publisher));}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>reclaimUnitStorageV1(store.root,needBytes,{signal:inputs.signal,report:{language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,write:(line:string)=>(options.log??console.log)(line)}}).then(()=>undefined),stages:(component,publisher)=>componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut)(originOf(component)).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:context=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context)))}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{})}))));
++   return retryAfterOutOfSpaceV1({store:store.root,language,report:say},()=>{options.resetBrowserCompletions?.();return withUnitPressureRecheckV1(()=>relieveUnitStorageV1(store.root,{environment:store.environment,language,report:say}),()=>withRepositoryCargoPassInputsV1({...passInputs,control},requests,inputs=>runNativeBuildDriverV1({storage:store.storage,sourceBoundary:store.sourceBoundary,sourceMemo:repositoryCargoSourceMemoV1(store),decorateStageCache:stageFleetDecoratorV1({workspaceRoot:repoRoot,environment:store.environment,report:event=>say(stageFleetEventTextV1(language,event))}),withCargoInputs,withPassInputs:(rows,body)=>withRepositoryCargoPassInputsV1({...passInputs,control:inputs},rows,body),plan:sourcePlan,serialCompilerGrowth,serialPassFallback:options.serialPassFallback,...(options.partialProvenance?{partialProvenance:true as const}:{}),cwd:sourceRoot,originCwd:repoRoot,cacheRoot:join(store.root,"components"),shared:{target:lane.target,build:lane.build},generation:options.generation,leaseDirectory:leaseDirectory,environment:store.environment,control:inputs,withCapacity:(async compile=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log;await relieveUnitStorageV1(store.root,{environment:store.environment,language,report:line=>report(line)});const units=await compileUnitsForHostV1({environment:store.environment,signal:inputs.signal}),waitStart=Date.now(),operation="component build";report(describeCompileUnitsV1(language,"planned",{operation,preferred:units.decision.preferred,minimum:units.decision.minimum,cores:units.host.cores,reason:units.decision.reason}));return withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,inputs,writer=>withCompilerCapacityConsumptionV1({request:units.request,directory:leaseDirectory,control:writer,environment:store.environment,...(options.independentJobs?{independentJobs:true as const}:{})},async(facts,held)=>{requireGrantedCompileUnitsV1(units.decision,facts.parallelism);report(describeCompileUnitsV1(language,"granted",{operation,granted:facts.parallelism,cores:units.host.cores,seconds:Math.round((Date.now()-waitStart)/1000)}));return withComponentModelPublicationV1({workspace:repoRoot,invocation:options.invocation,preparedCut:options.preparedCut,storage:store.storage,storageControl:store.control,control:held,toolchain:store.toolchain,declarations,withProductLeaseTask},publisher=>compile(facts,held,publisher));}));}) as NonNullable<NativeBuildDriverOptionsV1["withCapacity"]>,fleetJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),idle=await fleetIdleSlotsV1(store.environment,{signal:facts.signal}),plan=planFleetJobsV1({local:facts.local,fleetIdle:idle,grantedMegabytes:host.grantedMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});fleetLight=plan.remote;report(describeCompileUnitsV1(language,"fleet",{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,idle:idle??0,reason:plan.reason}));return plan;},componentJobs:async facts=>{const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,report=options.log??console.log,host=await readCompileUnitsHostV1({environment:store.environment,signal:facts.signal}),root=store.environment.SEMIO_UNIT_CACHE_ROOT,recorded=root===undefined?undefined:await readUnitHistoryV1(unitHistoryPathV1(join(store.root,"components"))).catch(()=>undefined);const peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:recorded===undefined?[]:componentFinalCratePeaksV1(recorded,peakProfiles.historyProfileOf)}),slots=await linkedSlots(peak,facts.signal),plan=planComponentJobsV1({local:1,fleetSlots:slots,availableMegabytes:host.availableMegabytes,pressure:host.pressure,unitMegabytes:facts.unitMegabytes});report(describeComponentJobsV1(language,{operation:"component build",jobs:plan.jobs,local:plan.local,remote:plan.remote,slots:slots??0,peak,reason:plan.reason}));return plan;},fleetSlots:async facts=>{const root=store.environment.SEMIO_UNIT_CACHE_ROOT,peak=componentPassPeakV1({root,crates:facts.crates,profiles:peakProfiles,seeds:[]});return linkedSlots(peak,facts.signal);},fleetRunning:()=>store.environment.SEMIO_UNIT_CACHE_ROOT?lightSlotsHeldV1(store.environment.SEMIO_UNIT_CACHE_ROOT,fleetLight):0,withStageWriter:(phase,write)=>withCompilerWorkspaceStageWriteV1(store.storage,leaseDirectory,phase,write),reclaimStorage:({needBytes})=>reclaimUnitStorageV1(store.root,needBytes,{signal:inputs.signal,report:{language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,write:(line:string)=>(options.log??console.log)(line)}}).then(()=>undefined),stages:(component,publisher)=>componentDriverStagesV1(repoRoot,options.invocation,publisher as ComponentModelPublicationV1,options.facet,options.describeMode,withDescribe,withBrowserLeaseTask,sourceRoot,options.preparedCut)(originOf(component)).map(stage=>stage.name==="describe"||stage.capacity==="cleanup"?stage:{...stage,run:context=>withIssuedResourceOperationV1(context.control,()=>withCompilerWorkspaceSharedWriteV1(store.storage,leaseDirectory,context.control,()=>stage.run(context)))}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}),...(options.jobEnvironment?{jobEnvironment:options.jobEnvironment}:{}),...(options.releaseEmitter?{jobAttempt}:{}),...(options.log?{log:options.log}:{})})));});
+    });
+    },options.releaseWorkUnits ?? nativeReleaseWorkUnitsV1(plan));
+   });
+@@ -263,12 +263,22 @@
+ /** 🎯️ Builds exactly `pluginIds` — the closure one dev launch serves — through the one build driver over the warm stores: only the passes and packages of
+  * those components, each streamed through its cached stages into the one plugin-modules root. A launch never pays for components it does not load.
+  * @see ../../../🧑‍💻dev/♻️activation/🧰️preparation/🟦️.ts */
+-export async function buildComponentClosureV1(repoRoot: string, pluginIds: ReadonlySet<string>, options: Readonly<{invocation:ScriptInvocation;preparedCut?:PreparedComponentCutV1;facet:ComponentStageFacetV1;network:CargoDependencyNetworkV1; control: CompilerAdmissionControl; emitterHeld?:true; serialCompilerGrowth?:true; emitterPin?:DescriptorEmitterPinV1; generation?:NativeBuildGenerationKindV1;snapshotSources?:true|string;consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number;log?: (line: string) => void }> & ComponentCargoLaneV1): Promise<NativeBuildOutcomeV1> {
++type ComponentClosureOptionsV1=Readonly<{invocation:ScriptInvocation;preparedCut?:PreparedComponentCutV1;facet:ComponentStageFacetV1;network:CargoDependencyNetworkV1; control: CompilerAdmissionControl; emitterHeld?:true; serialCompilerGrowth?:true; emitterPin?:DescriptorEmitterPinV1; generation?:NativeBuildGenerationKindV1;snapshotSources?:true|string;consume?:NativeBuildDriverOptionsV1["consume"];maximumObservationBytes?:number;retainCompilationBytes?:number;log?: (line: string) => void }> & ComponentCargoLaneV1;
++
++/** 📦️ Completes the declared component driver. */
++export function buildComponentClosureV1(repoRoot:string,pluginIds:ReadonlySet<string>,options:ComponentClosureOptionsV1):Promise<NativeBuildOutcomeV1>{return buildComponentClosureInternalV1(repoRoot,pluginIds,options);}
++
++/** 🔏️ Returns producer completions only after the entire prepared browser driver succeeds. */
++export async function buildPreparedBrowserClosureV1(repoRoot:string,pluginIds:ReadonlySet<string>,options:ComponentClosureOptionsV1 & Readonly<{preparedCut:PreparedComponentCutV1;facet:"browser"}>):Promise<Readonly<{outcome:NativeBuildOutcomeV1;completions:readonly PreparedBrowserCompletionV1[]}>>{
++ const completions:PreparedBrowserCompletionV1[]=[];const outcome=await buildComponentClosureInternalV1(repoRoot,pluginIds,options,completions);return Object.freeze({outcome,completions:Object.freeze([...completions])});
++}
++
++async function buildComponentClosureInternalV1(repoRoot:string,pluginIds:ReadonlySet<string>,options:ComponentClosureOptionsV1,completions?:PreparedBrowserCompletionV1[]):Promise<NativeBuildOutcomeV1>{
+   requireIssuedResourceControlInvocationV1(options.control,options.invocation);
+   const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,repoRoot))throw Error("Actual component driver workspace required");
+   const cut=options.preparedCut===undefined?undefined:requirePreparedComponentCutV1(options.preparedCut,options.invocation,options.control),plan = options.preparedCut===undefined?componentPassPlanV1(repoRoot, pluginIds, mode):requirePreparedComponentCutPlanV1(options.preparedCut,options.invocation,options.control,pluginIds), environment = buildModeEnvironment(mode);
+   if(!cut)await prepareComponentOwnersV1(repoRoot, plan, options.invocation, environment, options.control);
+-  const run=()=>runRepositoryComponentDriverV1(repoRoot,mode,plan, { invocation:options.invocation,facet:options.facet,describeMode:mode==="release"?"verify":"local",network: options.network, control: options.control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,...(cut?{snapshotSources:cut.sourceRoot}:{snapshotSources: options.snapshotSources}),preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });
++  const run=()=>{if(completions)completions.length=0;return runRepositoryComponentDriverV1(repoRoot,mode,plan, { ...(completions?{onBrowserCompletion:(completion:PreparedBrowserCompletionV1)=>completions.push(completion),resetBrowserCompletions:()=>{completions.length=0;}}:{}),invocation:options.invocation,facet:options.facet,describeMode:mode==="release"?"verify":"local",network: options.network, control: options.control, environment, generation:options.generation??"warm",serialCompilerGrowth:options.serialCompilerGrowth,...(cut?{snapshotSources:cut.sourceRoot}:{snapshotSources: options.snapshotSources}),preparedCut:options.preparedCut,...(options.freshLane===true?{freshLane: options.freshLane}:{}),...(options.emitterHeld?{emitterHeld:true as const}:{}),...(options.emitterPin?{emitterPin:options.emitterPin}:{}),...(options.consume?{consume:options.consume,maximumObservationBytes:options.maximumObservationBytes,retainCompilationBytes:options.retainCompilationBytes}:{}), ...(options.log ? { log: options.log } : {}) });};
+   try{return await run();}
+   catch(error){
+    const { NativeBuildStorageShortfallV1 } = await import("../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts");
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🧪️tests/browser-completion.test.ts
+@@ -0,0 +1,26 @@
++import {expect,test} from "bun:test";
++import {readFileSync} from "node:fs";
++import ts from "typescript";
++import Ajv from "ajv";
++import cases from "./browser-completion.json" with {type:"json"};
++
++function extract(source:string,name:string):string{
++ const tree=ts.createSourceFile("completion.ts",source,ts.ScriptTarget.Latest,true),node=tree.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text===name);if(!node)throw Error("Completion owner required");
++ return ts.transpileModule(node.getText(tree).replace(/^export /u,"")+";return "+name+";",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++}
++
++test("browser completion refuses foreign and stale cut scopes",()=>{
++ const valid=new Ajv().validate({type:"array",items:{type:"object",additionalProperties:false,required:["name","proof","invocation","plugin","live","accepted"],properties:{name:{type:"string"},proof:{enum:["original","foreign"]},invocation:{enum:["original","foreign"]},plugin:{enum:["sourcing","foreign"]},live:{type:"boolean"},accepted:{type:"boolean"}}}},cases);expect(valid).toBe(true);
++ const source=readFileSync(new URL("../../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts",import.meta.url),"utf8"),scopes=new WeakMap<object,unknown>(),token={},proof={},invocation={},original={proof,invocation,pluginId:"sourcing",sourceDigest:"a".repeat(64),owner:"owner",rows:[]};scopes.set(token,original);let live=true;
++ const check=(p:object)=>{if(!live||p!==proof)throw Error("stale or foreign proof");return {sourceDigest:"a".repeat(64)};};
++ const requireCompletion=new Function("requirePreparedComponentCutV1","browserCompletionsV1",extract(source,"requirePreparedBrowserCompletionV1"))(check,scopes);
++ for(const row of cases){live=row.live;const p=row.proof==="original"?proof:{},i=row.invocation==="original"?invocation:{},id=row.plugin;let accepted=true;try{requireCompletion(token,p,i,{},id);}catch{accepted=false;}expect(accepted).toBe(row.accepted);}live=true;expect(()=>requireCompletion({},proof,invocation,{},"sourcing")).toThrow();
++});
++
++test("driver exposes no partial completions after failure",async()=>{
++ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),token={},options={preparedCut:{},facet:"browser"},ids=new Set(["sourcing"]);
++ const complete=new Function("buildComponentClosureInternalV1",extract(source,"buildPreparedBrowserClosureV1"))(async(_root:unknown,_ids:unknown,_options:unknown,out:unknown[])=>{out.push(token);return {status:"complete"};});
++ expect((await complete("/workspace",ids,options)).completions).toEqual([token]);
++ const fail=new Function("buildComponentClosureInternalV1",extract(source,"buildPreparedBrowserClosureV1"))(async(_root:unknown,_ids:unknown,_options:unknown,out:unknown[])=>{out.push(token);throw Error("failed stage");});
++ await expect(fail("/workspace",ids,options)).rejects.toThrow("failed stage");
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🧪️tests/browser-completion.json
+@@ -0,0 +1,42 @@
++[
++  {
++    "name": "valid",
++    "proof": "original",
++    "invocation": "original",
++    "plugin": "sourcing",
++    "live": true,
++    "accepted": true
++  },
++  {
++    "name": "foreign-proof",
++    "proof": "foreign",
++    "invocation": "original",
++    "plugin": "sourcing",
++    "live": true,
++    "accepted": false
++  },
++  {
++    "name": "foreign-invocation",
++    "proof": "original",
++    "invocation": "foreign",
++    "plugin": "sourcing",
++    "live": true,
++    "accepted": false
++  },
++  {
++    "name": "foreign-plugin",
++    "proof": "original",
++    "invocation": "original",
++    "plugin": "foreign",
++    "live": true,
++    "accepted": false
++  },
++  {
++    "name": "stale-proof",
++    "proof": "original",
++    "invocation": "original",
++    "plugin": "sourcing",
++    "live": false,
++    "accepted": false
++  }
++]

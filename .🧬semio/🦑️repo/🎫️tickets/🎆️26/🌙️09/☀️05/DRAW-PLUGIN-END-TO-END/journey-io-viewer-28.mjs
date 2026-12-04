@@ -3,6 +3,7 @@
  * PNG runs first with a section time limit ($IO28_SECTION_MS, default 420000) and no page is reused after an export section. Sections never abort each other: each records pass or the failure text, the process exits non-zero when any section failed. $IO28_ONLY=<section prefixes> narrows the run. */
 import assert from "node:assert/strict";
 import { instrumentIoModule } from "./io-instrumentation.mjs";
+import { isIoConsoleFault } from "./io-console-fault.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -63,16 +64,17 @@ const wire = (target, sectionName) => {
       trace.total++;
       if (trace.first.length < 20) trace.first.push(row);
       trace.last.push(row); if (trace.last.length > 40) trace.last.shift();
+      if (message.type() === "warning" || message.type() === "error") recordFault(`worker ${message.type()}: ${text.slice(0, 400)}`);
       return;
     }
-    if (message.type() === "error" || /dispatch-failed|import-failed|export-failed|panic|typed-operation silent.*(?:exportDocument|importSvg)|archive\/replacement wait/i.test(text)) {
+    if (message.type() === "warning" || message.type() === "error" || /dispatch-failed|import-failed|export-failed|panic|typed-operation silent.*(?:exportDocument|importSvg)|archive\/replacement wait/i.test(text)) {
       const trace = report.workerDiagnostics[sectionName ?? "boot"] ??= { total: 0, first: [], last: [], samples: [], lastSample: 0 };
       const now = Date.now(), row = { at: new Date(now).toISOString(), text: text.slice(0, 4000) };
       trace.total++;
       if (trace.first.length < 5) trace.first.push(row);
       trace.last.push(row); if (trace.last.length > 10) trace.last.shift();
       if (now - trace.lastSample >= 2000 && trace.samples.length < 50) { trace.samples.push(row); trace.lastSample = now; }
-      if (message.type() === "error" || /dispatch-failed|import-failed|export-failed|panic/i.test(text)) recordFault(`worker ${message.type()}: ${text.slice(0, 400)}`);
+      if (message.type() === "warning" || message.type() === "error" || /dispatch-failed|import-failed|export-failed|panic/i.test(text)) recordFault(`worker ${message.type()}: ${text.slice(0, 400)}`);
     }
   }));
   target.on("crash", () => (report.trace ??= []).push(`PAGE CRASH at ${new Date().toISOString()}`));
@@ -81,14 +83,12 @@ const wire = (target, sectionName) => {
   target.on("pageerror", error => recordFault(error.stack ?? String(error)));
   target.on("console", message => {
     const text = message.text();
-    if (rasterDiagnostic.test(text)) return;
+    if (rasterDiagnostic.test(text)) { if (message.type() === "warning" || message.type() === "error") recordFault(`${message.type()}: ${text.slice(0, 400)}`); return; }
     if ((process.env.IO28_TRACE_ALL || /IO-ACTION|exportDocument|importSvg|dispatch-failed|archive\/replacement wait/i.test(text)) && (report.trace ??= []).length < 1000) report.trace.push(`${new Date().toISOString().slice(11, 23)} ${message.type()}: ${text.slice(0, 300)}`);
-    if (text.startsWith("[DEBUG] ")) return;
-    if (message.type() === "error" || /refused:|dispatch-failed|undeclared|import-failed|export-failed/.test(text)) recordFault(`${message.type()}: ${text.slice(0, 400)}`);
+    if (isIoConsoleFault(message.type(), text)) recordFault(`${message.type()}: ${text.slice(0, 400)}`);
   });
 };
-const DIAGNOSTIC_PRINT = /^error: \[[A-Z]+\] /;
-const faultsSince = mark => report.errors.slice(mark).filter(line => !DIAGNOSTIC_PRINT.test(line));
+const faultsSince = mark => report.errors.slice(mark);
 const click = id => page.locator(`[id="${id}"]`).first().click({ timeout: 15000 });
 const editorToggle = () => page.locator('[id^="framework.window."][id$=".engagement.toggle"]').first();
 const statusRow = () => page.locator('[id="drawing-composite"] [data-slot="engagement-status"]');

@@ -90,13 +90,51 @@ export async function registerSettleContinuationsTests(vitest: PluginRuntimeVite
           },
         } as unknown as Dependencies[2], {
           routeHostEffects: (_instance: number, effects: unknown) => effects,
-        } as unknown as Dependencies[3]);
+        } as unknown as Dependencies[3], async () => {});
         await refresh(instance, {
           viewState: { locale: "en", terminology: "reuse", windowInstances: [{ id: window, windowKindId: body }] },
           windows: [{ key: window, bodyKey: body }],
         });
         await command;
         expect(steps).toEqual(order);
+      });
+
+      it("hands unfinished actor work to the drain after projecting a retained refresh", async () => {
+        const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔄️surface-refresh.json");
+        const { instance, window, body } = fixture.commandHandoff;
+        const surfaceId = retainedSurfaceId(instance, window);
+        type Dependencies = Parameters<typeof createRefreshUi>;
+        for (const { status, order } of fixture.operationHandoff) {
+          const actorId = "surface-refresh-operation#" + status;
+          const steps: string[] = [];
+          const turn: WireTurnResult = { uiPatches: [], effects: [], nextWake: null, status: { tag: status } } as WireTurnResult;
+          const activation = { actorId, assertActive: () => undefined, turn: async () => turn };
+          const refresh = createRefreshUi({
+            shardClient: { captureActorActivation: () => activation },
+            state: { eventSeq: 0 },
+            documentBindings: new Map(),
+            uiSurfaceByInstance: new Map([[instance, new Map([[surfaceId, { view: { root: 1 } }]])]]),
+            appIdByInstance: new Map(),
+            manifest: { apps: [] },
+          } as unknown as Dependencies[0], {
+            requireActorId: () => actorId,
+            submitTurn: async () => turn,
+          } as unknown as Dependencies[1], {
+            acceptUiPatches: () => [],
+            explainUiIntakeFailure: (_instance: number, _surfaces: unknown, failure: unknown) => failure,
+            ownedUiRefreshResponse: async () => { steps.push("project"); return {}; },
+          } as unknown as Dependencies[2], {
+            routeHostEffects: (_instance: number, effects: unknown) => effects,
+          } as unknown as Dependencies[3], async (receiver: number) => {
+            expect(receiver).toBe(instance);
+            steps.push("drain");
+          });
+          await refresh(instance, {
+            viewState: { locale: "en", terminology: "reuse", windowInstances: [{ id: window, windowKindId: body }] },
+            windows: [{ key: window, bodyKey: body }],
+          });
+          expect(steps, status).toEqual(order);
+        }
       });
 
       /** 🎞️ …and the other half of the same defect: the frames that settle produced must still reach the

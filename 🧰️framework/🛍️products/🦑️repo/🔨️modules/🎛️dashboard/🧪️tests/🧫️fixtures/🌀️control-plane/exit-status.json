@@ -1,0 +1,15 @@
+{
+  "session": "exit-boundary",
+  "ready": "exit-boundary-ready",
+  "receipt": "exiting with 259",
+  "exitCode": 259,
+  "unixExitCode": 3,
+  "stopCode": 130,
+  "release": "finish\r\n",
+  "windowsWaits": [
+    {"wait": "running", "raw": 259, "code": null},
+    {"wait": "signaled", "raw": 259, "code": 259},
+    {"wait": "signaled", "raw": 3221225786, "code": 130},
+    {"wait": "signaled", "raw": 0, "code": 0}
+  ]
+}

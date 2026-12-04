@@ -6,6 +6,8 @@ import {setTimeout as sleep} from "node:timers/promises";
 import cases from "./🧫️fixtures/🔣️.json";
 
 const command=new URL("../../⌨️command/🟦️.ts",import.meta.url).href;
+const scheduler=new URL("../../../🗓️scheduler/🟦️.ts",import.meta.url).href;
+const store=new URL("../../../🗓️scheduler/💾️store/🟦️.ts",import.meta.url).href;
 const fixtureGrandchild=`
 import { existsSync, writeFileSync } from "node:fs";
 const root = process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE;
@@ -21,8 +23,12 @@ spawn(process.execPath, ["-e", process.env.SEMIO_CAPACITY_SIGNAL_GRANDCHILD], { 
 `;
 const fixtureRunner=`
 import { runCapacityCommandV1 } from ${JSON.stringify(command)};
+import { SCHEDULER_POLICY_V1 } from ${JSON.stringify(scheduler)};
+import { createFileSchedulerStoreV1 } from ${JSON.stringify(store)};
 const host = {version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null};
-process.exitCode = await runCapacityCommandV1(["run","--memory=100","--",process.execPath,"-e",process.env.SEMIO_CAPACITY_SIGNAL_CHILD], {directory:process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE,environment:process.env,write:()=>undefined,sample:async()=>({host,swappedOutMegabytes:0})});
+const directory=process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE;
+const store=process.env.SEMIO_CAPACITY_SIGNAL_SHARED ? createFileSchedulerStoreV1(directory+'/scheduler',{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:100000})}) : undefined;
+process.exitCode = await runCapacityCommandV1(["run","--memory=100","--",process.execPath,"-e",process.env.SEMIO_CAPACITY_SIGNAL_CHILD], {directory,cwd:directory,...store?{store}:{},environment:process.env,write:()=>undefined,sample:async()=>({host,swappedOutMegabytes:0})});
 `;
 
 /** 🎟️ The grant records of a capacity directory: the `<id>.json` files; the sidecars of a grant (`.attached`, `.stats`, phases) are no grants. */
@@ -36,10 +42,10 @@ async function waitFor(condition:()=>boolean):Promise<boolean>{
  return false;
 }
 
-for(const {signal,status} of cases)test.skipIf(process.platform==="win32")(`capacity run holds its grant while the grandchild handles ${signal}`,async()=>{
+for(const shared of [false,true])for(const {signal,status} of cases)test.skipIf(process.platform==="win32")(`capacity run ${shared?"scheduled":"direct"} holds its grant while the grandchild handles ${signal}`,async()=>{
  const directory=mkdtempSync(join(tmpdir(),"hb-signal-")),release=join(directory,"release"),ready=join(directory,"ready"),seen=join(directory,"signal");
  const {SEMIO_HOST_CAPACITY_GRANT:_grant,SEMIO_HOST_CAPACITY_PLAN:_plan,...environment}=process.env;
- const fixture=Bun.spawn([process.execPath,"-e",fixtureRunner],{env:{...environment,LANG:"en_US.UTF-8",SEMIO_CAPACITY_SIGNAL_FIXTURE:directory,SEMIO_CAPACITY_SIGNAL_CASE:signal,SEMIO_CAPACITY_SIGNAL_CHILD:fixtureChild,SEMIO_CAPACITY_SIGNAL_GRANDCHILD:fixtureGrandchild},stdout:"ignore",stderr:"inherit"});
+ const fixture=Bun.spawn([process.execPath,"-e",fixtureRunner],{env:{...environment,LANG:"en_US.UTF-8",SEMIO_CAPACITY_SIGNAL_FIXTURE:directory,SEMIO_CAPACITY_SIGNAL_CASE:signal,SEMIO_CAPACITY_SIGNAL_CHILD:fixtureChild,SEMIO_CAPACITY_SIGNAL_GRANDCHILD:fixtureGrandchild,...shared?{SEMIO_CAPACITY_SIGNAL_SHARED:"1"}:{}},stdout:"ignore",stderr:"inherit"});
  try{
   expect(await waitFor(()=>existsSync(ready))).toBe(true);
   expect(grantRecords(directory)).toHaveLength(1);
@@ -49,7 +55,7 @@ for(const {signal,status} of cases)test.skipIf(process.platform==="win32")(`capa
   expect(grantRecords(directory)).toHaveLength(1);
   writeFileSync(release,"");
   expect(status).toBe(128+constants.signals[signal as "SIGINT"|"SIGTERM"]);
-  expect(await fixture.exited).toBe(status);
+  expect(await fixture.exited).toBe(shared?130:status);
   expect(readdirSync(join(directory,"grants"))).toHaveLength(0);
  }finally{
   writeFileSync(release,"");

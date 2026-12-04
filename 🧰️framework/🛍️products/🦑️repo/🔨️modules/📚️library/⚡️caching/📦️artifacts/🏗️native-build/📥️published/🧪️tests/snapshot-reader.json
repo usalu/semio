@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "id": "live",
+      "snapshot": false,
+      "expected": "pkg/Cargo.toml"
+    },
+    {
+      "id": "snapshot",
+      "snapshot": true,
+      "expected": "pkg/Cargo.toml"
+    },
+    {
+      "id": "escape",
+      "snapshot": true,
+      "escape": true,
+      "refused": true
+    },
+    {
+      "id": "symlink",
+      "snapshot": true,
+      "symlink": true,
+      "refused": true
+    }
+  ]
+}

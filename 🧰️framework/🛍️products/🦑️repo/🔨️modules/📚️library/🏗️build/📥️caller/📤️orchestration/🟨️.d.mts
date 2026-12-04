@@ -2,8 +2,10 @@ import type { NativeBuildCallerCapabilitiesV1 } from "../📋️contract/🟦️
 
 /** 🎯️ Names one declared neutral build task and its explicit mode. */
 export interface BuildOrchestrationTaskV1 {readonly project:string;readonly target:string;readonly configuration?:"prototype"|"release"}
+/** 🧰️ Selects the declared child task and its execution options. */
+export interface BuildOrchestrationChildV1 {readonly project:string;readonly target:string;readonly configuration?:"prototype"|"release"|"build-mode";readonly skipCache?:true;readonly outputStyle?:"static"|"stream"|"stream-without-prefixes"}
 /** 🧭️ Declares the bounded children of an orchestration target, or the one Repo operation it is the Original of. */
-export type BuildOrchestrationDeclarationV1 = {readonly version:1;readonly kind:"orchestration";readonly children:readonly BuildOrchestrationTaskV1[]}|{readonly version:1;readonly kind:"orchestration";readonly operation:readonly string[]}
+export type BuildOrchestrationDeclarationV1 = {readonly version:1;readonly kind:"orchestration";readonly children:readonly BuildOrchestrationChildV1[]}|{readonly version:1;readonly kind:"orchestration";readonly operation:readonly string[]}
 /** 📋️ Carries the exact admitted task closure without issuing process authority. */
 export interface BuildOrchestrationContextV1 {readonly version:1;readonly task:BuildOrchestrationTaskV1;readonly targets:readonly {readonly project:string;readonly target:string;readonly delegation:BuildOrchestrationDeclarationV1|null}[]}
 /** 🗺️ Provides only the graph fields consumed by orchestration projection. */

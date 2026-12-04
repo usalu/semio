@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"empty","before":"","prefix":"","suffix":"","newline":"\n"},
+    {"name":"existing","before":"export KEEP='a b'\n","prefix":"export KEEP='a b'\n","suffix":"","newline":"\n"},
+    {"name":"unterminated","before":"export KEEP=1","prefix":"export KEEP=1\n","suffix":"","newline":"\n"},
+    {"name":"literal-marker","before":"printf '%s' '# >>> semio native repo PATH'\nprintf '%s' '# <<< semio native repo PATH'\n# >>> semio native repo PATH extra\n","prefix":"printf '%s' '# >>> semio native repo PATH'\nprintf '%s' '# <<< semio native repo PATH'\n# >>> semio native repo PATH extra\n","suffix":"","newline":"\n"},
+    {"name":"replace","before":"before\n# >>> semio native repo PATH\nold\n# <<< semio native repo PATH\nafter","prefix":"before\n","suffix":"after","newline":"\n"},
+    {"name":"crlf","before":"before\r\n# >>> semio native repo PATH\r\nold\r\n# <<< semio native repo PATH\r\nafter","prefix":"before\r\n","suffix":"after","newline":"\r\n"},
+    {"name":"after-without-newline","before":"# >>> semio native repo PATH\nold\n# <<< semio native repo PATH","prefix":"","suffix":"","newline":"\n","hasFinalNewline":false},
+    {"name":"missing-end","before":"# >>> semio native repo PATH\nold\n","refuse":true},
+    {"name":"reversed","before":"# <<< semio native repo PATH\n# >>> semio native repo PATH\n","refuse":true},
+    {"name":"duplicate","before":"# >>> semio native repo PATH\n# <<< semio native repo PATH\n# <<< semio native repo PATH\n","refuse":true}
+  ]
+}

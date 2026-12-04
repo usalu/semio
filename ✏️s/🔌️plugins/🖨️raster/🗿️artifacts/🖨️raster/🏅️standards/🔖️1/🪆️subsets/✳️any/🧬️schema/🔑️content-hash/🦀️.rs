@@ -141,7 +141,3 @@ impl RasterImageContentHash {
 
     pub fn finish(self) -> Option<[u8;8]> { self.done.then(|| self.hash.finalize()[..8].try_into().expect("SHA-256 prefix has eight bytes")) }
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

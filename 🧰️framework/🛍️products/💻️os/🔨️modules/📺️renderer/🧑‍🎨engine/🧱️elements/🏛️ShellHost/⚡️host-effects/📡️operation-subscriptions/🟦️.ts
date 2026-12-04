@@ -175,14 +175,21 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
       const unsubscribeJobs = plugin.subscribeSpawnedJobProgress?.(target.instanceId, () => {
         void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
       });
+      const unsubscribeEffects = plugin.subscribeUnsolicitedHostEffects?.(target.instanceId, effects => {
+        const owner = captureProgramEffectOwner(target);
+        if (!isCurrentEffectOwner(owner)) return false;
+        void applyHostEffects(effects, target, { kind: "none" }, owner).catch(logUnlessRetiredV1("unsolicited host effects failed"));
+        return true;
+      });
       return () => {
         unsubscribeOperations();
         unsubscribeJobs?.();
+        unsubscribeEffects?.();
       };
     } catch (error) {
       return;
     }
-  }, [applyHistoryPatch, applyHostEffects, captureProgramEffectOwner, dropForRetiredInstance, session]);
+  }, [applyHistoryPatch, applyHostEffects, captureProgramEffectOwner, dropForRetiredInstance, isCurrentEffectOwner, session]);
 
   useEffect(() => {
     if (!hostMode || !session) return;
@@ -202,9 +209,16 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
         const unsubscribeJobs = entry.handle.subscribeSpawnedJobProgress?.(spawned.instanceId, () => {
           void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
         });
+        const unsubscribeEffects = entry.handle.subscribeUnsolicitedHostEffects?.(spawned.instanceId, effects => {
+          const owner = captureProgramEffectOwner(target);
+          if (!isCurrentEffectOwner(owner)) return false;
+          void applyHostEffects(effects, target, { kind: "none" }, owner).catch(logUnlessRetiredV1("spawned unsolicited host effects failed"));
+          return true;
+        });
         disposers.push(() => {
           unsubscribeOperations();
           unsubscribeJobs?.();
+          unsubscribeEffects?.();
         });
       } catch (error) {
         console.warn(`[os-shell] spawned operation-progress subscription refused for ${spawned.pluginId}#${spawned.instanceId}`, error);
@@ -214,7 +228,7 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
       for (const dispose of disposers) dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hostMode, session, spawnedRosterKey, applyHistoryPatch, applyHostEffects, captureProgramEffectOwner]);
+  }, [hostMode, session, spawnedRosterKey, applyHistoryPatch, applyHostEffects, captureProgramEffectOwner, isCurrentEffectOwner]);
   useEffect(() => {
     if (!session) return;
     return subscribeContributorOperationLeasesV1(contributorInstancesRef, (lease, instanceId, current) => {
@@ -232,15 +246,24 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
         if (scope.kind !== "none") void applyHostEffects([], receiver, scope, owner).catch(logUnlessRetiredV1("contributor typed-operation progress refresh failed"));
       });
       let jobs: (() => void) | undefined;
+      let effects: (() => void) | undefined;
       try {
+        effects = entry.handle.subscribeUnsolicitedHostEffects?.(instanceId, requested => {
+          const receiver = target();
+          if (!receiver) return false;
+          const owner = captureProgramEffectOwner(receiver);
+          if (!isCurrentEffectOwner(owner)) return false;
+          void applyHostEffects(requested, receiver, { kind: "none" }, owner).catch(logUnlessRetiredV1("contributor unsolicited host effects failed"));
+          return true;
+        });
         jobs = entry.handle.subscribeSpawnedJobProgress?.(instanceId, () => {
           const receiver = target();
           if (!receiver) return;
           const owner = captureProgramEffectOwner(receiver);
           if (isCurrentEffectOwner(owner)) void applyHostEffects([], receiver, { kind: "full" }, owner).catch(logUnlessRetiredV1("contributor spawned-job progress refresh failed"));
         });
-      } catch (error) { operations(); throw error; }
-      return () => { operations(); jobs?.(); };
+      } catch (error) { operations(); effects?.(); throw error; }
+      return () => { operations(); jobs?.(); effects?.(); };
     }, logUnlessRetiredV1("contributor operation-progress subscription failed"));
   }, [session, contributorInstancesRef, contributorRosterKey, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, isCurrentEffectOwner, applyHostEffects]);
 

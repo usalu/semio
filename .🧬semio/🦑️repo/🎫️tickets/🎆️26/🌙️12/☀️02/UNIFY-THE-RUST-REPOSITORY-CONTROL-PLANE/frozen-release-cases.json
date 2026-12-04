@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.rs": "fn main() { print!(\"{}\", include_str!(\"Cargo.lock\")); }\n",
+    "Cargo.toml": "[package]\nname=\"frozen\"\nversion=\"0.1.0\"\n",
+    "Cargo.lock": "source-selected lock\n",
+    ".cargo/config.toml": "[build]\njobs=1\n",
+    "rust-toolchain.toml": "[toolchain]\nchannel=\"nightly-2026-07-20\"\n"
+  },
+  "mutation": "a later live checkout edit\n",
+  "refusals": ["Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"],
+  "binary": "fixture-produced executable bytes\n",
+  "substitutedBinary": "another-produced executable bytes\n"
+}

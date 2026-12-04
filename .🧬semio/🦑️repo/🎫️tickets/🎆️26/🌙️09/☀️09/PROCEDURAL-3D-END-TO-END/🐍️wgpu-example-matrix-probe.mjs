@@ -36,7 +36,7 @@
 import { chromium } from "playwright";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { exampleFixtureFor } from "./🐍️example-fixtures.mjs";
+import { exampleFixtureFor, loadGeneration3dCatalogue } from "./🐍️example-fixtures.mjs";
 import { gradeDeliveryBounds, gradeMeshRoles } from "./🐍️example-oracle.mjs";
 
 const origin = process.env.SEMIO_PROBE_ORIGIN ?? "http://127.0.0.1:6118";
@@ -50,10 +50,10 @@ const budgetSeconds = Number(process.env.SEMIO_PROBE_BUDGET ?? 150);
 const minSeconds = Number(process.env.SEMIO_PROBE_MIN_SECONDS ?? 0);
 const viewport = { width: 1440, height: 900 };
 
-/** 📚️ The bundled examples of `s.procedural.generation3d@1/*`, by their own `pub const ID`.
- * `(none)` is the ninth lane React's journey probe calls `No example`: the plugin booted with no
+/** 📚️ The bundled examples of `s.procedural.generation3d@1/*`, from the authored component descriptor.
+ * `(none)` selects the empty lane React's journey probe calls `No example`: the plugin booted with no
  * `?example=` at all, whose preview must carry NOTHING. */
-const ALL_EXAMPLES = ["hexagonal-mushroom-column", "mesh-workbench", "rectangle-extrude-volume", "rectangle-wire-preview", "box-shell-preview", "box-fillet-preview", "sphere-cut-with-torus", "sphere-box-fuse", "face-sweep-extrude"];
+const ALL_EXAMPLES = loadGeneration3dCatalogue().map(example => example.id);
 const NO_EXAMPLE = "(none)";
 
 /** 🛣️ One lane = one url shape. `generate` opens the three-pane generate layout, whose preview window

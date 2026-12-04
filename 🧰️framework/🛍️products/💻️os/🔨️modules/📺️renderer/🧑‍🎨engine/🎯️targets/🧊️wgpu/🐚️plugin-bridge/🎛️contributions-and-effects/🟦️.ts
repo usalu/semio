@@ -136,6 +136,7 @@ export function wgpuBackboneMessageEffect(effect: WireVariant): Effect | null {
 /** 🔀️ The ONE wire→host effect projection of this bridge: document-backbone messages cross as
  * {@link wgpuBackboneMessageEffect}, everything else through the shared `wireEffectToFriendly`. */
 export function wgpuHostEffect(effect: WireVariant): Effect | null {
+  if (effect.tag === "set-timer") return null;
   if (effect.tag === "clipboard-write") {
     const value = effect.val as { readonly fragment: unknown };
     return { clipboardWrite: { fragment: decodePackWire(coerceWireBytes(value.fragment), "clipboard.fragment") }, ...(effect.operationOrigin === undefined ? {} : { operationOrigin: effect.operationOrigin }) };
@@ -211,6 +212,7 @@ export function stashLeftoverHostEffects(instanceId: number, effects: readonly W
   const leftover = pendingTurnEffects.get(instanceId) ?? [];
   const before = leftover.length;
   for (const effect of effects) {
+    if (effect.tag === "set-timer") continue;
     if (offerWgpuClipboardEffect(instanceId, effect)) continue;
     if (admitSpawnedJob(instanceId, effect)) continue;
     const frame = shellFrameBytes(effect, instanceId);

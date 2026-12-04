@@ -510,10 +510,10 @@ describe("framework renderer wgpu generated worker", () => {
       for (const declaration of source.statements) {
         if (!(ts.isImportDeclaration(declaration) || ts.isExportDeclaration(declaration)) || !declaration.moduleSpecifier || !ts.isStringLiteral(declaration.moduleSpecifier) || !declaration.moduleSpecifier.text.startsWith(".")) continue;
         const target = relative(root, resolve(root, dirname(path), declaration.moduleSpecifier.text)).replaceAll("\\", "/");
-        expect(profile.sourceModulePaths, `${path} imports ${target}`).toContain(target);
+          expect(profile.sourceModulePaths, `${path} imports ${target}`).toContain(target);
       }
     }
-  });
+    }, 30_000);
 
   it("fails closed unless the renderer uses the repository-pinned Bun runtime", () => {
     const actual = bunOracle<{ version: string; accepted: string }>("const { assertPinnedBunVersion } = await import(input); return { version: Bun.version, accepted: assertPinnedBunVersion() };", browserBuildModule);

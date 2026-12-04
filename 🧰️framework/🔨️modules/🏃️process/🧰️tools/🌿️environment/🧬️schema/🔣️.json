@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/tools/environment/v1",
+  "description": "Windows registered tool variables share one ASCII case-insensitive key. Within a supplied map, the first ordinal spelling wins. Explicit entries override or remove the resulting variable. POSIX names retain exact spelling.",
+  "definitions": {
+    "Variables": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "platform",
+        "tool",
+        "ambient",
+        "base",
+        "explicit",
+        "expected",
+        "lookup"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "platform": {
+          "enum": [
+            "win32",
+            "linux"
+          ]
+        },
+        "tool": {
+          "type": "string"
+        },
+        "ambient": {
+          "$ref": "#/definitions/Variables"
+        },
+        "base": {
+          "$ref": "#/definitions/Variables"
+        },
+        "explicit": {
+          "$ref": "#/definitions/Variables"
+        },
+        "expected": {
+          "$ref": "#/definitions/Variables"
+        },
+        "lookup": {
+          "$ref": "#/definitions/Variables"
+        }
+      }
+    }
+  },
+  "type": "array",
+  "items": {
+    "$ref": "#/definitions/Case"
+  }
+}

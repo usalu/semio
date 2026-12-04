@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "lines": [],
+      "separator": "\n",
+      "trailing": false
+    },
+    {
+      "id": "blank-trailing",
+      "lines": [],
+      "separator": "\n",
+      "trailing": true
+    },
+    {
+      "id": "mixed-unicode",
+      "lines": [
+        "α🙂",
+        "",
+        "漢字",
+        "last"
+      ],
+      "separator": "\n",
+      "trailing": true
+    },
+    {
+      "id": "crlf",
+      "lines": [
+        "one",
+        "é🙂",
+        "tail"
+      ],
+      "separator": "\r\n",
+      "trailing": false
+    }
+  ]
+}

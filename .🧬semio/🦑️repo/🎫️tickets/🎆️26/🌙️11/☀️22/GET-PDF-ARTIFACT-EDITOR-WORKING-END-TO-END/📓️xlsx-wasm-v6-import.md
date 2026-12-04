@@ -1,0 +1,3 @@
+# XLSX V6 source drift
+
+The frozen V6 snapshot failed `semio-s-artifact-stdio-xlsx-base-commands` on an unresolved `cell_address::worksheet_cells` import and an independently ambiguous error type in `array-preview.rs`. Both fixes are already present in the live shared source: the mutations cell-address facade explicitly reexports the existing inference owner `worksheet_cells`, and the vacancy close source-effect closure declares `Result<RetainedCloneStep, ValueError>`. The commands and reference-work import the reexported types. No additional source edit was made. A fresh coordinated compilation is needed to verify the current source, because the failed snapshot reported 399 changed inputs.

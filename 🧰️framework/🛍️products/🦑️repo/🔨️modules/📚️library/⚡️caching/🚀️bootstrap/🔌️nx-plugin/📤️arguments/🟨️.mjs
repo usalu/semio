@@ -14,6 +14,7 @@ import {readPrivateNxBuildGraphV1} from "../📌️graph-pin/🟨️.mjs";
 import {nxBuildDependencySourceIdentityV1} from "../🔏️implementation/🟨️.mjs";
 import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../../🏗️build/🧾️store-receipt/🟨️.mjs";
 import {finishNxTaskV1} from "../../../../🏗️build/🌐️remote-cache/🧶️nx/🏁️task-finish/🟦️.ts";
+import {frozenOriginOfV1,sameWorkspaceCheckoutV1} from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 
 /** 🧾️ Starts a task that declares a store receipt and names its private pending receipt to the handler. */
 function storeReceiptDeclarationV1(context){const project=context.projectsConfigurations?.projects?.[context.projectName];return {workspaceRoot:context.root,projectRoot:project?.root??".",target:context.targetName,outputs:project?.targets?.[context.targetName]?.outputs};}
@@ -55,7 +56,7 @@ async function readNxTaskAuthorityV1(options,context,environment,now){
  const original=JSON.parse(wire),policy=original?.policy,caller=original?.capabilities;
  if(original?.version!==1||Object.keys(original).length!==4||!policy||Object.keys(policy).length!==3||policy.version!==1||typeof policy.owner!=="string"||policy.owner.length===0||!Number.isSafeInteger(policy.maximumElapsedMilliseconds)||policy.maximumElapsedMilliseconds<0||!Number.isFinite(now)||(policy.maximumElapsedMilliseconds===0?original.deadlineEpochMilliseconds!==null:!Number.isSafeInteger(original.deadlineEpochMilliseconds)||original.deadlineEpochMilliseconds<=now||original.deadlineEpochMilliseconds-now>policy.maximumElapsedMilliseconds)||!conforms(nativeCallerSchema,caller))throw Error("Original Nx native authority refused");
  if(environment.SEMIO_SCRIPT_CAPABILITIES!==undefined&&JSON.stringify(JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES))!==JSON.stringify(caller))throw Error("Original Nx capabilities changed before native dispatch");
- if(resolve(caller.workspaceRoot)!==resolve(context.root)||caller.arguments[0]!=="nx"||caller.selection[0]!=="nx")throw Error("Original selected Nx command required");
+ if(!sameWorkspaceCheckoutV1(caller,context.root)||caller.arguments[0]!=="nx"||caller.selection[0]!=="nx")throw Error("Original selected Nx command required");
  const graph=context.taskGraph;if(!graph?.tasks||!graph.dependencies||!Array.isArray(graph.roots))throw Error("Original Nx task graph required");
  let selectedTasks;
  if(caller.selection[1]==="run"){
@@ -91,7 +92,7 @@ export async function issueNativeOwnerInvocationV1(options,context,environment,n
  const expectedArguments=expected.forwardAllArgs===false?[]:[...expected.args??[],...expected.__unparsed__??[]],actualArguments=options.forwardAllArgs===false?[]:[...options.args??[],...options.__unparsed__??[]];
  if(JSON.stringify(expectedArguments)!==JSON.stringify(actualArguments))throw Error("Original native task arguments changed");
  if(typeof environment.CARGO_TARGET_DIR!=="string"||resolve(context.root,caller.native.artifactDirectory)!==resolve(context.root,environment.CARGO_TARGET_DIR)||environment.CARGO_NET_OFFLINE!==String(caller.native.network.offline))throw Error("Original native artifact or network authority changed");
- const forwarded=options.forwardAllArgs===false?[]:[...options.args??[],...options.__unparsed__??[]],capabilities={version:1,buildMode:caller.buildMode,repositoryRoot:context.root,codeRoot:caller.codeRoot,artifactDirectory:resolve(context.root,caller.native.artifactDirectory),command:{...request,arguments:[...request.arguments,...forwarded]},transport:caller.native.transport,child:caller.native.child,network:caller.native.network};
+ const forwarded=options.forwardAllArgs===false?[]:[...options.args??[],...options.__unparsed__??[]],origin=caller.originalRoot??frozenOriginOfV1(context.root,environment),capabilities={version:1,buildMode:caller.buildMode,repositoryRoot:context.root,...origin===undefined||origin===resolve(context.root)?{}:{originalRoot:origin},codeRoot:caller.codeRoot,artifactDirectory:resolve(context.root,caller.native.artifactDirectory),command:{...request,arguments:[...request.arguments,...forwarded]},transport:caller.native.transport,child:caller.native.child,network:caller.native.network};
  if(!conforms(nativeSchema,capabilities))throw Error("Issued original native capability refused");return {...original,capabilities};
 }
 

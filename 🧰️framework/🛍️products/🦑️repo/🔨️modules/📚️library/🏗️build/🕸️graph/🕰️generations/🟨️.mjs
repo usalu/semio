@@ -6,14 +6,13 @@ import{carryCollectionsV1,stubRowsV1}from"./🧮️carry-rows/🟨️.mjs";
 import{absorbedWaveChangesV1,nextOwnerWaveV1,scaledOwnerWaveV1}from"./📈️owner-wave/🟨️.mjs";
 import{orderOwnersV1,readPriorityV1,writePendingV1}from"./🧭️steering/🟨️.mjs";
 import{createHash,randomBytes}from"node:crypto";
-import{brotliCompressSync,brotliDecompressSync,constants as zlibConstants}from"node:zlib";
 import{lstat,mkdir,open,readdir,readFile,rename,rm}from"node:fs/promises";
 import{dirname,join}from"node:path";
 import{graphStringInternerV1,internJsonStringsV1}from"../../🧠️memory/🟨️.mjs";
 import{footprintGateV1}from"../../🧠️memory/🦶️footprint/🟨️.mjs";
 import{mapBatchesV1}from"./🧺️store-batches/🟨️.mjs";
 import{registerSliceCollectionsV1}from"../../🧠️memory/📋️slice-report/🟨️.mjs";
-import{canonicalJsonV1,compareCodePointsV1,decodeFactIndexV1,encodeFactIndexV1,openFactIndexV1}from"./🧮️fact-codec/🟨️.mjs";
+import{canonicalJsonV1,compareCodePointsV1}from"./🧮️fact-codec/🟨️.mjs";
 import{coverageOfV1,mergeVerifiedStampV1,readVerifiedStampV1,uncoveredOfV1}from"./🔭️coverage/🟨️.mjs";
 import{INDEX_CHUNK_POLICY_V1,addOwnerRunsV1,bulkUpsertClassesV1,classesOfChunksV1,createChunkInternerV1}from"./🧱️chunk-classes/🟨️.mjs";
 import{createFrontierV1,diffFrontiersV1,frontierFactHoldsV1,frontierHoldsV1,stableDirectoriesV1}from"./🧭️frontier/🟨️.mjs";
@@ -35,7 +34,8 @@ import{BUILD_JOURNAL_V1,buildJournalKeyV1,createBuildJournalV1}from"./🔖️jou
 import{retireClosureRepairReceiptsV1}from"./🩹️closure-repair/🟨️.mjs";
 import{carryEdgeStampsV1,edgeHealPlanV1,edgeStaleSpecV1,requireEdgesHoldV1}from"./🪡️edge-heal/🟨️.mjs";
 import{createComponentValidityV1}from"./🧩️environment-components/🟨️.mjs";
-import{readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1}from"./📖️documents/🟨️.mjs";
+import{readCatalogueUnavailableV1,readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1,packGenerationDocumentV1,packFactIndexV1,packFactIndexBytesV1,unpackFactIndexV1,openPackedFactIndexV1,openRawFactIndexV1}from"./📖️documents/🟨️.mjs";
+export{packGenerationDocumentV1,packFactIndexV1,packFactIndexBytesV1,unpackFactIndexV1,openPackedFactIndexV1,openRawFactIndexV1};
 import{createNodeFilePortV1,createFileLeasePortV1,defaultSleep}from"./🗃️file-ports/🟨️.mjs";
 export{readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1,createNodeFilePortV1,createFileLeasePortV1};
 
@@ -53,42 +53,6 @@ export function diskFullFailureV1(error){
 export function readGenerationExternalInputsV1(value){const rule=schema.definitions.ExternalInputs;if(!Array.isArray(value))throw fail("Bounded external input references required: received "+(value===null?"null":typeof value),"GENERATION_EXTERNAL_INPUTS");if(value.length>rule.maxItems)throw fail("Bounded external input references required: "+value.length+" items exceed "+rule.maxItems,"GENERATION_EXTERNAL_INPUTS");const bad=value.findIndex(name=>{if(typeof name!=="string"||!name.length)return true;let length=0;for(const point of name)if(++length>rule.items.maxLength)return true;return false;});if(bad>=0)throw fail("Bounded external input references required: item "+bad+" is "+(typeof value[bad]==="string"?(value[bad].length?"longer than "+rule.items.maxLength:"empty"):typeof value[bad]),"GENERATION_EXTERNAL_INPUTS");return Object.freeze([...new Set(value)].sort(compareCodePointsV1));}
 /** 🏷️ Resolves exact external keys before root npm package references, including scoped names. */
 export function resolveGenerationExternalInputV1(nodes,name){if(Object.hasOwn(nodes??{},name))return name;const canonical="npm:"+name;return Object.hasOwn(nodes??{},canonical)?canonical:undefined;}
-
-/** 📦️ Refuses canonical UTF8 and compressed documents beyond the same finite reader byte ceiling before publication. */
-export function packGenerationDocumentV1(value,maximumBytes){
- if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1||maximumBytes>P.maximumIndexBytes)throw fail("Finite generation document byte limit required");
- const text=canonicalJsonV1(value),expandedBytes=Buffer.byteLength(text,"utf8");if(expandedBytes>maximumBytes)throw fail("Stored document exceeds its finite limit ("+expandedBytes+" bytes expanded, limit "+maximumBytes+")");
- const bytes=brotliCompressSync(Buffer.from(text,"utf8"),{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:P.brotliQuality,[zlibConstants.BROTLI_PARAM_LGWIN]:P.brotliWindow,[zlibConstants.BROTLI_PARAM_SIZE_HINT]:expandedBytes}});
- if(bytes.length>maximumBytes)throw fail("Stored document exceeds its finite limit ("+bytes.length+" bytes packed, limit "+maximumBytes+")");return bytes;
-}
-/** 🗜️ Packs the logical fact index into its binary document (`🧮️fact-codec`) and brotli: refuses an expanded or packed size beyond the finite reader byte ceiling before publication and answers the expanded size. */
-export function packFactIndexV1(index,maximumBytes){
- if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1||maximumBytes>P.maximumIndexBytes)throw fail("Finite generation document byte limit required");
- return packFactIndexBytesV1(encodeFactIndexV1(index,{maximumBytes}),maximumBytes);
-}
-/** 🧊️ Brotli packs the binary document of a fact index (the bytes `encodeFactIndexV1` or the streaming patch wrote) and answers its expanded size. */
-export function packFactIndexBytesV1(raw,maximumBytes){
- if(!Number.isSafeInteger(maximumBytes)||maximumBytes<1||maximumBytes>P.maximumIndexBytes)throw fail("Finite generation document byte limit required");
- const bytes=brotliCompressSync(raw,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:P.brotliQuality,[zlibConstants.BROTLI_PARAM_LGWIN]:P.brotliWindow,[zlibConstants.BROTLI_PARAM_SIZE_HINT]:raw.length}});
- if(bytes.length>maximumBytes)throw fail("Stored document exceeds its finite limit ("+bytes.length+" bytes packed, limit "+maximumBytes+")");return{bytes,expandedBytes:raw.length};
-}
-/** 📖️ Reads a packed fact index within the finite reader ceiling straight from the binary document, without any intermediate text. */
-export function unpackFactIndexV1(bytes,maximumBytes){return readFactIndexV1(decodeFactIndexV1(brotliDecompressSync(bytes,{maxOutputLength:maximumBytes}),{maximumBytes,share:text=>graphStringInternerV1.share(text)}));}
-/** 🪶️ Opens a packed fact index for verification only: strings, facts and rows stay in the document until they are read (`🧮️fact-codec` `openFactIndexV1`). */
-export function openPackedFactIndexV1(bytes,maximumBytes,name){return openRawFactIndexV1(brotliDecompressSync(bytes,{maxOutputLength:maximumBytes}),maximumBytes,name);}
-/** 🪟️ Opens the binary document of a fact index (not brotli packed) as a view. */
-export function openRawFactIndexV1(raw,maximumBytes,name){return openFactIndexV1(raw,{maximumBytes,name,share:text=>graphStringInternerV1.share(text)});}
-
-function readFactIndexV1(value){
- requireKeys(value,["version","owners","rows","classes"],[],"fact index");
- if(value.version!==1||!Array.isArray(value.owners)||!Array.isArray(value.rows)||!Array.isArray(value.classes))throw fail("Closed fact index required");
- const owners=value.owners.length,rows=value.rows.length;
- for(const cls of value.classes){
-  requireKeys(cls,["r","o"],[],"fact class");
-  if(!Array.isArray(cls.r)||!Array.isArray(cls.o)||cls.r.some(id=>!Number.isSafeInteger(id)||id<0||id>=rows)||cls.o.some(id=>!Number.isSafeInteger(id)||id<0||id>=owners))throw fail("Fact class references out of range");
- }
- return value;
-}
 
 /** 🏛️ Builds the inverted fact index of whole owners in memory (`🧮️fact-rows`): the model the streaming patch (`./🌊️stream-patch`) is tested against; a build patches the empty index instead. */
 export function createFactIndexV1(ownerRows){return createFactIndexRowsV1(ownerRows);}
@@ -118,6 +82,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
  const stats={holdCalls:0,rowsChecked:0,computed:0,published:0,casConflicts:0,merged:0,mergeConflicts:0,publishHeldMs:[],indexLoads:0,fragmentReads:0,indexViews:0,plansReused:0};
  const at=(directory,digest,extension)=>join(root,directory,digest+extension),pointerPath=join(root,P.pointer),indexCache=createBoundedCacheV1({name:"generation:indexes",maxEntries:P.indexCacheEntries,maxBytes:P.indexCacheBytes,sizeOf:index=>index.stats?index.stats().bytes:index.rows.length*P.indexRowBytes,onEvict:(_key,index)=>index.drop?.()});
  const manifestPath=digest=>at(P.manifests,digest,".json"),fragmentPath=digest=>at(P.fragments,digest,".json.br"),indexPath=digest=>at(P.indexes,digest,".facts.br"),frontierPath=digest=>at(P.frontiers,digest,".json.br");
+ const manifestBytes=new WeakMap();
  const hold=async(rows,signal)=>{stats.holdCalls++;stats.rowsChecked+=rows.length;return holds(rows,signal);};
  const readPointer=async()=>{const bytes=await fs.read(pointerPath);return bytes?readGenerationPointerV1(bytes):undefined;};
 
@@ -130,6 +95,7 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
    if(!bytes){if(attempt===7)return{pointer,manifest:undefined,missing:true};await sleep(5*(attempt+1),signal);continue;}
    if(bytes.length>P.maximumManifestBytes||sha256(bytes)!==pointer.manifest)throw fail("Generation manifest content differs from its name","GENERATION_CORRUPT");
    let manifest;try{manifest=readGenerationManifestV1(bytes);}catch{return{pointer,manifest:undefined};}if(manifest.generation!==pointer.generation)throw fail("Generation manifest differs from its pointer","GENERATION_CORRUPT");
+   manifestBytes.set(manifest,{sha256:pointer.manifest,bytes});
    return{pointer,manifest};
   }
   throw fail("Generation manifest unreadable","GENERATION_UNREADABLE");
@@ -167,16 +133,57 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
  }
  /** 🌐️ Reads the global fragment of one manifest: the external nodes, the cross-owner edges and the parse failures. */
  async function readGlobal(manifest){const bytes=await fs.read(fragmentPath(manifest.global));if(!bytes||sha256(bytes)!==manifest.global)throw fail("Global fragment is missing","GENERATION_INCOMPLETE");return unpack(bytes,P.maximumFragmentBytes).value??{};}
- /** 📇️ Lists the projects (name, root, target names) and the unavailable projects of one sealed generation from the manifest and the few unavailable fragments, without reading any project node. */
+ const unavailableFragments=manifest=>Object.entries(manifest.owners).filter(([,row])=>row.kind==="unavailable");
+ async function catalogueUnavailable(manifest,signal){
+  const global=await readGlobal(manifest),loaded=await mapLimit(unavailableFragments(manifest),P.readConcurrency,async([name,row])=>{
+   const fragment=await readFragment(row);if(!fragment)throw fail("Fragment of "+name+" is missing","GENERATION_INCOMPLETE");return fragment.node;
+  },signal);
+  return [...(global.unavailable??[]),...loaded].sort((a,b)=>compareCodePointsV1(a.root,b.root));
+ }
+ /** 🪪️ Locates the unchanged bytes admitted for a retained manifest. */
+ function witness(current){
+  const original=manifestBytes.get(current.manifest);
+  return original&&original.sha256===current.pointer.manifest?{sha256:original.sha256,document:Buffer.from(original.bytes.buffer,original.bytes.byteOffset,original.bytes.byteLength).toString("utf8"),identity:current.manifest.identity,generation:current.manifest.generation}:undefined;
+ }
+ /** 📇️ Lists the projects and withheld notices from the same sealed generation. */
  async function catalog(current,{signal}={}){
   const manifest=current?.manifest;if(!manifest)throw fail("A sealed generation is required","GENERATION_EMPTY");
-  const rows=Object.entries(manifest.owners),global=await readGlobal(manifest);
-  const loaded=await mapLimit(rows.filter(([,row])=>row.kind==="unavailable"),P.readConcurrency,async([name,row])=>{const fragment=await readFragment(row);if(!fragment)throw fail("Fragment of "+name+" is missing","GENERATION_INCOMPLETE");return fragment.node;},signal);
-  return{projects:rows.filter(([,row])=>row.kind==="project").map(([name,row])=>({name,root:row.root,targets:row.targets})),unavailable:[...(global.unavailable??[]),...loaded].sort((a,b)=>compareCodePointsV1(a.root,b.root))};
+  const notices=manifest.catalogueUnavailable;
+  if(notices!==undefined){
+   const global=await fs.read(fragmentPath(manifest.global));
+   if(!global||sha256(global)!==manifest.global)throw fail("Global fragment is missing","GENERATION_INCOMPLETE");
+   await mapLimit(unavailableFragments(manifest),P.readConcurrency,async([name,row])=>{
+    const bytes=await fs.read(fragmentPath(row.fragment));
+    if(!bytes)throw fail("Fragment of "+name+" is missing","GENERATION_INCOMPLETE");
+    if(sha256(bytes)!==row.fragment)throw fail("Fragment content differs from its name","GENERATION_CORRUPT");
+   },signal);
+  }
+  const sealed=notices!==undefined?witness(current):undefined;
+   return{get projects(){return Object.entries(manifest.owners).filter(([,row])=>row.kind==="project").map(([name,row])=>({name,root:row.root,targets:row.targets}));},
+   unavailable:notices??await catalogueUnavailable(manifest,signal),...(sealed?{sealed}:{})};
  }
  const keep=async(directory,bytes,extension)=>{const digest=sha256(bytes);await fs.write(at(directory,digest,extension),bytes,{ifAbsent:true});return{digest,bytes:bytes.length};};
  const store=(directory,value,extension,limit)=>keep(directory,packGenerationDocumentV1(value,limit),extension);
- const writeManifest=async manifest=>{const bytes=Buffer.from(canonicalJsonV1(readGenerationManifestV1(Buffer.from(canonicalJsonV1(manifest)))));if(bytes.length>P.maximumManifestBytes)throw fail("Generation manifest exceeds its finite limit");const digest=sha256(bytes);await fs.write(manifestPath(digest),bytes,{ifAbsent:true});return digest;};
+ const writeManifest=async({catalogueUnavailable:_,...manifest},signal,ephemeral=false)=>{
+  let prepared=manifest;
+  const encode=value=>Buffer.from(canonicalJsonV1(value));
+  let bytes=encode(prepared);
+  if(!ephemeral){
+   const notices=await catalogueUnavailable(manifest,signal);
+   let admitted;
+   try{admitted=readCatalogueUnavailableV1(notices);}catch{}
+   if(admitted){
+    const candidate={...manifest,catalogueUnavailable:admitted},packed=encode(candidate);
+    if(packed.length<=P.maximumManifestBytes){prepared=candidate;bytes=packed;}
+   }
+  }
+  if(bytes.length>P.maximumManifestBytes)throw fail("Generation manifest exceeds its finite limit");
+  readGenerationManifestV1(bytes);aborted(signal);
+  const digest=sha256(bytes);
+  await fs.write(manifestPath(digest),bytes,{ifAbsent:true});
+  manifestBytes.set(prepared,{sha256:digest,bytes});
+  return{digest,manifest:prepared};
+ };
 
  const ledgerPath=join(root,"withheld-revalidation.json"),ledger={read:async()=>{const bytes=await fs.read(ledgerPath);return bytes?JSON.parse(Buffer.from(bytes).toString("utf8")):undefined;},write:book=>fs.write(ledgerPath,Buffer.from(JSON.stringify(book)))};
  const plan=createGenerationPlanV1({readIndexView,fragmentNames:()=>fs.names(join(root,P.fragments)),now,doubt,settler,derive,hold,workspaceRoot,ledger,reasonOf:async(_name,row)=>(await readFragment(row))?.node?.reason,say:text=>process.stderr.write("[graph-owner-revalidate] "+JSON.stringify({version:1,text})+"\n")});
@@ -400,16 +407,16 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   const frontierStored=await store(P.frontiers,live.frontier,".json.br",P.maximumIndexBytes);
   const expectedGeneration=current?.pointer.generation??-1;
   const{owners:_table,...envParts}=computedParts??{},next={version:1,generation:expectedGeneration+1,parent:current?.pointer.manifest??null,identity,implementation,env:envDigest,membership:live.digest,frontier:frontierStored.digest,factIndex:indexStored.digest,global:globalDigest,...(computedParts?{envParts}:{}),owners,built:{kind:cold?"cold":"delta",base:cold?null:usable.generation,dirty:[...returned].sort(compareCodePointsV1)}};
-  if(ephemeral){const result=overlayResultV1({next:{...next,generation:usable.generation+1,parent:current.pointer.manifest},current,usable,found,computed,carried,marks,computePhases});return{...result,overlay:await writeManifest(result.current.manifest)};}
-  await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});const manifestDigest=await writeManifest(next);aborted(signal);
+  if(ephemeral){const result=overlayResultV1({next:{...next,generation:usable.generation+1,parent:current.pointer.manifest},current,usable,found,computed,carried,marks,computePhases});return{...result,overlay:(await writeManifest(result.current.manifest,signal,true)).digest};}
+  await onWave?.({owners,names:returned,env:{digest:envDigest,parts:computedParts?envParts:undefined},signal});const written=await writeManifest(next,signal),manifestDigest=written.digest;aborted(signal);
   await qualify?.(next,signal);aborted(signal);
   await markStep("indexing",steps.at(-1).output,indexStored.digest,()=>journal.sealed({key:journalKey,current,repair:resumeBinding,identity,implementation,steps,manifest:manifestDigest,derived:[...carry.derived]}));
   const verified=stamp&&!rest.length?mergeVerifiedStampV1({owners:Object.keys(owners).sort(compareCodePointsV1),scope:cold?undefined:only,observedAtMs,carried:cold?undefined:coverage}):undefined;
   await progress?.({phase:"publishing",done:1,total:1});
-  let outcome=await profilePhaseV1("graph.build.publish",()=>publish({manifestDigest,expectedGeneration,...repair?{expectedManifest:null,expectedRepairParent:repair.parent}:{},verified,signal,claim})),done=outcome.published?{next,index,packed:packedIndex,kept:indexStored}:undefined;
+  let outcome=await profilePhaseV1("graph.build.publish",()=>publish({manifestDigest,expectedGeneration,...repair?{expectedManifest:null,expectedRepairParent:repair.parent}:{},verified,signal,claim})),done=outcome.published?{next:written.manifest,index,packed:packedIndex,kept:indexStored}:undefined;
   mark("publish");
   if(!done&&repair){await journal.clear(journalKey);return supersededRepair(await read(signal),identity,computed);}
-  if(!done&&!cold){index=undefined;const merged=await mergeIntoHeadV1({read,readIndex:readIndexView,writeManifest,publish:input=>publish({...input,claim}),patch:(base,patch)=>patchView(base,patch,signal),pack:value=>packFactIndexBytesV1(value.document.buffer,P.maximumIndexBytes),keep:bytes=>keep(P.indexes,bytes,".facts.br"),key:rowKeyV1,stats},{base:current,mine:next,patch:{drop:[...dropped],upserts,append},verified,signal});if(merged.outcome){outcome=merged.outcome;done=merged;}}
+  if(!done&&!cold){index=undefined;const merged=await mergeIntoHeadV1({read,readIndex:readIndexView,writeManifest:manifest=>writeManifest(manifest,signal),publish:input=>publish({...input,claim}),patch:(base,patch)=>patchView(base,patch,signal),pack:value=>packFactIndexBytesV1(value.document.buffer,P.maximumIndexBytes),keep:bytes=>keep(P.indexes,bytes,".facts.br"),key:rowKeyV1,stats},{base:current,mine:next,patch:{drop:[...dropped],upserts,append},verified,signal});if(merged.outcome){outcome=merged.outcome;done=merged;}}
 
   if(!done)return{current:await read(signal),built:true,published:false,plan:found,computed:computed};
   indexCache.set("view:"+done.kept.digest,done.index);
@@ -427,8 +434,8 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   let factIndex=manifest.factIndex,patched;
   if(held?.size){const old=await readIndexView(manifest.factIndex);if(old){patched=await patchView(old,{upserts:derivedUpsertsV1([],held)},signal);indexCache.delete("view:"+manifest.factIndex);factIndex=(await keep(P.indexes,packFactIndexBytesV1(patched.document.buffer,P.maximumIndexBytes).bytes,".facts.br")).digest;}}
   const next={...manifest,generation:manifest.generation+1,parent:current.pointer.manifest,membership:live?live.digest:manifest.membership,frontier:frontier?frontier.digest:manifest.frontier,factIndex,built:{kind:"refresh",base:manifest.generation,dirty:[]}};
-  const digest=await writeManifest(next);
-  try{const outcome=await publish({manifestDigest:digest,expectedGeneration:current.pointer.generation,verified:current.pointer.verified,signal,claim});if(outcome.published){if(patched){indexCache.set("view:"+factIndex,patched);await settler.markIndexed({held}).catch(()=>undefined);}return{current:{pointer:outcome.pointer,manifest:next},published:true};}}
+  const written=await writeManifest(next,signal);
+  try{const outcome=await publish({manifestDigest:written.digest,expectedGeneration:current.pointer.generation,verified:current.pointer.verified,signal,claim});if(outcome.published){if(patched){indexCache.set("view:"+factIndex,patched);await settler.markIndexed({held}).catch(()=>undefined);}return{current:{pointer:outcome.pointer,manifest:written.manifest},published:true};}}
   catch(error){if(signal?.aborted||error?.code==="SEMIO_STALE_IMPLEMENTATION")throw error;}
   return{current:await read(signal)??current,published:false};
  }
@@ -602,6 +609,6 @@ export function createGenerationStoreV1({root,fs=createNodeFilePortV1(),lease,ho
   return outcome.published;
  }
 
- return Object.freeze({dropIndexes:()=>indexCache.clear(),read,readManifestAt,readIndex,readIndexView,readFrontier,readFragment,plan,build,refresh,refreshClosure,closureOf,assemble,assembleStream,snapshot,retire,invalidate,publish,stats,readGlobal,catalog});
+ return Object.freeze({dropIndexes:()=>indexCache.clear(),read,readManifestAt,readIndex,readIndexView,readFrontier,readFragment,plan,build,refresh,refreshClosure,closureOf,assemble,assembleStream,snapshot,retire,invalidate,publish,stats,readGlobal,catalog,witness});
 }
 

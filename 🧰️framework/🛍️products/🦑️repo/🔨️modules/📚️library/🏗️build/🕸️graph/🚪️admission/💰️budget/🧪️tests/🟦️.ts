@@ -1,0 +1,75 @@
+import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {budgetOfSelectionV1,scopeBudgetGuardV1,declarationIndexV1,issueScopeAuthorityV1,judgeScopeBudgetV1,producerIndexV1,refuseOverBudgetV1,sourceBoundaryPreflightV1,verdictFromTraceV1,declaredBudgetV1} from "../🟦️.ts";
+import {closeBuildOwnerAdmissionV1} from "../../🟦️.ts";
+import fixture from "./🔣️.json" with {type:"json"};
+import {readFileSync} from "node:fs";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const oracle=()=>{const r=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});expect(r.status,r.stderr).toBe(0);return JSON.parse(r.stdout);};
+const index=()=>declarationIndexV1(fixture.owners as any);
+
+test("scopes, producer index and boundary preflight equal the Python oracle",()=>{
+ const expected=oracle(),idx=index();
+ expect(fixture.scopes.map(tasks=>issueScopeAuthorityV1(idx,tasks).owners)).toEqual(expected.scopes);
+ expect(producerIndexV1(idx)).toEqual(expected.producers);
+ const got=sourceBoundaryPreflightV1(fixture.rows,fixture.limits);
+ expect(got.failures.map(f=>[f.file,f.rule,f.value,f.limit,f.margin])).toEqual(expected.failures);
+ expect(got.tightest).toBe(expected.tightest);
+});
+
+test("the index and the authority are content-addressed and independent of declaration order",()=>{
+ const a=index(),b=declarationIndexV1([...fixture.owners].reverse() as any);
+ expect(b.digest).toBe(a.digest);
+ const x=issueScopeAuthorityV1(a,["app:build"]),y=issueScopeAuthorityV1(b,["app:build"]);
+ expect(y.digest).toBe(x.digest);
+ expect(issueScopeAuthorityV1(a,["app:test"]).digest).not.toBe(x.digest);
+ expect(()=>issueScopeAuthorityV1(a,["nope:build"])).toThrow("Unknown canonical build owner");
+});
+
+test("a budget refuses with the numbers, the kinds and the heaviest admitters in both languages",()=>{
+ const scope=issueScopeAuthorityV1(index(),["app:test"]),ok=judgeScopeBudgetV1("app:test",scope,10),bad=judgeScopeBudgetV1("app:test",scope,2);
+ expect(ok.over).toBe(0);expect(bad.over).toBe(scope.owners.length-2);expect(bad.heavy[0]!.admitted).toBeGreaterThan(0);
+ const error=refuseOverBudgetV1(bad);
+ expect(error.message).toContain("budget 2");expect(error.message).toContain("Budget 2");expect(error.message).toContain(bad.heavy[0]!.owner);
+ expect(declaredBudgetV1("a:b",[{project:"a",target:"b",owners:7}])).toBe(7);expect(declaredBudgetV1("a:c",[])).toBeUndefined();
+});
+
+test("the admission walk refuses at the pass that crosses the budget",async()=>{
+ const owners=new Map(fixture.owners.map(o=>[o.name,o as any])),registry={version:1 as const,owners:fixture.owners.map(o=>({name:o.name,root:o.name,manifest:o.name+"/📋️project.json",packages:[]})),catalogProviders:[]};
+ const inspect=async(owner:{name:string},targets:readonly string[])=>{const o=owners.get(owner.name);return{project:{name:o.name,targets:Object.fromEntries(Object.entries(o.targets).map(([k,v])=>[k,{dependsOn:v}]))},files:[],dependencies:o.dependencies,...(o.generated?{generatedDependencies:o.generated}:{})};};
+ const selection={kind:"tasks" as const,tasks:[{project:"app",target:"test"}]};
+ await expect(closeBuildOwnerAdmissionV1(selection,registry,inspect as any,undefined,undefined,undefined,undefined,{limit:2,refuse:trace=>{throw refuseOverBudgetV1(verdictFromTraceV1("app:test",trace,2));}})).rejects.toThrow("budget 2");
+ const whole=await closeBuildOwnerAdmissionV1(selection,registry,inspect as any,undefined,undefined,undefined,undefined,{limit:99,refuse:()=>{throw Error("never");}});
+ expect(whole.owners).toEqual(oracle().scopes[1]);
+});
+
+const limits={rows:[{project:"a",target:"b",owners:5},{project:"c",target:"d",owners:7}],fallback:1000,selections:[{kind:"all"},{kind:"tasks",tasks:[{project:"a",target:"b"}]},{kind:"tasks",tasks:[{project:"a",target:"b"},{project:"c",target:"d"}]},{kind:"tasks",tasks:[{project:"a",target:"b"},{project:"x",target:"y"}]},{kind:"owners",projects:["a","c"],exclude:[]},{kind:"owners",projects:["a"],exclude:[],targets:["b"]}]};
+
+test("the budget of a selection equals the Python oracle: declared rows add up, an undeclared name brings the default ceiling, the whole graph has none",()=>{
+ const r=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify(limits),encoding:"utf8"});expect(r.status,r.stderr).toBe(0);
+ const expected=JSON.parse(r.stdout);
+ expect(limits.selections.map(selection=>budgetOfSelectionV1(selection as any,limits.rows,limits.fallback)??null)).toEqual(expected);
+ expect(budgetOfSelectionV1({kind:"tasks",tasks:[{project:"nothing",target:"declared"}]})!.limit).toBe(schema.defaultOwners);
+ expect(schema.defaultOwners).toBeGreaterThan(621);
+});
+
+test("the guard is the budget argument of the real admission walk: a focused target over its declared budget is refused with a typed bilingual verdict naming kinds and admitters, one within it is closed",async()=>{
+ const owners=new Map(fixture.owners.map(o=>[o.name,o as any])),registry={version:1 as const,owners:fixture.owners.map(o=>({name:o.name,root:o.name,manifest:o.name+"/📋️project.json",packages:[]})),catalogProviders:[]};
+ const inspect=async(owner:{name:string})=>{const o=owners.get(owner.name);return{project:{name:o.name,targets:Object.fromEntries(Object.entries(o.targets).map(([k,v])=>[k,{dependsOn:v}]))},files:[],dependencies:o.dependencies,...(o.generated?{generatedDependencies:o.generated}:{})};};
+ const selection={kind:"tasks" as const,tasks:[{project:"app",target:"test"}]};
+ const refused=await closeBuildOwnerAdmissionV1(selection,registry as any,inspect as any,undefined,undefined,undefined,undefined,scopeBudgetGuardV1(selection,[{project:"app",target:"test",owners:2}],1000)).catch(error=>error);
+ expect(refused.code).toBe("scope-budget-exceeded");
+ expect(refused.message).toContain("app:test admits");expect(refused.message).toContain("budget 2");expect(refused.message).toContain("Budget 2");expect(refused.message).toContain("selection");
+ expect(refused.verdict.over).toBeGreaterThan(0);expect(refused.verdict.heavy.length).toBeGreaterThan(0);
+ const whole=await closeBuildOwnerAdmissionV1(selection,registry as any,inspect as any,undefined,undefined,undefined,undefined,scopeBudgetGuardV1(selection,[],1000));
+ expect(whole.owners).toEqual(oracle().scopes[1]);
+ expect(scopeBudgetGuardV1({kind:"all"})).toBeUndefined();
+});
+
+test("the graph load passes the guard of its selection to the admission walk",()=>{
+ const source=readFileSync(fileURLToPath(new URL("../../../📥️load/🟦️.ts",import.meta.url)),"utf8");
+ expect(source).toContain("scopeBudgetGuardV1(options.selection)");
+ expect(source).toMatch(/closeBuildOwnerAdmissionV1\(options\.selection[\s\S]*scopeBudgetGuardV1\(options\.selection\)\);/u);
+});

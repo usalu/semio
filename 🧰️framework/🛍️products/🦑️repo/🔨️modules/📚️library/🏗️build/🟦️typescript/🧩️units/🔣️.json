@@ -23,6 +23,7 @@
     "minimumFiles": 40
   },
   "compiler": {
+    "declarationSuffixes": {".ts": ".d.ts", ".tsx": ".d.ts", ".mts": ".d.mts", ".cts": ".d.cts", ".js": ".d.ts", ".jsx": ".d.ts", ".mjs": ".d.mts", ".cjs": ".d.cts"},
     "forced": {
       "composite": true,
       "declaration": true,

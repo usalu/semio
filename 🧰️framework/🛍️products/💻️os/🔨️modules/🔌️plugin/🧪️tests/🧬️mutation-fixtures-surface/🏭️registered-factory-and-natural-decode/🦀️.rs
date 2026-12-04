@@ -1,5 +1,9 @@
 // 🏭️ Registered factory and natural decode of the surface fixture: the controller and tool ids, the fixture job and factory with its owned tool job factory, the surface manifest, the editor fixture and the natural decode cursor.
 
+use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure};
+use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand};
+use std::mem::size_of;
+
 //#region 🧪️SurfaceRegisteredFactory
 /// 🪟️ The canonical surface id `EditorApp<SurfaceEditorFixture>` derives at runtime
 /// (`surface_app_id(SURFACE_TESTKIT_DIALECT, Editor)`), never `EditorApp::APP_ID`'s `"surface"`
@@ -10,12 +14,7 @@ const SURFACE_TOOL_ID: &str = "increment";
 const SURFACE_PAYLOAD_SCHEMA: &str = "semio.testkit-surface.command.v1";
 const SURFACE_TOOL_CONTRACT: ToolExecutionContract = ToolExecutionContract::resumable(4_096, 1, 1, 4_096, 500, 1, 1);
 
-/// 🛠️ The fixture's real owned reducer body. It is a genuine [`semio_framework_job::InteractiveJob`]:
-/// it owns its typed command, its retained wire pages and its completion, yields once per admitted
-/// page, answers cancellation before anything else, and hands its one exact completion to the
-/// publication ladder — the same shape a product editor's job has. A generic bounded proof is not a
-/// substitute: it resolves to `interactive-job.missing-owned-reducer` at dispatch, so an editor
-/// surface with no owned factory can only ever prove what the runtime FORBIDS.
+/// 🛠️ The owned reducer keeps its typed command, wire pages and completion through publication.
 struct SurfaceFixtureJob {
     owners: crate::app_testing::mutation_fixture::job_close::FixtureJobOwners<EditorApp<SurfaceEditorFixture>>,
     count: i32,
@@ -161,9 +160,9 @@ impl SurfaceNaturalDecodeCursor {
 }
 
 impl crate::app_contract::NaturalFileDecodeCursor<SurfaceSnapshot> for SurfaceNaturalDecodeCursor {
-    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<crate::app_contract::NaturalFileDecodeStep<SurfaceSnapshot>, semio_framework::MediaError> {
+    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<crate::app_contract::NaturalFileDecodeStep<SurfaceSnapshot>, crate::app_contract::NaturalFileDecodeFailure> {
         if self.closing || self.complete {
-            return Err(semio_framework::MediaError::Payload(crate::app_contract::NATURAL_FILE_PORT.into(), "surface decoder is no longer advanceable".into()));
+            return Err(semio_framework::MediaError::Payload(crate::app_contract::NATURAL_FILE_PORT.into(), "surface decoder is no longer advanceable".into()).into());
         }
         let bytes = self.bytes.as_ref().expect("surface decoder retains its bytes until close");
         let stop=self.offset.saturating_add(self.maximum_work_units_per_step).min(bytes.len());
@@ -184,7 +183,23 @@ impl crate::app_contract::NaturalFileDecodeCursor<SurfaceSnapshot> for SurfaceNa
         Ok(crate::app_contract::NaturalFileDecodeStep::Complete { snapshot: SurfaceSnapshot { count }, progress: self.progress() })
     }
 
+    fn original_close_demand(&self) -> Option<RetirementDemand> {
+        (self.offset != 0).then_some(RetirementDemand {
+            copy_bytes: size_of::<usize>(), depth: 1, ..Default::default()
+        })
+    }
+
+    fn close_original_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        let demand = self.original_close_demand().expect("quoted decoder close");
+        semio_framework_job::close_original_retained_step(cx, demand, |_| {
+            self.offset = 0;
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+            RetainedWorkOutcome { result: Ok(RetainedCloneStep::Complete(progress)), work: 1 }
+        })
+    }
+
     fn begin_close(&mut self) {
+        assert_eq!(self.offset, 0);
         self.closing = true;
     }
 
@@ -211,6 +226,6 @@ impl crate::app_contract::NaturalFileDecodeCursor<SurfaceSnapshot> for SurfaceNa
     }
 
     fn terminal_is_empty(&self) -> bool {
-        self.closing && self.bytes.is_none() && self.retirement.is_none()
+        self.closing && self.bytes.is_none() && self.retirement.is_none() && self.offset == 0
     }
 }

@@ -1,12 +1,12 @@
 import{test,expect}from"bun:test";
 import Ajv from"ajv";
-import{mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
 import{dirname,join,resolve,sep}from"node:path";
 import{captureOwnedCommandV1}from"../../../🎛️owned-execution/🟦️.ts";
 import{testScratchRootV1}from"../../🏖️sandbox/🟦️.ts";
 import{testPythonV1}from"../../🧰️toolchain/🟦️.ts";
 import{readTestSandboxProtocolV1}from"../../🏖️sandbox/📐️layout/🟦️.ts";
-import{aggregatedProcessTestFilesV1,discoverProcessTestFilesV1,processTestCoverageV1,processTestProtocolV1,processTestScratchParentV1,processTestSuiteRunsOnV1,readProcessTestTableV1,type ProcessTestTableV1}from"../🟦️.ts";
+import{aggregatedProcessTestFilesV1,discoverProcessTestFilesV1,processTestCoverageV1,processTestProtocolV1,processTestCadReferenceLaunchV1,processTestSuiteLaunchesV1,processTestScratchParentV1,processTestSuiteRunsOnV1,readProcessTestTableV1,type ProcessTestTableV1}from"../🟦️.ts";
 import{runProcessTestSuiteV1}from"../🏃️run/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import table from"../🔣️.json"with{type:"json"};
@@ -30,6 +30,46 @@ test("the route table is a closed document that Ajv and the module validator bot
  for(const scratch of["sandbox","checkout"]as const)expect(readProcessTestTableV1({...table,suites:[{...table.suites[0],scratch}as never]}).suites[0]!.scratch).toBe(scratch);
  expect(()=>readProcessTestTableV1({...table,suites:[{...table.suites[0],scratch:"elsewhere"}as never]})).toThrow();
  expect(processTestProtocolV1.checkoutScratchDirectory).toBe(JSON.parse(readFileSync(schemaPath,"utf8")).definitions.Protocol.const.checkoutScratchDirectory);
+});
+
+test("only one named nested Repo target is admitted, matching Ajv and the issued argument vector",()=>{
+ const corpus=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🚀️launch.json"),"utf8")) as {cases:{name:string;launch:unknown;accepted:boolean}[]};
+ const ajv=new Ajv({strict:true});ajv.addSchema(schema);const validate=ajv.getSchema(schema.$id+"#/definitions/Launch")!;
+ for(const row of corpus.cases){
+  const value={version:1,suites:[{id:"launch-law",budgetMs:1000,typecheck:"none",files:["fixture.ts"],launches:[row.launch]}],codeSuites:[],helpers:[]};
+  expect(validate(row.launch),row.name).toBe(row.accepted);
+  if(!row.accepted){expect(()=>readProcessTestTableV1(value),row.name).toThrow();continue;}
+  const suite=readProcessTestTableV1(value).suites[0]!;
+  const launch=row.launch as {command:string;arguments:string[];paths:string[]};
+  if(launch.command==="cad-reference"){
+   const checkout=resolve(owner,"../../.."),publication=JSON.parse(readFileSync(join(checkout,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json"),"utf8"));
+   expect(processTestSuiteLaunchesV1(suite,owner),row.name).toEqual([["repo","run","@semio-tech/framework-os-dev:plugin-reference","--configuration=prototype","--","cad","--catalog",resolve(checkout,publication.outputRoot)]]);
+  }else expect(processTestSuiteLaunchesV1(suite,owner),row.name).toEqual([["repo",launch.command,...launch.arguments,...launch.paths.map(path=>resolve(owner,path))]]);
+ }
+});
+
+test("the CAD reference launch binds only the declared confined catalog root",()=>{
+ const cases=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🔐️cad-reference.json"),"utf8")) as {cases:{output:string;accepted:boolean}[]};
+ const validate=new Ajv({strict:true}).compile(JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/🔐️cad-reference.schema.json"),"utf8")));
+ const checkout=mkdtempSync(join(testScratchRootV1("suites"),"cad-reference-")),publication=join(checkout,"✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🔣️.json"),nested=join(checkout,"owner");
+ try{
+  writeFileSync(join(checkout,"MODULE.bazel"),"");mkdirSync(dirname(publication),{recursive:true});mkdirSync(nested);
+  for(const row of cases.cases){
+   writeFileSync(publication,JSON.stringify({outputRoot:row.output}));
+   expect(validate(row.output),row.output).toBe(row.accepted);
+   if(row.accepted)expect(processTestCadReferenceLaunchV1(nested),row.output).toEqual(["repo","run","@semio-tech/framework-os-dev:plugin-reference","--configuration=prototype","--","cad","--catalog",resolve(checkout,row.output)]);
+   else expect(()=>processTestCadReferenceLaunchV1(nested),row.output).toThrow();
+  }
+  const outside=mkdtempSync(join(testScratchRootV1("suites"),"cad-outside-"));
+  try{
+   let linked=true;
+   try{symlinkSync(outside,join(checkout,"escape"),"dir");}catch(error){if(!["EPERM","EACCES","ENOTSUP"].includes((error as NodeJS.ErrnoException).code??""))throw error;linked=false;}
+   if(linked){
+    writeFileSync(publication,JSON.stringify({outputRoot:"escape/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("escaped checkout");
+    symlinkSync(join(outside,"missing"),join(checkout,"dangling"),"dir");writeFileSync(publication,JSON.stringify({outputRoot:"dangling/catalog"}));expect(()=>processTestCadReferenceLaunchV1(nested)).toThrow("dangling link");
+   }
+  }finally{rmSync(outside,{recursive:true,force:true});}
+ }finally{rmSync(checkout,{recursive:true,force:true});}
 });
 
 test("discovery and routing agree with the independent Python oracle on every vector",async()=>{

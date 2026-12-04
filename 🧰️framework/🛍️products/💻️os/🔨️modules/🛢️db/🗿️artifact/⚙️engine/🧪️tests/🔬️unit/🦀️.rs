@@ -9,3 +9,6 @@ include!("✍️submit-materialize-dedupe-conflict-and-undo-laws/🦀️.rs");
 include!("↩️preview-query-and-actor-laws/🦀️.rs");
 #[path = "📬️atomic-media-replay/🦀️.rs"]
 mod atomic_media_replay;
+
+#[path = "📍️member-wal-fence/🦀️.rs"]
+mod member_wal_fence;

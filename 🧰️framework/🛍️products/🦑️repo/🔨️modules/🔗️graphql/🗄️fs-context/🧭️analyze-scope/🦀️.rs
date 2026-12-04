@@ -17,7 +17,7 @@ pub enum AnalyzeScope {
 impl AnalyzeScope {
     /// 🔤️ Parses a raw scope: `compose` and blank are the repository, `§` a definition, `#` a section.
     pub fn parse(raw: &str) -> AnalyzeScope {
-        const CODE_EXTENSIONS: [&str; 13] = [".ts", ".tsx", ".js", ".jsx", ".py", ".cs", ".go", ".json", ".md", ".yaml", ".yml", ".sql", ".graphql"];
+        const CODE_EXTENSIONS: [&str; 14] = [".ts", ".tsx", ".js", ".jsx", ".py", ".cs", ".go", ".rs", ".json", ".md", ".yaml", ".yml", ".sql", ".graphql"];
         if raw.is_empty() || raw == "compose" {
             return AnalyzeScope::Repo;
         }

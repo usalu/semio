@@ -150,7 +150,7 @@ impl<'a> std::ops::Deref for NativeForwardedDecodeControl<'a>{type Target=Native
 impl<'a> std::ops::DerefMut for NativeForwardedDecodeControl<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.inner}}
 
 #[cfg(test)]
-#[path="🧪️tests/🪢️unwind.rs"]
+#[path="🧪️tests/🪢️private.rs"]
 mod unwind_tests;
 
 /// 🚦️ Records the original budget admission callback boundary.

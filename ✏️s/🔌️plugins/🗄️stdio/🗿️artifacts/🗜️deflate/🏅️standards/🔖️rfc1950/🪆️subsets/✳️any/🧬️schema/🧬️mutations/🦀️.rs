@@ -37,8 +37,7 @@ pub enum DeflateMutation {
     /// 📦️ Replaces the decompressed payload wholesale.
     SetPayload(set_payload::SetPayload),
 }
-dsl::original_pack_value_operation_receiving!(DeflateMutation);
-dsl::artifact_persisted_binary_operation!(DeflateMutation);
+dsl::artifact_persisted_tagged_binary_operation!(DeflateMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), decoded_receiver);
 //#endregion 🔖️Mutations
 
 //#region 🔖️Kinds

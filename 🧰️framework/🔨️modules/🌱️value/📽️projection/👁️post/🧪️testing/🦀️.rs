@@ -45,8 +45,11 @@ impl<S:RetireOwned+Sync+'static> PostFixture<S>{
  fn give_back(&mut self)->Option<S>{
   if self.original_post_read.terminal_is_empty(){return None}
   self.prepare(PagedOneItemPostMode::Mutable);let mut output=None;
-  let back=drive_reply::<RetainedCloneStep,ValueError>(grant(self.original_post_read.return_demand()),UNITS,progress_of,|effect,reply:Reply<'_,ValueError>,recover|->Done<'_,ValueError>{if recover{return Err(fault("test post return has no unrecorded callback"))}self.original_post_read.return_into(&mut output,effect,reply)});
-  back.result.unwrap_or_else(|_|panic!("test post original return"));output
+  for _ in 0..100000 {
+   let back=drive_reply::<RetainedCloneStep,ValueError>(grant(self.original_post_read.return_demand()),UNITS,progress_of,|effect,reply:Reply<'_,ValueError>,recover|->Done<'_,ValueError>{if recover{return Err(fault("test post return has no unrecorded callback"))}self.original_post_read.return_into(&mut output,effect,reply)});
+   back.result.unwrap_or_else(|_|panic!("test post original return"));if output.is_some(){return output;}
+  }
+  panic!("test post return stalled")
  }
  pub fn into_inner(mut self)->S{self.give_back().expect("test post is resident")}
 }

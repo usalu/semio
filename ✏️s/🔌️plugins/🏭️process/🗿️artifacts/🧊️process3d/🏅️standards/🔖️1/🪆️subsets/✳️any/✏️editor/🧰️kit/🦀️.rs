@@ -372,3 +372,6 @@ pub fn catalog_machine(contributions_json: &str, catalog_id: &str, machine_id: &
 pub const PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES: usize = 24_576;
 //#endregion 🧵️RetainedCommands
 //#endregion 🔖️Process3dPlayApp
+
+/// 🪪️ A collision-free installed capability selection row.
+pub fn process3d_capability_row_id(machine: &str, capability: &str) -> String { format!("capability:{}:{}{}", machine.len(), machine, capability) }

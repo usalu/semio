@@ -10,11 +10,13 @@ import { registerRootCommandsV1, rootCommandHelpV1, rootCommandRegistryV1 } from
 import { dependencyGateV1 } from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🗂️registry/🥾️provision/🟦️.ts";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import {sourceCutOptionV1} from "./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📸️cut-flag/🟦️.ts";
 
 const WORKSPACE_ROOT = dirname(fileURLToPath(import.meta.url));
 
 //#region 🔖️Dispatch
 const registry = rootCommandRegistryV1();
+const provision = dependencyGateV1(WORKSPACE_ROOT, registry);
 const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE_ROOT), registry, {
   repo: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/📜️script/🟦️.ts")).RepoScript,
   os: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🧩️os/🟦️.ts")).OsScript,
@@ -23,7 +25,7 @@ const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE
   examples: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📚️examples/🟦️.ts")).ExamplesScript,
   setup: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🔧️setup/🟦️.ts")).SetupScript,
   agents: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🤖️agent-clients/🎮️command/🟦️.ts")).AgentsScript,
-  dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).createRootDevScriptV1(async () => (await import("./🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts")).DevLocalHubScript),
+  dev: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🛠️dev/🟦️.ts")).DevScript,
   generate: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/🏭️generate/🟦️.ts")).GenerateScript,
   "scale-fixture": async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🧱️scale-fixture/🟦️.ts")).ScaleFixtureScript,
   new: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️authoring/🎮️command/🟦️.ts")).CleanMechanismNewScript,
@@ -41,7 +43,13 @@ const router = registerRootCommandsV1(new ScriptRouter(WORKSPACE_ROOT, WORKSPACE
   clean: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🧼️workspace-cleanup/🎮️command/🟦️.ts")).CleanScript,
   "micro-commit": async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📝️commit/🟦️.ts")).MicroCommitScript,
   commit: async () => (await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🎛️commands/📝️commit/🟦️.ts")).CommitScript,
-}, dependencyGateV1(WORKSPACE_ROOT, registry));
+}, async (command, segments, invocation) => {
+  if (command.id === "dev" && sourceCutOptionV1(segments.at(-1))) {
+    const {admitRootReceivedPlaygroundDependenciesV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
+    if (admitRootReceivedPlaygroundDependenciesV1(invocation)) return;
+  }
+  await provision(command, segments, invocation);
+});
 //#endregion 🔖️Dispatch
 
 /** ⚖️ The Wave 4 app-plugin consistency lint the policy runner loads from this script (`repo ./📜️script.ts policy`). */
@@ -63,7 +71,13 @@ if (import.meta.main) {
     if (!(await dispatchPolicyArgv(args, import.meta.url))) {
       const {rootCommandFreshCapabilitiesV1,rootCommandRetriesFreshBuildV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎛️commands/🌱️birth/🟦️.ts");
       const { withRootCommandCapacityV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
-      const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), () => runWorkspaceScriptMain(router,{argv:args,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,process.env),retryFreshBuild:rootCommandRetriesFreshBuildV1(args)})));
+      const { residentServerV1 } = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛰️resident-servers/🟦️.ts");
+      const outcome = await runRootCommandWithRestartV1(() => withRootCommandCapacityV1("root:" + args.slice(0, 3).join(" "), (capacityEnvironment,capacityPending) => runWorkspaceScriptMain(router,{argv:args,capacityEnvironment,capacityPending,freshCapabilities:()=>rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args,{...process.env,...capacityEnvironment}),retryFreshBuild:rootCommandRetriesFreshBuildV1(args),
+        withReceivedInvocation: async (invocation, dispatch) => {
+          if (!sourceCutOptionV1(args.at(-1))) return dispatch();
+          const {withRootReceivedPlaygroundV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🚪️entry/🟦️.ts");
+          return withRootReceivedPlaygroundV1(WORKSPACE_ROOT, args, invocation, dispatch);
+        }}), { background: residentServerV1(args) }));
       if (outcome.status !== "completed") process.exitCode = outcome.code;
     }
   }

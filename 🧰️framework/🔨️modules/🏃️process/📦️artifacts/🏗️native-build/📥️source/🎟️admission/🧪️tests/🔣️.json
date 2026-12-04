@@ -1,5 +1,13 @@
 {
   "version": 1,
+  "unitLimits": [
+    {"manifest":"tools/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"library","maximum":65536,"expected":65536},
+    {"manifest":"tool/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"library","maximum":1048576,"expected":1048576},
+    {"manifest":"tool/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"library","maximum":32768,"expected":32768},
+    {"manifest":"tool/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"binary","maximum":1048576,"expected":262144},
+    {"manifest":"tool/Cargo.toml","packageName":"repo-tool","target":"companion","kind":"library","maximum":1048576,"expected":262144},
+    {"manifest":"tool/Cargo.toml","packageName":"other","target":"repo_tool","kind":"library","maximum":1048576,"expected":262144}
+  ],
   "source": "pub const VALUE:u8=1;\n",
   "cases": [
     {

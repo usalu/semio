@@ -5,7 +5,7 @@ import {isAbsolute,join,relative,resolve,win32} from "node:path";
 import {mkdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {canonicalMetadataV1,sha256V1,unitKeyV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../../🔏️key/🟦️.ts";
+import {canonicalMetadataV1,sha256V1,unitKeyComponentsV1,unitKeyV1,UNIT_CACHE_POLICY_V1,type RustcUnitV1} from "../../🔏️key/🟦️.ts";
 
 /** 📐️ The authored fleet-tier policy: timeouts, breaker windows, claim and upload limits, tokens and state layout.
  * @see ../🧬️schema/🔣️.json */
@@ -134,10 +134,20 @@ export function localTextV1(text:string,roots:readonly PortableRootV1[]):string{
  return result;
 }
 
+const portableKeyInputV1=(input:Parameters<typeof unitKeyV1>[0],roots:readonly PortableRootV1[]):Parameters<typeof unitKeyV1>[0]=>{
+ const source=(argument:string)=>argument.endsWith(".rs")&&!argument.startsWith("-")?argument.replaceAll("\\","/"):argument;
+ return {...input,normalized:input.normalized.map(argument=>source(portableTextV1(argument,roots))),environment:input.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string])};
+};
+
 /** 🔑️ The machine-independent first-level key of a unit: its inputs with every checkout root replaced by its token. The same on every machine, whoever compiles. */
 export function portableKeyV1(input:Parameters<typeof unitKeyV1>[0],roots:readonly PortableRootV1[]):string{
- const source=(argument:string)=>argument.endsWith(".rs")&&!argument.startsWith("-")?argument.replaceAll("\\","/"):argument;
- return unitKeyV1({...input,normalized:input.normalized.map(argument=>source(portableTextV1(argument,roots))),environment:input.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string])});
+ return unitKeyV1(portableKeyInputV1(input,roots));
+}
+
+/** 🗺️ Explains a local key using its portable key inputs and the exact real paths that scope a root-sensitive artifact.
+ * @see ../../🔏️key/🧪️tests/🧬️components/🔣️.json */
+export function localUnitKeyComponentsV1(input:Parameters<typeof unitKeyV1>[0],roots:readonly PortableRootV1[],realPaths:readonly string[],platform?:string):ReturnType<typeof unitKeyComponentsV1>{
+ return unitKeyComponentsV1(portableKeyInputV1(input,roots),{...platform===undefined?{}:{platform},roots:JSON.stringify(realPaths)});
 }
 
 /** 🆔️ The `-C metadata` of one unit from its slot-level identity: the compiler, the portable command line (its extern names, never their bytes), the slot parts (target, profile, package name and version, member path, crate, kinds, features, cfg) and nothing of its content (sources, extern digests, environment values). Equal in every workspace and across edits, so the stable crate id and the symbol hashes survive a body edit and the early cutoff of metadata-only builds keeps working; two units that differ in package, crate, kind, features, flags, target or compiler never share one. A unit without slot parts is identified by its whole portable environment instead. */

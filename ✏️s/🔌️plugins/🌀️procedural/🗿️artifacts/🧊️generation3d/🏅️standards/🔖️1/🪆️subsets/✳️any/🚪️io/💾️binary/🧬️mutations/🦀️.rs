@@ -55,7 +55,7 @@ impl OpBinary for Generation3dMutation {
 }
 
 dsl::original_pack_value_operation_receiving!(Generation3dMutation);
-dsl::artifact_persisted_binary_operation!(Generation3dMutation);
+dsl::artifact_persisted_pack_value_operation!(Generation3dMutation);
 //#endregion 🔖️OpTextMirror
 
 /// 📦️ Encodes a `Generation3dMutation` to its binary state-patch form.

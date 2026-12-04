@@ -135,9 +135,20 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  const began=Date.now()-5000,probe=await probeOf(root);
  if(probe.state!=="unprotected")try{(options.ports?.writeAccessReceiptV1??resident.writeAccessReceiptV1)(resident.accessDirectoryV1(root),{version:1,role:"client",pid:process.pid,state:probe.state,root,folder:probe.folder,identity:resident.consentIdentityV1()?.path??"",at:Date.now(),...launcherSha()});}catch{}
  if(probe.state==="denied"||probe.state==="waiting"){const fields={folder:probe.folder,root,identity:resident.consentIdentityV1()?.path??"repo"};throw probe.state==="denied"?refuseBuildV1("consent","graph.consent-denied",{...fields,place:(probe as {place?:string}).place??root}):refuseBuildV1("consent","graph.consent-waiting",fields);}
+ const followImplementation=async()=>{
+  const {hostReloadIdentityV1}=await import("../🔄️reload/🟦️.ts"),{verifiedHostSuccessorV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
+  const identity=resident.hostEndpointsV1(implementation,environment,undefined,undefined,root).identity;
+  const checked=hostReloadIdentityV1(root,{...environment,SEMIO_SEALED_DOOR_DIGEST:implementation},implementation);
+  return verifiedHostSuccessorV1({current:implementation,identity,checked,status:(next:string)=>resident.requestHostStatusV1({implementation:next,environment})});
+ };
+ const identifyImplementation=async()=>{
+  const {startupHostImplementationV1}=await import("../🔄️reload/📡️successor/🟦️.ts");
+  return startupHostImplementationV1({current:implementation,verified:followImplementation,liveIdentity:()=>hostImplementationV1(root,environment)});
+ };
  const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
-  const spawnService=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
-  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:()=>hostImplementationV1(root,environment),settled:()=>settledHostImplementationV1(root,environment,hostImplementationV1(root,environment)),targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
+  const originalSpawn=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
+  const spawnService=(options:{implementation:string})=>{if(options.implementation!==implementation)throw Error("Verified successor is unavailable; refusing to start it with the original implementation");return originalSpawn(options);};
+  return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:identifyImplementation,settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
  };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;
  const askHanded=async(stalled:number):Promise<any>=>{

@@ -82,7 +82,7 @@ where
         if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok(RetainedCloneStep::Progress(Default::default())); }
         let owner = Arc::clone(&source.owner);
         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
-        let lease = match source.registry.try_issue(Arc::clone(&owner)) { Ok(lease) => lease, Err(alias) => { drop(alias); return Ok(RetainedCloneStep::Progress(progress)); } };
+        let lease = match source.registry.try_issue_original(Arc::clone(&owner)) { Ok(lease) => lease, Err((refusal, alias)) => { drop(alias); let error = refusal.into_value_error(); if error.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit { return Ok(RetainedCloneStep::Progress(progress)); } return Err(error.with_retained_progress(progress)); } };
         *output = Some(ErasedSnapshotRead::new(owner, lease));
         Ok(RetainedCloneStep::Complete(progress))
     }

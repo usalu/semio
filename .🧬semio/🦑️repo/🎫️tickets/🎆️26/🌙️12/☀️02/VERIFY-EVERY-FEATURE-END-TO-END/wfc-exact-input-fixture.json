@@ -1,0 +1,11 @@
+{
+  "component": "prototype WFC component",
+  "pack": "descriptor Pack",
+  "json": "{\"plugin\":\"wfc\"}",
+  "cases": [
+    { "field": null, "error": null },
+    { "field": "component", "error": "Descriptor proof identifies a different component" },
+    { "field": "pack", "error": "Descriptor Pack differs from the emitted Pack" },
+    { "field": "json", "error": "Descriptor JSON differs from the emitted JSON" }
+  ]
+}

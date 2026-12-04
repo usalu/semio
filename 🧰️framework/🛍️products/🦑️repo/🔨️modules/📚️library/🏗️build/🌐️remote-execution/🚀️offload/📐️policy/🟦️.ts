@@ -57,6 +57,15 @@ export const offloadCrateTypesOfV1=(args:readonly string[]):readonly string[]=>a
 /** 🎯️ The `--target` of a compiler command line, `undefined` for the host. */
 export const offloadTargetOfV1=(args:readonly string[]):string|undefined=>args.flatMap((argument,index)=>argument==="--target"?[args[index+1]??""]:argument.startsWith("--target=")?[argument.slice(9)]:[])[0];
 
+/** 🧾️ Reads rustc's comma-separated output kinds in either emit form. */
+export const offloadEmitKindsV1=(args:readonly string[]):readonly string[]=>args.flatMap((argument,index)=>argument==="--emit"?[args[index+1]??""]:argument.startsWith("--emit=")?[argument.slice(7)]:[]).flatMap(value=>value.split(",").map(kind=>kind.split("=")[0]!));
+
+/** ⏳️ Uses the existing linked deadline for Wasm links and native primary linked Cargo finals. */
+export function offloadUnitLongDeadlineV1(types:readonly string[],target:string|undefined,primary:boolean,emit:readonly string[]):boolean{
+ if(offloadPeakMegabytesV1(types,target)>0)return true;
+ return primary&&emit.includes("link")&&!target?.startsWith("wasm")&&(types.length===0||types.some(type=>type==="bin"||OFFLOAD_POLICY_V1.link.crateTypes.includes(type)));
+}
+
 /** ⏳️ How long the action of a unit may run on a worker: the long limit of a wasm linked unit (a component final runs 10 to 31 minutes), the ordinary one for every other. */
 export const offloadActionSecondsV1=(types:readonly string[],target:string|undefined):number=>offloadPeakMegabytesV1(types,target)>0?OFFLOAD_POLICY_V1.wasm.actionSeconds:OFFLOAD_POLICY_V1.timeouts.actionSeconds;
 
@@ -132,18 +141,22 @@ export const offloadLearnPeakMegabytesV1=(before:number|undefined,measured:numbe
  * @see ../../🧪️tests/🏋️unit-admission/🐍️.py */
 export const offloadKilledPeakMegabytesV1=(exitCode:number,placed:number,learned:number|undefined):number|undefined=>exitCode===OFFLOAD_POLICY_V1.peak.killedExit?Math.min(OFFLOAD_POLICY_V1.peak.maximumMegabytes,Math.max(learned??0,placed*OFFLOAD_POLICY_V1.peak.killedFactor)):undefined;
 
-/** 🎛️ How a build treats offloading: `distribute` places every unit worth a round trip on any ready machine of the fleet (this machine's slots are one more worker), `pin` places every unit on the one named machine, `never` stays local. */
-export type OffloadModeV1="distribute"|"pin"|"never";
+/** 🎛️ How a build treats offloading: `distribute` places every unit worth a round trip on any ready machine of the fleet (this machine's slots are one more worker), `finals` limits that placement to primary linked Cargo units, `pin` places every unit on the one named machine, `never` stays local. */
+export type OffloadModeV1="distribute"|"finals"|"pin"|"never";
+/** 🏁️ Whether this mode permits a Cargo unit to use remote execution. */
+export const offloadUnitModeAllowsV1=(mode:OffloadModeV1,unit:Readonly<{linked:boolean;primary:boolean;buildScript:boolean}>):boolean=>mode!=="never"&&(mode!=="finals"||(unit.linked&&unit.primary&&!unit.buildScript));
+/** 🚦️ Eligible finals use the existing distribute placement and fallback rules. */
+export const offloadGateModeV1=(mode:OffloadModeV1):Exclude<OffloadModeV1,"finals">=>mode==="finals"?"distribute":mode;
 /** 🧭️ Why a unit stays here or its offload failed. */
 export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 
 const PIN_ORIGIN=/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u;
-/** 🎚️ Parses one setting text: `never`, `distribute` or `pin:<origin>`; `undefined` for anything else. */
+/** 🎚️ Parses one setting text: `never`, `distribute`, `finals` or `pin:<origin>`; `undefined` for anything else. */
 export function offloadParseSettingV1(value:string|undefined):Readonly<{mode:OffloadModeV1;pin?:string}>|undefined{
  const prefix=OFFLOAD_POLICY_V1.mode.pinPrefix;
- if(value==="never"||value==="distribute")return{mode:value};
+ if(value==="never"||value==="distribute"||value==="finals")return{mode:value};
  if(value!==undefined&&value.startsWith(prefix)&&PIN_ORIGIN.test(value.slice(prefix.length)))return{mode:"pin",pin:value.slice(prefix.length)};
  return undefined;
 }
@@ -167,7 +180,7 @@ export function offloadTextV1(language:"en"|"de",key:string,variables:Readonly<R
 /** 🌍️ One text in every language, one line per language. */
 export const offloadTextsV1=(key:string,variables:Readonly<Record<string,string|number>>={}):string=>(["en","de"] as const).map(language=>offloadTextV1(language,key,variables)).join("\n");
 
-/** 🚩️ Takes `--offload=never|distribute|pin:<origin>` (or `--offload <setting>`) out of a command line before the delimiter `--`: the setting text and the arguments without it. An unknown or missing setting is refused in English and German; the flag may be given once. */
+/** 🚩️ Takes `--offload=never|distribute|finals|pin:<origin>` (or `--offload <setting>`) out of a command line before the delimiter `--`: the setting text and the arguments without it. An unknown or missing setting is refused in English and German; the flag may be given once. */
 export function extractOffloadFlagV1(args:readonly string[]):Readonly<{args:readonly string[];mode?:string}>{
  const delimiter=args.indexOf("--"),head=delimiter<0?args:args.slice(0,delimiter),tail=delimiter<0?[]:args.slice(delimiter),kept:string[]=[];
  let mode:string|undefined;

@@ -82,7 +82,10 @@ pub fn graphql_roundtrip_json(records: &str, query: &str, variables: &str) -> Re
 pub fn test_verb_lines_json(snapshot: &str, operands: &[String]) -> Result<String, String> {
     let snapshot: semio_framework_repo_test_runner::FilesystemSnapshot = serde_json::from_str(snapshot).map_err(|error| error.to_string())?;
     let identity = semio_framework_repo_test_runner::PendingIdentity;
-    let scopes = semio_framework_repo_test_runner::resolve_test_scopes(operands, &snapshot, &identity, &identity);
+    let scopes = match semio_framework_repo_test_runner::resolve_test_scopes(operands, &snapshot, &identity, &identity) {
+        Ok(scopes) => scopes,
+        Err(problem) => return Ok(go_json(&json!({ "lines": [], "problems": [problem.to_string()] }))),
+    };
     let plan = semio_framework_repo_test_runner::plan_scopes(&snapshot, &scopes);
     let lines: Vec<String> = plan.invocations.iter().map(|invocation| format!("Running: {} (in {})", invocation.argv.join(" "), invocation.cwd)).collect();
     Ok(go_json(&json!({ "lines": lines, "problems": plan.problems })))
@@ -170,19 +173,24 @@ pub fn mcp_conversation(profile: &str, requests: &[String]) -> Result<Vec<String
 //#region 🚀️Run
 
 /// ▶️ Runs one repo CLI invocation on the process streams and answers its exit code.
-pub fn run(argv: &[String]) -> i32 {
+pub fn run(argv: &[String]) -> i32 { run_selected(argv, None) }
+
+/// 🛤️ Runs with a repository already selected by the public entry point.
+pub fn run_selected(argv: &[String], selected: Option<&std::path::Path>) -> i32 {
     if argv.is_empty() || argv.first().is_some_and(|value| matches!(value.as_str(), "--help" | "-h")) { println!("Repository build commands: run, run-many, affected, exec, watch, dependencies, cargo, tools, reset, cache, preflight, show, graph, inputs, incremental, concurrency, capacity, leases, remote-execution\nHuman control plane: repo dashboard [arguments]\nMCP stdio: repo mcp (SEMIO_REPO_MCP_CLIENT selects the profile)\nOS MCP stdio: repo dev mcp stdio os [arguments]"); }
     use std::io::IsTerminal;
-    let stdout = std::io::stdout();
-    let stderr = std::io::stderr();
+    let mut stdout = std::io::stdout();
+    let mut stderr = std::io::stderr();
     let is_tty = stdout.is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
-    let mut out = stdout.lock();
-    let mut err = stderr.lock();
-    run_with(argv, &mut out, &mut err, is_tty)
+    run_on_root(argv, &mut stdout, &mut stderr, is_tty, selected)
 }
 
 /// 🏃️ Runs one repo CLI invocation on the given streams and answers its exit code.
 pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool) -> i32 {
+    run_on_root(argv, out, err, is_tty, None)
+}
+
+fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool, selected_root: Option<&std::path::Path>) -> i32 {
     let root = root();
     let parsed = match parse(&root, argv) {
         Ok(parsed) => parsed,
@@ -191,9 +199,33 @@ pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tt
             return EXIT_ERROR;
         }
     };
-    if parsed.help {
-        let _ = out.write_all(parsed.selected().help().as_bytes());
+    if selected_root.is_some() && parsed.flags.get("repo").is_some_and(|(_, changed)| *changed) {
+        let _ = writeln!(err, "--repo specified twice / --repo zweimal angegeben");
+        return EXIT_ERROR;
+    }
+    if parsed.selected().action.is_none() {
+        if let Some(word)=parsed.positional.first() {
+            let language=match super::help::domain_language(parsed.explicit_language()) {
+                Ok(language)=>language,
+                Err(message)=>{let _=writeln!(err,"{message}");return 2;}
+            };
+            let _=writeln!(err,"{}",super::help::unknown_domain_command(&parsed,word,language));
+            return EXIT_ERROR;
+        }
+    }
+    if parsed.help || parsed.selected().action.is_none() {
+        let help = match super::help::domain_help(&parsed) {
+            Ok(help) => help,
+            Err(message) => { let _ = writeln!(err, "{message}"); return 2; }
+        };
+        let _ = out.write_all(help.as_bytes());
         return EXIT_OK;
+    }
+    if let Some(value) = parsed.explicit_language() {
+        if let Err(message) = super::help::domain_language(Some(value)) {
+            let _ = writeln!(err, "{message}");
+            return 2;
+        }
     }
     let selected = parsed.selected();
     let text = |name: &str| match parsed.flags.get(name) {
@@ -214,20 +246,21 @@ pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tt
         _ => DEFAULT_TIMEOUT_NANOSECONDS,
     };
     let config = Config { format, verbose: switch("verbose"), repo: text("repo"), timeout_nanoseconds };
-    let Some(action) = selected.action else {
-        if let Some(first) = parsed.positional.first() {
-            let _ = writeln!(err, "unknown command {first:?} for {:?}", selected.name());
-            return EXIT_ERROR;
-        }
-        let _ = out.write_all(selected.help().as_bytes());
-        return EXIT_OK;
-    };
+    let Some(action) = selected.action else { return EXIT_ERROR; };
     let current = match std::env::current_dir() { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
     let explicit = (parsed.flags.get("repo").is_some_and(|(_, changed)| *changed) || !config.repo.is_empty()).then(|| std::path::Path::new(&config.repo));
-    let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, explicit) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
-    let mut invocation = Invocation::new(parsed, config, out, err, is_tty, repo_root);
+    let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selected_root.or(explicit)) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
+    let mut invocation = Invocation::new(parsed, config, out, err, is_tty, repo_root, super::owned_child::registered_tool, super::help::domain_help);
     match action(&mut invocation) {
         Ok(()) => EXIT_OK,
+        Err(CliError::InvalidOperand(operand)) => {
+            let path: Vec<_> = invocation.parsed.chain.iter().skip(1).map(|command| command.name()).collect();
+            let message = super::help::domain_language(invocation.parsed.explicit_language())
+                .map(|language| super::command_tree::invalid_operand(&path, language, &operand))
+                .unwrap_or_else(|error| error);
+            let _ = writeln!(invocation.err, "{message}");
+            EXIT_ERROR
+        }
         Err(CliError::Exit(code)) => code,
         Err(CliError::Message(message)) => {
             let _ = writeln!(invocation.err, "{message}");
@@ -238,3 +271,15 @@ pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tt
 
 //#endregion 🚀️Run
 //#endregion 🧭️RepoCli
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🏷️ticket/🦀️.rs"]
+mod ticket_read_tests;
+
+#[cfg(test)]
+#[path = "../🚦️verbs/📊️code-metric-verbs/📚️documents/🧪️tests/🦀️.rs"]
+mod document_tests;
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🧪️test-verb-planning/public.rs"]
+mod test_selection_tests;

@@ -1,0 +1,6 @@
+[
+  {"id":"explicit local digest","environment":{"SEMIO_SOURCE_SNAPSHOT_MODE":"digest"},"captures":false},
+  {"id":"default local digest","environment":{},"captures":true},
+  {"id":"explicit local snapshot","environment":{"SEMIO_SOURCE_SNAPSHOT_MODE":"on"},"captures":true},
+  {"id":"explicit fresh local digest","environment":{"SEMIO_SOURCE_SNAPSHOT_MODE":"digest","SEMIO_SOURCE_SNAPSHOT_FRESH":"1"},"captures":true}
+]

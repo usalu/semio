@@ -81,7 +81,10 @@ test("the real registry pins the Bun of package.json, and every guard text exist
 
 test("bunfig.toml preloads the guard for scripts and for the test runner",()=>{
   const text=readFileSync(join(root,"bunfig.toml"),"utf8"),parsed=Bun.TOML.parse(text) as any,guard=`./${launcher}/📌️runtime-pin/📜️script.ts`;
-  expect(parsed.preload).toEqual([guard]);expect(parsed.test.preload).toEqual([guard,"./🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/📜️script.ts"]);
+  expect(parsed.preload).toEqual([guard]);
+  expect(parsed.test.preload.slice(0,2)).toEqual([guard,"./🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/📜️script.ts"]);
+  expect(new Set(parsed.test.preload).size).toBe(parsed.test.preload.length);
+  for(const path of parsed.test.preload)expect(readFileSync(join(root,path),"utf8").length).toBeGreaterThan(0);
 });
 
 test("the Go launcher and the guard agree on where the provisioned Bun of this host is",()=>{
@@ -96,6 +99,27 @@ const realRegistry=(directory:string):{environment:Record<string,string>;pinPath
   mkdirSync(join(directory,launcher,"🗂️registry"),{recursive:true});writeFileSync(join(directory,launcher,"🗂️registry/🔣️.json"),readFileSync(registryFile));
   return{environment,pinPath:pin.tools};
 };
+test("the preload follows the selected checkout when its module comes from another checkout",async()=>scratch(async directory=>{
+  const {environment}=realRegistry(directory),registry=JSON.parse(readFileSync(registryFile,"utf8"));
+  registry.cache.runtimeEnvironment="SEMIO_FIXTURE_RUNTIME";
+  writeFileSync(join(directory,launcher,"🗂️registry/🔣️.json"),JSON.stringify(registry));
+  writeFileSync(join(directory,"package.json"),JSON.stringify({workspaces:[]}));
+  writeFileSync(join(directory,"📋️project.json"),"{}");
+  const child=join(directory,"sub");
+  mkdirSync(child);
+  for(const key of ["SEMIO_WORKSPACE_ROOT","REPO_ROOT"]){
+    const checked=await guardRuntimeV1({environment:{...environment,[key]:child,SEMIO_RUNTIME:"unused"},launcher:null});
+    expect(checked.decision).toBe("proceed");
+    expect(checked.registry.cache.runtimeEnvironment).toBe("SEMIO_FIXTURE_RUNTIME");
+  }
+}));
+
+test("the pinned process proceeds without probing replacement executables",async()=>scratch(async directory=>{
+  const {environment}=realRegistry(directory),host=systemRuntimePinHostV1(directory,environment);
+  const unexpected=():never=>{throw Error("A replacement lookup was attempted");};
+  const check=await guardRuntimeV1({root:directory,environment,host:{...host,installed:unexpected},readLine:unexpected});
+  expect(check.decision).toBe("proceed");
+}));
 const fake=(directory:string,name:string,code:number):string=>{
   const file=join(directory,name),log=join(directory,name+".log");
   writeFileSync(file,`#!/bin/sh\nprintf '%s\\n' "$@" >"${log}"\nprintf '%s\\n' "guard=$SEMIO_RUNTIME_GUARD" "path=$PATH" >>"${log}"\nexit ${code}\n`);chmodSync(file,0o755);return file;

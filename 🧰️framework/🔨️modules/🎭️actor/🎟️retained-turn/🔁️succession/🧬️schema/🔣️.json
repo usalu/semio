@@ -325,9 +325,21 @@
       "description": "A retired actor that ran jobs closes its registered jobs, then its context, and returns its whole Source to the stock.",
       "required": [
         "jobs",
-        "liveSourcesAfterClose"
+        "liveSourcesAfterClose",
+        "context"
       ],
       "properties": {
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Copy budgets for closing a context across two exact source stocks.",
+          "required": ["stocks", "firstCopyBytes", "lastCopyBytes"],
+          "properties": {
+            "stocks": { "type": "integer", "minimum": 2, "maximum": 64 },
+            "firstCopyBytes": { "type": "integer", "minimum": 1 },
+            "lastCopyBytes": { "type": "integer", "minimum": 1 }
+          }
+        },
         "jobs": {
           "type": "integer",
           "minimum": 1,

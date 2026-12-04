@@ -7,7 +7,7 @@ import{pathToFileURL}from"node:url";
 import{createSlicePoolV1}from"../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
 import{createProcessWorkerV1,workerCauseV1}from"../../🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs";
 import{HOST_POLICY_V1,renderTextV1}from"../../📨️protocol/🎚️policy/🟨️.mjs";
-import{failureRefusalV1}from"../../🏛️service/🧯️failure/🟨️.mjs";
+import{failureRefusalV1,settleFailureMirrorV1}from"../../🏛️service/🧯️failure/🟨️.mjs";
 import corpus from"./🔣️.json" with {type:"json"};
 import bootstrapCorpus from"./🚀️bootstrap.json" with {type:"json"};
 
@@ -34,7 +34,9 @@ for(const vector of corpus)test("an ordinary slice exit preserves worker evidenc
  const directory=mkdtempSync(join(tmpdir(),"slice-exit-")),logs:string[]=[],{pool,run,started}=harness([{exit:vector.exit,tail:vector.stderr}]);
  try{
   const error=await run(directory).then(()=>undefined,reason=>reason);
-  const refusal=failureRefusalV1(error,{log:(_event:string,text?:string)=>{logs.push(String(text));},logPath:"/fixture/host.log",environment:{SEMIO_FLEET_STORE_ROOT:directory,SEMIO_FLEET_ORIGIN:"fixture"}});
+  const environment={SEMIO_FLEET_STORE_ROOT:directory,SEMIO_FLEET_ORIGIN:"fixture"};
+  await settleFailureMirrorV1(environment);
+  const refusal=failureRefusalV1(error,{log:(_event:string,text?:string)=>{logs.push(String(text));},logPath:"/fixture/host.log",environment});
   const block=readFileSync(join(directory,"v1","origins","fixture","service-failure.txt"),"utf8");
   expect(error.exit).toBe(vector.exit);expect(error.restart).toBe(false);expect(error.message).toBe("Slice worker exited with code "+vector.exit);
   expect(started).toHaveLength(1);expect(refusal.key).toBe("internal");

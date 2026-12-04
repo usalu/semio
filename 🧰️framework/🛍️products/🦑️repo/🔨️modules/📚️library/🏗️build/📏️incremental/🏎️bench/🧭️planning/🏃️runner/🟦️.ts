@@ -1,3 +1,6 @@
+import {createInterface} from "node:readline";
+import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../../🚪️door/🚀️launch/🟦️.ts";
+import {terminateOwnedChildTree} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {cpus,loadavg,platform,totalmem} from "node:os";
 import {hostAvailableBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
@@ -58,23 +61,29 @@ export function planningResourcesV1(root:string,stores:readonly string[]=plannin
 
 type PlanRunV1=Readonly<{exit:number|null;wallMs:number;lines:readonly PlanningLineV1[];peakRssMb:number|null;peakSwapMb:number|null;minAvailableMb:number|null}>;
 
-const plan=async(root:string,target:string,intervalMs:number,signal:AbortSignal):Promise<PlanRunV1>=>{
+/** 🧭️ Measures a public dry-run and observes each output stream independently. */
+export async function runPlanningTargetV1(root:string,target:string,intervalMs:number,signal:AbortSignal,command?:RepoExecutableV1):Promise<PlanRunV1>{
+ signal.throwIfAborted();
  const lines:PlanningLineV1[]=[],begin=Date.now();
  let origin=begin,peakRss:number|null=null,peakSwap:number|null=null,minAvail:number|null=null;
- const child=spawn("repo",["run",target,"--dry-run","--output=static","--lang=en"],{windowsHide:true,cwd:root,stdio:["ignore","pipe","pipe"]});
+ const [executable,args,env]=bootstrapRepoCommandV1(root,["run",target,"--dry-run","--output=static","--lang=en"],process.env,command);
+ const child=spawn(executable,args,{windowsHide:true,detached:process.platform!=="win32",cwd:root,env,stdio:["ignore","pipe","pipe"]});
  const push=(text:string)=>{if(/^\[slot\] acquired/u.test(text))origin=Date.now();lines.push({atMs:Date.now()-origin,text});};
- {let tail="";for(const stream of [child.stdout!,child.stderr!])stream.on("data",(chunk:Buffer)=>{const parts=(tail+chunk.toString("utf8")).split("\n");tail=parts.pop()!;parts.forEach(push);});}
+ for(const input of [child.stdout,child.stderr])createInterface({input,crlfDelay:Infinity}).on("line",push);
  const timer=setInterval(()=>{
   const host=planningHostV1();
   if(host.repoRssMb!==null)peakRss=Math.max(peakRss??0,host.repoRssMb);
   if(host.swapUsedMb!==null)peakSwap=Math.max(peakSwap??0,host.swapUsedMb);
   if(host.availableMb!==null)minAvail=Math.min(minAvail??Infinity,host.availableMb);
  },intervalMs);
- signal.addEventListener("abort",()=>child.kill("SIGTERM"),{once:true});
- const exit=await new Promise<number|null>(done=>child.on("close",code=>done(code)));
- clearInterval(timer);
- return {exit,wallMs:Date.now()-origin,lines,peakRssMb:peakRss,peakSwapMb:peakSwap,minAvailableMb:minAvail};
-};
+ const stop=()=>terminateOwnedChildTree(child);
+ signal.addEventListener("abort",stop,{once:true});
+ if(signal.aborted)stop();
+ try {
+  const exit=await new Promise<number|null>((done,refuse)=>{child.once("error",refuse);child.once("close",done);});
+  return {exit,wallMs:Date.now()-origin,lines,peakRssMb:peakRss,peakSwapMb:peakSwap,minAvailableMb:minAvail};
+ } finally {clearInterval(timer);signal.removeEventListener("abort",stop);}
+}
 
 const sample=(run:number,result:PlanRunV1,scenario:PlanningScenarioV1,oom:number|null,storeMb:number|null):PlanningSampleV1=>{
  const observation=planningObserveV1(result.lines,result.wallMs);
@@ -103,7 +112,7 @@ export async function planningRunV1(options:Readonly<{root:string;ids:readonly s
      let edited:ReturnType<typeof acceptanceMutateV1>|null=null,line="";
      if(measured&&file&&original){line=acceptanceLineV1(scenario.edit!.comment,Math.random().toString(36).slice(2,10));edited=acceptanceMutateV1(original,line);writeFileSync(file,edited.bytes);}
      try{
-      const runs=await Promise.all(scenario.projects.slice(0,scenario.kind==="concurrent"?scenario.projects.length:1).map((target,at)=>plan(options.root,target,intervalMs,options.signal)));
+      const runs=await Promise.all(scenario.projects.slice(0,scenario.kind==="concurrent"?scenario.projects.length:1).map((target,at)=>runPlanningTargetV1(options.root,target,intervalMs,options.signal)));
       const worst=runs.reduce((a,b)=>b.wallMs>a.wallMs?b:a);
       if(measured)samples.push(sample(samples.length+1,{...worst,peakRssMb:Math.max(...runs.map(x=>x.peakRssMb??0)),peakSwapMb:Math.max(...runs.map(x=>x.peakSwapMb??0)),exit:runs.every(x=>x.exit===0)?0:runs.find(x=>x.exit!==0)!.exit},scenario,planningOomSinceV1(oomStart),null));
      }finally{

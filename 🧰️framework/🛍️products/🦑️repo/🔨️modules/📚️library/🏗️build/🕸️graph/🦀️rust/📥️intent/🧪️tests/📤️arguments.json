@@ -1,0 +1,132 @@
+{
+  "caller": [
+    "--features",
+    "client"
+  ],
+  "targets": {
+    "application:build": {
+      "cargo": "application",
+      "dependencies": [
+        {
+          "task": "plain:build",
+          "forward": false
+        },
+        {
+          "task": "relay:prepare",
+          "forward": true
+        }
+      ]
+    },
+    "relay:prepare": {
+      "dependencies": [
+        {
+          "task": "forwarded:build",
+          "forward": true
+        },
+        {
+          "task": "plain:build",
+          "forward": false
+        }
+      ]
+    },
+    "client:prep": {
+      "dependencies": [
+        {
+          "task": "plain:build",
+          "forward": false
+        }
+      ]
+    },
+    "plain:build": {
+      "cargo": "plain",
+      "defaults": [
+        "--features",
+        "only-plain"
+      ]
+    },
+    "forwarded:build": {
+      "cargo": "forwarded"
+    },
+    "closed:build": {
+      "cargo": "closed",
+      "forwardAllArgs": false
+    }
+  },
+  "cases": [
+    {
+      "tasks": [
+        "application:build"
+      ],
+      "expected": {
+        "application": [
+          "--features",
+          "client"
+        ],
+        "plain": [
+          "--features",
+          "only-plain"
+        ],
+        "forwarded": [
+          "--features",
+          "client"
+        ]
+      }
+    },
+    {
+      "tasks": [
+        "client:prep"
+      ],
+      "expected": {
+        "plain": [
+          "--features",
+          "only-plain"
+        ]
+      }
+    },
+    {
+      "tasks": [
+        "plain:build:release",
+        "closed:build"
+      ],
+      "expected": {
+        "plain": [
+          "--features",
+          "only-plain",
+          "--features",
+          "client"
+        ],
+        "closed": []
+      }
+    },
+    {
+      "tasks": [
+        "client:prep",
+        "plain:build:release"
+      ],
+      "expected": {
+        "plain": [
+          "--features",
+          "only-plain",
+          "--features",
+          "client"
+        ]
+      }
+    },
+    {
+      "tasks": [
+        "application:build"
+      ],
+      "excludeDependencies": true,
+      "expected": {
+        "application": [
+          "--features",
+          "client"
+        ]
+      }
+    },
+    {
+      "tasks": [],
+      "expected": {}
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "workspaces": [
+    {
+      "manifest": "hub/Cargo.toml",
+      "packages": [
+        "a",
+        "b",
+        "c"
+      ],
+      "manifests": {
+        "a": "hub/a/Cargo.toml",
+        "b": "hub/b/Cargo.toml",
+        "c": "hub/c/Cargo.toml"
+      },
+      "pluginIds": {
+        "a": "a",
+        "b": "b",
+        "c": "c"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "workspace": "hub/Cargo.toml",
+      "mode": "release",
+      "lean": false,
+      "members": [
+        "a",
+        "c"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "all",
+      "selected": null,
+      "expected": [
+        [
+          "a",
+          "c"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "selected",
+      "selected": [
+        "b",
+        "c"
+      ],
+      "expected": [
+        [
+          "c"
+        ],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "default",
+      "selected": null,
+      "default": true,
+      "expected": [
+        [
+          "a",
+          "b",
+          "c"
+        ]
+      ]
+    }
+  ]
+}

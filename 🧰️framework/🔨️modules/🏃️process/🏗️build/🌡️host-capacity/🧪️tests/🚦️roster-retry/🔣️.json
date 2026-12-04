@@ -1,0 +1,1 @@
+{"cases":[{"name":"exhausted busy grants","directory":"grants","retry":true,"exhausted":true},{"name":"busy queue","directory":"queue","retry":true},{"name":"foreign busy","directory":"other","retry":false}]}

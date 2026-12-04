@@ -8,7 +8,7 @@
       "id": "process",
       "project": "@semio-tech/framework-process",
       "projectFile": "🧰️framework/🔨️modules/🏃️process/📋️project.json",
-      "shards": 2
+      "shards": 3
     },
     {
       "id": "caching",
@@ -20,7 +20,7 @@
       "id": "build",
       "project": "repo",
       "projectFile": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📋️project.json",
-      "shards": 2
+      "shards": 3
     }
   ],
   "mustRun": {

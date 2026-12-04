@@ -407,7 +407,7 @@
     "@react-three/drei": "^10.7.7",
     "@tailwindcss/typography": "^0.5.19",
     "esbuild": "^0.27.2",
-    "next": "^15.3.3",
+    "next": "15.5.28",
     "pdfjs-dist": "^5.4.296",
     "pg-boss": "^10.3.2",
     "sharp": "^0.34.5"
@@ -419,7 +419,7 @@
   },
   "patchedDependencies": {
     "nx@23.2.0": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/nx@23.2.0.patch",
-    "next@15.5.22": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/next@15.5.22.patch"
+    "next@15.5.28": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🩹️patches/next@15.5.28.patch"
   },
   "semio": {
     "workspace": {

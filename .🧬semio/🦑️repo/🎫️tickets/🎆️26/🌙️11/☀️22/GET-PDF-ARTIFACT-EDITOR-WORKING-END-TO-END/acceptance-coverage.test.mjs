@@ -5,14 +5,18 @@ import { assessCoverage, auditInventory, verbRoster } from "./acceptance-coverag
 import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT, connectedPdfVerdicts } from "./connected-pdf-evidence.mjs";
 
 test("the five connected rows require the same real-product witnesses", async () => {
-  const product = { "fixture.wasm": "a".repeat(64) };
+  const core = "semio_hub_stdio_pdf_1_7_editors_component.core.wasm";
+  const secondCore = "semio_hub_stdio_pdf_1_7_editors_component.core2.wasm";
+  const product = { [core]: "a".repeat(64), [secondCore]: "b".repeat(64) };
+  const receipt = name => ({ url: `http://localhost/${name}`, status: 200, browserStatus: 200, fulfilled: true, hash: product[name] });
+  const delivery = () => ({ verified: true, redirected: false, errors: [], served: { [core]: [receipt(core)], [secondCore]: [receipt(secondCore)] } });
   const marker = { actor: "b", x: 20, y: 30, width: 10, height: 10 };
   const phase = (head, value) => ({ head, digest: value.repeat(64), peerDigests: [value.repeat(64), value.repeat(64)], peers: [true, true] });
   const report = {
     schema: "semio.pdf.connected-acceptance/v1", product, productStable: true, pass: true, history: { pass: true }, closed: true, peerCleanup: true, localActor: "peer:a",
     catalogGeneration: "b".repeat(64), artifact: { kind: "s.stdio.pdf", space: "private", document: "pdf" },
     joined: [{ peers: ["peer:a", "peer:b"] }, { peers: ["peer:b", "peer:a"] }],
-    served: [[{ name: "fixture.wasm", sha256: product["fixture.wasm"] }], [{ name: "fixture.wasm", sha256: product["fixture.wasm"] }]],
+    served: [delivery(), delivery()],
     paths: ["/private/pdf", "/private/pdf"], remoteText: CONNECTED_TEXT,
     pointer: { appeared: true, cleared: true, marker }, caret: { appeared: true, cleared: true, marker },
     agent: {
@@ -24,13 +28,15 @@ test("the five connected rows require the same real-product witnesses", async ()
     },
     export: {
       pass: true, audience: "chrome", action: "saveArtifactFile", declaration: "exportMediaFile",
-      hidden: true, outputPort: "artifact:native", markers: [CONNECTED_TEXT, CONNECTED_AGENT_TEXT], sha256: "c".repeat(64),
+      inPalette: true, outputPort: "artifact:native", markers: [CONNECTED_TEXT, CONNECTED_AGENT_TEXT], sha256: "c".repeat(64),
     },
   };
   const { features } = JSON.parse(await readFile(new URL("./acceptance-features.json", import.meta.url), "utf8"));
   const connected = features.filter(feature => ["presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear", "exportMediaFile"].includes(feature.id));
   assert.equal(connected.length, 5);
-  const isCovered = (value, verified = true, agentVerified = true) => assessCoverage(connected, connectedPdfVerdicts(value, product, verified, agentVerified)).map(row => row.pass);
+  const palette = ["en", "de"].map(locale => ({ suite: "document", step: `${locale}: the export command downloads the edited PDF`, pass: true }));
+  const isCovered = (value, verified = true, agentVerified = true, commandVerdicts = palette) => assessCoverage(connected, [...connectedPdfVerdicts(value, product, verified, agentVerified), ...commandVerdicts]).map(row => row.pass);
+  assert.deepEqual(isCovered(report, true, true, palette.slice(0, 1)), [false, true, true, true, true]);
   assert.deepEqual(isCovered(report), [true, true, true, true, true]);
   assert.deepEqual(isCovered({ ...report, pointer: { ...report.pointer, cleared: false } }), [true, true, false, true, true]);
   assert.deepEqual(isCovered(report, false), [false, true, true, true, true]);
@@ -39,7 +45,15 @@ test("the five connected rows require the same real-product witnesses", async ()
   for (const broken of [{ ...report, pass: false }, { ...report, history: { pass: false } }, { ...report, agent: undefined }, { ...report, agent: { ...report.agent, undone: undefined } }, { ...report, agent: { ...report.agent, redone: { ...report.agent.redone, peers: [true, false] } } }, { ...report, agent: { ...report.agent, saved: { ...report.agent.saved, digest: "6".repeat(64) } } }]) assert.deepEqual(isCovered(broken), [false, false, false, false, false]);
   assert.deepEqual(isCovered(report, true, false), [false, false, false, false, false]);
   for (const agent of [{ ...report.agent, principals: ["agent:a", "agent:a"] }, { ...report.agent, inserted: { ...report.agent.inserted, peerDigests: ["2".repeat(64), "3".repeat(64)] } }, { ...report.agent, saved: { ...report.agent.saved, peerDigests: undefined } }]) assert.deepEqual(isCovered({ ...report, agent }), [false, false, false, false, false]);
-  assert.throws(() => connectedPdfVerdicts(report, { "fixture.wasm": "d".repeat(64) }, true));
+  for (const broken of [
+    { ...delivery(), served: { [core]: [receipt(core)] } },
+    { ...delivery(), served: { ...delivery().served, [core]: [receipt(core), { ...receipt(core), hash: "f".repeat(64) }] } },
+    { ...delivery(), served: { ...delivery().served, [core]: [{ ...receipt(core), fulfilled: false }] } },
+    { ...delivery(), redirected: true },
+    { ...delivery(), errors: ["worker setup failed"] },
+    { ...delivery(), verified: false },
+  ]) assert.deepEqual(isCovered({ ...report, served: [delivery(), broken] }), [false, false, false, false, false]);
+  assert.throws(() => connectedPdfVerdicts(report, { ...product, [core]: "d".repeat(64) }, true));
 });
 
 test("each required verdict needs a passing match", () => {
@@ -99,6 +113,14 @@ test("the acceptance matrix has valid selectors, unique IDs, and an explicit rea
     assert.ok(feature.steps.length > 0 || feature.gap || feature.excluded, feature.id);
     for (const pattern of feature.steps) assert.doesNotThrow(() => new RegExp(pattern, "u"), feature.id);
   }
+});
+
+test("large PDF acceptance requires predecessor closure in both locales", async () => {
+  const { features } = JSON.parse(await readFile(new URL("./acceptance-features.json", import.meta.url), "utf8"));
+  const feature = features.find(item => item.id === "large");
+  const verdicts = ["en", "de"].flatMap(locale => ["open the bachelor thesis", "thesis title edit saves incrementally", "the saved thesis reopens with the new title", "the predecessor completes its instance close"].map(step => ({ suite: "document", step: `${locale}: ${step}`, pass: true })));
+  assert.equal(assessCoverage([feature], verdicts)[0].pass, true);
+  for (const locale of ["en", "de"]) assert.equal(assessCoverage([feature], verdicts.filter(row => row.step !== `${locale}: the predecessor completes its instance close`))[0].pass, false);
 });
 
 test("protected PDF coverage requires authenticated retry and cancellation in each locale", async () => {

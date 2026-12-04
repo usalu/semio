@@ -287,6 +287,26 @@
      "pattern": "^[A-Za-z0-9:._-]{1,128}$",
      "description": "The lease owner token the requesting command runs under (its `SEMIO_LEASE_OWNER`, for example the token of one try of a readiness stage): the script processes the service starts for this request carry it, so whoever reaps by that token stops its own work and never the work of another client. The service itself never carries a token, and a request without one starts processes without one. Requests with different owners never share a load."
     },
+    "snapshot": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "digest",
+      "root"
+     ],
+     "properties": {
+      "digest": {
+       "type": "string",
+       "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "root": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      }
+     },
+     "description": "The consistent source snapshot the requesting command captured at its start (the digest and the folder that holds it, kept leased by the command until it ends): the slice load reads the project from that folder, so edits of the live tree meanwhile neither restart the read nor change its result. Reads of different digests never share a load, a read or a plan; they share the content-addressed owner facts. A request without one reads the live tree."
+    },
     "batch": {
      "type": "string",
      "pattern": "^[A-Za-z0-9_-]{8,32}$",
@@ -517,6 +537,23 @@
      "type": "integer",
      "minimum": 0
     }
+   }
+  },
+  "HostStatusObservation": {
+   "oneOf": [
+    {"$ref":"#/definitions/ServiceStatus"},
+    {"$ref":"#/definitions/UnavailableHostStatus"}
+   ]
+  },
+  "UnavailableHostStatus": {
+   "type":"object","additionalProperties":false,"required":["t","implementation","otherServices"],
+   "properties":{
+    "t":{"const":"host-unavailable"},
+    "implementation":{"type":"string"},
+    "otherServices":{"type":"array","items":{
+     "type":"object","additionalProperties":false,"required":["pid","implementation","busy","stopping"],
+     "properties":{"pid":{"type":"integer","minimum":2},"implementation":{"type":"string"},"busy":{"type":"integer","minimum":0},"stopping":{"type":"boolean"}}
+    }}
    }
   },
   "ServiceStatus": {
@@ -1781,6 +1818,7 @@
     "workspaceIdleMilliseconds": 600000,
     "idleShutdownMilliseconds": 1800000,
     "supersededGraceMilliseconds": 60000,
+    "exitGraceMilliseconds": 60000,
     "supersededIdleConnectionMilliseconds": 300000,
     "predecessorWaitMilliseconds": 7200000,
     "handoverFlushMilliseconds": 2000,
@@ -1844,8 +1882,9 @@
     "sliceRestartSettleMilliseconds": 900000,
     "sliceRestartProgressMilliseconds": 60000,
     "sliceRestartTotalMaximum": 120,
-    "sliceGrantGrowth": {"waitMilliseconds": 90000, "cooldownMilliseconds": 120000, "standingBasisPoints": 11500, "minimumMegabytes": 256, "headroomBasisPoints": 12500, "triggerBasisPoints": 9000, "overGrantBasisPoints": 11500, "maximum": 6, "cutsBeforeReadmit": 2},
+    "sliceGrantGrowth": {"waitMilliseconds": 90000, "cooldownMilliseconds": 120000, "standingBasisPoints": 11500, "minimumMegabytes": 256, "headroomBasisPoints": 12500, "triggerBasisPoints": 9000, "overGrantBasisPoints": 11500, "maximum": 6, "patientDenials": 3, "cutsBeforeReadmit": 2},
     "sliceRunAlone": {"reserveMegabytes": 2048, "ceilingBasisPoints": 9000, "headroomBasisPoints": 11500},
+    "sliceWatchdog": {"deadMilliseconds": 3000, "goneBoundMilliseconds": 15000, "exitDrainBoundMilliseconds": 2000},
     "sliceCoalesce": {"gatherMilliseconds": 1500, "maximumTasks": 16},
     "serviceStandingGrant": {"minimumMegabytes": 1536, "peakBasisPoints": 15000, "refreshMilliseconds": 60000},
     "sliceRestartSameCauseMaximum": 3,
@@ -1854,6 +1893,7 @@
     "sliceRestartQuietTotalMaximumMilliseconds": 600000,
     "sliceRestartQuietFloorMilliseconds": 3000,
     "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
+    "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "📸️snapshot/📌️read/🟦️.ts", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
     "sliceHostElasticity": {
      "maximumMegabytes": 8192,
      "hostShareBasisPoints": 7500,
@@ -1873,6 +1913,8 @@
     "maximumFrameBytes": 1048576,
     "maximumInFlight": 8,
     "maximumQueued": 64,
+    "requestAcceptanceMilliseconds": 5000,
+    "cancelReplyMilliseconds": 1000,
     "maximumClients": 64,
     "idleShutdownMilliseconds": 900000,
     "implicitIdleShutdownMilliseconds": 120000,
@@ -2041,6 +2083,7 @@
       "host-plan": "Planning {targets} targets.",
       "host-plan-roster": "Planning the selected targets and what they need.",
       "host-unknown-workspace": "The workspace {workspace} does not match its root.",
+      "host-unknown-snapshot": "The source snapshot {digest} of this command is not a folder the service can read ({root}).",
       "host-unknown-target": "Unknown target {target}.",
       "host-stale": "The repo graph service runs other code than this client and retires; a fresh one is started.",
       "host-unavailable": "The repo graph service did not become ready: {reason}.",
@@ -2061,7 +2104,7 @@
       "host-reload-blocked": "The repo graph service keeps running its code: the newer code ({next}) cannot be sealed ({reason}).",
       "host-reload-failed": "The repo graph service keeps running: its replacement ({next}) did not start ({reason}).",
       "host-stopped": "The repo graph service has stopped.",
-      "host-usage": "Usage: repo service host start|status [--output=json]|stop|run",
+      "host-usage": "Usage: repo service host start|status [--json|--output=json]|stop|run",
       "queued": "Waiting for a free slot in the resident service ({position} ahead).",
       "fence": "Synchronising with the file watcher.",
       "plan": "Planning {tasks} tasks.",
@@ -2114,10 +2157,12 @@
       "host-slice-reservation-wait": "Reading the project graph slice ({seconds} s): waiting for host capacity ({reason}); {active} active grants, {queued} queued requests; the gate reports {spare} MB available to this request above the {floor} MB floor; {requested} MB requested, minimum {minimum} MB, queued for {waited} s.",
       "host-slice-reservation-granted": "Reading the project graph slice ({seconds} s): host capacity granted {granted} MB for this slice ({requested} MB requested).",
       "host-slice-owners-restarted": "Reading the project graph slice ({seconds} s): the code on this machine changed under the slice worker (it ended with exit code {kind}), so it is started again with the current code in {limit} s; the replica has not settled for {used} of {budget} s (the wait ends the plan only when no worker lasts that long).",
-      "host-slice-owners-warden-held": "Reading the project graph slice ({seconds} s): the host warden holds the machine ({kind}); no slice worker is started until its memory is calm again, so a worker is never started into pressure.",
+      "host-slice-owners-warden-held": "Waited {used} s to read the project graph slice. The host warden is holding the worker ({kind}, signal {cause}).",
       "host-slice-owners-predecessor": "Reading the project graph slice ({seconds} s): waiting for the previous service generation (pid {kind}) to finish its {limit} running slice read of this machine; only one generation reads the graph at a time, and this read then continues from what that one stored.",
       "host-slice-owners-killed": "Reading the project graph slice ({seconds} s): the slice worker was ended from outside (most likely the memory guard of the host) while it held {kind} MB, within the {limit} MB granted to it, so it is not too large; the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues from the owners already inferred and the owner checks already completed.",
-      "host-slice-owners-cut": "Reading the project graph slice ({seconds} s): the slice worker grew to {kind} MB, more than the {limit} MB a plan may take on this machine, so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues; projects already inferred are kept and nothing is repeated.",
+      "host-slice-owners-cut-grant": "Reading the project graph slice ({seconds} s): the slice worker needs {kind} MB, but the capacity grant it got is only {limit} MB (not the plan limit of this machine), so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues; the next admission books at least the measured need. It reuses saved results when validation succeeds.",
+      "host-slice-owners-cut": "Reading the project graph slice ({seconds} s): the slice worker grew to {kind} MB, more than the {limit} MB a plan may take on this machine, so the work is cut smaller (step {used} of {budget}: fewer projects at once and smaller waves) and continues. It reuses saved results when validation succeeds.",
+      "host-slice-owners-readmitted": "Reading the project graph slice ({seconds} s): the worker used {kind} MB against its {limit} MB reservation and requested a larger reservation (attempt {used} of {budget}).",
       "host-slice-owners-recycled": "Reading the project graph slice ({seconds} s): the live heap of the slice worker reached {kind} MB, above the {limit} MB threshold, so the read continues in a fresh worker at the boundary between two passes (handover {used} of {budget}); what the read finished is kept on disk and is taken again from there.",
       "host-slice-owners-round": "Reading the project graph slice ({seconds} s): a new pass over the owners starts (round {used}): {kind} path(s) changed under the read, {budget} owner(s) forgotten, live heap {limit} MB (0 when not measured).",
       "host-slice-owners-alone": "Reading the project graph slice ({seconds} s): the slice load measured {kind} MB but the host capacity broker can give it at most {limit} MB and it is already minimal, so it runs alone, with nothing else of the plan beside it, and may grow up to {budget} MB with the machine's memory compression and swap; the memory warden still suspends or cancels it before the host runs short of memory.",
@@ -2126,7 +2171,13 @@
       "host-slice-owners-handoff": "Reading the project graph slice ({seconds} s): the owners {kind} are too heavy for this machine, so they are handed to the fleet (a wanted marker is published) and waited for, and the read starts again when another machine has inferred and published them (attempt {used} of {budget}); everything else already inferred is kept.",
       "host-slice-owners-serial": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; headroom of {budget} MB is below one project ({used} MB), one at a time.",
       "host-slice-owners-resumed": "Reading the project graph slice ({seconds} s): {phase} {done} of {total}; running (name, kind, seconds, rows): {owners}; headroom of {budget} MB again ({used} MB taken), resuming.",
-      "host-slice-owners-queued-pool": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} workers busy, {limit} load(s) ahead).",
+      "host-slice-owners-queued-pool": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one).",
+      "host-slice-owners-queued-pool-predecessor": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is waiting for a previous generation).",
+      "host-slice-owners-queued-pool-warden": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is waiting for the host warden).",
+      "host-slice-owners-queued-pool-capacity": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is preparing or waiting for host capacity).",
+      "host-slice-owners-queued-pool-worker": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is running a slice worker).",
+      "host-slice-owners-queued-pool-mixed": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; occupied slots are in different phases).",
+      "host-slice-owners-queued-pool-starting": "Reading the project graph slice ({seconds} s): waiting for a free slice worker ({used} of {budget} pool slots occupied, {limit} load(s) waiting including this one; an occupied slot is preparing).",
       "host-lease-wait": "Reading the project graph slice ({seconds} s): waiting for {lock}, place {position} of {queued} in line, behind process {pid}{agent}, which has held it for {held}{holder}. Run repo leases status for the whole queue.",
       "host-lease-lock-facts": "the graph fact writer lock (shard {number}; loads of other selections that hash to this shard share it)",
       "host-lease-lock-publication": "the graph publication lock (shard {number})",
@@ -2151,8 +2202,11 @@
       "host-slice-owners-restarted-cause": "Reading the project graph slice ({seconds} s): the slice worker ended with exit code {kind} and said: {cause}. It is started again in {limit} s (the replica has not settled for {used} of {budget} s).",
       "host-slice-worker-failing": "The plan cannot continue: the slice worker ended {count} times in a row with exit code {exit} and the same text: {cause}",
       "host-slice-run-alone": "The slice load measured {peak} MB but the host capacity broker can give it at most {cap} MB, and it is already minimal: it runs alone now, with nothing else of the plan beside it, and may grow up to {ceiling} MB with the machine's memory compression and swap so that the plan cannot stand still; the memory warden still suspends or cancels it before the host runs short of memory.",
+      "host-slice-worker-lost": "The slice worker (pid {pid}) is gone without a word after {seconds} s (killed from outside or crashed): its slot is free again and its load is queued once more with everything it had measured.",
       "host-slice-grant-unfundable": "The plan cannot continue: the slice load measured {peak} MB but the host capacity broker can give it at most {cap} MB ({reason}), and a load that is already minimal cannot be cut smaller; free memory on this machine or run it where more memory is available, then try again.",
       "host-slice-restarts": "The plan cannot continue: the slice worker ended {restarts} times in a row with exit code {exit} and the replica did not settle within the declared time because the code on this machine kept changing under it; try again once the replica has settled.",
+      "host-slice-import-missing": "The plan cannot continue: {importer} imports {missing}, which is still not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} by {author}; ask them to land {missing}, or fix the import.",
+      "host-slice-import-missing-unattributed": "The plan cannot continue: {importer} imports {missing}, which is still not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} (the author is not known on this machine); land {missing} or fix the import.",
       "host-stalled": "The plan was cancelled: the slice load made no progress for {minutes} minutes; the service keeps running, try again later.",
       "host-graph-plan-too-heavy": "The project graph could not be read on this machine yet: the plan stage {stage} (during {operation}) grew to {megabytes} MB, more than the {limit} MB this machine gives a plan, and only {available} MB of memory were available (at least {reserve} MB are kept in reserve) after it gave back what it could. It was stopped before the host ran short of memory. Nothing is wrong with your tree; run the command again when a machine with free memory serves the graph, or read the graph on a larger machine.",
       "host-graph-plan-settled": "graph: plan stage {stage} settled from {from} to {to} MB",
@@ -2173,6 +2227,7 @@
       "host-graph-handover": "The graph read hands over so that it continues on current code; what it finished is kept ({message}).",
       "host-service-handover": "The repo graph service ends ({reason}) before this graph read finished; the read is asked again of the service that follows it and continues from what was kept.",
       "host-slice-owners-settling": "Reading the project graph slice ({seconds} s): the slice worker ended because the code of the build tool itself changed ({cause}, exit code {kind}); it is started again once that code has been unchanged for {budget} s (unchanged for {used} s so far, at most {limit} s of waiting), so a burst of edits restarts the read once instead of once per edit.",
+      "host-slice-owners-import-waiting": "Reading the project graph slice ({seconds} s): the slice worker stopped because {kind} imports {cause}, which is not there yet (a peer is probably still writing it); waiting for it to appear, {used} of at most {budget} s so far; the import counts as missing for good once nothing beside it changes for {limit} s.",
       "host-plans": "Plans: {total} asked, {hits} from memory, {computed} computed (last {seconds} s, {budget} over budget); owners re-inferred {reinferred}, cut off {cutoff}; capture {files} files, {probes} probes."
      },
      "de": {
@@ -2205,6 +2260,7 @@
       "host-plan": "Plane {targets} Ziele.",
       "host-plan-roster": "Plane die gewählten Ziele und was sie brauchen.",
       "host-unknown-workspace": "Der Arbeitsbereich {workspace} passt nicht zu seinem Wurzelverzeichnis.",
+      "host-unknown-snapshot": "Die Quelltext-Momentaufnahme {digest} dieses Befehls ist kein Ordner, den der Dienst lesen kann ({root}).",
       "host-unknown-target": "Unbekanntes Ziel {target}.",
       "host-stale": "Der Repo-Graphdienst führt anderen Code als dieser Client aus und tritt ab; ein frischer wird gestartet.",
       "host-unavailable": "Der Repo-Graphdienst ist nicht bereit geworden: {reason}.",
@@ -2225,7 +2281,7 @@
       "host-reload-blocked": "Der Repo-Graphdienst führt seinen Code weiter aus: der neuere Code ({next}) lässt sich nicht versiegeln ({reason}).",
       "host-reload-failed": "Der Repo-Graphdienst läuft weiter: seine Ablösung ({next}) ist nicht gestartet ({reason}).",
       "host-stopped": "Der Repo-Graphdienst wurde beendet.",
-      "host-usage": "Verwendung: repo service host start|status [--output=json]|stop|run",
+      "host-usage": "Verwendung: repo service host start|status [--json|--output=json]|stop|run",
       "queued": "Warte auf einen freien Platz im residenten Dienst ({position} davor).",
       "fence": "Synchronisiere mit dem Dateibeobachter.",
       "plan": "Plane {tasks} Tasks.",
@@ -2278,10 +2334,12 @@
       "host-slice-reservation-wait": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf Rechnerkapazität ({reason}); {active} aktive Reservierungen, {queued} wartende Anfragen; laut Kapazitätsprüfung stehen für diese Anfrage {spare} MB über der Untergrenze von {floor} MB zur Verfügung; {requested} MB angefragt, mindestens {minimum} MB, seit {waited} s in der Warteschlange.",
       "host-slice-reservation-granted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Rechner hat {granted} MB für diesen Ausschnitt reserviert ({requested} MB angefragt).",
       "host-slice-owners-restarted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Code dieses Rechners hat sich unter dem Ausschnitt-Worker geändert (Exit-Code {kind}); er wird in {limit} s mit dem aktuellen Code neu gestartet; das Replikat ist seit {used} von {budget} s nicht zur Ruhe gekommen (das Warten beendet den Plan erst, wenn kein Worker so lange durchhält).",
-      "host-slice-owners-warden-held": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Host-Wächter hält den Rechner an ({kind}); es wird kein Ausschnitt-Worker gestartet, bis sein Speicher wieder ruhig ist, damit nie ein Worker in den Druck hinein startet.",
+      "host-slice-owners-warden-held": "Warte seit {used} s auf das Lesen des Projektgraph-Ausschnitts. Der Host-Wächter hält den Worker zurück ({kind}, Signal {cause}).",
       "host-slice-owners-predecessor": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte, bis die vorherige Dienstgeneration (pid {kind}) ihre {limit} laufenden Ausschnitt-Lesevorgänge dieses Rechners beendet hat; es liest immer nur eine Generation den Graphen, und dieses Lesen setzt danach mit dem fort, was jene gespeichert hat.",
       "host-slice-owners-killed": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker wurde von außen beendet (vermutlich vom Speicherwächter des Rechners), als er {kind} MB hielt, innerhalb der ihm zugesagten {limit} MB, er ist also nicht zu groß; die Arbeit wird kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft mit den bereits abgeleiteten Projekten und den bereits abgeschlossenen Projektprüfungen weiter.",
-      "host-slice-owners-cut": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist auf {kind} MB gewachsen, mehr als die {limit} MB, die ein Plan auf diesem Rechner nehmen darf; die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter; bereits abgeleitete Projekte bleiben erhalten, nichts wird wiederholt.",
+      "host-slice-owners-cut-grant": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigt {kind} MB, aber die erhaltene Kapazitätszusage beträgt nur {limit} MB (nicht das Planlimit dieses Rechners); die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter; die nächste Zulassung bucht mindestens den gemessenen Bedarf. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
+      "host-slice-owners-cut": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist auf {kind} MB gewachsen, mehr als die {limit} MB, die ein Plan auf diesem Rechner nehmen darf; die Arbeit wird daher kleiner geschnitten (Stufe {used} von {budget}: weniger Projekte gleichzeitig und kleinere Wellen) und läuft weiter. Gespeicherte Ergebnisse werden nach erfolgreicher Prüfung wiederverwendet.",
+      "host-slice-owners-readmitted": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker benötigte {kind} MB bei einer Reservierung von {limit} MB und hat eine größere Reservierung angefordert (Versuch {used} von {budget}).",
       "host-slice-owners-recycled": "Lese den Projektgraph-Ausschnitt ({seconds} s): der lebende Heap des Ausschnitt-Workers erreichte {kind} MB, über der Schwelle von {limit} MB; das Lesen läuft daher an der Grenze zwischen zwei Durchgängen in einem frischen Worker weiter (Übergabe {used} von {budget}); was das Lesen fertigte, bleibt auf der Platte und wird von dort wieder genommen.",
       "host-slice-owners-round": "Lese den Projektgraph-Ausschnitt ({seconds} s): ein neuer Durchgang über die Eigentümer beginnt (Runde {used}): {kind} Pfad(e) unter dem Lesen geändert, {budget} Eigentümer vergessen, lebender Heap {limit} MB (0, wenn nicht gemessen).",
       "host-slice-owners-alone": "Lese den Projektgraph-Ausschnitt ({seconds} s): die Slice-Last maß {kind} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {limit} MB geben und sie ist bereits minimal; daher läuft sie allein, ohne dass etwas anderes des Plans daneben läuft, und darf mit Speicherkompression und Auslagerung des Rechners bis auf {budget} MB wachsen; der Speicherwächter hält sie weiterhin an oder bricht sie ab, bevor dem Rechner der Speicher ausgeht.",
@@ -2290,7 +2348,13 @@
       "host-slice-owners-handoff": "Lese den Projektgraph-Ausschnitt ({seconds} s): die Eigner {kind} sind für diesen Rechner zu schwer; sie werden an die Flotte übergeben (eine Anforderungsmarke wird veröffentlicht) und abgewartet, und das Lesen beginnt von neuem, sobald eine andere Maschine sie abgeleitet und veröffentlicht hat (Versuch {used} von {budget}); alles übrige bereits Abgeleitete bleibt erhalten.",
       "host-slice-owners-serial": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; Reserve von {budget} MB unter einem Projekt ({used} MB), einzeln.",
       "host-slice-owners-resumed": "Lese den Projektgraph-Ausschnitt ({seconds} s): {phase} {done} von {total}; laufen (Name, Art, Sekunden, Zeilen): {owners}; Reserve von {budget} MB wieder da ({used} MB belegt), es geht weiter.",
-      "host-slice-owners-queued-pool": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Workern belegt, {limit} Ladung(en) davor).",
+      "host-slice-owners-queued-pool": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser).",
+      "host-slice-owners-queued-pool-predecessor": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wartet auf eine vorherige Generation).",
+      "host-slice-owners-queued-pool-warden": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wartet auf den Host-Wächter).",
+      "host-slice-owners-queued-pool-capacity": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz bereitet Host-Kapazität vor oder wartet darauf).",
+      "host-slice-owners-queued-pool-worker": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz führt einen Slice-Worker aus).",
+      "host-slice-owners-queued-pool-mixed": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; belegte Plätze befinden sich in verschiedenen Phasen).",
+      "host-slice-owners-queued-pool-starting": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf einen freien Slice-Worker ({used} von {budget} Pool-Plätzen belegt, {limit} Ladung(en) warten einschließlich dieser; ein belegter Platz wird vorbereitet).",
       "host-lease-wait": "Lese den Projektgraph-Ausschnitt ({seconds} s): warte auf {lock}, Platz {position} von {queued} in der Schlange, hinter Prozess {pid}{agent}, der sie seit {held} hält{holder}. Mit repo leases status siehst du die ganze Schlange.",
       "host-lease-lock-facts": "die Schreibsperre der Graph-Fakten (Shard {number}; Ladevorgänge anderer Auswahlen, die auf diesen Shard fallen, teilen sie)",
       "host-lease-lock-publication": "die Veröffentlichungssperre des Graphen (Shard {number})",
@@ -2315,8 +2379,11 @@
       "host-slice-owners-restarted-cause": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker endete mit Exit-Code {kind} und meldete: {cause}. Er wird in {limit} s neu gestartet (das Replikat ist seit {used} von {budget} s nicht zur Ruhe gekommen).",
       "host-slice-worker-failing": "Der Plan kann nicht fortgesetzt werden: der Ausschnitt-Worker endete {count}-mal hintereinander mit Exit-Code {exit} und demselben Text: {cause}",
       "host-slice-run-alone": "Die Slice-Last maß {peak} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {cap} MB geben, und sie ist bereits minimal: sie läuft jetzt allein, ohne dass etwas anderes des Plans daneben läuft, und darf mit Speicherkompression und Auslagerung des Rechners bis auf {ceiling} MB wachsen, damit der Plan nicht stehen bleibt; der Speicherwächter hält sie weiterhin an oder bricht sie ab, bevor dem Rechner der Speicher ausgeht.",
+      "host-slice-worker-lost": "Der Slice-Worker (pid {pid}) ist nach {seconds} s grußlos verschwunden (von außen beendet oder abgestürzt): sein Platz ist wieder frei und seine Last steht erneut an, mit allem, was sie gemessen hatte.",
       "host-slice-grant-unfundable": "Der Plan kann nicht fortgesetzt werden: die Slice-Last maß {peak} MB, aber der Kapazitätsvermittler des Rechners kann ihr höchstens {cap} MB geben ({reason}), und eine bereits minimale Last lässt sich nicht weiter schneiden; Speicher auf diesem Rechner freigeben oder die Last dort ausführen, wo mehr Speicher vorhanden ist, und es erneut versuchen.",
       "host-slice-restarts": "Der Plan kann nicht fortgesetzt werden: der Ausschnitt-Worker endete {restarts}-mal hintereinander mit Exit-Code {exit}, weil sich der Code dieses Rechners immer wieder unter ihm geändert hat; versuche es erneut, sobald das Replikat zur Ruhe gekommen ist.",
+      "host-slice-import-missing": "Der Plan kann nicht fortgesetzt werden: {importer} importiert {missing}, das trotz beruhigtem Replikat weiterhin fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} von {author} geändert; bitte {missing} einspielen lassen oder den Import korrigieren.",
+      "host-slice-import-missing-unattributed": "Der Plan kann nicht fortgesetzt werden: {importer} importiert {missing}, das trotz beruhigtem Replikat weiterhin fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} geändert (der Autor ist auf diesem Rechner nicht bekannt); {missing} einspielen oder den Import korrigieren.",
       "host-stalled": "Der Plan wurde abgebrochen: das Laden des Ausschnitts machte {minutes} Minuten lang keinen Fortschritt; der Dienst läuft weiter, versuche es später erneut.",
       "host-graph-plan-too-heavy": "Der Projektgraph konnte auf diesem Rechner noch nicht gelesen werden: die Plan-Stufe {stage} (während {operation}) ist auf {megabytes} MB gewachsen, mehr als die {limit} MB, die diese Maschine einem Plan gibt, und nur {available} MB Speicher waren verfügbar (mindestens {reserve} MB bleiben in Reserve), nachdem er zurückgegeben hat, was er konnte. Sie wurde gestoppt, bevor dem Rechner der Speicher ausging. An deinem Baum ist nichts falsch; führe den Befehl erneut aus, sobald ein Rechner mit freiem Speicher den Graphen bereitstellt, oder lies den Graphen auf einem größeren Rechner.",
       "host-graph-plan-settled": "Graph: Plan-Stufe {stage} beruhigt von {from} auf {to} MB",
@@ -2337,6 +2404,7 @@
       "host-graph-handover": "Das Lesen des Graphen wird übergeben und läuft auf aktuellem Code weiter; Fertiges bleibt erhalten ({message}).",
       "host-service-handover": "Der Repo-Graphdienst endet ({reason}), bevor dieses Lesen des Graphen fertig war; das Lesen wird beim nachfolgenden Dienst erneut angefragt und setzt beim Erhaltenen fort.",
       "host-slice-owners-settling": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker endete, weil sich der Code des Build-Werkzeugs selbst geändert hat ({cause}, Exit-Code {kind}); er wird neu gestartet, sobald dieser Code {budget} s unverändert ist (bisher {used} s unverändert, höchstens {limit} s Warten), damit eine Folge von Änderungen das Lesen einmal statt bei jeder Änderung neu startet.",
+      "host-slice-owners-import-waiting": "Lese den Projektgraph-Ausschnitt ({seconds} s): der Ausschnitt-Worker ist gestoppt, weil {kind} die Datei {cause} importiert, die noch nicht da ist (vermutlich schreibt ein Peer sie gerade); warte auf ihr Erscheinen, bisher {used} von höchstens {budget} s; der Import gilt erst als dauerhaft fehlend, wenn sich daneben {limit} s lang nichts ändert.",
       "host-plans": "Pläne: {total} angefragt, {hits} aus dem Speicher, {computed} berechnet (zuletzt {seconds} s, {budget} über dem Budget); Eigentümer neu abgeleitet {reinferred}, abgeschnitten {cutoff}; Erfassung {files} Dateien, {probes} Proben."
      }
     }

@@ -1,7 +1,11 @@
 /** 🎯️ Strict private Shell-to-browser-actor action handoff. */
 import { admitSegmentedDownloadOperationId, SEGMENTED_DOWNLOAD_CONTRACT } from "../../🎭️actor/📮️shard-client/📤️segmented-download/🟦️.ts";
+import { decodePackValue } from "../../🎁️packs/🟦️.ts";
 
 export const BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES = 256 * 1024;
+export const BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES = 1024 * 1024;
+/** 📦️ The fragment text, label, four identities, optional byte list (one tag plus f64 per byte), and bounded Pack framing. */
+export const BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES = BROWSER_ACTOR_CLIPBOARD_TEXT_MAXIMUM_BYTES + BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES * 9 + BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES + 4 * 256 + 16 * 1024;
 export const BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM = 4_096;
 export const BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM = 1;
 export const BROWSER_ACTOR_ACTION_HISTORY_PATCH_MAXIMUM = 8;
@@ -140,9 +144,14 @@ export function parseBrowserActorHostEffectBytesV1(value: unknown): readonly (re
   if (!Array.isArray(value) || value.length > BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM) throw new Error("browserActorActionResult.hostEffects: invalid bounded batch");
   let size = 0;
   return value.map((item) => {
-    const copy = bytes(item, "browserActorActionResult.hostEffects");
+    const copy = bytes(item, "browserActorActionResult.hostEffects", BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES);
     size += copy.length;
-    if (size > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) throw new Error("browserActorActionResult.hostEffects: invalid bounded bytes");
+    if (size > BROWSER_ACTOR_ACTION_PACK_MAXIMUM_BYTES) {
+      const decoded = decodePackValue(Uint8Array.from(copy));
+      if (value.length !== 1 || size > BROWSER_ACTOR_CLIPBOARD_EFFECT_MAXIMUM_BYTES || decoded === null || typeof decoded !== "object" || Array.isArray(decoded) || Object.keys(decoded).length !== 1 || !Object.hasOwn(decoded, "clipboardWrite")) {
+        throw new Error("browserActorActionResult.hostEffects: invalid bounded bytes");
+      }
+    }
     return copy;
   });
 }

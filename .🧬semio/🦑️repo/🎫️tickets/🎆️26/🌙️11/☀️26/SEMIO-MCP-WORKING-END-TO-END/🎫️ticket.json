@@ -3,12 +3,14 @@
   "emoji": "🌉",
   "status": "open",
   "description": "Get the semio MCP server (repo dev mcp stdio os, not repo mcp) working end to end: boot, list tools/resources/prompts, exercise every tool (capabilities, context, artifact create/open/snapshot/validate/export, transactions, history, actions, jobs, inference, ui, conversation) and fix every failure found.",
+  "summary": "Dependency verification at MCP startup is now O(1) via a sealed stamp (lock + manifests + store/generation identity), full verify only on mismatch or SEMIO_DEPENDENCIES_VERIFY=full; tests added; findings in 🔎️mcp-startup-dependency-verify.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2801"
   },
   "goal": "🎯runningos",
   "sessions": [
-    "24781465-a201-4af5-84ff-5ead9c8e2c5a"
+    "24781465-a201-4af5-84ff-5ead9c8e2c5a",
+    "fa91aa8f-676f-4c06-ba12-ece06fe52254"
   ],
   "interactions": [
     {
@@ -19,6 +21,34 @@
       "client": "claude-code",
       "checkpoint": "",
       "prompt": "Get the semio MCP server (repo dev mcp stdio os, not repo mcp) working end to end: boot, list tools/resources/prompts, exercise every tool (capabilities, context, artifact create/open/snapshot/validate/export, transactions, history, actions, jobs, inference, ui, conversation) and fix every failure found.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-03 16:08:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "ee3a328d0bc5560752ef483d92e678b37c1338c7",
+      "summary": "Dependency verification at MCP startup is now O(1) via a sealed stamp (lock + manifests + store/generation identity), full verify only on mismatch or SEMIO_DEPENDENCIES_VERIFY=full; tests added; findings in 🔎️mcp-startup-dependency-verify.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🎛️commands🗃️🗂️registry🗃️🥾️provision💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🎛️commands🗃️🗂️registry🗃️🧪️tests💻🟦️"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-03 16:08:41",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Reopened: a sub-agent closed the ticket prematurely. The work continues: graph cache headroom fix, note rebuild, catalog with stdio-text, GIS build, full e2e flow.",
       "llm": "opus-5-5",
       "effort": "medium"
     }

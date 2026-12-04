@@ -1,0 +1,6 @@
+{
+  "existing": { "operation": "cache", "subcommand": "gc", "boundArgument": "dryRun", "tool": "fleet_run_cache_gc_plan" },
+  "new": { "operation": "fleet", "subcommand": "schedule", "remote": { "mode": "allowed", "execution": "command", "capability": "tools", "memoryMegabytes": 1024, "seconds": 90, "arguments": [] } },
+  "unchanged": "fleet_run_test_file",
+  "unreviewed": ["cache gc", "fleet schedule"]
+}

@@ -23,5 +23,14 @@
     {"name":"revocation refuses the same-page retry at the old activation","turns":[
       {"page":0,"deferred":1,"revoke":true}
     ],"accepted":1,"error":"activation revoked"}
+  ],
+  "backgroundFaults": [
+    { "replacement": null, "revoked": false, "wakes": 1 },
+    { "replacement": "replacement", "revoked": false, "wakes": 0 },
+    { "replacement": null, "revoked": true, "wakes": 0 }
+  ],
+  "actorTurnRetirement": [
+    { "reject": false },
+    { "reject": true }
   ]
 }

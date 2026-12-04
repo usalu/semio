@@ -1,31 +1,382 @@
 {
-  "stalled": [
-    {"step": "download", "quiet": 0, "expect": false},
-    {"step": "download", "quiet": 599, "expect": false},
-    {"step": "download", "quiet": 600, "expect": true},
-    {"step": "extract", "quiet": 899, "expect": false},
-    {"step": "extract", "quiet": 900, "expect": true},
-    {"step": "verify", "quiet": 1799, "expect": false},
-    {"step": "verify", "quiet": 1800, "expect": true},
-    {"step": "install", "quiet": 1800, "expect": true},
-    {"step": "prepare", "quiet": 1799, "expect": false},
-    {"step": "warm", "quiet": 1200, "expect": true}
-  ],
-  "attempts": [
-    {"kind": "script", "expect": 2},
-    {"kind": "dotnet", "expect": 2},
-    {"kind": "rust", "expect": 2},
-    {"kind": "bootstrap-node", "expect": 2},
-    {"kind": "native", "expect": 1},
-    {"kind": "bun", "expect": 1},
-    {"kind": "python", "expect": 1},
-    {"kind": "binaryen", "expect": 1},
-    {"kind": "unheard-of", "expect": 1}
-  ],
-  "lines": [
-    {"tool": "chromium", "step": "download", "quiet": 42, "bound": 600, "progress": {"received": 104857600, "total": 209715200}},
-    {"tool": "go", "step": "extract", "quiet": 0, "bound": 900, "progress": {}},
-    {"tool": "dotnet", "step": "install", "quiet": 1799, "bound": 1800, "progress": {"received": 3145728}},
-    {"tool": "dependencies", "step": "prepare", "quiet": 7, "bound": 1800, "progress": {}}
-  ]
+ "stalled": [
+  {
+   "step": "download",
+   "quiet": 0,
+   "expect": false
+  },
+  {
+   "step": "download",
+   "quiet": 599,
+   "expect": false
+  },
+  {
+   "step": "download",
+   "quiet": 600,
+   "expect": true
+  },
+  {
+   "step": "extract",
+   "quiet": 899,
+   "expect": false
+  },
+  {
+   "step": "extract",
+   "quiet": 900,
+   "expect": true
+  },
+  {
+   "step": "verify",
+   "quiet": 1799,
+   "expect": false
+  },
+  {
+   "step": "verify",
+   "quiet": 1800,
+   "expect": true
+  },
+  {
+   "step": "install",
+   "quiet": 1800,
+   "expect": true
+  },
+  {
+   "step": "prepare",
+   "quiet": 1799,
+   "expect": false
+  },
+  {
+   "step": "warm",
+   "quiet": 1200,
+   "expect": true
+  }
+ ],
+ "attempts": [
+  {
+   "kind": "script",
+   "expect": 2
+  },
+  {
+   "kind": "dotnet",
+   "expect": 2
+  },
+  {
+   "kind": "rust",
+   "expect": 2
+  },
+  {
+   "kind": "bootstrap-node",
+   "expect": 2
+  },
+  {
+   "kind": "native",
+   "expect": 1
+  },
+  {
+   "kind": "bun",
+   "expect": 1
+  },
+  {
+   "kind": "python",
+   "expect": 1
+  },
+  {
+   "kind": "binaryen",
+   "expect": 1
+  },
+  {
+   "kind": "unheard-of",
+   "expect": 1
+  }
+ ],
+ "dependencyActivity": [
+  {
+   "resource": "javascript-installed-paths:63861",
+   "counts": true
+  },
+  {
+   "resource": "javascript-installed-paths:63861",
+   "counts": false
+  },
+  {
+   "resource": "javascript-installed-paths:93",
+   "counts": false
+  },
+  {
+   "resource": "javascript-installed-paths:70116",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:funded-ownership:state:115968",
+   "mode": "shared",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:funded-ownership:state:115968",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "javascript-source-provider-replay:64",
+   "counts": true
+  },
+  {
+   "resource": "javascript-source-provider-replay:64",
+   "counts": false
+  },
+  {
+   "resource": "javascript-source-provider-replay:128",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "javascript-source-provider-replay:128",
+   "counts": true
+  },
+  {
+   "resource": "javascript-source-provider-replay:262145",
+   "counts": false
+  },
+  {
+   "resource": "javascript-source-provider-replay:01",
+   "counts": false
+  },
+  {
+   "resource": "javascript-source-provider-replay:256",
+   "counts": true
+  },
+  {
+   "resource": "javascript-rechecking-preservation-source:1",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "javascript-rechecking-preservation-source:1",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "javascript-rechecking-preservation-source:65",
+   "counts": false
+  },
+  {
+   "resource": "javascript-rechecking-preservation-source:65",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "javascript-rechecking-preservation-source:73729",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-index:128",
+   "counts": true
+  },
+  {
+   "resource": "nx:source-index:128",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-index:200001",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-verification:11648",
+   "counts": true
+  },
+  {
+   "resource": "nx:source-verification:11520",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-verification:11776",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-verification:11776",
+   "counts": true
+  },
+  {
+   "resource": "nx:source-verification:200001",
+   "counts": false
+  },
+  {
+   "resource": "nx:source-verification:01",
+   "counts": false
+  },
+  {
+   "resource": "lease-sweep:claims:300000",
+   "counts": false
+  },
+  {
+   "resource": "javascript-installed-paths",
+   "counts": false
+  },
+  {
+   "resource": "native-artifact-input-read:16386",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "native-artifact-input-read:16386",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "native-artifact-input-read:16387",
+   "mode": "shared",
+   "counts": false
+  },
+  {
+   "resource": "native-artifact-input-stage:1079",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "native-artifact-input-verification:1525/9000",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:funded-ownership:frontier:83285",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:funded-ownership:list:12976",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:workspace-edges:4058",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:workspace-edges:4058/x",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:322/326:canonical:305:changed:17",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:sync-bindings:322/326:canonical:305:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:321/326:canonical:304:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:323/326:canonical:306:changed:17",
+   "mode": "shared",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:323/326:canonical:300:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:327/326:canonical:310:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:323/326:canonical:306:changed:17",
+   "mode": "exclusive",
+   "counts": true
+  },
+  {
+   "resource": "dependencies:sync-bindings:0324/326:canonical:307:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:324/326:canonical:308:changed:16",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:324/327:canonical:307:changed:17",
+   "mode": "exclusive",
+   "counts": false
+  },
+  {
+   "resource": "dependencies:sync-bindings:324/326:canonical:307:changed:17",
+   "mode": "exclusive",
+   "counts": true
+  }
+ ],
+ "lines": [
+  {
+   "tool": "chromium",
+   "step": "download",
+   "quiet": 42,
+   "bound": 600,
+   "progress": {
+    "received": 104857600,
+    "total": 209715200
+   }
+  },
+  {
+   "tool": "go",
+   "step": "extract",
+   "quiet": 0,
+   "bound": 900,
+   "progress": {}
+  },
+  {
+   "tool": "dotnet",
+   "step": "install",
+   "quiet": 1799,
+   "bound": 1800,
+   "progress": {
+    "received": 3145728
+   }
+  },
+  {
+   "tool": "dependencies",
+   "step": "prepare",
+   "quiet": 7,
+   "bound": 1800,
+   "progress": {}
+  },
+  {
+   "tool": "dependencies",
+   "step": "prepare",
+   "quiet": 0,
+   "bound": 1800,
+   "progress": {
+    "units": 16386
+   }
+  },
+  {
+   "tool": "dependencies",
+   "step": "prepare",
+   "quiet": 3,
+   "bound": 1800,
+   "progress": {
+    "units": 1525,
+    "unitsTotal": 9000
+   }
+  },
+  {
+   "tool": "dependencies",
+   "step": "prepare",
+   "quiet": 3,
+   "bound": 1800,
+   "progress": {
+    "units": 9500,
+    "unitsTotal": 9000
+   }
+  }
+ ]
 }

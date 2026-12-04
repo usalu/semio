@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "live",
+      "cut": false,
+      "stale": false
+    },
+    {
+      "id": "cut",
+      "cut": true,
+      "stale": false
+    },
+    {
+      "id": "worker-cut",
+      "cut": true,
+      "stale": false
+    },
+    {
+      "id": "stale-cut",
+      "cut": true,
+      "stale": true
+    }
+  ]
+}

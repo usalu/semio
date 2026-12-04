@@ -8,6 +8,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import {readIssuedScriptProcessEnvelopeV1,checkScriptInvocation,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {authorizeCapabilityV1,canonicalJsonV1,appendAuditV1,canonicalRootV1,capabilityIdV1,endpointsV1,keyDigestV1,readServiceKeyV1,verifyCapabilityV1,worktreeIdV1,type RevocationRegistryV1} from "./🔑️session/🟨️.mjs";
 import type { NativeBuildCallerCapabilitiesV1 } from "../📋️contract/🟦️.ts";
+import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 
 /** 📜 The authored admission constants and their English and German refusal texts. */
 export const serviceInvocationPolicyV1=schema.definitions.Policy.const;
@@ -181,7 +182,7 @@ export function holdServiceInvocationV1(root:string,invocation:ScriptInvocation,
  checkScriptInvocation(invocation);
  const held=readIssuedScriptProcessEnvelopeV1(invocation).capabilities as NativeBuildCallerCapabilitiesV1&{service?:unknown};
  if(held.service===undefined)throw refuse("grant");
- if(validateJsonSchemaSubset(callerSchema,held).length||resolve(held.workspaceRoot)!==resolve(root))throw refuse("grant");
+ if(validateJsonSchemaSubset(callerSchema,held).length||!sameWorkspaceCheckoutV1(held,root))throw refuse("grant");
  const grant=readServiceGrantV1(held.service),caller=declaredCapabilitiesV1(held),environment=options.environment??(()=>process.env);
  const declare=async(args:readonly string[])=>{
   const door=await options.bootstrap(root,["repo",...args],{...environment(),SEMIO_SCRIPT_CAPABILITIES:undefined,SEMIO_BUILD_TOOL:caller.tool,SEMIO_BUILD_MODE:caller.buildMode,CARGO_NET_OFFLINE:String(caller.native.network.offline),CARGO_TARGET_DIR:caller.native.artifactDirectory}) as NativeBuildCallerCapabilitiesV1&{service?:unknown};

@@ -22,6 +22,7 @@ pub const MUTATION_MESSAGE_OWNER_BYTES: usize = 96;
 /// 🧭️ Every target segment consumes normative owner credit, including empty text.
 pub const MUTATION_MESSAGE_TARGET_BYTES: usize = 24;
 //#region 🔖️Mutation
+pub use semio_framework_diagnostic::Severity;
 pub use semio_framework_mutation_diff::{MutationApplyError,MutationApplyResult,ApplyCapability,apply_diff_cold,apply_diff_cold_into,PreparedField,MutationDiff,DiffAlgebra,ColdMutationDiff,ColdDiffAlgebra,with_retained_apply_capability};
 
 /// 🔁️ Stored operation metadata and native delta vocabulary; retained preparation owns decision, diagnostics and inverse production.

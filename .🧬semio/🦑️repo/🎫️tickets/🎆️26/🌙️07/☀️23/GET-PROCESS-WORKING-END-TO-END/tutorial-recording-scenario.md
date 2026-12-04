@@ -1,0 +1,5 @@
+# Process Tutorial Recording Scenario
+
+The ticket-scoped `process-actions-tutorial-recording.json` scenario opens the development-only shell command `Record Tutorial`, selects the Process Workshop panel, toggles recording off, and checks the captured text/plain `.ops` JSON for metadata, base state, a panel-tab delta, and an intentionally empty document track. The test does not claim document mutation recording or playback. The command dispatches through the shell's `os.recordTutorial` handler; the recorder captures UI diffs and exports the tutorial definition.
+
+The fixture check `tutorial-recording-fixture.test.mjs` passed its Ajv schema, unique step names, JavaScript expression syntax, and expected recording assertions in the Node REPL using the same test body. A separate repo-admitted Node invocation was cancelled while waiting for capacity. The Firefox BiDi scenario was also cancelled before admission at the coordinator's request so that the existing matrix retains priority. Consequently the palette selectors, panel delta, and download assertions remain unverified in a real browser.

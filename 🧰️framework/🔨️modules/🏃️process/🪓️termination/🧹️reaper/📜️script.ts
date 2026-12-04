@@ -2,7 +2,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ownProcessIdentityV1, pinSpawnedProcessV1, readProcessStartV1 } from "../../🔖️identity/🟦️.ts";
 import { ownedKillLedgerWriterV1, ownedKillRecordLineV1, terminateOwnedProcessTreeGracefullyV1 } from "../🟦️.ts";
-import { parseReaperLineV1, REAPER_POLICY_V1 } from "./🟦️.ts";
+import { parseReaperLineV1, pruneReaperRegistrationsV1, reaperPidAliveV1, REAPER_POLICY_V1 } from "./🟦️.ts";
 import { createJobTableV1, windowsJobKernelV1 } from "./🪟️job/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
@@ -10,7 +10,7 @@ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
  * @see ./🧬️schema/🔣️.json */
 const parent = Number(process.argv[2]);
 const pinned = new Map<number, number>();
-let buffer = "", reaping = false;
+let buffer = "", reaping = false, floor = 0;
 
 const log = ownedKillLedgerWriterV1(join(tmpdir(), REAPER_POLICY_V1.directoryName, `${parent}.log`));
 
@@ -21,6 +21,7 @@ const register = (pid: number, spawnedMs: number): void => {
   const read = readProcessStartV1(pid);
   const identity = typeof read === "number" ? pinSpawnedProcessV1({ pid, spawnedMs }, read) : undefined;
   if (identity === undefined) return;
+  floor = pruneReaperRegistrationsV1(pinned, floor, reaperPidAliveV1, (gone) => jobs?.release(gone));
   pinned.set(pid, identity.startMs);
   if (process.platform === "win32" && jobs?.add(pid) !== true) say("job-unavailable", pid, jobs === undefined ? "bun:ffi" : "assign");
 };
@@ -46,6 +47,7 @@ const reap = async (): Promise<void> => {
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk: string) => {
   buffer += chunk;
+  if (buffer.indexOf("\n") < 0 && buffer.length > REAPER_POLICY_V1.lineBytesMaximum) buffer = "";
   for (let end = buffer.indexOf("\n"); end >= 0; end = buffer.indexOf("\n")) {
     const line = parseReaperLineV1(buffer.slice(0, end));
     buffer = buffer.slice(end + 1);

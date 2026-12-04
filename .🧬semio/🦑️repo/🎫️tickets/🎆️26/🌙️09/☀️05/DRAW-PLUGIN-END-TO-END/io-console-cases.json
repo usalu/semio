@@ -1,0 +1,14 @@
+[
+  {"name":"expected cancellation","type":"debug","text":"input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled","fault":false},
+  {"name":"another input","type":"debug","text":"input #42 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled","fault":false},
+  {"name":"warning","type":"warning","text":"input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled","fault":true},
+  {"name":"error","type":"error","text":"input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled","fault":true},
+  {"name":"wrong target","type":"debug","text":"input #7 setCamera refused: dispatch-failed (tick window=other) — interactive-job.cancelled","fault":true},
+  {"name":"gesture","type":"debug","text":"input #7 setCamera refused: dispatch-failed (gesture window=drawing-composite) — interactive-job.cancelled","fault":true},
+  {"name":"different action","type":"debug","text":"input #7 importSvg refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled","fault":true},
+  {"name":"different fault","type":"debug","text":"input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.failed","fault":true},
+  {"name":"extra detail","type":"debug","text":"input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled extra","fault":true},
+  {"name":"ordinary warning","type":"warning","text":"warning","fault":true},
+  {"name":"ordinary error","type":"error","text":"error","fault":true},
+  {"name":"ordinary debug","type":"debug","text":"normal diagnostics","fault":false}
+]

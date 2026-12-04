@@ -1,0 +1,11 @@
+{
+  "componentReceipt": {
+    "pluginId": "cad",
+    "profile": "prototype",
+    "wasmSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cores": {
+    "semio_hub_cad_component.core.wasm": "synthetic first core",
+    "semio_hub_cad_component.core2.wasm": "independent second core"
+  }
+}

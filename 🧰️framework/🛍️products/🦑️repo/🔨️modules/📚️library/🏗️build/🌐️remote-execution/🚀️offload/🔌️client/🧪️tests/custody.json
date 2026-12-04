@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "success",
+      "fail": "none",
+      "expected": "committed"
+    },
+    {
+      "name": "sibling-late",
+      "fail": "fetch",
+      "expected": "restored"
+    },
+    {
+      "name": "cancel",
+      "fail": "cancel",
+      "expected": "restored"
+    },
+    {
+      "name": "cancel-promote",
+      "fail": "cancel-promote",
+      "expected": "restored"
+    },
+    {
+      "name": "promotion",
+      "fail": "promote",
+      "expected": "restored"
+    },
+    {
+      "name": "rollback",
+      "fail": "rollback",
+      "expected": "terminal"
+    }
+  ]
+}

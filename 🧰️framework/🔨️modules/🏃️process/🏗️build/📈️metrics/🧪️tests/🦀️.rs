@@ -1,6 +1,6 @@
 //! 🧪️ The Rust reader reads the golden ring files written by the TypeScript writer into the series checked in as `🧫️fixtures/🏅️golden/series.tsv`, which the TypeScript reader and the Python oracle reproduce too.
 
-use semio_framework_process_metrics::{read_series, MetricsError, Point, Series};
+use semio_framework_process_metrics::{read_available_series, read_series, MetricsError, Point, Series};
 use std::{
     fs::{self, OpenOptions},
     io::{Seek, SeekFrom, Write},
@@ -95,6 +95,9 @@ fn ids_narrow_the_metrics_and_unknown_ids_and_empty_ranges_are_refused_in_both_l
     let narrow = read_series(&golden(), 0, u64::MAX / 2, Some(&ids)).expect("narrow");
     assert_eq!(narrow.metrics.len(), 1);
     assert_eq!(narrow.metrics[0], *all.metrics.iter().find(|(id, _)| id == "ready.stage").expect("stage"));
+    let two = [all.metrics.last().unwrap().0.clone(), all.metrics[0].0.clone(), all.metrics.last().unwrap().0.clone()];
+    let projected = read_series(&golden(), 0, u64::MAX / 2, Some(&two)).expect("reordered selection");
+    assert_eq!(projected.metrics, two.iter().map(|name| all.metrics.iter().find(|(id, _)| id == name).unwrap().clone()).collect::<Vec<_>>());
     let unknown = read_series(&golden(), 0, 10, Some(&["x.y".to_owned()])).expect_err("unknown");
     assert!(matches!(unknown, MetricsError::Unknown(_)));
     assert!(unknown.to_string().contains(" / ") && unknown.to_string().contains("Kennungen"));
@@ -102,6 +105,19 @@ fn ids_narrow_the_metrics_and_unknown_ids_and_empty_ranges_are_refused_in_both_l
     assert!(reversed.to_string().contains("leer"));
     let absent = read_series(Path::new("/nonexistent-metrics-directory"), 0, 10, None).expect("absent");
     assert!(absent.metrics.is_empty());
+}
+
+#[test]
+fn an_available_projection_preserves_the_order_and_values_of_every_published_id() {
+    let path = golden();
+    let (_, from, to) = queries().remove(0);
+    let selections = fs::read_to_string(path.join("selection.tsv")).unwrap();
+    let ids = |cell: &str| cell.split(',').filter(|id| !id.is_empty()).map(str::to_owned).collect::<Vec<_>>();
+    for row in selections.lines() {
+        let (requested, published) = row.split_once('\t').unwrap();
+        let expected = read_series(&path, from, to, Some(&ids(published))).unwrap();
+        assert_eq!(read_available_series(&path, from, to, &ids(requested)).unwrap(), expected);
+    }
 }
 
 #[test]
@@ -124,4 +140,45 @@ fn a_torn_row_reads_as_absent() {
     file.write_all(&[0; 8]).expect("clear head");
     assert_eq!(flatten(&read_series(&directory, 0, u64::MAX / 2, None).expect("scan")), flatten(&torn));
     let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn the_latest_committed_row_survives_a_lagging_head_at_wrap() {
+    let directory = copy_golden("lagging-head");
+    let full = read_series(&directory, 0, u64::MAX / 2, None).expect("series");
+    let path = directory.join("t0.ring");
+    let bytes = fs::read(&path).expect("ring");
+    let head = u64::from_le_bytes(bytes[40..48].try_into().unwrap());
+    let width = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as u64;
+    let buckets = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as u64;
+    assert_eq!(head / width % buckets, buckets - 1, "the current head ends at the physical wrap");
+    let mut file = OpenOptions::new().write(true).open(path).expect("open");
+    file.seek(SeekFrom::Start(40)).unwrap();
+    file.write_all(&(head - 2 * width).to_le_bytes()).unwrap();
+    assert_eq!(read_series(&directory, 0, u64::MAX / 2, None).unwrap(), full);
+    let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn clutter_and_noncanonical_names_do_not_change_the_tier_series() {
+    let directory = copy_golden("clutter");
+    let expected = flatten(&read_series(&directory, 0, u64::MAX / 2, None).expect("series"));
+    fs::copy(directory.join("t0.ring"), directory.join("t00.ring")).expect("alias");
+    for index in 0..65 {
+        fs::write(directory.join(format!("unrelated-{index}")), []).expect("clutter");
+    }
+    assert_eq!(flatten(&read_series(&directory, 0, u64::MAX / 2, None).expect("series")), expected);
+    let _ = fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn a_window_opens_only_the_tiers_that_can_contribute() {
+    use semio_framework_process_metrics::metric_window_totals_with;
+    let mut opened = Vec::new();
+    let totals = metric_window_totals_with(&golden(), &["host.cpu.busy".to_owned()], 1_800_000_120_000, &[1], |path, tier| {
+        opened.push(tier);
+        fs::File::open(path).map(Into::into)
+    }).expect("window");
+    assert_eq!(opened, [0]);
+    assert_eq!(totals["host.cpu.busy"], [80]);
 }

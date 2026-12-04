@@ -1,0 +1,11 @@
+# Scalar Insertion Successor Proof
+
+`ScalarUnanchorProof` binds the original worksheet, completed vacancy, authored placement and stable Source issuer. It uses the actual bounded worksheet cell cursor to find the first following cell and admits only the consecutive explicit coordinate with the expected final `r` attribute. `ScalarAddressBinding::receive_with_unanchor` hands off the physical index only from that completed proof. Ordinary authored placements are accepted only at the exact canonical vacancy; true unanchor remains refused by insertion preparation until compound diff and custody are connected. The bounded inverse target/cursor accepts a proven unanchor handoff and hashes the removal overlay; the asynchronous pinned helper refuses that compound case.
+
+The neutral cases in `xlsx-scalar-unanchor-cases.json` and `audit-xlsx-scalar-unanchor-proof.py` check valid, changed, non-final and implicit attributes, funding refusal and foreign issuer with the actual worksheet cursor and a shaped completed-vacancy stub. `audit-xlsx-successor-revision-overlay.py` separately checks positional and stable revision overlays against materialized XML and reloads the anchored successor in OpenPyXL. No native Cargo build or end-to-end insertion undo has been claimed.
+
+The actual-source shaped inverse-wrapper fixture also compares a bounded compound target revision against independently materialized XML; preparation and publication remain pending.
+
+Preparation now schedules paid successor proof and binding after vacancy, passes that binding into compound staging, and retires the proof before vacancy on cancellation. `audit-xlsx-preparation-close-fast.py` verifies ordinary preparation and compound handoff/cancellation cuts with shaped authority and successor proof. The scheduling fixture shapes the successor proof and diff frame; it does not establish end-to-end retained publication.
+
+The actual-source inverse drive carries the issued binding into the compound inverse target and computes the insertion-plus-unanchor revision. Its shaped framework fixture passes independent XML comparison, exact typed undo, and every prepublication cancellation cut for ordinary and compound examples. Native end-to-end integration remains subject to the coordinated gate.

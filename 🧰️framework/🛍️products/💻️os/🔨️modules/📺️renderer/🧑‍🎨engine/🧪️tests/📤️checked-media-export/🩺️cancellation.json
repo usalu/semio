@@ -1,0 +1,17 @@
+[
+  {
+    "id": "cancel-before-submit",
+    "reason": "caller-cancelled",
+    "phase": "submit"
+  },
+  {
+    "id": "cancel-running",
+    "reason": "caller-cancelled",
+    "phase": "poll"
+  },
+  {
+    "id": "producer-cancelled",
+    "reason": "producer-cancelled",
+    "phase": "poll"
+  }
+]

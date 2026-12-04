@@ -1,0 +1,19 @@
+{
+  "arguments": [
+    "run",
+    "example:build"
+  ],
+  "tool": "semio",
+  "owner": "fixture:issued-overlay-worker",
+  "memory": 128,
+  "timeout": 3000,
+  "service": {
+    "version": 1,
+    "kind": "nx-daemon-service",
+    "toolingIdentity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "watcherIdentity": null,
+    "graphIdentity": null,
+    "implementationIdentity": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}

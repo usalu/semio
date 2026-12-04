@@ -25,7 +25,7 @@
   "interruptedReceiving": {
     "copiedBytes": 8,
     "sameDispatch": true,
-    "freshDispatchAfterRecovery": true
+    "sameDispatchAfterRecovery": true
   },
   "cases": [
     {

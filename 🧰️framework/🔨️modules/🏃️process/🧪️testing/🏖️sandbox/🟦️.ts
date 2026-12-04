@@ -2,7 +2,7 @@
 export { managedNativeParentOfV1, requireArtifactOutsideManagedParentV1, safeTemporaryDirectoryV1, readTestSandboxProtocolV1, testSandboxParentV1, testPathInsideV1, testProcessAliveV1 } from "./📐️layout/🟦️.ts";
 export type { TestSandboxProtocolV1 } from "./📐️layout/🟦️.ts";
 export { attachedDiskImagesV1, detachDiskImagesUnderV1, detachStrandedDiskImagesV1, mayHoldDiskImageV1, strandedDiskImagesV1 } from "./🖼️images/🟦️.ts";
-export { createTestSandboxV1, withTestSandboxV1, testSandboxEnvironmentV1, testScratchRootV1, adoptedTestSandboxRootV1, liveTestSandboxesV1 } from "./📁️root/🟦️.ts";
+export { createTestSandboxV1, withTestSandboxV1, testSandboxEnvironmentV1, testScratchRootV1, createTestScratchDirectoryV1, adoptedTestSandboxRootV1, liveTestSandboxesV1 } from "./📁️root/🟦️.ts";
 export type { TestSandboxV1, TestSandboxOptionsV1, TestGuardModeV1 } from "./📁️root/🟦️.ts";
 export { reserveTestPortV1, releaseTestPortV1, readTestPortLeaseV1 } from "./🔌️ports/🟦️.ts";
 export type { TestPortLeaseV1 } from "./🔌️ports/🟦️.ts";

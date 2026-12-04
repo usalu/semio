@@ -1,0 +1,32 @@
+{
+  "pluginId": "process",
+  "files": {
+    "🌉️bridge.js": "export const ready = 1;\n",
+    "vendor/runtime.js": "export const value = 2;\n",
+    "component.wasm": "\u0000asm\r\n\u001a\n",
+    "🧾️receipt.json": "{\n  \"schema\": \"semio.plugin.component-receipt/v1\",\n  \"pluginId\": \"process\",\n  \"packageId\": \"semio:process\",\n  \"profile\": \"release\",\n  \"target\": \"wasm32-wasip2\",\n  \"wasmSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"wasmBytes\": 8,\n  \"semanticDescriptorSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"toolchain\": \"rustc 1.99.0-nightly (cccccccccccccccccccccccccccccccccccccccc)\",\n  \"sourceTreeDigest\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"provenanceSha256\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"\n}\n"
+  },
+  "digest": "8295d5a2fba05a90d23cf9f3518d0e18de5bfb729dea131cbdf1d0504198b170",
+  "mutations": [
+    {
+      "path": "🌉️bridge.js",
+      "contents": "export const ready = 1;!",
+      "digest": "fa886edd1f02cfa55b8d90e5501dac676bb6aadc8b7ca83ad28768e8153affd3"
+    },
+    {
+      "path": "vendor/runtime.js",
+      "contents": "export const value = 2;!",
+      "digest": "dafbb5ded20a5fa4bc2e3ea89e051c4cf7c59c62c1443a5e666cdff350e94062"
+    },
+    {
+      "path": "component.wasm",
+      "contents": "\u0000asm\r\n\u001a!",
+      "digest": "c9dde080a6949bf5187ee668481c07baa7d7c0b58d911be03969ab8e0456c6fd"
+    },
+    {
+      "path": "🧾️receipt.json",
+      "contents": "{\n  \"schema\": \"semio.plugin.component-receipt/v1\",\n  \"pluginId\": \"process\",\n  \"packageId\": \"semio:process\",\n  \"profile\": \"release\",\n  \"target\": \"wasm32-wasip2\",\n  \"wasmSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"wasmBytes\": 8,\n  \"semanticDescriptorSha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"toolchain\": \"rustc 1.99.0-nightly (cccccccccccccccccccccccccccccccccccccccc)\",\n  \"sourceTreeDigest\": \"fddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"provenanceSha256\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\"\n}\n",
+      "digest": "07b3b1d281446f9e50c340527f2485f6446990fecac1b202166bbf877cb86ab8"
+    }
+  ]
+}

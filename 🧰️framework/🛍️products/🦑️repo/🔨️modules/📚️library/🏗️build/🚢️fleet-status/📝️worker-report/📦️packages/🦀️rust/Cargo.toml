@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-fleet-worker-report"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native aggregation and rendering of repository fleet worker observations"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-worker-report"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+
+[build-dependencies]
+serde_json = { workspace = true }

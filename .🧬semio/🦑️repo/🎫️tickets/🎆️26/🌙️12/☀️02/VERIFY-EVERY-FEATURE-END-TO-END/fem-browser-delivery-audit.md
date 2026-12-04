@@ -1,0 +1,7 @@
+# FEM Browser Delivery Audit
+
+The managed `components describe fem --profile prototype --facet model` owner published a model head and receipt; it does not produce browser modules. The independent `components iterate fem` command selects the prototype browser facet through `iterateComponentV1` and the normal component-closure driver. That driver includes native transpilation, core optimization, a module descriptor probe, source/receipt verification and managed browser publication.
+
+The Windows platform selects `semio-native-transpile.exe` and builds it through the managed tool route if absent. The selected prototype executable existed on this host and was 14,083,072 bytes at inspection; existence alone does not establish that the current browser handoff succeeds. Browser publication checks the captured source tree digest against the component receipt before publishing, and probes the transpiled module's descriptor.
+
+Iteration owner session 40472 is the sole browser route. Its log `🗑️generated/fem-browser-iterate-after-model.log` first reported contention reading host-capacity grants, retried and obtained normal admission. At this audit it remained active in `build:source-admission`; no terminal frontend obstacle or browser receipt was yet observed. Earlier model owner session 64500 was still completing post-capture work after publishing the independently hashed model receipt. Both owners were left intact.

@@ -1,0 +1,11 @@
+# Native Model Freshness
+
+Native boot previously admitted a model when its head and publication files existed, without comparing its recorded source tree to the issued source root. The earlier stale model reused the same component hash as the old browser guest despite newer selected source.
+
+The model publication protocol now requires a canonical source witness derived from compiler provenance, checks its digest against the receipt, and includes its bytes in immutable generation identity. The retained model reader validates the source witness and receipt binding. Native boot treats missing, unbound, corrupt, or stale witnesses as requiring a model build. Native runtime publication rechecks the exact retained model after copying against the issued source root; runtime consumption checks it again. A competing head change therefore cannot substitute an unverified stale model between preflight and copy. A mid-operation source change is refused rather than silently used.
+
+The model stage executes its callback under the native stage scheduler; the source-aware publisher is not bypassed by stage-cache restoration. Existing model generations lacking the new required witness are not reused. The generation-publication suite passed 5 tests including an independent WebCrypto digest oracle. The source-verdict suite passed all 11 tests (including stale, missing, corrupt and unbound evidence) against its captured snapshot; the generation test file later changed only to move the same source-binding values into a neutral JSON fixture. Syntax transpilation passed for edited TypeScript. No build was started by this task.
+
+The model-reader integration passed on g1-m01: one test, nine assertions, zero failures, exit 0. Its sequential assertions include refusal of a well-formed but unbound source witness. The runner reports its used test file unchanged; the worker snapshot was `sha256:801ec7295f0a` and the parent snapshot was `sha256:633e327481a6`.
+
+Normal playground preparation passes no `preparedCut`; it publishes the model under the ordinary products head even if its Original names a held source root. Explicit prepared-cut builds publish to a cut-scoped products root and are not selected by this normal native path; native rebuilds or refuses an unsuitable ordinary model.

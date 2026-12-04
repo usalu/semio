@@ -1,0 +1,7 @@
+--crate-name unit x.rs --crate-type cdylib --target wasm32-unknown-unknown	-
+--crate-name unit x.rs -C lto=off	off
+--crate-name unit x.rs -Clto=thin	thin
+--crate-name unit x.rs -C lto=off -Clto=fat	other
+--crate-name unit x.rs -Clto=fat -C lto=off	off
+--crate-name unit x.rs -C lto=off -C lto	other
+--crate-name unit x.rs --cfg lto=off	-

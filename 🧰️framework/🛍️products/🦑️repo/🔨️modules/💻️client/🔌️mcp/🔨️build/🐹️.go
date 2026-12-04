@@ -70,6 +70,17 @@ func LoadBuildSurface(root string) (*BuildSurface, error) {
 	return NewBuildSurface(root, catalogue, policy)
 }
 
+func publicBuildFrontend(executable string) string {
+	switch strings.ToLower(filepath.Base(executable)) {
+	case "repo-build":
+		return filepath.Join(filepath.Dir(executable), "repo")
+	case "repo-build.exe":
+		return filepath.Join(filepath.Dir(executable), "repo.exe")
+	default:
+		return executable
+	}
+}
+
 // 🔨️NewBuildSurface derives the tools and prepares the production runner.
 func NewBuildSurface(root string, catalogue Catalogue, policy Policy) (*BuildSurface, error) {
 	tools, err := Derive(catalogue, policy)
@@ -80,7 +91,7 @@ func NewBuildSurface(root string, catalogue Catalogue, policy Policy) (*BuildSur
 	if err != nil {
 		return nil, err
 	}
-	surface := &BuildSurface{Policy: policy, Catalogue: catalogue, Tools: tools, Runner: ExecRunner{}, Binary: binary, Root: root, Environ: os.Environ, Process: os.Getpid(), Parent: os.Getppid(), gate: make(chan struct{}, policy.Limits.Concurrent)}
+	surface := &BuildSurface{Policy: policy, Catalogue: catalogue, Tools: tools, Runner: ExecRunner{}, Binary: publicBuildFrontend(binary), Root: root, Environ: os.Environ, Process: os.Getpid(), Parent: os.Getppid(), gate: make(chan struct{}, policy.Limits.Concurrent)}
 	surface.Sessions = &surfaceSessions{surface: surface, known: map[SessionRequest]AgentIdentity{}}
 	return surface, nil
 }
@@ -289,10 +300,11 @@ func (surface *BuildSurface) Register(server *Server) error {
 // 📚️Listing is the content of `repo://build-surface`.
 func (surface *BuildSurface) Listing() ([]byte, error) {
 	type exposed struct {
-		Tool       string `json:"tool"`
-		Operation  string `json:"operation"`
-		Subcommand string `json:"subcommand,omitempty"`
-		Kind       string `json:"kind"`
+		Tool            string `json:"tool"`
+		Operation       string `json:"operation"`
+		Subcommand      string `json:"subcommand,omitempty"`
+		Kind            string `json:"kind"`
+		RemoteOperation string `json:"remoteOperation,omitempty"`
 	}
 	type excluded struct {
 		Operation  string `json:"operation"`
@@ -300,12 +312,18 @@ func (surface *BuildSurface) Listing() ([]byte, error) {
 		Reason     Text   `json:"reason"`
 	}
 	listing := struct {
-		Version  int        `json:"version"`
-		Tools    []exposed  `json:"tools"`
-		Excluded []excluded `json:"excluded"`
+		Version        int             `json:"version"`
+		Tools          []exposed       `json:"tools"`
+		Excluded       []excluded      `json:"excluded"`
+		RemoteExcluded map[string]Text `json:"remoteExcluded"`
 	}{Version: 1}
+	_, remoteExcluded, err := deriveFleet(surface.Catalogue, surface.Policy)
+	if err != nil {
+		return nil, err
+	}
+	listing.RemoteExcluded = remoteExcluded
 	for _, tool := range surface.Tools {
-		listing.Tools = append(listing.Tools, exposed{tool.Name, tool.Operation, tool.Subcommand, tool.Kind})
+		listing.Tools = append(listing.Tools, exposed{tool.Name, tool.Operation, tool.Subcommand, tool.Kind, tool.Remote})
 	}
 	for _, row := range surface.Policy.Excluded {
 		listing.Excluded = append(listing.Excluded, excluded{row.Operation, row.Subcommand, row.Reason})

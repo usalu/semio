@@ -20,6 +20,7 @@ path = "🦀️.rs"
 [dependencies]
 semio-framework-diagnostic = { path = "../../../⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-dsl = { path = "../../../🗣️dsl/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../📖️syntax/🦀️rust/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️rust" }
 
 # 🔤️ `rustybuzz` (HarfBuzz-class shaping, `🔤️text`) and the first-party `io-base64` codec (embedded PNG glyph encoding,

@@ -185,3 +185,17 @@ async fn raster_rules_refuse_what_gif89a_cannot_carry() {
         assert!(mutation.diff(&base).messages().is_empty(), "{mutation:?} keeps every frame valid and must apply");
     }
 }
+
+#[test]
+fn persisted_receiving_uses_the_authored_tagged_operation_source() {
+    use protocol::OpBinary;
+    let operation = GifMutation::SetScreenSize(set_screen_size::SetScreenSize { width: 10, height: 10 });
+    let bytes = operation.encode_op().expect("authored operation wire");
+    let wire = <GifMutation as semio_os_kernel::ArtifactPersistedOperation>::install_persisted_receiving(semio_os_kernel::ArtifactOperationWire::semantic::<GifSnapshot>().with_batch_digest());
+    assert_eq!(bytes[0], 1);
+    assert!(bytes[1] < 128);
+    let semio_os_kernel::ArtifactPreparedOperationSource::Pack { tag, .. } = wire.source(&operation).expect("installed operation source") else { panic!("persisted source must stream the authored tagged record") };
+    assert_eq!(tag, u64::from(bytes[1]));
+    semio_os_kernel::os_dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation)).expect("original cursor receives authored operation bytes");
+    assert_eq!(<GifMutation as OpBinary>::decode_op(&bytes).expect("authored round trip"), operation);
+}

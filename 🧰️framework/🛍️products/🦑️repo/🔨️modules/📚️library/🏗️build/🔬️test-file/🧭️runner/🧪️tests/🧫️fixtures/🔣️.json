@@ -469,74 +469,92 @@
  "imports": [
   {
    "id": "bun",
+   "expected": "bun-test",
    "text": "import {test,expect} from \"bun:test\";"
   },
   {
    "id": "vitest",
+   "expected": "vitest",
    "text": "import { describe, it } from 'vitest';"
   },
   {
    "id": "helper-without-test-names",
+   "expected": "none",
    "text": "import {expect} from \"bun:test\";"
   },
   {
    "id": "both",
+   "expected": "both",
    "text": "import {test} from \"bun:test\";\nimport {it} from \"vitest\";"
   },
   {
    "id": "none",
+   "expected": "none",
    "text": "import {x} from \"./x.ts\";"
   },
   {
    "id": "describe-only",
+   "expected": "bun-test",
    "text": "import {describe} from \"bun:test\";"
   },
   {
    "id": "namespace",
+   "expected": "bun-test",
    "text": "import * as bun from \"bun:test\";"
   },
   {
    "id": "vitest-in-single-quoted-string",
+   "expected": "none",
    "text": "const fixture = 'import {it} from \"vitest\";';"
   },
   {
    "id": "vitest-in-double-quoted-string",
+   "expected": "none",
    "text": "const fixture = \"import {it} from \\\"vitest\\\";\";\nimport {x} from \"./x.ts\";"
   },
   {
    "id": "bun-in-template",
+   "expected": "none",
    "text": "const fixture = `import {test} from \"bun:test\";`;"
   },
   {
    "id": "vitest-in-comments",
+   "expected": "none",
    "text": "// import {it} from \"vitest\";\n/* import {test} from \"bun:test\"; */"
   },
   {
    "id": "real-bun-and-vitest-string",
+   "expected": "bun-test",
    "text": "import {test} from \"bun:test\";\nconst fixture = 'import {it} from \"vitest\"';"
   },
   {
    "id": "multi-line-vitest",
+   "expected": "vitest",
    "text": "import {\n  describe,\n  it,\n} from \"vitest\";"
   },
   {
    "id": "type-import-vitest",
+   "expected": "vitest",
    "text": "import type {it} from \"vitest\";"
   },
   {
    "id": "export-from-is-no-import",
+   "expected": "none",
    "text": "export {it} from \"vitest\";"
   },
   {
    "id": "dynamic-import-is-no-import",
+   "expected": "none",
    "text": "const loaded = await import(\"vitest\");"
   },
   {
    "id": "identifier-ending-in-import",
+   "expected": "none",
    "text": "const reimport = 1;\nconst important = {it} from_vitest;"
   },
   {
    "id": "vitest-after-string-with-quote",
+   "expected": "vitest",
    "text": "const quote = \"it's\";\nimport {it} from \"vitest\";"
   }
  ],
@@ -547,6 +565,9 @@
    "crates/a/🧪️tests/🦀️.rs": "#[path = \"shared.rs\"] mod shared;\n",
    "crates/c/Cargo.toml": "[package]\nname = \"semio-c\"\n[lib]\npath = \"lib.rs\"\n",
    "crates/c/deep/er/Cargo.toml": "[workspace]\nmembers = []\n"
+  },
+  "uncertainModuleOwners": {
+   "crates/a/🧪️original/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/conditional.rs"]
   },
   "moduleOwners": {
    "crates/a/🧪️original/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/included.rs", "crates/a/🧪️tests/shared.rs", "crates/a/🧪️tests/🦀️.rs"],

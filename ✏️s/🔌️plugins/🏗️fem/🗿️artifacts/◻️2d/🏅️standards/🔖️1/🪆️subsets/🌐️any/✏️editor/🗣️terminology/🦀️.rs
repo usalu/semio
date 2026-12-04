@@ -155,9 +155,9 @@ pub fn fem2d_labels(view_state: &ViewModel) -> &'static Fem2dLabels {
 
 //#region 🎛️Controller
 /// 🪪️ The fem2d play app id.
-pub const FEM2D_APP_ID: &str = "fem2d-play";
+pub const FEM2D_APP_ID: &str = "s.fem.fem2d@1/*#editor";
 /// 🎛️ Stable controller/action-factory tag every panel row and control binds its actions under
-/// (the `ActionFactory` id, distinct from the derived surface app id) — the same string as the app id.
+/// using the same identity as the mounted editor.
 pub const FEM2D_PLAY_CONTROLLER_ID: &str = FEM2D_APP_ID;
 
 /// 🏷️ Admits resolved fem2d text into the semantic UI contract.

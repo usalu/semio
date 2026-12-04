@@ -25,7 +25,7 @@ pub trait ArtifactOriginalOperationReceiving<M>:Send{
  fn terminal_is_empty(&self)->bool;
  fn allocation_bytes(&self)->usize;
 }
-pub struct OriginalOperationReceivingAdmission<M>{pub batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer<M>,pub demands:fn()->RetirementDemand,pub admit:fn(&mut Option<RetainedOwnedProjection<Vec<u8>>>,&mut Option<Box<dyn ArtifactOriginalOperationReceiving<M>>>,&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,&mut NativeDecodeControl<'_>,RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>,pack_value:Option<for<'a> fn(&'a M)->&'a dyn FieldProjectionSource>}
+pub struct OriginalOperationReceivingAdmission<M>{pub batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer<M>,pub demands:fn()->RetirementDemand,pub admit:fn(&mut Option<RetainedOwnedProjection<Vec<u8>>>,&mut Option<Box<dyn ArtifactOriginalOperationReceiving<M>>>,&Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,&mut NativeDecodeControl<'_>,RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>,pack_value:Option<for<'a> fn(&'a M)->&'a dyn FieldProjectionSource>,raw_pack_value:bool}
 impl<M> Copy for OriginalOperationReceivingAdmission<M>{}
 impl<M> Clone for OriginalOperationReceivingAdmission<M>{fn clone(&self)->Self{*self}}
 impl<M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Send+Sync+'static> ArtifactOriginalOperationReceiving<M> for OriginalJsonReceiving<M>{
@@ -50,7 +50,7 @@ fn admit<M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Send+Sync+'static>(
 }
 impl<M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Send+Sync+'static> ArtifactOperationWire<M>{
  /// 🧬️ Registration binds one actual typed receiving implementation to this wire vocabulary.
- pub fn with_original_receiving(mut self)->Self{self.original_receiving=Some(OriginalOperationReceivingAdmission{batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer::typed(),demands:demands::<M>,admit:admit::<M>,pack_value:None});self}
+ pub fn with_original_receiving(mut self)->Self{self.original_receiving=Some(OriginalOperationReceivingAdmission{batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer::typed(),demands:demands::<M>,admit:admit::<M>,pack_value:None,raw_pack_value:false});self}
 }
 
 #[path="🔢️binary/🦀️.rs"]
@@ -66,11 +66,43 @@ impl<M:semio_framework_dsl_record::BorrowedDslVariants> FieldProjectionSource fo
  fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{self.0.projected_borrowed_variant_view(path)}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{self.0.projected_borrowed_variant_key(path,index)}
 }
-fn ordinal_pack_source<M:semio_framework_dsl_record::BorrowedDslVariants>(mutation:&M)->Option<super::ArtifactPreparedOperationSource<'_>>{
- let(_,ordinal,spec)=mutation.projected_borrowed_variant_identity();
- let body=unsafe{&*(std::ptr::from_ref(mutation).cast::<OrdinalVariant<M>>())};
- Some(super::ArtifactPreparedOperationSource::Pack{tag:ordinal as u64,body,spec})
+fn variant_pack_source<M: semio_framework_dsl_record::BorrowedDslVariants>(
+    mutation: &M,
+    tag: impl FnOnce(usize) -> Option<u64>,
+) -> Option<super::ArtifactPreparedOperationSource<'_>> {
+    let (_, ordinal, spec) = mutation.projected_borrowed_variant_identity();
+    let tag = tag(ordinal)?;
+    let body = unsafe { &*std::ptr::from_ref(mutation).cast::<OrdinalVariant<M>>() };
+    Some(super::ArtifactPreparedOperationSource::Pack { tag, body, spec })
 }
+
+fn ordinal_pack_source<M: semio_framework_dsl_record::BorrowedDslVariants>(mutation: &M) -> Option<super::ArtifactPreparedOperationSource<'_>> {
+    variant_pack_source(mutation, |ordinal| u64::try_from(ordinal).ok())
+}
+
+/// 🏷️ Borrows the authored variant body and the prevalidated protocol tag for that variant.
+pub fn tagged_pack_source<'a, M: semio_framework_dsl_record::BorrowedDslVariants>(
+    mutation: &'a M,
+    tags: &[u64],
+) -> Option<super::ArtifactPreparedOperationSource<'a>> {
+    variant_pack_source(mutation, |ordinal| tags.get(ordinal).copied())
+}
+/// 🏷️ Borrows the intrinsic payload beneath an external variant key with its authored wire tag.
+pub fn tagged_key_pack_value_source<M:ArtifactCanonicalJsonTree>(
+    mutation:&M,tag:impl FnOnce(&str)->Option<u64>,
+)->Option<super::ArtifactPreparedOperationSource<'_>>{
+    let(tag,body)=pack_value::tagged_key(mutation,tag)?;
+    Some(super::ArtifactPreparedOperationSource::Pack{tag,body,spec:semio_os_pack::pack_rt::wire_value_spec()})
+}
+
+/// 🏷️ Borrows the intrinsic record beneath an authored leading variant field, excluding that field from the wire body.
+pub fn tagged_field_pack_value_source<'a,M:ArtifactCanonicalJsonTree>(
+    mutation:&'a M,field:&str,tag:impl FnOnce(&str)->Option<u64>,
+)->Option<super::ArtifactPreparedOperationSource<'a>>{
+    let(tag,body)=pack_value::tagged_field(mutation,field,tag)?;
+    Some(super::ArtifactPreparedOperationSource::Pack{tag,body,spec:semio_os_pack::pack_rt::wire_value_spec()})
+}
+
 impl<M:protocol::OpBinaryReceiving+semio_framework_dsl_record::BorrowedDslVariants+Send+Sync+'static> ArtifactOperationWire<M> where M::Receiving:Send{
  /// 🔢️ Registers a vocabulary whose persisted operations are `format | ordinal | record body`: the same borrowed variant is the original encoding source, so replacement and edit comparison re-encode the persisted bytes exactly.
  pub fn with_original_ordinal_binary_receiving(mut self)->Self{self.source=ordinal_pack_source::<M>;self.with_original_binary_receiving()}
@@ -93,13 +125,23 @@ impl<M:protocol::OpBinaryReceiving+ArtifactCanonicalJsonTree+Send+Sync+'static> 
  /// 🎒️ Pairs a vocabulary's full Pack Value OpBinary decoder with its original typed comparison projection.
  pub fn with_original_pack_value_receiving(self)->Self{
   let mut wire=self.with_original_binary_receiving();
-  wire.original_receiving.as_mut().unwrap().pack_value=Some(pack_value::source::<M>);
+  wire.original_receiving.as_mut().unwrap().pack_value=Some(pack_value::source::<M,true>);
+  wire
+ }
+ /// 🧾️ Pairs a bare intrinsic Value body with its authored native receiver.
+ pub fn with_original_wire_value_receiving(self)->Self{
+  let mut wire=self.with_original_binary_receiving();
+  let admission=wire.original_receiving.as_mut().unwrap();
+  admission.pack_value=Some(pack_value::source::<M,false>);
+  admission.raw_pack_value=true;
   wire
  }
 }
 impl<M> ArtifactOperationWire<M>{
  /// 🔍️ Borrows the registered Pack Value comparison projection without changing the Store publication codec.
  pub fn original_pack_value<'a>(&self,mutation:&'a M)->Option<&'a dyn FieldProjectionSource>{self.original_receiving.as_ref()?.pack_value.map(|project|project(mutation))}
+ /// 🧾️ Reports whether the registered Value comparison is the bare record body.
+ pub fn original_pack_value_is_raw(&self)->bool{self.original_receiving.as_ref().is_some_and(|admission|admission.raw_pack_value)}
 }
 /// 🧬️ A mutation vocabulary declares how its persisted operations are encoded and installs the matching original receiving on its operation wire; the Store installs it once for every vocabulary, so persisted history with supersessions replays.
 pub trait ArtifactPersistedOperation:Sized+Send+Sync+'static{

@@ -1,0 +1,23 @@
+{
+  "epochMs": 1792569600000,
+  "task": {
+    "taskId": "1234567890abcdef1234567890abcdef",
+    "status": "working",
+    "statusMessage": "started",
+    "createdAt": "2026-10-21T08:00:00.000Z",
+    "lastUpdatedAt": "2026-10-21T08:00:00.000Z",
+    "ttl": 3600000,
+    "pollInterval": 2000
+  },
+  "retention": [
+    { "request": {}, "ttl": 3600000 },
+    { "request": { "ttl": 0 }, "ttl": 3600000 },
+    { "request": { "ttl": 17 }, "ttl": 17 },
+    { "request": { "ttl": 999999999 }, "ttl": 86400000 }
+  ],
+  "requests": { "list": {}, "cancel": {}, "requests": { "tools": { "call": {} } } },
+  "outcomes": { "complete": "completed", "fail": "failed", "cancel": "cancelled" },
+  "errors": { "invalid": -32602, "busy": -32005, "cancelled": -32800 },
+  "ownerOnlyMethods": ["tasks/get", "tasks/result", "tasks/cancel"],
+  "relatedTaskMeta": "io.modelcontextprotocol/related-task"
+}

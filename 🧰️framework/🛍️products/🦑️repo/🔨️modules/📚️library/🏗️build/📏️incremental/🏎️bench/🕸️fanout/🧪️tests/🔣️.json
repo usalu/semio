@@ -1,0 +1,459 @@
+{
+ "metadata": {
+  "packages": [
+   {
+    "id": "value",
+    "name": "value",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "value"
+     }
+    ]
+   },
+   {
+    "id": "store",
+    "name": "store",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "store"
+     }
+    ]
+   },
+   {
+    "id": "core",
+    "name": "core",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "core"
+     }
+    ]
+   },
+   {
+    "id": "editor",
+    "name": "editor",
+    "targets": [
+     {
+      "kind": [
+       "cdylib"
+      ],
+      "name": "editor-wasm"
+     }
+    ]
+   },
+   {
+    "id": "app",
+    "name": "app",
+    "targets": [
+     {
+      "kind": [
+       "bin"
+      ],
+      "name": "app-cli"
+     }
+    ]
+   },
+   {
+    "id": "probe",
+    "name": "probe",
+    "targets": [
+     {
+      "kind": [
+       "bin"
+      ],
+      "name": "probe"
+     },
+     {
+      "kind": [
+       "test"
+      ],
+      "name": "probe-it"
+     }
+    ]
+   },
+   {
+    "id": "isolated",
+    "name": "isolated",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "isolated"
+     }
+    ]
+   },
+   {
+    "id": "mutations",
+    "name": "mutations",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "mutations"
+     }
+    ]
+   },
+   {
+    "id": "leaf0",
+    "name": "leaf0",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf0"
+     }
+    ]
+   },
+   {
+    "id": "leaf1",
+    "name": "leaf1",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf1"
+     }
+    ]
+   },
+   {
+    "id": "leaf2",
+    "name": "leaf2",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf2"
+     }
+    ]
+   },
+   {
+    "id": "leaf3",
+    "name": "leaf3",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf3"
+     }
+    ]
+   },
+   {
+    "id": "leaf4",
+    "name": "leaf4",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf4"
+     }
+    ]
+   },
+   {
+    "id": "leaf5",
+    "name": "leaf5",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf5"
+     }
+    ]
+   },
+   {
+    "id": "leaf6",
+    "name": "leaf6",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf6"
+     }
+    ]
+   },
+   {
+    "id": "leaf7",
+    "name": "leaf7",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "leaf7"
+     }
+    ]
+   },
+   {
+    "id": "outside",
+    "name": "outside",
+    "targets": [
+     {
+      "kind": [
+       "lib"
+      ],
+      "name": "outside"
+     }
+    ]
+   }
+  ],
+  "workspace_members": [
+   "value",
+   "store",
+   "core",
+   "editor",
+   "app",
+   "probe",
+   "isolated",
+   "mutations",
+   "leaf0",
+   "leaf1",
+   "leaf2",
+   "leaf3",
+   "leaf4",
+   "leaf5",
+   "leaf6",
+   "leaf7"
+  ],
+  "resolve": {
+   "nodes": [
+    {
+     "id": "value",
+     "deps": []
+    },
+    {
+     "id": "store",
+     "deps": [
+      {
+       "pkg": "value",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "core",
+     "deps": [
+      {
+       "pkg": "value",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "editor",
+     "deps": [
+      {
+       "pkg": "core",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      },
+      {
+       "pkg": "store",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "app",
+     "deps": [
+      {
+       "pkg": "editor",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "probe",
+     "deps": [
+      {
+       "pkg": "value",
+       "dep_kinds": [
+        {
+         "kind": "dev"
+        }
+       ]
+      },
+      {
+       "pkg": "outside",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "isolated",
+     "deps": []
+    },
+    {
+     "id": "mutations",
+     "deps": [
+      {
+       "pkg": "core",
+       "dep_kinds": [
+        {
+         "kind": "build"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf0",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf1",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf2",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf3",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf4",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf5",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf6",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "leaf7",
+     "deps": [
+      {
+       "pkg": "mutations",
+       "dep_kinds": [
+        {
+         "kind": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "outside",
+     "deps": []
+    }
+   ]
+  }
+ },
+ "queries": [
+  "value",
+  "store",
+  "core",
+  "editor",
+  "app",
+  "probe",
+  "isolated",
+  "missing",
+  "outside"
+ ]
+}

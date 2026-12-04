@@ -1,4 +1,4 @@
-import {readdirSync,statSync,watch,type FSWatcher} from "node:fs";
+import {lstatSync,readdirSync,watch,type FSWatcher} from "node:fs";
 import {join,sep} from "node:path";
 import {unwatchedSegmentsV1,type WatchConsumerV1} from "../🟦️.ts";
 
@@ -33,9 +33,9 @@ export function planWatchRootsV1(entries:readonly WatchEntryV1[],layout:WatchLay
 }
 
 const posix=(name:string):string=>name.split(sep).join("/").normalize("NFC");
-const directoryOf=(path:string):boolean=>{try{return statSync(path).isDirectory();}catch{return false;}};
+const directoryOf=(path:string):boolean=>{try{return lstatSync(path).isDirectory();}catch{return false;}};
 
-/** 👁️ Opens the watches of the plan and reports `(kind, path relative to the root)` like one recursive watch would, minus the excluded trees. A top-level directory that appears later gets its own recursive watch (its event is reported first, so a consumer sweeps it), one that disappears loses it, so a recreated directory is watched again. Any watch error goes to `onError` once; the caller decides whether to stop. */
+/** 👁️ Opens the watches of the plan and reports `(kind, path relative to the root)` like one recursive watch would, minus the excluded trees. A symbolic link is never followed (a link into a build output base would watch that whole tree). A top-level directory that appears later gets its own recursive watch (its event is reported first, so a consumer sweeps it), one that disappears loses it, so a recreated directory is watched again. Any watch error goes to `onError` once; the caller decides whether to stop. */
 export function openWatchSetV1(options:WatchSetOptionsV1):WatchSetV1{
  const {root,layout,listener,onError}=options,open=options.watchImpl??watch,handles=new Map<string,FSWatcher>(),excluded=new Set(layout.excluded.map(name=>name.normalize("NFC"))),expanded=layout.expanded??{};
  let closed=false,failed=false;

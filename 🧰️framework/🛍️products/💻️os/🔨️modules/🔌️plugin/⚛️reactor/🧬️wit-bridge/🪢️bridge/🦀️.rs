@@ -1,5 +1,6 @@
 //! 🪢️ The wasm32-wasip2 translation between the WIT reactor world and the kernel types.
 
+use crate::wire_payload::pack_wit_field;
 use semio_plugin_reactor_core::ARMED_TIMERS;
 use semio_framework::kernel::{ActorInstanceLifecycleReceipt, ActorUiPatchReceipt, Effect, Event, MessageEndpoint, TurnStatus, UiPatch};
 use std::cell::RefCell;
@@ -482,7 +483,10 @@ fn kernel_turn_result_to_wit(
     Ok(wit::TurnResult {
         retained_receipt:kernel_retained_receipt_to_wit(result.retained_receipt),
         ui_patches: result.ui_patches.iter().map(kernel_ui_patch_to_wit).collect(),
-        effects: result.effects.iter().cloned().map(kernel_effect_to_wit).collect::<Result<Vec<_>, _>>()?,
+        effects: result.effects.iter().map(|effect| match effect {
+            Effect::ClipboardWrite { fragment } => Ok(kernel_clipboard_write_to_wit(fragment)),
+            _ => kernel_effect_to_wit(effect.clone()),
+        }).collect::<Result<Vec<_>, _>>()?,
         presence: result.presence.iter().map(kernel_presence_update_to_wit).collect(),
         next_wake: result.next_wake,
         status: match &result.status {
@@ -500,11 +504,11 @@ fn kernel_turn_result_to_wit(
 }
 
 /// 👥️ M2: pack-encodes a whole `ui_contract::PresenceUpdate` into the WIT `presence-update.update`
-/// field — same `pack_patch_field` helper every `patch-op` variant already uses, since a
+/// field — same `pack_wit_field` helper every `patch-op` variant already uses, since a
 /// render-plane presence update is exactly as opaque to the WIT boundary as a patch op's payload.
 fn kernel_presence_update_to_wit(update: &ui_contract::PresenceUpdate) -> semio_plugin_abi::wasip2::exports::semio::framework::reactor::PresenceUpdate {
     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
-    wit::PresenceUpdate { update: pack_patch_field(&update) }
+    wit::PresenceUpdate { update: pack_wit_field(&update) }
 }
 
 fn kernel_ui_patch_to_wit(patch: &UiPatch) -> semio_plugin_abi::wasip2::exports::semio::framework::reactor::UiPatch {
@@ -518,17 +522,6 @@ fn kernel_ui_patch_to_wit(patch: &UiPatch) -> semio_plugin_abi::wasip2::exports:
     }
 }
 
-/// 🩹️ Packs any `Serialize` payload the same way `kernel_effect_to_wit`'s own `pack` helper does —
-/// shared here rather than duplicated because every `patch-op` variant but `Remove`/`SetRoot` carries
-/// exactly one `pack`-encoded field.
-// 🚫️async: E5 executor bridge — `store::pack_rt::encode_wire_value` is genuinely `async fn` (out of
-// this packet's `path_scope`, `🏪️store/**`); safe to resolve synchronously here for the same "world
-// actor has no host-async import" reason as this file's other WIT-boundary bridges.
-fn pack_patch_field<T: serde::Serialize>(value: &T) -> Vec<u8> {
-    let value = serde_json::to_value(value).map_or(semio_framework_value::DslValue::Null, |json| semio_framework_value::DslValue::from(&json));
-    store::pack_rt::encode_wire_value(&value)
-}
-
 /// 🩹️ Wire payload for `patch-set-activity`'s `activity: pack` field. `component.wit`'s
 /// `patch-set-activity` (`wit-flip`, 26/08/20) carries only `activity: pack`, with no sibling
 /// `disabled: bool`, while the contract crate's own `UiPatchOp::SetActivity` carries `disabled` as a
@@ -537,7 +530,7 @@ fn pack_patch_field<T: serde::Serialize>(value: &T) -> Vec<u8> {
 /// first packet to actually encode this op) by folding `disabled` into the packed payload instead of
 /// dropping it. A future packet editing `component.wit` may add a `disabled: bool` field there
 /// instead, at which point this wrapper — and its symmetric decode on the host side — goes away.
-/// 🌉️ `serde::Serialize` only — no `ToValue` derive: `pack_patch_field` bridges through
+/// 🌉️ `serde::Serialize` only — no `ToValue` derive: `pack_wit_field` bridges through
 /// `serde_json` now (`ui_contract::Activity` has no `ToValue` of its own), so this payload
 /// never needs one either.
 #[doc(hidden)]
@@ -549,18 +542,25 @@ pub struct ActivityPatchPayload<'a> {
 
 fn kernel_patch_op_to_wit(op: &UiPatchOp) -> wit_ui::PatchOp {
     match op {
-        UiPatchOp::Upsert(record) => wit_ui::PatchOp::Upsert(wit_ui::PatchUpsert { node: pack_patch_field(&record) }),
-        UiPatchOp::SetComponent { id, component } => wit_ui::PatchOp::SetComponent(wit_ui::PatchSetComponent { node: id.0, component: pack_patch_field(&component) }),
-        UiPatchOp::SetLayout { id, layout } => wit_ui::PatchOp::SetLayout(wit_ui::PatchSetLayout { node: id.0, layout: pack_patch_field(&layout) }),
-        UiPatchOp::SetActivity { id, activity, disabled } => wit_ui::PatchOp::SetActivity(wit_ui::PatchSetActivity { node: id.0, activity: pack_patch_field(&ActivityPatchPayload { activity, disabled: *disabled }) }),
+        UiPatchOp::Upsert(record) => wit_ui::PatchOp::Upsert(wit_ui::PatchUpsert { node: pack_wit_field(&record) }),
+        UiPatchOp::SetComponent { id, component } => wit_ui::PatchOp::SetComponent(wit_ui::PatchSetComponent { node: id.0, component: pack_wit_field(&component) }),
+        UiPatchOp::SetLayout { id, layout } => wit_ui::PatchOp::SetLayout(wit_ui::PatchSetLayout { node: id.0, layout: pack_wit_field(&layout) }),
+        UiPatchOp::SetActivity { id, activity, disabled } => wit_ui::PatchOp::SetActivity(wit_ui::PatchSetActivity { node: id.0, activity: pack_wit_field(&ActivityPatchPayload { activity, disabled: *disabled }) }),
         UiPatchOp::SetChildren { id, children } => wit_ui::PatchOp::SetChildren(wit_ui::PatchSetChildren { node: id.0, children: children.iter().map(|child| child.0).collect() }),
-        UiPatchOp::SetStyle { id, style } => wit_ui::PatchOp::SetStyle(wit_ui::PatchSetStyle { node: id.0, style: pack_patch_field(&style) }),
-        UiPatchOp::SetAccessibility { id, accessibility } => wit_ui::PatchOp::SetAccessibility(wit_ui::PatchSetAccessibility { node: id.0, accessibility: pack_patch_field(&accessibility) }),
-        UiPatchOp::SetBindings { id, bindings } => wit_ui::PatchOp::SetBindings(wit_ui::PatchSetBindings { node: id.0, bindings: pack_patch_field(&bindings) }),
-        UiPatchOp::SetMenu { id, menu } => wit_ui::PatchOp::SetMenu(wit_ui::PatchSetMenu { node: id.0, menu: pack_patch_field(&menu) }),
+        UiPatchOp::SetStyle { id, style } => wit_ui::PatchOp::SetStyle(wit_ui::PatchSetStyle { node: id.0, style: pack_wit_field(&style) }),
+        UiPatchOp::SetAccessibility { id, accessibility } => wit_ui::PatchOp::SetAccessibility(wit_ui::PatchSetAccessibility { node: id.0, accessibility: pack_wit_field(&accessibility) }),
+        UiPatchOp::SetBindings { id, bindings } => wit_ui::PatchOp::SetBindings(wit_ui::PatchSetBindings { node: id.0, bindings: pack_wit_field(&bindings) }),
+        UiPatchOp::SetMenu { id, menu } => wit_ui::PatchOp::SetMenu(wit_ui::PatchSetMenu { node: id.0, menu: pack_wit_field(&menu) }),
         UiPatchOp::Remove { id } => wit_ui::PatchOp::Remove(id.0),
         UiPatchOp::SetRoot { id } => wit_ui::PatchOp::SetRoot(id.0),
     }
+}
+
+/// 📋️ Encodes the original clipboard fragment directly from the turn’s borrowed effect.
+fn kernel_clipboard_write_to_wit(fragment: &semio_framework::kernel::ClipboardFragment) -> semio_plugin_abi::wasip2::exports::semio::framework::reactor::Effect {
+    semio_plugin_abi::wasip2::exports::semio::framework::reactor::Effect::ClipboardWrite(
+        wit_effects::ClipboardWriteEffect { fragment: pack_wit_field(fragment) },
+    )
 }
 
 /// 🔀️ kernel `Effect` → WIT `effect`. Field-for-field per `📓️design-abi.md` §2's table; complex
@@ -575,19 +575,15 @@ fn kernel_patch_op_to_wit(op: &UiPatchOp) -> wit_ui::PatchOp {
 /// actor` imports no `host-async`, so this store call never has anything real to suspend on.
 fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::exports::semio::framework::reactor::Effect, semio_framework::Fault> {
     use semio_plugin_abi::wasip2::exports::semio::framework::reactor as wit;
-    fn pack<T: serde::Serialize>(value: &T) -> Vec<u8> {
-        let value = serde_json::to_value(value).map_or(semio_framework_value::DslValue::Null, |json| semio_framework_value::DslValue::from(&json));
-        store::pack_rt::encode_wire_value(&value)
-    }
     fn origin_number(value: &str) -> Result<u64, semio_framework::Fault> {
         if value.is_empty() || value.len() > 1 && value.starts_with('0') || !value.bytes().all(|byte| byte.is_ascii_digit()) { return Err(staging_fault("noncanonical typed effect origin")); }
         value.parse().map_err(|_| staging_fault("typed effect origin exceeds u64"))
     }
     Ok(match effect {
-        Effect::OpenWindow { req, kind, params } => wit::Effect::OpenWindow(wit_effects::OpenWindowEffect { req: req.0, params: wit_effects::OpenWindowParams { kind: kind.0, params: pack(&params) } }),
+        Effect::OpenWindow { req, kind, params } => wit::Effect::OpenWindow(wit_effects::OpenWindowEffect { req: req.0, params: wit_effects::OpenWindowParams { kind: kind.0, params: pack_wit_field(&params) } }),
         Effect::CloseWindow { window } => wit::Effect::CloseWindow(wit_effects::CloseWindowEffect { window: window.0.to_string() }),
         Effect::Notify { message } => wit::Effect::Notify(wit_effects::NotifyEffect { message }),
-        Effect::ClipboardWrite { fragment } => wit::Effect::ClipboardWrite(wit_effects::ClipboardWriteEffect { fragment: pack(&fragment) }),
+        Effect::ClipboardWrite { fragment } => kernel_clipboard_write_to_wit(&fragment),
         Effect::RequestSync => wit::Effect::RequestSync,
         Effect::Navigate { uri } => wit::Effect::Navigate(wit_effects::NavigateEffect { uri }),
         Effect::LoadDocument { pack: doc_pack, spr } => wit::Effect::LoadDocument(wit_effects::LoadDocumentEffect { doc_pack, spr }),
@@ -595,14 +591,14 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         Effect::OpenExternalUrl { url } => wit::Effect::OpenExternalUrl(wit_effects::OpenExternalUrlEffect { url }),
         Effect::SetPanel { panel_json } => wit::Effect::SetPanel(wit_effects::SetPanelEffect { panel_json }),
         Effect::DownloadMediaExport { filename, mime_type, data, encoding } => wit::Effect::DownloadMediaExport(wit_effects::DownloadMediaExportEffect { filename, mime_type, data, encoding }),
-        Effect::IconRenderExport { items } => wit::Effect::IconRenderExport(wit_effects::IconRenderExportEffect { items: pack(&items) }),
-        Effect::VideoRenderExport { filename, program } => wit::Effect::VideoRenderExport(wit_effects::VideoRenderExportEffect { filename, program: pack(&program) }),
+        Effect::IconRenderExport { items } => wit::Effect::IconRenderExport(wit_effects::IconRenderExportEffect { items: pack_wit_field(&items) }),
+        Effect::VideoRenderExport { filename, program } => wit::Effect::VideoRenderExport(wit_effects::VideoRenderExportEffect { filename, program: pack_wit_field(&program) }),
         Effect::RequestFileOpen { req, accept, read_as, import_action, args, multiple, max_file_bytes } => {
-            wit::Effect::RequestFileOpen(wit_effects::RequestFileOpenEffect { req: req.0, params: wit_effects::RequestFileOpenParams { accept, read_as, multiple, import_action, args: args.map(|value| pack(&value)), max_file_bytes } })
+            wit::Effect::RequestFileOpen(wit_effects::RequestFileOpenEffect { req: req.0, params: wit_effects::RequestFileOpenParams { accept, read_as, multiple, import_action, args: args.map(|value| pack_wit_field(&value)), max_file_bytes } })
         }
         Effect::RequestMediaFrames { req, accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args } => wit::Effect::RequestMediaFrames(wit_effects::RequestMediaFramesEffect {
             req: req.0,
-            params: wit_effects::RequestMediaFramesParams { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args: args.map(|value| pack(&value)) },
+            params: wit_effects::RequestMediaFramesParams { accept, frame_action, done_action, fallback_action, sample_stride, max_frames, max_long_edge_px, fps_hint, payload, args: args.map(|value| pack_wit_field(&value)) },
         }),
         Effect::SpawnPluginInstance { req, plugin_id, app_id, os_instance_id, label, document_json } => {
             wit::Effect::SpawnPluginInstance(wit_effects::SpawnPluginInstanceEffect { req: req.0, params: wit_effects::SpawnPluginInstanceParams { plugin_id, app_id, os_instance_id, label, artifact_json: document_json } })
@@ -613,22 +609,22 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         }),
         Effect::SetActiveUtility { window_id, utility_id } => wit::Effect::SetActiveUtility(wit_effects::SetActiveUtilityEffect { window_id, utility_id }),
         Effect::SetActiveTool { tool_id } => wit::Effect::SetActiveTool(wit_effects::SetActiveToolEffect { tool_id }),
-        Effect::OpenDialog { req, dialog_id, args } => wit::Effect::OpenDialog(wit_effects::OpenDialogEffect { req: req.0, params: wit_effects::OpenDialogParams { dialog_id, args: args.map(|value| pack(&value)) } }),
-        Effect::DispatchAction { req, action, args, delay_ms } => wit::Effect::DispatchAction(wit_effects::DispatchActionEffect { req: req.0, params: wit_effects::DispatchActionParams { action, args: args.map(|value| pack(&value)), delay_ms } }),
-        Effect::ReplayShellCommand { action_id, args } => wit::Effect::ReplayShellCommand(wit_effects::ReplayShellCommandEffect { action_id, args: args.map(|value| pack(&value)) }),
+        Effect::OpenDialog { req, dialog_id, args } => wit::Effect::OpenDialog(wit_effects::OpenDialogEffect { req: req.0, params: wit_effects::OpenDialogParams { dialog_id, args: args.map(|value| pack_wit_field(&value)) } }),
+        Effect::DispatchAction { req, action, args, delay_ms } => wit::Effect::DispatchAction(wit_effects::DispatchActionEffect { req: req.0, params: wit_effects::DispatchActionParams { action, args: args.map(|value| pack_wit_field(&value)), delay_ms } }),
+        Effect::ReplayShellCommand { action_id, args } => wit::Effect::ReplayShellCommand(wit_effects::ReplayShellCommandEffect { action_id, args: args.map(|value| pack_wit_field(&value)) }),
         Effect::InvokeExtension { req, extension_id, capability, request_json, .. } => {
             wit::Effect::InvokeExtension(wit_effects::InvokeExtensionEffect { req: req.0, params: wit_effects::InvokeExtensionParams { extension_id, capability, payload: request_json.into_bytes() } })
         }
         Effect::SendMessage { target, payload } => wit::Effect::SendMessage(wit_effects::SendMessageEffect { target: kernel_endpoint_to_wit(target), payload }),
         Effect::PublishEvent { topic, payload } => wit::Effect::PublishEvent(wit_effects::PublishEventEffect { topic, payload }),
-        Effect::BlobWrite { req, media_type, bytes } => wit::Effect::BlobWrite(wit_effects::BlobWriteEffect { req: req.0, params: wit_effects::BlobWriteParams { media_type: pack(&media_type), bytes } }),
+        Effect::BlobWrite { req, media_type, bytes } => wit::Effect::BlobWrite(wit_effects::BlobWriteEffect { req: req.0, params: wit_effects::BlobWriteParams { media_type: pack_wit_field(&media_type), bytes } }),
         Effect::BlobLoad { req, hash } => wit::Effect::BlobLoad(wit_effects::BlobLoadEffect { req: req.0, params: wit_effects::BlobLoadParams { hash } }),
         Effect::HttpRequest { req, method, url, headers, body, stream } => wit::Effect::HttpRequest(wit_effects::HttpRequestEffect { req: req.0, params: wit_effects::HttpParams { method, url, headers, body, streaming: stream } }),
         Effect::DocumentRead { req, doc, lane } => wit::Effect::ArtifactRead(wit_effects::ArtifactReadEffect { req: req.0, params: wit_effects::ArtifactReadParams { doc: doc.0.to_string(), lane } }),
         Effect::DocumentWrite { req, doc, lane, ops } => wit::Effect::ArtifactWrite(wit_effects::ArtifactWriteEffect { req: req.0, params: wit_effects::ArtifactWriteParams { doc: doc.0.to_string(), lane, ops } }),
         Effect::LinkResolve { req, link } => wit::Effect::LinkResolve(wit_effects::LinkResolveEffect { req: req.0, link: link.into_bytes() }),
-        Effect::RegistryQuery { req, kind, filter } => wit::Effect::RegistryQuery(wit_effects::RegistryQueryEffect { req: req.0, params: wit_effects::RegistryQueryParams { kind, filter: filter.map(|value| pack(&value)).unwrap_or_default() } }),
-        Effect::IoCompose { req, key, sources } => wit::Effect::IoCompose(wit_effects::IoComposeEffect { req: req.0, params: wit_effects::IoComposeParams { key: key.into_bytes(), sources: pack(&sources) } }),
+        Effect::RegistryQuery { req, kind, filter } => wit::Effect::RegistryQuery(wit_effects::RegistryQueryEffect { req: req.0, params: wit_effects::RegistryQueryParams { kind, filter: filter.map(|value| pack_wit_field(&value)).unwrap_or_default() } }),
+        Effect::IoCompose { req, key, sources } => wit::Effect::IoCompose(wit_effects::IoComposeEffect { req: req.0, params: wit_effects::IoComposeParams { key: key.into_bytes(), sources: pack_wit_field(&sources) } }),
         Effect::CacheDerive { req, engine_id, input } => wit::Effect::CacheDerive(wit_effects::CacheDeriveEffect { req: req.0, params: wit_effects::CacheDeriveParams { engine_id, input } }),
         Effect::CacheRead { req, engine_id, key } => wit::Effect::CacheRead(wit_effects::CacheReadEffect { req: req.0, params: wit_effects::CacheReadParams { engine_id, key: key.into_bytes() } }),
         Effect::SetTimer { id, after_ms, repeat } => {

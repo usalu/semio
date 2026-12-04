@@ -1,7 +1,8 @@
 //! 🏠️ The declared repo command tree, twin of `NewRootWithConfig`: the flag builders, the command builders and the root.
 
-use super::verbs;
-use semio_framework_repo_cli_command_framework::{Action, Arity, Command, Flag};
+use semio_framework_repo_cli_verbs as verbs;
+pub use semio_framework_repo_cli_command_framework::Command;
+use semio_framework_repo_cli_command_framework::{Action, Arity, Flag};
 
 //#region 🧭️RepoCli
 //#region 🌳️CommandTree
@@ -9,9 +10,63 @@ use semio_framework_repo_cli_command_framework::{Action, Arity, Command, Flag};
 /// ⏱️ The wall-clock budget of one invocation when `--timeout` is not given: five minutes.
 pub const DEFAULT_TIMEOUT_NANOSECONDS: i64 = 300_000_000_000;
 
+#[derive(serde::Deserialize)]
+struct RootCommand<'a> {
+    usage: &'a str,
+    #[serde(default, borrow, rename = "invalidOperand")]
+    invalid_operand: std::collections::BTreeMap<&'a str, &'a str>,
+    #[serde(default, borrow)]
+    children: Vec<RootCommand<'a>>,
+    #[serde(borrow)]
+    summary: std::collections::BTreeMap<&'a str, &'a str>,
+}
+
+static ROOT_COMMANDS: std::sync::LazyLock<Vec<RootCommand<'static>>> = std::sync::LazyLock::new(|| {
+    serde_json::from_str(include_str!("root.json")).expect("native command catalogue")
+});
+
+fn registered(path: &[&str]) -> &'static RootCommand<'static> {
+    let mut children = ROOT_COMMANDS.as_slice();
+    let mut current = None;
+    for name in path {
+        let row = children.iter().find(|row| row.usage.split_ascii_whitespace().next() == Some(*name)).expect("registered native command");
+        children = &row.children;
+        current = Some(row);
+    }
+    current.expect("nonempty native command path")
+}
+
+fn root_command(name: &str) -> Command {
+    let row = registered(&[name]);
+    Command::new(row.usage, row.summary["en"])
+}
+
+fn child_command(parent: &str, name: &str) -> Command {
+    let row = registered(&[parent, name]);
+    Command::new(row.usage, row.summary["en"])
+}
+
+/// 🚫️ Formats a rejected operand in the request language.
+pub fn invalid_operand(path: &[&str], language: &str, operand: &str) -> String {
+    registered(path).invalid_operand[language].replace("{operand}", operand)
+}
+
+/// 📖️ Renders one registered command using the selected language.
+pub fn command_help(path: &[&str], language: &str, usage: &str, commands: &str) -> String {
+    let row = registered(path);
+    Command::render_help(row.summary[language], row.usage, usage, commands,
+        row.children.iter().map(|child| (child.usage.split_ascii_whitespace().next().unwrap(), child.summary[language])))
+}
+
+/// 🗂️ Lists root command synopses and their localized summaries in registration order.
+pub fn summaries(language: &str) -> Vec<(String, String)> {
+    ROOT_COMMANDS.iter().map(|row| (row.usage.to_owned(), row.summary[language].to_owned())).collect()
+}
+
 /// 🌳️ The whole declared repo command tree, twin of `NewRootWithConfig`.
 pub fn root() -> Command {
     Command::new("repo", "Monorepo CLI for Compose")
+        .persistent(Flag::text("lang", "", "Output language (en or de)"))
         .persistent(Flag::text("format", "md", "Output format: md, text, json"))
         .persistent(Flag::boolean("md", "Shorthand for --format md"))
         .persistent(Flag::boolean("text", "Shorthand for --format text"))
@@ -20,9 +75,9 @@ pub fn root() -> Command {
         .persistent(Flag::text("repo", "", "Repo root path"))
         .persistent(Flag::duration("timeout", DEFAULT_TIMEOUT_NANOSECONDS, "Timeout for command execution"))
         .children(vec![
-            Command::new("mcp [kind]", "Run MCP server (optional kind: client, cursor, copilot, claude, codex, kiro)").args(Arity::AtMost(1)).flag(Flag::boolean("dry-run", "Initialize and exit without starting server")).run(verbs::mcp),
-            Command::new("graphql [query]", "Execute a GraphQL query").args(Arity::AtMost(1)).flag(Flag::text("query", "", "GraphQL query")).flag(Flag::text("vars", "", "GraphQL variables JSON").short("v")).run(verbs::graphql),
-            Command::new("test [testable-id-or-uri]...", "Run tests for given entities").run(verbs::test),
+            root_command("mcp").args(Arity::AtMost(1)).flag(Flag::boolean("dry-run", "Initialize and exit without starting server")).run(verbs::mcp),
+            root_command("graphql").args(Arity::AtMost(1)).flag(Flag::text("query", "", "GraphQL query")).flag(Flag::text("vars", "", "GraphQL variables JSON").short("v")).run(verbs::graphql),
+            root_command("test").run(verbs::test),
             ticket_command(),
             todo_command(),
             goal_command(),
@@ -30,40 +85,40 @@ pub fn root() -> Command {
             folder_command(),
             file_command(),
             section_command(),
-            Command::new("move <source> <target>", "Move an artifact from source to target").args(Arity::Exact(2)).run(verbs::move_artifact),
-            Command::new("integrate [source] [target]", "Integrate source code into a target file section")
+            root_command("move").args(Arity::Exact(2)).run(verbs::move_artifact),
+            root_command("integrate")
                 .args(Arity::AtMost(2))
                 .flags(vec![Flag::text("file", "", "Source file path"), Flag::text("target-file", "", "Target file path"), Flag::text("target-section", "", "Target section name"), Flag::text("parent-section", "", "Parent section name")])
                 .run(verbs::integrate),
-            Command::new("extract [source] [target]", "Extract a section from a source file into a target file")
+            root_command("extract")
                 .args(Arity::AtMost(2))
                 .flags(vec![Flag::text("file", "", "Source file path"), Flag::text("section", "", "Section name"), Flag::text("parent-section", "", "Parent section name"), Flag::text("target-file", "", "Target file path")])
                 .run(verbs::extract),
-            Command::new("rename <old> <new> [scope]", "Rename a token across non-gitignored files (all case variants)").args(Arity::Between(2, 3)).run(verbs::rename),
-            Command::new("sync", "Synchronize monorepo artifacts").run(verbs::sync).children(vec![
-                Command::new("github", "Synchronize local state with GitHub").run(verbs::sync_management),
-                Command::new("management", "Synchronize local state with management provider").run(verbs::sync_management),
+            root_command("rename").args(Arity::Between(2, 3)).run(verbs::rename),
+            root_command("sync").run(verbs::sync).children(vec![
+                child_command("sync", "github").run(verbs::sync_management),
+                child_command("sync", "management").run(verbs::sync_management),
             ]),
-            Command::new("search [query]", "Search monorepo tree").args(Arity::AtMost(1)).flags(tree_flags()).run(verbs::search),
-            Command::new("list [query]", "Stream a flat list of monorepo items").args(Arity::AtMost(1)).flag(Flag::int("limit", 0, "Maximum number of items to output (0 = unlimited)")).flags(tree_flags()).flag(Flag::boolean("sorted", "Collect all results and sort by ID before output")).run(verbs::list),
-            Command::new("query [keywords]", "Keyword search across monorepo resources").run(verbs::query),
-            Command::new("tree", "Show a repository tree").children(vec![
-                Command::new("monorepo [query]", "Show the monorepo tree").args(Arity::AtMost(1)).flag(Flag::text("scope", "", "Restrict the projection to this repository-relative path")).flags(tree_flags()).run(verbs::tree_monorepo),
-                Command::new("goal", "Show the goal and ticket tree").args(Arity::None).run(verbs::tree_goal),
-                Command::new("statute", "Show the statute tree").args(Arity::None).run(verbs::tree_statute),
-                Command::new("territory", "Show the territory tree").args(Arity::None).run(verbs::tree_territory),
+            root_command("search").args(Arity::AtMost(1)).flags(tree_flags()).run(verbs::search),
+            root_command("list").args(Arity::AtMost(1)).flag(Flag::int("limit", 0, "Maximum number of items to output (0 = unlimited)")).flags(tree_flags()).flag(Flag::boolean("sorted", "Collect all results and sort by ID before output")).run(verbs::list),
+            root_command("query").run(verbs::query),
+            root_command("tree").children(vec![
+                child_command("tree", "monorepo").args(Arity::AtMost(1)).flag(Flag::text("scope", "", "Restrict the projection to this repository-relative path")).flags(tree_flags()).run(verbs::tree_monorepo),
+                child_command("tree", "goal").args(Arity::None).run(verbs::tree_goal),
+                child_command("tree", "statute").args(Arity::None).run(verbs::tree_statute),
+                child_command("tree", "territory").args(Arity::None).run(verbs::tree_territory),
             ]),
-            Command::new("export [output]", "Export repo data to an event log").args(Arity::AtMost(1)).run(verbs::export),
-            Command::new("hook <event> <client>", "Run a lifecycle hook (git or agent)")
+            root_command("export").args(Arity::AtMost(1)).run(verbs::export),
+            root_command("hook")
                 .args(Arity::Between(1, 2))
                 .flags(vec![Flag::text("tool-name", "", "Tool name for tool-related events"), Flag::text("tool-args", "", "Tool arguments for tool-related events"), Flag::text("file", "", "File path for code events"), Flag::text("parent", "", "Parent agent info for agent events")])
                 .run(verbs::hook),
-            Command::new("mermaid <visualization>", "Generate mermaid diagram strings").children(vec![
-                Command::new("loc-by-technologies-bundles-folders-files", "LOC treemap grouped by technology, bundle, folder, file").args(Arity::None).run(verbs::mermaid_technologies),
-                Command::new("loc-by-contributors", "LOC treemap grouped by contributor (via git blame)").args(Arity::None).run(verbs::mermaid_contributors),
-                Command::new("loc-by-language", "LOC treemap grouped by programming language").args(Arity::None).run(verbs::mermaid_languages),
+            root_command("mermaid").children(vec![
+                child_command("mermaid", "loc-by-technologies-bundles-folders-files").args(Arity::None).run(verbs::mermaid_technologies),
+                child_command("mermaid", "loc-by-contributors").args(Arity::None).run(verbs::mermaid_contributors),
+                child_command("mermaid", "loc-by-language").args(Arity::None).run(verbs::mermaid_languages),
             ]),
-            Command::new("loc", "Tracked-file LOC (code, markup, data) plus git deltas; internal scan (no cloc)")
+            root_command("loc")
                 .args(Arity::None)
                 .flags(vec![
                     Flag::boolean("history", &format!("Per-commit time series; walks --branch (default: {}) without checkout", semio_framework_repo_metrics::DEFAULT_BRANCH)),
@@ -73,49 +128,49 @@ pub fn root() -> Command {
                     Flag::texts("languages", &semio_framework_repo_metrics::DEFAULT_CODE_LANGUAGES, "Limits which programming-language buckets are counted; markup/data always included when matched"),
                 ])
                 .run(verbs::loc),
-            Command::new("technology", "Manage technologies").run(verbs::technology).children(vec![
-                Command::new("list", "List technologies").flags(stream_flags()).run(verbs::technology_list),
-                Command::new("tree", "Show technology tree Structure").flags(stream_flags()).run(verbs::technology_tree),
+            root_command("technology").run(verbs::technology).children(vec![
+                child_command("technology", "list").flags(stream_flags()).run(verbs::technology_list),
+                child_command("technology", "tree").flags(stream_flags()).run(verbs::technology_tree),
             ]),
-            Command::new("bundle", "Bundle management commands").children(vec![
-                Command::new("list", "List bundles").flags(stream_flags()).flags(status_flags()).run(verbs::bundle_list),
-                Command::new("tree", "Show bundle tree").flags(stream_flags()).flags(status_flags()).run(verbs::bundle_tree),
+            root_command("bundle").children(vec![
+                child_command("bundle", "list").flags(stream_flags()).flags(status_flags()).run(verbs::bundle_list),
+                child_command("bundle", "tree").flags(stream_flags()).flags(status_flags()).run(verbs::bundle_tree),
             ]),
-            Command::new("analyze [scope]", "Analyze codebase for breachs").args(Arity::AtMost(1)).run(verbs::analyze),
-            Command::new("entity-emojis", "List all entity-identifying emojis").args(Arity::None).run(verbs::entity_emojis),
-            Command::new("configure", "Remove blocking git hooks; repo config files are edited manually").run(verbs::configure),
-            Command::new("micro-commit [subcommand] [args...]", "Micro-commit workflow (reset, prepare-commit-msg, stage, diff, prepare)").raw().run(verbs::micro_commit),
-            Command::new("benchmark", "Run benchmarks for all ecosystems").flag(Flag::boolean("dry-run", "Initialize and exit without running benchmarks")).run(verbs::benchmark),
-            Command::new("update [target]", "Update dependencies (npm, python, rust, go, dotnet)")
+            root_command("analyze").args(Arity::AtMost(1)).run(verbs::analyze),
+            root_command("entity-emojis").args(Arity::None).run(verbs::entity_emojis),
+            root_command("configure").run(verbs::configure),
+            root_command("micro-commit").raw().run(verbs::micro_commit),
+            root_command("benchmark").flag(Flag::boolean("dry-run", "Initialize and exit without running benchmarks")).run(verbs::benchmark),
+            root_command("update")
                 .flag(Flag::boolean("dry-run", "Show what would be updated without making changes"))
                 .flag(Flag::boolean("apply", "Apply updates (default is dry-run)"))
                 .run(verbs::update),
-            Command::new("auth", "Server authentication").children(vec![
-                Command::new("whoami", "Show current authenticated developer").run(verbs::auth_whoami),
-                Command::new("status", "Show server connection status").run(verbs::auth_status),
+            root_command("auth").children(vec![
+                child_command("auth", "whoami").run(verbs::auth_whoami),
+                child_command("auth", "status").run(verbs::auth_status),
             ]),
-            Command::new("autofix [scope]", "Apply autofixes for breachs").args(Arity::AtMost(1)).run(verbs::autofix),
-            Command::new("statute", "Statute management commands").children(vec![
-                Command::new("list", "List statutes").flags(stream_flags()).run(verbs::statute_list),
-                Command::new("tree", "Show statute tree").flags(stream_flags()).run(verbs::statute_tree),
+            root_command("autofix").args(Arity::AtMost(1)).run(verbs::autofix),
+            root_command("statute").children(vec![
+                child_command("statute", "list").flags(stream_flags()).run(verbs::statute_list),
+                child_command("statute", "tree").flags(stream_flags()).run(verbs::statute_tree),
             ]),
-            Command::new("checkpoint", "Checkpoint management commands").children(vec![Command::new("list", "List checkpoints").flag(Flag::int("limit", 100, "Maximum number of checkpoints to show")).flags(stream_flags()).run(verbs::checkpoint_list)]),
-            Command::new("interaction", "Interaction management commands").children(vec![
-                Command::new("list", "List all interactions").flag(Flag::boolean("sorted", "Sort interactions by date instead of streaming")).flags(stream_flags()).run(verbs::interaction_list),
-                Command::new("tree", "Show interactions within goal/ticket tree").flags(stream_flags()).run(verbs::interaction_tree),
+            root_command("checkpoint").children(vec![child_command("checkpoint", "list").flag(Flag::int("limit", 100, "Maximum number of checkpoints to show")).flags(stream_flags()).run(verbs::checkpoint_list)]),
+            root_command("interaction").children(vec![
+                child_command("interaction", "list").flag(Flag::boolean("sorted", "Sort interactions by date instead of streaming")).flags(stream_flags()).run(verbs::interaction_list),
+                child_command("interaction", "tree").flags(stream_flags()).run(verbs::interaction_tree),
             ]),
-            Command::new("draft", "Draft management commands").children(vec![
-                Command::new("create [title]", "Create a new draft").flag(Flag::texts("files", &[], "Files to include in the draft")).run(verbs::draft_create),
-                Command::new("delete [slug]", "Delete a draft").run(verbs::draft_delete),
-                list_command("List drafts", verbs::draft_list),
+            root_command("draft").children(vec![
+                child_command("draft", "create").flag(Flag::texts("files", &[], "Files to include in the draft")).run(verbs::draft_create),
+                child_command("draft", "delete").run(verbs::draft_delete),
+                list_command("draft", verbs::draft_list),
             ]),
-            Command::new("definition", "Definition management commands").children(vec![Command::new("list", "List definitions").alias("tree").args(Arity::AtMost(1)).flag(Flag::text("file", "", "File path")).flags(stream_flags()).run(verbs::definition_list)]),
+            root_command("definition").children(vec![child_command("definition", "list").alias("tree").args(Arity::AtMost(1)).flag(Flag::text("file", "", "File path")).flags(stream_flags()).run(verbs::definition_list)]),
         ])
 }
 
 /// 📃️ A `list` subcommand fronting one read document.
-fn list_command(short: &str, action: Action) -> Command {
-    Command::new("list", short).args(Arity::None).run(action)
+fn list_command(parent: &str, action: Action) -> Command {
+    child_command(parent, "list").args(Arity::None).run(action)
 }
 
 /// 🔘️ Paired `--only-*` / `--no-*` switches.
@@ -248,8 +303,8 @@ fn vocabulary_flags(llm: bool, effort: bool, client: bool) -> Vec<Flag> {
 }
 
 fn ticket_command() -> Command {
-    Command::new("ticket", "Ticket management commands").children(vec![
-        Command::new("change <path>", "Change a ticket")
+    root_command("ticket").children(vec![
+        child_command("ticket", "change")
             .args(Arity::Exact(1))
             .flags(vec![
                 Flag::text("parent", "", "New parent ticket slug"),
@@ -261,7 +316,7 @@ fn ticket_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, true))
             .run(verbs::ticket_change),
-        Command::new("open [emoji] [goal] [title] [prompt] [client] [llm]", "Open a new ticket")
+        child_command("ticket", "open")
             .flags(vec![
                 Flag::text("emoji", "", "Ticket emoji"),
                 Flag::text("title", "", "Ticket title"),
@@ -278,7 +333,7 @@ fn ticket_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, true))
             .run(verbs::ticket_open),
-        Command::new("close [path] [summary] [files...]", "Close a ticket")
+        child_command("ticket", "close")
             .flags(vec![
                 Flag::boolean("all", "Close all open tickets"),
                 Flag::int("year", 0, "Ticket year"),
@@ -291,7 +346,7 @@ fn ticket_command() -> Command {
                 Flag::text("title", "", "Title"),
             ])
             .run(verbs::ticket_close),
-        Command::new("reopen [path] [prompt] [client] [llm]", "Reopen a ticket")
+        child_command("ticket", "reopen")
             .flags(vec![
                 Flag::boolean("no-management", "Skip management provider operations"),
                 Flag::int("year", 0, "Ticket year"),
@@ -309,40 +364,40 @@ fn ticket_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, true))
             .run(verbs::ticket_reopen),
-        Command::new("purge-artifacts [path]", "Plan the removal of generated output above 5 MiB (files) or 10 MiB (folders) from closed tickets; only --apply removes it | Plant das Entfernen von generierten Ausgaben über 5 MiB (Dateien) oder 10 MiB (Ordner) geschlossener Tickets; nur --apply entfernt sie").flag(Flag::boolean("apply", "Remove the planned output instead of only printing the plan | Geplante Ausgaben entfernen statt nur den Plan auszugeben")).run(verbs::ticket_purge_artifacts),
-        Command::new("list", "List tickets")
+        child_command("ticket", "purge-artifacts").flag(Flag::boolean("apply", "Remove the planned output instead of only printing the plan | Geplante Ausgaben entfernen statt nur den Plan auszugeben")).run(verbs::ticket_purge_artifacts),
+        child_command("ticket", "list")
             .args(Arity::None)
             .flags(vec![Flag::text("status", "", "Filter by status (open or closed)"), Flag::int("year", 0, "Ticket year"), Flag::int("month", 0, "Ticket month"), Flag::int("day", 0, "Ticket day")])
             .run(verbs::ticket_list),
-        single_ticket_command("show", "Show one ticket", verbs::ticket_show),
-        single_ticket_command("files", "List the files of one ticket", verbs::ticket_files),
+        single_ticket_command("show", verbs::ticket_show),
+        single_ticket_command("files", verbs::ticket_files),
     ])
 }
 
 /// 🎫️ A ticket verb whose operand or `--slug` flag names one ticket.
-fn single_ticket_command(name: &str, short: &str, action: Action) -> Command {
-    Command::new(&format!("{name} [path]"), short)
+fn single_ticket_command(name: &str, action: Action) -> Command {
+    child_command("ticket", name)
         .args(Arity::AtMost(1))
         .flags(vec![Flag::int("year", 0, "Ticket year"), Flag::int("month", 0, "Ticket month"), Flag::int("day", 0, "Ticket day"), Flag::text("slug", "", "Ticket slug")])
         .run(action)
 }
 
 fn todo_command() -> Command {
-    Command::new("todo", "Todo management commands").children(vec![
-        Command::new("create [parent-id] [name] [description]", "Create a todo").args(Arity::AtMost(3)).flags(vec![Flag::text("parent", "", "Parent ID"), Flag::text("name", "", "Todo name"), Flag::text("description", "", "Todo description")]).run(verbs::todo_create),
-        Command::new("change [id] --name <new-name> --description <new-description>", "Change a todo")
+    root_command("todo").children(vec![
+        child_command("todo", "create").args(Arity::AtMost(3)).flags(vec![Flag::text("parent", "", "Parent ID"), Flag::text("name", "", "Todo name"), Flag::text("description", "", "Todo description")]).run(verbs::todo_create),
+        child_command("todo", "change")
             .args(Arity::AtMost(1))
             .flags(vec![Flag::text("id", "", "Todo ID"), Flag::text("name", "", "New name"), Flag::text("description", "", "New description")])
             .run(verbs::todo_change),
-        Command::new("delete [id]", "Delete a todo").args(Arity::AtMost(1)).flag(Flag::text("id", "", "Todo ID")).run(verbs::todo_delete),
-        Command::new("search [search-string]", "Search todos").args(Arity::AtMost(1)).run(verbs::todo_search),
-        list_command("List todos", verbs::todo_list),
+        child_command("todo", "delete").args(Arity::AtMost(1)).flag(Flag::text("id", "", "Todo ID")).run(verbs::todo_delete),
+        child_command("todo", "search").args(Arity::AtMost(1)).run(verbs::todo_search),
+        list_command("todo", verbs::todo_list),
     ])
 }
 
 fn goal_command() -> Command {
-    Command::new("goal", "Goal management commands").children(vec![
-        Command::new("change <SLUG>", "Change a goal")
+    root_command("goal").children(vec![
+        child_command("goal", "change")
             .args(Arity::Exact(1))
             .flags(vec![
                 Flag::text("title", "", "New title"),
@@ -355,7 +410,7 @@ fn goal_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, false))
             .run(verbs::goal_change),
-        Command::new("open [title] [description] [prompt] [client] [llm]", "Open a new goal")
+        child_command("goal", "open")
             .flags(vec![
                 Flag::text("title", "", "Goal title"),
                 Flag::text("description", "", "Goal description"),
@@ -371,8 +426,8 @@ fn goal_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, true))
             .run(verbs::goal_open),
-        Command::new("close [id] [summary]", "Close a goal").flag(Flag::boolean("no-management", "Skip management provider synchronization")).run(verbs::goal_close),
-        Command::new("reopen [id] [prompt] [client] [llm]", "Reopen a goal")
+        child_command("goal", "close").flag(Flag::boolean("no-management", "Skip management provider synchronization")).run(verbs::goal_close),
+        child_command("goal", "reopen")
             .flags(vec![
                 Flag::boolean("no-management", "Skip management provider synchronization"),
                 Flag::text("prompt", "", "Prompt"),
@@ -386,51 +441,51 @@ fn goal_command() -> Command {
             ])
             .flags(vocabulary_flags(true, true, true))
             .run(verbs::goal_reopen),
-        list_command("List goals", verbs::goal_list),
-        Command::new("tree", "Show the goal and ticket tree").args(Arity::None).run(verbs::goal_tree),
+        list_command("goal", verbs::goal_list),
+        child_command("goal", "tree").args(Arity::None).run(verbs::goal_tree),
     ])
 }
 
 fn contributor_command() -> Command {
-    Command::new("contributor", "Contributor management commands").children(vec![
-        Command::new("add", "Add a contributor").args(Arity::AtMost(3)).flags(vec![Flag::text("github", "", "GitHub username"), Flag::text("name", "", "Contributor name"), Flag::texts("email", &[], "Contributor emails")]).run(verbs::contributor_add),
-        Command::new("remove", "Remove a contributor").args(Arity::AtMost(1)).flag(Flag::text("github", "", "GitHub username")).run(verbs::contributor_remove),
-        list_command("List contributors", verbs::contributor_list),
+    root_command("contributor").children(vec![
+        child_command("contributor", "add").args(Arity::AtMost(3)).flags(vec![Flag::text("github", "", "GitHub username"), Flag::text("name", "", "Contributor name"), Flag::texts("email", &[], "Contributor emails")]).run(verbs::contributor_add),
+        child_command("contributor", "remove").args(Arity::AtMost(1)).flag(Flag::text("github", "", "GitHub username")).run(verbs::contributor_remove),
+        list_command("contributor", verbs::contributor_list),
     ])
 }
 
 fn folder_command() -> Command {
-    Command::new("folder", "Folder management commands").children(vec![
-        Command::new("create", "Create a folder").args(Arity::AtMost(1)).flag(Flag::text("path", "", "Folder path")).run(verbs::folder_create),
-        Command::new("move", "Move a folder").args(Arity::AtMost(2)).flags(vec![Flag::text("source", "", "Source path"), Flag::text("target", "", "Target path")]).run(verbs::folder_move),
-        Command::new("delete", "Delete a folder").args(Arity::AtMost(1)).flag(Flag::text("path", "", "Folder path")).run(verbs::folder_delete),
-        list_command("List folders", verbs::folder_list),
+    root_command("folder").children(vec![
+        child_command("folder", "create").args(Arity::AtMost(1)).flag(Flag::text("path", "", "Folder path")).run(verbs::folder_create),
+        child_command("folder", "move").args(Arity::AtMost(2)).flags(vec![Flag::text("source", "", "Source path"), Flag::text("target", "", "Target path")]).run(verbs::folder_move),
+        child_command("folder", "delete").args(Arity::AtMost(1)).flag(Flag::text("path", "", "Folder path")).run(verbs::folder_delete),
+        list_command("folder", verbs::folder_list),
     ])
 }
 
 fn file_command() -> Command {
-    Command::new("file", "File management commands").children(vec![
-        Command::new("create", "Create a file").args(Arity::AtMost(1)).flag(Flag::text("path", "", "File path")).run(verbs::file_create),
-        Command::new("move", "Move a file").args(Arity::AtMost(2)).flags(vec![Flag::text("source", "", "Source path"), Flag::text("target", "", "Target path")]).run(verbs::file_move),
-        Command::new("delete", "Delete a file").args(Arity::AtMost(1)).flag(Flag::text("path", "", "File path")).run(verbs::file_delete),
-        list_command("List files", verbs::file_list),
+    root_command("file").children(vec![
+        child_command("file", "create").args(Arity::AtMost(1)).flag(Flag::text("path", "", "File path")).run(verbs::file_create),
+        child_command("file", "move").args(Arity::AtMost(2)).flags(vec![Flag::text("source", "", "Source path"), Flag::text("target", "", "Target path")]).run(verbs::file_move),
+        child_command("file", "delete").args(Arity::AtMost(1)).flag(Flag::text("path", "", "File path")).run(verbs::file_delete),
+        list_command("file", verbs::file_list),
     ])
 }
 
 fn section_command() -> Command {
-    Command::new("section", "Section management commands").children(vec![
-        Command::new("create", "Create a section").args(Arity::AtMost(3)).flags(vec![Flag::text("file", "", "File path"), Flag::text("name", "", "Section name"), Flag::text("parent", "", "Parent section")]).run(verbs::section_create),
-        Command::new("move", "Move a section").args(Arity::AtMost(3)).flags(vec![Flag::text("file", "", "File path"), Flag::text("old", "", "Old section name"), Flag::text("new", "", "New section name")]).run(verbs::section_move),
-        Command::new("delete", "Delete a section").args(Arity::AtMost(2)).flags(vec![Flag::text("file", "", "File path"), Flag::text("name", "", "Section name")]).run(verbs::section_delete),
-        Command::new("integrate", "Integrate source code into a target file section")
+    root_command("section").children(vec![
+        child_command("section", "create").args(Arity::AtMost(3)).flags(vec![Flag::text("file", "", "File path"), Flag::text("name", "", "Section name"), Flag::text("parent", "", "Parent section")]).run(verbs::section_create),
+        child_command("section", "move").args(Arity::AtMost(3)).flags(vec![Flag::text("file", "", "File path"), Flag::text("old", "", "Old section name"), Flag::text("new", "", "New section name")]).run(verbs::section_move),
+        child_command("section", "delete").args(Arity::AtMost(2)).flags(vec![Flag::text("file", "", "File path"), Flag::text("name", "", "Section name")]).run(verbs::section_delete),
+        child_command("section", "integrate")
             .args(Arity::AtMost(4))
             .flags(vec![Flag::text("source", "", "Source file path"), Flag::text("target-section", "", "Target section name"), Flag::text("target-file", "", "Target file path"), Flag::text("target-parent", "", "Target parent section name")])
             .run(verbs::section_integrate),
-        Command::new("extract", "Extract a section from a source file into a target file")
+        child_command("section", "extract")
             .args(Arity::AtMost(3))
             .flags(vec![Flag::text("source-file", "", "Source file path"), Flag::text("source-section", "", "Source section name"), Flag::text("target-file", "", "Target file path")])
             .run(verbs::section_extract),
-        Command::new("list", "List the sections of a file").args(Arity::AtMost(1)).flag(Flag::text("file", "", "File path")).run(verbs::section_list),
+        child_command("section", "list").args(Arity::AtMost(1)).flag(Flag::text("file", "", "File path")).run(verbs::section_list),
     ])
 }
 

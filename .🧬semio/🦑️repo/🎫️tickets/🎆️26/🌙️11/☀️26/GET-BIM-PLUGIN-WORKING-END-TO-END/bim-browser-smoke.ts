@@ -1,10 +1,13 @@
+import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import expectations from "./bim-browser-expectations.json" with { type: "json" };
+import { viewerOnlyMode } from "./bim-smoke-mode.mjs";
 
+const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
 const load = (path: string) => import(pathToFileURL(resolve(workspace, path)).href);
 const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
@@ -36,8 +39,25 @@ const refreshTrial = process.env.BIM_SMOKE_REFRESH_TRIAL;
 const traceLines: string[] = [];
 const actorLines: string[] = [];
 let lastActorSample = 0;
+let exampleSelectionProbe: { readonly events: readonly unknown[]; readonly overflow: boolean } | undefined;
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true, locale: "en-US" });
+  let verifyScenePagingTrial: (() => void) | undefined;
+  if (process.env.BIM_SMOKE_SCENE_PAGING_TRIAL === "1") {
+    assert.ok(process.env.BIM_SOURCE_ROOT && componentSha256, "The scene paging trial requires a pinned source root and component");
+    const { installScenePagingTrialV1 } = await import("./bim-scene-paging-trial.mjs");
+    verifyScenePagingTrial = await installScenePagingTrialV1(page, home, process.env.BIM_SOURCE_ROOT);
+  }
+  let verifyFolderWriteTrial: (() => void) | undefined;
+  if (process.env.BIM_SMOKE_FOLDER_WRITE_TRIAL === "1") {
+    assert.ok(process.env.BIM_SOURCE_ROOT && componentSha256, "The folder write trial requires a pinned source root and component");
+    const { installFolderWriteTrialV1 } = await import("./bim-folder-write-trial.mjs");
+    verifyFolderWriteTrial = await installFolderWriteTrialV1(page, home, process.env.BIM_SOURCE_ROOT);
+  }
+  if (process.env.BIM_SMOKE_EXAMPLE_PROBE === "1") {
+    const { installExampleSelectionProbe } = await import("./bim-example-selection-probe.mjs");
+    exampleSelectionProbe = await installExampleSelectionProbe(page);
+  }
   if (refreshTrial === "drain-first") {
     await page.route(url => decodeURIComponent(url.pathname).endsWith("/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts"), async route => {
       const response = await route.fetch();
@@ -119,7 +139,10 @@ console.error = (...args) => {
       else replayOverflow = true;
     }
     const now = performance.now();
-    if (message.type() === "error") errors.push(`console: ${body}`);
+    if (message.type() === "error") {
+      errors.push(`console: ${body}`);
+      if (trace) traceLines.push(`${Math.round(now)}ms browser console error: ${body.slice(0, 1000)}`);
+    }
     if (trace && /original-turn\.semantic|\[BIM decode stack\]|\[BIM refresh trial\]/u.test(body)) {
       traceLines.push(`${Math.round(now)}ms ${body}`);
     }
@@ -134,9 +157,49 @@ console.error = (...args) => {
   page.on("response", response => {
     const url = decodeURIComponent(response.url());
     responses.set(decodeURIComponent(new URL(response.url()).pathname), response.status());
+    const key = archiveWriteKey(response.request());
+    if (key !== undefined && trace) traceLines.push(`${Math.round(performance.now())}ms local archive PUT response ${response.status()}: ${key}`);
     if (response.status() >= 400) errors.push(`HTTP ${response.status()}: ${url}`);
   });
-  page.on("requestfailed", request => errors.push(`request: ${request.url()}: ${request.failure()?.errorText}`));
+  const pendingArchiveWrites = new Map<string, number>();
+  const importedFolderWrites = new Map<string, { url: string; sha256: string }>();
+  let trackImportWrites = false;
+  const archiveWriteKey = (request: { method(): string; url(): string }) => {
+    if (!archiveDemo || request.method() !== "PUT") return undefined;
+    const url = new URL(request.url());
+    const id = url.searchParams.get("documentId");
+    return url.origin === new URL(home).origin && url.pathname === "/semio-backbone"
+      && url.searchParams.get("uri")?.startsWith("folder://") && id ? id : undefined;
+  };
+  const finishArchiveWrite = (request: { method(): string; url(): string }) => {
+    const key = archiveWriteKey(request);
+    if (key === undefined) return;
+    const remaining = (pendingArchiveWrites.get(key) ?? 0) - 1;
+    if (remaining > 0) pendingArchiveWrites.set(key, remaining);
+    else pendingArchiveWrites.delete(key);
+  };
+  page.on("request", request => {
+    const key = archiveWriteKey(request);
+    if (key !== undefined) {
+      pendingArchiveWrites.set(key, (pendingArchiveWrites.get(key) ?? 0) + 1);
+      if (trace) traceLines.push(`${Math.round(performance.now())}ms local archive PUT started: ${key}`);
+    }
+  });
+  page.on("requestfinished", request => {
+    finishArchiveWrite(request);
+    const key = archiveWriteKey(request);
+    if (key !== undefined && trace) traceLines.push(`${Math.round(performance.now())}ms local archive PUT finished: ${key}`);
+    if (trackImportWrites && key !== undefined) {
+      const body = request.postDataBuffer();
+      if (body && body.length > 0) importedFolderWrites.set(key, { url: request.url(), sha256: createHash("sha256").update(body).digest("hex") });
+    }
+  });
+  page.on("requestfailed", request => {
+    finishArchiveWrite(request);
+    const failure = request.failure()?.errorText;
+    errors.push(`request: ${request.url()}: ${failure}`);
+    if (trace) traceLines.push(`${Math.round(performance.now())}ms browser request failed: ${request.method()} ${new URL(request.url()).pathname} ${failure}`);
+  });
   if (componentSha256 || replay) {
     const response = await page.request.get(receiptUrl);
     assert.equal(response.status(), 200);
@@ -148,27 +211,27 @@ console.error = (...args) => {
       replayPublication = { receipt, bridgeSha256: createHash("sha256").update(await bridge.body()).digest("hex") };
     }
   }
-  const result = await page.goto(`${home}/?example=${example}`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  assert.equal(result?.status(), 200);
-  const editor = page.locator('button[data-app-id="s.bim.model@1/*#editor"][data-role="editor"][aria-pressed="true"]');
-  await editor.waitFor({ timeout: 180000 });
   const drawingCanvases = async (windowIds: readonly string[]) => {
     await Promise.all(windowIds.map(async id => {
-      const world = id.endsWith("-world");
-      const surface = page.locator(`[data-surface-id="window:${id}"]${world ? "[data-meshes-json]" : ""}`).first();
-      await surface.locator("canvas").first().waitFor({ timeout: 180000 });
-      if (world) {
-        const geometry = await surface.evaluate(element => {
+      const selector = `[data-surface-id="window:${id}"]`;
+      const canvas = page.locator(selector).first().locator("canvas").first().waitFor({ timeout: 180000 });
+      if (id.endsWith("-world")) {
+        const [geometry] = await Promise.all([page.waitForFunction(({ selector, worldMesh }) => {
+          const element = document.querySelector(selector);
+          if (!element?.querySelector("canvas")) return false;
           const meshes = element.getAttribute("data-meshes-json") ?? "";
-          const instances = element.getAttribute("data-instances-json") ?? "";
-          return {
-            meshes: meshes.length,
-            indexed: /"indices"\s*:\s*\[\s*\d/u.test(meshes),
-            instances: /^\s*\[\s*\{/u.test(instances),
-          };
-        });
-        assert.ok(geometry.indexed && geometry.instances, `${id} did not receive indexed meshes and instances`);
-        console.log(`BIM World received ${geometry.meshes} characters of mesh data in ${id}`);
+          const instances = element.getAttribute("data-instances-json") || "[]";
+          const sceneInstances = JSON.parse(instances) as { meshId?: string }[];
+          return sceneInstances.some(instance => instance.meshId === worldMesh) && /"indices"\s*:\s*\[\s*\d/u.test(meshes)
+            ? meshes.length
+            : false;
+        }, { selector, worldMesh: expected.worldMesh }, { polling: 500, timeout: 180000 }).catch(error => {
+          throw new Error(`${id} did not render indexed ${expected.name} mesh ${expected.worldMesh}`, { cause: error });
+        }), canvas]);
+        console.log(`BIM World received ${await geometry.jsonValue()} characters of mesh data in ${id}`);
+        await geometry.dispose();
+      } else {
+        await canvas;
       }
       console.log(`BIM canvas mounted in ${id}`);
     }));
@@ -182,10 +245,47 @@ console.error = (...args) => {
     assert.ok(progress && progress.received > 0 && progress.received <= progress.total, `Family House ${role} did not report scene page progress`);
     console.log(`Family House ${role} transferred at least ${progress.received} of ${progress.total} scene bytes before mounting`);
   };
+  const finishLocalArchiveWrites = async () => {
+    const deadline = performance.now() + 15000;
+    while (pendingArchiveWrites.size > 0) {
+      const remaining = deadline - performance.now();
+      assert.ok(remaining > 0, "Local archive writes have not settled before navigation");
+      await page.waitForEvent("requestfinished", { predicate: request => archiveWriteKey(request) !== undefined, timeout: remaining });
+    }
+  };
+  const checkViewer = async () => {
+    await finishLocalArchiveWrites();
+    const response = await page.goto(`${home}/?example=${example}&role=viewer`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    assert.equal(response?.status(), 200);
+    assert.equal(new URL(page.url()).searchParams.get("example"), example);
+    await page.locator('button[data-app-id="s.bim.model@1/*#viewer"][data-role="viewer"][aria-pressed="true"]').waitFor({ timeout: 180000 });
+    await drawingCanvases(["bim-view-world", "bim-view-plan"]);
+    await checkResourceProgress("view");
+    if (componentSha256) {
+      const receipt = await page.request.get(receiptUrl);
+      assert.equal(receipt.status(), 200);
+      assert.equal((await receipt.json()).wasmSha256, componentSha256);
+    }
+    assert.deepEqual(errors, [], errors.join("\n"));
+    verifyScenePagingTrial?.();
+    verifyFolderWriteTrial?.();
+  };
+  if (viewerOnly) {
+    const actorFault = page.waitForEvent("console", {
+      predicate: message => message.type() === "error" && message.text().includes("original-turn.semantic"),
+      timeout: 0,
+    });
+    await Promise.race([checkViewer(), actorFault.then(message => { throw new Error(message.text()); })]);
+    console.log(`BIM viewer-only geometry passed: ${expected.name}`);
+  } else {
+  const result = await page.goto(`${home}/?example=${example}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+  assert.equal(result?.status(), 200);
+  assert.equal(new URL(page.url()).searchParams.get("example"), example);
+  const editor = page.locator('button[data-app-id="s.bim.model@1/*#editor"][data-role="editor"][aria-pressed="true"]');
+  await editor.waitFor({ timeout: 180000 });
   await Promise.all([
     drawingCanvases(["bim-edit-world", "bim-edit-plan", "bim-edit-section"]),
     page.locator('[data-surface-id="window:bim-edit-schedule"]').first().waitFor({ timeout: 180000 }),
-    page.getByText(expected.name, { exact: true }).first().waitFor({ timeout: 180000 }),
   ]);
   await checkResourceProgress("edit");
   console.log(`BIM editor rendered ${expected.name} with World, Plan, Section and Schedule`);
@@ -243,16 +343,50 @@ console.error = (...args) => {
     assert.match(archive.suggestedFilename(), /\.semio-archive$/u);
     const archivePath = join(output, "demo-edited.semio-archive");
     await archive.saveAs(archivePath);
+    if (trace) traceLines.push(`${Math.round(performance.now())}ms saved edited archive before fresh session navigation`);
+    await finishLocalArchiveWrites();
     const reloaded = await page.goto(`${home}/?example=demo`, { waitUntil: "domcontentloaded", timeout: 120000 });
     assert.equal(reloaded?.status(), 200);
     await editor.waitFor({ timeout: 180000 });
     assert.equal(await (await projectNameControl()).inputValue(), expected.name, "The fresh document must start from the bundled example");
+    if (trace) traceLines.push(`${Math.round(performance.now())}ms opening edited archive in fresh session`);
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 60000 }),
       transfer("importArtifactDocument"),
     ]);
+    trackImportWrites = true;
     await chooser.setFiles(archivePath);
     await page.locator('[data-notice-code="shell.documentTransfer.imported"]').waitFor({ timeout: 150000 });
+    await finishLocalArchiveWrites();
+    trackImportWrites = false;
+    const catalogWrite = importedFolderWrites.get("os.config.local-catalog");
+    assert.ok(catalogWrite, "Import did not complete a catalog write");
+    const documentWrites = [...importedFolderWrites].filter(([, write]) => {
+      const folder = new URL(write.url).searchParams.get("uri") ?? "";
+      return folder.replaceAll("\\", "/").includes("/local-documents/");
+    });
+    const readBack = async (write: { url: string; sha256: string }) => {
+      const response = await page.request.get(write.url, { maxRedirects: 0, timeout: 15000 });
+      try {
+        assert.equal(response.status(), 200, "Could not read the stored import");
+        const bytes = await response.body();
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), write.sha256, "Stored import differs from the completed write");
+        return bytes;
+      } finally {
+        await response.dispose();
+      }
+    };
+    const parentPackDigest = (bytes: Uint8Array) =>
+      createHash("sha256").update(decodeDocumentArchiveBytes(bytes).parent_pack).digest("hex");
+    const targetPack = parentPackDigest(await readFile(archivePath));
+    const matchedDocuments: string[] = [];
+    for (const [id, write] of documentWrites) {
+      if (parentPackDigest(await readBack(write)) === targetPack) matchedDocuments.push(id);
+    }
+    const catalog = await readBack(catalogWrite);
+    assert.ok(matchedDocuments.some(id => catalog.includes(Buffer.from(id))), "Catalog did not reference a stored document with the imported parent pack");
+    console.log("BIM imported parent pack and catalog read back with matching archive bytes");
+    if (trace) traceLines.push(`${Math.round(performance.now())}ms archive import notice shown`);
     assert.equal(await (await projectNameControl()).inputValue(), expectedExport.name, "The imported document must contain the archived edit");
     console.log("BIM editor imported the edited archive into a fresh example session");
   }
@@ -298,21 +432,9 @@ console.error = (...args) => {
   const descriptorRoute = manifestRoute.replace(/🔣️\.json$/u, "🛂️.descriptor.semio");
   const descriptor = await page.request.get(new URL(descriptorRoute, home).href);
   assert.equal(descriptor.status(), 200, "The BIM descriptor must be served from the same package");
-  const viewerResponse = await page.goto(`${home}/?example=${example}&role=viewer`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  assert.equal(viewerResponse?.status(), 200);
-  await page.locator('button[data-app-id="s.bim.model@1/*#viewer"][data-role="viewer"][aria-pressed="true"]').waitFor({ timeout: 180000 });
-  await Promise.all([
-    page.getByText(expected.name, { exact: true }).first().waitFor({ timeout: 180000 }),
-    drawingCanvases(["bim-view-world", "bim-view-plan"]),
-  ]);
-  await checkResourceProgress("view");
-  if (componentSha256) {
-    const response = await page.request.get(receiptUrl);
-    assert.equal(response.status(), 200);
-    assert.equal((await response.json()).wasmSha256, componentSha256);
-  }
-  assert.deepEqual(errors, [], errors.join("\n"));
+  await checkViewer();
   console.log(`BIM editor, IFC export and viewer passed: ${path}`);
+  }
 } catch (error) {
   const page = browser.contexts()[0]?.pages()[0];
   const body = await page?.locator("body").innerText({ timeout: 2000 }).catch(() => undefined);
@@ -322,10 +444,13 @@ console.error = (...args) => {
   const recentTurns = trace ? await page?.evaluate(() => performance.getEntriesByType("measure").filter(entry => /semio\.hop\.(refresh\.turn|worker\.turn|patch\.install|invoke)$/.test(entry.name)).slice(-160).map(entry => ({
     name: entry.name, start: entry.startTime, duration: entry.duration, detail: (entry as PerformanceMeasure).detail,
   }))).catch(() => undefined) : undefined;
-  await writeFile(join(output, `bim-smoke-${archiveDemo ? "demo-archive" : editDemo ? "demo-edited" : example}${trace ? "-trace" : ""}${refreshTrial ? `-${refreshTrial}` : ""}${actorTrace ? "-actor" : ""}-failure.json`), JSON.stringify({ error: String(error), errors, body, surfaces, options, progress, traceLines, actorLines, recentTurns, responses: [...responses] }, null, 2));
+  await writeFile(join(output, `bim-smoke-${viewerOnly ? `${example}-viewer-only` : archiveDemo ? "demo-archive" : editDemo ? "demo-edited" : example}${trace ? "-trace" : ""}${refreshTrial ? `-${refreshTrial}` : ""}${actorTrace ? "-actor" : ""}-failure.json`), JSON.stringify({ error: String(error), errors, body, surfaces, options, progress, traceLines, actorLines, recentTurns, responses: [...responses] }, null, 2));
   console.error("Browser errors:", errors.join("\n") || "none");
   throw error;
 } finally {
+  if (trace) {
+    await writeFile(join(output, `bim-${example}${viewerOnly ? "-viewer-only" : archiveDemo ? "-archive" : editDemo ? "-edited" : ""}-trace.json`), JSON.stringify({ traceLines, errors, responses: [...responses] }, null, 2));
+  }
   if (replay) {
     await browser.contexts()[0]?.pages()[0]?.waitForTimeout(3200).catch(() => undefined);
     if (replayOverflow) replayLines.push(JSON.stringify({ kind: "host-overflow" }));
@@ -339,7 +464,10 @@ console.error = (...args) => {
       }
     } catch { publicationStable = false; }
     replayLines.push(JSON.stringify({ kind: "capture-end", version: 1, example, publication: replayPublication, publicationStable, overflow: replayOverflow, records: replayLines.length }));
-    await writeFile(join(output, `bim-${example}-replay.jsonl`), replayLines.join("\n") + "\n");
+    await writeFile(join(output, `bim-${example}${viewerOnly ? "-viewer-only" : ""}-replay.jsonl`), replayLines.join("\n") + "\n");
   }
   await browser.close();
+  if (exampleSelectionProbe) {
+    await writeFile(join(output, `bim-${example}${viewerOnly ? "-viewer-only" : ""}-selection.json`), JSON.stringify(exampleSelectionProbe, null, 2));
+  }
 }

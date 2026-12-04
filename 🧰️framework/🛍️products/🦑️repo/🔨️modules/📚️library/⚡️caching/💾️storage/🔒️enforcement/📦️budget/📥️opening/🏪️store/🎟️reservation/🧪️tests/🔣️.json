@@ -38,6 +38,26 @@
       "expected": "recovered"
     },
     {
+      "name": "committed-receipt",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [{"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "committed"}],
+      "expected": "recovered"
+    },
+    {
+      "name": "reserved-receipt",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [{"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "reserved"}],
+      "expected": "recovered"
+    },
+    {
+      "name": "displaced-after-quote",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [{"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "committed"}],
+      "expected": "recovered",
+      "receiptAfterQuote": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "publish": false
+    },
+    {
       "name": "duplicate",
       "receipt": null,
       "allocations": [
@@ -55,6 +75,15 @@
           "bytes": 512,
           "phase": "committed"
         }
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "duplicate-receipt",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [
+        {"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "committed"},
+        {"id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "committed"}
       ],
       "expected": "refused"
     },
@@ -84,6 +113,12 @@
           "phase": "retiring"
         }
       ],
+      "expected": "refused"
+    },
+    {
+      "name": "retiring-receipt",
+      "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "allocations": [{"id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "owner": "repository:nx-store", "kind": "artifact-publication", "bytes": 512, "phase": "retiring"}],
       "expected": "refused"
     },
     {

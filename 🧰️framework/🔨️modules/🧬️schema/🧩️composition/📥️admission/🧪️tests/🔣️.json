@@ -12,7 +12,8 @@
   },
   "definitions": [
     "ChildRestoreProjection",
-    "ChildRestoreProjectionError"
+    "ChildRestoreProjectionError",
+    "ChildRestoreCursor"
   ],
   "limits": {
     "references": 64,

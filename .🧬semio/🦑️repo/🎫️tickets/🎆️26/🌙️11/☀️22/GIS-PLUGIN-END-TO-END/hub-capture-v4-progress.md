@@ -1,0 +1,9 @@
+# Hub Capture v4 Progress
+
+The active `c960fabfd3db` capture produced 1,662 parsed Cargo compiler-artifact records at the inspection point, with no error or build-finished receipt in the log. Recent outputs spanned SEMIO CAD, flow, presentation, animation and kit; STEP mutations; PDF testkit; IFC catalog; and table model. Artifact records count emitted targets, not a known denominator. The earlier failed v3 emitted 1,740 records, but this is neither a total nor an ETA.
+
+The captured `🌎️hub/📦️packages/🦀️rust/Cargo.toml` has 25 directly declared `semio-hub-*` dependencies. At that inspection only `semio-hub-artifact-authority` appeared among current artifact receipts; there was no `semio-hub` binary artifact or build-finished receipt. The remaining direct Hub crates and final binary/link and publication steps prevent a near-completion claim. This is a receipt-based lower bound; a missing receipt is not a prediction of which compilation will fail.
+
+The read-only capacity status showed 4 GiB Hub and a 2 GiB command for the same agent, whose scheduler limit is two jobs, with warn pressure and about 5.3 GiB swap; other-session requests were also waiting. The supported way to free a slot without queueing or changing active work is to let an existing granted command finish and defer another test. A future `repo test-file --remote-only` can avoid local compilation if a verified worker is available, but the earlier two real attempts on this host failed content-store connection; it is not evidence that a worker is presently usable. Capacity-run grants and their inherited child controls remain the supported route; no request was enqueued, active process modified, or build started for this review.
+
+Evidence: `🗑️generated/s-shell-local-hub-capture-4g-v4.log` around lines 23584–23646, the captured Hub manifest, and `repo capacity status`. All figures are point-in-time observations.

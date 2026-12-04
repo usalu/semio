@@ -9,8 +9,16 @@ import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import searchFixture from "./🔎️search/🔣️.json";
 import searchSchema from "./🔎️search/🧬️schema/🔣️.json";
+import launchFixture from "./🚀️launch/🔣️.json";
+import launchSchema from "./🚀️launch/🧬️schema/🔣️.json";
+
 import { join } from "node:path";
 import { Workspace, plain, pool, slug, sleep, type Task } from "../🧰️support/🟦️.ts";
+
+test("The portable dashboard hot path is schema valid", () => {
+  expect(new Ajv({strict:true}).validate(launchSchema,launchFixture)).toBe(true);
+  expect(launchFixture.echo).toBe("ECHO:"+launchFixture.input);
+});
 
 const opened: Workspace[] = [];
 afterAll(async () => { await Promise.all(opened.map((ws) => ws.close())); });
@@ -119,6 +127,6 @@ describe("traceability", () => {
     const rust = readFileSync(join(import.meta.dir, "🦀️.rs"), "utf8");
     for (const title of titled("@cli")) expect(source, title).toContain(`test(${JSON.stringify(title)}`);
     for (const title of titled("@pty")) expect(rust, title).toContain(`fn ${slug(title)}(`);
-    expect(titled("@cli").length + titled("@pty").length).toBe(6);
+    expect(titled("@cli").length + titled("@pty").length).toBe(7);
   });
 });

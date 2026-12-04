@@ -90,7 +90,6 @@ export class MemberHistoryRecordScript extends BundleScript {
       }
     }
     assert.deepEqual(Object.keys(fixture.events).sort(), [...ids].sort());
-    console.log(`[TRACE] dictionary payload cursor oracle: ${accepted} accepted / ${fixture.cases.length - accepted} denied exact wires ×3 grants; exact ordered Begin/base/count and Entry/ranges, UTF8 scratch0..4, event fences, canonicalLEB, pinned retirement; no input authority`);
     const implementation = readFileSync(join(owner, "🦀️.rs"), "utf8");
     assert(implementation.includes('#[path = "🧪️tests/🔬️unit/🦀️.rs"]'));
     const source = readFileSync(join(owner, "🧪️tests/🔬️unit/🦀️.rs"), "utf8");
@@ -127,7 +126,6 @@ export class MemberHistoryFoundationScript extends BundleScript {
       { package: "semio-os-store-member-open-tests", target: { kind: "lib" }, laws: ["member_history_verification_retains_input_and_bounds_verified_handoff", "member_history_verification_rechecks_every_owner_transition_and_retires_exact_bytes"] },
     ] });
     assert.deepEqual(receipts.map(receipt => receipt.assertions), [2, 3]);
-    console.log("[TRACE] retained history foundation: exactly5 native assertions; framing2 + private input2 + tagged-ID1; no dictionary/member factory/publication claim");
   }
 }
 
@@ -378,7 +376,6 @@ export class MemberHistoryDictionaryScript extends BundleScript {
         for (const key of ["pendingBytes", "lookupBytes", "idBytes", "inputBytes", "retiredBytes"]) assert.equal(key === "retiredBytes" ? closed.retired : closed[key as keyof typeof closed], row[key], `${row.id}:${key}`);
       }
     }
-    console.log(`[TRACE] retained dictionary owner oracle: ${accepted} accepted / ${fixture.cases.length - accepted} denied committed SPR histories, ${fixture.lifecycle.length} owner traces + ${fixture.recordRetirement.length} payload scratch + ${fixture.ownerRetirement.length} pending-copy/ID scratch traces × 3 grants; retirement up to ${maxRetired} bytes; no Rust or typed publication claim`);
     const source = readFileSync(join(owner, "🦀️.rs"), "utf8");
     const nativeLaws = readFileSync(join(owner, "🧪️tests/🗂️dictionary/🦀️.rs"), "utf8");
     for (const law of ["member_history_dictionary_is_atomic_and_bounded_by_neutral_records", "member_history_dictionary_retains_every_denied_owner_until_exact_close"]) assert(nativeLaws.includes(`fn ${law}`));

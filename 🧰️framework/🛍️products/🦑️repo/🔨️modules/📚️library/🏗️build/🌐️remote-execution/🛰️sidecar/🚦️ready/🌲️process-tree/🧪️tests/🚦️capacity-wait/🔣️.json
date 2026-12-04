@@ -24,7 +24,41 @@
   {"id": "a wait just below the maximum is live", "since": 0, "written": 99000, "now": 99999, "fresh": 5000, "maximum": 100000, "live": true},
   {"id": "a log nobody can read is not live", "since": 0, "written": null, "now": 2000, "fresh": 5000, "maximum": 100000, "live": false}
  ],
+ "productLane": {
+   "english": "[repo cargo] waiting 60 s for the product lane qeabc71, held by qeabc71: pid 19810, 9 min; this process holds nothing while it waits",
+   "german": "[repo cargo] warte seit 120 s auf die Produkt-Lane qeabc71, gehalten von qeabc71: pid 19810, 10 min; dieser Prozess hält während des Wartens nichts",
+   "held": "[repo cargo] waiting 60 s for the product lane qeabc71, held by qeabc71: pid 19810, 9 min; this process holds leases while it waits (limit 180 s)",
+   "heartbeat": "[repository:command] still running after 100 s",
+   "steps": [
+     {
+       "at": 61000,
+       "notice": "held",
+       "live": false
+     },
+     {
+       "at": 62000,
+       "notice": "english",
+       "live": true
+     },
+     {
+       "at": 124000,
+       "notice": "english",
+       "live": false
+     },
+     {
+       "at": 125000,
+       "notice": "german",
+       "live": true
+     },
+     {
+       "at": 186000,
+       "notice": "german",
+       "live": false
+     }
+   ]
+ },
  "stages": [
+  {"id": "cargo product lane notices stay live through nested command heartbeats", "line": "[repo cargo] waiting ${i} s for the product lane qeabc71, held by qeabc71: pid 19810, 9 min; this process holds nothing while it waits\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s\n[repository:command] still running after 100 s", "iterations": 24, "policy": {"stallStopMilliseconds": 4000}, "stalled": false, "exit": 0},
   {"id": "a stage that waits in the capacity queue and says so again every look is not stopped as quiet", "line": "Reading the project graph slice (${i} s): waiting for host capacity (session-cap); 3 active grants, 2 queued requests; the gate reports ${i} MB available to this request above the 2048 MB floor; 2575 MB requested, minimum 256 MB, queued for ${i} s.", "iterations": 40, "policy": {"stallStopMilliseconds": 4000}, "stalled": false, "exit": 0},
   {"id": "a stage that waits for the command gate is not stopped as quiet", "line": "[capacity] waiting ${i}s for run-many: not enough free memory (need 6932 MB; ${i} MB spare)", "iterations": 40, "policy": {"stallStopMilliseconds": 4000}, "stalled": false, "exit": 0},
   {"id": "control: a stage that repeats a line that is no wait is stopped as quiet", "line": "Reading the project graph slice (${i} s): thinking about it", "iterations": 4000, "policy": {"stallStopMilliseconds": 4000}, "stalled": true},

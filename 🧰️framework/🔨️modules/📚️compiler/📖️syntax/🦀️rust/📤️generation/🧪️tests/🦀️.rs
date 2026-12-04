@@ -1,4 +1,4 @@
-use super::*;
+use super::rust::generation::*;
 use semio_framework_pack_json::{JsonMemberPolicy, Value};
 
 fn expected_origin(value: &Value) -> RustGeneratorOrigin {

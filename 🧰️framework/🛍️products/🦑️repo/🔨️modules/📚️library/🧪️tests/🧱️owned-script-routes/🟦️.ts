@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import ts from "typescript";
-import { execFileSync } from "node:child_process";
+import { discoverPackages } from "../../🔍️discovery/🔭️repository-scan/🟦️.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { ownedScriptRoutes, resolveOwnedScriptRoute } from "../../🏃️process/🧭️routing/🧩️contributions/🟦️.ts";
+import { ownedScriptRoutes, resolveOwnedScriptRoute, ownedScriptCommandV1 } from "../../🏃️process/🧭️routing/🧩️contributions/🟦️.ts";
 import { policyRootScriptModulePaths } from "../../⚖️laws/🧩️plugin-consistency/🏛️foundation/🟦️.ts";
 import { rootScriptSources } from "../📎️root-script-sources/🟦️.ts";
 import fixture from "../🧫️fixtures/🧱️owned-script-routes/🔣️.json";
@@ -26,11 +26,21 @@ test("portable command ownership matrix agrees with independent JSON schema and 
   expect(() => resolveOwnedScriptRoute([fixture.routes[0]!, fixture.routes[0]!], ["verify", "sample"])).toThrow("Ambiguous");
 });
 
+test("real contribution dispatch selects the build launcher and binds its workspace", () => {
+  const root = findWorkspaceRoot(import.meta.dir), route = {command:["schema","runtime-graph"],project:"os-hub",target:"runtime-fixture-graph",packageRoot:"🌎️hub/📦️packages/🦀️rust"}, selected = resolveOwnedScriptRoute([route], ["schema", "runtime-graph", "--report", "graph.json"])!;
+  const [command,args,environment] = ownedScriptCommandV1(root,selected.route,selected.args,{SEMIO_REPO_BINARY:"repo",SEMIO_WORKSPACE_ROOT:"old",REPO_ROOT:"old"});
+  expect(command).toBe("repo");
+  expect(args).toEqual(["run","os-hub:runtime-fixture-graph","--","--report","graph.json"]);
+  expect(environment.SEMIO_WORKSPACE_ROOT).toBe(root);
+  expect(environment.REPO_ROOT).toBe(root);
+});
+
 test("real contributions bind Nx package commands and root coordinator imports no specific implementation", () => {
   const root = findWorkspaceRoot(import.meta.dir), routes = ownedScriptRoutes(root);
   expect(resolveOwnedScriptRoute(routes, ["verify", "fem2d-window-config-contract"])?.route.project).toBe("@semio-tech/s-fem-composition-tests");
   expect(resolveOwnedScriptRoute(routes, ["verify", "puzzle-fill-policy-self-tests"])?.route.project).toBe("@semio-tech/s-puzzle-composition-tests");
   expect(resolveOwnedScriptRoute(routes, ["schema", "runtime-graph", "--report", "graph.json"])).toEqual({route:{command:["schema","runtime-graph"],project:"os-hub",target:"runtime-fixture-graph",packageRoot:"🌎️hub/📦️packages/🦀️rust"},args:["--report","graph.json"]});
+  for (const route of fixture.realRoutes) expect(resolveOwnedScriptRoute(routes,[...route.command,"--proof"])).toEqual({route,args:["--proof"]});
   for (const route of routes) {
     const project = JSON.parse(readFileSync(join(root, route.packageRoot, "📋️project.json"), "utf8"));
     expect(project.name).toBe(route.project);
@@ -49,7 +59,7 @@ test("real contributions bind Nx package commands and root coordinator imports n
 
 test("every real contribution is reachable from a dispatcher call site and no verify route shadows a root verify command", () => {
   const root = findWorkspaceRoot(import.meta.dir), routes = ownedScriptRoutes(root);
-  const scripts = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "--", "📜️script.ts", "*/📜️script.ts"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }).split("\n").filter((path) => path && !path.includes("/🎫️tickets/") && existsSync(join(root, path)));
+  const scripts = discoverPackages(root).map(owner => owner.packageRel+"/📜️script.ts").filter(path => existsSync(join(root,path)));
   const rootPaths = new Set(policyRootScriptModulePaths(root));
   for (const path of rootPaths) if (!scripts.includes(path)) scripts.push(path);
   const dispatchers: { prefix: string[]; open: boolean; site: string }[] = [];

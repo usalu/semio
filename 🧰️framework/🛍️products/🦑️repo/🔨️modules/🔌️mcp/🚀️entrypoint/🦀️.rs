@@ -3,6 +3,8 @@
 //! Holds the `🦀️Entrypoint` region of the crate root; the root re-exports its items.
 
 use super::*;
+use super::client_roots::{ClientRoots, WorkspaceRepository};
+use std::path::{Path, PathBuf};
 
 //#region 🦀️Entrypoint
 
@@ -11,10 +13,26 @@ pub const PROFILE_ENVIRONMENT: &str = "SEMIO_REPO_MCP_CLIENT";
 
 /// 🧺️ The queue every handler thread of one served peer pulls its next payload from: the pending
 /// payloads, the condition the readers wait on, and the flag that closes the queue.
-type JobQueue = (Mutex<Vec<Vec<u8>>>, Condvar, AtomicBool);
+type Frame = (Vec<u8>, Result<Request, (String, RpcError)>);
+type JobQueue = (Mutex<std::collections::VecDeque<Frame>>, Condvar, AtomicBool);
+
+/// 📏 Reads one LF or CRLF frame with room for at most its two delimiter bytes.
+pub(super) fn read_frame(reader: &mut impl BufRead, limit: usize, payload: &mut Vec<u8>) -> Result<bool, Error> {
+    payload.clear();
+    let mut bounded = reader.take((limit as u64).saturating_add(2));
+    let bytes = bounded.read_until(b'\n', payload).map_err(|_| Error::PeerDropped)?;
+    if payload.last() == Some(&b'\n') { payload.pop(); }
+    if payload.last() == Some(&b'\r') { payload.pop(); }
+    if payload.len() > limit { return Err(Error::PayloadTooLarge); }
+    Ok(bytes != 0)
+}
 
 /// 🚚️ Serves one peer over a line-delimited byte stream until the peer drops.
 pub fn serve(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer: impl Write + Send + 'static) -> Result<(), Error> {
+    serve_with_roots(server, peer, reader, writer, None)
+}
+
+fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer: impl Write + Send + 'static, roots: Option<Arc<ClientRoots>>) -> Result<(), Error> {
     let output = Arc::new(Mutex::new(writer));
     let sink_output = Arc::clone(&output);
     let sink: Sink = Arc::new(move |payload: &[u8]| {
@@ -23,15 +41,16 @@ pub fn serve(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer:
     });
     let session = server.connect(peer, Some(Arc::clone(&sink)))?;
     let limits = server.config.limits;
-    let jobs: Arc<JobQueue> = Arc::new((Mutex::new(Vec::new()), Condvar::new(), AtomicBool::new(false)));
+    let jobs: Arc<JobQueue> = Arc::new((Mutex::new(std::collections::VecDeque::new()), Condvar::new(), AtomicBool::new(false)));
     let mut workers = Vec::new();
     for _ in 0..limits.max_handlers {
         let jobs = Arc::clone(&jobs);
         let session = Arc::clone(&session);
         let server = Arc::clone(server);
         let sink = Arc::clone(&sink);
+        let roots = roots.clone();
         workers.push(std::thread::spawn(move || loop {
-            let payload = {
+            let (payload, decoded) = {
                 let (queue, ready, closed) = &*jobs;
                 let mut guard = queue.lock().unwrap_or_else(|poison| poison.into_inner());
                 while guard.is_empty() {
@@ -40,41 +59,58 @@ pub fn serve(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer:
                     }
                     guard = ready.wait(guard).unwrap_or_else(|poison| poison.into_inner());
                 }
-                guard.remove(0)
+                guard.pop_front().expect("non-empty handler queue")
             };
             server.handler_queued.fetch_sub(1, Ordering::SeqCst);
             server.handler_active.fetch_add(1, Ordering::SeqCst);
-            if let Ok(Some(response)) = session.dispatch(&payload) {
-                let _ = sink(response.as_bytes());
+            let roots_capability = roots.as_ref().and_then(|_| decoded.as_ref().ok())
+                .filter(|request| request.method == "initialize")
+                .map(|request| request.params["capabilities"]["roots"].is_object());
+            if let Ok(Some(response)) = session.dispatch_decoded(&payload, decoded) {
+                if sink(response.as_bytes()).is_ok() {
+                    if let Some((roots, supports_roots)) = roots.as_ref().zip(roots_capability) {
+                        if serde_json::from_str::<serde_json::Value>(&response).is_ok_and(|reply| reply["result"].is_object()) {
+                            roots.initialized(supports_roots);
+                            if session.lock().phase == Phase::Ready { let _ = roots.request(&sink, false, || {}); }
+                        }
+                    }
+                }
             }
             server.handler_active.fetch_sub(1, Ordering::SeqCst);
         }));
     }
-    let lines = BufReader::new(reader).split(b'\n');
+    let mut reader = BufReader::new(reader);
+    let mut payload = Vec::new();
     let mut outcome = Ok(());
-    for line in lines {
-        let Ok(mut payload) = line else {
-            outcome = Err(Error::PeerDropped);
-            break;
-        };
-        if payload.last() == Some(&b'\r') {
-            payload.pop();
-        }
-        if payload.is_empty() {
-            continue;
-        }
-        if payload.len() > limits.max_payload_bytes {
-            outcome = Err(Error::PayloadTooLarge);
-            break;
+    loop {
+        match read_frame(&mut reader, limits.max_payload_bytes, &mut payload) {
+            Ok(false) => break,
+            Ok(true) if payload.is_empty() => continue,
+            Ok(true) => {}
+            Err(error) => { outcome = Err(error); break; }
         }
         let decoded = session.decode_request(&payload);
+        if decoded.is_err() && roots.as_ref().is_some_and(|roots| roots.receive(&payload, limits.max_nesting)) { continue; }
         if matches!(&decoded, Ok(request) if request.id.is_none()) {
-            let _ = session.dispatch(&payload);
+            let changed = matches!(&decoded, Ok(request) if request.method == "notifications/roots/list_changed");
+            let _ = session.dispatch_decoded(&payload, decoded);
+            if let Some(roots) = roots.as_ref().filter(|_| session.lock().phase == Phase::Ready) {
+                if let Err(error) = roots.request(&sink, changed, || session.cancel_root_work()) { outcome = Err(error); break; }
+            }
+            continue;
+        }
+        if matches!(&decoded, Ok(request) if matches!(request.method.as_str(), "tasks/get" | "tasks/list" | "tasks/cancel")) {
+            let result = session.dispatch_decoded(&payload, decoded).and_then(|response| match response {
+                Some(response) => sink(response.as_bytes()),
+                None => Ok(()),
+            });
+            if let Err(error) = result { outcome = Err(error); break; }
             continue;
         }
         if server.handler_queued.load(Ordering::SeqCst) >= limits.max_handlers as i64 {
-            let response = session.reject(&payload, RpcError::new(CODE_SERVER_BUSY, "handler queue full"))?;
-            sink(response.as_bytes())?;
+            let result = session.reject(&payload, decoded, RpcError::new(CODE_SERVER_BUSY, "handler queue full"))
+                .and_then(|response| sink(response.as_bytes()));
+            if let Err(error) = result { outcome = Err(error); break; }
             continue;
         }
         if matches!(&decoded, Ok(request) if request.method == "initialize") {
@@ -82,11 +118,17 @@ pub fn serve(server: &Arc<Server>, peer: &str, reader: impl Read + Send, writer:
         }
         server.handler_queued.fetch_add(1, Ordering::SeqCst);
         let (queue, ready, _) = &*jobs;
-        queue.lock().unwrap_or_else(|poison| poison.into_inner()).push(payload);
+        queue.lock().unwrap_or_else(|poison| poison.into_inner()).push_back((std::mem::take(&mut payload), decoded));
         ready.notify_one();
     }
-    let (_, ready, closed) = &*jobs;
-    closed.store(true, Ordering::SeqCst);
+    if let Some(roots) = &roots { roots.close(); }
+    session.stop_task_work();
+    let (queue, ready, closed) = &*jobs;
+    {
+        let _guard = queue.lock().unwrap_or_else(|poison| poison.into_inner());
+        closed.store(true, Ordering::SeqCst);
+    }
+    if outcome.is_err() { session.drop_session(); }
     ready.notify_all();
     for worker in workers {
         let _ = worker.join();
@@ -101,6 +143,35 @@ pub fn serve_stdio(repository: impl Repository + 'static, profile: Profile) -> R
     match serve(&server, "stdio", std::io::stdin(), std::io::stdout()) {
         Err(Error::PeerDropped) => Ok(()),
         other => other,
+    }
+}
+
+/// 🏗️ Serves repository queries and build operations for the validated workspace.
+pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf) -> Result<(), Error> {
+    let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
+    let mut server = repository_server(repository, profile, Limits::default())?;
+    register_build_tools(&mut server, binary, root)?;
+    match serve(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout()) {
+        Err(Error::PeerDropped) => Ok(()),
+        result => result,
+    }
+}
+
+/// 📍️ Serves stdio using a local workspace selected from the client's confirmed roots.
+pub fn serve_client_workspace<R>(
+    profile: Profile,
+    open: impl Fn(&Path) -> R + Send + Sync + 'static,
+    resolve: impl Fn(Vec<String>) -> Result<PathBuf, String> + Send + Sync + 'static,
+) -> Result<(), Error>
+where R: Repository + 'static {
+    let roots = Arc::new(ClientRoots::new(resolve));
+    let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
+    let mut server = repository_server(WorkspaceRepository { roots: Arc::clone(&roots), open }, profile, Limits::default())?;
+    let build_roots = Arc::clone(&roots);
+    build_runner::register_build_tools_root(&mut server, binary, move |context| build_roots.root(context))?;
+    match serve_with_roots(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout(), Some(roots)) {
+        Err(Error::PeerDropped) => Ok(()),
+        result => result,
     }
 }
 

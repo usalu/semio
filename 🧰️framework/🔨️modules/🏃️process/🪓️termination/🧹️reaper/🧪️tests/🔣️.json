@@ -1,0 +1,13 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:process:reaper:prune:tests:v1",
+ "title": "The registrations of a sentinel stay bounded by its live children whatever its parent forgets to unregister",
+ "description": "Each row holds the registered pids, the ones still alive, the floor left by the last pruning and the policy's `pruneEntries`; `expected` is the table after `pruneReaperRegistrationsV1` and the new floor. A row with `turns` instead registers that many children one after another (every child is dead by the next registration, as when a parent never sends `remove`) and expects the largest table seen.",
+ "rows": [
+  {"name": "a small table is never probed", "pinned": [11, 12, 13], "alive": [11], "floor": 0, "pruneEntries": 4, "expected": {"left": [11, 12, 13], "floor": 0}},
+  {"name": "at the threshold the dead registrations go", "pinned": [11, 12, 13, 14], "alive": [12, 14], "floor": 0, "pruneEntries": 4, "expected": {"left": [12, 14], "floor": 2}},
+  {"name": "a table of live children waits for twice its floor", "pinned": [11, 12, 13, 14, 15], "alive": [11, 12, 13, 14, 15], "floor": 4, "pruneEntries": 4, "expected": {"left": [11, 12, 13, 14, 15], "floor": 4}},
+  {"name": "doubling the floor prunes again", "pinned": [11, 12, 13, 14, 15, 16, 17, 18], "alive": [11, 12, 13, 14], "floor": 4, "pruneEntries": 4, "expected": {"left": [11, 12, 13, 14], "floor": 4}},
+  {"name": "ten thousand forgotten children never hold more than the threshold", "turns": 10000, "pruneEntries": 64, "expected": {"largest": 64}}
+ ]
+}

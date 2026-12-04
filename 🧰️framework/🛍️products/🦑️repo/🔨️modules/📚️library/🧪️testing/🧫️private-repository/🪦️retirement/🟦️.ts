@@ -2,11 +2,11 @@ import{requireNativeStorageRootCapabilityV1}from"../../../../../../../🔨️mod
 import {existsSync} from "node:fs";
 import {detachDiskImagesUnderV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts";
 import {readdir,rm} from "node:fs/promises";
-import {join,resolve} from "node:path";
+import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {repositoryCacheBudgetV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {requirePrivateRepositoryWorkspaceV1} from "../📥️invocation/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {sameCallerCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {openNativePlatformStorageV1,retireNativePlatformStorageV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
@@ -25,10 +25,12 @@ async function retirePrivatePartitionV1(options:any):Promise<void>{
 }
 /** 🪦️ Retires a private repository through its actual caller and live control, keeping the lease image last. */
 export async function retirePrivateRepositoryRootV1(root:string,original:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
- requireIssuedResourceControlInvocationV1(control,original);const workspace=requirePrivateRepositoryWorkspaceV1(root);requireNativeStorageRootCapabilityV1(workspace,"retire-private-repository");if(resolve(readNativeCallerAuthorityV1(original.capabilities).repositoryRoot)!==workspace)throw Error("Actual private Native workspace required for retirement");
+ requireIssuedResourceControlInvocationV1(control,original);const workspace=requirePrivateRepositoryWorkspaceV1(root);requireNativeStorageRootCapabilityV1(workspace,"retire-private-repository");if(!sameCallerCheckoutV1(original.capabilities,workspace))throw Error("Actual private Native workspace required for retirement");
  const budget=repositoryCacheBudgetV1(workspace),retire=async(partition:any,options:object)=>{if(!existsSync(join(partition.directory,"image.json")))return;await retirePrivatePartitionV1({...partition,maximumPhysicalBytes:partition.capacityBytes,control,...options});};
  for(const[id,partition]of Object.entries(budget.partitions)){if(id==="leases")continue;await retire(partition,{leaseDirectory:repositoryLeaseDirectoryV1(workspace)});}
  await retire(budget.partitions.leases,{maximumLeaseDatabaseBytes:16384,leaseDirectory:budget.controlDirectory});
  detachDiskImagesUnderV1(workspace);
+ const workingPath=relative(workspace,process.cwd());
+ if(workingPath!==".."&&!workingPath.startsWith(".."+sep)&&!isAbsolute(workingPath))process.chdir(dirname(workspace));
  await rm(workspace,{recursive:true,force:true});
 }

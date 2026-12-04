@@ -9,9 +9,7 @@ Feature: One workspace always projects the same dashboard command tree
   domain contributes its own branches — one branch per ticket found under
   `.🧬semio/🦑️repo/🎫️tickets` with its show, files, close and reopen actions, a goals branch, an
   analyze branch per scope, a tree branch per projection and the statute catalog. A repo leaf
-  carries both the action key the Rust crates answer in process and the `semio-repo` argv the Go
-  implementation answers the same operation with, so `SEMIO_REPO_IMPLEMENTATION` changes which
-  implementation runs and never what the wizard offers. The projection is the JSON document
+  carries the action key the Rust domain crates answer in a managed task. The projection is the JSON document
   `🧬️schema/🔣️.json` describes. See `repo-dashboard-command-tree`.
 
   @id-the-fixture-workspace-projects-its-command-tree
@@ -20,7 +18,7 @@ Feature: One workspace always projects the same dashboard command tree
   Scenario: A frozen workspace projects one command tree
     Given the workspace vector shared://🌳️command-tree-projection/🏗️workspace.json
     When each implementation materialises the workspace and discovers its command tree
-    Then every implementation projects the same tree document, with the nx targets first, each leaf naming its registry command id, and the repo-domain branches carrying their action keys and their Go argv
+    Then every implementation projects the same tree document, with the nx targets first, each leaf naming its registry command id, and the repo-domain branches carrying their action keys
 
   @id-the-projection-does-not-depend-on-directory-order
   @level-quick

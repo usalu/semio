@@ -1,6 +1,7 @@
 import {lstatSync,mkdirSync,mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {machinePathV1} from "../🏗️build/🏠️machine-state/🟦️.ts";
 import protocol from "./🔣️.json" with {type:"json"};
 
 /** 🧹️ Where scratch lives: the checkout the scratch belongs to (found from `root`, else the working directory) and the process environment that may switch it off. */
@@ -20,11 +21,11 @@ function insideV1(directory:string,path:string):boolean{
  return distance===""||distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);
 }
 
-/** 🏠️ The one declared home of repo-owned scratch: `.cache/scratch` of the checkout, a disk directory that is budgeted and swept by `repo cache gc` (the area `scratch` of the cache ledger); outside a checkout the operating system's temporary directory, because nothing declares a home there.
+/** 🏠️ The machine-local `.cache/scratch` directory, budgeted and swept by `repo cache gc` (the area `scratch` of the cache ledger); outside a checkout, the operating system's temporary directory.
  * @see ./🔣️.json */
 export function scratchHomeV1(options:ScratchOptionsV1={}):string{
  const root=checkoutOfV1(options.root??process.cwd());
- return root===undefined?join(tmpdir(),protocol.fallbackDirectory):join(root,protocol.root,protocol.directory);
+ return root===undefined?join(tmpdir(),protocol.fallbackDirectory):machinePathV1(root,protocol.root,protocol.directory);
 }
 
 /** 🆕️ Creates one scratch directory named `<pid>-<prefix>-<random>` below the home, so the sweep of the cache ledger knows which live process owns it; the caller removes it. */

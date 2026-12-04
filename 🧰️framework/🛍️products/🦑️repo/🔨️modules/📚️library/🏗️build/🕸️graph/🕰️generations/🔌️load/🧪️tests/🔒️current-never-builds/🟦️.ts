@@ -11,13 +11,13 @@ import {writeJsonStreamV1} from "../../../🌊️json-stream/🟨️.mjs";
 import {boundGenerationPinV1} from "../../../../📍️pin/🟦️.ts";
 import {buildInvocationGraphSelectionV1,readBuildOwnerRegistryV1} from "../../../../🚪️admission/🟦️.ts";
 import {selectLiteralBuildProjectsV1} from "../../../../../🧭️selection/📥️options/🟦️.ts";
-import {canonicalJsonV1} from "../../../🟨️.mjs";
-import {extractGraphPolicyV1,generationAgeTextV1,loadGenerationGraphV1,renderGenerationMessageV1,renderWholeReadProgressV1} from "../../🟨️.mjs";
+import {canonicalJsonV1,createGenerationStoreV1,createNodeFilePortV1,GENERATION_POLICY_V1} from "../../../🟨️.mjs";
+import {extractGraphPolicyV1,generationAgeSecondsV1,generationAgeTextV1,loadGenerationGraphV1,renderGenerationMessageV1,renderWholeReadProgressV1} from "../../🟨️.mjs";
 import {applyOps,createMockHost,ringFiles,seed} from "../../../🧪️tests/🏃️world/🟦️.ts";
 import {reportBoundaryErrorV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),oracle=join(here,"../../../🧪️tests/🐍️.py"),python=Bun.which("python3")??Bun.which("python");
-const scratch=()=>mkdtempSync(join(realpathSync(tmpdir()),"graph-current-never-builds-")),clean=(dir:string)=>rmSync(dir,{recursive:true,force:true});
+const scratch=()=>mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"graph-current-never-builds-")),clean=(dir:string)=>rmSync(dir,{recursive:true,force:true});
 const normalized=(value:unknown)=>JSON.parse(canonicalJsonV1(value));
 const shape=(graph:any)=>normalized({projects:graph.projects,dependencies:graph.dependencies,externalNodes:graph.externalNodes,unavailable:graph.unavailable??[]});
 const pythonGraph=(dir:string)=>JSON.parse(Bun.spawnSync([python!,"-I",oracle,"graph",dir]).stdout.toString());
@@ -87,6 +87,40 @@ test("a closure read under the policy current keeps its way: no whole-workspace 
  }finally{clean(dir);}
 });
 
+test("a current project keeps the admitted manifest while the next generation is published",async()=>{
+ const dir=scratch(),fixture=queryCases.replacement,root=join(dir,".gen"),file=join(root,GENERATION_POLICY_V1.pointer),disk=createNodeFilePortV1();
+ try{
+  await seed(dir,ringFiles(6));
+  const first=pythonGraph(dir).projects[fixture.project];
+  await loadGenerationGraphV1(createMockHost(dir).host);
+  const old=(await disk.read(file))!;
+  await applyOps(dir,[{op:"write",path:fixture.path,content:fixture.body}]);
+  const next=pythonGraph(dir).projects[fixture.project];
+  await loadGenerationGraphV1(createMockHost(dir).host);
+  const published=(await disk.read(file))!;
+  expect(old).not.toEqual(published);
+  expect(first).not.toEqual(next);
+  await disk.write(file,old);
+
+  const reader=createMockHost(dir),storeOptions=reader.host.storeOptions;
+  let pointerReads=0,manifestReads=0;
+  Object.assign(reader.host,{storeOptions:(store:Parameters<typeof storeOptions>[0])=>({...storeOptions(store),fs:{...disk,async read(path:string){
+   const held=await disk.read(path);
+   if(path===file&&++pointerReads===1)await disk.write(file,published);
+   if(dirname(path)===join(root,GENERATION_POLICY_V1.manifests))manifestReads++;
+   return held;
+  }}})});
+  const select={policy:"current" as const,closure:[fixture.project],sealedOnly:true,project:async(graph:any)=>graph.projects[fixture.project]};
+  const result=await loadGenerationGraphV1(reader.host,select);
+  expect({pointerReads,manifestReads}).toEqual({pointerReads:fixture.pointerReads,manifestReads:fixture.manifestReads});
+  expect(result.graph).toEqual(first);
+  expect(await disk.read(file)).toEqual(published);
+  expect((await loadGenerationGraphV1(createMockHost(dir).host,select)).graph).toEqual(next);
+  expect(reader.events).toEqual(["shared"]);
+  expect(reader.log).toEqual([]);
+ }finally{clean(dir);}
+});
+
 test("a single-project question under the policy current without a sealed generation refuses at once with a message that names the project, not every project, and builds nothing",async()=>{
  for(const language of ["en","de"] as const){
   const dir=scratch();
@@ -110,8 +144,9 @@ test("explicit current queries use normal sealed readers without task preparatio
   files[manifest]=JSON.stringify({...JSON.parse(files[manifest]!),name});
   await seed(dir,files);
   const runtime=new URL("../../../../../⌨️command/⚙️runtime/🟦️.ts",import.meta.url),source=await Bun.file(runtime).text(),tree=ts.createSourceFile(runtime.pathname,source,ts.ScriptTarget.Latest,true);
-  const names=["runOwnedBuildInLeasesV1","runBuildGraphQueryV1"],functions=names.map(name=>tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name));
-  const program=ts.transpileModule(functions.map(node=>node?.getText(tree)??"").join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/\bimport\(/gu,"load(").replaceAll("import.meta.dirname","''").replace(/\bexport \{\};\s*$/u,"");
+  const queryPath=new URL("../../../../../⌨️command/🔎️graph-query/🟦️.ts",import.meta.url),queryTree=ts.createSourceFile(queryPath.pathname,await Bun.file(queryPath).text(),ts.ScriptTarget.Latest,true);
+  const names=["runOwnedBuildInLeasesV1","runBuildGraphQueryV1","describeWithheldV1","writeGraphQueryResultV1"],functions=names.map(name=>[...(name==="runOwnedBuildInLeasesV1"?tree:queryTree).statements].find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name));
+  const program=ts.transpileModule(functions.map(node=>node?.getText().replace(/^export\s+/u,"")??"").join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/\bimport\(/gu,"load(").replaceAll("import.meta.dirname","''").replace(/\bexport \{\};\s*$/u,"");
   const projectArgs=["show","project",name,"--graph-policy=current","--json"],invocation={control:{signal:new AbortController().signal}},phase={},packets:string[]=[],preGraph:string[]=[];
   const refuse=()=>{throw Error("Current graph query attempted writer admission");};
   type GraphOptions=Parameters<typeof loadGenerationGraphV1>[1];
@@ -127,11 +162,32 @@ test("explicit current queries use normal sealed readers without task preparatio
     if(specifier.endsWith("/🕸️graph/🚪️admission/🟦️.ts"))return {buildInvocationGraphSelectionV1,readBuildOwnerRegistryV1};
     if(specifier.endsWith("/📥️options/🟦️.ts"))return {selectLiteralBuildProjectsV1};
     if(specifier.endsWith("/📥️inference/🟨️.mjs"))return {readBuildOwnerRegistrySourceV1:()=>JSON.stringify({version:1,owners:[{name,root:"pkg/p2",manifest:"pkg/p2/📋️project.json",packages:[]}],catalogProviders:[]})};
+    if(specifier.endsWith("/🕸️graph/📥️load/🟦️.ts"))return {
+     projectCurrentBuildGraphV1:async(_root:string,_original:unknown,_control:unknown,body:(graph:unknown,control:unknown)=>Promise<unknown>)=>{
+      const options={policy:"current" as const};
+      observe?.(options,false);
+      return (await loadGenerationGraphV1(mock.host,{...options,project:body})).graph;
+     },
+     readCurrentBuildProjectV1:async(_root:string,_original:unknown,_control:unknown,name:string)=>{
+      return (await loadGenerationGraphV1(mock.host,{policy:"current",closure:[name],sealedOnly:true,project:async graph=>({record:graph.projects[name],unavailable:graph.unavailable??[]})})).graph;
+     },
+    };
+    if(specifier.endsWith("/🕸️graph/🔎️queries/🟦️.ts"))return {
+     readCurrentBuildCatalogueV1:async(_root:string,_original:unknown,_control:unknown,subject:"projects"|"targets")=>{
+      const options={policy:"current" as const,lean:true as const};
+      observe?.(options,false);
+      return (await loadGenerationGraphV1(mock.host,{...options,catalogue:async listing=>({
+       names:(subject==="projects"?listing.projects.map(row=>row.name):[...new Set(listing.projects.flatMap(row=>row.targets))]).sort(),
+       unavailable:listing.unavailable,
+      })})).graph;
+     },
+    };
     if(specifier.endsWith("/🕸️graph/🟦️.ts"))return {loadBuildGraphV1:async(_root:string,_original:unknown,_control:unknown,options:{selection:unknown;graph:GraphOptions;reuse:boolean})=>{
      if(JSON.stringify(options.selection)!=='{"kind":"all"}')throw Error("Current graph query requested selected graph facts");
      return observe?observe(options.graph,options.reuse):(await loadGenerationGraphV1(mock.host,options.graph)).graph;
     }};
-    if(specifier.endsWith("/🧭️selection/🟦️.ts"))return {buildOptionV1:()=>undefined};
+    if(specifier.endsWith("/🔍️projection/📡️worker/🟦️.ts"))return {streamNativeBuildGraphV1:async()=>false,nativeBuildGraphAssemblyV1:async()=>undefined,nativeCatalogueNamesV1:async()=>undefined};
+    if(specifier.endsWith("/🧭️selection/🟦️.ts"))return {buildOptionV1:()=>undefined,semioTaskPlanOnlyV1:()=>false};
     if(specifier.endsWith("/🌊️json-stream/🟨️.mjs"))return {writeJsonStreamV1};
     throw Error("Unexpected current query import "+specifier);
    };
@@ -163,13 +219,13 @@ test("explicit current queries use normal sealed readers without task preparatio
 
   using oracle=new Database(":memory:");
   const route=oracle.query(`SELECT
-   $explicit AND NOT $pinned AND NOT $reuse AND ($command='show' OR NOT $verify) AS direct,
+   $current AND NOT $pinned AND NOT $reuse AND ($command='show' OR NOT $verify) AS direct,
    $command='show' AS lean`);
   const expectedGraph=pythonGraph(dir);
   const guardedGraph={...expectedGraph,projects:Object.fromEntries(Object.entries(expectedGraph.projects).map(([name,project])=>[name,{...(project as object),targets}]))};
   for(const row of queryCases.cases){
-   const {args,environment,pinned}=row,explicit=(args.find(arg=>arg.startsWith("--graph-policy="))?.split("=")[1]??environment.SEMIO_BUILD_GRAPH_POLICY)==="current";
-   const read=route.get({$explicit:+explicit,$pinned:+pinned,$reuse:+(environment.SEMIO_BUILD_REUSE_GRAPH==="true"),$command:args[0]!, $verify:+(environment.SEMIO_BUILD_GRAPH_VERIFY==="1")}) as {direct:number;lean:number};
+   const {args,environment,pinned}=row,current=(args.find(arg=>arg.startsWith("--graph-policy="))?.split("=")[1]??environment.SEMIO_BUILD_GRAPH_POLICY??"current")==="current";
+   const read=route.get({$current:+current,$pinned:+pinned,$reuse:+(environment.SEMIO_BUILD_REUSE_GRAPH==="true"),$command:args[0]!, $verify:+(environment.SEMIO_BUILD_GRAPH_VERIFY==="1")}) as {direct:number;lean:number};
    packets.length=0;preGraph.length=0;
    const checked=createMockHost(dir);
    await query(checked,args,environment,pinned,(graph,reuse)=>{
@@ -205,6 +261,32 @@ test("explicit current queries use normal sealed readers without task preparatio
  }finally{clean(dir);}
 });
 
+test("whole-current head check authenticates once and releases its reader before funded assembly",async()=>{
+ const dir=scratch();
+ try{
+  await seed(dir,ringFiles(6));
+  const empty=createMockHost(dir);
+  const refuse=()=>{throw Error("Whole graph assembly capacity requested without a seal");};
+  await expect(loadGenerationGraphV1(empty.host,{policy:"current",headOnly:true})).rejects.toMatchObject({code:"GENERATION_NONE_SEALED"});
+  await loadGenerationGraphV1(createMockHost(dir).host);
+  const sealed=createMockHost(dir),expand=sealed.host.expand,options=sealed.host.storeOptions,files=createNodeFilePortV1();
+  let admitted=false,manifests=0;
+  Object.assign(sealed.host,{exchange:{upload:true,publish:refuse},storeOptions:(store:Parameters<typeof options>[0])=>({...options(store),fs:{...files,async read(path:string){
+   if(path.replaceAll("\\","/").includes("/"+GENERATION_POLICY_V1.manifests+"/")&&path.endsWith(".json"))manifests++;
+   return files.read(path);
+  }}})});
+  sealed.host.expand=async projects=>{expect(admitted).toBe(true);return expand(projects);};
+  expect(await loadGenerationGraphV1(sealed.host,{policy:"current",headOnly:true})).toEqual({graph:true});
+  expect(manifests).toBe(1);
+  expect(sealed.events).toEqual(["shared"]);
+  admitted=true;
+  const result=await loadGenerationGraphV1(sealed.host,{policy:"current",async project(graph){expect(admitted).toBe(true);return Object.keys(graph.projects).length;}});
+  expect(result.graph).toBe(6);
+  expect(manifests).toBe(2);
+  expect(sealed.events).toEqual(["shared","shared"]);
+ }finally{clean(dir);}
+});
+
 test("a whole current assembly with a missing closure neither joins inference nor modifies the sealed generation",async()=>{
  const dir=scratch();
  try{
@@ -233,4 +315,53 @@ test("ages are worded in days, hours and minutes and the progress of the whole r
  expect(renderWholeReadProgressV1({phase:"owners",done:3,total:9,heldSeconds:125},"de")).toBe("Das ganze Lesen dieser Maschine steht bei owners, 3 von 9, seit 2 min.");
  expect(renderGenerationMessageV1("fleetHolds",{},"en")).toContain("fleet cache");
  expect(renderGenerationMessageV1("fleetHolds",{},"de")).toContain("Flotten-Cache");
+});
+
+test("the retained current manifest age requires exactly one file metadata read",async()=>{
+ const root=scratch(),digest="a".repeat(64),path=join(root,GENERATION_POLICY_V1.manifests,digest+".json"),seen:string[]=[];
+ try{
+  const file={modifiedAt:async(path:string)=>{seen.push(path);return 123500;},list:async()=>{throw Error("Current generation age listed other manifests");}};
+  expect(await generationAgeSecondsV1(file,root,digest,130000)).toBe(7);
+  expect(seen).toEqual([path]);
+  expect(await generationAgeSecondsV1(file,root,"../unissued",130000)).toBeUndefined();
+  expect(seen).toEqual([path]);
+  expect(await generationAgeSecondsV1({...file,modifiedAt:async()=>undefined},root,digest,130000)).toBeUndefined();
+ }finally{clean(root);}
+});
+
+test("the sealed catalogue witness retains the original bytes and refuses corrupt content",async()=>{
+ const dir=scratch();
+ try{
+  await seed(dir,ringFiles(6));
+  const setup=createMockHost(dir);
+  await loadGenerationGraphV1(setup.host);
+  const root=join(dir,".gen"),port=createNodeFilePortV1(),store=createGenerationStoreV1({...setup.host.storeOptions({root}),fs:port});
+  const current=(await store.read())!;
+  const manifest=current.manifest!;
+  const catalogue=await store.catalog(current);
+  const witness=catalogue.sealed!;
+  expect(witness.document).toBe(Buffer.from((await port.read(join(root,GENERATION_POLICY_V1.manifests,current.pointer.manifest!+".json")))! ).toString("utf8"));
+  expect(witness.sha256).toBe(current.pointer.manifest!);
+  expect(witness.identity).toBe(manifest.identity);
+  expect(witness.generation).toBe(manifest.generation);
+  expect(catalogue.projects.map(row=>row.name).sort()).toEqual(Object.keys(pythonGraph(dir).projects).sort());
+  expect(catalogue.unavailable).toEqual(pythonGraph(dir).unavailable??[]);
+  for(const [language,notice,implementationFiles] of [["en","current",[]],["de","stale",["pkg/p2/src/index.ts"]]] as const){
+   const reader=createMockHost(dir,{language,implementationFiles:[...implementationFiles]});
+   const result=await loadGenerationGraphV1(reader.host,{policy:"current",lean:true,catalogue:async listing=>listing.sealed});
+   expect(result.graph).toEqual(witness);
+   expect(reader.said.map(row=>row.key)).toEqual([notice,"sealedAge"]);
+   expect(reader.events).toEqual(["shared"]);
+   expect(reader.log).toEqual([]);
+  }
+  const {catalogueUnavailable:_,...older}=manifest;
+  const legacy=await store.catalog({...current,manifest:older});
+  expect(legacy.sealed).toBeUndefined();
+  expect(legacy.projects).toEqual(catalogue.projects);
+  expect(legacy.unavailable).toEqual(catalogue.unavailable);
+  const global=join(root,GENERATION_POLICY_V1.fragments,manifest.global+".json.br");
+  await port.write(global,Buffer.from("corrupt"));
+  await expect(store.catalog(current)).rejects.toMatchObject({code:"GENERATION_INCOMPLETE"});
+  await expect(store.catalog({...current,manifest:older})).rejects.toMatchObject({code:"GENERATION_INCOMPLETE"});
+ }finally{clean(dir);}
 });

@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "name": "initial budget exhausted",
+      "budget": 100,
+      "start": 0,
+      "initial": 100,
+      "pause": 20,
+      "durations": [],
+      "statuses": [],
+      "status": 75,
+      "attempts": 0,
+      "time": 100
+    },
+    {
+      "name": "several bounded retries",
+      "budget": 100,
+      "start": 0,
+      "initial": 0,
+      "pause": 25,
+      "durations": [
+        25,
+        25
+      ],
+      "statuses": [
+        75,
+        75
+      ],
+      "status": 75,
+      "attempts": 2,
+      "time": 100
+    },
+    {
+      "name": "inflight refusal finishes past cutoff",
+      "budget": 100,
+      "start": 0,
+      "initial": 0,
+      "pause": 30,
+      "durations": [
+        80
+      ],
+      "statuses": [
+        75
+      ],
+      "status": 75,
+      "attempts": 1,
+      "time": 110
+    },
+    {
+      "name": "inflight success is not killed",
+      "budget": 100,
+      "start": 0,
+      "initial": 0,
+      "pause": 30,
+      "durations": [
+        80
+      ],
+      "statuses": [
+        0
+      ],
+      "status": 0,
+      "attempts": 1,
+      "time": 110
+    }
+  ]
+}

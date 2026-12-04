@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "sources/empty.txt",
+      "body": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "sources/ä.txt",
+      "body": "Grüße\n",
+      "sha256": "b1de61b8108f15d9913e0fa2e6371ed737fbe2be84e63a89ca8ae7a370322371"
+    },
+    {
+      "path": "sources/📥️ data.txt",
+      "body": "sealed\u0000text\r\n",
+      "sha256": "cd69f0033b46d7e7caba5948d07cf2f6aa2253ce09911c1074552c48a2782a40"
+    },
+    {
+      "path": "source.txt",
+      "body": "root file",
+      "sha256": "3d11afb68c4201f4c42f50009ad7cb3215268c5e17a7e87ac54cf1e5a703635d"
+    }
+  ],
+  "refused": [
+    "../outside",
+    "sources",
+    "sources/missing.txt",
+    "sources/../../outside",
+    "/absolute",
+    "sources/symlink.txt",
+    "alias/ä.txt"
+  ],
+  "scale": {
+    "files": 384,
+    "bytesPerFile": 4096
+  }
+}

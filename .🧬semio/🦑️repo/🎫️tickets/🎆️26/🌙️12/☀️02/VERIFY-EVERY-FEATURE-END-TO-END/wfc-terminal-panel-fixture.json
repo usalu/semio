@@ -1,0 +1,8 @@
+{
+  "stage": 10,
+  "stages": 10,
+  "locales": {
+    "en-US": { "state": "Finalized", "label": "Complete" },
+    "de-DE": { "state": "Abgeschlossen", "label": "Fertig" }
+  }
+}

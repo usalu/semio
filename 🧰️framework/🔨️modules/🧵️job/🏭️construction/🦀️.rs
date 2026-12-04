@@ -70,6 +70,8 @@ impl OriginalConstructionAdmission{
  pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{cx.original_source_parent()?.validate_borrowed_context(cx)?;if self.binding.is_some_and(|binding|!binding.matches(cx)){return Err(ValueError::invariant("constructor changed its actual Source").into())}Ok(())}
  /// 🧾️ True while a born candidate still owns its unsettled Source outcome, which the next constructor call must settle before any reset.
  pub fn settling(&self)->bool{self.source.is_some()}
+ /// 🔎️ Borrows the exact retained Source and child causes until their paid transfer or retirement.
+ pub fn failure_view(&self)->Option<(&super::OriginalNativeReceivingOutcome,Option<&Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>)> {if !self.failure_untaken(){return None}self.source.as_ref().map(|source|(source,self.child.as_ref()))}
  /// 🧾️ Reports a failure whose causes still await their paid move into the caller's destination.
  pub fn failure_untaken(&self)->bool{self.is_failed()&&!self.failed_taken}
  /// ❌️ Reports a failed construction, whether or not its causes were already moved out.
@@ -80,11 +82,11 @@ impl OriginalConstructionAdmission{
   )
  }
  /// 🔁️ Explicitly retires a completed attempt before its caller advances to another construction.
- pub fn reset_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.is_failed()||self.source.is_some()||self.child.is_some()||self.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty{return Err(ValueError::invariant("constructor still owns an unfinished attempt").into())}if !self.complete{return Ok(true)}if construction_metadata(cx,std::mem::size_of::<bool>(),1)?{self.complete=false;return Ok(true)}Ok(false)}
+ pub fn reset_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;if self.is_failed()||self.source.is_some()||self.child.is_some()||!self.frame.has_no_retained_custody(){return Err(ValueError::invariant("constructor still owns an unfinished attempt").into())}if !self.complete{return Ok(true)}if construction_metadata(cx,std::mem::size_of::<bool>(),1)?{self.complete=false;return Ok(true)}Ok(false)}
  fn release_authority(&mut self){if let Some(authority)=self.authority.take(){if let Err(authority)=authority.into_producer().map(drop){self.authority=Some(authority)}}}
  pub fn pending_recovery(&mut self)->Option<&mut semio_framework_value_native_owned::native_decoding::NativeReceivingEffect>{self.frame.pending_recovery()}
  /// 🧵️ True while the constructor's native frame was interrupted before its source settled: the state a resumed construction re-enters through the recovery branch of [`admit_original_construction`].
- pub fn frame_interrupted(&self)->bool{self.source.is_none()&&!self.complete&&!self.is_failed()&&self.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
+ pub fn frame_interrupted(&self)->bool{self.source.is_none()&&!self.complete&&!self.is_failed()&&!self.frame.has_no_retained_custody()}
  /// 🧭️ Whether this admission's in-flight construction belongs to the caller's actual Source.
  pub fn matches(&self,cx:&StepContext<'_>)->bool{self.binding.is_some_and(|binding|binding.matches(cx))}
  /// 🪞️ One owner close turn over the admission's settled control: the step carries exactly the control this turn retired, and completes once the admission is terminal.
@@ -95,10 +97,10 @@ impl OriginalConstructionAdmission{
  }
  /// 🧾️ Retires one slot of a born candidate whose unsettled Source outcome is no longer wanted, returning true once the admission is terminal.
  pub fn retire_born_candidate_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.close_step(cx)}
- pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&self.deadline.is_none()&&!self.complete&&!self.failed_taken&&self.frame.phase()==semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty}
+ pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.authority.is_none()&&self.source.is_none()&&self.child.is_none()&&self.deadline.is_none()&&!self.complete&&!self.failed_taken&&self.frame.has_no_retained_custody()}
  /// 📏️ Quotes the next single metadata slot, leaving a producer refusal in its original receiver.
  pub fn close_demand(&self) -> RetirementDemand {
-  let copy_bytes = if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty {
+  let copy_bytes = if !self.frame.has_no_retained_custody() {
    0
   } else if self.failure_untaken() {
    self.take_failure_bytes()
@@ -126,7 +128,7 @@ impl OriginalConstructionAdmission{
  pub fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
   self.validate(cx)?;
   if self.terminal_is_empty() { return Ok(true); }
-  if self.frame.phase() != semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty {
+  if !self.frame.has_no_retained_custody() {
    return Ok(false);
   }
   if self.failure_untaken() {
@@ -219,11 +221,17 @@ pub fn admit_original_construction<O>(context:&mut StepContext<'_>,output:&mut O
  original_construction_step(context,output,admission,demand,work,false,construct)
 }
 
+
+/// 🔁️ Advances original construction while retaining a born candidate across a deadline until its receipt is settled.
+pub fn admit_original_construction_resumable_step<O>(context:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,work:u64,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,&mut Option<usize>)->semio_framework_value_retained_clone::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<OriginalConstructionStatus,OriginalTurnFailure>{
+ original_construction_step(context,output,admission,demand,work,true,construct)
+}
+
 fn original_construction_step<O>(context:&mut StepContext<'_>,output:&mut Option<O>,admission:&mut OriginalConstructionAdmission,demand:OriginalConstructionDemand,work:u64,resume_candidate:bool,construct:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::construction::NativeConstructionScope<'_, '_>,&mut Option<usize>)->semio_framework_value_retained_clone::RetainedWorkOutcome<(O,RetainedCloneProgress)>)->Result<OriginalConstructionStatus,OriginalTurnFailure>{
  admission.validate(context)?;
  if admission.is_failed(){return Ok(OriginalConstructionStatus::Failed)}
- if admission.complete{return Ok(OriginalConstructionStatus::Ready)}
- let recovering=admission.frame.phase()!=semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty;
+ if admission.complete{return if output.is_some(){Ok(OriginalConstructionStatus::Ready)}else{Err(ValueError::invariant("completed construction lost its retained candidate").into())}}
+ let recovering=!admission.frame.has_no_retained_custody();
  if admission.source.is_some(){
     if admission.deadline == Some(InterruptedConstruction::Retry) {
         admission.close_step(context)?;

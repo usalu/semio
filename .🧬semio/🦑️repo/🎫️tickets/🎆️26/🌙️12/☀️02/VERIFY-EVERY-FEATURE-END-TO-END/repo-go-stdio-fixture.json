@@ -1,0 +1,20 @@
+{
+  "protocol": "2025-11-25",
+  "requests": [
+    {
+      "method": "tools/list",
+      "list": "tools"
+    },
+    {
+      "method": "resources/list",
+      "list": "resources"
+    },
+    {
+      "method": "resources/read",
+      "params": {
+        "uri": "repo://build-surface"
+      },
+      "list": "contents"
+    }
+  ]
+}

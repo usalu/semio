@@ -1,0 +1,35 @@
+{
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "vertices",
+      "areaSquared"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "vertices": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "areaSquared": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  }
+}

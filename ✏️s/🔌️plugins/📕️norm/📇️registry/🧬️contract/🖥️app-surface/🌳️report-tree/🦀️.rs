@@ -62,10 +62,13 @@ pub fn ui_value_text(value: impl AsRef<str>) -> UiAssemblyResult<UiValue> {
     ui_text(value).map(UiValue::Text)
 }
 
+#[track_caller]
 pub fn action_args_map(entries: Vec<(&str, UiValue)>) -> UiAssemblyResult<UiValue> {
-    let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
+    let caller = std::panic::Location::caller();
+    let failure = |code| PluginAssemblyError::new(code, format!("norm UI admission failed / Zulassung der Norm-Oberfläche fehlgeschlagen ({}:{})", caller.file(), caller.line()));
+    let mut args = UiMapBuilder::try_new().ok_or_else(|| failure("ui.value.map"))?;
     for (key, value) in entries {
-        args.push(key.into(), value).map_err(|_| ui_error("ui.value.map.entry"))?;
+        args.push(key.into(), value).map_err(|_| failure("ui.value.map.entry"))?;
     }
     Ok(UiValue::Map(args.finish()))
 }

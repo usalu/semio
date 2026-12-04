@@ -3,7 +3,7 @@
   "id": "journeys",
   "languages": ["en", "de"],
   "messages": {
-    "usage": {"en": "usage: journeys <suite.json> [--files <path,...>] [--all] [--offload auto|never|always] [--keep]", "de": "Aufruf: journeys <suite.json> [--files <Pfad,...>] [--all] [--offload auto|never|always] [--keep]"},
+    "usage": {"en": "usage: journeys <suite.json> [--files <path,...>] [--all] [--cases <id,...>] [--offload auto|never|always] [--keep] [--receipts <dir>] [--fresh] [--retry-product]", "de": "Aufruf: journeys <suite.json> [--files <Pfad,...>] [--all] [--cases <id,...>] [--offload auto|never|always] [--keep] [--receipts <Ordner>] [--fresh] [--retry-product]"},
     "selected": {"en": "{app}: {count} of {total} journeys affected ({ids})", "de": "{app}: {count} von {total} Journeys betroffen ({ids})"},
     "none": {"en": "{app}: no journey is affected by {changed} changed paths", "de": "{app}: keine Journey ist von {changed} geänderten Pfaden betroffen"},
     "rebuild": {"en": "{app}: rebuilding {variant} {profile} (changed components only)", "de": "{app}: {variant} {profile} wird neu gebaut (nur geänderte Komponenten)"},

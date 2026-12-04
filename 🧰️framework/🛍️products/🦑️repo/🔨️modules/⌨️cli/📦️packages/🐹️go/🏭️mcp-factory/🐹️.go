@@ -75,74 +75,74 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	)
 	s.AddPrompt(
 		NewPrompt("enhance",
-			WithPromptDescription(mcpDesc(kind, "prompt_enhance")),
+			WithPromptDescription(McpDescription(kind, "prompt_enhance")),
 			WithArgument("prompt", ArgumentDescription("Context the agent must honor while enhancing."), RequiredArgument()),
 		),
 		repository.handleEnhancePrompt,
 	)
 	s.AddPrompt(
 		NewPrompt("refactor",
-			WithPromptDescription(mcpDesc(kind, "prompt_refactor")),
+			WithPromptDescription(McpDescription(kind, "prompt_refactor")),
 			WithArgument("prompt", ArgumentDescription("Refactor constraints the agent must honor."), RequiredArgument()),
 		),
 		repository.handleRefactorPrompt,
 	)
 	s.AddPrompt(
 		NewPrompt("test",
-			WithPromptDescription(mcpDesc(kind, "prompt_test")),
+			WithPromptDescription(McpDescription(kind, "prompt_test")),
 			WithArgument("prompt", ArgumentDescription("Coverage targets the agent must honor."), RequiredArgument()),
 		),
 		repository.handleTestPrompt,
 	)
 	s.AddPrompt(
 		NewPrompt("comply",
-			WithPromptDescription(mcpDesc(kind, "prompt_comply")),
+			WithPromptDescription(McpDescription(kind, "prompt_comply")),
 			WithArgument("prompt", ArgumentDescription("Compliance constraints the agent must honor."), RequiredArgument()),
 		),
 		repository.handleComplyPrompt,
 	)
 	s.AddResource(
-		NewResource("repo://", mcpDesc(kind, "res_root"), WithMIMEType("text/plain")),
+		NewResource("repo://", McpDescription(kind, "res_root"), WithMIMEType("text/plain")),
 		repository.handleRepoResource,
 	)
 	s.AddResource(
-		NewResource("repo://bundles", mcpDesc(kind, "res_bundles"), WithMIMEType("text/plain")),
+		NewResource("repo://bundles", McpDescription(kind, "res_bundles"), WithMIMEType("text/plain")),
 		repository.handleBundlesResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://bundle/{id}", mcpDesc(kind, "res_bundle_one")),
+		NewResourceTemplate("repo://bundle/{id}", McpDescription(kind, "res_bundle_one")),
 		repository.handleBundleResource,
 	)
 	s.AddResource(
-		NewResource("repo://folders", mcpDesc(kind, "res_folders"), WithMIMEType("application/json")),
+		NewResource("repo://folders", McpDescription(kind, "res_folders"), WithMIMEType("application/json")),
 		repository.handleFoldersResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://folder/{id}", mcpDesc(kind, "res_folder_one")),
+		NewResourceTemplate("repo://folder/{id}", McpDescription(kind, "res_folder_one")),
 		repository.handleFolderResource,
 	)
 	s.AddResource(
-		NewResource("repo://files", mcpDesc(kind, "res_files"), WithMIMEType("application/json")),
+		NewResource("repo://files", McpDescription(kind, "res_files"), WithMIMEType("application/json")),
 		repository.handleFilesResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://file/{id}", mcpDesc(kind, "res_file_one")),
+		NewResourceTemplate("repo://file/{id}", McpDescription(kind, "res_file_one")),
 		repository.handleFileResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://sections/{id}", mcpDesc(kind, "res_sections")),
+		NewResourceTemplate("repo://sections/{id}", McpDescription(kind, "res_sections")),
 		repository.handleSectionsResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://section/{id}", mcpDesc(kind, "res_section_one")),
+		NewResourceTemplate("repo://section/{id}", McpDescription(kind, "res_section_one")),
 		repository.handleSectionResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://definitions/{id}", mcpDesc(kind, "res_definitions")),
+		NewResourceTemplate("repo://definitions/{id}", McpDescription(kind, "res_definitions")),
 		repository.handleDefinitionsResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://definition/{id}", mcpDesc(kind, "res_definition_one")),
+		NewResourceTemplate("repo://definition/{id}", McpDescription(kind, "res_definition_one")),
 		repository.handleDefinitionResource,
 	)
 	s.AddResource(
@@ -150,44 +150,44 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 		repository.handleTicketsResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://ticket/{id}", mcpDesc(kind, "res_ticket_one")),
+		NewResourceTemplate("repo://ticket/{id}", McpDescription(kind, "res_ticket_one")),
 		repository.handleTicketResource,
 	)
 	s.AddResource(
-		NewResource("repo://goals", mcpDesc(kind, "res_goals"), WithMIMEType("text/plain")),
+		NewResource("repo://goals", McpDescription(kind, "res_goals"), WithMIMEType("text/plain")),
 		repository.handleGoalsResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://goal/{id}", mcpDesc(kind, "res_goal_one")),
+		NewResourceTemplate("repo://goal/{id}", McpDescription(kind, "res_goal_one")),
 		repository.handleGoalResource,
 	)
 	s.AddResource(
-		NewResource("repo://policies", mcpDesc(kind, "res_policies"), WithMIMEType("text/plain")),
+		NewResource("repo://policies", McpDescription(kind, "res_policies"), WithMIMEType("text/plain")),
 		repository.handlePoliciesResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://policy/{id}", mcpDesc(kind, "res_policy_one")),
+		NewResourceTemplate("repo://policy/{id}", McpDescription(kind, "res_policy_one")),
 		repository.handlePolicyResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://statute/{id}", mcpDesc(kind, "res_statute_one")),
+		NewResourceTemplate("repo://statute/{id}", McpDescription(kind, "res_statute_one")),
 		repository.handleStatuteResource,
 	)
 	s.AddResource(
-		NewResource("repo://contributors", mcpDesc(kind, "res_contributors"), WithMIMEType("text/plain")),
+		NewResource("repo://contributors", McpDescription(kind, "res_contributors"), WithMIMEType("text/plain")),
 		repository.handleContributorsResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://contributor/{id}", mcpDesc(kind, "res_contributor_one")),
+		NewResourceTemplate("repo://contributor/{id}", McpDescription(kind, "res_contributor_one")),
 		repository.handleContributorResource,
 	)
 	s.AddResourceTemplate(
-		NewResourceTemplate("repo://checkpoint/{id}", mcpDesc(kind, "res_checkpoint_one")),
+		NewResourceTemplate("repo://checkpoint/{id}", McpDescription(kind, "res_checkpoint_one")),
 		repository.handleCheckpointResource,
 	)
 
 	openOpts := []ToolOption{
-		WithDescription(mcpDesc(kind, "tool_ticket_open")),
+		WithDescription(McpDescription(kind, "tool_ticket_open")),
 		WithString("emoji", Required(), Description("Single emoji representing the ticket (e.g. '🎫️', '🐛️', '✨️').")),
 		WithString("title", Required(), Description("Short title for the ticket. Shape is not enforced.")),
 		WithString("prompt", Required(), Description("Full description of the task.")),
@@ -203,16 +203,16 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	}
 	switch kind {
 	case providers.McpClientCopilot, providers.McpClientClaude, providers.McpClientCodex:
-		openOpts = append(openOpts, WithString("plan_id", Description(mcpDesc(kind, "arg_plan_id"))))
+		openOpts = append(openOpts, WithString("plan_id", Description(McpDescription(kind, "arg_plan_id"))))
 	case providers.McpClientKiro:
-		openOpts = append(openOpts, WithString("spec_id", Description(mcpDesc(kind, "arg_spec_id"))))
+		openOpts = append(openOpts, WithString("spec_id", Description(McpDescription(kind, "arg_spec_id"))))
 	}
-	s.AddTool(NewTool("ticket_page", WithDescription("Read the next bounded page of the ticket listing; restart when the listing changes."), WithString("cursor", Required(), Description("Cursor from the preceding page."))), wrapMcpToolHandler(toolTimeout, repository.ticketPage))
+	s.AddTool(NewTool("ticket_page", WithDescription(McpDescription(kind, "tool_ticket_page")), WithString("cursor", Required(), Description("Cursor from the preceding page."))), wrapMcpToolHandler(toolTimeout, repository.ticketPage))
 
 	s.AddTool(NewTool("ticket_open", openOpts...), wrapMcpToolHandler(toolTimeout, repository.newTicketOpenHandler(kind)))
 
 	closeOpts := []ToolOption{
-		WithDescription(mcpDesc(kind, "tool_ticket_close")),
+		WithDescription(McpDescription(kind, "tool_ticket_close")),
 		WithString("summary", Required(), Description("Summary of the work done.")),
 		WithArray("files", Description("Files created, updated, or removed during the ticket."), WithStringItems()),
 		WithString("path", Description("Ticket path as returned by ticket_open (e.g. '26/03/27/FIX-MCP-DESCRIPTIONS'). Omit to close the latest open ticket.")),
@@ -222,7 +222,7 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	s.AddTool(NewTool("ticket_close", closeOpts...), wrapMcpToolHandler(toolTimeout, repository.newTicketCloseHandler(kind)))
 
 	reopenOpts := []ToolOption{
-		WithDescription(mcpDesc(kind, "tool_ticket_reopen")),
+		WithDescription(McpDescription(kind, "tool_ticket_reopen")),
 		WithString("path", Description("Ticket path as returned by ticket_open (e.g. '26/03/27/FIX-MCP-DESCRIPTIONS'). Omit to reopen the latest closed ticket.")),
 		WithString("prompt", Description("Updated or additional task description.")),
 		WithString("llm", Description("LLM to use for the reopened ticket.")),
@@ -234,15 +234,15 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	}
 	switch kind {
 	case providers.McpClientCopilot, providers.McpClientClaude, providers.McpClientCodex:
-		reopenOpts = append(reopenOpts, WithString("plan_id", Description(mcpDesc(kind, "arg_plan_id"))))
+		reopenOpts = append(reopenOpts, WithString("plan_id", Description(McpDescription(kind, "arg_plan_id"))))
 	case providers.McpClientKiro:
-		reopenOpts = append(reopenOpts, WithString("spec_id", Description(mcpDesc(kind, "arg_spec_id"))))
+		reopenOpts = append(reopenOpts, WithString("spec_id", Description(McpDescription(kind, "arg_spec_id"))))
 	}
 	s.AddTool(NewTool("ticket_reopen", reopenOpts...), wrapMcpToolHandler(toolTimeout, repository.newTicketReopenHandler(kind)))
 
 	s.AddTool(
 		NewTool("goal_open",
-			WithDescription(mcpDesc(kind, "tool_goal_open")),
+			WithDescription(McpDescription(kind, "tool_goal_open")),
 			WithString("title", Required(), Description("Goal title.")),
 			WithString("prompt", Required(), Description("Goal prompt.")),
 			WithString("description", Description("Goal description.")),
@@ -257,7 +257,7 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	)
 	s.AddTool(
 		NewTool("goal_close",
-			WithDescription(mcpDesc(kind, "tool_goal_close")),
+			WithDescription(McpDescription(kind, "tool_goal_close")),
 			WithString("id", Required(), Description("Goal id.")),
 			WithString("summary", Required(), Description("Completion summary.")),
 			WithBoolean("no_management", Description("Skip management integration.")),
@@ -266,7 +266,7 @@ func CreateMcpServer(rootDir string, kind providers.McpClientKind, toolTimeout t
 	)
 	s.AddTool(
 		NewTool("goal_reopen",
-			WithDescription(mcpDesc(kind, "tool_goal_reopen")),
+			WithDescription(McpDescription(kind, "tool_goal_reopen")),
 			WithString("id", Required(), Description("Goal id.")),
 			WithString("prompt", Required(), Description("Additional goal prompt.")),
 			WithString("llm", Required(), Description("Model.")),

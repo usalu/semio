@@ -82,14 +82,14 @@ export function spawnOwnedBunCommandV1(
   args: readonly string[],
   cwd: string,
   env: Readonly<Record<string, string | undefined>>,
-  streams: Readonly<{ input: "inherit" | Uint8Array; output: boolean; auxiliary?: true }>,
+  streams: Readonly<{ input: "inherit" | Uint8Array; output: boolean; auxiliary?: true; diagnosticDescriptor?: number }>,
 ) {
   const events = new EventEmitter();
   const child = Bun.spawn([command, ...args], {
     cwd,
     env,
     detached: true,
-    stdio: [streams.input, streams.output ? "pipe" : "ignore", "pipe", ...(streams.auxiliary ? ["socket-fd" as const] : [])],
+    stdio: [streams.input, streams.output ? "pipe" : "ignore", "pipe", ...(streams.diagnosticDescriptor!==undefined?[streams.auxiliary?"socket-fd" as const:"ignore" as const,streams.diagnosticDescriptor]:streams.auxiliary?["socket-fd" as const]:[])],
     onExit(_child, code, signal, error) {
       queueMicrotask(async () => {
         const reason = signal === null ? null : String(signal);

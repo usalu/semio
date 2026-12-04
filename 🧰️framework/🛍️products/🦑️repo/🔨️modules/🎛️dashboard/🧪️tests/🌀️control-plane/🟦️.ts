@@ -36,6 +36,67 @@ test("Ajv independently validates the shared dashboard protocol vectors", () => 
   for (const message of vectors.invalid) expect(validate(message), JSON.stringify(message)).toBe(false);
 });
 
+test("Ajv independently checks delivery events and the resulting dashboard states", () => {
+  const schema = JSON.parse(readFileSync(new URL("../../🧬️schema/🌀️daemon/🔣️.json", import.meta.url), "utf8"));
+  const delivery = JSON.parse(readFileSync(new URL("../🧫️fixtures/🌀️control-plane/📬️delivery.json", import.meta.url), "utf8"));
+  const protocol = JSON.parse(readFileSync(new URL("../🧫️fixtures/🌀️control-plane/🔣️.json", import.meta.url), "utf8"));
+  const validate = new Ajv({ strict: false }).compile(schema);
+  const launch = JSON.parse(readFileSync(new URL("../🧫️fixtures/🌀️control-plane/📨️launch-recovery.json", import.meta.url), "utf8"));
+  const group = protocol.valid.find((message: { type: string }) => message.type === "spawn_group");
+  expect(validate({...group, receipt: launch.receipt})).toBe(true);
+  expect(validate({...group, receipt: {...launch.receipt, sequence: 0}})).toBe(false);
+  expect(validate(launch.epochMessage)).toBe(true);
+  expect(validate(launch.newEpoch)).toBe(true);
+  for (const row of launch.cases) {
+    const canRecover = new Set(["detached", "attached"]).has(row.state) && row.owner === launch.owner;
+    expect(canRecover && !row.observed.some((sequence: number) => sequence >= row.sequence), row.name).toBe(row.admit);
+  }
+  for (const row of launch.terminal) {
+    expect(!row.confirmed && !row.withdraw, row.name).toBe(row.resend);
+    expect(row.confirmed ? "running" : row.withdraw ? "exited" : "pending", row.name).toBe(row.status);
+  }
+  const status = new Map([["stop", "exited"], ["error", "failed"], ["session_changed", "running"], ["replay_complete", "interrupted"]]);
+  for (const row of delivery.starts) {
+    const message = protocol.valid.find((message: { type: string }) => message.type === row.event);
+    expect(validate(message), JSON.stringify(validate.errors)).toBe(true);
+    const observed = row.queued && row.event === "replay_complete" ? "pending" : status.get(row.event);
+    expect(schema.definitions.Session.properties.status.enum).toContain(observed);
+    expect(observed, row.name).toBe(row.expected);
+  }
+  expect(validate(delivery.stops.message), JSON.stringify(validate.errors)).toBe(true);
+  expect(validate(delivery.stops.unrelatedError), JSON.stringify(validate.errors)).toBe(true);
+  for (const invalid of delivery.stops.invalid) expect(validate(invalid), JSON.stringify(invalid)).toBe(false);
+  for (const row of delivery.stops.cases) {
+    const replay = row.replay === "missing" ? [] : [{
+      pid: delivery.stops.message.pid + Number(row.replay === "replacement"),
+      started_ms: delivery.stops.message.started_ms,
+      status: row.replay === "stopping" ? "stopping" : "running",
+    }];
+    const eligible = replay.find(instance => instance.pid === delivery.stops.message.pid &&
+      instance.started_ms === delivery.stops.message.started_ms && instance.status === "running");
+    expect(Boolean(eligible), row.name).toBe(row.sent);
+  }
+  let waitingForView = true;
+  for (const { message, blocksStart } of delivery.taskReplay) {
+    expect(validate(message), JSON.stringify(validate.errors)).toBe(true);
+    if (message.type === "replay_complete" && !message.session_id) waitingForView = false;
+    expect(waitingForView, JSON.stringify(message)).toBe(blocksStart);
+  }
+  const fleetSchema = JSON.parse(readFileSync(new URL("../../🧬️schema/📊️fleet/🔣️.json", import.meta.url), "utf8"));
+  const fleetValidator = new Ajv({ strict: false }).addSchema(fleetSchema, "urn:semio:fleet");
+  const { sharing } = delivery.fleet;
+  for (const watch of sharing.watches) expect(fleetValidator.validate("urn:semio:fleet#/definitions/Request", watch.request)).toBe(true);
+  expect(sharing.watches.filter((watch: typeof sharing.watches[number]) =>
+    watch.source === sharing.source && (watch.due || watch.id === sharing.requester)
+    && watch.request.range === sharing.request.range && watch.request.columns === sharing.request.columns
+    && watch.request.origin === sharing.request.origin).map((watch: { id: number }) => watch.id)).toEqual(sharing.receives);
+  const { request, detail } = delivery.fleet.missing;
+  expect(fleetValidator.validate("urn:semio:fleet#/definitions/Request", request)).toBe(true);
+  expect(fleetValidator.validate("urn:semio:fleet#/definitions/Detail", detail)).toBe(true);
+  expect(detail.origin).toBe(request.origin);
+  expect(detail.groups).toEqual([]);
+});
+
 
 /** 🧮️ Runs Nx's own `createTaskGraph` in a child whose workspace is a private empty directory, so the oracle never loads the repository's bounded Nx namespace. */
 async function nxTaskGraphOracle(nodes:Record<string,unknown>,calls:readonly{projects:readonly string[];targets:readonly string[];overrides:Record<string,string>}[]):Promise<{tasks:string[];overrides:unknown}[]>{
@@ -145,4 +206,11 @@ test("every independent oracle of this file proves a named scenario of its featu
     expect([...feature.matchAll(/^\s*Scenario:\s*(.+?)\s*$/gm)].map((match) => match[1]), folder).toContain(scenario);
     expect(own.includes(`test(${JSON.stringify(title)}`), `${folder}: ${title}`).toBe(true);
   }
+});
+
+test("Bun independently observes the exit-code boundary of the current platform", () => {
+  const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🌀️control-plane/exit-status.json", import.meta.url), "utf8"));
+  const child = Bun.spawnSync([process.execPath, "-e", "const code = Number(process.argv[1]); console.log(code); process.exit(code)", String(fixture.exitCode)]);
+  expect(child.stdout.toString().trim()).toBe(String(fixture.exitCode));
+  expect(child.exitCode).toBe(process.platform === "win32" ? fixture.exitCode : fixture.unixExitCode);
 });

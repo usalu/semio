@@ -1,0 +1,37 @@
+{
+  "files": {
+    "binary": "compiled bytes\n",
+    "sources.json": "{\"sources\":[\"main.rs\"]}\n"
+  },
+  "sha256": {
+    "binary": "5a58c5ca8815a9622960ebfc78ef9d5f6c87746e78aa9b5135157cfa08d53bbd",
+    "sources.json": "3ac07b4cadbf69fa76685c4768176abaee6d3b5da5eaddcd8ea78f57f7a14d5f"
+  },
+  "cases": [
+    {
+      "expected": [
+        "binary",
+        "sources.json"
+      ],
+      "accept": true
+    },
+    {
+      "expected": [
+        "binary"
+      ],
+      "accept": false
+    },
+    {
+      "expected": [],
+      "accept": false
+    },
+    {
+      "expected": [
+        "binary",
+        "sources.json",
+        "absent"
+      ],
+      "accept": false
+    }
+  ]
+}

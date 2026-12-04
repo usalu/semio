@@ -9,11 +9,14 @@ export type AgentClient = (typeof AGENT_CLIENTS)[number];
 /** 📋️ The workspace-relative manifest whose `metadata.semio.dashboard.tools[].mcp` is the only declaration of every client file. */
 export const AGENT_CLIENT_DECLARATION_MANIFEST = "📋️project.json";
 
-/** 🔌️ One MCP stdio server as a client starts it. */
-export type McpServer = Readonly<{ name: string; command: string; args: readonly string[]; env?: Readonly<Record<string, string>> }>;
+const CODEX_TOOL_APPROVAL_MODES = ["auto", "prompt", "writes", "approve"] as const;
+type CodexToolApprovalMode = (typeof CODEX_TOOL_APPROVAL_MODES)[number];
+
+/** 🔌️ One MCP stdio server as a client starts it in its own workspace context. */
+export type McpServer = Readonly<{ name: string; command: string; args: readonly string[]; env?: Readonly<Record<string, string>>; defaultToolsApprovalMode?: CodexToolApprovalMode }>;
 
 type ToolParameter = Readonly<{ id: string; kind: string; default?: unknown; required?: boolean; valuePositional?: boolean; valueFlag?: string; valueEnv?: string }>;
-type ToolMcp = Readonly<{ server: string; clients: Readonly<Record<string, Readonly<{ parameters?: Readonly<Record<string, string>> }>>> }>;
+type ToolMcp = Readonly<{ server: string; clients: Readonly<Record<string, Readonly<{ parameters?: Readonly<Record<string, string>>; defaultToolsApprovalMode?: CodexToolApprovalMode }>>> }>;
 
 /** 🧰️ The members of a dashboard tool the client files are derived from. */
 export type DeclaredTool = Readonly<{ id: string; command: readonly string[]; parameters?: readonly ToolParameter[]; mcp?: ToolMcp }>;
@@ -38,7 +41,7 @@ const CLIENT_FILES: Readonly<Record<AgentClient, Readonly<{ path: string; render
   codex: {
     path: ".codex/config.toml",
     render: (servers) =>
-      `${servers.map((server) => `[mcp_servers.${tomlKey(server.name)}]\ncommand = ${tomlText(server.command)}\nargs = [${server.args.map(tomlText).join(", ")}]\n${tomlEnv(server.env)}enabled = true\n`).join("\n")}`,
+      `${servers.map((server) => `[mcp_servers.${tomlKey(server.name)}]\n${server.defaultToolsApprovalMode === undefined ? "" : `default_tools_approval_mode = ${tomlText(server.defaultToolsApprovalMode)}\n`}command = ${tomlText(server.command)}\nargs = [${server.args.map(tomlText).join(", ")}]\n${tomlEnv(server.env)}enabled = true\n`).join("\n")}`,
   },
 };
 
@@ -74,10 +77,14 @@ export function mcpServersOf(tools: readonly DeclaredTool[]): Readonly<Record<Ag
     names.add(tool.mcp.server);
     for (const [client, options] of Object.entries(tool.mcp.clients)) {
       if (!(AGENT_CLIENTS as readonly string[]).includes(client)) throw new Error(`[agents] tool ${tool.id}: unknown client ${client}`);
+      const { defaultToolsApprovalMode } = options;
+      if (defaultToolsApprovalMode !== undefined && (client !== "codex" || !CODEX_TOOL_APPROVAL_MODES.includes(defaultToolsApprovalMode))) {
+        throw new Error(`[agents] tool ${tool.id}: defaultToolsApprovalMode requires an allowed Codex mode`);
+      }
       const { words, env } = toolProcess(tool, options.parameters ?? {});
       const [command, ...args] = words;
       if (!command) throw new Error(`[agents] tool ${tool.id}: empty command`);
-      servers[client as AgentClient].push({ name: tool.mcp.server, command, args, ...(Object.keys(env).length > 0 ? { env } : {}) });
+      servers[client as AgentClient].push({ name: tool.mcp.server, command, args, ...(Object.keys(env).length > 0 ? { env } : {}), ...(defaultToolsApprovalMode ? { defaultToolsApprovalMode } : {}) });
     }
   }
   return servers;

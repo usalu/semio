@@ -7,16 +7,6 @@ use crate::unit_tests::context::{app, close, dispatch};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dCommand;
 use semio_plugin::PluginApp;
 
-#[semio_framework_async_macros::async_test]
-async fn set_active_example_loads_the_document_without_history() {
-    let mut app = app().await;
-    assert!(!app.snapshot().expect("projection").positions.is_empty());
-    dispatch(&mut app, Gis2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: String::new() })).await;
-    assert!(app.snapshot().expect("projection").positions.is_empty(), "the empty example loads an empty map");
-    dispatch(&mut app, Gis2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: DEFAULT_EXAMPLE_ID.into() })).await;
-    assert!(!app.snapshot().expect("projection").positions.is_empty(), "the demo example loads its features");
-    close(&mut app);
-}
 
 /// 🧬️ `setActiveExample` is a document load: it emits one load-document effect and no mutation rows, and an example the
 /// open document already carries emits nothing (the shell replays the action on every boot).

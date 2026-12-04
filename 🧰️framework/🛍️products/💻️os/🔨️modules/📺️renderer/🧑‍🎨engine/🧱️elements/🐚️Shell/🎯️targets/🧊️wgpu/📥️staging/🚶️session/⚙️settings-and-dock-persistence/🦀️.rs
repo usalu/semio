@@ -27,6 +27,11 @@ impl<'ctx> SessionCtx<'ctx> {
             }
         }
         self.retire_closed_world3d_windows(&live_windows);
+        for (host_id, window_id) in &self.surfaces.world3d_window_ids {
+            if let Some(state) = self.surfaces.world3d_states.get_mut(host_id) {
+                state.session.set_window_utility(self.windows.active_utility_for_window(window_id));
+            }
+        }
         self.dock.sync_world3d_declared_actions(&mut self.surfaces, &self.docs);
     }
 

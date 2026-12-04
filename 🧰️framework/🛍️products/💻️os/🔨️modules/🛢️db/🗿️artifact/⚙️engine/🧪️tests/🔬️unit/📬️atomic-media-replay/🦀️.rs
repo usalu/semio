@@ -54,10 +54,16 @@ async fn original_group_replays_from_one_durable_boundary() {
     let (mut engine, _) = ArtifactEngine::open_retained(document.clone(), storage.clone(), ArtifactEngineConfig::default(), 3).await.unwrap();
     assert_eq!(ArtifactLedgerPoint::of_snapshot(&engine.checkpoint_publication_snapshot().await), point);
     let wal = storage.wal().await;
-    let tail = artifact_ledger_tail(&wal, &core_document, &ArtifactLedgerPoint::genesis(), &point, Arc::new(std::sync::atomic::AtomicBool::new(false))).await.unwrap();
+    let tail = artifact_ledger_tail(&wal, &core_document, &ArtifactLedgerPoint::genesis(), &point, None, Arc::new(std::sync::atomic::AtomicBool::new(false))).await.unwrap();
     let [commit] = tail.as_slice() else { panic!("expected one grouped commit") };
     assert_eq!(commit.original_edit.as_ref().unwrap().edit_id, edit_id);
     assert_eq!(AtomicWalEdit { edit_id: edit_id.to_owned(), rows }.relay(&commit.envelopes, &[]).unwrap(), frames);
+
+    let payload = commit.envelopes.iter().map(|row| row.diff.payload.len() + row.inverse.payload.len()).sum::<usize>();
+    assert!(payload > 0);
+    let bounded = artifact_ledger_tail(&wal, &core_document, &ArtifactLedgerPoint::genesis(), &point, Some(payload), Arc::new(std::sync::atomic::AtomicBool::new(false))).await.unwrap();
+    assert_eq!(bounded, tail);
+    assert!(matches!(artifact_ledger_tail(&wal, &core_document, &ArtifactLedgerPoint::genesis(), &point, Some(payload - 1), Arc::new(std::sync::atomic::AtomicBool::new(false))).await, Err(DbError::LimitExceeded("ledger tail payload bytes"))));
 
     let state = db_sync::replay_sync_state(&wal, core_document.clone()).await.unwrap();
     let mut interior = db_durability::Frontier::genesis(core_document);

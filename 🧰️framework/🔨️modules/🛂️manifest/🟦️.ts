@@ -10,7 +10,8 @@ export { surfaceAppId, parseSurfaceAppId, type AppRole, type AppRef } from "./�
 /** 🛂️ `@semio-tech/framework` — AppDefinition, PluginManifest, contributions, and declarative UI contract. */
 import type { IconName } from "@semio-tech/assets";
 export type { IconName };
-import { SHELL_LOCALES, isShellLocale, SHELL_TERMINOLOGIES, isShellTerminology, type ShellLocale, type ShellTerminology, type LocalizedLabel } from "./🤖️generated/🎚️ui-axes/🟦️.ts";
+import { SHELL_LOCALES, isShellLocale, SHELL_TERMINOLOGIES, isShellTerminology } from "./🏷️localized-labels/🟦️.ts";
+import type { ShellLocale, ShellTerminology, LocalizedLabel } from "./🤖️generated/🎚️ui-axes/🟦️.ts";
 export { SHELL_LOCALES, isShellLocale, SHELL_TERMINOLOGIES, isShellTerminology };
 export type { ShellLocale, ShellTerminology, LocalizedLabel };
 // 🧭️ `ContextMenuItemSpec`/`Effect` are hand-written types owned by sibling modules aggregated

@@ -1,0 +1,85 @@
+[
+  {
+    "id": "exact",
+    "verdicts": [
+      [
+        "context::child_history_edits_end_to_end",
+        "ok"
+      ]
+    ],
+    "summary": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 1.00s",
+    "exit": 0,
+    "accepted": true
+  },
+  {
+    "id": "none",
+    "verdicts": [],
+    "summary": "test result: ok. 0 passed; 0 failed; 0 ignored",
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "wrong",
+    "verdicts": [
+      [
+        "context::other",
+        "ok"
+      ]
+    ],
+    "summary": "test result: ok. 1 passed; 0 failed; 0 ignored",
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "duplicate",
+    "verdicts": [
+      [
+        "context::child_history_edits_end_to_end",
+        "ok"
+      ],
+      [
+        "context::child_history_edits_end_to_end",
+        "ok"
+      ]
+    ],
+    "summary": "test result: ok. 1 passed; 0 failed; 0 ignored",
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "ignored",
+    "verdicts": [
+      [
+        "context::child_history_edits_end_to_end",
+        "ignored"
+      ]
+    ],
+    "summary": "test result: ok. 0 passed; 0 failed; 1 ignored",
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "failure",
+    "verdicts": [
+      [
+        "context::child_history_edits_end_to_end",
+        "FAILED"
+      ]
+    ],
+    "summary": "test result: FAILED. 0 passed; 1 failed; 0 ignored",
+    "exit": 101,
+    "accepted": false
+  },
+  {
+    "id": "terminal-error",
+    "verdicts": [
+      [
+        "context::child_history_edits_end_to_end",
+        "ok"
+      ]
+    ],
+    "summary": "test result: ok. 1 passed; 0 failed; 0 ignored",
+    "exit": 1,
+    "accepted": false
+  }
+]

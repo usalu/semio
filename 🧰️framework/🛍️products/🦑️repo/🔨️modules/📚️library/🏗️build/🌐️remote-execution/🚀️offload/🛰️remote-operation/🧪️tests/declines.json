@@ -1,0 +1,14 @@
+{
+  "codes": [
+    "not-ready",
+    "no-headroom",
+    "behind",
+    "private"
+  ],
+  "expected": [
+    "worker-0: declined (not-ready)",
+    "worker-1: declined (no-headroom)",
+    "worker-2: declined (behind)",
+    "worker-3: declined (refused)"
+  ]
+}

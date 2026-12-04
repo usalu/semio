@@ -32,8 +32,11 @@ export function semioOutputsDigestV1(files:readonly SemioFileV1[]):string{
  return semioHashV1(semioCanonicalV1([...files].sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0).map(file=>({path:file.path,kind:file.kind,x:(file.mode&0o111)!==0,sha:file.sha256,link:file.link}))));
 }
 
+/** 📋️ The observed inputs to one Semio cache key. */
+export type SemioActionPartsV1=Readonly<{task:string;execution:unknown;args:readonly string[];outputs:unknown;files:readonly (readonly [string,string])[];environment:readonly (readonly [string,string])[];dependencies:readonly (readonly [string,string])[]}>;
+
 /** 🔐️ The action key of a task: its identity, resolved execution, forwarded arguments, declared outputs, input contents, environment inputs and the output digests of its dependencies. */
-export function semioActionKeyV1(parts:Readonly<{task:string;execution:unknown;args:readonly string[];outputs:unknown;files:readonly (readonly [string,string])[];environment:readonly (readonly [string,string])[];dependencies:readonly (readonly [string,string])[]}>):string{
+export function semioActionKeyV1(parts:SemioActionPartsV1):string{
  const rows=(values:readonly (readonly [string,string])[])=>[...values].sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:left[1]<right[1]?-1:left[1]>right[1]?1:0);
  return semioHashV1(semioCanonicalV1({v:1,...parts,files:rows(parts.files),environment:rows(parts.environment),dependencies:rows(parts.dependencies)}));
 }

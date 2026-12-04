@@ -48,7 +48,7 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
         hoveredDomain: prior?.hoveredDomain,
         gumballActive: prior?.gumballActive ?? false,
         gumballAnchorId: prior?.gumballAnchorId ?? null,
-        activeUtility: utilityId ?? "select",
+        activeUtility: utilityId,
         activeToolId: utilityId ? null : prior?.activeToolId ?? null,
       },
       { kind: "window", windowId },

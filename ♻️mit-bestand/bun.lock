@@ -2554,7 +2554,7 @@
         "@semio-tech/framework-transient": "workspace:*",
         "@semio-tech/repo-server-library": "workspace:*",
         "@semio-tech/schema-validator-ts": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2",
         "react": "^19.1.0",
@@ -2576,7 +2576,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@semio-tech/framework-transient": "workspace:*",
-        "next": "^15.3.3",
+        "next": "15.5.28",
         "pg": "^8.16.0",
         "pg-boss": "^10.3.2"
       }

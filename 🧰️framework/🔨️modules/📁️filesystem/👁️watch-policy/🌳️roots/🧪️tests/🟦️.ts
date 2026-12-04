@@ -1,7 +1,7 @@
 /** 🌳️ Tests the watch roots against the language-agnostic plan fixture, a third-party gitignore oracle and real file events. */
 import {afterEach,describe,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import gitignoreOracle from "ignore";
@@ -67,6 +67,19 @@ describe("real file events",()=>{
    expect(await until(()=>!set.roots().includes("later/**"))).toBe(true);
    mkdirSync(join(root,"later"));
    expect(await until(()=>set.roots().includes("later/**"))).toBe(true);
+  }finally{set.close();}
+ });
+ test("a top-level symbolic link is never watched, at open or when it appears later",async()=>{
+  const root=tree(["src"]),outside=tree(["deep"]);
+  symlinkSync(outside,join(root,"linked"));
+  const set=openWatchSetV1({root,layout:watchLayoutV1("replica"),listener:()=>{},onError:error=>{throw error;}});
+  try{
+   expect(set.roots()).toEqual(["","src/**"]);
+   await sleep(200);
+   symlinkSync(join(outside,"deep"),join(root,"later"));
+   mkdirSync(join(root,"real"));
+   expect(await until(()=>set.roots().includes("real/**"))).toBe(true);
+   expect(set.roots().includes("later/**")).toBe(false);
   }finally{set.close();}
  });
  test("a failing watch is reported once and closes the set",()=>{

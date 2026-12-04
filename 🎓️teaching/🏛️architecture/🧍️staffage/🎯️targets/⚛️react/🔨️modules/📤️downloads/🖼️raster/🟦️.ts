@@ -2,6 +2,7 @@
  *
  * @see ../🟦️.ts — the export actions that call these
  */
+import {sleepUnlessAborted} from "../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🎞️ A host capability that turns a painted SVG into PNG bytes (alpha kept when the SVG has none painted behind it). */
 export type Rasteriser = (svg: string, widthPx: number, heightPx: number, signal?: AbortSignal) => Promise<Uint8Array>;
@@ -58,14 +59,10 @@ export function recorderMimes(container: "mp4" | "webm"): string[] {
   return candidates.filter((mime) => MediaRecorder.isTypeSupported(mime));
 }
 
-const wait = (ms: number, signal?: AbortSignal): Promise<void> =>
-  new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, Math.max(0, ms));
-    signal?.addEventListener("abort", () => {
-      clearTimeout(timer);
-      reject(new DOMException("Export cancelled", "AbortError"));
-    }, { once: true });
-  });
+const wait = async (ms: number, signal?: AbortSignal): Promise<void> => {
+  await sleepUnlessAborted(Math.max(0, ms), signal);
+  if (signal?.aborted) throw new DOMException("Export cancelled", "AbortError");
+};
 
 /** 🎥️ Records PNG frames into a video at the stated frame rate through `MediaRecorder` and `canvas.captureStream`. Frames are paced in real time; the codec is the one the browser chose. */
 export const browserRecorder: Recorder = async (frames, size, fps, mime, signal) => {

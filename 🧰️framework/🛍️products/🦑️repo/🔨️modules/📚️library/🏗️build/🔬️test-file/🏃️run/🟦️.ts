@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {randomBytes} from "node:crypto";
 import {homedir} from "node:os";
 import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
@@ -7,26 +8,36 @@ import {createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocati
 import {processTestCheckoutV1,runProcessTestSuiteV1,withProcessTestOutputV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🏃️run/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import type {ProcessTestSuiteV1,ProcessTestTableV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
+import {suiteNativeBinderV1} from "../../🗂️suites/🦀️native/🟦️.ts";
+import {processTestSuiteLaunchesV1,processTestSuiteNativeLaunchesV1,processTestSuiteRunBudgetV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {orchestratorBudgetMs} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-import {describeClampedBudgetV1,stretchedBudgetV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+import {describeClampedBudgetV1,isTestLevel,stretchedBudgetV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {issueRepositoryScriptProvidersV1} from "../../../🏃️process/🔌️providers/🟦️.ts";
 import {genuineBirthLaunchersV1} from "../../../🧪️testing/🌱️genuine-birth/🚀️launchers/🟦️.ts";
 import {createBuildBootstrapCapabilitiesV1} from "../../📥️caller/📤️child/🟦️.ts";
 import {workspaceTestPythonEnvironmentV1} from "../../🗂️suites/🐍️python/🟦️.ts";
 import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/🟦️.ts";
-import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
+import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileCaseCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
-import {testFileCargoCountsV1} from "../🧭️runner/🟦️.ts";
+import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
+import {cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 
-/** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound, and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs); tests replace them. */
-export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1}>;
+/** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound, and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs; `capacityQueuedSinceMs` is when the caller first queued, so the files of one gate keep their place in the line, and `capacitySignal` cancels a wait for a grant, which reports the file not run); tests replace them. */
+export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").cargoFingerprintV1;provisionalCargoReceipt?:(file:string,receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
-/** 🧼️ Removes runner-only declarations from test children. Nested Cargo runs the repository orchestrator, which owns the physical machine state shared by the snapshot. */
-export const testFileChildEnvironmentV1=(environment:NodeJS.ProcessEnv,rules:TestFilePolicyV1=policy as TestFilePolicyV1,mode:TestFileRouteV1["mode"]="plain"):NodeJS.ProcessEnv=>Object.fromEntries(Object.entries(environment).filter(([name])=>!(rules.childScrub as readonly string[]).includes(name)||(mode==="cargo"&&name===MACHINE_STATE_PROTOCOL_V1.environment)));
+function testFileSuiteBuildLaunchV1(mode:TestFileRouteV1["mode"],suite?:Pick<ProcessTestSuiteV1,"launches">){
+ return mode==="suite"?suite?.launches?.find(launch=>launch.command==="run"):undefined;
+}
+
+/** 🧼️ Keeps physical machine state for declared repository builds while removing runner-owned result channels. */
+export function testFileChildEnvironmentV1(environment:NodeJS.ProcessEnv,rules:TestFilePolicyV1=policy as TestFilePolicyV1,mode:TestFileRouteV1["mode"]="plain",suite?:Pick<ProcessTestSuiteV1,"launches">):NodeJS.ProcessEnv{
+ const opensMachineState=mode==="cargo"||mode==="case"||testFileSuiteBuildLaunchV1(mode,suite)!==undefined;
+ return Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_CARGO_RECEIPT_REQUEST"&&name!=="SEMIO_SNAPSHOT_TERMINAL_REQUEST"&&name!=="SEMIO_NATIVE_SOURCE_REQUEST"&&(!(rules.childScrub as readonly string[]).includes(name)||(opensMachineState&&name===MACHINE_STATE_PROTOCOL_V1.environment))));
+}
 
 const toolPolicy=policy as TestFilePolicyV1,posix=(path:string)=>path.split(sep).join("/");
 
@@ -38,13 +49,13 @@ export function fundTestFileRouteV1(mode:TestFileRouteV1["mode"],budgetMs:number
  return Object.freeze({milliseconds,neededMilliseconds:funded.neededMilliseconds,clamped:milliseconds<funded.neededMilliseconds});
 }
 
-function teeOutputV1(json:boolean,keep:number):{text:()=>string;stop:()=>void}{
+function teeOutputV1(json:boolean,keep:number):{text:()=>string;cargoCounts:ReturnType<typeof createTestFileCargoCountStreamV1>["counts"];resetCargoCounts:()=>void;stop:()=>void}{
  const out=process.stdout.write,err=process.stderr.write,stdout=out.bind(process.stdout),stderr=err.bind(process.stderr);
- let text="";
- const take=(chunk:unknown)=>{text+=typeof chunk==="string"?chunk:Buffer.from(chunk as Uint8Array).toString("utf8");if(text.length>keep*2)text=text.slice(text.length-keep);};
+ let text="",counts=createTestFileCargoCountStreamV1();
+ const take=(chunk:unknown)=>{const part=typeof chunk==="string"?chunk:Buffer.from(chunk as Uint8Array).toString("utf8");counts.write(part);text+=part;if(text.length>keep*2)text=text.slice(text.length-keep);};
  process.stdout.write=((chunk:unknown,...rest:unknown[])=>{take(chunk);return (json?stderr:stdout)(chunk as never,...(rest as never[]));}) as typeof process.stdout.write;
  process.stderr.write=((chunk:unknown,...rest:unknown[])=>{take(chunk);return stderr(chunk as never,...(rest as never[]));}) as typeof process.stderr.write;
- return {text:()=>text,stop:()=>{process.stdout.write=out;process.stderr.write=err;}};
+ return {text:()=>text,cargoCounts:()=>counts.counts(),resetCargoCounts:()=>{counts=createTestFileCargoCountStreamV1();},stop:()=>{process.stdout.write=out;process.stderr.write=err;}};
 }
 
 async function withCleanEnvironmentV1<T>(rules:TestFilePolicyV1,work:(environment:NodeJS.ProcessEnv)=>Promise<T>):Promise<T>{
@@ -71,12 +82,18 @@ async function runProvidedFileV1(provider:TestFilePolicyV1["providers"][number][
 /** 🧪️ The name of the project a Vitest route belongs to, read from its project file. */
 export function testFileVitestProjectNameV1(root:string,route:TestFileRouteV1,rules:TestFilePolicyV1=toolPolicy):string{return (JSON.parse(readFileSync(resolve(root,route.vitestRoot!,rules.vitest.projectFile),"utf8")) as {name:string}).name;}
 
+/** 🎚️ Selects the same effective test level for the Vitest policy and its child. */
+export function testFileVitestEnvironmentV1(environment:NodeJS.ProcessEnv):NodeJS.ProcessEnv{return {...environment,SEMIO_TEST_LEVEL:isTestLevel(environment.SEMIO_TEST_LEVEL)?environment.SEMIO_TEST_LEVEL:"long"};}
+
+/** 🧪️ Retains the selected level and issued budget when adding the owner tool environment. */
+export function testFileVitestChildEnvironmentV1(effective:NodeJS.ProcessEnv,owner:NodeJS.ProcessEnv):NodeJS.ProcessEnv{return {...effective,...owner,SEMIO_TEST_LEVEL:effective.SEMIO_TEST_LEVEL,SEMIO_TEST_BUDGET_MS:effective.SEMIO_TEST_BUDGET_MS};}
+
 /** 🧪️ Runs one file through the Vitest config its project declares: the project's own policy, its repository tool caches and its config environment, filtered to the file, under the signal of the admitted Script envelope; its standard output goes to the diagnostic stream, as a plain run's does, so a JSON result stays the only standard output.
  * @see ../🧪️vitest/🟦️.ts */
 async function runVitestFileV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv):Promise<void>{
  const [{repositoryVitestPolicyV1},{vitestRunEnvironmentV1},{runVitestV1}]=await Promise.all([import("../../../🏃️process/📋️context/🔣️policy/🟦️.ts"),import("../../../🧪️testing/🧪️vitest/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧪️vitest/🟦️.ts")]);
- const project=resolve(checkout,route.vitestRoot!),policy=repositoryVitestPolicyV1(project,environment);
- await runVitestV1(policy,[posix(relative(project,resolve(checkout,route.file)))],route.vitestConfig!,{SEMIO_TEST_LEVEL:"long",...environment,...vitestRunEnvironmentV1(checkout,policy)},invocation.control.signal,{limitBytes:134217728,onChunk:chunk=>{process.stderr.write(chunk);}});
+ const effective=testFileVitestEnvironmentV1(environment),project=resolve(checkout,route.vitestRoot!),policy=repositoryVitestPolicyV1(project,effective);
+ await runVitestV1(policy,[posix(relative(project,resolve(checkout,route.file)))],route.vitestConfig!,testFileVitestChildEnvironmentV1(effective,vitestRunEnvironmentV1(checkout,policy)),invocation.control.signal,{limitBytes:134217728,onChunk:chunk=>{process.stderr.write(chunk);}});
 }
 
 /** 🔮️ Runs one Python oracle as a child of the admitted Script envelope under the interpreter of the locked workspace environment that `repo dependencies ensure` synchronizes, found through the toolchain plan and never by path: with the check arguments its own usage declares, else bare, the exit code being the verdict.
@@ -89,19 +106,37 @@ async function runOracleV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0
  await runRepositoryCommand(invocation,interpreter,[path,...args],dirname(path),rules.oracle.route,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:{...repoTestArtifactEnvironment(checkout,rules.oracle.route,environment),...rules.oracle.environment}});
 }
 
+/** 🎟️ Carries only the selected validated suite’s exact declared children into its Original. */
+export function testFileDeclareSuiteLaunchesV1<C extends Readonly<{launches:readonly (readonly string[])[]}>>(capabilities:C,suite:ProcessTestSuiteV1,root:string):C{
+ const launches=[...capabilities.launches];
+ for(const launch of [...processTestSuiteLaunchesV1(suite,root),...processTestSuiteNativeLaunchesV1(suite)])if(!launches.some(owned=>JSON.stringify(owned)===JSON.stringify(launch)))launches.push(launch);
+ return launches.length===capabilities.launches.length?capabilities:{...capabilities,launches};
+}
+
 /** 🚂️ Runs the native selection of a Rust or Go test file as a child of the admitted Script envelope: a Rust file through the repository's own `repo cargo` ingress gate, a Go file through `go test` of its package; the exit code is the verdict. */
 /** 🧾️ Declares the one nested `repo cargo` launch a cargo-routed file makes, so the build caller check finds it among the launches its original envelope owns; every other route declares nothing more. */
 export async function testFileDeclareLaunchesV1<C extends Readonly<{launches:readonly (readonly string[])[]}>>(capabilities:C,route:Pick<TestFileRouteV1,"mode"|"selection">):Promise<C>{
  if(route.mode!=="cargo"||route.selection===undefined||route.selection.program!=="repo")return capabilities;
- const {buildOperationArgumentsV1}=await import("../../⚙️operations/🔤️options/🟦️.ts"),launch=["repo",...buildOperationArgumentsV1([...route.selection.arguments])];
+ const {buildOperationArgumentsV1}=await import("../../⚙️operations/🔤️options/🟦️.ts"),launch=["repo",...buildOperationArgumentsV1([...cargoTestArgumentsV1(route.selection.arguments)])];
  return capabilities.launches.some(owned=>JSON.stringify(owned)===JSON.stringify(launch))?capabilities:{...capabilities,launches:[...capabilities.launches,launch]};
 }
 
-async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number):Promise<void>{
+async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number,preparationMs:number,onTestStart:()=>void,receive?:(receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>void):Promise<void>{
  const selection=route.selection!,program=selection.program==="go"?"go":(await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")).readyRepoBinaryV1(homedir(),environment);
  if(program===undefined)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
- const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts");
- await runRepositoryCommand(invocation,program,[...selection.arguments],selection.program==="go"?resolve(checkout,selection.directory):checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:repoTestArtifactEnvironment(checkout,"test-file-"+route.runner,environment)});
+ const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts"),env=repoTestArtifactEnvironment(checkout,"test-file-"+route.runner,environment);
+ if(selection.program==="go"){await runRepositoryCommand(invocation,program,[...selection.arguments],resolve(checkout,selection.directory),"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env});return;}
+ await advanceScriptInvocation(invocation,"test-file:cargo-prepare","running");
+ const transport=receive?await import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts"):undefined,terminal=receive?(await import("../../📸️snapshot/🧾️terminal/🟦️.ts")).snapshotTerminalRequestOfV1(process.env):undefined,request=transport?.cargoReceiptRequestV1({version:1,token:terminal?.token??randomBytes(16).toString("hex")}),directory=env.SEMIO_TEST_ARTIFACT_DIR;
+ if(request&&!directory)throw Error("Owned Cargo receipt directory required");
+ const childEnvironment=request?{...env,[transport!.CARGO_RECEIPT_REQUEST_ENV_V1]:JSON.stringify(request)}:env;
+ let progress:Promise<void>=Promise.resolve();
+ const deadline=cargoTestDeadlineV1(preparationMs,budgetMs,()=>{onTestStart();progress=advanceScriptInvocation(invocation,"test-file:cargo-test","running");void progress.catch(error=>deadline.abort(error));});
+ try{await withScriptInvocationSignalV1(invocation,AbortSignal.any([invocation.control.signal,deadline.signal]),async child=>{
+  await runRepositoryCommand(child,program,[...cargoTestArgumentsV1(selection.arguments)],checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:preparationMs+budgetMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},{stdout:"stderr",env:childEnvironment,outputConsumer:(bytes,stream)=>{if(stream==="stdout")deadline.write(bytes);}});
+  deadline.finish();await progress;
+  if(request){const reply=await transport!.readCargoReceiptReplyV1(request,directory!,0,child.control.signal),{decodeCargoProvenanceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"),receipt=decodeCargoProvenanceV1(JSON.stringify(reply.receipt));if(selection.program!=="repo")throw Error("Owned Cargo selection required");const {cargoSelectedPackagesV1}=await import("../../../🏃️process/🦀️cargo/🧭️package-owner/🟦️.ts"),head=receipt.args.slice(0,receipt.args.indexOf("--")<0?undefined:receipt.args.indexOf("--")),target=selection.kind==="lib"?head.includes("--lib"):head.some((arg,index)=>arg==="--test"&&head[index+1]===selection.target||arg==="--test="+selection.target);if(receipt.command!=="cargo"||receipt.status!==0||receipt.cancelled||resolve(receipt.cwd)!==resolve(checkout)||receipt.units.length===0||head[0]!=="test"||!cargoSelectedPackagesV1(head).includes(selection.crate)||!target)throw Error("Cargo receipt does not match the owned test invocation");receive!(reply);}
+ });}finally{deadline.dispose();if(request)await transport!.discardCargoReceiptReplyV1(request,directory!);}
 }
 
 function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):string{
@@ -110,13 +145,14 @@ function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):strin
 }
 
 /** ▶️ Runs each route in its own Original process envelope exactly as the suite runner does for its table: the suite row narrowed to the one file (typechecking that file under the suite's strictness), the checkout as working directory, the genuine-birth launchers, the managed Python binding for suites that declare it, a hermetic artifact sandbox and the native caller grant of the suite's own target. No project graph is read. A failing file is a row, not an exception; cancellation ends the process through the envelope; `bail` stops after the first failure. */
-export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRouteV1[],options:Readonly<{bail:boolean;json:boolean;language:TestFileLanguageV1}>,ports:TestFileRunPortsV1={}):Promise<TestFileResultV1>{
+export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRouteV1[],options:Readonly<{bail:boolean;json:boolean;language:TestFileLanguageV1;remoteOnly?:boolean}>,ports:TestFileRunPortsV1={}):Promise<TestFileResultV1>{
+ if(ports.provisionalCargoReceipt&&(ports.remote||ports.runSelection||ports.schedule||ports.cargoFingerprint||routes.some(route=>route.mode!=="cargo"||!route.runsOnHost)))throw Error("Original local Cargo receipt route required");
  const rules=ports.policy??toolPolicy,now=ports.now??(()=>performance.now()),notice=ports.notice??(line=>{process.stderr.write(line+"\n");}),tables=ports.tables??readTestFileTablesV1(root,rules),started=now(),rows:TestFileRowV1[]=[],seconds=(from:number)=>Math.round((now()-from)/100)/10;
  const lanes={abandoned:false},localBecause=new Map<string,string>();
  try{await withCleanEnvironmentV1(rules,async base=>{
   let stopped=false,teeing=false;
-  const announced=new Set<string>(),needed=new Map<string,ReturnType<typeof ensureTestFileNeedsV1>>(),remoted=new Map<string,"ran"|"local">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
-  const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>routes.filter(other=>other.file===file&&other.runsOnHost).reduce((sum,other)=>sum+fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds,0)+rules.elapsedSlackMs;
+  const announced=new Set<string>(),needed=new Map<string,ReturnType<typeof ensureTestFileNeedsV1>>(),remoted=new Map<string,"ran"|"local"|"refused">(),offers=new Map<string,Promise<TestFileRemoteOutcomeV1>>(),rawError=process.stderr.write.bind(process.stderr),laneNotice=(line:string):void=>{if(teeing)rawError(line+"\n");else notice(line);};
+  const settled=new Set<string>(),stays=new Set<string>(),files=[...new Set(routes.filter(route=>route.runsOnHost).map(route=>route.file))],budgetOf=(file:string):number=>routes.filter(other=>other.file===file&&other.runsOnHost).reduce((sum,other)=>sum+(other.mode==="suite"?processTestSuiteRunBudgetV1(other.table===null?{}:tables.get(other.table)?.suites.find(suite=>suite.id===other.suite)??{},fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds):fundTestFileRouteV1(other.mode,other.budgetMs,rules).milliseconds)+(other.mode==="cargo"?rules.native.cargo.maximumFundedMs:0),0)+rules.elapsedSlackMs;
   const ask=(file:string):Promise<TestFileRemoteOutcomeV1>=>ports.remote!(file,budgetOf(file),{language:options.language,notice:laneNotice,output:text=>{rawError(text);},tag:files.length>1?`${files.indexOf(file)+1}/${files.length} `:""});
   const width=ports.remote===undefined||options.bail?1:Math.min(ports.remote.parallel??1,files.length);
   if(ports.remote!==undefined&&width>1){
@@ -144,9 +180,12 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    if(remoted.get(route.file)==="ran")continue;
    const identity={file:route.file,mode:route.mode,table:route.table,suite:route.suite};
    if(stopped){rows.push({...identity,status:"not-run",seconds:0});continue;}
-   if(!route.runsOnHost){rows.push({...identity,status:"skipped",seconds:0});continue;}
+   if(!route.runsOnHost){if(options.remoteOnly){const error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason:"route-not-runnable"});notice(error);rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;}else rows.push({...identity,status:"skipped",seconds:0});continue;}
+   if(options.remoteOnly&&(ports.remote===undefined||remoted.get(route.file)==="refused")){
+    const reason=localBecause.get(route.file)??"remote-port-unavailable",error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason});rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;continue;
+   }
    if(ports.remote!==undefined&&!remoted.has(route.file)){
-    const outcome=await(offers.get(route.file)??ask(route.file));
+    const offered=offers.get(route.file)??ask(route.file),outcome=await(options.remoteOnly?offered.catch((error:unknown):TestFileRemoteOutcomeV1=>({kind:"local",reason:"remote-failed",detail:String(error instanceof Error?error.message:error).slice(0,rules.limits.errorCharacters),attempted:true})):offered);
     if(outcome.kind==="cancelled")throw refuseTestFileV1("failed","run.cancelled");
     remoted.set(route.file,outcome.kind==="ran"?"ran":"local");
     if(outcome.kind==="ran"){
@@ -157,13 +196,14 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
      if(outcome.result.status==="failed"&&options.bail)stopped=true;
      continue;
     }
+    if(options.remoteOnly){const reason=outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters));remoted.set(route.file,"refused");localBecause.set(route.file,reason);const error=testFileTextV1(options.language,"run.remote-required",{file:route.file,reason});notice(error);rows.push({...identity,status:"failed",seconds:0,error});if(options.bail)stopped=true;continue;}
     if(outcome.attempted&&outcome.reason==="fleet-store-full")notice(testFileTextV1(options.language,"run.fleet-store-full",{file:route.file}));
     else if(outcome.attempted)notice(testFileTextV1(options.language,"run.remote-local",{file:route.file,reason:outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters))}));
     if(outcome.attempted)localBecause.set(route.file,outcome.reason+(outcome.detail===""?"":": "+outcome.detail.slice(0,rules.limits.errorCharacters)));
    }
    const need=testFileNeedV1(route.file,rules);
    if(need!==undefined){
-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),new AbortController().signal,rules))());
+    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),ports.capacitySignal??new AbortController().signal,rules))());
     const checked=await needed.get(route.file)!;
     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
     if(!checked.met){
@@ -175,52 +215,68 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    }
    (ports.ensureWarden??ensureWardenV1)();
    const owner=route.table===null?undefined:rules.tables.find(row=>row.id===route.table),declared=owner===undefined?undefined:tables.get(owner.id)?.suites.find(suite=>suite.id===route.suite),tableRoot=owner===undefined?resolve(root,route.file,".."):resolve(root,owner.root),module=posix(relative(tableRoot,resolve(root,route.file)));
-   const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:route.mode==="cargo"||route.mode==="go"?{...rules.plain,id:route.suite,budgetMs:rules.native.budgetMs}:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
+   const unowned=route.mode==="oracle"?rules.oracle:route.mode==="vitest"?rules.vitest:route.mode==="case"||route.mode==="cargo"||route.mode==="go"?{...rules.plain,id:route.suite,budgetMs:rules.native.budgetMs}:rules.plain,row:ProcessTestSuiteV1=declared===undefined?{id:unowned.id,budgetMs:unowned.budgetMs,typecheck:"none",files:[module]}:testFileNarrowedSuiteV1(declared,module);
    const table:ProcessTestTableV1={version:1,suites:[row],codeSuites:[],helpers:[]},checkout=processTestCheckoutV1(tableRoot,root),environment={...base,SEMIO_WORKSPACE_ROOT:checkout};
    issueRepositoryScriptProvidersV1(environment);
-   const project=owner?.project??rules.plain.project,envelope=route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
+   const project=owner?.project??rules.plain.project,envelope=route.caseTarget?["run",route.caseTarget.project+":test","--",...route.caseTarget.arguments.slice(3)]:route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
    notice(testFileTextV1(options.language,"run.start",{index:index+1,total:routes.length,file:route.file,mode:route.mode,suite:route.suite}));
-   const funded=fundTestFileRouteV1(route.mode,row.budgetMs,rules),clamp=describeClampedBudgetV1(row.budgetMs,funded);
+   const funded=fundTestFileRouteV1(route.mode,row.budgetMs,rules),preparationMs=route.mode==="cargo"?rules.native.cargo.maximumFundedMs:0,totalMs=(route.mode==="suite"?processTestSuiteRunBudgetV1(row,funded.milliseconds):funded.milliseconds)+preparationMs,clamp=describeClampedBudgetV1(row.budgetMs,funded);
    if(clamp!==undefined)notice(clamp);
+   const nestedBuild=testFileSuiteBuildLaunchV1(route.mode,row),nestedArguments=route.mode==="cargo"?route.selection?.arguments:nestedBuild===undefined?undefined:[nestedBuild.command,...nestedBuild.arguments];
    const asked=now(),tee=teeOutputV1(options.json,rules.limits.tailCharacters),bound=ports.capacityWaitMs??rules.capacityWaitMs;teeing=true;
-   let failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined,admittedAt:number|undefined,begun:number|undefined,unrun:TestFileCapacityExpiredV1|undefined;
+   let caseCounts:ReturnType<typeof testFileCaseCountsV1>;
+   let failure:unknown,failed=false,cancelled:AbortSignal|undefined,expired:Error|undefined,admittedAt:number|undefined,begun:number|undefined,schedulerAt=asked,shared=false,scheduled=false,unrun:TestFileCapacityExpiredV1|undefined,provisional:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1|undefined;
    try{
-    await (ports.capacity??(<T>(_suite:string,_environment:NodeJS.ProcessEnv,body:(grant:{environment:Readonly<Record<string,string>>;megabytes:number})=>Promise<T>,_cargo?:readonly string[])=>body({environment:{},megabytes:0})))(row.id,environment,async grant=>{
+    const run=async(signal?:AbortSignal)=>{schedulerAt=now();await (ports.capacity??(<T>(_suite:string,_environment:NodeJS.ProcessEnv,body:(grant:{environment:Readonly<Record<string,string>>;megabytes:number})=>Promise<T>,_cargo?:readonly string[])=>body({environment:{},megabytes:0})))(row.id,environment,async grant=>{
     admittedAt=now();
     Object.assign(environment,grant.environment);
-    const capabilities=await testFileDeclareLaunchesV1(await createBuildBootstrapCapabilitiesV1(checkout,envelope,environment),route);
+    const capabilities=await testFileDeclareLaunchesV1(testFileDeclareSuiteLaunchesV1(await (ports.bootstrap??createBuildBootstrapCapabilitiesV1)(checkout,envelope,environment),row,tableRoot),route);
     await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test-file",maximumElapsedMilliseconds:orchestratorBudgetMs()},capabilities,Date.now()),original=>{
     begun=now();
-    const guard=new AbortController(),timer=setTimeout(()=>{expired=Error(testFileTextV1(options.language,"run.deadline",{file:route.file,seconds:Math.ceil((funded.milliseconds+rules.elapsedSlackMs)/1000)}));guard.abort(expired);},funded.milliseconds+rules.elapsedSlackMs);
-    return withScriptInvocationSignalV1(original,guard.signal,async invocation=>{
+    const guard=new AbortController(),timer=setTimeout(()=>{expired=Error(testFileTextV1(options.language,"run.deadline",{file:route.file,seconds:Math.ceil((totalMs+rules.elapsedSlackMs)/1000)}));guard.abort(expired);},totalMs+rules.elapsedSlackMs);
+    return withScriptInvocationSignalV1(original,signal?AbortSignal.any([guard.signal,signal]):guard.signal,async invocation=>{
      cancelled=invocation.control.signal;
      await advanceScriptInvocation(invocation,"test-file:"+route.file,"running");
+     if(route.mode==="case"){
+      const {readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"),program=readyRepoBinaryV1(homedir(),environment);
+      if(!program||!route.caseTarget)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
+      const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts");
+      await runRepositoryCommand(invocation,program,[...route.caseTarget.arguments],checkout,"test-file-case",{version:1,maximumElapsedMilliseconds:funded.milliseconds,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:testFileChildEnvironmentV1(environment,rules,"case"),onLine:(line,stream)=>{if(stream==="stdout")caseCounts=testFileCaseCountsV1(line)??caseCounts;}});
+      return;
+     }
      if(route.mode==="oracle"){await runOracleV1(invocation,checkout,route.file,environment,funded.milliseconds,rules);return;}
-     if(route.mode==="cargo"||route.mode==="go"){await runSelectionV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules,route.mode),funded.milliseconds);return;}
+     if(route.mode==="cargo"||route.mode==="go"){if(route.mode==="cargo"&&ports.provisionalCargoReceipt&&ports.runSelection)throw Error("Original Cargo selection required for receipt");await (ports.runSelection??runSelectionV1)(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules,route.mode),funded.milliseconds,preparationMs,tee.resetCargoCounts,route.mode==="cargo"&&ports.provisionalCargoReceipt?receipt=>{provisional=receipt;}:undefined);return;}
      if(route.mode==="vitest"){await runVitestFileV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules));return;}
      let environmentForRun:NodeJS.ProcessEnv=environment;
      if(route.python)try{environmentForRun=await workspaceTestPythonEnvironmentV1(checkout,environment,invocation.control.signal);}catch(error){if(route.mode==="suite"||invocation.control.signal.aborted)throw error;notice(testFileTextV1(options.language,"run.python-unavailable",{reason:messageV1(error,options.language,rules.limits.errorCharacters)}));}
-     environmentForRun=testFileChildEnvironmentV1(environmentForRun,rules);
+     environmentForRun=testFileChildEnvironmentV1(environmentForRun,rules,route.mode,row);
      const provider=route.mode==="plain"?rules.providers.find(row=>route.file.startsWith(row.root+"/"))?.provider:undefined;
      if(provider!==undefined)await runProvidedFileV1(provider,invocation,checkout,route.file,environmentForRun,funded.milliseconds);
-     else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,...(launchers?{launchers}:{})}),row.scratch);
+     else await withProcessTestOutputV1(checkout,owner?.route??rules.plain.route,output=>runProcessTestSuiteV1({invocation,root:tableRoot,checkout,table,suite:row.id,owner:owner?.owner??rules.plain.owner,output,environment:environmentForRun,native:suiteNativeBinderV1(checkout),...(launchers?{launchers}:{})}),row.scratch);
     }).finally(()=>{clearTimeout(timer);});
     });
-    },route.mode==="cargo"?route.selection?.arguments:undefined,{milliseconds:bound});
+    },nestedArguments,{milliseconds:bound,...ports.capacityQueuedSinceMs===undefined?{}:{queuedSinceMs:ports.capacityQueuedSinceMs},...signal||ports.capacitySignal?{signal:signal&&ports.capacitySignal?AbortSignal.any([signal,ports.capacitySignal]):signal??ports.capacitySignal}:{}});};
+    if(route.mode==="cargo"&&route.selection?.program==="repo"){scheduled=true;
+     const {runScheduledInvocationV1,cargoFingerprintV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),{createCapacityControlV1}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),waiting=createCapacityControlV1(),args=[...route.selection.arguments],booking=(await import("../🛂️capacity/🟦️.ts")).prepareTestFileCapacityV1(row.id,environment,args),fingerprint=(ports.cargoFingerprint??cargoFingerprintV1)(checkout,checkout,args,environment);
+     try{const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-file",route.file,...args],fingerprint,workspace:checkout,environment,...booking===undefined?{}:{estimate:{class:"test-file:"+row.id,floorMegabytes:booking.request.minimumMegabytes,limitMegabytes:booking.request.fixedMegabytes}},signal:waiting.control.signal,write:notice,work:async context=>{if(fingerprint.startsWith("unresolved:")||(ports.cargoFingerprint??cargoFingerprintV1)(checkout,checkout,args,environment)!==fingerprint)throw Error("Cargo test-file source identity changed before admission");await run(context.signal);const counts=tee.cargoCounts();if(counts===undefined||counts.pass+counts.fail===0)throw Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}});shared=outcome.shared;if(shared)schedulerAt=now();if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("failed","run.cancelled"),{schedulerCancelled:true});if(outcome.exit!=="ok")throw Error("Scheduled test-file "+outcome.exit);}finally{waiting.dispose();}
+    }else await run();
    }catch(error){
+    if((error as {schedulerCancelled?:boolean}|null)?.schedulerCancelled===true)throw error;
     if(admittedAt===undefined&&(error as {code?:unknown}|null)?.code==="capacity-wait-expired")unrun=error as TestFileCapacityExpiredV1;
+    else if(admittedAt===undefined&&ports.capacitySignal?.aborted===true)unrun=Object.assign(Error("capacity-wait-cancelled"),{code:"capacity-wait-expired" as const,waitedMs:now()-asked,holder:""}) as TestFileCapacityExpiredV1;
     else{if(cancelled?.aborted&&!(cancelled.reason instanceof Error&&(cancelled.reason===expired||/deadline exhausted/u.test(cancelled.reason.message))))throw error;failed=true;failure=error;}
    }
    finally{tee.stop();teeing=false;}
    if(unrun!==undefined){
     notice(testFileTextV1(options.language,"run.not-run-capacity",{file:route.file,seconds:Math.round(unrun.waitedMs/1000),bound:Math.round(bound/1000),holder:unrun.holder||"-"}));
-    rows.push({...identity,status:"not-run",seconds:0,waitedMs:Math.round(unrun.waitedMs),notRun:"capacity",...unrun.holder===""?{}:{error:unrun.holder.slice(0,rules.limits.errorCharacters)}});
+    rows.push({...identity,status:"not-run",seconds:0,...scheduled?{schedulerWaitedMs:Math.round(schedulerAt-asked)}:{},waitedMs:Math.round(unrun.waitedMs),notRun:"capacity",...unrun.holder===""?{}:{error:unrun.holder.slice(0,rules.limits.errorCharacters)}});
     continue;
    }
-   const output=tee.text().replace(/^\[script\] \{.*\}\n/gmu,""),counts=route.mode==="cargo"?testFileCargoCountsV1(output):testFileBunCountsV1(output);
-   if(!failed&&counts!==undefined&&counts.pass+counts.fail===0&&testFileRanNothingV1(route.mode,counts,(()=>{try{return readFileSync(resolve(checkout,route.file),"utf8");}catch{return "";}})())){failed=true;failure=Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}
-   const ran=begun??now(),measured={runningMs:Math.round(now()-ran),budgetMs:Math.round(funded.milliseconds),waitedMs:Math.round(Math.max(0,(admittedAt??asked)-asked))};
-   rows.push(failed?{...identity,status:"failed",seconds:seconds(ran),...measured,...(counts??{}),error:messageV1(failure,options.language,rules.limits.errorCharacters),tail:testFileTailV1(output,rules.limits.tailCharacters)}:{...identity,status:"passed",seconds:seconds(ran),...measured,...(counts??{})});
+   const output=tee.text().replace(/^\[script\] \{.*\}\n/gmu,""),counts=route.mode==="cargo"?tee.cargoCounts():route.mode==="case"?caseCounts:testFileBunCountsV1(output);
+   if(!shared&&!failed&&counts!==undefined&&counts.pass+counts.fail===0&&testFileRanNothingV1(route.mode,counts,(()=>{try{return readFileSync(resolve(checkout,route.file),"utf8");}catch{return "";}})())){failed=true;failure=Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));}
+   if(route.mode==="cargo"&&ports.provisionalCargoReceipt&&!failed){try{if(shared||!provisional||!counts||counts.pass<=0||counts.fail!==0)throw Error("Successful unshared native Cargo receipt required");await ports.provisionalCargoReceipt(route.file,provisional);}catch(error){failed=true;failure=error;}}
+   const ran=begun??now(),measured={...scheduled?{schedulerWaitedMs:Math.round(schedulerAt-asked)}:{},...shared?{shared:true}:{},runningMs:Math.round(now()-ran),budgetMs:Math.round(totalMs),waitedMs:Math.round(Math.max(0,(admittedAt??schedulerAt)-schedulerAt))};
+   rows.push(failed?{...identity,status:"failed",seconds:seconds(ran),...measured,...(!shared?counts??{}:{}),error:messageV1(failure,options.language,rules.limits.errorCharacters),tail:testFileTailV1(output,rules.limits.tailCharacters)}:{...identity,status:"passed",seconds:seconds(ran),...measured,...(!shared?counts??{}:{})});
    if(failed&&options.bail)stopped=true;
   }
   const order=new Map<string,number>();

@@ -104,6 +104,8 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
       | remove-cell  | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,5,7],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"b2b766d8b96c5b6b"}} |
       | insert-cell  | {"address":{"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"row":52,"column":0},"value":{"kind":"number","value":42}} |
       | create-array-formula | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"formula":"A2:A4*2"} |
+      | set-array-anchor | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"childIndex":51,"formula":"A2:A4*2","resultRevision":"5dba428cb0efffc9"} |
+      | set-array-anchor | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":51,"firstCol":12,"lastRow":51,"lastCol":12,"rowIndex":50,"childIndex":12,"formula":"1+2","resultRevision":"fb6ca5c5e77f51fb"} |
 
   @id-mutate
   @level-exhaustive
@@ -142,6 +144,8 @@ Feature: Apply every typed XLSX ECMA-376 mutation to a real-world workbook
       | remove-cell          | {"address":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3,5,7],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"c","revision":"b2b766d8b96c5b6b"}} |
       | insert-cell          | {"address":{"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"row":52,"column":0},"value":{"kind":"number","value":42}} |
       | create-array-formula | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"formula":"A2:A4*2"} |
+      | set-array-anchor | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":52,"firstCol":0,"lastRow":54,"lastCol":0,"childIndex":51,"formula":"A2:A4*2","resultRevision":"5dba428cb0efffc9"} |
+      | set-array-anchor | {"worksheet":{"partPath":"xl/worksheets/sheet1.xml","nodePath":[3],"namespaceUri":"http://schemas.openxmlformats.org/spreadsheetml/2006/main","localName":"sheetData","revision":"ecd99b57eb5d4205"},"firstRow":51,"firstCol":12,"lastRow":51,"lastCol":12,"rowIndex":50,"childIndex":12,"formula":"1+2","resultRevision":"fb6ca5c5e77f51fb"} |
       | insert-shared-string | {"value":"Ökobau Referenzquelle 2024"} |
       | remove-shared-string | {"index":229} |
       | set-shared-string    | {"index":0,"value":"Aktualisierter Quellwert"} |

@@ -6,7 +6,7 @@ fn transform_options_group_is_tagged_for_transform_utility() {
     let labels = semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::fem3d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let group = measure(&Fem3dGumballConfig::default(), labels);
     let WindowMeasure::Group { id, active_utility_id, children, .. } = group else { panic!("group") };
-    assert_eq!(id, format!("{FEM3D_PLAY_CONTROLLER_ID}-utility-options-transform"));
+    assert_eq!(id, "fem3d-play-utility-options-transform");
     assert_eq!(active_utility_id.as_deref(), Some(UTILITY_ID));
     assert_eq!(children.len(), 5);
 }

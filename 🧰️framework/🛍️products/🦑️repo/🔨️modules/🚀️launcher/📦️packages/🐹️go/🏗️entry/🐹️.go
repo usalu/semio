@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -52,42 +53,84 @@ func BuildVerbsAt(root string, registry *Registry) ([]string, error) {
 }
 
 var (
-	verbsLock  sync.Mutex
-	verbsDone  bool
-	verbsFound []string
-	verbsRoot  string
+	verbsLock    sync.Mutex
+	verbsDone    bool
+	verbsFound   []string
+	verbsRoot    string
+	aliasesFound []buildAlias
 )
+
+type buildAlias struct {
+	Command          string   `json:"command"`
+	Operation        string   `json:"operation"`
+	Insert           []string `json:"insert"`
+	LauncherPathOperands bool `json:"launcherPathOperands"`
+	LauncherAnyOf    []string `json:"launcherAnyOf"`
+}
+
+func readBuildAliases(root string, registry *Registry) []buildAlias {
+	entry, ok := registry.Implementation.Entries["build"]
+	if !ok {
+		return nil
+	}
+	path := filepath.Join(root, filepath.Dir(filepath.FromSlash(entry.Script)), "🔣️.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var policy struct {
+		Version int          `json:"version"`
+		Aliases []buildAlias `json:"aliases"`
+	}
+	if json.Unmarshal(raw, &policy) != nil || policy.Version != 1 {
+		return nil
+	}
+	return policy.Aliases
+}
 
 // 🔗️BindRoot makes the build verbs come from the repository around dir instead of the working directory; test binaries whose working directory is a sandbox bind their origin.
 func BindRoot(dir string) {
 	verbsLock.Lock()
 	defer verbsLock.Unlock()
 	verbsRoot, verbsDone, verbsFound = dir, false, nil
+	aliasesFound = nil
 }
 
 // 🏗️BuildVerbs answers the build verbs of the repository around the bound directory or the working directory, read once; it answers none outside a repository.
 func BuildVerbs() []string {
+	verbs, _ := buildRouting()
+	return verbs
+}
+
+func buildRouting() ([]string, []buildAlias) {
 	verbsLock.Lock()
 	defer verbsLock.Unlock()
 	if verbsDone {
-		return verbsFound
+		return verbsFound, aliasesFound
 	}
 	verbsDone = true
-	start := verbsRoot
+	start, depth := verbsRoot, MaximumRootDepth
+	if start == "" {
+		start = SelectedRoot()
+		if start != "" {
+			depth = 1
+		}
+	}
 	if start == "" {
 		var err error
 		if start, err = StartDirectory(os.Getenv, os.Getwd); err != nil {
-			return nil
+			return nil, nil
 		}
 	}
-	root, err := ResolveRoot(start)
+	root, err := resolveRoot(start, depth)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	if registry, err := LoadRegistry(root); err == nil {
 		verbsFound, _ = BuildVerbsAt(root, registry)
+		aliasesFound = readBuildAliases(root, registry)
 	}
-	return verbsFound
+	return verbsFound, aliasesFound
 }
 
 // 📜️ScriptExtensions mark an argument as a script that the runtime runs.
@@ -138,10 +181,100 @@ func scriptIndex(argv []string) int {
 }
 
 // 🎯️PlanRoute plans with the build verbs of the surrounding repository.
-func PlanRoute(argv []string) Plan { return PlanRouteWith(BuildVerbs(), argv) }
+func PlanRoute(argv []string) Plan {
+	verbs, aliases := buildRouting()
+	return planRouteWithBuildAliases(verbs, aliases, argv)
+}
 
-// 🎯️PlanRouteWith selects the process route before any domain flag parsing and never rewrites the arguments of the build, workspace, script and domain routes.
+func buildValueOption(flag string) bool {
+	switch flag {
+	case "--lang", "--workers", "--graph-policy", "--tool":
+		return true
+	}
+	return false
+}
+
+func buildOperationIndex(args []string) int {
+	for i := 0; i < len(args); i++ {
+		flag, _, valued := strings.Cut(args[i], "=")
+		switch {
+		case buildValueOption(flag):
+			if !valued {
+				i++
+			}
+		case flag == "--service":
+			if !valued {
+				return i
+			}
+		default:
+			return i
+		}
+	}
+	return -1
+}
+
+func hasPathOperands(args []string) bool {
+	operandsOnly, path := false, false
+	for i := 0; i < len(args); i++ {
+		word := args[i]
+		if !operandsOnly {
+			flag, _, valued := strings.Cut(word, "=")
+			switch {
+			case word == "--":
+				operandsOnly = true
+				continue
+			case word == "--json", word == "--bail", word == "--local", word == "--remote-only":
+				continue
+			case buildValueOption(flag):
+				if !valued {
+					i++
+					if i == len(args) { return false }
+				}
+				continue
+			}
+		}
+		if word == "" || (!operandsOnly && strings.HasPrefix(word, "-")) || strings.Contains(word, "://") { return false }
+		path = path || strings.ContainsAny(word, "/\\.")
+	}
+	return path || operandsOnly
+}
+
+func selectBuildAlias(aliases []buildAlias, args []string) []string {
+	index := buildOperationIndex(args)
+	if index < 0 {
+		return nil
+	}
+	options := args[index+1:]
+	for position, option := range options {
+		if option == "--" {
+			options = options[:position]
+			break
+		}
+	}
+	for _, alias := range aliases {
+		if alias.Command != args[index] {
+			continue
+		}
+		if !slices.ContainsFunc(alias.LauncherAnyOf, func(flag string) bool { return contains(options, flag) }) && !(alias.LauncherPathOperands && hasPathOperands(args[index+1:])) {
+			continue
+		}
+		result := append(append([]string{}, args[:index]...), alias.Operation)
+		for _, option := range alias.Insert {
+			if !contains(options, option) {
+				result = append(result, option)
+			}
+		}
+		return append(result, args[index+1:]...)
+	}
+	return nil
+}
+
+// 🎯️PlanRouteWith selects the process route before domain flag parsing, using the supplied build verbs.
 func PlanRouteWith(verbs []string, argv []string) Plan {
+	return planRouteWithBuildAliases(verbs, nil, argv)
+}
+
+func planRouteWithBuildAliases(verbs []string, aliases []buildAlias, argv []string) Plan {
 	arguments := append([]string{}, argv...)
 	if len(argv) >= 4 && argv[0] == "dev" && argv[1] == "mcp" && argv[2] == "stdio" && argv[3] == "os" {
 		return Plan{"workspace", arguments}
@@ -171,6 +304,9 @@ func PlanRouteWith(verbs []string, argv []string) Plan {
 	if scriptIndex(argv) >= 0 {
 		return Plan{"script", arguments}
 	}
+	if alias := selectBuildAlias(aliases, argv); alias != nil {
+		return Plan{"build", alias}
+	}
 	index := 0
 	for index < len(argv) {
 		if argv[index] == "--tool" {
@@ -187,7 +323,8 @@ func PlanRouteWith(verbs []string, argv []string) Plan {
 		}
 		break
 	}
-	if index > 0 || (index < len(argv) && contains(verbs, argv[index])) {
+	operation := buildOperationIndex(argv)
+	if index > 0 || (index < len(argv) && contains(verbs, argv[index])) || (operation > 0 && (contains(verbs, argv[operation]) || contains([]string{"--help", "-h", "--version", "-V"}, argv[operation]))) {
 		return Plan{"build", arguments}
 	}
 	return Plan{"domain", arguments}
@@ -297,7 +434,7 @@ func RunChild(executable string, argv []string, env []string) error {
 	return err
 }
 
-// 🏠️Host holds every effect the launcher has so that tests replace them; Forward is the hook of a resident build service: it answers handled=true with the exit code when it ran the command, and handled=false (silently) to continue with the normal start.
+// 🏠️Host holds every effect the launcher uses to start an issued command.
 type Host struct {
 	Env     Environment
 	Environ func() []string
@@ -309,7 +446,6 @@ type Host struct {
 	HandOff func(executable string, argv []string, env []string) error
 	Provide func(ProvisionRequest) ProvisionRequest
 	Self    func() string
-	Forward func(ctx context.Context, root, kind string, args []string) (handled bool, code int)
 	Prepare func(ctx context.Context, root string) error
 }
 
@@ -327,7 +463,6 @@ func DefaultHost() Host {
 		Self:    func() string { path, _ := os.Executable(); return path },
 		Prepare: prepareWorkspacePackageLinks,
 	}
-	host.Forward = host.ForwardResident
 	return host
 }
 
@@ -390,6 +525,17 @@ func (s *speaker) fail(err error) int {
 
 // 🚀️Execute starts the entry named by the plan kind (build, workspace) or a script through the registry runtime; it returns only on failure, on Windows after the child exited, or in tests.
 func (h Host) Execute(ctx context.Context, root, kind string, args []string) (code int) {
+	if kind == "build" {
+		for _, word := range args {
+			if word == "--" {
+				break
+			}
+			if word == "--service" || strings.HasPrefix(word, "--service=") {
+				h.Stderr("Unknown build option --service. / Unbekannte Build-Option --service.")
+				return 2
+			}
+		}
+	}
 	registry, err := LoadRegistry(root)
 	if err != nil {
 		return h.ReportRegistry(err)
@@ -416,11 +562,6 @@ func (h Host) Execute(ctx context.Context, root, kind string, args []string) (co
 			run = &started
 			h.Stderr(started.Line)
 			defer func() { _ = FinishRun(started.Directory, code, time.Now) }()
-		}
-	}
-	if h.Forward != nil && kind == "build" {
-		if handled, code := h.Forward(ctx, root, kind, args); handled {
-			return code
 		}
 	}
 	name, rt, err := registry.Pick(entry, h.Env)

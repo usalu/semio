@@ -1,0 +1,22 @@
+{
+  "link": "🧰️framework/a/link.ts",
+  "expected": "🧰️framework/a/x.ts",
+  "stale": "🧰️framework/a/y.ts",
+  "cases": [
+    {
+      "name": "reuse repairs a retargeted lane link",
+      "damageBase": false,
+      "fresh": false
+    },
+    {
+      "name": "journal acquire repairs retargeted base and lane links",
+      "damageBase": true,
+      "fresh": false
+    },
+    {
+      "name": "listing repairs retargeted links behind an unchanged manifest",
+      "damageBase": true,
+      "fresh": true
+    }
+  ]
+}

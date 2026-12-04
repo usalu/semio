@@ -194,6 +194,7 @@ impl EventRouter {
         let Some(text) = editable_value(&node.spec.0) else { return };
         let caret = text.len();
         node.state.edit = Some(EditState { text, caret, anchor: caret, composition: None, scroll_x: 0.0 });
+        node.state.submitted_edit = false;
         node.state.number_refusal = None;
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
     }
@@ -203,6 +204,7 @@ impl EventRouter {
     pub(super) fn write_edit_buffer(&mut self, tree: &mut UiTree, id: NodeId, text: &str) {
         if let Some(node) = tree.node_mut(id) {
             let caret = text.len();
+            if node.state.edit.as_ref().is_none_or(|edit| edit.text != text) { node.state.submitted_edit = false; }
             node.state.edit = Some(EditState { text: text.to_string(), caret, anchor: caret, composition: None, scroll_x: 0.0 });
         }
         self.normalize_stepper_edit(tree, id);
@@ -347,11 +349,11 @@ impl EventRouter {
         let Some(node) = tree.node_mut(id) else { return out };
         let multi_line = matches!(&node.spec.0, UiNode::Input(input) if input.input_kind == "longText");
         let Some(edit) = node.state.edit.as_mut() else { return out };
-        if multi_line || !text.contains(['\n', '\r']) {
-            insert_at_caret(edit, text);
-        } else {
-            insert_at_caret(edit, &text.replace("\r\n", " ").replace(['\n', '\r'], " "));
-        }
+        let replacement = if multi_line || !text.contains(['\n', '\r']) { std::borrow::Cow::Borrowed(text) } else { std::borrow::Cow::Owned(text.replace("\r\n", " ").replace(['\n', '\r'], " ")) };
+        let (start, end) = selection_bounds(edit.anchor, edit.caret);
+        let changed = edit.text.get(start..end) != Some(replacement.as_ref());
+        insert_at_caret(edit, &replacement);
+        if changed { node.state.submitted_edit = false; }
         self.normalize_stepper_edit(tree, id);
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
         self.push_buffer_change(tree, &mut out);
@@ -381,6 +383,8 @@ impl EventRouter {
             ImeEvent::Commit { text } => {
                 edit.composition = None;
                 node.state.composition_cursor = None;
+                let (start, end) = selection_bounds(edit.anchor, edit.caret);
+                if edit.text.get(start..end) != Some(text.as_str()) { node.state.submitted_edit = false; }
                 insert_at_caret(edit, text);
                 true
             }
@@ -452,8 +456,12 @@ impl EventRouter {
             });
             match law {
                 Some(Some(ui_contract::TextInputKeyAction::Newline)) => {
-                    if let Some(edit) = tree.node_mut(id).and_then(|node| node.state.edit.as_mut()) {
-                        insert_at_caret(edit, "\n");
+                    if let Some(node) = tree.node_mut(id) {
+                        if let Some(edit) = node.state.edit.as_mut() {
+                            let (start, end) = selection_bounds(edit.anchor, edit.caret);
+                            if edit.text.get(start..end) != Some("\n") { node.state.submitted_edit = false; }
+                            insert_at_caret(edit, "\n");
+                        }
                     }
                     tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
                     self.push_buffer_change(tree, &mut out);
@@ -469,7 +477,13 @@ impl EventRouter {
             }
             tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);
             if let Some(fired) = fired {
+                let before = out.len();
                 self.push_app_command(tree, id, fired, &mut out);
+                if out.len() > before {
+                    if let Some(node) = tree.node_mut(id) {
+                        node.state.submitted_edit = node.state.edit.is_some();
+                    }
+                }
             }
             return out;
         }
@@ -480,6 +494,7 @@ impl EventRouter {
         let Some(edit) = node.state.edit.as_mut() else { return out };
         let has_selection = edit.anchor != edit.caret;
         let mut mutated = false;
+        let mut witness_changed = false;
         let law = match &node.spec.0 {
             UiNode::Input(input) if input.input_kind == "number" => number_field_key(key, modifiers.shift, input.min, input.max).map(|(law_key, large)| (input, law_key, large)),
             _ => None,
@@ -490,7 +505,9 @@ impl EventRouter {
                 let Some(current) = edit.text.trim().parse::<f64>().ok().filter(|value| value.is_finite()) else { return out };
                 let current = typed_number(&edit.text, input.display_factor, input.precision, current_stored(input), input.min, input.max, input.limits.as_ref()).unwrap_or(current);
                 let next = ui_contract::ui_number_key_value(current, input.min, input.max, input.step.unwrap_or(0.0), input.precision, input.display_factor, input.snaps.iter().copied(), law_key, large);
-                edit.text = number_field_text(input, next);
+                let next_text = number_field_text(input, next);
+                witness_changed = edit.text != next_text;
+                edit.text = next_text;
                 edit.caret = edit.text.len();
                 edit.anchor = edit.caret;
                 mutated = true;
@@ -553,7 +570,7 @@ impl EventRouter {
                     edit.text.replace_range(start..end, "");
                     edit.caret = start;
                     edit.anchor = start;
-                    mutated = true;
+                    mutated = true; witness_changed = true;
                 } else if edit.caret > 0 {
                     let start = if modifiers.meta {
                         line_start(&edit.text, edit.caret).min(prev_char_boundary(&edit.text, edit.caret))
@@ -565,7 +582,7 @@ impl EventRouter {
                     edit.text.replace_range(start..edit.caret, "");
                     edit.caret = start;
                     edit.anchor = start;
-                    mutated = true;
+                    mutated = true; witness_changed = true;
                 }
             }
             "Delete" => {
@@ -574,11 +591,11 @@ impl EventRouter {
                     edit.text.replace_range(start..end, "");
                     edit.caret = start;
                     edit.anchor = start;
-                    mutated = true;
+                    mutated = true; witness_changed = true;
                 } else if edit.caret < edit.text.len() {
                     let end = if modifiers.ctrl || modifiers.alt { word_end_after(&edit.text, edit.caret).max(next_char_boundary(&edit.text, edit.caret)) } else { next_char_boundary(&edit.text, edit.caret) };
                     edit.text.replace_range(edit.caret..end, "");
-                    mutated = true;
+                    mutated = true; witness_changed = true;
                 }
             }
             "a" | "A" if modifiers.ctrl || modifiers.meta => {
@@ -599,7 +616,7 @@ impl EventRouter {
                     edit.text.replace_range(start..end, "");
                     edit.caret = start;
                     edit.anchor = start;
-                    mutated = true;
+                    mutated = true; witness_changed = true;
                 } else {
                     return out;
                 }
@@ -611,6 +628,7 @@ impl EventRouter {
             _ => return out,
         }
         if mutated {
+            if witness_changed { if let Some(node) = tree.node_mut(id) { node.state.submitted_edit = false; } }
             self.normalize_stepper_edit(tree, id);
         }
         tree.mark_dirty(id, NodeFlags::DIRTY_PAINT);

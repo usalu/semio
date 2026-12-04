@@ -1,8 +1,8 @@
 {
   "utilityCases": [
-    { "id": "reserved-ready", "action": "paste", "staged": { "position": 3 }, "expectedDisabled": false, "expectedNativeDisabled": false },
-    { "id": "reserved-missing", "action": "paste", "staged": {}, "expectedDisabled": true, "expectedNativeDisabled": false },
-    { "id": "ordinary-ready", "action": "addNode", "staged": { "position": 3 }, "expectedDisabled": true, "expectedNativeDisabled": true }
+    { "id": "reserved-ready", "action": "paste", "staged": { "position": 3 }, "expectedDisabled": false, "expectedNativeDisabled": false, "expectedRowDisabled": false },
+    { "id": "reserved-missing", "action": "paste", "staged": {}, "expectedDisabled": true, "expectedNativeDisabled": false, "expectedRowDisabled": false },
+    { "id": "ordinary-ready", "action": "addNode", "staged": { "position": 3 }, "expectedDisabled": true, "expectedNativeDisabled": true, "expectedRowDisabled": true }
   ],
   "cases": [
     {

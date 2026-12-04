@@ -12,3 +12,20 @@ test("localized manifest label decodes and a string label is refused", () => {
   const plain = { ...descriptor, manifest: { ...descriptor.manifest, label: "PDF" } };
   expect(() => validateSemanticCatalogDescriptorValue(identity, plain)).toThrow();
 });
+
+test("Remodel's localized descriptor enters the deployed catalog with an exact canonical Pack", async () => {
+  const { fileURLToPath } = await import("node:url");
+  const { resolve } = await import("node:path");
+  const { default: Ajv } = await import("ajv");
+  const { parseCompiledComponentOwnerV1 } = await import("../../🔎️discovery/🟦️.ts");
+  const { parseDeployedRegistryEntryV1 } = await import("../../🔎️discovery/🧬️schema/🟦️.ts");
+  const { validateCatalogDescriptorPair } = await import("../../✅️catalog-verification/🧬️descriptor-pair/📁️filesystem/🟦️.ts");
+  const root = fileURLToPath(new URL("../../../../../../../../", import.meta.url));
+  const manifest = resolve(root, "🌎️hub/🧩️compositions/📸️remodel/🧩️component/📦️packages/🦀️rust/Cargo.toml");
+  const row = parseDeployedRegistryEntryV1(parseCompiledComponentOwnerV1(manifest, root));
+  expect(row.pluginId).toBe("remodel");
+  const pair = validateCatalogDescriptorPair(row, root);
+  const label = (pair.descriptor.manifest as { label: unknown }).label;
+  const schema = { type: "object", required: ["native", "reuse"], additionalProperties: false, properties: Object.fromEntries(["native", "reuse"].map(key => [key, { type: "object", required: ["en", "de"], additionalProperties: false, properties: { en: { const: "Remodel" }, de: { const: "Umbau" } } }])) };
+  expect(new Ajv({ strict: false }).compile(schema)(label)).toBe(true);
+});

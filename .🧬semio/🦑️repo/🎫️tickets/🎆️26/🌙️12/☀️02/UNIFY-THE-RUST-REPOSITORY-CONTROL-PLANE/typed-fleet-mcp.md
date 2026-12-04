@@ -1,0 +1,14 @@
+# Typed Fleet Operations for MCP
+
+Rust and Go publish eight operation-specific `fleet_run_*` tools and describe them in `repo://build-surface`. Each tool takes a named enrolled worker or `any`, optional platform and budget controls, and only the arguments reviewed for its operation. The remote operation catalogue supplies each CLI flag, value kind, enum, pattern and bound. The tool policy supplies operation effects and the review required to expose an operation. The server reports a newly authored remote operation or an incompatible reviewed recipe in `remoteExcluded` while preserving the other tools.
+
+The published routes cover tests, typechecks, graph generation, tools setup and verification, lease status, doctor diagnostics, and a cache collection preview. The preview always binds `--dry-run`, doctor diagnostics omit repair, and fleet clean remains a human operation. The effect annotations distinguish read-only queries from running and maintaining worker state, and mark the fleet boundary as open world.
+
+Calls reach the public `repo fleet run` command and existing signed execution lane. The worker keeps its existing authority over enrollment, readiness, revision, capabilities, budgets and cancellation. The public door preserves worker-owned options such as `--graph-policy`. MCP receives the structured done or bilingual fault outcome, and progress continues over stderr while the child is active.
+
+## Verification
+
+- The official TypeScript MCP SDK verified matching Rust and Go input schemas and effect annotations, all 16 shared argument vectors with Ajv, resource discovery and paging, exact subprocess arguments, a structured unavailable result, progress, and cancellation followed by another successful request. The production native frontend was used for discovery. The native MCP build runner was attached to a fixture worker executable for execution, and the Go backend used the same fixture as its public frontend. [Official SDK harness](verify-fleet-mcp.mjs) · [Native fixture runner](fleet-mcp-fixture.rs)
+- The isolated TypeScript worker suite passed all 16 cases, including readiness, signed request dispatch, capability refusal, progress, whole-tree stopping, and graph adoption by digest. It exercised the production fleet wrapper and its typed output while keeping worker state inside the test fixture.
+- The Rust MCP suite passed 33 tests and checked for Linux GNU and Windows GNU. The canonical Go suite passed 74 cases, including the shared invocation and catalogue-evolution fixtures. The remaining parent flag issue in `fleet_status` was corrected and the complete Go suite then passed. [Fleet status verification](fleet-status-mcp.md) The Go source planner projects the fleet catalogue implementation into the existing MCP module exactly once. [Canonical Go harness](verify-fleet-go-plan.ts)
+- The checks used fixture workers. No enrolled machine was asked to execute a fleet operation.

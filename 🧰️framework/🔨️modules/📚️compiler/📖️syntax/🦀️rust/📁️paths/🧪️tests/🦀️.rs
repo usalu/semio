@@ -1,4 +1,4 @@
-use super::*;
+use super::rust::paths::*;
 use semio_framework_pack_json::{JsonMemberPolicy, Value};
 
 fn fixture() -> Value {

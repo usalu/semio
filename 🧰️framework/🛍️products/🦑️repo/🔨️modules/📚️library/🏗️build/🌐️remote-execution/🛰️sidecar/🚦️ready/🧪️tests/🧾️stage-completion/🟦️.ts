@@ -1,6 +1,7 @@
+import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
@@ -23,10 +24,11 @@ async function fixture(exit:number,mirrored=false){
  const base=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"c-")),root=join(base,"r"),home=join(base,"h"),ready=join(root,...policy.directory),running=join(ready,policy.inflightName),state=join(ready,policy.stateName),repo=join(home,".local","bin","repo"),runs=join(root,"runs"),stop=join(root,"exit"),input=join(root,"workspace-input");
  mkdirSync(root);mkdirSync(join(home,".local","bin"),{recursive:true});writeFileSync(input,"original");
  writeFileSync(repo,'#!/bin/sh\necho "$*" >> runs\nif [ "$1" = workspace ]; then while [ ! -f exit ]; do sleep 0.05; done; exit '+exit+'; fi\nexit 0\n');chmodSync(repo,0o755);
- const store=join(base,"s"),ports=(plan:readonly ReadyStageV1[]=stages)=>createReadyPortsV1({root,home,environment:mirrored?{SEMIO_FLEET_STORE_ROOT:store}:{},origin:"fixture",group:undefined,stages:plan,say:()=>{}});
- const original=ports(),digests=(await original.digests()).stages;
+ const store=join(base,"s"),ports=(plan:readonly ReadyStageV1[]=stages,facts?:()=>{freeBytes:number;freeInodes:number;totalBytes:number;totalInodes:number})=>createReadyPortsV1({root,home,...facts===undefined?{}:{facts},environment:mirrored?{SEMIO_FLEET_STORE_ROOT:store}:{},origin:"fixture",group:undefined,stages:plan,say:()=>{}});
+ if(mirrored){mkdirSync(store);await storeGateV1.settle(store);}
+ const original=await ports(),digests=(await original.digests()).stages;
  original.state.write({...emptyReadyStateV1(),stages:Object.fromEntries(digests.slice(0,-1).map((row,index)=>[row.name,{digest:row.digest,doneMs:index+1}]))});
- const launch=async(bench:ReturnType<typeof ports>,stage:ReadyStageV1,signal=new AbortController().signal)=>{
+ const launch=async(bench:Awaited<ReturnType<typeof ports>>,stage:ReadyStageV1,signal=new AbortController().signal)=>{
   expect(bench.lease.acquire()).toBe("own");
   try{return await bench.run(stage,{signal,jobs:1,onLine:()=>{}});}
   finally{bench.lease.release();}
@@ -57,7 +59,7 @@ posix("a different requested stage reconciles only proven exits of the detached 
     f.original.state.write({...state,stages:{...state.stages,tools:{...state.stages.tools!,doneMs:999}}});
    }
    if(row.change==="digest")writeFileSync(f.input,"changed");
-   const result=await f.launch(f.ports(plan),plan[0]!);
+   const result=await f.launch(await f.ports(plan),plan[0]!);
    const physical=f.original.state.read().stages.workspace;
    observations.push([row.name,result.attribution??null,physical!==undefined]);
    expect(result.stage).toBe("workspace");expect(result.exit).toBe(row.exit);expect<string|null>(result.attribution??null).toBe(row.result);
@@ -77,16 +79,16 @@ posix("a failed state write preserves the raw receipt and replaying an applied r
   const prior=await f.detach(),launchText=readFileSync(f.running,"utf8"),exitText=readFileSync(prior.exitFile,"utf8"),before=readFileSync(f.state,"utf8");
   const temporary=f.state+"."+process.pid+".tmp";
   mkdirSync(temporary);
-  await expect(f.launch(f.ports(),stages[0]!)).rejects.toThrow();
+  await expect(f.launch(await f.ports(),stages[0]!)).rejects.toThrow();
   expect(JSON.parse(readFileSync(f.running,"utf8"))).toMatchObject({launch:prior.launch,pid:prior.pid,startedMs:prior.startedMs,exitFile:prior.exitFile});
   expect(readFileSync(prior.exitFile,"utf8")).toBe(exitText);
   expect(readFileSync(f.state,"utf8")).toBe(before);
   rmSync(temporary,{recursive:true});
   writeFileSync(temporary,'{"version":1,"stages":');
-  expect((await f.launch(f.ports(),stages[0]!)).attribution).toBe("applied");
+  expect((await f.launch(await f.ports(),stages[0]!)).attribution).toBe("applied");
   const after=readFileSync(f.state,"utf8");
   writeFileSync(f.running,launchText);writeFileSync(prior.exitFile,exitText);
-  expect((await f.launch(f.ports(),stages[0]!)).attribution).toBe("known");
+  expect((await f.launch(await f.ports(),stages[0]!)).attribution).toBe("known");
   expect(readFileSync(f.state,"utf8")).toBe(after);
   expect(readFileSync(f.runs,"utf8")).toBe("workspace\n");
  }finally{f.close();}
@@ -98,7 +100,7 @@ posix("a zero exit cannot credit a stage after a restart from durable cancellati
   await f.detach();
   const row=JSON.parse(readFileSync(f.running,"utf8")) as ReadyInflightV1;
   writeFileSync(f.running,JSON.stringify({...row,stop:"cancel"}));
-  const result=await f.launch(f.ports(),stages[0]!);
+  const result=await f.launch(await f.ports(),stages[0]!);
   expect(result).toMatchObject({stage:"workspace",exit:0,cancelled:true});
   expect(f.original.state.read().stages.workspace).toBeUndefined();
   expect(existsSync(f.running)).toBe(false);
@@ -107,7 +109,7 @@ posix("a zero exit cannot credit a stage after a restart from durable cancellati
 },30000);
 
 posix("the normal readiness loop consumes a fresh physical completion and becomes ready",async()=>{
- const f=await fixture(0),abort=new AbortController(),last=f.ports();
+ const f=await fixture(0),abort=new AbortController(),last=await f.ports();
  try{
   writeFileSync(f.stop,"");
   await runReadyV1({...last,disk:()=>null,diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
@@ -137,7 +139,7 @@ posix("a launch whose proof cannot be published never starts the physical comman
 
 posix("the readiness loop records the adopted physical terminal timing before considering other work",async()=>{
  for(const row of terminalCases){
-  const f=await fixture(row.exit,true),abort=new AbortController(),last=f.ports();
+  const f=await fixture(row.exit,true),abort=new AbortController(),last=await f.ports();
   try{
    const prior=await f.detach(row.legacy),launch=JSON.parse(readFileSync(f.running,"utf8")) as ReadyInflightV1;
    const ended=JSON.parse(readFileSync(prior.exitFile,"utf8")).endedMs as number;
@@ -172,7 +174,7 @@ posix("the readiness loop records the adopted physical terminal timing before co
 
 posix("same-stage failure timing uses the adopted launch identity rather than newly planned inputs",async()=>{
  for(const legacy of [false,true]){
-  const f=await fixture(14,true),abort=new AbortController(),ports=f.ports();
+  const f=await fixture(14,true),abort=new AbortController(),ports=await f.ports();
   try{
    const prior=await f.detach(legacy),ended=JSON.parse(readFileSync(prior.exitFile,"utf8")).endedMs as number;
    writeFileSync(f.input,"planned replacement");
@@ -197,7 +199,7 @@ posix("a handed-off overdue stop keeps its durable diagnostic at the next superv
  const oracle=new Database(":memory:");
  try{for(const evidence of overdueCases){
   const expected=oracle.query("select seconds>=lim and lim>=bound as overdue,(quiet+500)/1000 as quiet from (select ?1 as seconds,?2 as bound,?3 as lim,?4 as quiet)").get(evidence.seconds,evidence.bound,evidence.limit,evidence.quietMs) as {overdue:number;quiet:number};
-  const f=await fixture(1,true),abort=new AbortController(),ports=f.ports(),updates:Partial<ReadyStatusV1>[]=[];
+  const f=await fixture(1,true),abort=new AbortController(),ports=await f.ports(),updates:Partial<ReadyStatusV1>[]=[];
   try{
    await f.detach();
    const row=JSON.parse(readFileSync(f.running,"utf8")) as ReadyInflightV1;
@@ -215,4 +217,30 @@ posix("a handed-off overdue stop keeps its durable diagnostic at the next superv
    expect(readFileSync(f.runs,"utf8")).toBe("workspace\n");
   }finally{f.close();}
  }}finally{oracle.close();}
+},30000);
+
+posix("an adopted guarded stage carries its persisted inode witness through the exit receipt",async()=>{
+ const f=await fixture(1);
+ try{
+  const prior=await f.detach(),baseline={origin:"fixture",stage:prior.stage,digest:prior.launch!.digest,device:String(statSync(join(f.root,".cache"),{bigint:true}).dev),total:2000000,free:238748},inodeGuard={baseline,free:12310,floor:15000};
+  writeFileSync(f.running,JSON.stringify({...prior,inodeBaseline:baseline,inodeGuard,stop:"cancel",stopBy:{supervisor:prior.supervisor!,reason:"cancel",atMs:prior.startedMs}}));
+  const facts=()=>({freeBytes:100*1024**3,freeInodes:12310,totalBytes:200*1024**3,totalInodes:2000000});
+  const result=await f.launch(await f.ports(stages,facts),stages[0]!);
+  expect(result.inodeGuard).toEqual(inodeGuard);expect(result.diskGuard?.resource).toBe("inodes");expect(result.cancelled).toBe(true);
+ }finally{f.close();}
+},30000);
+
+posix("a physical launch persists its baseline and an adopter records a real inode guard stop",async()=>{
+ const f=await fixture(1),controller=new AbortController();
+ try{
+  let free=238748;const facts=()=>({freeBytes:100*1024**3,freeInodes:free,totalBytes:200*1024**3,totalInodes:2000000});
+  const first=await f.ports(stages,facts),pending=f.launch(first,stages[2]!,controller.signal);
+  await wait(()=>existsSync(f.running)&&existsSync(f.runs));
+  const running=JSON.parse(readFileSync(f.running,"utf8")) as ReadyInflightV1;
+  expect(running.inodeBaseline).toMatchObject({origin:"fixture",stage:"workspace",free:238748,total:2000000});
+  controller.abort();expect((await pending).detached).toBe(true);free=12310;
+  const result=await f.launch(await f.ports(stages,facts),stages[0]!);
+  expect(result.inodeGuard).toEqual({baseline:running.inodeBaseline,free:12310,floor:15000});
+  expect(result.cancelled).toBe(true);expect(result.diskGuard?.resource).toBe("inodes");
+ }finally{controller.abort();f.close();}
 },30000);

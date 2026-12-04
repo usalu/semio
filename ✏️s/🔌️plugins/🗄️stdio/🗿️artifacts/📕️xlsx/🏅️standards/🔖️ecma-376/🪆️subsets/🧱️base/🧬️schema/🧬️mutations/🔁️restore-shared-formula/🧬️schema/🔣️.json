@@ -82,7 +82,8 @@
             "order": 40
           }
         }
-      }
+      },
+      "x-semio-ui": {"label": {"en": "Replace anchor cell", "de": "Ankerzelle ersetzen"}, "widget": "hidden"}
     },
     "insertAnchor": {
       "type": "object",
@@ -140,7 +141,8 @@
             "order": 40
           }
         }
-      }
+      },
+      "x-semio-ui": {"label": {"en": "Insert anchor cell", "de": "Ankerzelle einfügen"}, "widget": "hidden"}
     },
     "followers": {
       "type": "array",
@@ -203,7 +205,8 @@
             }
           }
         }
-      }
+      },
+      "x-semio-ui": {"label": {"en": "Dependent formula cells", "de": "Abhängige Formelzellen"}, "widget": "hidden"}
     },
     "members": {
       "type": "array",
@@ -220,15 +223,18 @@
           "row": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 1048576
+            "maximum": 1048576,
+            "x-semio-ui": {"label": {"en": "Row", "de": "Zeile"}}
           },
           "column": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 16383
+            "maximum": 16383,
+            "x-semio-ui": {"label": {"en": "Column", "de": "Spalte"}}
           }
         }
-      }
+      },
+      "x-semio-ui": {"label": {"en": "Shared formula cells", "de": "Zellen der gemeinsamen Formel"}}
     }
   }
 }

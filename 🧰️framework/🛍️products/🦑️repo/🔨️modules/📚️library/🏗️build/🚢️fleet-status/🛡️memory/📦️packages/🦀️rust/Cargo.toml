@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-fleet-worker-memory"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded verified fleet worker Warden observations"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-worker-memory"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-repo-dashboard-fleet = { path = "../../../../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+serde_json = { workspace = true }

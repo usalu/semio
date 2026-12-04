@@ -1,4 +1,4 @@
-//! 🧱️ retirement-bounds of `semio-s-artifact-raster-raster-host`: the mutually coupled modules `retirement`, `bounds_census`.
+//! 🧱️ Retained work, bounds and snapshot cloning for Raster document owners.
 
 #![allow(clippy::result_large_err)]
 #![allow(unexpected_cfgs)]
@@ -28,3 +28,6 @@ pub use retirement::*;
 #[path = "../📐️bounds-census/🦀️.rs"]
 pub mod bounds_census;
 use bounds_census::*;
+
+#[path = "../🧬️snapshot-clone/🦀️.rs"]
+pub mod snapshot_clone;

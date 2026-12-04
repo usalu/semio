@@ -421,6 +421,10 @@
       "optLevel": "0",
       "debug": 0
     },
+    {"name":"prototype-stdio-bim","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-bim-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-stdio-bim-mixed-lean","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-bim-component","semio-hub-bim-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
+    {"name":"prototype-stdio-bim-mixed-regular","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-bim-component","semio-hub-cad-component"]},"role":"component","optLevel":"s","debug":0,"lto":"thin"},
+    {"name":"release-stdio-bim","request":{"version":1,"mode":"release","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-bim-component"]},"role":"component","optLevel":"s","debug":0,"lto":"thin"},
     {"name":"prototype-pdf","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
     {"name":"prototype-pdf-1-4","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-1-4-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
     {"name":"prototype-pdf-editors","request":{"version":1,"mode":"prototype","target":"wasm32-wasip2","producer":"artifact","operation":"build","compositions":["semio-hub-stdio-pdf-1-7-editors-component"]},"role":"component","optLevel":"s","debug":0,"lto":"off"},
@@ -619,6 +623,14 @@
       "optLevel": "s",
       "debug": 0
     }
+  ],
+  "normReleaseLinks": [
+    { "compositions": ["semio-hub-norm-component"], "lto": "off" },
+    { "compositions": ["semio-hub-norm-eurocode-component"], "lto": "off" },
+    { "compositions": ["semio-hub-norm-eurocode-materials-component"], "lto": "off" },
+    { "compositions": ["semio-hub-norm-eurocode-structural-component"], "lto": "off" },
+    { "compositions": ["semio-hub-norm-energy-component"], "lto": "thin" },
+    { "compositions": ["semio-hub-norm-component", "semio-hub-norm-energy-component"], "lto": "thin" }
   ],
   "policyRejected": [
     {

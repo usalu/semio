@@ -1,0 +1,21 @@
+{
+  "title": "Unify the Rust Repository Control Plane",
+  "emoji": "🎛️",
+  "status": "open",
+  "description": "Deliver native Rust routing and a responsive dashboard with tested fleet integration.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "sessions": [
+    "a5685c08-42ab-4ebe-a6af-24583e0c63c5"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-02 21:07:58",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "ee3a328d0bc5560752ef483d92e678b37c1338c7",
+      "prompt": "Deliver native Rust routing and a responsive dashboard with tested fleet integration."
+    }
+  ]
+}

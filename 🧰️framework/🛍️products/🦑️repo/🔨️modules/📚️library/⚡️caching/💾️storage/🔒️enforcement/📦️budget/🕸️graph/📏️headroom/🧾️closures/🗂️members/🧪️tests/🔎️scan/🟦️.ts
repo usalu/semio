@@ -43,6 +43,22 @@ const build=()=>{
 };
 const directoryOf=(group:string)=>group==="canonical"?"inference":group==="generations"?"generations":join("inference",group),index=(group:string)=>parseMemberIndexV1(readFileSync(join(root,directoryOf(group),MEMBER_INDEX_FILE_V1),"utf8"),group);
 
+test.skipIf(!process.env.SEMIO_GRAPH_VERIFY_EXECUTABLE)("the deep report matches the retained reader through the native digest process",async()=>{
+ build();
+ await indexBuildGraphMembersV1(root,fakePorts({calls:0,paths:[]}),quiet);
+ const closure=join(root,"build-input-closures");
+ mkdirSync(closure,{recursive:true});
+ writeFileSync(join(closure,sha("inventory")+".json"),"inventory");
+ writeFileSync(join(closure,"a".repeat(64)+".json"),"wrong inventory digest");
+ const retired=await verifyBuildGraphMembersDeepV1(root,quiet);
+ expect(retired.verified).toBeGreaterThan(0);
+ expect(retired.closureMismatches).toBe(1);
+ const admitted=await verifyBuildGraphMembersDeepV1(root,quiet,new AbortController().signal);
+ expect(admitted).toEqual(retired);
+ const stop=new AbortController();
+ expect((await verifyBuildGraphMembersDeepV1(root,{cancelled:()=>stop.signal.aborted,progress:()=>stop.abort()},stop.signal)).cancelled).toBe(true);
+});
+
 test("groups are listed from the directory names only, the shared namespaces first, and ignore foreign entries",()=>{
  build();mkdirSync(join(root,"inference","selections","not-a-group"),{recursive:true});writeFileSync(join(root,"inference","selections","stray.txt"),"x");
  expect(listBuildGraphMemberGroupsV1(root)).toEqual(["canonical","generations","contexts/"+dataset,"selections/"+selection]);

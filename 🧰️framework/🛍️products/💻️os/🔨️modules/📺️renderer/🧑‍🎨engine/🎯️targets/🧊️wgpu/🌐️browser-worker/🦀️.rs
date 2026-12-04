@@ -221,12 +221,30 @@ impl BrowserFrameClose<'_>{
 #[wasm_bindgen]
 extern "C"{#[wasm_bindgen(catch,js_name=semioOriginalFrameClockUs)]fn original_frame_clock()->Result<u64,JsValue>;}
 fn original_frame_now_us()->Option<u64>{original_frame_clock().ok()}
+thread_local!{static ORIGINAL_FRAME_CLOCK_BINDING:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 const FRAME_SCALAR_RECEIPT_ESCROW: OriginalEscrowExtent = OriginalEscrowExtent { pointer: 0, length: 0 };
 
 /// 🏟️ One funded admission turn of the frame entry, shared by the bootstrap that registers the UI arena before any shell value exists and the finished Worker that continues the same entry.
 fn admit_original_frame_turn(entry:&mut semio_plugin::reactor::original_actor_context::OriginalActorGuestEntry,receipt:&mut semio_plugin::reactor::original_actor_context::OriginalActorFixedReceipt,input:semio_framework_actor::RetainedTurnInput,fuel:u64,deadline_us:u64)->bool{
     let original=entry.admit_frame_step(input,semio_framework_job::StepBudget::new(fuel,deadline_us,input.grant),original_frame_now_us);
     let reply=semio_framework_actor::retained_context::OriginalActorAdmissionReply::borrow_original(&original);receipt.write_admission(&reply, FRAME_SCALAR_RECEIPT_ESCROW).expect("same-worker original admission scalar receipt");reply.ready
+}
+
+/// 🌱️ Publishes the actual prepaid bootstrap or guarded Source admission loan.
+fn admit_original_frame_owned_turn(entry:&mut semio_plugin::reactor::original_actor_context::OriginalActorGuestEntry,input:semio_framework_actor::RetainedTurnInput,fuel:u64,deadline_us:u64)->Result<u64,JsValue>{
+    let budget=semio_framework_actor::OriginalJobBudget{input,retained_policy:input.grant,fuel,deadline_us,cancelled:false};
+    let result=entry.admit_owned_header_step(budget,original_frame_now_us,||ORIGINAL_FRAME_CLOCK_BINDING.with(|clock|clock.get()),|binding|ORIGINAL_FRAME_CLOCK_BINDING.with(|clock|clock.set(binding)),|_|Ok(())).map_err(|error|js_error("original-frame-admission",&error.to_string()))?;
+    match result{Some(word)if word>>32==304=>Ok(word),Some(_)=>entry.expose_source_header().map_err(|error|js_error("original-frame-admission",&error.to_string())),None=>Err(js_error("original-frame-admission","guarded admission has no complete loan"))}
+}
+
+/// 🔁️ Returns the actual predecessor receipt for one direct frame succession attempt.
+fn succeed_original_frame_turn(entry:&mut semio_plugin::reactor::original_actor_context::OriginalActorGuestEntry,receipt:&mut semio_plugin::reactor::original_actor_context::OriginalActorFixedReceipt,input:semio_framework_actor::RetainedTurnInput,successor:u64,grant:semio_framework_value::RetainedCloneGrant,fuel:u64)->u8{
+    let succession=semio_framework_actor::OriginalActorSuccession{operation:input.operation,generation:input.generation,epoch:input.epoch,successor,grant,fuel};
+    let budget=semio_framework_actor::OriginalJobBudget{input,retained_policy:input.grant,fuel:input.work.fuel,deadline_us:input.work.absolute_deadline_us,cancelled:false};
+    let original=entry.succeed_step(budget,original_frame_now_us,succession);
+    let reply=semio_framework_actor::retained_context::OriginalActorAdmissionReply::borrow_original(&original);
+    receipt.write_admission(&reply,FRAME_SCALAR_RECEIPT_ESCROW).expect("same-worker original succession scalar receipt");
+    if reply.ready{1}else if reply.refusal==Some(semio_framework_value::ValueRefusalKind::OwnershipLimit){2}else if reply.refusal.is_none(){0}else{3}
 }
 
 /// 🧾️ Scalar ordinal `index` of the inline native admission tuple.
@@ -246,17 +264,33 @@ fn acknowledge_original_failure(output:&mut Option<semio_framework_job::JobOutco
 
 #[wasm_bindgen]
 impl BrowserRendererWorker {
+    /// 🔁️ Offers the authenticated successor to the live frame entry.
+    #[wasm_bindgen(js_name=succeedOriginalFrame)]
+    pub fn succeed_original_frame(&mut self,operation:u64,generation:u64,epoch:u64,items:usize,copy:usize,capacity:usize,release:usize,depth:usize,fuel:u64,deadline_us:u64,successor:u64,next_items:usize,next_copy:usize,next_capacity:usize,next_release:usize,next_depth:usize,next_fuel:u64)->u8{
+        let input=original_frame_input(operation,generation,epoch,items,copy,capacity,release,depth,fuel,deadline_us);
+        let grant=semio_framework_value::RetainedCloneGrant{maximum_items:next_items,maximum_copy_bytes:next_copy,maximum_capacity_bytes:next_capacity,maximum_release_bytes:next_release,maximum_depth:next_depth};
+        succeed_original_frame_turn(self.original_frame.as_mut().expect("original frame entry available"),&mut self.original_receipt,input,successor,grant,next_fuel)
+    }
     /// 🌱️ The initiating frame stock pays each native authority birth before a producer runs.
     #[wasm_bindgen(js_name=admitOriginalFrame)]
     pub fn admit_original_frame(&mut self,operation:u64,generation:u64,epoch:u64,items:usize,copy:usize,capacity:usize,release:usize,depth:usize,fuel:u64,deadline_us:u64)->bool{
         let input=original_frame_input(operation,generation,epoch,items,copy,capacity,release,depth,fuel,deadline_us);
         admit_original_frame_turn(self.original_frame.as_mut().expect("original frame entry available"),&mut self.original_receipt,input,fuel,deadline_us)
     }
+    /// 📤️ Lends the native guarded admission frame without copying its custody.
+    #[wasm_bindgen(js_name=admitOriginalFrameOwned)]
+    pub fn admit_original_frame_owned(&mut self,operation:u64,generation:u64,epoch:u64,items:usize,copy:usize,capacity:usize,release:usize,depth:usize,fuel:u64,deadline_us:u64)->Result<u64,JsValue>{let input=original_frame_input(operation,generation,epoch,items,copy,capacity,release,depth,fuel,deadline_us);admit_original_frame_owned_turn(self.original_frame.as_mut().ok_or_else(||js_error("original-frame-admission","original frame entry absent"))?,input,fuel,deadline_us)}
     /// 🧾️ Scalar reads borrow the same inline native tuple without an output allocation.
     #[wasm_bindgen(js_name=originalFrameReceiptScalar)]
     pub fn original_frame_receipt_scalar(&self,index:usize)->Result<u64,JsValue>{original_receipt_scalar(&self.original_receipt,index)}
     #[wasm_bindgen(js_name=originalFrameReceiptRefusal)]
     pub fn original_frame_receipt_refusal(&self)->u8{self.original_receipt.bytes()[6]}
+    /// 📤️ Exposes only the prepared and guarded original Source header loan.
+    #[wasm_bindgen(js_name=exposeOriginalFrameHeader)]
+    pub fn expose_original_frame_header(&mut self)->Result<u64,JsValue>{self.original_frame.as_mut().ok_or_else(||js_error("original-frame-header","original frame entry absent"))?.expose_source_header().map_err(|error|js_error("original-frame-header",&error.to_string()))}
+    /// 📥️ Returns the exact physical loan; paid Source acceptance remains a later turn.
+    #[wasm_bindgen(js_name=releaseOriginalFrameHeader)]
+    pub fn release_original_frame_header(&mut self,pointer:u32,length:u32)->Result<bool,JsValue>{let entry=self.original_frame.as_mut().ok_or_else(||js_error("original-frame-header","original frame entry absent"))?;let source=entry.release_source_header(pointer as usize,length as usize).map_err(|error|js_error("original-frame-header",&error.to_string()))?;if source{return Ok(true)}entry.release_bootstrap_header(pointer as usize,length as usize).map_err(|error|js_error("original-frame-header",&error.to_string()))}
     /// 📦️ Scalar wire reads expose the retained original buffer without a wasm-bindgen Vec copy.
     #[wasm_bindgen(js_name=originalFrameOutputLength)]
     pub fn original_frame_output_length(&self)->usize{if let Some(descriptor)=self.original_failure_output.as_ref(){return self.original_frame.as_ref().and_then(|entry|entry.borrow_failure_outcome(descriptor).ok()).and_then(|view|match view{semio_framework_job::JobOutcomeView::Fault{detail,..}=>Some(detail.len()),_=>None}).unwrap_or(0)}self.original_output.as_ref().and_then(OriginalBrowserOutput::bytes).map_or(0,|bytes|bytes.len())}
@@ -795,10 +829,19 @@ impl BrowserRendererBootstrap {
         let input=original_frame_input(operation,generation,epoch,items,copy,capacity,release,depth,fuel,deadline_us);
         admit_original_frame_turn(self.original_frame.as_mut().expect("original frame entry available"),&mut self.original_receipt,input,fuel,deadline_us)
     }
+    /// 📤️ Lends the native guarded admission frame without copying its custody.
+    #[wasm_bindgen(js_name=admitOriginalFrameOwned)]
+    pub fn admit_original_frame_owned(&mut self,operation:u64,generation:u64,epoch:u64,items:usize,copy:usize,capacity:usize,release:usize,depth:usize,fuel:u64,deadline_us:u64)->Result<u64,JsValue>{let input=original_frame_input(operation,generation,epoch,items,copy,capacity,release,depth,fuel,deadline_us);admit_original_frame_owned_turn(self.original_frame.as_mut().ok_or_else(||js_error("original-frame-admission","original frame entry absent"))?,input,fuel,deadline_us)}
     #[wasm_bindgen(js_name=originalFrameReceiptScalar)]
     pub fn original_frame_receipt_scalar(&self,index:usize)->Result<u64,JsValue>{original_receipt_scalar(&self.original_receipt,index)}
     #[wasm_bindgen(js_name=originalFrameReceiptRefusal)]
     pub fn original_frame_receipt_refusal(&self)->u8{self.original_receipt.bytes()[6]}
+    /// 📤️ Exposes only the prepared and guarded original Source header loan.
+    #[wasm_bindgen(js_name=exposeOriginalFrameHeader)]
+    pub fn expose_original_frame_header(&mut self)->Result<u64,JsValue>{self.original_frame.as_mut().ok_or_else(||js_error("original-frame-header","original frame entry absent"))?.expose_source_header().map_err(|error|js_error("original-frame-header",&error.to_string()))}
+    /// 📥️ Returns the exact physical loan; paid Source acceptance remains a later turn.
+    #[wasm_bindgen(js_name=releaseOriginalFrameHeader)]
+    pub fn release_original_frame_header(&mut self,pointer:u32,length:u32)->Result<bool,JsValue>{let entry=self.original_frame.as_mut().ok_or_else(||js_error("original-frame-header","original frame entry absent"))?;let source=entry.release_source_header(pointer as usize,length as usize).map_err(|error|js_error("original-frame-header",&error.to_string()))?;if source{return Ok(true)}entry.release_bootstrap_header(pointer as usize,length as usize).map_err(|error|js_error("original-frame-header",&error.to_string()))}
 
     pub fn step(&mut self) -> Result<String, JsValue> {
         let started_at = worker_now_ms();

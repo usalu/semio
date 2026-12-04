@@ -243,3 +243,85 @@ async fn a_deferred_history_step_ends_its_turn_at_the_wall_deadline_not_an_opera
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }
 //#endregion ⏱️WallDeadline
+
+/// 🧪️ A deferred redo revalidates the changed selection using the adopting caller’s Work.
+#[semio_framework_async_macros::async_test]
+async fn deferred_redo_revalidation_spends_the_adopting_turns_original_work() {
+    use semio_framework_value::native_decoding::{NativeAllocationAuthority,NativeAllocationAuthorityPort,NativeAllocationReply,NativeAllocationReplyComplete};
+    use semio_framework_value::native_encoding::{NativeAllocationEvent,NativeEncodeProgress,OriginalSourceTurnIdentity};
+    use semio_framework_value::ValueError;
+    struct RedoAllocation;
+    impl NativeAllocationAuthorityPort for RedoAllocation {
+        type Context<'a,'b> = () where 'b: 'a;
+        fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a { Ok(()) }
+        fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'b:'a { None }
+        fn receive<'r,'a,'b>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a { Ok(reply.complete(Ok(()))) }
+        fn recover<'r,'a,'b>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a { Ok(reply.pending()) }
+    }
+    let law: Value = serde_json::from_str(include_str!("redo-work.json")).unwrap();
+    let actor = law["actor"].as_str().unwrap();
+    let item = law["item"].as_str().unwrap();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = caller.context();
+    let cx = &mut context;
+    let result = async {
+        let (policy, maximum) = original_time_travel_fixture_caller();
+        let mut observer = |_| true;
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(maximum, &mut observer as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).unwrap();
+        let mut app = artifact_app_laws::new_registered_app::<ToyHistoryApp, _>(redo_work_manifest(), protocol::ActorId(actor.into()), policy, &mut identity).await;
+        publish_as(&mut app, actor, SetLabel { value: law["presentLabel"].as_str().unwrap().into() }.into());
+        apply_other_edits(&mut app, law["downstreamEdits"].as_i64().unwrap() as i32).await;
+        let selection = protocol::DomainSelection { granularity: "item".into(), ids: vec![item.into()], anchor_id: None };
+        let state = protocol::InteractionState { selection: BTreeMap::from([("items".into(), selection)]), ..Default::default() };
+        app.stores.interaction_store.dispatch(ArtifactCommand::ApplyInLane { mutations: vec![InteractionConfigMutation::set_state(state)], lane: HistoryLane::Interaction, transaction: None }, &mut artifact_app_laws::fixture_identity()).await.unwrap();
+        assert_eq!(app.stores.interaction_store.snapshot().unwrap().selection.get("items").map(|selection| selection.ids.clone()), Some(vec![item.to_string()]));
+        let mut undo_identity = artifact_app_laws::fixture_identity();
+        history_verb(&mut app, actor, "undo", None, policy, &mut undo_identity, cx).await;
+        assert!(app.stores.store.local_step_pending());
+        pump_until(&mut app, "undo adoption", |app| !app.stores.store.local_step_pending(), policy, &mut undo_identity, cx).await;
+        assert_eq!(head(&app).1, law["undoLabel"].as_str().unwrap());
+        assert!(app.stores.interaction_store.snapshot().unwrap().selection.get("items").is_none_or(|selection| selection.ids.is_empty()));
+        history_verb(&mut app, actor, "redo", None, policy, &mut identity, cx).await;
+        assert!(app.stores.store.local_step_pending(), "redo must wait for the real replay");
+        let original = cx.original_recipient_identity();
+        let mut adoption_spent = 0;
+        for _ in 0..1024 {
+            if !app.stores.store.local_step_pending() { break; }
+            let (grant, _) = cx.original_turn_ceiling();
+            artifact_app_laws::fixture_renew_turn(cx, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), grant).unwrap();
+            let before = cx.original_work_units_spent();
+            let fuel_before = cx.original_turn_fuel_remaining();
+            let mut allocation = NativeAllocationAuthority::new(RedoAllocation);
+            let mut progress_events = 0usize;
+            let mut completed = 0usize;
+            let mut progress = |event: NativeEncodeProgress| { progress_events += 1; completed = completed.max(event.completed); true };
+            let step = allocation.with_send_loan(&mut (), |loan| {
+                let mut incoming = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new_forwarded(maximum, &mut progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>, loan).unwrap();
+                assert!(incoming.needs_forwarded_work_lender(), "the original forwarded receipt requires the adopting turn’s Work loan");
+                let result = semio_framework_async::poll::resolve_ready(app.advance_typed_operation_publication(&mut incoming, cx));
+                let receipt = incoming.pause_forwarded().expect("return the original forwarded receipt");
+                drop(receipt);
+                result
+            }).expect("the forwarded allocation loan is valid");
+            assert!(allocation.into_port().is_ok(), "the forwarded allocation owner settles");
+            step.expect("the adopting turn lends its actual Work to selection revalidation");
+            assert_eq!(cx.original_recipient_identity(), original);
+            if !app.stores.store.local_step_pending() {
+                adoption_spent = cx.original_work_units_spent() - before;
+                assert_eq!(u128::from(fuel_before - cx.original_turn_fuel_remaining()), adoption_spent, "the adopting turn pays its recorded work from its own fuel");
+                assert!(progress_events > 0 && completed > 0, "restoring selection runs the original forwarded encoder: {progress_events} events, {completed} completed");
+            }
+            collect_original_history_command_receipt(&mut app);
+            while app.take_typed_operation_ui_progress().is_some() {}
+        }
+        assert!(!app.stores.store.local_step_pending());
+        assert_eq!(head(&app).1, law["redoLabel"].as_str().unwrap());
+        assert_eq!(app.stores.interaction_store.snapshot().unwrap().selection.get("items").map(|selection| selection.ids.clone()), Some(vec![item.to_string()]), "redo restores the original pruned selection");
+        assert!(adoption_spent > 0, "the original adopting turn records the actual revalidation work");
+        close(&mut app, cx);
+    }.await;
+    let fuel = cx.fuel_remaining();
+    drop(context);
+    caller.retire(fuel).unwrap();
+    result
+}

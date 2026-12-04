@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "exact field receipt",
+      "selected": 48,
+      "actual": 48,
+      "capture": true,
+      "refuse": true
+    },
+    {
+      "name": "other capacity",
+      "selected": 48,
+      "actual": 11,
+      "capture": true,
+      "refuse": false
+    },
+    {
+      "name": "parent metadata receipt",
+      "selected": 0,
+      "actual": 0,
+      "capture": false,
+      "refuse": false
+    },
+    {
+      "name": "zero field receipt",
+      "selected": 0,
+      "actual": 0,
+      "capture": true,
+      "refuse": true
+    }
+  ]
+}

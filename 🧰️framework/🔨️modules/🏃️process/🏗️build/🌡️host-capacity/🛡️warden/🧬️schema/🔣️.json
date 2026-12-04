@@ -257,7 +257,7 @@
         {
           "name": "vite",
           "rank": 47,
-          "pattern": "^(?:\\S*/)?(?:bun|node)(?:\\.exe)?\\s.*(?:/vite/bin/vite\\.js|/\\.bin/vite|/storybook/(?:bin|dist)/|/@storybook/[^\\s]*/(?:bin|dist)/)",
+          "pattern": "^(?:\"(?:[^\"]*[\\\\/])?(?:bun|node)(?:\\.exe)?\"|'(?:[^']*[\\\\/])?(?:bun|node)(?:\\.exe)?'|(?:[^\\s\"']*[\\\\/])?(?:bun|node)(?:\\.exe)?)\\s+(?:(?:(?:--(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)|-r)\\s+(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+)|--(?!(?:(?:eval|print)(?:=|\\s|$)|(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)(?:\\s|$)))[\\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?|-(?!(?:e|r)(?:\\s|$))[A-Za-z][\\w-]*(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?)\\s+)*(?:--\\s+)?(?:\"[^\"]*[\\\\/](?:vite[\\\\/]bin[\\\\/]vite\\.js|\\.bin[\\\\/]vite|storybook[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*|@storybook[\\\\/][^\\s\"'\\\\/]+[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*)\"|'[^']*[\\\\/](?:vite[\\\\/]bin[\\\\/]vite\\.js|\\.bin[\\\\/]vite|storybook[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*|@storybook[\\\\/][^\\s\"'\\\\/]+[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*)'|[^\\s\"']*[\\\\/](?:vite[\\\\/]bin[\\\\/]vite\\.js|\\.bin[\\\\/]vite|storybook[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*|@storybook[\\\\/][^\\s\"'\\\\/]+[\\\\/](?:bin|dist)[\\\\/][^\\s\"']*))(?:\\s|$)",
           "actions": [
             "suspend",
             "cancel"
@@ -273,7 +273,7 @@
         {
           "name": "tsc",
           "rank": 48,
-          "pattern": "^(?:\\S*/)?(?:bun|node)(?:\\.exe)?\\s.*(?:/typescript/(?:lib|bin)/tsc(?:\\.js)?|/\\.bin/tsc|/tsgo)(?:\\s|$)",
+          "pattern": "^(?:\"(?:[^\"]*[\\\\/])?(?:bun|node)(?:\\.exe)?\"|'(?:[^']*[\\\\/])?(?:bun|node)(?:\\.exe)?'|(?:[^\\s\"']*[\\\\/])?(?:bun|node)(?:\\.exe)?)\\s+(?:(?:(?:--(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)|-r)\\s+(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+)|--(?!(?:(?:eval|print)(?:=|\\s|$)|(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)(?:\\s|$)))[\\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?|-(?!(?:e|r)(?:\\s|$))[A-Za-z][\\w-]*(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?)\\s+)*(?:--\\s+)?(?:\"[^\"]*[\\\\/](?:typescript[\\\\/](?:lib|bin)[\\\\/]tsc(?:\\.js)?|\\.bin[\\\\/]tsc|tsgo)\"|'[^']*[\\\\/](?:typescript[\\\\/](?:lib|bin)[\\\\/]tsc(?:\\.js)?|\\.bin[\\\\/]tsc|tsgo)'|[^\\s\"']*[\\\\/](?:typescript[\\\\/](?:lib|bin)[\\\\/]tsc(?:\\.js)?|\\.bin[\\\\/]tsc|tsgo))(?:\\s|$)",
           "actions": [
             "suspend",
             "cancel"
@@ -320,7 +320,7 @@
         {
           "name": "vitest",
           "rank": 51,
-          "pattern": "^(?:\\S*/)?(?:bun|node)(?:\\.exe)?\\s.*(?:/vitest/vitest\\.mjs|/vitest/dist/cli|/\\.bin/vitest)(?:\\s|$)",
+          "pattern": "^(?:\"(?:[^\"]*[\\\\/])?(?:bun|node)(?:\\.exe)?\"|'(?:[^']*[\\\\/])?(?:bun|node)(?:\\.exe)?'|(?:[^\\s\"']*[\\\\/])?(?:bun|node)(?:\\.exe)?)\\s+(?:(?:(?:--(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)|-r)\\s+(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+)|--(?!(?:(?:eval|print)(?:=|\\s|$)|(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)(?:\\s|$)))[\\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?|-(?!(?:e|r)(?:\\s|$))[A-Za-z][\\w-]*(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?)\\s+)*(?:--\\s+)?(?:\"[^\"]*[\\\\/](?:vitest[\\\\/]vitest\\.mjs|vitest[\\\\/]dist[\\\\/]cli|\\.bin[\\\\/]vitest)\"|'[^']*[\\\\/](?:vitest[\\\\/]vitest\\.mjs|vitest[\\\\/]dist[\\\\/]cli|\\.bin[\\\\/]vitest)'|[^\\s\"']*[\\\\/](?:vitest[\\\\/]vitest\\.mjs|vitest[\\\\/]dist[\\\\/]cli|\\.bin[\\\\/]vitest))(?:\\s|$)",
           "actions": [
             "suspend",
             "cancel"
@@ -336,7 +336,7 @@
         {
           "name": "vitest-worker",
           "rank": 52,
-          "pattern": "^(?:\\S*/)?bun(?:\\.exe)?\\s.*vitest/dist/worke",
+          "pattern": "^(?:\"(?:[^\"]*[\\\\/])?(?:bun)(?:\\.exe)?\"|'(?:[^']*[\\\\/])?(?:bun)(?:\\.exe)?'|(?:[^\\s\"']*[\\\\/])?(?:bun)(?:\\.exe)?)\\s+(?:(?:(?:--(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)|-r)\\s+(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+)|--(?!(?:(?:eval|print)(?:=|\\s|$)|(?:conditions|require|import|loader|preload|config|cwd|env-file|max-old-space-size)(?:\\s|$)))[\\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?|-(?!(?:e|r)(?:\\s|$))[A-Za-z][\\w-]*(?:=(?:\"[^\"]*\"|'[^']*'|[^\\s\"']+))?)\\s+)*(?:--\\s+)?(?:\"[^\"]*[\\\\/]vitest[\\\\/]dist[\\\\/]worke[^\\s\"']*\"|'[^']*[\\\\/]vitest[\\\\/]dist[\\\\/]worke[^\\s\"']*'|[^\\s\"']*[\\\\/]vitest[\\\\/]dist[\\\\/]worke[^\\s\"']*)(?:\\s|$)",
           "actions": [
             "suspend",
             "cancel"
@@ -432,8 +432,8 @@
     "Roots": {
       "description": "Patterns over the command line that mark a process as repo-started: the workspace's pinned Bun runtime, the user-level pinned Bun runtime and the native build scheduler. A subject has a root among itself and its ancestors.",
       "const": [
-        "^\\S*/\\.cache/b/t/m/bun/",
-        "^\\S*/semio/runtimes/bun/",
+        "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]\\.cache[\\\\/]b[\\\\/]t[\\\\/]m[\\\\/]bun[\\\\/]",
+        "^(?:\"[^\"]*|'[^']*|[^\\s\"']*)[\\\\/]semio[\\\\/]runtimes[\\\\/]bun[\\\\/]",
         "^(?:\\S*/)?semio-build-scheduler(?:\\.exe)?(?:\\s|$)"
       ]
     },
@@ -522,6 +522,8 @@
         "../🟦️.ts",
         "🟦️.ts",
         "../⌨️main/🟦️.ts",
+        "../⏸️pause/🟦️.ts",
+        "../⏸️pause/🧬️schema/🔣️.json",
         "../🧬️schema/🔣️.json",
         "../../📡️sampling/🟦️.ts",
         "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",

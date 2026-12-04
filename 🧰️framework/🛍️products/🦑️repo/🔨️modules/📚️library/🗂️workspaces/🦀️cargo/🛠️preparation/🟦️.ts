@@ -1,3 +1,5 @@
+import batchSchema from "./📸️batch/🧬️schema/🔣️.json" with {type:"json"};
+import {requireIssuedResourceControlRefinementV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {concurrentEditV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{physicalSourceOriginV1,type PhysicalSourceModuleMetaV1}from"../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "./📦️storage/🟦️.ts";
@@ -9,8 +11,8 @@ import {join,resolve} from "node:path";
 import {acquireQueuedResourceLease,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { cargoWorkspaceForManifest, cargoWorkspaceMembers, prepareCargoOwnersControlledV1, publishSelectedCargoWorkspaceMembershipV1, parseCargoPreparationSelectionV1 } from "../🟦️.ts";
 import { type CargoPreparationControlV1 } from "./🎛️control/🟦️.ts";
-import {cargoPreparationInputV1,assertCargoPreparationObservationCurrentV1} from "./🧾️custody/🟦️.ts";
-import {cargoPreparationReplanPolicyV1,CargoPreparationManifestChangedV1} from "./🔁️replan/🟦️.ts";
+import {cargoPreparationInputV1,assertCargoPreparationObservationCurrentV1,type CargoPreparationObservationV1,type CargoPreparationInputV1} from "./🧾️custody/🟦️.ts";
+import {assertCargoPreparedLockV1,cargoPreparationReplanPolicyV1,CargoPreparationManifestChangedV1} from "./🔁️replan/🟦️.ts";
 import {cargoPhysicalObservationsHoldV1,readCargoListingSnapshotV1,seedCargoPriorListingsV1,writeCargoListingSnapshotV1,cargoPreparationCompilerEnvironmentV1,cargoPreparationGlobalConfigurationV1,cargoPreparationRecordPathsV1,cargoToolStampV1,writeCargoPreparationWitnessV1,type CargoPhysicalObservationsV1} from "./👁️witness/🟦️.ts";
 
 export type CargoDependencyPairRunnerV1=(args:string[],cwd:string,signal:AbortSignal)=>Promise<void>;
@@ -33,12 +35,38 @@ function requirePreparedCargoSources(sources: readonly { path: string; sha256: s
   }
 }
 
+declare const heldPreparationBrand:unique symbol;
+export type HeldCargoPreparationV1=Readonly<{readonly [heldPreparationBrand]:true}>;
+type HeldPreparationScopeV1=Readonly<{control:ResourceLeaseControl;root:string;manifest:string;packages:readonly string[];recipes:readonly CargoPreparationObservationV1[];lock:CargoPreparationInputV1}>;
+const heldPreparationsV1=new WeakMap<object,HeldPreparationScopeV1>();
+/** 🪪️ Requires the exact live preparation lease and its issued control refinement. */
+export function requireHeldCargoPreparationV1(value:unknown,control:ResourceLeaseControl):Omit<HeldPreparationScopeV1,"control">{
+ if(!value||typeof value!=="object")throw Error("Live held Cargo preparation required");const scope=heldPreparationsV1.get(value);if(!scope)throw Error("Live held Cargo preparation required");requireIssuedResourceControlRefinementV1(scope.control,control);return structuredClone({root:scope.root,manifest:scope.manifest,packages:scope.packages,recipes:scope.recipes,lock:scope.lock});
+}
+
+declare const batchBrand:unique symbol;
+export type CargoPreparationBatchV1=Readonly<{readonly [batchBrand]:true}>;
+type BatchScope={control:ResourceLeaseControl;root:string;selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[];members:readonly HeldCargoPreparationV1[];complete:boolean};
+const preparationBatches=new WeakMap<object,BatchScope>();
+/** 🪪️ Checks that the pending batch owns exactly the supplied live preparation scopes. */
+export function requirePendingCargoPreparationBatchV1(value:unknown,held:readonly HeldCargoPreparationV1[],control:ResourceLeaseControl):void{if(!value||typeof value!=="object")throw Error("Actual pending preparation batch required");const scope=preparationBatches.get(value);if(!scope||scope.complete||scope.members.length!==held.length||scope.members.some((item,index)=>item!==held[index]))throw Error("Exact pending preparation batch required");requireIssuedResourceControlRefinementV1(scope.control,control);for(const item of held)requireHeldCargoPreparationV1(item,control);}
+/** ✅️ Requires a completed batch after its exclusive lease was retired. */
+export function requireCompletedCargoPreparationBatchV1(value:unknown,control:ResourceLeaseControl){if(!value||typeof value!=="object")throw Error("Completed preparation batch required");const scope=preparationBatches.get(value);if(!scope?.complete)throw Error("Completed preparation batch required");requireIssuedResourceControlRefinementV1(scope.control,control);return structuredClone({root:scope.root,selections:scope.selections});}
+
 /** 🔗️ Replans pre-command manifest edits, then owns update and locked fetch under original exclusive custody. Every run plans, hashes and confirms its receipt under the shared lease, so concurrent runs overlap; only a pass that must run a recipe, write a membership or renew the receipt takes the exclusive lease, and a renewal does not plan again there: it re-verifies the inputs it planned, finds the receipt a peer renewed meanwhile or runs update and locked fetch alone, so the exclusive section is the mutation, not the planning; a selection known to run recipes goes straight to the exclusive lease. A launcher gets a witness of the held receipt when the identity names its tool files.
  * @see ./👁️witness/🟦️.ts */
-export async function withPreparedCargoDependencyPairV1(storage:CargoPreparationStorageV1,root:string,manifest:string,control:ResourceLeaseControl,runner:CargoDependencyPairRunnerV1,identity:CargoDependencyIdentityV1,preparation:CargoPreparationControlV1,sourcePaths:readonly string[]=[],packages:readonly string[]=[],toolInputs:readonly string[]=[]):Promise<void> {
+export async function withPreparedCargoDependencyPairV1(storage:CargoPreparationStorageV1,root:string,manifest:string,control:ResourceLeaseControl,runner:CargoDependencyPairRunnerV1,identity:CargoDependencyIdentityV1,preparation:CargoPreparationControlV1,sourcePaths:readonly string[]=[],packages:readonly string[]=[],toolInputs:readonly string[]=[],onPrepared?:(recipes:readonly CargoPreparationObservationV1[],held:HeldCargoPreparationV1)=>Promise<void>):Promise<void> {
+ if(onPrepared)return preparedPair(storage,root,manifest,control,runner,identity,preparation,sourcePaths,packages,toolInputs,"exclusive",undefined,onPrepared);
  let commit:CargoPreparationCommitV1|undefined;
  if(!existsSync(cargoPreparationRecordPathsV1(storage,root,manifest,packages).receipt+recipeMarkerV1))try{return await preparedPair(storage,root,manifest,control,runner,identity,preparation,sourcePaths,packages,toolInputs,"shared");}catch(error){if(!(error instanceof CargoPreparationExclusiveV1))throw error;commit=error.commit;}
  return preparedPair(storage,root,manifest,control,runner,identity,preparation,sourcePaths,packages,toolInputs,"exclusive",commit);
+}
+/** 📚️ Holds one exclusive owner lease across every selected preparation and its final callback. */
+export async function withPreparedCargoDependencyBatchV1<T>(storage:CargoPreparationStorageV1,root:string,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[],control:ResourceLeaseControl,runner:CargoDependencyPairRunnerV1,identity:CargoDependencyIdentityV1,preparation:CargoPreparationControlV1,body:(held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1)=>Promise<T>):Promise<T>{
+ parseCargoPreparationStorageV1(storage);if(preparation.signal!==control.signal||!Array.isArray(selections)||!selections.length||selections.length>batchSchema.properties.maximumSelections.const||typeof body!=="function")throw Error("Bounded actual Cargo preparation batch required");
+ const rows=selections.map(row=>parseCargoPreparationSelectionV1(row)),keys=rows.map(row=>JSON.stringify([row.manifest,[...row.packages].sort()]));if(new Set(keys).size!==keys.length)throw Error("Distinct Cargo preparation selections required");
+ const lease=await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:"cargo-preparation:"+root,mode:"exclusive",owner:randomBytes(16).toString("base64url"),signal:control.signal,control});let result:T|undefined,done=false;const batch=Object.freeze({}) as CargoPreparationBatchV1,scope:BatchScope={control,root,selections:rows,members:[],complete:false};preparationBatches.set(batch,scope);
+ try{const visit=async(index:number,held:readonly HeldCargoPreparationV1[]):Promise<void>=>{if(index===rows.length){scope.members=Object.freeze([...held]);result=await body(scope.members,batch);done=true;return;}const row=rows[index]!;await preparedPair(storage,root,row.manifest,control,runner,identity,preparation,[],row.packages,[],"exclusive",undefined,async(_recipes,token)=>visit(index+1,[...held,token]),true);};await visit(0,[]);if(!done)throw Error("Cargo preparation batch did not settle");}catch(error){preparationBatches.delete(batch);throw error;}finally{try{lease.release();}catch(error){preparationBatches.delete(batch);throw error;}}scope.complete=true;return result as T;
 }
 /** 🏷️ Names the hint beside a receipt that the last exclusive pass of its selection ran recipes. */
 const recipeMarkerV1=".recipes";
@@ -48,14 +76,15 @@ function markCargoPreparationRecipesV1(receiptPath:string,recipes:boolean):void{
 type CargoPreparationCommitV1=(directory:string)=>Promise<void>;
 /** 🚧️ Signals that a shared pass found work only the exclusive holder may do: a recipe to run, a membership to write, or a receipt to renew (then it carries the planned renewal). */
 class CargoPreparationExclusiveV1 extends Error{readonly commit?:CargoPreparationCommitV1;constructor(commit?:CargoPreparationCommitV1){super("Cargo preparation needs the exclusive lease");this.commit=commit;}}
-async function preparedPair(storage:CargoPreparationStorageV1,root:string,manifest:string,control:ResourceLeaseControl,runner:CargoDependencyPairRunnerV1,identity:CargoDependencyIdentityV1,preparation:CargoPreparationControlV1,sourcePaths:readonly string[],packages:readonly string[],toolInputs:readonly string[],mode:"shared"|"exclusive",commit?:CargoPreparationCommitV1):Promise<void> {
+async function preparedPair(storage:CargoPreparationStorageV1,root:string,manifest:string,control:ResourceLeaseControl,runner:CargoDependencyPairRunnerV1,identity:CargoDependencyIdentityV1,preparation:CargoPreparationControlV1,sourcePaths:readonly string[],packages:readonly string[],toolInputs:readonly string[],mode:"shared"|"exclusive",commit?:CargoPreparationCommitV1,onPrepared?:(recipes:readonly CargoPreparationObservationV1[],held:HeldCargoPreparationV1)=>Promise<void>,prelocked=false):Promise<void> {
  const signal=control.signal,started=performance.now(),check=():void=>{signal.throwIfAborted();const remaining=control.remainingMilliseconds();if(remaining===null||!Number.isFinite(remaining)||remaining<=0)throw Error("Original Cargo preparation deadline exhausted");};
- check();if(preparation.signal!==signal)throw Error("Original paired Cargo preparation signal required");parseCargoPreparationStorageV1(storage);parseCargoPreparationSelectionV1({manifest,packages});await control.publish({resource:`cargo-preparation:${root}`,mode,elapsedMs:performance.now()-started});check();await control.yieldContinuation();check();const directory=join(storage.directory,randomBytes(16).toString("base64url")),lease=await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:`cargo-preparation:${root}`,mode,owner:randomBytes(16).toString("base64url"),signal,control});
+ check();if(preparation.signal!==signal)throw Error("Original paired Cargo preparation signal required");parseCargoPreparationStorageV1(storage);parseCargoPreparationSelectionV1({manifest,packages});await control.publish({resource:`cargo-preparation:${root}`,mode,elapsedMs:performance.now()-started});check();await control.yieldContinuation();check();const directory=join(storage.directory,randomBytes(16).toString("base64url")),lease=prelocked?undefined:await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:`cargo-preparation:${root}`,mode,owner:randomBytes(16).toString("base64url"),signal,control});
  try {
  mkdirSync(directory,{recursive:true});if(commit){try{await commit(directory);return;}catch(error){signal.throwIfAborted();if(!(error instanceof CargoPreparationManifestChangedV1))throw error;}}
  const sources=[...new Set([fileURLToPath(physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)),fileURLToPath(new URL("../🟦️.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./🧾️custody/🟦️.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./🧾️custody/🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./🧾️synchronization/🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./🔁️replan/🟦️.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("./🔁️replan/🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("../🧬️schema/🏃️invocation/🔣️.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),fileURLToPath(new URL("../🧬️schema/🛠️preparation/🔣️.json",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),...sourcePaths])].map(path=>({path,sha256:sha(path)}));
  const priors=readCargoListingSnapshotV1(storage,root);
  for(let attempt=1;;attempt++){
+ let exposed=false;
  try{
  check();requirePreparedCargoSources(sources);
  const observations:CargoPhysicalObservationsV1=new Map();seedCargoPriorListingsV1(observations,priors);const scope=cargoWorkspaceForManifest(root,manifest,observations);
@@ -76,15 +105,15 @@ async function preparedPair(storage:CargoPreparationStorageV1,root:string,manife
   if(row&&Object.keys(row).sort().join(",")==="inputsSha256,lockSha256,version"&&row.version===1&&typeof row.inputsSha256==="string"&&typeof row.lockSha256==="string"&&new RegExp(hash).test(row.inputsSha256)&&new RegExp(hash).test(row.lockSha256)&&row.inputsSha256===inputsSha256&&row.lockSha256===lockBefore.sha256){witness(row.lockSha256);return;}
  }
  if(!exclusive)throw new CargoPreparationExclusiveV1(async next=>{await current();await settle(next,true);});
- await runner(["update","--workspace","--manifest-path",manifest],root,signal);await current();const lock=cargoPreparationInputV1(root,resolve(root,scope.lock),"file");if(!lock.sha256)throw Error("Prepared update did not publish a lock");await runner(["fetch","--locked","--manifest-path",manifest],root,signal);await current();if(cargoPreparationInputV1(root,lock.path,"file").sha256!==lock.sha256)throw Error("Locked fetch changed its prepared lock");
+ const run=async(args:string[]):Promise<void>=>{try{await runner(args,root,signal);}catch(error){signal.throwIfAborted();await current();throw error;}};await run(["update","--workspace","--manifest-path",manifest]);await current();const lock=cargoPreparationInputV1(root,resolve(root,scope.lock),"file");if(!lock.sha256)throw Error("Prepared update did not publish a lock");await run(["fetch","--locked","--manifest-path",manifest]);await current();assertCargoPreparedLockV1(lock.path,lock.sha256,cargoPreparationInputV1(root,lock.path,"file").sha256);
  const temporary=join(directory,"synchronization.json");writeFileSync(temporary,JSON.stringify({version:1,inputsSha256,lockSha256:lock.sha256}));renameSync(temporary,receiptPath);witness(lock.sha256);
  };
- await settle(directory,mode==="exclusive");return;
+ await settle(directory,mode==="exclusive");if(onPrepared){await current();const sealedLock=cargoPreparationInputV1(root,resolve(root,scope.lock),"file");if(!sealedLock.sha256)throw Error("Prepared lock required");exposed=true;const held=Object.freeze({}) as HeldCargoPreparationV1;heldPreparationsV1.set(held,{control,root,manifest,packages:[...packages],recipes:structuredClone(prepared.recipes),lock:sealedLock});try{await onPrepared(structuredClone(prepared.recipes),held);await current();if(cargoPreparationInputV1(root,sealedLock.path,"file").sha256!==sealedLock.sha256)throw Error("Prepared lock changed during held callback");}finally{heldPreparationsV1.delete(held);}}return;
  }catch(error){
  signal.throwIfAborted();
- if(!(error instanceof CargoPreparationManifestChangedV1)||attempt>=cargoPreparationReplanPolicyV1.maximumAttempts)throw error;
+ if(exposed||!(error instanceof CargoPreparationManifestChangedV1)||attempt>=cargoPreparationReplanPolicyV1.maximumAttempts)throw error;
  console.error(`[cargo-preparation] replan ${attempt}: ${error.message}`);check();await control.publish({resource:`cargo-preparation-replan:${root}:${attempt}`,mode,elapsedMs:performance.now()-started});check();await control.yieldContinuation();check();
  }
  }
- } finally {rmSync(directory,{recursive:true,force:true});lease.release();}
+ } finally {rmSync(directory,{recursive:true,force:true});lease?.release();}
 }

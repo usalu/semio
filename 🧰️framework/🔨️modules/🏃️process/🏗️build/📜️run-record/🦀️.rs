@@ -1,0 +1,156 @@
+//! 📜️ Native run accounting backed by the common machine run-record contract.
+
+#[path = "🧵️tee/🦀️.rs"]
+pub(crate) mod tee;
+
+use super::session_store::{atomic, now, number, rows, text, Environment};
+use serde_json::{json, Value};
+use std::collections::hash_map::RandomState;
+use std::fs::{self, File, OpenOptions};
+use std::hash::BuildHasher;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
+
+static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("run record schema"));
+pub(crate) use super::machine_state::path as machine_path;
+
+fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+
+fn moment(at: u64) -> String {
+    let seconds = semio_framework_repo_metrics::format_rfc3339_utc((at / 1000) as i64);
+    format!("{}.{:03}Z", seconds.trim_end_matches('Z'), at % 1000)
+}
+
+fn run_id(at: u64, pid: u32, random: &str) -> String {
+    let time: String = moment(at).chars().filter(|character| character.is_ascii_digit() || matches!(character, 'T' | 'Z')).collect();
+    format!("{time}-{pid}-{random}")
+}
+
+fn random(at: u64, pid: u32) -> String {
+    let mut hash = RandomState::new().hash_one((at, pid));
+    let digits = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    (0..number(&policy()["randomCharacters"])).map(|_| {
+        let value = digits[(hash % 36) as usize];
+        hash /= 36;
+        char::from(value)
+    }).collect()
+}
+
+fn directory(root: &Path, env: Environment<'_>) -> PathBuf {
+    machine_path(root, rows(&policy()["directory"]).iter().map(text), env)
+}
+
+fn write_record(directory: &Path, record: &Value) -> io::Result<()> {
+    atomic(&directory.join(text(&policy()["recordFile"])), format!("{record}\n").as_bytes(), 0o644)
+}
+
+pub(crate) struct Run {
+    directory: PathBuf,
+    file: File,
+    record: Value,
+    bytes: u64,
+    full: bool,
+}
+
+impl Run {
+    pub(crate) fn start(root: &Path, args: &[String], env: Environment<'_>) -> Option<Self> {
+        let policy = policy();
+        if args.first().is_none_or(|value| value.starts_with('-'))
+            || env(text(&policy["environmentDirectory"])).is_some_and(|value| !value.is_empty())
+            || args.iter().take_while(|value| *value != "--").any(|value| matches!(value.as_str(), "--help" | "-h" | "--version")) {
+            return None;
+        }
+        let at = now();
+        let pid = std::process::id();
+        let id = run_id(at, pid, &random(at, pid));
+        let parent = directory(root, env);
+        fs::create_dir_all(&parent).ok()?;
+        let directory = parent.join(&id);
+        fs::create_dir(&directory).ok()?;
+        let file = OpenOptions::new().append(true).create_new(true).open(directory.join(text(&policy["outputFile"]))).ok()?;
+        let mut command = format!("repo {}", args.join(" "));
+        let mut limit = command.len().min(number(&policy["maximumCommandCharacters"]) as usize);
+        while !command.is_char_boundary(limit) { limit -= 1; }
+        command.truncate(limit);
+        let mut record = json!({"version":policy["version"],"id":id,"command":command,"pid":pid,"startedAtMs":at,"state":"running"});
+        if let Some(ticket) = env("SEMIO_TICKET_FOLDER").filter(|value| !value.is_empty()) {
+            let folder = Path::new(&ticket).join(text(&policy["ticketDirectory"]));
+            fs::create_dir_all(&folder).ok()?;
+            let mut reference = OpenOptions::new().append(true).create(true).open(folder.join(text(&policy["ticketReferenceFile"]))).ok()?;
+            let _ = reference.write_all(format!("{}\n", json!({"id":id,"path":directory,"at":moment(at)})).as_bytes());
+            record["ticket"] = json!(ticket);
+        }
+        write_record(&directory, &record).ok()?;
+        let messages = &SCHEMA["definitions"]["Messages"]["const"]["messages"]["run.started"];
+        let path = directory.to_string_lossy();
+        let line = ["en","de"].map(|language| text(&messages[language]).replace("{id}", &id).replace("{path}", &path)).join(" / ");
+        let _ = writeln!(io::stderr().lock(), "{line}");
+        Some(Self { directory, file, record, bytes: 0, full: false })
+    }
+
+    /// 🛤️ Gives the implementation the current record identity and output directory.
+    pub(crate) fn command_environment(&self, command: &mut std::process::Command) {
+        command.env(text(&policy()["environmentId"]), text(&self.record["id"]))
+            .env(text(&policy()["environmentDirectory"]), &self.directory);
+    }
+
+    pub(crate) fn copy(&mut self, bytes: &[u8]) {
+        if self.full { return; }
+        self.bytes = self.bytes.saturating_add(bytes.len() as u64);
+        if self.bytes > number(&policy()["maximumOutputBytes"]) {
+            self.full = true;
+            let _ = self.file.write_all(text(&policy()["truncatedLine"]).as_bytes());
+        } else if self.file.write_all(bytes).is_err() {
+            self.full = true;
+        }
+    }
+
+    pub(crate) fn finish(mut self, code: i32) {
+        self.record["state"] = json!("finished");
+        self.record["finishedAtMs"] = json!(now());
+        self.record["exitCode"] = json!(code);
+        let _ = write_record(&self.directory, &self.record);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_ids_match_shared_native_vectors() {
+        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        for row in rows(&fixture["ids"]) {
+            assert_eq!(run_id(number(&row["atMs"]), number(&row["pid"]) as u32, text(&row["random"])), text(&row["id"]));
+        }
+    }
+
+    #[test]
+    fn record_owns_output_references_and_settlement() {
+        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let root = output.join(format!("nr-{}-{}", std::process::id(), now()));
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+        let _cleanup = Cleanup(root.clone());
+        let ticket = root.join("ticket").to_string_lossy().into_owned();
+        let env = |name: &str| (name == "SEMIO_TICKET_FOLDER").then(|| ticket.clone());
+        let args = ["session".into(), "list".into(), "--json".into()];
+        let mut run = Run::start(&root, &args, &env).unwrap();
+        let directory = run.directory.clone();
+        run.copy(b"{\"version\":1}\n");
+        let record = directory.join("run.json");
+        let started: Value = serde_json::from_slice(&fs::read(&record).unwrap()).unwrap();
+        assert_eq!(started["command"], "repo session list --json");
+        assert_eq!(started["state"], "running");
+        run.finish(0);
+        let finished: Value = serde_json::from_slice(&fs::read(record).unwrap()).unwrap();
+        assert_eq!(finished["state"], "finished");
+        assert_eq!(finished["exitCode"], 0);
+        assert_eq!(fs::read(directory.join("output.log")).unwrap(), b"{\"version\":1}\n");
+        let reference: Value = serde_json::from_slice(&fs::read(Path::new(&ticket).join("🗑️generated/run-references.jsonl")).unwrap()).unwrap();
+        assert_eq!(reference["id"], finished["id"]);
+        assert_eq!(reference["path"], directory.to_string_lossy().as_ref());
+        assert!(Run::start(&root, &args, &|name| (name == "SEMIO_RUN_DIRECTORY").then(|| "parent".into())).is_none());
+    }
+}

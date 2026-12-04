@@ -1,0 +1,16 @@
+[
+  {"id":"authored","edit":"original","allow":true},
+  {"id":"formatting","edit":"compact","allow":true},
+  {"id":"translated-summary","tool":"node","pointer":"/summary/de","value":"Geänderte Node-Beschreibung","allow":true},
+  {"id":"invalid-summary","tool":"node","pointer":"/summary/de","value":false,"allow":false},
+  {"id":"executable","tool":"bun","pointer":"/locate/2/executable","value":"fixture-decoy","allow":false},
+  {"id":"allowed-callers","tool":"node","pointer":"/allowedCallers/0","value":"fixture/**","allow":false},
+  {"id":"capacity","tool":"node","pointer":"/capacity/mode","value":"none","allow":false},
+  {"id":"invocation","tool":"bun","pointer":"/invocations/0/prefix/0","value":"fixture-decoy","allow":false},
+  {"id":"environment","tool":"node","pointer":"/environment/mode","value":"allowlist","allow":false},
+  {"id":"pin","tool":"bun","pointer":"/pin/version/pointer","value":"/fixture/version","allow":false},
+  {"id":"locator-order","tool":"bun","pointer":"/locate","edit":"reverse","allow":false},
+  {"id":"tool-order","pointer":"/tools","edit":"reverse","allow":false},
+  {"id":"duplicate-key","edit":"duplicate","needle":"\"version\": 1","replacement":"\"version\": 1, \"version\": 1","allow":false},
+  {"id":"duplicate-summary-key","edit":"duplicate","needle":"\"summary\": {","replacement":"\"summary\": {\"en\":\"Ignored\",\"de\":\"Ignoriert\"}, \"summary\": {","allow":false}
+]

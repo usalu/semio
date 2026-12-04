@@ -1,0 +1,90 @@
+//! 🪞️ Samples the physical build host without running a child process.
+
+#[cfg(target_os = "linux")]
+pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
+    let facts = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let bytes = |key| facts.lines().find_map(|line| line.strip_prefix(key))?.split_whitespace().next()?.parse::<u64>().ok()?.checked_mul(1024);
+    Some((bytes("MemTotal:")?, bytes("MemAvailable:")))
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
+    use std::ffi::{c_char, c_void};
+    unsafe extern "C" {
+        fn sysctlbyname(name: *const c_char, old: *mut c_void, len: *mut usize, new: *const c_void, size: usize) -> i32;
+        fn host_statistics64(host: u32, flavor: i32, words: *mut i32, count: *mut u32) -> i32;
+        fn mach_host_self() -> u32;
+        fn mach_port_deallocate(task: u32, port: u32) -> i32;
+        static mach_task_self_: u32;
+        fn getpagesize() -> i32;
+    }
+    let mut total = 0u64;
+    let mut length = size_of::<u64>();
+    let result = unsafe { sysctlbyname(c"hw.memsize".as_ptr(), (&mut total as *mut u64).cast(), &mut length, std::ptr::null(), 0) };
+    if result != 0 || length != size_of::<u64>() { return None; }
+    let mut statistics = [0u64; 64];
+    let words = statistics.as_mut_ptr().cast::<i32>();
+    let mut count = 128;
+    let host = unsafe { mach_host_self() };
+    let result = unsafe { host_statistics64(host, 4, words, &mut count) };
+    unsafe { mach_port_deallocate(mach_task_self_, host) };
+    let available = (result == 0 && (35..=128).contains(&count)).then(|| {
+        let pages = unsafe { std::slice::from_raw_parts(words.cast::<u32>(), count as usize) };
+        let speculative = u64::from(pages[23]);
+        let free = u64::from(pages[0]).saturating_sub(speculative);
+        let cached = (u64::from(pages[2]) + speculative).max(u64::from(pages[34]) + u64::from(pages[22]));
+        (free + cached).saturating_mul(unsafe { getpagesize() } as u64)
+    });
+    Some((total, available))
+}
+
+#[cfg(windows)]
+pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
+    #[repr(C)]
+    struct Memory { length: u32, load: u32, total: u64, other: [u64; 6] }
+    #[link(name = "kernel32")]
+    unsafe extern "system" { fn GlobalMemoryStatusEx(memory: *mut Memory) -> i32; }
+    let mut memory = Memory { length: size_of::<Memory>() as u32, load: 0, total: 0, other: [0; 6] };
+    (unsafe { GlobalMemoryStatusEx(&mut memory) } != 0).then_some((memory.total, Some(memory.other[0])))
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+pub(crate) fn memory() -> Option<(u64, Option<u64>)> { None }
+
+#[cfg(target_os = "linux")]
+pub(crate) fn cpu_count() -> Option<u64> {
+    let stats = std::fs::read_to_string("/proc/stat").ok()?;
+    Some(stats.lines().filter(|line| line.strip_prefix("cpu").and_then(|line| line.as_bytes().first()).is_some_and(u8::is_ascii_digit)).count().max(1) as u64)
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn cpu_count() -> Option<u64> {
+    use std::ffi::{c_char, c_void};
+    unsafe extern "C" { fn sysctlbyname(name: *const c_char, old: *mut c_void, len: *mut usize, new: *const c_void, size: usize) -> i32; }
+    let mut total = 0u32;
+    let mut size = size_of::<u32>();
+    let result = unsafe { sysctlbyname(c"hw.logicalcpu".as_ptr(), (&mut total as *mut u32).cast(), &mut size, std::ptr::null(), 0) };
+    (result == 0 && total > 0).then_some(u64::from(total))
+}
+
+#[cfg(windows)]
+pub(crate) fn cpu_count() -> Option<u64> {
+    #[link(name = "kernel32")]
+    unsafe extern "system" { fn GetActiveProcessorCount(group: u16) -> u32; }
+    let total = unsafe { GetActiveProcessorCount(u16::MAX) };
+    (total > 0).then_some(u64::from(total))
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+pub(crate) fn cpu_count() -> Option<u64> { None }
+
+#[cfg(unix)]
+pub(crate) fn load() -> Option<f64> {
+    unsafe extern "C" { fn getloadavg(values: *mut f64, elements: i32) -> i32; }
+    let mut value = 0.0;
+    (unsafe { getloadavg(&mut value, 1) } == 1).then_some(value)
+}
+
+#[cfg(not(unix))]
+pub(crate) fn load() -> Option<f64> { None }
+

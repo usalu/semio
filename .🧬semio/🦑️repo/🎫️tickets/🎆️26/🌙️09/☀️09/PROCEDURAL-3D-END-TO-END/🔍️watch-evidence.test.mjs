@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deadlineMs, reactEvidence, reactJourneyEvidence, runId, wgpuEvidence } from "./🔍️watch-evidence.mjs";
+import fixture from "./🔍️canonical-react-fixture.json" with { type: "json" };
+import { deadlineMs, reactEvidence, reactJourneyEvidence, runId, wgpuEvidence, validateReactLease, validateReactInstall } from "./🔍️watch-evidence.mjs";
 
 test("fresh named React evidence must pass both hover directions and clear", () => {
   const summary={label:"canonical-react-new",ok:true}, hover={graphToPreview:true,previewToGraph:true,cleared:true,error:null};
-  const marker={id:"new",started:100,deadline:200};
+  const marker={id:"new",started:100,deadline:200,firstComplete:true};
   const evidence=(dir,record=summary,mark=hover,modified=110,now=120)=>reactEvidence("new",dir,record,mark,marker,modified,now);
+  assert.equal(reactEvidence("new","probe-canonical-react-new-123",summary,hover,{...marker,firstComplete:false},110,120),false);
   assert.equal(evidence("probe-canonical-react-new-123",summary,hover,99),false);
   assert.equal(evidence("probe-canonical-react-new-123",summary,hover,110,201),false);
   assert.equal(evidence("probe-canonical-react-old-123"),false);
@@ -46,4 +48,29 @@ test("React journey requires every authored example to settle in both roles", ()
   assert.equal(reactJourneyEvidence(rows.slice(0, -1), examples, null), false);
   assert.equal(reactJourneyEvidence(rows.map(row => row.label === "edit:Sphere" ? { ...row, converged: false } : row), examples, null), false);
   assert.equal(reactJourneyEvidence(rows, examples, "generation controls timed out"), false);
+});
+
+
+test("React serve proof binds fresh exact owner, instance and live lease", () => {
+  const lease = fixture.lease;
+  const value = {owner:lease.owner,root:fixture.root,notBefore:fixture.notBefore,logModified:fixture.logModified,alive:true,lease,log:fixture.log};
+  assert.equal(validateReactLease(value).origin, lease.origin);
+  assert.throws(()=>validateReactLease({...value,alive:false}));
+  assert.throws(()=>validateReactLease({...value,notBefore:121}));
+  assert.throws(()=>validateReactLease({...value,logModified:99}));
+  assert.throws(()=>validateReactLease({...value,root:"/products/c/other/instances/abc/generation3d"}));
+  assert.throws(()=>validateReactLease({...value,owner:"owner-2"}));
+  assert.throws(()=>validateReactLease({...value,lease:{...lease,state:"starting"}}));
+  assert.throws(()=>validateReactLease({...value,lease:{...lease,pid:43},previous:lease}));
+  assert.throws(()=>validateReactLease({...value,log:value.log.replace("38214","38215")}));
+});
+
+
+test("private activation and shared extension installation retain distinct digest authorities", () => {
+  const shared={pluginId:"flow-extension-brep",artifactSha256:"shared-hash",rebuiltAt:"shared-time"};
+  const install={extensionId:"flow-extension-brep",moduleUrl:"/ext/🌉️bridge.js",packageHash:"shared-hash",installedAt:"shared-time"};
+  assert.doesNotThrow(()=>validateReactInstall(install,shared,"flow-extension-brep","/ext/"));
+  assert.throws(()=>validateReactInstall(install,{...shared,artifactSha256:"private-package-hash"},"flow-extension-brep","/ext/"));
+  assert.throws(()=>validateReactInstall({...install,moduleUrl:"/other/🌉️bridge.js"},shared,"flow-extension-brep","/ext/"));
+  assert.throws(()=>validateReactInstall(install,undefined,"flow-extension-brep","/ext/"));
 });

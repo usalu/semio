@@ -116,9 +116,7 @@
         "forwardAllArgs": true
       },
       "outputs": [
-        "{workspaceRoot}/🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
-        "{workspaceRoot}/🌎️hub/🧩️compositions/🗄️stdio/📇️publication/📜️native-catalog.json",
-        "{workspaceRoot}/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/*/📜️artifact-definition.json"
+        "{workspaceRoot}/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/{📼️avi,💬️bcf,🪟️bmp,📊️csv,🗜️deflate,📜️docx,🖊️dwg,🖋️dxf,🎞️gif,🧊️gltf,🌐️html,📚️idml,📸️jpg,🧾️json,☁️las,📝️md,🎵️mp3,🎥️mp4,🗽️obj,📖️pdf,🧱️ply,📷️png,📽️pptx,📐️step,🔺️stl,🎨️svg,🖼️tiff,📑️tsv,🔤️txt,🔊️wav,📕️xlsx,📰️xml,🎒️zip}/📜️artifact-definition.json"
       ],
       "metadata": {
         "semio": {
@@ -595,30 +593,22 @@
       "cache": true
     },
     "composition-prepare": {
-      "executor": "repo:script",
+      "executor": "repo:noop",
       "cache": false,
-      "options": {
-        "cwd": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts composition prepare",
-        "forwardAllArgs": true
-      },
+      "dependsOn": ["@semio-tech/stdio-preparation:prepare"],
       "metadata": {
         "semio": {
-          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
+          "cache": { "version": 1, "class": "aggregate", "reason": "orders-prerequisites" }
         }
       }
     },
     "composition-prepare-catalog-definition": {
-      "executor": "repo:script",
+      "executor": "repo:noop",
       "cache": false,
-      "options": {
-        "cwd": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts composition prepare-catalog-definition",
-        "forwardAllArgs": true
-      },
+      "dependsOn": ["@semio-tech/stdio-preparation:prepare-catalog-definition"],
       "metadata": {
         "semio": {
-          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
+          "cache": { "version": 1, "class": "aggregate", "reason": "orders-prerequisites" }
         }
       }
     },

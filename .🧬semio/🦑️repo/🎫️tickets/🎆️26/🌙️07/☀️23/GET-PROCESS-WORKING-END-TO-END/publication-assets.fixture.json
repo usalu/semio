@@ -3,5 +3,10 @@
   "worker": "worker",
   "core": "core",
   "supportSha256": "a3f4f06a7349880bc254a1df6ec5050c1efab4c69d2ecde9d3e493320b1a1c4b",
-  "bundleSha256": "34ba655577a8fe119032ecd895ccec9b6cd59613ff0871fa00e2a0df0b856172"
+  "bundleSha256": "34ba655577a8fe119032ecd895ccec9b6cd59613ff0871fa00e2a0df0b856172",
+  "descriptor": "semantic descriptor test bytes",
+  "descriptorSha256": "7412c0ff20afa79dd7ced6ceba578b059f6d17433d7ea50e121bf4de6b075645",
+  "rejectedDescriptorSha256": "8ea2f28f0c56354e9b1b64e0b8e082dc9239d5fdeb6964e3ef6a7dce5b42f63c",
+  "streamedResponse": {"chunks": [[0, 97, 255, 1], [224, 0, 120], [254, 2, 10, 128]], "sha256": "283d0280577bd60202316e6793729556621efb39a0543c62e6330822298277ce"},
+  "wasmProbe": {"coreHex": "0061736d01000000", "descriptor": [1, 2, 255], "descriptorBase64": "AQL/"}
 }

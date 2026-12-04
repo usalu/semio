@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 8,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "checkpoint",
+      "cursor",
+      "before",
+      "after",
+      "seen",
+      "expected"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "checkpoint": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "cursor": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "before": {
+        "type": "boolean"
+      },
+      "after": {
+        "type": "boolean"
+      },
+      "seen": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "reanchor",
+          "follow",
+          "refuse"
+        ]
+      }
+    }
+  }
+}

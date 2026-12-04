@@ -1,5 +1,9 @@
 //! 🧪️ Canonical field hashing matches independent Node crypto across arbitrary byte grants.
-use super::*;
+use semio_s_artifact_raster_raster_model::{
+    raster_image_child_id, raster_image_content_id, raster_image_key, semio_image_from_rgba8,
+    RasterImageContentEquality, RasterImageContentHash, SemioImageSnapshot,
+    RASTER_IMAGE_CHILD_ID_BYTES, RASTER_IMAGE_KEY_BYTES,
+};
 
 #[path="🟰️equality.rs"]
 mod equality;
@@ -20,7 +24,7 @@ fn canonical_image_hash_matches_the_independent_neutral_digest_per_byte_grant() 
             if progress.done { break; }
         }
         let bytes = work.finish().unwrap();
-        let digest = semio_framework_hash::hex_lower(&bytes);
+        let digest = bytes.map(|byte| format!("{byte:02x}")).join("");
         assert_eq!(digest,fixture["digest"].as_str().unwrap());
         assert_eq!(raster_image_content_id("probe",&image),format!("probe-{digest}"));
         let key = raster_image_key(bytes);

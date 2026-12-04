@@ -1,0 +1,1 @@
+{"plugin":"stdio-cad","requiredFiles":["🛂️.descriptor.semio","🔣️.json"],"cases":[{"packReadable":true,"jsonReadable":true,"accepted":true},{"packReadable":false,"jsonReadable":true,"accepted":false},{"packReadable":true,"jsonReadable":false,"accepted":false}]}

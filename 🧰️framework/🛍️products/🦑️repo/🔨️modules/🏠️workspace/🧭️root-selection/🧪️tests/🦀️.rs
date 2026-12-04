@@ -11,6 +11,9 @@ fn explicit_repository_root_uses_the_provided_directory_and_refuses_invalid_path
     let root = (0..128).find_map(|serial| { let root = parent.join(format!("rr-{}-{serial}", std::process::id())); assert!(root.to_string_lossy().encode_utf16().count() <= 256); match fs::create_dir(&root) { Ok(()) => Some(root), Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => None, Err(error) => panic!("fixture: {error}") } }).expect("finite fixture root");
     let before = std::env::current_dir().expect("cwd");
     for directory in ["first/child", "second"] { let path = root.join(directory); assert!(path.to_string_lossy().encode_utf16().count() <= 256); fs::create_dir_all(path).expect("fixture directory"); }
+    fs::create_dir_all(root.join("replica/package/src")).unwrap();
+    fs::write(root.join("replica/package.json"), r#"{"workspaces":["package"]}"#).unwrap();
+    fs::write(root.join("replica/📋️project.json"), "{}").unwrap();
     let file = root.join("first/file.rs");
     assert!(file.to_string_lossy().encode_utf16().count() <= 256);
     fs::write(file, "pub fn fixture() {}\n").expect("fixture file");

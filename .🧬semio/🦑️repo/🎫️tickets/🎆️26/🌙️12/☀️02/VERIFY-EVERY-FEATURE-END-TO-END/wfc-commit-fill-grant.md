@@ -31,3 +31,11 @@ The G: seed completed, including an 11.412 GiB WASI build tree. The first Cargo 
 An independent detached entry now builds the actual WFC component and its live dependency sources without loading the unrelated Office crate. The offline resolver retained 1,107 exact canonical locked package identities and the candidate build is running in the prepared G: lane. The original workspace admission failure is recorded separately. [Compiler verification](detached-compiler-verification.md)
 
 The detached WFC attempt progressed into compilation and then stopped at `semio-s-artifact-stdio-xml-schema`. The current XML diff declares two new modules, `🌿️patch-view` and `🪞️identity`, whose Rust sources are missing. The checked history contains neither implementation nor previous inline equivalents. Checked local frozen source generations with the two current retained Work changes carry the same missing module declarations. Older generations with complete XML lack both fixes. The browser remains unverified on this candidate. [XML source investigation](wfc-xml-patch-view-build.md)
+
+## December 3 source and resolver recovery
+
+Both XML diff modules and the DOCX app manifest are present in the current replica. The previous detached lock no longer accepted the current package graph. The root lock now excludes the WFC workspace members and selected registry versions that differ from Hub's own lock. Reseeding the isolated manifest with Hub's canonical lock resolved 1,108 exact package identities with zero differences in package, version, source, or checksum. The sole retained G: WFC lane then resumed the locked WASI component build. Browser solve and finalize remain pending.
+
+## Browser artifact identity
+
+The WFC replay now has a ticket runner that receives the exact raw component digest, verifies the input before and after the repository's existing transpilation, and launches an isolated preview. It independently checks each served core Wasm by SHA-256 and length before and after testing the English and German editor solve/finalize workflow and the Viewer–Editor–Viewer round trip. A mismatched raw input was rejected before staging or browser launch. The current component build is still live. The positive browser replay and exact post-fix artifact remain pending.

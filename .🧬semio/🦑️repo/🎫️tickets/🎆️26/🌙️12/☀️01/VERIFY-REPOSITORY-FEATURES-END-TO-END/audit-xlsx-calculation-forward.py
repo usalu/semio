@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -33,12 +34,12 @@ mod schema {
 use schema::snapshot::{XmlAttr, XmlNode, XmlDocument};
 use vocabulary::*;
 
-struct XlsxSnapshot { part: Part }
-struct Part { document: XmlDocument }
+struct XlsxSnapshot { target: String, part: Part }
+struct Part { path: String, document: XmlDocument }
 
 impl XlsxSnapshot {
-    fn workbook_part_path(&self) -> Option<String> { Some("workbook.xml".into()) }
-    fn xml_part(&self, path: &str) -> Option<&Part> { (path == "workbook.xml").then_some(&self.part) }
+    fn workbook_part_path(&self) -> Option<String> { Some(self.target.clone()) }
+    fn xml_part(&self, path: &str) -> Option<&Part> { (path.trim_start_matches('/') == self.part.path).then_some(&self.part) }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,12 +74,12 @@ fn element(name: &str, attrs: &[(&str, &str)], children: Vec<XmlNode>) -> XmlNod
     XmlNode::Element { name: name.into(), attrs: attrs.iter().map(|(name, value)| XmlAttr { name: (*name).into(), value: (*value).into() }).collect(), children }
 }
 
-fn check(id: &str, namespace: &str, original: Option<&[(&str, &str)]>, strict: bool, array: bool) {
+fn check(id: &str, namespace: &str, original: Option<&[(&str, &str)]>, strict: bool, array: bool, target: &str, stored: &str) {
     let mut children = vec![element("sheets", &[], vec![])];
     if let Some(attrs) = original { children.push(element("calcPr", attrs, vec![])); }
     children.push(element("extLst", &[], vec![]));
     let name = if strict { "s:workbook" } else { "workbook" };
-    let snapshot = XlsxSnapshot { part: Part { document: XmlDocument { root: Some(element(name, &[("xmlns", namespace), ("xmlns:s", namespace)], children)) } } };
+    let snapshot = XlsxSnapshot { target: target.into(), part: Part { path: stored.into(), document: XmlDocument { root: Some(element(name, &[("xmlns", namespace), ("xmlns:s", namespace)], children)) } } };
     let mutation = if array { calc::plan_array_calculation_on_load(&snapshot) } else { calc::plan_full_calculation_on_load(&snapshot) }.unwrap();
     let result = if let Some(XlsxMutation::SetCalculationProperties(edit)) = mutation {
         let forward = edit.plan(&snapshot, false).unwrap();
@@ -88,9 +89,16 @@ fn check(id: &str, namespace: &str, original: Option<&[(&str, &str)]>, strict: b
         let [XlsxMutation::SetCalculationProperties(undo)] = reversible.inverse.as_slice() else { panic!("{id} inverse"); };
         let expected = original.map(|attrs| element("calcPr", attrs, vec![]));
         assert_eq!(&undo.node, &expected, "{id}");
+        assert_eq!(edit.part_path, target, "{id} request target");
+        assert_eq!(undo.part_path, target, "{id} inverse target");
+        if target != stored {
+            let forged = calc::SetCalculationProperties { part_path: stored.into(), ..edit.clone() };
+            assert_eq!(forged.plan(&snapshot, false).err().as_deref(), Some("calculation properties require the workbook part"));
+        }
         assert_eq!(undo.index, expected.as_ref().map(|_| 1), "{id}");
         if array { assert_eq!(calc::plan_full_calculation(&snapshot, true).unwrap(), Some(edit.clone())); }
-        let [(_, XmlNodeDiff::Element(diff))] = &forward.diff.0[..] else { panic!("{id} edits"); };
+        let [(key, XmlNodeDiff::Element(diff))] = &forward.diff.0[..] else { panic!("{id} edits"); };
+        assert_eq!(key, stored, "{id} exact stored key");
         let edits = diff.children.as_ref().unwrap();
         if let [XmlChildAdded { index: 1, item }] = &edits.added[..] { item.clone() }
         else if let [XmlChildModified { index: 1, diff: XmlNodeDiff::Replace { node: Some(item) } }] = &edits.modified[..] { item.clone() }
@@ -118,9 +126,15 @@ def main():
     from openpyxl.workbook.properties import CalcProperties
 
     source = (CALC / "🦀️.rs").read_text(encoding="utf-8")
-    fields = source[source.index("pub struct SetCalculationProperties"):source.index("struct CalculationProperties")].replace('    #[value(default, skip_serializing_if = "Option::is_none")]\n', "")
+    start = source.index("pub struct SetCalculationProperties")
+    end = source.index("\n}\n", start) + 2
+    fields = source[start:end].replace('    #[value(default, skip_serializing_if = "Option::is_none")]\n', "")
     plans = source[source.index("struct CalculationProperties"):source.index("impl protocol::MutationKind")]
-    modules = f'#[path = {quote(str(SCHEMA / "🗣️vocabulary/🦀️.rs"))}] mod vocabulary;'
+    vocabulary = (SCHEMA / "🗣️vocabulary/🦀️.rs").read_text(encoding="utf-8")
+    helpers = vocabulary[vocabulary.index("pub fn namespace_scope"):vocabulary.index("/// 🧭️ Resolves an attribute")]
+    constants = re.findall(r"^pub const SML_NS(?:_STRICT)?: &str = .*?;$", vocabulary, re.M)
+    assert len(constants) == 2
+    modules = "mod vocabulary {\n" + "\n".join([*constants, helpers]) + "\n}"
     cases = json.loads((CALC / "🧪️tests/🔣️.json").read_text(encoding="utf-8"))
     cases.append({"id": "manual-array", "original": {"calcMode": "manual", "fullCalcOnLoad": "0"}, "result": {"calcMode": "manual", "fullCalcOnLoad": "1"}, "array": True})
     steps = []
@@ -130,7 +144,9 @@ def main():
         namespace = quote(case["namespace"]) if case.get("namespace") else "SML_NS"
         strict = str(bool(case.get("namespace"))).lower()
         array = str(case.get("array", False)).lower()
-        steps.append(f"check({quote(case['id'])}, {namespace}, {call_attrs}, {strict}, {array});")
+        target = quote(case.get("resolvedTarget", "workbook.xml"))
+        stored = quote(case.get("storedKey", "workbook.xml"))
+        steps.append(f"check({quote(case['id'])}, {namespace}, {call_attrs}, {strict}, {array}, {target}, {stored});")
     rust = GENERATED / "xlsx-calculation-forward.rs"
     program = GENERATED / ("xlsx-calculation-forward.exe" if os.name == "nt" else "xlsx-calculation-forward")
     rust.write_text(f"{HEADER}\n{modules}\nmod calc {{ use super::*; #[derive(Clone,Debug,PartialEq)]\n{fields}\n{plans}\n}}\nfn main() {{ {''.join(steps)} }}\n", encoding="utf-8")

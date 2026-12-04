@@ -1,0 +1,18 @@
+[
+  {
+    "original": "<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c><c s=\"2\" t=\"n\"><v>2</v></c></row></sheetData></worksheet>",
+    "removed": "<worksheet><sheetData><row r=\"1\"><c s=\"2\" t=\"n\" r=\"B1\"><v>2</v></c></row></sheetData></worksheet>",
+    "row": 0,
+    "cell": 0,
+    "successor": 1,
+    "value": "B1"
+  },
+  {
+    "original": "<x:worksheet xmlns:x=\"u\"><x:sheetData><x:row><x:c r=\"A4\"/><x:c s=\"9\"/><x:c t=\"str\"><x:v>X</x:v></x:c></x:row></x:sheetData></x:worksheet>",
+    "removed": "<x:worksheet xmlns:x=\"u\"><x:sheetData><x:row><x:c s=\"9\" r=\"B4\"/><x:c t=\"str\"><x:v>X</x:v></x:c></x:row></x:sheetData></x:worksheet>",
+    "row": 0,
+    "cell": 0,
+    "successor": 1,
+    "value": "B4"
+  }
+]

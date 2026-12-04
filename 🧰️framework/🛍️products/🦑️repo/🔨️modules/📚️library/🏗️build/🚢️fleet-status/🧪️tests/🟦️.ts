@@ -2,15 +2,17 @@ import {expect,spyOn,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import treeScope from "./🧫️fixtures/🌳️tree-scope.json" with {type:"json"};
+import nativeRates from "../📥️readers/🦀️native/🧪️tests/🔣️.json" with {type:"json"};
 import {fleetDurationV1,fleetTextV1,formatFleetReportV1,summarizeFleetV1,validateFleetFactsV1,validateFleetReportV1,type FleetFactsV1,type FleetLanguageV1,type FleetReportV1 as FleetReport} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
-import {readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
+import {readFleetWorkersV1,readFleetBacklogV1,readFleetRatesV1,collectFleetFactsV1,readFleetBazelV1,readFleetHostNamesV1,readFleetGenerationV1,readFleetSealedV1,readWorkerAccessV1,readWorkerMappingV1,readWorkerTreesV1,treeDifferenceV1,workerMemoryOfV1,type FleetReadersV1} from "../📥️readers/🟦️.ts";
 import {fleetArgumentsV1,runFleetCliV1} from "../⌨️command/🟦️.ts";
 import {filterFleetReportV1,fleetOriginsV1,formatFleetSummaryV1,renderFleetJsonV1,selectFleetSectionsV1,summarizeFleetReportV1,validateFleetSelectionV1,validateFleetSummaryV1} from "../🟦️.ts";
 import {requireHostWardenV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
@@ -156,6 +158,19 @@ test("a reader that fails or hangs leaves only its own section out; the rest of 
  expect(summary.runs.length).toBe(1);
  expect(summary.findings.map(row=>row.id)).toEqual(["source-failed","source-failed"]);
  expect(validateFleetReportV1(summary)).toEqual([]);
+});
+
+test("the fleet publishes physical worker readiness before reading optional worker details",async()=>{
+ const store=mkdtempSync(join(tmpdir(),"fleet-readiness-")),origin="g1-m05",controller=new AbortController();
+ try{
+  mkdirSync(join(store,"v1","origins",origin),{recursive:true});
+  const partial:Partial<FleetFactsV1>[]=[];
+  const result=await readFleetWorkersV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store},language:"en",now:Date.now,signal:controller.signal,publish:facts=>{partial.push(facts);controller.abort();}});
+  const worker=partial[0]?.workers?.rows[0];expect(worker?.origin).toBe(origin);
+  expect(worker?.hostName).toBeUndefined();expect(partial).toHaveLength(1);
+  expect(result).toEqual(partial[0]!);
+  expect(validator("Facts")({...result,version:1,atMs:1,workspace:store,sources:[]})).toBe(true);
+ }finally{rmSync(store,{recursive:true,force:true});}
 });
 
 test("worker readiness survives a timed out tree comparison and its reader is cancelled",async()=>{
@@ -488,13 +503,26 @@ test("the worker tree reader compares the views the replicas publish: equal view
  try{
   const attestation=(origin:string,text:string|null)=>({version:1,originId:origin,groupId:"g1",platform:"macos",wallMs:NOW,hlc:`${NOW}-000000-${origin}`,sync:true,code:"0".repeat(64),cursors:{[origin]:{segment:1,bytes:1}},files:3,manifest:"1".repeat(64),head:null,indexTree:null,view:text===null?null:{staged:0,modified:text.split("\n").length,deleted:0,untracked:0,digest:createHash("sha256").update(text).digest("hex")},guards:null,latency:{publishMs:{p50:null,p95:null},applyMs:{p50:1,p95:1},samples:{publish:0,apply:1},tiers:{hot:{passes:1,lastMs:1,dutyPercent:1},sweep:{passes:1,lastMs:1,dutyPercent:1},file:{passes:1,lastMs:1,dutyPercent:1},walk:{passes:0,lastMs:null,dutyPercent:null},view:{passes:1,lastMs:1,dutyPercent:1}}},queue:{incoming:0}});
   const put=(origin:string,text:string|null,file:string|null=text)=>{const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),JSON.stringify(attestation(origin,text)));if(file!==null)writeFileSync(join(directory,"view.txt"),file);};
-  put("g1-server"," M a/x.rs\n M b/y.rs");put("g1-m01"," M a/x.rs\n M b/y.rs");put("g1-m02"," M a/x.rs\n M b/y.rs\n M c/z.rs");put("g1-m03"," M a/x.rs",null);
+  const {reference,equal,target,unavailable,referenceLines,targetLines,missingLines,difference,scope}=treeScope;
+  put(reference,referenceLines);put(equal,referenceLines);put(target,targetLines);put(unavailable,missingLines,null);
   const context=(origin:string|undefined)=>({root,environment:{...(origin===undefined?{}:{SEMIO_FLEET_ORIGIN:origin})} as NodeJS.ProcessEnv,language:"en" as const,now:()=>NOW});
-  const found=(await readWorkerTreesV1(store,context("g1-server")))!;
-  expect(found.get("g1-m01")).toEqual({reference:"g1-server",files:0,onlyThere:0,onlyHere:0,stale:false,verdict:expect.any(String)});
-  expect(found.get("g1-m02")).toEqual({reference:"g1-server",files:1,onlyThere:1,onlyHere:0,stale:false,verdict:expect.any(String)});
-  expect(found.get("g1-m03")).toBeNull();
-  expect(found.has("g1-server")).toBe(false);
+  const found=(await readWorkerTreesV1(store,context(reference)))!;
+  const {viewDiffV1,fleetReportV1}=await import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts");
+  const legacyView=await viewDiffV1(store,reference),legacyReport=await fleetReportV1(store,NOW);
+  const verdict=(origin:string)=>legacyReport.rows.find(row=>row.originId===origin)!.verdict;
+  expect(found.get(equal)).toEqual({reference,files:0,onlyThere:0,onlyHere:0,stale:false,verdict:verdict(equal)});
+  expect(found.get(target)).toEqual({reference,...difference,stale:false,verdict:verdict(target)});
+  expect(legacyView.differing.map(row=>({origin:row.originId,...treeDifferenceV1(row.onlyThere,row.onlyHere)}))).toEqual([{origin:target,...difference}]);
+  expect(legacyView.unavailable).toEqual([unavailable]);
+  expect(found.get(unavailable)).toBeNull();
+  expect(found.has(reference)).toBe(false);
+  mkdirSync(join(store,"v1","origins",unavailable,"view.txt"));
+  const scoped=await readWorkerTreesV1(store,{...context(reference),origin:target});
+  expect([...scoped!.keys()]).toEqual(scope);
+  expect(scoped!.get(target)).toEqual(found.get(target));
+  expect(validator("WorkerRow/properties/tree")(scoped!.get(target))).toBe(true);
+  const controller=new AbortController();controller.abort();
+  expect(await readWorkerTreesV1(store,{...context(reference),origin:target,signal:controller.signal})).toBeUndefined();
   expect(await readWorkerTreesV1(store,context("g1-unknown"))).toBeUndefined();
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -518,24 +546,26 @@ test("an offline worker is an alert from the alert age on, with the cause class 
 test("the access reader names the workers whose replica waits for the operating system consent or was denied it, and nothing without records",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-access-"));
  try{
-  expect((await readWorkerAccessV1(root)).size).toBe(0);
+  expect((await readWorkerAccessV1(root,["g1-m01","g1-m02","g1-absent"])).size).toBe(0);
   const {writeAccessV1}=await import("../../../../🤝️shared-worktree/🔐️access/🟦️.ts");
   for(const [originId,state] of [["g1-m01","waiting-for-consent"],["g1-m02","denied"]] as const)await writeAccessV1(root,{version:1,originId,state,wallMs:NOW,worktree:"/w",platform:"darwin",error:state==="denied"?"EPERM":"no answer"});
-  expect([...(await readWorkerAccessV1(root))].sort()).toEqual([["g1-m01","waiting-for-consent"],["g1-m02","denied"]]);
+  expect([...(await readWorkerAccessV1(root,["g1-m01","g1-m02","g1-absent"]))].sort()).toEqual([["g1-m01","waiting-for-consent"],["g1-m02","denied"]]);
+  expect([...(await readWorkerAccessV1(root,["g1-m02"]))]).toEqual([["g1-m02","denied"]]);
+  expect((await readWorkerAccessV1(root,["g1-m02"],AbortSignal.abort())).size).toBe(0);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("a worker row names the mapping grant queue of its graph read, in both languages: who waits, for what step, the lease queue head and the finished tallies",()=>{
+test("a worker row names the mapping grant queue of its graph read, in both languages: who waits, for what step, the lease queue head and the finished tallies",async()=>{
  const root=mkdtempSync(join(tmpdir(),"fleet-mapping-")),file=join(root,"slice-memory.json"),now=Date.now();
  try{
   const queue={waiting:[{kind:"shared",step:"grant",waitedMilliseconds:61000},{kind:"shared",step:"slot",waitedMilliseconds:2000}],holders:{shared:1,exclusive:0,exclusiveHeldMilliseconds:0},ownerSlots:{retained:3,waiting:0,queued:0,maximum:32},head:{holderKind:"exclusive",holderPid:4242,holderCommand:"cargo build",holderSeconds:75,position:2,queued:3,ageMilliseconds:100},granted:{shared:{count:12,waitedMilliseconds:90000,maximumMilliseconds:61000},exclusive:{count:1,waitedMilliseconds:500,maximumMilliseconds:500}},exclusiveHeld:{count:1,waitedMilliseconds:7000,maximumMilliseconds:7000}};
   writeFileSync(file,JSON.stringify({sources:{owners:{taken:33,presence:{mappingQueue:queue}}}}));
-  const mapping=readWorkerMappingV1(file,now,262144,600)!;
+  const mapping=(await readWorkerMappingV1(file,now,262144,600))!;
   expect(mapping).toMatchObject({taken:33,waiting:2,step:"grant",longestWaitedSeconds:61,holderKind:"exclusive",holderPid:4242,holderSeconds:75,queued:3,sharedGrants:12,sharedWaitedSeconds:90,sharedLongestSeconds:61,exclusiveHeldSeconds:7});
-  expect(readWorkerMappingV1(file,now+620000,262144,600),"a report older than the freshness bound says nothing").toBeUndefined();
-  expect(readWorkerMappingV1(file,now,10,600),"an oversized report says nothing").toBeUndefined();
-  writeFileSync(file,"{torn");expect(readWorkerMappingV1(file,now,262144,600)).toBeUndefined();
-  writeFileSync(file,JSON.stringify({sources:{owners:{taken:1,presence:{}}}}));expect(readWorkerMappingV1(file,now,262144,600),"an older worker code publishes no queue").toBeUndefined();
+  expect(await readWorkerMappingV1(file,now+620000,262144,600),"a report older than the freshness bound says nothing").toBeUndefined();
+  expect(await readWorkerMappingV1(file,now,10,600),"an oversized report says nothing").toBeUndefined();
+  writeFileSync(file,"{torn");expect(await readWorkerMappingV1(file,now,262144,600)).toBeUndefined();
+  writeFileSync(file,JSON.stringify({sources:{owners:{taken:1,presence:{}}}}));expect(await readWorkerMappingV1(file,now,262144,600),"an older worker code publishes no queue").toBeUndefined();
   const base=cases[0]!,fact=plain(base.facts) as unknown as FleetFactsV1,row={origin:"g1-m10",platform:"macos",liveness:"working",recorded:"running",stage:"workspace",stageIndex:5,stageCount:5,attempts:3,recordAgeSeconds:2,heartbeatAgeSeconds:1,refusal:null,mapping};
   const facts={...fact,workers:{offlineSeconds:600,rows:[row,{...row,origin:"g1-m11",mapping:{...mapping,waiting:0,step:null,holderKind:null,holderPid:null,holderCommand:null,holderSeconds:null,queued:null}}]}} as unknown as FleetFactsV1;
   expect(validator("Facts")(facts),JSON.stringify(validator("Facts").errors?.[0])).toBe(true);
@@ -609,6 +639,43 @@ test("repo fleet hostname apply prints the plan with the exact sudo command, ask
   expect((await drive(["hostname","apply"],"y")).code).toBe(0);
   expect(calls).toEqual(["sudo scutil --set LocalHostName semio-g1-zz-test"]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("native rates publish complete per-origin rings independently and preserve the fleet totals",async()=>{
+ const executable=process.env.SEMIO_TEST_FLEET_READER!,output=process.env.SEMIO_TEST_FLEET_STORE_OUT;
+ const base=output??mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"native-rates-")),now=nativeRates.nowMs;
+ if(output!==undefined)mkdirSync(base);
+ const {closeMetricsRingsV1,openMetricsRingsV1,recordSampleV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts");
+ try{
+  const dirs=join(base,"v1","origins");
+  mkdirSync(join(dirs,nativeRates.absentOrigin),{recursive:true});
+  for(const sample of nativeRates.samples){
+   const dir=join(dirs,sample.origin,"metrics");
+   const handle=openMetricsRingsV1({directory:dir,createdMs:now-120_000});
+   for(let second=0;second<sample.seconds;second++)recordSampleV1(handle,now-sample.seconds*1000+second*1000+10,{"warden.cancelled":second<sample.activeSeconds?1:0,"build.units.skipped":sample.skipped});
+   closeMetricsRingsV1(handle);
+   writeFileSync(join(dirs,sample.origin,"ready.json"),JSON.stringify({platform:"linux",state:"running",ready:false,stage:"tools",attempts:7,updatedMs:now-2000}));
+  }
+  const input={root:"/w",environment:{SEMIO_FLEET_STORE_ROOT:base},language:"en" as const,now:()=>now};
+  const native={...input,environment:{...input.environment,SEMIO_FLEET_NATIVE_READER:executable}};
+  const expected=await readFleetRatesV1(input),pubs:Partial<FleetFactsV1>[]=[];
+  const result=await readFleetRatesV1({...native,publish:rates=>pubs.push(rates)});
+  expect(result).toEqual(expected);
+  expect(pubs).toHaveLength(nativeRates.samples.length);
+  expect(Object.keys(pubs[0]!.rates!.origins)).toHaveLength(1);
+  const report=summarizeFleetV1({version:1,atMs:now,workspace:"/w",sources:[],...result},"en");
+  expect(report.rates).toMatchObject(nativeRates.expected);
+  const selected=filterFleetReportV1(report,"g1-c");
+  expect(selected.rates?.origins).toMatchObject({"g1-c":nativeRates.expected.origins["g1-c"]});
+  expect(Object.keys(selected.rates!.origins)).toEqual(["g1-c"]);
+  const stdout=spawnSync(executable,["--read-fleet","rates",base,String(now)],{encoding:"utf8"});
+  expect(stdout.status,stdout.stderr).toBe(0);
+  const validate=validator("NativeRatesReadMessage");
+  for(const message of stdout.stdout.trim().split("\n").map(line=>JSON.parse(line)))expect(validate(message),JSON.stringify(validate.errors)).toBe(true);
+  const controller=new AbortController();
+  await expect(readFleetRatesV1({...native,signal:controller.signal,publish:()=>controller.abort()})).rejects.toThrow();
+  await expect(readFleetRatesV1({...native,environment:{...native.environment,SEMIO_FLEET_NATIVE_READER:join(base,"missing-executable")}})).rejects.toThrow();
+ }finally{if(output===undefined)rmSync(base,{recursive:true,force:true});}
 });
 
 test("rates: every counter comes with trailing windows read from the metric rings of each machine, a machine without rings has none, and a past fault is no finding",async()=>{
@@ -698,6 +765,8 @@ test("detail parity: the summary is derived from the detail alone; totals, count
 
 test("origin filter and section gating: one origin keeps only its worker, machine, counters and findings and still validates; the sections of the text partition the full text; an unknown origin or section is refused in both languages",()=>{
  const detail=summarizeFleetV1(crowdedFacts(),"en"),one=filterFleetReportV1(detail,"g1-m03");
+ const interrupted:FleetReport={...detail,sources:[{id:"workers",ok:false,milliseconds:5001,error:"read deadline"}]};
+ expect(()=>filterFleetReportV1(interrupted,"g1-new")).toThrow(/g1-new.*workers[\s\S]*g1-new.*workers/u);
  expect(validateFleetReportV1(one)).toEqual([]);expect((one.workers!.rows as {origin:string}[]).map(row=>row.origin)).toEqual(["g1-m03"]);expect((one.fleet!.machines as {origin:string}[]).map(row=>row.origin)).toEqual(["g1-m03"]);expect(Object.keys(one.rates!.origins)).toEqual(["g1-m03"]);
  expect(one.findings.length).toBeGreaterThan(0);expect(one.findings.every(row=>row.subject==="g1-m03"||row.values.origin==="g1-m03")).toBe(true);expect(fleetOriginsV1(detail)).toEqual(CROWD);
  const selection=selectFleetSectionsV1(one,["workers","findings"],"g1-m03");expect(validateFleetSelectionV1(selection)).toEqual([]);expect(Object.keys(selection.sections)).toEqual(["workers","findings"]);expect(selection.origin).toBe("g1-m03");
@@ -721,6 +790,9 @@ test("the command prints the summary by default and the detail, one origin or on
  for(const bad of [["status","--origin="],["status","--detail","--detail"],["status","--section=workers","--section=rates"],["status","--origin=a","--origin=b"]])await expect(run(bad)).rejects.toThrow(/Usage|Verwendung/u);
  await expect(run(["status","--section=nope"])).rejects.toThrow(/Unknown section nope[\s\S]*Unbekannter Abschnitt nope/u);
  await expect(run(["status","--origin=nope"])).rejects.toThrow(/Unknown origin nope[\s\S]*Unbekannter Origin nope/u);
+ const paired=["status","--detail","--origin","g1-m01","--section","rates","--limit","3","--json"];
+ expect(fleetArgumentsV1(paired)).toEqual(fleetArgumentsV1(["status","--detail","--origin=g1-m01","--section=rates","--limit=3","--json"]));
+ for(const flag of ["--section","--limit","--origin"]){expect(()=>fleetArgumentsV1(["status",flag,"--json"])).toThrow();expect(()=>fleetArgumentsV1(["status",flag])).toThrow();}
  expect(fleetArgumentsV1(["status","--detail","--origin=g1-m01","--section=rates","--limit=3","--json"])).toEqual({json:true,limit:3,detail:true,origin:"g1-m01",section:"rates"});
 });
 
@@ -754,6 +826,59 @@ test("backlog: a replica behind the declared bound is a finding with its busiest
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 
+test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("bounded native backlog recognizes escaped journal paths and retains the latest same-path activity",async()=>{
+ const store=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"native-backlog-")),now=Date.now();
+ try{
+  const path=".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️02/REPO/run.LOG",directory=join(store,"v1","origins","g1-m01","segments");
+  mkdirSync(directory,{recursive:true});
+  const put=(path:string,at:number,bytes:number)=>JSON.stringify({version:1,path,operation:"put",hlc:`${at}-000000-g1-m01`,bytes});
+  const lines=[put(path,now-3000,2_000_000),put(path,now-2000,3_000_000).replace(".LOG","\\u002eLOG"),put(path,now-1000,4_000_000),put("repo/source.ts",now-1000,5_000_000),'{"operation":"put","path":'];
+  writeFileSync(join(directory,"000000000001.jsonl"),lines.join("\n"));
+  await storeGateV1.settle(store);
+  const context={root:store,language:"en" as const,now:()=>now},env={SEMIO_FLEET_STORE_ROOT:store};
+  const reference=await readFleetBacklogV1({...context,environment:env});
+  expect(reference.backlog?.toolOutput).toMatchObject([{path,bytes:4_000_000,rewrites:3}]);
+  expect(await readFleetBacklogV1({...context,environment:{...env,SEMIO_FLEET_NATIVE_READER:process.env.SEMIO_TEST_FLEET_READER}})).toEqual(reference);
+ }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("origin and section read their dependencies and preserve the full report projection",async()=>{
+ const facts=crowdedFacts(),source=crowdReaders(facts),reference=summarizeFleetV1(facts,"en");
+ for(const [section,expected] of [["rates",["fleet","rates","workers"]],["workers",["fleet","memory","rates","workers"]]] as const){
+  const asked:string[]=[],output:string[]=[];
+  const readers=Object.fromEntries(Object.entries(source).map(([id,read])=>[id,async(context:Parameters<NonNullable<typeof read>>[0])=>{expect(context.origin).toBe("g1-m05");asked.push(id);return read!(context); }])) as FleetReadersV1;
+  await runFleetCliV1("/work/semio",["status","--json","--origin=g1-m05","--section="+section],{SEMIO_LANGUAGE:"en"},line=>output.push(line),{now:()=>facts.atMs,readers});
+  expect(asked.sort()).toEqual(section==="workers"?["memory","workers"]:[...expected]);
+  const actual=JSON.parse(output[0]!);
+  expect(validator("Selection")(actual)).toBe(true);
+  expect(actual.sections).toEqual(selectFleetSectionsV1(filterFleetReportV1(reference,"g1-m05"),[section],"g1-m05").sections);
+ }
+});
+
+test("worker diagnostics still recognize an origin known only by the fleet scheduler",async()=>{
+ const facts=crowdedFacts(),readers=crowdReaders(facts),origin=facts.fleet!.machines[0]!.origin;
+ const output:string[]=[];
+ const {workers:_,...other}=readers;
+ expect(await runFleetCliV1("/w",["status","--json","--section=workers","--origin="+origin],{SEMIO_LANGUAGE:"en"},line=>output.push(line),{readers:other,now:()=>facts.atMs})).toBe(0);
+ const value=JSON.parse(output[0]!);
+ expect(value.sections).toEqual({});
+ expect(validator("Selection")(value)).toBe(true);
+});
+
+test("human fleet status leaves stale request evidence intact",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-readonly-"));
+ try{
+  const {openRemoteRunningV1,remoteRunningDirectoryV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts");
+  const directory=remoteRunningDirectoryV1(root),nonce="e".repeat(32),file=join(directory,nonce+".json");
+  openRemoteRunningV1({directory,nonce,operation:"fixture-expired",worker:"g1-fixture",now:()=>1});
+  const before=readFileSync(file);
+  const output:string[]=[];
+  expect(await runFleetCliV1(root,["status"],{SEMIO_LANGUAGE:"en"},line=>output.push(line),{readers:{},now:()=>NOW})).toBe(0);
+  expect(readFileSync(file)).toEqual(before);
+  expect(output.join("\n")).not.toContain("fixture-expired");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
 test("one section runs only the readers it needs and says why when its reader failed, in both languages, instead of printing nothing",async()=>{
  const asked:string[]=[],readers:FleetReadersV1={
   offload:async()=>{asked.push("offload");throw Error("the offload reader broke");},
@@ -770,6 +895,13 @@ test("one section runs only the readers it needs and says why when its reader fa
  const shown:string[]=[];
  expect(await runFleetCliV1("/w",["status","--section=offload"],{SEMIO_LANGUAGE:"en"},line=>shown.push(line),{readers:readersOk,now:()=>NOW})).toBe(0);
  expect(shown.join("\n")).toContain("local-slot");
+ for(const language of ["en","de"] as const){
+  const output:string[]=[],diagnostic:string[]=[];
+  const partial:FleetReadersV1={offload:async context=>{context.publish?.(await readersOk.offload!(context));throw Error("fixture deadline");}};
+  expect(await runFleetCliV1("/w",["status","--json","--section=offload"],{SEMIO_LANGUAGE:language},line=>output.push(line),{readers:partial,now:()=>NOW,refuse:line=>diagnostic.push(line)})).toBe(0);
+  expect(validator("Selection")(JSON.parse(output[0]!))).toBe(true);
+  expect(diagnostic).toEqual([fleetTextV1(language,"error.partial",{section:"offload",reason:"fixture deadline"})]);
+ }
 });
 
 test("a store that is not mounted fails only the readers that need it, with the reason of the gate in the language asked",async()=>{

@@ -8,6 +8,7 @@ import {remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecuti
 import {runtimeServeV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌍️serve/🟦️.ts";
 import {FLEET_CONTENT_HEADER_V1} from "../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {createFleetGateV1,type FleetAccessV1,type FleetGateV1} from "../../🌐️remote-cache/🛰️fleet/🪪️identity/🛂️gate/🟦️.ts";
+import {followAbort} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔐️ Operator tokens, honoured from the machine itself only once a gate with fleet identities is in place: with none the service is open (loopback only), a read token allows lookups and downloads, a write token everything, a worker token the worker API. */
 export type RemoteExecutionTokensV1=Readonly<{read?:string|undefined;write?:string|undefined;worker?:string|undefined}>;
@@ -166,14 +167,14 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
    }
   },
   [`${STREAM}/Write`]:async(requests:AsyncIterable<ProtobufMessageV1>,call:{signal:AbortSignal})=>{
-   const abandon=new AbortController();let target:ReturnType<typeof blobName>|undefined,committed=0,queue:Queue<Uint8Array>|undefined,upload:Promise<void>|undefined,finished=false,skipped=false;
+   const abandon=new AbortController(),release=followAbort(abandon,call.signal);let target:ReturnType<typeof blobName>|undefined,committed=0,queue:Queue<Uint8Array>|undefined,upload:Promise<void>|undefined,finished=false,skipped=false;
    try{
     for await(const message of requests){
      if(!target){
       target=blobName(message.resource_name,"uploads");
       if(target.digest.size===0)skipped=true;
       else if(await content.has(target.instance,target.digest.hash,call.signal).catch(mapStore))skipped=true;
-      else{queue=new Queue<Uint8Array>(8);upload=content.write(target.instance,target.digest,queue.drain(),AbortSignal.any([call.signal,abandon.signal]));upload.catch(()=>{});}
+      else{queue=new Queue<Uint8Array>(8);upload=content.write(target.instance,target.digest,queue.drain(),abandon.signal);upload.catch(()=>{});}
      }
      if(Number(message.write_offset)!==committed&&!skipped)throw new GrpcErrorV1(GRPC_CODES_V1.INVALID_ARGUMENT,`Write offset ${message.write_offset} but ${committed} bytes were committed`);
      const data=message.data as Uint8Array;
@@ -187,6 +188,7 @@ export function remoteExecutionHandlersV1(content:RemoteExecutionContentV1,sched
     queue!.end();await upload!.catch(mapStore);
     return {committed_size:committed};
    }catch(error){abandon.abort();queue?.end();await upload?.catch(()=>{});throw error;}
+    finally{release();}
   },
   [`${STREAM}/QueryWriteStatus`]:async(request:ProtobufMessageV1,call:{signal:AbortSignal})=>{
    const {instance,digest}=blobName(request.resource_name,"uploads"),exists=digest.size===0||await content.has(instance,digest.hash,call.signal).catch(mapStore);

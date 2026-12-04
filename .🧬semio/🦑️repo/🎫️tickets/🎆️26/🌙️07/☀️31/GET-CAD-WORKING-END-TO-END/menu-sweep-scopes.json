@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "scopes": [
+    {
+      "name": "dag",
+      "manifest": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-dag-dag-dag",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "flow",
+      "manifest": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-flow-flow-editor",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "procedural2d",
+      "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-procedural-2d-editor",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "procedural3d",
+      "manifest": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-procedural-3d-editor",
+      "runtimeContextMenu": false
+    },
+    {
+      "name": "process",
+      "manifest": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-process-process3d-editor",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "puzzle",
+      "manifest": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-puzzle-5d-puzzle5d",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "jack",
+      "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-trinity-jack-jack",
+      "runtimeContextMenu": false
+    },
+    {
+      "name": "rewriting",
+      "manifest": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-trinity-rewriting-editor",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "writer",
+      "manifest": "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-writer-writer-v1",
+      "runtimeContextMenu": true
+    },
+    {
+      "name": "sequence",
+      "manifest": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml",
+      "package": "semio-s-artifact-sequence-sequence-v1",
+      "runtimeContextMenu": true
+    }
+  ]
+}

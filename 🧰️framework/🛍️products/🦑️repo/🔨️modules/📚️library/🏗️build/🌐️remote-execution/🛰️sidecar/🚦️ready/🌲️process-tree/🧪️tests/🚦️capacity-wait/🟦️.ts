@@ -5,10 +5,11 @@ import{afterAll,expect,test}from"bun:test";
 import{chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
-import{READY_TREE_POLICY_V1 as TREE,readyCapacityWaitLineV1,readyCapacityWaitLiveV1,readyCapacityWaitingV1}from"../../🟦️.ts";
+import{READY_TREE_POLICY_V1 as TREE,readyCapacityWaitLineV1,readyCapacityWaitLiveV1,readyCapacityWaitingV1,readyProductLaneWaitTrackerV1}from"../../🟦️.ts";
 import{READY_STAGES_V1 as STAGES,runReadyStageV1}from"../../../🟦️.ts";
 
-type Rows={lines:{line:string;wait:boolean}[];liveness:{id:string;since:number|null;written:number|null;now:number;fresh:number;maximum:number;live:boolean}[];stages:{id:string;line:string;iterations:number;silenceAfter?:boolean;policy:Record<string,number>;stalled:boolean;exit?:number}[]};
+type ProductLane={english:string;german:string;held:string;heartbeat:string;steps:{at:number;notice:"english"|"german"|"held";live:boolean}[]};
+type Rows={productLane:ProductLane;lines:{line:string;wait:boolean}[];liveness:{id:string;since:number|null;written:number|null;now:number;fresh:number;maximum:number;live:boolean}[];stages:{id:string;line:string;iterations:number;silenceAfter?:boolean;policy:Record<string,number>;stalled:boolean;exit?:number}[]};
 const rows=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8")) as Rows;
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`capacity-wait-${label}-`));scratch.push(path);return path;};
@@ -30,6 +31,17 @@ test("a wait among the last lines counts, one that scrolled out of them does not
 for(const row of rows.liveness)test("liveness: "+row.id,()=>{
  const policy={...TREE,capacityWaitFreshMilliseconds:row.fresh,capacityWaitMaximumMilliseconds:row.maximum};
  expect(readyCapacityWaitLiveV1({sinceMs:row.since,logWrittenMs:row.written,nowMs:row.now,policy})).toBe(row.live);
+});
+
+test("product-lane freshness comes from new queue notices beyond the headline lookback",()=>{
+ const row=rows.productLane,tracker=readyProductLaneWaitTrackerV1({...TREE,capacityWaitFreshMilliseconds:60000});
+ for(const step of row.steps){
+  tracker.observe([row[step.notice],...Array<string>(28).fill(row.heartbeat)],step.at);
+  expect(tracker.live(step.at)).toBe(step.live);
+ }
+ const pastBound=row.english.replace("60 s",TREE.capacityWaitMaximumMilliseconds/1000+" s");
+ tracker.observe([pastBound],200000);
+ expect(tracker.live(200000)).toBe(false);
 });
 
 for(const row of rows.stages)posix("stage: "+row.id,async()=>{

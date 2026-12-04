@@ -58,6 +58,7 @@ export function listLeaseRegistryDirectoriesV1(root:string):readonly string[]{
 
 /** 📜️ Reads the most recent violations of one lease directory. */
 export function readLeaseViolationsV1(root:string,directory:string,limit:number):readonly LeaseViolationV1[]{
+ if(limit===0)return [];
  let text="";try{text=readFileSync(join(leaseRegistryFolderV1(root,directory),"violations.jsonl"),"utf8");}catch{return [];}
  const rows:LeaseViolationV1[]=[];
  for(const line of text.split("\n").slice(-limit-1)){if(!line)continue;try{const row=JSON.parse(line);if(row?.version===1)rows.push(row);}catch{}}
@@ -207,13 +208,13 @@ export const leaseRegistryV1=Object.freeze({
  ownHolds(directory:string):readonly Readonly<{resource:string;mode:LeaseModeV1;sinceMs:number}>[]{
   return source?source.snapshot().holds.filter(row=>row.directory===directory).map(row=>({resource:row.resource,mode:row.mode,sinceMs:row.atMs})):[];
  },
- holderOf(directory:string,resource:string,mode:LeaseModeV1,ownTask?:number):Readonly<{pid:number;heldSeconds:number;command?:string;session?:string;self?:true}>|undefined{
+ holderOf(directory:string,resource:string,mode:LeaseModeV1,ownTask?:number):Readonly<{pid:number;heldSeconds:number;command?:string;session?:string;self?:true;progress?:Readonly<{phase:string;done?:number;total?:number;quietSeconds:number}>}>|undefined{
   const own=source?.snapshot().holds.find(row=>row.directory===directory&&row.resource===resource&&row.task!==ownTask&&(row.mode==="exclusive"||mode==="exclusive"));
   if(own)return Object.freeze({pid:process.pid,heldSeconds:Math.max(0,Math.floor((Date.now()-own.atMs)/1000)),command:command(),self:true as const});
   for(const entry of readLeaseRegistryEntriesV1(rootNow(),directory,Date.now(),false)){
    if(entry.pid===process.pid)continue;
    const hold=entry.holds.find(row=>row.resource===resource&&(row.mode==="exclusive"||mode==="exclusive"));
-   if(hold)return Object.freeze({pid:entry.pid,heldSeconds:Math.max(0,Math.floor((Date.now()-hold.sinceMs)/1000)),command:entry.command.slice(0,240),...entry.session===undefined?{}:{session:entry.session}});
+   if(hold)return Object.freeze({pid:entry.pid,heldSeconds:Math.max(0,Math.floor((Date.now()-hold.sinceMs)/1000)),command:entry.command.slice(0,240),...entry.session===undefined?{}:{session:entry.session},...entry.standing.phase===undefined?{}:{progress:Object.freeze({phase:entry.standing.phase,...entry.standing.done===undefined?{}:{done:entry.standing.done},...entry.standing.total===undefined?{}:{total:entry.standing.total},quietSeconds:Math.max(0,Math.floor((Date.now()-entry.standing.progressAtMs)/1000))})}});
   }
   return undefined;
  },

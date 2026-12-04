@@ -20,7 +20,9 @@
         "fleetPollMilliseconds": 5000,
         "fleetBusyWaitMilliseconds": 30000,
         "fleetPassFootprintMegabytes": 512,
-        "fleetFloorMegabytes": 512
+        "fleetFloorMegabytes": 512,
+        "serialUnitGrowth": {"mode": "finals", "localMode": "never", "tokens": 1, "passes": 1, "jobs": 0, "dependencies": 0, "remote": 0},
+        "aloneWaitMilliseconds": 600000
       }
     },
     "Pressure": {
@@ -50,7 +52,9 @@
         "local-memory",
         "local-pressure",
         "local-unknown",
-        "local-alone"
+        "local-alone",
+        "local-alone-wait",
+        "local-alone-bound"
       ]
     },
     "LocalJobsHost": {
@@ -365,7 +369,9 @@
               "local-memory": "the free memory above the floor does not carry another final",
               "local-pressure": "memory pressure is raised, so no further local final starts",
               "local-unknown": "the free memory of this machine cannot be read, so only one job runs here",
-              "local-alone": "nothing else runs here, so it runs alone now with the whole rest of the grant, under the warden, so that the build cannot stand still"
+              "local-alone": "nothing else runs here, so it runs alone now with the whole rest of the grant, under the warden, so that the build cannot stand still",
+              "local-alone-wait": "it runs alone with the rest of the grant as soon as the final(s) of this build that run now end; other programs on this machine do not delay it, and after 10 minutes it starts anyway, under the warden",
+              "local-alone-bound": "the final(s) of this build did not end within 10 minutes, so it starts beside them with the rest of the grant, under the warden, so that the build cannot stand still"
             }
           },
           "errors": {
@@ -412,7 +418,9 @@
               "local-memory": "der freie Speicher über der Untergrenze trägt kein weiteres Endstück",
               "local-pressure": "der Speicherdruck ist erhöht, daher startet kein weiteres lokales Endstück",
               "local-unknown": "der freie Speicher dieser Maschine ist nicht lesbar, daher läuft hier nur ein Job",
-              "local-alone": "sonst läuft hier nichts, daher läuft es jetzt allein mit dem ganzen Rest der Zuteilung unter dem Wächter, damit der Build nicht stehen bleibt"
+              "local-alone": "sonst läuft hier nichts, daher läuft es jetzt allein mit dem ganzen Rest der Zuteilung unter dem Wächter, damit der Build nicht stehen bleibt",
+              "local-alone-wait": "es läuft allein mit dem Rest der Zuteilung, sobald die jetzt laufenden Endstücke dieses Builds enden; andere Programme dieser Maschine halten es nicht auf, und nach 10 Minuten startet es trotzdem, unter dem Wächter",
+              "local-alone-bound": "die Endstücke dieses Builds endeten nicht innerhalb von 10 Minuten, daher startet es neben ihnen mit dem Rest der Zuteilung, unter dem Wächter, damit der Build nicht stehen bleibt"
             }
           },
           "errors": {

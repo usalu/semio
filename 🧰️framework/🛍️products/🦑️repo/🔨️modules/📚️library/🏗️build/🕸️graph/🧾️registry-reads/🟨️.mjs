@@ -3,10 +3,11 @@ import {readFileSync,statSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {observeGlobalFactV1,registerGlobalFactV1} from "../../👁️observation/🟨️.mjs";
+import {implementationPinnedV1,pinnedAuthorityReadV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const POLICY=schema.definitions.Policy.const,WORKSPACE_ROOT=".",REGISTRY_FILE="📋️build-owners.json";
-const handlers=new Map(),indexes=new WeakMap(),disk=new Map();
+const handlers=new Map(),indexes=new WeakMap(),disk=new Map(),pinnedParses=new Map();
 
 /** 🧾️ The name under which what a read asked of the owner registry travels as a `global` row. */
 export const OWNER_REGISTRY_FACT_V1=POLICY.name;
@@ -91,10 +92,19 @@ export function observedOwnerRegistryViewV1(workspaceRoot,registry){
  });
 }
 
-function currentRegistryV1(workspaceRoot){
+function diskRegistryV1(workspaceRoot){
  const file=join(workspaceRoot,REGISTRY_FILE),status=statSync(file,{bigint:true}),stamp=status.size+":"+status.mtimeNs+":"+status.ino,held=disk.get(workspaceRoot);
  if(held?.stamp===stamp)return held.registry;
  const registry=JSON.parse(readFileSync(file,"utf8"));disk.set(workspaceRoot,{stamp,registry});return registry;
+}
+
+/** 📌️ The registry a read answers from: while an invocation is pinned the text of the registry file it read first (the very text the owner discovery of that invocation reads, one shared pinned answer), so a fact the invocation recorded from its registry still holds when a peer edits the registry file meanwhile (a registry move is the business of the membership check, which seals or follows it) and the read finishes instead of ending with the restart code; outside a pin the registry file as it is now.
+ * @see ./🧪️tests/🟦️.ts */
+function currentRegistryV1(workspaceRoot){
+ if(!implementationPinnedV1())return diskRegistryV1(workspaceRoot);
+ const file=join(workspaceRoot,REGISTRY_FILE),text=pinnedAuthorityReadV1(file,()=>readFileSync(file,"utf8")),held=pinnedParses.get(workspaceRoot);
+ if(held?.text===text)return held.registry;
+ const registry=JSON.parse(text);pinnedParses.set(workspaceRoot,{text,registry});return registry;
 }
 
 registerGlobalFactV1(OWNER_REGISTRY_FACT_V1,(workspaceRoot,segments,fact)=>{

@@ -1,6 +1,6 @@
 /** 🧊️ Contract: after a session sealed its inputs, a concurrent rewrite of a shared-lane input never fails the post-build recheck, while a rewrite of a claim still held live does; an independent Python sha256 validates the claimed digests. */
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,realpathSync,rmSync,rmdirSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,sep} from "node:path";
 import {CurrentPhysicalFilesV1,CurrentPhysicalOwnerV1} from "../../🟦️.ts";
@@ -49,6 +49,17 @@ test("a peer adding a file to a sealed input directory passes, to a live output 
 
 test("the sealed recheck keeps rosters only of directories holding an original output claim",async()=>{
  const source=await Bun.file(join(import.meta.dir,"../../../../../🏃️process/📦️artifacts/🏗️native-build/🟦️.ts")).text(),body=source.slice(source.indexOf("private async recheckCompletedFiles"),source.indexOf("private async recheckCompletedFiles")+2600);
- expect(body).toContain("shared.structures(sealed?");
- expect(body).toContain("this.originalClaims");
+ expect(body).toContain("claimDirectoriesV1(this.originalClaims)");
+ expect(body).toContain("shared.structures(path => directories.has(path))");
+});
+
+test("a disappeared observed directory is refused before transfer",async()=>{
+ const directory=join(root,"disappeared");mkdirSync(directory);
+ const owner=new CurrentPhysicalOwnerV1(root,control());
+ const oracle=Bun.spawnSync([python!,"-I","-c","import hashlib;print(hashlib.sha256(bytes([91,93])).hexdigest())"]);
+ expect(oracle.exitCode).toBe(0);
+ expect(await owner.digest(directory)).toBe(oracle.stdout.toString().trim());
+ await owner.recheckStructure();
+ rmdirSync(directory);
+ await expect(owner.recheckStructure()).rejects.toThrow("Current directory changed before transfer");
 });

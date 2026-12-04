@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-retained-inverse"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "↩️ Retained SpreadsheetML inverse staging from an admitted worksheet edit."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-s-artifact-stdio-xlsx-base-replacement-equality = { path = "../../🟰️eq/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-replacement-revision = { path = "../../🧭️rev/📦️packages/🦀️rust" }
+semio-framework-replication-retained = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-factory = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-retained-insert = { path = "../../../🧳️retained-insert/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-inferences = { workspace = true }
+semio-s-artifact-stdio-xml = { workspace = true }

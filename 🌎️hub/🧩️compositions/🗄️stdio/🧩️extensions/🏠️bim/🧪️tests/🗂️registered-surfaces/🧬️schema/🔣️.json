@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "hostedArtifactKinds"
+  ],
+  "properties": {
+    "hostedArtifactKinds": {
+      "const": [
+        {
+          "id": "s.stdio.ifc",
+          "schema": "stdio.ifc",
+          "owner": "stdio"
+        },
+        {
+          "id": "s.stdio.ifc",
+          "schema": "s.stdio.ifc@4x3/*",
+          "owner": "stdio"
+        },
+        {
+          "id": "s.stdio.ifc",
+          "schema": "stdio.ifc.2x3",
+          "owner": "stdio"
+        },
+        {
+          "id": "s.stdio.bcf",
+          "schema": "stdio.bcf",
+          "owner": "stdio"
+        }
+      ]
+    }
+  }
+}

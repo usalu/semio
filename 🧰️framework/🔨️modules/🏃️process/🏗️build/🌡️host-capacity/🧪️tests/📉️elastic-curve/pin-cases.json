@@ -1,0 +1,12 @@
+[
+  {
+    "name": "active supplementary custody",
+    "pinned": true,
+    "full": true
+  },
+  {
+    "name": "released custody",
+    "pinned": false,
+    "full": false
+  }
+]

@@ -3,11 +3,21 @@ import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import Ajv from "ajv";
+import repetitions from "./🧫️fixtures/repetition.json" with {type:"json"};
+import stringMaps from "./🧫️fixtures/string-map.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../🟦️.ts";
 
 const corpus=(count:number,seed:number):string[]=>{let state=seed;const next=()=>(state=(state*1103515245+12345)&0x7fffffff)/0x7fffffff,rows:string[]=[];for(let index=0;index<count;index++){let text="";for(let step=Math.floor(next()*8);step>0;step--)text+=fixture.atoms[Math.floor(next()*fixture.atoms.length)];rows.push(text);}return rows;};
 const compilable=fixture.patterns.filter(pattern=>{try{new RegExp(pattern,"u");return true;}catch{return false;}});
+
+test("compiled string map vectors agree with Ajv",()=>{
+ const oracle=new Ajv({strict:true,ownProperties:true}).compile(stringMaps.schema);
+ for(const row of stringMaps.cases){
+  expect(oracle(row.value),JSON.stringify(row.value)).toBe(row.valid);
+  expect(validateJsonSchemaSubset(stringMaps.schema,row.value).length===0,JSON.stringify(row.value)).toBe(row.valid);
+ }
+});
 
 test("the shared relative path pattern gives the declared verdict for every string, in both code unit and unicode readings",()=>{
  const schema={type:"string",pattern:fixture.path.pattern};
@@ -59,4 +69,13 @@ test("the shared path pattern equals the whole live owner registry and an advers
   if(original!==current||original!==specification[index])throw Error(`verdicts differ on ${JSON.stringify(value)}: regex ${original}, validator ${current}, specification ${specification[index]}`);
  });
  expect(rows.length).toBeGreaterThan(4000);
+});
+
+test("long quantified atoms backtrack to the declared endings under Ajv and the validator",()=>{
+ const ajv=new Ajv({strict:false});
+ for(const row of repetitions){
+  const schema={type:"string",pattern:row.pattern},value=row.atom.repeat(row.count)+row.suffix;
+  expect(ajv.compile(schema)(value),row.pattern).toBe(row.expected);
+  expect(validateJsonSchemaSubset(schema,value).length===0,row.pattern).toBe(row.expected);
+ }
 });

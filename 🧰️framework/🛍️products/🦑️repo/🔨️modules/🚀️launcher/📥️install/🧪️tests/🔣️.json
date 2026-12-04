@@ -1,0 +1,8 @@
+{
+  "compiler": {
+    "source": "root with space/seed.rs",
+    "output": "bin/épée",
+    "argv": ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols","root with space/seed.rs","-o","bin/épée"]
+  },
+  "workspace": {"path":"member with space","name":"@seed/source","entry":"./entry.js","value":"fully local seed"}
+}

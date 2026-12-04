@@ -12,6 +12,7 @@ import * as routing from "../../../../../../../../../../../../🔨️modules/�
 import {captureNativeImageBackingAncestryV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
 import {requireNativeImagePublicationSettledV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {readNativeImageAncestryV1,requireNativeImageAncestryBindingV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🟦️.ts";
+import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
 import {readNativeImageRetirementFileV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import {nativeImageReclaimMechanismV1,reclaimNativeImageV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import nativeStorageSchema from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
@@ -81,7 +82,7 @@ test("the Rust wait uses the real fair writer, requalifies after release and iss
   try{
    const route=waitRoute({process:{platform:row.fault==="platform"?"linux":"darwin",env:{}},console:{error:(line:string)=>notices.push(line)},formatStampLanguagesV1:()=>["en"],schema:settings,protocol:settings.$defs.InactivePublicationProtocol.const,join,randomBytes,validateJsonSchemaSubset,nativeStorageSchema,nativeMountSchema,nativeImageReclaimMechanismV1,repositoryRustReclaimWaitDueV1,captureNativeImageBackingAncestryV1,requireNativeImagePublicationSettledV1,readNativeImageAncestryV1,requireNativeImageAncestryBindingV1,readNativeImageRetirementFileV1,
     requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl:leases.checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1:leases.ResourceLeaseTimeoutErrorV1,captureResourceLeaseWriterProofV1:(lease:Awaited<ReturnType<typeof leases.acquireQueuedResourceLease>>,...args:Parameters<typeof leases.captureResourceLeaseWriterProofV1> extends [unknown,...infer Rest]?Rest:never)=>{if(row.fault==="writer-proof")throw Error("Private writer proof refused");return leases.captureResourceLeaseWriterProofV1(releasedLeases.get(lease)??lease,...args);},requireResourceLeaseWriterProofV1:leases.requireResourceLeaseWriterProofV1,resourceLeasePathV1:leases.resourceLeasePathV1,
-    callerRepositoryRootV1:(cap:unknown)=>{expect(cap).toBe(original.capabilities);return area;},repositoryCacheBudgetV1:()=>({partitions:{rust:{directory,filesystemBytes,capacityBytes}}}),nativeImageRootV1:()=>root,repositoryLeaseDirectoryV1:()=>catalog,nativeRecomputableRetirementPendingV1:()=>row.fault==="retiring",
+    requireNativeStorageRootCapabilityV1,callerRepositoryRootV1:(cap:unknown)=>{expect(cap).toBe(original.capabilities);return area;},repositoryCacheBudgetV1:()=>({partitions:{rust:{directory,filesystemBytes,capacityBytes}}}),nativeImageRootV1:()=>root,repositoryLeaseDirectoryV1:()=>catalog,nativeRecomputableRetirementPendingV1:()=>row.fault==="retiring",
     lstatSync:(path:string)=>{const stat=lstatSync(path,{bigint:true});if(path===root)stat.dev+=1n;if(path===image)stat.blocks=BigInt(allocated)/512n;return stat;},
     statfsSync:(path:string)=>path===directory?{bsize:1,bavail:free,blocks:1e12}:{bsize:1,blocks:1e11,bfree:1e11-used,bavail:mountFree},
     nativeImageVolumeUsedBytesSyncV1:()=>used,
@@ -109,7 +110,7 @@ test("the Rust wait uses the real fair writer, requalifies after release and iss
    });
    const attempt=leases.withLeaseTaskV1(()=>route(original,control)).then(value=>({value}),error=>({error}));
    if(!["pressure","not-due","retiring","platform","lease-failed"].includes(row.fault)){
-    const first=await Promise.race([waiting.promise.then(()=>"waiting"),attempt.then(value=>JSON.stringify(value,(_,field)=>field instanceof Error?field.message:field))]);expect(first,row.fault).toBe("waiting");
+    const first=await Promise.race([waiting.promise.then(()=>"waiting"),attempt.then(value=>JSON.stringify(value,(_,field)=>field instanceof Error?field.message:field))]);expect(first,row.fault+" "+notices.join(" | ")).toBe("waiting");
     expect(blocked).toBe(true);expect(granted).toBe(false);expect(reclaimed).toBe(false);
     if(row.fault==="none"){
      expect(await tryPrivateSharedDescendant(catalog,resource,true)).toBe("held");

@@ -1,0 +1,56 @@
+[
+  {
+    "original": "<c r=\"A1\" s=\"7\"><v>9</v></c>",
+    "before": 9,
+    "value": true,
+    "rebuilt": "<c r=\"A1\" s=\"7\" t=\"b\"><v>1</v></c>"
+  },
+  {
+    "original": "<c r=\"A1\" t=\"n\" s=\"7\"><v>9</v></c>",
+    "before": 9,
+    "value": false,
+    "rebuilt": "<c r=\"A1\" t=\"b\" s=\"7\"><v>0</v></c>"
+  },
+  {
+    "original": "<c r=\"A1\" t=\"b\" s=\"7\"><v>0</v></c>",
+    "before": false,
+    "value": true,
+    "rebuilt": "<c r=\"A1\" t=\"b\" s=\"7\"><v>1</v></c>"
+  },
+  {
+    "original": "<c r=\"A1\" t=\"b\" s=\"7\"><v>1</v></c>",
+    "before": true,
+    "value": true,
+    "rebuilt": "<c r=\"A1\" t=\"b\" s=\"7\"><v>1</v></c>"
+  },
+  {
+    "original": "<c r=\"A1\" t=\"b\" s=\"7\"><v>1</v></c>",
+    "before": true,
+    "value": null,
+    "rebuilt": "<c r=\"A1\" s=\"7\"/>"
+  },
+  {
+    "original": "<c r=\"A1\" s=\"7\"/>",
+    "before": null,
+    "value": null,
+    "rebuilt": "<c r=\"A1\" s=\"7\"/>"
+  },
+  {
+    "original": "<c r=\"A1\" s=\"7\"/>",
+    "before": null,
+    "value": false,
+    "rebuilt": "<c r=\"A1\" s=\"7\" t=\"b\"><v>0</v></c>"
+  },
+  {
+    "original": "<值:c r=\"A1\" s=\"7\"><值:v/></值:c>",
+    "before": null,
+    "value": null,
+    "rebuilt": "<值:c r=\"A1\" s=\"7\"/>"
+  },
+  {
+    "original": "<值:c r=\"A1\" s=\"7\"/>",
+    "before": null,
+    "value": true,
+    "rebuilt": "<值:c r=\"A1\" s=\"7\" t=\"b\"><值:v>1</值:v></值:c>"
+  }
+]

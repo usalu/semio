@@ -1,0 +1,12 @@
+{
+  "read": {
+    "query": "{ tickets(year: 2026) { slug } repo { goals { id } } }",
+    "data": { "tickets": [], "repo": { "goals": [] } }
+  },
+  "technology": {
+    "directory": "example",
+    "readme": "---\nname: example\n---\n",
+    "query": "{ technologies { name } }",
+    "data": { "technologies": [{ "name": "example" }] }
+  }
+}

@@ -5,11 +5,14 @@ import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "@semio-tech
 import {readOwnedBuildInvocationV1} from "../../../../🏗️build/📥️caller/🟦️.ts";
 import {rootDevHubRequestV1,rootDevHubFreshCapabilitiesV1} from "../🟦️.ts";
 import {rootCommandFreshCapabilitiesV1} from "../../../🌱️birth/🟦️.ts";
-import {createRootDevScriptV1} from "../../🟦️.ts";
+import {DevScript} from "../../🟦️.ts";
+import {loadRootCommandOwnerV1,rootCommandRegistryV1} from "../../../🗂️registry/🟦️.ts";
+import registrySchema from "../../../🗂️registry/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import authoringSchema from "../../../../🏗️build/🧬️schema/📥️authoring.json" with {type:"json"};
 import fixture from "./🎫️hub.json" with {type:"json"};
-import {readFileSync} from "node:fs";
-import {resolve} from "node:path";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {join,resolve} from "node:path";
 import ts from "typescript";
 
 test("hub birth keeps exact argv, release and declared selections",async()=>{
@@ -22,12 +25,45 @@ test("hub birth keeps exact argv, release and declared selections",async()=>{
  }finally{db.close();}
 });
 
-test("root owns Hub loading while neutral dispatch retains the original runtime",()=>{
- const root=readFileSync(resolve("📜️script.ts"),"utf8"),dev=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");expect(root).toContain("createRootDevScriptV1");expect(root).toContain("🌎️hub/🚀️local-bootstrap/👷️dev-owner/🟦️.ts");expect(dev).toContain("readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv)");expect(dev).toContain('original.buildMode !== "release"');expect(dev).toContain("this.loadDevHubOwnerV1()");expect(dev).toContain("withRepositoryCompilerRuntimeEntriesV1(original.codeRoot, this.invocation, control");expect(dev).not.toContain('import("../../../../../../../🌎️hub');
+test("hub birth admits only bounded authored resources for the exact release request",async()=>{
+ const argv=fixture.cases[2]!.argv,original=(await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{}))!;
+ const authored={...original,native:{...original.native,child:{...original.native.child,maximumElapsedMilliseconds:86400000}}};
+ const issue=(value:unknown)=>rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{SEMIO_SCRIPT_CAPABILITIES:JSON.stringify(value)});
+ expect(original.native.child.maximumElapsedMilliseconds).toBe(14400000);
+ const validate=new Ajv({strict:true}).compile(authoringSchema);
+ for(const row of fixture.childLimits){const candidate={...authored,native:{...authored.native,child:{...authored.native.child,maximumElapsedMilliseconds:row.milliseconds}}};expect(validate(candidate)).toBe(row.accepted);if(row.accepted)expect(await issue(candidate)).toEqual(candidate);else await expect(issue(candidate)).rejects.toThrow();}
+ expect(await issue(authored)).toEqual(authored);
+ await expect(issue({...authored,buildMode:"prototype"})).rejects.toThrow();
+ await expect(issue({...authored,arguments:["repo","dev","hub"]})).rejects.toThrow();
+ await expect(issue({...authored,selection:["repo","dev","hub"]})).rejects.toThrow();
+ await expect(issue({...authored,launches:[["repo","dev","hub"]]})).rejects.toThrow();
+ await expect(issue({...authored,tool:"other"})).rejects.toThrow();
+ await expect(issue({...authored,native:{...authored.native,child:{...authored.native.child,maximumElapsedMilliseconds:86400001}}})).rejects.toThrow();
+});
+
+test("the neutral registry locates the lazy Hub command in its physical package",async()=>{
+ const root=process.cwd(),registry=rootCommandRegistryV1(),validate=new Ajv({strict:true}).compile(registrySchema);
+ expect(validate(registry)).toBe(true);
+ const selected=registry.commands.find(row=>row.id==="dev")!.routes!.find(row=>row.segments.join(" ")==="hub")!.owner!;
+ expect(new Bun.Transpiler({loader:"ts"}).scan(readFileSync(join(root,selected.packageRoot,"📜️script.ts"),"utf8")).exports).toContain(selected.loader);
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;
+ if(!artifacts)throw Error("Test artifact directory required");
+ const box=mkdtempSync(join(artifacts,"root-owner-")),packageRoot=join(box,selected.packageRoot);
+ try{
+  mkdirSync(packageRoot,{recursive:true});
+  writeFileSync(join(packageRoot,"📜️script.ts"),`export const ${selected.loader}=async()=>class TestPackageCommand {run(segments){return segments.join("|")}};`);
+  const loaded=await loadRootCommandOwnerV1(box,"dev",["hub","optional-tail"]);
+  expect(loaded.packageRoot).toBe(packageRoot);
+  expect(loaded.Owner.name).toBe("TestPackageCommand");
+  expect(new loaded.Owner(packageRoot,box,{} as never).run(["one","two"])).toBe("one|two");
+  await expect(loadRootCommandOwnerV1(box,"dev",["storybook"])).rejects.toThrow("Declared root route package owner required");
+ }finally{rmSync(box,{recursive:true,force:true});}
+ const coordinator=readFileSync(resolve("📜️script.ts"),"utf8");
+ expect(coordinator).not.toContain("🌎️hub/");
 });
 
 test("dispatch refuses an incorrect Original before loading the Hub owner",async()=>{
- const argv=["dev","hub"],capabilities=await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{});let loads=0;const Command=createRootDevScriptV1(async()=>{loads++;throw Error("unexpected load");});
+ const argv=["dev","hub"],capabilities=await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{});let loads=0;class Command extends DevScript {protected override async loadDevHubOwnerV1(){loads++;throw Error("unexpected load");}}
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:hub-refusal",maximumElapsedMilliseconds:10000},{...capabilities,buildMode:"prototype"},Date.now()),async original=>{const command=new Command(process.cwd(),process.cwd(),original);await expect(command.run(["hub"])).rejects.toThrow("release");});
  expect(loads).toBe(0);
 });

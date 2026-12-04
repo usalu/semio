@@ -1,0 +1,125 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -143,7 +143,10 @@
+             "type": "object",
+             "properties": {
+               "variant": {
+-                "const": "s"
++                "enum": [
++                  "s",
++                  "sourcing"
++                ]
+               },
+               "renderer": {
+                 "const": "react"
+@@ -173,7 +176,8 @@
+               "sourceCut"
+             ],
+             "properties": {
+-              "sourceCut": true
++              "sourceCut": true,
++              "variant": { "const": "s" }
+             }
+           }
+         },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
+@@ -62,6 +62,11 @@
+   const request = { variant, renderer, profile, ...(publishedEmitter === undefined ? {} : { publishedEmitter }), ...(sourceCut ? { sourceCut: true } : {}), ...(sourceCutComponent ? { sourceCutComponent } : {}), ...(freshLane ? { freshLane: true } : {}) };
+   if (validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length) return null;
+   return Object.freeze(request as PlaygroundServeRequest);
++}
++
++/** 📸️ Selects only a schema-admitted explicit prepared playground request. */
++export function isPreparedPlaygroundRequestV1(request: PlaygroundServeRequest | null): boolean {
++  return request !== null && request.sourceCut === true && validateJsonSchemaSubset(schema.$defs.PlaygroundRequest, request).length === 0;
+ }
+ 
+ /** 🌱️ Declares exactly the root playground request as Native caller DATA without planning a build graph. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts
+@@ -7,7 +7,7 @@
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {captureCheckoutSnapshotV1,checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🟦️.ts";
+-import {rootDevPlaygroundRequestV1} from "../🌱️birth/🟦️.ts";
++import {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1} from "../🌱️birth/🟦️.ts";
+ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import wireSchema from "./🧬️schema/📨️child.json" with {type:"json"};
+@@ -50,9 +50,9 @@
+ 
+ function requirePlaygroundCutRequestV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[]):void{
+  const request=rootDevPlaygroundRequestV1(argv);
+- if(!request||request.variant!=="s"||request.renderer!=="react")throw Error("Exact React s playground request required");
++ if(!request||!((request.variant==="s"&&request.renderer==="react")||isPreparedPlaygroundRequestV1(request)))throw Error("Exact React s playground request required");
+  const original=readOwnedBuildInvocationV1(workspace,invocation,argv);
+- if(original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Original playground source and profile required");
++ if(JSON.stringify(original.arguments)!==JSON.stringify(["repo",...argv])||original.buildMode!==request.profile||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Original playground source and profile required");
+ }
+ 
+ /** 📸️ Retains one observed checkout cut inside the exact issued React s request. */
+@@ -174,7 +174,7 @@
+  const capabilities=invocation.capabilities as {workspaceRoot?:unknown};
+  if(typeof capabilities.workspaceRoot!=="string")throw Error("Original playground workspace required");
+  const request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(capabilities.workspaceRoot,invocation,argv);
+- if(!request||request.variant!=="s"||request.renderer!=="react"||request.profile!==original.buildMode)throw Error("Exact original React s request required");
++ if(!request||!((request.variant==="s"&&request.renderer==="react")||isPreparedPlaygroundRequestV1(request))||request.profile!==original.buildMode||JSON.stringify(original.arguments)!==JSON.stringify(["repo",...argv]))throw Error("Exact original React playground request required");
+  const nonce=randomBytes(32).toString("hex");process.stdout.write(JSON.stringify({version:1,kind:"hello",pid:process.pid,nonce})+"\n");
+  const line=await new Promise<string>((accept,reject)=>{
+   let bytes=Buffer.alloc(0);const clean=()=>{process.stdin.off("data",data);process.stdin.off("end",end);process.stdin.off("error",fail);invocation.control.signal.removeEventListener("abort",abort);process.stdin.pause();};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🎮️cut-route.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🎮️cut-route.json
+@@ -1 +1 @@
+-{"version":1,"cases":[{"argv":["dev","playground","s","react","prototype"],"cut":false},{"argv":["dev","playground","s","react","prototype","--source-cut"],"cut":true},{"argv":["dev","playground","s","react","prototype","--source-cut=gis"],"cut":true,"component":"gis"},{"argv":["dev","playground","s","react","prototype","--source-cut=unknown"],"cut":null},{"argv":["dev","playground","s","react","release","--source-cut=gis"],"cut":null},{"argv":["dev","playground","s","react","release","--source-cut"],"cut":null},{"argv":["dev","playground","other","react","prototype","--source-cut"],"cut":null},{"argv":["dev","playground","s","wgpu","prototype","--source-cut"],"cut":null},{"argv":["dev","playground","s","react","prototype","--source-cut","--source-cut"],"cut":null}]}
++{"version":1,"cases":[{"argv":["dev","playground","s","react","prototype"],"cut":false},{"argv":["dev","playground","s","react","prototype","--source-cut"],"cut":true},{"argv":["dev","playground","s","react","prototype","--source-cut=gis"],"cut":true,"component":"gis"},{"argv":["dev","playground","s","react","prototype","--source-cut=unknown"],"cut":null},{"argv":["dev","playground","s","react","release","--source-cut=gis"],"cut":null},{"argv":["dev","playground","s","react","release","--source-cut"],"cut":null},{"argv":["dev","playground","other","react","prototype","--source-cut"],"cut":null},{"argv":["dev","playground","s","wgpu","prototype","--source-cut"],"cut":null},{"argv":["dev","playground","s","react","prototype","--source-cut","--source-cut"],"cut":null},{"argv":["dev","playground","sourcing","react","prototype","--source-cut"],"cut":true},{"argv":["dev","playground","sourcing","react","prototype","--source-cut=gis"],"cut":null},{"argv":["dev","playground","sourcing","react","release","--source-cut"],"cut":null},{"argv":["dev","playground","sourcing","wgpu","prototype","--source-cut"],"cut":null},{"argv":["dev","playground","sourcing","react","prototype"],"cut":false}]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🎮️cut-route.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🎮️cut-route.test.ts
+@@ -4,12 +4,12 @@
+ import {readFileSync} from "node:fs";
+ import ts from "typescript";
+ import fixture from "./🎮️cut-route.json" with {type:"json"};
+-import {rootDevPlaygroundRequestV1} from "../🟦️.ts";
++import {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1} from "../🟦️.ts";
+ 
+-test("only the exact React s prototype request selects the cut",()=>{
++test("only explicit React prototype requests select the cut",()=>{
+  const valid=new Ajv().compile({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["argv","cut"],properties:{argv:{type:"array",items:{type:"string"}},cut:{enum:[true,false,null]},component:{const:"gis"}},additionalProperties:false}}},additionalProperties:false});
+  expect(valid(fixture)).toBe(true);
+- for(const row of fixture.cases){const request=rootDevPlaygroundRequestV1(row.argv);expect(request?request.sourceCut===true:null).toBe(row.cut);expect(request?.sourceCutComponent).toBe(row.component);}
++ for(const row of fixture.cases){const request=rootDevPlaygroundRequestV1(row.argv);expect(request?request.sourceCut===true:null).toBe(row.cut);expect(request?.sourceCutComponent).toBe(row.component);expect(isPreparedPlaygroundRequestV1(request)).toBe(row.cut===true);}
+ });
+ 
+ test("dispatch uses the received cut only for the overlay child",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/📸️cut.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/📸️cut.json
+@@ -1 +1 @@
+-{"version":1,"cases":[{"argv":["dev","playground","s","react","prototype"],"accepted":true},{"argv":["dev","playground","s","react","release"],"accepted":true},{"argv":["dev","playground","other","react","prototype"],"accepted":false},{"argv":["dev","playground","s","wgpu","prototype"],"accepted":false}]}
++{"version":1,"cases":[{"argv":["dev","playground","s","react","prototype"],"accepted":true},{"argv":["dev","playground","s","react","release"],"accepted":true},{"argv":["dev","playground","other","react","prototype"],"accepted":false},{"argv":["dev","playground","s","wgpu","prototype"],"accepted":false},{"argv":["dev","playground","sourcing","react","prototype","--source-cut"],"accepted":true},{"argv":["dev","playground","sourcing","react","prototype"],"accepted":false},{"argv":["dev","playground","sourcing","react","prototype","--source-cut=gis"],"accepted":false}]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/📸️cut.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/📸️cut.test.ts
+@@ -15,7 +15,7 @@
+ test("issued playground cut retains the original request and captured bytes",async()=>{
+  const valid=new Ajv().compile({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["argv","accepted"],properties:{argv:{type:"array",items:{type:"string"}},accepted:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false});expect(valid(fixture)).toBe(true);
+  const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"cut-")),db=new Database(":memory:");
+- try{writeFileSync(join(root,"package.json"),"original");mkdirSync(join(root,".storybook"));writeFileSync(join(root,".storybook","main.ts"),"captured-storybook");for(const row of fixture.cases){const profile=row.argv[4]!,capabilities=createNativeBuildCallerCapabilitiesV1(root,row.argv,"nx",{SEMIO_BUILD_MODE:profile});let entered=false;let accepted=true;try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:owned-cut",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>{let escaped:unknown;await withOwnedPlaygroundSourceCutV1(root,original,row.argv,async(cut,control)=>{entered=true;escaped=cut;expect(requireOwnedPlaygroundSourceCutV1(original,cut)).toBe(cut);expect(()=>requireOwnedPlaygroundSourceCutV1(original,{...cut})).toThrow();expect(control.signal.aborted).toBe(false);expect(cut.sourceDigest).toMatch(/^[a-f0-9]{64}$/);expect(readFileSync(join(cut.sourceRoot,".storybook","main.ts"),"utf8")).toBe("captured-storybook");expect(readFileSync(join(cut.sourceRoot,"package.json"),"utf8")).toBe("original");writeFileSync(join(root,"package.json"),"changed");expect(readFileSync(join(cut.sourceRoot,"package.json"),"utf8")).toBe("original");});expect(()=>requireOwnedPlaygroundSourceCutV1(original,escaped)).toThrow();});}catch{accepted=false;}const oracle=db.query("select json_extract(?1,'$[2]')='s' and json_extract(?1,'$[3]')='react'").get(JSON.stringify(row.argv)) as Record<string,number>;expect(accepted).toBe(Boolean(Object.values(oracle)[0]));expect(entered).toBe(row.accepted);writeFileSync(join(root,"package.json"),"original");}}
++ try{writeFileSync(join(root,"package.json"),"original");mkdirSync(join(root,".storybook"));writeFileSync(join(root,".storybook","main.ts"),"captured-storybook");for(const row of fixture.cases){const profile=row.argv[4]!,capabilities=createNativeBuildCallerCapabilitiesV1(root,row.argv,"nx",{SEMIO_BUILD_MODE:profile});let entered=false;let accepted=true;try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:owned-cut",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>{let escaped:unknown;await withOwnedPlaygroundSourceCutV1(root,original,row.argv,async(cut,control)=>{entered=true;escaped=cut;expect(requireOwnedPlaygroundSourceCutV1(original,cut)).toBe(cut);expect(()=>requireOwnedPlaygroundSourceCutV1(original,{...cut})).toThrow();expect(control.signal.aborted).toBe(false);expect(cut.sourceDigest).toMatch(/^[a-f0-9]{64}$/);expect(readFileSync(join(cut.sourceRoot,".storybook","main.ts"),"utf8")).toBe("captured-storybook");expect(readFileSync(join(cut.sourceRoot,"package.json"),"utf8")).toBe("original");writeFileSync(join(root,"package.json"),"changed");expect(readFileSync(join(cut.sourceRoot,"package.json"),"utf8")).toBe("original");});expect(()=>requireOwnedPlaygroundSourceCutV1(original,escaped)).toThrow();});}catch{accepted=false;}const oracle=db.query("select (json_extract(?1,'$[2]')='s' and json_extract(?1,'$[3]')='react') or (json_extract(?1,'$[2]')='sourcing' and json_extract(?1,'$[3]')='react' and json_extract(?1,'$[4]')='prototype' and json_extract(?1,'$[5]')='--source-cut')").get(JSON.stringify(row.argv)) as Record<string,number>;expect(accepted).toBe(Boolean(Object.values(oracle)[0]));expect(entered).toBe(row.accepted);writeFileSync(join(root,"package.json"),"original");}}
+  finally{db.close();rmSync(root,{recursive:true,force:true});}
+ });
+ 
+@@ -26,12 +26,12 @@
+ });
+ 
+ test("the actual owned child receives the same Original and held cut over its pipe",async()=>{
+- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"cut-")),argv=fixture.cases[0]!.argv;
++ const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"cut-")),argv=fixture.cases.find(row=>row.argv[2]==="sourcing"&&row.accepted)!.argv;
+  try{
+   const module=new URL("../../📸️cut/🟦️.ts",import.meta.url).href,routing=await import("@semio-tech/process/routing"),routingPath=import.meta.resolve("@semio-tech/process/routing");
+-  writeFileSync(join(root,"📜️script.ts"),`import {receiveScriptProcessInvocation} from ${JSON.stringify(routingPath)};import {withReceivedPlaygroundCutV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundCutControlV1} from ${JSON.stringify(module)};await receiveScriptProcessInvocation(process.env,async original=>{let held;await withReceivedPlaygroundCutV1(original,process.argv.slice(2),async(cut,control)=>{held=cut;requireReceivedPlaygroundCutControlV1(original,cut,control);let forged=false,wrongControl=false;try{requireReceivedPlaygroundCutV1(original,{...cut})}catch{forged=true}try{requireReceivedPlaygroundCutControlV1(original,cut,{...control})}catch{wrongControl=true}process.stdout.write(JSON.stringify({owner:original.policy.owner,forged,wrongControl,...cut})+'\\n');});let retired=false;try{requireReceivedPlaygroundCutV1(original,held)}catch{retired=true}process.stdout.write(JSON.stringify({retired})+'\\n');});`);
++  writeFileSync(join(root,"📜️script.ts"),`import {receiveScriptProcessInvocation} from ${JSON.stringify(routingPath)};import {withReceivedPlaygroundCutV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundCutControlV1} from ${JSON.stringify(module)};await receiveScriptProcessInvocation(process.env,async original=>{let mismatch=false;try{await withReceivedPlaygroundCutV1(original,process.argv.slice(2).map((word,index)=>index===2?'s':word),async()=>undefined)}catch{mismatch=true}let held;await withReceivedPlaygroundCutV1(original,process.argv.slice(2),async(cut,control)=>{held=cut;requireReceivedPlaygroundCutControlV1(original,cut,control);let forged=false,wrongControl=false;try{requireReceivedPlaygroundCutV1(original,{...cut})}catch{forged=true}try{requireReceivedPlaygroundCutControlV1(original,cut,{...control})}catch{wrongControl=true}process.stdout.write(JSON.stringify({owner:original.policy.owner,forged,wrongControl,mismatch,...cut})+'\\n');});let retired=false;try{requireReceivedPlaygroundCutV1(original,held)}catch{retired=true}process.stdout.write(JSON.stringify({retired})+'\\n');});`);
+   const capabilities=createNativeBuildCallerCapabilitiesV1(root,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
+-  await routing.withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-child",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(root,original,argv,async(cut,control)=>{const validate=new Ajv().compile(wireSchema.definitions.Cut),frame={version:1,kind:"cut",parent:process.pid,nonce:"a".repeat(64),cut};expect(validate(frame)).toBe(true);expect(validate({...frame,parent:0})).toBe(false);await expect(withOwnedPlaygroundCutChildV1(original,{...cut},control,async()=>undefined)).rejects.toThrow("Actual held playground source cut");const run=await withOwnedPlaygroundCutChildV1(original,cut,control,async channel=>[JSON.parse((await readOwnedCommandChannelLineV1(channel))!),JSON.parse((await readOwnedCommandChannelLineV1(channel))!)]);expect(run.capture.status).toBe(0);expect(run.value).toEqual([{owner:"test:cut-child",forged:true,wrongControl:true,...cut},{retired:true}]);}));
++  await routing.withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-child",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(root,original,argv,async(cut,control)=>{const validate=new Ajv().compile(wireSchema.definitions.Cut),frame={version:1,kind:"cut",parent:process.pid,nonce:"a".repeat(64),cut};expect(validate(frame)).toBe(true);expect(validate({...frame,parent:0})).toBe(false);await expect(withOwnedPlaygroundCutChildV1(original,{...cut},control,async()=>undefined)).rejects.toThrow("Actual held playground source cut");const run=await withOwnedPlaygroundCutChildV1(original,cut,control,async channel=>[JSON.parse((await readOwnedCommandChannelLineV1(channel))!),JSON.parse((await readOwnedCommandChannelLineV1(channel))!)]);expect(run.capture.status).toBe(0);expect(run.value).toEqual([{owner:"test:cut-child",forged:true,wrongControl:true,mismatch:true,...cut},{retired:true}]);}));
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 

@@ -1,0 +1,82 @@
+{
+  "largeInertGraph": {"owner":"app","target":"test"},
+  "graph": {
+    "version": 1,
+    "namedInputs":{"shared":["cycle",{"fileset":"{workspaceRoot}/shared/**/*.ts"}],"cycle":["shared"]},
+    "projects": {
+      "app": {"name":"app","root":"packages/app","tags":["web"],"targets":{
+        "test":{"execution":{"kind":"noop"},"dependsOn":["^compile","watch",{"target":"lint*","projects":["lib","!other"]},"other:check"],"configurations":{"ci":{"execution":{}}},"defaultConfiguration":"ci"},
+        "watch":{"execution":{"kind":"noop"},"continuous":true},
+        "locked":{"execution":{"kind":"noop"},"metadata":{"semio":{"arguments":{"maximum":0}}}}
+      }},
+      "bridge": {"name":"bridge","root":"packages/app/bridge","targets":{}},
+      "lib": {"name":"lib","root":"packages/lib","tags":["unit"],"targets":{
+        "compile":{"execution":{"kind":"noop"}},
+        "lint-css":{"execution":{"kind":"noop"}},
+        "lint-js":{"execution":{"kind":"noop"}}
+      }},
+      "other": {"name":"other","root":"packages/other","targets":{
+        "check":{"execution":{"kind":"noop"},"dependsOn":[{"target":"lib:compile","params":"forward"}],"inputs":["shared"]},
+        "loop-a":{"execution":{"kind":"noop"},"dependsOn":["loop-b"]},
+        "loop-b":{"execution":{"kind":"noop"},"dependsOn":["loop-a"]}
+      }}
+    },
+    "dependencies": [{"source":"app","target":"bridge"},{"source":"bridge","target":"lib"}]
+  },
+  "cases": [
+    {"request":{"tasks":["app:test","other:check","app:test"]},"selected":["app:test:ci","other:check"],"roots":["lib:compile","app:watch","lib:lint-css","lib:lint-js"],"edges":{"app:test:ci":["lib:compile","lib:lint-css","lib:lint-js","other:check"],"other:check":["lib:compile"]},"continuous":{"app:test:ci":["app:watch"]}},
+    {"request":{"tasks":["app:test","other:check"],"excludeDependencies":true},"selected":["app:test:ci","other:check"],"roots":["other:check"],"edges":{"app:test:ci":["other:check"]},"continuous":{}},
+    {"request":{"tasks":["lib:compile:release"],"authority":"release"},"selected":["lib:compile:release"],"roots":["lib:compile:release"],"edges":{},"continuous":{}},
+    {"request":{"tasks":["other:loop-a"]},"error":"Build task dependency cycle: other:loop-a -> other:loop-b -> other:loop-a"},
+    {"request":{"tasks":["app:locked"],"args":["--nested"]},"error":"task.arguments-refused"},
+    {"request":{"tasks":["app:test"],"authority":"release"},"selected":["app:test:ci"],"roots":["lib:compile:release","app:watch:release","lib:lint-css:release","lib:lint-js:release"],"edges":{"app:test:ci":["lib:compile:release","lib:lint-css:release","lib:lint-js:release","other:check:release"],"other:check:release":["lib:compile:release"]},"continuous":{"app:test:ci":["app:watch:release"]}},
+    {"request":{"tasks":["other:check"]},"selected":["other:check"],"roots":["lib:compile"],"edges":{"other:check":["lib:compile"]},"continuous":{}}
+  ],
+  "affected": [
+    {"files":["packages/lib/ä.ts"],"targets":["te*","compile"],"selected":["app:test:ci","lib:compile"],"projects":["app","bridge","lib"]},
+    {"files":["packages/app/bridge/moved.ts"],"targets":["test","compile"],"selected":["app:test:ci"],"projects":["app","bridge"]},
+    {"files":["shared/nested/.ä.ts"],"targets":["check"],"selected":["other:check"],"projects":["other"]},
+    {"files":["shared/ä.ts"],"targets":["check"],"selected":["other:check"],"projects":["other"]},
+    {"files":["nx.json"],"targets":["compile","check"],"exclude":["name:lib"],"selected":["other:check"],"projects":["app","bridge","lib","other"]},
+    {"files":["outside.txt"],"targets":["test"],"selected":[],"projects":[]},
+    {"files":["packages/other/main.ts"],"targets":["loop-a"],"error":"Build task dependency cycle: other:loop-a -> other:loop-b -> other:loop-a","projects":["other"]},
+    {"files":[],"all":true,"targets":["compile","check"],"selected":["lib:compile","other:check"]}
+  ],
+  "terminalRefusals": [
+    {"id":"explicit-arguments","task":"app:locked","args":["--nested"],"refusal":{"kind":"task.arguments-refused","task":"app:locked"}},
+    {"id":"invalid-policy","task":"app:locked","args":[],"override":{"metadata":{"semio":{"arguments":{"maximum":1}}}},"refusal":{"kind":"task.arguments-policy","task":"app:locked"}},
+    {"id":"earlier-forwarded-refusal","task":"other:check","args":["literal"],"override":{"dependsOn":[{"target":"app:locked","params":"forward"},"lib:missing"]},"refusal":{"kind":"task.arguments-refused","task":"app:locked"}},
+    {"id":"earlier-cycle","task":"other:check","args":[],"override":{"dependsOn":["other:loop-a","lib:missing"]},"refusal":{"kind":"dependency-cycle","tasks":["other:check","other:loop-a","other:loop-b","other:loop-a"]}},
+    {"id":"earlier-untyped-refusal","task":"other:check","args":["literal"],"override":{"dependsOn":["lib:missing",{"target":"app:locked","params":"forward"}]},"retained":"Unknown build task dependency: other:check depends on lib:missing, but project lib defines no target missing"}
+  ],
+  "executionScale": {"projects":2000,"checkpointsPerProject":20},
+  "execution": [
+    {"request":{"tasks":["app:test","other:check"],"args":["one with spaces","ä's literal"]},"arguments":["app:test:ci","other:check"]},
+    {"request":{"tasks":["other:check"],"args":["one with spaces","ä's literal"]},"arguments":["lib:compile","other:check"]},
+    {"request":{"tasks":["other:check","lib:compile"],"args":["--nested"],"excludeDependencies":true},"arguments":["lib:compile","other:check"]},
+    {"request":{"tasks":["app:test"],"authority":"release"},"arguments":[]},
+    {"request":{"tasks":["other:loop-a"]},"error":"Build task dependency cycle"},
+    {"request":{"tasks":["app:locked"],"args":["--nested"],"configuration":""},"error":"task.arguments-refused"}
+  ],
+  "runManyExecution": [
+    {"argv":["run-many","-t","lint*,compile","-p","lib","--","--exclude=lib","ä's literal"],"request":{"selection":{"operation":"run-many","projects":["lib"],"exclude":[],"targets":["lint*","compile"]}},"selected":["lib:compile","lib:lint-css","lib:lint-js"],"forwarded":["--exclude=lib","ä's literal"]},
+    {"argv":["run-many","--targets=te*,check,compile","--projects=!name:bridge,tag:web","--exclude=directory:packages/lib"],"request":{"selection":{"operation":"run-many","projects":["!name:bridge","tag:web"],"exclude":["directory:packages/lib"],"targets":["te*","check","compile"],"mode":"ci"}},"selected":["app:test:ci","other:check"],"forwarded":[]},
+    {"argv":["run-many","-t","test,check","-p","directory:packages/*","-c=release"],"request":{"selection":{"operation":"run-many","projects":["directory:packages/*"],"exclude":[],"targets":["test","check"],"mode":"ci"},"configuration":"release"},"selected":["app:test:release","other:check:release"],"forwarded":[]},
+    {"argv":["run-many","-t","build","-p","bridge"],"request":{"selection":{"operation":"run-many","projects":["bridge"],"exclude":[],"targets":["build"]}},"selected":[],"forwarded":[]},
+    {"argv":["run-many","-t","compile,comp?le","-p","lib"],"request":{"selection":{"operation":"run-many","projects":["lib"],"exclude":[],"targets":["compile","comp?le"]}},"error":"Unsupported build selector pattern: comp?le"}
+  ],
+  "runManyDispatch": {
+    "argv":["run-many","-t","compile,check","-p","lib,other","--skip-cache","--","space separated","ä's literal"],
+    "selected":["lib:compile","other:check"],
+    "observed":[["lib:compile","space separated","ä's literal"],["other:check","space separated","ä's literal"]],
+    "events":[["start","lib:compile"],["end","lib:compile"],["start","other:check"],["end","other:check"]],
+    "cancelAfter":"lib:compile",
+    "cancelled":[["lib:compile","executed"],["other:check","cancelled"]]
+  },
+  "selections": [
+    {"request":{"selection":{"operation":"run","task":"app:test"},"args":[],"excludeDependencies":false},"argv":["run","app:test"],"selected":["app:test:ci"],"case":0},
+    {"request":{"selection":{"operation":"run-many","projects":["!name:bridge","tag:web"],"exclude":["directory:packages/lib"],"targets":["te*","check"]},"args":[],"excludeDependencies":true},"argv":["run-many","--projects=!name:bridge,tag:web","--exclude=directory:packages/lib","--targets=te*,check","--exclude-task-dependencies"],"case":1},
+    {"request":{"selection":{"operation":"run","task":"lib:compile"},"configuration":"release","authority":"release","args":[],"excludeDependencies":false},"argv":["run","lib:compile","-c=release"],"case":2},
+    {"request":{"selection":{"operation":"run","task":"app:test"},"configuration":"","authority":"release","args":[],"excludeDependencies":false},"argv":["run","app:test","--configuration="],"case":5}
+  ]
+}

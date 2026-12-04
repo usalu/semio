@@ -112,7 +112,7 @@
     ],
     "stdioCatalogJob": {
       "id": "stdio-catalog-definition",
-      "root": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust",
+      "root": "🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/🛠️prepare",
       "command": ["repo", "./📜️script.ts", "composition", "prepare-catalog-definition"],
       "after": [],
       "profile": "release",

@@ -38,3 +38,11 @@ test("the `--service` option is not part of the command line",()=>{
  const invocation=readFileSync(join(build,"🧭️invocation/🟦️.ts"),"utf8");
  expect(invocation).not.toContain("--service");
 });
+
+test("public launchers submit work through the host graph owner",()=>{
+ const modules=join(build,"../..");
+ const rust=readFileSync(join(modules,"⌨️cli/🚪️entrypoint/🦀️.rs"),"utf8");
+ const go=readFileSync(join(modules,"🚀️launcher/📦️packages/🐹️go/🏗️entry/🐹️.go"),"utf8");
+ expect(rust).not.toContain("resident::forward");
+ expect(go).not.toContain("host.ForwardResident");
+});

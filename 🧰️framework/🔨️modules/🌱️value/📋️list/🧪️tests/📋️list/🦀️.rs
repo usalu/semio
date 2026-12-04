@@ -230,3 +230,28 @@ fn reserved_slice_stops_at_the_exact_physical_page_frontier() {
         assert_eq!(list.iter().copied().collect::<Vec<_>>(), data);
     }
 }
+
+#[test]
+fn effect_append_conserves_original_work_on_denial_and_broken_path() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🎟️reservation/↔️transfer/🔣️.json")).unwrap();
+    let case = fixture["cases"].as_array().unwrap().last().unwrap();
+    let count = case["length"].as_u64().unwrap() as usize;
+    let mut list = PagedList::<u8, { usize::MAX }>::new();
+    for _ in 0..count {
+        while !list.has_reserved_slot() { let bytes = list.next_allocation_bytes().unwrap(); assert!(list.reserve_one_granted(bytes, &mut None).unwrap().progressed); }
+        assert!(list.push_reserved(0).is_ok());
+    }
+    while !list.has_reserved_slot() { let bytes = list.next_allocation_bytes().unwrap(); assert!(list.reserve_one_granted(bytes, &mut None).unwrap().progressed); }
+    let quoted = list.push_reserved_source_work_demand().unwrap();
+    assert_eq!(quoted, case["appendWork"].as_u64().unwrap());
+    let mut donor = Some(fixture["value"].as_u64().unwrap() as u8);
+    let mut actual = None;
+    let denied = crate::effect::with_effect(crate::effect::STOCK, quoted - 1, &mut actual, |effect| list.push_reserved_effect(&mut donor, effect));
+    assert_eq!(denied.work, 0); assert_eq!(donor, Some(42)); assert_eq!(list.len(), count); assert!(actual.is_none());
+    let removed = match list.root.first_mut().unwrap() { Page::Branch { children, .. } => std::mem::take(&mut children[1]), _ => panic!("expected a radix branch") };
+    let failed = crate::effect::with_effect(crate::effect::STOCK, quoted, &mut actual, |effect| list.push_reserved_effect(&mut donor, effect));
+    assert!(failed.result.is_err()); assert_eq!(failed.work, u128::from(quoted - 1)); assert_eq!(donor, Some(42)); assert_eq!(list.len(), count); assert!(actual.is_none());
+    match list.root.first_mut().unwrap() { Page::Branch { children, .. } => children[1] = removed, _ => unreachable!() }
+    let completed = crate::effect::with_effect(crate::effect::STOCK, quoted, &mut actual, |effect| list.push_reserved_effect(&mut donor, effect));
+    assert_eq!(completed.work, u128::from(quoted)); assert_eq!(completed.result.unwrap().progress().copied_items, 1); assert!(donor.is_none()); assert_eq!(list.len(), count + 1); assert!(actual.is_none());
+}

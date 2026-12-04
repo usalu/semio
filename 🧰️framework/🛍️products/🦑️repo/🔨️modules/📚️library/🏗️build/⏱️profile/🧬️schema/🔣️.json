@@ -33,6 +33,15 @@
     }
   },
   "definitions": {
+    "CapturePolicy": {
+      "const": {
+        "environment": "SEMIO_REPO_PROFILE",
+        "maximumRows": 4096,
+        "maximumDepth": 64,
+        "maximumPhase": 128,
+        "maximumDetail": 256
+      }
+    },
     "Milliseconds": {
       "type": "number",
       "minimum": 0
@@ -103,6 +112,10 @@
         "rows"
       ],
       "properties": {
+        "timeOrigin": {
+          "description": "Unix milliseconds at the start of this process interval, for comparing spans across the same host.",
+          "$ref": "#/definitions/Milliseconds"
+        },
         "pid": {
           "type": "integer",
           "minimum": 0
@@ -124,6 +137,7 @@
         },
         "rows": {
           "type": "array",
+          "maxItems": 4096,
           "items": {
             "$ref": "#/definitions/Row"
           }

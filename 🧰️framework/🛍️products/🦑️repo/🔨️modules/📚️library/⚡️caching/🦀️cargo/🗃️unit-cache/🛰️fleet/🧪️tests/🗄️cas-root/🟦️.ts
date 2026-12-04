@@ -25,5 +25,26 @@ test("an upload reads the objects from the content store of the environment it i
  const job:SpoolJobV1={version:1,key:"b".repeat(64),localKey:key,slot:"2".repeat(64),crate:"pa",cwd:"/w",workspace:null,laneRoot:null,owner:"t:1:aa",claimed:false,costMs:1,platform,queuedMs:Date.now()};
  expect(process.env.SEMIO_CAS_ROOT===custom,"the process itself does not name the store").toBe(false);
  expect(await uploadUnitV1(client,root,job,{SEMIO_CAS_ROOT:elsewhere}),"the store of the environment lacks the object").toBe("gone");
+ const cancellation=new AbortController(),entered=Promise.withResolvers<void>(),release=Promise.withResolvers<Response>();
+ let cancelled=false,published=false;
+ const interrupted=createFleetClientV1(settings,{fetch:(async(input,init)=>{
+  const url=String(input);
+  if(init?.method==="HEAD")return new Response(null,{status:404});
+  if(url.includes("/ac/"))published=true;
+  if(url.endsWith("/"+sha256)){
+   init?.signal?.addEventListener("abort",()=>{cancelled=true;release.reject(init.signal!.reason);},{once:true});
+   entered.resolve();
+   return release.promise;
+  }
+  return new Response(null,{status:200});
+ }) as typeof fetch});
+ const paused=uploadUnitV1(interrupted,root,job,{SEMIO_CAS_ROOT:custom},cancellation.signal);
+ await entered.promise;
+ cancellation.abort();
+ release.resolve(new Response(null,{status:503}));
+ expect(await paused).toBe("retry");
+ expect(cancelled).toBe(true);
+ expect(interrupted.state()).toBe("ok");
+ expect(published).toBe(false);
  expect(await uploadUnitV1(client,root,job,{SEMIO_CAS_ROOT:custom})).toBe(true);
 },60000);

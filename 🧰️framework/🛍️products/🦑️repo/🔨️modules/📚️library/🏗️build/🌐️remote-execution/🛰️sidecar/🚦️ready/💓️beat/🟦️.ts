@@ -36,9 +36,9 @@ export function readyHangVerdictV1(input:Readonly<{beat:unknown;pid:number|undef
 }
 
 /** 💓️ The bilingual line the launcher says about a silent record: `busy` (left alone) or `hung` (handed back, then ended). */
-export function readyHangNoticeV1(hang:ReadyHangV1,silence:Readonly<{missedBeats:number;ageMs:number}>):string{
- const parts={en:{thread:"heartbeat thread",loop:"event loop"},de:{thread:"Herzschlag-Thread",loop:"Ereignisschleife"}} as const,key=hang.verdict==="busy"?"busy":"hung";
- const fill=(language:"en"|"de"):string=>T[language][key].replace(/\{(\w+)\}/gu,(_all,name:string)=>name==="seconds"?String(Math.round(silence.ageMs/1000)):name==="beats"?String(silence.missedBeats):name==="loop"?String(Math.round(hang.loopAgeMs/1000)):name==="stood"?String(Math.round(hang.standMs/1000)):name==="part"?parts[language][hang.part??"loop"]:"");
+export function readyHangNoticeV1(hang:ReadyHangV1,silence?:Readonly<{missedBeats:number;ageMs:number}>):string{
+ const parts={en:{thread:"heartbeat thread",loop:"event loop"},de:{thread:"Herzschlag-Thread",loop:"Ereignisschleife"}} as const,key=hang.verdict==="busy"?"busy":silence===undefined?"localHung":"hung";
+ const fill=(language:"en"|"de"):string=>T[language][key].replace(/\{(\w+)\}/gu,(_all,name:string)=>name==="seconds"?String(Math.round((silence?.ageMs??0)/1000)):name==="beats"?String(silence?.missedBeats??0):name==="loop"?String(Math.round(hang.loopAgeMs/1000)):name==="stood"?String(Math.round(hang.standMs/1000)):name==="part"?parts[language][hang.part??"loop"]:"");
  return `${fill("en")} / ${fill("de")}`;
 }
 
@@ -60,11 +60,15 @@ export function startReadyBeatV1(input:Readonly<{file:string;pid?:number;thread?
  * @see ./🧪️tests/🟦️.ts */
 export function readyRestartDecisionV1(input:Readonly<{watch:ReturnType<typeof readySilenceChildWatchV1>;status:unknown;beat:unknown;pid:number|undefined;nowMs:number;childStartedMs:number;graceMilliseconds?:number}>):Readonly<{action:"wait"|"busy"|"restart";notice?:string}>{
  const silence=readySidecarSilenceV1({status:input.status,nowMs:input.nowMs});
- if(silence.state!=="silent")return{action:"wait"};
- const hang=readyHangVerdictV1({beat:input.beat,pid:input.pid,nowMs:input.nowMs});
+ const local=input.beat as Partial<ReadyBeatV1>|null|undefined;
+ const current=local!=null&&typeof local.atMs==="number"&&local.atMs>=input.childStartedMs&&local.atMs<=input.nowMs?local:undefined;
+ const hang=readyHangVerdictV1({beat:current,pid:input.pid,nowMs:input.nowMs});
+ const localHung=silence.state==="absent"&&hang.part==="loop"&&current!==undefined&&
+  current.loopAgeMs!>=P.hangMilliseconds&&input.nowMs-current.atMs!<P.beatThreadMilliseconds*P.silentBeatsMaximum;
+ if(silence.state!=="silent"&&!localHung)return{action:"wait"};
  if(hang.verdict==="busy")return input.nowMs-input.childStartedMs<(input.graceMilliseconds??P.silenceChildGraceMilliseconds)?{action:"wait"}:{action:"busy",notice:readyHangNoticeV1(hang,silence)};
- if(input.watch.observe(input.status,input.nowMs,input.childStartedMs)!=="restart")return{action:"wait"};
- return{action:"restart",notice:hang.verdict==="hung"?readyHangNoticeV1(hang,silence):readySilenceChildNoticeV1(silence)};
+ if(input.watch.observe(input.status,input.nowMs,input.childStartedMs,localHung)!=="restart")return{action:"wait"};
+ return{action:"restart",notice:hang.verdict==="hung"?readyHangNoticeV1(hang,localHung?undefined:silence):readySilenceChildNoticeV1(silence)};
 }
 
 /** 🤲️ Ends a child by handing its work back: SIGTERM first (the readiness child aborts its loop and leaves the stage it supervises running under its detached wrapper, so the next child adopts it), SIGKILL only when it did not exit within `graceMilliseconds` (a blocked event loop cannot hear the first signal). Returns `done`, which resolves when the child is gone.

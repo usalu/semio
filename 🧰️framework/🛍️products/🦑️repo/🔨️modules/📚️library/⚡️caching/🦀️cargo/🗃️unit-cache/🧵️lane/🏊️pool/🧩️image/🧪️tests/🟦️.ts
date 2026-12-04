@@ -1,8 +1,12 @@
 /** 🧩️ Contract: a Cargo lane gets an image of its own before its first byte is written when the rule, the platform and the host allow it, an existing image is mounted again after a reboot, a lane whose files live in the home image stays there, a refusal or a failure leaves the lane in the home image, and the image of a lane that is gone is retired whole.
  * @see ../🟦️.ts */
 import{afterAll,expect,test}from"bun:test";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import corpus from "./🔣️.json" with {type:"json"};
+import minimumCases from "./🔣️minimum.json" with {type:"json"};
 import{spawnSync}from"node:child_process";
-import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{NATIVE_IMAGE_SHARD_V1,appendNativeImageShardEventV1,nativeImageShardFoldV1,nativeImageShardLayoutV1,nativeImageShardPathV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
@@ -174,6 +178,23 @@ test("an existing lane image whose need outgrew it is stretched before its first
  expect(refused.kind).toBe("existing");expect(refused.detail).toContain("busy");
 });
 
+test("an explicit free-space minimum sizes a new or quiet compiler lane",async()=>{
+ const database=new Database(":memory:");
+ try{
+  for(const sample of minimumCases){
+   const w=world(100),id="p000001";
+   if(sample.existing)await ensureLaneImageV1(w.root,id,w.ports,w.fake);
+   const ports={...w.ports,measure:()=>({usedBytes:sample.usedGiB*GiB,hostFreeBytes:100*GiB}),holders:async()=>sample.holders};
+   const result=await ensureLaneImageV1(w.root,id,ports,w.fake,sample.requiredFreeGiB*GiB);
+   const capacity=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).get(id)!.capacityBytes/GiB;
+   const oracle=database.query("select (?1 - ?2 >= ?3) = (?4 = 0) as passes").get(capacity,sample.usedGiB,sample.requiredFreeGiB,sample.holders) as {passes:number};
+   expect(result.kind,sample.name).toBe(sample.outcome);
+   expect(oracle.passes,sample.name).toBe(1);
+   expect(readLanePeaksV1(w.root)).toEqual({});
+  }
+ }finally{database.close();}
+});
+
 test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{
  const samples=[5*GiB,6*GiB,6*GiB,7*GiB];
  const poor=world(21);
@@ -261,7 +282,7 @@ test("a lane image the host clamps is re-created at its right size when no build
  for(const id of["qclamp1","qfine01"])available.set(nativeImageShardLayoutV1(w.directory,record(id)).mountPoint,id==="qclamp1"?GiB/2:big-GiB);
  const clamped={...w.fake,available:(path:string)=>available.get(path)};
  expect(big).toBeGreaterThan(8*GiB);w.calls.length=0;
- const retired=await retireClampedLaneImagesV1(w.root,measured,1_000_000,clamped);
+ const retired=await retireClampedLaneImagesV1(w.root,measured,Date.now(),clamped);
  expect(retired).toEqual(["qclamp1"]);expect(w.calls).toEqual(["retire:qclamp1"]);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).has("qfine01")).toBe(true);
  expect(await retireClampedLaneImagesV1(w.root,{...measured,measure:undefined},1_000_000,clamped)).toEqual([]);
 });
@@ -284,4 +305,31 @@ test("a shard the host clamps is shrunk in place before a build and takes writes
  const done=await requireShardsWritableV1(w.root,{language:"en",report:line=>lines.push(line),ports,world:{...w.fake,io}});
  expect(done.map(row=>row.state)).toEqual(["writable","shrunk","writable","writable"]);expect(lines).toHaveLength(1);expect(lines[0]).toContain("cache image sealed was shrunk in place from 26.0 GiB to 8.0 GiB");expect(log).toEqual(["resize:w:8","resize:sealed:8"]);
  expect(await repairRefusingShardsV1(w.root,undefined,{...w.fake,io})).toEqual([]);expect(await repairRefusingShardsV1(w.root,{...ports,rule:{...ports.rule,enabled:false}},{...w.fake,io})).toEqual([]);
+});
+
+test("clamped lane retirement respects bounded retention until host emergency",async()=>{
+ const schema=new Ajv().compile(corpus.schema);expect(schema(corpus.cases)).toBe(true);
+ const oracle=spawnSync("repo",["tools","exec","--light","python3","--","-c","import json,sys\nr=json.load(sys.stdin)\np=int(sys.argv[1]);e=int(sys.argv[2])\nprint(json.dumps([x['hostFreeGiB']*1073741824<e or not (x['holdDeltaMs']>0 or x['id'].startswith('q') and x['usedAgeMs']<p) for x in r]))",String(UNIT_CACHE_POLICY_V1.pool.product.retainMilliseconds),String(UNIT_CACHE_POLICY_V1.gc.emergencyFreeBytes)],{input:JSON.stringify(corpus.cases),encoding:"utf8"});
+ expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(corpus.cases.map(row=>row.retire));
+ for(const row of corpus.cases){
+  const w=world(row.hostFreeGiB),now=Date.now(),id=row.id,paths=lanePathsV1(w.root,id);
+  await ensureLaneImageV1(w.root,id,{...w.ports,hostFreeBytes:()=>100*GiB},w.fake);
+  mkdirSync(paths.base,{recursive:true});writeFileSync(paths.metadata,JSON.stringify({version:1,id,createdMs:now-row.usedAgeMs,usedMs:now-row.usedAgeMs,holdUntilMs:now+row.holdDeltaMs}));
+  const used=new Date(now-row.usedAgeMs);utimesSync(paths.metadata,used,used);
+  const measured={...w.ports,rule:{...rule,roots:[{...rule.roots[0]!,needBytes:2*GiB}]},measure:()=>({usedBytes:GiB,hostFreeBytes:row.hostFreeGiB*GiB})};
+  const retired=await retireClampedLaneImagesV1(w.root,measured,now,{...w.fake,available:()=>GiB/2});
+  expect(retired.includes(id)).toBe(row.retire);
+ }
+});
+
+test("emergency retirement tries ordinary lanes first, rechecks recovered space and never takes a claimed lane",async()=>{
+ const w=world(100),now=Date.now();let free=GiB;
+ for(const id of["qretain","pnormal","pclaim1"]){
+  await ensureLaneImageV1(w.root,id,w.ports,w.fake);
+  const paths=lanePathsV1(w.root,id);mkdirSync(paths.base,{recursive:true});writeFileSync(paths.metadata,JSON.stringify({version:1,id,createdMs:now,usedMs:now}));
+ }
+ const claim=tryClaimV1(join(w.root,UNIT_CACHE_POLICY_V1.layout.locks),"lane-pclaim1")!;
+ const ports:LaneImagePortsV1={...w.ports,hostFreeBytes:()=>free,rule:{...rule,roots:[{...rule.roots[0]!,needBytes:2*GiB}]},measure:()=>({usedBytes:GiB,hostFreeBytes:free}),lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free=100*GiB;}}};
+ try{expect(await retireClampedLaneImagesV1(w.root,ports,now,{...w.fake,available:()=>GiB/2})).toEqual(["pnormal"]);}finally{claim.release();}
+ expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort()).toEqual(["pclaim1","qretain"]);
 });

@@ -16,6 +16,65 @@ Feature: The dashboard is the only control plane for developer processes
     And an explicit owner-supplied executable path is retained without reading an installation record
 
   @pty
+  Scenario: A selected overview task can be stopped in both languages
+    Given the isolated ordinary task and localized dashboard labels from the shared journey fixture
+    When the developer searches for and starts the task and types into its output pane
+    Then the independent terminal model shows the real process output
+    When the developer switches to the overview, selects the running task and presses the Stop shortcut
+    Then the overview and the workspace daemon both report the selected task as exited
+
+  @pty
+  Scenario: A selected overview task can be stopped during disconnection
+    Given the isolated ordinary task is running under the actual workspace daemon
+    When the transport disconnects and the developer presses the Stop shortcut
+    Then the independent terminal model shows the localized pending request and the process is still alive
+    When the transport reconnects and the daemon replays the same running process
+    Then the overview and the daemon both report that process has exited
+
+  @pty
+  Scenario: A launch stranded before the daemon reaches the same task after reconnect
+    Given the launcher is connected to its workspace daemon through the private transport relay
+    When the developer starts the localized task and the relay drops its first launch frame
+    Then the process has no output while the connection is unavailable
+    When the transport reconnects and the daemon replays its state
+    Then the independent terminal model shows output from the task with the original session identifier
+    When the developer withdraws a different unresolved launch before reconnecting
+    Then the overview reports the withdrawal and the daemon has not run that task
+
+  @pty
+  Scenario: The fleet shows live detail and store loss in both languages
+    Given an isolated store publishing readiness for one origin
+    When the developer opens the fleet from the keyboard, selects the origin and opens its detail
+    Then the terminal shows the localized fleet overview and the selected origin's localized detail
+    When the developer returns to the fleet overview and the store becomes unreadable
+    Then the terminal reports the unavailable source and the keyboard can still return to the task overview
+    When the store becomes readable again and the developer returns to the fleet
+    Then the live origin is visible again
+
+  @pty
+  Scenario: A failed check restarts from its selected Tasks row
+    Given the developer binds restart to a different chord
+    When the developer launches a check that exits nonzero and selects its ended row in Tasks
+    Then the footer shows the effective restart chord in the current language
+    When the developer presses the visible restart chord
+    Then the original session records the same exit and retains both attempts' output
+
+  Scenario: A second dashboard stops only the selected task group
+    Given the developer launches an independent-stop compound and a separate task
+    When another dashboard attaches and selects a running member
+    Then the footer shows its configured group stop chord and live member count in the current language
+    When the developer presses the visible group stop chord
+    Then both views see every original member end while the separate task keeps running
+    And restarting one ended member runs it independently of the ended group
+
+  Scenario: A custom filter selects the right task and fleet origin in both languages
+    Given a live task, another running task, a ready worker and a missing worker
+    When the developer filters tasks by localized status and name and stops the selected task
+    Then the other task remains running
+    When the developer filters origins, opens the matching worker, and returns to Fleet
+    Then the filter and selected worker survive the detail round trip
+
+  @pty
   Scenario: A draft starts and is discarded after visible confirmation
     Given an isolated workspace without the requested draft
     When a developer fills the required draft title in its launcher form
@@ -34,6 +93,25 @@ Feature: The dashboard is the only control plane for developer processes
     Then the supervised task shows the reopened ticket and exits successfully
     And independent JSON parsing proves open status, retained history and the exact new prompt
     And the important document is restored as an empty file
+
+  @pty
+  Scenario: Two dashboard users can create a first ticket without overwriting each other
+    Given an empty ticket collection and two dashboard sessions sharing its repository
+    When both users fill and confirm the same title with their own request and client
+    Then one supervised operation opens exactly one durable ticket
+    And the other operation reports that the title is already in use
+    And the ticket contains precisely the winning request and client
+    And the second dashboard can find the new ticket without a manual refresh
+
+  @pty
+  Scenario: A new ticket-backed task appears in a running dashboard
+    Given a dashboard loaded before the first ticket arrives in a pre-existing date folder
+    When an open ticket and its command declaration arrive and the launcher is opened
+    Then the declared task appears without manual refresh
+    And the daemon runs its command and reports its output under the exact ticket command id
+    When the developer stops the task and the ticket closes while the next launch form is open
+    Then the dashboard refuses the stale launch and removes its choice
+    And the exited task remains in the session history
 
   @pty
   Scenario: The terminal driver reports physical emoji widths
@@ -262,8 +340,8 @@ Feature: The dashboard is the only control plane for developer processes
     And the original server output remains in its logs
 
   @pty
-  Scenario: A German form submits choices flags quoted arguments and environment
-    Given a real German dashboard and a required text choice and flag form
+  Scenario: A localized form submits choices flags quoted arguments and environment
+    Given a real dashboard in English or German and a required text choice and flag form
     When the developer types Unicode text chooses beta enables the flag and adds quoted arguments and environment
     Then the independent terminal shows localized required parameters and the start action
     And exactly one process receives the portable fixture output
@@ -343,6 +421,14 @@ Feature: The dashboard is the only control plane for developer processes
     Then the task started from the German dashboard printed German and the other printed English
 
   @pty
+  Scenario: A cancelled task replays its exact terminal receipt after reattaching
+    Given a workspace task that emits a distinctive final line when interrupted
+    When the developer launches it from the keyboard, sends input and stops it
+    Then the live view shows that task's terminal receipt and exact exit code
+    And a fresh view and the task log replay the same receipt without launching the task again
+    And stopping and restarting the daemon preserves the same task and receipt
+
+  @pty
   Scenario: Maximum native document stays responsive
     Given a 1 MiB Unicode document inside a dedicated directory of 4096 entries
     When I browse and load it within the authored 5000 millisecond budgets
@@ -350,3 +436,35 @@ Feature: The dashboard is the only control plane for developer processes
     And both viewport directions stay responsive
     And closing the dirty document retains its buffer and original disk bytes
     And returning to editing cancels the pending close rather than claiming worker cancellation
+
+  @pty
+  Scenario: Open one archived task without replaying the other retained outputs
+    Given a cold workspace with 128 retained tasks whose logs total 32 MiB
+    When a person filters the task catalogue and opens the selected archived task
+    Then the exact retained receipt is shown on screen
+    And the person can launch and stop a new task using either supported language
+    And the archived receipt and new task identity remain available through the daemon
+
+  @pty
+  Scenario: Launch or preview one repository test file from the keyboard
+    Given the authored repository test-file action is visible in the launcher
+    When a person enters a workspace-relative test path with spaces and a leading dash
+    Then the run or preview mode reaches the repository test gate as one literal path operand
+    And the daemon retains the launched task's output and exit
+
+  @pty
+  Scenario: Preview a native test through the repository gate
+    Given the unchanged repository test-file action has the native Go test planning laws
+    When a person previews a test named with a leading dash, space and Unicode in English or German
+    Then the actual native Repo gate reports the exact file and runner in the task's retained output
+    And the daemon records the preview as a successful process
+
+  @pty
+  Scenario: Require a fleet worker and cancel the exact supervised file test
+    Given the authored file test launcher and a fleet observation for a ready worker
+    When a person launches its fleet-only mode from the keyboard
+    Then the process receives the exact file and the remote-only option
+    And the person can inspect the reported origin while the launched task continues
+    And a temporary loss of the fleet store leaves the selected saved observation visible and the task running
+    When the person returns to the task overview and stops the running task
+    Then the daemon retains the exact worker-tagged stop receipt and the same task's exit

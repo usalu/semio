@@ -3,6 +3,7 @@ package codebase
 import (
 	os "os"
 	filepath "path/filepath"
+	strings "strings"
 
 	model "github.com/usalu/semio/repo/model"
 	statutes "github.com/usalu/semio/repo/statutes"
@@ -98,6 +99,9 @@ func (ctx *CodebaseContext) GetBundleForFile(filePath string) string {
 // ℹGetBundleInfo returns the bundle info of the CodebaseContext.
 func (ctx *CodebaseContext) GetBundleInfo(path string) (name, root string, ok bool) {
 	normalizedPath := workspace.NormalizePath(path)
+	for strings.HasPrefix(normalizedPath, "./") {
+		normalizedPath = normalizedPath[2:]
+	}
 	var matchedBundle string
 	var matchedRoot string
 	var matchedLen int

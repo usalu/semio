@@ -1,0 +1,86 @@
+"""🧪 Actual retained RemoveCell adapter against source-shaped framework types."""
+from pathlib import Path
+import runpy,tempfile,subprocess,shutil
+
+ticket=Path(__file__).parent
+prior=runpy.run_path(str(ticket/'audit-xlsx-retained-remove-preparation.py'));s=prior['s']
+s=s.replace('dispatch:u64,_p:PhantomData', 'dispatch:u64,issuer:u64,_p:PhantomData').replace('dispatch:DISPATCH.fetch_add(1,std::sync::atomic::Ordering::Relaxed),_p:PhantomData','dispatch:DISPATCH.fetch_add(1,std::sync::atomic::Ordering::Relaxed),issuer:7,_p:PhantomData').replace('OriginalSourceTurnIdentity(7,self.dispatch)','OriginalSourceTurnIdentity(self.issuer,self.dispatch)')
+s=s.replace('pub struct RetainedWorkOutcome<T>{result:Result<T,ValueError>,work:u128}','pub struct RetainedWorkOutcome<T,E=ValueError>{result:Result<T,E>,work:u128}')
+s=s.replace('pub struct OriginalRetirementPoll;','pub type OriginalRetirementPoll=RetainedWorkPoll;')
+s=s.replace("fn invariant(_:&'static str)->Self{Self}","fn invariant(_:&'static str)->Self{Self} fn literal(_:ValueRefusalKind,_:&str)->Self{Self}")
+s=s.replace('use remove::*;','pub use remove::*;')
+s=s.replace('pub use super::{RetainedCloneGrant,RetainedCloneStep};','pub use super::{RetainedCloneGrant,RetainedCloneStep,RetainedCloneClose};')
+s=s.replace('struct Remove{address:', 'pub struct Remove{address:')
+s=s.replace('extern crate self as semio_framework_value;','extern crate self as semio_framework_value; extern crate self as semio_framework_replication_mutation; extern crate self as semio_framework_replication_retained; extern crate self as semio_framework_value_factory; extern crate self as semio_s_artifact_stdio_xlsx_base_retained_remove;')
+s=s.replace('pub mod cell_address {','pub mod cell_address { pub use crate::{WorksheetScratchFailure}; pub mod scratch_growth {pub use crate::{ScratchGrowth,ScratchGrowthFailure};}',1)
+framework=Path('🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🦀️.rs').read_text();i=framework.index('pub trait RetainedMutationPreparation');trait=framework[i:framework.index('/// 🧬️ Retained semantics',i)].replace('P,M:Mutation<P,Diff:RetainedDiff<P>>','P,M:Mutation<P>').replace('semio_framework_value::','crate::')
+stub=r"""
+pub enum ValueRefusalKind{UnsupportedOwner}
+pub trait Mutation<P>{type Diff;}
+pub enum RetainedMutationDecision<D>{Admitted(D,Vec<()>),Refused(Vec<()>)}
+pub trait OwnedFactory<T>:Send+Sync{} impl<T> OwnedFactory<T> for (){}
+pub struct RetainedMutationCloseContext<'a,M>{pub mutations:&'a std::sync::Arc<dyn OwnedFactory<M>>}
+impl<M> Copy for RetainedMutationCloseContext<'_,M>{}impl<M> Clone for RetainedMutationCloseContext<'_,M>{fn clone(&self)->Self{*self}}
+pub type RetirementPollExit=ValueError;
+pub enum RetainedWorkPoll<T=RetainedCloneStep,E=ValueError>{Complete(RetainedWorkOutcome<T,E>),Pending{work:u128}}
+pub type Done<'a>=Result<RetainedCloneStep,ValueError>;
+pub struct Reply<'a>(std::marker::PhantomData<&'a()>);
+impl<'a> Reply<'a>{fn complete(self,step:Result<RetainedCloneStep,ValueError>)->Done<'a>{step}fn progress(self)->Self{self}}
+#[derive(Default)]pub struct Flight;impl Flight{fn idle(&self)->bool{true}}
+pub fn conclude<'a>(_:&mut RetainedAllocationEffect<'_>,_:u128,r:Result<RetainedCloneStep,ValueError>,_:u128,_:impl FnOnce(&RetainedCloneStep)->RetainedCloneProgress,reply:Reply<'a>)->Result<Done<'a>,ValueError>{Ok(reply.complete(r))}
+pub fn polled(_: &mut Flight,e:&mut RetainedAllocationEffect<'_>,_:bool,_:u8,_:usize,work:&mut u128,f:impl FnOnce(&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll)->Result<Result<RetainedCloneStep,ValueError>,ValueError>{match f(e){RetainedWorkPoll::Complete(t)=>{*work+=t.work;Ok(t.result)},RetainedWorkPoll::Pending{..}=>Err(ValueError)}}
+pub mod retained {pub use crate::{Done,Flight,Reply,RetainedMutationCloseContext,RetainedMutationDecision,RetainedMutationPreparation,conclude,polled};}
+pub struct RetainedCloneClose{empty:bool} impl Default for RetainedCloneClose{fn default()->Self{Self{empty:true}}}
+impl RetainedCloneClose{
+ fn is_empty(&self)->bool{self.empty}fn next_owner_demands<T>(&self,_:bool,_:&Option<()>,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:8,depth:1,..Default::default()})}fn next_owner_work<T>(&self,_:bool,_:&Option<()>,_:usize)->Result<u64,ValueError>{Ok(1)}
+ fn requires_original_birth(&self)->bool{false}fn requires_original_control(&self)->bool{!self.empty}fn step_original_birth(&mut self,_:&mut OriginalRetirementCloseLoan<'_>,_:RetainedCloneGrant)->OriginalRetirementPoll{unreachable!()}
+ fn begin_granted<T>(&mut self,value:&mut Option<T>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneStep>>{e.performed(1).unwrap();drop(value.take());self.empty=false;RetainedWorkOutcome{result:Ok(Some(RetainedCloneStep::Progress(Default::default()))),work:1}}
+ fn step_original_into<'a>(&mut self,_:&mut OriginalRetirementCloseLoan<'_>,_:usize,e:&mut RetainedAllocationEffect<'_>,reply:Reply<'a>)->Result<Done<'a>,ValueError>{e.performed(1).unwrap();self.empty=true;Ok(reply.complete(Ok(RetainedCloneStep::Complete(Default::default()))))}
+ fn recover_step_original_into<'a>(&mut self,a:&mut OriginalRetirementCloseLoan<'_>,b:usize,c:&mut RetainedAllocationEffect<'_>,d:Reply<'a>)->Result<Done<'a>,ValueError>{self.step_original_into(a,b,c,d)}
+ fn step_into<'a>(&mut self,_:usize,_:&mut RetainedAllocationEffect<'_>,_:Reply<'a>)->Result<Done<'a>,ValueError>{unreachable!()}
+ fn recover_step_into<'a>(&mut self,b:usize,c:&mut RetainedAllocationEffect<'_>,d:Reply<'a>)->Result<Done<'a>,ValueError>{self.step_into(b,c,d)}
+}
+pub mod vector{pub use crate::FactoryVectorRetirement;}
+pub struct FactoryVectorRetirement<T>{done:bool,_p:std::marker::PhantomData<T>}
+impl<T> FactoryVectorRetirement<T>{fn terminal_is_empty(&self)->bool{self.done}fn demands(&self,_:&std::sync::Arc<dyn OwnedFactory<T>>,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}fn close_work_demand(&self,_:&std::sync::Arc<dyn OwnedFactory<T>>,_:usize)->Result<u64,ValueError>{Ok(1)}fn constructor_demand()->RetirementDemand{Default::default()}fn requires_original_birth(&self)->bool{false}fn requires_original_control(&self)->bool{!self.done}fn close_original_birth_step(&mut self,_:&mut OriginalRetirementCloseLoan<'_>,_:RetainedCloneGrant)->OriginalRetirementPoll{unreachable!()}fn close_original_step(&mut self,_:&mut OriginalRetirementCloseLoan<'_>,_:usize,e:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{e.performed(1).unwrap();self.done=true;RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:1})}fn close_step(&mut self,_:&std::sync::Arc<dyn OwnedFactory<T>>,_:usize,_:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{unreachable!()}fn admit(rows:&mut Option<Vec<T>>,out:&mut Option<Self>,e:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{e.performed(1).unwrap();drop(rows.take());*out=Some(Self{done:false,_p:std::marker::PhantomData});RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:1})}}
+pub struct ScratchGrowthFailure;pub enum WorksheetScratchFailure{Growth(ScratchGrowthFailure)}impl WorksheetScratchFailure{fn into_value_and_progress(self)->(ValueError,RetainedCloneProgress){(ValueError,Default::default())}}
+pub struct ScratchGrowth<T:Copy+Default>{next:Vec<T>,target:usize}
+impl<T:Copy+Default> ScratchGrowth<T>{
+ fn allocation_demand(_:&Vec<T>,_:usize)->Result<RetirementDemand,ScratchGrowthFailure>{Ok(RetirementDemand{copy_bytes:100,depth:1,..Default::default()})}fn retire_original_demand(_:&Option<Vec<T>>)->Result<RetirementDemand,ScratchGrowthFailure>{Ok(RetirementDemand{copy_bytes:100,depth:1,..Default::default()})}fn retained_bytes(&self)->usize{self.next.capacity()*std::mem::size_of::<T>()}fn initialized(&self)->usize{self.next.len()}fn advance_demand(&self,_:&Vec<T>)->Result<RetirementDemand,ScratchGrowthFailure>{Ok(RetirementDemand{copy_bytes:100,depth:1,..Default::default()})}fn finish_demand(&self,_:&Vec<T>,_:&Option<Vec<T>>)->Result<RetirementDemand,ScratchGrowthFailure>{Ok(RetirementDemand{copy_bytes:100,depth:1,..Default::default()})}fn cancel_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:100,depth:1,..Default::default()}}
+ fn allocate_funded(_:&Vec<T>,target:usize,out:&mut Option<Self>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ScratchGrowthFailure>{e.performed(1).unwrap();*out=Some(Self{next:Vec::with_capacity(target),target});RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:1}}
+ fn retire_original_funded(out:&mut Option<Vec<T>>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ScratchGrowthFailure>{e.performed(1).unwrap();*out=None;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:1}}
+ fn advance_funded(&mut self,old:&Vec<T>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ScratchGrowthFailure>{e.performed(1).unwrap();self.next.push(old.get(self.next.len()).copied().unwrap_or_default());RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:1}}
+ fn finish_funded(&mut self,old:&mut Vec<T>,out:&mut Option<Vec<T>>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ScratchGrowthFailure>{e.performed(1).unwrap();*out=Some(std::mem::replace(old,std::mem::take(&mut self.next)));RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:1}}
+ fn cancel_funded(&mut self,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ScratchGrowthFailure>{e.performed(1).unwrap();self.next=Vec::new();RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:1}}
+}
+"""
+source=next(Path('✏️s').rglob('🧳️retained-store/numeric-remove.rs')).read_text().replace('//!','//',1)
+source=source.replace('use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{diff::XlsxDiff, snapshot::{XlsxCellValue, XlsxSnapshot}};','use crate::schema::diff::XlsxDiff; use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxSnapshot};')
+frames=next(Path('✏️s').rglob('🧳️retained-store/revision-frames.rs')).read_text().replace('//!','//',1)
+source=source.replace('use semio_s_artifact_stdio_xlsx_base_retained_remove::{NumericRemoveMutationSource, NumericRemovalSources, StoreNumericRemovalPreparation, StoreNumericRemovalPreparationStep};','use crate::{NumericRemoveMutationSource, NumericRemovalSources}; use crate::prep::{StoreNumericRemovalPreparation, StoreNumericRemovalPreparationStep};')
+exercise=r"""
+pub struct TestMutation{leaf:Option<crate::Remove>,inverse:Option<(XlsxCellVacancyAddress,XlsxCellValue)>}
+impl Mutation<XlsxSnapshot> for TestMutation{type Diff=XlsxDiff;}
+impl NumericRemovalMutation for TestMutation{type Remove=crate::Remove;fn numeric_removal(&self)->Option<&Self::Remove>{self.leaf.as_ref()}fn numeric_removal_inverse(address:XlsxCellVacancyAddress,value:XlsxCellValue)->Self{Self{leaf:None,inverse:Some((address,value))}}}
+pub fn adapter_law(original:&crate::Remove,snapshot:&XlsxSnapshot,expected:&str,mode:u8){
+ let a=&original.address;let mutation=TestMutation{leaf:Some(crate::Remove{address:crate::XlsxWorksheetAddress{part_path:a.part_path.clone(),local_name:a.local_name.clone(),namespace_uri:a.namespace_uri.clone(),node_path:a.node_path.clone(),revision:a.revision.clone()},keep_row:original.keep_row}),inverse:None};
+ let draft=RetainedCloneRef{value:&mutation,identity:(101,0,0,0)};let source=RetainedCloneRef{value:snapshot,identity:(102,0,0,0)};let mut owner=RetainedNumericRemove::<TestMutation>::new();let mut terminal=false;
+ for _ in 0..10{let max=128;let q=owner.decision_demand(draft,source,128,max).unwrap();let w=owner.decision_work_demand(draft,source,128,max).unwrap();assert!(w>0&&w<=max);let mut paid=crate::effect(q.copy_bytes,w);let step=owner.decide_reply(draft,source,128,max,&mut paid,Reply(std::marker::PhantomData),false).unwrap().unwrap();assert!(paid.performed_work()>0);if matches!(step,RetainedCloneStep::Complete(_)){terminal=true;break}}
+ for _ in 0..50000{if terminal{break}let max=5000;let q=owner.decision_demand(draft,source,128,max).unwrap();let w=owner.decision_work_demand(draft,source,128,max).unwrap();assert!(w>0);let mut denied=crate::effect(0,w);let step=owner.decide_reply(draft,source,128,max,&mut denied,Reply(std::marker::PhantomData),false).unwrap().unwrap();assert!(matches!(step,RetainedCloneStep::Progress(_)));let mut paid=crate::effect(q.copy_bytes,w);let step=owner.decide_reply(draft,source,128,max,&mut paid,Reply(std::marker::PhantomData),false).unwrap().unwrap();if matches!(step,RetainedCloneStep::Complete(_)){terminal=true;break}}
+ assert!(terminal);
+ if mode!=1 || expected!="ready" { match owner.take_decision(){RetainedMutationDecision::Refused(_)=>assert_ne!(expected,"ready"),RetainedMutationDecision::Admitted(diff,_)=>{assert_eq!(expected,"ready");let patch=RetainedCloneRef{value:&diff,identity:(103,0,0,0)};let mut done=false;let mut cut=false;
+  for _ in 0..50000{let max=5000;let q=owner.inverse_demand(draft,source,patch,128,max).unwrap();let w=owner.inverse_work_demand(draft,source,patch,128,max).unwrap();assert!(w>0);let step=owner.inverse_reply(draft,source,patch,128,max,&mut crate::effect(q.copy_bytes,w),Reply(std::marker::PhantomData),false).unwrap().unwrap();if mode==3&&owner.frames.growing(){let bad=RetainedCloneRef{value:snapshot,identity:(999,0,0,0)};let denied=owner.inverse_reply(draft,bad,patch,128,max,&mut crate::effect(q.copy_bytes,w),Reply(std::marker::PhantomData),false);assert!(denied.is_err()||denied.unwrap().is_err());let mut foreign=crate::effect(q.copy_bytes,w);foreign.issuer=9;let denied=owner.inverse_reply(draft,source,patch,128,max,&mut foreign,Reply(std::marker::PhantomData),false);assert!(denied.is_err()||denied.unwrap().is_err());cut=true;break}if matches!(step,RetainedCloneStep::Complete(_)){done=true;break}}
+  if mode==3{assert!(cut)}else{assert!(done);if mode!=2{let rows=owner.take_inverse();assert_eq!(rows.len(),1);let (address,value)=rows[0].inverse.as_ref().unwrap();assert_eq!((address.row,address.column),(2,1));assert!(match (value,crate::expected_boolean(snapshot)){(XlsxCellValue::Number(v),None)=>*v==12.5,(XlsxCellValue::Boolean(v),Some(expected))=>*v==expected,_=>false});drop(rows);}}drop(diff);}} }
+ let mut alien=crate::effect(usize::MAX,1);alien.issuer=9;assert!(owner.begin_close_paid(&mut alien).result.is_err());assert!(!owner.close_started());let mut e=crate::effect(usize::MAX,1);owner.begin_close_paid(&mut e).result.unwrap();let factory:std::sync::Arc<dyn crate::OwnedFactory<TestMutation>>=std::sync::Arc::new(());let context=RetainedMutationCloseContext{mutations:&factory};let mut original_steps=0;
+ for _ in 0..100{if owner.terminal_is_empty(){break}let q=owner.close_demand(context,128).unwrap();let w=owner.close_work_demand(context,128).unwrap();if owner.requires_original_control(){let refused=owner.close_reply(context,None,128,&mut crate::effect(q.copy_bytes,w),Reply(std::marker::PhantomData),false);assert!(refused.is_err()||refused.unwrap().is_err());let mut loan=OriginalRetirementCloseLoan{_p:std::marker::PhantomData};owner.close_reply(context,Some(&mut loan),128,&mut crate::effect(q.copy_bytes,w),Reply(std::marker::PhantomData),false).unwrap().unwrap();original_steps+=1;}else{owner.close_reply(context,None,128,&mut crate::effect(q.copy_bytes,w),Reply(std::marker::PhantomData),false).unwrap().unwrap();}}
+ assert!(owner.terminal_is_empty());if expected=="ready"&&(mode==1||mode==2){assert!(original_steps>0);}
+}
+pub fn frame_law(){let mut f=Frames::default();for target in [5,13]{f.request(target,&crate::effect(usize::MAX,1)).unwrap();let mut foreign=crate::effect(usize::MAX,1);foreign.issuer=9;assert!(f.advance(&mut foreign).result.is_err());for _ in 0..100{let(d,w)=f.quote().unwrap();let turn=f.advance(&mut crate::effect(d.copy_bytes,w));assert!(turn.work<=w as u128);turn.result.unwrap();if !f.pending(){break}}assert_eq!(f.slice().unwrap().len(),target);}for _ in 0..30{if f.empty(){break}let(d,w)=f.close_quote().unwrap();f.close(&mut crate::effect(d.copy_bytes,w)).result.unwrap();}assert!(f.empty());}
+"""
+marker='fn element(name:&str,attrs:&[(&str,&str)],children:Vec<XmlNode>)->XmlNode'
+assert marker in s;s=s.replace(marker,stub+trait+'\nmod revision_frames{'+frames+'}\nmod store_adapter{'+source+exercise+'}\n'+marker,1)
+s=s.replace('fn main(){','fn main(){store_adapter::frame_law();',1)
+s=s.replace(' selection(source,issued,expected);',' for mode in 0..4{store_adapter::adapter_law(&original,&snapshot,expected,mode);} selection(source,issued,expected);',1)
+with tempfile.TemporaryDirectory(prefix='numeric-removal-store-',dir=ticket/'🗑️generated') as d:
+ src=Path(d)/'law.rs';exe=Path(d)/'law';src.write_text(s);subprocess.run([shutil.which('rustc'),'--edition=2021','-Awarnings',str(src),'-o',str(exe)],check=True,timeout=60);subprocess.run([str(exe)],check=True,timeout=60)
+print('Actual generic Store removal adapter typechecks against shaped trait and exercises resumable frame growth')

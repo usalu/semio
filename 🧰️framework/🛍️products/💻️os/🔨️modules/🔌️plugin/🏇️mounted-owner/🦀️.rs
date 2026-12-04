@@ -37,6 +37,18 @@ pub fn covering_grant(loan: RetainedCloneGrant, demand: RetirementDemand, ceilin
     RetainedCloneGrant { maximum_copy_bytes: cover(loan.maximum_copy_bytes, demand.copy_bytes, ceiling.maximum_copy_bytes), maximum_capacity_bytes: cover(loan.maximum_capacity_bytes, demand.capacity_bytes, ceiling.maximum_capacity_bytes), maximum_release_bytes: cover(loan.maximum_release_bytes, demand.release_bytes, ceiling.maximum_release_bytes), maximum_depth: cover(loan.maximum_depth, demand.depth, ceiling.maximum_depth), ..loan }
 }
 
+/// 🪜️ Covers only demands larger than a fresh close batch, leaving a spent ordinary batch for the next turn.
+pub fn covering_close_grant(loan: RetainedCloneGrant, baseline: RetainedCloneGrant, demand: RetirementDemand, ceiling: RetainedCloneGrant) -> RetainedCloneGrant {
+    let covered = covering_grant(loan, demand, ceiling);
+    RetainedCloneGrant {
+        maximum_copy_bytes: if demand.copy_bytes > baseline.maximum_copy_bytes { covered.maximum_copy_bytes } else { loan.maximum_copy_bytes },
+        maximum_capacity_bytes: if demand.capacity_bytes > baseline.maximum_capacity_bytes { covered.maximum_capacity_bytes } else { loan.maximum_capacity_bytes },
+        maximum_release_bytes: if demand.release_bytes > baseline.maximum_release_bytes { covered.maximum_release_bytes } else { loan.maximum_release_bytes },
+        maximum_depth: if demand.depth > baseline.maximum_depth { covered.maximum_depth } else { loan.maximum_depth },
+        ..loan
+    }
+}
+
 impl MountedOwnerPolicyV1 {
     /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the turn, 16 MiB capacity so a whole-document clone fits one apply, 1 MiB release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
     pub const INTERACTIVE_COMPONENT: Self = {
@@ -232,9 +244,10 @@ impl<'turn, 'context> MountedOwnerTurnV1<'turn, 'context> {
         let before = self.progress;
         let mut step = S::retirement_yield();
         for _ in 0..self.grant().maximum_items {
-            step = self.advance_lifecycle(&with_progress, &mut producer)?;
+            step = self.advance_covering_lifecycle(&with_progress, &mut producer)?;
             if step.retirement_complete()
                 || step.retirement_progress().unwrap_or_default() == RetainedCloneProgress::default()
+                || !self.current_progress.fits(self.grant)
                 || self.grant().maximum_items == 0
                 || self.context.deadline_exceeded()
             {

@@ -5,6 +5,9 @@ use calamine::{Reader, Xlsx};
 use quick_xml::{events::Event, reader::Reader as XmlReader, Writer, XmlVersion};
 use semio_s_plugin_stdio_document_test_oracle::ooxml::{read_parts, write_parts};
 
+#[path = "anchor.rs"]
+pub mod anchor;
+
 fn formula_free(input: &[u8]) -> Result<(), String> {
     if !cell_address::workbook_requests_calculation(input)? { return Err("array creation witness requires an existing full-calculation-on-load flag".into()); }
     let mut workbook: Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(input)).map_err(|error| error.to_string())?;

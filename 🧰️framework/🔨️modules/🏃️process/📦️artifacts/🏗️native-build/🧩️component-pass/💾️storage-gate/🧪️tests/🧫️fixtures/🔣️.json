@@ -138,5 +138,73 @@
     "ownQuantile": 0.95,
     "expectedMedian": 8,
     "expectedP95": 400
-  }
+  },
+  "unverifiedPresent": [
+    {
+      "presentMiB": 0,
+      "predictedMiB": 9000,
+      "reserveMiB": 2048,
+      "headroomMiB": 10000,
+      "admitted": false
+    },
+    {
+      "presentMiB": 9951,
+      "predictedMiB": 9000,
+      "reserveMiB": 2048,
+      "headroomMiB": 10000,
+      "admitted": false
+    },
+    {
+      "presentMiB": 9951,
+      "predictedMiB": 9000,
+      "reserveMiB": 2048,
+      "headroomMiB": 11048,
+      "admitted": true
+    }
+  ],
+  "mountHeadroom": [
+    {
+      "rootDevice": "home",
+      "rootBytes": 16,
+      "hostBytes": 16,
+      "mounts": [
+        {
+          "device": "home",
+          "available": 14
+        },
+        {
+          "device": "lane",
+          "available": 3
+        },
+        {
+          "device": "lane",
+          "available": 3
+        }
+      ],
+      "expected": 3
+    },
+    {
+      "rootDevice": "home",
+      "rootBytes": 16,
+      "hostBytes": 12,
+      "mounts": [
+        {
+          "device": "home",
+          "available": 4
+        },
+        {
+          "device": "lane",
+          "available": 20
+        }
+      ],
+      "expected": 12
+    },
+    {
+      "rootDevice": "home",
+      "rootBytes": 8,
+      "hostBytes": 20,
+      "mounts": [],
+      "expected": 8
+    }
+  ]
 }

@@ -21,6 +21,24 @@ fn tabs_and_titles_come_from_the_task_label_with_status_as_a_glyph() {
 }
 
 #[test]
+fn a_session_page_keeps_hidden_tasks_current_and_preserves_focus() {
+  let (mut dashboard, mut tui) = view();
+  let running = session("hidden", label("test", "hidden task", ""), SessionStatus::Running, None);
+  dashboard.update_session(&mut tui, running.clone());
+  assert!(!dashboard.close_window(&mut tui, 1));
+  let focus = tui.focus();
+  dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: vec![
+    SessionInfo { status: SessionStatus::Exited, code: Some(0), ..running },
+    session("other", label("test", "visible task", ""), SessionStatus::Running, None),
+  ], more: true }));
+  assert_eq!(tui.focus(), focus);
+  assert_eq!(dashboard.windows.len(), 2);
+  assert_eq!(dashboard.windows[1].session().unwrap().session_id, "other");
+  let NodeContent::Widget(WidgetState::List(list)) = &tui.scene.node(dashboard.windows[0].list).content else { panic!("overview list expected") };
+  assert!(list.items.iter().any(|row| row.contains("hidden task") && row.contains("exited")));
+}
+
+#[test]
 fn confirmation_is_operable_with_the_mouse() {
   let (mut dashboard, mut tui) = view();
   press(&mut dashboard, &mut tui, &[ctrl('b'), key('n')]);
@@ -122,6 +140,91 @@ fn selection_before_connection_retains_an_owned_cancellable_start() {
   press(&mut dashboard, &mut tui, &[ctrl('b'), key('c')]);
   assert!(dashboard.link.pending.is_empty());
   assert_eq!(dashboard.sessions[&session_id].code, Some(130));
+}
+
+#[test]
+fn launch_delivery_matches_the_shared_cases() {
+  let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+  for case in fixture["starts"].as_array().unwrap() {
+    let (mut dashboard, mut tui) = view();
+    dashboard.link.online_for_test = !case["queued"].as_bool().unwrap();
+    start_through_the_launcher(&mut dashboard, &mut tui, "quiz build");
+    let id = dashboard.sessions.keys().next().unwrap().clone();
+    let command = &dashboard.sessions[&id].command;
+    assert_eq!(command.cmd, fixture["gate"]["program"].as_str().unwrap());
+    assert_eq!(serde_json::to_value(&command.args[..2]).unwrap(), fixture["gate"]["arguments"]);
+    assert_eq!(command.env.iter().any(|(name, value)| name == dashboard_registry::GRAPH_REUSE.0 && value == dashboard_registry::GRAPH_REUSE.1), fixture["gate"]["graphReuse"].as_bool().unwrap());
+    match case["event"].as_str().unwrap() {
+      "stop" => assert!(dashboard.cancel_pending_start(&mut tui, &id)),
+      "error" => {
+        let error = ServerMsg::error(dashboard_wire::ipc::code::INVALID, "fixture", Some(&id));
+        dashboard.apply(&mut tui, Message::Control(error));
+      }
+      "session_changed" => {
+        let mut info = dashboard.sessions[&id].clone();
+        info.status = SessionStatus::Running;
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(info) }));
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+      }
+      "replay_complete" => {
+        dashboard.link.restoring = true;
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+      }
+      event => panic!("unexpected case: {event}"),
+    }
+    assert_eq!(serde_json::to_value(dashboard.sessions[&id].status).unwrap(), case["expected"], "{}", case["name"]);
+  }
+}
+
+#[test]
+fn a_missing_launch_replays_with_the_original_epoch_and_sequence() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📨️launch-recovery.json")).unwrap();
+    for row in fixture["terminal"].as_array().unwrap() {
+        let (mut dashboard, mut tui) = view();
+        dashboard.link.online_for_test = true;
+        dashboard.apply(&mut tui, Message::Control(serde_json::from_value(fixture["epochMessage"].clone()).unwrap()));
+        start_through_the_launcher(&mut dashboard, &mut tui, "quiz build");
+        let original = dashboard.link.outbox.iter().find(|message| matches!(message, ClientMsg::SpawnGroup { .. })).unwrap().clone();
+        let ClientMsg::SpawnGroup { members, receipt, .. } = &original else { unreachable!() };
+        let id = members[0].session_id.clone();
+        assert_eq!(serde_json::to_value(receipt).unwrap(), fixture["receipt"]);
+        dashboard.link.outbox.clear();
+        dashboard.link.online_for_test = false;
+        dashboard.apply(&mut tui, Message::Disconnected("fixture connection lost".into()));
+        if row["withdraw"] == true {
+            let index = dashboard.focused_index(&tui);
+            dashboard.control_session(&mut tui, index, "stop-task");
+        }
+        dashboard.state = LinkState::Connected;
+        dashboard.link.online_for_test = true;
+        dashboard.link.restoring = true;
+        dashboard.apply(&mut tui, Message::Control(serde_json::from_value(fixture["newEpoch"].clone()).unwrap()));
+        if row["confirmed"] == true {
+            let mut session = dashboard.sessions[&id].clone();
+            session.status = SessionStatus::Running;
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: vec![session], more: false }));
+        }
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: Some(id.clone()) }));
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. })));
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+        let actual: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::SpawnGroup { .. })).collect();
+        assert_eq!(actual, if row["resend"] == true { vec![&original] } else { Vec::new() }, "{}", row["name"]);
+        assert_eq!(serde_json::to_value(dashboard.sessions[&id].status).unwrap(), row["status"]);
+    }
+}
+
+#[test]
+fn submitting_the_same_waiting_task_reuses_its_window() {
+  for online in [false, true] {
+    let (mut dashboard, mut tui) = view();
+    dashboard.link.online_for_test = online;
+    start_through_the_launcher(&mut dashboard, &mut tui, "quiz build");
+    let id = dashboard.sessions.keys().next().unwrap().clone();
+    start_through_the_launcher(&mut dashboard, &mut tui, "quiz build");
+    assert_eq!(dashboard.sessions.len(), 1);
+    assert_eq!(dashboard.selected_session_id(dashboard.focused_index(&tui)), Some(id.as_str()));
+    assert_eq!(dashboard.link.pending.iter().chain(&dashboard.link.outbox).filter(|message| matches!(message, ClientMsg::SpawnGroup { .. })).count(), 1);
+  }
 }
 
 #[test]
@@ -232,6 +335,30 @@ fn a_refused_view_says_so_in_its_language_and_retries_instead_of_showing_an_empt
 }
 
 #[test]
+fn history_for_one_task_does_not_queue_later_starts() {
+  let vectors: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+  let (mut dashboard, mut tui) = view();
+  dashboard.link.online_for_test = true;
+  dashboard.link.restoring = true;
+  dashboard.restore_sessions();
+  let archived = session("initial", label("test", "archived task", ""), SessionStatus::Exited, Some(0));
+  dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: vec![archived], more: false }));
+  assert!(dashboard.sessions.contains_key("initial"));
+  assert!(!dashboard.windows.iter().any(|window| window.session().is_some()));
+  for row in vectors["taskReplay"].as_array().unwrap() {
+    let message: ServerMsg = serde_json::from_value(row["message"].clone()).unwrap();
+    dashboard.apply(&mut tui, Message::Control(message));
+    assert_eq!(dashboard.link.restoring, row["blocksStart"].as_bool().unwrap(), "{row}");
+  }
+  assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Attach { resume: None, .. })));
+  dashboard.reveal_session(&mut tui, "initial");
+  assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Subscribe { session_id } if session_id == "initial")));
+  start_through_the_launcher(&mut dashboard, &mut tui, "quiz build");
+  assert!(dashboard.link.pending.is_empty());
+  assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::SpawnGroup { .. })));
+}
+
+#[test]
 fn a_replay_clears_only_the_terminal_it_replays() {
   let (mut dashboard, mut tui) = view();
   dashboard.update_session(&mut tui, session("a", label("test", "quiz", ""), SessionStatus::Running, None));
@@ -242,8 +369,8 @@ fn a_replay_clears_only_the_terminal_it_replays() {
   let text = |dashboard: &Dashboard, tui: &mut Tui, index: usize| match tui.scene.node_mut(dashboard.windows[index].list).widget() { Some(WidgetState::Terminal(terminal)) => { terminal.select_all(); terminal.selected_text().unwrap_or_default() } _ => String::new() };
   assert!(!text(&dashboard, &mut tui, 1).contains("alpha-output"));
   assert!(text(&dashboard, &mut tui, 2).contains("beta-output"));
-  assert!(dashboard.link.restoring && dashboard.notice.is_some());
-  dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+  assert!(!dashboard.link.restoring && dashboard.notice.is_some());
+  dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: Some("a".into()) }));
   assert!(!dashboard.link.restoring);
 }
 
@@ -268,4 +395,53 @@ fn the_search_action_starts_a_search_in_the_focused_terminal() {
   let searching = match tui.scene.node_mut(dashboard.windows[1].list).widget() { Some(WidgetState::Terminal(terminal)) => terminal.search().is_some(), _ => false };
   assert!(searching);
   assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::Input { .. })), "the search consumes the keys");
+}
+
+#[test]
+fn stops_issued_offline_reconcile_the_exact_running_instance() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+    let stops = &fixture["stops"];
+    let command = &stops["message"];
+    for case in stops["cases"].as_array().unwrap() {
+        let (mut dashboard, mut tui) = view();
+        let id = command["session_id"].as_str().unwrap().to_string();
+        let pid = command["pid"].as_u64().unwrap() as u32;
+        let started_ms = command["started_ms"].as_u64().unwrap();
+        let original = SessionInfo { session_id: id.clone(), status: SessionStatus::Running, pid: Some(pid), started_ms, ..Default::default() };
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(original.clone()) }));
+        dashboard.reveal_session(&mut tui, &id);
+        let index = dashboard.focused_index(&tui);
+        let previously_sent = case["previouslySent"].as_bool().unwrap_or_default();
+        if previously_sent {
+            dashboard.link.online_for_test = true;
+            dashboard.control_session(&mut tui, index, "stop-task");
+            assert!(dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+            let unrelated = serde_json::from_value(stops["unrelatedError"].clone()).unwrap();
+            dashboard.apply(&mut tui, Message::Control(unrelated));
+            dashboard.link.outbox.clear();
+            dashboard.link.online_for_test = false;
+        }
+        dashboard.apply(&mut tui, Message::Disconnected("fixture connection lost".into()));
+        if !previously_sent {
+            dashboard.control_session(&mut tui, index, "stop-task");
+            assert_eq!(dashboard.notice.as_deref(), stops["waiting"]["en"].as_str());
+        }
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+        dashboard.link.online_for_test = true;
+        dashboard.link.restoring = true;
+        dashboard.state = LinkState::Connected;
+        let replay = match case["replay"].as_str().unwrap() {
+            "same" => vec![original.clone()],
+            "replacement" => vec![SessionInfo { pid: Some(pid+1), ..original.clone() }],
+            "stopping" => vec![SessionInfo { status: SessionStatus::Stopping, ..original.clone() }],
+            "missing" => vec![],
+            value => panic!("unexpected replay {value}"),
+        };
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions: replay, more: false }));
+        assert!(!dashboard.link.outbox.iter().any(|message| matches!(message, ClientMsg::StopRun { .. })));
+        dashboard.apply(&mut tui, Message::Control(ServerMsg::ReplayComplete { session_id: None }));
+        let sent: Vec<_> = dashboard.link.outbox.iter().filter(|message| matches!(message, ClientMsg::StopRun { .. })).collect();
+        assert_eq!(sent.len(), usize::from(case["sent"].as_bool().unwrap()), "{}", case["name"]);
+        if let Some(sent) = sent.first() { assert_eq!(serde_json::to_value(sent).unwrap(), *command); }
+    }
 }

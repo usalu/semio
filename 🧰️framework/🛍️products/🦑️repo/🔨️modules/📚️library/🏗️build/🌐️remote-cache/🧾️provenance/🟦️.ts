@@ -19,13 +19,19 @@ export type DivergenceHourV1=Readonly<{hour:number;count:number;byKind:Readonly<
 /** 🔀️ What one producer-consumer pair of origins exchanged: action results read (`hits`) and, among them, compiled units (`units`). */
 export type ConsumptionPairV1=Readonly<{hits:number;units:number}>;
 
-/** 🔀️ Who read whose results: one row per `producer>consumer` pair of origin ids (`unknown` for an entry stored before the server kept provenance, `static` and `anonymous` for readers without a fleet identity, `*>*` for pairs beyond the bound), counted from `since` (milliseconds, 0 before the first read). A pair with the same origin on both sides is a machine reading its own result back. */
+/** 🧭️ Who read whose results: one row per `producer>consumer` pair of origin ids (`unknown` for an entry stored before the server kept provenance, `static` and `anonymous` for readers without a fleet identity, `*>*` for pairs beyond the bound), counted from `since` (milliseconds, 0 before the first read). A pair with the same origin on both sides is a machine reading its own result back. */
 export type ConsumptionV1=Readonly<{since:number;total:number;pairs:Readonly<Record<string,ConsumptionPairV1>>}>;
 
 /** 📒️ The server's memory of origins and disagreements. */
 export interface ProvenanceV1{
  record(namespace:string,kind:string,key:string,origin:string,fingerprint?:string,unit?:boolean):void;
  of(namespace:string,kind:string,key:string):ProvenanceRowV1|undefined;
+ /** 🪦️ Lets the row of an entry the store removed go (in memory at once, on disk by a forget line of the journal), so the rows never outnumber the stored entries. */
+ forget(namespace:string,kind:string,key:string):void;
+ /** 🧹️ Keeps only the rows of entries the store still holds: once the store is indexed this drops the rows of entries removed while no server watched (a collection by another process, a crash between a removal and its forget line). */
+ retain(present:(namespace:string,kind:string,key:string)=>boolean):void;
+ /** 🔢️ How many rows it holds. */
+ entries():number;
  diverged(row:Omit<DivergenceV1,"atMs">):void;
  advised(sort:string):void;
  superseded(sort:string):void;
@@ -67,7 +73,7 @@ export function provenanceStreamIdentityV1(text:string):string{
  }).sort().join("\n");
 }
 
-/** 🌊️ Whether the differing outputs of two results are only captured streams (`⟨stdout⟩`, `⟨stderr⟩`) whose texts have the same identity (see {@link provenanceStreamIdentityV1}), so the later write is the same result in another rendering and is no divergence. `read` returns the bytes of a blob, `undefined` when it is gone (then the streams are not known to be equal). */
+/** 🎟️ Whether the differing outputs of two results are only captured streams (`⟨stdout⟩`, `⟨stderr⟩`) whose texts have the same identity (see {@link provenanceStreamIdentityV1}), so the later write is the same result in another rendering and is no divergence. `read` returns the bytes of a blob, `undefined` when it is gone (then the streams are not known to be equal). */
 export async function provenanceStreamsEquivalentV1(differing:readonly string[],kept:readonly Readonly<{path:string;hash:string}>[],refused:readonly Readonly<{path:string;hash:string}>[],read:(hash:string)=>Promise<Uint8Array|undefined>):Promise<boolean>{
  if(differing.length===0||differing.some(path=>path!=="⟨stdout⟩"&&path!=="⟨stderr⟩"))return false;
  const decoder=new TextDecoder();
@@ -92,7 +98,7 @@ const hourlyOf=(rows:readonly DivergenceV1[],now:number):DivergenceHourV1[]=>{
 };
 const address=(namespace:string,kind:string,key:string):string=>`${namespace}\u0000${kind}\u0000${key}`;
 
-/** 📒️ Opens the provenance of a server directory: `<directory>/fleet/provenance.jsonl` (appended, compacted when it holds twice as many lines as entries), `<directory>/fleet/divergences.json` (the newest 1000 rows with the lifetime total and the lifetime count per class) and `<directory>/fleet/consumption.json` (at most 1024 pairs). Entries beyond 500 000 drop the oldest. Disk trouble never fails a request: the memory view keeps working. */
+/** 🧲️ Opens the provenance of a server directory: `<directory>/fleet/provenance.jsonl` (appended, a `d` line forgets the row of a removed entry, compacted when it holds twice as many lines as entries), `<directory>/fleet/divergences.json` (the newest 1000 rows with the lifetime total and the lifetime count per class) and `<directory>/fleet/consumption.json` (at most 1024 pairs). Entries beyond 500 000 drop the oldest. Disk trouble never fails a request: the memory view keeps working. */
 export async function openProvenanceV1(directory:string,options:Readonly<{now?:()=>number}>={}):Promise<ProvenanceV1>{
  const clock=options.now??Date.now,journal=join(directory,"fleet","provenance.jsonl"),sheet=join(directory,"fleet","divergences.json"),tally=join(directory,"fleet","consumption.json"),rows=new Map<string,ProvenanceRowV1>(),pairs=new Map<string,{hits:number;units:number}>();
 const evidence=await openEvidenceV1(directory,clock);
@@ -103,7 +109,7 @@ const evidence=await openEvidenceV1(directory,clock);
  try{
   for(const line of(await readFile(journal,"utf8")).split("\n")){
    if(line==="")continue;lines++;
-   try{const row=JSON.parse(line) as {n:string;k:string;y:string;o:string;t:number;f?:string;u?:1};rows.delete(address(row.n,row.k,row.y));rows.set(address(row.n,row.k,row.y),{origin:row.o,atMs:row.t,...(row.f===undefined?{}:{fingerprint:row.f}),...(row.u===1?{unit:true as const}:{})});}catch{}
+   try{const row=JSON.parse(line) as {n:string;k:string;y:string;o?:string;t?:number;f?:string;u?:1;d?:1};rows.delete(address(row.n,row.k,row.y));if(row.d===1||row.o===undefined||row.t===undefined)continue;rows.set(address(row.n,row.k,row.y),{origin:row.o,atMs:row.t,...(row.f===undefined?{}:{fingerprint:row.f}),...(row.u===1?{unit:true as const}:{})});}catch{}
   }
  }catch{}
  try{const value=JSON.parse(await readFile(sheet,"utf8")) as unknown;requireFleetIdentityShapeV1("Divergences",value,"Closed divergences required");const sheetValue=value as {since:number;total:number;classes:Record<string,number>;rows:DivergenceV1[]};divergences=sheetValue.rows;count=sheetValue.total;opened=sheetValue.since;for(const [name,number] of Object.entries(sheetValue.classes))classes.set(name,number);}catch{}
@@ -134,6 +140,9 @@ const evidence=await openEvidenceV1(directory,clock);
    pending.push(JSON.stringify({n:namespace,k:kind,y:key,o:origin,t:row.atMs,...(fingerprint===undefined?{}:{f:fingerprint}),...(unit===true?{u:1}:{})})+"\n");
   },
   of:(namespace,kind,key)=>rows.get(address(namespace,kind,key)),
+  forget(namespace,kind,key){if(rows.delete(address(namespace,kind,key)))pending.push(JSON.stringify({n:namespace,k:kind,y:key,d:1})+"\n");},
+  retain(present){for(const name of rows.keys()){const [n,k,y]=name.split("\u0000") as [string,string,string];if(!present(n,k,y)){rows.delete(name);pending.push(JSON.stringify({n,k,y,d:1})+"\n");}}},
+  entries:()=>rows.size,
   evidence,
   advised(sort){advice.set(sort,(advice.get(sort)??0)+1);},
   superseded(sort){replaced.set(sort,(replaced.get(sort)??0)+1);},

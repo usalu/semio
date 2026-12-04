@@ -1,5 +1,5 @@
 import "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🚪️entry/🟦️.ts";
-import {buildDoorOperationV1,buildDoorStaysQuietV1,runBuildDoorV1,startBuildDoorLivenessV1} from "../🟦️.ts";
+import {buildDoorProcessPortsV1,buildDoorStaysQuietV1,runBuildDoorV1,startBuildDoorLivenessV1} from "../🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import {guardStandardStreamsV1} from "../../../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 
@@ -9,6 +9,29 @@ export async function runBuildDoorMainV1(root:string,argv:readonly string[],envi
  guardStandardStreamsV1();
  if(environment.SEMIO_RUN_DIRECTORY!==undefined){const {finishRunFromEnvironmentV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts");process.once("exit",code=>{try{finishRunFromEnvironmentV1(environment,code);}catch{}});}
  profileMarkV1("boot.main");
- if(environment.SEMIO_SOURCE_SNAPSHOT===undefined&&environment.SEMIO_SOURCE_SNAPSHOT_MODE!=="off"){const {snapshotDoorV1}=await import("../../📸️snapshot/🚪️door/🟦️.ts"),code=await snapshotDoorV1(root,argv,buildDoorOperationV1(argv,environment),environment);if(code!==undefined){process.exitCode=code;return;}}
- if(await runBuildDoorV1(root,argv,environment)==="full"){const stopLiveness=buildDoorStaysQuietV1(argv,environment)?()=>undefined:startBuildDoorLivenessV1(environment);try{const{runBuildWithRestartV1}=await import("../🔄️restart/🟦️.ts");await profilePhaseV1("cli.run",()=>runBuildWithRestartV1(async()=>{const{runBuildCliV1}=await import("../../📜️script.ts");await runBuildCliV1(root,argv);},argv).catch(async error=>{const{reportBoundaryErrorV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📣️progress/🟦️.ts");reportBoundaryErrorV1(error);}));}finally{stopLiveness();}}
+ const ports=buildDoorProcessPortsV1();
+ let finishSnapshot:((signal?:AbortSignal)=>Promise<void>)|undefined;
+ const snapshot=environment.SEMIO_SOURCE_SNAPSHOT===undefined&&environment.SEMIO_SOURCE_SNAPSHOT_MODE!=="off"
+  ? async(operation:readonly string[])=>(await import("../../📸️snapshot/🚪️door/🟦️.ts")).snapshotDoorV1(root,argv,operation,environment,finish=>{finishSnapshot=finish;})
+  : undefined;
+ try{
+  if(await runBuildDoorV1(root,argv,environment,{...ports,snapshot})!=="full")return;
+  const stopLiveness=buildDoorStaysQuietV1(argv,environment)?()=>undefined:startBuildDoorLivenessV1(environment);
+  try{
+   const {runBuildWithRestartV1}=await import("../🔄️restart/🟦️.ts");
+   await profilePhaseV1("cli.run",()=>runBuildWithRestartV1(async()=>{
+    const {runBuildCliV1}=await import("../../📜️script.ts");await runBuildCliV1(root,argv);
+   },argv).catch(async error=>{
+    const {reportBoundaryErrorV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📣️progress/🟦️.ts");
+    reportBoundaryErrorV1(error);
+   }));
+  }finally{stopLiveness();}
+ }finally{
+  if(finishSnapshot){
+   const controller=new AbortController();
+   const interrupt=()=>{controller.abort();process.exitCode=130;},terminate=()=>{controller.abort();process.exitCode=143;};
+   process.once("SIGINT",interrupt);process.once("SIGTERM",terminate);
+   try{await finishSnapshot(controller.signal);}finally{process.off("SIGINT",interrupt);process.off("SIGTERM",terminate);}
+  }
+ }
 }

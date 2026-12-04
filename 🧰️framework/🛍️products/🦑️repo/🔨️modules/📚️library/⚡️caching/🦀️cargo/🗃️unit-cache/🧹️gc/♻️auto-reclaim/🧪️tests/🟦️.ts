@@ -205,3 +205,24 @@ test("a reclaim that leaves the image due is not started again by any process wi
   expect((await requestRustImageReclaimV1(options)).outcome).toBe("nothing");expect(called).toBe(2);expect(released).toBe(2);
  }finally{rmSync(join(root,".."),{recursive:true,force:true});}
 });
+
+
+test("follower cooldown, restored room and cancellation match schema vectors and a SQLite oracle",async()=>{
+ const ajv=new Ajv({strict:true});ajv.addSchema(schema,"auto.json");const validate=ajv.compile({$ref:"auto.json#/definitions/Vectors"});expect(validate(fixture),JSON.stringify(validate.errors)).toBe(true);
+ const oracle=Bun.spawnSync(["python3","-I","-c",`import json,sqlite3,sys
+rows=json.load(sys.stdin)
+db=sqlite3.connect(":memory:")
+for row in rows:
+ outcome,collections,releases=db.execute("select case when ? then 'joined' when ? then 'cancelled' when ? < ? then 'cooling' else 'nothing' end, case when not ? and not ? and ? >= ? then 1 else 0 end, case when ? then 0 else 1 end",(row["restored"],row["cancelled"],row["stampAgeMilliseconds"],30000,row["restored"],row["cancelled"],row["stampAgeMilliseconds"],30000,row["restored"])).fetchone()
+ print(json.dumps({"outcome":outcome,"collections":collections,"releases":releases}))`],{stdin:new TextEncoder().encode(JSON.stringify(fixture.followers))});
+ expect(oracle.exitCode,new TextDecoder().decode(oracle.stderr)).toBe(0);const expected=new TextDecoder().decode(oracle.stdout).trim().split("\n").map(line=>JSON.parse(line));
+ for(const [index,row] of fixture.followers.entries()){
+  const root=join(scratch(),"u"),locks=join(root,"k"),stop=new AbortController();mkdirSync(locks,{recursive:true});
+  try{
+   let taken=true,free=GIB,called=0,released=0;const clock=1_000_000;
+   const request=requestRustImageReclaimV1(base(root,[],{signal:stop.signal,measure:()=>volume(free),now:()=>clock,claim:()=>{if(taken)return undefined;if(row.cancelled)stop.abort();return{path:"x",waitedMs:0,release(){released++;}};},sleep:async()=>{writeFileSync(join(locks,RUST_IMAGE_RECLAIM_POLICY_V1.stampFile),String(clock-row.stampAgeMilliseconds));if(row.restored)free=30*GIB;taken=false;},collect:async()=>{called++;},kick:async()=>{}}));
+   let outcome:string;try{outcome=(await request).outcome;}catch(error){expect(error,row.name).toBe(stop.signal.reason);outcome="cancelled";}await Bun.sleep(0);
+   const actual={outcome,collections:called,releases:released},declared={outcome:row.outcome,collections:row.collections,releases:row.releases};expect(actual,row.name).toEqual(declared);expect(expected[index],row.name).toEqual(declared);
+  }finally{rmSync(join(root,".."),{recursive:true,force:true});}
+ }
+});

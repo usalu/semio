@@ -167,7 +167,7 @@ test("the fleet status merges the records of all machines to the newest revision
  expect(healthFormatV1(undefined,"en")).toEqual(["Compile health: no machine published a record yet (start it: repo fleet schedule --watch)"]);
  const store=join(directory,"store");
  for(const record of [base,other])healthWriteRecordV1(store,record);
- expect(healthReadRecordsV1(store).map(record=>record.origin)).toEqual(["g1-m01","g1-m02"]);
+ expect((await healthReadRecordsV1(store)).map(record=>record.origin)).toEqual(["g1-m01","g1-m02"]);
  expect(()=>healthWriteRecordV1(store,{...base,origin:""})).toThrow("compile-health-record-invalid");
  const read=await readFleetHealthV1({root:directory,environment:{SEMIO_FLEET_STORE_ROOT:store},now:()=>2_200_000} as never);
  expect((read.health as {revision:{id:string}}).revision.id).toBe("L3");

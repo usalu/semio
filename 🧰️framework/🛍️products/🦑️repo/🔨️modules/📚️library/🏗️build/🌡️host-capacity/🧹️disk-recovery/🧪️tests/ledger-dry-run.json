@@ -1,0 +1,1 @@
+{"cases":[{"dryRun":true,"args":["cache","gc","--area=dependencies","--reclaim=10","--dry-run"],"retains":true},{"dryRun":false,"args":["cache","gc","--area=dependencies","--reclaim=10"],"retains":false}]}

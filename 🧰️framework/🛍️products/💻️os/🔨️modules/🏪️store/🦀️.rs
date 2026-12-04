@@ -98,6 +98,9 @@ pub mod member_open {
 }
 pub use semio_os_store_member_open::genesis::{MemberGenesisEnvelopeEncoder, MemberGenesisEnvelopeProgress, MemberGenesisEnvelopeSource};
 pub use semio_os_store_member_open_store::{InitialMemberStoreOpen, admit_member_input_buffer, OriginalRecordMemberSnapshotOpen};
+#[path = "🧩️composition/🚪️open/🏭️operation/🫴️ordinal/🦀️.rs"]
+mod original_owned_record;
+pub use original_owned_record::{LocalMemberSnapshot, OriginalOwnedRecordMemberSnapshotOpen};
 pub use semio_os_store_member_open::{MEMBER_OPEN_IDENTITY_BYTES, MemberOpenAdmissionError, MemberOpenDiagnostic, MemberOpenFrame, MemberOpenInputStep, MemberOpenOperation, MemberOpenPhase, MemberOpenProgress, MemberOpenRequest, MemberOpenStep};
 pub use semio_os_store_space_member::factory::MemberOpenDeclaration;
 pub use semio_os_store_member_open::source_admission::MemberOpenSourceAdmission;
@@ -449,7 +452,7 @@ mod prepared_operation_wire {
     pub use semio_os_store_operation_wire::*;
     pub use semio_os_store_one_item_publication::lifted_prepared_operation_wire::*;
 }
-pub use prepared_operation_wire::{artifact_persisted_binary_operation, artifact_persisted_encoded_binary_operation, artifact_persisted_pack_value_operation, ArtifactPersistedOperation, encoded_operation_source, whole_document_target, ArtifactCanonicalTreeSource, ArtifactOperationTargets, ArtifactOperationWire, ArtifactOperationText, ArtifactOperationTextNode, ArtifactOperationTextCursor, ArtifactPreparedOperationSource, ArtifactPreparedOperationCursor, ArtifactPreparedOperationProgress, ArtifactPreparedOperationError, ArtifactPreparedOperationOutput, ArtifactPreparedOperations, ArtifactPreparedOperationsOwner, operation_wire_preparation_factory, operation_wire_preparation_factory_birth_bytes, operation_wire_preparation_factory_source_birth_demand};
+pub use prepared_operation_wire::{artifact_persisted_binary_operation, artifact_persisted_encoded_binary_operation, artifact_persisted_pack_value_operation, ArtifactPersistedOperation, encoded_operation_source, tagged_field_pack_value_source, tagged_key_pack_value_source, tagged_pack_source, whole_document_target, ArtifactCanonicalTreeSource, ArtifactOperationTargets, ArtifactOperationWire, ArtifactOperationText, ArtifactOperationTextNode, ArtifactOperationTextCursor, ArtifactPreparedOperationSource, ArtifactPreparedOperationCursor, ArtifactPreparedOperationProgress, ArtifactPreparedOperationError, ArtifactPreparedOperationOutput, ArtifactPreparedOperations, ArtifactPreparedOperationsOwner, operation_wire_preparation_factory, operation_wire_preparation_factory_birth_bytes, operation_wire_preparation_factory_source_birth_demand};
 
 pub use semio_os_store_one_item as one_item;
 use one_item::{ARTIFACT_STORE_ONE_ITEM_ID_BYTES, ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_RETRIES, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS, ArtifactStoreOneItemCheckpoint, ArtifactStoreOneItemFootprint, ArtifactStoreOneItemGrant, ArtifactStoreOneItemPreparationStep, mutation_inverse_rows_declaration_failures, validate_original_preparation_step};
@@ -544,7 +547,7 @@ pub use semio_os_store_engine_core::lifted_store::{ArtifactEnvelopeView, Command
 pub use semio_os_store_engine::AtomicStoreReceive;
 pub use semio_os_store_engine::lifted_store::{ArtifactStore, ConfigStore, DraftStore, HistoryFinalization, config_store_from_initialized_runtime_with_owners};
 pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, retract_history_transitions_from_spr};
-pub use semio_os_store_codec_factory::lifted_store::{ARTIFACT_CODEC_APPLY_CLOSE_MAXIMUM_STEPS, artifact_codec, bare_artifact_codec, bare_artifact_codec_with_owners, ArtifactCodecOwnerSource, BoundedArtifactCodecOwners, codec_document_owners, replay_envelopes_onto_pair, native_artifact_codec};
+pub use semio_os_store_codec_factory::lifted_store::{ARTIFACT_CODEC_APPLY_CLOSE_MAXIMUM_STEPS, artifact_codec, bare_artifact_codec, bare_artifact_codec_with_owners, ArtifactCodecOwnerSource, BoundedArtifactCodecOwners, SharedSemanticArtifactCodecOwners, codec_document_owners, replay_envelopes_onto_pair, native_artifact_codec};
 pub(crate) use semio_os_store_codec_factory::lifted_store::{close_codec_reduction_store};
 pub(crate) use semio_os_store_engine::lifted_store::SupersedeScope;
 pub(crate) use semio_os_store_engine_checkpoint_graph::{checkpoint_ancestors, checkpoint_identity, merge_by_id, preflight_merge_by_id};

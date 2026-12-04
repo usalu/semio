@@ -1,4 +1,4 @@
-use super::*;
+use semio_s_artifact_raster_raster_model::{inferences::RasterInference, snapshot::RasterSnapshot};
 use protocol::Inference;
 
 #[semio_framework_async_macros::async_test]

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "nested-identical",
+    "left": "<c r=\"A1\"><v>9</v></c>",
+    "right": "<c r=\"A1\"><v>9</v></c>",
+    "equal": true
+  },
+  {
+    "id": "text-changed",
+    "left": "<c r=\"A1\"><v>9</v></c>",
+    "right": "<c r=\"A1\"><v>10</v></c>",
+    "equal": false
+  },
+  {
+    "id": "attribute-changed",
+    "left": "<c r=\"A1\"><v>9</v></c>",
+    "right": "<c r=\"B1\"><v>9</v></c>",
+    "equal": false
+  },
+  {
+    "id": "attribute-order",
+    "left": "<c r=\"A1\" s=\"1\"/>",
+    "right": "<c s=\"1\" r=\"A1\"/>",
+    "equal": false
+  },
+  {
+    "id": "child-order",
+    "left": "<c><a/><b/></c>",
+    "right": "<c><b/><a/></c>",
+    "equal": false
+  },
+  {
+    "id": "node-kind",
+    "left": "<c><![CDATA[x]]></c>",
+    "right": "<c>x</c>",
+    "equal": false
+  },
+  {
+    "id": "processing-data",
+    "left": "<c><?p a?></c>",
+    "right": "<c><?p b?></c>",
+    "equal": false
+  },
+  {
+    "id": "unicode",
+    "left": "<c>甲é</c>",
+    "right": "<c>甲é</c>",
+    "equal": true
+  }
+]

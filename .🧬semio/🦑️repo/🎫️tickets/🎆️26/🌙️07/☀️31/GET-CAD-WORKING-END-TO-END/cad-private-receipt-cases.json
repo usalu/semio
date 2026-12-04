@@ -1,0 +1,26 @@
+[
+  {
+    "name": "matching-fresh",
+    "receipt": "cad-fresh-retry-1-receipt.json",
+    "witness": "cad-fresh-retry-1-source-witness.json",
+    "accepted": true
+  },
+  {
+    "name": "wrong-label",
+    "receipt": "cad-fresh-retry-1-receipt.json",
+    "witness": "cad-fresh-retry-2-source-witness.json",
+    "accepted": false
+  },
+  {
+    "name": "traversal",
+    "receipt": "../cad-fresh-retry-1-receipt.json",
+    "witness": "cad-fresh-retry-1-source-witness.json",
+    "accepted": false
+  },
+  {
+    "name": "old-default",
+    "receipt": "cad-obj-frozen-component-receipt.json",
+    "witness": "cad-obj-frozen-component-build-source-witness.json",
+    "accepted": true
+  }
+]

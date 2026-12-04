@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "NoSpaceObservation": {
+      "const": {
+        "patterns": ["^(?:ENOSPC|error: ENOSPC): no space left on device(?::.*)?$"],
+        "reason": "installer-reported-no-space",
+        "message": "ENOSPC reported by installer"
+      }
+    }
+  }
+}

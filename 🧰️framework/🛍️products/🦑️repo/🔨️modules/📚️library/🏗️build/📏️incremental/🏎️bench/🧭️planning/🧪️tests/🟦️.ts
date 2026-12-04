@@ -1,4 +1,5 @@
 /** 🧪️ Planning benchmark conformance: the scenario document and the report follow one JSON schema, plan lines recorded from real runs split into the same phases and counters as an independent Python oracle computes, and the report renders in both languages. */
+import {runPlanningTargetV1} from "../🏃️runner/🟦️.ts";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
@@ -55,4 +56,12 @@ test("report renders as a table in English and German with medians",()=>{
 test("median and OOM counting follow the fixture",()=>{
  expect(planningMedianV1(fixture.median.values)).toBe(fixture.median.expected);
  expect(planningOomKillsV1(fixture.oom.journal)).toBe(fixture.oom.expected);
+});
+
+test("planning binds the checkout and preserves each stream's UTF-8 lines and final fragment",async()=>{
+ const root=process.cwd();
+ const program=`const a=[process.argv.slice(1),process.env.SEMIO_WORKSPACE_ROOT,process.env.REPO_ROOT];const b=Buffer.from("grün");process.stdout.write(b.subarray(0,3));setTimeout(()=>{process.stderr.write(JSON.stringify(a)+"\\n");setTimeout(()=>process.stdout.write(b.subarray(3)),20)},20)`;
+ const result=await runPlanningTargetV1(root,"project with spaces:test",120000,new AbortController().signal,[process.execPath,"-e",program,"--"]);
+ expect(result.exit).toBe(0);
+ expect(result.lines.map(line=>line.text)).toEqual([JSON.stringify([["run","project with spaces:test","--dry-run","--output=static","--lang=en"],root,root]),"grün"]);
 });

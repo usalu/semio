@@ -10,15 +10,19 @@ fn docking_placement(value: &str) -> dock::DockPlacement {
 }
 
 fn tab_position(dashboard: &Dashboard, tui: &Tui, id: &str) -> Pos {
+  use semio_ui_tui_frame::chrome::{window_chip_layout, TabKind};
   for window in &dashboard.windows {
     let node = tui.scene.node(window.chrome);
-    let NodeContent::Chrome(chrome) = &node.content else { continue };
-    let ChromeState::Window(state) = chrome else { continue };
+    if !node.visible { continue; }
+    let NodeContent::Chrome(ChromeState::Window(state)) = &node.content else { continue };
     let Some(index) = state.tab_ids.iter().position(|tab| tab == id) else { continue };
     let rect = tui.scene.rect(window.chrome);
-    for y in rect.y..rect.y + rect.height {
-      for x in rect.x..rect.x + rect.width {
-        if chrome.window_target(rect, Pos { x, y }) == Some(semio_ui_tui_frame::chrome::WindowHit::Tab(index)) { return Pos { x, y }; }
+    let layout = window_chip_layout(state, rect);
+    for group in &layout.groups {
+      if let Some(x) = group.tabs.iter().find(|tab| tab.kind == TabKind::Tab && tab.index == index).and_then(|tab| tab.drag_x) {
+        let pos = Pos { x, y: layout.text_y(group.corner, rect) };
+        assert_eq!(tui.scene.hit(pos), Some(window.chrome), "the drag grip is reachable");
+        return pos;
       }
     }
   }
@@ -34,19 +38,13 @@ fn docking_ghost(tui: &mut Tui, placement: dock::DockPlacement) -> (geo::Rect, s
 }
 
 fn assert_committed_ghost(dashboard: &Dashboard, tui: &mut Tui, source: &str, ghost: &(geo::Rect, semio_ui_tui_core::cell::CellBuffer)) {
-  use semio_ui_tui_frame::chrome::WindowHit;
-  use geo::Rect;
+  use semio_ui_tui_frame::chrome::window_tab_rect;
   tui.render();
   let chrome = dashboard.windows.iter().find(|window| window.id == source).unwrap().chrome;
   let rect = tui.scene.rect(chrome);
-  let NodeContent::Chrome(state @ ChromeState::Window(window)) = &tui.scene.node(chrome).content else { panic!("window chrome") };
+  let NodeContent::Chrome(ChromeState::Window(window)) = &tui.scene.node(chrome).content else { panic!("window chrome") };
   let index = window.tab_ids.iter().position(|id| id == source).unwrap();
-  let cells: Vec<_> = (rect.y..rect.y + rect.height).flat_map(|y| (rect.x..rect.x + rect.width).map(move |x| Pos { x, y })).filter(|pos| matches!(state.window_target(rect, *pos), Some(WindowHit::Tab(tab) | WindowHit::Close(tab) | WindowHit::Maximize(tab)) if tab == index)).collect();
-  let left = cells.iter().map(|pos| pos.x).min().unwrap() - 1;
-  let right = cells.iter().map(|pos| pos.x).max().unwrap() + 1;
-  let text_y = cells[0].y;
-  let compact = text_y == rect.y;
-  let expected = Rect::new(left, if compact { text_y } else { text_y - 1 }, right - left + 1, if compact { 1 } else { 3 });
+  let expected = window_tab_rect(window, rect, index).expect("committed tab is visible");
   assert_eq!(ghost.0, expected, "ghost bounds agree with committed tab hit geometry");
   for y in expected.y..expected.y + expected.height { for x in expected.x..expected.x + expected.width {
     assert_eq!(ghost.1.get(x, y).unwrap().ch, tui.frame().get(x, y).unwrap().ch, "committed ghost {source} at {x}:{y}");

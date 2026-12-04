@@ -1,4 +1,5 @@
-import {constants,openSync,closeSync,fstatSync,lstatSync} from "node:fs";
+import {constants,openSync,closeSync,fstatSync,lstatSync,mkdirSync} from "node:fs";
+import {dirname} from "node:path";
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -74,6 +75,17 @@ export function physicalLockBackendV1(platform:string=process.platform,system?:N
  if(backends.posix.includes(platform))return createPosixPhysicalLockBackendV1(system);
  if(backends.windows.includes(platform))return createWindowsPhysicalLockBackendV1(system);
  throw new PhysicalLockErrorV1("unsupported");
+}
+
+/** 🧷️ Opens or publishes the persistent file that native and script writers lock together. */
+export function preparePersistentPhysicalLockV1(name:string):PhysicalLockBackendV1{
+ const path=requireMaterializedPathV1(name),backend=physicalLockBackendV1();
+ try{
+  mkdirSync(dirname(path),{recursive:true});
+  try{closeSync(openSync(path,"wx",0o600));}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;}
+  const facts=lstatSync(path);if(!facts.isFile()||facts.isSymbolicLink()||facts.nlink!==1)throw new PhysicalLockErrorV1("identity");
+  backend.retain(path);backend.verify();return backend;
+ }catch(error){backend.close();throw error;}
 }
 
 function admitPhysicalRequestV1(paths:readonly string[],control:ResourceLeaseControl,request:Readonly<{version:1;wait:boolean}>):string[]{

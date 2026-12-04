@@ -1,0 +1,44 @@
+[
+  {
+    "id": "empty",
+    "rows": 0,
+    "cancelAtYield": null,
+    "yields": 0,
+    "outcome": "ok"
+  },
+  {
+    "id": "below-bound",
+    "rows": 63,
+    "cancelAtYield": null,
+    "yields": 0,
+    "outcome": "ok"
+  },
+  {
+    "id": "at-bound",
+    "rows": 64,
+    "cancelAtYield": null,
+    "yields": 1,
+    "outcome": "ok"
+  },
+  {
+    "id": "after-bound",
+    "rows": 65,
+    "cancelAtYield": null,
+    "yields": 1,
+    "outcome": "ok"
+  },
+  {
+    "id": "two-turns",
+    "rows": 128,
+    "cancelAtYield": null,
+    "yields": 2,
+    "outcome": "ok"
+  },
+  {
+    "id": "cancel-at-turn",
+    "rows": 128,
+    "cancelAtYield": 1,
+    "yields": 1,
+    "outcome": "cancelled"
+  }
+]

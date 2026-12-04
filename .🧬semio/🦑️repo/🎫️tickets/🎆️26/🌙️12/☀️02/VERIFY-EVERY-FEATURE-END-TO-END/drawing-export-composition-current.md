@@ -1,0 +1,5 @@
+# Drawing Export and Canvas Composition Current Run
+
+On 2026-12-04 the complete draw-canvas-svg-agreement composition suite ran on current shared sources through repo tools exec --light bun -- test. It exited zero: 47 tests, 164027 expectations, no failures. The tests execute the drawing SVG page writer and canvas scene painter, with independent Sharp SVG rasterization and napi canvas pixel witnesses. Covered cases include isolated and nested opacity, every authored group and leaf blend mode, malformed group rejection and repeated frame/camera behavior. This is current rendering and export composition evidence; it does not mount an editor or prove a browser workflow.
+
+The requested Generation3D native output remained unavailable. The ticket generation export output held only a native log last modified more than seven hours earlier, and a ticket-wide generated search found no usable prepared-rich glTF (the sole same-name file was an 11-byte malformed input). The bounded named native3d and stage3d target stores held no matching procedural test executable. No competing native build was started.

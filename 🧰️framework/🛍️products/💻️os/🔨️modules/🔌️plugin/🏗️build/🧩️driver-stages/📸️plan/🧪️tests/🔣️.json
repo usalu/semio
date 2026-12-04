@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "workspace": "[workspace]\nmembers=[\"guest\"]\n",
+  "before": "[package]\nname=\"guest-before\"\nversion=\"0.1.0\"\n[package.metadata.component]\npackage=\"semio:old\"\n[package.metadata.semio]\ncomponent-kind=\"plugin\"\n",
+  "after": "[package]\nname=\"guest-cut\"\nversion=\"0.1.0\"\n[package.metadata.component]\npackage=\"semio:gis\"\n[package.metadata.semio]\ncomponent-kind=\"plugin\"\n",
+  "selected": "gis",
+  "package": "guest-cut"
+}

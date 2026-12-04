@@ -1,27 +1,33 @@
 {
-  "ceilingUs": 120000000,
+  "ceilingUs": 30000000,
   "sequences": [
     { "name": "a hung host: the witness never changes", "expires": true, "steps": [
       { "nowUs": 1000, "witness": 7, "waitedUs": 0 },
-      { "nowUs": 60000000, "witness": 7, "waitedUs": 59999000 },
-      { "nowUs": 120001000, "witness": 7, "waitedUs": 120000000 }
+      { "nowUs": 15000000, "witness": 7, "waitedUs": 14999000 },
+      { "nowUs": 30001000, "witness": 7, "waitedUs": 30000000 }
     ] },
     { "name": "a slow but moving host: every step changes the witness", "expires": false, "steps": [
       { "nowUs": 1000, "witness": 1, "waitedUs": 0 },
       { "nowUs": 100000000, "witness": 2, "waitedUs": 0 },
       { "nowUs": 200000000, "witness": 3, "waitedUs": 0 },
-      { "nowUs": 300000000, "witness": 3, "waitedUs": 100000000 }
+      { "nowUs": 210000000, "witness": 3, "waitedUs": 10000000 }
     ] },
     { "name": "progress elsewhere clears the wait", "expires": false, "steps": [
       { "nowUs": 1000, "witness": 5, "waitedUs": 0 },
-      { "nowUs": 100000000, "witness": 5, "waitedUs": 99999000 },
+      { "nowUs": 20000000, "witness": 5, "waitedUs": 19999000 },
       { "clear": true },
       { "nowUs": 200000000, "witness": 5, "waitedUs": 0 },
-      { "nowUs": 250000000, "witness": 5, "waitedUs": 50000000 }
+      { "nowUs": 220000000, "witness": 5, "waitedUs": 20000000 }
     ] },
-    { "name": "no clock never expires", "expires": false, "steps": [
-      { "nowUs": null, "witness": 9, "waitedUs": null },
-      { "nowUs": null, "witness": 9, "waitedUs": null }
+    { "name": "no clock counts one millisecond per observation and holds just below the ceiling", "expires": false, "steps": [
+      { "nowUs": null, "witness": 9, "waitedUs": 29999000, "repeat": 30000 }
+    ] },
+    { "name": "no clock expires by observation count", "expires": true, "steps": [
+      { "nowUs": null, "witness": 9, "waitedUs": 30000000, "repeat": 30001 }
+    ] },
+    { "name": "a changing witness restarts the clockless count", "expires": false, "steps": [
+      { "nowUs": null, "witness": 1, "waitedUs": 29999000, "repeat": 30000 },
+      { "nowUs": null, "witness": 2, "waitedUs": 0 }
     ] }
   ]
 }

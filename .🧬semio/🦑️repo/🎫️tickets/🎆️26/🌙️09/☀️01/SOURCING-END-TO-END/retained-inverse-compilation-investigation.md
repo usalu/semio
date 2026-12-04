@@ -1,0 +1,5 @@
+# Retained Inverse Compilation Investigation
+
+The frozen snapshot `.cache/s/2374613f779a` failed E0382 because `with_retained_progress` consumes a `ValueError` before its argument reads `retained_progress()`. In the live retained-inverse files `replacement-source.rs` and `replacement-source-replay.rs`, all three reported sites now save the retained progress before consuming the error. A review of all ten same-line occurrences of both calls in sibling Rust files found the same safe ordering. No production edits were needed.
+
+The governed one-slot prototype `repo cargo --store=shared --configuration=prototype --parallelism=1 -- check -p semio-s-artifact-stdio-xlsx-base-retained-inverse --lib` passed (exit 0; 9m 46s) against snapshot `sha256:0b027ecb228d`. The wrapper reported 231 of 177512 inputs changed during the run, so the result applies only to the snapshot. Its attempted XLSX Cargo.lock rewrite was dropped because the live file changed concurrently. No behavioral feature was modified.

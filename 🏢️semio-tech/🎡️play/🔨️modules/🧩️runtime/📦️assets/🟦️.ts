@@ -13,8 +13,8 @@ import type { StaticDirectoryAssetSpecV1 } from "../../../../../🧰️framework
 
 /** 🎡️ Selects only immutable component, browser-support, font and canvas runtime asset outputs for play, from the one plugin-modules root every build driver materializes into,
  * each under the exact ownership key its producer staged it with. */
-export function playRuntimeAssetSources(workspace: string, mode: BuildMode, source: "built" | "activated" = "built", targets: typeof PLAY_RUNTIME_TARGETS = PLAY_RUNTIME_TARGETS): readonly BrowserArtifactSource[] {
-  const moduleRoot = builtPluginModulesRootIn(workspace,mode);
+export function playRuntimeAssetSources(workspace: string, mode: BuildMode, source: "built" | "activated" = "built", targets: typeof PLAY_RUNTIME_TARGETS = PLAY_RUNTIME_TARGETS, selectedModuleRoot?: string): readonly BrowserArtifactSource[] {
+  const moduleRoot = selectedModuleRoot ?? builtPluginModulesRootIn(workspace,mode);
   const staged = frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(workspace, "products"), mode);
   const catalog = new Map([...PLUGIN_BUILD_TARGETS, ...EXTENSION_TARGETS].map(row => [row.pluginId, row]));
   const pluginRoute = MODULE_PLUGIN_ROUTE.slice(1);
@@ -34,9 +34,9 @@ export function playRuntimeAssetSources(workspace: string, mode: BuildMode, sour
  * release, except Canvas which dev mounts from Source, with each extension served from its activated install directory. One root per
  * route (`staticDirMountVitePlugins` refuses a second claim): the staging `🪞️vendor` directory mounted beside
  * the font pack on the same route shadowed `🔤️guestslim-typst-fonts.bin` with a 404 on every pane. */
-export function playDevStaticDirMounts(workspace: string, extensionDirectory: (name: string) => string, mode: BuildMode, targets: typeof PLAY_RUNTIME_TARGETS = PLAY_RUNTIME_TARGETS): readonly StaticDirectoryAssetSpecV1[] {
+export function playDevStaticDirMounts(workspace: string, extensionDirectory: (name: string) => string, mode: BuildMode, targets: typeof PLAY_RUNTIME_TARGETS = PLAY_RUNTIME_TARGETS, selectedModuleRoot?: string): readonly StaticDirectoryAssetSpecV1[] {
   const extensionRoute = MODULE_EXTENSION_ROUTE.slice(1) + "/";
-  return playRuntimeAssetSources(workspace, mode, "activated", targets).filter(row=>!row.owner.startsWith("canvas:")).map(row => ({ kind: "static-dir", route: `/${row.destination}`, root: relative(workspace, row.destination.startsWith(extensionRoute) ? extensionDirectory(row.destination.slice(extensionRoute.length)) : row.root) }));
+  return playRuntimeAssetSources(workspace, mode, "activated", targets, selectedModuleRoot).filter(row=>!row.owner.startsWith("canvas:")).map(row => ({ kind: "static-dir", route: `/${row.destination}`, root: relative(workspace, row.destination.startsWith(extensionRoute) ? extensionDirectory(row.destination.slice(extensionRoute.length)) : row.root) }));
 }
 
 if (import.meta.vitest) {

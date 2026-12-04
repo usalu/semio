@@ -71,3 +71,9 @@ export function applyToolingPatchImagesV1(source:ReadonlyMap<string,Uint8Array>,
   for(const operation of operations){if(operation.kind!=="+"){const actual=original[cursor++];if(!actual||actual.text!==operation.text||actual.newline!==operation.newline)throw Error("Exact SDK patch original bytes changed: "+path);}if(operation.kind!=="-")result.push({text:operation.text,newline:operation.newline});}
  }finish();return output;
 }
+
+
+/** 🔬️ Compares every patched file against its complete pristine-derived post-image. */
+export function verifyToolingPatchImagesV1(source:ReadonlyMap<string,Uint8Array>,patch:string,actual:ReadonlyMap<string,Uint8Array>):void{
+ const expected=applyToolingPatchImagesV1(source,patch);if(actual.size!==expected.size)throw Error("Exact SDK patched image set required");for(const[path,bytes]of expected){const observed=actual.get(path);if(!observed||!Buffer.from(observed).equals(Buffer.from(bytes)))throw Error("Exact pristine-derived SDK patch image required: "+path);}
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "success",
+    "fail": false,
+    "expected": "done"
+  },
+  {
+    "id": "failure",
+    "fail": true,
+    "expected": "failed"
+  }
+]

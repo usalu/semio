@@ -1,0 +1,28 @@
+{
+  "timeout": 90000,
+  "lastSeen": 1000,
+  "cases": [
+    {"name":"live paused owner", "at":91000, "pause":{"suspendedAtMs":1195}, "lost":false},
+    {"name":"first heartbeat after resume", "at":92950, "pause":{"suspendedAtMs":1195,"resumedAtMs":92795}, "lost":false},
+    {"name":"paused cancelled runner can settle", "at":91000, "pause":{"suspendedAtMs":1195}, "cancelled":true, "lost":true},
+    {"name":"late pause cannot revive", "at":120000, "pause":{"suspendedAtMs":91000}, "lost":true},
+    {"name":"repeated Warden pauses preserve the runner", "at":120000, "pause":{"suspendedAtMs":95000,"resumedAtMs":98000,"history":[{"suspendedAtMs":20000,"resumedAtMs":60000}]}, "lost":false},
+    {"name":"repeated Warden pauses cannot revive an expired runner", "at":180000, "pause":{"suspendedAtMs":131000,"history":[{"suspendedAtMs":20000,"resumedAtMs":60000}]}, "lost":true},
+    {"name":"normal wall expiry", "at":91000, "lost":true},
+    {"name":"missing receipt for old PID", "at":91000, "lost":true},
+    {"name":"expiry after resumed runtime", "at":182600, "pause":{"suspendedAtMs":1195,"resumedAtMs":92795}, "lost":true}
+  ],
+  "lock": {
+    "silence": 45000,
+    "cases": [
+      {"name":"verified paused writer keeps kernel custody", "at":46001, "pause":{"suspendedAtMs":1260}, "action":"wait"},
+      {"name":"completed pause allows writer to settle", "at":99001, "pause":{"suspendedAtMs":1260,"resumedAtMs":98001}, "action":"wait"},
+      {"name":"stale writer cannot revive", "at":99001, "pause":{"suspendedAtMs":46001,"resumedAtMs":98001}, "action":"silent"},
+      {"name":"repeated Warden pauses preserve writer custody", "at":82000, "pause":{"suspendedAtMs":70000,"resumedAtMs":75000,"history":[{"suspendedAtMs":15000,"resumedAtMs":55000}]}, "action":"wait"},
+      {"name":"live writer with no proof still times out", "at":46001, "action":"silent"},
+      {"name":"old record never outweighs newly acquired kernel lock", "at":46001, "locked":true, "action":"take"},
+      {"name":"cooldown ends at unexplained silence", "at":142741, "pause":{"suspendedAtMs":1260,"resumedAtMs":98001}, "action":"wait"},
+      {"name":"completed pause cannot hide a new hang", "at":142742, "pause":{"suspendedAtMs":1260,"resumedAtMs":98001}, "action":"silent"}
+    ]
+  }
+}

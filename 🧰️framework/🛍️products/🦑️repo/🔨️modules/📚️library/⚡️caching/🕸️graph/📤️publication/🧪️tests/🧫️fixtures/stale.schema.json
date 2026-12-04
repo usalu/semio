@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["version","source","original","changed","moved","cases"],"properties":{"version":{"const":1},"source":{"type":"string"},"original":{"type":"string"},"changed":{"type":"string"},"moved":{"const":10},"cases":{"const":["cold","warm"]}}}

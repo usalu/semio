@@ -18,7 +18,8 @@ export type RemoteTargetV1=Readonly<{kind:"worker";name:string}>|Readonly<{kind:
 
 /** 📨️ What the requester ships: a catalogue operation by id with typed arguments (never a shell string), the target, the replica cut it has applied, its language, the declared budget and optionally the changeset delta of the checkout test overlay.
  * @see ../🧬️schema/🔣️.json */
-export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[]}>;
+export type RemoteNativeSourceRequestV1=Readonly<{version:1;source:Readonly<{version:1;algorithm:"sha256-path-content-v1";digest:string;files:number}>;platform:"linux"|"win32"|"darwin";arch:"x64"|"arm64"}>;
+export type RemoteOperationRequestV1=Readonly<{version:1;kind:"operation";nonce:string;nativeSource?:RemoteNativeSourceRequestV1;operation:Readonly<{id:string;arguments:Readonly<Record<string,RemoteArgumentValueV1>>}>;target:RemoteTargetV1;cut:CheckoutTestCutV1;language:"en"|"de";budget:Readonly<{seconds:number;memoryMegabytes:number}>;overlay?:readonly CheckoutTestOverlayEntryV1[]}>;
 
 /** 🚨️ A typed bilingual fault. */
 export type RemoteFaultV1=Readonly<{code:string;en:string;de:string}>;
@@ -27,7 +28,7 @@ export type RemoteFaultV1=Readonly<{code:string;en:string;de:string}>;
 export type RemoteAdoptionV1=Readonly<{manifest:string;origin:string;generation:number;scope:string;identity:string;platform:string;implementation:string;owners?:number}>;
 
 /** 📬️ What the worker answers on the standard output of the action. */
-export type RemoteOperationResultV1=Readonly<{version:1;kind:"operation";origin:string;operation:string;status:"done"|"failed";exitCode:number;seconds:number;tail:Readonly<{stdout:string;stderr:string}>;result?:Readonly<Record<string,unknown>>;adoption?:RemoteAdoptionV1;fault?:RemoteFaultV1}>;
+export type RemoteOperationResultV1=Readonly<{version:1;kind:"operation";origin:string;operation:string;status:"done"|"failed";exitCode:number;seconds:number;tail:Readonly<{stdout:string;stderr:string}>;result?:Readonly<Record<string,unknown>>;nativeSource?:import("../🧾️native-source/🟦️.ts").RemoteNativeSourceEvidenceV1;nativeSignature?:string;adoption?:RemoteAdoptionV1;fault?:RemoteFaultV1}>;
 
 /** 📈️ How far a running operation is: counts, rate per minute and seconds left (both `null` while unknown). */
 export type RemoteProgressV1=Readonly<{done:number;total:number|null;ratePerMinute:number|null;etaSeconds:number|null}>;
@@ -35,7 +36,7 @@ export type RemoteProgressV1=Readonly<{done:number;total:number|null;ratePerMinu
 /** 🏷️ One requester-side record of a running remote operation, read by `repo fleet status`. */
 export type RemoteRunningV1=Readonly<{version:1;nonce:string;operation:string;worker:string;startedAtMilliseconds:number;requesterPid:number;progress:RemoteProgressV1|null}>;
 
-type Definition="Policy"|"Request"|"Result"|"Fault"|"Adoption"|"Progress"|"Running"|"Spawned";
+type Definition="NativeSourceRequest"|"NativeSourceEvidence"|"Policy"|"Request"|"Result"|"Fault"|"Adoption"|"Progress"|"Running"|"Spawned";
 
 /** 🛂️ Validates one value against a named definition of the schema and names the first problem; nothing is thrown. */
 export function remoteOperationProblemV1(definition:Definition,value:unknown):string|undefined{
@@ -119,7 +120,10 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
   if(item.kind==="paths"&&list.length>0)paths=true;
   positional.push(...list);
  }
- return{ok:true,row,argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
+ const distinct=new Set(positional);
+ const exact=id==="test-file"&&args.json===true&&Object.keys(args).length===2&&distinct.size===positional.length?REMOTE_OPERATION_POLICY_V1.exactTestBudgets.find(item=>item.paths.length===distinct.size&&item.paths.every(path=>distinct.has(path))):undefined;
+ const funded=exact===undefined?row:{...row,spec:{...row.spec,seconds:Math.max(row.spec.seconds,Math.min(exact.seconds,REMOTE_OPERATION_POLICY_V1.budget.maximumSeconds))}};
+ return{ok:true,row:funded,argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
 }
 
 /** ⏱️ The budget a request runs under: the declared time (at most the policy maximum) and the larger of the declared and the catalogue memory. */

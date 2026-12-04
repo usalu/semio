@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "valid",
+      "patch": {},
+      "valid": true
+    },
+    {
+      "id": "remote",
+      "patch": {
+        "ranOn": "peer"
+      },
+      "valid": false
+    },
+    {
+      "id": "shared",
+      "patch": {
+        "shared": true
+      },
+      "valid": false
+    },
+    {
+      "id": "failed",
+      "patch": {
+        "status": "failed"
+      },
+      "valid": false
+    },
+    {
+      "id": "skipped",
+      "patch": {
+        "status": "skipped"
+      },
+      "valid": false
+    },
+    {
+      "id": "zero",
+      "patch": {
+        "pass": 0
+      },
+      "valid": false
+    },
+    {
+      "id": "failures",
+      "patch": {
+        "fail": 1
+      },
+      "valid": false
+    },
+    {
+      "id": "no-count",
+      "patch": {
+        "pass": null
+      },
+      "valid": false
+    },
+    {
+      "id": "go",
+      "patch": {
+        "mode": "go"
+      },
+      "valid": false
+    }
+  ]
+}

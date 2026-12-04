@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "name": "one shot",
+      "id": "7",
+      "afterMs": 40,
+      "repeat": false,
+      "advance": [
+        39,
+        1,
+        100
+      ],
+      "expected": [
+        [],
+        [
+          "7"
+        ],
+        [
+          "7"
+        ]
+      ]
+    },
+    {
+      "name": "repeat",
+      "id": "9007199254740993",
+      "afterMs": 10,
+      "repeat": true,
+      "advance": [
+        10,
+        10
+      ],
+      "expected": [
+        [
+          "9007199254740993"
+        ],
+        [
+          "9007199254740993",
+          "9007199254740993"
+        ]
+      ]
+    },
+    {
+      "name": "zero initial repeat interval",
+      "id": "0",
+      "afterMs": 0,
+      "repeat": true,
+      "advance": [
+        0,
+        0,
+        1
+      ],
+      "expected": [
+        [
+          "0"
+        ],
+        [
+          "0"
+        ],
+        [
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

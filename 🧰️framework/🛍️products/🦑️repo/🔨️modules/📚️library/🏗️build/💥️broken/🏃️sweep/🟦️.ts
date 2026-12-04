@@ -10,6 +10,7 @@ import {brokenJobsV1,brokenPeersV1,brokenSelfV1,brokenShareV1,type BrokenPeerV1,
 import {brokenIsTypescriptV1,brokenParseTypecheckV1,brokenTypescriptIndexV1,brokenTypescriptOwnerV1} from "../🔷️typescript/🟦️.ts";
 import {brokenTextV1} from "../📖️texts/🟦️.ts";
 import {journalFindEditorV1,journalReadV1,type JournalCursorV1,type JournalEditorV1,type JournalEventV1} from "../../📜️change-journal/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const rules=policy as BrokenPolicyV1;
 
@@ -18,8 +19,8 @@ export type BrokenSweepPortsV1=Readonly<{
  now?:()=>number;sleep?:(milliseconds:number)=>Promise<void>;signal?:AbortSignal;
  index?:(root:string)=>BrokenIndexV1;typescriptIndex?:(root:string)=>BrokenIndexV1;
  peers?:(store:string,nowMs:number,self:BrokenSelfV1)=>readonly BrokenPeerV1[];self?:BrokenSelfV1;
- boards?:(store:string)=>readonly BrokenBoardV1[];
- journal?:(store:string,cursor:JournalCursorV1)=>Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>;
+ boards?:(store:string)=>readonly BrokenBoardV1[]|Promise<readonly BrokenBoardV1[]>;
+ journal?:(store:string,cursor:JournalCursorV1|undefined)=>Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>;
  snapshot?:(root:string)=>Promise<Readonly<{root:string;digest:string}>>;
  check?:(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>)=>Promise<Readonly<{code:number;stdout:string;stderr:string}|undefined>>;
  typecheck?:(request:Readonly<{argv:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;timeoutMilliseconds:number;priority:number}>)=>Promise<Readonly<{code:number;stdout:string;stderr:string}>|undefined>;
@@ -63,7 +64,7 @@ const unitOfKey=(key:string,tsIndex:BrokenIndexV1):string|undefined=>key.startsW
 export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:string;store:string;full?:boolean}>,ports:BrokenSweepPortsV1={},limits:BrokenPolicyV1=rules):Promise<BrokenSweepResultV1>{
  const now=ports.now??Date.now,notice=ports.notice??(()=>{}),languages=ports.languages??["en","de"],say=(key:Parameters<typeof brokenTextV1>[1],values:Record<string,string|number>={})=>{for(const language of languages)notice(brokenTextV1(language,key,values));};
  const began=now(),prior=readBoard(request.store,request.origin,limits),environment=ports.environment??process.env;
- const journal=(ports.journal??((store,cursor)=>journalReadV1(store,cursor)))(request.store,prior?.cursor??{}),index=(ports.index??(root=>brokenIndexCratesV1(root,limits)))(request.root),tsIndex=(ports.typescriptIndex??(root=>brokenTypescriptIndexV1(root,limits)))(request.root);
+ const journal=(ports.journal??((store,cursor)=>journalReadV1(store,cursor)))(request.store,prior?.cursor),index=(ports.index??(root=>brokenIndexCratesV1(root,limits)))(request.root),tsIndex=(ports.typescriptIndex??(root=>brokenTypescriptIndexV1(root,limits)))(request.root);
  const dirty:Record<string,number>={...prior?.dirty},touched=brokenDirtyCratesV1(journal.events,index,limits);
  const lastEvent=new Map<string,number>();
  for(const event of journal.events){const owner=[...index.byDirectory].filter(([dir])=>event.path.startsWith(dir+"/")).sort((a,b)=>b[0].length-a[0].length)[0];if(owner!==undefined)lastEvent.set(owner[1],Math.max(lastEvent.get(owner[1])??0,event.atMs));}
@@ -73,7 +74,7 @@ export async function brokenSweepOnceV1(request:Readonly<{root:string;origin:str
   const key=event.operation==="delete"?brokenTypescriptOwnerV1(event.path,tsIndex)?.unit:"file:"+event.path;
   if(key!==undefined)dirty[key]=Math.max(dirty[key]??0,event.atMs);
  }
- const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me,limits)))(request.store,began,self),boards=(ports.boards??(store=>brokenReadBoardsV1(store,limits)))(request.store);
+ const self=ports.self??brokenSelfV1(request.origin),peers=(ports.peers??((store,at,me)=>brokenPeersV1(store,at,me,limits)))(request.store,began,self),boards=await (ports.boards??(store=>brokenReadBoardsV1(store,limits,ports.signal)))(request.store);
  const checkedBy=new Map<string,number>();let workspaceBy=-1;
  for(const board of boards){
   if(board.origin===request.origin)continue;
@@ -153,7 +154,7 @@ const editorOf=(request:Readonly<{store:string}>,ports:BrokenSweepPortsV1,events
 
 /** 🔁️ Sweeps again and again until cancelled, pausing the declared seconds between sweeps; the work of a quiet period is only reading the journal. */
 export async function brokenWatchV1(request:Readonly<{root:string;origin:string;store:string}>,ports:BrokenSweepPortsV1={},limits:BrokenPolicyV1=rules):Promise<void>{
- const sleep=ports.sleep??(milliseconds=>new Promise<void>(done=>{const timer=setTimeout(done,milliseconds);ports.signal?.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});}));
+ const sleep=ports.sleep??(milliseconds=>sleepUnlessAborted(milliseconds,ports.signal));
  const {limitsWatchV1}=await import("../../🚧️limits/👁️watch/🟦️.ts"),limitsLoop=ports.limits===false?Promise.resolve():limitsWatchV1(request,{...ports.signal?{signal:ports.signal}:{},...ports.notice?{notice:ports.notice}:{},...typeof ports.limits==="object"?ports.limits:{}});
  while(!ports.signal?.aborted){
   try{await brokenSweepOnceV1(request,ports,limits);}catch(error){(ports.notice??(()=>{}))(brokenTextV1("en","sweep.failed",{reason:String((error as Error).message??error).slice(0,200)}));}

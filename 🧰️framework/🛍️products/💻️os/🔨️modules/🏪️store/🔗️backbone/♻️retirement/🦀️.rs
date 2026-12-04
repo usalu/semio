@@ -10,7 +10,22 @@ type Wake = std::sync::OnceLock<Arc<dyn Fn() + Send + Sync>>;
 type Queue = Mutex<VecDeque<BackboneMessage>>;
 type PagedRetirement=semio_framework_value::retirement::controlled::ControlledRetirement<crate::original_outbox::OriginalBackboneMessageBytes>;
 
+/// 🪪️ Identifies the retained member page and original lane allocations across queue growth.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct MemberFrontIdentity { page:usize, length:usize, owner:(usize,usize,usize), slot:(usize,usize,usize), child:(usize,usize,usize) }
+impl MemberFrontIdentity {
+    pub fn bind(message:&BackboneMessage)->Option<Self> {
+        let BackboneMessage::Member { owner, slot, child_id, envelopes } = message else { return None };
+        let text=|value:&String| (value.as_ptr() as usize,value.len(),value.capacity());
+        Some(Self { page:envelopes.retained_bytes().backing_ptr(0)? as usize, length:envelopes.len(), owner:text(owner), slot:text(slot), child:text(child_id) })
+    }
+}
+
+semio_framework_value::artifact_retire_leaf!(MemberFrontIdentity);
+
 pub struct ArtifactStoreBackboneRetirement {
+    member: ManuallyDrop<Option<Box<crate::member_inbound::RetainedMemberInbound>>>,
+    member_retirement: ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,
     pub outbox: ManuallyDrop<Option<crate::original_outbox::OriginalBackboneOutbox>>,
     pub backbone: ManuallyDrop<Option<Backbones>>,
     pub queue: ManuallyDrop<Option<VecDeque<BackboneMessage>>>,
@@ -21,11 +36,36 @@ pub struct ArtifactStoreBackboneRetirement {
 }
 
 impl ArtifactStoreBackboneRetirement {
-    pub fn new(backbone: Backbones) -> Self { Self { outbox:ManuallyDrop::new(None),backbone: ManuallyDrop::new(Some(backbone)), queue: ManuallyDrop::new(None), message: ManuallyDrop::new(None), bytes: ManuallyDrop::new(None), paged:ManuallyDrop::new(None), wake: ManuallyDrop::new(None) } }
-    pub(super) fn from_queue(queue: VecDeque<BackboneMessage>) -> Self { Self { outbox:ManuallyDrop::new(None),backbone: ManuallyDrop::new(None), queue: ManuallyDrop::new(Some(queue)), message: ManuallyDrop::new(None), bytes: ManuallyDrop::new(None), paged:ManuallyDrop::new(None), wake: ManuallyDrop::new(None) } }
+    pub fn new(backbone: Backbones) -> Self { Self { member:ManuallyDrop::new(None),member_retirement:ManuallyDrop::new(None),outbox:ManuallyDrop::new(None),backbone: ManuallyDrop::new(Some(backbone)), queue: ManuallyDrop::new(None), message: ManuallyDrop::new(None), bytes: ManuallyDrop::new(None), paged:ManuallyDrop::new(None), wake: ManuallyDrop::new(None) } }
+    pub(super) fn from_queue(queue: VecDeque<BackboneMessage>) -> Self { Self { member:ManuallyDrop::new(None),member_retirement:ManuallyDrop::new(None),outbox:ManuallyDrop::new(None),backbone: ManuallyDrop::new(None), queue: ManuallyDrop::new(Some(queue)), message: ManuallyDrop::new(None), bytes: ManuallyDrop::new(None), paged:ManuallyDrop::new(None), wake: ManuallyDrop::new(None) } }
     pub const fn constructor_capacity_bytes() -> usize { size_of::<Self>() }
     pub(super) fn admit_queue(queue: VecDeque<BackboneMessage>, grant: RetainedCloneGrant) -> Result<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), (ValueError, VecDeque<BackboneMessage>)> { Self::admit_frame(queue, grant, Self::from_queue) }
     pub(super) fn admit_backbone(backbone: Backbones, grant: RetainedCloneGrant) -> Result<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), (ValueError, Backbones)> { Self::admit_frame(backbone, grant, Self::new) }
+    /// 🎟️ Quotes the original front member handoff without moving the deque or its backing.
+    pub fn member_front_birth_demands()->RetirementDemand { RetirementDemand { copy_bytes: size_of::<VecDeque<BackboneMessage>>() + size_of::<BackboneMessage>() + size_of::<Option<BackboneMessage>>(), capacity_bytes: Self::constructor_capacity_bytes(), depth: 1, ..Default::default() } }
+    /// 📥️ Admits only the exact verified front member to its existing paid transport retirement.
+    pub fn admit_member_front(queue: &mut VecDeque<BackboneMessage>, grant: RetainedCloneGrant, expected: MemberFrontIdentity) -> Result<(Option<Box<dyn ErasedSnapshotRetirement>>, RetainedCloneProgress), ValueError> {
+        let Some(front) = queue.front() else { return Ok((None, Default::default())); };
+        if MemberFrontIdentity::bind(front) != Some(expected) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "member retirement requires the exact verified front")); }
+        let demand = Self::member_front_birth_demands();
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) { return Ok((None, Default::default())); }
+        match Self::admit_frame((), grant, |_| {
+            let mut frame = Self::from_queue(VecDeque::new());
+            *frame.queue = None;
+            *frame.message = queue.pop_front();
+            frame
+        }) {
+            Ok((owner, mut progress)) => { progress.copied_bytes = demand.copy_bytes; Ok((Some(owner), progress)) }
+            Err((error, ())) => Err(error),
+        }
+    }
+    /// 🎟️ Quotes the active receiver transfer before moving its original partial owners.
+    pub fn member_active_birth_demands()->RetirementDemand { RetirementDemand { copy_bytes:size_of::<Option<Box<crate::member_inbound::RetainedMemberInbound>>>() + size_of::<VecDeque<BackboneMessage>>(), capacity_bytes:Self::constructor_capacity_bytes(), depth:1, ..Default::default() } }
+    /// ♻️ Moves the exact active receiver into the same paid Store backbone close frame.
+    pub fn admit_member_active(active:&mut Option<Box<crate::member_inbound::RetainedMemberInbound>>,queue:&mut VecDeque<BackboneMessage>,grant:RetainedCloneGrant)->Result<(Option<Box<dyn ErasedSnapshotRetirement>>,RetainedCloneProgress),ValueError>{
+        let Some(original)=active.as_ref() else{return Ok((None,Default::default()))};if queue.front().and_then(MemberFrontIdentity::bind)!=Some(original.identity){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"active member source is not the exact inbox front"))}let d=Self::member_active_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok((None,Default::default()))}
+        match Self::admit_frame((),grant,|_|{let mut frame=Self::from_queue(std::mem::take(queue));*frame.member=active.take();frame}){Ok((owner,mut progress))=>{progress.copied_bytes=d.copy_bytes;Ok((Some(owner),progress))},Err((error,()))=>Err(error)}
+    }
     pub fn original_outbox_birth_demands()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Self>()+size_of::<crate::original_outbox::OriginalBackboneOutbox>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
     pub fn admit_original_outbox(outbox:&mut crate::original_outbox::OriginalBackboneOutbox,grant:RetainedCloneGrant)->Result<(Option<Box<dyn ErasedSnapshotRetirement>>,RetainedCloneProgress),ValueError>{let d=Self::original_outbox_birth_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok((None,Default::default()))}let original=std::mem::take(outbox);match Self::admit_frame(original,grant,|mut original|{original.begin_close();let mut frame=Self::from_queue(VecDeque::new());*frame.queue=None;*frame.outbox=Some(original);frame}){Ok((owner,mut p))=>{p.copied_bytes+=d.copy_bytes;Ok((Some(owner),p))},Err((error,original))=>{*outbox=original;Err(error)}}}
     pub fn admit_attached(queue: &mut VecDeque<BackboneMessage>, backbone: &mut Option<Backbones>, grant: RetainedCloneGrant) -> Result<(Option<Box<dyn ErasedSnapshotRetirement>>, RetainedCloneProgress), ValueError> {
@@ -59,6 +99,8 @@ impl ArtifactStoreBackboneRetirement {
         }
     }
     pub fn demands(&self) -> Result<RetirementDemand, ValueError> {
+        if let Some(retirement)=self.member_retirement.as_ref(){return semio_framework_value::factory_ticket_demands(retirement,4096)}
+        if let Some(member)=self.member.as_ref(){return semio_framework_value::retirement::controlled::controlled_retirement_birth_demand(member)}
         if let Some(outbox)=self.outbox.as_ref(){return if outbox.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<crate::original_outbox::OriginalBackboneOutbox>>(),depth:1,..Default::default()})}else{outbox.close_demands(4096)}}
         if let Some(paged)=self.paged.as_ref(){return if paged.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<PagedRetirement>>(),depth:1,..Default::default()})}else{paged.next_demand(4096)}}
         let paged_transfer = |envelopes: &crate::original_outbox::OriginalBackboneMessageBytes| -> RetirementDemand {
@@ -101,13 +143,15 @@ impl ArtifactStoreBackboneRetirement {
 
 impl ErasedSnapshotRetirement for ArtifactStoreBackboneRetirement {
     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
-    fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { if let Some(outbox)=self.outbox.as_ref().filter(|owner|!owner.terminal_is_empty()){outbox.close_demands(body)}else if let Some(paged)=self.paged.as_ref().filter(|owner|!owner.terminal_is_empty()){paged.next_demand(body)}else{self.demands()} }
+    fn next_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { if let Some(retirement)=self.member_retirement.as_ref(){semio_framework_value::factory_ticket_demands(retirement,body)}else if self.member.is_some(){self.demands()}else if let Some(outbox)=self.outbox.as_ref().filter(|owner|!owner.terminal_is_empty()){outbox.close_demands(body)}else if let Some(paged)=self.paged.as_ref().filter(|owner|!owner.terminal_is_empty()){paged.next_demand(body)}else{self.demands()} }
     fn close_step(&mut self, body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
         let grant = effect.grant();
         let result = (|| -> Result<RetainedCloneStep, semio_framework_value::RetirementPollExit> {
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty() { return Ok(RetainedCloneStep::Complete(empty)); }
         if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(empty)); }
+        if self.member_retirement.is_some(){return semio_framework_value::RetirementPollExit::resume(semio_framework_value::close_factory_ticket(&mut self.member_retirement,body,effect)).map(|step|RetainedCloneStep::Progress(step.progress()))}
+        if self.member.is_some(){let turn=semio_framework_value::retirement::controlled::admit_typed_controlled_retirement(&mut self.member,effect);return match turn.result?{Some((owner,progress))=>{*self.member_retirement=Some(owner);Ok(RetainedCloneStep::Progress(progress))},None=>Ok(RetainedCloneStep::Progress(empty))}}
         if let Some(outbox)=self.outbox.as_mut(){if !outbox.terminal_is_empty(){return outbox.close_step(effect).map(|step|RetainedCloneStep::Progress(step.progress()))}let demand=self.demands()?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(RetainedCloneStep::Progress(empty))}self.outbox.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))}
         if let Some(paged)=self.paged.as_mut(){let d=if paged.terminal_is_empty(){RetirementDemand{copy_bytes:size_of::<Option<PagedRetirement>>(),depth:1,..Default::default()}}else{paged.next_demand(grant.maximum_copy_bytes)?};if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(empty))}if !paged.terminal_is_empty(){return semio_framework_value::RetirementPollExit::resume(paged.step(body,effect)).map(|step|RetainedCloneStep::Progress(step.progress()))}self.paged.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
         let demand = self.demands()?;
@@ -159,9 +203,10 @@ impl ErasedSnapshotRetirement for ArtifactStoreBackboneRetirement {
     }
     fn next_computational_work(&self, body: usize) -> Result<u64, ValueError> {
         if self.terminal_is_empty() { return Ok(0); }
+        if let Some(member)=self.member_retirement.as_ref(){return member.next_computational_work(body).map(|work|work.max(1))}
         match self.paged.as_ref().filter(|paged| !paged.terminal_is_empty()) { Some(paged) => paged.next_computational_work(body).map(|work| work.max(1)), None => Ok(1) }
     }
-    fn terminal_is_empty(&self) -> bool { self.outbox.is_none() && self.paged.is_none() && self.backbone.is_none() && self.queue.is_none() && self.message.is_none() && self.bytes.is_none() && self.wake.is_none() }
+    fn terminal_is_empty(&self) -> bool { self.member.is_none() && self.member_retirement.is_none() && self.outbox.is_none() && self.paged.is_none() && self.backbone.is_none() && self.queue.is_none() && self.message.is_none() && self.bytes.is_none() && self.wake.is_none() }
     fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.demands()?.copy_bytes) }
     fn next_capacity_byte_demand(&self, _: usize) -> Result<usize, ValueError> { Ok(self.demands()?.capacity_bytes) }
     fn next_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.demands()?.release_bytes) }
@@ -171,7 +216,7 @@ impl ErasedSnapshotRetirement for ArtifactStoreBackboneRetirement {
 impl Drop for ArtifactStoreBackboneRetirement {
     fn drop(&mut self) {
         assert!(std::thread::panicking() || self.terminal_is_empty(), "backbone retirement abandoned original transport ownership");
-        if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.outbox); ManuallyDrop::drop(&mut self.backbone); ManuallyDrop::drop(&mut self.queue); ManuallyDrop::drop(&mut self.message); ManuallyDrop::drop(&mut self.bytes); ManuallyDrop::drop(&mut self.paged); ManuallyDrop::drop(&mut self.wake); } }
+        if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.member); ManuallyDrop::drop(&mut self.member_retirement); ManuallyDrop::drop(&mut self.outbox); ManuallyDrop::drop(&mut self.backbone); ManuallyDrop::drop(&mut self.queue); ManuallyDrop::drop(&mut self.message); ManuallyDrop::drop(&mut self.bytes); ManuallyDrop::drop(&mut self.paged); ManuallyDrop::drop(&mut self.wake); } }
     }
 }
 

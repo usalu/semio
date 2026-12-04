@@ -1,0 +1,38 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "owner_exited",
+      "terminals",
+      "decode_error",
+      "source_changed",
+      "accepted"
+    ],
+    "properties": {
+      "owner_exited": {
+        "type": "boolean"
+      },
+      "decode_error": {
+        "type": "boolean"
+      },
+      "source_changed": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "terminals": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

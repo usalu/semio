@@ -297,6 +297,7 @@ type Schema struct {
 	AdditionalProperties *bool             `json:"additionalProperties,omitempty"`
 	Enum                 []string          `json:"enum,omitempty"`
 	MinLength            int               `json:"minLength,omitempty"`
+	MaxLength            int               `json:"maxLength,omitempty"`
 	Pattern              string            `json:"pattern,omitempty"`
 	Default              json.RawMessage   `json:"default,omitempty"`
 	Minimum              *int64            `json:"minimum,omitempty"`
@@ -305,6 +306,7 @@ type Schema struct {
 	MaxItems             int               `json:"maxItems,omitempty"`
 	UniqueItems          bool              `json:"uniqueItems,omitempty"`
 	AnyOf                []Schema          `json:"anyOf,omitempty"`
+	Not                  *Schema           `json:"not,omitempty"`
 }
 
 // 🏷️ToolAnnotations are the optional behaviour hints of a tool; an unset hint is omitted.
@@ -380,24 +382,30 @@ func (content Content) MarshalJSON() ([]byte, error) {
 }
 
 type CallToolResult struct {
-	Content           []Content       `json:"content"`
-	StructuredContent json.RawMessage `json:"structuredContent,omitempty"`
-	IsError           bool            `json:"isError,omitempty"`
-	Meta              map[string]any  `json:"_meta,omitempty"`
-	OutputSchemaDeclared bool         `json:"-"`
+	Content              []Content       `json:"content"`
+	StructuredContent    json.RawMessage `json:"structuredContent,omitempty"`
+	IsError              bool            `json:"isError,omitempty"`
+	Meta                 map[string]any  `json:"_meta,omitempty"`
+	OutputSchemaDeclared bool            `json:"-"`
 }
 
 // 🧯️MarshalJSON keeps `content` an array and emits `structuredContent` only as a JSON object: null is omitted, object data is kept, array or scalar data is wrapped as `{"result": <value>}` when the tool declares an `outputSchema` and omitted otherwise.
 func (result CallToolResult) MarshalJSON() ([]byte, error) {
 	type wire CallToolResult
 	encoded := wire(result)
-	if encoded.Content == nil { encoded.Content = []Content{} }
+	if encoded.Content == nil {
+		encoded.Content = []Content{}
+	}
 	trimmed := bytes.TrimSpace(encoded.StructuredContent)
 	switch {
-	case len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")): encoded.StructuredContent = nil
-	case trimmed[0] == '{': encoded.StructuredContent = trimmed
-	case result.OutputSchemaDeclared: encoded.StructuredContent = append(append([]byte(`{"result":`), trimmed...), '}')
-	default: encoded.StructuredContent = nil
+	case len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")):
+		encoded.StructuredContent = nil
+	case trimmed[0] == '{':
+		encoded.StructuredContent = trimmed
+	case result.OutputSchemaDeclared:
+		encoded.StructuredContent = append(append([]byte(`{"result":`), trimmed...), '}')
+	default:
+		encoded.StructuredContent = nil
 	}
 	return json.Marshal(encoded)
 }
@@ -443,12 +451,16 @@ type ResourceContent struct {
 // 📤️MarshalJSON emits exactly one resource payload, preserving empty text resources.
 func (content ResourceContent) MarshalJSON() ([]byte, error) {
 	result := struct {
-		URI string `json:"uri"`
-		MIMEType string `json:"mimeType,omitempty"`
-		Text *string `json:"text,omitempty"`
-		Blob *string `json:"blob,omitempty"`
+		URI      string  `json:"uri"`
+		MIMEType string  `json:"mimeType,omitempty"`
+		Text     *string `json:"text,omitempty"`
+		Blob     *string `json:"blob,omitempty"`
 	}{URI: content.URI, MIMEType: content.MIMEType}
-	if content.Blob != "" { result.Blob = &content.Blob } else { result.Text = &content.Text }
+	if content.Blob != "" {
+		result.Blob = &content.Blob
+	} else {
+		result.Text = &content.Text
+	}
 	return json.Marshal(result)
 }
 

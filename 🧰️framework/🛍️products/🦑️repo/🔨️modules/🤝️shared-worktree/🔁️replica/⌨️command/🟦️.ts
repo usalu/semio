@@ -24,6 +24,7 @@ import {adoptV1,AdoptRefusedV1,type AdoptCategoryV1,type AdoptPlanV1} from "../�
 import {relocateV1,RelocateRefusedV1,type RelocatePhaseV1} from "../📍️relocate/🟦️.ts";
 import {listAccessV1} from "../../🔐️access/🟦️.ts";
 import {editHealthCommandV1} from "../🚒️edit-health/🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🎛️ Carries the issued phase into the command: where the repository is, the environment, cancellation, the stdout line sink (NDJSON events and reports) and the stderr line sink (human messages). */
 export type ReplicaCommandContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;write:(line:string)=>void;notice:(line:string)=>void;readStdin?:()=>Promise<string>}>;
@@ -160,11 +161,6 @@ function reporter(context:ReplicaCommandContextV1,languages:readonly ReplicaLang
   }
  };
 }
-
-const idle=(milliseconds:number,signal:AbortSignal):Promise<void>=>new Promise<void>(done=>{
- const finish=():void=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();},timer=setTimeout(finish,milliseconds);
- signal.addEventListener("abort",finish,{once:true});
-});
 
 const stream=(context:ReplicaCommandContextV1)=>(event:ReplicaEventV1):void=>{context.write(JSON.stringify(event));};
 
@@ -502,7 +498,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   let report=await fleetReportV1(storeRoot,Date.now(),signal);
   while(!report.ok&&wait>0&&Date.now()<deadline&&!signal.aborted){
    say("fleet.waiting",{seconds:Math.max(0,Math.ceil((deadline-Date.now())/1000)),pending:report.rows.filter(row=>row.verdict!=="ok"&&row.verdict!=="off"&&row.verdict!=="retired").length});
-   await idle(Math.min(1000,Math.max(0,deadline-Date.now())),signal);
+   await sleepUnlessAborted(Math.min(1000,Math.max(0,deadline-Date.now())),signal);
    if(!signal.aborted)report=await fleetReportV1(storeRoot,Date.now(),signal);
   }
   if(signal.aborted)return {exitCode:130};

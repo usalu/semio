@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "files": {
+    "dep/version-1/base.wit": "package sample:types@1.2.3; interface shapes { type value = u32; }",
+    "dep/version-2/base.wit": "package sample:types@2.0.0-rc.3+build; interface shapes { type value = string; }",
+    "dep/version-2-again/base.wit": "package sample:types@2.0.0-rc.3+build; interface other {}",
+    "app/main.wit": "package sample:app@0.1.0; /* outer /* nested */ blocked */ @since(version = 1.0.0) world cli { import sample:types/shapes@2.0.0-rc.3+build; export sample:external/unknown; }",
+    "app/types.wit": "interface values { use sample:types/shapes@1.2.3.{value}; }",
+    "anon/main.wit": "world anonymous { include sample:app/cli@0.1.0; }",
+    "ignored/hidden.wit": "package ignored:ignored; world ignored {}"
+  },
+  "ignore": "ignored/",
+  "stats": {"units": 5, "edges": 3, "layers": 3},
+  "foreign": ["../outside.wit", "dep/../app/main.wit", "app//main.wit", "app/main.txt"]
+}

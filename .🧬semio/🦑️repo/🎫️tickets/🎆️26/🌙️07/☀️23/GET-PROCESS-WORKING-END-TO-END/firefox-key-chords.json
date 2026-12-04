@@ -1,0 +1,41 @@
+[
+  {
+    "platform": "darwin",
+    "chord": "Mod+z",
+    "down": [
+      "57405",
+      "122"
+    ]
+  },
+  {
+    "platform": "linux",
+    "chord": "Mod+Shift+Z",
+    "down": [
+      "57353",
+      "57352",
+      "90"
+    ]
+  },
+  {
+    "platform": "win32",
+    "chord": "Mod+c",
+    "down": [
+      "57353",
+      "99"
+    ]
+  },
+  {
+    "platform": "darwin",
+    "chord": "Backspace",
+    "down": [
+      "57347"
+    ]
+  },
+  {
+    "platform": "linux",
+    "chord": "+",
+    "down": [
+      "43"
+    ]
+  }
+]

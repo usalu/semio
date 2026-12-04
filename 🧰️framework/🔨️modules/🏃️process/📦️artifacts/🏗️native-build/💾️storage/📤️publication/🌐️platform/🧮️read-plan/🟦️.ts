@@ -4,6 +4,14 @@ import type {ArtifactRelativeDirectoryV1,ArtifactRelativeEntryV1} from "@semio-t
 /** 🧮️ How much of a staged input group a read proves by hashing; see the schema description. */
 export type ProtectedArtifactInputHashModeV1="all"|"root"|"changed";
 
+/** ⏲️ Keeps each descriptor read under live authority and bounds the interval between complete physical observations. */
+export function protectedArtifactPhysicalReadCheckpointV1(authority:()=>void,observe:()=>void,now:()=>number=()=>performance.now()):Readonly<{check():void;settle():void}>{
+ const {maximumChecks,maximumMilliseconds}=schema.definitions.PhysicalReadCheckpoint.const;
+ let checks=0,last=-Infinity;
+ const record=()=>{observe();checks=0;last=now();};
+ return Object.freeze({check(){authority();if(++checks>=maximumChecks||now()-last>=maximumMilliseconds)record();},settle(){authority();record();}});
+}
+
 /** ⏳️ The racy window in nanoseconds: a file whose newest time is this close to the recording pass is hashed again. */
 export const PROTECTED_ARTIFACT_INPUT_SETTLE_NS_V1=BigInt(schema.definitions.Policy.const.settleNanoseconds);
 

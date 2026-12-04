@@ -102,4 +102,22 @@ func tokenUser(token syscall.Token) (string, error) {
 // 🔐️residentTrusted needs no directory check: the key lives in the profile of the user, and the dial checks the account serving the pipe.
 func residentTrusted(string) bool { return true }
 
+func residentPrivateKeyInfo(info os.FileInfo) bool {
+	status, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	return ok && status.FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT == 0
+}
+
+func openProtectedAuthorityFile(path string) (*os.File, error) {
+	name, err := syscall.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, err
+	}
+	const fileFlagOpenReparsePoint = 0x00200000
+	handle, err := syscall.CreateFile(name, syscall.GENERIC_READ, syscall.FILE_SHARE_READ, nil, syscall.OPEN_EXISTING, fileFlagOpenReparsePoint, 0)
+	if err != nil {
+		return nil, err
+	}
+	return os.NewFile(uintptr(handle), path), nil
+}
+
 // #endregion 🛰️ResidentWindows

@@ -15,7 +15,7 @@ import { trustedCatalogByteClaimV1, createTrustedCatalogProvenanceDirectoryV1, t
 import { observePhysicalFileV1 } from "@semio-tech/framework-filesystem/observation";
 import { buildBudgetMs } from "@semio-tech/process/budget";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { decodePackValue, packValueToExactJson } from "@semio-tech/framework-os";
 import { DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES } from "@semio-tech/framework-os/modules/directory/schema/document-open";
@@ -25,8 +25,13 @@ import { type FreshComponentReceiptV1 } from "@semio-tech/framework-plugin/descr
 import { buildClosedBrowserActorArtifactV1, type ClosedBrowserActorArtifactV1 } from "@semio-tech/framework-plugin/browser-bundle/script";
 import { type LocalHubHostV1, withLocalHubHostTaskV1 } from "../../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { captureTrustedBootstrapCodecsV1, type TrustedBootstrapBundleV1, trustedBootstrapFileObservationControlV1, trustedBootstrapFsyncDirectory, trustedBootstrapGenerationReceipt, trustedBootstrapHubOpenTargetsV1, type TrustedBootstrapMaterializationV1, trustedBootstrapPluginModuleV1, trustedBootstrapVerifyGeneration, trustedBootstrapWriteNew, UNLIMITED_TRUSTED_BUILD_DEADLINE_MS } from "../../🗃️bootstrap-bundle/🟦️.ts";
+import { canonicalPhaseJsonV1, runResumablePhasesV1, type PhaseDeclarationV1 } from "../../♻️phase-receipts/🟦️.ts";
+import { diskPhaseStoreV1 } from "../../♻️phase-receipts/💾️disk-store/🟦️.ts";
+import { phaseRunSummaryV1 } from "../../♻️phase-receipts/🌐️messages/🟦️.ts";
+import { sourceClosureDigestV1 } from "../../♻️phase-receipts/🔏️source-closure/🟦️.ts";
+import { CATALOG_HUB_PHASE_V1, catalogGenerationIdV1, catalogPackagePhaseV1, catalogPhaseDeclarationsV1, decodeCatalogPackageStateV1, type CatalogPackagePhaseV1, verifyCatalogPackageFilesV1, witnessCatalogFilesV1, type CatalogPackageStateV1 } from "../../♻️phase-receipts/🧱️trusted-catalog/🟦️.ts";
 import { trustedBootstrapBrowserActorV1, type TrustedBootstrapBrowserActorV1, trustedBootstrapClosureEncoding, type TrustedBootstrapCodec, trustedBootstrapDescriptorClaims, type TrustedBootstrapDescriptorClaimsV1, type TrustedBootstrapOpenTargetV1, type TrustedBootstrapPluginModuleRecordV1, trustedBootstrapProfileEncoding, trustedBootstrapResolveClosure, trustedBootstrapTupleOrder } from "../../🧮️bootstrap-claims/🟦️.ts";
-import { trustedBootstrapComponentCodecRowsV1, trustedBootstrapDescriptorKindsV1, trustedBootstrapHostedKindsV1, trustedBootstrapLinkedUnownedKindsV1, type TrustedBootstrapPackageSpecV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapProfileIdV1, trustedBootstrapReadRegular } from "../../🧭️bootstrap-selection/🟦️.ts";
+import { trustedBootstrapComponentCodecRowsV1, trustedBootstrapDescriptorKindsV1, trustedBootstrapHostedKindsV1, trustedBootstrapLinkedUnownedKindsV1, type TrustedBootstrapPackageSpecV1, trustedBootstrapCommittedClaimsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapProfileIdV1, trustedBootstrapReadRegular } from "../../🧭️bootstrap-selection/🟦️.ts";
 
 /** 🏗️ Produces one immutable closed N-package generation without loading or registering codecs. */
 
@@ -43,12 +48,14 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
   if (lstatSync(trustedRoot).isSymbolicLink() || !lstatSync(trustedRoot).isDirectory()) throw new Error("trusted catalog root must be a regular private directory");
   if (process.platform !== "win32") chmodSync(trustedRoot, 0o700);
   const nonce = randomBytes(16).toString("hex");
-  const buildRoot = join(trustedRoot, `build-${nonce}`);
-  const stageRoot = join(trustedRoot, `staging-${nonce}`);
-  mkdirSync(buildRoot, { mode: 0o700 });
-  mkdirSync(stageRoot, { mode: 0o700 });
-  const observationStage = join(trustedRoot, `provenance-staging-${nonce}`);
-  mkdirSync(observationStage, { mode: 0o700 });
+  const resumeKey = catalogGenerationIdV1(selection);
+  const workRoot = join(trustedRoot, "phase-work", resumeKey.slice(0, 32));
+  const buildRoot = join(workRoot, "build");
+  const stageRoot = join(workRoot, "staging");
+  const observationStage = join(workRoot, "provenance-staging");
+  for (const directory of [buildRoot, stageRoot, observationStage]) mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const phaseStore = diskPhaseStoreV1(join(trustedRoot, "phase-receipts", resumeKey.slice(0, 32)));
+  let settled = false;
   const control={invocation,compiler,diagnosticsRoot:buildRoot,cancelled:()=>compiler.signal.aborted,remainingMs:()=>{const remaining=checkResourceLeaseControl(compiler);if(remaining===null)throw Error("Finite actual catalog compiler phase required");return remaining;},checkpoint:(stage:string,completed:number,total:number)=>{checkResourceLeaseControl(compiler);}};
   const checkBuild = () => {
     checkResourceLeaseControl(control.compiler);
@@ -72,12 +79,27 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     const openTargets: TrustedBootstrapOpenTargetV1[] = [];
     const declaredOpenTargets = new Map<string, (codecs: readonly TrustedBootstrapCodec[], unowned: ReadonlySet<string>, unbound: ReadonlySet<string>) => Promise<readonly TrustedBootstrapOpenTargetV1[]>>();
     const unownedKinds = new Map<string, ReadonlySet<string>>();
-    for (const request of requests) {
-      const spec = selection.find((candidate) => candidate.pluginId === request.pluginId)!;
-      const target = join(buildRoot, `${request.pluginId}-target`);
-      const stage = join(stageRoot, "packages", request.pluginId);
-      mkdirSync(target, { recursive: true, mode: 0o700 });
-      mkdirSync(stage, { recursive: true, mode: 0o700 });
+    const closureInputs = new Map(trustedBootstrapCommittedClaimsV1(repoRoot, selection).map((row) => [row.spec.pluginId, row] as const));
+    const lockfilePath = join(repoRoot, "Cargo.lock"), optionalSha256 = (path: string) => createHash("sha256").update(existsSync(path) ? readFileSync(path) : "").digest("hex");
+    const common = { recipe: "release/model/v1", lockfileSha256: optionalSha256(lockfilePath), toolchain: `rust-toolchain-${optionalSha256(join(repoRoot, "rust-toolchain.toml"))}`, target: "wasm32-wasip2" };
+    const packagePhase = (request: (typeof requests)[number]): CatalogPackagePhaseV1 => {
+      const spec = selection.find((candidate) => candidate.pluginId === request.pluginId)!, committed = closureInputs.get(request.pluginId)!;
+      const stage = join(stageRoot, "packages", request.pluginId), target = join(buildRoot, `${request.pluginId}-target`);
+      return {
+        pluginId: request.pluginId,
+        dependencies: committed.claims.directDependencies.map((dependency) => dependency.pluginId),
+        inputHashes: [sourceClosureDigestV1(repoRoot, join(committed.cratePath, "Cargo.toml"), "Cargo.lock", checkBuild).digest, optionalSha256(join(repoRoot, committed.cratePath, "..", "..", "🛂️.descriptor.semio")), optionalSha256(join(repoRoot, "bun.lock")), createHash("sha256").update(canonicalPhaseJsonV1({ spec, codecs: spec.linkedCodecRegistry ? linkedCodecs[request.pluginId as "gis" | "stdio"] ?? [] : [] })).digest("hex")],
+        features: [],
+        verify: async (state) => {
+          const reason = verifyCatalogPackageFilesV1(stageRoot, state), compiler = (state.parts.actorProducer as { compilerName?: string } | null)?.compilerName;
+          return reason ?? (compiler && !existsSync(join(observationStage, "compilers", compiler)) ? "missing-output" : null);
+        },
+        run: async (prerequisites) => {
+          checkBuild();
+      rmSync(target, { recursive: true, force: true });
+      rmSync(stage, { recursive: true, force: true });
+      for (const directory of [target, stage]) mkdirSync(directory, { recursive: true, mode: 0o700 });
+      for (const dependency of prerequisites.values()) codecs[dependency.pluginId] = dependency.parts.codecs as readonly TrustedBootstrapCodec[];
       let derivedActor: ClosedBrowserActorArtifactV1 | undefined;
       try {
         const {receipt,derived:componentSha256}=await produceFreshComponentV1(repoRoot,request,stage,control,async(lease,evidence)=>lease.consume(async component=>{
@@ -172,11 +194,45 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
         browserActors.set(request.pluginId, actor);
         pluginModules.set(request.pluginId, await trustedBootstrapPluginModuleV1(repoRoot, request, stage, stageRoot, target, receipt, control, checkBuild));
         receipts.set(request.pluginId, receipt);
+        const moduleBlobs = (JSON.parse(readFileSync(join(stage, "plugin-module.json"), "utf8")).files as readonly { sha256: string }[]).map((file) => file.sha256);
+        const files = witnessCatalogFilesV1(stageRoot, [`packages/${request.pluginId}/component.wasm`, `packages/${request.pluginId}/descriptor.semio`, `packages/${request.pluginId}/plugin-module.json`, ...(derivedActor ? [`packages/${request.pluginId}/browser/closed-actor.mjs`] : []), ...moduleBlobs.map((sha256) => `plugin-modules/${sha256}`)]);
+        return { schema: "semio.hub.catalog-package-state/v1" as const, pluginId: request.pluginId, parts: { receipt, compilerInvocations: compilerInvocations.get(request.pluginId)!, actorProducer: actorProducers.get(request.pluginId) ?? null, browserActor: actor, pluginModule: pluginModules.get(request.pluginId)!, codecs: codecs[request.pluginId]!, openTargets: openTargets.filter((declared) => declared.pluginId === request.pluginId), moduleBlobs }, files };
       } finally {
         derivedActor?.bytes.fill(0);
         derivedActor?.producer.compiler.bytes.fill(0);
       }
+        },
+      };
+    };
+    const packages = requests.map(packagePhase);
+    const hubPhase: PhaseDeclarationV1 = {
+      phase: CATALOG_HUB_PHASE_V1, needs: [], inputHashes: [sourceClosureDigestV1(repoRoot, "🌎️hub/📦️packages/🦀️rust/Cargo.toml", "Cargo.lock", checkBuild).digest], features: [], ...common, target: `${process.platform}-${process.arch}`,
+      verify: async (output) => { const witness = JSON.parse(new TextDecoder().decode(output)) as { sha256: string }; return !existsSync(hubBinary) ? "missing-output" : optionalSha256(hubBinary) === witness.sha256 ? null : "output-witness-mismatch"; },
+      run: async () => new TextEncoder().encode(canonicalPhaseJsonV1({ schema: "semio.hub.hub-build/v1", sha256: optionalSha256(hubBinary) })),
+    };
+    const declarations: readonly PhaseDeclarationV1[] = [hubPhase, ...catalogPhaseDeclarationsV1(common, packages)];
+    let produced: { value: T } | undefined;
+    const resume = await runResumablePhasesV1(phaseStore, resumeKey, declarations, async (_receiptIds, outputs) => {
+    const states = new Map(selection.map((spec) => [spec.pluginId, decodeCatalogPackageStateV1(outputs.get(catalogPackagePhaseV1(spec.pluginId))!)] as const));
+    for (const map of [receipts, compilerInvocations, actorProducers, descriptorClaims, browserActors, pluginModules, descriptorJson, unownedKinds] as readonly Map<string, unknown>[]) map.clear();
+    openTargets.length = 0;
+    for (const key of Object.keys(codecs)) delete codecs[key];
+    const referencedBlobs = new Set<string>();
+    for (const spec of selection) {
+      const parts = states.get(spec.pluginId)!.parts as Record<string, any>;
+      receipts.set(spec.pluginId, parts.receipt);
+      compilerInvocations.set(spec.pluginId, Object.freeze((parts.compilerInvocations as readonly unknown[]).map((row) => readCompletedCargoPublicationReferenceV1(row))));
+      if (parts.actorProducer) actorProducers.set(spec.pluginId, parts.actorProducer);
+      browserActors.set(spec.pluginId, parts.browserActor);
+      pluginModules.set(spec.pluginId, parts.pluginModule);
+      codecs[spec.pluginId] = parts.codecs;
+      for (const declared of parts.openTargets as readonly TrustedBootstrapOpenTargetV1[]) openTargets.push(declared);
+      for (const sha256 of parts.moduleBlobs as readonly string[]) referencedBlobs.add(sha256);
+      const descriptor = trustedBootstrapReadRegular(join(stageRoot, "packages", spec.pluginId, "descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, "retained compiled descriptor protocol", checkBuild);
+      try { descriptorClaims.set(spec.pluginId, trustedBootstrapDescriptorClaims(descriptor)); } finally { descriptor.fill(0); }
     }
+    for (const name of existsSync(join(stageRoot, "plugin-modules")) ? readdirSync(join(stageRoot, "plugin-modules")) : []) if (!referencedBlobs.has(name)) rmSync(join(stageRoot, "plugin-modules", name), { force: true });
+    rmSync(join(stageRoot, "trusted-catalog.json"), { force: true });
     const gis = receipts.get("gis");
     if (gis && gis.version !== gisVersion) throw new Error("fresh GIS component version differs from captured native codecs");
     for (const spec of selection) {
@@ -247,7 +303,7 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     trustedBootstrapFsyncDirectory(stageRoot);
     if (control.cancelled() || control.remainingMs() <= 0) throw new Error("trusted catalog bootstrap cancelled before publication");
     const references=[...compilerInvocations.values()].flat();
-    return await withTrustedCargoCompilationPacketsV1(repoRoot,invocation,control.compiler,references,observationControl,dataRoot,async(packets,actualPhase)=>{
+    produced={value:await withTrustedCargoCompilationPacketsV1(repoRoot,invocation,control.compiler,references,observationControl,dataRoot,async(packets,actualPhase)=>{
     for(const request of requests){const rows=compilerInvocations.get(request.pluginId);const receipt=receipts.get(request.pluginId);if(!rows||!receipt||rows.filter(row=>row.kind==="component"&&row.originalArtifact?.sha256===receipt.component.sha256).length!==1)throw Error("Exact actual model compiler binding required before adoption");}
     const generations = join(trustedRoot, "generations");
     mkdirSync(generations, { recursive: true, mode: 0o700 });
@@ -291,8 +347,13 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     const result=await consume(materialized,actualPhase);
     for(const packet of packets)await packet.recheck();
     return result;
-    });
-  },[()=>rmSync(stageRoot,{recursive:true,force:true}),()=>rmSync(buildRoot,{recursive:true,force:true}),()=>rmSync(observationStage,{recursive:true,force:true})]);
+    })};
+    },{cancelled:()=>control.cancelled()||control.remainingMs()<=0,progress:(phase,completed,total,outcome)=>control.checkpoint(`phase-${outcome}-${phase}`,completed,total)});
+    console.log(`trusted-catalog-resume: ${phaseRunSummaryV1("en",resume)} / ${phaseRunSummaryV1("de",resume)}`);
+    if(!produced)throw Error("Actual trusted catalog consumer did not settle");
+    settled=true;
+    return produced.value;
+  },[()=>{if(!settled)return;rmSync(workRoot,{recursive:true,force:true});phaseStore.discard();}]);
   });
   });
 }

@@ -189,22 +189,22 @@ func TestUnflattenTestName(t *testing.T) {
 
 func TestResolveTestScopes(t *testing.T) {
 
-	scopes := resolveTestScopes(nil)
-	if len(scopes) != 1 {
+	scopes, err := resolveTestScopes(nil)
+	if err != nil || len(scopes) != 1 {
 		t.Fatalf("resolveTestScopes(nil) len = %d, want 1", len(scopes))
 	}
 	if scopes[0].Kind != testScopeAll {
 		t.Errorf("resolveTestScopes(nil)[0].Kind = %q, want %q", scopes[0].Kind, testScopeAll)
 	}
 
-	scopes2 := resolveTestScopes([]string{})
-	if len(scopes2) != 1 || scopes2[0].Kind != testScopeAll {
+	scopes2, err := resolveTestScopes([]string{})
+	if err != nil || len(scopes2) != 1 || scopes2[0].Kind != testScopeAll {
 		t.Errorf("resolveTestScopes([]) should return testScopeAll scope")
 	}
 
-	scopes3 := resolveTestScopes([]string{"notavalidid"})
-	if len(scopes3) != 1 || scopes3[0].Kind != testScopeAll {
-		t.Errorf("resolveTestScopes([invalid]) should return testScopeAll scope")
+	scopes3, err := resolveTestScopes([]string{"notavalidid"})
+	if len(scopes3) != 0 || err == nil {
+		t.Errorf("resolveTestScopes([invalid]) should refuse an unknown selector")
 	}
 }
 

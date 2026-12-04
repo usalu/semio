@@ -1,0 +1,22 @@
+{
+  "title": "Member event WAL envelope v1",
+  "discriminator_utf8": "semio.member-wal.v1\u0000",
+  "byte_order": "big-endian",
+  "grammar": [
+    "discriminator: 20 bytes",
+    "document: text",
+    "head_seq: u64",
+    "commit_seq: u64",
+    "chain_hash: 32 bytes",
+    "epoch: u64",
+    "head_present: u8 (0 or 1)",
+    "head_edit_id: text when present",
+    "space, parent, owner, slot, child_id, artifact_id, artifact_kind, standard, subset, actor, mutation: text in this order",
+    "payload_length: u32",
+    "payload: payload_length bytes"
+  ],
+  "text": "u16 byte length followed by UTF-8 bytes, maximum 256; owner may be empty; all others nonempty",
+  "parent": "genesis has zero sequences, zero chain and absent head; edited has positive sequences and present nonempty head",
+  "payload": "nonempty and at most the explicit caller limit; exact frame length required",
+  "authority": "This wire is not membership authorization, committed-frontier proof, or a recovery decision."
+}

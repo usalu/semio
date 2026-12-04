@@ -1,0 +1,123 @@
+{
+  "sources": {
+    "p/a.ts": "import './b.ts'",
+    "p/b.ts": "import './a.ts'"
+  },
+  "requests": [
+    {
+      "project": "p",
+      "config": "a.ts",
+      "entry": "a"
+    },
+    {
+      "project": "p",
+      "config": "b.ts",
+      "entry": "b"
+    },
+    {
+      "project": ".",
+      "config": "p/a.ts",
+      "entry": "root-a"
+    },
+    {
+      "project": "p",
+      "config": "a.ts",
+      "entry": "a"
+    }
+  ],
+  "dynamicEnvironment": [
+    "export const files=process.env[lookup];",
+    "const {FILES}=process.env;",
+    "export const env=process.env;",
+    "export const files=process?.env?.[lookup];"
+  ],
+  "inSource": {
+    "options": {
+      "include": [
+        "ordinary.ts"
+      ],
+      "includeSource": [
+        "*.ts"
+      ],
+      "exclude": [
+        "excluded.ts"
+      ]
+    },
+    "files": {
+      "ordinary.ts": "export const value = 1;",
+      "marked.ts": "if (import.meta.vitest) {}",
+      "unmarked.ts": "export const value = 2;",
+      "excluded.ts": "if (import.meta.vitest) {}"
+    },
+    "expected": [
+      "ordinary.ts",
+      "marked.ts"
+    ]
+  },
+  "defaults": {
+    "files": [
+      "a.test.ts",
+      "nested/a.spec.cts",
+      "nested/ui.test.mjsx",
+      "README.ts",
+      "node_modules/p/a.test.js",
+      ".git/p/a.test.js"
+    ],
+    "expected": [
+      "a.test.ts",
+      "nested/a.spec.cts",
+      "nested/ui.test.mjsx"
+    ]
+  },
+  "roots": {
+    "files": [
+      "bare.test.ts",
+      "config/config.test.ts",
+      "source/src.test.ts",
+      "source/spec/nested.test.ts",
+      "spec/bare-dir.test.ts"
+    ],
+    "cases": [
+      {
+        "options": {},
+        "selected": [
+          "bare.test.ts",
+          "config/config.test.ts",
+          "source/src.test.ts",
+          "source/spec/nested.test.ts",
+          "spec/bare-dir.test.ts"
+        ]
+      },
+      {
+        "options": {
+          "root": "source"
+        },
+        "selected": [
+          "source/src.test.ts",
+          "source/spec/nested.test.ts"
+        ]
+      },
+      {
+        "options": {
+          "test": {
+            "dir": "spec"
+          }
+        },
+        "selected": [
+          "spec/bare-dir.test.ts"
+        ]
+      },
+      {
+        "options": {
+          "root": "source",
+          "test": {
+            "dir": "spec"
+          }
+        },
+        "selected": [
+          "spec/bare-dir.test.ts"
+        ]
+      }
+    ]
+  }
+}

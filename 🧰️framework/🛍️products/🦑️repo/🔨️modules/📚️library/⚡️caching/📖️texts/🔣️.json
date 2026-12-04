@@ -54,6 +54,30 @@
       "en": "Process {pid} ({command}) holds the dependency store since {since} and the funding is already current; continuing under that hold without exclusive access",
       "de": "Der Prozess {pid} ({command}) hält den Abhängigkeitsspeicher seit {since} und die Finanzierung ist bereits aktuell; es wird unter dieser Haltung ohne exklusiven Zugriff fortgefahren"
     },
+    "dependency-store.sealed-current": {
+      "en": "The dependency store is unchanged since its last complete funding (sealed stamp); nothing is funded and the image stays free for readers",
+      "de": "Der Abhängigkeitsspeicher ist seit seiner letzten vollständigen Füllung unverändert (versiegelter Stempel); es wird nichts gefüllt und das Abbild bleibt für Leser frei"
+    },
+    "shared-commit.preparing": {
+      "en": "Preparing {what} under shared access ({keys} item(s)); readers of the image are not held back",
+      "de": "{what} wird mit geteiltem Zugriff vorbereitet ({keys} Element(e)); Leser des Abbilds werden nicht aufgehalten"
+    },
+    "shared-commit.restaging": {
+      "en": "{what} moved while it was prepared ({keys} item(s) changed); preparing only those again (round {attempt} of {limit})",
+      "de": "{what} hat sich während der Vorbereitung verändert ({keys} Element(e) geändert); nur diese werden erneut vorbereitet (Runde {attempt} von {limit})"
+    },
+    "shared-commit.committing": {
+      "en": "Committing {what} under exclusive access; the exclusive window is bounded to {seconds} s",
+      "de": "{what} wird mit exklusivem Zugriff übernommen; das exklusive Fenster ist auf {seconds} s begrenzt"
+    },
+    "shared-commit.conflict": {
+      "en": "{what} kept moving during {attempts} preparation round(s) and was not committed; try again when its sources are not being edited",
+      "de": "{what} hat sich in {attempts} Vorbereitungsrunde(n) immer wieder verändert und wurde nicht übernommen; erneut versuchen, wenn die Quellen nicht bearbeitet werden"
+    },
+    "shared-commit.window-exceeded": {
+      "en": "The exclusive commit of {what} needed {seconds} s but is bounded to {limit} s",
+      "de": "Die exklusive Übernahme von {what} brauchte {seconds} s, ist aber auf {limit} s begrenzt"
+    },
     "dependency-store.funding-moving": {
       "en": "The {what} of the dependency funding moved while it ran ({path})",
       "de": "{what} der Abhängigkeitsfüllung hat sich während des Laufs verändert ({path})"
@@ -159,8 +183,16 @@
       "de": "Kanonische absolute Repository-Wurzel und Workspace erforderlich"
     },
     "orchestration.caller-repository-root-refused": {
-      "en": "Original native caller repository root refused",
-      "de": "Repository-Wurzel des ursprünglichen nativen Aufrufers abgelehnt"
+      "en": "Original native caller repository root refused: {workspace} is neither the caller's repository root {repositoryRoot} nor its original checkout {originalRoot}",
+      "de": "Repository-Wurzel des ursprünglichen nativen Aufrufers abgelehnt: {workspace} ist weder die Repository-Wurzel {repositoryRoot} des Aufrufers noch sein ursprünglicher Checkout {originalRoot}"
+    },
+    "orchestration.cargo-network-workspace-refused": {
+      "en": "Original Cargo network grant belongs to another workspace: {workspace} is neither the caller's repository root {repositoryRoot} nor its original checkout {originalRoot}",
+      "de": "Das ursprüngliche Cargo-Netzwerkgrant gehört zu einem anderen Workspace: {workspace} ist weder die Repository-Wurzel {repositoryRoot} des Aufrufers noch sein ursprünglicher Checkout {originalRoot}"
+    },
+    "orchestration.native-transpile-workspace-refused": {
+      "en": "Actual native transpile workspace required: {workspace} is neither the caller's repository root {repositoryRoot} nor its original checkout {originalRoot}",
+      "de": "Tatsächlicher Workspace des nativen Transpilers erforderlich: {workspace} ist weder die Repository-Wurzel {repositoryRoot} des Aufrufers noch sein ursprünglicher Checkout {originalRoot}"
     },
     "orchestration.child-deadline-exhausted": {
       "en": "Original finite native child deadline exhausted",

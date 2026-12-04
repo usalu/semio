@@ -185,3 +185,17 @@ test("the handler streams a reply with a declared length, holds the working chun
  expect(Buffer.from(whole.request.open(buffered.headers.get(SEALED_REPLY_HEADER_V1),new Uint8Array(await buffered.arrayBuffer())).body).equals(blob)).toBe(true);
  expect(budget.used()).toBe(0);
 });
+
+test("the sealed client bounds ciphertext before opening a chunked reply",async()=>{
+ const server=identity(),limit=1024,block=new Uint8Array(1024);
+ let pulled=0,cancelled=false;
+ const fetch=async()=>new Response(new ReadableStream<Uint8Array>({
+  pull(controller){if(++pulled>20)controller.close();else controller.enqueue(block);},
+  cancel(){cancelled=true;},
+ }));
+ const call=createSealedFetchV1({group:"g1",serverKey:()=>server.publicKey,maximumBytes:limit,fetch:fetch as typeof globalThis.fetch});
+ const response=await call("https://127.0.0.1/status");
+ expect(response.status).toBe(413);
+ expect(cancelled).toBe(true);
+ expect(pulled).toBeLessThan(9);
+});

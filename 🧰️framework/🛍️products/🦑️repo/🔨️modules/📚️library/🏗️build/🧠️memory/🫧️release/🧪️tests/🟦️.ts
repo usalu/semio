@@ -1,4 +1,5 @@
 import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
 import{spawnSync}from"node:child_process";
 import{join}from"node:path";
 import{MEMORY_RELEASE_POLICY_V1,createMemoryReleaseV1,memoryReleaseDecisionV1,memoryReleaseFruitfulV1,releaseResidentMemoryV1}from"../🟨️.mjs";
@@ -45,6 +46,27 @@ test("one release collects, shrinks and reports its pause",()=>{
  const calls:string[]=[];let clock=0;
  const done=releaseResidentMemoryV1({collect:()=>{calls.push("collect");clock+=40;},shrink:()=>{calls.push("shrink");clock+=10;},clock:()=>clock});
  expect(calls).toEqual(["collect","shrink"]);expect(done.pauseMilliseconds).toBe(50);
+});
+
+test("the release cooldown counts from completion even when collection outlasts it",()=>{
+ const database=new Database(":memory:");
+ try{
+  const allowed=database.query("SELECT ?1 >= ?2 + ?3 + ?4");
+  for(const row of fixture.cooldown){
+   const settled=row.mode==="settled",interval=settled?policy.settledMinimumIntervalMilliseconds:policy.minimumIntervalMilliseconds;
+   let clock=row.startMilliseconds,external=900*MiB;
+   const release=createMemoryReleaseV1({usage:()=>({rss:3000*MiB,heapUsed:800*MiB,external}),now:()=>clock,release:()=>{clock+=row.pauseMilliseconds;external=100*MiB;return{pauseMilliseconds:row.pauseMilliseconds};}});
+   const attempt=settled?release.settled:release.between;
+   expect(attempt()?.pauseMilliseconds).toBe(row.pauseMilliseconds);
+   const completed=clock;
+   external=900*MiB;
+   for(const elapsed of [0,interval-1,interval]){
+    clock=completed+elapsed;
+    const expected=Boolean(allowed.values(clock,row.startMilliseconds,row.pauseMilliseconds,interval)[0]?.[0]);
+    expect(attempt()!==undefined,`${row.mode} after ${elapsed} ms`).toBe(expected);
+   }
+  }
+ }finally{database.close();}
 });
 
 test("between owners the release runs once per interval while the process stays bloated and says what it freed",()=>{

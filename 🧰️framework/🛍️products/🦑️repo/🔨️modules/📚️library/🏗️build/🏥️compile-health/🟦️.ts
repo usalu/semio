@@ -1,4 +1,5 @@
 import {createHash} from "node:crypto";
+import {readBoundedRecordSetV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {closeSync,existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {dirname,join,posix} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -186,18 +187,9 @@ export function healthSectionV1(records:readonly HealthRecordV1[],nowMs:number):
 }
 
 /** 📥️ Reads the records of every origin from the fleet store (`<store>/v1/origins/<origin>/compile-health.json`); an unreadable, oversized or invalid record is skipped, never an error. */
-export function healthReadRecordsV1(store:string,limits:HealthPolicyV1=rules):readonly HealthRecordV1[]{
- const origins=join(store,...limits.store.directory),records:HealthRecordV1[]=[];let names:string[];
- try{names=readdirSync(origins);}catch{return records;}
- for(const origin of names.sort()){
-  const file=join(origins,origin,limits.store.recordFile);
-  try{
-   if(statSync(file).size>limits.limits.maximumRecordBytes)continue;
-   const value=JSON.parse(readFileSync(file,"utf8"));
-   if(validateHealthDocumentV1("Record",value).length===0)records.push(value as HealthRecordV1);
-  }catch{}
- }
- return records;
+export async function healthReadRecordsV1(store:string,limits:HealthPolicyV1=rules,signal?:AbortSignal,publish?:(records:readonly HealthRecordV1[])=>void):Promise<readonly HealthRecordV1[]>{
+ return readBoundedRecordSetV1(join(store,...limits.store.directory),limits.store.recordFile,limits.limits.maximumRecordBytes,
+  value=>validateHealthDocumentV1("Record",value).length===0?value as HealthRecordV1:undefined,{signal,physical:false,publish});
 }
 
 /** 💾️ Publishes the record of this machine atomically (hidden temporary file, then rename) so a reader never sees a half record. */

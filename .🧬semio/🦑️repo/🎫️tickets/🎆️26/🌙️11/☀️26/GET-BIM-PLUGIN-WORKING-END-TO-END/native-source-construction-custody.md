@@ -1,0 +1,19 @@
+# Native source construction custody
+
+The native backtrace locates the dropped `OriginalEffectAuthority<ConstructionProducer>` in `RendererSourceIoNode::prepare`. Both resident and path branches passed a temporary admission to a multi-turn constructor. The path demand is the path byte length, not the component payload length.
+
+The live source now keeps the admission in the node, re-enters it through the resumable constructor, and retires it before request and caller close. Pending turns that spend work request a one-shot worker wake; a no-progress pending turn reports an explicit work limit rather than spinning. The test fixture stages an actual pending source-binding turn and exercises continuation and full close. The source and test parse with pinned rustfmt; an independent Node path oracle agrees with the language-neutral fixture. No Rust build or test has run.
+
+Open custody requirements: a pending receiving frame cannot be retired by the current generic close method; the job owner is implementing paid recovery. The error formatter now borrows the exact retained Source and child causes through `OriginalConstructionAdmission::failure_view`; this accessor and formatting remain uncompiled. The modified-file path caller can supply a fresh path on each poll and needs exact input identity across pending admission. Do not treat this interim change as complete or capture it for acceptance until those are resolved.
+
+`repo test-file --dry-run --json -- <source test>` routes to `semio-renderer-wgpu-host-plumbing --lib` with a 900-second test budget and 7200-second preparation budget. The first remote-only attempt was cancelled during source snapshot capture before a fleet offer or test result; one minute was not sufficient to judge the 177k-file capture stalled. Retry only after source coherence, and allow at least eight minutes for a progressing capture.
+
+The sole production `prepare_modified` caller retries the same hot-swap cursor until success. Its fresh per-call path borrow is not an immutable owned input if the plugin list changes between turns; enforcing that across an arbitrary caller needs a paid owned cursor or a lifetime-bound future. The normal startup `RendererSourceIoOpen` instead retains the same immutable path borrow throughout its future.
+
+The requested remote-only retry completed a consistent source capture of 177,946 files (digest prefix `2a88d8d2d878`, 86.64 seconds); the five command inputs remained unchanged. Fleet refused the offer as `no-idle-machine`, so no Rust compilation or tests ran (exit 1). The generated log and JSON are `🗑️generated/native-source-custody-remote-retry.log` and `.json`.
+
+The consistent snapshot remains at `/Users/ueli/.l/3f08/s/repo-5`, with `repo-5.receipt.json`, `repo-5.execution.json` and `repo-5.lane.json` beside it. Receipt generation and cut generation are 174, digest `sha256:2a88d8d2d8789978986d9111b935741695ec32ef6fb5e6a33610b5bd5513d9d8`. The execution witness covers the renderer source, test and fixture; an independent read confirmed its generic construction source matches live SHA-256 `7459c8b5cda5c997d38cfb26c98f417fbc9d86542ec4c352581e31aacd60bf91`. Whether a different native parent can obtain authority to reuse this root was not tested.
+
+## Independent fixture schema verification
+
+Ajv rejected the new `pathAdmissionResume` fixture under the previous schema because additional properties are disallowed. The schema now requires the case and records its exact pending result, retained path, single source birth and completed close. Ajv accepts the authored fixture and rejects five counterexamples that omit the case or alter its path, first result, birth count or close status. The already-running integrated build belongs to the source cut captured before this test-only schema correction. A fresh test capture is needed to exercise the repaired fixture schema together with its Rust case.

@@ -1,0 +1,26 @@
+[
+  {
+    "command": "serve",
+    "facet": "renderer",
+    "source": "play",
+    "puzzle": false
+  },
+  {
+    "command": "serve",
+    "facet": "default",
+    "source": "play",
+    "puzzle": true
+  },
+  {
+    "command": "serve",
+    "facet": null,
+    "source": "play",
+    "puzzle": true
+  },
+  {
+    "command": "build",
+    "facet": "renderer",
+    "source": "play",
+    "puzzle": true
+  }
+]

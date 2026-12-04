@@ -22,6 +22,25 @@ const put=(path:string,value:unknown)=>{mkdirSync(path,{recursive:true});writeFi
 const artifacts=()=>{const root=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!root)throw Error("Original pressure test artifact root required");return root;};
 const summary=(result:Awaited<ReturnType<typeof readJavascriptDependencySourceOwnerExecutionV1>>)=>result.relations.flatMap(relation=>relation.edges.map(edge=>({source:relation.source,memberScope:relation.memberScope,ownerScope:relation.ownerScope,name:edge.name,range:edge.range,version:edge.provider?.version??null}))).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
 
+test("provider replay publishes only verified physical observations across both passes",async()=>{
+ await withBuildTestInvocationV1(async original=>{
+  const control=issued.createIssuedResourceControlV1(original,"dependencies:provider-replay",0),root=mkdtempSync(join(artifacts(),"pr-")),workspace=join(root,"s"),cache=join(root,"n"),generation="c".repeat(64),stage=join(cache,"j",generation.slice(0,20)),members:string[]=[],progress:number[]=[];
+  try{
+   put(workspace,{name:"replay-scope",version:"1.0.0"});put(stage,{name:"replay-scope",version:"1.0.0"});
+   for(let index=0;index<48;index++){
+    const member="m"+String(index).padStart(2,"0"),slot=join(stage,"w",String(index)),document={name:member,version:"1.0.0"};members.push(member);
+    put(join(workspace,member),document);put(slot,document);mkdirSync(join(slot,"node_modules"));link(join(slot,"node_modules"),join(workspace,member,"node_modules"));
+   }
+   mkdirSync(join(stage,"node_modules"));link(join(stage,"node_modules"),join(workspace,"node_modules"));
+   const context=Object.freeze({root:cache,invocation:original,control,check:()=>leases.checkResourceLeaseControl(control),recheck:async()=>{leases.checkResourceLeaseControl(control);}}),input={version:1,requested:["."],owners:{version:1,scopes:[{manifest:"package.json",packages:members}]},generations:[{scope:".",generation}]};
+   const result=await issued.withIssuedResourceActivityV1(control,activity=>{if(activity.resource.startsWith("javascript-source-provider-replay:")){expect(activity.mode).toBe("shared");progress.push(Number(activity.resource.split(":").at(-1)));}},()=>readJavascriptDependencySourceOwnerExecutionV1(workspace,context as never,control,input));
+   expect(result.observations.length).toBeGreaterThan(64);expect(progress.length).toBeGreaterThan(1);
+   expect(progress.every((value,index)=>Number.isSafeInteger(value)&&value>0&&value<=result.observations.length*2&&(index===0||value>progress[index-1]!))).toBe(true);
+   expect(progress.some(value=>value>result.observations.length)).toBe(true);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+},120000);
+
 test("7352 declared provider edges fit unchanged original work bounds with repeated shared manifests",async()=>{
  expect(new Ajv({strict:true}).validate(schema,corpus)).toBe(true);expect(javascriptInstallSchemaV1.$defs.SourceOwnerExecutionProtocol.const.maximumWork).toBe(4194304);
  await withBuildTestInvocationV1(async original=>{

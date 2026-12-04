@@ -4,7 +4,7 @@ import{isRepoErrorV1}from"../../../../../🏗️build/🗣️language/🚨️err
 import{concurrentEditV1}from"../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import Ajv from"ajv";
 import{Database}from"bun:sqlite";
-import{admitCargoSourceBoundariesV1}from"../🟦️.ts";
+import{admitCargoSourceBoundariesV1,effectiveCargoSourceBoundaryV1,type DeferredCargoSourcesV1}from"../🟦️.ts";
 import{readCargoCompilationGraphV1}from"../../../🕸️units/🟦️.ts";
 import{receiveScriptProcessInvocation,createIssuedResourceControlV1}from"../../../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import graphSchema from"../../../🕸️units/🧬️schema/🔣️.json"with{type:"json"};
@@ -56,4 +56,42 @@ test("a source that moved under the admission is admitted again from a new snaps
  const graph=progressGraph(1),source=new TextEncoder().encode(corpus.source);let reads=0,cfgCalls=0;
  await admitCargoSourceBoundariesV1(graph,"/repo",policy,progressControl(new AbortController().signal,()=>{}),{async recheck(){},async cfg(){cfgCalls++;return[];},async read(path){if(++reads===1)throw concurrentEditV1("identity",path,"Cargo Source changed since its earlier observation","snapshot");return source;}});
  expect(cfgCalls).toBe(2);expect(graph.units[0]!.sourceInputs.length).toBeGreaterThan(0);
+});
+
+
+test("only a direct build-script of the selected package may defer compiler reads",async()=>{
+ const source=new TextEncoder().encode('const _: &str=include_str!(concat!(env!("OUT_DIR"), "/bindings.json"));');
+ const producerSource=new TextEncoder().encode('fn main() {}');
+ for(const relation of ["exact","missing-edge","foreign-package","wrong-kind","file-limit"]){
+  const graph=progressGraph(2),[selected,producer]=graph.units;
+  producer!.kind=relation==="wrong-kind"?"library":"build-script-run";
+  producer!.entry="/repo/build.rs";
+  if(relation==="foreign-package")producer!.packageId="foreign";
+  if(relation!=="missing-edge")selected!.dependencies=[{unit:producer!.id,externName:"build_script",public:false,noprelude:false}];
+  const deferred:DeferredCargoSourcesV1=new Map();
+  const selectedPolicy=relation==="file-limit"?{...policy,maxSourceFiles:1}:policy;
+  const admission=admitCargoSourceBoundariesV1(graph,"/repo",selectedPolicy,progressControl(new AbortController().signal,()=>{}),{
+   async recheck(){},async cfg(){return [];},async read(path){return path===producer!.entry?producerSource:source;},
+  },undefined,deferred);
+  if(relation==="file-limit"){
+   await expect(admission,relation).rejects.toMatchObject({key:"process.source.boundary-exceeded",values:{files:2,maxFiles:1}});
+   continue;
+  }
+  if(relation!=="exact"){await expect(admission,relation).rejects.toThrow("source.generated-needs-compiler");continue;}
+  await admission;
+  expect([...deferred.get(selected!.id)!.files]).toEqual([["bindings.json",false]]);
+  expect(deferred.get(selected!.id)!.authored.bytes).toBe(source.byteLength);
+ }
+});
+
+
+test("authored source envelopes select an exact manifest, package, target and compiler kind",()=>{
+ const authored={version:1 as const,maxSourceBytes:262144,maxSourceFiles:32,maxActiveLines:4000,unitLimits:[{manifest:"tool/Cargo.toml",packageName:"repo-tool",target:"repo_tool",kind:"library" as const,maxSourceBytes:1048576,maxSourceFiles:64,maxActiveLines:8000}]};
+ expect(new Ajv({strict:false}).compile(schema)(authored)).toBe(true);
+ const db=new Database(":memory:");
+ try{
+  const oracle=db.query(`SELECT min(json_extract(value,'$.maximum'),CASE WHEN value->>'manifest'='tool/Cargo.toml' AND value->>'packageName'='repo-tool' AND value->>'target'='repo_tool' AND value->>'kind'='library' THEN 1048576 ELSE 262144 END) AS cap FROM json_each(?)`).all(JSON.stringify(corpus.unitLimits));
+  expect(oracle).toEqual(corpus.unitLimits.map(row=>({cap:row.expected})));
+  for(const row of corpus.unitLimits)expect(effectiveCargoSourceBoundaryV1(authored,{maxSourceBytes:row.maximum,maxSourceFiles:128,maxActiveLines:16384},row).maxSourceBytes).toBe(row.expected);
+ }finally{db.close();}
 });

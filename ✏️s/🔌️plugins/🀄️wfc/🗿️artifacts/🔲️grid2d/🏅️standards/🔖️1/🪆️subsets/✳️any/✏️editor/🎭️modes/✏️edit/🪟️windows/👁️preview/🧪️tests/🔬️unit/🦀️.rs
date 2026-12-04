@@ -93,7 +93,7 @@ fn a_malformed_cache_is_ignored_rather_than_failing_the_render() {
     let document = crate::examples::grid2d::pipes::document();
     let config = Grid2dWindowConfig { solve_json: "not json".into(), ..Default::default() };
     assert!(cached_commit(&document, &config, Some([0; 32])).is_none());
-    render(&document, &config, None, Some([0; 32])).expect("the pane still renders");
+    render(&document, &config, None, Some([0; 32]), semio_ui_locale::Locale::En).expect("the pane still renders");
     assert!(layers(&document, &config).len() > 1, "a malformed cache falls back to the bare grid, not to nothing");
 }
 
@@ -116,7 +116,7 @@ fn a_cache_from_another_document_is_dropped_rather_than_painted() {
 fn the_rendered_surface_is_non_empty_for_every_example() {
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        render(&document, &Grid2dWindowConfig::default(), None, Some([0; 32])).unwrap_or_else(|error| panic!("{}: the preview pane must render: {error:?}", source.id()));
+        render(&document, &Grid2dWindowConfig::default(), None, Some([0; 32]), semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the preview pane must render: {error:?}", source.id()));
         assert!(scene(&document, &Grid2dWindowConfig::default(), None, Some([0; 32])).layers_json.len() > 64, "{}: the canvas carries no layers", source.id());
     }
 }

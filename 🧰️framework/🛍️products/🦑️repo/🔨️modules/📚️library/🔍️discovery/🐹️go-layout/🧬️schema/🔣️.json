@@ -4,9 +4,11 @@
     "Protocol": {
       "const": {
         "languageDirectory": "🐹️go",
-        "sourceDirectoryKind": "members-of-members-of-members-of-modules"
+        "sourceDirectoryKind": "members-of-members-of-members-of-modules",
+        "hostAdapterPackage": "adapter"
       }
     },
+    "NativeValidation": {"const": {"maximumNodes": 262144}},
     "Input": {
       "type": "object",
       "additionalProperties": false,

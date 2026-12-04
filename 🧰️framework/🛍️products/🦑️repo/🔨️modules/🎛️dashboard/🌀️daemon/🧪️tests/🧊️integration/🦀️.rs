@@ -82,7 +82,14 @@ fn child() {
     let number = |index: usize| parts.get(index).and_then(|part| part.parse::<u64>().ok()).unwrap_or(0);
     match parts[0] {
         "print" => { for index in 0..number(1) { println!("child-output-line-{index}"); } std::process::exit(0) }
-        "exit" => { println!("exiting with {}", number(1)); std::process::exit(number(1) as i32) }
+        "exit" => {
+            if let Some(marker) = parts.get(2) {
+                println!("{marker} {}", std::process::id());
+                std::io::stdin().read_line(&mut String::new()).unwrap();
+            }
+            println!("exiting with {}", number(1));
+            std::process::exit(number(1) as i32)
+        }
         "serve" => {
             std::thread::sleep(Duration::from_millis(number(2)));
             serve_http(number(1) as u16)
@@ -346,11 +353,45 @@ fn spawn(view: &mut View, session_id: &str, mode: &str, root: &Path) {
 
 // #region 🔖️Output
 #[test]
+fn an_exited_task_with_the_windows_pending_value_keeps_its_receipt_and_restarts() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌀️control-plane/exit-status.json")).unwrap();
+    let session_id = contract["session"].as_str().unwrap();
+    let ready = contract["ready"].as_str().unwrap();
+    let receipt = contract["receipt"].as_str().unwrap();
+    let expected = contract[if cfg!(windows) { "exitCode" } else { "unixExitCode" }].as_i64().unwrap() as i32;
+    let daemon = Daemon::start("exit-code");
+    let mut view = daemon.view();
+    view.send(&ClientMsg::Attach { client_id: "exit-first".into(), resume: Some(vec![]) });
+    spawn(&mut view, session_id, &format!("exit:{}:{ready}", contract["exitCode"]), &daemon.root);
+    assert!(view.until(Duration::from_secs(5), |view| view.text(session_id).contains(ready)));
+    let first = view.session(session_id);
+    view.send(&ClientMsg::Input { session_id: session_id.into(), data: contract["release"].as_str().unwrap().as_bytes().to_vec() });
+    assert!(view.until(Duration::from_secs(5), |view| view.has_ended(session_id) && view.text(session_id).contains(receipt)));
+    assert_eq!(view.session(session_id).code, Some(expected));
+    let mut replay = daemon.view();
+    replay.send(&ClientMsg::Attach { client_id: "exit-replay".into(), resume: Some(vec![session_id.into()]) });
+    assert!(replay.until(Duration::from_secs(5), |view| view.has_ended(session_id) && view.text(session_id).contains(receipt)));
+    assert_eq!(replay.session(session_id).code, Some(expected));
+    replay.send(&ClientMsg::Restart { session_id: session_id.into() });
+    assert!(replay.until(Duration::from_secs(5), |view| {
+        view.sessions.get(session_id).is_some_and(|session| session.status == SessionStatus::Running && session.started_ms > first.started_ms
+            && session.pid.is_some_and(|pid| view.text(session_id).contains(&format!("{ready} {pid}"))))
+    }));
+    let restarted = replay.session(session_id);
+    replay.send(&ClientMsg::StopRun { session_id: session_id.into(), pid: first.pid.unwrap(), started_ms: first.started_ms });
+    assert!(replay.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_task")));
+    assert_eq!(replay.session(session_id).status, SessionStatus::Running);
+    replay.send(&ClientMsg::StopRun { session_id: session_id.into(), pid: restarted.pid.unwrap(), started_ms: restarted.started_ms });
+    assert!(replay.until(Duration::from_secs(5), |view| view.has_ended(session_id)));
+    assert_eq!(replay.session(session_id).code, contract["stopCode"].as_i64().map(|code| code as i32));
+}
+
+#[test]
 fn process_deadline_stops_external_descendants_despite_output_readiness_and_reconnect() {
     let daemon = Daemon::start("process-deadline");
     let heartbeat = daemon.root.join("deadline-heartbeat");
     let mut first = daemon.view();
-    first.send(&ClientMsg::Attach { client_id: "deadline-first".into() });
+    first.send(&ClientMsg::Attach { client_id: "deadline-first".into(), resume: None });
     let mut command = child_command("budget-tree", &daemon.root);
     let port = free_port();
     command.env.extend([("SEMIO_BUILD_BUDGET_MS".into(), "8000".into()), ("SEMIO_DEADLINE_HEARTBEAT".into(), heartbeat.display().to_string()), ("SEMIO_DEADLINE_PORT".into(), port.to_string())]);
@@ -360,7 +401,7 @@ fn process_deadline_stops_external_descendants_despite_output_readiness_and_reco
     let started = first.session("limited").started_ms;
     drop(first);
     let mut second = daemon.view_with(&[("SEMIO_BUILD_BUDGET_MS", "900000")]);
-    second.send(&ClientMsg::Attach { client_id: "deadline-second".into() });
+    second.send(&ClientMsg::Attach { client_id: "deadline-second".into(), resume: None });
     let limit=Instant::now()+Duration::from_secs(60);
     while Instant::now()<limit&&!second.sessions.get("limited").is_some_and(|session|session.status==SessionStatus::TimedOut){second.send(&ClientMsg::List{});second.pump(Duration::from_millis(20));}
     assert_eq!(second.session("limited").status,SessionStatus::TimedOut,"{:?} {:?}",second.sessions,second.errors());
@@ -384,7 +425,7 @@ fn process_deadline_refuses_invalid_before_spawn_and_leaves_absent_or_zero_unbou
     let daemon = Daemon::start("process-deadline-unbounded");
     let environment = environment(&[]).into_iter().filter(|(name, _)| !name.eq_ignore_ascii_case("SEMIO_BUILD_BUDGET_MS")).collect();
     let mut view = View::new(Connection::connect_with(&daemon.root, "deadline", environment).unwrap());
-    view.send(&ClientMsg::Attach { client_id: "deadline".into() });
+    view.send(&ClientMsg::Attach { client_id: "deadline".into(), resume: None });
     let mut invalid = child_command("env", &daemon.root);
     invalid.env.push(("SEMIO_BUILD_BUDGET_MS".into(), "not-number".into()));
     view.send(&ClientMsg::Spawn { session_id: "invalid".into(), command: Box::new(invalid) });
@@ -406,7 +447,7 @@ fn process_deadline_refuses_invalid_before_spawn_and_leaves_absent_or_zero_unbou
 fn a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_its_output() {
     let daemon = Daemon::start("replay");
     let mut first = daemon.view();
-    first.send(&ClientMsg::Attach { client_id: "first".into() });
+    first.send(&ClientMsg::Attach { client_id: "first".into(), resume: None });
     spawn(&mut first, "t1", "exit:7", &daemon.root);
     assert!(first.until(Duration::from_secs(20), |view| view.sessions.get("t1").is_some_and(|session| session.status == SessionStatus::Exited)), "exited: {:?} {:?}", first.sessions, first.errors());
     let info = first.session("t1");
@@ -415,7 +456,7 @@ fn a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_it
     assert!(first.until(Duration::from_secs(5), |view| view.text("t1").contains("exiting with 7")), "live output: {:?}", first.text("t1"));
 
     let mut second = daemon.view();
-    second.send(&ClientMsg::Attach { client_id: "second".into() });
+    second.send(&ClientMsg::Attach { client_id: "second".into(), resume: None });
     assert!(second.until(Duration::from_secs(10), |view| view.control.iter().any(|message| matches!(message, ServerMsg::ReplayComplete { session_id: None }))));
     assert!(second.text("t1").contains("exiting with 7"), "replay: {:?}", second.text("t1"));
     let position = |wanted: &dyn Fn(&ServerMsg) -> bool| second.control.iter().position(wanted).unwrap();
@@ -428,7 +469,7 @@ fn a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_it
 
     let daemon = daemon.restart();
     let mut third = daemon.view();
-    third.send(&ClientMsg::Attach { client_id: "third".into() });
+    third.send(&ClientMsg::Attach { client_id: "third".into(), resume: None });
     assert!(third.until(Duration::from_secs(10), |view| view.control.iter().any(|message| matches!(message, ServerMsg::ReplayComplete { session_id: None }))));
     assert_eq!(third.session("t1").code, Some(7));
     assert!(third.text("t1").contains("exiting with 7"), "a restarted daemon replays from the log files: {:?}", third.text("t1"));
@@ -438,7 +479,7 @@ fn a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_it
 fn a_restart_runs_the_task_again_into_the_same_log() {
     let daemon = Daemon::start("restart");
     let mut view = daemon.view();
-    view.send(&ClientMsg::Attach { client_id: "v".into() });
+    view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
     spawn(&mut view, "r", "print:3", &daemon.root);
     assert!(view.until(Duration::from_secs(20), |view| view.has_ended("r")));
     let first = view.session("r");
@@ -452,13 +493,13 @@ fn a_restart_runs_the_task_again_into_the_same_log() {
 fn a_child_title_and_a_full_screen_program_reach_every_view() {
     let daemon = Daemon::start("screen");
     let mut view = daemon.view();
-    view.send(&ClientMsg::Attach { client_id: "v".into() });
+    view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
     spawn(&mut view, "title", "title", &daemon.root);
     spawn(&mut view, "alt", "alt", &daemon.root);
     assert!(view.until(Duration::from_secs(20), |view| view.sessions.get("title").is_some_and(|session| session.title.as_deref() == Some("daemon test title"))), "title: {:?}", view.sessions.get("title"));
     assert!(view.until(Duration::from_secs(10), |view| view.text("alt").contains("full screen marker")));
     let mut late = daemon.view();
-    late.send(&ClientMsg::Attach { client_id: "late".into() });
+    late.send(&ClientMsg::Attach { client_id: "late".into(), resume: None });
     assert!(late.until(Duration::from_secs(10), |view| view.control.iter().any(|message| matches!(message, ServerMsg::ReplayComplete { session_id: None }))));
     let replayed = late.text("alt");
     assert!(replayed.contains("full screen marker"), "the screen is rebuilt for a late view: {replayed:?}");
@@ -474,7 +515,7 @@ fn a_task_starts_in_the_environment_of_the_view_that_asked_for_it() {
     let daemon = Daemon::start("environment");
     let mut quiet = daemon.view_with(&[("SEMIO_CLIENT_MARK", "first")]);
     let mut asking = daemon.view_with(&[("SEMIO_CLIENT_MARK", "second")]);
-    asking.send(&ClientMsg::Attach { client_id: "asking".into() });
+    asking.send(&ClientMsg::Attach { client_id: "asking".into(), resume: None });
     spawn(&mut asking, "env", "env", &daemon.root);
     assert!(asking.until(Duration::from_secs(20), |view| view.has_ended("env")));
     assert!(asking.until(Duration::from_secs(5), |view| view.text("env").contains("ENV:SEMIO_DAEMON_TEST_CHILD=env")));
@@ -545,15 +586,47 @@ fn daemons_that_start_at_the_same_moment_beside_each_other_all_listen() {
 
 // #region 🔖️Lifecycle
 #[test]
+fn a_consumed_launch_cannot_start_again_even_after_its_session_is_forgotten() {
+    let daemon = Daemon::start("launch-receipt");
+    let mut original = daemon.view();
+    original.send(&ClientMsg::Attach { client_id: "original-view".into(), resume: None });
+    let epoch = |view: &View| view.control.iter().find_map(|message| match message {
+        ServerMsg::LaunchEpoch { epoch } => Some(epoch.clone()),
+        _ => None,
+    });
+    assert!(original.until(Duration::from_secs(5), |view| epoch(view).is_some()));
+    let request = ClientMsg::SpawnGroup {
+        group_id: "fixed-launch".into(), stop: ipc::GroupStop::Independent, requires: Vec::new(),
+        members: vec![ipc::GroupMember { session_id: "original-task".into(), command: child_command("exit:0", &daemon.root) }],
+        receipt: Some(ipc::LaunchReceipt { epoch: epoch(&original).unwrap(), sequence: 1 }),
+    };
+    original.send(&request);
+    assert!(original.until(Duration::from_secs(5), |view| view.has_ended("original-task")));
+    original.send(&ClientMsg::Forget { session_id: "original-task".into() });
+    assert!(original.until(Duration::from_secs(5), |view| !view.sessions.contains_key("original-task")));
+    drop(original);
+    let mut reattached = daemon.view();
+    reattached.send(&ClientMsg::Attach { client_id: "original-view".into(), resume: None });
+    assert!(reattached.until(Duration::from_secs(5), |view| epoch(view).is_some()));
+    reattached.send(&request);
+    assert!(reattached.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_launch")));
+    assert!(!reattached.sessions.contains_key("original-task"));
+}
+
+#[test]
 fn stopping_escalates_and_killing_reports_the_signal_death() {
     let daemon = Daemon::start("stop");
     let mut view = daemon.view();
-    view.send(&ClientMsg::Attach { client_id: "v".into() });
+    view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
     spawn(&mut view, "polite", "sleep:polite", &daemon.root);
     spawn(&mut view, "stubborn", "stubborn", &daemon.root);
     spawn(&mut view, "victim", "sleep:victim", &daemon.root);
     assert!(view.until(Duration::from_secs(20), |view| ["polite", "stubborn", "victim"].iter().all(|id| view.text(id).contains("sleeping") || view.text(id).contains("stubborn"))));
-    view.send(&ClientMsg::Stop { session_id: "polite".into() });
+    let (pid, started_ms) = (view.session("polite").pid.unwrap(), view.session("polite").started_ms);
+    view.send(&ClientMsg::StopRun { session_id: "polite".into(), pid, started_ms: started_ms + 1 });
+    assert!(view.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "stale_task")));
+    assert_eq!(view.session("polite").status, SessionStatus::Running);
+    view.send(&ClientMsg::StopRun { session_id: "polite".into(), pid, started_ms });
     view.send(&ClientMsg::Kill { session_id: "victim".into() });
     assert!(view.until(Duration::from_secs(10), |view| view.has_ended("polite") && view.has_ended("victim")), "{:?}", view.sessions.values().map(|session| (&session.session_id, session.status, session.code)).collect::<Vec<_>>());
     assert_eq!(view.session("polite").code, Some(130), "an interrupted task reports 128 + SIGINT");
@@ -567,7 +640,7 @@ fn stopping_escalates_and_killing_reports_the_signal_death() {
 fn terminal_input_is_queued_and_delivered_in_full() {
     let daemon = Daemon::start("input");
     let mut view = daemon.view();
-    view.send(&ClientMsg::Attach { client_id: "v".into() });
+    view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
     spawn(&mut view, "echo", "echo", &daemon.root);
     assert!(view.until(Duration::from_secs(20), |view| view.text("echo").contains("echo-ready")), "the task reads its input: {:?}", view.text("echo"));
     let paste: Vec<u8> = (0..500).flat_map(|index| format!("{index:04} {}\r", "x".repeat(40)).into_bytes()).chain(b"quit\r".iter().copied()).collect();
@@ -606,7 +679,7 @@ fn text_alone_never_declares_readiness_a_successful_http_response_does() {
     let daemon = Daemon::start("late");
     let port = free_port();
     let mut view = daemon.view();
-    view.send(&ClientMsg::Attach { client_id: "v".into() });
+    view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
     let mut command = child_command(&format!("late:{port}:gate"), &daemon.root);
     command.ready = Some(Ready { port, path: "/x".into(), printed: false });
     view.send(&ClientMsg::Spawn { session_id: "late".into(), command: Box::new(command) });
@@ -624,7 +697,7 @@ fn text_alone_never_declares_readiness_a_successful_http_response_does() {
 #[test]
 fn sixteen_attached_views_neither_hide_a_running_task_nor_make_it_interrupted() {
     let daemon = Daemon::start("views");
-    let mut views: Vec<View> = (0..16).map(|index| { let mut view = daemon.view(); view.send(&ClientMsg::Attach { client_id: format!("view-{index}") }); view }).collect();
+    let mut views: Vec<View> = (0..16).map(|index| { let mut view = daemon.view(); view.send(&ClientMsg::Attach { client_id: format!("view-{index}"), resume: None }); view }).collect();
     spawn(&mut views[0], "alive", "sleep:alive", &daemon.root);
     assert!(views[0].until(Duration::from_secs(20), |view| view.sessions.get("alive").is_some_and(|session| session.status == SessionStatus::Running)));
     for view in &mut views { view.pump(Duration::from_millis(20)); assert!(view.errors().is_empty(), "{:?}", view.errors()); }
@@ -637,7 +710,7 @@ fn sixteen_attached_views_neither_hide_a_running_task_nor_make_it_interrupted() 
     assert_eq!(offline.iter().find(|session| session.session_id == "alive").map(|session| session.status), Some(SessionStatus::Running), "the journal of a daemon that runs is not read as the journal of one that is gone");
 
     let mut extra = daemon.view();
-    extra.send(&ClientMsg::Attach { client_id: "seventeenth".into() });
+    extra.send(&ClientMsg::Attach { client_id: "seventeenth".into(), resume: None });
     assert!(extra.until(Duration::from_secs(5), |view| view.errors().iter().any(|(code, _)| code == "view_limit")), "the seventeenth attached view is refused with the view-limit code: {:?}", extra.errors());
     extra.send(&ClientMsg::List {});
     assert!(extra.until(Duration::from_secs(5), |view| view.sessions.contains_key("alive")), "a refused view can still list");
@@ -741,7 +814,7 @@ mod windows {
         let daemon = Daemon::start("batch");
         let (script, task) = super::batch_script(&daemon.root);
         let mut view = daemon.view();
-        view.send(&ClientMsg::Attach { client_id: "v".into() });
+        view.send(&ClientMsg::Attach { client_id: "v".into(), resume: None });
         let mut command = task;
         command.cmd = script.display().to_string();
         command.args = vec![];
@@ -803,7 +876,7 @@ fn the_waiting_line_is_written_only_for_members_that_actually_wait() {
     let group = SpawnGroup::from_launch(&compound, &[]);
     let (first, second) = (group.members[0].session_id.clone(), group.members[1].session_id.clone());
     let mut watcher = daemon.view();
-    watcher.send(&ClientMsg::Attach { client_id: "watcher".into() });
+    watcher.send(&ClientMsg::Attach { client_id: "watcher".into(), resume: None });
     let mut view = daemon.view();
     let run = std::thread::spawn(move || control::run(&mut view.connection, group, control::Wait::Ready, Some(Duration::from_secs(300)), &AtomicBool::new(false), &mut |_| {}).map(|_| ()).map_err(|error| error.to_string()));
     assert!(watcher.until(Duration::from_secs(30), |view| view.text(&second).contains("[semio] waiting for first:dev to be ready")), "{:?}", watcher.text(&second));
@@ -827,6 +900,21 @@ fn a_connection_calls_its_notifier_when_a_message_arrives_and_when_its_sends_dra
 }
 
 #[test]
+fn a_rejected_dependency_identifies_the_launch_primary_without_registering_it() {
+    let daemon = Daemon::start("group-refusal");
+    let mut process = launch_process("svc:serve", "sleep", &daemon.root, None);
+    process.env.push(("SEMIO_BUILD_BUDGET_MS".into(), "invalid".into()));
+    let dependency = launch("svc:serve", vec![process], vec![], None, false);
+    let task = launch("app:dev", vec![launch_process("app:dev", "sleep", &daemon.root, None)], vec![dependency], None, false);
+    let group = SpawnGroup::from_launch(&task, &[]);
+    let primary = group.members[0].session_id.clone();
+    let mut view = daemon.view();
+    view.send(&group.message());
+    assert!(view.until(Duration::from_secs(5), |view| view.control.iter().any(|message| matches!(message, ServerMsg::Error { code: Some(ipc::ErrorCode::Invalid), session_id: Some(id), .. } if id == &primary))));
+    assert!(control::tasks(&mut view.connection, Duration::from_secs(5)).unwrap().is_empty());
+}
+
+#[test]
 fn a_member_that_ends_before_it_is_ready_fails_the_launch_and_the_members_after_it() {
     let daemon = Daemon::start("failure");
     let compound = launch("compound:t/broken", vec![launch_process("bad:dev", "exit:5", &daemon.root, Some(Ready { port: free_port(), path: String::new(), printed: false })), launch_process("after:dev", "sleep", &daemon.root, None)], vec![], Some("compound:t/broken"), true);
@@ -836,7 +924,7 @@ fn a_member_that_ends_before_it_is_ready_fails_the_launch_and_the_members_after_
     let error = control::run(&mut view.connection, group, control::Wait::Ready, Some(Duration::from_secs(30)), &AtomicBool::new(false), &mut |_| {}).unwrap_err();
     assert!(matches!(&error, control::RunError::Ended(session) if session.code == Some(5)) || matches!(&error, control::RunError::Refused { code, .. } if code == "spawn"), "{error}");
     let mut watcher = daemon.view();
-    watcher.send(&ClientMsg::Attach { client_id: "w".into() });
+    watcher.send(&ClientMsg::Attach { client_id: "w".into(), resume: None });
     assert!(watcher.until(Duration::from_secs(10), |view| view.sessions.get(&after).is_some_and(|session| !session.status.live())), "{:?}", watcher.sessions.get(&after));
     assert!(watcher.until(Duration::from_secs(5), |view| view.text(&after).contains("not started")), "the reason is in the output of the member that never started: {:?}", watcher.text(&after));
     assert_eq!(watcher.session(&after).pid, None);
@@ -870,9 +958,9 @@ fn a_view_that_does_not_read_is_neither_disconnected_nor_allowed_to_slow_the_oth
     let mut stalled = Raw::connect(&daemon.root);
     stalled.controls(Duration::from_secs(5));
     stalled.hello(&[]);
-    stalled.send(&ClientMsg::Attach { client_id: "stalled".into() });
+    stalled.send(&ClientMsg::Attach { client_id: "stalled".into(), resume: None });
     let mut reader = daemon.view();
-    reader.send(&ClientMsg::Attach { client_id: "reader".into() });
+    reader.send(&ClientMsg::Attach { client_id: "reader".into(), resume: None });
     spawn(&mut reader, "burst", "burst:12", &daemon.root);
     assert!(reader.until_progress(Duration::from_secs(120), |view| view.output.get("burst").map_or(0, Vec::len), |view| view.tail("burst", 4096).contains("burst-done")), "the reader received {} bytes", reader.output.get("burst").map_or(0, Vec::len));
     let received = reader.output.get("burst").map_or(0, Vec::len);
@@ -903,15 +991,23 @@ fn a_hundred_retained_sessions_are_listed_to_a_fresh_view_beside_a_stalled_one()
     let mut stalled = Raw::connect(&daemon.root);
     stalled.controls(Duration::from_secs(5));
     stalled.hello(&[]);
-    stalled.send(&ClientMsg::Attach { client_id: "stalled".into() });
+    stalled.send(&ClientMsg::Attach { client_id: "stalled".into(), resume: None });
     let mut fresh = daemon.view();
     let listed = control::tasks(&mut fresh.connection, Duration::from_secs(10)).unwrap();
     assert_eq!(listed.len(), journal::RETAINED_SESSIONS);
     assert!(listed.windows(2).all(|pair| pair[0].started_ms <= pair[1].started_ms), "sessions are listed in the order they started");
-    fresh.send(&ClientMsg::Attach { client_id: "fresh".into() });
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌀️control-plane/🔣️.json")).unwrap();
+    let intent = fixture["valid"].as_array().unwrap().iter().find(|row| row["resume"] == serde_json::json!(["old-199"])).unwrap();
+    fresh.send(&serde_json::from_value(intent.clone()).unwrap());
     assert!(fresh.until(Duration::from_secs(10), |view| view.control.iter().any(|message| matches!(message, ServerMsg::ReplayComplete { session_id: None }))));
     let pages = fresh.control.iter().filter(|message| matches!(message, ServerMsg::Sessions { .. })).count();
     assert!(pages >= journal::RETAINED_SESSIONS / clients::PAGE_SESSIONS && fresh.sessions.len() == journal::RETAINED_SESSIONS, "{pages} pages, {} sessions", fresh.sessions.len());
+    assert_eq!(fresh.output.keys().map(String::as_str).collect::<Vec<_>>(), ["old-199"]);
+    let epoch = fresh.control.iter().filter(|message| matches!(message, ServerMsg::LaunchEpoch { .. })).count();
+    fresh.send(&ClientMsg::Subscribe { session_id: "old-198".into() });
+    assert!(fresh.until(Duration::from_secs(5), |view| view.output.contains_key("old-198")));
+    assert_eq!(fresh.output.keys().map(String::as_str).collect::<Vec<_>>(), ["old-198", "old-199"]);
+    assert_eq!(fresh.control.iter().filter(|message| matches!(message, ServerMsg::LaunchEpoch { .. })).count(), epoch);
     assert!(!stalled.ended);
 }
 // #endregion 🔖️FlowControl
@@ -943,10 +1039,18 @@ fn a_fleet_watch_streams_compact_snapshots_of_the_store_named_by_the_view_and_st
     raw.controls(Duration::from_secs(5));
     raw.hello(&[(super::fleet::STORE_ROOT_ENVIRONMENT, store.to_str().unwrap())]);
     raw.send(&ClientMsg::FleetWatch { request: fleet_request(dashboard_fleet::Range::Days7, 8, None) });
-    let first = raw.controls(Duration::from_secs(5));
-    let seen = snapshots(&first);
-    assert_eq!(seen.len(), 1, "{first:?}");
-    assert_eq!((seen[0].store, seen[0].rows.len(), seen[0].range, seen[0].detail.is_none()), (dashboard_fleet::StoreState::Available, 3, dashboard_fleet::Range::Days7, true));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut frames = Vec::new();
+    while Instant::now() < deadline {
+        frames.extend(raw.controls(Duration::from_millis(200)));
+        if snapshots(&frames).iter().any(|snapshot| snapshot.store == dashboard_fleet::StoreState::Available) { break; }
+    }
+    let seen = snapshots(&frames);
+    let preview = seen.iter().find(|snapshot| snapshot.store == dashboard_fleet::StoreState::Observing).expect("readiness progress precedes complete metrics");
+    assert!(!preview.rows.is_empty() && preview.rows.iter().all(|row| row.ready.is_some() && row.cpu.is_none()));
+    assert!(preview.fleet.is_none() && preview.detail.is_none());
+    let complete = seen.last().expect("complete snapshot");
+    assert_eq!((complete.store, complete.rows.len(), complete.range, complete.detail.is_none()), (dashboard_fleet::StoreState::Available, 3, dashboard_fleet::Range::Days7, true));
     let quiet = raw.controls(Duration::from_millis(400));
     assert!(snapshots(&quiet).is_empty(), "an unchanged store is not sent again within the heartbeat: {quiet:?}");
 
@@ -977,5 +1081,65 @@ fn a_fleet_watch_without_a_store_is_answered_as_unavailable_and_a_bad_request_is
     raw.send(&ClientMsg::FleetWatch { request: fleet_request(dashboard_fleet::Range::Minutes5, 16, Some("../escape")) });
     let refused = raw.controls(Duration::from_secs(5));
     assert_eq!(refused.iter().filter(|message| matches!(message, ServerMsg::Error { code: Some(ipc::ErrorCode::Invalid), .. })).count(), 2, "{refused:?}");
+}
+#[test]
+fn fleet_watch_recovers_when_its_origins_return_without_replacing_the_view() {
+    let daemon = Daemon::start("fleet-return");
+    let store = fleet_store("field-return");
+    let origins = store.join("v1/origins");
+    let temporarily_missing = store.join("v1/hidden");
+    std::fs::rename(&origins, &temporarily_missing).unwrap();
+    let mut raw = Raw::connect(&daemon.root);
+    raw.controls(Duration::from_secs(5));
+    raw.hello(&[(super::fleet::STORE_ROOT_ENVIRONMENT, store.to_str().unwrap())]);
+    raw.send(&ClientMsg::FleetWatch { request: fleet_request(dashboard_fleet::Range::Minutes5, 16, None) });
+    let missing = raw.controls(Duration::from_secs(5));
+    assert!(snapshots(&missing).iter().any(|snapshot| snapshot.store == dashboard_fleet::StoreState::Unavailable));
+    raw.send(&ClientMsg::Ping {});
+    assert!(raw.controls(Duration::from_secs(5)).contains(&ServerMsg::Pong {}));
+    std::fs::rename(&temporarily_missing, &origins).unwrap();
+    let restored = raw.controls(Duration::from_secs(5));
+    assert!(snapshots(&restored).iter().any(|snapshot| snapshot.store == dashboard_fleet::StoreState::Available && snapshot.rows.len() == 3), "{restored:?}");
+    remove_root(&store);
+}
+#[test]
+fn fleet_replays_a_saved_observation_after_restart_until_the_source_returns() {
+    use dashboard_fleet::StoreState;
+    let daemon = Daemon::start("fleet-replay");
+    let store = fleet_store("field-replay");
+    let source = [(super::fleet::STORE_ROOT_ENVIRONMENT, store.to_str().unwrap())];
+    let request = ClientMsg::FleetWatch { request: fleet_request(dashboard_fleet::Range::Minutes5, 16, None) };
+    let mut raw = daemon.view_with(&source);
+    raw.send(&request);
+    assert!(raw.until(Duration::from_secs(2), |raw| snapshots(&raw.control).iter().any(|snapshot| snapshot.store == StoreState::Available)));
+    let revision = snapshots(&raw.control).into_iter().find(|snapshot| snapshot.store == StoreState::Available).unwrap().at_ms;
+    let saved = daemon.root.join(".cache/f/dashboard-observations/overview.json");
+    let began = Instant::now();
+    while !saved.is_file() && began.elapsed() < Duration::from_secs(2) { std::thread::sleep(Duration::from_millis(10)); }
+    assert!(saved.is_file(), "{saved:?}");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📊️fleet/🧪️tests/🧫️fixtures/observation.json")).unwrap();
+    let ready = store.join("v1/origins").join(fixture["interruption"]["origin"].as_str().unwrap()).join("ready.json");
+    let original = std::fs::read(&ready).unwrap();
+    let saved_contents = std::fs::read(&saved).unwrap();
+    std::fs::write(&ready, fixture["interruption"]["malformed"].as_str().unwrap()).unwrap();
+    assert!(raw.until(Duration::from_secs(5), |raw| snapshots(&raw.control).iter().any(|snapshot|
+        snapshot.store == StoreState::SavedUnavailable && snapshot.at_ms == revision && snapshot.rows.len() == 3)));
+    assert_eq!(std::fs::read(&saved).unwrap(), saved_contents);
+    std::fs::write(ready, original).unwrap();
+    drop(raw);
+
+    let origins = store.join("v1/origins");
+    let hidden = store.join("v1/hidden");
+    std::fs::rename(&origins, &hidden).unwrap();
+    let daemon = daemon.restart();
+    let mut raw = daemon.view_with(&source);
+    raw.send(&request);
+    assert!(raw.until(Duration::from_secs(2), |raw| snapshots(&raw.control).iter().any(|snapshot| snapshot.store == StoreState::SavedUnavailable)));
+    let seen = snapshots(&raw.control);
+    assert_eq!((seen[0].store, seen[0].at_ms, seen[0].rows.len()), (StoreState::SavedRefreshing, revision, 3));
+    assert!(seen.iter().all(|snapshot| snapshot.at_ms == revision));
+    std::fs::rename(&hidden, &origins).unwrap();
+    assert!(raw.until(Duration::from_secs(5), |raw| snapshots(&raw.control).iter().any(|snapshot| snapshot.store == StoreState::Available && snapshot.at_ms > revision)));
+    remove_root(&store);
 }
 // #endregion 🔖️Fleet

@@ -97,15 +97,23 @@ func SelectRepoRoot(start string, explicit *string) (string, error) {
  if !info.IsDir() || len(utf16.Encode([]rune(selected))) > 256 { return "", fmt.Errorf("bounded repository directory required / begrenztes Repository-Verzeichnis erforderlich") }; return selected, nil
 }
 
+func isWorkspaceRoot(directory string) bool {
+ info, err := os.Stat(filepath.Join(directory, "📋️project.json"))
+ if err != nil || !info.Mode().IsRegular() { return false }
+ raw, err := os.ReadFile(filepath.Join(directory, "package.json"))
+ if err != nil { return false }
+ var manifest map[string]json.RawMessage
+ if json.Unmarshal(raw, &manifest) != nil { return false }
+ _, found := manifest["workspaces"]
+ return found
+}
+
 // 🔌️SelectMCPRoot chooses an explicit root, workspace environment, or nearest paired workspace.
 func SelectMCPRoot(start string, explicit, workspace, repo *string) (string, error) {
  if explicit != nil { return SelectRepoRoot(start, explicit) }
  for _, value := range []*string{workspace, repo} { if value != nil && *value != "" { return SelectRepoRoot(start, value) } }
  start, err := filepath.EvalSymlinks(start); if err != nil { return "", err }; start, err = filepath.Abs(start); if err != nil { return "", err }
- root, found := ascend(start, func(candidate string) bool {
-  info, err := os.Stat(filepath.Join(candidate,"📋️project.json")); if err != nil || !info.Mode().IsRegular() { return false }
-  raw, err := os.ReadFile(filepath.Join(candidate,"package.json")); if err != nil { return false }; var value map[string]json.RawMessage; if json.Unmarshal(raw,&value) != nil { return false }; _, ok := value["workspaces"]; return ok
- }); if !found { return "", fmt.Errorf("repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden") }; return SelectRepoRoot(start,&root)
+ root, found := ascend(start, isWorkspaceRoot); if !found { return "", fmt.Errorf("repository root not found; supply --repo or SEMIO_WORKSPACE_ROOT / Repository-Wurzel nicht gefunden") }; return SelectRepoRoot(start,&root)
 }
 
 // 🌍️SelectMCPRootFromEnvironment applies the established workspace environment precedence.
@@ -139,7 +147,7 @@ func ResolveRepoRoot(startDir string) string {
 	if physical, canonicalErr := filepath.EvalSymlinks(dir); canonicalErr == nil { dir = physical }
 	if found, ok := ascend(dir, func(candidate string) bool {
 		info, statErr := os.Stat(filepath.Join(candidate, ".git"))
-		return statErr == nil && (info.IsDir() || info.Mode().IsRegular())
+		return (statErr == nil && (info.IsDir() || info.Mode().IsRegular())) || isWorkspaceRoot(candidate)
 	}); ok {
 		return found
 	}

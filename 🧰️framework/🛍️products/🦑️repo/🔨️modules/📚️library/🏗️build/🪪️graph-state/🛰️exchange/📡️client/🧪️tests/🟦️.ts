@@ -52,3 +52,23 @@ test("a failed stream maps to transport",async()=>{
  expect(await graph.getBlob(hash("a"),1,undefined,reason=>{fault=reason;})).toBeUndefined();
  expect(fault).toBe("transport");
 });
+
+for(const row of fixture.cancelledPublications)test(row.name,async()=>{
+ const controller=new AbortController(),reason=new Error("stop optional publish"),body=encoder.encode("a"),digest=hash("a");
+ let settle!:()=>void;
+ const started=new Promise<void>(resolve=>{settle=resolve;});
+ const graph=client((async(url,init)=>{
+  expect(init?.method).toBe(row.method);
+  expect(new URL(String(url)).pathname).toBe("/test/"+row.target+"/"+digest);
+  return new Promise<Response>((_,reject)=>{
+   init?.signal?.addEventListener("abort",()=>reject(init.signal?.reason),{once:true});
+   settle();
+  });
+ }) as typeof fetch);
+ const result=row.operation==="has-blob"?graph.hasBlob(digest,controller.signal):
+  row.operation==="put-blob"?graph.putBlob(digest,body,controller.signal):graph.putResult(digest,body,digest,undefined,controller.signal);
+ await started;
+ controller.abort(reason);
+ await expect(result).rejects.toBe(reason);
+ expect(graph.usable()).toBe(true);
+});

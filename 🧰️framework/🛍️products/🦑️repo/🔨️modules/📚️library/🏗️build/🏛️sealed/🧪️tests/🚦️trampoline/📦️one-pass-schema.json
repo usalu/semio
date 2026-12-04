@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mode",
+    "argv",
+    "kernelCalls"
+  ],
+  "properties": {
+    "mode": {
+      "const": "promote"
+    },
+    "argv": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string"
+      }
+    },
+    "kernelCalls": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

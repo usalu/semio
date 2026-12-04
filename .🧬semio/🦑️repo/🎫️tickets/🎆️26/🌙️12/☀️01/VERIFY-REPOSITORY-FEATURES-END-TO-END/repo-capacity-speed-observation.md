@@ -1,0 +1,9 @@
+# Repository Capacity And Speed Observation
+
+`repo capacity status --lang en` observed 5,117 MB available of 16,384 MB, a 2,048 MB floor, 1,345 MB swap, normal pressure and three running grants. The active Cargo orchestration held 1,536 MB and observed 1,520 MB. Its growth broker showed one unit holding 534 of a 535 MB compile budget, with 13 units queued, most requesting 256 MB. The Warden reported 41 suspensions, 52 resumes and one cancellation. These are point-in-time measurements, not guaranteed capacity.
+
+The recent central gate log `🗑️generated/xlsx-central-indexed-birth-fresh-native.log` recorded 177,463 files snapshotted in 14.16 seconds for five copied files and two rounds. The central fixture previously waited up to 200,000 turns on an unchanging resource quote. `repo cache status` failed before reporting metrics because the older sealed launcher rejected its linked partition leases image; cache hit rate is therefore unknown.
+
+1. Let the compile broker use safely measured real spare headroom and backfill smaller admitted jobs, retaining hard Warden limits. The observed one 534 MB unit monopolized a 535 MB budget despite 13 queued units. Repeated host-wide checks and accurate peak histories should drive adaptive sizing, not unchecked concurrency.
+2. Reuse an authenticated snapshot manifest and verify the exact changed physical sources rather than re-enumerating 177,463 files each gate. Preserve immutable seal and prove invalidation on source changes; measure cold and repeated hot gate latency.
+3. Surface native fixture phase, exact quote versus admitted grant, and no-progress work before a bounded stall; fail early only when a state and its unchanged quote cannot progress. This avoids spending a full 200,000 turns before a useful diagnostic. Keep narrow shaped tests before the authoritative native gate.

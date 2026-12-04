@@ -6,7 +6,7 @@ use super::*;
 //#region 🔖️Fem2dPlayApp
 //#region 🔖️UiHelpers
 fn fem2d_utility(id: &str, label: LocalizedLabel, icon: &str, category: UtilityCategory) -> UtilityDefinition {
-    UtilityDefinition { group: Some("Select".into()), category: Some(category), ..UtilityDefinition::new(id, label, icon) }
+    UtilityDefinition { allows_actions_while_active: matches!(&category, UtilityCategory::Selection), group: Some("Select".into()), category: Some(category), ..UtilityDefinition::new(id, label, icon) }
 }
 
 const FEM2D_CANVAS_UTILITIES: &[&str] = &["selectDirect", "selectMarquee", "selectLasso", "transformMove", "transform"];

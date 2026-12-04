@@ -1,0 +1,90 @@
+[
+  {
+    "name": "exact pass",
+    "owner": 45,
+    "terminals": [
+      0
+    ],
+    "browserPass": 2,
+    "accepted": true
+  },
+  {
+    "name": "wrong watcher",
+    "owner": 46,
+    "terminals": [
+      0
+    ],
+    "browserPass": 2,
+    "accepted": false
+  },
+  {
+    "name": "still running",
+    "owner": 45,
+    "terminals": [],
+    "browserPass": 2,
+    "accepted": false
+  },
+  {
+    "name": "prior and current mixed",
+    "owner": 45,
+    "terminals": [
+      0,
+      1
+    ],
+    "browserPass": 2,
+    "accepted": false
+  },
+  {
+    "name": "failed managed check",
+    "owner": 45,
+    "terminals": [
+      1
+    ],
+    "browserPass": 2,
+    "accepted": false
+  },
+  {
+    "name": "unexecuted managed check",
+    "owner": 45,
+    "terminals": [
+      0
+    ],
+    "browserPass": 0,
+    "accepted": false
+  },
+  {
+    "name": "a managed result without its command",
+    "owner": 45,
+    "terminals": [
+      0
+    ],
+    "browserPass": 1,
+    "commands": [],
+    "accepted": false
+  },
+  {
+    "name": "a managed result launched with another command",
+    "owner": 45,
+    "terminals": [
+      0
+    ],
+    "browserPass": 1,
+    "commands": [
+      "foreign"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "two managed launches for one receipt",
+    "owner": 45,
+    "terminals": [
+      0
+    ],
+    "browserPass": 1,
+    "commands": [
+      "exact",
+      "exact"
+    ],
+    "accepted": false
+  }
+]

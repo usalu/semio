@@ -1,6 +1,7 @@
 import {expect,test}from"bun:test";
 import Ajv from"ajv";
 import {spawnSync}from"node:child_process";
+import {readFileSync}from"node:fs";
 import {fileURLToPath}from"node:url";
 import {testPythonV1}from"../../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {admitLocalComponentJobV1,componentPassPeakMegabytesV1,serialFinalHistoryV1,describeLocalComponentJobsV1,planComponentJobSlotsV1,planLocalComponentJobsV1,runPassesInJobSlotsV1,type LocalJobAdmitHostV1,type LocalJobPressureV1,type LocalJobSampleV1,type LocalJobsHostV1,type PassJobSlotV1,type ComponentJobSlotsHostV1}from"../../🟦️.ts";
@@ -111,4 +112,12 @@ test("light jobs of the fleet fill their slots first, local jobs beyond the firs
  const sample={current:{availableMegabytes:30000,ownedMegabytes:0,pressure:"normal" as LocalJobPressureV1}},run=lane({p0:500,p1:500,p2:500,p3:500,p4:500},sample,4,2);
  await until(()=>run.started.length===4);expect(run.started).toEqual(["p0","p1","p2","p3"]);expect(run.slots).toEqual({p0:"local",p1:"fleet",p2:"fleet",p3:"local"});
  for(const id of["p0","p1","p2","p3"])run.finish(id);await until(()=>run.started.length===5);run.finish("p4");await run.done;
+});
+
+test("component pass estimates never borrow final peaks across targets",()=>{
+ const data=JSON.parse(readFileSync(new URL("./🧫️fixtures/🎯️targets.json",import.meta.url),"utf8"));
+ const result=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️oracle/🎯️targets.py",import.meta.url))],{input:JSON.stringify(data),encoding:"utf8"});
+ expect(result.status,result.stderr).toBe(0);
+ const oracle=JSON.parse(result.stdout),history=new Map(data.history.map((row:any)=>[row.key,[{key:row.key,peakRssBytes:row.peak*1048576,cpuMs:100,wallMs:100}]]));
+ data.cases.forEach((row:any,index:number)=>{expect(oracle[index],row.name).toBe(row.expected);expect(componentPassPeakMegabytesV1(history as never,{profile:"release",target:row.target,packages:row.packages.map((name:string)=>({name}))},row.units),row.name).toBe(row.expected);});
 });

@@ -3,11 +3,11 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import type { BufferGeometry, Mesh } from "three";
 
-type MeshWitness = { triangles: number; nondegenerate: number; bounds: [[number, number, number], [number, number, number]] };
+type MeshWitness = { triangles: number; nondegenerate: number; surfaceArea: number; bounds: [[number, number, number], [number, number, number]] };
 
 function meshWitness(geometries: BufferGeometry[]): MeshWitness {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  let triangles = 0, nondegenerate = 0;
+  let triangles = 0, nondegenerate = 0, surfaceArea = 0;
   for (const geometry of geometries) {
     const positions = geometry.getAttribute("position"), indices = geometry.getIndex();
     assert.ok(positions && positions.itemSize === 3 && positions.count >= 3, "missing mesh positions");
@@ -24,12 +24,14 @@ function meshWitness(geometries: BufferGeometry[]): MeshWitness {
     for (let i = 0; i < count; i += 3) {
       const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
       const u = b.map((x, axis) => x - a[axis]!), v = c.map((x, axis) => x - a[axis]!);
-      if (Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) > 1e-12) nondegenerate++;
+      const doubleArea = Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!);
+      if (doubleArea > 1e-12) nondegenerate++;
+      surfaceArea += doubleArea / 2;
       triangles++;
     }
   }
   assert.ok(triangles > 0 && nondegenerate > 0, "export contains no nondegenerate triangles");
-  return { triangles, nondegenerate, bounds: [min as MeshWitness["bounds"][0], max as MeshWitness["bounds"][1]] };
+  return { triangles, nondegenerate, surfaceArea, bounds: [min as MeshWitness["bounds"][0], max as MeshWitness["bounds"][1]] };
 }
 
 /** 🧊️ Parses downloaded geometry with independent Three.js loaders and validates its physical topology. */
@@ -102,6 +104,7 @@ export function inspectCadStep(bytes: Uint8Array) {
 /** ⚖️ The same selected scene exported as OBJ and STL must have the same triangle count and bounds. */
 export function compareCadMeshes(left: MeshWitness, right: MeshWitness) {
   assert.equal(left.triangles, right.triangles, "OBJ and STL triangle counts differ");
+  assert.ok(Math.abs(left.surfaceArea - right.surfaceArea) <= 1e-5 * Math.max(1, left.surfaceArea, right.surfaceArea), "OBJ and STL surface area differs");
   for (let end = 0; end < 2; end++) for (let axis = 0; axis < 3; axis++) {
     const a = left.bounds[end]![axis]!, b = right.bounds[end]![axis]!;
     assert.ok(Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(a), Math.abs(b)), "OBJ and STL geometry bounds differ");

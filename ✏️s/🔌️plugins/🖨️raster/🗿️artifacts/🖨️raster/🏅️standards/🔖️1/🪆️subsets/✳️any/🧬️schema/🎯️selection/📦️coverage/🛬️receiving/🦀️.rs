@@ -139,6 +139,5 @@ impl<I:NativeListSource+?Sized> RasterCoverageReceiver<I> where RasterSelectionS
 }
 impl<I:NativeListSource+?Sized> Drop for RasterCoverageReceiver<I> where RasterSelectionSpan:NativeReceive<I::Row>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"packed coverage native receiving retains original owners until funded closure");}}
 
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
 
 #[path="📥️owned/🦀️.rs"]mod owned;

@@ -27,7 +27,7 @@ use semio_plugin_decl_app::NaturalFileDecodeCursor;
 use semio_plugin_decl_views::NoDraftMutation;
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_plugin_program::PluginProgram;
-use semio_plugin_tests_06::time_travel_support_1::{TOY_HOST_EVENTS, ToyApp, ToyHistoryApp, apply_long_edit, close, collect_original_history_command_receipt, commit_scenario, dsl, edit_authors, find_node, fixture, head, meta, original_time_travel_fixture_caller, publish_as, pump_until, rejected, render_body, render_history, row_actions, run_step, seed_op, seeded_app, seeded_app_as, seeded_mutation, text, toy_manifest, verb};
+use semio_plugin_tests_06::time_travel_support_1::{TOY_HOST_EVENTS, ToyApp, ToyHistoryApp, apply_long_edit, close, collect_original_history_command_receipt, commit_scenario, dsl, edit_authors, find_node, fixture, head, meta, original_time_travel_fixture_caller, publish_as, pump_until, redo_work_manifest, rejected, render_body, render_history, row_actions, run_step, seed_op, seeded_app, seeded_app_as, seeded_mutation, text, toy_manifest, verb};
 use semio_plugin_time_travel::TimeTravelActionRefusal;
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
 #[cfg(any(test, feature = "artifact-app-testing"))]

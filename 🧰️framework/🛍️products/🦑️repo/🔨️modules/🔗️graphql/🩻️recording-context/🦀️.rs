@@ -223,6 +223,12 @@ impl RepoContext for RecordingContext {
             .collect())
     }
 
+    fn ticket(&self, year: i64, month: i64, day: i64, slug: &str) -> Result<Option<Ticket>, ContextError> {
+        Ok(self.records.borrow().tickets.iter().find(|ticket| {
+            (ticket.year, ticket.month, ticket.day) == (year, month, day) && ticket.slug == slug
+        }).cloned())
+    }
+
     fn policies(&self) -> Vec<Policy> {
         self.records.borrow().policies.clone()
     }

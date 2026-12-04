@@ -13,66 +13,7 @@ pub mod standards {
         pub mod subsets {
             #[path = "."]
             pub mod base {
-                #[path = "."]
-                pub mod io {
-                    #[path = "../../🚪️io/🦀️.rs"]
-                    mod component;
-                    pub use component::*;
-                    #[path = "."]
-                    pub mod import {
-                        #[path = "."]
-                        pub mod controlled {
-                            #[path = "../../🚪️io/📥️import/🔁️controlled/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                        }
-                        #[path = "."]
-                        pub mod deserializers {
-                            #[path = "../../🚪️io/📥️import/🧩️deserializers/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "."]
-                            pub mod artifacts {
-                                #[path = "."]
-                                pub mod zip {
-                                    #[path = "."]
-                                    pub mod v2_0 {
-                                        #[path = "."]
-                                        pub mod base {
-                                            #[path = "../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    #[path = "."]
-                    pub mod export {
-                        #[path = "."]
-                        pub mod serializers {
-                            #[path = "../../🚪️io/📤️export/🧵️serializers/🦀️.rs"]
-                            mod component;
-                            pub use component::*;
-                            #[path = "."]
-                            pub mod artifacts {
-                                #[path = "."]
-                                pub mod zip {
-                                    #[path = "."]
-                                    pub mod v2_0 {
-                                        #[path = "."]
-                                        pub mod base {
-                                            #[path = "../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎒️zip/🔖️2.0/✳️any/🦀️.rs"]
-                                            mod component;
-                                            pub use component::*;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                pub use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io;
             }
         }
     }

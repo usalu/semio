@@ -223,8 +223,11 @@ macro_rules! semio_prepared_member_owner {
     (@wire $wire:expr, $mutation:ty) => { $wire };
     (@wire $wire:expr, $mutation:ty, persisted) => { <$mutation as ::semio_os_kernel::os_store::ArtifactPersistedOperation>::install_persisted_receiving($wire) };
     ($snapshot:ty, $mutation:ty $(, $persisted:ident)?) => {
+        $crate::semio_prepared_member_owner!($snapshot, $mutation, open = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot> $(, $persisted)?);
+    };
+    ($snapshot:ty, $mutation:ty, open = $open:ty $(, $persisted:ident)?) => {
         impl ::semio_os_kernel::os_store::document_store_owners::MemberStoreProducer<$snapshot,$mutation> for $crate::SemioMemberStoreProducer<$snapshot,$mutation> {
-            type SnapshotOpen = ::semio_os_kernel::os_store::OriginalRecordMemberSnapshotOpen<$snapshot>;
+            type SnapshotOpen = $open;
 
             fn member_store_owners_copy_byte_demand(&self) -> Result<usize, ::semio_framework_value::ValueError> {
                 Ok(::semio_os_kernel::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<$snapshot, $mutation, ::semio_os_kernel::os_store::ColdMutationApplyFactory<$snapshot, $mutation>>(::semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0)?.copy_bytes)

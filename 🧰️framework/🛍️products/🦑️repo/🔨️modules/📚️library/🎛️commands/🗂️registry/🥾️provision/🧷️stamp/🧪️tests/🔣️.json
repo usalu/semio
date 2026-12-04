@@ -1,0 +1,269 @@
+{
+  "$schema": "./🧬️schema/🔣️.json",
+  "cases": [
+    {
+      "name": "baseline",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          {
+            "path": "x/package.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json"
+        ]
+      },
+      "key": "ae3b47cf838e67354eeb711cb75e0aae5b9a8360edfdc7cc735ca29869ac87c9",
+      "source": "1788c9ac86c8223312918ddcb5b240f98ed8c1f1d027c2c964a6034f506d876a"
+    },
+    {
+      "name": "manifest edited",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          {
+            "path": "x/package.json",
+            "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json"
+        ]
+      },
+      "key": "c26759284433dfcebe1b30921ac3decdae89e8112c672503cdaba868baecc02b",
+      "source": "76036305c8e506ca5103ddf3eab20d0783612b3b6f5a63d30c686f0300fbc38f"
+    },
+    {
+      "name": "lock edited",
+      "parts": {
+        "lock": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          {
+            "path": "x/package.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json"
+        ]
+      },
+      "key": "7ef3f4343954b1c591f512db4e6476e0bf10f7bc4d58a93e1661a7698edc55bf",
+      "source": "fc71a1e956b24ffbc291d92a420a3fe34c37e811024c55ad2bbd0818350d1ca6"
+    },
+    {
+      "name": "new receipt published",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          {
+            "path": "x/package.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json",
+          "s.2.receipt.json"
+        ]
+      },
+      "key": "7252ec193e644f9ced0cf3b21cd270e60cb0bb970d95ef141d203213bb623fc2",
+      "source": "1788c9ac86c8223312918ddcb5b240f98ed8c1f1d027c2c964a6034f506d876a"
+    },
+    {
+      "name": "generation directory replaced",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          {
+            "path": "x/package.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:78",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json"
+        ]
+      },
+      "key": "30ea91bc4351ee341d0969158e0da5c629190a7942909813fffabc3881fdd0bf",
+      "source": "1788c9ac86c8223312918ddcb5b240f98ed8c1f1d027c2c964a6034f506d876a"
+    },
+    {
+      "name": "manifest order is irrelevant",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "x/package.json",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.0.receipt.json",
+          "s.1.receipt.json"
+        ]
+      },
+      "key": "ae3b47cf838e67354eeb711cb75e0aae5b9a8360edfdc7cc735ca29869ac87c9",
+      "source": "1788c9ac86c8223312918ddcb5b240f98ed8c1f1d027c2c964a6034f506d876a"
+    },
+    {
+      "name": "non-ascii path sorts bytewise",
+      "parts": {
+        "lock": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "inputs": [
+          {
+            "path": "bunfig.toml",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          {
+            "path": ".npmrc",
+            "sha256": "absent"
+          }
+        ],
+        "manifests": [
+          {
+            "path": "🧰️/package.json",
+            "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+          },
+          {
+            "path": "z/package.json",
+            "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          {
+            "path": "package.json",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ],
+        "store": {
+          "path": "/w/.cache/j/n/node_modules",
+          "identity": "16777232:42"
+        },
+        "generation": "16777232:77",
+        "receipts": [
+          "s.1.receipt.json",
+          "s.0.receipt.json"
+        ]
+      },
+      "key": "79edaccad1f5f038540ffa82f2172dee667de92aa2b7f0f7301aecbaf355adc9",
+      "source": "390d31ee625589a3c909614e3a2f5a29c0324c3187e2e2c9495c67aac3c0c607"
+    }
+  ]
+}

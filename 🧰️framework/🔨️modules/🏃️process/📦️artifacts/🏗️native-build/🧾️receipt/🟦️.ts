@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import physicalBudgetSchema from "./🧬️schema/📏️physical-budget.json" with { type: "json" };
 import type { FileObservationControlV1, FileObservationProgressV1 } from "../../../../📁️filesystem/🧾️observation/🟦️.ts";
 import budgetSchema from "../../../⏱️budget/🧬️schema/🔣️.json" with { type: "json" };
@@ -22,6 +22,7 @@ export const CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1 = 128 * 1024 * 1024;
  * @see ./🧬️schema/📏️physical-budget.json
  */
 export const CARGO_PROVENANCE_PHYSICAL_BUDGET_V1 = Object.freeze({ maxBytes: physicalBudgetSchema.properties.maxBytes.const, maxWork: physicalBudgetSchema.properties.maxWork.const, chunkBytes: physicalBudgetSchema.properties.chunkBytes.const });
+const provenanceAuthoritiesV1 = new WeakMap<FileObservationControlV1, Parameters<typeof cargoProvenancePhysicalControlV1>[0]>();
 
 /** 🔐️ Builds the one finite physical observation control every provenance producer hands to the receipt writer. `scale` is the number of
  * component invocations one invocation stands for (a release driver pass links many components at once); bytes, work and deadline grow with it. */
@@ -30,7 +31,7 @@ export function cargoProvenancePhysicalControlV1(authority: { readonly cancelled
   if (!Number.isSafeInteger(scale) || scale < 1) throw Error("Physical provenance scale must be a positive integer");
   const clock = authority.clock ?? (() => performance.now()), phaseGapMs = budgetSchema.$defs.ProgressDeadlinePolicy.const.phaseGapMilliseconds, policy = progressDeadlinePolicyV1("native-observation", scale, {}, authority.deadlineMs === undefined ? {} : { maximumMilliseconds: authority.deadlineMs * scale });
   let last = clock(), active = 0;
-  return Object.freeze({
+  const control = Object.freeze({
     maxBytes: CARGO_PROVENANCE_PHYSICAL_BUDGET_V1.maxBytes * scale,
     maxWork: CARGO_PROVENANCE_PHYSICAL_BUDGET_V1.maxWork * scale,
     chunkBytes: CARGO_PROVENANCE_PHYSICAL_BUDGET_V1.chunkBytes,
@@ -38,6 +39,14 @@ export function cargoProvenancePhysicalControlV1(authority: { readonly cancelled
     remainingMs: () => { const now = clock(), gap = now - last; last = now; if (gap <= phaseGapMs) active += gap; noteScriptProcessActivityV1(); return Math.min(authority.remainingMs?.() ?? policy.maximumMilliseconds, progressDeadlineRemainingV1(policy, active, 0)); },
     onProgress: authority.onProgress,
   });
+  provenanceAuthoritiesV1.set(control,Object.freeze({...authority}));
+  return control;
+}
+
+/** 🔁️ Starts one bounded retained-file observation under the original issued cancellation and enclosing deadline. */
+export function continueCargoProvenancePhysicalControlV1(control:FileObservationControlV1):FileObservationControlV1{
+  const authority=provenanceAuthoritiesV1.get(control);if(!authority)throw Error("Original Cargo provenance physical authority required");
+  return cargoProvenancePhysicalControlV1(authority);
 }
 
 /** ⏱️ Shortest gap between two progress rows a human-facing log admits: one line per second per invocation. */
@@ -127,6 +136,12 @@ export function cargoDepInfoSourcesV1(text: string): readonly string[] {
     .split(/(?<!\\) /u)
     .filter((entry) => entry.length > 0)
     .map((entry) => entry.replace(/\\ /gu, " "));
+}
+
+/** 🪞️ Maps only compiler-proved snapshot files to the live freshness origin. */
+export function cargoLiveRecordSourcesV1(sources:readonly string[],snapshot:string,live:string,rows:readonly Readonly<{path:string;kind:string|null}>[]):readonly string[]{
+ const files=new Set(rows.filter(row=>row.kind==="file").map(row=>resolve(row.path)));
+ return sources.map(source=>{const path=resolve(snapshot,source),tail=relative(snapshot,path);if(tail===""||isAbsolute(tail)||tail.split(sep)[0]==="..")return source;if(!files.has(path))throw Error("Snapshot freshness source lacks compiler closure proof");return join(live,tail);});
 }
 
 /** 🔢️ One consumed-byte checksum rustc itself wrote into a dep-info file, with its path exactly as written. */

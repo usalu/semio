@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "unit": "dotnet:lib/Greeter",
+  "ambientProps": "<Project><PropertyGroup><Company>UndeclaredCompany</Company></PropertyGroup></Project>\n",
+  "generatedPlan": {
+    "project": "package/Palette.csproj",
+    "text": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup><ItemGroup><Compile Include=\"../generated/Palette.cs;../../outside.cs;**/Unknown.cs\" /></ItemGroup></Project>",
+    "expected": ["generated/Palette.cs"]
+  },
+  "files": {
+    "global.json": "{\"sdk\":{\"version\":\"8.0.421\",\"rollForward\":\"disable\"}}",
+    "lib/Greeter.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AssemblyName>Greeter</AssemblyName></PropertyGroup></Project>\n",
+    "lib/Greeter.cs": "public class Greeter { public string Hello() => Private(); private string Private() => \"hello\"; }\n"
+  },
+  "edits": [
+    {"name":"body","contents":"public class Greeter { public string Hello() => Private(); private string Private() => \"goodbye\"; }\n","stableInterface":true},
+    {"name":"signature","contents":"public class Greeter { public string Hello(int times = 1) => Private(); private string Private() => \"goodbye\"; }\n","stableInterface":false}
+  ]
+}

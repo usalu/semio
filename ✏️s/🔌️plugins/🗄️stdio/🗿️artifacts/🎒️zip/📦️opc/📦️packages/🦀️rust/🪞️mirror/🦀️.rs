@@ -36,9 +36,6 @@ pub mod standards {
                 #[path = "."]
                 pub mod io {
                     pub use semio_s_artifact_stdio_zip_schema::standards::v2_0::subsets::base::io::*;
-                    #[cfg(test)]
-                    #[path = "../../../../🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️codec/🦀️.rs"]
-                    pub mod codec_tests;
                     #[path = "."]
                     pub mod import {
                         pub use semio_s_artifact_stdio_zip_schema::standards::v2_0::subsets::base::io::import::*;

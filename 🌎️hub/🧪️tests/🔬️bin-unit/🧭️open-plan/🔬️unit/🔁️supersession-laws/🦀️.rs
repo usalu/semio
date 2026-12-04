@@ -13,6 +13,65 @@ where
     }
 }
 
+/// 🧱️ Two authenticated socket actors observe the current root-only document lane.
+#[test]
+fn a_foreign_child_document_is_refused_without_frontier_change_or_peer_relay() {
+    run_socket_test(|| async {
+        let law: serde_json::Value = serde_json::from_str(include_str!("🧬️member-lane-refusal.json")).expect("neutral lane law");
+        let parent = law["parent"].as_str().expect("parent id");
+        let child = law["child"].as_str().expect("child id");
+        assert_ne!(parent, child);
+        let state = test_state().await;
+        let author_a = issue_test_session(&state, "lane-a@example.com").await;
+        let author_b = issue_test_session(&state, "lane-b@example.com").await;
+        upsert_member_for_test(&state, STUDIO, "lane-a@example.com", DirectorySpaceRole::Author).await;
+        upsert_member_for_test(&state, STUDIO, "lane-b@example.com", DirectorySpaceRole::Author).await;
+        announce_document_for_test(&state, STUDIO, parent).await;
+        let addr = spawn_server(state.clone()).await;
+        let url = format!("ws://{addr}/scopes/{STUDIO}%2F{parent}/document/ws");
+        let open = |token: String| {
+            let (url, state, parent) = (url.clone(), state.clone(), parent.to_string());
+            async move {
+                let actor = issue_document_socket_grant_fixture(Path((STUDIO.to_string(), parent)), bearer_headers(&token), State(state)).await.expect("document socket grant").0.actor_id;
+                let (mut socket, _) = connect_async(document_socket_request(&url, &token)).await.expect("document socket");
+                socket.send(client_binary(&socket_hello(), Lane::Command).await).await.expect("hello");
+                while !matches!(next_command_frame(&mut socket, "until session").await, ServerFrame::Session { .. }) {}
+                (actor, socket)
+            }
+        };
+        let (actor_a, mut a) = open(author_a.token.clone()).await;
+        let (actor_b, mut b) = open(author_b.token.clone()).await;
+        assert_ne!(actor_a, actor_b);
+        let handle = state.db.document(&db_artifact_id(&DocumentScope::new(STUDIO, parent))).await.expect("parent actor");
+        let before = handle.checkpoint_publication_snapshot().await.expect("complete parent snapshot");
+        let mut attempted = sample_envelope("child-lane-attempt", &WireArtifactId(child.to_string())).await;
+        attempted.actor = ActorId(actor_a.clone());
+        a.send(client_binary(&ClientFrame::Commands { batch_id: 1, envelopes: vec![attempted] }, Lane::Command).await).await.expect("send child envelope");
+        match next_command_frame(&mut a, "child refusal").await {
+            ServerFrame::Ack { batch_id: 1, stages, .. } => match stages.last() {
+                Some(AckStage::Applied { outcome }) => match outcome.as_ref() {
+                    ApplyOutcome::Rejected { reason, .. } => assert_eq!(reason, law["refusal"].as_str().unwrap()),
+                    other => panic!("expected root lane refusal: {other:?}"),
+                },
+                other => panic!("expected applied refusal: {other:?}"),
+            },
+            other => panic!("expected child refusal acknowledgement: {other:?}"),
+        }
+        let after = handle.checkpoint_publication_snapshot().await.expect("complete parent snapshot after refusal");
+        assert_eq!(if before == after { "unchanged" } else { "changed" }, law["frontier"].as_str().unwrap());
+        let mut accepted = sample_envelope("root-after-child-refusal", &WireArtifactId(parent.to_string())).await;
+        accepted.actor = ActorId(actor_a);
+        a.send(client_binary(&ClientFrame::Commands { batch_id: 2, envelopes: vec![accepted.clone()] }, Lane::Command).await).await.expect("send root envelope");
+        let ack = next_command_frame(&mut a, "root acknowledgement").await;
+        assert!(matches!(ack, ServerFrame::Ack { batch_id: 2, stages, .. } if matches!(stages.last(), Some(AckStage::Applied { outcome }) if matches!(outcome.as_ref(), ApplyOutcome::Accepted))));
+        let relay = next_command_frame(&mut b, "first peer relay").await;
+        let first = if matches!(relay, ServerFrame::Commands { envelopes, .. } if envelopes.len() == 1 && envelopes[0].mutation_id == accepted.mutation_id) { "root" } else { "other" };
+        assert_eq!(first, law["nextRelay"].as_str().unwrap());
+        a.close(None).await.expect("close author");
+        b.close(None).await.expect("close peer");
+    });
+}
+
 /// 🪪️ LAW (C13, hub 7800 p33): an undo belongs to its author at the hub's socket too — a `Revert` or `Reinstate` naming an
 /// operation another actor committed is answered with the typed `history.foreign-transition` refusal, commits nothing and is
 /// relayed to nobody (on p33 the hub persisted B's crafted revert of A's note edit and only the replicas' fold refused it);

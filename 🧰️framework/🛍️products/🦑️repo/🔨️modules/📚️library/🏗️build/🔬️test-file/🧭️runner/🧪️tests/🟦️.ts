@@ -1,13 +1,20 @@
+import {Database} from "bun:sqlite";
+import toolProtocol from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🔣️.json" with {type:"json"};
+import nativeTable from "../../🧪️tests/native-table-ownership.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync,readdirSync} from "node:fs";
 import {dirname,join,relative,sep} from "node:path";
-import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+import {testToolsUsedByFilesV1,requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {discoverProcessTestFilesV1,readProcessTestTableV1,routeProcessTestFilesV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🟦️.ts";
 import policy from "../../🔣️.json" with {type:"json"};
+import cargoUncertainty from "./🧫️fixtures/cargo-uncertainty.json" with {type:"json"};
+import nativeIncludes from "./🧫️fixtures/native-includes.json" with {type:"json"};
+import nestedRust from "./🧫️fixtures/nested-rust.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,routeTestFilesV1,testFileNeedV1,validateTestFileDocumentV1} from "../../🟦️.ts";
+import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,routeTestFilesV1,testFileSuiteMembershipV1,testFileNeedV1,validateTestFileDocumentV1} from "../../🟦️.ts";
 import {testFileTextV1} from "../../📖️texts/🟦️.ts";
+import {testAdapterFilenames,testFeatureFilename,testTaxonomy} from "../../../../../🧪️test/🗂️taxonomy/🟦️.ts";
 import {testFileCargoCountsV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileCodeV1,testFileDeclarationProblemsV1,testFileDeclaredOrRefuseV1,testFileDeclaredV1,testFileFactsV1,testFileGoSelectionV1,testFileImportedRunnerV1,testFileResolutionProblemsV1,testFileRulesV1,testFileScanV1,testFileSourceKindV1,type TestFileFactsV1} from "../🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle","🐍️.py"),root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
@@ -68,8 +75,19 @@ test("a file with no rule is refused with the typed bilingual fault that names t
  expect(refusal(()=>routeTestFilesV1(root,["pkg/a.ts"],tables,policy as never,"darwin",()=>"import {it} from \"vitest\";\nimport {test} from \"bun:test\";",new Map())),"a source that imports two runners").toBe("runner.undeclared");
 });
 
+test("suite membership agrees with the route before Vitest config discovery",()=>{
+ const tables=readTestFileTablesV1(root),owned="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧪️tests/🎟️parent/🟦️.ts",unowned="other/🟦️.ts",read=()=>"import {test} from \"bun:test\";";
+ expect(testFileSuiteMembershipV1(owned,tables,policy as never)).toBe(true);
+ expect(routeTestFilesV1(root,[owned],tables,policy as never,"darwin",read).some(row=>row.mode==="suite")).toBe(true);
+ expect(testFileSuiteMembershipV1(unowned,tables,policy as never)).toBe(false);
+ expect(testFileSuiteMembershipV1("🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧪️tests/🧫️declared/🟦️.ts",tables,policy as never)).toBe(false);
+ expect(testFileSuiteMembershipV1("🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧪️tests/🐍️.py",tables,policy as never)).toBe(false);
+ expect(routeTestFilesV1(root,[unowned],tables,policy as never,"darwin",read).some(row=>row.mode==="suite")).toBe(false);
+});
+
 test("a source's imports name the one runner it runs under, whatever route reaches it: Bun, an unowned Vitest file for Node under Bun, an unowned DOM one refused, an owned one through its config",()=>{
  const imports=python("imports",{rules:corpus.rules,cases:corpus.imports}) as string[];
+ expect(imports).toEqual(corpus.imports.map(row=>row.expected));
  for(const [at,row] of corpus.imports.entries())expect(testFileImportedRunnerV1(row.text,rules),row.id).toBe(imports[at] as never);
  const runnerOf=(id:string)=>testFileImportedRunnerV1(corpus.imports.find(row=>row.id===id)!.text,rules);
  expect(["vitest-in-single-quoted-string","vitest-in-double-quoted-string","bun-in-template","vitest-in-comments","export-from-is-no-import","dynamic-import-is-no-import","identifier-ending-in-import"].map(runnerOf),"a string, a template, a comment, a re-export or a dynamic import is no import").toEqual(Array(7).fill("none"));
@@ -86,7 +104,7 @@ test("a source's imports name the one runner it runs under, whatever route reach
 });
 
 test("a Rust test file maps to the smallest cargo selection through the manifests around it, a Go file to its package, and cargo's counts add up, as the independent Python reading says",()=>{
- const theirs=python("cargo",{rules:corpus.rules,files:corpus.cargo.files,moduleOwners:corpus.cargo.moduleOwners,cases:corpus.cargo.cases}) as Record<string,unknown>[];
+ const theirs=python("cargo",{rules:corpus.rules,files:corpus.cargo.files,moduleOwners:corpus.cargo.moduleOwners,uncertainModuleOwners:corpus.cargo.uncertainModuleOwners,cases:corpus.cargo.cases}) as Record<string,unknown>[];
  for(const [at,row] of corpus.cargo.cases.entries()){
   const expected=theirs[at]!;
   if("refusal" in expected){expect(refusal(()=>testFileCargoSelectionV1(row.file,reader,rules)),row.id).toBe(expected.refusal as string);continue;}
@@ -98,7 +116,8 @@ test("a Rust test file maps to the smallest cargo selection through the manifest
  expect(testFileCargoSelectionV1("crates/a/🧪️tests/included.rs",reader,rules).target).toBe("original-b");
  expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/🦀️.rs",reader,rules))).toBe("runner.cargo-ambiguous");
  expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/shared.rs",reader,rules))).toBe("runner.cargo-ambiguous");
- for(const name of ["comment","string","nested","conditional"])expect(testFileCargoSelectionV1("crates/a/🧪️tests/"+name+".rs",reader,rules).kind,name).toBe("lib");
+ expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/conditional.rs",reader,rules))).toBe("runner.cargo-conditional");
+ for(const name of ["comment","string","nested"])expect(refusal(()=>testFileCargoSelectionV1("crates/a/🧪️tests/"+name+".rs",reader,rules)),name).toBe("runner.cargo-target");
  const goFiles=corpus.go.files as Record<string,string>,goTheirs=python("go",{rules:corpus.rules,files:corpus.go.files,cases:corpus.go.cases}) as Record<string,unknown>[];
  for(const [at,row] of corpus.go.cases.entries()){
   const expected=goTheirs[at]!,goRead=(path:string):string|null=>goFiles[path]??null;
@@ -111,12 +130,44 @@ test("a Rust test file maps to the smallest cargo selection through the manifest
  for(const [at,row] of corpus.counts.entries())expect(testFileCargoCountsV1(row.output)??null,row.id).toEqual(counts[at] as never);
 });
 
+test("nested literal Rust modules resolve through inline paths and reject conditions",()=>{
+ const fixture=nestedRust,files:Record<string,string>=fixture.files,read=(path:string)=>files[path]??null;
+ const reads=new Map<string,number>();
+ const index=testFileCargoTargetManifestsV1(fixture.single,path=>{reads.set(path,(reads.get(path)??0)+1);return read(path);});
+ expect(reads.get("p/lib.rs")).toBe(1);
+ expect(index.certain.get(fixture.target)).toEqual(fixture.single);
+ expect(index.certain.has(fixture.excluded)).toBe(false);
+ expect(testFileCargoSelectionV1(fixture.target,read,rules,()=>index.certain.get(fixture.target)??[]).crate).toBe("one");
+ const ambiguous=testFileCargoTargetManifestsV1(fixture.ambiguous,read);
+ expect(refusal(()=>testFileCargoSelectionV1(fixture.target,read,rules,()=>ambiguous.certain.get(fixture.target)??[]))).toBe("runner.cargo-ambiguous");
+});
+
+test("native cfg and literal Rust includes identify owners without inventing conditional or macro paths",()=>{
+ const files:Record<string,string>=nativeIncludes.files,read=(path:string)=>files[path]??null,index=testFileCargoTargetManifestsV1(nativeIncludes.single,read);
+ for(const file of nativeIncludes.owned)expect(index.certain.get(file),file).toEqual(nativeIncludes.single);
+ for(const file of nativeIncludes.excluded)expect(index.certain.has(file),file).toBe(false);
+ const ambiguous=testFileCargoTargetManifestsV1(nativeIncludes.ambiguous,read),file="p/leaf.rs";
+ expect(refusal(()=>testFileCargoSelectionV1(file,read,rules,()=>ambiguous.certain.get(file)??[]))).toBe("runner.cargo-ambiguous");
+});
+
+test("Cargo ownership refuses matches across bounded domains and plausible unknown cfg paths",()=>{
+ const files:Record<string,string>=cargoUncertainty.files,read=(path:string)=>files[path]??null,domains:Record<string,string[]>=cargoUncertainty.domains;
+ expect(refusal(()=>testFileCargoSelectionV1(cargoUncertainty.test,read,rules,(_manifest,domain)=>domains[domain]??[]))).toBe("runner.cargo-ambiguous");
+ const index=testFileCargoTargetManifestsV1(cargoUncertainty.conditional,read),file=cargoUncertainty.unknown;
+ expect(index.uncertain.get(file)).toEqual(cargoUncertainty.conditional);
+ expect(refusal(()=>testFileCargoSelectionV1(file,read,rules,()=>index.uncertain.get(file)??[]))).toBe("runner.cargo-conditional");
+ expect(index.uncertain.get("p/leaf.rs")).toEqual(cargoUncertainty.conditional);
+ expect(index.uncertain.has("p/wasm.rs")).toBe(false);
+ expect(refusal(()=>testFileCargoSelectionV1("p/unrelated.rs",read,rules,()=>index.uncertain.get("p/unrelated.rs")??[]))).toBe("runner.cargo-target");
+ expect(refusal(()=>testFileCargoSelectionV1(cargoUncertainty.test,read,rules,()=>["p/one/Cargo.toml",...cargoUncertainty.conditional]))).toBe("runner.cargo-conditional");
+});
+
 test("sibling Cargo targets and ambiguous owners follow the independent TOML inventory",()=>{
  const fixture=corpus.cargoSibling,files=fixture.files as Record<string,string>,read=(path:string)=>files[path]??null;
  const expected=python("cargo-sibling",{rules:corpus.rules,...fixture}) as ({crate:string;target:string|null}|{refusal:string})[];
  for(const [index,row] of fixture.cases.entries()){
   const targets=testFileCargoTargetManifestsV1(row.manifests,read);
-  const run=()=>testFileCargoSelectionV1(row.file,read,rules,(_manifest,_domain,file)=>[...(targets.get(file)??[]),...(targets.get("\0")??[])]);
+  const run=()=>testFileCargoSelectionV1(row.file,read,rules,(_manifest,_domain,file)=>[...(targets.certain.get(file)??[]),...(targets.uncertain.get(file)??[])]);
   const result=expected[index]!;
   if("refusal" in result)expect(refusal(run),row.id).toBe(result.refusal);
   else expect(run(),row.id).toMatchObject(result);
@@ -196,8 +247,98 @@ test("every test file of the checkout resolves to exactly one rule, no exception
  const native=found.filter(file=>file.endsWith(".rs")||file.endsWith("_test.go"));
  const uncompiled=policy.native.cargo.uncompiled,whole=present.length===policy.discovery.roots.length;
  const refused=(file:string)=>refusal(()=>file.endsWith(".rs")?testFileCargoSelectionV1(file,manifest,policy as never):testFileGoSelectionV1(file,manifest,policy as never));
- const unmapped=native.filter(file=>!uncompiled.includes(file)&&refused(file)!==undefined&&refused(file)!=="runner.cargo-ambiguous");
+ const unmapped=native.filter(file=>!uncompiled.includes(file)&&["runner.cargo-manifest","runner.go-module"].includes(refused(file)??""));
  expect(unmapped.slice(0,20),"Rust and Go test files with no manifest around them (a file several Cargo targets include has manifests and is no fault)").toEqual([]);
  expect(uncompiled.filter(file=>whole&&(!native.includes(file)||refused(file)!=="runner.cargo-manifest")),"declared uncompiled Rust files that are gone or have gained a crate").toEqual([]);
  for(const file of uncompiled.filter(file=>existsSync(join(root,file))).slice(0,3))expect(refusal(()=>routeTestFilesV1(root,[file],readTestFileTablesV1(root),policy as never,process.platform,path=>readFileSync(join(root,path),"utf8"),new Map())),file).toBe("runner.cargo-uncompiled");
 },900000);
+
+test("direct native runner vectors agree with the independent Cargo and Go oracle",async()=>{
+ const {default:direct}=await import("./🧫️fixtures/direct-native.json");
+ const taxonomy=testTaxonomy(root),adapters=testAdapterFilenames(taxonomy);
+ expect(taxonomy.testsDirName).toBe(policy.affected.testDirectory);
+ expect(python("case-features",{rules:corpus.rules,cases:direct.caseFeatures,collection:taxonomy.testsDirName,adapters:[adapters["🦀️rust"],adapters["🐹️go"]],feature:testFeatureFilename(taxonomy)})).toEqual(direct.caseFeatures.map(row=>row.feature));
+ const cases=direct.cargo.filter(row=>!("deferred"in row)||"refusal"in row||"selection"in row);
+ for(const row of cases){
+  const [expected]=python("cargo",{rules:corpus.rules,files:row.files,moduleOwners:"moduleOwners"in row?row.moduleOwners:{},cases:[row]}) as ReadonlyArray<Record<string,unknown>>;
+  if("selection"in row&&row.selection){const {program,...selection}=row.selection;expect(program).toBe("repo");expect(selection).toEqual(expected);}
+  else expect(expected).toEqual({refusal:row.refusal});
+  const read=(path:string)=>(row.files as Record<string,string>)[path]??null;
+  const plan=()=>testFileCargoSelectionV1(row.file,read,rules);
+  if(expected?.refusal!==undefined)expect(refusal(plan)).toBe(expected.refusal as string);
+  else expect(plan()).toMatchObject(expected!);
+ }
+ const oracle=python("go",{rules:corpus.rules,...corpus.go}) as ReadonlyArray<Record<string,unknown>>;
+ expect(direct.go.map(row=>{if("refusal"in row&&row.refusal)return{refusal:row.refusal};const {program,...rest}=row;expect(program).toBe("go");return rest;})).toEqual(oracle);
+});
+
+test("native table ownership agrees with the suite router and SQLite",()=>{
+ const db=new Database(":memory:");
+ try{
+  const owner=db.query<{role:string},[string,string]>(`
+   WITH args(doc,file) AS (VALUES (?,?))
+   SELECT CASE WHEN EXISTS (SELECT 1 FROM json_each(doc,'$.helpers') WHERE value=file) THEN 'helper'
+    WHEN EXISTS (SELECT 1 FROM json_each(doc,'$.suites') s, json_each(s.value,'$.files') f WHERE f.value=file)
+      OR EXISTS (SELECT 1 FROM json_each(doc,'$.suites') s, json_each(s.value,'$.trees') t
+        WHERE instr(file,rtrim(t.value,'/')||'/')=1) THEN 'suite' ELSE 'unowned' END AS role FROM args
+  `);
+  const declared=readTestFileTablesV1(root).values().next().value!;
+  const table={...declared,helpers:nativeTable.table.helpers,suites:nativeTable.table.suites.map((suite,index)=>({...declared.suites[0]!,files:[],trees:[],...suite,id:"fixture-"+index}))};
+  for(const [file,expected] of nativeTable.cases){
+   expect(owner.get(JSON.stringify(nativeTable.table),file!)?.role).toBe(expected);
+   const role=table.helpers.includes(file!)?"helper":routeProcessTestFilesV1([file!],table).has(file!)?"suite":"unowned";
+   expect(role).toBe(expected);
+  }
+ }finally{db.close();}
+});
+
+test("an unconditional plain path gives the same runner for every source and configuration",()=>{
+ for(const row of nativeTable.pathRules){
+  const winners=new Set<string|undefined>();
+  for(const owner of ["nobody","config"] as const){
+   for(const imported of ["none","both","bun-test","vitest"] as const){
+    for(const source of ["plain","api","dom","browser"] as const){
+     const result=testFileDeclaredV1(row.file,{owner,imported,source,config:"node"},policy as never);
+     winners.add(result?.runner==="bun-test"?result.declaration:undefined);
+    }
+   }
+  }
+  expect(winners.size===1?[...winners][0]??null:null).toBe(row.rule);
+ }
+});
+
+test("explicit suites, deepest trees and name filters produce plan rows in declaration order",()=>{
+ const {suites,cases}=nativeTable.precedence;
+ const defaults=readTestFileTablesV1(root).values().next().value!;
+ const table={...defaults,helpers:[],suites:suites.map(suite=>({...defaults.suites[0]!,trees:[],files:[],...suite}))};
+ const db=new Database(":memory:");
+ try{
+  const query=db.query<{id:string},[string,string]>(`
+   WITH args(doc,file) AS (VALUES (?,?)), candidates AS (
+    SELECT s.key AS ordinal,json_extract(s.value,'$.id') AS id,
+      json_extract(s.value,'$.testNamePattern') IS NULL AS full,
+      EXISTS(SELECT 1 FROM json_each(s.value,'$.files') WHERE value=file) AS named,
+      (SELECT max(length(rtrim(value,'/'))) FROM json_each(s.value,'$.trees') WHERE instr(file,rtrim(value,'/')||'/')=1) AS depth
+    FROM args,json_each(doc) s
+   ) SELECT id FROM candidates WHERE named OR (
+    NOT EXISTS(SELECT 1 FROM candidates WHERE full AND named)
+    AND depth=(SELECT max(depth) FROM candidates)
+   ) ORDER BY ordinal
+  `);
+  for(const {file,owners:expected} of cases){
+   const chosen=routeProcessTestFilesV1([file],table).get(file)??[];
+   expect(table.suites.filter(suite=>chosen.includes(suite)).map(suite=>suite.id),file).toEqual(expected);
+   expect(query.all(JSON.stringify(suites),file).map(row=>row.id),file).toEqual(expected);
+  }
+ }finally{db.close();}
+});
+
+test("suite Python follows the tool protocol through relative test helper imports",()=>{
+ const files:Record<string,string>=nativeTable.suiteTools.files;
+ const independent=python("suite-tools",{...nativeTable.suiteTools,rules:toolProtocol.usage});
+ expect(independent).toEqual(nativeTable.suiteTools.cases.map(row=>row.python));
+ for(const {file,python} of nativeTable.suiteTools.cases){
+  const found=testToolsUsedByFilesV1([join(root,file)],path=>files[relative(root,path).split(sep).join("/")]??null);
+  expect(found.includes("python"),file).toBe(python);
+ }
+});

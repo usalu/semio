@@ -19,10 +19,11 @@ pub use crate::standards::v_ap214::subsets::base::io::brep::{BrepFace, BrepMesh,
 /// `Reference` = a `#456` instance pointer, `Enum` = `.T.`/`.F.`/`.UNKNOWN.`-shaped enumeration or
 /// domain-select literal, `Aggregate` = a parenthesized list, `TypedValue` = a simple/complex
 /// defined-type wrapper (`IFCLENGTHMEASURE(3000.)`-shaped).
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[derive(Default)]
+#[value(receive_recursive)]
 pub enum StepValue {
     #[default]
     Unset,
@@ -38,9 +39,10 @@ pub enum StepValue {
 }
 
 /// 🏷️ The payload record of [`StepValue::TypedValue`]: the defined-type keyword plus its wrapped value.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
+#[value(receive_recursive)]
 pub struct StepTypedValue {
     pub type_name: String,
     pub value: Box<StepValue>,
@@ -151,7 +153,7 @@ pub struct StepHeader {
 /// (`#N=(TYPE1(...)TYPE2(...))`) — spec-legal (ISO 10303-21 §4.2), rare in real AP214 exports
 /// (far more common in IFC's select-type disambiguation), never silently dropped: a plain
 /// single-typed instance leaves this empty; a complex one keeps every extra type here.
-#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct StepComplexType {
@@ -161,7 +163,7 @@ pub struct StepComplexType {
 }
 
 /// 🧩️ One `#N = TYPE(args...)` instance — id-keyed identity, positional argument list.
-#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct StepEntity {

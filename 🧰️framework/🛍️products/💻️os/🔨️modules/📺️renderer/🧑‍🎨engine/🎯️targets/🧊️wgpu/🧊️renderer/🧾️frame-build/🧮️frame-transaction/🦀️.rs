@@ -73,11 +73,11 @@ impl FrameTransactionStage {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum AppFrameTransactionPhase {
+    FrameDeferred,
     SceneCamera,
     BrushMesh,
     Build,
     InputEvents,
-    FrameDeferred,
     BoardAuthority,
     World3dSnapshot,
     World3dAuthority,
@@ -103,6 +103,15 @@ impl FrameTransaction {
         (self.phase == AppFrameTransactionPhase::Superseded).then_some(AppFrameTransactionStep::Superseded)
     }
 
+    /// 📮️ Admits visual preparation after the previous frame's ready work has had its dispatch opportunity.
+    pub(super) fn complete_deferred_admission(&mut self, interaction_available: bool) -> AppFrameTransactionStep {
+        if !interaction_available {
+            return self.superseded("frame-deferred-dispatched");
+        }
+        self.phase = AppFrameTransactionPhase::SceneCamera;
+        AppFrameTransactionStep::Pending
+    }
+
     /// 🪪️ The lent business authority keeps its own generation; `generation` only selects presentation freshness.
     pub fn with_business_generation(mut self, business_generation: semio_framework_trace::Generation) -> Self {
         self.business_generation = business_generation;
@@ -119,7 +128,7 @@ impl FrameTransaction {
             base_witness: None,
             effect_opportunities: 0,
             stage: FrameTransactionStage::DrainProjectionDeltas,
-            phase: AppFrameTransactionPhase::SceneCamera,
+            phase: AppFrameTransactionPhase::FrameDeferred,
             diagnostic_phase: None,
             diagnostic_phase_turns: 0,
             board_authority_cursor: 0,
@@ -278,6 +287,15 @@ impl FrameTransaction {
             };
         }
         match self.phase {
+            AppFrameTransactionPhase::FrameDeferred => {
+                let mut deferred = app.pending_frame_deferred.take();
+                if deferred.is_some() {
+                    let original = RuntimeApply::start_frame_deferred(&mut deferred, &mut *app, handle, context);
+                    app.pending_frame_deferred = deferred;
+                    match original { Ok(true) => {}, Ok(false) => return AppFrameTransactionStep::Pending, Err(failure) => return AppFrameTransactionStep::CloseFailure(failure) }
+                }
+                self.complete_deferred_admission(app.interaction_available())
+            }
             AppFrameTransactionPhase::SceneCamera => {
                 let Ok(grant) = semio_renderer_wgpu_scene_state::narrow_to_scene_camera_authority(context.retained_grant()) else {
                     runtime.record_frame_fault("camera original authority was not installed");
@@ -473,16 +491,6 @@ impl FrameTransaction {
                 }
                 self.effect_opportunities = next;
                 self.stage = FrameTransactionStage::FlushEffects;
-                self.phase = AppFrameTransactionPhase::FrameDeferred;
-                AppFrameTransactionStep::Pending
-            }
-            AppFrameTransactionPhase::FrameDeferred => {
-                let mut deferred = app.pending_frame_deferred.take();
-                if deferred.is_some() {
-                    let original = RuntimeApply::start_frame_deferred(&mut deferred, &mut *app, handle, context);
-                    app.pending_frame_deferred = deferred;
-                    match original { Ok(true) => {}, Ok(false) => return AppFrameTransactionStep::Pending, Err(failure) => return AppFrameTransactionStep::CloseFailure(failure) }
-                }
                 self.phase = AppFrameTransactionPhase::BoardAuthority;
                 AppFrameTransactionStep::Pending
             }
@@ -657,6 +665,9 @@ impl FrameTransaction {
                 }
                 match snapshot_step {
                     World3dSnapshotApplyStep::Idle | World3dSnapshotApplyStep::Complete => {
+                        if !infinite_world::world::world3d_draw_rebuild_terminal_is_empty(&state.scene) {
+                            return AppFrameTransactionStep::Pending;
+                        }
                         step_world3d_camera_fit_after_snapshot(state);
                         self.world3d_authority_cursor += 1;
                         AppFrameTransactionStep::Pending
@@ -818,6 +829,9 @@ impl FrameTransaction {
                         self.stage = FrameTransactionStage::PublishSnapshot;
                         self.phase = AppFrameTransactionPhase::Terminal;
                         self.directives = None;
+                        if semio_framework_job::runtime_diagnostics_enabled() {
+                            semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!("[TRACE] renderer frame transaction complete generation={} items={}", self.generation.0, context.retained_grant().maximum_items));
+                        }
                         AppFrameTransactionStep::Complete(frame)
                     }
                     FrameFinishBoundaryStep::Fault(fault) => {

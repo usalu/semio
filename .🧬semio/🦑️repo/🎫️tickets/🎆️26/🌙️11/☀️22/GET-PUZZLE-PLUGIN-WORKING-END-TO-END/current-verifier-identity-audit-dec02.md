@@ -41,3 +41,7 @@ Cargo's linked depfile is not an immutable source record. This adds coverage for
 ## Latest shared source drift
 
 A byte comparison against the sustained WASIp2 attempt's 4,094-path typecheck witness found exactly two current differences. The Hub Cargo lock and the Store backbone original outbox source changed. The canceled attempt has no current component receipt. The next fresh build must capture the currently resolved graph and source inputs.
+
+## December 3 WASIp2 input drift
+
+The resumed WASIp2 job is waiting for host admission and has yet to capture its new input receipt. A separate comparison of the last attempted 4,094-path typecheck receipt with the live 4,106-path inventory found 126 changed, added, or removed paths. Most changes are in shared framework code. The comparison found 0 changed inputs within the Puzzle composition and authored plugin trees. The next check will use the freshly resolved graph. Prior artifacts and checks remain evidence for their captured versions.

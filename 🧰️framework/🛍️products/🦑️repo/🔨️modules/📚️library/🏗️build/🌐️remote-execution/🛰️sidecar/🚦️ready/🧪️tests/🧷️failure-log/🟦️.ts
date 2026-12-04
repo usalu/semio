@@ -113,3 +113,16 @@ posix("a partial leading heartbeat cannot displace the complete current failure 
  expect(result.failure?.at(-1)).toBe(latest);
  expect(result.tail.every(line=>line.startsWith("Reading the project graph slice ("))).toBe(true);
 },60000);
+
+posix("the last safe Tectonic phase survives the bounded tools failure tail",async()=>{
+ const first="[tool-hook-phase] tectonic verify operation",last="[tool-hook-phase] tectonic verify material",home=fakeHome(`#!/bin/sh\nprintf \"%s\\n\" \"${first}\" \"${last}\"\n${rows(10000,0)}\nexit 1\n`);
+ const result=await runReadyStageV1({home,root:temp("hook-phase"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>{}});
+ expect(result.exit).toBe(1);expect(result.tail).toContain(last);expect(result.failure?.filter(line=>line===last)).toEqual([last]);expect(result.tail).not.toContain(first);
+},60000);
+
+
+posix("the last parent-owned Tectonic boundary survives a tools failure tail",async()=>{
+ const last="[tool-hook-parent] tectonic verify channel-open",home=fakeHome(`#!/bin/sh\nprintf "%s\\n" "${last}"\n${rows(10000,0)}\nexit 1\n`);
+ const result=await runReadyStageV1({home,root:temp("hook-parent"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>{}});
+ expect(result.exit).toBe(1);expect(result.failure?.filter(line=>line===last)).toEqual([last]);
+},60000);

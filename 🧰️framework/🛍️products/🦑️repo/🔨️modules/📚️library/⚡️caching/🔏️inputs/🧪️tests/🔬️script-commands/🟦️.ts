@@ -25,7 +25,7 @@ export class RegistryCatalogInputsScript extends BundleScript {
       hash.update(JSON.stringify([path, nodeKind, content.byteLength]) + "\n").update(content);
     }
     const digest = hash.digest("hex");
-    publishGeneratorInputReceipt(this.repoRoot, policy.generatorInputs[kind].output, kind, digest);
+    publishGeneratorInputReceipt(this.originalRoot, policy.generatorInputs[kind].output, kind, digest);
     console.log(digest);
   }
 }

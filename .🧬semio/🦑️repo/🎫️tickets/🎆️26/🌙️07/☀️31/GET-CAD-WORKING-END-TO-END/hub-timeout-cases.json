@@ -1,0 +1,74 @@
+[
+  {
+    "id": "heartbeat",
+    "event": {
+      "type": "heartbeat",
+      "ticket": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "continue"
+  },
+  {
+    "id": "other-start",
+    "event": {
+      "type": "started",
+      "jobId": "other"
+    },
+    "decision": "continue"
+  },
+  {
+    "id": "target-start",
+    "event": {
+      "type": "started",
+      "jobId": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "refuse"
+  },
+  {
+    "id": "target-attach",
+    "event": {
+      "type": "attached",
+      "jobId": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "refuse"
+  },
+  {
+    "id": "target-resubmit",
+    "event": {
+      "type": "submitted",
+      "jobId": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "refuse"
+  },
+  {
+    "id": "target-completed",
+    "event": {
+      "type": "completed",
+      "jobId": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "refuse"
+  },
+  {
+    "id": "ticket-cancel",
+    "event": {
+      "type": "cancelled",
+      "ticket": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "terminal"
+  },
+  {
+    "id": "ticket-lost",
+    "event": {
+      "type": "lost",
+      "ticket": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "terminal"
+  },
+  {
+    "id": "job-expired",
+    "event": {
+      "type": "expired",
+      "jobId": "f8d871cc-7148-4c62-905b-b5b9b5101099"
+    },
+    "decision": "terminal"
+  }
+]

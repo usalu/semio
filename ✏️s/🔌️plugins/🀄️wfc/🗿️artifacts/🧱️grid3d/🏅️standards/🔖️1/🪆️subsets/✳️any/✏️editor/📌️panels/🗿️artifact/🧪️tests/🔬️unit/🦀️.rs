@@ -64,6 +64,7 @@ fn the_definition_binds_the_framework_artifact_tab_first_in_the_workbench() {
 
 #[test]
 fn the_tree_lists_every_entity_kind_under_one_select_binding() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let snapshot = sample();
     let tree = render(&snapshot, &view(Vec::new())).expect("the artifact tree builds");
     assert_eq!(extent(find(&tree, WFC_GRID3D_TREE_TILES)).0 as usize, snapshot.tiles.len());
@@ -81,6 +82,7 @@ fn the_tree_lists_every_entity_kind_under_one_select_binding() {
 
 #[test]
 fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let mut snapshot = sample();
     snapshot.tiles.clear();
     snapshot.rules.clear();
@@ -95,6 +97,7 @@ fn an_empty_first_section_shows_exactly_one_hint_and_no_other_section_does() {
 
 #[test]
 fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let tree = render(&oversized(OVERSIZED), &view(Vec::new())).expect("the artifact tree builds");
     let section = find(&tree, WFC_GRID3D_TREE_PINS);
     assert_eq!(extent(section), (OVERSIZED as u32, 0));
@@ -103,6 +106,7 @@ fn an_oversized_section_stamps_its_total_and_materialises_at_most_a_slice() {
 
 #[test]
 fn a_closed_section_builds_no_children_and_a_window_request_materialises_its_slice() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let closed = render(&oversized(OVERSIZED), &view(vec![request(WFC_GRID3D_TREE_PINS, Some(false), 0, 32)])).expect("the artifact tree builds");
     assert_eq!(extent(find(&closed, WFC_GRID3D_TREE_PINS)), (OVERSIZED as u32, 0));
     assert_eq!(find(&closed, WFC_GRID3D_TREE_PINS).children.len(), 0);

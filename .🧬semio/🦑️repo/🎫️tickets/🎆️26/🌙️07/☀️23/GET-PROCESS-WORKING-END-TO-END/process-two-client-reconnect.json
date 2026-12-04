@@ -1,0 +1,778 @@
+{
+  "report": {
+    "tag": "process-reconnect",
+    "journey": "reconnect",
+    "hub": "http://127.0.0.1:6030",
+    "serves": [
+      "http://127.0.0.1:6031",
+      "http://127.0.0.1:6031"
+    ],
+    "locale": "en-US",
+    "spaceId": "space",
+    "kinds": [
+      "3d.process"
+    ],
+    "rows": [
+      {
+        "kindId": "3d.process",
+        "plugin": "process",
+        "artifactId": "document",
+        "pass": true,
+        "checks": {
+          "A creates + opens": {
+            "pass": true,
+            "detail": {}
+          },
+          "B opens via Space index": {
+            "pass": true,
+            "detail": {}
+          },
+          "presence 2/2": {
+            "pass": true,
+            "detail": {}
+          },
+          "every window accepts interaction": {
+            "pass": true,
+            "detail": {}
+          },
+          "A responsive during outage": {
+            "pass": true,
+            "detail": {
+              "artifactId": "document"
+            }
+          },
+          "B edits while A disconnected": {
+            "pass": true,
+            "detail": {
+              "artifactId": "document",
+              "verb": "addStep",
+              "hubHead": [
+                4,
+                5
+              ]
+            }
+          },
+          "same artifact catches up": {
+            "pass": true,
+            "detail": {
+              "artifactId": "document"
+            }
+          },
+          "A edits after reconnect": {
+            "pass": true,
+            "detail": {
+              "artifactId": "document",
+              "verb": "addStep",
+              "hubHead": [
+                5,
+                6
+              ]
+            }
+          },
+          "Process Add Step reconnects": {
+            "pass": true,
+            "detail": {
+              "stages": [
+                {
+                  "stage": "initial",
+                  "spaceId": "space",
+                  "documentId": "document",
+                  "binding": {
+                    "a": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "a-instance",
+                        "window": "a-window"
+                      }
+                    ],
+                    "b": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "b-instance",
+                        "window": "b-window"
+                      }
+                    ]
+                  },
+                  "a": [],
+                  "b": []
+                },
+                {
+                  "stage": "offline",
+                  "spaceId": "space",
+                  "documentId": "document",
+                  "binding": {
+                    "a": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "a-instance",
+                        "window": "a-window"
+                      }
+                    ],
+                    "b": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "b-instance",
+                        "window": "b-window"
+                      }
+                    ]
+                  },
+                  "a": [],
+                  "b": [
+                    {
+                      "index": 0,
+                      "id": "step-offline-b",
+                      "kind": "Cut"
+                    }
+                  ]
+                },
+                {
+                  "stage": "caught-up",
+                  "spaceId": "space",
+                  "documentId": "document",
+                  "binding": {
+                    "a": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "a-instance",
+                        "window": "a-window"
+                      }
+                    ],
+                    "b": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "b-instance",
+                        "window": "b-window"
+                      }
+                    ]
+                  },
+                  "a": [
+                    {
+                      "index": 0,
+                      "id": "step-offline-b",
+                      "kind": "Cut"
+                    }
+                  ],
+                  "b": [
+                    {
+                      "index": 0,
+                      "id": "step-offline-b",
+                      "kind": "Cut"
+                    }
+                  ]
+                },
+                {
+                  "stage": "after-reconnect",
+                  "spaceId": "space",
+                  "documentId": "document",
+                  "binding": {
+                    "a": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "a-instance",
+                        "window": "a-window"
+                      }
+                    ],
+                    "b": [
+                      {
+                        "visible": true,
+                        "role": "editor",
+                        "space": "space",
+                        "document": "document",
+                        "instance": "b-instance",
+                        "window": "b-window"
+                      }
+                    ]
+                  },
+                  "a": [
+                    {
+                      "index": 0,
+                      "id": "step-offline-b",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
+                      "id": "step-reconnected-a",
+                      "kind": "Cut"
+                    }
+                  ],
+                  "b": [
+                    {
+                      "index": 0,
+                      "id": "step-offline-b",
+                      "kind": "Cut"
+                    },
+                    {
+                      "index": 1,
+                      "id": "step-reconnected-a",
+                      "kind": "Cut"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "faults": {
+          "A": [],
+          "B": []
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "exact outage and catch-up",
+      "path": [],
+      "value": null,
+      "accepted": true
+    },
+    {
+      "name": "wrong journey",
+      "path": [
+        "journey"
+      ],
+      "value": "edit",
+      "accepted": false
+    },
+    {
+      "name": "offline reader already saw edit",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        1,
+        "a"
+      ],
+      "value": [
+        {
+          "index": 0,
+          "id": "step-offline-b",
+          "kind": "Cut"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "offline writer empty",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        1,
+        "b"
+      ],
+      "value": [],
+      "accepted": false
+    },
+    {
+      "name": "caught-up reader stale",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        2,
+        "a"
+      ],
+      "value": [],
+      "accepted": false
+    },
+    {
+      "name": "caught-up ID changed",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        2,
+        "b"
+      ],
+      "value": [
+        {
+          "index": 0,
+          "id": "different",
+          "kind": "Cut"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong mounted scope",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        2,
+        "binding",
+        "a",
+        0,
+        "document"
+      ],
+      "value": "foreign",
+      "accepted": false
+    },
+    {
+      "name": "wrong stage scope",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        2,
+        "documentId"
+      ],
+      "value": "foreign",
+      "accepted": false
+    },
+    {
+      "name": "wrong kind",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        1,
+        "b",
+        0,
+        "kind"
+      ],
+      "value": "Drill",
+      "accepted": false
+    },
+    {
+      "name": "missing ordered stages",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages"
+      ],
+      "value": [
+        {
+          "stage": "initial",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [],
+          "b": []
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [],
+          "b": [
+            {
+              "index": 0,
+              "id": "step-offline-b",
+              "kind": "Cut"
+            }
+          ]
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [
+            {
+              "index": 0,
+              "id": "step-offline-b",
+              "kind": "Cut"
+            }
+          ],
+          "b": [
+            {
+              "index": 0,
+              "id": "step-offline-b",
+              "kind": "Cut"
+            }
+          ]
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "after reconnect no new step",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages",
+        3,
+        "a"
+      ],
+      "value": [
+        {
+          "index": 0,
+          "id": "step-offline-b",
+          "kind": "Cut"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "offline commit stationary",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "B edits while A disconnected",
+        "detail",
+        "hubHead"
+      ],
+      "value": [
+        4,
+        4
+      ],
+      "accepted": false
+    },
+    {
+      "name": "post-reconnect commit stationary",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "A edits after reconnect",
+        "detail",
+        "hubHead"
+      ],
+      "value": [
+        5,
+        5
+      ],
+      "accepted": false
+    },
+    {
+      "name": "post-reconnect precondition regressed",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "A edits after reconnect",
+        "detail",
+        "hubHead"
+      ],
+      "value": [
+        4,
+        6
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong replay target",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "same artifact catches up",
+        "detail",
+        "artifactId"
+      ],
+      "value": "foreign",
+      "accepted": false
+    },
+    {
+      "name": "wrong writer command",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "B edits while A disconnected",
+        "detail",
+        "verb"
+      ],
+      "value": "renameStep",
+      "accepted": false
+    },
+    {
+      "name": "browser fault",
+      "path": [
+        "rows",
+        0,
+        "faults",
+        "A"
+      ],
+      "value": [
+        "uncaught reconnect failure"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "consistent non-Process step id",
+      "path": [
+        "rows",
+        0,
+        "checks",
+        "Process Add Step reconnects",
+        "detail",
+        "stages"
+      ],
+      "value": [
+        {
+          "stage": "initial",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [],
+          "b": []
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [],
+          "b": [
+            {
+              "index": 0,
+              "id": "not-a-process-step",
+              "kind": "Cut"
+            }
+          ]
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [
+            {
+              "index": 0,
+              "id": "not-a-process-step",
+              "kind": "Cut"
+            }
+          ],
+          "b": [
+            {
+              "index": 0,
+              "id": "not-a-process-step",
+              "kind": "Cut"
+            }
+          ]
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space",
+          "documentId": "document",
+          "binding": {
+            "a": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "a-instance",
+                "window": "a-window"
+              }
+            ],
+            "b": [
+              {
+                "visible": true,
+                "role": "editor",
+                "space": "space",
+                "document": "document",
+                "instance": "b-instance",
+                "window": "b-window"
+              }
+            ]
+          },
+          "a": [
+            {
+              "index": 0,
+              "id": "not-a-process-step",
+              "kind": "Cut"
+            },
+            {
+              "index": 1,
+              "id": "step-reconnected-a",
+              "kind": "Cut"
+            }
+          ],
+          "b": [
+            {
+              "index": 0,
+              "id": "not-a-process-step",
+              "kind": "Cut"
+            },
+            {
+              "index": 1,
+              "id": "step-reconnected-a",
+              "kind": "Cut"
+            }
+          ]
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}

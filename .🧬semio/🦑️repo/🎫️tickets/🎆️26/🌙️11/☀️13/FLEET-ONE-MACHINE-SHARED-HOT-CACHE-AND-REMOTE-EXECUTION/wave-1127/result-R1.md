@@ -1,0 +1,6 @@
+# R1 repair (wave 1201)
+- H484b: /Users/ueli/semio-wave-sp/1201/R1/H484b. Restage: 4/5 files already live, last merged == live, so the stage is empty. The suite-law red (build suites oracle) was caused by the in-flight live rust-change tree, not by the stage. Re-queue as is.
+- H481b: /Users/ueli/semio-wave-sp/1201/R1/H481b. Restage conflict resolved (live dropped unused storage-gate imports; stage keeps cargoProfileOwnerRegisteredV1 import). 3 files, 1-line fix + owner registry predicate.
+- tsc of the two failing test files running (jobs, profile tests) to separate live type reds.
+- H481b local `repo land check` (R1/out/c481b.txt): typecheck red = the same 9 TS errors in profile tests that `repo typecheck --local` reproduces on the live tree without the stage (live-red, tests untouched by stage). tests red (jobs restart-status, cancellation x2, watch phase) = load/timing under 3216 s run; watch phase also fails on live when run directly; stage only changes history-profile owner kind (unregistered owner -> isolated), cannot affect restart/cancel/watch. Verdict: live-red/infra, re-queued as is.
+- Queue rewritten atomically: H484b, H481b at front; H445A0c after H481b; H388f1b/f2b/f3/f4 after H484b.

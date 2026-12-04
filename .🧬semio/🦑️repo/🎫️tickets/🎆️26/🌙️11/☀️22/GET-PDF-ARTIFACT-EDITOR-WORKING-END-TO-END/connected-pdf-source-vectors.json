@@ -1,0 +1,22 @@
+[
+  {
+    "observed": { "digest": "a", "bytes": 42, "permissions": 493 },
+    "published": { "digest": "a", "bytes": 42, "permissions": 493 },
+    "match": true
+  },
+  {
+    "observed": { "digest": "a", "bytes": 42, "permissions": 493 },
+    "published": { "digest": "b", "bytes": 42, "permissions": 493 },
+    "match": false
+  },
+  {
+    "observed": { "digest": "a", "bytes": 42, "permissions": 493 },
+    "published": { "digest": "a", "bytes": 43, "permissions": 493 },
+    "match": false
+  },
+  {
+    "observed": { "digest": "a", "bytes": 42, "permissions": 493 },
+    "published": { "digest": "a", "bytes": 42, "permissions": 420 },
+    "match": false
+  }
+]

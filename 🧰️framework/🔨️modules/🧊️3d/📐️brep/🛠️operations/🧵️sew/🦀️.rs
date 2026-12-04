@@ -38,7 +38,7 @@ pub fn sew_faces(body: &mut Body, faces: &[FaceId], tolerance: f64, rec: &mut Op
     let linear = tol.value();
     let snapshots = snapshot_faces(body, faces)?;
     let resolution = 1.0 / linear;
-    let mut vertex_map: HashMap<(i64, i64, i64), VertexId> = HashMap::new();
+    let mut vertex_map: HashMap<(i64, i64, i64), Vec<VertexId>> = HashMap::new();
     let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
     let mut new_faces = Vec::with_capacity(snapshots.len());
     for snap in &snapshots {
@@ -98,9 +98,25 @@ fn snapshot_faces(body: &Body, faces: &[FaceId]) -> Result<Vec<FaceSnapshot>, Ke
 }
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
-fn get_or_create_vertex(body: &mut Body, p: Pnt3, resolution: f64, tol: Tol, map: &mut HashMap<(i64, i64, i64), VertexId>, rec: &mut OpRecorder) -> VertexId {
-    let key = ((p.x * resolution).round() as i64, (p.y * resolution).round() as i64, (p.z * resolution).round() as i64);
-    *map.entry(key).or_insert_with(|| make_vertex(body, p, tol, rec))
+fn get_or_create_vertex(body: &mut Body, p: Pnt3, resolution: f64, tol: Tol, map: &mut HashMap<(i64, i64, i64), Vec<VertexId>>, rec: &mut OpRecorder) -> VertexId {
+    let key = ((p.x * resolution).floor() as i64, (p.y * resolution).floor() as i64, (p.z * resolution).floor() as i64);
+    for dx in -1i64..=1 {
+        for dy in -1i64..=1 {
+            for dz in -1i64..=1 {
+                let neighbor = (key.0.saturating_add(dx), key.1.saturating_add(dy), key.2.saturating_add(dz));
+                if let Some(vertices) = map.get(&neighbor) {
+                    for &vertex in vertices {
+                        if (body.vertices.get(vertex).expect("vertex").position - p).norm() <= tol.value() {
+                            return vertex;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let vertex = make_vertex(body, p, tol, rec);
+    map.entry(key).or_default().push(vertex);
+    vertex
 }
 
 // #endregion 🔖️SewSnapshot

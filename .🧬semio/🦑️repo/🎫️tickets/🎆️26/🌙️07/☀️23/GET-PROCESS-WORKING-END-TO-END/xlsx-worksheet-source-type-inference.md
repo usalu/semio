@@ -1,0 +1,3 @@
+# XLSX worksheet-source error inference
+
+The coherent Demonstrator build reported five E0282/E0283 errors at retained-source call sites. Three effect closures now explicitly return `Result<RetainedCloneStep, ValueError>`. The anchor staging close already returns the concrete `RetainedWorkOutcome`, and inverse-address already declares its result as `Result<RetainedCloneStep, ValueError>`; both now pass those concrete results directly to the generic close helper. Other conversions in this module have branch-imposed types and were left unchanged. A lightweight source assertion checked all five sites and the anchor staging return type; no competing Cargo build was started. The queued Demonstrator retry remains the full compilation check.

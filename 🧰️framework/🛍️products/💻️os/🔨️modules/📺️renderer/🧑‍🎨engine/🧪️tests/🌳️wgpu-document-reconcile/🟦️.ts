@@ -68,7 +68,7 @@ const ingressGeneration = (minted: readonly [number, number] | null, revision: n
   return publishedRevision === revision ? generation : generation + 1;
 };
 
-const source = (key: "reconcileSource" | "treeSource" | "engineSource" | "paintSource" | "interpreterSource" | "shellSource" | "reactInterpreterSource" | "reactShellHelpersSource" | "programBridgeSource") => readModuleTreeSource(resolve(engineRoot, laws[key]));
+const source = (key: "reconcileSource" | "treeSource" | "engineSource" | "interactiveSyncSource" | "ingressGenerationSource" | "interpreterSource" | "shellSource" | "reactInterpreterSource" | "reactShellHelpersSource" | "programBridgeSource") => readModuleTreeSource(resolve(engineRoot, laws[key]));
 const record = (id: number) => fixture.document.nodes.find((node) => node.id === id);
 
 describe("wgpu retained document reconcile", () => {
@@ -104,8 +104,8 @@ describe("wgpu retained document reconcile", () => {
   });
 
   it("mounts a tree's section and item rows as keyed arena children, because the paint sync resolves them by id", () => {
-    const paint = source("paintSource");
-    for (const phase of laws.treeRowSyncPhases) expect(paint, `the interactive sync still has a ${phase} phase`).toContain(phase);
+    const sync = source("interactiveSyncSource");
+    for (const phase of laws.treeRowSyncPhases) expect(sync, `the interactive sync executes the ${phase} phase`).toContain(`RetainedInteractiveSyncPhase::${phase} =>`);
     const reconcile = source("reconcileSource");
     expect(reconcile, "section and item records project onto the keyed Stack rows the sync scans for").toContain("Component::TreeSection(_) | ui_contract::Component::TreeItem(_)");
   });
@@ -180,10 +180,10 @@ describe("wgpu retained document reconcile", () => {
     expect(constant.admittedIngresses, "a constant producer gets exactly ONE document per surface in, ever").toBe(1);
   });
 
-  it("states the ingress-generation rule once, beside the two admission checks, and the browser producer reads it", () => {
+  it("looks up the ingress-generation rule in the surface registry and verifies both engine admission entries", () => {
+    expect(source("ingressGenerationSource")).toContain(`pub fn ${laws.ingressGenerationRule}(`);
     const engine = source("engineSource");
-    expect(engine, "the rule lives with the engine that admits by it").toContain(`pub fn ${laws.ingressGenerationRule}(`);
-    for (const entry of laws.ingressAdmissionEntries) expect(engine, `…beside ${entry}, which admits by that number`).toContain(`pub fn ${entry}(`);
+    for (const entry of laws.ingressAdmissionEntries) expect(engine, `${entry} admits by the ingress generation`).toContain(`pub fn ${entry}(`);
     const bridge = source("programBridgeSource");
     expect(bridge, "the browser producer mints through the engine's own rule").toContain(`${laws.ingressGenerationRule}(`);
     expect(bridge, "…and never mints the session-constant instance id it used to").not.toContain("generation: u64::from(instance_id)");
@@ -199,8 +199,7 @@ describe("wgpu retained document reconcile", () => {
     const shell = source("shellSource");
     expect(shell, "the shell resolves one controller for every retained document it paints").toContain("fn document_controller_id");
     const react = source("reactShellHelpersSource");
-    expect(react, "React dispatches the action binding's own scope").toContain(`${action.reactTwin}(intent: UiIntent)`);
-    expect(react, "fired intents preserve their authored action binding").toContain("actionBindingToActionDescriptor({ action: intent.action, args: null })");
+    expect(react, "React forwards the interpreted input through the exercised intent adapter").toContain(`onAction(${action.reactTwin}(intent))`);
     expect(uiIntentToActionDescriptor({ surface: "settings", revision: 1, node: action.selectRecord.id, nodeKey: action.selectRecord.key, trigger: action.selectRecord.bindings[0]!.trigger, action: binding, args: action.selectRecord.bindings[0]!.args, input: action.chosenItem, seq: 1n })).toEqual(action.expectedAction);
   });
 });

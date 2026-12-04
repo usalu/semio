@@ -2,6 +2,7 @@ import {test,expect} from "bun:test";
 import {createHash} from "node:crypto";
 import {spawn} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,existsSync,rmSync,chmodSync,openSync,closeSync} from "node:fs";
+import {storeGateV1} from "../../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join,dirname,resolve} from "node:path";
 const readyPath=resolve(import.meta.dir,"../../../🟦️.ts");
 const {READY_POLICY_V1:P,createReadyPortsV1,runReadyStageV1,readyPlatformV1}=await import(readyPath);
@@ -62,7 +63,8 @@ test.skipIf(process.platform==="win32")("physical adopted tools uses one absolut
   expect(recovered.watchdog).toMatchObject({deadline:"hard-cap",toolsGraceDenial:"budget-exhausted"});
   expect(recovered.physicalEnd).toEqual(result.physicalEnd);
   const fleet=join(root,"fleet"),origin="tools-fixture",endedMs=recovered.physicalEnd!.endedMs;
-  const ports=createReadyPortsV1({root,home:root,environment:{SEMIO_FLEET_STORE_ROOT:fleet},origin,group:undefined,stages:[stage],say:()=>undefined});
+  mkdirSync(fleet);await storeGateV1.settle(fleet);
+  const ports=await createReadyPortsV1({root,home:root,environment:{SEMIO_FLEET_STORE_ROOT:fleet},origin,group:undefined,stages:[stage],say:()=>undefined});
   ports.timing?.({stage:"tools",startedMs,endedMs,seconds:Math.round((endedMs-startedMs)/1000),exit:recovered.exit,outcome:"stage-timeout",peakMegabytes:recovered.peakMegabytes,attempts:1,digest:recovered.physicalEnd!.digest,endEvidence:recovered.physicalEnd!.endEvidence,watchdog:recovered.watchdog});
   const mirrored=JSON.parse(readFileSync(join(fleet,"v1","origins",origin,P.timingsName),"utf8"));
   expect(mirrored.runs[0]?.watchdog).toEqual(recovered.watchdog);

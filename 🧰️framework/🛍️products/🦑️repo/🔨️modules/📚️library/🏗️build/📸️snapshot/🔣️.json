@@ -25,6 +25,7 @@
     "✏️s"
   ],
   "rootFiles": "*",
+  "rootInputs": [".cargo/config", ".cargo/config.toml"],
   "excludedSegments": [
     "node_modules",
     "target",

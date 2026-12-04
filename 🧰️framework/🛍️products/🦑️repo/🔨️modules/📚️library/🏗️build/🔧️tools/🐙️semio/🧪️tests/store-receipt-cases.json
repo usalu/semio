@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "outcome": "success", "exitCode": 0, "settles": true },
+    { "outcome": "failure", "exitCode": 7, "settles": false },
+    { "outcome": "cancel", "exitCode": null, "settles": false }
+  ]
+}

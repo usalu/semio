@@ -1,5 +1,5 @@
 import{machinePathV1}from"../../🏠️machine-state/🟦️.ts";
-import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {ConcurrentEditErrorV1,concurrentEditOfV1,concurrentEditV1,filesystemBusyErrorV1,retryOnConcurrentEditSyncV1,retryOnConcurrentEditV1,type ChurnOptionsV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
@@ -14,12 +14,15 @@ import {blockerKeyV1,describeForeignHostGrantV1,hostRegrowMegabytesV1,hostWaitNo
 import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostUnreachableSinceV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
 import type {HostReasonV1} from "../📏️decision/🟦️.ts";
 import {systemAncestryV1,WINDOWS_PROCESS_LISTING_V1} from "../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts";
+import type {ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
 import {hostDeclarationKeyV1} from "../🪞️profile/🟦️.ts";
 import {HOST_PHASES_V1,hostPhaseSegmentsV1,type HostPhaseTransitionV1,type HostPhaseV1} from "../🪜️phases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {decideLaneAdmissionV1} from "../🛤️lanes/🚪️admission/🟦️.ts";
+import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,hostWardenHoldsV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
 import {currentHostOrphanWatchV1} from "./👻️orphan/🟦️.ts";
-import {absentV1,alive,holderStartV1,currentSample,hostBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,writeJson,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
+import {absentV1,alive,holderStartV1,currentSample,hostBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
 export {hostBootAtV1,hostCapacityDirectoryV1,readHostCapacityStatusV1,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const,limits=schema.definitions.Limits.const;
@@ -38,6 +41,7 @@ export type HostGrantGrowV1=(ask:Readonly<{megabytes:number;minimumMegabytes?:nu
 export type HostGrantShrinkV1=(megabytes:number)=>Promise<number>;
 
 import type {HostCapacityOptionsV1,HostImageSweepV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "./📋️contract/🟦️.ts";
+import {followAbort} from "../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 export type {HostCapacityOptionsV1,HostCapacityPortsV1,HostCapacityWaitV1,HostLedgerPrimitivesV1,HostProcessIdentityV1,HostRunV1} from "./📋️contract/🟦️.ts";
 
 /** 📥️ Reads the plan an enclosing grant carried into the environment, or undefined when the process runs under none. */
@@ -84,6 +88,12 @@ export function attachHostCapacityProcessV1(environment:Readonly<Record<string,s
  if(!pids.includes(pid)){mkdirSync(join(path,".."),{recursive:true});const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,[...pids,pid].join("\n")+"\n");renameSync(temporary,path);}
  return true;
 }
+/** 📎️ Verifies that a live retained graph grant currently observes the named process. */
+export function verifyHostCapacityAttachmentV1(environment:Readonly<Record<string,string|undefined>>,id:string,pid:number,policy:HostCapacityPolicyV1,minimumMegabytes:number):boolean{
+ if(!Number.isSafeInteger(pid)||pid<1||!Number.isSafeInteger(minimumMegabytes)||minimumMegabytes<1)return false;
+ const usable=(grant:HostGrantV1|undefined)=>grant!==undefined&&grant.operation==="graph-plan"&&grant.quiet!==true&&grant.lentSinceMs===undefined&&grant.reservedMegabytes>=minimumMegabytes&&retainsHostReservationV1(grant);
+ return usable(readLiveHostGrantV1(environment,id,policy))&&readAttached(attachedPath(hostCapacityDirectoryV1(environment),id)).includes(pid)&&usable(readLiveHostGrantV1(environment,id,policy));
+}
 /** 🗒️ The file a run leaves beside its grant to say that work has to run now (see `requestHostCapacityUpgradeV1`). */
 export const hostUpgradePathV1=(directory:string,id:string):string=>join(directory,"grants",`${id}${protocol.upgradeSuffix}`);
 /** 📣️ The file a run leaves beside its grant to say how much memory its work needs (see `declareHostCapacityNeedV1`). */
@@ -98,9 +108,24 @@ export function declareHostCapacityNeedV1(environment:Readonly<Record<string,str
  const path=hostNeedPathV1(hostCapacityDirectoryV1(environment),id);
  try{mkdirSync(join(path,".."),{recursive:true});writeFileSync(path,String(Math.max(megabytes,readNeed(path)??0)));return true;}catch{return false;}
 }
-/** 🔖️ Writes a grant row with its format identity: `<id>.format` first, so no reader sees a current row without it, then the row. */
-export function writeGrantV1(directory:string,grant:HostGrantV1):void{
- writeJson(formatPath(directory,grant.id),{format:protocol.grantFormat});writeJson(grantPath(directory,grant.id),grant);
+type HostGrantPublicationV1=Pick<ChurnOptionsV1,"signal"|"sleep">&Readonly<{platform?:string;check?:()=>void;replace?:typeof renameSync}>;
+/** 🔖️ Publishes the format first and the grant second, retrying Windows sharing conflicts while the original ledger holder remains current and uncancelled. */
+export async function writeGrantV1(directory:string,grant:HostGrantV1,options:HostGrantPublicationV1):Promise<void>{
+ const rows=[[formatPath(directory,grant.id),{format:protocol.grantFormat}],[grantPath(directory,grant.id),grant]] as const;
+ for(const [path,value] of rows){
+  options.signal?.throwIfAborted();
+  const temporary=stageJsonV1(path,value);
+  let busy:unknown;
+  try{await retryOnConcurrentEditV1("read",async()=>{
+   options.check?.();
+   try{(options.replace??renameSync)(temporary,path);}
+   catch(error){if(!filesystemBusyErrorV1(error,options.platform))throw error;busy=error;throw concurrentEditV1("busy",path);}
+  },{signal:options.signal,sleep:options.sleep,retryable:error=>error instanceof ConcurrentEditErrorV1&&error.reason==="busy"});}
+  catch(error){
+   try{remove(temporary);}catch{}
+   if(busy!==undefined&&error instanceof ConcurrentEditErrorV1&&error.reason==="busy")throw busy;throw error;
+  }
+ }
 }
 const formatPath=(directory:string,id:string)=>join(directory,"grants",`${id}${protocol.formatSuffix}`);
 const statsPath=(directory:string,id:string)=>join(directory,"grants",`${id}.stats`);
@@ -171,9 +196,10 @@ export function readHostRebuildGrantMegabytesV1(environment:Readonly<Record<stri
 }
 
 /** 🏗️ Waits for an exact funded rebuild scope and returns its release after graph custody closes. */
-export async function requestHostRebuildCapacityV1(environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,reuse?:()=>Promise<boolean>):Promise<(()=>void)|undefined>{
+export async function requestHostRebuildCapacityV1(environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,reuse?:()=>Promise<boolean>,purpose?:"compiler-growth"):Promise<(()=>void)|undefined>{
  const id=environment[protocol.grantEnvironment];
- if(!id||environment[protocol.marksEnvironment]==="off"||!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(id))return undefined;
+ if(!id||environment[protocol.marksEnvironment]==="off"&&purpose!=="compiler-growth"||!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(id))return undefined;
+ if(purpose==="compiler-growth"&&readHostCapacityPlanV1(environment)?.id!==id)return undefined;
  checkResourceLeaseControl(control);
  const directory=hostCapacityDirectoryV1(environment),row=grantPath(directory,id),first=readJson(row)as HostGrantV1|undefined;
  if(!isHostCapacityV1("Grant",first)||first?.rebuildScope===undefined)return undefined;
@@ -282,6 +308,12 @@ function removeLock(lock:string,expected:string,ports:HostLockReleasePortsV1={})
 }
 /** 🔓️ Gives the gate lock back only while it is still the one `pid` took (see `holdsLock`), so a holder whose lock was broken never removes the lock of the peer that holds it now. */
 function releaseLock(directory:string,pid:number,ports:HostLockReleasePortsV1={}):void{const lock=join(directory,"lock"),key=lockKey(lock,pid),mine=lockOwners.get(key);try{if(mine!==undefined)removeLock(lock,mine,ports);}finally{lockOwners.delete(key);}}
+/** 🔏️ Binds a publication to the original lock token even if the same process later reacquires the lock. */
+export function captureHostGrantFenceV1(directory:string,pid:number):Readonly<{holds:()=>boolean;release:()=>void}>{
+ const lock=join(directory,"lock"),key=lockKey(lock,pid),acquired=lockOwners.get(key);
+ const same=()=>acquired!==undefined&&lockOwners.get(key)===acquired;
+ return {holds:()=>same()&&ownerText(lock)===acquired,release:()=>{if(same())releaseLock(directory,pid);}};
+}
 /** 🔐️ Narrow creation and bounded retry ports for atomic lock acquisition laws. */
 export type HostLockAcquirePortsV1=Readonly<{create?:(path:string)=>void;retry?:ChurnOptionsV1}>;
 function takeLock(directory:string,now:number,policy:HostCapacityPolicyV1,pid:number,afterCreate?:()=>void,ports:HostLockAcquirePortsV1={}):boolean{
@@ -339,6 +371,7 @@ export function hostWaitingLineV1(language:"en"|"de",request:HostRequestV1,host:
 }
 
 /** 🚪️ Admits one operation against the whole machine and runs its body under the grant: it waits in a fair machine-wide queue with progress lines and cancellation, reserves memory and cores while the body runs and always gives them back. A nested invocation runs its body under an inherited grant at once, with the plan the holder carried and its jobs and cores (for a quiet grant those of the full request, never the quiet row's single job: a forecast changes what a run reserves, never what it may use); it never grows a quiet grant itself, an executor of the run asks when work has to run (`requestHostCapacityUpgradeV1`).
+ * A request that carries `queuedSinceMs` queues at that time (at most `queuedSinceMaximumMilliseconds` back), keeping the place of an earlier admission of the same caller.
  * An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. With `immediate` the request never waits: a verdict other than admit (or a hold of the warden) removes its waiter and throws the refusal `hostCapacityNotAdmittedV1` recognises, so idle work leaves the queue to real builds. */
 export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<T>,alternate?:(signal:AbortSignal)=>Promise<(()=>Promise<T>)|undefined>):Promise<T>{
  const environment=options.environment??process.env,policy=options.policy,request=requireHostCapacityV1<HostRequestV1>("Request",options.request),language=resolveHostCapacityLanguageV1(environment),write=options.write??(line=>process.stderr.write(line+"\n")),now=options.now??Date.now,pid=options.pid??process.pid;
@@ -364,10 +397,10 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
  if(names(directory,"queue",{retry:{signal:options.control.signal}}).length>=policy.wait.maximumWaiters
   &&readWaiters(directory,now(),policy,options.control.signal,false).length>=policy.wait.maximumWaiters)throw Error(schema.definitions.Messages.const[language].errors.queueFull);
  const explicitBatch=hostEnvironmentPriorityV1(environment)==="batch",stageDescent=(other:number,start:number|undefined):boolean=>!(explicitBatch&&other===pid)&&(options.descends??descendsFromStageV1)(other,start);
- const arrivedAtMs=now(),waiterPath=queuePath(directory,arrivedAtMs,request.id),inheritedToken=environment[protocol.inheritEnvironment],inheritedRequest:HostRequestV1=inheritedToken!==undefined&&/^[A-Za-z0-9._:-]{1,128}$/u.test(inheritedToken)?Object.freeze({...request,inherit:inheritedToken}):request,record:HostWaiterV1={request:inheritedRequest,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight}};
+ const queuedAtMs=now(),arrivedAtMs=request.queuedSinceMs!==undefined&&request.queuedSinceMs<=queuedAtMs?Math.max(request.queuedSinceMs,queuedAtMs-protocol.queuedSinceMaximumMilliseconds):queuedAtMs,waiterPath=queuePath(directory,arrivedAtMs,request.id),inheritedToken=environment[protocol.inheritEnvironment],inheritedRequest:HostRequestV1=inheritedToken!==undefined&&/^[A-Za-z0-9._:-]{1,128}$/u.test(inheritedToken)?Object.freeze({...request,inherit:inheritedToken}):request,record:HostWaiterV1={request:inheritedRequest,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight}};
  writeJson(waiterPath,record);
  let noticed:HostWaitNoticeStateV1|undefined,grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
- let sweptAtMs=-Infinity,split:string|undefined,unreachableSince:number|undefined,preemptNoticeAt=-Infinity;
+ let sweptAtMs=-Infinity,split:string|undefined,unreachableSince:number|undefined,preemptNoticeAt=-Infinity,laneSaidAt=-Infinity;
  const endAdmissionWait=beginAdmissionWaitV1();
  let ancestry:ReadonlySet<number>|undefined;
  const ancestorsOf=(ledger:readonly HostGrantV1[])=>{
@@ -398,7 +431,9 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      if(notice!=="none"){write(formatHostWardenHoldV1(language,request.operation,held));noticed={reason:"warden",blockers:held.level+":"+JSON.stringify(held.trigger??null),pastDeadline:false,writtenAtMs:lastProgress};}
     }
    }else if(takeLock(directory,now(),policy,pid)){
+    const fence=captureHostGrantFenceV1(directory,pid);
     try{
+     options.beforeAdmissionRosterRead?.();
      const at=now(),ledger=readGrants(directory,at,policy,undefined,options.control.signal),waiters=readWaiters(directory,at,policy,options.control.signal);
      for(const row of ledger)if(row.foreign!==undefined&&!announcedForeignV1.has(directory+"\u0000"+row.id)){announcedForeignV1.add(directory+"\u0000"+row.id);write(formatHostCapacityV1(language,"foreignGrant",{id:row.id,pid:row.pid>0?row.pid:"?",reserved:row.reservedMegabytes,...describeForeignHostGrantV1(language,row.foreign)}));}
      if(!waiters.some(row=>row.request.id===request.id)){writeJson(waiterPath,record);waiters.push(record);}
@@ -406,7 +441,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
      const drained=Math.min(host.availableMegabytes+ledger.reduce((sum,row)=>sum+(row.lentSinceMs===undefined?row.observedMegabytes??row.reservedMegabytes:0),0),host.totalMegabytes)-evaluation.floorMegabytes,asked=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
      const lone=found.verdict==="wait"&&found.reason==="memory"&&evaluation.decisions.every(row=>row.verdict==="wait")&&evaluation.decisions[0]!.id===request.id&&unsatisfiableHostRequestV1(policy,{waitedMilliseconds:at-arrivedAtMs,roomMegabytes:evaluation.headroomMegabytes,drainedMegabytes:drained,needMegabytes:asked,minimumMegabytes:request.minimumMegabytes??0,admitted:0,replaced:false,quiet:request.quiet===true,elastic:request.elastic===true,pause:softHostReasonV1(policy,host)});
      const stall=resolveHostHoldAndWaitV1(policy,{ledger,waiters,decisions:evaluation.decisions,spareMegabytes:evaluation.headroomMegabytes,nowMs:at});
-     const mine:HostDecisionV1=lone?Object.freeze({id:request.id,verdict:"admit",jobs:request.minimumJobs,reservedMegabytes:Math.min(asked,Math.floor(evaluation.headroomMegabytes)),reason:"reduced"}):found;
+     let mine:HostDecisionV1=lone?Object.freeze({id:request.id,verdict:"admit",jobs:request.minimumJobs,reservedMegabytes:Math.min(asked,Math.floor(evaluation.headroomMegabytes)),reason:"reduced"}):found;
      if(stall.kind==="preempt"&&mine.verdict==="wait"){
       const holders=stall.holders.join(", ");
       for(const victim of stall.victims)if(!existsSync(hostPreemptPathV1(directory,victim)))writeJson(hostPreemptPathV1(directory,victim),{atMs:at,by:request.id,holders});
@@ -428,12 +463,22 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
        if(verdict.deadlocked)throw hostCapacityErrorV1("ancestorHolds",{operation:request.operation,minimum,holders:ancestors.map(row=>row.label??row.operation).join(", "),held,possible:verdict.possibleMegabytes,seconds:Math.round((at-arrivedAtMs)/1000),needed:minimum},environment);
       }
      }
+     if(mine.verdict==="admit"&&(mine.reason==="fits"||mine.reason==="reduced")){
+      const lane=decideLaneAdmissionV1({operation:request.operation,priority:request.priority,...request.label===undefined?{}:{label:request.label},rows:ledger.filter(row=>!ancestorsOf(ledger).includes(row)),waiters:waiters.map(row=>({request:row.request,arrivedAtMs:row.arrivedAtMs})),requestId:request.id,nowMs:at,needMegabytes:least,wantedMegabytes:mine.reservedMegabytes,budgetMegabytes:Math.floor(Math.max(0,host.totalMegabytes-evaluation.floorMegabytes)*policy.memory.budgetBasisPoints/10000),waitedMilliseconds:at-arrivedAtMs});
+      if(lane.ask.runningTotal>0&&lane.decision.verdict==="wait"){
+       mine=Object.freeze({...mine,verdict:"wait",reason:"queue-order"});
+       if(at-laneSaidAt>=policy.wait.progressMilliseconds){laneSaidAt=at;write("[capacity] "+describeLaneV1(language,request.operation,lane.ask,lane.decision));}
+      }
+     }
      if(options.immediate===true&&mine.verdict==="wait")throw notAdmittedAtOnceV1(request.operation,describeHostReasonV1(language,mine.reason as Exclude<HostDecisionV1["reason"],"fits"|"reduced"|"override"|"shrunk"|"lent">),environment);
      const before=lastWait;if(mine.verdict==="wait")lastWait=mine.reason;
      if(mine.verdict==="admit"){
-      if(!holdsLock(directory,pid))continue;
-      grant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holderStartV1(pid),bootAtMs:hostBootAtV1(directory,at),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.curveMegabytes===undefined?{}:{curveMegabytes:request.curveMegabytes},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{}});
-      writeGrantV1(directory,grant);remove(waiterPath);admittedHost=host;
+      if(!fence.holds())continue;
+      const offeredGrant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:mine.jobs,cpu:mine.jobs*request.cpuPerJob,reservedMegabytes:mine.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holderStartV1(pid),bootAtMs:hostBootAtV1(directory,at),checkout:process.cwd(),...options.session===undefined?{}:{session:options.session.address},...request.label===undefined?{}:{label:request.label},...request.holder===undefined||mine.reason!=="lent"?{}:{holder:request.holder},...request.rampMilliseconds===undefined?{}:{rampMilliseconds:request.rampMilliseconds},...request.rampSlot===undefined?{}:{rampSlot:request.rampSlot},...request.curveMegabytes===undefined?{}:{curveMegabytes:request.curveMegabytes},...request.quiet===true?{quiet:true}:{},arrivedAtMs,...request.retainReservation===true?{retainReservation:true}:{},...request.priority==="lent"?{}:{priority:request.priority},...request.operation==="graph-plan"&&request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes>mine.reservedMegabytes?{wantedMegabytes:request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes}:{}});
+      await writeGrantV1(directory,offeredGrant,{signal:options.control.signal,check:()=>{
+       checkResourceLeaseControl(options.control);if(!fence.holds())throw Error("Host grant writer lost ledger custody");
+      }});
+      grant=offeredGrant;remove(waiterPath);admittedHost=host;
       const seconds=Math.round((at-arrivedAtMs)/1000);
       if(lone)write(formatHostCapacityV1(language,"unsatisfiable",{operation:request.operation,seconds,reserved:mine.reservedMegabytes,asked,available:Math.max(0,drained),floor:evaluation.floorMegabytes}));
       else if(mine.reason==="override")write(formatHostCapacityV1(language,"override",{operation:request.operation,seconds,reason:describeHostReasonV1(language,softHostReasonV1(policy,host)??"load")}));
@@ -455,7 +500,11 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
       if(notice!=="none")noticed={...state,writtenAtMs:at};
       progressAt=at;
      }
-    }finally{releaseLock(directory,pid);}
+    }catch(error){
+     const edit=concurrentEditOfV1(error);
+     if(edit?.reason!=="busy"||![join(directory,"grants"),join(directory,"queue")].includes(edit.path))throw error;
+     checkResourceLeaseControl(options.control);
+    }finally{fence.release();}
    }
    if(grant)break;
    if(progressAt!==undefined){
@@ -488,21 +537,30 @@ const notAdmittedAtOnceV1=(operation:string,reason:string,environment:Readonly<R
 /** 🛑️ Whether a failure is a cancellation: the wait control was aborted, the error carries the cancelled code, or it is an abort. */
 const cancelledV1=(error:unknown,control:ResourceLeaseControl):boolean=>control.signal.aborted||(error as {code?:unknown;name?:unknown}|null)?.code==="cancelled"||(error as {name?:unknown}|null)?.name==="AbortError";
 
-const custody=():HostLedgerPrimitivesV1=>Object.freeze({protocol,takeLock,releaseLock,holdsLock,grantPath,readJson,writeJson,remove,alive,bootAt:hostBootAtV1,modified,delay,checkResourceLeaseControl});
+const custody=(publisher?:number):HostLedgerPrimitivesV1=>Object.freeze({
+ protocol,grantPath,readJson,writeGrant:writeGrantV1,writeJson,remove,alive,bootAt:hostBootAtV1,modified,delay,checkResourceLeaseControl,
+ takeLock:(directory,now,policy,pid)=>takeLock(directory,now,policy,publisher??pid),
+ releaseLock:(directory,pid)=>releaseLock(directory,publisher??pid),
+ holdsLock:(directory,pid)=>holdsLock(directory,publisher??pid),
+ fence:(directory,pid)=>captureHostGrantFenceV1(directory,publisher??pid),
+});
 
 /** 🪫 Attempts a full background reservation under the same lock as queued work, and holds it until its body settles. */
 export async function tryHoldHostCapacityV1<T>(options:HostCapacityPortsV1&Pick<HostCapacityOptionsV1,"directory"|"policy"|"request"|"control"|"environment">&Readonly<{
  review?:(host:HostSampleV1,grants:readonly HostGrantV1[],at:number)=>Readonly<{host:HostSampleV1;grants:readonly HostGrantV1[]}>|HostReasonV1;
+ holder?:Readonly<{startMs:number;read:()=>ProcessStartReadV1}>;
 }>,body:(handle:HostCapacityHandleV1)=>Promise<T>):Promise<Readonly<{admit:true;finished:Promise<T>}>|Readonly<{admit:false;reason:HostReasonV1}>>{
- const {policy,control,request,environment}=options,now=options.now??Date.now,pid=options.pid??process.pid;
+ const {policy,control,request,environment,holder}=options,now=options.now??Date.now,pid=options.pid??process.pid,publisher=process.pid;
  requireHostCapacityV1<HostRequestV1>("Request",request);
  if(request.priority!=="lent"||request.minimumJobs!==1||request.preferredJobs!==1||request.fixedMegabytes<1||request.perJobMegabytes!==0||request.retainReservation!==true||request.quiet===true||request.elastic===true||request.essential===true||request.holder!==undefined||request.minimumMegabytes!==undefined)throw Error("A full retained background reservation is required");
  checkResourceLeaseControl(control);
+ if(holder===undefined?pid!==publisher:!Number.isSafeInteger(holder.startMs)||holder.startMs<=0)return {admit:false,reason:"queue-order"};
  const directory=prepare(options.directory),sample=await currentSample(directory,policy,control,options,environment),at=now();
  checkResourceLeaseControl(control);
  if(at<sample.atMs||at-sample.atMs>policy.wait.sampleMaximumAgeMilliseconds)return {admit:false,reason:"pressure-critical"};
  if(options.warden!==undefined&&heldByWardenV1(options.warden,request,at)!==null)return {admit:false,reason:"pressure-warn"};
- if(!takeLock(directory,at,policy,pid))return {admit:false,reason:"queue-order"};
+ if(!takeLock(directory,at,policy,publisher))return {admit:false,reason:"queue-order"};
+ const fence=captureHostGrantFenceV1(directory,publisher);
  let grant:HostGrantV1;
  try{
   const grants=readGrants(directory,at,policy,undefined,control.signal),waiters=readWaiters(directory,at,policy,control.signal),reviewed=options.review?.(sample,grants,at)??{host:sample,grants};
@@ -513,24 +571,27 @@ export async function tryHoldHostCapacityV1<T>(options:HostCapacityPortsV1&Pick<
   if(decision?.verdict!=="admit")return {admit:false,reason:decision?.reason??"memory"};
   if(decision.reservedMegabytes<request.fixedMegabytes)return {admit:false,reason:"never"};
   checkResourceLeaseControl(control);
-  if(!holdsLock(directory,pid))return {admit:false,reason:"queue-order"};
-  grant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:decision.jobs,cpu:decision.jobs*request.cpuPerJob,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holderStartV1(pid),bootAtMs:hostBootAtV1(directory,at),...request.label===undefined?{}:{label:request.label},retainReservation:true});
-  writeGrantV1(directory,grant);
- }finally{releaseLock(directory,pid);}
- return {admit:true,finished:holdHostGrantV1(options,grant,sample,request,directory,pid,body)};
+  if((holder!==undefined&&holder.read()!==holder.startMs)||!fence.holds())return {admit:false,reason:"queue-order"};
+  grant=requireHostCapacityV1<HostGrantV1>("Grant",{id:request.id,operation:request.operation,jobs:decision.jobs,cpu:decision.jobs*request.cpuPerJob,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:at,observedMegabytes:null,pid,...holder===undefined?holderStartV1(pid):{startMs:holder.startMs},bootAtMs:hostBootAtV1(directory,at),checkout:process.cwd(),...request.label===undefined?{}:{label:request.label},retainReservation:true});
+  await writeGrantV1(directory,grant,{signal:control.signal,check:()=>{
+   checkResourceLeaseControl(control);
+   if((holder!==undefined&&holder.read()!==holder.startMs)||!fence.holds())throw Error("Host grant writer lost ledger custody");
+  }});
+ }finally{fence.release();}
+ return {admit:true,finished:holdHostGrantV1(options,grant,sample,request,directory,pid,body,publisher)};
 }
 
 /** 🔐️ Holds one admitted grant while its body runs: heartbeats what the process tree holds, lends the reservation while the process only waits in a queue, gives the reservation back when the body ends (or keeps it parked when the body failed in a way a restart cures and the caller says so). An adopted grant carries the plan its owner admitted. A run that marks its phases (`markHostCapacityPhaseV1`) is cut into phase segments by the readings it was observed at, and its reservation follows the `resize` port at each boundary; a grant in its `rebuild` phase counts in full and lends the unused part of it to the workers that name it for as long as a grant may live (`wait.staleMilliseconds`, not only for the learned time to peak: a graph refresh of many waves runs for hours), so the farm workers of a build always fit inside its grant and a second rebuild of that size is not admitted beside it unless it fits physically; the segments go to `learn`. A quiet grant whose tree holds more than its quiet reservation grows as if an executor had asked: work runs that no executor announced (the executors, which wait for the growth, are the planner, a graph rebuild and the birth of every Bazel action that really runs); the run goes on meanwhile and is learned as executed. */
-async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1,admittedHost:HostSampleV1|undefined,request:HostRequestV1,directory:string,pid:number,body:(handle:HostCapacityHandleV1)=>Promise<T>):Promise<T>{
+async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1,admittedHost:HostSampleV1|undefined,request:HostRequestV1,directory:string,pid:number,body:(handle:HostCapacityHandleV1)=>Promise<T>,publisher=pid):Promise<T>{
  const policy=options.policy,now=options.now??Date.now,environment=options.environment??process.env,path=grantPath(directory,held.id),adopted=admittedHost===undefined,carried=adopted?readHostCapacityPlanV1(environment):undefined;
  const plan=adopted?carried?.id===held.id?carried:requireHostCapacityV1<HostPlanV1>("Plan",{version:1,id:held.id,jobs:held.jobs,cpu:held.cpu,memoryMegabytes:held.reservedMegabytes,fixedMegabytes:0,floorMegabytes:0}):planHostCapacityV1(policy,admittedHost!,held.quiet===true&&options.upgrade!==undefined?options.upgrade:request,held.quiet===true&&options.upgrade!==undefined?options.upgrade.preferredJobs:held.jobs);
  const full=options.upgrade,quiet=held.quiet===true&&full!==undefined,growable=full!==undefined&&!adopted&&full.perJobMegabytes>0,upgradeFile=hostUpgradePathV1(directory,held.id);
- const rebuildScope=options.resize===undefined?undefined:newHostCapacityIdV1(),rebuildFolder=rebuildScope===undefined?undefined:rebuildRequestsPath(directory,held.id,rebuildScope);
- let count=0,mean=0,squares=0,growing=false,outgrown=false,settled:HostGrowthSettleV1|undefined,upgrading=false,rebuilding=false,stopped=false,attempted=-Infinity,holding=true,state:HostGrantV1=held,childless=false,checkedChildren=-Infinity,parked=false,pressured=false,peak=0,rises:(readonly [number,number])[]=[],previousObserved:number|undefined,regrowing:{abort:AbortController;from:number}|undefined,lentTotal=0,failure:unknown,failed=false,marks:(readonly [number,number,HostPhaseV1|undefined])[]=[],phase:HostPhaseV1|undefined,deferredPhase:HostPhaseV1|undefined,transitions:HostPhaseTransitionV1[]=[],markLines=0,markBytes=0;
+ const rebuildScope=options.resize===undefined&&(!(held.retainReservation===true||held.operation==="graph-plan")||held.operation==="cargo-growth")?undefined:newHostCapacityIdV1(),rebuildFolder=rebuildScope===undefined?undefined:rebuildRequestsPath(directory,held.id,rebuildScope);
+ let count=0,mean=0,squares=0,growing=false,outgrown=false,settled:HostGrowthSettleV1|undefined,upgrading=false,rebuilding=false,stopped=false,attempted=-Infinity,holding=true,state:HostGrantV1=held,childless=false,checkedChildren=-Infinity,lowSince:number|undefined,bareSince:number|undefined,parked=false,pressured=false,peak=0,rises:(readonly [number,number])[]=[],previousObserved:number|undefined,regrowing:{abort:AbortController;from:number}|undefined,lentTotal=0,failure:unknown,failed=false,marks:(readonly [number,number,HostPhaseV1|undefined])[]=[],phase:HostPhaseV1|undefined,deferredPhase:HostPhaseV1|undefined,transitions:HostPhaseTransitionV1[]=[],markLines=0,markBytes=0;
  const startedAt=now();
  const cleanup=()=>{holding=false;try{unlinkSync(path);}catch{}try{unlinkSync(attachedPath(directory,held.id));}catch{}try{unlinkSync(phasesPath(directory,held.id));}catch{}try{unlinkSync(statsPath(directory,held.id));}catch{}try{unlinkSync(formatPath(directory,held.id));}catch{}try{unlinkSync(upgradeFile);}catch{}try{unlinkSync(hostPreemptPathV1(directory,held.id));}catch{}try{unlinkSync(hostNeedPathV1(directory,held.id));}catch{}if(rebuildFolder!==undefined)try{rmSync(rebuildFolder,{recursive:true,force:true});}catch{}try{const prefix=`${held.id}${protocol.waitSuffix}`;for(const name of readdirSync(join(directory,"grants")))if(name.startsWith(prefix))unlinkSync(join(directory,"grants",name));}catch{}};
  process.once("exit",cleanup);
- const publish=(next:HostGrantV1):void=>{state=next;if(holding)writeJson(path,state);};
+ const publish=(next:HostGrantV1):void=>{if(holding)writeJson(path,next);state=next;};
  if(rebuildScope!==undefined||held.rebuildScope!==undefined){const{rebuildScope:_,rebuildBookedAtMs:__,...original}=held;publish({...original,...rebuildScope===undefined?{}:{rebuildScope}});}
  const rebuildRequests=():HostRebuildRequestV1[]=>{
   if(rebuildFolder===undefined)return[];
@@ -551,11 +612,19 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
   let total=own;for(const worker of attached)total+=await observe(worker).catch(()=>null)??0;return total;
  };
  const activeAt=(at:number):number=>Math.max(0,at-startedAt-lentTotal-(state.lentSinceMs===undefined?0:at-state.lentSinceMs));
+ const idleClocks=(observed:number,at:number):Readonly<{lowSinceMs?:number;childlessSinceMs?:number}>=>{
+  const rules=policy.memory.idle;
+  if(rules===undefined||state.quiet===true||state.lentSinceMs!==undefined||!(observed*10000<state.reservedMegabytes*rules.observedBasisPoints)){lowSince=undefined;bareSince=undefined;return{};}
+  lowSince??=at;
+  const kids=(options.children??liveChildPidsV1)(pid);
+  bareSince=kids!==undefined&&kids.length===0&&readAttached(attachedPath(directory,held.id)).length===0?bareSince??at:undefined;
+  return{lowSinceMs:lowSince,...bareSince===undefined?{}:{childlessSinceMs:bareSince}};
+ };
  const heartbeat=(tag:HostPhaseV1|undefined=phase)=>{
   if(!holding)return;
   try{const time=new Date();utimesSync(path,time,time);}catch{}
   try{const cached=(readJson(join(directory,"sample.json")) as {host?:unknown}|undefined)?.host;if(isHostCapacityV1("Host",cached)&&now()-(cached as HostSampleV1).atMs<=2*policy.wait.heartbeatMilliseconds&&hostUnderPressureV1(policy,cached as HostSampleV1))pressured=true;}catch{}
-  void observeAll().then(observed=>{if(holding&&observed!==null){const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest()});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
+  void observeAll().then(observed=>{if(holding&&observed!==null){const at=now(),window=policy.memory.elastic?.riseWindowMilliseconds??0,steepest=():number=>rises.reduce((most,[,step])=>Math.max(most,step),0),ask=growable||adopted||upgrading||growing||rebuilding||state.rebuildBookedAtMs!==undefined||regrowing!==undefined?undefined:hostRegrowMegabytesV1(policy,{...state,peakMegabytes:peak,observations:count,riseMegabytes:steepest()},observed,at);if(previousObserved!==undefined&&observed>previousObserved)rises.push([at,observed-previousObserved]);previousObserved=observed;rises=rises.filter(([when])=>at-when<=window);if(regrowing!==undefined&&observed<regrowing.from)regrowing.abort.abort();peak=Math.max(peak,observed);count++;const step=observed-mean;mean+=step/count;squares+=step*(observed-mean);marks.push([activeAt(now()),observed,tag]);if(marks.length>protocol.maximumPeakMarks)marks=marks.filter((_,index)=>index%2===0||index===marks.length-1);publish({...state,observedMegabytes:observed});const clocks=idleClocks(observed,at);try{writeJson(statsPath(directory,held.id),{peakMegabytes:peak,observations:count,deviationMegabytes:count>1?Math.ceil(Math.sqrt(squares/(count-1))):0,riseMegabytes:steepest(),...clocks});}catch{}if(ask!==undefined)regrow(ask,observed);if(quiet&&options.quietUpgradeRequiresRequest!==true&&state.quiet===true&&observed>state.reservedMegabytes)outgrown=true;}}).catch(()=>undefined);
  };
  const enter=(next:HostPhaseV1):void=>{
   if(next!=="rebuild"&&state.rebuildBookedAtMs!==undefined&&rebuildRequests().length>0){deferredPhase=next;return;}
@@ -621,7 +690,7 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
   void import("../🔼️upgrade/🟦️.ts").then(module=>module.growHostGrantV1({ledger:Object.freeze({...custody(),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,options.control,options,environment)}),directory,policy,full:full!,state:()=>state,publish,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),settled:()=>settled,settle:next=>{settled=next;}})).catch(()=>undefined).finally(()=>{growing=false;});
  },policy.wait.heartbeatMilliseconds):undefined;
  const rebuildWatcher=rebuildFolder===undefined?undefined:setInterval(()=>{
-  if(rebuilding||growing||upgrading||stopped||!holding||state.quiet===true)return;
+  if(rebuilding||growing||upgrading||regrowing!==undefined||stopped||!holding||state.quiet===true)return;
   try{
    readPhases();const pending=rebuildRequests(),ask=pending[0];
    if(state.rebuildBookedAtMs!==undefined){
@@ -646,7 +715,7 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
   const quote=Object.freeze({...request,id:state.id,minimumJobs:state.jobs,preferredJobs:state.jobs,fixedMegabytes:total,perJobMegabytes:0,minimumMegabytes:least,cpuPerJob:Math.max(1,Math.ceil(state.cpu/state.jobs)),rampMilliseconds:state.rampMilliseconds??policy.memory.rampMilliseconds,rampSlot:state.rampSlot??false,...queuedSinceMs===undefined?{}:{queuedSinceMs:Math.floor(queuedSinceMs)}});
   upgrading=true;
   try{
-   await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
+   await (await import("../🔼️upgrade/🟦️.ts")).upgradeHostGrantV1({ledger:Object.freeze({...custody(publisher),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,control,options,environment)}),directory,policy,request:quote,control,state:()=>state,publish,requested:()=>!signal.aborted,stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.session===undefined?{}:{session:options.session}});
   }finally{upgrading=false;}
   signal.throwIfAborted();
  };
@@ -655,14 +724,15 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
    const extra=Math.max(0,Math.ceil(ask.megabytes));
    if(!holding||stopped||state.quiet===true||!(extra>0))return 0;
    const before=state.reservedMegabytes,least=Math.min(extra,Math.max(1,Math.ceil(ask.minimumMegabytes??extra)));
-   await placeInPlace(before+extra,before+least,ask.signal===undefined?options.control.signal:AbortSignal.any([options.control.signal,ask.signal]),ask.queuedSinceMs);
+    const growing=new AbortController(),releases=[followAbort(growing,options.control.signal),followAbort(growing,ask.signal)];
+    try{await placeInPlace(before+extra,before+least,growing.signal,ask.queuedSinceMs);}finally{for(const release of releases)release();}
    return Math.max(0,state.reservedMegabytes-before);
   };
   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);return next;
  };
  const regrow=(total:number,from:number):void=>{
   const abort=new AbortController();regrowing={abort,from};
-  const run=async():Promise<void>=>{if(!holding||stopped||state.quiet===true||state.lentSinceMs!==undefined)return;await placeInPlace(total,total,AbortSignal.any([options.control.signal,abort.signal]));};
+  const run=async():Promise<void>=>{if(!holding||stopped||state.quiet===true||state.lentSinceMs!==undefined)return;const release=followAbort(abort,options.control.signal);try{await placeInPlace(total,total,abort.signal);}finally{release();}};
   const next=growsBefore.then(run,run);growsBefore=next.catch(()=>undefined);void next.catch(()=>undefined).finally(()=>{regrowing=undefined;});
  };
  const shrinkInPlace:HostGrantShrinkV1=target=>{

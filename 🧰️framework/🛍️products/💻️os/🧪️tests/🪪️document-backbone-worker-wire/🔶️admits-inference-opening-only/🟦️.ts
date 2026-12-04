@@ -1,7 +1,7 @@
 /** 🔶️ The admits inference opening only tests of the document backbone worker wire suite. */
 import { expect, it } from "vitest";
 import { decodeBackboneWorkerResponse, encodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
-import { encodePackValue } from "@semio-tech/framework/packs";
+import { encodePackValue, packUInt } from "@semio-tech/framework/packs";
 import { source } from "../../🧮️directory-client-helpers/🟦️.ts";
 
 /** 🔷 Registers the admits inference opening only tests of the document backbone worker wire suite. */
@@ -132,6 +132,15 @@ export function registerAdmitsInferenceOpeningOnlyTests(): void {
     const external = encodeBrowserActorHostEffectV1(fixture.publication.externalHostEffect);
     expect(equal(external, Array.from(encodePackValue(fixture.publication.externalProjectedEffect)))).toBe(true);
     expect(equal(decodeBrowserActorHostEffectsV1([external]), [fixture.publication.externalProjectedEffect])).toBe(true);
+    const clipboardVectors: { fragment: Record<string, unknown> & { packBytes?: number[] }; wireHex: string }[] = JSON.parse(readFileSync(new URL("./🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🧪️tests/📋️wire-clipboard.json", source.url), "utf8"));
+    expect(clipboardVectors).toHaveLength(3);
+    for (const { fragment, wireHex } of clipboardVectors) {
+      const typedFragment = fragment.packBytes === undefined ? fragment : { ...fragment, packBytes: fragment.packBytes.map(byte => packUInt(BigInt(byte))) };
+      const bytes = encodePackValue(typedFragment);
+      expect(Buffer.from(bytes).toString("hex")).toBe(wireHex);
+      const effect = encodeBrowserActorHostEffectV1({ tag: "clipboard-write", val: { fragment: bytes } });
+      expect(equal(decodeBrowserActorHostEffectsV1([effect]), [{ clipboardWrite: { fragment } }])).toBe(true);
+    }
     const fragment = fixture.publication.clipboardFragment;
     const fragmentBytes = encodePackValue(fragment);
     const clipboard = encodeBrowserActorHostEffectV1({ tag: "clipboard-write", val: { fragment: fragmentBytes } });

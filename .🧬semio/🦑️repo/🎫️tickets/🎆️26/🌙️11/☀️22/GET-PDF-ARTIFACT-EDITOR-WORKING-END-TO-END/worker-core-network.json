@@ -1,0 +1,105 @@
+[
+  {
+    "name": "small staged core",
+    "size": 1116,
+    "fill": 37,
+    "body": "staged",
+    "base64Encoded": true,
+    "branch": "small",
+    "accepted": true,
+    "smallBytes": 1116
+  },
+  {
+    "name": "small boundary",
+    "size": 65536,
+    "fill": 37,
+    "body": "staged",
+    "base64Encoded": true,
+    "branch": "small",
+    "accepted": true,
+    "smallBytes": 65536
+  },
+  {
+    "name": "malformed encoding",
+    "size": 3,
+    "fill": 37,
+    "body": "!!!!",
+    "base64Encoded": true,
+    "branch": "small",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "wrong size",
+    "size": 3,
+    "fill": 37,
+    "body": "JQ==",
+    "base64Encoded": true,
+    "branch": "small",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "wrong bytes",
+    "size": 3,
+    "fill": 37,
+    "body": "JSUm",
+    "base64Encoded": true,
+    "branch": "small",
+    "accepted": false,
+    "smallBytes": 3
+  },
+  {
+    "name": "non-base64 response",
+    "size": 3,
+    "fill": 37,
+    "body": "JSUl",
+    "base64Encoded": false,
+    "branch": "small",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "wrong status",
+    "size": 3,
+    "fill": 37,
+    "body": "staged",
+    "base64Encoded": true,
+    "status": 404,
+    "branch": "none",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "foreign origin",
+    "size": 3,
+    "fill": 37,
+    "body": "staged",
+    "base64Encoded": true,
+    "foreign": true,
+    "branch": "none",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "redirect",
+    "size": 3,
+    "fill": 37,
+    "body": "staged",
+    "base64Encoded": true,
+    "redirect": true,
+    "branch": "none",
+    "accepted": false,
+    "smallBytes": 0
+  },
+  {
+    "name": "large boundary",
+    "size": 65537,
+    "fill": 21,
+    "body": "",
+    "base64Encoded": false,
+    "branch": "stream",
+    "accepted": true,
+    "smallBytes": 0
+  }
+]

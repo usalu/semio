@@ -1,0 +1,15 @@
+# Unit Cache Retention Diagnosis
+
+The wrapper publishes successful local compiles independently of remote-cache and offload mode. `wrapRustcV1` skips publication for missing or incomplete outputs, missing interface tables, unreadable roots, or unsuccessful/cancelled compiles; it emits `publish` or `publish-skip` events. Its local entry store writes content-addressed objects and an entry under `u/e/<shard>/<key>`.
+
+A proved example: `syn` key `32f3324e04d259dee9bf3032cfcaa905f10c7d2f3ef8c3cf74ee223ec063fd29` was published at 1796255876275, reported as unreached and retired at 1796256531706, then missed with the same key at 1796266138587. First-run cache logs contain 1,795 distinct successful publications and 772 subsequent same-key misses in the sampled retry interval. During the first run a single enforce sweep retired 505 unreached keys at 1,597 total entries, and subsequent sweeps retired hundreds more. These are unrelated to the 3,000 global wanted cap; local policy has a separate 6,000 live-key bound, and that sweep had zero surplus.
+
+`collectGarbageSingleFlightV1` invokes `retireLocalStaleUnitsV1` before the lock-aware Cargo lane collectors. `retireStaleUnitsV1` decides unreached from the currently published graph and has no live build or retained restart lane custody check. A long build can therefore outlive the grace while future consumers have not yet published. A simple probe of live markers would have a check/delete race; protecting this correctly requires lifetime custody with an exclusion held across retirement, or authenticated per-key pins spanning the active and restart-held lane, and a bounded regression including a build that starts during retirement.
+
+The audited unicode_ident, proc_macro2 and two source_turn keys were published in the first run and missed/re-published under identical keys on the retry. No unconditional fingerprint deletion was found in the targeted paths. The retained lane still has Cargo per-unit fingerprint files; stale whole-unit cleanup is lock-aware. This does not establish why Cargo reran those units; Cargo fingerprint diagnostics are required for that independent question.
+
+## Bounded Publication Grace
+
+Local semantic retirement now treats an otherwise-unreached entry as in transit for 24 hours from its newest stored publication timestamp, matching the native release deadline ceiling. A separate input keeps the existing shorter stale-content grace unchanged; remote behavior is unchanged. At the boundary, unconsumed entries are eligible for semantic retirement. CAS hard-floor admission and holder-capacity eviction, and disk-pressure collection, remain independent and unchanged: the grace is not a pin or an active lease. Thus capacity pressure can still evict an entry and the hard reserve can refuse writes.
+
+The schema-backed neutral test cases compare the classification to SQLite, validate inputs with Ajv, and exercise an actual publish-record, grace sweep and aged sweep using the production default. Focused light Bun run: 2 tests passed, 17 assertions, 0 failures.

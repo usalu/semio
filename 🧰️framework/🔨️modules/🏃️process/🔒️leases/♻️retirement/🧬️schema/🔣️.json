@@ -53,6 +53,14 @@
           "en": "The free space of the lease store could not be read; entries idle for {idle} s are retired now.",
           "de": "Der freie Platz des Lease-Speichers konnte nicht gelesen werden; ab {idle} s ungenutzte Einträge werden jetzt entfernt."
         },
+        "hostPressure": {
+          "en": "The host volume has less than {floor} bytes available; lease entries idle for {idle} s are retired now.",
+          "de": "Auf dem Host-Datenträger sind weniger als {floor} Bytes verfügbar; ab {idle} s ungenutzte Lease-Einträge werden jetzt entfernt."
+        },
+        "hostUnmeasured": {
+          "en": "The host volume free space could not be read; lease entries idle for {idle} s are retired now.",
+          "de": "Der freie Platz des Host-Datenträgers konnte nicht gelesen werden; ab {idle} s ungenutzte Lease-Einträge werden jetzt entfernt."
+        },
         "busy": {
           "en": "Lease store sweep postponed: the directory is busy, the next opener continues.",
           "de": "Lease-Speicher-Aufräumen verschoben: das Verzeichnis ist belegt, der nächste Aufrufer macht weiter."

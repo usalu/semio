@@ -1,0 +1,41 @@
+[
+  {
+    "name": "hold after preflight reuses the unchanged cut",
+    "ready": [
+      true,
+      false,
+      true,
+      true
+    ],
+    "cuts": [
+      "same"
+    ],
+    "observed": [
+      "same",
+      "same"
+    ],
+    "preflights": 1,
+    "sleeps": 1,
+    "result": "same"
+  },
+  {
+    "name": "hold followed by source drift requires another preflight",
+    "ready": [
+      true,
+      false,
+      true,
+      true
+    ],
+    "cuts": [
+      "old",
+      "new"
+    ],
+    "observed": [
+      "new",
+      "new"
+    ],
+    "preflights": 2,
+    "sleeps": 1,
+    "result": "new"
+  }
+]

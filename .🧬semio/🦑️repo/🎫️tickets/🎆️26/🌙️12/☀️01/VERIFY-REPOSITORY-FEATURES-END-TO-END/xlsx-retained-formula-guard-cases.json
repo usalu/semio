@@ -1,0 +1,77 @@
+[
+  {
+    "cell": "<c r=\"B2\"><v>12.5</v></c>",
+    "kind": "scalar",
+    "materialize": false
+  },
+  {
+    "cell": "<c r=\"B2\"><f>A1+1</f><v>9</v></c>",
+    "kind": "ordinary",
+    "materialize": false
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"normal\">A1</f></c>",
+    "kind": "ordinary",
+    "materialize": false
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"array\" ref=\"B2:C3\">A1</f><v>1</v></c>",
+    "kind": "array",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"2\" ref=\"B2:B4\">A1+1</f><v>9</v></c>",
+    "kind": "shared-master",
+    "materialize": true
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"2\"/><v>999</v></c>",
+    "kind": "shared-follower",
+    "materialize": false
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\"/><v>999</v></c>",
+    "kind": "malformed",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"2x\"/><v>999</v></c>",
+    "kind": "malformed",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"2\" ref=\"B2:B4\"/></c>",
+    "kind": "malformed",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f>A1</f><f>B1</f></c>",
+    "kind": "malformed",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"dataTable\"/><v>7</v></c>",
+    "kind": "other",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><x:f xmlns:x=\"urn:other\">A1</x:f><v>7</v></c>",
+    "kind": "scalar",
+    "materialize": false
+  },
+  {
+    "cell": "<c r=\"B2\"><s:f xmlns:s=\"$NS\" t=\"shared\" si=\"0002\">A1</s:f></c>",
+    "kind": "shared-master",
+    "materialize": true
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"4294967296\"/></c>",
+    "kind": "malformed",
+    "materialize": null
+  },
+  {
+    "cell": "<c r=\"B2\"><f t=\"shared\" si=\"9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999\"/></c>",
+    "kind": "malformed",
+    "materialize": null
+  }
+]

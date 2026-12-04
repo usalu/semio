@@ -1,0 +1,33 @@
+{
+  "files": {
+    "go.mod": "module example.com/oven\n\ngo 1.25\n\nrequire example.com/remote v0.0.0\nreplace example.com/remote => ./🧫️fixtures/remote\n",
+    "oven.go": "package oven\nimport _ \"example.com/remote\"\n",
+    "⚡️effects/🐹️.go": "package oven\nfunc Cook() {}\n",
+    "⚡️effects/➕️normal/🐹️.go": "package oven\nfunc Clean() {}\n",
+    "🧪️tests/whitebox/🐹️.go": "package oven\nimport \"testing\"\nfunc TestCook(t *testing.T) { Cook() }\n",
+    "🧪️tests/adapter/🐹️.go": "package adapter\n",
+    "🧪️tests/legacy.go": "package oven\n",
+    "🧫️fixtures/remote/go.mod": "module example.com/remote\n\ngo 1.25\n",
+    "🧫️fixtures/remote/remote.go": "package remote\n",
+    "🧫️fixtures/remote/⚡️effects/🐹️.go": "package remote\n",
+    "🧫️fixtures/remote/🧪️tests/remote/🐹️.go": "package remote\n",
+    "detached/go.mod": "module example.com/detached\n\ngo 1.25\n",
+    "detached/detached.go": "package detached\n",
+    "detached/⚡️effects/🐹️.go": "package detached\n",
+    "detached/🧪️tests/its-own/🐹️.go": "package detached\n",
+    "🧫️fixtures/owner/📦️packages/🐹️go/go.mod": "module example.com/owner\n\ngo 1.25\n",
+    "🧫️fixtures/owner/📦️packages/🐹️go/🐹️.go": "package owner\n",
+    "🧫️fixtures/owner/🧪️tests/owners/🐹️.go": "package owner_test\n",
+    "🧫️fixtures/owner/🧪️tests/other/🐹️.go": "package unrelated\n"
+  },
+  "unlisted": ["⚡️effects/➕️normal/🐹️.go","🧪️tests/whitebox/🐹️.go","🧫️fixtures/remote/go.mod"],
+  "sources": {
+    "go:example.com/oven": ["oven.go","⚡️effects/➕️normal/🐹️.go","⚡️effects/🐹️.go"],
+    "go:example.com/oven#test": ["🧪️tests/whitebox/🐹️.go"],
+    "go:example.com/oven/🧫️fixtures/remote": ["🧫️fixtures/remote/⚡️effects/🐹️.go"],
+    "go:example.com/detached": ["detached/detached.go","detached/⚡️effects/🐹️.go"],
+    "go:example.com/detached#test": ["detached/🧪️tests/its-own/🐹️.go"],
+    "go:example.com/owner": ["🧫️fixtures/owner/📦️packages/🐹️go/🐹️.go"],
+    "go:example.com/owner#test": ["🧫️fixtures/owner/🧪️tests/owners/🐹️.go"]
+  }
+}

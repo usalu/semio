@@ -1,0 +1,21 @@
+# SVG Camera Cancellation Diagnostic
+
+## Classification
+
+The recorded `import-svg` failure is a diagnostic runner false failure on a debug-level passive camera cancellation, not evidence of an SVG import regression. The SVG visual assertion completed: the baseline had zero red and blue pixels, and the imported canvas had 25,920 red and 36,659 blue pixels with one layer. The section failed only afterward when the runner checked its collected console faults. The five other standalone sections passed. This establishes the tested two-shape rendering, not full SVG fidelity or a clean overall acceptance run.
+
+The retained [report](🗑️generated/recaptured-draw-b8816d9-dec04-standalone/report.json) records WASM SHA-256 `b8816d9a40d40aa032ef724e5e5055f4041af4974d80d6e12df000371d8340d9`, zero navigation during the SVG section, and one error entry: `debug: input #7 setCamera refused: dispatch-failed (tick window=drawing-composite) — interactive-job.cancelled`. The [trace](🗑️generated/recaptured-draw-b8816d9-dec04-standalone/trace-filtered.txt) contains no earlier cause for this cancellation.
+
+## Boundary
+
+At the time of the capture, [the runner](journey-io-viewer-28.mjs#L82) treated any console text matching `refused:` or `dispatch-failed` as a fault regardless of console severity; its exemption applied to text beginning `[DEBUG] `, not messages whose Playwright type was `debug`. The section wrapper checks that collection after the SVG paint assertion, and the SVG section independently verifies the red and blue pixels.
+
+The current framework source deliberately logs at debug only when an unchanged active document load, the same effect owner, tick origin, `setCamera`, view kind, and `interactive-job.cancelled` all coincide: see `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts:94`, `🖱️shell-actions/🧭️input-funnel/🟦️.ts:277`, and `🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts:173` under that ShellHost. The fixture at `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏳️document-load-gate/🔣️.json` distinguishes this case from user/gesture actions, changed loads, other faults and other kinds. The trace's debug severity is consistent with that intended classification; the trace alone does not capture the load identity or underlying scheduler cause, and the receipt pins the guest WASM rather than independently proving the served host source revision.
+
+## Next Check
+
+The ticket diagnostic now exempts only the exact debug-level cancellation for a tick on `drawing-composite`, retains its trace, and records warning and error messages as faults. The SVG paint assertion is unchanged. The language-neutral [cases](io-console-cases.json) pass both the implementation and an independent Ajv JSON Schema oracle: `repo tools exec --light node -- <ticket>/io-console-cases-test.mjs` reported `Passed 12 console classification cases with Ajv oracle` (exit 0). A Node syntax check of the journey also exited 0. No production source, running browser or process was touched; the existing in-flight probe retains its original verdict. Repeat the SVG section on the captured publication to validate the revised harness; do not relabel the historical report as a pass. Investigate the camera scheduler separately if the cancellation recurs outside the exact load correlation or produces a visible camera failure.
+
+### Standalone SVG rerun passed with the expected debug cancellation retained
+
+2026-12-04T08:29:35.100Z — The focused separate browser handle 46306 exited 0 on port 16065, closed its owned session a1wqbkkaq9j, and verified the exact b8816d9a receipt. The SVG paint evidence reported 25,920 red and 36,659 blue pixels from zero and one layer. The same debug cancellation was recorded in the trace and the final fault list was empty. No warnings or errors were waived. The separate neutral console classifier fixture passed all twelve cases with the Ajv oracle. The original full diagnostic report remains failed with the earlier classifier. Combined evidence preserves all previously passing probes and covers the isolated failed section on rerun. The native editor handle 85138 was compiling after source admission, and the 6064 dev receipt still identified the earlier verified Wasm.

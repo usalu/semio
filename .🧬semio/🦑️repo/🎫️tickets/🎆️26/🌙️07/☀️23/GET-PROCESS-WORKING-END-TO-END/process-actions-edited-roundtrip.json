@@ -1,0 +1,259 @@
+[
+ {
+  "name": "wait for the initial document",
+  "js": "(async()=>'w')()",
+  "until": "(async()=>String(window.__h&&window.__h.ready()))()",
+  "timeoutMs": 420000,
+  "settleMs": 2000
+ },
+ {
+  "name": "M0 document loaded",
+  "js": "(async()=>{const h=window.__h;await h.actions();window.__m={HDR:['METAL','CONCRETE','ROBOTIC','WOOD'],k:0,\nOFFS:[[0,0],[-0.03,0.02],[0.03,-0.02],[-0.02,-0.03],[0.02,0.03],[-0.04,0],[0.04,0],[0,-0.04],[0,0.04],[-0.03,-0.02],[0.03,0.02]],\noffset(){return this.OFFS[this.k%this.OFFS.length]},\nutil(){const e=document.querySelector('.semio-world-3d-host');return e&&e.dataset.selectionJson?JSON.parse(e.dataset.selectionJson).activeUtility:null},\ninstalled(){const l=window.__h.labels();const hdr=this.HDR.map(x=>l.indexOf(x)).filter(i=>i>=0);const end=hdr.length?Math.min(...hdr):l.length;return l.slice(0,end)},\nasync only(sec){const h=window.__h;let n=0;for(const s of document.querySelectorAll('[data-slot=tree-section-row]')){const nm=s.innerText.trim().split('\\n')[0].trim();if(!this.HDR.includes(nm))continue;const want=nm===sec;if((s.getAttribute('aria-expanded')==='true')!==want){s.click();n++;await h.wait(700)}}return n},\nasync install(label,sec){const h=window.__h;await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop rows');if(this.installed().includes(label))return 'already';for(let i=0;i<3&&!h.find(label);i++){await this.only(sec);await h.wait(600)}if(!h.find(label))throw new Error('ASSERT row '+label+' missing; sections '+h.json([...document.querySelectorAll('[data-slot=tree-section-row]')].map(s=>s.innerText.trim().split('\\n')[0]+':'+s.getAttribute('aria-expanded')))+' labels '+h.json(h.labels().slice(0,60)));h.find(label).click();await h.until(()=>this.installed().includes(label),60000,label+' installed');return 'installed'},\nasync expandCat(sec){await this.only(sec)},\nasync arm(machine,cap,sec){const h=window.__h;await h.panel('Catalogue');await h.until(()=>h.find('Generic Saw — Cut'),30000,'catalogue');await this.expandCat(sec);const lab=machine+' — '+cap;const find=()=>[...document.querySelectorAll('[data-slot=tree-label]')].find(e=>{const t=window.__h.nm(e);return t===lab||t.startsWith(lab+' needs')});const el=await h.until(find,30000,'catalogue row '+lab);const row=el.closest('[data-slot=tree-row-content]');const b=[...row.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.innerText).trim()==='Place capability');if(!b)throw new Error('ASSERT not placeable: '+el.innerText.trim());b.click();await h.until(()=>this.util()==='placeCapability',20000,'armed '+lab);return lab},\nasync params(cap){const h=window.__h;if(!document.querySelector('input[aria-label=\"Kerf\"]')){const b=h.find(cap);if(b)b.click();await h.until(()=>document.querySelector('input[aria-label=\"Kerf\"]'),15000,'parameter rows of '+cap)}return true},\nasync snap(){const h=window.__h;await h.actions();return h.steps()},\nasync doc(){const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()}}};await h.stepsNow(s=>s.n===4,150000,'demo steps');return h.json(await window.__m.doc())})()",
+  "settleMs": 300,
+  "timeoutMs": 170000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "E0a navbar picker opens",
+  "js": "(async()=>{const h=window.__h;return 'o'})()",
+  "settleMs": 1000,
+  "pointer": "(async()=>{const e=document.querySelector('[role=combobox][aria-label=Example]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "E0b navbar No example",
+  "js": "(async()=>{const h=window.__h;return 'p'})()",
+  "settleMs": 1000,
+  "pointer": "(async()=>{const e=await window.__h.until(()=>[...document.querySelectorAll('[role=option]')].find(e=>e.innerText.trim()===\"No example\"),8000,'option No example');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+ },
+ {
+  "name": "E0c empty default document: Stock, 0 steps, 1 m3, generic machines only",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.picker==='No example'&&d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3&&d.rows.includes('Stock')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.picker==='No example'&&d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-1.0)<1e-3&&d.rows.includes('Stock')),'timeout waiting for empty default: '+h.json(d));await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop');await h.wait(1500);const inst=window.__m.installed();h.ok(['Generic Saw','Generic Drill','Generic Attacher'].every(m=>inst.includes(m))&&inst.filter(x=>x!=='MACHINES').length===3,'only generic machines '+h.json(inst));return h.json({d:d.steps,inst})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 200
+ },
+ {
+  "name": "E1 record unedited stock volume",
+  "js": "(async()=>{const h=window.__h;window.__unedited=await window.__m.snap();h.ok(window.__unedited.n===0&&Number.isFinite(window.__unedited.vol)&&Math.abs(window.__unedited.vol-1)<0.001,'stock '+h.json(window.__unedited));return h.json(window.__unedited)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "E2a arm Generic Saw — Cut from the Catalogue (Place capability)",
+  "js": "(async()=>{const h=window.__h;window.__b=await window.__m.snap();await window.__m.arm(\"Generic Saw\",\"Cut\",\"none\");const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})})()",
+  "settleMs": 300,
+  "timeoutMs": 90000
+ },
+ {
+  "name": "E2b click the workpiece in the viewport to commit",
+  "js": "(async()=>{const h=window.__h;return 'commit '+h.json(window.__m.offset())})()",
+  "settleMs": 3500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
+ },
+ {
+  "name": "E2b2 click again only when the placement is still armed",
+  "js": "(async()=>{const h=window.__h;return 'retry '+window.__m.util()})()",
+  "settleMs": 2500,
+  "pointer": "(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
+ },
+ {
+  "name": "E2c Generic Saw — Cut adds one step and removes from the volume",
+  "js": "(async()=>{const h=window.__h;const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&(a.vol<b.vol*(1-1e-5)),25000,\"cut must remove volume\");h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));h.ok(a.vol<b.vol*(1-1e-5),\"cut must remove volume \"+h.json([b,a]));window.__m.k=0;return h.json({machine:\"Generic Saw\",cap:\"Cut\",before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})})()",
+  "settleMs": 300,
+  "timeoutMs": 150000
+ },
+ {
+  "name": "E3 record actual edited geometry volume",
+  "js": "(async()=>{const h=window.__h;window.__edited=await window.__m.snap();h.ok(window.__edited.n===1&&Number.isFinite(window.__edited.vol)&&window.__edited.vol<window.__unedited.vol*(1-1e-5),'edited '+h.json(window.__edited));return h.json(window.__edited)})()",
+  "settleMs": 300
+ },
+ {
+  "name": "E-obj export edited geometry",
+  "js": "(async()=>{const h=window.__h;\nconst n=window.__dl.length;\nawait h.form('Export Model…');await h.pick(\"OBJ\");await h.exec();\nconst e=await h.until(()=>window.__dl.slice(n).find(d=>d.name.toLowerCase().endsWith(\".obj\")&&d.bytes&&d.bytes.length),90000,'exported obj');\nh.ok(e.bytes.length===e.size,'download length');\nconst check=(bytes, format, expected, before, allowOversized = false) => {\n  if (!Number.isFinite(expected) || !Number.isFinite(before) || expected <= 0 || expected >= before || (!allowOversized && bytes.length > 24576)) throw Error('invalid volume or import size');\n  let triangles = [];\n  if (format === 'obj') {\n    const points = [];\n    for (const line of new TextDecoder().decode(bytes).split(/\\r?\\n/)) {\n      const fields = line.trim().split(/\\s+/);\n      if (fields[0] === 'v') {\n        const point = fields.slice(1, 4).map(Number);\n        if (point.length !== 3 || !point.every(Number.isFinite)) throw Error('invalid OBJ vertex');\n        points.push(point);\n      } else if (fields[0] === 'f') {\n        const face = fields.slice(1).map(token => {\n          const index = Number(token.split('/')[0]);\n          if (!Number.isInteger(index) || index === 0) throw Error('invalid OBJ index');\n          return points[index > 0 ? index - 1 : points.length + index];\n        });\n        if (face.length < 3 || face.some(p => !p)) throw Error('invalid OBJ face');\n        for (let i=1; i<face.length-1; i++) triangles.push([face[0], face[i], face[i+1]]);\n      }\n    }\n  } else if (format === 'stl') {\n    if (bytes.length < 84) throw Error('truncated STL');\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), count = view.getUint32(80, true);\n    if (!count || bytes.length !== 84 + 50 * count) throw Error('invalid STL length');\n    for (let i=0; i<count; i++) triangles.push([0,1,2].map(j=>[0,1,2].map(k=>view.getFloat32(84+i*50+12+j*12+k*4, true))));\n  } else if (format === 'glb') {\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n    if (bytes.length < 28 || view.getUint32(0,true)!==0x46546c67 || view.getUint32(4,true)!==2 || view.getUint32(8,true)!==bytes.length || view.getUint32(16,true)!==0x4e4f534a) throw Error('invalid GLB header');\n    const jsonLength=view.getUint32(12,true), chunk=20+jsonLength;\n    if (chunk+8>bytes.length || view.getUint32(chunk+4,true)!==0x004e4942 || chunk+8+view.getUint32(chunk,true)!==bytes.length) throw Error('invalid GLB binary chunk');\n    const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,chunk)));\n    if (doc.meshes?.length!==1 || doc.meshes[0].primitives?.length!==1 || doc.nodes?.length!==1 || doc.nodes[0].mesh!==0 || doc.nodes[0].matrix || doc.nodes[0].translation || doc.nodes[0].rotation || doc.nodes[0].scale) throw Error('unsupported GLB scene');\n    const primitive=doc.meshes[0].primitives[0], pos=doc.accessors[primitive.attributes.POSITION], idx=doc.accessors[primitive.indices], bin=chunk+8;\n    if ((primitive.mode??4)!==4 || pos?.type!=='VEC3' || pos.componentType!==5126 || idx?.type!=='SCALAR' || ![5123,5125].includes(idx.componentType) || idx.count%3) throw Error('unsupported GLB primitive');\n    const positionView=doc.bufferViews[pos.bufferView], indexView=doc.bufferViews[idx.bufferView];\n    if (!positionView || !indexView || positionView.buffer!==0 || indexView.buffer!==0 || positionView.byteStride || indexView.byteStride) throw Error('unsupported GLB buffers');\n    const p0=bin+(positionView.byteOffset||0)+(pos.byteOffset||0), i0=bin+(indexView.byteOffset||0)+(idx.byteOffset||0), stride=idx.componentType===5123?2:4;\n    if (p0+pos.count*12>bytes.length || i0+idx.count*stride>bytes.length) throw Error('truncated GLB buffer');\n    const point=index=>{if(index>=pos.count)throw Error('invalid GLB index');return [0,1,2].map(k=>view.getFloat32(p0+index*12+k*4,true))};\n    const read=index=>stride===2?view.getUint16(i0+index*stride,true):view.getUint32(i0+index*stride,true);\n    for(let i=0;i<idx.count;i+=3)triangles.push([point(read(i)),point(read(i+1)),point(read(i+2))]);\n    const edges=new Map();\n    for(const triangle of triangles)for(let i=0;i<3;i++){\n      const u=triangle[i].join(','),v=triangle[(i+1)%3].join(',');\n      if(u===v)throw Error('degenerate GLB edge');\n      const key=u<v?u+'|'+v:v+'|'+u, state=edges.get(key)||[0,0];state[0]++;state[1]+=u<v?1:-1;edges.set(key,state);\n    }\n    if([...edges.values()].some(([count,direction])=>count!==2||direction!==0))throw Error('GLB mesh is not closed and oriented');\n  } else throw Error('unsupported mesh');\n  if (triangles.length < 4) throw Error('insufficient triangles');\n  let signed = 0;\n  for (const [a,b,c] of triangles) {\n    if (![...a,...b,...c].every(Number.isFinite)) throw Error('invalid coordinates');\n    signed += (a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;\n  }\n  const volume = Math.abs(signed), removed = before - expected;\n  if (!Number.isFinite(volume) || Math.abs(volume-expected) > Math.max(0.00015, removed*0.15) || volume >= before-removed*0.5) throw Error('exported volume does not match edited stock');\n  return {volume, triangles:triangles.length, bytes:bytes.length};\n};const geometry=check(e.bytes,\"obj\",window.__edited.vol,window.__unedited.vol,false);\nwindow.__exportSizes??={};window.__exportSizes[\"obj\"]=e.bytes.length;\nwindow.__editedExport=e;return h.json({name:e.name,geometry});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "E-obj save validated download",
+  "js": "(async()=>{const h=window.__h;h.ok(window.__editedExport&&window.__editedExport.bytes.length,'missing export');return 'saved'})()",
+  "settleMs": 300,
+  "save": {
+   "path": "@run/edited.obj",
+   "js": "(async()=>{const u=window.__editedExport.bytes;let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})()"
+  }
+ },
+ {
+  "name": "E-stl export edited geometry",
+  "js": "(async()=>{const h=window.__h;\nconst n=window.__dl.length;\nawait h.form('Export Model…');await h.pick(\"STL\");await h.exec();\nconst e=await h.until(()=>window.__dl.slice(n).find(d=>d.name.toLowerCase().endsWith(\".stl\")&&d.bytes&&d.bytes.length),90000,'exported stl');\nh.ok(e.bytes.length===e.size,'download length');\nconst check=(bytes, format, expected, before, allowOversized = false) => {\n  if (!Number.isFinite(expected) || !Number.isFinite(before) || expected <= 0 || expected >= before || (!allowOversized && bytes.length > 24576)) throw Error('invalid volume or import size');\n  let triangles = [];\n  if (format === 'obj') {\n    const points = [];\n    for (const line of new TextDecoder().decode(bytes).split(/\\r?\\n/)) {\n      const fields = line.trim().split(/\\s+/);\n      if (fields[0] === 'v') {\n        const point = fields.slice(1, 4).map(Number);\n        if (point.length !== 3 || !point.every(Number.isFinite)) throw Error('invalid OBJ vertex');\n        points.push(point);\n      } else if (fields[0] === 'f') {\n        const face = fields.slice(1).map(token => {\n          const index = Number(token.split('/')[0]);\n          if (!Number.isInteger(index) || index === 0) throw Error('invalid OBJ index');\n          return points[index > 0 ? index - 1 : points.length + index];\n        });\n        if (face.length < 3 || face.some(p => !p)) throw Error('invalid OBJ face');\n        for (let i=1; i<face.length-1; i++) triangles.push([face[0], face[i], face[i+1]]);\n      }\n    }\n  } else if (format === 'stl') {\n    if (bytes.length < 84) throw Error('truncated STL');\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), count = view.getUint32(80, true);\n    if (!count || bytes.length !== 84 + 50 * count) throw Error('invalid STL length');\n    for (let i=0; i<count; i++) triangles.push([0,1,2].map(j=>[0,1,2].map(k=>view.getFloat32(84+i*50+12+j*12+k*4, true))));\n  } else if (format === 'glb') {\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n    if (bytes.length < 28 || view.getUint32(0,true)!==0x46546c67 || view.getUint32(4,true)!==2 || view.getUint32(8,true)!==bytes.length || view.getUint32(16,true)!==0x4e4f534a) throw Error('invalid GLB header');\n    const jsonLength=view.getUint32(12,true), chunk=20+jsonLength;\n    if (chunk+8>bytes.length || view.getUint32(chunk+4,true)!==0x004e4942 || chunk+8+view.getUint32(chunk,true)!==bytes.length) throw Error('invalid GLB binary chunk');\n    const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,chunk)));\n    if (doc.meshes?.length!==1 || doc.meshes[0].primitives?.length!==1 || doc.nodes?.length!==1 || doc.nodes[0].mesh!==0 || doc.nodes[0].matrix || doc.nodes[0].translation || doc.nodes[0].rotation || doc.nodes[0].scale) throw Error('unsupported GLB scene');\n    const primitive=doc.meshes[0].primitives[0], pos=doc.accessors[primitive.attributes.POSITION], idx=doc.accessors[primitive.indices], bin=chunk+8;\n    if ((primitive.mode??4)!==4 || pos?.type!=='VEC3' || pos.componentType!==5126 || idx?.type!=='SCALAR' || ![5123,5125].includes(idx.componentType) || idx.count%3) throw Error('unsupported GLB primitive');\n    const positionView=doc.bufferViews[pos.bufferView], indexView=doc.bufferViews[idx.bufferView];\n    if (!positionView || !indexView || positionView.buffer!==0 || indexView.buffer!==0 || positionView.byteStride || indexView.byteStride) throw Error('unsupported GLB buffers');\n    const p0=bin+(positionView.byteOffset||0)+(pos.byteOffset||0), i0=bin+(indexView.byteOffset||0)+(idx.byteOffset||0), stride=idx.componentType===5123?2:4;\n    if (p0+pos.count*12>bytes.length || i0+idx.count*stride>bytes.length) throw Error('truncated GLB buffer');\n    const point=index=>{if(index>=pos.count)throw Error('invalid GLB index');return [0,1,2].map(k=>view.getFloat32(p0+index*12+k*4,true))};\n    const read=index=>stride===2?view.getUint16(i0+index*stride,true):view.getUint32(i0+index*stride,true);\n    for(let i=0;i<idx.count;i+=3)triangles.push([point(read(i)),point(read(i+1)),point(read(i+2))]);\n    const edges=new Map();\n    for(const triangle of triangles)for(let i=0;i<3;i++){\n      const u=triangle[i].join(','),v=triangle[(i+1)%3].join(',');\n      if(u===v)throw Error('degenerate GLB edge');\n      const key=u<v?u+'|'+v:v+'|'+u, state=edges.get(key)||[0,0];state[0]++;state[1]+=u<v?1:-1;edges.set(key,state);\n    }\n    if([...edges.values()].some(([count,direction])=>count!==2||direction!==0))throw Error('GLB mesh is not closed and oriented');\n  } else throw Error('unsupported mesh');\n  if (triangles.length < 4) throw Error('insufficient triangles');\n  let signed = 0;\n  for (const [a,b,c] of triangles) {\n    if (![...a,...b,...c].every(Number.isFinite)) throw Error('invalid coordinates');\n    signed += (a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;\n  }\n  const volume = Math.abs(signed), removed = before - expected;\n  if (!Number.isFinite(volume) || Math.abs(volume-expected) > Math.max(0.00015, removed*0.15) || volume >= before-removed*0.5) throw Error('exported volume does not match edited stock');\n  return {volume, triangles:triangles.length, bytes:bytes.length};\n};const geometry=check(e.bytes,\"stl\",window.__edited.vol,window.__unedited.vol,false);\nwindow.__exportSizes??={};window.__exportSizes[\"stl\"]=e.bytes.length;\nwindow.__editedExport=e;return h.json({name:e.name,geometry});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "E-stl save validated download",
+  "js": "(async()=>{const h=window.__h;h.ok(window.__editedExport&&window.__editedExport.bytes.length,'missing export');return 'saved'})()",
+  "settleMs": 300,
+  "save": {
+   "path": "@run/edited.stl",
+   "js": "(async()=>{const u=window.__editedExport.bytes;let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})()"
+  }
+ },
+ {
+  "name": "E-glb export edited geometry",
+  "js": "(async()=>{const h=window.__h;\nconst n=window.__dl.length;\nawait h.form('Export Model…');await h.pick(\"GLB\");await h.exec();\nconst e=await h.until(()=>window.__dl.slice(n).find(d=>d.name.toLowerCase().endsWith(\".glb\")&&d.bytes&&d.bytes.length),90000,'exported glb');\nh.ok(e.bytes.length===e.size,'download length');\nconst check=(bytes, format, expected, before, allowOversized = false) => {\n  if (!Number.isFinite(expected) || !Number.isFinite(before) || expected <= 0 || expected >= before || (!allowOversized && bytes.length > 24576)) throw Error('invalid volume or import size');\n  let triangles = [];\n  if (format === 'obj') {\n    const points = [];\n    for (const line of new TextDecoder().decode(bytes).split(/\\r?\\n/)) {\n      const fields = line.trim().split(/\\s+/);\n      if (fields[0] === 'v') {\n        const point = fields.slice(1, 4).map(Number);\n        if (point.length !== 3 || !point.every(Number.isFinite)) throw Error('invalid OBJ vertex');\n        points.push(point);\n      } else if (fields[0] === 'f') {\n        const face = fields.slice(1).map(token => {\n          const index = Number(token.split('/')[0]);\n          if (!Number.isInteger(index) || index === 0) throw Error('invalid OBJ index');\n          return points[index > 0 ? index - 1 : points.length + index];\n        });\n        if (face.length < 3 || face.some(p => !p)) throw Error('invalid OBJ face');\n        for (let i=1; i<face.length-1; i++) triangles.push([face[0], face[i], face[i+1]]);\n      }\n    }\n  } else if (format === 'stl') {\n    if (bytes.length < 84) throw Error('truncated STL');\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), count = view.getUint32(80, true);\n    if (!count || bytes.length !== 84 + 50 * count) throw Error('invalid STL length');\n    for (let i=0; i<count; i++) triangles.push([0,1,2].map(j=>[0,1,2].map(k=>view.getFloat32(84+i*50+12+j*12+k*4, true))));\n  } else if (format === 'glb') {\n    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n    if (bytes.length < 28 || view.getUint32(0,true)!==0x46546c67 || view.getUint32(4,true)!==2 || view.getUint32(8,true)!==bytes.length || view.getUint32(16,true)!==0x4e4f534a) throw Error('invalid GLB header');\n    const jsonLength=view.getUint32(12,true), chunk=20+jsonLength;\n    if (chunk+8>bytes.length || view.getUint32(chunk+4,true)!==0x004e4942 || chunk+8+view.getUint32(chunk,true)!==bytes.length) throw Error('invalid GLB binary chunk');\n    const doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,chunk)));\n    if (doc.meshes?.length!==1 || doc.meshes[0].primitives?.length!==1 || doc.nodes?.length!==1 || doc.nodes[0].mesh!==0 || doc.nodes[0].matrix || doc.nodes[0].translation || doc.nodes[0].rotation || doc.nodes[0].scale) throw Error('unsupported GLB scene');\n    const primitive=doc.meshes[0].primitives[0], pos=doc.accessors[primitive.attributes.POSITION], idx=doc.accessors[primitive.indices], bin=chunk+8;\n    if ((primitive.mode??4)!==4 || pos?.type!=='VEC3' || pos.componentType!==5126 || idx?.type!=='SCALAR' || ![5123,5125].includes(idx.componentType) || idx.count%3) throw Error('unsupported GLB primitive');\n    const positionView=doc.bufferViews[pos.bufferView], indexView=doc.bufferViews[idx.bufferView];\n    if (!positionView || !indexView || positionView.buffer!==0 || indexView.buffer!==0 || positionView.byteStride || indexView.byteStride) throw Error('unsupported GLB buffers');\n    const p0=bin+(positionView.byteOffset||0)+(pos.byteOffset||0), i0=bin+(indexView.byteOffset||0)+(idx.byteOffset||0), stride=idx.componentType===5123?2:4;\n    if (p0+pos.count*12>bytes.length || i0+idx.count*stride>bytes.length) throw Error('truncated GLB buffer');\n    const point=index=>{if(index>=pos.count)throw Error('invalid GLB index');return [0,1,2].map(k=>view.getFloat32(p0+index*12+k*4,true))};\n    const read=index=>stride===2?view.getUint16(i0+index*stride,true):view.getUint32(i0+index*stride,true);\n    for(let i=0;i<idx.count;i+=3)triangles.push([point(read(i)),point(read(i+1)),point(read(i+2))]);\n    const edges=new Map();\n    for(const triangle of triangles)for(let i=0;i<3;i++){\n      const u=triangle[i].join(','),v=triangle[(i+1)%3].join(',');\n      if(u===v)throw Error('degenerate GLB edge');\n      const key=u<v?u+'|'+v:v+'|'+u, state=edges.get(key)||[0,0];state[0]++;state[1]+=u<v?1:-1;edges.set(key,state);\n    }\n    if([...edges.values()].some(([count,direction])=>count!==2||direction!==0))throw Error('GLB mesh is not closed and oriented');\n  } else throw Error('unsupported mesh');\n  if (triangles.length < 4) throw Error('insufficient triangles');\n  let signed = 0;\n  for (const [a,b,c] of triangles) {\n    if (![...a,...b,...c].every(Number.isFinite)) throw Error('invalid coordinates');\n    signed += (a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;\n  }\n  const volume = Math.abs(signed), removed = before - expected;\n  if (!Number.isFinite(volume) || Math.abs(volume-expected) > Math.max(0.00015, removed*0.15) || volume >= before-removed*0.5) throw Error('exported volume does not match edited stock');\n  return {volume, triangles:triangles.length, bytes:bytes.length};\n};const geometry=check(e.bytes,\"glb\",window.__edited.vol,window.__unedited.vol,true);\nwindow.__exportSizes??={};window.__exportSizes[\"glb\"]=e.bytes.length;\nwindow.__editedExport=e;return h.json({name:e.name,geometry});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "E-glb save validated download",
+  "js": "(async()=>{const h=window.__h;h.ok(window.__editedExport&&window.__editedExport.bytes.length,'missing export');return 'saved'})()",
+  "settleMs": 300,
+  "save": {
+   "path": "@run/edited.glb",
+   "js": "(async()=>{const u=window.__editedExport.bytes;let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})()"
+  }
+ },
+ {
+  "name": "E-step export edited geometry",
+  "js": "(async()=>{const h=window.__h;\nconst n=window.__dl.length;\nawait h.form('Export Model…');await h.pick(\"STEP\");await h.exec();\nconst e=await h.until(()=>window.__dl.slice(n).find(d=>d.name.toLowerCase().endsWith(\".step\")&&d.bytes&&d.bytes.length),90000,'exported step');\nh.ok(e.bytes.length===e.size,'download length');\nconst t=new TextDecoder().decode(e.bytes);h.ok(t.includes('ISO-10303-21')&&/MANIFOLD_SOLID_BREP|ADVANCED_FACE/.test(t),'STEP solid entities');const geometry={bytes:e.bytes.length};\nwindow.__exportSizes??={};window.__exportSizes[\"step\"]=e.bytes.length;\nwindow.__editedExport=e;return h.json({name:e.name,geometry});\n})()",
+  "settleMs": 300,
+  "timeoutMs": 120000
+ },
+ {
+  "name": "E-step save validated download",
+  "js": "(async()=>{const h=window.__h;h.ok(window.__editedExport&&window.__editedExport.bytes.length,'missing export');return 'saved'})()",
+  "settleMs": 300,
+  "save": {
+   "path": "@run/edited.step",
+   "js": "(async()=>{const u=window.__editedExport.bytes;let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)})()"
+  }
+ },
+ {
+  "name": "E-obj replace edited document with cylinder",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/exceeds the size limit|Größenbegrenzung/.test(t)),60000,'previous size notice cleared');await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.2827)<0.01,120000,'cylinder');h.ok(Math.abs(s.vol-window.__edited.vol)>0.01,'cylinder indistinguishable from edited stock');window.__beforeLoad=await window.__m.doc();return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 190000
+ },
+ {
+  "name": "E-obj Load Model request for edited export",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".stp\")),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "E-obj Load Model request for edited export (choose file)",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "@run/edited.obj"
+   ]
+  }
+ },
+ {
+  "name": "E-obj reloaded edited geometry",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported OBJ')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported OBJ')),'timeout waiting for reloaded edited obj: '+h.json(d));return h.json({loaded:d.steps,edited:window.__edited,before:window.__unedited})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "E-stl replace edited document with cylinder",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/exceeds the size limit|Größenbegrenzung/.test(t)),60000,'previous size notice cleared');await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.2827)<0.01,120000,'cylinder');h.ok(Math.abs(s.vol-window.__edited.vol)>0.01,'cylinder indistinguishable from edited stock');window.__beforeLoad=await window.__m.doc();return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 190000
+ },
+ {
+  "name": "E-stl Load Model request for edited export",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".stp\")),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "E-stl Load Model request for edited export (choose file)",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "@run/edited.stl"
+   ]
+  }
+ },
+ {
+  "name": "E-stl reloaded edited geometry",
+  "js": "(async()=>{const h=window.__h;let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported STL')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported STL')),'timeout waiting for reloaded edited stl: '+h.json(d));return h.json({loaded:d.steps,edited:window.__edited,before:window.__unedited})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "E-glb replace edited document with cylinder",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/exceeds the size limit|Größenbegrenzung/.test(t)),60000,'previous size notice cleared');await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.2827)<0.01,120000,'cylinder');h.ok(Math.abs(s.vol-window.__edited.vol)>0.01,'cylinder indistinguishable from edited stock');window.__beforeLoad=await window.__m.doc();return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 190000
+ },
+ {
+  "name": "E-glb Load Model request for edited export",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".stp\")),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "E-glb Load Model request for edited export (choose file)",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "@run/edited.glb"
+   ]
+  }
+ },
+ {
+  "name": "E-glb reloaded edited geometry",
+  "js": "(async()=>{const h=window.__h;if(window.__exportSizes[\"glb\"]>24576){const n=await h.until(()=>{const n=h.notices().filter(t=>/exceeds the size limit|Größenbegrenzung/.test(t));return n.length?n:null},60000,'size refusal');const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__beforeLoad),'oversize import changed document');return h.json({refused:n,bytes:window.__exportSizes[\"glb\"],d});}let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported GLB')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=Math.max(0.0002,(window.__unedited.vol-window.__edited.vol)*0.15)&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported GLB')),'timeout waiting for reloaded edited glb: '+h.json(d));return h.json({loaded:d.steps,edited:window.__edited,before:window.__unedited})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ },
+ {
+  "name": "E-step replace edited document with cylinder",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!h.notices().some(t=>/exceeds the size limit|Größenbegrenzung/.test(t)),60000,'previous size notice cleared');await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.2827)<0.01,120000,'cylinder');h.ok(Math.abs(s.vol-window.__edited.vol)>0.01,'cylinder indistinguishable from edited stock');window.__beforeLoad=await window.__m.doc();return h.json(s)})()",
+  "settleMs": 300,
+  "timeoutMs": 190000
+ },
+ {
+  "name": "E-step Load Model request for edited export",
+  "js": "(async()=>{const h=window.__h;await h.until(()=>!/Loading document|Replaying|Cancel replay/.test(document.body.innerText),60000,'idle before the request');await h.wait(2000);const b=window.__fileReq.length;await h.actions();await h.click(\"Load Model\\u2026\");await h.until(()=>window.__fileReq.length>b&&[...document.querySelectorAll('#__file-input')].some(e=>e.accept.includes(\".stp\")),240000,'file request after a single click');return 'input ready'})()",
+  "settleMs": 300,
+  "timeoutMs": 260000
+ },
+ {
+  "name": "E-step Load Model request for edited export (choose file)",
+  "js": "(async()=>{const h=window.__h;return 'chosen'})()",
+  "settleMs": 300,
+  "timeoutMs": 60000,
+  "files": {
+   "selectorJs": "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(\".stp\")).pop()",
+   "paths": [
+    "@run/edited.step"
+   ]
+  }
+ },
+ {
+  "name": "E-step reloaded edited geometry",
+  "js": "(async()=>{const h=window.__h;if(window.__exportSizes[\"step\"]>24576){const n=await h.until(()=>{const n=h.notices().filter(t=>/exceeds the size limit|Größenbegrenzung/.test(t));return n.length?n:null},60000,'size refusal');const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__beforeLoad),'oversize import changed document');return h.json({refused:n,bytes:window.__exportSizes[\"step\"],d});}let d;const t0=Date.now();while(Date.now()-t0<400000){try{d=await window.__m.doc();if(!/Loading document/.test(document.body.innerText)&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=0.0002&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported STEP')))break}catch(e){}await h.wait(1000)}h.ok(d&&(d.steps&&d.steps.n===0&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-window.__edited.vol)<=0.0002&&d.steps.vol<window.__unedited.vol-(window.__unedited.vol-window.__edited.vol)*0.5&&d.rows.includes('Imported STEP')),'timeout waiting for reloaded edited step: '+h.json(d));return h.json({loaded:d.steps,edited:window.__edited,before:window.__unedited})})()",
+  "settleMs": 300,
+  "timeoutMs": 430000,
+  "capture": true,
+  "minCanvasPixels": 100
+ }
+]

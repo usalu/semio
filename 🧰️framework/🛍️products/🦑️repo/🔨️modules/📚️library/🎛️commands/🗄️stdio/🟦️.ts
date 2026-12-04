@@ -2,6 +2,7 @@
  * @see 📜️script.ts
  */
 import { orchestratorBudgetOpts, runCmd } from "../../🏃️process/🟦️.ts";
+import { dispatchOwnedScriptRoute } from "../../🏃️process/🧭️routing/🧩️contributions/🟦️.ts";
 import { semioBuildParallelFlag } from "../../🏃️process/🌿️environment/🟦️.ts";
 import { Script } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { stdioArtifactLedger, stdioRequireClosed, stdioRunStructuralGate } from "../../🗄️stdio-ledger/🟦️.ts";
@@ -9,7 +10,7 @@ import { stdioArtifactLedger, stdioRequireClosed, stdioRunStructuralGate } from 
 //#region 🔖️StdioLedgerScript
 
 export class StdioScript extends Script {
-  run(segments: string[]): void {
+  async run(segments: string[]): Promise<void> {
     const gate = segments[0] ?? "quick";
     if (gate === "ledger") {
       process.stdout.write(`${JSON.stringify(stdioArtifactLedger(this.root), null, 2)}\n`);
@@ -26,7 +27,7 @@ export class StdioScript extends Script {
       return;
     }
     if (gate === "exhaustive") {
-      this.run(["long"]);
+      await this.run(["long"]);
       runCmd("repo", ["run-many", "-t", "test", "-p", "@semio-tech/stdio-plugin", "@semio-tech/stdio-js", ...semioBuildParallelFlag(), "--", "exhaustive"], { cwd: this.root, ...orchestratorBudgetOpts() });
       return;
     }
@@ -42,6 +43,7 @@ export class StdioScript extends Script {
       stdioRequireClosed(stdioRunStructuralGate(this.root, "quick"), "cross-platform");
       return;
     }
+    if (await dispatchOwnedScriptRoute(this.invocation,this.root,["stdio",...segments])) return;
     throw new Error(`[stdio] expected ledger|quick|long|exhaustive|schema-parity|standards-coverage|codec|mutation-law|inference|runtime|fuzz|cross-platform, got ${JSON.stringify(gate)}.`);
   }
 }

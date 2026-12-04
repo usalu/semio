@@ -1,0 +1,1 @@
+{"needed":100000,"initial":12,"collectors":[{"id":"cache-a","after":17,"failure":null},{"id":"cache-b","after":17,"failure":"locked"},{"id":"cache-c","after":null,"failure":null}]}

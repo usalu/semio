@@ -1,0 +1,13 @@
+{
+  "patterns": [
+    { "pattern": "^\\p{Cc}+$", "valid": ["\u0000", "\n\r", "\u007f\u0085\u009f"], "invalid": ["", "a", "\u0020", "\u00a0", "\u2028", "🧪"] },
+    { "pattern": "^\\P{Cc}+$", "valid": ["core:waiter", "🧪", "\u00a0", "\u2028"], "invalid": ["", "a\u0000", "\u007f", "a\u0085b"] },
+    { "pattern": "^[^\\p{Cc}]{1,120}$", "valid": ["core:waiter", "🧪"], "invalid": ["", "\u0000", "core:\rwaiter", "\u009f"] },
+    { "pattern": "^[^\\P{General_Category=Control}]+$", "valid": ["\u0000", "\u009f"], "invalid": ["a", "🧪", "\u00a0"] },
+    { "pattern": "^\\p{gc=cntrl}$", "valid": ["\n", "\u0085"], "invalid": ["a", "\u2028"] },
+    { "pattern": "^\\p{Extended_Pictographic}$", "valid": ["🧪", "©", "🗿"], "invalid": ["a", "🏻", "🇦", "🧪️"] },
+    { "pattern": "^[\\p{ExtPict}\\p{EMod}]+$", "valid": ["🧪🏻", "🏿", "©"], "invalid": [" ", "🇦", "\u0000"] },
+    { "pattern": "^\\P{Emoji_Modifier}$", "valid": ["a", "🧪", "\u0000"], "invalid": ["🏻", "🏿", ""] }
+  ],
+  "refused": ["\\p{Letter}", "\\P{Script=Greek}", "\\p{Emoji", "\\pX", "[\\p{Cc}-z]", "[a-\\p{Cc}]"]
+}

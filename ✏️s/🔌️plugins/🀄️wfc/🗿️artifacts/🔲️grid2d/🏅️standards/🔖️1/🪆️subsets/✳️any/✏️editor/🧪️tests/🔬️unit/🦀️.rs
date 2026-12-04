@@ -259,13 +259,17 @@ fn the_solve_command_starts_the_fill_run() {
     let doc = ArtifactView::new(&document, &history);
     let no_config = NoConfig::default();
     let cfg = ConfigView { snapshot: &no_config, window: None };
-    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::Solve, &doc, &cfg, None).expect("solve starts");
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_id = Some("preview-1".into());
+    view.focused_window_id = Some("grid-1".into());
+    let emit = Grid2dEditor::dispatch(&Grid2dEditorCommand::Solve, &doc, &cfg, Some(&view)).expect("solve starts");
     assert!(emit.window_config_mutations.is_empty(), "solve must not write solve_json itself");
     assert!(
         emit.effects.iter().any(|effect| match effect {
             semio_framework::kernel::Effect::DispatchAction { action, args: Some(args), .. } => {
                 action == semio_framework_tool_run::TOOL_RUN_START_ACTION_ID
-                    && matches!(args, semio_framework_value::DslValue::Object(entries) if entries.iter().any(|(key, value)| key == semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID && matches!(value, semio_framework_value::DslValue::String(text) if text == fill_tool::TOOL_ID)))
+                    && args.get(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID).and_then(semio_framework_value::DslValue::as_str) == Some(fill_tool::TOOL_ID)
+                    && args.get(semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID).and_then(semio_framework_value::DslValue::as_str) == Some("preview-1")
             }
             _ => false,
         }),

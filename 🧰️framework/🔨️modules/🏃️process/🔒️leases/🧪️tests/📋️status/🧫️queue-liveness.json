@@ -1,0 +1,48 @@
+{
+  "tickets": [
+    {
+      "pid": 41,
+      "mode": "exclusive",
+      "liveness": "absent"
+    },
+    {
+      "pid": 42,
+      "mode": "shared",
+      "liveness": "present"
+    },
+    {
+      "pid": 43,
+      "mode": "shared",
+      "liveness": "unknown"
+    },
+    {
+      "pid": 44,
+      "mode": "exclusive",
+      "liveness": "present"
+    },
+    {
+      "pid": 41,
+      "mode": "shared",
+      "liveness": "absent"
+    },
+    {
+      "pid": 45,
+      "mode": "shared",
+      "liveness": "unknown"
+    }
+  ],
+  "holds": [
+    42,
+    43
+  ],
+  "waits": [
+    {
+      "pid": 44,
+      "position": 3
+    },
+    {
+      "pid": 45,
+      "position": 4
+    }
+  ]
+}

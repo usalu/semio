@@ -1,0 +1,151 @@
+[
+  {
+    "id": "added",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "c",
+      "a",
+      "b"
+    ],
+    "stage": "edited",
+    "accepted": true
+  },
+  {
+    "id": "undo",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "b",
+      "a"
+    ],
+    "stage": "undo",
+    "accepted": true
+  },
+  {
+    "id": "redo",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "b",
+      "c",
+      "a"
+    ],
+    "stage": "redo",
+    "accepted": true
+  },
+  {
+    "id": "restored",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "a",
+      "c",
+      "b"
+    ],
+    "stage": "restored",
+    "accepted": true
+  },
+  {
+    "id": "no-added-object",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b"
+    ],
+    "observed": [
+      "a",
+      "b"
+    ],
+    "stage": "redo",
+    "accepted": false
+  },
+  {
+    "id": "same-count-replacement",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "a",
+      "c",
+      "d"
+    ],
+    "stage": "restored",
+    "accepted": false
+  },
+  {
+    "id": "undo-still-edited",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "a",
+      "b",
+      "c"
+    ],
+    "stage": "undo",
+    "accepted": false
+  },
+  {
+    "id": "duplicate",
+    "before": [
+      "a",
+      "b"
+    ],
+    "edited": [
+      "a",
+      "b",
+      "c"
+    ],
+    "observed": [
+      "a",
+      "a",
+      "c"
+    ],
+    "stage": "redo",
+    "accepted": false
+  }
+]

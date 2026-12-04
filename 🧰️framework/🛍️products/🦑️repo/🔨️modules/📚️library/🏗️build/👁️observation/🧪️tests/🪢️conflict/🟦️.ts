@@ -17,12 +17,13 @@ for(const {report} of fixture.cases)test("a large conflicting input is scanned o
   SELECT at,idx AS "index" FROM compared WHERE previous<>fact ORDER BY at LIMIT 1`).get(JSON.stringify(data))!;
   expect(first.index).toBe(fixture.firstConflict);
   expect(first.at+1).toBe(fixture.rowsRead);
+  const collisions=db.query<{n:number},[string,number]>("select count(*)-count(distinct value->>'index') n from json_each(?1) where cast(key as integer)<=?2").get(JSON.stringify(data),first.at)!.n;
   const conflicts:unknown[]=[];
   const check=()=>observationsHold(rows,undefined,undefined,undefined,undefined,report?row=>conflicts.push(row):undefined);
   expect(await check()).toBe(false);
-  expect(fetched).toBe(fixture.rowsRead);
+  expect(fetched).toBe(2*collisions);
   expect(await check()).toBe(false);
-  expect(fetched).toBe(2*fixture.rowsRead);
+  expect(fetched).toBe(4*collisions);
   expect(conflicts).toEqual(report?[rows[first.at],rows[first.at]]:[]);
   if(report)expect(conflicts[0]).toBe(rows[first.at]);
  }finally{db.close();}

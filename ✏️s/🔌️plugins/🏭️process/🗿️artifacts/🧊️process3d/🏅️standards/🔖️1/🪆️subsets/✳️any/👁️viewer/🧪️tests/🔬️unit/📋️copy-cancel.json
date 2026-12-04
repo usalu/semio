@@ -1,0 +1,5 @@
+[
+  { "generationOffset": 1, "refused": true, "writes": 1 },
+  { "generationOffset": 0, "refused": false, "writes": 0 },
+  { "generationOffset": null, "refused": false, "writes": 1 }
+]

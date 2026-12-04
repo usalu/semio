@@ -1,0 +1,1 @@
+{"operation":"11","generation":"2","epoch":"3","deadline":"1000","fuel":300,"grant":[100,5203,100,100,8],"physical":[2,5772,0,0,10],"escrow":{"source":["1","2","3"],"destination":"4","serial":"1","origin":"2","held":736,"redeemed":736}}

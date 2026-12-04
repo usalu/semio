@@ -1,0 +1,9 @@
+{
+  "maximumBytes": 128,
+  "successCharge": 3,
+  "refusedCharge": 4,
+  "ownedBytes": 9,
+  "firstWork": 1,
+  "totalWork": 2,
+  "dropCharge": 2
+}

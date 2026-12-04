@@ -1,0 +1,11 @@
+# Cargo Manifest Binding Audit
+
+The registered TS run log reports a workspace source length change at line 37967 and a workspace source byte change at line 38173, both for the live framework Cargo.toml. The log does not include captured bytes, expected size, digest, or writer identity. No Cargo.toml over 100 KB exists under the Draw ticket as a recoverable copy.
+
+Two separate reads of the current file reported size 156694, mtime 2026-12-04T04:23:31.832Z, and SHA-256 3c8e7a3f34f8a7ab5ab46cbff50cc7dda0d4c44803dcffdbe3ea4549d6d92961. Reproduce using repo tools exec --light bun -- -e with fs.statSync and Bun.CryptoHasher on 🧰️framework/Cargo.toml.
+
+The workspace selector at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts:545-584 retains physical source bytes by resolved path; it rereads the same original paths and checks lengths and bytes. Captured bytes and workspaceManifestText are available during the loan, but are not enough to prove the live compilation closure remained unchanged. Do not remove the check based on the observed log.
+
+The framework-rs generate target at 🧰️framework/📦️packages/🦀️rust/📋️project.json declares no dependsOn. The explicit nx.json targetDefaults have neither generate nor wildcard defaults. Its script at 🧰️framework/📦️packages/🦀️rust/📜️script.ts:242-257 writes the generated TypeScript mirror through an owned Cargo test; it does not explicitly write workspace Cargo.toml. However, Cargo preparation at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts:91 can escalate to exclusive custody and publish workspace membership in write mode. This is a plausible internal writer, not proof it caused either observed failure. A shared concurrent edit is equally unproven.
+
+Safe recovery: retry through the full registered owner path after source stabilizes; a targeted generate invocation with exclude-dependencies may prewarm the explicitly declared target, while the subsequent full graph still validates all prerequisites. If recurrence persists, instrument bounded diagnostics with captured/current lengths and digests, preparation publication and timing, preserving full source closure and existing retries; identify the writer before changing lifecycle or binding. Do not restore an unknown earlier source image or suppress drift checks.

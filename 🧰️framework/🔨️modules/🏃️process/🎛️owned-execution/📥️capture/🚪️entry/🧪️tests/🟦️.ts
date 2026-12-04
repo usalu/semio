@@ -5,7 +5,9 @@ import{resolve,dirname,parse}from"node:path";
 import{createRequire}from"node:module";
 import Ajv from"ajv";
 import originSchema from"./📋️schema.json"with{type:"json"};
-import{runtimeEntrySourcePathV1,readCapturedRuntimeEntryCommandV1,captureRuntimeEntryV1,withCapturedRuntimeEntryProviderV1,capturedRuntimeEntryCommandV1,capturedRuntimeEntryCleanupCommandV1,retainRuntimeEntryCleanupV1}from"../🟦️.ts";
+import{capturedRuntimeEntryInputFramesV1,runtimeEntrySourcePathV1,readCapturedRuntimeEntryCommandV1,captureRuntimeEntryV1,withCapturedRuntimeEntryProviderV1,capturedRuntimeEntryCommandV1,capturedRuntimeEntryCleanupCommandV1,retainRuntimeEntryCleanupV1}from"../🟦️.ts";
+import transport from "./transport.json" with {type:"json"};
+import {captureOwnedCommandV1} from "../../../🟦️.ts";
 import corpus from"./🔣️.json"with{type:"json"};
 import{declareBuildTestEnvelopeV1,withBuildTestInvocationV1}from"../../../../🧪️testing/📥️invocation/🟦️.ts";
 import{createIssuedResourceControlV1,withAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1}from"../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
@@ -20,4 +22,18 @@ test("captured runtime command hashes and Original custody survive accepted clea
   const entry=await captureRuntimeEntryV1(declaration,body),command=capturedRuntimeEntryCommandV1(entry,body);expect(command.input).toBe(input);expect(Object.isFrozen(command.arguments)).toBe(true);const retained=retainRuntimeEntryCleanupV1(entry,cleanup,body);await beginAcceptedPhysicalCleanupV1(cleanup);expect(()=>capturedRuntimeEntryCommandV1(entry,body)).toThrow();expect(capturedRuntimeEntryCleanupCommandV1(retained,cleanup)).toBe(command);expect(captures).toBe(1);
  }));
  expect(captures).toBe(1);let reads=0;const accessor={...data,get input(){reads++;return reads===1?input:input+"changed";}};expect(()=>readCapturedRuntimeEntryCommandV1(accessor)).toThrow();expect(reads).toBe(0);expect(()=>readCapturedRuntimeEntryCommandV1(new Proxy(data,{}))).toThrow();for(const mutation of[{...data,input:input+" "},{...data,loader:"0".repeat(64)},{...data,arguments:["--eval",loader,"--","0".repeat(64)]}])expect(()=>readCapturedRuntimeEntryCommandV1(mutation)).toThrow();
+}));
+
+
+test("the ordinary owned capture sends each admitted runtime image to a child byte for byte",async()=>withBuildTestInvocationV1(async original=>{
+ const control=createIssuedResourceControlV1(original,"test:runtime-input-frames",30000);
+ const loader="const bytes=await Bun.stdin.bytes();console.log(JSON.stringify({bytes:bytes.length,sha256:new Bun.CryptoHasher('sha256').update(bytes).digest('hex')}));";
+ for(const row of transport){
+  const text="x".repeat(row.prefixBytes)+row.suffix;
+  if(row.frames===0){expect(()=>capturedRuntimeEntryInputFramesV1(text),row.name).toThrow();continue;}
+  const input=capturedRuntimeEntryInputFramesV1(text);
+  expect(input.length,row.name).toBe(row.frames);
+  const result=await captureOwnedCommandV1(process.execPath,["--eval",loader],process.cwd(),{control,input});
+  expect(JSON.parse(result),row.name).toEqual({bytes:Buffer.byteLength(text),sha256:hash(text)});
+ }
 }));

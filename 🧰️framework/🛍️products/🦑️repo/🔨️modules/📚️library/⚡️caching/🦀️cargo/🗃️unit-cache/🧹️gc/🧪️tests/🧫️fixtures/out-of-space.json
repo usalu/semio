@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "root": "/store/unit",
+      "writeRoot": "/store/unit/lane",
+      "expected": "/store/unit/lane"
+    },
+    {
+      "root": "/store/unit",
+      "writeRoot": null,
+      "expected": "/store/unit"
+    }
+  ]
+}

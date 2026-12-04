@@ -77,3 +77,36 @@ fn original_completion_retry_witness_keeps_both_refusals(){
  for slot in [&mut retried,&mut rejected_completion]{let demand=slot.as_ref().unwrap().release_demand();let(mut payout,mut proof,mut action)=completion_payment(physical,&mut work,demand,|loan,payout,effect|loan.retire_completion(slot,payout,effect));physical.finish_accepted(&mut payout).unwrap();work.finish_for_action(&mut proof,&mut action).unwrap();}
  }).unwrap()}).unwrap();assert!(physical.into_recipient().is_ok());
 }
+
+#[test]
+fn receiving_failure_birth_reserves_only_the_largest_variant_cursor(){
+    use retirement::{RetireOwned,retirement_cursor_birth_demand};
+    use std::alloc::Layout;
+
+    fn cursor_layout<T:RetireOwned>()->Layout{Layout::new::<T::RetirementCursor>()}
+    let law:serde_json::Value=serde_json::from_str(include_str!("failure.json")).unwrap();
+    let payloads=[
+        cursor_layout::<OriginalReceivingPrimary>(),
+        cursor_layout::<NativeReceivingEffectFailure<ValueError>>(),
+        cursor_layout::<NativeReceivingEffectFailure<OriginalRetirementFailure>>(),
+        cursor_layout::<NativeReceivingEffectFailure<OriginalReceivingPrimary>>(),
+    ];
+    let example=law["retirementLayout"]["examplePayloadBytes"].as_array().unwrap();
+    assert_eq!(example.len(),payloads.len());
+    assert_eq!(example.iter().filter_map(serde_json::Value::as_u64).max().unwrap(),law["retirementLayout"]["maximumPayloadBytes"].as_u64().unwrap());
+
+    let largest_payload=payloads.iter().map(Layout::size).max().unwrap();
+    let tag_and_padding=payloads.iter().map(Layout::align).max().unwrap();
+    let cursor=cursor_layout::<NativeReceivingFailure>();
+    assert!(cursor.size()<=largest_payload+tag_and_padding,"retirement cursor {} exceeds one payload {largest_payload} plus {tag_and_padding} tag and alignment bytes",cursor.size());
+
+    let failures=[
+        NativeReceivingFailure::from(owned("primary")),
+        NativeReceivingFailure::from(NativeReceivingEffectFailure::<ValueError>::from(owned("value effect"))),
+        NativeReceivingFailure::from(NativeReceivingEffectFailure::<OriginalRetirementFailure>::from(owned("retirement effect"))),
+        NativeReceivingFailure::from(NativeReceivingEffectFailure::<OriginalReceivingPrimary>::from(owned("receiving effect"))),
+    ];
+    for failure in failures{
+        assert_eq!(retirement_cursor_birth_demand(&failure).unwrap().capacity_bytes,cursor.size());
+    }
+}

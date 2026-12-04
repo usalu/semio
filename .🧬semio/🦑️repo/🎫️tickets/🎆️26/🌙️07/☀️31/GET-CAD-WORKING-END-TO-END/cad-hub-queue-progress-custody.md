@@ -1,0 +1,11 @@
+# CAD Hub queue progress custody
+
+The authenticated CAD request was one load behind the active slice worker. The worker's own first-party inventory reported progress while the CAD client printed that a slice worker had reported nothing for more than 3,700 seconds. Those observations came from two different loads. The pool emits unobserved queue frames for the waiting owner. The resident service previously started its worker-quiet timer from those frames, before that request owned a worker.
+
+The resident now clears the worker-quiet interval on queue progress just as it does on a fresh worker observation. It retains the localized queue decision in both languages and keeps sending heartbeats on the existing connection. Quiet time starts on later unobserved non-queue progress. The change leaves the client's timeout, owner, retry, and handover decisions intact.
+
+The existing authenticated quiet-service test now drives a queue long enough to show the former false warning, then continues with a waiting reservation. Its independent SQLite expectation covers the queue, the first non-queue observation, and a genuinely overdue worker. The pre-fix run failed on the queue warning as expected. The changed resident passed the named integration regression. The existing live graph service was preserved and still runs its earlier implementation.
+
+The combined quiet-service and queue-progress command has emitted nine passing tests, including the updated regression. Its Bun child 52837 was stopped in a compressed-memory hold sample before the command produced a terminal. The running command is session 53726.
+
+The original combined command ended with status 137 after the host memory warden killed the suspended Bun process for an overdue hold. Its nine observed passes include the queue/quiet regression. The independent queue-progress suite then passed 5/5 with 94 assertions. Two initial filtered invocations placed the Bun flag before the test subcommand and executed no tests. The corrected filtered regression passed 1/1 with nine assertions, and the two quiet-service tests that the killed command had not reached passed 2/2 with eight assertions. The evidence now covers all eleven quiet-service cases and all five queue-progress cases across separate runs. No coverage claim relies on the killed command completing its suite.

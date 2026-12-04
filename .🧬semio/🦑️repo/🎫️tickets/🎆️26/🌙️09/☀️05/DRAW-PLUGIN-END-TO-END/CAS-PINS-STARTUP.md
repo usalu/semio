@@ -1,0 +1,7 @@
+# CAS Pins Startup
+
+The CAS guard imports `casPinnedBytesSinceV1`, but the pins module did not export it, preventing the repository runtime from loading. The guard subtracts bytes newly pinned since its census from the amount offered for eviction before admitting a write. The pins module now counts unique existing objects in live new or renewed pin files, bounded by the offered amount and conservative on unreadable data. The existing guard consumer regression covers a newly pinned holder; it now also covers renewal of a holder already present in the census.
+
+`repo search casPinnedBytesSinceV1` remained in fingerprinting, and the parent had already observed repository startup failures. Native `rg` and file reads were used to inspect the live files. `repo test-file` waited for unrelated edit-health failures; `repo tools exec bun -- test` waited for host memory capacity. The light runner completed: `repo tools exec --light bun -- test './🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🚦️guard/🧪️tests/🟦️.ts'` passed seven tests with 1,016 assertions. The suite imports the real guard consumer and tests both new and renewed pins.
+
+A concurrent edit introduced a second export; the definitions were reconciled into one conservative implementation. The same consumer suite passed again with seven tests and 1,016 assertions. At verification the pins file had one declaration at line 52 and SHA-256 `5b8f6217353fe4759697888b6f90328eca711e7ec14318c64826f8d3163f02a5`.

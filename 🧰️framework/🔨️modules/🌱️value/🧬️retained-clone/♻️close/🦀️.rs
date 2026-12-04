@@ -15,6 +15,8 @@ impl RetainedCloneClose {
     pub const fn vacant()->Self{Self{retirement:ManuallyDrop::new(None),driver:ManuallyDrop::new(semio_framework_value_retirement::FactoryTicketClose::vacant())}}
     /// 🪑️ Seats one already admitted original retirement so custody laws can quote and fund its close without a typed owner.
     #[doc(hidden)] pub fn from_admitted_original(retirement:Box<dyn ErasedSnapshotRetirement>)->Self{Self{retirement:ManuallyDrop::new(Some(retirement)),driver:ManuallyDrop::new(Default::default())}}
+    /// 📬️ Lends idle dispatcher reply storage only when no retirement owner is seated.
+    #[doc(hidden)] pub fn vacant_ticket_reply_slot(&mut self)->Result<&mut Option<Result<RetainedCloneStep,crate::OriginalRetirementFailure>>,ValueError>{if self.retirement.is_some(){return Err(ValueError::invariant("clone retirement owner remains seated"))}self.driver.vacant_reply_slot()}
     /// 📏️ Selects all currencies from the same actual body request forwarded to the retained child.
     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.driver.next_demand(&self.retirement,body)}
     /// 🧷️ Loans the actual owner exclusively so the selected body cannot change before its grant is checked.

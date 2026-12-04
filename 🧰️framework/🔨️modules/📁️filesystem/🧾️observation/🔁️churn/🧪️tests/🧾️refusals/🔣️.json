@@ -6,7 +6,7 @@
     {"id": "closure-moving-nx", "text": "RepoError: unserved build.closure.moving {\"count\":2,\"files\":\"a.ts, b.ts\",\"origin\":\"-\",\"attempts\":5}", "class": "closure-moving", "disposition": "reobserve"},
   {"id": "moved-stamp-en", "text": "[bazel] task x failed\nThis command runs an outdated implementation: the declared format stamp graph.record moved from 1 to 2. It yields r without producing anything.", "class": "moved-format-stamp", "disposition": "reexec"},
   {"id": "moved-stamp-de", "text": "Dieser Befehl führt eine veraltete Implementierung aus: der deklarierte Formatstempel graph.record wechselte von 1 zu 2.", "class": "moved-format-stamp", "disposition": "reexec"},
-  {"id": "stale-reader", "text": "error: Stale loaded Source revision reader; restart required\n at current", "class": "stale-loaded-implementation", "disposition": "reexec"},
+  {"id": "stale-reader", "text": "error: Stale loaded exact Source reader; restart required\n at requireCurrentExactSourceReadV1", "class": "stale-loaded-implementation", "disposition": "reexec"},
   {"id": "stale-observation", "text": "Stale loaded observation implementation; restart required", "class": "stale-loaded-implementation", "disposition": "reexec"},
   {"id": "unit-killed", "text": "UnitKilledErrorV1: 1 compile unit(s) were killed by the host and the pass restarts: [prototype-00] unit semio_hub_wfc@semio_hub_wfc (lib) ended by SIGKILL (exit 137)", "class": "unit-killed", "disposition": "reexec"},
   {"id": "generation-moved", "text": "error: Current shared Source-owner generation changed during consumption", "class": "source-owner-generation", "disposition": "reobserve"},

@@ -25,7 +25,7 @@ pub fn todo_change(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
             input[key] = json!(invocation.text(key));
         }
     }
-    invocation.graphql("mutation TodoChange($input: TodoUpdateInput!) { todoChange(input: $input) { id name description } }", json!({ "input": input }))
+    invocation.graphql("mutation TodoChange($input: TodoChangeInput!) { todoChange(input: $input) { id name description } }", json!({ "input": input }))
 }
 
 pub fn todo_delete(invocation: &mut Invocation<'_>) -> Result<(), CliError> {

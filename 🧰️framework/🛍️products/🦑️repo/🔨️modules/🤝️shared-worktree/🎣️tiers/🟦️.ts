@@ -243,6 +243,21 @@ export class DirectoryTableV1{
   this.mtime=mtime;this.present=present;this.members=members;this.listed=new Uint8Array(mtime.length);this.length=length;this.cursor=0;this.size=0;this.stale=0;
   for(let index=0;index<length;index++){const id=members[index]!;this.listed[id]=1;if(present[id]===1)this.size++;else this.stale++;}
  }
+ /** 🪦️ Marks every present directory in `keep`; a directory listed but no longer present is dropped by `remap`, as `begin` would drop it. */
+ markLive(keep:Uint8Array):void{for(let index=0;index<this.length;index++){const id=this.members[index]!;if(this.present[id]===1)keep[id]=1;}}
+ /** 🗜️ Moves every present directory to the id `map` gives it after the book dropped the paths no table holds, in the order they were learnt. */
+ remap(map:Int32Array,rows:number):void{
+  const mtime=new Float64Array(Math.max(rows,1)),present=new Uint8Array(mtime.length),listed=new Uint8Array(mtime.length),members=new Int32Array(Math.max(1024,this.size)),near=[...this.near];
+  let length=0;
+  for(let index=0;index<this.length;index++){
+   const id=this.members[index]!,next=map[id]!;
+   if(this.present[id]!==1||next<0||listed[next]===1)continue;
+   mtime[next]=this.mtime[id]!;present[next]=1;listed[next]=1;members[length++]=next;
+  }
+  this.near.clear();
+  for(const id of near){const next=map[id]??-1;if(next>=0&&present[next]===1)this.near.add(next);}
+  this.mtime=mtime;this.present=present;this.listed=listed;this.members=members;this.length=length;this.size=length;this.cursor=0;this.stale=0;
+ }
  mtimeAt(id:number):number{return this.mtime[id]!;}
  /** 🌿 The present directories at most three levels below the worktree (the root included): few enough to be checked with every hot pass. */
  shallow():string[]{const found:string[]=[];for(const id of this.near)if(this.present[id]===1)found.push(this.book.name(id));return found;}

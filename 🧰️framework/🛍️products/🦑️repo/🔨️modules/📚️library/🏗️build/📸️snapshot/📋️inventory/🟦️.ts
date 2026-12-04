@@ -1,0 +1,119 @@
+import {spawn} from "node:child_process";
+import {lstatSync,readlinkSync} from "node:fs";
+import {isAbsolute,join} from "node:path";
+import {StringDecoder} from "node:string_decoder";
+import transport from "./🔣️.json" with {type:"json"};
+import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️link/🟦️.ts";
+import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+
+const protocol=transport.definitions.Protocol.const;
+const unsigned=/^(?:0|[1-9][0-9]{0,19})$/u,mtime=/^(?:0|-?[1-9][0-9]{0,23})$/u;
+const relative=(path:string)=>path.split("/").every(part=>part!==""&&part!=="."&&part!==".."&&!part.includes("\0"));
+const invalid=()=>Error("Invalid source snapshot inventory / Ungültiges Quell-Snapshot-Inventar");
+
+type RequestV1={root:string;roots:readonly string[];rustRoots:readonly string[];rootInputs:readonly string[];excludedSegments:readonly string[];heavyMembers:readonly string[]};
+
+export type SnapshotAdjustmentsV1=ReadonlyMap<string,string|null>;
+export const snapshotAdjustmentLimitV1=transport.definitions.DeltaRequest.properties.adjustments.maxItems;
+
+type MaterializedEntryV1=readonly [fingerprint:string,digest:string|null];
+
+/** 📏️ Checks the physical file extent or link identity of a copied source. */
+export function snapshotEntryMaterializedV1(directory:string,path:string,[fingerprint,digest]:MaterializedEntryV1):boolean{
+ const file=join(directory,path),info=lstatSync(file,{throwIfNoEntry:false});
+ if(digest?.startsWith("link:"))return info?.isSymbolicLink()===true&&snapshotLinkFingerprintV1(directory,readlinkSync(file))===digest;
+ return info?.isFile()===true&&String(info.size)===fingerprint.slice(0,fingerprint.indexOf(":"));
+}
+
+/** 🧩️ Finds absent or incomplete files before an existing manifest can be reused. */
+export async function snapshotUnmaterializedEntriesV1(directory:string,entries:Readonly<Record<string,MaterializedEntryV1>>,signal?:AbortSignal):Promise<string[]>{
+ const incomplete:string[]=[];
+ let count=0;
+ for(const path in entries){
+  if(++count%4096===0){signal?.throwIfAborted();await new Promise<void>(done=>setTimeout(done,0));}
+  if(!snapshotEntryMaterializedV1(directory,path,entries[path]!))incomplete.push(path);
+ }
+ signal?.throwIfAborted();
+ return incomplete;
+}
+
+async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1):Promise<{entries:Map<string,string>;removed:string[]}|undefined>{
+ signal?.throwIfAborted();
+ const input=JSON.stringify({version:1,...request,cut,...adjustments?.size?{adjustments:[...adjustments]}:{}});
+ if(Buffer.byteLength(input)>protocol.maximumRequestBytes)return undefined;
+ const deadline=new AbortController(),timeout=setTimeout(()=>deadline.abort(Error("source-snapshot-enumeration-timeout")),protocol.maximumMilliseconds);
+ const active=signal?AbortSignal.any([signal,deadline.signal]):deadline.signal;
+ const command=spawn(executable,[cut?protocol.deltaArgument:protocol.argument],{cwd:request.root,stdio:["pipe","pipe","ignore"],windowsHide:true,signal:active});
+ let spawnError:Error|undefined;
+ command.on("error",error=>{spawnError=error;});
+ command.stdin.on("error",error=>{spawnError??=error;});
+ const closed=new Promise<number|null>(resolve=>command.once("close",resolve));
+ const decoder=new StringDecoder("utf8"),entries=new Map<string,string>(),removed:string[]=[];
+ let pending="",bytes=0,rows=0,bulkDirectories=0,ready=false,finished=false,mismatch=false,checked=0;
+ command.stdin.end(input);
+ function accept(line:string){
+  if(!ready){if(line!==(cut?protocol.deltaReady:protocol.ready))throw invalid();ready=true;return;}
+  if(finished)throw invalid();
+  const row:unknown=JSON.parse(line);
+  if(!Array.isArray(row)){
+   if(!row||typeof row!=="object"||Object.keys(row).length!==3||!("version" in row)||row.version!==1||!("rows" in row)||row.rows!==rows
+     ||!("bulkDirectories" in row)||typeof row.bulkDirectories!=="number"||!Number.isSafeInteger(row.bulkDirectories)||row.bulkDirectories<0)throw invalid();
+   bulkDirectories=row.bulkDirectories;finished=true;return;
+  }
+  if(++rows>protocol.maximumRows)throw invalid();
+  if(cut&&row.length===2&&typeof row[0]==="string"&&relative(row[0])&&row[1]===null){removed.push(row[0]);return;}
+  if(row.length!==5)throw invalid();
+  const [path,size,modified,inode,link]=row;
+  if(typeof path!=="string"||!relative(path)||typeof size!=="string"||!unsigned.test(size)||typeof modified!=="string"||!mtime.test(modified)
+    ||typeof inode!=="string"||!unsigned.test(inode)||(link!==null&&typeof link!=="string"))throw invalid();
+  const identity=`${size}:${modified}:${inode}:${link??""}`;
+  if(compare&&(checked<16||link!==null)){checked++;if(compare(path)!==identity)mismatch=true;}
+  entries.set(path,identity);
+ }
+ try{
+  for await(const chunk of command.stdout){
+   active.throwIfAborted();
+   bytes+=chunk.length;
+   if(bytes>protocol.maximumStreamBytes+protocol.maximumRecordBytes)throw invalid();
+   pending+=decoder.write(chunk);
+   let from=0;
+   for(let end=pending.indexOf("\n");end>=0;end=pending.indexOf("\n",from)){
+    if(end-from>protocol.maximumRecordBytes)throw invalid();
+    accept(pending.slice(from,end));from=end+1;
+   }
+   pending=pending.slice(from);
+   if(pending.length>protocol.maximumRecordBytes)throw invalid();
+  }
+  const code=await closed;
+  active.throwIfAborted();
+  if(code===65)throw invalid();
+  if(code===75||mismatch||!ready&&(!spawnError||["ENOENT","EPIPE"].includes((spawnError as NodeJS.ErrnoException).code??"")))return undefined;
+  if(spawnError)throw spawnError;
+  if(code!==0||!finished||pending+decoder.end()!=="")throw invalid();
+  profileMarkV1(cut?"snapshot.native-delta.complete":"snapshot.native-enumeration.complete",JSON.stringify({rows,bulkDirectories,...adjustments?.size?{adjusted:adjustments.size}:{}}));
+  return {entries,removed};
+ }catch(error){
+  if(active.aborted)throw active.reason;
+  const code=(error as NodeJS.ErrnoException).code;
+  if(!ready&&code==="ENOENT")return undefined;
+  throw error;
+ }finally{
+  clearTimeout(timeout);
+  if(command.exitCode===null&&command.signalCode===null)command.kill();
+  await closed;
+ }
+}
+
+/** 🪪️ Observes exactly the stat fingerprints used by the snapshot capture's consistency check. */
+export function snapshotNativeFingerprintsV1(request:RequestV1,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment]):Promise<Map<string,string>|undefined>{
+ if(!executable||!isAbsolute(executable))return Promise.resolve(undefined);
+ return profilePhaseV1("snapshot.native-enumeration",async()=>(await observe(request,executable,signal,compare))?.entries);
+}
+
+
+/** 🌓️ Compares a current physical closure with its leased, closed manifest. */
+export async function snapshotNativeDeltaV1(request:RequestV1,cut:string,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],adjustments?:SnapshotAdjustmentsV1):Promise<{todo:string[];gone:string[]}|undefined>{
+ if(!executable||!isAbsolute(executable))return undefined;
+ const result=await profilePhaseV1("snapshot.native-delta",()=>observe(request,executable,signal,compare,cut,adjustments));
+ return result&&{todo:[...result.entries.keys()],gone:result.removed};
+}

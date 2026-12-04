@@ -30,6 +30,9 @@ name = "original-work-grant"
 path = "../../🧪️tests/work-grant.rs"
 
 [dependencies]
+semio-framework-replication-retained-diff = { path = "../../🔺️diff/📦️packages/🦀️rust" }
+semio-framework-replication-retained-diagnostic = { path = "../../⚠️diagnostic/📦️packages/🦀️rust" }
+semio-framework-replication-retained-span = { path = "../../✂️span/📦️packages/🦀️rust" }
 semio-framework-replication-retained-key = { path = "../../🔎️key/📦️packages/🦀️rust" }
 semio-framework-value-factory = { path = "../../../../../🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust" }
 semio-framework-mutation-diff = { path = "../../../🔺️diff/📦️packages/🦀️rust" }
@@ -43,6 +46,11 @@ semio-framework-value-native-owned.workspace = true
 semio-framework-diagnostic = { path = "../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-framework-job-testing-caller = { path = "../../../../../🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
+semio-framework-job-context = { path = "../../../../../🧵️job/⏱️context/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { path = "../../../../../🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+semio-framework-value-native-decode-handoff = { path = "../../../../../🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../🌱️value/✨️derive/📦️packages/🦀️rust" }
 serde = { version = "1", features = ["derive"] }
 semio-framework-mutation-diff = { path = "../../../🔺️diff/📦️packages/🦀️rust", features = ["testkit"] }
@@ -54,3 +62,11 @@ serde_json = "1.0.140"
 semio-framework-value-testing-effect-bank = { path = "../../../../../🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 semio-framework-value-clone-source-testing = { path = "../../../../../🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+
+[[test]]
+name = "original-diff-receiving"
+path = "../../🔺️diff/🫴️receiving/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "same-source-receiving"
+path = "../../🔺️diff/🫴️receiving/🧪️tests/same-source.rs"

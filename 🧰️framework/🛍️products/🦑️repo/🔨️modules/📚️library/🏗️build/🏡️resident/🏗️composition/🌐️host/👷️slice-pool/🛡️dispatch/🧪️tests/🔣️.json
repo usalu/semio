@@ -1,0 +1,57 @@
+{
+  "backend": "semio",
+  "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "matching",
+      "request": {
+        "version": 1,
+        "kind": "overlay-only",
+        "backend": "semio",
+        "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "accepted": true
+    },
+    {
+      "name": "other backend",
+      "request": {
+        "version": 1,
+        "kind": "overlay-only",
+        "backend": "nx",
+        "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "accepted": false
+    },
+    {
+      "name": "other implementation",
+      "request": {
+        "version": 1,
+        "kind": "overlay-only",
+        "backend": "semio",
+        "implementation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "accepted": false
+    },
+    {
+      "name": "unknown mode",
+      "request": {
+        "version": 1,
+        "kind": "other",
+        "backend": "semio",
+        "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "accepted": false
+    },
+    {
+      "name": "extra authority",
+      "request": {
+        "version": 1,
+        "kind": "overlay-only",
+        "backend": "semio",
+        "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "publish": true
+      },
+      "accepted": false
+    }
+  ]
+}

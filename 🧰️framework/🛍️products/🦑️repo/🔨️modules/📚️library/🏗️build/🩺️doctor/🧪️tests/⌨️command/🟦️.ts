@@ -126,7 +126,7 @@ test("the operations catalogue declares doctor with consistent flags, valid exam
  const validOperation=ajv.compile({definitions:operationsSchema.definitions,$ref:"#/definitions/Operation"}),validFlag=ajv.compile({definitions:operationsSchema.definitions,$ref:"#/definitions/Flag"});
  expect(validOperation(operation),JSON.stringify(validOperation.errors?.slice(0,2))).toBe(true);
  for(const flag of catalog.flags)if((flag as {operations?:string[]}).operations?.includes("doctor"))expect(validFlag(flag),flag.name+JSON.stringify(validFlag.errors?.slice(0,2))).toBe(true);
- expect([...operation.flags].sort()).toEqual(["--dry-run","--facts","--fix","--json","--only","--strict"]);
+ expect([...operation.flags].sort()).toEqual(["--build-routes","--dry-run","--facts","--fix","--json","--only","--strict"]);
  for(const name of operation.flags){
   const flag=catalog.flags.find(row=>row.name===name);
   expect(flag,name).toBeDefined();
@@ -157,4 +157,26 @@ test("the doctor never waits for a lease or takes a capacity grant: only the ima
   else expect(text,file).not.toMatch(/acquireResourceLease/u);
  }
  expect(doctorPortsV1(fresh(),{signal:new AbortController().signal}).platform).toMatch(/^(darwin|linux|win32)$/u);
+});
+
+test("default build routes use the live selector and require no host probes", async () => {
+ const {default: contract} = await import("../../../⌨️command/🧭️selection/🧬️schema/routes.json");
+ const {repositoryCommandKernelV1, repositoryCommandReadsGraphV1, repositoryCommandMemoryCappedV1} = await import("../../../⌨️command/🧭️selection/🟦️.ts");
+ const lines: string[] = [];
+ expect(await runDoctorCommandV1(["--build-routes"], {root:"",environment:{},write:line=>lines.push(line)})).toBe(0);
+ const report = JSON.parse(lines.join("\n"));
+ expect(new Ajv().validate(contract,report)).toBe(true);
+ expect(report.operations.map((row:{operation:string})=>row.operation)).toEqual(catalog.operations.map(row=>row.name));
+ expect(report.globalFlags).toEqual(catalog.flags.filter(flag=>!flag.operations).map(flag=>flag.name));
+ for(const example of report.examples)expect(repositoryCommandKernelV1(example.args,{}).kind,example.args.join(" ")).toBe(example.kind);
+ const fallbackEnvironment={SEMIO_BUILD_GRAPH_POLICY:"fresh"};
+ for (const row of report.operations) {
+  const operation=catalog.operations.find(item=>item.name===row.operation)!;
+  expect(row.flags).toEqual(operation.flags);
+  expect(row.subcommands).toEqual((operation.subcommands??[]).map((sub:{name:string;flags?:readonly string[]|undefined})=>({name:sub.name,flags:sub.flags??operation.flags})));
+  expect([row.dryRun,row.progress,row.cancellable]).toEqual([operation.dryRun,operation.progress,operation.cancellable]);
+  const args=[row.operation], selected=repositoryCommandKernelV1(args,fallbackEnvironment);
+  expect(selected.entry.replaceAll("\\","/").endsWith("/"+row.module)).toBe(true);
+  expect([row.kernel,row.readsGraph,row.memoryCapped]).toEqual([selected.kind,repositoryCommandReadsGraphV1(args,fallbackEnvironment),repositoryCommandMemoryCappedV1(args,fallbackEnvironment)]);
+ }
 });

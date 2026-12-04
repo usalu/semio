@@ -1,0 +1,24 @@
+[
+  {
+    "packages": [
+      5
+    ],
+    "jobs": 0,
+    "maximumMilliseconds": 24600000
+  },
+  {
+    "packages": [
+      2,
+      3
+    ],
+    "jobs": 2,
+    "maximumMilliseconds": 25800000
+  },
+  {
+    "packages": [
+      200
+    ],
+    "jobs": 0,
+    "maximumMilliseconds": 86400000
+  }
+]

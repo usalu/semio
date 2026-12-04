@@ -1,0 +1,14 @@
+{
+  "nowMs": 1800000000000,
+  "tail": {"limit":2,"paths":["src/a.rs","src/b.rs","src/c.rs"]},
+  "activity": [
+    {"origin":"g1-a","path":"captured.LOG","offset":-1200,"bytes":300000},
+    {"origin":"g1-b","path":"captured.LOG","offset":-1200,"bytes":400000},
+    {"origin":"g1-a","path":"captured.LOG","offset":-86400001,"bytes":1},
+    {"origin":"g1-a","path":"small.txt","offset":-500,"bytes":3},
+    {"origin":"g1-b","path":"🗑️generated/generated.log","offset":-300,"bytes":2000000},
+    {"origin":"g1-b","path":"document.md","offset":-400,"bytes":2000000}
+  ],
+  "findings": [{"path":"captured.LOG","bytes":400000,"rewrites":2,"hours":24}],
+  "nativeCandidates": ["captured.LOG","captured.LOG","small.txt","🗑️generated/generated.log"]
+}

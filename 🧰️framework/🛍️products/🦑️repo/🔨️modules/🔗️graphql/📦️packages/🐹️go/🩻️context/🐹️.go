@@ -227,6 +227,15 @@ func (c *RepoContext) GetTickets(year, month, day *int, status *model.TicketStat
 	return result, nil
 }
 
+// 📍️GetTicket reads the addressed document and treats unlisted or unreadable tickets as absent.
+func (c *RepoContext) GetTicket(year, month, day int, slug string) (*model.Ticket, error) {
+	ticket, err := c.tickets.ReadListed(ticketspkg.NewTicketID(year, month, day, slug))
+	if err != nil {
+		return nil, nil
+	}
+	return ticket, nil
+}
+
 // ⛳️GetGoals MUST retrieve the requested value or return an error.
 // ◾GetGoals retrieves and returns the goals.
 func (c *RepoContext) GetGoals() ([]*model.Goal, error) {

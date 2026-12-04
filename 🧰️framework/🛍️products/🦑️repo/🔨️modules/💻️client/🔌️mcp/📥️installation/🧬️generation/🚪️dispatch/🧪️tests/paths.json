@@ -1,0 +1,26 @@
+[
+  {
+    "left": "bin/repo",
+    "right": "bin/repo",
+    "unix": true,
+    "windows": true
+  },
+  {
+    "left": "bin/repo",
+    "right": "bin\\repo",
+    "unix": false,
+    "windows": true
+  },
+  {
+    "left": "Bin/repo",
+    "right": "bin/repo",
+    "unix": false,
+    "windows": true
+  },
+  {
+    "left": "Straße/repo",
+    "right": "Strasse/repo",
+    "unix": false,
+    "windows": false
+  }
+]

@@ -1,4 +1,12 @@
 {
+ "publicCall": {
+  "executable": "repo with spaces",
+  "arguments": [
+   "inputs",
+   "space 🌍",
+   "json"
+  ]
+ },
  "observe": [
   {
    "name": "one process, every group, a stranger and two round trips",
@@ -6,62 +14,151 @@
    "documents": [
     {
      "pid": 1,
-     "total": 8800,
+     "timeOrigin": 1000000,
+     "version": 1,
+     "unit": "ms",
+     "total": 7564.25,
+     "covered": 7564.25,
+     "uncovered": 0.0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "boot.main",
+       "start": 0,
+       "duration": 0,
        "self": 0
       },
       {
+       "seq": 2,
+       "id": 2,
+       "parent": 0,
+       "depth": 0,
        "phase": "door.script",
+       "start": 0,
+       "duration": 100.25,
        "self": 100.25
       },
       {
+       "seq": 3,
+       "id": 3,
+       "parent": 0,
+       "depth": 0,
        "phase": "cli.run",
+       "start": 100.25,
+       "duration": 12,
        "self": 12
       },
       {
+       "seq": 4,
+       "id": 4,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.load",
+       "start": 112.25,
+       "duration": 2000,
        "self": 2000
       },
       {
+       "seq": 5,
+       "id": 5,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.plan.facts",
+       "start": 2112.25,
+       "duration": 300.5,
        "self": 300.5
       },
       {
+       "seq": 6,
+       "id": 6,
+       "parent": 0,
+       "depth": 0,
        "phase": "tool.nx",
+       "start": 2412.75,
+       "duration": 5000,
        "self": 5000
       },
       {
+       "seq": 7,
+       "id": 7,
+       "parent": 0,
+       "depth": 0,
        "phase": "spawn.git",
+       "start": 7412.75,
+       "duration": 40,
        "self": 40
       },
       {
+       "seq": 8,
+       "id": 8,
+       "parent": 0,
+       "depth": 0,
        "phase": "spawn.git",
+       "start": 7452.75,
+       "duration": 41.5,
        "self": 41.5
       },
       {
+       "seq": 9,
+       "id": 9,
+       "parent": 0,
+       "depth": 0,
        "phase": "spawn.bun",
+       "start": 7494.25,
+       "duration": 3,
        "self": 3
       },
       {
+       "seq": 10,
+       "id": 10,
+       "parent": 0,
+       "depth": 0,
        "phase": "leases.open",
+       "start": 7497.25,
+       "duration": 50,
        "self": 50
       },
       {
+       "seq": 11,
+       "id": 11,
+       "parent": 0,
+       "depth": 0,
        "phase": "receipts.tasks",
+       "start": 7547.25,
+       "duration": 10,
        "self": 10
       },
       {
+       "seq": 12,
+       "id": 12,
+       "parent": 0,
+       "depth": 0,
        "phase": "unknown.thing",
+       "start": 7557.25,
+       "duration": 7,
        "self": 7
       },
       {
+       "seq": 13,
+       "id": 13,
+       "parent": 0,
+       "depth": 0,
        "phase": "rt.graph-service",
+       "start": 7564.25,
+       "duration": 0,
        "self": 0
       },
       {
+       "seq": 14,
+       "id": 14,
+       "parent": 0,
+       "depth": 0,
        "phase": "rt.graph-service",
+       "start": 7564.25,
+       "duration": 0,
        "self": 0
       }
      ]
@@ -74,30 +171,72 @@
    "documents": [
     {
      "pid": 1,
+     "timeOrigin": 1000000,
+     "version": 1,
+     "unit": "ms",
+     "total": 5000,
+     "covered": 5000,
+     "uncovered": 0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "door.load",
+       "start": 0,
+       "duration": 4000,
        "self": 4000
       },
       {
+       "seq": 2,
+       "id": 2,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.load",
+       "start": 4000,
+       "duration": 1000,
        "self": 1000
       }
      ]
     },
     {
      "pid": 2,
+     "timeOrigin": 1005000,
+     "version": 1,
+     "unit": "ms",
+     "total": 8000,
+     "covered": 8000,
+     "uncovered": 0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.build.compute",
+       "start": 0,
+       "duration": 6000,
        "self": 6000
       },
       {
+       "seq": 2,
+       "id": 2,
+       "parent": 0,
+       "depth": 0,
        "phase": "rt.graph-service",
+       "start": 6000,
+       "duration": 0,
        "self": 0
       },
       {
+       "seq": 3,
+       "id": 3,
+       "parent": 0,
+       "depth": 0,
        "phase": "dependencies.verify",
+       "start": 6000,
+       "duration": 2000,
        "self": 2000
       }
      ]
@@ -105,23 +244,47 @@
    ]
   },
   {
-   "name": "groups cover more than the wall (concurrent processes): no negative gap",
+   "name": "concurrent processes split the wall instead of charging it twice",
    "wall": 1000,
    "documents": [
     {
      "pid": 1,
+     "timeOrigin": 1000000,
+     "version": 1,
+     "unit": "ms",
+     "total": 900,
+     "covered": 900,
+     "uncovered": 0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.load",
+       "start": 0,
+       "duration": 900,
        "self": 900
       }
      ]
     },
     {
      "pid": 2,
+     "timeOrigin": 1000000,
+     "version": 1,
+     "unit": "ms",
+     "total": 900,
+     "covered": 900,
+     "uncovered": 0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph.load",
+       "start": 0,
+       "duration": 900,
        "self": 900
       }
      ]
@@ -139,22 +302,192 @@
    "documents": [
     {
      "pid": 1,
+     "timeOrigin": 1000000,
+     "version": 1,
+     "unit": "ms",
+     "total": 41,
+     "covered": 41,
+     "uncovered": 0,
      "rows": [
       {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
        "phase": "xgraph.load",
+       "start": 0,
+       "duration": 10,
        "self": 10
       },
       {
+       "seq": 2,
+       "id": 2,
+       "parent": 0,
+       "depth": 0,
        "phase": "graph",
+       "start": 10,
+       "duration": 20,
        "self": 20
       },
       {
+       "seq": 3,
+       "id": 3,
+       "parent": 0,
+       "depth": 0,
        "phase": "rtx.other",
+       "start": 30,
+       "duration": 5,
        "self": 5
       },
       {
+       "seq": 4,
+       "id": 4,
+       "parent": 0,
+       "depth": 0,
        "phase": "spawnish.x",
+       "start": 35,
+       "duration": 6,
        "self": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "child owns overlapping wait, replay is ignored and exec retains one PID",
+   "wall": 120,
+   "documents": [
+    {
+     "pid": 222,
+     "timeOrigin": 999020,
+     "version": 1,
+     "unit": "ms",
+     "total": 60,
+     "covered": 60,
+     "uncovered": 0,
+     "rows": [
+      {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
+       "phase": "tool.compiler",
+       "start": 0,
+       "duration": 60,
+       "self": 50
+      },
+      {
+       "seq": 2,
+       "id": 2,
+       "parent": 1,
+       "depth": 1,
+       "phase": "graph.load",
+       "start": 10,
+       "duration": 10,
+       "self": 10
+      },
+      {
+       "seq": 3,
+       "id": 3,
+       "parent": 1,
+       "depth": 1,
+       "phase": "rt.graph-service",
+       "start": 40,
+       "duration": 0,
+       "self": 0
+      }
+     ]
+    },
+    {
+     "pid": 111,
+     "timeOrigin": 999000,
+     "version": 1,
+     "unit": "ms",
+     "total": 100,
+     "covered": 100,
+     "uncovered": 0,
+     "rows": [
+      {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
+       "phase": "door.runtime",
+       "start": 0,
+       "duration": 100,
+       "self": 40
+      },
+      {
+       "seq": 2,
+       "id": 2,
+       "parent": 1,
+       "depth": 1,
+       "phase": "spawn.bun",
+       "start": 20,
+       "duration": 60,
+       "self": 60
+      }
+     ]
+    },
+    {
+     "pid": 222,
+     "timeOrigin": 999020,
+     "version": 1,
+     "unit": "ms",
+     "total": 60,
+     "covered": 60,
+     "uncovered": 0,
+     "rows": [
+      {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
+       "phase": "tool.compiler",
+       "start": 0,
+       "duration": 60,
+       "self": 50
+      },
+      {
+       "seq": 2,
+       "id": 2,
+       "parent": 1,
+       "depth": 1,
+       "phase": "graph.load",
+       "start": 10,
+       "duration": 10,
+       "self": 10
+      },
+      {
+       "seq": 3,
+       "id": 3,
+       "parent": 1,
+       "depth": 1,
+       "phase": "rt.graph-service",
+       "start": 40,
+       "duration": 0,
+       "self": 0
+      }
+     ]
+    },
+    {
+     "pid": 111,
+     "timeOrigin": 999100,
+     "version": 1,
+     "unit": "ms",
+     "total": 10,
+     "covered": 10,
+     "uncovered": 0,
+     "rows": [
+      {
+       "seq": 1,
+       "id": 1,
+       "parent": 0,
+       "depth": 0,
+       "phase": "cli.help",
+       "start": 0,
+       "duration": 10,
+       "self": 10
       }
      ]
     }
@@ -162,6 +495,30 @@
   }
  ],
  "judge": [
+  {
+   "name": "startup exceeds its independent wall tolerance",
+   "command": "help",
+   "factor": 1,
+   "observation": {
+    "wallMs": 100,
+    "processes": 0,
+    "phases": {
+     "door": 0,
+     "graph": 0,
+     "source": 0,
+     "tools": 0,
+     "leases": 0,
+     "children": 0,
+     "other": 0,
+     "uncovered": 100
+    },
+    "trips": {
+     "graphService": 0,
+     "cacheLookup": null,
+     "spawn": 0
+    }
+   }
+  },
   {
    "name": "within every budget",
    "command": "inputs",

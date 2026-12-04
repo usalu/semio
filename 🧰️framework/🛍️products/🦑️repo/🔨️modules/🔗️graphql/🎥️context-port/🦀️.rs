@@ -56,6 +56,18 @@ pub trait RepoContext {
     fn goals(&self) -> Result<Vec<Goal>, ContextError>;
     /// 🎫️ Every ticket matching the date and status filters.
     fn tickets(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>) -> Result<Vec<Ticket>, ContextError>;
+    /// 🧹️ Every matching ticket, with a slug predicate that can be applied before document decoding.
+    fn tickets_matching(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>, matches: &dyn Fn(&str) -> bool) -> Result<Vec<Ticket>, ContextError> {
+        self.tickets(year, month, day, status).map(|tickets| tickets.into_iter().filter(|ticket| matches(&ticket.slug)).collect())
+    }
+    /// 📍️ The first listed ticket with an exact slug in the given date scope.
+    fn first_ticket(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, slug: &str) -> Result<Option<Ticket>, ContextError> {
+        self.tickets_matching(year, month, day, None, &|candidate| candidate == slug).map(|tickets| tickets.into_iter().next())
+    }
+    /// 📫️ The ticket addressed by a complete date and an exact slug.
+    fn ticket(&self, year: i64, month: i64, day: i64, slug: &str) -> Result<Option<Ticket>, ContextError> {
+        self.first_ticket(Some(year), Some(month), Some(day), slug)
+    }
     /// 👮️ Every policy of the repository.
     fn policies(&self) -> Vec<Policy>;
     /// 📝️ Every draft of the repository.

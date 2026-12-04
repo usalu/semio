@@ -1,3 +1,4 @@
+import{findWorkspaceRoot}from"../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 import{spawn}from"node:child_process";
 import{accessSync,constants,lstatSync,readFileSync,readdirSync,statSync}from"node:fs";
 import{homedir}from"node:os";
@@ -77,9 +78,10 @@ export function launcherPathV1(environment:Readonly<Record<string,string|undefin
 export type RuntimeCheckV1=Readonly<{decision:ReturnType<typeof guardDecisionV1>;running:string;version:string;name:string;path:string|undefined;launcher:string|undefined;registry:RuntimePinRegistryV1}>;
 
 /** 🔬️ Compares the running Bun with the registry's pin and finds the provisioned executable and the `repo` launcher without starting anything; the command line is read only when the running Bun is not the pinned one. */
-export async function checkRuntimeV1(root:string,running:string,mode:"run"|"test",readLine:()=>Promise<readonly string[]|undefined>,environment:Readonly<Record<string,string|undefined>>=process.env,host:RuntimePinHostV1,launcher:string|undefined):Promise<RuntimeCheckV1&Readonly<{commandLine:readonly string[]|undefined}>>{
-  const registry=readRuntimePinRegistryV1(root),pin=pinnedRuntimeV1(registry,host),located=locatePinnedRuntimeV1(pin,host);
-  const commandLine=running===pin.version?undefined:await readLine();
+async function checkRuntimeV1(registry:RuntimePinRegistryV1,running:string,mode:"run"|"test",readLine:()=>Promise<readonly string[]|undefined>,environment:Readonly<Record<string,string|undefined>>=process.env,host:RuntimePinHostV1,findLauncher:()=>string|undefined):Promise<RuntimeCheckV1&Readonly<{commandLine:readonly string[]|undefined}>>{
+  const pin=pinnedRuntimeV1(registry,host);
+  if(running===pin.version)return Object.freeze({decision:"proceed",running,version:pin.version,name:pin.name,path:undefined,launcher:undefined,registry,commandLine:undefined});
+  const located=locatePinnedRuntimeV1(pin,host),launcher=findLauncher(),commandLine=await readLine();
   const decision=guardDecisionV1({running,pin:pin.version,mode,commandLine:commandLine!==undefined&&commandLine.length>1,located:located!==undefined,launcher:launcher!==undefined,depth:Number(environment[guardDepthV1]??0)||0});
   return Object.freeze({decision,running,version:pin.version,name:pin.name,path:located?.path,launcher,registry,commandLine});
 }
@@ -104,15 +106,13 @@ export function runInheritedV1(command:string,args:readonly string[],environment
 }
 
 /** 🛡️ Makes the running process the pinned Bun: nothing when it already is; otherwise the exact command line re-runs under the provisioned pinned Bun, whose directory then leads the PATH of everything it starts, or under the `repo` launcher, which provisions it (a script start as a script route, the test runner through `tools exec`), and this process exits with the child's code; a hop of the guard that is still not pinned (the marker is cleared as soon as the pinned Bun runs, so later starts of another Bun are guarded again), an unreadable test command line and a missing launcher are refused with the command to use. */
-/** 🏷️ The version of the selected pinned runtime that is running this process, read from the `process.versions` entry named by the pin registry, so the preload names no runtime and loads nothing. */
-export function runningVersionV1(root:string,environment:Readonly<Record<string,string|undefined>>):string{
-  const registry=readRuntimePinRegistryV1(root);
-  return (process.versions as Readonly<Record<string,string|undefined>>)[environment[registry.cache.runtimeEnvironment]||registry.selected]??"";
-}
-
 export async function guardRuntimeV1(options:Readonly<{root?:string;running?:string;mode?:"run"|"test";argv?:readonly string[];readLine?:()=>Promise<readonly string[]|undefined>;host?:RuntimePinHostV1;launcher?:string|null;environment?:Readonly<Record<string,string|undefined>>;write?:(text:string)=>void;exit?:(code:number)=>never|void}>={}):Promise<RuntimeCheckV1>{
-  const root=options.root??resolve(fileURLToPath(new URL("../../../../../../../",import.meta.url))),environment=options.environment??process.env,argv=options.argv??process.argv,exit=options.exit??((code:number)=>process.exit(code));
-  const mode=options.mode??(environment.NODE_ENV==="test"?"test":"run"),check=await checkRuntimeV1(root,options.running??runningVersionV1(root,environment),mode,options.readLine??readCommandLineV1,environment,options.host??systemRuntimePinHostV1(root,environment),options.launcher===undefined?launcherPathV1(environment):options.launcher??undefined);
+  const environment=options.environment??process.env,selected=environment.SEMIO_WORKSPACE_ROOT||environment.REPO_ROOT;
+  const root=options.root??(selected?findWorkspaceRoot(selected):resolve(fileURLToPath(new URL("../../../../../../../",import.meta.url))));
+  const argv=options.argv??process.argv,exit=options.exit??((code:number)=>process.exit(code));
+  const registry=readRuntimePinRegistryV1(root),name=environment[registry.cache.runtimeEnvironment]||registry.selected;
+  const running=options.running??(process.versions as Readonly<Record<string,string|undefined>>)[name]??"";
+  const mode=options.mode??(environment.NODE_ENV==="test"?"test":"run"),check=await checkRuntimeV1(registry,running,mode,options.readLine??readCommandLineV1,environment,options.host??systemRuntimePinHostV1(root,environment),()=>options.launcher===undefined?launcherPathV1(environment):options.launcher??undefined);
   if(check.decision==="proceed"){if(options.environment===undefined)delete process.env[guardDepthV1];return check;}
   if(check.decision==="reexec"||check.decision==="delegate"){
     const rest=check.commandLine?.slice(1)??[...process.execArgv,...argv.slice(1)],reexec=check.decision==="reexec";

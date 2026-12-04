@@ -1,0 +1,126 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BorrowedMemberEventAdmissionFixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "baselines",
+    "cases"
+  ],
+  "properties": {
+    "baselines": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/baseline"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "base",
+          "area",
+          "field",
+          "value",
+          "both",
+          "accept"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "area": {
+            "enum": [
+              "frontier",
+              "identity"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "value": {},
+          "both": {
+            "type": "boolean"
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "baseline": {
+      "type": "object",
+      "required": [
+        "frontier",
+        "identity"
+      ],
+      "properties": {
+        "frontier": {
+          "type": "object",
+          "required": [
+            "document",
+            "head",
+            "commit",
+            "chain",
+            "epoch",
+            "edit"
+          ],
+          "properties": {
+            "document": {
+              "type": "string"
+            },
+            "head": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "commit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "chain": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "edit": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "identity": {
+          "type": "object",
+          "required": [
+            "space",
+            "parent",
+            "owner",
+            "slot",
+            "child",
+            "artifact",
+            "kind",
+            "standard",
+            "subset",
+            "actor",
+            "mutation"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

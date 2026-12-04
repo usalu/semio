@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "afterGiB",
+      "needSecondGiB",
+      "failed",
+      "volumeChanged",
+      "expectedRuns"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "afterGiB": {
+        "type": "number",
+        "minimum": 0
+      },
+      "needSecondGiB": {
+        "type": "number",
+        "minimum": 0
+      },
+      "failed": {
+        "type": "boolean"
+      },
+      "volumeChanged": {
+        "type": "boolean"
+      },
+      "expectedRuns": {
+        "enum": [
+          1,
+          2
+        ]
+      }
+    }
+  }
+}

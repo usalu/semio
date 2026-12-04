@@ -6,6 +6,7 @@ import {collectLabelReferencesV1,resolveLabelV1,type LabelCataloguesV1} from "..
 import {MountRefusalV1,parseMountPlanV1,runMountPlanV1,type MountReceiptV1,type MountStepV1} from "../🏔️mount/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📐️ The closed policy of every matrix.
  * @see ./🧬️schema/🔣️.json */
@@ -131,7 +132,7 @@ export async function openMatrixPageV1(input:Readonly<{origin:string;language:Ma
 const text=(language:MatrixLanguageV1,key:string,values:Readonly<Record<string,string|number>>):string=>textV1(MATRIX_TEXTS_V1.catalog,key,language,values);
 const both=(key:string,values:Readonly<Record<string,string|number>>):string=>`${text("en",key,values)} / ${text("de",key,values)}`;
 const refusal=(key:string,values:Readonly<Record<string,string|number>>)=>{const used=key==="step.ambiguous"?values:Object.fromEntries(Object.entries(values).filter(([name])=>name!=="count"));return new MountRefusalV1(text("en",key,used),text("de",key,used));};
-const sleep=(ms:number,signal:AbortSignal)=>new Promise<void>((resolve,reject)=>{const timer=setTimeout(resolve,ms);signal.addEventListener("abort",()=>{clearTimeout(timer);reject(signal.reason);},{once:true});});
+const sleep=async(ms:number,signal:AbortSignal):Promise<void>=>{await sleepUnlessAborted(ms,signal);signal.throwIfAborted();};
 
 async function settle(page:MatrixPageV1,signal:AbortSignal,attempt:()=>Promise<void>):Promise<void>{
  let last:unknown;

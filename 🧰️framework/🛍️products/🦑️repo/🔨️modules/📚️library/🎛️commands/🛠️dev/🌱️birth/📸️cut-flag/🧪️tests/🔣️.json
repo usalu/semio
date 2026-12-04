@@ -1,0 +1,1 @@
+[{"flag":"--source-cut","accepted":true},{"flag":"--source-cut=gis","accepted":true},{"flag":"--source-cut=other","accepted":false},{"flag":"--source-cut=","accepted":false},{"flag":"","accepted":false},{"flag":null,"accepted":false}]

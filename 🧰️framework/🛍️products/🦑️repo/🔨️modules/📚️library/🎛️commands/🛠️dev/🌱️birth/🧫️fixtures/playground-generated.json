@@ -1,0 +1,10 @@
+{
+  "argv": ["dev", "playground", "process3d", "react", "prototype"],
+  "allowed": [
+    "@semio-tech/assets:build",
+    "@semio-tech/dsl-derive-rs:generate-schema-index",
+    "@semio-tech/framework-schema:generate",
+    "@semio-tech/ui-rs:generate",
+    "@semio-tech/ui-styling-tokens:generate"
+  ]
+}

@@ -43,6 +43,6 @@ test("a partial retirement defers after one consumed image window",async()=>{
 
 test("the writer's maintenance reopens the graph image between windows instead of holding it",async()=>{
  const text=await readFile(new URL("../../🟨️.mjs",physicalSourceOriginV1(import.meta.url,(import.meta as ImportMeta&{semioPhysicalSourceURL?:string}).semioPhysicalSourceURL)),"utf8");
- expect(text).toContain('const maintain=async force=>{for(let again=true;again;force=false){again=false;const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);');
+ expect(text).toContain('const maintain=async force=>{let shortfall,failure,grows=0;for(let again=true;again;force=false){again=false;const image=await openRepositoryCachePartitionV1(workspace,"graph",leasePhase);');
  expect(text).toContain("again=await maintainBuildGraphOptionalCachesV1(image,leasePhase)");
 });

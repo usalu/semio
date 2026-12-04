@@ -2,7 +2,7 @@
  "schema": "semio.repo.todos.unit-vectors/1",
  "$comment": "🔬️ Expected answers for the cargo unit tests, computed by an independent Python model (the JavaScript grammars of the TS oracle restated as Python regular expressions, plus string methods) over the real line vectors and the committed scan tree. `scan.memory` follows no skip rule, `scan.filesystem` skips node_modules, dist, build and dotted directories. Regenerate with the model; never edit by hand.",
  "oracle": {
-  "script": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/rtest-d-tools/oracle_todos.py",
+  "script": "🛍️products/🦑️repo/🔨️modules/📝️todos/🔮️oracles/🐍️.py",
   "tool": "python3",
   "libraries": [
    "re",
@@ -113,6 +113,15 @@
     "ok": "# Todos\n\n- TODO Write Guide: the guide is missing\n- TODO Bare Item\n- TODO Colons: a description: carrying a colon\nprose between the items\n- TODO Final Item: \n"
    },
    "removed": "# Todos\n\n- TODO Write Guide: the guide is missing\n- TODO Bare Item\n- TODO Colons: a description: carrying a colon\nprose between the items\n"
+  },
+  {
+   "oldName": "Bare Item",
+   "newName": "Named Item",
+   "newDescription": "now has a description",
+   "result": {
+    "ok": "# Todos\n\n- TODO Write Guide: the guide is missing\n- TODO Named Item: now has a description\n- TODO Colons: a description: carrying a colon\nprose between the items\n- TODO Last Item: the final entry\n"
+   },
+   "removed": "# Todos\n\n- TODO Write Guide: the guide is missing\n- TODO Colons: a description: carrying a colon\nprose between the items\n- TODO Last Item: the final entry\n"
   },
   {
    "oldName": "Nothing Here",

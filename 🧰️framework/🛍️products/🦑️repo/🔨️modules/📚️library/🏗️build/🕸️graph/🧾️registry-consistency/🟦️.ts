@@ -11,7 +11,7 @@ import { runToolSyncV1 } from "../../../../../../../🔨️modules/🏃️proces
 export type OwnerRow = BuildOwnerRegistryV1["owners"][number];
 
 /** 🚫️ The example-collection and generated-directory names the owner discovery excludes, as read from the workspace and caching policies. */
-export type OwnerTreePolicy = Readonly<{ collections: readonly string[]; moduleMember: string; generated: readonly string[] }>;
+export type OwnerTreePolicy = Readonly<{ collections: readonly string[]; moduleMember: string; generated: readonly string[]; runtimeStateDirectories: readonly string[] }>;
 
 /** 🧾️ The finding kinds of `findOwnerFindings`, mirrored by the `Finding` pattern of `🧬️schema/🧾️owner-consistency.json`. */
 export type OwnerFindingKind = "registry-invalid" | "missing-root" | "missing-manifest" | "missing-native-root" | "cargo-row-shadows-project" | "row-in-excluded-tree" | "manifest-not-file" | "name-mismatch" | "package-missing" | "package-stale" | "provider-owner-root" | "provider-source" | "provider-consumer-root" | "project-without-row" | "cargo-without-row";
@@ -43,7 +43,7 @@ export type OwnerSync = Readonly<{
 }>;
 
 export const BUILD_OWNER_REGISTRY_FILE = "📋️build-owners.json";
-export const OWNER_TREE_POLICY: OwnerTreePolicy = { collections: ownershipPolicy.collections.names, moduleMember: ownershipPolicy.collections.moduleMember, generated: cachingPolicy.generatedDirectories };
+export const OWNER_TREE_POLICY: OwnerTreePolicy = { collections: ownershipPolicy.collections.names, moduleMember: ownershipPolicy.collections.moduleMember, generated: cachingPolicy.generatedDirectories, runtimeStateDirectories: cachingPolicy.runtimeStateDirectories };
 
 const PROJECT = "📋️project.json";
 const CARGO = "Cargo.toml";
@@ -52,10 +52,12 @@ const compareBytes = (left: string, right: string): number => Buffer.compare(Buf
 const scopesOf = (scope?: OwnerScope): readonly string[] | undefined => (scope === undefined ? undefined : typeof scope === "string" ? [scope] : scope);
 const within = (path: string, scope?: OwnerScope): boolean => scopesOf(scope)?.some((prefix) => prefix === "." || path === prefix || path.startsWith(`${prefix}/`)) ?? true;
 
+const inRuntimeState = (path: string, policy: OwnerTreePolicy): boolean => within(path, policy.runtimeStateDirectories);
+
 /** 🪞️ Mirrors the discovery exclusions: the ticket tree, generated directories and example collections outside a module member. */
 export function excludedFromOwners(path: string, policy: OwnerTreePolicy): boolean {
   const parts = path.split("/");
-  return path.startsWith(".🧬semio/") || parts.some((part, index) => policy.generated.includes(part) || (policy.collections.includes(part) && parts[index - 1] !== policy.moduleMember));
+  return inRuntimeState(path, policy) || path.startsWith(".🧬semio/") || parts.some((part, index) => policy.generated.includes(part) || (policy.collections.includes(part) && parts[index - 1] !== policy.moduleMember));
 }
 
 /** 🦀️ Reads `[package] name` of a Cargo manifest, or undefined for virtual manifests. */
@@ -85,6 +87,10 @@ export function findOwnerFindings(registry: BuildOwnerRegistryV1, tree: OwnerTre
   const add = (kind: OwnerFindingKind, detail: string, owner?: string, path?: string): void => { out.push({ kind, detail, owner, path }); };
   const covered = new Set(registry.owners.flatMap((owner) => [owner.root, ...(owner.nativeRoots ?? [])]));
   for (const owner of registry.owners.filter((row) => within(row.root, scope))) {
+    if (inRuntimeState(owner.manifest, policy)) {
+      add("row-in-excluded-tree", "manifest sits in a runtime state directory", owner.name, owner.manifest);
+      continue;
+    }
     for (const native of owner.nativeRoots ?? []) if (!tree.exists(at(native, CARGO)) && !tree.ignored(native)) add("missing-native-root", `${native}/${CARGO} absent`, owner.name, native);
     if (!tree.exists(owner.root) || !tree.exists(owner.manifest)) {
       if (!tree.ignored(owner.manifest)) add(tree.exists(owner.root) ? "missing-manifest" : "missing-root", tree.exists(owner.root) ? "manifest absent" : "root directory absent", owner.name, tree.exists(owner.root) ? owner.manifest : owner.root);
@@ -120,6 +126,7 @@ export function syncOwnerRegistry(registry: BuildOwnerRegistryV1, tree: OwnerTre
   const owners = structuredClone(registry.owners);
   const missing = findings.filter((finding) => finding.kind === "missing-root" || finding.kind === "missing-manifest");
   const gone = new Set(missing.map((finding) => finding.owner));
+  const runtimeOwners = new Set(findings.filter((finding) => finding.kind === "row-in-excluded-tree" && inRuntimeState(finding.path!, policy)).map((finding) => finding.owner));
   const absent = new Set(missing.filter((finding) => !tree.tracked(finding.path!)).map((finding) => finding.owner));
   const found: { path: string; root: string; name: string }[] = findings.filter((finding) => finding.kind === "project-without-row" || finding.kind === "cargo-without-row").map((finding) => ({ path: finding.path!, root: dirname(finding.path!), name: ownerManifestName(tree, finding.path!) })).filter((entry): entry is { path: string; root: string; name: string } => entry.name !== undefined);
   const claimed = new Set<string>();
@@ -130,14 +137,15 @@ export function syncOwnerRegistry(registry: BuildOwnerRegistryV1, tree: OwnerTre
   };
   const taken = (name: string, except: OwnerRow): boolean => owners.some((other) => other !== except && other.name === name);
   for (const owner of [...owners]) {
-    if (!gone.has(owner.name)) continue;
-    const target = found.find((entry) => entry.name === owner.name && !claimed.has(entry.path));
+    const runtimeState = runtimeOwners.has(owner.name);
+    if (!runtimeState && !gone.has(owner.name)) continue;
+    const target = runtimeState ? undefined : found.find((entry) => entry.name === owner.name && !claimed.has(entry.path));
     if (!target) {
-      if (!absent.has(owner.name)) continue;
+      if (!runtimeState && !absent.has(owner.name)) continue;
       owners.splice(owners.indexOf(owner), 1);
       removed.push({ name: owner.name, root: owner.root, nativeRoots: [...owner.nativeRoots ?? []] });
       for (const native of owner.nativeRoots ?? []) for (const manifest of [at(native, PROJECT), at(native, CARGO)]) {
-        const name = tree.exists(manifest) ? ownerManifestName(tree, manifest) : undefined;
+        const name = tree.exists(manifest) && !excludedFromOwners(manifest, policy) ? ownerManifestName(tree, manifest) : undefined;
         if (name !== undefined) { found.push({ path: manifest, root: native, name }); break; }
       }
       continue;
@@ -229,7 +237,7 @@ export function readOwnerTree(root: string, policy: OwnerTreePolicy = OWNER_TREE
     read: (path) => { try { return readFileSync(join(root, path), "utf8"); } catch { return undefined; } },
     ignored: (path) => {
       if (!owned) return false;
-      if (!ignoredCache.has(path)) ignoredCache.set(path, runToolSyncV1("git", ["check-ignore", "-q", "--", path], { cwd: root }).status === 0);
+      if (!ignoredCache.has(path)) ignoredCache.set(path, runToolSyncV1("git", ["-c", "core.fsmonitor=false", "check-ignore", "-q", "--", path], { cwd: root }).status === 0);
       return ignoredCache.get(path)!;
     },
   };

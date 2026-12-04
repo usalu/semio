@@ -1,0 +1,7 @@
+# Private CAD Post-Browser Custody
+
+The private acceptance runner binds the exact instance receipt and the staged CAD core names and hashes before the existing served verification. After a successful canonical browser journey, it requires the original server to remain live, the stage and core reference to remain unchanged, and the same served component and cores to pass the existing verifier a second time. It then checks the reference and server again before issuing the private acceptance result. Browser failures retain their actual exit and skip the additional verifier. The outer fresh continuation separately revalidates the frozen producer receipt, source witness, build log and stage after each successful journey; a custody refusal changes the continuation terminal to failure. These endpoint checks do not prove continuous immutability.
+
+The six schema-first vectors were checked by Ajv and a SQLite decision oracle. Three focused tests cover these vectors, changes during endpoint checking and verifier errors. The continuation suite passed 9/9, managed post-browser custody 2/2 and canonical roster custody 1/1. This is focused mocked and static evidence, not a browser verdict.
+
+At inspection the labeled warm producer and follower remained live, the follower was waiting for producer retirement, and no new component receipt existed. The follower launches the continuation from disk only after receipt admission; the continuation launches the private runner from disk. No browser or build was launched by this change.

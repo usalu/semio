@@ -111,7 +111,7 @@ mod job_bridge_and_live_mount;
 use job_bridge_and_live_mount::{decode_input, encode_input, prepare_result_demand};
 pub use job_bridge_and_live_mount::{
     close_demands, close_step, initialize, maintenance_demands, maintenance_pending, maintenance_step, prepare_snapshot_read, reconcile,
-    terminal_is_empty, with_live_visual, with_live_fields, fields_generation, FieldsGeneration, MountedFieldsView, retain_result_windows, source_version, take_pending_effects_retry, deferred_retirement_pending,
+    terminal_is_empty, with_live_visual, with_live_fields, fields_generation, FieldsGeneration, MountedFieldsView, retain_result_windows, source_version, take_pending_effects_retry, deferred_retirement_pending, mounted_ui_refresh_pending, take_mounted_ui_refresh,
 };
 #[cfg(test)]
 pub use job_bridge_and_live_mount::result_request_key;

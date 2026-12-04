@@ -32,6 +32,8 @@ fn cancellation_boundary_reached(boundary:Option<&str>,position:Option<(u8,usize
   Some("after-child-service-backing")=>position==Some((17,0,0)),
   Some("after-tool-service-backing")=>position==Some((18,semio_plugin_instance_app::ToolOperations::<App>::EFFECT_OUTBOX_FIELD+1,0)),
   Some("during-large-absent-field")=>position.is_some_and(|(phase,field,offset)|(phase,field)==MEDIA_DOWNLOAD_PREPARATION&&offset>0),
+  Some("before-member-control-slot")=>position==Some((26,0,0)),
+  Some("after-member-control-slot")=>position==Some((27,0,0)),
   None=>false,
   Some(_)=>panic!("unknown neutral native cancellation boundary"),
  }
@@ -176,6 +178,7 @@ fn exercise_original_native_window(cancel_at:Option<&str>, capture_query:bool) -
  let identity=app.as_ref().map(|app|{
   let native=app.get().expect("published native window");
   assert!(native.media.original_picker.is_none() && native.media.natural_source.is_none());
+  assert!(native.member_read_slot.terminal_is_empty());
   let delegate=semio_plugin_reactor_app::PluginAppDelegate::delegate_ref(app);
   assert_eq!(delegate.snapshot_ref().zoom,1.25);
   assert_eq!(delegate.time_travel_ref().time_travel_retirement_demands(POLICY.maintenance.maximum_copy_bytes).expect("fresh TimeTravel maintenance quote"),Default::default(),"opening must leave TimeTravel live maintenance idle");
@@ -329,6 +332,18 @@ fn exercise_original_native_window(cancel_at:Option<&str>, capture_query:bool) -
  released+=declaration_released;
  assert_eq!(initial+born,released,"actual declaration, native instance and caller graphs must close physically");
  (identity,initial+born==released)
+}
+
+#[test]
+fn mounted_member_slot_has_a_bounded_paid_native_placement() {
+    fn send<T: Send>() {}
+    type Slot = semio_plugin_instance_app::MountedMemberReadSlot<<App as ArtifactApp>::Snapshot>;
+    send::<Slot>();
+    let slot = Slot::empty();
+    assert!(slot.terminal_is_empty());
+    let demand = Admission::initialization_demand_at(26, 0, 0, 1 << 20, true).unwrap();
+    assert_eq!(demand.copy_bytes, Admission::INITIALIZATION_CURSOR_BYTES + 2 * std::mem::size_of::<Slot>());
+    assert_eq!(demand.capacity_bytes, 0);
 }
 
 #[test]

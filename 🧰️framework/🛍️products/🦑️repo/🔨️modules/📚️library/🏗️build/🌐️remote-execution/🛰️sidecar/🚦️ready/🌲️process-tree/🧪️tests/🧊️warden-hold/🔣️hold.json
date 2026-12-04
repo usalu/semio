@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "line": "Reading the project graph slice (0 s): the host warden holds the machine (danger); no slice worker is started until its memory is calm again, so a worker is never started into pressure.",
+      "wait": true
+    },
+    {
+      "line": "Lese den Projektgraph-Ausschnitt (0 s): der Host-Wächter hält den Rechner an (danger); es wird kein Worker gestartet.",
+      "wait": true
+    },
+    {
+      "line": "Reading the project graph slice (0 s): thinking",
+      "wait": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "fresh owned danger hold",
+      "phase": "reading",
+      "owned": true,
+      "hold": true,
+      "since": 1000,
+      "written": 8000,
+      "now": 9000,
+      "live": true
+    },
+    {
+      "id": "unowned",
+      "phase": "reading",
+      "owned": false,
+      "hold": true,
+      "since": 1000,
+      "written": 8000,
+      "now": 9000,
+      "live": false
+    },
+    {
+      "id": "warden calm or missing",
+      "phase": "reading",
+      "owned": true,
+      "hold": false,
+      "since": 1000,
+      "written": 8000,
+      "now": 9000,
+      "live": false
+    },
+    {
+      "id": "stale heartbeat",
+      "phase": "reading",
+      "owned": true,
+      "hold": true,
+      "since": 1000,
+      "written": 2000,
+      "now": 9000,
+      "live": false
+    },
+    {
+      "id": "maximum hold reached",
+      "phase": "reading",
+      "owned": true,
+      "hold": true,
+      "since": 0,
+      "written": 100000,
+      "now": 100000,
+      "live": false
+    },
+    {
+      "id": "wrong phase",
+      "phase": "executing",
+      "owned": true,
+      "hold": true,
+      "since": 1000,
+      "written": 8000,
+      "now": 9000,
+      "live": false
+    }
+  ]
+}

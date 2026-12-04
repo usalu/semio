@@ -24,7 +24,7 @@ import { spawnSync } from "node:child_process";
 const root = resolve(import.meta.dir, "../../../../../../.."), dashboard = resolve(import.meta.dir, "../..");
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const fixture = read(join(dashboard, "🧪️tests/🧫️fixtures/🧭️authority/🔣️.json"));
-const authority = read(join(dashboard, "🧬️schema/🧭️authority/🔣️.json")), oracle = new Ajv2020({ strict: false, allErrors: true });
+const authority = read(join(dashboard, "🧬️schema/🧭️authority/🔣️.json")), oracle = new Ajv({ strict: false, allErrors: true });
 const validate = oracle.compile(authority), neutralAlias = new RegExp(authority.properties.scripts.additionalProperties.pattern);
 const accepts = (scripts: Record<string, unknown>) => Object.entries(fixture.scripts).every(([name, command]) => scripts[name] === command) && Object.entries(scripts).every(([name, command]) => Object.hasOwn(fixture.scripts, name) || typeof command === "string" && neutralAlias.test(command));
 const allowedPath = (path: string) => {
@@ -249,9 +249,11 @@ test("launcher input batches and viewport bounds match independent DOM and clamp
 
 test("typed repo actions agree with shared vectors and independent schema validation", () => {
   const vectors = read(join(dashboard, "🧫️fixtures/🏛️repo-action/🔣️.json"));
-  const validateAction = new Ajv2020({ strict: false, allErrors: true }).compile(read(join(dashboard, "🧬️schema/🏛️repo-action/🔣️.json")));
+  const validateAction = new Ajv({ strict: false, allErrors: true }).compile(read(join(dashboard, "🧬️schema/🏛️repo-action/🔣️.json")));
   const registry = read(join(dashboard, "🧬️schema/🎮️registry/🔣️.json")), tree = read(join(dashboard, "🧬️schema/🔣️.json"));
-  const oracle = new Ajv2020({ strict: false, allErrors: true }); oracle.addSchema(registry); oracle.addSchema(tree);
+  const oracle = new Ajv({ strict: false, allErrors: true }); oracle.addSchema(registry);
+  const treeOracle = new Ajv2020({ strict: false, allErrors: true }); treeOracle.addSchema(tree);
+  const repoLeaf = treeOracle.getSchema(`${tree.$id}#/$defs/RepoLeaf`)!;
   const text = (value: unknown) => typeof value === "string" && value.trim().length > 0 && [...value].length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
   const ticket = (value: unknown) => typeof value === "string" && /^\d{2}\/\d{2}\/\d{2}\/[A-Z0-9]+(?:-[A-Z0-9]+)*(?:\/[A-Z0-9]+(?:-[A-Z0-9]+)*)*$/.test(value);
   const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -271,7 +273,8 @@ test("typed repo actions agree with shared vectors and independent schema valida
     expect(validateAction(row.action), `${row.key}: ${JSON.stringify(validateAction.errors)}`).toBe(true);
     expect(oracle.getSchema(`${registry.$id}#/$defs/CommandId`)!(`repo:${row.key}`), row.key).toBe(true);
     expect(oracle.getSchema(`${registry.$id}#/$defs/Reference`)!(`repo:${row.key}`), row.key).toBe(false);
-    expect(oracle.getSchema(`${tree.$id}#/$defs/RepoLeaf`)!({ kind: "repo", action: row.key, goArgv: row.argv }), row.key).toBe(true);
+    expect(repoLeaf({ kind: "repo", action: row.key }), row.key).toBe(true);
+    expect(repoLeaf({ kind: "repo", action: row.key, goArgv: ["goal", "list"] }), row.key).toBe(false);
   }
   for (const action of vectors.invalid) {
     expect(accepts(action), JSON.stringify(action)).toBe(false);

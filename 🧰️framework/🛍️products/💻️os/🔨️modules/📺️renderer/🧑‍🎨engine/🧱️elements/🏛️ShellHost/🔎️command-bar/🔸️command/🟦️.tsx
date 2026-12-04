@@ -1,8 +1,9 @@
 /** 🔸️ The command phase of useCommandBar. */
 import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
 import { SemioFaultError, SURFACE_FAULT_CODES, type CommandAddress, type CommandInvocation, type LocalizedLabel, resolveModeTools, resolveUiDirtyScope } from "@semio-tech/framework";
 import { SHELL_HUB_ROUTE } from "../../🔀️surface-switch/🟦️.ts";
-import { performShellOwnedTransferV1 } from "../../📨️program-invocation/🟦️.ts";
+import { isShellMediaExportV1, performShellOwnedTransferV1 } from "../../📨️program-invocation/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { toggleDocumentFullscreen, useShellKeydown } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID, EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -79,11 +80,17 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         showTransientNotice(viewerReadOnlyNoticeText(uiLocale), "info", SURFACE_FAULT_CODES.ViewerReadOnly);
         return;
       }
-      if (commandRoutesThroughInputFunnelV1(commandId)) {
+      if (commandRoutesThroughInputFunnelV1(commandId) || isShellMediaExportV1(commandId)) {
         void onActionStable({ controllerId: target.app.controllerId, action: commandId, commandAddress: address as NonNullable<ShellInputActionV1["commandAddress"]>, args: args ?? {} });
         return;
       }
-      const dispatchViewState = injectActiveUtility(resolvedTargetViewState(target));
+      let dispatchViewState: ReturnType<typeof injectActiveUtility>;
+      try {
+        dispatchViewState = withMountedScenePagingV1(injectActiveUtility(resolvedTargetViewState(target)), target.app.windowKinds);
+      } catch {
+        showTransientNotice(shellLabel("ui.common.renderError"), "error");
+        return;
+      }
       const invocation: CommandInvocation = { address, arguments: args ?? {} };
       const commandOrigin = captureDialogOrigin(session);
       if (!isCurrentDialogOrigin(commandOrigin)) return;

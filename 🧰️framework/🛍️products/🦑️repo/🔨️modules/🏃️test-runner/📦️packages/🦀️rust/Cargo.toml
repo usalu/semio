@@ -16,9 +16,11 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }
+semio-framework-repo-test-file-plan = { path = "../../../📚️library/🏗️build/🔬️test-file/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../🏠️workspace/📦️packages/🦀️rust" }
 
 [dev-dependencies]

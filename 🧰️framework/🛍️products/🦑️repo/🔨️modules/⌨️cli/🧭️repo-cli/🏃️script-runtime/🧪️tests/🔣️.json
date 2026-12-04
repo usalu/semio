@@ -1,0 +1,11 @@
+[
+  {"name":"macos-script","platform":"darwin","kind":"script","namespace":"managed","runtime":true,"admitted":true},
+  {"name":"linux-workspace","platform":"linux","kind":"workspace","namespace":"managed","runtime":true,"admitted":true},
+  {"name":"windows-script","platform":"win32","kind":"script","namespace":"managed","runtime":true,"admitted":true},
+  {"name":"build-attached","platform":"darwin","kind":"build","namespace":"managed","runtime":true,"admitted":true},
+  {"name":"runtime-missing","platform":"linux","kind":"script","namespace":"managed","runtime":false,"admitted":false},
+  {"name":"unmanaged-root","platform":"win32","kind":"workspace","namespace":"unmanaged","runtime":true,"admitted":false},
+  {"name":"cold-root","platform":"darwin","kind":"script","namespace":"cold","runtime":true,"admitted":false},
+  {"name":"unattached-cache","platform":"linux","kind":"workspace","namespace":"detached","runtime":true,"admitted":false},
+  {"name":"foreign-link","platform":"win32","kind":"script","namespace":"invalid","runtime":true,"admitted":false}
+]

@@ -1,0 +1,8 @@
+[
+ {"stage":"after-a","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"}],"pass":true},
+ {"stage":"after-a","before":[],"a":[],"b":[],"pass":false},
+ {"stage":"after-a","before":[],"a":[{"index":0,"id":"step-a","kind":"Cut"}],"b":[{"index":0,"id":"step-b","kind":"Cut"}],"pass":false},
+ {"stage":"after-b","before":[{"index":0,"id":"step-a","kind":"Cut"}],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-a","kind":"Cut"}],"pass":false},
+ {"stage":"after-b","before":[{"index":0,"id":"step-a","kind":"Cut"}],"a":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"b":[{"index":0,"id":"step-a","kind":"Cut"},{"index":1,"id":"step-b","kind":"Cut"}],"pass":true},
+ {"stage":"after-a","before":[],"a":[{"index":0,"id":"step-a","kind":"Drill"}],"b":[{"index":0,"id":"step-a","kind":"Drill"}],"pass":false}
+]

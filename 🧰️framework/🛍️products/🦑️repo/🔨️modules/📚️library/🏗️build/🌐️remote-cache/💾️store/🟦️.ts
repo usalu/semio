@@ -4,21 +4,23 @@ import {join} from "node:path";
 import {requireRemoteCacheShapeV1} from "../🟦️.ts";
 import type {CasStoreV1} from "../../🗄️cas/🗃️store/🟦️.ts";
 import type {RemoteCacheBlobRowV1,RemoteCacheDropV1} from "../🧹️collector/🟦️.ts";
-import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,judgeRemoteCacheStalenessV1,liveRemoteCacheReferencesV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,scanRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
+import {entryReusedV1,keepValueV1,acquireRemoteCacheLockV1,planRemoteCacheBlobBoundV1,planRemoteCacheCollectionV1,REMOTE_CACHE_COLLECTOR_LOCK_V1,removeRemoteCacheEntryV1,walkRemoteCacheDirectoryV1,type RemoteCacheStepV1} from "../🧹️collector/🟦️.ts";
 import {parseRemoteCacheActionResultV1} from "../🔬️action-result/🟦️.ts";
 import {RemoteCacheLedgerV1,type RemoteCacheRetentionStatusV1} from "../🧾️ledger/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
-import {planRemoteCachePinsV1,remoteCacheOwnHolderV1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
+import {foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
-import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,scanRemoteCacheMetaV1,shareRemoteCacheMetaStringsV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
+import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,walkRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
+import {RemoteCacheDigestMapV1,RemoteCacheIndexV1} from "../🗂️index/🟦️.ts";
 import {protectedKindV1,requireSlotShapeV1,SLOT_GRACE_MILLISECONDS_V1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1,type TombstoneV1} from "../../🪢️slots/🟦️.ts";
-import {stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
+import {judgeStalenessIndexV1,stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
 import {REMOTE_CACHE_ORPHANS_V1,remoteCacheOrphanTrackedV1,remoteCacheOrphansDueV1} from "../🧽️orphans/🟦️.ts";
 import {CasCapRefusalV1} from "../../🗄️cas/🚦️guard/🟦️.ts";
 import {remoteCacheFileBudgetOfMachineV1,remoteCacheWidthV1} from "../📏️fd-budget/🟦️.ts";
 import {ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {followAbort,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🗂️ Names the three keyspaces one store partitions: Bazel action results, Bazel content blobs and Nx task archives; the only place that spells them, so every other module reads them from here. */
 export const REMOTE_CACHE_KINDS_V1={ac:"ac",cas:"cas",nx:"nx"} as const;
@@ -38,8 +40,15 @@ const hostPutFailureV1=(error:unknown):RemoteCachePutOutcomeV1=>{const row=error
 /** 🚨️ The shortest time between two collections that a capacity refusal of the host store asks for: the refusal says the store is at its cap in force, the next upload of the same unit comes seconds later (`retry-after`), so the room is made now and not when the admitted bytes next reach their trigger (five percent of the bound, at most every thirty seconds). */
 const CAPACITY_RELIEF_MILLISECONDS_V1=5000;
 
-/** 🧺️ How many blob sizes the store remembers (the oldest quarter leaves when the memory is full, a size is read again by one stat). */
-const BLOB_SIZES_MAXIMUM_V1=262144;
+/** 🪪️ How long after a capacity refusal a write first waits for the relief that refusal started (backpressure), and the longest it waits: the wait ends with the relief, the write's own signal or this bound, then the write goes on and is refused (507) only if the room still is not there. */
+export const CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1=30000;
+export const CAPACITY_RELIEF_WAIT_MILLISECONDS_V1=8000;
+
+/** 🪜️ The fewest entries an index budget allows and the bytes one row is taken to cost before the index measured its own. */
+const ENTRY_CAP_FLOOR_V1=1024,ROW_BYTES_BEFORE_MEASURED_V1=1200,TOMBSTONE_ROW_BYTES_V1=96,CAUSE_BYTES_V1=96,TOMBSTONES_WITHOUT_BUDGET_V1=200000;
+
+/** 🔌️ What the store tells the provenance of its server: who put an entry (for the drop rows) and that an entry left (on every removal: eviction, collection, retirement, a superseded or vanished file), so the provenance holds no row of an entry the store no longer has. */
+export type RemoteCacheOriginsV1=Readonly<{origin(namespace:string,kind:string,key:string):string|undefined;forget(namespace:string,kind:string,key:string):void}>;
 
 /** 🔄️ How long a store trusts the rows it holds: a refresh in between only lists the names (see `scan`), and a full scan that looks at every file again follows after this time (an hour). */
 const FULL_SCAN_MILLISECONDS_V1=3600000;
@@ -53,8 +62,8 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 /** 🥀️ How a store judges staleness: the mode (`off`, `dry-run` only records, `enforce` retires and refuses), the digests of the synchronized tree, the toolchain identities that are the fleet's (`undefined` judges none), how many examples a report keeps, the milliseconds after which an entry that looks stale on arrival is looked at again and the manifest names of an action result that carry a declaration. */
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
-/** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?():Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+/** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the bytes the index may take in memory (`indexBytes`: the store holds at most as many entries as rows of the measured size of its index fit, the least valuable leave first), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
+export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?():Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
 /** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
 export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
@@ -71,7 +80,7 @@ export type RemoteCacheEntryV1=Readonly<{path:string;size:number}>;
 /** 🔑️ Names how a write treats an existing value: `replace` overwrites, `keep` refuses to overwrite and `content` is idempotent because the key is the content digest. */
 export type RemoteCachePutModeV1="replace"|"keep"|"content";
 
-/** 🪢️ One entry brought back to current by `claim`. */
+/** 🎟️ One entry brought back to current by `claim`. */
 export type RemoteCacheClaimOutcomeV1="claimed"|"missing";
 
 const NAMESPACE=/^[a-z0-9][a-z0-9._-]{0,63}$/u,KEYS:Readonly<Record<RemoteCacheKindV1,RegExp>>={ac:/^[0-9a-f]{64}$/u,cas:/^[0-9a-f]{64}$/u,nx:/^[a-z0-9_-]{1,128}$/u};
@@ -83,84 +92,112 @@ export function requireRemoteCacheAddressV1(namespace:string,kind:RemoteCacheKin
  if(!KEYS[kind]?.test(key))throw Error(`Remote cache key for ${kind} required`);
 }
 
-/** 🏛️ Stores remote cache values as files in a bounded directory with atomic writes, content verification and least-recently-used eviction; one process owns a directory at a time, other processes may only collect it. */
+/** 🏛️ Stores remote cache values as files in a bounded directory with atomic writes, content verification and least-recently-used eviction; one process owns a directory at a time, other processes may only collect it. Everything it knows of its entries lives in one compact {@link RemoteCacheIndexV1} (keys, columns and digest ids, no JavaScript object per entry) and every blob it follows for its pins is a digest id of that index, so the retained set grows with the entries alone and the entries are bounded by `indexBytes`.
+ * @see ../🗂️index/🟦️.ts */
 export class RemoteCacheStoreV1{
- private readonly index=new Map<string,{size:number;accessed:number}>();
- private readonly slots=new Map<string,RemoteCacheMetaV1>();
+ private readonly index=new RemoteCacheIndexV1();
  private readonly inflight=new Set<string>();
- private bytes=0;
  private evictedEntries=0;
  private evictedBytes=0;
  private evictedBlobBytes=0;
  private relievedAt=0;
+ private relief:Promise<void>|undefined;
+ private pressureUntil=0;
  private referencedBlobBytes:number|null=null;
  private lastBound:number|null=null;
- private graphProtected:Readonly<{keys:ReadonlySet<string>;bytes:number}>={keys:new Set(),bytes:0};
+ private protectedRows=new Set<number>();
+ private protectedBytes=0;
  private graphEvicted=0;
  private heldSharedBytes=0;
- private lastPinned:ReadonlySet<string>=new Set();
- private overlap=new Set<string>();
- private readonly released=new Set<string>();
+ private lastPinned=new RemoteCacheDigestMapV1(this.index.digests);
+ private readonly overlap=new RemoteCacheDigestMapV1(this.index.digests);
+ private readonly released=new RemoteCacheDigestMapV1(this.index.digests);
+ private readonly fresh=new RemoteCacheDigestMapV1(this.index.digests);
+ private readonly adopted=new RemoteCacheDigestMapV1(this.index.digests);
+ private readonly superseded=new RemoteCacheDigestMapV1<number>(this.index.digests);
  private pinStats:RemoteCachePinStatsV1|null=null;
- private readonly superseded=new Map<string,number>();
+ private blobPlanned:{fingerprint:number;writtenAt:number}|undefined;
+ private pinWritten:{fingerprint:number;writtenAt:number}|undefined;
+ private heapRead:(()=>number)|undefined;
+ private readonly phaseHeap=new Map<string,{beforeBytes:number;afterBytes:number;milliseconds:number;atMs:number}>();
  private admitted=0;
- private readonly born=new Map<string,number>();
  private readonly created=new Map<string,number>();
  private orphansAt=0;
  private lastTrigger=0;
- private readonly refCache=new Map<string,readonly string[]>();
- private readonly blobSizes=new Map<string,number>();
  private reserved=0;
  private clock=0;
  private readonly ledger:RemoteCacheLedgerV1|undefined;
  private scanned=false;
+ private indexing:Promise<void>=Promise.resolve();
  private fullScanAt=0;
  private presentAt=0;
  private present=0;
- private readonly bySlot=new Map<string,Set<string>>();
+ private judgedRows=0;
  private queuedCollect:Promise<void>|undefined;
  private queuedNeed=0;
  private readonly closing=new AbortController();
  private cursor=0;
- private adopted:ReadonlySet<string>=new Set();
- private readonly fresh=new Set<string>();
  private pinTimer:ReturnType<typeof setTimeout>|undefined;
- private originOf:((namespace:string,kind:string,key:string)=>string|undefined)|undefined;
+ private origins:RemoteCacheOriginsV1|undefined;
  private collecting:Promise<void>=Promise.resolve();
- private verdicts:ReadonlyMap<string,StalenessVerdictV1>|undefined;
  private report:ReturnType<typeof stalenessReportV1>|undefined;
  private readonly refused:Record<string,number>={};
- private retired=new Map<string,StaleCauseV1>();
+ private readonly retired=new RemoteCacheDigestMapV1<StaleCauseV1>(this.index.digests);
+ private readonly causes=new Map<string,StaleCauseV1>();
+ private causeBytes=0;
  private readonly writing=join(".tmp",`${process.pid}-${ownProcessIdentityV1().startMs}-${randomUUID()}`);
  private readonly options:RemoteCacheStoreOptionsV1; private constructor(options:RemoteCacheStoreOptionsV1){this.options=options;this.ledger=options.retention===undefined?undefined:new RemoteCacheLedgerV1({clock:()=>Date.now()});}
  private slice():CasSlicerV1{return this.options.slicer?.()??createCasSlicerV1(this.options.sliceMilliseconds??8);}
- private slotKey(relative:string,meta:RemoteCacheMetaV1):string|undefined{const [namespace,kind]=relative.split("/");return kind==="ac"?`${namespace}\0${meta.slot}`:undefined;}
- private setSlot(relative:string,held:RemoteCacheMetaV1):void{this.dropSlot(relative);const meta=shareRemoteCacheMetaStringsV1(held);this.slots.set(relative,meta);const key=this.slotKey(relative,meta);if(key===undefined)return;let rows=this.bySlot.get(key);if(rows===undefined)this.bySlot.set(key,rows=new Set());rows.add(relative);}
- private dropSlot(relative:string):void{const meta=this.slots.get(relative);if(meta===undefined)return;this.slots.delete(relative);const key=this.slotKey(relative,meta),rows=key===undefined?undefined:this.bySlot.get(key);rows?.delete(relative);if(rows?.size===0)this.bySlot.delete(key!);}
- private clearSlots():void{this.slots.clear();this.bySlot.clear();}
+ private forget(relative:string):void{const row=this.index.remove(relative);if(row>=0)this.protectedRows.delete(row);if(this.origins===undefined)return;const[namespace,kind,,key]=relative.split("/");if(namespace!==undefined&&kind!==undefined&&key!==undefined)this.origins.forget(namespace,kind,key);}
+ /** 🪦️ Holds the tombstone of one retired blob as a digest id of the index, its cause shared by every blob it retired, the newest last. */
+ private tombstone(blob:string,cause:StaleCauseV1):void{
+  const name="path" in cause?`${cause.path}\u0000${cause.sha256}`:`\u0001${cause.toolchain}`;let held=this.causes.get(name);
+  if(held===undefined){held=cause;this.causes.set(name,held);this.causeBytes+=name.length*2+CAUSE_BYTES_V1;}
+  const id=this.index.digests.find(blob);if(id>=0)this.retired.delete(id);this.retired.add(blob,held);
+ }
+ /** ✂️ Keeps the newest tombstones the budget allows (one per entry the cap admits) and the causes they still name. */
+ private trimTombstones():void{
+  const limit=this.entryCap??TOMBSTONES_WITHOUT_BUDGET_V1;
+  for(const id of this.retired.ids()){if(this.retired.size<=limit)break;this.retired.delete(id);}
+  const used=new Set<StaleCauseV1>();for(const [,cause] of this.retired.entries())used.add(cause);
+  for(const [name,cause] of this.causes)if(!used.has(cause)){this.causes.delete(name);this.causeBytes-=name.length*2+CAUSE_BYTES_V1;}
+ }
+ /** 🔍️ The tombstones as the judge reads them: the cause of a blob named by its hex digest and every distinct cause. */
+ private get tombstones():Readonly<{get(blob:string):StaleCauseV1|undefined;values():Iterable<StaleCauseV1>}>{const retired=this.retired,digests=this.index.digests;return {get:blob=>{const id=digests.find(blob);return id<0?undefined:retired.get(id);},values:()=>this.causes.values()};}
+ private isGraph(relative:string):boolean{const row=this.index.row(relative);return row>=0&&protectedKindV1(this.index.declaredKindOf(row));}
  /** 🪙️ The most bytes one entry may hold (a constant of the store, so a request reads it without a census). */
  get maximumEntryBytes():number{return this.options.maximumEntryBytes;}
  private get grace():number{return this.options.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;}
  private storedClock=0;
  private stamp():number{return this.storedClock=Math.max(Date.now(),this.storedClock+1);}
+ /** 🧢️ The most entries the index budget allows now: the budget over the measured bytes of one row plus one tombstone with its share of the causes (the store keeps at most one tombstone per entry the cap admits, so index and tombstones together stay within the budget; `undefined` without a budget). */
+ get entryCap():number|undefined{
+  const budget=this.options.indexBytes;if(budget===undefined)return undefined;
+  const row=this.index.size===0?ROW_BYTES_BEFORE_MEASURED_V1:Math.max(256,this.index.footprintBytes/this.index.size),tombstone=TOMBSTONE_ROW_BYTES_V1+(this.retired.size===0?CAUSE_BYTES_V1:this.causeBytes/this.retired.size);
+  return Math.max(ENTRY_CAP_FLOOR_V1,Math.floor(budget/(row+tombstone)));
+ }
 
- /** 🚪️ Opens the directory, drops the partial writes of dead processes and indexes the stored values, publishing progress and stopping when cancelled. */
+ /** 🚪️ Opens the directory, drops the partial writes of dead processes and indexes the stored values, publishing progress and stopping when cancelled. With `startupScan: "background"` it answers at once and reads the directory behind (`indexed`): reads and writes work from the first moment, and no collection runs before the index is complete, so a successor of a hand-over listens in seconds and never judges or evicts on a partial index. */
  static async open(options:RemoteCacheStoreOptionsV1):Promise<RemoteCacheStoreV1>{
   requireRemoteCacheShapeV1("StoreBounds",Object.fromEntries(Object.entries({maximumBytes:options.maximumBytes,maximumEntryBytes:options.maximumEntryBytes,maximumAgeMilliseconds:options.maximumAgeMilliseconds}).filter(([,value])=>value!==undefined)),"Finite remote cache bounds required");
   if(options.maximumEntryBytes>options.maximumBytes)throw Error("Finite remote cache bounds required: an entry cannot exceed the store");
   const store=new RemoteCacheStoreV1(options);
   await mkdir(store.root,{recursive:true});await mkdir(join(store.root,".tmp"),{recursive:true});
-  try{for(const row of JSON.parse(await readFile(join(store.root,".retention","retired.json"),"utf8")) as unknown[]){try{requireSlotShapeV1("Tombstone",row,"tombstone");const{blob,...cause}=row as TombstoneV1;store.retired.set(blob,cause as StaleCauseV1);}catch{}}}catch{}
+  try{for(const row of JSON.parse(await readFile(join(store.root,".retention","retired.json"),"utf8")) as unknown[]){try{requireSlotShapeV1("Tombstone",row,"tombstone");const{blob,...cause}=row as TombstoneV1;store.tombstone(blob,cause as StaleCauseV1);}catch{}}store.trimTombstones();}catch{}
   for(const name of await readdir(join(store.root,".tmp")))if(!/^\d+-\d+-/u.test(name)||!processHolderAliveV1({pid:Number.parseInt(name,10),startMs:Number(name.split("-")[1])}))await rm(join(store.root,".tmp",name),{recursive:true,force:true});
   await mkdir(store.temporary,{recursive:true});
   if(store.ledger)try{store.ledger.restore(JSON.parse(await readFile(join(store.root,".retention","ledger.json"),"utf8")));}catch{}
   if(options.host&&options.retention)try{await store.restorePins();}catch{}
-  const ready=():void=>{options.onEvent?.({stage:"ready",entries:store.index.size,bytes:store.bytes});};
+  const ready=():void=>{options.onEvent?.({stage:"ready",entries:store.index.size,bytes:store.index.bytes});};
   if(options.startupScan==="await"){await store.scan(32);ready();void store.exclusively(()=>store.collect()).catch(()=>undefined);return store;}
   const scanned=store.exclusively(()=>store.refresh(options.startupScan==="background"?4:32)).then(ready);
-  if(options.startupScan==="background")void scanned.catch(()=>undefined);else await scanned;
+  store.indexing=scanned.catch(()=>undefined);
+  if(options.startupScan!=="background")await scanned;
   return store;
  }
+
+ /** ⌛️ Settles once the first read of the directory ended (at once unless the store opened with a background scan). */
+ indexed():Promise<void>{return this.indexing;}
 
  /** 📁️ The versioned root below the store directory. */
  get root():string{return join(this.options.directory,"v1");}
@@ -183,12 +220,11 @@ export class RemoteCacheStoreV1{
   if(hash===undefined)return undefined;
   const entry=await this.options.host!.get(hash);
   if(entry===undefined){await unlink(this.path(relative)).catch(()=>undefined);return undefined;}
-  const now=this.tick()/1000,row=this.index.get(relative);if(row)row.accessed=this.clock;
+  const now=this.tick()/1000,row=this.index.row(relative);if(row>=0)this.index.touch(row,this.clock);
   void utimes(this.path(relative),now,now).catch(()=>{});
   return Object.freeze({path:entry.path,size:entry.size});
  }
 
- /** 🔄️ Rebuilds the index from the files on disk, so values collected or removed by another process stop counting, then collects what exceeds the bounds. */
  /** 🔒️ Runs a full scan only while no other process of this directory scans (the successor of a handover and the process it replaces never scan at the same time): the collector lock is the turn, taken again every `scanRetryMilliseconds` until it is free. */
  async exclusively(work:()=>Promise<void>):Promise<void>{
   for(;;){
@@ -199,27 +235,27 @@ export class RemoteCacheStoreV1{
   }
  }
 
- /** 🗺️ Reads the files on disk into the index and the sidecars into the slots, without collecting: all a successor of a hand-over needs before it listens (the collection follows behind its first answers). An `incremental` scan trusts the rows and sidecars this process holds (it is the only writer of its directory, a collector only removes): it lists the names, drops what is gone and reads only what is new, so a refresh costs the names of the directories instead of a stat and a parse per entry; a full scan runs at the start and again every `fullScanMilliseconds`. */
+ /** 🗺️ Reads the files on disk into the index and the sidecars into its rows, without collecting, as a mark and sweep: every file found marks its row (new files become rows), every row no file marked and nobody used since the scan began leaves; the sidecars follow the same way. Nothing is gathered beside the index, so a scan of half a million entries allocates its file names and nothing that lives on. An `incremental` scan trusts the rows and sidecars this process holds (it is the only writer of its directory, a collector only removes): it lists the names, drops what is gone and reads only what is new; a full scan reads every file again and runs at the start and every `fullScanMilliseconds`. */
  async scan(requested:number=4,incremental:boolean=false):Promise<void>{
-  const width=remoteCacheWidthV1(requested,this.options.fileBudget??remoteCacheFileBudgetOfMachineV1()),known=incremental?this.index:undefined;
-  const began=Date.now(),found=await scanRemoteCacheDirectoryV1(this.root,{concurrency:width,...this.options.signal?{signal:this.options.signal}:{},...known===undefined?{}:{known},onProgress:(_stage,entries,bytes)=>this.options.onEvent?.({stage:"scan",entries,bytes})});
-  const metas=await scanRemoteCacheMetaV1(this.root,{has:(relative:string)=>found.has(relative)||this.index.has(relative)},this.options.signal,width,incremental?this.slots:undefined);
-  if(incremental){
-   for(const[relative,row]of this.index)if(!found.has(relative)&&row.accessed<began)this.index.delete(relative);
-   for(const[relative,row]of found)if(!this.index.has(relative))this.index.set(relative,row);
-   for(const[relative,meta]of this.slots)if(!this.index.has(relative)&&meta.storedAt<began)this.dropSlot(relative);
-   for(const[relative,meta]of metas)if(!this.slots.has(relative)&&this.index.has(relative)){this.setSlot(relative,meta);this.storedClock=Math.max(this.storedClock,meta.storedAt);}
-   this.bytes=0;for(const row of this.index.values()){this.clock=Math.max(this.clock,row.accessed);this.bytes+=row.size;}
-  }else{
-   const touched=[...this.index].filter(([,row])=>row.accessed>=began),stored=[...this.slots].filter(([,meta])=>meta.storedAt>=began);
-   this.index.clear();this.clearSlots();this.bytes=0;
-   for(const[relative,row]of found)this.index.set(relative,row);
-   for(const[relative,row]of touched)this.index.set(relative,row);
-   for(const row of this.index.values()){this.clock=Math.max(this.clock,row.accessed);this.bytes+=row.size;}
-   for(const[relative,meta]of [...metas,...stored]){this.setSlot(relative,meta);this.storedClock=Math.max(this.storedClock,meta.storedAt);}
-  }
-  for(const key of this.refCache.keys())if(!this.index.has(key))this.refCache.delete(key);
-  for(const key of this.born.keys())if(!this.index.has(key))this.born.delete(key);
+  const width=remoteCacheWidthV1(requested,this.options.fileBudget??remoteCacheFileBudgetOfMachineV1()),index=this.index,began=Date.now();
+  let found=new Uint8Array(Math.max(1024,index.extent*2)),read=new Uint8Array(found.length);
+  const mark=(marks:Uint8Array<ArrayBuffer>,row:number):Uint8Array<ArrayBuffer>=>{if(row>=marks.length){const next=new Uint8Array(Math.max(row+1,marks.length*2));next.set(marks);marks=next;}marks[row]=1;return marks;};
+  index.pause();
+  try{
+   const known=incremental?{get:(key:string)=>{const row=index.row(key);return row<0?undefined:{size:index.sizeOf(row),accessed:index.accessedOf(row)};}}:undefined;
+   await walkRemoteCacheDirectoryV1(this.root,(key,size,accessed)=>{
+    let row=index.row(key);
+    if(row<0)row=index.upsert(key,size,accessed);else if(!incremental&&index.accessedOf(row)<began)index.upsert(key,size,accessed);
+    this.clock=Math.max(this.clock,index.accessedOf(row));found=mark(found,row);
+   },{concurrency:width,...this.options.signal?{signal:this.options.signal}:{},...known===undefined?{}:{known},onProgress:(_stage,entries,bytes)=>this.options.onEvent?.({stage:"scan",entries,bytes})});
+   for(const row of index.rows())if(found[row]!==1&&index.accessedOf(row)<began)this.forget(index.key(row));
+   await walkRemoteCacheMetaV1(this.root,{has:(key:string)=>index.row(key)>=0},(key,meta)=>{
+    const row=index.row(key);if(row<0)return;
+    read=mark(read,row);if(meta===undefined||(index.storedAtOf(row)??0)>=began)return;
+    index.setMeta(row,meta);this.storedClock=Math.max(this.storedClock,meta.storedAt);
+   },this.options.signal,width,incremental?(key:string)=>{const row=index.row(key);return row>=0&&index.hasMeta(row);}:undefined);
+   if(!incremental)for(const row of index.rows())if(index.hasMeta(row)&&read[row]!==1&&(index.storedAtOf(row)??0)<began)index.clearMeta(row);
+  }finally{index.resume();}
   this.scanned=true;if(!incremental)this.fullScanAt=began;
  }
 
@@ -229,44 +265,56 @@ export class RemoteCacheStoreV1{
   await this.scan(requested,!full);await this.collect();
  }
 
- /** 🫧️ Drops what the store rebuilds on demand (the reference lists read from the sidecars of entries): the memory a server gives back under pressure; nothing a read or a write needs for correctness goes. */
- shed():void{this.refCache.clear();this.verdicts=undefined;}
- /** 🧮️ How many rows every structure of the store holds right now (the retained set of the process, read without a restart): the governor's facts file carries it beside the heap statistics of the runtime. */
- memoryRows():Readonly<Record<string,number>>{return Object.freeze({index:this.index.size,slots:this.slots.size,bySlot:this.bySlot.size,refCache:this.refCache.size,blobSizes:this.blobSizes.size,superseded:this.superseded.size,born:this.born.size,created:this.created.size,released:this.released.size,fresh:this.fresh.size,retired:this.retired.size,verdicts:this.verdicts?.size??0,inflight:this.inflight.size,adopted:this.adopted.size,overlap:this.overlap.size});}
+ /** 🔬️ Measures the heap around each scheduled phase of a pass (before and after, in bytes, with the duration) once a reader is given: the retained set of every phase is read without a restart from the facts file. */
+ observeHeap(read:()=>number):void{this.heapRead=read;}
+ phases():Readonly<Record<string,Readonly<{beforeBytes:number;afterBytes:number;milliseconds:number;atMs:number}>>>{return Object.freeze(Object.fromEntries(this.phaseHeap));}
+ private async phase<T>(name:string,run:()=>Promise<T>|T):Promise<T>{
+  const read=this.heapRead;if(read===undefined)return run();
+  const beforeBytes=read(),began=performance.now();
+  try{return await run();}finally{this.phaseHeap.set(name,{beforeBytes,afterBytes:read(),milliseconds:Math.round(performance.now()-began),atMs:Date.now()});}
+ }
+ /** 🫧️ Gives back what the index holds beyond its rows (the holes its lists left), the memory a server gives back under pressure; nothing a read or a write needs goes. */
+ shed():void{this.index.shrink();}
+ /** 🧲️ How many rows every structure of the store holds right now and the bytes the index takes (the retained set of the process, read without a restart): the governor's facts file carries it beside the heap statistics of the runtime. */
+ memoryRows():Readonly<Record<string,number>>{return Object.freeze({index:this.index.size,slotted:this.index.slotted,digests:this.index.digests.count,indexBytes:this.index.footprintBytes,entryCap:this.entryCap??-1,protected:this.protectedRows.size,superseded:this.superseded.size,created:this.created.size,released:this.released.size,fresh:this.fresh.size,pinned:this.lastPinned.size,retired:this.retired.size,causes:this.causes.size,tombstoneBytes:this.retired.size*TOMBSTONE_ROW_BYTES_V1+this.causeBytes,inflight:this.inflight.size,adopted:this.adopted.size,overlap:this.overlap.size,phases:this.phaseHeap.size});}
 
- /** 🔌️ Names where the origin of an entry comes from (the provenance of the server), so a drop row says who put what was dropped. */
- useOrigins(originOf:(namespace:string,kind:string,key:string)=>string|undefined):void{this.originOf=originOf;}
+ /** 🔗️ Links the provenance of the server: a drop row says who put what was dropped, and every entry that leaves the store leaves the provenance with it. */
+ useOrigins(origins:RemoteCacheOriginsV1):void{this.origins=origins;}
+ /** 🧾️ Whether the store holds an entry now. */
+ contains(namespace:string,kind:RemoteCacheKindV1,key:string):boolean{return this.index.row(this.relative(namespace,kind,key))>=0;}
 
  /** 📐️ The bytes the retention target needs: the measured put volume of the window per hour times the target hours (0 without a retention law or measurement). */
  retentionNeedBytes():number{const retention=this.options.retention;return retention===undefined||this.ledger===undefined?0:this.ledger.status({present:0,minimumAgeSeconds:0,targetHours:retention.targetHours,boundBytes:null}).needBytes;}
  private retentionStatus():{retained?:RemoteCacheRetentionStatusV1}{
   const retention=this.options.retention;if(retention===undefined||this.ledger===undefined)return {};
   const at=Date.now();
-  if(at-this.presentAt>PRESENT_REFRESH_MILLISECONDS_V1){const since=at-86400000;let present=0;for(const meta of this.slots.values())if(meta.storedAt>=since)present++;this.present=present;this.presentAt=at;}
+  if(at-this.presentAt>PRESENT_REFRESH_MILLISECONDS_V1){const since=at-86400000,index=this.index;let present=0;index.eachRow(row=>{if((index.storedAtOf(row)??-1)>=since)present++;});this.present=present;this.presentAt=at;}
   return {retained:this.ledger.status({present:this.present,minimumAgeSeconds:Math.floor(retention.minimumAgeMilliseconds/1000),targetHours:retention.targetHours,boundBytes:this.lastBound})};
  }
 
- /** 🔎️ Checks every action result for blobs that left the host store and, with `repair`, drops each one (nothing but the entry goes: its blobs are gone already); answers how many results were checked and which were dangling. */
+ /** 🪝️ Checks every action result for blobs that left the host store and, with `repair`, drops each one (nothing but the entry goes: its blobs are gone already); answers how many results were checked and which were dangling. */
  async verifyConsistency(repair:boolean,signal?:AbortSignal):Promise<Readonly<{checked:number;dangling:readonly string[];repaired:number}>>{
-  const host=this.options.host,dangling:string[]=[];let checked=0,repaired=0;
+  const host=this.options.host,dangling:string[]=[],index=this.index;let checked=0,repaired=0;
   if(host===undefined)return {checked,dangling,repaired};
-  for(const key of [...this.index.keys()]){
-   if(key.split("/")[1]!=="ac")continue;
-   signal?.throwIfAborted();checked++;
-   const refs=await this.entryRefs(key);
-   if(refs.length>0&&!(await host.has([...refs])).every(Boolean))dangling.push(key);
-  }
+  index.pause();
+  try{
+   for(const row of index.rows()){
+    if(!index.alive(row)||index.keyspaceOf(row)!=="ac")continue;
+    signal?.throwIfAborted();checked++;
+    const refs=await this.entryRefIds(row);
+    if(refs.length>0&&!(await host.has(Array.from(refs,id=>index.digests.hex(id)))).every(Boolean))dangling.push(index.key(row));
+   }
+  }finally{index.resume();}
   if(repair)for(const key of dangling){const[namespace,,,name]=key.split("/");await this.remove(namespace!,"ac",name!);repaired++;}
   return {checked,dangling,repaired};
  }
 
  /** 📊️ Reports the current fill. */
- usage():RemoteCacheStoreUsageV1{return Object.freeze({entries:this.index.size,bytes:this.bytes,reservedBytes:this.reserved,maximumBytes:this.options.maximumBytes,maximumEntryBytes:this.options.maximumEntryBytes,slotted:this.slots.size,...this.retentionStatus(),pins:this.pinStats,evictedEntries:this.evictedEntries,evictedBytes:this.evictedBytes,blobs:{referencedBytes:this.referencedBlobBytes,boundBytes:this.lastBound,evictedBytes:this.evictedBlobBytes,heldSharedBytes:this.heldSharedBytes,graph:{protectedEntries:this.graphProtected.keys.size,protectedBytes:this.graphProtected.bytes,reservedBytes:this.graphReserve(this.lastBound),evictedEntries:this.graphEvicted,supersededBytes:this.supersededBytes()}}});}
+ usage():RemoteCacheStoreUsageV1{return Object.freeze({entries:this.index.size,bytes:this.index.bytes,reservedBytes:this.reserved,maximumBytes:this.options.maximumBytes,maximumEntryBytes:this.options.maximumEntryBytes,slotted:this.index.slotted,...this.retentionStatus(),pins:this.pinStats,evictedEntries:this.evictedEntries,evictedBytes:this.evictedBytes,blobs:{referencedBytes:this.referencedBlobBytes,boundBytes:this.lastBound,evictedBytes:this.evictedBlobBytes,heldSharedBytes:this.heldSharedBytes,graph:{protectedEntries:this.protectedRows.size,protectedBytes:this.protectedBytes,reservedBytes:this.graphReserve(this.lastBound),evictedEntries:this.graphEvicted,supersededBytes:this.supersededBytes()}}});}
  private graphReserve(bound:number|null):number|null{const graph=this.options.graph;return bound===null||graph===undefined?null:Math.floor(bound*graph.sharePercent/100);}
- private supersededBytes():number{let bytes=0;const now=Date.now();for(const [hash,until] of this.superseded)if(until>now)bytes+=this.blobSizes.get(hash)??0;return bytes;}
- private isGraph(relative:string):boolean{return protectedKindV1(this.slots.get(relative)?.declaration?.kind);}
+ private supersededBytes():number{let bytes=0;const now=Date.now();for(const [id,until] of this.superseded.entries())if(until>now)bytes+=Math.max(0,this.index.digests.size(id));return bytes;}
 
- /** 🔍️ Looks one value up on disk and marks it recently used; a value another process removed is forgotten. */
+ /** 🍃️ Looks one value up on disk and marks it recently used; a value another process removed is forgotten. */
  async read(namespace:string,kind:RemoteCacheKindV1,key:string):Promise<RemoteCacheEntryV1|undefined>{
   requireRemoteCacheAddressV1(namespace,kind,key);
   if(kind==="cas"&&this.options.host)return this.options.host.get(key);
@@ -274,12 +322,10 @@ export class RemoteCacheStoreV1{
   const relative=this.relative(namespace,kind,key),path=this.path(relative);let info;
   try{info=await stat(path);}catch(error){
    if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
-   const gone=this.index.get(relative);
-   if(gone){this.index.delete(relative);this.bytes-=gone.size;}
+   this.forget(relative);
    return undefined;
   }
-  const now=this.tick(),row=this.index.get(relative);
-  if(row){this.bytes+=info.size-row.size;row.size=info.size;row.accessed=now;}else{this.index.set(relative,{size:info.size,accessed:now});this.bytes+=info.size;}
+  const now=this.tick();this.index.upsert(relative,info.size,now);
   void utimes(path,now/1000,now/1000).catch(()=>{});
   return Object.freeze({path,size:info.size});
  }
@@ -300,7 +346,7 @@ export class RemoteCacheStoreV1{
   const relative=this.relative(namespace,kind,key);
   try{await stat(this.path(relative));return true;}catch(error){
    if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
-   const gone=this.index.get(relative);if(gone){this.index.delete(relative);this.bytes-=gone.size;}
+   this.forget(relative);
    return false;
   }
  }
@@ -309,13 +355,12 @@ export class RemoteCacheStoreV1{
  async remove(namespace:string,kind:RemoteCacheKindV1,key:string):Promise<void>{
   requireRemoteCacheAddressV1(namespace,kind,key);
   if(kind==="cas"&&this.options.host)return;
-  const relative=this.relative(namespace,kind,key),row=this.index.get(relative);
+  const relative=this.relative(namespace,kind,key);
   try{await unlink(this.path(relative));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
-  if(row){this.index.delete(relative);this.bytes-=row.size;}
-  this.dropSlot(relative);this.refCache.delete(relative);await removeRemoteCacheMetaV1(this.root,relative).catch(()=>undefined);
+  this.forget(relative);await removeRemoteCacheMetaV1(this.root,relative).catch(()=>undefined);
  }
 
- /** 🧹️ Plans and removes, in this order: unusable values, values that are stale against the synchronized tree or unreached (in enforce mode only; never one an active claim holds or one stored within the grace), values that declared nothing idle longer than the authored age, then the least valuable values (stale or unreached, undeclared, live; least recently used first) until the fill is at most nine tenths of the bound; every sweep records what it found (and, in dry-run mode, what it would retire) for `stalenessStatus`; afterwards it offers the blobs no remaining entry references to the host store, which keeps every blob a live pin, a recent access or a workspace hard link protects. Calls queue behind each other. */
+ /** 🧹️ Plans and removes, in this order: unusable values, values that are stale against the synchronized tree or unreached (in enforce mode only; never one an active claim holds or one stored within the grace), values that declared nothing idle longer than the authored age, then the least valuable values (stale or unreached, undeclared, live; least recently used first) until the fill is at most nine tenths of the bound and, with an index budget, the entries at most nine tenths of the entry cap; every sweep records what it found (and, in dry-run mode, what it would retire) for `stalenessStatus`; afterwards it offers the blobs no remaining entry references to the host store, which keeps every blob a live pin, a recent access or a workspace hard link protects. Calls queue behind each other, and none runs before the index is complete. */
  collect(need:number=0):Promise<void>{
   this.queuedNeed=Math.max(this.queuedNeed,need);
   if(this.queuedCollect!==undefined)return this.queuedCollect;
@@ -324,41 +369,47 @@ export class RemoteCacheStoreV1{
  }
 
  private async collectNow(need:number):Promise<void>{
-  const slicer=this.slice(),run=async()=>{
+  if(!this.scanned)return;
+  const slicer=this.slice(),index=this.index,digests=index.digests;
+  index.pause();
+  try{
    const claimed=(relative:string):boolean=>{
     if(this.inflight.has(relative))return true;
     if(!this.options.claimed)return false;
     const [namespace,kind,,key]=relative.split("/");return this.options.claimed(namespace!,kind as RemoteCacheKindV1,key!);
    };
-   const now=Date.now(),judged=await this.judge(now,slicer),staleness=this.options.staleness,dangling=await this.findDangling(slicer);
-   const plan=planRemoteCacheCollectionV1([...this.index].map(([key,row])=>({key,...row})),{maximumBytes:this.options.maximumBytes,maximumAgeMilliseconds:this.options.maximumAgeMilliseconds,now,need,reserved:this.reserved,...this.options.retention===undefined?{}:{minimumAgeMilliseconds:this.options.retention.minimumAgeMilliseconds}},dangling,{metas:this.slots,graceMilliseconds:this.grace,claimed:relative=>claimed(relative)||this.isGraph(relative),...judged&&staleness?.mode==="enforce"?{verdicts:judged}:{}});
-   const blobDrops=await this.planBlobBound(plan,judged,claimed,slicer);
-   let removedEntries=0,removedBytes=0,retiredNow=0;const gone:string[]=[],refs=new Set<string>(),tombstones=new Map<string,StaleCauseV1>(),graphRows:Record<string,unknown>[]=[],dropRows:Record<string,unknown>[]=[],reasons:Record<string,number>={};
+   const now=Date.now(),order=await this.phase("judge",()=>this.judge(now,slicer)),staleness=this.options.staleness,dangling=await this.phase("dangling",()=>this.findDangling(slicer)),enforcing=order!==undefined&&staleness?.mode==="enforce";
+   const rows=function*():Generator<Readonly<{key:string;size:number;accessed:number}>>{for(const row of index.rows())if(index.alive(row))yield {key:index.key(row),size:index.sizeOf(row),accessed:index.accessedOf(row)};};
+   const metas={get:(key:string)=>{const row=index.row(key),storedAt=row<0?undefined:index.storedAtOf(row);return storedAt===undefined?undefined:{storedAt};}},verdicts={get:(key:string)=>{const row=index.row(key);return row<0?undefined:index.verdictOf(row);}};
+   const cap=this.entryCap,plan=planRemoteCacheCollectionV1(rows(),{maximumBytes:this.options.maximumBytes,maximumAgeMilliseconds:this.options.maximumAgeMilliseconds,now,need,reserved:this.reserved,...this.options.retention===undefined?{}:{minimumAgeMilliseconds:this.options.retention.minimumAgeMilliseconds},...cap===undefined?{}:{maximumEntries:cap}},dangling,{metas,graceMilliseconds:this.grace,claimed:relative=>claimed(relative)||this.isGraph(relative),...enforcing?{verdicts}:{}});
+   const blobDrops=await this.phase("blobBound",()=>this.planBlobBound(plan,enforcing,claimed,slicer));
+   let removedEntries=0,removedBytes=0,retiredNow=0;const refs=new Set<string>(),tombstones=new Map<string,StaleCauseV1>(),graphRows:Record<string,unknown>[]=[],dropRows:Record<string,unknown>[]=[],reasons:Record<string,number>={};
    for(const drop of [...plan,...blobDrops]){
     if(this.stopping())break;
     await slicer.turn();
-    const meta=this.slots.get(drop.key),own=meta?.refs??this.refCache.get(drop.key);let outcome;
+    let outcome;
     try{outcome=await removeRemoteCacheEntryV1(this.root,drop,{...this.options.onStep?{onStep:this.options.onStep}:{},claimed,graceMilliseconds:this.grace});}catch(error){if(/^E[A-Z]+$/u.test(String((error as NodeJS.ErrnoException).code)))continue;throw error;}
     if(outcome==="kept")continue;
-    const row=this.index.get(drop.key),graph=protectedKindV1(meta?.declaration?.kind);
-    if(graph){this.graphEvicted++;graphRows.push({version:1,atMs:now,kind:"graph-entry",key:drop.key,reason:drop.reason,tier:meta?.declaration===undefined?1:2,bytes:drop.size,accessed:row?.accessed??null,storedAt:meta?.storedAt??null,slot:meta?.slot??null});}
+    const row=index.row(drop.key),kind=row<0?undefined:index.declaredKindOf(row),storedAt=row<0?undefined:index.storedAtOf(row),accessed=row<0?undefined:index.accessedOf(row);
+    if(protectedKindV1(kind)){this.graphEvicted++;graphRows.push({version:1,atMs:now,kind:"graph-entry",key:drop.key,reason:drop.reason,tier:kind===undefined?1:2,bytes:drop.size,accessed:accessed??null,storedAt:storedAt??null,slot:row<0?null:index.slotOf(row)??null});}
     reasons[drop.reason]=(reasons[drop.reason]??0)+1;
-    if(this.ledger){const[namespace,kind,,name]=drop.key.split("/");dropRows.push(this.ledger.drop({key:drop.key,reason:drop.reason,origin:this.originOf?.(namespace!,kind!,name!),storedAt:meta?.storedAt,accessed:row?.accessed,bytes:drop.size}));}
-    if(row){this.index.delete(drop.key);this.bytes-=row.size;}
-    this.dropSlot(drop.key);this.refCache.delete(drop.key);gone.push(drop.key);const cause=drop.reason==="stale"&&judged?.get(drop.key)?.state==="stale"?judged.get(drop.key)!.cause:undefined;if(own)for(const hash of own){refs.add(hash);if(cause!==undefined)tombstones.set(hash,cause);}
+    if(this.ledger){const[namespace,kindName,,name]=drop.key.split("/");dropRows.push(this.ledger.drop({key:drop.key,reason:drop.reason,origin:this.origins?.origin(namespace!,kindName!,name!),storedAt,accessed,bytes:drop.size}));}
+    const verdict=row<0?undefined:index.verdictOf(row),cause=drop.reason==="stale"&&verdict?.state==="stale"?verdict.cause:undefined;
+    if(row>=0&&index.refsKnown(row))for(const id of index.refIds(row)){const hash=digests.hex(id);refs.add(hash);if(cause!==undefined)tombstones.set(hash,cause);}
+    this.forget(drop.key);
     if(drop.reason==="stale")retiredNow++;
     removedEntries++;removedBytes+=drop.size;
    }
-   if(judged&&staleness)await this.record(now,judged,retiredNow,tombstones);
-   if(removedEntries>0)await this.journal([{version:1,atMs:now,kind:"collection",entries:removedEntries,bytes:removedBytes,reasons,graphEntries:graphRows.length,remaining:this.index.size,referencedBlobBytes:this.referencedBlobBytes,boundBytes:this.lastBound},...graphRows,...dropRows]);
+   if(order!==undefined&&staleness)await this.record(now,order,retiredNow,tombstones);
+   if(removedEntries>0)await this.journal([{version:1,atMs:now,kind:"collection",entries:removedEntries,bytes:removedBytes,reasons,graphEntries:graphRows.length,remaining:index.size,referencedBlobBytes:this.referencedBlobBytes,boundBytes:this.lastBound},...graphRows,...dropRows]);
    await this.saveLedger();
    if(removedEntries){this.evictedEntries+=removedEntries;this.evictedBytes+=removedBytes;this.options.onEvent?.({stage:"evict",entries:removedEntries,bytes:removedBytes});}
-   let live:ReadonlySet<string>|undefined;
-   const referenced=async():Promise<ReadonlySet<string>>=>live??=await liveRemoteCacheReferencesV1(this.root,this.index.keys(),this.slots,this.options.signal,(namespace,tree)=>this.readBytes(namespace,"cas",tree.hash,Math.min(tree.size,16*1048576)));
-   if(this.options.host&&refs.size>0&&!this.stopping()){const kept=await referenced();for(const hash of refs)if(!kept.has(hash)){this.fresh.delete(hash);this.superseded.delete(hash);this.overlap.delete(hash);}}
-   if(!this.stopping())await this.pinLive(slicer).catch(()=>undefined);
+   const live=(hash:string):boolean=>{const id=digests.find(hash);return id>=0&&digests.referencedBy(id)>0;};
+   if(this.options.host&&refs.size>0&&!this.stopping()){await this.learnRefs(slicer);for(const hash of refs)if(!live(hash)){const id=digests.find(hash);if(id>=0){this.fresh.delete(id);this.superseded.delete(id);this.overlap.delete(id);}}}
+   if(!this.stopping())await this.phase("pins",()=>this.pinLive(slicer)).catch(()=>undefined);
    if(this.options.host&&(refs.size>0||this.released.size>0)&&!this.stopping()){
-    const kept=await referenced(),orphaned=[...new Set([...refs,...this.released])].filter(hash=>!kept.has(hash)&&!this.fresh.has(hash));
+    await this.learnRefs(slicer);
+    const orphaned=[...new Set([...refs,...this.released.hexes()])].filter(hash=>!live(hash)&&!this.fresh.holds(hash));
     this.released.clear();
     if(orphaned.length>0){
      const freed=await reclaimCasObjectsV1(this.options.host,orphaned,{...this.options.signal?{signal:this.options.signal}:{}});
@@ -366,8 +417,7 @@ export class RemoteCacheStoreV1{
     }
    }
    if(!this.stopping())await this.persistPins();
-  };
-  return run();
+  }finally{index.resume();}
  }
 
  private async journal(rows:readonly Record<string,unknown>[]):Promise<void>{
@@ -379,154 +429,207 @@ export class RemoteCacheStoreV1{
   }catch{}
  }
 
+ /** 🎚️ Starts a collection in the background when the admitted bytes reached five percent of the blob bound or the entries exceed the entry cap, at most every thirty seconds. */
  private sizeTrigger():void{
-  const now=Date.now();
-  if(this.lastBound===null||this.admitted<this.lastBound*0.05||now-this.lastTrigger<30000)return;
+  const now=Date.now(),cap=this.entryCap,crowded=cap!==undefined&&this.index.size>cap;
+  if(now-this.lastTrigger<30000||!crowded&&(this.lastBound===null||this.admitted<this.lastBound*0.05))return;
   this.admitted=0;this.lastTrigger=now;void this.collect().catch(()=>undefined);
  }
 
- /** 🚨️ Makes room after the host store refused a write at its cap in force: one collection (the blob bound included) at most once per `CAPACITY_RELIEF_MILLISECONDS_V1`, in the background; the refused write is answered 507 as before and its retry meets the room. */
+ /** 🧷️ Makes room after the host store refused a write at its cap in force: one collection (the blob bound included) at most once per `CAPACITY_RELIEF_MILLISECONDS_V1`, in the background; the refused write is answered 507 as before and its retry meets the room. */
  private relieve():void{
-  const now=Date.now();if(now-this.relievedAt<CAPACITY_RELIEF_MILLISECONDS_V1)return;
-  this.relievedAt=now;void this.collect().catch(()=>undefined);
+  const now=Date.now();this.pressureUntil=now+CAPACITY_PRESSURE_WINDOW_MILLISECONDS_V1;
+  if(now-this.relievedAt<CAPACITY_RELIEF_MILLISECONDS_V1)return;
+  this.relievedAt=now;
+  const running=this.collect().catch(()=>undefined).finally(()=>{if(this.relief===running)this.relief=undefined;});this.relief=running;
  }
- private async blobSize(hash:string):Promise<number>{
-  const known=this.blobSizes.get(hash);if(known!==undefined)return known;
-  const size=await stat(this.options.host!.objectPath(hash)).then(info=>info.size,()=>undefined);
+ /** ⏳️ Backpressure instead of a refusal: while a capacity refusal is recent, a write waits (bounded) for the relief that refusal started, so the collection can evict the least valuable entries and unpin their blobs before the write meets the cap again. */
+ private async awaitRelief():Promise<void>{
+  const running=this.relief;if(running===undefined||Date.now()>=this.pressureUntil)return;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  await Promise.race([running,new Promise<void>(accept=>{timer=setTimeout(accept,CAPACITY_RELIEF_WAIT_MILLISECONDS_V1);timer.unref?.();})]);
+  clearTimeout(timer);
+ }
+ /** 📍️ The size of the blob of a digest id, measured once by one stat and kept in the digest table (a content-addressed blob never changes size); 0 while the host store does not hold it. */
+ private async blobSize(id:number):Promise<number>{
+  const digests=this.index.digests,known=digests.size(id);if(known>=0)return known;
+  const size=await stat(this.options.host!.objectPath(digests.hex(id))).then(info=>info.size,()=>undefined);
   if(size===undefined)return 0;
-  if(this.blobSizes.size>=BLOB_SIZES_MAXIMUM_V1){let drop=BLOB_SIZES_MAXIMUM_V1>>2;for(const key of this.blobSizes.keys()){if(drop--<=0)break;this.blobSizes.delete(key);}}
-  this.blobSizes.set(hash,size);return size;
+  digests.measured(id,size);return size;
  }
- private async entryRefs(relative:string):Promise<readonly string[]>{
-  const meta=this.slots.get(relative);if(meta)return meta.refs;
-  const known=this.refCache.get(relative);if(known)return known;
-  const kind=relative.split("/")[1] as RemoteCacheKindV1,found=await this.referencesOf(relative,kind).catch(()=>[] as readonly string[]);
-  this.refCache.set(relative,found);return found;
+ /** 🌾️ The digest ids of the blobs an entry references: from its sidecar, or read once from its value and kept in its row. */
+ private async entryRefIds(row:number):Promise<Int32Array>{
+  const index=this.index;
+  if(!index.refsKnown(row)){
+   const key=index.key(row),kind=index.keyspaceOf(row),found=kind==="ac"||kind==="nx"?await this.referencesOf(key,kind).catch(()=>[] as readonly string[]):[];
+   if(index.alive(row)&&index.key(row)===key&&!index.refsKnown(row))index.setRefs(row,found);
+  }
+  return index.refIds(row);
+ }
+ /** 📚️ Reads the references of every action result and Nx entry whose references the index does not know yet (once per entry: a sidecar or an earlier read keeps them), so the reference counts of the digest table say which blobs any entry still needs. */
+ private async learnRefs(slicer:CasSlicerV1):Promise<void>{
+  const index=this.index;
+  for(const row of index.rows()){if(!index.alive(row)||index.refsKnown(row))continue;const kind=index.keyspaceOf(row);if(kind!=="ac"&&kind!=="nx")continue;await slicer.turn();await this.entryRefIds(row);}
  }
 
- /** 📐️ Keeps the bytes of the blobs the entries reference within the bound that follows the host store's cap in force: the entries of the plan are already leaving, so when the rest still references more than the bound the least valuable entries (stale or unreached, undeclared, declared; least recently used first) leave too, down to nine tenths of it; this is the size budget and applies in every retention mode, it never judges staleness. Without a host store or a bound nothing is planned. */
- private async planBlobBound(plan:readonly RemoteCacheDropV1[],judged:ReadonlyMap<string,StalenessVerdictV1>|undefined,claimed:(relative:string)=>boolean,slicer:CasSlicerV1):Promise<readonly RemoteCacheDropV1[]>{
+ /** 🗝️ Keeps the bytes of the blobs the entries reference within the bound that follows the host store's cap in force: the entries of the plan are already leaving, so when the rest still references more than the bound the least valuable entries (stale or unreached, undeclared, declared; least recently used first) leave too, down to nine tenths of it; this is the size budget and applies in every retention mode, it never judges staleness. The rows carry digest ids, the sizes come from the digest table. Without a host store or a bound nothing is planned. */
+ private async planBlobBound(plan:readonly RemoteCacheDropV1[],enforcing:boolean,claimed:(relative:string)=>boolean,slicer:CasSlicerV1):Promise<readonly RemoteCacheDropV1[]>{
   const host=this.options.host,bound=host===undefined?undefined:await this.options.blobBoundBytes?.();
   if(host===undefined||bound===undefined){this.lastBound=null;this.referencedBlobBytes=null;return [];}
   this.lastBound=bound;
-  const held=await readCasHeldCachedV1(host.root,host.policy,Date.now()).then(row=>row.digests,()=>new Map<string,string>()),leaving=new Set(plan.map(drop=>drop.key)),enforcing=this.options.staleness?.mode==="enforce",now=Date.now(),rows:RemoteCacheBlobRowV1[]=[],sizes=new Map<string,number>();let shared=0;
-  for(const [relative,row] of this.index){
+  const index=this.index,digests=index.digests,stamp=foldPinFingerprintV1(REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,index.size,index.bytes,index.slotted,bound,plan.length,this.judgedRows,enforcing?1:0);
+  if(!remoteCachePinPassDueV1(this.blobPlanned,stamp,Date.now()))return [];
+  const heldHex=await readCasHeldCachedV1(host.root,host.policy,Date.now()).then(row=>row.digests,()=>new Map<string,string>()),held=new Set<number>();
+  for(const hash of heldHex.keys()){const id=digests.find(hash);if(id>=0)held.add(id);}
+  const leaving=new Set(plan.map(drop=>drop.key)),now=Date.now(),rows:RemoteCacheBlobRowV1<number>[]=[],counted=new Set<number>();let shared=0;
+  for(const row of index.rows()){
    await slicer.turn();
-   if(leaving.has(relative)||relative.split("/")[1]==="cas")continue;
-   const refs=await this.entryRefs(relative),state=judged?.get(relative)?.state,stored=this.slots.get(relative)?.storedAt;
-   for(const hash of refs)if(!sizes.has(hash)){const size=await this.blobSize(hash);if(held.has(hash)){sizes.set(hash,0);shared+=size;}else sizes.set(hash,size);}
-   const meta=this.slots.get(relative),slotted=meta!==undefined&&protectedKindV1(meta.declaration?.kind)&&meta.slot!==undefined&&meta.storedAt!==undefined;
-   let bytes=0;for(const hash of new Set(refs))bytes+=sizes.get(hash)??0;
-   rows.push({key:relative,accessed:row.accessed,value:keepValueV1({reused:entryReusedV1(stored??row.accessed,row.accessed),idleMilliseconds:now-row.accessed,bytes}),refs,tier:state==="unreached"||(state==="stale"&&enforcing)?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(relative)||now-(stored??this.born.get(relative)??0)<this.grace,young:this.options.retention!==undefined&&now-(stored??this.born.get(relative)??0)<this.options.retention.minimumAgeMilliseconds,...slotted?{graph:{slot:meta!.slot,storedAt:meta!.storedAt}}:{}});
+   if(!index.alive(row)||index.keyspaceOf(row)==="cas")continue;
+   const key=index.key(row);if(leaving.has(key))continue;
+   const refs=await this.entryRefIds(row);if(!index.alive(row))continue;
+   for(const id of refs)if(!counted.has(id)){counted.add(id);const size=await this.blobSize(id);if(held.has(id))shared+=size;}
+   const stored=index.storedAtOf(row),accessed=index.accessedOf(row),state=index.verdictOf(row)?.state,kind=index.declaredKindOf(row),slot=protectedKindV1(kind)&&stored!==undefined?index.slotOf(row):undefined,born=stored??index.writtenAtOf(row)??0;
+   let bytes=0;for(let at=0;at<refs.length;at++){const id=refs[at]!;let first=true;for(let before=0;before<at;before++)if(refs[before]===id){first=false;break;}if(first&&!held.has(id))bytes+=Math.max(0,digests.size(id));}
+   rows.push({key,accessed,value:keepValueV1({reused:entryReusedV1(stored??accessed,accessed),idleMilliseconds:now-accessed,bytes}),refs,tier:state==="unreached"||(state==="stale"&&enforcing)?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(key)||now-born<this.grace,young:this.options.retention!==undefined&&now-born<this.options.retention.minimumAgeMilliseconds,...slot===undefined?{}:{graph:{slot,storedAt:stored!}}});
   }
-  const reserve=this.graphReserve(bound),result=planRemoteCacheBlobBoundV1(rows,hash=>sizes.get(hash)??0,bound,reserve===null?undefined:{budgetBytes:reserve,now,graceMilliseconds:this.options.graph!.supersedeGraceMilliseconds});
-  this.heldSharedBytes=shared;this.graphProtected={keys:new Set(result.protectedKeys),bytes:result.protectedBytes};
+  const reserve=this.graphReserve(bound),result=planRemoteCacheBlobBoundV1(rows,id=>held.has(id)?0:Math.max(0,digests.size(id)),bound,reserve===null?undefined:{budgetBytes:reserve,now,graceMilliseconds:this.options.graph!.supersedeGraceMilliseconds});
+  this.heldSharedBytes=shared;this.protectedRows=new Set(result.protectedKeys.map(key=>index.row(key)).filter(row=>row>=0));this.protectedBytes=result.protectedBytes;
   this.referencedBlobBytes=result.after;
-  const sizeOf=new Map(rows.map(row=>[row.key,this.index.get(row.key)!.size]));
-  const drops=result.keys.map(key=>({key,size:sizeOf.get(key)!,reason:"budget" as const,...this.slots.get(key)===undefined?{}:{storedAt:this.slots.get(key)!.storedAt}}));
+  const drops=result.keys.map(key=>{const row=index.row(key),storedAt=index.storedAtOf(row);return {key,size:index.sizeOf(row),reason:"budget" as const,...storedAt===undefined?{}:{storedAt}};});
+  this.blobPlanned=result.keys.length===0?{fingerprint:stamp,writtenAt:Date.now()}:undefined;
   const freed=result.before-result.after;if(freed>0)this.evictedBlobBytes+=freed;
   return drops;
  }
 
- /** 📌️ Pins the blobs of the live entries in the host store under this process's holder, so the host store's own eviction by age, cap or partition pressure, which knows no entries, cannot take a blob a live entry needs; the pin lives one hour at most and is renewed by every collection (the maintenance timer), and a dead process loses it at once. Every source counts against the one ceiling, the blob bound of the entries ({@link planRemoteCachePinsV1}): what does not fit is not pinned, so the pins never exceed what the entries may use. Answers the number of pinned blobs.
+ /** 🧿️ Pins the blobs of the live entries in the host store under this process's holder, so the host store's own eviction by age, cap or partition pressure, which knows no entries, cannot take a blob a live entry needs; the pin lives one hour at most and is renewed by every collection (the maintenance timer), and a dead process loses it at once. Every source counts against the one ceiling, the blob bound of the entries ({@link planRemoteCachePinsV1}): what does not fit is not pinned, so the pins never exceed what the entries may use. The sources are digest ids of the index. Answers the number of pinned blobs.
   * @see ../⚖️pin-budget/🧬️schema/🔣️.json */
  async pinLive(slicer:CasSlicerV1=this.slice()):Promise<number>{
   const host=this.options.host;if(!host)return 0;
-  const now=Date.now(),live=await this.pinCandidates(slicer),graph:string[]=[],entries:string[]=[],superseded:string[]=[];
-  for(const [hash,until] of this.superseded){if(until>now)superseded.push(hash);else this.superseded.delete(hash);}
-  for(const [key,meta] of this.slots){await slicer.turn();if(protectedKindV1(meta.declaration?.kind)&&(this.graphProtected.keys.has(key)||this.graphProtected.keys.size===0))graph.push(...meta.refs);}
-  for(const[,meta]of live){await slicer.turn();entries.push(...meta.refs);}
-  const count=await this.writePins({fresh:[...this.fresh],graph,live:entries,superseded,adopted:[...this.scanned?[]:this.adopted,...this.overlap]},slicer);
-  if(this.scanned)this.fresh.clear();return count;
+  const now=Date.now(),bound=await this.options.blobBoundBytes?.()??undefined;
+  if(bound!==undefined)this.lastBound=bound;
+  const fingerprint=this.pinFingerprint(now,bound);
+  if(this.pinStats!==null&&!remoteCachePinPassDueV1(this.pinWritten,fingerprint,now))return this.lastPinned.size;
+  const index=this.index;index.pause();
+  try{
+   const live=await this.pinCandidates(slicer),graph:number[]=[],entries:number[]=[],superseded:number[]=[];
+   for(const [id,until] of [...this.superseded.entries()]){if(until>now)superseded.push(id);else this.superseded.delete(id);}
+   for(const row of index.rows()){await slicer.turn();if(index.alive(row)&&index.hasMeta(row)&&protectedKindV1(index.declaredKindOf(row))&&(this.protectedRows.has(row)||this.protectedRows.size===0))for(const id of index.refIds(row))graph.push(id);}
+   for(const row of live){await slicer.turn();for(const id of index.refIds(row))entries.push(id);}
+   const count=await this.writePins({fresh:[...this.fresh.ids()],graph,live:entries,superseded,adopted:[...this.scanned?[]:this.adopted.ids(),...this.overlap.ids()]},slicer,bound);
+   if(this.scanned){this.fresh.clear();this.adopted.clear();}
+   this.pinWritten={fingerprint:this.pinFingerprint(now,bound),writtenAt:now};return count;
+  }finally{index.resume();}
+ }
+
+ /** 🔏️ Folds what the pins of a pass are made of into one number without allocating per blob: per slotted row its claim time, reference count, verdict class and whether the graph protects it, the sizes of the sets that feed the pins and the bound; a steady minute folds to the same number and writes no pin. */
+ private pinFingerprint(now:number,bound:number|undefined):number{
+  const index=this.index;
+  let state=foldPinFingerprintV1(REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,index.size,index.slotted,this.fresh.size,this.adopted.size,this.overlap.size,this.scanned?1:0,bound??0,this.protectedRows.size,this.options.retention===undefined?0:1),live=0;
+  for(const [,until] of this.superseded.entries())if(until>now)live++;
+  state=foldPinFingerprintV1(state,live);
+  index.eachRow(row=>{if(!index.hasMeta(row))return;const verdict=index.verdictOf(row)?.state;state=foldPinFingerprintV1(state,index.storedAtOf(row)!,index.refIds(row).length,verdict==="stale"||verdict==="unreached"?1:0,this.protectedRows.has(row)?1:0);});
+  return state;
  }
 
  private get pinHolder():string{return `remote-cache-live-${this.options.identity??process.pid}`;}
  private get persistedPins():string{return join(this.root,".retention","pinned.json");}
 
- /** 📌️ Plans the pins of one pass against the blob bound, writes them and keeps what they no longer cover: the blobs the host store may now take (reclaimed by the next collection when no entry references them). */
- private async writePins(sources:Readonly<Partial<Record<RemoteCachePinSourceV1,readonly string[]>>>,slicer:CasSlicerV1):Promise<number>{
-  const host=this.options.host!,ceiling=this.lastBound??await this.options.blobBoundBytes?.()??undefined,sizes=new Map<string,number>();
-  for(const hash of Object.values(sources).flatMap(hashes=>hashes??[])){if(sizes.has(hash))continue;sizes.set(hash,await this.blobSize(hash));await slicer.turn();}
-  const plan=planRemoteCachePinsV1(sources,hash=>sizes.get(hash)??0,ceiling,this.lastPinned);
-  await host.pin(this.pinHolder,plan.pinned,3600000,slicer);
-  const kept=new Set(plan.pinned);for(const hash of this.released)if(kept.has(hash))this.released.delete(hash);for(const hash of plan.released)this.released.add(hash);
-  this.lastPinned=kept;this.pinStats=Object.freeze({bytes:plan.bytes,objects:plan.pinned.length,ceilingBytes:ceiling??null,dropped:plan.dropped,absent:plan.absent});
+ /** 🔮️ Plans the pins of one pass against the blob bound, writes them and keeps what they no longer cover: the blobs the host store may now take (reclaimed by the next collection when no entry references them). */
+ private async writePins(sources:Readonly<Partial<Record<RemoteCachePinSourceV1,readonly number[]>>>,slicer:CasSlicerV1,fresh?:number):Promise<number>{
+  const host=this.options.host!,digests=this.index.digests,ceiling=fresh??await this.options.blobBoundBytes?.()??this.lastBound??undefined;
+  if(ceiling!==undefined)this.lastBound=ceiling;
+  for(const ids of Object.values(sources))for(const id of ids??[]){if(digests.size(id)>=0)continue;await this.blobSize(id);await slicer.turn();}
+  const plan=planRemoteCachePinsV1<number>(sources,id=>Math.max(0,digests.size(id)),ceiling,this.lastPinned.ids()),pinned=plan.pinned.map(id=>digests.hex(id));
+  await host.pin(this.pinHolder,pinned,3600000,slicer);
+  for(const id of plan.released)this.released.set(id,true);
+  const next=new RemoteCacheDigestMapV1(digests);for(const id of plan.pinned)next.set(id,true);
+  for(const id of [...this.released.ids()])if(next.has(id))this.released.delete(id);
+  this.lastPinned.clear();this.lastPinned=next;this.pinStats=Object.freeze({bytes:plan.bytes,objects:plan.pinned.length,ceilingBytes:ceiling??null,dropped:plan.dropped,absent:plan.absent});
   return plan.pinned.length;
  }
 
  /** 🔁️ Pins at start, before the index is read, what the predecessors left: the pins of live cache servers and the set the last collection persisted (a predecessor that stopped released its pins, and the index read takes minutes), both counted against the blob bound; the first pin pass after the index read replaces them with the pins of the entries. */
  private async restorePins():Promise<void>{
-  const host=this.options.host!,mine=this.pinHolder,others=[...(await readCasPinsV1(host.root,Date.now())).entries()].filter(([,holder])=>remoteCacheOwnHolderV1(holder)&&holder!==mine).map(([hash])=>hash);
-  this.adopted=new Set([...others,...await this.readPersistedPins()]);
-  if(this.adopted.size>0)await this.writePins({adopted:[...this.adopted]},this.slice());
+  const host=this.options.host!,mine=this.pinHolder;
+  for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(remoteCacheOwnHolderV1(holder)&&holder!==mine)this.adopted.add(hash,true);
+  for(const hash of await this.readPersistedPins())this.adopted.add(hash,true);
+  if(this.adopted.size>0)await this.writePins({adopted:[...this.adopted.ids()]},this.slice());
  }
  private async readPersistedPins():Promise<readonly string[]>{
   try{const rows:unknown=JSON.parse(await readFile(this.persistedPins,"utf8"));return Array.isArray(rows)?rows.filter((hash):hash is string=>typeof hash==="string"&&/^[0-9a-f]{64}$/u.test(hash)):[];}catch{return [];}
  }
  private async persistPins():Promise<void>{
   if(this.lastPinned.size===0)return;
-  try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`.pinned.${process.pid}.json`);await writeFile(temporary,JSON.stringify([...this.lastPinned]));await rename(temporary,this.persistedPins);}catch{}
+  try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`.pinned.${process.pid}.json`);await writeFile(temporary,JSON.stringify(this.lastPinned.hexes()));await rename(temporary,this.persistedPins);}catch{}
  }
 
- private async pinCandidates(slicer:CasSlicerV1):Promise<readonly (readonly [string,Readonly<{storedAt:number;refs:readonly string[]}>])[]>{
-  type Row=readonly [string,Readonly<{storedAt:number;refs:readonly string[]}>];
-  const rows:Row[]=[],add=(key:string,meta:Row[1]):void=>{rows.push([key,meta]);};
-  for(const [key,meta] of this.slots){const state=this.verdicts?.get(key)?.state;if(state!=="stale"&&state!=="unreached")add(key,meta);await slicer.turn();}
-  if(this.options.retention!==undefined&&this.scanned)for(const[key,row]of this.index){if(!this.slots.has(key)&&key.split("/")[1]==="ac")add(key,{storedAt:row.accessed,refs:await this.entryRefs(key)});await slicer.turn();}
-  return sortSlicedV1(rows,(left,right)=>right[1].storedAt-left[1].storedAt,slicer);
+ /** 🗳️ The rows whose blobs the pins keep, newest first: every slotted row that is not stale or unreached and, under a retention law once the index is complete, every action result without a sidecar (its references read once). */
+ private async pinCandidates(slicer:CasSlicerV1):Promise<readonly number[]>{
+  const index=this.index,rows:number[]=[];
+  for(const row of index.rows()){if(index.alive(row)&&index.hasMeta(row)){const state=index.verdictOf(row)?.state;if(state!=="stale"&&state!=="unreached")rows.push(row);}await slicer.turn();}
+  if(this.options.retention!==undefined&&this.scanned)for(const row of index.rows()){if(index.alive(row)&&!index.hasMeta(row)&&index.keyspaceOf(row)==="ac"){await this.entryRefIds(row);rows.push(row);}await slicer.turn();}
+  const stamp=(row:number):number=>index.storedAtOf(row)??index.accessedOf(row);
+  return sortSlicedV1(rows,(left,right)=>stamp(right)-stamp(left),slicer);
  }
  /** 🤝️ Pins, under this process, what a live predecessor of a hand-over pins (`remote-cache-live-*` of another process), so the blobs it puts until it leaves stay pinned when its pins end with it; what the predecessor no longer holds is dropped from the overlap. Answers how many digests were adopted now. */
  async adoptPeers():Promise<number>{
   const host=this.options.host;if(host===undefined||this.options.retention===undefined)return 0;
-  const mine=this.pinHolder,theirs=new Set<string>();
+  const mine=this.pinHolder,theirs=new Set<string>(),digests=this.index.digests;
   for(const [hash,holder] of await readCasPinsV1(host.root,Date.now()))if(remoteCacheOwnHolderV1(holder)&&holder!==mine)theirs.add(hash);
-  this.overlap=new Set([...this.overlap].filter(hash=>theirs.has(hash)));
-  const fresh=[...theirs].filter(hash=>!this.lastPinned.has(hash)&&!this.overlap.has(hash));
+  for(const id of [...this.overlap.ids()])if(!theirs.has(digests.hex(id)))this.overlap.delete(id);
+  const fresh=[...theirs].filter(hash=>!this.lastPinned.holds(hash)&&!this.overlap.holds(hash));
   if(fresh.length===0)return 0;
-  for(const hash of fresh)this.overlap.add(hash);
-  await this.writePins({live:[...this.lastPinned],adopted:[...this.overlap]},this.slice());return fresh.length;
+  for(const hash of fresh)this.overlap.add(hash,true);
+  await this.writePins({live:[...this.lastPinned.ids()],adopted:[...this.overlap.ids()]},this.slice());return fresh.length;
  }
  private pinSoon():void{if(this.pinTimer!==undefined||this.options.host===undefined)return;this.pinTimer=setTimeout(()=>{this.pinTimer=undefined;void this.pinLive().catch(()=>undefined);},15000);this.pinTimer.unref?.();}
+ /** 🩺️ Checks the next `consistencyBatch` action results (a cursor over the rows, no copy of the keys) for blobs that left the host store. */
  private async findDangling(slicer:CasSlicerV1):Promise<ReadonlySet<string>>{
-  const host=this.options.host,retention=this.options.retention,found=new Set<string>();
+  const host=this.options.host,retention=this.options.retention,found=new Set<string>(),index=this.index;
   if(host===undefined||retention===undefined||!this.scanned)return found;
-  const keys=[...this.index.keys()].filter(key=>key.split("/")[1]==="ac"),batch=Math.min(keys.length,retention.consistencyBatch);
+  const all=index.rows();let count=0;for(const row of all)if(index.keyspaceOf(row)==="ac")all[count++]=row;
+  const batch=Math.min(count,retention.consistencyBatch);
   for(let at=0;at<batch;at++){
    await slicer.turn();
-   const key=keys[(this.cursor+at)%keys.length]!,refs=await this.entryRefs(key);
-   if(refs.length>0&&!(await host.has([...refs])).every(Boolean))found.add(key);
+   const row=all[(this.cursor+at)%count]!;if(!index.alive(row))continue;
+   const refs=await this.entryRefIds(row);
+   if(refs.length>0&&index.alive(row)&&!(await host.has(Array.from(refs,id=>index.digests.hex(id)))).every(Boolean))found.add(index.key(row));
   }
-  this.cursor=keys.length===0?0:(this.cursor+batch)%keys.length;return found;
+  this.cursor=count===0?0:(this.cursor+batch)%count;return found;
  }
  private async saveLedger():Promise<void>{
   if(this.ledger===undefined)return;
   try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`ledger-${process.pid}.tmp`);await writeFile(temporary,JSON.stringify(this.ledger.snapshot()));await rename(temporary,join(directory,"ledger.json"));const retained=this.retentionStatus().retained;if(retained!==undefined){const record=join(directory,`status-${process.pid}.tmp`);await writeFile(record,JSON.stringify({version:1,atMs:Date.now(),retained}));await rename(record,join(directory,"status.json"));}}catch{}
  }
 
- private async judge(now:number,slicer:CasSlicerV1):Promise<Map<string,StalenessVerdictV1>|undefined>{
+ /** 🪐️ Judges every row of the index against the synchronized tree ({@link judgeStalenessIndexV1}): the verdicts are written into the index as one byte per row, the answer is the rows in the order they were judged (`undefined` when staleness is off). */
+ private async judge(now:number,slicer:CasSlicerV1):Promise<Int32Array|undefined>{
   const staleness=this.options.staleness;if(staleness===undefined||staleness.mode==="off")return undefined;
-  const verdicts=await judgeRemoteCacheStalenessV1(this.index,this.slots,{now,graceMilliseconds:this.grace,tree:staleness.tree,toolchains:staleness.toolchains?.(),retired:this.retired,signal:this.options.signal===undefined?this.closing.signal:AbortSignal.any([this.options.signal,this.closing.signal]),turn:()=>slicer.turn()});
-  await staleness.tree.flush().catch(()=>undefined);this.verdicts=verdicts;return verdicts;
+  const stop=new AbortController(),releases=[followAbort(stop,this.options.signal),followAbort(stop,this.closing.signal)];
+  let order:Int32Array;
+  try{order=await judgeStalenessIndexV1(this.index,{now,graceMilliseconds:this.grace,digest:path=>staleness.tree.digest(path),toolchains:staleness.toolchains?.(),retired:this.tombstones,signal:stop.signal,turn:()=>slicer.turn()});}finally{for(const release of releases)release();}
+  await staleness.tree.flush().catch(()=>undefined);this.judgedRows=order.length;return order;
  }
- private async record(now:number,verdicts:ReadonlyMap<string,StalenessVerdictV1>,retired:number,tombstones:ReadonlyMap<string,StaleCauseV1>):Promise<void>{
-  const staleness=this.options.staleness!,report=stalenessReportV1({mode:staleness.mode,now,verdicts,retired,refused:this.refused,examples:staleness.examples});
+ private async record(now:number,order:Int32Array,retired:number,tombstones:ReadonlyMap<string,StaleCauseV1>):Promise<void>{
+  const staleness=this.options.staleness!,index=this.index,verdicts=function*():Generator<readonly [string,StalenessVerdictV1]>{for(const row of order){const verdict=index.verdictOf(row);if(verdict!==undefined)yield [index.key(row),verdict];}};
+  const report=stalenessReportV1({mode:staleness.mode,now,verdicts:verdicts(),retired,refused:this.refused,examples:staleness.examples});
   this.report=report;
   try{
    const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});
-   if(tombstones.size>0){for(const hash of tombstones.keys())this.retired.delete(hash);this.retired=new Map([...this.retired,...tombstones].slice(-200000));const temporary=join(directory,`retired-${process.pid}.tmp`);await writeFile(temporary,JSON.stringify([...this.retired].map(([blob,cause])=>({blob,...cause}))));await rename(temporary,join(directory,"retired.json"));}
+   if(tombstones.size>0){for(const [blob,cause] of tombstones)this.tombstone(blob,cause);this.trimTombstones();const digests=this.index.digests,temporary=join(directory,`retired-${process.pid}.tmp`);await writeFile(temporary,JSON.stringify(Array.from(this.retired.entries(),([id,cause])=>({blob:digests.hex(id),...cause}))));await rename(temporary,join(directory,"retired.json"));}
    const log=join(directory,"sweeps.jsonl");
    if((await stat(log).catch(()=>undefined))?.size!>5*1048576)await rename(log,log+".1");
    await appendFile(log,JSON.stringify(report)+"\n");
   }catch{}
  }
 
- /** 🥀️ What the last staleness sweep found and what the publish gate refused or would refuse since this store opened (`StalenessReport` of the slot schema); `undefined` before the first sweep or when staleness is off. */
+ /** 🌡️ What the last staleness sweep found and what the publish gate refused or would refuse since this store opened (`StalenessReport` of the slot schema); `undefined` before the first sweep or when staleness is off. */
  stalenessStatus():ReturnType<typeof stalenessReportV1>|undefined{return this.report===undefined?undefined:{...this.report,refused:{...this.refused}};}
 
- /** 🥀️ The mode and the manifest names of the staleness policy (`undefined` when the store judges none). */
+ /** 🧭️ The mode and the manifest names of the staleness policy (`undefined` when the store judges none). */
  get stalenessPolicy():Readonly<{mode:StalenessModeV1;manifestNames:readonly string[]}>|undefined{const staleness=this.options.staleness;return staleness===undefined||staleness.mode==="off"?undefined:{mode:staleness.mode,manifestNames:staleness.manifestNames};}
 
- /** 🚪️ The publish gate: whether an entry arriving with this declaration is stale on arrival. In enforce mode answers the reason (and counts it as refused); in dry-run mode counts it as one that would be refused and answers nothing; answers nothing when it is current. */
+ /** 🪵️ The publish gate: whether an entry arriving with this declaration is stale on arrival. In enforce mode answers the reason (and counts it as refused); in dry-run mode counts it as one that would be refused and answers nothing; answers nothing when it is current. */
  async staleOnArrival(declaration:DeclarationV1):Promise<Readonly<{reason:StalenessReasonV1;detail:string}>|undefined>{
   const staleness=this.options.staleness;if(staleness===undefined||staleness.mode==="off")return undefined;
   const found=await stalenessOnArrivalV1(declaration,{digest:path=>staleness.tree.digest(path),recheckMilliseconds:staleness.recheckMilliseconds,toolchains:staleness.toolchains?.()});
@@ -536,9 +639,9 @@ export class RemoteCacheStoreV1{
  }
 
  private async publish(relative:string,slot:RemoteCachePutSlotV1,kind:RemoteCacheKindV1,refs:readonly string[]):Promise<void>{
-  const previous=this.slots.get(relative),declaration=slot.declaration??previous?.declaration,meta:RemoteCacheMetaV1={version:1,slot:slot.slot,storedAt:this.stamp(),refs:slot.refs??refs,...declaration===undefined?{}:{declaration}};
-  if(previous!==undefined&&protectedKindV1(previous.declaration?.kind)&&this.options.graph!==undefined){const until=Date.now()+this.options.graph.supersedeGraceMilliseconds,next=new Set(meta.refs);for(const hash of previous.refs)if(!next.has(hash))this.superseded.set(hash,until);}
-  try{await writeRemoteCacheMetaV1(this.root,this.temporary,relative,meta);this.setSlot(relative,meta);for(const hash of meta.refs){this.fresh.add(hash);this.created.delete(hash);}this.pinSoon();}
+  const index=this.index,row=index.row(relative),held=row>=0&&index.hasMeta(row),declaration=slot.declaration??(held?index.meta(row)?.declaration:undefined),meta:RemoteCacheMetaV1={version:1,slot:slot.slot,storedAt:this.stamp(),refs:slot.refs??refs,...declaration===undefined?{}:{declaration}};
+  if(held&&protectedKindV1(index.declaredKindOf(row))&&this.options.graph!==undefined){const until=Date.now()+this.options.graph.supersedeGraceMilliseconds,next=new Set(meta.refs);for(const hash of index.refsOf(row)??[])if(!next.has(hash))this.superseded.add(hash,until);}
+  try{await writeRemoteCacheMetaV1(this.root,this.temporary,relative,meta);const now=index.row(relative);if(now>=0)index.setMeta(now,meta);for(const hash of meta.refs){this.fresh.add(hash,true);this.created.delete(hash);}this.pinSoon();}
   catch(error){if(this.options.signal?.aborted)throw error;}
  }
  private async referencesOf(relative:string,kind:RemoteCacheKindV1):Promise<readonly string[]>{
@@ -548,7 +651,7 @@ export class RemoteCacheStoreV1{
   return readRemoteCacheReferencesV1(this.path(relative),kind,parseRemoteCacheActionResultV1,tree=>this.readBytes(namespace,"cas",tree.hash,Math.min(tree.size,16*1048576)));
  }
 
- /** 🪢️ Makes an existing key current in its slot: its slot id and claim time are recorded (the key was stored again, or a client got a hit on it after a revert, or knows its slot only after the run); a read never does this. Answers `missing` for a key that is not stored. */
+ /** 🌿️ Makes an existing key current in its slot: its slot id and claim time are recorded (the key was stored again, or a client got a hit on it after a revert, or knows its slot only after the run); a read never does this. Answers `missing` for a key that is not stored. */
  async claim(namespace:string,kind:RemoteCacheKindV1,key:string,slot:string):Promise<RemoteCacheClaimOutcomeV1>{
   requireRemoteCacheAddressV1(namespace,kind,key);
   if(kind==="cas")return "missing";
@@ -557,20 +660,9 @@ export class RemoteCacheStoreV1{
   await this.publish(relative,{slot},kind,await this.referencesOf(relative,kind));return "claimed";
  }
 
- /** 🔭️ The action results stored under one slot of a namespace, newest first and at most `limit` (16): what a client asks to find the stored unit its own key is nearest to (`SlotKeys` of the fleet schema). Reads the slot index only, never a file.
+ /** 🔭️ The action results stored under one slot of a namespace, newest first and at most `limit` (16): what a client asks to find the stored unit its own key is nearest to (`SlotKeys` of the fleet schema). Reads the slot chain of the index only, never a file.
   * @see ../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json */
- keysOfSlot(namespace:string,slot:string,limit=16):readonly Readonly<{key:string;storedAtMs:number}>[]{
-  const best:{key:string;storedAtMs:number}[]=[],keep=Math.max(0,Math.min(16,limit));
-  if(keep===0)return best;
-  for(const relative of this.bySlot.get(`${namespace}\0${slot}`)??[]){
-   const storedAtMs=this.slots.get(relative)!.storedAt;
-   if(best.length===keep&&storedAtMs<=best[keep-1]!.storedAtMs)continue;
-   let at=best.length;while(at>0&&best[at-1]!.storedAtMs<storedAtMs)at--;
-   best.splice(at,0,{key:relative.slice(relative.lastIndexOf("/")+1),storedAtMs});
-   if(best.length>keep)best.pop();
-  }
-  return best;
- }
+ keysOfSlot(namespace:string,slot:string,limit=16):readonly Readonly<{key:string;storedAtMs:number}>[]{return this.index.keysOfSlot(namespace,slot,Math.max(0,Math.min(16,limit)));}
 
  /** ✍️ Streams one value into the store: the body is bounded, hashed when `verify` is set, written to a temporary file and then published atomically; nothing partial is ever visible. */
  async put(namespace:string,kind:RemoteCacheKindV1,key:string,body:AsyncIterable<Uint8Array>|null,input:Readonly<{mode:RemoteCachePutModeV1;verify?:boolean;declaredLength?:number|undefined;slot?:RemoteCachePutSlotV1|undefined;transient?:boolean}>):Promise<RemoteCachePutOutcomeV1>{
@@ -578,16 +670,21 @@ export class RemoteCacheStoreV1{
   const relative=this.relative(namespace,kind,key),slotted=kind!=="cas"&&(input.slot!==undefined||kind==="ac"&&this.options.retention!==undefined);
   if(slotted)this.inflight.add(relative);
   try{
-   this.refCache.delete(relative);
+   const before=this.index.row(relative);if(before>=0&&!this.index.hasMeta(before)&&this.index.refsKnown(before))this.index.clearMeta(before);
    const outcome=await this.store(namespace,kind,key,body,input,relative);
-   if(outcome==="created"||outcome==="replaced"){this.born.set(relative,Date.now());if(kind==="ac")this.ledger?.put();}
+   if(outcome==="created"||outcome==="replaced"){const row=this.index.row(relative);if(row>=0)this.index.wrote(row,Date.now());if(kind==="ac")this.ledger?.put();this.sizeTrigger();}
    if(slotted&&(outcome==="created"||outcome==="replaced"||outcome==="exists"))await this.publish(relative,input.slot??{slot:key},kind,await this.referencesOf(relative,kind));
-   if(kind==="ac"&&!slotted&&(outcome==="created"||outcome==="replaced"||outcome==="exists"))for(const hash of await this.referencesOf(relative,kind).catch(()=>[] as readonly string[]))this.created.delete(hash);
+   if(kind==="ac"&&!slotted&&(outcome==="created"||outcome==="replaced"||outcome==="exists")){
+    const refs=await this.referencesOf(relative,kind).catch(()=>[] as readonly string[]),row=this.index.row(relative);
+    for(const hash of refs)this.created.delete(hash);
+    if(row>=0&&!this.index.hasMeta(row))this.index.setRefs(row,refs);
+   }
    return outcome;
   }finally{if(slotted)this.inflight.delete(relative);}
  }
 
- private writeSignal():AbortSignal{return AbortSignal.any([...this.options.signal===undefined?[]:[this.options.signal],AbortSignal.timeout((this.options.writeBudgetMilliseconds??10000)+(this.options.host?.policy?.admissionBudgetMs??0))]);}
+ /** ⏲️ Runs one write to the host store under its budget and the signal of the store: one listener on that long-lived signal for the time of the write, removed when it ends (a composite signal per write outlives its write in the runtime). */
+ private write<T>(work:(signal:AbortSignal)=>Promise<T>):Promise<T>{return withDeadline((this.options.writeBudgetMilliseconds??10000)+(this.options.host?.policy?.admissionBudgetMs??0),this.options.signal,work);}
  /** 🧽️ Offers back to the host store the blobs this process created that no entry claimed within the grace (the client never sent the action result that names them: the entry vanished on the client, its upload failed or expired, or it was refused); the host store keeps every protection, so a pinned, held, leased, linked or recent blob stays. One pass per throttle, at most one batch, and the blobs leave the follow list whether they were removed or protected. */
  private async releaseOrphans():Promise<void>{
   const host=this.options.host,now=Date.now();
@@ -603,7 +700,8 @@ export class RemoteCacheStoreV1{
   if(kind==="cas"&&this.options.host){
    if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
    let result;
-   try{result=await this.options.host.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},this.writeSignal());}
+   await this.awaitRelief();
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve();return hostPutFailureV1(error);}
    if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
    void this.releaseOrphans().catch(()=>undefined);
@@ -614,23 +712,23 @@ export class RemoteCacheStoreV1{
    if(known)return "exists";
    if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
    let result;
-   try{result=await this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared})},this.writeSignal());}
+   await this.awaitRelief();
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve();return hostPutFailureV1(error);}
    if(!result.digest)return result.outcome as RemoteCachePutOutcomeV1;
-   if(result.outcome==="created"){this.admitted+=result.digest.size;this.sizeTrigger();}
+   if(result.outcome==="created")this.admitted+=result.digest.size;
    const target=this.path(relative),temporary=join(this.temporary,randomUUID());
    await mkdir(this.path(`${namespace}/${kind}/${key.slice(0,2)}`),{recursive:true});
    const reference=JSON.stringify({version:1,hash:result.digest.hash,size:result.digest.size});
    await writeFile(temporary,reference);await rename(temporary,target);
-   const earlier=this.index.get(relative);if(earlier)this.bytes-=earlier.size;
-   this.index.set(relative,{size:reference.length,accessed:this.tick()});this.bytes+=reference.length;
+   this.index.upsert(relative,reference.length,this.tick());
    return "created";
   }
   if(input.mode!=="replace"&&await this.has(namespace,kind,key))return "exists";
   if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
   const temporary=join(this.temporary,randomUUID()),hash=input.verify?createHash("sha256"):undefined;let held=0,written=0,handle;
   const reserve=async(extra:number):Promise<boolean>=>{
-   if(this.bytes+this.reserved+extra>this.options.maximumBytes){await this.collect(extra);if(this.bytes+this.reserved+extra>this.options.maximumBytes)return false;}
+   if(this.index.bytes+this.reserved+extra>this.options.maximumBytes){await this.collect(extra);if(this.index.bytes+this.reserved+extra>this.options.maximumBytes)return false;}
    this.reserved+=extra;held+=extra;return true;
   };
   try{
@@ -655,12 +753,12 @@ export class RemoteCacheStoreV1{
    const final=this.path(relative);
    if(input.mode==="keep"){try{await link(temporary,final);}catch(error){if((error as NodeJS.ErrnoException).code==="EEXIST")return "exists";throw error;}}
    else await rename(temporary,final);
-   const previous=this.index.get(relative);
-   if(previous)this.bytes-=previous.size;this.bytes+=written;this.index.set(relative,{size:written,accessed:this.tick()});
+   const previous=this.index.row(relative)>=0;
+   this.index.upsert(relative,written,this.tick());
    return previous?"replaced":"created";
   }finally{
    this.reserved-=held;await handle?.close().catch(()=>{});await unlink(temporary).catch(()=>{});
-   if(this.bytes+this.reserved>this.options.maximumBytes)void this.collect().catch(()=>{});
+   if(this.index.bytes+this.reserved>this.options.maximumBytes)void this.collect().catch(()=>{});
   }
  }
 

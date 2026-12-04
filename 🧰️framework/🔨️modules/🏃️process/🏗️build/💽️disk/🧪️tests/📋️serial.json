@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "whole build takes precedence",
+      "hostFreeBytes": 200,
+      "plannedBytes": 200,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 0,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": true,
+      "expected": "whole-build"
+    },
+    {
+      "name": "serial fits exactly",
+      "hostFreeBytes": 60,
+      "plannedBytes": 200,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 0,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": true,
+      "expected": "serial-passes"
+    },
+    {
+      "name": "one byte below serial",
+      "hostFreeBytes": 59,
+      "plannedBytes": 200,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 0,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": true,
+      "expected": "refused"
+    },
+    {
+      "name": "serial forbidden",
+      "hostFreeBytes": 60,
+      "plannedBytes": 200,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 0,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": false,
+      "expected": "refused"
+    },
+    {
+      "name": "slack does not authorize serial",
+      "hostFreeBytes": 59,
+      "plannedBytes": 200,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 40,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": true,
+      "expected": "refused"
+    },
+    {
+      "name": "whole credit remains honored",
+      "hostFreeBytes": 20,
+      "plannedBytes": 100,
+      "minimumBytes": 40,
+      "reserveBytes": 20,
+      "slackBytes": 200,
+      "planShareBasisPoints": 5000,
+      "slackCreditBasisPoints": 5000,
+      "allowSerial": false,
+      "expected": "whole-build"
+    }
+  ]
+}

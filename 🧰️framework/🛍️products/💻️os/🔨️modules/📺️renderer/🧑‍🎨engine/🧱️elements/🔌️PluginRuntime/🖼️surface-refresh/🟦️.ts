@@ -1,5 +1,5 @@
 import {bindStagedFormTargets,type StagedActionDefinition} from "@semio-tech/framework/manifest/staging";
-import { VIEW_CONTEXT_TREE_WINDOWS } from "@semio-tech/framework-manifest/view-state-and-public-invocation";
+import { withScenePagingV1 } from "../🚚️scene-paging/🟦️.ts";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 /** 🖼️ Window, panel and section refresh: retained surfaces per actor, refresh request to surface-visible events, section values, refresh responses and guest presence updates.
  *
@@ -215,14 +215,7 @@ export function uiRefreshSurfaceEvents(instanceId: number, request: PluginUiRefr
     const viewState = windowViewContext(view, binding.windowKey);
     if (!viewState) return [];
     const bodyKey = binding.bodyKey;
-    const windowRequests = [...(viewState.treeWindows ?? [])];
-    if (windowRequests.length === VIEW_CONTEXT_TREE_WINDOWS) {
-      const unrelated = windowRequests.findLastIndex(row => row.bodyKey !== bodyKey);
-      const replace = unrelated >= 0 ? unrelated : windowRequests.findLastIndex(row => !row.nodeKey.startsWith(WINDOW_RESOURCE.prefix));
-      windowRequests.splice(replace < 0 ? windowRequests.length - 1 : replace, 1);
-    }
-    windowRequests.push({ bodyKey, nodeKey: WINDOW_RESOURCE.sceneSupportKey, offset: 0, rows: 0 });
-    const packed = encodePackValue(viewContextWireValue({ ...viewState, treeWindows: windowRequests }));
+    const packed = encodePackValue(viewContextWireValue(withScenePagingV1(viewState, [bodyKey], true)));
     return [{
       kind: "surface-visible",
       payload: { surface: binding.surface, bodyKey, viewState: packed },

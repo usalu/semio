@@ -61,17 +61,20 @@ an owner target or typed dashboard declaration.
 | Inspect build commands | `tool:workspace/build-help` | Read the current runner's help in retained task output. |
 | Test affected projects | `tool:workspace/build-affected` | Choose target names, backend and optional prototype/release configuration. |
 | Test a project | `test` plus the owner name | Select `<project>:test`; choose the test level in the form. `workspace:test` runs the workspace suite. |
+| Test one repository file | `tool:workspace/test-file` | Enter a workspace-relative test file. Choose **run** for normal routing, **preview** to inspect the route, or **fleet** to require an eligible worker. The task shows fleet progress, worker output and refusals. Use the Fleet pane to inspect the reported worker and stop the test from the task overview. |
 | Test one Bun file | `tool:workspace/bun-test` | Choose an owner or search source suggestions; selecting a file fills its current owner. |
 | Check one TypeScript project | `@semio-tech/repo-lib:typecheck-project` | Select an authored configuration and diagnostic detail. The current compiler owner manages state, progress and cancellation. |
 | Check, lint and format | `repo-policy:verify`, `workspace:lint`, `workspace:format` | Choose the check when offered, then inspect the exit code and output. Search `check` or `typecheck` plus the owner for scoped checks. |
 | Build and publish | `workspace:build`, `workspace:publish` or `build` plus the owner | Choose the build mode and scope offered by the form; output identifies the artifacts. |
 | Serve and preview | `playground:s`, `os-hub:dev`, `repo-storybook:dev-storybook` or `dev` plus the owner | Choose renderer/example/user slot when offered; wait for readiness, then choose **Open ready address** (`Ctrl+B u`). |
-| Inspect a failure | **Task overview** (`Ctrl+B h`) | Select the task to see its status, exit code and retained output. Restore a hidden output view with `Ctrl+B s`. |
-| Retry or cancel | Selected task menu | **Restart** (`Ctrl+B r`), **Stop** (`Ctrl+B c`) or **Kill** (`Ctrl+B k`) controls the task and descendants. Closing its view keeps it running. |
+| Inspect a failure | **Task overview** (`Ctrl+B h`) | Filter by task or status with `Ctrl+B i`, then select the task to see its status, exit code and retained output. Restore a hidden output view with `Ctrl+B s`. |
+| Retry or cancel | Selected task in the overview or its output | **Restart** (`Ctrl+B r`), **Stop** (`Ctrl+B c`) or **Kill** (`Ctrl+B k`) controls the task and descendants. Closing its view keeps it running. |
+| Monitor workers | **Fleet** (`Ctrl+B W`) | Filter origins by name or readiness with `Ctrl+B i`. Enter shows the selected worker's refusal, attempt count and recent stage outcomes alongside its metrics. Esc returns to the same selection and filter. |
 | Set up native debugging | `@semio-tech/repo-developer-tools:setup-debugger` | **Set Up Native Debugger** verifies LLDB and its Python runtime before installing anything, then repairs the fixed host packages when required. |
 | Debug interactively | `@semio-tech/repo-developer-tools:debug` | Check `debuggers` for installed tools, then select Node.js Inspector, Python Pdb, GDB or LLDB, a workspace program, working directory and literal program argument list. Toggle task input with `Ctrl+B t` to set breakpoints and step; stop or restart with the task menu. Node uses a fresh local inspector port. Windows GDB currently accepts ASCII target and working-directory paths; use verified LLDB for Unicode native targets. |
 | Inspect repository changes | `@semio-tech/repo-developer-tools:git-status`, `git-diff`, `git-history` | Choose path, change area or revision in the form; staged diffs take one base revision. |
 | Inspect a revision or line history | `@semio-tech/repo-developer-tools:git-show`, `@semio-tech/repo-developer-tools:git-blame` | For Show choose one revision, path and summary/patch view. For Blame choose file, optional revision, starting line and up to 500 lines. |
+| Start a ticket | **New Task → Tickets → Open Ticket** | Enter a title, goal ID and work request, choose a client, then confirm. The supervised task shows the new ticket ID. |
 | Manage tickets and goals | `repo` plus `ticket`, `goal`, `analyze`, `tree` or `statute` | Select the domain action, fill in its typed parameters and confirm any state-changing action. |
 | Start developer tools | `tool` plus `mcp`, `storybook`, or the tool name | Select the registered tool; readiness and process controls appear in its task. |
 | Run several targets | `tool:workspace/run-targets` | Select target names, project names or patterns, concurrency, cache and optional execution-plan preview. |
@@ -146,6 +149,10 @@ The registry (`🎮️registry`) is the one source of what can be started. Its s
 | Declarations: parameters, ready ports, requirements, tools, compounds, groups | `metadata.semio.dashboard` of the owning `📋️project.json`, schema `🧬️schema/🎮️registry/🔣️.json` |
 | Ticket tools and compounds, offered while the ticket is open | `🎮️commands.json` of the ticket folder |
 | Repo-domain actions: tickets, goals, analyze, tree, statutes | the Rust domain crates, in process |
+
+To create a ticket, open **New Task → Tickets → Open Ticket**. The goal and client are explicit choices. Find goal IDs with **Goals → List**. Confirming creates a repository ticket with the 🎫️ icon and saves the work request as its first interaction. Open the launcher again to find its ticket actions.
+
+Open **New Task** and search a ticket ID or a declared command name. The launcher checks ticket commands in the background when it opens, including commands on child tickets. If the ticket or its declaration changes while its launch form is open, the dashboard refreshes the choice and asks you to review it before starting. Task output, status and cancellation use the ordinary task controls.
 
 Root `package.json` scripts are not a source: the root keeps only the bootstrap scripts.
 
@@ -283,6 +290,7 @@ the label catalogue (English and German), so this table is only the default stat
 | `J` / `K` | Inspect local history / confirm reconciliation of the inspected selection |
 | `A` / `P` | Confirm archive of a history segment / load the next history page |
 | `n` | Search and start a task |
+| `i` | Filter tasks or fleet origins. Enter keeps the filter and moves to the list. Escape cancels an edit or clears an applied filter. |
 | `h` | Task overview, including statuses and exit codes |
 | `p` | Settings, including prefix and key aliases |
 | `!` | Inspect and copy local diagnostics |
@@ -351,7 +359,9 @@ and a kernel job object; Unix a private per-user socket directory and process gr
 - **Output.** Each session keeps a 2 MiB ring in memory and rotating log files (2 x 8 MiB) under
   `.🧬semio/🦑️repo/⚡️cache/🎛️dashboard/logs`; a replay restores the terminal modes the child was in and, for
   a full-screen program, the screen from the moment it took the screen. `repo dashboard logs` reads the same files,
-  also when no daemon runs.
+  also when no daemon runs. A newly attached dashboard lists all retained tasks and replays output for running
+  tasks and already-open archives. Selecting a past task replays its own output. The restore-all shortcut can
+  replay every retained output explicitly.
 - **Flow control.** Every view reads at its own cursor; a view that cannot keep up resynchronises from the
   log instead of being disconnected, and never slows another view or a task. Input to a task is queued and
   retried. At most 16 views are attached and 128 sessions are retained.
@@ -460,6 +470,8 @@ Start mit `repo dashboard`; es baut und installiert bei Bedarf die native Progra
 
 Die Sprache ist die vom System genannte (`LC_ALL`, `LC_MESSAGES`, `LANG`). Löst weder System noch ausdrückliche Einstellung eine unterstützte Sprache auf, zeigt der Start Englisch und Deutsch ohne vorgewählte Auswahl; erst die bestätigte Auswahl veröffentlicht ein Einstellungsereignis, ein Abbruch beendet das Programm ohne eines. Die Sprache des Dashboards ist die Sprache jedes Tasks, den es startet (`SEMIO_LANGUAGE`). Ein bereiter Task bietet **Open ready address** (`Ctrl+B u`; `Ctrl+B U` bricht das Öffnen ab).
 
+**Aufgaben und Flotte filtern:** `Ctrl+B i` öffnet den Filter. Eingabe übernimmt den Suchtext und wählt einen Treffer aus. Escape verwirft die laufende Eingabe oder hebt den aktiven Filter auf. Nach einer Herkunftsdetailansicht bleibt der Treffer ausgewählt.
+
 ### Kommandozeile
 
 Menschen nutzen `repo dashboard [Argumente]` für Register, Daemon und Ansicht; ohne Argumente öffnet sich die interaktive Ansicht, `repo dashboard --help` zeigt die Hilfe. Agenten nutzen deklarierte Owner-Tests und Befehle über `repo run` und starten `repo dashboard` nie.
@@ -477,6 +489,10 @@ Menschen nutzen `repo dashboard [Argumente]` für Register, Daemon und Ansicht; 
 | `repo dashboard catalog`, `repo dashboard command-tree` | Playground-Katalog und Befehlsbaum ausgeben |
 
 `run` streamt angehängt die Ausgabe des letzten Prozesses und endet mit dessen Exit-Code (Ctrl-C lässt die Task weiterlaufen); `--detach` kehrt zurück, sobald der Daemon den Start angenommen hat; `--wait-ready` kehrt zurück, sobald jeder Prozess mit deklarierter Bereitschaft seine Adresse ausgegeben hat; `--dry-run` gibt den aufgelösten Start als JSON aus und startet nichts. Ein bereits laufender Task desselben Befehls wird wiederverwendet. Ein Task hat ein Handle, seine Sitzungs-ID, die `run`, `tasks`, `logs`, `stop`, `restart`, `kill` und `open` ausgeben und annehmen. Eine nicht erlaubte Auswahl endet mit Status 2 und nennt das Problem auf stderr. Automatisierte Tests starten Server mit `repo run @semio-tech/repo-dashboard-rs:run --output=stream -- run <id> --detach --wait-ready`.
+
+Ein neues Ticket erstellst du über **Neue Aufgabe → Tickets → Ticket Öffnen**. Gib Titel, Zielkennung und Arbeitsauftrag ein und wähle den Client. Unter **Ziele → Liste** findest du die Zielkennungen. Nach der Bestätigung erhält das Ticket das Symbol 🎫️ und speichert den Arbeitsauftrag als erste Interaktion. Der Starter zeigt beim nächsten Öffnen die Aktionen für das neue Ticket.
+
+Unter **Neue Aufgabe** findest du Ticket-Befehle über die Ticket-ID oder den deklarierten Befehlsnamen. Der Starter prüft beim Öffnen die Ticket-Befehle im Hintergrund. Das gilt auch für untergeordnete Tickets. Ändert sich ein Ticket oder seine Deklaration bei geöffnetem Startformular, aktualisiert das Dashboard die Auswahl und fordert zur erneuten Prüfung auf. Ausgabe, Status und Abbruch stehen in der Aufgabenansicht zur Verfügung.
 
 ### Tests
 

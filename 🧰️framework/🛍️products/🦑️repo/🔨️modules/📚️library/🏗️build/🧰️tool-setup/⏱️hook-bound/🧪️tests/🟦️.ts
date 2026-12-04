@@ -1,7 +1,7 @@
 /** ⏱️ Law: a tool hook is a declared step: it speaks every heartbeat in both languages with the tool, the step and the seconds of its bound, it is stopped at its bound with the typed bilingual refusal even when it ignores its signal, a cancellation of the caller is not a timeout, and a verification that timed out is a refusal of the setup, never a missing tool that is provisioned again. */
 import {expect,test} from "bun:test";
 import {verifyToolV1,type ToolContextV1,type ToolRowV1} from "../../🟦️.ts";
-import {TOOL_HOOK_POLICY_V1,ToolHookTimeoutV1,runToolHookBoundedV1} from "../🟦️.ts";
+import {TOOL_HOOK_POLICY_V1,ToolHookTimeoutV1,runToolHookBoundedV1,toolHookSafePhaseV1} from "../🟦️.ts";
 
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const request=(signal:AbortSignal=new AbortController().signal)=>({tool:"tectonic",step:"verify" as const,script:"C:\\semio\\print\\toolchain\\script.ts",signal});
@@ -54,5 +54,23 @@ test("a verification that timed out is a refusal of the setup, a verification th
 test("the system tool context runs the verify hook of a script tool only through the bounded step",async()=>{
  const {readFileSync}=await import("node:fs"),{join}=await import("node:path"),source=readFileSync(join(import.meta.dir,"../../⌨️command/🟦️.ts"),"utf8");
  expect(source).toContain('runToolHookBoundedV1({tool: row.id, step: "verify"');
- expect(source.match(/captureOwnedCommandV1\(process\.execPath, \[join\(root, \.\.\.script\.split/gu)?.length).toBe(1);
+ expect(source).toContain("withOwnedCommandChannelV1(process.execPath,args,root");expect(source).toContain("captureOwnedCommandV1(process.execPath,args,root");expect(source).toContain("toolHookSafePhaseV1(row.id,\"verify\",line)");
+});
+
+test("only authored Tectonic phases leave captured hook output",()=>{
+ const phase="[tool-hook-phase] tectonic verify material";expect(toolHookSafePhaseV1("tectonic","verify",phase)).toBe(phase);
+ for(const row of [["tectonic","verify",phase+" secret"],["other","verify",phase],["tectonic","verify","[tool-hook-phase] tectonic verify token=secret"],["tectonic","verify","arbitrary failure"]])expect(toolHookSafePhaseV1(row[0]!,row[1]!,row[2]!)).toBeUndefined();
+});
+
+test("the actual tool context forwards only safe child phases and keeps failure status",async()=>{
+ const {systemToolContextV1}=await import("../../⌨️command/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{relative}=await import("node:path"),{fileURLToPath}=await import("node:url");
+ const script=relative(process.cwd(),fileURLToPath(new URL("./🧫️hook.ts",import.meta.url))).replaceAll("\\","/"),lines:string[]=[],write=process.stderr.write;
+ process.stderr.write=((chunk:unknown)=>{lines.push(String(chunk));return true;}) as typeof process.stderr.write;
+ try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:tool-phase",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"test:tool-hook",5000),context=systemToolContextV1(process.cwd(),control,process.env);
+  const selected={...row,setup:{kind:"script" as const,script,verify:["verify"]}};expect(await context.hook(selected,"0.16.9",control.signal)).toMatchObject({found:"0.16.9"});
+  const failed={...selected,setup:{...selected.setup,verify:["failure"]}};expect(await context.hook(failed,"0.16.9",control.signal)).toMatchObject({found:null});
+ });}finally{process.stderr.write=write;}
+ const expected=["admission-requested","admission-granted","spawned","channel-open"].map(phase=>`[tool-hook-parent] tectonic verify ${phase}\n`);
+ expect(lines.filter(line=>line.includes("[tool-hook-parent]"))).toEqual([...expected,...expected]);
+ expect(lines.filter(line=>line.includes("[tool-hook-phase]"))).toEqual(["[tool-hook-phase] tectonic verify material\n","[tool-hook-phase] tectonic verify material\n"]);expect(lines.join("")).not.toContain("secret");
 });

@@ -1,6 +1,7 @@
 import{appendFileSync,mkdirSync,readFileSync,renameSync,writeFileSync}from"node:fs";
 import{randomBytes}from"node:crypto";
 import{join}from"node:path";
+import{PROCESS_IDENTITY_POLICY_V1,readProcessStartV1,type ProcessStartReadV1}from"../../🔖️identity/🟦️.ts";
 import{bindCatalogV1,handleTextV1}from"../🗣️language/📖️catalog/🟦️.ts";
 import{machinePathV1}from"../🏠️machine-state/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
@@ -11,7 +12,8 @@ export const RUN_RECORD_POLICY_V1=schema.definitions.Policy.const;
 /** 🗣️ The bilingual catalog of the lines `repo` prints about a run. */
 export const RUN_RECORD_TEXTS_V1=bindCatalogV1("run-record",schema.definitions.Messages.const);
 export type RunRecordV1=Readonly<{version:1;id:string;command:string;pid:number;startedAtMs:number;state:"running"|"finished";ticket?:string;agent?:string;finishedAtMs?:number;exitCode?:number}>;
-export type RunEntryV1=Readonly<{name:string;newestMs:number;directory:boolean;record:Pick<RunRecordV1,"state"|"pid"|"exitCode">|null}>;
+type ObservedRunV1=Pick<RunRecordV1,"state"|"pid"|"exitCode">&Partial<Pick<RunRecordV1,"startedAtMs">>;
+export type RunEntryV1=Readonly<{name:string;newestMs:number;directory:boolean;record:ObservedRunV1|null}>;
 export type RunBoundV1=Readonly<{maximumAgeMilliseconds:number;failedMaximumAgeMilliseconds:number;keepNewest:number;directoryPattern:string}>;
 export type RunLanguageV1="en"|"de"|"both";
 const idPattern=new RegExp(RUN_RECORD_POLICY_V1.idPattern,"u");
@@ -82,11 +84,21 @@ export function finishRunFromEnvironmentV1(environment:Readonly<Record<string,st
  return record===null||record.pid!==pid||record.state!=="running"?undefined:finishRunDirectoryV1(directory,{exitCode});
 }
 
-/** ⚖️ Which run folders go, pure: a folder whose name is a run id, whose run is not alive (a `running` record whose process lives is never removed, a missing record counts as a crashed run), that is not among the `keepNewest` newest, and that is older than the age that fits its outcome (`maximumAgeMilliseconds` after a clean exit, the longer `failedMaximumAgeMilliseconds` after a failure, a crash or without a record, because that is the evidence somebody still looks for). The independent Python oracle judges the same cases.
+/** 🔍️ Projects the terminal facts a machine can prove without changing the recorded events. A pid whose birth overlaps or precedes the run is insufficient to prove that it still owns the original run. */
+export function projectRunOutcomeV1(record:ObservedRunV1,birth:(pid:number)=>ProcessStartReadV1=readProcessStartV1,bootAtMs=0):"finished"|"lost"|"unverified"{
+ if(record.state==="finished")return "finished";
+ if(!Number.isSafeInteger(record.pid)||record.pid<1)return "unverified";
+ const limit=(record.startedAtMs??Infinity)+PROCESS_IDENTITY_POLICY_V1.toleranceMilliseconds;
+ if(bootAtMs>limit)return "lost";
+ const seen=birth(record.pid);
+ return seen==="gone"||typeof seen==="number"&&seen>limit?"lost":"unverified";
+}
+
+/** ⚖️ Which run folders go, pure: it protects unresolved runs and applies the longer failed age to lost runs and missing records.
  * @see ./🧪️tests/🟦️.ts */
-export function selectRunRecordsV1(entries:readonly RunEntryV1[],now:number,bound:RunBoundV1,alive:(pid:number)=>boolean):readonly string[]{
+export function selectRunRecordsV1(entries:readonly RunEntryV1[],now:number,bound:RunBoundV1,birth:(pid:number)=>ProcessStartReadV1,bootAtMs=0):readonly string[]{
  const pattern=new RegExp(bound.directoryPattern,"u");
- const idle=entries.filter(entry=>entry.directory&&pattern.test(entry.name)&&!(entry.record?.state==="running"&&alive(entry.record.pid)));
+ const idle=entries.filter(entry=>entry.directory&&pattern.test(entry.name)&&(entry.record===null||projectRunOutcomeV1(entry.record,birth,bootAtMs)!=="unverified"));
  const newest=[...idle].sort((first,second)=>second.newestMs-first.newestMs||(first.name<second.name?-1:1));
  return newest.filter((entry,index)=>{
   const clean=entry.record?.state==="finished"&&entry.record.exitCode===0;

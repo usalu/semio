@@ -17,7 +17,8 @@ parser.add_argument("--escaped-shared-text", action="store_true")
 parser.add_argument("--phonetic", action="store_true")
 parser.add_argument("--clear-shared-formula-master", action="store_true")
 parser.add_argument("--restored-shared-formula-master", action="store_true")
-parser.add_argument("--cleared-before-undo", type=Path)
+parser.add_argument("--restored-shared-text", action="store_true")
+parser.add_argument("--before-undo", type=Path)
 parser.add_argument("before")
 parser.add_argument("after")
 parser.add_argument("expected", nargs="?", default="  XLSX round trip  ")
@@ -36,7 +37,7 @@ def assert_same_workbook_parts(before, after):
         assert names == set(right), "redo changed the workbook part inventory"
         for name in sorted(names):
             assert cleared.read(name) == redone.read(name), f"redo changed workbook part {name}"
-        print("PASS", len(names), "redo parts match the original clear")
+        print("PASS", len(names), "redo parts match the original edit")
 
 def base_text(node):
     return "".join("".join(part.itertext()) for child in node for part in ([child] if child.tag == f"{{{SHEET}}}t" else child.findall("s:t", NS) if child.tag == f"{{{SHEET}}}r" else []))
@@ -106,6 +107,18 @@ expected = options.expected
 assert before_names == after_names
 assert before.keys() == after.keys()
 first = sorted(before)[0]
+if options.before_undo is not None:
+    assert_same_workbook_parts(options.before_undo, options.after)
+if options.restored_shared_text:
+    assert before == after, "undo changed the workbook's cells"
+    with zipfile.ZipFile(options.before) as source, zipfile.ZipFile(options.after) as saved:
+        original = dict(worksheet_cells(ET.fromstring(source.read(first))))["E1"]
+        restored = dict(worksheet_cells(ET.fromstring(saved.read(first))))["E1"]
+        assert original.get("t") == "s" and original.find("s:v", NS) is not None
+        assert ET.tostring(original) == ET.tostring(restored), "undo changed the physical shared-string cell"
+        assert source.read("xl/sharedStrings.xml") == saved.read("xl/sharedStrings.xml"), "undo changed the shared-string table"
+    print("PASS", before_names, "undo restored the exact shared-string cell and left the string table unchanged")
+    raise SystemExit(0)
 if options.restored_shared_formula_master:
     assert before == after, "undo changed the workbook's cells"
     with zipfile.ZipFile(options.before) as source, zipfile.ZipFile(options.after) as saved:
@@ -128,8 +141,6 @@ if options.restored_shared_formula_master:
     print("PASS", before_names, "undo restored both exact shared formula cells and all logical values")
     raise SystemExit(0)
 if options.clear_shared_formula_master:
-    if options.cleared_before_undo is not None:
-        assert_same_workbook_parts(options.cleared_before_undo, options.after)
     assert before[first]["A1"][2] == "C1+1" and "A1" not in after[first], "shared master was not removed"
     assert before[first]["B1"][2] == "" and after[first]["B1"][2] == "D1+1", "dependent formula did not expand"
     assert before[first]["B1"][:2] == after[first]["B1"][:2], "dependent cached value changed"

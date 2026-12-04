@@ -351,6 +351,7 @@ test("on macOS a checkout below a protected folder starts its service through la
   const plistText=readFileSync(join(fakeHome,"Library","Application Support","semio","service-jobs",readdirSync(join(fakeHome,"Library","Application Support","semio","service-jobs"))[0]!),"utf8");
   expect(plistText).not.toContain("X_TOKEN");expect(plistText).not.toContain("t0ken");
   expect(plistText).toContain("<key>SEMIO_SERVICE_ROUTE</key><string>launchd</string>");
+  expect(plistText).toContain("<key>SEMIO_SERVICE_LOG_PATH</key><string>"+runtime.log+"</string>");
   const waitingCalls:string[]=[];
   const pending=environment("launchd-waiting"),pendingImplementation=digest("impl-launchd-waiting"),pendingRuntime=hostEndpointsV1(pendingImplementation,pending);
   const refusal=await connectHostV1({implementation:pendingImplementation,environment:pending,languages:["en","de"],policy:{startTimeoutMilliseconds:20000,startPollMilliseconds:20},spawnService:context=>spawnHostServiceV1({command,environment:pending,cwd,launchd:{route,run:(program,args)=>{waitingCalls.push([program,...args].join(" "));return 0;},options,ensure:()=>({state:"waiting"}),callerCanRead:()=>false}})(context)}).then(()=>undefined,reason=>reason as any);

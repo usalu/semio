@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 const QUEUED_BYTES: usize = 16 * 1024 * 1024;
 const GREETING: Duration = Duration::from_secs(2);
 const MAX_ENVIRONMENT: usize = 8192;
+const RECEIVE_BATCH: usize = 256;
 
 /// 📬 One thing the daemon told the view.
 pub enum Message {
@@ -217,8 +218,9 @@ impl Connection {
                             _ => return Err(std::io::Error::other("unknown daemon frame")),
                         });
                     }
-                    if held.len() >= 64 { break; }
+                    if !held.is_empty() { break; }
                 }
+                if !held.is_empty() { continue; }
             }
             poller.begin();
             poller.stream(Token::Client(0), &stream, !backpressure, sent < front.len());
@@ -276,7 +278,8 @@ impl Connection {
             Err(mpsc::RecvTimeoutError::Timeout) => return Ok(messages),
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err(std::io::Error::other("dashboard daemon disconnected")),
         }
-        messages.extend(self.receiver.try_iter().take(255));
+        messages.extend(self.receiver.try_iter().take(RECEIVE_BATCH - 1));
+        if messages.len() == RECEIVE_BATCH { Self::wake(&self.notifier); }
         Ok(messages)
     }
 }

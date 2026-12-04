@@ -3,7 +3,13 @@ from pathlib import Path
 
 root = Path.cwd()
 ticket = Path(__file__).parent
-source = next(p for p in (root / "✏️s").rglob("🧭️cell-address/🦀️.rs") if "pub struct WorkbookRelationshipCursor" in p.read_text()).read_text()
+source = next((root / "✏️s").rglob("🧭️cell-address/🦀️.rs")).read_text()
+locator = next((root / "✏️s").rglob("📘️workbook-selection/📦️packages/🦀️rust/🦀️.rs")).read_text()
+
+def cursor(name):
+    start = locator.rfind("#[derive", 0, locator.index("pub struct " + name))
+    end = locator.index("\n}\n", locator.index("impl " + name, start)) + 2
+    return locator[start:end]
 target = next((root / "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip").rglob("🧭️target/🦀️.rs")).read_text()
 
 def section(start, end):
@@ -13,7 +19,7 @@ def section(start, end):
 
 names = next((root / "✏️s").glob("**/🗣️vocabulary/🏷️qualified-names/🦀️.rs")).read_text()
 names = names[names.index("/// 🏷️ Incrementally splits"):]
-pieces = [section("WorkbookRelationshipCursor", "/// 🔗️ Incremental owner"), section("WorksheetPartCursor", "/// 📚️ Resumable selection"), names, section("WorksheetAttributeCursor", "/// 📄️ Resumable selection of the first named")]
+pieces = [cursor("WorkbookRelationshipCursor"), cursor("WorksheetPartCursor"), names, section("WorksheetAttributeCursor", "/// 📄️ Resumable selection of the first named")]
 header = r'''
 extern crate self as semio_s_artifact_stdio_zip;
 mod opc {
@@ -33,6 +39,8 @@ enum XmlNode { Element { name: String, attrs: Vec<Attribute>, children: Vec<XmlN
 struct Document { root: Option<XmlNode> }
 struct Part { path: String, document: Document }
 #[derive(Default)] struct XlsxSnapshot { opc: OpcPackage, xml_parts: Vec<Part> }
+trait XmlPartPaths {fn part_path_at(&self,index:usize)->Option<&str>;}
+impl XmlPartPaths for XlsxSnapshot {fn part_path_at(&self,index:usize)->Option<&str>{self.xml_parts.get(index).map(|part|part.path.as_str())}}
 CURSORS
 #[path = "STAGE_PATH"] mod stage;
 '''

@@ -1,0 +1,7 @@
+# Warm Wasm Scheduler Agent Gate
+
+At scheduler timestamp 1796290936302, warm Cargo/Wasm job `5ba42ca6-656c-4994-94ff-3aa802db5a17` was first in the queue, requesting 4,098 MiB. Its agent `01a22f33-719c-72d0-b483-2f9458d7b9de` already owned two running jobs: archive cancellation `36b7a818-5743-462f-ae38-c52582be62d9` and exact command-fixtures-and-retained-lanes `67beca27-2223-4847-9faa-8e76f92ea1d7`. A third independent default-agent robotic job was running. The scheduler policy schema sets `maxPerAgent` to 2, and the eligibility filter in `🗓️scheduler/🟦️.ts:166` excludes a queued job when its owner already has two running jobs. This exact queued job was therefore agent-ineligible in that snapshot. Scheduler-wide reservations were 7,293 of 14,336 MiB; adding 4,098 would be within that arithmetic budget, although eligibility involves other scheduler rules.
+
+The separate host capacity sample had 3,484 MiB available, 4,325 MiB unrealized, computed headroom −3,648 MiB with the managed budget binding and warning pressure. A scheduler opening would not itself guarantee host admission.
+
+The native lanes owner PID 7328 retains its admitted test-file capacity and its child PID 80312 remains in the normal `cad_editor_commands_lanes --no-run` Cargo preparation. The archive owner PID 71237 remains live; its current log shows recent real Cargo compilation. Neither is a terminal test verdict. An additional duplicate cannot be inferred to improve either existing proof. No source, request, or process was changed.

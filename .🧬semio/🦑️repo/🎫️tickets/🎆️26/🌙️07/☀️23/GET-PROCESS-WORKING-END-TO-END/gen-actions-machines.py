@@ -1,14 +1,17 @@
 import json,os,sys
-exec(open('mlib.py').read())
-G=os.path.abspath('🗑️generated');os.makedirs(G,exist_ok=True)
-lib=open('actions-lib.py').read()
+from pathlib import Path
+exec(Path("mlib.py").read_text(encoding="utf-8"))
+G = Path(os.environ.get("PROCESS_BROWSER_FIXTURE_DIRECTORY", "🗑️generated"))
+G.mkdir(parents=True, exist_ok=True)
+lib=Path("actions-lib.py").read_text(encoding="utf-8")
 exec(lib)
 J=lambda v: json.dumps(v)
-EXT="/Users/ueli/Documents/semio/✏️s/🔌️plugins/🏭️process/🧩️extensions/"
+PROCESS=Path(__file__).resolve().parents[7]/"✏️s/🔌️plugins/🏭️process"
+EXT=PROCESS/"🧩️extensions"
 DIRS={"metal":"🔩️metal","wood":"🪵️wood","robotic":"🤖️robotic","concrete":"🧱️concrete"}
 SEC={"metal":"METAL","wood":"WOOD","robotic":"ROBOTIC","concrete":"CONCRETE"}
 def machines(ext):
-    d=json.load(open(EXT+DIRS[ext]+"/🧩️component/🔣️.json"))
+    d=json.loads((EXT/DIRS[ext]/"🧩️component/🔣️.json").read_bytes())
     return json.loads(d["manifest"]["topicContributions"][0]["payload"]["machinesJson"])
 CANVAS="(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const o=window.__m.offset();return JSON.stringify([r.x+r.width*(0.5+o[0]),r.y+r.height*(0.5+o[1])])})()"
 OPEN="(async()=>{const e=document.querySelector('[role=combobox][aria-label=Example]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
@@ -32,14 +35,22 @@ SECOF={}
 for _e in ('metal','wood','robotic','concrete'):
     for _m in machines(_e): SECOF[_m['label']]=SEC[_e]
 def apply(tag,machine,cap,kind):
-    st="h.ok(a.n===b.n+1,'step count '+h.json([b,a]));"
-    if kind=="embed": vol="h.ok(Math.abs(a.vol-b.vol)<=1e-9*Math.max(1e-9,Math.abs(b.vol)),'embedded fastener must not change the volume '+h.json([b,a]));"
-    elif kind=="attach": vol="h.ok(a.vol>b.vol*(1+1e-5),'attach must add volume '+h.json([b,a]));"
-    else: vol="h.ok(a.vol<b.vol*(1-1e-5),'%s must remove volume '+h.json([b,a]));"%kind
+    st="h.ok(a.n===b.n+1,'step count '+h.json([b,a]));h.ok(Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview,'preview failed or volume missing '+h.json([b,a]));"
+    if kind=="embed":
+        relation="Math.abs(a.vol-b.vol)<=1e-9*Math.max(1e-9,Math.abs(b.vol))"
+        expected="embedded fastener must preserve volume"
+    elif kind=="attach":
+        relation="a.vol>b.vol*(1+1e-5)"
+        expected="attach must add volume"
+    else:
+        relation="a.vol<b.vol*(1-1e-5)"
+        expected=kind+" must remove volume"
+    settled="a=await h.stepsNow(a=>a.n===b.n+1&&Number.isFinite(b.vol)&&Number.isFinite(a.vol)&&!b.preview&&!a.preview&&("+relation+"),25000,"+J(expected)+");"
+    vol="h.ok("+relation+","+J(expected+" ")+ "+h.json([b,a]));"
     step(tag+"a arm %s — %s from the Catalogue (Place capability)"%(machine,cap),"window.__b=await window.__m.snap();await window.__m.arm(%s,%s,%s);const s=await window.__m.snap();h.ok(s.n===window.__b.n&&Math.abs(s.vol-window.__b.vol)<=1e-6*Math.max(1e-9,Math.abs(window.__b.vol)),'arming changed the document '+h.json(s));return h.json({before:window.__b,util:window.__m.util()})"%(J(machine),J(cap),J(SECOF.get(machine,'none'))),timeoutMs=90000)
     step(tag+"b click the workpiece in the viewport to commit","return 'commit '+h.json(window.__m.offset())",pointer=CANVAS,settleMs=3500)
     step(tag+"b2 click again only when the placement is still armed","return 'retry '+window.__m.util()",pointer=CANVAS2,settleMs=2500)
-    step(tag+"c %s — %s adds one step and %s the volume"%(machine,cap,"adds to" if kind=="attach" else "keeps" if kind=="embed" else "removes from"),"const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');await h.wait(1200);a=h.steps();"+st+vol+"window.__m.k=0;return h.json({machine:%s,cap:%s,before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})"%(J(machine),J(cap)),timeoutMs=150000)
+    step(tag+"c %s — %s adds one step and %s the volume"%(machine,cap,"adds to" if kind=="attach" else "keeps" if kind=="embed" else "removes from"),"const b=window.__b;let a;try{a=await h.stepsNow(s=>s.n===b.n+1,90000,'one placed step')}catch(e){throw new Error('no step added: util='+window.__m.util()+' '+h.json(window.__m.snap?await window.__m.snap():null)+' notices='+h.json(h.notices())+' :: '+String(e).slice(0,300))}await h.until(()=>window.__m.util()==='select',20000,'utility back to select');"+settled+st+vol+"window.__m.k=0;return h.json({machine:%s,cap:%s,before:b,after:a,dVol:+(a.vol-b.vol).toFixed(6)})"%(J(machine),J(cap)),timeoutMs=150000)
 CANVAS2="(async()=>{const c=document.querySelector('.semio-world-3d-host canvas')||document.querySelector('canvas');const r=c.getBoundingClientRect();const armed=window.__m.util()==='placeCapability';return JSON.stringify(armed?[r.x+r.width*0.5,r.y+r.height*0.5]:[r.x+4,r.y+4])})()"
 def caps(ext):
     out=[]
@@ -64,7 +75,8 @@ def assert_all_installed(names,tag):
     step(tag+" all %d machines of the group are installed in the Workshop"%len(names),"await h.panel('Workshop');await h.until(()=>h.find('Generic Saw'),30000,'workshop');await h.wait(1000);const inst=window.__m.installed();const miss=%s.filter(m=>!inst.includes(m));h.ok(!miss.length,'missing '+h.json(miss)+' in '+h.json(inst));return h.json(inst)"%J(names))
 def fileinput(accept): return "[...document.querySelectorAll('#__file-input')].filter(i=>i.accept.includes(%s)).pop()"%J(accept)
 def writefile(name,data):
-    p=G+"/"+name;open(p,"wb").write(data);return p
+    (G / name).write_bytes(data)
+    return "🗑️generated/"+name
 def load_stock(tag,fmt,w,d,h):
     name="m-%s-%gx%gx%g.%s"%(tag.replace('.',''),w,d,h,fmt)
     path=writefile(name,{"obj":obj,"stl":stl,"step":step_box}[fmt](w,d,h))
@@ -135,13 +147,21 @@ def scenario_import():
     request_steps("I-obj-6 Load Model request for the valid OBJ again","Load Model…",".stp",[path])
     step("I-obj-7 OBJ stock is back",settle("d.steps&&d.steps.n===0&&Math.abs(d.steps.vol-0.006)/0.006<0.01","obj again")+"return h.json(d.steps)",timeoutMs=430000)
     apply("I-obj-8","Generic Saw","Cut","cut")
-    demo=demo_dsl()
-    for fmt,valid,mime in [("txt",demo.encode(),"text"),("json",json.dumps({"artifactJson":demo}).encode(),"json")]:
+    for fmt in ("obj","stl"):
+        for cap in ("Cut","Drill"):
+            tag="I-mesh-%s-%s"%(fmt,cap.lower())
+            step(tag+"0 release any armed placement","return String(window.__m.util())",keys=["Escape"],settleMs=800)
+            load_stock(tag+"L",fmt,0.045,0.045,0.02)
+            apply(tag,"Generic Saw" if cap=="Cut" else "Generic Drill",cap,cap.lower())
+    snapshot=PROCESS/"🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏷️rename-step/🔤️accepts/📸️snapshot/⬅️before/🔣️.json"
+    for fmt,valid,n,volume,label in [("txt",demo_dsl().encode(),4,0.174,"Timber Beam"),("json",snapshot.read_bytes(),1,0.9997,"Stock")]:
         vp=writefile("m-import-valid.%s"%fmt,valid);gp=writefile("m-import-garbage.%s"%fmt,b"\x00\x01 not a document {{{ \n"*4)
-        for btn,acc in [("Load Model…","."+fmt)]:
-            for kind,path in [("valid",vp),("garbage",gp)]:
-                request_steps("I-%s %s %s via %s request"%(fmt,kind,fmt.upper(),btn),btn,acc,[path])
-                step("I-%s %s %s via %s: result is either an import or a refusal notice, never silent"%(fmt,kind,fmt.upper(),btn),"let n=[];const t0=Date.now();const ref=window.__ref;while(Date.now()-t0<30000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|import/i.test(t));if(n.length)break;const d=await window.__m.doc();if(h.json(d)!==h.json(ref))break;await h.wait(500)}const d=await window.__m.doc();const changed=h.json(d)!==h.json(ref);h.ok(n.length||changed,'silent no-op: notices '+h.json(h.notices())+' doc '+h.json(d));return h.json({n,changed,d})",timeoutMs=90000)
+        request_steps("I-%s valid %s via Load Model request"%(fmt,fmt.upper()),"Load Model…","."+fmt,[vp])
+        predicate="d.steps&&d.steps.n===%d&&Number.isFinite(d.steps.vol)&&Math.abs(d.steps.vol-%r)<0.00005&&d.rows.includes(%s)"%(n,volume,J(label))
+        step("I-%s valid document replaces stock and restores steps and volume"%fmt,settle(predicate,"valid %s document"%fmt)+"window.__ref=d;return h.json({d,notices:h.notices()})",timeoutMs=430000,capture=True,minCanvasPixels=100)
+        step("I-%s clear previous refusal notices"%fmt,"await h.until(()=>!h.notices().some(t=>/cannot be imported|nicht importieren/.test(t)),60000,'old refusal cleared');return 'clear'",timeoutMs=70000)
+        request_steps("I-%s garbage %s via Load Model request"%(fmt,fmt.upper()),"Load Model…","."+fmt,[gp])
+        step("I-%s garbage is refused and document is unchanged"%fmt,"const n=await h.until(()=>{const n=h.notices().filter(t=>/cannot be imported|nicht importieren/.test(t));return n.length?n:null},60000,'refusal notice');await h.wait(1500);const d=await window.__m.doc();h.ok(h.json(d)===h.json(window.__ref),'document changed '+h.json(d)+' vs '+h.json(window.__ref));return h.json({n,d})",timeoutMs=120000)
     save("process-actions-machines-import.json")
 def scenario_screw():
     S.clear();preamble("return 'ok'")
@@ -152,7 +172,9 @@ def scenario_all():
         f();parts.append(list(S))
     out=list(parts[0])
     for p in parts[1:]: out+=p[2:]
-    json.dump(out,open("process-actions-machines-all.json","w"),ensure_ascii=False,indent=1)
-    print(len(out),"steps")
+    if not os.environ.get("PROCESS_BROWSER_FIXTURE_DIRECTORY"):
+        with open("process-actions-machines-all.json", "w", encoding="utf-8") as target:
+            json.dump(out, target, ensure_ascii=False, indent=1)
+        print(len(out), "steps")
 if __name__=="__main__":
     scenario_all()

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ready-while-live",
+    "stopped": false,
+    "discard": false,
+    "success": true
+  },
+  {
+    "id": "ready-after-cancel",
+    "stopped": true,
+    "discard": true,
+    "success": false
+  }
+]

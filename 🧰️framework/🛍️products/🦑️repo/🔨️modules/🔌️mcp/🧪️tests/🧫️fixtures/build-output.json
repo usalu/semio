@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"chunks":["ab","cde","f"],"headLimit":4,"tailLimit":3,"head":"abcd","tail":"def","bytes":6,"truncated":true},
+    {"chunks":["abcdefg"],"headLimit":3,"tailLimit":2,"head":"abc","tail":"fg","bytes":7,"truncated":true},
+    {"chunks":["","é","🎫"],"headLimit":6,"tailLimit":6,"head":"é🎫","tail":"é🎫","bytes":6,"truncated":false},
+    {"chunks":["output"],"headLimit":0,"tailLimit":0,"head":"","tail":"","bytes":6,"truncated":true},
+    {"chunks":[],"headLimit":0,"tailLimit":0,"head":"","tail":"","bytes":0,"truncated":false}
+  ]
+}

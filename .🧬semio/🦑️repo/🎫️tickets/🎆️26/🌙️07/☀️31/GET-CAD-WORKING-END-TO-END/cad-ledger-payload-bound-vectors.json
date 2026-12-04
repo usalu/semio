@@ -1,0 +1,89 @@
+[
+  {
+    "id": "empty",
+    "limit": 8,
+    "rows": [],
+    "accepted": true,
+    "used": 0
+  },
+  {
+    "id": "selected-both",
+    "limit": 8,
+    "rows": [
+      {
+        "selected": true,
+        "forward": 2,
+        "inverse": 3
+      }
+    ],
+    "accepted": true,
+    "used": 5
+  },
+  {
+    "id": "exact-bound",
+    "limit": 8,
+    "rows": [
+      {
+        "selected": true,
+        "forward": 3,
+        "inverse": 2
+      },
+      {
+        "selected": true,
+        "forward": 1,
+        "inverse": 2
+      }
+    ],
+    "accepted": true,
+    "used": 8
+  },
+  {
+    "id": "exceeded",
+    "limit": 8,
+    "rows": [
+      {
+        "selected": true,
+        "forward": 3,
+        "inverse": 2
+      },
+      {
+        "selected": true,
+        "forward": 2,
+        "inverse": 2
+      }
+    ],
+    "accepted": false,
+    "used": 5
+  },
+  {
+    "id": "before-baseline-ignored",
+    "limit": 8,
+    "rows": [
+      {
+        "selected": false,
+        "forward": 100,
+        "inverse": 100
+      },
+      {
+        "selected": true,
+        "forward": 1,
+        "inverse": 1
+      }
+    ],
+    "accepted": true,
+    "used": 2
+  },
+  {
+    "id": "zero-length",
+    "limit": 8,
+    "rows": [
+      {
+        "selected": true,
+        "forward": 0,
+        "inverse": 0
+      }
+    ],
+    "accepted": true,
+    "used": 0
+  }
+]

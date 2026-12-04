@@ -1,0 +1,9 @@
+# Hub Queue Timeout Continuation
+
+The active observer is watch-hub-queue-timeout.py PID 32544, label cad-managed-after-queue-timeout-2. At arming, the first-party scheduler checkpoint n=2700290 named the exact queued job f8d871cc-7148-4c62-905b-b5b9b5101099, sole live ticket and requester PID 58751. The observer copies each consecutive scheduler journal event into its ticket-generated evidence, refuses a start, attach, resubmission, completion, gap, duplicate or unobserved compaction, and checks the exact first-party finished record after the ticket terminal. A started original is a refusal, never a retry.
+
+After an exact original watcher 60321 terminal of hub-authenticated exit 124, the requester, original watcher/browser wrapper, named Wasm/follower/successor/Stdio owners, and all three older graph fallbacks must retire. Their logs must show no earlier fallback submission; the old phase must show no test start. A fresh clear enforcing warden and disk headroom plus a first-party scheduler check for any duplicate Hub target precede dispatch of only the original authenticated Hub phase. The observer never launches a browser. Any unmet proof refuses; no initial request or other owner is cancelled.
+
+The earlier observer PID 27901 was retired by its own agent before dispatch, after capturing through sequence 2700462; PID 32544 independently revalidated the same still-queued original checkpoint and replays the complete subsequent journal. Its generated evidence is cad-managed-after-queue-timeout-2-{watch.log,initial.json,journal.jsonl}; no new Hub request has yet been launched.
+
+The schema-backed nine event cases passed Ajv, the watcher functions passed focused event, exact terminal, contiguous sequence, duplicate and out-of-order tests, and an independent SQLite event oracle agreed. These are control-flow tests, not evidence that the actual Hub test passed.

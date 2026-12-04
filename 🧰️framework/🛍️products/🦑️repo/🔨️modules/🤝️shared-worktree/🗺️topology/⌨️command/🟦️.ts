@@ -13,6 +13,7 @@ import {pathBudgetV1} from "../../🚧️boundary/🟦️.ts";
 import {accessDirectoryV1,accessReceiptsLackingV1} from "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🟨️.mjs";
 import {serviceBootstrapScriptV1} from "../🛠️service/🟦️.ts";
 import {applyFleetHostnameV1} from "../🧭️addresses/🟦️.ts";
+import {withDeadline} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {applyFleetAddressEnvironmentV1,bindFleetHostsV1,factsV1,groupV1,mountPartsV1,mountPlanV1,platformV1,readTopologyV1,serverPartsV1,serverPlanV1,workerPartsV1,workerServiceV1,worktreePathV1,type FleetGroupV1,type FleetPlatformV1,type FleetResolvedHostsV1,type FleetTopologyV1} from "../🟦️.ts";
 /** 🖥️ Runs an interactive command with the terminal of this process (the operating system tools of `repo fleet hostname`, which may ask for a password); the status commands of the fleet never use it. */
 const interactiveRunV1=(command:string,commandArguments:readonly string[]):Promise<number>=>new Promise(done=>{const child=spawn(command,[...commandArguments],{stdio:"inherit"});child.once("error",()=>done(1));child.once("close",code=>done(code??1));});
@@ -262,16 +263,20 @@ const spawnProbe=(command:string,args:readonly string[],timeoutMilliseconds:numb
  }catch{done({code:127,stdout});}
 });
 
+/** 🩺️ Fetches a health URL for the preflight under one deadline that also covers reading the body; the caller's long-lived signal keeps no listener and no composite signal once the call settles.
+ * @see ../../../../../../🔨️modules/⏳️async/🔔️event-wait/🟦️.ts */
+export const fleetHttpProbeV1:PreflightProbesV1["http"]=(url,timeoutMilliseconds,signal)=>withDeadline(timeoutMilliseconds,signal,async own=>{
+ const response=await fetch(url,{signal:own});
+ return {status:response.status,body:(await response.text()).slice(0,200),date:response.headers.get("date")};
+});
+
 const systemProbes:PreflightProbesV1={
  git:()=>resolveGitV1(true),
  guards:(worktree,platform,longPaths,signal)=>gitGuardsV1(worktree,{signal,platform,longPaths}),
  scripts:(worktree,signal)=>crlfScriptsV1(worktree,signal),
  read:async path=>{try{return await readFile(path,"utf8");}catch(error){if((error as {code?:string}).code==="ENOENT")return undefined;throw error;}},
  run:spawnProbe,
- http:async(url,timeoutMilliseconds,signal)=>{
-  const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(timeoutMilliseconds)])});
-  return {status:response.status,body:(await response.text()).slice(0,200),date:response.headers.get("date")};
- },
+ http:fleetHttpProbeV1,
  free:async path=>{const volume=await statfs(path);return volume.bavail*volume.bsize;},
  exists:async path=>{try{await stat(path);return true;}catch{return false;}},
  resolved:async path=>{try{return await realpath(path);}catch{return path;}},

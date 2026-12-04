@@ -1,0 +1,44 @@
+[
+  {
+    "exit": 1,
+    "refusals": 1,
+    "bindings": 1,
+    "compile": false,
+    "owner": true
+  },
+  {
+    "exit": 101,
+    "refusals": 1,
+    "bindings": 1,
+    "compile": false,
+    "owner": false
+  },
+  {
+    "exit": 1,
+    "refusals": 0,
+    "bindings": 1,
+    "compile": false,
+    "owner": false
+  },
+  {
+    "exit": 1,
+    "refusals": 2,
+    "bindings": 1,
+    "compile": false,
+    "owner": false
+  },
+  {
+    "exit": 1,
+    "refusals": 1,
+    "bindings": 2,
+    "compile": false,
+    "owner": false
+  },
+  {
+    "exit": 1,
+    "refusals": 1,
+    "bindings": 1,
+    "compile": true,
+    "owner": false
+  }
+]

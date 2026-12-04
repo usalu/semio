@@ -1,15 +1,27 @@
-import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
-import { rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
+import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
+import { rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
+import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
 
 /** 🧭️ Composes owned command birth declarations only for genuinely fresh invocations. */
 export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>>> {
+  const original = await rootDevTimeTravelFreshCapabilitiesV1(root, argv, environment);
+  if (original) {
+    if (environment.SEMIO_SCRIPT_CAPABILITIES !== undefined || argv.some(word => word === "--help" || word === "-h")) return original;
+    const effective = {...environment, SEMIO_BUILD_MODE: original.buildMode};
+    if (!rootTestBuildArgumentsV1(argv, [], effective)) return original;
+    const child = await rootTestFreshCapabilitiesV1(root, argv, effective);
+    if (!("native" in child)) return original;
+    if (child.tool !== original.tool || child.buildMode !== original.buildMode || JSON.stringify(child.native) !== JSON.stringify(original.native)) throw Error("Same original native gateway resources required");
+    const launches = new Map([...original.launches, ...(child.launches as readonly (readonly string[])[])].map(launch => [JSON.stringify(launch), launch]));
+    return {...original, launches: [...launches.values()]};
+  }
   return await rootDevMcpFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevPlaygroundFreshCapabilitiesV1(root, argv, environment)
     ?? await rootDevHubFreshCapabilitiesV1(root, argv, environment)
     ?? await rootTestFreshCapabilitiesV1(root, argv, environment);
 }
 
-/** 🔁️ Allows a new Original only for standalone, restartable native commands with the same argv. */
+/** 🔁️ Retries held-source playgrounds and component descriptions within the current process. */
 export function rootCommandRetriesFreshBuildV1(argv:readonly string[]):boolean {
-  return rootDevPlaygroundRequestV1(argv) !== null || argv[0] === "components" && argv[1] === "describe" && argv.length > 2;
+  return rootDevPlaygroundRequestV1(argv)?.sourceCut === true || argv[0] === "components" && argv[1] === "describe" && argv.length > 2;
 }

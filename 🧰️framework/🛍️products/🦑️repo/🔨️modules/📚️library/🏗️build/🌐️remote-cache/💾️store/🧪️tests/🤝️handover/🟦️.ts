@@ -1,4 +1,4 @@
-/** 🤝️ Contract: a successor that opens the directory of a serving predecessor holds the complete index and the pins of every entry before it serves, answers every present entry, and adopts the pins the predecessor holds until it leaves, so a hand-over loses no entry and no pin. */
+/** 🤝️ Contract: a successor that opens the directory of a serving predecessor answers at once (it reads its index behind, so the predecessor leaves in seconds instead of after a scan of minutes), answers every present entry from disk from the first moment, never collects on a partial index, holds the complete index and the pins of every entry once its scan ended, and adopts the pins the predecessor holds until it leaves, so a hand-over loses no entry and no pin. */
 import {afterAll,expect,test} from "bun:test";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -12,16 +12,21 @@ import {publishEntryV1} from "../🧰️entries.ts";
 const scratch:string[]=[],directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-handover-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const retention={minimumAgeMilliseconds:86400000,targetHours:48,consistencyBatch:100,dropLogBytes:1048576};
-const options=(store:string,host:ReturnType<typeof createCasStoreV1>,identity:string)=>({identity,directory:store,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>2**30,retention,startupScan:"await" as const});
+const options=(store:string,host:ReturnType<typeof createCasStoreV1>,identity:string,startupScan:"await"|"background"="await")=>({identity,directory:store,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>2**30,retention,startupScan});
 const publish=async(store:RemoteCacheStoreV1,name:string)=>{const row=await publishEntryV1(store,name);return {key:row.key,hash:row.hashes[0]!};};
 const holder=(identity:string)=>`remote-cache-live-${identity}`;
 const world=()=>createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}});
 
-test("the successor opens with every entry of the predecessor indexed and slotted, answers each of them, and pins every blob, before the predecessor stops",async()=>{
+test("the successor answers at once, serves every entry of the predecessor from disk before its scan ended, then holds every entry indexed and slotted and pins every blob, before the predecessor stops",async()=>{
  const host=world(),store=directory("store"),old=await RemoteCacheStoreV1.open(options(store,host,"old")),names=Array.from({length:12},(_,index)=>`entry${index}`),rows=[];
  for(const name of names)rows.push(await publish(old,name));
  await old.collect();
- const next=await RemoteCacheStoreV1.open(options(store,host,"next"));
+ const next=await RemoteCacheStoreV1.open(options(store,host,"next","background"));
+ expect(next.usage().entries,"open answered before the directory was read").toBe(0);
+ for(const row of rows)expect(await next.read("main","ac",row.key),`${row.key} from disk while the scan runs`).toBeDefined();
+ await next.collect();
+ expect(next.usage().evictedEntries,"no collection on a partial index").toBe(0);
+ await next.indexed();
  expect(next.usage().entries).toBe(old.usage().entries);
  expect(next.usage().slotted).toBe(old.usage().slotted);
  for(const row of rows)expect(await next.read("main","ac",row.key),row.key).toBeDefined();

@@ -1,9 +1,8 @@
-import {join,resolve} from "node:path";
+import {resolve} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { isRuntimeExecutableV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
 const argumentsContract=compileJsonSchemaSubset(schema.definitions.Arguments),changesContract=compileJsonSchemaSubset(schema.definitions.Changes);
 export const watchBuildChangeLimitsV1=Object.freeze({files:schema.definitions.Changes.properties.files.maxItems,path:schema.definitions.Changes.properties.files.items.maxLength});
@@ -19,10 +18,17 @@ export interface BuildWatchChildPortV1 {
 /** 👁️ Recognizes only the literal owned Repo entry among watch callback commands. */
 export function watchBuildChildArgumentsV1(root:string,command:readonly string[]):string[]|undefined {
  if(argumentsContract.validate(command).length)throw Error("Bounded literal watch command required");
- if(!isRuntimeExecutableV1(command[0]??""))return undefined;
- const offset=command[1]==="repo"?2:command[1]===join(resolve(root),"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts")&&command[2]==="repo"?3:undefined;
- if(offset===undefined)return undefined;
- const args=command.slice(offset);if(!args.length)throw Error("Owned watch callback selection required");return args;
+ if(command[0]!==schema.definitions.Policy.const.executable)return undefined;
+ const selection=command[1],separate=selection==="--repo";
+ let offset=1;
+ if(separate||selection?.startsWith("--repo=")){
+  const selected=separate?command[2]:selection.slice(7);
+  if(!selected||selected.startsWith("-")||resolve(root,selected)!==resolve(root))return undefined;
+  offset=separate?3:2;
+ }
+ const args=command.slice(offset);
+ if(!args.length)throw Error("Owned watch callback selection required");
+ return args;
 }
 
 /** 📨️ Encodes bounded source-event labels without granting process authority. */

@@ -10,6 +10,17 @@
           "build",
           "install"
         ],
+        "ownsCompilerSource": {
+          "target": "build",
+          "mode": "release"
+        },
+        "terminalHooks": {
+          "project": "workspace",
+          "targets": {
+            "setup-devcontainer-start": "start",
+            "setup-devcontainer-attach": "attach"
+          }
+        },
         "options": [
           "--skip-cache",
           "--skip-cache=true",
@@ -142,6 +153,46 @@
             }
           }
         }
+      }
+    },
+    "FrontendMode": {
+      "enum": ["prototype", "release"]
+    },
+    "TerminalHookTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executor", "cache", "options", "metadata", "inputs"],
+      "properties": {
+        "executor": {"const": "repo:script"},
+        "cache": {"const": false},
+        "dependsOn": {"const": []},
+        "outputs": {"const": []},
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["command"],
+          "properties": {"command": {"enum": ["repo ./📜️script.ts setup devcontainer start", "repo ./📜️script.ts setup devcontainer attach"]}}
+        },
+        "metadata": {"const": {"semio": {"cache": {"version": 1, "class": "side-effecting", "reason": "mutates-host-store"}}}},
+        "inputs": {"const": ["rootFiles"]}
+      }
+    },
+    "TerminalHookCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arguments", "hook"],
+      "properties": {
+        "arguments": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "hook": {"enum": ["start", "attach", null]}
+      }
+    },
+    "FrontendRouteCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arguments", "mode"],
+      "properties": {
+        "arguments": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "mode": {"anyOf": [{"$ref": "#/$defs/FrontendMode"}, {"type": "null"}]}
       }
     },
     "Case": {
@@ -925,8 +976,8 @@
         },
         "documents": {
           "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
+          "minItems": 4,
+          "maxItems": 4,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -946,21 +997,24 @@
                 "enum": [
                   "repo-cache-reset:cache-reset-graph",
                   "repo-cache-retirement:cache-retire-inactive-preview",
-                  "repo-mcp:build"
+                  "repo-mcp:build",
+                  "workspace:setup-devcontainer-start"
                 ]
               },
               "kind": {
                 "enum": [
                   "cache-reset",
                   "frontend",
-                  "maintenance"
+                  "maintenance",
+                  "terminal-hook"
                 ]
               },
               "target": {
                 "enum": [
                   "graph",
                   "build",
-                  "preview"
+                  "preview",
+                  "start"
                 ]
               }
             }

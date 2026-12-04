@@ -37,6 +37,15 @@
         }
       }
     },
+    "Readmission": {
+      "const": {
+        "exitCode": 76,
+        "publication": "closed-source-owner-producer",
+        "original": "unchanged",
+        "snapshot": "fresh-compiler-admission",
+        "restart": "existing-external-reexecution"
+      }
+    },
     "Protocol": {
       "const": {
         "version": 1,

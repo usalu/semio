@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Dashboard Workspace Control Plane",
-  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 2. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
+  "description": "Local-only process commands, session projections and lifecycle events of protocol revision 4. A workspace daemon owns the processes independently of attached views. Every message travels in a frame (`#/definitions/Frame`): control frames carry one JSON message of this schema, output and input frames carry raw terminal bytes.",
   "anyOf": [
     {
       "$ref": "#/definitions/ClientMessage"
@@ -28,7 +28,7 @@
       ],
       "properties": {
         "protocol": {
-          "const": 2
+          "const": 3
         },
         "maxBytes": {
           "const": 16777216
@@ -298,6 +298,19 @@
       },
       "additionalProperties": false
     },
+    "LaunchReceipt": {
+      "description": "A monotonically increasing launch sequence within an epoch issued to an attached dashboard view.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epoch", "sequence"],
+      "properties": {
+        "epoch": {"$ref": "#/definitions/Identifier"},
+        "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
+    "LaunchRecoveryPolicy": {
+      "const": {"detachedMilliseconds": 10000, "maximumDetachedEpochs": 64}
+    },
     "ClientMessage": {
       "oneOf": [
         {
@@ -335,7 +348,7 @@
           "additionalProperties": false
         },
         {
-          "description": "Session events plus the output of every session, replayed first.",
+          "description": "Roster and session events with output replay for live sessions and selected open archives. Omitting resume explicitly restores every archived session.",
           "type": "object",
           "required": [
             "type",
@@ -346,7 +359,13 @@
               "const": "attach"
             },
             "client_id": {
-              "type": "string"
+              "$ref": "#/definitions/Identifier"
+            },
+            "resume": {
+              "type": "array",
+              "maxItems": 128,
+              "uniqueItems": true,
+              "items": {"$ref": "#/definitions/Identifier"}
             }
           },
           "additionalProperties": false
@@ -465,7 +484,8 @@
               "items": {
                 "$ref": "#/definitions/GroupMember"
               }
-            }
+            },
+            "receipt": {"$ref": "#/definitions/LaunchReceipt"}
           },
           "additionalProperties": false
         },
@@ -537,6 +557,18 @@
             "session_id": {
               "$ref": "#/definitions/Identifier"
             }
+          },
+          "additionalProperties": false
+        },
+        {
+          "description": "Stops exactly the running task instance observed by the dashboard.",
+          "type": "object",
+          "required": ["type", "session_id", "pid", "started_ms"],
+          "properties": {
+            "type": {"const": "stop_run"},
+            "session_id": {"$ref": "#/definitions/Identifier"},
+            "pid": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+            "started_ms": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
           },
           "additionalProperties": false
         },
@@ -692,6 +724,16 @@
     "ServerMessage": {
       "oneOf": [
         {
+          "description": "The daemon issues a launch epoch before replaying the state for an attached view.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "epoch"],
+          "properties": {
+            "type": {"const": "launch_epoch"},
+            "epoch": {"$ref": "#/definitions/Identifier"}
+          }
+        },
+        {
           "description": "The greeting of every connection. A client whose `protocol` differs reports the mismatch instead of continuing.",
           "type": "object",
           "required": [
@@ -836,9 +878,11 @@
                 "view_limit",
                 "spawn",
                 "not_running",
+                "stale_task",
+                "stale_launch",
                 "input_backlog"
               ],
-              "description": "What kind of failure this is: `protocol` revision mismatch or a broken frame, `decode` an unreadable control message, `invalid` a message that breaks its limits, `hello_required` a start without a preceding hello, `unknown_*` a missing session or group, `already_running` the same task still runs, `limit` the workspace holds as many sessions as it keeps, `view_limit` the daemon serves as many connections or attached views as it allows, `spawn` a process that could not start or a group member that failed before its readiness, `not_running` input for an ended session, `input_backlog` input the process does not take."
+              "description": "What kind of failure this is: `protocol` revision mismatch or a broken frame, `decode` an unreadable control message, `invalid` a message that breaks its limits, `hello_required` a start without a preceding hello, `unknown_*` a missing session or group, `already_running` the same task still runs, `limit` the workspace holds as many sessions as it keeps, `view_limit` the daemon serves as many connections or attached views as it allows, `spawn` a process that could not start or a group member that failed before its readiness, `not_running` input for an ended session, `stale_task` a Stop request for a process that is no longer the current running task, `stale_launch` a launch without a current unconsumed receipt, `input_backlog` input the process does not take."
             },
             "session_id": {
               "$ref": "#/definitions/Identifier"

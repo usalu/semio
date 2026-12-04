@@ -1,0 +1,419 @@
+{
+ "version": 1,
+ "files": {
+  "a": "{\"alpha\":1}\n",
+  "b": "export const beta = 2;\n"
+ },
+ "scenarios": [
+  {
+   "id": "module-append-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "module",
+     "kind": "append"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "schema-append-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "append"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "module-shorten-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "module",
+     "kind": "shorten"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "schema-shorten-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "shorten"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "module-same-size-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "module",
+     "kind": "same-size"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "schema-same-size-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "same-size"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "module-remove-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "module",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "schema-remove-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "module-touch-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "module",
+     "kind": "touch"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "schema-touch-between-reads",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "touch"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4097,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "edit-before-first-read",
+   "pinned": false,
+   "steps": [
+    {
+     "edit": "module",
+     "kind": "append"
+    },
+    {
+     "edit": "schema",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 8192,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "every-kind-in-a-row-unpinned",
+   "pinned": false,
+   "steps": [
+    {
+     "read": "b",
+     "maximumBytes": 64,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "same-size"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 65,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "shorten"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 66,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 64,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "same-size"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 65,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "shorten"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 67,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "every-kind-in-a-row-pinned",
+   "pinned": true,
+   "steps": [
+    {
+     "read": "b",
+     "maximumBytes": 64,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "same-size"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 65,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "shorten"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 66,
+     "text": false
+    },
+    {
+     "edit": "module",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 64,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "same-size"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 65,
+     "text": true
+    },
+    {
+     "edit": "schema",
+     "kind": "shorten"
+    },
+    {
+     "read": "b",
+     "maximumBytes": 67,
+     "text": false
+    }
+   ]
+  },
+  {
+   "id": "module-and-schema-removed-then-read-pinned",
+   "pinned": true,
+   "steps": [
+    {
+     "edit": "module",
+     "kind": "remove"
+    },
+    {
+     "edit": "schema",
+     "kind": "remove"
+    },
+    {
+     "read": "a",
+     "maximumBytes": 4096,
+     "text": true
+    },
+    {
+     "read": "b",
+     "maximumBytes": 4096,
+     "text": false
+    }
+   ]
+  }
+ ]
+}

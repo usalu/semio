@@ -1,0 +1,16 @@
+{
+  "manifests": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "canvasManifests": [
+    "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "🧰️framework/🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "canvasOwners": [
+    "🧰️framework/Cargo.toml",
+    "🧰️framework/Cargo.toml",
+    "Cargo.toml"
+  ]
+}

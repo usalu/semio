@@ -11,6 +11,8 @@ const dir = join(import.meta.dir, "🗑️generated");
 const authOnly = process.argv[2] === "--auth-only";
 if (process.argv.length > 3 || (process.argv[2] && !authOnly)) throw new Error("Expected no argument or --auth-only");
 if (!authOnly && !process.env.SEMIO_OS_MCP_BIN) throw new Error("The connected PDF journey requires the owned published MCP executable");
+const activationRoot = process.env.PDF_CONNECTED_ASSETS_ROOT;
+if (!authOnly && !activationRoot) throw new Error("The connected PDF journey requires the verified activation root from its release owner");
 const root = await mkdtemp(join(dir, "hub-local-"));
 const binary = process.env.PDF_CONNECTED_HUB_BIN;
 if (!binary) throw new Error("PDF_CONNECTED_HUB_BIN must point to the built os-hub executable");
@@ -91,7 +93,7 @@ try {
     const connectedEnv = {
       ...env,
       PDF_CONNECTED_HUB_URL: origin,
-      PDF_CONNECTED_ASSETS_ROOT: (await readFile(join(dir, "connected-activation-root"), "utf8")).trim(),
+      PDF_CONNECTED_ASSETS_ROOT: activationRoot,
       S_AGENT_BRIDGE_DIR: join(root, "agent"),
     };
     browserHost = Bun.spawn([process.execPath, join(import.meta.dir, "serve-pdf-native.ts")], {

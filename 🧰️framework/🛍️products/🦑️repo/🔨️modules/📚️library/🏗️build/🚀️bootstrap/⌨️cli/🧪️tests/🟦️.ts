@@ -6,7 +6,7 @@ import Ajv from "ajv";
 import ts from "typescript";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
-import {admitsNativeImageDiskRecoveryV1,readNativeRepoRecoveryPlanV1} from "../🟦️.ts";
+import {admitsNativeImageDiskRecoveryV1,readNativeRepoRecoveryPlanV1,runNativeRepoRecoveryV1} from "../🟦️.ts";
 import imageCases from "./💽️image-recovery/🔣️.json" with {type:"json"};
 import imageCapacityCases from "./💽️image-recovery/🌡️capacity.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -15,13 +15,13 @@ import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/
 import {withBuildTestInvocationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1,withBuildCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
-import {recordHostPhasesV1,updateHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {newHostCapacityIdV1,recordHostPhasesV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 declareLibraryBuildTestEnvelopeV1({suite:"build-command-line",maximumElapsedMilliseconds:180000});
 const protocol=schema.$defs.Protocol.const;
 const actualOwner=()=>JSON.parse(readFileSync(join(process.cwd(),protocol.owner,"📋️project.json"),"utf8"));
 function actualRecovery(readOwner:(path:string)=>string){
  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("recovery.ts",source,ts.ScriptTarget.Latest,true),names=new Set(["readNativeRepoRecoveryPlanV1","nativeRepoRecoveryBuildDescendantsV1","runNativeRepoRecoveryV1"]),functions=tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name&&names.has(node.name.text));expect(functions.length).toBe(names.size);
- const code=ts.transpileModule(functions.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,bindings={protocol,schema,join,captureBoundedSourceRevisionV1:(path:string,maximum:number,text:boolean)=>{expect(maximum).toBe(protocol.maximumOwnerBytes);expect(text).toBe(true);return {text:readOwner(path)};},validateJsonSchemaSubset,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl};
+ const code=ts.transpileModule(functions.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,bindings={protocol,schema,join,captureBoundedSourceRevisionV1:(path:string,maximum:number,text:boolean)=>{expect(maximum).toBe(protocol.maximumOwnerBytes);expect(text).toBe(true);return {text:readOwner(path)};},captureWorkspaceProjectRevisionV1:(root:string)=>({text:readOwner(join(root,"📋️project.json"))}),validateJsonSchemaSubset,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl};
  return new Function(...Object.keys(bindings),code+";return {readNativeRepoRecoveryPlanV1,nativeRepoRecoveryBuildDescendantsV1,runNativeRepoRecoveryV1}")(...Object.values(bindings));
 }
 
@@ -89,12 +89,71 @@ test("capacity-admitted recovery retains the actual captured dispatcher and bypa
  if(!captureChecked){
   expect(new Ajv({strict:true}).validate(schema.$defs.RecoveryCaptureCase,fixture.capture)).toBe(true);const declaration=authorizerSchema.$defs.RuntimeDataCompanions.const.filter(row=>row.owner===fixture.capture.owner);expect(declaration).toHaveLength(1);expect([...declaration[0]!.paths].sort()).toEqual(fixture.capture.documents.map(row=>row.path).sort());
   const snapshot=await captureCompilerBuildSourceClosureV1(root,fixture.capture.entry,original,phase),files=new Map(snapshot.files.map(row=>[row.path,row])),ownerModule=files.get(fixture.capture.owner);expect(snapshot.entry).toBe(fixture.capture.entry);expect(ownerModule).toBeDefined();let capturedReads=0;const capturedRecovery=actualRecovery(path=>{const name=path.slice(root.length+1).replaceAll("\\","/"),row=files.get(name);if(!fixture.capture.documents.some(document=>document.path===name)||!row)throw Error("Exact captured recovery manifest DATA required");capturedReads++;return Buffer.from(row.base64,"base64").toString("utf8");});
-  for(const document of fixture.capture.documents){const row=files.get(document.path);if(!row)throw Error("Real compiler omitted recovery manifest: "+document.path);const bytes=Buffer.from(row.base64,"base64");expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(row.sha256);expect(new Ajv({strict:true}).validate(document.kind==="cache-reset"?schema.$defs.ResetOwner:document.kind==="maintenance"?schema.$defs.MaintenanceOwner:schema.$defs.Owner,JSON.parse(bytes.toString("utf8")))).toBe(true);expect(Object.values(ownerModule!.imports)).not.toContain(document.path);const selected=capturedRecovery.readNativeRepoRecoveryPlanV1(root,grantedBuildArgumentsV1(["run",document.request],"run",1));expect({kind:selected?.kind,target:selected?.target}).toEqual({kind:document.kind,target:document.target});}
+  for(const document of fixture.capture.documents){const row=files.get(document.path);if(!row)throw Error("Real compiler omitted recovery manifest: "+document.path);const bytes=Buffer.from(row.base64,"base64");expect(new Bun.CryptoHasher("sha256").update(bytes).digest("hex")).toBe(row.sha256);const projection=JSON.parse(bytes.toString("utf8")),contract=document.kind==="cache-reset"?schema.$defs.ResetOwner:document.kind==="maintenance"?schema.$defs.MaintenanceOwner:document.kind==="terminal-hook"?schema.$defs.TerminalHookTarget:schema.$defs.Owner;expect(new Ajv({strict:true}).validate(contract,document.kind==="terminal-hook"?projection.targets[document.request.split(":")[1]!]:projection)).toBe(true);expect(Object.values(ownerModule!.imports)).not.toContain(document.path);const selected=capturedRecovery.readNativeRepoRecoveryPlanV1(root,grantedBuildArgumentsV1(["run",document.request],"run",1));expect({kind:selected?.kind,target:selected?.target}).toEqual({kind:document.kind,target:document.target});}
   expect(capturedReads).toBe(fixture.capture.documents.length);for(const foreign of fixture.capture.foreign)expect(files.has(foreign)).toBe(false);captureChecked=true;
  }
- let capacity=0,captures=0,ownersCalled=0,graph=0;const owner=async(context:any,target:string)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(phase);expect(target).toBe(row.target);ownersCalled++;await Promise.resolve();},ports={reset:owner,maintenance:owner,build:(context:any)=>owner(context,"build"),install:(context:any)=>owner(context,"install"),child:async(_root:string,_args:string[],actualOriginal:any,actualPhase:any)=>{expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);}},innerBindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl,runOwnedBuildInLeasesV1:async(actualRoot:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(actualRoot).toBe(root);expect(actualArgs).toEqual(args);expect(await sut.runNativeRepoRecoveryV1(actualRoot,actualArgs,actualOriginal,actualPhase,ports)).toBe(true);},withRepositoryCommandDiagnosticsV1:async()=>{graph++;throw Error("Generic Graph admission sentinel");},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return sut;throw Error("Unexpected runtime module: "+path);}},runInner=new Function(...Object.keys(innerBindings),inner)(...Object.values(innerBindings)),executeImplementationV1=async(actualRoot:string,entry:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{captures++;expect(actualRoot).toBe(root);expect(entry).toBe(repositoryCommandKernelV1(args,process.env).entry.slice(root.length+1).replaceAll("\\","/"));expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);await runInner(actualRoot,actualArgs,actualOriginal,actualPhase);},outerBindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,repositoryCommandKernelV1,relative:(await import("node:path")).relative,load:async(path:string)=>{if(path==="../../🏛️sealed/📥️execution/🟦️.ts")return {executeImplementationV1};if(path==="../../⚙️operations/🔤️options/🟦️.ts")return {normalizeBuildOptionsV1};if(path==="../../📥️inputs/🔏️revision/🟨️.mjs")return {withImplementationPinV1:(body:()=>Promise<void>)=>body()};if(path==="../../🌡️host-capacity/🟦️.ts")return {withBuildCapacityV1:async(typed:string[],_environment:any,body:any,options:any)=>{capacity++;expect(typed).toEqual(args);expect(options.control).toBe(phase);await body({args:grantedBuildArgumentsV1(typed,"run",row.grant!),handle:{jobs:row.grant}});}};throw Error("Unexpected outer module: "+path);}},run=new Function(...Object.keys(outerBindings),outer)(...Object.values(outerBindings));await run(root,args,original,phase);expect([capacity,captures,ownersCalled,graph]).toEqual([1,1,1,0]);expect(routing.readIssuedScriptProcessEnvelopeV1(original)).toBe(before);expect(phase.remainingMilliseconds()).toBeLessThanOrEqual(30000);});
+ let capacity=0,captures=0,ownersCalled=0,graph=0;const owner=async(context:any,target:string)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(phase);expect(target).toBe(row.target);ownersCalled++;await Promise.resolve();},ports={reset:owner,maintenance:owner,build:(context:any)=>owner(context,"build"),install:(context:any)=>owner(context,"install"),child:async(_root:string,_args:string[],actualOriginal:any,actualPhase:any)=>{expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);}},innerBindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,console,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl,runOwnedBuildInLeasesV1:async(actualRoot:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{expect(actualRoot).toBe(root);expect(actualArgs).toEqual(args);expect(await sut.runNativeRepoRecoveryV1(actualRoot,actualArgs,actualOriginal,actualPhase,ports)).toBe(true);},withRepositoryCommandDiagnosticsV1:async()=>{graph++;throw Error("Generic Graph admission sentinel");},load:async(path:string)=>{if(path==="../../📥️caller/🟦️.ts")return caller;if(path==="../../🧭️invocation/🟦️.ts")return invocation;if(path==="../../🚀️bootstrap/⌨️cli/🟦️.ts")return sut;throw Error("Unexpected runtime module: "+path);}},runInner=new Function(...Object.keys(innerBindings),inner)(...Object.values(innerBindings)),executeImplementationV1=async(actualRoot:string,entry:string,actualArgs:string[],actualOriginal:any,actualPhase:any)=>{captures++;expect(actualRoot).toBe(root);expect(entry).toBe(repositoryCommandKernelV1(args,process.env).entry.slice(root.length+1).replaceAll("\\","/"));expect(actualArgs).toEqual(args);expect(actualOriginal).toBe(original);expect(actualPhase).toBe(phase);await runInner(actualRoot,actualArgs,actualOriginal,actualPhase);},outerBindings={profilePhaseV1:(_phase:string,body:()=>unknown)=>body(),profileMarkV1:()=>{},process,repositoryCommandKernelV1,relative:(await import("node:path")).relative,load:async(path:string)=>{
+ if(path==="../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts")return import("../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts");
+ if(path==="../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts")return {waitForHealthyTreeV1:async(options:any)=>{expect(options.root).toBe(root);expect(options.signal).toBe(phase.signal);}};
+ if(path==="../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts"||path==="../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts")return import(new URL(path,new URL("../../../⌨️command/🏃️invocation/🟦️.ts",origin)).href);
+ if(path==="../../🏛️sealed/📥️execution/🟦️.ts")return {executeImplementationV1};if(path==="../../⚙️operations/🔤️options/🟦️.ts")return {normalizeBuildOptionsV1};if(path==="../../📥️inputs/🔏️revision/🟨️.mjs")return {withImplementationPinV1:(body:()=>Promise<void>)=>body()};if(path==="../../🌡️host-capacity/🟦️.ts")return {withBuildCapacityV1:async(typed:string[],_environment:any,body:any,options:any)=>{capacity++;expect(typed).toEqual(args);expect(options.control).toBe(phase);await body({args:grantedBuildArgumentsV1(typed,"run",row.grant!),handle:{jobs:row.grant}});}};throw Error("Unexpected outer module: "+path);}},run=new Function(...Object.keys(outerBindings),outer)(...Object.values(outerBindings));await run(root,args,original,phase);expect([capacity,captures,ownersCalled,graph]).toEqual([1,1,1,0]);expect(routing.readIssuedScriptProcessEnvelopeV1(original)).toBe(before);expect(phase.remainingMilliseconds()).toBeLessThanOrEqual(30000);});
  }expect(captureChecked).toBe(true);}finally{db.close();}
 },60000);
+
+test("the public terminal hooks use one script grant while workspace setup keeps its dependency graph",async()=>{
+ const artifact=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifact)throw Error("Admitted test artifact directory required");
+ const root=process.cwd(),privateRoot=mkdtempSync(join(artifact,"ct-")),policy=BUILD_HOST_CAPACITY_POLICY_V1;
+ const {invocationPlanRequestV1}=await import("../../../🧭️invocation/🛰️plan/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../../📥️caller/📤️child/🟦️.ts");
+ const validate=new Ajv({strict:true}).compile(schema.$defs.TerminalHookCase),db=new Database(":memory:");
+ const project=JSON.parse(readFileSync(join(root,"📋️project.json"),"utf8"));
+ const hooks=JSON.parse(readFileSync(join(root,".devcontainer/devcontainer.json"),"utf8"));
+ const workspaceSetup=JSON.parse(readFileSync(new URL("../../../../⚡️caching/📦️artifacts/🐳️containers/🧪️tests/🧫️fixtures/🚀️runtime-bootstrap/🔣️.json",import.meta.url),"utf8"));
+ try{
+  expect(project.targets.setup.dependsOn).toEqual(workspaceSetup.postCreateDependsOn);
+  expect(hooks.postCreateCommand).toEqual(workspaceSetup.postCreateCommand);
+  expect((await invocationPlanRequestV1(root,["run","workspace:setup"],{SEMIO_BUILD_TOOL:"semio"}))?.targets).toEqual(["workspace:setup"]);
+  expect((await invocationPlanRequestV1(root,["run","workspace:setup-devcontainer-start","--dry-run"],{SEMIO_BUILD_TOOL:"semio"}))?.targets).toEqual(["workspace:setup-devcontainer-start"]);
+  const sample=async()=>({host:{version:1,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:2000,openFilesMaximum:245760,attachedImages:0} as HostSampleV1,swappedOutMegabytes:0});
+  for(const entry of fixture.terminalHooks){
+   expect(validate(entry),JSON.stringify(validate.errors)).toBe(true);
+   const row=db.query("SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND (json_array_length(?1)=2 OR (json_array_length(?1)=3 AND json_extract(?1,'$[2]')='--parallel=1')) THEN CASE json_extract(?1,'$[1]') WHEN ?2 THEN 'start' WHEN ?3 THEN 'attach' ELSE NULL END ELSE NULL END hook").get(JSON.stringify(entry.arguments),hooks.postStartCommand[2],hooks.postAttachCommand[2]) as {hook:string|null};
+   expect(row.hook).toBe(entry.hook);
+   const plan=readNativeRepoRecoveryPlanV1(root,entry.arguments);
+   if(entry.hook===null){expect(plan).toBeUndefined();continue;}
+   expect(plan).toEqual({kind:"terminal-hook",target:entry.hook,owner:root});
+   const environment={SEMIO_HOST_CAPACITY_DIRECTORY:privateRoot,SEMIO_BUILD_TOOL:"semio"};
+   expect(await invocationPlanRequestV1(root,entry.arguments,environment)).toBeUndefined();
+   const capabilities=await createBuildBootstrapCapabilitiesV1(root,["repo",...entry.arguments],environment);
+   await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:terminal-hook",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>{
+    const phase=routing.createIssuedResourceControlV1(original,"terminal-hook",5000);
+    await withBuildCapacityV1(entry.arguments,environment,async granted=>{
+     expect(granted.handle!.reservedMegabytes).toBe(policy.kinds.script.megabytes);
+     expect(granted.handle!.jobs).toBe(1);
+     expect(granted.args).toEqual(entry.arguments);
+     let ran=0;
+     expect(await runNativeRepoRecoveryV1(root,granted.args,original,phase,{terminalHook:async(context,step)=>{
+      expect(context.invocation).toBe(original);expect(context.control).toBe(phase);expect(step).toBe(entry.hook as "start"|"attach");ran++;
+     }})).toBe(true);
+     expect(ran).toBe(1);
+    },{repositoryRoot:root,directory:privateRoot,policy,sample,observe:async()=>160,write:()=>{},disk:{partition:()=>undefined}});
+   });
+  }
+  const environment={SEMIO_HOST_CAPACITY_DIRECTORY:privateRoot,SEMIO_BUILD_TOOL:"semio"};
+  const ports={directory:privateRoot,policy,sample,observe:async()=>160,write:()=>{}};
+  const budget=policy.kinds.script.megabytes/2,control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>{}};
+  await withHostCapacityV1({...ports,environment,control,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch",fixedMegabytes:budget,minimumJobs:1,preferredJobs:1,perJobMegabytes:0,cpuPerJob:1}},async parent=>{
+   expect(parent.reservedMegabytes).toBe(budget);
+   const inherited={...environment,...parent.environment};
+   await expect(withBuildCapacityV1(fixture.terminalHooks[0]!.arguments,inherited,async()=>{throw Error("Underfunded hook reached the body");},{...ports,repositoryRoot:root,disk:{partition:()=>undefined}})).rejects.toThrow("The inherited grant cannot fund the devcontainer hook");
+  });
+  const privateProject=join(privateRoot,"📋️project.json");
+  writeFileSync(privateProject,JSON.stringify(project));
+  expect(readNativeRepoRecoveryPlanV1(privateRoot,fixture.terminalHooks[0]!.arguments)?.kind).toBe("terminal-hook");
+  project.targets["setup-devcontainer-start"].dependsOn=["prepare"];
+  writeFileSync(privateProject,JSON.stringify(project));
+  expect(()=>readNativeRepoRecoveryPlanV1(privateRoot,fixture.terminalHooks[0]!.arguments)).toThrow("Exact dependency-free devcontainer hook required");
+ }finally{db.close();rmSync(privateRoot,{recursive:true,force:true});}
+},30000);
 
 test("native recovery asks the injected provider only for the ports of the selected plan",()=>withBuildTestInvocationV1(async original=>{
  const sut=actualRecovery(()=>JSON.stringify(actualOwner())),issued=routing.createIssuedResourceControlV1(original,"native-recovery-provider",5000),plans:string[]=[],events:string[]=[];

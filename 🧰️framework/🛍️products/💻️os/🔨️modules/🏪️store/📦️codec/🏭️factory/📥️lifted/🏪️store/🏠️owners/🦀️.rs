@@ -15,6 +15,30 @@ M:ToValue+FromValue+Mutation<P>+OpBinary+OpText+semio_framework_value::retiremen
  fn demand()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{capacity_bytes:DocumentStoreOwners::<P,M>::source_birth_bytes::<BoundedArtifactRetirementFactory<P>,BoundedArtifactRetirementFactory<P>,BoundedArtifactRetirementFactory<M>,ArtifactStoreCursorDisposer<P,M>>()?,depth:1,..Default::default()})}
  fn admit(grant:RetainedCloneGrant)->Result<(DocumentStoreOwners<P,M>,RetainedCloneProgress),DocumentStoreOwnersAdmissionError<P,M>>{DocumentStoreOwners::admit_source_constructor(grant,||(BoundedArtifactRetirementFactory::<P>::new(),BoundedArtifactRetirementFactory::<P>::new(),BoundedArtifactRetirementFactory::<M>::new(),ArtifactStoreCursorDisposer::<P,M>::new())).map(|(owners,progress)|(owners.with_batch_digest(),progress))}
 }
+/// 🪪️ A codec funds both publication and replay through one original semantic factory.
+pub struct SharedSemanticArtifactCodecOwners<F>(std::marker::PhantomData<fn() -> F>);
+
+impl<P,M,F> ArtifactCodecOwnerSource<P,M> for SharedSemanticArtifactCodecOwners<F>
+where
+    P: ToValue + ArtifactPack + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static,
+    M: ToValue + FromValue + Mutation<P> + OpBinary + OpText + semio_framework_value::retirement::RetireOwned + ArtifactCanonicalJsonTree + Send + Sync + 'static,
+    F: Default + semio_os_store_engine_owners::ArtifactStoreOneItemPreparationFactory<P,M>
+        + semio_os_store_engine_owners::ArtifactReplayPreparationFactory<P,M>
+        + semio_framework_value::FactoryPayloadRetirement + 'static,
+{
+    fn demand() -> Result<RetirementDemand,ValueError> {
+        semio_os_store_engine_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<P,M,F>(
+            semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0,
+        )
+    }
+
+    fn admit(grant: RetainedCloneGrant) -> Result<(DocumentStoreOwners<P,M>,RetainedCloneProgress),DocumentStoreOwnersAdmissionError<P,M>> {
+        semio_os_store_engine_owners::bounded_artifact_store_owners_with_shared_semantic_preparation::<P,M,F>(
+            grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, F::default,
+        )
+    }
+}
+
 /// 📏 Quotes and supplies every original work, capacity, release and depth axis.
 fn grant(demand:RetirementDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth}}
 /// 🌱 Constructs only codec metadata; retained semantic payload preparation keeps its caller grants.

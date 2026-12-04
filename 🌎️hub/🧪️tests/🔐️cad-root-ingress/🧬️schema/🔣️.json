@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cases",
+        "projects"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "output",
+              "accepted"
+            ],
+            "properties": {
+              "output": {
+                "type": "string",
+                "maxLength": 4096
+              },
+              "accepted": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "projects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "accepted"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "accepted": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Protocol": {
+      "const": {
+        "completionMarker": "CAD_ROOT_E2E_COMPLETED_V1"
+      }
+    }
+  }
+}

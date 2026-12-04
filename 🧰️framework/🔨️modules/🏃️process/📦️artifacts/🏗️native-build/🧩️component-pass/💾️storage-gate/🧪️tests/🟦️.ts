@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
+import Ajv from "ajv";
+import { Database } from "bun:sqlite";
+import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -9,18 +12,38 @@ import { componentBatchesV1, NATIVE_BUILD_DRIVER_POLICY_V1 } from "../../🟦️
 import fixture from "../../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import scenarios from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import cachePolicy from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with { type: "json" };
-import { admitPassStorageV1, batchAdditionsV1, COMPONENT_STORAGE_GATE_POLICY_V1 as policy, creditPresentBytesV1, describeStorageGateV1, learnedBatchBytesV1, measurePresentDepsBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageChargeBytesV1, storageGateV1, storageGrowDecisionV1, storageGrowthKeyV1, type StorageGatePortsV1, type StorageRunV1 } from "../🟦️.ts";
+import { admitPassStorageV1, NativeBuildStorageShortfallV1, laneStorageShortfallDeviceV1, mountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, COMPONENT_STORAGE_GATE_POLICY_V1 as policy, describeStorageGateV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageChargeBytesV1, storageGateV1, storageGrowDecisionV1, storageGrowthKeyV1, type StorageGatePortsV1, type StorageRunV1 } from "../🟦️.ts";
 
 const oracle = fileURLToPath(new URL("./🐍️oracle/🐍️.py", import.meta.url));
 const python = (cases: unknown): unknown[] => { const result = spawnSync(testPythonV1() ?? "python3", ["-I", oracle], { input: JSON.stringify(cases), encoding: "utf8", maxBuffer: 1 << 26 }); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); };
 const GiB = 1024 ** 3, MiB = 1024 ** 2;
 const scratch = (): string => mkdtempSync(join(tmpdir(), "o26-"));
 
+test("only a quiet owned lane that uniquely constrains the pass can request growth", () => {
+  const valid = new Ajv().compile(schema.definitions.LaneShortfall), db = new Database(":memory:");
+  db.run("CREATE TABLE mount(device TEXT, available INTEGER)");
+  for (const hostBytes of [9, 10, 20]) for (const laneBytes of [9, 10, 20]) for (const otherBytes of [9, 10, 20]) for (const started of [0, 1]) for (const same of [false, true]) for(const serial of [false,true]) {
+    const facts = { laneDevice: "lane", homeDevice: same ? "lane" : "home", hostBytes, neededBytes: 10, started, serial, mounts: [{ device: "lane", available: laneBytes }, { device: "other", available: otherBytes }] };
+    expect(valid(facts)).toBe(true);
+    db.run("DELETE FROM mount");
+    for (const row of facts.mounts) db.run("INSERT INTO mount VALUES (?, ?)", [row.device, row.available]);
+    const expected = db.query("SELECT CASE WHEN ? = 1 AND ? = 0 AND ? <> ? AND ? >= ? AND EXISTS (SELECT 1 FROM mount WHERE device = ? AND available < ?) AND NOT EXISTS (SELECT 1 FROM mount WHERE device <> ? AND available < ?) THEN ? ELSE NULL END AS device").get(Number(serial), started, facts.laneDevice, facts.homeDevice, hostBytes, 10, "lane", 10, "lane", 10, "lane") as {device: string | null};
+    expect(laneStorageShortfallDeviceV1(facts) ?? null).toBe(expected.device);
+  }
+  db.close();
+});
+
 type World = { headroom: number; running: StorageRunV1[]; settled: Promise<void>[]; log: string[]; slept: number; grown: number[]; reclaimed: number[]; clock: number; held: number; cancelled: boolean; hostFree: number | undefined; imageBytes: number };
 function world(over: Partial<World> = {}): World { return { headroom: 0, running: [], settled: [], log: [], slept: 0, grown: [], reclaimed: [], clock: 0, held: 0, cancelled: false, hostFree: undefined, imageBytes: 80 * GiB, ...over }; }
 function ports(state: World, over: Partial<StorageGatePortsV1> & Pick<StorageGatePortsV1, "predictedBytes">): StorageGatePortsV1 {
   return { pass: "release-00-b1", measured: true, reserveBytes: 2 * GiB, headroom: () => state.headroom, running: () => state.running, settled: () => state.settled, reconcile: () => undefined, hold: () => { state.held++; }, check: () => { if (state.cancelled) throw new Error("cancelled"); }, log: (line) => state.log.push(line), now: () => state.clock, sleep: async (ms) => { state.slept++; state.clock += ms; }, pollMilliseconds: 5, progressMilliseconds: 100, ...over };
 }
+
+test("the final storage refusal carries the attributed writer and exact required free space",async()=>{
+ const state=world({headroom:5*GiB});let asked=0;
+ try{await admitPassStorageV1(ports(state,{predictedBytes:8*GiB,laneShortfall:needed=>{asked=needed;return "lane";}}));throw Error("expected refusal");}
+ catch(error){expect(error).toBeInstanceOf(NativeBuildStorageShortfallV1);expect((error as NativeBuildStorageShortfallV1).laneDevice).toBe("lane");expect((error as NativeBuildStorageShortfallV1).minimumFreeBytes).toBe(10*GiB);expect(asked).toBe(10*GiB);}
+});
 
 test("the gate laws are the ones of the Python model for every state of a generated grid, and the spec vectors hold", () => {
   expect(storageChargeBytesV1({ predictedBytes: 100, writtenBytes: 30 })).toBe(70);
@@ -32,7 +55,6 @@ test("the gate laws are the ones of the Python model for every state of a genera
   const gates = cases.length;
   for (const running of [0, 1, 3]) for (const hostFree of [undefined, 0, 50, 90, 150, 400]) for (const need of [1, 3, 20, 70]) for (const hostReserve of [0, 72]) cases.push({ kind: "grow", running, hostFree: hostFree === undefined ? null : hostFree, need, hostReserve, image: 80, align: 1, initial: 1 });
   const grows = cases.length - gates;
-  for (const present of [0, 10, 70, 500]) cases.push({ kind: "credit", present: { release: present, debug: 5 }, rows: [{ lane: "release", bytes: 51 }, { lane: "release", bytes: 24 }, { lane: "debug", bytes: 3 }, { lane: "release", bytes: 9 }] });
   for (const rows of [null, [], [40], [30, 50], [10, 20, 30, 40, 100], [7, 7, 7]]) for (const measured of [true, false]) cases.push({ kind: "learned", rows, bytes: 99, measured });
   cases.push({ kind: "additions", present: ["a", "b"], identities: ["b", "c", "d"] }, { kind: "additions", present: [], identities: ["x"] });
   const expected = python(cases.map((row: any) => row.kind === "gate" ? { ...row, running: row.running.map((r: any) => ({ id: r.id, predicted: r.predicted, written: r.written })) } : row));
@@ -41,7 +63,6 @@ test("the gate laws are the ones of the Python model for every state of a genera
     const answer = expected[index] as any;
     if (row.kind === "gate") expect(storageGateV1({ headroomBytes: row.headroom, reserveBytes: row.reserve, predictedBytes: row.predicted, running: row.running.map((r: any) => ({ id: r.id, predictedBytes: r.predicted, writtenBytes: r.written })) }), JSON.stringify(row)).toEqual(answer);
     else if (row.kind === "grow") expect(storageGrowDecisionV1({ needBytes: row.need, running: row.running, imageBytes: row.image, hostFreeBytes: row.hostFree ?? undefined, hostReserveBytes: row.hostReserve, alignBytes: row.align, initialBytes: row.initial }), JSON.stringify(row)).toEqual(answer);
-    else if (row.kind === "credit") expect(creditPresentBytesV1(row.rows as { lane: string; bytes: number }[], (r) => r.lane, (lane) => row.present[lane] ?? 0).map((r) => ({ bytes: r.bytes, credit: r.credit })), JSON.stringify(row)).toEqual(answer);
     else if (row.kind === "learned") expect(learnedBatchBytesV1({ bytes: row.bytes, measured: row.measured }, row.rows ?? undefined), JSON.stringify(row)).toEqual(answer);
     else { const present = new Set<string>(row.present); expect({ added: [...batchAdditionsV1(new Set<string>(row.identities), present)].sort(), present: [...present].sort() }).toEqual(answer); }
   });
@@ -167,7 +188,7 @@ test("a later batch of the shared build directory adds only the units no earlier
   expect(present.size).toBeGreaterThan(0);
 });
 
-test("the growth ledger learns what a batch really wrote and replaces the computed footprint once it holds enough measurements; torn lines and non-positive rows are ignored", () => {
+test("the growth ledger raises but never discounts the computed footprint; torn lines and non-positive rows are ignored", () => {
   const root = scratch();
   try {
     const pass = { profile: "release", target: "wasm32-wasip2", packages: [{ name: "b" }, { name: "a" }] };
@@ -183,32 +204,24 @@ test("the growth ledger learns what a batch really wrote and replaces the comput
     recordStorageGrowthV1(root, key, 40 * GiB, 4);
     const both = readStorageGrowthV1(root).get(key)!;
     expect(learnedBatchBytesV1({ bytes: 51 * GiB, measured: false }, rows)).toEqual({ bytes: 51 * GiB, measured: false });
-    expect(learnedBatchBytesV1({ bytes: 51 * GiB, measured: false }, both).measured).toBe(true);
-    expect(learnedBatchBytesV1({ bytes: 51 * GiB, measured: false }, both).bytes).toBeLessThan(51 * GiB);
+    expect(learnedBatchBytesV1({ bytes: 51 * GiB, measured: false }, both)).toEqual({ bytes: 51 * GiB, measured: false });
+    expect(learnedBatchBytesV1({ bytes: 10 * GiB, measured: false }, both).bytes).toBeGreaterThan(10 * GiB);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("bytes already on disk from the run a restart replaces are measured from the dependency directories of the profile only and credited against its batches in order", () => {
-  const root = scratch();
-  try {
-    const deps = join(root, "wasm32-wasip2", "release", "deps"), unit = join(root, "wasm32-wasip2", "release", "build", "pkg-a", "0123abcd", "out"), other = join(root, "wasm32-wasip2", "debug", "deps"), incremental = join(root, "release", "incremental", "x", "deps"), host = join(root, "release", "build", "pkg-b", "89ef", "out");
-    for (const directory of [deps, unit, other, incremental, host]) mkdirSync(directory, { recursive: true });
-    writeFileSync(join(deps, "liba.rlib"), Buffer.alloc(3000));
-    writeFileSync(join(deps, "libb.rlib"), Buffer.alloc(2000));
-    writeFileSync(join(unit, "libc.rlib"), Buffer.alloc(4000));
-    writeFileSync(join(host, "libd.rlib"), Buffer.alloc(500));
-    writeFileSync(join(other, "libc.rlib"), Buffer.alloc(7000));
-    writeFileSync(join(incremental, "junk"), Buffer.alloc(9000));
-    expect(measurePresentDepsBytesV1([root], "release")).toBe(9500);
-    expect(measurePresentDepsBytesV1([join(root, "wasm32-wasip2")], "release")).toBe(9000);
-    expect(measurePresentDepsBytesV1([root], "dev")).toBe(7000);
-    expect(measurePresentDepsBytesV1([join(root, "missing")], "release")).toBe(0);
-    const rows = creditPresentBytesV1([{ bytes: 4000, lane: "release" }, { bytes: 8000, lane: "release" }], (row) => row.lane, (lane) => measurePresentDepsBytesV1([root], lane));
-    expect(rows.map((row) => [row.bytes, row.credit])).toEqual([[0, 4000], [2500, 5500]]);
-    const text = describeStorageGateV1("credit", { pass: "release-00-b0", credit: 34509, predicted: 52573, remaining: 18064 });
-    expect(text).toContain("34509 MiB of its predicted 52573 MiB are already on disk");
-    expect(text).toContain("liegen schon im gemeinsamen Build-Verzeichnis");
-  } finally { rmSync(root, { recursive: true, force: true }); }
+test("unverified old output never reduces a batch prediction", () => {
+  const validate = new Ajv({strict:true}).compile({...schema, $ref:"#/definitions/UnverifiedPresentCase"});
+  const driver = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
+  expect(driver).toContain("batches = planned;");
+  expect(driver).not.toContain("creditPresentBytesV1");
+  for (const row of scenarios.unverifiedPresent) {
+    expect(validate(row)).toBe(true);
+    const facts = {headroomBytes:row.headroomMiB*MiB,reserveBytes:row.reserveMiB*MiB,predictedBytes:row.predictedMiB*MiB,running:[]};
+    const independent = python([{kind:"gate",headroom:facts.headroomBytes,reserve:facts.reserveBytes,predicted:facts.predictedBytes,running:[]}])[0];
+    const result = storageGateV1(facts);
+    expect(independent).toEqual(result);
+    expect(result.admitted).toBe(row.admitted);
+  }
 });
 
 test("the refused stdio component build is admitted by growing the image by what is short, while the host keeps its reserve, and the Python model agrees", async () => {
@@ -243,4 +256,21 @@ test("the Rust image may grow past the size it is created at: the in-place growe
   const { minimumBytes, needBytes, maximumBytes } = cachePolicy.elastic.rust;
   expect(maximumBytes).toBeGreaterThanOrEqual(Math.max(minimumBytes, needBytes) + NATIVE_BUILD_DRIVER_POLICY_V1.storageReserveBytes);
   expect(maximumBytes).toBeLessThanOrEqual(cachePolicy.partitions.rust.capacityBytes);
+});
+
+test("each distinct write mount bounds the corrected root and host headroom",()=>{
+ const validate=new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/MountHeadroomCase"});
+ for(const row of scenarios.mountHeadroom){
+  expect(validate(row)).toBe(true);
+  const expected=python([{kind:"mount",...row}])[0];
+  expect(mountHeadroomV1(row.rootDevice,row.rootBytes,row.hostBytes,row.mounts)).toBe(row.expected);
+  expect(expected).toBe(row.expected);
+ }
+});
+
+test("write mounts resolve missing leaves and measure each device once",()=>{
+ const paths=new Map([["/", "home"],["/root", "home"],["/lane", "lane"],["/lane/build", "lane"]]),reads:string[]=[];
+ const result=measureWriteMountsV1("home",["/lane/build/missing","/lane/target","/root/report"],path=>{const dev=paths.get(path);return dev===undefined?undefined:{dev};},path=>{reads.push(path);return 3;});
+ expect(result).toEqual([{device:"lane",available:3}]);expect(reads).toEqual(["/lane/build"]);
+ expect(()=>measureWriteMountsV1("home",["/missing"],()=>undefined,()=>0)).toThrow("Existing write mount ancestor required");
 });

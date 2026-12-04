@@ -17,7 +17,7 @@ import {READY_SLICE_REPORT_POLICY_V1} from "../../../🧠️memory/📋️slice-
 import {placeServiceOutsideJobsV1,prepareServiceGroupV1,releaseOwnServiceGroupV1,runsInServiceGroupV1,serviceLaunchArgumentsV1,sweepEmptyServiceGroupsV1} from "../../../🧱️job-limits/🐧️cgroup/🟦️.ts";
 import {appendServiceExitRowV1,completeServiceStartRowV1} from "../../🧾️exit-log/🟨️.mjs";
 import {ACCESS_PROOF_VERSION_V1,LAUNCHD_REFUSAL_RETRY_MILLISECONDS_V1,accessDirectoryV1,consentIdentityV1,createMountReproofV1,launchdRefusalV1,launcherDigestV1,probeConsentV1,protectedFolderOfV1,sampleAccessInChildV1,writeAccessReceiptV1} from "../../🔐️consent/🟨️.mjs";
-import {ensureLauncherConsentV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1} from "./🍎️launchd/🟨️.mjs";
+import {ensureLauncherConsentV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,verifiedLaunchdHostLogV1} from "./🍎️launchd/🟨️.mjs";
 import {createResponsibilityWatchV1} from "../../🔐️consent/🧷️responsibility/🟨️.mjs";
 import {fileURLToPath} from "node:url";
 import {spawnDetachedV1} from "./🪂️detach/🟨️.mjs";
@@ -50,9 +50,13 @@ async function gateConsentV1({runtime,environment,platform,log,access}){
  return 4;
 }
 
-/** ▶ Runs the host service until it closes; resolves the exit code (75 when the memory bound forced a restart, else 0). `loadGraph({root,signal})` returns the neutral build graph of one workspace. */
-export async function runHostForegroundV1({implementation,loadGraph,loadSlice,identify,stale,capture,taskState,environment=process.env,platform=process.platform,policy,signal,log=()=>{},admission,workerMemory=()=>[],workerBusy=()=>0,workerHandover=()=>undefined,cache,reload,access={}}){
- const runtime=hostEndpointsV1(implementation,environment,platform);
+/** ⏲️ Ends the process with `code` once `graceMilliseconds` passed after the service closed, unless it ended on its own before: the teardown of what the service carried (hosted cache, watcher, slice pool) may take that long, but work left running in the background (a store collection, a sweep, a lingering timer) never keeps a closed service alive with its memory, its collector lock and no endpoint. The timer itself never holds the process.
+ * @see ../../🧪️tests/⏲️service-exit/🟦️.ts */
+export function armServiceExitV1(code,{graceMilliseconds,run=process.exit}){const timer=setTimeout(()=>run(code),graceMilliseconds);timer.unref?.();return timer;}
+
+/** ▶ Runs the host service until it closes; resolves the exit code (75 when the memory bound forced a restart, else 0). `loadGraph({root,signal})` returns the neutral build graph of one workspace; `exit` (`{graceMilliseconds,run}`) arms `armServiceExitV1` the moment the service closed, so a dedicated service process ends even when its teardown or leftover work would keep it alive. */
+export async function runHostForegroundV1({implementation,loadGraph,loadSlice,identify,stale,capture,taskState,environment=process.env,platform=process.platform,policy,signal,log=()=>{},admission,workerMemory=()=>[],workerBusy=()=>0,workerHandover=()=>undefined,cache,reload,access={},exit}){
+ const endpoints=hostEndpointsV1(implementation,environment,platform),runtime={...endpoints,log:verifiedLaunchdHostLogV1(endpoints,environment,platform)};
  const gate=await gateConsentV1({runtime,environment,platform,log,access});
  if(gate!==undefined)return gate;
  const proofRoot=access.root??process.cwd(),proofPlatform=access.platform??platform,proofHome=access.home??homedir(),protectedRoot=protectedFolderOfV1(proofRoot,{platform:proofPlatform,home:proofHome})!==undefined,watch=createResponsibilityWatchV1(access.responsible?{ask:access.responsible}:{}),seen=protectedRoot?await watch.tick():{own:true};
@@ -74,19 +78,20 @@ export async function runHostForegroundV1({implementation,loadGraph,loadSlice,id
  const stop=(reason,detail={})=>{record({reason:"stop:"+reason,...detail});stopping??=service.stop(reason);void stopping.catch(()=>{});};
  const terminate=()=>stop("SIGTERM"),interrupt=()=>stop("SIGINT"),abort=()=>stop("cancelled");
  process.once("SIGTERM",terminate);process.once("SIGINT",interrupt);signal?.addEventListener("abort",abort,{once:true});
- let responsibilityTimer;
+ let responsibilityTimer,closedWith;
  try{
-  try{await service.start();}catch(error){if(error?.code==="running"){record({reason:"adopted",code:0});return 0;}throw error;}
+  try{await service.start();}catch(error){if(error?.code==="running"){record({reason:"adopted",code:0});closedWith=0;return 0;}throw error;}
   completeServiceStartRowV1(runtime.directory,{pid:process.pid,tag:runtime.tag});
   if(!seen.own&&seen.responsible!==undefined){
    responsibilityTimer=setInterval(()=>{void watch.tick().then(now=>{if(!now.lost||stopping!==undefined)return;log("responsible-gone","was="+now.was+" now="+now.now+" pid="+process.pid+": the app that held the file access of this service ended, so it is judged against its own runtime from now on; a client starts the next one under its own access / die App, deren Dateizugriff dieser Dienst trug, ist beendet, daher wird er ab jetzt als eigene Laufzeit beurteilt; ein Client startet den nächsten mit seinem eigenen Zugriff");stop("responsible-gone",{responsibleWas:now.was,responsibleNow:now.now});}).catch(()=>{});},Math.max(50,policy?.responsibilityCheckMilliseconds??HOST_POLICY_V1.responsibilityCheckMilliseconds));
    responsibilityTimer.unref?.();
   }
-  const reason=await service.closed,code=reason==="memory"?75:reason==="access-denied"?4:0;
+  const reason=await service.closed,code=reason==="memory"?75:reason==="access-denied"?4:0;closedWith=code;
   record({reason:String(reason),code,tag:runtime.tag,route:serviceRouteV1(environment),...reason==="access-denied"?{root:access.root??process.cwd(),folder:protectedFolderOfV1(access.root??process.cwd(),{platform:access.platform??platform,home:access.home??homedir()})??""}:{}});
   if(reason==="access-denied")receiptOfV1({environment,platform,access,state:"denied",folder:protectedFolderOfV1(access.root??process.cwd(),{platform:access.platform??platform,home:access.home??homedir()})??""});
   return code;
  }finally{
+  if(exit!==undefined&&closedWith!==undefined)armServiceExitV1(closedWith,exit);
   clearInterval(responsibilityTimer);signal?.removeEventListener("abort",abort);process.off("SIGTERM",terminate);process.off("SIGINT",interrupt);
   await (stopping??service.stop("settled"));
  }
@@ -110,7 +115,7 @@ export function spawnHostServiceV1({command,environment=process.env,cwd=process.
   mkdirSync(runtime.directory,{recursive:true,mode:0o700});
   const required=environment.SEMIO_SERVICE_ROUTE_REQUIRED==="launchd"&&protectedFolderOfV1(cwd,{platform:launchd.route?.platform??process.platform,...launchd.route?.home?{home:launchd.route.home}:{}})!==undefined,env={...environment,BUN_JSC_forceRAMSize:String(graphServiceHeapBytesV1()),[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds)};
    delete env[READY_SLICE_REPORT_POLICY_V1.grantEnvironment];
-  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED"])delete env[name];
+  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH"])delete env[name];
   const refuseDirect=()=>{throw Error(REPLACEMENT_REFUSAL_V1);};
   const linux=process.platform==="linux",name="graph-"+createHash("sha256").update(runtime.directory).digest("hex").slice(0,12),service={name,limitMegabytes:graphServiceLimitMegabytesV1(fleetHostReadingV1().hostMegabytes),softRatioBasisPoints:9000};
   if(linux)sweepEmptyServiceGroupsV1("graph-",undefined);
@@ -130,7 +135,7 @@ export function spawnHostServiceV1({command,environment=process.env,cwd=process.
      return;
     }
    }
-   const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd"},log:runtime.log,run,...launchd.options});
+   const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
    if(outcome.started){appendServiceExitRowV1(runtime.directory,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return{alive:()=>listServiceJobsV1(run).some(job=>job.label===route.label&&job.pid!==undefined)};}
    if(required)refuseDirect();
    if(consent.state!=="waiting")process.stderr.write("launchd did not run the graph service ("+outcome.reason+"); starting it directly / launchd hat den Graphdienst nicht gestartet ("+outcome.reason+"); er wird direkt gestartet\n");

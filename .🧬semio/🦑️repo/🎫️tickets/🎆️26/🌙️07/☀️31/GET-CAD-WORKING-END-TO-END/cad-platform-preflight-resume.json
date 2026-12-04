@@ -1,0 +1,48 @@
+[
+  {
+    "history": [
+      "Waiting for readiness",
+      "Readiness wait ended before a test was submitted"
+    ],
+    "decision": "retry"
+  },
+  {
+    "history": [
+      "Readiness wait ended before a test was submitted",
+      "Waiting on resumed preflight"
+    ],
+    "decision": "refuse"
+  },
+  {
+    "history": [
+      "Worker reports ready at digest exact",
+      "Readiness wait ended before a test was submitted"
+    ],
+    "decision": "refuse"
+  },
+  {
+    "history": [
+      "Worker reports ready at digest exact",
+      "Fleet preflight exited 0"
+    ],
+    "decision": "skip"
+  },
+  {
+    "history": [
+      "Worker reports ready at digest exact",
+      "Fleet preflight exited 1"
+    ],
+    "decision": "refuse"
+  },
+  {
+    "history": [
+      "Fleet preflight exited 1",
+      "Fleet preflight exited 0"
+    ],
+    "decision": "refuse"
+  },
+  {
+    "history": [],
+    "decision": "refuse"
+  }
+]

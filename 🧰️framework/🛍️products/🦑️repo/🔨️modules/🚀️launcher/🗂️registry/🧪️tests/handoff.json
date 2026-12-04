@@ -1,0 +1,7 @@
+[
+  {"name":"same bytes and checkout","source":"sealed","accepted":true},
+  {"name":"same checkout through symlink","source":"alias","accepted":true},
+  {"name":"different bytes with equivalent registry values","source":"reformatted","accepted":false},
+  {"name":"different checkout with identical bytes","source":"foreign","accepted":false},
+  {"name":"registry path is a symlink after handoff","source":"symlink","accepted":false}
+]

@@ -1,0 +1,10 @@
+[
+  {"id":"short","stage":"tools","resource":"inodes","available":4,"needed":10,"sweeps":1},
+  {"id":"dependencies","stage":"dependencies","resource":"inodes","available":4,"needed":10,"sweeps":1},
+  {"id":"healthy","stage":"tools","resource":null,"available":0,"needed":0,"sweeps":0},
+  {"id":"bytes","stage":"tools","resource":"space","available":4,"needed":10,"sweeps":0},
+  {"id":"malformed","stage":"tools","resource":"inodes","available":-1,"needed":10,"sweeps":0},
+  {"id":"unsafe-floor","stage":"tools","resource":"inodes","available":1,"needed":9007199254740992,"sweeps":0},
+  {"id":"equal","stage":"tools","resource":"inodes","available":10,"needed":10,"sweeps":0},
+  {"id":"other-stage","stage":"workspace","resource":"inodes","available":4,"needed":10,"sweeps":0}
+]

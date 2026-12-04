@@ -26,6 +26,7 @@
    "minimumFiles": 0
   },
   "compiler": {
+    "declarationSuffixes": {".ts": ".d.ts", ".tsx": ".d.ts", ".mts": ".d.mts", ".cts": ".d.cts", ".js": ".d.ts", ".jsx": ".d.ts", ".mjs": ".d.mts", ".cjs": ".d.cts"},
    "forced": {
     "composite": true,
     "declaration": true,
@@ -94,6 +95,17 @@
     }
    }
   }
+ },
+ "javascriptBoundary": {
+  "files": {
+   "lib/package.json": "{\"name\":\"lib\"}",
+   "app/package.json": "{\"name\":\"app\"}",
+   "lib/message.js": "/** @param {number} count */\nexport const message = (count) => `count:${count}`;\n",
+   "app/main.ts": "import {message} from '../lib/message.js';\nexport const result: string = message(7);\n"
+  },
+  "declaration": "lib/message.d.ts",
+  "producer": "dir:lib",
+  "consumer": "dir:app"
  },
  "cases": [
   {

@@ -524,6 +524,7 @@ pub(super) fn descend_fragment_cursor<'a>(
     cursor: FragmentSchemaCursor<'a>,
     segment: &SchemaFragmentPathSegment,
     path: &[SchemaFragmentPathSegment],
+    control: &super::ValidationControl,
 ) -> Result<FragmentSchemaCursor<'a>, SchemaFragmentError> {
     let FragmentSchemaCursor::Node { scope, schema } = cursor else { return Ok(cursor) };
     let schema = schema_object(schema, &fragment_path(path)).map_err(|error| fragment_error(error, path))?;
@@ -534,7 +535,7 @@ pub(super) fn descend_fragment_cursor<'a>(
             let mut patterns = Vec::new();
             if let Some(pattern_properties) = schema.get("patternProperties").and_then(Value::as_object) {
                 for (pattern, child) in pattern_properties {
-                    if pattern_matches(scope, pattern, key, &format!("{}.patternProperties", fragment_path(path))).map_err(|error| fragment_error(error, path))? {
+                    if pattern_matches(scope, pattern, key, &format!("{}.patternProperties", fragment_path(path)), &|| control.is_cancelled()).map_err(|error| fragment_error(error, path))? {
                         patterns.push(child);
                     }
                 }

@@ -1,0 +1,24 @@
+{
+  "date":[26,2,3],
+  "open":[
+    {"title":"Family","parent":"","slug":"FAMILY"},
+    {"title":"Work","parent":"FAMILY","slug":"FAMILY/WORK"},
+    {"title":"Deep Proof","parent":"WORK","slug":"FAMILY/WORK/DEEP-PROOF"},
+    {"title":"Family Aside","parent":"","slug":"FAMILY-ASIDE"}
+  ],
+  "hidden":[
+    {"slug":"FAMILY/ARTIFACT/SHADOW","parent":"FAMILY"},
+    {"slug":"FAMILY/CRAFTED","parent":""},
+    {"slug":"FAMILY/CRAFTED/DEEP","parent":"FAMILY/CRAFTED"},
+    {"slug":"FAMILY/WRONG","parent":"FAMILY-ASIDE"},
+    {"slug":"FAMILY/🗑️generated","parent":"FAMILY"},
+    {"slug":"FAMILY/📌️important","parent":"FAMILY"}
+  ],
+  "linked":["FAMILY/LINK-DIRECTORY","FAMILY/LINK-DOCUMENT"],
+  "listed":["FAMILY","FAMILY/WORK","FAMILY/WORK/DEEP-PROOF","FAMILY-ASIDE"],
+  "latest":"FAMILY/WORK/DEEP-PROOF",
+  "afterParent":["FAMILY/WORK","FAMILY/WORK/DEEP-PROOF","FAMILY-ASIDE"],
+  "afterChild":["FAMILY/WORK/DEEP-PROOF","FAMILY-ASIDE"],
+  "afterGrandchild":["FAMILY-ASIDE"],
+  "retitle":{"title":"Renamed Family","slug":"RENAMED-FAMILY","child":"RENAMED-FAMILY/WORK","grandchild":"RENAMED-FAMILY/WORK/DEEP-PROOF"}
+}

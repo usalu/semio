@@ -101,3 +101,7 @@ const TAG_DRAG_NODES: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "drag-nod
 
 #[path = "📦️codec/🫳️borrowed/🦀️.rs"]
 mod borrowed_operation_source;
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod persisted_wire_tests;

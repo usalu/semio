@@ -1,0 +1,10 @@
+{
+  "origin": "fixture-local",
+  "peer": "fixture-peer",
+  "selected": "source/fresh.rs",
+  "stale": "source/stale.rs",
+  "removed": "source/removed.rs",
+  "peerPath": "source/peer.rs",
+  "active": "fn fresh() { dbg!(42); }\n",
+  "expected": {"paths": 1, "over": 1}
+}

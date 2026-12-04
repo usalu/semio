@@ -8,11 +8,11 @@ import { findWorkspaceRoot } from "@semio-tech/process/routing";
 
 const generated = join(import.meta.dir, "🗑️generated");
 const [logName, roster, ...extra] = process.argv.slice(2);
-if (!logName || !/^wasm-[a-z0-9-]+\.log$/u.test(logName) || (roster !== "pdf" && roster !== "connected" && roster !== "prerequisites") || extra.length) throw Error("Expected managed WASM log basename and pdf, connected, or prerequisites roster");
+if (!logName || !/^wasm-[a-z0-9-]+\.log$/u.test(logName) || (roster !== "pdf" && roster !== "connected" && roster !== "prerequisites" && roster !== "space" && roster !== "stdio" && roster !== "pdf-export") || extra.length) throw Error("Expected managed WASM log basename and a component roster");
 const log = join(generated, logName);
 const laneRoot = join(findWorkspaceRoot(import.meta.dir), ".cache", "b", "r", "m", "u", "l");
 const pdf = ["stdio-pdf", "stdio-pdf-1-4", "stdio-pdf-1-7-editors", "stdio-pdf-1-7-viewers"], prerequisites = ["space", "stdio"];
-const selected = { pdf, prerequisites, connected: [...pdf, ...prerequisites] };
+const selected = { pdf, prerequisites, connected: [...pdf, ...prerequisites], "pdf-export": ["stdio-pdf", "stdio-pdf-1-7-editors"], space: ["space"], stdio: ["stdio"] };
 const names = selected[roster].map(name => `semio_hub_${name.replaceAll("-", "_")}_component.wasm`);
 const abort = new AbortController();
 const stop = () => abort.abort();

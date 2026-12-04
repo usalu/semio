@@ -1,0 +1,2 @@
+semio raster.raster.dsl v1
+schema=raster.document id=emblem-study title="Emblem Study" layers=[ {ordinal=0 kind=pixel id=emblem name=Emblem visible=true locked=false opacity=1 blend=normal transform { x=0 y=0 a=1 b=0 c=0 d=1 } width=512 height=512 image=semio-emblem parameters=[]} ] assets=[ {key=semio-emblem child=child_id=raster-asset-e0a3cc5c3910a81d target=artifact-id=semio-emblem-image artifact-kind=s.stdio.semio standard=v1 subset=image} ] values=[] items=[] members=[]

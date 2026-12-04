@@ -1,0 +1,84 @@
+[
+  {
+    "original": "<c><v>12.5</v></c>",
+    "authored": "<c><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": true,
+    "computedAccepts": true,
+    "attributes": [],
+    "prefixBytes": 0,
+    "priorValue": 12.5
+  },
+  {
+    "original": "<c r=\"A1\"><v>12.5</v></c>",
+    "authored": "<c r=\"A2\"><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": false,
+    "computedAccepts": true,
+    "attributes": [
+      0
+    ],
+    "prefixBytes": 0,
+    "priorValue": 12.5
+  },
+  {
+    "original": "<c><f>1</f><v>1</v></c>",
+    "authored": "<c><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": false,
+    "computedAccepts": false,
+    "attributes": [],
+    "prefixBytes": 0,
+    "priorValue": null
+  },
+  {
+    "original": "<c><v>12.5</v></c>",
+    "authored": "<c><v>9</v></c>",
+    "array": true,
+    "authoredAccepts": false,
+    "computedAccepts": false,
+    "attributes": [],
+    "prefixBytes": 0,
+    "priorValue": null
+  },
+  {
+    "original": "<值:c r=\"A1\" t=\"n\" s=\"7\" cm=\"2\"><值:v>12.5</值:v></值:c>",
+    "authored": "<c r=\"A1\"><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": true,
+    "computedAccepts": true,
+    "attributes": [
+      0,
+      2,
+      3
+    ],
+    "prefixBytes": 4,
+    "priorValue": 12.5
+  },
+  {
+    "original": "<c r=\"A1\" t=\"b\" s=\"7\"><v>1</v></c>",
+    "authored": "<c r=\"A1\" s=\"7\"><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": true,
+    "computedAccepts": true,
+    "attributes": [
+      0,
+      2
+    ],
+    "prefixBytes": 0,
+    "priorValue": true
+  },
+  {
+    "original": "<c r=\"A1\" s=\"7\"/>",
+    "authored": "<c r=\"A1\" s=\"7\"><v>9</v></c>",
+    "array": false,
+    "authoredAccepts": true,
+    "computedAccepts": true,
+    "attributes": [
+      0,
+      1
+    ],
+    "prefixBytes": 0,
+    "priorValue": null
+  }
+]

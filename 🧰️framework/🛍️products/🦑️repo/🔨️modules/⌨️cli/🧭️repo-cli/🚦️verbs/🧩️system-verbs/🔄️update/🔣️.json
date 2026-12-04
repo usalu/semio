@@ -1,0 +1,8 @@
+[
+  {"target":"bun","ecosystem":"bun","manifest":"package.json","commands":[["bun","update"]]},
+  {"target":"npm","ecosystem":"npm","manifest":"package.json","commands":[["npm","update","-S"]]},
+  {"target":"python","ecosystem":"uv","manifest":"pyproject.toml","commands":[["uv","lock","--upgrade"]]},
+  {"target":"rust","ecosystem":"cargo","manifest":"Cargo.toml","commands":[["cargo","update"]]},
+  {"target":"go","ecosystem":"gomod","manifest":"go.mod","commands":[["go","get","-u","./..."],["go","mod","tidy"]]},
+  {"target":"dotnet","ecosystem":"nuget","manifest":"*.csproj","commands":[["dotnet","list","{manifest}","package","--outdated","--format","json"]]}
+]

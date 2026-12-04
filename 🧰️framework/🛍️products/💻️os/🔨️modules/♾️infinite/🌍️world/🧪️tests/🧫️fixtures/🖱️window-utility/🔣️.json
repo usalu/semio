@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "utility": null,
+      "effective": "select",
+      "armed": false,
+      "orbit": true
+    },
+    {
+      "utility": "select",
+      "effective": "select",
+      "armed": true,
+      "orbit": false
+    },
+    {
+      "utility": "transform",
+      "effective": "transform",
+      "armed": false,
+      "orbit": true
+    },
+    {
+      "utility": "brush",
+      "effective": "brush",
+      "armed": false,
+      "orbit": false
+    },
+    {
+      "utility": null,
+      "effective": "select",
+      "armed": false,
+      "orbit": true
+    }
+  ],
+  "gumballCases": [
+    {
+      "utility": null,
+      "selection": {
+        "gumballActive": false
+      },
+      "declaresTransform": true,
+      "expected": false
+    },
+    {
+      "utility": "transform",
+      "selection": {
+        "gumballActive": true
+      },
+      "declaresTransform": true,
+      "expected": true
+    },
+    {
+      "utility": "transform",
+      "selection": {
+        "gumballActive": false
+      },
+      "declaresTransform": true,
+      "expected": false
+    },
+    {
+      "utility": "transform",
+      "selection": {
+        "gumballActive": true
+      },
+      "declaresTransform": false,
+      "expected": false
+    },
+    {
+      "utility": "brush",
+      "selection": {
+        "gumballActive": true
+      },
+      "declaresTransform": true,
+      "expected": false
+    },
+    {
+      "utility": "select",
+      "selection": {},
+      "declaresTransform": true,
+      "expected": true
+    }
+  ]
+}

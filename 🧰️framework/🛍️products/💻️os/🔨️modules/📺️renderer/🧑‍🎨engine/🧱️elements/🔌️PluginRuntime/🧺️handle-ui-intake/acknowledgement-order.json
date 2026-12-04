@@ -1,0 +1,11 @@
+{
+  "initial": 1,
+  "issued": [
+    { "parent": 1, "child": 2 },
+    { "parent": 1, "child": 3 },
+    { "parent": 2, "child": 4 },
+    { "parent": 3, "child": 5 },
+    { "parent": 4, "child": 6 }
+  ],
+  "supplemental": [2, 3, 4, 5, 6]
+}

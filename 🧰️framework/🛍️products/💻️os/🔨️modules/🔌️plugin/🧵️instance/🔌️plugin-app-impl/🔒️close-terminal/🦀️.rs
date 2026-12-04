@@ -110,6 +110,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             && self.ingest.envelope_completed_record_retirements.is_empty()
             && self.ladder_ref().retained_fields_terminal_is_empty()
             && self.ladder_ref().mounted_final_backings_are_empty()
+            && self.member_read_slot.terminal_is_empty()
             && self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))
     }
 
@@ -196,6 +197,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
             self.ingest.envelope_completed_record_retirements.is_empty(),
             self.ladder_ref().retained_fields_terminal_is_empty(),
             self.ladder_ref().mounted_final_backings_are_empty(),
+            self.member_read_slot.terminal_is_empty(),
             self.original_controller_close.as_ref().is_none_or(|owner|(owner.terminal)(&self.app))
         );
         o

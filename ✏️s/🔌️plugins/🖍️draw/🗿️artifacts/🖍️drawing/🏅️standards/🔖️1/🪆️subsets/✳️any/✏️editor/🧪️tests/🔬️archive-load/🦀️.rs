@@ -6,7 +6,7 @@ use semio_s_artifact_draw_drawing_editor_commands::{add_layer, set_active_exampl
 use semio_plugin::{artifact_app_laws as artifact_laws, MountedOwnerPolicyV1, PluginApp};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 
-/// 🔁️ Drives one command to its published `LoadDocument` effect.
+/// 🔁️ Drives one command to its published `LoadOperationDocument` effect.
 async fn published_load(app: &mut super::unit_tests::context::DrawingAppFixture, command: DrawingCommand, instance: u32) -> (Vec<u8>, Vec<u8>) {
     let meta = semio_plugin::ActionMeta { instance_id: instance, ..artifact_laws::meta("fixture") };
     let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;

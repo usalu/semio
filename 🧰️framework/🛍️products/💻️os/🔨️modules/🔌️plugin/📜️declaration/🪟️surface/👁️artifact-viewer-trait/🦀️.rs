@@ -85,6 +85,18 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn child_restore_projection(_snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         Err(plugin_sdk_fault("viewer did not declare a loaded-parent child projection"))
     }
+    /// 📏️ Quotes the viewer-owned structural demand; no producer is available by default.
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { None }
+    /// 🧺️ Selects one row in the caller's scoped frame; undeclared producers refuse.
+    fn child_restore_row_scoped<'a>(_snapshot: &'a Self::Snapshot, _index: usize, _frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        *progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "viewer did not declare a scoped child projection")), work: 0 }
+    }
+    /// 🎟️ Explicit Original-funded child projection; undeclared producers refuse.
+    fn child_restore_projection_paid<'a>(_snapshot: &'a Self::Snapshot, _effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, _progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        *_progress = semio_framework_value::RetainedCloneProgress::default();
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "viewer did not declare an Original child projection")), work: 0 }
+    }
     /// 🌱️ The viewer's derivable-child genesis — see `ArtifactApp::genesis_child_pack`.
     fn genesis_child_pack(_snapshot: &Self::Snapshot, _slot: &str, _child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         Ok((|| None)())
@@ -164,6 +176,11 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(None)
     }
 
+    /// 🎯️ Declares an exact attached config owner for a command verb.
+    fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Ok(None)
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -196,6 +213,9 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn build_tool_job(_request:&mut Option<ArtifactOwnedToolJobRequest<ViewerApp<Self>>>,_output:&mut Option<semio_framework::ErasedToolJob>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"registered surface tool lacks its original source-preserving producer").into())
     }
+
+    /// 📋️ Builds a retained Copy job when this viewer owns one; `None` selects the shared clipboard producer.
+    fn build_retained_copy_job(_request:&mut Option<ArtifactReservedToolJobRequest<ViewerApp<Self>>>,_body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Option<Result<bool,semio_framework_job::OriginalTurnFailure>>{None}
 
     /// 🧭️ Builds a persistent producer/import job for one explicitly registered viewer route.
     fn build_reserved_tool_job(_request:&mut Option<ArtifactReservedToolJobRequest<ViewerApp<Self>>>,_body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,_construction:&mut semio_framework_job::OriginalConstructionAdmission,_cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -254,6 +274,8 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         &[]
     }
+    /// 📚️ The authored catalogue documents this viewer may open read-only.
+    fn examples() -> Vec<ExampleSource> { Vec::new() }
     fn reference_birth() -> Option<semio_plugin_decl_app::ReferenceArtifactAppBirth<Self::Snapshot>> { None }
     fn initial_config() -> Self::Config {
         Self::Config::default()

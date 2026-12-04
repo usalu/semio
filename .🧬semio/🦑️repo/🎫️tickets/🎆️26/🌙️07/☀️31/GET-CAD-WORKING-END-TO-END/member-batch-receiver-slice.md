@@ -1,0 +1,14 @@
+# Retained Causal Batch Receiver Slice
+
+The causal codec has a source-bound retained batch receiver composing the field cursor, paged/text decoders and typed recipient. A turn accepts physical and work grants, collects the one child receipt, and retains pending scalar, field, decoder and row owners. It transfers one row only after `EndEnvelope`; terminal success additionally requires the cursor trailing-extent step. Cancellation retains partial owners for typed controlled retirement. The paged field decoder now exposes its existing paid close operation through `RetireOwned`.
+
+The adjacent neutral fixture regression compares every typed row against the cold decoder, checks denied physical and work grants, refuses an equal but different source, and exercises partial cancellation and malformed trailing extent. The fixture was previously validated against the independent oracle; this new driver and its tests have not run. Scoped `repo limits` passed (seven files, two compile units). A rustfmt parse request waited behind native capacity and was canceled to avoid interfering with the active build. No typecheck or runtime test verdict exists for this slice.
+
+Store/composition do not consume this receiver yet. Integration still requires the retained per-envelope child application and settlement contract, Store-held front-message identity across all turns, queue admission, paid source/lane disposal and Store close accounting. Run the focused causal crate tests through repo admission before integration, followed by cancellation at every receiver state and independent fixture parity. This slice does not establish memory-backbone or Hub delivery.
+
+
+## Compiler Diagnostic Fix
+
+The prepared Flow test stopped compiling the causal crate: the cursor lacked `Copy`, and the batch receiver derive generated shared-allocation retirement methods requiring `Sync` despite the paged decoder containing a non-`Sync` controlled cursor. The cursor now derives `Copy`. The receiver instead explicitly composes the framework typed deferred-field retirement sequence and propagates controlled-support checks; it adds no unsafe code or synchronization implementation. Scoped `repo limits` passed (four files, one compile unit). No compiler or test was run after this fix; the Flow test has no product verdict and a fresh admitted check remains required.
+
+The exact causal runtime invocation was admitted but remained blocked by the live Flow Cargo artifact lock, reserving 1,536 MiB without compiling. Its own process group was verified and ended before any causal software ran. The capacity grant was confirmed released. A light watcher now waits for the named Flow terminal receipt and only then requests its unchanged two causal laws, avoiding reservations while the shared Cargo lane is occupied. No new causal runtime verdict yet.

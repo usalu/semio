@@ -1,0 +1,7 @@
+[
+  {"name":"creation","mode":"ok","expected":1735689600123,"closes":1},
+  {"name":"denied","mode":"denied","expected":null,"closes":0},
+  {"name":"unreadable","mode":"unreadable","expected":null,"closes":1},
+  {"name":"exited","mode":"exited","expected":null,"closes":1},
+  {"name":"exception","mode":"exception","expected":null,"closes":1}
+]

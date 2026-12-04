@@ -1,5 +1,5 @@
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::shared_formula::{expand_shared_formula, translate_formula, SharedMaster};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_index;
+use semio_s_artifact_stdio_xlsx_base_shared_formula::{expand_shared_formula, translate_formula, SharedMaster};
+use semio_s_artifact_stdio_xlsx_base_vocabulary::column_index;
 
 #[test]
 fn translation_fixture_matches_the_openpyxl_translator() {

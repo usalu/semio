@@ -1,0 +1,8 @@
+{
+  "gitWants": 1024,
+  "sourceWants": 130,
+  "queueLimit": 1024,
+  "recordLimit": 64,
+  "rounds": 3,
+  "gitFairnessWants": 70
+}

@@ -5,6 +5,7 @@ use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_process_process3d_kit::Process3dDispatchCtx;
 use semio_s_artifact_process_process3d_kit::Process3dInteractionSnapshot;
 use semio_s_artifact_process_process3d_kit::PROCESS3D_GRANULARITY_OBJECT;
+use semio_s_artifact_process_process3d_kit::PROCESS_3D_PLAY_CONTROLLER_ID;
 
 /// 📤️ The export formats the manifest's `exportModel` select declares and the exporter implements.
 pub const PROCESS3D_EXPORT_FORMATS: &[&str] = &["step", "obj", "stl", "glb"];
@@ -19,7 +20,18 @@ pub(super) fn process3d_render_body(body_key: &str, document: &ArtifactView<'_, 
     let base_body_key = body_key.split_once(':').map_or(body_key, |(base, _)| base);
     let windows = semio_plugin::TreeWindows::for_body(view_state, base_body_key);
     match base_body_key {
-        PROCESS_3D_PLAY_BODY_MAIN => workpiece::render_with_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), view_state.locale).map(semio_plugin::built_to_component_tree),
+        PROCESS_3D_PLAY_BODY_MAIN => {
+            use semio_plugin::{Buildable, HasBase, HasChildren};
+            let node = workpiece::render_with_placement(doc, config, active_utility, selected_ids, hovered_ids, granularity, hover.position(active_utility), hover.capability(), view_state.locale)?;
+            let node = if document.operations().is_empty() { node } else {
+                let progress = semio_plugin::app::operation_progress::operation_progress_controls(document.operations(), PROCESS_3D_PLAY_CONTROLLER_ID, view_state.locale)?;
+                semio_plugin::plugin_app_close_prelude::column().try_id(format!("{body_key}.with-progress"))
+                    .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "process editor progress container"))?
+                    .try_children([progress, node]).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "process editor progress children"))?
+                    .try_build().map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "process editor progress build"))?
+            };
+            Ok(semio_plugin::built_to_component_tree(node))
+        },
         PROCESS_3D_PLAY_BODY_ARTIFACT => document_panel::render(doc, config.resolved_up_to, labels, &windows, document.parent_document_id()).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_CATALOGUE => catalogue::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
         PROCESS_3D_PLAY_BODY_WORKSHOP => workshop_panel::render(doc, &config.contributions_json, labels, &windows).map(semio_plugin::built_to_component_tree),
@@ -53,6 +65,33 @@ fn process3d_selected_ids(interaction: &semio_plugin::app::InteractionView<'_>) 
 }
 
 impl ArtifactEditor for Process3dPlayApp {
+    /// 📶️ Refresh only the workpiece when a retained operation advances or closes.
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
+        semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![PROCESS_3D_PLAY_BODY_MAIN.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+    }
+
+    fn selection_reference_id(snapshot: &Self::Snapshot, kinds: &[String], row: &str, path: &str, draft: &semio_framework_value::DslValue) -> Option<(String, Option<(String, String)>)> {
+        if kinds.iter().any(|kind| kind == "step") && snapshot.step_payloads.iter().any(|step| step.id == row) { return Some((row.to_owned(), None)); }
+        let (parent, field) = path.rsplit_once('/')?;
+        let mut origin = draft;
+        for part in parent.split('/').filter(|part| !part.is_empty()) { origin = origin.get(&part.replace("~1", "/").replace("~0", "~"))?; }
+        if kinds.iter().any(|kind| kind == "capability") && field == "capabilityId" {
+            for machine in &snapshot.workshop.machines {
+                for capability in &machine.capabilities {
+                    if row == semio_s_artifact_process_process3d_kit::process3d_capability_row_id(&machine.id, &capability.id) && semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, &machine.id, &capability.id).is_some() {
+                        let companion = (format!("{parent}/machineId"), machine.id.clone());
+                        return Some((capability.id.clone(), Some(companion)));
+                    }
+                }
+            }
+            return None;
+        }
+        let machine = row.strip_prefix("machine:")?;
+        if !kinds.iter().any(|kind| kind == "machine") || field != "machineId" { return None; }
+        let capability = origin.get("capabilityId").and_then(|value| value.as_str()).unwrap_or_default();
+        let installed = snapshot.workshop.machines.iter().any(|item| item.id == machine);
+        (installed && (capability.is_empty() || semio_s_artifact_process_process3d_inferences::find_capability(&snapshot.workshop, machine, capability).is_some())).then(|| (machine.to_owned(), None))
+    }
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
@@ -424,7 +463,7 @@ impl ArtifactEditor for Process3dPlayApp {
     /// 🕹️ The `"geometry"` domain stays `Flat` (no parent/child structure) but enumerates its entities for `selectAll`: the stock, every step and every workshop machine at the object granularity, in the order the document tree lists them. Faces are canvas picks, never document entities.
     fn interaction_topology(doc: &ArtifactView<'_, Process3dSnapshot>, _cfg: &ConfigView<'_, Process3dConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
         let snapshot = doc.snapshot;
-        let ids = std::iter::once(snapshot.stock_id.clone()).chain(snapshot.step_payloads.iter().map(|step| step.id.clone())).chain(snapshot.workshop.machines.iter().map(|machine| format!("machine:{}", machine.id)));
+        let ids = std::iter::once(snapshot.stock_id.clone()).chain(snapshot.step_payloads.iter().map(|step| step.id.clone())).chain(snapshot.workshop.machines.iter().map(|machine| format!("machine:{}", machine.id))).chain(snapshot.workshop.machines.iter().flat_map(|machine| machine.capabilities.iter().map(move |capability| semio_s_artifact_process_process3d_kit::process3d_capability_row_id(&machine.id, &capability.id))));
         let ordered = ids.map(|id| semio_plugin::TopologyNode { id, granularity: PROCESS3D_GRANULARITY_OBJECT.into(), parent: None }).collect();
         Ok(semio_plugin::InteractionTopology { domains: std::iter::once((PROCESS3D_INTERACTION_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })).collect() })
     }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { createReadStream, readdirSync } from "node:fs";
+import { createReadStream, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const sha = (data: Uint8Array | string) => createHash("sha256").update(data).digest("hex");
@@ -14,7 +14,9 @@ export async function verifyServedSha256(url: URL, expected: string, timeoutMs =
     try {
       const response = await fetch(url, { signal: controller.signal });
       if (!response.ok) throw new Error(`Preview HTTP ${response.status} at ${url}`);
-      if (sha(new Uint8Array(await response.arrayBuffer())) !== expected) throw new Error(`Preview publication hash mismatch at ${url}`);
+      const actual = await streamSha256(response.body ?? []);
+      controller.signal.throwIfAborted();
+      if (actual !== expected) throw new Error(`Preview publication hash mismatch at ${url}`);
       return;
     } catch (error) {
       const timedOut = controller.signal.aborted && (error === deadline || error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
@@ -26,11 +28,38 @@ export async function verifyServedSha256(url: URL, expected: string, timeoutMs =
   }
 }
 
-/** 📦️ Hashes a materialized file without loading it into memory. */
-export async function fileSha256(path: string): Promise<string> {
+/** 🔍️ Keeps the rejected browser descriptor beside the staged inputs for semantic comparison. */
+export async function requireProbedDescriptor(
+  canonicalPath: string,
+  candidate: { pack: Uint8Array; json: string },
+  identity: { sourceDigest: string; rawWasmSha256: string; wasmSha256: string },
+  diagnostics: string,
+): Promise<string> {
+  const canonicalSha256 = await fileSha256(canonicalPath);
+  const candidateSha256 = sha(candidate.pack);
+  if (canonicalSha256 === candidateSha256) return candidateSha256;
+  mkdirSync(diagnostics);
+  writeFileSync(join(diagnostics, "descriptor.semio"), candidate.pack);
+  writeFileSync(join(diagnostics, "descriptor.json"), candidate.json);
+  writeFileSync(join(diagnostics, "identity.json"), JSON.stringify({ ...identity, canonicalSha256, candidateSha256 }));
+  throw new Error(`Descriptor hash mismatch at ${canonicalPath} (expected ${candidateSha256}, got ${canonicalSha256}); saved rejected descriptor in ${diagnostics}`);
+}
+
+async function streamSha256(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>): Promise<string> {
   const hash = createHash("sha256");
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  for await (const chunk of chunks) hash.update(chunk);
   return hash.digest("hex");
+}
+
+/** 📦️ Hashes a materialized file without loading it into memory. */
+export function fileSha256(path: string): Promise<string> {
+  return streamSha256(createReadStream(path));
+}
+
+/** 🛂️ Requires the descriptor file to match the component's canonical descriptor. */
+export async function requireDescriptorSha256(path: string, expected: string): Promise<void> {
+  const actual = await fileSha256(path);
+  if (actual !== expected) throw new Error("Descriptor hash mismatch at " + path + " (expected " + expected + ", got " + actual + ")");
 }
 
 /** 🧾️ Binds each deployed path to its content, excluding the receipt at the root. */

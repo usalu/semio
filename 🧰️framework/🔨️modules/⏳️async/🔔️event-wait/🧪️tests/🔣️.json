@@ -1,0 +1,14 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:async:sleep-unless-aborted:tests:v1",
+ "title": "A sleep on a long-lived signal ends by its timer, the abort or a wake and leaves no abort listener behind",
+ "description": "Each row starts sleeps of `milliseconds` (null: no timer) on one signal, `turns` times in a row; `abortAfterMilliseconds` aborts the signal and `wakeAfterMilliseconds` calls the wake of the last sleep (null: never). `expected.endedBy` is what ended the last sleep (`timer`, `abort`, `wake`) and `expected.listenersLeft` the abort listeners still registered on the signal afterwards. The times are far apart so that no row depends on the precision of a clock.",
+ "rows": [
+  {"name": "a sleep without abort ends by its timer", "milliseconds": 20, "turns": 1, "abortAfterMilliseconds": null, "wakeAfterMilliseconds": null, "aborted": false, "expected": {"endedBy": "timer", "listenersLeft": 0}},
+  {"name": "an abort ends a long sleep early and resolves it", "milliseconds": 60000, "turns": 1, "abortAfterMilliseconds": 5, "wakeAfterMilliseconds": null, "aborted": false, "expected": {"endedBy": "abort", "listenersLeft": 0}},
+  {"name": "a sleep without timer ends by its wake", "milliseconds": null, "turns": 1, "abortAfterMilliseconds": null, "wakeAfterMilliseconds": 5, "aborted": false, "expected": {"endedBy": "wake", "listenersLeft": 0}},
+  {"name": "a signal aborted before the sleep ends it at once", "milliseconds": 60000, "turns": 1, "abortAfterMilliseconds": null, "wakeAfterMilliseconds": null, "aborted": true, "expected": {"endedBy": "abort", "listenersLeft": 0}},
+  {"name": "five hundred sleeps on one live signal leave no listener", "milliseconds": 0, "turns": 500, "abortAfterMilliseconds": null, "wakeAfterMilliseconds": null, "aborted": false, "expected": {"endedBy": "timer", "listenersLeft": 0}},
+  {"name": "five hundred woken sleeps on one live signal leave no listener", "milliseconds": 60000, "turns": 500, "abortAfterMilliseconds": null, "wakeAfterMilliseconds": 0, "aborted": false, "expected": {"endedBy": "wake", "listenersLeft": 0}}
+ ]
+}

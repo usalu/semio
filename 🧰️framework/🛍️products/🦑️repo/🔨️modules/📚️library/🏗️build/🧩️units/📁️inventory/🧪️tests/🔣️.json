@@ -1,0 +1,20 @@
+{
+  "ignore": ["/root-drop.py", "ignored/", "*.local.py", "!pkg/keep.local.py", "made\\ files/", "pkg/**/scrap.[pt]y"],
+  "files": [
+    "README.md", "root-drop.py", "pkg/root-drop.py", "pkg/main.py", "pkg/main.pyi",
+    "pkg/keep.local.py", "pkg/discard.local.py", "pkg/nested/scrap.py", "ignored/lost.py",
+    "made files/hidden.py", "🗑️generated/visible.py", "pkg/🗑generated/visible.py",
+    ".cache/f/output.py", "nested/.git/HEAD", "nested/foreign.py", "module/go.mod",
+    "module/build.S", "module/api.go", "source/Package.csproj", "source/Widget.cs",
+    "source/Directory.Build.props", "source/CMakeLists.txt", "source/One.CPP",
+    "source/model.wit", "source/doc.tex", "source/diagram.svg", "source/Useless.TEX"
+  ],
+  "expected": {
+    "python": ["pkg/keep.local.py", "pkg/main.py", "pkg/main.pyi", "pkg/root-drop.py"],
+    "go": ["module/api.go", "module/build.S", "module/go.mod"],
+    "dotnet": ["source/Directory.Build.props", "source/Package.csproj", "source/Widget.cs"],
+    "cpp": ["source/CMakeLists.txt", "source/One.CPP"],
+    "wit": ["source/model.wit"],
+    "tex": ["source/diagram.svg", "source/doc.tex"]
+  }
+}

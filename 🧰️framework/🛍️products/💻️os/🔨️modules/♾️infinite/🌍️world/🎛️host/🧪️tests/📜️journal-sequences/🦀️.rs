@@ -72,7 +72,7 @@ fn journey_state() -> World3dState {
     let mut state = World3dState::new("puzzle3d-main-perspective".into(), "controller-1".into());
     state.session.bounds = Rect { x: 0.0, y: 0.0, w: 560.0, h: 360.0 };
     state.session.pick_bounds = state.session.bounds;
-    state.session.active_utility = "select".into();
+    state.session.set_window_utility(Some("select"));
     state.interaction.interaction_objects.revision = state.session.interaction_revision;
     let data = mesh_oracle_from_buffers(vec![-0.5, -0.5, 0.0, 0.5, -0.5, 0.0, 0.5, 0.5, 0.0, -0.5, 0.5, 0.0], vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0], vec![0, 1, 2, 0, 2, 3]);
     store_mesh(&mut state.session, &mut state.interaction, &mut state.authority, &mut state.scene, "mesh".into(), publish_oracle_mesh(data));
@@ -127,7 +127,7 @@ fn engagement_pointer_uses_the_live_selection_camera_clip_and_window_address() {
         state.session.window_instance_id = Some(window.into());
         state.session.bounds = rect("viewport");
         state.session.pick_bounds = rect("pickBounds");
-        state.session.active_utility = "select".into();
+        state.session.set_window_utility(Some("select"));
         if case["declared"] == true {
             state.session.declared_action_ids = vec!["worldPointerMove".into(), "worldPointerDown".into()];
         }
@@ -470,7 +470,7 @@ fn a_non_primary_press_publishes_nothing_outside_the_select_lane() {
     let _gate = semio_os_infinite_world_host::world_test_gate();
     for (utility, granularity) in [("brush", "mesh"), ("select", "vertex"), ("surfaceBrush", "mesh")] {
         let mut state = journey_state();
-        state.session.active_utility = utility.into();
+        state.session.set_window_utility((!utility.is_empty()).then_some(utility));
         state.selection.granularity = granularity.into();
         let at = point("aim");
         let modifiers = PointerModifiers::default();
@@ -759,11 +759,98 @@ fn left_and_middle_drags_orbit_and_right_drags_pan_unless_select_owns_the_left_b
     let _gate = semio_os_infinite_world_host::world_test_gate();
     for (button, utility, shift, pans, orbits) in [(0, "transform", false, false, true), (0, "", false, false, true), (1, "select", false, false, true), (1, "select", true, true, false), (2, "select", false, true, false), (0, "select", false, false, false)] {
         let mut state = journey_state();
-        state.session.active_utility = utility.into();
+        state.session.set_window_utility((!utility.is_empty()).then_some(utility));
         let before = state.camera.orbit.clone();
         drag_with(&mut state, button, point("dragTo"), PointerModifiers { shift, ..PointerModifiers::default() });
         journal(&mut state);
         let (target_moved, position_moved) = (state.camera.orbit.target != before.target, state.camera.orbit.to_camera().position != before.to_camera().position);
         assert_eq!((target_moved, position_moved && !target_moved), (pans, orbits), "button {button} shift {shift} under utility {utility:?}");
+    }
+}
+
+#[test]
+fn unarmed_window_click_picks_and_drag_orbits_without_selecting() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    for utility in [None, Some("transform")] {
+        for offers_gumball in [false, true] {
+            let mut state = journey_state();
+            state.session.set_window_utility(utility);
+            if offers_gumball {
+                state.session.declared_action_ids = vec!["translateSelection".into()];
+            }
+            click(&mut state, 0);
+            assert!(journal(&mut state).iter().any(|action| action == "interactionSelect"));
+
+            let before = state.camera.orbit.to_camera().position;
+            drag_with(&mut state, 0, point("dragTo"), PointerModifiers::default());
+            let actions = journal(&mut state);
+            assert_ne!(state.camera.orbit.to_camera().position, before);
+            assert!(!actions.iter().any(|action| action == "interactionSelect"));
+        }
+    }
+}
+
+#[test]
+fn unarmed_merge_modifiers_start_and_finish_marquee_after_gumball_miss() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let modifiers = [
+        PointerModifiers { shift: true, ..PointerModifiers::default() },
+        PointerModifiers { ctrl: true, ..PointerModifiers::default() },
+        PointerModifiers { meta: true, ..PointerModifiers::default() },
+    ];
+    for offers_gumball in [false, true] {
+        for modifier in &modifiers {
+            let mut state = journey_state();
+            state.session.set_window_utility(None);
+            if offers_gumball {
+                state.session.declared_action_ids = vec!["translateSelection".into()];
+            }
+            let before = state.camera.orbit.to_camera().position;
+            let [x, y] = point("aim");
+            let [end_x, end_y] = point("dragTo");
+            enqueue(&mut state, WorldInteractionIntent::pointer_button(x, y, true, 0, modifier));
+            journal(&mut state);
+            assert!(state.authority.marquee.is_some());
+            enqueue(&mut state, WorldInteractionIntent::pointer_move(end_x, end_y, end_x - x, end_y - y, true, 0, modifier));
+            enqueue(&mut state, WorldInteractionIntent::pointer_button(end_x, end_y, false, 0, modifier));
+            journal(&mut state);
+            assert!(state.authority.marquee.is_none());
+            assert_eq!(state.camera.orbit.to_camera().position, before);
+        }
+    }
+}
+
+#[test]
+fn guest_gumball_visibility_gates_the_native_primary_press() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🖱️window-utility/🔣️.json")).unwrap();
+    let mut state = journey_state();
+    for row in fixture["gumballCases"].as_array().unwrap() {
+        state.session.set_window_utility(row["utility"].as_str());
+        state.session.declared_action_ids = if row["declaresTransform"].as_bool().unwrap() { vec!["translateSelection".into()] } else { Vec::new() };
+        semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, &row["selection"].to_string());
+        let active = semio_os_infinite_world_components::world3d_transform_gumball_is_active(&state.session, &state.gumball);
+        assert_eq!(active, row["expected"].as_bool().unwrap(), "{row}");
+    }
+
+    for visible in [false, true] {
+        let mut state = journey_state();
+        state.session.set_window_utility(Some("transform"));
+        state.session.declared_action_ids = vec!["translateSelection".into()];
+        let scene = serde_json::json!({ "gumballActive": visible });
+        semio_os_infinite_world_bridge::sync_world3d_scene_selection(&mut state.session, &mut state.selection, &mut state.gumball, &mut state.scene, &scene.to_string());
+        let [x, y] = point("aim");
+        enqueue(&mut state, WorldInteractionIntent::pointer_button(x, y, true, 0, &PointerModifiers::default()));
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        let mut entered_gumball_pick = false;
+        let mut turns = 0;
+        while let Some(generation) = world3d_interaction_front_generation(&state.camera, &state.authority) {
+            let step = with_world_step_context(1, |context| step_world3d_interaction(&mut state, generation, &mut input, context));
+            assert_ne!(step, WorldInteractionAuthorityStep::Fault);
+            turns += 1;
+            assert!(turns < 256, "the admitted primary press terminates");
+            entered_gumball_pick |= state.interaction_census().contains("active=GumballPick");
+        }
+        assert_eq!(entered_gumball_pick, visible);
     }
 }

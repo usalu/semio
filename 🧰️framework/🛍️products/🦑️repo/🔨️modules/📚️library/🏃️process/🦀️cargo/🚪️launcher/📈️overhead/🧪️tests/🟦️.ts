@@ -7,7 +7,7 @@ test("direct Cargo reserves resident launcher and wrapper memory once",async()=>
  const database=new Database(":memory:");
  try{
   let lastChildKiB=0,row=fixture.cases[0]!;
-  const sampler=createCargoOverheadSamplerV1(fixture.root,async()=>row.rows.map(([pid,ppid,kilobytes])=>({pid:pid!,ppid:ppid!,kilobytes:kilobytes!,name:"controlled"})),()=>row.launcherKiB*1024);
+  const sampler=createCargoOverheadSamplerV1(fixture.root,async()=>row.rows.map(([pid,ppid,kilobytes])=>({pid:pid!,ppid:ppid!,kilobytes:kilobytes!,name:"controlled",command:"controlled"})),()=>row.launcherKiB*1024);
   const oracle=database.query(`WITH RECURSIVE processes(pid,ppid,rss) AS (
    SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]') FROM json_each(?1)
   ), owned(pid,ppid,rss) AS (

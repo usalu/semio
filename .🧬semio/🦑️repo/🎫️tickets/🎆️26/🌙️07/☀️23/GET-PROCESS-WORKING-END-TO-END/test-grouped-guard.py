@@ -34,20 +34,61 @@ exit $?
 
 with tempfile.TemporaryDirectory(prefix='grouped-preview-test-', dir=generated) as temp:
     root = Path(temp)
-    (root / script.name).write_text(script.read_text())
+    for name in (script.name, 'browser-serial-batch.py', 'browser_preload_provenance.py'):
+        (root / name).write_bytes((ticket / name).read_bytes())
     (root / 'wait-for-terminal.zsh').write_text('')
     commands = {
         'ps': 'printf "zsh /tmp/serve-6022.sh\\n"',
         'curl': 'if [ ! -f "$PROBE" ]; then touch "$PROBE"; exit 1; fi',
         'sleep': 'exit 0',
+        'repo': '''[ "$1 $2 $3 $5" = 'tools exec --light --' ] || exit 99
+case "${6##*/}" in
+  validate-process-inventory.py|test-process-machine-matrix.mjs|prepare-process-browser-fixtures.py|validate-process-scenarios.mjs)
+    printf '%s\n' "${6##*/}" >> "$PREFLIGHT" ;;
+  *) exit 99 ;;
+esac''',
         'serve-6022.sh': 'touch "$BOOTED"; exit 1',
-        'bun': 'touch "$VERIFIED"; exit 1',
+        'bun': '''case "${1##*/}:$2:$3:$4" in
+  publish-hub.ts:process:--verify:--with-provenance) printf '%s\\n' "$EXPECTED_PROCESS_IDENTITY" ;;
+  publish-hub.ts:process-extension-robotic:--verify:--with-provenance) printf '%s\\n' "$EXPECTED_ROBOTIC_IDENTITY" ;;
+  activate-published-process.ts:--verify::) printf '%s\\n' "material activation unavailable" > "$VERIFIED"; exit 1 ;;
+  *) exit 99 ;;
+esac''',
     }
     for name, body in commands.items():
         path = root / name
         path.write_text(f'#!/bin/sh\n{body}\n')
         path.chmod(0o755)
-    served = dict(env, PATH=f'{root}{os.pathsep}{os.environ["PATH"]}', V='provided-preview', BUN_BINARY=str(root / 'bun'), BROWSER_PREVIEW_PID=str(os.getpid()), EXPECTED_PROCESS_IDENTITY=f'{"1" * 64} {"2" * 64}', EXPECTED_ROBOTIC_IDENTITY=f'{"3" * 64} {"4" * 64}', PROBE=str(root / 'probe'), BOOTED=str(root / 'booted'), VERIFIED=str(root / 'verified'))
+    served = dict(env, PATH=f'{root}{os.pathsep}{os.environ["PATH"]}', V='provided-preview', BUN_BINARY=str(root / 'bun'), BROWSER_PREVIEW_PID=str(os.getpid()), EXPECTED_PROCESS_IDENTITY=f'{"1" * 64} {"2" * 64}', EXPECTED_ROBOTIC_IDENTITY=f'{"3" * 64} {"4" * 64}', PREFLIGHT=str(root / 'preflight'), PROBE=str(root / 'probe'), BOOTED=str(root / 'booted'), VERIFIED=str(root / 'verified'))
     result = subprocess.run(['zsh', str(root / script.name)], env=served, capture_output=True, timeout=10)
-    assert result.returncode == 1 and (root / 'verified').exists() and (root / 'probe').exists() and not (root / 'booted').exists(), (result.returncode, result.stderr)
-print('shell syntax, stage admission, and stopped guarded terminal status passed')
+    assert result.returncode == 1 and (root / 'verified').read_text().strip() == 'material activation unavailable', (result.returncode, result.stderr)
+    assert (root / 'probe').exists() and not (root / 'booted').exists()
+    assert not list((root / '🗑️generated').glob('*-grant.log'))
+    assert (root / 'preflight').read_text().splitlines() == [
+        'validate-process-inventory.py',
+        'test-process-machine-matrix.mjs',
+        'prepare-process-browser-fixtures.py',
+        'validate-process-scenarios.mjs',
+    ]
+    assert (root / '🗑️generated' / 'provided-preview-group.status').read_text().strip() == 'preview status=1'
+with tempfile.TemporaryDirectory(prefix="acceptance-hub-runtime-", dir=generated) as temp:
+    root = Path(temp)
+    acceptance = root / "acceptance.sh"
+    acceptance.write_bytes((ticket / acceptance.name).read_bytes())
+    runtime = root / "pinned-bun"
+    runtime.write_text('''#!/bin/sh
+printf '%s\\n' "$1" >> "$INVOCATIONS"
+printf '%064d %064d\\n' 0 0
+''')
+    curl = root / "curl"
+    curl.write_text("#!/bin/sh\nexit 0\n")
+    for path in (runtime, curl):
+        path.chmod(0o755)
+    local = dict(env, PATH=f"{root}{os.pathsep}{os.environ["PATH"]}", BUN_BINARY=str(runtime),
+                 BUN_DIR="", ACC_ONLY="hub", ACC_BUILD="", V="pinned-runtime", INVOCATIONS=str(root / "invocations"))
+    result = subprocess.run(["zsh", str(acceptance)], env=local, capture_output=True, timeout=10)
+    assert result.returncode == 0, (result.returncode, result.stderr)
+    assert [Path(entry).name for entry in (root / "invocations").read_text().splitlines()] == [
+        "publish-hub.ts", "publish-hub.ts", "activate-published-process.ts"
+    ]
+print('shell syntax, stage admission, stopped guarded terminal status, and provided Preview reuse passed')

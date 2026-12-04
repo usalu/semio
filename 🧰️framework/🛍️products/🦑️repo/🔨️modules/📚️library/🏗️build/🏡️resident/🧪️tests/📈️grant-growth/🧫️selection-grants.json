@@ -1,0 +1,30 @@
+{
+  "workspace": "/tmp/selected-slice",
+  "requests": [
+    {
+      "arguments": [
+        "run",
+        "cad-editor:build"
+      ],
+      "expectedMegabytes": 3450
+    },
+    {
+      "arguments": [
+        "run",
+        "assets:build"
+      ],
+      "expectedMegabytes": 3450
+    },
+    {
+      "arguments": [
+        "graph"
+      ],
+      "expectedMegabytes": 6900
+    }
+  ],
+  "coalescedMegabytes": [
+    3450,
+    5750
+  ],
+  "readmission": {"reserved": 1024, "measured": 3000, "used": 1, "budget": 1, "decision": "readmitted"}
+}

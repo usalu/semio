@@ -1,11 +1,60 @@
 import{fileURLToPath}from"node:url";
 import{parseBuildInvocationV1,buildInvocationRequestsHelpV1}from"../../🧭️invocation/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
-/** 🧭️ Selects a closed executable verb kernel before capturing its actual import graph. */
-export function repositoryCommandKernelV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{kind:"preflight"|"dependencies"|"cache"|"cache-ledger"|"runtime"|"cargo"|"task"|"utility";entry:string}>{const selected=parseBuildInvocationV1(args,environment).args,command=selected[0],help=buildInvocationRequestsHelpV1(selected)&&!(command==="run"&&selected[1]?.startsWith("@semio-tech/repo-dashboard-rs:")),kind=command==="preflight"||help?"preflight":command==="dependencies"?"dependencies":command==="cargo"?"cargo":["incremental","conformance","concurrency","bench","service","units"].includes(command??"")?"utility":(command==="exec"||command==="run"&&!selected[1]?.startsWith("@semio-tech/repo-dashboard-rs:"))?"task":command==="remote-cache"?"cache":command==="cache"?(["status","gc","verify","dedupe","cas"].includes(selected[1]??"")&&!selected.includes("--tasks")?"cache-ledger":"cache"):"runtime",entry=fileURLToPath(new URL("../"+schema.properties.kernels.const[kind],import.meta.url));return Object.freeze({kind,entry});}
-/** 🕸️ Whether a command reads the project graph and so runs under the memory cap of a graph child: the declared kernels except the declared verbs that never load the graph.
- * @see ./🧬️schema/🔣️.json */
-export function repositoryCommandReadsGraphV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):boolean{const{kind}=repositoryCommandKernelV1(args,environment),verb=parseBuildInvocationV1(args,environment).args[0]??"";return(schema.properties.graph.const.kinds as readonly string[]).includes(kind)&&!(schema.properties.graph.const.freeVerbs as readonly string[]).includes(verb);}
-/** 🐏️ Whether the process of a command runs under the collector cap and the allocator purge of a graph child: the commands that read the graph and the declared kernels that keep a long run alive without loading it (`capped` in the schema).
- * @see ./🧬️schema/🔣️.json */
-export function repositoryCommandMemoryCappedV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):boolean{return repositoryCommandReadsGraphV1(args,environment)||(schema.properties.capped.const.kinds as readonly string[]).includes(repositoryCommandKernelV1(args,environment).kind);}
+import {sealedCurrentReadV1} from "../../🕸️graph/🚦️current/🟦️.ts";
+import routing from "./🔣️.json" with {type:"json"};
+import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
+
+type Kernel = keyof typeof schema.properties.kernels.const;
+const routes = new Map(catalogue.operations.map(row => [row.name, row.kernel as Kernel]));
+const ledger = new Set(["status", "gc", "verify", "dedupe", "cas"]);
+
+function selection(args: readonly string[], environment: Readonly<Record<string, string | undefined>>) {
+ const parsed = parseBuildInvocationV1(args, environment), selected = parsed.args;
+ const [verb = "", subcommand = ""] = selected;
+ const boundary = selected.indexOf("--");
+ const head = boundary < 0 ? selected : selected.slice(0, boundary);
+ const dashboard = verb === "run" && subcommand.startsWith("@semio-tech/repo-dashboard-rs:");
+ let kind: Kernel = routes.get(verb) ?? "runtime";
+ if (dashboard) kind = "runtime";
+ else if (buildInvocationRequestsHelpV1(head)) kind = "preflight";
+ else if (sealedCurrentReadV1(selected, parsed.graphPolicy===undefined?environment:{...environment,SEMIO_BUILD_GRAPH_POLICY:parsed.graphPolicy})) kind = "graph-current";
+ else if (verb === "cache" && ledger.has(subcommand) && !head.includes("--tasks")) kind = "cache-ledger";
+ return {kind, verb};
+}
+
+function readsGraph({kind, verb}: ReturnType<typeof selection>): boolean {
+ const policy = schema.properties.graph.const;
+ return policy.kinds.includes(kind) && !policy.freeVerbs.includes(verb);
+}
+
+/** 🧭️ Selects the captured build implementation before opening its import graph. */
+export function repositoryCommandKernelV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): Readonly<{kind: Kernel; entry: string}> {
+ const {kind} = selection(args, environment);
+ return Object.freeze({kind, entry: fileURLToPath(new URL("../" + schema.properties.kernels.const[kind], import.meta.url))});
+}
+
+/** 🕸️ Reports whether this invocation reads the project graph. */
+export function repositoryCommandReadsGraphV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): boolean {
+ return readsGraph(selection(args, environment));
+}
+
+/** 🐏️ Selects the declared memory cap for this kernel and graph operation. */
+export function repositoryCommandMemoryCappedV1(args: readonly string[], environment: Readonly<Record<string,string|undefined>> = process.env): boolean {
+ const route = selection(args, environment);
+ return readsGraph(route) || schema.properties.capped.const.kinds.includes(route.kind);
+}
+
+/** 🗺️ Describes the default captured route for every operation in catalogue order. */
+export function defaultBuildRoutesV1() {
+ const operations = catalogue.operations.map(row => {
+  const operation = row.name;
+  const nativeHandlers = row.nativeHandlers ?? [];
+  const kernel = routes.get(operation)!;
+  const graph = readsGraph({kind: kernel, verb: operation});
+  const subcommands=(row.subcommands??[]).map((sub:{name:string;flags?:readonly string[]|undefined})=>({name:sub.name,flags:sub.flags??row.flags}));
+  return {operation, kernel, module: schema.properties.kernels.const[kernel], nativeHandlers, flags:row.flags,subcommands,dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable,readsGraph: graph, memoryCapped: graph || schema.properties.capped.const.kinds.includes(kernel)};
+ });
+ const globalFlags=catalogue.flags.filter(flag=>!flag.operations).map(flag=>flag.name);
+ return {version: 1, globalFlags, examples:routing.cases, operations};
+}

@@ -1,6 +1,6 @@
 use dashboard_launch::{Launch, LaunchProcess, Ready, Stop, TaskLabel};
 use dashboard_registry::{graph_file, verb_of, verb_rank, CommandId, Facts, GraphBasis, Origin, PlaygroundFacts, Problem, ProjectFacts, Registry, Request, RunPolicy, TargetFacts, TicketFacts, FALLBACK_VERB, GRAPH_REUSE};
-use dashboard_repo_domain::{RepoAction, RepoImplementation};
+use dashboard_repo_domain::RepoAction;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use semio_ui_locale::Locale;
@@ -39,7 +39,7 @@ fn neutral_graph_publication_uses_declared_partition_and_preserves_charge_identi
 }
 
 #[test]
-fn friendly_repo_actions_bind_required_values_for_both_implementations() {
+fn friendly_repo_actions_bind_required_values_for_the_native_gate() {
     let (_, registry) = fixture("repo-selected");
     for (id, name, value) in [("repo:draft.start", "title", "Human Draft 🦑"), ("repo:draft.discard", "slug", "HUMAN-DRAFT"), ("repo:ticket.reopen:26/08/01/CLOSED-PROBE", "prompt", "Continue the human request 🦑")] {
         let entry = registry.find(id).unwrap();
@@ -52,14 +52,14 @@ fn friendly_repo_actions_bind_required_values_for_both_implementations() {
         assert!(registry.resolve_with(id, &Request::default(), RunPolicy::default()).is_err());
         let request = Request::with_parameters(vec![(name.into(), value.into())]);
         let rust = registry.resolve_with(id, &request, RunPolicy::default()).unwrap();
-        let go = registry.resolve_with(id, &request, RunPolicy { repo: RepoImplementation::Go, ..RunPolicy::default() }).unwrap();
         let action: RepoAction = serde_json::from_str(&rust.processes[0].args[2]).unwrap();
-        assert_eq!(action.go_argv(), go.processes[0].args);
-        assert!(go.processes[0].args.contains(&value.to_string()));
+        assert!(serde_json::to_value(action).unwrap().as_object().unwrap().values().any(|parameters| parameters[name] == value));
     }
     let id = "repo:analyze:rust";
     let request = Request::with_parameters(vec![("policy".into(), "code".into())]);
-    assert_eq!(registry.resolve_with(id, &request, RunPolicy { repo: RepoImplementation::Go, ..RunPolicy::default() }).unwrap().processes[0].args, vec!["analyze", "rust", "--policy", "code"]);
+    let launch = registry.resolve_with(id, &request, RunPolicy::default()).unwrap();
+    let action: RepoAction = serde_json::from_str(&launch.processes[0].args[2]).unwrap();
+    assert_eq!(action, RepoAction::Analyze { scope: "rust".into(), policy: Some("code".into()) });
     assert!(registry.resolve_with(id, &Request::with_parameters(vec![("policy".into(), "absent".into())]), RunPolicy::default()).is_err());
 }
 
@@ -121,12 +121,13 @@ fn env_of<'a>(process: &'a LaunchProcess, key: &str) -> Option<&'a str> { proces
 
 #[test]
 fn identities_round_trip_and_name_what_is_wrong() {
-    for id in ["a:build", "a/b:build:production", "playground:s", "tool:workspace/bun-test", "compound:w/c", "group:w/g", "ticket:26/09/23/SLUG/probe", "repo:goals.list", "repo:analyze:rust", "repo:ticket.show:26/09/23/X"] {
+    for id in ["a:build", "a/b:build:production", "playground:s", "tool:workspace/bun-test", "compound:w/c", "group:w/g", "ticket:26/09/23/SLUG/probe", "ticket:26/09/23/SLUG/CHILD/probe", "repo:goals.list", "repo:analyze:rust", "repo:ticket.show:26/09/23/X"] {
         assert_eq!(CommandId::parse(id).unwrap().to_string(), id);
     }
     assert!(CommandId::parse("script:build").is_ok_and(|id| matches!(id, CommandId::Target { .. })), "`script` is an ordinary project name now");
     assert!(CommandId::parse("tool:no-slash").unwrap_err().contains("tool:<project>/<id>"));
     assert!(CommandId::parse("ticket:26/9/23/X/p").is_err());
+    assert!(CommandId::parse("ticket:26/09/23/X/../p").is_err());
     assert!(CommandId::parse("two words").is_err());
     assert!(CommandId::parse("build").is_err());
 }
@@ -171,10 +172,10 @@ fn a_target_resolves_axes_then_parameters_then_extra_arguments_after_the_double_
 #[test]
 fn a_required_parameter_must_be_chosen_and_a_choice_must_be_one_of_its_values() {
     let (_, registry) = fixture("required");
-    assert!(registry.resolve_with("repo-policy:verify", &Request::default(), RunPolicy::default()).unwrap_err().contains("\"rule\" is required"));
-    assert!(registry.resolve_with("repo-policy:verify", &request(&[("rule", "nope")], &[], &[]), RunPolicy::default()).unwrap_err().contains("choose dependencies, literal-external"));
-    assert_eq!(resolve(&registry, "repo-policy:verify", &request(&[("rule", "literal-external")], &[], &[])).processes[0].args, ["run", "repo-policy:verify", "--", "dependencies", "literal-external"]);
-    assert!(registry.resolve_with("repo-policy:verify", &request(&[("rule", "dependencies"), ("ghost", "1")], &[], &[]), RunPolicy::default()).unwrap_err().contains("unknown parameter \"ghost\""));
+    assert!(registry.resolve_with("workspace:verify", &Request::default(), RunPolicy::default()).unwrap_err().contains("\"rule\" is required"));
+    assert!(registry.resolve_with("workspace:verify", &request(&[("rule", "nope")], &[], &[]), RunPolicy::default()).unwrap_err().contains("choose dependencies, literal-external"));
+    assert_eq!(resolve(&registry, "workspace:verify", &request(&[("rule", "literal-external")], &[], &[])).processes[0].args, ["run", "workspace:verify", "--", "dependencies", "literal-external"]);
+    assert!(registry.resolve_with("workspace:verify", &request(&[("rule", "dependencies"), ("ghost", "1")], &[], &[]), RunPolicy::default()).unwrap_err().contains("unknown parameter \"ghost\""));
 }
 
 #[test]
@@ -397,12 +398,11 @@ fn ticket_tools_resolve_relative_to_the_workspace_and_pin_member_parameters() {
 }
 
 #[test]
-fn repo_commands_follow_the_policy_that_picks_the_implementation() {
-    let (root, registry) = fixture("repo");
+fn repo_commands_use_the_native_repo_view() {
+    let (_, registry) = fixture("repo");
     let rust = registry.resolve_with("repo:goals.list", &Request::default(), RunPolicy::default()).unwrap();
     assert_eq!(rust.processes[0].args[0], "repo-view");
-    let go = registry.resolve_with("repo:goals.list", &Request::default(), RunPolicy { repo: RepoImplementation::Go, ..RunPolicy::default() }).unwrap();
-    assert_eq!((go.processes[0].cmd.as_str(), go.processes[0].args.as_slice()), (dashboard_repo_domain::go_binary_path(&root).display().to_string().as_str(), ["goal", "list"].map(String::from).as_slice()));
+    assert_eq!(rust.processes[0].cmd, std::env::current_exe().unwrap().display().to_string());
     assert!(registry.resolve_with("repo:goals.list", &request(&[], &["x"], &[]), RunPolicy::default()).is_err());
     assert_eq!(registry.find("repo:ticket.close:26/09/23/OPEN-PROBE").map(|entry| entry.mutating), Some(true));
 }

@@ -5,7 +5,7 @@ import type {NativeToolPortV1} from "../🟦️.ts";
 
 /** 🔌️ The system port of provisioning: the platform network, child programs through the repository runner, the standard log. */
 export function systemNativeToolPortV1(workspace: string, offline: boolean): NativeToolPortV1 {
-  const storage = repositoryCargoPreparationStorageV1(workspace);
+  const storage = () => repositoryCargoPreparationStorageV1(workspace);
   return Object.freeze({
     platform: process.platform,
     offline,

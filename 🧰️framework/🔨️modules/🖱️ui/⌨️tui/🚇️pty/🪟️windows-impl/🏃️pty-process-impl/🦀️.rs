@@ -105,13 +105,14 @@ impl Pty {
                 TerminateJobObject(job.as_raw(), 1);
                 return Err(err(format!("ResumeThread failed: {}", std::io::Error::last_os_error())));
             }
-            let pty = Self { hpcon: Some(hpcon), input: Arc::default(), output: Arc::default(), process: Arc::new(Shared(process)), _thread: thread, job, notifier: Arc::default(), batch: runs_batch(cmd, args) };
-            pty.serve(Shared(input_write), Shared(output_read));
+            let (console_close, closing) = sync_channel(1);
+            let pty = Self { hpcon: Some(hpcon), console_close, input: Arc::default(), output: Arc::default(), process: Arc::new(Shared(process)), _thread: thread, job, notifier: Arc::default(), batch: runs_batch(cmd, args) };
+            pty.serve(Shared(input_write), Shared(output_read), closing);
             Ok(pty)
         }
     }
 
-    fn serve(&self, input_write: Shared, output_read: Shared) {
+    fn serve(&self, input_write: Shared, output_read: Shared, closing: Receiver<OwnedPseudoConsole>) {
         let notify = |notifier: &Arc<Mutex<Option<Notifier>>>| {
             let call = notifier.lock().ok().and_then(|slot| slot.clone());
             if let Some(call) = call { call(); }
@@ -165,6 +166,7 @@ impl Pty {
         let _ = std::thread::Builder::new().name("ConPTY exit".into()).stack_size(64 * 1024).spawn(move || {
             unsafe { WaitForSingleObject(process.raw(), WAIT_FOREVER) };
             notify(&notifier);
+            if let Ok(console) = closing.recv() { console.close_blocking(); }
         });
     }
 
@@ -234,7 +236,9 @@ impl Pty {
         Ok(())
     }
 
-    /// 🎌️ The exit code once the child has ended; an interrupted child reports `130` as it does elsewhere.
+    /// 🎌️ A signaled process handle makes every retrieved exit code conclusive, including 259.
+    ///
+    /// @see https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess
     pub fn try_wait(&mut self) -> Result<Option<i32>, PtyError> {
         unsafe {
             let wait = WaitForSingleObject(self.process.raw(), 0);
@@ -248,9 +252,6 @@ impl Pty {
             if GetExitCodeProcess(self.process.raw(), &mut code) == 0 {
                 return Err(err("GetExitCodeProcess failed"));
             }
-            if code == STILL_ACTIVE as u32 {
-                return Ok(None);
-            }
             Ok(Some(if code == CONTROL_C_EXIT { 130 } else { code as i32 }))
         }
     }
@@ -259,10 +260,13 @@ impl Pty {
         unsafe { GetProcessId(self.process.raw()) }
     }
 
-    /// 🧯 Closes the pseudo-console of a child that has ended. The console writes what it still holds to the
-    /// output pipe and then ends it, so reading until [`PtyRead::Closed`] returns the last output exactly.
+    /// 🧯 Hands the pseudo-console to its waiter so the supervisor can keep draining output during close.
+    ///
+    /// @see https://learn.microsoft.com/windows/console/closepseudoconsole
     pub fn finish(&mut self) {
-        self.hpcon.take();
+        if let Some(console) = self.hpcon.take() {
+            if let Err(failure) = self.console_close.send(console) { self.hpcon = Some(failure.0); }
+        }
     }
 
     /// 🧰 Whether the child is a batch job or a command interpreter running a string: a console job that does not

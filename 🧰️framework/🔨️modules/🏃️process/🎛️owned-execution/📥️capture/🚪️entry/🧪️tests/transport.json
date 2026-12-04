@@ -1,0 +1,6 @@
+[
+  {"name":"one-frame","prefixBytes":4194304,"suffix":"","frames":1},
+  {"name":"unicode-crosses-frame","prefixBytes":4194303,"suffix":"🙂","frames":2},
+  {"name":"image-maximum","prefixBytes":16777216,"suffix":"","frames":4},
+  {"name":"over-image-maximum","prefixBytes":16777216,"suffix":"x","frames":0}
+]

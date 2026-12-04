@@ -37,7 +37,7 @@ def simulate(scenario):
             j["depth"]=max(j["depth"],s["depth"]);return
         if len([1 for j in jobs.values() if j["status"]=="queued"])>=p["maxQueued"]: return
         seq[0]+=1
-        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None,"top":False}
+        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"class":s.get("class","compile"),"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None,"top":False}
         ticket_job[s["ticket"]]=s["ticket"];key_job[s["key"]]=s["ticket"]
         a=agents.setdefault(s["agent"],{"vt":0,"last":t});a["last"]=t
     def cancel(k,t):
@@ -54,7 +54,14 @@ def simulate(scenario):
             run=[j for j in jobs.values() if j["status"]=="running"];reserved=sum(j["reserve"] for j in run)
             if len(run)>=p["maxConcurrent"]: break
             lanes=p["sharedCompilerLanes"]
-            elig=[j for j in jobs.values() if j["status"]=="queued" and len([1 for r in run if r["owner"]==j["owner"]])<p["maxPerAgent"] and (j["lane"] is None or j["lane"] not in lanes or len([1 for r in run if r["lane"]==j["lane"]])<lanes[j["lane"]])]
+            def owner_has_room(j):
+                own = [r for r in run if r["owner"] == j["owner"]]
+                if len(own) < p["maxPerAgent"]:
+                    return True
+                within_extra = len(own) - p["maxPerAgent"] < p["extraPlansPerAgent"]
+                plans_running = sum(r["class"] == "plan" for r in own)
+                return j["class"] == "plan" and within_extra and plans_running < p["extraPlansPerAgent"]
+            elig=[j for j in jobs.values() if j["status"]=="queued" and owner_has_room(j) and (j["lane"] is None or j["lane"] not in lanes or len([1 for r in run if r["lane"]==j["lane"]])<lanes[j["lane"]])]
             def fits(j): return len(run)==0 or (reserved+j["reserve"]<=budget and (avail is None or j["reserve"]+p["availableHeadroomMegabytes"]<=avail))
             head=pick(elig,t)
             if head is None: break
@@ -102,6 +109,7 @@ def generate(seed):
     jobs=[]
     for i in range(count):
         job={"ticket":"t%d"%i,"at":rng.randint(0,rng.choice([0,3000,20000])),"agent":rng.choice(AGENTS[:agents]),"durationMs":rng.randint(100,3000),"priority":rng.choice(["background","agent","agent","interactive"]),"depth":rng.randint(0,6),"key":"k%d"%rng.randint(0,count),"peakMegabytes":rng.choice([0,200,512,1024,2048,4096])}
+        if rng.random()<0.2: job["class"]="plan"
         if rng.random()<0.3: job["lane"]=rng.choice(["rustc","tsc"])
         if rng.random()<0.12: job["cancelAt"]=job["at"]+rng.randint(0,2500)
         if rng.random()<0.08: job["topAt"]=job["at"]+rng.randint(0,2500)

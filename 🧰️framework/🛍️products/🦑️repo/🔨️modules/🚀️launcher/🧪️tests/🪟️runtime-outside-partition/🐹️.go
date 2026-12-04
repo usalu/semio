@@ -77,7 +77,7 @@ func TestWindowsAdoptsTheToolsPartitionRuntime(t *testing.T) {
 	}
 	want, _ := os.ReadFile(filepath.Join(tools, name))
 	got, _ := os.ReadFile(first.Executable)
-	if !bytes.Equal(want, got) || !verifyInstalled(user, name, row) || !verifyInstalled(tools, name, row) {
+	if !bytes.Equal(want, got) || !request.verifyInstalled(user, name, row) || !request.verifyInstalled(tools, name, row) {
 		t.Fatal("the copy must be byte-equal and both installs valid")
 	}
 	if info, err := os.Stat(first.Executable); err != nil || (runtime.GOOS != "windows" && info.Mode().Perm()&0o100 == 0) {
@@ -119,7 +119,7 @@ func TestWindowsAdoptionIsRaceFree(t *testing.T) {
 			t.Fatalf("staging leftover %s", entry.Name())
 		}
 	}
-	if !verifyInstalled(user, request.Runtime.ExecutableName(), row) || fake.requests.Load() != 0 {
+	if !request.verifyInstalled(user, request.Runtime.ExecutableName(), row) || fake.requests.Load() != 0 {
 		t.Fatalf("one valid copy and no download expected, requests=%d", fake.requests.Load())
 	}
 }

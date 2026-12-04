@@ -1,10 +1,12 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{artifactReceiptPathV1}from"../🧾️receipt-path/🟦️.ts";
 import {repositoryCargoPlanningPortV1,repositoryCargoSourceMemoV1} from "../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
+import {prepareRepositoryCargoSchedulerV1} from "../../../🏃️process/🦀️cargo/🧰️native-helpers/🟦️.ts";
 import {profilePhaseV1,repoProfileV1} from "../../../🏗️build/⏱️profile/🟨️.mjs";
 import {observeCargoPlanningPortV1} from "./⏱️observation/🟦️.ts";
 import{nativeArtifactCargoConsumptionV1}from"../../../🏗️build/🎚️mode/🦀️profile/🟦️.ts";
-import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../📋️native-orchestration/📥️invocation/🟦️.ts";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,scriptInvocationEnvironment,withScriptInvocationCapacityReadyV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../📋️native-orchestration/📥️invocation/🟦️.ts";
 import {CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import {repositoryCargoCompilerInputsV1} from "../../../🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
 import type {CargoDependencyNetworkV1} from "../../../🏃️process/🦀️cargo/📥️dependencies/📋️contract/🟦️.ts";
@@ -17,13 +19,14 @@ import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/�
 import { join, relative, resolve, dirname, sep, isAbsolute } from "node:path";
 import { checkoutSnapshotOfV1,requireCheckoutSnapshotRootV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { getWorkspaceRoot } from "../../../🗂️workspaces/🟦️.ts";
-import { cargoPreparationInvocationCurrentV1, cargoWorkspacePreparationInvocationV1 } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import { cargoPreparationInvocationCurrentV1, cargoWorkspacePreparationInvocationV1, prepareCargoWorkspaceInvocation } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {repositoryCargoPreparationStorageV1} from "../📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { cargoDirectories } from "../../🦀️cargo/🗂️directories/🟦️.ts";
 import { publishedCargoArtifactDirectoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📤️published/🟦️.ts";
 import { readBuildMode } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import { withCargoArtifactPlanV1, type CargoArtifactPlanV1, type CargoArtifactBuildPolicyV1, type CargoArtifactBuildOptionsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
+import {repositoryCargoArtifactSourceBoundaryV1} from "../../💾️storage/🔒️enforcement/🟦️.ts";
 import {recordStoreContentV1} from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
 import {awaitCompilerProductLaneV1,compilerStoreRetainedV1,withRepositoryCompilerStoreProductV1,withRepositoryCompilerStoreV1,type RepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {focusFromCargoArgumentsV1,laneMessageV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
@@ -32,7 +35,6 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 
 /** 🏷️ The one version every crate in this workspace carries (`[workspace.package] version`). */
@@ -67,13 +69,15 @@ export async function repositoryCargoSnapshotEnvironmentV1(source:string,origin:
  const receipt=await requireCheckoutSnapshotRootV1(root,workspace);
  return Object.freeze({SEMIO_UNIT_CACHE_SNAPSHOT_ROOT:root,SEMIO_UNIT_CACHE_SNAPSHOT_ORIGIN:workspace,SEMIO_UNIT_CACHE_SNAPSHOT_STATE:state,SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:receipt.digest});
 }
+type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string}>;
+
 /** 🦀️ Composes selected repository preparation with the neutral compiler capture port. */
-export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string}>, body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
-  args=[...args];options=Object.freeze({...options,...(options.environment?{environment:Object.freeze({...options.environment})}:{}),...(options.liveSourceOrigin?{liveSourceOrigin:Object.freeze({...options.liveSourceOrigin})}:{})});requireIssuedResourceControlInvocationV1(options.control,options.invocation);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);if(resolve(root)!==authority.repositoryRoot||options.environment?.SEMIO_BUILD_MODE!==undefined&&options.environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Actual Cargo producer workspace and mode required");const consumption=nativeArtifactCargoConsumptionV1(options.producer,options.command??"build"),selectedEnvironment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode});const source=options.sourceRoot===undefined?root:resolve(options.sourceRoot),snapshotEnvironment=source===resolve(root)?{}:await repositoryCargoSnapshotEnvironmentV1(source,root),policy = {...repositoryCargoArtifactBuildPolicyV1(source, root, selectedEnvironment),...(source===root?{}:{compilerConfiguration:join(source,".cargo/config.toml")})}, control = requestedCompilerAdmissionControlV1(options.control, policy.budgetMs), path = resolve(root, manifest);
+export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
+  args=[...args];options=Object.freeze({...options,...(options.environment?{environment:Object.freeze({...options.environment})}:{}),...(options.liveSourceOrigin?{liveSourceOrigin:Object.freeze({...options.liveSourceOrigin})}:{})});requireIssuedResourceControlInvocationV1(options.control,options.invocation);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,root)||options.environment?.SEMIO_BUILD_MODE!==undefined&&options.environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Actual Cargo producer workspace and mode required");const consumption=nativeArtifactCargoConsumptionV1(options.producer,options.command??"build"),selectedEnvironment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode});const source=options.sourceRoot===undefined?root:resolve(options.sourceRoot),snapshotEnvironment=source===resolve(root)?{}:await repositoryCargoSnapshotEnvironmentV1(source,root),policy = {...repositoryCargoArtifactBuildPolicyV1(source, root, selectedEnvironment),...(source===root?{}:{compilerConfiguration:join(source,".cargo/config.toml")})}, control = requestedCompilerAdmissionControlV1(options.control, policy.budgetMs), path = resolve(root, manifest);
   let identityPath=path;
   if(options.liveSourceOrigin){
     const origin=options.liveSourceOrigin;requireIssuedResourceControlInvocationV1(origin.control,options.invocation);requireIssuedResourceControlRefinementV1(origin.control,options.control);
-    if(resolve(origin.workspace)!==authority.repositoryRoot||source===resolve(root)||options.output!==undefined)throw Error("Distinct managed Cargo source and original live workspace required");
+    if(!sameCallerCheckoutV1(authority.original,origin.workspace)||source===resolve(root)||options.output!==undefined)throw Error("Distinct managed Cargo source and original live workspace required");
     const distance=relative(source,path),physicalDistance=relative(realpathSync(source),realpathSync(path));
     if(!distance||isAbsolute(distance)||distance.split(sep).includes("..")||physicalDistance!==distance)throw Error("Physically contained snapshot Cargo manifest required");
     identityPath=resolve(root,distance);
@@ -85,19 +89,28 @@ export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, arg
   return retryWhileProductLaneBusyV1(()=>profilePhaseV1("cargo.store.scope",()=>withRepositoryCompilerStoreV1(root,policy.mode,control,environment,async (store,control)=>profilePhaseV1("cargo.store.body",async()=>{
     let produced=false;
     const storage={...repositoryCargoPreparationStorageV1(root),directory:requireNativeStoragePathV1(store.root,join(store.buildDirectory,"preparation"))},preparedEnvironment={...store.environment,CARGO_NET_OFFLINE:String(options.network.offline)},request=source!==root?undefined:cargoWorkspacePreparationInvocationV1(storage,root,[options.command??"build","--manifest-path",path,...args],root,preparedEnvironment);
-    if(request&&!cargoPreparationInvocationCurrentV1(storage,root,request)){await store.storage.recheck();const output=await profilePhaseV1("cargo.prepare.workspace",()=>captureOwnedCommandV1(request.command,[...request.args],request.cwd,{control,env:request.environment,output:{maximumBytes:16777216,maximumLines:65536}}));if(output)process.stderr.write(output);await store.storage.recheck();}
-    const compile=async(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>{const withCargoInputs=repositoryCargoCompilerInputsV1({invocation:options.invocation,consumption,workspace:root,sourceRoot:source,network:options.network,control,storage:view.storage});const planningPort=options.planningPort??repositoryCargoPlanningPortV1(view),sourceMemo=options.sourceMemo??repositoryCargoSourceMemoV1(view),observed=repoProfileV1().enabled?observeCargoPlanningPortV1(planningPort):undefined;try{return await profilePhaseV1("cargo.plan.scope",()=>withCargoArtifactPlanV1(path,args,{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{...options,...(options.liveSourceOrigin&&!options.observationOutput?{output:publishedCargoArtifactDirectoryV1(view.storage.backing.root,identityPath,policy.mode)}:{}),pinWorkspaceLock:options.producer==="descriptor-emitter"?true:undefined,planningPort:observed?.port??planningPort,sourceMemo,withCargoInputs,control,maximumObservationBytes:Math.min(CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,authority.transport.maximumBytes),storage:view.storage,sourceBoundary:view.sourceBoundary,environment:{...view.environment,...snapshotEnvironment,CARGO_NET_OFFLINE:String(options.network.offline)}},(plan,actual)=>body(Object.freeze({...plan,async produce(){try{await plan.produce();produced=true;}catch(error){if(isArtifactCompilerFullV1(error)){const lane=parseLaneOwnerV1(view.environment[LANE_OWNER_VARIABLE_V1]);if(lane)await reportLaneFullV1({root:unitCacheRootV1(view.root),lane:lane.lane,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],view.environment).language,report:line=>process.stderr.write(line+"\n")});}throw error;}}}),actual)));}finally{await observed?.finish();}};
+    if(request&&!cargoPreparationInvocationCurrentV1(storage,root,request)){await store.storage.recheck();await profilePhaseV1("cargo.prepare.workspace",()=>prepareCargoWorkspaceInvocation(storage,root,[options.command??"build","--manifest-path",path,...args],root,preparedEnvironment,control));await store.storage.recheck();}
+    const scheduler=purpose==="produce"&&!options.commandPort
+      ? await profilePhaseV1("cargo.artifact.scheduler",()=>prepareRepositoryCargoSchedulerV1(options.invocation,control,root,store))
+      : undefined;
+    const compile=async(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>{
+      const withCargoInputs=repositoryCargoCompilerInputsV1({invocation:options.invocation,consumption,workspace:root,sourceRoot:source,network:options.network,control,storage:view.storage});
+      const planningPort=options.planningPort??repositoryCargoPlanningPortV1(view),sourceMemo=options.sourceMemo??repositoryCargoSourceMemoV1(view),observed=repoProfileV1().enabled?observeCargoPlanningPortV1(planningPort):undefined;
+      try{return await profilePhaseV1("cargo.plan.scope",()=>withCargoArtifactPlanV1(path,args,{...policy,buildDirectory:view.buildDirectory,captureDirectory:view.captureDirectory},{...options,scheduler,ledgerWorkspace:root,...(options.liveSourceOrigin&&!options.observationOutput?{output:publishedCargoArtifactDirectoryV1(view.storage.backing.root,identityPath,policy.mode)}:{}),pinWorkspaceLock:options.producer==="descriptor-emitter"?true:undefined,planningPort:observed?.port??planningPort,sourceMemo,withCargoInputs,control,maximumObservationBytes:Math.min(CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,authority.transport.maximumBytes),storage:view.storage,sourceBoundary:repositoryCargoArtifactSourceBoundaryV1(),environment:{...view.environment,...snapshotEnvironment,CARGO_NET_OFFLINE:String(options.network.offline)}},(plan,actual)=>body(Object.freeze({...plan,async produce(){if(purpose!=="produce")throw Error("Cargo artifact production requires a declared producing plan");try{await plan.produce();produced=true;}catch(error){if(isArtifactCompilerFullV1(error)){const lane=parseLaneOwnerV1(view.environment[LANE_OWNER_VARIABLE_V1]);if(lane)await reportLaneFullV1({root:unitCacheRootV1(view.root),lane:lane.lane,language:resolveLanguageV1(CATALOG_LANGUAGES_V1,[],view.environment).language,report:line=>process.stderr.write(line+"\n")});}throw error;}}}),actual)));}finally{await observed?.finish();}
+    };
     const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:identityPath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane},compile));
-    if(produced&&!options.observationOutput)await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[options.output===undefined?publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode):resolve(dirname(path),options.output)]});
+    if(produced&&!options.observationOutput)await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[artifactReceiptPathV1(root,options.output===undefined?publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode):resolve(dirname(path),options.output),"rust")]});
     return result;
   }))),{signal:control.signal,report});
 }
 
 /** 🏭️ Uses the same owned plan and publication path as planned native consumers. */
-export async function buildRepositoryCargoArtifacts(manifest: string, args: string[], root: string, options: Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string}>): Promise<void> {
-  const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),environment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;
-  return retryArtifactCompilerFullV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,plan=>plan.produce()),{
-   check:()=>checkResourceLeaseControl(options.control),
-   recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=statfsSync(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
+export async function buildRepositoryCargoArtifacts(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1): Promise<void> {
+  return withScriptInvocationCapacityReadyV1(options.invocation,async()=>{
+   const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),environment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language;
+   return retryArtifactCompilerFullV1(()=>withRepositoryCargoArtifactPlanV1(manifest,args,root,options,"produce",plan=>plan.produce()),{
+    check:()=>checkResourceLeaseControl(options.control),
+    recover:()=>withRepositoryCompilerStoreV1(root,authority.original.buildMode,options.control,environment,async store=>{const cache=unitCacheRootV1(store.root),volume=statfsSync(cache);await collectAfterOutOfSpaceV1({root:cache,capacityBytes:Number(volume.blocks)*volume.bsize,language,report:line=>process.stderr.write(line+"\n")});})
+   });
   });
 }

@@ -41,7 +41,7 @@ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
     for snapshot in [crate::examples::rooms_16::snapshot(), crate::examples::flowers_24::snapshot()] {
         let layers = crate::bitmap_layers_json("out", snapshot.output.width, snapshot.output.height, &snapshot.input.palette, &[], &snapshot.pinned);
         assert!(layers.contains("out-extent"), "a pane with no solve is never structurally empty");
-        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, None).is_ok());
+        assert!(render(&snapshot, &BitmapTransient::default(), &BitmapOutputWindowConfig::default(), None, None, semio_ui_locale::Locale::En).is_ok());
     }
 }
 
@@ -49,7 +49,7 @@ fn an_unsolved_output_still_renders_its_extent_for_every_example() {
 fn a_cached_solve_of_the_wrong_extent_is_discarded_rather_than_reshaped() {
     let snapshot = crate::examples::rooms_16::snapshot();
     let stale = BitmapTransient { output_pixels: Some(encode_base64(&[0, 1, 1, 0])), contradiction: false, output_width: 2, output_height: 2, ..BitmapTransient::default() };
-    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, None).is_ok());
+    assert!(render(&snapshot, &stale, &BitmapOutputWindowConfig::default(), None, None, semio_ui_locale::Locale::En).is_ok());
     let fresh = BitmapTransient {
         output_pixels: Some(encode_base64(&vec![0u8; (snapshot.output.width * snapshot.output.height) as usize])),
         contradiction: false,

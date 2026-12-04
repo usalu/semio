@@ -21,7 +21,11 @@ for (const row of fixture.utilityCases) {
     const sections = buildActionCategoryTree("w", "c", [action], row.action, { [actionStageKey("w", row.action)]: row.staged }, true, vi.fn(), vi.fn(), vi.fn(), execute);
     const { container } = render(createElement(Tree, { sections, sortableSections: false }));
     const button = [...container.querySelectorAll("button")].find((entry) => entry.id.endsWith("execute"))!;
+    const rowButton = [...container.querySelectorAll("button[data-slot=tree-label]")].find((entry) => entry.textContent?.startsWith(row.action))!;
     const oracle = document.createElement("button");
+    if (row.expectedRowDisabled) oracle.setAttribute("aria-disabled", "true");
+    expect(rowButton.closest('[role="treeitem"]')?.getAttribute("aria-disabled")).toBe(oracle.getAttribute("aria-disabled"));
+    oracle.removeAttribute("aria-disabled");
     oracle.disabled = row.expectedNativeDisabled;
     if (row.expectedDisabled) oracle.setAttribute("aria-disabled", "true");
     expect([button.disabled, button.getAttribute("aria-disabled")]).toEqual([oracle.disabled, oracle.getAttribute("aria-disabled")]);

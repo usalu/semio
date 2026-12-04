@@ -10,9 +10,10 @@ import protocol from "../🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import ledger from "./🧫️fixtures/📒️ledger.json" with { type: "json" };
+import reclaim from "./🧫️fixtures/♻️reclaim.json" with { type: "json" };
 import {
   abandonedTestSandboxV1, adoptedTestSandboxRootV1, attachedDiskImagesV1, mayHoldDiskImageV1, guardArgumentsV1, testCheckoutRootV1, compileLawV1, createTestSandboxV1, decideListenV1, decideSpawnV1, decideWriteV1, liveTestSandboxesV1, managedNativeParentOfV1, requireArtifactOutsideManagedParentV1, safeTemporaryDirectoryV1, readTestPortLeaseV1,
-  reclaimAbandonedTestSandboxesV1, reclaimAgentSessionSandboxesV1, releaseTestPortV1, summarizeGuardReportV1, scanIsTestPathV1, scanLanguageV1, scanOwnerV1, scanSourceV1, testPathInsideV1, testSandboxParentV1, testSandboxEnvironmentV1, testScratchRootV1, withTestSandboxV1,
+  reclaimAbandonedTestSandboxesV1, reclaimAgentSessionSandboxesV1, releaseTestPortV1, summarizeGuardReportV1, scanIsTestPathV1, scanLanguageV1, scanOwnerV1, scanSourceV1, testPathInsideV1, testSandboxParentV1, testSandboxEnvironmentV1, testScratchRootV1, createTestScratchDirectoryV1, withTestSandboxV1,
   type GuardContextV1, type GuardViolationKindV1, type ScanLanguageV1, type TestSandboxProtocolV1,
 } from "../🟦️.ts";
 
@@ -109,6 +110,21 @@ describe("sandbox parent", () => {
       expect(testSandboxParentV1(undefined, declared)).toBe(root90(roomy) <= declared.layout.maximumRootLength ? roomy : moved);
     } finally { if (saved === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = saved; rmSync(deep, { recursive: true, force: true }); }
   });
+});
+
+test("disposable scratch directories preserve the caller-owned parent and all siblings", () => {
+  const parent = mkdtempSync(join(testScratchRootV1(), "owner-"));
+  try {
+    const env = { [names.artifacts]: parent };
+    writeFileSync(join(parent, "sentinel"), "owner");
+    const sibling = mkdtempSync(join(parent, "peer-"));
+    const child = createTestScratchDirectoryV1("suite", env, declared);
+    expect(dirname(child)).toBe(testScratchRootV1("suite", env, declared));
+    expect(child).not.toBe(sibling);
+    rmSync(child, { recursive: true });
+    expect(readFileSync(join(parent, "sentinel"), "utf8")).toBe("owner");
+    expect(readdirSync(parent).sort()).toEqual([sibling.slice(parent.length + 1), "sentinel"].sort());
+  } finally { rmSync(parent, { recursive: true }); }
 });
 
 describe("managed native parents", () => {
@@ -339,12 +355,12 @@ describe("per-run sandbox", () => {
       expect(existsSync(join(base, declared.ports.directory, "51235"))).toBe(true);
       expect(reclaimAbandonedTestSandboxesV1({ parent }).throttled).toBe(true);
     } finally { rmSync(parent, { recursive: true, force: true }); }
-    const facts = (pid: number | undefined, heartbeat: number, directory = 0) => ({ pid, heartbeatAgeMilliseconds: heartbeat, directoryAgeMilliseconds: directory });
-    expect(abandonedTestSandboxV1(facts(1, 0), () => false)).toBe(true);
-    expect(abandonedTestSandboxV1(facts(1, 0), () => true)).toBe(false);
-    expect(abandonedTestSandboxV1(facts(1, declared.layout.staleHeartbeatMilliseconds + 1), () => true)).toBe(true);
-    expect(abandonedTestSandboxV1(facts(undefined, 0, declared.layout.graceMilliseconds - 1))).toBe(false);
-    expect(abandonedTestSandboxV1(facts(undefined, 0, declared.layout.graceMilliseconds + 1))).toBe(true);
+  });
+
+  test("sandbox reclamation follows the neutral owner and heartbeat vectors", () => {
+    for (const {pid, alive, heartbeatAgeMilliseconds, directoryAgeMilliseconds, abandoned} of reclaim) {
+      expect(abandonedTestSandboxV1({...(pid === null ? {} : {pid}), heartbeatAgeMilliseconds, directoryAgeMilliseconds}, () => alive)).toBe(abandoned);
+    }
   });
 });
 

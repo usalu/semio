@@ -2,6 +2,12 @@
 
 The unified native `repo` executable serves MCP through `repo mcp`. `SEMIO_REPO_MCP_CLIENT` selects the client profile. Ordinary repository and build commands use the same binary; protocol traffic is confined to the explicit MCP route.
 
+# Workspace binding
+
+The generated `.codex/config.toml` lets Codex start each repository MCP process in its thread’s workspace. This keeps two checkout threads independent, including when the desktop host starts outside them. A `cwd` override in the server table changes that behavior and can prevent the server from finding the checkout.
+
+A client that starts outside the checkout can pass `repo mcp --repo <physical-checkout-directory>` or advertise MCP roots. The server requires one accessible repository before answering workspace operations.
+
 # Build surface
 
 `repo mcp` exposes the build and dev surface as tools, so agents never shell out to build tools. Every exposed row of the tool-neutral operations catalogue (`📚️library/🏗️build/⚙️operations/🔣️catalog.json`) is one tool (`run`, `test`, `run_many`, `affected`, `exec`, `cargo`, `show_projects`, `show_project`, `show_targets`, `graph`, `inputs`, `leases_status`, `capacity_status`, `cache_status`, `incremental_*`, `concurrency_*`, ...). Name, input schema, argument vector, English and German description, annotations and task support are derived from the catalogue and one authored exposure policy (`🔌️mcp/🖼️assets/🏗️build-surface.json`, schema `🔌️mcp/🧬️schema/🏗️build-surface.json`); a catalogue row that is neither exposed nor excluded with a reason in both languages fails the start of the tools and the tests. The resource `repo://build-surface` lists what is exposed and what is left out.

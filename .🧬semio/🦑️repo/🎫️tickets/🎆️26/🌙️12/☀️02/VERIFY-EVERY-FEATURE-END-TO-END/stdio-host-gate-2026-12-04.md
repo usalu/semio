@@ -1,0 +1,7 @@
+# Stdio Host Gate — 4 December 2026
+
+The bounded native cache inspection found published `pack-typst-font-assets`, `semio-native-transpile`, and `semio-plugin-describe` binaries, but no published Stdio conversion host. The retained component output in the component cache belongs to another product, not Stdio. This is not a proof about every cache location.
+
+The current production Stdio catalog publisher was executed directly through `repo tools exec --light bun` with the retained `stdio-catalog-publication-check.ts`. It wrote 12,811 bytes containing 35 native codec rows, including JSON, and reported SHA-256 `15ab55ab288f7f4a63708c0119a009abf37869ae15458b21ffc7d5292d2a877a`. Ajv accepted its output against the repository catalog schema and Node crypto independently reproduced its digest. The generated output was removed. Its own component admission status is **absent**, so this catalog is not an executable conversion host.
+
+The earlier registered conversion preparation retry reached an answered graph plan but then failed with `scheduler lost the job runner; resubmit`; it reported 61 inputs changed during the captured run. The current scheduler completion custody regression passed one test and 12 assertions, including simulated expiry and replacement with an independent SQLite oracle. The available log does not identify which loss mechanism occurred in the prior retry. No new graph or native build was started. Actual conversion and its output schema or round-trip remain unverified.

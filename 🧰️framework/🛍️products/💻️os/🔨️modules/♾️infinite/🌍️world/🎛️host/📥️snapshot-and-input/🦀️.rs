@@ -121,6 +121,13 @@ pub fn step_world3d_snapshot(state: &mut World3dState, context: &mut semio_frame
         state.bridge.snapshot_apply = Some(cursor);
         return World3dSnapshotApplyStep::Fault;
     };
+    if kind == World3dSnapshotPageKind::Mesh
+        && ((item.flags == 30 && item.index_len >= 2) || (item.flags == 31 && item.index_len >= 6 && item.indexes[2] == 0))
+        && !world3d_draw_rebuild_terminal_is_empty(&state.scene)
+    {
+        state.bridge.snapshot_apply = Some(cursor);
+        return World3dSnapshotApplyStep::Pending;
+    }
     match kind {
         World3dSnapshotPageKind::Mesh if item.flags == 30 && item.index_len >= 2 => {
             let Some(mesh_key) = id.as_deref() else {

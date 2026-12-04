@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "lines": 70000,
+  "record": "compiler diagnostic",
+  "summary": "test result: ok. 2 passed; 0 failed;",
+  "limits": {
+    "maximumBytes": 131072,
+    "maximumLines": 65536,
+    "stream": true
+  }
+}

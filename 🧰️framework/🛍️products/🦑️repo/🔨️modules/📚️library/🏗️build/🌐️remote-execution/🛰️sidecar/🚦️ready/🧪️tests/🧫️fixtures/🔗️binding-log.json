@@ -9,6 +9,26 @@
     "kind": "symlink",
     "truncated": false
   },
+  "profilePrefix": "[DATA] Store dependency binding profile ",
+  "profile": {
+    "version": 1,
+    "purpose": "binding-profile",
+    "bindings": 224,
+    "changed": 8,
+    "resumed": 0,
+    "wallMs": 227173,
+    "snapshotMs": 8,
+    "publishMs": 227156,
+    "fenceMs": 7,
+    "native": {
+      "js:facts": [16726, 351332.6],
+      "GetFileInformationByHandleEx": [66920, 444.2],
+      "NtQueryInformationFile": [16726, 286.6],
+      "GetFileInformationByHandle": [16726, 146.8],
+      "GetKernelObjectSecurity": [16726, 107.6],
+      "GetFileType": [16726, 106.3]
+    }
+  },
   "ordinary": "ordinary stderr: ",
   "ordinaryLength": 1800
 }

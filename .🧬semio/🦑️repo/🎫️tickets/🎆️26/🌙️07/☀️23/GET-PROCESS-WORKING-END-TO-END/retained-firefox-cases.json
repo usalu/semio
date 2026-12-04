@@ -1,0 +1,9 @@
+[
+ {"name":"matching","lane":"original","busy":false,"manifest":"matching","accept":true},
+ {"name":"busy","lane":"original-2","busy":true,"manifest":"matching","accept":false},
+ {"name":"substituted-lane","lane":"original-2","busy":false,"manifest":"matching","accept":false},
+ {"name":"open-manifest","lane":"original","busy":false,"manifest":"open","accept":false},
+ {"name":"wrong-digest","lane":"original","busy":false,"manifest":"wrong","accept":false},
+ {"name":"wrong-count","lane":"original","busy":false,"manifest":"count","accept":false},
+ {"name":"wrong-lane-receipt","lane":"original","busy":false,"manifest":"receipt","accept":false}
+]

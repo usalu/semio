@@ -1,0 +1,5 @@
+# Provider Bootstrap Validation
+
+Live repo ingress failed with `Closed script provider port declaration required`: `defineScriptProviderV1` validated a synthetic provider map whose module path was `/`, while the current authored map schema admits only root-relative module paths. This rejected even valid port names before repo commands could run.
+
+The provider owner now validates the schema's actual `propertyNames` rule directly when declaring a port. Complete provider map and path validation is unchanged. The focused schema fixture was first run through the held working repo tool wrapper and failed on the valid name. After the fix, the live `repo tools exec --light bun -- --version` returned `1.4.2`, and the focused live Bun test passed 2 tests and 51 assertions against the existing language-neutral name and designation corpus. Ajv independently checked both the name schema and full map schema, including absolute paths, traversal, backslashes, invalid names and empty methods. No managed compilation or active service was changed.

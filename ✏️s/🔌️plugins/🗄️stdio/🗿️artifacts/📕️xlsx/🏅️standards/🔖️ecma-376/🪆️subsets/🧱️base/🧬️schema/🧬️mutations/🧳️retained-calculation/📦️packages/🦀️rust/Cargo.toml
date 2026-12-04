@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-retained-calculation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "📚 Paid original workbook preparation for retained XLSX calculation mutations."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value-native-cursor-backing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+semio-framework-replication-retained = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-workbook-selection = { path = "../../../../📘️workbook-selection/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-replacement-equality = { path = "../../../↩️retained-inverse/🟰️eq/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xml = { workspace = true }
+semio-s-artifact-stdio-zip = { workspace = true }

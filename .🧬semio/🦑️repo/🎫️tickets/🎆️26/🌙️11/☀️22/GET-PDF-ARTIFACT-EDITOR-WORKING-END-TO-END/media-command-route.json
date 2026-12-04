@@ -1,0 +1,1 @@
+[{"id":"exportMediaFile","throughFunnel":true},{"id":"exportSnapshotFile","throughFunnel":true},{"id":"setActiveExample","throughFunnel":true},{"id":"insert-text","throughFunnel":false},{"id":"saveArtifactFile","throughFunnel":false}]

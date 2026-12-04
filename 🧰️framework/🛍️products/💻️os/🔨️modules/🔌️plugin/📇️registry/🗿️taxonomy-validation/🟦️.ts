@@ -352,6 +352,35 @@ export function validateTaxonomyTree(pluginRoot: string, pluginId: string): stri
 
   const artifactsDir = join(pluginRoot, TAXONOMY.artifactsDirName);
   for (const artifact of listDirs(artifactsDir)) {
+    const artifactDir = join(artifactsDir, artifact);
+    const artifactOwner = `artifact "${artifact}"`;
+    const mutationsRoot = join(artifactDir, SCHEMA_FACET_DIR, MUTATIONS_FACET_DIR);
+    for (const mutation of listDirs(mutationsRoot)) {
+      const mutationDir = join(mutationsRoot, mutation);
+      for (const filename of [TAXONOMY_MUTATION_COMPONENT_FILENAME, TAXONOMY_MUTATION_DESCRIPTOR_FILENAME]) {
+        if (!existsSync(join(mutationDir, filename))) {
+          findings.push(`${pluginId}: ${artifactOwner} mutation "${mutation}" is missing ${SCHEMA_FACET_DIR}/${MUTATIONS_FACET_DIR}/${mutation}/${filename}`);
+        }
+      }
+      for (const facet of TAXONOMY_MUTATION_FACET_DIRS) {
+        const facetDir = join(mutationDir, facet);
+        if (existsSync(facetDir) && !existsSync(join(facetDir, TAXONOMY_LEAF_FILENAME))) {
+          findings.push(`${pluginId}: ${artifactOwner} mutation "${mutation}" optional facet "${facet}" is missing ${SCHEMA_FACET_DIR}/${MUTATIONS_FACET_DIR}/${mutation}/${facet}/${TAXONOMY_LEAF_FILENAME}`);
+        }
+      }
+    }
+    const ioFacetDir = join(artifactDir, IO_FACET_DIR);
+    for (const direction of listDirs(ioFacetDir)) {
+      if (!TAXONOMY_IO_DIRECTION_DIRS.includes(direction)) continue;
+      const codec = TAXONOMY_IO_DIRECTION_CHILD_DIRS[direction];
+      if (!codec) continue;
+      const artsDir = join(ioFacetDir, direction, codec, TAXONOMY.artifactsDirName);
+      for (const ioArtifact of listDirs(artsDir)) {
+        if (!existsSync(join(artsDir, ioArtifact, TAXONOMY_LEAF_FILENAME))) {
+          findings.push(`${pluginId}: ${artifactOwner} is missing ${IO_FACET_DIR}/${direction}/${codec}/${TAXONOMY.artifactsDirName}/${ioArtifact}/${TAXONOMY_LEAF_FILENAME}`);
+        }
+      }
+    }
     const standardsDir = join(artifactsDir, artifact, TAXONOMY.standardsDirName);
     if (!existsSync(standardsDir)) {
       continue;
@@ -395,87 +424,9 @@ export function validateTaxonomyTree(pluginRoot: string, pluginId: string): stri
             findings.push(`${pluginId}: ${owner} is missing ${component}/${TAXONOMY_TS_LEAF_FILENAME}`);
           }
         }
-        //#region NestedFacetWalk
-        const schemaDir = join(artifactsDir, artifact, SCHEMA_FACET_DIR);
-        if (existsSync(schemaDir)) {
-          for (const filename of taxonomySchemaFilenames(schemaDir)) {
-            void filename;
-          }
-          for (const child of listDirs(schemaDir)) {
-            if (TAXONOMY_SCHEMA_CHILD_DIRS.includes(child)) {
-              const childDir = join(schemaDir, child);
-              for (const rep of listDirs(childDir)) {
-                if (TAXONOMY_REPRESENTATION_DIRS.includes(rep)) continue;
-                if (child === MUTATIONS_FACET_DIR) {
-                  const mutationDir = join(childDir, rep);
-                  if (!existsSync(join(mutationDir, TAXONOMY_MUTATION_COMPONENT_FILENAME))) {
-                    findings.push(`${pluginId}: ${owner} mutation "${rep}" is missing ${SCHEMA_FACET_DIR}/${MUTATIONS_FACET_DIR}/${rep}/${TAXONOMY_MUTATION_COMPONENT_FILENAME}`);
-                  }
-                  if (!existsSync(join(mutationDir, TAXONOMY_MUTATION_DESCRIPTOR_FILENAME))) {
-                    findings.push(`${pluginId}: ${owner} mutation "${rep}" is missing ${SCHEMA_FACET_DIR}/${MUTATIONS_FACET_DIR}/${rep}/${TAXONOMY_MUTATION_DESCRIPTOR_FILENAME}`);
-                  }
-                  for (const facet of TAXONOMY_MUTATION_FACET_DIRS) {
-                    const facetDir = join(mutationDir, facet);
-                    if (existsSync(facetDir) && !existsSync(join(facetDir, TAXONOMY_LEAF_FILENAME))) {
-                      findings.push(`${pluginId}: ${owner} mutation "${rep}" optional facet "${facet}" is missing ${SCHEMA_FACET_DIR}/${MUTATIONS_FACET_DIR}/${rep}/${facet}/${TAXONOMY_LEAF_FILENAME}`);
-                    }
-                  }
-                  continue;
-                }
-              }
-              continue;
-            }
-            if (child === TAXONOMY.packagesDirName) continue;
-          }
-        }
-        const ioFacetDir = join(artifactsDir, artifact, IO_FACET_DIR);
-        if (existsSync(ioFacetDir)) {
-          for (const direction of listDirs(ioFacetDir)) {
-            if (!TAXONOMY_IO_DIRECTION_DIRS.includes(direction)) {
-              continue;
-            }
-            const expected = TAXONOMY_IO_DIRECTION_CHILD_DIRS[direction];
-            const directionDir = join(ioFacetDir, direction);
-            for (const codec of listDirs(directionDir)) {
-              if (expected && codec === expected) {
-                const artsDir = join(directionDir, codec, TAXONOMY.artifactsDirName);
-                if (existsSync(artsDir)) {
-                  for (const stdioArt of listDirs(artsDir)) {
-                    if (!existsSync(join(artsDir, stdioArt, TAXONOMY_LEAF_FILENAME))) {
-                      findings.push(`${pluginId}: ${owner} is missing ${IO_FACET_DIR}/${direction}/${codec}/${TAXONOMY.artifactsDirName}/${stdioArt}/${TAXONOMY_LEAF_FILENAME}`);
-                    }
-                  }
-                }
-                continue;
-              }
-            }
-          }
-        }
-        //#endregion NestedFacetWalk
-        //#region DirectMutations
-        const mutationsRoot = join(artifactsDir, artifact, SCHEMA_FACET_DIR, MUTATIONS_FACET_DIR);
-        if (existsSync(mutationsRoot)) {
-          for (const mutation of listDirs(mutationsRoot)) {
-            if (mutation === TAXONOMY.packagesDirName) continue;
-            const mutationDir = join(mutationsRoot, mutation);
-            if (!existsSync(join(mutationDir, TAXONOMY_MUTATION_COMPONENT_FILENAME))) {
-              findings.push(`${pluginId}: ${owner} mutation "${mutation}" is missing ${MUTATIONS_FACET_DIR}/${mutation}/${TAXONOMY_MUTATION_COMPONENT_FILENAME}`);
-            }
-            if (!existsSync(join(mutationDir, TAXONOMY_MUTATION_DESCRIPTOR_FILENAME))) {
-              findings.push(`${pluginId}: ${owner} mutation "${mutation}" is missing ${MUTATIONS_FACET_DIR}/${mutation}/${TAXONOMY_MUTATION_DESCRIPTOR_FILENAME}`);
-            }
-            for (const facet of TAXONOMY_MUTATION_FACET_DIRS) {
-              const facetDir = join(mutationDir, facet);
-              if (existsSync(facetDir) && !existsSync(join(facetDir, TAXONOMY_LEAF_FILENAME))) {
-                findings.push(`${pluginId}: ${owner} mutation "${mutation}" optional facet "${facet}" is missing ${MUTATIONS_FACET_DIR}/${mutation}/${facet}/${TAXONOMY_LEAF_FILENAME}`);
-              }
-            }
-          }
-        }
         if (existsSync(join(subsetDir, ENGINE_FACET_DIR))) {
           findings.push(`${pluginId}: ${owner} has a forbidden ${ENGINE_FACET_DIR}/ — an artifact is data plus pure transforms; move the algorithm into the owning 🔨️modules/<module>/${ENGINE_FACET_DIR}/`);
         }
-        //#endregion DirectMutations
         const examplesRoot = join(subsetDir, EXAMPLES_DIRNAME);
         if (!existsSync(examplesRoot)) {
           continue;

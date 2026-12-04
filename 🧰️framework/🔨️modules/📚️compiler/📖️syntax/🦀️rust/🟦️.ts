@@ -24,9 +24,16 @@ export interface RustVisibility {
   readonly next: number;
 }
 
-/** 〽️ Recognizes a Rust identifier code point without interpreting comments or literal contents. */
-function rustIdentifierPart(character: string): boolean {
-  return character === "_" || /[\p{L}\p{N}]/u.test(character);
+/** 〽️ Counts the UTF-16 units of one identifier code point at a token boundary. */
+function identifierWidth(source: string, index: number, first: boolean): number {
+  const unit = source.charCodeAt(index);
+  if (unit < 128) {
+    if (unit === 95 || (unit >= 65 && unit <= 90) || (unit >= 97 && unit <= 122)) return 1;
+    return !first && unit >= 48 && unit <= 57 ? 1 : 0;
+  }
+  const point = source.codePointAt(index);
+  if (point === undefined || !/[\p{L}\p{N}]/u.test(String.fromCodePoint(point))) return 0;
+  return point > 0xffff ? 2 : 1;
 }
 
 /** 🧵️ Decodes the identity-bearing value of one normal, byte, or raw Rust string token. */
@@ -155,22 +162,15 @@ function tokenizeRust(source: string): RustToken[] {
         continue;
       }
     }
-    if (source.startsWith("r#", index) && source[index + 2] && rustIdentifierPart(source[index + 2]!) && !/[0-9]/u.test(source[index + 2]!)) {
-      index += 2;
+    const raw = source.startsWith("r#", index) && identifierWidth(source, index + 2, true) > 0;
+    const nameStart = raw ? index + 2 : index;
+    const width = identifierWidth(source, nameStart, true);
+    if (width) {
+      index = nameStart + width;
       while (index < source.length) {
-        const next = String.fromCodePoint(source.codePointAt(index)!);
-        if (!rustIdentifierPart(next)) break;
-        index += next.length;
-      }
-      tokens.push({ kind: "identifier", text: source.slice(start, index), start, end: index });
-      continue;
-    }
-    if (rustIdentifierPart(character) && !/[0-9]/u.test(character)) {
-      index += character.length;
-      while (index < source.length) {
-        const next = String.fromCodePoint(source.codePointAt(index)!);
-        if (!rustIdentifierPart(next)) break;
-        index += next.length;
+        const next = identifierWidth(source, index, false);
+        if (!next) break;
+        index += next;
       }
       tokens.push({ kind: "identifier", text: source.slice(start, index), start, end: index });
       continue;

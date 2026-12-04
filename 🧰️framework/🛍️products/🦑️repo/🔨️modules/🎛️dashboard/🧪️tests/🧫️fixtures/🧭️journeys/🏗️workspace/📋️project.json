@@ -23,7 +23,8 @@
         ],
         "compounds": [
           { "id": "pair", "verb": "dev", "stop": "together", "members": [{ "run": "tool:journey-fixture/serve-a" }, { "run": "tool:journey-fixture/serve-b" }] },
-          { "id": "stack", "verb": "dev", "stop": "together", "members": [{ "run": "tool:journey-fixture/serve-a" }, { "run": "tool:journey-fixture/ticker", "env": { "JOURNEY_MARK": "stacked" } }] }
+          { "id": "stack", "verb": "dev", "stop": "together", "members": [{ "run": "tool:journey-fixture/serve-a" }, { "run": "tool:journey-fixture/ticker", "env": { "JOURNEY_MARK": "stacked" } }] },
+          { "id": "workfleet", "verb": "dev", "stop": "independent", "members": [{ "run": "tool:journey-fixture/words" }, { "run": "tool:journey-fixture/ticker" }] }
         ]
       }
     }

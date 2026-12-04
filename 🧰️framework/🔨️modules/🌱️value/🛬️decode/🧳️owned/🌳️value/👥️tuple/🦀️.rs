@@ -65,3 +65,15 @@ macro_rules! native_tuple{
 }
 native_tuple!(NativeTuple2Receiver,2,0:A:slot_a:field_a,1:B:slot_b:field_b);
 native_tuple!(NativeTuple3Receiver,3,0:A:slot_a:field_a,1:B:slot_b:field_b,2:C:slot_c:field_c);
+native_tuple!(NativeTuple4Receiver,4,0:A:slot_a:field_a,1:B:slot_b:field_b,2:C:slot_c:field_c,3:D:slot_d:field_d);
+
+macro_rules! native_fixed_array{
+ ($length:literal,$tuple:ty,[$($element:ident),+])=>{
+  impl<T:RetireOwned> crate::owned::NativeReceiveMap<$tuple> for [T;$length]{
+   fn from_native(value:$tuple)->Self{let ($($element,)+)=value;[$($element),+]}
+  }
+ };
+}
+native_fixed_array!(2,(T,T),[first,second]);
+native_fixed_array!(3,(T,T,T),[first,second,third]);
+native_fixed_array!(4,(T,T,T,T),[first,second,third,fourth]);

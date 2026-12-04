@@ -111,6 +111,13 @@ export class ShardClient {
   shardIndexFor(actorId: string): number | undefined { return this.hub.routing.shardIndexFor(actorId); }
   activate(actorId: string, moduleUrl: string, caps: readonly ShardCapabilityGrant[], budget: ShardBudget, assets?: readonly ShardAsset[], component?: string | null): Promise<void> { return this.hub.activations.activate(actorId, moduleUrl, caps, budget, assets, component); }
   captureActorActivation(actorId: string): ShardActorActivationLease { return this.hub.activations.captureActorActivation(actorId); }
+  /** 🚩 Reports a terminal Poll failure only to the caller that still owns its activation. */
+  takeTerminalActorFailure(error: unknown, lease: ShardActorActivationLease): boolean {
+    if (!capturedActivationMatches(lease, this)) return false;
+    try { lease.assertActive(); } catch { return false; }
+    const activation = this.hub.state.actorActivations.get(lease.actorId);
+    return activation?.generation === lease.activationGeneration && this.hub.transport.takeTerminalActorFailure(error, activation);
+  }
   dispose(actorId: string): void { return this.hub.activations.dispose(actorId); }
   captureInstanceLifecycle(actorId: string, instanceId: number): ShardInstanceLifecycleLease { return this.hub.lifecycles.captureInstanceLifecycle(actorId, instanceId); }
   pollHeartbeatSab(nowMs?: number): void { return this.hub.watchdog.pollHeartbeatSab(nowMs); }

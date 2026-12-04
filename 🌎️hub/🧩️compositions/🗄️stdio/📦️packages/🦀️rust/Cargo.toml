@@ -214,7 +214,7 @@ name = "shipped_fleet"
 path = "../../🧪️tests/🚢️shipped-fleet/🦀️.rs"
 
 [package.metadata.semio.preparation]
-script = "📜️script.ts"
+script = "🛠️prepare/📜️script.ts"
 command = ["composition", "prepare"]
 
 [[test]]

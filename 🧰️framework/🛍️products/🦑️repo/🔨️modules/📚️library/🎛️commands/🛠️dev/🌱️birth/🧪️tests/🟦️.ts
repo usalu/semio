@@ -9,10 +9,12 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { MCP_BINARY_TARGET, isMcpBinaryStagingTargetV1, mcpStagingTargetV1 } from "../../../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts";
-import { rootDevMcpBuildModeV1, rootDevMcpBuildRequestsV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevPlaygroundRequestV1 } from "../🟦️.ts";
+import { rootDevMcpBuildModeV1, rootDevMcpBuildRequestsV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1 } from "../🟦️.ts";
+import { rootDevPlaygroundRequestV1 } from "../📨️playground-request/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
+import timeTravelCases from "../🧫️fixtures/time-travel.json" with { type: "json" };
 import playgroundCases from "../🧫️fixtures/playground.json" with { type: "json" };
 import pinnedPlaygroundCases from "../🧫️fixtures/playground-pinned.json" with { type: "json" };
 import coldPlaygroundCases from "../🧫️fixtures/playground-cold-start.json" with { type: "json" };
@@ -21,10 +23,10 @@ import descriptorCases from "../🧫️fixtures/descriptor-emitter.json" with { 
 import transpilerCases from "../🧫️fixtures/native-transpiler.json" with { type: "json" };
 import preparationCases from "../🧫️fixtures/component-preparation.json" with { type: "json" };
 import gisContribution from "../🧫️fixtures/gis-contribution.json" with { type: "json" };
-import { missingPlaygroundBootComponentsV1 } from "../../🎮️playground/🟦️.ts";
+import { missingPlaygroundBootComponentsV1, reactPlaygroundGeneratedArgumentsV1 } from "../../🎮️playground/🟦️.ts";
 import restartCases from "../🧫️fixtures/restart.json" with { type:"json" };
 import { runWorkspaceScriptMain } from "../../../../🚨️policy/🧭️entrypoints/🟦️.ts";
-import { rootCommandRetriesFreshBuildV1 } from "../../../🌱️birth/🟦️.ts";
+import { rootCommandFreshCapabilitiesV1, rootCommandRetriesFreshBuildV1 } from "../../../🌱️birth/🟦️.ts";
 import { concurrentEditV1 } from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { ScriptProcessInterruptedV1 } from "../../../../../../../../🔨️modules/🏃️process/🛑️interruption/🟦️.ts";
 import { BundleScript, Script, ScriptRouter, createIssuedResourceControlV1, createScriptProcessEnvelope, requireIssuedScriptInvocationV1, scriptInvocationEnvironment, SCRIPT_PROCESS_INVOCATION_ENV, withIssuedResourceOperationV1, withScriptProcessEnvelope, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -69,6 +71,28 @@ test("fresh dev MCP declares exactly the mode-suffixed launches the launcher sta
   }
 });
 
+test("Process React launch declares only its own Rust generation", async () => {
+  const { default: fixture } = await import("../🧫️fixtures/playground-generated.json");
+  const validation = new Ajv({ strict: true }).compile({
+    type: "object", required: ["argv", "allowed"], additionalProperties: false,
+    properties: {
+      argv: { type: "array", minItems: 5, maxItems: 5, items: { type: "string" } },
+      allowed: { type: "array", uniqueItems: true, minItems: 1, items: { type: "string", pattern: "^@[^:]+:[^:]+$" } },
+    },
+  });
+  expect(validation(fixture)).toBe(true);
+  const workspace = resolve(import.meta.dirname, "../../../../../../../../..");
+  const capabilities = await rootDevPlaygroundFreshCapabilitiesV1(workspace, fixture.argv, {});
+  const launches = capabilities?.launches as readonly (readonly string[])[];
+  expect(launches[0]).toEqual(["repo", ...fixture.argv]);
+  const database = new Database(":memory:");
+  try {
+    expect(database.query("SELECT value FROM json_each(?1) EXCEPT SELECT value FROM json_each(?2)")
+      .all(JSON.stringify(launches.slice(1).map(launch => launch[2])), JSON.stringify(fixture.allowed))).toEqual([]);
+  } finally { database.close(); }
+});
+
+
 test("graph-free playground admits exact renderer requests and keeps their original profiles", async () => {
   const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
   const { generatedScanPortsV1 } = await import("../../📡️scan-feed/🟦️.ts");
@@ -91,7 +115,11 @@ test("graph-free playground admits exact renderer requests and keeps their origi
     expect(capabilities.buildMode).toBe(profile);
     expect(capabilities.arguments).toEqual(request);
     expect(capabilities.selection).toEqual(request);
-    expect(capabilities.launches).toEqual([request, ...(await generatedPrerequisiteArgumentsV1(root, generatedScanPortsV1(root))).map(child => ["repo", ...child])]);
+    const ports = generatedScanPortsV1(root);
+    const generated = renderer === "react"
+      ? await reactPlaygroundGeneratedArgumentsV1(root, variant!, undefined, ports)
+      : await generatedPrerequisiteArgumentsV1(root, ports);
+    expect(capabilities.launches).toEqual([request, ...generated.map(child => ["repo", ...child])]);
     const envelope = createScriptProcessEnvelope({ version: 1, owner: "test:dev-playground", maximumElapsedMilliseconds: 10000 }, capabilities, Date.now());
     await withScriptProcessEnvelope(envelope, async original => {
       expect<unknown>(readOwnedBuildInvocationV1(root, original, argv).buildMode).toBe(profile);
@@ -353,7 +381,8 @@ test("fresh native root retries only after failed Original custody is retired", 
   const attempts = db.query("SELECT CASE WHEN ?1='fresh' AND ?2='source' THEN 2 ELSE 1 END AS count");
   try {
     delete process.env[SCRIPT_PROCESS_INVOCATION_ENV];
-    expect(rootCommandRetriesFreshBuildV1(argv)).toBe(true);
+    expect(rootCommandRetriesFreshBuildV1(argv)).toBe(false);
+    expect(rootCommandRetriesFreshBuildV1(["dev", "playground", "s", "react", "prototype", "--source-cut"])).toBe(true);
     expect(rootCommandRetriesFreshBuildV1(["components", "describe", "raster"])).toBe(true);
     expect(rootCommandRetriesFreshBuildV1(["components", "iterate", "raster"])).toBe(false);
     expect(rootCommandRetriesFreshBuildV1([...argv, "--port", "9000"])).toBe(false);
@@ -422,7 +451,7 @@ test("cold playground retains the original runtime through import, closed stores
           return;
         }
       }
-      if (name === "import" && node.arguments[0]?.getText(tree).includes("🎮️playground")) actual.push("import");
+      if (name === "import" && node.arguments[0]?.getText(tree).includes("🎮️playground/🟦️.ts")) actual.push("import");
       if (name === "serveRootPlaygroundV1") actual.push("serve");
     }
     ts.forEachChild(node, visit);
@@ -462,4 +491,38 @@ test("cold playground retains the original runtime through import, closed stores
   } finally {
     database.close();
   }
+});
+
+ test("playground fresh component lane is explicit and bounded",async()=>{
+  const cases=JSON.parse(readFileSync(new URL("./🆕️fresh-lane.json",import.meta.url),"utf8")) as {argv:string[];fresh:boolean|null}[];
+  const validate = new Ajv({ strict: true }).compile(schema.$defs.PlaygroundRequest);
+  for(const row of cases){const request=rootDevPlaygroundRequestV1(row.argv);expect(request?request.freshLane===true:null).toBe(row.fresh);if(request)expect(validate(request)).toBe(true);}
+  expect(validate({variant:"s",renderer:"react",profile:"prototype",sourceCut:true,freshLane:true})).toBe(false);
+  const pin="a".repeat(64)+":"+"b".repeat(64)+":"+"c".repeat(64);
+  expect(rootDevPlaygroundRequestV1(["dev","playground","bim","react","prototype","--published-emitter",pin,"--fresh-lane"])?.freshLane).toBe(true);
+ });
+
+test("the time travel command receives its exact browser build authority", async () => {
+  const root = resolve(import.meta.dir, "../../../../../../../../..");
+  const database = new Database(":memory:");
+  try {
+    const oracle = database.query<{mode: string | null}, [string, string | null]>("SELECT CASE WHEN ?1 = 'time-travel' AND (?2 IS NULL OR ?2 IN ('prototype', 'release')) THEN coalesce(?2, 'prototype') ELSE NULL END AS mode");
+    for (const row of timeTravelCases) {
+      expect(oracle.get(row.route, row.environment)?.mode).toBe(row.mode);
+      const argv = ["dev", row.route, "--universal", "--variant", "fem2d"];
+      const environment = row.environment === null ? {} : { SEMIO_BUILD_MODE: row.environment };
+      if (row.environment === "preview") {
+        await expect(rootCommandFreshCapabilitiesV1(root, argv, environment)).rejects.toThrow("Build mode must be prototype or release");
+      } else {
+        const capability = await rootCommandFreshCapabilitiesV1(root, argv, environment);
+        expect(capability.buildMode ?? null).toBe(row.mode);
+        if (row.mode !== null) {
+          expect(capability.workspaceRoot).toBe(root);
+          expect(capability.arguments).toEqual(["repo", ...argv]);
+          expect(capability.selection).toEqual(["repo", ...argv]);
+          expect(capability.launches).toContainEqual(["repo", ...argv]);
+        }
+      }
+    }
+  } finally { database.close(); }
 });

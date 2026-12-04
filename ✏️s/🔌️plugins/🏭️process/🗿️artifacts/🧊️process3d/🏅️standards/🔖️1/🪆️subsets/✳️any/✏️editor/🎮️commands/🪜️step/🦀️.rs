@@ -246,18 +246,12 @@ pub mod clipboard {
         }
     }
 
-    /// 🎨️ The clipboard media type of process-step fragments.
-    pub fn media_type() -> semio_plugin::MediaType {
-        semio_plugin::MediaType { class: semio_plugin::MediaClass::Computation, form: semio_plugin::MediaForm::Procedure }
-    }
+    pub use semio_s_artifact_process_process3d_model::clipboard::media_type;
 
     /// 📋️ Copies the steps whose ids are in `selected` (anything else selected is ignored), in document order; nothing selected copies nothing.
     pub fn copy_fragment(snapshot: &Process3dSnapshot, selected: &[String]) -> Result<ClipboardFragment, ClipboardError> {
         let steps = snapshot.step_payloads.iter().filter(|step| selected.contains(&step.id)).cloned().collect::<Vec<_>>();
-        if steps.is_empty() {
-            return Err(ClipboardError::EmptySelection);
-        }
-        Ok(ClipboardFragment { schema: PROCESS3D_CLIPBOARD_SCHEMA.into(), media_type: media_type(), dsl_text: semio_framework_pack_json::to_json_string(&steps), pack_bytes: None, source_app: "process3d".into(), label: format!("{} steps", steps.len()) })
+        semio_s_artifact_process_process3d_model::clipboard::copy_fragment(&steps)
     }
 
     /// 📌️ Inserts the copied steps after the replay cursor (the end when unset) under fresh ids, as one batch, and moves the cursor past them.

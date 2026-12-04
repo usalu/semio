@@ -1,0 +1,7 @@
+# V5 Graph Queue Audit
+
+The managed `serve-stdio-pdf-1-7-react-prototype --exclude-dependencies --graph-policy=current` requester reported one slice worker busy and one load ahead. At inspection its requester was PID 91177. The resident host PID 2351 owned slice worker PID 99921 with reaper child 99952; the worker was actively running, sampled at 80% CPU and 3.85 GB RSS at 6m30s, then 187% CPU and 3.51 GB RSS at 6m59s. Its host-agent environment does not identify its client request, so the exact selection ahead was not established. The progress wording alone does not demonstrate a deadlock or authorize stopping that worker.
+
+The slice pool source serializes loads of one workspace because they share the fact store and bounds concurrent loads by host policy. The public current graph policy still reaches this pool in the observed invocation. No documented standalone graph-free path was found that retains the same `ServeScript`, catalog, Vite owned service, and original caller authority. The plain router was previously refused for missing native capabilities; a fabricated plan or graph pin is not a supported replacement. Preserve the running worker and queued request while it progresses. The service status command is read-only, but no request identity was obtained during this inspection.
+
+Sources: `🗑️generated/official-serve-9363008fcc8d-zero-touch.log`, resident `🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs`, process inspection, and `🧭️official-entry-readiness.md`. No process was stopped, no replacement activation was launched, and no product file changed.

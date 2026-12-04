@@ -389,8 +389,8 @@ export function artifactWindowsRelativeFactsChangeTextsV1(refusal:ArtifactWindow
 }
 /** 🧾️ A Windows relative handle whose compared facts moved between two observations: the declared refusal, the directory and exactly which facts differ, so a fail-closed refusal says what changed. */
 export class ArtifactWindowsRelativeFactsChangedErrorV1 extends Error{
- readonly refusal:string;readonly directory:string;readonly differences:readonly ArtifactWindowsRelativeFactsDifferenceV1[];readonly texts:Readonly<{en:string;de:string}>;
- constructor(refusal:ArtifactWindowsRelativeFactsRefusalV1,directory:string,differences:readonly ArtifactWindowsRelativeFactsDifferenceV1[]){const texts=artifactWindowsRelativeFactsChangeTextsV1(refusal,directory,differences);super(texts.en);this.name="WindowsRelativeFactsChanged";this.refusal=artifactWindowsFactsChangeV1.refusals[refusal].en;this.directory=directory;this.differences=differences;this.texts=texts;}
+ readonly kind:ArtifactWindowsRelativeFactsRefusalV1;readonly refusal:string;readonly directory:string;readonly differences:readonly ArtifactWindowsRelativeFactsDifferenceV1[];readonly texts:Readonly<{en:string;de:string}>;
+ constructor(refusal:ArtifactWindowsRelativeFactsRefusalV1,directory:string,differences:readonly ArtifactWindowsRelativeFactsDifferenceV1[]){const texts=artifactWindowsRelativeFactsChangeTextsV1(refusal,directory,differences);super(texts.en);this.name="WindowsRelativeFactsChanged";this.kind=refusal;this.refusal=artifactWindowsFactsChangeV1.refusals[refusal].en;this.directory=directory;this.differences=differences;this.texts=texts;}
 }
 /** 🏷️ The refusal sentence a retry policy classifies: the declared refusal of a typed Windows facts change (its directory and values never decide a retry), the message of anything else. */
 export function artifactRelativeRefusalV1(error:unknown):string{return error instanceof ArtifactWindowsRelativeFactsChangedErrorV1?error.refusal:String((error as Error)?.message??error);}

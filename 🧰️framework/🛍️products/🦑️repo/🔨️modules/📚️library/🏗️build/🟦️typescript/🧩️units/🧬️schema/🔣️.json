@@ -105,11 +105,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "declarationSuffixes",
         "forced",
         "declarationCodes",
         "extraTypes"
       ],
       "properties": {
+        "declarationSuffixes": {
+          "description": "The emitted declaration suffix for each supported TypeScript or JavaScript source suffix.",
+          "const": {".ts": ".d.ts", ".tsx": ".d.ts", ".mts": ".d.mts", ".cts": ".d.cts", ".js": ".d.ts", ".jsx": ".d.ts", ".mjs": ".d.mts", ".cjs": ".d.cts"}
+        },
         "forced": {
           "description": "Compiler options every unit configuration sets on top of the family configuration.",
           "type": "object",

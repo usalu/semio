@@ -1,7 +1,6 @@
 //! 🎞️ The reserved wrapper retains original media, snapshot and completion; import work owns only private candidates.
 use super::*;
-#[path="🪜️base64/🦀️.rs"]
-mod base64_ingress;
+use semio_s_artifact_raster_raster_import_ingress as base64_ingress;
 #[path = "📂️file/🦀️.rs"]
 pub(super) mod file_import;
 use semio_plugin::{ArtifactReservedToolInput,ArtifactReservedToolJobRequest,EditorApp,Emit,EphemeralEmit,MediaPayload};
@@ -18,7 +17,7 @@ const RASTER_IMPORT_PORT:&str="image:in";
 type Request=ArtifactReservedToolJobRequest<EditorApp<RasterPlayApp>>;
 type Emission=(Result<Emit<RasterMutation,RasterConfigMutation>,semio_plugin::Fault>,EphemeralEmit<EditorApp<RasterPlayApp>>);
 type Turn<'a>=Result<Option<JobOutcomeBorrow<'a>>,OriginalTurnFailure>;
-type Candidate=(String,Option<SemioImageSnapshot>,RasterLayerNode);
+type Candidate=base64_ingress::Candidate;
 
 /// 🧳️ Every original input lane remains in the caller-bound request through publication and paid retirement.
 #[derive(Default)]

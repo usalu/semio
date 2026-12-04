@@ -1,0 +1,26 @@
+//! 🔬️ Scoped fixed-storage replay receipt observation for mutation test fixtures.
+use super::*;
+use std::{cell::RefCell,marker::PhantomData,rc::Rc};
+use semio_framework_value::retained_clone::NativeAllocationIdentity;
+
+#[derive(Clone,Copy,Debug,Default)]
+pub struct Snapshot{pub units:[usize;10],pub copied:[usize;10],pub advanced_rows:usize,pub advanced_operations:usize,pub row_advance_copied:usize,pub operation_advance_copied:usize,pub row_append_units:usize,pub row_append_copied:usize,pub birth_units:usize,pub birth_copied:usize,pub retirement_entry_units:usize,pub retirement_entry_copied:usize,pub retirement_exit_units:usize,pub retirement_exit_copied:usize,pub identity_mismatch:bool,pub overflow:bool}
+struct State{owner:Option<(usize,u64,NativeAllocationIdentity)>,snapshot:Snapshot}
+thread_local!{static ACTIVE:RefCell<Option<State>>=const{RefCell::new(None)};}
+pub struct Scope(PhantomData<Rc<()>>);
+impl Scope{
+ pub fn start()->Result<Self,&'static str>{ACTIVE.with(|active|{let mut active=active.borrow_mut();if active.is_some(){return Err("replay census already active")}*active=Some(State{owner:None,snapshot:Snapshot::default()});Ok(Self(PhantomData))})}
+ pub fn snapshot(&self)->Snapshot{ACTIVE.with(|active|active.borrow().as_ref().expect("original replay census scope").snapshot)}
+}
+impl Drop for Scope{fn drop(&mut self){ACTIVE.with(|active|{active.borrow_mut().take();});}}
+/// 🧮️ Classifies the first selected replay owner using independent neutral bit vectors.
+pub fn classify(mask:u16)->usize{for(index,bit)in [1u16,2,4,8,16,32,64,128,256].into_iter().enumerate(){if mask&bit!=0{return index}}9}
+/// 🪜️ Recognizes actual producer birth and retirement transitions.
+pub fn transition(prep_before:bool,prep_after:bool,retire_before:bool,retire_after:bool)->u8{u8::from(!prep_before&&prep_after)|u8::from(!retire_before&&retire_after)<<1|u8::from(retire_before&&!retire_after)<<2}
+
+pub(super) fn before<P,M>(owner:&ArtifactDerivedReplay<P,M>,control:&semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Option<(usize,usize,usize,usize,usize,usize,bool,bool)> where P:semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>{
+ ACTIVE.with(|active|{let mut active=active.borrow_mut();let state=active.as_mut()?;let identity=(owner as *const _ as usize,owner.generation,control.ledger_identity());if let Some(original)=state.owner{if original!=identity{state.snapshot.identity_mismatch=true;return None}}else{state.owner=Some(identity)}let mut mask=0u16;let(row,operation,outcomes,replayed,committed,prep,retire)=if let Some(replay)=owner.replay.as_ref(){if replay.operation_message_settlement.is_some(){mask|=2}if replay.operation_retirement.is_some(){mask|=4}if replay.operation_preparation.is_some(){mask|=8}if replay.prepared_operation.is_some(){mask|=16}if owner.history_issuer.is_none(){mask|=32}if owner.history_source.is_none(){mask|=64}if !owner.history_input.is_some(){mask|=128}if owner.replacement_operation.is_some()||owner.target_operation.is_some(){mask|=256}(replay.cursor,replay.operation,replay.outcomes.len(),replay.replayed.len(),replay.committed.len(),replay.operation_preparation.is_some(),replay.operation_retirement.is_some())}else{mask|=1;(0,0,0,0,0,false,false)};Some((classify(mask),row,operation,outcomes,replayed,committed,prep,retire))})
+}
+pub(super) fn after<P,M>(stamp:Option<(usize,usize,usize,usize,usize,usize,bool,bool)>,owner:&ArtifactDerivedReplay<P,M>) where P:semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>{
+ let Some((bucket,row,operation,outcomes,replayed,committed,prep,retire))=stamp else{return};ACTIVE.with(|active|{let mut active=active.borrow_mut();let Some(state)=active.as_mut()else{return};let snap=&mut state.snapshot;match(snap.units[bucket].checked_add(1),snap.copied[bucket].checked_add(owner.preparation_receipt.copied_bytes)){(Some(units),Some(copy))=>{snap.units[bucket]=units;snap.copied[bucket]=copy},_=>snap.overflow=true}if let Some(replay)=owner.replay.as_ref(){let bits=transition(prep,replay.operation_preparation.is_some(),retire,replay.operation_retirement.is_some());let copy=owner.preparation_receipt.copied_bytes;for(bit,units,total)in [(1,&mut snap.birth_units,&mut snap.birth_copied),(2,&mut snap.retirement_entry_units,&mut snap.retirement_entry_copied),(4,&mut snap.retirement_exit_units,&mut snap.retirement_exit_copied)]{if bits&bit!=0{match(units.checked_add(1),total.checked_add(copy)){(Some(n),Some(bytes))=>{*units=n;*total=bytes},_=>snap.overflow=true}}}if replay.outcomes.len()>outcomes||replay.replayed.len()>replayed||replay.committed.len()>committed{snap.row_append_units=snap.row_append_units.saturating_add(1);match snap.row_append_copied.checked_add(owner.preparation_receipt.copied_bytes){Some(copy)=>snap.row_append_copied=copy,None=>snap.overflow=true}}if replay.cursor!=row{snap.advanced_rows=snap.advanced_rows.saturating_add(1);match snap.row_advance_copied.checked_add(owner.preparation_receipt.copied_bytes){Some(copy)=>snap.row_advance_copied=copy,None=>snap.overflow=true}}if replay.operation!=operation{snap.advanced_operations=snap.advanced_operations.saturating_add(1);match snap.operation_advance_copied.checked_add(owner.preparation_receipt.copied_bytes){Some(copy)=>snap.operation_advance_copied=copy,None=>snap.overflow=true}}}});
+}

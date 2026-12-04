@@ -1,0 +1,53 @@
+import {lstatSync,realpathSync} from "node:fs";
+import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {MACHINE_STATE_PROTOCOL_V1,machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import policy from "../🔣️.json" with {type:"json"};
+
+/** 📌️ The source snapshot a graph read is bound to: the content digest of the cut (`sha256:` and 64 hex digits) and the folder that holds it, which the command keeps leased until it ends. */
+export type SnapshotReadV1=Readonly<{digest:string;root:string}>;
+
+type EnvironmentV1=Readonly<Record<string,string|undefined>>;
+
+const names=policy.environment,DIGEST=/^sha256:[0-9a-f]{64}$/u,physical=(path:string):string=>{try{return realpathSync(path);}catch{return resolve(path);}};
+
+/** 📌️ Uses the original workspace for graph authority and an independently named held cut for project source.
+ * @see ../🟦️.ts `snapshotRunV1` */
+export async function snapshotPlanRootsV1(environment:EnvironmentV1,root:string):Promise<Readonly<{root:string;snapshot?:SnapshotReadV1}>>{
+ if(environment[names.receipt]===undefined)return {root};
+ const receipt=(await import("../🟦️.ts")).snapshotReceiptOfV1(environment as NodeJS.ProcessEnv);
+ if(!receipt?.consistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
+ const live=physical(receipt.liveRoot),source=physical(receipt.snapshotRoot),requested=physical(root);
+ if(requested!==source&&(receipt.mode!=="digest"||requested!==live))return {root};
+ return {root:live,snapshot:Object.freeze({digest:receipt.digest,root:receipt.snapshotRoot})};
+}
+
+/** ✅️ Whether a request names a usable snapshot: a digest, an absolute real run lane outside the live root, excluding the mutable persistent base. `stat` is the seam of the check. */
+export function snapshotReadHeldV1(read:unknown,liveRoot:string,stat:(path:string)=>Readonly<{directory:boolean;link:boolean}>|undefined=path=>{try{const row=lstatSync(path);return {directory:row.isDirectory(),link:row.isSymbolicLink()};}catch{return undefined;}}):read is SnapshotReadV1{
+ if(read===null||typeof read!=="object")return false;
+ const {digest,root}=read as Record<string,unknown>;
+ if(typeof digest!=="string"||!DIGEST.test(digest)||typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root||basename(root).toLowerCase()===policy.incremental.lane.toLowerCase())return false;
+ const inside=relative(liveRoot,root),outside=inside!==""&&(inside.split(sep)[0]===".."||isAbsolute(inside)),row=stat(root);
+ return outside&&row?.directory===true&&!row.link;
+}
+
+/** 🧵️ What a slice worker of one load needs: the data it starts with and its environment. The two roots are separate parameters and never swap: `root` is the workspace, always the original checkout that owns the implementation, the stores, the caches, the publication and the native image; `sourceRoot` is the project source, the snapshot folder a load bound to a snapshot reads and nothing else (absent for a read of the live tree, whose project source is the workspace). The environment carries no snapshot marker, receipt or live root of the service, and a load bound to a snapshot declares the machine state directory of the workspace, so even a path of the snapshot that reaches a cache lands in the original caches.
+ * @see ../../🕸️graph/📥️load/🟦️.ts `BuildGraphLoadOptionsV1.sourceRoot` */
+export function snapshotWorkerV1<R extends Readonly<{root:string;snapshot?:SnapshotReadV1}>>(request:R,environment:EnvironmentV1):Readonly<{data:Omit<R,"snapshot">&Readonly<{sourceRoot?:string;snapshot?:string}>;environment:Record<string,string|undefined>}>{
+ const next:Record<string,string|undefined>={...environment};
+ for(const name of [names.marker,names.liveRoot,names.receipt,names.used])delete next[name];
+ const {snapshot,...rest}=request;
+ if(snapshot===undefined)return {data:rest,environment:next};
+ const state=machineStateDirectoryV1(environment as NodeJS.ProcessEnv)??join(request.root,".cache");
+ return {data:{...rest,sourceRoot:snapshot.root,snapshot:snapshot.digest},environment:{...next,[MACHINE_STATE_PROTOCOL_V1.environment]:state}};
+}
+
+/** 🔗️ Binds the workspace packages of the snapshot's dependency folder to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched.
+ * @see ../../🚉️land/🪟️overlay/🟦️.ts `landBindDependenciesV1` */
+export async function snapshotBindDependenciesV1(liveRoot:string,sourceRoot:string):Promise<void>{
+ const {landBindDependenciesV1,landBindNestedDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
+ if(lstatSync(join(liveRoot,"node_modules"),{throwIfNoEntry:false})===undefined)return;
+ landBindDependenciesV1(liveRoot,sourceRoot);landBindNestedDependenciesV1(liveRoot,sourceRoot);
+}
+
+/** 🔑️ The part of a job key that names the snapshot: the digest, or null for a read of the live tree. Two reads share work only when their snapshots are the same. */
+export const snapshotKeyV1=(snapshot:Readonly<{digest:string}>|undefined):string|null=>snapshot?.digest??null;

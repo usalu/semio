@@ -84,8 +84,9 @@
       "executor": "repo:script",
       "cache": false,
       "outputs": [
-        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧫️fixtures",
-        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets"
+        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️bestest-{600,600FF,610,620,630,640,650,900,900FF,910,920,930,940,950}/🔋️model.json",
+        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏛️bestest-{600,600FF,610,620,630,640,650,900,900FF,910,920,930,940,950}/🗣️.dsl.semio",
+        "{projectRoot}/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🎬️demo/🗣️.dsl.semio"
       ],
       "options": {
         "cwd": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/📦️packages/🦀️rust",

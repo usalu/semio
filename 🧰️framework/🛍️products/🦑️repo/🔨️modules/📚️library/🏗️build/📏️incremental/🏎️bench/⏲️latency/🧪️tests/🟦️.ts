@@ -18,12 +18,12 @@ const model=()=>{
 };
 const command=(id:string)=>latencyBudgetsV1.commands.find(row=>row.id===id)!;
 
-test("the budget table validates against its schema and is closed; the five developer commands are budgeted",()=>{
+test("the budget table validates against its schema and is closed; public startup and developer operations are budgeted",()=>{
  const ajv=new Ajv({strict:false}),validate=ajv.compile({$schema:latencySchemaV1.$schema,definitions:latencySchemaV1.definitions,$ref:"#/definitions/Budgets"});
  expect(validate(latencyBudgetsV1),JSON.stringify(validate.errors)).toBe(true);
  expect(latencyBudgetIssuesV1()).toEqual([]);
- expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["inputs","run","test-file","typecheck","fleet-status"]);
- for(const row of latencyBudgetsV1.commands){expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
+ expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["help","version","build-routes","missing-target","inputs","run","test-file","typecheck","fleet-status"]);
+ for(const row of latencyBudgetsV1.commands){if(["help","version","build-routes","missing-target"].includes(row.id)){expect(row.phases).toEqual({});expect(row.trips).toEqual({});continue;}expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
  expect(latencyBudgetIssuesV1({...latencyBudgetsV1,commands:[{...command("inputs"),args:["inputs","{nowhere}"],phases:{graph:999999}},command("inputs")]}).length).toBe(3);
  expect(latencyArgumentsV1(command("test-file"))).toEqual(["test-file",latencyBudgetsV1.targets.file]);
  expect(latencyArgumentsV1(command("run"))).toEqual(["run",latencyBudgetsV1.targets.project,"--exclude-dependencies","--dry-run"]);
@@ -32,6 +32,11 @@ test("the budget table validates against its schema and is closed; the five deve
 test("profiles reduce to groups and round trips exactly as the independent model says",()=>{
  const expected=model();
  corpus.observe.forEach((item,at)=>expect(latencyObserveV1(item.documents as LatencyProfileDocumentV1[],item.wall),item.name).toEqual(expected.observe[at]!));
+ const overlap=corpus.observe.at(-1)!;
+ const projected=latencyObserveV1(overlap.documents,overlap.wall);
+ expect(projected.processes).toBe(2);
+ expect(projected.phases).toMatchObject({door:50,graph:10,tools:50,children:0,uncovered:10});
+ expect(projected.trips).toMatchObject({graphService:1,spawn:1});
  expect(latencyGroupOfV1("spawn.git")).toBe("children");expect(latencyGroupOfV1("rt.graph-service")).toBeNull();expect(latencyGroupOfV1("mystery")).toBe("other");
  expect(LATENCY_GROUPS_V1.map(row=>row.id)).toEqual([...latencySchemaV1.definitions.Group.enum] as never);
 });
@@ -60,37 +65,61 @@ const ports=(runs:readonly LatencyRunV1[],factor=1):{ports:LatencyPortsV1;calls:
  const calls:string[][]=[],stages:string[]=[];let at=0;
  return {calls,stages,ports:{spawn:async call=>{calls.push([call.command,...call.args,call.env[LATENCY_POLICY_V1.profileVariable]??""]);return runs[Math.min(at++,runs.length-1)]!;},progress:stage=>{stages.push(stage);},check:()=>{},factor,clock:()=>"2026-11-27T12:00:00.000Z",host:()=>({cpus:8,memoryMb:16384,loadPerCore:0.5}),signal:new AbortController().signal}};
 };
-const profileText=(rows:{phase:string;self:number}[])=>JSON.stringify({pid:1,version:1,unit:"ms",total:1000,covered:0,uncovered:0,rows})+"\n";
+const profileText=(observations:{phase:string;self:number}[])=>{
+ let elapsed=0;
+ const rows=observations.map((row,index)=>{
+  const at=elapsed;elapsed+=row.self;
+  return {...row,id:index+1,seq:index+1,parent:0,depth:0,start:at,duration:row.self};
+ });
+ return JSON.stringify({pid:1,timeOrigin:1_000_000,version:1,unit:"ms",total:elapsed,covered:elapsed,uncovered:0,rows})+"\n";
+};
+
+test("the public repo executable receives the unchanged argument vector",()=>{
+ const {executable,arguments:args}=corpus.publicCall;
+ const call=latencyCallV1({root:"/checkout",executable,environment:{}},args);
+ expect([call.command,...call.args]).toEqual([executable,...args]);
+ expect(call.cwd).toBe("/checkout");
+});
 
 test("the runner measures each selected command on the fixed targets with the profile on and judges the median",async()=>{
  const slow:LatencyRunV1={exit:0,wallMs:130000,stderr:profileText([{phase:"graph.load",self:100000},{phase:"rt.graph-service",self:0}])},fast:LatencyRunV1={exit:0,wallMs:20000,stderr:profileText([{phase:"door.script",self:6000},{phase:"graph.load",self:5000},{phase:"tool.nx",self:4000},{phase:"spawn.git",self:2000},{phase:"misc.x",self:2000}])};
- const run=ports([slow,fast,fast]),report=await runLatencyV1({root:"/repo",executable:"bun",script:"door.ts",commands:["inputs","typecheck"],runs:3,environment:{SEMIO_X:"1",PATH:"/bin"}},run.ports);
+ const run=ports([slow,fast,fast]),report=await runLatencyV1({root:"/repo",executable:"repo",commands:["inputs","typecheck"],runs:3,environment:{SEMIO_X:"1",PATH:"/bin"}},run.ports);
  expect(run.calls.length).toBe(6);
- expect(run.calls[0]).toEqual(["bun",join("/repo","door.ts"),"repo","inputs",latencyBudgetsV1.targets.project,"json"]);
+ expect(run.calls[0]).toEqual(["repo","inputs",latencyBudgetsV1.targets.project,"json"]);
  expect(run.stages).toEqual(["inputs:1/3","inputs:2/3","inputs:3/3","typecheck:1/3","typecheck:2/3","typecheck:3/3"]);
  expect(report.results.map(row=>row.command)).toEqual(["inputs","typecheck"]);
  const first=report.results[0]!;
  expect(first.status).toBe("ran");expect(first.verdict!.status).toBe("ok");
  expect(first.verdict!.rows.find(row=>row.metric==="wall")!.value).toBe(20000);
  expect(report.host.speedFactor).toBe(1);
- const slowReport=await runLatencyV1({root:"/repo",executable:"bun",script:"door.ts",commands:["inputs"],runs:1,environment:{}},ports([slow]).ports);
+ const slowReport=await runLatencyV1({root:"/repo",executable:"repo",commands:["inputs"],runs:1,environment:{}},ports([slow]).ports);
  expect(slowReport.results[0]!.verdict!.status).toBe("breach");
  expect(latencyExceededV1(slowReport,true)).toContain("inputs wall");expect(latencyExceededV1(slowReport).length).toBeGreaterThan(0);
  expect(latencyRenderV1(slowReport,"en")).toContain("BREACH");expect(latencyRenderV1(slowReport,"de")).toContain("VERLETZT");
  expect(latencyRenderV1(slowReport,"en")).toContain("unmeasured");
 });
 
+test("the refusal budget requires its declared outcome on every repetition",async()=>{
+ const sample=(exit:number):LatencyRunV1=>({exit,wallMs:5,stderr:""});
+ const request={root:"/r",executable:"repo",commands:["missing-target"],runs:2,environment:{}};
+ const accepted=await runLatencyV1(request,ports([sample(2),sample(2)]).ports);
+ expect(accepted.results[0]).toMatchObject({status:"ran",verdict:{status:"ok"}});
+ const mixed=await runLatencyV1(request,ports([sample(2),sample(0)]).ports);
+ expect(mixed.results[0]).toMatchObject({status:"failed",reason:"exit 0",verdict:null});
+ expect(mixed.results[0]!.samples.map(sample=>sample.exit)).toEqual([2,0]);
+});
+
 test("a failing run is recorded with its reason and an unknown command is refused in both languages",async()=>{
- const bad:LatencyRunV1={exit:2,wallMs:10,stderr:""},run=ports([bad]),report=await runLatencyV1({root:"/r",executable:"bun",script:"d.ts",commands:["fleet-status"],runs:3,environment:{}},run.ports);
+ const bad:LatencyRunV1={exit:2,wallMs:10,stderr:""},run=ports([bad]),report=await runLatencyV1({root:"/r",executable:"repo",commands:["fleet-status"],runs:3,environment:{}},run.ports);
  expect(run.calls.length).toBe(1);
  expect(report.results[0]).toMatchObject({command:"fleet-status",status:"failed",reason:"exit 2",verdict:null});
  expect(latencyRenderV1(report,"de")).toContain("fehlgeschlagen: exit 2");
  expect(()=>latencySelectV1(latencyBudgetsV1,["nothing"])).toThrow(/Unknown command: nothing[\s\S]*Unbekannter Befehl: nothing/u);
  expect(latencyResultV1(command("inputs"),[],1).status).toBe("failed");
- expect(latencyCallV1({root:"/r",executable:"bun",script:"d.ts",environment:{SEMIO_REPO_PLAN_REUSE:"1",SEMIO_LANGUAGE:"de"}},["x"]).env).toMatchObject({SEMIO_REPO_PROFILE:"json",SEMIO_LANGUAGE:"de"});
- expect(latencyCallV1({root:"/r",executable:"bun",script:"d.ts",environment:{SEMIO_REPO_PLAN_REUSE:"1"}},["x"]).env.SEMIO_REPO_PLAN_REUSE).toBeUndefined();
- expect(latencyCallV1({root:"/r",executable:"bun",script:"d.ts",environment:{SEMIO_FLEET_GROUP:"g1",SEMIO_BUILD_BUDGET_MS:"5",SEMIO_SCRIPT_PARENT:"x"}},["x"]).env).toMatchObject({SEMIO_FLEET_GROUP:"g1",SEMIO_BUILD_BUDGET_MS:"5"});
- expect(latencyCallV1({root:"/r",executable:"bun",script:"d.ts",environment:{SEMIO_SCRIPT_PARENT:"x"}},["x"]).env.SEMIO_SCRIPT_PARENT).toBeUndefined();
+ expect(latencyCallV1({root:"/r",executable:"repo",environment:{SEMIO_REPO_PLAN_REUSE:"1",SEMIO_LANGUAGE:"de"}},["x"]).env).toMatchObject({SEMIO_REPO_PROFILE:"json",SEMIO_LANGUAGE:"de"});
+ expect(latencyCallV1({root:"/r",executable:"repo",environment:{SEMIO_REPO_PLAN_REUSE:"1"}},["x"]).env.SEMIO_REPO_PLAN_REUSE).toBeUndefined();
+ expect(latencyCallV1({root:"/r",executable:"repo",environment:{SEMIO_FLEET_GROUP:"g1",SEMIO_BUILD_BUDGET_MS:"5",SEMIO_SCRIPT_PARENT:"x"}},["x"]).env).toMatchObject({SEMIO_FLEET_GROUP:"g1",SEMIO_BUILD_BUDGET_MS:"5"});
+ expect(latencyCallV1({root:"/r",executable:"repo",environment:{SEMIO_SCRIPT_PARENT:"x"}},["x"]).env.SEMIO_SCRIPT_PARENT).toBeUndefined();
 });
 
 test("the command line reads closed options, prints the table or JSON, writes the file and only fails strict runs on a breach",async()=>{

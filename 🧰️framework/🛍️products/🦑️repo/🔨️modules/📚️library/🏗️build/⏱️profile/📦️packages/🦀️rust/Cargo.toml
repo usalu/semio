@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-profile"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded monotonic phase observations for owned repository actions"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-profile"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 32768
+maxSourceFiles = 8
+maxActiveLines = 512
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

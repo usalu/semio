@@ -12,5 +12,15 @@
     "✏️s/norm/tests/new.tsv": "new\n"
   },
   "removed": "✏️s/norm/tests/old.tsv",
-  "ignored": "✏️s/norm/target/old.rs"
+  "ignored": "✏️s/norm/target/old.rs",
+  "rootInputs": {
+    "initial": {
+      ".cargo/config.toml": "[build]\njobs = 1\n"
+    },
+    "updated": {
+      ".cargo/config": "[build]\njobs = 2\n",
+      ".cargo/config.toml": "[build]\njobs = 3\n"
+    },
+    "ignored": ".cargo/credentials.toml"
+  }
 }

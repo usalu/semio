@@ -27,6 +27,7 @@ semio-framework-pack-json = { path = "../../../../../../../../../../../../../�
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-scratch-growth = { path = "../../💾️scratch/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

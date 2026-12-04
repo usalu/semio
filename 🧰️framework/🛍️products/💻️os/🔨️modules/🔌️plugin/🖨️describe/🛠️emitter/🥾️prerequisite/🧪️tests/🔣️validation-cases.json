@@ -1,0 +1,58 @@
+[
+  {
+    "id": "current",
+    "sourceFresh": true,
+    "cargoFresh": true,
+    "foreign": false,
+    "index": true,
+    "replace": false,
+    "accepted": true
+  },
+  {
+    "id": "source-stale",
+    "editPath": "changed",
+    "sourceFresh": false,
+    "cargoFresh": true,
+    "foreign": false,
+    "index": true,
+    "replace": false,
+    "accepted": false
+  },
+  {
+    "id": "cargo-stale",
+    "editPath": "Cargo.lock",
+    "sourceFresh": true,
+    "cargoFresh": false,
+    "foreign": false,
+    "index": true,
+    "replace": false,
+    "accepted": false
+  },
+  {
+    "id": "foreign",
+    "sourceFresh": true,
+    "cargoFresh": true,
+    "foreign": true,
+    "index": true,
+    "replace": false,
+    "accepted": false
+  },
+  {
+    "id": "missing-index",
+    "sourceFresh": true,
+    "cargoFresh": true,
+    "foreign": false,
+    "index": false,
+    "replace": false,
+    "accepted": false
+  },
+  {
+    "id": "replaced-before-retain",
+    "sourceFresh": true,
+    "cargoFresh": true,
+    "foreign": false,
+    "index": true,
+    "replace": true,
+    "accepted": false
+  }
+]

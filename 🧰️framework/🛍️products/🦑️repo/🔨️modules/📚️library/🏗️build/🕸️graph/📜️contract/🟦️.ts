@@ -66,6 +66,12 @@ export function planBuildGraphInvalidationV1(inventory:BuildGraphInvalidationInv
 }
 
 
+/** 🚧️ Validates withheld records against the same schema as the lean graph. */
+export function requireBuildCatalogueNoticesV1(rows:unknown):void {
+  const errors=validateJsonSchemaSubset(graphDeclarationV1("../🧬️schema/🪶️lean.json").properties.unavailable,rows);
+  if(errors.length)throw Error(`Invalid lean build graph: ${JSON.stringify(errors.slice(0,4))}`);
+}
+
 /** 🪶️ Admits the lean graph of `show projects|targets`: project and target names, unavailable projects, no inputs. */
 export function readBuildGraphLeanV1(value:unknown):BuildGraphV1 {
   const errors=validateJsonSchemaSubset(graphDeclarationV1("../🧬️schema/🪶️lean.json"),value);

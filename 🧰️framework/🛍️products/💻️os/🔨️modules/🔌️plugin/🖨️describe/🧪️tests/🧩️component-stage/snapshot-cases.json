@@ -1,0 +1,56 @@
+[
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "<absolute>"
+    ],
+    "accepted": true
+  },
+  {
+    "args": [
+      "--snapshot-root",
+      "<absolute>",
+      "--all",
+      "--facet",
+      "browser",
+      "--profile",
+      "release"
+    ],
+    "accepted": true
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "relative"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "<absolute>",
+      "--snapshot-root",
+      "<absolute>"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--snapshot-root",
+      "--facet",
+      "browser"
+    ],
+    "accepted": false
+  }
+]

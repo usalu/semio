@@ -6,6 +6,8 @@ import {writeFileSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createScratchDirectoryV1,removeScratchDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
+import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
+import {HOST_POLICY_V1} from "../../../../📨️protocol/🎚️policy/🟨️.mjs";
 import {SLICE_GRACE_MILLISECONDS_V1,signalProcessTreeV1} from "../🧹️reap/🟨️.mjs";
 
 export const SLICE_REQUEST_VARIABLE_V1="SEMIO_SLICE_REQUEST";
@@ -23,7 +25,7 @@ export function workerCauseV1(text){
 
 /** 📦 Why the result travels as a file: measured on generated graphs, JSON over the IPC pipe cost 0.9 s for 50 MB, 4 s for 200 MB and 43 s (2 GB peak in both processes) for 600 MB; stringifying into a file in the child and parsing it in the service cost 0.9 s, 2.9 s and 9.5 s.
  * 🚀 Starts the load script at `url` as a process with the request in its environment and an IPC channel; answers a `Worker`-shaped handle (`on("message"|"error"|"exit")`, `pid`, `terminate()`). */
-export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds=SLICE_GRACE_MILLISECONDS_V1,platform=process.platform}={}){
+export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds=SLICE_GRACE_MILLISECONDS_V1,platform=process.platform,exitDrainBoundMilliseconds=HOST_POLICY_V1.sliceWatchdog.exitDrainBoundMilliseconds}={}){
  const root=typeof data?.root==="string"&&data.root!==""?data.root:undefined,spool=createScratchDirectoryV1("slice",root===undefined?{}:{root});
  let child;
  try{child=spawn(url instanceof URL?fileURLToPath(url):String(url),[],{execPath:process.execPath,...root===undefined?{}:{cwd:root},env:{...env,[SLICE_REQUEST_VARIABLE_V1]:JSON.stringify(data),[SLICE_SPOOL_VARIABLE_V1]:spool},detached:platform!=="win32",windowsHide:true,stdio:["ignore","ignore","pipe","ipc"]});}catch(error){removeScratchDirectoryV1(spool);throw error;}
@@ -37,15 +39,17 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
  return{
   pid:child.pid,
   stderrTail:()=>tail,
+  /** 🫀️ Whether the process still lives, by the exit state of the handle and by its pid, whether or not its `exit` event was ever heard. */
+  alive:()=>!exited&&child.exitCode===null&&child.signalCode===null&&processPidExistsV1(child.pid),
   send:message=>{try{return child.connected&&child.send(message);}catch{return false;}},
   on:(event,listener)=>{
    if(event==="message")child.on("message",message=>{
     if(message?.graphFile===undefined){listener(message);return;}
     const{graphFile,...rest}=message;
-    const reading=readFile(graphFile,"utf8").then(text=>listener({...rest,graph:JSON.parse(text)}),error=>listener({type:"error",message:"Slice result unreadable: "+String(error?.message??error)}));
+    const reading=readFile(graphFile,"utf8").then(text=>JSON.parse(text)).then(graph=>listener({...rest,graph}),error=>listener({type:"error",message:"Slice result unreadable: "+String(error?.message??error)}));
     pending.add(reading);void reading.finally(()=>pending.delete(reading));
    });
-   else if(event==="exit")child.on("exit",(code,signal)=>{const stderr=Promise.race([closed,new Promise(done=>setTimeout(done,STDERR_DRAIN_MILLISECONDS_V1).unref?.())]);void Promise.all([drained,stderr]).then(()=>Promise.allSettled([...pending])).then(()=>listener(code,signal));});
+   else if(event==="exit")child.on("exit",(code,signal)=>{const stderr=Promise.race([closed,new Promise(done=>setTimeout(done,STDERR_DRAIN_MILLISECONDS_V1).unref?.())]),bound=new Promise(done=>setTimeout(done,exitDrainBoundMilliseconds).unref?.());void Promise.race([Promise.all([drained,stderr]),bound]).then(()=>Promise.allSettled([...pending])).then(()=>listener(code,signal));});
    else child.on(event==="error"?event:"never",listener);
   },
   /** 🛑 SIGINT to the group, SIGKILL after the grace period whether or not the process answered; resolves when the process is gone. */
@@ -65,6 +69,13 @@ export const parentPort={postMessage:message=>{
  if(message?.type==="done"&&message.graph!==undefined&&spool){const{graph,...rest}=message,file=join(spool,"graph.json");writeFileSync(file,JSON.stringify(graph));process.send?.({...rest,graphFile:file});return;}
  process.send?.(message);
 }};
+
+/** 🪢 For the load script: ends the worker and everything it started (its process group on POSIX, its process tree on Windows) the moment the channel to its pool closes. The worker leads its own process group, so a signal to its service never reaches it, and a service that is killed (SIGKILL, out of memory, a crash past its exit hook) runs no sweep: without this a load nobody waits for kept its gigabytes until it finished. Returns the function that unties it.
+ * @see ../../../../🧪️tests/🪦️slice-orphan/🟦️.ts */
+export function endWithPoolV1({channel=process,end=()=>signalProcessTreeV1(process.pid,"SIGKILL")}={}){
+ channel.once("disconnect",end);
+ return()=>channel.off("disconnect",end);
+}
 
 const DATA_STRINGS_V1=Object.freeze(["code","root","entry","source","sha256","vanishedPath"]),DATA_FLAGS_V1=Object.freeze(["replicaUnsettled","unresolvedImport"]);
 

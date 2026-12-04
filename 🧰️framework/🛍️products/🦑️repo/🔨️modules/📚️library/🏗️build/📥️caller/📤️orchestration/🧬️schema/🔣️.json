@@ -47,7 +47,18 @@
             "pattern": "^[a-zA-Z0-9_-]+$",
             "enum": [
               "prototype",
-              "release"
+              "release",
+              "build-mode"
+            ]
+          },
+          "skipCache": {
+            "const": true
+          },
+          "outputStyle": {
+            "enum": [
+              "static",
+              "stream",
+              "stream-without-prefixes"
             ]
           }
         }

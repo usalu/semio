@@ -1,0 +1,14 @@
+[
+  {
+    "macro": "artifact_persisted_tagged_binary_operation",
+    "name": "tagged_pack_source"
+  },
+  {
+    "macro": "artifact_persisted_tagged_key_value_operation",
+    "name": "tagged_key_pack_value_source"
+  },
+  {
+    "macro": "artifact_persisted_tagged_field_value_operation",
+    "name": "tagged_field_pack_value_source"
+  }
+]

@@ -1,5 +1,8 @@
 //! 🧪️ Flat original span arrays retain their wire order across packed page boundaries.
-use super::*;
+use semio_framework_value::{
+    retained_clone::RetainedCloneRef, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneStep,
+};
+use semio_s_artifact_raster_raster_model::{RasterSelectionSpan, RasterSelectionSpans, RasterSpanPage};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_framework_value::{ToValue,retained_clone::OriginalEffectReply};
 use semio_framework_value::persistent::PersistentList;
@@ -45,7 +48,7 @@ fn packed_coverage_projection_shares_pages_for_exact_work() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../fixture.json")).unwrap();
     let mut caller = caller();
     let stock = OriginalWorkFixture::stock();
-    let demand = PersistentList::<super::super::RasterSpanPage>::projection_demand();
+    let demand = PersistentList::<RasterSpanPage>::projection_demand();
     let grant = RetainedCloneGrant {
         maximum_items: 1,
         maximum_copy_bytes: demand.copy_bytes,

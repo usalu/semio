@@ -3,12 +3,13 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdtempSync,readFileSync,rmSync}from"node:fs";
+import{existsSync,mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{EDIT_HEALTH_POLICY_V1 as policy,awaitHealthyTreeV1,createEditHealthCheckerV1,createEditHealthRuntimeV1,editBatchV1,editHealthDeferralTextV1,editHealthDeferralV1,editLaneOfV1,foldEditHealthV1,parseEditHealthRecordV1,readEditHealthV1,writeEditHealthV1,type EditHealthEventV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
 import{editHealthStoreRootV1,editHealthWithoutFixesV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
-import{createEditHealthPortsV1,editOutcomeOfTypecheckV1,editorsOfV1}from"../🔌️adapters/🟦️.ts";
+import{createEditHealthPortsV1,editOutcomeOfTypecheckV1,editorsOfV1,runEditHealthGrantV1}from"../🔌️adapters/🟦️.ts";
+import capacityFixture from"./🔣️capacity.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
@@ -233,6 +234,19 @@ test("a peer waits for a broken tree for a bounded time, goes on when it heals, 
  expect(editHealthDeferralTextV1({origin:"m1",agent:"H1",lane:"typescript",files:["a.ts"],sinceMs:NOW,ageMs:5000})).toContain("H1 auf m1");
 });
 
+test("a stalled fleet health read respects the deadline and caller cancellation",async()=>{
+ const read=()=>new Promise<readonly EditHealthRecordV1[]>(()=>{});
+ const notices:string[]=[];
+ const base={read,now:Date.now,sleep:async()=>{},say:(line:string)=>{notices.push(line);}};
+ expect(await awaitHealthyTreeV1({...base,limits:{...policy,maximumWaitMilliseconds:20}})).toBe("gave-up");
+ expect(notices.at(-1)).toContain("starting anyway");
+
+ const controller=new AbortController();
+ const pending=awaitHealthyTreeV1({...base,signal:controller.signal});
+ controller.abort();
+ expect(await pending).toBe("cancelled");
+});
+
 test("the typecheck answer becomes an outcome: failed files from errors and drift, missing packages are inconclusive",()=>{
  const error=(file:string,message:string)=>({file,line:4,code:"TS2307",message});
  expect(editOutcomeOfTypecheckV1({status:"passed",diagnostics:[],drift:[]})).toEqual(ok);
@@ -304,6 +318,11 @@ test("a long command waits in the asked languages, only for a break that is not 
  expect(lines).toEqual([]);
  expect(await waitForHealthyTreeV1({...base,environment:{},read:async()=>{throw Error("nfs stalled");}})).toBe("healthy");
  expect(await waitForHealthyTreeV1({...base,environment:{}})).toBe("skipped");
+ const failedEnvironment:Record<string,string|undefined>={};
+ const brokenRead=async()=>[foldEditHealthV1(undefined,"m1","typescript",broken(["a.ts"]),"H1",clock)];
+ await expect(waitForHealthyTreeV1({...base,read:brokenRead,environment:failedEnvironment,say:()=>{throw Error("notice failed");}})).rejects.toThrow("notice failed");
+ expect(failedEnvironment[policy.waitedVariable]).toBe("1");
+
 });
 
 test("the store of a machine is named by the variable first, then by the machine file, else the command does not wait",async()=>{
@@ -314,4 +333,42 @@ test("the store of a machine is named by the variable first, then by the machine
   expect(editHealthStoreRootV1(root,{})).toBe("/mnt/store");
   expect(editHealthStoreRootV1(root,{[policy.storeVariable]:"/env/store"})).toBe("/env/store");
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the TypeScript compiler inherits the one retained edit-health admission",async()=>{
+ const directory=scratch(),controller=new AbortController(),timeout=setTimeout(()=>controller.abort(Error("nested admission waited")),3000);
+ const environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:"stale-grant-0000"};
+ const {reserveRootCommandCapacityV1}=await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts");
+ const {withTypecheckCompilerCapacityV1}=await import("../../../../📚️library/🏗️build/🔬️typecheck/🛂️capacity/🟦️.ts");
+ const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>reserveRootCommandCapacityV1({...input,directory,environment,sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:10,openFilesMaximum:10000,attachedImages:0},swappedOutMegabytes:0}),write:()=>undefined});
+ try{
+  await runEditHealthGrantV1("edit-health typescript",async inherited=>{
+   expect(inherited?.SEMIO_HOST_CAPACITY_GRANT).toBeDefined();expect(inherited?.SEMIO_HOST_CAPACITY_GRANT).not.toBe(environment.SEMIO_HOST_CAPACITY_GRANT);
+   await withTypecheckCompilerCapacityV1({...environment,...inherited},controller.signal,async child=>{
+    expect(child.SEMIO_HOST_CAPACITY_GRANT).toBe(inherited?.SEMIO_HOST_CAPACITY_GRANT);
+    const grants=readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));expect(grants).toHaveLength(1);
+    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,retainReservation:true,observedMegabytes:null});
+    expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toHaveLength(0);
+   });
+  },controller.signal,reserve);
+ }finally{clearTimeout(timeout);rmSync(directory,{recursive:true,force:true});}
+},10000);
+
+test("edit health sizes TypeScript from measured capacity and never runs after denied admission",async()=>{
+ const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️capacity.py")],{input:JSON.stringify(capacityFixture),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(capacityFixture.cases.map(row=>[row.megabytes,row.granted?"done":"refused"]));
+ const signal=new AbortController().signal,seen:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>}[]=[],released:string[]=[];
+ let permitted=true,ran=0;
+ const reserve=(input:{label:string;megabytes?:number;retainReservation?:boolean;signal:AbortSignal})=>{seen.push(input);return{granted:Promise.resolve(permitted?{jobs:1,megabytes:input.megabytes??768,environment:{SEMIO_HOST_CAPACITY_GRANT:"original-grant"}}:undefined),release:()=>released.push(input.label),ended:async()=>{}};};
+ for(const row of capacityFixture.cases){
+  permitted=row.granted;
+  const action=()=>runEditHealthGrantV1(row.label,async environment=>{ran++;expect(environment?.SEMIO_HOST_CAPACITY_GRANT??null).toBe(row.inherit?"original-grant":null);return "done";},signal,reserve);
+  if(row.granted)expect(await action()).toBe("done");else await expect(action()).rejects.toThrow("capacity");
+  expect(seen.at(-1)?.megabytes??null).toBe(row.megabytes);
+  expect(seen.at(-1)?.retainReservation??false).toBe(row.inherit);
+  if(row.inherit)expect(await seen.at(-1)?.observe?.(process.pid)).toBeNull();
+ }
+ expect(ran).toBe(capacityFixture.cases.filter(row=>row.granted).length);
+ expect(released).toHaveLength(capacityFixture.cases.length);
 });

@@ -5,6 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {randomUUID} from "node:crypto";
 import {runScheduledV1} from "../../🎟️ticket/🟦️.ts";
+import {runSchedulerCliV1} from "../../⌨️command/🟦️.ts";
 import {HOST_SERVICE_CLASS_V1,learnedHostSlicePeakV1,openHostSchedulerStoreV1,recordHostServicePeakV1,recordHostSlicePeakV1,scheduledEstimateV1} from "../🟦️.ts";
 
 const base=mkdtempSync(join(tmpdir(),"semio-learn-"));
@@ -24,6 +25,25 @@ test("jobs with an observed peak teach their class, jobs without do not",async()
  const estimate=await scheduledEstimateV1("phase:learn-test",64,environment);
  expect(estimate.learnedPeakMegabytes).toBeGreaterThanOrEqual(900);
  expect(estimate.limitMegabytes).toBeGreaterThanOrEqual(Math.round(900*1.25));
+},60000);
+
+test("the scheduler CLI reserves and enforces the learned memory estimate on its next invocation",async()=>{
+ const own={...environment,SEMIO_LANGUAGE:"en",SEMIO_SCHEDULER_DIRECTORY:join(base,"cli-scheduler"),SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"cli-capacity")};
+ const store=openHostSchedulerStoreV1(own),className="phase:cli-learn-test",observedPeak=1050;
+ for(let index=0;index<12;index++)await runScheduledV1(store,request("measured-"+index,className),async()=>({exit:"ok",observedPeakMegabytes:observedPeak}));
+ await settle(async()=>(await scheduledEstimateV1(className,512,own)).learnedPeakMegabytes!==undefined);
+ const args=["run","--key=retry","--peak-mb=512","--estimate-class="+className,"--","fixture-command"];
+ const python="import math,sys; round_positive = lambda value: math.floor(value+0.5); print(round_positive(round_positive(int(sys.argv[1])*1.25)*1.25))";
+ const oracle=Bun.spawnSync([Bun.which("python3")??"python3","-I","-c",python,String(observedPeak)]);
+ expect(oracle.exitCode).toBe(0);
+ const estimate=Number(new TextDecoder().decode(oracle.stdout).trim());
+ const limited:NonNullable<NonNullable<Parameters<typeof runSchedulerCliV1>[4]>["limited"]>=async options=>{
+  const [running]=(await store.snapshot()).running;
+  expect(running?.reserveMegabytes).toBe(estimate);
+  expect(options.policy.memoryMegabytes).toBe(estimate);
+  return {kind:"ok",limitMegabytes:estimate,peakMegabytes:observedPeak,exitCode:0,signal:null,durationMilliseconds:5,enforcement:"watchdog"};
+ };
+ expect(await runSchedulerCliV1("/w",args,own,()=>{},{store,limited})).toBe(0);
 },60000);
 
 test("the host service learns its own bounded peak in a class no client shares",async()=>{

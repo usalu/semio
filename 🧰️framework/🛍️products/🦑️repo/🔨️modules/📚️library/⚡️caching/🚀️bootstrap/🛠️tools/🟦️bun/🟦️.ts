@@ -12,7 +12,8 @@ import {requireNativeStoragePathV1} from "../../../../../../../../🔨️modules
 import { createHash } from "node:crypto";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { inflateRawSync } from "node:zlib";
+import { bunArchiveExecutable } from "../../../../../🚀️launcher/🗃️archive/🟨️.mjs";
+export { bunArchiveExecutable };
 import {captureOwnedCommandV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../📦️packages/🟦️typescript/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import manifestSchema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -21,36 +22,11 @@ import { withResourceLeases } from "../../../../../../../../🔨️modules/🏃�
 import { runtimeExecutableV1, runtimeIdentityV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
 type BunDistribution = { platform: string; arch: string; musl: boolean; archive: string; bytes: number; sha256: string };
-
-
 /** 🧭️ Selects the authored portable Bun release without changing the installed runtime. */
 export function bunDistribution(version: string, platform: string, arch: string, musl: boolean): BunDistribution {
   const row = version === manifest.version && manifest.distributions.find(row => row.platform === platform && row.arch === arch && row.musl === musl);
   if (!row) throw new Error(`Unsupported pinned Bun: ${version} ${platform}/${arch}${musl ? "/musl" : ""}`);
   return row;
-}
-
-/** 📦️ Extracts only the executable from a checksum-verified ordinary ZIP release. */
-export function bunArchiveExecutable(archive: Buffer, member: string): Buffer {
-  for (let at = Math.max(0, archive.length - 22); at >= Math.max(0, archive.length - 65557); at--) {
-    if (archive.readUInt32LE(at) !== 0x06054b50) continue;
-    let cursor = archive.readUInt32LE(at + 16);
-    for (let index = 0; index < archive.readUInt16LE(at + 10); index++) {
-      if (archive.readUInt32LE(cursor) !== 0x02014b50) throw new Error("Invalid Bun ZIP directory");
-      const nameLength = archive.readUInt16LE(cursor + 28), name = archive.subarray(cursor + 46, cursor + 46 + nameLength).toString();
-      if (name === member) {
-        const flags = archive.readUInt16LE(cursor + 8), method = archive.readUInt16LE(cursor + 10), size = archive.readUInt32LE(cursor + 20), expanded = archive.readUInt32LE(cursor + 24), local = archive.readUInt32LE(cursor + 42);
-        if (flags & 1 || ![0, 8].includes(method) || expanded > 256 * 1024 * 1024 || archive.readUInt32LE(local) !== 0x04034b50) throw new Error("Invalid Bun ZIP executable");
-        const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28), compressed = archive.subarray(start, start + size);
-        const payload = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: expanded });
-        if (compressed.length !== size || payload.length !== expanded) throw new Error("Invalid Bun ZIP size");
-        return payload;
-      }
-      cursor += 46 + nameLength + archive.readUInt16LE(cursor + 30) + archive.readUInt16LE(cursor + 32);
-    }
-    break;
-  }
-  throw new Error("Bun archive has no selected executable");
 }
 
 /** 🧭️ Selects whether the caller needs an owned installation or can reuse the running runtime. */

@@ -46,3 +46,13 @@ test("stop ends every live generation, says which, and reports a stopped host; w
  expect(result.code).toBe(0);expect(result.signals.sort()).toEqual(["SIGTERM:31","SIGTERM:32"]);expect(result.out).toContain("Stopping 2 repo graph service process(es): 31, 32");expect(result.out).toContain("has stopped");
  const none=await run("stop",[]);expect(none.code).toBe(0);expect(none.signals).toEqual([]);expect(none.out).toContain("No repo graph service is running");
 });
+
+
+test("read-only status resolves a verified current-checkout service without graph admission",async()=>{
+ const {statusImplementationV1}=await import("../../⌨️command/🌐️host/🔭️status/🟨️.mjs"),fixture=await import("./status-fixture.json"),{default:Ajv}=await import("ajv");
+ const {identity,rows,alivePids,expected}=fixture.default,alive=(pid:number)=>alivePids.includes(pid);
+ const accepts=new Ajv().compile({type:"object",required:["pid","implementation","identity"],properties:{pid:{enum:alivePids},implementation:{type:"string",pattern:"^[0-9a-f]{64}$"},identity:{type:"object",required:["root","state"],properties:{root:{const:identity.root},state:{const:identity.state}}}}});
+ const independent=rows.filter(accepts).sort((a,b)=>b.startedAt-a.startedAt)[0]?.implementation;
+ expect(independent).toBe(expected);expect(statusImplementationV1({identity,rows,alive})).toBe(expected);
+ expect(statusImplementationV1({identity,rows:[],alive})).toBeUndefined();
+});

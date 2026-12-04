@@ -1,11 +1,13 @@
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {expect,setDefaultTimeout,test} from "bun:test";
+import Ajv from "ajv";
+import cases from "./📋️cooldown.json" with {type:"json"};
 import {createHash} from "node:crypto";
 import {encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../../🟦️.ts";
 import {RefusalCooldownsV1,type RefusalCooldownPolicyV1} from "../../🧊️cooldown/🟦️.ts";
-import {readRemoteExecutionPolicyV1,type RemoteExecutionDigestV1,type RemoteExecutionWorkerRegistrationV1} from "../../../🟦️.ts";
+import {readRemoteExecutionPolicyV1,requireRemoteExecutionShapeV1,type RemoteExecutionDigestV1,type RemoteExecutionWorkerRegistrationV1} from "../../../🟦️.ts";
 import schema from "../../../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex");
@@ -196,4 +198,24 @@ test("the claim width of a worker is the smallest of its free slots, the whole f
  expect(width({freeMegabytes:8000,load:10.5}),"1.5 per core on 8 cores leaves 1 core").toMatchObject({count:1,limit:"cpu",cpu:1});
  expect(width({freeMegabytes:8000,load:12}),"no core left").toMatchObject({count:0,limit:"cpu",cpu:0});
  expect(width({freeMegabytes:8000,load:1,headroom:false}),"a machine without headroom lends none").toMatchObject({count:0});
+});
+
+test("fleet load validates an active memory cooldown after a concurrent action completes",async()=>{
+ const {memory,scheduler,elapse}=harness({refusalCooldownSeconds:20}),big=memory.action(peak(3000),"big-active"),small=memory.action(peak(1000),"small-active");
+ scheduler.acceptLoad(report("one"));const one=worker(scheduler,"one");
+ submitted(scheduler,big);const large=await polled(scheduler,one.id,200);
+ submitted(scheduler,small);const little=await polled(scheduler,one.id,200);
+ scheduler.report(one.id,large.task!.id,refused("memory"));
+ scheduler.report(one.id,little.task!.id,{version:1,outcome:"completed",status:{code:0,message:""},actionResult:Buffer.from(encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0})).toString("base64")});
+ const load=scheduler.fleetLoad(),row=claim(scheduler,"one");
+ expect(row.claim.cooldowns).toEqual([cases.activeAfterSuccess]);
+ expect(()=>requireRemoteExecutionShapeV1("FleetLoad",load,"fleet load")).not.toThrow();
+ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/FleetLoad"});
+ expect(validate(load),JSON.stringify(validate.errors)).toBe(true);
+ const invalid=structuredClone(load) as any;invalid.machines[0].claim.cooldowns[0].streak=cases.invalidStreak;
+ expect(()=>requireRemoteExecutionShapeV1("FleetLoad",invalid,"fleet load")).toThrow();expect(validate(invalid)).toBe(false);
+ submitted(scheduler,memory.action(peak(4000),"blocked-active"));expect((await polled(scheduler,one.id,30)).task).toBeNull();
+ elapse(21);scheduler.acceptLoad(report("one"));const next=await polled(scheduler,one.id,200);expect(next.task).not.toBeNull();
+ scheduler.report(one.id,next.task!.id,refused("memory"));
+ expect(claim(scheduler,"one").claim.cooldowns[0]).toMatchObject({streak:1,secondsLeft:20});
 });

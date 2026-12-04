@@ -35,6 +35,10 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 65536
+            },
+            "stream": {
+              "const": true,
+              "description": "Bound each forwarded chunk instead of the cumulative stream; output remains forwarded under backpressure."
             }
           }
         },

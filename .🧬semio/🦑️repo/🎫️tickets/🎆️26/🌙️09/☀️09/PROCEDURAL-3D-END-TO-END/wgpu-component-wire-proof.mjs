@@ -8,7 +8,12 @@ import { verifySemanticDescriptorPairBytesV1 } from "../../../../../../../🧰�
 
 import { builtPluginModulesRootIn, developmentRuntimeRoot, readActivationReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 
-import { serveInstanceRootsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts";
+import { activationComponentDigestV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
+import { canonicalReactLease, canonicalReactOrigin, canonicalInstalledBytes } from "./🔍️canonical-react-lease.mjs";
+import { validateReactInstall } from "./🔍️watch-evidence.mjs";
+import { verifyGeneration3dSourceCoverage } from "./generation3d-source-proof.mjs";
+import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+
 
 const args = process.argv.slice(2);
 const activationOptions = args.filter(arg => arg.startsWith("--activated="));
@@ -17,41 +22,67 @@ if (activationOptions.length > 1 || (renderer !== undefined && renderer !== "rea
   throw Error("Expected one canonical activation mode: --activated=react or --activated=wgpu");
 }
 const strict = renderer !== undefined || args.includes("--require-current");
-const origins = args.filter(arg => arg !== "--require-current" && !arg.startsWith("--activated="));
+const markerOptions = args.filter(arg => arg.startsWith("--react-marker="));
+if ((renderer === "react" && markerOptions.length !== 1) || (renderer !== "react" && markerOptions.length)) throw Error("Canonical React requires one explicit run marker");
+const origins = args.filter(arg => arg !== "--require-current" && !arg.startsWith("--activated=") && !arg.startsWith("--react-marker="));
 if (!origins.length) origins.push("http://127.0.0.1:6119");
-const packages = [
+let packages = [
   { route: "/🔌️plugin-modules/🌊️flow/", core: "semio_hub_flow_component.core.wasm", owner: "flow", root: process.env.SEMIO_PROBE_FLOW_MODULE_DIR },
   { route: "/🔌️plugin-modules/🌀️procedural/", core: "semio_hub_procedural_component.core.wasm", owner: "procedural", root: process.env.SEMIO_PROBE_RUNTIME_DIR && join(process.env.SEMIO_PROBE_RUNTIME_DIR, "components", "🌀️procedural") },
   { route: "/🧩️extension-modules/🧊️flow-extension-brep/", core: "semio_s_plugin_flow_brep_component.core.wasm", owner: "flow-extension-brep", root: process.env.SEMIO_PROBE_BREP_MODULE_DIR },
   { route: "/🧩️extension-modules/🧮️flow-extension-math/", core: "semio_s_plugin_flow_math_component.core.wasm", owner: "flow-extension-math", root: process.env.SEMIO_PROBE_MATH_MODULE_DIR },
 ];
+let reactSelected;
 if (renderer) {
   const workspace = process.cwd();
-  const runtime = developmentRuntimeRoot(workspace, "generation3d", "prototype", renderer);
-  const instance = serveInstanceRootsV1(workspace, "prototype");
+  let reactMarker;
+  if (renderer === "react") {
+    reactMarker = JSON.parse(readFileSync(markerOptions[0].slice("--react-marker=".length), "utf8"));
+    if (!reactMarker.selected || !reactMarker.input || !Number.isFinite(reactMarker.deadline) || Date.now() > reactMarker.deadline) throw Error("Canonical React marker is incomplete or expired");
+    reactSelected = canonicalReactLease(workspace, reactMarker.input, reactMarker.selected);
+    if (!reactSelected || origins.length !== 1 || origins[0] !== canonicalReactOrigin(reactSelected.lease)) throw Error("Canonical React origin differs from the leased instance");
+  }
+  const sourceCut = reactMarker && reactMarker.input.cut !== "live" ? { version: 1, sourceDigest: reactMarker.input.cut } : undefined;
+  const runtime = developmentRuntimeRoot(workspace, "generation3d", "prototype", renderer, sourceCut);
+  const instance = renderer === "react" ? { moduleRoot: reactSelected.layout.modules, activationRoot: reactSelected.layout.activation, extensionsRoot: reactSelected.layout.extensions } : undefined;
   const modules = instance?.moduleRoot ?? builtPluginModulesRootIn(workspace, "prototype");
   const extensions = instance?.extensionsRoot ?? join(runtime, "extensions");
   const receipt = readActivationReceipt(instance?.activationRoot ?? join(runtime, "activation"));
+  const sharedReceipt = renderer === "react" ? readActivationReceipt(join(runtime, "activation")) : receipt;
   if (receipt.variant !== "generation3d" || receipt.profile !== "prototype") throw Error("Unexpected canonical activation");
-  for (const row of packages) {
-    const activated = receipt.plugins.find(plugin => plugin.pluginId === row.owner);
-    if (!activated) throw Error(`Canonical activation has no ${row.owner} package`);
-    const directory = row.route.split("/").at(-2);
-    row.root = join(row.owner.startsWith("flow-extension-") ? extensions : modules, directory);
-    if (row.owner.startsWith("flow-extension-")) {
-      const install = JSON.parse(readFileSync(join(row.root, "📥️install.json"), "utf8"));
-      if (install.extensionId !== row.owner || install.moduleUrl !== row.route + "🌉️bridge.js" ||
-          install.packageHash !== activated.artifactSha256 || install.installedAt !== activated.rebuiltAt) {
-        throw Error(`Canonical extension install differs from activation: ${row.owner}`);
+  const deployment = verifyGeneration3dSourceCoverage(workspace, modules, receipt.plugins);
+  const activatedById = new Map(receipt.plugins.map(row => [row.pluginId, row]));
+  packages = [];
+  for (const { pluginId: owner, directoryName, role } of deployment) {
+    const activated = activatedById.get(owner);
+    const isExtension = role === "extension";
+    const route = `${isExtension ? MODULE_EXTENSION_ROUTE : MODULE_PLUGIN_ROUTE}/${directoryName}/`;
+    const module = join(modules, directoryName);
+    const root = isExtension ? join(extensions, directoryName) : module;
+    const cores = readdirSync(module).filter(name => name.endsWith(".core.wasm"));
+    if (cores.length !== 1) throw Error(`Expected one primary browser core for ${owner}`);
+    const rawModule = module;
+    if (renderer === "react" && await activationComponentDigestV1(rawModule) !== activated.artifactSha256) {
+      throw Error(`Private activation digest differs: ${owner}`);
+    }
+    if (isExtension) {
+      const install = JSON.parse(readFileSync(join(root, "📥️install.json"), "utf8"));
+      const shared = sharedReceipt.plugins.find(plugin => plugin.pluginId === owner);
+      const sourceActivation = renderer === "react" && install.packageHash !== activated.artifactSha256 ? shared : activated;
+      if (renderer === "react") validateReactInstall(install, sourceActivation, owner, route);
+      else if (!sourceActivation || install.extensionId !== owner || install.moduleUrl !== route + "🌉️bridge.js" ||
+          install.packageHash !== sourceActivation.artifactSha256 || install.installedAt !== sourceActivation.rebuiltAt) {
+        throw Error(`Canonical extension install differs from activation: ${owner}`);
       }
     }
+    packages.push({ route, core: cores[0], owner, root, rawModule });
   }
 }
 
 const results = [];
 
 for (const origin of origins) {
-  for (const { route, core, owner, root } of packages) {
+  for (const { route, core, owner, root, rawModule } of packages) {
     const descriptor = await fetch(new URL(route + "🔣️.json", origin), { signal: AbortSignal.timeout(10_000) });
     if (!descriptor.ok) throw Error(`${origin} ${owner} descriptor is unavailable`);
     const descriptorBytes = new Uint8Array(await descriptor.arrayBuffer());
@@ -68,7 +99,7 @@ for (const origin of origins) {
       const pack = new Uint8Array(await packResponse.arrayBuffer());
       if (renderer) {
         for (const [name, bytes] of [["🔣️.json", descriptorBytes], ["🧾️receipt.json", receiptText], ["🛂️.descriptor.semio", pack]]) {
-          if (!Buffer.from(bytes).equals(readFileSync(join(root, name)))) throw Error(`${origin} ${owner}/${name} differs from the activated package`);
+          if (!Buffer.from(bytes).equals(readFileSync(join(root, name))) || (rawModule && !Buffer.from(bytes).equals(readFileSync(join(rawModule, name))))) throw Error(`${origin} ${owner}/${name} differs from the activated package`);
         }
       }
       const receipt = parseComponentReceiptV1(receiptText);
@@ -79,7 +110,7 @@ for (const origin of origins) {
       results.push({ origin, owner, path: "🧾️receipt.json", componentSha256: receipt.wasmSha256, sourceTreeDigest: receipt.sourceTreeDigest, descriptorSha256: digest });
     }
     const base = core.slice(0, -".core.wasm".length);
-    const extraCores = root ? readdirSync(root).filter(name => name.startsWith(base) && /^\.core[0-9]+\.wasm$/u.test(name.slice(base.length))).sort() : [];
+    const extraCores = root ? readdirSync(rawModule ?? root).filter(name => name.startsWith(base) && /^\.core[0-9]+\.wasm$/u.test(name.slice(base.length))).sort() : [];
     for (const path of ["🌉️bridge.js", base + ".js", core, ...extraCores]) {
       const response = await fetch(new URL(route + path, origin), { signal: AbortSignal.timeout(30_000) });
       const type = response.headers.get("content-type") ?? "";
@@ -97,9 +128,16 @@ for (const origin of origins) {
         const staged = createHash("sha256");
         for await (const chunk of createReadStream(join(root, path))) staged.update(chunk);
         if (staged.digest("hex") !== digest) throw Error(`${origin} ${owner}/${path} differs from the selected staging directory`);
+        if (rawModule && rawModule !== root) {
+          const owned = createHash("sha256");
+          if (path.endsWith(".js")) owned.update(canonicalInstalledBytes(path, readFileSync(join(rawModule, path))));
+          else for await (const chunk of createReadStream(join(rawModule, path))) owned.update(chunk);
+          if (owned.digest("hex") !== digest) throw Error(`${origin} ${owner}/${path} differs from the activated component`);
+        }
       }
       results.push({ origin, owner, path, bytes, sha256: digest });
     }
   }
 }
+if (reactSelected && !canonicalReactLease(process.cwd(), reactSelected.input, reactSelected)) throw Error("Canonical React lease vanished during wire proof");
 console.log(JSON.stringify(results, null, 2));

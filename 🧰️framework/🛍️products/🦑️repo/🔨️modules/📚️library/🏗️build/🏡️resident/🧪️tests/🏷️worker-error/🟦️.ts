@@ -19,8 +19,12 @@ test("a result arriving after exit remains readable until IPC drains",async()=>{
  expect(new Ajv().validate({type:"object",required:["graph","message"],properties:{graph:{type:"object"},message:{const:"done"}},additionalProperties:false},fixture)).toBe(true);
  const child=Object.assign(new EventEmitter(),{pid:12345,exitCode:null,signalCode:null,connected:true,stderr:new EventEmitter(),send:()=>true});let spool="";
  const worker=createProcessWorkerV1("unused",{},process.env,{spawn:(_url:unknown,_args:unknown,options:{env:Record<string,string>})=>{spool=options.env.SEMIO_SLICE_SPOOL!;return child;}}),messages:unknown[]=[],order:string[]=[];
- worker.on("message",(message:unknown)=>{messages.push(message);order.push("message");});worker.on("exit",()=>order.push("exit"));
- const graphFile=join(spool,"graph.json");writeFileSync(graphFile,JSON.stringify(fixture.graph));child.emit("exit",0,null);await new Promise(resolve=>setTimeout(resolve,30));child.emit("message",{type:fixture.message,graphFile});child.emit("disconnect");child.emit("close",0,null);await new Promise(resolve=>setTimeout(resolve,60));
+ worker.on("message",(message:unknown)=>{messages.push(message);order.push("message");});
+ const exited=new Promise<void>(resolve=>worker.on("exit",()=>{order.push("exit");resolve();}));
+ const graphFile=join(spool,"graph.json");writeFileSync(graphFile,JSON.stringify(fixture.graph));child.emit("exit",0,null);
+ await new Promise<void>(resolve=>setImmediate(resolve));
+ child.emit("message",{type:fixture.message,graphFile});child.emit("disconnect");child.emit("close",0,null);
+ await exited;
  expect(messages).toEqual([{type:fixture.message,graph:fixture.graph}]);expect(order).toEqual(["message","exit"]);
 });
 
@@ -28,8 +32,16 @@ const runChild=(body:string)=>new Promise<any>((resolve,reject)=>{
   const file=join(base,"child-"+Math.random().toString(16).slice(2)+".mjs");
   writeFileSync(file,`import {errorMessageV1,parentPort} from ${JSON.stringify(processModule)};\n${body}\n`);
   const worker=createProcessWorkerV1(pathToFileURL(file),{},{});
-  worker.on("message",message=>resolve(message));worker.on("error",reject);worker.on("exit",code=>{if(code!==0)reject(Error("child exit "+code));});
+  worker.on("message",message=>resolve(message));worker.on("error",reject);worker.on("exit",code=>reject(Error("child exited "+code+" before sending its result")));
 });
+
+test("a real slice worker cannot turn an invalid result spool into an unhandled host rejection",async()=>{
+ const arrived=await runChild(`const {join}=await import("node:path"),{writeFileSync}=await import("node:fs");
+ const graphFile=join(process.env.SEMIO_SLICE_SPOOL,"graph.json");
+ writeFileSync(graphFile,"{");
+ process.send({type:"done",graphFile});`);
+ expect(arrived).toMatchObject({type:"error",message:expect.stringMatching(/^Slice result unreadable: /u)});
+},20000);
 
 test("a real child process that fails with a refused place hands root, entry, code and errno to the service; the old text-and-stack message loses them",async()=>{
   const refused=`const error=Object.assign(Error("Relative filesystem fstatat failed (EPERM)"),{code:"EPERM",errno:-1,root:"/Users/w/Documents/semio",entry:"inner"});`;
@@ -40,7 +52,7 @@ test("a real child process that fails with a refused place hands root, entry, co
   expect(deniedPlaceOfV1(arrived)).toBe("root=/Users/w/Documents/semio entry=inner code=EPERM");
   const legacy=await runChild(refused+`parentPort.postMessage({type:"error",message:String(error.message),stack:String(error.stack)});`);
   expect(deniedPlaceOfV1(Object.assign(new Error(legacy.message),{stack:legacy.stack})),"without the data the place is gone").toBeUndefined();
-});
+},20000);
 
 test("a refusal of the graph keeps its name and values and wins over a plain code, text without data stays an error without extras",()=>{
   const refusal=Object.assign(new Error("unserved build.graph.wanted-expired {}"),{name:"RepoError",code:"unserved",key:"build.graph.wanted-expired",values:{wanted:3}});

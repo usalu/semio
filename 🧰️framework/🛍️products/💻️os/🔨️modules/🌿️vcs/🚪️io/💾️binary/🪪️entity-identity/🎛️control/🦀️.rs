@@ -13,7 +13,19 @@ pub type Observer<'a>=dyn FnMut(NativeEncodeProgress)->bool+Send+'a;
 pub type Observer<'a>=dyn FnMut(NativeEncodeProgress)->bool+'a;
 
 /// 🧵️ One caller observer and consuming ownership receipt fund every physical authoring stage.
-enum Receipt<'a>{Native(NativeEncodeContinuation),Forwarded(NativeForwardedEncodeContinuation<'a>),Retirement(NativeRetirementEncodeContinuation<'a>)}
+trait ForwardedHop{
+    fn encode(&mut self,observer:&mut dyn FnMut(NativeEncodeProgress)->bool,operation:&mut dyn FnMut(&mut NativeEncodeControl<'_>)->Result<(),ValueError>)->Result<(),ValueError>;
+}
+impl ForwardedHop for NativeForwardedEncodeContinuation<'_>{
+    fn encode(&mut self,observer:&mut dyn FnMut(NativeEncodeProgress)->bool,operation:&mut dyn FnMut(&mut NativeEncodeControl<'_>)->Result<(),ValueError>)->Result<(),ValueError>{
+        NativeForwardedEncodeContinuation::encode(self,observer,|control|operation(control)).map_err(|failure|hop_refusal(failure.output.map(Ok),failure.operation,failure.context,failure.receipt_refusal))
+    }
+}
+#[cfg(not(target_arch="wasm32"))]
+type ForwardedHopObject<'a>=dyn ForwardedHop+Send+'a;
+#[cfg(target_arch="wasm32")]
+type ForwardedHopObject<'a>=dyn ForwardedHop+'a;
+enum Receipt<'a>{Native(NativeEncodeContinuation),Forwarded(NativeForwardedEncodeContinuation<'a>),BorrowedForwarded(&'a mut ForwardedHopObject<'a>),Retirement(NativeRetirementEncodeContinuation<'a>)}
 /// 🎟️ Lends the caller's original Work to each native hop of a local identity authority, so authored operation identities commit under the caller's own Work loan.
 pub trait IdentityWorkLender:Send{
     /// 🪢️ Runs `operation` on `control` while the caller's Work loan is installed on it.
@@ -27,8 +39,12 @@ impl<'a,O:FnMut(NativeEncodeProgress)->bool+?Sized> EntityIdentityAuthority<'a,O
     pub fn new_forwarded(maximum_bytes:usize,observer:&'a mut O,allocate:&'a mut (dyn NativeSendAllocationLoan+'a))->Result<Self,ValueError>{Ok(Self{continuation:Some(Receipt::Forwarded(NativeForwardedEncodeContinuation::new(maximum_bytes,allocate))),observer,work:None})}
     /// 🔗️ Resumes the same caller allocation port and retirement recipient across an asynchronous hop.
     pub fn resume_forwarded(continuation:NativeForwardedEncodeContinuation<'a>,observer:&'a mut O)->Self{Self{continuation:Some(Receipt::Forwarded(continuation)),observer,work:None}}
-    /// 🎟️ Installs the caller's Work lender for every later local native hop of this authority.
+    /// 🎟️ Installs the caller's Work lender for later native or forwarded authoring hops.
     pub fn with_work_lender(mut self,lender:Box<dyn IdentityWorkLender+'a>)->Self{self.work=Some(lender);self}
+    /// 📥️ Reports whether a forwarded receipt still needs its caller's Work lender.
+    pub fn needs_forwarded_work_lender(&self)->bool{
+        self.work.is_none()&&matches!(self.continuation.as_ref(),Some(Receipt::Forwarded(_)))
+    }
     /// ▶️ Continues the actual previously admitted operation with the current caller observer.
     pub fn resume(continuation:NativeEncodeContinuation,observer:&'a mut O)->Self{Self{continuation:Some(Receipt::Native(continuation)),observer,work:None}}
     /// 🫴️ Continues the original local receipt beside its caller-owned retirement recipient.
@@ -42,7 +58,20 @@ impl<'a,O:FnMut(NativeEncodeProgress)->bool+?Sized> EntityIdentityAuthority<'a,O
     /// 🪆️ Resumes only for synchronous encoding and retains all admitted charges on refusal.
     pub fn encode<T,E:From<ValueError>>(&mut self,operation:impl FnOnce(&mut NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{
         let mut observer=|event|(self.observer)(event);
-        if let Some(Receipt::Forwarded(receipt))=self.continuation.as_mut(){return receipt.encode(&mut observer,|control|Ok(operation(control))).map_err(|failure|hop_refusal(failure.output,failure.operation,failure.context,failure.receipt_refusal))?;}
+        if let Some(Receipt::Forwarded(receipt))=self.continuation.as_mut(){
+            let work=&mut self.work;
+            return receipt.encode(&mut observer,|control|Ok(match work.as_mut(){
+                Some(lender)=>{let mut operation=Some(operation);let mut output=None;let lent=lender.lend(control,&mut |control|{output=Some(operation.take().expect("identity hop runs once")(control));Ok(())});match lent{Ok(())=>output.expect("lent identity hop ran"),Err(error)=>Err(E::from(error))}},
+                None=>operation(control),
+            })).map_err(|failure|hop_refusal(failure.output,failure.operation,failure.context,failure.receipt_refusal))?;
+        }
+        if let Some(Receipt::BorrowedForwarded(receipt))=self.continuation.as_mut(){
+            let work=&mut self.work;let mut operation=Some(operation);let mut output=None;
+            receipt.encode(&mut observer,&mut |control|{
+                match work.as_mut(){Some(lender)=>lender.lend(control,&mut |control|{output=Some(operation.take().expect("identity hop runs once")(control));Ok(())})?,None=>output=Some(operation.take().expect("identity hop runs once")(control))};Ok(())
+            }).map_err(E::from)?;
+            return output.expect("identity hop runs once")
+        }
         if let Some(Receipt::Retirement(receipt))=self.continuation.as_mut(){return receipt.encode(&mut observer,|control|Ok(operation(control))).map_err(E::from)?;}
         let Some(Receipt::Native(receipt))=self.continuation.take()else{return Err(E::from(ValueError::literal(ValueRefusalKind::InvariantViolated,"identity authority lacks its cumulative receipt")))};
         let mut control=match NativeEncodeControl::resume(receipt,&mut observer){Ok(control)=>control,Err((error,receipt))=>{self.continuation=Some(Receipt::Native(receipt));return Err(E::from(error))}};
@@ -55,6 +84,17 @@ impl<'a,O:FnMut(NativeEncodeProgress)->bool+?Sized> EntityIdentityAuthority<'a,O
             None=>control.scoped_stage(operation),
         };
         match control.pause(){Ok(receipt)=>{self.continuation=Some(Receipt::Native(receipt));result}Err((error,_control))=>Err(E::from(error))}
+    }
+}
+
+impl<'a> EntityIdentityAuthority<'a>{
+    /// 🤲️ Borrows the same forwarded receipt and observer under one explicit caller Work lender.
+    pub async fn with_forwarded_work_lender<R>(&mut self,lender:Box<dyn IdentityWorkLender+'_>,operation:impl AsyncFnOnce(&mut EntityIdentityAuthority<'_>)->R)->Result<R,ValueError>{
+        if self.work.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"identity authority already has a Work lender"))}
+        let receipt:&mut ForwardedHopObject<'_>=match self.continuation.as_mut(){Some(Receipt::Forwarded(receipt))=>receipt,Some(Receipt::BorrowedForwarded(receipt))=>&mut **receipt,_=>return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"scoped Work requires the original forwarded identity receipt"))};
+        let mut observer=|event|(self.observer)(event);
+        let mut borrowed=EntityIdentityAuthority{continuation:Some(Receipt::BorrowedForwarded(receipt)),observer:&mut observer as &mut Observer<'_>,work:Some(lender)};
+        Ok(operation(&mut borrowed).await)
     }
 }
 

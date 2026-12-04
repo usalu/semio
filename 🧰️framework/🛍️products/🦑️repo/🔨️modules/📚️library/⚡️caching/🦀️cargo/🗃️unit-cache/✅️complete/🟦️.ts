@@ -39,7 +39,8 @@ export function announcedPathsV1(text:string):string[]{
 export const uncoveredOutputsV1=(have:readonly string[],need:readonly string[]):string[]=>{const present=new Set(have);return[...new Set(need)].filter(name=>!present.has(name));};
 
 /** 🔦️ The files a unit must have left in `directory` before it may be reported as done: the names its command line promises plus every path the compiler announced in `text`; returns the file names that are missing (empty when the unit is complete). A unit reported done without them lets Cargo start the dependants, whose compilers then fail with `extern location for <crate> does not exist`. */
-export function missingOutputsV1(input:Readonly<{directory:string;cwd:string;expected:readonly string[];text:string}>):string[]{
+export function missingOutputsV1(input:Readonly<{directory:string;cwd:string;expected:readonly string[];text:string;pending?:readonly string[]}>):string[]{
+ const pending=new Set((input.pending??[]).map(name=>resolve(input.directory,name)));
  const wanted=[...input.expected.map(name=>join(input.directory,name)),...announcedPathsV1(input.text).map(path=>resolve(input.cwd,path))];
- return[...new Set(wanted)].filter(path=>{try{return!lstatSync(path).isFile();}catch{return true;}}).map(path=>basename(path));
+ return[...new Set(wanted)].filter(path=>{if(pending.has(path))return false;try{return!lstatSync(path).isFile();}catch{return true;}}).map(path=>basename(path));
 }

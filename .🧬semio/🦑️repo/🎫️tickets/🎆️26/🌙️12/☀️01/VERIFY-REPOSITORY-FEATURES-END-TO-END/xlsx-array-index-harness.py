@@ -14,6 +14,9 @@ formula = json.dumps(str(schema / "🗣️vocabulary/🧮️formula/🦀️.rs")
 calculation = json.dumps(str(schema / "🧮️calculation/🦀️.rs"), ensure_ascii=False)
 source = r'''
 #![allow(dead_code)]
+extern crate self as semio_s_artifact_stdio_xlsx_base_model;
+extern crate self as semio_s_artifact_stdio_xlsx_base_vocabulary;
+pub use standards::v_ecma_376::subsets::base::schema::vocabulary::{formula,XLSX_MAX_COLUMN,XLSX_MAX_ROW};
 mod standards { pub mod v_ecma_376 { pub mod subsets { pub mod base { pub mod schema {
  pub mod snapshot {
   #[derive(Clone,Debug,PartialEq)] pub enum XlsxCellValue { Number(f64), SharedString(usize), InlineString(String), Boolean(bool), Error(String), Formula {expr:String,cached:Option<Box<XlsxCellValue>>}, Empty }

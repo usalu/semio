@@ -40,6 +40,12 @@ export class ShardInstanceLifecycles {
         return this.sendInstanceLifecycle(owner, [{ kind: "instance-open", payload: { instance: instanceId, purpose: input.purpose, activationGeneration: open.activationGeneration, requestSequence: open.requestSequence, appId: input.appId, actor: input.actor, config: input.config, assets: input.assets, capabilities: input.capabilities, quotas: input.quotas } }], budget);
       },
       poll: (budget: ShardBudget) => this.sendInstanceLifecycle(owner, [], budget),
+      pollTimer: async (id: bigint, budget: ShardBudget): Promise<unknown> => {
+        if (typeof id !== "bigint" || id < 0n || id > 0xffffffffffffffffn) throw new Error("actor-lifecycle.timer-id");
+        if (owner.close !== null) throw new Error("actor-lifecycle.timer-after-close");
+        operation.assertActive();
+        return this.sendInstanceLifecycle(owner, [{ kind: "timer", payload: { id } }], budget);
+      },
       beginClose: () => this.beginInstanceLifecycleClose(owner),
       close: async (budget: ShardBudget): Promise<unknown> => {
         const request = this.beginInstanceLifecycleClose(owner);

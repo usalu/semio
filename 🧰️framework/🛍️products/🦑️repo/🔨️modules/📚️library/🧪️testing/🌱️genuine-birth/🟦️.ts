@@ -1,4 +1,3 @@
-import{machinePathV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {prepareRepoCpuTestProfileArgumentsV1} from "../../🏗️build/⏱️profile/📊️cpu/🟨️.mjs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { realpath } from "node:fs/promises";
@@ -59,6 +58,12 @@ export async function withTargetExecutionInventoryV1(root: string, environment: 
   await verifyTargetExecutionInventoryV1(output, digest, control);
 }
 
+/** 🏛️ The original checkout of an issued invocation (its `originalRoot` inside a frozen source snapshot, else `root`): where the stores and the Nx installation live, whatever snapshot the code runs from. */
+function originalRootOf(original: ScriptInvocation, root: string): string {
+  const held = (original.capabilities as { originalRoot?: unknown }).originalRoot;
+  return typeof held === "string" && isAbsolute(held) ? resolve(held) : root;
+}
+
 /** 🧪️ Describes one test file run inside a genuine Original birth. */
 export type GenuineBunTestRequestV1 = Readonly<{ root: string; file: string; birth?: string; pattern?: string; environment?: NodeJS.ProcessEnv; signal?: AbortSignal }>;
 
@@ -88,21 +93,21 @@ export async function runGenuineBunTestV1(request: GenuineBunTestRequestV1): Pro
   await withScriptProcessEnvelope(envelope, async original => {
     if (!birth.sdk) return start(original);
     const withSdk = async (namespace: Readonly<Record<string, string | undefined>> = {}): Promise<void> => {
-    const { withRepositoryToolingStoreV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts"), { withNxToolingUseV1, nxToolingUseStorageV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/📥️use/🟦️.ts");
-    return withRepositoryToolingStoreV1(root, original, createIssuedResourceControlV1(original, "fixture:tooling-store", 0), async (_store, phase) => {
+    const { nxInstallationPathV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/🟦️.ts"), { withRepositoryToolingStoreV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts"), { withNxToolingUseV1, nxToolingUseStorageV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/📥️use/🟦️.ts");
+    return withRepositoryToolingStoreV1(originalRootOf(original, root), original, createIssuedResourceControlV1(original, "fixture:tooling-store", 0), async (_store, phase) => {
       const { newestNxAuthorizerBundleV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/📦️bundle/🟦️.ts");
-      const toolkitRoot = await realpath(machinePathV1(root, ".nx/installation")), identity = basename(toolkitRoot), bundle = newestNxAuthorizerBundleV1(dirname(dirname(toolkitRoot)), identity);
+      const toolkitRoot = await realpath(nxInstallationPathV1(originalRootOf(original, root))), identity = basename(toolkitRoot), bundle = newestNxAuthorizerBundleV1(dirname(dirname(toolkitRoot)), identity);
       if (bundle === undefined) throw Error("Installed Nx authorizer bundle required");
-      return withNxToolingUseV1(nxToolingUseStorageV1(root), { identity, toolkitRoot, authorizer: basename(bundle), invocation: original }, phase, () => start(original, { SEMIO_NX_TOOLING_ROOT: toolkitRoot, SEMIO_NX_TOOLING_IDENTITY: identity, SEMIO_NX_AUTHORIZER_ROOT: bundle, ...namespace }));
+      return withNxToolingUseV1(nxToolingUseStorageV1(originalRootOf(original, root)), { identity, toolkitRoot, authorizer: basename(bundle), invocation: original }, phase, () => start(original, { SEMIO_NX_TOOLING_ROOT: toolkitRoot, SEMIO_NX_TOOLING_IDENTITY: identity, SEMIO_NX_AUTHORIZER_ROOT: bundle, ...namespace }));
     });
     };
     if (!birth.namespace) return withSdk();
-    const { withRepositoryNxStorageV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🟦️.ts"), { prepareNxGraphCacheStorageV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"), { prepareNxToolingStorageV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts"), { projectionAdmissionV1 } = await import("../../🏗️build/📥️source/🔏️closure/🔁️dependencies/🟦️.ts");
+    const { nxInstallationPathV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/🟦️.ts"), { withRepositoryNxStorageV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🟦️.ts"), { prepareNxGraphCacheStorageV1 } = await import("../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"), { prepareNxToolingStorageV1 } = await import("../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts"), { projectionAdmissionV1 } = await import("../../🏗️build/📥️source/🔏️closure/🔁️dependencies/🟦️.ts");
     const phase = createIssuedResourceControlV1(original, "fixture:nx-storage", 0);
-    await prepareNxToolingStorageV1(root, original, phase);
-    await prepareNxGraphCacheStorageV1(root, original, phase, 0, "queued");
-    return withRepositoryNxStorageV1(root, original, phase, async bind => {
-      const identity = basename(await realpath(machinePathV1(root, ".nx/installation"))), admission = projectionAdmissionV1(createRequire(import.meta.url)("../../🟨️.mjs"));
+    await prepareNxToolingStorageV1(originalRootOf(original, root), original, phase);
+    await prepareNxGraphCacheStorageV1(originalRootOf(original, root), original, phase, 0, "queued");
+    return withRepositoryNxStorageV1(originalRootOf(original, root), original, phase, async bind => {
+      const identity = basename(await realpath(nxInstallationPathV1(originalRootOf(original, root)))), admission = projectionAdmissionV1(createRequire(import.meta.url)("../../🟨️.mjs"));
       admission.admit();
       const watcher = birth.watcher ? createHash("sha256").update(`${root}\0${birth.id}`).digest("hex").slice(0, 24) : undefined, bound = await bind(identity, watcher === undefined ? null : createHash("sha256").update(`${root}\0${birth.id}\0graph`).digest("hex"), admission.identity(), root, watcher);
       try { return await withSdk({ ...bound.environment, SEMIO_NX_IMPLEMENTATION_IDENTITY: admission.identity(), SEMIO_NX_WATCHER_IDENTITY: watcher }); } finally { await bound.release(); }

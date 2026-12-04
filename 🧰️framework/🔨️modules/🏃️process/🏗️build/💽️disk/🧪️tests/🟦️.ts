@@ -6,9 +6,11 @@ import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import{afterAll,expect,test}from"bun:test";
 import corpus from"./🔣️.json"with{type:"json"};
+import serial from"./📋️serial.json"with{type:"json"};
+import decisionSchema from"../🧬️schema/🔣️.json"with{type:"json"};
 import{reportBoundaryErrorV1}from"../../🗣️language/📣️progress/🟦️.ts";
 import{renderRepoErrorV1,repoErrorExitCodeV1}from"../../🗣️language/🚨️error/🟦️.ts";
-import{diskAdmissionNeedBytesV1,diskAdmissionShortfallBytesV1,formatDiskBytesV1,refuseDiskAdmissionV1,refuseDiskFullV1,refuseLowSpaceV1}from"../🟦️.ts";
+import{diskAdmissionDecisionV1,diskAdmissionNeedBytesV1,diskAdmissionShortfallBytesV1,formatDiskBytesV1,refuseDiskAdmissionV1,refuseDiskFullV1,refuseLowSpaceV1}from"../🟦️.ts";
 
 const directories:string[]=[];
 afterAll(()=>{for(const path of directories)rmSync(path,{recursive:true,force:true});});
@@ -80,4 +82,15 @@ test("a critical host volume is the typed bilingual refusal, not an internal err
  const{NativeImageHostCriticalErrorV1}=require("../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts");
  const refusal=refuseDiskFullV1(new NativeImageHostCriticalErrorV1("/p",2*2**30))!;
  expect(renderRepoErrorV1(refusal,"en")).toContain("only 2 GiB free (critical below 8 GiB)");expect(renderRepoErrorV1(refusal,"de")).toContain("kritisch unter 8 GiB");
+});
+
+test("disk admission selects whole, serial, or refusal at the physical boundary",()=>{
+ const run=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️serial.py",import.meta.url)),fileURLToPath(new URL("./📋️serial.json",import.meta.url))],{encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as string[];
+ serial.cases.forEach((row,index)=>{
+  expect(decisionSchema.enum).toContain(row.expected);
+  expect(diskAdmissionDecisionV1({...row,partition:"/"},row.allowSerial),row.name).toBe(row.expected);
+  expect(oracle[index],row.name).toBe(row.expected);
+ });
 });

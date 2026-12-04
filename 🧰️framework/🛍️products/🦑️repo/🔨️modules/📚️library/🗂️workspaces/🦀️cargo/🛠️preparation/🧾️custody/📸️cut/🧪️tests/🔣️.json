@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "files": {
+    "recipe.ts": "export const value = 1;\n",
+    "input.txt": "a\n",
+    "output.rs": "pub const X:u8=1;\n"
+  }
+}

@@ -1,8 +1,6 @@
-import os
 exec(open('actions-lib.py').read())
 LONG=dict(timeoutMs=170000)
-G=os.path.abspath("🗑️generated"); os.makedirs(G,exist_ok=True)
-ARCHIVE=G+"/he-document.semio-archive"
+ARCHIVE="@run/he-document.semio-archive"
 H=r"""
 const R=(re)=>[...document.querySelectorAll('[data-slot=tree-item-row]')].filter(e=>re.test(e.id||''));
 window.R2=()=>R(/framework\.history\.alternative\./).find(e=>/Main line/.test(e.innerText)&&!/Current/.test(e.innerText));

@@ -105,7 +105,8 @@ test("🎟️ semantic preparation validates independent physical currencies", (
   const source = readFileSync(new URL("../../🔁️replay/🎮️operation/🦀️.rs", import.meta.url), "utf8");
   expect(source).toContain("Pending(RetainedCloneProgress)");
   expect(source).toContain("progress.fits(grant.retained_grant())");
-  expect(source).toContain("fn advance_demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, ValueError>;");
+  expect(source).toMatch(/fn advance_demands\(&self,\s*body:\s*usize,\s*maximum_work_units:\s*u64\)\s*->\s*Result<semio_framework_value::RetirementDemand,\s*ValueError>\s*;/u);
+  expect(source).toMatch(/self\.cursor\.advance_demands\(body,\s*maximum_work_units\)/u);
   expect(source).toContain("pub fn next_demand(&self, body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>");
 });
 

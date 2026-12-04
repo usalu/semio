@@ -5,9 +5,10 @@ import {casPartitionBudgetV1,type CasPartitionBudgetV1,type CasPartitionV1} from
 import {readdirSync} from "node:fs";
 import {join,relative} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {followAbort,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📚️ The tuning of the recovery: the time one collector may take, how many consumers a refusal names, the entry budget of one size measurement, the environment variable that marks a child of the recovery and the consumers a refusal always names when they hold bytes (the image slack and the replica store). */
-export type DiskRecoveryPolicyV1=Readonly<{version:1;collectorBudgetMilliseconds:number;consumerBudgetMilliseconds:number;consumerCount:number;measureEntryLimit:number;environmentChild:string;environmentBunCache:string;namedConsumers:readonly string[];watermark:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;deadlineMilliseconds:number}>}>;
+export type DiskRecoveryPolicyV1=Readonly<{version:1;collectorBudgetMilliseconds:number;consumerBudgetMilliseconds:number;consumerCount:number;measureEntryLimit:number;environmentChild:string;environmentDeferred:string;environmentBunCache:string;namedConsumers:readonly string[];watermark:Readonly<{intervalMilliseconds:number;cooldownMilliseconds:number;deadlineMilliseconds:number}>}>;
 export const DISK_RECOVERY_POLICY_V1:DiskRecoveryPolicyV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Policy.const)));
 /** 🗣️ The bilingual catalog of the recovery; its refusal renders at the command line like every other refusal. */
 export const DISK_RECOVERY_TEXTS_V1=bindCatalogV1("disk-recovery",schema.definitions.Messages.const);
@@ -24,10 +25,18 @@ export type DiskWriterRowV1=Readonly<{id:string;priority:number;inodeRank?:numbe
 export const DISK_WRITERS_V1:readonly DiskWriterRowV1[]=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Writers.const)));
 
 /** 🔌️ A registered writer bound to its collector: what it holds now and how to free it; `collect` answers the bytes it claims to have freed (the recovery trusts the volume, not the claim). */
-export type DiskWriterV1=Readonly<{row:DiskWriterRowV1;root:string;measure(signal?:AbortSignal):Promise<number>|number;describe?(signal?:AbortSignal):Promise<Readonly<{root?:string;command?:string}>|undefined>;collect?(request:Readonly<{needBytes:number;signal?:AbortSignal}>):Promise<number>}>;
+export type DiskWriterV1=Readonly<{row:DiskWriterRowV1;root:string;measure(signal?:AbortSignal):Promise<number>|number;describe?(signal?:AbortSignal):Promise<Readonly<{root?:string;command?:string}>|undefined>;collect?(request:Readonly<{needBytes:number;inodePressure?:Readonly<{path:string;device:string;floor:number}>;signal?:AbortSignal}>):Promise<number>}>;
 
 /** 🌡️ What the volume says: its mount, size and the bytes a writer may still use; `undefined` is "not measurable". */
 export type DiskFactsV1=Pick<CasPartitionV1,"partition"|"totalBytes"|"freeBytes">;
+
+/** 🔢️ The readiness floor and a fresh inode reading from its volume. */
+type DiskInodeTargetV1=Readonly<{needed:number;free():number|null;pressure?:Readonly<{path:string;device:string;floor:number}>}>;
+const inodeTargetMetV1=(target:DiskInodeTargetV1|undefined):boolean=>{
+ if(target===undefined)return false;
+ const free=target.free();
+ return free!==null&&Number.isSafeInteger(free)&&free>=target.needed;
+};
 
 /** ✅️ Proves the registry: unique ids and priorities, a command for every writer, a collector that can run for every row the gate frees, and the manual rows last. */
 export function requireDiskWritersV1(rows:readonly DiskWriterRowV1[]=DISK_WRITERS_V1):readonly DiskWriterRowV1[]{
@@ -74,50 +83,64 @@ export async function recoverDiskV1(input:Readonly<{facts():DiskFactsV1|undefine
  const done=(verdict:DiskRecoveryV1["verdict"],consumers:readonly DiskConsumerV1[]=[]):DiskRecoveryV1=>Object.freeze({verdict,facts,needBytes:input.needBytes,mustFreeBytes:judged.mustFreeBytes,targetFreeBytes:judged.targetFreeBytes,steps:Object.freeze(steps.slice()),consumers});
  if(facts===undefined||judged.action==="fixed-shares")return done("fixed-shares");
  if(judged.action==="allow")return done("admit");
- facts=(await collectInOrderV1({facts:input.facts,current:facts,targetFreeBytes:judged.targetFreeBytes,writers:input.writers,language:input.language,report:write,signal:input.signal,budgetMilliseconds:input.budgetMilliseconds,steps}))??facts;
+ const partition=facts.partition,sameVolume=()=>{const next=input.facts();return next?.partition===partition?next:undefined;};
+ facts=(await collectInOrderV1({facts:sameVolume,current:facts,targetFreeBytes:judged.targetFreeBytes,writers:input.writers,language:input.language,report:write,signal:input.signal,budgetMilliseconds:input.budgetMilliseconds,steps}))??facts;
  judged=judgeDiskV1(facts,input.needBytes);
  if(facts.freeBytes>=judged.mustFreeBytes){write(text("recovery.done",{partition:facts.partition,free:formatDiskBytesV1(facts.freeBytes)}));return done("admit");}
- return done("refuse",await consumersOfV1(input.writers,input.signal));
+ const consumers=await consumersOfV1(input.writers,input.signal);input.signal?.throwIfAborted();
+ facts=sameVolume()??facts;judged=judgeDiskV1(facts,input.needBytes);
+ if(facts.freeBytes>=judged.mustFreeBytes){write(text("recovery.done",{partition:facts.partition,free:formatDiskBytesV1(facts.freeBytes)}));return done("admit");}
+ return done("refuse",consumers);
 }
 
 /** 🧬️ Whether freeing a writer returns bytes to the host volume at once: its registered relief, except that a writer whose relief is the image gives host bytes directly on a platform whose partitions are plain directories (`imageBacked` false), where no image sits between the cache and the volume. */
 export function diskReliefV1(row:Pick<DiskWriterRowV1,"relief">,imageBacked:boolean):DiskWriterRowV1["relief"]{return row.relief==="image"&&!imageBacked?"host":row.relief;}
 
 /** 🪜️ Runs the collectors that give bytes to the host volume in the order of the registry until `targetFreeBytes` are free: the volume is read again after each one (the claim of a collector is not trusted), a failing or too slow collector never stops the next, progress lines go to `report` in the language asked for and cancellation stops between collectors. Answers the last reading of the volume. */
-export async function collectInOrderV1(input:Readonly<{facts():DiskFactsV1|undefined;current:DiskFactsV1;targetFreeBytes:number;writers:readonly DiskWriterV1[];language:DiskLanguageV1;report?(line:string):void;signal?:AbortSignal;budgetMilliseconds?:number;startKey?:string;sweep?:boolean;scarce?:"inodes";steps:Array<{id:string;freedBytes:number;freeBytes:number;failure?:string}>}>):Promise<DiskFactsV1>{
+export async function collectInOrderV1(input:Readonly<{facts():DiskFactsV1|undefined;current:DiskFactsV1;targetFreeBytes:number;writers:readonly DiskWriterV1[];language:DiskLanguageV1;report?(line:string):void;signal?:AbortSignal;budgetMilliseconds?:number;startKey?:string;sweep?:boolean;scarce?:"inodes";inodeTarget?:DiskInodeTargetV1;steps:Array<{id:string;freedBytes:number;freeBytes:number;failure?:string}>}>):Promise<DiskFactsV1>{
  const text=(key:string,values:Record<string,string|number>)=>diskTextV1(key,input.language,values),write=input.report??(()=>undefined);
  let facts=input.current;
- write(text(input.startKey??"recovery.start",{partition:facts.partition,free:formatDiskBytesV1(facts.freeBytes),target:formatDiskBytesV1(input.targetFreeBytes)}));
+ const inodeTarget=input.scarce==="inodes"?input.inodeTarget:undefined;
+ const displayInodes=(value:number|null|undefined)=>value!==null&&value!==undefined&&Number.isSafeInteger(value)&&value>=0?value:"?";
+ if(inodeTarget!==undefined)write(text("recovery.inode-start",{partition:facts.partition,free:displayInodes(inodeTarget.free()),needed:inodeTarget.needed}));
+ else write(text(input.startKey??"recovery.start",{partition:facts.partition,free:formatDiskBytesV1(facts.freeBytes),target:formatDiskBytesV1(input.targetFreeBytes)}));
  const order=input.writers.filter(writer=>(writer.row.relief==="host"||input.sweep===true&&writer.row.relief==="image")&&writer.row.collector!=="manual"&&writer.collect!==undefined).sort((first,second)=>input.scarce==="inodes"?(first.row.inodeRank??Infinity)-(second.row.inodeRank??Infinity)||first.row.priority-second.row.priority:first.row.priority-second.row.priority);
  for(const writer of order){
   input.signal?.throwIfAborted();
+  const inodeBefore=input.inodeTarget?.free();
+  if(inodeBefore!==undefined&&inodeBefore!==null&&Number.isSafeInteger(inodeBefore)&&inodeBefore>=input.inodeTarget!.needed)break;
   write(text("recovery.collector-start",{id:writer.row.id}));
   input.signal?.throwIfAborted();
   const before=facts.freeBytes;let failure:string|undefined;
-  const limit=AbortSignal.timeout(input.budgetMilliseconds??DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds),signal=input.signal?AbortSignal.any([input.signal,limit]):limit;
-  try{await writer.collect!({needBytes:Math.max(0,input.targetFreeBytes-before),signal});}
+   try{await withDeadline(input.budgetMilliseconds??DISK_RECOVERY_POLICY_V1.collectorBudgetMilliseconds,input.signal,signal=>writer.collect!({needBytes:Math.max(0,input.targetFreeBytes-before),...inodeTarget?.pressure===undefined?{}:{inodePressure:inodeTarget.pressure},signal}));}
   catch(error){if(input.signal?.aborted)throw error;failure=String((error as Error)?.message??error).slice(0,200);}
   const next=input.facts();if(next!==undefined)facts=next;
   const freed=Math.max(0,facts.freeBytes-before);
   input.steps.push(failure===undefined?{id:writer.row.id,freedBytes:freed,freeBytes:facts.freeBytes}:{id:writer.row.id,freedBytes:freed,freeBytes:facts.freeBytes,failure});
-  write(failure===undefined?text("recovery.step",{id:writer.row.id,freed:formatDiskBytesV1(freed),free:formatDiskBytesV1(facts.freeBytes)}):text("recovery.failed",{id:writer.row.id,message:failure}));
+  if(inodeTarget!==undefined){
+   const values={id:writer.row.id,before:displayInodes(inodeBefore),after:displayInodes(inodeTarget.free()),needed:inodeTarget.needed};
+   write(failure===undefined?text("recovery.inode-step",values):text("recovery.inode-failed",{...values,message:failure}));
+  }else write(failure===undefined?text("recovery.step",{id:writer.row.id,freed:formatDiskBytesV1(freed),free:formatDiskBytesV1(facts.freeBytes)}):text("recovery.failed",{id:writer.row.id,message:failure}));
   if(facts.freeBytes>=input.targetFreeBytes&&input.sweep!==true)break;
  }
  return facts;
 }
 
-/** 🧹️ Runs every collector of the registry that has one, the writers that relieve the image included, once and in priority order, whatever the volume says in between: a write that failed with "no space left" inside an image or a quota does not show in the free bytes of the host, so the stop condition of `recoverNeedV1` would never collect. Answers the steps taken, the bytes the host gained and the largest consumers left. */
-export async function sweepDiskV1(input:Readonly<{facts():DiskFactsV1|undefined;needBytes:number;scarce?:"inodes";census?:Readonly<{root:string;limit?:number}>;writers:readonly DiskWriterV1[];language:DiskLanguageV1;report?(line:string):void;signal?:AbortSignal;budgetMilliseconds?:number}>):Promise<DiskRecoveryV1>{
+/** 🧹️ Sweeps managed collectors after a write refusal, or stops targeted inode recovery when the affected volume reaches its readiness floor. */
+export async function sweepDiskV1(input:Readonly<{facts():DiskFactsV1|undefined;needBytes:number;scarce?:"inodes";inodeTarget?:DiskInodeTargetV1;census?:Readonly<{root:string;limit?:number}>;writers:readonly DiskWriterV1[];language:DiskLanguageV1;report?(line:string):void;signal?:AbortSignal;budgetMilliseconds?:number}>):Promise<DiskRecoveryV1>{
  const steps:Array<{id:string;freedBytes:number;freeBytes:number;failure?:string}>=[],facts=input.facts();
- const done=(consumers:readonly DiskConsumerV1[]=[]):DiskRecoveryV1=>Object.freeze({verdict:steps.length?"admit" as const:"refuse" as const,facts:input.facts()??facts,needBytes:input.needBytes,mustFreeBytes:input.needBytes,targetFreeBytes:input.needBytes,steps:Object.freeze(steps.slice()),consumers});
- if(facts===undefined)return done();
- await collectInOrderV1({facts:input.facts,current:facts,targetFreeBytes:facts.freeBytes+input.needBytes,writers:input.writers,language:input.language,report:input.report,signal:input.signal,budgetMilliseconds:input.budgetMilliseconds,startKey:"recovery.start-need",sweep:true,scarce:input.scarce,steps});
+ const done=(admitted:boolean,consumers:readonly DiskConsumerV1[]=[]):DiskRecoveryV1=>Object.freeze({verdict:admitted?"admit":"refuse",facts:input.facts()??facts,needBytes:input.needBytes,mustFreeBytes:input.needBytes,targetFreeBytes:input.needBytes,steps:Object.freeze(steps.slice()),consumers});
+ input.signal?.throwIfAborted();
+ if(inodeTargetMetV1(input.inodeTarget))return done(true);
+ if(facts===undefined)return done(false);
+ await collectInOrderV1({facts:input.facts,current:facts,targetFreeBytes:facts.freeBytes+input.needBytes,writers:input.writers,language:input.language,report:input.report,signal:input.signal,budgetMilliseconds:input.budgetMilliseconds,startKey:"recovery.start-need",sweep:true,scarce:input.scarce,inodeTarget:input.inodeTarget,steps});
+ if(inodeTargetMetV1(input.inodeTarget))return done(true);
  if(input.scarce==="inodes"&&input.census!==undefined&&input.report!==undefined){
   const rows=inodeCensusV1(input.census.root,input.census.limit??DISK_RECOVERY_POLICY_V1.measureEntryLimit,input.signal);
   if(rows.length===0)input.report(diskTextV1("recovery.inode-census-none",input.language,{root:input.census.root}));
   for(const row of rows.slice(0,8))input.report(diskTextV1("recovery.inode-holder",input.language,{root:row.root,entries:row.entries,partial:row.partial?" (at least)":""}));
  }
- return done(steps.length?[]:await consumersOfV1(input.writers,input.signal));
+ return done(input.inodeTarget===undefined&&steps.length>0,steps.length?[]:await consumersOfV1(input.writers,input.signal));
 }
 
 /** 📥️ Makes `needBytes` free on a volume for a stage that waits to start: the collectors of the registry run in priority order (derivable artefacts first, the least recently used cache objects and the user files later, the image slack last) until the volume has the need, with progress lines and cancellation; when nothing collectable remains it answers the largest consumers, each with the exact command that frees it. It judges by the need alone (no cushion or reserve of the derived budget) and works on any volume size. @see ./🧪️tests/🟦️.ts */
@@ -137,8 +160,8 @@ export async function recoverNeedV1(input:Readonly<{facts():DiskFactsV1|undefine
 
 /** 🔎️ The largest consumers of the machine by registered writer, biggest first, each with the exact command that frees it (a writer that knows more than its row, the image with the most slack or the store of this machine, describes its own root and command); the consumers named by the policy are listed besides the largest ones whenever they hold bytes; a writer that cannot be measured is skipped, not guessed. */
 export async function consumersOfV1(writers:readonly DiskWriterV1[],signal?:AbortSignal,count:number=DISK_RECOVERY_POLICY_V1.consumerCount,options?:Readonly<{deadline:AbortSignal;report?(id:string):void}>):Promise<readonly DiskConsumerV1[]>{
- const rows:DiskConsumerV1[]=[],deadline=options?.deadline,scope=deadline&&signal?AbortSignal.any([signal,deadline]):deadline??signal;
- for(const writer of writers){
+ const rows:DiskConsumerV1[]=[],deadline=options?.deadline,scoping=new AbortController(),releases=deadline&&signal?[followAbort(scoping,signal),followAbort(scoping,deadline)]:[],scope=deadline&&signal?scoping.signal:deadline??signal;
+ try{for(const writer of writers){
   signal?.throwIfAborted();
   if(deadline?.aborted)break;
   options?.report?.(writer.row.id);
@@ -151,9 +174,10 @@ export async function consumersOfV1(writers:readonly DiskWriterV1[],signal?:Abor
     scope?.throwIfAborted();
     rows.push({id:writer.row.id,root:detail?.root??writer.root,bytes,command:detail?.command??writer.row.command});
    }
-  }catch(error){if(signal?.aborted)throw error;}
- }
- const sorted=rows.sort((first,second)=>second.bytes-first.bytes||(first.id<second.id?-1:1)),top=sorted.slice(0,count);
+     }catch(error){if(signal?.aborted)throw error;}
+  }
+ }finally{for(const release of releases)release();}
+  const sorted=rows.sort((first,second)=>second.bytes-first.bytes||(first.id<second.id?-1:1)),top=sorted.slice(0,count);
  return Object.freeze([...top,...sorted.slice(count).filter(row=>DISK_RECOVERY_POLICY_V1.namedConsumers.includes(row.id))]);
 }
 

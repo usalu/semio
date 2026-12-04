@@ -22,11 +22,14 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import corpus from "../🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import resources from "../📄️resources/🧬️schema/🔣️.json" with { type: "json" };
 import resourceCases from "../📄️resources/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
+import pageSchema from "../../../../🔌️mcp/🧬️schema/🗂️path-page.json" with { type: "json" };
+import ticketPageSchema from "../../../../🔌️mcp/🧬️schema/🎫️ticket-page.json" with { type: "json" };
 
 const policy = Object.freeze(schema.$defs.InstalledProtocol.const), root = findWorkspaceRoot(import.meta.dirname);
 const ajv = new Ajv({ strict: false, allErrors: true });
 const resourceAjv = new ResourceAjv({ strict: false, allErrors: true }); resourceAjv.addSchema(resources);
 const resourceValidators = { files: resourceAjv.getSchema(resources.$id + "#/$defs/FilesResource")!, folders: resourceAjv.getSchema(resources.$id + "#/$defs/FoldersResource")! };
+const validatePage = resourceAjv.compile(pageSchema);
 function physical(value: string): string { assert.equal(resolve(value), value); assert.ok(value.length <= policy.maximumPhysicalPathUnits && !value.includes("\0")); return value; }
 function key(value: string | number | undefined): string { return typeof value + ":" + value; }
 function content(field: "files" | "folders", text: string): Record<string, string>[] {
@@ -67,6 +70,7 @@ async function conversation(ports: ScopePorts, directory: string, expected: Read
   let terminal: Awaited<ReturnType<typeof closeOwnedCommandChannelV1>> | undefined;
   const refuse = (error: unknown): void => { if (!failed) { failed = true; failure = error; } };
   const pending = new Map<string, string>(), completed = new Set<string>(), serverIds = new Set<string>();
+  const progressValues: number[] = [];
   const transport: { onmessage?: (message: JSONRPCMessage) => void; onerror?: (error: Error) => void; onclose?: () => void; start(): Promise<void>; send(message: JSONRPCMessage): Promise<void>; close(): Promise<void> } = {
     async start() {
       pump = (async () => {
@@ -77,7 +81,13 @@ async function conversation(ports: ScopePorts, directory: string, expected: Read
           const message = JSONRPCMessageSchema.parse(JSON.parse(line));
           if ("method" in message) {
             if ("id" in message) { const id = key(message.id); assert.ok(serverIds.size < policy.maximumServerRequests && !serverIds.has(id)); serverIds.add(id); }
-            else assert.ok(++notifications <= policy.maximumNotifications);
+            else {
+              assert.ok(++notifications <= policy.maximumNotifications);
+              if (message.method === "notifications/progress") {
+                const progress = message.params?.progress;
+                if (typeof progress === "number") progressValues.push(progress);
+              }
+            }
           } else { const id = key(message.id); assert.ok(pending.has(id) && !completed.has(id), "Unsolicited or duplicate native response refused"); pending.delete(id); completed.add(id); }
           transport.onmessage?.(message);
         }
@@ -104,7 +114,31 @@ async function conversation(ports: ScopePorts, directory: string, expected: Read
       const field = read.field as "files" | "folders", actual = content(field, resource.text as string);
       assert.deepEqual(actual.map(value => value.path).sort(), expected[field], profile + ":" + name + ":" + field);
     }
-    assert.equal(pending.size, 0); assert.equal(completed.size, 4); if (failed) throw failure;
+    const templates = await client.listResourceTemplates();
+    assert.deepEqual(templates.resourceTemplates.map(value => value.uriTemplate).sort(), [...Object.values(pageSchema.definitions.Protocol.const.templates), ticketPageSchema.definitions.Protocol.const.template].sort());
+    for (const field of ["files", "folders"] as const) {
+      const base = `repo://${field}/page?limit=1`, rows: string[] = [], cursors = new Set<string>();
+      let uri = base;
+      for (let count = 0; count <= expected[field].length; count++) {
+        const from = progressValues.length;
+        const response = await client.readResource({ uri }, { onprogress: () => undefined });
+        const reports = progressValues.slice(from);
+        const resource = response.contents[0]!;
+        assert.ok("text" in resource);
+        const page = JSON.parse(resource.text);
+        assert.equal(validatePage(page), true, JSON.stringify(validatePage.errors));
+        assert.equal(reports[0], 0);
+        assert.ok((reports.at(-1) ?? 0) > 0);
+        rows.push(...page.items.map((row: { path: string }) => row.path));
+        if (page.nextCursor === undefined) break;
+        assert.ok(!cursors.has(page.nextCursor));
+        cursors.add(page.nextCursor);
+        uri = base + "&cursor=" + page.nextCursor;
+      }
+      assert.deepEqual(rows.sort(), expected[field]);
+    }
+    await assert.rejects(client.readResource({uri: "repo://files/page?directory=%2e%2e"}), {code:-32602});
+    assert.equal(pending.size, 0); assert.ok(completed.size >= 8); if (failed) throw failure;
   } catch (error) { refuse(error); }
   try { await client.close(); await transport.close(); } catch (error) { refuse(error); }
   if (failed) throw failure;
@@ -147,7 +181,7 @@ registerBuildTestLawV1("official installed repo MCP SDK bounds explicit sibling 
       checkResourceLeaseControl(control);
       const directory = paths.get(row.name)!, expected = await inventory(directory, control);
       assert.deepEqual(expected.files, row.files.map(value => value.path).sort()); assert.deepEqual(expected.folders, [...row.folders].sort());
-      const run = await withOwnedCommandChannelV1(before.record.executable, [...policy.args, directory], root, { control, env: scriptInvocationEnvironment(original, { ...environment, SEMIO_REPO_MCP_CLIENT: profile }), output: policy.output }, async channel => {
+      const run = await withOwnedCommandChannelV1(before.dispatcher?.path ?? before.record.executable, [...policy.args, directory], root, { control, env: scriptInvocationEnvironment(original, { ...environment, SEMIO_REPO_MCP_CLIENT: profile }), output: policy.output }, async channel => {
         return conversation({ check: () => checkResourceLeaseControl(control), read: () => readOwnedCommandChannelLineV1(channel), write: text => writeOwnedCommandChannelV1(channel, { version: 1, text }), close: () => closeOwnedCommandChannelV1(channel) }, directory, expected, profile, row.name);
       });
       assert.equal(run.capture.status, run.value.terminal!.status); assert.equal(run.capture.signal, run.value.terminal!.signal);

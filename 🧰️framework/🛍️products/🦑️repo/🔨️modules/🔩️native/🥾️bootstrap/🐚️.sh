@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # #region 🔖️Header
 # Zero-touch macOS/Linux bootstrap: the native C/C++ toolchain (apt-get, dnf, pacman, zypper or Homebrew; pinned Zig when Linux cannot install packages), the Node.js
-# the build tool runs on (`package.json` engines.node), rustup with the `rust-toolchain.toml` pin, .NET, and uv (the pinned Go that builds the launcher is fetched by the launcher installer from the Go rows of the same pins, and the repository provisions it into its tools partition afterwards),
+# the build tool runs on (`package.json` engines.node), rustup with the `rust-toolchain.toml` pin, .NET, and uv,
 # then the `repo` launcher built from the checkout (it provisions the pinned JavaScript runtime itself, so no Bun is installed here),
 # the dependency scopes (`repo dependencies sync --all`, as the CI jobs of a fresh checkout do: the planner of every later `repo run` imports `typescript` from them) and `workspace:setup`. Every downloaded installer is pinned and sha256-verified before it runs,
 # from `🧬️schema/🔣️.json` next to this script; the runtime pins live in the launcher registry.
@@ -110,12 +110,22 @@ resolve_repo_root() {
 }
 REPO_ROOT="$(resolve_repo_root)"
 BOOTSTRAP_COMMAND="${1:-setup}"
+LAUNCHER_DESTINATION=""
 case "$BOOTSTRAP_COMMAND" in
+launcher)
+  shift
+  if [ "$#" -gt 0 ]; then
+    LAUNCHER_DESTINATION="$1"
+    [ -n "$LAUNCHER_DESTINATION" ] || { printf '%s\n' "Launcher destination cannot be empty / Launcher-Ziel darf nicht leer sein" >&2; exit 1; }
+    case "$LAUNCHER_DESTINATION" in /*) ;; *) LAUNCHER_DESTINATION="$PWD/$LAUNCHER_DESTINATION" ;; esac
+    shift
+  fi
+  ;;
 setup|rust|node|rust-toolchain)
   shift || true
   ;;
 *)
-  printf '%s\n' "usage: bash 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh setup|rust|node|rust-toolchain" >&2
+  printf '%s\n' "usage: bash 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh setup|rust|node|rust-toolchain|launcher [destination]" >&2
   exit 1
   ;;
 esac
@@ -127,9 +137,11 @@ cd "$REPO_ROOT" || exit 1
 SKIP_REPO_BOOTSTRAP="${SKIP_REPO_BOOTSTRAP:-0}"
 LOCAL_BIN="${HOME}/.local/bin"
 PINS_FILE="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧬️schema/🔣️.json"
-LAUNCHER_INSTALL="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🐚️.sh"
+LAUNCHER_INSTALL="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🟨️.mjs"
 LAUNCHER_REGISTRY="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
 LAUNCHER_BIN="${XDG_DATA_HOME:-$HOME/.local/share}/semio/launcher/bin"
+INSTALLATION_VERIFY="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs"
+BOOTSTRAP_REPO=""
 
 log() {
   printf '[semio] %s\n' "$*" >&2
@@ -814,7 +826,61 @@ install_pinned_rust_toolchain() {
   log "Installing the rust-toolchain.toml toolchain…"
   unset RUSTUP_TOOLCHAIN
   cd "$REPO_ROOT" || return 1
-  rustup toolchain install --no-self-update
+  install_rustup_toolchain_with_receipt
+}
+
+rustup_attempt_toolchain() {
+  local pattern="$1" config selection toolchain
+  config="$(pwd -P)/rust-toolchain.toml"
+  [ -f "$config" ] && [ ! -L "$config" ] || return 1
+  selection="$(RUSTUP_AUTO_INSTALL=0 RUSTUP_NO_UPDATE_CHECK=1 rustup show active-toolchain 2>&1)" || true
+  case "$selection" in
+    "error: override toolchain '"*"' is not installed: the toolchain file at '$config' specifies an uninstalled toolchain")
+      toolchain="${selection#*\'}"
+      toolchain="${toolchain%%\'*}" ;;
+    *" (overridden by '$config')") toolchain="${selection%% *}" ;;
+    *) return 1 ;;
+  esac
+  case "$toolchain" in *[!a-z0-9-]*) return 1 ;; esac
+  printf '%s\n' "$toolchain" | grep -Eq "$pattern" || return 1
+  printf '%s\n' "$toolchain"
+}
+
+rustup_attempt_owned() {
+  local receipt="$1" toolchain="$2" saved
+  [ -f "$receipt" ] && [ ! -L "$receipt" ] || return 1
+  [ "$(wc -c < "$receipt")" -eq "$((${#toolchain} + 1))" ] || return 1
+  IFS= read -r saved < "$receipt" && [ "$saved" = "$toolchain" ]
+}
+
+install_rustup_toolchain_with_receipt() {
+  local policy prefix pattern toolchain tools target receipt owned=0
+  policy="$(grep -F '"RustupInstallation":' "$PINS_FILE")" || return 1
+  prefix="$(pin_field "$policy" attemptPrefix)"
+  pattern="$(pin_field "$policy" attemptToolchain)"
+  if [ -n "$prefix" ] && [ -n "$pattern" ] && toolchain="$(rustup_attempt_toolchain "$pattern")"; then
+    tools="$RUSTUP_HOME/toolchains"
+    target="$tools/$toolchain"
+    receipt="$RUSTUP_HOME/$prefix$toolchain"
+    if [ ! -L "$tools" ] && { [ ! -e "$tools" ] || [ -d "$tools" ]; } && [ ! -L "$target" ]; then
+      if rustup_attempt_owned "$receipt" "$toolchain"; then
+        owned=1
+        if [ -d "$target" ] && [ ! -L "$target/bin" ] && [ ! -e "$target/bin/rustc" ] && [ ! -L "$target/bin/rustc" ]; then
+          log "Repairing the interrupted installation of ${toolchain}… / Unterbrochene Installation von ${toolchain} wird repariert…"
+          rustup toolchain uninstall "$toolchain" || return $?
+          [ ! -e "$target" ] && [ ! -L "$target" ] || return 1
+        fi
+      elif [ ! -e "$target" ] && [ ! -e "$receipt" ] && [ ! -L "$receipt" ]; then
+        (umask 077; set -o noclobber; printf '%s\n' "$toolchain" > "$receipt") || return 1
+        command -p sync || return 1
+        owned=1
+      fi
+    fi
+  fi
+  rustup toolchain install --no-self-update || return $?
+  if [ "$owned" = 1 ] && rustup_attempt_owned "$receipt" "$toolchain"; then
+    rm -f -- "$receipt" || return 1
+  fi
 }
 
 unpack_tar_xz() {
@@ -1242,31 +1308,6 @@ link_user_tool() {
   ln -sfn "$source" "$LOCAL_BIN/$name"
 }
 
-link_pinned_go() {
-  local row version sha platform arch share partition source
-  row="$(host_pin go)" || return 0
-  version="$(pin_field "$row" version)"
-  sha="$(pin_field "$row" sha256)"
-  platform="$(host_platform)" || return 0
-  arch="$(host_arch)" || return 0
-  share="${XDG_DATA_HOME:-$HOME/.local/share}/semio/go/v$version/bin/go"
-  partition="$REPO_ROOT/.cache/b/t/m/native/go/$version/$platform-$arch-${sha:0:16}/bin/go"
-  if [ -x "$share" ]; then
-    source="$share"
-  elif [ -x "$partition" ]; then
-    source="$partition"
-  elif command -v go >/dev/null 2>&1; then
-    source="$(command -v go)"
-    if [ "$source" = "$LOCAL_BIN/go" ]; then
-      return 0
-    fi
-  else
-    return 0
-  fi
-  link_user_tool "$source" go
-  link_user_tool "$(dirname "$source")/gofmt" gofmt
-}
-
 link_installed_rust() {
   local name found
   link_user_tool "$CARGO_HOME/bin/rustup" rustup
@@ -1284,17 +1325,37 @@ link_installed_rust() {
   done
 }
 
+verified_repo() {
+  node "$INSTALLATION_VERIFY" "$LAUNCHER_BIN/repo"
+}
+
 ensure_launcher() {
+  local installed physical_seed
   export PATH="$LOCAL_BIN:$PATH"
-  log "Building the repo launcher (it provisions the pinned JavaScript runtime itself)…"
-  bash "$LAUNCHER_INSTALL" "$LAUNCHER_BIN" || return 1
-  export PATH="$LAUNCHER_BIN:$PATH"
-  hash -r
-  [ -x "$LAUNCHER_BIN/repo" ] || {
-    log "The repo launcher was not installed into $LAUNCHER_BIN."
+  installed="$(verified_repo)" || return $?
+  if [ -n "$installed" ]; then
+    log "Reusing the verified native repository command."
+    BOOTSTRAP_REPO="$installed"
+    hash -r
+    return 0
+  fi
+  BOOTSTRAP_SEED="$(mktemp -d "${TMPDIR:-/tmp}/semio-repo-seed.XXXXXX")" || return $?
+  trap 'rm -rf -- "$BOOTSTRAP_SEED"' EXIT
+  physical_seed="$(cd -- "$BOOTSTRAP_SEED" && pwd -P)" || return $?
+  install_seed "$physical_seed" || return $?
+  BOOTSTRAP_REPO="$physical_seed/repo"
+  [ -x "$BOOTSTRAP_REPO" ] || {
+    log "The private repository bootstrap command was not installed."
     return 1
   }
-  link_user_tool "$LAUNCHER_BIN/repo" repo
+}
+
+install_seed() {
+  log "Building the native repo launcher…"
+  if [ "$BOOTSTRAP_COMMAND" = launcher ]; then
+    exec node "$LAUNCHER_INSTALL" "$1"
+  fi
+  node "$LAUNCHER_INSTALL" "$1"
 }
 #endregion 🔖️EnsureLauncher
 
@@ -1307,15 +1368,28 @@ repo_bootstrap() {
   cd "$REPO_ROOT"
   export SEMIO_WORKSPACE_ROOT="$REPO_ROOT"
   log "Installing the native repository command…"
-  repo run repo-mcp:install || return $?
-  export PATH="$LOCAL_BIN:$PATH"
+  (
+    ensure_launcher || exit $?
+    PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" run repo-mcp:install || return $?
+  ) || return $?
+  local installed
+  installed="$(verified_repo)" || return $?
+  [ -n "$installed" ] || {
+    log "Verified native repo installation generation required."
+    return 1
+  }
+  export PATH="$(dirname "$installed"):$PATH"
   hash -r
-  repo --help >/dev/null || return 1
+  [ "$(command -v repo)" = "$installed" ] || {
+    log "Current process PATH must select the installed native repository command."
+    return 1
+  }
+  "$installed" --help >/dev/null || return $?
   log "Installing the dependency scopes (the planner of every later run needs them)…"
-  repo dependencies sync --all || return $?
+  "$installed" dependencies sync --all || return $?
   log "workspace:setup…"
-  repo run workspace:setup || return $?
-  repo run @semio-tech/repo-developer-tools:setup-debugger || log "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
+  "$installed" run workspace:setup || return $?
+  "$installed" run @semio-tech/repo-developer-tools:setup-debugger || log "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
 
 }
 #endregion 🔖️RepoBootstrap
@@ -1345,7 +1419,7 @@ EOF
 }
 
 if host_is_musl; then
-  log "This Linux uses musl. The pinned Node.js, uv, rustup and Go archives are glibc builds and are not installed."
+  log "This Linux uses musl. The pinned Node.js, uv and rustup archives are glibc builds and are not installed."
   exit 1
 fi
 if [ "$BOOTSTRAP_COMMAND" = node ]; then
@@ -1362,10 +1436,15 @@ if [ "$BOOTSTRAP_COMMAND" = rust ]; then
   log "Pinned Rust and the native C/C++ compiler are ready."
   exit 0
 fi
+if [ "$BOOTSTRAP_COMMAND" = launcher ]; then
+  ensure_node || exit 1
+  ensure_user_cc || exit 1
+  ensure_rust_toolchain || exit 1
+  install_seed "${LAUNCHER_DESTINATION:-$LAUNCHER_BIN}"
+  exit $?
+fi
 persist_linux_session
 ensure_native_toolchain
-ensure_launcher || exit 1
-link_pinned_go
 ensure_node || {
   log "Node.js provisioning failed; install the Node.js version pinned in package.json engines.node and rerun setup."
   exit 1

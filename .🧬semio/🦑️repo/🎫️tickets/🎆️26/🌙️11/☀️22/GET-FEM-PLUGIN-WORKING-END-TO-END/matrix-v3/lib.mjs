@@ -229,14 +229,23 @@ export class Ctx {
     let row = await this.findRow(re);
     if (!row && group === "Load Cases" && (await this.openCases())) row = await this.findRow(re);
     if (!row) return { ok: false, why: `no tree row ${re}` };
-    const beforeId = (await this.selection()).id ?? null, t0 = Date.now();
-    const own = ((await row.innerText().catch(() => "")).match(/^(\S+) ·/) ?? [])[1];
+    const before = await this.selection(), t0 = Date.now();
+    const rowId = await row.getAttribute("id");
+    const scoped = rowId?.includes("scope:") === true;
+    const alreadySelected = (await row.getAttribute("aria-selected")) === "true";
+    const accepts = async () => {
+      const selection = await this.selection();
+      if (selection.summary || selection.n !== 1) return false;
+      if (scoped && (await row.getAttribute("aria-selected")) !== "true") return false;
+      if (scoped && selection.id !== null) return rowId.endsWith(Buffer.byteLength(selection.id, "utf8") + ":" + selection.id);
+      return alreadySelected || selection.id !== before.id || selection.text !== before.text;
+    };
+    if (alreadySelected && await accepts()) return { ok: true, ms: 0, sel: before };
     let ms = -1;
     for (let attempt = 0; attempt < 3 && ms < 0; attempt++) {
-      await row.evaluate(e => e.scrollIntoView({ block: "center" })).catch(() => {});
+      await row.scrollIntoViewIfNeeded({ timeout: 8000 });
       await row.click({ timeout: 8000 });
-      const t1 = Date.now();
-      ms = await this.until(async () => { const s = await this.selection(); if (s.summary) return false; return s.id !== beforeId || (own !== undefined && own === beforeId && Date.now() - t1 > 3000); }, 15000, 300);
+      ms = await this.until(accepts, 15000, 300);
     }
     ms = ms < 0 ? ms : Date.now() - t0;
     await this.page.waitForTimeout(900);
@@ -431,7 +440,25 @@ export class Ctx {
   }
   async setField(f, v) {
     if (["spinbutton", "textbox"].includes(f.role)) { await f.loc.fill(String(v)); await f.loc.press("Enter"); return v; }
-    if (f.role === "slider") { const tag = await f.loc.evaluate(e => e.tagName); if (tag === "INPUT") { await f.loc.fill(String(v)); await f.loc.press("Enter").catch(() => {}); } else { const cur = Number(await this.readField(f)); await f.loc.focus(); await f.loc.press(Number(v) <= cur ? "Home" : "End"); } return v; }
+    if (f.role === "slider") {
+      const tag = await f.loc.evaluate(element => element.tagName);
+      if (tag === "INPUT") {
+        await f.loc.fill(String(v));
+        await f.loc.press("Enter");
+        return v;
+      }
+      const target = Number(v);
+      if (!Number.isFinite(target)) throw Error("Slider target must be finite");
+      for (let attempt = 0; attempt < 120; attempt++) {
+        const current = Number(await this.readField(f));
+        if (!Number.isFinite(current) || same(String(current), String(target))) break;
+        const direction = Math.sign(target - current);
+        await f.loc.press(direction > 0 ? "ArrowUp" : "ArrowDown");
+        const changed = await this.until(async () => Number(await this.readField(f)) !== current, 5000, 100);
+        if (changed < 0 || direction * (target - Number(await this.readField(f))) < -1e-8) break;
+      }
+      return v;
+    }
     if (f.role === "combobox") { const r = await this.chooseOption(f.loc, typeof v === "string" && v ? new RegExp(esc(v)) : undefined, v === undefined ? { other: await this.readField(f) } : {}); return r.picked; }
     const cur = (await this.readField(f)) === "true"; if (v === undefined || v !== cur) await f.loc.click({ timeout: 6000 }); return !cur;
   }
@@ -443,13 +470,16 @@ export class Ctx {
     const before = await this.readField(f);
     const want = await this.setField(f, value);
     const exp = typeof want === "boolean" ? String(want) : String(want);
-    const ms = await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (["button", "slider"].includes(f.role) && (await this.readField(g)) !== before); }, 40000, 500);
+    const ms = await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (f.role === "button" && (await this.readField(g)) !== before); }, 40000, 500);
     f = (await this.field(label, keys)) ?? f;
     const after = await this.readField(f);
     return { pass: ms >= 0, observed: `"${label}" ${JSON.stringify(before)} -> ${JSON.stringify(after)} (wanted ${JSON.stringify(exp)}) in ${ms} ms` };
   }
 
-  actionLabel(id) { return new RegExp(`^${esc(words(id))}…?$`); }
+  actionLabel(id) {
+    const label = id === "setInteractionGranularity" ? "Set Granularity" : words(id);
+    return new RegExp("^" + esc(label) + "…?$");
+  }
   async paletteOpen() { return (await this.modelPanel().getByRole("button", { name: /^Clear Selection$/ }).count()) > 0; }
   windowPanel(win) { return win === "results" ? this.resultsPanel() : this.modelPanel(); }
   async openPalette(win = "model", probe = /^Clear Selection$/) {

@@ -1,7 +1,8 @@
 import { registerIsolatedBuildTestV1, withBuildTestInvocationV1 } from "../../../../../🧪️testing/📥️invocation/🟦️.ts";
 import { expect, test } from "bun:test";
-import { optimizeComponentCoresV1 } from "../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
+import { optimizeComponentCoresV1, verifiedStageV1, type TranspiledComponentV1 } from "../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
 import { Database } from "bun:sqlite";
+import { createHash } from "node:crypto";
 import { formatStampProtocolV1 } from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🟨️.mjs";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -240,14 +241,17 @@ registerIsolatedBuildTestV1(import.meta.path,"a blocked browser release drains r
     const result=await runStub(root,{version:1,passes:[pass]},cargo,{
       log(line){logs.push(line);if(line.includes(vector.failure)){events.push("model-failed");modelFailed.resolve();}},
       stages(component){
-        let workspace:string,transpiled:string;
+        let workspace:string,transpiled:TranspiledComponentV1;
         const crate=component.package.name,file=crate.replaceAll("-","_")+".core.wasm";
         return [
           {name:"transpile",after:[],capacity:"single",async run(context){
             workspace=join(context.generation.root,"w",crate);
-            transpiled=join(workspace,"transpiled");
-            mkdirSync(transpiled,{recursive:true});
-            writeFileSync(join(transpiled,file),Buffer.from(vector.core));
+            const directory=join(workspace,"transpiled"),core=Buffer.from(vector.core);
+            const sha256=createHash("sha256").update(core).digest("hex");
+            const key={stage:"fixture-transpile",schemaVersion:1,inputs:{core:sha256},tools:{}};
+            const stage=await context.cache.run(key,directory,async output=>{writeFileSync(join(output,file),core);},context.control.signal,file);
+            const observation=await verifiedStageV1(key,stage,directory,context.control.signal);
+            transpiled={directory,rawSha256:sha256,rawBytes:core.byteLength,strippedSha256:sha256,observation};
           }},
           {name:"model",after:[`provenance:${component.pass.id}`],capacity:"io",async run(context){
             await context.provenance();
@@ -267,8 +271,9 @@ registerIsolatedBuildTestV1(import.meta.path,"a blocked browser release drains r
             const target={pluginId:crate,packageId:crate,cratePath:root,packageName:crate,wasmOut:component.staged,role:"plugin" as const,consumes:[],dependsOn:[]};
             const deliverable={profile:"release" as const,directory:dirname(component.staged),wasm:component.staged,receipt:join(dirname(component.staged),"receipt.json")};
             const output=await optimizeComponentCoresV1({invocation,repoRoot:process.cwd(),target,deliverable,cache,work:workspace,environment:context.environment,control:context.control},transpiled,context.parallelism);
-            expect(output).toBe(join(workspace,"optimized"));
-            expect(WebAssembly.validate(readFileSync(join(output!,file)))).toBe(true);
+            if(output===null)throw Error("Release optimization did not produce its verified core");
+            expect(output.directory).toBe(join(workspace,"optimized"));
+            expect(WebAssembly.validate(readFileSync(join(output.directory,file)))).toBe(true);
             events.push("optimize-finished");
           }},
           {name:"browser",after:["model","optimize"],capacity:"single",async run(){events.push("browser");}},

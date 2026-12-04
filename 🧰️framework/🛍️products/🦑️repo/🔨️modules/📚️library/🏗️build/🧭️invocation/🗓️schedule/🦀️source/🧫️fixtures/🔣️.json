@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "files": {
+    "Cargo.toml": "[workspace]\n",
+    "Cargo.lock": "version = 4\n",
+    "crates/a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n",
+    "crates/a/src/lib.rs": "pub fn a() {}\n",
+    "crates/b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n",
+    "crates/b/src/lib.rs": "pub fn b() {}\n",
+    "extra/data.txt": "data\n",
+    "crates/a/src/🦀.rs": "unicode\n",
+    "extra/a/α.rs": "alpha\n",
+    "extra/ab/🦀.rs": "crab\n",
+    "extra/package.json": "{\"name\":\"member\"}\n"
+  },
+  "selected": [
+    "Cargo.lock",
+    "Cargo.toml",
+    "crates/a/Cargo.toml",
+    "crates/a/src/lib.rs",
+    "crates/b/Cargo.toml",
+    "crates/b/src/lib.rs",
+    "extra/data.txt",
+    "crates/a/src/🦀.rs",
+    "extra/a/α.rs",
+    "extra/ab/🦀.rs",
+    "extra/package.json"
+  ],
+  "mountCases": [
+    {
+      "mode": "absent-inferred",
+      "mount": "missing/mount",
+      "accept": true
+    },
+    {
+      "mode": "held-descendant-missing",
+      "mount": "extra",
+      "accept": false
+    },
+    {
+      "mode": "required-package-missing",
+      "mount": "crates/b",
+      "accept": false
+    },
+    {
+      "mode": "unheld-present",
+      "mount": "unheld",
+      "accept": false
+    },
+    {
+      "mode": "linked-inferred",
+      "mount": "extra",
+      "accept": false
+    },
+    {
+      "mode": "unreadable-inferred",
+      "mount": "extra",
+      "accept": false
+    },
+    {
+      "mode": "absent-lexical-neighbor",
+      "mount": "ext",
+      "accept": true
+    },
+    {
+      "mode": "absent-unicode-neighbor",
+      "mount": "extra/a/🦀",
+      "accept": true
+    },
+    {
+      "mode": "held-prefix-file-missing",
+      "mount": "extra/a",
+      "file": "extra/a/α.rs",
+      "accept": false
+    },
+    {
+      "mode": "held-unicode-file-missing",
+      "mount": "extra/ab",
+      "file": "extra/ab/🦀.rs",
+      "accept": false
+    }
+  ],
+  "stageCases": [
+    {
+      "mode": "owned-shape",
+      "name": ".0123456789a",
+      "accept": true
+    },
+    {
+      "mode": "wrong-name",
+      "name": ".0123456789z",
+      "accept": false
+    },
+    {
+      "mode": "bad-slot",
+      "name": ".0123456789a",
+      "accept": false
+    },
+    {
+      "mode": "outside-root",
+      "name": ".0123456789a",
+      "accept": false
+    },
+    {
+      "mode": "unheld-stage",
+      "name": ".0123456789a",
+      "accept": false
+    },
+    {
+      "mode": "changed-stage",
+      "name": ".0123456789a",
+      "accept": false
+    },
+    {
+      "mode": "missing-package",
+      "name": ".0123456789a",
+      "accept": false
+    },
+    {
+      "mode": "linked-ancestor",
+      "name": ".0123456789a",
+      "accept": false
+    }
+  ],
+  "windowsTargets": [
+    {
+      "root": "C:\\work\\repo",
+      "target": "C:\\work\\repo\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules",
+      "accept": true
+    },
+    {
+      "root": "C:\\work\\repo",
+      "target": "C:\\work\\repository\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules",
+      "accept": false
+    },
+    {
+      "root": "\\\\server\\share\\repo",
+      "target": "\\\\server\\share\\repo\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules",
+      "accept": true
+    },
+    {
+      "root": "C:\\work\\repo",
+      "target": "D:\\work\\repo\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules",
+      "accept": false
+    }
+  ],
+  "windowsNamespace": [
+    {
+      "root": "C:\\work\\repo",
+      "target": "\\\\?\\C:\\work\\repo\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules\\",
+      "accept": true
+    },
+    {
+      "root": "\\\\server\\share\\repo",
+      "target": "\\\\?\\UNC\\server\\share\\repo\\.cache\\b\\d\\m\\j\\aaaaaaaaaaaaaaaaaaaa\\w\\3\\node_modules\\",
+      "accept": true
+    }
+  ]
+}

@@ -8,7 +8,8 @@
     "generated": [
       "node_modules",
       "target"
-    ]
+    ],
+    "runtimeStateDirectories": ["fw/🤖️generated/process"]
   },
   "moveScopes": [
     {
@@ -102,6 +103,54 @@
     }
   ],
   "cases": [
+    {
+      "name": "published runtime state cannot own build projects",
+      "ignored": [
+        "fw/🤖️generated/process"
+      ],
+      "files": {
+        "fw/🤖️generated/process/captures/active/Cargo.toml": "[package]\nname = \"active\"\n",
+        "fw/🤖️generated/process/captures/unregistered/Cargo.toml": "[package]\nname = \"unregistered\"\n",
+        "fw/🤖️generated/process-tools/Cargo.toml": "[package]\nname = \"real\"\n"
+      },
+      "registry": {
+        "version": 1,
+        "owners": [
+          {
+            "name": "active",
+            "root": "fw/🤖️generated/process/captures/active",
+            "manifest": "fw/🤖️generated/process/captures/active/Cargo.toml",
+            "packages": []
+          },
+          {
+            "name": "gone",
+            "root": "fw/🤖️generated/process/captures/gone",
+            "manifest": "fw/🤖️generated/process/captures/gone/Cargo.toml",
+            "packages": []
+          }
+        ],
+        "catalogProviders": []
+      },
+      "findings": [
+        "row-in-excluded-tree:active",
+        "row-in-excluded-tree:gone",
+        "cargo-without-row:fw/🤖️generated/process-tools/Cargo.toml"
+      ],
+      "sync": {
+        "owners": [
+          "real@fw/🤖️generated/process-tools"
+        ],
+        "removed": [
+          "active",
+          "gone"
+        ],
+        "added": [
+          "real"
+        ],
+        "renamed": [],
+        "relocated": []
+      }
+    },
     {
       "name": "reports stale rows, unregistered modules and shadowing Cargo rows, and the sync converges",
       "files": {

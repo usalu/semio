@@ -2,7 +2,7 @@
 import {runOwnedBuildInvocationV1} from "./⌨️command/🏃️invocation/🟦️.ts";
 import{repositoryCommandKernelV1}from"./⌨️command/🧭️selection/🟦️.ts";
 import { canonicalBuildTargetV1 } from "./🎯️targets/🟦️.ts";
-import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLease,type ResourceLeaseControl} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1}from"../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { join, resolve, dirname,relative } from "node:path";
@@ -46,7 +46,7 @@ export class BuildScript extends Script {
       const { prepareCargoWorkspaceInvocation } = await import("../🗂️workspaces/🦀️cargo/🟦️.ts");
       const {repositoryCargoPreparationStorageV1}=await import("../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts");
       const { devToolingEnv } = await import("../🏃️process/🌿️environment/🟦️.ts");
-      await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(this.repoRoot), this.repoRoot, ["build", "--manifest-path", join(cwd, "Cargo.toml")], this.repoRoot, scriptInvocationEnvironment(this.invocation,process.env),scriptCompilerAdmissionControlV1(this.invocation,"cargo:font-preparation",buildBudgetMs()));
+      await prepareCargoWorkspaceInvocation(repositoryCargoPreparationStorageV1(this.originalRoot, this.implementationRoot), this.repoRoot, ["build", "--manifest-path", join(cwd, "Cargo.toml")], this.repoRoot, scriptInvocationEnvironment(this.invocation,process.env),scriptCompilerAdmissionControlV1(this.invocation,"cargo:font-preparation",buildBudgetMs()));
       const env = devToolingEnv({ SEMIO_PROCESS_OWNER_CONTEXT: JSON.stringify(repositoryProcessOwnerContextV1(cwd)), SEMIO_CARGO_ARTIFACT_POLICY: JSON.stringify(repositoryCargoArtifactBuildPolicyV1(cwd, this.repoRoot)) });
       await runOwnedCommand(process.execPath, [join(cwd, "📜️script.ts"), "build"], cwd, "canvas-font-assets:build", scriptInvocationBudget(this.invocation, buildBudgetMs()), { env, signal: this.invocation.control.signal });
       return;
@@ -94,7 +94,15 @@ class TestScript extends Script {
 
 /** 🧭️ Routes the repository's portable build commands to the selected implementation. */
 export class RepoScript extends Script {
-  async run(args:string[]):Promise<void> { const{runRepoInvocationV1}=await import("./🧭️invocation/🏃️run/🟦️.ts");await runRepoInvocationV1({root:this.repoRoot,args,signal:this.invocation.control.signal,execute:async()=>{await(await import("./🌡️host-capacity/🟦️.ts")).admitPlannedBuildCapacityV1(this.invocation.control.signal);await runOwnedBuildInvocationV1(this.repoRoot,args,this.invocation,createIssuedResourceControlV1(this.invocation,"repository:command",0));}}); }
+  async run(args:string[]):Promise<void> {
+    const {runRepoInvocationV1}=await import("./🧭️invocation/🏃️run/🟦️.ts");
+    await runRepoInvocationV1({root:this.repoRoot,args,signal:this.invocation.control.signal,execute:async(verifiedPlanBytes,phase)=>{
+      const {admitPlannedTaskExecutionV1}=await import("./🧭️invocation/🏃️run/🎫️admission/🟦️.ts");
+      const control=createIssuedResourceControlV1(this.invocation,"repository:command",0);
+      await admitPlannedTaskExecutionV1(this.repoRoot,control,phase?.needsDependencies);
+      await runOwnedBuildInvocationV1(this.repoRoot,args,this.invocation,control,verifiedPlanBytes,phase?.verifiedTaskExecution);
+    }});
+  }
 }
 
 /** 🌳️ Preserves caller cancellation and deadline while selecting configured build resources. */
@@ -117,25 +125,43 @@ export async function runBuildCliV1(root:string,typed:readonly string[],environm
   if(diagnostic[0]==="session"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runSessionCommandV1}=await import("./🪪️agent-sessions/⌨️command/🟦️.ts");process.exitCode=await runSessionCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
   if(diagnostic[0]==="claim"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runClaimCommandV1}=await import("./🏷️claims/⌨️command/🟦️.ts");process.exitCode=await runClaimCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
   {const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)&&diagnostic[0]!=="tools"){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}}
-  const{reclaimFullDiskFirstV1}=await import("./🗄️cas/🆘️full-disk/🟦️.ts");await reclaimFullDiskFirstV1(diagnostic,{workspace:root,environment,write:line=>{process.stderr.write(line+"\n");}});
-  const{attachAgentSessionV1}=await import("./🪪️agent-sessions/🟦️.ts");attachAgentSessionV1(root,environment);
-  if(diagnostic[0]==="tools"&&["exec","list"].includes(diagnostic[1]??"")){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{requiresNativeToolchainScopeV1,runToolsCommandV1}=await import("./🧰️tool-registry/⌨️command/🟦️.ts");if(!requiresNativeToolchainScopeV1(diagnostic.slice(1),process.platform)){process.exitCode=await runToolsCommandV1(diagnostic.slice(1),{environment,write:writeResultLineV1,root});return;}}
-  const{withBuildCapacityV1}=await profilePhaseV1("door.load",()=>import("./🌡️host-capacity/🟦️.ts"));
-  const{withImplementationPinV1}=await import("./📥️inputs/🔏️revision/🟨️.mjs");
-  const plannedByService=await(async()=>{try{return(await(await import("./🧭️invocation/🛰️plan/🟦️.ts")).invocationPlanRequestV1(root,args.slice(prefix),environment))!==undefined;}catch{return false;}})();
-  await profilePhaseV1("door.capacity",()=>withBuildCapacityV1(args.slice(prefix),environment,async granted=>{(await import("./🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs")).useCapacityGrantV1(()=>({handle:granted.handle,limit:granted.limit}));return profilePhaseV1("door.admitted",()=>withImplementationPinV1(()=>runAdmittedBuildCliV1(root,[...args.slice(0,prefix),...granted.args],environment)));},{plannedByService,repositoryRoot:root}));
+  let graphAdmission:ResourceLease|undefined;
+  if(environment.SEMIO_CACHE_BACKGROUND==="1"&&diagnostic[0]==="cache"){
+    const{backgroundGraphCollectorInvocationV1,tryAcquireGraphCollectorAdmissionV1}=await import("./🧹️cache-gc/🚀️launch/🟦️.ts");
+    if(backgroundGraphCollectorInvocationV1(diagnostic,environment)){
+      const{repositoryLeaseDirectoryV1}=await import("../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts");
+      graphAdmission=await tryAcquireGraphCollectorAdmissionV1(repositoryLeaseDirectoryV1(root),root);
+      if(!graphAdmission){
+        const{cacheTextV1}=await import("../⚡️caching/💾️storage/🧾️ledger/🟦️.ts");
+        const{resolveLanguageV1}=await import("../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts");
+        const{CATALOG_LANGUAGES_V1}=await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts");
+        writeResultLineV1(cacheTextV1(resolveLanguageV1(CATALOG_LANGUAGES_V1,args,environment).language,"gc.graph.running"));
+        return;
+      }
+    }
+  }
+  try{
+    const{reclaimFullDiskFirstV1}=await import("./🗄️cas/🆘️full-disk/🟦️.ts");await reclaimFullDiskFirstV1(diagnostic,{workspace:root,environment,write:line=>{process.stderr.write(line+"\n");}});
+    const{attachAgentSessionV1}=await import("./🪪️agent-sessions/🟦️.ts");attachAgentSessionV1(root,environment);
+    if(diagnostic[0]==="tools"&&["exec","list"].includes(diagnostic[1]??"")){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{requiresNativeToolchainScopeV1,runToolsCommandV1}=await import("./🧰️tool-registry/⌨️command/🟦️.ts");if(!requiresNativeToolchainScopeV1(diagnostic.slice(1),process.platform)){process.exitCode=await runToolsCommandV1(diagnostic.slice(1),{environment,write:writeResultLineV1,root});return;}}
+    const{withBuildCapacityV1}=await profilePhaseV1("door.load",()=>import("./🌡️host-capacity/🟦️.ts"));
+    const{withImplementationPinV1}=await import("./📥️inputs/🔏️revision/🟨️.mjs");
+    const plannedByService=await(async()=>{try{return(await(await import("./🧭️invocation/🛰️plan/🟦️.ts")).invocationPlanRequestV1(root,args.slice(prefix),environment))!==undefined;}catch{return false;}})();
+    const{withIdleCollectorAdmissionV1}=await import("./🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts");
+    await withIdleCollectorAdmissionV1(diagnostic,options=>profilePhaseV1("door.capacity",()=>withBuildCapacityV1(args.slice(prefix),environment,async granted=>{(await import("./🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🟨️.mjs")).useCapacityGrantV1(()=>({handle:granted.handle,limit:granted.limit}));return profilePhaseV1("door.admitted",()=>withImplementationPinV1(()=>runAdmittedBuildCliV1(root,[...args.slice(0,prefix),...granted.args],environment,granted.signal)));},{plannedByService,repositoryRoot:root,...options})),writeResultLineV1);
+  }finally{graphAdmission?.release();}
 }
 
 /** 🌡️ Creates the original script envelope and runs the CLI once the machine has admitted the invocation, so its budget starts with the grant and not with the queue. */
-async function runAdmittedBuildCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv):Promise<void> {
+async function runAdmittedBuildCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,signal?:AbortSignal):Promise<void> {
   issueRepositoryScriptProvidersV1(environment);
-  const {createScriptProcessEnvelope,readScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,SCRIPT_PROCESS_INVOCATION_ENV}=await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+  const {createScriptProcessEnvelope,readScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationSignalV1,SCRIPT_PROCESS_INVOCATION_ENV}=await import("../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
   const wire=environment[SCRIPT_PROCESS_INVOCATION_ENV];
   const incoming=wire===undefined?undefined:readScriptProcessEnvelope(JSON.parse(wire),Date.now());
   const policy=environment.SEMIO_SCRIPT_POLICY===undefined?incoming?.policy??readDefaultBuildCliPolicyV1(environment):readScriptPolicy(JSON.parse(environment.SEMIO_SCRIPT_POLICY));
   if(incoming&&(incoming.policy.owner!==policy.owner||incoming.policy.version!==policy.version||incoming.policy.maximumElapsedMilliseconds!==policy.maximumElapsedMilliseconds))throw new Error("Original build policy changed across handoff");
   const capabilities=incoming?.capabilities??await profilePhaseV1("door.capabilities",()=>createBuildBootstrapCapabilitiesV1(root,args,environment)),envelope=incoming??createScriptProcessEnvelope(policy,capabilities,Date.now());
-  await withScriptProcessEnvelope(envelope,original=>profilePhaseV1("door.script",()=>runScriptMain(new ScriptRouter(root,root).register("repo",RepoScript).register("build",BuildScript).register("test",TestScript),{invocation:original,argv:[...args]})));
+  await withScriptProcessEnvelope(envelope,original=>{const run=(invocation:typeof original)=>profilePhaseV1("door.script",()=>runScriptMain(new ScriptRouter(root,root).register("repo",RepoScript).register("build",BuildScript).register("test",TestScript),{invocation,argv:[...args]}));return signal?withScriptInvocationSignalV1(original,signal,run):run(original);});
 }
 
 

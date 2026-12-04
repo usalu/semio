@@ -3,8 +3,10 @@
 package codebase
 
 import (
+	json "encoding/json"
 	os "os"
 	filepath "path/filepath"
+	slices "slices"
 	strings "strings"
 	testing "testing"
 
@@ -15,6 +17,67 @@ import (
 )
 
 const statuteFixtureRoot = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🧪️tests/🧫️fixtures"
+
+// 🏗️TestGroupedBundleDiscovery reads the shared nested technology and bundle vectors.
+func TestGroupedBundleDiscovery(t *testing.T) {
+	raw, err := os.ReadFile(sandbox.OriginPath("..", "..", "..", "🗂️codebase", "🧪️tests", "🧫️fixtures", "grouped-bundles.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Entries      []struct{ Path, Content string }
+		Technologies []string
+		Bundles      []struct {
+			Name, Root, Kind, SourceRoot string
+			Tags                         []string
+		}
+		Lookup []struct {
+			Path string
+			Name *string
+		}
+	}
+	if err := json.Unmarshal(raw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	root := sandbox.NewRepository(t)
+	for _, row := range fixture.Entries {
+		path := filepath.Join(root, filepath.FromSlash(row.Path))
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(row.Content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	context := NewCodebaseContext(root)
+	context.LoadBundles()
+	names := make([]string, 0, len(context.Technologies))
+	for _, technology := range context.Technologies {
+		names = append(names, technology.Name)
+	}
+	if !slices.Equal(names, fixture.Technologies) {
+		t.Fatalf("technologies: %v", names)
+	}
+	if len(context.Bundles) != len(fixture.Bundles) {
+		t.Fatalf("bundles: %v", context.Bundles)
+	}
+	for i, want := range fixture.Bundles {
+		got := context.Bundles[i]
+		if got.Name != want.Name || got.Root != want.Root || string(got.Kind) != want.Kind || got.SourceRoot != want.SourceRoot || !slices.Equal(got.Tags, want.Tags) {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	}
+	for _, want := range fixture.Lookup {
+		name, _, ok := context.GetBundleInfo(want.Path)
+		if want.Name == nil {
+			if ok {
+				t.Fatalf("%s unexpectedly owned by %s", want.Path, name)
+			}
+		} else if !ok || name != model.NormalizeBundleLabel(*want.Name) {
+			t.Fatalf("%s: got %s, expected %s", want.Path, name, *want.Name)
+		}
+	}
+}
 
 // 🧫️withStatuteFixtures materialises the statutes module's shared fixtures inside a repository this test owns and binds it as the root.
 func withStatuteFixtures(t *testing.T) string {

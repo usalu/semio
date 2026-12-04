@@ -1,4 +1,6 @@
 /** 👀️ Stream-primary folder watch: the coalesced poll, its suppression while the stream is open, one stream per folder and abort on close. */
+import recoveryVectors from "./🧫️recovery.json";
+import { encodeDocumentArchiveBytes } from "../../🟦️.ts";
 import type { BackboneWorkerTestDependencies } from "../../🔨️modules/🏪️store/👷️worker/🟦️.ts";
 import { workerLawFakesV1, WORKER_LAW_ACTOR_IDENTITY_GRANT } from "../🧰️worker-law-fakes/🟦️.ts";
 import type { TestSource } from "../🧰️worker-law-fakes/🟦️.ts";
@@ -148,6 +150,112 @@ export async function registerFolderWatchTests(vitest: Vitest, dependencies: Bac
       } finally {
         (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
         closeArtifact("doc-stream");
+        installStreamMuxEndpoint(null);
+      }
+    });
+
+
+    it("retries an unreadable folder with a healthy stream and clears it only on an authoritative absence", async () => {
+      const endpoint = new FakeStreamEndpoint();
+      installStreamMuxEndpoint(endpoint);
+      const originalFetch = globalThis.fetch;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.useFakeTimers();
+      const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+      let calls = 0;
+      (globalThis as unknown as { fetch: unknown }).fetch = (_url: string, init?: RequestInit) => {
+        calls += 1;
+        if (calls === 1) return new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init?.signal?.reason), { once: true }));
+        return Promise.resolve(notFoundResponse());
+      };
+      try {
+        openArtifact(folderOnlyConfig("doc-healthy-recovery"));
+        const state = artifactState("doc-healthy-recovery")!;
+        endpoint.streams[0]!.handlers.opened?.("resumed");
+        await vi.advanceTimersByTimeAsync(15_001);
+        expect(state.status.writeFailure?.code).toBe("folder-unreadable");
+        expect(calls).toBe(1);
+        await vi.advanceTimersByTimeAsync(SANITY_POLL_MIN_MS - 15_000);
+        expect(calls).toBe(2);
+        expect(state.status.writeFailure).toBeUndefined();
+        expect(state.watchHealthy).toBe(true);
+        await vi.advanceTimersByTimeAsync(SANITY_POLL_MIN_MS);
+        expect(calls).toBe(2);
+      } finally {
+        closeArtifact("doc-healthy-recovery");
+        randomSpy.mockRestore();
+        vi.useRealTimers();
+        errors.mockRestore();
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+        installStreamMuxEndpoint(null);
+      }
+    });
+
+
+    it("retries a healthy stream failure to a valid archive and closes without another poll", async () => {
+      const endpoint = new FakeStreamEndpoint();
+      installStreamMuxEndpoint(endpoint);
+      const originalFetch = globalThis.fetch;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.useFakeTimers();
+      const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+      const archive = encodeDocumentArchiveBytes({ parent_pack: new TextEncoder().encode("recovered"), parent_spr: [], members: [] });
+      let calls = 0;
+      (globalThis as unknown as { fetch: unknown }).fetch = (_url: string, init?: RequestInit) => {
+        calls += 1;
+        if (calls === 1) return new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init?.signal?.reason), { once: true }));
+        return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, arrayBuffer: async () => archive.slice().buffer });
+      };
+      try {
+        openArtifact(folderOnlyConfig("doc-healthy-archive"));
+        const state = artifactState("doc-healthy-archive")!;
+        endpoint.streams[0]!.handlers.opened?.("resumed");
+        await vi.advanceTimersByTimeAsync(SANITY_POLL_MIN_MS + 1);
+        expect(calls).toBe(2);
+        expect(state.status.writeFailure).toBeUndefined();
+        expect([...state.folderArchive!]).toEqual([...archive]);
+        closeArtifact("doc-healthy-archive");
+        await vi.advanceTimersByTimeAsync(SANITY_POLL_MIN_MS * 2);
+        expect(calls).toBe(2);
+      } finally {
+        closeArtifact("doc-healthy-archive");
+        randomSpy.mockRestore();
+        vi.useRealTimers();
+        errors.mockRestore();
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
+        installStreamMuxEndpoint(null);
+      }
+    });
+
+    it("applies authoritative absence recovery vectors without clearing divergence or stale reads", async () => {
+      const originalFetch = globalThis.fetch;
+      installStreamMuxEndpoint(null);
+      try {
+        for (const vector of recoveryVectors) {
+          const id = `doc-absence-${vector.status}-${vector.prior}`;
+          (globalThis as unknown as { fetch: unknown }).fetch = async () => ({ ...notFoundResponse(), status: vector.status });
+          openArtifact(folderOnlyConfig(id));
+          const state = artifactState(id)!;
+          await flushMicrotasks();
+          state.status = { ...state.status, writeFailure: { code: vector.prior as "folder-unreadable" | "external-divergence" } };
+          await state.revalidateFolder();
+          expect(state.status.writeFailure?.code ?? null).toBe(vector.expected);
+          closeArtifact(id);
+        }
+        let release!: () => void;
+        (globalThis as unknown as { fetch: unknown }).fetch = async () => { await new Promise<void>((resolve) => { release = resolve; }); return notFoundResponse(); };
+        openArtifact(folderOnlyConfig("doc-stale-absence"));
+        const state = artifactState("doc-stale-absence")!;
+        await flushMicrotasks();
+        state.status = { ...state.status, writeFailure: { code: "folder-unreadable" } };
+        state.folderArchive = new Uint8Array([1]);
+        release();
+        await flushMicrotasks();
+        expect(state.status.writeFailure?.code).toBe("folder-unreadable");
+        expect([...state.folderArchive!]).toEqual([1]);
+        closeArtifact("doc-stale-absence");
+      } finally {
+        (globalThis as unknown as { fetch: unknown }).fetch = originalFetch;
         installStreamMuxEndpoint(null);
       }
     });

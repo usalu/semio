@@ -1,6 +1,7 @@
-import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {dirname,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
+import {SqliteDatabaseV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import type {TypecheckDiagnosticV1,TypecheckPolicyV1} from "../🟦️.ts";
 
 /** 🏭️ One generated input a compile cannot find and the target of the owner that produces it. */
@@ -29,8 +30,8 @@ export function typecheckMissingModulesV1(diagnostics:readonly TypecheckDiagnost
 
 /** 📜️ Reads the generator contracts of the taxonomy with a producing target. */
 export function readGeneratorContractsV1(taxonomy:string=fileURLToPath(new URL("../../../🔣️taxonomy.json",import.meta.url))):readonly GeneratorContractRowV1[]{
- const contracts=(JSON.parse(readFileSync(taxonomy,"utf8")) as {generatorContracts:Readonly<Record<string,{target?:string;ownerPath?:string;inputPatterns?:readonly string[];outputRoots?:readonly {path:string}[]}>>}).generatorContracts;
- return Object.freeze(Object.values(contracts).flatMap(row=>row.target!==undefined&&row.outputRoots!==undefined?[{target:row.target,roots:row.outputRoots.map(root=>root.path),...row.ownerPath===undefined?{}:{owner:row.ownerPath},...row.inputPatterns===undefined?{}:{inputs:row.inputPatterns}}]:[]));
+ const contracts=(JSON.parse(readFileSync(taxonomy,"utf8")) as {generatorContracts:Readonly<Record<string,{target?:string|null;ownerPath?:string|null;inputPatterns?:readonly string[];outputRoots?:readonly {path:string}[]}>>}).generatorContracts;
+ return Object.freeze(Object.values(contracts).flatMap(row=>typeof row.target==="string"&&row.outputRoots!==undefined?[{target:row.target,roots:row.outputRoots.map(root=>root.path),...row.ownerPath==null?{}:{owner:row.ownerPath},...row.inputPatterns===undefined?{}:{inputs:row.inputPatterns}}]:[]));
 }
 
 const projectFiles=(root:string,limits:TypecheckPolicyV1,found:string[],directory:string=root):void=>{
@@ -121,26 +122,27 @@ export function typecheckOutputStampV1(root:string,contracts:readonly GeneratorC
 }
 
 const skipped=new Set(["node_modules","target","🎯️target","🤖️generated","🗑️generated",".git",".cache"]);
-const expand=(root:string,segments:readonly string[],base:string,found:string[]):void=>{
+const expand=(root:string,segments:readonly string[],base:string,found:string[],directories?:Set<string>):void=>{
  const [head,...rest]=segments;
  if(head===undefined){if(existsSync(base))found.push(base);return;}
  if(head==="**"){
-  expand(root,rest,base,found);
+  directories?.add(base);expand(root,rest,base,found,directories);
   let entries;try{entries=readdirSync(base,{withFileTypes:true});}catch{return;}
-  for(const entry of entries)if(entry.isDirectory()&&!skipped.has(entry.name))expand(root,segments,join(base,entry.name),found);
+  for(const entry of entries)if(entry.isDirectory()&&!skipped.has(entry.name))expand(root,segments,join(base,entry.name),found,directories);
   return;
  }
- if(!head.includes("*")){expand(root,rest,join(base,head),found);return;}
+ if(!head.includes("*")){if(rest.length===0)directories?.add(base);expand(root,rest,join(base,head),found,directories);return;}
+ directories?.add(base);
  const pattern=new RegExp("^"+head.split("*").map(part=>part.replace(/[.+?^${}()|[\]\\]/gu,"\\$&")).join("[^/]*")+"$","u");
  let entries;try{entries=readdirSync(base,{withFileTypes:true});}catch{return;}
- for(const entry of entries)if(pattern.test(entry.name)&&(rest.length===0||entry.isDirectory()))expand(root,rest,join(base,entry.name),found);
+ for(const entry of entries)if(pattern.test(entry.name)&&(rest.length===0||entry.isDirectory()))expand(root,rest,join(base,entry.name),found,directories);
 };
 
 /** 📐️ The files the declared input patterns of a contract name (`**` any depth, `*` inside a segment), absolute. */
-export function typecheckPatternFilesV1(root:string,patterns:readonly string[]):readonly string[]{
- const found:string[]=[];
- for(const pattern of patterns)expand(root,pattern.split("/"),root,found);
- return Object.freeze(found);
+export function typecheckPatternFilesV1(root:string,patterns:readonly string[],includeDirectories=false):readonly string[]{
+ const found:string[]=[],directories=includeDirectories?new Set<string>():undefined;
+ for(const pattern of patterns)expand(root,pattern.split("/"),root,found,directories);
+ return Object.freeze(directories?[...found,...directories]:found);
 }
 
 /** 🦀️ The source files a cargo-owned generator reads: its own crate and every crate of its path-dependency closure, each as the exact module file set the build graph derives (`cargoSourceInputs`), so a source that a crate pulls in from outside its folder counts. Empty when the owner is no cargo crate. */
@@ -170,7 +172,7 @@ export async function typecheckStaleTargetsV1(root:string,index:Pick<GeneratedIn
   for(const output of row.roots)oldestNewest(resolve(root,output),outputs);
   if(outputs.count===0)continue;
   let files:readonly string[];
-  try{files=index.sourcesOf!==undefined?await index.sourcesOf(root,row):[...typecheckPatternFilesV1(root,row.inputs??[]),...row.owner===undefined?[]:await cargoGeneratorSourcesV1(root,row.owner)];}catch{continue;}
+  try{files=index.sourcesOf!==undefined?await index.sourcesOf(root,row):[...typecheckPatternFilesV1(root,row.inputs??[],true),...row.owner===undefined?[]:await cargoGeneratorSourcesV1(root,row.owner)];}catch{continue;}
   let newestInput=0;
   for(const file of files){try{newestInput=Math.max(newestInput,statSync(file).mtimeMs);}catch{}}
   if(newestInput>outputs.oldest&&(asked[row.target]??0)<newestInput)rows.push({target:row.target,newestInput});
@@ -178,19 +180,34 @@ export async function typecheckStaleTargetsV1(root:string,index:Pick<GeneratedIn
  return Object.freeze(rows.sort((left,right)=>left.target<right.target?-1:left.target>right.target?1:0));
 }
 
-/** 📒️ Reads the per-target record of the newest input time an owner was asked about (a missing or malformed record reads as empty). */
+const ownerReceipts="generated-asked.sqlite";
+
+/** 📒️ Reads the latest settled input time for each generator from the machine cache. */
 export function readAskedOwnersV1(directory:string):Readonly<Record<string,number>>{
- try{return JSON.parse(readFileSync(join(directory,"generated-asked.json"),"utf8")) as Record<string,number>;}catch{return {};}
+ const file=join(directory,ownerReceipts);
+ if(!existsSync(file))return {};
+ let db:SqliteDatabaseV1|undefined;
+ try{
+  db=new SqliteDatabaseV1(file,{readonly:true});
+  db.exec("PRAGMA busy_timeout=1000");
+  const rows=db.query<{target:string;stamp:number},[]>("SELECT target, stamp FROM settled ORDER BY target").all();
+  return Object.fromEntries(rows.map(row=>[row.target,row.stamp]));
+ }catch{return {};}finally{db?.close();}
 }
 
-/** 📒️ Records the newest input time of the owners that were just asked. */
+/** 🧾️ Settles a batch atomically and preserves any newer observation already recorded by another invocation. */
 export function writeAskedOwnersV1(directory:string,rows:readonly Readonly<{target:string;newestInput:number}>[]):void{
+ if(!rows.length)return;
+ let db:SqliteDatabaseV1|undefined;
  try{
   mkdirSync(directory,{recursive:true});
-  const file=join(directory,"generated-asked.json"),temporary=file+"."+process.pid+".tmp";
-  writeFileSync(temporary,JSON.stringify({...readAskedOwnersV1(directory),...Object.fromEntries(rows.map(row=>[row.target,row.newestInput]))}));
-  renameSync(temporary,file);
- }catch{}
+  db=new SqliteDatabaseV1(join(directory,ownerReceipts));
+  db.exec("PRAGMA busy_timeout=1000; CREATE TABLE IF NOT EXISTS settled(target TEXT PRIMARY KEY, stamp REAL NOT NULL) WITHOUT ROWID");
+  const settle=db.query("INSERT INTO settled(target,stamp) VALUES(?,?) ON CONFLICT(target) DO UPDATE SET stamp=excluded.stamp WHERE excluded.stamp>settled.stamp");
+  db.transaction(()=>{
+   for(const row of rows)settle.run(row.target,row.newestInput);
+  })();
+ }catch{return;}finally{db?.close();}
 }
 
 /** 📚️ The generator contracts whose output roots hold a file the program reads, from the compiler's list of its files: only these can make the check wrong, so only these are asked about staleness. */

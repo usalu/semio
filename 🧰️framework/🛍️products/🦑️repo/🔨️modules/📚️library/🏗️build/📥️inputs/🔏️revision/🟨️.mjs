@@ -1,5 +1,5 @@
 import schemaContract from"./🧬️schema/🔣️.json"with{type:"json"};
-import{constants,lstatSync,openSync,fstatSync,readSync,closeSync,readFileSync}from"node:fs";
+import{constants,lstatSync,openSync,fstatSync,readSync,readFileSync,closeSync}from"node:fs";
 import{AsyncLocalStorage}from"node:async_hooks";
 import{createHash}from"node:crypto";
 import{resolve,isAbsolute,parse,relative,sep,join}from"node:path";
@@ -29,6 +29,9 @@ export function physicalSourceOriginV1(moduleURL,compiledSourceURL){if(typeof mo
 /** 📄️ Reads reducing UTF8 contract DATA through the same original descriptor and identity checks; a compiler-captured image answers from its own admitted bytes, so a Source edited after the capture can never refuse a bundle that carries its image. */
 export function capturePhysicalSourceTextV1(url,maximumBytes){return captureBoundedSourceRevisionV1(fileURLToPath(url),maximumBytes,true).text;}
 const capturedSources=capturedPhysicalSources(import.meta.semioCapturedPhysicalSources,import.meta.semioCapturedPhysicalSourceImages);
+/** 📌️ The pinned image reader of a command that runs from an immutable implementation closure: it answers the bytes the command was admitted with, whatever the live tree holds now. */
+const capturedReader=pinnedImageReaderV1(import.meta.semioCapturedPhysicalSourceReader);
+function pinnedImageReaderV1(value){if(value===undefined)return undefined;if(typeof value!=="function")throw Error("Closed compiler-captured physical Source reader required");return value;}
 function capturedReadRefusalV1(captured,path){const distance=relative(captured.root,path),inside=distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);return Object.freeze({version:1,scope:inside?"workspace":"outside",path:inside?distance.split(sep).join("/"):null,sourceCount:captured.sources.size});}
 /** 🔁️ Captures one Source revision; a Source another process edits while it is read is captured again as the `read` layer of the churn policy declares. */
 const settleWindow=churnProtocolV1().settleMilliseconds,waiter=new Int32Array(new SharedArrayBuffer(4));
@@ -45,9 +48,21 @@ function settledCapture(path,maximumBytes,retainText,first){
 function capture(path,maximumBytes,retainText){globalThis[Symbol.for("semio.sourceTrace.v1")]?.record("p",path);return retryOnConcurrentEditSyncV1("read",()=>{const first=captureOnce(path,maximumBytes,retainText);return capturedSources?first:settledCapture(path,maximumBytes,retainText,first);});}
 function captureOnce(path,maximumBytes,retainText){
  const expected=capturedSources?.sources.get(path);if(capturedSources&&!expected){const refusal=capturedReadRefusalV1(capturedSources,path),message="Undeclared compiler-captured physical Source read refused: "+JSON.stringify(refusal);throw refusal.scope==="workspace"?staleImplementationV1(message):Error(message);}
- const image=capturedSources?.images.get(path);if(image&&(!retainText||image.text!==undefined)){if(image.byteLength>maximumBytes)throw Error("Compiler-captured admitted Source image identity required");return Object.freeze({sha256:expected,byteLength:image.byteLength,text:retainText?image.text:null});}
- if(capturedSources){const bytes=readFileSync(path);if(bytes.length>maximumBytes||createHash("sha256").update(bytes).digest("hex")!==expected)throw Error("Compiler-captured admitted Source image identity required");return Object.freeze({sha256:expected,byteLength:bytes.length,text:retainText?new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes):null});}
- return capturePhysicalOnce(path,maximumBytes,retainText);
+ if(!capturedSources)return capturePhysicalOnce(path,maximumBytes,retainText);
+ const bytes=capturedReader?.(path);if(bytes)return pinnedAnswerV1(path,maximumBytes,retainText,expected,bytes);
+ const image=capturedSources.images.get(path);
+ if(image){if(image.byteLength>maximumBytes)throw Error("Compiler-captured admitted Source image exceeds "+maximumBytes+" bytes: "+path);if(!retainText||image.text!==undefined)return Object.freeze({sha256:expected,byteLength:image.byteLength,text:retainText?image.text:null});}
+ return pinnedAnswerV1(path,maximumBytes,retainText,expected,verifiedImageBytes(path,expected));
+}
+/** 🖼️ The bytes of an admitted Source through the file system the captured command was given: the closure loader and the Node loader answer them from the immutable image they run, a bundle without a loader answers them from the file, and the admitted digest decides which of the two it was: bytes that do not name the admitted digest are a defect of the capture, never a stale implementation. */
+function verifiedImageBytes(path,expected){
+ let bytes;try{bytes=readFileSync(path);}catch(cause){throw Error("Compiler-captured admitted Source image required: "+path,{cause});}
+ if(createHash("sha256").update(bytes).digest("hex")!==expected)throw Error("Compiler-captured admitted Source image required, and the file no longer holds the admitted bytes: "+path);
+ return bytes;
+}
+function pinnedAnswerV1(path,maximumBytes,retainText,expected,bytes){
+ if(bytes.length>maximumBytes)throw Error("Compiler-captured admitted Source image exceeds "+maximumBytes+" bytes: "+path);
+ return Object.freeze({sha256:expected,byteLength:bytes.length,text:retainText?new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes):null});
 }
 function capturePhysicalOnce(path,maximumBytes,retainText){
  const base=parse(path).root,parts=relative(base,path).split(sep).filter(Boolean),parents=[];let current=base;
@@ -65,11 +80,7 @@ function capturePhysicalOnce(path,maximumBytes,retainText){
  try{closeSync(file);}catch(error){if(!failed){failed=true;primary=error;}}finally{window?.fill(0);retained?.fill(0);}
  if(failed)throw primary;return value;
 }
-const ownSourceURL=physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL),ownPath=fileURLToPath(ownSourceURL),ownSchemaPath=fileURLToPath(new URL("./🧬️schema/🔣️.json",ownSourceURL));
-function ownRow(path){try{const row=lstatSync(path,{bigint:true});return row.isFile()&&!row.isSymbolicLink()?{stamp:stamp(row),settled:Number(row.ctimeNs/1000000n)<Date.now()-settleMilliseconds&&Number(row.mtimeNs/1000000n)<Date.now()-settleMilliseconds}:undefined;}catch{return undefined;}}
-const ownBefore=[ownRow(ownPath),capturedSources?ownRow(ownSchemaPath):null],loaded=capture(ownPath,maximumSourceBytes,false),loadedSchema=capturedSources?capture(ownSchemaPath,maximumTextBytes,false):undefined,ownAfter=[ownRow(ownPath),capturedSources?ownRow(ownSchemaPath):null];
-const ownTrusted=ownBefore[0]?.settled&&ownBefore[0].stamp===ownAfter[0]?.stamp&&(ownBefore[1]===null||ownBefore[1]?.settled&&ownBefore[1].stamp===ownAfter[1]?.stamp)?[ownBefore[0].stamp,ownBefore[1]?.stamp??null]:undefined;
-function ownUnchanged(){return ownTrusted!==undefined&&ownRow(ownPath)?.stamp===ownTrusted[0]&&(ownTrusted[1]===null||ownRow(ownSchemaPath)?.stamp===ownTrusted[1]);}
+/** 🔒️ This reader keeps no reference to its own file after it loaded: its code and its policy live in memory, so a peer that edits, shortens, replaces or removes this module or its schema can never invalidate a read in flight, and no check of the loaded implementation against the tree exists to refuse one (Der Leser hält nach dem Laden keinen Bezug zu seiner Datei: eine Änderung durch andere kann keine laufende Lesung ungültig machen). */
 
 const pinKeyV1=Symbol.for("semio.implementationPin.context.v1"),pinContextV1=globalThis[pinKeyV1]??=new AsyncLocalStorage();
 /** 🧮️ Counts the pins open in this process: Bun evaluates the top level of a dynamically imported module outside the async context that imported it, so a module loaded by a pinned invocation reads its Sources unpinned unless the process itself remembers the pin. A process that runs exactly one invocation (a command line process) opts in with {@link useProcessWideImplementationPinV1}; a long-lived service that runs invocations side by side never does, so one invocation's pin never covers another. */
@@ -84,14 +95,25 @@ export async function withImplementationPinV1(body){const parent=pinContextV1.ge
 export function pinnedAuthorityReadV1(key,read){const rows=pinContextV1.getStore()?.active===true?pinContextV1.getStore().authority:undefined;if(!rows)return read();if(!rows.has(key))rows.set(key,read());return rows.get(key);}
 /** 🧽️ Forgets the authority snapshot so the next read starts a new consistent view; a graph load calls it before it reads its authority. */
 export function clearPinnedAuthorityV1(){pinContextV1.getStore()?.authority?.clear();}
-function unchanged(path,row){try{return capture(path,row.byteLength,false).sha256===row.sha256;}catch(error){if(error?.message?.startsWith("Bounded physical Source revision required")||error?.code==="ENOENT")return false;throw error;}}
-function current(){if(implementationPinnedV1())return;if(ownUnchanged())return;if(!unchanged(ownPath,loaded)||loadedSchema&&!unchanged(ownSchemaPath,loadedSchema))throw staleImplementationV1("Stale loaded Source revision reader; restart required");}
 /** 🔏️ Streams one finite ordinary Source revision; returned DATA grants no physical resource custody. */
 export function captureBoundedSourceRevisionV1(path,maximumBytes,retainText=false){
  requireSourceRevisionRequestV1(path,maximumBytes,retainText);
+ return captureRevisionV1(path,maximumBytes,retainText);
+}
+
+/** 🧾️ Reads the bounded workspace project authority admitted to the command's source image. */
+export function captureWorkspaceProjectRevisionV1(root){
+ const {basename,maximumBytes}=schemaContract.definitions.WorkspaceProject.const;
+ if(typeof root!=="string"||!isAbsolute(root)||resolve(root)!==root)throw Error("Exact project manifest root required");
+ const path=join(root,basename);
+ requireSourceRevisionRequestV1(path,maximumBytes,false);
+ return captureRevisionV1(path,maximumBytes,true);
+}
+
+function captureRevisionV1(path,maximumBytes,retainText){
  const cached=capturedSources?undefined:settledRevisions.get(path);
  if(cached&&cached.maximumBytes===maximumBytes&&cached.retainText===retainText){try{const row=lstatSync(path,{bigint:true});if(row.isFile()&&!row.isSymbolicLink()&&stamp(row)===cached.identity)return cached.value;}catch{}}
- current();const value=capture(path,maximumBytes,retainText),taken=Date.now();current();
+ const value=capture(path,maximumBytes,retainText),taken=Date.now();
  try{const row=lstatSync(path,{bigint:true});if(row.isFile()&&!row.isSymbolicLink()&&Number(row.ctimeNs/1000000n)<taken-settleMilliseconds&&Number(row.mtimeNs/1000000n)<taken-settleMilliseconds){if(settledRevisions.size>=maximumSettledRevisions)settledRevisions.clear();settledRevisions.set(path,{maximumBytes,retainText,identity:stamp(row),value});}}catch{}
  return value;
 }
@@ -102,5 +124,5 @@ function requireSourceRevisionRequestV1(path,maximumBytes,retainText){
 /** 👁️ Observes current physical revision DATA for an admitted Source path without substituting bytes into the executing captured image. */
 export function observeCurrentSourceRevisionV1(path,maximumBytes){
  requireSourceRevisionRequestV1(path,maximumBytes,false);if(capturedSources&&!capturedSources.sources.has(path))throw Error("Undeclared compiler-captured physical Source observation refused: "+JSON.stringify(capturedReadRefusalV1(capturedSources,path)));
- current();const value=retryOnConcurrentEditSyncV1("read",()=>capturePhysicalOnce(path,maximumBytes,false));current();return value;
+ const value=retryOnConcurrentEditSyncV1("read",()=>capturePhysicalOnce(path,maximumBytes,false));return value;
 }

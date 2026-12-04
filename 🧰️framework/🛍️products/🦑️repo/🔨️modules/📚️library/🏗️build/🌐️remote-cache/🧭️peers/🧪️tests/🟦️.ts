@@ -287,3 +287,14 @@ test("law: a message changed on the link, in either direction, is refused and no
  expect((await statusOf(a)).counters.cas.hits,"and nothing was served for it").toBe(before);
  holder.tap.stop();
 });
+
+test("law: the answering loop of the relayed route leaves no abort listener on its long-lived signal per turn, so a server that polls every second for weeks holds one listener at most",async()=>{
+ const controller=new AbortController(),signal=controller.signal,held=new Set<unknown>(),add=signal.addEventListener.bind(signal),remove=signal.removeEventListener.bind(signal);
+ let most=0;
+ signal.addEventListener=((type:string,listener:unknown,options?:unknown)=>{held.add(listener);most=Math.max(most,held.size);add(type,listener as never,options as never);}) as typeof signal.addEventListener;
+ signal.removeEventListener=((type:string,listener:unknown,options?:unknown)=>{held.delete(listener);remove(type,listener as never,options as never);}) as typeof signal.removeEventListener;
+ const store=directory("exchange-loop"),serving=servePeerExchangeV1({ownGroup:"g1",ownStore:store,peers:{g2:directory("exchange-peer")},answer:async()=>({status:404}),signal,pollMilliseconds:1});
+ await Bun.sleep(400);controller.abort();await serving;
+ expect(most,"listeners held at once over hundreds of turns").toBeLessThanOrEqual(1);
+ expect(held.size,"none is left once the loop ended").toBe(0);
+});

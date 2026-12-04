@@ -1,0 +1,75 @@
+{
+  "slot": "shapeModel",
+  "child": "fixture-child",
+  "artifact": "fixture-target",
+  "kind": "s.stdio.semio",
+  "standard": "v1",
+  "subset": "model",
+  "foreignArtifact": "other-target",
+  "foreignSubset": "drawing",
+  "foreignParent": "foreign-parent",
+  "handoff": {
+    "same": true,
+    "foreignIndex": false,
+    "foreignParent": "refused",
+    "staleGeneration": "refused"
+  },
+  "paidProjection": {
+    "underfunded": "pending",
+    "foreignParent": "refused",
+    "equal": "admitted",
+    "foreignIssuer": "refused"
+  },
+  "retainedSource": {
+    "underfunded": "pending",
+    "published": true,
+    "row": "ready",
+    "closed": true,
+    "foreignCaller": "refused",
+    "foreignIssuer": "refused",
+    "frameBirthDenied": true,
+    "frameCloseDenied": true,
+    "frameClosed": true,
+    "unbornFrame": "refused",
+    "cancelled": "pending"
+  },
+  "pagedOwner": {
+    "underfunded": "pending",
+    "partial": "refused",
+    "foreignCaller": "refused",
+    "ready": "ready",
+    "cancelled": "pending",
+    "closed": true,
+    "partialCancelledClosed": true,
+    "itemStarved": "pending",
+    "foreignIssuer": "refused",
+    "rootBindUnderfunded": "pending",
+    "foreignParentAfterBind": "refused",
+    "foreignIssuerAfterBind": "refused",
+    "rootBindYield": "pending"
+  },
+  "memberRead": {
+    "underfunded": "pending",
+    "birthReady": true,
+    "birthSettled": true,
+    "partialBirthClosed": true,
+    "row": "ready",
+    "foreignParent": "refused",
+    "foreignIndex": "refused",
+    "foreignCaller": "refused",
+    "closeUnderfunded": "pending",
+    "cancelledClosed": true
+  },
+  "ownedRootRead": {
+    "underfunded": "pending",
+    "ready": true,
+    "foreignCaller": "refused",
+    "closeUnderfunded": "pending",
+    "cancelledClosed": true,
+    "row": "ready",
+    "queryClosed": true,
+    "partialCancelledClosed": true,
+    "foreignParent": "refused",
+    "partialStagingCopied": true
+  }
+}

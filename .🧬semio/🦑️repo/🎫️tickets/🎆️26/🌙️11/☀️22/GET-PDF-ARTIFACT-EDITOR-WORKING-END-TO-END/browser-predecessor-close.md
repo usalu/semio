@@ -1,0 +1,9 @@
+# Browser Predecessor Close
+
+The large thesis journey captures the installed PDF Page instance before reopening its saved file. The replacement switch records the exact predecessor at the retirement callback. The retained UI lifecycle records completion only after the actual retired receipt is acknowledged, the lease is complete and disposed. Both marks include plugin and instance IDs. The journey accepts the matching predecessor only when both marks follow its reopen checkpoint in order; an absent identity, mismatched owner, retirement fault or timeout fails the verdict. The English and German large-PDF acceptance requirements both name that verdict.
+
+The per-page localStorage key SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT enables these bounded marks for the large journey without enabling general runtime diagnostics. The existing broad SEMIO_RUNTIME_DIAGNOSTICS switch also enables them. Mark buffers are capped at 128 per name and contain no document IDs. The proof uses the existing 600-second large-file bound; it does not change lifecycle scheduling.
+
+The standalone proof test passed seven assertions for owner, plugin, checkpoint and ordering, and the acceptance suite passed eleven tests including both-locale close requirements. TypeScript transpilation reported zero syntax diagnostics for the five edited modules. No browser, Rust build or full typecheck was started; a live V6 journey must still provide the actual completion marks.
+
+The predecessor matcher law now uses the language-neutral retirement-proof.json fixture. Seven cases cover absent or invalid Page owners, the checkpoint, missing start, mismatched plugin or instance, ordering, and successful completion. The production TypeScript matcher and an independent SQLite query both produced every expected tuple (14 assertions). No runtime code, native build or browser was changed for this test revision.

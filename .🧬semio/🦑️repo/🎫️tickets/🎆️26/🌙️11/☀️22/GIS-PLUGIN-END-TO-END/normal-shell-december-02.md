@@ -125,3 +125,25 @@ The native-only Hub caught up to the earlier artifact count in about 24 minutes.
 Space run `w78jCv4` again linked and staged successfully, with 11 completed stages and zero failures. Its plan, captured before the Home manifest changes, still contained the 11 XLSX units. Live activation found 19 changed inputs, starting with the framework replication seed source. The direct Home-to-XLSX edges were subsequently removed and their four locks reconciled. The focused neutral checks passed two tests and 139 assertions, and the repository's strict limits check accepted the four manifest roots. Actual Cargo locked resolution is still pending. See [space-boot-source-closure-audit.md](space-boot-source-closure-audit.md).
 
 A held-source development route is being implemented around the actual snapshot owner and browser publication custody. Existing snapshot policy settings alone cannot establish that isolation. See [pinned-shell-custody-audit.md](pinned-shell-custody-audit.md).
+
+## Demand v3
+
+The next descriptor build reported five conflicting retirement implementations in framework replication IDs. The live shared source was already corrected when I reread it, so I restarted from the corrected version without editing the IDs. The descriptor emitter rebuilt and published. After normal Space source admission completed for all 790 source units, the Cargo growth grant waited for about six minutes. Then Cargo began emitting native-build unit progress. Its actual selected Space unit graph had 906 reachable units, down from 917, with no XLSX units. See [the source closure analysis](space-boot-source-closure-audit.md).
+
+The direct Hub progressed past the earlier 708-record checkpoint. Both active launcher processes are retained, and the cold browser diagnostic is waiting for the normal shell to advertise a reachable URL. No authenticated session or current browser result exists yet. The Cargo test-file deadline repair now lets a remote native run request longer funding within the existing Original and capacity rules. See [native deadline repair](native-deadline-repair-2026-12-02.md).
+
+## Space Link and Source Recheck
+
+Space's late library compile asked for 139 MB beyond its existing 4,111 MB grant. I stopped only the owned Hub launcher, which had emitted zero compiler artifacts while preparing repeated captures. The 139 MB growth grant was admitted immediately after the Hub reservation released. I requeued the same native-only 4,096 MB Hub command. Space compiled its library and then received final component link admission. Its worker reported a 3,629 MB library peak. Cargo emitted `build-finished` with success and a 154,336,117-byte Space WebAssembly component.
+
+The component driver withheld staging because compiler evidence disagreed on a framework replication command source reader. It is recompiling inside the same held compiler lane and reusing units. The new browser waiter still has no authenticated or guest result. The source-cut fallback now has real short overlay tests, attested preparation, cut-qualified publication boundaries, and a parent demand service. The explicit product route and its activation session remain under integration.
+
+## Scoped Source-Cut Attempt
+
+The normal warm Space retry continued compiling the changed replication closure. I queued the distinct `repo ./📜️script.ts dev playground s react prototype --source-cut=gis` attempt under the capacity guard. Its real catalogue contains 74 discovery entries. The scoped prepared plan is GIS, Space and Stdio in one Cargo pass, compared with 74 components across 27 passes in the full route. Focused routing, lease, real child gate, demand, support, activation and qualified fonts tests passed. The full captured-source compile and resulting Vite and browser activation remain pending. See [the prepared cut and short overlay](pinned-shell-custody-audit.md), [captured dependency admission](cut-root-dependency-gate-2026-12-02.md), and [the publisher and demand evidence](contained-cut-lineage-audit.md).
+
+## Switched to the Scoped Cut
+
+The second Space Cargo pass linked one component with exit zero and 889 Cargo artifact records after 3,193 seconds. The driver finished all 11 stages with zero failures and retained provenance for 5,132 files and 5,545 MiB. The normal launcher then excluded Space as stale against one live source file, the plugin instance command-route action staging implementation. It immediately began the descriptor emitter's next refresh for 13 changed inputs. I sent SIGINT to the exact owned normal launcher, which exited 130, and its browser waiter exited before HTTP readiness. No candidate browser session ran.
+
+The scoped launcher took the released scheduler slot and now waits for its 2,048 MB physical grant. The 4,096 MB Hub took its grant and passed the nine-descriptor preflight. It is the native-only command prepared to settle Cargo before source capture. This preserves the default signed browser path while moving the shell off the repeated live-source retry. See [the scoped cut proof](pinned-shell-custody-audit.md) and [the Hub ordering change](hub-pre-capture-preparation.md).

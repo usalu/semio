@@ -1,0 +1,53 @@
+{
+  "type": "array",
+  "minItems": 6,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "browser",
+      "stage",
+      "reference",
+      "server",
+      "served",
+      "exit",
+      "checks"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "browser": {
+        "type": "integer"
+      },
+      "stage": {
+        "enum": [
+          "same",
+          "changed"
+        ]
+      },
+      "reference": {
+        "enum": [
+          "same",
+          "changed"
+        ]
+      },
+      "server": {
+        "enum": [
+          "live",
+          "dead"
+        ]
+      },
+      "served": {
+        "type": "integer"
+      },
+      "exit": {
+        "type": "integer"
+      },
+      "checks": {
+        "type": "integer"
+      }
+    }
+  }
+}

@@ -1,4 +1,8 @@
 import {afterEach,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import uploadFixture from "./🧫️fixtures/🔣️.json";
+import uploadFixtureSchema from "./🧫️fixtures/🔣️schema.json";
 import {chmodSync,mkdirSync,mkdtempSync,rmSync,truncateSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
@@ -79,9 +83,27 @@ test("a tree larger than the upload bound is no reason to stay: blobs the store 
  const shipped=await buildOffloadActionV1({plan:input,content:held,instance:"main",platform,digest});
  expect("declined" in shipped,"the large blobs are already in the store").toBe(false);
  if(!("declined" in shipped)){expect(shipped.bytes).toBeGreaterThan(policy.limits.maximumUploadBytes);expect(shipped.uploaded).toBeLessThan(shipped.files+4);}
- const refused=await buildOffloadActionV1({plan:input,content:new Sink(),instance:"main",platform,digest});
- expect("declined" in refused&&refused.declined).toBe("inputs-too-large");
- expect("declined" in refused&&refused.detail.startsWith("upload ")).toBe(true);
+ const validate=new Ajv({strict:true}).compile(uploadFixtureSchema);
+ expect(validate(uploadFixture),JSON.stringify(validate.errors)).toBe(true);
+ const duplicate=new Map(input.files);
+ duplicate.set(uploadFixture.alias,big[0]!);
+ const complete=new class extends Sink{
+  readonly records:RemoteExecutionDigestV1[]=[];
+  override async missing(_:string,digests:readonly RemoteExecutionDigestV1[]){
+   this.records.push(...digests,...digests.slice(0,uploadFixture.repeatedStoreRows));
+   return this.records;
+  }
+ }();
+ const refused=await buildOffloadActionV1({plan:{...input,files:duplicate},content:complete,instance:"main",platform,digest});
+ const db=new Database(":memory:");
+ try{
+  db.exec("create table missing(hash text primary key, bytes integer not null)");
+  const insert=db.prepare("insert or ignore into missing values (?, ?)");
+  for(const record of complete.records)insert.run(record.hash,record.size);
+  const total=db.query<{bytes:number;count:number},[]>("select sum(bytes) bytes, count(*) count from missing").get()!;
+  const largest=db.query<{id:string;bytes:number},[number]>("select substr(hash,1,12) id, bytes from missing order by bytes desc, hash limit ?").all(uploadFixture.largestLimit);
+  expect(refused).toEqual({declined:"inputs-too-large",detail:`upload ${total.bytes}/${policy.limits.maximumUploadBytes} bytes, ${total.count} missing blobs, largest ${largest.map(row=>`${row.id}=${row.bytes}`).join(", ")}`});
+ }finally{db.close();}
  truncateSync(big[0]!,entry+1);
  const oversized=await buildOffloadActionV1({plan:input,content:held,instance:"main",platform,digest});
  expect("declined" in oversized&&oversized.declined).toBe("inputs-too-large");

@@ -1,4 +1,7 @@
+import {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
+export {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 import {spawnSync} from "node:child_process";
+import {readWindowsProcessStartNativeV1} from "../🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type: "json"};
 
 /** 📐️ The tolerances of a process identity.
@@ -35,6 +38,8 @@ export function readProcessStartV1(pid: number, platform: NodeJS.Platform = proc
   const timeout = PROCESS_IDENTITY_POLICY_V1.readTimeoutMilliseconds;
   try {
     if (platform === "win32") {
+      const native = readWindowsProcessStartNativeV1(id);
+      if (native !== undefined) return native;
       const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `$p = Get-CimInstance Win32_Process -Filter 'ProcessId=${id}'; if ($null -eq $p -or $null -eq $p.CreationDate) { 'gone' } else { ([DateTimeOffset]$p.CreationDate).ToUnixTimeMilliseconds() }`], {encoding: "utf8", windowsHide: true, timeout});
       if (run.status !== 0) return "unknown";
       const text = String(run.stdout).trim();
@@ -103,17 +108,6 @@ export function processIdentityDeadV1(recorded: Readonly<{pid: number; startMs: 
 export function pinSpawnedProcessV1(spawned: Readonly<{pid: number; spawnedMs: number}>, rowStartMs: number | undefined, policy: Readonly<{toleranceMilliseconds: number; spawnGraceMilliseconds: number}> = PROCESS_IDENTITY_POLICY_V1): ProcessIdentityV1 | undefined {
   if (rowStartMs === undefined || !Number.isFinite(rowStartMs)) return undefined;
   return rowStartMs >= spawned.spawnedMs - policy.toleranceMilliseconds && rowStartMs <= spawned.spawnedMs + policy.spawnGraceMilliseconds ? {pid: spawned.pid, startMs: Math.round(rowStartMs)} : undefined;
-}
-
-/** 🫀️ Whether a pid exists in the process table, zombies included; a permission refusal still means it exists. The single raw `kill(pid, 0)` of the repository: a pid alone is only enough for a process this caller spawned itself in this run, every persisted holder is judged by `processHolderAliveV1`.
- * @see ./🧪️tests/🔒️law/🟦️.ts */
-export function processPidExistsV1(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
 }
 
 /** 🫀️ Whether the holder named by a persisted record still lives: its pid exists and the process now at the pid was created within the tolerance of the recorded `startMs`; a pid reused by another process is dead, an unreadable table counts as alive (never frees a resource). Throws `ProcessIdentityRecordErrorV1` for a record without a creation time. */

@@ -1,0 +1,42 @@
+[
+  {
+    "args": ["probe.ts"],
+    "language": "{name}",
+    "message": "languageVariable"
+  },
+  {
+    "args": [
+      "probe.ts"
+    ],
+    "runtime": "missing-fixture-runtime",
+    "message": "runtimeUnknown"
+  },
+  {
+    "args": [
+      "dev",
+      "mcp",
+      "stdio",
+      "os"
+    ],
+    "message": "entryMissing"
+  },
+  {
+    "args": [
+      "probe.ts"
+    ],
+    "language": "fixture",
+    "message": "languageVariable"
+  },
+  {
+    "args": [
+      "probe.ts"
+    ],
+    "missingCache": true,
+    "message": "cacheUnavailable",
+    "reason": {
+      "darwin": "$HOME is not defined",
+      "linux": "neither $XDG_CACHE_HOME nor $HOME are defined",
+      "win32": "%LocalAppData% is not defined"
+    }
+  }
+]

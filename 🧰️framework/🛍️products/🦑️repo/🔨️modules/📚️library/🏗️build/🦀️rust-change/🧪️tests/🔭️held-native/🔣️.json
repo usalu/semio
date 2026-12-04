@@ -1,0 +1,21 @@
+{
+  "now": 20000000,
+  "records": [
+    { "version": 1, "origin": "first", "atMs": 20000000, "rows": [
+      { "id": "stale", "kind": "held", "author": "sam", "lane": "test", "crate": "old", "atMs": 5599999, "failures": [] },
+      { "id": "boundary", "kind": "held", "author": "sam", "lane": "test", "crate": "boundary", "atMs": 5600000, "failures": [] },
+      { "id": "new", "kind": "refused", "author": "sam", "lane": "test", "crate": "fresh", "atMs": 19999000, "failures": [
+        { "crate": "preexisting", "role": "dependent", "preexisting": true, "error": { "message": "unrelated" } },
+        { "crate": "dependent", "role": "dependent", "error": { "code": "E0123", "message": "first line\nother line", "file": "lib.rs", "line": 2 } }
+      ] }
+    ] },
+    { "version": 1, "origin": "invalid", "atMs": 20000000, "rows": [
+      { "id": "unknown", "kind": "other", "author": "sam", "lane": "test", "crate": "unknown", "atMs": 20000000, "failures": [] }
+    ] }
+  ],
+  "expected": {
+    "kept": ["boundary", "new"],
+    "firstError": "dependent: E0123 first line (lib.rs:2)",
+    "latest": "fresh"
+  }
+}

@@ -1,0 +1,240 @@
+[
+  {
+    "name": "unchanged",
+    "before": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "after": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "accepted": true
+  },
+  {
+    "name": "same-count-replaced",
+    "before": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "after": [
+      {
+        "id": "0:other",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "same-id-moved",
+    "before": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "after": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          1,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "mesh-replaced",
+    "before": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "after": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-b",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "accepted": false
+  },
+  {
+    "name": "empty-baseline",
+    "before": [],
+    "after": [],
+    "accepted": false
+  },
+  {
+    "name": "same-mesh-geometry-changed",
+    "before": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "geometry": "[[0,0,0,1,0,0,0,1,0],[0,1,2]]"
+      }
+    ],
+    "after": [
+      {
+        "id": "0:building",
+        "meshId": "mesh-a",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "geometry": "[[0,0,0,2,0,0,0,1,0],[0,1,2]]"
+      }
+    ],
+    "accepted": false
+  }
+]

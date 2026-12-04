@@ -1,0 +1,44 @@
+[
+  {
+    "wire": "{\"t\":\"accepted\",\"id\":1}\n{\"t\":\"output\",\"b64\":\"AP8=\",\"id\":1}\n{\"t\":\"output\",\"stream\":\"stderr\",\"text\":\"status\",\"id\":1}\n{\"t\":\"result\",\"exit\":23,\"id\":1}\n",
+    "result": 23,
+    "stdout": "AP8=",
+    "stderr": "status"
+  },
+  {
+    "wire": "{\"t\":\"accepted\",\"id\":1}\n{\"t\":\"refused\",\"retry\":\"fallback\",\"code\":\"down\"}\n",
+    "result": 70,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "wire": "{\"t\":\"accepted\",\"id\":1}\n",
+    "result": 70,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "wire": "",
+    "result": "closed",
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "wire": "{\"t\":\"refused\",\"retry\":\"fallback\",\"code\":\"down\"}\n",
+    "result": "down",
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "wire": "{\"t\":\"refused\",\"retry\":\"later\",\"message\":{\"de\":\"Besetzt\",\"en\":\"Busy\"}}\n",
+    "result": "busy",
+    "stdout": "",
+    "stderr": "Besetzt\n"
+  },
+  {
+    "wire": "{\"t\":\"output\",\"id\":9,\"text\":\"foreign\"}\n{\"t\":\"result\",\"id\":9,\"exit\":4}\n{\"t\":\"result\",\"id\":1,\"exit\":0}\n",
+    "result": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

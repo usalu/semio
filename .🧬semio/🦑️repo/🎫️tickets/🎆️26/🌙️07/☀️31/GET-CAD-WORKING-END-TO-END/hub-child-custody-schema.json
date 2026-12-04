@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "observer",
+    "wrapper",
+    "checkpoint",
+    "baselineSequence",
+    "finalSequence",
+    "journalSha256",
+    "armSha256",
+    "phaseStart",
+    "jobId",
+    "ticket",
+    "key",
+    "lineage",
+    "submit"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "ppid",
+        "start",
+        "command"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ppid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "wrapper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "ppid",
+        "start",
+        "command"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ppid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "checkpoint": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "baselineSequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "finalSequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "journalSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "armSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "phaseStart": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jobId": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "ticket": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^run os-hub-ts:two-client-e2e#"
+    },
+    "lineage": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 33,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pid",
+          "ppid",
+          "start",
+          "command"
+        ],
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ppid": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "start": {
+            "type": "string",
+            "minLength": 1
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "submit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "event",
+        "eventSha256"
+      ],
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "event": {
+          "type": "object",
+          "required": [
+            "type",
+            "at",
+            "jobId",
+            "request"
+          ],
+          "properties": {
+            "type": {
+              "const": "submitted"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "request": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        },
+        "eventSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

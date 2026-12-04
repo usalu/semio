@@ -6,6 +6,35 @@ import { createPluginRuntimeSupport, type PluginRuntimeVitest, type PluginRuntim
 export async function registerTypedOperationCompletionTests(vitest: PluginRuntimeVitest, dependencies: PluginRuntimeDependencies): Promise<void> {
   const { describe, expect, it } = vitest;
   const { adaptPluginHandle, createTurnOutcomeBroadcast, decodePackValue, drainTypedOperationTurns, encodePackValue, pendingCompletionEffects, pendingTurnEffects, PLUGIN_OPERATION_DRAIN_BUDGET, yieldPluginUiContinuation } = dependencies;
+  it("publishes an asynchronous dispatch picked up by a local-interaction query without a later invocation", async () => {
+    const { encodeAppCommand } = await import("@semio-tech/framework/app-channel");
+    const { createTurnPump } = await import("../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts");
+    const { createUnsolicitedHostEffectsV1 } = await import("../../🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🟦️.ts");
+    const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/channel-host-effects.json");
+    const instance = 41708, actorId = "background-local-interaction#" + instance;
+    const observed: unknown[] = [], outcomes: unknown[] = [];
+    const unsolicitedHostEffects = createUnsolicitedHostEffectsV1();
+    const unsubscribe = unsolicitedHostEffects.subscribe(instance, effects => { observed.push(...effects); return true; });
+    const effect = { tag: "dispatch-action", val: { req: 12n, params: { action: "apply-result", delayMs: 0n } } };
+    type Owners = Parameters<typeof createTurnPump>;
+    const pump = createTurnPump(
+      { state: { eventSeq: 0 }, closingInstances: new Set(), actorIdByInstance: new Map([[instance, actorId]]), documentBindings: new Map(), turnOutcomes: outcomes, unsolicitedHostEffects, shardClient: { captureActorActivation: () => ({ assertActive() {} }) } } as unknown as Owners[0],
+      { requireActorId: () => actorId, submitTurn: async () => ({ status: { tag: "idle" }, nextWake: null, commandIngress: { tag: "command-complete" }, effects: [effect], uiPatches: [] }) } as unknown as Owners[1],
+      { acceptUiPatches: async () => ({ turns: [], acknowledgements: [] }) } as unknown as Owners[2],
+      { routeHostEffects: (_instance: number, effects: unknown[]) => effects, flushReservedJobDrives: async () => {}, commitReservedToolSpawnsWhileSerialized: async () => {} } as unknown as Owners[3],
+    );
+    try {
+      await pump.runQueuedTurn(instance, [encodeAppCommand({ LocalInteractionQuery: { seq: 1, command: { kind: "read", requestId: "17" } } })]);
+      expect(fixture.cases[0]!.ambient).toContain(effect.tag);
+      expect(outcomes).toEqual([{ instanceId: instance, frames: [] }]);
+      expect(observed).toEqual([{ dispatchAction: { req: 12, action: "apply-result", args: undefined, delayMs: 0 } }]);
+      expect(pendingTurnEffects.get(instance)).toBeUndefined();
+    } finally {
+      unsubscribe();
+      pendingTurnEffects.delete(instance);
+    }
+  });
+
   describe("typed-operation completion drain", () => {
     const idle = { tag: "idle" } as const;
     const moreWork = { tag: "moreWork" } as const;

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "passes",
+    "operations"
+  ],
+  "properties": {
+    "passes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "profile"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "op",
+          "id"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "acquire",
+              "release"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

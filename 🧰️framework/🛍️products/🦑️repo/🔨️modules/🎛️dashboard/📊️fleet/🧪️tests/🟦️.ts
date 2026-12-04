@@ -128,7 +128,8 @@ test("goldens: the TypeScript reader and independent arithmetic reproduce every 
 
 test("goldens: a counter is a rate per minute and a drill-down thins every tier run without moving its boundaries", () => {
  const detail=golden("detail-g1-m01-1h.json"),groups=detail.detail!.groups;
- expect(groups.map(group=>group.id)).toEqual(["host","build","cache","exec","graph","ready"]);
+ const declared=schema.definitions["Groups"]!.const as readonly {id:string}[];
+ expect(groups.map(group=>group.id)).toEqual(declared.map(group=>group.id));
  const units=groups[1]!.series.find(series=>series.id==="build.units.compiled")!;
  expect(units.kind).toBe("counter");
  expect(Math.max(...units.points.map(point=>point[3]!))).toBeLessThanOrEqual(3*60+1e-9);
@@ -151,4 +152,60 @@ test("goldens: the fleet-scope facts come from the fleet rings of the store, nev
  const exec=golden("detail-g1-m01-1h.json").detail!.groups.find(group=>group.id==="exec")!;
  expect(exec.series.find(series=>series.id==="exec.queue.running")).toMatchObject({scope:"fleet"});
  expect(exec.series.find(series=>series.id==="exec.offload.out")).toMatchObject({scope:"origin"});
+});
+
+test("selected-worker diagnostics agree with the readiness reader and both wire schemas", async () => {
+ const root="../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready";
+ const {readyRecentRunsV1}=await import(root+"/🩺️workers/🟦️.ts");
+ const {readyWorkerLivenessV1}=await import(root+"/💔️silence/🟦️.ts");
+ const readySchema=JSON.parse(readFileSync(join(here,root,"🧬️schema/🔣️.json"),"utf8"));
+ const input=JSON.parse(readFileSync(join(here,"🧫️fixtures/readiness.json"),"utf8"));
+ const ajv=new Ajv({strict:false});
+ const validates=(source:typeof schema,name:string,value:unknown)=>{
+  const validate=ajv.compile({definitions:source.definitions,$ref:"#/definitions/"+name});
+  expect(validate(value),JSON.stringify(validate.errors)).toBe(true);
+ };
+ validates(readySchema,"Status",input.status);
+ validates(readySchema,"Timings",input.timings);
+ validates(schema,"WorkerDiagnosis",input.expected);
+ const liveness=readyWorkerLivenessV1({status:input.status,nowMs:input.nowMs,heartbeatMs:null,policy:readySchema.definitions.Policy.const});
+ const base={liveness:liveness.liveness,attempts:input.status.attempts,refusal:input.status.refusal};
+ expect({...base,recent:readyRecentRunsV1(input.timings,input.status.stage,input.nowMs)}).toEqual(input.expected);
+ input.timings.runs.push(input.nextRun);
+ expect(readyRecentRunsV1(input.timings,input.status.stage,input.nowMs)).toEqual({...input.expected.recent,failed:2,seconds:50});
+});
+
+test("Ajv accepts the saved observation and the replay retains the original revision",()=>{
+ const contract=JSON.parse(readFileSync(join(here,"../../🧬️schema/📊️fleet/🔣️.json"),"utf8"));
+ const input=JSON.parse(readFileSync(join(here,"🧫️fixtures/observation.json"),"utf8"));
+ const ajv=new Ajv({strict:false}),stored=ajv.compile({definitions:contract.definitions,$ref:"#/definitions/Observation"});
+ const visible=ajv.compile({definitions:contract.definitions,$ref:"#/definitions/Snapshot"});
+ expect(stored(input.observation),JSON.stringify(stored.errors)).toBe(true);
+ const {source,snapshot}=input.observation,limit=contract.definitions.Policy.const.savedObservationMilliseconds;
+ for(const row of input.cases){
+  expect(row.source===source&&row.columns===snapshot.columns&&row.ageMs>=0&&row.ageMs<limit).toBe(row.visible);
+ }
+ for(const store of ["observing","partial"]){
+  const progress={...input.progress,store};
+  expect(visible(progress),JSON.stringify(visible.errors)).toBe(true);
+  expect(stored({...input.observation,snapshot:progress})).toBe(false);
+  expect(visible({...progress,fleet:{queueRunning:1}})).toBe(false);
+  expect(visible({...progress,rows:[{...progress.rows[0],cpu:99}]})).toBe(false);
+ }
+ for(const store of ["saved_refreshing","saved_unavailable"]){
+  const replay={...snapshot,store,rows:snapshot.rows.map((row:Record<string,unknown>)=>({...row,freshness:"stale"}))};
+  expect(visible(replay),JSON.stringify(visible.errors)).toBe(true);
+  expect(replay.atMs).toBe(snapshot.atMs);
+ }
+ for(const {record,nativeState,visibleState} of input.interruption.steps){
+  let state="available";
+  if(record==="invalid"){
+   expect(()=>JSON.parse(input.interruption.malformed)).toThrow();
+   state="unavailable";
+  }
+  expect(state).toBe(nativeState);
+  const view={...snapshot,store:visibleState,rows:snapshot.rows.map((row:Record<string,unknown>)=>({...row,freshness:state==="available"?"live":"stale"}))};
+  expect(visible(view)).toBe(true);
+  expect(stored({...input.observation,snapshot:view})).toBe(state==="available");
+ }
 });

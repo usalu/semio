@@ -1,5 +1,6 @@
 import {readFileSync,renameSync,unlinkSync} from "node:fs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {sleepUnlessAborted} from "../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const policy=schema.definitions.Policy.const;
 
@@ -11,7 +12,7 @@ export const leaseFilePortsV1:LeaseFilePortsV1=Object.freeze({
  platform:process.platform,
  unlink:path=>unlinkSync(path),
  rename:(from,to)=>renameSync(from,to),
- sleep:(milliseconds,signal)=>new Promise<void>((accept,reject)=>{if(signal?.aborted){reject(signal.reason);return;}const timer=setTimeout(accept,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);reject(signal.reason);},{once:true});}),
+ sleep:async(milliseconds,signal)=>{await sleepUnlessAborted(milliseconds,signal);signal?.throwIfAborted();},
 });
 
 /** 🚧️ Whether a file error is only a sharing violation: on Windows `EBUSY`, `EPERM` and `EACCES` while another process holds the file open, never on POSIX hosts (there the same codes are real refusals). Mirrors the `busy` kind of the churn race table. See https://learn.microsoft.com/windows/win32/fileio/sharing-and-locking */

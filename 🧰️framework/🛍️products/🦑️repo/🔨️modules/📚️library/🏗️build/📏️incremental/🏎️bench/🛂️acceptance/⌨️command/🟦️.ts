@@ -4,6 +4,7 @@ import {arch,cpus,loadavg,platform,totalmem} from "node:os";
 import {dirname,join,resolve} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import budgets from "../🎯️budgets/🔣️.json" with {type:"json"};
+import {bootstrapRepoCommandV1} from "../../../../🚪️door/🚀️launch/🟦️.ts";
 import {incrementalChildEnvironmentV1} from "../../../🏃️runner/🟦️.ts";
 import {incrementalLanguageV1} from "../../../⌨️command/🟦️.ts";
 import type {BenchHostV1} from "../../🟦️.ts";
@@ -70,9 +71,10 @@ export function acceptanceEnvironmentV1(parent:Readonly<Record<string,string|und
  return kept;
 }
 
-/** 🌮️ The command line of one official run of a product target: the runtime that runs this command, the door of the build and the neutral `repo run` of the target under the pinned implementation. */
-export function acceptanceCommandLineV1(root:string,executable:string,target:string):{command:string;args:string[]}{
- return {command:executable,args:[join(root,policy.door),"repo",`--tool=${policy.tool}`,"run",target]};
+/** 🌮️ Selects the public repository executable and the backend declared for acceptance runs. */
+export function acceptanceCommandLineV1(root:string,target:string,environment:Readonly<Record<string,string>>):{command:string;args:string[];env:Readonly<Record<string,string>>}{
+ const [command,args,env]=bootstrapRepoCommandV1(root,[`--tool=${policy.tool}`,"run",target],environment);
+ return {command,args,env};
 }
 
 /** 🍲️ Binds the command to the running build CLI: its invocation for progress and cancellation, the checkout as the place official runs happen and edits are restored, real clocks and the host. */
@@ -97,7 +99,7 @@ export async function acceptanceCommandPortsV1(root:string,invocation:import("..
   isoNow:()=>new Date().toISOString(),
   host,
   runs:(language:"en"|"de"):AcceptancePortsV1=>Object.freeze({
-   run:(request:AcceptanceRunRequestV1,signal:AbortSignal)=>{const line=acceptanceCommandLineV1(root,process.execPath,request.target);return acceptanceSpawnV1(line.command,line.args,root,acceptanceEnvironmentV1(process.env,language),request,signal);},
+   run:(request:AcceptanceRunRequestV1,signal:AbortSignal)=>{const line=acceptanceCommandLineV1(root,request.target,acceptanceEnvironmentV1(process.env,language));return acceptanceSpawnV1(line.command,line.args,root,line.env,request,signal);},
    files,
    journal:store,
    host:()=>({loadPerCore:host().loadPerCore}),

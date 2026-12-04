@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {"name":"bare","exit":0,"stage":1,"identity":"stage"},
+    {"name":"owned-stage-link","exit":0,"stage":1,"identity":"stage"},
+    {"name":"warm","exit":0,"stage":0,"identity":"public"},
+    {"name":"warm-repeated","exit":0,"stage":0,"identity":"public"},
+    {"name":"skip","exit":0,"stage":0,"identity":"none"},
+    {"name":"foreign-public","exit":1,"stage":0,"identity":"none"},
+    {"name":"foreign-public-directory","exit":1,"stage":0,"identity":"none"},
+    {"name":"damaged-public","exit":1,"stage":0,"identity":"none"},
+    {"name":"damaged-backend","exit":1,"stage":0,"identity":"none"},
+    {"name":"missing-active-pair","exit":1,"stage":0,"identity":"none"},
+    {"name":"missing-public-and-active-pair","exit":1,"stage":0,"identity":"none"},
+    {"name":"missing-dispatch-marker","exit":1,"stage":0,"identity":"none"},
+    {"name":"missing-public-with-owned-pair","exit":0,"stage":1,"identity":"stage"}
+  ]
+}

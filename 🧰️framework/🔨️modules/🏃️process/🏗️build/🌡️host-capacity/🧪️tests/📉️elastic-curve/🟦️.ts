@@ -129,10 +129,13 @@ test("the warden tolerates exactly the figure the gate books: a decayed grant is
   writeFileSync(join(directory,"grants",`${grant.id}.stats`),JSON.stringify({peakMegabytes:grant.peakMegabytes,observations:grant.observations,deviationMegabytes:0,riseMegabytes:grant.riseMegabytes}));
  }
  writeFileSync(join(directory,"grants","nostats__.json"),JSON.stringify({...ledger[1]!,id:"nostats__",peakMegabytes:undefined,observations:undefined,riseMegabytes:undefined,pid:process.pid}));
+ writeFileSync(join(directory,"grants","pinned___.json"),JSON.stringify({...ledger[1]!,id:"pinned___",rebuildBookedAtMs:at-1000000,pid:process.pid}));
+ writeFileSync(join(directory,"grants","pinned___.stats"),JSON.stringify({peakMegabytes:ledger[1]!.peakMegabytes,observations:ledger[1]!.observations,deviationMegabytes:0,riseMegabytes:ledger[1]!.riseMegabytes}));
  const booked=new Map(readHostWardenGrantsV1(join(directory,"warden"),{policy,nowMs:at}).map(grant=>[grant.id,grant.reservedMegabytes])),plain=new Map(readHostWardenGrantsV1(join(directory,"warden")).map(grant=>[grant.id,grant.reservedMegabytes]));
  for(const grant of ledger)expect(booked.get(grant.id),`${grant.id}: the figure of the gate`).toBe(chargedHostMegabytesV1(policy,grant,at));
  expect(booked.get("NreQzh0D")).toBe(expected.cases[4]!.charges.NreQzh0D!);
  expect(booked.get("nostats__"),"no sidecar: the whole reservation").toBe(5632);
+ expect(booked.get("pinned___"),"active custody: the whole reservation").toBe(5632);
  expect(booked.get("NreQzh0D")!,"a decayed grant is tolerated less than its reservation").toBeLessThan(5632);
  for(const grant of ledger)expect(plain.get(grant.id),"without the policy the whole reservation").toBe(grant.reservedMegabytes);
  for(const grant of ledger){

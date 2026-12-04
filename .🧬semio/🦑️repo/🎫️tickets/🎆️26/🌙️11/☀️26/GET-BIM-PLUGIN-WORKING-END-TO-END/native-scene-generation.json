@@ -1,0 +1,30 @@
+[
+  {
+    "name": "old-generation",
+    "requested": 7,
+    "oldEvidence": true,
+    "newEvidence": false,
+    "expected": true
+  },
+  {
+    "name": "new-cannot-use-old",
+    "requested": 8,
+    "oldEvidence": true,
+    "newEvidence": false,
+    "expected": false
+  },
+  {
+    "name": "new-generation",
+    "requested": 8,
+    "oldEvidence": true,
+    "newEvidence": true,
+    "expected": true
+  },
+  {
+    "name": "missing-ingress",
+    "requested": 9,
+    "oldEvidence": true,
+    "newEvidence": true,
+    "expected": false
+  }
+]

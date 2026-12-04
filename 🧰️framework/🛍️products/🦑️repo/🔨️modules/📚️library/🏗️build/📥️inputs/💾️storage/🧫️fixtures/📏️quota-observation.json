@@ -301,5 +301,13 @@
         "headroomSatisfied": null
       }
     }
-  ]
+  ],
+  "adoption": {
+    "maximumBytes": 1073741824,
+    "oldUsedBytes": 1073741716,
+    "actualBytes": 535924197,
+    "availableBytes": 2147483648,
+    "minimumAvailableBytes": 1024,
+    "peakBytes": 4096
+  }
 }

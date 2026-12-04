@@ -1,0 +1,38 @@
+[
+  {
+    "name": "recovered",
+    "verdict": "grows",
+    "successAt": 2,
+    "cancel": false,
+    "attempts": 2,
+    "recoveries": 1,
+    "result": 0
+  },
+  {
+    "name": "stays full",
+    "verdict": "grows",
+    "successAt": 0,
+    "cancel": false,
+    "attempts": 4,
+    "recoveries": 3,
+    "result": 101
+  },
+  {
+    "name": "capped",
+    "verdict": "capped",
+    "successAt": 0,
+    "cancel": false,
+    "attempts": 1,
+    "recoveries": 0,
+    "result": 101
+  },
+  {
+    "name": "cancelled after release",
+    "verdict": "grows",
+    "successAt": 0,
+    "cancel": true,
+    "attempts": 1,
+    "recoveries": 0,
+    "result": "cancelled"
+  }
+]

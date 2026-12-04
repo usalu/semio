@@ -1,3 +1,3 @@
-//! 🌊️ The browser module of `semio-os-flow`: links the library, whose `#[wasm_bindgen]` exports are the module.
+//! 🌊️ The browser module of `semio-os-flow`: links the bridge that owns its WebAssembly exports.
 
-extern crate semio_os_flow as _;
+extern crate semio_os_flow_wasm as _;

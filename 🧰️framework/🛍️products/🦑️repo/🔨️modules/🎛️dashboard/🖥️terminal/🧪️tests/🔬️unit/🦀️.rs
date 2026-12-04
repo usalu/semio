@@ -122,9 +122,10 @@ struct FeedbackBackend {
     left:usize,
     waits:usize,
     copied:Vec<String>,
+    operations:Vec<&'static str>,
 }
 impl FeedbackBackend {
-    fn new(failure:Option<&'static str>,cleanup:bool)->Self{Self{failure,cleanup,copy_fails:false,entered:0,left:0,waits:0,copied:Vec::new()}}
+    fn new(failure:Option<&'static str>,cleanup:bool)->Self{Self{failure,cleanup,copy_fails:false,entered:0,left:0,waits:0,copied:Vec::new(),operations:Vec::new()}}
     fn check(&self,operation:&str)->std::io::Result<()>{if self.failure==Some(operation){Err(std::io::Error::other(format!("fixture {operation}")))}else{Ok(())}}
 }
 impl semio_ui_tui_terminal::backend::TerminalBackend for FeedbackBackend {
@@ -132,10 +133,20 @@ impl semio_ui_tui_terminal::backend::TerminalBackend for FeedbackBackend {
     fn leave(&mut self)->std::io::Result<()>{self.left+=1;if self.cleanup{Err(std::io::Error::other("fixture leave"))}else{Ok(())}}
     fn size(&self)->std::io::Result<Size>{Ok(Size{width:80,height:24})}
     fn capabilities(&self)->semio_ui_tui_terminal::backend::Capabilities{semio_ui_tui_terminal::backend::detect_capabilities(&|_|None,false)}
-    fn present(&mut self,_:&semio_ui_tui_terminal::ansi::AnsiPatch,_:Option<semio_ui_tui_core::signal::CursorSpec>)->std::io::Result<()>{self.check("present")}
-    fn wait(&mut self,_:Option<std::time::Instant>)->std::io::Result<Vec<Event>>{self.check("wait")?;self.waits+=1;assert!(self.waits<=2);Ok(if self.waits==1{vec![Event::Wake]}else{vec![ctrl('b'),key('d')]})}
+    fn present(&mut self,_:&semio_ui_tui_terminal::ansi::AnsiPatch,_:Option<semio_ui_tui_core::signal::CursorSpec>)->std::io::Result<()>{self.operations.push("present");self.check("present")}
+    fn wait(&mut self,_:Option<std::time::Instant>)->std::io::Result<Vec<Event>>{self.operations.push("wait");self.check("wait")?;self.waits+=1;assert!(self.waits<=2);Ok(if self.waits==1{vec![Event::Wake]}else{vec![ctrl('b'),key('d')]})}
     fn waker(&self)->semio_ui_tui_terminal::backend::Waker{semio_ui_tui_terminal::backend::Waker::new(||{})}
-    fn copy(&mut self,text:&str)->std::io::Result<()>{self.copied.push(text.into());if self.copy_fails{Err(std::io::Error::other("fixture clipboard"))}else{Ok(())}}
+    fn copy(&mut self,text:&str)->std::io::Result<()>{self.operations.push("copy");self.copied.push(text.into());if self.copy_fails{Err(std::io::Error::other("fixture clipboard"))}else{Ok(())}}
+}
+
+#[test]
+fn terminal_applies_queued_effects_before_waiting_for_more_input() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+    let (mut dashboard, mut tui) = view();
+    dashboard.effects.push(Effect::Copy("fixture".into()));
+    let mut backend = FeedbackBackend::new(None, false);
+    dashboard_terminal::testing::run_view(&mut backend, &mut dashboard, &mut tui).unwrap();
+    assert_eq!(serde_json::to_value(&backend.operations[..3]).unwrap(), fixture["terminal"]);
 }
 
 #[test]
@@ -274,4 +285,25 @@ fn keymap_alias_reset_and_durable_save_results_preserve_other_preferences(){
     dashboard.poll_background(&mut tui);
     assert_eq!(dashboard.keymap.prefix().to_string(),"ctrl+e");
     assert!(dashboard.notice.as_ref().unwrap().contains(dashboard.text().prefs_cancelled.as_str()));
+}
+
+#[test]
+fn a_task_filter_keeps_the_exact_selected_session_and_can_be_cleared() {
+    use dashboard_terminal::testing::RowAction;
+    for (language, query) in [("en", "running ÄRGER"), ("de", "läuft ÄRGER")] {
+        let (mut dashboard, mut tui) = small_view(language);
+        dashboard.sessions.insert("x1".into(), session("x1", label("run", "ärger", ""), SessionStatus::Running, None));
+        dashboard.sessions.insert("x2".into(), session("x2", label("run", "ärger", ""), SessionStatus::Exited, Some(0)));
+        dashboard.sessions.insert("x3".into(), session("x3", label("run", "unrelated", ""), SessionStatus::Running, None));
+        dashboard.frame(&mut tui);
+        press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste(query.into()), named(Key::Enter)]);
+        let pane = &dashboard.windows[dashboard.focused_index(&tui)].pane;
+        let ids = pane.rows.iter().filter_map(|(_, action)| if let RowAction::Session(id) = action { Some(id.as_str()) } else { None }).collect::<Vec<_>>();
+        assert_eq!(ids, ["x1"]);
+        assert_eq!(pane.current(), Some(&RowAction::Session("x1".into())));
+        press(&mut dashboard, &mut tui, &[named(Key::Esc)]);
+        let pane = &dashboard.windows[dashboard.focused_index(&tui)].pane;
+        assert_eq!(pane.rows.iter().filter(|(_, action)| matches!(action, RowAction::Session(_))).count(), 3);
+        assert_eq!(pane.current(), Some(&RowAction::Session("x1".into())));
+    }
 }

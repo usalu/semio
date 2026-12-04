@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "parts": {
+        "task": "app:build:prototype",
+        "execution": {
+          "kind": "noop"
+        },
+        "args": [],
+        "outputs": [],
+        "files": [],
+        "environment": [],
+        "dependencies": []
+      },
+      "executionCanonical": "{\"kind\":\"noop\"}",
+      "outputsCanonical": "[]",
+      "key": "d857aa4f1dc088dcf0dc0946390250d2b6718237d2e1a61cd0862ebd6b81d33d"
+    },
+    {
+      "parts": {
+        "task": "app:pack:release",
+        "execution": {
+          "kind": "command",
+          "env": {
+            "": "bmp",
+            "𐐷": "astral",
+            "TERM": "a\nb"
+          },
+          "args": [
+            "one with spaces",
+            "ä's literal",
+            "\r\f\b\u0000\\/"
+          ]
+        },
+        "args": [
+          "--literal",
+          "😀"
+        ],
+        "outputs": [
+          "{projectRoot}/tests"
+        ],
+        "files": [
+          [
+            "src/",
+            "aaa"
+          ],
+          [
+            "src/𐐷",
+            "bbb"
+          ],
+          [
+            "src/ä",
+            "ccc"
+          ]
+        ],
+        "environment": [
+          [
+            "REUSED",
+            ""
+          ],
+          [
+            "A",
+            "z"
+          ],
+          [
+            "REUSED",
+            "𐐷"
+          ]
+        ],
+        "dependencies": [
+          [
+            "z:build",
+            "none"
+          ],
+          [
+            "a:test",
+            "abc"
+          ]
+        ]
+      },
+      "executionCanonical": "{\"args\":[\"one with spaces\",\"ä's literal\",\"\\r\\f\\b\\u0000\\\\/\"],\"env\":{\"TERM\":\"a\\nb\",\"𐐷\":\"astral\",\"\":\"bmp\"},\"kind\":\"command\"}",
+      "outputsCanonical": "[\"{projectRoot}/tests\"]",
+      "key": "c7d55797e94f76b2491710a68e4f10022f003195aa52c7cf37ae1cf97801d963"
+    }
+  ]
+}

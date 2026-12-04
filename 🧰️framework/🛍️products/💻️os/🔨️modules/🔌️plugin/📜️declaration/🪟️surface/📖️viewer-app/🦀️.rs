@@ -4,9 +4,9 @@ use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
 /// 🗄️👁️ Adapter binding an `ArtifactViewer` author into the runtime `ArtifactApp` contract
-/// (contract §2.1/§2.2). Draft-lane and clipboard/genesis/import methods are left to
-/// `ArtifactApp`'s own defaults (empty/no-op) since `ArtifactViewer` never declares them — a
-/// viewer never originates or imports a document. `handle` is the one real seam: it converts
+/// (contract §2.1/§2.2). Draft-lane and clipboard/genesis/import methods retain their empty defaults;
+/// an explicitly authored catalogue can request a whole-document load without editing it.
+/// `handle` is the one real seam: it converts
 /// `V::handle`'s `ViewEmit` into an `Emit` whose `artifact_mutations`/`draft_mutations` are always
 /// empty BY CONSTRUCTION, built solely from `ViewEmit`'s three fields (contract §2.2) — never from
 /// a caller-supplied mutation vector, so a hand-written runtime impl cannot smuggle one in either.
@@ -94,6 +94,13 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
         V::child_restore_projection(snapshot)
     }
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { V::child_restore_projection_paid_demand() }
+    fn child_restore_row_scoped<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        V::child_restore_row_scoped(snapshot, index, frame, effect, progress)
+    }
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        V::child_restore_projection_paid(snapshot, effect, progress)
+    }
     fn genesis_child_pack(snapshot: &Self::Snapshot, slot: &str, child_id: &str) -> Result<Option<Vec<u8>>, ValueError> {
         V::genesis_child_pack(snapshot, slot, child_id)
     }
@@ -138,6 +145,9 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<Self::Config>>>, Fault> {
         V::build_retargetable_tool_run_job(request)
     }
+    fn retained_window_config_target<'a>(verb: &str, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        V::retained_window_config_target(verb, view)
+    }
     fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         V::retained_window_transient_target(command, view)
     }
@@ -158,7 +168,12 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
         V::build_tool_job(request,output,construction,cx)
     }
     fn build_reserved_tool_job(request:&mut Option<ArtifactReservedToolJobRequest<Self>>,body:&mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-        if request.as_ref().is_some_and(|original|original.tool_id.as_str()=="copy"&&matches!(original.input,Some(ArtifactReservedToolInput::Action{..}))){
+        let is_copy = match request.as_ref() {
+            Some(original) => original.tool_id.as_str()=="copy" && matches!(original.input,Some(ArtifactReservedToolInput::Action{..})),
+            None => body.as_ref().and_then(|owner| owner.original_reserved_action_id()) == Some("copy"),
+        };
+        if is_copy {
+            if let Some(result)=V::build_retained_copy_job(request,body,construction,cx){return result;}
             return semio_plugin_decl_app::tool_contract::admit_reserved_work::<Self,crate::clipboard_work::ViewerClipboardWork<V>>(request,body,construction,cx)
         }
         V::build_reserved_tool_job(request,body,construction,cx)
@@ -203,6 +218,16 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     }
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         V::fault_notices()
+    }
+    fn catalogue_example_document(example_id: &str) -> Option<Result<String, Fault>> {
+        let examples = V::examples();
+        if examples.is_empty() { return None; }
+        if example_id.is_empty() {
+            let codec = <V::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec()?;
+            let birth = V::reference_birth()?; let print = codec.print_dsl?;
+            return Some(birth().map(|initial| print(&initial)));
+        }
+        Some(catalogue_example_by_id(examples, example_id))
     }
     fn reference_birth()->Option<semio_plugin_decl_app::ReferenceArtifactAppBirth<Self::Snapshot>>{V::reference_birth()}
     async fn initial_config() -> Self::Config {

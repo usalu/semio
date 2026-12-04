@@ -151,3 +151,17 @@ test("kinds are checked: ac keys are digests, nx keys are hashes",()=>{
  expect(kinds.every(kind=>table.claim("m",kind,"x",{owner:"a:1",ttlMilliseconds:2000}).state==="granted")).toBe(true);
  expect(table.summary().active).toBe(2);table.close();
 });
+
+test("law: a cool-off of the lifetime cap leaves the table once it ended, so a server that caps a thousand claims a day holds only the cool-offs still running",()=>{
+ let clock=0;const table=createClaimTableV1({now:()=>clock,sweepMilliseconds:0});
+ for(let at=0;at<1000;at++){
+  const key=`k${at}`;
+  const step=Math.floor(CLAIM_POLICY_V1.maximumTtlMilliseconds/2);let outcome=table.claim("main","nx",key,{owner:"x:1",ttlMilliseconds:CLAIM_POLICY_V1.maximumTtlMilliseconds});
+  while(outcome.state==="granted"){clock+=step;outcome=table.claim("main","nx",key,{owner:"x:1",ttlMilliseconds:CLAIM_POLICY_V1.maximumTtlMilliseconds});}
+  expect(outcome,"the lifetime cap ends the claim and cools its owner off").toMatchObject({state:"held",by:"lifetime-cap"});
+ }
+ expect(table.snapshot().cooling.length).toBe(1000);
+ clock+=CLAIM_POLICY_V1.cooloffMilliseconds+1;table.sweep();
+ expect(table.snapshot().cooling,"every cool-off ended and left").toEqual([]);
+ table.close();
+});

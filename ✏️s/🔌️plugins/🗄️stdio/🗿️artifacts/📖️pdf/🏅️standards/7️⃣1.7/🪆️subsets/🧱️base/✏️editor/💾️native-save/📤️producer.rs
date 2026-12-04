@@ -7,7 +7,7 @@ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError}
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_os_kernel::os_store::snapshot_read::settle_close_poll;
 use semio_plugin::app::{plugin_typed_owner_demand, plugin_typed_owner_original};
-use super::{increment::Compact, page::{admit_pdf_save_page, donate_pdf_save_page}, window::write_pdf_original_turn};
+use super::{increment::Compact, page::{admit_pdf_save_page_batch, donate_pdf_save_page_batch}, window::write_pdf_original_turn};
 
 pub const PORT: &str = "artifact:native";
 pub const TOOL: &str = "export-media:artifact:native";
@@ -95,7 +95,7 @@ impl PdfSaveProducer {
         if self.page_ready && self.page.as_ref().is_some_and(|page| !page.is_empty()
             && (self.encoded || page.len() == ArtifactOutputChunks::CHUNK_BYTES))
         {
-            donate_pdf_save_page(&mut self.page, self.encoded, &request.output_chunks, Some(&request.output_credit), cx)?;
+            donate_pdf_save_page_batch(&mut self.page, self.encoded, &request.output_chunks, Some(&request.output_credit), cx)?;
             self.page_ready = self.page.is_some();
             return Ok(false);
         }
@@ -133,8 +133,8 @@ impl PdfSaveProducer {
             return Ok(false);
         }
         if !self.page_ready {
-            self.page_ready = admit_pdf_save_page(&mut self.page, &mut self.construction, cx)?;
-            return Ok(false);
+            self.page_ready = admit_pdf_save_page_batch(&mut self.page, &mut self.construction, cx)?;
+            if !self.page_ready || cx.should_yield() || cx.is_cancelled() { return Ok(false); }
         }
         let page = self.page.as_mut().ok_or_else(|| ValueError::invariant("PDF export lost its admitted page"))?;
         if let Some(result) = write_pdf_original_turn(page, cx, |sink, grant| {
@@ -144,6 +144,12 @@ impl PdfSaveProducer {
         })? {
             cx.consume_fuel(result.work as u64);
             self.encoded = result.result?;
+        }
+        if self.page.as_ref().is_some_and(|page| !page.is_empty()
+            && (self.encoded || page.len() == ArtifactOutputChunks::CHUNK_BYTES))
+        {
+            donate_pdf_save_page_batch(&mut self.page, self.encoded, &request.output_chunks, Some(&request.output_credit), cx)?;
+            self.page_ready = self.page.is_some();
         }
         Ok(false)
     }

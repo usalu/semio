@@ -1,0 +1,45 @@
+[
+  {
+    "name": "all-current",
+    "present": [
+      "a",
+      "b",
+      "c"
+    ],
+    "expected": []
+  },
+  {
+    "name": "stale-worker",
+    "present": [
+      "a",
+      "old",
+      "c"
+    ],
+    "expected": [
+      1
+    ]
+  },
+  {
+    "name": "missing-boot",
+    "present": [
+      null,
+      "b",
+      "c"
+    ],
+    "expected": [
+      0
+    ]
+  },
+  {
+    "name": "mixed",
+    "present": [
+      "old",
+      null,
+      "c"
+    ],
+    "expected": [
+      0,
+      1
+    ]
+  }
+]

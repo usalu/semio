@@ -257,11 +257,18 @@ impl Command {
 
     /// 📖️ The usage text, twin of `Command.Help`.
     pub fn help(&self) -> String {
-        let mut text = format!("{}\n\nUsage:\n  {}", self.short, self.use_line);
-        if !self.children.is_empty() {
-            text.push_str("\n\nCommands:\n");
-            for child in &self.children {
-                text.push_str(&format!("  {:<20} {}\n", child.name(), child.short));
+        Self::render_help(&self.short, &self.use_line, "Usage", "Commands", self.children.iter().map(|child| (child.name(), child.short.as_str())))
+    }
+
+    /// 📚 Renders an authored command synopsis and its child commands in the selected language.
+    pub fn render_help<'a>(summary: &str, synopsis: &str, usage: &str, commands: &str, children: impl Iterator<Item = (&'a str, &'a str)>) -> String {
+        use std::fmt::Write as _;
+        let mut text = format!("{summary}\n\n{usage}:\n  {synopsis}");
+        let mut children = children.peekable();
+        if children.peek().is_some() {
+            write!(text, "\n\n{commands}:\n").unwrap();
+            for (name, description) in children {
+                writeln!(text, "  {name:<20} {description}").unwrap();
             }
         }
         text
@@ -278,6 +285,14 @@ pub struct Parsed<'a> {
 }
 
 impl<'a> Parsed<'a> {
+    /// 🗣️ The language supplied to this command before forwarded child arguments.
+    pub fn explicit_language(&self) -> Option<&str> {
+        match self.flags.get("lang") {
+            Some((FlagValue::Text(value), true)) => Some(value),
+            _ => None,
+        }
+    }
+
     /// 🌲️ The selected command.
     pub fn selected(&self) -> &'a Command {
         self.chain.last().copied().expect("a parse always selects the root")
@@ -308,8 +323,9 @@ pub fn parse<'a>(root: &'a Command, argv: &[String]) -> Result<Parsed<'a>, Strin
         }
         if arg == "--help" || arg == "-h" {
             help = true;
-            positional.clear();
-            break;
+            if selected.action.is_some() { positional.clear(); }
+            index += 1;
+            continue;
         }
         if arg == "--" {
             positional.extend(argv[index + 1..].iter().cloned());
@@ -339,6 +355,10 @@ pub fn parse<'a>(root: &'a Command, argv: &[String]) -> Result<Parsed<'a>, Strin
             changed.retain(|(existing, _)| *existing != key);
             changed.push((key, value));
             index += consumed;
+            continue;
+        }
+        if help {
+            index += 1;
             continue;
         }
         if positional.is_empty() {
@@ -372,6 +392,7 @@ pub fn parse<'a>(root: &'a Command, argv: &[String]) -> Result<Parsed<'a>, Strin
 /// already explained.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CliError {
+    InvalidOperand(String),
     Message(String),
     Exit(i32),
 }
@@ -397,6 +418,9 @@ pub struct Config {
     pub timeout_nanoseconds: i64,
 }
 
+/// 🧰️ Runs a registered checkout tool under the process owner's cancellation and stream control.
+pub type RegisteredTool = fn(&std::path::Path, &std::path::Path, &[String], Option<&mut (dyn Write + Send)>) -> Result<i32, CliError>;
+
 /// 🎬️ One running command: the parse, the resolved settings and the two output streams.
 pub struct Invocation<'a> {
     pub parsed: Parsed<'a>,
@@ -405,12 +429,28 @@ pub struct Invocation<'a> {
     pub err: &'a mut dyn Write,
     pub is_tty: bool,
     repo_root: std::path::PathBuf,
+    pub registered_tool: RegisteredTool,
+    render_help: fn(&Parsed<'_>) -> Result<String, String>,
 }
 
 impl<'a> Invocation<'a> {
     /// 🪪️ Binds the command to the root validated by its process ingress.
-    pub fn new(parsed: Parsed<'a>, config: Config, out: &'a mut dyn Write, err: &'a mut dyn Write, is_tty: bool, repo_root: std::path::PathBuf) -> Self {
-        Self { parsed, config, out, err, is_tty, repo_root }
+    pub fn new(parsed: Parsed<'a>, config: Config, out: &'a mut dyn Write, err: &'a mut dyn Write, is_tty: bool, repo_root: std::path::PathBuf, registered_tool: RegisteredTool, render_help: fn(&Parsed<'_>) -> Result<String, String>) -> Self {
+        Self { parsed, config, out, err, is_tty, repo_root, registered_tool, render_help }
+    }
+
+    /// 📖️ Renders the selected command using its canonical path and request language.
+    pub fn show_help(&mut self) -> Result<(), CliError> {
+        let help = (self.render_help)(&self.parsed)?;
+        self.print(&help);
+        Ok(())
+    }
+
+    /// 🧭️ Explains invalid operands on the error stream using the selected command's synopsis.
+    pub fn invalid_usage(&mut self) -> Result<(), CliError> {
+        let help = (self.render_help)(&self.parsed)?;
+        let _ = self.err.write_all(help.as_bytes());
+        Err(CliError::Exit(2))
     }
 
     /// 💬️ A string flag, empty when it is not visible.

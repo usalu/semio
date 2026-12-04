@@ -45,10 +45,24 @@ export function conformanceRequestV1(args:readonly string[]):ConformanceArgument
 }
 
 /** 📋️ Lists the scenarios and what each backend claims for them. */
-export function renderConformanceListV1(set:ConformanceSetV1,language:"en"|"de"):string{
+export function renderConformanceListV1(set:ConformanceSetV1,language:"en"|"de",format:"text"|"json"="text"):string{
+ if(format==="json"){
+  const backends=[...buildBackendIdsV1()].sort();
+  return JSON.stringify(set.scenarios.map(({id,capability,title,evidence})=>({
+   id,capability,title:title[language],
+   claims:Object.fromEntries(backends.map(backend=>[backend,buildBackendRowV1(backend).capabilities[capability]?.support??"missing"])),
+   evidence:(evidence??[]).map(({suite,id})=>({suite,id})),
+  })),null,2);
+ }
  const ids=buildBackendIdsV1(),lines=[["scenario","capability",...ids].join(" | ")];
  for(const scenario of set.scenarios)lines.push([scenario.id,scenario.capability,...ids.map(id=>buildBackendRowV1(id).capabilities[scenario.capability]?.support??"missing")].join(" | "),"   "+scenario.title[language]+((scenario.evidence??[]).length?"  ["+scenario.evidence!.map(item=>item.suite+":"+item.id).join(", ")+"]":""));
  return lines.join("\n")+"\n";
+}
+
+/** 🧭️ Renders the selected backend and scenario pairs in execution order. */
+export function renderConformancePlanV1(backends:readonly string[],scenarios:readonly string[],format:"text"|"json"):string{
+ const pairs=backends.flatMap(backend=>scenarios.map(scenario=>({backend,scenario})));
+ return format==="json"?JSON.stringify(pairs,null,2):pairs.map(({backend,scenario})=>`${backend}: ${scenario}`).join("\n");
 }
 
 /** 🚪️ The entry the build CLI calls for `repo conformance`; `args` are the whole request, led by the command name. */
@@ -56,9 +70,9 @@ export async function runConformanceCommandV1(root:string,args:readonly string[]
  const parsed=conformanceRequestV1(args),set=scenarios as unknown as ConformanceSetV1,issues=conformanceIssuesV1(set);
  if(issues.length)throw Error(both("The conformance scenarios are inconsistent:\n","Die Konformitätsszenarien sind widersprüchlich:\n")+issues.join("\n"));
  const language=parsed.language??(resolveLanguageV1(["en","de"],args,process.env).language as "en"|"de");
- if(parsed.operation==="list"){writeResultLineV1(renderConformanceListV1(set,language));return;}
+ if(parsed.operation==="list"){writeResultLineV1(renderConformanceListV1(set,language,parsed.json?"json":"text"));return;}
  const backends=parsed.backends==="all"?buildBackendIdsV1():parsed.backends,chosen=parsed.scenarios==="all"?set.scenarios.map(row=>row.id):parsed.scenarios;
- if(parsed.operation==="plan"){writeResultLineV1(backends.flatMap(backend=>chosen.map(scenario=>`${backend}: ${scenario}`)).join("\n"));return;}
+ if(parsed.operation==="plan"){writeResultLineV1(renderConformancePlanV1(backends,chosen,parsed.json?"json":"text"));return;}
  const base=join(tmpdir(),"conformance-run");await mkdir(base,{recursive:true});
  const scratch=await mkdtemp(join(base,"r-")),remotes:{stop():Promise<void>}[]=[];
  const host:ConformanceHostV1={scratch,runtime:process.execPath,stubSource:await readStub(),signal:invocation.control.signal,

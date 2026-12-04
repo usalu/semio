@@ -137,32 +137,17 @@ func TestPathFixture(t *testing.T) {
 	}
 }
 
-// 🏗️A resident service that handles a build command answers before any language or runtime is touched; one that declines leaves the normal start untouched.
-func TestExecuteForwardHook(t *testing.T) {
-	setup := seededHost(t, map[string]string{}, false)
-	var seen []string
-	setup.host.Forward = func(_ context.Context, _, kind string, args []string) (bool, int) {
-		seen = append([]string{kind}, args...)
-		return true, 9
+// 🏗️ A build targets the host graph owner and accepts opaque task arguments after the separator.
+func TestHostGraphBuildRoute(t *testing.T) {
+	setup := seededHost(t, map[string]string{"SEMIO_BUILD_SERVICE":"require"}, true)
+	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run","a:b","--","--service=literal"}); code != 0 || setup.log.calls != 1 {
+		t.Fatalf("code=%d calls=%d", code, setup.log.calls)
 	}
-	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run", "a:b"}); code != 9 || setup.log.calls != 0 || len(setup.log.err) != 1 || strings.Join(seen, " ") != "build run a:b" {
-		t.Fatalf("code=%d calls=%d err=%q seen=%q", code, setup.log.calls, setup.log.err, seen)
-	}
-	forwarded := strings.SplitN(strings.TrimPrefix(setup.log.err[0], "Run "), ":", 2)[0]
-	record, _ := os.ReadFile(filepath.Join(setup.root, ".cache", "f", "runs", forwarded, "run.json"))
-	if !strings.Contains(string(record), `"state":"finished"`) || !strings.Contains(string(record), `"exitCode":9`) {
-		t.Fatalf("the service's exit code closes the run: %s", record)
-	}
-	setup = seededHost(t, map[string]string{}, true)
-	setup.host.Forward = func(context.Context, string, string, []string) (bool, int) { return false, 75 }
-	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"run"}); code != 0 || setup.log.calls != 1 {
-		t.Fatalf("a declining service must not change the start: code=%d calls=%d", code, setup.log.calls)
-	}
-	setup = seededHost(t, map[string]string{}, true)
-	called := false
-	setup.host.Forward = func(context.Context, string, string, []string) (bool, int) { called = true; return true, 1 }
-	if code := setup.host.Execute(context.Background(), setup.root, "script", []string{"./x.ts"}); called || code != 0 {
-		t.Fatalf("only build routes are forwarded: called=%v code=%d", called, code)
+	for _, args := range [][]string{{"--service=off","run","a:b"},{"run","a:b","--service=require"}} {
+		setup := seededHost(t, map[string]string{}, true)
+		if code := setup.host.Execute(context.Background(), setup.root, "build", args); code != 2 || setup.log.calls != 0 {
+			t.Fatalf("args=%q code=%d calls=%d", args, code, setup.log.calls)
+		}
 	}
 }
 

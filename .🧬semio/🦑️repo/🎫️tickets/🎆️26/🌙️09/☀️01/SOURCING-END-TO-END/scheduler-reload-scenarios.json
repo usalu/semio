@@ -1,0 +1,7 @@
+[
+  {"argv":["dev","playground","sourcing","react","prototype"],"retry":false},
+  {"argv":["dev","playground","sourcing","react","prototype","--fresh-lane"],"retry":false},
+  {"argv":["dev","playground","s","react","prototype","--source-cut"],"retry":true},
+  {"argv":["components","describe","raster"],"retry":true},
+  {"argv":["dev","playground","sourcing","react","prototype","--port","9000"],"retry":false}
+]

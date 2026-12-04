@@ -1,0 +1,10 @@
+[
+  {"wire":"","limit":2,"frames":[]},
+  {"wire":"{}\n{}\r\n{}","limit":2,"frames":["{}","{}","{}"]},
+  {"wire":"\n\r\n","limit":2,"frames":["",""]},
+  {"wire":"abc\n","limit":2,"error":"oversize"},
+  {"wire":"abc\r\n","limit":2,"error":"oversize"},
+  {"wire":"ab\rX","limit":2,"error":"oversize"},
+  {"wire":"ab\r","limit":2,"frames":["ab"]},
+  {"wire":"é\n","limit":2,"frames":["é"]}
+]

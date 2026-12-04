@@ -51,7 +51,7 @@ export type LeasesFactsV1=Readonly<{
  violations:readonly Readonly<{kind:"out-of-order"|"hold-and-wait"|"self-deadlock"|"cycle";held:string;requested:string}>[];
  registry:Readonly<{folders:number;orphanFolders:number;deadEntries:number;liveEntries:number}>;deadTickets:number;deadHolders:readonly number[];
 }>;
-export type GrantFactsV1=Readonly<{operation:string;pid:number;jobs:number;reservedMegabytes:number;observedMegabytes:number|null;heldSeconds:number}>;
+export type GrantFactsV1=Readonly<{operation:string;pid:number;jobs:number;reservedMegabytes:number;observedMegabytes:number|null;heldSeconds:number;orphaned?:Readonly<{idleSeconds:number;chargedMegabytes:number}>}>;
 export type CapacityWaiterFactsV1=Readonly<{operation:string;pid:number;needMegabytes:number;waitedSeconds:number;reason:string;blocker?:string;holder?:"self"|"other"|"none"}>;
 export type CapacityFactsV1=Readonly<{headroomMegabytes:number;grants:readonly GrantFactsV1[];waiters:readonly CapacityWaiterFactsV1[]}>;
 export type SessionsFactsV1=Readonly<{live:number;idle:number;gone:number;damaged:number}>;

@@ -20,6 +20,52 @@ fn sha256_matches_the_published_vectors() {
 }
 
 #[test]
+fn sha256_matches_independent_padding_boundary_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/sha256.json")).unwrap();
+    let scale = fixture["pattern"][0].as_u64().unwrap() as usize;
+    let offset = fixture["pattern"][1].as_u64().unwrap() as usize;
+    for row in fixture["vectors"].as_array().unwrap() {
+        let length = row["length"].as_u64().unwrap() as usize;
+        let data: Vec<u8> = (0..length).map(|index| (index * scale + offset) as u8).collect();
+        let expected = row["sha256"].as_str().unwrap();
+        assert_eq!(sha256_hex(&data), expected, "{length} bytes (hex)");
+        let actual: String = sha256(&data).iter().map(|byte| format!("{byte:02x}")).collect();
+        assert_eq!(actual, expected, "{length} bytes (raw)");
+    }
+}
+
+#[test]
+fn the_authored_event_chain_is_byte_identical() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔗️event-chain.json")).unwrap();
+    let inputs: Vec<EventInput> = fixture["inputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| EventInput {
+            kind: row["kind"].as_str().unwrap().into(),
+            peer: row["peer"].as_str().unwrap().into(),
+            generation: row["generation"].as_u64().unwrap(),
+            request_id: row["requestId"].as_str().unwrap_or("").into(),
+            payload: row["payload"].as_str().unwrap().into(),
+        })
+        .collect();
+    let log = EventLog::new(0, 0);
+    log.commit(&inputs).unwrap();
+    assert_eq!(log.snapshot(), fixture["jsonl"].as_str().unwrap());
+    let routed = EventLog::new(0, 0);
+    let mut normalized = inputs;
+    for input in &mut normalized {
+        input.payload = compact(input.payload.as_bytes());
+    }
+    routed.commit_compacted(&normalized).unwrap();
+    assert_eq!(routed.snapshot(), log.snapshot());
+    normalized.last_mut().unwrap().payload = "{".to_owned();
+    assert!(routed.commit_compacted(&normalized).is_err());
+    assert_eq!(routed.snapshot(), log.snapshot());
+    assert!(replay_events(&log.snapshot(), 0, 0).is_ok());
+}
+
+#[test]
 fn initialize_ignores_unknown_members() {
     let session = session(Profile::Claude);
     let response = session
@@ -170,4 +216,60 @@ fn tool_result_shape_matches_shared_contract() {
     }
     let declared: serde_json::Value = serde_json::from_str(&Tool::result_output_schema().json().text()).expect("serialized output schema");
     assert_eq!(declared, fixture["outputSchema"]);
+}
+
+#[test]
+fn stdio_frames_match_the_byte_limit_across_read_boundaries() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/stdio-frames.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        for capacity in 1..=4 {
+            let wire = case["wire"].as_str().unwrap();
+            let mut reader = BufReader::with_capacity(capacity, wire.as_bytes());
+            let mut frames = Vec::new();
+            let mut payload = Vec::new();
+            loop {
+                match entrypoint::read_frame(&mut reader, case["limit"].as_u64().unwrap() as usize, &mut payload) {
+                    Ok(true) => frames.push(String::from_utf8(payload.clone()).unwrap()),
+                    Ok(false) => { assert_eq!(serde_json::json!(frames), case["frames"]); break; }
+                    Err(Error::PayloadTooLarge) => { assert_eq!(case["error"], "oversize"); break; }
+                    Err(error) => panic!("{error}"),
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn committing_an_event_batch_matches_the_independent_hash_and_byte_limit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/event-batch.json")).unwrap();
+    let rows = fixture["events"].as_array().unwrap();
+    let inputs: Vec<_> = rows.iter().map(|row| {
+        let mut event = EventInput::new(row["kind"].as_str().unwrap(), fixture["peer"].as_str().unwrap(),
+            fixture["generation"].as_u64().unwrap(), row["payload"].as_str().unwrap().to_owned());
+        event.request_id = row["requestId"].as_str().unwrap().to_owned();
+        event
+    }).collect();
+    let bytes = fixture["jsonlBytes"].as_u64().unwrap() as usize;
+    let log = EventLog::new(bytes, rows.len());
+    log.commit(&inputs).unwrap();
+    assert_eq!(log.snapshot().len(), bytes);
+    let events = replay_events(&log.snapshot(), bytes, rows.len()).unwrap();
+    for (event, row) in events.iter().zip(rows) {
+        assert_eq!(event.hash, row["hash"].as_str().unwrap());
+    }
+    let short = EventLog::new(bytes - 1, rows.len());
+    assert!(matches!(short.commit(&inputs), Err(Error::Limit)));
+    assert!(short.snapshot().is_empty());
+    assert!(short.events().is_empty());
+}
+
+#[test]
+fn queued_request_keeps_its_id_and_commits_one_exchange() {
+    let vector: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/handler-queue.json")).unwrap();
+    let session = ready(Profile::Generic);
+    let payload = serde_json::to_vec(&vector["request"]).unwrap();
+    let before = session.server.events().events().len();
+    let reply = session.reject(&payload, session.decode_request(&payload), RpcError::new(CODE_SERVER_BUSY, "handler queue full")).unwrap();
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&reply).unwrap(), vector["response"]);
+    assert_eq!(session.server.events().events().len(), before + 2);
 }

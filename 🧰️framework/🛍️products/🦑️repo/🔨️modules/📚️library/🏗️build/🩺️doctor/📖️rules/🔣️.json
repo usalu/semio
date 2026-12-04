@@ -751,6 +751,39 @@
       }
     }
   },
+  "capacity.grant-orphaned": {
+    "area": "capacity",
+    "owner": "host-capacity",
+    "severities": [
+      "warn"
+    ],
+    "data": [
+      "operation",
+      "pid",
+      "command",
+      "idleSeconds",
+      "heldSeconds",
+      "reservedMegabytes",
+      "observedMegabytes",
+      "chargedMegabytes"
+    ],
+    "title": {
+      "en": "Process {pid} holds a grant without work: {reservedMegabytes} MB reserved, {observedMegabytes} MB used",
+      "de": "Prozess {pid} hält eine Zusage ohne Arbeit: {reservedMegabytes} MB reserviert, {observedMegabytes} MB genutzt"
+    },
+    "detail": {
+      "en": "The {operation} grant of {command} is {heldSeconds} s old, has held little for {idleSeconds} s and has no job or compiler under it. The broker charges it only {chargedMegabytes} MB, so it no longer blocks others, but the process outlived its work and may be stuck.",
+      "de": "Die Zusage {operation} von {command} ist {heldSeconds} s alt, hält seit {idleSeconds} s wenig und hat weder Job noch Compiler unter sich. Der Vermittler rechnet nur {chargedMegabytes} MB an, sie blockiert andere also nicht mehr, doch der Prozess hat seine Arbeit überlebt und hängt womöglich."
+    },
+    "fix": {
+      "kind": "ask",
+      "command": "repo capacity status",
+      "note": {
+        "en": "Ask the owner of the process whether it still works; stopping it returns the reservation.",
+        "de": "Den Eigentümer des Prozesses fragen, ob er noch arbeitet; ihn zu beenden gibt die Reservierung zurück."
+      }
+    }
+  },
   "capacity.governor-off": {
     "area": "capacity",
     "owner": "host-capacity",

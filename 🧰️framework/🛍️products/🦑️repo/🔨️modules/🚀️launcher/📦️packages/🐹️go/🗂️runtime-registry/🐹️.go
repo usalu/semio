@@ -10,7 +10,10 @@ package launcher
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -121,12 +124,118 @@ var (
 	unknownFieldPattern = regexp.MustCompile(`unknown field "([^"]*)"`)
 )
 
+const registryHandoffFlag = "--semio-repo-registry-handoff="
+
+type registryHandoff struct {
+	Root      string `json:"root"`
+	SHA256    string `json:"sha256"`
+	directory os.FileInfo
+}
+
+var processRegistryHandoff *registryHandoff
+
+// 🤝️BindInvocation selects the explicit checkout before consuming a retained-launcher registry binding.
+func BindInvocation() error {
+	args := os.Args[1:]
+	var proof *registryHandoff
+	if len(args) > 0 {
+		if encoded, found := strings.CutPrefix(args[0], registryHandoffFlag); found {
+			var err error
+			proof, err = parseRegistryHandoff(encoded)
+			if err != nil {
+				return err
+			}
+			args = args[1:]
+		}
+	}
+	selected, rest, err := invocationRootPrefix(args)
+	if err != nil {
+		return err
+	}
+	if selected != "" {
+		root, err := validateInvocationRoot(selected)
+		if err != nil {
+			return err
+		}
+		if err = os.Setenv("SEMIO_WORKSPACE_ROOT", root); err != nil {
+			return err
+		}
+		invocationRoot = root
+	}
+	if proof != nil {
+		root, err := DefaultHost().Root()
+		if err != nil {
+			return RegistryError{Path: filepath.Join(proof.Root, RegistryPath), Kind: "changed"}
+		}
+		if _, err = decodeRegistryAt(root, proof); err != nil {
+			return err
+		}
+		processRegistryHandoff = proof
+	}
+	os.Args = append(os.Args[:1], rest...)
+	return nil
+}
+
+func parseRegistryHandoff(encoded string) (*registryHandoff, error) {
+	changed := RegistryError{Path: RegistryPath, Kind: "changed"}
+	var proof registryHandoff
+	decoder := json.NewDecoder(strings.NewReader(encoded))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&proof) != nil || decoder.Decode(new(any)) != io.EOF || !filepath.IsAbs(proof.Root) || !shaPattern.MatchString(proof.SHA256) {
+		return nil, changed
+	}
+	file, err := os.Open(proof.Root)
+	if err != nil {
+		return nil, changed
+	}
+	defer file.Close()
+	facts, err := file.Stat()
+	if err != nil || !facts.IsDir() {
+		return nil, changed
+	}
+	proof.directory = facts
+	return &proof, nil
+}
+
 // 📖️LoadRegistry reads and validates the registry of the repository at root.
 func LoadRegistry(root string) (*Registry, error) {
+	return decodeRegistryAt(root, processRegistryHandoff)
+}
+
+func decodeRegistryAt(root string, proof *registryHandoff) (*Registry, error) {
 	path := filepath.Join(root, RegistryPath)
-	raw, err := os.ReadFile(path)
+	if proof == nil {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, RegistryError{Path: path, Kind: "unreadable"}
+		}
+		return DecodeRegistry(path, raw)
+	}
+	changed := RegistryError{Path: path, Kind: "changed"}
+	current, err := os.Stat(root)
+	if err != nil || !os.SameFile(proof.directory, current) {
+		return nil, changed
+	}
+	before, err := os.Lstat(path)
+	if err != nil || !before.Mode().IsRegular() || before.Size() > 1<<20 {
+		return nil, changed
+	}
+	file, err := openProtectedAuthorityFile(path)
 	if err != nil {
-		return nil, RegistryError{Path: path, Kind: "unreadable"}
+		return nil, changed
+	}
+	defer file.Close()
+	opened, err := file.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(before, opened) {
+		return nil, changed
+	}
+	raw, err := io.ReadAll(io.LimitReader(file, (1<<20)+1))
+	if err != nil || len(raw) > 1<<20 {
+		return nil, changed
+	}
+	digest := sha256.Sum256(raw)
+	if hex.EncodeToString(digest[:]) != proof.SHA256 {
+		return nil, changed
 	}
 	return DecodeRegistry(path, raw)
 }

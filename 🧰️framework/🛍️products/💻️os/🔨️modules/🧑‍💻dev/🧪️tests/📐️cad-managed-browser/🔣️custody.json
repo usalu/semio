@@ -1,0 +1,22 @@
+[
+  {
+    "id": "same",
+    "change": "none",
+    "pass": true
+  },
+  {
+    "id": "core",
+    "change": "core",
+    "pass": false
+  },
+  {
+    "id": "receipt",
+    "change": "receipt",
+    "pass": false
+  },
+  {
+    "id": "owner",
+    "change": "owner",
+    "pass": false
+  }
+]

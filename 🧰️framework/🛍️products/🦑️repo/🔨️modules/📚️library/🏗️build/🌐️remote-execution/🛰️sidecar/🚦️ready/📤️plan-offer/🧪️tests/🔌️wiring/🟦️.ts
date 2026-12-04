@@ -49,7 +49,7 @@ test("the production port runs the repo command of the stage as a dry run and an
  const bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
  const log=join(home,"args.txt");
  writeFileSync(join(bin,"repo"),`#!/bin/sh\necho "$@ $SEMIO_BUILD_GRAPH_POLICY" > "${log}"\nexit 3\n`,{mode:0o755});
- const ports=createReadyPortsV1({root:home,environment:{HOME:home,PATH:`${bin}:${process.env.PATH??""}`},origin:"g1-m07",group:"g1",home,say:()=>undefined});
+ const ports=await createReadyPortsV1({root:home,environment:{HOME:home,PATH:`${bin}:${process.env.PATH??""}`},origin:"g1-m07",group:"g1",home,say:()=>undefined});
  const exit=await ports.plan!.offer!({arguments:["run-many","--projects=a"],signal:new AbortController().signal});
  expect(exit).toBe(3);
  expect(readFileSync(log,"utf8").trim()).toBe("run-many --projects=a --dry-run current");

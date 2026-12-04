@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "selection", "configuration", "runtime", "mode", "heapMegabytes", "timeoutMilliseconds"],
+  "properties": {
+    "version": {"const": 1},
+    "project": {"type": "string", "pattern": "^[a-z][a-z-]*$", "maxLength": 40},
+    "selection": {"type": "string", "pattern": "^[a-f0-9]{24}$"},
+    "attempt": {"type": "string", "pattern": "^[a-f0-9]{24}$"},
+    "configuration": {"type": "string", "minLength": 1, "maxLength": 256},
+    "runtime": {"type": "string", "minLength": 1, "maxLength": 256},
+    "mode": {"enum": ["diagnostics", "program", "used"]},
+    "heapMegabytes": {"type": "integer", "minimum": 1},
+    "timeoutMilliseconds": {"type": "integer", "minimum": 1}
+  },
+  "definitions": {
+    "Port": {"const": {
+      "argument": "--compile-repo-typecheck-v1",
+      "environment": "SEMIO_NATIVE_TYPECHECK_COMPILER",
+      "maximumRequestBytes": 4096,
+      "maximumOutputBytes": 16777088,
+      "maximumOutputLines": 1000000,
+      "maximumHeaderBytes": 128,
+      "settleMilliseconds": 2000,
+      "unavailable": 75
+    }},
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "status", "signal", "timedOut", "overflow"],
+      "properties": {
+        "version": {"const": 1},
+        "status": {"type": ["integer", "null"]},
+        "signal": {"type": ["integer", "null"]},
+        "timedOut": {"type": "boolean"},
+        "overflow": {"type": "boolean"}
+      }
+    }
+  }
+}

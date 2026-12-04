@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "dimension": 2, "mutation": "Generation2dMutation", "directory": "🌀️generation2d" },
+    { "dimension": 3, "mutation": "Generation3dMutation", "directory": "🧊️generation3d" }
+  ],
+  "encoding": "pack-value"
+}

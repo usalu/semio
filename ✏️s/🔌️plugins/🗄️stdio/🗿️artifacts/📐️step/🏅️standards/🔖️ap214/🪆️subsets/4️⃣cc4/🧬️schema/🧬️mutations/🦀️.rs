@@ -65,7 +65,7 @@ pub mod set_shape_representation;
 ///
 /// Every inverse restores the touched entities through `restore-entities`, an exact absolute write that is not filtered by the class
 /// ceiling, so undoing a repair can re-introduce the violation the repair removed.
-#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::CanonicalJsonTree)]
+#[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::Mutations, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[mutations(snapshot = StepSnapshot, diff = StepDiff, schema = "s.stdio.step.cc4", reference = StepSnapshot, reference_diff = StepDiff)]
 pub enum StepCc4Mutation {
@@ -75,8 +75,7 @@ pub enum StepCc4Mutation {
     DemoteShapeRepresentation(demote_shape_representation::DemoteShapeRepresentation),
     RestoreEntities(restore_entities::RestoreEntities),
 }
-dsl::original_pack_value_operation_receiving!(StepCc4Mutation);
-dsl::artifact_persisted_binary_operation!(StepCc4Mutation);
+dsl::artifact_persisted_tagged_key_value_operation!(StepCc4Mutation, crate::standards::v_ap214::subsets::cc4::io::binary::mutations::COMPONENT_PROTOCOL_SEMIO);
 
 /// 📇️ Kebab-case spelling of every `StepCc4Mutation` variant, in declaration order — the
 /// `step-ap214-cc4` catalog in `../../🔣️oracle.json` must match verbatim.

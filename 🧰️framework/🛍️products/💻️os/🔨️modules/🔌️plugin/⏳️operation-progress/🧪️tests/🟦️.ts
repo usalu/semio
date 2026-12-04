@@ -3,13 +3,20 @@ import {expect,test} from "vitest";
 import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {decodeOperationCancellation,operationProgressText,cancellationResultLane,operationCancellationTargetAdmitted} from "../🟦️.ts";
+import identitySchema from "../🧬️schema/🔣️.json";
 import targetSchema from "../🧬️schema/🎯️target.json";
 /** 🪪️ The cancellation identity `🧬️schema/🔣️.json` admits. */
 type OperationCancellationArgsV1={readonly operationId:string;readonly generation:string};
 /** 🏁️ The terminal outcome `🧬️schema/🏁️terminal.json` admits. */
 type CancellationOutcomeV1={readonly userRequested:boolean;readonly workerFault:boolean;readonly lane:"terminal"|"fault"};
+const validateIdentity=new Ajv().compile<OperationCancellationArgsV1>(identitySchema);
 for(const row of fixture.cases)test("Operation cancellation: "+row.name,()=>{
+  expect(validateIdentity(row.args)).toBe(row.valid);
   const decoded=decodeOperationCancellation(row.args);expect(decoded!==null).toBe(row.valid);
+  if(validateIdentity(row.args)){
+    const {operationId,generation}=row.args;
+    expect(decoded).toEqual({operationId:Buffer.from(operationId,"hex").readBigUInt64BE(),generation:Buffer.from(generation,"hex").readBigUInt64BE()});
+  }
 });
 for(const locale of ["en","de"] as const)for(const count of fixture.counts)test(`Operation progress ${locale} ${count}`,()=>{
   const units=new Intl.NumberFormat(locale,{useGrouping:false}).format(BigInt(count)),labels=fixture.labels[locale];

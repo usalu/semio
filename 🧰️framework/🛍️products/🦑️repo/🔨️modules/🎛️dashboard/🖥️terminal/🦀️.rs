@@ -63,6 +63,66 @@ pub fn help_text(preferences: &dashboard_preferences::Preferences) -> String {
 
 fn present<B:TerminalBackend>(term:&mut B,tui:&mut Tui,patch:&semio_ui_tui_terminal::ansi::AnsiPatch)->Result<(),dashboard_feedback::Failure>{term.present(patch,tui.cursor()).map_err(|error|dashboard_feedback::Failure::io(dashboard_feedback::Operation::Present,error))}
 
+fn startup_preferences<B: TerminalBackend>(term: &mut B, root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> Result<Option<(dashboard_preferences::Preferences, Vec<String>)>,dashboard_feedback::Failure> {
+    use dashboard_feedback::{Failure, Operation};
+    use semio_ui_tui_core::event::{mods, Event, Key};
+    use semio_ui_tui_frame::layout::{Constraint, Dimension};
+    use semio_ui_tui_frame::scene::{Node, NodeContent};
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc};
+    use std::time::{Duration, Instant};
+
+    let (root, parsed, wake) = (root.to_path_buf(), parsed.clone(), term.waker());
+    let cancel = Arc::new(AtomicBool::new(false));
+    let worker_cancel = Arc::clone(&cancel);
+    let (send, receive) = mpsc::sync_channel(1);
+    std::thread::Builder::new().name("dashboard preferences".into()).spawn(move || {
+        let result = dashboard_preferences::load_lenient_cancellable(&root, &parsed, &worker_cancel);
+        if send.send(result).is_ok() { wake.wake(); }
+    }).map_err(|error| Failure::io(Operation::Preferences, error))?;
+    let unavailable = || Failure::io(Operation::Preferences, std::io::Error::other("Preference reader exited before returning its result"));
+    let ready = |result: std::io::Result<_>| result.map(Some).map_err(|error| Failure::io(Operation::Preferences, error));
+    match receive.recv_timeout(Duration::from_millis(16)) {
+        Ok(result) => return ready(result),
+        Err(mpsc::RecvTimeoutError::Disconnected) => return Err(unavailable()),
+        Err(mpsc::RecvTimeoutError::Timeout) => {}
+    }
+
+    let result = (|| {
+        let mut tui = Tui::new(term.size().unwrap_or(Size { width: 80, height: 24 }), Theme::new(AppearanceName::Dark));
+        tui.set_width_mode(term.width_mode());
+        let lines = dashboard_preferences::language::declared().choices().iter().map(|choice| {
+            let locale = ui_locale::Locale::parse(&choice.language).expect("validated language");
+            let text = dashboard_labels::labels(locale);
+            format!("{}\n{}", text.prefs_startup.as_str(), text.prefs_startup_cancel.as_str())
+        }).collect::<Vec<_>>().join("\n\n");
+        let node = tui.scene.add(tui.scene.root(), Node::new(NodeContent::Text(lines)));
+        tui.scene.node_mut(node).set_constraint(Constraint { width: Dimension::Weight(1), height: Dimension::Weight(1), ..Default::default() });
+        loop {
+            match receive.try_recv() {
+                Ok(result) => {
+                    tui.scene.node_mut(node).set_text(String::new());
+                    let patch = tui.render();
+                    present(term, &mut tui, &patch)?;
+                    return ready(result);
+                }
+                Err(mpsc::TryRecvError::Disconnected) => return Err(unavailable()),
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+            let patch = tui.render();
+            present(term, &mut tui, &patch)?;
+            for event in term.wait(Some(Instant::now() + IDLE_SLICE)).map_err(|error| Failure::io(Operation::Wait, error))? {
+                match event {
+                    Event::Resize(size) => tui.resize(size),
+                    Event::Key(key) if key.key == Key::Esc || key.mods & mods::CTRL != 0 && key.key == Key::Char('c') => return Ok(None),
+                    _ => {}
+                }
+            }
+        }
+    })();
+    cancel.store(true, Ordering::Release);
+    result
+}
+
 fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Result<(),dashboard_feedback::TerminalFailure>{
     let result:Result<(),dashboard_feedback::Failure>=(||{
     dash.frame(tui);
@@ -70,15 +130,12 @@ fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Re
     present(term, tui, &first)?;
     let clock = std::time::Instant::now();
     let now = || clock.elapsed().as_millis() as u64;
+    let mut events = Vec::new();
     loop {
         let polled = dash.poll_daemon(tui);
         let background = dash.poll_background(tui);
         let sources = dash.poll_source_suggestions();
         let documents = dash.poll_documents(tui);
-        let slice = IDLE_SLICE;
-        let wait = tui.deadline_ms().map_or(slice, |ms| slice.min(std::time::Duration::from_millis(ms)));
-        let wait = dash.prefix_wait(std::time::Instant::now()).map_or(wait, |left| wait.min(left));
-        let events = term.wait(Some(std::time::Instant::now() + wait)).map_err(|error|dashboard_feedback::Failure::io(dashboard_feedback::Operation::Wait,error))?;
         let mut quit = polled.quit;
         for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
         if quit || dash.quit_requested { break; }
@@ -88,6 +145,9 @@ fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Re
         let ticked = tui.tick(now());
         if effect_changed || polled.changed || background || sources || documents || !events.is_empty() || ticked || expired { dash.frame(tui); }
         if let Some(patch) = tui.render_due(now()) { present(term, tui, &patch)?; }
+        let wait = tui.deadline_ms().map_or(IDLE_SLICE, |ms| IDLE_SLICE.min(std::time::Duration::from_millis(ms)));
+        let wait = dash.prefix_wait(std::time::Instant::now()).map_or(wait, |left| wait.min(left));
+        events = term.wait(Some(std::time::Instant::now() + wait)).map_err(|error|dashboard_feedback::Failure::io(dashboard_feedback::Operation::Wait,error))?;
     }
     Ok(())
     })();
@@ -102,12 +162,21 @@ fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Re
 pub fn run_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i32 {
     let root = dashboard_wire::ipc::canonical_path(&parsed.flag("root").map_or_else(|| root.to_path_buf(), PathBuf::from));
     if !parsed.segments.is_empty() { for choice in dashboard_preferences::language::declared().choices(){let locale=ui_locale::Locale::parse(&choice.language).expect("validated choice");if dashboard_preferences::cli_locale(&root,parsed).is_none_or(|selected|selected==locale){eprintln!("{}",dashboard_labels::labels(locale).cli_dashboard_unexpected_arguments.fill(&[("arguments",&parsed.segments.join(" "))]).into_string());}} return 2; }
-    let loaded = dashboard_preferences::load_lenient(&root, parsed);
-    if parsed.has_flag("help") { println!("{}", help_text(&loaded.map(|(preferences, _)| preferences).unwrap_or_default())); return 0; }
-    let (mut preferences, problems) = match loaded { Ok(loaded) => loaded, Err(error) => { let failure=dashboard_feedback::TerminalFailure{primary:dashboard_feedback::Failure::io(dashboard_feedback::Operation::Preferences,error),cleanup:Vec::new()};eprintln!("{}",failure.display(None));return 2; } };
-    let mut preferences_locale=preferences.locale();
+    if parsed.has_flag("help") { println!("{}", help_text(&dashboard_preferences::load_lenient(&root, parsed).map(|(preferences, _)| preferences).unwrap_or_default())); return 0; }
+    if let Err(error) = dashboard_preferences::validate_overrides(parsed) {
+        let failure = dashboard_feedback::TerminalFailure::from(dashboard_feedback::Failure::io(dashboard_feedback::Operation::Preferences, error));
+        eprintln!("{}", failure.display(None));
+        return 2;
+    }
+    let mut preferences_locale = None;
+    let mut preference_error = false;
     let mut term=match NativeTerminal::new(){Ok(term)=>term,Err(error)=>{let failure=dashboard_feedback::TerminalFailure{primary:dashboard_feedback::Failure::text(dashboard_feedback::Operation::Enter,error.to_string()),cleanup:Vec::new()};eprintln!("{}",failure.display(preferences_locale));return 1;}};
     let result=dashboard_feedback::terminal_session(&mut term,|term|{
+    let Some((mut preferences, problems)) = startup_preferences(term, &root, parsed).map_err(|error| {
+        preference_error = error.operation == dashboard_feedback::Operation::Preferences;
+        error
+    })? else { return Ok(()); };
+    preferences_locale = preferences.locale();
     if preferences.locale().is_none() {
         let path=if parsed.has_flag("workspace"){dashboard_preferences::shared_path(&root)}else{dashboard_preferences::local_path(&root,parsed)};
         match dashboard_language_choice::run(term,&path,Theme::new(if preferences.appearance=="light"{AppearanceName::Light}else{AppearanceName::Dark}))? {Some(locale)=>{preferences.language=Some(locale.as_str().into());preferences_locale=Some(locale);},None=>return Ok(())}
@@ -120,10 +189,10 @@ pub fn run_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i32 {
     dash.report_keymap_problems();
     if let Some(problem) = problems.first() { dash.notice = Some(dash.text().prefs_journal_problem.fill(&[("problem", problem)]).into_string()); }
     dash.apply_capabilities(&mut tui, term.capabilities().unicode == UnicodeLevel::Full);
-    dash.inventory = Some(dashboard_inventory::start(&root, false));
+    dash.discover_inventory(false);
     run_view(term,&mut dash,&mut tui)
     });
-    match result{Ok(())=>0,Err(error)=>{eprintln!("{}",error.display(preferences_locale));1}}
+    match result{Ok(())=>0,Err(error)=>{eprintln!("{}",error.display(preferences_locale));if preference_error {2} else {1}}}
 }
 // #endregion 🔖️Run
 

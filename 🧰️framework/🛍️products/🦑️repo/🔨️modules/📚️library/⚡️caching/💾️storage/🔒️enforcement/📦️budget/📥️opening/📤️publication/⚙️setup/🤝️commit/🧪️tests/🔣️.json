@@ -1,0 +1,17 @@
+{
+ "limits": {"maximumRestages": 3, "maximumExclusiveMilliseconds": 30000},
+ "cases": [
+  {"name": "a quiet source commits in one round", "initial": {"a": "1", "b": "1"}, "edits": [], "prepareMilliseconds": 600000, "commitMilliseconds": 200,
+   "expect": {"outcome": "committed", "rounds": 1, "restaged": [], "exclusiveMilliseconds": 200}},
+  {"name": "one moved key is re-staged alone", "initial": {"a": "1", "b": "1", "c": "1"}, "edits": [{"b": "2"}], "prepareMilliseconds": 600000, "commitMilliseconds": 200,
+   "expect": {"outcome": "committed", "rounds": 2, "restaged": [["b"]], "exclusiveMilliseconds": 200}},
+  {"name": "an added and a removed key are both a delta", "initial": {"a": "1", "b": "1"}, "edits": [{"b": null, "c": "1"}], "prepareMilliseconds": 1000, "commitMilliseconds": 50,
+   "expect": {"outcome": "committed", "rounds": 2, "restaged": [["b", "c"]], "exclusiveMilliseconds": 50}},
+  {"name": "a source that moves in every round is refused after the last re-staging", "initial": {"a": "1"}, "edits": [{"a": "2"}, {"a": "3"}, {"a": "4"}, {"a": "5"}], "prepareMilliseconds": 1000, "commitMilliseconds": 50,
+   "expect": {"outcome": "conflict", "rounds": 4, "restaged": [["a"], ["a"], ["a"]], "exclusiveMilliseconds": 0}},
+  {"name": "a source that settles on the last allowed round commits", "initial": {"a": "1"}, "edits": [{"a": "2"}, {"a": "3"}, {"a": "4"}], "prepareMilliseconds": 1000, "commitMilliseconds": 50,
+   "expect": {"outcome": "committed", "rounds": 4, "restaged": [["a"], ["a"], ["a"]], "exclusiveMilliseconds": 50}},
+  {"name": "a commit that outlasts its exclusive bound is refused", "initial": {"a": "1"}, "edits": [], "prepareMilliseconds": 1000, "commitMilliseconds": 30001,
+   "expect": {"outcome": "window-exceeded", "rounds": 1, "restaged": [], "exclusiveMilliseconds": 30001}}
+ ]
+}

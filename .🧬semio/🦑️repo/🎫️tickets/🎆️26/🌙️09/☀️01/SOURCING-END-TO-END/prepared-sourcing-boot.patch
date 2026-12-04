@@ -1,0 +1,130 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts
+@@ -4,7 +4,7 @@
+ import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {generatedPrerequisiteArgumentsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts";
+ import {generatedScanPortsV1} from "../../📡️scan-feed/🟦️.ts";
+-import {rootDevPlaygroundRequestV1} from "../../🌱️birth/🟦️.ts";
++import {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1} from "../../🌱️birth/🟦️.ts";
+ import {readOwnedBuildInvocationV1} from "../../../../🏗️build/📥️caller/🟦️.ts";
+ import {runOwnedBuildChildInvocationV1} from "../../../../🏗️build/📥️caller/📤️child/🟦️.ts";
+ import {withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+@@ -14,7 +14,7 @@
+ import {buildComponentClosureV1,playgroundComponentClosureV1,scopedPlaygroundComponentClosureV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts";
+ import {repositoryCargoNetworkV1} from "../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
+ import {componentSnapshotPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🟦️.ts";
+-import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
++import {prepareComponentCutSealV1,sealPreparedComponentCutV1,requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+ import {ensurePlaygroundCatalogV1} from "../🟦️.ts";
+ import {withPreparedComponentDemandV1} from "../🧩️demand/🏭️producer/🟦️.ts";
+ import {SupportScript} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
+@@ -22,13 +22,34 @@
+ import {publishPreparedFontArtifactV1} from "../../../../../../../💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
+ import {concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+ import {withPreparationCutRetryMappingV1,isPreparationCutRetryV1} from "../../📸️cut/🔁️retry/🟦️.ts";
++import {playgroundComponentPassesV1} from "../🧮️passes/🟦️.ts";
++import {readRequiredCatalogProjectionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
++import {buildPlaygroundSession,requirePreparedSessionSelectionV1} from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
+ import {sameWorkspaceCheckoutV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
++
++/** 🧩️ Runs the fully authorized Sourcing boot plan one completed singleton driver at a time. */
++async function buildPreparedSourcingBootV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:NonNullable<Parameters<typeof buildComponentClosureV1>[2]["preparedCut"]>,boot:ReadonlySet<string>,host:string):Promise<void>{
++ const passes=playgroundComponentPassesV1(host,boot,false,"per-component");
++ if(!boot.has(host)||passes.length!==boot.size)throw Error("Complete prepared Sourcing boot plan required");
++ for(const pass of passes){
++  const plan=requirePreparedComponentCutPlanV1(proof,invocation,control,pass.selected);
++  if(pass.selected.size!==1||plan.passes.length!==1||plan.passes[0]!.packages.length!==1)throw Error("One prepared Cargo pass and package per component required");
++ }
++ for(const pass of passes){
++  control.signal.throwIfAborted();
++  requirePreparedComponentCutV1(proof,invocation,control);
++  const outcome=await buildComponentClosureV1(workspace,pass.selected,{facet:"browser",invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof});
++  if(outcome.failed.length||outcome.staged.length!==1)throw Error("Complete prepared component driver required");
++  control.signal.throwIfAborted();
++  requirePreparedComponentCutV1(proof,invocation,control);
++ }
++}
+ 
+ /** 📸️ Retains the prepared cut and private overlay while the exact owned child runs. */
+ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,sinks:OwnedCommandChannelSinksV1):Promise<void>{
+  requireIssuedResourceControlInvocationV1(control,invocation);
+  const request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(workspace,invocation,argv);
+- if(!request||request.variant!=="s"||request.renderer!=="react"||request.profile!==original.buildMode||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Exact original React s request required");
++ if(!request||!isPreparedPlaygroundRequestV1(request)||request.profile!==original.buildMode||!sameWorkspaceCheckoutV1(original,workspace))throw Error("Exact original prepared React request required");
+  const previousCatalog=process.env.SEMIO_PLUGIN_CATALOG;
+  try{
+  const catalog=await ensurePlaygroundCatalogV1(workspace,invocation),catalogRelative=relative(workspace,catalog);
+@@ -36,7 +57,7 @@
+  process.env.SEMIO_PLUGIN_CATALOG=catalog;
+  const generated=await generatedPrerequisiteArgumentsV1(workspace,{...generatedScanPortsV1(workspace),signal:control.signal,report:stage=>advanceScriptInvocation(invocation,"playground:generated-inputs",stage)});
+  for(const args of generated)await runOwnedBuildChildInvocationV1(workspace,args,invocation,control);
+- const select=()=>request.sourceCutComponent?scopedPlaygroundComponentClosureV1("s",request.sourceCutComponent):playgroundComponentClosureV1("s","full");
++ const select=()=>request.sourceCutComponent?scopedPlaygroundComponentClosureV1(request.variant,request.sourceCutComponent):playgroundComponentClosureV1(request.variant,"full");
+  let workStarted=false;
+  await retryOnConcurrentEditV1("build",async()=>{
+   process.env.SEMIO_PLUGIN_CATALOG=catalog;
+@@ -61,10 +82,16 @@
+   workStarted=true;
+   const support=join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");
+   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
+-  const boot=playgroundComponentClosureV1("s","boot");
+-  await buildComponentClosureV1(workspace,boot,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof});
++  const boot=playgroundComponentClosureV1(request.variant,"boot");
++  if(request.variant==="sourcing"){
++   const projection=readRequiredCatalogProjectionV1(),session=buildPlaygroundSession(request.variant,projection),ids=new Set(session.plugins.map(row=>row.pluginId));
++   requirePreparedSessionSelectionV1(projection,session,selected);
++   const expected=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"];
++   if(session.registryPluginId!=="sourcing"||selected.size!==expected.length||boot.size!==selected.size||ids.size!==selected.size||expected.some(id=>!selected.has(id)||!boot.has(id)||!ids.has(id)))throw Error("Exact captured Sourcing session and boot closure required");
++   await buildPreparedSourcingBootV1(workspace,invocation,cutControl,proof,boot,session.registryPluginId);
++  }else await buildComponentClosureV1(workspace,boot,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof});
+   await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
+-  await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,"s",request.profile,join(cut.sourceRoot,catalogRelative),selected);
++  await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected);
+   await withRepositoryCacheStoreV1(workspace,"dependencies",invocation,cutControl,(_dependencies,dependencyPhase)=>withOwnedPlaygroundSourceOverlayV1(invocation,cut,dependencyPhase,async(overlay,overlayControl)=>{
+    requirePreparedComponentCutV1(proof,invocation,overlayControl);
+    process.env.SEMIO_PLUGIN_CATALOG=join(overlay.root,catalogRelative);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🌍️sourcing.test.ts
+@@ -0,0 +1,28 @@
++import {test,expect} from "bun:test";
++import {readFileSync} from "node:fs";
++import {Database} from "bun:sqlite";
++import Ajv from "ajv";
++import ts from "typescript";
++import fixture from "./🌍️sourcing.json" with {type:"json"};
++import {playgroundComponentPassesV1} from "../../🧮️passes/🟦️.ts";
++
++const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),file=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true),node=file.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text==="buildPreparedSourcingBootV1");
++if(!node)throw Error("Prepared singleton helper required");
++const code=ts.transpileModule(node.getText(file)+";return buildPreparedSourcingBootV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
++function harness(options:{fail?:number;abort?:number;badPlan?:number;widePlan?:number;failProof?:number;failedOutcome?:boolean;badStage?:boolean}={}){
++ const events:string[]=[],invocation={},proof={},controller=new AbortController(),control={signal:controller.signal},boot=new Set(fixture.ids);let plans=0,builds=0,proofs=0;
++ const bindings={playgroundComponentPassesV1,requirePreparedComponentCutPlanV1:(p:any,i:any,c:any,selected:Set<string>)=>{expect([p,i,c]).toEqual([proof,invocation,control]);events.push("plan:"+[...selected][0]);const index=plans++;return{passes:index===options.badPlan?[]:[{packages:index===options.widePlan?[{name:"one"},{name:"two"}]:[{name:"one"}]}]};},requirePreparedComponentCutV1:(p:any,i:any,c:any)=>{expect([p,i,c]).toEqual([proof,invocation,control]);events.push("proof");if(proofs++===options.failProof)throw Error("proof failed");},repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async(_w:any,ids:Set<string>,o:any)=>{const index=builds++;expect([o.invocation,o.control,o.preparedCut]).toEqual([invocation,control,proof]);events.push("start:"+[...ids][0]);await Promise.resolve();if(index===options.fail)throw Error("build failed");if(index===options.abort)controller.abort();events.push("end:"+[...ids][0]);return{failed:options.failedOutcome&&index===0?[{}]:[],staged:options.badStage&&index===0?[]:["component"]};}};
++ const run=new Function(...Object.keys(bindings),code)(...Object.values(bindings));return{events,run:()=>run("/repo",invocation,control,proof,boot,fixture.host)};
++}
++test("prepared Sourcing singleton drivers validate the complete plan and await completion",async()=>{
++ expect(new Ajv({strict:true}).validate({type:"object",additionalProperties:false,required:["version","host","ids","order"],properties:{version:{const:1},host:{type:"string"},ids:{type:"array",uniqueItems:true,items:{type:"string"}},order:{type:"array",uniqueItems:true,items:{type:"string"}}}},fixture)).toBe(true);
++ const db=new Database(":memory:");try{const rows=db.query("select value id from json_each(?1) order by value != ?2, cast(key as integer)").all(JSON.stringify(fixture.ids),fixture.host) as {id:string}[];expect(rows.map(row=>row.id)).toEqual(fixture.order);}finally{db.close();}
++ const h=harness();await h.run();expect(h.events).toEqual([...fixture.order.map(id=>"plan:"+id),...fixture.order.flatMap(id=>["proof","start:"+id,"end:"+id,"proof"])]);
++});
++test("an invalid singleton plan prevents every build",async()=>{for(let i=0;i<4;i++)for(const type of ["badPlan","widePlan"] as const){const h=harness({[type]:i});await expect(h.run()).rejects.toThrow();expect(h.events.some(row=>row.startsWith("start:"))).toBe(false);}});
++test("failure, cancellation or incomplete output stops later drivers",async()=>{
++ for(let i=0;i<4;i++)for(const type of ["fail","abort"] as const){const h=harness({[type]:i});await expect(h.run()).rejects.toThrow();expect(h.events.filter(row=>row.startsWith("start:")).length).toBe(i+1);}
++ for(const options of [{failedOutcome:true},{badStage:true}]){const h=harness(options);await expect(h.run()).rejects.toThrow();expect(h.events.filter(row=>row.startsWith("start:")).length).toBe(1);}
++});
++
++test("proof failure stops before another driver",async()=>{for(let i=0;i<8;i++){const h=harness({failProof:i});await expect(h.run()).rejects.toThrow();expect(h.events.filter(row=>row.startsWith("start:")).length).toBe(Math.floor((i+1)/2));}});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🌍️sourcing.json
+@@ -0,0 +1 @@
++{"version":1,"host":"sourcing","ids":["sourcing-module-beams","sourcing-module-slabs","sourcing","sourcing-module-windows"],"order":["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🟦️.test.ts
+@@ -10,6 +10,6 @@
+  expect(new Ajv().validate({type:"object",required:["version","events"],properties:{version:{const:1},events:{type:"array",minItems:1,items:{type:"string"}}},additionalProperties:false},fixture)).toBe(true);
+  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),file=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true),node=file.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text==="withPreparedPlaygroundCutChildV1");expect(node).toBeDefined();const code=ts.transpileModule(node!.getText(file).replace("export async function","async function")+";return withPreparedPlaygroundCutChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const events:string[]=[],invocation={},cut={sourceRoot:"/cut"},proof={},overlay={root:"/overlay"},demand={},control={},batchControl={},pending={},held=[{}],batch={},phase={leaseControl:batchControl},selection=new Set(["host"]),push=(name:string)=>events.push(name);
+- let scopedCalls=0;const bindings={withPreparationCutRetryMappingV1:async(_w:any,_s:any,body:any)=>body(),isPreparationCutRetryV1:()=>false,preflightOwnedPlaygroundSourceOverlayV1:async()=>push("preflight"),retryOnConcurrentEditV1:async(_profile:any,body:any)=>body(),scopedPlaygroundComponentClosureV1:(v:any,id:any)=>{expect(v).toBe("s");expect(id).toBe("gis");scopedCalls++;return selection;},publishPreparedFontArtifactV1:async(_w:any,_i:any,c:any,p:any)=>{expect(c).toBe(control);expect(p).toBe(proof);push("fonts");},publishPreparedPlaygroundActivationV1:async(_w:any,_i:any,c:any,p:any,v:any,m:any,path:any,ids:any)=>{expect(ids).toBe(selection);expect(c).toBe(control);expect(p).toBe(proof);expect(v).toBe("s");expect(path).toBe("/cut/catalog");push("activate");},SupportScript:class{async runWithPreparedComponentCutV1(_args:any,p:any,c:any){expect(p).toBe(proof);expect(c).toBe(control);push("support");}},requireIssuedResourceControlInvocationV1:()=>{},rootDevPlaygroundRequestV1:()=>({variant:"s",renderer:"react",profile:"prototype",sourceCut:true,sourceCutComponent:"gis"}),readOwnedBuildInvocationV1:()=>({buildMode:"prototype",workspaceRoot:"/live",codeRoot:"/code"}),ensurePlaygroundCatalogV1:async()=>{push("catalog");return "/live/catalog";},generatedPrerequisiteArgumentsV1:async()=>{push("scan");return [["run","fixture:generate"]];},generatedScanPortsV1:()=>({}),advanceScriptInvocation:async()=>{},runOwnedBuildChildInvocationV1:async()=>{push("generate");},playgroundComponentClosureV1:()=>selection,prepareComponentCutCandidatesV1:async()=>{push("prepare");},buildComponentClosureV1:async(_workspace:any,_ids:any,options:any)=>{expect(options.preparedCut).toBe(proof);push("boot");},repositoryCargoNetworkV1:()=>({}),withOwnedPlaygroundPreparedCutV1:async(_w:any,_i:any,_a:any,prepare:any,body:any)=>{const capture=async(h:any,b:any,c:any)=>{expect(h).toBe(held);expect(b).toBe(batch);expect(c).toBe(batchControl);push("capture");return cut;};const result=await prepare(control,capture);return body(cut,control,result);},componentSnapshotPlanV1:()=>({passes:[{manifest:"/live/Cargo.toml",packages:[{name:"host"}]}]}),relative,sep,join,isAbsolute,scriptInvocationEnvironment:()=>({}),withRepositoryCargoPreparationV1:async(_w:any,_r:any,_i:any,_c:any,_e:any,body:any)=>{push("prepare-store-open");const result=await body({},phase);push("prepare-store-closed");return result;},repositoryCargoPreparationStorageV1:()=>({}),withPreparedNativeCargoBatchV1:async(_r:any,_s:any,_i:any,_st:any,_p:any,body:any)=>{push("batch-open");push("prepare");const result=await body(held,batch);push("batch-closed");return result;},prepareComponentCutSealV1:async()=>{push("attest");return pending;},sealPreparedComponentCutV1:(value:any,_i:any,batchPhase:any,cutPhase:any)=>{expect(value).toBe(pending);expect(batchPhase).toBe(batchControl);expect(cutPhase).toBe(control);push("seal");return proof;},requirePreparedComponentCutV1:(value:any)=>{expect(value).toBe(proof);push("proof");},withRepositoryCacheStoreV1:async(_w:any,id:string,_i:any,_c:any,body:any)=>{push(id+"-open");const result=await body({storage:{},control},control);push(id+"-closed");return result;},withOwnedPlaygroundSourceOverlayV1:async(_i:any,_cut:any,_phase:any,body:any)=>{push("overlay-open");const result=await body(overlay,control);push("overlay-closed");return result;},withPreparedComponentDemandV1:async(_i:any,_cut:any,_control:any,_proof:any,_ids:any,body:any)=>{push("demand-open");const result=await body(demand);push("demand-closed");return result;},withOwnedPlaygroundOverlayChildV1:async(_i:any,_cut:any,_overlay:any,_control:any,body:any,_sinks:any,grant:any)=>{expect(grant).toEqual({proof,channel:demand});push("child");return{value:await body({})};},readOwnedCommandChannelTerminalV1:async()=>({status:0,signal:null}),process};
++ let scopedCalls=0;const bindings={withPreparationCutRetryMappingV1:async(_w:any,_s:any,body:any)=>body(),isPreparationCutRetryV1:()=>false,preflightOwnedPlaygroundSourceOverlayV1:async()=>push("preflight"),retryOnConcurrentEditV1:async(_profile:any,body:any)=>body(),scopedPlaygroundComponentClosureV1:(v:any,id:any)=>{expect(v).toBe("s");expect(id).toBe("gis");scopedCalls++;return selection;},publishPreparedFontArtifactV1:async(_w:any,_i:any,c:any,p:any)=>{expect(c).toBe(control);expect(p).toBe(proof);push("fonts");},publishPreparedPlaygroundActivationV1:async(_w:any,_i:any,c:any,p:any,v:any,m:any,path:any,ids:any)=>{expect(ids).toBe(selection);expect(c).toBe(control);expect(p).toBe(proof);expect(v).toBe("s");expect(path).toBe("/cut/catalog");push("activate");},SupportScript:class{async runWithPreparedComponentCutV1(_args:any,p:any,c:any){expect(p).toBe(proof);expect(c).toBe(control);push("support");}},requireIssuedResourceControlInvocationV1:()=>{},isPreparedPlaygroundRequestV1:()=>true,rootDevPlaygroundRequestV1:()=>({variant:"s",renderer:"react",profile:"prototype",sourceCut:true,sourceCutComponent:"gis"}),readOwnedBuildInvocationV1:()=>({buildMode:"prototype",workspaceRoot:"/live",codeRoot:"/code"}),ensurePlaygroundCatalogV1:async()=>{push("catalog");return "/live/catalog";},generatedPrerequisiteArgumentsV1:async()=>{push("scan");return [["run","fixture:generate"]];},generatedScanPortsV1:()=>({}),advanceScriptInvocation:async()=>{},runOwnedBuildChildInvocationV1:async()=>{push("generate");},playgroundComponentClosureV1:()=>selection,prepareComponentCutCandidatesV1:async()=>{push("prepare");},buildComponentClosureV1:async(_workspace:any,_ids:any,options:any)=>{expect(options.preparedCut).toBe(proof);push("boot");},repositoryCargoNetworkV1:()=>({}),withOwnedPlaygroundPreparedCutV1:async(_w:any,_i:any,_a:any,prepare:any,body:any)=>{const capture=async(h:any,b:any,c:any)=>{expect(h).toBe(held);expect(b).toBe(batch);expect(c).toBe(batchControl);push("capture");return cut;};const result=await prepare(control,capture);return body(cut,control,result);},componentSnapshotPlanV1:()=>({passes:[{manifest:"/live/Cargo.toml",packages:[{name:"host"}]}]}),relative,sep,join,isAbsolute,scriptInvocationEnvironment:()=>({}),withRepositoryCargoPreparationV1:async(_w:any,_r:any,_i:any,_c:any,_e:any,body:any)=>{push("prepare-store-open");const result=await body({},phase);push("prepare-store-closed");return result;},repositoryCargoPreparationStorageV1:()=>({}),withPreparedNativeCargoBatchV1:async(_r:any,_s:any,_i:any,_st:any,_p:any,body:any)=>{push("batch-open");push("prepare");const result=await body(held,batch);push("batch-closed");return result;},prepareComponentCutSealV1:async()=>{push("attest");return pending;},sealPreparedComponentCutV1:(value:any,_i:any,batchPhase:any,cutPhase:any)=>{expect(value).toBe(pending);expect(batchPhase).toBe(batchControl);expect(cutPhase).toBe(control);push("seal");return proof;},requirePreparedComponentCutV1:(value:any)=>{expect(value).toBe(proof);push("proof");},withRepositoryCacheStoreV1:async(_w:any,id:string,_i:any,_c:any,body:any)=>{push(id+"-open");const result=await body({storage:{},control},control);push(id+"-closed");return result;},withOwnedPlaygroundSourceOverlayV1:async(_i:any,_cut:any,_phase:any,body:any)=>{push("overlay-open");const result=await body(overlay,control);push("overlay-closed");return result;},withPreparedComponentDemandV1:async(_i:any,_cut:any,_control:any,_proof:any,_ids:any,body:any)=>{push("demand-open");const result=await body(demand);push("demand-closed");return result;},withOwnedPlaygroundOverlayChildV1:async(_i:any,_cut:any,_overlay:any,_control:any,body:any,_sinks:any,grant:any)=>{expect(grant).toEqual({proof,channel:demand});push("child");return{value:await body({})};},readOwnedCommandChannelTerminalV1:async()=>({status:0,signal:null}),process};
+  const fn=new Function(...Object.keys(bindings),code)(...Object.values(bindings)),db=new Database(":memory:"),previous=process.env.SEMIO_PLUGIN_CATALOG;try{await fn("/live",invocation,["dev","playground","s","react","prototype"],{},{});expect(events).toEqual(fixture.events);expect(scopedCalls).toBe(2);expect((db.query("select (select key from json_each(?1) where value='prepare-store-closed') < (select key from json_each(?1) where value='child') ok").get(JSON.stringify(events))as{ok:number}).ok).toBe(1);expect(process.env.SEMIO_PLUGIN_CATALOG).toBe(previous);}finally{db.close();}
+ });

@@ -68,3 +68,10 @@ test("interleaved issued slices each recheck Native identity, reuse duplicate pr
  expect(found).toEqual(corpus.expected);
  expect(found).toEqual(JSON.parse(oracle.stdout));
 });
+
+test("the slice worker hands the loader the workspace and the snapshot as two roots: every store, cache, publication and native image path takes the workspace, only the project source takes the snapshot, and nothing reads the snapshot as a workspace",()=>{
+ expect(worker).toContain("loadBuildInvocationGraphV1(workerData.root,workerData.arguments,original,original,control,false,undefined,workerData.graphPolicy,buildBackendCompactGraphV1(tool),externalInputs,workerData.selection,workerData.sourceRoot)");
+ expect(worker).toContain('withRepositoryCacheStoreV1(workerData.root,"graph"');
+ expect(worker).not.toContain("liveRoot");
+ expect(worker).toContain("snapshotBindDependenciesV1(workerData.root,workerData.sourceRoot)");
+});

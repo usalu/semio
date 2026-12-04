@@ -9,12 +9,13 @@ import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {relieveUnitCachePressureV1,retryWhenFullV1,startUnitCacheCollectorV1} from "../../🚪️launch/🟦️.ts";
+import {outOfSpaceVolumePathV1,relieveUnitCachePressureV1,retryWhenFullV1,startUnitCacheCollectorV1} from "../../🚪️launch/🟦️.ts";
 import {tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {applyGcYieldingV1,collectGarbageSingleFlightV1,gcCapacityBytesV1,gcNeedBytesV1,gcOutOfSpaceV1,gcPressureV1,measureUnitImagesV1,measureVolumeV1,planGcV1,watchUnitCachePressureV1,worstImageNeedBytesV1,type GcPressureV1} from "../🟦️.ts";
 import {readFillSamplesV1} from "../📈️fill/🟦️.ts";
 import {retryAfterOutOfSpaceV1,withUnitPressureRecheckV1} from "../../🚪️launch/🟦️.ts";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import outOfSpaceFixture from "./🧫️fixtures/out-of-space.json" with {type:"json"};
 
 const rules=UNIT_CACHE_POLICY_V1.gc,GIB=1024**3,base=process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir();mkdirSync(base,{recursive:true});
 const scratch=()=>mkdtempSync(join(base,"ucp-"));
@@ -286,4 +287,38 @@ test("the watching collector reacts to the host watermarks: below the hard one i
   writeFileSync(ballastPathV1(root),Buffer.alloc(1048576));host=15*gib;const hard=await watchUnitCachePressureV1(root,volume,{now:time.now,sleep:time.sleep,measure,collect,host:()=>host,shrink});expect(hard).toMatchObject({state:"done",collections:1});expect(collected).toBe(1);expect(shrunk).toBeGreaterThan(0);
   writeFileSync(ballastPathV1(root),Buffer.alloc(1048576));host=3*gib;const critical=await watchUnitCachePressureV1(root,volume,{now:time.now,sleep:time.sleep,measure,collect,host:()=>host,shrink});expect(critical).toMatchObject({state:"done",collections:1});expect(collected).toBe(2);expect(atCollect,"the ballast was given back before the collection at the critical watermark").toEqual([true,false]);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("full-volume diagnostics select the issued write mount and await its terminal guidance",async()=>{
+ const oracle=pythonOracle(`import json,sys
+v=json.load(sys.stdin)
+print(json.dumps([r["writeRoot"] if r["writeRoot"] is not None else r["root"] for r in v["cases"]]))`,outOfSpaceFixture);
+ expect(outOfSpaceFixture.cases.map(row=>outOfSpaceVolumePathV1(row.root,row.writeRoot??undefined))).toEqual(oracle);
+ const events:string[]=[];let calls=0;
+ await retryWhenFullV1(async()=>{events.push("run");return {full:++calls<=2};},{collect:async()=>{events.push("collect");},stillFull:async()=>{await Promise.resolve();events.push("guidance");}});
+ events.push("returned");expect(events).toEqual(["run","collect","run","guidance","returned"]);
+});
+
+test("compiler image recovery keeps watching after physical gains or retired outputs",async()=>{
+ const contract=JSON.parse(readFileSync(join(import.meta.dir,"🧫️fixtures/recovery-progress.schema.json"),"utf8"));
+ expect(ajv.compile(contract)(contract.const)).toBe(true);
+ using db=new Database(":memory:");
+ for(const row of contract.const as readonly {id:string;gainedMiB:number;targets:number;retired:number;otherCollector:boolean;expected:string}[]){
+  const root=scratch(),time=clock();let rounds=0,freeBytes=2*GIB;
+  const oracle=db.query("select case when ?1>0 or ?2+?3>0 then 'quiet' else 'stalled' end reason").get(row.gainedMiB,row.targets,row.retired) as {reason:string};
+  const collect:typeof collectGarbageSingleFlightV1=async()=>{
+   rounds++;
+   const progress=rounds===rules.watchStalledRounds;
+   if(progress)freeBytes+=row.gainedMiB*1024**2;
+   if(rounds>rules.watchStalledRounds)freeBytes=30*GIB;
+   if(progress&&row.otherCollector)return{running:true};
+   return{running:false,plan:{removeLanes:[],removeIncremental:[]},applied:{lanes:0,incremental:0,sessions:0,units:0,targets:progress?row.targets:0,retired:progress?row.retired:0}};
+  };
+  try{
+   const result=await watchUnitCachePressureV1(root,volume,{now:time.now,sleep:time.sleep,measure:()=>({volumeBytes:volume,freeBytes}),collect,profiles:async()=>({}),host:()=>Infinity});
+   expect(result,row.id).toMatchObject({state:"done",reason:oracle.reason,collections:rules.watchStalledRounds+(row.expected==="quiet"?1:0)});
+   expect(oracle.reason,row.id).toBe(row.expected);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
 });

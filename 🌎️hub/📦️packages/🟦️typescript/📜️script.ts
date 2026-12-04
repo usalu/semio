@@ -2,7 +2,8 @@
 import{createIssuedResourceControlV1}from"../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import {readHubDrillRequestV1} from "../../🧪️testing/💾️backup-restore/🎛️request/🟦️.ts";
 import {createRequestedIssuedResourceControlV1} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import {runHubVitestV1} from "../../🧪️testing/🎛️run/🟦️.ts";
+import {readHubVitestRequestV1,runHubVitestV1} from "../../🧪️testing/🎛️run/🟦️.ts";
+import {hubVitestBudgetsV1} from "../../🧪️testing/🎛️run/📏️budget/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { typecheckRepositoryProjectV1 } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🏗️build/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -43,7 +44,7 @@ class TestScript extends BundleScript {
 abstract class BackendE2eScript extends BundleScript {
   protected abstract readonly scenario: "two-client-document"|"document-growth";
   protected abstract readonly minimumLevel: TestLevel;
-  async run(segments:string[]):Promise<void>{const[name,...extra]=segments,{level,rest}=resolveTestLevel(extra,this.minimumLevel);if(name!=="sqlite")throw new Error("Hub external backend e2e requires a genuine owned claim, funded cleanup and writer observer; only sqlite is currently admitted");await runHubVitestV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"hub:e2e",TEST_LEVEL_BUDGET_MS[level]),{version:1,level,scenario:this.scenario,backend:name,arguments:rest});}
+  async run(segments:string[]):Promise<void>{const[name,...extra]=segments,{level,rest}=resolveTestLevel(extra,this.minimumLevel);if(name!=="sqlite")throw new Error("Hub external backend e2e requires a genuine owned claim, funded cleanup and writer observer; only sqlite is currently admitted");const request=readHubVitestRequestV1({version:1,level,scenario:this.scenario,backend:name,arguments:rest}),budget=hubVitestBudgetsV1(request,process.env.HUB_CAD_ROOT_E2E==="1");await runHubVitestV1(this.invocation,scriptCompilerAdmissionControlV1(this.invocation,"hub:e2e",budget.phaseMs),request);}
 }
 
 /** 📈️ Prints one backend start step on stderr: `[os-hub-ts] backend postgres start 12 s`. */

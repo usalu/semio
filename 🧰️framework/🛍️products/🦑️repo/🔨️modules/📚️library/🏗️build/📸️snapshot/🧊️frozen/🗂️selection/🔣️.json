@@ -1,0 +1,12 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "title":"Admitted source selection",
+  "definitions":{
+    "Protocol":{"const":{"argument":"--inventory-source-selection-v1","maximumRequestBytes":1048576,"maximumReplyBytes":2097152,"maximumMilliseconds":120000}},
+    "Path":{"type":"string","minLength":1,"maxLength":32767},
+    "Paths":{"type":"array","maxItems":8192,"items":{"$ref":"#/definitions/Path"}},
+    "Request":{"type":"object","additionalProperties":false,"required":["version","cut","paths","ownNames"],"properties":{"version":{"const":1},"cut":{"$ref":"#/definitions/Path"},"paths":{"$ref":"#/definitions/Paths"},"ownNames":{"$ref":"#/definitions/Paths"}}},
+    "Hashes":{"type":"object","additionalProperties":{"type":["string","null"]}},
+    "Result":{"type":"object","additionalProperties":false,"required":["version","files","hashes","lockfiles","owned"],"properties":{"version":{"const":1},"files":{"type":"integer","minimum":0},"hashes":{"$ref":"#/definitions/Hashes"},"lockfiles":{"$ref":"#/definitions/Hashes"},"owned":{"$ref":"#/definitions/Paths"}}}
+  }
+}

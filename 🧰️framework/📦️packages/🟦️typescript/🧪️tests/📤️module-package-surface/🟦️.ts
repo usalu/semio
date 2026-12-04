@@ -88,6 +88,12 @@ test("the TypeScript program has no diagnostic on any facade (names exist, value
   expect(diagnostics.map(d => `${d.file!.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`)).toEqual([]);
 }, 180_000);
 
+test("store worker waits are available through the browser async facade", async () => {
+  const facade = await import("@semio-tech/framework/async");
+  const eventWait = await import("@semio-tech/framework-async/event-wait");
+  expect(facade.sleepUnlessAborted).toBe(eventWait.sleepUnlessAborted);
+});
+
 test("every facade loads through its package specifier in a fresh process and exposes its declared values", async () => {
   const queue = [...entries];
   const results: { specifier: string; ok: boolean; detail: string }[] = [];

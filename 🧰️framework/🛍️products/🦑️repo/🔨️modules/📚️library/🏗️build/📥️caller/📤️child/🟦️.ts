@@ -1,3 +1,4 @@
+import {bootstrapRepoCommandV1} from "../../🚪️door/🚀️launch/🟦️.ts";
 import type { NativeBuildCallerCapabilitiesV1 } from "../📋️contract/🟦️.ts";
 import callerSchema from"../../🧬️schema/📥️caller.json" with { type: "json" };
 import {buildOperationHasNeutralBootstrapV1} from "../../⚙️operations/🟦️.ts";
@@ -14,7 +15,7 @@ export async function createBuildBootstrapCapabilitiesV1(root:string,arguments_:
   const {createNativeBuildCallerCapabilitiesV1,readBuildAuthoringCapabilitiesV1}=await import("../🟦️.ts");
   if(arguments_[0]==="repo"){const {buildInvocationRequestsHelpV1}=await import("../../🧭️invocation/🟦️.ts"),command=resolved.args[0];if(command!==undefined&&!buildInvocationRequestsHelpV1(resolved.args)){const known=((await import("../../⚙️operations/🔣️catalog.json",{with:{type:"json"}})).default.operations as readonly {name:string}[]).map(row=>row.name);if(!known.includes(command))throw Error(`Unknown repo command "${command}"; expected one of: ${known.join(", ")} / Unbekannter repo-Befehl "${command}"; erwartet wird einer von: ${known.join(", ")}`);}}
   if(resolved.args[0]==="preflight"){const {buildInvocationRequestsHelpV1}=await import("../../🧭️invocation/🟦️.ts");if(!buildInvocationRequestsHelpV1(resolved.args)){const {readBuildPreflightArgumentsV1}=await import("../../🩺️preflight/🟦️.ts");readBuildPreflightArgumentsV1(resolved.args);}}
-  const grant=authored===undefined?createNativeBuildCallerCapabilitiesV1(root,selected.args,selected.tool,{...effective,...resolved.env}):readBuildAuthoringCapabilitiesV1(root,selected.args,selected.tool,authored);
+  const grant=authored===undefined?createNativeBuildCallerCapabilitiesV1(root,selected.args,selected.tool,{...effective,...resolved.env}):readBuildAuthoringCapabilitiesV1(root,selected.args,selected.tool,authored,effective);
   if(effective.SEMIO_BUILD_MODE!==undefined&&effective.SEMIO_BUILD_MODE!==grant.buildMode)throw Error("Original authored build mode changed");
   const expanded=await expandBuildBootstrapCapabilitiesV1(root,selected.args,effective,grant);
   if(selected.args[0]!=="service"||selected.args[1]!=="executor")return expanded;
@@ -44,14 +45,14 @@ async function expandBuildBootstrapCapabilitiesV1(root:string,args:readonly stri
 }
 
 /** 📨️ Projects a declared neutral child beneath the same exact active issued phase. The child is its own root with its own declared request, so it never inherits the pinned graph of its parent: that graph admits only the parent's selection and the child plans (or reads from the sealed generation) exactly its own. */
-export async function projectOwnedBuildChildEnvironmentV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,changes?:import("../../🧭️selection/👁️watch/🟦️.ts").BuildWatchChangesV1):Promise<NodeJS.ProcessEnv>{
+export async function projectOwnedBuildChildEnvironmentV1(root:string,args:readonly string[],parent:ScriptInvocation,phaseControl:ResourceLeaseControl,changes?:import("../../🧭️selection/👁️watch/🟦️.ts").BuildWatchChangesV1,baseEnvironment:NodeJS.ProcessEnv=process.env):Promise<NodeJS.ProcessEnv>{
  requireIssuedResourceControlInvocationV1(phaseControl,parent);checkResourceLeaseControl(phaseControl);
  const labels=changes===undefined?{}:(await import("../../🧭️selection/👁️watch/🟦️.ts")).buildWatchChangesEnvironmentV1(changes);checkResourceLeaseControl(phaseControl);
  const{readOwnedBuildInvocationV1}=await import("../🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{parseBuildInvocationV1}=await import("../../🧭️invocation/🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{PLAN_HANDOFF_V1}=await import("../../🧭️invocation/🛰️plan/🟦️.ts");checkResourceLeaseControl(phaseControl);
  const{readIssuedScriptProcessEnvelopeV1,scriptProcessEnvironment}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");checkResourceLeaseControl(phaseControl);
- const original=readIssuedScriptProcessEnvelopeV1(parent),caller=readOwnedBuildInvocationV1(root,parent,args),selected=parseBuildInvocationV1(args,{SEMIO_BUILD_TOOL:caller.tool}).args,request=["repo",...selected],declared={...caller,arguments:request,selection:request,launches:[request]},environment={...process.env,SEMIO_BUILD_TOOL:caller.tool,SEMIO_BUILD_MODE:caller.buildMode,CARGO_NET_OFFLINE:String(caller.native.network.offline),CARGO_TARGET_DIR:caller.native.artifactDirectory,SEMIO_SCRIPT_CAPABILITIES:JSON.stringify(declared)},capabilities=await expandBuildBootstrapCapabilitiesV1(root,selected,environment,declared);
+ const original=readIssuedScriptProcessEnvelopeV1(parent),caller=readOwnedBuildInvocationV1(root,parent,args),selected=parseBuildInvocationV1(args,{SEMIO_BUILD_TOOL:caller.tool}).args,request=["repo",...selected],declared={...caller,arguments:request,selection:request,launches:[request]},environment={...baseEnvironment,SEMIO_BUILD_TOOL:caller.tool,SEMIO_BUILD_MODE:caller.buildMode,CARGO_NET_OFFLINE:String(caller.native.network.offline),CARGO_TARGET_DIR:caller.native.artifactDirectory,SEMIO_SCRIPT_CAPABILITIES:JSON.stringify(declared)},capabilities=await expandBuildBootstrapCapabilitiesV1(root,selected,environment,declared);
  checkResourceLeaseControl(phaseControl);if(JSON.stringify((capabilities as any).native)!==JSON.stringify(caller.native))throw Error("Original neutral child native resources changed");
  return scriptProcessEnvironment({...original,capabilities},{...environment,...labels,SEMIO_BUILD_GRAPH_PATH:undefined,SEMIO_BUILD_GRAPH_DIGEST:undefined,SEMIO_BUILD_REUSE_GRAPH:undefined,[PLAN_HANDOFF_V1]:undefined,SEMIO_SCRIPT_CAPABILITIES:undefined,SEMIO_SCRIPT_POLICY:JSON.stringify(original.policy)});
 }
@@ -62,5 +63,6 @@ export async function runOwnedBuildChildInvocationV1(root:string,args:readonly s
  const child=await projectOwnedBuildChildEnvironmentV1(root,args,parent,phaseControl,changes);checkResourceLeaseControl(phaseControl);
  const progress=async()=>{checkResourceLeaseControl(phaseControl);await advanceScriptInvocation(parent,"build:neutral-child","running");checkResourceLeaseControl(phaseControl);};await progress();
  const milliseconds=compilerAdmissionBudgetV1(phaseControl);
- await runOwnedCommand(process.execPath,["repo",...args],root,"build:neutral-child",scriptInvocationBudget(parent,milliseconds),{env:child,signal:phaseControl.signal,onProgress:progress});checkResourceLeaseControl(phaseControl);
+ const [executable,arguments_,environment]=bootstrapRepoCommandV1(root,args,child);
+ await runOwnedCommand(executable,arguments_,root,"build:neutral-child",scriptInvocationBudget(parent,milliseconds),{env:environment,signal:phaseControl.signal,onProgress:progress});checkResourceLeaseControl(phaseControl);
 }

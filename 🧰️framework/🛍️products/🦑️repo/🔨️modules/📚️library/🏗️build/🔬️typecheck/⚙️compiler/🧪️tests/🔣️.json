@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"clean","source":"export const alpha: number = 1;","mode":"diagnostics","status":0},
+    {"name":"type-error","source":"export const alpha: number = 'wrong';","mode":"diagnostics","code":"TS2322"},
+    {"name":"combined","source":"export const alpha: number = false;","mode":"combined","code":"TS2322"},
+    {"name":"program","source":"export const alpha: number = 1;","mode":"program","status":0}
+  ]
+}

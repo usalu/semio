@@ -195,6 +195,10 @@ fn add_region_mesh_size_is_optional_without_a_manifest_default() {
 #[test]
 fn canvas_windows_arm_direct_select_initially() {
     let definition = create_fem2d_app();
+    for id in ["selectDirect", "selectMarquee", "selectLasso", "transformMove", "transform"] {
+        let utility = definition.utilities.iter().find(|utility| utility.id == id).unwrap_or_else(|| panic!("utility {id}"));
+        assert_eq!(utility.allows_actions_while_active, id.starts_with("select"), "utility {id}");
+    }
     for kind in [model_window::WINDOW_KIND_ID, results_window::WINDOW_KIND_ID] {
         let window = definition.window_kinds.iter().find(|window| window.id == kind).unwrap_or_else(|| panic!("window kind {kind}"));
         assert_eq!(window.initial_utility_id.as_ref().map(|id| id.as_str()), Some("selectDirect"), "{kind}");
@@ -358,7 +362,7 @@ fn window_measures_include_transform_utility_options() {
     let measures = <Fem2dPlayApp as ArtifactEditor>::window_measures(&view, &cfg, &view_state);
     let model_measures = measures.get(model_window::WINDOW_KIND_ID).expect("model measures");
     let group = model_measures.iter().find_map(|measure| match measure {
-        WindowMeasure::Group { id, active_utility_id, .. } if id == &format!("{}-utility-options-transform", semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::FEM2D_PLAY_CONTROLLER_ID) => Some(active_utility_id.clone()),
+        WindowMeasure::Group { id, active_utility_id, .. } if id == "fem2d-play-utility-options-transform" => Some(active_utility_id.clone()),
         _ => None,
     });
     assert_eq!(group, Some(Some("transform".into())));

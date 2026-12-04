@@ -81,12 +81,14 @@
         "limits": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["maximumFiles", "maximumImporters", "maximumDiagnostics", "errorCharacters"],
+          "required": ["maximumFiles", "maximumImporters", "maximumDiagnostics", "errorCharacters", "maximumSourceBytes", "maximumIndexBytes"],
           "properties": {
             "maximumFiles": {"type": "integer", "minimum": 1},
             "maximumImporters": {"type": "integer", "minimum": 0},
             "maximumDiagnostics": {"type": "integer", "minimum": 1},
-            "errorCharacters": {"type": "integer", "minimum": 1}
+            "errorCharacters": {"type": "integer", "minimum": 1},
+            "maximumSourceBytes": {"type": "integer", "minimum": 1},
+            "maximumIndexBytes": {"type": "integer", "minimum": 1}
           }
         }
       }

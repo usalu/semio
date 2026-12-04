@@ -23,13 +23,14 @@
     "build": {
       "executor": "repo:script",
       "cache": false,
+      "dependsOn": ["@semio-tech/repo-client:generate-entity-kinds"],
       "inputs": [
         "production",
         "^production",
         "goToolchain"
       ],
       "outputs": [
-        "{workspaceRoot}/.🧬semio/🦑️repo/⚡️cache/🗃️bin/{options.env.SEMIO_BUILD_MODE}/repo"
+        "{workspaceRoot}/.🧬semio/🦑️repo/⚡️cache/🗃️bin/{options.env.SEMIO_BUILD_MODE}/repo.go"
       ],
       "metadata": {
         "semio": {

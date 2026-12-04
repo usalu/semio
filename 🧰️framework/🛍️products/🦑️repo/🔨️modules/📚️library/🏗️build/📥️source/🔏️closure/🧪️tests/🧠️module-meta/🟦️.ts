@@ -6,6 +6,7 @@ import{tmpdir as temporaryDirectoryV1}from"node:os";
 import{dirname,join}from"node:path";
 import{buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
 import fixture from"./🔣️.json";
+import pinned from"./📌️pinned-reader.json";
 
 const environmentV1={...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"};
 
@@ -59,3 +60,22 @@ test("a captured crowd of modules shares its transpilers: loading 600 modules st
   expect(grown).toBeLessThan(65);
  }finally{removeTreeV1(area,{recursive:true,force:true});}
 },120000);
+
+test("the pinned image reader of a captured command answers the admitted bytes however the live tree is edited during the command",()=>{
+ const area=realPathV1(makeTemporaryV1(join(temporaryDirectoryV1(),"pr-")));
+ try{
+  const entry=`import{mkdirSync,writeFileSync}from"node:fs";export async function runCapturedBuildSourceV1(){const read=import.meta.semioCapturedPhysicalSourceReader,path=import.meta.dir+"/data.json",answers=[];for(const edit of ${JSON.stringify(pinned.edits)}){mkdirSync(import.meta.dir,{recursive:true});writeFileSync(path,edit);answers.push(read(path)?.toString("utf8")??null);}console.log(JSON.stringify({answers,unadmitted:read(import.meta.dir+"/"+${JSON.stringify(pinned.unadmitted)})??null,typeofReader:typeof read}));}`;
+  const run=runLoadedV1(area,{...pinned.files,"entry.ts":entry});
+  expect(run.err).toBe("");expect(run.status).toBe(0);
+  expect(JSON.parse(run.out)).toEqual({answers:pinned.edits.map(()=>pinned.files["data.json"]),unadmitted:null,typeofReader:"function"});
+ }finally{removeTreeV1(area,{recursive:true,force:true});}
+},60000);
+
+
+test("a captured module can read its own top-level source image",()=>{
+ const area=realPathV1(makeTemporaryV1(join(temporaryDirectoryV1(),"self-image-")));
+ try{
+  const child=`import{fileURLToPath}from"node:url";const own=fileURLToPath(import.meta.url),sources=import.meta.semioCapturedPhysicalSources,read=import.meta.semioCapturedPhysicalSourceReader;export const observed={admitted:sources.sources.some(row=>sources.root+"/"+row.path===own),reader:typeof read,source:read?.(own)?.toString("utf8")??null};`,entry=`import{observed}from"./self.mjs";export async function runCapturedBuildSourceV1(){console.log(JSON.stringify(observed));}`;
+  const run=runLoadedV1(area,{"entry.ts":entry,"self.mjs":child});expect(run.err).toBe("");expect(run.status).toBe(0);expect(JSON.parse(run.out)).toEqual({admitted:true,reader:"function",source:child});
+ }finally{removeTreeV1(area,{recursive:true,force:true});}
+},60000);

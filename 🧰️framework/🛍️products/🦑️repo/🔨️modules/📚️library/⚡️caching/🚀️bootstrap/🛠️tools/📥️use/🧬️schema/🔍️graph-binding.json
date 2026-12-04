@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "tooling",
+    "snapshot",
+    "sourceIndex",
+    "entry",
+    "graphCache"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "tooling": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "snapshot": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sourceIndex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "graphCache": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "$defs": {
+    "Protocol": {
+      "const": {
+        "maximumPending": 16
+      }
+    }
+  }
+}

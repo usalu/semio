@@ -30,3 +30,26 @@ The current `every_example_load_is_admitted_and_settles_through_the_host_documen
 The presence-close fixture remains in the same lanes module. It constructs a draft with exactly funded owner catalog and closes the draft and transient stores through quoted `run_original_effect` grants before testing further presence lanes. The old full-suite caller assertion compared `(112, 0)` with observed `(295, 8)`. `retire-probe.out` records a later isolated exit 0; it does not establish a current full-suite pass or identify a proven causal fix.
 
 The 6/6 mounted receipt names six `geometry_media_and_owners` laws. Neither failed `import_and_progress` law was moved into those six: both still exist in the source module targeted by `cad_editor_import_progress`. The surface test now derives `cad.play.scene3d/<pane>`; the mounted command test still imports tetrahedron OBJ and six-face STEP, asserts settlement within 1,024 turns and checks resulting geometry. Their earlier failed executable predates these edits. A fresh exact-suite verdict is needed.
+
+
+## Later exact evidence
+
+- Handoff items 1 and 7 have passing native suites. Command lanes passed 15/15 after checking both receiver and completion receipts. The configured-stack History run passed 16/16, including child overwrite and alternative reload. The same candidate predates edge changes separately verified in the latest browser component and focused native snapshot registry law.
+- Items 2 through 5 have direct evidence on the updated component. Broad editing, History, and I/O passed in both languages; the exact child archive check restored the edited vector and all eleven Building IDs in a fresh editor. The native import-progress suite passed 22/22. The separate post-History Add Object witness observed the new instance in its addressed pane.
+- Item 6 passed the CAD subset on the latest served artifact. The handoff non-CAD plugin sweep remains a separate breadth check.
+- Items 8 and 11 have verified five served component descriptor pairs, native Hub and Viewer 5/5, and a later stdio descriptor freshness and registered-surfaces 3/3 result. The three stdio kinds are intentional, each corresponding to a distinct STEP, DWG or DXF host. The extra rows were duplicates in the old descriptor. A later combined native CAD cdylib and descriptor link was canceled by memory pressure.
+- Canonical managed launcher HTTP readiness remains open. Browser behavior and raw artifact provenance are verified through the fallback staging path. Shared Hub peer delivery remains an open product capability.
+
+[Latest verification record](resume-2026-12-01.md) · [Stdio closure](stdio-handoff-closure-audit.md) · [Managed launcher smoke](canonical-cad-smoke-2026-12-02.md)
+
+## Rechecked acceptance receipts
+
+The raw native CAD component still hashes to 2216a48900a28e6dbbd515340bc2d52f09aec0db7370d241a6900997363c594a. The six browser JSON receipts under all-journeys-2216a48900a2-live-child-projection-ready contain 64 passing results: surfaces 14, editing 12, History 8, viewer 2, I/O 24 and pointer context 4. The separately admitted followup-2216a48900a2-exact-saved-translation receipt contains four passing History steps and records all eleven exact IDs, saved and restored translation [1.5, 0, 0], baseline [0, 0, 0] and zero fresh page faults. The earlier failed reopen receipts do not provide this evidence.
+
+Named native verdicts are recorded in link-cad-handoff-dedicated-current.log (22 import-progress tests, exit success for that test even though its combined command also saw an earlier lanes failure), link-cad-handoff-corrected-example.log (15 corrected command-lanes tests), native-history-convergence-live-member-root-reuse-measured.log (16 History tests), model-io-after-genesis-binding.log (44 model I/O tests), link-cad-hub-viewer-constructor-ready.log (five Hub tests) and stdio-t11-live-descriptor-recheck.log (three stdio tests). The explicit late pane law pane_addressed_by_open_window_instance_id_resolves passed in native-view-model-focused.log. The explicit late STL sniff law remains in semio-s-artifact-cad-cad-io and a matching test executable was not found in the warmed Cargo store. These results belong to their linked candidates.
+
+The full normal launcher, current full TypeScript, named STL law, broader plugin sweep and cross-platform execution gates remain open. The local browser export/reimport round trip now has a real digest-bound journey queued; shared authenticated Hub replay remains an independent acceptance gate.
+
+## Further verification progress
+
+The exact STL overflow law passed through a focused current-source diagnostic under the pinned compiler. Its owning package test remains a separate build verdict. The normal native CAD model-diff repo test-file route reached its cargo child after the remote attempt was refused for the compatible worker memory floor. The digest-bound native OBJ host now starts and serves its three expected cores. A fixed click coordinate was intercepted in both languages before export. The next live run uses a hit-tested Shape point and the tested tolerant triangle multiset comparator. Both managed prerequisite jobs verified their graphs before the scheduler lock error; the corrected bounded lock client has a passing isolated physical-lock test and normal production retries in flight.

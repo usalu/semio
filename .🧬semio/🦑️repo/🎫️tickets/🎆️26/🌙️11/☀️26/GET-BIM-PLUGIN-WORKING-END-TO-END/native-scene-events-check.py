@@ -1,10 +1,60 @@
 from pathlib import Path
-import importlib.util, json
+import importlib.util, json, subprocess, sys, tempfile
 root = Path(__file__).parent
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("census", root / "native-family-census.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-for case in json.loads((root / "native-scene-events.json").read_text()):
+cases = json.loads((root / "native-scene-events.json").read_text())
+for case in cases:
     actual = module.inspect_pages(case["events"], "w1")["pageDrainPass"]
     assert actual == case["expected"], case["name"]
-print("scene events: all cases pass")
+frame = '[TRACE] world3d surface=s1 draws=1 instances=1 passes=1 state-draws=1 state-instances=1 bridge=false apply=false apply-faulted=false rebuild=false fault=None meshes=[x:v3/i3] meshes=5b instances=5b lanes=[meshes:5,instances:5]\n'
+head = '[TRACE] wgpu-shell session example {"exampleId":"house"}\n' + frame * 2
+generated = root / "🗑️generated"
+generated.mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory(dir=generated) as directory:
+    log = Path(directory) / "native.log"
+    for case in cases:
+        log.write_text(head + ''.join('[TRACE] ui-scene-resource ' + json.dumps(event) + '\n' for event in case['events']))
+        result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+        assert result.returncode == (0 if case['expected'] else 1), (case['name'], result.stdout, result.stderr)
+        report = json.loads(result.stdout)
+        assert report['censusPass'] and report['pageDrainPass'] == case['expected'] and not report['nativeEndToEndPass'], case['name']
+    log.write_text(head)
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+    assert result.returncode == 1 and not json.loads(result.stdout)['pageDrainPass']
+    log.write_text(head + '[TRACE] ui-scene-resource not-json\n')
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+    assert result.returncode == 1 and not json.loads(result.stdout)['pageDrainPass']
+    good = ''.join('[TRACE] ui-scene-resource ' + json.dumps(event) + '\n' for event in cases[0]['events'])
+    log.write_text(good)
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+    assert result.returncode == 1 and json.loads(result.stdout)['pageDrainPass'] and not json.loads(result.stdout)['censusPass']
+    log.write_text(head + good)
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'other'], capture_output=True, text=True)
+    assert result.returncode == 1 and not json.loads(result.stdout)['pageDrainPass']
+    log.write_text(head + good + '[TRACE] ui-scene-resource not-json\n')
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+    assert result.returncode == 1 and not json.loads(result.stdout)['pageDrainPass']
+    log.write_text(head + good + 'ui-doc resource fault\n')
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1', '--window', 'w1'], capture_output=True, text=True)
+    assert result.returncode == 1 and json.loads(result.stdout)['faultCount'] == 1
+    result = subprocess.run([sys.executable, str(root / 'native-family-census.py'), str(log), '--surface', 's1'], capture_output=True, text=True)
+    assert result.returncode != 0
+    generation_cases = json.loads((root / "native-scene-generation.json").read_text())
+    for case in generation_cases:
+        def evidence(generation):
+            events = [dict(event, generation=generation) for event in cases[0]["events"]]
+            return frame * 2 + "".join("[TRACE] ui-scene-resource " + json.dumps(event) + "\n" for event in events)
+        content = "[TRACE] wgpu-shell session example {\"exampleId\":\"house\"}\n"
+        content += "[TRACE] ui-doc ingress window=w1 generation=7 nodes=1\n"
+        if case["oldEvidence"]: content += evidence(7)
+        content += "[TRACE] ui-doc ingress window=w1 generation=8 nodes=1\n"
+        if case["newEvidence"]: content += evidence(8)
+        log.write_text(content)
+        result = subprocess.run([sys.executable, str(root / "native-family-census.py"), str(log), "--surface", "s1", "--window", "w1", "--generation", str(case["requested"])], capture_output=True, text=True)
+        assert result.returncode == (0 if case["expected"] else 1), (case["name"], result.stdout, result.stderr)
+        report = json.loads(result.stdout)
+        assert (report["censusPass"] and report["pageDrainPass"]) == case["expected"], case["name"]
+print('scene events: direct and CLI cases pass')

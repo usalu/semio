@@ -26,6 +26,7 @@ fn the_pdf17_save_action_names_a_declared_native_output_port() {
     let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().expect("PDF editor declares paired natural IO");
     let saves: Vec<_> = definition["commands"].as_array().into_iter().flatten().filter(|command| command["id"] == "exportMediaFile").collect();
     assert_eq!(saves.len(), 1, "the editor declares its Save as exactly one command");
+    assert_eq!(saves[0]["inPalette"], true, "the localized PDF export command is discoverable");
     let declared_as_action = definition["actions"].as_array().into_iter().flatten().chain(definition["windowKinds"].as_array().into_iter().flatten().flat_map(|kind| kind["actions"].as_array().into_iter().flatten())).any(|action| action["id"] == "exportMediaFile");
     assert!(!declared_as_action, "the Save is no action");
     let argument = |action: &serde_json::Value, id: &str| action["args"].as_array().into_iter().flatten().find(|arg| arg["id"] == id).and_then(|arg| arg["default"].as_str()).map(str::to_owned);

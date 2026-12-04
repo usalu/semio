@@ -4,7 +4,7 @@
 //!
 //! @see 🧰️framework/🔨️modules/🖱️ui/⌨️tui/🖥️chrome/🦀️.rs
 
-use super::launcher::LauncherState;
+use super::launcher::{LauncherCatalogue, LauncherState};
 use super::panes::Pane;
 use super::sessions::Link;
 use dashboard_inventory::{Job, Phase};
@@ -70,6 +70,7 @@ pub struct DashboardWindow {
 impl DashboardWindow {
     /// 🎯️ The node that holds keyboard focus while this window does.
     pub fn focus(&self) -> NodeId {
+        if self.pane.filter.editing() { return self.input.unwrap_or(self.list); }
         match (&self.body, self.tree, self.input) {
             (Body::Launcher(launcher), Some(tree), _) if launcher.stage() == super::launcher::Stage::Browse => tree,
             (Body::Launcher(launcher), _, Some(input)) if launcher.editing() => input,
@@ -101,7 +102,8 @@ pub struct Dashboard {
     pub source: dashboard_source_view::Controller,
     pub source_effects: Vec<dashboard_source_view::Effect>,
     pub registry: Option<Arc<Registry>>,
-    pub inventory: Option<Job>,
+    pub catalogue: Option<Arc<LauncherCatalogue>>,
+    pub inventory: Option<Job<Arc<LauncherCatalogue>>>,
     pub phase: Option<Phase>,
     pub last_progress: u64,
     pub preferences: Preferences,
@@ -150,7 +152,7 @@ impl Dashboard {
         let (keymap, _) = preferences.keymap();
         let light = preferences.appearance == "light";
         let mut dashboard = Self {
-            root, source: Default::default(), source_effects: Vec::new(), registry: None, inventory: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
+            root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
             link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: BTreeMap::new(), hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(),
         };
         let (id, chrome) = dashboard.shell.windows[0].clone();
@@ -230,10 +232,11 @@ impl Dashboard {
                 (terminal, None, None, Body::Output { session: None, sent: Size::default() })
             }
             Kind::Launcher => {
+                self.refresh_ticket_commands();
                 let input = add_widget(tui, root, WidgetState::Input(InputState { value: String::new(), cursor: 0, placeholder: String::new() }), Dimension::Cells(1));
                 let caption = add_widget(tui, root, WidgetState::Label(LabelState { text: String::new(), align: Align::Left, role: semio_ui_tui_core::theme::Role::MutedForeground }), Dimension::Cells(1));
                 let mut launcher = LauncherState::new(self.preferences.clone(), self.locale);
-                if let Some(registry) = &self.registry { launcher.set_registry(registry.clone()); }
+                if let Some(catalogue) = &self.catalogue { launcher.set_catalogue(catalogue.clone()); }
                 let tree = add_widget(tui, root, WidgetState::Tree(launcher.rebuild_tree(None)), Dimension::Weight(1));
                 let list = add_widget(tui, root, list_state(), Dimension::Weight(1));
                 tui.scene.node_mut(input).set_visible(false);
@@ -241,7 +244,12 @@ impl Dashboard {
                 tree_node = Some(tree);
                 (list, Some(input), Some(caption), Body::Launcher(Box::new(launcher)))
             }
-            Kind::Overview | Kind::Settings | Kind::Diagnostics | Kind::KeymapEditor | Kind::Help | Kind::Fleet => (add_widget(tui, root, list_state(), Dimension::Weight(1)), None, None, match kind { Kind::Overview => Body::Overview, Kind::Fleet => Body::Fleet(Default::default()), Kind::Settings => Body::Settings, Kind::Diagnostics => Body::Diagnostics, Kind::KeymapEditor => Body::KeymapEditor(Box::new(dashboard_keymap_editor::Editor::new(&self.preferences))), _ => Body::Help }),
+            Kind::Overview | Kind::Fleet => {
+                let input = add_widget(tui, root, WidgetState::Input(InputState::new("")), Dimension::Cells(1));
+                tui.scene.node_mut(input).set_visible(false);
+                (add_widget(tui, root, list_state(), Dimension::Weight(1)), Some(input), None, if kind == Kind::Overview { Body::Overview } else { Body::Fleet(Default::default()) })
+            }
+            Kind::Settings | Kind::Diagnostics | Kind::KeymapEditor | Kind::Help => (add_widget(tui, root, list_state(), Dimension::Weight(1)), None, None, match kind { Kind::Settings => Body::Settings, Kind::Diagnostics => Body::Diagnostics, Kind::KeymapEditor => Body::KeymapEditor(Box::new(dashboard_keymap_editor::Editor::new(&self.preferences))), _ => Body::Help }),
         };
         DashboardWindow { id, chrome, root, list, input, editor_slot: None, caption, tree: tree_node, body, pane: Pane::default() }
     }

@@ -1,0 +1,8 @@
+[
+  {"name":"matching bytes","hash":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":3,"bytes":"abc","valid":true},
+  {"name":"corrupt bytes","hash":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":3,"bytes":"abd","valid":false},
+  {"name":"wrong length","hash":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":4,"bytes":"abc","valid":false},
+  {"name":"missing blob","hash":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":3,"bytes":null,"valid":false},
+  {"name":"empty blob","hash":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","size":0,"bytes":"","valid":true},
+  {"name":"forged empty blob","hash":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","size":0,"bytes":"","valid":false}
+]

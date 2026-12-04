@@ -1,4 +1,6 @@
 #!/usr/bin/env repo
+import {OffloadOutputCustodyErrorV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts";
+import {finalPlacementLineV1} from "./🏁️placement/🟦️.ts";
 import{normalizeCargoLaunchEnvironmentV1}from"../../../🏃️process/🦀️cargo/🚪️launcher/🍎️sdk-environment/🟦️.ts";
 import {checkoutSnapshotRootOfV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
 import {checkoutSnapshotOfV1,checkoutSnapshotProtocolV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
@@ -7,7 +9,7 @@ import {PARENT_MEMORY_EXIT_V1,settleRefusedUnitV1} from "./🔁️refused-unit/�
 import {existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmdirSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {tmpdir,totalmem} from "node:os";
 import {basename,join,resolve} from "node:path";
-import {admitFactsV1,canonicalExtraFilenameV1,expandRustcArgumentsV1,extraFilenameV1,extraNeutralV1,extraRestoreV1,withCanonicalExtraFilenameV1,withCanonicalMetadataV1,keyEnvironmentV1,linkedUnitV1,laneRestoreV1,localCompilerInputKeyV1,normalizeRustcArgumentsV1,parseRustcUnitV1,rustcBypassV1,rustSysrootV1,sha256V1,sourceValueV1,toolchainIdentityV1,withoutIncrementalV1,deterministicFrontEndArgumentsV1,frontEndThreadsV1,unitKeyComponentsV1,unitKeyPartsV1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "./🔏️key/🟦️.ts";
+import {admitFactsV1,canonicalExtraFilenameV1,expandRustcArgumentsV1,extraFilenameV1,extraNeutralV1,extraRestoreV1,withCanonicalExtraFilenameV1,withCanonicalMetadataV1,keyEnvironmentV1,linkedUnitV1,laneRestoreV1,localCompilerInputKeyV1,normalizeRustcArgumentsV1,parseRustcUnitV1,rustcBypassV1,rustSysrootV1,sha256V1,sourceValueV1,toolchainIdentityV1,withoutIncrementalV1,deterministicFrontEndArgumentsV1,frontEndThreadsV1,unitKeyPartsV1,unitKeyV1,UNIT_CACHE_POLICY_V1} from "./🔏️key/🟦️.ts";
 import {SlotWaitTimeoutV1,acquireLightSlotV1,acquireSlotV1,acquireUnitClaimV1,tryAcquireSlotV1,type ClaimV1} from "./🔒️lock/🟦️.ts";
 import {digestFileV1,emitUnitEventV1,forgetCrateEntriesV1,lookupUnitV1,newestEntryV1,publishUnitV1,churnReportV1,readEvictionsV1,readLookupsV1,recordLookupV1,restoreUnitV1,type UnitEventV1} from "./💾️store/🟦️.ts";
 import {compilerTemporaryArgumentsV1,compilerTemporaryEnvironmentV1,lanePathsV1} from "./🧵️lane/🟦️.ts";
@@ -32,11 +34,11 @@ import {pathSensitiveV1} from "./🧭️remap/🔍️embedding/🟦️.ts";
 import {externIdentityV1,markExternIdentityV1,markProducerKeyV1,producerKeyV1} from "./🪪️extern/🟦️.ts";
 import {currentHashV1,dependencyDirectoriesV1,interfaceEligibilityV1,interfaceIdentityV1,rebaseRestoredUnitV1,restoredClosureViolationV1,settleUnitInterfaceV1,writeDependenciesV1} from "./🔭️interface/🟦️.ts";
 import {announcedPathsV1,expectedOutputsV1,missingOutputsV1,uncoveredOutputsV1} from "./✅️complete/🟦️.ts";
-import {localKeyV1,platformOfV1,portableKeyV1,portableRootsV1,portableTextV1,slotMetadataV1,toolRootsV1} from "./🛰️fleet/🪪️identity/🟦️.ts";
+import {localKeyV1,localUnitKeyComponentsV1,platformOfV1,portableKeyV1,portableRootsV1,portableTextV1,slotMetadataV1,toolRootsV1} from "./🛰️fleet/🪪️identity/🟦️.ts";
 import {awaitFleetSettlesV1,explainFleetMissV1,fetchFleetUnitV1,fleetUnidentifiedReasonV1,holdFleetKeyV1,leakedRootKindsV1,obtainFleetUnitV1,offerFleetUnitV1,prepareFleetV1,publishRootHintV1,rootHintV1,rootPathsV1,ROOT_KINDS_V1,shareFleetUnitAwaitingV1,shareFleetUnitV1,unitBasicsV1,unsharedReasonV1,unitToolchainV1,type FleetHoldV1,type FleetUnitV1} from "./🛰️fleet/🟦️.ts";
 import {drainUploadsV1} from "./🛰️fleet/📤️uploader/🟦️.ts";
 import {countFallbackV1,countSkipV1,countUnitV1,readFallbacksV1,skipNameV1} from "./🛰️fleet/📊️counters/🟦️.ts";
-import {offloadCrateTypeRefusalV1,offloadModeV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
+import {offloadCrateTypeRefusalV1,offloadGateModeV1,offloadModeV1,offloadUnitModeAllowsV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
 import type {OffloadAdmissionPortsV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 import {exitWithStatusOfV1,UNFINISHED_EXIT_STATUS_V1} from "./🏁️exit/🟦️.ts";
@@ -61,7 +63,7 @@ export function readSettingsV1(environment:Environment):Settings|undefined{
  return Object.freeze({root:resolve(root),lane,laneRoot,inner:Object.freeze(inner),slots:Number(environment.SEMIO_UNIT_CACHE_SLOTS??0),lightSlots:Number(environment.SEMIO_UNIT_CACHE_LIGHT_SLOTS??0),focus:new Set((environment.SEMIO_UNIT_CACHE_FOCUS??"").split(",").filter(Boolean)),stamps:laneRoot?join(laneRoot,policy.layout.stamps):lanePathsV1(resolve(root),lane).stamps});
 }
 
-type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;served?:true;stalled?:Readonly<{pid:number;tree:readonly ProcessRowV1[];ancestors:readonly ProcessRowV1[];cause:StallCauseV1}>}>;
+type Outcome=Readonly<{status:number;stdout:string;stderr:string;peakRssBytes?:number;threadsUsed?:string;served?:true;stalled?:Readonly<{pid:number;tree:readonly ProcessRowV1[];ancestors:readonly ProcessRowV1[];cause:StallCauseV1}>}>;
 /** 📜️ Keeps existing response references and unrepresentable arguments in place while shortening a Windows compiler invocation. */
 function compilerArgumentsV1(inner:readonly string[],args:readonly string[]):Readonly<{args:readonly string[];close:()=>void}>{
  if(process.platform!=="win32"||[...inner,...args].reduce((n,arg)=>n+2*arg.length+3,0)<32767)return{args,close:()=>{}};
@@ -113,10 +115,10 @@ function runOnce(inner:readonly string[],args:readonly string[],environment:Envi
   if(pending!==""){for(const path of announcedPathsV1(pending))announce?.(path);sink.write(pending);}
  };
  return Promise.all([child.exited,pump(child.stdout,out,process.stdout),pump(child.stderr,err,process.stderr,options.artifact)]).then(async([code])=>{
-  const signal=child.signalCode,peak=child.resourceUsage()?.maxRSS;
+  const signal=child.signalCode,peak=child.resourceUsage()?.maxRSS,threadsUsed=frontEndThreadsV1(args);
   stop();
   if(stalled===undefined&&(signal==="SIGTERM"||signal==="SIGKILL"))await reportWardenCancelV1(child.pid);
-  return{...stalled===undefined?{}:{stalled},status:signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),...(peak!==undefined&&peak>0?{peakRssBytes:peak}:{})};
+  return{...stalled===undefined?{}:{stalled},...threadsUsed===undefined?{}:{threadsUsed},status:signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8"),...(peak!==undefined&&peak>0?{peakRssBytes:peak}:{})};
  }).finally(()=>{stop();prepared.close();jobs.release?.();});
 }
 
@@ -210,6 +212,10 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  };
  argv=sourceRemapped();
  let args:readonly string[]=expandRustcArgumentsV1(argv,cwd);const unit=parseRustcUnitV1(args),refused=rustcBypassV1(unit,args),natives=refused==="native-link"?await(async()=>{try{return (await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🗺️paths/🟦️.ts")).nativeKeyInputsV1({args,cwd,digest:path=>digestFileV1(path,settings.stamps)});}catch{return undefined;}})():undefined,bypass=natives===undefined?refused:undefined,crate=unit.crateName||"-";
+ const acceptRemoteOutputs=(names:readonly string[],stdout:string,stderr:string)=>missingOutputsV1({directory:outDir,cwd,expected,text:stderr+stdout,pending:names}).length===0;
+  const offloadAllowed=()=>offloadUnitModeAllowsV1(offloadModeV1(environment),{linked:linkedUnitV1(unit),primary:environment.CARGO_PRIMARY_PACKAGE!==undefined,buildScript:isBuildScriptUnitV1(unit)});
+  const finalFacts={mode:offloadModeV1(environment),primary:environment.CARGO_PRIMARY_PACKAGE!==undefined,linked:linkedUnitV1(unit),finalTarget:!isBuildScriptUnitV1(unit)&&unit.crateTypes.some(kind=>["bin","cdylib","staticlib"].includes(kind)),crate,target:unit.target??"host"};let placementReported=false;
+  const placement=(outcome:string,late=false):void=>{if(placementReported&&!late)return;const line=finalPlacementLineV1({...finalFacts,event:outcome});if(line===undefined)return;placementReported=true;try{process.stderr.write(line+"\n");}catch{}};
  const event=(kind:UnitEventV1["kind"],key:string|null,milliseconds:number,waitedMs=0,reason?:string,peakRssBytes?:number)=>emitUnitEventV1(settings.root,{lane:settings.lane,kind,crate,key,milliseconds,waitedMs,...(reason?{reason}:{}),...(peakRssBytes?{peakRssBytes}:{})});
  let linking:()=>CargoLinkV1|undefined=()=>undefined,shared=false,held:ClaimV1|undefined,ranMs=0,alone=false,hold:FleetHoldV1|undefined,threadsUsed:string|undefined;
  const stripIncremental=()=>shared&&unit.incremental!==undefined&&!settings.focus.has(crate);
@@ -223,8 +229,11 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
    finally{for(const[name,handler] of signals)process.off(name,handler);}
   }
   const began=Date.now();
-  try{const temporaries=settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...debugMapArgumentsV1(args),...compilerTemporaryArgumentsV1(temporaries,args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);const again=()=>run(settings.inner,final,{...environment,...compilerTemporaryEnvironmentV1(temporaries),SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey},capture,{...framed?{directory:cwd}:{},artifact:path=>{const link=linking();if(link!==undefined)linkCargoNameV1(resolve(cwd,path),link);}}),got=await again();
-   return got.status!==PARENT_MEMORY_EXIT_V1?got:await settleRefusedUnitV1<Outcome>({first:got,attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(offloadModeV1(environment)==="never")return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,digest:path=>digestFileV1(path,settings.stamps),beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch{return undefined;}},wait:milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds)),pauseMilliseconds:15000,cancelled:()=>undefined,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{ranMs=Date.now()-began;slot?.release();}
+  try{const temporaries=settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...debugMapArgumentsV1(args),...compilerTemporaryArgumentsV1(temporaries,args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);const again=async()=>{const result=await run(settings.inner,final,{...environment,...compilerTemporaryEnvironmentV1(temporaries),SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey},capture,{...framed?{directory:cwd}:{},artifact:path=>{const link=linking();if(link!==undefined)linkCargoNameV1(resolve(cwd,path),link);}});threadsUsed=result.threadsUsed;return result;},retryStarted=performance.now(),got=await again();
+   if(got.status!==PARENT_MEMORY_EXIT_V1)return got;
+   let stopped:number|undefined,wake:(()=>void)|undefined;const handlers=(["SIGINT","SIGTERM"] as const).map((name,index)=>{const handler=()=>{stopped=index===0?130:143;wake?.();};process.on(name,handler);return[name,handler] as const;});
+   try{return await settleRefusedUnitV1<Outcome>({first:got,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
+  }finally{ranMs=Date.now()-began;slot?.release();}
  };
  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
  if(bypass){
@@ -234,7 +243,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  }
  const cargoExtra=extraFilenameV1(args);let expected=expectedOutputsV1(unit,args),extra=cargoExtra,neutralExpected=expected.map(name=>extraNeutralV1(name,extra));
  linking=()=>cargoExtra===""||extra===cargoExtra?undefined:{directory:outDir,canonical:extra,cargo:cargoExtra,frame:cwd,cargoCwd};
- let key:string,parts="",keyInput:Parameters<typeof unitKeyV1>[0],sourcesRead:Awaited<ReturnType<typeof unitSourcesV1>>=null,keyedNames:ReadonlySet<string>=new Set();
+ let key:string,baseKey:string,parts="",keyInput:Parameters<typeof unitKeyV1>[0],sourcesRead:Awaited<ReturnType<typeof unitSourcesV1>>=null,keyedNames:ReadonlySet<string>=new Set();
  const digests=new Map<string,string>(),rawExterns:string[]=[],producers:string[]=[],metadataOnly=unit.emit.every(kind=>kind==="metadata"||kind==="dep-info");let ifaceKeyed=false;
  const remaps=remapsOfV1(args),covered=remappedV1(remaps,cwd),manifestDir=environment.CARGO_MANIFEST_DIR,tools=toolRootsV1(environment,(()=>{try{return rustSysrootV1(settings.root,settings.inner,environment);}catch{return undefined;}})()),snapshotRoot=checkoutSnapshotRootOfV1(cwd)??(manifestDir===undefined?undefined:checkoutSnapshotRootOfV1(manifestDir)),roots=portableRootsV1({cwd,workspace:snapshotRoot??workspaceOf,hints:[manifestDir,environment.PWD],...tools});
  const outDir=resolve(cwd,unit.outDir),named:Readonly<Record<string,string|undefined>>={cwd,manifest:manifestDir,workspace:snapshotRoot??workspaceOf,"cargo-home":tools.cargoHome,"rustup-home":tools.rustupHome,sysroot:tools.sysroot,lane:settings.laneRoot,output:outDir,generated:environment.OUT_DIR};
@@ -249,7 +258,8 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  if(manifestHeld?.from==="fleet")event("manifest-fetch",null,Date.now()-started,0,"fleet");
  let sensitive:readonly string[]=[];
  let scopedPaths:readonly string[]|undefined;
- const scopedKey=()=>localKeyV1(keyInput,roots,[...sensitive,"⟨output-root-scope⟩",...(scopedPaths??=scope(Object.keys(named).filter(kind=>Boolean(named[kind])))!)]);
+ const scopedSensitivity=()=>[...sensitive,"⟨output-root-scope⟩",...(scopedPaths??=scope(Object.keys(named).filter(kind=>Boolean(named[kind])))!)];
+ const scopedKey=()=>localKeyV1(keyInput,roots,scopedSensitivity());
  const sensitiveTo=(paths:readonly string[])=>[...new Set([...sensitive,...paths])].sort();
  let fixed:Pick<Parameters<typeof unitKeyV1>[0],"toolchain"|"normalized"|"externs">|undefined;
  const keyed=normalizeCargoLaunchEnvironmentV1(environment),inputsOf=(sources:NonNullable<typeof sourcesRead>):Parameters<typeof unitKeyV1>[0]=>({...fixed!,sourceSha256:sources.sha256,environment:[...keyEnvironmentV1(keyed,settings.laneRoot,linkedUnitV1(unit)),...sourceEnvironmentV1(sources.names,environment,new Set(keyEnvironmentV1(keyed,settings.laneRoot,linkedUnitV1(unit)).map(row=>row[0])),(name,text)=>sourceValueV1(name,text,settings.laneRoot)),...snapshotFramed?[["⟨snapshot-frame⟩","1"] as [string,string]]:[],...covered?[["⟨recorded-name⟩",remappedNameV1(remaps,cwd)] as [string,string],["⟨output-root-scan⟩",policy.key.outputRootScanVersion] as [string,string]]:[]]});
@@ -258,8 +268,8 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   const sourceSha=sources.sha256;sourcesRead=sources;
   for(const row of unit.externs){if(row.path==="")continue;const path=resolve(cwd,row.path),sha=digestFileV1(path,settings.stamps);if(sha===null)throw Error("extern "+row.name);rawExterns.push(sha);const producer=producerKeyV1(path,sha);if(producer!==undefined)producers.push(producer);const identity=metadataOnly?interfaceIdentityV1(path,sha):undefined;if(identity!==undefined)ifaceKeyed=true;digests.set(row.path,identity??externIdentityV1(path,sha,settings.stamps)??sha);}
   sensitive=covered?pathSensitiveV1({source:resolve(cwd,unit.source),manifest:manifestDir,cwd}):[...new Set([manifestDir,cwd].filter((path):path is string=>path!==undefined))].sort();
-  fixed={toolchain:unitToolchainV1({root:settings.root,environment,inner:settings.inner,unit,args},()=>toolchainIdentityV1(settings.root,settings.inner,environment)),normalized:normalizeRustcArgumentsV1(args,digests,settings.laneRoot),externs:[...unit.externs.map(row=>({name:row.flags+row.name,sha256:row.path===""?"builtin":digests.get(row.path)!})),...natives??[]]};keyInput=inputsOf(sources);key=localKeyV1(keyInput,roots,sensitive);{const metadata=slotMetadataV1(keyInput,roots,basicsEarly?.slotParts);argv=withCanonicalMetadataV1(argv,metadata);args=withCanonicalMetadataV1(args,metadata);if(cargoExtra!==""){const canonical=canonicalExtraFilenameV1(metadata);argv=withCanonicalExtraFilenameV1(argv,canonical);args=withCanonicalExtraFilenameV1(args,canonical);extra=canonical;expected=expectedOutputsV1(unit,args);neutralExpected=expected.map(name=>extraNeutralV1(name,extra));}}parts=unitKeyPartsV1(keyInput);keyedNames=new Set([...keyInput.environment.map(row=>row[0]),...sources.names]);
- }catch(error){const outcome=await compile(false);const unreadable=/^extern /u.test(String((error as Error)?.message));event("bypass",null,Date.now()-started,0,"unreadable-input"+(unreadable?": "+(error as Error).message:""));if(environment.SEMIO_REMOTE_CACHE_ENDPOINT)countSkipV1(workspaceOf,unreadable?"unreadable-extern":"unreadable-source");return outcome.status;}
+  fixed={toolchain:unitToolchainV1({root:settings.root,environment,inner:settings.inner,unit,args},()=>toolchainIdentityV1(settings.root,settings.inner,environment)),normalized:normalizeRustcArgumentsV1(args,digests,settings.laneRoot),externs:[...unit.externs.map(row=>({name:row.flags+row.name,sha256:row.path===""?"builtin":digests.get(row.path)!})),...natives??[]]};keyInput=inputsOf(sources);key=baseKey=localKeyV1(keyInput,roots,sensitive);{const metadata=slotMetadataV1(keyInput,roots,basicsEarly?.slotParts);argv=withCanonicalMetadataV1(argv,metadata);args=withCanonicalMetadataV1(args,metadata);if(cargoExtra!==""){const canonical=canonicalExtraFilenameV1(metadata);argv=withCanonicalExtraFilenameV1(argv,canonical);args=withCanonicalExtraFilenameV1(args,canonical);extra=canonical;expected=expectedOutputsV1(unit,args);neutralExpected=expected.map(name=>extraNeutralV1(name,extra));}}parts=unitKeyPartsV1(keyInput);keyedNames=new Set([...keyInput.environment.map(row=>row[0]),...sources.names]);
+ }catch(error){placement("unreadable-input");const outcome=await compile(false);const unreadable=/^extern /u.test(String((error as Error)?.message));event("bypass",null,Date.now()-started,0,"unreadable-input"+(unreadable?": "+(error as Error).message:""));if(environment.SEMIO_REMOTE_CACHE_ENDPOINT)countSkipV1(workspaceOf,unreadable?"unreadable-extern":"unreadable-source");return outcome.status;}
  const producer=interfaceEligibilityV1(unit,args)===undefined,crateHashOf=(path:string):string|undefined=>currentHashV1(path,file=>digestFileV1(file,settings.stamps),settings.inner,environment);
  let outputSensitive:readonly string[]=sensitive,restoredKinds:readonly string[]|undefined,verifiedOutputs=true;
  const settle=(outputs:readonly string[],entry:Parameters<typeof settleUnitInterfaceV1>[0]["entry"]):void=>{
@@ -267,10 +277,10 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   try{settleUnitInterfaceV1({outputs,entry,producer,...covered?{identityScope:[policy.key.outputRootScanVersion,...outputSensitive]}:{},identityOf:digest=>sha256V1(JSON.stringify(["iface",portableKeyV1({...keyInput,sourceSha256:"iface:"+digest},roots),outputSensitive,entry.environment.map(row=>[row.name,row.value===null?null:portableTextV1(row.value,roots)])])),neutralName:path=>portableTextV1(path,roots),readFile:path=>{try{return readFileSync(resolve(cwd,laneRestoreV1(path,settings.laneRoot)));}catch{return null;}},digest:path=>digestFileV1(path,settings.stamps),inner:settings.inner,environment});}catch{}
  };
  const lookup=(outcome:"local-hit"|"fleet-hit"|"miss",remote?:string):void=>{
-  const portable=keyInput.normalized.map(argument=>portableTextV1(argument,roots)),named=unitKeyComponentsV1({...keyInput,normalized:portable,environment:keyInput.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string])},{platform:process.platform+"/"+process.arch,roots:JSON.stringify(keyInput.normalized.filter((argument,index)=>portable[index]!==argument))});
+  const named=localUnitKeyComponentsV1(keyInput,roots,key===baseKey?sensitive:scopedSensitivity(),process.platform+"/"+process.arch);
   const platform=()=>{try{const basics=unitBasicsV1({root:settings.root,environment,inner:settings.inner,unit,args,cwd});return basics?JSON.stringify(platformOfV1({release:basics.release,unit,args,environment,toolchain:keyInput.toolchain})):undefined;}catch{return undefined;}};
   const slot=unitBasicsV1({root:settings.root,environment,inner:settings.inner,unit,args,cwd})?.slot;
-  recordLookupV1(settings.root,{lane:settings.lane,crate,key,...(remote===undefined?{}:{remote}),...(slot===undefined?{}:{slot}),outcome,components:named.components,values:named.values,...environment.SEMIO_UNIT_CACHE_TRACE_KEYS?{trace:{args:portable,environment:keyInput.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string]),...platform()===undefined?{}:{platform:platform()!}}}:{}});
+  recordLookupV1(settings.root,{lane:settings.lane,crate,key,...(remote===undefined?{}:{remote}),...(slot===undefined?{}:{slot}),outcome,components:named.components,values:named.values,...environment.SEMIO_UNIT_CACHE_TRACE_KEYS?{trace:{args:keyInput.normalized.map(argument=>portableTextV1(argument,roots)),environment:keyInput.environment.map(([name,value])=>[name,portableTextV1(value,roots)] as [string,string]),...platform()===undefined?{}:{platform:platform()!}}}:{}});
  };
  const context={cwd,laneRoot:settings.laneRoot,environment,stampDirectory:settings.stamps},shimming=isBuildScriptUnitV1(unit)&&buildScriptsEnabledV1(environment),facts=compilerBrokerOfV1(environment)?admitFactsV1(args,environment,cwd):undefined;
  const shim=(outputs:readonly string[]):void=>{if(!shimming)return;const artifact=outputs.find(path=>!path.endsWith(".d")&&!path.endsWith(".rmeta"));if(artifact){const real=installBuildScriptShimV1(artifact);if(real&&verifiedOutputs)markBuildScriptIdentityV1(real,portableKeyV1(keyInput,roots),outputSensitive,digestFileV1(real,settings.stamps),key);}};
@@ -298,22 +308,25 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  const forecastKey=()=>facts?localCompilerInputKeyV1(key,facts.package,facts.version,incrementalSession(),rawExterns):undefined;
  const offloadUnitV1=async():Promise<(Outcome&{origin:string})|undefined>=>{
   const mode=offloadModeV1(environment);
-  if(mode==="never")return undefined;
+  if(!offloadAllowed()){placement(!finalFacts.primary?"ineligible-primary":!finalFacts.linked?"ineligible-linked":"ineligible-build-script");return undefined;}
   const refusal=!unit.source.endsWith(".rs")?"source-kind" as const:offloadCrateTypeRefusalV1(unit.crateTypes,unit.target)!==undefined?"crate-type" as const:undefined;
   if(refusal!==undefined){try{(await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts")).declineOffloadV1(settings.root,environment,{lane:settings.lane,crate,key,reason:refusal,detail:refusal==="source-kind"?unit.source:unit.crateTypes.join(",")});}catch{}return undefined;}
   const controller=new AbortController();let received:number|undefined;
   const handlers=(["SIGINT","SIGTERM"] as const).map(name=>{const handler=()=>{received=name==="SIGINT"?130:143;controller.abort();};process.once(name,handler);return[name,handler] as const;});
   try{
    const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),admission=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");
-   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile),beyondHost=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host"},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},gate=await offload.offloadGateV1({mode,fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:spend.peak,signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate),beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
-   if(!gate.offload){offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="unmeasured"||gate.reason==="final-wait"?gate.reason:"cheap",silent:true});return undefined;}
+   const sampling=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts");
+   let workerUnavailable=false;
+   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile),beyondKind=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostKindV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host"},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},beyondHost=()=>beyondKind()!==undefined,gate=await offload.offloadGateV1({mode:offloadGateModeV1(mode),fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:spend.peak,signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds,onUnavailable:()=>{workerUnavailable=true;}}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate),beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
+   if(!gate.offload){placement(controller.signal.aborted?"gate:cancelled":gate.reason==="final-wait"&&workerUnavailable?"gate:fleet-unavailable":"gate:"+gate.reason);offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="unmeasured"||gate.reason==="final-wait"?gate.reason:"cheap",silent:true});return undefined;}
    let light:ClaimV1|undefined;
-   if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");return undefined;}}
-   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...gate.reason==="final-beyond-host"?{beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}}:{}}).finally(()=>light?.release());
-   if(received!==undefined)return{status:received,stdout:"",stderr:"",origin:""};
+   if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...gate.reason==="final-beyond-host"?{beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},budget:beyondKind()==="budget",localWaitMilliseconds:()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds})}}:{}}).finally(()=>light?.release());
+   if(received!==undefined){placement("offer:cancelled");return{status:received,stdout:"",stderr:"",origin:""};}
+   if(answer.kind==="local")placement("offer:"+answer.reason);
    if(gate.reason==="final-beyond-host"&&answer.kind==="local"&&answer.reason==="beyond-host-local"){alone=true;process.stderr.write(`[unit-cache] ${offload.offloadTextsV1("beyondHost.alone",{crate})}\n`);return undefined;}
    return answer.kind==="done"?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr,origin:answer.origin}:undefined;
-  }catch{return received===undefined?undefined:{status:received,stdout:"",stderr:"",origin:""};}
+  }catch(error){if(error instanceof OffloadOutputCustodyErrorV1){placement("offer:custody-error");throw error;}placement("offer:error");return received===undefined?undefined:{status:received,stdout:"",stderr:"",origin:""};}
   finally{for(const [name,handler] of handlers)process.off(name,handler);}
  };
  const declareManifest=()=>manifestDeclarationV1({toolchain:keyInput.toolchain,entry:resolve(cwd,unit.source),entrySha256:digestFileV1(resolve(cwd,unit.source),settings.stamps),cwd,workspace:workspaceOf});
@@ -326,7 +339,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   const unit=prepare(outputSensitive),base=prepare(sensitive);
   if(unit&&base)offerFleetUnitV1(unit,{neutralKey:base.key,kinds:restoredKinds});
  };
- try{if(await serveLocal()){event("hit",key,Date.now()-started);await shareHeldManifest();lookup("local-hit");countUnitV1(workspaceOf,"localHit");offer();return 0;}}catch{}
+ try{if(await serveLocal()){event("hit",key,Date.now()-started);await shareHeldManifest();lookup("local-hit");countUnitV1(workspaceOf,"localHit");offer();placement("local-cache");return 0;}}catch{}
  let fleet=prepare(sensitive),rooted:readonly string[]|undefined;shared=fleet!==undefined;let neutral=fleet;
  const adopt=async():Promise<FleetUnitV1|undefined>=>{if(!covered||rooted!==undefined||neutral===undefined)return undefined;const kinds=await rootHintV1(neutral),paths=kinds&&scope(kinds),alt=paths?prepare(sensitiveTo(paths),scopedKey()):undefined;if(alt&&kinds){rooted=kinds;fleet=alt;return alt;}return undefined;};
  if(!fleet&&moduleDeclined!==undefined){if(environment.SEMIO_REMOTE_CACHE_ENDPOINT){event("remote-skip",key,0,0,"module-remap-declined: the code lies above the package directory and the remap of its directory was declined ("+moduleDeclined+"), so its recorded names differ from the fleet's and the unit is not shared");countSkipV1(workspaceOf,"module-remap-declined");countFallbackV1(settings.root,"module-remap-declined");}}
@@ -336,7 +349,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  let refreshed=false;
  const rekey=async(manifest:InputManifestV1):Promise<boolean>=>{
   const sources=await unitSourcesV1(resolve(cwd,unit.source),manifestDir,environment.OUT_DIR,path=>digestFileV1(path,settings.stamps),manifestFilesV1(manifest,roots),manifest.env,manifestDirectoriesV1(manifest,roots));if(sources===null)return false;
-  manifestUsed=manifest;sourcesRead=sources;keyInput=inputsOf(sources);key=localKeyV1(keyInput,roots,sensitive);parts=unitKeyPartsV1(keyInput);keyedNames=new Set([...keyInput.environment.map(row=>row[0]),...sources.names]);return true;
+  manifestUsed=manifest;sourcesRead=sources;keyInput=inputsOf(sources);key=baseKey=localKeyV1(keyInput,roots,sensitive);parts=unitKeyPartsV1(keyInput);keyedNames=new Set([...keyInput.environment.map(row=>row[0]),...sources.names]);return true;
  };
  const refreshManifest=async():Promise<boolean>=>{
   if(refreshed||manifestId===undefined||manifestHeld?.from!=="local")return false;
@@ -360,7 +373,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  };
  await shareHeldManifest();
  if(await refreshManifest()){
-  try{if(await serveLocal()){event("hit",key,Date.now()-started,0,"manifest-refreshed");lookup("local-hit");countUnitV1(workspaceOf,"localHit");return 0;}}catch{}
+  try{if(await serveLocal()){placement("local-cache");event("hit",key,Date.now()-started,0,"manifest-refreshed");lookup("local-hit");countUnitV1(workspaceOf,"localHit");return 0;}}catch{}
   fleet=prepare(sensitive);neutral=fleet;shared=fleet!==undefined;
  }
  let claim:ClaimV1|undefined,heldBy:string|undefined,sawMs=0,spent:string|undefined;
@@ -371,30 +384,31 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
  if(waited>50||!claim)event(claim?"lock-wait":"lock-timeout",key,0,waited,heldBy===undefined?undefined:"held by "+heldBy);
  try{
   assertLaneOwnedV1(settings.root,environment);
-  if(claim){try{if(await serveLocal()){event("hit",key,Date.now()-started,waited,"after-wait");lookup("local-hit");countUnitV1(workspaceOf,"localHit");return 0;}}catch{}}
+  if(claim){try{if(await serveLocal()){placement("local-cache");event("hit",key,Date.now()-started,waited,"after-wait");lookup("local-hit");countUnitV1(workspaceOf,"localHit");return 0;}}catch{}}
   let explaining:ReturnType<typeof explainFleetMissV1>|undefined;
   if(fleet&&breaker==="ok"){
    await adopt();
    const decision=await obtainFleetUnitV1(fleet!,(kind,milliseconds,waitedMs,reason)=>event(kind,key,milliseconds,waitedMs,reason),{},adopt);
-   if(decision.outcome==="hit"){try{if(await serve(fleet!.localKey)){lookup("fleet-hit",fleet!.key);countUnitV1(workspaceOf,"remoteHit");await awaitFleetSettlesV1();return 0;}}catch{}countFallbackV1(settings.root,"hit-unservable");}
+   if(decision.outcome==="hit"){try{if(await serve(fleet!.localKey)){lookup("fleet-hit",fleet!.key);countUnitV1(workspaceOf,"remoteHit");await awaitFleetSettlesV1();placement("fleet-cache");return 0;}}catch{}countFallbackV1(settings.root,"hit-unservable");}
    else{hold=decision.hold;if(decision.reason!=="granted")countFallbackV1(settings.root,decision.reason);if(fleet.keyComponents!==undefined)explaining=explainFleetMissV1(fleet);}
   }
   const compiled=Date.now();let remote=await offloadUnitV1();
-  if(remote&&remote.status===0){const absent=missingOutputsV1({directory:outDir,cwd,expected,text:remote.stderr+remote.stdout});if(absent.length>0){event("incomplete",key,Date.now()-compiled,0,"offload "+remote.origin+" returned a unit without "+absent.join(","));remote=undefined;}}
+  if(remote&&remote.status===0){const absent=missingOutputsV1({directory:outDir,cwd,expected,text:remote.stderr+remote.stdout});if(absent.length>0){placement("offer:incomplete-output");event("incomplete",key,Date.now()-compiled,0,"offload "+remote.origin+" returned a unit without "+absent.join(","));remote=undefined;}}
+  if(remote)placement(remote.status===0?"offloaded":"remote-status:"+remote.status);
   const localInputKey=remote?undefined:forecastKey();
   const recheck=fleet&&breaker==="ok"?async()=>await fetchFleetUnitV1(fleet!)==="hit":undefined;
   let local=remote===undefined?await compile(true,localInputKey,recheck):undefined;
   if(local?.served){
    await hold?.release();hold=undefined;
-   try{if(await serve(fleet!.localKey)){event("hit",key,Date.now()-started,waited,"after-admission-wait");lookup("fleet-hit",fleet!.key);countUnitV1(workspaceOf,"remoteHit");await awaitFleetSettlesV1();return 0;}}catch{}
+   try{if(await serve(fleet!.localKey)){event("hit",key,Date.now()-started,waited,"after-admission-wait");lookup("fleet-hit",fleet!.key);countUnitV1(workspaceOf,"remoteHit");await awaitFleetSettlesV1();placement("fleet-cache-after-wait",true);return 0;}}catch{}
    countFallbackV1(settings.root,"hit-unservable");local=await compile(true,localInputKey);
   }
   const outcome=remote??local!;
   assertLaneOwnedV1(settings.root,environment);
   if(remote)announceLinkedUnitV1(linking(),remote,(stdout,stderr)=>{process.stdout.write(stdout);process.stderr.write(stderr);});
-  if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited);return outcome.status;}
+  if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited,"status:"+outcome.status+(!remote&&threadsUsed!==undefined?" threads:"+threadsUsed:""),remote?undefined:outcome.peakRssBytes);return outcome.status;}
   if(explaining!==undefined){const nearest=await Promise.race([explaining,new Promise<undefined>(done=>{const wait=setTimeout(()=>done(undefined),1500);wait.unref?.();})]);if(nearest!==undefined)process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("missNearest",{crate,key:nearest.key.slice(0,12),differs:nearest.differs.length===0?"-":nearest.differs.join(",")},language)).join(" / ")+"\n");}
-  if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling");return 1;}
+  if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling status:1"+(threadsUsed===undefined?"":" threads:"+threadsUsed),outcome.peakRssBytes);return 1;}
   countUnitV1(workspaceOf,"miss");
   const outputs=[...new Set([...announcedPathsV1(outcome.stderr),...announcedPathsV1(outcome.stdout)])].map(path=>resolve(cwd,path)).filter(path=>existsSync(path)),lacking=uncoveredOutputsV1(outputs.map(path=>basename(path)),expected);
   for(const path of outputs)if(path.endsWith(".d"))canonicalDepInfoFileV1(path);

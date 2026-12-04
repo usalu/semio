@@ -302,6 +302,12 @@
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts"
                 ]
+              },
+              {
+                "text": "Cargo manifests changed after the pinned Cargo.lock was settled: ",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts"
+                ]
               }
             ],
             "describe": {
@@ -423,6 +429,18 @@
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs"
                 ]
+              },
+              {
+                "text": "Host component ",
+                "sites": [
+                  "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔁️host-stale/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Authorizer sources changed while the ",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts"
+                ]
               }
             ],
             "describe": {
@@ -442,6 +460,18 @@
                 "text": "Cargo.lock kept changing while it was read",
                 "sites": [
                   "🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/📐️closure/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Cargo.lock changed in the packages the build depends on",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎯️recipe/🔒️resolver-lock/🟦️.ts"
+                ]
+              },
+              {
+                "text": "The captured source snapshot held a Cargo lockfile that did not match its manifests; the live lockfile was refreshed",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts"
                 ]
               }
             ],
@@ -467,7 +497,7 @@
               {
                 "text": "Admitted source digests disagree",
                 "sites": [
-                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts"
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/📎️retained/🟦️.ts"
                 ]
               },
               {
@@ -522,6 +552,18 @@
                 "text": "Native host Cargo Source changed",
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/🖥️native-host/🔁️churn/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Cargo Source changed since its earlier observation",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/📖️read/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Cargo Source changed between two reads of one closure",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts"
                 ]
               }
             ],
@@ -602,6 +644,36 @@
                 "text": "Duplicate retained compiler reference differs",
                 "sites": [
                   "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/📦️retention/📥️snapshot/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Compiler-attested generated Rust Source changed",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Compiler consumed Source that differs from admission: ",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/📎️retained/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Compiler consumed inconsistent Source versions: ",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/📎️retained/🟦️.ts"
+                ]
+              },
+              {
+                "text": "No consumed-byte checksum proves the admitted version of an edited Source: ",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/📎️retained/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Live compiler source differs from retained snapshot: ",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts"
                 ]
               }
             ],
@@ -699,6 +771,24 @@
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts"
                 ]
+              },
+              {
+                "text": "Prepared lock differs from captured cut",
+                "sites": [
+                  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Captured playground component selection changed",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Preparation bytes differ from captured cut: ",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts"
+                ]
               }
             ],
             "describe": {
@@ -777,12 +867,6 @@
               "BUILD_AUTHORITY_CHANGED"
             ],
             "messages": [
-              {
-                "text": "Stale loaded Source revision reader; restart required",
-                "sites": [
-                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs"
-                ]
-              },
               {
                 "text": "Stale loaded exact Source reader; restart required",
                 "sites": [

@@ -1,0 +1,5 @@
+# Connected Activation Reseed
+
+`PDF_CONNECTED_RESEED_ACTIVATION_ROOT` opts into a fresh activation using a retained Space and Stdio module pair and the current verified PDF module. It requires the complete raw component custody and current PDF proof, verifies the retained activation roster and digests, streams the raw Space/Stdio hashes, verifies retained descriptors and runtime shim/bridge/worker and exact shared vendor bytes, and rechecks source and copied module identities. It renders a new session and publishes a new activation receipt and evidence. The existing `PDF_CONNECTED_REUSE_ACTIVATION_ROOT` full-match path retains its existing semantics and is mutually exclusive with reseed. Omitting both retains the full transpile path.
+
+The neutral roster test passed after failing before implementation. Read-only checks against `s-local-ofStnd` and `prerequisites-joined-WZj4Jv` verified actual component, descriptor and custody hashes; current host shims, bridges, worker and vendor match. Syntax parsing passed. No full reseed, transpilation, browser or Cargo run was started; the integrated reseed and connected browser still require their scheduled gates.

@@ -21,37 +21,17 @@ impl RepoContext for FsRepoContext {
     }
 
     fn folders(&self) -> Vec<Folder> {
-        self.considered()
-            .build_folders()
-            .into_iter()
-            .map(|folder| Folder {
-                kind: self.codebase.derive_folder_kind(&folder.path),
-                generated: semio_framework_repo_codebase::is_generated_folder(&folder.path),
-                id: folder.id,
-                path: folder.path,
-                uri: folder.uri,
-                name: folder.name,
-                parent_id: folder.parent_id,
-                bundle_id: folder.bundle_id,
-                emoji: String::new(),
-                ignored: false,
-            })
-            .collect()
+        let mut result = Vec::new();
+        self.codebase.visit_scope_folders_after("", "", &mut || true, &mut |path| { result.push(self.listed_folder(path)); true });
+        result.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+        result
     }
 
     fn files(&self) -> Vec<File> {
-        self.considered()
-            .build_files()
-            .into_iter()
-            .map(|file| {
-                let mut record = self.file_record(&file.path);
-                record.id = file.id;
-                record.uri = file.uri;
-                record.folder_id = file.folder_id;
-                record.bundle_id = file.bundle_id;
-                record
-            })
-            .collect()
+        let mut result = Vec::new();
+        self.codebase.visit_scope_files_after("", "", &mut || true, &mut |path| { result.push(self.listed_file(path)); true });
+        result.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+        result
     }
 
     fn sections(&self) -> Vec<Section> {
@@ -88,12 +68,27 @@ impl RepoContext for FsRepoContext {
     }
 
     fn goals(&self) -> Result<Vec<Goal>, ContextError> {
-        self.with_goals(true, |goals| goals.list()).map_err(|error| ContextError::new(error.to_string()))
+        let store = FsGoalStore::new(&self.root);
+        Goals::new(&store, &NullManagement, &CoordinatorEmitter, "").list_while(|| self.may_read())
+            .map_err(|error| ContextError::new(error.to_string()))?.ok_or_else(|| ContextError::new("request cancelled"))
     }
 
     fn tickets(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>) -> Result<Vec<Ticket>, ContextError> {
-        let tickets = self.with_tickets(McpClientKind::Generic, |service| service.list(year, month, day)).map_err(|error| ContextError::new(error.message))?;
+        self.tickets_matching(year, month, day, status, &|_| true)
+    }
+
+    fn tickets_matching(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>, matches: &dyn Fn(&str) -> bool) -> Result<Vec<Ticket>, ContextError> {
+        let tickets = self.with_ticket_reads(|service| service.list_matching_while(year, month, day, matches, || self.may_read()))
+            .ok_or_else(|| ContextError::new("request cancelled"))?;
         Ok(tickets.into_iter().filter(|ticket| status.is_none_or(|status| ticket.status == status)).collect())
+    }
+
+    fn first_ticket(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, slug: &str) -> Result<Option<Ticket>, ContextError> {
+        Ok(self.with_ticket_reads(|service| service.first_listed(year, month, day, slug)))
+    }
+
+    fn ticket(&self, year: i64, month: i64, day: i64, slug: &str) -> Result<Option<Ticket>, ContextError> {
+        Ok(self.with_ticket_reads(|service| service.read_listed(&TicketId::new(year, month, day, slug))).ok())
     }
 
     fn policies(&self) -> Vec<Policy> {
@@ -105,7 +100,7 @@ impl RepoContext for FsRepoContext {
     }
 
     fn todos(&self, filter: Option<&FilterInput>) -> Result<Vec<Todo>, ContextError> {
-        let all = self.with_todos(|todos| todos.list());
+        let all = self.with_todos(|todos| todos.list()).map_err(|error| ContextError::new(error.to_string()))?;
         let Some(search) = filter.and_then(|filter| filter.filter.as_ref()).map(|search| search.to_lowercase()) else { return Ok(all) };
         Ok(all.into_iter().filter(|todo| todo.name.to_lowercase().contains(&search) || todo.description.to_lowercase().contains(&search)).collect())
     }
@@ -129,7 +124,7 @@ impl RepoContext for FsRepoContext {
     fn analyze(&self, scope: Option<&str>) -> Result<AnalyzeResult, ContextError> {
         let scope = AnalyzeScope::parse(scope.unwrap_or("compose"));
         let statutes = semio_framework_repo_statutes::statutes();
-        let breachs: Vec<Breach> = self.cached_breachs()?.into_iter().filter(|breach| scope.matches(breach)).collect();
+        let breachs: Vec<Breach> = self.cached_breachs(&scope)?;
         let mut by_priority = PriorityCount::default();
         let mut autofixable = 0i64;
         for breach in &breachs {

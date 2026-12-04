@@ -1,0 +1,88 @@
+[
+  {
+    "id": "both",
+    "verdicts": [
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ],
+      [
+        "post_handback_authenticates_the_moved_original_and_rejects_foreign_post",
+        "ok"
+      ]
+    ],
+    "exit": 0,
+    "accepted": true
+  },
+  {
+    "id": "reverse-order",
+    "verdicts": [
+      [
+        "post_handback_authenticates_the_moved_original_and_rejects_foreign_post",
+        "ok"
+      ],
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ]
+    ],
+    "exit": 0,
+    "accepted": true
+  },
+  {
+    "id": "missing",
+    "verdicts": [
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ]
+    ],
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "duplicate",
+    "verdicts": [
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ],
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ]
+    ],
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "ignored",
+    "verdicts": [
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ],
+      [
+        "post_handback_authenticates_the_moved_original_and_rejects_foreign_post",
+        "ignored"
+      ]
+    ],
+    "exit": 0,
+    "accepted": false
+  },
+  {
+    "id": "failed-exit",
+    "verdicts": [
+      [
+        "quick::mutation_apply_recovers_pending_original_replies_exactly_once",
+        "ok"
+      ],
+      [
+        "post_handback_authenticates_the_moved_original_and_rejects_foreign_post",
+        "ok"
+      ]
+    ],
+    "exit": 1,
+    "accepted": false
+  }
+]

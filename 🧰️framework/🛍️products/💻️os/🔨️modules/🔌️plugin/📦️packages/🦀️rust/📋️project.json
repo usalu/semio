@@ -23,6 +23,14 @@
       "default",
       "reads"
     ],
+    "childGroupPinsSources": [
+      "sharedGlobals",
+      "{workspaceRoot}/Cargo.lock",
+      "{workspaceRoot}/🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/🧪️tests/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🖥️test-app-mutations/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/**/*",
+      "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs"
+    ],
     "testEnv": [
       { "env": "SEMIO_TEST_LEVEL" },
       { "env": "SEMIO_TEST_BUDGET_MS" },
@@ -38,9 +46,8 @@
     "child-group-pins": {
       "executor": "repo:script",
       "inputs": [
-        "sharedGlobals",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/**/*",
-        "{workspaceRoot}/Cargo.lock"
+        "childGroupPinsSources",
+        "!{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins/📋️.json"
       ],
       "outputs": [
         "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins/📋️.json"
@@ -54,12 +61,10 @@
     "child-group-pins-check": {
       "executor": "repo:script",
       "inputs": [
-        "sharedGlobals",
-        "{workspaceRoot}/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/**/*",
-        "{workspaceRoot}/Cargo.lock"
+        "childGroupPinsSources"
       ],
       "outputs": [],
-      "cache": true,
+      "cache": false,
       "options": {
         "cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧩️child-operations/📌️pins",
         "command": "repo ./📜️.ts check"

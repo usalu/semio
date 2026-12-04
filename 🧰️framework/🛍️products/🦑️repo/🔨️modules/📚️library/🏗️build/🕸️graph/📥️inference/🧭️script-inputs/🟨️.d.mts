@@ -85,7 +85,7 @@ export function closureGraphAnswerV1(cache: any, workspaceRoot: string, question
 /** 🗄️ The directory the module graph of a workspace is kept in on this machine. */
 export function closureGraphDirectoryV1(workspaceRoot: string): string;
 /** 💾️ Saves now every module graph of this process that changed since its last save. */
-export function flushClosureGraphsV1(): Promise<void>;
+export function flushClosureGraphsV1(signal?: AbortSignal): Promise<void>;
 /** 🪪️ The keys of the stored nodes whose witness holds now. */
 export function closureGraphWitnessedV1(graph: import("./🌳️closure-graph/🟨️.mjs").ClosureGraphV1, options?: { step?: () => unknown }): Promise<Set<string>>;
 
@@ -109,7 +109,7 @@ export function closureFleetLaneV1(workspaceRoot: string): Promise<import("../..
 /** 🔁️ Asks a derived fact of the command closure again against the live files (a repository walk or a TypeScript program): its answer digest and every observation the computation read, for a generation that decides whether the projects holding the fact stay valid. */
 export function deriveClosureFactV1(row: Readonly<{path:string;kind?:string}>, cache: Record<string,unknown>, pass?: Record<string,unknown>): Promise<Readonly<{fact:string;rows:unknown[]}>>;
 /** 🏭️ The walk of a child with the derived facts its walks recorded for the layers (identity data of the process that walked them, so they travel beside the layers). */
-export function deriveClosureRecipeForChildV1(workspaceRoot: string, recipe: ClosureRecipeV1, scripts: ClosureScriptsV1): Promise<ClosureWalkV1&Readonly<{sidecar:Readonly<{facts:readonly unknown[]}>}>>;
+export function deriveClosureRecipeForChildV1(workspaceRoot: string, recipe: ClosureRecipeV1, scripts: ClosureScriptsV1, providerDesignation?: string): Promise<ClosureWalkV1&Readonly<{sidecar:Readonly<{facts:readonly unknown[]}>}>>;
 /** 🏭️ The detached walk of one recipe, `{ value, rows, layers }`, as a walk child runs it (see `offloadClosureRecipeV1`). */
 export function deriveClosureRecipeV1(workspaceRoot: string, recipe: ClosureRecipeV1, scripts: ClosureScriptsV1): Promise<ClosureWalkV1>;
 /** 🧶️ Takes the entries of `recipes` that this workspace's store lacks from the fleet in one batch, before any of them is derived; answers how many were taken. */

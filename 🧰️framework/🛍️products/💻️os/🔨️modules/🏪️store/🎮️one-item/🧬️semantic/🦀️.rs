@@ -26,6 +26,16 @@ pub trait PagedOneItemEdit<S, M>: Default + Send + 'static {
     fn pending_receiving_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>;
     /// 🧾️ Finishes the same original receiving frame before owner retirement.
     fn finish_receiving_recovery(&mut self,control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>;
+    /// 🛰️ Selects the original Post mode required by an unresolved semantic callback.
+    fn closing_recovery_post_mode(&self)->Option<PagedOneItemPostMode>{None}
+    /// 🔁️ Recovers an already-issued semantic callback before cancellation closes its owners.
+    fn recover_closing_edit(&mut self,_before:RetainedCloneRef<'_,S>,_post:PagedOneItemPost<'_,S>,_control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Option<semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>>{None}
+    /// 🛰️ Quotes a selected close that must stay on the original receiving controller.
+    fn original_close_receiving_demand(&self,_mutations:&std::sync::Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,_body:usize)->Result<Option<RetirementDemand>,ValueError>{Ok(None)}
+    /// 🧷️ Lends the close frame's actual unresolved receiving recovery, when present.
+    fn original_close_pending_recovery(&mut self)->Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>>{None}
+    /// ♻️ Drives one such original receiving turn, including pending callback recovery.
+    fn original_close_receiving_step(&mut self,_mutations:&std::sync::Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,_body:usize,_control:&mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress,semio_framework_value::OriginalReceivingPrimary>{semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"semantic edit has no original receiving close").into()),work:0}}
     fn begin_close(&mut self);
     fn close_demands(&self, mutations: &std::sync::Arc<dyn ArtifactOwnedValueRetirementFactory<M>>, body: usize) -> Result<RetirementDemand, ValueError>;
     fn close_work_demand(&self, mutations:&std::sync::Arc<dyn ArtifactOwnedValueRetirementFactory<M>>,body:usize)->Result<u64,ValueError>;

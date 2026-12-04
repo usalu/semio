@@ -1,0 +1,7 @@
+# Owner Warden Recovery Audit
+
+The recorded warden cancellation selected local-unit PID 91894 at 3,424 MB within its 5,373 MB grant. At that moment the host reported critical pressure, 2,435 MB available, 16.47 MB/s swap activity and 3,418 MB headroom, with compressed memory growing. This is a host-danger action, not an owner grant violation. The subsequent Cargo artifact build and native owner command reported failure.
+
+A later capacity snapshot showed graph-plan PID 60654 at 6,733 MB reserved and 4,598 MB observed; the failed outer owner PID 23440 still held 5,373 MB while only 121 MB was observed. Two smaller allocations held 512 MB and 313 MB. Those are later observations, not proof of each reservation at the instant of cancellation. Large unmanaged consumers included filesystem monitoring, the desktop app and fleet processes.
+
+The native build accepts a compiler observation for retention only when its status is zero and it is not cancelled; nonzero Cargo returns failure. The existing concurrent-edit retry handles source churn, and inspection found no supported resume of this failed compiler observation into an accepted owner receipt. Allow normal owner cleanup and reservation release, and after pressure and competing grants clear use a fresh managed release owner; eligible previously verified unit-cache entries can warm it. This is a new compiler invocation, not a continuation or a trusted publication from the failed run.

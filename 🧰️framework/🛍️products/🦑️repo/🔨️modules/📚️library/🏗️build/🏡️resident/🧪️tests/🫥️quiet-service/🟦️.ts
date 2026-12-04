@@ -3,6 +3,8 @@
  * @see ../../🏛️service/🌐️host/🟨️.mjs
  * @see ../💓️keepalive/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import {EventEmitter} from "node:events";
 import {chmodSync,copyFileSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {createServer,type Socket} from "node:net";
 import {createHash} from "node:crypto";
@@ -12,17 +14,53 @@ import {HostUnavailableErrorV1,probeServiceV1,requestPlanV1} from "../../🚪️
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
-import {createHostServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import * as hostService from "../../🏛️service/🌐️host/🟨️.mjs";
 import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
 import {HERE} from "../🟦️.ts";
 
 const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","qs-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const REPLY={t:"plan-reply",revision:"r",plan:{tasks:[]},progress:[],cacheHits:false};
+const {createHostServiceV1}=hostService;
+
+test("a slow client has bounded progress writes and receives reliable replies in order", async()=>{
+ const oracle=new Database(":memory:");
+ try{
+  oracle.run("CREATE TABLE expected (frame TEXT); INSERT INTO expected VALUES ('progress'), ('plan-reply'), ('pong'), ('progress')");
+  const frames:string[]=[],decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onFrame:frame=>frames.push(frame.t),onError:error=>{throw error;}});
+  let blocked=true;
+  const socket=Object.assign(new EventEmitter(),{destroyed:false,writable:true,write:(bytes:Uint8Array)=>{decoder.push(bytes);return !blocked;}});
+  const connection={socket,sentAt:0,waitingForDrain:undefined};
+  const send=(frame:object,at=1)=>hostService.sendHostFrameV1(connection,frame,()=>at);
+  const firstProgress=send({t:"progress",id:9}).then(()=>true);
+  expect(await Promise.race([firstProgress,Promise.resolve().then(()=>false)])).toBe(true);
+  await Promise.all(Array.from({length:20},()=>send({t:"progress",id:9},2)));
+  const replies=[send({...REPLY,id:9},3),send({t:"pong",n:10},4)];
+  expect(connection.sentAt).toBe(1);
+  expect(frames).toEqual(["progress"]);
+  expect(socket.listenerCount("drain")).toBe(1);
+  expect(socket.listenerCount("close")).toBe(1);
+  blocked=false;
+  socket.emit("drain");
+  await Promise.all(replies);
+  expect(connection.sentAt).toBe(4);
+  await send({t:"progress",id:11},5);
+  expect(frames).toEqual(oracle.query("SELECT frame FROM expected ORDER BY rowid").values().flat());
+  blocked=true;
+  const pending=send({t:"pong",n:12});
+  const skippedOnClose=send({t:"pong",n:13});
+  socket.destroyed=true;
+  socket.emit("close");
+  await Promise.all([pending,skippedOnClose]);
+  expect(frames).toHaveLength(5);
+  expect(socket.listenerCount("drain")).toBe(0);
+  expect(socket.listenerCount("close")).toBe(0);
+ }finally{oracle.close();}
+});
 const fixture=async(name:string,behave:(plan:{n:number;socket:Socket;id:number},connection:{hello:number})=>void,options:{answerHello?:(count:number)=>boolean;pid?:number}={})=>{
  const dir=join(base,name);mkdirSync(dir,{recursive:true});
  const env={...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>,implementation=createHash("sha256").update("quiet-"+name).digest("hex"),runtime=hostEndpointsV1(implementation,env);
- mkdirSync(runtime.directory,{recursive:true});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7));
+ mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  const root=join(base,"w-"+name);mkdirSync(root,{recursive:true});
  let plans=0,hellos=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
   sockets.add(socket);
@@ -113,7 +151,11 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
  const graph=JSON.parse(readFileSync(join(HERE,"🧫️fixtures/🛰️host-graph.json"),"utf8"));
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
  const planner=createGraphPlannerPortV1({identify:async()=>"w".repeat(64),loadGraph:async()=>graph,loadSlice:async({onProgress}:any)=>{
-  onProgress(10,{phase:"reservation",done:0,total:0,reservation:{requested:2604}},true);
+  for(let tick=0;tick<6;tick++){
+   onProgress(tick*40,{phase:"queue",done:0,total:0,running:[],decision:{key:"queued-pool",used:1,budget:1,limit:1}},false);
+   await Bun.sleep(40);
+  }
+  onProgress(10,{phase:"reservation",done:0,total:0,reservation:{requested:2604,wait:{}}},false);
   for(let tick=0;tick<12;tick++){await Bun.sleep(40);onProgress(50+tick*40,{phase:"reservation",done:0,total:0,reservation:{requested:2604,wait:{}}},false);}
   await gate;return {graph};
  }});
@@ -122,15 +164,29 @@ test("while the worker of a plan reports nothing (held by the host, waiting for 
  await service.start();
  try{
   const asked=requestPlanV1({root:realpathSync(root),implementation,targets:["app:test"],agent:"a",language:"en",environment:env,arguments:["run","x"],tool:"nx",onProgress:(frame:any)=>{if(frame.phase==="slice")lines.push(frame.message.en+" | "+frame.message.de);}});
-  for(let i=0;i<200&&!lines.some(line=>line.includes("reported nothing"));i++)await Bun.sleep(20);
-  const quiet=lines.find(line=>line.includes("reported nothing"));
+  for(let i=0;i<200&&!lines.some(line=>!line.includes("free slice worker")&&line.includes("reported nothing"));i++)await Bun.sleep(20);
+  const queued=lines.filter(line=>line.includes("free slice worker"));
+  expect(queued.length).toBeGreaterThanOrEqual(4);
+  expect(queued.every(line=>line.includes("freien Slice-Worker"))).toBe(true);
+  const own=lines.filter(line=>!line.includes("free slice worker"));
+  expect(own[0]).toBeDefined();
+  const elapsed=own.findIndex(line=>line.includes("reported nothing"));
+  expect(elapsed).toBeGreaterThan(0);
+  const db=new Database(":memory:");
+  try{
+   const expected=db.query<{notice:number},[string,number]>("select case when ?1 = 'worker' and ?2 = 1 then 1 else 0 end as notice");
+   const notices=(frames:string[])=>frames.map(line=>Number(line.includes("reported nothing")));
+   expect(notices(queued)).toEqual(queued.map(()=>expected.get("queue",1)!.notice));
+   expect(notices([own[0]!,own[elapsed]!])).toEqual([expected.get("worker",0)!.notice,expected.get("worker",1)!.notice]);
+  }finally{db.close();}
+  const quiet=own[elapsed];
   expect(quiet).toBeDefined();expect(quiet).toContain("keeps this plan");expect(quiet).toContain("behält diesen Plan");
   release();await asked.catch(()=>undefined);
  }finally{release();await service.stop("test");}
 },20000);
 
 const successor=async(env:Record<string,string>,implementation:string)=>{
- const runtime=hostEndpointsV1(implementation,env);mkdirSync(runtime.directory,{recursive:true});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7));
+ const runtime=hostEndpointsV1(implementation,env);mkdirSync(runtime.directory,{recursive:true,mode:0o700});chmodSync(runtime.directory,0o700);writeFileSync(runtime.key,Buffer.alloc(32,7),{mode:0o600});
  let plans=0;const sockets=new Set<Socket>(),server=createServer(socket=>{
   sockets.add(socket);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onError:()=>undefined,onFrame:(frame:any)=>{

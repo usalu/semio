@@ -1,5 +1,16 @@
 //! 📝️ Bounded source commands with optimistic revisions and retained publication predecessors.
 
+#[cfg(unix)]
+#[path = "../🛡️durability/📂️open/🦀️.rs"]
+mod posix_open;
+
+#[cfg(unix)]
+#[path = "📖️read/🦀️.rs"]
+mod anchored_read;
+
+#[path = "📦️artifacts/🦀️.rs"]
+mod artifacts;
+
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -53,7 +64,25 @@ struct TreeNode { suffix:String, stamp:Stamp, directory:bool }
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct RetainedProof { identity:(u64,u64), fingerprint:Option<String>, directory:bool, source:String }
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Stamp { identity: (u64, u64), length: u64, modified: Option<SystemTime>, change: (i64, i64) }
+struct Stamp { identity: (u64, u64), length: u64, modified: Option<SystemTime>, change: (i64, i64), links: u64 }
+
+/// 🧾️ Identity supplied by an authorized index before it streams a physical member.
+#[derive(Clone, Copy)]
+pub struct IndexedFile { pub index: u64, pub bytes: u64, pub modified_ns: i128 }
+
+/// 🔎️ Separates absent and replaced records from a verified physical stream.
+#[derive(Debug, PartialEq, Eq)]
+pub enum IndexedRead { Missing, Stale, Observed }
+
+impl IndexedFile {
+    fn matches(self, stamp: &Stamp) -> bool {
+        let nanos = stamp.modified.map(|time| match time.duration_since(std::time::UNIX_EPOCH) {
+            Ok(delta) => delta.as_nanos() as i128,
+            Err(error) => -(error.duration().as_nanos() as i128),
+        });
+        self.index == stamp.identity.1 && self.bytes == stamp.length && Some(self.modified_ns) == nanos
+    }
+}
 
 fn error(kind: ErrorKind, path: &str, detail: impl ToString) -> Error { Error { kind, path: path.chars().take(256).collect(), detail: detail.to_string().chars().take(1024).collect(), recovery_path:None } }
 fn io(path: &str, failure: std::io::Error) -> Error { error(match failure.kind(){std::io::ErrorKind::Interrupted=>ErrorKind::Cancelled,std::io::ErrorKind::Unsupported=>ErrorKind::Unsupported,_=>ErrorKind::Io}, path, failure) }
@@ -89,6 +118,11 @@ impl Workspace {
         bounded(&root)?;
         let anchor=Arc::new(native::directory(&root).map_err(|e|io("",e))?);
         Ok(Self { root, anchor })
+    }
+
+    /// 🪪️ Returns the device and file index of the held directory descriptor.
+    pub fn root_identity(&self) -> Result<(u64,u64),Error> {
+        native::stamp(&self.anchor).map(|row|row.identity).map_err(|failure|io("",failure))
     }
 
     fn physical(&self, path: &str, root_allowed: bool) -> Result<PathBuf, Error> {
@@ -142,25 +176,91 @@ impl Workspace {
     /// 🛟️ Loads an authenticated segment predecessor without granting source save authority.
     pub fn load_recovery(&self,path:&str,cancel:&AtomicBool,progress:&mut dyn FnMut(Progress))->Result<Document,Error>{checkpoint(cancel,path)?;self.load_retained(Path::new(path),cancel,progress)}
 
+    /// 🔬️ Visits byte chunks of a stable regular file through the anchored workspace handle.
+    pub fn observe_bytes(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<(), Error> {
+        self.observe_modified_bytes(path, maximum, cancelled, visitor).map(|_| ())
+    }
+
+    /// 📆️ Returns the modification time verified with the same stable bytes.
+    pub fn observe_modified_bytes(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<Option<SystemTime>, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        self.visit_physical(path, path, maximum, cancelled, &mut |chunk, _, _| visitor(chunk)).map(|stamp| stamp.modified)
+    }
+
+    /// 🪶️ Observes stable bytes, distinguishing a missing entry from a refused link or changed file.
+    pub fn observe_optional_bytes(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<bool, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        if cancelled() { return Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")); }
+        match native::open_in(&self.root, &self.anchor, path) {
+            Ok(file) => {
+                self.visit_open_file(path, path, file, maximum, cancelled, &mut |chunk, _, _| visitor(chunk)).map(|_| true)
+            }
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(failure) => Err(io(path, failure)),
+        }
+    }
+
+    /// 🔐️ Streams one single-link indexed file, verifying its descriptor and pathname throughout the read.
+    pub fn observe_indexed_bytes(&self, path: &str, maximum: u64, expected: Option<IndexedFile>, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<IndexedRead, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        let file = match native::open_in(&self.root,&self.anchor,path) {
+            Ok(file) => file,
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(IndexedRead::Missing),
+            Err(failure) => return Err(io(path, failure)),
+        };
+        let before = native::stamp(&file).map_err(|failure| io(path,failure))?;
+        if expected.is_some_and(|expected| !expected.matches(&before)) { return Ok(IndexedRead::Stale); }
+        if before.links != 1 { return Err(error(ErrorKind::Boundary,path,"One physical file link required")); }
+        let stable = self.visit_open_file(path,path,file,maximum,cancelled,&mut |chunk,_,_| visitor(chunk));
+        match stable {
+            Ok(after) if after == before => Ok(IndexedRead::Observed),
+            Ok(_) | Err(Error { kind: ErrorKind::Conflict, .. }) => Ok(IndexedRead::Stale),
+            Err(failure) => Err(failure),
+        }
+    }
+
     fn read_physical(&self, physical: &Path, path: &str, cancel: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<(Arc<[u8]>, Stamp), Error> {
         let relative=physical.strip_prefix(&self.root).map_err(|_|error(ErrorKind::Boundary,path,"Source is outside its root"))?.to_string_lossy().replace('\\',"/");
-        let mut file = native::open_in(&self.root,&self.anchor,&relative).map_err(|e| io(path, e))?;
+        let mut bytes = Vec::new();
+        let stamp = self.visit_physical(&relative, path, MAXIMUM_FILE_BYTES as u64, &|| cancel.load(Ordering::Acquire), &mut |chunk, read, length| {
+            if bytes.is_empty() { bytes.reserve(length as usize); }
+            bytes.extend_from_slice(chunk);
+            tick(progress, Stage::Reading, read, Some(length));
+        })?;
+        Ok((bytes.into(), stamp))
+    }
+
+    fn visit_physical(&self, relative: &str, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8], u64, u64)) -> Result<Stamp, Error> {
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
+        check()?;
+        let file = native::open_in(&self.root,&self.anchor,relative).map_err(|e| io(path, e))?;
+        self.visit_open_file(relative, path, file, maximum, cancelled, visitor)
+    }
+
+    fn visit_open_file(&self, relative: &str, path: &str, mut file: File, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8], u64, u64)) -> Result<Stamp, Error> {
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
+        check()?;
         let before = native::stamp(&file).map_err(|e| io(path, e))?;
         if !file.metadata().map_err(|e| io(path, e))?.is_file() { return Err(error(ErrorKind::NotFile, path, "Regular source file required")); }
-        if before.length > MAXIMUM_FILE_BYTES as u64 { return Err(error(ErrorKind::TooLarge, path, "Source exceeds 1 MiB")); }
-        let mut bytes = Vec::with_capacity(before.length as usize);
+        if before.length > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source exceeds {maximum} bytes"))); }
+        let mut read = 0;
         let mut chunk = [0u8; 16384];
         loop {
-            checkpoint(cancel, path)?;
+            check()?;
             let count = file.read(&mut chunk).map_err(|e| io(path, e))?;
             if count == 0 { break; }
-            if bytes.len() + count > MAXIMUM_FILE_BYTES { return Err(error(ErrorKind::TooLarge, path, "Source grew beyond 1 MiB")); }
-            bytes.extend_from_slice(&chunk[..count]); tick(progress, Stage::Reading, bytes.len() as u64, Some(before.length));
+            read += count as u64;
+            if read > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source grew beyond {maximum} bytes"))); }
+            visitor(&chunk[..count], read, before.length);
         }
         let after = native::stamp(&file).map_err(|e| io(path, e))?;
-        let current = native::stamp(&native::open_in(&self.root,&self.anchor,&relative).map_err(|e| io(path, e))?).map_err(|e| io(path, e))?;
-        if before != after || before != current || bytes.len() as u64 != before.length { return Err(error(ErrorKind::Conflict, path, "Source changed while reading")); }
-        Ok((bytes.into(), before))
+        let current = native::open_in(&self.root,&self.anchor,relative).and_then(|current| native::stamp(&current)).map_err(|e| error(ErrorKind::Conflict,path,e))?;
+        if before != after || before != current || read != before.length { return Err(error(ErrorKind::Conflict, path, "Source changed while reading")); }
+        check()?;
+        Ok(before)
     }
 
     fn store(&self,cancel:&AtomicBool,progress:&mut dyn FnMut(Progress))->Result<Journal,Error>{self.history_store(cancel,progress)}
@@ -186,20 +286,18 @@ mod management;
 pub use management::history::{HistoryInspection,HistoryCursor,HistoryPage};
 use management::history::Journal;
 
+#[cfg(target_os = "linux")]
+#[path = "../🛡️durability/🔀️rename/🦀️.rs"]
+mod linux_rename;
+
 #[cfg(unix)]
 mod native {
     use super::*;
     use std::ffi::{CString,c_void,c_char};
     use std::os::fd::{AsRawFd,FromRawFd,IntoRawFd};
     use std::os::unix::fs::{MetadataExt,OpenOptionsExt};
-    #[cfg(target_os="macos")] const NOFOLLOW:i32=0x100;
-    #[cfg(target_os="macos")] const DIRECTORY:i32=0x100000;
-    #[cfg(target_os="macos")] const NONBLOCK:i32=4;
     #[cfg(target_os="macos")] const CREATE:i32=0x200;
     #[cfg(target_os="macos")] const EXCLUSIVE:i32=0x800;
-    #[cfg(not(target_os="macos"))] const NOFOLLOW:i32=0x20000;
-    #[cfg(not(target_os="macos"))] const DIRECTORY:i32=0x10000;
-    #[cfg(not(target_os="macos"))] const NONBLOCK:i32=0x800;
     #[cfg(not(target_os="macos"))] const CREATE:i32=0x40;
     #[cfg(not(target_os="macos"))] const EXCLUSIVE:i32=0x80;
     unsafe extern "C" {
@@ -214,28 +312,42 @@ mod native {
     }
     #[cfg(target_os="macos")] unsafe extern "C" {fn renameatx_np(a:i32,p:*const c_char,b:i32,q:*const c_char,flags:u32)->i32;fn __error()->*mut i32;}
     #[cfg(not(target_os="macos"))] unsafe extern "C" {fn __errno_location()->*mut i32;}
-    #[cfg(target_os="linux")] unsafe extern "C" {fn renameat2(a:i32,p:*const c_char,b:i32,q:*const c_char,flags:u32)->i32;}
     pub fn reparse(_:&Metadata)->bool{false}
-    pub fn directory(path:&Path)->std::io::Result<File>{OpenOptions::new().read(true).custom_flags(DIRECTORY|NOFOLLOW).open(path)}
-    fn opened(parent:&File,name:&str,flags:i32)->std::io::Result<File>{
-        let name=CString::new(name)?;let fd=unsafe{openat(parent.as_raw_fd(),name.as_ptr(),flags,0o600u32)};
+    pub fn directory(path:&Path)->std::io::Result<File>{OpenOptions::new().read(true).custom_flags(super::posix_open::physical_flags(true,false)).open(path)}
+    fn opened(parent:&File,name:&str,flags:i32)->std::io::Result<File>{opened_with_mode(parent,name,flags,0o600)}
+
+    fn opened_with_mode(parent:&File,name:&str,flags:i32,mode:u32)->std::io::Result<File>{
+        let name=CString::new(name)?;let fd=unsafe{openat(parent.as_raw_fd(),name.as_ptr(),flags,mode)};
         if fd<0{return Err(std::io::Error::last_os_error());}let file=unsafe{File::from_raw_fd(fd)};
         if unsafe{fcntl(fd,2,1)}<0{return Err(std::io::Error::last_os_error());}Ok(file)
     }
     fn parent(anchor:&File,path:&str)->std::io::Result<(File,String)>{
         let mut pieces=path.split('/').collect::<Vec<_>>();let name=pieces.pop().unwrap_or("");
         if name.is_empty()||pieces.iter().chain(std::iter::once(&name)).any(|p|p.is_empty()||*p=="."||*p==".."){return Err(std::io::Error::other("Canonical anchored path required"));}
-        let mut directory=anchor.try_clone()?;for part in pieces{directory=opened(&directory,part,DIRECTORY|NOFOLLOW)?;}Ok((directory,name.into()))
+        let mut directory=anchor.try_clone()?;for part in pieces{directory=opened(&directory,part,super::posix_open::physical_flags(true,false))?;}Ok((directory,name.into()))
     }
-    pub fn open_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<File>{if path.is_empty(){return anchor.try_clone();}let(parent,name)=parent(anchor,path)?;opened(&parent,&name,NOFOLLOW|NONBLOCK)}
-    pub fn create_in(_root:&Path,anchor:&File,name:&str,exclusive:bool)->std::io::Result<File>{let(parent,name)=parent(anchor,name)?;opened(&parent,&name,2|CREATE|NOFOLLOW|if exclusive{EXCLUSIVE}else{0})}
+    pub fn open_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<File>{if path.is_empty(){return anchor.try_clone();}
+        if let Some(result)=super::anchored_read::read_at(anchor,path){return result;}
+        let(parent,name)=parent(anchor,path)?;opened(&parent,&name,super::posix_open::physical_flags(false,true))}
+    pub fn create_in(_root:&Path,anchor:&File,name:&str,exclusive:bool)->std::io::Result<File>{let(parent,name)=parent(anchor,name)?;opened(&parent,&name,2|CREATE|super::posix_open::physical_flags(false,false)|if exclusive{EXCLUSIVE}else{0})}
+    pub fn create_artifact(_root:&Path,anchor:&File,path:&str)->std::io::Result<File>{
+        let (parent,name)=parent(anchor,path)?;
+        opened_with_mode(&parent,&name,2|CREATE|EXCLUSIVE|super::posix_open::physical_flags(false,false),0o666)
+    }
+
+    pub fn create_artifact_directory(_root:&Path,anchor:&File,path:&str)->std::io::Result<()>{
+        let (parent,name)=parent(anchor,path)?;
+        let name=CString::new(name)?;
+        if unsafe{mkdirat(parent.as_raw_fd(),name.as_ptr(),0o777)}==0{Ok(())}else{Err(std::io::Error::last_os_error())}
+    }
+
     pub fn state_directory(root:&Path,anchor:&File,name:&str)->std::io::Result<File>{let c=CString::new(name)?;if unsafe{mkdirat(anchor.as_raw_fd(),c.as_ptr(),0o700)}!=0{let e=std::io::Error::last_os_error();if e.kind()!=std::io::ErrorKind::AlreadyExists{return Err(e);}}let file=open_in(root,anchor,name)?;if !file.metadata()?.is_dir(){return Err(std::io::Error::other("Physical source event directory required"));}Ok(file)}
     pub fn remove_in(_root:&Path,anchor:&File,name:&str)->std::io::Result<()>{let(parent,name)=parent(anchor,name)?;let name=CString::new(name)?;if unsafe{unlinkat(parent.as_raw_fd(),name.as_ptr(),0)}==0{Ok(())}else{Err(std::io::Error::last_os_error())}}
     struct Directory(*mut c_void);
     impl Drop for Directory{fn drop(&mut self){unsafe{closedir(self.0);}}}
     unsafe fn errno()->*mut i32{#[cfg(target_os="macos")] {unsafe{__error()}} #[cfg(not(target_os="macos"))] {unsafe{__errno_location()}}}
     pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{
-        let file=if path.is_empty(){opened(anchor,".",DIRECTORY|NOFOLLOW)?}else{open_in(root,anchor,path)?};let descriptor=file.into_raw_fd();let handle=unsafe{fdopendir(descriptor)};
+        let file=if path.is_empty(){opened(anchor,".",super::posix_open::physical_flags(true,false))?}else{open_in(root,anchor,path)?};let descriptor=file.into_raw_fd();let handle=unsafe{fdopendir(descriptor)};
         if handle.is_null(){let failure=std::io::Error::last_os_error();let _file=unsafe{File::from_raw_fd(descriptor)};return Err(failure);}let directory=Directory(handle);let mut names=Vec::new();
         loop{
             if cancel.load(Ordering::Acquire){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}
@@ -248,12 +360,12 @@ mod native {
             let name=std::str::from_utf8(&bytes[..end]).map_err(|_|std::io::Error::other("Unicode filename required"))?;if name=="."||name==".."{continue;}names.push(name.into());if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}
         }Ok(names)
     }
-    pub fn stamp(file:&File)->std::io::Result<Stamp>{let m=file.metadata()?;Ok(Stamp{identity:(m.dev(),m.ino()),length:m.len(),modified:m.modified().ok(),change:(m.ctime(),m.ctime_nsec())})}
+    pub fn stamp(file:&File)->std::io::Result<Stamp>{let m=file.metadata()?;Ok(Stamp{identity:(m.dev(),m.ino()),length:m.len(),modified:m.modified().ok(),change:(m.ctime(),m.ctime_nsec()),links:m.nlink()})}
     pub fn recovery_order<'a>(stage:&'a str,prior:&'a str)->[&'a str;2]{[stage,prior]}
     pub fn publish(_root:&Path,anchor:&File,path:&str,_store:&Path,store:&File,stage:&str,_prior:&str)->std::io::Result<String>{
         let(parent,target)=parent(anchor,path)?;let(a,b)=(CString::new(stage)?,CString::new(target)?);
         #[cfg(target_os="macos")] let swapped=unsafe{renameatx_np(store.as_raw_fd(),a.as_ptr(),parent.as_raw_fd(),b.as_ptr(),2)};
-        #[cfg(target_os="linux")] let swapped=unsafe{renameat2(store.as_raw_fd(),a.as_ptr(),parent.as_raw_fd(),b.as_ptr(),2)};
+        #[cfg(target_os="linux")] let swapped=super::linux_rename::rename_at(store.as_raw_fd(),&a,parent.as_raw_fd(),&b,2);
         #[cfg(not(any(target_os="macos",target_os="linux")))] let swapped=-1;
         if swapped!=0{return Err(std::io::Error::last_os_error());}store.sync_all()?;parent.sync_all()?;Ok(stage.into())
     }
@@ -263,7 +375,7 @@ mod native {
     pub fn move_no_replace(_root:&Path,anchor:&File,path:&str,_target:&Path,target:&File,destination:&str)->std::io::Result<()>{
         let(source,name)=parent(anchor,path)?;let(target,to)=parent(target,destination)?;let(a,b)=(CString::new(name)?,CString::new(to)?);
         #[cfg(target_os="macos")]let result=unsafe{renameatx_np(source.as_raw_fd(),a.as_ptr(),target.as_raw_fd(),b.as_ptr(),4)};
-        #[cfg(target_os="linux")]let result=unsafe{renameat2(source.as_raw_fd(),a.as_ptr(),target.as_raw_fd(),b.as_ptr(),1)};
+        #[cfg(target_os="linux")]let result=super::linux_rename::rename_at(source.as_raw_fd(),&a,target.as_raw_fd(),&b,1);
         #[cfg(not(any(target_os="macos",target_os="linux")))]return Err(std::io::Error::new(std::io::ErrorKind::Unsupported,"Qualified exclusive rename required"));
         #[cfg(any(target_os="macos",target_os="linux"))]if result==0{Ok(())}else{Err(std::io::Error::last_os_error())}
     }
@@ -295,11 +407,13 @@ mod native {
     pub fn state_directory(_root:&Path,anchor:&File,name:&str)->std::io::Result<File>{let pinned=pin(anchor,name)?;match fs::create_dir(&pinned.path){Ok(())=>{},Err(e)if e.kind()==std::io::ErrorKind::AlreadyExists=>{},Err(e)=>return Err(e)}directory(&pinned.path)}
     pub fn remove_in(_root:&Path,anchor:&File,name:&str)->std::io::Result<()>{let pinned=pin(anchor,name)?;fs::remove_file(&pinned.path)}
     pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{let file=open_in(root,anchor,path)?;let physical=actual(&file)?;let mut names=Vec::new();for entry in fs::read_dir(physical)?{if cancel.load(Ordering::Acquire){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}names.push(entry?.file_name().into_string().map_err(|_|std::io::Error::other("Unicode source filename required"))?);if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}}Ok(names)}
-    pub fn stamp(file:&File)->std::io::Result<Stamp>{let mut info=std::mem::MaybeUninit::<Info>::uninit();if unsafe{GetFileInformationByHandle(file.as_raw_handle(),info.as_mut_ptr())}==0{return Err(std::io::Error::last_os_error());}let info=unsafe{info.assume_init()};let m=file.metadata()?;if reparse(&m){return Err(std::io::Error::other("Physical file required"));}Ok(Stamp{identity:(info.volume as u64,((info.index_high as u64)<<32)|info.index_low as u64),length:m.len(),modified:m.modified().ok(),change:(0,0)})}
+    pub fn stamp(file:&File)->std::io::Result<Stamp>{let mut info=std::mem::MaybeUninit::<Info>::uninit();if unsafe{GetFileInformationByHandle(file.as_raw_handle(),info.as_mut_ptr())}==0{return Err(std::io::Error::last_os_error());}let info=unsafe{info.assume_init()};let m=file.metadata()?;if reparse(&m){return Err(std::io::Error::other("Physical file required"));}Ok(Stamp{identity:(info.volume as u64,((info.index_high as u64)<<32)|info.index_low as u64),length:m.len(),modified:m.modified().ok(),change:(0,0),links:u64::from(info.links)})}
     pub fn recovery_order<'a>(stage:&'a str,prior:&'a str)->[&'a str;2]{[prior,stage]}
     pub fn publish(_root:&Path,anchor:&File,path:&str,_store:&Path,store:&File,stage:&str,prior:&str)->std::io::Result<String>{let target=pin(anchor,path)?;let staged=pin(store,stage)?;let backup=pin(store,prior)?;if fs::symlink_metadata(&backup.path).is_ok(){return Err(std::io::Error::other("New predecessor path required"));}let wide=|p:&Path|p.as_os_str().encode_wide().chain(Some(0)).collect::<Vec<u16>>();let(a,b,c)=(wide(&target.path),wide(&staged.path),wide(&backup.path));if unsafe{ReplaceFileW(a.as_ptr(),b.as_ptr(),c.as_ptr(),0,std::ptr::null_mut(),std::ptr::null_mut())}==0{Err(std::io::Error::last_os_error())}else{Ok(prior.into())}}
 
     pub fn create_directory_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<()>{let pinned=pin(anchor,path)?;fs::create_dir(&pinned.path)}
+    pub fn create_artifact(root:&Path,anchor:&File,path:&str)->std::io::Result<File>{create_in(root,anchor,path,true)}
+    pub fn create_artifact_directory(root:&Path,anchor:&File,path:&str)->std::io::Result<()>{create_directory_in(root,anchor,path)}
     pub fn remove_empty_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<()>{let pinned=pin(anchor,path)?;fs::remove_dir(&pinned.path)}
     pub fn move_no_replace(_root:&Path,anchor:&File,path:&str,_target:&Path,target:&File,destination:&str)->std::io::Result<()>{
         #[repr(C)]struct Rename{replace:u32,root:*mut std::ffi::c_void,length:u32,name:[u16;1]}
@@ -333,6 +447,8 @@ mod native {
     pub fn recovery_order<'a>(stage:&'a str,prior:&'a str)->[&'a str;2]{[stage,prior]}
     pub fn publish(_:&Path,_:&File,_:&str,_:&Path,_:&File,_:&str,_:&str)->std::io::Result<String>{unavailable()}
     pub fn create_directory_in(_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}
+    pub fn create_artifact(_:&Path,_:&File,_:&str)->std::io::Result<File>{unavailable()}
+    pub fn create_artifact_directory(_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}
     pub fn remove_empty_in(_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}
     pub fn move_no_replace(_:&Path,_:&File,_:&str,_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}
     pub fn sync_parents(_:&Path,_:&File,_:&str,_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}

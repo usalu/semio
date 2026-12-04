@@ -1,0 +1,1 @@
+{"cases":[{"name":"largest busy, smaller free","busy":["a"],"expectedAttempts":["a","b"],"retired":"b"},{"name":"both busy","busy":["a","b"],"expectedAttempts":["a","b"],"retired":null},{"name":"largest free","busy":[],"expectedAttempts":["a"],"retired":"a"}]}

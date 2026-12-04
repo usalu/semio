@@ -115,5 +115,49 @@
       "accepted": false,
       "problem": "requires an exact authored test case name"
     }
-  ]
+  ],
+  "executionEvidence": {
+    "schema": {
+      "type": "object",
+      "required": [
+        "passed",
+        "unexercised",
+        "unavailable"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unexercised": {
+          "const": 0
+        },
+        "unavailable": {
+          "const": 0
+        }
+      }
+    },
+    "cases": [
+      {
+        "passed": 4,
+        "unexercised": 0,
+        "unavailable": 0
+      },
+      {
+        "passed": 0,
+        "unexercised": 1,
+        "unavailable": 0
+      },
+      {
+        "passed": 2,
+        "unexercised": 1,
+        "unavailable": 0
+      },
+      {
+        "passed": 2,
+        "unexercised": 0,
+        "unavailable": 1
+      }
+    ]
+  }
 }

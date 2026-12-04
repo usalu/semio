@@ -181,13 +181,43 @@ enum ActiveFrameStep {
     Complete(Option<semio_renderer_wgpu_app_runtime::AppFramePresentation>),
 }
 
-fn run_frame_owner_turn(cx: &mut StepContext<'_>, advance: impl FnOnce(&mut StepContext<'_>) -> ActiveFrameStep) -> Option<ActiveFrameStep> {
+thread_local! {
+    static FRAME_COPY_PHASE: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    static FRAME_COPY_FAILURE: std::cell::Cell<Option<(u8, u8, usize, usize, usize)>> = const { std::cell::Cell::new(None) };
+}
+
+/// 🔎 Returns the last low-copy frame unit failure: unit, phase, offered, posted and reserved bytes.
+pub fn take_frame_copy_failure() -> Option<(u8, u8, usize, usize, usize)> {
+    FRAME_COPY_FAILURE.with(|failure| failure.take())
+}
+
+const FRAME_PREPARATION_OPPORTUNITIES: usize = 32;
+
+fn run_frame_owner_turn(cx: &mut StepContext<'_>, opportunities: usize, mut advance: impl FnMut(&mut StepContext<'_>) -> (ActiveFrameStep, bool)) -> Option<ActiveFrameStep> {
     if cx.should_yield() {
         return None;
     }
-    let step = advance(cx);
-    cx.consume_fuel(1);
-    Some(step)
+    let until = (opportunities > 1).then(|| cx.now_us()).flatten()
+        .map(|now| now.saturating_add(semio_framework_job::INTERACTIVE_STEP_CEILING_US / 2));
+    for opportunity in 0..opportunities {
+        let before = cx.retained_progress();
+        let fuel = cx.fuel_remaining();
+        let (step, phase_still_prepares) = advance(cx);
+        cx.consume_fuel(1);
+        if opportunity + 1 == opportunities
+            || !matches!(&step, ActiveFrameStep::Pending)
+            || !phase_still_prepares
+            || cx.fuel_remaining() <= 2
+            || cx.retained_grant().maximum_items <= 1
+            || cx.should_yield()
+            || cx.is_cancelled()
+            || (cx.retained_progress() == before && fuel.saturating_sub(cx.fuel_remaining()) <= 1)
+            || until.is_none_or(|deadline| cx.now_us().is_none_or(|now| now >= deadline))
+        {
+            return Some(step);
+        }
+    }
+    None
 }
 
 fn return_worker_cancel_alias(
@@ -506,15 +536,30 @@ impl ActiveFrameBuild {
         }
     }
 
-    /// ⏱️ One retained Worker turn advances exactly one frame phase and charges that attempt after it
-    /// runs, including a terminal attempt. Native resubmits the retained owner through the process
-    /// pool; browser wasm reschedules it inside the dedicated frame Worker.
+    /// ⏱️ A retained Worker turn charges each attempt and may keep advancing packet preparation
+    /// inside the same phase, deadline and original caller grant.
     fn step_turn<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
         if matches!(self.phase, ActiveFramePhase::Terminal) && self.retiring_phase.is_none() {
             return JobOutcomeBorrow::admit_complete(cx, None, None).map_err(OriginalTurnFailure::from);
         }
         if cx.is_cancelled() { self.cancel(); }
-        match run_frame_owner_turn(cx, |cx| self.advance(cx)) {
+        let preparing = |owner: &Self| owner.retiring_phase.is_none() && matches!(owner.phase, ActiveFramePhase::Prepare(_));
+        let opportunities = if preparing(self) { FRAME_PREPARATION_OPPORTUNITIES } else { 1 };
+        match run_frame_owner_turn(cx, opportunities, |cx| {
+            if cx.retained_grant().maximum_copy_bytes < 8192 {
+                let phase = if self.retiring_phase.is_some() { 1 } else { match &self.phase {
+                    ActiveFramePhase::DeadlineAdmission { .. } => 2,
+                    ActiveFramePhase::Deadlines(_) => 3,
+                    ActiveFramePhase::ApplyPending(_) => 4,
+                    ActiveFramePhase::Build(_) => 5,
+                    ActiveFramePhase::Prepare(_) => 6,
+                    ActiveFramePhase::Terminal => 7,
+                }};
+                FRAME_COPY_PHASE.with(|value| value.set(phase));
+            }
+            let step = self.advance(cx);
+            (step, preparing(self))
+        }) {
             None => Ok(None),
             Some(ActiveFrameStep::Pending) => JobOutcomeBorrow::admit_yield(cx).map_err(OriginalTurnFailure::from),
             Some(ActiveFrameStep::Fault(error)) => Err(OriginalTurnFailure::from(error)),
@@ -610,7 +655,24 @@ impl FrameBuildHandle {
         let slice_end_us=cx.now_us().map(|now|now.saturating_add(semio_framework_job::INTERACTIVE_STEP_CEILING_US/2));
         for _ in 0..FRAME_UNITS_PER_TURN{
             let spent=(cx.retained_progress(),cx.fuel_remaining());
-            let frame=self.poll_runtime_unit(&runtime,&inputs,presentation_generation,cx)?;
+            let offered=cx.retained_grant().maximum_copy_bytes;
+            let reserved=cx.reserved_return_progress().copied_bytes;
+            let unit=if self.original_outcome.is_some(){1}else if let Some(session)=self.session.as_ref(){
+                match session.poll(){
+                    semio_framework_job_worker::WorkerJobPoll::Idle=>2,
+                    semio_framework_job_worker::WorkerJobPoll::Closing=>3,
+                    semio_framework_job_worker::WorkerJobPoll::TerminalEmpty=>4,
+                    _=>5,
+                }
+            }else if self.original_job.is_none(){6}else if self.original_params.is_none(){7}else{8};
+            FRAME_COPY_PHASE.with(|phase|phase.set(0));
+            let result=self.poll_runtime_unit(&runtime,&inputs,presentation_generation,cx);
+            let posted=cx.retained_progress().copied_bytes.saturating_sub(spent.0.copied_bytes);
+            if result.is_err() || posted > offered {
+                let held=cx.reserved_return_progress().copied_bytes.saturating_sub(reserved);
+                FRAME_COPY_FAILURE.with(|failure|failure.set(Some((unit,FRAME_COPY_PHASE.with(|phase|phase.get()),offered,posted,held))));
+            }
+            let frame=result?;
             if frame.is_some()||cx.should_yield()||!self.has_live_session()||spent==(cx.retained_progress(),cx.fuel_remaining())||slice_end_us.is_none_or(|end|cx.now_us().is_none_or(|now|now>=end)){return Ok(frame)}
         }
         Ok(None)

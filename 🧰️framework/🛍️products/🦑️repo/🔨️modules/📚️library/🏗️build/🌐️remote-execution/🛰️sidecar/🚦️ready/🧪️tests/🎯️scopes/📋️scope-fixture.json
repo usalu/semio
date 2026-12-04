@@ -1,0 +1,39 @@
+{
+  "rootLock": [
+    "a",
+    "b",
+    "c"
+  ],
+  "ownerLockLines": {
+    "alpha": 10,
+    "beta": 20
+  },
+  "manifestWithoutLock": "gamma",
+  "projects": {
+    "framework/lib": "lib",
+    "alpha/app": "app",
+    "alpha/app/node_modules/dep": "ghost",
+    "beta/tool": "tool"
+  },
+  "find": [
+    "lib",
+    "app",
+    "tool",
+    "ghost",
+    "absent"
+  ],
+  "roots": [
+    [
+      "app",
+      "alpha/app"
+    ],
+    [
+      "lib",
+      "framework/lib"
+    ],
+    [
+      "tool",
+      "beta/tool"
+    ]
+  ]
+}

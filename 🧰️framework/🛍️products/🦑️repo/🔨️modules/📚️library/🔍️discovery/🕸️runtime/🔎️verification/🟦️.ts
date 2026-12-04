@@ -1,3 +1,8 @@
+import {projectOwnedBuildChildEnvironmentV1} from "../../../🏗️build/📥️caller/📤️child/🟦️.ts";
+import {buildOperationArgumentsV1} from "../../../🏗️build/⚙️operations/🔤️options/🟦️.ts";
+import {parseBuildInvocationV1} from "../../../🏗️build/🧭️invocation/🟦️.ts";
+import {readOwnedBuildInvocationV1} from "../../../🏗️build/📥️caller/🪪️owned/🟦️.ts";
+import {publicRepoCommandV1} from "../../../🏗️build/🚪️door/🚀️launch/🟦️.ts";
 import{runtimeWasmPhysicalRostersV1}from"./🕸️wasm/📂️roster/🟦️.ts";
 import{runtimeWasmObservationAdmittedV1,runtimeWasmTransformationsV1,runtimeWasmCargoProfileV1}from"./🕸️wasm/🟦️.ts";
 import {findCurrentLaneWasmV1} from "./🛤️wasm-lanes/🟦️.ts";
@@ -22,7 +27,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { inspectRuntimeGraphV1, runtimeEcmaReferencesV1, runtimeRustReferencesV1, runtimeFixturePathV1, type RuntimeResourceReadOwnerV1, type RuntimeGraphEvidenceV1, type RuntimeGraphFindingV1 } from "../🟦️.ts";
 import { policyWalkRelFiles } from "../../🚶️file-walk/🟦️.ts";
 import { cargoDirectories } from "../../../⚡️caching/🦀️cargo/🗂️directories/🟦️.ts";
-import { captureOwnedCommandV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import { captureOwnedCommandV1, runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,checkScriptInvocation,scriptInvocationEnvironment,type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { cargoWorkspacePreparationInvocationV1,cargoWorkspaceForManifest } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {withRuntimeVerificationStorageV1,runtimeVerificationMetadataV1} from "./💾️storage/🟦️.ts";
@@ -354,7 +359,16 @@ export function reconcileRuntimeMacroInputsV1(evidence: RuntimeGraphEvidenceV1, 
 /** ▶️ Runs a neutral build producer with the original verification deadline and cancellation. */
 export async function runRuntimeBuildInvocationV1(root:string,args:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,environment:NodeJS.ProcessEnv={}):Promise<void>{
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);
-  process.stdout.write(await withIssuedResourceOperationV1(phaseControl,()=>captureOwnedCommandV1(process.execPath,["repo",...args],root,{control:phaseControl,env:scriptInvocationEnvironment(invocation,{...process.env,...environment}),output:{maximumBytes:1048576,maximumLines:8192}})));
+  const caller=readOwnedBuildInvocationV1(root,invocation,args),base={...process.env,...environment};
+  const selected=["repo",...buildOperationArgumentsV1(parseBuildInvocationV1(args,{SEMIO_BUILD_TOOL:caller.tool}).args)];
+  const child=JSON.stringify(selected)===JSON.stringify(caller.selection)
+    ?scriptInvocationEnvironment(invocation,base)
+    :await projectOwnedBuildChildEnvironmentV1(root,args,invocation,phaseControl,undefined,base);
+  const [command, arguments_] = publicRepoCommandV1(root, args, child);
+  await withIssuedResourceOperationV1(phaseControl, () => runOwnedCommand(command, arguments_, root, "repo", 0, {
+    env: child, control: phaseControl, deadline: phaseControl, signal: phaseControl.signal,
+    outputStyle: "stream-without-prefixes", output: { maximumBytes: 1048576, maximumLines: 8192, stream: true },
+  }));
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);
 }
 
@@ -465,7 +479,7 @@ export async function verifyRuntimeFixtureGraphV1(root: string, args: readonly s
       const physicalOwner=new CurrentPhysicalOwnerV1(root,cargoObservation),currentCompiler=(receipt:RuntimeCargoObservationV1,physical:CurrentPhysicalPortV1):Promise<boolean>=>runtimeCargoObservationCurrentV1(receipt,{root,cwd:receipt.cwd,outDirectory:"",buildDirectory:directories.build,buildOwned:directory=>laneBuildDirectoryOwnedV1(unitCacheRootV1(store.root),directory),cargoHome:resolve(environment.CARGO_HOME!),fixtureCollections,physical});
       const loadNative=()=>findCurrentLaneWasmV1<RuntimeWasmObservationV1,RuntimeCargoObservationV1>(unitCacheRootV1(store.root),receipt=>runtimeWasmObservationCurrentV1(receipt,{root,codeRoot:root,profile:completedProfile,manifest:nativeManifest,workspaceManifest:resolve(root,cargoWorkspaceForManifest(root,relative(root,nativeManifest).replaceAll("\\","/")).manifest),outputDirectory:roots.compilerRoot,owner:nativeOwner,physical:physicalOwner,compilerCurrent:currentCompiler}));
       let native=await loadNative();
-      if(!native&&!provenance&&!artifacts){console.log(`[runtime graph] acquiring actual native browser mount through ${config.nativeBrowserProject}:wasm:${completedProfile}`);await runRuntimeBuildInvocationV1(root,["run",config.nativeBrowserProject+":wasm","--configuration="+completedProfile,"--skip-cache","--output=static"],invocation,phaseControl,{...environment,CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build});native=await loadNative();if(!native)throw Error("Registered Wasm producer did not retain a current exact native mount/compiler/resource witness");}
+      if(!native&&!provenance&&!artifacts){console.log(`[runtime graph] acquiring actual native browser mount through ${config.nativeBrowserProject}:wasm:${completedProfile}`);await runRuntimeBuildInvocationV1(root,["run",config.nativeBrowserProject+":wasm:"+completedProfile,"--skip-cache","--output=static"],invocation,phaseControl,{...environment,CARGO_TARGET_DIR:directories.target,CARGO_BUILD_BUILD_DIR:directories.build});native=await loadNative();if(!native)throw Error("Registered Wasm producer did not retain a current exact native mount/compiler/resource witness");}
       const nativePaths=new Set<string>(native?.receipt.outputs.map(output=>relative(root,output.path).replaceAll("\\","/"))??[]);
       if(native){const selection=runtimeCargoInvocationV1(native.compiler,root),name=(runtimeParseTomlV1(readFileSync(nativeManifest,"utf8")) as {package:{name:string}}).package.name;for(const unit of native.compiler.units){const message={...unit.message,runtimeTarget:selection.target,runtimeWorkspace:selection.workspace};compiler.push(message);retainedUnits.set(message,{observation:native.compiler,unit,selection});}for(const script of native.compiler.buildScripts){const record={...script,runtimeTarget:selection.target,runtimeWorkspace:selection.workspace};buildScripts.push(record);retainedBuildScripts.set(record,native.compiler);}observations.push(native.compiler);runtimeChecks.push({target:selection.target!,workspace:selection.workspace,packages:[name],requestedPackages:selection.packages,features:selection.features});}
       const resourceMounts = Object.fromEntries(wgpuBrowserMounts(roots).filter((row: unknown[])=>typeof row[1]==="string").map(([route,path]:[string,string])=>[route,relative(root,path).replaceAll("\\","/")]));

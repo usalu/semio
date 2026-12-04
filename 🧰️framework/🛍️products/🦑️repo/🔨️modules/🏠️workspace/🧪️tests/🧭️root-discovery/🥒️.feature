@@ -4,7 +4,7 @@
 @no-oracle-repo-workspace-root-discovery
 @comparison-ordered-json-v1
 Feature: A monorepo root is discovered, its layout is named, and its settings are read
-  Discovery selects the nearest actual `.git` checkout; the canonical starting directory is the
+  Discovery selects the nearest Git checkout or workspace with paired project and workspace manifests. The canonical starting directory is the
   fallback. Explicit repository directories bypass discovery and select that directory itself. No root is ever bound implicitly: only the start a caller names decides, never the
   directory the process happens to stand in. The layout under `.🧬semio/🦑️repo` is a fixed vocabulary — tickets, goals, devs, the
   file index, the settings file — and `📋️config.toml` contributes only its `[logging]` section, with

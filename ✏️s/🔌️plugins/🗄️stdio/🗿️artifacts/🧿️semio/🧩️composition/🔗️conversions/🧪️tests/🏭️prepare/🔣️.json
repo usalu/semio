@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"args":["prepare"],"allowed":true},{"args":[],"allowed":false},{"args":["prepare","extra"],"allowed":false},{"args":["check"],"allowed":false}]}

@@ -106,7 +106,7 @@
       "description": "🔗️ Another command: `<project>:<target>[:configuration]`, `playground:<variant>`, `tool:<project>/<id>` or `ticket:<ticket id>/<id>`.",
       "pattern": "^[^\\s:]+:\\S+$",
       "not": {
-        "pattern": "^((compound|group):|repo:(ticket\\.(show|files|close|reopen):.|(draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$))"
+        "pattern": "^((compound|group):|repo:(ticket\\.open$|ticket\\.(show|files|close|reopen):.|(draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$))"
       }
     },
     "AppliesTo": {
@@ -458,6 +458,10 @@
           "additionalProperties": {
             "type": "object",
             "properties": {
+              "defaultToolsApprovalMode": {
+                "description": "🛡️ The default MCP tool approval mode for Codex. The project configuration leaves the workspace directory to the thread.",
+                "enum": ["auto", "prompt", "writes", "approve"]
+              },
               "parameters": {
                 "type": "object",
                 "propertyNames": {
@@ -470,7 +474,8 @@
             },
             "additionalProperties": false
           },
-          "minProperties": 1
+          "minProperties": 1,
+          "allOf": [{ "properties": { "claude-code": { "not": { "required": ["defaultToolsApprovalMode"] } } } }]
         }
       },
       "required": [
@@ -803,15 +808,15 @@
           "description": "👥️ `group:<project>/<id>`."
         },
         {
-          "pattern": "^ticket:\\d{2}/\\d{2}/\\d{2}/[^\\s/]+/[a-z0-9]+([._-][a-z0-9]+)*$",
+          "pattern": "^ticket:\\d{2}/\\d{2}/\\d{2}(?:/(?!\\.{1,2}/)[^\\s/\\\\]+)+/[a-z0-9]+([._-][a-z0-9]+)*$",
           "description": "🎫️ `ticket:<ticket id>/<id>`."
         },
         {
-          "pattern": "^repo:(ticket\\.(show|files|close|reopen):\\S+|draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$",
+          "pattern": "^repo:(ticket\\.open$|ticket\\.(show|files|close|reopen):\\S+|draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$",
           "description": "🦑️ A repo-domain action answered in process."
         },
         {
-          "pattern": "^(?!(playground|tool|compound|group|ticket):)(?!repo:(ticket\\.(show|files|close|reopen):.|(draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$))[^\\s:]+:\\S+$",
+          "pattern": "^(?!(playground|tool|compound|group|ticket):)(?!repo:(ticket\\.open$|ticket\\.(show|files|close|reopen):.|(draft\\.(start|discard)|goals\\.(list|tree)|analyze:[a-z]+|tree\\.(monorepo|goal|statute|territory)|statutes\\.catalog)$))[^\\s:]+:\\S+$",
           "description": "🎯️ `<project>:<target>[:configuration]`."
         }
       ]

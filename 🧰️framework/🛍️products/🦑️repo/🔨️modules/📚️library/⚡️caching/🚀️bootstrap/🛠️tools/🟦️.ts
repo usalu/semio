@@ -4,7 +4,7 @@ import{withRepositoryCompilerStoreV1,requireRepositoryCompilerStoreV1}from"../..
 import{repositoryNativeCompilerConfigurationV1}from"../../💾️storage/🔒️enforcement/🏗️compiler/🛠️native-compiler/🟦️.ts";
 import{requireRepositoryCacheStoreReadCustodyV1}from"../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import{ensureResidentWatcherV1,findInstalledResidentWatcherV1}from"../../../🏗️build/🏡️resident/🔭️watch/🏗️provision/🔌️tools/🟨️.mjs";
-import {readManagedNxActivationTargetV1,classifyManagedNxActivationLinkV1} from "./🔗️activation/🟦️.ts";
+import {readManagedNxActivationTargetV1,classifyManagedNxActivationLinkV1,nxInstallationPathV1} from "./🔗️activation/🟦️.ts";
 import {selectPackageManagerV1,packageManagerRegistryV1} from "../../../📦️packages/🟦️typescript/💾️storage/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
 const javascriptManagerV1=selectPackageManagerV1("javascript"),javascriptLockV1=javascriptManagerV1.primaryLockName();
 import activationSchema from "./🔗️activation/🧬️schema/🔣️.json" with {type:"json"};
@@ -119,7 +119,7 @@ async function readNxActivationMarkerV1(directory:string,check:()=>void):Promise
 
 /** 🔗️ Selects only authenticated immutable generations through an exact live atomic binding receiver. */
 async function activateNxToolsOwnedV1(workspace:string,tooling:NxTooling,store:RepositoryToolingStoreV1,control:ResourceLeaseControl):Promise<void>{
- const check=()=>{requireIssuedResourceControlRefinementV1(store.control,control);checkResourceLeaseControl(control);requireNativeStorageReservationV1(store.storage,store.control);requireArtifactDescriptorClosureV1();};check();await store.storage.recheck();check();const signal=control.signal,root=realpathSync(workspace),nx=machinePathV1(root,".nx"),selected=realpathSync(dirname(tooling.modulePath));
+ const check=()=>{requireIssuedResourceControlRefinementV1(store.control,control);checkResourceLeaseControl(control);requireNativeStorageReservationV1(store.storage,store.control);requireArtifactDescriptorClosureV1();};check();await store.storage.recheck();check();const signal=control.signal,root=realpathSync(workspace),nx=dirname(nxInstallationPathV1(root)),selected=realpathSync(dirname(tooling.modulePath));
  readManagedNxActivationTargetV1(root,selected,process.platform==="win32"?"windows":"posix");regularDirectory(nx);
  await withResourceLeases({directory:machinePathV1(root,".cache/b/l/m/data"),signal,control,resources:[{resource:"nx-tooling-activation",mode:"exclusive"}]},async()=>{
   check();const marker=await readNxActivationMarkerV1(selected,check);if(marker.version!==1||marker.digest!==basename(selected))throw Error("Original immutable activation receipt required");const bundle=dirname(tooling.authorizer);if(nxAuthorizerBundleHoldsV1(bundle,marker.digest)===null)throw Error("Original immutable authorizer bundle receipt required");await preflightNxAuthorizersV1(bundle,control,store.environment);await store.recheck();check();

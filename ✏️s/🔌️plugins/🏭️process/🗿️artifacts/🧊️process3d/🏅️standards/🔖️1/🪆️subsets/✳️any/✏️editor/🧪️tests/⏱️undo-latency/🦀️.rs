@@ -28,7 +28,8 @@ struct Phase {
 
 fn load_demo(app: &mut Process3dApp) {
     let result = context::action(app, "setActiveExample", Some(&DslValue::from(&serde_json::json!({ "exampleId": PROCESS3D_EXAMPLE_DEMO }))));
-    let (pack, spr) = result.requested_effects.into_iter().find_map(|effect| match effect { Effect::LoadDocument { pack, spr } => Some((pack, spr)), _ => None }).expect("demo load effect");
+    let (pack, spr, origin) = result.requested_effects.into_iter().find_map(|effect| match effect { Effect::LoadOperationDocument { pack, spr, origin } => Some((pack, spr, origin)), _ => None }).expect("demo typed load effect");
+    assert!(origin.receiver > 0 && origin.attempt > 0, "demo load retains its typed operation origin");
     let operation = 91_u64;
     let fuel = OriginalFixtureCaller::turn_fuel();
     let grant = app.1.cx().retained_grant();

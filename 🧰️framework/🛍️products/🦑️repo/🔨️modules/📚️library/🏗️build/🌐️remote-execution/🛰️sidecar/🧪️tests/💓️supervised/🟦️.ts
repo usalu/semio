@@ -12,14 +12,16 @@ import {readySilencePolicyV1} from "../../🚦️ready/💔️silence/🟦️.ts
 const scratch:string[]=[];
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const BEAT=join(import.meta.dir,"..","..","🚦️ready","💓️beat","🟦️.ts");
-const CHILD=(beating:boolean)=>`import {appendFileSync} from "node:fs";
+const CHILD=(beating:boolean| "hung")=>`import {appendFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {dirname} from "node:path";
 const root=process.env.TEST_ROOT!,mark=(text:string)=>appendFileSync(process.env.TEST_MARKS!,text+"\\n");
-${beating?`const {readyBeatFileV1,startReadyBeatV1}=await import(${JSON.stringify(BEAT)});const {machinePathV1}=await import(${JSON.stringify(join(import.meta.dir,"..","..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🏗️build","🏠️machine-state","🟦️.ts"))});startReadyBeatV1({file:readyBeatFileV1(machinePathV1(root,...JSON.parse(process.env.TEST_DIRECTORY!))),thread:50,tick:25});`:""}
+${beating?`const {readyBeatFileV1,startReadyBeatV1}=await import(${JSON.stringify(BEAT)});const {machinePathV1}=await import(${JSON.stringify(join(import.meta.dir,"..","..","..","..","..","..","..","..","..","🔨️modules","🏃️process","🏗️build","🏠️machine-state","🟦️.ts"))});const file=readyBeatFileV1(machinePathV1(root,...JSON.parse(process.env.TEST_DIRECTORY!)));
+${beating==="hung"?'mkdirSync(dirname(file),{recursive:true});setInterval(()=>writeFileSync(file,JSON.stringify({version:1,pid:process.pid,atMs:Date.now(),loopAgeMs:300000})),25);':'startReadyBeatV1({file,thread:50,tick:25});'}`:""}
 process.on("SIGTERM",()=>{mark("handed");process.exit(0);});mark("up");setInterval(()=>{},1000);`;
-const rig=(beating:boolean)=>{
+const rig=(beating:boolean|"hung")=>{
  const root=mkdtempSync(join(tmpdir(),"ready-supervised-"));scratch.push(root);
  const store=join(root,"store"),origin="g1-t1",directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});
- writeFileSync(join(directory,readySilencePolicyV1.statusName),JSON.stringify({version:1,ready:false,state:"running",updatedMs:Date.now()-3_600_000,beatMilliseconds:30_000}));
+ if(beating!=="hung")writeFileSync(join(directory,readySilencePolicyV1.statusName),JSON.stringify({version:1,ready:false,state:"running",updatedMs:Date.now()-3_600_000,beatMilliseconds:30_000}));
  const entry=join(root,"child.ts"),marks=join(root,"marks.txt");writeFileSync(entry,CHILD(beating));writeFileSync(marks,"");
  const lines:string[]=[],controller=new AbortController();
  const running=superviseGraphChildV1({root,environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_ORIGIN:origin,TEST_ROOT:root,TEST_MARKS:marks,TEST_DIRECTORY:JSON.stringify(readySilencePolicyV1.directory)},signal:controller.signal,write:line=>lines.push(line)},entry,"ready",{silencePollMilliseconds:100,silenceGraceMilliseconds:0,graceMilliseconds:1000});
@@ -46,6 +48,7 @@ test("a silent record without any heartbeat ends the child by SIGTERM first, so 
  try{
   expect(await until(()=>world.seen().includes("handed"),10_000)).toBe(true);
   expect(world.seen()[0]).toBe("up");
+  expect(await until(()=>existsSync(join(world.directory,"ready-wedge.json")),2000)).toBe(true);
   const note=JSON.parse(readFileSync(join(world.directory,"ready-wedge.json"),"utf8")) as {en:string;de:string};
   expect(note.en).toContain("wrote nothing");expect(note.de).toContain("schrieb");
   expect(await until(()=>world.lines.some(line=>line.includes("ended with status 0")),10_000),"a child that left by itself is not a crash").toBe(true);
@@ -63,4 +66,13 @@ test("the readiness child beats from the first act of its process, other roles n
  try{
   expect(await until(()=>readReadyBeatV1(file)?.pid===process.pid,5000),"a beat of this very process, written before any service is up").toBe(true);
  }finally{beat.stop();}
+},30_000);
+
+test("missing shared status still hands back a real owned child reporting a locally blocked loop",async()=>{
+ const world=rig("hung");
+ try{
+  expect(await until(()=>world.seen().includes("handed"),10_000)).toBe(true);
+  expect(world.seen()[0]).toBe("up");
+  expect(world.lines.some(line=>line.includes("live local heartbeat"))).toBe(true);
+ }finally{await world.stop();}
 },30_000);

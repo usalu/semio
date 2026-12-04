@@ -29,7 +29,7 @@ const cargoContractEnvironmentV1=(route:string):NodeJS.ProcessEnv=>({...repoTest
 class ContractScript extends Script {
   async run(args: string[]): Promise<void> {
     if (args.length) throw new Error("contract-check accepts no overrides");
-    await runRepositoryCommand(this.invocation,runtimeExecutableV1(),runtimeTestArgumentsV1([join(import.meta.dirname, "🧪️tests/🟦️.ts"), join(import.meta.dirname,"🧪️tests/🪆️nested-owners/🟦️.ts"), join(import.meta.dirname,"🧪️tests/📦️identity/🟦️.ts")]),getWorkspaceRoot(),"cargo-workspace-contract",{version:1,maximumElapsedMilliseconds:15_000,output:{maximumBytes:134217728,maximumLines:65536}},{env:cargoContractEnvironmentV1("cargo-workspace-contract")});
+    await runRepositoryCommand(this.invocation,runtimeExecutableV1(),runtimeTestArgumentsV1([join(import.meta.dirname, "🧪️tests/🟦️.ts"), join(import.meta.dirname,"🧪️tests/🧩️contribution/🟦️.ts"), join(import.meta.dirname,"🧪️tests/🪆️nested-owners/🟦️.ts"), join(import.meta.dirname,"🧪️tests/📦️identity/🟦️.ts")]),getWorkspaceRoot(),"cargo-workspace-contract",{version:1,maximumElapsedMilliseconds:15_000,output:{maximumBytes:134217728,maximumLines:65536}},{env:cargoContractEnvironmentV1("cargo-workspace-contract")});
   }
 }
 /** 🕰️ Verifies queued preparation with an independent owner holding the native lease. */

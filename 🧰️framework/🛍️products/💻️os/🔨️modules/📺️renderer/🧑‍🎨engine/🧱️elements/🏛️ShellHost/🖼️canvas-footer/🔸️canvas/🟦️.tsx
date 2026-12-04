@@ -5,7 +5,7 @@ import { type LocalizedLabel } from "@semio-tech/framework";
 import { dropWindow, stackPathOf } from "@semio-tech/ui-layout";
 import { modeLayoutStacksV1 } from "../../⌨️window-scope/🟦️.ts";
 import { spawnedIdOfWindowInstanceV1, spawnedProgramWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { App, borderNormalBottomClass, CanvasSkeleton, cn, loadingBorderClass, Mode, uiDataLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { App, borderNormalBottomClass, Canvas, CanvasSkeleton, cn, loadingBorderClass, Mode, uiDataLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { clearPendingWorldProjection } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { wireLabel } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -79,7 +79,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
         <span>{appBreadcrumb(resolveArtifactByAppId(loadedPlugins, focusedSpawned.appId, focusedSpawned.breadcrumb, uiTerminology, uiLocale))}</span>
       </div>
     ) : null;
-    return (
+    const body = (
       <div className="flex h-full min-h-0 flex-col overflow-hidden">
         {studioHomeBar}
         {focusedBar}
@@ -204,6 +204,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
         </div>
       </div>
     );
+    return <Canvas>{body}</Canvas>;
   }, [initialExampleReady, activeWindowId, appLabelsOverlay, effectiveModeLayout, error, sessionFault, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, loadedPlugins, mobile, modeWindows, navigateShellUri, noteShellCommand, onAction, panel, pluginSupervisorById, primaryPluginId, refreshUi, reloadPlugin, session, notFoundPath, hostMode, uiLocale, uiTerminology, updateSpacePanel, updateSpacePanelFrom, admitProgramRetirementRef, requestCloseDocument, dispatch, uninstallPlugin, localCatalog, currentDocumentRuntimeKey, openKeptFile, statuses]);
   return { canvas };
 }

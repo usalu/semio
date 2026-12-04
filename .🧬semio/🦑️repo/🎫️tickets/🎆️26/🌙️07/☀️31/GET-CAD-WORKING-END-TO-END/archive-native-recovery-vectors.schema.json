@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "shape",
+      "expected"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "shape": {
+        "enum": [
+          "passed",
+          "full",
+          "warning",
+          "executed",
+          "test-result",
+          "rust-error",
+          "stale",
+          "no-snapshot",
+          "two-snapshot",
+          "two-terminal",
+          "zero",
+          "full-enospc",
+          "full-wrapped",
+          "generic-error",
+          "passed-interleaved",
+          "wrong-interleaved",
+          "bad-heartbeat",
+          "failure-interleaved",
+          "extra-test",
+          "extra-run",
+          "wrong-order"
+        ]
+      },
+      "expected": {
+        "enum": [
+          "passed",
+          "retry",
+          "refuse"
+        ]
+      }
+    }
+  }
+}

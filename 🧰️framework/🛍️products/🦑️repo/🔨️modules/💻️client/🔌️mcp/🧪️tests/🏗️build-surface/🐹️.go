@@ -11,6 +11,7 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"sort"
@@ -18,6 +19,7 @@ import (
 	"testing"
 
 	cli "github.com/usalu/semio/repo/cli"
+	"github.com/usalu/semio/repo/providers"
 	sandbox "github.com/usalu/semio/repo/workspace/sandbox"
 )
 
@@ -30,6 +32,50 @@ func originFile(t *testing.T, segments ...string) []byte {
 		t.Fatal(err)
 	}
 	return data
+}
+
+func TestBuildSurfacePublicFrontendMatchesSharedExecutableVectors(t *testing.T) {
+	var fixture struct {
+		MCPBuildExecutables []struct {
+			Executable string
+			Frontend   string
+		}
+	}
+	if err := json.Unmarshal(originFile(t, "⌨️cli", "🧫️fixtures", "🚪️entrypoint", "🔣️.json"), &fixture); err != nil {
+		t.Fatal(err)
+	}
+	directory := filepath.Join("workspace", "native binaries")
+	for _, row := range fixture.MCPBuildExecutables {
+		executable := filepath.Join(directory, row.Executable)
+		if got, want := publicBuildFrontend(executable), filepath.Join(directory, row.Frontend); got != want {
+			t.Errorf("frontend for %q = %q, want %q", executable, got, want)
+		}
+	}
+}
+
+func TestRepositoryDescriptionsMatchSharedProfileTable(t *testing.T) {
+	var fixture struct {
+		Kinds        []string
+		Descriptions map[string]map[string]string
+	}
+	if err := json.Unmarshal(originFile(t, "🔌️mcp", "🖼️assets", "🔣️descriptions.json"), &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range fixture.Kinds {
+		kind, err := providers.ParseMcpClientKind(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for key, descriptions := range fixture.Descriptions {
+			want := descriptions[raw]
+			if want == "" {
+				want = descriptions["generic"]
+			}
+			if got := cli.McpDescription(kind, key); got != want {
+				t.Errorf("description %q for %q = %q, want %q", key, raw, got, want)
+			}
+		}
+	}
 }
 
 func authoredSurface(t *testing.T) (Catalogue, Policy) {
@@ -101,6 +147,17 @@ func TestBuildToolsAreDerivedFromTheCatalogue(t *testing.T) {
 	for _, tool := range tools {
 		operation, _ := catalogue.operation(tool.Operation)
 		summary, synopsis := catalogue.summary(operation, tool.Subcommand)
+		if tool.Remote != "" {
+			synopsis = "fleet run " + tool.Remote + " --on=<worker|any>"
+			for _, row := range fleetRows(catalogue) {
+				if strings.TrimSpace(row.operation+" "+row.subcommand) == tool.Remote {
+					summary = row.summary
+				}
+			}
+			if override := policy.Fleet.Routes[tool.Remote].Summary; len(override) > 0 {
+				summary = override
+			}
+		}
 		for _, policyTool := range policy.Tools {
 			if (policyTool.Name == tool.Name || (policyTool.Name == "" && ToolName(policyTool.Operation, policyTool.Subcommand) == tool.Name)) && len(policyTool.Summary) > 0 {
 				summary = policyTool.Summary
@@ -168,6 +225,9 @@ func TestEveryCatalogueFlagOfAnExposedRowIsAnInputBoundOrOmitted(t *testing.T) {
 		omitted[row.Flag] = true
 	}
 	for _, tool := range tools {
+		if tool.Remote != "" {
+			continue
+		}
 		operation, _ := catalogue.operation(tool.Operation)
 		var spec PolicyTool
 		for _, candidate := range policy.Tools {
@@ -415,5 +475,55 @@ func TestEveryFlagIsTypedByWhatItsValueNameMeans(t *testing.T) {
 	}
 	if got := enumOf("on|off"); !slices.Equal(got, []string{"on", "off"}) {
 		t.Fatalf("on|off is a closed set: %q", got)
+	}
+}
+
+func TestBuildFleetDiscoveryRemainsClosedWhenTheCatalogueChanges(t *testing.T) {
+	catalogue, policy := authoredSurface(t)
+	var fixture struct {
+		Existing struct{ Operation, Subcommand, BoundArgument, Tool string }
+		New      struct {
+			Operation, Subcommand string
+			Remote                FleetRemote
+		}
+		Unchanged  string
+		Unreviewed []string
+	}
+	if err := json.Unmarshal(originFile(t, "🔌️mcp", "🧪️tests", "🧫️fixtures", "🚢️fleet-surface.json"), &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, operation := range catalogue.Operations {
+		for i := range operation.Subcommands {
+			sub := &operation.Subcommands[i]
+			if operation.Name == fixture.Existing.Operation && sub.Name == fixture.Existing.Subcommand {
+				sub.Remote.Arguments = slices.DeleteFunc(sub.Remote.Arguments, func(arg FleetArgument) bool { return arg.Name == fixture.Existing.BoundArgument })
+			}
+			if operation.Name == fixture.New.Operation && sub.Name == fixture.New.Subcommand {
+				sub.Remote = &fixture.New.Remote
+			}
+		}
+	}
+	surface, err := NewBuildSurface(".", catalogue, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err := surface.Listing()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var listing struct{ RemoteExcluded map[string]Text }
+	if err = json.Unmarshal(wire, &listing); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range fixture.Unreviewed {
+		if listing.RemoteExcluded[id].English() == "" || slices.ContainsFunc(surface.Tools, func(tool BuildTool) bool { return tool.Remote == id }) {
+			t.Fatalf("unexpected exposure %q", id)
+		}
+	}
+	if _, found := toolsByName(surface.Tools)[fixture.Existing.Tool]; found {
+		t.Fatalf("missing bound flag still exposed")
+	}
+	if _, found := toolsByName(surface.Tools)[fixture.Unchanged]; !found {
+		t.Fatalf("unrelated reviewed operation disappeared")
 	}
 }

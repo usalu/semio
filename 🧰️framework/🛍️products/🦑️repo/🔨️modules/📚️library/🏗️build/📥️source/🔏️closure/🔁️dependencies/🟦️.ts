@@ -1,8 +1,7 @@
 import{staleImplementationV1}from"../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import{formatStampLanguagesV1}from"../../../🧷️format-stamps/🟨️.mjs";
-import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import admission from"./🧬️schema/🔣️.json"with{type:"json"};
-const protocol=schema.definitions.DependencyReadmissionProtocol.const,rules=admission.$defs.Protocol.const,requests=new WeakSet<object>();
+const protocol=admission.$defs.Readmission.const,rules=admission.$defs.Protocol.const,requests=new WeakSet<object>();
 type Texts=typeof rules.texts.en;
 type Revision=Readonly<{path:string;sha256:string}>;
 /** 🧬️ What the Original needs of the private Nx projection: the changes against the sources it loaded, its loaded identity, the changes against another list of revisions and a fresh process that evaluates the current sources. */
@@ -27,7 +26,7 @@ export function dependencyReadmissionV1(files:readonly string[]=[],environment:N
 /** 🔏️ Recognizes only a continuation issued by this evaluated implementation. */
 export function dependencyReadmissionCodeV1(error:unknown):number|undefined{return typeof error==="object"&&error!==null&&requests.has(error)?protocol.exitCode:undefined;}
 /** ♻️ Ends a publication handoff with the existing external restart signal after the failed launch settles; no failed Original is entered again. */
-export async function withDependencyReadmissionV1(run:()=>Promise<void>,environment:NodeJS.ProcessEnv=process.env):Promise<void>{try{await run();}catch(error){const failure=error as{name?:unknown;outcome?:{status?:unknown;signal?:unknown}};if(failure?.name==="OwnedCommandFailure"&&failure.outcome?.status===protocol.exitCode&&failure.outcome.signal===null)throw staleImplementationV1((formatStampLanguagesV1(environment) as readonly ("en"|"de")[]).map(language=>projectionTextV1(language,"handoff",{code:protocol.exitCode})).join("\n"));throw error;}}
+export async function withDependencyReadmissionV1(run:()=>Promise<void>,environment:NodeJS.ProcessEnv=process.env):Promise<void>{try{await run();}catch(error){const failure=error as{name?:unknown;outcome?:{status?:unknown;signal?:unknown}};if(failure?.name==="OwnedCommandFailure"&&failure.outcome?.status===protocol.exitCode&&failure.outcome.signal===null)throw Object.assign(staleImplementationV1((formatStampLanguagesV1(environment) as readonly ("en"|"de")[]).map(language=>projectionTextV1(language,"handoff",{code:protocol.exitCode})).join("\n")),{cause:error});throw error;}}
 /** 🛂️ The admission gate of the Original for the private Nx projection. `admit()` is called before every launch: it passes while the sources equal the baseline (the sources the Original loaded, or those a fresh process reported when a code-only move was adopted), adopts a code-only move while no Nx process was handed the identity, and otherwise throws the readmission request that names the files. `identity()` hands the identity out and closes adoption for good.
  * @see ./🧬️schema/🔣️.json */
 export function projectionAdmissionV1(api:ProjectionApiV1,{environment=process.env,write=(text:string)=>{process.stderr.write(text);}}:{environment?:NodeJS.ProcessEnv;write?:(text:string)=>void}={}){

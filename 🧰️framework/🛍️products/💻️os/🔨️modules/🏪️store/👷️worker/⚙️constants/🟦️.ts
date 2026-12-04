@@ -7,7 +7,7 @@ export const workerScope = typeof self !== "undefined" && !Reflect.has(self, "do
 export const FOLDER_ENDPOINT_PATH = "/semio-backbone";
 export const CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH = `${FOLDER_ENDPOINT_PATH}/canonical-bootstrap`;
 /** 🛟️ Sanity-fallback poll cadence (finding 1): the folder's change stream is the primary wake signal, so this only
- * ever fires while {@link ArtifactState.watchHealthy} is `false` — a slow, jittered self-heal while no stream is open, not
+ * revalidates while {@link ArtifactState.watchHealthy} is `false` or a folder read has failed — a slow, jittered self-heal, not
  * the primary path. Jittered per tick (not a fixed `setInterval`) so many documents self-healing together never
  * synchronize into a request burst. */
 export const SANITY_POLL_MIN_MS = 24_000;

@@ -1,0 +1,159 @@
+[
+  {
+    "pattern": "^a*ab$",
+    "atom": "a",
+    "count": 65536,
+    "suffix": "b",
+    "expected": true
+  },
+  {
+    "pattern": "^a*?ab$",
+    "atom": "a",
+    "count": 65536,
+    "suffix": "b",
+    "expected": true
+  },
+  {
+    "pattern": "^[^}]+\\}$",
+    "atom": "🦀",
+    "count": 32768,
+    "suffix": "}",
+    "expected": true
+  },
+  {
+    "pattern": "^.{2,4}z$",
+    "atom": "a",
+    "count": 5,
+    "suffix": "z",
+    "expected": false
+  },
+  {
+    "pattern": "^a{2,4}?az$",
+    "atom": "a",
+    "count": 5,
+    "suffix": "z",
+    "expected": true
+  },
+  {
+    "pattern": "^a{2,4}az$",
+    "atom": "a",
+    "count": 2,
+    "suffix": "z",
+    "expected": false
+  },
+  {
+    "pattern": "^a{0}z$",
+    "atom": "a",
+    "count": 0,
+    "suffix": "z",
+    "expected": true
+  },
+  {
+    "pattern": "^.$",
+    "atom": "\n",
+    "count": 1,
+    "suffix": "",
+    "expected": false
+  },
+  {
+    "pattern": "^.$",
+    "atom": "\r",
+    "count": 1,
+    "suffix": "",
+    "expected": false
+  },
+  {
+    "pattern": "^.{2}$",
+    "atom": "x",
+    "count": 1,
+    "suffix": " ",
+    "expected": false
+  },
+  {
+    "pattern": "^.*?z$",
+    "atom": " ",
+    "count": 2,
+    "suffix": "z",
+    "expected": false
+  },
+  {
+    "pattern": "^[^x]+z$",
+    "atom": " ",
+    "count": 2,
+    "suffix": "z",
+    "expected": true
+  },
+  {
+    "pattern": "^.+z$",
+    "atom": "",
+    "count": 2,
+    "suffix": "z",
+    "expected": true
+  },
+  {
+    "pattern": "^(ab)*aba$",
+    "atom": "ab",
+    "count": 32768,
+    "suffix": "a",
+    "expected": true
+  },
+  {
+    "pattern": "^(ab)*?aba$",
+    "atom": "ab",
+    "count": 32768,
+    "suffix": "a",
+    "expected": true
+  },
+  {
+    "pattern": "^(ab|z)+!$",
+    "atom": "ab",
+    "count": 32768,
+    "suffix": "!",
+    "expected": true
+  },
+  {
+    "pattern": "^(a|ab)+b$",
+    "atom": "ab",
+    "count": 60,
+    "suffix": "b",
+    "expected": true
+  },
+  {
+    "pattern": "^(?:a?){3}$",
+    "atom": "a",
+    "count": 0,
+    "suffix": "",
+    "expected": true
+  },
+  {
+    "pattern": "^(?:(?=a)|ab){3,4}$",
+    "atom": "ab",
+    "count": 2,
+    "suffix": "",
+    "expected": true
+  },
+  {
+    "pattern": "^(a?|b)*z$",
+    "atom": "b",
+    "count": 160,
+    "suffix": "!",
+    "expected": false
+  },
+  {
+    "pattern": "^(?:a?){2,3}?b$",
+    "atom": "a",
+    "count": 4,
+    "suffix": "b",
+    "expected": false
+  },
+  {"pattern":"^a+b$","atom":"a","count":3000,"suffix":"b","expected":true,"cancelAfterPolls":3},
+  {"pattern":"^(?!a+b$)a+$","atom":"a","count":3000,"suffix":"","expected":true,"cancelAfterPolls":3},
+  {"pattern":"^(a|aa)+b$","atom":"a","count":3000,"suffix":"b","expected":true,"cancelAfterPolls":3},
+  {"pattern":"^[0-9a-f]{4,64}$","atom":"ab01","count":16,"suffix":"","expected":true},
+  {"pattern":"^[0-9a-f]{4,64}$","atom":"a","count":65,"suffix":"","expected":false},
+  {"pattern":"^[0-9a-f]{4,64}$","atom":"a","count":3,"suffix":"","expected":false},
+  {"pattern":"^[0-9a-f]{4,64}$","atom":"beef","count":1,"suffix":"\n","expected":false},
+  {"pattern":"^[^/\\\\]*$","atom":"🦀","count":3000,"suffix":"","expected":true,"cancelAfterPolls":3},
+  {"pattern":"^[^/\\\\]*$","atom":"🚀","count":4,"suffix":"/","expected":false},
+  {"pattern":"^[^x]{2,3}?$","atom":"🦀","count":2,"suffix":"","expected":true}
+]

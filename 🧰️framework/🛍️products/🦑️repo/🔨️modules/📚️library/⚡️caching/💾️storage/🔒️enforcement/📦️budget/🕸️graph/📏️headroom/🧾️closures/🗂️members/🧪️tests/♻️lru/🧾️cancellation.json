@@ -1,0 +1,12 @@
+[
+  {
+    "scope": "groups",
+    "leafCount": 300,
+    "targetBytes": 0
+  },
+  {
+    "scope": "entries",
+    "leafCount": 300,
+    "targetBytes": 0
+  }
+]

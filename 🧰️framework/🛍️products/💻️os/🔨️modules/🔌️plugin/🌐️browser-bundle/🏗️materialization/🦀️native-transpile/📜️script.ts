@@ -5,19 +5,19 @@ import { withCapturedCargoArtifactsTaskV1 } from "../../../../../../../🔨️mo
 import { buildAdmittedCargoArtifactsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { requestedCompilerAdmissionControlV1, scriptCompilerAdmissionControlV1, type CompilerAdmissionControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { buildBudgetMs } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
-import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, ScriptRouter, findWorkspaceRoot, receiveScriptProcessInvocation, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 import { requireHostPlatformBuildArgumentsV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
 import { withRepositoryCacheStoreV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import { readNativeCallerAuthorityV1, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { readNativeCallerAuthorityV1, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1,requireNativeCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { nativeTranspileBinaryNameV1, nativeTranspileBinaryV1, nativeTranspilePublicationPathV1, nativeTranspileRequiresBuildV1 } from "./🟦️.ts";
 
 async function buildNativeTranspileV1(workspace: string, invocation: ScriptInvocation, platform: string, control: CompilerAdmissionControl = scriptCompilerAdmissionControlV1(invocation, "cargo:build", buildBudgetMs()), sourceRoot: string = workspace): Promise<void> {
   const authority = readNativeCallerAuthorityV1(invocation.capabilities);
-  if (workspace !== authority.repositoryRoot) throw Error("Actual native transpile workspace required");
+  requireNativeCallerCheckoutV1(authority,workspace,"orchestration.native-transpile-workspace-refused");
   const name = nativeTranspileBinaryNameV1(platform);
   const destination = nativeTranspilePublicationPathV1(workspace, authority.original.buildMode, platform);
-  await buildAdmittedCargoArtifactsV1(join(sourceRoot, relative(workspace, import.meta.dirname), "Cargo.toml"), ["--bin", "semio-native-transpile"], workspace, {
+  await buildAdmittedCargoArtifactsV1(join(sourceRoot, relative(findWorkspaceRoot(import.meta.dirname), import.meta.dirname), "Cargo.toml"), ["--bin", "semio-native-transpile"], workspace, {
     producer: "artifact",
     sourceRoot,
     invocation,
@@ -51,7 +51,7 @@ export async function ensureNativeTranspileV1(workspace: string, invocation: Scr
 class NativeTranspileBuildScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const platform = segments.length ? requireHostPlatformBuildArgumentsV1(segments, process.platform) : process.platform;
-    await buildNativeTranspileV1(this.repoRoot, this.invocation, platform);
+    await buildNativeTranspileV1(this.repoRoot, this.invocation, platform, undefined, this.implementationRoot);
   }
 }
 

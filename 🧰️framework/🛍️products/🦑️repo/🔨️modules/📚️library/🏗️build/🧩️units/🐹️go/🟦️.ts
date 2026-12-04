@@ -343,14 +343,20 @@ export function planGoUnitsV1(snapshot: GoWorkspaceSnapshotV1, options: {readonl
 }
 
 /** 🧩️ Applies a Go compiler overlay (`{Replace: {virtual: real}}` as the repository's canonical layout writes it: member directories contribute their implementation file to the parent package, case leaves become its tests) to a workspace snapshot: the real files that only exist through the overlay disappear, their virtual paths appear, reads and `realPath` follow the overlay. Paths in `replace` are absolute and below `root`; entries outside it are ignored. */
-export function applyGoOverlayV1(snapshot: {readonly files: readonly string[]; readonly read: (path: string) => string}, root: string, replace: Readonly<Record<string, string>>, excludedDirectories: readonly string[] = []): GoWorkspaceSnapshotV1 {
+export function goOverlayInventoryV1(files: readonly string[], root: string, replace: Readonly<Record<string, string>>, excludedDirectories: readonly string[] = []): {readonly files: readonly string[]; readonly replacements: ReadonlyMap<string,string>} {
   const prefix = root.endsWith("/") ? root : root + "/", relative = (path: string): string | undefined => path.startsWith(prefix) ? path.slice(prefix.length) : undefined;
   const virtualToReal = new Map<string, string>(), realSources = new Set<string>();
   for (const [virtual, real] of Object.entries(replace)) {const from = relative(virtual), to = relative(real); if (from !== undefined && to !== undefined) {virtualToReal.set(from, to); realSources.add(to);}}
-  const excluded = new Set(excludedDirectories), moduleDirs = snapshot.files.filter(path => path === "go.mod" || path.endsWith("/go.mod")).map(path => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+  const excluded = new Set(excludedDirectories), moduleDirs = files.filter(path => path === "go.mod" || path.endsWith("/go.mod")).map(path => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
   const below = (path: string): string[] => {let best = ""; for (const dir of moduleDirs) if ((dir === "" || path.startsWith(dir + "/")) && dir.length >= best.length) best = dir; return path.slice(best === "" ? 0 : best.length + 1).split("/").slice(0, -1);};
-  const files = [...snapshot.files.filter(path => !realSources.has(path) && !(path.endsWith(".go") && below(path).some(segment => excluded.has(segment)))), ...virtualToReal.keys()];
-  return {files, read: path => snapshot.read(virtualToReal.get(path) ?? path), realPath: path => virtualToReal.get(path) ?? path};
+  return {files:[...files.filter(path => !realSources.has(path) && !(path.endsWith(".go") && below(path).some(segment => excluded.has(segment)))), ...virtualToReal.keys()],replacements:virtualToReal};
+}
+
+/** 🧰️ Reads Go virtual inputs by following the owned overlay to their physical sources. */
+export function applyGoOverlayV1(snapshot: {readonly files: readonly string[]; readonly read: (path: string) => string}, root: string, replace: Readonly<Record<string, string>>, excludedDirectories: readonly string[] = []): GoWorkspaceSnapshotV1 {
+  const {files,replacements}=goOverlayInventoryV1(snapshot.files,root,replace,excludedDirectories);
+  const realPath=(path:string):string=>replacements.get(path)??path;
+  return {files,read:path=>snapshot.read(realPath(path)),realPath};
 }
 
 /** 🗜️ Splits an `ar` archive into its members (name to bytes). */

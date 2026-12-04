@@ -162,12 +162,16 @@ func (p LanguageProtocol) Refuse(languages []string, refusal *LanguageRefusal) s
 	return strings.Join(lines, "\n")
 }
 
-// ✍️Format fills {name} placeholders of one text.
+var messageField = regexp.MustCompile(`\{[a-zA-Z]+\}`)
+
+// ✍️Format fills authored placeholders once and copies each value literally.
 func Format(text string, values map[string]string) string {
-	for name, value := range values {
-		text = strings.ReplaceAll(text, "{"+name+"}", value)
-	}
-	return text
+	return messageField.ReplaceAllStringFunc(text, func(field string) string {
+		if value, ok := values[field[1:len(field)-1]]; ok {
+			return value
+		}
+		return field
+	})
 }
 
 // 💬️Say renders a registry text in one language.
@@ -189,6 +193,7 @@ var Builtin = map[string]Text{
 	"noRepository":          Text{"en": "No repository found: {start} and its parents lack a paired package.json (with workspaces) and 📋️project.json. Run repo inside a checkout, or set SEMIO_WORKSPACE_ROOT.", "de": "Kein Repository gefunden: {start} und seine übergeordneten Ordner haben kein gepaartes package.json (mit workspaces) und 📋️project.json. Starte repo in einem Checkout oder setze SEMIO_WORKSPACE_ROOT."},
 	"rootUnreadable":        Text{"en": "The file {file} cannot be read.", "de": "Die Datei {file} ist nicht lesbar."},
 	"rootMalformed":         Text{"en": "The file {file} is not valid JSON.", "de": "Die Datei {file} ist kein gültiges JSON."},
+	"registry.changed":      Text{"en": "The runtime registry {path} changed after native validation. Retry the command.", "de": "Die Laufzeitregistratur {path} wurde nach der nativen Prüfung geändert. Wiederhole den Befehl."},
 	"registry.unreadable":   Text{"en": "The runtime registry {path} cannot be read.", "de": "Die Laufzeitregistratur {path} ist nicht lesbar."},
 	"registry.malformed":    Text{"en": "The runtime registry {path} is malformed (field: {subject}).", "de": "Die Laufzeitregistratur {path} ist fehlerhaft aufgebaut (Feld: {subject})."},
 	"registry.contract":     Text{"en": "The runtime registry declares contract {found}, this launcher implements contract {expected}. Rebuild and reinstall the launcher with: {command}", "de": "Die Laufzeitregistratur deklariert Vertrag {found}, dieser Launcher setzt Vertrag {expected} um. Baue den Launcher neu und installiere ihn mit: {command}"},

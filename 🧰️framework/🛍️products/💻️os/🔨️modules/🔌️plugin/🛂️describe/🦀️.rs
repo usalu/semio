@@ -222,6 +222,17 @@ pub fn descriptor_freshness_fault(assembled: &[u8], committed: &[u8]) -> Option<
     }
 }
 
+/// 📰️ Refuses JSON that is not the catalog projection of the assembled descriptor.
+pub fn descriptor_json_freshness_fault(assembled: &[u8], committed: &[u8]) -> Option<String> {
+    let descriptor: PackageDescriptor = match store::pack_rt::decode_wire_value(assembled).ok().and_then(|value| semio_framework_value::FromValue::from_value(value).ok()) {
+        Some(descriptor) => descriptor,
+        None => return Some("the assembled descriptor does not decode".into()),
+    };
+    let value = semio_framework_value::ToValue::to_value(&descriptor);
+    let json = semio_framework::CanonicalDescriptorValue::catalog_json(&value);
+    (json.as_bytes() != committed).then(|| "the committed descriptor JSON differs from the assembled one, so it is stale".into())
+}
+
 #[cfg(test)]
 #[path = "🧪️tests/🧭️freshness/🦀️.rs"]
 mod freshness_tests;

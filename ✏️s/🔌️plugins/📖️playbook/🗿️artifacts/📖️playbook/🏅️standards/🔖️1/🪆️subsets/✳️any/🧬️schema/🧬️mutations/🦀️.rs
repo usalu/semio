@@ -34,8 +34,7 @@ use serde::{Deserialize, Serialize};
 pub enum PlaybookMutation {
     ChangeTitle(ChangeTitle),
 }
-dsl::original_pack_value_operation_receiving!(PlaybookMutation);
-dsl::artifact_persisted_binary_operation!(PlaybookMutation);
+dsl::artifact_persisted_tagged_binary_operation!(PlaybookMutation, include_str!("../../🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio"), decoded_receiver);
 //#endregion 🔖️Mutations
 
 pub use super::change_title::{change_title_operation, ChangeTitle};

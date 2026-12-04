@@ -1,0 +1,16 @@
+[
+  {
+    "items": 0,
+    "copy": 0,
+    "release": 0,
+    "reserved": 552,
+    "expectedCopy": 0
+  },
+  {
+    "items": 1,
+    "copy": 17,
+    "release": 9,
+    "reserved": 552,
+    "expectedCopy": 569
+  }
+]

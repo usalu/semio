@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { BundleScript, scriptInvocationBudget, createRenewableIssuedResourceControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation, scriptInvocationEnvironment } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1 } from "./📥️invocation/🟦️.ts";
+import { readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1 } from "./📥️invocation/🟦️.ts";
 import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus } from "../../../🏃️process/🟦️.ts";
 import {repositoryCargoTestPolicyV1} from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -34,7 +34,7 @@ export class CargoRelayScript extends BundleScript {
     try {
       const control=scriptCompilerAdmissionControlV1(this.invocation,"cargo:relay",scriptInvocationBudget(this.invocation,budgetMs));
       const manifest=cargoInvocationManifestV1(args,process.cwd()),focus=focusFromCargoArgumentsV1(args),mode=readBuildMode(process.env.SEMIO_BUILD_MODE),compiles=["build","rustc","check","run","clippy","test","bench","doc"].includes(args[0]??"");
-      const withStore=<T,>(body:Parameters<typeof withRepositoryCompilerStoreV1<T>>[4])=>compiles?withRepositoryCompilerLaneV1(this.repoRoot,mode,control,process.env,{crates:focus.length?focus:[manifest],unitCache:["build","check","test","run","bench"].includes(args[0]??"")},body):withRepositoryCompilerStoreV1(this.repoRoot,mode,control,process.env,body);
+      const withStore=<T,>(body:Parameters<typeof withRepositoryCompilerStoreV1<T>>[4])=>compiles?withRepositoryCompilerLaneV1(this.originalRoot,mode,control,process.env,{crates:focus.length?focus:[manifest],unitCache:["build","check","test","run","bench"].includes(args[0]??"")},body):withRepositoryCompilerStoreV1(this.originalRoot,mode,control,process.env,body);
       process.exitCode = await withStore((store,control)=>withRepositoryCargoInputsV1({invocation:this.invocation,consumption:repositoryCargoConsumptionV1(args,"artifact"),workspace:this.repoRoot,cwd:process.cwd(),manifest,args,network:repositoryCargoNetworkV1(this.invocation,this.repoRoot),control,storage:store.storage,environment:store.environment},input=>cargoStreamingStatus([...input.selections[0]!.arguments],process.cwd(),input.environment,{invocation:this.invocation,control:input.control,storage:store.storage,sourceBoundary:store.sourceBoundary,policy:{...repositoryCargoArtifactBuildPolicyV1(process.cwd(),this.repoRoot,store.environment),buildDirectory:store.buildDirectory,captureDirectory:store.captureDirectory,budgetMs:scriptInvocationBudget(this.invocation,budgetMs)}})));
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
@@ -53,7 +53,7 @@ export class NativeScript extends BundleScript {
       const original=readNativeOwnerCapabilities(this.invocation.capabilities),request=nativeOwnerTestManifestRequestV1(args.slice(1)),path=resolve(this.repoRoot,request.manifest),cwd=resolve(this.repoRoot,request.cwd),transported=consumeOwnerArgumentsV1(process.env),arguments_=[...request.args,...transported.arguments];
       const policy=this.invocation.policy,control=this.invocation.control,{signal,remainingMilliseconds,publish,yieldContinuation}=control,authority=JSON.stringify({policy,capabilities:original});
       const retain=():void=>{if(this.invocation.policy!==policy||this.invocation.capabilities!==original||this.invocation.control!==control||control.signal!==signal||control.remainingMilliseconds!==remainingMilliseconds||control.publish!==publish||control.yieldContinuation!==yieldContinuation||JSON.stringify({policy:this.invocation.policy,capabilities:this.invocation.capabilities})!==authority)throw Error("Original native owner invocation changed");if(original.cargoExecutionBackend)requireRepositoryCargoExecutionV1(this.repoRoot,original.cargoExecutionBackend.request,this.invocation);};
-      if(original.repositoryRoot!==this.repoRoot||resolve(this.repoRoot,original.command.manifest)!==path||resolve(this.repoRoot,original.command.workingDirectory)!==cwd||original.command.program!==request.command||original.command.arguments.length!==arguments_.length||original.command.arguments.some((argument,index)=>argument!==arguments_[index])||typeof transported.environment.CARGO_TARGET_DIR!=="string"||resolve(this.repoRoot,original.artifactDirectory)!==resolve(this.repoRoot,transported.environment.CARGO_TARGET_DIR))throw Error("Original native caller command refused");
+      if(!sameCallerCheckoutV1(original,this.repoRoot)||resolve(this.repoRoot,original.command.manifest)!==path||resolve(this.repoRoot,original.command.workingDirectory)!==cwd||original.command.program!==request.command||original.command.arguments.length!==arguments_.length||original.command.arguments.some((argument,index)=>argument!==arguments_[index])||typeof transported.environment.CARGO_TARGET_DIR!=="string"||resolve(this.repoRoot,original.artifactDirectory)!==resolve(this.repoRoot,transported.environment.CARGO_TARGET_DIR))throw Error("Original native caller command refused");
       retain();
       await advanceScriptInvocation(this.invocation,"native:owner-command","running");
       retain();
@@ -69,7 +69,7 @@ export class NativeScript extends BundleScript {
       });
       if(new Set(policies.map(policy=>policy.manifestPath)).size!==policies.length)throw Error("Duplicate native test manifest authority");
       env.SEMIO_CARGO_TEST_POLICIES=JSON.stringify(policies);
-      const preparation=repositoryCargoPreparationStorageV1(this.repoRoot);
+      const preparation=repositoryCargoPreparationStorageV1(this.originalRoot,original.codeRoot);
       env.SEMIO_EXACT_CARGO_PREPARATION=JSON.stringify(readExactCargoLawPreparationV1({version:1,command:process.execPath,args:[preparation.program,"synchronize","--cargo-arguments"],cwd:this.repoRoot,environment:{SEMIO_WORKSPACE_ROOT:this.repoRoot,SEMIO_CARGO_PREPARATION_STORAGE:JSON.stringify(preparation)},maximumOutputLines:original.transport.maximumLines}));
       if (process.env.SEMIO_WASM_BUILD_REQUIRED === "1") Object.assign(env,ownerEnvironmentV1(cwd,["wasm"],undefined,callerEnvironment));
       const childControl=createRenewableIssuedResourceControlV1(scriptCompilerAdmissionControlV1(this.invocation,"native:owner-command",0),nativeChildDeadlinePolicyV1(original.child),0);

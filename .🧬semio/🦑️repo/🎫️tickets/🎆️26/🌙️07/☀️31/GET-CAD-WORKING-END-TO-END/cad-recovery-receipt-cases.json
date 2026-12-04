@@ -1,0 +1,20 @@
+[
+  {
+    "name": "matching-receipt",
+    "component": "same",
+    "witness": "same",
+    "accepted": true
+  },
+  {
+    "name": "stale-component",
+    "component": "other",
+    "witness": "same",
+    "accepted": false
+  },
+  {
+    "name": "stale-witness",
+    "component": "same",
+    "witness": "other",
+    "accepted": false
+  }
+]

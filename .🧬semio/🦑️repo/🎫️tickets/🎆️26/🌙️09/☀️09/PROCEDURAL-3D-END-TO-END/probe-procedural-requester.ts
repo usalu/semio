@@ -1,4 +1,5 @@
 import { replayEditorDocument } from "./replay-editor-document.ts";
+import { requesterArchiveEffect } from "./requester-archive-effect.ts";
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { Session } from "node:inspector";
@@ -76,9 +77,10 @@ let exactTick = capturedHost ? JSON.parse(await readFile(join(capturedHost, "tic
 let ingressSequence = 1n;
 const providers = new Map<string, { pluginId: string; directory: string; manifest: any; api?: any; seq: bigint }>();
 const replayArchives = process.env.SEMIO_NODE_PROBE_ARCHIVES === "1";
-const archives: Array<{parent_pack:number[];parent_spr:number[];members:[]}> = [];
+const archives: Array<{parent_pack:number[];parent_spr:number[];members:[];origin?:{receiver:number;operation:bigint;generation:bigint}}> = [];
 let archiveFrames: ReturnType<typeof decodeAppFrame>[] | undefined;
 let lastOperation: string | undefined;
+let tessellationReplies = 0;
 const recordedMath = recordedMathPrefix ? {
   request: (await readFile(recordedMathPrefix + "-request.json", "utf8")).trim(),
   answer: await readFile(recordedMathPrefix + "-answer.pack"),
@@ -148,6 +150,10 @@ async function invokePending(): Promise<void> {
     if (answer.status !== "answered") throw new Error("Provider request " + answer.status);
     const answerBytes = "ok" in answer.result ? answer.result.ok : answer.result.fault;
     log("extension reply", request.req.toString(), request.extensionId, answer.turns, answerBytes.length, json(decodePackValue(answerBytes))?.slice(0, 500));
+    if (process.env.SEMIO_NODE_PROBE_CAPTURE_PACK === "1" && request.capability === "tessellate") {
+      log("tessellation exact Pack", request.req.toString(), "ok" in answer.result ? "ok" : "fault", Buffer.from(answerBytes).toString("base64"));
+    }
+    if (request.capability === "tessellate" && "ok" in answer.result) tessellationReplies += 1;
     const { prologue, terminal } = guestAnswerPages(answerBytes);
     for (const page of prologue) operationAcks.push({ kind: "http-chunk", payload: { req: request.req, params: { bytes: Array.from(page), done: false } } });
     operationAcks.push({ kind: "completed", payload: { req: request.req, outcome: { tag: "ok" in answer.result ? "ok" : "fault", val: Array.from(terminal) } } });
@@ -189,8 +195,13 @@ async function poll(label: string, event?: unknown, page?: unknown, batch?: read
       log("shell frame", crossing, Object.keys(frame)[0], json(value ?? frame)?.slice(0, 500));
       return { tag: "app-frame", frame: Object.keys(frame)[0] };
     }
-    if (replayArchives && effect.tag === "load-document") {
-      archives.push({parent_pack:Array.from(effect.val.docPack),parent_spr:Array.from(effect.val.spr),members:[]});
+    if (replayArchives) {
+      const archive = requesterArchiveEffect(effect);
+      if (archive) {
+        const origin = "operationOrigin" in archive ? archive.operationOrigin : undefined;
+        archives.push({parent_pack:archive.loadDocument.pack,parent_spr:archive.loadDocument.spr,members:[],...(origin ? {origin} : {})});
+        log("captured host-normalized archive", json(origin ?? null));
+      }
     }
     if (effect.tag === "invoke-extension") requests.push(wireExtensionInvocation(effect).invokeExtension);
     if (effect.tag === "dispatch-action") {
@@ -301,7 +312,8 @@ if (profilePath) {
 async function applyEditorArchive() {
   const archive = archives.shift();
   if (!archive) throw Error("No authored load-document effect from the compiled editor");
-  log("applying emitted document", archive.parent_pack.length, archive.parent_spr.length);
+  if (archive.origin && (archive.origin.receiver !== instance || !completedOperations.has(archive.origin.operation.toString()))) throw Error("Archive has no completed operation for this requester");
+  log("applying emitted document", archive.parent_pack.length, archive.parent_spr.length, json(archive.origin ?? null));
   await replayEditorDocument(archive, () => ++sequence, async (command, seq) => {
     archiveFrames = [];
     const pages = createShardCommandIngressPages({ owner: BigInt(instance), generation: 1n,
@@ -325,7 +337,7 @@ async function applyEditorArchive() {
 }
 
 async function drive(): Promise<boolean> {
-  if (scenario === "open-only" || scenario === "example-after-open") {
+  if (scenario === "open-only" || scenario === "example-after-open" || scenario === "addressed-example-after-open") {
     let idle = false;
     for (let count = 0; count < continuationLimit && !idle; count += 1) {
       const turn = await poll("open-only continuation");
@@ -334,7 +346,7 @@ async function drive(): Promise<boolean> {
     if (!idle || scenario === "open-only") return idle;
     const before = archives.length;
     const previousOperation = lastOperation;
-    if (!await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, true)) return false;
+    if (!await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, scenario === "example-after-open")) return false;
     for (let count = 0; count <= setupLimit; count += 1) {
       if (archives.length > before && lastOperation && lastOperation !== previousOperation && completedOperations.has(lastOperation)) {
         log("post-idle example published archive", lastOperation, archives.length - before);
@@ -344,7 +356,15 @@ async function drive(): Promise<boolean> {
     }
     return false;
   }
-  if ((scenario === "example" || scenario === "integrated") && !await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, true)) return false;
+  if ((scenario === "example" || scenario === "integrated") && process.env.SEMIO_NODE_PROBE_ADDRESSED_EXAMPLE === "1") {
+    let idle = false;
+    for (let count = 0; count < continuationLimit && !idle; count += 1) {
+      const turn = await poll("settle before addressed example");
+      idle = turn.status.tag === "idle" && !patchAck && operationAcks.length === 0;
+    }
+    if (!idle) return false;
+  }
+  if ((scenario === "example" || scenario === "integrated") && !await command("setActiveExample", { exampleId: "hexagonal-mushroom-column", windowId: editPreview }, process.env.SEMIO_NODE_PROBE_ADDRESSED_EXAMPLE !== "1")) return false;
   if (scenario === "integrated") {
     const genesis = lastOperation;
     for (let count = 0; count < setupLimit && genesis && !completedOperations.has(genesis); count += 1) await poll("settle example genesis");
@@ -410,7 +430,11 @@ async function drive(): Promise<boolean> {
       }
     }
     const turn = await poll("post-tick continuation");
-    if (turn.status.tag === "idle" && !patchAck) return !recordedMath;
+    if (turn.status.tag === "idle" && !patchAck && operationAcks.length === 0 && requests.length === 0 && pendingTicks.length === 0) {
+      if (process.env.SEMIO_NODE_PROBE_REQUIRE_TESSELLATION === "1" && tessellationReplies < 2) throw Error("Fewer than two actual tessellation replies");
+      log("requester idle after tessellation replies", tessellationReplies);
+      return !recordedMath;
+    }
   }
   return false;
 }

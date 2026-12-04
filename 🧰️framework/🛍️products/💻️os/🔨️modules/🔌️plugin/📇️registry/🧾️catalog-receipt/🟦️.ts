@@ -42,14 +42,27 @@ export function recordingCatalogViewV1(inner:RegistryCatalogInputView,root:strin
  }};
 }
 
+/** 🔎️ The current answer to one recorded observation, `unreadable` when the view cannot answer it. */
+function observationAnswer(op:CatalogObservationV1[0],path:string,view:RegistryCatalogInputView,root:string):string{
+ try{return op==="dir"?directoryFact(join(root,path)):op==="kind"?String(view.kind(path)):op==="text"?digest(view.readText(path)):digest(view.readBytes(path));}catch{return "unreadable";}
+}
+
 /** ✅️ Whether every observation of the receipt still has the same answer under `root`, contents and kinds read through `view`. */
 export function catalogReceiptHoldsV1(receipt:CatalogReceiptV1,view:RegistryCatalogInputView,root:string):boolean{
- for(const [op,path,fact] of receipt.inputs){
-  let actual:string;
-  try{actual=op==="dir"?directoryFact(join(root,path)):op==="kind"?String(view.kind(path)):op==="text"?digest(view.readText(path)):digest(view.readBytes(path));}catch{return false;}
-  if(actual!==fact)return false;
- }
- return true;
+ return receipt.inputs.every(([op,path,fact])=>{const actual=observationAnswer(op,path,view,root);return actual!=="unreadable"&&actual===fact;});
+}
+
+/** 🔏️ The digest of everything one render of the catalog depends on: the generator, the publication sources (`sources`, workspace paths) and the current answer to every observed input. Changing any one of them changes the digest, so it is the cache input of the generating target. */
+export function catalogInputsDigestV1(root:string,observations:readonly CatalogObservationV1[],view:RegistryCatalogInputView,sources:readonly string[]):string{
+ const hash=createHash("sha256").update(catalogGeneratorDigestV1(root)+"\0");
+ for(const path of [...sources].sort()){let bytes:Uint8Array|string="absent";try{bytes=readFileSync(join(root,path));}catch{}hash.update("source\0"+path+"\0"+digest(bytes)+"\0");}
+ for(const [op,path] of observations)hash.update(op+"\0"+path+"\0"+observationAnswer(op,path,view,root)+"\0");
+ return hash.digest("hex");
+}
+
+/** 📖️ The receipt of the catalog at `outDir` when it was written by the present generator, `undefined` otherwise. */
+export function readCatalogReceiptV1(root:string,outDir:string):CatalogReceiptV1|undefined{
+ try{const receipt=JSON.parse(readFileSync(join(outDir,CATALOG_RECEIPT_FILE),"utf8")) as CatalogReceiptV1;return receipt.version===1&&Array.isArray(receipt.inputs)&&receipt.generator===catalogGeneratorDigestV1(root)?receipt:undefined;}catch{return undefined;}
 }
 
 /** 🧬️ The digest of the generator: path and content of every source and data file of {@link CATALOG_GENERATOR_SOURCES_V1}, tests and generated trees left out. */
@@ -92,8 +105,6 @@ export function writeCatalogReceiptV1(root:string,outDir:string,inputs:readonly 
 
 /** 🔁️ Whether the catalog at `outDir` is current: a receipt exists, the generator and the outputs hash as recorded and every observed input still answers the same. A hash comparison and a replay of the observed reads, no render. */
 export function catalogReceiptCurrentV1(root:string,outDir:string,view:RegistryCatalogInputView):boolean{
- let receipt:CatalogReceiptV1;
- try{receipt=JSON.parse(readFileSync(join(outDir,CATALOG_RECEIPT_FILE),"utf8")) as CatalogReceiptV1;}catch{return false;}
- if(receipt.version!==1||!Array.isArray(receipt.inputs))return false;
- return receipt.generator===catalogGeneratorDigestV1(root)&&receipt.outputs===catalogOutputsDigestV1(outDir)&&catalogReceiptHoldsV1(receipt,view,root);
+ const receipt=readCatalogReceiptV1(root,outDir);
+ return receipt!==undefined&&receipt.outputs===catalogOutputsDigestV1(outDir)&&catalogReceiptHoldsV1(receipt,view,root);
 }

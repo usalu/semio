@@ -20,6 +20,8 @@
         "parentBoundBasisPoints": 1800,
         "parentBoundMinimumMegabytes": 3072,
         "parentBoundMaximumMegabytes": 6144,
+        "parentHardMegabytes": 9216,
+        "parentHardDecisions": 3,
         "hostShortAvailableMegabytes": 1024,
         "decisionMilliseconds": 30000,
         "reportMilliseconds": 300000
@@ -39,6 +41,7 @@
             "heap-bound": "the parent of the read is above its bound",
             "host-short": "the host is short of memory"
           },
+          "heapRefusal": "graph read ended: the parent of the read holds {parent} MB, above its hard budget of {hard} MB for {decisions} decisions in a row, with {done} of {owners} owners stored; the read ends with this typed reason, the stored owners stay and the next read starts from them",
           "refusal": "graph read refused: the host has {available} MB free and its swap holds {swap} of {total} MB while the read stands at its minimum width; the read ends with {done} of {owners} owners stored and the next one starts when the host has room"
         },
         "de": {
@@ -53,6 +56,7 @@
             "heap-bound": "der Elternprozess des Laufs steht über seiner Grenze",
             "host-short": "dem Host fehlt Speicher"
           },
+          "heapRefusal": "Graph-Lauf beendet: der Elternprozess des Laufs hält {parent} MB, über seinem harten Budget von {hard} MB, {decisions} Entscheidungen in Folge, bei {done} von {owners} gespeicherten Eigentümern; der Lauf endet mit diesem typisierten Grund, die gespeicherten Eigentümer bleiben und der nächste Lauf beginnt bei ihnen",
           "refusal": "Graph-Lauf abgelehnt: der Host hat {available} MB frei und sein Swap hält {swap} von {total} MB, während der Lauf bei seiner Mindestbreite steht; der Lauf endet mit {done} von {owners} gespeicherten Eigentümern und der nächste beginnt, wenn der Host Platz hat"
         }
       }

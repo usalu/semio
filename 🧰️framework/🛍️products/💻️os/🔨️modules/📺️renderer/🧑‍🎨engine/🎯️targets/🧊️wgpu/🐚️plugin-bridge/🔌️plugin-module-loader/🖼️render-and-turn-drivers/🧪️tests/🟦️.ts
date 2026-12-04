@@ -192,6 +192,7 @@ test("background drain submits a handed-off acknowledgement once", async () => {
   const ack = { kind: "fixture-ack" };
   const submitted: unknown[][] = [];
   const ports = {
+    publishBackgroundRevisionV1: () => {}, stashOperationPublication: () => {},
     WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2,
     scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }),
     drainTypedOperationBatches: async (_budget: number, _live: unknown, step: () => Promise<unknown>) => { await step(); return { polls: 1, stopped: "idle" }; },
@@ -208,6 +209,44 @@ test("background drain submits a handed-off acknowledgement once", async () => {
 
 import bodyRevisions from "./🧫️body-revision.json";
 import { driveSpawnedJob } from "../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts";
+
+test("the standing drain wakes for body revisions accepted after a completion turn", async () => {
+  const { publishBackgroundRevisionV1 } = loadProductFunctionsSyncV1(new URL("../🟦️.ts", import.meta.url), ["publishBackgroundRevisionV1"], {});
+  using database = new Database(":memory:");
+  for (const row of bodyRevisions) {
+    const oracle = database.query("select (? > ? and ?) as wakes").get(row.after, row.before, Number(row.live)) as { wakes: number };
+    const actorIdByInstance = new Map([[7, "actor"]]);
+    const publications: unknown[] = [];
+    let wakes = 0;
+    const route = {
+      bodyRevision: row.before,
+      lifecycle: { activation: {} },
+      accept: async () => {
+        route.bodyRevision = row.after;
+        if (!row.live) actorIdByInstance.set(7, "replacement");
+        return [];
+      },
+    };
+    const ports = {
+      publishBackgroundRevisionV1, stashOperationPublication: (instance: number, value: unknown) => publications.push({ instance, value }),
+      WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 4, WGPU_SPAWNED_JOB_ROUNDS: 2,
+      scanTypedOperationPages, wireTurnStatusTag, createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }),
+      drainTypedOperationBatches: async (_budget: number, _live: unknown, step: () => Promise<unknown>) => { await step(); return { polls: 1, stopped: "idle" }; },
+      serializeWgpuActorCall: (_actor: string, work: () => Promise<unknown>) => work(), yieldWgpuUi: async () => {},
+      getShardClient: () => ({}), takeSpawnedJobs: () => [], forgetSpawnedJobs: () => {},
+      pendingTurnEffects: new Map(), shellFrameBytes: () => null,
+      submitTurn: async () => ({ status: "idle", uiPatches: [], effects: [], deferredEvents: 0 }),
+    };
+    const create = factory("../🟦️.ts", "createTurnDrivers", ports);
+    const driver = create({
+      requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined,
+      state: {}, closingInstances: new Set(), actorIdByInstance, pluginId: "fixture", requestRuntimeWake: () => { wakes++; },
+    });
+    await driver.drainTypedOperations(7);
+    expect(wakes).toBe(oracle.wakes);
+    expect(publications).toEqual(row.wakes ? [{ instance: 7, value: { completed: false, uiScope: { kind: "full" } } }] : []);
+  }
+});
 
 test("accepted live body revisions wake exactly once",()=>{
  const publish=loadProductFunctionsSyncV1(new URL("../🟦️.ts",import.meta.url),["publishBackgroundRevisionV1"],{}).publishBackgroundRevisionV1;
@@ -232,4 +271,218 @@ test("isolated progress and completion publish accepted body changes",async()=>{
 
 test("render-only spawned jobs schedule their background drain",async()=>{
  let tracked="",drains=0;const route={trackBodySurface:(surface:string)=>{tracked=surface;},accept:async()=>[],project:async()=>({document:"fixture"})},ports={pendingTurnEffects:new Map(),wgpuHostEffect:(effect:unknown)=>effect,wgpuDocumentEffectHandoffs:new WgpuDocumentEffectHandoffs(),serializeWgpuActorCall:(_actor:string,work:()=>Promise<unknown>)=>work(),declareWgpuBootSubphase:()=>({leave(){}}),RETAINED_DOCUMENT_OPPORTUNITIES:1,encodePackValue:()=>[],submitTurn:async()=>({status:"idle",uiPatches:[],effects:[{tag:"spawn-job"}]}),leftoverFriendlyEffects:()=>[]};const create=factory("../🟦️.ts","createRenderSurface",ports),renderer=create({requireActorId:()=>"actor",requireUiRoute:()=>route,executeFor:()=>undefined,uiRouteByInstance:new Map([[7,route]]),drainTypedOperations:()=>{drains++;}});await renderer.renderSurface(7,"surface","body",{});expect(tracked).toBe("surface");expect(drains).toBe(1);
+});
+
+
+test("timer delivery uses the captured lifecycle, accepts patches and retains host effects", async () => {
+  const id = 9007199254740993n, calls: bigint[] = [], effects: unknown[] = [], frames: unknown[] = [];
+  let wakes = 0, revoked = false, delayed = false;
+  const gate = Promise.withResolvers<void>();
+  const activation = { assertActive() { if (revoked) throw Error("retired"); } };
+  const turn = { status: "idle", uiPatches: [], effects: [{ tag: "notify", val: { message: "timer" } }] };
+  const route = { bodyRevision: 0, lifecycle: { activation, pollTimer: async (value: bigint) => { calls.push(value); return turn; } }, accept: async () => { route.bodyRevision++; return []; } };
+  const ports = { FRAMEWORK_RESERVED_JOB_KIND: "reserved", DEFAULT_SHARD_BUDGET: {}, WGPU_TYPED_OPERATION_SETTLE_LIMIT: 0, WGPU_TYPED_OPERATION_DRAIN_BUDGET: 1, WGPU_TYPED_OPERATION_EFFECT_CAPACITY: 8, WGPU_SPAWNED_JOB_ROUNDS: 1, scanTypedOperationPages, wireTurnStatusTag, coerceTurnResult: (value: unknown) => value, createTurnOutcomeBroadcast: () => ({ push: (value: unknown) => frames.push(value), stream: null }), serializeWgpuActorCall: async (_actor: string, work: () => Promise<unknown>) => { if (delayed) await gate.promise; return work(); }, yieldWgpuUi: async () => {}, getShardClient: () => ({}), takeSpawnedJobs: () => [], forgetSpawnedJobs: () => {}, shellFrameBytes: () => null, stashLeftoverHostEffects: (_instance: number, value: unknown[]) => effects.push(...value), pendingTurnEffects: new Map(), stashOperationPublication: () => {}, drainTypedOperationBatches: async () => ({ polls: 0, stopped: "idle" }), publishBackgroundRevisionV1: () => {}, submitTurn: async () => { throw Error("timer bypassed lifecycle"); } };
+  const create = factory("../🟦️.ts", "createTurnDrivers", ports);
+  const driver = create({ requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => (work: () => Promise<unknown>) => work(), state: {}, closingInstances: new Set(), actorIdByInstance: new Map([[7, "actor"]]), pluginId: "fixture", requestRuntimeWake: () => { wakes++; } });
+  await driver.deliverTimer(7, "actor", activation, id);
+  expect(calls).toEqual([id]);
+  expect(effects).toEqual(turn.effects);
+  expect(wakes).toBe(1);
+  delayed = true;
+  const queued = driver.deliverTimer(7, "actor", activation, id);
+  revoked = true;
+  gate.resolve();
+  await queued;
+  expect(calls).toEqual([id]);
+});
+
+
+test("host-owned timer effects never enter the shell effect ledger", () => {
+  const pending = new Map<number, unknown[]>();
+  const url = new URL("../../../🎛️contributions-and-effects/🟦️.ts", import.meta.url);
+  const { wgpuHostEffect, stashLeftoverHostEffects } = loadProductFunctionsSyncV1(url, ["wgpuHostEffect", "stashLeftoverHostEffects"], { pendingTurnEffects: pending, offerWgpuClipboardEffect: () => false, admitSpawnedJob: () => false, shellFrameBytes: () => null });
+  const timer = { tag: "set-timer", val: { id: 7n, afterMs: 40, repeat: false } };
+  expect(wgpuHostEffect(timer)).toBeNull();
+  expect(stashLeftoverHostEffects(7, [timer])).toBe(0);
+  expect(pending.has(7)).toBe(false);
+});
+
+
+test("opening settles original turns in order before acknowledging lifecycle capture", async () => {
+  const first = { original: { id: 1 }, effects: [{ tag: "notify" }], uiPatches: [], status: "more-work" };
+  const second = { original: { id: 2 }, effects: [{ tag: "set-timer" }], uiPatches: [], status: "idle" };
+  const ack = { effects: [], uiPatches: [], status: "idle", coldPairIngress: { tag: "idle" } };
+  const accepted: unknown[] = [];
+  let phase = "captured", receipt: unknown = { kind: "captured" };
+  const lifecycle = { get pendingReceipt() { return receipt; }, progress: () => ({ kind: phase }), acknowledge: async () => { receipt = null; phase = "open"; return ack; } };
+  const { settleInstanceLifecycle } = await import("../../../🍽️ui-intake-and-route/🟦️.ts");
+  const { pendingTurnEffects } = await import("../../../🎛️contributions-and-effects/🟦️.ts");
+  pendingTurnEffects.delete(7);
+  await settleInstanceLifecycle(lifecycle as never, { accept: async (turn: unknown) => { accepted.push(turn); return []; } } as never, [first, second] as never, (work: () => Promise<unknown>) => work() as never, 7);
+  expect(accepted).toEqual([first, second, expect.objectContaining({ original: ack })]);
+  expect(pendingTurnEffects.get(7)).toEqual([{ tag: "notify" }]);
+  pendingTurnEffects.delete(7);
+  expect((accepted[0] as typeof first).original).toBe(first.original);
+});
+
+
+test("concurrent extension requests keep exact response ownership", async () => {
+  const fixture = await Bun.file(new URL("./🔀️concurrent-request.json", import.meta.url)).json();
+  const { createWgpuRequestTimers, registerWgpuActorTimers } = await import("../../../⏱️timers/🟦️.ts");
+  const { driveInboundRequest } = await import("../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts");
+  const { serializeWgpuActorCall } = await import("../../../🧵️shard-and-actor-calls/🟦️.ts");
+  const pending: Array<{ req: bigint; byte: number }> = [];
+  const activation = { assertActive() {} };
+  const response = (entry: { req: bigint; byte: number }) => ({ tag: "respond", val: { req: entry.req, outcome: { tag: "ok", val: [entry.byte] } } });
+  const { createRetiredRequests, retiredResponsesOnly } = await import("../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/retired.ts");
+    const ports = { driveInboundRequest, createRetiredRequests, retiredResponsesOnly, createWgpuRequestTimers, registerWgpuActorTimers, INBOUND_REQUEST_TURN_BUDGET: 64, serializeWgpuActorCall, getShardClient: () => ({ captureActorActivation: () => activation }), extensionRequestActivationReason: () => "test", GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES: 4096, GUEST_HOST_ANSWER_CEILING_BYTES: 4096, SemioFaultError: Error, submitTurn: async (_actor: string, events: any[], _page: unknown, owner: unknown) => {
+    if (owner !== activation) throw Error("wrong activation");
+    if (events.length) { const request = events[0].payload; pending.push({ req: request.req, byte: request.params.payload[0] }); await Promise.resolve(); if (pending.length > 1) return { status: "more-work", effects: [response(pending.pop()!)] }; return { status: "more-work", effects: [] }; }
+    const entry = pending.shift(); return { status: entry ? "more-work" : "idle", effects: entry ? [response(entry)] : [] };
+  } };
+  const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
+  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+  const results = await Promise.all(fixture.requests.map((row: { payload: number }) => actor.invoke("evaluate", Uint8Array.of(row.payload))));
+  using database = new Database(":memory:");
+  database.run("create table expected (position integer, answer integer)");
+  fixture.requests.forEach((row: { answer: number }, index: number) => database.run("insert into expected values (?, ?)", [index, row.answer]));
+  const oracle = database.query("select answer from expected order by position").all() as { answer: number }[];
+  expect(results.map((bytes: Uint8Array) => bytes[0])).toEqual(oracle.map(row => row.answer));
+  await actor.retireRequestActor();
+});
+
+
+test("failed instance opening disposes its registered timer owner", async () => {
+  let closed = 0, cancelled = 0;
+  const actors = new Map<number, string>(), lifecycles = new Map(), routes = new Map();
+  const lifecycle = { activation: { assertActive() {} }, open: async () => { throw Error("fixture-open-failed"); } };
+  const ports = { globalInstanceIds: { next: 7 }, activationReasonForAppId: () => "test", declareWgpuBootSubphase: () => ({ leave() {} }), DEFAULT_SHARD_BUDGET: {}, encodePackValue: () => [], createWgpuActorTimers: () => ({}), registerWgpuActorTimers: () => () => { closed++; }, mediaTransportPort: () => ({}), settleFailedInstanceOpen: async (error: unknown, cleanup: () => Promise<void>) => { await cleanup(); throw error; } };
+  const build = loadProductFunctionsSyncV1(new URL("../../🔌️plugin-handle/🟦️.ts", import.meta.url), ["buildPluginHandle"], ports).buildPluginHandle;
+  const { handle } = build({ pluginId: "fixture", manifest: {}, packageId: "fixture", componentSha256: "", state: { disposing: false, eventSeq: 0 }, actorIdByInstance: actors, closingInstances: new Set(), registry: { activate: async () => {}, cancel: () => { cancelled++; } }, shardClient: { captureInstanceLifecycle: () => lifecycle }, lifecycleByInstance: lifecycles, executeFor: () => (work: () => Promise<unknown>) => work(), uiRouteByInstance: routes, channelHandle: {}, channelRequests: {}, channelByInstance: new Map(), openingInstances: new Map(), retiringInstances: new Map(), releaseInstance: (id: number) => { actors.delete(id); lifecycles.delete(id); }, requireChannel: () => {}, renderSurface: () => {}, requireActorId: () => {}, deliverTimer: async () => {}, captureExtensionCompletion: () => {}, invoke: () => {}, dispatchInvokeExtension: () => {}, pushScopedContributions: () => {}, documentBackbone: () => {}, receiveDocumentBackbone: () => {}, codecActorId: () => {}, retireRequestActor: async () => {}, turnOutcomes: { push() {}, complete() {} } });
+  await expect(handle.createApp("fixture-app")).rejects.toThrow("fixture-open-failed");
+  expect(closed).toBe(1);
+  expect(cancelled).toBe(1);
+  expect(actors.size).toBe(0);
+});
+
+
+test("extension request remains owned until its timer answers", async () => {
+  const { createWgpuRequestTimers, registerWgpuActorTimers, observeWgpuActorTimers } = await import("../../../⏱️timers/🟦️.ts");
+  const { driveInboundRequest } = await import("../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts");
+  const { serializeWgpuActorCall } = await import("../../../🧵️shard-and-actor-calls/🟦️.ts");
+  const activation = { assertActive() {} }, id = 9007199254740993n, calls: string[] = [];
+  const ports = { driveInboundRequest, createWgpuRequestTimers, registerWgpuActorTimers, INBOUND_REQUEST_TURN_BUDGET: 64, serializeWgpuActorCall, getShardClient: () => ({ captureActorActivation: () => activation }), extensionRequestActivationReason: () => "test", GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES: 4096, GUEST_HOST_ANSWER_CEILING_BYTES: 4096, SemioFaultError: Error, submitTurn: async (actor: string, events: any[], _page: unknown, owner: unknown) => {
+    expect(owner).toBe(activation);
+    const event = events[0]; calls.push(event.kind);
+    const result = event.kind === "request" ? { status: "idle", effects: [{ tag: "set-timer", val: { id, afterMs: 0, repeat: false } }] } : { status: "idle", effects: [{ tag: "respond", val: { req: 1n, outcome: { tag: "ok", val: [42] } } }] };
+    if (event.kind === "timer") expect(event.payload.id).toBe(id);
+    observeWgpuActorTimers(actor, result);
+    return result;
+  } };
+  const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
+  const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: "fixture-timer", registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+  const result = await Promise.race([actor.invoke("evaluate", Uint8Array.of(42)), new Promise<never>((_, reject) => setTimeout(() => reject(Error("timer stalled")), 3000))]);
+  expect([...result]).toEqual([42]);
+  expect(calls).toEqual(["request", "timer"]);
+  await actor.retireRequestActor();
+});
+
+
+test("idle timer consumes retired replies but refuses an unknown future response", async () => {
+  const fixture = await Bun.file(new URL("./🔀️concurrent-request.json", import.meta.url)).json();
+  const { createWgpuRequestTimers, registerWgpuActorTimers, observeWgpuActorTimers } = await import("../../../⏱️timers/🟦️.ts");
+  const { driveInboundRequest } = await import("../../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📥️inbound-request/🟦️.ts");
+  const { serializeWgpuActorCall } = await import("../../../🧵️shard-and-actor-calls/🟦️.ts");
+  using database = new Database(":memory:");
+  for (const row of fixture.lateReplies) {
+    const expected = database.query("select cast(? as integer) <= 1 as accepted").get(row.replyId) as { accepted: number };
+    expect(Boolean(expected.accepted)).toBe(row.accepted);
+    const controller = new AbortController(), idle = Promise.withResolvers<void>(), activation = { assertActive() {} };
+    const actorName = "fixture-late-" + row.name;
+    const respond = (req: bigint, byte: number) => ({ tag: "respond", val: { req, outcome: { tag: "ok", val: [byte] } } });
+    const ports = { driveInboundRequest, createWgpuRequestTimers, registerWgpuActorTimers, INBOUND_REQUEST_TURN_BUDGET: 64, serializeWgpuActorCall, wireRespondAnswer: (await import("@semio-tech/framework-actor/wire-turn")).wireRespondAnswer, wireTurnStatusTag, getShardClient: () => ({ captureActorActivation: () => activation }), extensionRequestActivationReason: () => "test", GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES: 4096, GUEST_HOST_ANSWER_CEILING_BYTES: 4096, SemioFaultError: Error, submitTurn: async (id: string, events: any[]) => {
+      const event = events[0];
+      let effects: any[];
+      if (event.kind === "timer") { effects = [row.effect === "notify" ? { tag: "notify", val: {} } : respond(BigInt(row.replyId), 11)]; idle.resolve(); }
+      else if (event.payload.req === 1n) { effects = [{ tag: "set-timer", val: { id: 8n, afterMs: 0, repeat: false } }]; controller.abort(); }
+      else effects = [respond(event.payload.req, 22)];
+      const result = { status: "idle", effects, uiPatches: [], presence: [], coldPairIngress: { kind: "idle" } };
+      observeWgpuActorTimers(id, result);
+      return result;
+    } };
+    const create = loadProductFunctionsSyncV1(new URL("../../📞️extension-and-request-actors/🟦️.ts", import.meta.url), ["createRequestActor"], ports).createRequestActor;
+    const actor = create({ state: { requestActor: null, inboundRequestSeq: 0n }, pluginId: actorName, registry: { activate: async () => {}, cancel() {} }, captureExtensionCompletion() {} });
+    await expect(actor.invoke("evaluate", Uint8Array.of(11), { signal: controller.signal })).rejects.toThrow();
+    await idle.promise;
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (row.accepted) expect([...(await actor.invoke("evaluate", Uint8Array.of(22)))]).toEqual([22]);
+    else await expect(actor.invoke("evaluate", Uint8Array.of(22))).rejects.toThrow("unrouted-effect");
+    await actor.retireRequestActor();
+  }
+});
+
+test("the WGPU actor turn queue releases settled payloads without releasing a successor", async () => {
+  const { actorTurnChains, submitActorWork } = await import("../../../🧵️shard-and-actor-calls/🟦️.ts");
+  using database = new Database(":memory:");
+  database.exec("CREATE TEMP TABLE pending (turn INTEGER PRIMARY KEY)");
+  for (const row of fixture.actorTurnRetirement) {
+    database.exec("INSERT INTO pending VALUES (1), (2)");
+    const outstanding = () => (database.query("SELECT COUNT(*) AS count FROM pending").get() as { count: number }).count;
+    const actor = "test-actor-turn-retirement";
+    const first = Promise.withResolvers<string>();
+    const second = Promise.withResolvers<string>();
+    const started = Promise.withResolvers<void>();
+    const settle = (turn: Promise<string>) => turn.then(value => value, (error: Error) => error.message);
+    const one = settle(submitActorWork(actor, () => first.promise));
+    const two = settle(submitActorWork(actor, () => { started.resolve(); return second.promise; }));
+    const successor = actorTurnChains.get(actor);
+    try {
+      if (row.reject) first.reject(new Error("first turn")); else first.resolve("first turn");
+      expect(await one).toBe("first turn");
+      await started.promise;
+      database.exec("DELETE FROM pending WHERE turn = 1");
+      expect(actorTurnChains.get(actor)).toBe(successor);
+      expect(actorTurnChains.has(actor)).toBe(outstanding() > 0);
+      if (row.reject) second.reject(new Error("second turn")); else second.resolve("second turn");
+      expect(await two).toBe("second turn");
+      database.exec("DELETE FROM pending WHERE turn = 2");
+      expect(actorTurnChains.has(actor)).toBe(outstanding() > 0);
+    } finally { actorTurnChains.delete(actor); }
+  }
+});
+
+test("a background failure wakes only the renderer that owns the activation", async () => {
+  using database = new Database(":memory:");
+  for (const row of fixture.backgroundFaults) {
+    const oracle = database.query("SELECT (? IS NULL AND NOT ?) AS wakes").get(row.replacement, Number(row.revoked)) as { wakes: number };
+    const owners = new Map([[7, "actor"]]);
+    const fault = new Error("background Poll failed");
+    const delivered: unknown[] = [];
+    let revoked = false;
+    const route = { lifecycle: { activation: { assertActive() { if (revoked) throw new Error("revoked"); } } } };
+    const ports = {
+      WGPU_TYPED_OPERATION_DRAIN_BUDGET: 4, scanTypedOperationPages, wireTurnStatusTag,
+      createTurnOutcomeBroadcast: () => ({ push() {}, stream: null }),
+      serializeWgpuActorCall: (_actor: string, work: () => Promise<unknown>) => work(),
+      drainTypedOperationBatches: async (_budget: number, _live: unknown, step: () => Promise<unknown>) => { await step(); },
+      yieldWgpuUi: async () => {},
+      stashOperationPublication: (instance: number, value: unknown) => delivered.push({ instance, value }),
+      submitTurn: async () => {
+        if (row.replacement !== null) owners.set(7, row.replacement);
+        revoked = row.revoked;
+        throw fault;
+      },
+    };
+    const create = factory("../🟦️.ts", "createTurnDrivers", ports);
+    const driver = create({
+      requireUiRoute: () => route, requireActorId: () => "actor", executeFor: () => undefined,
+      state: {}, closingInstances: new Set(), actorIdByInstance: owners, pluginId: "fixture",
+      requestRuntimeWake: () => { delivered.push("wake"); },
+    });
+    await driver.drainTypedOperations(7);
+    expect(oracle.wakes).toBe(row.wakes);
+    expect(delivered).toEqual(oracle.wakes ? [
+      { instance: 7, value: { completed: false, fault: fault.message } }, "wake",
+    ] : []);
+  }
 });

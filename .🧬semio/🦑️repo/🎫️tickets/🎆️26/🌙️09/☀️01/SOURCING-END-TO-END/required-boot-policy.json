@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "required": [
+    "host",
+    "beams",
+    "slabs",
+    "windows"
+  ],
+  "cases": [
+    {
+      "name": "all current",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "prepared",
+        "slabs": "prepared",
+        "windows": "prepared"
+      },
+      "expected": "ready",
+      "stale": []
+    },
+    {
+      "name": "stale extension fresh host",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "stale",
+        "slabs": "prepared",
+        "windows": "prepared"
+      },
+      "expected": "retry",
+      "stale": [
+        "beams"
+      ]
+    },
+    {
+      "name": "two stale",
+      "verdicts": {
+        "host": "stale",
+        "beams": "stale",
+        "slabs": "prepared",
+        "windows": "prepared"
+      },
+      "expected": "retry",
+      "stale": [
+        "host",
+        "beams"
+      ]
+    },
+    {
+      "name": "optional stale ignored",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "prepared",
+        "slabs": "prepared",
+        "windows": "prepared",
+        "optional": "stale"
+      },
+      "expected": "ready",
+      "stale": []
+    },
+    {
+      "name": "missing required",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "prepared",
+        "slabs": "prepared"
+      },
+      "expected": "refuse",
+      "stale": []
+    },
+    {
+      "name": "incomplete takes precedence",
+      "verdicts": {
+        "host": "stale",
+        "beams": "incomplete",
+        "slabs": "prepared",
+        "windows": "prepared"
+      },
+      "expected": "refuse",
+      "stale": [
+        "host"
+      ]
+    },
+    {
+      "name": "unattested refused",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "unattested",
+        "slabs": "prepared",
+        "windows": "prepared"
+      },
+      "expected": "refuse",
+      "stale": []
+    },
+    {
+      "name": "stale slabs fresh host",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "prepared",
+        "slabs": "stale",
+        "windows": "prepared"
+      },
+      "expected": "retry",
+      "stale": [
+        "slabs"
+      ]
+    },
+    {
+      "name": "stale windows fresh host",
+      "verdicts": {
+        "host": "prepared",
+        "beams": "prepared",
+        "slabs": "prepared",
+        "windows": "stale"
+      },
+      "expected": "retry",
+      "stale": [
+        "windows"
+      ]
+    }
+  ]
+}

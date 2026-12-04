@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-toml-syntax"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Bounded parser for authored Cargo TOML documents"
+
+[package.metadata.semio]
+role = "framework"
+id = "toml-syntax"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

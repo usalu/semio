@@ -1,0 +1,513 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owned local typecheck workflow",
+  "definitions": {
+    "Port": {
+      "const": {
+        "argument": "--run-local-repo-typecheck-v2",
+        "ready": "repo-typecheck-local-v2",
+        "environment": "SEMIO_NATIVE_LOCAL_TYPECHECK_V2",
+        "maximumFrameBytes": 16777216,
+        "maximumChildOutputBytes": 16777216,
+        "maximumFrames": 128,
+        "frameChunkBytes": 4194304
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line",
+        "column",
+        "code",
+        "message",
+        "checked"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "cache",
+        "language",
+        "noImporters",
+        "allErrors",
+        "declarations",
+        "paths",
+        "directory",
+        "live"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "cache": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "language": {
+          "enum": [
+            "en",
+            "de"
+          ]
+        },
+        "noImporters": {
+          "type": "boolean"
+        },
+        "allErrors": {
+          "type": "boolean"
+        },
+        "declarations": {
+          "type": "boolean"
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "directory": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "live": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "line"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "notice"
+            },
+            "line": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "files"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "record"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "ensure"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "project",
+            "selection"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "prepare"
+            },
+            "project": {
+              "type": "string"
+            },
+            "selection": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "project",
+            "selection"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "compile"
+            },
+            "project": {
+              "type": "string"
+            },
+            "selection": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "diagnostics",
+            "wasm"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "missing"
+            },
+            "diagnostics": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Diagnostic"
+              }
+            },
+            "wasm": {
+              "type": "array",
+              "maxItems": 65536,
+              "items": {
+                "$ref": "#/definitions/WasmProducer"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "diagnostics"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "imported"
+            },
+            "diagnostics": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Diagnostic"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "rows"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "produce-stale"
+            },
+            "rows": {
+              "type": "array",
+              "maxItems": 512,
+              "items": {
+                "$ref": "#/definitions/Stale"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "targets"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "produce-imported"
+            },
+            "targets": {
+              "type": "array",
+              "maxItems": 512,
+              "items": {
+                "$ref": "#/definitions/GeneratedPath"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "result"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "result"
+            },
+            "result": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "line"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "refusal"
+            },
+            "line": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "Ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Compile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error",
+        "status",
+        "output"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    "Missing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error",
+        "retry",
+        "paths"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retry": {
+          "type": "boolean"
+        },
+        "paths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        }
+      }
+    },
+    "Imported": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error",
+        "targets",
+        "roots"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/definitions/GeneratedPath"
+          }
+        },
+        "roots": {
+          "$ref": "#/definitions/GeneratedPaths"
+        }
+      }
+    },
+    "Prepared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "error",
+        "candidates",
+        "discoverWasm"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "$ref": "#/definitions/Candidate"
+          }
+        },
+        "discoverWasm": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

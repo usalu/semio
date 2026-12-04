@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-decl-surface = { path = "../../../../📜️declaration/🪟️surface/📦️packages/🦀️rust" }
 semio-plugin-window-kits-rich = { path = "../../../../🪟️window-kits/🧱️rich/📦️packages/🦀️rust" }
 semio-plugin-decl-views = { path = "../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
@@ -46,6 +47,7 @@ semio_ui_contract = { path = "../../../../../../../../🔨️modules/🖱️ui/�
 semio-ui-layout = { path = "../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📐️layout/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-plugin-child = { path = "../../../../🪆️child/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
 
 [features]

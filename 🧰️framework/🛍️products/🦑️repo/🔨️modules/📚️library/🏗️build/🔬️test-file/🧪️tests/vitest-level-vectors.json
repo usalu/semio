@@ -1,0 +1,56 @@
+[
+  {
+    "id": "absent",
+    "env": {},
+    "level": "long",
+    "budget": 900000
+  },
+  {
+    "id": "undefined",
+    "env": {
+      "SEMIO_TEST_LEVEL": null
+    },
+    "level": "long",
+    "budget": 900000
+  },
+  {
+    "id": "quick",
+    "env": {
+      "SEMIO_TEST_LEVEL": "quick"
+    },
+    "level": "quick",
+    "budget": 300000
+  },
+  {
+    "id": "fundamental",
+    "env": {
+      "SEMIO_TEST_LEVEL": "fundamental"
+    },
+    "level": "fundamental",
+    "budget": 15000
+  },
+  {
+    "id": "exhaustive",
+    "env": {
+      "SEMIO_TEST_LEVEL": "exhaustive"
+    },
+    "level": "exhaustive",
+    "budget": 1800000
+  },
+  {
+    "id": "invalid",
+    "env": {
+      "SEMIO_TEST_LEVEL": "invalid"
+    },
+    "level": "long",
+    "budget": 900000
+  },
+  {
+    "id": "issued-cap",
+    "env": {
+      "SEMIO_TEST_BUDGET_MS": "300000"
+    },
+    "level": "long",
+    "budget": 300000
+  }
+]

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Owned Cargo Receipt Handoff V1",
+  "definitions": {
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "token"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "token",
+        "sha256",
+        "receipt"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "receipt": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 /** 🛰️ The agent bridge rendezvous of the dev server: the rendezvous directory, the live offer lookup and the Vite plugin that answers offers. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import {processPidExistsV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import { randomUUID } from "node:crypto";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {processPidExistsV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
 import { join } from "node:path";
 import { AGENT_BRIDGE_OFFER_ENDPOINT, AGENT_BRIDGE_RENDEZVOUS_SCHEMA_VERSION, agentBridgeOfferAnswerV1, parseAgentBridgeOfferRecordV2, parseAgentBridgeOfferScopeV1, selectAgentBridgeOfferV1, type AgentBridgeOfferRecordV2, type AgentBridgeOfferScopeV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/AgentBridge/offer";
 
@@ -56,23 +57,33 @@ export function semioAgentBridgeRendezvousVitePlugin(options: { readonly shellKi
   const root = options.rendezvousRoot ?? agentBridgeRendezvousDir();
   const sessionsDir = join(root, "sessions");
   const recordPath = join(sessionsDir, `${process.pid}.json`);
-  const removeRecord = (): void => {
-    try {
-      if (existsSync(recordPath)) rmSync(recordPath, { force: true });
-    } catch {}
-  };
+  const middlewareRecords = new Set<() => void>();
   return {
     name: "semio-agent-bridge-rendezvous",
     apply: "serve" as const,
     configureServer(server: { middlewares: { use: (handler: (req: RendezvousServerRequest, res: RendezvousServerResponse, next: () => void) => void) => void }; httpServer?: { once: (event: string, handler: () => void) => void } | null }) {
       mkdirSync(sessionsDir, { recursive: true });
-      writeFileSync(
-        recordPath,
-        JSON.stringify({ schemaVersion: AGENT_BRIDGE_RENDEZVOUS_SCHEMA_VERSION, sessionId: options.sessionId ?? `dev-${process.pid}`, pid: process.pid, shellKind: options.shellKind, startedAtMs: Date.now() }, null, 2),
-        { mode: 0o600 },
-      );
+      const staged = join(sessionsDir, `.${process.pid}.${randomUUID()}.tmp`);
+      const registration = JSON.stringify({ schemaVersion: AGENT_BRIDGE_RENDEZVOUS_SCHEMA_VERSION, sessionId: options.sessionId ?? `dev-${process.pid}`, pid: process.pid, shellKind: options.shellKind, startedAtMs: Date.now() }, null, 2);
+      const identity = (() => {
+        try {
+          writeFileSync(staged, registration, { mode: 0o600, flag: "wx" });
+          const file = lstatSync(staged, { bigint: true });
+          renameSync(staged, recordPath);
+          return file;
+        } finally { rmSync(staged, { force: true }); }
+      })();
+      const removeRecord = (): void => {
+        middlewareRecords.delete(removeRecord);
+        process.removeListener("exit", removeRecord);
+        try {
+          const current = lstatSync(recordPath, { bigint: true, throwIfNoEntry: false });
+          if (current?.dev === identity.dev && current.ino === identity.ino) rmSync(recordPath, { force: true });
+        } catch {}
+      };
       process.once("exit", removeRecord);
-      server.httpServer?.once("close", removeRecord);
+      if (server.httpServer) server.httpServer.once("close", removeRecord);
+      else middlewareRecords.add(removeRecord);
       server.middlewares.use((req, res, next) => {
         if (!req.url?.startsWith(AGENT_BRIDGE_OFFER_ENDPOINT)) return next();
         const offer = liveAgentBridgeOfferFor(parseAgentBridgeOfferScopeV1(req.url), root);
@@ -82,7 +93,7 @@ export function semioAgentBridgeRendezvousVitePlugin(options: { readonly shellKi
         res.end(JSON.stringify(agentBridgeOfferAnswerV1(offer)));
       });
     },
-    closeBundle: removeRecord,
+    closeBundle() { middlewareRecords.values().next().value?.(); },
   };
 }
 //#endregion 🛰️AgentBridgeRendezvous

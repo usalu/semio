@@ -2,6 +2,8 @@
 import { FakeShardWorker, afterSettle, flushAdmission, makeEffectRequestFrame } from "../🧰️settlement-test-kit/🟦️.ts";
 import type { ActorInstanceLifecycleReceipt, OwnedUiPatchAcknowledgement, OwnedUiPatchInputRetirement, ShardClient, ShardClientSettlementTestKit, ShardEventEnvelope, ShardInstanceLifecycleLease } from "../🧰️settlement-test-kit/🟦️.ts";
 
+import timerFixture from "./🧫️fixtures/⏱️timer.json" with { type: "json" };
+
 /** 🔐 Registers the captured instance lifecycle tests of the shard client. */
 export function registerCapturedInstanceLifecycleTests(kit: ShardClientSettlementTestKit): void {
   const { BUDGET, OwnedNativeUiPatchAuthority, OwnedNativeUiPatchSubmissionReceipt, OwnedUiInstance, OwnedUiInstanceRetirement, describe, encodeActorInstanceLifecycle, encodeActorUiPatchReceipt, expect, harness, it, testSource } = kit;
@@ -25,6 +27,35 @@ export function registerCapturedInstanceLifecycleTests(kit: ShardClientSettlemen
       await answer(worker, lease.acknowledge(captured, BUDGET));
       return captured;
     }
+    it("records the capture receipt returned by an exact timer crossing", async () => {
+      const { client, workers } = harness(1);
+      const worker = workers[0]!;
+      const lease = await activateCaptured(client, worker);
+      const first = worker.sent.length;
+      await answer(worker, lease.open(openInput, BUDGET));
+      const phases = [lease.progress().kind];
+      const id = BigInt(timerFixture.timerId);
+      await expect(lease.pollTimer(id + 1n, BUDGET)).rejects.toThrow("actor-lifecycle.timer-id");
+      const timer = lease.pollTimer(id, BUDGET);
+      await expect(lease.pollTimer(id, BUDGET)).rejects.toThrow("actor-lifecycle.turn-already-pending");
+      const captured: ActorInstanceLifecycleReceipt = {
+        kind: "captured", lifetime: { activationGeneration: lease.activation.activationGeneration, instanceId: 7, guestLifetime: 13n },
+        requestSequence: lease.openRequest.requestSequence,
+      };
+      await answer(worker, timer, captured);
+      phases.push(lease.progress().kind);
+      expect(lease.pendingReceipt).toEqual(captured);
+      await answer(worker, lease.acknowledge(captured, BUDGET));
+      phases.push(lease.progress().kind);
+      lease.beginClose();
+      phases.push(lease.progress().kind);
+      await expect(lease.pollTimer(id, BUDGET)).rejects.toThrow("actor-lifecycle.timer-after-close");
+      const events = worker.sent.slice(first).flatMap(message => (message as { events?: ShardEventEnvelope[] }).events ?? []);
+      expect(events.map(event => event.kind)).toEqual(timerFixture.eventKinds);
+      expect(events.find(event => event.kind === "timer")?.payload).toEqual({ id });
+      expect(phases).toEqual(timerFixture.phases);
+      client.disposeAll();
+    });
     it("sends an admitted close and exact acknowledgement once while polling pending receipts", async () => {
       const { client, workers } = harness(1); const worker = workers[0]!; const lease = await activateCaptured(client, worker);
       const captured = await openCaptured(worker, lease); const close = lease.beginClose();

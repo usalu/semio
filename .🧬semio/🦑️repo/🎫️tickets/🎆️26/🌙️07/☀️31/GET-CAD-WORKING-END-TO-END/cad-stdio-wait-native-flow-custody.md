@@ -1,0 +1,7 @@
+# Stdio wait and native Flow custody
+
+The active watcher log `🗑️generated/stdio-registration-source-bound-authored-groups.log` records PID 97832 waiting for PIDs 69166 and 67772 and contains no dispatch marker. Repo leases attributes Cargo store/build leases, exclusive custody and compiler CPU slot to 69166, started by 89291; its image, registry and toolchain leases remain held. The sole top-level scheduler job is `cargo --store=shared#fc644bfb55b2@39bd968dff999626`, with 4098 MiB reserved and no queued jobs. The nested identifier `cbed714a` is not present in the sampled scheduler status and is not independently bound here.
+
+The actively updating `🗑️generated/link-flow-after-retained-diff.log.gz` shows `cargo:test` compiling Flow-related dependency units, most recently `adler2`, `miniz_oxide` and the 3D BREP axial-face-preview crate. The log does not show a named test result. Its compiler image collector reported the active prototype lane protected all 1289 units, and a reclaim increased available space from 10.5 to 11.0 GiB against a 23.5 GiB target. The sampled custody and output do not support treating the holder or its cleanup as stale.
+
+The watcher's existing condition requires both named owners to end before it attempts the next source-bound proof and normal admission. Neither an estimate nor a silent period is a terminal. No dispatch, signal, cleanup, cancellation or other owner change was made.

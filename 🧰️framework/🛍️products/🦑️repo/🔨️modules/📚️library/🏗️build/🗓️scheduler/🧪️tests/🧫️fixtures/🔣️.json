@@ -2,6 +2,143 @@
  "version": 1,
  "scenarios": [
   {
+   "id": "one-plan-beyond-compile-slots",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 8192,
+   "jobs": [
+    {
+     "ticket": "compile-a",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100,
+     "priority": "agent",
+     "depth": 0,
+     "key": "compile-a",
+     "peakMegabytes": 768
+    },
+    {
+     "ticket": "compile-b",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 120,
+     "priority": "agent",
+     "depth": 0,
+     "key": "compile-b",
+     "peakMegabytes": 768
+    },
+    {
+     "ticket": "plan-a",
+     "at": 10,
+     "agent": "a",
+     "durationMs": 40,
+     "priority": "agent",
+     "depth": 0,
+     "key": "plan-a",
+     "peakMegabytes": 1024,
+     "class": "plan"
+    },
+    {
+     "ticket": "plan-b",
+     "at": 20,
+     "agent": "a",
+     "durationMs": 40,
+     "priority": "agent",
+     "depth": 0,
+     "key": "plan-b",
+     "peakMegabytes": 1024,
+     "class": "plan"
+    },
+    {
+     "ticket": "compile-c",
+     "at": 30,
+     "agent": "a",
+     "durationMs": 10,
+     "priority": "agent",
+     "depth": 0,
+     "key": "compile-c",
+     "peakMegabytes": 768
+    }
+   ],
+   "starts": [
+    [
+     "compile-a",
+     0
+    ],
+    [
+     "compile-b",
+     0
+    ],
+    [
+     "plan-a",
+     10
+    ],
+    [
+     "plan-b",
+     50
+    ],
+    [
+     "compile-c",
+     100
+    ]
+   ]
+  },
+  {
+   "id": "additional-plan-still-needs-host-memory",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 2048,
+   "jobs": [
+    {
+     "ticket": "compile-a",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100,
+     "priority": "agent",
+     "depth": 0,
+     "key": "compile-a",
+     "peakMegabytes": 768
+    },
+    {
+     "ticket": "compile-b",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 120,
+     "priority": "agent",
+     "depth": 0,
+     "key": "compile-b",
+     "peakMegabytes": 768
+    },
+    {
+     "ticket": "plan-a",
+     "at": 10,
+     "agent": "a",
+     "durationMs": 40,
+     "priority": "agent",
+     "depth": 0,
+     "key": "plan-a",
+     "peakMegabytes": 1024,
+     "class": "plan"
+    }
+   ],
+   "starts": [
+    [
+     "compile-a",
+     0
+    ],
+    [
+     "compile-b",
+     0
+    ],
+    [
+     "plan-a",
+     100
+    ]
+   ]
+  },
+  {
    "id": "shared-crate-first",
    "policy": {
     "heartbeatTimeoutMs": 1000000000,

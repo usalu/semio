@@ -1,6 +1,27 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "DependencyActivity": {
+      "const": [
+        "dependencies:funded-ownership:state",
+        "dependencies:funded-ownership:list",
+        "dependencies:funded-ownership:readText",
+        "dependencies:funded-ownership:membership",
+        "dependencies:funded-ownership:frontier",
+        "dependencies:funded-ownership:selection",
+        "dependencies:funded-ownership:publication",
+        "dependencies:sync-bindings",
+        "dependencies:selected-postorder",
+        "dependencies:workspace-edges",
+        "dependencies:Source-aliases",
+        "javascript-installed-paths",
+        "javascript-source-provider",
+        "javascript-selected-payload",
+        "native-artifact-input-verification",
+        "native-artifact-input-stage",
+        "native-artifact-input-read"
+      ]
+    },
     "Policy": {
       "description": "The step rule of tool provisioning: every phase of `repo tools setup` that can wait is a declared step with a name in both languages, a heartbeat line every `heartbeatMilliseconds` that names the tool, the step, the detail where it is known (bytes received or on disk) and the seconds WITHOUT progress of the bound, and a `stallSeconds` bound after which the step is cancelled with the typed refusal `ToolStepStalled` that names tool and step. The counter is the quiet time, not the elapsed time: a download that moves a byte, an installer that writes a file or a log line that is new restarts it, so a slow step is never cut and a hung one is cut at its bound instead of at the 4 x 3600 s hard cap of the ready stage (g1-m05 ran its tools stage 4 h 20 min with `[repository:command] still running` as the only text). The bounds are written for the reference machine; the heartbeat is a step line of the ready supervisor (`stepLinePatterns`: `[tools] <tool>: <English> / <German> (<detail>): <seconds> of <bound> s;`), so the supervisor sees the same bound and never ends a step before this refusal does. `attempts` is the number of tries a provisioner kind gets after a stall: only a kind whose provisioner honours the signal it is given can be tried again (a stalled in-process download cannot be taken back, so it ends the setup and the ready loop starts a new process); a retry waits `retryBackoffSeconds` and is told in both languages.",
       "const": {
@@ -8,15 +29,123 @@
         "prefix": "[tools] ",
         "heartbeatMilliseconds": 30000,
         "retryBackoffSeconds": 5,
+        "dependencyActivity": [
+          {
+            "prefix": "javascript-installed-paths:",
+            "mode": "shared",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "javascript-source-provider:",
+            "mode": "shared",
+            "maximum": 65536
+          },
+          {
+            "prefix": "javascript-source-provider-replay:",
+            "mode": "shared",
+            "maximum": 262144
+          },
+          {
+            "prefix": "javascript-rechecking-preservation-source:",
+            "mode": "exclusive",
+            "maximum": 73728
+          },
+          {
+            "prefix": "dependencies:funded-ownership:state:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "dependencies:funded-ownership:list:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "dependencies:funded-ownership:frontier:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "dependencies:funded-ownership:readText:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "dependencies:funded-ownership:selection:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "dependencies:workspace-edges:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "native-artifact-input-verification:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "native-artifact-input-stage:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          },
+          {
+            "prefix": "native-artifact-input-read:",
+            "mode": "exclusive",
+            "maximum": 9007199254740991
+          }
+        ],
         "steps": {
-          "prepare": {"stallSeconds": 1800, "en": "preparing the stores", "de": "Vorbereitung der Speicher"},
-          "verify": {"stallSeconds": 1800, "en": "verifying the pinned tool", "de": "Prüfung des gepinnten Werkzeugs"},
-          "download": {"stallSeconds": 600, "en": "downloading", "de": "Herunterladen"},
-          "extract": {"stallSeconds": 900, "en": "extracting", "de": "Entpacken"},
-          "install": {"stallSeconds": 1800, "en": "installing", "de": "Installation"},
-          "warm": {"stallSeconds": 1200, "en": "preparing a helper", "de": "Vorbereitung einer Hilfskomponente"}
+          "prepare": {
+            "stallSeconds": 1800,
+            "en": "preparing the stores",
+            "de": "Vorbereitung der Speicher"
+          },
+          "verify": {
+            "stallSeconds": 1800,
+            "en": "verifying the pinned tool",
+            "de": "Prüfung des gepinnten Werkzeugs"
+          },
+          "download": {
+            "stallSeconds": 600,
+            "en": "downloading",
+            "de": "Herunterladen"
+          },
+          "extract": {
+            "stallSeconds": 900,
+            "en": "extracting",
+            "de": "Entpacken"
+          },
+          "install": {
+            "stallSeconds": 1800,
+            "en": "installing",
+            "de": "Installation"
+          },
+          "warm": {
+            "stallSeconds": 1200,
+            "en": "preparing a helper",
+            "de": "Vorbereitung einer Hilfskomponente"
+          }
         },
-        "attempts": {"bun": 1, "bootstrap": 1, "bootstrap-node": 2, "rust": 2, "dotnet": 2, "bazel": 1, "binaryen": 1, "native": 1, "python": 1, "script": 2}
+        "attempts": {
+          "bun": 1,
+          "bootstrap": 1,
+          "bootstrap-node": 2,
+          "rust": 2,
+          "dotnet": 2,
+          "bazel": 1,
+          "binaryen": 1,
+          "native": 1,
+          "python": 1,
+          "script": 2
+        },
+        "bindingActivity": {
+          "prefix": "dependencies:sync-bindings:",
+          "mode": "exclusive",
+          "maximum": 9999,
+          "pattern": "^([1-9][0-9]{0,3})/([1-9][0-9]{0,3}):canonical:(0|[1-9][0-9]{0,3}):changed:(0|[1-9][0-9]{0,3})$"
+        }
       }
     },
     "Texts": {
@@ -33,9 +162,26 @@
           "en": "{tool}: the step \"{step}\" stalled; trying again in {seconds} s (attempt {attempt} of {attempts}).",
           "de": "{tool}: der Schritt \"{step}\" ist ins Stocken geraten; neuer Versuch in {seconds} s (Versuch {attempt} von {attempts})."
         },
-        "bytes": {"en": "{megabytes} MB", "de": "{megabytes} MB"},
-        "bytesOf": {"en": "{megabytes} of {total} MB", "de": "{megabytes} von {total} MB"},
-        "none": {"en": "no size known", "de": "keine Größe bekannt"}
+        "bytes": {
+          "en": "{megabytes} MB",
+          "de": "{megabytes} MB"
+        },
+        "bytesOf": {
+          "en": "{megabytes} of {total} MB",
+          "de": "{megabytes} von {total} MB"
+        },
+        "units": {
+          "en": "{count} steps counted",
+          "de": "{count} Schritte gezählt"
+        },
+        "unitsOf": {
+          "en": "{count} of {total} steps",
+          "de": "{count} von {total} Schritten"
+        },
+        "none": {
+          "en": "no size known",
+          "de": "keine Größe bekannt"
+        }
       }
     }
   }

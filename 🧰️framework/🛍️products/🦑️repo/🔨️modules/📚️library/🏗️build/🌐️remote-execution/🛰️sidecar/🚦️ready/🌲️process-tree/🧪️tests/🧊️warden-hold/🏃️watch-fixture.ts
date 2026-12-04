@@ -1,0 +1,21 @@
+/** 🧪️ Runs readiness against only this subprocess's private host-capacity state. */
+import {chmodSync,mkdirSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {READY_TREE_POLICY_V1 as TREE} from "../../🟦️.ts";
+import {READY_STAGES_V1 as STAGES,runReadyStageV1} from "../../../🟦️.ts";
+import {hostWardenDirectoryV1,readHostWardenStateV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+const root=process.argv[2];if(!root||process.env.SEMIO_HOST_CAPACITY_DIRECTORY!==join(root,"capacity"))throw Error("Private capacity directory required");
+const warden=hostWardenDirectoryV1();if(warden!==join(root,"capacity","warden"))throw Error("Warden escaped fixture");mkdirSync(warden,{recursive:true});
+const state=(hold:boolean,atMs=Date.now())=>({version:1,atMs,pid:process.pid,mode:"observe",code:"fixture",host:{totalMegabytes:16384,availableMegabytes:700,swapUsedMegabytes:100,swapOutMegabytesPerSecond:0,compressedMegabytes:900,pressure:"critical",swapFreeMegabytes:null,swapVolumeFreeMegabytes:null},level:hold?"danger":"calm",hold,guardMegabytes:2048,dangerMegabytes:1024,resumeMegabytes:3072,swapRoomMegabytes:null,headroomMegabytes:null,headroomGuardMegabytes:4096,headroomDangerMegabytes:2048,subjects:{count:0,megabytes:0,byKind:{}},suspended:[],counters:{suspended:0,resumed:0,cancelled:0,ticks:1},lastAlarms:[],overhead:{tickMillisecondsP50:0,tickMillisecondsP95:0,cpuBasisPoints:0,residentMegabytes:0}});
+const write=(hold:boolean,atMs=Date.now())=>writeFileSync(join(warden,"state.json"),JSON.stringify(state(hold,atMs)));
+const home=join(root,"home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
+const message="Reading the project graph slice (0 s): the host warden holds the machine (danger); no slice worker is started until its memory is calm again, so a worker is never started into pressure.";
+const js=`setInterval(()=>console.log(${JSON.stringify(message)}),300);setTimeout(()=>process.exit(0),45000)`;
+const executable=join(bin,"repo");writeFileSync(executable,`#!/bin/sh\nexec ${JSON.stringify(process.execPath)} -e ${JSON.stringify(js)}\n`);chmodSync(executable,0o755);
+const policy={...TREE,semanticsSources:[],stallMilliseconds:4000,stallStopMilliseconds:4000,capacityWaitFreshMilliseconds:2000,capacityWaitMaximumMilliseconds:30000};
+const run=()=>runReadyStageV1({home,root,environment:{},stage:{...STAGES.find(row=>row.name==="tools")!,timeoutMilliseconds:600000},signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy,speed:1});
+write(true);if(readHostWardenStateV1()?.hold!==true)throw Error("Fixture warden state invalid");
+let done=false;const timer=setInterval(()=>write(true),500),held=run().then(result=>{done=true;return result});
+await Bun.sleep(8500);clearInterval(timer);const heldAlive=!done;const calmAt=Date.now();write(false);const calm=await held,calmDelayMs=Date.now()-calmAt;
+write(true,Date.now()-60000);if(readHostWardenStateV1()!==null)throw Error("Fixture stale state accepted");const staleAt=Date.now(),stale=await run(),staleDelayMs=Date.now()-staleAt;
+console.log(JSON.stringify({heldAlive,calmStalled:calm.stalled,calmDelayMs,staleStalled:stale.stalled,staleDelayMs}));

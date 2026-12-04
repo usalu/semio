@@ -20,3 +20,16 @@ test("a declared Repo operation projects the Original of exactly that operation 
   expect(()=>api.projectBuildOrchestrationCapabilitiesV1(original,root,tool==="nx"?"bazel":"nx",context,Date.now())).toThrow();
  }
 });
+
+test("declared compiler children receive only the parent's mode and the exact cache and output options",async()=>{
+ const {default:corpus}=await import("./children.json"),api=await import("../../📤️orchestration/🟨️.mjs"),{createNativeBuildCallerCapabilitiesV1}=await import("../../🟦️.ts"),routing=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const declaration={version:1,kind:"orchestration",children:corpus.children},valid=new Ajv({strict:false}).compile(contract),execution=new Ajv({strict:false}).compile(executionContract);
+ expect(valid(declaration)).toBe(true);expect(execution(declaration)).toBe(true);
+ const configurations={prototype:{execution:{args:["prototype"]}},release:{execution:{args:["release"]}}},projects={...target(declaration),worker:{targets:{compile:{configurations},generate:{}}}},context=api.buildOrchestrationContextV1(projects,fixture.task)!,root=process.cwd();
+ for(const mode of ["prototype","release"]as const){
+  const capabilities=createNativeBuildCallerCapabilitiesV1(root,["run","workspace:deps-build-tools"],"bazel",{...process.env,SEMIO_BUILD_MODE:mode}),original=routing.createScriptProcessEnvelope({version:1,owner:"compiler-child",maximumElapsedMilliseconds:120000},capabilities,Date.now());
+  expect(api.projectBuildOrchestrationCapabilitiesV1(original,root,"bazel",context,Date.now()).launches).toEqual([["repo","run","workspace:deps-build-tools"],corpus.expected[mode],corpus.generate]);
+ }
+ expect(()=>api.buildOrchestrationContextV1({...projects,worker:{targets:{...projects.worker.targets,compile:{configurations:{prototype:configurations.prototype}}}}},fixture.task)).toThrow();
+ expect(valid({...declaration,children:[{project:"worker",target:"compile",outputStyle:"unknown"}]})).toBe(false);
+});

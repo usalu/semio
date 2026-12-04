@@ -608,11 +608,21 @@
     {
       "id": "build-source-closure",
       "budgetMs": 300000,
+      "preparationMs": 1800000,
       "typecheck": "none",
       "scratch": "checkout",
       "trees": [
         "📥️source",
         "📸️snapshot"
+      ],
+      "native": [
+        {
+          "variable": "SEMIO_TEST_SNAPSHOT_WORKER",
+          "project": "@semio-tech/repo-cli-rs",
+          "target": "build-cli",
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+          "binary": "repo"
+        }
       ],
       "platforms": [
         "darwin",
@@ -629,7 +639,8 @@
       "budgetMs": 300000,
       "typecheck": "none",
       "files": [
-        "🧰️tool-registry/⌨️command/🧪️tests/🟦️.ts"
+        "🧰️tool-registry/⌨️command/🧪️tests/🟦️.ts",
+        "🗂️queries/🧪️tests/🟦️.ts"
       ],
       "platforms": [
         "darwin",
@@ -908,6 +919,19 @@
       ]
     },
     {
+      "id": "build-cargo-closure",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "🦀️cargo-closure"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
       "id": "build-generation-claims",
       "budgetMs": 300000,
       "typecheck": "none",
@@ -1061,7 +1085,9 @@
         "linux"
       ],
       "platformCauses": [
-        "symlink"
+        "posix-shell-script",
+        "symlink",
+        "permission-bits"
       ]
     },
     {

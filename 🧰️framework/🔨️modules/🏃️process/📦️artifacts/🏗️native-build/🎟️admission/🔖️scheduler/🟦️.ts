@@ -1,9 +1,11 @@
 import {createHash} from "node:crypto";
-import {lstatSync,readFileSync,renameSync,writeFileSync,rmSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {chmodSync,copyFileSync,existsSync,lstatSync,mkdtempSync,readFileSync,renameSync,writeFileSync,rmSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import {schedulerProofResultV1} from "./🔎️proof/🟦️.ts";
 
 const protocol=Object.freeze({...schema.definitions.Protocol.const});
 const digestOf=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex");
@@ -17,14 +19,66 @@ export function schedulerIdentityV1(toolchain:string,environment:Readonly<Record
  return digestOf(JSON.stringify({version:protocol.version,toolchain,entries}));
 }
 
+/** 🧭️ Uses the admitted Cargo manifest for both scheduler compilation and its source receipt. */
+export function schedulerSelectedManifestV1(args:readonly string[],cwd:string):string{
+ let manifest:string|undefined;
+ for(let index=0;index<args.length;index++){
+  const arg=args[index]!;
+  if(arg==="--")break;
+  let value:string|undefined;
+  if(arg==="--manifest-path"){value=args[++index];if(!value||value.startsWith("-"))throw Error("Scheduler manifest path requires a value");}
+  else if(arg.startsWith("--manifest-path=")){value=arg.slice("--manifest-path=".length);if(!value)throw Error("Scheduler manifest path requires a value");}
+  else continue;
+  if(manifest!==undefined)throw Error("One scheduler manifest path required");
+  manifest=value;
+ }
+ return resolve(cwd,manifest??"Cargo.toml");
+}
+
 /** 📂️ Lists the manifest, its lockfile and every binary source Cargo reads for the bins. */
 export function schedulerInputsV1(manifest:string):readonly string[]{
  const document=runtimeParseTomlV1(readFileSync(manifest,"utf8")) as {bin?:Array<{path?:string}>},directory=dirname(manifest);
  return [manifest,join(directory,"Cargo.lock"),...(document.bin??[]).map(row=>resolve(directory,row.path??"src/main.rs"))];
 }
 
+/** 🔗️ Gives a Cargo hard-linked executable its own inode before recording its receipt. */
+export function detachSchedulerExecutableV1(path:string):void{
+ const row=lstatSync(path);if(!row.isFile()||row.isSymbolicLink())throw Error("Plain scheduler file required");if(row.nlink===1)return;
+ const directory=mkdtempSync(join(dirname(path),".sched-")),copy=join(directory,"binary");
+ try{copyFileSync(path,copy);chmodSync(copy,row.mode&0o7777);renameSync(copy,path);}finally{rmSync(directory,{recursive:true,force:true});}
+}
+
 const stamp=(path:string)=>{const row=lstatSync(path,{bigint:true});if(!row.isFile()||row.isSymbolicLink()||row.nlink!==1n)throw Error("Plain scheduler file required");return row;};
 const inputRows=(manifest:string)=>schedulerInputsV1(manifest).map(path=>{const bytes=readFileSync(path);if(bytes.byteLength>protocol.maximumInputBytes)throw Error("Bounded scheduler input required");return Object.freeze({path,digest:digestOf(bytes)});});
+
+/** 🔏️ Binds executable proof to the ordered content of every admitted scheduler input. */
+export function schedulerInputDigestsV1(manifest:string):readonly string[]{return inputRows(manifest).map(row=>row.digest);}
+export function schedulerSourceDigestV1(manifest:string):string{return schedulerDigestInputsV1(schedulerInputDigestsV1(manifest));}
+export function schedulerDigestInputsV1(digests:readonly string[]):string{return digestOf(JSON.stringify(digests));}
+
+/** 🗂️ Isolates Cargo fingerprints and artifacts by scheduler source and compiler identity. */
+export function schedulerDirectoriesV1(target:string,build:string,source:string,identity:string,attempt=0):Readonly<{target:string;build:string}>{
+ const lane=digestOf(JSON.stringify([source,identity])).slice(0,32)+(attempt?"-"+attempt:"");return Object.freeze({target:join(target,"s",lane),build:join(build,"s",lane)});
+}
+export function schedulerReceiptSourceDigestV1(rows:readonly Readonly<{digest:string}>[]):string{return schedulerDigestInputsV1(rows.map(row=>row.digest));}
+
+/** 🚦️ Selects a bounded clean lane when a prior scheduler executable fails its source proof. */
+export function schedulerAvailableDirectoriesV1(target:string,build:string,source:string,identity:string,profile:string,exists:(path:string)=>boolean=existsSync,probe:(path:string,digest:string)=>boolean=schedulerExecutableMatchesV1,platform:string=process.platform):Readonly<{target:string;build:string}>{
+ for(let attempt=0;attempt<4;attempt++){const directories=schedulerDirectoriesV1(target,build,source,identity,attempt),binary=join(directories.target,profile,"semio-build-scheduler"+(platform==="win32"?".exe":""));if(!exists(binary)||probe(binary,source))return directories;}
+ throw Error("No scheduler compilation lane with valid source proof");
+}
+
+/** 🪪️ An executable must itself report the exact input digest it was built with. */
+export function schedulerExecutableMatchesV1(path:string,digest:string,probe:(path:string,args:readonly string[])=>{status:number|null;stdout:string}=(file,args)=>spawnSync(file,[...args],{encoding:"utf8",timeout:5000,maxBuffer:256,windowsHide:true})):boolean{
+ try{const result=probe(path,["--semio-scheduler-source"]);return result.status===0&&result.stdout.trim()===digest;}catch{return false;}
+}
+
+/** 🔍️ Checks the physical executable and reports only its bounded proof facts. */
+export function requireSchedulerSourceProofV1(path:string,expected:string,source:string):void{
+ const probe=source===expected?spawnSync(path,["--semio-scheduler-source"],{encoding:"utf8",timeout:5000,maxBuffer:256,windowsHide:true}):{status:null,stdout:null};
+ const result=schedulerProofResultV1(expected,source,probe);
+ if(result.reason!=="ok")throw Error("Build scheduler proof refused: "+JSON.stringify(result));
+}
 
 /** 📸️ Records the receipt after a successful build; any unreadable or unusual file refuses it. */
 export function captureSchedulerReceiptV1(identity:string,manifest:string,executables:ReadonlyMap<string,string>):SchedulerReceiptV1|undefined{

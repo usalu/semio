@@ -60,7 +60,7 @@ fn a_predecessor_that_cannot_pay_keeps_its_stock_and_its_tenure(){
 fn an_actor_runs_past_several_exhausted_stocks_and_keeps_its_resident_owners_and_every_command(){
  let law=law();let(mut slot,mut input)=admitted(&law);let run=&law["run"];let stocks=run["stocks"].as_u64().unwrap();let row=&run["command"];let field=|name:&str|row[name].as_u64().unwrap();
  let command=RetainedCloneProgress{copied_items:field("copiedItems")as usize,copied_bytes:field("copiedBytes")as usize,retained_capacity_bytes:field("retainedCapacityBytes")as usize,released_bytes:field("releasedBytes")as usize};let work=field("work");
- let source=(input.operation,input.generation,input.work.clock_binding,input.work.absolute_deadline_us);let mut binding:Option<OriginalSourceBinding>=None;let mut document=Vec::new();let mut cell=0u64;let address=&mut cell as*mut u64 as usize;let mut place=OriginalCallerReturnPlace::empty();let(total,fuel)=stock(&law);let mut tenures=vec![slot.tenure().unwrap()];let mut copied=0usize;let mut issued=0u64;
+ let source=(input.operation,input.generation,input.work.clock_binding,input.work.absolute_deadline_us);let mut binding:Option<OriginalSourceBinding>=None;let mut dispatch=None;let mut document=Vec::new();let mut cell=0u64;let address=&mut cell as*mut u64 as usize;let mut place=OriginalCallerReturnPlace::empty();let(total,fuel)=stock(&law);let mut tenures=vec![slot.tenure().unwrap()];let mut copied=0usize;let mut issued=0u64;
  let low=|input:&RetainedTurnInput|input.grant.maximum_items<total.maximum_items/4||input.grant.maximum_copy_bytes<total.maximum_copy_bytes/4||input.grant.maximum_capacity_bytes<total.maximum_capacity_bytes/4||input.grant.maximum_release_bytes<total.maximum_release_bytes/4||input.work.fuel<fuel/4;
  while (tenures.len()as u64)<stocks||!low(&input){
   issued+=1;assert!(issued<200_000,"the run never exhausted its stocks");
@@ -69,6 +69,8 @@ fn an_actor_runs_past_several_exhausted_stocks_and_keeps_its_resident_owners_and
    assert_eq!(slot.context.as_ref().unwrap().remaining_grant().unwrap(),total);assert_eq!(slot.context.as_ref().unwrap().remaining_work().unwrap().fuel,fuel);tenures.push(slot.tenure().unwrap());input=renewed(&law,input);continue
   }
   let mut spent=RetainedCloneProgress::default();let call=slot.dispatch_step(input,scope(input),&mut spent,clock,|cx|->Result<bool,OriginalTurnFailure>{
+   let current=cx.original_source_turn_identity().expect("the actor keeps its original dispatch");
+   if let Some(original)=dispatch{assert_eq!(original,current,"stock succession preserves the original dispatch")}else{dispatch=Some(current)}
    if !place.is_admitted(){place.admit_sized(cx,address,8)?;return Ok(false)}
    if let Some(original)=binding{assert!(original.matches(cx),"a resident owner keeps its Source across stocks")}else{binding=Some(OriginalSourceBinding::borrow(cx))}
    cx.consume_retained(command)?;cx.consume_fuel(work);Ok(true)

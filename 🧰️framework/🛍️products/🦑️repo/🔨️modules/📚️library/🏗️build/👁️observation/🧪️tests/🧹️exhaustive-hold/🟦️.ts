@@ -6,6 +6,7 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{observationsHold}from"../../🟨️.mjs";
+import{createPackedRowStoreV1,packRowListV1}from"../../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import fixture from"./🔣️.json";
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py");
@@ -42,4 +43,13 @@ test("the default look stops at the first stale row and reports only a few rows 
  const partial=await look(scenario,false),complete=await look(scenario,true);
  expect(partial.ok).toBe(false);expect(partial.reported.length).toBeGreaterThan(0);expect(partial.reported.length).toBeLessThan(answer.stale.length);
  expect(complete.reported).toEqual(answer.stale);
+});
+
+test("packed exhaustive progress stops at the first stale row while later rows are still checked",async()=>{
+ const scenario=(fixture.scenarios as Scenario[])[0]!,expected=model([scenario])[0]!,base=build(scenario.entries);
+ const rows=scenario.rows.map(row=>({kind:"exists",path:join(base,row.name),fact:row.fact}));
+ const progress:number[]=[],stale:number[]=[];
+ const ok=await observationsHold(packRowListV1(createPackedRowStoreV1(),rows),1,new Set(),new Set(),undefined,row=>stale.push(rows.findIndex(each=>each.path===row.path)),count=>progress.push(count),true,undefined,1);
+ expect(ok).toBe(expected.holds);expect(stale).toEqual(expected.stale);
+ expect(progress).toEqual(Array.from({length:expected.stale[0]!},(_,index)=>index+1));
 });

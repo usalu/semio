@@ -1,3 +1,4 @@
+import { machinePathV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { createRequire } from "node:module";
 import { dirname, relative, resolve } from "node:path";
@@ -17,10 +18,11 @@ import { readBuildMode } from "../../../../../../../🔨️modules/🏃️proces
 
 const mode = readBuildMode(process.env.SEMIO_BUILD_MODE), policy = coordinatorBuildPolicy(mode, compilerCapacityWorkerCountV1());
 const require = createRequire(resolve(import.meta.dirname, "../../📦️packages/🟦️typescript/package.json")), nextRoot = dirname(require.resolve("next/package.json"));
-const rebuild = createNextRebuildAdmissionV1({ directory: resolve(import.meta.dirname, "../../../../../../../..", ".cache/b/l/m/data"), environment: process.env, run: work => receiveScriptProcessInvocation(process.env, invocation => work(scriptCompilerAdmissionControlV1(invocation, "next:development-rebuild", 0))) });
+if (require("next/dist/lib/typescript/writeAppTypeDeclarations").semioBoundedTypescriptProjectVersion !== 1) throw Error("The coordinator requires Next with bounded TypeScript declarations");
+const rebuild = createNextRebuildAdmissionV1({ directory: machinePathV1(resolve(import.meta.dirname, "../../../../../../../.."), ".cache/b/l/m/data"), environment: process.env, run: work => receiveScriptProcessInvocation(process.env, invocation => work(scriptCompilerAdmissionControlV1(invocation, "next:development-rebuild", 0))) });
 const rebuildPlugin = nextRebuildPluginV1(rebuild);
 if(!process.env.SEMIO_NEXT_BUILD_DIRECTORY||!process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT)throw Error("Next configuration requires original bounded compiler paths");
-const products=resolve(import.meta.dirname,"../../../../../../../..",".cache/b/p/m");for(const path of [process.env.SEMIO_NEXT_BUILD_DIRECTORY,process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT])requireNativeStoragePathV1(products,resolve(import.meta.dirname,path));
+const products=machinePathV1(resolve(import.meta.dirname,"../../../../../../../.."),".cache/b/p/m");for(const path of [process.env.SEMIO_NEXT_BUILD_DIRECTORY,process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT])requireNativeStoragePathV1(products,resolve(import.meta.dirname,path));
 const nextConfig = {
   distDir: process.env.SEMIO_NEXT_BUILD_DIRECTORY,
   productionBrowserSourceMaps: policy.sourceMap,
@@ -33,12 +35,7 @@ const nextConfig = {
   },
   output: undefined,
   serverExternalPackages: ["pg", "pg-boss"],
-  // 🚧️ Next type-checks the whole transitive source graph, and `@/lib` reaches
-  // `@semio-tech/framework`, whose generated `🧰️framework/🔨️modules/🎭️actor/🤖️generated/🟦️actor.ts`
-  // imports `../🚪️lifetime/🟦️component.js`, a specifier its generator emits for a file that does not
-  // exist. That is a defect of the actor generator, not of this app, and it must not gate the
-  // coordinator's own build. This package's types are checked by its `test` target.
-  typescript: { ignoreBuildErrors: true, ...(process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT ? { tsconfigPath: process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT } : {}) },
+  typescript: { tsconfigPath: process.env.SEMIO_NEXT_TYPESCRIPT_PROJECT },
 };
 
 export default nextConfig;

@@ -1,0 +1,30 @@
+{
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "scenario",
+      "override",
+      "expectDefault"
+    ],
+    "properties": {
+      "scenario": {
+        "enum": [
+          "managed",
+          "step"
+        ]
+      },
+      "override": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "expectDefault": {
+        "type": "boolean"
+      }
+    }
+  }
+}

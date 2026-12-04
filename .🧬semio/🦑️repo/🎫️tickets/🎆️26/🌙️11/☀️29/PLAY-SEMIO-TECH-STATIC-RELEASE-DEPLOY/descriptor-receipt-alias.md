@@ -1,0 +1,5 @@
+# Descriptor Receipt Alias
+
+Run `wVVkJja` compiled the descriptor emitter, then rejected its already admitted products-partition output because the physical path was outside the retained workspace. The retained checkout has a nested `.cache/b/p/m` mount alias. Publication receipts preserve workspace-relative paths; the bounded helper maps only the declared products or Rust mount and only when the alias resolves to the same physical artifact. A foreign path or mismatched alias remains refused by the existing receipt observer. Both artifact-destination and native compiler receipt callers use the helper.
+
+A focused live Bun test passed with nine assertions, including both partitions, wrong partition, alias mismatch, foreign refusal and record/verify. On the actual retained descriptor tree with `SEMIO_MACHINE_STATE_DIRECTORY` absent, observation and verification returned valid: 4,011 files, 66,457,840 bytes, digest `929b383ac26c7ceadf6dd254696f431db686084e3c20c5385053b9216973b961`. The optional typecheck was cancelled while still waiting for its 4096 MB capacity grant to avoid competing with the release; it did not run.

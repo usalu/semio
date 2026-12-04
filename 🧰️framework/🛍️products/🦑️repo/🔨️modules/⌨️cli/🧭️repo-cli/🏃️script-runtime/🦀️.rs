@@ -1,0 +1,559 @@
+//! 🏃️ Executes script and workspace commands whose runtime and dependency namespace are attached.
+
+#[path = "🏠️namespace/🦀️.rs"]
+pub(super) mod namespace;
+
+#[path = "📥️adoption/🦀️.rs"]
+mod adoption;
+
+#[path = "../../../🚀️launcher/🗂️registry/🦀️.rs"]
+pub(super) mod registry;
+
+#[cfg(unix)]
+#[path = "📣️interrupt/🦀️.rs"]
+mod interrupt;
+#[cfg(unix)]
+use interrupt::Interrupt as PreparationInterrupt;
+#[cfg(windows)]
+use windows_child::ConsoleInterruptGuard as PreparationInterrupt;
+
+
+#[cfg(windows)]
+#[path = "../../../../../../🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
+pub(super) mod windows_child;
+
+use super::{entrypoint::script_index, run_record::Run, version};
+use namespace::{Namespace, allowed_path, relative_name};
+use serde_json::Value;
+use std::ffi::{OsStr, OsString};
+use std::path::{Component, Path, PathBuf};
+use std::process::Command;
+
+fn text_list(value: &Value) -> Option<Vec<String>> {
+    value.as_array()?.iter().map(|item| item.as_str().map(str::to_owned)).collect()
+}
+
+fn script_arguments<'a>(runtime: &Value, args: &'a [String]) -> Option<(Vec<String>, &'a str, &'a [String])> {
+    let index = script_index(args)?;
+    let mut leading = args[..index].iter().map(String::as_str);
+    let mut flags = Vec::new();
+    while let Some(word) = leading.next() {
+        let name = word.strip_prefix("--")?;
+        let (name, value) = match name.split_once('=') {
+            Some(parts) => parts,
+            None if name == "cwd" => (name, leading.next()?),
+            None => (name, ""),
+        };
+        if let Some(translation) = runtime["launch"]["options"].get(name) {
+            flags.extend(text_list(translation)?.into_iter().map(|flag| flag.replace("{value}", value)));
+        }
+    }
+    Some((flags, &args[index], &args[index + 1..]))
+}
+
+fn launch_arguments(before: &[String], flags: &[String], script: &OsStr, prefix: &[String], rest: &[String]) -> Vec<OsString> {
+    before.iter().chain(flags).map(OsString::from).chain([script.to_owned()])
+        .chain(prefix.iter().chain(rest).map(OsString::from)).collect()
+}
+
+fn clean_path(path: &Path) -> PathBuf {
+    let mut clean = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::ParentDir => { clean.pop(); }
+            component => clean.push(component),
+        }
+    }
+    clean
+}
+
+fn build_version(root: &Path, cwd: &Path, registry: &Value, script: &str, tail: &[String]) -> bool {
+    let build = &registry["implementation"]["entries"]["build"];
+    let Some(relative) = build["script"].as_str() else { return false; };
+    let Some(prefix) = build["prefix"].as_array() else { return false; };
+    tail.len() >= 2 && prefix.len() == 1 && prefix[0] == tail[0]
+        && matches!(tail[1].as_str(), "--version" | "-V")
+        && clean_path(&cwd.join(script)) == root.join(relative)
+}
+
+pub(super) fn path_with_runtime(directory: &Path, launcher: &Path, current: Option<&OsStr>) -> OsString {
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let mut path = directory.as_os_str().to_os_string();
+    if launcher != directory {
+        path.push(separator);
+        path.push(launcher);
+    }
+    if let Some(value) = current.filter(|value| !value.is_empty()) {
+        path.push(separator);
+        path.push(value);
+    }
+    path
+}
+
+#[cfg(test)]
+fn accepts_route(kind: &str, namespace: Option<Namespace>, runtime: bool) -> bool {
+    matches!(kind, "script" | "workspace" | "build") && namespace == Some(Namespace::Managed) && runtime
+}
+
+fn declared_names(entries: &serde_json::Map<String, Value>) -> String {
+    let mut names: Vec<_> = entries.keys().map(String::as_str).collect();
+    names.sort_unstable();
+    names.join(", ")
+}
+
+fn prepare(kind: &str, input: &super::entrypoint::RuntimeArguments<'_>, root: &Path, cwd: &Path, launcher: &Path, env: version::Environment<'_>, path: Option<&OsStr>, registry: &Value, completed: &mut Option<i32>) -> Option<Command> {
+    let args = input.options;
+    if kind == "script" && input.script_path.is_none() {
+        if let Some(index) = script_index(args) {
+            if build_version(root, cwd, &registry, &args[index], &args[index + 1..]) {
+                *completed = Some(version::show_build_version(root, &registry, args, env));
+                return None;
+            }
+        }
+    }
+    let entries = registry["implementation"]["entries"].as_object()?;
+    let entry = entries.get(kind).unwrap_or(&Value::Null);
+    let entry_path = match kind {
+        "script" => None,
+        "workspace" | "build" => {
+            if entry.is_null() {
+                report_message(root, registry, args, env, "entryUnknown", &[("name", kind), ("declared", &declared_names(entries))]);
+                *completed = Some(2);
+                return None;
+            }
+            let path = root.join(entry["script"].as_str().filter(|path| relative_name(path))?);
+            if !allowed_path(&path) { return None; }
+            if !std::fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
+                report_message(root, registry, args, env, "entryMissing", &[("path", &path.to_string_lossy())]);
+                *completed = Some(2);
+                return None;
+            }
+            Some(path)
+        }
+        _ => return None,
+    };
+    let cache = &registry["cache"];
+    let entry_runtime = entry["runtime"].as_str().filter(|value| !value.is_empty()).unwrap_or(registry["selected"].as_str()?);
+    let name = env(cache["runtimeEnvironment"].as_str()?).filter(|value| !value.is_empty()).unwrap_or_else(|| entry_runtime.into());
+    let runtimes = registry["runtimes"].as_object()?;
+    let Some(runtime) = runtimes.get(&name) else {
+        report_message(root, registry, args, env, "runtimeUnknown", &[("name", &name), ("declared", &declared_names(runtimes))]);
+        *completed = Some(2);
+        return None;
+    };
+    if kind == "build" {
+        if let Some(code) = super::help::refuse_build_syntax(args, registry, env) {
+            *completed = Some(code);
+            return None;
+        }
+    }
+    let (flags, script, prefix, rest) = if let Some(path) = entry_path {
+        (Vec::new(), path.into_os_string(), text_list(&entry["prefix"])?, args)
+    } else {
+        let (flags, script, rest) = script_arguments(runtime, args)?;
+        (flags, input.script_path.unwrap_or(OsStr::new(script)).to_owned(), Vec::new(), rest)
+    };
+    let executable = runtime_executable(root, registry, &name, args, env, completed)?;
+    if let Err(code) = prepare_workspace(root, &registry, args, env, true)? {
+        *completed = Some(code);
+        return None;
+    }
+    let argv = launch_arguments(&text_list(&runtime["launch"]["before"])?, &flags, &script, &prefix, rest);
+    let mut command = Command::new(&executable);
+    command.args(argv).args(input.tail).env("PATH", path_with_runtime(executable.parent()?, launcher, path));
+    for (name, value) in runtime["launch"]["environment"].as_object()? {
+        command.env(name, value.as_str()?);
+    }
+    Some(command)
+}
+
+pub(super) fn native_registry(root: &Path) -> Option<Value> {
+    let registry = registry::load(&root.join(version::REGISTRY_PATH)).ok()?;
+    registry.supported.then_some(registry.document)
+}
+
+pub(super) fn runtime_environment_supported(cache: &Value) -> bool {
+    let selectors = ["runtimeEnvironment", "environment", "mirrorEnvironment"].into_iter()
+        .filter_map(|field| cache[field].as_str());
+    selectors.chain(["SEMIO_MACHINE_STATE_DIRECTORY", "HOME", "XDG_CACHE_HOME", "LOCALAPPDATA",
+        "SEMIO_FLEET_STORE_ROOT", "SEMIO_FLEET_FETCH", "CARGO_NET_OFFLINE"])
+        .all(|name| std::env::var_os(name).is_none_or(|value| value.to_str().is_some()))
+}
+
+pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args: &[String], env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<PathBuf> {
+    let cache = &registry["cache"];
+    let runtime = &registry["runtimes"][name];
+    let stores = match version::runtime_stores(root, cache, name, runtime, env) {
+        Ok(stores) => stores,
+        Err(error) => {
+            match error {
+                version::StoreError::Cache(reason) => report_message(root, registry, args, env, "cacheUnavailable", &[("reason", reason)]),
+                version::StoreError::Unsupported { platform, arch, libc } => report_message(root, registry, args, env, "runtimeUnsupported",
+                    &[("runtime", name), ("version", runtime["version"].as_str()?), ("platform", platform), ("arch", arch), ("libc", libc)]),
+            }
+            *completed = Some(2);
+            return None;
+        }
+    };
+    let installed = stores.locate(true);
+    let fleet = installed.is_none().then(|| adoption::fleet_archive::store(root, env)).flatten();
+    match installed {
+        Some(executable) => Some(executable),
+        None => {
+            let interrupt = PreparationInterrupt::new()?;
+            let mirror = env(cache["mirrorEnvironment"].as_str()?);
+            let offline = env("CARGO_NET_OFFLINE").is_some_and(|value| matches!(value.as_str(), "true" | "1"));
+            let result = acquire_runtime(&stores, fleet.as_deref(), name, runtime, mirror.as_deref(), offline,
+                || interrupt.interrupted(), || message_language(root, registry, args, env), &registry["messages"]);
+            match result {
+                Ok(executable) => Some(executable),
+                Err(error) => {
+                    *completed = error;
+                    return None;
+                }
+            }
+        }
+    }
+}
+
+pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>, allow_detached: bool) -> Option<Result<(), i32>> {
+    match namespace::classify(root, root, env)? {
+        Namespace::Managed => Some(Ok(())),
+        Namespace::Detached => allow_detached.then_some(Ok(())),
+        Namespace::Cold | Namespace::Unmanaged => {
+            let interrupt = PreparationInterrupt::new()?;
+            Some(namespace::prepare_local(root, || interrupt.interrupted())?
+                .map_err(|error| report_workspace_failure(&error, root, registry, args, env)))
+        }
+    }
+}
+
+fn report_workspace_failure(error: &std::io::Error, root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>) -> i32 {
+    let cancelled = error.kind() == std::io::ErrorKind::Interrupted;
+    let message = if cancelled { "cancelled" } else { "unexpected" };
+    match message_language(root, registry, args, env) {
+        Ok(language) => print_message(&registry["messages"], language, message, &[("reason", &error.to_string())]),
+        Err(language_error) => eprintln!("{}", workspace_failure_fallback(error, &language_error)),
+    }
+    if cancelled { 130 } else { 1 }
+}
+
+fn workspace_failure_fallback(error: &std::io::Error, language_error: &str) -> String {
+    format!("{error}\n{language_error}")
+}
+
+fn message_language<'a>(root: &Path, registry: &'a Value, args: &[String], env: version::Environment<'_>) -> Result<&'a str, String> {
+    let protocol = version::language_protocol(root, registry)?;
+    let offered = registry["languages"].as_array().ok_or("Languages unavailable / Sprachen fehlen")?;
+    version::language(&protocol, offered, args, env, version::system_languages)
+}
+
+fn report_message(root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>, message: &str, fields: &[(&str, &str)]) {
+    match message_language(root, registry, args, env) {
+        Ok(language) => print_message(&registry["messages"], language, message, fields),
+        Err(error) => eprintln!("{error}"),
+    }
+}
+
+fn print_message(messages: &Value, locale: &str, id: &str, fields: &[(&str, &str)]) {
+    let Some(text) = messages[id][locale].as_str() else { return; };
+    let message = super::language::expand(text, fields);
+    eprintln!("{message}");
+}
+
+fn acquire_runtime<'a>(
+    stores: &version::RuntimeStores<'_>, fleet: Option<&Path>, name: &str, runtime: &Value,
+    mirror: Option<&str>, offline: bool, mut cancelled: impl FnMut() -> bool,
+    language: impl FnOnce() -> Result<&'a str, String>, messages: &Value,
+) -> Result<PathBuf, Option<i32>> {
+    use adoption::download::{self, Failure};
+    let version = runtime["version"].as_str().ok_or(None)?;
+    let download = &runtime["download"];
+    let maximum = download["maximumExtractedBytes"].as_u64().ok_or(None)?;
+    #[cfg(windows)]
+    match adoption::adopt(&stores.tools, &stores.user, stores.executable, stores.archive, maximum, &mut cancelled) {
+        Ok(path) => return Ok(path),
+        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return Err(Some(130)),
+        Err(_) => {}
+    }
+    let archive_name = stores.distribution["archive"].as_str().ok_or(None)?;
+    let size = stores.distribution["bytes"].as_u64().filter(|size| (1..=1 << 30).contains(size)).ok_or(None)?;
+    let base = download["base"].as_str().ok_or(None)?;
+    let locale = language().map_err(|error| {
+        eprintln!("{error}");
+        Some(2)
+    })?;
+    let say = |id, fields: &[(&str, &str)]| print_message(messages, locale, id, fields);
+    let destination = stores.user.join(stores.executable);
+    if !allowed_path(&destination) {
+        say("pathTooLong", &[("path", &destination.to_string_lossy()), ("limit", &namespace::path_limit().to_string())]);
+        return Err(Some(2));
+    }
+    let provisioning = |source: &str| {
+        let megabytes = (size >> 20).to_string();
+        let row = stores.distribution;
+        say("provisioning", &[
+            ("runtime", name), ("version", version), ("platform", row["platform"].as_str().unwrap_or_default()),
+            ("arch", row["arch"].as_str().unwrap_or_default()), ("megabytes", &megabytes), ("source", source),
+        ]);
+    };
+    let probe_refusal = |actual: &str| {
+        say("probeFailed", &[("runtime", name), ("actual", actual), ("expected", version)]);
+        Some(2)
+    };
+    let base = match download::source(base, mirror) {
+        Ok(base) => base,
+        Err(_) => {
+            say("mirrorRefused", &[("url", &download::display(mirror.unwrap_or(base))), ("source", &download::display(base))]);
+            return Err(Some(2));
+        }
+    };
+    if let Some(fleet) = fleet {
+        match adoption::fleet_archive::acquire(fleet, stores, name, runtime, &mut cancelled,
+            || provisioning(fleet.to_str().unwrap_or_default()))
+        {
+            Ok(path) => return Ok(path),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+                say("cancelled", &[]);
+                return Err(Some(130));
+            }
+            Err(error) => {
+                if let Some(actual) = adoption::fleet_archive::failed_probe(&error) { return Err(probe_refusal(actual)); }
+            }
+        }
+    }
+    let url = format!("{base}/{archive_name}");
+    let reason = |reason: &str| {
+        say("downloadFailed", &[("url", &download::display(&url)), ("reason", reason),
+            ("source", &download::display(base)), ("directory", &stores.user.to_string_lossy())]);
+        Some(2)
+    };
+    if offline {
+        let offline = if locale == "de" { "Netzwerkzugriff deaktiviert" } else { "network access is disabled" };
+        return Err(reason(offline));
+    }
+    let _lease = match adoption::download_lease(stores, maximum, &mut cancelled, || {
+        say("waitingForPeer", &[("runtime", name), ("version", version)]);
+    }) {
+        Ok(adoption::DownloadLease::Owned(guard)) => guard,
+        Ok(adoption::DownloadLease::Installed(path)) => return Ok(path),
+        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+            say("cancelled", &[]);
+            return Err(Some(130));
+        }
+        Err(error) => {
+            say("cacheUnavailable", &[("reason", &error.to_string())]);
+            return Err(Some(2));
+        }
+    };
+    provisioning(&download::display(base));
+    let mut next = 10;
+    let mut last = std::time::Instant::now();
+    let progress = |count: u64| {
+        let actual = count * 100 / size;
+        if actual >= next || last.elapsed().as_secs() >= 10 {
+            say("downloading", &[("runtime", name), ("version", version), ("percent", &actual.to_string()),
+                ("done", &(count >> 20).to_string()), ("total", &(size >> 20).to_string())]);
+            next = actual / 10 * 10 + 10;
+            last = std::time::Instant::now();
+        }
+    };
+    let integrity = |what, actual: &str, expected: &str| {
+        say("integrityFailed", &[("what", what), ("archive", archive_name), ("actual", actual), ("expected", expected)]);
+        Some(2)
+    };
+    let archive = match download::fetch(&url, size, &mut cancelled, progress) {
+        Ok(archive) => archive,
+        Err(Failure::Unavailable) => return Err(None),
+        Err(Failure::Cancelled) => { say("cancelled", &[]); return Err(Some(130)); }
+        Err(Failure::Mirror) => return Err(Some(2)),
+        Err(Failure::Redirect(url)) => { say("redirectRefused", &[("url", &url)]); return Err(Some(2)); }
+        Err(Failure::TooLarge) => return Err(integrity("size", &format!("{size}+"), &size.to_string())),
+        Err(Failure::Transport(refusal, _)) => return Err(reason(&refusal)),
+    };
+    if archive.len() as u64 != size { return Err(integrity("size", &archive.len().to_string(), &size.to_string())); }
+    let digest = semio_framework_hash::sha256_hex(&archive);
+    if digest != stores.archive { return Err(integrity("SHA-256", &digest, stores.archive)); }
+    let archive = std::sync::Arc::new(archive);
+    match adoption::fleet_archive::install_download(std::sync::Arc::clone(&archive), stores, name, runtime, &mut cancelled) {
+        Ok(executable) => {
+            if let Some(fleet) = fleet { adoption::fleet_archive::seed(fleet, stores.archive, archive, &mut cancelled); }
+            if cancelled() { say("cancelled", &[]); return Err(Some(130)); }
+            say("ready", &[("runtime", name), ("version", version), ("path", &executable.to_string_lossy())]);
+            Ok(executable)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
+            say("cancelled", &[]);
+            Err(Some(130))
+        }
+        Err(error) => Err(match adoption::fleet_archive::failed_probe(&error) {
+            Some(actual) => probe_refusal(actual),
+            None => reason(&error.to_string()),
+        }),
+    }
+}
+
+/// 🔐️ Verifies the registry before forwarding raw arguments to the retained launcher.
+pub fn verify_handoff() -> Result<Option<OsString>, String> {
+    let env = |name: &str| std::env::var(name).ok();
+    let start = version::start_directory(&env).map_err(|error| error.to_string())?;
+    let root = version::required_root(&start)?;
+    if root.to_str().is_none() { return Ok(None); }
+    let registry = registry::load(&root.join(version::REGISTRY_PATH))?;
+    registry.handoff(root).map(Some).ok_or_else(|| {
+        "Cannot bind the runtime registry to this checkout. / Die Laufzeitregistratur kann nicht an diese Arbeitskopie gebunden werden.".into()
+    })
+}
+
+/// 🚀️ Runs an attached build, script or workspace entry, or seals its registry for the retained launcher.
+pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<OsString>) -> Option<i32> {
+    let _runtime=semio_framework_repo_profile::enter("door.runtime",Some(kind));
+    let args = input.options;
+    let env = |name: &str| std::env::var(name).ok();
+    let non_unicode = |name: &str| std::env::var_os(name).is_some_and(|value| value.to_str().is_none());
+    if ["SEMIO_WORKSPACE_ROOT", "REPO_ROOT"].into_iter().any(non_unicode) { return None; }
+    let start = match version::start_directory(&env) {
+        Ok(start) => start,
+        Err(error) => { eprintln!("{error}"); return Some(2); }
+    };
+    let root = match version::required_root(&start) {
+        Ok(root) => root,
+        Err(error) => { eprintln!("{error}"); return Some(2); }
+    };
+    let registry = match registry::load(&root.join(version::REGISTRY_PATH)) {
+        Ok(registry) => registry,
+        Err(error) => { eprintln!("{error}"); return Some(2); }
+    };
+    let code = (|| {
+        if !registry.supported || !runtime_environment_supported(&registry.document["cache"]) {
+            return None;
+        }
+        let cwd = std::env::current_dir().ok()?;
+        let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
+        #[cfg(windows)]
+        let executable = namespace::windows_spelling(&executable)?;
+        let launcher = executable.parent()?;
+        let path = std::env::var_os("PATH");
+        let mut completed = None;
+        let command = prepare(kind, &input, root, &cwd, launcher, &env, path.as_deref(), &registry.document, &mut completed);
+        if completed.is_some() { return completed; }
+        let mut command = command?;
+        if kind == "script" { super::unit_plan::configure_typescript(&mut command,&executable); }
+        if kind == "build" {
+            configure_build_executable(&mut command, &executable);
+            super::source_materialization::configure(&mut command, &executable);
+            super::snapshot_inventory::configure(&mut command, &executable);
+            super::source_digests::configure(&mut command);
+            super::fleet::configure_reader(&mut command, &executable);
+            let head = args.iter().map(String::as_str).take_while(|word| *word != "--");
+            let dry_run = head.clone().any(|word| matches!(word, "--dry-run" | "--dry-run=true" | "--graph") || word.starts_with("--graph="));
+            let owner = super::entrypoint::native_build_owner(args);
+            if owner == Some("cache") { semio_framework_repo_graph_verify::configure(&mut command,&executable); }
+            if owner == Some("tools") { semio_framework_repo_tool_report::configure(&mut command,&executable); }
+            if owner == Some("preflight") { semio_framework_repo_preflight::worker::configure(&mut command, &executable); }
+            if owner == Some("typecheck") {
+                super::typecheck::compiler::configure(&mut command, &executable);
+                super::typecheck::local::configure(&mut command, &executable);
+            }
+            if owner == Some("units") { super::unit_plan::configure(&mut command, &executable); }
+            if matches!(owner, Some("inputs" | "units" | "show" | "graph" | "run" | "run-many" | "affected")) {
+                semio_framework_repo_library_build_graph::worker::configure(&mut command);
+            }
+            if !dry_run && matches!(owner, Some("run" | "run-many" | "affected")) {
+                static TASK: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| {
+                    serde_json::from_str(include_str!("../../../📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🪜️native-script/🧬️schema/🔣️.json")).expect("native Repo task contract")
+                });
+                command.env(TASK["definitions"]["Protocol"]["const"]["environment"].as_str().expect("native Repo task environment"), &executable);
+            }
+        }
+        let record = (kind == "build").then(|| Run::start(root, input.arguments, &env)).flatten();
+        if let Some(record) = &record { record.command_environment(&mut command); }
+        Some(run(command, record))
+    })();
+    if code.is_some() { return code; }
+    *handoff = registry.handoff(root);
+    if handoff.is_none() {
+        eprintln!("Cannot bind the runtime registry to this checkout. / Die Laufzeitregistratur kann nicht an diese Arbeitskopie gebunden werden.");
+        return Some(2);
+    }
+    None
+}
+
+/// 📌️ Binds registered workers to the immutable frontend selected for this build.
+fn configure_build_executable(command: &mut Command, executable: &Path) {
+    command.env("SEMIO_TOOL_REPO", executable);
+    if std::env::var_os("SEMIO_REPO_BINARY").is_none_or(|value| value.is_empty()) {
+        command.env("SEMIO_REPO_BINARY", executable);
+    }
+}
+
+/// 🛑️ Temporarily observes a terminal cancellation while an in-process command waits.
+pub(crate) fn observe_cancellation() -> Option<impl Fn() -> bool+Sync> {
+    let interrupt = PreparationInterrupt::new()?;
+    Some(move || interrupt.interrupted())
+}
+
+#[cfg(unix)]
+fn run(mut command: Command, record: Option<Run>) -> i32 {
+    use std::os::unix::process::CommandExt;
+    semio_framework_repo_profile::flush();
+    let error = command.exec();
+    launch_error(record, &error)
+}
+
+#[cfg(windows)]
+fn run(mut command: Command, record: Option<Run>) -> i32 {
+    use std::process::Stdio;
+    use windows_child::{ChildJob, ConsoleInterruptGuard, configure_console};
+    configure_console(&mut command);
+    if record.is_some() { command.stdout(Stdio::piped()).stderr(Stdio::piped()); }
+    let launched = ConsoleInterruptGuard::new().ok_or_else(std::io::Error::last_os_error)
+        .and_then(|console| ChildJob::spawn(&mut command, true).map(|child| (child, console)));
+    let ((mut child, _job), _console) = match launched {
+        Ok(child) => child,
+        Err(error) => return launch_error(record, &error),
+    };
+    let _child=semio_framework_repo_profile::enter("spawn.bun",None);
+    let code = if let Some(record) = record {
+        let record = std::sync::Mutex::new(record);
+        let stdout = child.stdout.take().expect("piped runtime stdout");
+        let stderr = child.stderr.take().expect("piped runtime stderr");
+        use super::run_record::tee;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let exited = AtomicBool::new(false);
+        let copy = |bytes: &[u8]| record.lock().unwrap_or_else(std::sync::PoisonError::into_inner).copy(bytes);
+        let status = std::thread::scope(|scope| {
+            scope.spawn(|| tee::relay(stdout, std::io::stdout(), &exited, copy));
+            scope.spawn(|| tee::relay(stderr, std::io::stderr(), &exited, copy));
+            let status = runtime_status(child.wait());
+            exited.store(true, Ordering::Release);
+            status
+        });
+        record.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner).finish(status);
+        status
+    } else {
+        runtime_status(child.wait())
+    };
+    code
+}
+
+#[cfg(windows)]
+fn runtime_status(status: std::io::Result<std::process::ExitStatus>) -> i32 {
+    match status {
+        Ok(status) => windows_child::exit_code(status),
+        Err(error) => {
+            eprintln!("Cannot wait for runtime / Warten auf die Laufzeit fehlgeschlagen: {error}");
+            2
+        }
+    }
+}
+
+fn launch_error(record: Option<Run>, error: &std::io::Error) -> i32 {
+    eprintln!("Cannot start runtime / Start der Laufzeit fehlgeschlagen: {error}");
+    if let Some(record) = record { record.finish(2); }
+    2
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

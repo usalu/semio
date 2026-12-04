@@ -5,7 +5,7 @@ import { testPythonV1 } from "../../../../../../../../../🔨️modules/🏃️p
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OFFLOAD_POLICY_V1 } from "../../📐️policy/🟦️.ts";
+import { OFFLOAD_POLICY_V1, offloadGateModeV1 } from "../../📐️policy/🟦️.ts";
 import { offloadGateV1, readOffloadOverheadV1, worthARoundTripV1, writeOffloadOverheadV1, writeUnitCostV1 } from "../../🚦️admission/🟦️.ts";
 import vectors from "./🔣️.json" with { type: "json" };
 
@@ -64,4 +64,11 @@ test("the offload gate agrees with an independent model over every combination o
     const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async (wait) => wait === 0 ? row.slotNow as boolean : row.slotWait as boolean, worth: () => row.worth as never, beyondHost: () => row.beyondHost === true, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
     expect<unknown>([answer.offload, answer.queue, answer.reason], JSON.stringify(row)).toEqual(model[index]!);
   }
+});
+
+test("final-only keeps strict fleet-required admission and the existing final fallback",async()=>{
+ const no=async()=>false,admit=async()=>"admit" as const,common={mode:offloadGateModeV1("finals"),door:false,expensive:()=>true,workerFits:no,localSlot:no,worth:()=>"worth" as const,slotQueueMilliseconds:()=>0,host:admit,broker:admit};
+ expect(await offloadGateV1({...common,fleetRequired:true})).toEqual({offload:true,queue:true,reason:"fleet-required"});
+ expect(await offloadGateV1(common)).toEqual({offload:false,queue:false,reason:"final-wait"});
+ expect(await offloadGateV1({...common,beyondHost:()=>true})).toEqual({offload:true,queue:true,reason:"final-beyond-host"});
 });

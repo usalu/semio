@@ -5,7 +5,7 @@
 import {afterAll,expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {basename,dirname,join} from "node:path";
+import {basename,dirname,join,parse} from "node:path";
 import {spawnSync} from "node:child_process";
 import protocol from "../🔣️.json" with {type:"json"};
 import {createScratchDirectoryV1,isolateProcessScratchV1,removeScratchDirectoryV1,scratchHomeV1,withScratchDirectoryV1} from "../🟦️.ts";
@@ -21,7 +21,22 @@ test("the home is the declared directory of the checkout, and the operating syst
  const root=checkout();
  expect(scratchHomeV1({root})).toBe(join(root,protocol.root,protocol.directory));
  expect(scratchHomeV1({root:join(root,"deeper","still")})).toBe(join(root,protocol.root,protocol.directory));
- expect(scratchHomeV1({root:dirname(tmpdir())==="/"?"/":dirname(tmpdir())}),"outside a checkout").not.toContain(protocol.root+"/"+protocol.directory);
+ expect(scratchHomeV1({root:parse(root).root}),"outside a checkout").toBe(join(tmpdir(),protocol.fallbackDirectory));
+});
+
+for(const item of cases.machineState)test(`scratch uses the cache ledger root: ${item.name}`,()=>{
+ const workspace=checkout(),state=checkout(),root=item.workspaceInsideState?join(state,"workspace"):workspace;
+ if(item.workspaceInsideState){mkdirSync(root);writeFileSync(join(root,"📋️project.json"),"{}");writeFileSync(join(root,"package.json"),"{}");}
+ const expected=item.workspaceInsideState?join(root,protocol.root,protocol.directory):join(state,protocol.directory);
+ const module=join(import.meta.dir,"..","🟦️.ts"),source=`import {createScratchDirectoryV1,removeScratchDirectoryV1} from ${JSON.stringify(module)}; const directory=createScratchDirectoryV1("slice"); console.log(directory); removeScratchDirectoryV1(directory);`;
+ const run=spawnSync(process.execPath,["-e",source],{cwd:root,env:{...process.env,SEMIO_MACHINE_STATE_DIRECTORY:state},encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const directory=run.stdout.trim();
+ expect(dirname(directory)).toBe(expected);
+ expect(units.test(basename(directory))).toBe(true);
+ expect(pythonExists(expected)).toBe(true);
+ expect(pythonExists(directory)).toBe(false);
+ if(!item.workspaceInsideState)expect(pythonExists(join(root,protocol.root))).toBe(false);
 });
 
 for(const item of cases.lifecycle)test(`scratch ${item.name}: the directory is gone afterwards`,async()=>{

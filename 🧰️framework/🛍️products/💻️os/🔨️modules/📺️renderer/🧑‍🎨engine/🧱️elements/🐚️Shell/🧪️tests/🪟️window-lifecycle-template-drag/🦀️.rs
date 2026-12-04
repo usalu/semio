@@ -196,6 +196,16 @@ fn closed_world3d_retires_every_input_and_scene_owner_before_id_reuse() {
         shell.commands.search_possibles_open.insert(id.into(), true);
         shell.settle.settle_pump.watches.insert(id.into(), ShellSettleWatch::default());
     }
+    shell.windows.active_utility_by_window.insert("world".into(), "select".into());
+    shell.windows.active_utility_by_window.insert("world-2".into(), "transform".into());
+    SessionCtx::of(&mut shell).sync_engine_surface_states();
+    assert!(shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
+    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
+    assert!(!shell.surfaces.world3d_states.get("world-2").unwrap().session.select_utility_armed);
+    shell.windows.active_utility_by_window.remove("world");
+    SessionCtx::of(&mut shell).sync_engine_surface_states();
+    assert!(!shell.surfaces.world3d_states.get("world").unwrap().session.select_utility_armed);
+    assert_eq!(shell.surfaces.world3d_states.get("world-2").unwrap().session.active_utility, "transform");
     assert!(shell.surfaces.scene_surface_contains(50.0, 50.0));
     assert!(shell.dock.dock.close_window("world"), "the dock — the retention authority — closes the window");
     shell.dock.dock_window_plan.remove(0);

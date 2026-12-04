@@ -1,3 +1,4 @@
+import identifiers from "./🧫️fixtures/identifiers.json" with {type:"json"};
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -32,6 +33,15 @@ test("literal include syntax agrees with independent installed tree-sitter Rust 
   const parser = new Parser();
   parser.setLanguage(await Parser.Language.load(resolve(dirname(fileURLToPath(import.meta.resolve("tree-sitter-wasms/package.json"))), "out/tree-sitter-rust.wasm")));
   try {
+    for(const name of identifiers){
+      const source=`fn ${name}() {}`,tree=parser.parse(source);
+      try{
+        expect(tree.rootNode.hasError(),name).toBe(false);
+        const expected=tree.rootNode.namedChildren[0]!.childForFieldName("name")!.text;
+        const token=module.rustTokens(source)[1]!;
+        expect([token.kind,token.text,token.start,token.end]).toEqual(["identifier",expected,3,3+name.length]);
+      }finally{tree.delete();}
+    }
     for (const row of fixture.oracle) {
       const tree = parser.parse(row.source);
       try {

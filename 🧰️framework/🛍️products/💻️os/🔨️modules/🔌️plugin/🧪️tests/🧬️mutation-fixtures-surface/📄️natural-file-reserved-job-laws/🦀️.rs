@@ -519,3 +519,273 @@ fn buffered_natural_decoder_charges_bounded_slices_then_decodes_once_like_the_fo
     drop(original);
     caller.retire(fuel).expect("original caller paid terminal retirement");
 }
+
+
+/// 📋️ Clipboard completion keeps the original text through denial, publishes it once, and retires its exact owner.
+#[test]
+fn original_clipboard_emission_preserves_custody_and_retires() {
+    use semio_framework::kernel::{ClipboardFragment, Effect};
+    use semio_framework_value::retirement::controlled::ControlledRetirement;
+    type App = EditorApp<SurfaceEditorFixture>;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../📜️declaration/👷️job/🎯️completion-and-owned-context/🧪️tests/emit-original.json")).unwrap();
+    for id in ["busy", "cancelled", "publish"] {
+        let row = cases["cases"].as_array().unwrap().iter().find(|row| row["id"] == id).unwrap();
+        let mut caller = crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().unwrap();
+        let mut original = caller.context();
+        let cx = &mut original;
+        let mut birth = semio_plugin_decl_app::OriginalCompletionBirth::<App>::default();
+        let mut completion = None;
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if completion.is_some() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| birth.advance(&mut completion, same)).unwrap();
+        }
+        retire_completion_birth(&mut birth, cx);
+        let completion = completion.unwrap();
+        let text = "{\"payload\":\"💧\"}".repeat(128);
+        let pointer = text.as_ptr();
+        let fragment = ClipboardFragment { schema: "law.v1".into(), media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, dsl_text: text, pack_bytes: None, source_app: "law".into(), label: "Copy".into() };
+        let mut source = Some((Ok(Emit::effect(Effect::ClipboardWrite { fragment })), crate::app_emission::EphemeralEmit::<App>::default()));
+        let mut published = false;
+        if row["cancel"].as_bool().unwrap() { cx.original_cancel_token().cancel_now(); }
+        cx.with_retained_loan(SURFACE_STEP_POLICY, |same| {
+            let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| {
+                if row["busy"].as_bool().unwrap() { completion.with_busy_test_lock(|| completion.complete_emit_original(&mut source, &mut published, same)) }
+                else { completion.complete_emit_original(&mut source, &mut published, same) }
+            });
+            assert_eq!(result?, row["result"] == "published");
+            assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+            Ok(())
+        }).unwrap();
+        if !published {
+            let Effect::ClipboardWrite { fragment } = &source.as_ref().unwrap().0.as_ref().unwrap().effects[0] else { panic!("clipboard source changed") };
+            assert_eq!(fragment.dsl_text.as_ptr(), pointer);
+            assert!(completion.take_emit().unwrap().is_none());
+        }
+        if id == "busy" { assert!(cx.with_retained_loan(SURFACE_STEP_POLICY, |same| completion.complete_emit_original(&mut source, &mut published, same)).unwrap()); }
+        let taken = completion.take_emit().unwrap();
+        if published {
+            let Effect::ClipboardWrite { fragment } = &taken.as_ref().unwrap().0.as_ref().unwrap().effects[0] else { panic!("clipboard result changed") };
+            assert_eq!(fragment.dsl_text.as_ptr(), pointer);
+            assert!(cx.with_retained_loan(SURFACE_STEP_POLICY, |same| completion.complete_emit_original(&mut source, &mut published, same)).unwrap());
+            assert!(completion.take_emit().unwrap().is_none());
+        }
+        let mut close = ControlledRetirement::retain((source, taken));
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if close.terminal_is_empty() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| {
+                let body = same.retained_grant().maximum_copy_bytes;
+                let demand = close.selected_demand(body)?;
+                semio_framework_job::close_original_effect_step(same, demand, |effect| close.step(body, effect))?;
+                Ok(())
+            }).unwrap();
+        }
+        assert!(close.terminal_is_empty());
+        crate::app_testing::mutation_fixture::job_close::retire_completion(completion, cx, SURFACE_JOB_POLICY);
+        let fuel = cx.fuel_remaining();
+        drop(original);
+        caller.retire(fuel).unwrap();
+    }
+}
+
+/// 🏷️ Clipboard metadata retains its exact backing across denial and paid handoff or cancellation.
+#[test]
+fn original_clipboard_metadata_construction_and_cancellation() {
+    use semio_plugin_decl_clipboard_staging::ClipboardMetadataText;
+    use semio_framework_job::RetainedCloneGrant;
+    const LABEL: &str = "Copy 💧";
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../📜️declaration/👷️job/🎯️completion-and-owned-context/🧪️tests/emit-original.json")).unwrap();
+    for id in ["publish", "publish-count", "cancelled", "after-construction"] {
+        let row = cases["cases"].as_array().unwrap().iter().find(|row| row["id"] == match id { "after-construction" => "cancelled", "publish-count" => "publish", _ => id }).unwrap();
+        let mut caller = crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().unwrap();
+        let mut original = caller.context();
+        let cx = &mut original;
+        let count = id == "publish-count";
+        let mut metadata = if count { ClipboardMetadataText::new_count(usize::MAX, " steps") } else { ClipboardMetadataText::new(LABEL) };
+        let mut output = None;
+        let zero = RetainedCloneGrant::default();
+        cx.with_retained_loan(zero, |same| {
+            let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| metadata.take_step(&mut output, same));
+            assert!(!result?);
+            assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+            Ok(())
+        }).unwrap();
+        assert!(output.is_none());
+        if id == "after-construction" {
+            let mut ready = false;
+            for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+                if cx.with_retained_loan(SURFACE_STEP_POLICY, |same| metadata.advance(same)).unwrap() { ready = true; break; }
+            }
+            assert!(ready);
+        }
+        if row["cancel"].as_bool().unwrap() { cx.original_cancel_token().cancel_now(); }
+        if id.starts_with("publish") {
+            for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+                if cx.with_retained_loan(SURFACE_STEP_POLICY, |same| metadata.take_step(&mut output, same)).unwrap() { break; }
+            }
+            let expected = if count { format!("{} steps", usize::MAX) } else { LABEL.into() };
+            assert_eq!(output.as_deref(), Some(expected.as_str()));
+            assert!(cx.with_retained_loan(SURFACE_STEP_POLICY, |same| metadata.take_step(&mut None, same)).is_err());
+        } else {
+            assert!(!cx.with_retained_loan(SURFACE_STEP_POLICY, |same| metadata.take_step(&mut output, same)).unwrap());
+        }
+        metadata.begin_close();
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if metadata.terminal_is_empty() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| metadata.close_step(same)).unwrap();
+        }
+        assert!(metadata.terminal_is_empty());
+        let mut output_close = semio_framework_value::retirement::controlled::ControlledRetirement::retain(output);
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if output_close.terminal_is_empty() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| { let body = same.retained_grant().maximum_copy_bytes; let demand = output_close.selected_demand(body)?; semio_framework_job::close_original_effect_step(same, demand, |effect| output_close.step(body, effect))?; Ok(()) }).unwrap();
+        }
+        assert!(output_close.terminal_is_empty());
+        let fuel = cx.fuel_remaining();
+        drop(original);
+        caller.retire(fuel).unwrap();
+    }
+}
+
+/// 📦️ A funded clipboard effect keeps the fragment original through staging, cancellation and completion.
+#[test]
+fn original_clipboard_effect_stage_preserves_custody() {
+    use semio_framework::kernel::{ClipboardFragment,Effect};
+    use semio_plugin_decl_clipboard_staging::ClipboardEffectStage;
+    type App = EditorApp<SurfaceEditorFixture>;
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../📜️declaration/👷️job/🎯️completion-and-owned-context/🧪️tests/emit-original.json")).unwrap();
+    for id in ["busy", "cancelled"] {
+        let row = cases["cases"].as_array().unwrap().iter().find(|row| row["id"] == id).unwrap();
+        let mut caller = crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().unwrap();
+        let mut original = caller.context();
+        let cx = &mut original;
+        let mut birth = semio_plugin_decl_app::OriginalCompletionBirth::<App>::default();
+        let mut completion = None;
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if completion.is_some() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| birth.advance(&mut completion, same)).unwrap();
+        }
+        retire_completion_birth(&mut birth, cx);
+        let completion = completion.unwrap();
+        let text = "{\"proof\":\"💧\"}".repeat(64);
+        let pointer = text.as_ptr();
+        let mut fragment = Some(ClipboardFragment { schema: "law.v1".into(), media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value }, dsl_text: text, pack_bytes: None, source_app: "law".into(), label: "Copy".into() });
+        let mut pending = None;
+        let mut stage = ClipboardEffectStage::<App>::default();
+        let zero = semio_framework_job::RetainedCloneGrant::default();
+        cx.with_retained_loan(zero, |same| {
+            let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| stage.transfer_step(&mut fragment, &mut pending, same));
+            assert!(!result?);
+            assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
+            Ok(())
+        }).unwrap();
+        assert_eq!(fragment.as_ref().unwrap().dsl_text.as_ptr(), pointer);
+        let mut ready = false;
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if cx.with_retained_loan(SURFACE_STEP_POLICY, |same| stage.advance(same)).unwrap() { ready = true; break; }
+        }
+        assert!(ready);
+        if row["cancel"].as_bool().unwrap() { cx.original_cancel_token().cancel_now(); }
+        if id == "cancelled" {
+            assert!(!cx.with_retained_loan(SURFACE_STEP_POLICY, |same| stage.transfer_step(&mut fragment, &mut pending, same)).unwrap());
+            assert_eq!(fragment.as_ref().unwrap().dsl_text.as_ptr(), pointer);
+            assert!(pending.is_none());
+        } else {
+            assert!(cx.with_retained_loan(SURFACE_STEP_POLICY, |same| stage.transfer_step(&mut fragment, &mut pending, same)).unwrap());
+            assert!(fragment.is_none());
+            let mut published = false;
+            assert!(!cx.with_retained_loan(SURFACE_STEP_POLICY, |same| completion.with_busy_test_lock(|| completion.complete_emit_original(&mut pending, &mut published, same))).unwrap());
+            let Effect::ClipboardWrite { fragment } = &pending.as_ref().unwrap().0.as_ref().unwrap().effects[0] else { panic!("clipboard source changed") };
+            assert_eq!(fragment.dsl_text.as_ptr(), pointer);
+            assert!(cx.with_retained_loan(SURFACE_STEP_POLICY, |same| completion.complete_emit_original(&mut pending, &mut published, same)).unwrap());
+            let taken = completion.take_emit().unwrap().unwrap();
+            let Effect::ClipboardWrite { fragment } = &taken.0.as_ref().unwrap().effects[0] else { panic!("clipboard result changed") };
+            assert_eq!(fragment.dsl_text.as_ptr(), pointer);
+            assert!(published && pending.is_none());
+            pending = Some(taken);
+        }
+        stage.begin_close();
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if stage.terminal_is_empty() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| stage.close_step(same)).unwrap();
+        }
+        assert!(stage.terminal_is_empty());
+        let mut close = semio_framework_value::retirement::controlled::ControlledRetirement::retain((fragment, pending));
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if close.terminal_is_empty() { break; }
+            cx.with_retained_loan(SURFACE_STEP_POLICY, |same| { let body = same.retained_grant().maximum_copy_bytes; let demand = close.selected_demand(body)?; semio_framework_job::close_original_effect_step(same, demand, |effect| close.step(body, effect))?; Ok(()) }).unwrap();
+        }
+        assert!(close.terminal_is_empty());
+        crate::app_testing::mutation_fixture::job_close::retire_completion(completion, cx, SURFACE_JOB_POLICY);
+        let fuel = cx.fuel_remaining();
+        drop(original);
+        caller.retire(fuel).unwrap();
+    }
+}
+
+/// 🛑️ A refusal transfers its exact message, code and default scope, or retires on cancellation.
+#[test]
+fn original_clipboard_fault_stage_preserves_refusal_and_close() {
+    use semio_framework::{Fault, FaultOrigin};
+    use semio_plugin_decl_clipboard_staging::ClipboardFaultStage;
+    use semio_framework_job::RetainedCloneGrant;
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../📜️declaration/👷️job/🎯️completion-and-owned-context/🧪️tests/emit-original.json")).unwrap();
+    for id in ["publish", "cancelled"] {
+        let row = rows["cases"].as_array().unwrap().iter().find(|row| row["id"] == id).unwrap();
+        let mut caller = crate::app_testing::artifact_app_laws::OriginalFixtureCaller::admit().unwrap();
+        let mut context = caller.context();
+        let mut stage = ClipboardFaultStage::new(FaultOrigin::App, "clipboard.copy.too-large", "process timeline exceeds clipboard text limit");
+        let mut output = None;
+        assert!(!context.with_retained_loan(RetainedCloneGrant::default(), |cx| stage.take_step(&mut output, cx)).unwrap());
+        if row["cancel"].as_bool().unwrap() { context.original_cancel_token().cancel_now(); }
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if context.is_cancelled() || context.with_retained_loan(SURFACE_STEP_POLICY, |cx| stage.take_step(&mut output, cx)).unwrap() { break; }
+        }
+        if id == "publish" {
+            assert_eq!(output.as_ref(), Some(&Fault::new(FaultOrigin::App, "clipboard.copy.too-large", "process timeline exceeds clipboard text limit")));
+        } else {
+            assert!(output.is_none());
+        }
+        stage.begin_close();
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if stage.terminal_is_empty() { break; }
+            context.with_retained_loan(SURFACE_STEP_POLICY, |cx| stage.close_step(cx)).unwrap();
+        }
+        assert!(stage.terminal_is_empty());
+        let mut retirement = semio_framework_value::retirement::controlled::ControlledRetirement::retain(output);
+        for _ in 0..crate::app_testing::artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if retirement.terminal_is_empty() { break; }
+            context.with_retained_loan(SURFACE_STEP_POLICY, |cx| {
+                let body = cx.retained_grant().maximum_copy_bytes;
+                let demand = retirement.selected_demand(body)?;
+                semio_framework_job::close_original_effect_step(cx, demand, |effect| retirement.step(body, effect))?;
+                Ok(())
+            }).unwrap();
+        }
+        assert!(retirement.terminal_is_empty());
+        let fuel = context.fuel_remaining();
+        drop(context);
+        caller.retire(fuel).unwrap();
+    }
+}
+
+
+#[test]
+fn original_clipboard_clock_cancel() {
+use crate::app_testing::artifact_app_laws::{OriginalFixtureCaller, OriginalFixtureScope};
+use semio_plugin_decl_clipboard_staging::ClipboardMetadataText;
+let cuts: Vec<u64> = serde_json::from_str(include_str!("clipboard-clock-cuts.json")).unwrap();
+for cut in cuts {
+let mut scope = OriginalFixtureScope::admit();
+let mut stage = ClipboardMetadataText::new("Copy 💧");
+assert!(!scope.cx().with_retained_loan(SURFACE_STEP_POLICY, |cx| stage.advance(cx)).unwrap());
+let result = scope.with_deadline_after_clock_reads(cut, |cx| cx.with_retained_loan(SURFACE_STEP_POLICY, |cx| stage.advance(cx)));
+if let Err(failure) = result { scope.retire_failure(failure); }
+scope.cx().original_cancel_token().cancel_now();
+stage.begin_close();
+for _ in 0..OriginalFixtureCaller::maximum_turns() {
+if stage.terminal_is_empty() { break; }
+scope.cx().with_retained_loan(SURFACE_STEP_POLICY, |cx| stage.close_step(cx)).unwrap();
+}
+assert!(stage.terminal_is_empty(), "metadata cut {cut}");
+}
+}

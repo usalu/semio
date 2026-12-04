@@ -16,7 +16,7 @@
     },
     {
       "id": "nx-stale-reader",
-      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: error: Stale loaded Source revision reader; restart required\n@teaching/architecture-course:typecheck:  at current\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
+      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: error: Stale loaded exact Source reader; restart required\n@teaching/architecture-course:typecheck:  at requireCurrentExactSourceReadV1\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
       "class": "stale-loaded-implementation",
       "disposition": "reexec"
     },

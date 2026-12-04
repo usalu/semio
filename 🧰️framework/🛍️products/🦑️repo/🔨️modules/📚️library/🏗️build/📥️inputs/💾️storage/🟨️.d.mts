@@ -86,3 +86,5 @@ export function withRepositoryBuildGraphFixtureV1<T>(workspace:string,invocation
 
 /** 📦️ Issues fixed one-MiB optional Graph publication under the same genuine diagnostic owner. */
 export function withRepositoryBuildGraphPublicationFixtureV1<T>(workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(fixture:BuildGraphFixtureV1)=>Promise<T>):Promise<T>;
+export function withBuildGraphProjectSourceV1<T>(workspace:string,sourceRoot:string,body:()=>Promise<T>):Promise<T>;
+export function projectSourcePathV1(path:string):string;

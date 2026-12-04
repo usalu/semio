@@ -13,6 +13,10 @@ use std::sync::atomic::{AtomicPtr, AtomicU8, Ordering};
 use std::sync::Arc;
 use gpu_device::platform::Surface;
 
+#[path = "🧮️ui-batch/🦀️.rs"]
+mod ui_batch;
+use ui_batch::PreparedUiBatch;
+
 #[path = "🎚️present-cursor-and-helpers/🦀️.rs"]
 mod present_cursor_and_helpers;
 use present_cursor_and_helpers::{

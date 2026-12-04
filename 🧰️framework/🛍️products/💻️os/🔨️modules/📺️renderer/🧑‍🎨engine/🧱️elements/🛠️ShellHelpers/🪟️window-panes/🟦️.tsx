@@ -76,17 +76,17 @@ export function buildActionCategoryTree(
       items: categoryActions.map((action): TreeDataItem => {
         const icon = action.iconId ? <Icon icon={action.iconId as IconName} size="small" /> : undefined;
         const rowDisabled = actionDisabled(action.id);
-        const rowClassName = rowDisabled ? "pointer-events-none opacity-50" : undefined;
+        const rowClassName = rowDisabled ? "opacity-50" : undefined;
         const label = actionRowLabel(action.label, action.description);
         if (!actionRequiresStagedForm(action)) {
-          return { id: `action.${action.id}`, label, icon, className: rowClassName, onClick: () => !rowDisabled && onExecute({ controllerId, action: action.id }) };
+          return { id: `action.${action.id}`, label, icon, className: rowClassName, disabled: rowDisabled, onClick: () => !rowDisabled && onExecute({ controllerId, action: action.id }) };
         }
         const expanded = expandedActionId === action.id;
         return {
           id: `action.${action.id}`,
           label: actionRowLabel(`${action.label}…`, action.description),
           icon: icon ?? <Icon icon={expanded ? "chevron-down" : "chevron-right"} size="small" />,
-          className: rowClassName,
+          className: rowClassName, disabled: rowDisabled,
           onClick: () => !rowDisabled && onExpandedChange(expanded ? null : action.id),
         };
       }),

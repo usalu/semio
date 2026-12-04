@@ -1,0 +1,92 @@
+[
+  {
+    "id": "changed",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": "workspace/source"
+    },
+    "accepted": true
+  },
+  {
+    "id": "missing",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "vanished",
+      "path": "workspace/source"
+    },
+    "accepted": true
+  },
+  {
+    "id": "status-only",
+    "value": {
+      "version": 1,
+      "status": 75,
+      "signal": null
+    },
+    "accepted": false
+  },
+  {
+    "id": "foreign-reason",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "output",
+      "path": "workspace/source"
+    },
+    "accepted": false
+  },
+  {
+    "id": "empty-path",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": ""
+    },
+    "accepted": false
+  },
+  {
+    "id": "control-character",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": "source\nfile"
+    },
+    "accepted": false
+  },
+  {
+    "id": "extra-field",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": "source",
+      "status": 75
+    },
+    "accepted": false
+  },
+  {
+    "id": "wrong-version",
+    "value": {
+      "version": 2,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": "source"
+    },
+    "accepted": false
+  },
+  {
+    "id": "long-path",
+    "value": {
+      "version": 1,
+      "kind": "source-edit",
+      "reason": "bytes",
+      "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "accepted": false
+  }
+]

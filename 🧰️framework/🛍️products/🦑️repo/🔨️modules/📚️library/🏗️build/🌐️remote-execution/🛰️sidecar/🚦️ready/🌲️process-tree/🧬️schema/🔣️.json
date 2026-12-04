@@ -46,6 +46,8 @@
         "senderRecordLines": 4000,
         "senderRecordBytes": 524288,
         "capacityWaitPatterns": ["^\\[capacity\\] waiting \\d+", "^\\[Kapazität\\] wartet \\d+", "Reading the project graph slice \\(\\d+ s\\): waiting for (?:a )?host capacity", "Lese den Projektgraph-Ausschnitt \\(\\d+ s\\): warte auf (?:die Kapazitätsentscheidung|Rechnerkapazität)", "waiting for memory headroom \\(\\d+ of \\d+ MB reserved\\)", "wartet auf Speicherreserve \\(\\d+ von \\d+ MB reserviert\\)", "waiting for the previous service generation", "warte, bis die vorherige Dienstgeneration"],
+        "productLaneWaitPatterns": ["^\\[repo cargo\\] waiting (?<seconds>\\d{1,9}) s for the product lane \\S+, held by .+; this process holds nothing while it waits$", "^\\[repo cargo\\] warte seit (?<seconds>\\d{1,9}) s auf die Produkt-Lane \\S+, gehalten von .+; dieser Prozess hält während des Wartens nichts$"],
+        "wardenWaitPatterns": ["Reading the project graph slice \\(\\d+ s\\): the host warden holds the machine \\(", "Lese den Projektgraph-Ausschnitt \\(\\d+ s\\): der Host-Wächter hält den Rechner an \\("],
         "capacityWaitLookbackLines": 4,
         "capacityWaitFreshMilliseconds": 120000,
         "capacityWaitMaximumMilliseconds": 10800000,

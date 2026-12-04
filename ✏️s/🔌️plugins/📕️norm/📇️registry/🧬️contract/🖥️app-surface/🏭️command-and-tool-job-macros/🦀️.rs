@@ -26,6 +26,10 @@ macro_rules! norm_command_from_action {
         /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into this editor's typed command,
         /// for the two editors whose `setSnapshot` payload carries DSL TEXT rather than a decoded
         /// snapshot struct.
+        fn retained_window_config_target<'a>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+            $crate::norm_window_config_target::<Self>(verb, view)
+        }
+
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
@@ -63,6 +67,10 @@ macro_rules! norm_command_from_action {
         /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into this editor's typed command.
         /// `setSnapshot` carries the whole compliance document, so its argument is that document's own
         /// camelCase JSON projection (exactly what the Inputs window renders).
+        fn retained_window_config_target<'a>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+            $crate::norm_window_config_target::<Self>(verb, view)
+        }
+
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
@@ -155,6 +163,10 @@ macro_rules! norm_command_from_action {
         /// 🌉️ Resolves the React/wgpu shells' `{action, args}` pair into this editor's typed command.
         /// `setSnapshot` carries the whole compliance document, so its argument is that document's own
         /// camelCase JSON projection (exactly what the Inputs window renders).
+        fn retained_window_config_target<'a>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+            $crate::norm_window_config_target::<Self>(verb, view)
+        }
+
         fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<semio_plugin::Fault>) -> Result<$command, semio_plugin::Fault> {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();

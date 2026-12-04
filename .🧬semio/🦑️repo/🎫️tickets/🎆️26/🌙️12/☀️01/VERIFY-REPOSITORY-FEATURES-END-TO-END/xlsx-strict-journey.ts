@@ -12,8 +12,8 @@ const fixture = process.env.XLSX_REPLAY_INPUT ?? join(out, `schema-${conformance
 const expected = process.env.XLSX_REPLAY_VALUE ?? "  XLSX round trip  ";
 const initial = process.env.XLSX_REPLAY_INITIAL ?? "ID";
 const dependent = process.env.XLSX_REPLAY_DEPENDENT;
-const sharedUndoPath = process.env.XLSX_REPLAY_SHARED_UNDO_PATH;
-const sharedClearedPath = process.env.XLSX_REPLAY_SHARED_CLEARED_PATH;
+const undoPath = process.env.XLSX_REPLAY_UNDO_PATH;
+const beforeUndoPath = process.env.XLSX_REPLAY_BEFORE_UNDO_PATH;
 const label = process.env.XLSX_REPLAY_CELL_LABEL ?? "A1";
 const sentinel = process.env.XLSX_REPLAY_SENTINEL ?? "Unsaved sentinel";
 const guardedCell = process.env.XLSX_REPLAY_GUARDED_CELL;
@@ -220,29 +220,29 @@ try {
   }
   await waitForCell(label, expected);
   await checkDependent();
-  if (sharedUndoPath) {
-    assert.ok(sharedClearedPath, "The cleared workbook needs its own capture");
+  if (undoPath) {
+    assert.ok(beforeUndoPath, "The edited workbook needs its own capture");
     const historyKey = async (redo = false) => {
       await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
       await page.keyboard.press(`${process.platform === "darwin" ? "Meta" : "Control"}+${redo ? "Shift+" : ""}z`);
     };
-    cellPhase = "undo shared formula clear before save";
+    cellPhase = "undo workbook edit before save";
     await historyKey();
     await waitForCell(label, initial);
     await checkDependent();
-    cellPhase = "redo shared formula clear before save";
+    cellPhase = "redo workbook edit before save";
     await historyKey(true);
     await waitForCell(label, expected);
     await checkDependent();
-    const cleared = await s.download(() => s.clickAction("saveArtifactFile"), sharedClearedPath);
-    assert.ok(cleared.ok);
-    cellPhase = "undo shared formula clear after save";
+    const baseline = await s.download(() => s.clickAction("saveArtifactFile"), beforeUndoPath);
+    assert.ok(baseline.ok);
+    cellPhase = "undo workbook edit after save";
     await historyKey();
     await waitForCell(label, initial);
     await checkDependent();
-    const restored = await s.download(() => s.clickAction("saveArtifactFile"), sharedUndoPath);
+    const restored = await s.download(() => s.clickAction("saveArtifactFile"), undoPath);
     assert.ok(restored.ok);
-    cellPhase = "redo shared formula clear after save";
+    cellPhase = "redo workbook edit after save";
     await historyKey(true);
     await waitForCell(label, expected);
     await checkDependent();

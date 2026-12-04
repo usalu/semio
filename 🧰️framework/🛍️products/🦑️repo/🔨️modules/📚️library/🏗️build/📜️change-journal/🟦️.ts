@@ -23,18 +23,18 @@ export function journalClockV1(hlc:string):Readonly<{atMs:number;origin:string}>
 
 const segmentNumber=(name:string,limits:JournalPolicyV1):number=>name.endsWith(limits.journal.extension)?Number(name.slice(0,-limits.journal.extension.length)):NaN;
 
-/** 📖️ Reads what the replica journal gained since a cursor: per origin the segments from the cursor on, from the saved byte offset, only complete lines, bounded per call. An empty cursor starts every origin at the end of its newest segment (nothing to replay, the sweep then starts with the whole workspace); an origin that appears later is read from the start of its newest segment. Returns the events and the advanced cursor. */
-export function journalReadV1(store:string,cursor:JournalCursorV1,limits:JournalPolicyV1=rules):Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>{
- const origins=join(store,...limits.store.directory),events:JournalEventV1[]=[],next:Record<string,{segment:number;offset:number}>={},fresh:string[]=[];
- if(closed(store))return {events,cursor,fresh};
- let names:string[];try{names=readdirSync(origins);}catch{return {events,cursor,fresh};}
+/** 📖️ Reads what the replica journal gained since a cursor: per origin the segments from the cursor on, from the saved byte offset, only complete lines, bounded per call. An initial read starts at the end of the current journal. Subsequent reads include every retained segment of a newly appearing origin, including the first origin after an empty initial read. Returns the events and the advanced cursor. */
+export function journalReadV1(store:string,cursor:JournalCursorV1|undefined,limits:JournalPolicyV1=rules):Readonly<{events:readonly JournalEventV1[];cursor:JournalCursorV1;fresh:readonly string[]}>{
+ const origins=join(store,...limits.store.directory),events:JournalEventV1[]=[],next:Record<string,{segment:number;offset:number}>=Object.create(null),fresh:string[]=[];
+ if(closed(store))return {events,cursor:cursor??{},fresh};
+ let names:string[];try{names=readdirSync(origins);}catch{return {events,cursor:cursor??{},fresh};}
  for(const origin of names.sort()){
   const directory=join(origins,origin,limits.journal.segmentsDirectory);let files:number[];
   try{files=readdirSync(directory).map(name=>segmentNumber(name,limits)).filter(Number.isInteger).sort((a,b)=>a-b);}catch{continue;}
   if(!files.length)continue;
-  const known=cursor[origin];
-  if(known===undefined&&!Object.keys(cursor).length){const last=files[files.length-1]!;let size=0;try{size=statSync(join(directory,String(last).padStart(12,"0")+limits.journal.extension)).size;}catch{}next[origin]={segment:last,offset:size};fresh.push(origin);continue;}
-  const known2=known??{segment:files[files.length-1]!,offset:0};
+  const known=cursor&&Object.hasOwn(cursor,origin)?cursor[origin]:undefined;
+  if(cursor===undefined){const last=files[files.length-1]!;let size=0;try{size=statSync(join(directory,String(last).padStart(12,"0")+limits.journal.extension)).size;}catch{}next[origin]={segment:last,offset:size};fresh.push(origin);continue;}
+  const known2=known??{segment:files[0]!,offset:0};
   let budget=limits.journal.maximumBytesPerRead,position={...known2};
   for(const segment of files.filter(number=>number>=known2.segment)){
    const file=join(directory,String(segment).padStart(12,"0")+limits.journal.extension);let size:number;
@@ -44,8 +44,8 @@ export function journalReadV1(store:string,cursor:JournalCursorV1,limits:Journal
    const length=Math.min(size-start,budget);
    if(length<=0)break;
    const buffer=Buffer.alloc(length),handle=openSync(file,"r");
-   try{readSync(handle,buffer,0,length,start);}finally{closeSync(handle);}
-   const text=buffer.toString("utf8"),cut=text.lastIndexOf("\n");
+   let bytes:number;try{bytes=readSync(handle,buffer,0,length,start);}finally{closeSync(handle);}
+   const text=buffer.toString("utf8",0,bytes),cut=text.lastIndexOf("\n");
    if(cut<0){position={segment,offset:start};break;}
    for(const line of text.slice(0,cut).split("\n")){
     if(line==="")continue;

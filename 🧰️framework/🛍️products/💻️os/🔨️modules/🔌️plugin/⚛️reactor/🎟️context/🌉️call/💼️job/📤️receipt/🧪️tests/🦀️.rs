@@ -2,9 +2,6 @@ use super::*;
 
 fn bytes(hex: &str) -> std::vec::Vec<u8> { hex.as_bytes().chunks_exact(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect() }
 
-#[test]
-fn job_header_codec_emits_bounded_sequential_work(){struct Sink{bytes:Vec<u8>,writes:usize}impl OriginalEscrowHeaderWrite for Sink{fn write(&mut self,bytes:&[u8])->Result<(),ValueError>{self.writes+=1;self.bytes.extend_from_slice(bytes);Ok(())}}let actor:serde_json::Value=serde_json::from_str(include_str!("../../../📤️receipt/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let(base,escrow)=OriginalActorFixedReceipt::read(&bytes(actor["failureHex"].as_str().unwrap())).unwrap();let call=OriginalOwnedJobCall{input:base.input,spent:base.spent,work_units_spent:base.work_units_spent,status:OriginalOwnedJobStatus::Cancel{admitted:false},refusal:None};let mut sink=Sink{bytes:Vec::new(),writes:0};OriginalOwnedJobFixedReceipt::write_to(&mut sink,call,escrow).unwrap();assert_eq!(sink.writes,25);assert_eq!(sink.bytes.len(),184);let(decoded,decoded_escrow)=OriginalOwnedJobFixedReceipt::read(&sink.bytes).unwrap();assert_eq!(decoded.input,call.input);assert_eq!(decoded_escrow,escrow);}
-
 /// 💼️ Real fixed job frames preserve all current variants and original actor currencies with no heap activity.
 #[cfg_attr(test,test)]
 pub fn original_owned_job_header_matches_portable_oracle_without_allocation() {

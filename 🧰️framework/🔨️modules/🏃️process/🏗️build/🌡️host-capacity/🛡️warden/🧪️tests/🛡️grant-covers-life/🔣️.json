@@ -1,0 +1,22 @@
+{
+  "births": [
+    {"name": "same holder", "startMs": 1796251193000, "observed": 1796251193000, "admit": true},
+    {"name": "reused PID", "startMs": 1796251193000, "observed": 1796251194000, "admit": false},
+    {"name": "vanished holder", "startMs": 1796251193000, "observed": "gone", "admit": false},
+    {"name": "unreadable holder", "startMs": 1796251193000, "observed": "unknown", "admit": false},
+    {"name": "missing birth", "startMs": 0, "observed": 0, "admit": false}
+  ],
+  "graphScopes": {
+    "resident": 72508,
+    "worker": 77482,
+    "members": [
+      {"pid": 72508, "parent": 72430, "rssKilobytes": 307200},
+      {"pid": 72509, "parent": 72508, "rssKilobytes": 51200},
+      {"pid": 77482, "parent": 72508, "rssKilobytes": 2979840},
+      {"pid": 77483, "parent": 77482, "rssKilobytes": 277504}
+    ],
+    "workerMegabytes": 3181,
+    "residentMegabytes": 350,
+    "wholeMegabytes": 3531
+  }
+}

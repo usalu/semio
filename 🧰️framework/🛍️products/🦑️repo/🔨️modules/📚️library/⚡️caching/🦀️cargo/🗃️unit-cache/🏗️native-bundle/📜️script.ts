@@ -1,0 +1,11 @@
+import {readFile} from "node:fs/promises";
+import {pathToFileURL} from "node:url";
+import {TranspilerV1,runtimeBundleV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
+
+const entry=process.argv[2];
+if(!entry||process.argv.length!==3)throw Error("One sealed wrapper entry required");
+const result=await runtimeBundleV1({entrypoints:[entry],target:"runtime",format:"esm",plugins:[{name:"sealed-physical-origin",setup(build){
+ build.onLoad({filter:/\.[cm]?[jt]sx?$/u},async args=>{const loader=/\.[cm]?tsx?$/u.test(args.path)?"ts":"js",contents=new TranspilerV1({loader,target:"runtime",define:{"import.meta.semioPhysicalSourceURL":JSON.stringify(pathToFileURL(args.path).href)}}).transformSync(await readFile(args.path,"utf8"));return{contents,loader:"js"};});
+}}]});
+if(!result.success||result.outputs.length!==1)throw Error("Sealed wrapper bundle refused: "+result.logs.map(row=>row.message).join("; "));
+process.stdout.write(Buffer.from(await result.outputs[0]!.bytes()));

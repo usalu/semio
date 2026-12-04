@@ -29,6 +29,10 @@ The laws share process-wide registries (surface reconcile registry, UI arena, la
 
 ## 4. Results
 
+The later snapshot `63424bc513e3` failed the poll law because `poll_kernel_output` gained its retained `state` argument; the source assertion now includes that argument while retaining all await checks. An uncaptured exact run of the registered job law exposed the primary failure before its thread-local destructor abort: the guest receipt exceeded its held bounded policy. `checkout_guest` returns the full remaining original grant as input and stores the clamped policy separately; the law incorrectly passed that full input grant as its `StepBudget`. Its six affected calls now use `host.guest_policy(checked)`, retaining the exact one-item policy and all original-owner, physical allocation and receipt checks. Scoped strict limits pass. The corrected two filters and full `semio-plugin-tests-03-2 --lib` suite need the next coordinated Cargo capture.
+
+Snapshot `5fc6d5f28091` exposed a stale publication fixture: it retired the payload and closed the published authority without delivering a host ACK, then expected the `ack0/rev1` slot to be reservable. The fixture now retains the original publication authority, verifies the explicit unacknowledged refusal, creates and delivers the matching surface/revision/generation ACK, retires that ACK and checks re-reservation. The separate close-ladder case retains its no-ACK close behavior. Scoped strict limits pass; the corrected exact law and full companion suite await a coordinated rebuild.
+
 Law `a_closing_instance_does_not_burn_the_drive_loops_opportunity_budget`: PASS in every run (run1-run5).
 
 | Run | Result |

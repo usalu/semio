@@ -121,6 +121,15 @@ impl Terminal {
     /// 📜️ Every byte received so far.
     pub fn raw_bytes(&self) -> Vec<u8> { self.raw.lock().unwrap().clone() }
 
+    /// 📊️ Samples the resident size of the real process once its first frame is visible.
+    #[cfg(unix)]
+    pub fn resident_kib(&self) -> Option<u64> {
+        let pid = self.child.process_id()?.to_string();
+        let output = std::process::Command::new("ps").args(["-p", &pid, "-o", "rss="]).output().ok()?;
+        if !output.status.success() { return None; }
+        std::str::from_utf8(&output.stdout).ok()?.trim().parse().ok()
+    }
+
     /// 📼️ Records human input events and independent terminal output under the declared artifact directory.
     pub fn checkpoint(&self, name: &str) {
         let Some(directory) = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR") else { return };

@@ -43,12 +43,12 @@ function outlinerBody(): BuiltNode {
 
 /** 🪟️ A deterministic clock for the trailing debounce — no timers, no `vi.useFakeTimers`. */
 function manualTimers() {
-  const queue: { handle: number; run: () => void }[] = [];
+  const queue: { handle: number; run: () => void; delay: number }[] = [];
   let next = 1;
   return {
-    setTimer: (run: () => void) => {
+    setTimer: (run: () => void, delay = 0) => {
       const handle = next++;
-      queue.push({ handle, run });
+      queue.push({ handle, run, delay });
       return handle;
     },
     clearTimer: (handle: unknown) => {
@@ -56,6 +56,7 @@ function manualTimers() {
       if (index >= 0) queue.splice(index, 1);
     },
     pending: () => queue.length,
+    delays: () => queue.map(entry => entry.delay),
     fire: () => {
       const entry = queue.shift();
       entry?.run();
@@ -74,6 +75,74 @@ function hostFor(openStates: Readonly<Record<string, boolean>>, sink: { readonly
 
 //#region ⏱️Scheduling
 describe("🪟️ tree window scheduler", () => {
+  it("defers only subsequent resource pages for the saved body and releases the latest request", async () => {
+    const timers = manualTimers();
+    const refreshed: string[] = [];
+    const scheduler = createTreeWindowSchedulerV1({ refresh: body => refreshed.push(body), ...timers });
+    const resource = "framework.resource.v1.0000000000000001.0000000000000002.4";
+    const release = scheduler.deferResourceContinuations(["saved"]);
+    scheduler.setFormPage("saved", resource, 1);
+    await Promise.resolve();
+    expect(refreshed).toEqual(["saved"]);
+    scheduler.settled("saved");
+    scheduler.setFormPage("saved", resource, 2);
+    expect(timers.delays()).toEqual([20_000]);
+    scheduler.setFormPage("other", resource, 1);
+    await Promise.resolve();
+    expect(refreshed).toEqual(["saved", "other"]);
+    scheduler.settled("other");
+    scheduler.setFormPage("saved", resource, 3);
+    timers.fire();
+    expect(refreshed).toEqual(["saved", "other", "saved"]);
+    expect(scheduler.viewStateFields().treeWindows).toContainEqual({ bodyKey: "saved", nodeKey: resource, offset: 3, rows: 1 });
+    scheduler.settled("saved");
+    scheduler.setFormPage("saved", resource, 4);
+    scheduler.setOpen("saved", "section", true);
+    expect(refreshed).toHaveLength(4);
+    scheduler.settled("saved");
+    scheduler.setFormPage("saved", resource, 0);
+    release();
+    expect(refreshed).toHaveLength(5);
+    expect(timers.pending()).toBe(0);
+  });
+
+  it("does not defer the first page of a new scene resource", async () => {
+    const timers = manualTimers();
+    const refreshed: string[] = [];
+    const scheduler = createTreeWindowSchedulerV1({ refresh: body => refreshed.push(body), ...timers });
+    const first = "framework.resource.v1.0000000000000001.0000000000000002.4";
+    const second = "framework.resource.v1.0000000000000003.0000000000000004.4";
+    const release = scheduler.deferResourceContinuations(["body"]);
+    scheduler.setFormPage("body", first, 1);
+    await Promise.resolve();
+    scheduler.settled("body");
+    scheduler.setFormPage("body", first, 2);
+    scheduler.setFormPage("body", first, 0);
+    scheduler.setFormPage("body", second, 1);
+    await Promise.resolve();
+    expect(refreshed).toEqual(["body", "body"]);
+    expect(timers.pending()).toBe(0);
+    release();
+  });
+
+  it("does not let a retired save release a new resource lease after reset", async () => {
+    const timers = manualTimers();
+    const refreshed: string[] = [];
+    const scheduler = createTreeWindowSchedulerV1({ refresh: body => refreshed.push(body), ...timers });
+    const resource = "framework.resource.v1.0000000000000001.0000000000000002.4";
+    const old = scheduler.deferResourceContinuations(["body"]);
+    scheduler.reset();
+    const current = scheduler.deferResourceContinuations(["body"]);
+    scheduler.setFormPage("body", resource, 1);
+    await Promise.resolve();
+    scheduler.settled("body");
+    scheduler.setFormPage("body", resource, 2);
+    old();
+    expect(refreshed).toEqual(["body"]);
+    current();
+    expect(refreshed).toEqual(["body", "body"]);
+    expect(timers.pending()).toBe(0);
+  });
   it("coalesces resource switches without delaying ordinary actions or reviving reset work", async () => {
     const snapshots: unknown[] = [];
     const scheduler = createTreeWindowSchedulerV1({ refresh: () => snapshots.push(scheduler.viewStateFields().treeWindows ?? []) });

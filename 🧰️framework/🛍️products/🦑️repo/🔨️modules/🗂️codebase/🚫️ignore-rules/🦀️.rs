@@ -6,14 +6,8 @@ use super::*;
 //#region 🙈️Ignore
 impl Codebase {
     /// 🐙️ The compiled root `.gitignore`, decoded once.
-    fn compiled_gitignore(&self) -> Option<semio_framework_repo_workspace::GitIgnore> {
-        let mut cache = self.gitignore.lock().expect("gitignore cache");
-        if let Some(cached) = cache.as_ref() {
-            return cached.clone();
-        }
-        let compiled = semio_framework_repo_workspace::GitIgnore::compile_file(&self.root_dir.join(".gitignore")).ok();
-        *cache = Some(compiled.clone());
-        compiled
+    pub(super) fn compiled_gitignore(&self) -> Option<&semio_framework_repo_workspace::GitIgnore> {
+        self.gitignore.get_or_init(|| semio_framework_repo_workspace::GitIgnore::compile_file(&self.root_dir.join(".gitignore")).ok()).as_ref()
     }
 
     /// 📝️ The non-comment patterns of the root `.gitignore`, in file order.

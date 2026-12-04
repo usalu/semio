@@ -31,7 +31,7 @@ import { GRAPH_MEMORY_POLICY_V1, graphStringInternerV1, internJsonStringsV1 } fr
 import { footprintPulseV1 } from "../🧠️memory/🦶️footprint/🟨️.mjs";
 import { createRowPoolV1, createRowTableV1, distinctObservationRowsV1, factKeyV1 } from "./🔢️row-table/🟨️.mjs";
 import { analysisStoreKeyV1, readStoredAnalysisV1, writeStoredAnalysisV1 } from "./🗄️analysis-store/🟨️.mjs";
-import { createWeakCollectionTrackerV1, describeCollectionV1 } from "../🧠️memory/📋️slice-report/🟨️.mjs";
+import { createWeakCollectionTrackerV1, describeCollectionV1, SLICE_REPORT_POLICY_V1 } from "../🧠️memory/📋️slice-report/🟨️.mjs";
 import { brotliCompress, brotliCompressSync, brotliDecompressSync, constants as zlibConstants } from "node:zlib";
 
 /** 🗜️ Persisted inference records are brotli streams: their observation rows repeat across projects and shrink about 15 times. */
@@ -78,6 +78,8 @@ let finishOnLoadedImplementationV1Enabled = false;
 
 /** 🧊️ Makes this process finish what it runs on the code it loaded: an observation of an implementation file it loaded names the loaded digest even when a peer edited the file since, so a running request is never restarted by an edit and the next request, loaded from the new code, finds the old digest stale and observes again. */
 export function finishOnLoadedImplementationV1() { finishOnLoadedImplementationV1Enabled = true; }
+/** 📌️ A process finishes on the code it loaded when it opted in (a slice worker) or when its command pinned the implementation: a peer's edit of an implementation file never ends or restarts a pinned command. */
+function finishesOnLoadedV1() { return finishOnLoadedImplementationV1Enabled || implementationPinnedV1(); }
 
 /** 📌️ The data files this process read while its modules loaded (the owner registry, the taxonomy, policies, schemas) as the facts of its pinned snapshot, by kind, path and provider: taken once when the module-load authority is sealed, the first fact of a key wins. A pinned process that finishes on its loaded code records these facts for them even when a peer edited the file since, so a mid-read change never contradicts the sealed authority and never restarts the read; the sealed result then names the old digest and the next read finds it stale and observes again. */
 const loadedDataFactsV1 = new Map();
@@ -92,7 +94,7 @@ function pinLoadedDataFactsV1(rows) {
 
 /** 🧊️ The fact a pinned process records for an implementation or module-load data file: the loaded fact when the file moved after load. */
 export function loadedImplementationRecordedFactV1(kind, path, fact) {
-  if (!finishOnLoadedImplementationV1Enabled || (kind !== "file" && kind !== "analysis") || fact === null || typeof fact !== "object" || fact.error !== undefined) return fact;
+  if (!finishesOnLoadedV1() || (kind !== "file" && kind !== "analysis") || fact === null || typeof fact !== "object" || fact.error !== undefined) return fact;
   if (kind === "file" && typeof fact.sha256 === "string") {
     const loaded = loadedImplementationFactsV1.get(path);
     if (loaded !== undefined) return loaded.ignored || loaded.sha256 === fact.sha256 ? fact : { ...fact, sha256: loaded.sha256 };
@@ -104,7 +106,7 @@ export function loadedImplementationRecordedFactV1(kind, path, fact) {
 /** 🔎️ A process that finishes on its loaded code holds a fact about a data file it read while its modules loaded (policy, schema, registry) exactly when the fact is the one it loaded, never by a read of the file on disk: the recording side already names the loaded fact, so a peer's edit of the file must not make that very fact stale, or the read repeats the same stale rows and ends with the restart code, losing the whole owner pass each time.
  * @see ./🧪️tests/🔒️loaded-implementation/🟦️.ts */
 function loadedDataAnswerV1(kind, path, fact) {
-  if (!finishOnLoadedImplementationV1Enabled || (kind !== "file" && kind !== "analysis") || fact === null || typeof fact !== "object" || fact.error !== undefined) return undefined;
+  if (!finishesOnLoadedV1() || (kind !== "file" && kind !== "analysis") || fact === null || typeof fact !== "object" || fact.error !== undefined) return undefined;
   const data = loadedDataFactsV1.get(loadedDataKeyV1(kind, path, fact));
   return data !== undefined && JSON.stringify(data) === JSON.stringify(fact) ? true : undefined;
 }
@@ -118,29 +120,19 @@ function loadedImplementationAnswerV1(kind, path, fact) {
   return loaded === undefined ? undefined : fact.sha256 === loaded.sha256;
 }
 
-/** 🪪️ Restarts when this inference observed the current version of an implementation file its worker still executes at another digest, unless the process finishes on its loaded code (`finishOnLoadedImplementationV1`, a slice worker): such a worker finishes the load it started under the digest it loaded, its result is tagged with that digest (`module` of the authority receipt), the row it read names the file as it is, and the next load, started on the new code, judges the sealed result by digest as usual; a peer's edit of a loaded file never ends a load in progress. */
-export function requirePinnedImplementationFactsV1(observations, signal) {
-  if (!implementationPinnedV1() || finishOnLoadedImplementationV1Enabled) return;
-  for (const row of observations) {
-    signal?.throwIfAborted();
-    const loaded = loadedImplementationFactV1(row.kind, row.path, row.fact);
-    if (loaded === undefined || row.fact.sha256 === loaded.sha256) continue;
-    let current;
-    try { current = observeCurrentSourceRevisionV1(row.path, REVISION_POLICY_V1.maximumSourceBytes); }
-    catch { signal?.throwIfAborted(); continue; }
-    if (current.sha256 !== row.fact.sha256) continue;
-    const pinnedDrift = {path:row.path, expectedSha256:row.fact.sha256, currentSha256:current.sha256, pinnedSha256:loaded.sha256};
-    const error = staleSourceFactsErrorV1([row]);
-    error.message += " ("+JSON.stringify(pinnedDrift)+")";
-    throw Object.assign(error,{pinnedDrift});
-  }
-}
-
 /** 🧷️ Refuses a statically cached observation instance whose executing Source or privately captured schema changed. */
 export function requireCurrentObservationV1(){if(implementationPinnedV1())return;try{if(captureBoundedSourceRevisionV1(fileURLToPath(physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),REVISION_POLICY_V1.maximumSourceBytes).sha256===OBSERVATION_REVISION&&captureBoundedSourceRevisionV1(fileURLToPath(observationSchemaURLV1),REVISION_POLICY_V1.maximumTextBytes).sha256===observationSchemaRevisionV1)return;}catch(cause){throw Object.assign(staleImplementationV1("Stale loaded observation implementation; restart required"),{code:"BUILD_AUTHORITY_CHANGED",cause});}throw Object.assign(staleImplementationV1("Stale loaded observation implementation; restart required"),{code:"BUILD_AUTHORITY_CHANGED"});}
 
 /** 🧊️ The failure of an attempt whose source facts a repeated inference left as they were (a process that reads a pinned implementation file whose bytes changed on disk cannot refresh them): it ends as a stale implementation, so the outermost command starts again with the current code instead of repairing for ever. */
 export function staleSourceFactsErrorV1(rows){const named=rows.slice(0,4).map(row=>row.kind+":"+row.path).join(", ");return Object.assign(staleImplementationV1("Stale source facts that a repeated inference cannot refresh; restart required: "+named+" / Veraltete Quellfakten, die eine erneute Ableitung nicht erneuern kann; Neustart erforderlich: "+named),{code:"BUILD_AUTHORITY_CHANGED",paths:rows.slice(0,8).map(row=>row.path)});}
+
+/** 📌️ Refuses facts that contradict the pinned implementation, unless this worker finishes on its loaded code. */
+export function requirePinnedImplementationFactsV1(rows,signal){
+ if(!implementationPinnedV1()||finishOnLoadedImplementationV1Enabled)return;
+ const stale=[];
+ for(const row of rows){signal?.throwIfAborted();const loaded=loadedImplementationFactV1(row.kind,row.path,row.fact);if(loaded!==undefined&&loaded.sha256!==row.fact.sha256)stale.push(row);}
+ if(stale.length)throw staleSourceFactsErrorV1(stale);
+}
 
 /** 🚧️ The declared limits of the observation module; its schema file is their single source. */
 export const OBSERVATION_LIMITS_V1 = Object.freeze({...sourceAnalysisSchemaV1.$defs.limits.const});
@@ -163,7 +155,7 @@ const projectComputations = new Map();
 const projectImages = new Map();
 const projectChecks = new WeakMap();
 const trackedV1={projectChecks:createWeakCollectionTrackerV1(),sharedChecks:createWeakCollectionTrackerV1(),scopes:createWeakCollectionTrackerV1()},trackedSeenV1=new WeakSet();
-const trackV1=(kind,map)=>{if(map!==null&&typeof map==="object"&&!trackedSeenV1.has(map)&&!(typeof map.size==="number"&&map.size<OBSERVATION_LIMITS_V1.trackMinimumEntries)){trackedSeenV1.add(map);trackedV1[kind].track(map);}};
+const trackV1=(kind,map)=>{if(map!==null&&typeof map==="object"&&!trackedSeenV1.has(map)&&!((map instanceof DetachedScopeV1?map.retainedRows():map.size)<OBSERVATION_LIMITS_V1.trackMinimumEntries)){trackedSeenV1.add(map);trackedV1[kind].track(map);}};
 const sourceAnalyses = new Map();
 const activeSourceAnalyses = new Set();
 const sourceAnalysisImages = new Map();
@@ -280,7 +272,7 @@ function retainSourceFactsV1(rows){retainObservationsV1(sourceCaptures.getStore(
 function retainObservationsV1(target,rows){
  if(!target)return;trackV1("scopes",target);
  if(Array.isArray(rows)&&rows.length>=DETACHED_LAYER_ROWS){
-  if(target instanceof DetachedScopeV1){if(!target.layers.has(rows)){target.layers.add(rows);target.order.push(rows);}return;}
+  if(target instanceof DetachedScopeV1){target.retainLayer(rows);return;}
   let done=retainedArrays.get(target);if(done===undefined)retainedArrays.set(target,done=new WeakSet());
   if(done.has(rows))return;done.add(rows);
  }
@@ -299,7 +291,16 @@ function scopeRowsV1(scope){
 }
 
 /** 🧅️ The scope of a detached computation: rows it observed itself, and the stored row arrays of the shared computations it reused, kept by reference so that a thousand detached computations over one closure hold that closure once. */
-class DetachedScopeV1 extends Map{constructor(){super();this.layers=new Set();this.order=[];}}
+class DetachedScopeV1 extends Map{
+ constructor(){super();this.layers=new Set();this.order=[];this.layerRows=0;}
+ retainLayer(rows){
+  if(this.layers.has(rows))return;
+  this.layers.add(rows);this.order.push(rows);this.layerRows+=rows.length;
+ }
+ retainedRows(){return super.size+this.layerRows;}
+ referenceSlots(){return this.order.length+this.layers.size+2*super.size;}
+ clear(){super.clear();this.layers.clear();this.order=[];this.layerRows=0;}
+}
 const DETACHED_LAYER_ROWS=OBSERVATION_LIMITS_V1.detachedLayerRows;
 
 /** 🧅️ The enclosing scope of a read over many owners: the stored row arrays of a reused owner are kept by reference (one pointer per owner and scope, never a copy of its rows), and the distinct rows are taken once, by content, when the scope is read; a row of a later row-table generation costs no second entry, since nothing is keyed by the number a row had when it was merged.
@@ -308,22 +309,23 @@ class LayeredScopeV1 extends DetachedScopeV1{
  constructor(){super();this.settled=undefined;this.settledAt=-1;}
  distinct(){
   if(this.settledAt===this.order.length)return this.settled;
-  const seen=new Set(),rows=[];for(const item of this.order){if(Array.isArray(item)){for(const row of item)if(!seen.has(row)){seen.add(row);rows.push(row);}}else if(!seen.has(item)){seen.add(item);rows.push(item);}}
-  this.settled=distinctObservationRowsV1(rows);this.settledAt=this.order.length;return this.settled;
+  this.settled=distinctObservationRowsV1(this.rowsByReference());this.settledAt=this.order.length;return this.settled;
  }
+ *rowsByReference(){for(const item of this.order)if(Array.isArray(item))yield* item;else yield item;}
+ referenceSlots(){return super.referenceSlots()+(this.settled?.length??0);}
  values(){return this.distinct()[Symbol.iterator]();}
  get size(){return this.distinct().length;}
- clear(){super.clear();this.layers.clear();this.order=[];this.settled=undefined;this.settledAt=-1;}
+ clear(){super.clear();this.settled=undefined;this.settledAt=-1;}
 }
 
 /** 🧩️ The capture of one settle round: besides its rows it lists the row sets of the units (owners) that were merged into it, a reused unit by its stored array and a freshly observed one by what its own capture saw, so that a contradiction can be told apart into one inside a single unit and one between two units.
  * @see ./🧪️tests/🌀️settle-churn */
-class SettlementScopeV1 extends LayeredScopeV1{constructor(){super();this.units=[];}}
+class SettlementScopeV1 extends LayeredScopeV1{constructor(){super();this.units=new Set();}referenceSlots(){return super.referenceSlots()+this.units.size;}}
 
 /** 🧲️ Merges what a finished scope observed into the scope around it: a layered child hands its row arrays over by reference. */
 function retainScopeV1(target,child){
  if(!target)return;
- if(child instanceof LayeredScopeV1&&target instanceof DetachedScopeV1){trackV1("scopes",target);for(const item of child.order){if(Array.isArray(item)){if(!target.layers.has(item)){target.layers.add(item);target.order.push(item);}}else retainObservationsV1(target,[item]);}return;}
+ if(child instanceof LayeredScopeV1&&target instanceof DetachedScopeV1){for(const item of child.order){if(Array.isArray(item)){target.retainLayer(item);}else retainObservationsV1(target,[item]);}trackV1("scopes",target);return;}
  retainObservationsV1(target,child.values());
 }
 
@@ -375,6 +377,22 @@ export function memoizedObservedComputationV1(cache,key,compute) {
  finally{const rows=stored??scopeRowsV1(nested);retainObservationsV1(parent,rows);retainSourceFactsV1(rows);}
 }
 
+/** 🧶️ Replays a synchronous computation's facts within one physical world and one live read epoch. */
+export function roundObservedComputationV1(rounds,key,compute){
+ const epoch=roundReadsV1();
+ if(!epoch)return compute();
+ let worlds=rounds.get(epoch);
+ if(!worlds)rounds.set(epoch,worlds=new WeakMap());
+ const port=observedWorlds.getStore()??world;
+ let cache=worlds.get(port);
+ if(!cache)worlds.set(port,cache=new Map());
+ const entry=cache.get(key);
+ if(!entry)return memoizedObservedComputationV1(cache,key,compute);
+ retainObservationsV1(scopes.getStore(),entry.observations);
+ retainSourceFactsV1(entry.observations);
+ return entry.value;
+}
+
 const validatedAsyncDeliveriesV1=new WeakMap();
 
 /** 🪬️ Reuses only a fully delivered validated hit in the exact live receiving frames. */
@@ -409,32 +427,39 @@ function observationMeaningV1(row,remember=true){let value=observationMeanings.g
 function firstObservationConflictV1(rows){
  const seen=new Map(),remember=rows.length<=OBSERVATION_LIMITS_V1.consistencyMemoRows;
  for(const row of rows){
-  const key=observationIdentityV1(row,remember),meaning=observationMeaningV1(row,remember),previous=seen.get(key);
-  if(previous!==meaning&&seen.has(key))return {row,key,previous,meaning};
-  seen.set(key,meaning);
+  const key=observationIdentityV1(row,remember),first=seen.get(key);
+  if(first===undefined){seen.set(key,row);continue;}
+  if(first===row)continue;
+  const previous=observationMeaningV1(first,remember),meaning=observationMeaningV1(row,remember);
+  if(previous!==meaning)return {row,key,previous,meaning};
  }
 }
 
 /** 🚫️ Every path of `rows` that was read in more than one state, each once. */
 function observationConflictPathsV1(rows){
  const first=new Map(),paths=new Set();
- for(const row of rows){const key=observationIdentityV1(row,false),meaning=observationMeaningV1(row,false),known=first.get(key);if(known===undefined)first.set(key,meaning);else if(known!==meaning)paths.add(row.path);}
+ for(const row of rows){
+  const key=observationIdentityV1(row,false),known=first.get(key);
+  if(known===undefined)first.set(key,row);
+  else if(known!==row&&observationMeaningV1(known,false)!==observationMeaningV1(row,false))paths.add(row.path);
+ }
  return paths;
 }
 
 /** ⚖️ Tells the contradictions of one settle round apart (a round without units is one unit as a whole): the first one inside a single unit (an owner's own observation, or what the settled computation read itself), which no repetition of the other units can repair, and every path read in two states, which between two units is only churn: each unit holds a consistent snapshot of its own inputs and the rows of both states stay recorded, so a later read finds the newer one stale and re-checks exactly that unit.
  * @see ./🧪️tests/🌀️settle-churn */
 function settlementConflictsV1(rows,units,pinned){
- if(pinned===undefined)return settlementConflictsOfV1(rows,units);
- const keep=row=>!(typeof row?.path==="string"&&pinned(row.path));
- return settlementConflictsOfV1(rows.filter(keep),units.map(unit=>[...unit].filter(keep)));
-}
-function settlementConflictsOfV1(rows,units){
- const whole=firstObservationConflictV1(rows);
+ let whole=firstObservationConflictV1(rows);
  if(whole===undefined)return{paths:[]};
- if(!units.length){const paths=observationConflictPathsV1(rows);return{blocking:whole,paths:paths.size?[...paths]:[whole.row.path]};}
+ const keep=pinned&&((row)=>!(typeof row?.path==="string"&&pinned(row.path)));
+ if(keep){
+  rows=rows.filter(keep);whole=firstObservationConflictV1(rows);
+  if(whole===undefined)return{paths:[]};
+ }
+ if(!units.size){const paths=observationConflictPathsV1(rows);return{blocking:whole,paths:paths.size?[...paths]:[whole.row.path]};}
  const paths=new Set(),owned=new Set();let blocking;
- for(const unit of new Set(units)){
+ for(const shared of units){
+  const unit=keep?shared.filter(keep):shared;
   for(const row of unit)owned.add(observationKeyV1(row));
   const inner=firstObservationConflictV1(unit);
   if(inner!==undefined){blocking??=inner;for(const path of observationConflictPathsV1(unit))paths.add(path);}
@@ -478,7 +503,7 @@ export async function captureObservedSourceInputsV1(compute,onFailure,includeAut
  if(typeof includeAuthority!=="boolean")throw Error("Explicit Source authority capture required");const parent=sourceCaptures.getStore(),captured=spill===undefined?new LayeredScopeV1():new SpilledCaptureV1(spill.builder()),observations=()=>{if(includeAuthority)retainObservationsV1(captured,loadObservations.values());return spill===undefined?[...captured.values()]:captured.finish();};
  try{return {value:await sourceCaptures.run(captured,compute),observations:observations(),authorityObservations:[...loadObservations.values()]};}
  catch(error){onFailure?.(observations(),[...loadObservations.values()]);throw error;}
- finally{retainScopeV1(parent,captured);if(parent instanceof SettlementScopeV1&&spill===undefined)parent.units.push(captured.distinct());captured.clear();}
+ finally{retainScopeV1(parent,captured);if(parent instanceof SettlementScopeV1&&spill===undefined)parent.units.add(captured.distinct());captured.clear();}
 }
 
 /** 📝️ Records only the exact bytes read by the original live bounded Source batch. */
@@ -564,34 +589,47 @@ function observeSourceBytesV1(registered,path,bytes,source,copyBytes){
  const fact={provider:registered.provider.id,revision:registered.provider.revision,source,resultSha256:sha256HexV1(result.image),nestedObservations:result.nestedObservations};record("analysis",path,fact);return JSON.parse(result.image);
 }
 
-/** 📏️ Reads and fingerprints the source once before recording the consuming parser facts. */
+function analyzeObservedBytesV1(key,bytes,source,analyze,recordSource){
+ if(recordSource)recordFileV1(key,source);
+ try{return analyze(key,bytes,source);}catch(error){if(!recordSource)recordFileV1(key,source);throw error;}
+}
+
+/** 📏️ Reuses settled source bytes and their exact file fact across semantic parsers. */
 function observeReadSourceV1(path,analyze,recordSource=false){
  const key=absolute(path);let stamp,bytes;
  try{stamp=world.statSync(path);}catch(error){stamp=error;}
+ const known=observedWorlds.getStore()===undefined?settledSourceV1(key,stamp):undefined;
+ if(known!==undefined)return analyzeObservedBytesV1(key,known.bytes,known.row.fact,analyze,recordSource);
  try{bytes=world.readFileSync(path);}catch(error){record("file",key,{error:error.code??"EUNKNOWN"});throw error;}
  const source=sourceFactV1(stamp,bytes);
- if(recordSource){recordFileV1(key,source);settleRead(key,stamp,bytes,source);}
- try{return analyze(key,bytes,source);}catch(error){if(!recordSource)recordFileV1(key,source);throw error;}
+ if(observedWorlds.getStore()===undefined)settleRead(key,stamp,bytes,source,true);
+ return analyzeObservedBytesV1(key,bytes,source,analyze,recordSource);
 }
 
 /** 📖️ Observes one parser's semantics without asserting that unrelated source body bytes remain unchanged. */
 export function observedSourceAnalysisV1(provider,path){
  const registered=sourceAnalysisProviderV1(provider);
- return observeReadSourceV1(path,(key,bytes,source)=>observeSourceBytesV1(registered,key,bytes,source));
+ return observeReadSourceV1(path,(key,bytes,source)=>observeSourceBytesV1(registered,key,bytes,source,true));
 }
 
-/** 👥️ Records two independent parser facts against the same source image, isolating the second parser from any first-parser byte mutations. A caller that consumes the entire Source can also retain its exact file fact from that image. */
+/** 👥️ Records two independent parser facts against the same source image, isolating both parsers from byte mutations. A caller that consumes the entire Source can also retain its exact file fact from that image. */
 export function observedSourceAnalysisPairV1(first,second,path,{recordSource=false}={}){
  const before=sourceAnalysisProviderV1(first),after=sourceAnalysisProviderV1(second);
- return observeReadSourceV1(path,(key,bytes,source)=>[observeSourceBytesV1(before,key,bytes,source,true),observeSourceBytesV1(after,key,bytes,source)],recordSource);
+ return observeReadSourceV1(path,(key,bytes,source)=>[observeSourceBytesV1(before,key,bytes,source,true),observeSourceBytesV1(after,key,bytes,source,true)],recordSource);
 }
 
 /** 🗞️ Reads parser input asynchronously while preserving synchronous parser and nested probe semantics. */
 export async function observedSourceAnalysisAsyncV1(provider,path){
- const registered=sourceAnalysisProviderV1(provider),key=absolute(path);let stamp,bytes;
- try{stamp=(observedWorlds.getStore() ? world.statSync(path) : await statAsync(path));}catch(error){stamp=error;}
- try{bytes=(observedWorlds.getStore() ? world.readFileSync(path) : await readFileAsync(path));}catch(error){record("file",key,{error:error.code??"EUNKNOWN"});throw error;}
- const source=sourceFactV1(stamp,bytes);try{return observeSourceBytesV1(registered,key,bytes,source);}catch(error){recordFileV1(key,source);throw error;}
+ const registered=sourceAnalysisProviderV1(provider),key=absolute(path),scoped=observedWorlds.getStore()!==undefined;
+ const analyze=(key,bytes,source)=>observeSourceBytesV1(registered,key,bytes,source,true);
+ let stamp,bytes;
+ try{stamp=scoped?world.statSync(path):await statAsync(path);}catch(error){stamp=error;}
+ const known=scoped?undefined:settledSourceV1(key,stamp);
+ if(known!==undefined)return analyzeObservedBytesV1(key,known.bytes,known.row.fact,analyze,false);
+ try{bytes=scoped?world.readFileSync(path):await readFileAsync(path);}catch(error){record("file",key,{error:error.code??"EUNKNOWN"});throw error;}
+ const source=sourceFactV1(stamp,bytes);
+ if(!scoped)settleRead(key,stamp,bytes,source,true);
+ return analyzeObservedBytesV1(key,bytes,source,analyze,false);
 }
 
 /** 🧩️ Reads one field of a data file (a JSON pointer, a TOML key path or a registered projection) and records only the digest of that value: the closure holds while the re-extracted value is the same, so an edit of any other part of the file moves nothing. A missing file, unparsable text or an absent field throws after recording its own distinct digest. */
@@ -821,13 +859,18 @@ export function observationCollectionsV1(){
  add("inferenceStamps",inferenceStamps);add("recordStores",recordStores);add("recordStoreHandles",recordStoreHandles);add("usedInference",usedInference);add("originalInferencePublications",originalInferencePublications);add("loadObservations",loadObservations);add("projectComputations",projectComputations);add("projectImages",projectImages);add("sourceAnalyses",sourceAnalyses);add("sourceAnalysisImages",sourceAnalysisImages);add("retainedProjectImages",retainedProjectImages);add("fieldDigests",fieldDigests);add("settledReads",settledReads);add("fileRecordImages",fileRecordImages);add("inferenceRowCounts",inferenceRowCountsV1);add("verifiedBlocks",verifiedBlocks);add("witnessStrings",witnessStringsV1);add("fileShaMemo",fileShaMemoV1);add("loadedImplementationFacts",loadedImplementationFactsV1);add("directoryFacts",directoryFactsV1.entries());
  const table=rowTableV1.stats();out.push({name:"observation:rowTable",entries:table.rows,bytes:table.bytes});out.push({name:"observation:rowPool",entries:rowPoolV1.size(),bytes:rowPoolV1.size()*160});
  for(const kind of Object.keys(trackedV1)){
-  let largest,count=0,total=0;
+  let layered,largest,largestSize=-1,count=0,total=0;
   for(const value of trackedV1[kind]){
    if(!(value instanceof Map))continue;
-   const size=value.size;
+   if(value instanceof DetachedScopeV1&&value.layers.size){
+    if(layered===undefined||value.referenceSlots()>layered.referenceSlots())layered=value;
+    continue;
+   }
+   const size=value instanceof DetachedScopeV1?value.retainedRows():value.size;
    count++;total+=size;
-   if(largest===undefined||size>largest.size)largest=value;
+   if(size>largestSize){largest=value;largestSize=size;}
   }
+  if(layered!==undefined)out.push({name:"observation:"+kind+" (shared layers)",entries:layered.order.length,logicalRows:layered.retainedRows(),bytes:layered.referenceSlots()*SLICE_REPORT_POLICY_V1.referenceSlotBytes});
   if(largest!==undefined)out.push(describeCollectionV1("observation:"+kind+" (largest of "+count+" maps, "+total+" entries total)",largest));
  }
  return out;
@@ -881,10 +924,10 @@ export function retainObservedRowsV1(rows){
  const target=scopes.getStore(),capture=sourceCaptures.getStore();
  for(const scope of[target,capture]){
   if(!scope||!rows.length)continue;
-  if(scope instanceof DetachedScopeV1){if(!scope.layers.has(rows)){scope.layers.add(rows);scope.order.push(rows);}}
+  if(scope instanceof DetachedScopeV1){scope.retainLayer(rows);trackV1("scopes",scope);}
   else retainObservationsV1(scope,rows);
  }
- if(capture instanceof SettlementScopeV1&&rows.length)capture.units.push(rows);
+ if(capture instanceof SettlementScopeV1&&rows.length)capture.units.add(rows);
 }
 export function observationRowsHoldV1(rows){return sharedObservationsHoldV1(rows,scopes.getStore());}
 /** 🔭️ The running validation round, if any; an entry validated once in a round stays valid for it. */
@@ -934,18 +977,22 @@ const internWitnessStringV1=text=>{if(typeof text!=="string")return text;let sha
 const WITNESS_STRING_LIMIT_V1=4194304;
 /** 🪪️ The witness of rows that all hold now: the stamps of the few files and directories whose state decides them, so that a later verification of the same rows is one stat per distinct path instead of one probe per row and no stored layer is read. An `analysis` row is decided by the bytes of its file (and the registered revision of its parser, kept in `code`) and by its nested rows; a type or existence row (`lstat`, `stat`, `exists`, `fileExists`, `directoryExists`) by its own name alone and is kept in `typed` with the fact it recorded: stamping the directory that holds the name (as an earlier form did) made every stamp fail whenever anything was created or removed beside it, in the workspace root, in a home directory or in a plugin folder a peer works in, and the full verification that followed read every layer again (11 to 28 CPU seconds per Rust owner instead of one); a listing row by the directory it lists; a module resolution of an absolute path by the directory of the target (the listing the extension probes read) and, for a directory or link, by the target and its `package.json`. Every other row (fields, owner registry questions, realpaths, TypeScript text) is kept in `live` and probed again by every verification. Undefined while a path is not calm (it was written within the racy window before `since`, the start of the verification that found the rows holding), a row is of a kind or shape that cannot be witnessed, or the observation runs over a plan port instead of the disk. Each stamped path is stated once: its stamp is refused unless it was last written and changed before `since` minus the racy window (a write inside the verification cannot hide), and the stamp kept is that same stat.
  * @see ./🧪️tests/🪪️witness */
-export function observationWitnessV1(rows,{since=Date.now()}={}){
+export function observationWitnessV1(rows,{since=Date.now(),typedRow}={}){
  if(observedWorlds.getStore()!==undefined)return undefined;
  const paths=new Set(),live=new Map(),code=new Map(),seen=new Set(),typed=[];
  const visit=raw=>{
-  const row=rebaseRowV1(raw),{kind,fact}=row,path=internWitnessStringV1(row.path);
-  if(machineLocalRowV1(kind,path))return true;
-  const key=kind+"\0"+path+"\0"+(typeof fact==="string"?fact:JSON.stringify(fact));
+  const {kind,fact,path:recordedPath}=rebaseRowV1(raw);
+  if(machineLocalRowV1(kind,recordedPath))return true;
+  const key=kind+"\0"+recordedPath+"\0"+(typeof fact==="string"?fact:JSON.stringify(fact));
   if(seen.has(key))return true;
   seen.add(key);
+  if(WITNESS_TYPED_V1.has(kind)){
+   typed.push(typedRow===undefined?[internWitnessStringV1(kind),internWitnessStringV1(recordedPath),internWitnessStringV1(fact)]:typedRow(kind,recordedPath,fact));
+   return true;
+  }
+  const path=internWitnessStringV1(recordedPath);
   if(kind==="analysis"){const registered=registeredAnalysisV1(fact);if(registered===undefined||!Array.isArray(fact.nestedObservations))return false;code.set(fact.provider+"\0"+fact.revision,registered.provider.revision);paths.add(path);return fact.nestedObservations.every(visit);}
   if(kind==="field"){const identity=fieldExtractorIdentityV1(fact?.format);if(identity===undefined)return false;code.set("f\0"+fact.format,identity);paths.add(path);for(const other of fact.paths??[])paths.add(internWitnessStringV1(other));return true;}
-  if(WITNESS_TYPED_V1.has(kind)){typed.push([internWitnessStringV1(kind),path,internWitnessStringV1(fact)]);return true;}
   if(WITNESS_LISTED_V1.has(kind)){paths.add(path);return true;}
   if(kind==="resolve"){
    let target;try{target=JSON.parse(path)[1];}catch{return false;}
@@ -1165,14 +1212,19 @@ function settleRead(key, stamp, bytes, fact, owned = false) {
   if (settledReadBytes + bytes.length > SETTLED_READ_BYTES) { settledReads.clear(); settledReadBytes = 0; }
   settledReads.set(key, { size: stamp.size, mtimeMs: stamp.mtimeMs, ctimeMs: stamp.ctimeMs, ino: stamp.ino, bytes: owned ? bytes : Buffer.from(bytes), rowId: rowTableV1.id(canonicalObservationV1("file", key, fact)) }); settledReadBytes += bytes.length;
 }
-function settledRead(path, stamp, options) {
-  if (stamp instanceof Error) return undefined;
-  const key = absolute(path), hit = settledReads.get(key);
-  if (!hit || hit.size !== stamp.size || hit.mtimeMs !== stamp.mtimeMs || hit.ctimeMs !== stamp.ctimeMs || hit.ino !== stamp.ino) return undefined;
-  const row = rowTableV1.row(hit.rowId); if (row === undefined) return undefined;
-  recordRowV1(row);
-  const encoding = encodingOf(options);
-  return { value: encoding ? hit.bytes.toString(encoding) : Buffer.from(hit.bytes) };
+function settledSourceV1(key,stamp){
+ if(stamp instanceof Error)return undefined;
+ const hit=settledReads.get(key);
+ if(!hit||hit.size!==stamp.size||hit.mtimeMs!==stamp.mtimeMs||hit.ctimeMs!==stamp.ctimeMs||hit.ino!==stamp.ino)return undefined;
+ const row=rowTableV1.row(hit.rowId);
+ return row===undefined?undefined:{bytes:hit.bytes,row};
+}
+function settledRead(path,stamp,options){
+ const hit=settledSourceV1(absolute(path),stamp);
+ if(hit===undefined)return undefined;
+ recordRowV1(hit.row);
+ const encoding=encodingOf(options);
+ return {value:encoding?hit.bytes.toString(encoding):Buffer.from(hit.bytes)};
 }
 
 /** 👁️ The `node:fs` reads graph inference may perform, each recording what it observed so a persisted result can later be proven current. Writes stay on `node:fs`. */
@@ -1404,7 +1456,7 @@ export async function settleObservedComputationV1(compute,{signal,limit=OBSERVAT
   const nested=new LayeredScopeV1(),captured=new SettlementScopeV1(),started=Date.now();let value,failure,failed=false;
   try{value=await sourceCaptures.run(captured,()=>inferenceValidationScopes.run(nested,()=>scopes.run(nested,compute)));}catch(error){failed=true;failure=error;}
   signal?.throwIfAborted();
-  const rows=[...nested.values()],{blocking:conflict,paths:contested}=settlementConflictsV1(rows,captured.units,pinned),consistent=conflict===undefined;
+  const rows=nested.distinct(),{blocking:conflict,paths:contested}=settlementConflictsV1(rows,captured.units,pinned),consistent=conflict===undefined;
   if(consistent&&!failed){accept(rows,captured);if(contested.length)await onRound?.({round,settled:true,paths:contested});return value;}
   const signature=failed?JSON.stringify([failure?.code??null,(()=>{try{return String(failure?.message??failure);}catch{return"";}})()]):undefined;
   const conflicting=failed&&failure?.code==="BUILD_SOURCE_CONFLICT"&&conflictRounds<OBSERVATION_LIMITS_V1.conflictRounds;
@@ -1725,11 +1777,12 @@ async function observationsHoldPackedV1(list, limit, stableDirectories, symlinks
   for (let offset = 0; offset < list.length; offset += chunkRows) {
     signal?.throwIfAborted();
     const chunk = list.slice(offset, offset + chunkRows);
-    if (!await observationsHoldInRoundV1(chunk, limit, stableDirectories, symlinks, signal, onStale, onVerified === undefined ? undefined : rows => onVerified(offset + rows), undefined, exhaustive, clean)) {
+    const reportVerified = stale || onVerified === undefined ? undefined : rows => onVerified(offset + rows);
+    if (!await observationsHoldInRoundV1(chunk, limit, stableDirectories, symlinks, signal, onStale, reportVerified, undefined, exhaustive, clean)) {
       stale = true;
       if (!exhaustive) return false;
     }
-    else onVerified?.(offset + chunk.length);
+    else reportVerified?.(chunk.length);
   }
   return !stale;
 }

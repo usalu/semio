@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "same volume grows during census",
+      "offset": 1,
+      "sameVolume": true,
+      "admit": true
+    },
+    {
+      "name": "same volume stays below cushion",
+      "offset": -1,
+      "sameVolume": true,
+      "admit": false
+    },
+    {
+      "name": "unrelated volume grows",
+      "offset": 1,
+      "sameVolume": false,
+      "admit": false
+    }
+  ],
+  "boundaryCases": [
+    {
+      "name": "free grows after recovery refusal",
+      "recoveryOffset": -1,
+      "lastOffset": 1,
+      "admit": true
+    },
+    {
+      "name": "free falls after recovery approval",
+      "recoveryOffset": 1,
+      "lastOffset": -1,
+      "admit": false
+    }
+  ]
+}

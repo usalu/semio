@@ -63,11 +63,13 @@ pub struct ArrayCreation {
 struct ArrayCreationVacancyCursor(Rectangle);
 impl ArrayCreationVacancyCursor {
     fn new(bounds: Rectangle) -> Self { Self(bounds) }
+    fn is_retiring(&self) -> bool { false }
+    fn is_complete(&self) -> bool { true }
 }
 #[derive(Default)] struct FormulaContentCursor;
 struct ArrayCreationPreview {
     snapshot: Arc<XlsxSnapshot>, creation: Option<ArrayCreation>, part_index: usize,
-    vacancy: ArrayCreationVacancyCursor, content: Option<FormulaContentCursor>, refused: bool,
+    vacancy: ArrayCreationVacancyCursor, content: Option<FormulaContentCursor>, refused: bool, anchor_formula: Option<(usize,usize,usize)>,
 }
 """
 law = r"""

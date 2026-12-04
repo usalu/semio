@@ -244,15 +244,21 @@ async fn ordinary_step_and_stl_stock_fit_the_picked_model_contract() {
     let mut app = app();
     let mut imported_volume = |filename: String, source_bytes: Vec<u8>| {
         assert!(source_bytes.len() <= PROCESS3D_MODEL_FILE_BYTES as usize, "{filename} needs {} bytes", source_bytes.len());
+        let source_length = source_bytes.len();
         let encoded = base64_codec::base64_standard_encode(source_bytes);
         let url = format!("data:application/octet-stream;base64,{encoded}");
         assert!(url.len() <= PROCESS3D_MODEL_DATA_URL_BYTES, "{filename} needs {} encoded bytes", url.len());
-        let args = DslValue::object([("name".into(), DslValue::String(filename)), ("payload".into(), DslValue::String(url))]);
+        let args = DslValue::object([("name".into(), DslValue::String(filename.clone())), ("payload".into(), DslValue::String(url.clone()))]);
         let result = settled_action(&mut app, "importModelFile", Some(&args)).0;
         let pack = result.requested_effects.iter().find_map(|effect| match effect {
             Effect::LoadDocument { pack, .. } => Some(pack),
+            Effect::LoadOperationDocument { pack, origin, .. } => {
+                assert_eq!(origin.receiver, semio_plugin::artifact_app_laws::meta("local").instance_id);
+                assert!(origin.operation.parse::<u64>().is_ok() && origin.generation.parse::<u64>().is_ok(), "invalid typed load origin: {origin:?}");
+                Some(pack)
+            }
             _ => None,
-        }).expect("cube imports through the retained editor");
+        }).unwrap_or_else(|| panic!("cube import {filename:?} ({source_length} bytes) emitted no LoadDocument; direct import error: {:?}; diagnostics: {:?}; output: {:?}", semio_s_artifact_process_process3d_io::import_process3d_model(&filename, &url).err(), result.diagnostics, result.output));
         let reopened = Process3dSnapshot::decode_pack(pack).expect("binary reopen");
         processed_volume(&process_working_scene_from_snapshot(&reopened), None).expect("exact solid replays")
     };

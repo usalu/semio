@@ -2,7 +2,7 @@
 export function decodeOperationCancellation(value:unknown):{operationId:bigint;generation:bigint}|null {
   if(!value||typeof value!=="object"||Array.isArray(value))return null;
   const row=value as Record<string,unknown>,keys=Object.keys(row);
-  if(keys.length!==2||!keys.includes("operationId")||!keys.includes("generation"))return null;
+  if(!keys.includes("operationId")||!keys.includes("generation")||keys.some(key=>key!=="operationId"&&key!=="generation"&&key!=="windowId"))return null;
   const valid=(part:unknown):part is string=>typeof part==="string"&&/^[0-9a-f]{16}$/.test(part);
   return valid(row.operationId)&&valid(row.generation)?{operationId:BigInt("0x"+row.operationId),generation:BigInt("0x"+row.generation)}:null;
 }

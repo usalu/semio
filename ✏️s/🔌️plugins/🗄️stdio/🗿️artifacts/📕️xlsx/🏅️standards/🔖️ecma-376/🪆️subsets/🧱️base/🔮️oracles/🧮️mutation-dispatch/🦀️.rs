@@ -17,6 +17,7 @@ pub fn oracle_apply_mutation(input: &[u8], spec: &Json) -> Result<Vec<u8>, Strin
     match spec.str("kind").as_str() {
         "" => Err("mutation spec carries no `kind`".to_string()),
         "create-array-formula" => array_creation::create(input, &params),
+        "set-array-anchor" => array_creation::anchor::apply(input, &params),
         "replace-array-cells" => {
             let worksheet = params.get("worksheet").ok_or("array replacement needs a worksheet")?;
             let integer = |key| -> Result<u32, String> { match number(&params, key) { Some(value) if value >= 0.0 && value.fract() == 0.0 && value <= u32::MAX as f64 => Ok(value as u32), _ => Err(format!("invalid {key}")) } };
@@ -197,6 +198,7 @@ pub fn oracle_apply_inverse(original: &[u8], mutated: &[u8], forward: &Json) -> 
     };
     match kind.as_str() {
         "create-array-formula" => array_creation::undo(original, mutated, &params),
+        "set-array-anchor" => array_creation::anchor::undo(original, mutated, &params),
         "replace-array-cells" | "update-array-formula" => {
             let (sheet, bounds) = if kind == "update-array-formula" {
                 let address = params.get("address").ok_or("array update needs an anchor")?;

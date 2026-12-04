@@ -7,7 +7,7 @@ use db_artifact_history::{ArtifactHistoryView, HistoryReplayReservation};
 use db_durability::{DurabilityClass, Frontier};
 use db_ids::{*, ActorId, ArtifactId, DbError};
 use db_io_core::WalStorage;
-pub use db_wal_log::WalJournalCancellation;
+pub use db_wal_log::{WalBytes, WalBytesRejected, WalCursorControl, WalJournalCancellation};
 use pack::ContentHash;
 use protocol::MutationDiff as _;
 use semio_framework_value::DslValue;
@@ -41,6 +41,10 @@ use receipts_and_checkpoints::ArtifactCommittedDurableGroupRecoveryStateV1;
 pub(crate) use receipts_and_checkpoints::{
     ArtifactCommittedDurableGroupRecoveryRejectedTerminalV1, ArtifactCommittedDurableGroupRecoveryTerminalV1, ArtifactCommittedDurableGroupRecoveryV1,
 };
+
+#[path = "📜️member-event/🦀️.rs"]
+mod member_event;
+pub use member_event::{MemberEventAdmissionRef, MemberEventHeader, MemberEventHeaderRef, MemberEventIdentityRef, MemberEventParentRef, MemberEventWireError, MemberEventWireRef, MemberEventWalIngress, MemberEventWalReader, MEMBER_EVENT_IDENTITY_MAX_BYTES, MEMBER_EVENT_WAL_V1};
 
 #[path = "🛡️durable-group-recovery/🦀️.rs"]
 mod durable_group_recovery;

@@ -1,0 +1,16 @@
+{
+  "version":1,
+  "launches":[
+    {"script":"sealed/entry.mjs","descriptor":".cache/b/r/m/cargo/prototype/captures/units/aaaa/descriptor.json","unit":"base"},
+    {"script":"authorised/with spaces/📜️script.ts","descriptor":".cache/b/r/m/cargo/release/captures/units/bbbb/descriptor.json","unit":"crate-a1"}
+  ],
+  "refusals":[
+    {"script":"../sealed/entry.mjs","descriptor":"owned/descriptor.json","unit":"base"},
+    {"script":"sealed/../entry.mjs","descriptor":"owned/descriptor.json","unit":"base"},
+    {"script":"sealed/$HOME.mjs","descriptor":"owned/descriptor.json","unit":"base"},
+    {"script":"sealed/{projectName}.mjs","descriptor":"owned/descriptor.json","unit":"base"},
+    {"script":"sealed/entry.mjs","descriptor":"owned//descriptor.json","unit":"base"},
+    {"script":"sealed/entry.mjs","descriptor":"/owned/descriptor.json","unit":"base"},
+    {"script":"sealed/entry.mjs","descriptor":"owned/descriptor.json","unit":"../foreign"}
+  ]
+}

@@ -2,7 +2,9 @@ import{execFile,spawnSync}from"node:child_process";
 import{realpathSync}from"node:fs";
 import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
 import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
+import diskInfoSchema from"./🧬️schema/🔣️.json" with { type: "json" };
 const policy=imageSchema.definitions.ImageProtocol.const.reclaim.availability,refresh=policy.refresh;
+const diskInfo=diskInfoSchema.definitions.DiskInfo.const;
 /** 📏️ The slack within which a volume figure and the container figure still count as the same number. */
 export function nativeImageAvailabilityToleranceV1(containerFreeBytes:number):number{return Math.max(policy.toleranceMinimumBytes,Math.floor(containerFreeBytes/policy.toleranceDivisor));}
 /** ⚖️ Decides the bytes a mounted image volume can really take: the volume figure, unless the container reports more by more than the tolerance, which means the volume sampled the host free space when it mounted and never refreshed it; then the container figure, capped by the host free space when known. Pure and language-agnostic. */
@@ -37,7 +39,7 @@ export const nativeImageRefreshRetryMillisecondsV1:number=refresh.retryMilliseco
 export const nativeImageForceDetachArgumentsV1:readonly string[]=Object.freeze([...policy.forceDetachArguments]);
 /** 🔎️ Reads the free bytes of the APFS container from the plist of `diskutil info -plist <mount>`; undefined when the document has none. */
 export function nativeImageContainerFreeBytesV1(plist:string):number|undefined{
- try{const value=nativeImageInformationV1(plist)[policy.containerFreeKey];return typeof value==="number"&&Number.isSafeInteger(value)&&value>=0?value:undefined;}catch{return undefined;}
+ try{const value=nativeImageInformationV1(plist)[diskInfo.containerFreeKey];return typeof value==="number"&&Number.isSafeInteger(value)&&value>=0?value:undefined;}catch{return undefined;}
 }
 type ImageInformationRunV1=(program:string,args:readonly string[])=>string|undefined;
 const runImageInformationV1:ImageInformationRunV1=(program,args)=>{
@@ -48,11 +50,11 @@ const runImageInformationV1:ImageInformationRunV1=(program,args)=>{
 /** 🩺️ Asks the system for the container free bytes of a mounted volume, `undefined` off macOS or when the tool fails. See https://ss64.com/mac/diskutil.html */
 export function nativeImageContainerFreeBytesSyncV1(mountPoint:string,platform:string=process.platform,run:ImageInformationRunV1=runImageInformationV1):number|undefined{
  if(platform!=="darwin")return undefined;
- const text=run(policy.infoProgram,[...policy.infoArguments,mountPoint]);return text===undefined?undefined:nativeImageContainerFreeBytesV1(text);
+ const text=run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint]);return text===undefined?undefined:nativeImageContainerFreeBytesV1(text);
 }
 const usedOfV1=(text:string,mountPoint:string,capacity:number):number|undefined=>{
- const facts=nativeImageInformationV1(text),used=facts[policy.volumeUsedKey];
- return (facts[policy.mountPointKey]===mountPoint||facts[policy.mountPointKey]===realpathSync(mountPoint))&&facts[policy.filesystemTypeKey]===policy.darwinFilesystemType&&typeof used==="number"&&Number.isSafeInteger(used)&&used>0&&used<=capacity?used:undefined;
+ const facts=nativeImageInformationV1(text),used=facts[diskInfo.volumeUsedKey];
+ return (facts[diskInfo.mountPointKey]===mountPoint||facts[diskInfo.mountPointKey]===realpathSync(mountPoint))&&facts[diskInfo.filesystemTypeKey]===diskInfo.darwinFilesystemType&&typeof used==="number"&&Number.isSafeInteger(used)&&used>0&&used<=capacity?used:undefined;
 };
 /** 🧮️ Measures occupied bytes independently of APFS availability clamped by the hosting filesystem. */
 export function nativeImageVolumeUsedBytesSyncV1(mountPoint:string,volume:Readonly<{blocks:number;bfree:number;bsize:number}>,platform:string=process.platform,run:ImageInformationRunV1=runImageInformationV1):number|undefined{
@@ -63,7 +65,7 @@ export function nativeImageVolumeUsedBytesSyncV1(mountPoint:string,volume:Readon
   return Number.isSafeInteger(used)&&used>=0&&used<=capacity?used:undefined;
  }
  try{
-  const text=run(policy.infoProgram,[...policy.infoArguments,mountPoint]);
+  const text=run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint]);
   return text===undefined?undefined:usedOfV1(text,mountPoint,capacity);
  }catch{return undefined;}
 }
@@ -77,7 +79,7 @@ export async function nativeImageVolumeUsedBytesV1(mountPoint:string,volume:Read
  if(!Number.isSafeInteger(capacity)||capacity<=0)return undefined;
  if(platform!=="darwin")return nativeImageVolumeUsedBytesSyncV1(mountPoint,volume,platform,()=>undefined);
  try{
-  const text=await run(policy.infoProgram,[...policy.infoArguments,mountPoint],signal);
+  const text=await run(diskInfo.infoProgram,[...diskInfo.infoArguments,mountPoint],signal);
   return text===undefined?undefined:usedOfV1(text,mountPoint,capacity);
  }catch{return undefined;}
 }

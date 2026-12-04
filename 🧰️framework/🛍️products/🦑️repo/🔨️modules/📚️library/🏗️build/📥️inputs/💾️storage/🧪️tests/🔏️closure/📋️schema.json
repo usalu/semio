@@ -5,13 +5,14 @@
     "sources",
     "fixtureIndex",
     "physicalEntries",
-    "states"
+    "states",
+    "byteBoundaries"
   ],
   "properties": {
     "sources": {
       "type": "array",
-      "minItems": 15,
-      "maxItems": 15,
+      "minItems": 17,
+      "maxItems": 17,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -39,7 +40,9 @@
               "immutable-node-loader",
               "source-capture-owner",
               "source-capture-schema",
-              "store-format-schema"
+              "store-format-schema",
+              "generation-guards",
+              "generation-documents"
             ]
           },
           "path": {
@@ -55,7 +58,10 @@
             "minLength": 1
           },
           "maximumBytes": {
-            "const": 65536
+            "enum": [
+              65536,
+              8388608
+            ]
           }
         }
       }
@@ -75,8 +81,8 @@
     },
     "states": {
       "type": "array",
-      "minItems": 31,
-      "maxItems": 31,
+      "minItems": 35,
+      "maxItems": 35,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -111,8 +117,47 @@
               "immutable-node-loader",
               "source-capture-owner",
               "source-capture-schema",
-              "store-format-schema"
+              "store-format-schema",
+              "generation-guards",
+              "generation-documents"
             ]
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "byteBoundaries": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "bytes",
+          "retainText",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "contract.json",
+              "implementation.mjs"
+            ]
+          },
+          "bytes": {
+            "enum": [
+              65536,
+              65537,
+              8388609
+            ]
+          },
+          "retainText": {
+            "type": "boolean"
           },
           "accepted": {
             "type": "boolean"

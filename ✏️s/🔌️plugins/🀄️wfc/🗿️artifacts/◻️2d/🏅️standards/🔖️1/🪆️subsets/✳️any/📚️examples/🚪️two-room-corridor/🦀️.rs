@@ -1,10 +1,8 @@
 //! 🚪️ Example `two-room-corridor` — the smallest WFC 2D problem that still has a real constraint.
 //!
 //! Three slots on a line, two adjacency edges, two tiles (`room`, `corridor`) drawn as flat vector
-//! rectangles. The rule set forbids both same-tile adjacencies, so the ONLY consistent assignment
-//! over this topology is `room · corridor · room` — the example exists to make that forcing visible:
-//! the solver has no freedom left, which is what makes its outcome a committable fixture rather than
-//! a seeded sample.
+//! rectangles. The rules require adjacent slots to alternate, leaving `room · corridor · room` and
+//! `corridor · room · corridor` as possible assignments. Pinning the center tile fixes the endpoints.
 
 use crate::schema::snapshot::{Wfc2dColor, Wfc2dPathSegment, Wfc2dRule, Wfc2dSlot, Wfc2dSlotEdge, Wfc2dSnapshot, Wfc2dTile, Wfc2dSegmentTo, Wfc2dTileMedia, Wfc2dVectorMedia, Wfc2dVectorPath, WFC_2D_DEFAULT_RELATION, WFC_2D_DOCUMENT_SCHEMA};
 use semio_plugin::ExampleSource;

@@ -1,0 +1,14 @@
+{
+  "identity": {"wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "provenance": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "descriptor": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "source": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},
+  "cases": [
+    {"name": "exact", "field": null, "accepted": true},
+    {"name": "wasm receipt changed", "field": "receiptWasm", "accepted": false},
+    {"name": "wasm bytes changed", "field": "wasm", "accepted": false},
+    {"name": "private wasm changed", "field": "stagedWasm", "accepted": false},
+    {"name": "descriptor receipt changed", "field": "receiptDescriptor", "accepted": false},
+    {"name": "deployed descriptor changed", "field": "descriptor", "accepted": false},
+    {"name": "source changed", "field": "source", "accepted": false},
+    {"name": "publication provenance changed", "field": "provenance", "accepted": false},
+    {"name": "publication status changed", "field": "status", "accepted": false}
+  ]
+}

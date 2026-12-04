@@ -1,0 +1,5 @@
+# Retained Firefox rerun
+
+The existing V9 receipt names `process-acceptance-d1201` and digest `sha256:d0bfa4313d4622d42e923e24167cdc79b2b633abcceb982faf16bed2ba31866f`. Its closed manifest has 178,213 entries and produces the same digest with the canonical snapshot digest function. There is no separate lane receipt. The actual `--check` reacquired the exact lane, checked the source receipt, manifest, and published identity markers, and released it without running a browser.
+
+`rerun-retained-firefox.ts` holds that lane while the grouped History reference and capability run executes. It refuses alternate or occupied lanes, verifies original source and publication evidence, propagates cancellation to the child process group, and writes the distinct `full-d1204-firefox-v9-reactivation-controller.status`. Browser tag `full-d1204-firefox-v9-reactivation-b` meets the grouped runner limit. Seven shared fixtures exercise acceptance and refusal, with an independent Ajv JSON Schema classification. The browser has not been started by this preparation.

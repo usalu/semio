@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { SCRIPT_PROVIDERS_ENV, loadScriptProviderV1, readScriptProviderMapV1, type ScriptProviderTokenV1 } from "@semio-tech/process/packages/typescript/providers";
+import { isAbsolute, join, relative } from "node:path";
+import { SCRIPT_PROVIDERS_ENV, SCRIPT_PROVIDER_ROOT_V1, loadScriptProviderV1, readScriptProviderMapV1, type ScriptProviderTokenV1 } from "@semio-tech/process/packages/typescript/providers";
 import { CARGO_ADMISSION_PROVIDER_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
 import { WASM_BUILD_PROVIDER_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
 import { TYPESCRIPT_CHECK_PROVIDER_V1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🟦️typescript/🟦️.ts";
@@ -44,7 +44,9 @@ test("the issued child environment designates modules that implement every decla
   const prior = process.env[SCRIPT_PROVIDERS_ENV];
   try {
     issueRepositoryScriptProvidersV1(environment);
-    expect(readScriptProviderMapV1(environment).providers).toEqual(repositoryScriptProvidersV1() as Record<string, string>);
+    const wire = readScriptProviderMapV1(environment).providers;
+    expect(Object.values(wire).some(path => isAbsolute(path) || path.includes("\\"))).toBe(false);
+    expect(Object.fromEntries(Object.entries(wire).map(([name, path]) => [name, join(SCRIPT_PROVIDER_ROOT_V1, ...path.split("/"))]))).toEqual(repositoryScriptProvidersV1() as Record<string, string>);
     for (const token of tokens) {
       const provider = await loadScriptProviderV1(token, environment) as unknown as Record<string, unknown>;
       for (const method of token.methods) expect(typeof provider[method], token.name + "." + method).toBe("function");
@@ -53,6 +55,18 @@ test("the issued child environment designates modules that implement every decla
     if (prior === undefined) delete process.env[SCRIPT_PROVIDERS_ENV]; else process.env[SCRIPT_PROVIDERS_ENV] = prior;
   }
 }, 60_000);
+
+test("the issued designation carries no checkout location so a child in a snapshot resolves it against its own root", () => {
+  const environment: NodeJS.ProcessEnv = {};
+  const prior = process.env[SCRIPT_PROVIDERS_ENV];
+  try {
+    issueRepositoryScriptProvidersV1(environment);
+    expect(environment[SCRIPT_PROVIDERS_ENV]).not.toContain(SCRIPT_PROVIDER_ROOT_V1);
+    for (const [name, path] of Object.entries(repositoryScriptProvidersV1())) expect(JSON.parse(environment[SCRIPT_PROVIDERS_ENV]!).providers[name], name).toBe(relative(SCRIPT_PROVIDER_ROOT_V1, path).split("\\").join("/"));
+  } finally {
+    if (prior === undefined) delete process.env[SCRIPT_PROVIDERS_ENV]; else process.env[SCRIPT_PROVIDERS_ENV] = prior;
+  }
+});
 
 test("the synchronous framework wrappers reach the repository implementation and observations stay inert without a designation", () => {
   const environment: NodeJS.ProcessEnv = {};

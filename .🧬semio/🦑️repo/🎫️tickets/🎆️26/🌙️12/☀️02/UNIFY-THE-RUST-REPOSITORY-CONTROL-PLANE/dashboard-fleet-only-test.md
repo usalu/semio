@@ -1,0 +1,15 @@
+# Start and Monitor a Fleet-Only Test From the Dashboard
+
+## Scope
+
+The human launcher could run or preview an exact repository test file, and the Fleet pane could report worker readiness and recent activity. Requiring a worker for one exact test still required entering a separate command. The new **fleet** mode issues `repo test-file --remote-only -- <file>` through the same supervised task authority. The ordinary run and preview modes are still available. The file remains one literal workspace-relative argument, including a leading dash, spaces, and Unicode. English and German wording explains that this mode requires an eligible worker.
+
+## Verification
+
+The standalone dashboard resolved the actual workspace declaration to one `repo` process with the exact option and operand in both languages. From the stable installed launcher, the public dry run planned exactly the requested dashboard source fixture under its Bun test runner. The language-neutral declaration fixture passed independent Ajv and Node argument-parser checks, including distinguishing preview, remote-only execution and the literal path.
+
+The macOS PTY journey drives the real launcher, fleet pane and daemon task controls through the keyboard. An isolated process identifies the authored mode and operand, tags its progress with the fixture worker, and records the received stop. The daemon projects the separate physical fleet fixture. The final test distinguishes the reported origin from a second worker by keyboard filtering, opens its detail and observes its saved projection while the physical fixture store is disconnected. The same task remains running through the interruption and can be stopped from its overview row. In English and German the task reached fixture output in about 50 ms and stopped in 95 ms and 109 ms, respectively. Its retained log and exit code identify the same task and worker. The accepted process and worker in this journey are fixture subjects. All 51 macOS journeys passed in 160.84 s before the final test was extended to include the decoy and store-loss cases. The extended English and German journey passed in 7.11 s. The current journey source cross-checked for Windows x64 GNU and Linux ARM64 musl.
+
+Eight existing test-file authority cases passed 53 assertions. They cover worker-tagged output, retained worker identity, no local fallback on denied or lost remote responses, and the structured public command refusal. An isolated checkout-worker integration also passed by starting an actual owned process, cancelling it through the checkout-test requester, observing that the child ended, and checking that the worker's verdict directory was removed. No enrolled fleet job or production dashboard session was started.
+
+[Installed public plan](🗑️generated/dashboard-remote-file-installed-plan.json) · [Final bilingual journey](🗑️generated/dashboard-remote-file-final-pty.log) · [Full dashboard suite](🗑️generated/dashboard-remote-file-full-pty.log) · [Owner refusal and attribution](🗑️generated/dashboard-remote-file-owner.log) · [Checkout cancellation](🗑️generated/dashboard-remote-file-checkout-cancel.log)

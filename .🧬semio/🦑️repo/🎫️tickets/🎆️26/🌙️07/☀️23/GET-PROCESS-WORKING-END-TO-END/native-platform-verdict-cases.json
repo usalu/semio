@@ -1,0 +1,50 @@
+[
+  {
+    "name": "verified native result",
+    "row": {},
+    "valid": true
+  },
+  {
+    "name": "empty test selection",
+    "row": {
+      "pass": 0
+    },
+    "valid": false
+  },
+  {
+    "name": "shared verdict without an executed count",
+    "row": {
+      "pass": null,
+      "shared": true
+    },
+    "valid": false
+  },
+  {
+    "name": "other worker executed the suite",
+    "row": {
+      "ranOn": "g1-m09"
+    },
+    "valid": false
+  },
+  {
+    "name": "skipped route",
+    "row": {
+      "status": "skipped"
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong source file",
+    "row": {
+      "file": "other.rs"
+    },
+    "valid": false
+  },
+  {
+    "name": "unverified test",
+    "row": {
+      "unverified": true
+    },
+    "valid": false
+  }
+]

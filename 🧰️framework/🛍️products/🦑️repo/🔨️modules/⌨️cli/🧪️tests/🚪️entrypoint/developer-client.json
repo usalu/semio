@@ -1,0 +1,5 @@
+{
+  "build": "@semio-tech/repo-cli-rs:build-cli",
+  "binary": "repo",
+  "devAction": "repo ./📜️script.ts exec"
+}

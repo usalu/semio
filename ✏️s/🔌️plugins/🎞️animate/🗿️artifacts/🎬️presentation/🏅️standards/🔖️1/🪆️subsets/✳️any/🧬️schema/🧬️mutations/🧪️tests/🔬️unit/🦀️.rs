@@ -216,3 +216,15 @@ fn kinds_match_the_enum_and_the_catalog() {
     }
 }
 //#endregion 🔖️KindsCatalog
+
+#[test]
+fn persisted_history_uses_the_authored_ordinal_wire() {
+    let operation = PresentationMutation::RenameTile(rename_tile::RenameTile { id: "t1".into(), new_name: "Hero".into() });
+    let bytes = protocol::OpBinary::encode_op(&operation).expect("encode persisted operation");
+    let wire = <PresentationMutation as protocol::os_store::ArtifactPersistedOperation>::install_persisted_receiving(protocol::os_store::ArtifactOperationWire::canonical());
+    let Some(protocol::os_store::ArtifactPreparedOperationSource::Pack { tag, .. }) = wire.source(&operation) else {
+        panic!("persisted history must re-encode the original ordinal layout");
+    };
+    assert_eq!(bytes[..2], [1, u8::try_from(tag).expect("fixture tag fits one byte")]);
+    assert_eq!(<PresentationMutation as protocol::OpBinary>::decode_op(&bytes).expect("decode persisted operation"), operation);
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "build-issued",
+    "role": "build",
+    "artifacts": "/repo/output",
+    "accepted": true
+  },
+  {
+    "id": "nx-issued",
+    "role": "nx",
+    "artifacts": "/repo/output",
+    "accepted": true
+  },
+  {
+    "id": "build-no-artifacts",
+    "role": "build",
+    "accepted": true
+  },
+  {
+    "id": "nx-no-artifacts",
+    "role": "nx",
+    "accepted": true
+  },
+  {
+    "id": "build-empty",
+    "role": "build",
+    "artifacts": "",
+    "accepted": false
+  },
+  {
+    "id": "nx-wrong-type",
+    "role": "nx",
+    "artifacts": 42,
+    "accepted": false
+  },
+  {
+    "id": "build-unknown",
+    "role": "build",
+    "artifacts": "/repo/output",
+    "extra": true,
+    "accepted": false
+  },
+  {
+    "id": "nx-unknown",
+    "role": "nx",
+    "artifacts": "/repo/output",
+    "extra": true,
+    "accepted": false
+  }
+]

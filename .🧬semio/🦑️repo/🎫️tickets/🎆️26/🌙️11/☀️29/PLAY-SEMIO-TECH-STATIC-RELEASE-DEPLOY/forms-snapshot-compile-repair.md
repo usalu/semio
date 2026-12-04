@@ -1,0 +1,5 @@
+# Forms Snapshot Compile Repair
+
+The owned release snapshot `30d7bfe8973e` and the live Forms binary and SQLite snapshot sources matched before repair. The binary envelope mismatch qualified `ArtifactDsl` through the local `pack` module, which shadows the external crate; it now uses the same kernel trait as the other envelope calls. The SQLite native encoder now keeps its forecast counts in scope while retaining the existing `NotStarted` failure result.
+
+The managed isolated, single-slot Cargo check of `semio-s-artifact-forms-forms-snapshot` captured source snapshot `b60dbfd4917d` and compiled dependencies but did not reach the Forms crate: the host memory warden killed its command process at alarm `91583.be7ae9d6@1796304162769` (danger, compressed memory). The failed release source was not modified. The repository Cargo ingress reported writing the Forms `Cargo.lock` back once, and dropping a later write because the live lockfile changed concurrently. The existing Forms SQLite tests resolve to the broader Forms library suite; they were not run under this pressure.

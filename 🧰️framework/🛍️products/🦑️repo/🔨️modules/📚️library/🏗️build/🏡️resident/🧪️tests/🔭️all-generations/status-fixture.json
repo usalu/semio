@@ -1,0 +1,40 @@
+{
+  "identity": {
+    "root": "/work/semio",
+    "state": "/state"
+  },
+  "rows": [
+    {
+      "pid": 11,
+      "implementation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "identity": {
+        "root": "/work/semio",
+        "state": "/state"
+      },
+      "startedAt": 1
+    },
+    {
+      "pid": 12,
+      "implementation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "identity": {
+        "root": "/work/semio",
+        "state": "/other"
+      },
+      "startedAt": 2
+    },
+    {
+      "pid": 13,
+      "implementation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "identity": {
+        "root": "/work/semio",
+        "state": "/state"
+      },
+      "startedAt": 3
+    }
+  ],
+  "alivePids": [
+    11,
+    12
+  ],
+  "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

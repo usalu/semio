@@ -10,12 +10,12 @@ export interface StoreReceiptTaskV1{readonly id:string;readonly receipt:string}
 interface RunOutcomeV1{readonly failed:boolean;readonly error?:unknown}
 
 /** 🔎️ Lists the tasks a `run` or `run-many` selection reaches that declare a store receipt. */
-export async function storeReceiptTasksV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,mode:"prototype"|"release"):Promise<StoreReceiptTaskV1[]>{
+export async function storeReceiptTasksV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,mode:"prototype"|"release",parsed?:Readonly<{tasks:readonly string[];excludeDependencies?:boolean}>):Promise<StoreReceiptTaskV1[]>{
  const boundary=args.indexOf("--"),head=args.slice(0,boundary<0?undefined:boundary);
  if(!["run","run-many"].includes(args[0]??"")||head.some(argument=>argument==="--dry-run"||argument==="--dry-run=true"||argument==="--graph"||argument.startsWith("--graph=")))return [];
- const selection=await selectBuildTasksV1(root,graph,args,invocation);
+ const selection=parsed??await selectBuildTasksV1(root,graph,args,invocation);
  if(!selection.tasks.length)return [];
- const rows=await selectedBuildPrerequisitesV1(graph,{version:1,tasks:selection.tasks,mode,excludeDependencies:selection.excludeDependencies,maximumTasks:65536},invocation),tasks=new Map<string,StoreReceiptTaskV1>();
+ const rows=await selectedBuildPrerequisitesV1(graph,{version:1,tasks:selection.tasks,mode,excludeDependencies:selection.excludeDependencies??false,maximumTasks:65536},invocation),tasks=new Map<string,StoreReceiptTaskV1>();
  for(const row of rows){
   const project=graph.projects[row.project]!,receipt=declaredStoreReceiptV1({workspaceRoot:root,projectRoot:project.root,target:row.target,outputs:row.effective.outputs});
   if(receipt!==undefined){const id=row.project+":"+row.target+(row.declaration.configurations?.[row.mode]?":"+row.mode:"");tasks.set(id,{id,receipt});}

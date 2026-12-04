@@ -18,20 +18,22 @@ const legacyClock="function bazelBirthHandshakeV1(maximum,deadline,started,fail)
 const executorText=extract("../../../🎬️executor/🟦️.ts",["initializeBazelControlTextV1","bazelBirthParametersAllowedV1","bazelBirthHandshakeV1"],["bazelBirthHandshakeV1"]);
 const body=[extract("../../../📜️script.ts",["bazelCancellationControl"]),executorText,executorText.includes("function bazelBirthHandshakeV1")?"":legacyClock,extract("../../🟦️.ts",["createBazelActionWidthV1"])].join("\n");
 const refuseBuildV1=(_kind:string,code:string)=>Object.assign(Error(code),{code});
-const make=(jobs:()=>number|undefined,upgrade:(signal:AbortSignal)=>Promise<unknown>)=>runInNewContext(ts.transpile(body+"\n({control:bazelCancellationControl,handshake:bazelBirthHandshakeV1});",{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}),{advanceScriptInvocation:async()=>undefined,checkScriptInvocation:()=>undefined,readIssuedScriptProcessEnvelopeV1:()=>({}),upgradeBuildCapacityV1:upgrade,bazelLiveHostJobsV1:()=>jobs(),BUILD_HOST_CAPACITY_POLICY_V1:{wait:{pollMilliseconds:20}},refuseBuildV1,validateJsonSchemaSubset,randomUUID,createServer,AbortController,Buffer,JSON,Error,Map,Set,Promise,Object,Math,Date,performance,process,setTimeout,clearTimeout,setInterval,clearInterval,policy,birthSchema,componentSchema:component}) as {control:(invocation:unknown,signal:AbortSignal,births:Map<string,unknown>)=>Promise<{url:string;stop:()=>Promise<void>}>;handshake:(maximum:number,deadline:number|null,started:number,fail:(error:unknown)=>void)=>{waiting:()=>void;settle:()=>void}};
+const raw=Object.freeze({version:1,policy:{version:1,owner:"socket-producer",maximumElapsedMilliseconds:1000},capabilities:{},deadlineEpochMilliseconds:1900});
+const carried={...raw,deadlineEpochMilliseconds:1950},runtimeWire=JSON.stringify(carried);
+const make=(jobs:()=>number|undefined,upgrade:(signal:AbortSignal)=>Promise<unknown>)=>runInNewContext(ts.transpile(body+"\n({control:bazelCancellationControl,handshake:bazelBirthHandshakeV1});",{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}),{advanceScriptInvocation:async()=>undefined,checkScriptInvocation:()=>undefined,readIssuedScriptProcessEnvelopeV1:()=>raw,scriptInvocationEnvironment:()=>({SEMIO_SCRIPT_PROCESS_INVOCATION:runtimeWire}),upgradeBuildCapacityV1:upgrade,bazelLiveHostJobsV1:()=>jobs(),BUILD_HOST_CAPACITY_POLICY_V1:{wait:{pollMilliseconds:20}},refuseBuildV1,validateJsonSchemaSubset,randomUUID,createServer,AbortController,Buffer,JSON,Error,Map,Set,Promise,Object,Math,Date,performance,process,setTimeout,clearTimeout,setInterval,clearInterval,policy,birthSchema,componentSchema:component}) as {control:(invocation:unknown,signal:AbortSignal,births:Map<string,unknown>)=>Promise<{url:string;invocationEnvironment:Readonly<Record<string,string|undefined>>;stop:()=>Promise<void>}>;handshake:(maximum:number,deadline:number|null,started:number,fail:(error:unknown)=>void)=>{waiting:()=>void;settle:()=>void}};
 
-type Joined=Readonly<{socket:Socket;id:string;events:string[]}>;
+type Joined=Readonly<{socket:Socket;id:string;events:string[];wire?:string}>;
 /** 🔌️ One join on the real control: a birth (with the real handshake clock of `handshakeMilliseconds`) or an action's own execution join; resolves on `started`. */
 function join(url:URL,birth:boolean,clock:ReturnType<typeof make>["handshake"],handshakeMilliseconds:number):Promise<Joined>{
  return new Promise((accept,refuse)=>{
-  const socket=createConnection({host:url.hostname,port:Number(url.port)}),events:string[]=[],token=url.pathname.slice(1),started=performance.now();let id:string|undefined,pending="";
+  const socket=createConnection({host:url.hostname,port:Number(url.port)}),events:string[]=[],token=url.pathname.slice(1),started=performance.now();let id:string|undefined,wire:string|undefined,pending="";
   const hs=birth?clock(handshakeMilliseconds,null,started,error=>{socket.destroy();refuse(error);}):undefined;
   socket.setEncoding("utf8");socket.on("error",refuse);
   socket.once("connect",()=>socket.write(JSON.stringify({version:1,event:"join",token,...birth?{birth:{kind:"launch",task:"fixture:service",manifestSha256:digest,parameters:[]}}:{}})+"\n"));
   socket.on("data",chunk=>{pending+=chunk;let end:number;while((end=pending.indexOf("\n"))>=0){const message=JSON.parse(pending.slice(0,end));pending=pending.slice(end+1);events.push(message.event);
    if(message.event===birthSchema.definitions.Protocol.const.waitingEvent&&!id)hs?.waiting();
-   else if(message.event==="joined"&&!id){id=message.id;socket.write(JSON.stringify({version:1,event:"start",token,id})+"\n");}
-   else if(message.event==="started"){hs?.settle();accept({socket,id:id!,events});}}});
+   else if(message.event==="joined"&&!id){id=message.id;wire=message.wire;socket.write(JSON.stringify({version:1,event:"start",token,id})+"\n");}
+   else if(message.event==="started"){hs?.settle();accept({socket,id:id!,events,wire});}}});
  });
 }
 const close=(row:Joined,url:URL)=>new Promise<void>(done=>{row.socket.once("close",()=>done());row.socket.write(JSON.stringify({version:1,event:"closed",token:url.pathname.slice(1),id:row.id})+"\n");setTimeout(()=>row.socket.destroy(),200);});
@@ -48,6 +50,18 @@ test("audit10's reproducer on the real control: births that fill the grant's job
   controller.abort(Error("done"));await control.stop().catch(()=>undefined);
  }
 },30000);
+
+test("the live socket returns the exact projected authority published for the executor",async()=>{
+ const api=make(()=>1,async()=>"held"),controller=new AbortController(),control=await api.control({},controller.signal,births),url=new URL(control.url);
+ try{
+  const born=await join(url,true,api.handshake,1000);
+  try{
+   expect(born.wire).toBe(runtimeWire);
+   expect(born.wire).toBe(control.invocationEnvironment.SEMIO_SCRIPT_PROCESS_INVOCATION);
+   expect(JSON.parse(born.wire!)).toEqual(carried);
+  }finally{await close(born,url);}
+ }finally{controller.abort(Error("done"));await control.stop();}
+},5000);
 
 test("A quiet grant whose growth outlasts the birth handshake still lets two births on a 1-job grant finish, one after the other: each hears `waiting` first, the second starts only when the first closed",async()=>{
  let grown=false;const order:string[]=[];

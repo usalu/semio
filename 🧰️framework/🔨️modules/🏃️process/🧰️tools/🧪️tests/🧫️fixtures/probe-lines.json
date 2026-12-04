@@ -1,0 +1,9 @@
+{
+  "output": "compiler 1.2.3\r\ninstalled target: local\r\n",
+  "cases": [
+    {"first":true,"expected":"compiler 1.2.3","accepted":true},
+    {"first":true,"expected":"installed target: local","accepted":false},
+    {"first":false,"expected":"compiler 1.2.3","accepted":false},
+    {"first":false,"expected":"compiler 1.2.3\r\ninstalled target: local","accepted":true}
+  ]
+}

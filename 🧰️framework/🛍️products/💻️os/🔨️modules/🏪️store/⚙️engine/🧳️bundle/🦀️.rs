@@ -474,8 +474,12 @@ where
 {
     use semio_framework_value::retained_clone::{RetainedCloneStep, RetainedCloneProgress};
     let Some(current) = owner.as_mut() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
-    if current.pending_receiving_recovery().is_some(){
-        let turn=receiving.with_retirement(grant.retained_grant(),|original|Ok::<_,semio_framework_value::OriginalReceivingPrimary>(current.finish_receiving_recovery(grant.maximum_copy_bytes,original)))?;
+    if current.has_pending_receiving_recovery(){
+        let retained=grant.retained_grant();
+        if current.pending_receiving_demand().is_some_and(|demand|!semio_framework_value::retained_clone::retained_clone_grant_admits(retained,demand)){
+            return Ok(RetainedCloneStep::Progress(Default::default()));
+        }
+        let turn=receiving.with_retirement(retained,|original|Ok::<_,semio_framework_value::OriginalReceivingPrimary>(current.finish_receiving_recovery(grant.maximum_copy_bytes,original)))?;
         return turn.result.map(RetainedCloneStep::Progress);
     }
     if !current.terminal_is_empty() {

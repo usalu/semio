@@ -2,6 +2,7 @@ export type LaunchdAnswerV1=number|Readonly<{status:number;stdout:string}>;
 export type LaunchdRunV1=(program:string,args:readonly string[])=>LaunchdAnswerV1;
 export type LaunchdRouteV1=Readonly<{label:string;domain:string;target:string;program:string;arguments:readonly string[];workingDirectory:string;jobsDirectory:string;plistPath:string}>;
 export const SERVICE_LABEL_PREFIX_V1:string;
+export function verifiedLaunchdHostLogV1(runtime:{directory:string;log:string},environment:Record<string,string|undefined>,platform?:string,ports?:{stat:(path:string,options:{bigint:true})=>{dev:number|bigint;ino:number|bigint;isFile:()=>boolean};fstat:(fd:number,options:{bigint:true})=>{dev:number|bigint;ino:number|bigint;isFile:()=>boolean}}):string;
 export function allowedEnvironmentV1(environment:Record<string,string|undefined>):Record<string,string>;
 export function launchAgentLabelV1(runtimeDirectory:string,tag?:string):string;
 export function launchAgentPlistV1(spec:{label:string;program:string;arguments:readonly string[];workingDirectory?:string;environment:Record<string,string|undefined>;log:string}):string;

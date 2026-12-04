@@ -12,7 +12,10 @@ def megabytes(value):
 
 def detail(language, progress):
     if "received" not in progress:
-        return texts["none"][language]
+        if "units" not in progress:
+            return texts["none"][language]
+        key = "unitsOf" if progress.get("unitsTotal", 0) >= progress["units"] else "units"
+        return texts[key][language].replace("{count}", str(progress["units"])).replace("{total}", str(progress.get("unitsTotal", "")))
     if progress.get("total", 0) > 0:
         return texts["bytesOf"][language].replace("{megabytes}", str(megabytes(progress["received"]))).replace("{total}", str(megabytes(progress["total"])))
     return texts["bytes"][language].replace("{megabytes}", str(megabytes(progress["received"])))
@@ -35,7 +38,50 @@ def parse(text):
     return None
 
 
+def dependency_activity(rows):
+    with open(request["sdkSource"], encoding="utf-8") as source:
+        sdk = json.load(source)["definitions"]["Policy"]["const"]
+    counters = rule["dependencyActivity"] + [
+        {"prefix": sdk[key], "mode": "shared", "maximum": sdk["maximumEntries"]}
+        for key in ("captureProgressPrefix", "verifyProgressPrefix")
+    ]
+    seen = {}
+    result = []
+    binding_total = None
+    binding_canonical = binding_changed = 0
+    for row in rows:
+        matched = False
+        binding = rule["bindingActivity"]
+        if row["resource"].startswith(binding["prefix"]):
+            raw = row["resource"][len(binding["prefix"]):]
+            match = re.fullmatch(binding["pattern"], raw)
+            if row.get("mode", "shared") == binding["mode"] and match:
+                value, total, canonical, changed = map(int, match.groups())
+                if total <= binding["maximum"] and value <= total and canonical + changed == value and canonical >= binding_canonical and changed >= binding_changed and value > seen.get(binding["prefix"], 0) and (binding_total is None or binding_total == total):
+                    seen[binding["prefix"]] = value
+                    binding_total = total
+                    binding_canonical, binding_changed = canonical, changed
+                    matched = True
+            result.append(matched)
+            continue
+        for spec in counters:
+            if row.get("mode", "shared") != spec["mode"] or not row["resource"].startswith(spec["prefix"]):
+                continue
+            suffix = row["resource"][len(spec["prefix"]):]
+            found = re.fullmatch(r"(0|[1-9][0-9]*)(?:/[1-9][0-9]*)?", suffix)
+            if not found:
+                break
+            count = int(found.group(1))
+            if count <= spec["maximum"] and count > seen.get(spec["prefix"], 0):
+                seen[spec["prefix"]] = count
+                matched = True
+            break
+        result.append(matched)
+    return result
+
+
 answer = {
+    "dependencyActivity": dependency_activity(request["dependencyActivity"]),
     "stalled": [row["quiet"] >= rule["steps"][row["step"]]["stallSeconds"] for row in request["stalled"]],
     "attempts": [rule["attempts"].get(row["kind"], 1) for row in request["attempts"]],
     "lines": [{language: line(language, row) for language in ("en", "de")} for row in request["lines"]],

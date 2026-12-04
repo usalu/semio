@@ -1,9 +1,11 @@
 import {afterAll,expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,resolve} from "node:path";
+import prefixCases from "../../../../⌨️cli/🧫️fixtures/🚪️entrypoint/repo-prefix.json" with {type:"json"};
+import {publicRepoCommandV1} from "../🚀️launch/🟦️.ts";
 import Ajv from "ajv";
 import yargsParser from "yargs-parser";
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
@@ -14,6 +16,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import {findWorkspaceRoot} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {buildDoorLightLoadersV1,buildDoorRequestsHelpV1,findBuildDoorRootV1,planBuildDoorV1,renderBuildDoorRefusalV1,runBuildDoorV1,selectBuildDoorArgumentsV1,type BuildDoorPlanV1,type BuildDoorPolicyV1} from "../🟦️.ts";
 import {buildHelpForArgumentsV1} from "../../⚙️operations/📖️help/🟦️.ts";
+import {runWithStaleReexecV1} from "../../🧷️format-stamps/🔄️reexec/🟨️.mjs";
 import {buildInvocationRequestsHelpV1,parseBuildInvocationV1} from "../../🧭️invocation/🟦️.ts";
 
 const scratch=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"door-"));
@@ -21,6 +24,20 @@ afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
 const operations=catalogue.operations.map(operation=>operation.name).join(", "),subcommandsOf=(name:string)=>(catalogue.operations.find(operation=>operation.name===name)?.subcommands??[]).map(row=>row.name).join(", "),rules=policy as unknown as BuildDoorPolicyV1;
 const entry=resolve(import.meta.dir,"../📜️script.ts"),script=resolve(import.meta.dir,"../../📜️script.ts"),cleanEnvironment={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SCRIPT")&&!key.startsWith("SEMIO_BUILD_")&&key!=="SEMIO_LANGUAGE")),SEMIO_REPO_SEAL:"live"};
 const run=(program:string,args:readonly string[],language:string,extra:Record<string,string>={})=>spawnSync(process.execPath,[program,...args],{encoding:"utf8",timeout:60_000,env:{...cleanEnvironment,SEMIO_LANGUAGE:language,...extra}});
+
+test("the public child command preserves checkout paths and opaque arguments against SQLite",()=>{
+ const db=new Database(":memory:");
+ try{
+  for(const row of prefixCases){
+   if(!row.root||!row.remaining)continue;
+   const args=JSON.stringify(row.remaining);
+   const expected=db.query("select json_group_array(value) as argv from (select '--repo' as value union all select ? union all select value from json_each(?))").get(row.root,args) as {argv:string};
+   const words=JSON.parse(expected.argv);
+   expect(publicRepoCommandV1(row.root,row.remaining,{})).toEqual(["repo",words]);
+   expect(publicRepoCommandV1(row.root,row.remaining,{SEMIO_REPO_BINARY:"/a b/repo"})).toEqual(["/a b/repo",words]);
+  }
+ }finally{db.close();}
+});
 
 test("the policy is closed, every refusal is bilingual with the same placeholders, and it only names what the catalogue declares",()=>{
  const ajv=new Ajv({strict:true,allErrors:true}),validate=ajv.compile(schema);
@@ -105,6 +122,20 @@ test("the front door acts on its plan: help is rendered, refusals go to the erro
  expect(log.exit.at(-1)).toBe(rules.refusedExitCode);
 });
 
+test("snapshots run only for executable plans and cancellation precedes dispatch",async()=>{
+ const observed:(readonly string[])[]=[],exits:number[]=[];
+ const ports={
+  snapshot:async(operation:readonly string[])=>{observed.push(operation);return 130;},
+  write:()=>{},error:()=>{},exit:(code:number)=>{exits.push(code);},
+  load:async()=>{throw Error("unexpected command dispatch");}
+ };
+ for(const args of [["run","--help"],["run"],["run","a:b"],["capacity","status"]]){
+  expect(await runBuildDoorV1("/w",["repo",...args],{SEMIO_LANGUAGE:"en"},ports)).toBe("handled");
+ }
+ expect(observed).toEqual([["run","a:b"],["capacity","status"]]);
+ expect(exits).toEqual([rules.refusedExitCode,130,130]);
+});
+
 test("the front door finds the workspace root exactly as the routing module does",()=>{
  expect(findBuildDoorRootV1(import.meta.dir)).toBe(findWorkspaceRoot(import.meta.dir));
  for(const row of fixture.roots){
@@ -112,7 +143,7 @@ test("the front door finds the workspace root exactly as the routing module does
   for(const [name,text] of Object.entries(row.files)){mkdirSync(dirname(join(base,name)),{recursive:true});writeFileSync(join(base,name),text);}
   const start=join(base,row.start);
   if(row.expected===null){
-   const messages=[()=>findBuildDoorRootV1(start,{}),()=>findWorkspaceRoot(start)].map(call=>{try{call();return "";}catch(error){return (error as Error).message;}});
+   const messages=[()=>findBuildDoorRootV1(start,{},base),()=>findWorkspaceRoot(start,{stopAt:base})].map(call=>{try{call();return "";}catch(error){return (error as Error).message;}});
    expect(messages[0],row.name).not.toBe("");
    expect(messages[0],row.name).toBe(messages[1]!);
   }else{
@@ -169,7 +200,7 @@ test("a command whose synopsis opens with a required positional is refused by th
   expect([first.status, second.status]).toEqual([2, 2]);
   expect(first.stderr).toContain("braucht <project:target[:configuration]>");
   expect(second.stderr).toContain('needs <project:target[:configuration]>');
-  for (const result of [first, second]) expect(result.stderr + result.stdout).not.toMatch(/\[capacity\]|\[script\]/u);
+  for (const result of [first, second]) expect(result.stderr + result.stdout).not.toMatch(/\[capacity\]|\[script\]|source snapshot|Quelltext-Momentaufnahme/iu);
 });
 
 test("the front door says what it works on at the declared cadence, in the chosen language or both, checked against SQLite", async () => {
@@ -195,4 +226,37 @@ test("the front door says what it works on at the declared cadence, in the chose
     await Bun.sleep(30); stopUnknown();
     expect(unknown[0]).toContain(`last phase started: ${rules.liveness.unknownPhase}`);
   } finally { database.close(); }
+});
+
+
+test("capacity scheduling hands stale implementation to the outer restart owner",async()=>{
+ const db=new Database(":memory:");
+ try{for(const row of fixture.capacityRestart){
+  let runs=0,launches=0,outcome="",exited:number|undefined;
+  const oracle=(db.query("select case when ? = ? then ? else ? end as answer").get(row.failure,"stale","reexecuted","refused") as {answer:string}).answer;
+  const environment={SEMIO_LANGUAGE:"en"};
+  const ports={write:()=>{},error:()=>{},exit:(code:number)=>{exited=code;},load:async()=>({runCapacityCommandV1:async(_args:unknown,context:{onChildStart?:()=>void})=>{runs++;if(row.failure==="postspawn-stale")context.onChildStart?.();throw Object.assign(Error("reservation"),row.failure!=="ordinary"?{code:"SEMIO_STALE_IMPLEMENTATION",moved:[]}:{})}}),restart:async(run:()=>Promise<void>,_argv:readonly string[],_environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>{
+   const result=await runWithStaleReexecV1(run,{outermost:true,environment,canRestart,launch:async()=>{launches++;return 0;},write:()=>{},sleep:async()=>{}});outcome=result.status;
+  }};
+  try{await runBuildDoorV1("/w",row.args,environment,ports);}catch{outcome="refused";}
+  expect(outcome,row.name).toBe(oracle);expect(outcome,row.name).toBe(row.expected);expect(runs).toBe(1);expect(launches).toBe(row.failure==="stale"?1:0);expect(exited).toBeUndefined();
+ }}finally{db.close();}
+});
+
+
+test("capacity stale before child reexecutes once and starts its child once",()=>{
+ const marker=join(scratch,"capacity-restart"),fixturePath=join(import.meta.dir,"🧫️fixtures/capacity-restart.ts");
+ const child=spawnSync("repo",["tools","exec","--light","bun","--",fixturePath,marker],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
+ expect(child.status,child.stderr).toBe(0);
+ expect(readFileSync(marker,"utf8").split("\n").filter(Boolean)).toEqual(["before-child","child-started"]);
+ expect(child.stderr).toContain("Stale loaded exact Source reader");
+});
+
+
+test("capacity stale after child never reexecutes",()=>{
+ const marker=join(scratch,"capacity-postspawn"),fixturePath=join(import.meta.dir,"🧫️fixtures/capacity-restart.ts");
+ const child=spawnSync("repo",["tools","exec","--light","bun","--",fixturePath,marker,"postspawn"],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
+ expect(child.status).not.toBe(0);
+ expect(readFileSync(marker,"utf8").split("\n").filter(Boolean)).toEqual(["child-started"]);
+ expect(child.stderr).toContain("SEMIO_STALE_IMPLEMENTATION");expect(child.stderr).toContain("publication changed after child");
 });

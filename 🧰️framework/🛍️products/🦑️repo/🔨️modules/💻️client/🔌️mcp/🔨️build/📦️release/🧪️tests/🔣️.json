@@ -1,0 +1,225 @@
+{
+  "files": {
+    "main.rs": "fn main() { print!(\"{}\", include_str!(\"Cargo.lock\")); }\n",
+    "Cargo.toml": "[package]\nname=\"frozen\"\nversion=\"0.1.0\"\n",
+    "Cargo.lock": "source-selected lock\n",
+    ".cargo/config.toml": "[build]\njobs=1\n",
+    "rust-toolchain.toml": "[toolchain]\nchannel=\"nightly-2026-07-20\"\n"
+  },
+  "mutation": "a later live checkout edit\n",
+  "refusals": [
+    "Cargo.lock",
+    ".cargo/config.toml",
+    "rust-toolchain.toml"
+  ],
+  "binary": "fixture-produced executable bytes\n",
+  "nativeHeaders": {
+    "darwin": "cffaedfe",
+    "linux": "7f454c46",
+    "win32": "4d5a"
+  },
+  "invalidReceiptPrefixesHex": [
+    "efbbbf",
+    "20",
+    "ff"
+  ],
+  "taskCache": {
+    "cache": false,
+    "reason": "driver-owned"
+  },
+  "doorSnapshots": [
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "environment": {},
+      "captures": 0
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "release"
+      },
+      "captures": 0
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build",
+        "--configuration=release"
+      ],
+      "environment": {},
+      "captures": 0
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_MODE": "on"
+      },
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_MODE": "digest"
+      },
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "environment": {
+        "SEMIO_SOURCE_SNAPSHOT_FRESH": "1"
+      },
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "environment": {
+        "SEMIO_BUILD_MODE": "prototype"
+      },
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:prototype"
+      ],
+      "environment": {},
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:install:release"
+      ],
+      "environment": {},
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release",
+        "--batch"
+      ],
+      "environment": {},
+      "captures": 1
+    },
+    {
+      "arguments": [
+        "run",
+        "other:build:release"
+      ],
+      "environment": {},
+      "captures": 1
+    }
+  ],
+  "routes": [
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release"
+      ],
+      "mode": "release"
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build",
+        "--configuration",
+        "release"
+      ],
+      "mode": "release"
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build",
+        "-c=prototype"
+      ],
+      "mode": "prototype"
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:install:release",
+        "--configuration=release"
+      ],
+      "mode": "release"
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:invalid"
+      ],
+      "mode": null
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release",
+        "--dry-run"
+      ],
+      "mode": null
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build:release",
+        "-c",
+        "prototype"
+      ],
+      "mode": null
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build",
+        "--configuration"
+      ],
+      "mode": null
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-mcp:build",
+        "--",
+        "--configuration",
+        "release"
+      ],
+      "mode": null
+    },
+    {
+      "arguments": [
+        "run",
+        "repo-cache-retirement:cache-retire-inactive:release"
+      ],
+      "mode": null
+    }
+  ],
+  "installEnvironments": [
+    {
+      "REPO_MCP_BIN": "another/repo",
+      "SEMIO_BUILD_MODE": "prototype"
+    },
+    {
+      "REPO_MCP_BIN": "another/repo",
+      "SEMIO_BUILD_MODE": "release"
+    }
+  ]
+}

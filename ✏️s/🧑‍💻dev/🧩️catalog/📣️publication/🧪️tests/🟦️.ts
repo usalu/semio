@@ -39,3 +39,11 @@ test("generator taxonomy retains only the authored publication command entry",()
  expect(expected.entryPath).toBe(expected.ownerPath+"/"+fixture.entry.slice(2));expect(expected.previewArguments).toEqual([fixture.cases.find((row:{target:string})=>row.target==="preview-generated").operation]);
  const entry=readFileSync(new URL(expected.entryPath,root),"utf8"),tree=ts.createSourceFile("publication.ts",entry,ts.ScriptTarget.Latest,true),operations:string[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="Object.entries"&&node.arguments[0]&&ts.isObjectLiteralExpression(node.arguments[0]))operations.push(...node.arguments[0].properties.flatMap(property=>"name"in property&&property.name?[property.name.getText(tree)]:[]));ts.forEachChild(node,visit);};visit(tree);expect(operations).toEqual(fixture.cases.map((row:{operation:string})=>row.operation));
 });
+
+test("every cached catalog target hashes the closure the generator reads, not only shared globals",()=>{
+ const manifest=parseJsonc(readFileSync(new URL("✏️s/🧑‍💻dev/📋️project.json",new URL("../../../../../",import.meta.url)),"utf8")),closure=manifest.namedInputs.catalogClosure;
+ expect(closure).toContain("sharedGlobals");
+ expect(closure.filter((row:unknown)=>typeof row==="object").map((row:{runtime:string})=>row.runtime)).toEqual(['repo "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/📜️script.ts" inputs']);
+ for(const name of ["generate","check-generated","verify-catalog"])expect(manifest.targets[name].inputs).toContain("catalogClosure");
+ expect(readFileSync(new URL("../📜️script.ts",import.meta.url),"utf8")).toContain('router.register("inputs"');
+});

@@ -106,7 +106,7 @@ test("Cargo response files remain response files across a cache miss above the W
 
 test("the executable is named by the code it embeds: unchanged code is never recompiled, changed code retains prior immutable executables", () => {
  const root=join(scratch(),"u"),calls={bundle:0,compile:0};let code="one";
- const build:UnitCacheNativeBuildV1={bundle:()=>{calls.bundle++;return code;},compile:(_runtime,_entry,outfile)=>{calls.compile++;writeFileSync(outfile,"exe:"+code);}};
+ const build:UnitCacheNativeBuildV1={bundle:()=>{calls.bundle++;return code;},compile:(_runtime,_entry,outfile,bundle)=>{expect(bundle).toBe(code);calls.compile++;writeFileSync(outfile,"exe:"+bundle);}};
  try{
   const first=ensureUnitCacheShimV1(root,"/bin/bun","/s.ts","win32",build,"/entry.ts");
   expect(ensureUnitCacheShimV1(root,"/bin/bun","/s.ts","win32",build,"/entry.ts")).toBe(first);expect(calls.compile).toBe(1);
@@ -181,3 +181,15 @@ test("a claim file that another process is deleting is retried on the churn paus
  expect(openClaimFileV1("s/2.lock",{platform:"win32",open:()=>{throw refusal("EEXIST");}})).toBeUndefined();
  expect(()=>openClaimFileV1("s/2.lock",{platform:"win32",open:()=>{throw refusal("ENOSPC");}})).toThrow("ENOSPC");
 });
+
+test.skipIf(process.platform!=="win32")("compiled wrapper preserves real compiler version output", () => {
+ const root=scratch();
+ try {
+  const data=JSON.parse(readFileSync(resolve(here,"🧫️fixtures/native-origin.json"),"utf8"));
+  const tool=spawnSync("rustup",["which","rustc"],{encoding:"utf8"});expect(tool.status,tool.stderr).toBe(0);
+  const rustc=tool.stdout.trim(),expected=spawnSync(rustc,data.arguments,{encoding:"utf8"});expect(expected.status,expected.stderr).toBe(0);
+  const wrapper=ensureUnitCacheShimV1(join(root,"u"),process.execPath,undefined,"win32");
+  const actual=spawnSync(wrapper,[rustc,...data.arguments],{encoding:"utf8",env:process.env});
+  expect(actual.status,actual.stderr).toBe(expected.status);expect(actual.stdout).toBe(expected.stdout);
+ } finally {rmSync(root,{recursive:true,force:true});}
+},120000);

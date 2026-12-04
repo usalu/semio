@@ -1,0 +1,31 @@
+[
+  {
+    "id": "existing-row",
+    "postXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><other/><sheetData><row r=\"2\"><c r=\"A2\"/><c r=\"B2\"><f t=\"array\" ref=\"B2\">1+1</f></c><!--preserve--><c r=\"C2\"/></row></sheetData></worksheet>",
+    "removed": [
+      1,
+      0,
+      1
+    ],
+    "restoredXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><other/><sheetData><row r=\"2\"><c r=\"A2\"/><!--preserve--><c r=\"C2\"/></row></sheetData></worksheet>"
+  },
+  {
+    "id": "inserted-row",
+    "postXml": "<x:worksheet xmlns:x=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><x:other/><x:sheetData><!--preserve--><x:row r=\"2\"><x:c r=\"A2\"><x:f t=\"array\" ref=\"A2\">1+1</x:f></x:c></x:row><x:row r=\"3\"><x:c r=\"A3\"/></x:row></x:sheetData></x:worksheet>",
+    "removed": [
+      1,
+      1
+    ],
+    "restoredXml": "<x:worksheet xmlns:x=\"http://purl.oclc.org/ooxml/spreadsheetml/main\"><x:other/><x:sheetData><!--preserve--><x:row r=\"3\"><x:c r=\"A3\"/></x:row></x:sheetData></x:worksheet>"
+  },
+  {
+    "id": "existing-empty-row",
+    "postXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><other/><sheetData><row r=\"2\"><c r=\"B2\"><f t=\"array\" ref=\"B2\">1+1</f></c></row></sheetData></worksheet>",
+    "removed": [
+      1,
+      0,
+      0
+    ],
+    "restoredXml": "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><other/><sheetData><row r=\"2\"/></sheetData></worksheet>"
+  }
+]

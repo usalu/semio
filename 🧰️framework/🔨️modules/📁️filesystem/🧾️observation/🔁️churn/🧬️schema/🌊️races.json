@@ -64,7 +64,8 @@
         },
         "persistentReason": "vanished",
         "witness": {
-          "slackMilliseconds": 2000
+          "slackMilliseconds": 2000,
+          "staleHandlePlatforms": ["linux"]
         },
         "ownedSegments": [
           ".cache",

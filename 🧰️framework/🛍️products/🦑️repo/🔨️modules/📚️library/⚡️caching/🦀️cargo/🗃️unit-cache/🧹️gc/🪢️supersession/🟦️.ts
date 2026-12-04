@@ -6,6 +6,8 @@ import {reclaimCasObjectsV1,type CasReclaimV1} from "../../../../../🏗️build
 import {resetCasHeldCacheV1} from "../../../../../🏗️build/🗄️cas/🫂️holders/🟦️.ts";
 import {casRootV1,createCasStoreV1,type CasStoreV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
+import {countSkipV1} from "../../🛰️fleet/📊️counters/🟦️.ts";
+import {dropSpooledJobsV1} from "../../🛰️fleet/📏️spool-size/🟦️.ts";
 
 export {claimUnitV1} from "./🙋️claim/🟦️.ts";
 
@@ -52,11 +54,11 @@ export async function scanUnitDeclarationsV1(root:string,signal?:AbortSignal):Pr
 }
 
 /** 🥀️ Judges every entry of a unit cache against the synchronized tree of this machine (the workspace, itself the replica of the coordinator's tree) and, in enforce mode, drops the keys that are stale (a recorded source differs, is gone, or a unit they consumed is stale) or unreached (a registry or standard library unit no live unit consumes) beyond the grace, so a worker's cache holds the builds of the current tree and not its history. The objects only they referenced go back to the host store, which keeps whatever a live pin, a recent access or a workspace link protects. A key is re-read right before it goes (a store since the scan keeps it), the variant files go first and the directory last (a crash leaves a readable cache); outside enforce mode a pass only reports. */
-export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace:string;mode?:StalenessModeV1;nowMs?:number;graceMilliseconds?:number;toolchains?:ReadonlySet<string>;maximumKeys?:number;maximumAgeMilliseconds?:number;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">;signal?:AbortSignal;onStep?:(point:UnitRetirementStepV1)=>void}>):Promise<UnitRetirementV1>{
+export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace:string;mode?:StalenessModeV1;nowMs?:number;graceMilliseconds?:number;unreachedGraceMilliseconds?:number;toolchains?:ReadonlySet<string>;maximumKeys?:number;maximumAgeMilliseconds?:number;host?:Pick<CasStoreV1,"root"|"policy"|"objectPath">;signal?:AbortSignal;onStep?:(point:UnitRetirementStepV1)=>void}>):Promise<UnitRetirementV1>{
  const mode=options.mode??staleness.mode as StalenessModeV1,nowMs=options.nowMs??Date.now(),grace=options.graceMilliseconds??SLOT_GRACE_MILLISECONDS_V1;
  if(mode==="off")return Object.freeze({mode,scanned:0,declared:0,live:0,grace:0,stale:{},unreached:0,removedKeys:0,removedFiles:0,aged:0,surplus:0,removedKeysList:[],wouldRemoveKeys:0,examples:[],reclaimed:none});
  const rows=await scanUnitDeclarationsV1(root,options.signal),tree=await openTreeDigestsV1(options.workspace,join(root,"retention-digests.jsonl"));
- const verdicts=await judgeStalenessV1(rows.map(row=>({key:row.key,storedAt:row.storedAt,refs:row.refs,declaration:row.declaration})),{now:nowMs,graceMilliseconds:grace,digest:tree.digest,toolchains:options.toolchains,signal:options.signal});
+ const verdicts=await judgeStalenessV1(rows.map(row=>({key:row.key,storedAt:row.storedAt,refs:row.refs,declaration:row.declaration})),{now:nowMs,graceMilliseconds:grace,unreachedGraceMilliseconds:options.unreachedGraceMilliseconds??options.graceMilliseconds??staleness.unreachedGraceMilliseconds,digest:tree.digest,toolchains:options.toolchains,signal:options.signal});
  await tree.flush().catch(()=>undefined);
  const report=stalenessReportV1({mode,now:nowMs,verdicts,retired:0,refused:{},examples:staleness.examples}),dead=rows.filter(row=>{const state=(verdicts.get(row.key) as StalenessVerdictV1).state;return state==="stale"||state==="unreached";}),{aged,surplus}=boundedUnitsV1(rows.filter(row=>(verdicts.get(row.key) as StalenessVerdictV1).state==="live"),nowMs,options.maximumKeys??staleness.maximumKeys,options.maximumAgeMilliseconds??staleness.maximumAgeMilliseconds),doomed=[...dead,...aged,...surplus];
  const removed:Row[]=[];let removedFiles=0;
@@ -72,6 +74,7 @@ export async function retireStaleUnitsV1(root:string,options:Readonly<{workspace
    removed.push(row);
   }
  }
+ if(removed.length>0){const dropped=dropSpooledJobsV1(root,new Set(removed.map(row=>row.key.slice(row.key.lastIndexOf("/")+1))));for(let count=0;count<dropped;count++)countSkipV1(options.workspace,"upload-entry-retired");}
  let reclaimed=none;
  if(options.host&&removed.length>0){
   const gone=new Set(removed.map(row=>row.key)),live=new Set<string>();

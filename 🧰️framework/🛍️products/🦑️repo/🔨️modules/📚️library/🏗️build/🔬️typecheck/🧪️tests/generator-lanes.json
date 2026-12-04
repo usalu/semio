@@ -1,0 +1,20 @@
+{
+  "live": "checkout",
+  "lanes": [
+    "lane-a",
+    "lane-b"
+  ],
+  "target": "@x/gen:generate",
+  "input": "src/input.ts",
+  "generated": "gen/output.ts",
+  "subject": "lib/a/source.ts",
+  "inputModifiedMs": 1711200000000,
+  "outputModifiedMs": 1711199940000,
+  "changedInputModifiedMs": 1711200060000,
+  "expectedCalls": [
+    1,
+    1,
+    2
+  ],
+  "expectedCompilerCaches": 2
+}

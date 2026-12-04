@@ -2,20 +2,21 @@ import {noticeLanguagesV1} from "../../../📦️packages/🟦️typescript/⚙�
 import{readOwnedCommandAuxiliaryInputV1,publishOwnedAuxiliaryInputV1,spawnOwnedBunCommandV1,OwnedAuxiliaryPublicationFailureV1,type OwnedCommandAuxiliaryInputV1}from"./📥️auxiliary/🟦️.ts";
 export {OwnedAuxiliaryPublicationFailureV1}from"./📥️auxiliary/🟦️.ts";
 export type{OwnedCommandAuxiliaryInputV1,OwnedAuxiliaryPublicationContextV1,OwnedAuxiliaryPublicationPhaseV1}from"./📥️auxiliary/🟦️.ts";
-import {captureOwnedCommandBodyV1,writeOwnedCommandOutputV1,type OwnedCommandInputV1} from "./📥️capture/🟦️.ts";
+import {captureOwnedCommandBodyV1,writeOwnedCommandOutputV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
 import {resultStreamV1} from "../🏗️build/📤️output/🟦️.ts";
 import {bunTestCeilingV1} from "../🧪️testing/🟨️bun/🧯️ceiling/🟦️.ts";
 import {routeRegisteredCommandV1} from "../🧰️tools/🔌️funnel/🟦️.ts";
 import {tmpdir} from "node:os";
 import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦️protocol/🟦️.ts";
-export {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1} from "./📥️capture/🟦️.ts";
+export {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
 import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
 import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
 import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
 import { StringDecoder } from "node:string_decoder";
 import { spawn } from "node:child_process";
-import { settleOwnedChildV1 } from "./🏁️settlement/🟦️.ts";
+import {closeSync,openSync} from "node:fs";
+import { requireOwnedChildTerminalV1, settleOwnedChildV1 } from "./🏁️settlement/🟦️.ts";
 import { OwnedCommandFailure } from "./📪️outcome/🟦️.ts";
 import { refuseProcessV1 } from "../📖️texts/🟦️.ts";
 import type { RepoErrorV1 } from "../🏗️build/🗣️language/🚨️error/🟦️.ts";
@@ -41,7 +42,8 @@ export interface OwnedCommandOptions {
   readonly deadline?: ResourceLeaseControl;
   readonly input?: string | Uint8Array;
   readonly auxiliaryInput?: OwnedCommandAuxiliaryInputV1;
-  readonly output?: Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;
+  readonly diagnosticDescriptor?: 2;
+  readonly output?: Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide";stream?:true}>;
   readonly outputConsumer?: (bytes: Uint8Array, stream: OwnedCommandStreamV1) => unknown;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly signal?: AbortSignal;
@@ -53,7 +55,7 @@ export interface OwnedCommandOptions {
 /** 🧺️ Runs one tool without blocking the event loop and without forwarding its output: several tools run at once (jco, wasm-opt, a descriptor emitter, a
  * module probe), so their output is kept as a 64 KiB tail and surfaced only in the failure. Cancellation terminates the tool's process tree, forcefully after 2 s.
  * Resolves with the output tail. */
-export async function captureOwnedCommandV1(command: string, args: readonly string[], cwd: string, options: Readonly<{ input?: OwnedCommandInputV1; env?: Readonly<Record<string, string | undefined>>; signal?: AbortSignal; control?: ResourceLeaseControl; output?: OwnedCommandOptions["output"] }> = {}): Promise<string> {
+export async function captureOwnedCommandV1(command: string, args: readonly string[], cwd: string, options: Readonly<{ input?: OwnedCommandInputV1|OwnedCommandInputFramesV1; env?: Readonly<Record<string, string | undefined>>; signal?: AbortSignal; control?: ResourceLeaseControl; output?: OwnedCommandOptions["output"] }> = {}): Promise<string> {
  const prepared=prepareTestCommandV1(command,args,options.env??process.env,tmpdir()),started=performance.now(),granted=Object.keys(prepared.environment).length?{...options,env:{...(options.env??process.env),...prepared.environment}}:options;
  let captured:Awaited<ReturnType<typeof captureOwnedCommandBodyV1>>;
  try{captured=await captureOwnedCommandBodyV1(command,prepared.args,cwd,granted,false);}
@@ -107,9 +109,11 @@ function stopRefusalV1(label: string, stop: "cancelled" | "SIGTERM" | "timeout" 
 export async function runOwnedCommand(command: string, args: string[], cwd: string, label: string, timeoutMs: number, options: OwnedCommandOptions = {}): Promise<void> {
   if (options.stdout !== undefined && !stdoutDestination.enum.includes(options.stdout)) throw new Error(`${label} has an invalid stdout destination`);
   if(options.output!==undefined&&validateJsonSchemaSubset(outputSchema,options.output).length)throw new Error(`${label} has invalid output limits`);
+  if(options.output?.stream&&(options.outputStyle==="static"||options.onLine!==undefined))throw Error(`${label} streaming output cannot buffer or observe unbounded lines`);
   if(options.outputConsumer!==undefined&&(typeof options.outputConsumer!=="function"||options.output===undefined))throw new Error(`${label} output consumer requires finite output limits`);
   if(options.outputStyle!==undefined&&!outputSchema.definitions.Style.enum.includes(options.outputStyle))throw Error(`${label} has an invalid output style`);
   if(options.outputStyle==="static"){if(!options.output||!options.control)throw Error(`${label} static output requires finite limits and actual control`);requireIssuedResourceControlV1(options.control);}
+  if(options.diagnosticDescriptor!==undefined&&options.diagnosticDescriptor!==2)throw new Error(`${label} has an invalid diagnostic descriptor`);
   const auxiliary=options.auxiliaryInput===undefined?undefined:readOwnedCommandAuxiliaryInputV1(options.auxiliaryInput);
   if(auxiliary){if(!options.control)throw Error("Actual Original auxiliary input control required");requireIssuedResourceControlV1(options.control);if(options.signal!==undefined&&options.signal!==options.control.signal)throw Error("Same Original auxiliary input signal required");}
   const commandSignal=auxiliary?options.control!.signal:options.signal;
@@ -117,14 +121,17 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
   const ceiling = bunTestCeilingV1(command, args, cwd, options.env ?? process.env);
   const routed = routeRegisteredCommandV1(command, args, cwd, options.env ?? process.env);
   const outputPipe = options.stdout !== "ignore" || options.output !== undefined;
-  const bunChild = auxiliary && typeof Bun !== "undefined" && process.platform !== "win32"
+  let descriptor:number|undefined;
+  if(options.diagnosticDescriptor===2&&process.platform!=="win32")try{descriptor=openSync("/dev/fd/2","a");}catch{}
+  const {bunChild,nativeChild}=(()=>{try{const bunChild = auxiliary && typeof Bun !== "undefined" && process.platform !== "win32"
     ? spawnOwnedBunCommandV1(routed.command, routed.arguments, cwd, routed.environment, {
         input: options.input === undefined ? "inherit" : typeof options.input === "string" ? Buffer.from(options.input) : Uint8Array.from(options.input),
         output: outputPipe,
         auxiliary: true,
+        ...(descriptor===undefined?{}:{diagnosticDescriptor:descriptor}),
       })
     : undefined;
-  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: routed.environment as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(auxiliary?["pipe" as const]:[])], windowsHide: true });
+  const nativeChild = bunChild ? undefined : spawn(routed.command, [...routed.arguments], { cwd, env: routed.environment as NodeJS.ProcessEnv, detached: process.platform !== "win32", stdio: [options.input === undefined ? "inherit" : "pipe", outputPipe ? "pipe" : "ignore", "pipe", ...(descriptor!==undefined?[auxiliary?"pipe" as const:"ignore" as const,descriptor]:auxiliary?["pipe" as const]:[])], windowsHide: true });return{bunChild,nativeChild};}finally{if(descriptor!==undefined)try{closeSync(descriptor);}catch{}}})();
   const child = bunChild ?? nativeChild!;
   const unreap = reapWithParentV1(child.pid);
   let stopped = "", stopRefusal: RepoErrorV1 | ResourceLoanDeadlineExhaustedV1 | undefined, closed = false, publicationRefused = false, publicationFailure: unknown, interruptPublication!: () => void;
@@ -159,6 +166,11 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     let tail=false;
     const admitted:NodeJS.ReadableStream=limits?new Transform({transform(bytes:Buffer,_encoding,done){
       if(outputRefused||consumerRefused){done();return;}
+      if(limits.stream){
+        const size=Math.min(limits.maximumBytes,limits.maximumLines);
+        for(let at=0;at<bytes.length;at+=size){const chunk=bytes.subarray(at,at+size);if(options.outputConsumer)try{const result=options.outputConsumer(chunk,source);if(result!==undefined){if(result&&typeof result==="object"&&typeof(result as PromiseLike<unknown>).then==="function")consumerWork.push(Promise.resolve(result).then(value=>({status:"fulfilled" as const,value}),reason=>({status:"rejected" as const,reason})));throw Error(`${label} output consumer must settle synchronously without a return value`);}}catch(error){consumerRefused=true;consumerFailure=error;terminate("output consumer refused");done();return;}this.push(chunk);}
+        done();return;
+      }
       if(bytes.length>limits.maximumBytes-outputBytes){outputRefused=true;terminate("output byte limit", stopRefusalV1(label, "output-limit"));done();return;}
       let lines=outputLines,open=tail;
       for(const byte of bytes){if(!open)lines++;open=byte!==10;if(lines>limits.maximumLines){outputRefused=true;terminate("output line limit", stopRefusalV1(label, "output-limit"));done();return;}}
@@ -204,10 +216,9 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
       child.stdin!.once("error", () => { if (!closed && !stopped) terminate("input publication refused"); accept(); });
       child.stdin!.end(options.input);
     });
-    const status = await new Promise<{code:number|null;signal:string|null}>((accept) => {
-      child.once("error", error => console.error(error.message));
-      void settleOwnedChildV1(child, label).then(row => { closed = true; accept({code:row.code,signal:row.signal}); });
-    });
+    child.once("error", error => console.error(error.message));
+    const settlement = await settleOwnedChildV1(child, label);
+    closed = true;
     await Promise.all([inputPublication,auxiliaryPublication]);
     stopProgress();
     if(consumerRefused)await Promise.allSettled([...pending]);else await Promise.race([Promise.all([...pending]), interrupted]);
@@ -219,7 +230,8 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     if(auxiliaryFailed)throw auxiliaryFailure;
     if(auxiliary)requireIssuedResourceControlV1(options.control!);
     if (stopped&&stopped!=="output delivery refused") throw stopRefusal ?? new Error(`${label} stopped: ${stopped}`);
-    if(stopped==="output delivery refused"&&status.signal!==null)throw deliveryFailure;
+    if(stopped==="output delivery refused"&&(settlement.signal!==null||settlement.kind==="lost"))throw deliveryFailure;
+    const status = requireOwnedChildTerminalV1(settlement, label, child.pid);
     const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });
     if(deliveryFailed)throw deliveryFailure;

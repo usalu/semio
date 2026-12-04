@@ -32,6 +32,68 @@ use std::borrow::Cow;
 mod patch_view;
 pub use patch_view::{XmlPatchNode, XmlPatchView};
 
+#[path = "retained-splice.rs"]
+pub mod retained_splice;
+#[path = "retained-children-source.rs"]
+pub mod retained_children_source;
+#[path = "retained-children-clone.rs"]
+pub mod retained_children_clone;
+pub mod retained_added {
+    //! 🪡 Source-bound staging of one authored XML child addition.
+    use super::{XmlChildrenDiff,XmlNode};
+    use semio_framework_value::{RetainedAllocationEffect,RetainedCloneProgress,RetainedWorkOutcome,RetirementDemand,ValueError,retained_clone::{RetainedCloneRef,retained_clone_grant_admits}};
+    use std::mem::size_of;
+
+    /// 📦 Binds one authored addition to the retained XML diff that owns it.
+    pub struct RetainedXmlAddedNodeFrame{identity:(u64,usize,usize,usize),ordinal:usize}
+    impl RetainedXmlAddedNodeFrame{
+        /// 📏 Quotes the fixed source identity and addition ordinal.
+        pub fn birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<Self>>(),depth:1,..Default::default()}}
+        /// ⛽ Quotes validation and placement of the fixed source witness.
+        pub const fn birth_work()->u64{1}
+        /// 🎟️ Captures the exact authored diff source and ordinal under one funded frame birth.
+        pub fn receive(diff:RetainedCloneRef<'_,XmlChildrenDiff>,ordinal:usize,output:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{
+            let before=effect.performed_work();let result=(||{
+                if output.is_some(){return Err(ValueError::invariant("XML addition frame output occupied"));}
+                let demand=Self::birth_demand();let work=Self::birth_work();
+                if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<work{return Ok(None);}
+                if !effect.performed(work)?{return Ok(None);}
+                if diff.get().added.get(ordinal).is_none(){return Err(ValueError::invariant("XML authored addition absent"));}
+                *output=Some(Self{identity:diff.reference_identity(),ordinal});
+                Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+            })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
+        }
+        /// 📏 Quotes the typed, source-preserving projection for the authored XML node.
+        pub fn projection_demand()->RetirementDemand{RetainedCloneRef::<XmlChildrenDiff>::projection_demand::<XmlNode>()}
+        /// ⛽ Quotes the real projection plus one indexed accessor.
+        pub fn projection_work()->Result<u64,ValueError>{RetainedCloneRef::<XmlChildrenDiff>::projection_work_demand(1)}
+        /// 🔎 Projects the exact original added node without cloning its subtree.
+        pub fn project<'a>(&self,diff:RetainedCloneRef<'a,XmlChildrenDiff>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<(RetainedCloneRef<'a,XmlNode>,RetainedCloneProgress)>>{
+            let before=effect.performed_work();let result=(||{
+                let demand=Self::projection_demand();let work=Self::projection_work()?;
+                if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<work{return Ok(None);}
+                if !effect.performed(work)?{return Ok(None);}
+                if diff.reference_identity()!=self.identity||diff.get().added.get(self.ordinal).is_none(){return Err(ValueError::invariant("XML authored addition source changed"));}
+                let turn=diff.project_paid(self.ordinal,1,work,effect.grant(),|source|RetainedWorkOutcome{result:Ok(&source.added[self.ordinal].item),work:1});
+                if turn.work!=u128::from(work){return Err(ValueError::invariant("XML authored projection work changed"));}turn.result
+            })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
+        }
+        /// 📏 Quotes the terminal inline frame return.
+        pub fn retirement_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<Self>>(),depth:1,..Default::default()}}
+        /// ♻️ Releases the fixed source witness under the caller’s original effect.
+        pub fn retire(output:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{
+            let before=effect.performed_work();let result=(||{
+                if output.is_none(){return Ok(None);}
+                let demand=Self::retirement_demand();if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?==0{return Ok(None);}
+                if !effect.performed(1)?{return Ok(None);}*output=None;Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))
+            })();RetainedWorkOutcome{result,work:effect.performed_work()-before}
+        }
+    }
+}
+
+#[path = "retained-clone-removal.rs"]
+pub mod retained_clone_removal;
+
 #[path = "🪞️identity/🦀️.rs"]
 mod identity;
 
@@ -129,13 +191,8 @@ pub struct XmlAttrModified {
     pub value: String,
 }
 
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase")]
-pub struct XmlAttrAdded {
-    pub name: String,
-    pub value: String,
-}
+/// ➕ The complete attribute pair authored in the added lane.
+pub use crate::schema::snapshot::XmlAttr as XmlAttrAdded;
 
 /// 🌳 Index-keyed, recursive children triple. `removed`/`modified` indices refer to BASE state
 /// (descending removal order on apply); `added` indices refer to FINAL state (ascending insert).

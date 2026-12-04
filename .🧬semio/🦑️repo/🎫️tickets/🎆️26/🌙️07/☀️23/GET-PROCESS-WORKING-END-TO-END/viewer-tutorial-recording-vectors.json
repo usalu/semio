@@ -1,0 +1,77 @@
+{
+  "base": {
+    "id": "recorded-viewer-witness",
+    "durationMs": 1600,
+    "tracks": {
+      "document": [],
+      "ui": [
+        {
+          "sample": {
+            "kind": "delta",
+            "changes": [
+              {
+                "kind": "panelTab",
+                "tabId": "framework.panel.history"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "fresh Viewer History recording",
+      "accepted": true,
+      "fresh": 1
+    },
+    {
+      "name": "editor recording cannot satisfy Viewer assertion",
+      "accepted": false,
+      "fresh": 0
+    },
+    {
+      "name": "duplicate Viewer recordings",
+      "accepted": false,
+      "fresh": 2
+    },
+    {
+      "name": "wrong panel delta",
+      "accepted": false,
+      "fresh": 1,
+      "path": [
+        "tracks",
+        "ui",
+        0,
+        "sample",
+        "changes",
+        0,
+        "tabId"
+      ],
+      "value": "artifact"
+    },
+    {
+      "name": "Viewer document write",
+      "accepted": false,
+      "fresh": 1,
+      "path": [
+        "tracks",
+        "document"
+      ],
+      "value": [
+        {
+          "kind": "edit"
+        }
+      ]
+    },
+    {
+      "name": "recording did not span a real interval",
+      "accepted": false,
+      "fresh": 1,
+      "path": [
+        "durationMs"
+      ],
+      "value": 50
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... ok\n",
+      "pass": true
+    },
+    {
+      "gate": "contract",
+      "test": "alpha",
+      "log": "test alpha ... FAILED\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test prefix_alpha ... ok\n",
+      "pass": false
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test group::alpha ... ok\n",
+      "pass": true
+    },
+    {
+      "gate": "pdf",
+      "test": "alpha",
+      "log": "test alpha ... ignored\n",
+      "pass": false
+    }
+  ]
+}

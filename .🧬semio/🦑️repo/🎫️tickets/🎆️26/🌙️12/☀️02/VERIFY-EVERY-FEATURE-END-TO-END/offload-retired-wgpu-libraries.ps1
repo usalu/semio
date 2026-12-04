@@ -2,7 +2,8 @@ param(
     [long]$MinimumLibraryBytes = 120MB,
     [long]$TargetFree = 14GB,
     [ValidateSet('.rlib', '.rmeta', '.pdb', '.dll', '.o')][string[]]$Extensions = @('.rlib'),
-    [ValidateSet('codex-wgpu-fem-build', 'codex-stage3db')][string]$Lane = 'codex-wgpu-fem-build'
+    [ValidateSet('codex-wgpu-fem-build', 'codex-stage3db', 'codex-native2db')][string]$Lane = 'codex-wgpu-fem-build',
+    [ValidateSet('semio-plugin-actor-input-decoder')][string]$Package
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,9 @@ if (Get-CimInstance Win32_Process | Where-Object {
     throw 'The retired native cache is in use'
 }
 
-$entries = Get-ChildItem -LiteralPath "$retired\debug\build" -Directory | ForEach-Object {
+$build = "$retired\debug\build"
+$packages = if ($Package) { Get-Item -LiteralPath (Join-Path $build $Package) } else { Get-ChildItem -LiteralPath $build -Directory }
+$entries = $packages | ForEach-Object {
     Get-ChildItem -LiteralPath $_.FullName -Directory | ForEach-Object {
         $output = Join-Path $_.FullName 'out'
         if (Test-Path -LiteralPath $output -PathType Container) {

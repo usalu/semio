@@ -49,7 +49,7 @@ export function createActorHost(actorId, activationGeneration) {
   function operationBegin() { const refused = originalCheck(); if (refused) throw refused; return BigInt(originalTurn.input.grant.maximumCapacityBytes); }
   function operationProgress(completed, total, owned) { const refused = originalCheck(); if (refused) return refused; return owned > BigInt(originalTurn.input.grant.maximumCapacityBytes) ? 2 : 0; }
   function operationAllocation(bytes, owned, next, maximum) { const refused = originalCheck(); if (refused) return refused; const capacity = BigInt(originalTurn.input.grant.maximumCapacityBytes); if (maximum !== capacity) return 4; return owned > capacity || next > capacity - owned ? 2 : 0; }
-  function operationReserveReturn(kind, count) { const refused = originalCheck(); if (refused) return refused; return count > BigInt(originalTurn.input.grant.maximumItems) ? 2 : 0; }
+  function operationReserveReturn(kind, count) { const refused = originalCheck(); if (refused) return refused; return count > BigInt(kind === "bytes" || kind === "string-bytes" ? originalTurn.input.grant.maximumCapacityBytes : originalTurn.input.grant.maximumItems) ? 2 : 0; }
   function operationFinish(owned) { const refused = originalCheck(); if (refused) return refused; return owned > BigInt(originalTurn.input.grant.maximumCapacityBytes) ? 2 : 0; }
   let actorFault;
   function log(level, message) {

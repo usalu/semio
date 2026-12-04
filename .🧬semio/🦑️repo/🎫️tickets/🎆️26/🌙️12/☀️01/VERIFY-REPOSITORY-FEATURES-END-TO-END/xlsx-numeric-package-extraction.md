@@ -1,0 +1,5 @@
+# XLSX Numeric Package Extraction
+
+The dependency-free numeric lexer and parser moved unchanged from the commands crate to the sibling `✏️editor/🔢️numeric` crate. `array-preview` reexports both modules at their original paths; its formula and placement methods were not edited for this change. The XLSX workspace and commands dependency now include the new package. Seven lockfiles containing the commands package were updated and parsed as TOML. Both moved files were compared byte-for-byte before their originals were removed.
+
+The new crate compiled directly with `rustc` without dependencies. The existing live parser/composition parity law passed against the calculator and neutral fixture, and the paid preview admission and ownership harness passed with the moved lexer. The real vacancy harness also passed its scan, growth and retirement checks. No managed build was started. Full workspace compilation and the actual managed memory estimate remain to be confirmed by the coordinator's native candidate.

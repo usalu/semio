@@ -26,3 +26,14 @@ pub mod children_instance_root;
 pub mod children_child_test_view;
 #[path = "📥️staging/🧱️components/🦀️.rs"]
 pub mod children_components;
+/// 📍️ Original-owned scoped child query frame.
+#[path = "📍️query-frame/🦀️.rs"]
+pub mod children_query_frame;
+
+
+/// 📖️ Original-funded root snapshot read.
+#[path = "📍️query-frame/📖️root-read.rs"]
+pub mod children_root_read;
+
+#[path = "📍️query-frame/📄️paged-query.rs"]
+pub mod children_paged_query;

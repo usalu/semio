@@ -240,6 +240,12 @@ test("golden: the TypeScript writer reproduces the checked-in rings byte for byt
   const [name,from,to]=row.split("\t"),viaPython=python(["series",golden,from!,to!]).trimEnd();
   expect(`${name}\n${viaPython}${viaPython===""?"":"\n"}`,`python reader, query ${name}`).toBe(perQuery[at]);
  });
+ const [_,from,to]=queries[0]!.split("\t");
+ const published=new Set(Object.keys(readSeriesV1({directory:golden,fromMs:Number(from),toMs:Number(to)}).metrics));
+ for(const row of readFileSync(join(golden,"selection.tsv"),"utf8").split("\n").filter(Boolean)){
+  const [request,expected]=row.split("\t");
+  expect(request!.split(",").filter(id=>published.has(id))).toEqual(expected!.split(",").filter(Boolean));
+ }
  expect(text).toContain("\t2\t");
  expect(text).toContain("\t0\t");
  rmSync(directory,{recursive:true,force:true});

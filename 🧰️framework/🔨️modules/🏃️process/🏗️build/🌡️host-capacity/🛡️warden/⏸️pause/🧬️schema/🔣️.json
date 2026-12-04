@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {"const":{"directory":"pauses","maximumBytes":16384,"maximumAgeMs":3600000,"maximumHistory":128}},
+    "Rejection": {"enum":["unsupported","directory","receipt","subject","expired","authority","not-stopped","unreadable"]},
+    "Process": {
+      "type":"object", "additionalProperties":false, "required":["pid","start"],
+      "properties":{"pid":{"type":"integer","minimum":1,"maximum":4294967295},"start":{"type":"string","minLength":1,"maxLength":128}}
+    },
+    "CompletedPause": {
+      "type":"object", "additionalProperties":false, "required":["suspendedAtMs","resumedAtMs"],
+      "properties":{"suspendedAtMs":{"type":"integer","minimum":1},"resumedAtMs":{"type":"integer","minimum":1}}
+    },
+    "Receipt": {
+      "type":"object", "additionalProperties":false, "required":["version","subject","warden","suspendedAtMs"],
+      "properties":{
+        "version":{"const":1}, "subject":{"$ref":"#/definitions/Process"}, "warden":{"$ref":"#/definitions/Process"},
+        "suspendedAtMs":{"type":"integer","minimum":1}, "resumedAtMs":{"type":"integer","minimum":1},
+        "history":{"type":"array","maxItems":128,"items":{"$ref":"#/definitions/CompletedPause"}}
+      }
+    }
+  }
+}

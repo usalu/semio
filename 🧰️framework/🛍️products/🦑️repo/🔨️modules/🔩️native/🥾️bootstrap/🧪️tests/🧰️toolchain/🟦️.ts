@@ -9,6 +9,7 @@ import {createRequire} from "node:module";
 import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import corpus from "./🔣️.json";
 import writers from "./rustup-writers.json" with {type:"json"};
+import attempts from "./rustup-attempts.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import bootstrapSchema from "../../🧬️schema/🔣️.json";
 import { nativeBootstrapCommandV1 } from "../../🟦️.ts";
@@ -40,6 +41,7 @@ const withoutCompilers = (name: string, tools: readonly string[]): string => {
   return directory;
 };
 const execute = (script: string, env: Record<string, string> = {}) => spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, ...env } });
+const windowsShell=process.env.SEMIO_TEST_POWERSHELL??(process.platform==="win32"?"powershell.exe":undefined);
 
 test.skipIf(process.platform !== "win32")("pinned downloads verify independent SHA256 vectors without optional PowerShell cmdlets", () => {
   const windows = readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"), "utf8");
@@ -129,11 +131,11 @@ test.skipIf(process.platform !== "win32")("the Windows Rust profile installs onl
   expect(branch).toContain("exit 0");
 });
 
-test.skipIf(process.platform !== "win32")("Rust setup repairs an installed Visual Studio instance without its required linker", () => {
+test.skipIf(!windowsShell)("Rust setup repairs an installed Visual Studio instance without its required linker", () => {
   const windows = readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"), "utf8");
   const start = windows.indexOf("function Ensure-CppBuildTools {");
   expect(start).toBeGreaterThan(0);
-  const compiler = windows.slice(start, windows.indexOf("\nfunction ", start + 1));
+  const compiler = windows.slice(windows.indexOf("function Get-CppComponentArguments {"), windows.indexOf("function Install-RustProfile {"));
   const oracle = new Ajv().compile(bootstrapSchema.definitions.MsvcPreparation);
   for (const row of corpus.msvc) {
     const script = compiler + `
@@ -145,52 +147,108 @@ function Test-MsvcLinker { param($Path) return $script:linker }
 function Test-Path { param($LiteralPath, $PathType) return $true }
 function Install-CppBuildTools { $script:actions += 'install'; $script:installed = $true; $script:linker = $${row.succeeds} }
 function Get-CppBootstrap { return ($env:SEMIO_TEST_CPP_POLICY | ConvertFrom-Json) }
-function Start-Process { param($FilePath, $ArgumentList, [switch]$Wait, [switch]$PassThru, $WindowStyle) $script:actions += 'modify'; $script:linker = $${row.succeeds}; return @{ ExitCode = 0 } }
-$env:ProgramFiles = 'C:\\Program Files'
-\${env:ProgramFiles(x86)} = 'C:\\Program Files (x86)'
+function Get-HostArchitecture { return 'x64' }
+function Start-BoundedProcess { param($FilePath, $ArgumentList, $WorkingDirectory) $script:actions += 'modify'; $script:linker = $${row.succeeds}; return @{ ExitCode = 0 } }
+\${env:ProgramFiles(x86)} = $env:SEMIO_TEST_MSVC_ROOT
 $result = 0
 try { Ensure-CppBuildTools } catch { $result = 1 }
 $script:actions -join ','
 exit $result
 `;
-    const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, SEMIO_TEST_CPP_POLICY: JSON.stringify(bootstrapSchema.definitions.MsvcBootstrap.const) } });
+    const result = spawnSync(windowsShell!, ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, SEMIO_TEST_MSVC_ROOT:generated, SEMIO_TEST_CPP_POLICY: JSON.stringify(bootstrapSchema.definitions.MsvcBootstrap.const) } });
     expect(result.status === 0, result.stderr).toBe(row.succeeds);
     expect(result.stdout.trim()).toBe(row.actions.join(","));
     expect(Boolean(oracle({ installed: row.installed, linker: row.linker, actions: result.stdout.trim() ? result.stdout.trim().split(",") : [] }))).toBe(true);
   }
 });
 
-test.skipIf(process.platform !== "win32")("the pinned compiler bootstrapper is verified before its owned ASCII executable launches", () => {
+test.skipIf(!windowsShell)("the Windows bootstrap prefers an existing native linker in any Visual Studio instance",()=>{
+  const windows=readFileSync(resolve(import.meta.dir,"../../🔵️.ps1"),"utf8");
+  const functions=windows.slice(windows.indexOf("function Get-MsvcInstallation {"),windows.indexOf("function Install-RustProfile {"));
+  const validate=new Ajv().compile(bootstrapSchema.definitions.MsvcInstanceCase),db=new Database(":memory:");
+  try{
+    for(const [index,row] of corpus.msvcInstances.entries()){
+      expect(validate(row),JSON.stringify(validate.errors)).toBe(true);
+      const expected=db.query("SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(?1) i,json_each(i.value) v WHERE v.value=?2) THEN 'reuse' WHEN json_array_length(?1)>0 THEN 'modify' ELSE 'install' END action").get(JSON.stringify(row.instances),row.arch) as {action:string};
+      expect(expected.action).toBe(row.action);
+      const instance=(slot:number)=>join(generated,"Visual Studio "+index+"-"+slot);
+      const linker=(path:string,arch:string)=>join(path,"VC","Tools","MSVC","14.50","bin","Host"+arch,arch,"link.exe");
+      for(const [slot,architectures] of row.instances.entries()){
+        for(const arch of architectures){
+          const file=linker(instance(slot),arch);
+          mkdirSync(join(file,".."),{recursive:true});writeFileSync(file,"test linker");
+        }
+      }
+      const script=functions+`
+$ErrorActionPreference = 'Stop'
+$script:paths = @((ConvertFrom-Json $env:SEMIO_TEST_INSTANCES).paths | Where-Object { $_ })
+$script:action = 'reuse'
+$script:arguments = @()
+$script:PinsFile = $env:SEMIO_TEST_PINS
+$repoRoot = $env:SEMIO_TEST_ROOT
+\${env:ProgramFiles(x86)} = $repoRoot
+function Get-MsvcInstallation { return $script:paths }
+function Get-HostArchitecture { return $env:SEMIO_TEST_ARCH }
+function Test-Path { param($LiteralPath, $PathType) if ($LiteralPath -like '*setup.exe') { return $true }; return Microsoft.PowerShell.Management\\Test-Path -LiteralPath $LiteralPath -PathType $PathType }
+function Complete-MsvcRepair {
+  if ($env:SEMIO_TEST_SUCCEED -eq '1') {
+    $script:paths = @($env:SEMIO_TEST_PRIMARY)
+    $path = Join-Path $env:SEMIO_TEST_PRIMARY "VC\\Tools\\MSVC\\14.50\\bin\\Host$env:SEMIO_TEST_ARCH\\$env:SEMIO_TEST_ARCH"
+    [IO.Directory]::CreateDirectory($path) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $path 'link.exe'), 'test linker')
+  }
+}
+function Start-BoundedProcess { param($FilePath, $ArgumentList, $WorkingDirectory) $script:action = 'modify'; $script:arguments = $ArgumentList; Complete-MsvcRepair; return @{ ExitCode = 0 } }
+function Install-CppBuildTools { $script:action = 'install'; Complete-MsvcRepair }
+$ok = $true
+try { Ensure-CppBuildTools } catch { $ok = $false }
+@{ ok = $ok; action = $script:action; arguments = $script:arguments } | ConvertTo-Json -Compress
+`;
+      const result=spawnSync(windowsShell!,["-NoProfile","-Command",script],{encoding:"utf8",env:{...process.env,SEMIO_TEST_INSTANCES:JSON.stringify({paths:row.instances.map((_,slot)=>instance(slot))}),SEMIO_TEST_ARCH:row.arch,SEMIO_TEST_ROOT:generated,SEMIO_TEST_PINS:pins,SEMIO_TEST_PRIMARY:instance(0),SEMIO_TEST_SUCCEED:row.success?"1":"0"}});
+      expect(result.status,result.stderr).toBe(0);
+      const actual=JSON.parse(result.stdout);
+      expect(actual.ok,row.arch+" "+row.action).toBe(row.success);
+      expect(actual.action).toBe(expected.action);
+      if(row.action==="modify"){
+        expect(actual.arguments.slice(0,3)).toEqual(["modify","--installPath",'"'+instance(0)+'"']);
+        expect(actual.arguments).toContain(bootstrapSchema.definitions.MsvcBootstrap.const.compilerComponents[row.arch as "x64"|"arm64"]);
+      }
+    }
+  }finally{db.close();}
+});
+
+test.skipIf(!windowsShell)("the pinned compiler bootstrapper is verified before its owned ASCII executable launches", () => {
   const windows = readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"), "utf8");
   const start = windows.indexOf("function Install-CppBuildTools {");
   expect(start).toBeGreaterThan(0);
-  const install = windows.slice(start, windows.indexOf("\nfunction ", start + 1));
+  const install = windows.slice(windows.indexOf("function Get-CppComponentArguments {"), windows.indexOf("\nfunction ", start + 1));
   for (const fail of [false, true]) {
     const script = install + `
 $script:launched = $false
 $script:removed = $false
 function Get-CppBootstrap { return ($env:SEMIO_TEST_CPP_POLICY | ConvertFrom-Json) }
-function New-ScratchDirectory { return 'C:\\ascii\\semio-00000000000000000000000000000000' }
+function Get-HostArchitecture { return $env:SEMIO_TEST_ARCH }
+function New-ScratchDirectory { return $env:SEMIO_TEST_MSVC_ROOT }
 function Write-Step { param($Message) }
 function Save-VerifiedDownload { param($Url, $Sha256, $Destination) if ($env:SEMIO_TEST_FAIL -eq '1') { throw 'checksum failed' }; $script:verification = @{ url = $Url; sha256 = $Sha256; path = $Destination } }
-function Start-Process { param($FilePath, $ArgumentList, $WorkingDirectory, [switch]$Wait, [switch]$PassThru, $WindowStyle) $script:launched = $true; $script:launch = @{ path = $FilePath; arguments = $ArgumentList; waited = [bool]$Wait; passed = [bool]$PassThru; window = $WindowStyle }; return @{ ExitCode = [int]$env:SEMIO_TEST_EXIT } }
+function Start-BoundedProcess { param($FilePath, $ArgumentList, $WorkingDirectory) $script:launched = $true; $script:launch = @{ path = $FilePath; arguments = $ArgumentList }; return @{ ExitCode = [int]$env:SEMIO_TEST_EXIT } }
 function Remove-ScratchDirectory { param($Path) $script:removed = $true }
 $script:failed = $false
 try { Install-CppBuildTools } catch { $script:failed = $true }
 @{ launched = $script:launched; removed = $script:removed; failed = $script:failed; verification = $script:verification; launch = $script:launch } | ConvertTo-Json -Compress -Depth 4
 `;
     const policy = bootstrapSchema.definitions.MsvcBootstrap.const;
-    for (const code of [0, 3010, 42]) {
-    const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, SEMIO_TEST_CPP_POLICY: JSON.stringify(policy), SEMIO_TEST_FAIL: fail ? "1" : "0", SEMIO_TEST_EXIT: String(code) } });
+    for (const arch of ["x64","arm64"] as const)for (const code of [0, 3010, 42]) {
+    const result = spawnSync(windowsShell!, ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, SEMIO_TEST_ARCH:arch, SEMIO_TEST_MSVC_ROOT:generated, SEMIO_TEST_CPP_POLICY: JSON.stringify(policy), SEMIO_TEST_FAIL: fail ? "1" : "0", SEMIO_TEST_EXIT: String(code) } });
     expect(result.status, result.stderr).toBe(0);
     const actual = JSON.parse(result.stdout);
     expect(actual.launched).toBe(!fail);
     expect(actual.removed).toBe(true);
     expect(actual.failed).toBe(fail || !corpus.msvcBootstrap.successCodes.includes(code));
     if (!fail) {
-      const path = join("C:/ascii/semio-00000000000000000000000000000000", corpus.msvcBootstrap.installer);
+      const path = join(generated, corpus.msvcBootstrap.installer);
       expect(actual.verification).toEqual({ url: policy.url, sha256: policy.sha256, path });
-      expect(actual.launch).toEqual({ path, arguments: corpus.msvcBootstrap.arguments, waited: true, passed: true, window: "Hidden" });
+      expect(actual.launch).toEqual({path,arguments:[...corpus.msvcBootstrap.arguments.slice(0,-1),"--add",policy.compilerComponents[arch],...corpus.msvcBootstrap.arguments.slice(-1)]});
     }
     }
   }
@@ -222,6 +280,7 @@ test("concurrent native Rust setup processes serialize the same physical Rustup 
 log() { :; }
 rustup() {
   if [ "$1" = "--version" ]; then printf 'rustup %s (fixture)\\n' "$(pin_field "$(host_pin rustup)" version)"; return 0; fi
+  if [ "$1 $2" = "show active-toolchain" ]; then return 1; fi
   printf 'start %s\\n' "$ID" >> "$EVENTS"
   if [ "$ID" = "${writers.first}" ]; then
     while [ ! -f "$RELEASE" ]; do sleep .03; done
@@ -411,21 +470,18 @@ test("Windows Rust bootstrap keeps profiles and the pinned installer untouched",
   expect(installer).toBeDefined();
   for (const argument of corpus.rustupRequiredArguments) expect(installer).toContain(argument);
   expect(windows).toContain("Remove-Item Env:RUSTUP_TOOLCHAIN -ErrorAction SilentlyContinue");
-  const toolchain = native.match(/bootstrap \? "[^"]+" : "([^"]+)"/u)?.[1];
+  const toolchain = native.match(/String\.IsNullOrEmpty\(retire\) \? "([^"]+)"/u)?.[1];
   expect(toolchain).toBeDefined();
   const args = toolchain?.split(/\s+/u);
   expect(new Ajv().validate({ type: "array", items: { type: "string" } }, args)).toBe(true);
   expect(args).toEqual(corpus.rustupToolchainArguments);
-  expect(windows).toContain("function Get-PinnedGoDirectory");
-  expect(windows).toContain(".cache\\b\\t\\m\\native\\go\\");
-  expect(windows).toContain('Get-FirstCommandPath @("go.exe")');
   expect(windows).toContain('Get-FirstCommandPath @("uvx.exe")');
   expect(windows).toContain(".definitions.WindowsNodeInstallation.const");
   expect(windows).toContain("Join-Path $Directory $Policy.npm");
   expect(windows).toContain("Test-PinnedNodeDirectory $candidate $asset.version $policy");
   expect(windows).toContain("[IO.Directory]::Move($candidate, $destination)");
   expect(windows).toContain("Test-PinnedNodeDirectory $destination $asset.version $policy");
-  expect(windows).toContain("@($script:VerifiedNodeDirectory, $machinePath, $userPath)");
+  expect(windows).toContain("@($script:VerifiedRepoDirectory, $script:VerifiedNodeDirectory, $machinePath, $userPath)");
   expect(windows).toContain("Split-Path -Parent $uvFound");
 
 });
@@ -559,26 +615,8 @@ test("user tools are linked into the local bin and musl glibc pins are refused",
   expect(main.indexOf("host_is_musl")).toBeLessThan(main.indexOf("ensure_native_toolchain"));
   expect(main).toContain("exit 1");
   expect(bootstrap).toContain('link_user_tool "$CARGO_HOME/bin/rustc" rustc');
-  expect(bootstrap).toContain('link_user_tool "$LAUNCHER_BIN/repo" repo');
-  expect(bootstrap).toContain('partition="$REPO_ROOT/.cache/b/t/m/native/go/$version/$platform-$arch-${sha:0:16}/bin/go"');
-  const goBin = join(generated, "go-bin"), repo = join(generated, "go-repo");
-  const partition = join(repo, ".cache/b/t/m/native/go/9/linux-x64-abcdefabcdefabcd/bin");
-  mkdirSync(partition, {recursive: true});
-  writeFileSync(join(partition, "go"), "#!/bin/sh\nprintf go-pin\\n\n", {mode: 0o755});
-  writeFileSync(join(partition, "gofmt"), "#!/bin/sh\nprintf fmt\\n\n", {mode: 0o755});
-  const linked = execute(bootstrap.slice(start, end) + `
-LOCAL_BIN="$BIN"
-REPO_ROOT="$REPO"
-host_pin() { printf '%s' '{"tool":"go","version":"9","sha256":"abcdefabcdefabcdffffffffffffffffffffffffffffffffffffffffffffffff","platform":"linux","arch":"x64"}'; }
-pin_field() { case "$2" in version) printf 9 ;; sha256) printf abcdefabcdefabcdffffffffffffffffffffffffffffffffffffffffffffffff ;; esac; }
-host_platform() { printf linux; }
-host_arch() { printf x64; }
-link_pinned_go
-`, {BIN: goBin, REPO: repo});
-  expect(linked.status, linked.stderr).toBe(0);
-  expect(readFileSync(join(goBin, "go"), "utf8")).toContain("go-pin");
-  expect(readFileSync(join(goBin, "gofmt"), "utf8")).toContain("fmt");
-  expect(main).not.toContain("Open a new shell");
+  expect(bootstrap).toContain('install_seed "$physical_seed"');
+
 });
 
 test("Linux session persistence keeps the Playwright cache inside the checkout", () => {
@@ -709,6 +747,8 @@ test("a fresh Unix checkout synchronizes scopes before workspace setup and prese
   const boot = bootstrap.slice(start,end);
   const log = join(generated,"bootstrap-order.txt");
   const harness = boot + `
+BOOTSTRAP_REPO=repo
+verified_repo() { printf repo; }
 log() { :; }
 repo() {
   printf '%s\\n' "$*" >> "$SEMIO_TEST_REPO_LOG"
@@ -860,24 +900,22 @@ ensure_node
   expect(readFileSync(join(local, "npm"), "utf8")).toContain("npm");
 });
 
-test("Go already on PATH is linked into the local bin", () => {
-  const start = bootstrap.indexOf("link_user_tool() {");
-  const end = bootstrap.indexOf("\nensure_launcher() {", start);
-  const other = join(generated, "go-other"), local = join(generated, "go-local"), repo = join(generated, "go-empty-repo");
-  mkdirSync(other, {recursive: true});
-  for (const name of ["go", "gofmt"]) writeFileSync(join(other, name), "#!/bin/sh\nprintf '" + name + "'\n", {mode: 0o755});
-  const result = execute(bootstrap.slice(start, end) + `
-LOCAL_BIN="$BIN"
-REPO_ROOT="$REPO"
-host_pin() { printf '%s' '{"tool":"go","version":"9","sha256":"abcdefabcdefabcdffffffffffffffffffffffffffffffffffffffffffffffff","platform":"linux","arch":"x64"}'; }
-pin_field() { case "$2" in version) printf 9 ;; sha256) printf abcdefabcdefabcdffffffffffffffffffffffffffffffffffffffffffffffff ;; esac; }
-host_platform() { printf linux; }
-host_arch() { printf x64; }
-link_pinned_go
-`, {BIN: local, REPO: repo, PATH: `${other}:${process.env.PATH}`, HOME: join(generated, "go-home"), XDG_DATA_HOME: join(generated, "go-data")});
-  expect(result.status, result.stderr).toBe(0);
-  expect(readFileSync(join(local, "go"), "utf8")).toContain("go");
-  expect(readFileSync(join(local, "gofmt"), "utf8")).toContain("gofmt");
+test("Go uses the repository toolchain on all three platforms", () => {
+  const setup = JSON.parse(readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/🔣️.json"), "utf8")) as {tools:{id:string;pin:{file:string;pointer:string};setup:unknown;locate:unknown}[]};
+  const go = setup.tools.find((row) => row.id === "go")!;
+  const toolchains = JSON.parse(readFileSync(join(root, go.pin.file), "utf8")) as {go:{tool:{version:string;release:string;distributions:{host:string;archive:string;sha256:string;binaries:string[]}[]}}};
+  expect(go.setup).toEqual({kind:"native",tool:"go"});
+  expect(go.locate).toEqual([{kind:"provisioned",family:"native",executable:"go",tool:"go"}]);
+  expect(go.pin.pointer).toBe("/go/tool/version");
+  const assetPins = bootstrapSchema.definitions.Pins.const.assets.filter(({tool}) => tool === "go");
+  expect(toolchains.go.tool.distributions.length).toBe(assetPins.length);
+  for (const asset of assetPins) {
+    const distribution = toolchains.go.tool.distributions.find(({host}) => host === `${asset.platform}-${asset.arch}`)!;
+    expect(asset.version).toBe(toolchains.go.tool.version);
+    expect(asset.url).toBe(`${toolchains.go.tool.release}/${distribution.archive}`);
+    expect(asset.sha256).toBe(distribution.sha256);
+    expect(distribution.binaries).toEqual(asset.platform === "win32" ? ["go.exe","gofmt.exe"] : ["go","gofmt"]);
+  }
 });
 
 test("an xz archive unpacks with Python when tar cannot read xz", () => {
@@ -1142,3 +1180,107 @@ test("owned C driver translates Rust vendors into the pinned backend target gram
   expect(missing.status).toBe(2);expect(missing.stderr).toContain("C compiler target requires a value");
  }
 });
+
+
+const attemptPolicy = bootstrapSchema.definitions.RustupInstallation.const;
+const powerShell = process.platform === "win32" ? "powershell.exe" : process.env.SEMIO_TEST_POWERSHELL;
+const rustupAttemptFixture = (directory: string, row: (typeof attempts.cases)[number], compiler: string) => {
+  const home = join(directory, "rustup"), tools = join(home, "toolchains");
+  const target = join(tools, attempts.toolchain), owner = join(home, attemptPolicy.attemptPrefix + attempts.toolchain);
+  mkdirSync(tools, {recursive:true});
+  if (row.target === "link") {
+    const outside = join(directory, "other");
+    mkdirSync(outside);
+    symlinkSync(outside, target, process.platform === "win32" ? "junction" : "dir");
+  } else if (row.target !== "absent") {
+    mkdirSync(join(target, "bin"), {recursive:true});
+    if (row.target === "compiler") writeFileSync(join(target, "bin", compiler), "previous compiler");
+  }
+  if (row.receipt !== "none") writeFileSync(owner, row.receipt === "owned" ? `${attempts.toolchain}\n` : "foreign\n");
+  const events = join(directory, "events");
+  return {owner, target, events, env:{REPO_ROOT:root, RUSTUP_HOME:home, PINS_FILE:pins, SELECTED:String(row.selected), TARGET_STATE:row.target, TOOLCHAIN:attempts.toolchain, MARKER:owner, TARGET:target, EVENTS:events, INSTALL_EXIT:String(row.installExit)}};
+};
+
+for (const [index, row] of attempts.cases.entries()) {
+  test.skipIf(process.platform === "win32")(`Unix Rustup recovery: ${row.name}`, () => {
+    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `unix-rust-attempt-${index}`), row, "rustc");
+    const program = body("pin_field", "host_pin") + body("ensure_rust_toolchain", "ensure_node") + `
+log() { :; }
+rustup() {
+  case "$1 $2" in
+    'show active-toolchain')
+      if [ "$SELECTED" = false ]; then printf '%s\\n' 'different override'; return 0; fi
+      if [ "$TARGET_STATE" = compiler ]; then printf "%s (overridden by '%s/rust-toolchain.toml')\\n" "$TOOLCHAIN" "$REPO_ROOT"; return 0; fi
+      printf "error: override toolchain '%s' is not installed: the toolchain file at '%s/rust-toolchain.toml' specifies an uninstalled toolchain\\n" "$TOOLCHAIN" "$REPO_ROOT" >&2
+      return 1 ;;
+    'toolchain uninstall')
+      [ "$3" = "$TOOLCHAIN" ] || return 115
+      echo uninstall >> "$EVENTS"
+      rm -rf "$RUSTUP_HOME/toolchains/$TOOLCHAIN" ;;
+    'toolchain install')
+      if [ -f "$MARKER" ] && [ "$(cat "$MARKER")" = "$TOOLCHAIN" ]; then
+        echo 'install owned' >> "$EVENTS"
+      else
+        echo 'install plain' >> "$EVENTS"
+      fi
+      return "$INSTALL_EXIT" ;;
+    *) return 116 ;;
+  esac
+}
+cd "$REPO_ROOT" || exit 117
+install_rustup_toolchain_with_receipt
+`;
+    const result = execute(program, env);
+    expect(result.status, result.stderr).toBe(row.installExit);
+    expect(readFileSync(events, "utf8").trim().split("\n")).toEqual(row.events);
+    expect(existsSync(owner)).toBe(row.retained);
+    if (row.target === "compiler") expect(readFileSync(join(target,"bin","rustc"),"utf8")).toBe("previous compiler");
+    const db = new Database(":memory:");
+    try {
+      const {retire} = db.query("select (?1 = 'partial' and ?2 = 'owned' and ?3 = 1) as retire").get(row.target, row.receipt, Number(row.selected)) as {retire:number};
+      expect(row.events.includes("uninstall")).toBe(retire === 1);
+    } finally { db.close(); }
+  });
+
+  test.skipIf(powerShell === undefined)(`PowerShell Rustup recovery: ${row.name}`, () => {
+    const {owner, target, events, env} = rustupAttemptFixture(join(generated, `ps-rust-attempt-${index}`), row, "rustc.exe");
+    const source = readFileSync(join(root, attemptPolicy.windows), "utf8");
+    const recovery = source.slice(source.indexOf("function Get-RustupAttemptToolchain {"), source.indexOf("function Ensure-RustToolchain {"));
+    const script = `
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$script:PinsFile = $env:PINS_FILE
+${recovery}
+function Write-Step { }
+function Get-CapturedRustup {
+  if (($args -join ' ') -cne 'show active-toolchain') { throw 'Changes require the owned Rustup process function' }
+  if ($env:RUSTUP_AUTO_INSTALL -ne '0') { throw 'Selection must not cause installation' }
+  if ($env:SELECTED -eq 'false') { return 'different override' }
+  $config = Join-Path $env:REPO_ROOT 'rust-toolchain.toml'
+  if ($env:TARGET_STATE -eq 'compiler') { return "$env:TOOLCHAIN (overridden by '$config')" }
+  return "error: override toolchain '$env:TOOLCHAIN' is not installed: the toolchain file at '$config' specifies an uninstalled toolchain"
+}
+function Invoke-RustupCommandUnderLock {
+  param($Lock, [string]$FilePath, [string]$repoRoot, [string]$Retire)
+  if ($Retire) {
+    if ($Retire -cne $env:TOOLCHAIN) { throw 'Toolchain identity changed' }
+    [IO.File]::AppendAllText($env:EVENTS, "uninstall" + [Environment]::NewLine)
+    Remove-Item -Recurse -LiteralPath $env:TARGET
+  } else {
+    $owned = (Test-Path -LiteralPath $env:MARKER -PathType Leaf) -and [IO.File]::ReadAllText($env:MARKER) -ceq ($env:TOOLCHAIN + [char]10)
+    $event = if ($owned) { 'install owned' } else { 'install plain' }
+    [IO.File]::AppendAllText($env:EVENTS, $event + [Environment]::NewLine)
+    if ([int]$env:INSTALL_EXIT) { throw 'fixture install interruption' }
+  }
+}
+try { Invoke-PinnedRustupToolchain -FilePath 'Get-CapturedRustup' -repoRoot $env:REPO_ROOT }
+catch { if ($_.Exception.Message -eq 'fixture install interruption') { exit ([int]$env:INSTALL_EXIT) }; throw }
+`;
+    const command = Buffer.from(script, "utf16le").toString("base64");
+    const result = spawnSync(powerShell!, ["-NoProfile", "-NonInteractive", "-EncodedCommand", command], {encoding:"utf8", env:{...process.env,...env}});
+    expect(result.status, result.stderr).toBe(row.installExit);
+    expect(readFileSync(events, "utf8").trim().split(/\r?\n/u)).toEqual(row.events);
+    expect(existsSync(owner)).toBe(row.retained);
+    if (row.target === "compiler") expect(readFileSync(join(target,"bin","rustc.exe"),"utf8")).toBe("previous compiler");
+  });
+}

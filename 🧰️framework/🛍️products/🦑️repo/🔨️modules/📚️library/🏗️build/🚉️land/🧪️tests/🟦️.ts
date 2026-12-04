@@ -14,7 +14,8 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import {landOverlayBaseV1,landDeviceOfV1,landSameDeviceParentV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1} from "../🪟️overlay/🟦️.ts";
-import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1,landSpecifiersV1} from "../🔬️gates/🟦️.ts";
+import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1} from "../🔬️gates/🟦️.ts";
+import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
 import {landResultProblemsV1,landRunV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
 import {landRemoveOverlayV1} from "../🪟️overlay/🟦️.ts";
@@ -693,6 +694,19 @@ test("the typecheck and the declared test files go to idle fleet workers, in par
  expect(result.gates.every(row=>row.status!=="failed")).toBe(true);
 }));
 
+test("a full fleet store (507) is a typed infrastructure reason: the gate runs here with a short bilingual notice and is not failed, whatever the store said",scratch(async directory=>{
+ const env=remoteEnv(directory),notices:string[]=[];let local=0;
+ const full:LandRemotePortV1=async()=>({kind:"unavailable",reason:"infrastructure",detail:"Content store answered 507 for cas/2cc2: Insufficient storage: The store holds 21.57 GiB of its 16.5 GiB cap in force (role cache-host)"});
+ const green=await landRunV1(env.root,request(env.stage,{},"check"),{...stub,typecheck:async()=>{local++;return {passed:true,lines:[]};},tests:async()=>{local++;return {passed:true,lines:[]};},remote:full,cacheDirectory:env.cache,notice:line=>notices.push(line)},env.limits);
+ expect(green.status).toBe("checked");expect(local).toBe(2);
+ expect(notices.some(line=>line.includes("fleet store is full")&&!line.includes("21.57"))).toBe(true);
+ for(const id of ["typecheck","tests"])expect(green.gates.find(row=>row.id===id)!.ran).toEqual({kind:"local",detail:"fleet-store-full"});
+ expect(renderLandResultV1(green,"en")).toContain("ran on this machine (no fleet worker: fleet-store-full)");
+ expect(textV1(texts as never,"remote.store-full","de",{gate:"tests"})).toContain("Flottenspeicher ist voll");
+ expect(green.gates.every(row=>row.status!=="failed")).toBe(true);
+ expect(validator("Result")(green),JSON.stringify(validator("Result").errors?.[0])).toBe(true);
+}));
+
 test("when no worker verifies a gate it runs here and says so; a red remote test fails the gate by name, whatever the worker is",scratch(async directory=>{
  const env=remoteEnv(directory),notices:string[]=[];let local=0;
  const none:LandRemotePortV1=async()=>({kind:"unavailable",reason:"no-idle-machine",detail:"all busy"});
@@ -1129,7 +1143,7 @@ test("a test file with unmet declared needs is not verified: neither passed nor 
  expect(rows.lines.length).toBe(2);expect(rows.lines.join("\n")).not.toContain("n.ts");
 });
 
-test("the test run of the gates runs every file once, stops a file that waits for a capacity grant past the declared bound with the wait named, never stops a file that runs long, and keeps not-verified files apart",scratch(async directory=>{
+test("the test run of the gates runs every file once, ends the wait of a file when the capacity deadline of the gate is spent, reports it and every later file expired with the wait named without starting them, never stops a file that runs long, and keeps not-verified files apart",scratch(async directory=>{
  const calls:string[]=[],run=(async(_root:string,args:readonly string[],_environment:NodeJS.ProcessEnv,write:(line:string)=>void)=>{
   const file=args.at(-1)!;calls.push(file);
   if(file==="stuck.ts"){process.stderr.write("[capacity] waiting 12s for cargo-orchestration: memory pressure is raised\n");return new Promise<number>(()=>{});}
@@ -1137,12 +1151,12 @@ test("the test run of the gates runs every file once, stops a file that waits fo
   for(const line of document([file==="n.ts"?{file,status:"skipped",error:"memory-headroom",unverified:[{kind:"condition",id:"memory-headroom"}]}:{file,status:"passed"}]))write(line);
   return 0;
  }) as unknown as NonNullable<Parameters<typeof landTestFilesV1>[1]>["run"];
- const outcome=await landTestFilesV1({overlay:directory,files:["ok.ts","n.ts","slow.ts","stuck.ts","later.ts"]},{run,grantWaitMs:30});
- expect(calls).toEqual(["ok.ts","n.ts","slow.ts","stuck.ts","later.ts"]);
+ const outcome=await landTestFilesV1({overlay:directory,files:["ok.ts","n.ts","slow.ts","stuck.ts","later.ts"]},{run,grantWait:{deadlineMilliseconds:30}});
+ expect(calls).toEqual(["ok.ts","n.ts","slow.ts","stuck.ts"]);
  expect(outcome.passed).toBe(false);expect(outcome.failures).toEqual([]);
  expect(outcome.notVerified).toEqual([{file:"n.ts",missing:"memory-headroom"}]);
- expect(outcome.expired?.map(row=>row.file)).toEqual(["stuck.ts"]);expect(outcome.expired![0]!.holder).toContain("waiting 12s for cargo-orchestration");
- const only=await landTestFilesV1({overlay:directory,files:["n.ts"]},{run,grantWaitMs:30});
+ expect(outcome.expired?.map(row=>row.file)).toEqual(["stuck.ts","later.ts"]);expect(outcome.expired![0]!.holder).toContain("waiting 12s for cargo-orchestration");
+ const only=await landTestFilesV1({overlay:directory,files:["n.ts"]},{run,grantWait:{deadlineMilliseconds:30}});
  expect(only.passed).toBe(true);expect(only.notVerified?.length).toBe(1);
 }));
 

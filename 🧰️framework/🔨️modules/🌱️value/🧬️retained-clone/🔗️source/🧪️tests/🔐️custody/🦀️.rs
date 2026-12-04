@@ -103,14 +103,34 @@ fn binding_close_ledger_keeps_exact_quotes_short_grant_refusals_and_net_release(
 }
 const EXCLUSIVE_NET_RELEASE:usize=153;
 
+struct FrameOnly;
+impl Drop for FrameOnly{fn drop(&mut self){}}
+impl crate::retirement::RetireOwned for FrameOnly{
+ type RetirementCursor=<u8 as crate::retirement::RetireOwned>::RetirementCursor;
+ fn retirement_seed(self)->Self::RetirementCursor{crate::retirement::RetireOwned::retirement_seed(0u8)}
+ fn controlled_retirement_supported()->bool{true}
+}
 #[derive(semio_framework_value_derive::RetireOwned)]
 #[value(crate="crate")]
-struct PlainBytes{bytes:Vec<u8>}
+struct PlainBytes{bytes:Vec<u8>,frame:FrameOnly}
+#[derive(semio_framework_value_derive::RetireOwned)]
+#[value(crate="crate")]
+struct ColdPlainBytes{bytes:Vec<u8>}
+#[derive(semio_framework_value_derive::RetireOwned)]
+#[value(crate="crate")]
+struct FrameCaptured{owner:String,metadata:String,frame:FrameOnly}
 #[test]
 fn cold_plain_source_closes_in_one_unit_with_the_same_net_release_as_the_ladder(){
  let page=||(0..4096u32).map(|index|index as u8).collect::<Vec<u8>>();
- let(ladder,ladder_total)=closing_rows(PlainBytes{bytes:page()},false,false);
- let(cold,cold_total)=closing_rows(page(),false,true);
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/❄️cold-routing.json")).unwrap();
+ assert_eq!(size_of::<FrameOnly>(),0);assert!(std::mem::needs_drop::<FrameOnly>());assert!(crate::retirement::RetireOwned::retirement_cold_bytes(&FrameOnly).is_none());
+ let frame=PlainBytes{bytes:page(),frame:FrameOnly};let plain=page();let derived=ColdPlainBytes{bytes:page()};
+ assert_eq!(crate::retirement::RetireOwned::retirement_cold_bytes(&plain).is_some(),law["cases"][0]["cold"].as_bool().unwrap());
+ assert_eq!(crate::retirement::RetireOwned::retirement_cold_bytes(&derived).is_some(),law["cases"][1]["cold"].as_bool().unwrap());
+ assert_eq!(crate::retirement::RetireOwned::retirement_cold_bytes(&frame).is_some(),law["cases"][3]["cold"].as_bool().unwrap());
+ let _=closing_rows(derived,false,false);
+ let(ladder,ladder_total)=closing_rows(frame,false,false);
+ let(cold,cold_total)=closing_rows(plain,false,true);
  assert_eq!(cold_total.0,0,"cold close births no frame");
  assert_eq!(cold_total.1,ladder_total.1-ladder_total.0,"cold close releases exactly the ladder's net bytes");
  assert!(cold.len()<ladder.len()&&cold.len()<=6,"cold close has {} steps against {}",cold.len(),ladder.len());
@@ -146,8 +166,13 @@ fn compact_close_runs_a_cold_exclusive_source_in_one_turn_and_a_frame_source_res
  let(compact_turns,compacted,complete)=compact_turn(page(),true);
  assert!(complete&&compact_turns==1,"cold exclusive close completes in one turn, not {compact_turns}");
  assert_eq!(compacted,stepped,"one turn releases exactly the stepwise bytes with no birth");assert!(stepped_turns>1);
- let record=||Captured{owner:"original-source".into(),metadata:"original-authority".into()};
- let(stepped_turns,stepped,_)=compact_turn(record(),false);
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/❄️cold-routing.json")).unwrap();
+ let cold_record=Captured{owner:"original-source".into(),metadata:"original-authority".into()};
+ assert_eq!(crate::retirement::RetireOwned::retirement_cold_bytes(&cold_record).is_some(),law["cases"][2]["cold"].as_bool().unwrap());
+ let _=compact_turn(cold_record,false);
+ let record=||FrameCaptured{owner:"original-source".into(),metadata:"original-authority".into(),frame:FrameOnly};
+ let first=record();assert_eq!(crate::retirement::RetireOwned::retirement_cold_bytes(&first).is_some(),law["cases"][4]["cold"].as_bool().unwrap());
+ let(stepped_turns,stepped,_)=compact_turn(first,false);
  let(resumed_turns,resumed,complete)=compact_turn(record(),true);
  assert!(!complete&&resumed_turns<stepped_turns,"a frame source stops before its first frame birth and resumes stepwise");
  assert_eq!(resumed.1-resumed.0,stepped.1-stepped.0,"resumed close keeps the net release");

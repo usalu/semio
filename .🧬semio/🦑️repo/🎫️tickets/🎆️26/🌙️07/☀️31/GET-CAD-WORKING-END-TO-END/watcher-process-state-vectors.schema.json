@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "state",
+      "hold",
+      "proof"
+    ],
+    "properties": {
+      "case": {
+        "type": "string"
+      },
+      "state": {
+        "enum": [
+          "live",
+          "absent",
+          "unknown"
+        ]
+      },
+      "hold": {
+        "type": "boolean"
+      },
+      "proof": {
+        "type": "boolean"
+      }
+    }
+  }
+}

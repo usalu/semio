@@ -1,0 +1,24 @@
+{
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "fault",
+      "expected"
+    ],
+    "properties": {
+      "fault": {
+        "enum": [
+          "learn",
+          "terminate",
+          "never"
+        ]
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -26,12 +26,40 @@ export type StorageGateFactsV1 = Readonly<{ headroomBytes: number; reserveBytes:
 /** 🧾️ What the gate decides: `neededBytes` (prediction plus reserve), `chargedBytes` (what running passes still have to write), `freeBytes` (free now less the charges) and the `shortBytes` that would admit the pass. */
 export type StorageGateV1 = Readonly<{ admitted: boolean; neededBytes: number; chargedBytes: number; freeBytes: number; shortBytes: number }>;
 
+/** 🗺️ Limits a corrected root by the host and every distinct additional write mount. */
+export function mountHeadroomV1(rootDevice:string,rootBytes:number,hostBytes:number,mounts:readonly Readonly<{device:string;available:number}>[]):number {
+ return Math.min(rootBytes,hostBytes,...mounts.filter(row=>row.device!==rootDevice).map(row=>row.available));
+}
+
+/** 🧭️ Measures each write device once, resolving a not-yet-created path through its closest existing ancestor. */
+export function measureWriteMountsV1(rootDevice:string,targets:readonly string[],stat:(path:string)=>Readonly<{dev:string}>|undefined,available:(path:string)=>number):readonly Readonly<{device:string;available:number}>[]{
+ const seen=new Set([rootDevice]),mounts:{device:string;available:number}[]=[];
+ for(const target of targets){
+  let path=target,info=stat(path);
+  while(info===undefined){const parent=dirname(path);if(parent===path)throw Error("Existing write mount ancestor required");path=parent;info=stat(path);}
+  if(!seen.has(info.dev)){seen.add(info.dev);mounts.push({device:info.dev,available:available(path)});}
+ }
+ return mounts;
+}
+
+/** 🗺️ Limits a writer by its actual mounts and the host, correcting the backing mount only when it is in that scope. */
+export function scopedMountHeadroomV1(rootDevice:string,rootBytes:number,hostBytes:number,mounts:readonly Readonly<{device:string;available:number}>[]):number {
+ return Math.min(hostBytes,...mounts.map(row=>row.device===rootDevice?rootBytes:row.available));
+}
+
+/** 🧭️ Attributes a pre-Cargo refusal only to a distinct lane device when every other writer and the host have room. */
+export function laneStorageShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostBytes:number;neededBytes:number;started:number;serial:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
+ return facts.serial&&facts.started===0&&facts.laneDevice!==facts.homeDevice&&facts.hostBytes>=facts.neededBytes&&facts.mounts.some(row=>row.device===facts.laneDevice&&row.available<facts.neededBytes)&&facts.mounts.every(row=>row.device===facts.laneDevice||row.available>=facts.neededBytes)?facts.laneDevice:undefined;
+}
+
 /** 🧱️ Preserves an admitted pass's measured storage requirement for its outer image owner. */
 export class NativeBuildStorageShortfallV1 extends Error {
   readonly minimumFreeBytes: number;
-  constructor(minimumFreeBytes: number, message: string) {
+  readonly laneDevice: string | undefined;
+  constructor(minimumFreeBytes: number, message: string, laneDevice?: string) {
     super(message);
     this.minimumFreeBytes = minimumFreeBytes;
+    this.laneDevice = laneDevice;
     this.name = "NativeBuildStorageShortfallV1";
   }
 }
@@ -66,13 +94,14 @@ export type StorageGrowPortV1 = Readonly<{ facts(): Readonly<{ imageBytes: numbe
 export type StorageGatePortsV1 = Readonly<{
   pass: string; predictedBytes: number; measured: boolean; reserveBytes: number;
   headroom(): number; running(): readonly StorageRunV1[]; settled(): readonly Promise<unknown>[];
+  laneShortfall?(neededBytes:number):string|undefined;
   reconcile(): void; reclaim?(request: Readonly<{ needBytes: number }>): Promise<void>; grow?: StorageGrowPortV1;
   hold?(): void; check(): void; log(line: string): void; now(): number; sleep(milliseconds: number): Promise<void>;
   pollMilliseconds?: number; progressMilliseconds?: number;
 }>;
 
 /** 💬️ Renders one closed gate message in both languages on one line (English first, German second), the way the driver logs its other bilingual lines. */
-export function describeStorageGateV1(name: "waiting" | "reclaiming" | "grown" | "growthRefused" | "refused" | "credit", values: Readonly<Record<string, string | number>>, growth?: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }>): string {
+export function describeStorageGateV1(name: "credit" | "waiting" | "reclaiming" | "grown" | "growthRefused" | "refused", values: Readonly<Record<string, string | number>>, growth?: Readonly<{ key: keyof typeof messages.en.growth; values: Readonly<Record<string, string | number>> }>): string {
   return (["en", "de"] as const).map((language) => {
     const catalogue = messages[language], text = growth === undefined ? "" : fill(catalogue.growth[growth.key], growth.values);
     return fill(catalogue[name], { ...values, unmeasured: values.unmeasured === 1 ? catalogue.unmeasured : "", growth: text, reason: values.reason ?? text });
@@ -121,7 +150,7 @@ export async function admitPassStorageV1(ports: StorageGatePortsV1): Promise<Sto
       ports.log(describeStorageGateV1("growthRefused", values(gate), growth));
     }
   }
-  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), growth));
+  throw new NativeBuildStorageShortfallV1(gate.neededBytes, describeStorageGateV1("refused", values(gate), growth), ports.laneShortfall?.(gate.neededBytes));
 }
 
 /** 🔑️ The ledger key of one batch: its profile, target and sorted component names, so the same batch finds its own measured growth again. */
@@ -145,10 +174,12 @@ export function readStorageGrowthV1(cacheRoot: string): ReadonlyMap<string, read
   return rows;
 }
 
-/** 🎓️ The bytes a batch is predicted to add: the `ledgerQuantile` of its own measured growth once the ledger holds `ledgerMinimumRows` of it, else the footprint computed from the recorded units. Pure and language-agnostic.
+/** 🎓️ The bytes a batch is predicted to add: the `ledgerQuantile` of its own measured growth once the ledger holds `ledgerMinimumRows` of it. Pure and language-agnostic.
  * @see ./🧪️tests/🐍️oracle/🐍️.py */
 export function learnedBatchBytesV1(computed: Readonly<{ bytes: number; measured: boolean }>, rows: readonly number[] | undefined): Readonly<{ bytes: number; measured: boolean }> {
-  return rows !== undefined && rows.length >= policy.ledgerMinimumRows ? Object.freeze({ bytes: Math.ceil(quantileR7V1(rows, policy.ledgerQuantile)), measured: true }) : computed;
+  if (rows === undefined || rows.length < policy.ledgerMinimumRows) return computed;
+  const learned = Math.ceil(quantileR7V1(rows, policy.ledgerQuantile));
+  return Object.freeze({ bytes: learned, measured: true });
 }
 
 /** ♻️ The identities a batch adds to the shared build directory: those no earlier batch of the lane already accounted, which it then records in `present`. Pure and language-agnostic.
@@ -159,25 +190,20 @@ export function batchAdditionsV1(identities: ReadonlySet<string>, present: Set<s
   return added;
 }
 
-/** 🪨️ The bytes already on disk as unit outputs of one profile in the shared build directories: below each root, in the profile's directory (found within `presentDepth` levels, so `<root>/<profile>` and `<root>/<target>/<profile>`), the files of its `deps` directory (the classic layout) and of every `build/<package>/<hash>/out` directory (the per-unit layout of Cargo's build directory); incremental sessions and fingerprints are not walked. It is what a restarted build finds from the run it replaces. Unreadable is zero. */
-export function measurePresentDepsBytesV1(roots: readonly string[], profile: string): number {
-  const mode = profile === "dev" ? "debug" : profile;
-  const files = (directory: string): number => { let total = 0; try { for (const file of readdirSync(directory, { withFileTypes: true })) if (file.isFile()) total += statSync(join(directory, file.name)).size; } catch { return total; } return total; };
-  const directories = (directory: string): string[] => { try { return readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(directory, entry.name)); } catch { return []; } };
-  const measureProfile = (directory: string): number => files(join(directory, "deps")) + directories(join(directory, "build")).reduce((sum, pack) => sum + directories(pack).reduce((inner, hash) => inner + files(join(hash, "out")), 0), 0);
-  const find = (directory: string, level: number): number => directories(directory).reduce((sum, child) => child.split(/[\\/]/u).pop() === mode ? sum + measureProfile(child) : level < policy.presentDepth ? sum + find(child, level + 1) : sum, 0);
-  return roots.reduce((sum, root) => sum + find(root, 1), 0);
+
+/** 💳️ Credits present bytes once per lane in the order batches consume them.
+ * @see ./🧪️tests/🐍️oracle/🐍️.py */
+export function creditPresentBytesV1<T extends Readonly<{bytes:number}>>(rows:readonly T[],lane:(row:T)=>string,present:(lane:string)=>number):readonly (T & Readonly<{credit:number}>)[]{
+ const left=new Map<string,number>();
+ return rows.map(row=>{const key=lane(row),available=left.get(key)??Math.max(0,present(key)),credit=Math.min(row.bytes,available);left.set(key,available-credit);return {...row,bytes:row.bytes-credit,credit};});
 }
 
-/** 🎁️ Credits the bytes already present in a lane against its batches in planned order: a batch's prediction falls by what is on disk already, never below zero, and what one batch used up the next one does not get again. Returns each row with its remaining `bytes` and the `credit` taken. Pure and language-agnostic.
- * @see ./🧪️tests/🐍️oracle/🐍️.py */
-export function creditPresentBytesV1<T extends Readonly<{ bytes: number }>>(rows: readonly T[], laneOf: (row: T) => string, presentBytes: (lane: string) => number): readonly (T & Readonly<{ credit: number }>)[] {
-  const left = new Map<string, number>();
-  return rows.map((row) => {
-    const lane = laneOf(row);
-    if (!left.has(lane)) left.set(lane, Math.max(0, presentBytes(lane)));
-    const credit = Math.min(row.bytes, left.get(lane)!);
-    left.set(lane, left.get(lane)! - credit);
-    return Object.freeze({ ...row, bytes: row.bytes - credit, credit });
-  });
+/** 📏️ Measures existing dependency and build outputs for one Cargo profile without counting incremental sessions. */
+export function measurePresentDepsBytesV1(roots:readonly string[],profile:string):number{
+ const name=profile==="dev"?"debug":profile,seen=new Set<string>();
+ const files=(path:string):number=>{let total=0;try{for(const entry of readdirSync(path,{withFileTypes:true})){const child=join(path,entry.name);if(entry.isDirectory())total+=files(child);else if(entry.isFile()){try{total+=statSync(child).size;}catch{}}}}catch{}return total;};
+ for(const root of roots){let children:string[]=[];try{children=readdirSync(root,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>entry.name);}catch{}
+  for(const path of [join(root,name),...children.map(child=>join(root,child,name))]){seen.add(join(path,"deps"));seen.add(join(path,"build"));}
+ }
+ return [...seen].reduce((sum,path)=>sum+files(path),0);
 }

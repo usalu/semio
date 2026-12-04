@@ -1,0 +1,17 @@
+{
+  "base": {
+    "row": 2,
+    "text": "beta é"
+  },
+  "candidate": {
+    "row": 2,
+    "text": "changed"
+  },
+  "terminal": {
+    "row": 2,
+    "text": "beta é"
+  },
+  "recoveredCallbacks": 1,
+  "commits": 0,
+  "inverses": 0
+}

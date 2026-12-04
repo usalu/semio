@@ -237,7 +237,6 @@ pub fn write_raster_id(prefix:&str,output:&mut String)->Result<(),&'static str>{
 
 pub fn create_raster_id(prefix:&str)->String{let mut output=String::with_capacity(raster_id_bytes(prefix).expect("raster identity prefix extent"));write_raster_id(prefix,&mut output).expect("raster identity exact allocated output");output}
 
-#[cfg(test)]#[path="🪪️identity/🧪️tests/🦀️.rs"]mod identity_tests;
 
 impl<V:semio_framework_dsl_record::BorrowedDslField> semio_framework_dsl_record::BorrowedDslField for RasterOwnedMap<V>{const SHAPE:semio_framework_dsl_record::BorrowedShape=semio_framework_dsl_record::BorrowedShape::Map(semio_framework_dsl_record::borrowed_field_shape::<V>);}
 

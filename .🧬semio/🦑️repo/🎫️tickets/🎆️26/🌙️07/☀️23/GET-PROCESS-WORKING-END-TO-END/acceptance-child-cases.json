@@ -1,0 +1,22 @@
+[
+  {
+    "vanished": false,
+    "code": 0,
+    "signal": null
+  },
+  {
+    "vanished": false,
+    "code": 7,
+    "signal": null
+  },
+  {
+    "vanished": false,
+    "code": null,
+    "signal": "SIGTERM"
+  },
+  {
+    "vanished": true,
+    "code": null,
+    "signal": null
+  }
+]

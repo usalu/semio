@@ -1,4 +1,5 @@
 import {readTypeScriptPackageProducerV1,typeScriptPackagePublicDirectoryV1} from "./../../../../⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🏭️producer/🟦️.ts";
+import {projectSourcePathV1} from "../../../📥️inputs/💾️storage/🟨️.mjs";
 import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { assertNotReadParentV1, readParentV1 } from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
@@ -55,6 +56,10 @@ function unresolvedSourceImportV1(error,path){return Object.assign(Error(String(
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "script-inputs";
+
+/** 🪞️ The library folder as this read sees it: the one of the original workspace, or the same folder of the held snapshot a graph read is bound to.
+ * @see ../../../📥️inputs/💾️storage/🟨️.mjs `withBuildGraphProjectSourceV1` */
+const libraryRootV1 = () => projectSourcePathV1(LIBRARY_ROOT);
 let workspaceDataDirectory, buildPath, readPhysicalSource, requirePhysicalSourceV1, prepareSourceAnalysesV1, revisionIdentity, register, PROVIDER_PORTS, LIBRARY_ROOT, POLICY, readToml, readBunLockGraph, SCRIPT_PROVIDER_DESIGNATION, SCRIPT_PROVIDER_DESIGNATION_SCHEMA;
 
 /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
@@ -80,17 +85,28 @@ export { askHeavyQuestionV1, isHeavyQuestionV1, preflightToolClosuresInChildV1, 
 
 /** 🌊️ The script provider ports one module defines: the literal names of its `defineScriptProviderV1("…")` calls, `*` when a use of the function is not such a call (every designated provider is then requested); import and export specifiers and the declaration itself are no uses. */
 export function scriptProviderPortsV1(text) {
-  const names = new Set();
-  for (const match of text.matchAll(/(?<!function\s)\bdefineScriptProviderV1\b(?!\s*[,}])/gu)) {
-    const literal = /^(?:\s*<[^()]*>)?\s*\(\s*(["'])([a-z0-9-]+)\1/u.exec(text.slice(match.index + match[0].length));
-    names.add(literal ? literal[2] : "*");
+  const identifier = "defineScriptProviderV1";
+  if (!text.includes(identifier)) return [];
+  const ts = parserTypescriptV1(), names = new Set();
+  const source = ts.createSourceFile("script.ts", text, ts.ScriptTarget.Latest, true);
+  function visit(node) {
+    if (ts.isIdentifier(node) && node.text === identifier) {
+      const parent = node.parent;
+      if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent) ||
+          ((ts.isFunctionDeclaration(parent) || ts.isFunctionExpression(parent)) && parent.name === node)) return;
+      const reference = ts.isPropertyAccessExpression(parent) && parent.name === node ? parent : node;
+      const call = reference.parent;
+      const argument = ts.isCallExpression(call) && call.expression === reference ? call.arguments[0] : undefined;
+      names.add(argument && ts.isStringLiteral(argument) && /^[a-z0-9-]+$/u.test(argument.text) ? argument.text : "*");
+    }
+    ts.forEachChild(node, visit);
   }
+  visit(source);
   return [...names].sort();
 }
-
 /** 📜️ The script provider designation one walk resolves ports through, validated against the schema beside it (where the repository's designation keeps its own): its path, the schema's path and the declared providers. */
 function providerDesignationV1(cache) {
-  const path = cache.providerDesignation ?? join(LIBRARY_ROOT, SCRIPT_PROVIDER_DESIGNATION), schema = join(dirname(path), relative(dirname(SCRIPT_PROVIDER_DESIGNATION), SCRIPT_PROVIDER_DESIGNATION_SCHEMA)), domain = join(LIBRARY_ROOT, SCRIPT_PROVIDER_DESIGNATION_SCHEMA);
+  const path = cache.providerDesignation ?? join(libraryRootV1(), SCRIPT_PROVIDER_DESIGNATION), schema = join(dirname(path), relative(dirname(SCRIPT_PROVIDER_DESIGNATION), SCRIPT_PROVIDER_DESIGNATION_SCHEMA)), domain = join(libraryRootV1(), SCRIPT_PROVIDER_DESIGNATION_SCHEMA);
   for (const file of [path, schema, domain]) requirePhysicalSourceV1(file);
   return { path, schema, providers: observedFieldV1(path, "script-provider-designation", schema, { paths: [schema, domain] }) };
 }
@@ -100,7 +116,7 @@ registerFieldExtractorV1("cargo-package-name", (text) => packageNameV1(text));
 
 /** 🔌️ The providers a designation declares once it validates against the schema beside it and the repository's own: the projection a walk depends on, so an edit that changes neither the providers nor the verdict moves no closure. */
 registerFieldExtractorV1("script-provider-designation", (text, schemaPath, _path, readOther) => {
-  const declared = JSON.parse(text), document = JSON.parse(readOther(schemaPath)), domain = JSON.parse(readOther(join(LIBRARY_ROOT, SCRIPT_PROVIDER_DESIGNATION_SCHEMA)));
+  const declared = JSON.parse(text), document = JSON.parse(readOther(schemaPath)), domain = JSON.parse(readOther(join(libraryRootV1(), SCRIPT_PROVIDER_DESIGNATION_SCHEMA)));
   if (validateJsonSchemaSubset(document, declared, document, domain?.$id === document?.$id ? [] : [domain]).length) throw Error("Complete repository script provider declaration required");
   return declared.providers;
 });
@@ -113,7 +129,7 @@ export function designatedPortsV1(cache, ports) {
 
 /** 🪪️ The providers project: the project whose root holds the designation the walk resolved ports through and declares it (`./🔌️provider-closures`); read through the observed memo, so every project that names a provider records the read. */
 function providerProjectV1(cache) {
-  const designation = cache.providerDesignation ?? join(LIBRARY_ROOT, SCRIPT_PROVIDER_DESIGNATION), config = join(dirname(designation), PROVIDER_CLOSURE_POLICY_V1.project.basename);
+  const designation = cache.providerDesignation ?? join(libraryRootV1(), SCRIPT_PROVIDER_DESIGNATION), config = join(dirname(designation), PROVIDER_CLOSURE_POLICY_V1.project.basename);
   return memoizedObservedComputationV1(cache.declared, memoDigestV1("provider-project", config), () => {
     if (!existsSync(config)) throw refuseBuildV1("invalid", "closure.provider-project-required", { designation: String(designation) });
     return providerProjectOfConfigV1(config, basename(designation));
@@ -669,14 +685,14 @@ const partIdsV1 = new WeakMap();
 let partCounterV1 = 0;
 /** 🪪️ The witness of one graph node as two layers: what the node read itself (`parts`, its configuration) and, as its `base`, what every node of one pass shares by identity (the row arrays of `shared`, such as the compile index of generated outputs, thousands of rows that each node used to repeat), computed once per distinct set of shared arrays in `layers` (one per pass, so its stamps are of the moment of the pass) and stored once by the graph.
  * @see ./🌳️closure-graph/🟨️.mjs */
-function layeredWitnessV1(layers, node, config) {
+function layeredWitnessV1(layers, node, config, options) {
   const wide = node.shared.filter(part => part.length >= WITNESS_LAYER_ROWS_V1), narrow = node.shared.filter(part => part.length < WITNESS_LAYER_ROWS_V1);
-  const own = observationWitnessV1([...new Set([...node.parts, ...narrow, ...config?.parts ?? []].flat())]);
+  const own = observationWitnessV1([...new Set([...node.parts, ...narrow, ...config?.parts ?? []].flat())], options);
   if (own === undefined) return null;
   if (!wide.length) return own;
   const key = wide.map(part => { let id = partIdsV1.get(part); if (id === undefined) partIdsV1.set(part, id = ++partCounterV1); return id; }).join(",");
   let layer = layers.get(key);
-  if (layer === undefined) layers.set(key, layer = observationWitnessV1([...new Set(wide.flat())]) ?? null);
+  if (layer === undefined) layers.set(key, layer = observationWitnessV1([...new Set(wide.flat())], options) ?? null);
   return layer === null ? null : { ...own, base: layer };
 }
 
@@ -685,7 +701,7 @@ function layeredWitnessV1(layers, node, config) {
 export async function closureGraphPassV1(cache, workspaceRoot, questions, { graph = cache.closureGraph ??= createClosureGraphV1(), signal, progress, witness = false, prune = false, trusted, pass = closureWalkPassV1(cache) } = {}) {
   const compiler = parserTypescriptV1(), host = observedTypeScriptHost(compiler.sys), done = new Set(), answers = [], put = new Map(), memo = cache.closureGraphRecords ??= new WeakMap();
   pass.valid ??= new WeakSet();
-  const layers = new Map();
+  const layers = new Map(), witnessOptions = { typedRow: graph.witnessTuple };
   let steps = 0, visited = 0, built = 0;
   const checkpoint = (force = false) => { signal?.throwIfAborted(); return yieldInferenceV1(cache.context, "build:closure-graph", ++steps, force); };
   const nameOf = path => closurePathNameV1(cache, workspaceRoot, path);
@@ -717,7 +733,7 @@ export async function closureGraphPassV1(cache, workspaceRoot, questions, { grap
         let record = kept !== undefined && kept.config === config && (!witness || kept.record.extra?.witness) ? kept.record : undefined;
         if (record === undefined) {
           const content = { kind: node.kind, name: node.name, source: source ? 1 : 0, designation: cache.providerDesignation ?? null, ...node.kind === "module" ? { imports: targets.map(([target, flag]) => nameOf(target) + "\0" + (flag ? 1 : 0)).sort(), ports: [...new Set(node.imports.filter(imported => imported.port !== undefined).map(imported => imported.port))].sort(), generated: cache.generatedImports.get(path) ?? [], words: selectors.get(path) ?? null } : {} };
-          record = { key, name: node.name, kind: node.kind, digest: moduleNodeDigestV1(content), edges: targets.map(([target, flag]) => keyOf(target, flag)), extra: witness ? { witness: layeredWitnessV1(layers, node, config), urls: node.kind === "module" ? [...new Set(node.imports.filter(imported => imported.url).map(imported => nameOf(imported.path)))].sort() : [], sha256: node.kind === "module" || node.kind === "resource" ? fileSha256V1(path) : null, provider: closureProviderNameV1(cache, workspaceRoot), ...content.ports?.length ? { ports: content.ports } : {}, ...content.generated?.length ? { generated: content.generated } : {} } : null };
+          record = { key, name: node.name, kind: node.kind, digest: moduleNodeDigestV1(content), edges: targets.map(([target, flag]) => keyOf(target, flag)), extra: witness ? { witness: layeredWitnessV1(layers, node, config, witnessOptions), urls: node.kind === "module" ? [...new Set(node.imports.filter(imported => imported.url).map(imported => nameOf(imported.path)))].sort() : [], sha256: node.kind === "module" || node.kind === "resource" ? fileSha256V1(path) : null, provider: closureProviderNameV1(cache, workspaceRoot), ...content.ports?.length ? { ports: content.ports } : {}, ...content.generated?.length ? { generated: content.generated } : {} } : null };
           mine.set(key, { config, record });
         }
         put.set(key, record);
@@ -938,13 +954,31 @@ function scheduleClosureGraphSaveV1(cache, workspaceRoot) {
   state.timer = setTimeout(() => { state.timer = undefined; void saveClosureGraphStateV1(state); }, CLOSURE_GRAPH_POLICY_V1.saveDelayMilliseconds);
   state.timer.unref?.();
 }
-async function saveClosureGraphStateV1(state) {
-  while (state.dirty) { state.dirty = false; state.running = saveClosureGraphV1(state.cache.closureGraph, state.directory).catch(() => undefined); await state.running; state.running = undefined; }
-  closureGraphSavesV1.delete(state);
+function saveClosureGraphStateV1(state, signal) {
+  state.running ??= Promise.resolve().then(async () => {
+    while (state.dirty) {
+      signal?.throwIfAborted();
+      state.dirty = false;
+      await saveClosureGraphV1(state.cache.closureGraph, state.directory, { signal }).catch(() => {
+        if (signal?.aborted) state.dirty = true;
+        signal?.throwIfAborted();
+      });
+    }
+  }).finally(() => {
+    state.running = undefined;
+    if (!state.dirty) closureGraphSavesV1.delete(state);
+  });
+  return state.running;
 }
-/** 💾️ Saves now every module graph of this process that changed since its last save. */
-export async function flushClosureGraphsV1() {
-  for (const state of [...closureGraphSavesV1]) { if (state.timer !== undefined) { clearTimeout(state.timer); state.timer = undefined; } await state.running; await saveClosureGraphStateV1(state); }
+/** 💾️ Saves now every module graph of this process that changed since its last save.
+ * @param {AbortSignal} [signal] */
+export async function flushClosureGraphsV1(signal) {
+  for (const state of [...closureGraphSavesV1]) {
+    signal?.throwIfAborted();
+    if (state.timer !== undefined) { clearTimeout(state.timer); state.timer = undefined; }
+    await saveClosureGraphStateV1(state, signal);
+  }
+  signal?.throwIfAborted();
 }
 
 /** 🧭️ The walk question of one target's command entries as {@link targetScriptSources} asks it for an owner record (`cover` "queries"): the script entries no declared tool covers, the router selectors, the resources and the declared tool stops; the declared module inputs a target adds after its first walk are not part of it. */
@@ -1026,7 +1060,7 @@ async function deriveClosureFactInRoundV1(row, cache) {
 
 /** 🙈️ The resources the build policy declares presentation-only (progress labels): their edits never change a command's behavior, so they are not command inputs. The policy is read once per script input cache and the facts of that read are replayed into every receiving project, so the rows of a project never depend on which project of the same process asked first. */
 function presentationResourcesV1(cache) {
-  return memoizedObservedComputationV1(cache.presentation ??= new Map(), "presentation", () => { const path = join(LIBRARY_ROOT, "🏗️build", "🔣️policy.json"); requirePhysicalSourceV1(path); return new Set(observedFieldV1(path, "json", "/presentationResources")); });
+  return memoizedObservedComputationV1(cache.presentation ??= new Map(), "presentation", () => { const path = join(libraryRootV1(), "🏗️build", "🔣️policy.json"); requirePhysicalSourceV1(path); return new Set(observedFieldV1(path, "json", "/presentationResources")); });
 }
 
 /** 🔧️ Native leaves hash their compiler contract and exact command implementation, independently of UI selection: the cargo driver and the toolchain files by reference to their tool closures (read through the native view: the scheduling code of leases, capacity, storage, supervision, retries and progress texts stays out, the native-build modules that assemble the Cargo arguments stay in), environment and commands by value. */
@@ -1233,12 +1267,13 @@ export async function genericTargetCommandInputs(target, workspaceRoot, fallback
 /** 🧱️ The external packages the modules of a closure's files import, as lock nodes when the workspace has a lock graph; references and other non-file items name no module. */
 async function closurePackagesV1(closure, workspaceRoot, graph, checkpoint) {
   const packages = new Set();
+  let moduleProvider;
   for (const input of closure) {
     if (typeof input !== "string") continue;
     await checkpoint();
     const file = resolve(workspaceRoot, input.slice("{workspaceRoot}/".length));
     if (!existsSync(file)) continue;
-    for (const specifier of observedSourceAnalysisV1(prepareSourceAnalysesV1().module,file).imports) {
+    for (const specifier of observedSourceAnalysisV1(moduleProvider??=prepareSourceAnalysesV1().module,file).imports) {
       if (specifier.startsWith(".") || specifier.startsWith("/") || isBuiltin(specifier) || isRuntimeBuiltinSpecifierV1(specifier)) continue;
       const name = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : specifier.split("/")[0];
       if (!graph) { packages.add(name); continue; }
@@ -1295,7 +1330,7 @@ async function toolClosureGroupV1(workspaceRoot, scripts, name) {
 
 /** 🌀️ The previous blanket router contract, kept only as a correctness fallback for a command naming no script. */
 export function genericCommandFallbackInputs(workspaceRoot) {
-  const runner = buildPath(relative(workspaceRoot, LIBRARY_ROOT));
+  const runner = buildPath(relative(workspaceRoot, libraryRootV1()));
   return [
     "{workspaceRoot}/📜️script.ts",
     `{workspaceRoot}/${runner}/**/*.{ts,tsx,js,mjs,cjs,json}`,
@@ -1833,12 +1868,31 @@ const closureEntryHoldsV1 = entry => {
 /** 🏭️ The detached walk of one recipe, `{ value, rows, layers }`, as a walk child runs it (see `offloadClosureRecipeV1`). */
 export function deriveClosureRecipeV1(workspaceRoot, recipe, scripts) { return observeDetachedV1(() => closureViewScopeV1.run(recipeViewV1(recipe), () => produceClosureRecipeV1(recipe, workspaceRoot, scripts))); }
 
-/** 🏭️ The walk of a child with the derived facts its walks recorded for the layers (identity data of the process that walked them, so they travel beside the layers). */
-export async function deriveClosureRecipeForChildV1(workspaceRoot, recipe, scripts) { const walked = await deriveClosureRecipeV1(workspaceRoot, recipe, scripts); return { ...walked, sidecar: closureSidecarV1(walked.layers) }; }
+const childProviderScopeV1 = new WeakMap();
+
+/** 🏭️ Walks with the caller’s designated provider project and returns the child’s registered layer facts. */
+export async function deriveClosureRecipeForChildV1(workspaceRoot, recipe, scripts, providerDesignation) {
+  if (providerDesignation !== undefined) {
+    const path = resolve(workspaceRoot, providerDesignation), local = relative(workspaceRoot, path);
+    if (!local || isAbsolute(providerDesignation) || isAbsolute(local) || local === ".." || local.startsWith(".." + sep)) {
+      throw refuseBuildV1("invalid", "closure.provider-designation-differs", { designation: providerDesignation });
+    }
+    let held = childProviderScopeV1.get(scripts);
+    if (held?.providerDesignation !== path) {
+      held = createScriptInputCache({ ...scripts.context, scriptProviderDesignation: path });
+      held.generatedOutput = scripts.generatedOutput;
+      childProviderScopeV1.set(scripts, held);
+    }
+    scripts = held;
+  }
+  const walked = await deriveClosureRecipeV1(workspaceRoot, recipe, scripts);
+  return { ...walked, sidecar: closureSidecarV1(walked.layers) };
+}
 
 /** 🏭️ The walk of one recipe in a walk child while one is granted, else on this thread: the owners that wait for a shared entry wait on the child, this thread parses the answer and hands the derived facts of the layers back to the process. */
 async function walkClosureRecipeV1(workspaceRoot, recipe, scripts, { farmOnly = false } = {}) {
-  const farmed = await offloadClosureRecipeV1(workspaceRoot, recipe, farmOnly ? { after: 0 } : {});
+  const providerDesignation = scripts?.providerDesignation === undefined ? undefined : relative(workspaceRoot, resolve(scripts.providerDesignation));
+  const farmed = await offloadClosureRecipeV1(workspaceRoot, recipe, { ...farmOnly ? { after: 0 } : {}, providerDesignation });
   if (farmed === undefined) return farmOnly ? undefined : deriveClosureRecipeV1(workspaceRoot, recipe, scripts);
   farmed.layers.forEach((layer, at) => { const fact = farmed.sidecar?.facts[at]; if (fact) walkFactsV1.set(layer, fact); });
   return farmed;
@@ -1919,7 +1973,7 @@ async function reaskClosureEntryV1(workspaceRoot, id, recipe, scripts, store, { 
       assertNotReadParentV1("derive", recipe?.fn ?? "");
       const walked = reask === true ? await walkClosureRecipeV1(workspaceRoot, recipe, scripts, { farmOnly: true }) : await reask(workspaceRoot, recipe);
       if (walked === undefined) return undefined;
-      const entry = await keepDerivedClosureV1(id, recipe, store, walked);
+      const entry = await keepDerivedClosureV1(id, recipe, store, walked, undefined, signal);
       entry.reasked = true; closureCountsV1.reasked++;
       for (const language of ["en", "de"]) { try { process.stderr.write("[owners] " + (language === "de" ? "Closure-Frage neu gestellt: Rezept " + id.split("\0")[1]?.slice(0, 12) + " in " + Math.round(performance.now() - started) + " ms" : "closure question asked again: recipe " + id.split("\0")[1]?.slice(0, 12) + " in " + Math.round(performance.now() - started) + " ms") + "\n"); } catch {} }
       return entry;
@@ -1985,7 +2039,7 @@ export async function claimDerivationV1(id, store, scripts) {
   return undefined;
 }
 /** 🗄️ Keeps a derived closure entry: its rows shared, the entry saved to the durable store (when there is one) and held in memory, counted as derived. */
-async function keepDerivedClosureV1(id, recipe, store, { value, rows, layers }, started = undefined) { shareObservationRowsV1(rows); for (const layer of layers) shareObservationRowsV1(layer); closureCountsV1.derived++; const pass = closurePassV1, entry = { recipe, value, rows, layers, answers: new Map(), checked: pass ? { round: pass, holds: true } : null, bytes: 0, store, digests: undefined }; try { const saved = store ? await store.save(id, { ...entry, sidecar: closureSidecarV1(layers) }) : undefined; entry.bytes = saved?.bytes ?? closureEntryBytesV1(entry); entry.digests = saved?.digests; if (saved?.digests) { await stampKnownEntryV1(store, saved.digest, rows, layers, started); entry.sidecar = closureSidecarV1(layers); seedLayerDigestsV1(entry); entry.layers = undefined; } } catch { entry.bytes = closureEntryBytesV1(entry); } closureEntriesV1.set(id, entry); return entry; }
+async function keepDerivedClosureV1(id, recipe, store, { value, rows, layers }, started = undefined, signal = undefined) { signal?.throwIfAborted(); shareObservationRowsV1(rows); for (const layer of layers) shareObservationRowsV1(layer); closureCountsV1.derived++; const pass = closurePassV1, entry = { recipe, value, rows, layers, answers: new Map(), checked: pass ? { round: pass, holds: true } : null, bytes: 0, store, digests: undefined }; try { const saved = store ? await store.save(id, { ...entry, sidecar: closureSidecarV1(layers), signal }) : undefined; entry.bytes = saved?.bytes ?? closureEntryBytesV1(entry); entry.digests = saved?.digests; if (saved?.digests) { await stampKnownEntryV1(store, saved.digest, rows, layers, started); entry.sidecar = closureSidecarV1(layers); seedLayerDigestsV1(entry); entry.layers = undefined; } } catch { signal?.throwIfAborted(); entry.bytes = closureEntryBytesV1(entry); } closureEntriesV1.set(id, entry); return entry; }
 
 async function produceClosureEntryV1(workspaceRoot, recipe) {
   const id = workspaceRoot + "\0" + closureRecipeKeyV1(recipe), known = closureEntriesV1.get(id);
@@ -1999,7 +2053,7 @@ async function produceClosureEntryV1(workspaceRoot, recipe) {
     if (!scripts) throw refuseBuildV1("missing", "closure.scripts-unbound", { workspace: String(workspaceRoot) });
     const signal = scripts.context?.ownerSignal ?? scripts.context?.phaseControl?.signal ?? scripts.context?.invocation?.control?.signal;
     signal?.throwIfAborted();
-    const store = closureStoreOfV1(workspaceRoot), derive = () => { assertNotReadParentV1("derive", recipe?.fn ?? ""); return walkClosureRecipeV1(workspaceRoot, recipe, scripts); }, deriveAndKeep = () => { const started = Date.now(); return derive().then(derived => keepDerivedClosureV1(id, recipe, store, derived, started)); };
+    const store = closureStoreOfV1(workspaceRoot), derive = () => { assertNotReadParentV1("derive", recipe?.fn ?? ""); return walkClosureRecipeV1(workspaceRoot, recipe, scripts); }, deriveAndKeep = () => { const started = Date.now(); return derive().then(derived => keepDerivedClosureV1(id, recipe, store, derived, started, signal)); };
     flight = (store ? store.load(id) : Promise.resolve(undefined)).then(async stored => { signal?.throwIfAborted(); const entry = stored && { ...stored, layers: undefined, store, answers: new Map(), checked: null }; if (entry && await closureEntryHoldsAsyncV1(entry, scripts)) { signal?.throwIfAborted(); closureCountsV1.loaded++; closureEntriesV1.set(id, entry); return entry; } if (entry) closureCountsV1.stale++;
       const claim = await claimDerivationV1(id, store, scripts);
       try {
@@ -2199,6 +2253,7 @@ registerClosureProviderV1({
   async settle(paths, value) {
     const signal = closureTakeV1.getStore()?.signal;
     signal?.throwIfAborted();
+    if (paths.length === 0 && !prepareSourceAnalysesV1) return;
     prepareSourceAnalysesV1();
     for (const [key, recipe] of Object.entries(value?.closureRecipes ?? {})) knownClosureRecipesV1.set(key, recipe);
     for (const [digest, inputs] of Object.entries(value?.closureInputs ?? {})) knownClosureInputsV1.set(digest, inputs);

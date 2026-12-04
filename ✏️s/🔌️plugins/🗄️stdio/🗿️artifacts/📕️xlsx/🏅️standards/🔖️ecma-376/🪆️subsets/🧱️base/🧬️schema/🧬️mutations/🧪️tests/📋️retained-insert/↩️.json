@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "site": "row",
+      "sheetData": 2,
+      "row": 4,
+      "cell": 0,
+      "keepRow": false
+    },
+    {
+      "site": "cell",
+      "sheetData": 2,
+      "row": 4,
+      "cell": 3,
+      "keepRow": true
+    }
+  ]
+}

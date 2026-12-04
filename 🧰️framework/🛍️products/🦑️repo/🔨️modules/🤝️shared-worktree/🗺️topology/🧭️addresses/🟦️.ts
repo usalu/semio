@@ -6,6 +6,7 @@ import {readFileSync} from "node:fs";
 import {createConnection,createServer} from "node:net";
 import {networkInterfaces} from "node:os";
 import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import {followAbort,sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧭️ The languages of the address messages; there is no default, the caller names one. */
 export type FleetAddressLanguageV1="en"|"de";
@@ -216,7 +217,7 @@ export async function publishFleetAddressSetV1(input:Readonly<{storeRoot:string;
 
 /** 👀️ Keeps the set of this machine current: checks the interfaces every `intervalMs` (default 15 s), republishes on a change or at half of the time to live, and says so through `report` in the given language. It ends with the signal and never throws: a store that cannot be written is retried on the next turn. */
 export async function watchFleetAddressSetV1(input:Readonly<{storeRoot:string;origin:string;hostname?:string;interfaces:()=>ReturnType<typeof networkInterfaces>;signal:AbortSignal;language:FleetAddressLanguageV1;report:(line:string)=>void;intervalMs?:number;now?:()=>number;wait?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<void>{
- const wait=input.wait??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(resolve=>{const timer=setTimeout(resolve,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});}));
+ const wait=input.wait??sleepUnlessAborted;
  let first=true;
  while(!input.signal.aborted){
   try{
@@ -371,14 +372,14 @@ const runTool=(command:string,args:readonly string[],signal:AbortSignal,onStart:
 
 /** 📣️ Keeps the DNS-SD advertisement of this machine in step with the conflict gate: while `enabled()` says yes (checked every 15 s) the platform tool runs, when it says no the tool is stopped and the machine is silent. A missing tool (no avahi, no Bonjour) is reported once, in the chosen language, and the machine relies on the addresses published in the store. It never advertises in a test run or with `SEMIO_FLEET_DISCOVERY=off`, ends with the signal and never throws. */
 export async function advertiseFleetServiceV1(input:Readonly<{record:FleetServiceRecordV1;signal:AbortSignal;language:FleetAddressLanguageV1;report:(line:string)=>void;enabled:()=>Promise<boolean>;platform?:NodeJS.Platform;run?:(command:string,args:readonly string[],signal:AbortSignal,onStart:()=>void)=>Promise<number>;wait?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<void>{
- const tool=fleetAdvertiseCommandV1(input.record,input.platform),run=input.run??runTool,wait=input.wait??((milliseconds:number,signal:AbortSignal)=>new Promise<void>(resolve=>{const timer=setTimeout(resolve,milliseconds);signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});}));
+ const tool=fleetAdvertiseCommandV1(input.record,input.platform),run=input.run??runTool,wait=input.wait??sleepUnlessAborted;
  let child:{stop:AbortController;done:Promise<number>}|undefined,warned=false;
  const stop=async():Promise<void>=>{const old=child;child=undefined;if(old!==undefined){old.stop.abort();await old.done.catch(()=>0);}};
  try{
   while(!input.signal.aborted){
    const enabled=await input.enabled().catch(()=>false);
    if(enabled&&child===undefined){
-    const own=new AbortController(),done=run(tool.command,tool.args,AbortSignal.any([input.signal,own.signal]),()=>input.report(fleetAddressTextV1(input.language,"mdns.advertising",{instance:input.record.instance,type:input.record.type,port:input.record.port,tool:tool.command}))).then(code=>{
+    const own=new AbortController(),release=followAbort(own,input.signal),done=run(tool.command,tool.args,own.signal,()=>input.report(fleetAddressTextV1(input.language,"mdns.advertising",{instance:input.record.instance,type:input.record.type,port:input.record.port,tool:tool.command}))).finally(release).then(code=>{
      if(child?.stop===own)child=undefined;
      if(own.signal.aborted||input.signal.aborted)return code;
      if(code===-1){if(!warned)input.report(fleetAddressTextV1(input.language,"mdns.unavailable",{tool:tool.command}));warned=true;}

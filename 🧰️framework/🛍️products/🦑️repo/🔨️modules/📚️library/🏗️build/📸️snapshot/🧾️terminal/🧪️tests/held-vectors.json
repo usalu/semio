@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "id": "local",
+      "status": "passed",
+      "mode": "cargo",
+      "pass": 1,
+      "fail": 0,
+      "valid": true
+    },
+    {
+      "id": "zero",
+      "status": "passed",
+      "mode": "cargo",
+      "pass": 0,
+      "fail": 0,
+      "valid": false
+    },
+    {
+      "id": "failed",
+      "status": "failed",
+      "mode": "cargo",
+      "pass": 1,
+      "fail": 1,
+      "valid": false
+    },
+    {
+      "id": "virtual",
+      "status": "passed",
+      "mode": "suite",
+      "pass": 1,
+      "fail": 0,
+      "valid": false
+    },
+    {
+      "id": "shared",
+      "status": "passed",
+      "mode": "cargo",
+      "pass": 1,
+      "fail": 0,
+      "shared": true,
+      "valid": false
+    }
+  ]
+}

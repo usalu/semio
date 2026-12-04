@@ -1,5 +1,4 @@
 import {spawn} from "node:child_process";
-import {join} from "node:path";
 import {incrementalChildEnvironmentV1} from "../../../🏃️runner/🟦️.ts";
 import {LATENCY_POLICY_V1,latencyArgumentsV1,latencyBudgetsV1,latencyObserveV1,latencyParseProfileV1,latencyResultV1,type LatencyBudgetsV1,type LatencyCommandV1,type LatencyReportV1,type LatencyResultV1,type LatencySampleV1} from "../🟦️.ts";
 
@@ -19,13 +18,13 @@ export type LatencyPortsV1=Readonly<{
  host():Readonly<{cpus:number;memoryMb:number;loadPerCore:number|null}>;
  signal:AbortSignal;
 }>;
-export type LatencyRequestV1=Readonly<{root:string;executable:string;script:string;commands:readonly string[]|"all";runs:number;environment:Readonly<Record<string,string|undefined>>}>;
+export type LatencyRequestV1=Readonly<{root:string;executable:string;commands:readonly string[]|"all";runs:number;environment:Readonly<Record<string,string|undefined>>}>;
 
-/** 🔌️ The command line of one measured run: the build door of the checkout, the neutral `repo` and the arguments, with the phase profile switched on in JSON and every inherited build or invocation variable dropped except the few the measured commands declare they need (the fleet, the remote cache, the host capacity declaration, the build budget). */
-export function latencyCallV1(request:Pick<LatencyRequestV1,"root"|"executable"|"script"|"environment">,args:readonly string[]):LatencyCallV1{
+/** 🔌️ The command line of one measured run: the public `repo` executable and the operation arguments, with the phase profile switched on in JSON and every inherited build or invocation variable dropped except the few the measured commands declare they need (the fleet, the remote cache, the host capacity declaration, the build budget). */
+export function latencyCallV1(request:Pick<LatencyRequestV1,"root"|"executable"|"environment">,args:readonly string[]):LatencyCallV1{
  const env=incrementalChildEnvironmentV1(request.environment,{[LATENCY_POLICY_V1.profileVariable]:LATENCY_POLICY_V1.profileValue}),declared=LATENCY_POLICY_V1.environment;
  for(const [key,value] of Object.entries(request.environment))if(value!==undefined&&(declared.keep.includes(key)||declared.prefixes.some(prefix=>key.startsWith(prefix))))env[key]=value;
- return Object.freeze({command:request.executable,args:[join(request.root,request.script),"repo",...args],cwd:request.root,env});
+ return Object.freeze({command:request.executable,args:[...args],cwd:request.root,env});
 }
 
 /** ✂️ Picks the commands of the table by id; an unknown id is refused in both languages. */
@@ -47,7 +46,7 @@ export async function runLatencyV1(request:LatencyRequestV1,ports:LatencyPortsV1
    let done:LatencyRunV1;
    try{done=await ports.spawn(call,ports.signal);}catch(error){reason=(error as Error).message;break;}
    samples.push(Object.freeze({run,exit:done.exit,observation:latencyObserveV1(latencyParseProfileV1(done.stderr),done.wallMs)}));
-   if(done.exit!==0){const tail=done.stderr.split("\n").map(line=>line.trim()).filter(line=>line&&!line.startsWith("{")&&!line.startsWith("[script]")).slice(-2).join(" | ").slice(0,300);reason=`exit ${done.exit}`+(tail?`: ${tail}`:"");break;}
+   if(done.exit!==(command.expectedExit??0)){const tail=done.stderr.split("\n").map(line=>line.trim()).filter(line=>line&&!line.startsWith("{")&&!line.startsWith("[script]")).slice(-2).join(" | ").slice(0,300);reason=`exit ${done.exit}`+(tail?`: ${tail}`:"");break;}
   }
   results.push(latencyResultV1(command,samples,ports.factor,reason===undefined?{}:{reason}));
  }

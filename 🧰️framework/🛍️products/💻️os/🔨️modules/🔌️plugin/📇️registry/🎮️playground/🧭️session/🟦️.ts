@@ -1,9 +1,17 @@
+import {runtimeComponentClosure} from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📇️inventory/🟨️.mjs";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {isAbsolute,relative,resolve,sep} from "node:path";
+import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+import {checkoutSnapshotProvesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {parseGeneratedCatalogProjectionV1,GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION} from "../../📖️catalog-view/🟦️.ts";
 import {readScriptProcessJsonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/📥️json/🟦️.ts";
 import { artifactsStorageSchema as publicationSchema } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import { withRepositoryCacheStoreV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { BundleScript } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { retryOnConcurrentEditV1 } from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
@@ -155,12 +163,32 @@ export async function refreshPlaygroundSessionPublicationV1(
 
 /** 🎮️ Stages one variant below its semantic session owner without changing the canonical default session. */
 export async function stagePlaygroundSession(workspace:string,invocation:ScriptInvocation,variant:string,projection:GeneratedCatalogProjection):Promise<{readonly path:string;readonly session:PlaygroundSession}>{
+ return stagePlaygroundSessionInternalV1(workspace,invocation,variant,projection);
+}
+
+async function stagePlaygroundSessionInternalV1(workspace:string,invocation:ScriptInvocation,variant:string,projection:GeneratedCatalogProjection,prepared?:Readonly<{proof:PreparedComponentCutV1;control:ResourceLeaseControl}>):Promise<{readonly path:string;readonly session:PlaygroundSession}>{
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||variant.length>64)throw Error("Finite authored session variant required");
- const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;if(workspace!==authority.repositoryRoot)throw Error("Actual session Original workspace required");const contents=playgroundSessionPublicationV1(variant,projection),session=buildPlaygroundSession(variant,projection),phase=scriptCompilerAdmissionControlV1(invocation,"browser:session",0),sessionsRoot=playgroundSessionsRootV1(workspace,mode),output=join(sessionsRoot,variant);
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual session Original workspace required");const contents=playgroundSessionPublicationV1(variant,projection),session=buildPlaygroundSession(variant,projection),phase=prepared?.control??scriptCompilerAdmissionControlV1(invocation,"browser:session",0),cut=prepared?requirePreparedComponentCutV1(prepared.proof,invocation,phase):undefined,sessionsRoot=playgroundSessionsRootV1(workspace,mode,cut?{version:1,sourceDigest:cut.sourceDigest}:undefined),output=join(sessionsRoot,variant);
  const stage=()=>withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:"browser/session/"+variant}},token=>withArtifactDestinationTaskV1(token,invocation,async sink=>{
   const files=new Map<string,string>();for(const row of contents){const path=join(sink.directory,row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.text,{flag:"wx"});files.set(row.path,path);}
+  if(prepared)requirePreparedComponentCutV1(prepared.proof,invocation,sink.control);
   await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:output},destination=>stageRepositoryArtifacts(destination,"playground-session:"+variant,files));
   return {path:playgroundSessionStagedOutputPath(sessionsRoot,variant),session};
  })));
  return retryOnConcurrentEditV1("snapshot",stage,{onRetry:event=>process.stderr.write(event.text+"\n")});
+}
+
+/** 🕸️ Requires a selected runtime closure present in the captured session. */
+export function requirePreparedSessionSelectionV1(projection:GeneratedCatalogProjection,session:PlaygroundSession,selected:ReadonlySet<string>):void{
+ const ids=new Set(session.plugins.map(row=>row.pluginId));if(!selected.size||!selected.has(session.registryPluginId)||[...selected].some(id=>!ids.has(id)))throw Error("Selected playground host and catalog components required");
+ const closure=runtimeComponentClosure(projection.entries,[...selected].map(id=>({id,appScoped:true})));if(closure.some(id=>!selected.has(id)))throw Error("Complete selected runtime component closure required");
+}
+
+/** 📸️ Publishes a session only from the prepared cut's exact captured catalog and selected plan. */
+export async function stagePreparedCutPlaygroundSessionV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,catalogDirectory:string,selected:ReadonlySet<string>):Promise<Readonly<{path:string;session:PlaygroundSession;projection:GeneratedCatalogProjection}>>{
+ const selection=new Set(selected),cut=requirePreparedComponentCutV1(proof,invocation,control),local=relative(cut.sourceRoot,resolve(catalogDirectory));if(!local||isAbsolute(local)||local===".."||local.startsWith(".."+sep))throw Error("Captured playground catalog required");
+ const names=[GENERATED_PLUGINS_PROJECTION,GENERATED_PLAYGROUNDS_PROJECTION],rows: [string,string][]=[],values:unknown[]=[];for(const name of names){control.signal.throwIfAborted();const file=join(catalogDirectory,name),bytes=readFileSync(file);if(bytes.length>publicationSchema.definitions.Protocol.const.maximumManifestBytes)throw Error("Bounded captured catalog required");rows.push([relative(cut.sourceRoot,file).split(sep).join("/"),createHash("sha256").update(bytes).digest("hex")]);values.push(JSON.parse(bytes.toString("utf8")));}
+ const checked=await checkoutSnapshotProvesV1(cut.sourceRoot,rows);if(checked.proved!==rows.length||checked.missing.length||checked.differing.length)throw Error("Captured catalog differs from source cut");
+ const projection=parseGeneratedCatalogProjectionV1({entries:values[0],playgrounds:values[1]}),session=buildPlaygroundSession(variant,projection);requirePreparedSessionSelectionV1(projection,session,selection);requirePreparedComponentCutPlanV1(proof,invocation,control,selection);
+ const result=await stagePlaygroundSessionInternalV1(workspace,invocation,variant,projection,{proof,control});requirePreparedComponentCutV1(proof,invocation,control);return Object.freeze({...result,projection});
 }

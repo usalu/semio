@@ -8,6 +8,13 @@ fn invalid(message:&'static str)->Turn<Step>{Turn{result:Err(ValueError::literal
 fn placement(bytes:usize,grant:Grant,work:u64)->bool{work>0&&retained_clone_grant_admits(grant,Demand{copy_bytes:bytes,depth:1,..Default::default()})}
 fn placed(bytes:usize)->Turn<Step>{complete(Progress{copied_items:1,copied_bytes:bytes,..Default::default()},1)}
 impl OriginalCommandVarint{
+ /// 📏️ Quotes the next immutable-slice varint turn and its minimum work.
+ fn borrowed_next_demand(&self)->(Demand,u64){
+  if self.ready{return (Demand::default(),0)}
+  let bytes=if self.byte.is_some(){size_of::<Self>()}else{size_of::<Option<u8>>()+size_of::<usize>()};
+  (Demand{copy_bytes:bytes,depth:1,..Default::default()},1)
+ }
+
  /// 🔎️ Observes only a fully read scalar.
  pub fn value(&self)->Option<u64>{self.ready.then_some(self.value)}
  /// 📏️ A strict nested codec can reject an overlong scalar before transferring its frontier.
@@ -33,6 +40,23 @@ impl OriginalCommandVarint{
 #[value(crate="::semio_framework_value")]
 pub struct OriginalCommandField{phase:u8,maximum:usize,text:bool,length:usize,varint:OriginalCommandVarint,bytes:Option<Vec<u8>>,index:usize,continuations:u8,lower:u8,upper:u8,characters:usize}
 impl OriginalCommandField{
+ /// 📏️ Quotes one borrowed-slice field step, or its owned transfer after validation.
+ pub fn borrowed_next_demand(&self)->(Demand,u64){
+  let (copy,capacity,work)=match self.phase{
+   0=>(size_of::<Self>(),0,1),
+   1 if self.varint.value().is_none()=>return self.varint.borrowed_next_demand(),
+   1=>(size_of::<usize>()+size_of::<OriginalCommandVarint>()+size_of::<u8>(),0,1),
+   2 if self.bytes.is_none()=>(size_of::<Option<Vec<u8>>>(),self.length,1),
+   2=>(size_of::<u8>(),0,1),
+   3 if self.bytes.as_ref().is_some_and(|bytes|bytes.len()!=self.length)=>(size_of::<Vec<u8>>()+size_of::<usize>()+1,0,2),
+   3=>(size_of::<u8>(),0,1),
+   4 if self.index!=self.length=>(2*size_of::<usize>()+3*size_of::<u8>(),0,1),
+   4=>(size_of::<u8>(),0,1),
+   _=>{let output=if self.text{size_of::<Option<String>>()}else{size_of::<Option<Vec<u8>>>()};(size_of::<Self>()+output,0,1)},
+  };
+  (Demand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()},work)
+ }
+
  /// 🏁️ Borrows validated, completely copied field bytes without transferring their owner.
  pub fn characters(&self)->Option<usize>{(self.phase==5&&self.text).then_some(self.characters)}
  /// 📚️ Borrows completed field bytes.

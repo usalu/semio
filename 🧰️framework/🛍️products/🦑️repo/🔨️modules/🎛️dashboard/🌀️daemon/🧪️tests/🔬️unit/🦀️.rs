@@ -443,7 +443,7 @@ fn a_launch_becomes_one_session_per_process_with_services_first() {
     assert_eq!(group.members[0].command.env, [("A".to_string(), "2".to_string()), ("EXTRA".to_string(), "x".to_string())], "extra environment of the launch wins over the launch's own");
     let ids: BTreeSet<&str> = group.members.iter().chain(&group.requires).map(|member| member.session_id.as_str()).collect();
     assert_eq!(ids.len(), 3, "every session of a group has an identifier of its own");
-    assert!(ClientMsg::SpawnGroup { group_id: group.group_id.clone(), stop: group.stop, members: group.members.clone(), requires: group.requires.clone() }.validate().is_ok());
+    assert!(ClientMsg::SpawnGroup { group_id: group.group_id.clone(), stop: group.stop, members: group.members.clone(), requires: group.requires.clone(), receipt: None }.validate().is_ok());
     assert_ne!(SpawnGroup::from_launch(&compound, &[]).group_id, group.group_id, "two starts of the same launch are two groups");
 }
 
@@ -639,10 +639,11 @@ fn the_hello_of_a_connection_carries_only_variables_a_task_can_receive() {
 
 #[test]
 fn skew_between_client_and_daemon_is_described() {
-    let compatible = client::Skew { client_protocol: 2, daemon_protocol: 2, client_build: "a".into(), daemon_build: "b".into() };
+    let compatible = client::Skew { client_protocol: ipc::PROTOCOL, daemon_protocol: ipc::PROTOCOL, client_build: "a".into(), daemon_build: "b".into() };
     assert!(!compatible.incompatible() && compatible.describe().contains("build b") && compatible.describe().contains("build a"));
-    let incompatible = client::Skew { client_protocol: 3, daemon_protocol: 2, client_build: "a".into(), daemon_build: "a".into() };
-    assert!(incompatible.incompatible() && incompatible.describe().contains("protocol 2") && incompatible.describe().contains('3'));
+    let previous = ipc::PROTOCOL - 1;
+    let incompatible = client::Skew { client_protocol: ipc::PROTOCOL, daemon_protocol: previous, client_build: "a".into(), daemon_build: "a".into() };
+    assert!(incompatible.incompatible() && incompatible.describe().contains(&format!("protocol {previous}")) && incompatible.describe().contains(&ipc::PROTOCOL.to_string()));
 }
 // #endregion 🔖️Environment
 
@@ -676,6 +677,7 @@ fn every_scenario_of_the_daemon_features_is_proved_by_a_test() {
         ("Stopping escalates and killing reports the signal death", &["stopping_escalates_and_killing_reports_the_signal_death"]),
         ("Terminal input is queued and delivered in full", &["terminal_input_is_queued_and_delivered_in_full"]),
         ("Every Launched Process Owns One Selected Deadline", &["process_deadline_uses_shared_number_semantics_and_never_renews_on_continuations", "process_deadline_stops_external_descendants_despite_output_readiness_and_reconnect", "process_deadline_refuses_invalid_before_spawn_and_leaves_absent_or_zero_unbounded"]),
+        ("A signaled task retains its exit receipt and a restart replaces its running identity", &["an_exited_task_with_the_windows_pending_value_keeps_its_receipt_and_restarts"]),
     ]);
     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/🕹️control/🥒️.feature"), &sources, &[
         ("A launch starts services first and returns its ready address", &["a_launch_starts_services_first_members_in_order_and_stops_together"]),

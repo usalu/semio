@@ -1,0 +1,9 @@
+{
+  "rows": [
+    {"id": "live-caller-live-workspace", "repositoryRoot": "/checkout", "workspace": "/checkout", "accepted": true},
+    {"id": "live-caller-pinned-lane-workspace", "repositoryRoot": "/checkout", "workspace": "/lanes/repo", "accepted": false},
+    {"id": "snapshot-caller-its-original", "repositoryRoot": "/lanes/repo-2", "originalRoot": "/checkout", "workspace": "/checkout", "accepted": true},
+    {"id": "snapshot-caller-its-lane", "repositoryRoot": "/lanes/repo-2", "originalRoot": "/checkout", "workspace": "/lanes/repo-2", "accepted": true},
+    {"id": "snapshot-caller-another-lane", "repositoryRoot": "/lanes/repo-2", "originalRoot": "/checkout", "workspace": "/lanes/repo", "accepted": false}
+  ]
+}

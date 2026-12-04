@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "no-worker",
+      "kind": "local",
+      "reason": "no-idle-machine",
+      "attempted": false,
+      "failed": true
+    },
+    {
+      "id": "capacity",
+      "kind": "local",
+      "reason": "no-capable-worker",
+      "attempted": true,
+      "failed": true
+    },
+    {
+      "id": "lost",
+      "kind": "throw",
+      "reason": "lost response",
+      "attempted": true,
+      "failed": true
+    },
+    {
+      "id": "success",
+      "kind": "ran",
+      "reason": "",
+      "attempted": true,
+      "failed": false
+    }
+  ]
+}

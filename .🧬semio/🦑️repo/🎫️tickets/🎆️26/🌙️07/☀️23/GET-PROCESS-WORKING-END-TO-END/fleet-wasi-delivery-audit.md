@@ -1,0 +1,15 @@
+# Fleet WASI Delivery Audit
+
+The current remote-operation catalogue registers test-file, typecheck, graph, tools setup/verify, cache gc, leases status, fleet clean and doctor; it does not register cargo, run, a WASI build or artifact-producing operation. `repo cargo` exposes shared or isolated stores and prototype or release configurations locally, with parallelism; it is not a fleet-run verb. `repo fleet run` requires a Ready peer and selects OS/architecture properties. The most recent fleet worker reader reported zero ready workers, although its section was incomplete; g1-m04 was offline with a published zero-inode refusal and g1-m05 silent in tools.
+
+The existing remote operation sends the request and optional overlay, accepts a worker cut that covers rather than equals the requester cut, and returns bounded operation output or graph-generation adoption. It does not carry a WASI artifact or an exact source-bound producer receipt. The lower-level REAPI backend supports declared hermetic inputs and outputs and deduplicates identical actions, but this audit found no registered usable repository verb mapping these exact Process and Robotic Cargo WASI builds, held cut 6d2e8d2ccab5, validated capped profile and artifact egress onto that route. No remote compile was started. Keep the existing managed Cargo request rather than duplicating it or selecting an unproven profile.
+
+## Current revalidation
+
+Read-only recheck on 2026-12-03. The current authored remote catalogue allows `test-file`, `typecheck`, `graph`, `tools setup`, `tools verify`, `cache gc`, `leases status`, `fleet clean` and `doctor`. It has no Cargo or WASI build-and-artifact-return operation. `graph-generation` remains the only declared adoption. The current remote request contains the worker cut and optional overlay, while the result exposes bounded output, structured result and optional graph adoption; this does not establish exact held source, capped profile and component artifact custody.
+
+`repo fleet status --json --section=workers --lang=en` reported ready 0, working 14, silent 1, absent 1, with an explicit worker-reader timeout; these are an incomplete snapshot, not proof no eligible worker exists. Unlike the prior audit, g1-m04 is now reported working in workspace and g1-m05 working in dependencies.
+
+The named held source receipt still says root mode, consistent true, and `sha256:6d2e8d2ccab59bc874024a6438286a11a2ab9f0e003f2970319a49172b27d8c7`. The specifically identified Process build log is not a completed component artifact custody receipt; the known controller and build-process files did not provide completed outputs at this read. No verified current shared Process and Robotic WASI artifact pair with matching source, requested profile and custody was located. This is a targeted inspection, not a proof that no cache entry exists. The existing managed owner should continue; do not start an uncorrelated duplicate merely from lane or filename evidence.
+
+No build, deployment, remote action or broad cache scan was performed.

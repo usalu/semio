@@ -1,0 +1,25 @@
+{
+  "files": {
+    "pkg/__init__.py": "from . import leaf\n",
+    "pkg/api.py": "from pkg import (\n    leaf as item,\n)\nif True: import external.sub as ext; from . import peer\n",
+    "pkg/api.pyi": "def reader() -> int: ...\n",
+    "pkg/leaf.py": "from typing import Final\nFLAG: Final = True\n",
+    "pkg/peer.py": "from .api import reader\n",
+    "pkg/side.py": "\"\"\"import fake\"\"\"\n# from fake import mistake\ndef late():\n    import pkg.leaf as leaf\n    return leaf\n",
+    "with space.py": "import pkg.side, os\n"
+  },
+  "units": ["python:cycle:pkg.api", "python:file:with space.py", "python:pkg", "python:pkg.leaf", "python:pkg.side"],
+  "indexed": ["pkg/api.py", "pkg/removed.py", "dist/archived.py"],
+  "ignored": "dist/archived.py",
+  "cycleSources": ["pkg/api.py", "pkg/api.pyi", "pkg/peer.py"],
+  "cycleDependencies": [{"unit":"python:pkg","use":"interface"},{"unit":"python:pkg.leaf","use":"interface"}],
+  "cycleExternals": ["python-import:external@unpinned"],
+  "imports": {
+    "pkg/__init__.py": ["from . import leaf"],
+    "pkg/api.py": ["from pkg import leaf as item", "import external.sub as ext", "from . import peer"],
+    "pkg/leaf.py": ["from typing import Final"],
+    "pkg/peer.py": ["from .api import reader"],
+    "pkg/side.py": ["import pkg.leaf as leaf"],
+    "with space.py": ["import pkg.side, os"]
+  }
+}

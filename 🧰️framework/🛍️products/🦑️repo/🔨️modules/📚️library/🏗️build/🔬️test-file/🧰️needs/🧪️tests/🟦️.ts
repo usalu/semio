@@ -100,6 +100,9 @@ test("a machine without a repo binary has no managed tool and can provision none
  const ports=machineTestFileNeedsPortsV1({root,repo:undefined,environment:{},platform:"darwin"});
  expect(await ports.present(["cargo-nextest"],signal)).toEqual([]);
  await ports.provision(["cargo-nextest"],signal);
+ const cancelled=AbortSignal.abort(Error("tool check cancelled"));
+ await expect(ports.present(["cargo-nextest"],cancelled)).rejects.toThrow("tool check cancelled");
+ await expect(ports.provision(["cargo-nextest"],cancelled)).rejects.toThrow("tool check cancelled");
  expect(await ports.system("this-program-does-not-exist-h159",[])).toBe(false);
  expect(await ports.condition("x",{kind:"volume-headroom",reference:{file:"nothing/missing.json",pointer:"/a"},extraGibibytes:0} as never)).toBe(false);
  expect(await ports.condition("x",{kind:"volume-headroom",reference:{file:"package.json",pointer:"/nothing"},extraGibibytes:0} as never)).toBe(false);

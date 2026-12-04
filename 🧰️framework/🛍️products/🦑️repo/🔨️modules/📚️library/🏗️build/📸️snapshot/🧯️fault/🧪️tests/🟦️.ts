@@ -27,7 +27,7 @@ test("a path missing from both trees, a path outside the lane and a command outs
 }));
 
 test("the fault error names the path and the root in English and German and is never taken for a concurrent edit",()=>{
- const error=new SnapshotFaultErrorV1({kind:"outside-closure",path:"/l/.storybook",root:"/l"});
+ const error=new SnapshotFaultErrorV1({kind:"outside-closure",path:"/l/.storybook",root:"/l"},{});
  expect(error.code).toBe("snapshot-fault");expect(error.message).toContain("/l/.storybook");expect(error.message).toContain("not an edit by another process");expect(error.message).toContain("keine Änderung eines anderen Prozesses");
  expect(membershipChangeV1(error)).toBe(false);
  expect(new SnapshotFaultErrorV1({kind:"lane-gone",path:"/l/a",root:"/l"},{SEMIO_LANGUAGE:"de"}).message).not.toContain("removed from under");

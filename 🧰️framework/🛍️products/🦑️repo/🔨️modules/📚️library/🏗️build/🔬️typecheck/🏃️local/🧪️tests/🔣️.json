@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "output": "generated",
+  "target": "local-fixture:generate",
+  "outdated": "export const amount = 'stale';",
+  "generated": "export const amount = 7;",
+  "source": "import {amount} from './generated/amount.ts'; export const checked: number = amount;",
+  "invalid": "import {amount} from './generated/amount.ts'; export const checked: string = amount;",
+  "error": "TS2322"
+}

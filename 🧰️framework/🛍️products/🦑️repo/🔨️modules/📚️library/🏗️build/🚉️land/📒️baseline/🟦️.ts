@@ -1,4 +1,4 @@
-import {mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -11,9 +11,9 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 export type LandBaselineLanguageV1="en"|"de";
 export type LandBaselinePolicyV1=Readonly<typeof schema.definitions.Policy.const>;
 export type LandBaselineRowV1=Readonly<{file:string;status:"passed"|"failed"|"unknown";names:readonly string[];reason?:string;cached:boolean}>;
-export type LandBaselineRequestV1=Readonly<{files:readonly string[];language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>;
+export type LandBaselineRequestV1=Readonly<{files:readonly string[];fresh?:readonly string[];language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>;
 export type LandBaselinePortV1=(request:LandBaselineRequestV1)=>Promise<readonly LandBaselineRowV1[]>;
-export type LandBaselineVerdictV1="stage-caused"|"touched"|"unknown"|"live-red";
+export type LandBaselineVerdictV1="stage-caused"|"unknown"|"live-red";
 export type LandBaselineClassV1=Readonly<{verdict:LandBaselineVerdictV1;stage:readonly string[];preexisting:readonly string[]}>;
 export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[]}>;
 export type LandBaselineLedgerV1=LedgerV1;
@@ -40,16 +40,9 @@ export const landBaselineLedgerNameV1=(policy:LandBaselinePolicyV1=LAND_BASELINE
 /** 🧭️ The absolute path of the ledger of the live reds of a checkout (below its machine state). */
 export const landBaselineLedgerPathV1=(root:string,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):string=>join(machinePathV1(root,...policy.directory),policy.redsFile);
 
-/** 🖐️ Whether the stage touches a test file: it writes or deletes the file itself or any path in its folder (the tests folder with its fixtures and oracles), so such a test is never excused by the live tree. */
-export function landBaselineTouchedV1(file:string,paths:readonly string[]):boolean{
- const folder=file.includes("/")?file.slice(0,file.lastIndexOf("/")+1):"";
- return paths.some(path=>path===file||(folder!==""&&path.startsWith(folder)));
-}
-
-/** ⚖️ The verdict on one red test file: `touched` when the stage touches it, `unknown` when the live tree gave no verdict, `stage-caused` when the file passes on the live tree or fails here with a test (or a crash) that does not fail there, else `live-red` (every failing test fails on the live tree too, a crash only when the live file crashes without a named test). `stage` are the failing tests the stage caused, `preexisting` those that fail on the live tree too. */
-export function landBaselineClassifyV1(input:Readonly<{touched:boolean;names:readonly string[];live:Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[]}>}>):LandBaselineClassV1{
+/** ⚖️ The verdict on one red test file, by the identity of its failing tests alone (a test the stage touches is judged like any other): `unknown` when the live tree gave no verdict, `stage-caused` when the file passes on the live tree or fails here with a test (or a crash) that does not fail there, else `live-red` (every failing test fails on the live tree too, a crash only when the live file crashes without a named test). `stage` are the failing tests the stage caused, `preexisting` those that fail on the live tree too. */
+export function landBaselineClassifyV1(input:Readonly<{names:readonly string[];live:Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[]}>}>):LandBaselineClassV1{
  const names=[...new Set(input.names)].sort();
- if(input.touched)return {verdict:"touched",stage:names,preexisting:[]};
  if(input.live.status==="unknown")return {verdict:"unknown",stage:names,preexisting:[]};
  if(input.live.status==="passed")return {verdict:"stage-caused",stage:names,preexisting:[]};
  const known=new Set(input.live.names),stage=names.filter(name=>!known.has(name)),preexisting=names.filter(name=>known.has(name));
@@ -57,15 +50,15 @@ export function landBaselineClassifyV1(input:Readonly<{touched:boolean;names:rea
  return {verdict:stage.length===0?"live-red":"stage-caused",stage,preexisting};
 }
 
-/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision; a file the stage touches is never asked. Every refused file carries a bilingual suffix naming why. */
-export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];paths:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>}>):Promise<LandBaselineSplitV1>{
- const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures.filter(row=>!landBaselineTouchedV1(row.file,input.paths));
+/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` is measured on every run: its verdict depends on the whole tree). Every refused file carries a bilingual suffix naming why. */
+export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>}>):Promise<LandBaselineSplitV1>{
+ const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures;
  let rows:readonly LandBaselineRowV1[]=[];
- if(asked.length)try{rows=await input.port({files:asked.map(row=>row.file),language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
+ if(asked.length)try{rows=await input.port({files:asked.map(row=>row.file),...input.fresh?{fresh:input.fresh}:{},language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
  catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unknown" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
  const refused:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[];
  for(const row of input.failures){
-  const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unknown" as const,names:[],reason:text("unknown.no-verdict"),cached:false},touched=!asked.includes(row),verdict=landBaselineClassifyV1({touched,names:row.names,live});
+  const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unknown" as const,names:[],reason:text("unknown.no-verdict"),cached:false},verdict=landBaselineClassifyV1({names:row.names,live});
   if(verdict.verdict==="live-red"){
    preexisting.push(row.file);
    warnings.push(row.names.length?text("live-red",{file:row.file,count:row.names.length,names:row.names.join("; "),ledger}):text("live-red.crashed",{file:row.file,ledger}));
@@ -73,7 +66,7 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
   }
   refused.push({...row,names:verdict.stage});
   if(verdict.verdict==="stage-caused"&&row.names.length===0&&live.status==="passed")crashed.push(row.file);
-  suffix.set(row.file,verdict.verdict==="touched"?text("refused.touched"):verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
+  suffix.set(row.file,verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
  }
  const green=crashed.length&&input.retry!==undefined?await input.retry(crashed).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();}):new Set<string>();
  for(const file of crashed)if(green.has(file)){flaky.push(file);warnings.push(text("flaky",{file}));suffix.delete(file);}
@@ -122,9 +115,9 @@ export function landBaselineLedgerV1(root:string,now:number,policy:LandBaselineP
 }
 
 /** 🔎️ The fresh stored verdicts of files on the live tree: the key of each file (`undefined` when its inputs are too large to digest) and the stored row whose key equals it and whose age is within the maximum of its status. */
-export function landBaselineLookupV1(root:string,files:readonly string[],at:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):Readonly<{keys:ReadonlyMap<string,string|undefined>;hits:ReadonlyMap<string,RowV1>}>{
+export function landBaselineLookupV1(root:string,files:readonly string[],at:number,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1,fresh:ReadonlySet<string>=new Set()):Readonly<{keys:ReadonlyMap<string,string|undefined>;hits:ReadonlyMap<string,RowV1>}>{
  const toolchain=detectVerdictToolchainV1(root),known=landBaselineReadV1<{rows:readonly RowV1[]}>(join(machinePathV1(root,...policy.directory),policy.verdictsFile),"Verdicts")?.rows??[],keys=new Map(files.map(file=>[file,keyOf(root,file,toolchain)] as const)),hits=new Map<string,RowV1>();
- for(const file of files){const key=keys.get(file),row=key===undefined?undefined:known.find(found=>found.file===file&&found.key===key&&at-found.at<=(found.status==="passed"?policy.passedMaximumAgeMs:policy.failedMaximumAgeMs));if(row!==undefined)hits.set(file,row);}
+ for(const file of files){const key=keys.get(file),row=key===undefined||fresh.has(file)?undefined:known.find(found=>found.file===file&&found.key===key&&at-found.at<=(found.status==="passed"?policy.passedMaximumAgeMs:policy.failedMaximumAgeMs));if(row!==undefined)hits.set(file,row);}
  return {keys,hits};
 }
 
@@ -138,8 +131,8 @@ export function landBaselineCurrentV1(root:string,policy:LandBaselinePolicyV1=LA
 export function landBaselineV1(setup:LandBaselineSetupV1):LandBaselinePortV1{
  const policy=setup.policy??LAND_BASELINE_POLICY_V1,now=setup.now??Date.now,root=setup.root,verdicts=join(machinePathV1(root,...policy.directory),policy.verdictsFile);
  return async request=>{
-  const at=now(),{keys,hits}=landBaselineLookupV1(root,request.files,at,policy),hit=(file:string):RowV1|undefined=>hits.get(file);
-  const missing=request.files.filter(file=>hit(file)===undefined);
+  const at=now(),{keys,hits}=landBaselineLookupV1(root,request.files,at,policy,new Set(request.fresh)),hit=(file:string):RowV1|undefined=>hits.get(file);
+  const absent=(file:string):boolean=>!existsSync(join(root,file)),missing=request.files.filter(file=>hit(file)===undefined&&!absent(file));
   if(missing.length)request.notice?.(landBaselineTextV1(request.language,"progress.run",{count:missing.length,cached:request.files.length-missing.length}));
   const measured=missing.length?await measure(setup,request,missing):new Map<string,MeasureV1>(),fresh:RowV1[]=[];
   for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&row.status!=="unknown"&&storable(row.names,policy))fresh.push({file,key,status:row.status,names:row.names,at});}
@@ -151,6 +144,7 @@ export function landBaselineV1(setup:LandBaselineSetupV1):LandBaselinePortV1{
   return request.files.map((file):LandBaselineRowV1=>{
    const row=hit(file);
    if(row!==undefined)return {file,status:row.status,names:row.names,cached:true};
+   if(absent(file))return {file,status:"unknown",names:[],reason:landBaselineTextV1(request.language,"unknown.new-file"),cached:false};
    const found=measured.get(file)??{status:"unknown" as const,names:[],reason:landBaselineTextV1(request.language,"unknown.no-verdict")};
    return {file,status:found.status,names:found.names,...found.reason===undefined?{}:{reason:found.reason},cached:false};
   });

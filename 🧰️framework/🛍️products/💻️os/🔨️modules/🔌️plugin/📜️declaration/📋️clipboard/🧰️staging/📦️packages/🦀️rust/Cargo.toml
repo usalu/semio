@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-decl-clipboard-staging"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Original-source staging of retained clipboard completion owners"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-decl-clipboard-staging"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-plugin-decl-app = { path = "../../../../🧩️app/📦️packages/🦀️rust" }
+semio-plugin-decl-emission = { path = "../../../../📨️emission/📦️packages/🦀️rust" }

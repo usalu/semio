@@ -22,7 +22,7 @@ fn every_example_renders_a_non_empty_canvas() {
         let layers = crate::bitmap_layers_json("in", snapshot.input.width, snapshot.input.height, &snapshot.input.palette, &snapshot.input.indices().expect("the example decodes"), &[]);
         assert!(layers.len() > 2, "an example sample draws real layers");
         assert!(layers.contains("in-extent"));
-        assert!(render(&snapshot, &BitmapInputWindowConfig::default()).is_ok(), "the surface assembles");
+        assert!(render(&snapshot, &BitmapInputWindowConfig::default(), semio_ui_locale::Locale::En).is_ok(), "the surface assembles");
     }
 }
 

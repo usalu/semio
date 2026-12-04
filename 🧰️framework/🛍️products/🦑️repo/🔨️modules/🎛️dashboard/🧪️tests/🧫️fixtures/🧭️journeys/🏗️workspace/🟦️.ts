@@ -15,6 +15,25 @@ export async function runScriptProgram(): Promise<void> {
     out("WORDS-READY type words, `quit` ends");
     await lines((line) => { out(`ECHO:${line}`); return line === "quit"; });
     out("WORDS-BYE");
+  } else if (mode === "test-file-argv") {
+    out(`TEST-FILE-ARGV ${JSON.stringify(rest)}`);
+    const origin = process.env.JOURNEY_TEST_WORKER;
+    if (origin && rest[1] === "--remote-only") {
+      process.once("SIGINT", () => {
+        writeFileSync(1, `[${origin}] FLEET-TEST-STOPPED\n`);
+        process.exit(130);
+      });
+      out(`[${origin}] FLEET-TEST-ACCEPTED`);
+      await lines(() => false);
+    }
+  } else if (mode === "receipt") {
+    let input = "";
+    process.once("SIGINT", () => {
+      writeFileSync(1, `CANCEL-RECEIPT ${input}\n`);
+      process.exit(Number(rest[0]));
+    });
+    out("RECEIPT-READY");
+    await lines((line) => { input = line; out(`RECEIPT-INPUT ${input}`); });
   } else if (mode === "serve") {
     const port = Number(process.env.JOURNEY_PORT);
     const server = Bun.serve({ port, hostname: "127.0.0.1", fetch: async (request) => { if (process.env.JOURNEY_HTTP_DELAY) await Bun.sleep(Number(process.env.JOURNEY_HTTP_DELAY)); return process.env.JOURNEY_HTTP_GATE && !existsSync(process.env.JOURNEY_HTTP_GATE) ? new Response("warming", { status: 503 }) : new Response(`journey-ok ${mark} ${new URL(request.url).pathname}`); } });

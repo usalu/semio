@@ -1,0 +1,20 @@
+{
+  "copyBytes": 24,
+  "work": 1,
+  "expected": {
+    "replyRetained": true,
+    "cancellation": true,
+    "recoveredCopyBytes": 24,
+    "childBytesAfter": 0,
+    "scopeOpenAfter": false,
+    "sameWork": true
+  },
+  "failedCandidate": {
+    "cancelled": true,
+    "unfundedClose": "pending",
+    "foreignClose": "refused",
+    "sameCandidate": true,
+    "paidClose": "closed"
+  },
+  "missingReadyCandidate": "refused"
+}

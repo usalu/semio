@@ -12,6 +12,8 @@ impl<V: StableRevisionView> XmlRevisionView for Subtree<'_, V> {
     fn root(&self) -> Self::Node { self.root }
     fn header(&self, node: Self::Node) -> (&super::XmlNode, Option<usize>) { self.source.header(node) }
     fn child(&self, node: Self::Node, index: usize) -> Option<Self::Node> { self.source.child(node, index) }
+    fn attribute_count(&self, node: Self::Node) -> Option<usize> { self.source.attribute_count(node) }
+    fn attribute(&self, node: Self::Node, index: usize) -> Option<(&str, &str)> { self.source.attribute(node, index) }
 }
 impl<V: StableRevisionView> StableRevisionView for Subtree<'_, V> {}
 impl<V: StableRevisionView> XmlRevisionView for Arc<V> {
@@ -19,6 +21,8 @@ impl<V: StableRevisionView> XmlRevisionView for Arc<V> {
     fn root(&self) -> Self::Node { self.as_ref().root() }
     fn header(&self, node: Self::Node) -> (&super::XmlNode, Option<usize>) { self.as_ref().header(node) }
     fn child(&self, node: Self::Node, index: usize) -> Option<Self::Node> { self.as_ref().child(node, index) }
+    fn attribute_count(&self, node: Self::Node) -> Option<usize> { self.as_ref().attribute_count(node) }
+    fn attribute(&self, node: Self::Node, index: usize) -> Option<(&str, &str)> { self.as_ref().attribute(node, index) }
 }
 impl<V: StableRevisionView> StableRevisionView for Arc<V> {}
 
@@ -27,6 +31,8 @@ impl<V: StableRevisionView> XmlRevisionView for &V {
     fn root(&self) -> Self::Node { (*self).root() }
     fn header(&self, node: Self::Node) -> (&super::XmlNode, Option<usize>) { (*self).header(node) }
     fn child(&self, node: Self::Node, index: usize) -> Option<Self::Node> { (*self).child(node, index) }
+    fn attribute_count(&self, node: Self::Node) -> Option<usize> { (*self).attribute_count(node) }
+    fn attribute(&self, node: Self::Node, index: usize) -> Option<(&str, &str)> { (*self).attribute(node, index) }
 }
 impl<V: StableRevisionView> StableRevisionView for &V {}
 
@@ -145,10 +151,10 @@ impl<V: StableRevisionView, P: AsRef<[usize]>> StableRevisionAddressCursor<V, P>
         match self.phase {
             A::Ancestor => {
                 if self.depth == path.len() { self.phase = A::Subtree; return Ok((1, S::Progress)); }
-                let (header, children) = source.header(node);
+                let (_, children) = source.header(node);
                 let children = children.ok_or("revision address descends through a non-element")?;
                 if path[self.depth] >= children { return Err("revision address child is missing"); }
-                self.header.advance_header(stream, header, Some(children), 1)?;
+                self.header.advance_view(stream, source, node, Some(children), 1)?;
                 if self.header.is_complete() {
                     self.header = RevisionNodeHeaderCursor::default();
                     self.phase = A::ChildIndex;
@@ -161,8 +167,8 @@ impl<V: StableRevisionView, P: AsRef<[usize]>> StableRevisionAddressCursor<V, P>
             }
             A::Siblings => {
                 if let Some(sibling) = self.sibling_node {
-                    let (header, children) = source.header(sibling);
-                    self.header.advance_header(stream, header, children, 1)?;
+                    let (_, children) = source.header(sibling);
+                    self.header.advance_view(stream, source, sibling, children, 1)?;
                     if self.header.is_complete() {
                         self.header = RevisionNodeHeaderCursor::default();
                         self.sibling_node = None;

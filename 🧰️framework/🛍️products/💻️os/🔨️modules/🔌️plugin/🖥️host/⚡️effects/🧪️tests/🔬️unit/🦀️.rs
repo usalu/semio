@@ -87,7 +87,7 @@ impl InteractiveJob for RecordingRouterJob {
         self.begin_close();
         let grant=cx.retained_grant();if cx.retirement_should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
         use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetirementTurnError};
-        if let Some(writer)=self.writer.as_mut(){if writer.terminal_is_empty(){let copied_bytes=std::mem::size_of::<Option<RetainedPayloadBuilder>>();if grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_depth==0{return Ok(InteractiveJobCloseStep::Blocked)}let progress=RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()};cx.consume_retained(progress)?;drop(self.writer.take());cx.consume_fuel(1);return Ok(InteractiveJobCloseStep::Pending{progress})}return close_original_granted_step(cx,|grant|{let turn=writer.close_step_granted(grant);semio_framework_value::RetainedWorkOutcome{result:turn.result.map(|step|InteractiveJobCloseStep::Pending{progress:step.progress()}),work:turn.work}})}
+        if let Some(writer)=self.writer.as_mut(){if writer.terminal_is_empty(){let copied_bytes=std::mem::size_of::<Option<RetainedPayloadBuilder>>();if grant.maximum_items==0||grant.maximum_copy_bytes<copied_bytes||grant.maximum_depth==0{return Ok(InteractiveJobCloseStep::Blocked)}let progress=RetainedCloneProgress{copied_items:1,copied_bytes,..Default::default()};cx.consume_retained(progress)?;drop(self.writer.take());cx.consume_fuel(1);return Ok(InteractiveJobCloseStep::Pending{progress})}let demand=writer.retirement_demands()?;return semio_framework_job::close_original_retained_effect_step(cx,demand,|effect|writer.close_step(effect).result)}
         let demand=self.close_demands();
         close_original_granted_step(cx,|grant|{
             let calls=&mut self.calls;
@@ -441,6 +441,20 @@ async fn backbone_delta_fanout_coalesces_a_burst_for_the_same_uri() {
     assert_eq!(drained, vec![b"delta-2".to_vec()], "a burst of deltas for the SAME uri must collapse to the latest");
 }
 //#endregion 📡️BackboneTests
+
+#[test]
+fn router_fault_close_requires_nested_writer_authority() {
+    let mut original=OriginalRouterFixture::new();
+    let mut job=FaultRouterEffectJob{detail:Some(b"fault".to_vec()),writer:Some(RetainedPayloadBuilder::new(JobPayloadStream::Fault)),cursor:0,closing:false};
+    original.caller.turn(ROUTER_ORIGINAL_STOCK,|cx|{let turn=job.writer.as_mut().unwrap().advance_initialization(cx);receive_original_retained_work(cx,turn)?;Ok(())}).unwrap();
+    assert!(job.writer.as_ref().unwrap().is_initialized());
+    job.begin_close();
+    let depth=job.next_close_depth_demand().unwrap();assert!(depth>1);
+    let mut denied=ROUTER_ORIGINAL_STOCK;denied.maximum_depth=depth-1;
+    let step=original.close(&mut job,denied);assert_eq!(step.progress(),Default::default());assert!(job.writer.as_ref().unwrap().is_initialized());
+    for _ in 0..32{if job.terminal_is_empty(){break}original.close(&mut job,ROUTER_ORIGINAL_STOCK);}
+    assert!(job.terminal_is_empty());original.finish();
+}
 
 #[test]
 fn router_effect_original_sources_keep_capacity_until_funded_close() {

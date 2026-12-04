@@ -1,0 +1,2 @@
+H440e staged at /Users/ueli/semio-wave-sp/1201/R6/H440 (H440d + warden live-red repair: fixture rows + 6 TS cases get compressedGrowthMegabytesPerMinute:512 since compressed counts only at critical pressure or growth); 3 warden tests pass; next tsc, H444c
+H444c at /Users/ueli/semio-wave-sp/1201/R6/H444 (README three-way merged onto H440e). queue updated, coordination posted. Retired; typecheck left to the train gate.

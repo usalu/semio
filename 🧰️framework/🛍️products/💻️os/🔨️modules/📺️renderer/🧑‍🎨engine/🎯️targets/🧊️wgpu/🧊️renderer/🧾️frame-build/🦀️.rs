@@ -204,6 +204,22 @@ impl FrameEnginePackets {
         let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes: demand.release_bytes, ..empty };
         Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } })
     }
+
+    pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        let grant = cx.retained_grant();
+        if let Some(packet) = self.last_mut() {
+            if !packet.terminal_is_empty() {
+                return frame_received_child(packet.close_step(cx), grant, packet.terminal_is_empty());
+            }
+            if let Some(step) = frame_inline_gate(grant, 0).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? {
+                return Ok(step);
+            }
+            self.pop();
+            return frame_receive_close(frame_inline_progress(0), cx);
+        }
+        let demand = self.backing_retirement_demands();
+        frame_original_primitive_close(cx, demand, |grant| self.close_backing_step(grant))
+    }
 }
 
 pub struct AppFrameBuild {
@@ -386,9 +402,8 @@ impl FrameBuildCursor {
             self.icon_upload=None;return frame_receive_close(frame_inline_progress(0),cx);
         }
         if !self.engine_packets.terminal_is_empty() {
-            if !self.engine_packets.is_empty() { return frame_receive_close(frame_unpriced_child(),cx); }
-            let demand = self.engine_packets.backing_retirement_demands();
-            return frame_original_primitive_close(cx,demand,|grant|self.engine_packets.close_backing_step(grant));
+            let step = self.engine_packets.close_step(cx);
+            return frame_received_child(step, grant, self.engine_packets.terminal_is_empty());
         }
         if self.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() }); }
         frame_receive_close(frame_unpriced_child(),cx)
@@ -495,6 +510,7 @@ impl AppFrameAfterChrome {
 
     fn close_original_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
         if cx.should_yield(){return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
+        if self.input_candidate.is_some() { return Ok(InteractiveJobCloseStep::Blocked); }
         let grant=cx.retained_grant();
         if self.draw_rejected.is_some(){return frame_receive_close(frame_unpriced_child(),cx)}
         if let Some(owner)=self.upload_rejected.as_mut(){
@@ -518,10 +534,43 @@ impl AppFrameAfterChrome {
             if let Some(step)=frame_inline_gate(grant,0).map_err(|error|semio_framework_job::OriginalTurnFailure::debit_original(error,cx))?{return Ok(step)}
             self.retirement=None;return frame_receive_close(frame_inline_progress(0),cx);
         }
+        if let Some(packets) = self.engine_packets.as_mut() {
+            if !packets.terminal_is_empty() {
+                let step = packets.close_step(cx);
+                return frame_received_child(step, grant, packets.terminal_is_empty());
+            }
+            if let Some(step) = frame_inline_gate(grant, 0).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? {
+                return Ok(step);
+            }
+            self.engine_packets = None;
+            return frame_receive_close(frame_inline_progress(0), cx);
+        }
+        if self.cursor_wake.is_some() {
+            if let Some(step) = frame_inline_gate(grant, 0).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? {
+                return Ok(step);
+            }
+            self.cursor_wake = None;
+            return frame_receive_close(frame_inline_progress(0), cx);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.job_progress.is_some() {
+            if let Some(step) = frame_inline_gate(grant, 0).map_err(|error| semio_framework_job::OriginalTurnFailure::debit_original(error, cx))? {
+                return Ok(step);
+            }
+            self.job_progress = None;
+            return frame_receive_close(frame_inline_progress(0), cx);
+        }
+        if self.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: RetainedCloneProgress::default() }); }
         frame_receive_close(frame_unpriced_child(),cx)
     }
 
-    pub fn terminal_is_empty(&self)->bool{self.resource_input.is_none()&&self.input_candidate.is_none()&&self.upload_rejected.is_none()&&self.draw_rejected.is_none()&&self.engine_packets.is_none()&&self.cursor_wake.is_none()&&self.retirement.is_none()}
+    pub fn terminal_is_empty(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.job_progress.is_some() { return false; }
+        self.resource_input.is_none() && self.input_candidate.is_none() && self.upload_rejected.is_none()
+            && self.draw_rejected.is_none() && self.engine_packets.is_none() && self.cursor_wake.is_none()
+            && self.retirement.is_none()
+    }
 
 }
 

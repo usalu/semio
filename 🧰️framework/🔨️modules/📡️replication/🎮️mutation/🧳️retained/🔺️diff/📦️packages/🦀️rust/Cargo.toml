@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-replication-retained-diff"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+
+[package.metadata.semio]
+role = "framework"
+id = "replication-retained-diff"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-mutation-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
+semio-framework-replication-mutation = { path = "../../../../📦️packages/🦀️rust" }
+semio-framework-replication-mutation-messages = { path = "../../../../📨️messages/📦️packages/🦀️rust" }
+semio-framework-replication-retained-field = { path = "../../../🪡️field/📦️packages/🦀️rust" }
+semio-framework-value.workspace = true
+semio-framework-value-native-owned.workspace = true
+semio-framework-value-persistent.workspace = true
+semio-framework-value-snapshot-projection.workspace = true

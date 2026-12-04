@@ -1,0 +1,13 @@
+# Viewer Close Prior Outcome Audit
+
+The Cut9 Viewer report records instance 2 close failure as `plugin.internal.prior-outcome`; it does not contain a continuation, checked-out job fault detail, or cancellation verdict. The earlier `worldPick` action was rejected at the host ledger and is not evidence of this failure’s cause. The captured report cannot establish whether the current checkout fixes the underlying close failure.
+
+The current close pump folds a checked-out continuation and Fault or Cancelled outcomes into one `faulted` flag and only reports `PriorOutcome` after the session drains. Continuation tracing is gated by runtime diagnostics; checked-out Fault bytes are copied only for tests. The close fault formatter includes `last_reading` only for ZeroProgress, and acknowledgement can overwrite that reading.
+
+A safe diagnostic design preserves a small typed discriminator (continuation callback, qualification, receipt qualification, worker fault, or cancellation) through terminal session draining and exposes it on the existing fault without changing the cleanup or retirement verdict. A separate bounded, admitted retained-owner design is needed to preserve arbitrary worker fault detail. A focused test should inject each outcome, confirm its distinct diagnosis after session draining, and verify unchanged terminal behavior. A fresh capture can then establish the actual cause before a behavioral fix. Product source was not modified.
+
+## Bounded diagnostic change
+
+The close checkout now records one fixed atomic category: continuation callback, qualification, receipt qualification, cause-less continuation, worker Fault or Cancelled. The existing final `plugin.internal.prior-outcome` message reads that static category after the original session drains. It does not copy arbitrary fault bytes and does not change the stored cleanup verdict or terminal ordering. The zero-progress reading remains unchanged. This identifies the class of a future observed failure; it does not establish the old Viewer failure cause.
+
+`close_prior_outcome_discriminator_survives_session_drain` in `semio-plugin-tests-10 --lib` uses six language-neutral vectors to check continuation precedence and each label, drains the actual terminal test session, and asserts the original fault code and diagnostic. The test seeds the category directly rather than injecting all worker outcomes, so it is not end-to-end classification evidence. A lightweight fixture/precedence check passed; no Rust test was run. The real Rust source walker measured that test crate at 252,850 bytes / 16 reads, below its declared limit at this snapshot.

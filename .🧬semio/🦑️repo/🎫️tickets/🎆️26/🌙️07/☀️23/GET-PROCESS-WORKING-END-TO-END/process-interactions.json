@@ -24,7 +24,7 @@
   "settleMs": 500
  },
  {
-  "name": "reopen example select",
+  "name": "reopen example select after No example",
   "js": "(async()=>'o')()",
   "pointer": "(async()=>{const e=document.querySelector('[role=combobox]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()",
   "settleMs": 1000
@@ -41,7 +41,7 @@
   "settleMs": 500
  },
  {
-  "name": "reopen example select",
+  "name": "reopen example select after Demo",
   "js": "(async()=>'o')()",
   "pointer": "(async()=>{const e=document.querySelector('[role=combobox]');const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()",
   "settleMs": 1000

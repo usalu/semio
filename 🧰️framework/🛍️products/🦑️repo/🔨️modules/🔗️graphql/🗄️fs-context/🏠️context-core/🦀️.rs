@@ -1,6 +1,7 @@
 //! 🏛️ Context core of the production context: the filesystem repo context, its construction, accessors, wiring of the ticket, goal and todo aggregates and its readers. See [`super`].
 
 use super::*;
+use semio_framework_repo_tickets::NullIssueTracker;
 
 //#region 🗄️FsRepoContext
 /// 🗄️ The production context: every aggregate answered from the repository on disk through the
@@ -8,12 +9,23 @@ use super::*;
 pub struct FsRepoContext {
     pub(super) root: std::path::PathBuf,
     pub(super) codebase: Codebase,
+    cancelled: Option<Box<dyn Fn() -> bool + Send + Sync>>,
 }
 
 impl FsRepoContext {
     /// 🆕️ Opens the context of one repository root.
     pub fn open(root: &std::path::Path) -> FsRepoContext {
-        FsRepoContext { root: root.to_path_buf(), codebase: Codebase::new(root) }
+        FsRepoContext { root: root.to_path_buf(), codebase: Codebase::new(root), cancelled: None }
+    }
+
+    /// 🛑️ Observes transport cancellation between records in a collection read.
+    pub fn with_cancellation(mut self, cancelled: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        self.cancelled = Some(Box::new(cancelled));
+        self
+    }
+
+    pub(super) fn may_read(&self) -> bool {
+        self.cancelled.as_ref().is_none_or(|cancelled| !cancelled())
     }
 
     /// 🏠️ The repository root the context reads.
@@ -51,6 +63,22 @@ impl FsRepoContext {
         body(&service)
     }
 
+    /// 📚️ Reads ticket storage without assembling interaction metadata or management ports.
+    pub(super) fn with_ticket_reads<R>(&self, body: impl FnOnce(&TicketService<'_, FileTicketStore, NullIssueTracker, TicketSystemClock, CoordinatorEventSink>) -> R) -> R {
+        body(&TicketService::new(self.layout(), &FileTicketStore::new(), &NullIssueTracker, &TicketSystemClock, &CoordinatorEventSink))
+    }
+
+    /// 🗂️ Visits dated ticket records after a key without decoding earlier documents.
+    pub fn visit_ticket_page(&self, date: [Option<i64>; 3], after: Option<([i64; 3], &str)>, permit: impl FnMut() -> bool, visit: impl FnMut(Ticket) -> bool) {
+        let key = after.map(|([year, month, day], slug)| TicketId::new(year, month, day, slug));
+        self.with_ticket_reads(|service| service.visit_page(date, key.as_ref(), permit, visit));
+    }
+
+    /// 🔍️ Finds a ticket by its full slug or leaf name without opening a management connection.
+    pub fn ticket_for_slug(&self, slug: &str) -> Result<Ticket, ContextError> {
+        self.with_ticket_reads(|service| service.find_by_slug(slug)).map_err(|error| ContextError::new(error.message))
+    }
+
     /// 🎯️ Runs one operation against the goal aggregate bound to this repository.
     pub fn with_goals<R>(&self, no_management: bool, body: impl FnOnce(&Goals<'_>) -> R) -> R {
         let store = FsGoalStore::new(&self.root);
@@ -66,7 +94,7 @@ impl FsRepoContext {
     pub(super) fn with_todos<R>(&self, body: impl FnOnce(&Todos<'_>) -> R) -> R {
         let tree = FsTodoTree::new(&self.root);
         let emitter = CoordinatorEmitter;
-        body(&Todos::new(&tree, &emitter, &self.author()))
+        body(&Todos::new(&tree, &emitter, &self.author()).with_observer(&|_| self.may_read()))
     }
 
     pub(super) fn considered(&self) -> CodebaseContext<'_> {
@@ -81,10 +109,10 @@ impl FsRepoContext {
     }
 
     pub(super) fn ticket(&self, year: i64, month: i64, day: i64, slug: &str) -> Result<Ticket, ContextError> {
-        self.with_tickets(McpClientKind::Generic, |service| service.read(&TicketId::new(year, month, day, slug))).map_err(|error| ContextError::new(error.message))
+        self.with_ticket_reads(|service| service.read(&TicketId::new(year, month, day, slug))).map_err(|error| ContextError::new(error.message))
     }
 
-    pub(super) fn ticket_by_id(&self, id: &str) -> Result<Ticket, ContextError> {
+    pub fn ticket_by_id(&self, id: &str) -> Result<Ticket, ContextError> {
         let id = TicketId::parse(id).map_err(|error| ContextError::new(error.message))?;
         self.ticket(id.year, id.month, id.day, &id.slug)
     }

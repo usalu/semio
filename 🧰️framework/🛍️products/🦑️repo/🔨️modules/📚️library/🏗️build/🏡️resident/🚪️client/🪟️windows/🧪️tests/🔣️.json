@@ -1,0 +1,29 @@
+[
+  {
+    "name": "drive",
+    "canonicalRoot": "\\\\?\\C:\\Users\\Example\\checkout",
+    "root": "C:\\Users\\Example\\checkout",
+    "profile": "C:\\Users\\Example\\AppData\\Local",
+    "worktree": "437de0dfa94e",
+    "endpoint": "\\\\.\\pipe\\semio-repo--1-437de0dfa94e",
+    "key": "C:\\Users\\Example\\AppData\\Local\\semio\\repo\\437de0dfa94e\\key"
+  },
+  {
+    "name": "unc",
+    "canonicalRoot": "\\\\?\\UNC\\server\\share\\checkout",
+    "root": "\\\\server\\share\\checkout",
+    "profile": "D:\\Temp",
+    "worktree": "bd67eddaddb9",
+    "endpoint": "\\\\.\\pipe\\semio-repo--1-bd67eddaddb9",
+    "key": "D:\\Temp\\semio\\repo\\bd67eddaddb9\\key"
+  },
+  {
+    "name": "plain",
+    "canonicalRoot": "e:\\Checkout With Spaces\\Prüfung",
+    "root": "e:\\Checkout With Spaces\\Prüfung",
+    "profile": "E:\\Users\\Ada\\AppData\\Local",
+    "worktree": "ac93f4791bf3",
+    "endpoint": "\\\\.\\pipe\\semio-repo--1-ac93f4791bf3",
+    "key": "E:\\Users\\Ada\\AppData\\Local\\semio\\repo\\ac93f4791bf3\\key"
+  }
+]

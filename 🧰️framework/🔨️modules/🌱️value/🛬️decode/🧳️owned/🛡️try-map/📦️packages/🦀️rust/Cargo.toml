@@ -30,3 +30,7 @@ semio-framework-value-derive = { path = "../../../../../✨️derive/📦️pack
 semio-framework-value-testing-admission = { path = "../../../../../🧪️testing/📥️admission/📦️packages/🦀️rust" }
 semio-framework-value-testing-allocator = { path = "../../../../../🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 serde_json = { workspace = true }
+
+[[test]]
+name = "depth"
+path = "tests/depth.rs"

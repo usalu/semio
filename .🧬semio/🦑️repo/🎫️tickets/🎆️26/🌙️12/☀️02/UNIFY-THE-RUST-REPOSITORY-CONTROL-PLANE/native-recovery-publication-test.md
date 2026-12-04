@@ -1,0 +1,7 @@
+# Native recovery publication test
+
+The existing fixture extracts the real `runBuildScript` implementation, compiles it independently with TypeScript and esbuild and supplies system ports for eight neutral Linux, macOS and Windows cases. It caught the underlying exception before comparing event order, which previously made the failure look like an unexplained empty event list. The focused run through Recovery Seed exposed `ReferenceError: checkResourceLeaseControl is not defined`. The recovery implementation now checks its Original around projecting and publishing the Rust UI inputs, but the test still supplied only its earlier Cargo and publication ports. [Focused red run](🗑️generated/installer-recovery-publication-red.log)
+
+The fixture now supplies the UI input port and the exact Original control. It verifies control identity at the UI boundary, the same projected input object at publication and the checkpoint passed into that publication. SQLite independently checks that UI input preparation precedes Cargo, and that artifact verification and staging follow only on success. Each refusal still preserves the compiler’s original exception.
+
+The full-file rerun temporarily stopped at a duplicate declaration in an adjacent test while that test was being edited. The exact recovery test and its compiler helper passed through Recovery Seed when loaded in memory by the TypeScript parser, using the same Bun assertions, SQLite oracle and both compiler paths. [Isolated recovery result](🗑️generated/installer-recovery-publication-isolated.log)

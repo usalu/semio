@@ -1,0 +1,6 @@
+[
+  {"memoVersion":1,"membershipMatches":true,"graphMatches":true,"accepted":true},
+  {"memoVersion":2,"membershipMatches":true,"graphMatches":true,"accepted":false},
+  {"memoVersion":1,"membershipMatches":false,"graphMatches":true,"accepted":false},
+  {"memoVersion":1,"membershipMatches":true,"graphMatches":false,"accepted":false}
+]

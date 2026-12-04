@@ -85,6 +85,7 @@ semio-s-artifact-process-process3d-commands = { workspace = true }
 semio-s-artifact-process-process3d-config = { workspace = true }
 semio-s-artifact-process-process3d-examples = { workspace = true }
 semio-s-artifact-process-process3d-host = { workspace = true }
+semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-s-artifact-process-process3d-io = { workspace = true }
 semio-s-artifact-process-process3d-kit = { workspace = true }
 semio-s-artifact-process-process3d-model = { workspace = true }
@@ -101,7 +102,6 @@ semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰
 semio-s-artifact-process-process3d-harness = { workspace = true }
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
-semio-s-artifact-process-process3d-inferences = { workspace = true }
 semio-framework-trace = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-async-macros = { workspace = true }
@@ -117,3 +117,11 @@ semio-s-artifact-process-process3d-mutations = { workspace = true, features = ["
 [[test]]
 name = "original_host_configuration"
 path = "../../🧪️tests/🏛️host-configuration/🦀️.rs"
+
+[[test]]
+name = "process3d_production_and_clipboard"
+path = "../../🧪️tests/🔬️unit/🧩️production-and-clipboard/🦀️.rs"
+
+[[test]]
+name = "process3d_operation_progress"
+path = "../../🧪️tests/📶️progress/🦀️.rs"

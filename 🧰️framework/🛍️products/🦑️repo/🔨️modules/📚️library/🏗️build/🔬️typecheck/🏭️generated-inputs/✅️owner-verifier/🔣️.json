@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "target": "@semio-tech/assets:build",
+  "verifier": "🧰️framework/🔨️modules/🖼️assets/🏗️builder/📦️publication/✅️verify/🟦️.ts",
+  "inputs": [
+    "🧰️framework/📦️packages/🟦️typescript/🪪️identity/🧩️grapheme/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🏗️builder/📽️projection/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/**/*.svg",
+    "🧰️framework/🔨️modules/🖼️assets/🏗️builder/📦️publication/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📋️project.json",
+    "🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/📜️script.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/**/*.svg",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🏗️builder/📽️projection/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🔣️shortcodes.json",
+    "🧰️framework/🔨️modules/🪪️identity/🧩️grapheme/🟦️.ts"
+  ],
+  "roots": [
+    "🧰️framework/🔨️modules/🖼️assets/README.md",
+    "🧰️framework/🔨️modules/🖼️assets/🌱️metabolism/🔣️icons/🤖️generated",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔏️digest",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🔣️.json",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🔤️shortcodes/🦀️.rs",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icon_svgs",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🐍️.py",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🔷️.cs",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🖼️icons/🟦️.ts",
+    "🧰️framework/🔨️modules/🖼️assets/🔣️icons/🤖️generated/🪪️icon-name/🦀️.rs"
+  ]
+}

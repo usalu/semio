@@ -1,0 +1,49 @@
+{
+  "variant": "s",
+  "mode": "prototype",
+  "catalog": "/invalid",
+  "expected": "reject",
+  "selectionCases": [
+    {
+      "ids": [
+        "space",
+        "base",
+        "gis",
+        "stdio"
+      ],
+      "accepted": true
+    },
+    {
+      "ids": [
+        "space",
+        "gis",
+        "stdio"
+      ],
+      "accepted": false
+    },
+    {
+      "ids": [
+        "space",
+        "base",
+        "gis"
+      ],
+      "accepted": false
+    },
+    {
+      "ids": [
+        "base",
+        "gis",
+        "stdio"
+      ],
+      "accepted": false
+    },
+    {
+      "ids": [
+        "space",
+        "base",
+        "missing"
+      ],
+      "accepted": false
+    }
+  ]
+}

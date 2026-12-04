@@ -18,6 +18,9 @@ import (
 )
 
 func main() {
+	if err := launcher.BindInvocation(); err != nil {
+		os.Exit(launcher.DefaultHost().ReportInvocation(err))
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	code := launcher.DefaultHost().Main(ctx, os.Args[1:])
 	stop()

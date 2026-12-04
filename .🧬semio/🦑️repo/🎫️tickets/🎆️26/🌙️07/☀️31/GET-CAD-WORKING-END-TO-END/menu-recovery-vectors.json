@@ -1,0 +1,8 @@
+[
+  {"name":"both-failed-and-skipped","puzzleExit":124,"jackExit":1,"checkPuzzle":"skipped","checkJack":"skipped","runtimePuzzle":"skipped","expected":true},
+  {"name":"puzzle-succeeded","puzzleExit":0,"jackExit":1,"checkPuzzle":"skipped","checkJack":"skipped","runtimePuzzle":"skipped","expected":false},
+  {"name":"jack-wrong-terminal","puzzleExit":124,"jackExit":124,"checkPuzzle":"skipped","checkJack":"skipped","runtimePuzzle":"skipped","expected":false},
+  {"name":"puzzle-check-ran","puzzleExit":124,"jackExit":1,"checkPuzzle":"passed","checkJack":"skipped","runtimePuzzle":"skipped","expected":false},
+  {"name":"jack-check-ran","puzzleExit":124,"jackExit":1,"checkPuzzle":"skipped","checkJack":"passed","runtimePuzzle":"skipped","expected":false},
+  {"name":"puzzle-runtime-ran","puzzleExit":124,"jackExit":1,"checkPuzzle":"skipped","checkJack":"skipped","runtimePuzzle":"passed","expected":false}
+]

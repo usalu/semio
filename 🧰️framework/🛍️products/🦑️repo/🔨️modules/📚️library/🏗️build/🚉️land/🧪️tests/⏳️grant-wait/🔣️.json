@@ -1,0 +1,18 @@
+{
+ "rule": {"deadlineMilliseconds": 2700000, "progressMilliseconds": 30000, "offloadAfterMilliseconds": 45000},
+ "cases": [
+  {"name": "nothing waits", "finishedMs": 0, "nowMs": 1000, "offloaded": false},
+  {"name": "a first wait just began", "finishedMs": 0, "waitingSinceMs": 1000, "nowMs": 1000, "offloaded": false},
+  {"name": "past the old per-file bound of 120 s, far from the deadline", "finishedMs": 0, "waitingSinceMs": 0, "nowMs": 386000, "offloaded": false},
+  {"name": "finished waits of earlier files count", "finishedMs": 2600000, "waitingSinceMs": 0, "nowMs": 99999, "offloaded": false},
+  {"name": "the deadline is exactly spent", "finishedMs": 1000000, "waitingSinceMs": 0, "nowMs": 1700000, "offloaded": true},
+  {"name": "the deadline is long spent", "finishedMs": 2700000, "waitingSinceMs": 5, "nowMs": 5000000, "offloaded": true},
+  {"name": "offload is due after 45 s and asked once", "finishedMs": 0, "waitingSinceMs": 0, "nowMs": 45000, "offloaded": false},
+  {"name": "offload already asked", "finishedMs": 0, "waitingSinceMs": 0, "nowMs": 450000, "offloaded": true},
+  {"name": "offload not due at 44.999 s", "finishedMs": 0, "waitingSinceMs": 0, "nowMs": 44999, "offloaded": false},
+  {"name": "progress is due 30 s after the wait began", "finishedMs": 0, "waitingSinceMs": 1000, "nowMs": 31000, "offloaded": false},
+  {"name": "progress is not due 29.999 s after the last line", "finishedMs": 0, "waitingSinceMs": 1000, "nowMs": 60999, "offloaded": false, "progressedAtMs": 31000},
+  {"name": "progress is due 30 s after the last line", "finishedMs": 0, "waitingSinceMs": 1000, "nowMs": 61000, "offloaded": false, "progressedAtMs": 31000},
+  {"name": "a progress line of an earlier wait does not count", "finishedMs": 0, "waitingSinceMs": 500000, "nowMs": 530000, "offloaded": false, "progressedAtMs": 100}
+ ]
+}

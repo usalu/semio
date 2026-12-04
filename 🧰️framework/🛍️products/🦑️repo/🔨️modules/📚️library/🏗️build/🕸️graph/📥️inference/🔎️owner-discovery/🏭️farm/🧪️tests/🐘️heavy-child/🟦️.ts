@@ -2,17 +2,68 @@
  * @see ../../🟨️.mjs `ownerFactsHeavyV1` */
 import {expect,test} from "bun:test";
 import {spawn as nodeSpawn} from "node:child_process";
+import {readdirSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {Database} from "bun:sqlite";
 import {readBuildOwnerRegistryV1} from "../../../../../🚪️admission/🟦️.ts";
 import {ownerRegistryDigestV1} from "../../../../../🧾️registry-reads/🟨️.mjs";
 import {loadedGraphAdmissionFormatV1} from "../../../../../🔐️authority/🟦️.ts";
 import * as producer from "../../../../🟨️.mjs";
 import {captureObservedSourceInputsV1,withObservationRoundV1} from "../../../../../../👁️observation/🟨️.mjs";
 import {OWNER_FARM_V1,ownerFactsHeavyV1} from "../../🟨️.mjs";
+import {withBuildGraphStagingV1} from "../../../../../../📥️inputs/💾️storage/🟨️.mjs";
+import {scratchHomeV1,withScratchDirectoryV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
+import {discoverBuildOwnerAdmissionFactsV1 as discoverFixture} from "./👷️fixture.ts";
+import nativeCase from "./🔣️.json" with {type:"json"};
 
 const root=process.cwd(),registry=readBuildOwnerRegistryV1(JSON.parse(producer.readBuildOwnerRegistrySourceV1(root,"current")));
 const owner=registry.owners.find(row=>row.name==="@semio-tech/framework-renderer-react")??registry.owners[0]!;
 const request=(epoch:string)=>({owner:owner.name,targets:[] as string[],inputs:[] as string[],selection:{kind:"all"},registryDigest:ownerRegistryDigestV1(registry),format:loadedGraphAdmissionFormatV1,epoch});
 const granted={workers:1,release:()=>undefined};
+
+test("the owner worker returns source observations while its private receipt storage is retired",async()=>withScratchDirectoryV1("owner-fixture",async workspaceRoot=>{
+ const fixture=nativeCase.fixture,declared=readBuildOwnerRegistryV1(fixture.registry);
+ writeFileSync(join(workspaceRoot,"📋️build-owners.json"),JSON.stringify(fixture.registry));
+ writeFileSync(join(workspaceRoot,"owner.txt"),fixture.source);
+ const observed=()=>withObservationRoundV1(()=>captureObservedSourceInputsV1(()=>discoverFixture(undefined,undefined,undefined,{workspaceRoot}),undefined,false));
+ expect(()=>discoverFixture(undefined,undefined,undefined,{workspaceRoot})).toThrow(nativeCase.refusal);
+ const here=await withScratchDirectoryV1("owner-oracle",directory=>withBuildGraphStagingV1({root:directory},observed),{root});
+ let pid:number|undefined;
+ const spawn=(command:string,args:string[],options:never)=>{const child=nodeSpawn(command,args,options);pid=child.pid;return child;};
+ const there=await ownerFactsHeavyV1(workspaceRoot,{...request("fixture"),owner:"fixture",registryDigest:ownerRegistryDigestV1(declared)},{module:fileURLToPath(new URL("./👷️fixture.ts",import.meta.url)),reserve:()=>granted,spawn});
+ expect(there.facts).toEqual({source:fixture.source});
+ expect(there.facts).toEqual(here.value);
+ const database=new Database(":memory:");
+ try{
+  const rows=database.query("select json_extract(value,'$.kind') kind,json_extract(value,'$.path') path from json_each(?1)").all(JSON.stringify(there.rows));
+  expect(rows).toEqual([{kind:"file",path:join(workspaceRoot,"owner.txt")}]);
+  expect(there.rows).toEqual(here.observations);
+ }finally{database.close();}
+ expect(pid).toBeDefined();
+ expect(readdirSync(scratchHomeV1({root:workspaceRoot})).filter(name=>name.startsWith(`${pid}-${nativeCase.scratchPrefix}-`))).toEqual([]);
+},{root}),30000);
+
+test("the native owner returns the same admission without a writable shared graph",async()=>{
+ const native=registry.owners.find(row=>row.name===nativeCase.owner);
+ if(!native)throw Error("Declared native owner required");
+ const targets=[nativeCase.target],selection={kind:"tasks" as const,tasks:[{project:nativeCase.owner,target:nativeCase.target}]};
+ const oracle=Bun.spawn([process.execPath,fileURLToPath(new URL("./👷️oracle.ts",import.meta.url))],{cwd:root,stdout:"pipe",stderr:"inherit"});
+ const baseline=await new Response(oracle.stdout).text();
+ expect(await oracle.exited).toBe(0);
+ const here=JSON.parse(baseline) as {value:unknown;observations:readonly unknown[]};
+ let pid:number|undefined;
+ const spawn=(command:string,args:string[],options:never)=>{const child=nodeSpawn(command,args,options);pid=child.pid;return child;};
+ const there=await ownerFactsHeavyV1(root,{...request("native"),owner:native.name,targets,selection},{reserve:()=>granted,spawn});
+ expect(JSON.stringify(there.facts)).toBe(JSON.stringify(here.value));
+ const database=new Database(":memory:");
+ try{
+  const rows=database.query("with a as (select value,count(*) n from json_each(?1) group by value), b as (select value,count(*) n from json_each(?2) group by value) select (select count(*) from (select * from a except select * from b))+(select count(*) from (select * from b except select * from a)) as different").get(JSON.stringify(here.observations),JSON.stringify(there.rows));
+  expect(rows).toEqual({different:0});
+ }finally{database.close();}
+ expect(pid).toBeDefined();
+ expect(readdirSync(scratchHomeV1({root})).filter(name=>name.startsWith(`${pid}-${nativeCase.scratchPrefix}-`))).toEqual([]);
+},240000);
 
 test("the child answers the same facts and the same rows as the parent, and is gone afterwards",async()=>{
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();

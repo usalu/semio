@@ -1,7 +1,7 @@
 //! 🗺️ gismap ← txt — the body of a `s.stdio.txt` carrier parsed as this artifact's own DSL, the
 //! inverse of the sibling export leaf (`IoFidelity::Exact`).
 use crate::GisMapSnapshot;
-use semio_s_artifact_stdio_txt::TxtSnapshot;
+use semio_s_artifact_stdio_txt_schema::TxtSnapshot;
 
 pub fn register() {}
 

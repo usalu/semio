@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"name":".%F0%9F%A7%ACsemio","excluded":true},{"name":".%f0%9f%a7%acsemio","excluded":true},{"name":".🧬semio","excluded":false},{"name":".%F0%9F%A7%ACsemio-extra","excluded":false},{"name":".%invalid","excluded":false},{"name":"src","excluded":false}]}

@@ -1,0 +1,7 @@
+# Managed Smoke and Canonical Publication Reuse
+
+The managed browser suite starts `@semio-tech/framework-os-dev:dev-cad-react-prototype` on a fresh port, refuses a reused server, verifies the nonce-bound owned serve receipt and independently issued published CAD component receipt and core digests, and runs its bilingual Add Object check. Its `finally` closes the browser and stops the server. It logs the activation source and raw component digest but does not issue a durable server lease or a complete later source/toolchain freshness proof.
+
+The 54-check canonical driver starts the same named target on another fresh port. With `--with-dependencies` it preserves normal dependency ordering, then independently reads the managed publication, compares the served component and descriptor bytes, and runs the broader browser journey. A successful smoke can warm owner-managed caches; it does not establish that the subsequently started server is the same held publication, nor authorize `--exclude-dependencies`. The safe current route is the dependency-aware one. A true single-server handoff would need explicit shared ownership and lifetime, a source/toolchain-bound publication identity, and tests for both consumers and cancellation.
+
+Source: `🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts:30–36,64`, sibling `📜️publication.ts:9–23`, and `smoke-canonical-cad.py:300–348`. No launch or change was performed.

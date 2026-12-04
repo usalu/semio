@@ -102,6 +102,8 @@ export interface ShardInstanceLifecycleLease {
   retireUnusedReturn(grant: ResidentGrant): ResidentStep;
   open(input: ShardInstanceOpenInput, budget: ShardBudget): Promise<unknown>;
   poll(budget: ShardBudget): Promise<unknown>;
+  /** ⏰️ Delivers an actor timer through the lifecycle receipt owner. */
+  pollTimer(id: bigint, budget: ShardBudget): Promise<unknown>;
   beginClose(): ActorInstanceCloseRequest;
   close(budget: ShardBudget): Promise<unknown>;
   acknowledge(receipt: ActorInstanceLifecycleReceipt, budget: ShardBudget, retirement?: OwnedUiInstanceRetirement): Promise<unknown>;

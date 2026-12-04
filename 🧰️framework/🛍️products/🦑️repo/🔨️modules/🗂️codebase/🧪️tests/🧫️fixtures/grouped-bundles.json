@@ -1,0 +1,34 @@
+{
+  "schema": "semio.repo.codebase.grouped-bundles/1",
+  "entries": [
+    {"path":"package.json","content":"{\"workspaces\":[\"frame/🛍️products/🧩️unmarked\",\"frame/🛍️products/🦑️repo/📦️packages/independent\"]}"},
+    {"path":"frame/🛍️products/🧩️unmarked/README.md","content":"# Unmarked product"},
+    {"path":"frame/🛍️products/🧩️unmarked/package.json","content":"{\"name\":\"@fixture/unmarked\"}"},
+    {"path":"frame/🛍️products/🦑️repo/README.md","content":"---\nname: repo\nkind: infrastructure\n---\n# Repo"},
+    {"path":"frame/🛍️products/🦑️repo/📦️packages/independent/package.json","content":"{\"name\":\"@fixture/independent\"}"},
+    {"path":"frame/🛍️products/🦑️repo/🧪️tests/fixture.ts","content":""},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/⌨️cli/📋️project.json","content":"{\"bundleKind\":\"binary\",\"sourceRoot\":\"src\",\"tags\":[\"probe\"]}"},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/🔌️mcp/src/file.rs","content":""},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/🧬️nested/README.md","content":"---\nname: nested\nkind: research\n---\n# Separate technology"},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/🧬️nested/📚️interface/src/lib.rs","content":""}
+  ],
+  "selection": [
+    {"include":["code"],"exclude":[],"expected":["repo/mcp","nested/interface"]},
+    {"include":["config"],"exclude":[],"expected":["repo/cli"]},
+    {"include":[],"exclude":["code"],"expected":["repo/cli"]}
+  ],
+  "technologies":["repo","nested"],
+  "bundles":[
+    {"name":"repo/cli","root":"frame/🛍️products/🦑️repo/🔨️modules/⌨️cli","kind":"binary","sourceRoot":"src","tags":["probe"]},
+    {"name":"repo/mcp","root":"frame/🛍️products/🦑️repo/🔨️modules/🔌️mcp","kind":"library","sourceRoot":"","tags":[]},
+    {"name":"nested/interface","root":"frame/🛍️products/🦑️repo/🔨️modules/🧬️nested/📚️interface","kind":"library","sourceRoot":"","tags":[]}
+  ],
+  "lookup":[
+    {"path":"./frame/🛍️products/🦑️repo/🔨️modules/⌨️cli/src/main.rs","name":"repo/cli"},
+    {"path":"frame\\🛍️products\\🦑️repo\\🔨️modules\\🔌️mcp\\src\\file.rs","name":"repo/mcp"},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/🧬️nested/📚️interface/src/lib.rs","name":"nested/interface"},
+    {"path":"frame/🛍️products/🦑️repo/🔨️modules/⌨️cli-extra/foo.rs","name":null},
+    {"path":"frame/🛍️products/🦑️repo/📦️packages/independent/package.json","name":null},
+    {"path":"frame/🛍️products/🧩️unmarked/package.json","name":null}
+  ]
+}

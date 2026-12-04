@@ -37,7 +37,7 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-pub fn render(host_snapshot: &FlowHostSnapshot, selected_node_ids: &[String], labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, meshes: &[semio_plugin::MeshData], eval_json: &str, status_json: &str, export_ready: bool,source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(host_snapshot: &FlowHostSnapshot, selected_node_ids: &[String], labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, export_meshes: &dyn Fn(&str) -> Option<Vec<semio_plugin::MeshData>>, eval_json: &str, status_json: &str, source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<semio_plugin::BuiltNode> {
     if selected_node_ids.is_empty() {
         return PanelTreeBuilder::new("procedural-play-inspector")?
             .section(
@@ -56,7 +56,7 @@ pub fn render(host_snapshot: &FlowHostSnapshot, selected_node_ids: &[String], la
             let selected_id = &selected_node_ids[index];
             let prefix = format!("procedural-play-inspector.selection.{index}");
             let fields = if let Some(widget) = host_snapshot.widgets.iter().find(|widget| widget_id(widget) == selected_id) {
-                widget_fields(host_snapshot, selected_id, widget, &prefix, labels, windows, locale, terminology, meshes, eval_json, status_json, export_ready,source_revision,is_hovered)?
+                widget_fields(host_snapshot, selected_id, widget, &prefix, labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?
             } else { semio_plugin::ui_node_list([tree_item(&format!("{prefix}.none"), labels.no_selection.as_str())])? };
             semio_ui_contract::tree_item(semio_s_procedural_core_semantic_ui::ui_label(selected_id)?).try_id(&prefix).and_then(|row| row.try_children(fields).map_err(|error| error.builder)).map_err(|_| ()).and_then(|row| row.try_build().map_err(|_| ())).map_err(|()| semio_plugin::PluginAssemblyError::new("ui.inspection.selection", "fixed UI selection admission failed"))
         })?.build();
@@ -67,7 +67,7 @@ pub fn render(host_snapshot: &FlowHostSnapshot, selected_node_ids: &[String], la
             .section("procedural-play-inspector.empty", Some(semio_s_procedural_core_semantic_ui::ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, semio_plugin::ui_node_list([tree_item("procedural-play-inspector.none", labels.no_selection.as_str())])?)?
             .build();
     };
-    let fields = widget_fields(host_snapshot, selected_id, widget, "procedural-play-inspector", labels, windows, locale, terminology, meshes, eval_json, status_json, export_ready,source_revision,is_hovered)?;
+    let fields = widget_fields(host_snapshot, selected_id, widget, "procedural-play-inspector", labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?;
     PanelTreeBuilder::new("procedural-play-inspector")?.section("procedural-play-inspector.widget", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widget_group.as_str())?), true, fields)?.build()
 }
 
@@ -77,7 +77,7 @@ fn highlight_inspector_node(mut node: semio_plugin::BuiltNode, highlighted: bool
 }
 
 /// 🎯️ Each selected widget retains an independent key namespace and absolute mutation target.
-fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &Widget, prefix: &str, labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, meshes: &[semio_plugin::MeshData], eval_json: &str, status_json: &str, export_ready: bool,source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
+fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &Widget, prefix: &str, labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, export_meshes: &dyn Fn(&str) -> Option<Vec<semio_plugin::MeshData>>, eval_json: &str, status_json: &str, source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
     let mut fields = semio_plugin::UiFixedList::default();
     fields
         .try_push(tree_item(&format!("{prefix}.id"), format!("{}: {}", labels.id_field.as_str(), widget_id(widget)))?)
@@ -238,12 +238,14 @@ fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &W
             .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
     }
     if let Widget::OutputExport { format, .. } = widget {
+        let meshes = export_meshes(selected_id);
+        let export_ready = meshes.is_some();
         fields
             .try_push(export_format_input_at(&format!("{prefix}.export-format"), selected_id, format, labels, locale, terminology)?)
             .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
         fields.try_push(export_connected_button_at(&format!("{prefix}.export-connected"), selected_id, format, labels, export_ready)?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
         if !export_ready { fields.try_push(tree_item(&format!("{prefix}.export-pending"), labels.input_export_pending.as_str())?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?; }
-        for diagnostic in semio_s_artifact_procedural_3d_io::document_io::format_diagnostics(meshes, format) {
+        for diagnostic in semio_s_artifact_procedural_3d_io::document_io::format_diagnostics(meshes.as_deref().unwrap_or(&[]), format) {
             fields.try_push(tree_item(&format!("{prefix}.export-loss.{}", diagnostic.code), diagnostic.label.resolve(terminology, locale).to_string())?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
         }
     }

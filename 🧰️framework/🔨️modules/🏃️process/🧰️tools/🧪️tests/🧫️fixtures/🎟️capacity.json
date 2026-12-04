@@ -80,6 +80,52 @@
       ],
       "operation": "command",
       "kind": "build"
+    },
+    {
+      "command": "rustfmt",
+      "arguments": [
+        "--edition",
+        "2024",
+        "--emit",
+        "stdout",
+        "file.rs"
+      ],
+      "operation": "tool-format",
+      "kind": "script"
+    },
+    {
+      "command": "rustfmt",
+      "arguments": [
+        "--check",
+        "file.rs"
+      ],
+      "operation": "tool-format",
+      "kind": "script"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "-vV"
+      ],
+      "operation": "tool-query",
+      "kind": "script"
+    },
+    {
+      "command": "cargo",
+      "arguments": [
+        "build",
+        "--locked"
+      ],
+      "operation": "cargo",
+      "kind": "build"
+    },
+    {
+      "command": "rustc",
+      "arguments": [
+        "file.rs"
+      ],
+      "operation": "cargo",
+      "kind": "build"
     }
   ]
 }

@@ -286,6 +286,79 @@
     "a"
    ],
    "oracle": false
+  },
+  {
+   "id": "generic-body",
+   "before": "pub fn a<T:Copy>(x:T)->T{x}\n",
+   "after": "pub fn a<T:Copy>(x:T)->T{eprintln!(\"[TRACE]\");x}\n",
+   "changed": [],
+   "oracle": true
+  },
+  {
+   "id": "impl-trait-body",
+   "before": "pub fn a()->impl Iterator<Item=u32>{0..1}\n",
+   "after": "pub fn a()->impl Iterator<Item=u32>{println!(\"x\");0..2}\n",
+   "changed": [],
+   "oracle": true
+  },
+  {
+   "id": "async-body",
+   "before": "pub async fn a()->u32{1}\n",
+   "after": "pub async fn a()->u32{let _=2;1}\n",
+   "changed": [],
+   "oracle": true
+  },
+  {
+   "id": "generic-signature",
+   "before": "pub fn a<T:Copy>(x:T)->T{x}\n",
+   "after": "pub fn a<T:Clone>(x:T)->T{x}\n",
+   "changed": [
+    "a"
+   ],
+   "oracle": true
+  },
+  {
+   "id": "impl-method-body",
+   "before": "pub struct S;\nimpl S{pub fn m<T>(&self,x:T)->T{x}}\n",
+   "after": "pub struct S;\nimpl S{pub fn m<T>(&self,x:T)->T{dbg!(1);x}}\n",
+   "changed": [],
+   "oracle": false
+  },
+  {
+   "id": "impl-method-signature",
+   "before": "pub struct S;\nimpl S{pub fn m(&self)->u32{1}}\n",
+   "after": "pub struct S;\nimpl S{pub fn m(&self)->u64{1}}\n",
+   "changed": [
+    "S",
+    "m"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "derive-change",
+   "before": "#[derive(Clone)]\npub struct S{pub x:u32}\n",
+   "after": "#[derive(Clone,Copy)]\npub struct S{pub x:u32}\n",
+   "changed": [
+    "S",
+    "x"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "visibility-change",
+   "before": "pub fn a()->u32{1}\n",
+   "after": "pub(crate) fn a()->u32{1}\n",
+   "changed": [
+    "a"
+   ],
+   "oracle": false
+  },
+  {
+   "id": "private-use-removed",
+   "before": "use a::B;\npub fn f()->u32{1}\n",
+   "after": "pub fn f()->u32{1}\n",
+   "changed": [],
+   "oracle": true
   }
  ],
  "decisions": [

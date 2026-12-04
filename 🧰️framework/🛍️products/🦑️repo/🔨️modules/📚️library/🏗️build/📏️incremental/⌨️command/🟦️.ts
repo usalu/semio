@@ -51,6 +51,7 @@ export function incrementalDefaultRootV1(platform:string,temporaryDirectory:stri
 
 /** 🎛️ Everything the command needs from the host process, so the command itself is testable without a build CLI. */
 export type IncrementalCommandPortsV1=Readonly<{
+ repoExecutable?:IncrementalHostV1["repoExecutable"];
  write(line:string):void;
  progress(stage:string):Promise<void>;
  check():void;
@@ -106,10 +107,10 @@ export async function runIncrementalCommandV1(live:string,args:readonly string[]
  const parsed=incrementalArgumentsV1(args.slice(args[0]==="incremental"?1:0)),set=scenarios as IncrementalScenarioSetV1,issues=incrementalScenarioIssuesV1(set);
  if(issues.length)throw Error(`Closed incremental scenarios required: ${issues.join("; ")}`);
  const lang=languageOf(parsed,ports),root=parsed.root??incrementalDefaultRootV1(ports.platform,ports.tmpdir(),ports.home());
- if(parsed.operation==="list"){ports.write(renderIncrementalScenariosV1(set,lang));return;}
+ if(parsed.operation==="list"){ports.write(renderIncrementalScenariosV1(set,lang,parsed.json?"json":"text"));return;}
  if(parsed.operation==="discard"){await ports.progress("discard");await incrementalDiscardV1(live,root,ports.signal);ports.write(`${text(set,"progress",lang)}: ${root}`);return;}
  const scratch=await ports.scratch(),exists=await ports.exists(join(root,script));
- const host=(files?:readonly string[]):IncrementalHostV1=>({live,root,script,executable:process.execPath,scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:async()=>files??await ports.files(live,ports.signal),now:ports.now,check:ports.check,progress:ports.progress});
+ const host=(files?:readonly string[]):IncrementalHostV1=>({live,root,...(ports.repoExecutable?{repoExecutable:ports.repoExecutable}:{}),scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:async()=>files??await ports.files(live,ports.signal),now:ports.now,check:ports.check,progress:ports.progress});
  try{
   if(parsed.operation==="prepare"){
    ports.check();
@@ -120,8 +121,7 @@ export async function runIncrementalCommandV1(live:string,args:readonly string[]
    else await incrementalRefreshV1(live,root,files,{signal:ports.signal,progress:async(done,total)=>{await ports.progress(`refresh:${done}/${total}`);}});
    await ports.progress("fleet");
    await incrementalFleetProvisionV1(live,root,ports.signal);
-   const pre=host();
-   for(const step of bootstrap){ports.check();await ports.progress(`bootstrap:${step.join(" ")}`);const cli=incrementalCliArgumentsV1(pre.executable,root,script,tools[0]!,step);await ports.run(cli.command,cli.args,root,incrementalChildEnvironmentV1(ports.environment,{}),ports.signal);}
+   for(const step of bootstrap){ports.check();await ports.progress(`bootstrap:${step.join(" ")}`);const cli=incrementalCliArgumentsV1(root,tools[0]!,step,ports.environment,ports.repoExecutable);await ports.run(cli.command,cli.args,root,{...incrementalChildEnvironmentV1(ports.environment,{}),...cli.environment},ports.signal);}
    ports.write(`${text(set,"progress",lang)}: ${root}`);
    return;
   }

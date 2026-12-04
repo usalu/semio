@@ -2,6 +2,104 @@
 
 use super::*;
 
+fn project_child_read<'a, T>(read: &'a store::os_store::snapshot_read::SnapshotRead<T>, issuer_matches: bool, current: &'a T, generation: u64, revision: [u8; 32], project: impl FnOnce(&'a T) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'a>, Fault>) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'a>, Fault> {
+    if !issuer_matches || !read.commit_authority_matches(generation, revision) { return Err(plugin_sdk_fault("snapshot read issuer or authority is stale")) }
+    let snapshot = read.try_get().ok_or_else(|| plugin_sdk_fault("snapshot read alias is absent"))?;
+    if !std::ptr::eq(snapshot, current) { return Err(plugin_sdk_fault("snapshot read differs from the current Store root")) }
+    let projection = project(snapshot)?;
+    if !read.commit_authority_matches(generation, revision) { return Err(plugin_sdk_fault("snapshot read authority changed during projection")) }
+    Ok(projection)
+}
+
+/// 🌳️ Projects the actual typed Store lease against its current root, generation and revision.
+/// The caller retains the read, revalidates before publication, and returns it to its original Store retirement pump.
+pub fn artifact_app_child_projection<'a, A: ArtifactApp>(store: &'a ArtifactStore<A::Snapshot, A::Mutation>, read: &'a store::os_store::snapshot_read::SnapshotRead<A::Snapshot>) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'a>, Fault> {
+    let generation = store.cursor.generation(&store.wire);
+    let revision = store.cursor.content_revision(&store.wire);
+    project_child_read(read, store.owners.snapshot_read_leases.owns_read(read), store.snapshot_ref(), generation, revision, A::child_restore_projection)
+}
+
+
+/// 🧭️ Lends a typed child projection only from the named live parent and its original read issuer.
+/// The caller must separately authenticate the parent and revalidate the committed DB frontier under its write gate.
+pub fn artifact_app_child_projection_for_parent<'a, A: ArtifactApp>(store: &'a ArtifactStore<A::Snapshot, A::Mutation>, read: &'a store::os_store::snapshot_read::SnapshotRead<A::Snapshot>, parent_id: &str) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'a>, Fault> {
+    if parent_id.is_empty() || parent_id.len() > 256 || store.log.envelope_detached || store.log.envelope.id != parent_id || store.log.envelope.schema != A::DOCUMENT_SCHEMA {
+        return Err(plugin_sdk_fault("child projection parent identity or schema mismatch"));
+    }
+    let generation = store.cursor.generation(&store.wire);
+    let revision = store.cursor.content_revision(&store.wire);
+    let projection = artifact_app_child_projection::<A>(store, read)?;
+    if store.log.envelope_detached || store.log.envelope.id != parent_id || store.log.envelope.schema != A::DOCUMENT_SCHEMA
+        || store.cursor.generation(&store.wire) != generation || store.cursor.content_revision(&store.wire) != revision
+        || !store.owners.snapshot_read_leases.owns_read(read) || !read.commit_authority_matches(generation, revision)
+        || !read.try_get().is_some_and(|snapshot| std::ptr::eq(snapshot, store.snapshot_ref()))
+    {
+        return Err(plugin_sdk_fault("child projection parent source changed during read"));
+    }
+    Ok(projection)
+}
+
+/// 🎟️ Projects the exact named Store read through the app's explicitly funded producer.
+/// The caller still binds the authenticated parent and committed DB frontier under its write gate.
+pub fn artifact_app_child_projection_for_parent_paid<'a, A: ArtifactApp>(store: &'a ArtifactStore<A::Snapshot, A::Mutation>, read: &'a store::os_store::snapshot_read::SnapshotRead<A::Snapshot>, parent_id: &str, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+    use semio_framework_value::{RetainedWorkOutcome, ValueError, ValueRefusalKind};
+    let start = effect.performed_work();
+    *progress = semio_framework_value::RetainedCloneProgress::default();
+    let result = (|| {
+        if parent_id.is_empty() || parent_id.len() > 256 || A::DOCUMENT_SCHEMA.len() > 256 { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection parent identity is invalid")) }
+        let identity_work = (2 * (parent_id.len() + A::DOCUMENT_SCHEMA.len()) + 16) as u64;
+        if effect.remaining_work_units()? < identity_work { return Ok(None) }
+        if !effect.performed(identity_work)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "child projection source check exceeded work")) }
+        let generation = store.cursor.generation(&store.wire);
+        let revision = store.cursor.content_revision(&store.wire);
+        let valid = || !store.log.envelope_detached && store.log.envelope.id == parent_id && store.log.envelope.schema == A::DOCUMENT_SCHEMA
+            && store.cursor.generation(&store.wire) == generation && store.cursor.content_revision(&store.wire) == revision
+            && store.owners.snapshot_read_leases.owns_read(read) && read.commit_authority_matches(generation, revision)
+            && read.try_get().is_some_and(|snapshot| std::ptr::eq(snapshot, store.snapshot_ref()));
+        if !valid() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection parent source is stale or foreign")) }
+        let snapshot = read.try_get().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection source is absent"))?;
+        let before = effect.performed_work();
+        let produced = A::child_restore_projection_paid(snapshot, effect, progress);
+        let quote = A::child_restore_projection_paid_demand().map_or(0, |demand| demand.copy_bytes);
+        if progress.copied_items > 1 || progress.copied_bytes > quote || progress.copied_bytes > effect.grant().maximum_copy_bytes || progress.retained_capacity_bytes != 0 || progress.released_bytes != 0 { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection copy receipt exceeds its declared grant")) }
+        if produced.work != effect.performed_work().saturating_sub(before) { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection producer changed its work receipt")) }
+        let projection = produced.result?;
+        if !valid() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "child projection parent source changed during production")) }
+        Ok(projection)
+    })();
+    RetainedWorkOutcome { result, work: effect.performed_work().saturating_sub(start) }
+}
+
+/// 🔐️ Revalidates one inline row against its captured Store generation and revision before handoff.
+/// The caller binds those values at copy time, keeps its commit fence and revalidates the committed frontier.
+pub fn artifact_app_child_row_matches<A: ArtifactApp>(store: &ArtifactStore<A::Snapshot, A::Mutation>, read: &store::os_store::snapshot_read::SnapshotRead<A::Snapshot>, generation: u64, revision: [u8; 32], index: usize, row: &crate::InlineChildRow) -> Result<bool, Fault> {
+    if store.cursor.generation(&store.wire) != generation || store.cursor.content_revision(&store.wire) != revision {
+        return Err(plugin_sdk_fault("child row Store generation or revision is stale"));
+    }
+    let projection = artifact_app_child_projection::<A>(store, read)?;
+    let matches = row.matches_projection(&projection, index);
+    if store.cursor.generation(&store.wire) != generation || store.cursor.content_revision(&store.wire) != revision
+        || !store.owners.snapshot_read_leases.owns_read(read) || !read.commit_authority_matches(generation, revision)
+        || !read.try_get().is_some_and(|snapshot| std::ptr::eq(snapshot, store.snapshot_ref()))
+    {
+        return Err(plugin_sdk_fault("snapshot read authority changed during child row comparison"));
+    }
+    Ok(matches)
+}
+
+/// 🔐️ Revalidates one copied row against the named parent, exact issuer and captured Store revision.
+/// The caller still holds its authenticated parent write gate and rechecks the committed DB frontier.
+pub fn artifact_app_child_row_matches_for_parent<A: ArtifactApp>(store: &ArtifactStore<A::Snapshot, A::Mutation>, read: &store::os_store::snapshot_read::SnapshotRead<A::Snapshot>, parent_id: &str, generation: u64, revision: [u8; 32], index: usize, row: &crate::InlineChildRow) -> Result<bool, Fault> {
+    if parent_id.is_empty() || parent_id.len() > 256 || store.log.envelope_detached || store.log.envelope.id != parent_id || store.log.envelope.schema != A::DOCUMENT_SCHEMA {
+        return Err(plugin_sdk_fault("child row parent identity or schema mismatch"));
+    }
+    let matches = artifact_app_child_row_matches::<A>(store, read, generation, revision, index, row)?;
+    if store.log.envelope_detached || store.log.envelope.id != parent_id || store.log.envelope.schema != A::DOCUMENT_SCHEMA {
+        return Err(plugin_sdk_fault("child row parent source changed during comparison"));
+    }
+    Ok(matches)
+}
+
 /// 🪪️ Accepts only one server-minted nonzero lowercase artifact identity.
 fn is_server_minted_artifact_document_id_v1(document_id: &str) -> bool {
     let Some(suffix) = document_id.strip_prefix("artifact-") else { return false };
@@ -140,4 +238,52 @@ pub fn artifact_codec_table<A: ArtifactApp>() -> ArtifactCodecTableV1 {
         Box::pin(async move { artifact_app_replay_envelopes::<A>(pack, spr, envelopes).await.map_err(replay_envelopes_fault) })
     }
     ArtifactCodecTableV1 { pack_schema_hash: pack_schema_hash::<A>, genesis: genesis::<A>, print_mirror: print_mirror::<A>, apply_ops: apply_ops::<A>, replay_envelopes: replay_envelopes::<A> }
+}
+
+#[cfg(test)]
+mod child_read_tests {
+    use super::*;
+    use semio_framework_schema_composition::{ArtifactCompositionFields, ChildRefFields, ChildRefVisitor, ChildSlotSelection, ChildSlotSpec};
+    use store::os_store::snapshot_read::{SnapshotRead, SnapshotReadRegistryHandle};
+    use std::sync::Arc;
+
+    #[derive(Debug)]
+    struct Parent;
+    impl ArtifactCompositionFields for Parent {
+        fn child_slots() -> &'static [ChildSlotSpec] {
+            &[ChildSlotSpec { name: "members", selection: ChildSlotSelection::ArtifactKind("s.test.member"), many: true }]
+        }
+        fn visit_child_refs<'a, V: ChildRefVisitor<'a>>(&'a self, visitor: &mut V) -> Result<(), V::Error> {
+            visitor.step()?;
+            visitor.child("members", ChildRefFields { child_id: "child", artifact_id: "artifact", artifact_kind: "s.test.member", standard: "v1", subset: "all" })
+        }
+    }
+
+    #[test]
+    fn typed_projection_borrows_the_exact_current_lease() {
+        let registry = SnapshotReadRegistryHandle::new();
+        let owner = Arc::new(Parent);
+        let foreign_registry = SnapshotReadRegistryHandle::new();
+        assert!(foreign_registry.publish_authority(7, [9; 32]));
+        assert!(registry.publish_authority(7, [9; 32]));
+        let lease = registry.try_issue(owner.clone()).unwrap();
+        let current = owner.clone();
+        let foreign = Arc::new(Parent);
+        let read = SnapshotRead::new(owner, lease);
+        fn project(parent: &Parent) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+            semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(parent).map_err(|_| plugin_sdk_fault("invalid fixture"))
+        }
+        assert!(project_child_read(&read, read.belongs_to(&foreign_registry), current.as_ref(), 7, [9; 32], project).is_err());
+        assert!(project_child_read(&read, read.belongs_to(&registry), foreign.as_ref(), 7, [9; 32], project).is_err());
+        assert!(project_child_read(&read, read.belongs_to(&registry), current.as_ref(), 8, [9; 32], project).is_err());
+        assert!(project_child_read(&read, read.belongs_to(&registry), current.as_ref(), 7, [8; 32], project).is_err());
+        let projection = project_child_read(&read, read.belongs_to(&registry), current.as_ref(), 7, [9; 32], project).unwrap();
+        let (slot, fields) = projection.get(0).unwrap();
+        assert_eq!((slot, fields.child_id, fields.artifact_id, fields.artifact_kind, fields.standard, fields.subset), ("members", "child", "artifact", "s.test.member", "v1", "all"));
+        drop(projection);
+        assert!(registry.publish_authority(7, [10; 32]));
+        assert!(project_child_read(&read, read.belongs_to(&registry), current.as_ref(), 7, [9; 32], project).is_err());
+        drop(read.into_erased().into_typed::<Parent>(&registry).ok().unwrap());
+        assert!(registry.terminal_is_empty());
+    }
 }

@@ -5,10 +5,11 @@
 //!
 //! The relationship owners are a sorted set, so an owner row's index is its sorted rank; a delta that would break the order is refused.
 
-use super::{OpcPackage, OpcPart, OpcRelationship, OpcRelationshipOwners, OpcTargetMode};
+use super::{OpcContentTypes, OpcPackage, OpcPart, OpcRelationship, OpcRelationshipOwners, OpcTargetMode};
 use semio_s_artifact_stdio_contract::kernel::list_delta::RowPatch;
 use semio_s_artifact_stdio_contract::kernel::{ApplyCapability, MutationApplyError};
 use semio_s_artifact_stdio_contract::list_delta::compose_optional;
+
 
 //#region 🔖️Rows
 /// 🏷️ One `[Content_Types].xml` entry as a list row: the extension (default) or part name (override) and its content type.
@@ -20,7 +21,7 @@ pub struct OpcContentTypeRow {
 }
 
 /// 🗂️ One relationship owner as a list row: the owner part name (empty for the package root) and the relationships it owns.
-#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
 pub struct OpcOwnerRow {
     pub owner: String,
@@ -236,6 +237,174 @@ pub struct OpcDiff {
     pub relationships: Option<OpcOwnersDelta>,
 }
 
+/// 📋 The content-type list targeted by a package edit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpcContentTypeList {
+    Defaults,
+    Overrides,
+}
+
+/// 🪡 The original row of a single content-type list edit.
+pub enum OpcContentTypeEdit<'a> {
+    Insert(&'a OpcContentTypeInsertion),
+    Remove(&'a OpcContentTypeRemoval),
+    Move(&'a OpcContentTypeRelocation),
+    Modify(&'a OpcContentTypeModification),
+}
+
+/// 🔁 A staged content-type list that can publish or restore its original storage.
+pub struct OpcContentTypeChange {
+    list: OpcContentTypeList,
+    entries: Vec<(String, String)>,
+}
+
+impl OpcContentTypeChange {
+    /// 🔄 Exchanges the selected list with its staged storage.
+    pub fn swap(&mut self, types: &mut OpcContentTypes) {
+        let entries = match self.list {
+            OpcContentTypeList::Defaults => &mut types.defaults,
+            OpcContentTypeList::Overrides => &mut types.overrides,
+        };
+        std::mem::swap(entries, &mut self.entries);
+    }
+}
+
+impl OpcDiff {
+    /// 🔎 Identifies a complete one-row content-type diff before validating it against a package.
+    pub fn single_content_type_edit(&self) -> Option<(OpcContentTypeList, OpcContentTypeEdit<'_>)> {
+        let (list, delta) = self.content_type_list()?;
+        let edit = match (&delta.inserted[..], &delta.removed[..], &delta.moved[..], &delta.modified[..]) {
+            ([row], [], [], []) => OpcContentTypeEdit::Insert(row),
+            ([], [row], [], []) => OpcContentTypeEdit::Remove(row),
+            ([], [], [row], []) => OpcContentTypeEdit::Move(row),
+            ([], [], [], [row]) if row.patch.content_type.is_some() => OpcContentTypeEdit::Modify(row),
+            _ => return None,
+        };
+        Some((list, edit))
+    }
+
+    /// 📥 Stages one content-type list using the package's standard delta validation.
+    pub fn stage_single_content_type_edit(&self, types: &OpcContentTypes, capability: ApplyCapability) -> Result<Option<OpcContentTypeChange>, MutationApplyError> {
+        if self.single_content_type_edit().is_none() {
+            return Ok(None);
+        }
+        let Some((list, delta)) = self.content_type_list() else { return Ok(None) };
+        let (name, base) = match list {
+            OpcContentTypeList::Defaults => ("defaults", &types.defaults),
+            OpcContentTypeList::Overrides => ("overrides", &types.overrides),
+        };
+        let rows = delta.commit_onto(&content_type_rows(base), capability).map_err(|error| error.under(["contentTypes", name]))?;
+        Ok(Some(OpcContentTypeChange { list, entries: content_type_entries(rows) }))
+    }
+
+    fn content_type_list(&self) -> Option<(OpcContentTypeList, &OpcContentTypeEntriesDelta)> {
+        if self.comment.is_some() || self.parts.is_some() || self.relationships.is_some() {
+            return None;
+        }
+        let types = self.content_types.as_ref()?;
+        match (&types.defaults, &types.overrides) {
+            (Some(delta), None) => Some((OpcContentTypeList::Defaults, delta)),
+            (None, Some(delta)) => Some((OpcContentTypeList::Overrides, delta)),
+            _ => None,
+        }
+    }
+}
+
+/// 🔗 One relationship-row edit inside an existing owner.
+pub enum OpcRelationshipEdit<'a> {
+    Insert(&'a OpcRelationshipInsertion),
+    Remove(&'a OpcRelationshipRemoval),
+    Move(&'a OpcRelationshipRelocation),
+    Modify(&'a OpcRelationshipModification),
+}
+
+/// 🗂️ One structural edit to the package's sorted relationship owner list.
+pub enum OpcRelationshipOwnerEdit<'a> {
+    Insert(&'a OpcOwnerInsertion),
+    Remove(&'a OpcOwnerRemoval),
+}
+
+/// 🔁 A validated relationship list and the owner's borrowed key for reversible publication.
+pub struct OpcRelationshipChange<'a> {
+    owner: &'a str,
+    relationships: Vec<OpcRelationship>,
+}
+
+impl OpcRelationshipChange<'_> {
+    /// 🔄 Exchanges only the selected owner's list with the staged list.
+    pub fn swap(&mut self, package: &mut OpcPackage) -> Result<(), MutationApplyError> {
+        let target = package.relationships.relationships_mut(self.owner).ok_or_else(|| {
+            MutationApplyError::new("mutation.apply.missing-target", "relationship owner is missing at publication")
+                .at(["relationships", "modified", "0"])
+        })?;
+        std::mem::swap(target, &mut self.relationships);
+        Ok(())
+    }
+}
+
+impl OpcDiff {
+    /// 🔎 Identifies a pure, single relationship-row edit in an existing owner.
+    pub fn single_relationship_edit(&self) -> Option<(&str, OpcRelationshipEdit<'_>)> {
+        let owner = self.existing_relationship_edit()?;
+        let delta = &owner.patch.relationships;
+        let edit = match (&delta.inserted[..], &delta.removed[..], &delta.moved[..], &delta.modified[..]) {
+            ([row], [], [], []) => OpcRelationshipEdit::Insert(row),
+            ([], [row], [], []) => OpcRelationshipEdit::Remove(row),
+            ([], [], [row], []) => OpcRelationshipEdit::Move(row),
+            ([], [], [], [row]) if !row.patch.is_empty() => OpcRelationshipEdit::Modify(row),
+            _ => return None,
+        };
+        Some((&owner.id, edit))
+    }
+
+    /// 🔍 Identifies a pure, single relationship owner insertion or removal.
+    pub fn single_relationship_owner_edit(&self) -> Option<OpcRelationshipOwnerEdit<'_>> {
+        let owners = self.relationship_owner_delta()?;
+        match (&owners.inserted[..], &owners.removed[..], &owners.moved[..], &owners.modified[..]) {
+            ([owner], [], [], []) => Some(OpcRelationshipOwnerEdit::Insert(owner)),
+            ([], [owner], [], []) => Some(OpcRelationshipOwnerEdit::Remove(owner)),
+            _ => None,
+        }
+    }
+
+    /// 📥 Stages a pure existing-owner patch using the standard relationship delta validator.
+    pub fn stage_existing_relationship_edit(&self, package: &OpcPackage, capability: ApplyCapability) -> Result<Option<OpcRelationshipChange<'_>>, MutationApplyError> {
+        let Some(owner) = self.existing_relationship_edit() else { return Ok(None); };
+        let Some(base) = package.relationships.relationships(&owner.id) else { return Ok(None); };
+        let relationships = owner.patch.relationships.commit_onto(base, capability)
+            .map_err(|error| error.under(["relationships", "modified", "0", "relationships"]))?;
+        Ok(Some(OpcRelationshipChange { owner: &owner.id, relationships }))
+    }
+
+    /// 🗂️ Stages an owners-list edit independently of the rest of the package.
+    pub fn stage_relationship_owners(&self, package: &OpcPackage, capability: ApplyCapability) -> Result<Option<OpcRelationshipOwners>, MutationApplyError> {
+        self.relationship_owner_delta().map(|delta| apply_relationship_owners(delta, &package.relationships, capability)).transpose()
+    }
+
+    fn relationship_owner_delta(&self) -> Option<&OpcOwnersDelta> {
+        if self.comment.is_some() || self.content_types.is_some() || self.parts.is_some() { return None; }
+        self.relationships.as_ref()
+    }
+
+    fn existing_relationship_edit(&self) -> Option<&OpcOwnerModification> {
+        let owners = self.relationship_owner_delta()?;
+        match (&owners.inserted[..], &owners.removed[..], &owners.moved[..], &owners.modified[..]) {
+            ([], [], [], [owner]) => Some(owner),
+            _ => None,
+        }
+    }
+}
+
+fn apply_relationship_owners(delta: &OpcOwnersDelta, base: &OpcRelationshipOwners, capability: ApplyCapability) -> Result<OpcRelationshipOwners, MutationApplyError> {
+    let rows = delta.commit_onto(&owner_rows(base), capability).map_err(|error| error.under(["relationships"]))?;
+    if rows.windows(2).any(|pair| pair[0].owner >= pair[1].owner) {
+        return Err(MutationApplyError::new("mutation.apply.invalid-order", "relationship owners are not in ascending owner order").at(["relationships"]));
+    }
+    let mut owners = OpcRelationshipOwners::new();
+    for row in rows { owners.replace_owner(row.owner, row.relationships); }
+    Ok(owners)
+}
+
 impl OpcDiff {
     /// ✍️ Writes the diff into `package`; reached only from an artifact diff's own `apply`, under the central applier's capability.
     pub fn commit_into(&self, package: &mut OpcPackage, capability: ApplyCapability) -> Result<(), MutationApplyError> {
@@ -253,14 +422,7 @@ impl OpcDiff {
             package.parts = delta.commit_onto(&package.parts, capability).map_err(|error| error.under(["parts"]))?;
         }
         if let Some(delta) = &self.relationships {
-            let rows = delta.commit_onto(&owner_rows(&package.relationships), capability).map_err(|error| error.under(["relationships"]))?;
-            if rows.windows(2).any(|pair| pair[0].owner >= pair[1].owner) {
-                return Err(MutationApplyError::new("mutation.apply.invalid-order", "relationship owners are not in ascending owner order").at(["relationships"]));
-            }
-            package.relationships = OpcRelationshipOwners::new();
-            for row in rows {
-                package.relationships.replace_owner(row.owner, row.relationships);
-            }
+            package.relationships = apply_relationship_owners(delta, &package.relationships, capability)?;
         }
         if let Some(comment) = &self.comment {
             package.comment.clone_from(comment);

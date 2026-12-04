@@ -1,0 +1,7 @@
+# Prepared Sourcing Boot Draft
+
+`prepared-sourcing-boot.patch` is input only. It derives the request and captured catalog from the actual source-cut variant, checks that the Sourcing captured session, full selection, and boot closure match the four authored IDs, proves every singleton against the same sealed cut, and awaits each full driver before the next. All singleton plans are checked before the first build. Driver failure, incomplete output, cancellation, and proof loss stop the sequence before activation. Shared prerequisite generation and the existing Space path remain intact.
+
+The schema-owned request guard is supplied by the separate birth/cut draft. The prepared activation owner must independently enforce exact selected receipt completeness before publication; this patch does not change it. Other child, Vite and serve route guards also require their separate sibling patches. No real launcher has been verified.
+
+On the current generated catalog the actual boot closure, full closure and session are the four Sourcing IDs. `repo tools exec git -- apply --check` passed. In-memory candidate test `prepared-sourcing-draft.test.ts` passed four tests and 271 assertions, including Ajv schema validation and a SQLite order oracle; it injects each singleton plan failure, cancellation, failed or incomplete output and proof failure. It does not replace a real Rust build or a captured activation receipt.

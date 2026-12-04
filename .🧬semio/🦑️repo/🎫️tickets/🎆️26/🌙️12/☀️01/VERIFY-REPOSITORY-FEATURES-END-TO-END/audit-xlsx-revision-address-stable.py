@@ -175,7 +175,14 @@ fn check(root: &XmlNode, path: &[usize], expected: Option<&str>) {
     loop {
         if cold.advance(&mut before,root,path,&mut old_frames,usize::MAX).unwrap().1==RevisionTreeStatus::Complete { break; }
     }
-    if let Some(expected)=expected { assert_eq!(before.revision(),expected); }
+    if let Some(expected)=expected {
+        assert_eq!(before.revision(),expected);
+        assert!(before.matches_revision(expected));
+        assert!(!before.matches_revision(&expected[1..]));
+        let mut tampered = expected.as_bytes().to_vec();
+        tampered[15] = if tampered[15] == b'0' { b'1' } else { b'0' };
+        assert!(!before.matches_revision(std::str::from_utf8(&tampered).unwrap()));
+    }
     let mut borrowed = RevisionHashStream::default();
     borrowed.append_address_in(&MaterializedRevisionView::new(root), path).unwrap();
     assert_eq!(borrowed, before);

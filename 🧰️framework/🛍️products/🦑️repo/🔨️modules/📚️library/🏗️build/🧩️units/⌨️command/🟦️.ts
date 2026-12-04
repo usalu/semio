@@ -3,15 +3,20 @@ import {tmpdir} from "node:os";
 import {dirname, isAbsolute, join, resolve} from "node:path";
 import {bazelUnitsV1, nxUnitTargetsV1, UNITS_BZL_V1, unitSpecPathV1, unitSpecsV1, unitTargetNameV1} from "../🏗️emit/🟦️.ts";
 import {fileUnitsStoreV1, memoryUnitsStoreV1, runUnitsV1, unitsMessageV1, type ExecuteOutcomeV1, type ExecuteRequestV1, type UnitsRunResultV1} from "../🏃️engine/🟦️.ts";
-import {applyGoOverlayV1, goUnitExecutorV1, planGoUnitsV1, type GoBuildContextV1, type GoWorkspaceSnapshotV1} from "../🐹️go/🟦️.ts";
+import {goOverlayInventoryV1, goUnitExecutorV1, planGoUnitsV1, type GoBuildContextV1, type GoWorkspaceSnapshotV1} from "../🐹️go/🟦️.ts";
 import {cmakeReplyToCppProjectV1, cppUnitExecutorV1, planCppUnitsV1, type CppProjectV1} from "../🛠️cpp/🟦️.ts";
 import {dotnetUnitExecutorV1, planDotnetUnitsV1} from "../🔷️dotnet/🟦️.ts";
 import {planTexUnitsV1, texUnitExecutorV1} from "../📓️tex/🟦️.ts";
 import {planWitUnitsV1, witUnitExecutorV1} from "../🕸️wit/🟦️.ts";
 import {planPythonUnitsV1, pythonUnitExecutorV1, type PythonModuleV1} from "../🐍️python/🟦️.ts";
 import {canonicalJsonV1, interfaceClosureV1, outputClosureV1, sha256V1, unitInterfaceFileV1, unitKeyV1, type UnitResultFactsV1} from "../🔏️key/🟦️.ts";
-import {compareCodePointsV1, planUnitsV1, readUnitGraphV1, readUnitsPolicyV1, unitsSchemaFailuresV1, type UnitGraphV1, type UnitV1, type UnitsPolicyV1} from "../🕸️graph/🟦️.ts";
+import {compareCodePointsV1, planUnitsV1, projectUnitPlanV1, readUnitGraphV1, readUnitsPolicyV1, unitsSchemaFailuresV1, type UnitGraphV1, type UnitV1, type UnitsPolicyV1} from "../🕸️graph/🟦️.ts";
+import {matchesUnitSourceV1, unitSourcesV1} from "../📁️inventory/🟦️.ts";
+import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+import type {NativePlanContextV1, NativeUnitPlanV1} from "./🚏️plan/🟦️.ts";
+import type {CanonicalGoLayout} from "../../../🔍️discovery/🐹️go-layout/🟦️.ts";
 import policyDocument from "../🔣️.json" with {type: "json"};
+import tectonicToolchain from "../../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🔣️.json" with {type:"json"};
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 
 const policy: UnitsPolicyV1 = readUnitsPolicyV1(policyDocument);
@@ -76,67 +81,84 @@ export type UnitsCommandPortsV1 = Readonly<{
   signal: AbortSignal;
   language(requested: "en" | "de" | undefined): "en" | "de";
   run(argv: readonly string[], options: {readonly cwd: string; readonly env: Readonly<Record<string, string>>; readonly signal: AbortSignal}): Promise<{readonly code: number; readonly output: string}>;
-  files(root: string, signal: AbortSignal): Promise<readonly string[]>;
+  cppProject?(root: string): Promise<CppProjectV1>;
+  planNative?(root: string, files: readonly string[], context: NativePlanContextV1, bazelLanguage?:"en"|"de"): Promise<NativeUnitPlanV1 | undefined>;
+  layers?(root: string, edges: readonly (readonly number[])[]): Promise<readonly number[] | undefined>;
+  files(root: string, signal: AbortSignal, patterns: readonly string[], language: SourceLanguage): Promise<readonly string[]>;
   goOverlay?(root: string, modules: readonly string[]): Promise<Readonly<{replace: Readonly<Record<string, string>>; excludedDirectories: readonly string[]}>>;
+  goLayout?():Promise<CanonicalGoLayout|undefined>;
 }>;
 
 const textOf = (path: string): string => readFileSync(path, "utf8");
 const writeText = (path: string, text: string): void => {mkdirSync(dirname(path), {recursive: true}); writeFileSync(path, text);};
 const absolute = (root: string, path: string): string => isAbsolute(path) ? path : resolve(root, path);
-const wanted: Readonly<Record<SourceLanguage, readonly RegExp[]>> = {
-  go: [/\.go$/, /(^|\/)go\.(mod|work|sum)$/, /\.(c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|s|S|syso)$/], python: [/\.pyi?$/],
-  dotnet: [/\.(cs|csproj)$/, /(^|\/)(Directory\.(Build|Packages)\.(props|targets)|global\.json|nuget\.config|NuGet\.Config|packages\.lock\.json)$/],
-  cpp: [/\.(c|cc|cpp|cxx|h|hh|hpp|hxx|inl|ipp|tpp|m|mm)$/i, /(^|\/)CMakeLists\.txt$/, /\.cmake$/], wit: [/\.wit$/], tex: [/\.(tex|bib|sty|cls|pdf|png|jpe?g|eps|svg)$/],
-};
-
-type Planned = {readonly graph: UnitGraphV1; readonly overlay: Readonly<Record<string, string>> | undefined; readonly files: readonly string[]; readonly modules: readonly PythonModuleV1[]};
-async function planFor(language: SourceLanguage, root: string, ports: UnitsCommandPortsV1): Promise<Planned> {
-  const tracked = (await ports.files(root, ports.signal)).filter(path => wanted[language].some(pattern => pattern.test(path)));
+type Planned = {readonly graph: UnitGraphV1; readonly overlay: Readonly<Record<string, string>> | undefined; readonly files: readonly string[]; readonly modules: readonly PythonModuleV1[]; readonly native?:NativeUnitPlanV1};
+async function sourceFiles(language: SourceLanguage, root: string, ports: UnitsCommandPortsV1): Promise<readonly string[]> {
+  const selector = policy.sources[language];
+  const patterns = [
+    ...selector.names.map(name => ":(glob)**/" + name),
+    ...selector.suffixes.map(suffix => ":(glob)**/*" + suffix),
+    ...selector.foldedSuffixes.map(suffix => ":(icase,glob)**/*" + suffix),
+  ];
+  const tracked = (await ports.files(root, ports.signal, patterns, language)).filter(path => matchesUnitSourceV1(language, path.slice(path.lastIndexOf("/") + 1)));
+  ports.check();
+  return tracked;
+}
+async function planFor(language: SourceLanguage, root: string, tracked: readonly string[], ports: UnitsCommandPortsV1, context: NativePlanContextV1 | undefined, nativePlan:boolean,bazelLanguage?:"en"|"de"): Promise<Planned> {
   const cache = new Map<string, string>(), read = (path: string): string => {let text = cache.get(path); if (text === undefined) {text = textOf(join(root, path)); cache.set(path, text);} return text;};
   if (language === "python") {
-    const planned = planPythonUnitsV1({files: tracked, read}, {policy, roots: [""], toolchain: (await ports.run(["python3", "--version"], {cwd: root, env: {}, signal: ports.signal})).output.trim() || "python3", pins: {}});
+    const planned = planPythonUnitsV1({files: tracked, read}, {policy, roots: [""], toolchain: context?.language === "python" ? context.toolchain : "python3", pins: {}});
     return {graph: planned.graph, overlay: undefined, files: tracked, modules: planned.modules};
   }
-  if (language === "dotnet") {
-    const sdk = (await ports.run(["dotnet", "--version"], {cwd: root, env: {}, signal: ports.signal})).output.trim();
-    return {graph: planDotnetUnitsV1({files: tracked, read}, {policy, toolchain: `dotnet ${sdk}`}).graph, overlay: undefined, files: tracked, modules: []};
-  }
+  if (language === "dotnet") return {graph: planDotnetUnitsV1({files: tracked, read}, {policy, toolchain: context && "toolchain" in context ? context.toolchain : ""}).graph, overlay: undefined, files: tracked, modules: []};
   if (language === "wit") return {graph: planWitUnitsV1({files: tracked, read}, {policy, toolchain: "owned wit parser v1"}).graph, overlay: undefined, files: tracked, modules: []};
-  if (language === "tex") return {graph: planTexUnitsV1({files: tracked, read}, {policy, toolchain: (await ports.run(["tectonic", "--version"], {cwd: root, env: {}, signal: ports.signal})).output.trim() || "tectonic (not installed)"}), overlay: undefined, files: tracked, modules: []};
-  if (language === "cpp") {
-    const project = await cmakeProjectV1(root, ports);
-    return {graph: planCppUnitsV1(project, {files: tracked, read}, {policy}), overlay: undefined, files: tracked, modules: []};
-  }
+  if (language === "tex") return {graph: planTexUnitsV1({files: tracked, read}, {policy, toolchain: context && "toolchain" in context ? context.toolchain : ""}), overlay: undefined, files: tracked, modules: []};
+  if (context?.language === "cpp") return {graph: planCppUnitsV1(context.project, {files: tracked, read}, {policy}), overlay: undefined, files: tracked, modules: []};
   const [os, arch, cgo] = (await ports.run(["go", "env", "GOOS", "GOARCH", "CGO_ENABLED"], {cwd: root, env: {}, signal: ports.signal})).output.trim().split("\n"), version = (await ports.run(["go", "version"], {cwd: root, env: {}, signal: ports.signal})).output.trim();
-  const context: GoBuildContextV1 = {goos: os!, goarch: arch!, goMinor: Number(/go1\.(\d+)/.exec(version)?.[1] ?? 25), cgo: cgo === "1", tags: []};
+  const goContext: GoBuildContextV1 = {goos: os!, goarch: arch!, goMinor: Number(/go1\.(\d+)/.exec(version)?.[1] ?? 25), cgo: cgo === "1", tags: []};
+  if(nativePlan && ports.planNative){
+    const layout=await ports.goLayout?.();
+    if(layout){
+      const native=await ports.planNative(root,tracked,{language:"go",toolchain:version,context:goContext,layout},bazelLanguage);
+      if(native)return {graph:native.graph,overlay:undefined,files:tracked,modules:[],native};
+    }
+  }
   const moduleDirs = tracked.filter(path => path === "go.mod" || path.endsWith("/go.mod")).map(path => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
-  const given = ports.goOverlay ? await ports.goOverlay(root, moduleDirs.map(dir => join(root, dir))) : undefined, overlay = given?.replace;
-  const snapshot: GoWorkspaceSnapshotV1 = given ? applyGoOverlayV1({files: tracked, read}, root, given.replace, given.excludedDirectories) : {files: tracked, read};
-  const planned = planGoUnitsV1(snapshot, {policy, context, toolchain: version, tests: true});
+  const given = ports.goOverlay ? await profilePhaseV1("units.go-overlay.retained",()=>ports.goOverlay!(root,moduleDirs.map(dir=>join(root,dir)))) : undefined;
+  const overlay = given?.replace;
+  const inventory=given?goOverlayInventoryV1(tracked,root,given.replace,given.excludedDirectories):undefined;
+  const realPath=(path:string):string=>inventory?.replacements.get(path)??path;
+  const snapshot:GoWorkspaceSnapshotV1={files:inventory?.files??tracked,read:path=>read(realPath(path)),realPath};
+  ports.check();
+  if(nativePlan && ports.planNative){
+    const native=await ports.planNative(root,snapshot.files,{language:"go",toolchain:version,context:goContext,replacements:[...inventory?.replacements??[]]},bazelLanguage);
+    if(native)return {graph:native.graph,overlay,files:tracked,modules:[],native};
+  }
+  const planned = planGoUnitsV1(snapshot, {policy, context: goContext, toolchain: version, tests: true});
   return {graph: planned.graph, overlay, files: tracked, modules: []};
 }
 
 /** 🛠️ Configures the checkout with CMake and Ninja into a scratch directory and reads the file API reply (`codemodel-v2` and the target files) into the C/C++ planner's model. */
-export async function cmakeProjectV1(root: string, ports: UnitsCommandPortsV1): Promise<CppProjectV1> {
+export async function cmakeProjectV1(root: string, ports: Pick<UnitsCommandPortsV1, "run" | "signal">, tools?: Readonly<{cmake:string;ninja:string}>): Promise<CppProjectV1> {
   const scratch = mkdtempSync(join(tmpdir(), "units-cmake-"));
   try {
     writeText(join(scratch, ".cmake/api/v1/query/codemodel-v2"), "");
-    const configured = await ports.run(["cmake", "-S", root, "-B", scratch, "-G", "Ninja"], {cwd: root, env: {}, signal: ports.signal});
+    if (process.platform === "win32") writeText(join(scratch,".cmake/api/v1/query/toolchains-v1"), "");
+    const configured = await ports.run([tools?.cmake ?? "cmake", "-S", root, "-B", scratch, "-G", "Ninja", ...(tools ? [`-DCMAKE_MAKE_PROGRAM=${tools.ninja}`] : [])], {cwd: root, env: {}, signal: ports.signal});
     if (configured.code !== 0) throw Error(both(`cmake configure failed:\n${configured.output.trim()}`, `cmake-Konfiguration fehlgeschlagen:\n${configured.output.trim()}`));
     const replyDirectory = join(scratch, ".cmake/api/v1/reply"), fs = await import("node:fs"), index = fs.readdirSync(replyDirectory).filter(name => name.startsWith("index-")).sort().at(-1)!;
-    const reply = JSON.parse(textOf(join(replyDirectory, index))) as {objects: {kind: string; jsonFile: string}[]}, codemodel = JSON.parse(textOf(join(replyDirectory, reply.objects.find(row => row.kind === "codemodel")!.jsonFile))) as {configurations: {targets: {jsonFile: string}[]}[]};
-    const targets = codemodel.configurations[0]!.targets.map(row => JSON.parse(textOf(join(replyDirectory, row.jsonFile))));
+    const reply = JSON.parse(textOf(join(replyDirectory, index))) as {objects: {kind: string; jsonFile: string}[]}, codemodel = JSON.parse(textOf(join(replyDirectory, reply.objects.find(row => row.kind === "codemodel")!.jsonFile))) as {configurations: {targets?: {jsonFile: string}[]}[]};
+    const targets = (codemodel.configurations[0]!.targets ?? []).map(row => JSON.parse(textOf(join(replyDirectory, row.jsonFile))));
     const cache = textOf(join(scratch, "CMakeCache.txt")), entry = (name: string): string => new RegExp(`^${name}:[A-Z]+=(.*)$`, "m").exec(cache)?.[1] ?? "";
-    const compilerBase = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
-    const cxx = compilerBase(entry("CMAKE_CXX_COMPILER")) || "c++", c = compilerBase(entry("CMAKE_C_COMPILER")) || "cc", version = (await ports.run([cxx, "--version"], {cwd: root, env: {}, signal: ports.signal})).output.split("\n")[0]!.trim();
+    const compilerBase = (path: string): string => path.replaceAll("\\", "/").split("/").at(-1) ?? "";
+    const cxx = compilerBase(entry("CMAKE_CXX_COMPILER")) || "c++", c = compilerBase(entry("CMAKE_C_COMPILER")) || "cc";
+    const toolchains = reply.objects.find(row => row.kind === "toolchains");
+    const compiler = toolchains && (JSON.parse(textOf(join(replyDirectory,toolchains.jsonFile))) as {toolchains: {language:string;compiler:{id?:string;version?:string}}[]}).toolchains.find(row => row.language === "CXX")?.compiler;
+    const version = compiler?.id && compiler.version ? `${compiler.id} ${compiler.version}` :
+      (await ports.run([cxx, "--version"], {cwd: root, env: {}, signal: ports.signal})).output.split("\n")[0]!.trim();
     return cmakeReplyToCppProjectV1({codemodel, targets}, root, {c, cxx, version});
   } finally {rmSync(scratch, {recursive: true, force: true});}
 }
-
-const summary = (graph: UnitGraphV1): {units: number; edges: number; layers: number} => {
-  const plan = planUnitsV1(graph);
-  return {units: graph.units.length, edges: graph.units.reduce((sum, unit) => sum + unit.dependencies.length, 0), layers: Math.max(-1, ...Object.values(plan.layer)) + 1};
-};
 
 /** 🔎️ Reads the dependency files of an `exec` into facts the key and the executor need. */
 function dependencyFacts(unit: UnitV1, parsed: UnitsArgumentsV1, root: string): {facts: Map<string, UnitResultFactsV1>; artifacts: Map<string, string | null>} {
@@ -144,13 +166,14 @@ function dependencyFacts(unit: UnitV1, parsed: UnitsArgumentsV1, root: string): 
   const read = (path: string, name: "InterfaceFile" | "OutFile"): Record<string, any> => {
     const value = JSON.parse(textOf(absolute(root, path))) as Record<string, any>, failures = unitsSchemaFailuresV1(name, value);
     if (failures.length) throw Error(both(`Not a unit ${name} file: ${path} (${failures[0]})`, `Keine ${name}-Datei einer Einheit: ${path} (${failures[0]})`));
+    if(name==="OutFile"&&!value.ok)throw Error(both(`Failed dependency: ${value.unit}`, `Fehlgeschlagene Abhängigkeit: ${value.unit}`));
     return value;
   };
   if (parsed.outRoot) {
     for (const dependency of unit.dependencies) {
       const name = unitTargetNameV1(dependency.unit);
-      if (dependency.use === "interface") {const file = read(join(parsed.outRoot, name, "iface.json"), "InterfaceFile"); interfaces.set(dependency.unit, {closure: file.closure, artifact: file.artifact});}
-      if (dependency.use === "implementation") outputs.set(dependency.unit, read(join(parsed.outRoot, name, "out.json"), "OutFile").closure);
+      if (dependency.use === "interface" || dependency.use === "both") {const file = read(join(parsed.outRoot, name, "iface.json"), "InterfaceFile"); if(file.unit!==dependency.unit)throw Error(both(`Incorrect dependency receipt: ${file.unit}`, `Falscher Abhängigkeitsbeleg: ${file.unit}`)); interfaces.set(dependency.unit, {closure: file.closure, artifact: file.artifact});}
+      if (dependency.use === "implementation" || dependency.use === "both") {const file = read(join(parsed.outRoot, name, "out.json"), "OutFile"); if(file.unit!==dependency.unit)throw Error(both(`Incorrect dependency receipt: ${file.unit}`, `Falscher Abhängigkeitsbeleg: ${file.unit}`)); outputs.set(dependency.unit,file.closure);}
     }
   } else {
     for (const path of parsed.ifaceDeps) {const file = read(path, "InterfaceFile"); interfaces.set(file.unit, {closure: file.closure, artifact: file.artifact});}
@@ -160,8 +183,8 @@ function dependencyFacts(unit: UnitV1, parsed: UnitsArgumentsV1, root: string): 
   for (const dependency of unit.dependencies) {
     if (dependency.use === "declared") continue;
     const face = interfaces.get(dependency.unit), out = outputs.get(dependency.unit);
-    if (dependency.use === "interface" && !face) throw Error(both(`Missing interface file of ${dependency.unit}`, `Schnittstellendatei von ${dependency.unit} fehlt`));
-    if (dependency.use === "implementation" && out === undefined) throw Error(both(`Missing result file of ${dependency.unit}`, `Ergebnisdatei von ${dependency.unit} fehlt`));
+    if ((dependency.use === "interface" || dependency.use === "both") && !face) throw Error(both(`Missing interface file of ${dependency.unit}`, `Schnittstellendatei von ${dependency.unit} fehlt`));
+    if ((dependency.use === "implementation" || dependency.use === "both") && out === undefined) throw Error(both(`Missing result file of ${dependency.unit}`, `Ergebnisdatei von ${dependency.unit} fehlt`));
     facts.set(dependency.unit, {interfaceClosure: face?.closure ?? null, outputClosure: out ?? ""});
     if (face) artifacts.set(dependency.unit, face.artifact);
   }
@@ -198,7 +221,7 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
       });
       ports.check();
       const outFile = parsed.outRoot ? join(parsed.outRoot, unitTargetNameV1(unit.id), "out.json") : parsed.out!, ifaceFile = parsed.outRoot ? join(parsed.outRoot, unitTargetNameV1(unit.id), "iface.json") : parsed.iface;
-      const closure = sha256V1(canonicalJsonV1({o: outcome.outputs, d: unit.dependencies.filter(dependency => dependency.use === "implementation").map(dependency => [dependency.unit, facts.get(dependency.unit)!.outputClosure]).sort((a, b) => compareCodePointsV1(a[0]!, b[0]!))}));
+      const closure = sha256V1(canonicalJsonV1({o: outcome.outputs, d: unit.dependencies.filter(dependency => dependency.use === "implementation" || dependency.use === "both").map(dependency => [dependency.unit, facts.get(dependency.unit)!.outputClosure]).sort((a, b) => compareCodePointsV1(a[0]!, b[0]!))}));
       writeText(absolute(live, outFile), JSON.stringify({version: 1, unit: unit.id, key, ok: outcome.ok, diagnostics: outcome.diagnostics, outputs: outcome.outputs, closure}) + "\n");
       if (unit.interface && ifaceFile && outcome.interface !== null) {
         const own = interfaceClosureV1(unit, outcome.interface, facts, policy, outcome.exposes ?? null)!;
@@ -211,17 +234,42 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
   }
   await ports.progress("plan");
   ports.check();
-  const planned = await planFor(parsed.for!, root, ports), graph = readUnitGraphV1(planned.graph, policy), plan = planUnitsV1(graph);
+  const publishPlan = (graph: UnitGraphV1, stats: {units:number;edges:number;layers:number}): void => {
+    if (parsed.file) writeText(absolute(live,parsed.file),JSON.stringify(graph));
+    ports.write(parsed.json?JSON.stringify(graph,null,2):say("planning",stats));
+  };
+  const files = await sourceFiles(parsed.for!,root,ports);
+  const context:NativePlanContextV1|undefined=parsed.for==="wit"?{language:"wit"}
+    :parsed.for==="tex"?{language:"tex",toolchain:`Tectonic ${tectonicToolchain.version}`}
+    :parsed.for==="dotnet"?{language:"dotnet",toolchain:`dotnet ${(await ports.run(["dotnet","--version"],{cwd:root,env:{},signal:ports.signal})).output.trim()}`}
+    :parsed.for==="python"?{language:"python",toolchain:(await ports.run(["python3","--version"],{cwd:root,env:{},signal:ports.signal})).output.trim()||"python3"}
+    :parsed.for==="cpp"?{language:"cpp",project:await (ports.cppProject?.(root) ?? cmakeProjectV1(root,ports))}
+    :undefined;
+  const nativePlan=parsed.operation==="plan"||parsed.operation==="emit",bazelLanguage=parsed.target==="bazel"?lang:undefined;
+  const native=context&&nativePlan?await ports.planNative?.(root,files,context,bazelLanguage):undefined;
+  const planned:Planned=native?{graph:native.graph,native,files,overlay:undefined,modules:[]}
+    :await planFor(parsed.for!,root,files,ports,context,nativePlan,bazelLanguage);
+  if(planned.native && parsed.operation==="plan"){
+    ports.check();
+    publishPlan(planned.graph,planned.native);
+    return;
+  }
+  const graph=planned.native?planned.graph:readUnitGraphV1(planned.graph,policy);
+  const plan=!planned.native&&ports.layers?await projectUnitPlanV1(graph,edges=>ports.layers!(root,edges)):planUnitsV1(graph);
   if (parsed.operation === "plan") {
-    const numbers = summary(graph);
-    if (parsed.file) writeText(absolute(live, parsed.file), JSON.stringify(graph));
-    ports.write(parsed.json ? JSON.stringify(graph, null, 2) : `${say("planning", {units: numbers.units})}: ${numbers.edges} edges, ${numbers.layers} layers`);
+    const edges = graph.units.reduce((total, unit) => total + unit.dependencies.length, 0);
+    const last = plan.order.at(-1), layers = last === undefined ? 0 : plan.layer[last]! + 1;
+    publishPlan(graph,{units:graph.units.length,edges,layers});
     return;
   }
   if (parsed.operation === "emit") {
     const out = absolute(live, parsed.out!), specRoot = "specs";
     await ports.progress("emit");
-    for (const [path, text] of Object.entries(unitSpecsV1(plan, specRoot))) writeText(join(out, path), text);
+    ports.check();
+    for (const [path, text] of Object.entries(unitSpecsV1(plan, specRoot))) {
+      ports.check();
+      writeText(join(out, path), text);
+    }
     if (parsed.target === "nx") writeText(join(out, "targets.json"), JSON.stringify(nxUnitTargetsV1(plan, {outputRoot: ".units", specRoot, command: ["repo", "units"]}), null, 2) + "\n");
     else {
       const tracked = new Set(planned.files);
@@ -235,7 +283,10 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
         }
       };
       writeText(join(out, "units.bzl"), UNITS_BZL_V1);
-      writeText(join(out, "BUILD.bazel"), bazelUnitsV1(plan, {runner: "//:runner", load: "//:units.bzl", specRoot, policy, extraInputs, environment: {SEMIO_LANGUAGE: lang}}));
+      const build=planned.native?.bazel ?? profilePhaseV1("units.bazel-emit.retained",()=>
+        bazelUnitsV1(plan,{runner:"//:runner",load:"//:units.bzl",specRoot,policy,extraInputs,environment:{SEMIO_LANGUAGE:lang}}));
+      ports.check();
+      writeText(join(out, "BUILD.bazel"), build);
     }
     ports.write(`${say("done", {ran: plan.order.length, hit: 0, cutoff: 0, failed: 0})}: ${out}`);
     return;
@@ -256,7 +307,7 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
     };
     const result: UnitsRunResultV1 = await runUnitsV1(plan, policy, host, store, {
       concurrency: parsed.jobs, signal: ports.signal, ...(parsed.only.length ? {only: parsed.only} : {}),
-      onProgress: row => {void ports.progress(`${row.status}:${row.unit}`); if (row.status !== "hit" || !parsed.json) ports.write(say(row.status === "hit" ? "hit" : row.status === "failed" ? "failed" : row.status === "blocked" ? "blocked" : row.cutoff ? "cutoff" : "ran", {unit: row.unit, milliseconds: row.milliseconds, dependency: ""}));},
+      onProgress: row => {void ports.progress(`${row.status}:${row.unit}`); if (!parsed.json) ports.write(say(row.status === "hit" ? "hit" : row.status === "failed" ? "failed" : row.status === "blocked" ? "blocked" : row.cutoff ? "cutoff" : "ran", {unit: row.unit, milliseconds: row.milliseconds, dependency: ""}));},
     });
     if (parsed.file) writeText(absolute(live, parsed.file), JSON.stringify(result, null, 2));
     ports.write(parsed.json ? JSON.stringify(result, null, 2) : say("done", {ran: result.ran, hit: result.hit, cutoff: result.cutoff, failed: result.failed}));
@@ -266,7 +317,7 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
 }
 
 /** 🏗️ Binds the command to the running build CLI: its invocation for progress and cancellation, its owned process execution and (Go) the repository's canonical compiler overlay. */
-export async function unitsCommandPortsV1(invocation: import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation): Promise<UnitsCommandPortsV1> {
+export async function unitsCommandPortsV1(root: string, invocation: import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation): Promise<UnitsCommandPortsV1> {
   const routing = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"), execution = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts"), language = await import("../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts");
   return Object.freeze({
     write: writeResultLineV1,
@@ -274,17 +325,57 @@ export async function unitsCommandPortsV1(invocation: import("../../../../../../
     check: () => routing.checkScriptInvocation(invocation),
     signal: invocation.control.signal,
     language: (requested: "en" | "de" | undefined) => requested ?? language.resolveLanguageV1(["en", "de"], [], process.env).language as "en" | "de",
-    run: async (argv, options) => {try {return {code: 0, output: await execution.captureOwnedCommandV1(argv[0]!, argv.slice(1), options.cwd, {env: {...process.env, ...options.env}, signal: options.signal})};} catch (error) {return {code: 1, output: String(error instanceof Error ? error.message : error)};}},
-    files: (directory: string, signal: AbortSignal) => trackedFiles(directory, signal),
+    run: async (argv, options) => {
+      try {
+        const env = {...process.env, ...options.env};
+        if (argv[0] === "tectonic") {
+          const {createToolAdmissionV1,findToolV1,resolveRegisteredToolV1,runToolV1} = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts");
+          const {BUILD_HOST_CAPACITY_POLICY_V1} = await import("../../🌡️host-capacity/🟦️.ts");
+          const {default: capture} = await import("../../🧰️tool-registry/⌨️command/📥️capture/🔣️.json");
+          const compiler = resolveRegisteredToolV1(findToolV1("tectonic")!, root, {env});
+          if (!compiler.pin.version) throw Error("Pinned TeX compiler required");
+          const result = await runToolV1("tectonic", argv.slice(1), {root, cwd: options.cwd, env, signal: options.signal, caller: import.meta.url,
+            capture: true, check: false, expectedProbe: "Tectonic " + compiler.pin.version, maxBuffer: capture.definitions.Limits.const.maximumStreamBytes,
+            timeout: capture.definitions.Limits.const.executionMilliseconds, admission: createToolAdmissionV1(BUILD_HOST_CAPACITY_POLICY_V1, {environment: env})});
+          return {code: result.status ?? 1, output: result.stdout + result.stderr};
+        }
+        return {code: 0, output: await execution.captureOwnedCommandV1(argv[0]!, argv.slice(1), options.cwd, {env, signal: options.signal})};
+      } catch (error) {
+        options.signal.throwIfAborted();
+        return {code: 1, output: String(error instanceof Error ? error.message : error)};
+      }
+    },
+    files: (directory, signal, patterns, source) => unitSourcesV1(directory, signal, patterns, source, invocation),
+    cppProject: async (root: string) => {
+      const {withUnitCmakeV1} = await import("../../🛠️cmake/📋️units/🟦️.ts");
+      return withUnitCmakeV1(invocation, tools => cmakeProjectV1(root,{signal:invocation.control.signal,run:async (argv,{cwd}) => {
+        try {return {code:0,output:await tools.run(argv[0]!,argv.slice(1),cwd)};} catch (error) {invocation.control.signal.throwIfAborted();return {code:1,output:String(error instanceof Error ? error.message : error)};}
+      }},tools));
+    },
+    planNative: async (directory: string, files: readonly string[], context: NativePlanContextV1, bazelLanguage?:"en"|"de") => {
+      const {nativeUnitPlanV1} = await import("./🚏️plan/🟦️.ts");
+      const planned = await nativeUnitPlanV1(directory,files,context,invocation,bazelLanguage);
+      if (planned) await routing.advanceScriptInvocation(invocation, `units:native-${context.language}-plan`, "running");
+      return planned;
+    },
+    layers: async (directory: string, edges: readonly (readonly number[])[]) => {
+      const {nativeUnitLayersV1} = await import("../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+      const layers = await nativeUnitLayersV1(directory, edges, invocation);
+      if (layers) await routing.advanceScriptInvocation(invocation, "units:native-layers", "running");
+      return layers;
+    },
     goOverlay: canonicalGoOverlayV1,
+    goLayout: async ()=>{
+      const {nativeGoUnitLayoutV1}=await import("./🚏️plan/🟦️.ts");
+      return nativeGoUnitLayoutV1();
+    },
   });
 }
 
 /** 🧩️ The compiler overlay of the repository's canonical Go layout for the given module roots, from the library planner that `go-all` uses (member directories become sources, case leaves become tests of their parent package), and the directory names the layout keeps out of the compiler. */
 export async function canonicalGoOverlayV1(root: string, modules: readonly string[]): Promise<Readonly<{replace: Readonly<Record<string, string>>; excludedDirectories: readonly string[]}>> {
-  const goPlan: string = "../../../🧪️testing/🐹️go-plan/🟦️.ts", goLayout: string = "../../../🔍️discovery/🐹️go-layout/🟦️.ts";
-  const {canonicalGoPlan} = await import(goPlan) as {canonicalGoPlan: (moduleRoot: string) => {replacements: Readonly<Record<string, string>>}};
-  const {readCanonicalGoLayoutV1} = await import(goLayout) as {readCanonicalGoLayoutV1: () => {testsDirectory: string; sourceDirectoryNames: readonly string[]; opaqueDirectoryNames: readonly string[]}};
+  const {canonicalGoPlan} = await import("../../../🧪️testing/🐹️go-plan/🟦️.ts");
+  const {readCanonicalGoLayoutV1} = await import("../../../🔍️discovery/🐹️go-layout/🟦️.ts");
   const layout = readCanonicalGoLayoutV1(), replace: Record<string, string> = {};
   for (const module of modules) {
     if (!module.startsWith(root)) continue;
@@ -296,16 +387,7 @@ export async function canonicalGoOverlayV1(root: string, modules: readonly strin
   return {replace, excludedDirectories: [layout.testsDirectory, ...layout.sourceDirectoryNames, ...layout.opaqueDirectoryNames]};
 }
 
-/** 📜️ Lists the tracked and untracked, non-ignored files of a checkout through the tool interface's git adapter (read-only, bounded, cancellable). */
-async function trackedFiles(directory: string, signal: AbortSignal): Promise<readonly string[]> {
-  const adapter: string = "../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🟦️.ts";
-  const {gitV1} = await import(adapter) as {gitV1: (args: readonly string[], options: {cwd: string; signal: AbortSignal; maximumOutputBytes: number}) => Promise<{status: number | null; stdout: string}>};
-  const result = await gitV1(["-C", directory, "ls-files", "-z", "-co", "--exclude-standard"], {cwd: directory, signal, maximumOutputBytes: 256 * 1024 * 1024});
-  if (result.status !== 0) throw Error(both(`git ls-files failed (${result.status})`, `git ls-files fehlgeschlagen (${result.status})`));
-  return result.stdout.split("\0").filter(Boolean);
-}
-
 /** 🚪️ The entry the build CLI calls for `repo units`. */
 export async function runUnitsCliV1(root: string, args: readonly string[], invocation: import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation): Promise<void> {
-  await runUnitsCommandV1(root, args, await unitsCommandPortsV1(invocation));
+  await runUnitsCommandV1(root, args, await unitsCommandPortsV1(root,invocation));
 }

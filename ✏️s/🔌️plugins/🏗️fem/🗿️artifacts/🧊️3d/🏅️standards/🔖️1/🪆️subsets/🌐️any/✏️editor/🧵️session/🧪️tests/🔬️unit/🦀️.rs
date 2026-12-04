@@ -123,6 +123,11 @@ fn fem3d_results_retained_pages_route_only_matching_completed_sources() {
     assert!(!same_result_source(&old, Fem3dResultRequest::default(), &reordered, Fem3dResultRequest::default()));
     let modal = Fem3dResultRequest { mode: Some(0), ..Default::default() };
     assert!(same_result_source(&Doc::default(), modal, &Doc::default(), modal));
+    let empty = Doc::default();
+    assert!(same_result_source(&empty, Fem3dResultRequest::default(), &empty, Fem3dResultRequest::default()));
+    assert!(!same_result_source(&empty, Fem3dResultRequest::default(), &old, Fem3dResultRequest::default()));
+    let invalid_case = Fem3dResultRequest { source: Fem3dResultSource::Case(99), ..Default::default() };
+    assert!(!same_result_source(&old, invalid_case, &old, invalid_case));
 }
 
 #[test]
@@ -244,6 +249,44 @@ async fn fem3d_request_families_share_identical_panes_and_preserve_physical_sour
     window_owners.fixture_close();
 }
 
+#[semio_framework_async_macros::async_test]
+async fn fem3d_results_return_to_a_shared_completed_source_refreshes_once() {
+    let identity = recovery_identity(9341, 53);
+    let render = AppRenderOperationContext { app_instance_id: identity.app_instance_id, base_revision: identity.base_revision, generation: identity.generation, canonical_base_revision: identity.canonical_base_revision, mounted_policy: semio_plugin::MountedOwnerPolicyV1 { preparation: TEST_GRANT, maintenance: TEST_GRANT, close: TEST_GRANT } };
+    let mut doc = Doc::default();
+    doc.load_cases = ["dead", "live"].into_iter().map(|id| {
+        semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoadCase {
+            id: id.into(), name: id.into(), loads: vec![], self_weight: false,
+        }
+    }).collect();
+    let mut windows = fixture_windows(&["pinned", "results"]).await;
+    let pinned = fixture_consumer(&windows, "pinned");
+    let results = fixture_consumer(&windows, "results");
+    let dead = Fem3dResultRequest { source: Fem3dResultSource::Case(0), ..Default::default() };
+    let live = Fem3dResultRequest { source: Fem3dResultSource::Case(1), ..Default::default() };
+    for _ in 0..128 {
+        fixture_prepare_result_edit(render, &doc, &windows, "pinned", dead, 1);
+        fixture_prepare_result_edit(render, &doc, &windows, "results", dead, 1);
+    }
+    let dead_owner = MOUNTED.with(|registry| {
+        let mut registry = registry.borrow_mut();
+        let owner = registry.requests.live_binding(identity.app_instance_id, pinned).unwrap();
+        assert_eq!(registry.requests.live_binding(identity.app_instance_id, results), Some(owner));
+        assert!(registry.requests.begin_execution(owner, source_version(render), 99));
+        assert!(registry.requests.record_terminal(owner, source_version(render), 99, semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Validated));
+        owner
+    });
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, "results", live, 2); }
+    assert!(!take_mounted_ui_refresh(identity.app_instance_id));
+    for _ in 0..128 { fixture_prepare_result_edit(render, &doc, &windows, "results", dead, 3); }
+    MOUNTED.with(|registry| assert_eq!(registry.borrow().requests.live_binding(identity.app_instance_id, results), Some(dead_owner)));
+    assert!(take_mounted_ui_refresh(identity.app_instance_id), "reusing a finished analysis must refresh the Results view");
+    assert!(!take_mounted_ui_refresh(identity.app_instance_id));
+    for _ in 0..512 { if terminal_is_empty(identity.app_instance_id) { break; } lifecycle_close(identity.app_instance_id, TEST_GRANT); }
+    assert!(terminal_is_empty(identity.app_instance_id));
+    windows.fixture_close();
+}
+
 /// 🔀️ LAW (vectors `🔀️source-switching`): a window that switches its result source and mode over and over while the earlier solves are still being admitted ends bound to exactly its last choice, its earlier requests released, and the session still settles every pending admission.
 #[semio_framework_async_macros::async_test]
 async fn fem3d_repeated_source_and_mode_switches_mid_solve_settle_on_the_last_choice() {
@@ -351,7 +394,7 @@ fn fem3d_original_fault_and_cancel_terminal_receipts_prevent_implicit_resubmit()
         let doc = Doc::default();
         let windows = semio_plugin::WindowConfigOwnerRegistry::new(protocol::ActorId("terminal-fixture".into()));
         for _ in 0..64 { assert!(!prepare_snapshot_read(render, &doc, &windows, None, TEST_GRANT).ready); }
-        assert_eq!(result_stage(Some(render), None), Some(if kind == "faulted" { "fem3d.failed" } else { "fem3d.cancelled" }));
+        assert_eq!(result_stage(Some(render), &doc, None, Fem3dResultRequest::default()), Some(if kind == "faulted" { "fem3d.failed" } else { "fem3d.cancelled" }));
         MOUNTED.with(|registry| assert!(registry.borrow().pending.iter().all(Option::is_none)));
         render.canonical_base_revision[31] ^= 1;
         let mut admitted = false; for _ in 0..512 { if prepare_snapshot_read(render, &doc, &windows, None, TEST_GRANT).ready { admitted = true; break; } }

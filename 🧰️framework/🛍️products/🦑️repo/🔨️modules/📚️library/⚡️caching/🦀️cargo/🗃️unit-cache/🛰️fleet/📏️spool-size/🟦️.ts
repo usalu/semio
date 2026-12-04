@@ -1,4 +1,4 @@
-import {readdirSync,statfsSync} from "node:fs";
+import {readdirSync,readFileSync,rmSync,statfsSync} from "node:fs";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -21,3 +21,18 @@ export function spoolBoundV1(root:string):number{
 
 /** 🔢️ How many units wait in the spool. */
 export function spoolLengthV1(root:string):number{try{return readdirSync(spoolDirectoryV1(root)).filter(name=>name.endsWith(".json")).length;}catch{return 0;}}
+
+/** 📌️ The local keys of the units that wait in the spool: what no sweep may remove while the unit waits. */
+export function spooledLocalKeysV1(root:string):ReadonlySet<string>{
+ const keys=new Set<string>(),directory=spoolDirectoryV1(root);
+ try{for(const name of readdirSync(directory).filter(row=>row.endsWith(".json")))try{const key=(JSON.parse(readFileSync(join(directory,name),"utf8")) as {localKey?:unknown}).localKey;if(typeof key==="string")keys.add(key);}catch{}}catch{}
+ return keys;
+}
+
+/** 🗑️ Removes the waiting jobs of units whose local entry was retired (their upload can never be built again); answers how many went, so the caller counts them once instead of the uploader finding each of them gone. */
+export function dropSpooledJobsV1(root:string,localKeys:ReadonlySet<string>):number{
+ if(localKeys.size===0)return 0;
+ let dropped=0;const directory=spoolDirectoryV1(root);
+ try{for(const name of readdirSync(directory).filter(row=>row.endsWith(".json")))try{const key=(JSON.parse(readFileSync(join(directory,name),"utf8")) as {localKey?:unknown}).localKey;if(typeof key==="string"&&localKeys.has(key)){rmSync(join(directory,name),{force:true});dropped++;}}catch{}}catch{}
+ return dropped;
+}

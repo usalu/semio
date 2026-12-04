@@ -1,0 +1,12 @@
+[
+  {
+    "name": "live-fallback",
+    "successor": false,
+    "choice": "live"
+  },
+  {
+    "name": "verified-sealed",
+    "successor": true,
+    "choice": "sealed"
+  }
+]

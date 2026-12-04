@@ -1,0 +1,9 @@
+# Actor Input Wire Compiler Memory Audit
+
+The capacity warden observed `semio_plugin_actor_input_wire|host` at 1,822 MB against the 1,536 MB library ceiling. This one observation does not identify a source-level cause or prove the affected process is the private Hub compilation.
+
+The current `semio-plugin-actor-input-wire` crate is already a distinct boundary with six Rust files totaling approximately 31 KB: empty-poll decoding, shared poll lexical helpers, ordinary-open decoding, lifecycle acknowledgement, three small source-close wrappers, and the module root. Its only production derive is the simple `Clone, Copy` on opening limits; fixture tests are under `cfg(test)`. All six source files match the private Hub held source root `.cache/s/b7f7497a825d` byte-for-byte, but that match does not establish which invocation the warden sampled.
+
+The strongest candidate for follow-up measurement is `📡️wire/🛬️decode.rs`: concrete uses of `OriginalJsonOutputSource<ActorInput>` invoke `close_step` and two `close_owned_step` instantiations with `ControlledRetirement<ActorInput>` and `ControlledRetirement<OriginalJobSource>`. The crate also imports framework, actor, job, native decode, JSON receiving, value and plugin ABI dependencies. Those facts make transitive type/code generation plausible, not proven. The existing boundaries suggest a potential future split of decode close operations from lexical wire handling, but without phase or monomorphization evidence it could move or duplicate the memory peak. No defensible immediately validated source fix follows from the one observation; obtain a separately admitted comparable profile and phase/monomorphization evidence after the active owner completes before proposing a carve.
+
+No compiler or build was started and no application source was changed.

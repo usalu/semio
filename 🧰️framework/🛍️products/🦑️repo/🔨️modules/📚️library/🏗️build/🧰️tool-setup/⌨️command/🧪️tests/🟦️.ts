@@ -5,7 +5,12 @@ import {createHash} from "node:crypto";
 import {existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {dotnetInstallerRowV1, dotnetSdkDirectoryV1, installDotnetSdkV1, meteredNativeToolPortV1, type DotnetInstallerRowV1} from "../🟦️.ts";
+import {systemNativeToolPortV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🔌️port/🟦️.ts";
+import {repositoryLeaseDirectoryV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+import {fenceMaterializedPathsV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🎛️control/🟦️.ts";
+import {dotnetInstallerRowV1, dotnetSdkDirectoryV1, installDotnetSdkV1, meteredNativeToolPortV1, systemToolContextV1, type DotnetInstallerRowV1} from "../🟦️.ts";
+import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import probe from "./🔣️.json" with {type:"json"};
 
 setDefaultTimeout(60000);
 const sandbox = mkdtempSync(join(tmpdir(), "dotnet-install-")), windows = process.platform === "win32";
@@ -15,6 +20,17 @@ const port = (text: string, delay = 0) => ({platform: process.platform, offline:
 const run = (command: string, args: string[]) => { const result = spawnSync(command, args, {encoding: "utf8"}); if (result.status !== 0) throw new Error(result.stderr); return Promise.resolve(); };
 
 afterAll(() => rmSync(sandbox, {recursive: true, force: true}));
+
+test("non-Cargo setup can run with the checkout Cargo storage fenced",async()=>{
+ const workspace=mkdtempSync(join(sandbox,"browser-")),reason="the checkout Cargo preparation lease is fenced";
+ fenceMaterializedPathsV1([repositoryLeaseDirectoryV1(workspace)],reason);
+ const port=systemNativeToolPortV1(workspace,true),signal=new AbortController().signal;
+ const args=["--eval",`process.stdout.write(${JSON.stringify(probe.output)})`];
+ const independent=spawnSync(process.execPath,args,{cwd:workspace,encoding:"utf8"});
+ expect(independent.status).toBe(0);
+ expect(await port.capture(process.execPath,args,workspace,signal)).toBe(independent.stdout);
+ await expect(port.capture("cargo",["--version"],workspace,signal)).rejects.toThrow(reason);
+});
 
 describe("the pinned .NET installer rows", () => {
   test("select the shell script everywhere except Windows, where the PowerShell script of the architecture is used", () => {
@@ -77,4 +93,15 @@ describe("the metered port", () => {
     await installDotnetSdkV1("8.0.421", join(sandbox, "steps", "sdk"), installer.sha256, installer, "linux-x64", {SEMIO_LANGUAGE: "en"}, metered, AbortSignal.timeout(30000), (command, args) => run(command, args));
     expect(steps).toEqual(["download", "install"]);
   });
+});
+
+
+test("the tool-step deadline owns the registered version capture signal",async()=>{
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:tool-probe-signal",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
+  const phase=createIssuedResourceControlV1(original,"test:tool-probe",5000);
+  const requested=AbortSignal.any([phase.signal,AbortSignal.timeout(3500)]);
+  const tool=systemToolContextV1(process.cwd(),phase);
+  const text=await tool.capture(process.execPath,["--eval","process.stdout.write("+JSON.stringify(probe.output)+")"],process.cwd(),requested);
+  expect(text).toBe(probe.output);
+ });
 });

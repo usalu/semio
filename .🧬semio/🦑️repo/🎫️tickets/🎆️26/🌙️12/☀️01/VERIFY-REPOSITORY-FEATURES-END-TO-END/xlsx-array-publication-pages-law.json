@@ -1,0 +1,17 @@
+{
+  "mutationCount": 65,
+  "pageCount": 2,
+  "inverseRows": {
+    "creation": 2,
+    "cache": 1
+  },
+  "declaredRows": 131,
+  "formula": "A2:A4*3",
+  "receiptRefusalCuts": [
+    "directory",
+    "page",
+    "original-mutation",
+    "seal",
+    "emission"
+  ]
+}

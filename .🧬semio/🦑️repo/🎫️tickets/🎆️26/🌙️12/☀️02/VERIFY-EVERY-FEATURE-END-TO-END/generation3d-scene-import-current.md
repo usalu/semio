@@ -1,0 +1,9 @@
+# Generation3D Scene Import Current Verification
+
+On 2026-12-04 the focused existing procedural-formats composition law, glTF scene import places nodes, passed via repo tools exec --light bun: one pass, six filtered, zero failures. The law loads the language-neutral scene-import fixture, parses each glTF document, applies scene placements to the host graph, and compares local and composed transforms with Three.js matrices. This establishes current TypeScript composition behavior, not a native editor or browser end-to-end pass.
+
+The managed native glTF export directory contained only native.log, whose last modification was approximately 6.6 hours before inspection; its tail ended while dependencies were compiling, with no result or generated glTF files. The independent native export oracle therefore remains unverified. A repo test-file --dry-run attempt initialized Vite and did not finish promptly; the agent cancelled its own process and did not start a competing native build.
+
+## Full formats and renderer selection
+
+On 2026-12-04 a combined registered-tool Bun run selected the entire procedural-formats laws file and procedural-renderer-boot test file. It reported eight passes, one skip, zero failures, and 17 expect calls. All six runnable format cases passed, covering document IO surface, capacity refusals, IO request contracts, mesh surface, glTF scene import, and OBJ/PLY topology. The seventh format case, native prepared glTF export checked by the independent oracle, skipped because its required native file was absent. The two renderer cases passed: dependency-ordered boot declaration and all nine authored role projection cases, including empty selections. They exercise typed boot and surface selection functions with the neutral corpus, not an actual mounted renderer. No native compiler was launched.

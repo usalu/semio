@@ -1,0 +1,102 @@
+{
+  "source": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      2,
+      1,
+      1
+    ],
+    "tolerance": 0.001
+  },
+  "cases": [
+    {
+      "name": "imported body",
+      "preview": {
+        "id": "eval-imported-geometry@meshOut#0",
+        "triangles": 12,
+        "bounds": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            2,
+            1,
+            1
+          ]
+        }
+      },
+      "ok": true
+    },
+    {
+      "name": "stale authored body",
+      "preview": {
+        "id": "eval-shell@solid#0",
+        "triangles": 12,
+        "bounds": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            2,
+            1,
+            1
+          ]
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "empty imported mesh",
+      "preview": {
+        "id": "eval-imported-geometry@meshOut#0",
+        "triangles": 0,
+        "bounds": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            2,
+            1,
+            1
+          ]
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "rescaled imported body",
+      "preview": {
+        "id": "eval-imported-geometry@meshOut#0",
+        "triangles": 12,
+        "bounds": {
+          "min": [
+            0,
+            0,
+            0
+          ],
+          "max": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "missing mesh",
+      "preview": null,
+      "ok": false
+    }
+  ]
+}

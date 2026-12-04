@@ -1,6 +1,7 @@
 //! 🖥️ Play app of the FEM 3D editor: the `Fem3dPlayApp` and its `ArtifactEditor` implementation. See [`super`].
 
 use super::*;
+use semio_s_artifact_fem_3d_editor_terminology::editor::fem3d::terminology::FEM3D_PLAY_CONTROLLER_ID;
 use semio_framework_2d_compute::EngineHandles;
 
 //#region 🔖️Fem3dPlayApp
@@ -173,7 +174,7 @@ impl ArtifactEditor for Fem3dPlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: EditorApp<Fem3dPlayApp>,
         owner_file: "✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs",
-        controller: "s.fem.fem3d@1/*#editor",
+        controller: FEM3D_PLAY_CONTROLLER_ID,
         artifact_schema: "fem.3d",
         factory: "Fem3dRetainedCommandJobFactory",
         factory_type: Fem3dRetainedCommandJobFactory,

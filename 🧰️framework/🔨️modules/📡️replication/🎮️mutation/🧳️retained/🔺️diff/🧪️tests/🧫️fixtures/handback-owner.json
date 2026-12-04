@@ -1,0 +1,1 @@
+{"trait":"pub trait RetainedDiffApply","owner":"pub struct RetainedDiffOwner","method":"pub fn commit_handback_into","expectedOwner":true}

@@ -1,0 +1,197 @@
+{
+  "table": {
+    "helpers": [
+      "fixture.rs"
+    ],
+    "suites": [
+      {
+        "files": [
+          "single.rs"
+        ]
+      },
+      {
+        "trees": [
+          "src/"
+        ]
+      },
+      {
+        "files": [
+          "named.rs"
+        ],
+        "testNamePattern": "law"
+      }
+    ]
+  },
+  "cases": [
+    [
+      "fixture.rs",
+      "helper"
+    ],
+    [
+      "single.rs",
+      "suite"
+    ],
+    [
+      "src/deep/module.rs",
+      "suite"
+    ],
+    [
+      "src2/module.rs",
+      "unowned"
+    ],
+    [
+      "named.rs",
+      "suite"
+    ],
+    [
+      "free.rs",
+      "unowned"
+    ]
+  ],
+  "publicHelper": {
+    "table": "process",
+    "file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/📥️invocation/🧪️tests/🧫️declared/🟦️.ts"
+  },
+  "pathRules": [
+    {
+      "file": ".🧬semio/🦑️repo/🎫️tickets/task/tool.ts",
+      "rule": "tickets"
+    },
+    {
+      "file": ".🧬semio/🦑️repo/🎫️tickets/task/tool.mjs",
+      "rule": "tickets"
+    },
+    {
+      "file": ".🧬semio/🦑️repo/🎫️tickets/tool.go",
+      "rule": null
+    },
+    {
+      "file": ".🧬semio/🦑️repo/🎫️ticketsx/tool.ts",
+      "rule": null
+    },
+    {
+      "file": "outside/tool.ts",
+      "rule": null
+    },
+    {
+      "file": ".🧬semio/🦑️repo/🎫️tickets/tool.ts.map",
+      "rule": null
+    }
+  ],
+  "precedence": {
+    "suites": [
+      {
+        "id": "filtered",
+        "files": [
+          "lib/x.ts",
+          "explicit.ts"
+        ],
+        "testNamePattern": "law"
+      },
+      {
+        "id": "root",
+        "trees": [
+          "lib/"
+        ]
+      },
+      {
+        "id": "deep",
+        "trees": [
+          "lib/deep"
+        ]
+      },
+      {
+        "id": "same-depth",
+        "trees": [
+          "lib/deep/"
+        ]
+      },
+      {
+        "id": "explicit",
+        "files": [
+          "lib/x.ts",
+          "explicit.ts"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "file": "lib/x.ts",
+        "owners": [
+          "filtered",
+          "explicit"
+        ]
+      },
+      {
+        "file": "lib/y.ts",
+        "owners": [
+          "root"
+        ]
+      },
+      {
+        "file": "lib/deep/x.ts",
+        "owners": [
+          "deep",
+          "same-depth"
+        ]
+      },
+      {
+        "file": "lib/deeper/x.ts",
+        "owners": [
+          "root"
+        ]
+      },
+      {
+        "file": "explicit.ts",
+        "owners": [
+          "filtered",
+          "explicit"
+        ]
+      },
+      {
+        "file": "lib2/x.ts",
+        "owners": []
+      }
+    ]
+  },
+  "suiteTools": {
+    "files": {
+      "unit/🧪️tests/one.ts": "import \"./helpers/two.ts\";",
+      "unit/🧪️tests/helpers/two.ts": "export {x} from \"../three.ts\";",
+      "unit/🧪️tests/three.ts": "import(\"./one.ts\"); testPythonV1();",
+      "unit/🧪️tests/free.ts": "import \"./nonexistent.ts\";",
+      "unit/🧪️tests/out.ts": "import \"../external.ts\";",
+      "unit/external.ts": "testPythonV1();",
+      "unit/🧪️tests/no.ts": "const example = \"test\";",
+      "unit/🧪️tests/literal.ts": "// from \"./three.ts\"",
+      "unit/🧪️tests/cycle-a.ts": "import \"./cycle-b.ts\";",
+      "unit/🧪️tests/cycle-b.ts": "import \"./cycle-a.ts\";"
+    },
+    "cases": [
+      {
+        "file": "unit/🧪️tests/one.ts",
+        "python": true
+      },
+      {
+        "file": "unit/🧪️tests/free.ts",
+        "python": false
+      },
+      {
+        "file": "unit/🧪️tests/out.ts",
+        "python": false
+      },
+      {
+        "file": "unit/🧪️tests/no.ts",
+        "python": false
+      },
+      {
+        "file": "unit/🧪️tests/literal.ts",
+        "python": true
+      },
+      {
+        "file": "unit/🧪️tests/cycle-a.ts",
+        "python": false
+      }
+    ]
+  }
+}

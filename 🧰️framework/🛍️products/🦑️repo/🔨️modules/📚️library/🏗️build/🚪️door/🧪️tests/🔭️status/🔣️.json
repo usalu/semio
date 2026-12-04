@@ -1,0 +1,111 @@
+[
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "status",
+      "--json"
+    ],
+    "direct": true
+  },
+  {
+    "args": [
+      "repo",
+      "--lang=en",
+      "service",
+      "host",
+      "status",
+      "--output=json"
+    ],
+    "direct": true
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "start"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "stop"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "run"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "status",
+      "--help"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "--tool=invalid",
+      "service",
+      "host",
+      "status"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "status",
+      "--bogus"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "--tool=nx",
+      "service",
+      "host",
+      "status"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "status",
+      "--graph-policy=invalid"
+    ],
+    "direct": false
+  },
+  {
+    "args": [
+      "repo",
+      "service",
+      "host",
+      "status",
+      "--",
+      "--json"
+    ],
+    "direct": false
+  }
+]

@@ -37,6 +37,7 @@
         "work": {"type": "integer", "minimum": 0}
       }
     },
+    "deadlineCheckpoint": {"enum":["before-path-stat","after-path-stat","after-admit-progress","before-open","after-open","before-opened-stat","after-opened-stat","after-opened-progress","before-read","after-read","after-read-progress","before-final-stat","after-final-stat","before-final-path-stat","after-final-path-stat","after-close","after-complete-progress"]},
     "refusal": {"enum": ["invalid-control", "not-regular", "byte-capacity", "work-capacity", "cancelled", "deadline", "changed", "io"]}
   }
 }

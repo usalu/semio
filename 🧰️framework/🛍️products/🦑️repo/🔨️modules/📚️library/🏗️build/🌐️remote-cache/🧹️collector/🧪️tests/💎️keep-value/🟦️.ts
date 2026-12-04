@@ -24,7 +24,7 @@ const plans=(seed:number):PlanV1=>{
   const refs=Array.from({length:Math.floor(random()*4)},()=>hash(Math.floor(random()*30))),bytes=[...new Set(refs)].reduce((sum,blob)=>sum+sizes[blob]!,0);
   rows.push({key:`main/ac/${index.toString(16).padStart(2,"0")}/${hash(index)}`,accessed:Math.floor(random()*1000),tier:Math.floor(random()*3),refs,guarded:random()<0.1,young:random()<0.5,value:keepValueV1({reused:random()<0.4,idleMilliseconds:Math.floor(random()*60*HOUR),bytes})});
  }
- const total=new Set(rows.flatMap(row=>row.refs)),bytes=[...total].reduce((sum,blob)=>sum+sizes[blob]!,0);
+ const total=new Set(rows.flatMap(row=>[...row.refs])),bytes=[...total].reduce((sum,blob)=>sum+sizes[blob]!,0);
  return {rows,sizes,bound:Math.floor(bytes*[0.2,0.5,0.8,1.2][seed%4]!)};
 };
 

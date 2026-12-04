@@ -1,7 +1,8 @@
 /** 🔁️ The host effect invocation, the artifact kind and surface app choices and the fault notice definitions with their validation and text. */
 import { type ArtifactDialect } from "@semio-tech/schema-ts/artifact-reference";
 import type { AppRole, AppRef } from "../🧬️schema/🟦️.ts";
-import { SHELL_LOCALES, SHELL_TERMINOLOGIES, type ShellLocale, type ShellTerminology, type LocalizedLabel } from "../🤖️generated/🎚️ui-axes/🟦️.ts";
+import { SHELL_LOCALES, SHELL_TERMINOLOGIES } from "../🏷️localized-labels/🟦️.ts";
+import type { ShellLocale, ShellTerminology, LocalizedLabel } from "../🤖️generated/🎚️ui-axes/🟦️.ts";
 import type { ActionInvocation } from "../🎬️action-types-and-semantics/🟦️.ts";
 import type { CommandAddress, CommandInvocation } from "../🔘️definitions-action-ids-and-shell-brand/🟦️.ts";
 import type { PluginManifest } from "../🗣️contributions-and-examples/🟦️.ts";

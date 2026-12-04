@@ -1,0 +1,9 @@
+{
+  "mode": "promote",
+  "argv": [
+    "repo",
+    "run",
+    "os-hub-ts:two-client-e2e"
+  ],
+  "kernelCalls": 1
+}

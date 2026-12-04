@@ -25,7 +25,7 @@ import (
 // #region 🕸️Test Command
 
 // 🔭️testScopeKind classifies the granularity of a testable entity scope.
-type testScopeKind string
+type testScopeKind = ScopeKind
 
 const testScopeAll testScopeKind = "all"
 
@@ -40,14 +40,7 @@ const testScopeSection testScopeKind = "section"
 const testScopeDefinition testScopeKind = "definition"
 
 // 🧪️testScope carries resolved information for running tests within a specific entity boundary.
-type testScope struct {
-	Kind       testScopeKind
-	BundleRoot string
-	FilePath   string
-	Section    string
-	TestName   string
-	Language   string
-}
+type testScope = TestScope
 
 // 🗣️detectBundleLanguage returns the primary language of a bundle by inspecting manifest files.
 func detectBundleLanguage(bundleRoot string) string {
@@ -83,30 +76,26 @@ func detectBundleLanguage(bundleRoot string) string {
 }
 
 // 🔗️resolveTestScopes converts entity IDs or URIs to testScope entries.
-func ResolveTestScopes(ids []string) []testScope {
+func ResolveTestScopes(ids []string) ([]testScope, error) {
 	if len(ids) == 0 {
-		return []testScope{{Kind: testScopeAll}}
+		return []testScope{{Kind: testScopeAll}}, nil
 	}
 	var scopes []testScope
 	for _, raw := range ids {
-		scopes = append(scopes, resolveTestScope(raw))
+		scope, err := resolveTestScope(raw)
+		if err != nil {
+			return nil, err
+		}
+		scopes = append(scopes, scope)
 	}
-	return scopes
+	return scopes, nil
 }
 
 // 🔷️resolveTestScope resolves a single entity ID or URI to a testScope.
-func resolveTestScope(raw string) testScope {
-	normalized := strings.ReplaceAll(raw, "\uFE0E", "")
-	normalized = strings.ReplaceAll(normalized, "\uFE0F", "")
-	normalized = strings.TrimSpace(normalized)
-
-	uri := normalized
-	if !strings.HasPrefix(uri, "repo://") {
-		uri = model.IdToUri(normalized)
-	}
-
+func resolveTestScope(raw string) (testScope, error) {
+	uri := testSelectorURI(raw, model.IdToUri)
 	if uri == "" {
-		return testScope{Kind: testScopeAll}
+		return testScope{}, fmt.Errorf("unknown test selector: %s", raw)
 	}
 
 	p := strings.TrimPrefix(uri, "repo://")
@@ -119,7 +108,7 @@ func resolveTestScope(raw string) testScope {
 			pkc := parts[0]
 			pName := workspace.PathFromUriPath(parts[1])
 			_ = pkc
-			return testScope{Kind: testScopeTechnology, BundleRoot: pName}
+			return testScope{Kind: testScopeTechnology, BundleRoot: pName}, nil
 		}
 		if len(parts) >= 3 && strings.HasPrefix(parts[2], "b/") {
 			bRest := strings.TrimPrefix(parts[2], "b/")
@@ -138,29 +127,19 @@ func resolveTestScope(raw string) testScope {
 					bundleRoot = bundle.Root
 				}
 				if len(bParts) == 2 {
-					return testScope{Kind: testScopeBundle, BundleRoot: bundleRoot, Language: detectBundleLanguage(bundleRoot)}
+					return testScope{Kind: testScopeBundle, BundleRoot: bundleRoot, Language: detectBundleLanguage(bundleRoot)}, nil
 				}
 
-				return resolveTestScopeFromBundleSubPath(bundleRoot, bParts[2])
+				return resolveTestScopeFromBundleSubPath(bundleRoot, bParts[2]), nil
 			}
 		}
 	}
 
-	if strings.HasPrefix(p, "f/") {
-		fRest := strings.TrimPrefix(p, "f/")
-		fParts := strings.SplitN(fRest, "/", 2)
-		filePath := workspace.PathFromUriPath(fParts[0])
-		lang := ""
-		if l := languages.GetLanguage(filePath); l != nil {
-			lang = l.Name()
-		}
-		if len(fParts) == 1 {
-			return testScope{Kind: testScopeFile, FilePath: filePath, Language: lang}
-		}
-		return resolveTestScopeFromFileSubPath(filePath, lang, fParts[1])
+	if rest, ok := strings.CutPrefix(p, "f/"); ok {
+		return resolveFileSelector("", rest, workspace.PathFromUriPath, testLanguageOf, liveSelectorEntry, detectBundleLanguage), nil
 	}
 
-	return testScope{Kind: testScopeAll}
+	return testScope{}, fmt.Errorf("unknown test selector: %s", raw)
 }
 
 // 💿️findBundleByName holds the data fields for a findBundleByName record.
@@ -174,57 +153,31 @@ func findBundleByName(name string) *model.Bundle {
 	return nil
 }
 
-// 📦️resolveTestScopeFromBundleSubPath holds the data fields for a resolveTestScopeFromBundleSubPath record.
+// 📦️resolveTestScopeFromBundleSubPath resolves a bundle selector against its repository files.
 func resolveTestScopeFromBundleSubPath(bundleRoot string, subPath string) testScope {
-	lang := detectBundleLanguage(bundleRoot)
-
-	// Simplistic: extract file, section, definition
-	parts := strings.Split(subPath, "/")
-	filePath := ""
-	section := ""
-	testName := ""
-	scopeKind := testScopeBundle
-	for i := 0; i < len(parts); i++ {
-		if parts[i] == "f" && i+1 < len(parts) {
-			filePath = filepath.Join(bundleRoot, workspace.PathFromUriPath(parts[i+1]))
-			scopeKind = testScopeFile
-			i++
-		} else if parts[i] == "s" && i+1 < len(parts) {
-			section = workspace.PathFromUriPath(parts[i+1])
-			scopeKind = testScopeSection
-			i++
-		} else if parts[i] == "d" && i+2 < len(parts) {
-			testName = workspace.PathFromUriPath(parts[i+2])
-			scopeKind = testScopeDefinition
-			i += 2
-		} else if parts[i] == "fd" && i+2 < len(parts) {
-			i += 2
-		}
-	}
-	if l := languages.GetLanguage(filePath); l != nil {
-		lang = l.Name()
-	}
-	return testScope{Kind: scopeKind, BundleRoot: bundleRoot, FilePath: filePath, Section: section, TestName: testName, Language: lang}
+	return resolveBundleSubPath(bundleRoot, subPath, workspace.PathFromUriPath, testLanguageOf, liveSelectorEntry, detectBundleLanguage)
 }
 
-// 📄️resolveTestScopeFromFileSubPath holds the data fields for a resolveTestScopeFromFileSubPath record.
-func resolveTestScopeFromFileSubPath(filePath string, lang string, subPath string) testScope {
-	section := ""
-	testName := ""
-	scopeKind := testScopeFile
-	parts := strings.Split(subPath, "/")
-	for i := 0; i < len(parts); i++ {
-		if parts[i] == "s" && i+1 < len(parts) {
-			section = workspace.PathFromUriPath(parts[i+1])
-			scopeKind = testScopeSection
-			i++
-		} else if parts[i] == "d" && i+2 < len(parts) {
-			testName = workspace.PathFromUriPath(parts[i+2])
-			scopeKind = testScopeDefinition
-			i += 2
+func testLanguageOf(path string) (string, bool) {
+	if language := languages.GetLanguage(path); language != nil {
+		return language.Name(), true
+	}
+	return "", false
+}
+
+func liveSelectorEntry(path string) EntryKind {
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(workspace.GetRootDir(), filepath.FromSlash(path))
+	}
+	if info, err := os.Stat(path); err == nil {
+		if info.IsDir() {
+			return EntryKindDirectory
+		}
+		if info.Mode().IsRegular() {
+			return EntryKindFile
 		}
 	}
-	return testScope{Kind: scopeKind, FilePath: filePath, Section: section, TestName: testName, Language: lang}
+	return ""
 }
 
 // 🔶️runTestScope executes tests for a resolved testScope and streams results.

@@ -250,12 +250,11 @@ impl From<PluginHostError> for TurnFault {
 /// 512 MiB linear-memory budget.
 pub const GUEST_DIAGNOSTICS_CAPACITY_BYTES: usize = 4 * 1024 * 1024;
 
-/// 🧊️ Admits one native cold-pair page: its length is the one its header assigns to its index and its baseline frontier
-/// carries a verified chain. Both runtimes run it before a page reaches a guest.
+/// 🧊️ Admits one native cold-pair page under its validated baseline and exact indexed length.
 pub fn validate_cold_page(page: &semio_framework::kernel::ColdDocumentPairPage) -> Result<(), TurnFault> {
     let expected = page.header.page_length(page.page_index).map_err(|reason| TurnFault::Trapped(reason.to_owned()))?;
-    if page.bytes.len() != expected || page.header.baseline_frontier.chain_sha256 == [0; 32] {
-        return Err(TurnFault::Trapped("cold-pair page length or verified frontier is invalid".to_owned()));
+    if page.bytes.len() != expected {
+        return Err(TurnFault::Trapped("cold-pair page length is invalid".to_owned()));
     }
     Ok(())
 }

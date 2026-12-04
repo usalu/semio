@@ -3,6 +3,8 @@
  */
 
 
+import { POLICY_RUST_SHELL_SOURCE_FILE, POLICY_RUST_UI_RECONCILE_FILE, POLICY_RUST_UI_RECONCILE_CURSOR_FILE, POLICY_RUST_UI_RECONCILE_PRIMITIVES_FILE } from "../../../🔍️discovery/📖️source-access/🦀️rust-evidence/🟦️.ts";
+
 //#region 🔖️InteractivityAudit
 /**
  * ⏱️ "UI-reachable" Rust module roots for the forbidden-call audit (ticket
@@ -51,9 +53,9 @@ export const INTERACTIVITY_AUDIT_DB_TESTKIT_FILE = "🧰️framework/🛍️prod
 export const INTERACTIVITY_AUDIT_HUB_BIN_FILE = "🌎️hub/🏗️bootstrap/🦀️.rs";
 export const INTERACTIVITY_AUDIT_HUB_BIN_FAMILY = [INTERACTIVITY_AUDIT_HUB_BIN_FILE, "🌎️hub/🏗️bootstrap/⚙️runtime/🦀️.rs", "🌎️hub/🏗️bootstrap/📒️ledgers/🦀️.rs", "🌎️hub/🏗️bootstrap/🧱️models/🦀️.rs", "🌎️hub/🏗️bootstrap/🧠️state/🦀️.rs", "🌎️hub/🏗️bootstrap/🛰️session-routes/🦀️.rs", "🌎️hub/🏗️bootstrap/📨️document-routes/🦀️.rs", "🌎️hub/🏗️bootstrap/🛣️routes/🦀️.rs"];
 export const INTERACTIVITY_AUDIT_PREPARED_RASTER_FILE = "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/🦀️.rs";
-export const INTERACTIVITY_AUDIT_UI_RECONCILE_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🦀️.rs";
-export const INTERACTIVITY_AUDIT_UI_RECONCILE_CURSOR_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🦀️.rs";
-export const INTERACTIVITY_AUDIT_UI_RECONCILE_PRIMITIVES_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/🦀️.rs";
+export const INTERACTIVITY_AUDIT_UI_RECONCILE_FILE = POLICY_RUST_UI_RECONCILE_FILE;
+export const INTERACTIVITY_AUDIT_UI_RECONCILE_CURSOR_FILE = POLICY_RUST_UI_RECONCILE_CURSOR_FILE;
+export const INTERACTIVITY_AUDIT_UI_RECONCILE_PRIMITIVES_FILE = POLICY_RUST_UI_RECONCILE_PRIMITIVES_FILE;
 export const INTERACTIVITY_AUDIT_UI_VALUE_FILE = "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🎬️action/🦀️.rs";
 export const INTERACTIVITY_AUDIT_UI_LAYOUT_FILE = "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📐️layout/🦀️.rs";
 export const INTERACTIVITY_AUDIT_UI_BUILDER_FILE = "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🏗️builder/🦀️.rs";
@@ -85,7 +87,7 @@ export const INTERACTIVITY_AUDIT_SURFACE_LANE_FILE = "🧰️framework/🛍️pr
 export const INTERACTIVITY_AUDIT_WINIT_HOST_FILE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🦀️.rs";
 export const INTERACTIVITY_AUDIT_UI_ENGINE_FILE = "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🦀️.rs";
 export const INTERACTIVITY_AUDIT_WINDOW_MEASURE_FILE = "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧩️component/🦀️.rs";
-export const INTERACTIVITY_AUDIT_SHELL_FILE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs";
+export const INTERACTIVITY_AUDIT_SHELL_FILE = POLICY_RUST_SHELL_SOURCE_FILE;
 /** 🔎️ The shell find items the `contracts` crate owns: the audit reads them after the Shell text, because the Shell re-exports them from there. */
 export const INTERACTIVITY_AUDIT_FIND_ITEMS_FILE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🤝️contracts/📥️lifted/🔖️identity-and-types/🦀️.rs";
 export const INTERACTIVITY_AUDIT_OS_SERVICES_FILE = "🧰️framework/🛍️products/💻️os/🔨️modules/🛎️services/🦀️.rs";

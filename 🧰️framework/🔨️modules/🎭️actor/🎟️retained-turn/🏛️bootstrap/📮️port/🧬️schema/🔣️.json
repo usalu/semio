@@ -5,6 +5,20 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "required": ["kind", "version", "request", "command", "operation", "generation", "receipts"],
+      "properties": {
+        "kind": { "const": "original-stock-request" },
+        "version": { "const": 1 },
+        "request": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        "command": { "const": "receive-batch" },
+        "operation": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        "generation": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+        "receipts": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/oneOf/3/properties/receipt" } }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "required": [
         "kind",
         "version",

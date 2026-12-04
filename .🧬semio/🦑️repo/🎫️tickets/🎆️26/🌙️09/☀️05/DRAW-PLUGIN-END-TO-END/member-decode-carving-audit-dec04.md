@@ -1,0 +1,15 @@
+# Draw Member Decode Carving Audit
+
+The active Wasm publisher reported `semio-draw-member-decode@semio_draw_member_decode|wasm32-wasip2|prototype+lto-off+cgu-16|lib` at 1718 MiB peak against the 1536 MiB library budget. This observation is a budget warning; it does not by itself establish a failed publication or demonstrate a safe split that meets the budget.
+
+## Current boundary
+
+The entire Draw crate implementation is `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/💾️store-preparation/🏭️member/📨️wire/📥️decode/🦀️.rs`: 22 lines and one `#[inline(never)]` function. It calls `OriginalJsonReceiving<DrawingMutation>::advance` with the original receiver, decode control, source witness, body, work ceiling, and retained grant. The neighboring wire owner calls it during its Receive phase and retains the request, receiver, work accounting, phase transition, and error mapping. The wrapper already isolates the concrete generic instantiation from that wire crate; moving it into another equivalent crate only moves the compilation unit and does not divide the instantiated work.
+
+The underlying framework receiver is `🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs`. Its generic `advance_turn` coordinates header verification, JSON grammar parsing and source admission, `NativeReceivingOriginal<DslValue, M>`, typed authority and projections, and canonical JSON comparison. Its generic state also carries the factory, typed output, source and projection admissions, in-flight action, and funded retirement. A split of the wrapper, or splitting source files without splitting code generation ownership, cannot be assumed to lower peak memory.
+
+## Recommendation
+
+Finish the active acceptance without changing source. No small Draw-domain carve is justified by this evidence. A potential longer-term framework split would make the parse and canonical comparison operations concrete non-generic owners compiled separately, retaining the typed receive and projection ownership in a generic owner. It must preserve the same source witness and ledger identity, grant admission and work receipts, pending action continuity, canonical comparison, failure and cancellation behavior, and funded closure of every retained owner. Such a split is a shared framework redesign, and type layouts, generic call graph, and code generation may still keep the peak in the typed owner; it is a hypothesis, not a demonstrated remedy.
+
+Before adopting it, capture a reproducible baseline and candidate using the same source, target, profile, compiler, cache conditions and publisher resource accounting, recording per-rustc peak RSS and completion. Compare the candidate against the 1536 MiB budget and check that memory has not merely moved to a different library or link unit. Run the existing language-agnostic receiving and Draw wire fixtures, independent JSON oracle comparisons, canonical and noncanonical cases, bounded grants, cancellation and retirement/recovery cases, and the Draw end-to-end acceptance. Record observed results rather than estimating savings. No build or test was run during this read-only audit.

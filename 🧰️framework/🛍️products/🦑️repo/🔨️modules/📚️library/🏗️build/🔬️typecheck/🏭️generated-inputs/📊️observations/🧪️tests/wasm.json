@@ -1,0 +1,14 @@
+{
+  "roots": ["projects","absent"],
+  "skip": ["node_modules","target"],
+  "projects": [
+    {"directory":"projects/bindings","project":{"name":"@fixture/bindings","targets":{"wasm":{"metadata":{"semio":{"wasmPackageSourceV1":{"compileOutputs":[{"specifier":"@fixture/bindings","declarations":"projects/bindings/dist/index.d.ts"},{"specifier":"@fixture/bindings/runtime"}]}}}}}}},
+    {"directory":"projects/bindings/nested","project":{"name":"@fixture/other","targets":{"scan":{"metadata":{"semio":{}}}}}},
+    {"directory":"projects/node_modules/unrelated","project":{"name":"ignore","targets":{"wasm":{"metadata":{"semio":{"wasmPackageSourceV1":{"compileOutputs":[{"specifier":"external"}]}}}}}}},
+    {"directory":"elsewhere","project":{"name":"outside","targets":{"wasm":{"metadata":{"semio":{"wasmPackageSourceV1":{"compileOutputs":[{"specifier":"outside"}]}}}}}}}
+  ],
+  "expected":[
+    {"specifier":"@fixture/bindings","target":"@fixture/bindings:wasm","record":"projects/bindings/.🧾️store/wasm.json","declarations":"projects/bindings/dist/index.d.ts"},
+    {"specifier":"@fixture/bindings/runtime","target":"@fixture/bindings:wasm","record":"projects/bindings/.🧾️store/wasm.json"}
+  ]
+}

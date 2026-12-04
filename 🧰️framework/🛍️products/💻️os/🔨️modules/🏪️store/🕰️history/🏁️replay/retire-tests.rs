@@ -154,3 +154,20 @@ fn a_depth_zero_demand_is_quoted_as_the_frame_it_runs_in(){
  assert!(resident.terminal_is_empty());
  caller.close_decoder(&mut decoder,turn_grant());caller.retire(stock());
 }
+
+/// 🪡️ A resident Report action binds its original source only after its own effect is funded.
+#[test]
+fn an_in_place_report_turn_preserves_denial_and_original_source(){
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(8992),Generation(2),stock(),steady_clock,u64::MAX,1<<20);
+ let mut decoder=caller.admitted_decoder();caller.establish_decoder_receipt(&mut decoder,turn_grant());
+ let mut source=semio_os_spr::ReplayReport{from_position:0,worst:None,outcomes:Vec::new()};
+ let mut owner=semio_os_store_ledger::original_replay_pending_report::OriginalReplayPendingReport::default();
+ let d=owner.demands(&source).unwrap();
+ for denied in [RetainedCloneGrant{maximum_items:0,..turn_grant()},RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-1,..turn_grant()},RetainedCloneGrant{maximum_depth:0,..turn_grant()}]{
+  caller.turn_with_decoder(denied,&mut decoder,|cx|super::advance_pending_report(cx,&mut owner,&mut source,30,d)).unwrap();
+ }
+ caller.turn_with_decoder(turn_grant(),&mut decoder,|cx|super::advance_pending_report(cx,&mut owner,&mut source,31,d)).unwrap();
+ assert!(owner.advance(&mut source,30,turn_grant(),|_|Ok(())).is_err());
+ for _ in 0..64{if owner.terminal_is_empty(){break}let d=owner.close_demands(4096).unwrap();caller.turn_with_decoder(turn_grant(),&mut decoder,|cx|cx.with_original_retirement(|cx|semio_framework_job::close_original_effect_step(cx,d,|effect|owner.close_step(effect)))).unwrap();}
+ assert!(owner.terminal_is_empty());caller.close_decoder(&mut decoder,turn_grant());caller.retire(stock());
+}

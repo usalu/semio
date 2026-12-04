@@ -13,5 +13,18 @@
       "total": 3
     },
     "reason": "original cancellation during progress replay"
+  },
+  "reservationBoundary": {
+    "root": "/private-workspace",
+    "wholeOwner": "whole",
+    "selectedOwner": "selected",
+    "wholeArguments": [
+      "graph"
+    ],
+    "selectedArguments": [
+      "run",
+      "example:build"
+    ],
+    "reason": "cancel queued selected read"
   }
 }

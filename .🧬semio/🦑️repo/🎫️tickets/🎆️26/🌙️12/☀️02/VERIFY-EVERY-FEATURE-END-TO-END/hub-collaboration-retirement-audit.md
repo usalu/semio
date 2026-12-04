@@ -1,0 +1,5 @@
+# Hub Collaboration Retirement Audit
+
+The 2026-12-02 collaboration run failed in native image retirement request validation before Hub or clients launched. Current source represents retirement expectation device and inode as decimal strings, captures filesystem identities using bigint, and validates the closed request against the shared schema. The existing retirement-identity corpus and Ajv oracle check Windows-scale identities, adjacent inodes above the safe integer range, actual filesystem capture, and replacement while awaiting custody. These observations do not prove the historical failure was caused by a particular value or that collaboration now passes.
+
+The previously captured ordinary backup run ultimately failed after an extended graph wait because a slice worker could not import its fresh snapshot module. The current backup drill is separate. A focused `repo test-file` run of the retirement-identity regression was cancelled while capturing its source snapshot to avoid competing with the active drill; it produced no test result.

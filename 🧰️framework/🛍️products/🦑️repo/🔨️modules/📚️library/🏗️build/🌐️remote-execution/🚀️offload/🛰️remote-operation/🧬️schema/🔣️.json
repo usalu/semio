@@ -34,6 +34,7 @@
             "maximumMemoryMegabytes": {"type": "integer", "minimum": 1}
           }
         },
+        "exactTestBudgets": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["paths", "seconds"], "properties": {"paths": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}, "seconds": {"type": "integer", "minimum": 1}}}},
         "headroom": {"type": "object", "additionalProperties": false, "required": ["reserveMegabytes"], "properties": {"reserveMegabytes": {"type": "integer", "minimum": 0}}},
         "cancel": {"type": "object", "additionalProperties": false, "required": ["graceMilliseconds"], "properties": {"graceMilliseconds": {"type": "integer", "minimum": 0}}},
         "registry": {
@@ -77,6 +78,27 @@
         "after": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
       }
     },
+    "NativeSourceRequest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "source", "platform", "arch"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"type": "object", "additionalProperties": false, "required": ["version", "algorithm", "digest", "files"], "properties": {"version": {"const": 1}, "algorithm": {"const": "sha256-path-content-v1"}, "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "files": {"type": "integer", "minimum": 1}}},
+        "platform": {"enum": ["linux", "win32", "darwin"]},
+        "arch": {"enum": ["x64", "arm64"]}
+      }
+    },
+    "NativeSourceEvidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "source", "platform", "arch", "terminal"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"$ref": "#/definitions/NativeSourceRequest/properties/source"},
+        "platform": {"enum": ["linux", "win32", "darwin"]},
+        "arch": {"enum": ["x64", "arm64"]},
+        "terminal": {"type": "object", "additionalProperties": false, "required": ["version","token","snapshotDigest","resultSha256"], "properties": {"version": {"const": 1}, "token": {"type": "string", "pattern": "^[a-f0-9]{32}$"}, "snapshotDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}, "resultSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "receiptsDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "receiptCount": {"type": "integer", "minimum": 1}}}
+      }
+    },
     "Request": {
       "type": "object",
       "additionalProperties": false,
@@ -85,6 +107,7 @@
         "version": {"const": 1},
         "kind": {"const": "operation"},
         "nonce": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "nativeSource": {"$ref": "#/definitions/NativeSourceRequest"},
         "operation": {
           "type": "object",
           "additionalProperties": false,
@@ -133,6 +156,8 @@
         "seconds": {"type": "number", "minimum": 0},
         "tail": {"type": "object", "additionalProperties": false, "required": ["stdout", "stderr"], "properties": {"stdout": {"type": "string"}, "stderr": {"type": "string"}}},
         "result": {"type": "object"},
+        "nativeSource": {"$ref": "#/definitions/NativeSourceEvidence"},
+        "nativeSignature": {"type": "string", "pattern": "^[A-Za-z0-9_-]{80,128}$"},
         "adoption": {"$ref": "#/definitions/Adoption"},
         "fault": {"$ref": "#/definitions/Fault"}
       }
@@ -168,12 +193,21 @@
     "version": 1,
     "limits": {"maximumRequestBytes": 65536, "maximumTailCharacters": 6000, "maximumResultBytes": 8388608, "maximumArgumentCharacters": 1024, "maximumWords": 64, "maximumPaths": 512},
     "budget": {"defaultSeconds": 1800, "maximumSeconds": 86400, "defaultMemoryMegabytes": 1024, "maximumMemoryMegabytes": 65536},
+    "exactTestBudgets": [
+      {"paths": ["✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧩️component/🦀️.rs"], "seconds": 9120},
+      {"paths": ["✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs"], "seconds": 9120},
+      {"paths": ["✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🧪️tests/🧱️mesh-import/🦀️.rs"], "seconds": 9120},
+      {"paths": ["🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts"], "seconds": 17220},
+      {"paths": ["✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"], "seconds": 9120},
+      {"paths": ["🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs"], "seconds": 9120},
+      {"paths": ["✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs"], "seconds": 18240}
+    ],
     "headroom": {"reserveMegabytes": 1024},
     "cancel": {"graceMilliseconds": 2000},
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
     "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
-    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "cancelled", "timeout", "too-large", "adoption", "unavailable"]
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "unavailable"]
   },
   "messages": {
     "en": {
@@ -186,6 +220,7 @@
       "fault.behind": "the replica of this machine does not hold the revision of the requester: {detail}",
       "fault.base": "the replica of this machine differs from the base of the changeset at: {detail}",
       "fault.failed": "the operation {operation} ended with status {code}: {tail}",
+      "fault.result-identity": "the receipt did not match operation {operation} on the selected worker",
       "fault.cancelled": "the operation {operation} was cancelled and its processes were stopped",
       "fault.timeout": "the operation {operation} exceeded its budget of {seconds} s and its processes were stopped",
       "fault.too-large": "the result is larger than {maximum} bytes",
@@ -200,7 +235,7 @@
       "line.adopted": "Sealed graph generation {generation} ({owners} owners) adopted from {worker} by digest {digest}.",
       "line.cleaned": "Removed {count} folder(s) of {base}: {names}.",
       "line.kept": "Kept {name}: {reason}.",
-      "error.syntax": "usage: repo fleet run --on <worker|any> [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [--<argument>[=<value>]]... | repo fleet clean <name>...",
+      "error.syntax": "usage: repo fleet run --on <worker|any> [--platform <os-arch>] [--capability <name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <operation> [--<argument>[=<value>]]... | repo fleet clean <name>...",
       "error.target": "--on names a worker or any",
       "reason.protected": "it holds the checkout, the machine store or is not a plain folder",
       "reason.absent": "it does not exist"
@@ -215,6 +250,7 @@
       "fault.behind": "das Replikat dieses Rechners enthält die Revision des Anfragenden nicht: {detail}",
       "fault.base": "das Replikat dieses Rechners weicht von der Basis des Änderungssatzes ab bei: {detail}",
       "fault.failed": "die Operation {operation} endete mit Status {code}: {tail}",
+      "fault.result-identity": "die Quittung stimmte nicht mit der Operation {operation} auf dem ausgewählten Rechner überein",
       "fault.cancelled": "die Operation {operation} wurde abgebrochen und ihre Prozesse wurden beendet",
       "fault.timeout": "die Operation {operation} überschritt ihr Budget von {seconds} s und ihre Prozesse wurden beendet",
       "fault.too-large": "das Ergebnis ist größer als {maximum} Bytes",
@@ -229,7 +265,7 @@
       "line.adopted": "Versiegelte Graph-Generation {generation} ({owners} Owner) von {worker} über den Digest {digest} übernommen.",
       "line.cleaned": "{count} Ordner von {base} entfernt: {names}.",
       "line.kept": "{name} behalten: {reason}.",
-      "error.syntax": "Verwendung: repo fleet run --on <Worker|any> [--capability <Name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <Operation> [--<Argument>[=<Wert>]]... | repo fleet clean <Name>...",
+      "error.syntax": "Verwendung: repo fleet run --on <Worker|any> [--platform <OS-Arch>] [--capability <Name>] [--headroom <MB>] [--memory <MB>] [--seconds <n>] <Operation> [--<Argument>[=<Wert>]]... | repo fleet clean <Name>...",
       "error.target": "--on nennt einen Worker oder any",
       "reason.protected": "er enthält den Checkout, den Maschinenspeicher oder ist kein einfacher Ordner",
       "reason.absent": "er existiert nicht"

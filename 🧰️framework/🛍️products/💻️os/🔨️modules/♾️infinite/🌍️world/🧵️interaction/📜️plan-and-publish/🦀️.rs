@@ -661,6 +661,8 @@ pub struct WorldInteractionAuthority {
     pub(crate) terrain_position_press: Option<TerrainPositionPress>,
     pub(crate) engagement_press: bool,
     pub(crate) left_orbit: bool,
+    pub(crate) left_orbit_origin: [f32; 2],
+    pub(crate) left_orbit_moved: bool,
     pub marquee: Option<WorldMarqueeGesture>,
     pub gumball: Option<WorldGumballGesture>,
     /// 🧲️ The handle drag of this surface: its pickable handles, the bindings of its node and the drag in flight.
@@ -674,7 +676,7 @@ pub struct WorldInteractionAuthority {
 
 impl Default for WorldInteractionAuthority {
     fn default() -> Self {
-        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_position_press: None, engagement_press: false, left_orbit: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
+        Self { queue: WorldInteractionIntentQueue::default(), blocked: None, registry: None, active: None, right_press: None, right_dragged: false, terrain_press: None, terrain_position_press: None, engagement_press: false, left_orbit: false, left_orbit_origin: [0.0, 0.0], left_orbit_moved: false, marquee: None, gumball: None, handles: WorldHandleDrag::default(), gumball_swallow: false, next_generation: 1, faulted: false, closing: false }
     }
 }
 //#endregion 🧵️WorldInteractionTransaction

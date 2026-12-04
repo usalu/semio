@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["replay","profile"],"properties":{"replay":{"type":"string","minLength":1},"profile":{"const":"prototype"}}}

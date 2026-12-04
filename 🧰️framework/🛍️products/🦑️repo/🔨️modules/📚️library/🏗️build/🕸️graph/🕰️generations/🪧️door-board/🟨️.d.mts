@@ -32,6 +32,6 @@ export function holderTextV1(claim:DoorClaimViewV1,now:number,language:string):s
 /** 🧾 The same as a suffix of a waiting line. */
 export function holderSuffixV1(claim:DoorClaimViewV1,now:number,language:string):string;
 /** 👀 The claims that hold the door of a directory, read without the custody. */
-export function readDoorV1(directory:string,options?:{isAlive?:(pid:number)=>boolean}):readonly (DoorClaimViewV1&{token:string;ticket:number;structural:boolean;owners:readonly string[]})[];
+export function readDoorV1(directory:string,options?:{isAlive?:(pid:number,startedMs:number)=>boolean;requireReadable?:boolean}):readonly (DoorClaimViewV1&{token:string;ticket:number;structural:boolean;owners:readonly string[]})[];
 /** 🪧 What the front door says about the holders of a directory. */
 export function doorSuffixV1(directory:string|undefined,options?:{now?:number;language?:string;limit?:number;isAlive?:(pid:number)=>boolean}):string;

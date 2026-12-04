@@ -1,0 +1,6 @@
+[
+  {"args":["run","repo-mcp:install","--parallel=1"],"graphless":true},
+  {"args":["run","repo-mcp:build","--parallel=1"],"graphless":true},
+  {"args":["run","unrelated:build","--parallel=1"],"graphless":false},
+  {"args":["run","repo-mcp:build","--parallel=1","--dry-run"],"graphless":false}
+]

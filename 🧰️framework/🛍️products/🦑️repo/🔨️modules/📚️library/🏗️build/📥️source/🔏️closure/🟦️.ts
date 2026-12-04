@@ -5,17 +5,38 @@ import{closureRefusalMessagesV1,closureRefusalTextV1,closureTargetSchemesV1}from
 import{constants,readFileSync}from"node:fs";
 import{open,lstat}from"node:fs/promises";
 import{isBuiltin}from"node:module";
-import{dirname,extname,isAbsolute,join,relative,resolve}from"node:path";
+import{dirname,extname,isAbsolute,join,relative,resolve,sep}from"node:path";
 import schema from"./🧬️schema/🔣️.json" with { type: "json" };
 import{advanceScriptInvocation,checkScriptInvocation,requireIssuedScriptInvocationV1,type ScriptInvocation}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{withMovedClosureReadmittedV1}from"./🛂️readmission/🟦️.ts";
+import{findWorkspaceRoot}from"../../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 
 /** 🧊️ Bounded original module images and module-owned schemas for immutable execution. */
 export interface BuildSourceClosureV1{readonly version:1;readonly root:string;readonly entry:string;readonly files:readonly{readonly path:string;readonly sha256:string;readonly base64:string;readonly imports:Readonly<Record<string,string>>}[]}
 const installedTargetPattern=/^installed:(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@[^\s]{1,64}$/u,installedTargetV1=(target:string)=>target.startsWith(closureTargetSchemesV1.installed)&&installedTargetPattern.test(target);
 const policy=schema.definitions.Policy.const,hash=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex"),names=(a:string,b:string)=>Buffer.compare(Buffer.from(a),Buffer.from(b));
 function pathIn(root:string,path:string):string{if(!path||isAbsolute(path)||/[:\\\0]/u.test(path)||path.split("/").some(part=>!part||part==="."||part===".."))throw Error("Closed implementation Source path required");const target=join(root,path);if(target.length>256)throw Error("Implementation Source path exceeds 256 characters");return target;}
+
+/** 📍️ Projects an implementation entry and its declared companions into the checkout that supplied the entry. */
+export function repositorySourceEntryV1(workspace:string,source:string,companions:readonly string[]=[]):Readonly<{root:string;entry:string;companions:readonly string[]}>{
+ const relativeSource=(root:string,path:string)=>{const entry=relative(root,path).split(sep).join("/");return !entry||isAbsolute(entry)||entry===".."||entry.startsWith("../")?undefined:entry;};
+ let root=resolve(workspace),entry=relativeSource(root,source);
+ if(entry===undefined){
+  try{root=findWorkspaceRoot(dirname(source));}catch{throw Error("Declared repository Source entry required");}
+  entry=relativeSource(root,source);
+  if(entry===undefined)throw Error("Declared repository Source entry required");
+ }
+ pathIn(root,entry);
+ const paths=companions.map(source=>{
+  const path=relativeSource(root,source);
+  if(path===undefined)throw Error("Source companion is outside the entry checkout");
+  pathIn(root,path);
+  return path;
+ });
+ return Object.freeze({root,entry,companions:Object.freeze(paths)});
+}
+
 /** 📖️ A captured child reads only its parent's admitted images; a parent re-reads a torn physical file a bounded number of times. */
 async function sourceBytes(root:string,path:string,original:ScriptInvocation,selection:unknown=admittedSourcesV1):Promise<Buffer>{
  const admitted=selection as {root:string;sources:readonly{path:string;sha256:string}[]}|undefined,row=admitted?.root===root?admitted.sources.find(candidate=>candidate.path===path):undefined;

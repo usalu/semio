@@ -1,0 +1,16 @@
+{
+  "implementation": "abababababababababababababababababababababababababababababababab",
+  "endpoints": [
+    { "platform": "posix", "root": "/nested/checkout", "declared": "/tmp/state/./nested/../", "state": "/tmp/state/", "tag": "c647a30f4093" },
+    { "platform": "posix", "root": "/nested/checkout", "declared": "tmp/state", "state": "", "tag": "e7f587b42ef2" },
+    { "platform": "windows", "root": "C:\\work\\checkout", "declared": "C:\\state\\.\\nested\\..\\", "state": "C:\\state\\", "tag": "a5971bac87c2" }
+  ],
+  "arguments": [
+    { "argv": ["service", "host", "status"], "route": "text" },
+    { "argv": ["--lang", "de", "service", "host", "status", "--output=json"], "route": "json" },
+    { "argv": ["service", "host", "status", "--help"], "route": "owner" },
+    { "argv": ["service", "host", "start"], "route": "owner" },
+    { "argv": ["service", "host", "stop"], "route": "owner" },
+    { "argv": ["service", "host", "run"], "route": "owner" }
+  ]
+}

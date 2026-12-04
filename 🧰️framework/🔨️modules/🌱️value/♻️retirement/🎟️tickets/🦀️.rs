@@ -7,6 +7,7 @@ pub fn factory_ticket_demands<T:ErasedSnapshotRetirement+?Sized>(ticket:&Box<T>,
 pub fn factory_ticket_controlled_demands<T:ErasedSnapshotRetirement+?Sized>(ticket:&Box<T>,copy:usize,control:&mut dyn crate::OriginalRetirementControl)->Result<RetirementDemand,ValueError>{match retirement_birth(Some(ticket.as_ref()),copy,control)?{Some(birth)=>Ok(birth.demand),None=>factory_ticket_demands(ticket,copy)}}
 /// 🧷️ Quotes the same selected turn against the exact original decoder loan.
 pub fn factory_ticket_original_demands<T:ErasedSnapshotRetirement+?Sized>(ticket:&Box<T>,copy:usize,original:&mut crate::OriginalRetirementCloseLoan<'_>)->Result<RetirementDemand,ValueError>{match retirement_birth(Some(ticket.as_ref()),copy,original)?{Some(birth)=>Ok(birth.demand),None=>factory_ticket_demands(ticket,copy)}}
+/// 🔎️ Quotes the selected original Birth through the restricted same-loan view.
 fn admit<T:ErasedSnapshotRetirement+?Sized>(ticket:&T,grant:RetainedCloneGrant,poll:OriginalRetirementPoll)->OriginalRetirementPoll{poll.and_then(|step|crate::retained_clone::admit_retained_clone_close(grant,step,ticket.terminal_is_empty(),"factory ticket payload").map_err(Into::into)).map(|step|RetainedCloneStep::Progress(step.progress()))}
 
 pub fn close_factory_ticket<T:ErasedSnapshotRetirement+?Sized>(slot:&mut Option<Box<T>>,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
@@ -63,6 +64,7 @@ pub fn close_retirement_birth<T:ErasedSnapshotRetirement+?Sized>(owner:Option<&m
 fn birth_refusal(error:ValueError)->OriginalRetirementPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
 fn skipped_birth()->OriginalRetirementPoll{birth_refusal(ValueError::literal(ValueRefusalKind::InvariantViolated,"selected original birth must run before the general retirement effect"))}
 
+/// 🔎️ Runs the original Birth selector through the same loan without exposing mutation.
 fn birth_kind(pending:bool,present:bool,terminal:bool,child:bool,spare:bool)->Option<RetirementBirthKind>{if pending{Some(RetirementBirthKind::FailureStorage)}else if !present||terminal{None}else if child{Some(RetirementBirthKind::Child)}else if !spare{Some(RetirementBirthKind::FailureStorage)}else{None}}
 #[cfg(test)]
 mod birth_tests{

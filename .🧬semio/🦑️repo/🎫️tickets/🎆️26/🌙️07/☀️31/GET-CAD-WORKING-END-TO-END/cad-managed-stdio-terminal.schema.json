@@ -1,0 +1,45 @@
+{
+  "title": "Managed Browser Stdio Terminal Custody",
+  "const": [
+    {
+      "id": "exact-lost-stdout",
+      "alter": "none",
+      "accepted": true
+    },
+    {
+      "id": "foreign-frozen-source",
+      "alter": "source",
+      "accepted": false
+    },
+    {
+      "id": "foreign-start-owner",
+      "alter": "owner",
+      "accepted": false
+    },
+    {
+      "id": "unretired-observer",
+      "alter": "observer",
+      "accepted": false
+    },
+    {
+      "id": "linked-registration-output",
+      "alter": "linked",
+      "accepted": false
+    },
+    {
+      "id": "found-linked-test-artifact",
+      "alter": "artifact",
+      "accepted": false
+    },
+    {
+      "id": "missing-original-terminal",
+      "alter": "terminal",
+      "accepted": false
+    },
+    {
+      "id": "foreign-scheduler-key",
+      "alter": "key",
+      "accepted": false
+    }
+  ]
+}

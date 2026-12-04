@@ -11,6 +11,7 @@ import {receiveScriptProcessInvocation,createIssuedResourceControlV1} from "../.
 // domain are all TAXONOMY DATA (`🔣️taxonomy.json`). This plugin declares none of them, so marking
 // another area exempt or relocating the domain is a vocabulary edit, never a code edit here.
 
+import { implementationPinnedV1 } from "../📚️library/📦️packages/🟦️typescript/🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import { observeDependencies, observedFs, observeInference } from "../📚️library/📦️packages/🟦️typescript/🏗️build/🟨️.mjs";
 import { targetBuildModes } from "../📚️library/📦️packages/🟦️typescript/🏗️build/🟨️.mjs";
 import {repositoryBuildGraphDataDirectoryV1,repositoryBuildGraphWriterDirectoryV1,withRepositoryBuildGraphFactStoreV1} from "../📚️library/📦️packages/🟦️typescript/🏗️build/🟨️.mjs";
@@ -369,7 +370,7 @@ async function invokeCurrentImplementation(kind,args){const index=kind==="nodes"
 
 async function invokeCurrentImplementationV1(kind, args) {
   await testBootstrap;
-  const revision = implementationRevision();
+  const revision = implementationPinnedV1() ? loadedRevision : implementationRevision();
   if (revision === loadedRevision) {
     if (kind !== "nodes") return observeDependencies({ receiptPath: join(repositoryBuildGraphWriterDirectoryV1(resolve(args[1].workspaceRoot),"inference"), "test-cases.receipt.json") }, () => testCaseDependencies(...args));
     const workspaceRoot = resolve(args[2].workspaceRoot), libraryRevision = (await loadInferenceModuleV1()).currentImplementationRevisionV1();

@@ -34,12 +34,12 @@ impl PluginArtifactChannel {
             return Err(GatewayError::new(GatewayErrorCode::InputInvalid, "initial content exceeds the configured JSON input bound"));
         }
         scope.enter(ActivationPhase::LoadingDocument).map_err(crate::compiled_components::activation_fault)?;
+        let origin = crate::compiled_components::native_instance_origin(&self.runtime, &self.compiled, scope)
+            .map_err(|error| scope.checkpoint().err().map(crate::compiled_components::activation_fault).unwrap_or_else(|| GatewayError::new(GatewayErrorCode::Internal, format!("initial import origin: {error:?}"))))?;
         let driver = self.initial_import_driver(scope)?;
         let request = semio_framework_pack_json::to_json_string(&IoImport {
             source: source.to_coordinate(), target: app.dialect.to_coordinate(), payload: IoPayload::Text(initial.to_owned()),
         });
-        let origin = crate::compiled_components::native_instance_origin(self.compiled.package_hash)
-            .map_err(|error| GatewayError::new(GatewayErrorCode::Internal, format!("initial import origin: {error:?}")))?;
         let actor = semio_framework_async::poll::resolve_ready(semio_framework_actor::ActorId::new(0xc71, 0, 1, 0));
         let imported = semio_framework_async::block_on(call_plugin(
             &PluginRegistration { actor, origin }, semio_plugin_guest_contract::job_kinds::JOB_KIND_IO_RUN, request.as_bytes(), driver,

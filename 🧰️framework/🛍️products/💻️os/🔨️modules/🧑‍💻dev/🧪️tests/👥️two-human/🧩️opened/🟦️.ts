@@ -73,3 +73,29 @@ export async function runOpenedChecksV1(opened: OpenedArtifactChecksV1, context:
 /** 🏷️ Separates a product check from the framework's overall receipt. */
 export function openedCheckNameV1(id: string): string { return `opened: ${id}`; }
 export const OPENED_CHECKS_COMPLETE_V1 = "opened checks complete";
+
+/** 🧪 Product-owned observations at the two-editor edit journey checkpoints. */
+export type EditWitnessStageV1 = "initial" | "after-a" | "after-b" | "after-a-undo" | "after-b-undo" | "after-b-redo" | "reload";
+export type ReconnectWitnessStageV1 = "initial" | "offline" | "caught-up" | "after-reconnect";
+export type WitnessStageV1 = EditWitnessStageV1 | ReconnectWitnessStageV1;
+export type EditWitnessV1 = Readonly<{ id: string; observe(stage: WitnessStageV1, context: OpenedArtifactV1): Promise<Readonly<{ a: unknown; b: unknown }>> }>;
+
+/** ✅ Requires all edit checkpoint receipts, in order, for the original document. */
+export function editWitnessCompleteV1(rows: readonly unknown[], spaceId: string, documentId: string): boolean {
+ const stages: readonly EditWitnessStageV1[] = ["initial", "after-a", "after-b", "after-a-undo", "after-b-undo", "after-b-redo", "reload"];
+ return !!spaceId.trim() && !!documentId.trim() && rows.length === stages.length && rows.every((value,index) => {
+  if (value === null || typeof value !== "object") return false;
+  const row = value as {stage?: unknown; spaceId?: unknown; documentId?: unknown; a?: unknown; b?: unknown};
+  return row.stage === stages[index] && row.spaceId === spaceId && row.documentId === documentId && row.a !== undefined && row.b !== undefined;
+ });
+}
+
+/** 🔌️ Requires every reconnect checkpoint in order for the same artifact. */
+export function reconnectWitnessCompleteV1(rows: readonly unknown[], spaceId: string, documentId: string): boolean {
+ const stages: readonly ReconnectWitnessStageV1[] = ["initial", "offline", "caught-up", "after-reconnect"];
+ return !!spaceId.trim() && !!documentId.trim() && rows.length === stages.length && rows.every((value,index) => {
+  if (value === null || typeof value !== "object") return false;
+  const row = value as {stage?: unknown; spaceId?: unknown; documentId?: unknown; a?: unknown; b?: unknown};
+  return row.stage === stages[index] && row.spaceId === spaceId && row.documentId === documentId && row.a !== undefined && row.b !== undefined;
+ });
+}

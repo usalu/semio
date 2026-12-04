@@ -170,6 +170,7 @@ const router = new ScriptRouter(import.meta.dirname)
       if (segments[0] === "watch") return new (await import("../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/👁️watch/🟦️.ts")).PluginWatchScript(this.root, this.repoRoot, this.invocation).run(segments.slice(1));
       if (segments[0] === "lint") return new (await import("../../🧪️tests/🧹️capability-policy/🟦️.ts")).PluginCapabilityLintScript(this.root, this.repoRoot, this.invocation).run();
       if (segments[0] === "registry") return (await import("../../../🔌️plugin/📇️registry/🔄️refresh/🟦️.ts")).ensurePluginRegistry();
+      if (segments[0] === "reference") return new (await import("../../../🔌️plugin/📦️reference/🟦️.ts")).PluginReferenceScript(this.root, this.repoRoot, this.invocation).run(segments.slice(1));
       if (segments[0] === "size") return new (await import("../../../🔌️plugin/📦️packages/🦀️rust/📊️size/🟦️.ts")).PluginSizeScript(this.root, this.repoRoot, this.invocation).run(segments.slice(1));
       return new (await import("../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/🏃️execution/🟦️.ts")).PluginBuildScript(this.root, this.repoRoot, this.invocation).run(segments);
     }

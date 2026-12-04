@@ -11,7 +11,7 @@ import {awaitBrokerHeadroomV1} from "../../🛰️broker/🟦️.ts";
 
 const roots:string[]=[],servers:Server[]=[];
 afterAll(()=>{for(const server of servers)server.close();for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
+const facts={crate:"syn",package:"syn",version:"2.0.0",target:"host",crateTypes:["lib"],outDir:"/o",extraFilename:"-1",source:"/s/lib.rs",manifestDir:"/s",primary:false,emitsLink:false,buildScriptOutDir:null,externs:[]} as unknown as AdmitFactsV1;
 const fakeBroker=async(answers:readonly (boolean|"silent"|"fleet-only")[])=>{
  const root=mkdtempSync(join(tmpdir(),"semio-headroom-")),endpoint=join(root,"b.sock"),seen:Record<string,unknown>[]=[];roots.push(root);
  const server=createServer(socket=>{let text="";socket.on("error",()=>undefined);socket.on("data",chunk=>{text+=chunk;if(!text.includes("\n"))return;seen.push(JSON.parse(text.split("\n")[0]!));text="";const answer=answers[Math.min(seen.length-1,answers.length-1)]!;if(answer==="silent")return;socket.end(JSON.stringify(answer==="fleet-only"?{v:1,op:"headroom",wait:true,fleetOnly:true}:{v:1,op:"headroom",wait:answer})+"\n");});});

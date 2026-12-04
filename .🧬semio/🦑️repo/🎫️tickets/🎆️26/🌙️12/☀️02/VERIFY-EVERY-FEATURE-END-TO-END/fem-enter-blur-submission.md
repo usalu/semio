@@ -1,0 +1,9 @@
+# Enter And Blur Submission
+
+Both physical FEM editors produced two identical `setAnalysisSettings` commands when Enter was followed by Tab before the guest echoed. Enter retains the focused WGPU draft and emits a commit; focus exit independently commits the same text again.
+
+The focused edit stores a scalar submitted witness only after command creation succeeds. Focus exit consumes it; actual text mutations, revert, new edit, and discarded-submission restoration clear it without retaining another string. Caret motion, empty insertion, and replacing a selection by identical text preserve it. A changed draft commits on blur, including editing away and back to the same spelling: it is a new edit generation. A refused numeric edit produces no witness, and discard still restores only the matching draft. The fixture covers Enter then Tab, Enter then typing and Tab, and editing away and back. SQLite independently confirmed all three fixture outcomes; an invalid-number regression checks the refusal path.
+
+The targeted `semio-ui-wgpu-events-laws` Rust test was started through `repo cargo` and remained in cargo preparation without compiler or test output at the time of this note. The integrated renderer Wasm subsequently compiled and linked in 2 minutes 29 seconds. Both hardware Chromium preview origins served SHA-256 `df3034880fae48eefa843a5d4a480a33d10db2d6d8f5ba25e99ca4de17ac1748`. The 2D physical keyboard control produced exactly one scale submission for Enter followed by Tab, compared with two on the previous renderer. The prior guest still used its outdated controller ID, so the scale stayed at 300 and the combined control exited on the expected display timeout.
+
+A hardware 3D control on the same renderer also recorded exactly one scale submission from Enter followed by Tab, with no browser error. Both keyboard controls used the previous guest. The current published guest is still needed for the deformation verification.

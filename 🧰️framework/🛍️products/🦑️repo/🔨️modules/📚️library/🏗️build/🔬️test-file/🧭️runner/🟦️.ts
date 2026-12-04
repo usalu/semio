@@ -1,6 +1,7 @@
 import {posix as unix} from "node:path";
-import {inspectRustModuleGraphFacts} from "../../../🔍️discovery/🌐️rust-module-graph/🟦️.ts";
-import {parseRustSourceTree} from "../../../🏗️authoring/📦️crate-tree/🌳️module-tree/🟦️.ts";
+import {rustStringValue,rustTokens} from "../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🟦️typescript/🟦️.ts";
+import {runtimeParseTomlV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import {cfgImpliesTest,parseRustSourceTree} from "../../../🏗️authoring/📦️crate-tree/🌳️module-tree/🟦️.ts";
 import {refuseTestFileV1} from "../📖️texts/🟦️.ts";
 import type {TestFilePolicyV1} from "../🟦️.ts";
 
@@ -108,8 +109,11 @@ export function testFileSourceKindV1(text:string,sources:Sources):TestFileSource
 
 /** 🔎️ Names the runner a source imports a test API from: a real import statement of the source (never a string, a template or a comment that spells one) that one of the import patterns of its runner row matches; the literal `markers` of the row only skip the pattern for a source that cannot match. `both` when it imports two runners and `none` for any other source. */
 export function testFileImportedRunnerV1(text:string,rules:Pick<TestFilePolicyV1,"runners">):TestFileRunnerIdV1|"both"|"none"{
+ const markers=(runner:TestFilePolicyV1["runners"][number])=>(runner as {markers?:readonly string[]}).markers??[""];
+ const candidates=rules.runners.filter(runner=>runner.imports.length&&markers(runner).some(marker=>text.includes(marker)||marker.includes(";")||marker.includes("\n")));
+ if(!candidates.length)return "none";
  const statements=testFileScanV1(text).imports.join(";\n");
- const found=rules.runners.filter(runner=>runner.imports.length>0&&((runner as {markers?:readonly string[]}).markers??[""]).some(marker=>statements.includes(marker))&&compiled(runner.imports).test(statements));
+ const found=candidates.filter(runner=>markers(runner).some(marker=>statements.includes(marker))&&compiled(runner.imports).test(statements));
  return found.length===0?"none":found.length===1?found[0]!.id:"both";
 }
 
@@ -174,90 +178,181 @@ export function testFileResolutionProblemsV1(file:string,facts:TestFileFactsV1,r
  return Object.freeze(problems);
 }
 
-const section=(text:string,header:string):readonly (Readonly<Record<string,string>>)[]=>{
- const rows:Record<string,string>[]=[];
- let current:Record<string,string>|undefined;
- for(const line of text.split(/\r?\n/u)){
-  const trimmed=line.trim();
-  if(trimmed.startsWith("[")){current=trimmed===header?{}:undefined;if(current!==undefined)rows.push(current);continue;}
-  const pair=/^([A-Za-z0-9_-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/u.exec(trimmed);
-  if(current!==undefined&&pair!==null)current[pair[1]!]=pair[2]!;
+type CargoManifest=Readonly<{package?:{name?:unknown;autotests?:unknown;autolib?:boolean;edition?:string|{workspace?:boolean};workspace?:string};workspace?:{package?:{edition?:string}};lib?:{path?:unknown;test?:unknown};test?:unknown}>;
+const cargoManifest=(text:string):CargoManifest=>{
+ try{return runtimeParseTomlV1(text) as CargoManifest;}catch{return {};}
+};
+
+const conventionalTestName=(file:string):string|undefined=>/^tests\/(?:([^/]+)\.rs|([^/]+)\/main\.rs)$/u.exec(file)?.slice(1).find(name=>name!==undefined);
+const modernEdition=(directory:string,doc:CargoManifest,read:(path:string)=>string|null):boolean=>{
+ const edition=doc.package?.edition;
+ if(typeof edition==="string")return ["2018","2021","2024"].includes(edition);
+ if(edition?.workspace!==true)return false;
+ const explicit=typeof doc.package?.workspace==="string"?doc.package.workspace:undefined;
+ for(let at=explicit===undefined?directory:unix.normalize(unix.join(directory,explicit));at!==".."&&!at.startsWith("../");at=unix.dirname(at)){
+  const contents=read(unix.join(at,"Cargo.toml")),workspace=contents===null?undefined:cargoManifest(contents).workspace;
+  if(workspace!==undefined)return ["2018","2021","2024"].includes(workspace.package?.edition??"");
+  if(explicit!==undefined||at==="."||at==="/")break;
  }
- return rows;
+ return false;
+};
+const conventionalTestRoot=(directory:string,name:string,read:(path:string)=>string|null):string|undefined=>{
+ const roots=[unix.join(directory,"tests",name+".rs"),unix.join(directory,"tests",name,"main.rs")].filter(path=>read(path)!==null);
+ return roots.length===1?roots[0]:undefined;
+};
+const cargoTestRoots=(directory:string,doc:CargoManifest,read:(path:string)=>string|null,file?:string):readonly {name:string;root:string}[]=>{
+ const declared:Array<{name:string;path?:unknown}>=Array.isArray(doc.test)?doc.test.filter(row=>typeof row?.name==="string"):[];
+ const roots=declared.flatMap(({name,path})=>{
+  const root=typeof path==="string"?unix.normalize(unix.join(directory,path)):conventionalTestRoot(directory,name,read);
+  return root===undefined?[]:[{name,root}];
+ });
+ if(file!==undefined){
+  const implicit=conventionalTestName(unix.relative(directory,file));
+  if(implicit!==undefined&&!implicit.startsWith(".")&&!declared.some(row=>row.name===implicit)&&!roots.some(row=>row.root===file)
+   &&(doc.package?.autotests===true||doc.package?.autotests===undefined&&(declared.length===0||modernEdition(directory,doc,read)))
+   &&conventionalTestRoot(directory,implicit,read)===file)roots.push({name:implicit,root:file});
+ }
+ return roots;
 };
 
-const libraryTestModules=(manifest:string,text:string,read:(path:string)=>string|null):readonly string[]=>{
- const path=section(text,"[lib]")[0]?.path;
- if(path===undefined||/^\s*test\s*=\s*false\s*(?:#.*)?$/mu.test(text.split(/^\s*\[lib\]\s*$/mu)[1]?.split(/^\s*\[/mu)[0]??""))return [];
- const root=unix.normalize(unix.join(unix.dirname(manifest),path)),source=read(root);
- if(source===null||!source.includes("test")||!source.includes("path"))return [];
- return parseRustSourceTree(source).modules.filter(module=>!module.inline&&module.pathAttribute!==null&&module.attributeTexts.some(attribute=>/^cfg\s*\(\s*test\s*\)$/u.test(attribute))&&!module.attributeTexts.some(attribute=>/^cfg(?:_attr)?\s*\(/u.test(attribute)&&!/^cfg\s*\(\s*test\s*\)$/u.test(attribute))).map(module=>unix.normalize(unix.join(unix.dirname(root),module.pathAttribute!)));
+type RustTree=ReturnType<typeof parseRustSourceTree>;
+type CargoModulePaths=Readonly<{certain:readonly string[];uncertain:readonly string[]}>;
+/** 📇️ Exact Cargo owners separated by whether their native conditions are proven. */
+export type TestFileCargoIndexV1=Readonly<{certain:ReadonlyMap<string,readonly string[]>;uncertain:ReadonlyMap<string,readonly string[]>}>;
+const nativeCfg=(attribute:string):boolean|null=>{
+ const tokens=rustTokens(attribute);let at=0;
+ const take=(text:string)=>tokens[at]?.text===text?(at++,true):false;
+ const predicate=():boolean|null=>{
+  const name=tokens[at++]?.text;
+  if(name==="test")return true;
+  if(name==="target_arch"&&take("=")){const value=rustStringValue(tokens[at++]);return value==="wasm32"?false:null;}
+  if((name==="all"||name==="any"||name==="not")&&take("(")){
+   const values:(boolean|null)[]=[];
+   while(at<tokens.length&&tokens[at]?.text!==")"){values.push(predicate());if(!take(","))break;}
+   if(!take(")"))return null;
+   if(name==="not")return values.length===1&&values[0]!==null?!values[0]:null;
+   if(name==="all")return values.includes(false)?false:values.includes(null)?null:true;
+   return values.includes(true)?true:values.includes(null)?null:false;
+  }
+  if(take("="))at++;
+  return null;
+ };
+ if(!take("cfg")||!take("("))return null;
+ const result=predicate();return take(")")&&at===tokens.length?result:null;
+};
+const cargoModuleResolver=(read:(path:string)=>string|null)=>{
+ const parsed=new Map<string,RustTree|null>();
+ const tree=(file:string,targeted:boolean,observed?:string):RustTree|null=>{const key=file+"\0"+targeted;if(parsed.has(key))return parsed.get(key)!;const source=observed??read(file),value=source===null||(!source.includes("include")&&(!source.includes("mod")||(!targeted&&!source.includes("path"))))?null:parseRustSourceTree(source);parsed.set(key,value);return value;};
+ return (root:string,testRoot:boolean,requested?:string,rootSource?:string):CargoModulePaths=>{
+  const targets={certain:new Set<string>(),uncertain:new Set<string>()},visited=new Set<string>();
+  const certainty=(attributes:readonly string[]):boolean|null=>{const values=attributes.filter(attribute=>/^cfg(?:_attr)?\s*\(/u.test(attribute)).map(nativeCfg);return values.includes(false)?false:values.includes(null)?null:true;};
+  const visitFile=(file:string,inTest:boolean,uncertain:boolean,depth:number,ancestors:ReadonlySet<string>,moduleBase=unix.dirname(file))=>{
+   if(ancestors.has(file))return;
+   const key=file+"\0"+inTest+"\0"+uncertain+"\0"+moduleBase;if(visited.has(key))return;
+   if(depth>32||visited.size>=256)throw Error("Rust test module traversal limit exceeded: "+root);
+   visited.add(key);
+   const parsed=tree(file,requested!==undefined&&(moduleBase==="."||covers(moduleBase,requested)),depth===0?rootSource:undefined);if(parsed===null)return;
+   const next=new Set(ancestors);next.add(file);visitBody(parsed.modules,parsed.items,parsed.source,unix.dirname(file),unix.dirname(file),moduleBase,inTest,uncertain,depth,next);
+  };
+  const visitBody=(modules:RustTree["modules"],items:RustTree["items"],source:string,base:string,sourceDir:string,moduleBase:string,inTest:boolean,uncertain:boolean,depth:number,ancestors:ReadonlySet<string>)=>{
+   if(depth>32)throw Error("Rust test module traversal limit exceeded: "+root);
+   for(const module of modules){
+    const condition=certainty(module.attributeTexts);if(condition===false)continue;
+    const testing=inTest||module.conditionalTest,maybe=uncertain||condition===null,path=module.pathAttribute;
+    if(module.inline){if(path!==null&&(unix.isAbsolute(path)||path.includes("\\")))continue;visitBody(module.children,module.items,source,unix.normalize(unix.join(base,path??module.name)),sourceDir,unix.normalize(unix.join(moduleBase,path??module.name)),testing,maybe,depth+1,ancestors);continue;}
+    if(path===null){
+     if(requested===undefined)continue;
+     const nested=unix.join(moduleBase,module.name),flat=nested+".rs",directory=unix.join(nested,"mod.rs");
+     if(requested!==flat&&!covers(nested,requested))continue;
+     const roots=[flat,directory].filter(candidate=>read(candidate)!==null);if(roots.length!==1)continue;
+     const target=roots[0]!;
+     if(target===requested)targets[maybe?"uncertain":"certain"].add(target);
+     else visitFile(target,testing,maybe,depth+1,ancestors,nested);
+     continue;
+    }
+    if(unix.isAbsolute(path)||path.includes("\\"))continue;
+    const target=unix.normalize(unix.join(base,path));if(target===".."||target.startsWith("../"))continue;
+    if(testing||maybe)targets[maybe?"uncertain":"certain"].add(target);visitFile(target,testing,maybe,depth+1,ancestors);
+   }
+   for(const item of items){
+    if(item.kind!=="other")continue;const condition=certainty(item.attributeTexts);if(condition===false)continue;
+    const tokens=rustTokens(source.slice(item.declStart,item.end));
+    if(tokens.length!==5&&tokens.length!==6)continue;
+    if(tokens[0]?.text!=="include"||tokens[1]?.text!=="!"||tokens[2]?.text!=="("||tokens[4]?.text!==")"||(tokens.length===6&&tokens[5]?.text!==";"))continue;
+    const path=rustStringValue(tokens[3]);if(tokens[3]?.text.startsWith("b")||path===null||unix.isAbsolute(path)||path.includes("\\"))continue;
+    const target=unix.normalize(unix.join(sourceDir,path));if(target===".."||target.startsWith("../"))continue;
+    const testing=inTest||item.attributeTexts.some(cfgImpliesTest),maybe=uncertain||condition===null;
+    if(testing||maybe)targets[maybe?"uncertain":"certain"].add(target);visitFile(target,testing,maybe,depth+1,ancestors);
+   }
+  };
+  visitFile(root,testRoot,false,0,new Set());return {certain:[...targets.certain],uncertain:[...targets.uncertain]};
+ };
 };
 
-/** 📇️ Indexes explicit Cargo test roots, direct modules and test-only library modules to their declaring manifests. */
-export function testFileCargoTargetManifestsV1(manifests:readonly string[],read:(path:string)=>string|null):ReadonlyMap<string,readonly string[]>{
- const index=new Map<string,Set<string>>(),add=(file:string,manifest:string)=>{let owners=index.get(file);if(owners===undefined){owners=new Set();index.set(file,owners);}owners.add(manifest);};
+const libraryTestModules=(manifest:string,doc:CargoManifest,read:(path:string)=>string|null,resolve:ReturnType<typeof cargoModuleResolver>,file?:string):CargoModulePaths=>{
+ if(doc.lib?.test===false||doc.lib===undefined&&doc.package?.autolib===false)return {certain:[],uncertain:[]};
+ const root=unix.normalize(unix.join(unix.dirname(manifest),typeof doc.lib?.path==="string"?doc.lib.path:"src/lib.rs"));
+ const source=read(root);if(source===null)return {certain:[],uncertain:[]};
+ const paths=resolve(root,false,file,source);
+ return {certain:[root,...paths.certain],uncertain:paths.uncertain};
+};
+
+/** 📇️ Indexes explicit Cargo test roots and their literal test module paths. */
+export function testFileCargoTargetManifestsV1(manifests:readonly string[],read:(path:string)=>string|null):TestFileCargoIndexV1{
+ const index={certain:new Map<string,Set<string>>(),uncertain:new Map<string,Set<string>>()},resolve=cargoModuleResolver(read);
+ const add=(kind:"certain"|"uncertain",file:string,manifest:string)=>{let owners=index[kind].get(file);if(owners===undefined){owners=new Set();index[kind].set(file,owners);}owners.add(manifest);};
+ const addPaths=(paths:CargoModulePaths,manifest:string)=>{for(const kind of ["certain","uncertain"] as const)for(const file of paths[kind])add(kind,file,manifest);};
  for(const manifest of manifests){
   const text=read(manifest);if(text===null)continue;
-  const lib=section(text,"[lib]")[0]?.path;
-  if(lib!==undefined){
-   const root=unix.normalize(unix.join(unix.dirname(manifest),lib)),source=read(root);
-   if(source!==null&&source.includes("test")&&source.includes("path")){
-    const headers=[...source.matchAll(/#\s*\[\s*path\s*=/gu)];
-    const paths=[...source.matchAll(/#\s*\[\s*path\s*=\s*"([^"\\]*)"\s*\]/gu)];
-    for(const path of paths)add(unix.normalize(unix.join(unix.dirname(root),path[1]!)),manifest);
-    if(paths.length<headers.length)add("\0",manifest);
-   }
-  }
-  for(const test of section(text,"[[test]]")){
-   if(test.path===undefined||test.name===undefined)continue;
-   const root=unix.normalize(unix.join(unix.dirname(manifest),test.path));add(root,manifest);
-   const source=read(root);if(source===null)continue;
-   for(const module of inspectRustModuleGraphFacts(source).modules)if(module.modulePath.length===1&&!module.inline&&!module.conditional&&!module.unresolved&&module.pathTarget!==null)add(unix.normalize(unix.join(unix.dirname(root),module.pathTarget)),manifest);
+  const doc=cargoManifest(text);if(typeof doc.package?.name!=="string")continue;
+  addPaths(libraryTestModules(manifest,doc,read,resolve),manifest);
+  for(const {root} of cargoTestRoots(unix.dirname(manifest),doc,read)){
+   add("certain",root,manifest);
+   addPaths(resolve(root,true),manifest);
   }
  }
- return new Map([...index].map(([file,owners])=>[file,[...owners]] as const));
+ const values=(map:Map<string,Set<string>>)=>new Map([...map].map(([file,owners])=>[file,[...owners]] as const));
+ return {certain:values(index.certain),uncertain:values(index.uncertain)};
 }
 
-/** 🗺️ Maps a Rust test file to a declared integration root or its literal direct path module, otherwise to the nearest library. Ambiguous module owners are refused. */
+/** 🗺️ Maps a Rust test file to a proven Cargo test root or included test module. */
 export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|null,rules:Pick<TestFilePolicyV1,"native">,siblings:(manifest:string,domain:string,file:string)=>readonly string[]=()=>[]):TestFileCargoSelectionV1{
- let nearest:{manifest:string;crate:string;domain:string}|undefined;
- const included:TestFileCargoSelectionV1[]=[],direct:TestFileCargoSelectionV1[]=[],seen=new Set<string>(),domains:string[]=[];
- const inspect=(manifest:string,text:string,crate:string)=>{
+ let nearest:string|undefined;
+ const resolve=cargoModuleResolver(read),included:TestFileCargoSelectionV1[]=[],direct:TestFileCargoSelectionV1[]=[],uncertain:TestFileCargoSelectionV1[]=[],seen=new Set<string>(),domains:string[]=[];
+ const inspect=(manifest:string,doc:CargoManifest,crate:string)=>{
   if(seen.has(manifest))return;
   seen.add(manifest);
   const candidate=unix.dirname(manifest);
-  if(libraryTestModules(manifest,text,read).includes(file))included.push(Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--lib"])}));
-  for(const test of section(text,"[[test]]")){
-   if(test.path===undefined||test.name===undefined)continue;
-   const root=unix.normalize(unix.join(candidate,test.path));
-   const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:test.name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",test.name])});
+  const library=libraryTestModules(manifest,doc,read,resolve,file),lib:TestFileCargoSelectionV1=Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--lib"])});
+  if(library.certain.includes(file))included.push(lib);
+  if(library.uncertain.includes(file))uncertain.push(lib);
+  for(const {root,name} of cargoTestRoots(candidate,doc,read,file)){
+   const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",name])});
    if(root===file){direct.push(selection);continue;}
-   const source=read(root);
-   if(source!==null&&inspectRustModuleGraphFacts(source).modules.some(module=>module.modulePath.length===1&&!module.inline&&!module.conditional&&!module.unresolved&&module.pathTarget!==null&&unix.normalize(unix.join(unix.dirname(root),module.pathTarget))===file))included.push(selection);
+   const paths=resolve(root,true,file);if(paths.certain.includes(file))included.push(selection);if(paths.uncertain.includes(file))uncertain.push(selection);
   }
  };
  for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){
   for(const candidate of rules.native.cargo.manifestLocations.map(location=>location==="."?directory:unix.join(directory,location))){
    const manifest=unix.join(candidate,rules.native.cargo.manifest),text=read(manifest);
    if(text===null)continue;
-   const crate=section(text,"[package]")[0]?.name;
-   if(crate===undefined)continue;
+   const doc=cargoManifest(text),crate=doc.package?.name;
+   if(typeof crate!=="string")continue;
    if(!domains.includes(directory))domains.push(directory);
-   nearest??={manifest,crate,domain:directory};
-   inspect(manifest,text,crate);
+   nearest??=manifest;
+   inspect(manifest,doc,crate);
   }
   if(directory==="."||directory==="/")break;
  }
  if(nearest!==undefined)for(const domain of domains.slice(0,2)){
-  for(const manifest of siblings(nearest.manifest,domain,file)){const text=read(manifest),crate=text===null?undefined:section(text,"[package]")[0]?.name;if(text!==null&&crate!==undefined)inspect(manifest,text,crate);}
-  if(direct.length+included.length>0)break;
+  for(const manifest of siblings(nearest,domain,file)){const text=read(manifest);if(text===null)continue;const doc=cargoManifest(text),crate=doc.package?.name;if(typeof crate==="string")inspect(manifest,doc,crate);}
  }
+ if(uncertain.length>0)throw refuseTestFileV1("invalid","runner.cargo-conditional",{file,targets:uncertain.map(row=>row.crate+":"+row.target).join(", ")});
  const matches=[...direct,...included];
  if(matches.length>1)throw refuseTestFileV1("invalid","runner.cargo-ambiguous",{file,targets:matches.map(row=>row.crate+":"+row.target).join(", ")});
  if(matches.length===1)return matches[0]!;
  if(nearest===undefined)throw refuseTestFileV1("invalid","runner.cargo-manifest",{file});
- return Object.freeze({crate:nearest.crate,kind:"lib",target:null,manifest:nearest.manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",nearest.crate,"--lib"])});
+ throw refuseTestFileV1("invalid","runner.cargo-target",{file});
 }
 
 /** 🧩️ Maps a Go test file to the test of its package: walking up from the file to the nearest directory with a module manifest, `go` runs there and tests the package directory of the file relative to it; a file with no module around it is refused. */
@@ -272,6 +367,13 @@ export function testFileGoSelectionV1(file:string,read:(path:string)=>string|nul
   if(directory==="."||directory==="/")break;
  }
  throw refuseTestFileV1("invalid","runner.go-module",{file});
+}
+
+/** 📊️ Counts complete Cargo summaries as bounded diagnostic chunks arrive. */
+export function createTestFileCargoCountStreamV1(){
+ let pending="",discard=false,pass=0,fail=0,found=false;
+ const accept=(line:string)=>{const count=testFileCargoCountsV1(line);if(count){pass+=count.pass;fail+=count.fail;found=true;}};
+ return {write(text:string){for(const part of text.split(/(?<=\n)/u)){if(!discard){pending+=part;if(pending.length>4096){pending="";discard=true;}}if(part.endsWith("\n")){if(!discard)accept(pending);pending="";discard=false;}}},counts(){const last=discard?undefined:testFileCargoCountsV1(pending);return found||last?{pass:pass+(last?.pass??0),fail:fail+(last?.fail??0)}:undefined;}};
 }
 
 /** 🔢️ Adds up the counts of every `test result:` line cargo prints, one per test target. */

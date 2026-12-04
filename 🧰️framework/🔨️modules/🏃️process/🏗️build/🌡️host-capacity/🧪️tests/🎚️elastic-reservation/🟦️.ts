@@ -12,6 +12,7 @@ import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️mo
 import {elasticHostMegabytesV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {hostBootAtV1,readGrants} from "../../🎫️gate/📖️status/🟦️.ts";
 import fixture from "./🔣️.json";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 type Oracle={name:string;charges:Record<string,number>;unrealizedMegabytes:number;headroomMegabytes:number;probe:"admit"|"wait"}[];
 const python=testPythonV1()??Bun.which("python3")??"python3",script=fileURLToPath(new URL("./🐍️.py",import.meta.url));
@@ -87,7 +88,7 @@ test("the reader merges the sidecar of a grant into its row, and a row without a
  const directory=mkdtempSync(join(tmpdir(),"hcel-"));roots.push(directory);mkdirSync(join(directory,"grants"),{recursive:true});
  const at=Date.now(),boot=hostBootAtV1(directory,at),row=(id:string)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,bootAtMs:boot,retainReservation:true});
  for(const [id,stats] of [["withstats",'{"peakMegabytes":1600,"observations":26,"deviationMegabytes":120,"riseMegabytes":0}'],["badstats_",'{"peakMegabytes":"x"}'],["nostats__",undefined]] as const){
-  writeFileSync(join(directory,"grants",`${id}.format`),'{"format":2}');writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
+  writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
   if(stats!==undefined)writeFileSync(join(directory,"grants",`${id}.stats`),stats);
  }
  const rows=readGrants(directory,at,policy,undefined,undefined,false),byId=new Map(rows.map(grant=>[grant.id,grant]));

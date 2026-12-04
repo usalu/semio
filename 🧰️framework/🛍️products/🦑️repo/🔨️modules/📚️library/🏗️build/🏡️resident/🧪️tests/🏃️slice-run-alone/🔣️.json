@@ -11,6 +11,15 @@
     {"id": "an 8 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 8192, "runningLoads": 0}, "alone": true, "reason": "alone", "ceilingMegabytes": 6144, "wantedMegabytes": 4747},
     {"id": "a 4 GB host", "input": {"peakMegabytes": 4127, "hostMegabytes": 4096, "runningLoads": 0}, "alone": false, "reason": "above-ceiling", "ceilingMegabytes": 2048, "wantedMegabytes": 4747}
   ],
+  "restartOrder": {
+    "maximum": 1,
+    "hostMegabytes": 16384,
+    "capMegabytes": 3480,
+    "footprint": 4127,
+    "owner": "/tmp/run-alone-restarting",
+    "follower": "/tmp/run-alone-follower",
+    "workerOrder": ["/tmp/run-alone-follower", "/tmp/run-alone-restarting"]
+  },
   "messages": {
     "peak": 4127,
     "cap": 3480,

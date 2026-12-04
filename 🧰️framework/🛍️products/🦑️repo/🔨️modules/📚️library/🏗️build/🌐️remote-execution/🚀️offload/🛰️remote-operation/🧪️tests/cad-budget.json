@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "name": "exact CAD suite",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts"
+      ],
+      "json": true,
+      "requested": 17220,
+      "seconds": 17220
+    },
+    {
+      "name": "shorter caller",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts"
+      ],
+      "json": true,
+      "requested": 60,
+      "seconds": 60
+    },
+    {
+      "name": "extra suite",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts",
+        "other.ts"
+      ],
+      "json": true,
+      "requested": 17220,
+      "seconds": 1800
+    },
+    {
+      "name": "other suite",
+      "paths": [
+        "other.ts"
+      ],
+      "json": true,
+      "requested": 17220,
+      "seconds": 1800
+    },
+    {
+      "name": "without json",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/📐️cad-managed-browser/🟦️.ts"
+      ],
+      "json": false,
+      "requested": 17220,
+      "seconds": 1800
+    },
+    {
+      "name": "exact native command lanes",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 9120,
+      "seconds": 9120
+    },
+    {
+      "name": "exact native Window Kits",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 9120,
+      "seconds": 9120
+    },
+    {
+      "name": "exact paid root and Window Kits",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 18240,
+      "seconds": 18240
+    },
+    {
+      "name": "the same exact native scopes reversed",
+      "paths": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🦀️.rs",
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 18240,
+      "seconds": 18240
+    },
+    {
+      "name": "unqualified native mixed scope",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs",
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 18240,
+      "seconds": 1800
+    },
+    {
+      "name": "duplicate native scope",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs",
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 18240,
+      "seconds": 1800
+    },
+    {
+      "name": "native requires JSON",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"
+      ],
+      "json": false,
+      "requested": 9120,
+      "seconds": 1800
+    },
+    {
+      "name": "native request retains shorter bound",
+      "paths": [
+        "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧰️command-fixtures-and-retained-lanes/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 42,
+      "seconds": 42
+    },
+    {
+      "name": "exact Process Viewer",
+      "paths": [
+        "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 9120,
+      "seconds": 9120
+    },
+    {
+      "name": "exact Process mesh",
+      "paths": [
+        "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🧪️tests/🧱️mesh-import/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 9120,
+      "seconds": 9120
+    },
+    {
+      "name": "unqualified mixed Process scopes",
+      "paths": [
+        "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+        "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪚️workpiece/🧪️tests/🧱️mesh-import/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 18240,
+      "seconds": 1800
+    },
+    {
+      "name": "Process Viewer requires JSON",
+      "paths": [
+        "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs"
+      ],
+      "json": false,
+      "requested": 9120,
+      "seconds": 1800
+    },
+    {
+      "name": "exact Process Robotic descriptor",
+      "paths": [
+        "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/🧩️component/🦀️.rs"
+      ],
+      "json": true,
+      "requested": 9120,
+      "seconds": 9120
+    }
+  ]
+}

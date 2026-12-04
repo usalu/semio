@@ -5,6 +5,15 @@ import {validateJsonSchemaSubset} from "./../../../../../../../../../🔨️modu
 /** 📎️ The public publication directory owned by the binding protocol. */
 export const typeScriptPackagePublicDirectoryV1=schema.$defs.Protocol.const.publicDirectory;
 export type TypeScriptPackageProducerV1={readonly kind:"typescript-artifact-package";readonly source:string;readonly target:string};
+/** 🧭️ Resolves the running package entry's relative owner inside its authorized artifact workspace. */
+export function authoredTypeScriptPackageRootV1(entry:string,implementationRoot:string,workspace:string):string{
+ if(!isAbsolute(entry)||!isAbsolute(implementationRoot)||!isAbsolute(workspace))throw Error("Absolute TypeScript package roots required");
+ const child=(root:string)=>{const path=relative(root,entry);return path&&path!==".."&&!path.startsWith(".."+sep)&&!isAbsolute(path)?path:undefined;};
+ const owner=child(workspace)??child(implementationRoot);
+ if(owner===undefined)throw Error("TypeScript package entry escapes its authorized roots");
+ return resolve(workspace,owner);
+}
+
 /** 🏭️ Reads the authored producer of the fixed public modules declared by the binding protocol. */
 export function readTypeScriptPackageProducerV1(packageRoot:string,workspaceRoot:string,read:(path:string)=>string|undefined){
  const packageDistance=relative(workspaceRoot,packageRoot);if(!isAbsolute(workspaceRoot)||!isAbsolute(packageRoot)||!packageDistance||packageDistance===".."||packageDistance.startsWith(".."+sep)||isAbsolute(packageDistance))throw Error("Actual workspace TypeScript artifact package required");const manifest=join(packageRoot,"📋️project.json"),text=read(manifest);if(text===undefined)return undefined;const declaration=JSON.parse(text),producer=declaration.metadata?.semio?.artifactPackage;if(producer===undefined)return undefined;

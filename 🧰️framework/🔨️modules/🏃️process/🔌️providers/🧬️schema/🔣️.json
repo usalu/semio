@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "urn:semio:framework:process:script-providers",
   "title": "Script provider designation",
-  "description": "Closed wire map in which the issuing parent designates, by provider name, the absolute module that implements a framework-owned port inside the script process.",
+  "description": "Closed wire map in which the issuing parent designates, by provider name, the module that implements a framework-owned port inside the script process, as a slash-separated path relative to the implementation root of the process that loads it, so a process never loads a provider from another checkout.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "providers"],
@@ -12,7 +12,7 @@
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "maxLength": 64 },
-      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^[^\\u0000]+$" }
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:.*/)?\\.\\.(?:/|$))[^\\u0000\\\\]+$" }
     }
   },
   "definitions": {

@@ -52,3 +52,23 @@ test("a tombstone holds only while its cause holds: once the edited file is back
  expect(store.stalenessStatus()).toMatchObject({stale:{}});
  await store.close();
 });
+
+test("the tombstones live within the index budget: at most one per entry the cap admits, the newest kept, every cause held once however many blobs it retired",async()=>{
+ for(const budget of [1,4_000_000]){
+  const folder=directory(`bounded-${budget}`),tree=directory(`bounded-tree-${budget}`);mkdirSync(join(folder,"v1",".retention"),{recursive:true});
+  const rows=Array.from({length:6000},(_,at)=>at%30===0?{blob:sha(`blob:${at}`),toolchain:sha("t1")}:{blob:sha(`blob:${at}`),path:"core/lib.rs",sha256:sha("core v1")});
+  writeFileSync(join(folder,"v1",".retention","retired.json"),JSON.stringify(rows));
+  const store=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:150,indexBytes:budget,staleness:{mode:"enforce",tree:await openTreeDigestsV1(tree),examples:5,recheckMilliseconds:0,manifestNames:["unit.json"]}});
+  const memory=store.memoryRows(),cap=store.entryCap!;
+  expect(memory.retired,`budget ${budget}: one tombstone per admitted entry at most`).toBe(Math.min(rows.length,cap));
+  expect(memory.causes,`budget ${budget}: two distinct causes`).toBe(2);
+  if(cap>1024)expect(cap*1200+memory.tombstoneBytes!,`budget ${budget}: a full index of unmeasured rows and the tombstones fit the budget`).toBeLessThanOrEqual(budget);
+  write(tree,{"core/lib.rs":"core v2"});
+  await put(store,"late",{source:["mid/lib.rs","mid v1"],externs:[`blob:${rows.length-1}`],produces:"blob:late"});
+  write(tree,{"mid/lib.rs":"mid v1"});
+  await sleep(200);await store.collect();
+  expect(await live(store,"late"),`budget ${budget}: the newest tombstone is kept and still retires its consumers`).toBe(false);
+  await store.close();
+ }
+},120_000);
+

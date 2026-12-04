@@ -1,0 +1,11 @@
+{
+  "cancelAfterAllocations": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "transferThenCancel": true,
+  "reference": "B2",
+  "value": 12.5
+}

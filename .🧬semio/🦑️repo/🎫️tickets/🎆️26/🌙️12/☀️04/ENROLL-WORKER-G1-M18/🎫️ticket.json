@@ -1,0 +1,21 @@
+{
+  "title": "Enroll Worker G1 M17",
+  "emoji": "🖥️",
+  "status": "open",
+  "description": "Set up this Mac as a worker in the current semio fleet and verify replication and scheduler readiness.",
+  "goal": "aioptimizedrepo",
+  "sessions": [
+    "82426dce-8ef5-4392-affd-08148b5e090d"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-04 02:54:36",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Set up this Mac as a worker in the current semio fleet and verify replication and scheduler readiness."
+    }
+  ]
+}

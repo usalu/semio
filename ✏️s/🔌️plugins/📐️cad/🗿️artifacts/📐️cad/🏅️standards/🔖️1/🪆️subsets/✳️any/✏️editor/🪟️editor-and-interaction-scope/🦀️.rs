@@ -77,6 +77,21 @@ impl ArtifactEditor for CadPlayApp {
         semio_s_artifact_cad_cad_model::snapshot::cad_child_restore_projection(snapshot)
     }
 
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { Some(semio_plugin::child_projection_paid_demand()) }
+    fn child_restore_row_scoped<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_composition_admission::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        semio_plugin::child_row_from_snapshot_scoped_paid(snapshot, index, frame, effect, progress)
+    }
+    fn child_restore_row_paged<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::PagedChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_composition_admission::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        semio_plugin::child_row_from_snapshot_paged_paid(snapshot, index, frame, effect, progress)
+    }
+    fn owned_child_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> { Some(semio_plugin::owned_child_projection_paid_demand()) }
+    fn child_restore_row_owned_paged<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::OwnedPagedChildRestoreProjection, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_composition_admission::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        semio_plugin::child_row_from_snapshot_owned_paged_paid(snapshot, index, frame, effect, progress)
+    }
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)
+    }
+
     /// 📦️ Prepares local pane Models through the same declared Semio member roster.
     fn local_member_genesis() -> Option<store::os_store::member_open::LocalMemberGenesisLauncher<Self::Snapshot, <Self::Members as store::MemberFactory>::Open>> {
         Some(store::os_store::member_open::LocalMemberGenesisLauncher {

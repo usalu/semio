@@ -147,6 +147,18 @@ impl Request {
 pub(super) fn repo_parameters(action: &RepoAction) -> Vec<Parameter> {
     let text = |id: &str, en: &str, de: &str, help_en: &str, help_de: &str| { let mut parameter = Parameter::choice(id, Origin::Repo, None, Vec::new()); parameter.kind = ParameterKind::Text; parameter.required = true; parameter.title = Some(LocalizedText { en: en.into(), de: de.into() }); parameter.description = Some(LocalizedText { en: help_en.into(), de: help_de.into() }); parameter };
     match action {
+        RepoAction::TicketOpen { .. } => {
+            let mut client = Parameter::choice("client", Origin::Repo, None, dashboard_repo_domain::ticket_clients().iter().cloned().map(|value| (value, Effect::default())).collect());
+            client.required = true;
+            client.title = Some(LocalizedText::of("Client", "Client"));
+            client.description = Some(LocalizedText::of("Choose the client associated with the work.", "Wähle den Client, dem die Arbeit zugeordnet ist."));
+            vec![
+                text("title", "Ticket Title", "Tickettitel", "Give the ticket a title. The title determines its identifier.", "Gib dem Ticket einen Titel. Der Titel bestimmt die Kennung."),
+                text("goal", "Goal Identifier", "Zielkennung", "Enter a goal identifier. Use the goal list to look up its path.", "Gib eine Zielkennung ein. Den Pfad findest du in der Zielliste."),
+                text("prompt", "Work Request", "Arbeitsauftrag", "Describe the work. The request becomes the ticket's first interaction.", "Beschreibe die Arbeit. Der Auftrag wird als erste Interaktion im Ticket gespeichert."),
+                client,
+            ]
+        }
         RepoAction::DraftStart { .. } => vec![text("title", "Draft Title", "Entwurfstitel", "Give the draft a human title; its identifier is derived from it.", "Gib dem Entwurf einen verständlichen Titel; daraus entsteht seine Kennung.")],
         RepoAction::DraftDiscard { .. } => vec![text("slug", "Draft Identifier", "Entwurfskennung", "Enter the exact uppercase draft identifier, such as HUMAN-DRAFT.", "Gib die genaue Entwurfskennung in Großbuchstaben ein, etwa HUMAN-DRAFT.")],
         RepoAction::TicketReopen { .. } => vec![text("prompt", "Reason to Reopen", "Grund Zum Wiederöffnen", "Describe the work to continue; the reason is saved with the ticket.", "Beschreibe die fortzusetzende Arbeit; der Grund wird im Ticket gespeichert.")],

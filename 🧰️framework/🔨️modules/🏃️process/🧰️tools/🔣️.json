@@ -258,6 +258,10 @@
       "en": "{caller} may not run {tool}; allowed callers: {allowed}. Go through the adapter {adapter}.",
       "de": "{caller} darf {tool} nicht ausführen; erlaubte Aufrufer: {allowed}. Den Adapter {adapter} verwenden."
     },
+    "outputLimit": {
+      "en": "{tool} exceeded the capture limit of {bytes} bytes per stream.",
+      "de": "{tool} überschritt die Ausgabegrenze von {bytes} Bytes pro Datenstrom."
+    },
     "cancelled": {
       "en": "{tool} stopped: cancelled.",
       "de": "{tool} gestoppt: abgebrochen."
@@ -829,6 +833,12 @@
         "operation": "cargo",
         "kind": "build",
         "rules": [
+          {
+            "command": "rustfmt",
+            "argumentsPrefix": [],
+            "operation": "tool-format",
+            "kind": "script"
+          },
           {"command": "cargo", "argumentsPrefix": ["--version"], "operation": "tool-query", "kind": "script"},
           {"command": "cargo", "argumentsPrefix": ["-V"], "operation": "tool-query", "kind": "script"},
           {"command": "cargo", "argumentsPrefix": ["-vV"], "operation": "tool-query", "kind": "script"},
@@ -1498,26 +1508,47 @@
         "win32"
       ],
       "pin": {
-        "state": "system",
-        "minimum": {
-          "file": "CMakePresets.json",
+        "state": "pinned",
+        "version": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
           "format": "json",
-          "pointer": "/cmakeMinimumRequired"
+          "pointer": "/cmake/cmake/version"
+        },
+        "digests": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "pointer": "/cmake/cmake/distributions",
+          "where": {},
+          "host": "host",
+          "sha256": "sha256",
+          "name": "archive",
+          "bytes": "bytes",
+          "extras": [
+            "binaryDirectory",
+            "binaries"
+          ]
         }
       },
       "provision": {
-        "kind": "system",
-        "command": "repo tools verify",
-        "hints": {
-          "darwin": "brew install cmake",
-          "linux": "apt-get install cmake",
-          "win32": "winget install Kitware.CMake"
-        }
+        "kind": "release-archive",
+        "command": "repo tools setup toolchains cmake",
+        "installer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts"
       },
       "locate": [
         {
           "kind": "environment",
           "name": "SEMIO_TOOL_CMAKE"
+        },
+        {
+          "kind": "provisioned",
+          "partition": "tools",
+          "segments": [
+            "native",
+            "cmake",
+            "{version}",
+            "{host}-{sha256:16}",
+            "{extra:binaryDirectory}"
+          ],
+          "executable": "cmake"
         },
         {
           "kind": "path",
@@ -1574,25 +1605,47 @@
         "win32"
       ],
       "pin": {
-        "state": "floating",
-        "gap": {
-          "en": "Installed from the operating system package manager without a version pin.",
-          "de": "Wird ohne Versionspin aus der Paketverwaltung des Betriebssystems installiert."
+        "state": "pinned",
+        "version": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "format": "json",
+          "pointer": "/cmake/ninja/version"
+        },
+        "digests": {
+          "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
+          "pointer": "/cmake/ninja/distributions",
+          "where": {},
+          "host": "host",
+          "sha256": "sha256",
+          "name": "archive",
+          "bytes": "bytes",
+          "extras": [
+            "binaryDirectory",
+            "binaries"
+          ]
         }
       },
       "provision": {
-        "kind": "system",
-        "command": "repo tools verify",
-        "hints": {
-          "darwin": "brew install ninja",
-          "linux": "apt-get install ninja-build",
-          "win32": "winget install Ninja-build.Ninja"
-        }
+        "kind": "release-archive",
+        "command": "repo tools setup toolchains ninja",
+        "installer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/📜️script.ts"
       },
       "locate": [
         {
           "kind": "environment",
           "name": "SEMIO_TOOL_NINJA"
+        },
+        {
+          "kind": "provisioned",
+          "partition": "tools",
+          "segments": [
+            "native",
+            "ninja",
+            "{version}",
+            "{host}-{sha256:16}",
+            "{extra:binaryDirectory}"
+          ],
+          "executable": "ninja"
         },
         {
           "kind": "path",
@@ -1985,6 +2038,7 @@
       ],
       "allowedCallers": [
         "🧰️framework/🛍️products/📓️print/**",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/⌨️command/🟦️.ts",
         "♻️mit-bestand/**",
         "**/🧪️tests/**"
       ],
@@ -2902,7 +2956,9 @@
         "link"
       ],
       "commands": [
-        "cc"
+        "cc",
+        "gcc",
+        "clang"
       ],
       "platforms": [
         "darwin",
@@ -2966,6 +3022,42 @@
         ],
         "pattern": "([0-9]+\\.[0-9]+\\.[0-9]+)"
       }
+    },
+    {
+      "id": "cxx",
+      "kind": "compiler",
+      "summary": {"en": "Native C++ compiler and linker.", "de": "Nativer C++-Compiler und Linker."},
+      "capabilities": ["compile", "link"],
+      "commands": ["c++", "g++", "clang++"],
+      "platforms": ["darwin", "linux", "win32"],
+      "pin": {"state": "system"},
+      "provision": {"kind": "system", "command": "repo setup native"},
+      "locate": [
+        {"kind": "environment", "name": "SEMIO_TOOL_CXX"},
+        {"kind": "path", "directories": [], "names": ["c++", "g++", "clang++"]}
+      ],
+      "adapter": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🛠️native-compiler/🟦️.ts",
+      "adapterScope": ["🧰️framework/🔨️modules/🏃️process/🧰️tools/**"],
+      "allowedCallers": ["**"],
+      "environment": {"mode": "inherit", "pass": [], "deny": [], "set": {}},
+      "capacity": {"mode": "inherit", "kind": "build"},
+      "probe": {"arguments": ["--version"], "pattern": "([0-9]+\\.[0-9]+\\.[0-9]+)"}
+    },
+    {
+      "id": "native-archive",
+      "kind": "compiler",
+      "summary": {"en": "Platform tool for static native archives.", "de": "Plattformwerkzeug für statische native Archive."},
+      "capabilities": ["archive"],
+      "commands": ["ar", "libtool"],
+      "platforms": ["darwin", "linux", "win32"],
+      "pin": {"state": "system"},
+      "provision": {"kind": "system", "command": "repo setup native"},
+      "locate": [{"kind": "path", "directories": [], "names": ["ar", "llvm-ar"]}],
+      "adapter": "🧰️framework/🔨️modules/🏃️process/🧰️tools/🛠️native-compiler/🟦️.ts",
+      "adapterScope": ["🧰️framework/🔨️modules/🏃️process/🧰️tools/**"],
+      "allowedCallers": ["**"],
+      "environment": {"mode": "inherit", "pass": [], "deny": [], "set": {}},
+      "capacity": {"mode": "inherit", "kind": "build"}
     },
     {
       "id": "cargo-nextest",

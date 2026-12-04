@@ -15,6 +15,8 @@ assert(!requested.search && !requested.hash, "Supply the full s landing or Studi
 assert(requested.pathname === "/" || /^\/spaces\/[^/]+(?:\/studio)?$/.test(requested.pathname));
 const landing = new URL("/", requested);
 const useCreatedSpaceIndex = cliArgs.includes("--space-index");
+const mapOnly = cliArgs.includes("--map-only");
+assert(!mapOnly || requested.pathname === "/" && !useCreatedSpaceIndex, "Map-only acceptance requires a new Studio Space");
 assert(!useCreatedSpaceIndex || requested.pathname === "/", "Supply the landing URL with --space-index");
 const existingSpace = requested.pathname === "/" ? null : requested;
 const brokerPath = "/_semio/dev/local-session";
@@ -30,6 +32,7 @@ await requireTerrainBrokerOfferV1(offer);
 
 const generated = process.env.SEMIO_GIS_ACCEPTANCE_OUTPUT_DIR ?? fileURLToPath(new URL("./🗑️generated/", import.meta.url));
 await mkdir(generated, { recursive: true });
+if (mapOnly) await Promise.all(["gis-map-signed-editor-first.png", "gis-map-signed-viewer-first.png"].map(name => rm(join(generated, name), { force: true })));
 const profile = await mkdtemp(join(generated, "s-shell-terrain-"));
 const editorId = "s.gis.gisterrain@1/*#editor";
 const viewerId = "s.gis.gisterrain@1/*#viewer";
@@ -50,6 +53,30 @@ function complete(nextStage) {
   stage = nextStage;
 }
 
+async function paintedMapFrame(canvas, role) {
+  const deadline = Date.now() + 10_000;
+  let distinct = 0;
+  try {
+    const png = await import("pngjs");
+    while (Date.now() < deadline) {
+      const image = png.PNG.sync.read(await canvas.screenshot({ timeout: Math.max(1, deadline - Date.now()), scale: "css", animations: "disabled" }));
+      const colors = new Set();
+      for (let y = 1; y < 12; y++) for (let x = 1; x < 12; x++) {
+        const offset = (Math.floor(y * image.height / 12) * image.width + Math.floor(x * image.width / 12)) * 4;
+        colors.add(`${image.data[offset] >> 3},${image.data[offset + 1] >> 3},${image.data[offset + 2] >> 3}`);
+      }
+      distinct = colors.size;
+      if (distinct > 2) return { painted: true, distinct };
+      await new Promise(resolve => setTimeout(resolve, Math.min(80, Math.max(0, deadline - Date.now()))));
+    }
+  } catch (error) {
+    console.log(JSON.stringify({ event: "map-frame-unavailable", stage: "shell-map", role, reason: String(error) }));
+    return { painted: false, distinct };
+  }
+  console.log(JSON.stringify({ event: "map-frame-unavailable", stage: "shell-map", role, distinct }));
+  return { painted: false, distinct };
+}
+
 async function drag(source, x, y) {
   await source.scrollIntoViewIfNeeded();
   const bounds = await source.boundingBox();
@@ -66,7 +93,7 @@ async function drag(source, x, y) {
 
 try {
   browser = await chromium.launchPersistentContext(profile, {
-    channel: "chrome",
+    channel: (process.env.GIS_CHROMIUM_CHANNEL ?? "chrome") || undefined,
     headless: true,
     locale: "en-US",
     viewport: { width: 1440, height: 900 },
@@ -101,7 +128,7 @@ try {
   let space = existingSpace;
   if (space === null) {
     complete("create a disposable private Atelier on Home");
-    const name = "Terrain E2E " + crypto.randomUUID();
+    const name = (mapOnly ? "Map E2E " : "Terrain E2E ") + crypto.randomUUID();
     await shell.locator("[data-ui-node-key=\"s-home-create-space\"]").click();
     const dialog = page.getByRole("dialog", { name: "Create Space", exact: true });
     await dialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
@@ -123,6 +150,7 @@ try {
   await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
   let reopenDocument;
   let openMap;
+  let reopenMap;
   if (isStudio) {
     const studio = shell.locator(`${surfaceQuery("s.space.studio@1/*#editor", "editor")}[data-surface-space-id="${spaceId}"][data-surface-document-id]`).filter({ has: page.locator(graphQuery) });
     await studio.waitFor({ timeout: 180_000 });
@@ -134,8 +162,9 @@ try {
     const snapshot = async () => JSON.parse(await graph.getAttribute("data-host-snapshot-json"));
     const initial = await snapshot();
     assert(Array.isArray(initial.widgets));
-    complete("expand Catalogue → semio → gis → 3d");
     const row = (key) => shell.locator(`[data-slot="tree-item-row"][id="s-play-catalogue.document.${key}"]`);
+    if (!mapOnly) {
+    complete("expand Catalogue → semio → gis → 3d");
     const catalogue = shell.getByRole("tab", { name: "Catalogue", exact: true });
     await catalogue.waitFor();
     if (await catalogue.getAttribute("aria-selected") !== "true") await catalogue.click();
@@ -162,10 +191,12 @@ try {
     const created = await createdHandle.jsonValue();
     await createdHandle.dispose();
     assert.equal(created.params.instanceId, created.id, "Workflow publishes the exact instance ID for node activation");
+    observed.workflowNode = created.id;
+    }
     const openWorkflowNode = async (instanceId) => {
       const state = await snapshot();
       const node = state.layout[instanceId];
-      assert(node && state.camera, "Workflow publishes the position of the Terrain node");
+      assert(node && state.camera, "Workflow publishes the position of the selected node");
       const view = await workflow.boundingBox();
       assert(view);
       const { x, y, zoom } = state.camera;
@@ -173,18 +204,19 @@ try {
       await workflow.hover({ position: center });
       await workflow.dblclick({ position: center });
     };
-    observed.workflowNode = created.id;
+    if (!mapOnly) {
     complete("open the dropped Terrain Editor");
-    await openWorkflowNode(created.id);
+    await openWorkflowNode(observed.workflowNode);
     reopenDocument = async () => {
       await workflow.waitFor({ state: "visible", timeout: 90_000 });
       assert.equal(await studio.getAttribute("data-surface-document-id"), observed.workflowDocument, "Studio remounts the same Workflow");
       await page.waitForFunction(({ query, instanceId }) => {
         const raw = document.querySelector(query)?.getAttribute("data-host-snapshot-json");
         return raw && JSON.parse(raw).widgets.some((widget) => widget.id === instanceId);
-      }, { query: graphQuery, instanceId: created.id }, { timeout: 90_000 });
-      await openWorkflowNode(created.id);
+      }, { query: graphQuery, instanceId: observed.workflowNode }, { timeout: 90_000 });
+      await openWorkflowNode(observed.workflowNode);
     };
+    }
     openMap = async () => {
       await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
       await workflow.waitFor({ state: "visible", timeout: 90_000 });
@@ -207,11 +239,20 @@ try {
         const raw = document.querySelector(selector)?.getAttribute("data-host-snapshot-json");
         if (!raw) return false;
         return JSON.parse(raw).widgets.find(widget => widget.params?.pluginId === "gis" && widget.params.appId === appId && !existingIds.includes(widget.id)) ?? false;
-      }, { selector: graphQuery, existingIds: before.widgets.map(({ id }) => id), appId: mapId }, { timeout: 180_000 });
+      }, { selector: graphQuery, existingIds: before.widgets.map(({ id }) => id), appId: mapId }, { timeout: Number(process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ?? 180_000) });
       const node = await handle.jsonValue();
       await handle.dispose();
       assert.equal(node.params.instanceId, node.id);
       observed.mapNode = node.id;
+      reopenMap = async () => {
+        await workflow.waitFor({ state: "visible", timeout: 90_000 });
+        assert.equal(await studio.getAttribute("data-surface-document-id"), observed.workflowDocument);
+        await page.waitForFunction(({ query, instanceId }) => {
+          const raw = document.querySelector(query)?.getAttribute("data-host-snapshot-json");
+          return raw && JSON.parse(raw).widgets.some((widget) => widget.id === instanceId);
+        }, { query: graphQuery, instanceId: node.id }, { timeout: 90_000 });
+        await openWorkflowNode(node.id);
+      };
       await openWorkflowNode(node.id);
     };
   } else {
@@ -246,8 +287,31 @@ try {
       await page.getByRole("option", { name: "2D Map", exact: true }).click();
       await dialog.getByRole("button", { name: "Create", exact: true }).click();
       observed.mapName = mapName;
+      reopenMap = async () => {
+        await page.goto(space.href, { waitUntil: "domcontentloaded", timeout: 50_000 });
+        await create.waitFor({ state: "visible", timeout: 90_000 });
+        const row = shell.getByRole("row").filter({ hasText: mapName });
+        await row.getByRole("button", { name: "Open", exact: true }).click();
+      };
     };
   }
+  const history = async () => JSON.parse(await shell.getAttribute("data-history-json"));
+  const waitForAction = async (before, action) => {
+    await page.waitForFunction(({ selector, before, action }) => {
+      const raw = document.querySelector(selector)?.getAttribute("data-history-json");
+      if (!raw) return false;
+      const state = JSON.parse(raw);
+      return state.cursor > before.cursor && state.actionIds.at(-1) === action;
+    }, { selector: shellQuery, before, action }, { timeout: 120_000 });
+  };
+  const replay = async (action, keys) => {
+    const before = await history();
+    await page.keyboard.press(keys);
+    await waitForAction(before, action);
+  };
+  const roles = shell.locator('[id="playground.navbar.roles"]');
+  const switchTo = (role) => roles.locator(`[data-role="${role}"]`).click();
+  if (!mapOnly) {
   const editor = shell.locator(surfaceQuery(editorId, "editor")).filter({ has: page.locator(".semio-world-3d-host") });
   await editor.waitFor({ timeout: Number(process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ?? 90_000) });
   const terrain = editor.locator("xpath=ancestor::*[@data-slot='window-body']");
@@ -271,26 +335,14 @@ try {
   const toggle = overlay.locator('button[id$=".engagement.toggle"]');
   await toggle.waitFor();
   if (await overlay.getAttribute("data-folded") === "true") await toggle.click();
-  const history = async () => JSON.parse(await shell.getAttribute("data-history-json"));
-  const waitForAction = async (before, action) => {
-    await page.waitForFunction(({ selector, before, action }) => {
-      const raw = document.querySelector(selector)?.getAttribute("data-history-json");
-      if (!raw) return false;
-      const state = JSON.parse(raw);
-      return state.cursor > before.cursor && state.actionIds.at(-1) === action;
-    }, { selector: shellQuery, before, action }, { timeout: 120_000 });
-  };
+
   const clear = pane.locator('[data-slot="tree-item-row"][id="action.clearOverlays"]');
   const beforeEdit = await history();
   await clear.click();
   await demoPin.waitFor({ state: "detached" });
   assert.equal(await features.count(), 0);
   await waitForAction(beforeEdit, "clearOverlays");
-  const replay = async (action, keys) => {
-    const before = await history();
-    await page.keyboard.press(keys);
-    await waitForAction(before, action);
-  };
+
   await replay("undo", `${modifier}+z`);
   await demoPin.waitFor({ state: "attached" });
   assert.deepEqual((await features.allTextContents()).toSorted(), originalFeatures);
@@ -300,6 +352,7 @@ try {
   await replay("undo", `${modifier}+z`);
   await demoPin.waitFor({ state: "attached" });
   assert.deepEqual((await features.allTextContents()).toSorted(), originalFeatures);
+  let persistedRaster;
   if (cliArgs.includes("--exchange")) {
     complete("exchange an exact 64 KiB elevation raster through the signed Terrain Editor");
     const { selected, expected, samples, filename } = await maximumTerrainBrowserRaster();
@@ -330,7 +383,7 @@ try {
     assert.equal(await download(), oldRaster);
     await replay("redo", `${modifier}+Shift+z`);
     assert.equal(await download(), expected);
-    await replay("undo", `${modifier}+z`);
+    persistedRaster = { expected, oldRaster, download };
     observed.signedRaster = { bytes: selected.byteLength, samples, undo: true, redo: true };
   }
   complete("reload and reopen the persisted Terrain document");
@@ -342,18 +395,27 @@ try {
   assert.equal(await editor.getAttribute("data-surface-document-id"), observed.editor.document);
   await demoPin.waitFor({ state: "attached", timeout: 90_000 });
   assert.deepEqual((await features.allTextContents()).toSorted(), originalFeatures);
+  if (persistedRaster) {
+    if (await overlay.getAttribute("data-folded") === "true") await toggle.click();
+    assert.equal(await persistedRaster.download(), persistedRaster.expected, "Imported elevation survives reload");
+    await replay("undo", `${modifier}+z`);
+    assert.equal(await persistedRaster.download(), persistedRaster.oldRaster, "Undo restores the prior elevation after reload");
+    await replay("redo", `${modifier}+Shift+z`);
+    assert.equal(await persistedRaster.download(), persistedRaster.expected, "Redo restores the imported elevation after reload");
+    observed.signedRaster.reopened = true;
+  }
   const reopenedHistory = await history();
   assert(reopenedHistory.actionIds.includes("clearOverlays"), "Terrain History restores the saved overlay edit");
   observed.reopened = { node: observed.workflowNode, document: observed.editor.document, history: reopenedHistory.actionIds };
   complete("switch the same Terrain document to Viewer and back");
-  const roles = shell.locator('[id="playground.navbar.roles"]');
+
   observed.roles = {
     available: await roles.isVisible(),
     primaryApp: await shell.locator(chipQuery).getAttribute("data-app-id"),
   };
   assert(observed.roles.primaryApp === editorId && observed.roles.available, "The navbar exposes no role switch scoped to the open Terrain Editor");
   assert(observed.editor.document, "The Terrain Editor window exposes no mounted document ID");
-  const switchTo = (role) => roles.locator(`[data-role="${role}"]`).click();
+
   await switchTo("viewer");
   const viewer = shell.locator(surfaceQuery(viewerId, "viewer")).filter({ has: page.locator(".semio-world-3d-host") });
   await viewer.waitFor({ timeout: 90_000 });
@@ -363,16 +425,81 @@ try {
   await switchTo("editor");
   await editor.waitFor({ timeout: 90_000 });
   assert.equal(await editor.getAttribute("data-surface-document-id"), observed.editor.document);
+  }
   complete("create and open the GIS Map Editor");
   await openMap();
   const map = shell.locator(surfaceQuery("s.gis.gismap@1/*#editor", "editor")).filter({ has: page.locator(".semio-tiled-map-host") });
-  await map.waitFor({ timeout: 120_000 });
+  await map.waitFor({ timeout: Number(process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ?? 120_000) });
+  console.log(JSON.stringify({ event: "map-editor-opened", stage: mapOnly ? "shell-map" : "shell" }));
   const canvas = map.locator(".semio-tiled-map-host canvas");
   await canvas.waitFor({ state: "visible", timeout: 120_000 });
   const bounds = await canvas.boundingBox();
   assert(bounds && bounds.width > 100 && bounds.height > 100, "GIS Map opens a usable canvas");
   observed.map = { app: await map.getAttribute("data-surface-app-id"), document: await map.getAttribute("data-surface-document-id"), width: bounds.width, height: bounds.height };
   assert(observed.map.document, "GIS Map Editor exposes its artifact document ID");
+  if (mapOnly) {
+    observed.map.editorFrame = await paintedMapFrame(canvas, "editor");
+    if (observed.map.editorFrame.painted) {
+      const path = join(generated, "gis-map-signed-editor-first.png");
+      await map.screenshot({ path, timeout: 30_000 });
+      observed.map.editorScreenshot = path;
+      console.log(JSON.stringify({ event: "map-editor-captured", stage: "shell-map", path, document: observed.map.document, distinct: observed.map.editorFrame.distinct }));
+    }
+  }
+  complete("add a Map position and exercise signed history");
+  const mapWindow = map.locator("xpath=ancestor::*[@data-slot='window-body']");
+  const mapOverlay = mapWindow.locator('[data-slot="window-engagement-overlay"]');
+  const mapToggle = mapOverlay.locator('button[id$=".engagement.toggle"]');
+  await mapToggle.waitFor();
+  if (await mapOverlay.getAttribute("data-folded") === "true") await mapToggle.click();
+  const mapPane = mapOverlay.locator('[data-slot="window-action-pane"]');
+  const positions = shell.locator('[data-slot="tree-item-row"][id="gis2d-play-inspector.positions-count"]');
+  const inspectMap = async () => {
+    const tab = shell.getByRole("tab", { name: "Inspection", exact: true });
+    await tab.waitFor({ state: "visible", timeout: 90_000 });
+    if (await tab.getAttribute("aria-selected") !== "true") await tab.click();
+    await positions.waitFor({ state: "visible", timeout: 90_000 });
+  };
+  const positionCount = async () => {
+    const text = (await positions.locator('[data-slot="tree-description"]').innerText()).trim();
+    const count = text.match(/^(\d+)$/u);
+    assert(count, "Map inspector did not publish a positions count: " + text);
+    return Number(count[1]);
+  };
+  const waitForPositions = async (count) => {
+    await page.waitForFunction(({ expected }) => {
+      const row = document.querySelector('[data-slot="tree-item-row"][id="gis2d-play-inspector.positions-count"]');
+      const match = row?.querySelector('[data-slot="tree-description"]')?.textContent?.trim().match(/^(\d+)$/u);
+      return match && Number(match[1]) === expected;
+    }, { expected: count }, { timeout: 120_000 });
+  };
+  await inspectMap();
+  const originalPositions = await positionCount();
+  const beforeMapEdit = await history();
+  await mapPane.locator('[data-slot="tree-item-row"][id="action.addFeature"]').click();
+  const label = "Map E2E " + crypto.randomUUID();
+  await mapPane.getByRole("textbox", { name: "Label", exact: true }).fill(label);
+  await mapPane.getByRole("button", { name: "Execute", exact: true }).click();
+  await waitForAction(beforeMapEdit, "addFeature");
+  const afterMapEdit = await history();
+  assert.equal(afterMapEdit.entries, beforeMapEdit.entries + 1, "Add Feature commits one Map history entry");
+  await waitForPositions(originalPositions + 1);
+  await replay("undo", modifier + "+z");
+  await waitForPositions(originalPositions);
+  await replay("redo", modifier + "+Shift+z");
+  await waitForPositions(originalPositions + 1);
+  observed.map.edit = { action: "addFeature", label, originalPositions, positions: originalPositions + 1, undo: true, redo: true };
+  complete("reload and reopen the persisted Map document");
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
+  await shell.waitFor({ state: "visible", timeout: 90_000 });
+  if (!(await map.isVisible())) await reopenMap();
+  await map.waitFor({ timeout: 120_000 });
+  assert.equal(await map.getAttribute("data-surface-document-id"), observed.map.document);
+  await inspectMap();
+  await waitForPositions(originalPositions + 1);
+  const reopenedMapHistory = await history();
+  assert(reopenedMapHistory.actionIds.includes("addFeature"), "Map History restores the saved feature edit");
+  observed.map.reopened = { document: observed.map.document, positions: originalPositions + 1, history: reopenedMapHistory.actionIds };
   complete("switch the same Map document to Viewer");
   assert(await roles.isVisible(), "The navbar exposes no role switch scoped to the open Map Editor");
   await switchTo("viewer");
@@ -380,6 +507,21 @@ try {
   await mapViewer.locator(".semio-tiled-map-host canvas").waitFor({ state: "visible", timeout: 120_000 });
   assert.equal(await mapViewer.getAttribute("data-surface-document-id"), observed.map.document);
   observed.map.viewer = await mapViewer.getAttribute("data-surface-app-id");
+  if (cliArgs.includes("--capture-map-viewer")) {
+    const frame = mapOnly ? await paintedMapFrame(mapViewer.locator(".semio-tiled-map-host canvas"), "viewer") : undefined;
+    if (mapOnly) observed.map.viewerFrame = frame;
+    if (!mapOnly || frame.painted) {
+      const path = join(generated, mapOnly ? "gis-map-signed-viewer-first.png" : "gis-map-signed-viewer.png");
+      await mapViewer.screenshot({ path, timeout: 30_000 });
+      observed.map.screenshot = path;
+      console.log(JSON.stringify({ event: "map-viewer-captured", stage: mapOnly ? "shell-map" : "shell", path, document: observed.map.document, ...(frame ? { distinct: frame.distinct } : {}) }));
+    }
+  }
+  await switchTo("editor");
+  await map.waitFor({ timeout: 120_000 });
+  assert.equal(await map.getAttribute("data-surface-document-id"), observed.map.document);
+  await inspectMap();
+  await waitForPositions(originalPositions + 1);
   observed.completed.push(stage);
   assert.deepEqual(errors, []);
 } catch (error) {

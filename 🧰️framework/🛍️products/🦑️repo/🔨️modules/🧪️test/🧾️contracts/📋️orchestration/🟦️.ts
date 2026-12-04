@@ -1,4 +1,5 @@
-import { selectCases } from "../../🔍️discovery/🎛️selection/🟦️.ts";
+import { caseContractBreaches } from "../../🏛️repository-contract/🟦️.ts";
+import { caseSelectionProblem, selectCases } from "../../🔍️discovery/🎛️selection/🟦️.ts";
 import { runPhases } from "../../⚖️parity/📋️orchestration/🟦️.ts";
 import { discoverTestCases, testLayoutBreaches, validateAllContracts,testCacheDir } from "../../📦️packages/🟦️typescript/🟦️.ts";
 import { type BreachRecord, formatBreachReport } from "@semio-tech/repo-lib/policy";
@@ -36,7 +37,10 @@ export class ContractScript extends Script {
 export class RunScript extends Script {
   async run(segments: string[]): Promise<void> {
     const cases = selectCases(this.repoRoot, segments);
-    const breaches = [...validateAllContracts(this.repoRoot, cases), ...(await testLayoutBreaches(this.repoRoot))];
+    const problem = caseSelectionProblem(segments,cases.length);
+    if (problem) throw Error(problem);
+    const exact = segments.includes("--owner-root") && segments.includes("--case");
+    const breaches = exact ? caseContractBreaches(this.repoRoot,cases) : [...validateAllContracts(this.repoRoot, cases), ...(await testLayoutBreaches(this.repoRoot))];
     if (breaches.length > 0) {
       console.error(formatBreachReport(breaches, "(not cached — contract phase failed inside run)"));
       process.exitCode=1;return;

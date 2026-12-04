@@ -59,7 +59,7 @@ pub struct ShellSettlePump {
     pub crossings: u64,
     pub traced: Option<ShellSettleStep>,
     pub watches: HashMap<String, ShellSettleWatch>,
-    pub rendering: Option<ShellDetached<ShellRenderedRefresh>>,
+    pub rendering: Option<(UiDirtyScope, ShellDetached<ShellRenderedRefresh>)>,
 }
 
 //#endregion ShellTypes

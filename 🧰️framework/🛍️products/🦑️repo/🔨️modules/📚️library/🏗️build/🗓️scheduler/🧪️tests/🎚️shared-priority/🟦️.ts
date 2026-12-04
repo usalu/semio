@@ -48,12 +48,12 @@ test("while a top memory request waits, no smaller request is admitted past it; 
  expect(world(["smallxxx"]).map(row=>row[0])[0]).toBe("smallxxx");
 });
 
-test("top marks name a request id, session or label, expire, are replaced atomically and cleared by another class",()=>{
+test("top marks name a request id, session or label, expire, are replaced atomically and cleared by another class",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"top-marks-"));
  try{
-  writeHostTopMarkV1(directory,"a",true,1000);writeHostTopMarkV1(directory,"b",true,2000);
+  await writeHostTopMarkV1(directory,"a",true,1000);await writeHostTopMarkV1(directory,"b",true,2000);
   expect(readHostTopMarksV1(directory,3000).map(row=>row.target)).toEqual(["a","b"]);
-  writeHostTopMarkV1(directory,"a",false,3000);expect(readHostTopMarksV1(directory,3000).map(row=>row.target)).toEqual(["b"]);
+  await writeHostTopMarkV1(directory,"a",false,3000);expect(readHostTopMarksV1(directory,3000).map(row=>row.target)).toEqual(["b"]);
   expect(readHostTopMarksV1(directory,2000+21600000)).toEqual([]);
   const waiters=[{request:{...request("r1","batch",1),label:"core:build"},arrivedAtMs:1,pid:1,session:"w.s1"},{request:request("r2","batch",1),arrivedAtMs:2,pid:2}] as HostWaiterV1[];
   expect(applyHostTopMarksV1(waiters,["core:build"]).map(w=>w.request.priority)).toEqual(["top","batch"]);
@@ -71,9 +71,9 @@ test("the children of a top job are top: a memory request carries the job token 
   let rows:HostWaiterV1[]=[];
   for(let attempt=0;attempt<200&&rows.length===0;attempt++){await new Promise(resolve=>setTimeout(resolve,10));rows=readWaiters(directory,Date.now(),policy,undefined,false);}
   expect(rows.map(row=>[row.request.id,row.request.inherit,row.request.priority])).toEqual([["childxxx","job-17","batch"]]);
-  writeHostTopMarkV1(directory,"job-17",true,Date.now());
+  await writeHostTopMarkV1(directory,"job-17",true,Date.now());
   expect(readWaiters(directory,Date.now(),policy,undefined,false).map(row=>row.request.priority)).toEqual(["top"]);
-  writeHostTopMarkV1(directory,"job-17",false,Date.now());
+  await writeHostTopMarkV1(directory,"job-17",false,Date.now());
   expect(readWaiters(directory,Date.now(),policy,undefined,false).map(row=>row.request.priority)).toEqual(["batch"]);
   controller.abort();expect(await waiting).toBe("cancelled");
  }finally{controller.abort();rmSync(directory,{recursive:true,force:true});}

@@ -9,6 +9,10 @@
     "order": ["visible", "pending", "command", "resume", "install", "project"],
     "effects": ["accepted-before-handoff", "accepted-after-handoff"]
   },
+  "operationHandoff": [
+    { "status": "idle", "order": ["project"] },
+    { "status": "more-work", "order": ["project", "drain"] }
+  ],
   "cases": [
     {
       "name": "windows and panels share exact body-key surface ownership",

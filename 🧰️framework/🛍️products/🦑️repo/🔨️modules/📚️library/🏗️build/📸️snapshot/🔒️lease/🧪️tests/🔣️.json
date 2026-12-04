@@ -7,5 +7,53 @@
     {"name": "lease of a live other process", "owner": "live", "reentrant": true, "expect": "busy"},
     {"name": "own lease, reentrant", "owner": "self", "reentrant": true, "expect": "taken"},
     {"name": "own lease, exclusive", "owner": "self", "reentrant": false, "expect": "busy"}
+  ],
+  "generations": [
+    {
+      "name": "obsolete release",
+      "steps": [
+        {
+          "take": "first",
+          "held": true
+        },
+        {
+          "release": "first",
+          "held": false
+        },
+        {
+          "take": "second",
+          "held": true
+        },
+        {
+          "release": "first",
+          "held": true
+        },
+        {
+          "release": "second",
+          "held": false
+        }
+      ]
+    },
+    {
+      "name": "borrowed generation",
+      "steps": [
+        {
+          "take": "first",
+          "held": true
+        },
+        {
+          "take": "second",
+          "held": true
+        },
+        {
+          "release": "first",
+          "held": true
+        },
+        {
+          "release": "second",
+          "held": false
+        }
+      ]
+    }
   ]
 }

@@ -4,14 +4,14 @@ import {systemWindowsMemoryPortV1,type WindowsMemoryPortV1} from "../🪟️nati
 
 const RULES=schema.definitions.Unmanaged.const;
 
-/** 🧾️ One process of the machine: id, parent, kilobytes and executable name; on Windows the kilobytes are the private usage the kernel charges the process (the working set where it is unknown), elsewhere the resident set `ps` prints. */
-export type HostProcessRowV1=Readonly<{pid:number;ppid:number;kilobytes:number;name:string}>;
+/** 🧾️ One process of the machine: id, parent, kilobytes, executable name and command (the full command line on Windows where the kernel answers it, else the executable path `ps` prints); on Windows the kilobytes are the private usage the kernel charges the process (the working set where it is unknown), elsewhere the resident set `ps` prints. */
+export type HostProcessRowV1=Readonly<{pid:number;ppid:number;kilobytes:number;name:string;command:string}>;
 /** 📊️ The processes of one class that run beside the gate and the memory they hold. */
 export type HostUnmanagedClassV1=Readonly<{name:string;processes:number;megabytes:number}>;
 
 /** 🔎️ Parses `pid ppid rss name` lines. */
 export function parseHostProcessRowsV1(text:string):readonly HostProcessRowV1[]{
- return text.split("\n").flatMap(line=>{const match=/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+?)\s*$/u.exec(line);return match?[{pid:Number(match[1]),ppid:Number(match[2]),kilobytes:Number(match[3]),name:match[4]!.split("/").pop()!}]:[];});
+ return text.split("\n").flatMap(line=>{const match=/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+?)\s*$/u.exec(line);return match?[{pid:Number(match[1]),ppid:Number(match[2]),kilobytes:Number(match[3]),name:match[4]!.split("/").pop()!,command:match[4]!}]:[];});
 }
 
 /** 🧺️ Counts every process that is not part of a granted process tree (the roots are the pids of the live grants) into the authored classes, first match wins; the largest class comes first. A pure function over the process table. */
@@ -31,7 +31,7 @@ export function censusUnmanagedHostV1(rows:readonly HostProcessRowV1[],grantRoot
 
 /** 🖥️ Reads the process table of this machine: the native process walk on Windows (a blind walk is an empty table), the command of the schema elsewhere. */
 export function readHostProcessRowsV1(platform:NodeJS.Platform=process.platform,windows?:WindowsMemoryPortV1):Promise<readonly HostProcessRowV1[]>{
- if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>({pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name})):[]);}
+ if(platform==="win32"){const table=(windows??systemWindowsMemoryPortV1()).processes();return Promise.resolve(table.known?table.rows.map(row=>({pid:row.pid,ppid:row.parent,kilobytes:Math.floor((row.privateBytes??row.workingSetBytes??0)/1024),name:row.name,command:row.commandLine??row.name})):[]);}
  const row=RULES.table.unix;
  return new Promise(done=>execFile(row.command,[...row.arguments],{maxBuffer:64*1048576,windowsHide:true},(error,stdout)=>done(error?[]:parseHostProcessRowsV1(stdout))));
 }

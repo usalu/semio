@@ -27,3 +27,14 @@ On rejection or cancellation, an owning recipient must close the active field de
 `RetainedCausalEnvelopeRecipient` now owns one partial row, accepts typed scalar, text and paged payload fields under grants, retains partially reserved dependency and target vectors, moves the original actor text into its shared owner, and transfers a complete `MutationEnvelope` after validating required fields, counts and flags. The partial recipient derives `RetireOwned`; the existing envelope and constituent wrappers already implement typed retirement. The fixture test drives complete fixture rows and exercises controlled retirement of a partially received row and complete results. Rust parse-only and `repo limits` checks pass. No typecheck or runtime test has completed, and the fixture test and new recipient postdate the canceled test snapshots.
 
 The full batch driver still must keep the original message and active field decoder bound to this recipient, admit real work and allocation effects before each step, handle error and cancellation closure, validate the terminal batch extent, and wire it to the composed member inbox.
+
+
+## Native paged member transport and replay producer
+
+The ordinal-3 member message now owns the same paged byte representation used by original root mutation messages. The Store inbox and reference member projection read those pages directly and the backbone owner retires the pages and lane text as distinct paid owners. The queue donor moves its existing paged backing and the admitted lane together. A neutral fixture covers both memory and channel queues, exact lane tags, original buffer pointers, denied grants, and paid disposal.
+
+The original replay producer now selects a connected parent MemoryBackbone and yields while it admits the lane and donates the retained original history payload. The lane uses the registered owner's canonical path and exact slot/child key. Its metadata follows the time-travel member's controlled retirement if the session closes before donation. Port and actor-backed shared Hub transport still require their own proven lane protocol and do not enter this native MemoryBackbone route.
+
+The current native `cargo check --lib -p semio-plugin-time-travel-turns` passed in 7m27s. That checks the production native producer and paged message types. The dedicated donor and ownership unit tests did not reach a verdict on the fleet and their local fallbacks were stopped to keep the CAD component build moving. The Flow two-replica law and batch-level retained inbox driver remain open.
+
+[Memory sender audit](routed-history-sender-audit.md) · [Hub authorization boundary](hub-member-lane.md) · [Worker route audit](composed-replay-causal-delivery.md)

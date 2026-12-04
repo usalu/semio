@@ -1,0 +1,5 @@
+# Energy Prototype Model Roster
+
+The prototype head at `browser/prototype/component-models/19b9d819c199409755908d92/head.json` names generation `2bfcc589989e6633c2e24bfd`. Its genuine artifact manifest lists `📦️component.wasm`, `🔣️.json`, `🛂️.descriptor.semio`, and `🧾️receipt.json`; `🧾️sources.json` is absent from both manifest and disk. Its receipt names prototype Energy and carries a source-tree digest, but no source evidence file.
+
+The current model schema requires five base files including `🧾️sources.json`; the current producer encodes and publishes it, and the current reader verifies its digest against the receipt and binds it into the generation identity. The old generation therefore does not satisfy the current producer contract. No reader change or fabricated evidence is appropriate. Rebuild Energy prototype with the current producer using the authorized retained source cut and prototype Original, then compare the retained prototype and release models. No build was started by this diagnosis.

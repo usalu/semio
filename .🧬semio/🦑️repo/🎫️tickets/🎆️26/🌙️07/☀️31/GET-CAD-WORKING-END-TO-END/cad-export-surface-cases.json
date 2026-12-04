@@ -1,0 +1,44 @@
+[
+  {
+    "name": "diagonal-edge",
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    "areaSquared": 0.5
+  },
+  {
+    "name": "inclined-face",
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "areaSquared": 0.75
+  }
+]

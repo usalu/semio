@@ -1,0 +1,38 @@
+{
+  "pageCount": 8,
+  "cancelAfter": [
+    0,
+    1,
+    7,
+    8
+  ],
+  "rows": [
+    {
+      "slot": "members",
+      "childId": "child-one",
+      "artifactId": "artifact-one",
+      "kind": "s.test.member",
+      "standard": "v1",
+      "subset": "all"
+    },
+    {
+      "slot": "members",
+      "childId": "child-two",
+      "artifactId": "artifact-two",
+      "kind": "s.test.member",
+      "standard": "v1",
+      "subset": "all"
+    }
+  ],
+  "selectedIndex": 1,
+  "expectedChild": "child-two",
+  "expectedArtifact": "artifact-two",
+  "denied": "pending",
+  "retry": "ready",
+  "end": "end",
+  "released": "empty",
+  "continuationChild": "child-one",
+  "selectedBorrow": true,
+  "interrupted": "cleanup",
+  "afterCleanup": "ready"
+}

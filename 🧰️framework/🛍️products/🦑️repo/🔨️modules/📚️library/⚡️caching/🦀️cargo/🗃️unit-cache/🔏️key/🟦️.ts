@@ -307,14 +307,16 @@ export function rustSysrootV1(root:string,inner:readonly string[],environment:Re
 }
 
 /** 📨️ What the build broker is told about a unit: exactly the fields of the scheduler's `AdmitRequestV1` (the Rust `parse_unit` is the reference), `undefined` for probes. */
-export type AdmitFactsV1=Readonly<{crate:string;package:string;version:string;target:string;crateTypes:readonly string[];outDir:string;extraFilename:string;source:string;manifestDir:string;primary:boolean;buildScriptOutDir:string|null;externs:readonly string[]}>;
+export type AdmitFactsV1=Readonly<{crate:string;package:string;version:string;target:string;crateTypes:readonly string[];outDir:string;extraFilename:string;source:string;manifestDir:string;primary:boolean;emitsLink:boolean;buildScriptOutDir:string|null;externs:readonly string[];codegenUnits?:number;lto?:"off"|"thin"|"other"}>;
 export function admitFactsV1(args:readonly string[],environment:Readonly<Record<string,string|undefined>>,cwd:string):AdmitFactsV1|undefined{
  const unit=parseRustcUnitV1(args);
  if(unit.crateName===""||args.some(argument=>argument==="-vV"||argument==="-V"||argument==="--print"||argument.startsWith("--print=")||argument==="-"))return undefined;
  let extraFilename="";
  for(let index=0;index<args.length;index++){const argument=args[index]!;const value=argument==="-C"?args[index+1]:argument.startsWith("-C")?argument.slice(2):undefined;if(value?.startsWith("extra-filename="))extraFilename=value.slice("extra-filename=".length);}
+ const value=options(args).options.filter(row=>row.flag==="-C"&&row.value.startsWith("codegen-units=")).at(-1)?.value.slice("codegen-units=".length),number=value!==undefined&&/^\d+$/u.test(value)?Number(value):0,codegenUnits=value===undefined?undefined:Number.isInteger(number)&&number>0&&number<=0xffffffff?number:0;
+ const ltoFlag=options(args).options.filter(row=>row.flag==="-C"&&(row.value==="lto"||row.value.startsWith("lto="))).at(-1)?.value,lto=ltoFlag===undefined?undefined:ltoFlag==="lto=off"?"off":ltoFlag==="lto=thin"?"thin":"other";
  const absolute=(path:string)=>path===""||isAbsolute(path)?path:resolve(cwd,path);
- return Object.freeze({crate:unit.crateName,package:environment.CARGO_PKG_NAME??"",version:environment.CARGO_PKG_VERSION??"",target:unit.target??"host",crateTypes:Object.freeze(unit.crateTypes.length?[...unit.crateTypes]:["lib"]),outDir:absolute(unit.outDir),extraFilename,source:absolute(unit.source),manifestDir:environment.CARGO_MANIFEST_DIR??"",primary:environment.CARGO_PRIMARY_PACKAGE!==undefined,buildScriptOutDir:environment.OUT_DIR??null,externs:Object.freeze(unit.externs.filter(row=>row.path!=="").map(row=>absolute(row.path)))});
+ return Object.freeze({...lto===undefined?{}:{lto},...codegenUnits===undefined?{}:{codegenUnits},crate:unit.crateName,package:environment.CARGO_PKG_NAME??"",version:environment.CARGO_PKG_VERSION??"",target:unit.target??"host",crateTypes:Object.freeze(unit.crateTypes.length?[...unit.crateTypes]:["lib"]),outDir:absolute(unit.outDir),extraFilename,source:absolute(unit.source),manifestDir:environment.CARGO_MANIFEST_DIR??"",primary:environment.CARGO_PRIMARY_PACKAGE!==undefined,emitsLink:unit.emit.length===0||unit.emit.includes("link"),buildScriptOutDir:environment.OUT_DIR??null,externs:Object.freeze(unit.externs.filter(row=>row.path!=="").map(row=>absolute(row.path)))});
 }
 
 /** 🧱️ A path of a build directory as a key value: every `<anything>/build/<crate>-<hash>` (classic layout) or `<anything>/build/<crate>/<hash>` (`build-dir-new-layout`) inside a text is `⟨build⟩<crate>` (Cargo's hash of the unit and the directory the build lives in differ between lanes, checkouts and machines; the files below are what the key must not depend on by path). */

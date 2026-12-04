@@ -1,0 +1,1 @@
+{"cases":[{"name":"bytes","fields":[true],"cold":true},{"name":"derived bytes","fields":[true],"cold":true},{"name":"derived record","fields":[true,true],"cold":true},{"name":"frame bytes","fields":[true,false],"cold":false},{"name":"frame record","fields":[true,true,false],"cold":false}]}

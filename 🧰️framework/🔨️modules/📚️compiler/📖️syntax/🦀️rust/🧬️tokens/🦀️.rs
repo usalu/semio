@@ -1,19 +1,19 @@
 //! 🧬️ Shared private Rust tokens preserve UTF-16 and original byte positions.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Kind {
+pub enum Kind {
     Identifier,
     String,
     Other,
 }
 
-pub(super) struct Token<'a> {
-    pub(super) kind: Kind,
-    pub(super) text: &'a str,
-    pub(super) line: usize,
-    pub(super) start: usize,
-    pub(super) end: usize,
-    pub(super) byte_start: usize,
-    pub(super) byte_end: usize,
+pub struct Token<'a> {
+    pub kind: Kind,
+    pub text: &'a str,
+    pub line: usize,
+    pub start: usize,
+    pub end: usize,
+    pub byte_start: usize,
+    pub byte_end: usize,
 }
 
 fn whitespace(value: char) -> bool {
@@ -24,7 +24,7 @@ fn identifier(value: char) -> bool {
     value == '_' || value.is_alphanumeric()
 }
 
-pub(super) fn tokens(source: &str) -> Vec<Token<'_>> {
+pub fn tokens(source: &str) -> Vec<Token<'_>> {
     let mut output = Vec::new();
     let mut byte = 0;
     let mut utf16 = 0;
@@ -98,7 +98,7 @@ pub(super) fn tokens(source: &str) -> Vec<Token<'_>> {
     output
 }
 
-pub(super) fn string_value(token: &Token<'_>) -> Option<String> {
+pub fn string_value(token: &Token<'_>) -> Option<String> {
     if token.kind != Kind::String { return None; }
     let text = token.text;
     if text.starts_with('r') || text.starts_with("br") {
@@ -134,7 +134,7 @@ pub(super) fn string_value(token: &Token<'_>) -> Option<String> {
 }
 
 
-pub(super) fn token_pairs(tokens: &[Token<'_>]) -> Vec<Option<usize>> {
+pub fn token_pairs(tokens: &[Token<'_>]) -> Vec<Option<usize>> {
     let mut pairs = vec![None; tokens.len()];
     let mut stack = Vec::new();
     for (index, token) in tokens.iter().enumerate() {

@@ -62,10 +62,19 @@ async fn render_publishes_the_default_camera_until_the_window_retains_one() {
 #[semio_framework_async_macros::async_test]
 async fn the_viewer_map_scene_selects_and_hovers_nothing_and_declares_no_interactions() {
     assert!(definition().interactions.is_empty(), "a viewer has no pick or hover interaction");
-    let document = crate::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let mut document = crate::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let id = "viewer-scene-probe-4c8f";
+    let label = "Viewer scene probe 4c8f";
+    document.positions.push(crate::MapFeature { id: id.into(), data: semio_framework_value::DslValue::from(serde_json::json!({ "id": id, "label": label, "lon": 7.123456, "lat": 46.654321 })) });
     let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 1.0, y: 2.0, zoom: 3.0 } };
     for retained in [None, Some(&window)] {
         let scene = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, retained, semio_plugin::Locale::En).expect("render")).expect("tiled map scene");
+        let descriptor: serde_json::Value = serde_json::from_str(&scene.map_descriptor_json).expect("valid map descriptor");
+        let positions = descriptor["overlays"]["positions"].as_array().expect("position overlays");
+        let matching: Vec<_> = positions.iter().filter(|position| position["id"] == id).collect();
+        assert_eq!(matching.len(), 1);
+        assert_eq!(matching[0]["label"], label);
+        assert_eq!(matching[0]["coordinates"], serde_json::json!([[7.123456, 46.654321]]));
         let defaults = TiledMapScene::base(String::new(), String::new());
         assert_eq!(scene.selection_json, defaults.selection_json);
         assert_eq!(scene.hover_json, defaults.hover_json);

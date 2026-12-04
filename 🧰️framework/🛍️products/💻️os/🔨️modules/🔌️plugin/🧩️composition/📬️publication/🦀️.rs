@@ -124,6 +124,11 @@ pub struct PendingChildGroupPublication<A: ArtifactApp> {
     pub phase: PendingChildGroupPublicationPhase,
 }
 
+/// 🧮️ Retains every logical mutation and only real vector backing allocations.
+fn mutation_vec_needs_retirement<T>(values: &Vec<T>) -> bool {
+    !values.is_empty() || (size_of::<T>() != 0 && values.capacity() != 0)
+}
+
 impl<A: ArtifactApp> PendingChildGroupPublication<A> {
     pub fn new(artifact_mutations: Vec<A::Mutation>, child_emits: Vec<ChildEmit>, transaction: Option<protocol::TransactionRef>) -> Result<Self, Fault> {
         if child_emits.is_empty() {
@@ -203,7 +208,7 @@ impl<A: ArtifactApp> PendingChildGroupPublication<A> {
         if let Some(child)=self.child_emits.last(){let mut demand=child.retirement_demands()?;demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"original pending child metadata depth overflow"))?;return Ok(demand);}
         if self.child_emits.capacity()!=0{return Ok(RetirementDemand{release_bytes:self.child_emits.capacity()*size_of::<ChildEmit>(),depth:1,..Default::default()});}
         if let Some(owner)=self.mutation_retirement.as_ref(){return Self::controlled_demands(owner,body);}
-        if self.artifact_mutations.capacity()!=0{return Ok(RetirementDemand{depth:1,..Default::default()});}
+        if mutation_vec_needs_retirement(&self.artifact_mutations){return Ok(RetirementDemand{depth:1,..Default::default()});}
         if let Some(owner)=self.transaction_retirement.as_ref(){return Self::controlled_demands(owner,body);}
         if self.transaction.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
         if let Some(owner)=self.receipt_retirement.as_ref(){return Self::controlled_demands(owner,body);}
@@ -240,7 +245,7 @@ impl<A: ArtifactApp> PendingChildGroupPublication<A> {
         }
         if self.child_emits.capacity()!=0{*self.child_emits=Vec::new();return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..idle}));}
         if self.mutation_retirement.is_some(){return Self::controlled_step(&mut self.mutation_retirement,cx,grant);}
-        if self.artifact_mutations.capacity()!=0{
+        if mutation_vec_needs_retirement(&self.artifact_mutations){
             let original=std::mem::take(&mut*self.artifact_mutations);match ControlledRetirement::new(original){Ok(owner)=>self.mutation_retirement=Some(owner),Err((error,original))=>{*self.artifact_mutations=original;return Err(semio_plugin_decl_emission::retirement_refusal_fault(&error));}}
             return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..idle}));
         }
@@ -253,7 +258,7 @@ impl<A: ArtifactApp> PendingChildGroupPublication<A> {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.phase == PendingChildGroupPublicationPhase::Closing && self.native_receiver.is_none()&&self.native_wires.is_none()&&self.native_batch.is_none()&&self.native_children.capacity()==0&&self.artifact_mutations.is_empty() && self.artifact_mutations.capacity()==0&&self.child_emits.capacity()==0&&self.child_emits.is_empty()&&self.transaction.is_none()&&self.receipt.is_none()&&self.mutation_retirement.is_none()&&self.transaction_retirement.is_none()&&self.receipt_retirement.is_none()&&self.fault.is_none()
+        self.phase == PendingChildGroupPublicationPhase::Closing && self.native_receiver.is_none()&&self.native_wires.is_none()&&self.native_batch.is_none()&&self.native_children.capacity()==0&&!mutation_vec_needs_retirement(&self.artifact_mutations)&&self.child_emits.capacity()==0&&self.child_emits.is_empty()&&self.transaction.is_none()&&self.receipt.is_none()&&self.mutation_retirement.is_none()&&self.transaction_retirement.is_none()&&self.receipt_retirement.is_none()&&self.fault.is_none()
     }
 }
 
@@ -567,3 +572,24 @@ use crate::group as child_content;
 #[cfg(test)]
 #[path="../../🧪️tests/🧩️private-child-metadata/🦀️.rs"]
 mod private_child_metadata_laws;
+
+#[cfg(test)]
+mod mutation_storage_tests {
+    use super::mutation_vec_needs_retirement;
+
+    #[test]
+    fn zero_sized_elements_keep_logical_items_but_no_empty_backing() {
+        struct ZeroDrop;
+        impl Drop for ZeroDrop { fn drop(&mut self) {} }
+        let empty: Vec<ZeroDrop> = Vec::new();
+        assert_eq!(empty.capacity(), usize::MAX);
+        assert!(!mutation_vec_needs_retirement(&empty));
+        let populated = vec![ZeroDrop, ZeroDrop];
+        assert_eq!(populated.len(), 2);
+        assert!(mutation_vec_needs_retirement(&populated));
+        let reserved: Vec<u8> = Vec::with_capacity(2);
+        assert!(mutation_vec_needs_retirement(&reserved));
+        let empty: Vec<u8> = Vec::new();
+        assert!(!mutation_vec_needs_retirement(&empty));
+    }
+}

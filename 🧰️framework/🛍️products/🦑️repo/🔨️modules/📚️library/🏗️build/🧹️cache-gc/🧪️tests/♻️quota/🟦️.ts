@@ -21,7 +21,7 @@ function fake(free:number,log:string[],lru:Lru):GraphReclaimPortsV1{
 test("the collector enforces the optional cache's own limit even with ample free space: a dry run reports the over-limit area, a run retires the least recently used groups first and completes",async()=>{
  const planned:string[]=[];
  expect(await reclaimGraphOptionalV1("/w",ledger,true,"en",fake(target+GIB,planned,over))).toBe("The optional graph cache holds 1.00 GiB against its limit of 1.00 GiB, above the low-water mark of 512.00 MiB; would retire 2 least recently used groups (824.00 MiB), leaving 200.00 MiB; 1 groups busy, 1 in use\nThe graph image has 3.00 GiB free, at least the target of 2.00 GiB; nothing to reclaim");
- expect(planned).toEqual(["lease:repository-graph-optional-collector:/w","open","lru:true","closures","free","close","release"]);
+ expect(planned).toEqual(["open","lease:repository-graph-optional-collector:/w","lru:true","closures","free","release","close"]);
  const done:string[]=[];
  expect(await reclaimGraphOptionalV1("/w",ledger,false,"de",fake(target+GIB,done,over))).toBe("2 am längsten unbenutzte optionale Graph-Gruppen entfernt (7 Dateien, 824.00 MiB); 200.00 MiB bleiben bei einer Niedrigwassermarke von 512.00 MiB (Grenze 1.00 GiB); 1 Gruppen belegt, 1 in Gebrauch\nDas Graph-Image hat 3.00 GiB frei, mindestens das Ziel von 2.00 GiB; nichts zurückzugewinnen");
  expect(done.indexOf("lru:false")).toBeLessThan(done.indexOf("closures"));
@@ -29,7 +29,7 @@ test("the collector enforces the optional cache's own limit even with ample free
  expect(await reclaimGraphOptionalV1("/w",ledger,true,"en",fake(target+GIB,within,{...over,usedBytes:300*MIB,remainingBytes:300*MIB,retiredGroups:0,retiredFiles:0,retiredBytes:0,busy:0,protected:0}))).toStartWith("The optional graph cache holds 300.00 MiB against its limit of 1.00 GiB; within the low-water mark of 512.00 MiB\n");
  const cancelled:string[]=[];
  expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake(target+GIB,cancelled,{...over,cancelled:true}))).toEndWith("\n"+(await import("../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts")).cacheTextV1("en","error.cancelled"));
- expect(cancelled).not.toContain("closures");expect(cancelled.slice(-2)).toEqual(["close","release"]);
+ expect(cancelled).not.toContain("closures");expect(cancelled.slice(-2)).toEqual(["release","close"]);
 });
 
 test("the collector never creates an image: with no graph image it reports that in both languages and opens nothing, takes no lease",async()=>{

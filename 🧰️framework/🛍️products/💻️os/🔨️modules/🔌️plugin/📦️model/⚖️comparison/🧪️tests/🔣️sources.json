@@ -1,0 +1,5 @@
+[
+  { "name": "current on both profiles", "prototype": "current", "release": "current", "comparable": true },
+  { "name": "stale prototype", "prototype": "stale", "release": "current", "comparable": false },
+  { "name": "unattested release", "prototype": "current", "release": "unattested", "comparable": false }
+]

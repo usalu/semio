@@ -1,0 +1,23 @@
+{
+  "samples": {
+    "page1": {"name":"semio.hop.patch.install","startTime":1,"detail":{"instanceId":1,"surfaceId":"1:pdf.page"}},
+    "page2": {"name":"semio.hop.patch.install","startTime":2,"detail":{"instanceId":2,"surfaceId":"2:pdf.page"}},
+    "otherPage": {"name":"semio.hop.patch.install","startTime":3,"detail":{"instanceId":3,"surfaceId":"3:pdf.other"}},
+    "badId": {"name":"semio.hop.patch.install","startTime":4,"detail":{"instanceId":"3","surfaceId":"3:pdf.page"}},
+    "early": {"name":"semio.instance.lifecycle.retired","startTime":4,"detail":{"pluginId":"stdio-pdf","instanceId":2}},
+    "start": {"name":"semio.session.predecessor.retiring","startTime":6,"detail":{"pluginId":"stdio-pdf","instanceId":2}},
+    "otherPlugin": {"name":"semio.instance.lifecycle.retired","startTime":7,"detail":{"pluginId":"other","instanceId":2}},
+    "otherInstance": {"name":"semio.instance.lifecycle.retired","startTime":8,"detail":{"pluginId":"stdio-pdf","instanceId":3}},
+    "beforeStart": {"name":"semio.instance.lifecycle.retired","startTime":5.5,"detail":{"pluginId":"stdio-pdf","instanceId":2}},
+    "complete": {"name":"semio.instance.lifecycle.retired","startTime":8,"detail":{"pluginId":"stdio-pdf","instanceId":2}}
+  },
+  "cases": [
+    {"id":"missing page","installs":[],"marks":[],"checkpoint":5,"expected":[null,null,null]},
+    {"id":"wrong page and invalid id","installs":["page1","page2","otherPage","badId"],"marks":[],"checkpoint":5,"expected":[2,null,null]},
+    {"id":"before checkpoint","installs":["page2"],"marks":["early"],"checkpoint":5,"expected":[2,null,null]},
+    {"id":"completion without start","installs":["page2"],"marks":["complete"],"checkpoint":5,"expected":[2,null,null]},
+    {"id":"wrong plugin and instance","installs":["page2"],"marks":["start","otherPlugin","otherInstance"],"checkpoint":5,"expected":[2,null,null]},
+    {"id":"completion before start","installs":["page2"],"marks":["start","beforeStart"],"checkpoint":5,"expected":[2,null,null]},
+    {"id":"matched completion","installs":["page1","page2","otherPage"],"marks":["start","complete"],"checkpoint":5,"expected":[2,6,8]}
+  ]
+}

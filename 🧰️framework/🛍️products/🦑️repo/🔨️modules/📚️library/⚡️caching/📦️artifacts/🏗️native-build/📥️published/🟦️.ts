@@ -1,7 +1,9 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash} from "node:crypto";
 import {lstat,readFile,readdir,open} from "node:fs/promises";
-import {join,relative,resolve,dirname} from "node:path";
+import {join,relative,resolve,dirname,basename,isAbsolute,sep} from "node:path";
+import {realpathSync} from "node:fs";
+import {checkoutSnapshotBaseV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptInvocationEnvironment} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withResourceLeases,checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -20,9 +22,24 @@ async function requirePublishedCargoArtifactPresentV1(root:string,directory:stri
  for(const path of[directory,marker])try{await lstat(requireNativeStoragePathV1(root,path));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT"||(error as NodeJS.ErrnoException).code==="ENOTDIR")throw new PublishedArtifactAbsentV1("Published Cargo artifact absent: "+directory,{cause:error});throw error;}
 }
 
+/** 🧭️ Computes an owner only from a physically contained source manifest. */
+function publishedCargoSourceOwnerV1(sourceRoot:string,manifest:string):string{const root=resolve(sourceRoot),path=resolve(manifest),tail=relative(root,path);if(!tail||isAbsolute(tail)||tail.split(sep)[0]===".."||relative(realpathSync(root),realpathSync(path))!==tail)throw Error("Physically contained Cargo source manifest required");return tail.split(sep).join("/");}
+
 /** 🔐️ Holds exact published executable and actual fixed compiler image custody through the entire consumer callback. */
-export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:"prototype"|"release",invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>},control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
- if(!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(name)||/[\u0000-\u0020]/u.test(name))throw Error("Closed published Cargo executable name required");requireIssuedResourceControlInvocationV1(phaseControl,invocation);const root=resolve(workspace),source=resolve(root,manifest),owner=relative(root,source).replaceAll("\\","/");if(!owner||owner.startsWith("../")||owner.includes(":"))throw Error("Published Cargo manifest escapes workspace");
+export async function withRepositoryPublishedCargoExecutableV1<T>(manifest:string,name:string,workspace:string,mode:"prototype"|"release",invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,body:(artifact:{path:string;receipt:PublishedCargoExecutableReceiptV1;environment:Readonly<Record<string,string|undefined>>},control:ResourceLeaseControl)=>Promise<T>,options:Readonly<{sourceRoot?:string}>={}):Promise<T>{
+ if(!/^[A-Za-z0-9_-]+(?:\.exe)?$/u.test(name)||/[\u0000-\u0020]/u.test(name))throw Error("Closed published Cargo executable name required");requireIssuedResourceControlInvocationV1(phaseControl,invocation);const root=resolve(workspace),source=resolve(root,manifest);
+ let owner:string;
+ if(options.sourceRoot!==undefined){
+  const snapshot=resolve(options.sourceRoot),base=resolve(checkoutSnapshotBaseV1(root)),id=basename(snapshot);
+  if(snapshot!==join(base,id)||realpathSync(snapshot)!==join(realpathSync(base),id))throw Error("Managed checkout snapshot root required");
+  await requireCheckoutSnapshotRootV1(snapshot,root);
+  await holdCheckoutSnapshotV1(root,id);
+  await requireCheckoutSnapshotRootV1(snapshot,root);
+  owner=publishedCargoSourceOwnerV1(snapshot,source);
+ }else{
+  owner=relative(root,source).replaceAll("\\","/");
+  if(!owner||owner.startsWith("../")||owner.includes(":"))throw Error("Published Cargo manifest escapes workspace");
+ }
  return withRepositoryCompilerStoreV1(root,mode,phaseControl,scriptInvocationEnvironment(invocation,process.env),async (store,control)=>{
   const directory=requireNativeStoragePathV1(store.root,publishedCargoArtifactDirectoryV1(store.root,source,mode)),leases=machinePathV1(root,".cache/b/l/m/data");
   return withResourceLeases({directory:leases,control,signal:control.signal,resources:[{resource:"artifact:"+directory,mode:"shared"}]},()=>withRequestedIssuedResourceControlV1(control,0,async control=>{

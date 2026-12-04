@@ -13,7 +13,7 @@ type Ask={megabytes:number;minimumMegabytes:number};
 const harness=(options:{capacity:(asked:number)=>number;peakMegabytes:number|((started:number)=>number)}) => {
  const workers:Fake[]=[],asks:Ask[]=[];let current:Fake|undefined;
  const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
-  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,
+  planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,
   headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),
   reserve:async({megabytes,minimumMegabytes}:Ask)=>{
    asks.push({megabytes,minimumMegabytes});
@@ -54,7 +54,7 @@ test("a load that outgrows its grant at a coarse cut is cut again and finishes w
 
 test("the peak of a worker that was cut is not learned: a smaller worker is not refused for the measurement of the larger one",async()=>{
  const written:number[]=[],{pool,next}=harness({peakMegabytes:started=>started<=1?3471:1800,capacity:()=>2574});
- const again=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",report:()=>undefined,headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),learned:{read:()=>0,write:(megabytes:number)=>{written.push(megabytes);}},
+ const again=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),learned:{read:()=>0,write:(megabytes:number)=>{written.push(megabytes);}},
   reserve:async({megabytes}:Ask)=>({megabytes:Math.min(megabytes,2574),attach:()=>undefined,release:()=>undefined,grow:async()=>{throw new Error("denied");}}),observe:async()=>3471,
   createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={};return{pid:1,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
  const run=again.run({root:"/tmp/no-stale-peak"},{});await wait(400);

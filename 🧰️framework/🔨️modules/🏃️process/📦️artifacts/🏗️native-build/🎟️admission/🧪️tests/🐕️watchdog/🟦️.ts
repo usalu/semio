@@ -1,6 +1,8 @@
 /** 🐕️ Contract: the admission broker never lets one wedged client hold the build still. A running unit whose scheduler reports nothing is taken for lost and its booking is given back; a probe whose estimate never finishes is dropped at the estimate bound; a unit queued behind a running one while the driver's own memory grew is rescued by a bounded growth instead of waiting for the running unit to end.
  * @see ../../🟦️.ts (`startAdmissionBrokerV1`, `Policy.bounds.runningSilenceMilliseconds`, `rescueStalled`)
  * @see ../../🦀️.rs (the scheduler reports `rss` every second) */
+import Ajv from "ajv";
+import expiryCases from "./🔣️final-expiry.json" with {type:"json"};
 import {spawn} from "node:child_process";
 import {createConnection} from "node:net";
 import {expect,test} from "bun:test";
@@ -165,4 +167,25 @@ test.skipIf(process.platform==="win32")("a process stopped by SIGSTOP reads as s
   expect(await eventually(()=>!processStoppedV1(child.pid!))).toBe(true);
   expect(processStoppedV1(2147483646)).toBe(false);
  }finally{child.kill("SIGKILL");}
+});
+
+
+test("a strict final that fits the machine is never refused at the queue bound for room that is only not free now: it holds the door and compiles once the free memory reaches its estimate",async()=>{
+ for(const row of expiryCases){
+  const request={...unit("final"),target:row.target,crateTypes:row.crateTypes,primary:true,emitsLink:true};
+  const key=unitKeyV1(request,pass.profile), observation={v:1 as const,key,peakRssBytes:500*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0};
+  let availableNow=0;const lines:string[]=[];
+  const broker=await startAdmissionBrokerV1({physicalBytes:8192*MiB,reserveBytes:0,parentMemoryAllowanceBytes:2000*MiB,history:new Map([[key,[observation]]]),...common,available:()=>availableNow*MiB,log:line=>lines.push(line),waits:{publishMilliseconds:20,progressMilliseconds:60000},bounds:{queueMilliseconds:150}});
+  broker.registerPass(pass); const client=connect(broker.endpoint,request);
+  try{
+   expect(await eventually(()=>lines.some(line=>line.includes("holds the admission door")&&line.includes("Zulassungstür"))),row.name).toBe(true);
+   await new Promise(done=>setTimeout(done,400));
+   expect(client.replies.some(reply=>reply.op==="refused"),row.name).toBe(false);
+   expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
+   availableNow=499;await new Promise(done=>setTimeout(done,300));
+   expect(client.replies.some(reply=>reply.admitted===true),row.name).toBe(false);
+   availableNow=8000;
+   expect(await eventually(()=>client.replies.some(reply=>reply.admitted===true)),row.name).toBe(true);
+  }finally{client.socket.destroy();await broker.close();}
+ }
 });

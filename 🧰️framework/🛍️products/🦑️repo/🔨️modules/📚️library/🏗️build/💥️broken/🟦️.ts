@@ -1,4 +1,5 @@
-import {closeSync,existsSync,mkdirSync,openSync,readFileSync,readSync,readdirSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from "node:fs";
+import {readBoundedRecordSetV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {basename,dirname,join,relative} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -194,19 +195,10 @@ export function brokenSectionV1(boards:readonly BrokenBoardV1[],nowMs:number,lim
 }
 
 /** 📥️ Reads the boards of every origin from the fleet store (`<store>/v1/origins/<origin>/broken.json`); an unreadable, oversized or invalid board is skipped, never an error. */
-export function brokenReadBoardsV1(store:string,limits:BrokenPolicyV1=rules):readonly BrokenBoardV1[]{
- const origins=join(store,...limits.store.directory),boards:BrokenBoardV1[]=[];let names:string[];
- if(!storeGateV1.open(store))return boards;
- try{names=readdirSync(origins);}catch{return boards;}
- for(const origin of names.sort()){
-  const file=join(origins,origin,limits.store.boardFile);
-  try{
-   if(statSync(file).size>limits.limits.maximumBoardBytes)continue;
-   const value=JSON.parse(readFileSync(file,"utf8"));
-   if(validateBrokenBoardV1(value).length===0)boards.push(value as BrokenBoardV1);
-  }catch{}
- }
- return boards;
+export async function brokenReadBoardsV1(store:string,limits:BrokenPolicyV1=rules,signal?:AbortSignal,publish?:(records:readonly BrokenBoardV1[])=>void):Promise<readonly BrokenBoardV1[]>{
+ if(!storeGateV1.open(store))return [];
+ return readBoundedRecordSetV1(join(store,...limits.store.directory),limits.store.boardFile,limits.limits.maximumBoardBytes,
+  value=>validateBrokenBoardV1(value).length===0?value as BrokenBoardV1:undefined,{signal,physical:true,publish});
 }
 
 /** 💾️ Publishes the board of this machine atomically (hidden temporary file, then rename) so a reader never sees a half board. */

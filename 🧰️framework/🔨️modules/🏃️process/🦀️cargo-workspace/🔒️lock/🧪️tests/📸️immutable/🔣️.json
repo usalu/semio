@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "current",
+      "stale": false,
+      "accepted": true
+    },
+    {
+      "name": "stale",
+      "stale": true,
+      "accepted": false
+    },
+    {
+      "name": "duplicates",
+      "stale": true,
+      "accepted": false
+    }
+  ]
+}

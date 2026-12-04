@@ -84,3 +84,7 @@ path="../../../../♻️retirement/🔗️arc-custody/🧪️tests/original-loan
 [[test]]
 name="shared_receiver_source"
 path="../../../🧳️owned/🔗️sealed-shared-receiver/🧪️tests/source-bank.rs"
+
+[[test]]
+name = "native-allocation-unwind"
+path = "../../../🛂️allocation/🧪️tests/🪢️unwind.rs"

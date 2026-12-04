@@ -2,9 +2,10 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.coms/repo/dashboard/repo-action.json",
   "title": "🏛️ Dashboard Repo Actions",
-  "description": "🦑️ Typed repository actions selected by the dashboard launcher and executed by either repository implementation.",
+  "description": "🦑️ Typed repository actions selected by the dashboard launcher and executed by the Rust repository domain.",
   "oneOf": [
     { "enum": ["GoalsList", "GoalsTree", "TreeMonorepo", "TreeGoal", "TreeStatute", "TreeTerritory", "StatutesCatalog"] },
+    { "type": "object", "properties": { "TicketOpen": { "$ref": "#/$defs/Open" } }, "required": ["TicketOpen"], "additionalProperties": false },
     { "type": "object", "properties": { "TicketShow": { "$ref": "#/$defs/Ticket" } }, "required": ["TicketShow"], "additionalProperties": false },
     { "type": "object", "properties": { "TicketFiles": { "$ref": "#/$defs/Ticket" } }, "required": ["TicketFiles"], "additionalProperties": false },
     { "type": "object", "properties": { "TicketClose": { "$ref": "#/$defs/Ticket" } }, "required": ["TicketClose"], "additionalProperties": false },
@@ -15,6 +16,7 @@
   ],
   "$defs": {
     "HumanText": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\S", "not": { "pattern": "[\\u0000-\\u001f\\u007f]" } },
+    "Open": { "type": "object", "properties": { "title": { "$ref": "#/$defs/HumanText" }, "goal": { "$ref": "#/$defs/HumanText" }, "prompt": { "$ref": "#/$defs/HumanText" }, "client": { "$ref": "#/$defs/HumanText" } }, "required": ["title", "goal", "prompt", "client"], "additionalProperties": false },
     "TicketId": { "type": "string", "pattern": "^\\d{2}/\\d{2}/\\d{2}/[A-Z0-9]+(?:-[A-Z0-9]+)*(?:/[A-Z0-9]+(?:-[A-Z0-9]+)*)*$" },
     "Ticket": { "type": "object", "properties": { "id": { "$ref": "#/$defs/TicketId" } }, "required": ["id"], "additionalProperties": false },
     "Reopen": { "type": "object", "properties": { "id": { "$ref": "#/$defs/TicketId" }, "prompt": { "$ref": "#/$defs/HumanText" } }, "required": ["id", "prompt"], "additionalProperties": false },

@@ -1,0 +1,46 @@
+[
+  {
+    "attributes": [
+      [
+        "s",
+        "2"
+      ],
+      [
+        "r",
+        "B1"
+      ]
+    ],
+    "accepted": true
+  },
+  {
+    "attributes": [
+      [
+        "r",
+        "B1"
+      ],
+      [
+        "s",
+        "2"
+      ]
+    ],
+    "accepted": false
+  },
+  {
+    "attributes": [
+      [
+        "r",
+        "C1"
+      ]
+    ],
+    "accepted": false
+  },
+  {
+    "attributes": [
+      [
+        "s",
+        "2"
+      ]
+    ],
+    "accepted": false
+  }
+]

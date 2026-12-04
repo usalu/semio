@@ -1,0 +1,37 @@
+[
+  {
+    "name": "complete distinct custody",
+    "change": "none",
+    "accepted": true
+  },
+  {
+    "name": "missing old shard",
+    "change": "missing-old",
+    "accepted": false
+  },
+  {
+    "name": "extra new shard",
+    "change": "extra-new",
+    "accepted": false
+  },
+  {
+    "name": "wrong old digest",
+    "change": "wrong-old",
+    "accepted": false
+  },
+  {
+    "name": "duplicate new editor",
+    "change": "duplicate-new",
+    "accepted": false
+  },
+  {
+    "name": "unfinished observer",
+    "change": "unfinished",
+    "accepted": false
+  },
+  {
+    "name": "stale rebuilt editor",
+    "change": "stale-new",
+    "accepted": false
+  }
+]

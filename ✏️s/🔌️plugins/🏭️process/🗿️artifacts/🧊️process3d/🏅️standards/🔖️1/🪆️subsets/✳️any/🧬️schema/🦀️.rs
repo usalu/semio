@@ -5,6 +5,8 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 
 //#region 🧩️Modules
+#[path = "📋️clipboard/🦀️.rs"]
+pub mod clipboard;
 #[path = "."]
 pub mod snapshot {
     #[path = "📸️snapshot/🦀️.rs"]

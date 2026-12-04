@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "normal",
+    "header": "CAD fresh owner PID 123; label test\nCAD component produced {digest} {receipt}",
+    "accepted": true
+  },
+  {
+    "kind": "warm-old",
+    "header": "Warm CAD owner PID 123; verified predecessor exit 137 and no live predecessor owner\nCAD component produced {digest} {receipt}",
+    "accepted": true
+  },
+  {
+    "kind": "warm-resource",
+    "header": "Warm CAD owner PID 123; verified resource predecessor after-warden-137\nCAD component produced {digest} {receipt}",
+    "accepted": true
+  },
+  {
+    "kind": "wrong-label",
+    "header": "CAD fresh owner PID 123; label other\nCAD component produced {digest} {receipt}",
+    "accepted": false
+  },
+  {
+    "kind": "wrong-pid",
+    "header": "CAD fresh owner PID 124; label test\nCAD component produced {digest} {receipt}",
+    "accepted": false
+  },
+  {
+    "kind": "mixed",
+    "header": "CAD fresh owner PID 123; label test\nWarm CAD owner PID 123; verified resource predecessor after-warden-137\nCAD component produced {digest} {receipt}",
+    "accepted": false
+  },
+  {
+    "kind": "duplicate",
+    "header": "CAD fresh owner PID 123; label test\nCAD fresh owner PID 123; label test\nCAD component produced {digest} {receipt}",
+    "accepted": false
+  },
+  {
+    "kind": "other-receipt",
+    "header": "CAD fresh owner PID 123; label test\nCAD component produced {digest} /other/receipt.json",
+    "accepted": false
+  },
+  {
+    "kind": "duplicate-receipt",
+    "header": "CAD fresh owner PID 123; label test\nCAD component produced {digest} {receipt}\nCAD component produced {digest} /other/receipt.json",
+    "accepted": false
+  },
+  {
+    "kind": "wrong-order",
+    "header": "CAD component produced {digest} {receipt}\nCAD fresh owner PID 123; label test",
+    "accepted": false
+  }
+]

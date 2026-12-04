@@ -1,0 +1,5 @@
+[
+  {"argument":"--compile-repo-typecheck-v1","input":"{}","status":2},
+  {"argument":"--run-local-repo-typecheck-v2","input":"{}\n","status":2},
+  {"argument":"--project-build-graph-v1","input":"{\"version\":1,\"operation\":\"catalogue\",\"subject\":\"projects\",\"rows\":[[\"one\"]]}","status":0}
+]

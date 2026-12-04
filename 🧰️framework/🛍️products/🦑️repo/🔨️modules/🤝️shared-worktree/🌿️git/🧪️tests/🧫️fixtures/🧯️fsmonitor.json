@@ -1,0 +1,153 @@
+{
+ "listings": [
+  {
+   "id": "macos",
+   "text": "  50628 /opt/homebrew/opt/git/libexec/git-core/git fsmonitor--daemon run --detach --ipc-threads=8\n  123 /usr/bin/git status\n   77 bun x fsmonitor--daemon run\n   88 git fsmonitor--daemon start\n  901 git fsmonitor--daemon run\n",
+   "pids": [
+    50628,
+    901
+   ]
+  },
+  {
+   "id": "windows",
+   "text": "4242 \"C:\\Program Files\\Git\\mingw64\\libexec\\git-core\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8 git.exe\n4243 C:\\Git\\cmd\\git.exe fsmonitor--daemon stop git.exe\n",
+   "pids": [
+    4242
+   ]
+  },
+  {
+   "id": "empty",
+   "text": "",
+   "pids": []
+  }
+ ],
+ "sockets": [
+  {
+   "id": "own",
+   "text": "p50628\nf11\nn->0x66c7ea09b0cfb6aa\nf13\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\nf14\nn/Users/u/semio/.git/fsmonitor--daemon.ipc\n",
+   "worktree": "/Users/u/semio"
+  },
+  {
+   "id": "emoji",
+   "text": "p7\nf13\nn/Users/u/🧬️w/.git/fsmonitor--daemon.ipc\n",
+   "worktree": "/Users/u/🧬️w"
+  },
+  {
+   "id": "none",
+   "text": "p1\nf3\nn->0x1\nn/Users/u/semio/.git/other.ipc\n",
+   "worktree": null
+  }
+ ],
+ "bounds": [
+  {
+   "id": "over",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 1,
+     "worktree": "/w"
+    }
+   ],
+   "bytes": {
+    "1": 300000000
+   },
+   "maximum": 268435456,
+   "expected": {
+    "pid": 1,
+    "bytes": 300000000,
+    "stopped": true
+   }
+  },
+  {
+   "id": "under",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 1,
+     "worktree": "/w"
+    }
+   ],
+   "bytes": {
+    "1": 10485760
+   },
+   "maximum": 268435456,
+   "expected": {
+    "pid": 1,
+    "bytes": 10485760,
+    "stopped": false
+   }
+  },
+  {
+   "id": "foreign",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 2,
+     "worktree": "/other"
+    }
+   ],
+   "bytes": {
+    "2": 999999999999
+   },
+   "maximum": 268435456,
+   "expected": null
+  },
+  {
+   "id": "unattributed",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 3,
+     "worktree": null
+    }
+   ],
+   "bytes": {
+    "3": 999999999999
+   },
+   "maximum": 268435456,
+   "expected": null
+  },
+  {
+   "id": "unmeasured-then-own",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 4,
+     "worktree": "/w"
+    },
+    {
+     "pid": 5,
+     "worktree": "/w/"
+    }
+   ],
+   "bytes": {
+    "5": 268435457
+   },
+   "maximum": 268435456,
+   "expected": {
+    "pid": 5,
+    "bytes": 268435457,
+    "stopped": true
+   }
+  },
+  {
+   "id": "exact-bound",
+   "worktree": "/w",
+   "daemons": [
+    {
+     "pid": 6,
+     "worktree": "/w"
+    }
+   ],
+   "bytes": {
+    "6": 268435456
+   },
+   "maximum": 268435456,
+   "expected": {
+    "pid": 6,
+    "bytes": 268435456,
+    "stopped": false
+   }
+  }
+ ]
+}

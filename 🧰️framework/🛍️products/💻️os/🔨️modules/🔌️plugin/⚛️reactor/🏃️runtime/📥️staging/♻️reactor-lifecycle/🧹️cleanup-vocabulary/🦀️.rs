@@ -34,6 +34,21 @@ pub enum RuntimeCleanupFault {
     MaintenancePoisoned = 16,
     MaintenanceNotDrained = 17,
 }
+/// 🔎️ Fixed close-outcome provenance retained while the original session drains.
+#[doc(hidden)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[repr(u8)]
+pub enum RuntimeClosePriorOutcome { Unknown = 0, Callback = 1, Qualification = 2, ReceiptQualification = 3, ContinuationWithoutCause = 4, WorkerFault = 5, Cancelled = 6 }
+impl RuntimeClosePriorOutcome {
+    /// 🧭️ Preserves the same precedence used when selecting the original continuation failure.
+    pub const fn continuation(callback: bool, qualification: bool, receipt: bool) -> Self {
+        if callback { Self::Callback } else if qualification { Self::Qualification } else if receipt { Self::ReceiptQualification } else { Self::ContinuationWithoutCause }
+    }
+    /// 🏷️ Provides allocation-free detail without copying the retained worker outcome.
+    pub const fn label(raw: u8) -> &'static str {
+        match raw { 1 => "continuation callback", 2 => "continuation qualification", 3 => "continuation receipt qualification", 4 => "continuation without cause", 5 => "worker fault", 6 => "worker cancelled", _ => "prior outcome unavailable" }
+    }
+}
 /// 🩺️ Wire projection of one {@link RuntimeCleanupFault}: the fixture key, the emitted
 /// `Fault::code`, and the human sentence spliced into `Fault::message`.
 #[doc(hidden)]

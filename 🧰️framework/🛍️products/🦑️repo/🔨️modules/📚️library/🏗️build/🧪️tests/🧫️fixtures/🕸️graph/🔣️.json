@@ -761,6 +761,8 @@
     "missing": "Playground site output requires the release producer's staging project"
   },
   "playgroundPreparation": {
+    "selected": {"target": "dev-alpha-react-prototype", "variant": "alpha"},
+    "aggregate": "build-all-playground-cdn-sites",
     "variants": [
       "alpha",
       "beta"

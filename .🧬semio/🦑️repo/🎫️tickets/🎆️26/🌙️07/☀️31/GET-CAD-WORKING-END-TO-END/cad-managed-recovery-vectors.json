@@ -1,0 +1,90 @@
+[
+  {
+    "id": "all-proven",
+    "prior": true,
+    "retired": true,
+    "stdio": true,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": true
+  },
+  {
+    "id": "missing-prior",
+    "prior": false,
+    "retired": true,
+    "stdio": true,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-retired",
+    "prior": true,
+    "retired": false,
+    "stdio": true,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-stdio",
+    "prior": true,
+    "retired": true,
+    "stdio": false,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-hub",
+    "prior": true,
+    "retired": true,
+    "stdio": true,
+    "hub": false,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-scheduler",
+    "prior": true,
+    "retired": true,
+    "stdio": true,
+    "hub": true,
+    "scheduler": false,
+    "exclusive": true,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-exclusive",
+    "prior": true,
+    "retired": true,
+    "stdio": true,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": false,
+    "noCompeting": true,
+    "accepted": false
+  },
+  {
+    "id": "missing-noCompeting",
+    "prior": true,
+    "retired": true,
+    "stdio": true,
+    "hub": true,
+    "scheduler": true,
+    "exclusive": true,
+    "noCompeting": false,
+    "accepted": false
+  }
+]

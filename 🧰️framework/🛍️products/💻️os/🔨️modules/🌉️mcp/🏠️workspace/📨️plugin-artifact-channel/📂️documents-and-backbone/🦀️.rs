@@ -2,6 +2,15 @@
 
 use super::*;
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn archive_load_ready(stopped: Option<Fault>, retire: impl FnOnce(Fault) -> Fault) -> Result<(), Fault> {
+    match stopped { Some(fault) => Err(retire(fault)), None => Ok(()) }
+}
+
 //#region 🔖️ArtifactChannel
 #[cfg(not(target_arch = "wasm32"))]
 impl PluginArtifactChannel {
@@ -103,6 +112,7 @@ impl PluginArtifactChannel {
 
     /// 📥️ Makes `artifact_id`'s canonical pair this guest's session document — one stepped archive [Design notes](README.md#source-notes-132).
     pub fn load_session_document(&mut self, instance: u32, artifact_id: &str, pack: &[u8], spr: &[u8], archive: Option<&[u8]>, scope: &ActivationScope) -> Result<(), Fault> {
+        scope.checkpoint()?;
         match self.session_documents.get(&instance) {
             Some(loaded) if loaded == artifact_id => return Ok(()),
             Some(_) => self.discard_instance(instance),
@@ -145,7 +155,7 @@ impl PluginArtifactChannel {
             }
             let (seq, command) = match load.step(|| self.take_seq()) {
                 store::DocumentArchiveLoadStep::Send { seq, command } => (seq, command),
-                store::DocumentArchiveLoadStep::Finished(store::DocumentArchiveLoadOutcome::Ready) => return Ok(()),
+                store::DocumentArchiveLoadStep::Finished(store::DocumentArchiveLoadOutcome::Ready) => return archive_load_ready(stopped, |fault| self.settle_instance_cancellation(instance, fault)),
                 store::DocumentArchiveLoadStep::Finished(store::DocumentArchiveLoadOutcome::Cancelled) => {
                     return Err(stopped.unwrap_or_else(|| Fault { code: ACTIVATION_CANCELLED_FAULT_CODE.to_string(), message: "the guest cancelled the document load; its previous document is unchanged".to_string() }));
                 }

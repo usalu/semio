@@ -23,3 +23,8 @@ mod mutations_tests;
 mod binary_tests;
 #[path = "../../🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
 mod io_text_snapshot_tests;
+
+#[path = "../../✏️editor/🧪️tests/🔬️unit/🧰️context/🦀️.rs"]
+mod context;
+#[path = "../../✏️editor/📤️export/🧪️tests/🦀️.rs"]
+mod media_export_tests;

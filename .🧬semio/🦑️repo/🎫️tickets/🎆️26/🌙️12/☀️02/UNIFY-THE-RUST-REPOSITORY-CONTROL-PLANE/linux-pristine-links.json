@@ -1,0 +1,12 @@
+{
+  "workspaces": ["one", "two", "three", "four", "five"],
+  "links": [
+    {"path": "node_modules", "target": "host/.cache/b/d/m/j/0123456789abcdef0123/node_modules", "masked": true},
+    {"path": "one/node_modules", "target": "host/.cache/b/d/m/j/0123456789abcdef0123/w/0/node_modules", "masked": true},
+    {"path": "two/node_modules", "target": "host/.cache/b/d/m/j/0123456789abcdef0123/w/0/node_modules", "masked": false},
+    {"path": "three/node_modules", "target": "guest/.cache/b/d/m/j/0123456789abcdef0123/w/2/node_modules", "masked": false},
+    {"path": "four/node_modules", "target": "another/.cache/b/d/m/j/0123456789abcdef0123/w/3/node_modules", "masked": false},
+    {"path": "five/node_modules", "target": "host/custom", "masked": false},
+    {"path": "undeclared/node_modules", "target": "host/.cache/b/d/m/j/0123456789abcdef0123/w/5/node_modules", "masked": false}
+  ]
+}

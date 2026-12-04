@@ -1,0 +1,8 @@
+[
+  {"name":"selected target and producing script","compiler":"selected","script":"selected","input":"out/generated.rs","accepted":true},
+  {"name":"foreign unit target","compiler":"other","script":"selected","input":"out/generated.rs","accepted":false},
+  {"name":"foreign build script owner","compiler":"selected","script":"other","input":"out/generated.rs","accepted":false},
+  {"name":"different output directory","compiler":"selected","script":"selected","input":"elsewhere/generated.rs","accepted":false},
+  {"name":"missing generated evidence","compiler":"selected","script":"selected","input":null,"accepted":false,"checksum":false},
+  {"name":"missing compiler checksum","compiler":"selected","script":"selected","input":"out/generated.rs","accepted":false,"checksum":false}
+]

@@ -43,8 +43,12 @@ pub enum PresentationMutation {
     ResizeTileCrop(resize_tile_crop::ResizeTileCrop),
     ReorderTiles(reorder_tiles::ReorderTiles),
 }
-dsl::original_pack_value_operation_receiving!(PresentationMutation);
-dsl::artifact_persisted_binary_operation!(PresentationMutation);
+dsl::original_ordinal_operation_receiving!(PresentationMutation);
+impl protocol::os_store::ArtifactPersistedOperation for PresentationMutation {
+    fn install_persisted_receiving(wire: protocol::os_store::ArtifactOperationWire<Self>) -> protocol::os_store::ArtifactOperationWire<Self> {
+        wire.with_original_ordinal_binary_receiving()
+    }
+}
 
 /// 🏷️ The kebab spelling of every [`PresentationMutation`] variant, in DECLARATION ORDER — the one list
 /// the language-neutral test platform is measured against. It is duplicated in exactly two other

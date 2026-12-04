@@ -1,0 +1,13 @@
+# Cargo Attempt Scope Recovery — 2026-12-03
+
+The production driver still owns one target/build pair per generation. Per-pass lanes would require changing the configuration and graph capture, storage accounting, source admission, compiler wrapper roots, provenance session, stage identity and retirement together; this change therefore implements the requested bounded fallback rather than pretending that a second target path is an independent build.
+
+The component driver shares one in-process scope across profile schedulers. A scheduler acquires it before charging a pass or requesting supplementary parent grant growth. The driver releases it when the whole Cargo attempt sequence settles, after child and stream cleanup and all retry gaps. The scheduler releases it on pre-attempt errors and makes release idempotent. Scope waiting reserves neither a pass slot nor its parent memory. Post-attempt work may overlap the next attempt; its pass reservation remains charged until its promise settles. Temporary growth acquisition holds the scope while the growth request is pending, without charging a pass slot.
+
+A language-neutral fixture and schema and an independent SQLite model check ownership; focused tests cover cross-profile waiting, memory charges, retry gaps, independent scopes, cancellation, failure, throwing reports and grant growth. Eight focused tests and twelve existing local-slot tests passed. The larger fleet/local run was cancelled after four fleet tests passed and the next test made no progress for over ten seconds; it has not been established whether this is an existing environmental issue. Typecheck was stopped after edit-health reported an unrelated broken shared-tree edit in graph queries. No full Cargo build was run on the constrained host.
+
+The production entrypoint remains bound to its generation target/build pair: input configuration and graph capture, compiler environment, source witness, staging and provenance still use that same generation. No sibling passes were compiled or published in this run, so source and publication identities, remote occupancy, lock timing, cross-platform behavior and end-to-end speed remain unverified. This fallback does not deliver simultaneous Cargo compilation and must not be presented as isolated lanes or a measured speedup.
+
+## Fleet regression rerun
+
+The existing fleet-slot test file was rerun on its own with a 12,000 ms test timeout. It passed all 7 tests and 2,080 assertions in 1.105 seconds. This resolves the earlier incomplete fleet test report. The repository-wide typecheck and exact live Cargo run remain unverified.

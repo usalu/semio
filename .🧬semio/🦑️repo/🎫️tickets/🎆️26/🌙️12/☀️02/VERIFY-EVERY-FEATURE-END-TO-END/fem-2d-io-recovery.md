@@ -40,3 +40,8 @@ The same 6102 guest also passed the batch control: one Remove Selection reached 
 ### Integrated diagnostic-free replay
 
 The staged marker for `http://127.0.0.1:6106/` identified guest SHA-256 `0e3c3c0d1b60829ae7234fdb75230543632e28775ca940d91824123a41c1888c`. Four sequential deletes reached `Failed · 512 / 512 · Residual 1.840e3 Previous Results` in 15.36 seconds. Four Undo actions restored the identical support roster and source controls, and the final result converged at `23 / 512 · Residual 5.639e-9` in 15.34 seconds, with zero fatal console errors. Ajv validated the captured roster and four delete/four undo actions against the language-neutral fixture; the History panel independently showed four Undo and four delete records. Nine discrete scene samples retained 247–498 selected-color pixels; this is not a continuous flicker measurement. Captured console contained no temporary FEM 2D diagnostics. Evidence is under `🗑️generated/fem-native-print-2d-solve-integrated-clean-trace`.
+
+
+## Existing History probe entry points
+
+The ticket script fem-2d-solve-recovery.mjs exercises an actual FEM support deletion and Undo and inspects the History text. The matrix-v3/lib.mjs harness identifies the History tab by its ID framework.panelTab.framework.panel.history, the Undo row by panel:framework.panel.history/framework.history.undo, and its nested action by panel:framework.panel.history/framework.history.undo/framework.history.undo.run. These are retained harness selectors from earlier verified English previews; they were not checked against the current localized preview in this audit. No browser was started.

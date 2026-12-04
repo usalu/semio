@@ -1,0 +1,55 @@
+//! 🧪 SpreadsheetML text literal and shared reference laws.
+use semio_s_artifact_stdio_xlsx_base_vocabulary::{SML_NS, decode_cell_text, encode_cell_text, shift_shared_string_references};
+use semio_s_artifact_stdio_xml::schema::{diff::{XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff}, snapshot::{XmlAttr, XmlNode}};
+
+#[test]
+fn a_generated_escape_does_not_complete_an_unterminated_literal_token() {
+    assert_eq!(encode_cell_text("_x0041\r"), "_x005F_x0041_x000D_");
+    assert_eq!(decode_cell_text("_x005F_x0041_x000D_"), "_x0041\r");
+    assert_eq!(encode_cell_text("_x0041\n"), "_x0041\n");
+}
+
+#[test]
+fn a_malformed_unicode_token_owns_its_closing_underscore() {
+    assert_eq!(decode_cell_text("_xD83D_x0041_"), "_xD83D_x0041_");
+}
+
+#[test]
+fn preserves_literal_escape_spellings_and_xml_control_characters() {
+    for (value, xml) in [
+        ("_x0041_", "_x005F_x0041_"),
+        ("First\rSecond", "First_x000D_Second"),
+        ("\t\n\u{0}\u{ffff}", "\t\n_x0000__xFFFF_"),
+        ("_x0041_x0042_", "_x005F_x0041_x005F_x0042_"),
+        ("  中文🙂  ", "  中文🙂  "),
+    ] {
+        assert_eq!(encode_cell_text(value), xml);
+        assert_eq!(decode_cell_text(xml), value);
+    }
+    assert_eq!(decode_cell_text("_xD83D__xDE42_"), "🙂");
+    assert_eq!(decode_cell_text("_xD83D__x0041_"), "_xD83D_A");
+    assert_eq!(decode_cell_text("_x界11_"), "_x界11_");
+}
+
+fn text(value: &str) -> XmlNode { XmlNode::Text { text: value.into() } }
+fn element(name: &str, attrs: Vec<XmlAttr>, children: Vec<XmlNode>) -> XmlNode { XmlNode::Element { name: name.into(), attrs, children } }
+fn attr(name: &str, value: &str) -> XmlAttr { XmlAttr { name: name.into(), value: value.into() } }
+fn leaf(changes: Vec<XmlChildModified>) -> XmlNodeDiff { XmlNodeDiff::Element(XmlElementDiff { name: None, attributes: None, children: Some(XmlChildrenDiff { removed: vec![], modified: changes, added: vec![] }) }) }
+#[test]
+fn renumbers_each_text_without_crossing_foreign_namespace_or_other_cells() {
+    let root = element("worksheet", vec![attr("xmlns", SML_NS)], vec![
+        element("c", vec![attr("t", "s")], vec![element("v", vec![], vec![text(" 3 "), text("4")]), element("v", vec![attr("xmlns", "urn:foreign")], vec![text("not-number")])]),
+        element("c", vec![], vec![element("v", vec![], vec![text("not-number")])]),
+    ]);
+    let actual = shift_shared_string_references(&root, &[], SML_NS, &|n| n + 1).unwrap();
+    let expected = leaf(vec![XmlChildModified { index: 0, diff: leaf(vec![XmlChildModified { index: 0, diff: leaf(vec![XmlChildModified { index: 0, diff: XmlNodeDiff::Text { text: Some("4".into()) } }, XmlChildModified { index: 1, diff: XmlNodeDiff::Text { text: Some("5".into()) } }]) }]) }]);
+    assert_eq!(actual, Some(expected));
+    assert_eq!(shift_shared_string_references(&root, &[], SML_NS, &|n| n).unwrap(), None);
+}
+#[test]
+fn preserves_invalid_reference_and_unbound_prefix_errors() {
+    let invalid = element("c", vec![attr("xmlns", SML_NS), attr("t", "s")], vec![element("v", vec![], vec![text("bad")])]);
+    assert_eq!(shift_shared_string_references(&invalid, &[], SML_NS, &|n| n).unwrap_err(), "shared-string cell value \"bad\" is not an integer");
+    let unbound = element("missing:c", vec![], vec![]);
+    assert_eq!(shift_shared_string_references(&unbound, &[], SML_NS, &|n| n).unwrap_err(), "unbound XML namespace prefix in element missing:c");
+}

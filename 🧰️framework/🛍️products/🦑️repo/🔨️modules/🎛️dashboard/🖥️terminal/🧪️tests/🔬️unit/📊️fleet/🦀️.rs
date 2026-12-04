@@ -82,6 +82,23 @@ mod fleet_window {
     }
 
     #[test]
+    fn a_fleet_filter_keeps_total_and_restores_the_selected_origin() {
+        let (mut dashboard, mut tui, index) = open("en");
+        feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+        press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste("STALE G1".into()), named(Key::Enter)]);
+        assert_eq!(dashboard.windows[index].pane.current(), Some(&RowAction::FleetOrigin("g1-m02".into())));
+        let lines = rows(&dashboard, index).join("\n");
+        assert!(lines.contains("1/3 ready") && !lines.contains("g1-m03"));
+        press(&mut dashboard, &mut tui, &[named(Key::Enter), named(Key::Esc)]);
+        feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+        assert_eq!(dashboard.windows[index].pane.current(), Some(&RowAction::FleetOrigin("g1-m02".into())));
+        press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), ctrl('u'), Event::Paste("absent".into())]);
+        assert!(rows(&dashboard, index).contains(&"No matches".into()));
+        press(&mut dashboard, &mut tui, &[named(Key::Esc)]);
+        assert!(rows(&dashboard, index).iter().any(|line| line.starts_with("g1-m02")));
+    }
+
+    #[test]
     fn every_state_has_a_symbol_and_a_word_and_stale_rows_are_dimmed() {
         let (mut dashboard, mut tui, index) = open("en");
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
@@ -146,9 +163,77 @@ mod fleet_window {
         dashboard.frame(&mut tui);
         press(&mut dashboard, &mut tui, &[key('2')]);
         feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
-        assert!(dashboard.fleet.snapshot.is_none(), "an answer to the old request is dropped");
+        assert!(dashboard.fleet.snapshot().is_none(), "an answer to the old request is dropped");
         feed(&mut dashboard, &mut tui, golden("overview-1h.json"));
         assert!(rows(&dashboard, index).iter().any(|line| line.contains("g1-m01")));
+    }
+
+    #[test]
+    fn two_observations_with_the_same_time_still_replace_the_projected_rows() {
+        let (mut dashboard, mut tui, index) = open("en");
+        let mut snapshot = golden("overview-5m.json");
+        feed(&mut dashboard, &mut tui, snapshot.clone());
+        assert!(rows(&dashboard, index).iter().any(|line| line.starts_with("g1-m01")));
+        snapshot.rows.iter_mut().find(|row| row.origin == "g1-m01").unwrap().origin = "g9-m01".into();
+        feed(&mut dashboard, &mut tui, snapshot);
+        press(&mut dashboard, &mut tui, &[named(Key::Down)]);
+        let visible = rows(&dashboard, index);
+        assert!(visible.iter().any(|line| line.starts_with("g9-m01")));
+        assert!(!visible.iter().any(|line| line.starts_with("g1-m01")));
+    }
+
+    #[test]
+    fn a_disconnected_feed_clears_and_reestablishes_the_watch() {
+        let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+        let fleet = &fixture["fleet"];
+        for language in ["en", "de"] {
+            let (mut dashboard, mut tui, index) = open(language);
+            dashboard.link.online_for_test = true;
+            dashboard.frame(&mut tui);
+            feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+            let origin = fleet["origin"].as_str().unwrap();
+            assert!(rows(&dashboard, index).iter().any(|line| line.starts_with(origin)));
+            dashboard.link.online_for_test = false;
+            dashboard.apply(&mut tui, Message::Disconnected("fixture".into()));
+            feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+            assert!(!rows(&dashboard, index).iter().any(|line| line.starts_with(origin)));
+            assert!(rows(&dashboard, index).iter().any(|line| line.contains(fleet["loading"][language].as_str().unwrap())));
+            dashboard.state = LinkState::Connected;
+            dashboard.link.online_for_test = true;
+            dashboard.frame(&mut tui);
+            assert_eq!(watches(&dashboard).len(), 2);
+            feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+            assert!(rows(&dashboard, index).iter().any(|line| line.starts_with(origin)));
+        }
+    }
+
+    #[test]
+    fn a_snapshot_with_a_different_column_budget_is_ignored() {
+        let (mut dashboard, mut tui, index) = open("en");
+        dashboard.link.online_for_test = true;
+        dashboard.frame(&mut tui);
+        let mut snapshot = golden("overview-5m.json");
+        snapshot.columns += 1;
+        feed(&mut dashboard, &mut tui, snapshot);
+        assert!(dashboard.fleet.snapshot().is_none());
+        feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+        assert!(rows(&dashboard, index).iter().any(|line| line.starts_with("g1-m01")));
+    }
+
+    #[test]
+    fn reopening_fleet_requires_a_new_snapshot() {
+        let (mut dashboard, mut tui, index) = open("en");
+        dashboard.link.online_for_test = true;
+        dashboard.frame(&mut tui);
+        feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+        dashboard.windows[index].pane.selected = 0;
+        press(&mut dashboard, &mut tui, &[named(Key::Esc)]);
+        assert!(dashboard.fleet.snapshot().is_none());
+        feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+        assert!(dashboard.fleet.snapshot().is_none(), "late reply to an ended watch");
+        dashboard.perform(&mut tui, Action::ShowFleet);
+        dashboard.frame(&mut tui);
+        assert_eq!(watches(&dashboard).len(), 2);
     }
 
     #[test]
@@ -239,7 +324,7 @@ mod fleet_window {
             for (group, id) in [("skips", "cache.skip.read-only"), ("declines", "exec.decline.no-idle-machine")] {
                 let mut series = template.clone();
                 series.id = id.into();
-                groups.push(dashboard_fleet::Group { id: group.into(), series: vec![series] });
+                groups.iter_mut().find(|found| found.id == group).unwrap().series.push(series);
             }
             feed(&mut dashboard, &mut tui, detail);
             let lines = rows(&dashboard, index);

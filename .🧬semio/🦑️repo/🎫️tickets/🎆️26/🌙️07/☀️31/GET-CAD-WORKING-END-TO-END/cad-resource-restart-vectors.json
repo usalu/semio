@@ -1,0 +1,67 @@
+[
+  {
+    "id": "exact resource",
+    "variant": "valid",
+    "accepted": true
+  },
+  {
+    "id": "old owner live",
+    "variant": "live",
+    "accepted": false
+  },
+  {
+    "id": "unknown owner",
+    "variant": "unknown",
+    "accepted": false
+  },
+  {
+    "id": "changed source",
+    "variant": "source",
+    "accepted": false
+  },
+  {
+    "id": "missing terminal",
+    "variant": "missing-exit",
+    "accepted": false
+  },
+  {
+    "id": "duplicate terminal",
+    "variant": "duplicate-exit",
+    "accepted": false
+  },
+  {
+    "id": "success terminal",
+    "variant": "success",
+    "accepted": false
+  },
+  {
+    "id": "artifact emitted",
+    "variant": "artifact",
+    "accepted": false
+  },
+  {
+    "id": "compiler launched",
+    "variant": "compiled",
+    "accepted": false
+  },
+  {
+    "id": "preflight warning only",
+    "variant": "warning",
+    "accepted": false
+  },
+  {
+    "id": "snapshot ambiguous",
+    "variant": "two-snapshot",
+    "accepted": false
+  },
+  {
+    "id": "wrong command",
+    "variant": "command",
+    "accepted": false
+  },
+  {
+    "id": "driver mismatch",
+    "variant": "driver",
+    "accepted": false
+  }
+]

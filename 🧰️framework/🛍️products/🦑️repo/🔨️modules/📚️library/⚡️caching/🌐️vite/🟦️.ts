@@ -26,10 +26,10 @@ import { parseServiceSession, SERVICE_READY_ENDPOINT, type ServiceSession } from
 import {withViteArtifactInputsV1,withViteCompilerCapacityV1,readViteArtifactInputsV1} from "./📥️inputs/🟦️.ts";
 import {captureViteArtifactInputsV1,type ViteCapturedInputsV1} from "./📥️inputs/📸️capture/🟦️.ts";
 import type {RepositoryArtifactRequestV1} from "../📦️artifacts/👓️reading/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 
 /** 🎚️ Binds the selected intent and workspace to the actual caller before opening any cache. */
-function requireViteBuildIntentV1(invocation:ScriptInvocation,mode:BuildMode,workspace?:string):string{const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(mode!==authority.original.buildMode||workspace!==undefined&&resolve(workspace)!==authority.repositoryRoot)throw Error("Vite intent must match its Original mode and workspace");return authority.repositoryRoot;}
+function requireViteBuildIntentV1(invocation:ScriptInvocation,mode:BuildMode,workspace?:string):string{const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(mode!==authority.original.buildMode||workspace!==undefined&&!sameCallerCheckoutV1(authority.original,workspace))throw Error("Vite intent must match its Original mode and workspace");return authority.repositoryRoot;}
 
 export {viteCacheDirectory} from "./📂️paths/🟦️.ts";
 import {readViteConfigLoaderV1,type ViteConfigLoaderV1} from "./🎛️loader/🟦️.ts";

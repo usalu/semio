@@ -15,6 +15,7 @@ import { hostContinuations } from "@semio-tech/framework/async/continuation";
 import { createCommandStallWatchV1, type CommandStallWatchV1 } from "../⏱️command-stall/🟦️.ts";
 import { TYPED_OPERATION_ACK_MAGIC } from "@semio-tech/framework/actor/wire-turn";
 import { deliverWorkspaceClipboardTurn } from "./workspace-clipboard.ts";
+import { deliverActorTimerTurn } from "./actor-timers.ts";
 import { coerceTurnResult, type WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
 import { typedOperationRoutersByActor } from "../📬️typed-result/🟦️.ts";
 import { DEFAULT_SHARD_BUDGET, getShardClient } from "../🛰️runtime-singletons/🟦️.ts";
@@ -120,8 +121,13 @@ export function serializeCommandIngressForActor<T>(actorId: string, run: () => P
     try {
       return await run();
     } finally {
-      await drainIngressBoundaryRunsV1(actorId);
-      ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 1) - 1);
+      try {
+        await drainIngressBoundaryRunsV1(actorId);
+      } finally {
+        const holders = ingressHolds.get(actorId) ?? 1;
+        if (holders === 1) ingressHolds.delete(actorId);
+        else ingressHolds.set(actorId, holders - 1);
+      }
     }
   }, lane, order);
 }
@@ -133,7 +139,9 @@ const ingressBoundaryRuns = new Map<string, (() => Promise<void>)[]>();
 /** 🚦️ Runs the calls admitted beside a lane holder, in arrival order, inside the lane that holder owns. A long holder (a draining settle, a command continuation, a job drive) calls this at its own step boundaries; the lane's own release calls it last, so no admitted call outlives its holder. */
 export async function drainIngressBoundaryRunsV1(actorId: string): Promise<void> {
   const queue = ingressBoundaryRuns.get(actorId);
-  while (queue !== undefined && queue.length > 0) await queue.shift()!();
+  if (!queue) return;
+  while (queue.length > 0) await queue.shift()!();
+  if (ingressBoundaryRuns.get(actorId) === queue) ingressBoundaryRuns.delete(actorId);
 }
 
 /** 🛑️ Admits a call beside the lane holder instead of behind it: the one way an operation's own cancellation reaches the guest while that operation keeps the lane draining. `null` when nothing holds the lane, so the caller queues normally. */
@@ -142,7 +150,10 @@ export function runBesideCommandIngressV1<T>(actorId: string, run: () => Promise
   return new Promise<T>((resolve, reject) => {
     const queue = ingressBoundaryRuns.get(actorId) ?? [];
     ingressBoundaryRuns.set(actorId, queue);
-    queue.push(() => run().then(resolve, reject).then(() => undefined));
+    queue.push(async () => {
+      try { resolve(await run()); }
+      catch (error) { reject(error); }
+    });
   });
 }
 
@@ -184,6 +195,7 @@ export interface PluginTurnPayload {
 export type PluginLifecycleWork =
   | { readonly kind: "open"; readonly input: ShardInstanceOpenInput }
   | { readonly kind: "poll" }
+  | { readonly kind: "timer"; readonly id: bigint }
   | { readonly kind: "close" }
   | { readonly kind: "receipt-ack"; readonly receipt: ActorInstanceLifecycleReceipt; readonly retirement?: OwnedUiInstanceRetirement }
   | { readonly kind: "issued-ui-acks"; readonly entries: readonly OwnedUiPatchAcknowledgementEntry[] };
@@ -197,17 +209,18 @@ export async function runPluginLifecycleTurn(owner: ShardInstanceLifecycleLease,
   switch (work.kind) {
     case "open": raw = await owner.open(work.input, budget); break;
     case "poll": raw = await owner.poll(budget); break;
+    case "timer": raw = await owner.pollTimer(work.id, budget); break;
     case "close": raw = await owner.close(budget); break;
     case "receipt-ack": raw = await owner.acknowledge(work.receipt, budget, work.retirement); break;
     case "issued-ui-acks": {
       const { results, receipts } = await owner.submitUiAcknowledgements(work.entries, budget);
       if (results.length !== work.entries.length || receipts.length !== results.length || !results.length) throw new Error("plugin-ui.acknowledgement-count");
-      const turns = results.map(result => deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(result)));
+      const turns = results.map(result => deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(result))));
       return Object.freeze({ owner, raw: results.at(-1), turn: turns.at(-1)!, turns, submissions: receipts });
     }
     default: throw new Error("actor-lifecycle.work-kind");
   }
-  const turn = deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(raw));
+  const turn = deliverActorTimerTurn(owner.activation.actorId, deliverWorkspaceClipboardTurn(owner.activation.actorId, coerceTurnResult(raw)));
   return Object.freeze({ owner, raw, turn, turns: [turn], submissions: null });
 }
 
@@ -287,7 +300,7 @@ export function getPluginTurnScheduler(): TurnScheduler<PendingPluginTurn, Shard
         payload.activation?.assertActive();
         const raw = await (payload.activation ? payload.activation.turn(payload.events, budget, payload.commandPage) : getShardClient().turn(actorId, payload.events, budget, payload.commandPage));
         payload.activation?.assertActive();
-        const result = deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw));
+        const result = deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw)));
         noteCrossingCensusV1(payload.commandPage ? [...payload.events, { kind: "command-page", payload: null }] : payload.events, result);
         for (const waiter of payload.waiters) waiter.resolve(result);
       } catch (error) {
@@ -369,6 +382,7 @@ export function submitPluginLifecycleTurn(owner: ShardInstanceLifecycleLease, wo
     let captured: PluginLifecycleWork;
     switch (work.kind) {
       case "open": captured = Object.freeze({ kind: work.kind, input: work.input }); break;
+      case "timer": captured = Object.freeze({ kind: work.kind, id: work.id }); break;
       case "poll": case "close": captured = Object.freeze({ kind: work.kind }); break;
       case "receipt-ack": captured = Object.freeze({ kind: work.kind, receipt: work.receipt, retirement: work.retirement }); break;
       case "issued-ui-acks": captured = Object.freeze({ kind: work.kind, entries: work.entries }); break;

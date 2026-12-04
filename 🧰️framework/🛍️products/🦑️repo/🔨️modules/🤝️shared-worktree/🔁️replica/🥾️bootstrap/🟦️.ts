@@ -8,6 +8,7 @@ import {compileIgnoreV1,gitPrivateV1,hashFileV1,scanSharedV1,type FleetIgnoreV1,
 import {platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
 import {discardReachablePackV1,packExcludedV1,planPacksV1,writeReachablePackV1,type PackPlanV1} from "./🧺️packs/🟦️.ts";
 import {foldStoreV1,requireReplicaShapeV1,storeReachableV1,type ReplicaEventV1,type ReplicaSinkV1} from "../🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🥾️ The inputs of the archive writer: the worktree to read, the store to write into and the origin that owns the staging names. */
 export type BootstrapOptionsV1=Readonly<{worktree:string;storeRoot:string;originId:string}>;
@@ -305,10 +306,7 @@ export async function refreshBootstrapV1(options:BootstrapOptionsV1&BootstrapPol
   }
   const clock=options.now??Date.now,swept=await retireSupersededV1(options.storeRoot,{graceMilliseconds:options.graceMilliseconds,now:clock()}),wait=Math.min(minutes*60_000,Math.max(minimumWakeMilliseconds,(swept.held.nextMilliseconds??Infinity)+1000));
   if(swept.retired.files>0)sink({version:1,event:"retired",stage:"bootstrap",reason:"superseded",bytes:swept.retired.bytes});
-  await new Promise<void>(done=>{
-   const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
-   const timer=setTimeout(finish,wait);signal.addEventListener("abort",finish,{once:true});
-  });
+  await sleepUnlessAborted(wait,signal);
  }
 }
 

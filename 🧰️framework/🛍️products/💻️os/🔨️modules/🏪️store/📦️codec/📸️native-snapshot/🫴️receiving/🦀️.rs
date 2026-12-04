@@ -65,6 +65,22 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> OriginalSnapshotRecordReceivin
  pub fn step<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
   let result=self.step_action(source,native,body,effect);RetainedWorkOutcome{result,work:effect.performed_work()}
  }
+ /// 🧱️ Relays the actual local field poll; nested Source actions require a recovery-capable caller.
+ pub fn step_local_poll<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if self.phase!=3{return RetainedWorkPoll::Complete(self.step(source,native,body,effect))}
+  let checked=self.validate_control(native).and_then(|_|self.demands(source,body));
+  let demand=match checked{Ok(demand)=>demand,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:effect.performed_work()})};
+  if self.closing||self.closed||effect.maximum_work_units()==0||!funds(effect.grant(),demand){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:effect.performed_work()})}
+  let child=child(effect.grant());
+  if !self.binding.is_ready(){
+   let selected=match self.binding.select_advance(&self.generic.value,body,effect.maximum_work_units()){Ok(selected)=>selected,Err(error)=>return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:effect.performed_work()})};
+   return match selected{OwnedAdvanceSelection::Local{..}=>self.binding.advance_local(&mut self.generic.value,body,&mut effect.nested(child)),OwnedAdvanceSelection::Nested=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"local snapshot receiver cannot drive nested Source actions").into()),work:effect.performed_work()})}
+  }
+  match self.binding.take_into(&mut self.output.value,&mut effect.nested(child)){
+   RetainedWorkPoll::Pending{work}=>RetainedWorkPoll::Pending{work},
+   RetainedWorkPoll::Complete(turn)=>{if turn.result.is_ok()&&self.output.value.is_some(){self.phase=4;}RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(OriginalReceivingPrimary::from),work:turn.work})}
+  }
+ }
  fn step_action<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,OriginalReceivingPrimary>{
   self.validate_control(native)?;let grant=effect.grant();let demand=self.demands(source,body)?;if self.phase>=4||self.closing||self.closed||!funds(grant,demand){return Ok(Default::default())}
   let child=child(grant);

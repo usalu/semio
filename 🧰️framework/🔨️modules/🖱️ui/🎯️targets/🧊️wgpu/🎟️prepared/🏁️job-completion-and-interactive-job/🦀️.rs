@@ -1,6 +1,9 @@
 //! 🏁️ Job completion and interactive job: the measuring, metadata and pipeline steps, the job completion, its drop and the `InteractiveJob` implementation. See [`super`].
 
 use super::*;
+use semio_framework_job::OriginalTurnFailure;
+
+const DRAW_MEASUREMENT_UNITS_PER_TURN: usize = 32;
 
 //#region ⚙️PreparationJob
 impl PreparedRenderJob {
@@ -323,6 +326,49 @@ impl PreparedRenderJob {
         Ok(self.step_callback(cx)?.map(JobOutcomeBorrow::into_descriptor))
     }
 
+    fn account_measurement(&mut self, usage: PreparedRenderUsage) -> Result<(), &'static str> {
+        if self.fault.is_some() || !self.include_usage(usage) {
+            return Err("prepared render cumulative credits overflowed");
+        }
+        let input = self.input().ok_or("prepared render input disappeared after one worker unit")?;
+        if !self.usage.fits(input.limits) {
+            return Err("prepared render credits exceeded");
+        }
+        Ok(())
+    }
+
+    fn measurement_input_is_current(&self, cx: &StepContext<'_>) -> bool {
+        self.input().is_some_and(|input| {
+            !self.generation_is_stale(input.preview_generation, cx)
+                && input.permit.as_ref().is_some_and(PreparedRenderProcessPermit::matches)
+        })
+    }
+
+    fn measure_draw_section<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
+        let section = std::mem::discriminant(&self.section);
+        let slice_end = cx.now_us().map(|now| now.saturating_add(semio_framework_job::INTERACTIVE_STEP_CEILING_US / 2));
+        for _ in 0..DRAW_MEASUREMENT_UNITS_PER_TURN {
+            let Some(usage) = self.measure_next() else { return self.complete(cx) };
+            cx.consume_fuel(1);
+            if let Err(fault) = self.account_measurement(usage) {
+                return self.fault_outcome(fault, cx);
+            }
+            if cx.is_cancelled() {
+                self.closing = true;
+                return JobOutcomeBorrow::admit_cancelled(cx).map_err(OriginalTurnFailure::from);
+            }
+            if !self.measurement_input_is_current(cx) {
+                return self.fault_outcome("prepared render generation became stale after one worker unit", cx);
+            }
+            if std::mem::discriminant(&self.section) != section || cx.fuel_remaining() <= 1 || cx.should_yield()
+                || slice_end.is_none_or(|end| cx.now_us().is_none_or(|now| now >= end))
+            {
+                break;
+            }
+        }
+        JobOutcomeBorrow::admit_yield(cx).map_err(OriginalTurnFailure::from)
+    }
+
     fn step_callback<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         let grant = cx.retained_grant();
         if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(None); }
@@ -370,6 +416,9 @@ impl PreparedRenderJob {
                 self.raster_backing_closed = true;
             }
             return JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
+        }
+        if matches!(self.section, PreparationSection::Draw | PreparationSection::Overlay) {
+            return self.measure_draw_section(cx);
         }
         let borders = matches!(self.section, PreparationSection::Borders | PreparationSection::OverlayBorders);
         if borders {
@@ -428,18 +477,14 @@ impl PreparedRenderJob {
                 Err(fault) => return self.fault_outcome(fault, cx),
             }
         }
-        if self.fault.is_some() || !self.include_usage(usage) {
-            return self.fault_outcome("prepared render cumulative credits overflowed", cx);
-        }
-        let Some(input) = self.input() else { return self.fault_outcome("prepared render input disappeared after one worker unit", cx) };
-        if !self.usage.fits(input.limits) {
-            return self.fault_outcome("prepared render credits exceeded", cx);
+        if let Err(fault) = self.account_measurement(usage) {
+            return self.fault_outcome(fault, cx);
         }
         if cx.is_cancelled() {
             self.closing = true;
             return JobOutcomeBorrow::admit_cancelled(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
         }
-        if self.generation_is_stale(input.preview_generation, cx) || !input.permit.as_ref().is_some_and(PreparedRenderProcessPermit::matches) {
+        if !self.measurement_input_is_current(cx) {
             return self.fault_outcome("prepared render generation became stale after one worker unit", cx);
         }
         JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from)

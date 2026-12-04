@@ -14,9 +14,11 @@ export type PhaseStoreV1 = Readonly<{
   withLease<T>(work: () => Promise<T>): Promise<T>;
 }>;
 export type PhaseDeclarationV1 = Readonly<{
-  phase: string; inputHashes: readonly string[]; recipe: string; lockfileSha256: string; toolchain: string; target: string; features: readonly string[];
+  phase: string; needs: readonly string[]; inputHashes: readonly string[]; recipe: string; lockfileSha256: string; toolchain: string; target: string; features: readonly string[];
+  verify?(output: Uint8Array): Promise<"missing-output" | "output-witness-mismatch" | null>;
   run(prerequisites: ReadonlyMap<string, Uint8Array>): Promise<Uint8Array>;
 }>;
+export type PhaseRunControlV1 = Readonly<{ cancelled(): boolean; progress?(phase: string, completed: number, total: number, outcome: "reused" | "rebuilt"): void }>;
 export type ResumableRunV1 = Readonly<{ reused: readonly string[]; rebuilt: readonly string[]; rejected: readonly Readonly<{ phase: string; reason: string }>[]; receiptIds: ReadonlyMap<string, string> }>;
 
 const SHA256 = /^[a-f0-9]{64}$/u;
@@ -59,26 +61,32 @@ export function phaseReceiptRejectionV1(text: string | null, expected: PhaseKeyI
   return null;
 }
 
-/** 🚦️ Runs ordered phases under the lease: valid receipts are reused up to the first missing phase, the rest rebuilt;
- * `publish` (the unchanged compare-and-swap) runs once, only after every phase holds a valid receipt. */
-export async function runResumablePhasesV1(store: PhaseStoreV1, generationId: string, phases: readonly PhaseDeclarationV1[], publish: (receiptIds: ReadonlyMap<string, string>, outputs: ReadonlyMap<string, Uint8Array>) => Promise<void>, control: Readonly<{ cancelled(): boolean }> = { cancelled: () => false }): Promise<ResumableRunV1> {
+/** 🚦️ Runs the phases of one dependency graph under the lease. Every phase is judged on its own key, which names only the receipts of its
+ * declared `needs`: a valid receipt is reused, a missing, stale or damaged one is rebuilt, and a rebuilt output with a new receipt id
+ * invalidates exactly its dependents. `publish` (the unchanged compare-and-swap) runs once, only after every phase holds a valid receipt. */
+export async function runResumablePhasesV1(store: PhaseStoreV1, generationId: string, phases: readonly PhaseDeclarationV1[], publish: (receiptIds: ReadonlyMap<string, string>, outputs: ReadonlyMap<string, Uint8Array>) => Promise<void>, control: PhaseRunControlV1 = { cancelled: () => false }): Promise<ResumableRunV1> {
   return store.withLease(async () => {
     const reused: string[] = [], rebuilt: string[] = [], rejected: { phase: string; reason: string }[] = [];
     const ids = new Map<string, string>(), outputs = new Map<string, Uint8Array>();
-    let resuming = true;
-    for (const declaration of phases) {
+    for (const [index, declaration] of phases.entries()) {
       if (control.cancelled()) throw new Error("phase run cancelled");
-      const key: PhaseKeyInputV1 = { generationId, phase: declaration.phase, inputHashes: declaration.inputHashes, recipe: declaration.recipe, lockfileSha256: declaration.lockfileSha256, toolchain: declaration.toolchain, target: declaration.target, features: [...declaration.features].sort(), prerequisiteReceiptIds: [...ids.values()] };
-      if (resuming) {
-        const stored = await store.readReceipt(declaration.phase), output = stored === null ? null : await store.readOutput(declaration.phase);
-        const reason = phaseReceiptRejectionV1(stored, key, output);
-        if (reason === null) { ids.set(declaration.phase, JSON.parse(stored!).receiptId); outputs.set(declaration.phase, output!); reused.push(declaration.phase); continue; }
-        if (reason !== "missing-receipt") rejected.push({ phase: declaration.phase, reason });
-        resuming = false;
+      const missing = declaration.needs.find(need => !ids.has(need));
+      if (missing !== undefined || ids.has(declaration.phase)) throw new Error(`phase ${declaration.phase} needs ${missing ?? "a unique name"} before it runs`);
+      const key: PhaseKeyInputV1 = { generationId, phase: declaration.phase, inputHashes: declaration.inputHashes, recipe: declaration.recipe, lockfileSha256: declaration.lockfileSha256, toolchain: declaration.toolchain, target: declaration.target, features: [...declaration.features].sort(), prerequisiteReceiptIds: declaration.needs.map(need => ids.get(need)!) };
+      const prerequisites = new Map(declaration.needs.map(need => [need, outputs.get(need)!] as const));
+      const stored = await store.readReceipt(declaration.phase), stale = stored === null ? null : await store.readOutput(declaration.phase);
+      let reason = phaseReceiptRejectionV1(stored, key, stale);
+      if (reason === null) reason = await declaration.verify?.(stale!) ?? null;
+      if (reason === null) {
+        ids.set(declaration.phase, JSON.parse(stored!).receiptId); outputs.set(declaration.phase, stale!); reused.push(declaration.phase);
+        control.progress?.(declaration.phase, index + 1, phases.length, "reused");
+        continue;
       }
-      const output = await declaration.run(outputs), receipt = sealPhaseReceiptV1(key, output);
+      if (reason !== "missing-receipt") rejected.push({ phase: declaration.phase, reason });
+      const output = await declaration.run(prerequisites), receipt = sealPhaseReceiptV1(key, output);
       await store.writeReceipt(declaration.phase, canonicalPhaseJsonV1(receipt), output);
       ids.set(declaration.phase, receipt.receiptId); outputs.set(declaration.phase, output); rebuilt.push(declaration.phase);
+      control.progress?.(declaration.phase, index + 1, phases.length, "rebuilt");
     }
     await publish(ids, outputs);
     return Object.freeze({ reused, rebuilt, rejected, receiptIds: ids });

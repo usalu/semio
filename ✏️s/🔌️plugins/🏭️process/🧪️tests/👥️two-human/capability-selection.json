@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "machine": "cnc",
+      "capability": "bore",
+      "id": "capability:3:cncbore"
+    },
+    {
+      "machine": "a:b",
+      "capability": "c",
+      "id": "capability:3:a:bc"
+    },
+    {
+      "machine": "ä",
+      "capability": "钻",
+      "id": "capability:2:ä钻"
+    }
+  ]
+}

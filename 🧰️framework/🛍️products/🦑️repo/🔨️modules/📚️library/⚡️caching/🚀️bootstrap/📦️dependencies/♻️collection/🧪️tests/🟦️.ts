@@ -7,7 +7,7 @@ import Ajv from "ajv";
 import {acquireConcurrentPinsV1}from "../../🚦️concurrent/💾️storage/🟦️.ts";
 import {concurrentPinResourceV1,concurrentProtocolV1}from "../../🚦️concurrent/🟦️.ts";
 import {acquireResourceLease}from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {dependencyGenerationsInUseV1,danglingDependencyEntryV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readHeldDependencyGenerationsV1} from "../🟦️.ts";
+import {inspectDependencyGenerationCollectionV1,dependencyGenerationsInUseV1,danglingDependencyEntryV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readHeldDependencyGenerationsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import {javascriptDependencyBindingsV1} from "../../💾️storage/🟦️.ts";
 import cases from "./🔣️.json";
@@ -263,5 +263,24 @@ test("under pressure the retired generations of a pointer are collected, a held 
   expect(done.pressure).toBe(true);expect(done.retired.map(row=>row.key)).toEqual([K("b")]);
   const gone=spawnSync("python3",["-I","-c","import os,sys\nprint(sorted(os.listdir(sys.argv[1])))",join(root,"j")],{encoding:"utf8"}).stdout.trim();
   expect(gone).toBe("['"+K("a")+"', '"+K("c")+"']");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("read-only inspection and dry-run preserve dead holds and declare pin uncertainty",async()=>{
+ const fixture=JSON.parse(await Bun.file(join(import.meta.dir,"inspection.json")).text()) as {live:string;dead:string;expectedCandidates:{key:string;reason:string}[];pinStatus:string};
+ const{root,make}=store();
+ try{
+  make(fixture.live,true,99999);make(fixture.dead,true,99999);const holds=join(root,policy.holdDirectory);mkdirSync(holds,{recursive:true});
+  const live=join(holds,fixture.live+".111.json"),dead=join(holds,fixture.dead+".222.json");writeFileSync(live,"live");writeFileSync(dead,"dead");
+  const options={commands:()=>[],freeFraction:()=>1,alive:(pid:number)=>pid===111};
+  const inspection=inspectDependencyGenerationCollectionV1(root,options);
+  expect(validate("Inspection",inspection)).toBe(true);expect(validate("Inspection",{...inspection,pinStatus:"verified"})).toBe(false);expect(inspection.pinStatus).toBe(fixture.pinStatus);expect(inspection.candidates).toEqual(fixture.expectedCandidates);
+  expect(readdirSync(holds).sort()).toEqual([fixture.live+".111.json",fixture.dead+".222.json"].sort());
+  const direct=await collectDependencyGenerationsV1(root,{...options,dryRun:true});expect(direct.retired).toEqual(fixture.expectedCandidates);expect(existsSync(dead)).toBe(true);
+  const dry=await collectUnpinnedDependencyGenerationsV1(root,{...options,dryRun:true,acquire:async()=>{throw Error("dry run must not take a pin");}});
+  expect(dry.retired).toEqual(fixture.expectedCandidates);expect(existsSync(dead)).toBe(true);expect(existsSync(live)).toBe(true);
+  const oracle=spawnSync("python3",["-I","-c","import json,sys; v=json.load(sys.stdin); print(json.dumps([{'key':v['dead'],'reason':'superseded'}]))"],{input:JSON.stringify(fixture),encoding:"utf8"});
+  expect(oracle.status).toBe(0);expect(inspection.candidates).toEqual(JSON.parse(oracle.stdout));
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "prior",
+      "retired",
+      "stdio",
+      "hub",
+      "scheduler",
+      "exclusive",
+      "noCompeting",
+      "accepted"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "prior": {
+        "type": "boolean"
+      },
+      "retired": {
+        "type": "boolean"
+      },
+      "stdio": {
+        "type": "boolean"
+      },
+      "hub": {
+        "type": "boolean"
+      },
+      "scheduler": {
+        "type": "boolean"
+      },
+      "exclusive": {
+        "type": "boolean"
+      },
+      "noCompeting": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

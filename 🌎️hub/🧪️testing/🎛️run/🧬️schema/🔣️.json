@@ -48,6 +48,7 @@
   "definitions": {
     "Policy": {
       "const": {
+        "cadRoot": {"selector": "authenticated CAD root", "testMilliseconds": 2400000, "phaseMilliseconds": 3000000},
         "maximumArgumentBytes": 16384,
         "maximumOutputBytes": 1048576,
         "maximumOutputLines": 65536

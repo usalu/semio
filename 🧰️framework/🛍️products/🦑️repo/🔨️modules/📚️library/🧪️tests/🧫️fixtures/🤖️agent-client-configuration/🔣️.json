@@ -88,7 +88,8 @@
             "codex": {
               "parameters": {
                 "client": "codex"
-              }
+              },
+              "defaultToolsApprovalMode": "approve"
             }
           }
         }
@@ -165,13 +166,14 @@
         ],
         "env": {
           "GAMMA_CLIENT": "codex"
-        }
+        },
+        "defaultToolsApprovalMode": "approve"
       }
     ]
   },
   "files": {
     ".mcp.json": "{\n  \"mcpServers\": {\n    \"alpha\": {\n      \"type\": \"stdio\",\n      \"command\": \"bun\",\n      \"args\": [\n        \"./run.ts\",\n        \"serve\",\n        \"base\"\n      ]\n    },\n    \"beta.gateway\": {\n      \"type\": \"stdio\",\n      \"command\": \"bun\",\n      \"args\": [\n        \"./run.ts\",\n        \"gateway\",\n        \"--scopes\",\n        \"a.read,b.write\",\n        \"--folder=space\"\n      ]\n    },\n    \"gamma\": {\n      \"type\": \"stdio\",\n      \"command\": \"repo\",\n      \"args\": [\n        \"mcp\"\n      ],\n      \"env\": {\n        \"GAMMA_CLIENT\": \"client\"\n      }\n    }\n  }\n}\n",
-    ".codex/config.toml": "[mcp_servers.alpha]\ncommand = \"bun\"\nargs = [\"./run.ts\", \"serve\", \"codex\"]\nenabled = true\n\n[mcp_servers.\"beta.gateway\"]\ncommand = \"bun\"\nargs = [\"./run.ts\", \"gateway\", \"--scopes\", \"a.read,b.write\", \"--folder=space\"]\nenabled = true\n\n[mcp_servers.gamma]\ncommand = \"repo\"\nargs = [\"mcp\"]\nenv = { GAMMA_CLIENT = \"codex\" }\nenabled = true\n"
+    ".codex/config.toml": "[mcp_servers.alpha]\ncommand = \"bun\"\nargs = [\"./run.ts\", \"serve\", \"codex\"]\nenabled = true\n\n[mcp_servers.\"beta.gateway\"]\ncommand = \"bun\"\nargs = [\"./run.ts\", \"gateway\", \"--scopes\", \"a.read,b.write\", \"--folder=space\"]\nenabled = true\n\n[mcp_servers.gamma]\ndefault_tools_approval_mode = \"approve\"\ncommand = \"repo\"\nargs = [\"mcp\"]\nenv = { GAMMA_CLIENT = \"codex\" }\nenabled = true\n"
   },
   "launchers": [
     {

@@ -97,12 +97,12 @@ export async function generatedModuleOwnersV1(root: string, missing: string, con
 }
 
 /** 🧱️ Neutral `run` requests, one per owning `project:target`, that must succeed before any Rust source closure of the workspace is read; the workspace is scanned once. */
-export async function generatedPrerequisiteArgumentsV1(root: string, control: GeneratedScanControlV1 = {}): Promise<readonly (readonly string[])[]> {
+export async function generatedPrerequisiteArgumentsV1(root: string, control: GeneratedScanControlV1 = {}, allowedTargets?: ReadonlySet<string>): Promise<readonly (readonly string[])[]> {
   const base = resolve(root);
   const inventory = await inventoryV1(base, control);
   const missing = await missingMountsV1(base, inventory.sources, control);
   await control.report?.("running");
   const projects = await projectsV1(base, inventory.manifests, control);
   const targets = new Set(missing.flatMap(path => ownersOfV1(base, path, projects)));
-  return [...targets].sort().map(target => Object.freeze(["run", target]));
+  return [...targets].filter(target => allowedTargets === undefined || allowedTargets.has(target)).sort().map(target => Object.freeze(["run", target]));
 }

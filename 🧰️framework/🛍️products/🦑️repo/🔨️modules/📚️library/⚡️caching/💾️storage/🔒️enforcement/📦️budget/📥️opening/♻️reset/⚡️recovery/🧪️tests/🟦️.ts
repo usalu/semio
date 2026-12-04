@@ -14,7 +14,7 @@ import resetSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import nativeStorageSchema from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
 import nativeMountSchema from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
 import {withInactivePublicationRecoveryV1} from "../🟦️.ts";
-import {ownedWorkspaceOfV1} from "../../🟦️.ts";
+import {ownedWorkspaceOfV1} from "../../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {observeUnsupportedNativeImagePublicationV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📤️publication/❓️unsupported/🟦️.ts";
 import {withBuildTestInvocationV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
 import {createIssuedResourceControlV1,requireIssuedResourceControlV1,readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlInvocationV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -23,13 +23,13 @@ import {withNativeOpenLifetimeV1} from "../../../../../../../../../../../../🔨
 import {readNativeImageRetirementFileV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts";
 import {withArtifactRelativeDirectoryV1} from "../../../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {callerRepositoryRootV1,readNativeCallerAuthorityV1} from "../../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {callerRepositoryRootV1,callerOriginalRootV1,readNativeCallerAuthorityV1} from "../../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {landMirrorDirectoriesV1} from "../../../../../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 declareLibraryBuildTestEnvelopeV1({suite:"storage-opening",maximumElapsedMilliseconds:15000});
 
 async function actualPreflightV1(workspace:string,control:Parameters<typeof readIssuedResourceControlCapabilitiesV1>[0],directories:Readonly<Record<string,string>>){
- const ports={requireIssuedResourceControlV1,checkResourceLeaseControl,callerRepositoryRootV1,readNativeCallerAuthorityV1,readIssuedResourceControlCapabilitiesV1,repositoryCacheBudgetV1:(actual:string)=>{expect<string|undefined>(actual).toBe(ownedWorkspaceOfV1(callerRepositoryRootV1(readIssuedResourceControlCapabilitiesV1(control)),workspace));return{partitions:Object.fromEntries(Object.entries(directories).map(([id,directory])=>[id,{directory}]))};},dirname,basename,join,resolve,sep,lstatSync,protocol:resetSchema.$defs.InactivePublicationProtocol.const,withArtifactRelativeDirectoryV1,validateJsonSchemaSubset,schema:resetSchema,nativeStorageSchema,nativeMountSchema,readNativeImageRetirementFileV1,createHash,observeUnsupportedNativeImagePublicationV1,withIssuedResourceOperationV1};return (await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["observeInactivePublicationV1"],ports)).observeInactivePublicationV1;
+ const ports={requireIssuedResourceControlV1,checkResourceLeaseControl,callerRepositoryRootV1,callerOriginalRootV1,ownedWorkspaceOfV1,readNativeCallerAuthorityV1,readIssuedResourceControlCapabilitiesV1,repositoryCacheBudgetV1:(actual:string)=>{const caller=readIssuedResourceControlCapabilitiesV1(control);expect<string|undefined>(actual).toBe(ownedWorkspaceOfV1({root:callerRepositoryRootV1(caller),original:callerOriginalRootV1(caller)},workspace));return{partitions:Object.fromEntries(Object.entries(directories).map(([id,directory])=>[id,{directory}]))};},dirname,basename,join,resolve,sep,lstatSync,protocol:resetSchema.$defs.InactivePublicationProtocol.const,withArtifactRelativeDirectoryV1,validateJsonSchemaSubset,schema:resetSchema,nativeStorageSchema,nativeMountSchema,readNativeImageRetirementFileV1,createHash,observeUnsupportedNativeImagePublicationV1,withIssuedResourceOperationV1};return (await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["observeInactivePublicationV1"],ports)).observeInactivePublicationV1;
 }
 
 test("automatic Nx preflight schema and SQLite predict once-only reset then one opener",()=>{
@@ -67,17 +67,16 @@ test("a refused lookup of the reset marker is an observed retryable state, settl
  });
 });
 
-test("a frozen snapshot that only mirrors the cache as links is observed through the original, never through the mirror",async()=>{
- await withBuildTestInvocationV1(async invocation=>{const artifact=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifact)throw Error("Caller-owned frozen artifacts required");const control=createIssuedResourceControlV1(invocation,"cache:nx-frozen-mirror",60000),digest="sha256:"+"e".repeat(64),saved={marker:process.env.SEMIO_SOURCE_SNAPSHOT,receipt:process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT};
-  for(const row of fixture.frozen){const root=await mkdtemp(join(artifact,"nz-")),live=join(root,"live"),frozen=join(root,"frozen"),directory=join(live,".cache","b","n"),receipt=join(root,"receipt.json"),requested:string[]=[];
+test("a caller whose capabilities name the frozen snapshot as its root observes through the original it copies, never through the mirror, and no environment vouches for it",async()=>{
+ await withBuildTestInvocationV1(async invocation=>{const artifact=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifact)throw Error("Caller-owned frozen artifacts required");const control=createIssuedResourceControlV1(invocation,"cache:nx-frozen-mirror",60000);
+  delete process.env.SEMIO_SOURCE_SNAPSHOT;delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;
+  for(const row of fixture.frozen){const root=await mkdtemp(join(artifact,"nz-")),live=join(root,"live"),frozen=join(root,"frozen"),directory=join(live,".cache","b","n"),requested:string[]=[];
    try{await mkdir(directory,{recursive:true});await mkdir(frozen,{recursive:true});await writeFile(join(directory,"fixed.dmg"),"recomputable");await writeFile(join(directory,"image.json"),JSON.stringify(fixture.publications.find(item=>item.id===row.publication)!.publication));
     landMirrorDirectoriesV1(join(live,".cache"),join(frozen,".cache"),3);expect(lstatSync(join(frozen,".cache","b","n","image.json")).isSymbolicLink(),row.id).toBe(true);
-    await writeFile(receipt,JSON.stringify({version:1,digest,liveRoot:live,snapshotRoot:frozen}));if(row.vouched){process.env.SEMIO_SOURCE_SNAPSHOT=digest;process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT=receipt;}else{delete process.env.SEMIO_SOURCE_SNAPSHOT;delete process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT;}
-    const ports={requireIssuedResourceControlV1,checkResourceLeaseControl,callerRepositoryRootV1:()=>live,readNativeCallerAuthorityV1,readIssuedResourceControlCapabilitiesV1,repositoryCacheBudgetV1:(actual:string)=>{requested.push(actual);return{partitions:{nx:{directory:join(actual,".cache","b","n")}}};},dirname,basename,join,resolve,sep,lstatSync,readFileSync,protocol:resetSchema.$defs.InactivePublicationProtocol.const,withArtifactRelativeDirectoryV1,validateJsonSchemaSubset,schema:resetSchema,nativeStorageSchema,nativeMountSchema,readNativeImageRetirementFileV1,createHash,observeUnsupportedNativeImagePublicationV1,withIssuedResourceOperationV1},
-     loaded=await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["observeInactivePublicationV1","ownedWorkspaceOfV1"],ports),observe=loaded.observeInactivePublicationV1;
-    if(row.result==="refused"){expect(loaded.ownedWorkspaceOfV1(live,frozen),row.id).toBeUndefined();expect(loaded.ownedWorkspaceOfV1(live,live),row.id).toBe(live);}
+    const ports={requireIssuedResourceControlV1,checkResourceLeaseControl,callerRepositoryRootV1:()=>row.vouched?frozen:live,callerOriginalRootV1:()=>live,ownedWorkspaceOfV1,readNativeCallerAuthorityV1,readIssuedResourceControlCapabilitiesV1,repositoryCacheBudgetV1:(actual:string)=>{requested.push(actual);return{partitions:{nx:{directory:join(actual,".cache","b","n")}}};},dirname,basename,join,resolve,sep,lstatSync,readFileSync,protocol:resetSchema.$defs.InactivePublicationProtocol.const,withArtifactRelativeDirectoryV1,validateJsonSchemaSubset,schema:resetSchema,nativeStorageSchema,nativeMountSchema,readNativeImageRetirementFileV1,createHash,observeUnsupportedNativeImagePublicationV1,withIssuedResourceOperationV1},
+     loaded=await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["observeInactivePublicationV1","requireOwnedWorkspaceV1"],ports),observe=loaded.observeInactivePublicationV1;
+    if(row.result==="refused"){expect(()=>loaded.requireOwnedWorkspaceV1(control,frozen),row.id).toThrow("Exact Original workspace required");expect(requested,row.id).toEqual([]);}
     else{const observed=await observe(frozen,"nx",control);expect(requested,row.id).toEqual([live]);if(row.result==="none")expect(observed,row.id).toBeNull();else{expect(observed?.kind,row.id).toBe(row.result);expect(observed?.directory,row.id).toBe(directory);}}
    }finally{await rm(root,{recursive:true,force:true});}}
-  for(const[key,value]of[["SEMIO_SOURCE_SNAPSHOT",saved.marker],["SEMIO_SOURCE_SNAPSHOT_RECEIPT",saved.receipt]]as const){if(value===undefined)delete process.env[key];else process.env[key]=value;}
  });
 });

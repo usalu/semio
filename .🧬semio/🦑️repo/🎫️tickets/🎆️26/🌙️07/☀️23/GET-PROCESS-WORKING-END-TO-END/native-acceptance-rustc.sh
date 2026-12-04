@@ -23,6 +23,9 @@ if (( compiler_args[(Ie)--test] )); then
             exec "${0:A:h}/editor-lld-rustc.py" "$compiler" "${compiler_args[@]}" -C strip=symbols ;;
           process3d_example_archive_door|process3d_history_archive_door|process3d_undo_latency|process3d_bearbeiten_pane_smoke|process3d_interaction_behavior|process3d_workpiece_window|process3d_workpiece_mesh_import|process3d_panels_inspection|process3d_panels_artifact|process3d_panels_catalogue|process3d_panels_workshop|original_host_configuration)
             if [[ $CARGO_PKG_NAME == semio-s-artifact-process-process3d-editor && $CARGO_MANIFEST_DIR == */🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust ]]; then
+              if [[ ${PROCESS3D_LLD_INLINE_STRIP:-0} == 1 ]]; then
+                SEMIO_PROCESS3D_LLD_INLINE_STRIP=1 exec "${0:A:h}/editor-lld-rustc.py" "$compiler" "${compiler_args[@]}" -C strip=symbols
+              fi
               exec "${0:A:h}/editor-lld-rustc.py" "$compiler" "${compiler_args[@]}" -C strip=symbols
             fi ;;
         esac

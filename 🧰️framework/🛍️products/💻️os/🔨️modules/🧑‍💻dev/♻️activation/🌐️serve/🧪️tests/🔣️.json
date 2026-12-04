@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "required": [
+    "requireReceivedPlaygroundCutControlV1",
+    "requireReceivedPlaygroundExecutionRootV1",
+    "requireReceivedPlaygroundDemandChannelV1",
+    "withSourceCutViteChannelV1",
+    "received?.sourceCut",
+    "sourceDigest:held.sourceDigest"
+  ],
+  "channels": [
+    "received.channel",
+    "received.demand"
+  ]
+}

@@ -48,6 +48,29 @@ export async function readCasPinsV1(root:string,nowMs:number):Promise<Map<string
  return pinned;
 }
 
+/** 📏️ Counts bytes newly protected since a census, conservatively including renewed holders and stopping at the offered amount. */
+export async function casPinnedBytesSinceV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,sinceMs:number,knownHolders:ReadonlySet<string>,nowMs:number,limit:number):Promise<number>{
+ const directory=casPinDirectoryV1(root),digests=new Set<string>();let names:string[];
+ try{names=await readdir(directory);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return 0;return limit;}
+ for(const name of names){
+  if(!name.endsWith(".json")||name.startsWith("."))continue;
+  const file=join(directory,name);let pin:{holder?:string;pid?:number;startMs?:number;expiresAtMs?:number;digests?:unknown};
+  try{
+   const info=await lstat(file);pin=JSON.parse(await readFile(file,"utf8"));
+   if(knownHolders.has(String(pin.holder))&&info.mtimeMs<sinceMs)continue;
+   if(!(Number(pin.expiresAtMs)>nowMs)||!processHolderAliveV1(requireProcessIdentityV1(pin,"cas pin "+name)))continue;
+   if(!Array.isArray(pin.digests))return limit;
+   for(const digest of pin.digests)if(typeof digest==="string"&&DIGEST.test(digest))digests.add(digest);else return limit;
+  }catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;return limit;}
+ }
+ let bytes=0;
+ for(const digest of digests){
+  try{bytes+=(await lstat(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)))).size;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")return limit;}
+  if(bytes>=limit)return limit;
+ }
+ return bytes;
+}
+
 type HeldCasPinsV1={digests:Set<string>;lastWrite:Promise<void>;queued:boolean;leaseMaxMs:number};
 const holds=new Map<string,HeldCasPinsV1>();
 
@@ -131,7 +154,10 @@ const SETTLE_MARGIN_MS_V1=60000;
 type SegmentCursorV1={ino:number;offset:number};
 type LeaseRowV1={at:number;until:number};
 type LeaseStateV1={files:Map<string,SegmentCursorV1>;rows:Map<string,Map<string,LeaseRowV1>>;settled:Map<string,number>;result:Map<string,number>|undefined;settledAt:number;horizon:number};
-const leaseStates=new Map<string,LeaseStateV1>();
+const leaseStates=new Map<string,LeaseStateV1>(),leaseReads=new Map<string,Promise<ReadonlyMap<string,number>>>();
+
+/** 🗓️ How long after its expiry a settled lease is still remembered: as long as compaction keeps its lines (segments nobody appended to for two transient leases), after which the object is a plain candidate of the collector, so the settled digests follow the segments instead of every digest the process ever saw. */
+const SETTLED_RETENTION_MS_V1=2*schema.definitions.Policy.const.transientLeaseMs;
 
 /** 🧽️ Forgets what the process holds of the lease segments of one root (the next read reads them again): the memory a cache server gives back under pressure. */
 export function dropCasTransientsCacheV1(root:string):void{leaseStates.delete(root);}
@@ -153,7 +179,14 @@ function foldLeaseLineV1(rows:LeaseStateV1["rows"],line:string):number{
 }
 
 /** ⏳️ Reads the leases: per digest and holding action the latest line (by its time; a release is such a line with its short grace), then the latest expiry over the actions, over every segment; unreadable lines are skipped. Segments are append-only, so a segment already read is read again only from the byte after its last complete line (a rewritten, shrunk or replaced segment starts the root over): a collection that asks again at every shard costs the new bytes, not the whole history. A digest whose every lease ended `settleMarginMs` ago (before `nowMs` and before the newest line read, so a ledger written in the past is never judged by today's clock) is settled to its latest expiry and its per-action rows are dropped, so the memory of the state follows the leases in force and one number per digest ever leased, not every line of the segments; the answer is the same map until a segment grows (at most one second), so repeated asks build no map. */
-export async function readCasTransientsV1(root:string,requesterLeaseMs:number=REQUESTER_LEASE_MS_V1,slicer:CasSlicerV1=createCasSlicerV1(8),nowMs:number=Date.now(),settleMarginMs:number=SETTLE_MARGIN_MS_V1):Promise<ReadonlyMap<string,number>>{
+export function readCasTransientsV1(root:string,requesterLeaseMs:number=REQUESTER_LEASE_MS_V1,slicer:CasSlicerV1=createCasSlicerV1(8),nowMs:number=Date.now(),settleMarginMs:number=SETTLE_MARGIN_MS_V1):Promise<ReadonlyMap<string,number>>{
+ const read=(leaseReads.get(root)??Promise.resolve(new Map())).catch(()=>undefined).then(()=>readCasTransientsOnceV1(root,requesterLeaseMs,slicer,nowMs,settleMarginMs));
+ const tail=read.finally(()=>{if(leaseReads.get(root)===tail)leaseReads.delete(root);});
+ leaseReads.set(root,tail);
+ return read;
+}
+
+async function readCasTransientsOnceV1(root:string,requesterLeaseMs:number,slicer:CasSlicerV1,nowMs:number,settleMarginMs:number):Promise<ReadonlyMap<string,number>>{
  const directory=casTransientDirectoryV1(root);let names:string[];
  try{names=(await readdir(directory)).filter(name=>name.endsWith(".jsonl")).sort();}catch{leaseStates.delete(root);return new Map();}
  let state=leaseStates.get(root);const infos=new Map<string,{ino:number;size:number}>();
@@ -179,6 +212,7 @@ export async function readCasTransientsV1(root:string,requesterLeaseMs:number=RE
   if(!live){state.settled.set(digest,Math.max(state.settled.get(digest)??0,until));state.rows.delete(digest);}
   await slicer.turn();
  }
+ for(const [digest,until] of state.settled){if(until+SETTLED_RETENTION_MS_V1<horizon)state.settled.delete(digest);await slicer.turn();}
  const leases=new Map<string,number>(state.settled);
  for(const [digest,actions] of state.rows){let until=state.settled.get(digest)??0;for(const [action,row] of actions){const bound=casLeaseUntilV1(action,row,actions,requesterLeaseMs);if(bound>until)until=bound;}if(until>0)leases.set(digest,until);await slicer.turn();}
  state.result=leases;state.settledAt=nowMs;

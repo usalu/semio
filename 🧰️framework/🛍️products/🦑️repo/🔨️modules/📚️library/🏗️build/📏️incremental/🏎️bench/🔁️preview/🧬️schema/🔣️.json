@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/repo/build/bench/preview/schema.json",
+  "title": "Edit To Preview Cycle",
+  "description": "🔁️ The phases a scripted no-op edit cycle is attributed to, the scenarios it runs and the report one run leaves. / Die Phasen, denen ein skriptgesteuerter Leerlauf-Änderungszyklus zugeordnet wird, die Szenarien und der Bericht eines Laufs.",
+  "definitions": {
+    "Text": {"type": "object", "required": ["en", "de"], "additionalProperties": false, "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
+    "Phase": {"type": "string", "enum": ["admission", "compilation", "linking", "publication", "testStart", "other", "uncovered"]},
+    "Policy": {
+      "const": {
+        "version": 1,
+        "profileVariable": "SEMIO_REPO_PROFILE",
+        "profileValue": "json",
+        "maximumRuns": 20,
+        "defaultRuns": 3,
+        "maximumOutputBytes": 33554432,
+        "timeoutMilliseconds": 3600000,
+        "operation": "preview",
+        "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
+        "proofArguments": ["land", "proof"],
+        "environment": {"keep": ["SEMIO_BUILD_BUDGET_MS"], "prefixes": ["SEMIO_FLEET_", "SEMIO_REMOTE_CACHE_", "SEMIO_HOST_CAPACITY_"]},
+        "options": {"valued": ["--project", "--editor-file", "--schema-file", "--scenarios"], "plain": [], "shared": ["--runs", "--root", "--lang", "--file", "--json"]}
+      }
+    },
+    "Phases": {
+      "const": [
+        {"id": "admission", "prefixes": ["leases.", "capacity.", "admission.", "graph.", "selection.", "door.", "boot.", "cli."], "title": {"en": "Admission (leases, capacity, graph, queue)", "de": "Zulassung (Leihen, Kapazität, Graph, Warteschlange)"}},
+        {"id": "linking", "prefixes": ["link.", "linker.", "cargo.link", "rustc.link", "wasm.link"], "title": {"en": "Linking", "de": "Linken"}},
+        {"id": "compilation", "prefixes": ["tool.", "tools.", "nx.", "bazel.", "cargo.", "rustc.", "tsc.", "typecheck.", "dependencies.", "source.", "products.", "rust."], "title": {"en": "Compilation", "de": "Kompilieren"}},
+        {"id": "publication", "prefixes": ["publish.", "publication.", "component.", "bundle.", "hub.", "receipts.", "preview."], "title": {"en": "Publication to the preview", "de": "Veröffentlichung in die Vorschau"}},
+        {"id": "testStart", "prefixes": ["test.", "tests.", "testing."], "title": {"en": "Test startup", "de": "Teststart"}},
+        {"id": "other", "prefixes": [], "title": {"en": "Everything else that is profiled", "de": "Alles übrige Profilierte"}},
+        {"id": "uncovered", "prefixes": [], "title": {"en": "Time no phase covers", "de": "Zeit ohne Phase"}}
+      ]
+    },
+    "Scenarios": {
+      "const": [
+        {"id": "editor-only", "option": "--editor-file", "title": {"en": "Editor-only change", "de": "Änderung nur im Editor"}},
+        {"id": "shared-schema", "option": "--schema-file", "title": {"en": "Shared schema change", "de": "Änderung eines gemeinsamen Schemas"}}
+      ]
+    },
+    "Sample": {
+      "type": "object",
+      "required": ["run", "exit", "wallMs", "processes", "phases"],
+      "additionalProperties": false,
+      "properties": {
+        "run": {"type": "integer", "minimum": 1},
+        "exit": {"type": ["integer", "null"]},
+        "wallMs": {"type": "number", "minimum": 0},
+        "processes": {"type": "integer", "minimum": 0},
+        "phases": {"type": "object", "propertyNames": {"$ref": "#/definitions/Phase"}, "additionalProperties": {"type": "number", "minimum": 0}}
+      }
+    }
+  }
+}

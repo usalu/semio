@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.launcher.script-argv/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tail", "stdin", "marker", "exitCode"],
+  "properties": {
+    "tail": {"type": "array", "items": {"type":"string"}},
+    "stdin": {"type": "string"},
+    "marker": {"type": "string"},
+    "exitCode": {"type": "integer", "minimum": 0, "maximum": 255}
+  }
+}

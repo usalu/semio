@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Literal generated Rust unit command",
+  "$ref": "#/definitions/Launch",
+  "definitions": {
+    "Launch": {
+      "type": "object",
+      "required": ["script", "descriptor", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "script": {"type":"string","maxLength":200,"pattern":"^(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)[^\"\\\\$\u0060:{}\\u0000-\\u001f]+\\.(?:mjs|js|ts)(?![\\s\\S])"},
+        "descriptor": {"type":"string","maxLength":200,"pattern":"^(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)[^\"\\\\$\u0060:{}\\u0000-\\u001f]+/descriptor\\.json(?![\\s\\S])"},
+        "unit": {"type":"string","pattern":"^[a-z][a-z0-9_-]{0,79}(?![\\s\\S])"}
+      }
+    },
+    "Protocol": {
+      "const": {"program":"repo","operation":["unit","compile"],"descriptorFlag":"--descriptor","unitFlag":"--unit","target":"compile","projectPrefix":"rust-unit-"}
+    }
+  }
+}

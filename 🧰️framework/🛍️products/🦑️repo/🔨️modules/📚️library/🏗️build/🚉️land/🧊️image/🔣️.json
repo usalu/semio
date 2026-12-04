@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "roots": [
+    "🧰️framework"
+  ],
+  "loaders": {
+    ".ts": "ts",
+    ".mts": "ts",
+    ".tsx": "tsx",
+    ".js": "js",
+    ".mjs": "js",
+    ".json": "json"
+  },
+  "skipDirectories": [
+    "node_modules",
+    "dist",
+    "target",
+    ".cache",
+    "🤖️generated",
+    "🗑️generated"
+  ],
+  "resolution": {
+    "extensions": [
+      ".ts",
+      ".mts",
+      ".tsx",
+      ".js",
+      ".mjs",
+      ".json"
+    ],
+    "index": "index",
+    "rewrites": {
+      ".js": ".ts",
+      ".mjs": ".mts"
+    }
+  },
+  "capture": {
+    "attempts": 4,
+    "readAttempts": 3,
+    "brokenWaitMilliseconds": 120000,
+    "brokenPollMilliseconds": 2000,
+    "maximumFiles": 20000,
+    "maximumBytes": 268435456
+  },
+  "short": [
+    "checkout",
+    "delete",
+    "status"
+  ],
+  "texts": {
+    "captured": {
+      "en": "[land] tool image {digest}: {files} files, {mebibytes} MiB, captured in {seconds} s; every module of this landing comes from it, peers' later edits apply to the next landing",
+      "de": "[land] Werkzeug-Abbild {digest}: {files} Dateien, {mebibytes} MiB, in {seconds} s erfasst; jedes Modul dieser Landung stammt daraus, spätere Änderungen anderer gelten erst für die nächste Landung"
+    },
+    "unsettled": {
+      "en": "[land] tool image {digest}: the tree kept changing during {attempts} capture passes; the last pass is used",
+      "de": "[land] Werkzeug-Abbild {digest}: der Baum änderte sich während {attempts} Erfassungsläufen weiter; der letzte Lauf wird verwendet"
+    },
+    "broken": {
+      "en": "[land] tool image: {count} module(s) do not parse, first {path}: {message}; waiting up to {seconds} s for the edit to finish",
+      "de": "[land] Werkzeug-Abbild: {count} Modul(e) lassen sich nicht lesen, zuerst {path}: {message}; wartet bis zu {seconds} s auf das Ende der Änderung"
+    },
+    "still-broken": {
+      "en": "[land] tool image: {count} module(s) still do not parse after {seconds} s, first {path}: {message}; the landing goes on with them",
+      "de": "[land] Werkzeug-Abbild: {count} Modul(e) lassen sich nach {seconds} s noch immer nicht lesen, zuerst {path}: {message}; die Landung läuft damit weiter"
+    },
+    "unseen": {
+      "en": "[land] tool image: {count} module(s) were loaded from the live tree because no module of the image names them, first {path}",
+      "de": "[land] Werkzeug-Abbild: {count} Modul(e) wurden aus dem Arbeitsbaum geladen, weil kein Modul des Abbilds sie nennt, zuerst {path}"
+    }
+  }
+}

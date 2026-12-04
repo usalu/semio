@@ -20,7 +20,7 @@ import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
 import {environmentDigestV1,environmentPartsV1} from "../🕰️generations/🌍️environment/🟨️.mjs";
 import {diffEnvironmentV1,edgeConsumersV1} from "../🕰️generations/🧵️edge-reads/🟨️.mjs";
 import type {EnvironmentPartsV1,EnvironmentStoredPartsV1} from "../🕰️generations/🧵️edge-reads/🟨️.mjs";
-import {requireBuildOwnerRegistryAuthorityV1,javascriptManagerV1,GRAPH_LIMITS_V1} from "../🔐️authority/🟦️.ts";
+import {requireBuildOwnerRegistrySourceV1,javascriptManagerV1,GRAPH_LIMITS_V1} from "../🔐️authority/🟦️.ts";
 import {generationScopeV1,generationFilesV1,generationCustodyV1} from "../🛑️custody/🟦️.ts";
 
 
@@ -31,7 +31,7 @@ export type GenerationPrefetchRequestV1={readonly generation:number;readonly dir
 /** 🌐️ Fills the project records of the owners whose roots are in `roots` without assembling anything, as the plan stage `inference` of the plan guard (the slice service names the stage and operation of a plan that grows past its memory; the worker farm it starts is bounded by the same budget, `planFarmWorkersV1`): the inference the build runs for them with the options it runs it with (so the records are the ones the build finds warm), without the test and policy contributions, the edges and the environment. */
 export async function prefetchBuildGraphProjectsV1(root:string,registry:BuildOwnerRegistryV1,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,files:readonly string[],roots:ReadonlySet<string>,hooks:OwnerHooksV1={}):Promise<number> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);registry=readBuildOwnerRegistryV1(registry);
-  requireBuildOwnerRegistryAuthorityV1(registry,JSON.parse(pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8"))));
+  requireBuildOwnerRegistrySourceV1(registry,pinnedAuthorityReadV1(join(root,"📋️build-owners.json"),()=>observationV1.observedFs.readFileSync(join(root,"📋️build-owners.json"),"utf8")));
   const owner=await import("../📥️inference/🟨️.mjs");checkResourceLeaseControl(phaseControl);
   const context={workspaceRoot:root,invocation,phaseControl,registry,setupShare:setupShareV1(invocation),ownerSignal:hooks.signal};
   hooks.signal?.throwIfAborted();

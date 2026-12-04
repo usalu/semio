@@ -4,7 +4,6 @@ use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::canv
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::gumball::Fem2dGumballConfig;
 use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::Fem2dLabels;
 use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::fem2d_measure_action;
-use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::FEM2D_PLAY_CONTROLLER_ID;
 use semio_framework_pack_json::json;
 use semio_plugin::WindowMeasure;
 
@@ -13,7 +12,7 @@ pub const UTILITY_ID: &str = FEM2D_UTILITY_TRANSFORM;
 /// 🎛️ Utility Options when the Transform utility is active, read from the model window's gumball config.
 pub fn measure(config: &Fem2dGumballConfig, labels: &Fem2dLabels) -> WindowMeasure {
     WindowMeasure::Group {
-        id: format!("{FEM2D_PLAY_CONTROLLER_ID}-utility-options-transform"),
+        id: "fem2d-play-utility-options-transform".into(),
         label: String::new(),
         default_open: Some(true),
         active_utility_id: Some(UTILITY_ID.into()),

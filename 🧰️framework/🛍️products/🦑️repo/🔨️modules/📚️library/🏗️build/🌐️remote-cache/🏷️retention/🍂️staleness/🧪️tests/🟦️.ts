@@ -61,3 +61,26 @@ test("the publish gate refuses a declaration whose sources differ, looks again a
  expect((await stalenessOnArrivalV1(declareV1({kind:"rust-unit",toolchain:sha("t1"),sources:[{path:"gone.rs",sha256:sha("x")}],externs:[]}),input))?.reason).toBe("deleted");
  expect((await stalenessOnArrivalV1(declaration("v1-replicated-late","t1"),{...input,toolchains:new Set([sha("t2")])}))?.reason).toBe("toolchain");
 });
+
+const seeded=(seed:number)=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+const randomScenario=(seed:number):Scenario=>{
+ const next=seeded(seed),pick=<T>(rows:readonly T[]):T=>rows[Math.floor(next()*rows.length)]!,files=Array.from({length:8},(_,index)=>`f${index}.rs`),kinds=["rust-unit","rust-unit","build-script-run","stage-output","graph"],entries:EntryRowV1[]=[],now=10_000_000,grace=600_000;
+ for(let index=0;index<40;index++){
+  const earlier=entries.slice(0,index),declared=next()<0.85,sources=Object.fromEntries(Array.from({length:next()<0.4?0:1+Math.floor(next()*3)},()=>[pick(files),`v${Math.floor(next()*2)}`]));
+  entries.push({key:`k${index}`,storedAt:next()<0.15?now-Math.floor(next()*grace):0,refs:[`blob:k${index}`,...next()<0.2?[`blob:shared${Math.floor(next()*3)}`]:[]],declared,...declared?{kind:pick(kinds),toolchain:next()<0.9?"t1":"t2",sources,externs:earlier.length===0?[]:Array.from({length:Math.floor(next()*3)},()=>next()<0.1?"blob:gone":`blob:${pick(earlier).key}`),self:`self:k${index}`,units:earlier.length===0||next()<0.6?[]:[`self:${pick(earlier).key}`]}:{}});
+ }
+ const tree=Object.fromEntries(files.flatMap(path=>next()<0.1?[]:[[path,`v${Math.floor(next()*2)}`]]));
+ return {name:`seed ${seed}`,now,grace,toolchains:next()<0.5?null:["t1"],retired:next()<0.5?[]:[{blob:"blob:gone",path:pick(files),content:"v0"}],tree,entries,expected:{}} as unknown as Scenario;
+};
+
+test.skipIf(!python)("200 seeded acyclic scenarios: the index judge reaches the verdicts of the independent Python model",async()=>{
+ const scenarios=Array.from({length:200},(_,index)=>randomScenario(20261204+index)),units=(scenario:Scenario)=>({...scenario,entries:scenario.entries.map((row:EntryRowV1)=>row.declared?{...row,units:(row.units??[]).map(name=>sha(name)),self:row.self===undefined?undefined:sha(row.self)}:row)});
+ const result=Bun.spawnSync([python!,"-I",oracle],{stdin:new TextEncoder().encode(JSON.stringify({scenarios:scenarios.map(units)})),stdout:"pipe",stderr:"pipe"});
+ expect(result.exitCode,result.stderr.toString()).toBe(0);
+ const model=JSON.parse(result.stdout.toString()) as Record<string,string>[];
+ for(const [index,scenario] of scenarios.entries()){
+  const root=directory("random"),tree=await openTreeDigestsV1(root);write(root,scenario.tree);
+  const verdicts=await judgeStalenessV1(entriesOf(scenario),{now:scenario.now,graceMilliseconds:scenario.grace,digest:tree.digest,toolchains:scenario.toolchains===null?undefined:new Set(scenario.toolchains.map(sha)),retired:tombstonesOf(scenario)});
+  expect<unknown>(Object.fromEntries([...verdicts].map(([key,verdict])=>[key,label(verdict)])),scenario.name).toEqual(model[index]);
+ }
+},120_000);

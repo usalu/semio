@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "same",
+      "before": "a",
+      "after": "a",
+      "expected": "a",
+      "platform": "linux",
+      "expectedPlatform": "linux",
+      "arch": "x64",
+      "expectedArch": "x64",
+      "status": 0,
+      "valid": true
+    },
+    {
+      "id": "changed",
+      "before": "a",
+      "after": "b",
+      "expected": "a",
+      "platform": "linux",
+      "expectedPlatform": "linux",
+      "arch": "x64",
+      "expectedArch": "x64",
+      "status": 0,
+      "valid": false
+    },
+    {
+      "id": "wrong-issuer",
+      "before": "a",
+      "after": "a",
+      "expected": "b",
+      "platform": "linux",
+      "expectedPlatform": "linux",
+      "arch": "x64",
+      "expectedArch": "x64",
+      "status": 0,
+      "valid": false
+    },
+    {
+      "id": "wrong-platform",
+      "before": "a",
+      "after": "a",
+      "expected": "a",
+      "platform": "win32",
+      "expectedPlatform": "linux",
+      "arch": "x64",
+      "expectedArch": "x64",
+      "status": 0,
+      "valid": false
+    },
+    {
+      "id": "failure",
+      "before": "a",
+      "after": "a",
+      "expected": "a",
+      "platform": "linux",
+      "expectedPlatform": "linux",
+      "arch": "x64",
+      "expectedArch": "x64",
+      "status": 1,
+      "valid": false
+    }
+  ]
+}

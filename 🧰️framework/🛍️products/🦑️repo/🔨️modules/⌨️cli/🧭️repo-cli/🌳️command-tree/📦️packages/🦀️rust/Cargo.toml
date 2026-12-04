@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-repo-cli-command-tree"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native repository command catalogue, flag declarations and localized command help"
+
+[package.metadata.semio]
+role = "library"
+id = "repo-cli-command-tree"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
+semio-framework-repo-cli-verbs = { path = "../../../🚦️verbs/📦️packages/🦀️rust" }
+semio-framework-repo-metrics = { path = "../../../../../📊️metrics/📦️packages/🦀️rust" }
+semio-framework-repo-model = { path = "../../../../../📐️model/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

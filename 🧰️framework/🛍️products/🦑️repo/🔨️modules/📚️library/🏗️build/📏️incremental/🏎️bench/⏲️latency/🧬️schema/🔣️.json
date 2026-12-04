@@ -7,6 +7,24 @@
     "Text": {"type": "object", "required": ["en", "de"], "additionalProperties": false, "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
     "Group": {"type": "string", "enum": ["door", "graph", "source", "tools", "leases", "children", "other", "uncovered"]},
     "Trip": {"type": "string", "enum": ["graphService", "cacheLookup", "spawn"]},
+    "Labels": {"const": {
+      "command": {"en": "Command", "de": "Befehl"},
+      "metric": {"en": "Metric", "de": "Messgröße"},
+      "value": {"en": "Median", "de": "Median"},
+      "budget": {"en": "Budget", "de": "Budget"},
+      "ratio": {"en": "Ratio", "de": "Verhältnis"},
+      "status": {"en": "Status", "de": "Status"},
+      "unmeasured": {"en": "unmeasured", "de": "nicht gemessen"},
+      "ok": {"en": "ok", "de": "ok"},
+      "warn": {"en": "WARN over budget", "de": "WARNUNG über Budget"},
+      "breach": {"en": "BREACH over twice the budget", "de": "VERLETZT über dem Doppelten des Budgets"},
+      "wall": {"en": "wall ms", "de": "Laufzeit ms"},
+      "phase": {"en": "phase ms", "de": "Phase ms"},
+      "trips": {"en": "round trips", "de": "Rundreisen"},
+      "failed": {"en": "failed", "de": "fehlgeschlagen"},
+      "skipped": {"en": "skipped", "de": "übersprungen"},
+      "speed": {"en": "Speed factor", "de": "Geschwindigkeitsfaktor"}
+    }},
     "Status": {"type": "string", "enum": ["ok", "warn", "breach", "unmeasured"]},
     "Policy": {
       "const": {
@@ -53,6 +71,8 @@
         "args": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
         "title": {"$ref": "#/definitions/Text"},
         "wallMs": {"type": "integer", "minimum": 1},
+        "expectedExit": {"type": "integer", "minimum": 0, "maximum": 255, "default": 0},
+        "toleranceMs": {"type": "integer", "minimum": 0},
         "phases": {"type": "object", "propertyNames": {"$ref": "#/definitions/Group"}, "additionalProperties": {"type": "integer", "minimum": 0}},
         "trips": {"type": "object", "propertyNames": {"$ref": "#/definitions/Trip"}, "additionalProperties": {"type": "integer", "minimum": 0}}
       }

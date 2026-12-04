@@ -120,6 +120,13 @@ pub(super) fn close_accepted_failure_causes_step(entry:usize,value:&mut Option<O
  for (selected,keep) in[(origin,input_identity.is_some()),(cleanup_origin,false)]{if selected.is_some()&&!keep{if !OriginalSourceHeaderReceipt::pay(cx,1,std::mem::size_of_val(selected),1)?{return Ok(false)}selected.take();return Ok(false)}}Ok(true)
 }
 
+/// 🧹️ Retires direct internal failures that never entered the fixed-receipt protocol.
+pub(super) fn close_unadvertised_failure_causes_step(value:&mut Option<OriginalTurnFailure>,value_retirement:&mut std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<OriginalTurnFailure>>>,cleanup:&mut Option<OriginalTurnFailure>,cleanup_retirement:&mut std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<OriginalTurnFailure>>>,publication:&mut super::RetainedOriginalFailurePublication,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ if !publication.terminal_is_empty(){publication.close_on_source(cx)?;return Ok(false)}
+ if !super::close_source_slot(value,value_retirement,cx)?||!super::close_source_slot(cleanup,cleanup_retirement,cx)?{return Ok(false)}
+ Ok(true)
+}
+
 fn close_lifecycle_parts(entry:usize,ui:&mut super::original_ui_arena::OriginalGuestUiArena,jobs:&mut semio_framework_actor_job_state::OriginalActorJobState,legacy_blocked:bool,value:&mut Option<OriginalTurnFailure>,value_retirement:&mut std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<OriginalTurnFailure>>>,cleanup:&mut Option<OriginalTurnFailure>,cleanup_retirement:&mut std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<OriginalTurnFailure>>>,publication:&mut super::RetainedOriginalFailurePublication,origin:&mut Option<OriginalActorFailureOrigin>,cleanup_origin:&mut Option<OriginalActorFailureOrigin>,input_identity:&mut Option<crate::original_input::OriginalActorInputFailureIdentity>,quiescent:&mut bool,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
  if legacy_blocked||jobs.is_registered()||jobs.has_source()||jobs.has_output(){return Ok(false)}
  if !ui.terminal_is_empty(){loop{let before=(cx.retained_progress(),cx.fuel_remaining());ui.close_step(cx)?;if ui.terminal_is_empty(){break}if cx.retirement_should_yield()||before==(cx.retained_progress(),cx.fuel_remaining()){return Ok(false)}}}if !close_accepted_failure_causes_step(entry,value,value_retirement,cleanup,cleanup_retirement,publication,origin,cleanup_origin,input_identity.as_ref(),cx)?{return Ok(false)}

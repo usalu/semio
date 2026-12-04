@@ -1,0 +1,208 @@
+[
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "",
+        [
+          "rId1"
+        ]
+      ],
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "id": "rId3",
+    "index": 1,
+    "expected": "insert:1"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "modify",
+    "id": "rId2",
+    "index": null,
+    "expected": "modify:1"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "id": "rId1",
+    "index": 0,
+    "expected": "remove:0"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "remove",
+    "id": "rId1",
+    "index": 1,
+    "expected": "invalid"
+  },
+  {
+    "owner": "missing",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "id": "rId2",
+    "index": 0,
+    "expected": "invalid"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId1"
+        ]
+      ]
+    ],
+    "kind": "modify",
+    "id": "rId1",
+    "index": null,
+    "expected": "invalid"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "id": "rId1",
+    "index": 0,
+    "expected": "invalid"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1"
+        ]
+      ]
+    ],
+    "kind": "insert",
+    "id": "rId2",
+    "index": 4,
+    "expected": "invalid"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2",
+          "rId3"
+        ]
+      ]
+    ],
+    "kind": "move",
+    "id": "rId1",
+    "index": 0,
+    "to": 2,
+    "expected": "move:0:2"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1",
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "move",
+    "id": "rId1",
+    "index": 1,
+    "to": 0,
+    "expected": "invalid"
+  },
+  {
+    "owner": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owners": [
+      [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+        [
+          "rId1"
+        ]
+      ],
+      [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        [
+          "rId99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+        ]
+      ]
+    ],
+    "kind": "modify",
+    "id": "rId99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+    "expected": "modify:0"
+  },
+  {
+    "owner": "sheet.xml",
+    "owners": [
+      [
+        "sheet.xml",
+        [
+          "rId1"
+        ]
+      ],
+      [
+        "sheet.xml",
+        [
+          "rId2"
+        ]
+      ]
+    ],
+    "kind": "modify",
+    "id": "rId1",
+    "expected": "invalid"
+  }
+]

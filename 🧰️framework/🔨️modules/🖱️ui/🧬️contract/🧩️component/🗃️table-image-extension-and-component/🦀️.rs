@@ -5,8 +5,8 @@ use super::*;
 /// 📊️ Props for `Component::Table` — a column-headed data table. The header lives HERE, as props, and [Design notes](README.md#source-notes-5).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TableProps {
     /// 🏷️ The table's accessible name — what assistive technology announces on entering it.
     pub label: Label,
@@ -50,8 +50,8 @@ pub struct TableProps {
 /// documents.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct TableRowProps {
     /// 📝️ The row's cells, positional to the table's `columns`.
     pub cells: crate::UiFixedList<crate::UiText>,
@@ -78,8 +78,8 @@ impl TableRowProps {
 /// 🖼️ Props for `Component::Image`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct ImageProps {
     pub src: crate::UiText,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -93,8 +93,8 @@ pub struct ImageProps {
 /// 🧩️ Props for `Component::Extension` — the old `ExternalSlot`. `params_json: String` becomes [Design notes](README.md#source-notes-85).
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", rename_all = "camelCase")]
 pub struct ExtensionProps {
     pub extension: crate::UiText,
     /// ⚠️ Decision: `crate::UiValue` is referenced, not defined, here. The packet brief's explicit [Design notes](README.md#source-notes-97).
@@ -105,9 +105,9 @@ pub struct ExtensionProps {
 /// 🧱️ The closed set of things a [`crate::UiNodeRecord`] can render. [Design notes](README.md#source-notes-107).
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
-#[value(crate = "::semio_framework_value", tag = "type", rename_all = "camelCase")]
 #[expect(clippy::large_enum_variant, reason = "Typed copy and retirement account for inline component bytes; boxing variants would require separate allocation credits.")]
 #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]
+#[value(crate = "::semio_framework_value", tag = "type", rename_all = "camelCase")]
 pub enum Component {
     Container(ContainerProps),
     Text(TextProps),

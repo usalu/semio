@@ -1,0 +1,179 @@
+import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
+import { accessSync, constants, statSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, readFileSync, realpathSync, renameSync, rmSync, chmodSync } from "node:fs";
+import { homedir } from "node:os";
+import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
+import { validateJsonSchemaSubset } from "../../../../../🔨️modules/🧬️schema/✅️validator/🟦️.ts";
+import { provisionBootstrapRuntimeV1, readBootstrapFileV1 } from "./🧊️runtime.mjs";
+import { prepareBootstrapWorkspaceV1 } from "./🔗️workspace.mjs";
+
+const policy = JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json", import.meta.url), "utf8")).const;
+const source = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../.."));
+const windows = process.platform === "win32", suffix = windows ? ".exe" : "";
+const say = (en, de) => console.error(`[semio] ${en}\n[semio] ${de}`);
+const bounded = path => isAbsolute(path) && path.length <= policy.maximumPath && !/[\r\n\0]/.test(path);
+
+/** 🧰️ Compiles just the standalone native seed before the managed compiler is available. */
+export function bootstrapSeedArgumentsV1(seed, output) {
+    return ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols",seed,"-o",output];
+}
+
+function directory(path) {
+    if (!bounded(path)) throw Error("Absolute bounded bootstrap directory required");
+    mkdirSync(path, {recursive:true, mode:0o700});
+    if (!lstatSync(path).isDirectory() || relative(realpathSync(path), path)) throw Error("Physical bootstrap directory required");
+    return path;
+}
+
+function pinnedFile(file, maximum) {
+    const facts = lstatSync(file);
+    if (!facts.isFile() || facts.size <= 0 || facts.size > maximum) throw Error("Physical pinned bootstrap input required: " + file);
+    return facts;
+}
+
+function publication(file) {
+    const descriptor = openSync(file, constants.O_RDONLY);
+    try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
+}
+
+function replaceable(file) {
+    const existing = lstatSync(file, {throwIfNoEntry:false});
+    return !existing || existing.isFile();
+}
+
+/** 🧷️ Keeps an already identical physical seed at its existing path. */
+export function sameBootstrapExecutableV1(file,digest,check) {
+    if (!lstatSync(file,{throwIfNoEntry:false})?.isFile()) return false;
+    try { return nativeRepoDigestV1(file,check,process.platform)===digest; }
+    catch { check(); return false; }
+}
+
+/** 🦀️ Locates the provisioned rustup executable for the exact dated toolchain lookup. */
+export function bootstrapRustupV1(cargoHome, searchPath) {
+    const binary = "rustup" + suffix;
+    const directories = searchPath.split(delimiter).map(entry => windows ? entry.replace(/^"(.*)"$/u, "$1") : entry);
+    for (const directory of [join(cargoHome, "bin"), ...directories]) {
+        if (!isAbsolute(directory)) continue;
+        const candidate = join(directory, binary);
+        if (!bounded(candidate)) continue;
+        try {
+            if (!statSync(candidate).isFile()) continue;
+            accessSync(candidate, constants.X_OK);
+            return candidate;
+        } catch (error) {
+            if (!["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code)) throw error;
+        }
+    }
+    throw Error("Provisioned rustup executable required / Eingerichtetes rustup-Programm erforderlich");
+}
+
+async function install(destination) {
+    if (!["darwin","linux","win32"].includes(process.platform)) throw Error("Qualified native platform required");
+    destination = directory(resolve(destination));
+    const executable = join(destination, policy.binary + suffix);
+    if (!bounded(executable) || !bounded(join(destination, ".repo-stage-000000", policy.binary + suffix))) throw Error("Bootstrap executable exceeds the path bound");
+    if (!replaceable(executable)) throw Error("Owned bootstrap executable required");
+    const toolchain = join(source, policy.toolchain);
+    pinnedFile(toolchain, 4096);
+    const registryFile=join(source,policy.registry), seed=join(dirname(fileURLToPath(import.meta.url)),policy.seed);
+    const registryBytes=readBootstrapFileV1(registryFile,1 << 20,()=>{});
+    if (!registryBytes || relative(realpathSync(registryFile),registryFile)) throw Error("Physical pinned bootstrap registry required");
+    const digest=createHash("sha256").update(registryBytes).digest("hex"), registry=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(registryBytes));
+    const schema=JSON.parse(readFileSync(new URL("../🗂️registry/🧬️schema/🔣️.json",import.meta.url),"utf8"));
+    if (validateJsonSchemaSubset(schema,registry).length) throw Error("Malformed pinned bootstrap registry");
+    pinnedFile(seed,65536);
+    const build=registry.implementation.entries.build;
+    if (JSON.stringify(build.prefix)!=='["repo"]' || build.runtime && build.runtime!==registry.selected ||
+        typeof build.script!=="string" || build.script.split("/").some(part=>!part || [".",".."].includes(part) || /[\\:\0]/.test(part))) throw Error("Exact registered build entry required");
+    const entry=join(source,build.script);
+    pinnedFile(entry,1 << 20);
+    const channels = [...readFileSync(toolchain, "utf8").matchAll(/^channel\s*=\s*"(nightly-\d{4}-\d{2}-\d{2})"\s*$/gm)];
+    if (channels.length !== 1) throw Error("Exact dated Rust toolchain required");
+    const channel = channels[0][1];
+    const cargoHome = resolve(process.env.CARGO_HOME || join(homedir(), ".cargo"));
+    const rustup = bootstrapRustupV1(cargoHome, process.env.PATH ?? "");
+    let child, interrupted = false;
+    const abort = new AbortController();
+    const stop = () => {
+        interrupted = true;
+        abort.abort();
+        if (!child?.pid) return;
+        if (windows) spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], {stdio:"ignore", windowsHide:true}).on("error", () => child?.kill());
+        else try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill(); }
+    };
+    const check = () => { if (interrupted) throw Error("Bootstrap cancelled / Einrichtung abgebrochen"); };
+    const run = (binary, args, environment, cwd, capture = false) => new Promise((accept, reject) => {
+        check();
+        const handle = spawn(binary, args, {cwd, env:environment, detached:!windows, windowsHide:true, stdio:["ignore", capture ? "pipe" : "inherit", "inherit"]});
+        child = handle;
+        let output = "", overrun = false;
+        handle.stdout?.setEncoding("utf8").on("data", chunk => {
+            if (output.length + chunk.length > 4096) { overrun = true; handle.kill(); }
+            else output += chunk;
+        });
+        handle.on("error", reject);
+        handle.on("close", code => {
+            child = undefined;
+            if (interrupted || code !== 0 || overrun) reject(Error(`${binary} exited with status ${code}`));
+            else accept(output.trim());
+        });
+    });
+    const env = {...process.env, RUSTUP_AUTO_INSTALL:"0"};
+    delete env.RUSTUP_TOOLCHAIN;
+    delete env.RUSTUP_FORCE_UPDATE;
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
+    let stage;
+    try {
+        const tool = async name => {
+            const file = await run(rustup, ["which", "--toolchain", channel, name], env, destination, true);
+            if (!bounded(file)) throw Error("Exact pinned compiler executable required");
+            pinnedFile(file, 512 << 20);
+            return file;
+        };
+        const rustc=await tool("rustc");
+        const {path:runtime,version}=await provisionBootstrapRuntimeV1(source,registry,abort.signal,check,async(binary,expected)=>{
+            if (await run(binary,["--version"],env,destination,true)!==expected) throw Error("Pinned Bun version probe failed");
+        });
+        prepareBootstrapWorkspaceV1(source,check);
+        say(`Building the native seed with ${channel}…`, `Nativer Starter wird mit ${channel} gebaut…`);
+        stage = mkdtempSync(join(destination, ".repo-stage-"));
+        const candidate = join(stage, policy.binary + suffix);
+        await run(rustc,bootstrapSeedArgumentsV1(seed,candidate),{...env,SEMIO_SEED_ROOT:source,SEMIO_SEED_RUNTIME:runtime,SEMIO_SEED_BUILD:entry,SEMIO_SEED_REGISTRY:policy.registry,SEMIO_SEED_REGISTRY_SHA256:digest},destination);
+        chmodSync(candidate, 0o755);
+        const expected=nativeRepoDigestV1(candidate,check,process.platform);
+        if (await run(candidate,["--semio-seed-probe"],env,source,true)!==version || nativeRepoDigestV1(candidate,check,process.platform)!==expected) throw Error("Original native seed failed its probe");
+        publication(candidate);
+        check();
+        const currentRegistry=readBootstrapFileV1(registryFile,1 << 20,check);
+        if (!currentRegistry?.equals(registryBytes) || relative(realpathSync(registryFile),registryFile)) throw Error("Bootstrap registry changed during preparation");
+        if (!replaceable(executable)) throw Error("Owned bootstrap executable required");
+        if (sameBootstrapExecutableV1(executable,expected,check)) {
+            say(`Verified repository command already prepared at ${executable}`, `Geprüfter Repo-Befehl liegt bereits unter ${executable}`);
+            return;
+        }
+        renameSync(candidate, executable);
+        if (!windows) publication(destination);
+        say(`Verified repository command prepared at ${executable}`, `Geprüfter Repo-Befehl liegt unter ${executable}`);
+    } catch (error) {
+        if (interrupted) process.exitCode = 130;
+        throw error;
+    } finally {
+        if (stage !== undefined) rmSync(stage, {recursive:true, force:true});
+        process.removeListener("SIGINT", stop);
+        process.removeListener("SIGTERM", stop);
+    }
+}
+
+if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+    try {
+        const [destination, ...extra] = process.argv.slice(2);
+        if (!destination || extra.length) throw Error("Exact bootstrap destination required");
+        await install(destination);
+    } catch (error) {
+        say(`Native repository bootstrap failed: ${error.message}`, `Native Repo-Einrichtung fehlgeschlagen: ${error.message}`);
+        process.exitCode ||= 1;
+    }
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "ageMs": 0,
+    "stale": false,
+    "expected": "grace"
+  },
+  {
+    "ageMs": 86399999,
+    "stale": false,
+    "expected": "grace"
+  },
+  {
+    "ageMs": 86400000,
+    "stale": false,
+    "expected": "unreached"
+  },
+  {
+    "ageMs": 101,
+    "stale": true,
+    "expected": "stale"
+  },
+  {
+    "ageMs": 99,
+    "stale": true,
+    "expected": "grace"
+  }
+]

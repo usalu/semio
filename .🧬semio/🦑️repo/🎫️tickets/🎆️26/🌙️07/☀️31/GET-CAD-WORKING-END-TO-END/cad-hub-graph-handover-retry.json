@@ -1,0 +1,58 @@
+[
+  {
+    "live": true,
+    "exit": 2,
+    "planning": true,
+    "executed": false,
+    "decision": "wait"
+  },
+  {
+    "live": false,
+    "exit": null,
+    "planning": true,
+    "executed": false,
+    "decision": "wait"
+  },
+  {
+    "live": false,
+    "exit": 0,
+    "planning": true,
+    "executed": true,
+    "decision": "complete"
+  },
+  {
+    "live": false,
+    "exit": 1,
+    "planning": true,
+    "executed": false,
+    "decision": "retry"
+  },
+  {
+    "live": false,
+    "exit": 124,
+    "planning": true,
+    "executed": false,
+    "decision": "refuse"
+  },
+  {
+    "live": false,
+    "exit": 1,
+    "planning": false,
+    "executed": false,
+    "decision": "refuse"
+  },
+  {
+    "live": false,
+    "exit": 2,
+    "planning": true,
+    "executed": true,
+    "decision": "refuse"
+  },
+  {
+    "live": false,
+    "exit": 143,
+    "planning": true,
+    "executed": false,
+    "decision": "refuse"
+  }
+]

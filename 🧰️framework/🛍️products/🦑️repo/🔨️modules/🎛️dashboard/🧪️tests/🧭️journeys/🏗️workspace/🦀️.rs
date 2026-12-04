@@ -20,7 +20,8 @@ pub fn journey_fixture() -> serde_json::Value {
 
 /// 📜️ Immutable fixture behavior, executed with the isolated workspace as its working directory.
 pub fn fixture_script() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🧫️fixtures/🧭️journeys/🏗️workspace/📜️script.ts").canonicalize().unwrap()
+    let manifest = std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from).unwrap_or_else(|| std::env::current_dir().unwrap());
+    manifest.join("../../../🧫️fixtures/🧭️journeys/🏗️workspace/📜️script.ts").canonicalize().unwrap()
 }
 
 /// 🔢️ The sentinel ports of the fixture manifest that every copy replaces by free ones.
@@ -86,7 +87,7 @@ impl Workspace {
         Self::with_fixture_tool(name, "workspaceTerminal")
     }
 
-    fn with_fixture_tool(name: &str, key: &str) -> Self {
+    pub fn with_fixture_tool(name: &str, key: &str) -> Self {
         let workspace = Self::new(name);
         let path = workspace.root.join("📋️project.json");
         let mut manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
@@ -97,6 +98,66 @@ impl Workspace {
         manifest["metadata"]["semio"]["dashboard"]["tools"].as_array_mut().unwrap().push(tool);
         std::fs::write(path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
         workspace
+    }
+
+    /// 🎯️ The authored Test File declaration, optionally observed by a fixture at the process boundary.
+    pub fn with_test_file_tool() -> Self { Self::test_file_tool(true) }
+
+    fn test_file_tool(argument_probe: bool) -> Self {
+        let workspace = Self::new("test file launcher");
+        let project = workspace.root.join("📋️project.json");
+        let root = semio_framework_test_fixtures::repo_root!().join("📋️project.json");
+        let authored: serde_json::Value = serde_json::from_slice(&std::fs::read(root).unwrap()).unwrap();
+        let tools = |value: &serde_json::Value| value.pointer("/metadata/semio/dashboard/tools").unwrap().as_array().unwrap().clone();
+        let fixture = journey_fixture();
+        let mut tool = tools(&authored).into_iter().find(|row| row["id"] == fixture["testFileLaunch"]["toolId"]).unwrap();
+        let command = tool["command"].as_array_mut().unwrap();
+        assert_eq!(command[0], "repo");
+        if argument_probe { command.splice(..1, ["bun".into(), fixture_script().display().to_string().into(), "test-file-argv".into()]); }
+        let mut local: serde_json::Value = serde_json::from_slice(&std::fs::read(&project).unwrap()).unwrap();
+        local.pointer_mut("/metadata/semio/dashboard/tools").unwrap().as_array_mut().unwrap().push(tool);
+        std::fs::write(project, serde_json::to_vec_pretty(&local).unwrap()).unwrap();
+        workspace
+    }
+
+    /// 🧪️ Pairs the unchanged Test File declaration with the invoking Repo gate and its native plan laws.
+    pub fn native_test_file(path: &str) -> (Self, Vec<(String, String)>) {
+        let workspace = Self::test_file_tool(false);
+        let checkout = semio_framework_test_fixtures::repo_root!();
+        let registry_path = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
+        let policy_root = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file";
+        let policy_path = format!("{policy_root}/🔣️.json");
+        let registry: serde_json::Value = serde_json::from_slice(&std::fs::read(checkout.join(registry_path)).unwrap()).unwrap();
+        let policy: serde_json::Value = serde_json::from_slice(&std::fs::read(checkout.join(&policy_path)).unwrap()).unwrap();
+        let mut files = vec![registry_path.to_owned(), registry["language"]["protocol"].as_str().unwrap().into(), policy_path,
+            format!("{policy_root}/🧬️schema/🔣️.json"), format!("{policy_root}/📖️texts/🔣️.json"),
+            "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json".into()];
+        files.extend(policy["tables"].as_array().unwrap().iter().map(|row| row["table"].as_str().unwrap().to_owned()));
+        for file in files {
+            let target = workspace.root.join(&file);
+            assert!(target.to_string_lossy().encode_utf16().count() <= 256, "test-file law path too long: {}", target.display());
+            std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+            std::fs::copy(checkout.join(file), target).unwrap();
+        }
+        std::fs::write(workspace.root.join("package.json"), r#"{"workspaces":[]}"#).unwrap();
+        let test_file = workspace.root.join(path);
+        let module = test_file.parent().unwrap();
+        std::fs::create_dir_all(module).unwrap();
+        std::fs::write(module.join("go.mod"), "module fixture.test/journey\n").unwrap();
+        std::fs::write(test_file, "package journey\n").unwrap();
+        let executable = std::env::var_os("SEMIO_TOOL_REPO").map(PathBuf::from).expect("the owning Repo launcher is required");
+        let name = if cfg!(windows) { "repo.exe" } else { "repo" };
+        assert!(executable.is_absolute() && executable.is_file() && executable.file_name().unwrap().eq_ignore_ascii_case(std::ffi::OsStr::new(name)), "expected absolute Repo launcher");
+        let executable_dir = executable.parent().unwrap();
+        let inherited_path = std::env::var_os("PATH").unwrap_or_default();
+        let paths = std::env::join_paths(std::iter::once(executable_dir.to_path_buf()).chain(std::env::split_paths(&inherited_path))).unwrap();
+        let mut env = workspace.env();
+        env.extend([("PATH".into(), paths.into_string().unwrap()), ("SEMIO_WORKSPACE_ROOT".into(), workspace.root.display().to_string()),
+            ("SEMIO_REPO_PROFILE".into(), "1".into()), ("SEMIO_SOURCE_SNAPSHOT_MODE".into(), "off".into()), ("SEMIO_BUILD_TOOL".into(), "semio".into())]);
+        for key in ["SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_USED", "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "SEMIO_SOURCE_SNAPSHOT_FRESH"] {
+            env.push((key.into(), String::new()));
+        }
+        (workspace, env)
     }
 
     /// 💾️ The bounded local preference journal of this isolated test workspace.
@@ -144,7 +205,6 @@ impl Workspace {
             ("SEMIO_DASHBOARD_RENDERER".into(), String::new()),
             ("SEMIO_DASHBOARD_LAYOUT".into(), String::new()),
             ("SEMIO_DASHBOARD_PREFIX".into(), String::new()),
-            ("SEMIO_REPO_IMPLEMENTATION".into(), "rust".into()),
         ]
     }
 

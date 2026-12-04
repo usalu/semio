@@ -32,7 +32,7 @@ fn the_script_produces_one_history(ctx: &Context) -> Result<Outcome, String> {
         let input = step.get("input").cloned().unwrap_or(Json::Object(Vec::new()));
         let line = match step.str("op").as_str() {
             "list" => {
-                let names: Vec<String> = aggregate.list().iter().map(|todo| todo.id.clone()).collect();
+                let names: Vec<String> = aggregate.list().map_err(|error| error.to_string())?.iter().map(|todo| todo.id.clone()).collect();
                 format!("list ok {}", names.join(","))
             }
             "find" => match aggregate.find(&input.str("id")) {

@@ -231,6 +231,12 @@ impl<'cursor, 'storage, S: db_io_core::WalStorage> WalCommittedTransaction<'curs
         }
     }
 
+    /// 🧾️ Borrows the current retained record with its exact replay control for bounded readers.
+    pub fn record_and_control(&mut self) -> Result<(&WalRecord, &mut WalCursorControl), DbError> {
+        let record = self.cursor.record.as_ref().ok_or_else(|| DbError::Corrupt("wal committed body is not borrowed".to_string()))?;
+        Ok((record, &mut self.cursor.raw.control))
+    }
+
     pub fn close_record_step(&mut self) -> Result<bool, DbError> {
         let record = self.cursor.record.as_mut().ok_or_else(|| DbError::Corrupt("wal committed body is not borrowed".to_string()))?;
         if record.close_step()? {

@@ -92,3 +92,77 @@ A subsequent non-incremental retry on December 1 compiled until E0428 from two c
 The later December 2 non-incremental isolated retry passed its Cargo `drawing_` selection: six passed, including both independently decoded Demo PNG fixtures and multi-turn Unicode CAD title/cancellation. The captured executable had SHA-256 `074919253580afec39c005104b6534b589cdc9e2923b130e8b31f39e26700d70` (337,005,704 bytes). Its unfiltered serial run under a 1,500 MB repo capacity grant passed all 16 tests, including `raster_diagnostic_matches_neutral_oracle_and_limits_samples`, independent PDF/SVG/PNG oracles, and cancellation laws. It used the real writer `CARGO_MANIFEST_DIR` and the repository Cargo policy 128 MiB `RUST_MIN_STACK`. Initial direct invocations with 16 MiB stack and then repository-root manifest directory respectively failed for stack exhaustion and fixture paths; neither is a product test failure. This exact binary includes the diagnostic law but does not establish a fresh component build or browser proof.
 
 The Draw composition native surface is distinct from the artifact writer and the Wasmtime guest: `semio-hub-draw` contains three laws for Viewer immutability, shared editor/viewer dialect, and mounted serializer release. The declared `@semio-tech/draw-plugin:test` composes that native package and `semio-hub-draw-guest-tests` and depends on a component. The narrower direct diagnostic from `🌎️hub/🧩️compositions/🖍️draw/📦️packages/🦀️rust` is `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-hub-draw --lib -- --nocapture` under normal capacity; it does not replace the composed owner or guest. The formerly completed shared writer lane `pcc62c3` is gone, so current native surface cache reuse has not been established.
+
+## Full editor replacement admission
+
+Managed session 70324 received a 3,000 MiB physical grant and captured 177,634 files in `sha256:00dc77efc937b4d4324fe97583a63f7a6b5bd5c2b35839111b7f78985ac595cd`. The current child’s working directory and matching receipt identify the managed root. The Drawing workspace manifest, its lockfile, the editor companion manifest and the canvas export law match the corresponding live files byte-for-byte. The workspace and companion both name the existing PDF graph-projection package, and the captured canvas law still opens the emitted download through that package’s `decode_pdf`. Test execution is pending. The 4,096 MiB Wasm publisher reached the physical admission queue and is waiting for memory.
+
+While the wire and redo grants were retiring, the sampled host memory was held partly by the system filesystem event service and normal replica work. The old Cargo cache watcher is intentionally detached, bounded by its owner policy and supports concurrent commands. No process was classified as abandoned or stopped.
+
+## Full editor source admission
+
+Editor session 70324 passed source admission for all 874 units, 6,039 files and 98,804,855 bytes. The exact Cargo child started at 197.126 seconds in the matched phase ledger, and the transcript reached 89 compiler announcements. The full editor test census remains pending.
+
+## Full editor cancellation during compilation
+
+Session 70324 exited 137 after 163 compile announcements and before a test census. The host-capacity warden’s record at 1796310542984 names Cargo controller PID 4665, action `cancel`, reason `danger` and trigger `compressed`. The admitted unit plan and selected Drawing and PDF input proof remain valid for snapshot `00dc77efc937`. Cargo wrote back the Drawing workspace lockfile through the managed publisher, and the final wrapper report recorded 97 live changes in the broader workspace inventory. The 3,500 MB Wasm publisher request remained live.
+
+## Full editor rerun after guard cancellation
+
+Replacement session 76339 is queued with a 3,000 MiB physical request and one compiler job. It uses the same full editor test package and shared prototype store, with `SEMIO_DIAGNOSTICS=timing` to identify measured input-stage costs. The prior command is terminal and the reviewed reports contain no immutable editor executable tied to its source receipt. The same shared compiler store can reuse eligible units where their identities match. The older 3,500 MB publisher request remains live. Fleet placement found no worker combining enough memory with a Ready checkout.
+
+## Guard retry captured current editor inputs
+
+Session 76339 was admitted when the gate sampled 5,771 MB available with a separate 2,048 MB floor. The reserved request is 3,000 MB with one job. Its managed child is running from a slot whose receipt names `sha256:7d9c07716c8f43981d67108897cb21f004b9a3da8f22f1cf9e0a9b2f7fde70aa` and 177,678 files. The Drawing workspace manifest, its current lockfile, editor companion manifest and PDF canvas law were rehashed and are byte-identical to their live files. The targeted timing stream is present. No native test verdict has been produced.
+
+## Editor preparation timing
+
+On session 76339, the live `SEMIO_DIAGNOSTICS=timing` stream recorded 75.994 seconds in `cargo.body.prepare`, almost all in its child. It also recorded completed `cargo.registry.sources-intact` rows of 32.724 and 43.574 seconds at the same reported depth. Cargo graph planning was 7.080 seconds and source admission 4.014 seconds. Nesting and work owned by separate child processes prevent interpreting the rows as an exhaustive exclusive timing sum. The greatest measured costs in those rows were preparation and registry checking.
+
+## Registry checks around dependency fetch
+
+The two long registry intact checks bracket a 1.733-second dependency fetch and follow the separate preparation child. The ready-storage owner holds exclusive fetch and compiler custody, checks or repairs the extracted sources, conditionally fetches dependencies, then checks the sources again before publishing the registry receipt. Existing per-file digest and archive-listing caches avoid some rehashing while the owner still enumerates the extracted trees.
+
+A future optimization can retain a bounded verification witness for each package under the existing custody. Reuse requires exact lockfile and archive identity plus reliable whole-tree evidence covering existing and added files. A proven immutable extracted registry generation can supply that evidence. An unchanged request alone cannot, because the fetch may change the filesystem between checks. Preserve the final source and archive rechecks before compiler consumption. No registry policy was changed.
+
+## Guard retry terminal verdict and retained executable audit
+
+Session 76339 exited 137 after 163 compile announcements, before any test census. Warden alarm `42536.aee4935a@1796311535178` identifies danger from compression and a 613 MB Cargo controller, within the 3,000 MB reservation. The earlier cancelled run also had 163 announcements, but their final units differ: pack async in the earlier run and the async timer in this run. The matching count alone does not implicate a failing compiler unit.
+
+The managed historical lane `p905281` once linked and entered a 75-test first editor companion run, but the lane is no longer retained. That test binary predates fixture extractor repairs and was terminated before a passing census. A recorded rustc argument file is not an immutable executable or source receipt. The separate 65-test passing companion does not cover the first companion. The accepted full suite remains a managed shared-store Cargo invocation. No duplicate local editor was spawned alongside the queued publisher.
+
+## Independent editor-labeled orchestration
+
+A separate local grant labeled `semio-s-artifact-draw-drawing-editor-tests` had owner PID 2349, operation `cargo-orchestration` and a 1,536 MB reservation. Its matching child PID 13774 recorded `cargo:check` and input preparation. The inspected owner records do not establish a full command, immutable source receipt, or native test result. The orchestration was left undisturbed and supplies no editor test verdict. The standalone descriptor session remains live in admission.
+
+### Native editor companion submitted independently
+
+After the retained Wasm retry reached terminal exit 1, the signed fleet check still showed zero Ready workers. Four peers reported otherwise claimable memory headroom. The full first native editor companion was submitted from its Drawing workspace as managed session 48399 with one CPU job and a 4,096 MiB reservation, using `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test -p semio-s-artifact-draw-drawing-editor-tests --lib`. It is waiting at scheduler position 1. No test census exists yet. The user-facing port 6064 dev server is independently live in session 96711 with HMR off. There is no competing Wasm retry.
+
+### Native editor reuse audit
+
+The previously captured editor test lanes `p905281` and `p360c20` are absent. No completed exact test executable and passing receipt can be established from those cancelled runs. The typed remote native-source owner can run the exact package on a compatible ready worker, while the inspected route carries no prior executable transfer. Managed session 48399 remained live across seven bounded polls and had not passed scheduler admission. Its writer-queue records continued to change position, with the live dev heartbeat visible in some samples. No second compiler was submitted.
+
+### Native editor admitted to capture
+
+Session 48399 acquired its one-job 4,096 MiB reservation at 6,504 MiB available and reached the registered Cargo source capture. The managed owner is live. Neither a source digest nor a test census had appeared at this observation. The signed fleet conjunction again returned zero Ready workers even though six had measured candidate headroom.
+
+### Native editor snapshot and source admission passed
+
+The full editor session 48399 captured source `bbc6e2e1ddb1` with 178,102 files in 66.14 seconds. Its Cargo owner admitted all 870 local source units, 6,020 files and 75,667,636 bytes. Cargo emitted its first compile announcement. The host briefly held the proc-macro2 build script while swapping. The same managed handle remained live and no test census or assertion result had appeared.
+
+### Native editor 4 GiB run ended before tests
+
+Session 48399 exited 137 after 359 Cargo compile announcements, on the captured source `bbc6e2e1ddb1`. The warden cancelled repository-command PID 77442 at `1796337066541` for danger/compressed. It held 663 MiB within its attributed 2,472 MiB grant. No test census or assertion ran. Draw dev session 96711 still returned HTTP 200 on port 6064 with HMR off. The refreshed signed fleet conjunction found zero Ready peers, including six candidates with otherwise claimable memory headroom. There is no live compiler or native test of ours after this terminal result.
+
+### Warm recovery after graph workers exited
+
+The cancelled run wrote into the managed lane `.cache/b/r/m/u/l/pba42b3`. That lane and its prototype build tree still exist with recent artifact timestamps. It contains an editor package directory but no verified complete test executable or passing receipt. The host briefly guarded two detached graph workers measured at 969 and 909 MiB. The warden's attributed 249 MiB amount was an ancestor remote-execution grant, distinct from the inference wave's fit limit. Both worker PIDs and their pool parent then disappeared. The exact process and ownership check found no live orphan, so no signal or manual cleanup was performed. The subsequent host sample had 6,610 MiB available, normal pressure and a calm warden. With the user-facing dev still returning HTTP 200 and no Ready fleet worker, I submitted managed warm editor retry 83159 with the same owner path and 4,096 MiB reservation. Any reuse still depends on the new run's source and artifact validation.
+
+### Warm editor capture reached compilation
+
+The active Cargo child's working directory identifies the managed `d0a4d36ca56a` checkout. In that checkout, the Drawing workspace manifest, lockfile and first editor companion root match their live counterparts byte-for-byte. The managed source gate completed all 870 local units, with 6,020 files, 68,831,782 bytes and 86 recorded read operations. Cargo emitted seven compile announcements. Whether previous artifacts were reused remains unverified, and no tests have run. The same managed handle remains live and the separate dev endpoint returns HTTP 200.
+
+### Warm editor was cancelled under critical pressure
+
+Session 83159 exited 137 after 523 compile announcements and before any tests. The host memory warden killed repository-command PID 41563 at `1796340310601` for danger/compressed. It held 799 MiB within its attributed 3,052 MiB grant. The alarm recorded 2,263 MiB available and 65.06 MiB/s swap. The compiler image briefly had 11.9 GiB available and managed reclamation recovered 0.8 GiB. Draw dev continued responding and loaded in a fresh browser tab. The subsequent host sample recovered to 6,593 MiB available with a calm warden.

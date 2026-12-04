@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "rows":[
+    {"id":"root-reference","observations":[{"kind":"exists","path":"@ROOT/inputs","fact":true},0],"valid":true},
+    {"id":"nested-reference","observations":[{"kind":"exists","path":"@ROOT/inputs","fact":true},{"kind":"analysis","path":"@ROOT/a.rs","fact":{"nestedObservations":[0]}},1],"valid":true},
+    {"id":"empty","observations":[],"valid":true},
+    {"id":"forward-reference","observations":[{"kind":"analysis","path":"@ROOT/a.rs","fact":{"nestedObservations":[0]}},0],"valid":false},
+    {"id":"record-after-index","observations":[{"kind":"exists","path":"@ROOT/inputs","fact":true},0,{"kind":"exists","path":"@ROOT/other","fact":true}],"valid":false},
+    {"id":"undefined-root","observations":[0],"valid":false},
+    {"id":"unknown-observation","observations":[{"kind":"unknown","path":"@ROOT/inputs","fact":true},0],"valid":false}
+  ]
+}

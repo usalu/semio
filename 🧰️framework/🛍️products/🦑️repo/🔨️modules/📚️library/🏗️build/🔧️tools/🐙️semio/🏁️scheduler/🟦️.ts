@@ -4,18 +4,23 @@ import {dirname,join,resolve} from "node:path";
 import {gitV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🌿️git/🟦️.ts";
 import {ToolErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🏃️run/🟦️.ts";
 import {semioActionKeyV1,semioCanonicalV1,semioHashV1,semioSelectFilesV1,type SemioEntryV1,type SemioEventV1,type SemioRecordTaskV1,type SemioRecordV1,type SemioStatusV1} from "../🟦️.ts";
-import {SemioStoreV1,semioFileDigestV1} from "../🗄️store/🟦️.ts";
+import {semioCacheInputDigestsV1,type SemioCacheInputPortV1} from "../📥️cache-inputs/🟦️.ts";
+import {SemioStoreV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
+import type {SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
 import type {SemioExecutorV1} from "../🚀️exec/🟦️.ts";
 import {readReadinessDeclarationV1,resolveReadinessV1,watchReadinessV1,type ReadinessWatchV1} from "../../../🟢️readiness/🟦️.ts";
-import {buildCacheDecisionV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
+import {buildCacheDecisionV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskPlanV1,type BuildTaskRequestV1,type BuildTaskV1} from "../../../🧮️task-model/🟦️.ts";
 import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
 
 /** 🔌️ What a run needs from the outside: the workspace, the stores, how to list files, how to run a task body, the environment, a clock and a log. */
-export type SemioPortsV1=Readonly<{workspace:string;store:SemioStoreV1;remote?:SemioRemoteV1;inventory():Promise<readonly string[]>;execute:SemioExecutorV1;environment:Readonly<Record<string,string|undefined>>;now():number;write(chunk:string):void;runtime?(command:string,signal:AbortSignal):Promise<string>}>;
+export type SemioPortsV1=Readonly<{workspace:string;store:SemioStoreV1;remote?:SemioRemoteV1;inventory(signal:AbortSignal):Promise<readonly string[]>;execute:SemioExecutorV1;environment:Readonly<Record<string,string|undefined>>;now():number;write(chunk:string):void;runtime?(command:string,signal:AbortSignal):Promise<string>;actionKey?:SemioActionKeyPortV1;cacheInputs?:SemioCacheInputPortV1}>;
 /** 🎛️ Cancellation and progress of one run. */
 export type SemioHooksV1=Readonly<{signal:AbortSignal;onEvent?:(event:SemioEventV1)=>void|Promise<void>;onSettled?:()=>void|Promise<void>}>;
 
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const inventoryPolicy=schema.definitions.Policy.const;
 const EXCLUDED=new Set([".git",".🧬semio",".cache", ".r",".nx","node_modules","target","dist","build","coverage",".venv","__pycache__"]);
 const order=(left:string,right:string)=>left<right?-1:left>right?1:0;
 
@@ -27,24 +32,48 @@ async function insideGitV1(workspace:string):Promise<boolean>{
  }
 }
 
-/** 📚️ Lists the workspace's source files: Git's tracked and untracked-but-not-ignored files; a walk that skips the declared excluded directories only where Git cannot be asked (the workspace is no Git work tree, or the Git tool is not installed). A Git failure inside a work tree (timeout, damaged index) fails with its reason instead of changing the file set and so the cache keys. */
-export async function semioInventoryV1(workspace:string):Promise<string[]>{
+/** 📚️ Lists the workspace's source files: Git's present tracked and untracked-but-not-ignored files; a walk that skips the declared excluded directories only where Git cannot be asked (the workspace is no Git work tree, or the Git tool is not installed). A Git failure inside a work tree (timeout, damaged index) fails with its reason instead of changing the file set and so the cache keys. */
+export async function semioInventoryV1(workspace:string,signal?:AbortSignal):Promise<string[]>{
+ signal?.throwIfAborted();
  if(await insideGitV1(workspace)){
-  let result:Awaited<ReturnType<typeof gitV1>>|undefined;
-  try{result=await gitV1(["-c","core.fsmonitor=false","ls-files","-co","--exclude-standard","-z"],{cwd:workspace});}
+  const files=new Set<string>(),removed=new Set<string>(),pending=Buffer.alloc(inventoryPolicy.maximumInventoryPathBytes+2);
+  let length=0,records=0,totalBytes=0,result:Awaited<ReturnType<typeof gitV1>>|undefined;
+  const consume=(raw:Uint8Array)=>{
+   signal?.throwIfAborted();
+   totalBytes+=raw.byteLength;
+   if(totalBytes>inventoryPolicy.maximumInventoryBytes)throw Error("Bounded Git inventory required / Begrenztes Git-Dateiverzeichnis erforderlich");
+   const bytes=Buffer.from(raw.buffer,raw.byteOffset,raw.byteLength);
+   for(let at=0;at<bytes.length;){
+    const delimiter=bytes.indexOf(0,at),end=delimiter<0?bytes.length:delimiter;
+    if(length+end-at>pending.length)throw Error("Bounded Git inventory path required / Begrenzter Git-Dateipfad erforderlich");
+    if(delimiter<0){bytes.copy(pending,length,at,end);length+=end-at;break;}
+    if(++records>inventoryPolicy.maximumInventoryRecords)throw Error("Bounded Git inventory required / Begrenztes Git-Dateiverzeichnis erforderlich");
+    if(length!==0)bytes.copy(pending,length,at,end);
+    const row=length===0?bytes.toString("utf8",at,end):pending.toString("utf8",0,length+end-at),path=row.slice(2);
+    if(row[1]!==" "||!path||!"HSMRCK?U".includes(row[0]!))throw Error("Closed Git inventory status required / Gültiger Git-Dateistatus erforderlich");
+    if(!path.split("/").some(part=>EXCLUDED.has(part))){
+     if(row[0]==="R")removed.add(path);else files.add(path);
+    }
+    length=0;at=delimiter+1;
+   }
+  };
+  try{result=await gitV1(["-c","core.fsmonitor=false","ls-files","-co","-d","-t","--exclude-standard","-z"],{cwd:workspace,signal,onStdoutChunk:consume});}
   catch(error){if(!(error instanceof ToolErrorV1)||error.code!=="tool-missing")throw error;}
   if(result){
    if(result.status!==0)throw Error(`Git could not list the files of ${workspace} (status ${result.signal??result.status}): ${result.stderr.trim()}\nGit konnte die Dateien von ${workspace} nicht auflisten (Status ${result.signal??result.status}): ${result.stderr.trim()}`);
-   return [...new Set(result.stdout.split("\0").filter(Boolean))].filter(path=>!path.split("/").some(part=>EXCLUDED.has(part))).sort(order);
+   if(length!==0)throw Error("Complete Git inventory required / Vollständiges Git-Dateiverzeichnis erforderlich");
+   for(const path of removed)files.delete(path);
+   return [...files].sort(order);
   }
  }
- return semioFilesystemInventoryV1(workspace);
+ return semioFilesystemInventoryV1(workspace,signal);
 }
 
 /** 🌳️ Lists an independent workspace without inheriting an enclosing checkout's ignore rules. */
-export async function semioFilesystemInventoryV1(workspace:string):Promise<string[]>{
+export async function semioFilesystemInventoryV1(workspace:string,signal?:AbortSignal):Promise<string[]>{
  const files:string[]=[],pending=[""];
  while(pending.length){
+  signal?.throwIfAborted();
   const directory=pending.pop()!;
   for(const entry of await readdir(join(workspace,directory),{withFileTypes:true})){
    const path=directory?directory+"/"+entry.name:entry.name;
@@ -54,15 +83,35 @@ export async function semioFilesystemInventoryV1(workspace:string):Promise<strin
  return files.sort(order);
 }
 
+type SlotWaiter={grant:()=>void;refuse:(reason:unknown)=>void;next?:SlotWaiter};
+
 class Slots{
- private free:number;private readonly queue:(()=>void)[]=[];
- constructor(count:number){this.free=count;}
- acquire(signal:AbortSignal):Promise<void>{
-  if(signal.aborted)return Promise.reject(signal.reason??Error("Cancelled"));
-  if(this.free>0){this.free--;return Promise.resolve();}
-  return new Promise((accept,refuse)=>{const grant=()=>{signal.removeEventListener("abort",abort);accept();},abort=()=>{const at=this.queue.indexOf(grant);if(at>=0)this.queue.splice(at,1);refuse(signal.reason??Error("Cancelled"));};this.queue.push(grant);signal.addEventListener("abort",abort,{once:true});});
+ private free:number;
+ private first:SlotWaiter|undefined;
+ private last:SlotWaiter|undefined;
+ constructor(count:number,private readonly signal:AbortSignal){
+  this.free=count;
+  signal.addEventListener("abort",()=>{
+   for(let waiter=this.first;waiter;waiter=waiter.next)waiter.refuse(signal.reason);
+   this.first=this.last=undefined;
+  },{once:true});
  }
- release():void{const next=this.queue.shift();if(next)next();else this.free++;}
+ acquire():Promise<void>{
+  if(this.signal.aborted)return Promise.reject(this.signal.reason);
+  if(this.free>0){this.free--;return Promise.resolve();}
+  return new Promise((grant,refuse)=>{
+   const waiter={grant,refuse};
+   if(this.last)this.last.next=waiter;else this.first=waiter;
+   this.last=waiter;
+  });
+ }
+ release():void{
+  const waiter=this.first;
+  if(!waiter){this.free++;return;}
+  this.first=waiter.next;
+  if(!this.first)this.last=undefined;
+  waiter.grant();
+ }
 }
 
 type Outcome=Readonly<{status:SemioStatusV1;digest:string}>;
@@ -72,26 +121,27 @@ const READY:Outcome=Object.freeze({status:"executed",digest:"none"}),LOST:Outcom
 
 /** 🏗️ Runs a request: plans the closure, restores every task whose action key is cached locally or remotely, executes the others with at most `parallel` at a time, stores their outputs, skips what depends on a failure, and stops on cancellation. Continuous tasks (servers) start first, count as ready when they say so (printed marker, declared readiness probe, or their process starting), hold no slot, and run until the closure completes or the run is cancelled; tasks that depend on one wait for its readiness only. `onSettled` fires once every regular task finished without failure, which is where a watcher starts. The run record tells what each task did. */
 export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1,ports:SemioPortsV1,hooks:SemioHooksV1):Promise<SemioRecordV1>{
- const plan=planBuildTasksV1(graph,request),ids=Object.keys(plan.tasks).sort(order),total=ids.length;
- const own=new AbortController(),signal=AbortSignal.any([hooks.signal,own.signal]),slots=new Slots(Math.max(1,request.parallel??availableParallelism()));
- const records:SemioRecordTaskV1[]=[],results=new Map<string,Promise<Outcome>>(),digests=new Map<string,Promise<string>>(),services=new Map<string,Deferred>(),runtimes=new Map<string,Promise<string>>();
- let done=0,inventory:Promise<readonly string[]>|undefined,closing=false;
- const continuous=(id:string)=>plan.tasks[id]!.definition.continuous===true,required=(id:string)=>ids.some(other=>plan.tasks[other]!.dependencies.includes(id));
+ return runPlannedSemioTasksV1(graph,request,planBuildTasksV1(graph,request),ports,hooks);
+}
+
+/** 🏁️ Executes a task closure already planned against the same issued graph. */
+export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTaskRequestV1,plan:BuildTaskPlanV1,ports:SemioPortsV1,hooks:SemioHooksV1):Promise<SemioRecordV1>{
+ const ids=Object.keys(plan.tasks).sort(order),total=ids.length,prerequisites=new Set(ids.flatMap(id=>plan.tasks[id]!.dependencies));
+ const own=new AbortController(),signal=AbortSignal.any([hooks.signal,own.signal]),slots=new Slots(Math.max(1,request.parallel??availableParallelism()),signal);
+ const records:SemioRecordTaskV1[]=[],results=new Map<string,Promise<Outcome>>(),services=new Map<string,Deferred>(),runtimes=new Map<string,Promise<string>>();
+ let done=0,inventory:Promise<readonly string[]>|undefined,closing=false,failed=false;
+ const continuous=(id:string)=>plan.tasks[id]!.definition.continuous===true,required=(id:string)=>prerequisites.has(id);
  const emit=async(event:Omit<SemioEventV1,"done"|"total">)=>{if(hooks.onEvent)await hooks.onEvent({...event,done,total});};
- const digest=(path:string)=>{let known=digests.get(path);if(!known){known=semioFileDigestV1(join(ports.workspace,path));digests.set(path,known);}return known;};
+ const digest=semioCacheInputDigestsV1(ports.workspace,signal,ports.cacheInputs);
  const service=(id:string):Deferred=>{let known=services.get(id);if(!known){let accept!:(outcome:Outcome)=>void;const promise=new Promise<Outcome>(resolve=>{accept=resolve;});known={promise,accept};services.set(id,known);}return known;};
  const outputsOf=(task:BuildTaskV1)=>(task.definition.outputs??[]).map(pattern=>pattern.replaceAll("{projectRoot}",task.root==="."?"":task.root).replaceAll("{projectName}",task.project).replaceAll("{workspaceRoot}/","").replaceAll("{workspaceRoot}","").replace(/^\.\//u,"").replace(/^\/+/u,""));
  const finish=async(task:BuildTaskV1,started:number,status:SemioStatusV1,outputs:string,detail:Partial<SemioRecordTaskV1>={}):Promise<Outcome>=>{
+  if(status==="failed")failed=true;
   done++;records.push({id:task.id,status,startedMs:started,endedMs:ports.now(),...detail});
   await emit({kind:"end",task:task.id,status});
   return {status,digest:outputs};
  };
- const schedule=(id:string):Promise<Outcome>=>{
-  let known=results.get(id);
-  if(!known){known=(continuous(id)?serve(plan.tasks[id]!):work(plan.tasks[id]!)).catch(error=>{own.abort(error);throw error;});results.set(id,known);}
-  return known;
- };
- const waitFor=(dependency:string)=>continuous(dependency)?(schedule(dependency),service(dependency).promise):schedule(dependency);
+ const waitFor=(dependency:string)=>continuous(dependency)?service(dependency).promise:results.get(dependency)!;
  const serve=async(task:BuildTaskV1):Promise<Outcome>=>{
   const ready=service(task.id);
   const dependencies=await Promise.all(task.dependencies.map(waitFor)),started=ports.now();
@@ -122,8 +172,9 @@ export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskReques
   const dependencies=await Promise.all(task.dependencies.map(waitFor)),started=ports.now();
   if(signal.aborted)return finish(task,started,"cancelled","none");
   if(dependencies.some(row=>row.status==="failed"||row.status==="skipped"||row.status==="cancelled"))return finish(task,started,"skipped","none",{reason:"dependency"});
-  try{await slots.acquire(signal);}catch{return finish(task,started,"cancelled","none");}
+  try{await slots.acquire();}catch{return finish(task,started,"cancelled","none");}
   try{
+   signal.throwIfAborted();
    await emit({kind:"start",task:task.id});
    let decision=buildCacheDecisionV1(task,request.skipCache===true);
    const outputs=outputsOf(task),declared=task.definition.outputs,optional=(task.definition.metadata as {semio?:{optionalOutputs?:unknown}}|undefined)?.semio?.optionalOutputs===true;
@@ -133,12 +184,13 @@ export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskReques
     const inputs=buildTaskInputsV1(graph,task);
     if(inputs.some(input=>input.kind==="unsupported"||input.kind==="runtime"&&!ports.runtime))decision={cache:false,reason:"unsupported-input"};
     else{
-     inventory??=ports.inventory();
+     inventory??=ports.inventory(signal);
      const files=semioSelectFilesV1(await inventory,inputs.flatMap(input=>input.kind==="file"&&!input.exclude?[input.pattern]:[]),[...inputs.flatMap(input=>input.kind==="file"&&input.exclude?[input.pattern]:[]),...outputs.flatMap(path=>[path,path+"/**"])]);
-     const rows=await Promise.all(files.map(async path=>[path,await digest(path)] as const));
+     const digests=await digest(files),rows=files.map((path,index)=>[path,digests[index]!] as const);
      const external=inputs.flatMap(input=>input.kind==="external"?input.names.map(name=>[`external:${name}`,semioHashV1(semioCanonicalV1((graph.externalNodes??{})[name]??(graph.externalNodes??{})["npm:"+name]??null))] as const):[]);
      const runtime=await Promise.all(inputs.flatMap(input=>input.kind==="runtime"?[input.command]:[]).map(async command=>{let known=runtimes.get(command);if(!known){known=ports.runtime!(command,signal);runtimes.set(command,known);}return [`runtime:${command}`,await known] as const;}));
-     key=semioActionKeyV1({task:task.id,execution:task.definition.execution,args:task.args,outputs:declared??[],files:rows,environment:[...inputs.flatMap(input=>input.kind==="environment"?[[input.name,ports.environment[input.name]??""] as const]:[]),...external,...runtime],dependencies:task.dependencies.map(dependency=>[dependency,(dependencies[task.dependencies.indexOf(dependency)]??LOST).digest] as const)});
+     signal.throwIfAborted();
+     key=await (ports.actionKey??semioActionKeyV1)({task:task.id,execution:task.definition.execution,args:task.args,outputs:declared??[],files:rows,environment:[...inputs.flatMap(input=>input.kind==="environment"?[[input.name,ports.environment[input.name]??""] as const]:[]),...external,...runtime],dependencies:task.dependencies.map((dependency,index)=>[dependency,dependencies[index]!.digest] as const)},signal);
     }
    }
    const restore=async(entry:SemioEntryV1,source:"local"|"remote")=>{await ports.store.restore(ports.workspace,entry,signal);return finish(task,started,"restored",entry.digest,{source,key:entry.key});};
@@ -148,7 +200,8 @@ export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskReques
     try{result=task.definition.execution.kind==="noop"?{exitCode:0}:await ports.execute(task,held,ports.write);}
     catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");return finish(task,started,"failed","none",{reason:String((error as Error).message??error)});}
     if(result.exitCode!==0)return finish(task,started,"failed","none",{exitCode:result.exitCode});
-    const captured=await ports.store.capture(ports.workspace,task.id,key??"0".repeat(64),outputs,key!==undefined,signal);
+    const captured=await ports.store.capture(ports.workspace,task.id,key??"0".repeat(64),outputs,key!==undefined,held);
+    held.throwIfAborted();
     if(captured.missing.length&&refuseMissing)return finish(task,started,"failed","none",{reason:`Declared output was not produced: ${captured.missing.join(", ")}`});
     if(key!==undefined){
      await ports.store.publish(captured.entry);
@@ -161,7 +214,7 @@ export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskReques
     if(local)return await restore(local,"local");
     if(ports.remote&&request.skipRemoteCache!==true){
      const bytes=await ports.remote.get(key,signal);
-     if(bytes){try{const entry=await unpackSemioEntryV1(bytes,key,(sha,body)=>ports.store.putBlob(sha,body));await ports.store.publish(entry);return await restore(entry,"remote");}catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");}}
+     if(bytes){try{const entry=await unpackSemioEntryV1(bytes,key,(sha,body)=>ports.store.putBlob(sha,body));signal.throwIfAborted();await ports.store.publish(entry);return await restore(entry,"remote");}catch(error){if(signal.aborted)return finish(task,started,"cancelled","none");}}
     }
     return await ports.store.withFlight(key,signal,execute);
    }
@@ -170,19 +223,34 @@ export async function runSemioTasksV1(graph:BuildGraphV1,request:BuildTaskReques
    if(signal.aborted)return finish(task,started,"cancelled","none");
    return finish(task,started,"failed","none",{reason:String((error as Error).message??error)});
   }finally{
+   if(request.bail===true&&failed)own.abort(Error("Bail"));
    slots.release();
-   if(request.bail===true&&records.some(row=>row.status==="failed"))own.abort(Error("Bail"));
   }
  };
- const all=ids.map(schedule),regular=ids.filter(id=>!continuous(id));
  try{
-  await Promise.all(regular.map(schedule));
-  if(!records.some(row=>row.status==="failed")&&!signal.aborted&&hooks.onSettled)await hooks.onSettled();
-  await Promise.all(plan.selected.filter(continuous).map(schedule));
+  for(const id of ids){
+   if(results.has(id))continue;
+   const pending=[{id,next:0}],active=new Set([id]);
+   while(pending.length){
+    const frame=pending.at(-1)!,task=plan.tasks[frame.id]!;
+    if(frame.next<task.dependencies.length){
+     const dependency=task.dependencies[frame.next++]!;
+     if(results.has(dependency))continue;
+     if(active.has(dependency)||!Object.hasOwn(plan.tasks,dependency))throw Error(`Closed Semio task dependencies required: ${task.id} → ${dependency}\nGeschlossene Semio-Aufgabenabhängigkeiten erforderlich: ${task.id} → ${dependency}`);
+     active.add(dependency);pending.push({id:dependency,next:0});
+    }else{
+     results.set(task.id,(continuous(task.id)?serve(task):work(task)).catch(error=>{own.abort(error);throw error;}));
+     pending.pop();active.delete(task.id);
+    }
+   }
+  }
+  await Promise.all(ids.filter(id=>!continuous(id)).map(id=>results.get(id)!));
+  if(!failed&&!signal.aborted&&hooks.onSettled)await hooks.onSettled();
+  await Promise.all(plan.selected.filter(continuous).map(id=>results.get(id)!));
  }finally{
   closing=true;own.abort(Error("The selected task closure completed"));
-  await Promise.allSettled(all);
+  await Promise.allSettled(results.values());
  }
- const failed=records.some(row=>row.status==="failed"),cancelled=hooks.signal.aborted;
+ const cancelled=hooks.signal.aborted;
  return {version:1,exitCode:cancelled?130:failed?1:0,cancelled,tasks:records};
 }

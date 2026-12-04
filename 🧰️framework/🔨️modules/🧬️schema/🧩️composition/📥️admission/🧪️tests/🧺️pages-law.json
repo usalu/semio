@@ -1,0 +1,21 @@
+{
+  "pageRows": 8,
+  "pageCount": 8,
+  "cancelAfter": [
+    0,
+    1,
+    7,
+    8
+  ],
+  "underfunded": "pending",
+  "full": "ready",
+  "released": "empty",
+  "row": [
+    "members",
+    "child",
+    "artifact",
+    "s.test.member",
+    "v1",
+    "all"
+  ]
+}

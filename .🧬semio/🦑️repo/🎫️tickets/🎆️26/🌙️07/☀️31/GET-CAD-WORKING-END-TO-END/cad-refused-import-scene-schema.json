@@ -1,0 +1,120 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "before",
+      "after",
+      "accepted"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "before": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "meshId",
+            "position",
+            "rotation",
+            "scale"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "meshId": {
+              "type": "string"
+            },
+            "position": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "rotation": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "scale": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "geometry": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "after": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "meshId",
+            "position",
+            "rotation",
+            "scale"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "meshId": {
+              "type": "string"
+            },
+            "position": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "rotation": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "scale": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "geometry": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

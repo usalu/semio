@@ -1,0 +1,8 @@
+[
+  {"shape": "chain", "tasks": 8000, "parallel": 4, "stop": "complete", "exitCode": 0},
+  {"shape": "chain", "tasks": 8000, "parallel": 4, "stop": "failure", "exitCode": 1},
+  {"shape": "chain", "tasks": 8000, "parallel": 4, "stop": "bail", "exitCode": 1},
+  {"shape": "chain", "tasks": 8000, "parallel": 4, "stop": "cancel", "exitCode": 130},
+  {"shape": "wide", "tasks": 8000, "parallel": 4, "stop": "bail", "exitCode": 1},
+  {"shape": "wide", "tasks": 8000, "parallel": 4, "stop": "cancel", "exitCode": 130}
+]

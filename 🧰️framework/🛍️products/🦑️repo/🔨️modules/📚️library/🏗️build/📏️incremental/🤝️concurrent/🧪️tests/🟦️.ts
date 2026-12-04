@@ -199,7 +199,7 @@ const world=(base:string,config:{dedupe?:boolean;trace?:boolean;commands?:Record
  return {copy,scratch,config};
 };
 const portsOf=(w:ReturnType<typeof world>,controller:AbortController,progress:string[]=[]):ConcurrentPortsV1=>{
- const host:ConcurrentHostV1={live:root,root:w.copy,script,executable:process.execPath,scratch:w.scratch,signal:controller.signal,environment:{PATH:process.env.PATH??"/usr/bin",HOME:process.env.HOME??tmpdir(),TMPDIR:tmpdir()},run:async()=>"",nxRecord:directory=>join(directory,"run.json"),adapter:async()=>{throw Error("unused");},inventory:async()=>[],now:()=>Date.now(),check:()=>controller.signal.throwIfAborted(),progress:async stage=>{progress.push(stage);}};
+ const host:ConcurrentHostV1={live:root,root:w.copy,repoExecutable:[process.execPath,join(w.copy,script)],scratch:w.scratch,signal:controller.signal,environment:{PATH:process.env.PATH??"/usr/bin",HOME:process.env.HOME??tmpdir(),TMPDIR:tmpdir()},run:async()=>"",nxRecord:directory=>join(directory,"run.json"),adapter:async()=>{throw Error("unused");},inventory:async()=>[],now:()=>Date.now(),check:()=>controller.signal.throwIfAborted(),progress:async stage=>{progress.push(stage);}};
  return {...concurrentCliPortsV1(host,controller.signal),
   slice:async(_tool,target,files)=>{const tasks=Object.values(w.config.commands??{}).length?(w.config.commands?.[`run:${target}`]?.tasks??[]):[];return {version:1,selected:[],tasks:Object.fromEntries(tasks.map(task=>[task.id,{family:"bun-script",cache:true,outputs:true,dependsOn:[],consumes:[],inputs:task.inputs.filter(file=>files.includes(file))}]))} as IncrementalSliceV1;},
   observe:async(_tool,_slice,path)=>{if(!path||!existsSync(path))return {observation:null,observed:"none"};const report=JSON.parse(readFileSync(path,"utf8")) as {executed:string[];restored:string[]};rmSync(path);return {observation:{executed:report.executed,restored:report.restored,cached:[]},observed:"exact"};}};
@@ -338,8 +338,8 @@ test("the real ports read and write only inside the copy, digest files and direc
   const copy=join(base,"copy"),scratch=join(base,"scratch"),calls:string[][]=[];mkdirSync(join(copy,"dir/sub"),{recursive:true});mkdirSync(scratch);
   writeFileSync(join(copy,"f.txt"),"one");writeFileSync(join(copy,"dir/a.txt"),"a");writeFileSync(join(copy,"dir/sub/b.txt"),"b");
   let extra="";
-  const host:ConcurrentHostV1={live:join(base,"live"),root:copy,script:"s.ts",executable:"bun",scratch,signal:new AbortController().signal,environment:{PATH:"/bin",SEMIO_X:"1",SEMIO_LANGUAGE:"de"},
-   run:async(command,args)=>{calls.push([command,...args]);const rest=args.slice(args.indexOf("repo")+1).filter(argument=>!argument.startsWith("--tool="));if(rest[0]==="graph"){const file=rest[1]!.slice(7);writeFileSync(file,"{}");return file+"\n";}return JSON.stringify({tasks:{roots:[],tasks:{"lib:gen":{id:"lib:gen"},"lib:extra":{id:"lib:extra"}},dependencies:{"lib:gen":[],"lib:extra":[]}}},null,2);},
+  const host:ConcurrentHostV1={live:join(base,"live"),root:copy,repoExecutable:["selected-repo"],scratch,signal:new AbortController().signal,environment:{PATH:"/bin",SEMIO_X:"1",SEMIO_LANGUAGE:"de"},
+   run:async(command,args)=>{calls.push([command,...args]);const rest=args.slice(args.indexOf("--repo")+2).filter(argument=>!argument.startsWith("--tool="));if(rest[0]==="graph"){const file=rest[1]!.slice(7);writeFileSync(file,"{}");return file+"\n";}return JSON.stringify({tasks:{roots:[],tasks:{"lib:gen":{id:"lib:gen"},"lib:extra":{id:"lib:extra"}},dependencies:{"lib:gen":[],"lib:extra":[]}}},null,2);},
    nxRecord:directory=>join(directory,"run.json"),adapter:async()=>({...stubAdapter,planBazelTasksV1:()=>({selected:["lib:gen"],tasks:{"lib:gen":{id:"lib:gen",dependencies:[],definition:{outputs:["o"]}},"lib:extra":{id:"lib:extra",dependencies:["lib:gen"],definition:{outputs:["o"]}}}}),bazelTaskInputsV1:()=>["src/a.ts"]}) as never,inventory:async()=>["src/a.ts","other.ts"],now:()=>1700000000000,check:()=>{},progress:async()=>{},spawn:async(tool,args,environment)=>{extra=JSON.stringify([tool,args,environment]);return {code:0,lines:[],stdout:"",startMs:1,endMs:2};}};
   const ports=concurrentCliPortsV1(host,host.signal);
   expect(await ports.read("f.txt")).toBe("one");await ports.write("f.txt","two");expect(readFileSync(join(copy,"f.txt"),"utf8")).toBe("two");
@@ -352,7 +352,7 @@ test("the real ports read and write only inside the copy, digest files and direc
   expect(await ports.readTrace(trace)).toBe("");writeFileSync(trace,"row\n");expect(await ports.readTrace(trace)).toBe("row\n");expect(existsSync(trace)).toBe(false);
   const slice=await ports.slice("bazel","lib:gen",["src/a.ts","absent.ts"]);
   expect(Object.keys(slice.tasks).sort()).toEqual(["lib:extra","lib:gen"]);expect(slice.tasks["lib:gen"]!.inputs).toEqual(["src/a.ts"]);
-  expect(calls[0]).toEqual(["bun",join(copy,"s.ts"),"repo","--tool=bazel","graph","--file="+join(scratch,"graph-bazel.json")]);expect(calls[1]!.slice(-3)).toEqual(["run","lib:gen","--dry-run"]);
+  expect(calls[0]).toEqual(["selected-repo","--repo",copy,"--tool=bazel","graph","--file="+join(scratch,"graph-bazel.json")]);expect(calls[1]!.slice(-3)).toEqual(["run","lib:gen","--dry-run"]);
   await ports.slice("bazel","lib:gen",[]);expect(calls.filter(call=>call.includes("graph")).length).toBe(1);
   await ports.spawn("nx",["run","a:b"],{SEMIO_LEASE_TRACE:"/t"},()=>true,host.signal);expect(JSON.parse(extra)).toEqual(["nx",["run","a:b"],{SEMIO_LEASE_TRACE:"/t"}]);
   const ids=["a:b","c:d","e:f"],ghost={...host,adapter:async()=>({...stubAdapter,planBazelTasksV1:()=>({selected:[],tasks:{"lib:gen":{id:"lib:gen",dependencies:[],definition:{outputs:["o"]}}}})}) as never};
@@ -391,8 +391,9 @@ const stubAdapter={
  bazelSourceIndexV1:(inventory:readonly string[])=>({files:[...inventory].sort(),selectAll:(inputs:readonly unknown[])=>({marks:Uint8Array.from([...inventory].sort().map(file=>inputs.includes(file)?1:0))})}),bazelTaskInputsV1:()=>[]
 };
 const commandPorts=(base:string,copy:string,out:string[],stages:string[],reports:unknown[],over:Partial<IncrementalCommandPortsV1>={}):IncrementalCommandPortsV1=>({
+ repoExecutable:[process.execPath,join(copy,script)],
  write:line=>out.push(line),progress:async stage=>{stages.push(stage);},check:()=>{},signal:new AbortController().signal,environment:{SEMIO_LANGUAGE:"en",PATH:process.env.PATH??"/usr/bin",HOME:process.env.HOME??tmpdir()},platform:"linux",tmpdir:()=>"/tmp/t",home:()=>"/home/t",now:()=>Date.now(),
- run:async(_command,args)=>{const rest=args.slice(args.indexOf("repo")+1).filter(argument=>!argument.startsWith("--tool="));if(rest[0]==="graph"){const file=rest[1]!.slice(7);writeFileSync(file,"{}");return file+"\n";}return JSON.stringify({tasks:{roots:[],tasks:{"lib:gen":{id:"lib:gen"}},dependencies:{"lib:gen":[]}}},null,2);},
+ run:async(_command,args)=>{const rest=args.slice(args.indexOf("--repo")+2).filter(argument=>!argument.startsWith("--tool="));if(rest[0]==="graph"){const file=rest[1]!.slice(7);writeFileSync(file,"{}");return file+"\n";}return JSON.stringify({tasks:{roots:[],tasks:{"lib:gen":{id:"lib:gen"}},dependencies:{"lib:gen":[]}}},null,2);},
  report:async(file,value)=>{reports.push([file,value]);},files:async()=>[script],locks:()=>{},adapter:async()=>stubAdapter as never,nxRecord:directory=>join(directory,"run.json"),exists:async path=>existsSync(path),scratch:async()=>{const directory=join(base,"scratch-run");mkdirSync(directory,{recursive:true});return directory;},...over});
 
 test("the command lists, plans and runs the authored workloads through its ports with progress, bilingual output, a report file and a failing exit",async()=>{

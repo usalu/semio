@@ -102,6 +102,8 @@ pub fn create_bitmap_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(output::definition());
     let builder = input::commands().into_iter().chain(output::commands()).fold(builder, |builder, command| builder.command(command));
     builder
+        .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog(fill_tool::COMMIT_SOLVE_ACTION_ID, LocalizedLabel::native("Commit Fill Solve", "Füllen übernehmen"), ActionKind::Mutation) })
+        .action_interactive_job(fill_tool::COMMIT_SOLVE_ACTION_ID, InteractiveJobClassification::Migrated)
         .default_layout(edit::layout())
         .panel_tab_def(artifact_panel::definition())
         .interaction(artifact_panel::interaction())

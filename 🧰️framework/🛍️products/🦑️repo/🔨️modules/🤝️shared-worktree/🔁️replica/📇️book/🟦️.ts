@@ -36,6 +36,21 @@ export function widen<T extends Uint8Array|Uint16Array|Uint32Array|Float64Array|
 
 const settleBytes=2<<20;
 const hexValue=(code:number):number=>code>=48&&code<=57?code-48:code>=97&&code<=102?code-87:-1;
+const anyHexValue=(code:number):number=>code>=65&&code<=70?code-55:hexValue(code);
+const shaBytes=(hex:string):Uint8Array|undefined=>{
+ if(hex.length!==64)return undefined;
+ const bytes=new Uint8Array(32);
+ for(let index=0;index<32;index++){const high=anyHexValue(hex.charCodeAt(index*2)),low=anyHexValue(hex.charCodeAt(index*2+1));if(high<0||low<0)return undefined;bytes[index]=high*16+low;}
+ return bytes;
+};
+const fnvBytes=(bytes:Uint8Array):number=>{
+ let hash=2166136261;
+ for(let index=0;index<bytes.length;index++){hash^=bytes[index]!;hash=Math.imul(hash,16777619);}
+ return hash>>>0;
+};
+
+/** 🪜️ Directory paths prepared for `ReplicaBookV1.below`: their UTF-8 bytes by FNV-1a hash, and whether the root `""` is one of them. */
+export type BookPrefixesV1=Readonly<{hashes:ReadonlyMap<number,readonly Uint8Array[]>;root:boolean}>;
 
 export const hashText=(text:string):number=>{
  let hash=2166136261;
@@ -153,6 +168,24 @@ export class ReplicaBookV1{
    if(this.lengths[id]!>0&&this.pages[Math.floor(start/pageBytes)]?.[start%pageBytes]===dotByte)this.recordSparseIds(id,this.name(id));
   }
  }
+ /** 🗜️ Drops every path whose `keep` byte is 0 and gives the kept ones the ids `0..n-1` in their old order, copying their UTF-8 bytes page to page without building a string; the answer maps each old id to its new one (`-1` when dropped), for every table to remap its columns in the same step. Origins stay. */
+ compact(keep:Uint8Array):Int32Array{
+  const count=this.count,map=new Int32Array(count).fill(-1);
+  let kept=0;
+  for(let id=0;id<count;id++)if(keep[id]===1)map[id]=kept++;
+  const starts=new Float64Array(kept+2),lengths=new Uint16Array(kept+1),hashes=new Uint32Array(kept+1),folded=new Uint32Array(kept+1),pages:Buffer[]=[];
+  let used=pageBytes;
+  for(let id=0;id<count;id++){
+   const next=map[id]!;
+   if(next<0)continue;
+   const start=this.starts[id]!,from=start%pageBytes,length=this.lengths[id]!;
+   if(pages.length===0||used+length>pageBytes){pages.push(Buffer.alloc(pageBytes));used=0;}
+   this.pages[Math.floor(start/pageBytes)]!.copy(pages[pages.length-1]!,used,from,from+length);
+   starts[next]=(pages.length-1)*pageBytes+used;lengths[next]=length;hashes[next]=this.hashes[id]!;folded[next]=this.folded[id]!;used+=length;
+  }
+  this.adopt({starts,lengths,hashes,folded,pages,used},kept,[...this.origins]);
+  return map;
+ }
  /** 🗂️ Enumerates IDs for the virtual stage base and entry registers in intern order. */
  stageIds():IterableIterator<number>{return this.stage.values();}
  /** 📦️ Enumerates the interned Git pack-index IDs in intern order. */
@@ -173,6 +206,43 @@ export class ReplicaBookV1{
    id=this.origins.length;this.originIds.set(name,id);this.origins.push(name);
   }
   return id;
+ }
+ /** 🪜️ Prepares directory paths for `below`; a path that is not well-formed Unicode is no directory of any path in the book and is left out. */
+ prefixes(paths:Iterable<string>):BookPrefixesV1{
+  const hashes=new Map<number,Uint8Array[]>();
+  let root=false;
+  for(const path of paths){
+   if(path===""){root=true;continue;}
+   if(!path.isWellFormed())continue;
+   const bytes=encoder.encode(path),hash=fnvBytes(bytes),list=hashes.get(hash);
+   if(list===undefined)hashes.set(hash,[bytes]);else list.push(bytes);
+  }
+  return {hashes,root};
+ }
+ private prefixAt(prefixes:BookPrefixesV1,hash:number,page:Buffer,from:number,length:number):boolean{
+  const list=prefixes.hashes.get(hash);
+  if(list===undefined)return false;
+  for(const bytes of list){
+   if(bytes.length!==length)continue;
+   let same=true;
+   for(let index=0;index<length&&same;index++)same=page[from+index]===bytes[index];
+   if(same)return true;
+  }
+  return false;
+ }
+ /** 🪜️ Whether a directory above the path of `id` is one of `prefixes`: any proper prefix that ends before a `/` (`path.slice(0, cut)` for every `cut > 0` at a `/`), or with `parent` only the directory that holds it (`""` for a top-level path). It reads the UTF-8 bytes in the pages with a rolling FNV-1a hash and builds no string, so a scan of every path of the book for a vanished or partly listed directory costs no garbage. */
+ below(id:number,prefixes:BookPrefixesV1,parent:boolean=false):boolean{
+  const start=this.starts[id]!,page=this.pages[Math.floor(start/pageBytes)]!,from=start%pageBytes,length=this.lengths[id]!;
+  let hash=2166136261,last=-1,lastHash=0;
+  for(let index=0;index<length;index++){
+   const byte=page[from+index]!;
+   if(byte===47&&index>0){
+    if(parent){last=index;lastHash=hash>>>0;}
+    else if(this.prefixAt(prefixes,hash>>>0,page,from,index))return true;
+   }
+   hash^=byte;hash=Math.imul(hash,16777619);
+  }
+  return parent&&(last<0?prefixes.root:this.prefixAt(prefixes,lastHash,page,from,last));
  }
 }
 
@@ -226,7 +296,36 @@ export class CompactTableV1{
  hlcAt(id:number):string{return `${String(this.ms[id]).padStart(13,"0")}-${String(this.counter[id]).padStart(6,"0")}-${this.book.origins[this.origin[id]!]}`;}
  sameHlcAs(other:CompactTableV1,id:number):boolean{return this.ms[id]===other.ms[id]&&this.counter[id]===other.counter[id]&&this.origin[id]===other.origin[id];}
  shaAt(id:number):string{return Buffer.from(this.sha.buffer,this.sha.byteOffset+id*32,32).toString("hex");}
- shaIs(id:number,hex:string):boolean{return Buffer.from(this.sha.buffer,this.sha.byteOffset+id*32,32).equals(Buffer.from(hex,"hex"));}
+ shaIs(id:number,hex:string):boolean{
+  if(hex.length!==64)return false;
+  for(let index=0,base=id*32;index<32;index++){const high=anyHexValue(hex.charCodeAt(index*2)),low=anyHexValue(hex.charCodeAt(index*2+1));if(high<0||low<0||this.sha[base+index]!==high*16+low)return false;}
+  return true;
+ }
+ /** 🫗️ The lowest live `put` id of each content hash of `wanted` that `accept` admits, in one pass over the hash column that compares raw bytes and builds no string, buffer or id array per row: asking for all wants of the fleet costs one walk of the table instead of a walk, an id array and two buffers per row for each want. A hash that is not 64 hex digits matches nothing. */
+ holdersOf(wanted:Iterable<string>,accept:(id:number)=>boolean=()=>true):Map<string,number>{
+  const keys=new Map<number,{hex:string;bytes:Uint8Array}[]>(),found=new Map<string,number>(),sha=this.sha;
+  let open=0;
+  for(const hex of wanted){
+   const bytes=shaBytes(hex);
+   if(bytes===undefined)continue;
+   const key=(bytes[0]!|bytes[1]!<<8|bytes[2]!<<16|bytes[3]!<<24)>>>0,list=keys.get(key);
+   if(list?.some(item=>item.hex===hex))continue;
+   if(list===undefined)keys.set(key,[{hex,bytes}]);else list.push({hex,bytes});
+   open++;
+  }
+  for(let id=0;id<this.flags.length&&open>0;id++){
+   if((this.flags[id]!&7)!==3)continue;
+   const base=id*32,list=keys.get((sha[base]!|sha[base+1]!<<8|sha[base+2]!<<16|sha[base+3]!<<24)>>>0);
+   if(list===undefined)continue;
+   for(const item of list){
+    if(found.has(item.hex))continue;
+    let same=true;
+    for(let index=4;index<32&&same;index++)same=sha[base+index]===item.bytes[index];
+    if(same&&accept(id)){found.set(item.hex,id);open--;}
+   }
+  }
+  return found;
+ }
  entryAt(id:number):ReplicaStateEntryV1{
   const flag=this.flags[id]!,code=(flag>>1)&3,hlc=this.hlcAt(id);
   const entry:Record<string,unknown>=code===1?{hlc,operation:"put",sha256:this.shaAt(id),bytes:this.bytes[id],executable:(flag&8)!==0}:code===3?{hlc,operation:"link",target:this.targets.get(id)}:{hlc,operation:"delete"};
@@ -323,6 +422,24 @@ export class CompactTableV1{
    const target=from.targets.get(id);
    if(target===undefined)this.targets.delete(id);else this.targets.set(id,target);
   }
+ }
+ /** 🪦️ Marks the ids of the live rows in `keep`: a path the book may drop has no live row here. */
+ markLive(keep:Uint8Array):void{for(let id=0;id<this.flags.length;id++)if((this.flags[id]!&1)===1)keep[id]=1;}
+ /** 🗜️ Moves every row to the id `map` gives it after `ReplicaBookV1.compact`, for `rows` ids; a live row must map to an id. The digest and its buckets are by path and stay. */
+ remap(map:Int32Array,rows:number):void{
+  this.writes++;
+  const flags=new Uint8Array(rows),ms=new Float64Array(rows),counter=new Uint32Array(rows),origin=new Uint16Array(rows),bytes=new Float64Array(rows),sha=new Uint8Array(rows*32),mtime=new Float64Array(this.local?rows:0),seen=new Float64Array(this.local?rows:0),targets=[...this.targets];
+  for(let id=0;id<this.flags.length;id++){
+   if((this.flags[id]!&1)===0)continue;
+   const next=map[id]!;
+   if(next===undefined||next<0)throw Error(`Closed replica compaction required: row ${id} has no path`);
+   flags[next]=this.flags[id]!;ms[next]=this.ms[id]!;counter[next]=this.counter[id]!;origin[next]=this.origin[id]!;bytes[next]=this.bytes[id]!;
+   sha.set(this.sha.subarray(id*32,id*32+32),next*32);
+   if(this.local){mtime[next]=this.mtime[id]!;seen[next]=this.seen[id]!;}
+  }
+  this.flags=flags;this.ms=ms;this.counter=counter;this.origin=origin;this.bytes=bytes;this.sha=sha;this.mtime=mtime;this.seen=seen;
+  this.targets.clear();
+  for(const [id,target] of targets){const next=map[id]??-1;if(next>=0&&this.live(next))this.targets.set(next,target);}
  }
  clear():void{this.writes++;this.flags.fill(0);this.targets.clear();this.size=0;this.fold.fill(0);this.buckets.fill(0);this.shared=0;}
  idOf(path:string):number|undefined{return this.book.find(path);}

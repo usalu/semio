@@ -15,3 +15,9 @@ Feature: Any Bun on the machine runs the repository as the pinned Bun
     Given installs in the tools partition and in the user cache with and without receipt, executable bit and matching size
     When the pinned Bun is located for every host of the registry
     Then the tools partition is preferred, an install whose receipt names another archive is ignored, and an independent implementation derives the same answers
+
+  Scenario: The selected checkout supplies the guard's runtime registry
+    Given a checkout with a renamed runtime selector and a nested working directory
+    When the guard is preloaded from another physical checkout and the selected checkout is supplied to repo
+    Then the guard reads the selected checkout's registry and accepts its pinned running version
+    And the already pinned process performs no replacement executable probes

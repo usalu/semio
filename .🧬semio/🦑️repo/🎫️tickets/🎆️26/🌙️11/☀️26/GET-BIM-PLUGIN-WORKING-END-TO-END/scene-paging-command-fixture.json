@@ -1,0 +1,9 @@
+{
+  "view": {
+    "windowInstances": [{ "id": "office-world", "windowKindId": "world" }, { "id": "office-plan", "windowKindId": "plan" }],
+    "treeWindows": [{ "bodyKey": "world-body", "nodeKey": "framework.resource.v1.page", "offset": 4, "rows": 1 }, { "bodyKey": "plan-body", "nodeKey": "row", "offset": 2, "rows": 3 }]
+  },
+  "kinds": [{ "id": "world", "bodyKey": "world-body", "surfaceKind": "world-3d" }, { "id": "plan", "bodyKey": "plan-body", "surfaceKind": "canvas-2d" }, { "id": "closed", "bodyKey": "closed-body", "surfaceKind": "world-3d" }],
+  "expectedBodies": ["world-body"],
+  "support": "framework.resource.scene.v1"
+}

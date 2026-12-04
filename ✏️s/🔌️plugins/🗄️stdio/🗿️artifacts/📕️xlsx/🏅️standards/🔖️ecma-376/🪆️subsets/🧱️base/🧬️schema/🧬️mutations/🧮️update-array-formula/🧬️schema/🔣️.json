@@ -7,10 +7,10 @@
   "required": ["mutation", "address"],
   "properties": {
     "mutation": { "const": "updateArrayFormula" },
-    "address": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-address.json" },
-    "formula": { "type": "string", "minLength": 1 },
-    "cache": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue" }, { "properties": { "kind": { "enum": ["number", "boolean", "inlineString", "error"] } } }] } },
-    "restore": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "node"], "properties": { "path": { "type": "array", "items": { "type": "integer", "minimum": 0 } }, "node": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode" } } } }
+    "address": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-address.json", "x-semio-ui": {"label": {"en": "Array formula anchor", "de": "Ankerzelle der Matrixformel"}, "widget": "hidden"} },
+    "formula": { "type": "string", "minLength": 1, "x-semio-ui": {"label": {"en": "Formula", "de": "Formel"}} },
+    "cache": { "type": "array", "minItems": 1, "items": { "allOf": [{ "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-cell/schema.json#/$defs/XlsxCellValue" }, { "properties": { "kind": { "enum": ["number", "boolean", "inlineString", "error"] } } }] }, "x-semio-ui": {"label": {"en": "Cached array results", "de": "Gespeicherte Matrixergebnisse"}, "widget": "hidden"} },
+    "restore": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "node"], "properties": { "path": { "type": "array", "items": { "type": "integer", "minimum": 0 } }, "node": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/snapshot.json#/$defs/XmlNode" } } }, "x-semio-ui": {"label": {"en": "Original array cells", "de": "Ursprüngliche Matrixzellen"}, "widget": "hidden"} }
   },
   "allOf": [{ "not": { "required": ["formula", "restore"] } }, { "not": { "required": ["cache", "restore"] } }, { "not": { "required": ["formula", "cache"] } }]
 }

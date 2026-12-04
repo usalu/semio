@@ -90,14 +90,14 @@ export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),no
 
 /** 🛡️ The newest alarm of the host memory warden (`warden/alarms.jsonl` of the host capacity directory) that cancelled or suspended exactly `pid` within the window before `now`, so a death by SIGKILL or SIGSTOP names the warden, the alarm id, the reason and the trigger instead of an unattributed signal; undefined when no alarm names the pid or the log is unreadable.
  * @see ../../🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json */
-export function wardenKillSenderV1(pid:number,file:string=join(hostCapacityDirectoryV1(),"warden","alarms.jsonl"),now:number=Date.now()):WardenKillV1|undefined{
+export function wardenKillSenderV1(pid:number,file:string=join(hostCapacityDirectoryV1(),"warden","alarms.jsonl"),now:number=Date.now(),earliest:number=0):WardenKillV1|undefined{
  try{
   const lines=readFileSync(file,"utf8").split("\n");
   for(let at=lines.length-1;at>=0;at--){
    if(!lines[at])continue;
    const row=JSON.parse(lines[at]!) as {atMs:number;pid:number;action:string;reason:string;id:string;trigger?:string;text:{en:string;de:string}};
    if(now-row.atMs>policy.wardenAlarmWindowMilliseconds)return undefined;
-   if(row.pid===pid&&(row.action==="cancel"||row.action==="suspend"))return Object.freeze({alarm:row.id+"@"+row.atMs,action:row.action,reason:row.reason,trigger:row.trigger??"-",text:row.text});
+   if(row.atMs>=earliest&&row.atMs<=now&&row.pid===pid&&(row.action==="cancel"||row.action==="suspend"))return Object.freeze({alarm:row.id+"@"+row.atMs,action:row.action,reason:row.reason,trigger:row.trigger??"-",text:row.text});
   }
  }catch{}
  return undefined;

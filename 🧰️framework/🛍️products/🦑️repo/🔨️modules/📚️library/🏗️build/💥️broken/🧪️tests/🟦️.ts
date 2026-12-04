@@ -42,10 +42,10 @@ test("a journal clock names the millisecond and the origin the change was writte
  expect(journalClockV1("garbage")).toBeUndefined();
 });
 
-test("the journal is read from a cursor: a first read starts every origin at its end, an origin that appears later is read from its newest segment, later lines come once, a half line waits, segments roll over",scratch(async directory=>{
+test("the journal is read from a cursor: a first read starts every origin at its end, an origin that appears later is read from its earliest available segment, later lines come once, a half line waits, segments roll over",scratch(async directory=>{
  const store=await settled(join(directory,"store"));
  append(store,"g1-m01",5,line("g1-m01",100,"old/a.rs"));
- const first=journalReadV1(store,{});
+ const first=journalReadV1(store,undefined);
  expect(first.events).toEqual([]);expect(first.fresh).toEqual(["g1-m01"]);
  append(store,"g1-m01",5,line("g1-m01",200,"🧰️framework/x/🦀️.rs")+line("g1-m01",210,"b.rs","delete")+'{"hlc":"220-000000-g1-m01","path":"half');
  const second=journalReadV1(store,first.cursor);
@@ -64,7 +64,7 @@ test("the journal is read from a cursor: a first read starts every origin at its
 test("a half line completed later is delivered once, and a rolled segment is read from its start",scratch(async directory=>{
  const store=await settled(join(directory,"store"));
  append(store,"g1-m01",1,line("g1-m01",1,"seed.rs"));
- const start=journalReadV1(store,{});
+ const start=journalReadV1(store,undefined);
  append(store,"g1-m01",1,line("g1-m01",10,"a.rs")+'{"hlc":"20-000000-g1-m01","operation":"put","path":"b');
  const part=journalReadV1(store,start.cursor);
  expect(part.events.map(event=>event.path)).toEqual(["a.rs"]);
@@ -138,7 +138,7 @@ test("boards are published atomically, validated against the schema and merged: 
  const file=brokenWriteBoardV1(store,a);brokenWriteBoardV1(store,b);
  expect(existsSync(file)).toBe(true);expect(readdirSync(dirname(file)).filter(name=>name.endsWith(".tmp"))).toEqual([]);
  write(store,"v1/origins/g1-m09/broken.json","{not json");write(store,"v1/origins/g1-m10/broken.json",JSON.stringify({version:2}));
- const boards=brokenReadBoardsV1(store);
+ const boards=await brokenReadBoardsV1(store);
  expect(boards.map(board=>board.origin)).toEqual(["g1-m01","g1-m02"]);
  const section=brokenSectionV1(boards,30_000);
  expect(validateBrokenSectionV1(section)).toEqual([]);
@@ -167,9 +167,9 @@ test("a store that is not mounted is skipped: it is asked once with a typed reas
  expect(skipped?.access).toBe("missing");
  expect(skipped?.en).toBe(storeGateV1.text(store)!.en);expect(skipped?.de).toBe(storeGateV1.text(store)!.de);expect(skipped?.en).not.toBe(skipped?.de);
  expect(journalMachineV1(root,{})).toBeUndefined();
- expect(journalReadV1(store,{})).toEqual({events:[],cursor:{},fresh:[]});
+ expect(journalReadV1(store,undefined)).toEqual({events:[],cursor:{},fresh:[]});
  expect(journalFindEditorV1(store,"a.rs")).toBeUndefined();
- expect(brokenReadBoardsV1(store)).toEqual([]);
+ expect(await brokenReadBoardsV1(store)).toEqual([]);
  expect(()=>brokenWriteBoardV1(store,{version:1,origin:"g1-m03",atMs:1,cursor:{},dirty:{},rows:[]})).toThrow(skipped!.en);
  expect(existsSync(store)).toBe(false);
  expect(await journalSettleV1(join(directory,"none"),{})).toBeUndefined();
@@ -294,7 +294,7 @@ test("the command: usage and a missing fleet identity are refused in the chosen 
  const code=await runBrokenCliV1(root,["sweep","--once","--lang","en"],{},line=>out.push(line),{sweep:{snapshot:async path=>({root:path,digest:"sha256:"+"ab".repeat(32)}),check:async request=>{calls.push([...request.argv]);return {code:0,stdout:"",stderr:""};}}});
  expect(code).toBe(0);
  expect(calls[0]!.slice(-1)).toEqual(["--workspace"]);
- expect(brokenReadBoardsV1(store).map(board=>board.origin)).toEqual(["g1-m05"]);
+ expect((await brokenReadBoardsV1(store)).map(board=>board.origin)).toEqual(["g1-m05"]);
  expect(out.some(line=>line.includes("Broken crates sweep: checking 4 crates (workspace)"))).toBe(true);
 }));
 

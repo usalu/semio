@@ -1,0 +1,5 @@
+# Stdio Native Diagnostic Audit — 2026-12-03
+
+The active descriptor owner 63447 writes `🗑️generated/stdio-cad-current-native-proof-warm-priority-1/descriptor.log`. Its diagnostic caret was part of Rust warnings about unused imports and unnecessary qualification in `semio-os-store-codec-registry`, not a compiler error. A scan of the full current log for `error:`, `error[E…]:`, and fatal compiler errors found zero. Compilation advanced to `semio-os-store-engine` and `semio-os-store-engine-member-group`; no terminal verdict is available. The observed paths identify its frozen source under `/Users/ueli/.l/3f08/s/repo-3`. No source correction, retry, or process intervention is justified by these warnings.
+
+The active descriptor log binds source snapshot sha256:5548861333369bfba1bae6c096f2243192b99140fbcda9580a3f45118889f45f. At 13:18:11 UTC, independent readback matched the assembly source, descriptor JSON and Pack, and exact registration test file to the live bytes. This sample establishes custody of those four inputs while the current test remains in progress. No emitted descriptor has been certified yet.

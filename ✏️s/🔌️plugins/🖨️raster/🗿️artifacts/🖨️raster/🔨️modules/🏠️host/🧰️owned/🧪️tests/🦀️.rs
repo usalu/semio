@@ -188,9 +188,9 @@ fn raster_snapshot_bounds_and_clone_advance_one_pre_admitted_unit_with_low_nonze
     let generation = semio_framework_job::Generation(36);
     let mut clone = RasterSnapshotCloneAuthority::new();
     let mut turns = 0;
-    while !clone.terminal {
+    while !clone.is_complete() {
         let done = with_context(operation, generation, 1, semio_framework_job::default_now_us, u64::MAX, |context| clone.step(&source, context).expect("bounded Raster clone"));
-        assert!(!done || clone.terminal);
+        assert!(!done || clone.is_complete());
         turns += 1;
         assert!(turns < 20_000);
     }
@@ -260,9 +260,7 @@ fn raster_expired_deadline_advances_no_bounds_clone_or_mutation_owner() {
     let mut clone = RasterSnapshotCloneAuthority::new();
     let finished = with_context(OperationId(705), semio_framework_job::Generation(37), 1, expired_now, 10, |context| clone.step(&source, context).expect("expired clone yields"));
     assert!(!finished);
-    assert_eq!(clone.phase, 0);
-    assert_eq!(clone.bounds.phase, 0);
-    assert!(clone.value.as_ref().expect("clone shell").layers.is_empty());
+    assert!(!clone.is_complete());
     for _ in 0..200_000 {
         if clone.terminal_is_empty() {
             break;

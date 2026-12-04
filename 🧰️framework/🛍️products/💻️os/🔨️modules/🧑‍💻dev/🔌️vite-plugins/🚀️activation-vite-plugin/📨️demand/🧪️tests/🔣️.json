@@ -1,0 +1,18 @@
+{
+  "closure": [
+    "gis",
+    "terrain"
+  ],
+  "served": [
+    "terrain"
+  ],
+  "events": [
+    "demand:gis",
+    "demand:terrain",
+    "prepared:gis",
+    "prepared:terrain",
+    "served:gis",
+    "served:terrain",
+    "publish:gis"
+  ]
+}

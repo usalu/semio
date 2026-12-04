@@ -1,0 +1,35 @@
+[
+  {
+    "captures": [
+      "8b885473682e"
+    ],
+    "terminal": "8b885473682e",
+    "killed": true,
+    "accepted": true
+  },
+  {
+    "captures": [
+      "8b885473682e"
+    ],
+    "terminal": "abcdef123456",
+    "killed": true,
+    "accepted": false
+  },
+  {
+    "captures": [
+      "8b885473682e",
+      "8b885473682e"
+    ],
+    "terminal": "8b885473682e",
+    "killed": true,
+    "accepted": false
+  },
+  {
+    "captures": [
+      "8b885473682e"
+    ],
+    "terminal": "8b885473682e",
+    "killed": false,
+    "accepted": false
+  }
+]

@@ -13,6 +13,7 @@ import {readReadyStageClaimV1,withReadyStageV1,type ReadyStageClaimV1} from "./�
 import admissionSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {RemoteExecutionNeedReportV1} from "./🧮️need/🟦️.ts";
 import {requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionNetworkV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1} from "../🟦️.ts";
+import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧬️ The platform key of a machine: operating system, architecture and the build id of its Rust toolchain; units are shared and offloaded only between machines with an equal key. */
 export type RemoteExecutionPlatformIdentityV1=Readonly<{key:string;os:string;arch:string;toolchain:string|null;target:string|null}>;
@@ -194,15 +195,16 @@ export async function runRemoteExecutionReporterV1(options:Readonly<{scheduler:s
  while(!options.signal.aborted){
   try{
    const report=await options.report();
-   const response=await(options.fetch??fetch)(url,{method:"POST",signal:AbortSignal.any([options.signal,AbortSignal.timeout(options.timeoutMilliseconds??5000)]),headers:{"content-type":"application/json",...options.token?{authorization:`Bearer ${options.token}`}:{}},body:JSON.stringify(report)});
+   await withDeadline(options.timeoutMilliseconds??5000,options.signal,async bounded=>{const response=await(options.fetch??fetch)(url,{method:"POST",signal:bounded,headers:{"content-type":"application/json",...options.token?{authorization:`Bearer ${options.token}`}:{}},body:JSON.stringify(report)});
    await response.body?.cancel();
    if(!response.ok)throw Error(`Scheduler answered ${response.status}`);
-   if(lastFailure!==""){lastFailure="";options.onEvent?.({stage:"sent",detail:"reachable again"});}
+   });
+if(lastFailure!==""){lastFailure="";options.onEvent?.({stage:"sent",detail:"reachable again"});}
   }catch(error){
    if(options.signal.aborted)break;
    const detail=(error as Error).message;
    if(detail!==lastFailure){lastFailure=detail;options.onEvent?.({stage:"failed",detail});}
   }
-  await new Promise<void>(done=>{const timer=setTimeout(done,options.intervalSeconds*1000);options.signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
+  await sleepUnlessAborted(options.intervalSeconds*1000,options.signal);
  }
 }

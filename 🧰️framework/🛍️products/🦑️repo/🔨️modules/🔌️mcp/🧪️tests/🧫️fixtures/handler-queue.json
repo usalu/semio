@@ -1,0 +1,16 @@
+{
+  "request": {
+    "jsonrpc": "2.0",
+    "id": "monitor-1",
+    "method": "tools/list",
+    "params": {}
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": "monitor-1",
+    "error": {
+      "code": -32005,
+      "message": "handler queue full"
+    }
+  }
+}

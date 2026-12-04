@@ -1,0 +1,8 @@
+--crate-name unit src.rs	-
+--crate-name unit -C codegen-units=8 src.rs	8
+--crate-name unit -Ccodegen-units=1 -C codegen-units=8 src.rs	8
+--crate-name unit -C codegen-units=8 -Ccodegen-units=1 src.rs	1
+--crate-name unit -C opt-level=3 -Ccodegen-units=16 src.rs	16
+--crate-name unit -C codegen-units=0 src.rs	!
+--crate-name unit -Ccodegen-units=8 -C codegen-units=broken src.rs	!
+--crate-name unit -Ccodegen-units=4294967296 src.rs	!

@@ -1,0 +1,56 @@
+{
+  "nowMs": 1000000000,
+  "cases": [
+    {
+      "name": "settled non-retained",
+      "grant": {
+        "id": "idle0001",
+        "operation": "command",
+        "jobs": 1,
+        "cpu": 1,
+        "reservedMegabytes": 768,
+        "observedMegabytes": 0,
+        "admittedAtMs": 996400000,
+        "pid": 100,
+        "bootAtMs": 0,
+        "lowSinceMs": 998200000
+      },
+      "expected": 0
+    },
+    {
+      "name": "settled retained",
+      "grant": {
+        "id": "idle0001",
+        "operation": "command",
+        "jobs": 1,
+        "cpu": 1,
+        "reservedMegabytes": 5382,
+        "observedMegabytes": 284,
+        "admittedAtMs": 996400000,
+        "pid": 100,
+        "bootAtMs": 0,
+        "lowSinceMs": 998200000,
+        "retainReservation": true,
+        "childlessSinceMs": 998200000
+      },
+      "expected": 540
+    },
+    {
+      "name": "ramping non-retained",
+      "grant": {
+        "id": "idle0001",
+        "operation": "command",
+        "jobs": 1,
+        "cpu": 1,
+        "reservedMegabytes": 768,
+        "observedMegabytes": 0,
+        "admittedAtMs": 999300000,
+        "pid": 100,
+        "bootAtMs": 0,
+        "lowSinceMs": 999350000,
+        "rampMilliseconds": 1200000
+      },
+      "expected": 512
+    }
+  ]
+}

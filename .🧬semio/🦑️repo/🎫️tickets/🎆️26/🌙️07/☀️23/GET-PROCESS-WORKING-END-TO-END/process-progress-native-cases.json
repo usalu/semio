@@ -1,0 +1,81 @@
+[
+  {
+    "name": "coherent",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 1 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)."
+    ],
+    "expected": true
+  },
+  {
+    "name": "missing binding",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 1 passed; 0 failed;"
+    ],
+    "expected": false
+  },
+  {
+    "name": "provisional",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 1 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root).",
+      "Every file is a complete version, but the set may mix two moments."
+    ],
+    "expected": false
+  },
+  {
+    "name": "wrong test",
+    "exit": 0,
+    "lines": [
+      "test another_test ... ok",
+      "test result: ok. 1 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)."
+    ],
+    "expected": false
+  },
+  {
+    "name": "failed subprocess",
+    "exit": 101,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 1 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)."
+    ],
+    "expected": false
+  },
+  {
+    "name": "digest mode",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 1 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (digest)."
+    ],
+    "expected": false
+  },
+  {
+    "name": "wrong count",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "test result: ok. 2 passed; 0 failed;",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)."
+    ],
+    "expected": false
+  },
+  {
+    "name": "missing test summary",
+    "exit": 0,
+    "lines": [
+      "test process_workpiece_progress_exposes_exact_localized_cancellation ... ok",
+      "Result is bound to source snapshot sha256:aaaaaaaaaaaa (root)."
+    ],
+    "expected": false
+  }
+]

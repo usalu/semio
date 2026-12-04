@@ -235,7 +235,7 @@
       "result": "unsupported-receipt-shape"
     },
     {
-      "id": "mirror-not-vouched-by-the-environment-is-refused",
+      "id": "mirror-not-named-by-the-capabilities-is-refused",
       "vouched": false,
       "publication": "generic-macos-receipt-without-platform",
       "result": "refused"

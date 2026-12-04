@@ -1,0 +1,15 @@
+# WFC headless commit
+
+The WFC 2D corridor replay exercises a contradictory board by pinning two adjacent nodes to the same tile. SQLite independently enumerated the two center-pin controls and found no assignment for the adjacent same-tile pins. The engine's permanent neutral fixture covers the same three cases. Its Rust test drives the normal headless step method and checks both the terminal outcome and the commit.
+
+The headless backtrack path enters `Complete` when it runs out of decisions. The same stage marks a solved search. `advance_one` already distinguishes those outcomes using the current contradiction, empty-domain count and singleton count. `commit` currently checks the stage alone and calls `first_set().expect(...)` on each domain. A contradictory board can therefore reach assignment extraction with an empty domain. The production 2D Fill loop currently calls `commit` only after a solved pulse. The API behavior matters to other engine callers and any path that queries a completed or restored job directly.
+
+The independent SQLite replay passed all three fixture rows. The production commit guard now reuses the same solved predicate as the headless step. The executable against the unchanged retained engine is still compiling, so it remains an independent baseline for the runtime failure. The focused test against the edited engine still needs to run.
+
+The direct rebuild resolved all 12 referenced direct libraries from matching retained Cargo fingerprints and compiler dependency identities. The build governor queued the focused recompile while the host was below its effective memory threshold. The original component build and FEM owners continue independently. The 2D corridor example's description now matches the two valid unpinned layouts established by the exhaustive SQLite reference.
+
+The retained-engine replay compiled through code generation after the procedural macro paths were restored. It then failed because the toolchain's generic LLD executable was invoked as the COFF linker. The shipped `lld-link.exe` exists beside the toolchain's other platform drivers, and the active retry selects it explicitly.
+
+The corrected linker produced baseline executable SHA-256 `44c04b96c1d17f8917d765997b72cfcf19e388e69921bd566220be4a735f6c9f`. It matched the SQLite oracle on the unpinned and both center-pin boards, then exited 101 with `complete WFC domain` from the production commit method on the contradictory board. This confirms the runtime defect in the retained engine. The edited WFC crate has compiled. Its replay is relinking with the COFF driver, and the fixed runtime result is pending.
+
+The replay with the edited WFC crate exited 0. Its executable SHA-256 is `ac43e270c49b23fd9fbbfcad280ee9d6b7edf9624e7147450a1220e90625dd12`, and the compiled source SHA-256 is `bd769a0e805a1a553be7934ac378f26e28b5d69898affc843fb305ea107b1892`. Both seeded runs of each solvable board matched SQLite, and the conflicting adjacent pins returned a contradiction with no commit. The pending browser replay covers the separate hosted Fill and Finalize path.

@@ -1,0 +1,29 @@
+{
+  "blocks": [
+    [
+      "error[E0432]: unresolved imports `ladders_archive_stall_policy::DOCUMENT_ARCHIVE_STARVED_CEILING_US`, `ladders_archive_stall_policy::archive_wait_ceiling_us`",
+      "   --> semio-plugin-instance-ladders-0.1.0/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust/../../🦀️.rs:712:53",
+      "    |",
+      "712 | ...e, DOCUMENT_ARCHIVE_STARVED_CEILING_US, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_wait_ceiling_us, a...",
+      "    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `DOCUMENT_ARCHIVE_STARVED_CEILING_US` in `ladders_archive_stall_policy`            ^^^^^^^^^^^^^^^^^^^^^^^ no `archive_wait_ceiling_us` in `ladders_archive_stall_policy`",
+      "    |"
+    ],
+    [
+      "error[E0308]: mismatched types",
+      "  --> semio-plugin-instance-ladders-0.1.0/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust/../../📥️staging/🚦️archive-stall-policy/🦀️.rs:74:33",
+      "   |",
+      "74 |         ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}",
+      "   |                                 ^^^^^^^^^ expected `u64`, found `Option<u64>`",
+      "   |"
+    ],
+    [
+      "error[E0308]: mismatched types",
+      "  --> semio-plugin-instance-ladders-0.1.0/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📦️packages/🦀️rust/../../📥️staging/🚦️archive-stall-policy/🦀️.rs:74:87",
+      "   |",
+      "74 |         ArchiveStallObservation{waited_us,axis:self.axis,expired:archive_wait_expired(waited_us)}",
+      "   |                                                                  -------------------- ^^^^^^^^^ expected `u64`, found `Option<u64>`",
+      "   |                                                                  |"
+    ]
+  ],
+  "warningCount": 250
+}

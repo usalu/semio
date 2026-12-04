@@ -1,0 +1,86 @@
+{
+  "history": [
+    {
+      "key": "p@x|wasm32-unknown-unknown|release|cdylib",
+      "peak": 7000
+    },
+    {
+      "key": "q@y|wasm32-unknown-unknown|release|cdylib",
+      "peak": 6000
+    },
+    {
+      "key": "r@z|wasm32-unknown-unknown|release|cdylib",
+      "peak": 5000
+    },
+    {
+      "key": "p@x|wasm32-wasip2|release|cdylib",
+      "peak": 1000
+    },
+    {
+      "key": "q@y|wasm32-wasip2|release|cdylib",
+      "peak": 2000
+    },
+    {
+      "key": "r@z|wasm32-wasip2|release|cdylib",
+      "peak": 3000
+    }
+  ],
+  "cases": [
+    {
+      "name": "cold target ignores other target",
+      "target": "wasm32-other",
+      "packages": [
+        "x"
+      ],
+      "units": 1,
+      "expected": 6144
+    },
+    {
+      "name": "exact target crate only",
+      "target": "wasm32-wasip2",
+      "packages": [
+        "x"
+      ],
+      "units": 1,
+      "expected": 1150
+    },
+    {
+      "name": "same target unknown uses p90",
+      "target": "wasm32-wasip2",
+      "packages": [
+        "unseen"
+      ],
+      "units": 1,
+      "expected": 3220
+    },
+    {
+      "name": "two finals add within target",
+      "target": "wasm32-wasip2",
+      "packages": [
+        "x",
+        "y"
+      ],
+      "units": 2,
+      "expected": 3450
+    },
+    {
+      "name": "other target retains its measured sample",
+      "target": "wasm32-unknown-unknown",
+      "packages": [
+        "x"
+      ],
+      "units": 1,
+      "expected": 8050
+    }
+  ],
+  "brokerCases": [
+    {
+      "target": "wasm32-unknown-unknown",
+      "expected": 6900
+    },
+    {
+      "target": "wasm32-wasip2",
+      "expected": 2300
+    }
+  ]
+}

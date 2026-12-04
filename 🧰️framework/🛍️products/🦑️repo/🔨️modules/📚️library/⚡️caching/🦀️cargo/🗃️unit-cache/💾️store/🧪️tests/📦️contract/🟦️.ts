@@ -163,13 +163,19 @@ test("a file digest is the sha256 of its bytes, memoised by size, time and inode
  expect(digestFileV1(file,undefined)).toBe(sha("hello"));expect(digestFileV1(file,stamps)).toBe(sha("hello"));
  const files=[];for(const shard of readdirSync(stamps))for(const name of readdirSync(join(stamps,shard)))files.push(join(stamps,shard,name));
  expect(files.length).toBe(1);
- const info=statSync(file,{bigint:true}),mark=`${info.size}:${info.mtimeNs}:${info.ino}`;
+ const info=statSync(file,{bigint:true}),mark=`${info.size}:${info.mtimeNs}:${info.ctimeNs}:${info.ino}`;
  expect(readFileSync(files[0]!,"utf8")).toBe(mark+" "+sha("hello"));
  writeFileSync(files[0]!,mark+" "+"f".repeat(64));
  expect(digestFileV1(file,stamps),"a stamp that matches size, time and inode is trusted").toBe("f".repeat(64));
  writeFileSync(file,"hello world");expect(digestFileV1(file,stamps),"a changed file is hashed again").toBe(sha("hello world"));
  expect(digestFileV1(join(directory,"missing"),stamps)).toBeNull();expect(digestFileV1(directory,stamps)).toBeNull();
  const empty=join(directory,"empty");writeFileSync(empty,"");expect(digestFileV1(empty,undefined)).toBe(sha(""));
+});
+
+test("digest notices same-size rewrite with restored modification time",()=>{
+ const directory=join(base,"stamp-restored-time");mkdirSync(directory,{recursive:true});const file=join(directory,"f.bin"),stamps=join(directory,"stamps");
+ writeFileSync(file,"hello");utimesSync(file,1000,1000);expect(digestFileV1(file,stamps)).toBe(sha("hello"));
+ writeFileSync(file,"world");utimesSync(file,1000,1000);expect(digestFileV1(file,stamps)).toBe(sha("world"));
 });
 
 test("every decision is appended as one validated event line and an unwritable cache root is ignored",()=>{

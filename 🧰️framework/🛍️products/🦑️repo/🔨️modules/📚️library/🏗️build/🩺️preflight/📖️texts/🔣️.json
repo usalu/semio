@@ -1,0 +1,12 @@
+{
+  "architecture": {"en": "architecture {actual} is not one of {expected}", "de": "Die Architektur {actual} gehört nicht zu {expected}"},
+  "capacity": {"en": "available bytes {actual} are below required {expected}", "de": "Es sind {actual} Byte verfügbar, benötigt werden {expected} Byte"},
+  "exchange": {"en": "atomic or journaled directory swap is unsupported by the host or the workspace filesystem", "de": "Der Rechner oder das Arbeitsbereich-Dateisystem unterstützt keinen atomaren oder protokollierten Verzeichnistausch"},
+  "case": {"en": "a case-sensitive workspace filesystem is required for directory-backed partitions", "de": "Verzeichnisbasierte Partitionen benötigen ein Arbeitsbereich-Dateisystem, das Groß- und Kleinschreibung unterscheidet"},
+  "tool": {"en": "missing executable: {tool}", "de": "Programm fehlt: {tool}"},
+  "refused": {"en":"Repository preflight refused", "de":"Repository-Vorprüfung verweigert"},
+  "arguments": {"en":"Expected repo preflight [<path>...] without options", "de":"Erwartet wird repo preflight [<Pfad>...] ohne Optionen"},
+  "platform": {"en":"Platform {platform} is unsupported. No store was allocated.", "de":"Die Plattform {platform} wird nicht unterstützt. Es wurde kein Speicher belegt."},
+  "limits": {"en":"The limits check found a finding over its limit. See the finding and fix above.", "de":"Die Grenzprüfung hat eine Überschreitung gefunden. Befund und Korrektur stehen oben."},
+  "observation": {"en":"Native preflight observation failed", "de":"Native Vorprüfungsbeobachtung fehlgeschlagen"}
+}

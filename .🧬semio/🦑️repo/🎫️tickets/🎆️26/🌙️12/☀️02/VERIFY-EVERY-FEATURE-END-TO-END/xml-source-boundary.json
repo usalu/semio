@@ -1,0 +1,11 @@
+{
+  "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📦️packages/🦀️rust/Cargo.toml",
+  "packageName": "semio-s-artifact-stdio-xml-schema",
+  "snapshotManifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml",
+  "variants": [
+    {"name":"windows","cfg":["windows","target_os=windows","target_family=windows","target_arch=x86_64","target_pointer_width=64","target_env=msvc"]},
+    {"name":"wasip2","cfg":["target_os=wasi","target_family=wasm","target_arch=wasm32","target_pointer_width=32","target_env=p2"]},
+    {"name":"windows-testkit","cfg":["windows","target_os=windows","target_family=windows","target_arch=x86_64","target_pointer_width=64","target_env=msvc","feature=testkit"]},
+    {"name":"wasip2-testkit","cfg":["target_os=wasi","target_family=wasm","target_arch=wasm32","target_pointer_width=32","target_env=p2","feature=testkit"]}
+  ]
+}

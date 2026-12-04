@@ -1,0 +1,40 @@
+{
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "verdicts",
+      "summary",
+      "exit",
+      "accepted"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "verdicts": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "summary": {
+        "type": "string"
+      },
+      "exit": {
+        "type": "integer"
+      },
+      "accepted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

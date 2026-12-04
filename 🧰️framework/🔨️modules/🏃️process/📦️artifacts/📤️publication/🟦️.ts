@@ -74,7 +74,8 @@ export function stageArtifacts(staging:string,owner:string,files:ReadonlyMap<str
 export function stageVerifiedArtifactsV1(staging:string,owner:string,files:ReadonlyMap<string,string>,expected:ReadonlyMap<string,string>,options:ArtifactPublicationOptions):Promise<void>{
  const hashes=new Map(expected);
  return withArtifactSourceCaptureV1(resolve(staging),files,{...options,owner},capture=>{
-  for(const row of artifactCaptureEntriesV1(capture))if(hashes.has(row.name)){
+  for(const row of artifactCaptureEntriesV1(capture)){
+   if(!hashes.has(row.name))throw Error("Captured publication file lacks a verified digest: "+row.name);
    if(hashes.get(row.name)!==row.sha256)throw Error("Artifact publication bytes differ from verified compiler observation: "+row.name);
    hashes.delete(row.name);
   }

@@ -134,7 +134,9 @@ pub fn ensure_fixture_cancellation_issuer<P:PluginApp>(app:&mut P,cx:&mut semio_
 
 /// 🏠️ Starts the next host Interactive turn on the caller's one long-lived context: the turn fuel, the turn grant ceiling and the payload page grant are renewed exactly as the host does before every guest turn, so a loop that polls a bounded operation (`advance_typed_operation_publication`, a reserved mount, a lifecycle poll) never starves on what the previous poll spent.
 pub fn fixture_next_host_turn(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>{
-    let grant=cx.original_turn_ceiling().0;
+    fixture_end_turn(cx)?;
+    let issued=cx.original_turn_ceiling().0;let remaining=cx.original_total_retained_grant();
+    let grant=RetainedCloneGrant{maximum_items:issued.maximum_items.min(remaining.maximum_items),maximum_copy_bytes:issued.maximum_copy_bytes.min(remaining.maximum_copy_bytes),maximum_capacity_bytes:issued.maximum_capacity_bytes.min(remaining.maximum_capacity_bytes),maximum_release_bytes:issued.maximum_release_bytes.min(remaining.maximum_release_bytes),maximum_depth:issued.maximum_depth.min(remaining.maximum_depth)};
     fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),grant)?;
     semio_framework_job::testkit::renew_payload_page_grant(cx);
     Ok(())
@@ -501,7 +503,7 @@ pub async fn settle_document_archive_load_measured<P: PluginApp>(app:&mut P, ope
 
 /// 🔬️ Observes each polled load and its original Work delta before its terminal owner is acknowledged.
 pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, operation:u64, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>, mut observe: impl FnMut(&P, &str, u128)) -> Result<DocumentLoadMeasure,semio_framework_job::OriginalTurnFailure> {
-    let mut polls = 0usize;
+    let mut polls = LawDocumentLoadPolls::default();
     let fresh = OriginalFixtureCaller::turn_fuel();
     let (fresh_grant, _) = cx.original_turn_ceiling();
     ensure_fixture_cancellation_issuer(app,cx)?;
@@ -520,7 +522,7 @@ pub async fn settle_document_archive_load_observed<P: PluginApp>(app:&mut P, ope
     next_archive_host_event(cx)?;
     PluginApp::acknowledge_document_archive_load(app, operation)?;
     validate_host_lifetime(cx)?;
-    let measure = DocumentLoadMeasure { polls, completed: status.completed, total: status.total };
+    let measure = DocumentLoadMeasure { polls: polls.total, completed: status.completed, total: status.total };
     law_load_outcome(status)?;
     Ok(measure)
 }
@@ -560,7 +562,7 @@ pub async fn plugin_settle_store_constructor<PA: PluginApp>(runtime: &semio_plug
 /// takes.
 pub async fn plugin_load_document<PA: PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, instance_id: u32, files: &store::os_store::serialization::ArtifactPackFiles, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<(),semio_framework_job::OriginalTurnFailure> {
     plugin_admit_document_load(runtime, instance_id, files, identity, cx).await?;
-    let mut polls = 0usize;
+    let mut polls = LawDocumentLoadPolls::default();
     let status = loop {
         let status = plugin_poll_document_load(runtime, instance_id, identity, cx).await?;
         if !law_load_running(&status, &mut polls)? {
@@ -612,23 +614,34 @@ where
     plugin_load_document(runtime, instance_id, &pack.map_err(semio_framework_diagnostic::FaultFrom::into_fault)?, identity,cx).await
 }
 
-/// ⏳️ Whether a polled law load still runs.
-fn law_load_running(status: &protocol::DocumentArchiveLoadStatus, polls: &mut usize) -> Result<bool, semio_framework::Fault> {
+#[derive(Default)]
+struct LawDocumentLoadPolls {
+    total: usize,
+    last_progress_at: usize,
+    completed: u64,
+}
+
+/// ⏳️ Whether a polled law load still runs within its no-progress turn limit.
+fn law_load_running(status: &protocol::DocumentArchiveLoadStatus, polls: &mut LawDocumentLoadPolls) -> Result<bool, semio_framework::Fault> {
     if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
         return Ok(false);
     }
-    *polls += 1;
-    if *polls >= LAW_DOCUMENT_LOAD_MAXIMUM_TURNS {
+    polls.total += 1;
+    if status.completed > polls.completed {
+        polls.completed = status.completed;
+        polls.last_progress_at = polls.total;
+    }
+    if polls.total - polls.last_progress_at >= LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS {
         return Err(semio_framework::Fault::from(format!(
-            "the document archive load never reached a terminal state after {polls} turns ({:?}, {} of {} records)",
-            status.state, status.completed, status.total
+            "the document archive load made no record progress for {LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS} turns ({} total turns, {:?}, {} of {} records)",
+            polls.total, status.state, status.completed, status.total
         )));
     }
     Ok(true)
 }
 
-/// 🔁️ The turn bound of one law document load: a load that never reaches its terminal state within it is a fault.
-pub const LAW_DOCUMENT_LOAD_MAXIMUM_TURNS: usize = 1_000_000;
+/// 🔁️ The maximum consecutive original law turns without a completed archive record.
+const LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS: usize = 1_000_000;
 
 /// 🏁️ A law load's acknowledged terminal: `Ready` loaded, `Cancelled` and `Fault` answer a fault (the archive's own on `Fault`).
 fn law_load_outcome(status: protocol::DocumentArchiveLoadStatus) -> Result<(), semio_framework::Fault> {
@@ -838,11 +851,11 @@ mod renew_turn_laws {
         assert_eq!(cx.original_recipient_identity(), source);
     }
 
-    /// ⚖️ LAW: the production turn bound survives renewal: a load that stays running stops with a fault at the authored bound.
+    /// ⚖️ A load that never advances stops with a fault at the authored idle bound.
     #[test]
     fn a_load_that_never_completes_stops_at_the_turn_bound() {
         let status = protocol::DocumentArchiveLoadStatus { operation: 0, state: protocol::DocumentArchiveLoadState::Running, completed: 0, total: 0, ahead: 0, fault: Vec::new() };
-        let mut polls = 0usize;
+        let mut polls = LawDocumentLoadPolls::default();
         let mut turns = 0usize;
         let outcome = loop {
             turns += 1;
@@ -852,7 +865,20 @@ mod renew_turn_laws {
             }
         };
         assert!(outcome.is_err());
-        assert_eq!(turns, LAW_DOCUMENT_LOAD_MAXIMUM_TURNS);
+        assert_eq!(turns, LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS);
+    }
+
+    /// 📈️ A large load can advance beyond the original idle window without changing its turn grant.
+    #[test]
+    fn advancing_archive_records_renew_the_idle_window() {
+        let mut status = protocol::DocumentArchiveLoadStatus { operation: 0, state: protocol::DocumentArchiveLoadState::Running, completed: 12_687, total: 12_692, ahead: 0, fault: Vec::new() };
+        let mut polls = LawDocumentLoadPolls { total: LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS - 1, last_progress_at: 0, completed: 12_686 };
+        assert!(law_load_running(&status, &mut polls).unwrap());
+        assert_eq!(polls.total, LAW_DOCUMENT_LOAD_MAXIMUM_IDLE_TURNS);
+        assert!(law_load_running(&status, &mut polls).unwrap());
+        status.state = protocol::DocumentArchiveLoadState::Ready;
+        status.completed = status.total;
+        assert!(!law_load_running(&status, &mut polls).unwrap());
     }
 }
 

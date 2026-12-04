@@ -38,6 +38,19 @@ const writeAtomic=(file:string,body:string):void=>{mkdirSync(dirname(file),{recu
 type ProcessStartReadV1=number|"gone"|"unknown";
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
+/** 💤️ Sleeps `milliseconds` (infinite: until the abort or the wake) and resolves early, never rejecting, on the abort of `signal` or the wake `arm` receives, removing the timer and the abort listener on every path: a self-contained twin of `sleepUnlessAborted`, because this file is copied alone to `.cache/f/boot/stage.ts` and may import only Node built-ins; `🧪️tests/💤️sleeps.ts` plays the shared rows on both.
+ * @see ../../../../../../🔨️modules/⏳️async/🔔️event-wait/🟦️.ts */
+export function bootSleepV1(milliseconds:number,signal?:AbortSignal,arm?:(wake:()=>void)=>void):Promise<void>{
+ return new Promise<void>(done=>{
+  if(signal?.aborted)return done();
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const finish=():void=>{if(timer!==undefined)clearTimeout(timer);timer=undefined;signal?.removeEventListener("abort",finish);done();};
+  if(Number.isFinite(milliseconds))timer=setTimeout(finish,Math.max(0,milliseconds));
+  signal?.addEventListener("abort",finish,{once:true});
+  arm?.(finish);
+ });
+}
+
 /** 🕰️ The creation time of one process, `gone` or `unknown`: a self-contained twin of `readProcessStartV1` because this file is copied alone to `.cache/f/boot/stage.ts` and may import nothing outside Node built-ins (the identity module would not resolve from there); the twin is kept in step by `🧪️tests/🛟️boot.ts`.
  * @see ../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts */
 function readProcessStartV1(pid:number):ProcessStartReadV1{
@@ -413,7 +426,7 @@ async function supervise(args:readonly string[],root:string,module:string,enviro
   return last.code;
  }
  notice("No replica code starts: neither the worktree, a sealed snapshot nor a snapshot of the store / Kein Replica-Code startet: weder das Arbeitsverzeichnis, ein versiegelter Snapshot noch ein Snapshot des Stores");
- await new Promise<void>(done=>{const timer=setTimeout(done,Math.min(5_000,limits.earlyMs));signal.addEventListener("abort",()=>{clearTimeout(timer);done();},{once:true});});
+ await bootSleepV1(Math.min(5_000,limits.earlyMs),signal);
  return 1;
 }
 

@@ -41,13 +41,47 @@ pub enum NaturalFileDecodeStep<T> {
     Complete { snapshot: T, progress: NaturalFileDecodeProgress },
 }
 
+/// 🛑️ A format refusal or the original Job failure with its Source, Work, and retained receipts.
+#[derive(Debug)]
+pub enum NaturalFileDecodeFailure {
+    Format(MediaError),
+    Original(semio_framework_job::OriginalTurnFailure),
+}
+
+impl From<MediaError> for NaturalFileDecodeFailure {
+    fn from(error: MediaError) -> Self { Self::Format(error) }
+}
+
+impl From<semio_framework_job::OriginalTurnFailure> for NaturalFileDecodeFailure {
+    fn from(error: semio_framework_job::OriginalTurnFailure) -> Self { Self::Original(error) }
+}
+
+impl std::fmt::Display for NaturalFileDecodeFailure {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Format(error) => std::fmt::Display::fmt(error, out),
+            Self::Original(failure) => out.write_str(failure.primary.message()),
+        }
+    }
+}
+
+impl std::error::Error for NaturalFileDecodeFailure {}
+
 /// 📂️ Format-owned incremental decode authority used by the reserved Open route.
 pub trait NaturalFileDecodeCursor<T>: Send {
-    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, MediaError>;
+    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure>;
     fn begin_close(&mut self);
     fn close_step(&mut self, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError>;
     fn retirement_demands(&self, body:usize) -> Result<RetirementDemand,ValueError>;
     fn terminal_is_empty(&self) -> bool;
+
+    /// 🧾️ Quotes resident decode control that must retire on its original Source before physical cleanup.
+    fn original_close_demand(&self) -> Option<RetirementDemand> { None }
+
+    /// ♻️ Advances the previously quoted original control with its Source, Work, and receiving authorities.
+    fn close_original_step(&mut self, _context: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        Err(ValueError::invariant("natural-file decoder did not provide its quoted original close").into())
+    }
 
     /// 🧹️ Chains quoted close actions inside one funded effect: every action runs against what the turn's retirement grant still owns, so a turn retires as much as its grant, fuel and work admit instead of one action. The chain ends at the first action that allocated, since one effect owns one allocation attempt and a second paged-list reservation inside it is refused as occupied.
     fn close_chained(&mut self, effect:&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<PluginLifecycleStep, ValueError> {
@@ -111,9 +145,9 @@ impl<T> BufferedNaturalDecodeCursor<T> {
 }
 
 impl<T: Send + 'static> NaturalFileDecodeCursor<T> for BufferedNaturalDecodeCursor<T> {
-    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, MediaError> {
+    fn advance(&mut self, context: &mut semio_framework_job::StepContext<'_>) -> Result<NaturalFileDecodeStep<T>, NaturalFileDecodeFailure> {
         let refusal = |reason: &str| MediaError::Payload(NATURAL_FILE_PORT.into(), reason.into());
-        if self.closing || self.complete { return Err(refusal("buffered natural decoder is no longer advanceable")); }
+        if self.closing || self.complete { return Err(refusal("buffered natural decoder is no longer advanceable").into()); }
         let length = self.bytes.as_ref().ok_or_else(|| refusal("buffered natural decoder lost its source"))?.len();
         let units = (length - self.offset).min(self.maximum_work_units_per_step).min(usize::try_from(context.fuel_remaining()).unwrap_or(usize::MAX));
         if units == 0 && self.offset < length { return Ok(NaturalFileDecodeStep::Yield); }

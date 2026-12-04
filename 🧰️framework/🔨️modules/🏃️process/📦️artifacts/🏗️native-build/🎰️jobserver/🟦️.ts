@@ -218,8 +218,8 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     const expected = published - (held - Number(!implicitFree)), previous = channel;
     let returned = 0;
     try {
-      while (returned < expected && previous.tryAcquire()) returned++;
-      if (returned < expected) {
+      while (returned <= expected && previous.tryAcquire()) returned++;
+      if (returned !== expected) {
         channel = openChannel(`${protocol.fifoReplacementPrefix}${randomBytes(6).toString("hex")}`, expected);
         previous.close();
       }
@@ -279,7 +279,7 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     acquire: async (signal?: AbortSignal) => (await acquire(1, signal))[0]!,
     acquireAll: (signal?: AbortSignal) => acquire(config.tokens, signal),
     acquireAvailable,
-    tryAcquire: () => closed || queue.length ? null : take(),
+    tryAcquire: () => closed || queue.length || held >= config.tokens ? null : take(),
     held: () => held,
     waiting: () => queue.length,
     close: () => {
@@ -292,6 +292,14 @@ export async function createJobserverV1(value: unknown, directory: string): Prom
     },
   });
   issuedJobservers.add(server);return server;
+}
+
+/** 🛑️ Applies an explicit positive Cargo job limit to the local jobserver and its memory reservation. */
+export function localCargoJobserverTokensV1(tokens: number, environment: Readonly<Record<string, string | undefined>>): number {
+  const configured = environment.CARGO_BUILD_JOBS;
+  if (configured === undefined || !/^\+?[0-9]+$/u.test(configured)) return tokens;
+  const limit = Number(configured);
+  return Number.isSafeInteger(limit) && limit > 0 ? Math.min(tokens, limit) : tokens;
 }
 
 /** 🧮 The job count a Cargo process gets: the local grant plus the light slots the environment names (`SEMIO_UNIT_CACHE_LIGHT_SLOTS`, the units that run on a worker), so Cargo keeps every local slot and every remote slot busy. The wrapper's own slots (`SEMIO_UNIT_CACHE_SLOTS`) still bound the compilers that run here and the light slots those that run elsewhere. */

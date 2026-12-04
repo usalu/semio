@@ -43,3 +43,142 @@ fn original_checkpoint_projection_is_measurement_only_and_refusal_settles_actual
  let result:Result<(),ValueError>=receiver.retire_host(|control|{control.charge(case["hostCharge"].as_u64().unwrap()as usize)?;Err(ValueError::literal(ValueRefusalKind::InvalidValue,"actual refused checkpoint stage"))});assert_eq!(result.unwrap_err().kind,ValueRefusalKind::InvalidValue);
  let receipt=receiver.pause();let(view,allocated,released)=crate::test_allocation::observe_backing(||receipt.project_retirement_charge(case["proposedCharge"].as_u64().unwrap()as usize));let view=view.unwrap();assert_eq!((allocated,released),(0,0));let scalar=serde_json::to_value(&view).unwrap();assert_eq!(scalar["received_retirement"],case["projectedRetirement"]);assert!(serde_json::from_value::<OriginalOperationReceipt>(scalar).is_err());assert_eq!(receipt.received_retirement,case["actualRetirement"].as_u64().unwrap()as usize);assert_eq!(receipt.source_owned(),Some(case["actualRetirement"].as_u64().unwrap()as usize));let scalar=serde_json::to_value(&receipt).unwrap();assert_eq!(scalar["received_retirement"],case["actualRetirement"]);let mut receiver=OriginalOperationReceiver::resume(receipt,&mut identity).unwrap();receiver.finish(0).unwrap();let receipt=receiver.pause();assert!(receipt.finished);assert_eq!(identity.encode(|control|Ok::<_,ValueError>(control.owned_bytes())).unwrap(),case["actualRetirement"].as_u64().unwrap()as usize);
 }
+
+
+/// 🧪️ Forwarded authoring retains its allocation Source while an explicitly supplied Work lender funds an encoder action.
+#[test]
+fn forwarded_identity_uses_only_its_explicit_original_work_lender() {
+ use semio_framework_value::native_decoding::{NativeAllocationAuthority,NativeAllocationAuthorityPort,NativeAllocationReply,NativeAllocationReplyComplete};
+ use semio_framework_value::native_encoding::{NativeAllocationEvent,OriginalWorkAuthority,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity};
+ use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
+ struct Allocation;
+ impl NativeAllocationAuthorityPort for Allocation {
+  type Context<'a,'b> = () where 'b: 'a;
+  fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a { Ok(()) }
+  fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'b:'a { None }
+  fn receive<'r,'a,'b>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a { Ok(reply.complete(Ok(()))) }
+  fn recover<'r,'a,'b>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a { Ok(reply.pending()) }
+ }
+ struct Work;
+ impl OriginalWorkRecipient for Work {
+  type Context<'a,'b> = () where 'b: 'a;
+  fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a { Ok(()) }
+  fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'b:'a { None }
+  fn admits<'r,'a,'b>(&mut self,_:&mut (),quote:OriginalWorkQuote<'r>,observed:u64,additional:u64)->OriginalWorkQuoteComplete<'r> where 'b:'a { quote.complete(Ok(observed.checked_add(additional).is_some())) }
+  fn settle_partial<'r,'a,'b>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a { check.complete(Ok(())) }
+  fn recover_partial<'r,'a,'b>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a { check.pending() }
+ }
+ struct Lender(OriginalWorkAuthority<Work>,Arc<AtomicUsize>);
+ impl IdentityWorkLender for Lender {
+  fn lend(&mut self,control:&mut NativeEncodeControl<'_>,operation:&mut dyn FnMut(&mut NativeEncodeControl<'_>)->Result<(),ValueError>)->Result<(),ValueError>{self.1.fetch_add(1,Ordering::SeqCst);self.0.with_loan(&mut (),|loan|control.with_work_recipient(loan,|control|operation(control)))?}
+ }
+ struct RefuseLender;
+ impl IdentityWorkLender for RefuseLender {
+  fn lend(&mut self,_:&mut NativeEncodeControl<'_>,_:&mut dyn FnMut(&mut NativeEncodeControl<'_>)->Result<(),ValueError>)->Result<(),ValueError>{Err(ValueError::literal(ValueRefusalKind::Canceled,"actual Work lender refused"))}
+ }
+ let law:serde_json::Value=serde_json::from_str(include_str!("forwarded-work.json")).unwrap();
+ let calls=Arc::new(AtomicUsize::new(0));let mut allocation=NativeAllocationAuthority::new(Allocation);let mut observer=|_:NativeEncodeProgress|true;
+ allocation.with_send_loan(&mut (),|loan|{
+  let maximum=law["maximumBytes"].as_u64().unwrap() as usize;
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
+  let mut unloaned=EntityIdentityAuthority::new_forwarded(maximum,&mut observer,loan).unwrap();
+  let refused=unloaned.encode(|control|control.with_effect(grant,1,|_,effect|effect.performed(1)).map(|_|()));
+  assert_eq!(refused.unwrap_err().kind,ValueRefusalKind::UnsupportedOwner);assert_eq!(unloaned.pause_forwarded().unwrap().owned_bytes(),0);
+  let mut denying=EntityIdentityAuthority::new_forwarded(maximum,&mut observer,loan).unwrap().with_work_lender(Box::new(RefuseLender));
+  let mut ran=false;let denied=denying.encode(|_|{ran=true;Ok::<_,ValueError>(())});assert_eq!(denied.unwrap_err().kind,ValueRefusalKind::Canceled);assert!(!ran);assert_eq!(denying.pause_forwarded().unwrap().owned_bytes(),0);
+  let mut identity=EntityIdentityAuthority::new_forwarded(maximum,&mut observer,loan).unwrap().with_work_lender(Box::new(Lender(OriginalWorkAuthority::new(Work),calls.clone())));
+  let result=identity.encode(|control|{control.with_effect(grant,1,|_,effect|effect.performed(1))?.ok_or_else(||ValueError::invariant("fixture Work refused"))??;Ok::<_,ValueError>(control.actual_work())});
+  assert_eq!(result.unwrap(),law["performed"].as_u64().unwrap() as u128);assert_eq!(calls.load(Ordering::SeqCst),1);
+  let failed:Result<(),ValueError>=identity.encode(|control|{control.charge(law["refusedCharge"].as_u64().unwrap() as usize)?;control.with_effect(grant,1,|_,effect|effect.performed(1))?.ok_or_else(||ValueError::invariant("fixture Work refused"))??;Err(ValueError::literal(ValueRefusalKind::InvalidValue,"actual forwarded operation refusal"))});
+  assert_eq!(failed.unwrap_err().kind,ValueRefusalKind::InvalidValue);assert_eq!(calls.load(Ordering::SeqCst),2);
+  assert_eq!(identity.encode(|control|Ok::<_,ValueError>(control.actual_work())).unwrap(),law["afterRefusalWork"].as_u64().unwrap() as u128);assert_eq!(calls.load(Ordering::SeqCst),3);
+  assert_eq!(identity.pause_forwarded().unwrap().owned_bytes(),law["refusedCharge"].as_u64().unwrap() as usize);
+ }).unwrap();
+ assert!(allocation.into_port().is_ok());
+}
+
+mod scoped_forwarded_tests {
+//! 🧪️ Scoped forwarded identity Work preserves the original receiving authority.
+use super::*;
+use semio_framework_value::native_decoding::{NativeAllocationAuthority,NativeAllocationAuthorityPort,NativeAllocationReply,NativeAllocationReplyComplete};
+use semio_framework_value::native_encoding::{NativeAllocationEvent,OriginalWorkAuthority,OriginalWorkRecipient,OriginalWorkQuote,OriginalWorkQuoteComplete,OriginalWorkPartialCheck,OriginalWorkPartialCheckComplete,OriginalSourceTurnIdentity};
+use std::sync::atomic::{AtomicBool,AtomicUsize,Ordering};
+
+struct Allocation(Arc<AtomicUsize>);
+impl NativeAllocationAuthorityPort for Allocation{
+ type Context<'a,'b>=() where 'b:'a;
+ fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a{Ok(())}
+ fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'b:'a{None}
+ fn receive<'r,'a,'b>(&mut self,_:&mut (),event:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a{if matches!(event,NativeAllocationEvent::Admit(_)){self.0.fetch_add(1,Ordering::SeqCst);}Ok(reply.complete(Ok(())))}
+ fn recover<'r,'a,'b>(&mut self,_:&mut (),_:NativeAllocationEvent,reply:NativeAllocationReply<'r>)->Result<NativeAllocationReplyComplete<'r>,ValueError> where 'b:'a{Ok(reply.pending())}
+}
+struct Work;
+impl OriginalWorkRecipient for Work{
+ type Context<'a,'b>=() where 'b:'a;
+ fn validate_context<'a,'b>(&self,_:&())->Result<(),ValueError> where 'b:'a{Ok(())}
+ fn source_turn<'a,'b>(&self,_:&())->Option<OriginalSourceTurnIdentity> where 'b:'a{None}
+ fn admits<'r,'a,'b>(&mut self,_:&mut (),quote:OriginalWorkQuote<'r>,observed:u64,additional:u64)->OriginalWorkQuoteComplete<'r> where 'b:'a{quote.complete(Ok(observed.checked_add(additional).is_some()))}
+ fn settle_partial<'r,'a,'b>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a{check.complete(Ok(()))}
+ fn recover_partial<'r,'a,'b>(&mut self,_:&mut (),check:OriginalWorkPartialCheck<'r>)->OriginalWorkPartialCheckComplete<'r> where 'b:'a{check.pending()}
+}
+struct Lender(OriginalWorkAuthority<Work>,Arc<AtomicUsize>);
+impl IdentityWorkLender for Lender{
+ fn lend(&mut self,control:&mut NativeEncodeControl<'_>,operation:&mut dyn FnMut(&mut NativeEncodeControl<'_>)->Result<(),ValueError>)->Result<(),ValueError>{self.1.fetch_add(1,Ordering::SeqCst);self.0.with_loan(&mut (),|loan|control.with_work_recipient(loan,|control|operation(control)))?}
+}
+fn run<F:std::future::Future>(future:F)->F::Output{
+ let mut future=std::pin::pin!(future);let mut context=std::task::Context::from_waker(std::task::Waker::noop());
+ loop{if let std::task::Poll::Ready(result)=future.as_mut().poll(&mut context){return result}}
+}
+fn action(control:&mut NativeEncodeControl<'_>,charge:usize)->Result<u128,ValueError>{
+ control.charge(charge)?;
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
+ control.with_effect(grant,1,|_,effect|effect.performed(1))?.ok_or_else(||ValueError::invariant("fixture Work refused"))??;
+ Ok(control.actual_work())
+}
+#[test]
+fn scoped_forwarded_work_keeps_receipt_observer_and_refusal(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("scoped-forwarded.json")).unwrap();
+ let calls=Arc::new(AtomicUsize::new(0));let admissions=Arc::new(AtomicUsize::new(0));let observed=Arc::new(AtomicUsize::new(0));
+ let cancelled=Arc::new(AtomicBool::new(false));let cancelled_observer=cancelled.clone();
+ let mut allocation=NativeAllocationAuthority::new(Allocation(admissions.clone()));let observed_calls=observed.clone();
+ let mut observer=move|_:NativeEncodeProgress|{observed_calls.fetch_add(1,Ordering::SeqCst);!cancelled_observer.load(Ordering::SeqCst)};
+ allocation.with_send_loan(&mut (),|loan|{
+  let mut identity=EntityIdentityAuthority::new_forwarded(law["maximumBytes"].as_u64().unwrap() as usize,&mut observer as &mut Observer<'_>,loan).unwrap();
+  assert!(identity.needs_forwarded_work_lender());
+  let lender=Lender(OriginalWorkAuthority::new(Work),calls.clone());
+  let result=run(identity.with_forwarded_work_lender(Box::new(lender),async |scoped|{
+   assert!(!scoped.needs_forwarded_work_lender());
+   let first=scoped.encode(|control|action(control,law["successCharge"].as_u64().unwrap() as usize))?;
+   let failure:Result<(),ValueError>=scoped.encode(|control|{action(control,law["refusedCharge"].as_u64().unwrap() as usize)?;Err(ValueError::literal(ValueRefusalKind::InvalidValue,"actual scoped operation refusal"))});
+   assert_eq!(failure.unwrap_err().kind,ValueRefusalKind::InvalidValue);
+   let nested=scoped.with_forwarded_work_lender(Box::new(Lender(OriginalWorkAuthority::new(Work),calls.clone())),async |_|()).await;
+   assert_eq!(nested.unwrap_err().kind,ValueRefusalKind::InvariantViolated);
+   let after=scoped.encode(|control|Ok::<_,ValueError>(control.actual_work()))?;
+   Ok::<_,ValueError>((first,after))
+  })).unwrap().unwrap();
+  assert_eq!(result,(law["firstWork"].as_u64().unwrap() as u128,law["totalWork"].as_u64().unwrap() as u128));
+  assert_eq!(calls.load(Ordering::SeqCst),3);assert!(admissions.load(Ordering::SeqCst)>0);assert!(observed.load(Ordering::SeqCst)>0);
+  cancelled.store(true,Ordering::SeqCst);let cancelled_result=run(identity.with_forwarded_work_lender(Box::new(Lender(OriginalWorkAuthority::new(Work),calls.clone())),async |scoped|scoped.encode(|control|control.checkpoint()))).unwrap();assert_eq!(cancelled_result.unwrap_err().kind,ValueRefusalKind::Canceled);cancelled.store(false,Ordering::SeqCst);
+  let before_drop=calls.load(Ordering::SeqCst);
+  {
+   let future=identity.with_forwarded_work_lender(Box::new(Lender(OriginalWorkAuthority::new(Work),calls.clone())),async |scoped|{
+    scoped.encode(|control|action(control,law["dropCharge"].as_u64().unwrap() as usize)).unwrap();
+    std::future::pending::<()>().await
+   });
+   let mut future=std::pin::pin!(future);let mut context=std::task::Context::from_waker(std::task::Waker::noop());
+   assert!(std::future::Future::poll(future.as_mut(),&mut context).is_pending());
+  }
+  assert_eq!(calls.load(Ordering::SeqCst),before_drop+1);
+  assert!(identity.needs_forwarded_work_lender());
+  let denied=identity.encode(|control|action(control,0));assert_eq!(denied.unwrap_err().kind,ValueRefusalKind::UnsupportedOwner);
+  let receipt=identity.pause_forwarded().unwrap();assert_eq!(receipt.owned_bytes(),law["ownedBytes"].as_u64().unwrap() as usize);
+ }).unwrap();assert!(allocation.into_port().is_ok());
+}
+#[test]
+fn scoped_work_rejects_native_receipts(){
+ let mut observer=|_:NativeEncodeProgress|true;let mut identity=EntityIdentityAuthority::new(32,&mut observer as &mut Observer<'_>).unwrap();
+ assert!(!identity.needs_forwarded_work_lender());
+ let result=run(identity.with_forwarded_work_lender(Box::new(Lender(OriginalWorkAuthority::new(Work),Arc::new(AtomicUsize::new(0)))),async |_|()));
+ assert_eq!(result.unwrap_err().kind,ValueRefusalKind::UnsupportedOwner);drop(identity.pause().unwrap());
+}
+}

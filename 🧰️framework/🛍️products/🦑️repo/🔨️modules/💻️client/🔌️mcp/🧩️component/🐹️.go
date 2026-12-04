@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
  cli "github.com/usalu/semio/repo/cli"
+ launcher "github.com/usalu/semio/repo/launcher"
 	"github.com/usalu/semio/repo/providers"
 	"github.com/usalu/semio/repo/workspace"
 )
@@ -54,12 +55,14 @@ func hasNativeMCPRootOption(arguments []string) bool {
 }
 
 func main() {
+ if err := launcher.BindInvocation(); err != nil { os.Exit(launcher.DefaultHost().ReportInvocation(err)) }
  plan := cli.PlanNativeEntrypoint(os.Args[1:])
  if plan.Kind != "mcp" {
   if err := cli.RunCLI(); err != nil { var exited workspace.ExitError; if errors.As(err, &exited) { os.Exit(exited.Code) }; fmt.Fprintln(os.Stderr, err); os.Exit(1) }; return
  }
  var explicit *string
  if len(plan.Arguments) != 0 {
+  if launcher.SelectedRoot() != "" { fmt.Fprintln(os.Stderr, "--repo specified twice / --repo zweimal angegeben"); os.Exit(1) }
   if !hasNativeMCPRootOption(plan.Arguments) { fmt.Fprintln(os.Stderr, "Expected mcp [--repo <directory>]"); os.Exit(1) }
   value := plan.Arguments[0]; if len(plan.Arguments) == 2 { value = plan.Arguments[1] } else { value = strings.TrimPrefix(value, "--repo=") }; explicit = &value
  }

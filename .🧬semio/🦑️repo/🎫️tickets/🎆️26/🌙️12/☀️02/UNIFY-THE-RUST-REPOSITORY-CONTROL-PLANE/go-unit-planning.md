@@ -1,0 +1,15 @@
+# Go Unit Planning
+
+`repo units plan --for=go` now passes its selected Git or replica inventory, the configured Go build context, and the canonical workspace overlay to the Rust unit planner. The existing command owner still holds the Original, runs the configured Go tool, and publishes output. One overlay inventory is shared by both planners. The Rust worker reads physical files within the admitted root, retains only planning facts and graph rows, and uses the existing cancellation, source-read, and output limits.
+
+The planner preserves package and test ownership, source overlays, target and release build constraints, cgo and auxiliary inputs, module requirements and versioned replacements, and the distinction between interface and implementation edges. It uses a dependency queue to identify packages eligible for direct compilation without recursion. Local and external edges, compiler command lines, and environment order match the retained planner. Requests with layouts the Rust worker cannot establish, including ambiguous embed patterns or paths outside its physical read boundary, return control to the existing owner under the same Original.
+
+## Verification
+
+The public indexed English and German fixture exercised four units, three edges, and three layers. The independent Go compiler's package list agreed on package and test membership. The public native invocation took 6.994 seconds, including 62.5 milliseconds in the native planner. The retained route took 7.626 seconds. Their standard output and persisted graph were byte-identical. The graph had SHA-256 `3041125de74d281e6ea47458dc237c33c8f1c00581ffbaefca561d39adee2284`.
+
+The actual checked-out YAML Go module served one native unit with two source files. The Rust planner took 47.6 milliseconds in a 5.28-second invocation. The retained process took 5.17 seconds. Both produced identical standard output and graph bytes, with graph SHA-256 `982ccc9c2d52d7582fdbdc0577587b98d3f7041e51b295182a38cb3805f2aef5`. This was a real module-scoped read. Whole-checkout performance and native execution on Windows and Linux remain unmeasured.
+
+The shared workspace fixture matched both graphs for nested modules, platform guards, external modules and replacements, internal and external tests, and an overlay whose physical path differs from its logical package path. The closed request refused a replacement outside the workspace. The public cancellation probe interrupted the running Rust worker and exited with status 130 in 315 milliseconds, with no standard output or persisted graph.
+
+The public and worker tests passed 18 assertions. Eleven existing Go oracle cases passed 183 assertions, including Go's own platform list and package membership on multiple target platforms. TypeScript checked all four changed TypeScript sources. The pinned macOS debug build passed using the locked dependency graph. Its staged frontend SHA-256 was `0d0e8778ec6958f5c77ee3a53b0cda81958ee02523b8dc05fdc9e45fe5faf7b3`. The admitted unit planner closure measured 14 files, 142,056 bytes, and 2,229 active lines. The CLI stayed under its existing source limits.

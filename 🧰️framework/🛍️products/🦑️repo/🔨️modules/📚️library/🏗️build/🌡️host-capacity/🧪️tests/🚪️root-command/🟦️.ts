@@ -1,12 +1,13 @@
 /** 🚪️ Contract: a root command (`repo ./📜️script.ts dev playground ...`) holds a grant of the machine-wide gate, labelled with the command, for its whole life and gives it back when the body ends or fails, so the cargo and tool children below it are not a tree without a grant; a command that already runs under a grant, or a host with the gate off, asks for nothing.
  * @see ../../🟦️.ts `withRootCommandCapacityV1` */
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,readFileSync,readdirSync,rmSync} from "node:fs";
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import {withRootCommandCapacityV1} from "../../🟦️.ts";
+import admissionCases from "./🦺️admission.json" with {type:"json"};
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"rootcmd-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
@@ -31,4 +32,86 @@ test("a command under a grant of its own and a host with the gate off ask for no
   await withRootCommandCapacityV1("root:dev playground",async()=>{inside=grants(directory).length;},{environment,directory,policy,write:()=>undefined,sample});
   expect(inside).toBe(0);
  }
+});
+
+for(const row of admissionCases)test(`foreground admission ${row.admission}`,async()=>{
+ const scratch=fresh(),directory=join(scratch,"capacity");
+ if(row.admission==="store-unavailable")writeFileSync(directory,"");
+ const environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};
+ const controller=new AbortController(),queued=row.admission==="queued-cancelled";
+ if(row.admission==="cancelled")controller.abort();
+ const sample=async()=>({host:host(queued?2048:9000),swappedOutMegabytes:0});
+ let began=false,waited=false;
+ const write=(line:string)=>{if(queued&&line.includes("waiting")){waited=true;controller.abort();}};
+ const run=withRootCommandCapacityV1("root:foreground",async()=>{began=true;},{environment,directory,policy,signal:controller.signal,write,sample});
+ if(row.runs)await run;
+ else if(controller.signal.aborted||queued)await expect(run).rejects.toMatchObject({code:"cancelled",key:"capacity.root-wait-cancelled"});
+ else await expect(run).rejects.toBeInstanceOf(Error);
+ expect(began).toBe(row.runs);
+ expect(waited).toBe(queued);
+ expect(grants(directory)).toEqual([]);
+});
+
+test("the admitted root grant reaches invocation descendants and retires with its ledger row",async()=>{
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"},sample=async()=>({host:host(9000),swappedOutMegabytes:0});
+ let id="";
+ await withRootCommandCapacityV1("root:dev playground",async admitted=>{
+  const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+  await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"root-capacity-test",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,async()=>{
+   const child=scriptInvocationEnvironment(invocation,{...environment,SEMIO_HOST_CAPACITY_GRANT:"stale",SEMIO_HOST_CAPACITY_PLAN:undefined});id=child.SEMIO_HOST_CAPACITY_GRANT!;
+   expect(id).toBe(admitted.SEMIO_HOST_CAPACITY_GRANT);expect(child.SEMIO_HOST_CAPACITY_PLAN).toBe(admitted.SEMIO_HOST_CAPACITY_PLAN);
+   expect(id).toBeTruthy();expect(child.SEMIO_HOST_CAPACITY_DIRECTORY).toBe(directory);expect(grants(directory).map(row=>row.id)).toContain(id);
+   const {parentCompilerMemoryAllowanceBytesV1}=await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");expect(parentCompilerMemoryAllowanceBytesV1(child)).toBe(grants(directory).find(row=>row.id===id).reservedMegabytes*1048576);
+  }));
+ },{environment,directory,policy,write:()=>undefined,sample});
+ expect(id).toBeTruthy();expect(grants(directory)).toEqual([]);
+});
+
+test("capacity projection stays within the issued invocation lineage",async()=>{
+ const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationSignalV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const envelope=(owner:string)=>createScriptProcessEnvelope(readScriptPolicy({version:1,owner,maximumElapsedMilliseconds:0}),{},Date.now());
+ let release!:()=>void,ready!:(invocation:any)=>void;const held=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<any>(resolve=>{ready=resolve;});
+ const other=withScriptProcessEnvelope(envelope("capacity-other"),async invocation=>{ready(invocation);await held;});
+ const unrelated=await started;
+ try{await withScriptProcessEnvelope(envelope("capacity-owner"),invocation=>withScriptInvocationCapacityV1(invocation,{SEMIO_HOST_CAPACITY_GRANT:"issued-grant",SEMIO_HOST_CAPACITY_PLAN:"issued-plan"},async()=>{
+  expect(scriptInvocationEnvironment(unrelated,{}).SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
+  expect(scriptInvocationEnvironment(invocation,{SEMIO_HOST_CAPACITY_GRANT:"stale"}).SEMIO_HOST_CAPACITY_GRANT).toBe("issued-grant");
+  await withScriptInvocationSignalV1(invocation,new AbortController().signal,async child=>{expect(scriptInvocationEnvironment(child,{}).SEMIO_HOST_CAPACITY_GRANT).toBe("issued-grant");});
+ }));}finally{release();await other;}
+});
+
+test("background work waits for its root grant without delaying dispatch",async()=>{
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};let release!:()=>void,started=false,entered=false;const gate=new Promise<void>(resolve=>{release=resolve;});
+ const sample=async()=>{await gate;return {host:host(9000),swappedOutMegabytes:0};};
+ const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationCapacityReadyV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const run=withRootCommandCapacityV1("root:dev playground",async(admitted,pending)=>{started=true;await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"background-capacity",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,()=>withScriptInvocationCapacityReadyV1(invocation,async()=>{entered=true;const child=scriptInvocationEnvironment(invocation,environment);expect(grants(directory).map(row=>row.id)).toContain(child.SEMIO_HOST_CAPACITY_GRANT);}),pending));},{environment,directory,policy,write:()=>undefined,sample,background:true});
+ await Promise.resolve();expect(started).toBe(true);expect(entered).toBe(false);release();await run;expect(entered).toBe(true);expect(grants(directory)).toEqual([]);
+});
+
+test("background dispatch retains an inherited admitted grant",async()=>{
+ const environment={SEMIO_HOST_CAPACITY_GRANT:"AbCdEfGh12345678",SEMIO_HOST_CAPACITY_PLAN:"inherited",LANG:"en_US.UTF-8"};
+ await withRootCommandCapacityV1("root:dev playground",async(_initial,pending)=>{expect((await pending).SEMIO_HOST_CAPACITY_GRANT).toBe(environment.SEMIO_HOST_CAPACITY_GRANT);},{environment,policy,background:true,write:()=>undefined});
+});
+
+test("resident admission wait observes invocation cancellation",async()=>{
+ const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationCapacityReadyV1,withHandledScriptInvocationSignalV1}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const controller=new AbortController(),reason=Error("cancel admission"),pending=new Promise<Readonly<Record<string,string>>>(()=>{});let began=false;
+ await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"capacity-cancel",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withHandledScriptInvocationSignalV1(invocation,controller.signal,async child=>{
+  const work=withScriptInvocationCapacityV1(child,{},()=>withScriptInvocationCapacityReadyV1(child,async()=>{began=true;}),pending);controller.abort(reason);await expect(work).rejects.toBe(reason);
+ }));expect(began).toBe(false);
+});
+
+test("background work proceeds when the gate is disabled",async()=>{
+ const environment={SEMIO_HOST_CAPACITY:"off",LANG:"en_US.UTF-8"};let began=false;
+ await withRootCommandCapacityV1("root:dev playground",async(_initial,pending)=>{expect(await pending).toEqual({});began=true;},{environment,policy,background:true,write:()=>undefined});expect(began).toBe(true);
+});
+
+test("managed artifact producer captures the live resident grant after admission",async()=>{
+ const ts=(await import("typescript")).default,source=readFileSync(new URL("../../../../⚡️caching/📦️artifacts/🏗️native-build/🟦️.ts",import.meta.url),"utf8"),syntax=ts.createSourceFile("artifact.ts",source,ts.ScriptTarget.Latest,true),declaration=syntax.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="buildRepositoryCargoArtifacts");if(!declaration)throw Error("Actual artifact producer required");
+ const {createScriptProcessEnvelope,readScriptPolicy,withScriptProcessEnvelope,withScriptInvocationCapacityV1,withScriptInvocationCapacityReadyV1,scriptInvocationEnvironment}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,LANG:"en_US.UTF-8"};let release!:()=>void,started=false,captured:Record<string,string|undefined>|undefined,produced=false;const gate=new Promise<void>(resolve=>{release=resolve;});
+ const bindings={withScriptInvocationCapacityReadyV1,readNativeCallerAuthorityV1:()=>({original:{buildMode:"prototype"}}),scriptInvocationEnvironment,resolveLanguageV1:(_languages:unknown,_args:unknown,env:Record<string,string|undefined>)=>{captured=env;expect(grants(directory).map(row=>row.id)).toContain(env.SEMIO_HOST_CAPACITY_GRANT);return{language:"en"};},CATALOG_LANGUAGES_V1:["en"],retryArtifactCompilerFullV1:(run:()=>Promise<void>)=>run(),withRepositoryCargoArtifactPlanV1:async(_manifest:unknown,_args:unknown,_root:unknown,_options:unknown,_purpose:unknown,body:(plan:{produce:()=>Promise<void>})=>Promise<void>)=>body({produce:async()=>{produced=true;}})};
+ const code=ts.transpileModule(declaration.getText(syntax).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,build=new Function(...Object.keys(bindings),code+";return buildRepositoryCargoArtifacts;")(...Object.values(bindings));
+ const run=withRootCommandCapacityV1("root:dev playground",async(admitted,pending)=>{started=true;await withScriptProcessEnvelope(createScriptProcessEnvelope(readScriptPolicy({version:1,owner:"artifact-capacity",maximumElapsedMilliseconds:0}),{},Date.now()),invocation=>withScriptInvocationCapacityV1(invocation,admitted,()=>build("manifest",[],"root",{invocation,environment,control:{}}),pending));},{environment,directory,policy,background:true,write:()=>undefined,sample:async()=>{await gate;return {host:host(9000),swappedOutMegabytes:0};}});
+ await Promise.resolve();expect(started).toBe(true);expect(captured).toBeUndefined();expect(produced).toBe(false);release();await run;expect(produced).toBe(true);expect(captured?.SEMIO_HOST_CAPACITY_GRANT).toBeTruthy();expect(grants(directory)).toEqual([]);
 });

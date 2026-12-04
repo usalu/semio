@@ -1,0 +1,145 @@
+{
+  "nowMs": 1800000305000,
+  "status": {
+    "version": 1,
+    "origin": "g1-worker",
+    "host": "fixture",
+    "platform": "linux",
+    "pid": 123,
+    "state": "backoff",
+    "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ready": false,
+    "stage": "tools",
+    "stageIndex": 2,
+    "stageCount": 5,
+    "attempts": 17,
+    "exit": 1,
+    "refusal": {
+      "code": "tooling-compiler",
+      "en": "Compiler install failed. The declared compiler version remained unavailable at the expected path after the installed tool discovery completed. The worker will retry after this attempt settles. Check the installed dependency binding before restarting the task.",
+      "de": "Compiler-Installation fehlgeschlagen. Die festgelegte Compilerversion blieb nach Abschluss der Werkzeugerkennung am vorgesehenen Installationspfad unverfügbar. Die Arbeitsstation versucht es nach diesem Versuch erneut. Installierte Abhängigkeitsbindung prüfen."
+    },
+    "reason": null,
+    "peakMegabytes": null,
+    "tail": [],
+    "nextAttemptMs": 1800000315000,
+    "readyMs": null,
+    "startedMs": 1800000280000,
+    "updatedMs": 1800000304000
+  },
+  "timings": {
+    "version": 1,
+    "origin": "g1-worker",
+    "runs": [
+      {
+        "stage": "tools",
+        "startedMs": 1799953395000,
+        "endedMs": 1799953505000,
+        "seconds": 110,
+        "exit": 1,
+        "outcome": "stage-failed",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      },
+      {
+        "stage": "graph",
+        "startedMs": 1800000212000,
+        "endedMs": 1800000225000,
+        "seconds": 13,
+        "exit": 1,
+        "outcome": "stage-failed",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      },
+      {
+        "stage": "tools",
+        "startedMs": 1800000227000,
+        "endedMs": 1800000235000,
+        "seconds": 8,
+        "exit": 0,
+        "outcome": "ok",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      },
+      {
+        "stage": "tools",
+        "startedMs": 1800000235000,
+        "endedMs": 1800000255000,
+        "seconds": 20,
+        "exit": 1,
+        "outcome": "stalled",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      },
+      {
+        "stage": "tools",
+        "startedMs": 1800000255000,
+        "endedMs": 1800000265000,
+        "seconds": 10,
+        "exit": 1,
+        "outcome": "stage-timeout",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      },
+      {
+        "stage": "tools",
+        "startedMs": 1800000265000,
+        "endedMs": 1800000270000,
+        "seconds": 5,
+        "exit": 1,
+        "outcome": "stage-failed",
+        "peakMegabytes": null,
+        "attempts": 2,
+        "digest": null
+      }
+    ],
+    "updatedMs": 1800000304000
+  },
+  "nextRun": {
+    "stage": "tools",
+    "startedMs": 1800000288000,
+    "endedMs": 1800000295000,
+    "seconds": 7,
+    "exit": 1,
+    "outcome": "stage-failed",
+    "peakMegabytes": null,
+    "attempts": 2,
+    "digest": null
+  },
+  "expected": {
+    "liveness": "working",
+    "attempts": 17,
+    "refusal": {
+      "code": "tooling-compiler",
+      "en": "Compiler install failed. The declared compiler version remained unavailable at the expected path after the installed tool discovery completed. The worker will retry after this attempt settles. Check the installed dependency binding before restarting the task.",
+      "de": "Compiler-Installation fehlgeschlagen. Die festgelegte Compilerversion blieb nach Abschluss der Werkzeugerkennung am vorgesehenen Installationspfad unverfügbar. Die Arbeitsstation versucht es nach diesem Versuch erneut. Installierte Abhängigkeitsbindung prüfen."
+    },
+    "recent": {
+      "hours": 12,
+      "ok": 1,
+      "failed": 1,
+      "stalled": 1,
+      "timedOut": 1,
+      "seconds": 43.0
+    }
+  },
+  "labels": {
+    "en": {
+      "refusal": "Compiler install failed",
+      "initial": "1 failed",
+      "after": "2 failed",
+      "refusalTail": "Check the installed dependency binding"
+    },
+    "de": {
+      "refusal": "Compiler-Installation fehlgeschlagen",
+      "initial": "1 Fehler",
+      "after": "2 Fehler",
+      "refusalTail": "Abhängigkeitsbindung prüfen"
+    }
+  }
+}

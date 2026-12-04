@@ -1,0 +1,22 @@
+{
+  "changed": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/recipe_test.go",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning"
+  ],
+  "routes": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🥒️.feature",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/recipe_test.go"
+  ],
+  "memberTests": 1,
+  "emptyRun": {"version":1,"status":"passed","seconds":0,"bail":true,"counts":{"passed":0,"failed":0,"skipped":0,"notRun":0},"files":[]},
+  "empty": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures",
+  "insideScanRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/🐍️oracle",
+  "insideScanRoutes": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️tests/🐍️oracle/🐍️.py"
+  ],
+  "scriptDirectory": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🎯️affected/🧪️tests",
+  "scriptRoutes": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🎯️affected/🧪️tests/🟦️.ts"
+  ]
+}

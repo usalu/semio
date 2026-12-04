@@ -1,0 +1,83 @@
+[
+  {
+    "xml": "<c s=\"3\" custom=\"v\"/>",
+    "set": "B1",
+    "order": [
+      "s",
+      "custom",
+      "r"
+    ],
+    "post": "<c s=\"3\" custom=\"v\" r=\"B1\"/>",
+    "valid": true
+  },
+  {
+    "xml": "<c s=\"3\" r=\"B1\" custom=\"v\"/>",
+    "set": null,
+    "order": [
+      "s",
+      "custom"
+    ],
+    "post": "<c s=\"3\" custom=\"v\"/>",
+    "valid": true
+  },
+  {
+    "xml": "<c r=\"B1\"/>",
+    "set": null,
+    "order": [],
+    "post": "<c/>",
+    "valid": true
+  },
+  {
+    "xml": "<c/>",
+    "set": "B1",
+    "order": [
+      "r"
+    ],
+    "post": "<c r=\"B1\"/>",
+    "valid": true
+  },
+  {
+    "xml": "<c s=\"3\" custom=\"v\"/>",
+    "set": "B1",
+    "order": [
+      "custom",
+      "s",
+      "r"
+    ],
+    "valid": false
+  },
+  {
+    "xml": "<c r=\"B1\"/>",
+    "set": "B2",
+    "order": [
+      "r",
+      "r"
+    ],
+    "valid": false
+  },
+  {
+    "xml": "<c s=\"3\"/>",
+    "set": null,
+    "order": [],
+    "valid": false
+  },
+  {
+    "xml": "<c aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\"v\"/>",
+    "set": "B1",
+    "order": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "r"
+    ],
+    "post": "<c aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\"v\" r=\"B1\"/>",
+    "valid": true
+  },
+  {
+    "xml": "<c aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=\"v\"/>",
+    "set": "B1",
+    "order": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+      "r"
+    ],
+    "valid": false
+  }
+]

@@ -5,10 +5,11 @@ import{dirname,join}from"node:path";
 import{claimDirectoriesV1,claimPathsOverlapV1,normalizeClaimPathV1}from"../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
 import{localPathsV1}from"../../📇️book/🟦️.ts";
 import{replicaLiveClaimsV1,type ReplicaLiveClaimV1}from"../../🏷️claims/🟦️.ts";
+import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
 import{EDIT_HEALTH_POLICY_V1 as policy,writeEditHealthV1,type EditDiagnosticV1,type EditHealthEventV1,type EditHealthPolicyV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
 
 /** 🫁 What one compiler lane answers for a set of files of the live tree; tests replace it. */
-export type EditHealthRunnerV1=(root:string,files:readonly string[],signal:AbortSignal)=>Promise<EditOutcomeV1>;
+export type EditHealthRunnerV1=(root:string,files:readonly string[],signal:AbortSignal,environment?:NodeJS.ProcessEnv)=>Promise<EditOutcomeV1>;
 export type EditHealthRunnersV1=Readonly<Record<EditLaneV1,EditHealthRunnerV1>>;
 export type TypecheckAnswerV1=Readonly<{status:"passed"|"failed";diagnostics:readonly EditDiagnosticV1[];drift:readonly Readonly<{script:string}>[]}>;
 
@@ -29,12 +30,12 @@ export function editorsOfV1(claims:readonly ReplicaLiveClaimV1[],own:string,file
  return[...agents].sort();
 }
 
-const typescriptRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
+const typescriptRunnerV1:EditHealthRunnerV1=async(root,files,signal,environment)=>{
  const typecheck=await import("../../../../📚️library/🏗️build/🔬️typecheck/🟦️.ts"),real=realpathSync(root),rules=typecheck.readTypecheckPolicyV1(),cache=typecheck.typecheckCacheDirectoryV1(real,process.env,rules);
  const present=files.filter(file=>existsSync(join(real,file))),removed=files.filter(file=>!present.includes(file));
  const importers=removed.length>0?typecheck.typecheckImportersV1(real,removed,cache,rules).filter(file=>existsSync(join(real,file))):[],paths=[...new Set([...present,...importers])].sort();
  if(paths.length===0)return{status:"ok",files:[]};
- const result=await typecheck.runTypecheckV1(real,typecheck.resolveTypecheckPathsV1(real,real,paths,rules),{paths,json:false,dryRun:false,noImporters:false,allErrors:false,declarations:false,language:undefined},"en",{signal,cacheDirectory:cache},rules);
+ const result=await typecheck.runTypecheckV1(real,typecheck.resolveTypecheckPathsV1(real,real,paths,rules),{paths,json:false,dryRun:false,noImporters:false,allErrors:false,declarations:false,language:undefined},"en",{signal,cacheDirectory:cache,...environment===undefined?{}:{compile:request=>typecheck.typecheckCompileV1({...request,environment:{...process.env,...environment}})}},rules);
  return editOutcomeOfTypecheckV1(result);
 };
 
@@ -56,6 +57,13 @@ const rustRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
  return run.exitCode===0?{status:"ok",files:[]}:{status:"unchecked",files:[],reason:`cargo exit ${run.exitCode}`};
 };
 
+type EditHealthReservationV1=Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>;
+/** 🚪️ Holds the lane's actual capacity and refuses to run when admission failed. */
+export async function runEditHealthGrantV1<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal,reserve:(input:{label:string;megabytes?:number;retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>EditHealthReservationV1):Promise<T>{
+ const typescript=label==="edit-health typescript",reservation=reserve({label,signal,...typescript?{megabytes:Math.max(policy.typescriptCapacityMegabytes,BUILD_HOST_CAPACITY_POLICY_V1.kinds.check.megabytes),retainReservation:true,observe:async()=>null}:{}});
+ try{const grant=await reservation.granted;if(grant===undefined)throw Error("Edit health capacity admission failed");return await body(typescript?grant.environment:undefined);}finally{reservation.release();await reservation.ended();}
+}
+
 /** 🪩 The real ports of one replica: TypeScript through the incremental `repo typecheck` engine and the touched Rust crate through `repo cargo check` (only one crate, only on a host below the lane's load ceiling), both under the capacity grant of the host; the editors named by the claims of this machine; the record written to `.cache/f/edit-health.json` first (the agent reads it even when the store stalls) and then to the store.
  * @see ../🧪️tests/🟦️.ts */
 export function createEditHealthPortsV1(input:Readonly<{worktree:string;storeRoot:string;originId:string;say:(event:EditHealthEventV1)=>void;runners?:EditHealthRunnersV1;load?:()=>number;claims?:()=>readonly ReplicaLiveClaimV1[];now?:()=>number}>):EditHealthPortsV1{
@@ -68,7 +76,7 @@ export function createEditHealthPortsV1(input:Readonly<{worktree:string;storeRoo
  };
  const local=join(localPathsV1(input.worktree).directory,policy.localName);
  return Object.freeze({
-  check:async(lane:EditLaneV1,files:readonly string[],signal:AbortSignal):Promise<EditOutcomeV1>=>load()>policy.lanes[lane].maximumLoadPerCpu?{status:"unchecked",files:[],reason:"load"}:runners[lane](input.worktree,files,signal),
+  check:async(lane:EditLaneV1,files:readonly string[],signal:AbortSignal,environment?:NodeJS.ProcessEnv):Promise<EditOutcomeV1>=>load()>policy.lanes[lane].maximumLoadPerCpu?{status:"unchecked",files:[],reason:"load"}:runners[lane](input.worktree,files,signal,environment),
   editors:(files:readonly string[])=>editorsOfV1(live(),input.originId,files),
   publish:async(record:EditHealthRecordV1):Promise<void>=>{
    const temporary=`${local}.${process.pid}.tmp`;
@@ -77,7 +85,7 @@ export function createEditHealthPortsV1(input:Readonly<{worktree:string;storeRoo
    try{await writeEditHealthV1(input.storeRoot,record);}catch{}
   },
   say:input.say,
-  grant:async<T>(label:string,body:()=>Promise<T>,signal:AbortSignal):Promise<T>=>(await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts")).withRootCommandCapacityV1(label,body,{signal}),
+  grant:async<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal):Promise<T>=>runEditHealthGrantV1(label,body,signal,(await import("../../../../📚️library/🏗️build/🌡️host-capacity/🟦️.ts")).reserveRootCommandCapacityV1),
   after:(milliseconds:number,run:()=>void):(()=>void)=>{const timer=setTimeout(run,milliseconds);timer.unref();return()=>{clearTimeout(timer);};},
   now
  });

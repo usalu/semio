@@ -1,8 +1,86 @@
 //! 🚪️ One native repository process selects domain, build and explicit MCP ports.
 
+/// 🚪 Replaces the frontend with its selected executable on Unix.
+#[cfg(unix)]
+pub fn execute_handoff(mut command: std::process::Command) -> std::io::Result<i32> {
+    use std::os::unix::process::CommandExt;
+    semio_framework_repo_profile::flush();
+    Err(command.exec())
+}
+
+/// 🪟 Keeps the selected executable in an owned job and shares console interrupts on Windows.
+#[cfg(windows)]
+pub fn execute_handoff(mut command: std::process::Command) -> std::io::Result<i32> {
+    use super::script_runtime::windows_child::{ChildJob, ConsoleInterruptGuard, configure_console, exit_code};
+    configure_console(&mut command);
+    let _console = ConsoleInterruptGuard::new().ok_or_else(std::io::Error::last_os_error)?;
+    let (mut child, _job) = ChildJob::spawn(&mut command, true)?;
+    semio_framework_repo_profile::phase("spawn.repo",None,||child.wait().map(exit_code))
+}
+
+static SELECTED_REPOSITORY: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// 🪢️ Binds the canonical repository selected at process startup.
+pub fn bind_repository(path: &std::path::Path) {
+    SELECTED_REPOSITORY.set(path.to_path_buf()).expect("one public repository selector");
+}
+
+pub(super) fn selected_repository() -> Option<&'static std::path::Path> {
+    SELECTED_REPOSITORY.get().map(std::path::PathBuf::as_path)
+}
+
+/// 📍️ Reads a leading repository selector without converting filesystem arguments to Unicode.
+pub fn repository_prefix(argv: &[std::ffi::OsString]) -> Result<(Option<&std::path::Path>, &[std::ffi::OsString]), &'static str> {
+    let Some(first) = argv.first() else { return Ok((None, argv)); };
+    let (value, rest) = if first == "--repo" {
+        (argv.get(1).map(std::ffi::OsString::as_os_str), argv.get(2..).unwrap_or_default())
+    } else if let Some(value) = first.as_encoded_bytes().strip_prefix(b"--repo=") {
+        (Some(unsafe { std::ffi::OsStr::from_encoded_bytes_unchecked(value) }), &argv[1..])
+    } else { return Ok((None, argv)); };
+    let value = value.filter(|value| !value.is_empty() && !value.as_encoded_bytes().starts_with(b"-"))
+        .ok_or("--repo requires a directory / --repo benötigt ein Verzeichnis")?;
+    if rest.first().is_some_and(|word| word == "--repo" || word.as_encoded_bytes().starts_with(b"--repo=")) {
+        return Err("--repo specified twice / --repo zweimal angegeben");
+    }
+    Ok((Some(std::path::Path::new(value)), rest))
+}
+
 /// 🧭️ The owned process route and its unchanged argument vector.
 #[derive(Debug, PartialEq, Eq)]
 pub struct NativeEntrypointPlan { pub kind: &'static str, pub arguments: Vec<String> }
+
+/// 🧳️ Carries the parsed launcher input and original OS arguments through runtime admission.
+pub struct RuntimeArguments<'a> {
+    pub(super) arguments: &'a [String],
+    pub(super) options: &'a [String],
+    pub(super) script_path: Option<&'a std::ffi::OsStr>,
+    pub(super) tail: &'a [std::ffi::OsString],
+}
+
+impl NativeEntrypointPlan {
+    /// 🧳️ Separates launcher options from the operating-system arguments passed to a child.
+    pub fn runtime_arguments<'a>(&'a self, raw: &'a [std::ffi::OsString], unicode_prefix: usize) -> Option<RuntimeArguments<'a>> {
+        let (script_path, tail) = if unicode_prefix == raw.len() {
+            (None, &[][..])
+        } else {
+            match self.kind {
+                "workspace" => (None, raw.get(unicode_prefix..)?),
+                "build" => {
+                    let boundary = raw.get(..unicode_prefix)?.iter().position(|word| word == "--")?;
+                    (None, &raw[boundary + 1..])
+                }
+                "script" => {
+                    let index = script_index(&self.arguments)?;
+                    if unicode_prefix < index { return None; }
+                    (Some(raw.get(index)?.as_os_str()), &raw[index + 1..])
+                }
+                _ => return None,
+            }
+        };
+        let options = &self.arguments[..self.arguments.len().checked_sub(tail.len())?];
+        Some(RuntimeArguments { arguments: &self.arguments, options, script_path, tail })
+    }
+}
 
 /// 🎯️ Reads the existing repository-root option before the generic MCP protocol starts.
 pub fn read_native_mcp_root_option(arguments: &[String]) -> Result<Option<String>, String> {
@@ -14,6 +92,36 @@ pub fn read_native_mcp_root_option(arguments: &[String]) -> Result<Option<String
  }
 }
 
+/// 🔌 Public MCP command options. The protocol itself receives only a validated profile and root.
+pub struct McpOptions {
+    pub profile: semio_framework_repo_mcp::Profile,
+    pub root: Option<String>,
+    pub dry_run: bool,
+}
+
+impl McpOptions {
+    pub fn parse(arguments: &[String], environment_profile: &str) -> Result<Self, String> {
+        let mut words = arguments.iter().map(String::as_str);
+        let mut kind = None;
+        let mut root = None;
+        let mut dry_run = false;
+        while let Some(word) = words.next() {
+            if word == "--dry-run" {
+                dry_run = true;
+            } else if word == "--repo" || word.starts_with("--repo=") {
+                let value = word.strip_prefix("--repo=").or_else(|| words.next())
+                    .filter(|value| !value.is_empty() && !value.starts_with('-'))
+                    .ok_or("--repo requires a directory / --repo benötigt ein Verzeichnis")?;
+                if root.replace(value.to_owned()).is_some() { return Err("--repo specified twice / --repo zweimal angegeben".into()); }
+            } else if word.starts_with('-') || kind.replace(word).is_some() {
+                return Err("Expected mcp [kind] [--repo <directory>] [--dry-run] / Erwartet mcp [Profil] [--repo <Verzeichnis>] [--dry-run]".into());
+            }
+        }
+        let profile = semio_framework_repo_mcp::Profile::parse(kind.unwrap_or(environment_profile)).map_err(|error| error.to_string())?;
+        Ok(Self { profile, root, dry_run })
+    }
+}
+
 /// 🏠️ Binds a native MCP process to a validated explicit or discovered repository directory.
 pub fn resolve_native_mcp_root(arguments: &[String], current: &std::path::Path) -> Result<std::path::PathBuf, String> {
  let selected = read_native_mcp_root_option(arguments)?;
@@ -23,59 +131,207 @@ pub fn resolve_native_mcp_root(arguments: &[String], current: &std::path::Path) 
 }
 
 /// 🧲️ Selects the process port before domain flag parsing.
-pub fn plan_native_entrypoint(argv: &[String]) -> NativeEntrypointPlan { plan_native_entrypoint_with(&build_verbs(), argv) }
+pub fn plan_native_entrypoint(argv: &[String]) -> NativeEntrypointPlan {
+    plan_with(argv, |name| BUILD_VERBS.contains(&name))
+}
 
 /// 🔨️ Plans with explicit build verbs.
 pub fn plan_native_entrypoint_with(verbs: &[String], argv: &[String]) -> NativeEntrypointPlan {
- if argv.len() >= 4 && argv[..4].iter().map(String::as_str).eq(["dev", "mcp", "stdio", "os"]) { return NativeEntrypointPlan { kind: "workspace", arguments: argv.to_vec() }; }
- let mut prefix = 0;
- while prefix < argv.len() { if argv[prefix] == "--repo" && prefix + 1 < argv.len() { prefix += 2; } else if argv[prefix].starts_with("--repo=") { prefix += 1; } else { break; } }
- if prefix > 0 && argv.get(prefix).is_some_and(|value| value == "mcp") { let mut arguments = argv[..prefix].to_vec(); arguments.extend_from_slice(&argv[prefix + 1..]); return NativeEntrypointPlan { kind: "mcp", arguments }; }
- if argv.first().is_some_and(|value| value == "mcp") { return NativeEntrypointPlan { kind: "mcp", arguments: argv[1..].to_vec() }; }
- if argv.first().is_some_and(|value| value == "dashboard") { let mut arguments: Vec<String> = ["run", "@semio-tech/repo-dashboard-rs:run", "--output=stream", "--"].into_iter().map(String::from).collect(); arguments.extend_from_slice(&argv[1..]); return NativeEntrypointPlan { kind: "build", arguments }; }
- if argv.is_empty() || argv.first().is_some_and(|value| value == "--help" || value == "-h") { return NativeEntrypointPlan { kind: "build", arguments: argv.to_vec() }; }
- if script_index(argv).is_some() { return NativeEntrypointPlan { kind: "script", arguments: argv.to_vec() }; }
- let mut index = 0;
- while index < argv.len() { if argv[index] == "--tool" { index += 2; } else if argv[index].starts_with("--tool=") { index += 1; } else if argv[index].starts_with("--service=") { index += 1; } else { break; } }
- let build = index > 0 || argv.get(index).is_some_and(|value| verbs.iter().any(|verb| verb == value));
- NativeEntrypointPlan { kind: if build { "build" } else { "domain" }, arguments: argv.to_vec() }
+    plan_with(argv, |name| verbs.iter().any(|verb| verb == name))
+}
+
+fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypointPlan {
+    let preserve = |kind| NativeEntrypointPlan { kind, arguments: argv.to_vec() };
+    if argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "stdio", "os"]) {
+        return preserve("workspace");
+    }
+    let mut prefix = 0;
+    while let Some(value) = argv.get(prefix) {
+        if value == "--repo" && prefix + 1 < argv.len() {
+            prefix += 2;
+        } else if value.starts_with("--repo=") {
+            prefix += 1;
+        } else {
+            break;
+        }
+    }
+    if argv.get(prefix).is_some_and(|value| value == "mcp") {
+        let arguments = argv[..prefix].iter().chain(&argv[prefix + 1..]).cloned().collect();
+        return NativeEntrypointPlan { kind: "mcp", arguments };
+    }
+    let Some(first) = argv.first() else { return preserve("build"); };
+    if let Some(arguments) = plan_build_alias(argv) { return NativeEntrypointPlan { kind: "build", arguments }; }
+    match first.as_str() {
+        "dashboard" => NativeEntrypointPlan { kind: "dashboard", arguments: argv[1..].to_vec() },
+        "--help" | "-h" | "--version" | "-V" | "--tool" => preserve("build"),
+        _ if first.starts_with("--tool=") || first.starts_with("--service=") => preserve("build"),
+        _ if script_index(argv).is_some() => preserve("script"),
+        _ if is_build(first) || first.starts_with("--") && prefixed_build_operation(argv, &is_build) => preserve("build"),
+        _ => preserve("domain"),
+    }
+}
+
+fn prefixed_build_operation(argv: &[String], is_build: &impl Fn(&str) -> bool) -> bool {
+    build_operation_index(argv).and_then(|index| argv.get(index)).is_some_and(|word| {
+        matches!(word.as_str(), "--help" | "-h" | "--version" | "-V") || is_build(word)
+    })
+}
+
+/// 🧭️ Selects the prospective native owner before that owner parses its own command.
+pub fn native_build_owner(argv: &[String]) -> Option<&str> {
+    let index = build_operation_index(argv)?;
+    let mut command = argv[index].as_str();
+    if command == "build" {
+        let nested = &argv[index + 1..];
+        command = nested[build_operation_index(nested)?].as_str();
+    }
+    (!command.starts_with('-')).then_some(command)
+}
+
+fn build_value_option(flag: &str) -> bool {
+    matches!(flag, "--lang" | "--workers" | "--graph-policy" | "--tool")
+}
+
+pub(super) fn build_operation_index(argv: &[String]) -> Option<usize> {
+    let mut args = argv.iter().enumerate();
+    while let Some((index, word)) = args.next() {
+        let (flag, value) = word.split_once('=').map_or((word.as_str(), None), |(key, value)| (key, Some(value)));
+        if build_value_option(flag) {
+            if value.is_none() { args.next()?; }
+        } else if flag != "--service" || value.is_none() {
+            return Some(index);
+        }
+    }
+    None
+}
+
+struct BuildAlias {
+    command: &'static str,
+    operation: &'static str,
+    path_operands: bool,
+    any_of: &'static [&'static str],
+    insert: &'static [&'static str],
+}
+
+fn has_path_operands(args: &[String]) -> bool {
+    let mut operands_only = false;
+    let mut path = false;
+    let mut words = args.iter();
+    while let Some(word) = words.next() {
+        if !operands_only {
+            match word.as_str() {
+                "--" => { operands_only = true; continue; }
+                "--json" | "--bail" | "--local" | "--remote-only" => continue,
+                value if build_value_option(value.split_once('=').map_or(value, |(flag, _)| flag)) => {
+                    if !value.contains('=') && words.next().is_none() { return false; }
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if word.is_empty() || (!operands_only && word.starts_with('-')) || word.contains("://") { return false; }
+        path |= word.contains(['/', '\\', '.']);
+    }
+    path || operands_only
+}
+
+fn plan_build_alias(argv: &[String]) -> Option<Vec<String>> {
+    let index = build_operation_index(argv)?;
+    let command = argv.get(index)?;
+    let alias = BUILD_ALIASES.iter().find(|row| row.command == command)?;
+    let rest = &argv[index + 1..];
+    let head = rest.iter().map(String::as_str).take_while(|word| *word != "--");
+    let contains = |flag: &str| head.clone().any(|word| word == flag);
+    if !alias.any_of.iter().any(|flag| contains(flag)) && !(alias.path_operands && has_path_operands(rest)) { return None; }
+    let mut result = argv[..index].to_vec();
+    result.push(alias.operation.to_owned());
+    result.extend(alias.insert.iter().filter(|flag| !contains(flag)).map(|flag| (*flag).to_owned()));
+    result.extend_from_slice(rest);
+    Some(result)
 }
 
 /// 📜️ The script file extensions a script route accepts (neutral vector `scriptExtensions`).
 const SCRIPT_EXTENSIONS: [&str; 3] = [".ts", ".mjs", ".js"];
 
 /// 🔢️ The index of the script argument when only the neutral watch and cwd options precede it.
-fn script_index(argv: &[String]) -> Option<usize> {
+pub(super) fn script_index(argv: &[String]) -> Option<usize> {
  let mut index = 0;
  while index < argv.len() { if argv[index] == "--watch" || argv[index].starts_with("--cwd=") { index += 1; } else if argv[index] == "--cwd" { index += 2; } else { break; } }
  (index < argv.len() && SCRIPT_EXTENSIONS.iter().any(|extension| argv[index].ends_with(extension))).then_some(index)
 }
 
-/// 📚️ The launcher registry names the neutral operations catalogue whose operation names are the build verbs.
-const LAUNCHER_REGISTRY: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
-
-fn read_build_verbs(root: &std::path::Path, registry: &std::path::Path) -> Option<Vec<String>> {
- let document: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(registry).ok()?).ok()?;
- let catalogue: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join(document["routing"]["catalogue"].as_str()?)).ok()?).ok()?;
- Some(catalogue["operations"].as_array()?.iter().filter_map(|operation| operation["name"].as_str().map(String::from)).collect())
+struct NativeHandler {
+    name: &'static str,
+    run: fn(&[String]) -> Option<i32>,
 }
+include!(concat!(env!("OUT_DIR"), "/build-verbs.rs"));
 
-/// 🏗️ Reads the build verbs of the repository around the working directory; none outside a repository.
-pub fn build_verbs() -> Vec<String> {
- let mut directory = std::env::current_dir().ok();
- while let Some(path) = directory {
-  let registry = path.join(LAUNCHER_REGISTRY);
-  if registry.is_file() { return read_build_verbs(&path, &registry).unwrap_or_default(); }
-  directory = path.parent().map(std::path::Path::to_path_buf);
- }
- Vec::new()
+/// 🎛️ Gives only the selected operation's registered native handlers the invocation.
+pub fn run_native_build(args: &[String]) -> Option<i32> {
+    let owner = native_build_owner(args)?;
+    let handlers = native_handlers(owner);
+    if handlers.is_empty() { return None; }
+    let result = semio_framework_repo_profile::phase("cli.native", Some(owner), || {
+        handlers.iter().find_map(|handler| {
+            let code = (handler.run)(args)?;
+            semio_framework_repo_profile::mark("cli.native.handler", Some(handler.name));
+            Some(code)
+        })
+    });
+    if result.is_some() { semio_framework_repo_profile::mark("cli.native.served",Some(owner)); }
+    result
 }
-
-/// 🛠️ Build, workspace and script routes are started by the one canonical launcher, the Go `repo` command (module `🚀️launcher`); this implementation plans the routes and refuses to start them.
-pub const LAUNCHER_REFUSAL: &str = "Build commands are started by the canonical Go repo launcher: repo run repo-mcp:install\nBuild-Befehle startet der kanonische Go-repo-Launcher: repo run repo-mcp:install";
 
 #[cfg(test)]
 mod tests {
+ #[test]
+ fn native_build_owner_matches_public_argument_vectors() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let args = row["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+         assert_eq!(super::native_build_owner(&args).unwrap_or("none"), row["owner"].as_str().unwrap(), "{args:?}");
+     }
+ }
+ #[test]
+ fn repository_prefix_matches_shared_os_argument_cases() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/repo-prefix.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let arguments: Vec<std::ffi::OsString> = row["args"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
+         match super::repository_prefix(&arguments) {
+             Ok((root, remaining)) => {
+                 assert_eq!(serde_json::json!(root), row["root"]);
+                 assert_eq!(serde_json::json!(remaining.iter().map(|value| value.to_str().unwrap()).collect::<Vec<_>>()), row["remaining"]);
+             }
+             Err(error) => assert!(error.contains(row["error"].as_str().expect("expected success")), "{error}"),
+         }
+     }
+ }
+
+ #[cfg(unix)]
+ #[test]
+ fn repository_prefix_preserves_nonunicode_paths_and_arguments() {
+     use std::os::unix::ffi::{OsStrExt, OsStringExt};
+     let arguments = [std::ffi::OsString::from_vec(b"--repo=raw-\xff".to_vec()), "probe.ts".into(), std::ffi::OsString::from_vec(b"value-\xfe".to_vec())];
+     let (root, rest) = super::repository_prefix(&arguments).unwrap();
+     assert_eq!(root.unwrap().as_os_str().as_bytes(), b"raw-\xff");
+     assert_eq!(rest[1].as_bytes(), b"value-\xfe");
+ }
+
+ #[test]
+ fn mcp_public_profile_and_root_options_follow_shared_cases() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/mcp-options.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
+         let parsed = super::McpOptions::parse(&args, row["env"].as_str().unwrap_or_default());
+         assert_eq!(parsed.is_err(), row["invalid"] == true, "{args:?}");
+         if let Ok(options) = parsed {
+             assert_eq!(options.profile.kind(), row["profile"]);
+             assert_eq!(serde_json::json!(options.root), row["root"]);
+             assert_eq!(options.dry_run, row["dryRun"]);
+         }
+     }
+ }
+
  #[test]
  fn native_mcp_repository_option_matches_shared_root_vectors() {
   let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🏠️workspace/🧭️root-selection/🧪️tests/🧫️fixtures/🔣️.json")).expect("shared root vectors");
@@ -90,11 +346,13 @@ mod tests {
  #[test]
  fn native_entrypoint_matches_neutral_vectors() {
   let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  assert_eq!(serde_json::json!(&*super::BUILD_VERBS), fixture["buildVerbs"]);
   for row in fixture["vectors"].as_array().unwrap() {
    let argv: Vec<String> = row["argv"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect();
    let actual = super::plan_native_entrypoint(&argv);
-   assert_eq!(actual.kind, row["kind"].as_str().unwrap(), "{}", row["id"]);
-   assert_eq!(serde_json::json!(actual.arguments), row["arguments"], "{}", row["id"]);
+   let expected = row.get("native").unwrap_or(row);
+   assert_eq!(actual.kind, expected["kind"].as_str().unwrap(), "{}", row["id"]);
+   assert_eq!(serde_json::json!(actual.arguments), expected["arguments"], "{}", row["id"]);
   }
  }
 }

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "released",
+      "accepted": false
+    },
+    {
+      "mutation": "generation",
+      "accepted": false
+    },
+    {
+      "mutation": "start",
+      "accepted": false
+    },
+    {
+      "mutation": "owner",
+      "accepted": false
+    },
+    {
+      "mutation": "other-lane",
+      "accepted": false
+    },
+    {
+      "mutation": "forged",
+      "accepted": false
+    }
+  ]
+}

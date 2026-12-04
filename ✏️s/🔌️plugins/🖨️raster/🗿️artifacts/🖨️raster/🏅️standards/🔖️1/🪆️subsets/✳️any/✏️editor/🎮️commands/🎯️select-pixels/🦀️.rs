@@ -328,6 +328,7 @@ impl SelectPixelsWork {
     fn empty(&self)->bool{self.closing&&self.request.is_none()&&self.source.is_none()&&self.writer.is_none()&&self.shape.is_none()&&self.flood.is_none()&&self.pending_flood_image.is_none()&&self.pending_flood_source.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
 }
 
+#[cfg(not(feature = "command-whitebox-tests"))]
 impl<A:RasterWorkApp> ArtifactCommandWork<A> for SelectPixelsWork {
     fn terminal_frame_release_bytes(&self) -> Option<usize> {
         Some(::core::mem::size_of::<Self>())
@@ -387,7 +388,7 @@ impl<A:RasterWorkApp> ArtifactCommandWork<A> for SelectPixelsWork {
     fn terminal_is_empty(&self)->bool{self.empty()}
 }
 
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
+#[cfg(all(test, feature = "command-whitebox-tests"))]
+#[path="../🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs"]
 mod tests;
 

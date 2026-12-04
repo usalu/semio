@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cargo Source Identity V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "algorithm",
+    "digest",
+    "files"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "algorithm": {
+      "const": "sha256-path-content-v1"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "definitions": {
+    "StageName": {
+      "type": "string",
+      "pattern": "^\\.[0-9a-f]{11}$"
+    },
+    "StageTarget": {
+      "type": "string",
+      "pattern": "^\\.cache/b/d/m/j/[0-9a-f]{20}/w/(0|[1-9][0-9]*)/node_modules$"
+    }
+  }
+}

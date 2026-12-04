@@ -1,6 +1,5 @@
 /** 🔭️ Exercises pointer and caret presence between two authenticated PDF editors. */
 import { readFile, writeFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import type { Locator } from "playwright";
@@ -8,6 +7,7 @@ import type { AppDefinition } from "@semio-tech/framework";
 import { chromium, out, pdfPaneControls, root } from "./journey-kit.ts";
 import { insertThroughLiveMcp, saveThroughChrome } from "./probe-pdf-live-export.ts";
 import { productFingerprint } from "./browser-fingerprint.ts";
+import { observeEditorCores, type EditorCoreDelivery } from "./editor-core-observer.ts";
 import { CONNECTED_AGENT_TEXT, CONNECTED_TEXT } from "./connected-pdf-evidence.mjs";
 import { hubProbeCreationCatalog, hubProbeSignIn } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧪️testkit/📡️client-probe/🟦️.ts";
 import { declaredNaturalMediaFileExportV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎬️media/📤️file/🟦️.ts";
@@ -25,7 +25,7 @@ const nativePort = declaration?.args.find(arg => arg.id === "outputPort");
 const format = { formatKind: "s.stdio.pdf@1.7", mediaType: "application/pdf", binary: true };
 const semantics = declaration?.semantics;
 const exportDeclaration = {
-  hidden: declaration?.inPalette === false,
+  inPalette: declaration?.inPalette,
   audience: semantics && "audience" in semantics ? semantics.audience : undefined,
   outputPort: app && nativePort?.presentation?.kind === "hidden" ? declaredNaturalMediaFileExportV1(app, format, "document.pdf")?.outputPort : undefined,
 };
@@ -46,20 +46,14 @@ const evidence: Record<string, unknown> = { schema: "semio.pdf.connected-accepta
 const sessions = await openSessions(browser, [serve, serve], humans, "en-US").catch(async error => { await browser.close(); throw error; });
 const a = sessions[0]!;
 const b = sessions[1]!;
-const componentResponses = sessions.map(session => {
-  const responses: Promise<{ name: string; sha256: string } | null>[] = [];
-  session.context.on("response", response => {
-    const file = new URL(response.url()).pathname.split("/").at(-1) ?? "";
-    if (!response.ok() || !file.endsWith(".wasm") || !Object.hasOwn(product, file)) return;
-    responses.push(response.body().then(bytes => ({ name: file, sha256: createHash("sha256").update(bytes).digest("hex") }), () => null));
-  });
-  return responses;
-});
+const observers: Awaited<ReturnType<typeof observeEditorCores>>[] = [];
+const deliveries: EditorCoreDelivery[] = [];
 const marker = CONNECTED_TEXT;
 const budget = 60_000;
 const misses: unknown[] = [];
 
 try {
+  for (const session of sessions) observers.push(await observeEditorCores(session.context, session.page, serve, pdf, product));
   for (const session of sessions) {
     await session.page.setViewportSize({ width: 2400, height: 1000 });
     await boot(session);
@@ -148,9 +142,10 @@ try {
   ))).catch(error => ({ pass: false, error: String(error) }));
   evidence.agent = agent;
   const exported = await saveThroughChrome(a.page, marker, agentMarker)
-    .then(result => ({ ...result, ...exportDeclaration, pass: result.pass && exportDeclaration.hidden && exportDeclaration.audience === "chrome" && exportDeclaration.outputPort === "artifact:native" }))
+    .then(result => ({ ...result, ...exportDeclaration, pass: result.pass && exportDeclaration.audience === "chrome" && exportDeclaration.outputPort === "artifact:native" }))
     .catch(error => ({ pass: false, error: String(error) }));
   evidence.export = exported;
+  deliveries[1] = await observers[1]!();
   await b.context.close();
   const peerCleanup = await until(async () => {
     const status = await readStatus(a.page);
@@ -166,7 +161,14 @@ try {
   evidence.misses = misses;
   evidence.status = await Promise.allSettled(sessions.map(session => readStatus(session.page)));
   evidence.faults = sessions.map(session => session.lines.slice(-80));
-  evidence.served = await Promise.all(componentResponses.map(async responses => (await Promise.all(responses)).filter(Boolean)));
+  for (let index = 0; index < observers.length; index++) {
+    if (!deliveries[index]) {
+      try { deliveries[index] = await observers[index]!(); }
+      catch (error) { evidence.error = `Connected delivery capture failed: ${String(error)}`; process.exitCode = 1; }
+    }
+  }
+  evidence.served = deliveries;
+  if (!deliveries[0]?.verified || !deliveries[1]?.verified) { evidence.pass = false; process.exitCode = 1; }
   evidence.closed = await browser.close().then(() => true, () => false);
   evidence.productStable = await productFingerprint(pdf).then(files => isDeepStrictEqual(product, files), () => false);
   if (evidence.closed !== true || evidence.productStable !== true) {

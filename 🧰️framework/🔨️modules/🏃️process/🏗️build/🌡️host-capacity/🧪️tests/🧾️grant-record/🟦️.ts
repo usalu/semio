@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import {hostGrowthLabelV1,isHostCapacityV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ Every grant row a writer of the gate leaves on disk is read back by the current reader: the row is exactly a schema `Grant`, its measurements live in the `<id>.stats` sidecar (`GrantStats`), and `readHostCapacityStatusV1` lists it instead of refusing it as unrecognized. */
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
@@ -32,7 +33,7 @@ for(const [name,over] of cases)test(`${name}: the row on disk is a Grant, its me
   for(const key of ["peakMegabytes","observations","deviationMegabytes","riseMegabytes"])expect(value).not.toHaveProperty(key);
   const format=read(join(directory,"grants",`${handle.id}.format`));
   expect(isHostCapacityV1("GrantFormat",format)).toBe(true);
-  expect(format.format).toBe(1);
+  expect(format.format).toBe(schema.definitions.Protocol.const.grantFormat);
   const stats=join(directory,"grants",`${handle.id}.stats`);
   expect(existsSync(stats)).toBe(true);
   expect(isHostCapacityV1("GrantStats",read(stats))).toBe(true);

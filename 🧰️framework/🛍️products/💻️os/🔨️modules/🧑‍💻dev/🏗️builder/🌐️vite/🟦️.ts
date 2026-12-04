@@ -1,3 +1,4 @@
+import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
 import type {SourceCutProductIdentityV1} from "../../♻️activation/📂️paths/📸️source-cut/🟦️.ts";
 import type { ShellBrand } from "@semio-tech/framework";
 import type { OwnedBuildConfig } from "../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
@@ -41,26 +42,30 @@ const plugin = requirePlaygroundVariant(process.env.SEMIO_PLUGIN ?? process.env.
 const buildMode = readBuildMode(mode), profile = buildMode;
 if (command !== "serve" && options.sourceCut !== undefined) throw Error("Source-cut product data is only valid for a development serve");
 const cutChannel = command === "serve" ? semioRuntimeChannelV1("playground-cut-v1") : undefined;
-const sourceCut: SourceCutProductIdentityV1 | undefined = cutChannel === undefined ? undefined : await (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🌐️channel/🟦️.ts", import.meta.url).href)).readSourceCutViteChannelV1(cutChannel, repoRoot);
+const cutData = cutChannel === undefined ? undefined : await (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🌐️channel/🟦️.ts", import.meta.url).href)).readSourceCutViteChannelV1(cutChannel, repoRoot);
+const sourceCut = cutData===undefined?undefined:Object.freeze({version:1 as const,sourceDigest:cutData.sourceDigest});
 if (options.sourceCut !== undefined && (sourceCut === undefined || options.sourceCut.sourceDigest !== sourceCut.sourceDigest)) throw Error("Authenticated matching Vite source cut required");
-const products = repositoryCachePartitionRootDataV1(repoRoot, "products");
+const cutDemand = sourceCut === undefined ? undefined : (await import(new URL("../../🔌️vite-plugins/🚀️activation-vite-plugin/📨️demand/🟦️.ts",import.meta.url).href)).requireCutDemandV1(semioRuntimeChannelV1("semio-component-demand-v1"));
+const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
+const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const productsRoot = sourceCut === undefined ? products : (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href)).sourceCutProductsRootV1(products, sourceCut);
-const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":sourceEngineFacet});
+const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
 const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
 const stagedInputs = frameworkOsViteArtifactPathsV1(productsRoot, buildMode);
 const rendererModulesDir = stagedInputs.renderer.directory;
 const distributionLayout = command === "build" ? distributionLayoutForModeV1(repoRoot, productsRoot, buildMode) : undefined;
-const runtimeRoot = developmentRuntimeRoot(repoRoot, plugin, profile, "react", sourceCut);
-const serveInstance = command === "serve" ? serveInstanceRootsV1(repoRoot, profile, process.env, sourceCut) : undefined;
+const runtimeRoot = developmentRuntimeRoot(workspaceRoot, plugin, profile, "react", sourceCut);
+const serveInstance = command === "serve" ? serveInstanceRootsV1(workspaceRoot, profile, process.env, sourceCut) : undefined;
 const testBrowserHost = command === "serve" ? options.inventory.browserHost?.() ?? serveInstance : undefined;
 const receiptDirectory = testBrowserHost?.activationRoot ?? path.join(runtimeRoot, "activation");
+const extensionGate = command === "serve" ? (await import(new URL("../../🔌️vite-plugins/🚀️activation-vite-plugin/🛡️extension-route/🟦️.ts", import.meta.url).href)).createExtensionPublicationGateV1() : undefined;
 const activated = command === "serve" ? (options.inventory.activation?.() ?? readActivationReceipt(receiptDirectory)) : undefined;
-const pluginModulesDir = testBrowserHost?.moduleRoot ?? builtPluginModulesRootIn(repoRoot, buildMode, sourceCut);
+const pluginModulesDir = testBrowserHost?.moduleRoot ?? builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut);
 const installedExtensionsDir = command === "build" ? pluginModulesDir : testBrowserHost ? testBrowserHost.extensionsRoot : path.join(runtimeRoot, "extensions");
 const fontsDir = stagedInputs.fonts;
-const sessionRoot = playgroundSessionsRootV1(repoRoot, buildMode, sourceCut);
+const sessionRoot = playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut);
 const sessionAlias = playgroundSessionViteAlias(sessionRoot, plugin);
 const sessionPath = sessionAlias.replacement;
 const playgroundTarget = playgrounds.find((target) => target.variant === plugin || target.aliases.includes(plugin));
@@ -85,7 +90,7 @@ const registryEngineOptimizeDepsExclude = [...new Set(playgrounds.filter((target
  * `node_modules`. The profile belongs in the key: a `dev` and a `release` serve of the same variant run
  * side by side, and sharing one `deps/` directory means whichever re-optimizes last rewrites the modules
  * the other has already handed to a browser. */
-const playgroundCacheDir = viteCacheDirectory(repoRoot, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(mode) });
+const playgroundCacheDir = viteCacheDirectory(workspaceRoot, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(mode) });
 
 const optimizerToolsExclude = ["playwright", "playwright-core", "chromium-bidi", "fsevents", "@testing-library/react", "@testing-library/user-event", "fast-check", "typescript"];
 
@@ -209,7 +214,8 @@ return {
     semioAgentBridgeRendezvousVitePlugin({ shellKind: "react" }),
     semioAgentCredentialInstallVitePlugin({ repoRoot }),
     semioLocalHubSessionVitePlugin(),
-    ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, moduleRoot: pluginModulesDir, ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(repoRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, streams: devStreamMuxServer })] : []),
+    ...(command === "serve" && process.env[OWNED_CAD_SERVE_NONCE_ENV_V1] ? [ownedCadServeReceiptPluginV1(process.env[OWNED_CAD_SERVE_NONCE_ENV_V1]!,renderer,activated ?? (()=>{throw Error("CAD activation receipt required");})())] : []),
+    ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, extensionGate, playRoot: playDir, supportFontRoot: fontsDir, sharedReceiptDirectory: path.join(runtimeRoot, "activation"), moduleRoot: pluginModulesDir, ...(cutDemand ? {cutDemand} : {}), ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, mutate: work => extensionGate!.write(work), streams: devStreamMuxServer })] : []),
     ...semioAssetsVitePlugin(repoRoot),
     ...(productionComponents ? [productionBrowserArtifactsVitePlugin(repoRoot, productionComponents)] : staticDirMountVitePlugins(repoRoot, [
       ...pluginModuleDirNames.map((name) => ({ kind: "static-dir" as const, route: `${MODULE_PLUGIN_ROUTE}/${name}`, root: path.relative(repoRoot, path.join(pluginModulesDir, name)) })),

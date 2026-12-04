@@ -355,7 +355,6 @@ export function attachFlowSurface(features, canvas, { width, height, dpr = 1, bi
       active = features.surface.surfaceStatus({ surface, surfaceGeneration, status: "created" });
       active.subscribe(notify);
       await active.result;
-      console.log("[TRACE] flow surface created surface=%s %sx%s dpr=%s present=%s", surface, width, height, dpr, presentsOnGpu ? "webgpu" : "2d");
       return { surface, surfaceGeneration, canvas, presentsOnGpu };
     } catch (error) {
       const status = cancelled ? "cancelled" : "rejected";
@@ -729,7 +728,6 @@ export function renderFlowCanvas(canvas, state) {
   }
   if (typeof canvas === "object" && !flowPresentedCanvases.has(canvas)) {
     flowPresentedCanvases.add(canvas);
-    console.log("[TRACE] flow surface context created 2d %sx%s dpr=%s widgets=%s commands=%s", state?.width, state?.height, state?.dpr, (state?.fixture?.widgets ?? []).length, (state?.draw?.commands ?? []).length);
   }
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
   context.globalAlpha = 1;

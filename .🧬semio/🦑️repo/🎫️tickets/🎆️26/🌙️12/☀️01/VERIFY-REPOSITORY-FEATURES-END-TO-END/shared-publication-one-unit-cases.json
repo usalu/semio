@@ -1,0 +1,22 @@
+[
+  {
+    "phase": 0,
+    "cancel_returns": 1,
+    "published": 0
+  },
+  {
+    "phase": 1,
+    "cancel_returns": 1,
+    "published": 0
+  },
+  {
+    "phase": 2,
+    "cancel_returns": 1,
+    "published": 0
+  },
+  {
+    "phase": 3,
+    "cancel_returns": 0,
+    "published": 1
+  }
+]

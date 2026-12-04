@@ -7,7 +7,8 @@ import {resolve} from "node:path";
 const script = readFileSync(resolve(import.meta.dir, "../../🐚️.sh"), "utf8");
 const body = script.slice(script.indexOf("repo_bootstrap() {"), script.indexOf("#endregion 🔖️RepoBootstrap"));
 const run = (failing: string, status: number) => spawnSync("/bin/bash", ["-c", `set -euo pipefail
-SKIP_REPO_BOOTSTRAP=0; REPO_ROOT=/tmp; LOCAL_BIN=/tmp
+SKIP_REPO_BOOTSTRAP=0; REPO_ROOT=/tmp; LOCAL_BIN=/tmp; BOOTSTRAP_REPO=repo
+verified_repo() { printf repo; }
 log() { :; }
 repo() { if [ "$*" = "${failing}" ]; then return ${status}; fi; return 0; }
 ${body}

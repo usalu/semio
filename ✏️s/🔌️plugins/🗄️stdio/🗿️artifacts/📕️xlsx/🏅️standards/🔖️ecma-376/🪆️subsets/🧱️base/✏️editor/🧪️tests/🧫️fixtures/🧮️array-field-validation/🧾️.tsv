@@ -1,0 +1,11 @@
+ A1:B2 	=1+2	1,0,2,1	1+2
+ $a$0001:XfD1048576 	=  A1  	1,0,1048576,16383	  A1  
+B002	=é	2,1,2,1	é
+A1	=  +1 	1,0,1,0	  +1 
+B2:A3	bad	RANGE	
+A0	=1	RANGE	
+XFE1	=1	RANGE	
+A1:B2:C3	=1	RANGE	
+A1é	=1	RANGE	
+A1	bad	FORMULA	
+A1	=  	FORMULA	

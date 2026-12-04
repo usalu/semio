@@ -1,0 +1,58 @@
+[
+  {
+    "name": "identical",
+    "before": [
+      "en: test",
+      "de: test"
+    ],
+    "after": [
+      "en: test",
+      "de: test"
+    ],
+    "trailing": "",
+    "accepted": true,
+    "originalValid": true
+  },
+  {
+    "name": "changed labels",
+    "before": [
+      "en: test",
+      "de: test"
+    ],
+    "after": [
+      "en: changed",
+      "de: test"
+    ],
+    "trailing": "",
+    "accepted": false,
+    "originalValid": true
+  },
+  {
+    "name": "same labels and changed bytes",
+    "before": [
+      "en: test",
+      "de: test"
+    ],
+    "after": [
+      "en: test",
+      "de: test"
+    ],
+    "trailing": "\n",
+    "accepted": false,
+    "originalValid": true
+  },
+  {
+    "name": "duplicate launch obligation",
+    "before": [
+      "en: test",
+      "en: test"
+    ],
+    "after": [
+      "en: test",
+      "en: test"
+    ],
+    "trailing": "",
+    "accepted": false,
+    "originalValid": false
+  }
+]

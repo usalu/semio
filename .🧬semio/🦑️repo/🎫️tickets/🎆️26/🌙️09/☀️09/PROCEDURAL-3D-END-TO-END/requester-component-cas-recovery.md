@@ -1,0 +1,5 @@
+# Requester Component CAS Recovery
+
+The successful Cargo log names the original lane output under `u/l/pcdc6db/t-ce555540/wasm32-wasip2/prototype/semio_hub_procedural_component.wasm`; that lane no longer exists. The same run's `u/x/pcdc6db.jsonl` records PID 15472 publishing crate `semio_hub_procedural_component` under key `a3ff8112dfda4f229a19ab57099f3c4f6cc394f93900fe560ba273c07870e734`. The matching unit entry `u/e/a3/a3ff8112dfda4f229a19ab57099f3c4f6cc394f93900fe560ba273c07870e734/001796231734255-91ee15.json` names the Wasm output, its 225991890 bytes and digest.
+
+The exact recovery source is `~/.cache/semio/cas/v1/o/42/8207d5cd815a28f1349a4d8e912c1ee1d0760bd5fd157f21ead846998eb189`. A streaming read independently verified its size and SHA-256 `428207d5cd815a28f1349a4d8e912c1ee1d0760bd5fd157f21ead846998eb189`, matching that entry. This identifies the raw component produced by the captured snapshot `d564722439a5`; it does not assert current live source equivalence or fabricate a canonical publication receipt. No artifact was copied or restored during the audit.

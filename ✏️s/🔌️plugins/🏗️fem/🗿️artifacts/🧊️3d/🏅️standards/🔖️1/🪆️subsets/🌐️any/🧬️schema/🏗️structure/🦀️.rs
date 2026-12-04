@@ -140,8 +140,7 @@ pub struct FemCombination {
 /// with window holes, extruded through its thickness) and a gable roof (`Y`, a chevron section
 /// extruded along the ridge) are the same record a floor slab is (`Z`, footprint `(x, y)` extruded
 /// upward). `base_z` is the offset along this axis, `height` the extrusion length.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 pub enum FemAxis {
     #[dsl(key = "x")]
     X,
@@ -158,6 +157,12 @@ impl semio_framework_value::ToValue for FemAxis {
         semio_framework_value::DslValue::String(self.key().to_string())
     }
 }
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for FemAxis {
+    fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+        Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::String(self.key()))
+    }
+}
+
 impl semio_framework_value::FromValue for FemAxis {
     fn from_value_controlled(value:&semio_framework_value::DslValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,semio_framework_value::ValueError>{
         control.checkpoint()?;
@@ -237,6 +242,24 @@ pub struct FemSolid {
     pub mesh_size: f64,
     pub material_id: String,
     pub axis: FemAxis,
+}
+
+#[cfg(test)]
+#[test]
+fn extrusion_axis_native_projection_matches_pack_value_schema() {
+    use semio_framework_pack_json::{ArtifactCanonicalJsonNode, ArtifactCanonicalJsonTree};
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../📸️snapshot/🔣️.json")).expect("the authored FEM 3D schema");
+    let expected = schema["$defs"]["FemSolid"]["properties"]["axis"]["enum"].as_array().expect("the authored axis keys");
+    let axes = [FemAxis::X, FemAxis::Y, FemAxis::Z];
+    assert_eq!(expected.len(), axes.len());
+    for (axis, key) in axes.into_iter().zip(expected) {
+        let key = key.as_str().expect("an axis string");
+        assert_eq!(semio_framework_value::ToValue::to_value(&axis), semio_framework_value::DslValue::String(key.to_owned()));
+        let ArtifactCanonicalJsonNode::String(projected) = axis.canonical_tree_node().expect("an axis projection") else {
+            panic!("an axis projects its authored key");
+        };
+        assert_eq!(projected, key);
+    }
 }
 
 pub use semio_s_fem_node::volumetric::FemNode;

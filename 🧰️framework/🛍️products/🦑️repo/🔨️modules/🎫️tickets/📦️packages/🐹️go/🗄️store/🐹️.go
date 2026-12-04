@@ -2,6 +2,7 @@ package tickets
 
 import (
 	fmt "fmt"
+	"path/filepath"
 	os "os"
 	sort "sort"
 	strings "strings"
@@ -46,6 +47,8 @@ type TicketStore interface {
 	CreateExclusive(path string, mode uint32) error
 	// 🗂️CreateDirectory creates a directory and every missing ancestor.
 	CreateDirectory(path string) error
+	// 🏁️CreateDirectoryExclusive claims a new leaf directory after creating its missing ancestors.
+	CreateDirectoryExclusive(path string) error
 	// 🗑️RemoveFile removes one file.
 	RemoveFile(path string) error
 	// 🗑️RemoveDirectory removes one directory, which must be empty.
@@ -249,6 +252,14 @@ func (store *MemoryTicketStore) CreateDirectory(path string) error {
 	return nil
 }
 
+// 🏁️CreateDirectoryExclusive claims a new memory leaf directory.
+func (store *MemoryTicketStore) CreateDirectoryExclusive(path string) error {
+	if _, found := store.Metadata(path); found {
+		return errConflict(fmt.Sprintf("ticket folder already exists: %s", path))
+	}
+	return store.CreateDirectory(path)
+}
+
 // 🗑️RemoveFile removes one file.
 func (store *MemoryTicketStore) RemoveFile(path string) error {
 	path = NormalizeSeparators(path)
@@ -400,6 +411,20 @@ func (store *FileTicketStore) CreateExclusive(path string, mode uint32) error {
 // 🗂️CreateDirectory creates a directory and every missing ancestor.
 func (store *FileTicketStore) CreateDirectory(path string) error {
 	if err := os.MkdirAll(path, 0o755); err != nil {
+		return errStore(fmt.Sprintf("create %s: %v", path, err))
+	}
+	return nil
+}
+
+// 🏁️CreateDirectoryExclusive claims a new filesystem leaf directory.
+func (store *FileTicketStore) CreateDirectoryExclusive(path string) error {
+	if err := store.CreateDirectory(filepath.Dir(path)); err != nil {
+		return err
+	}
+	if err := os.Mkdir(path, 0o755); err != nil {
+		if os.IsExist(err) {
+			return errConflict(fmt.Sprintf("ticket folder already exists: %s", path))
+		}
 		return errStore(fmt.Sprintf("create %s: %v", path, err))
 	}
 	return nil

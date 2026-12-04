@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-typecheck-observations"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded filesystem observations for repository generated inputs"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-typecheck-observations"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 32768
+maxSourceFiles = 8
+maxActiveLines = 512
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

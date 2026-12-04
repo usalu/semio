@@ -1,0 +1,6 @@
+[
+ {"name":"below target","free":9,"exists":1,"dry":0,"expected":1},
+ {"name":"target satisfied","free":10,"exists":1,"dry":0,"expected":0},
+ {"name":"missing volume","free":9,"exists":0,"dry":0,"expected":0},
+ {"name":"dry run","free":9,"exists":1,"dry":1,"expected":0}
+]

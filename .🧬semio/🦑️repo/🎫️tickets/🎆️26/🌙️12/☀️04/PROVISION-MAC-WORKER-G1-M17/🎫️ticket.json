@@ -1,0 +1,21 @@
+{
+  "title": "Provision Mac Worker G1 M17",
+  "emoji": "🖥️",
+  "status": "open",
+  "description": "Get this Mac worker ready end to end to be part of the workfleet. Safely adopt the checkout, verify replica health, and confirm the worker is ready and registered with the scheduler.",
+  "goal": "🎯aioptimizedrepo",
+  "sessions": [
+    "9106a4a0-d8a2-4db5-b455-df0df09593e3"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-04 02:21:37",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Get this Mac worker ready end to end to be part of the workfleet. Safely adopt the checkout, verify replica health, and confirm the worker is ready and registered with the scheduler."
+    }
+  ]
+}

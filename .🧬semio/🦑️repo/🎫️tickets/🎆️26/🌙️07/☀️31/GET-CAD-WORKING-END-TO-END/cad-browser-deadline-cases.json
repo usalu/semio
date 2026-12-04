@@ -1,0 +1,30 @@
+[
+  {
+    "name": "archive-edit-reload",
+    "perLanguageSeconds": [
+      60,
+      300,
+      240,
+      30,
+      30,
+      60,
+      300,
+      240,
+      120,
+      20,
+      120,
+      30,
+      30
+    ],
+    "languages": 2,
+    "overheadSeconds": 440,
+    "expectedSeconds": 3600
+  },
+  {
+    "name": "archive-cancellation",
+    "perLanguageSeconds": [],
+    "languages": 0,
+    "overheadSeconds": 900,
+    "expectedSeconds": 900
+  }
+]

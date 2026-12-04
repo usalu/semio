@@ -1,6 +1,31 @@
-use super::*;
+//! 🧪 Editor and original command laws against the Base XLSX package.
+
+extern crate semio_os_kernel as protocol;
+extern crate semio_os_kernel as store;
+
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::*;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::remove_cell;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::{xlsx_cell_address, xlsx_cell_vacancy_address};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::insert_cell;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::create_array_formula::CreateArrayFormula;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::set_cell;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::XlsxMutation;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxSheet, XlsxWorkbook};
+use semio_plugin::ArtifactEditor;
+use semio_plugin::Editor;
+use semio_ui_locale::Locale;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::apply_xlsx_mutation;
+
+fn xlsx_set_cell_emit(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>) -> Result<semio_plugin::Emit<XlsxMutation>, semio_plugin::Fault> {
+    xlsx_set_cell_command_emit(snapshot, command, locale, "stdio.xlsx")
+}
+
 
 #[semio_framework_async_macros::async_test]
 async fn array_creation_finish_uses_the_resolved_worksheet() {
@@ -112,7 +137,7 @@ async fn stable_cell_edit_targets_identity_and_rejects_a_stale_revision() {
 async fn blank_cell_command_inserts_canonical_xml_saves_for_calamine_and_inverts_exactly() {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxWorkbook;
-    use crate::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
     use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::apply_xlsx_mutation;
     use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_vacancy_address;
@@ -205,7 +230,7 @@ async fn unchanged_cell_draft_fixture_matches_independent_spreadsheet_values_and
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxWorkbook;
-    use crate::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
     use calamine::{Data, Reader};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/✍️unchanged-cell-draft/🔣️.json")).unwrap();
@@ -231,7 +256,7 @@ async fn unchanged_cell_draft_fixture_matches_independent_spreadsheet_values_and
     }
 }
 
-semio_plugin::history_edit_acceptance_law!("stdio", super::XlsxEditor, || semio_plugin::App { definition: super::create_xlsx_editor(), examples: Vec::new() }, "../..");
+semio_plugin::history_edit_acceptance_law!("stdio", XlsxEditor, || semio_plugin::App { definition: create_xlsx_editor(), examples: Vec::new() }, "../..");
 
 #[test]
 fn original_xlsx_replacement_projects_the_exact_pack_document() {
@@ -530,3 +555,190 @@ async fn clearing_an_occupied_cell_through_the_window_kit_action_removes_the_cel
     assert_eq!(range.get_value((0, 0)), Some(&calamine::Data::Float(2.0)));
 }
 
+
+#[test]
+fn native_edit_extent_measures_wire_without_reencoding() {
+    use semio_s_artifact_stdio_contract::editing::{BoundedNativeEditingEditor, SnapshotEditingCommand};
+    use store::OpBinary;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📐️native-command-wire/🔣️.json")).unwrap();
+    let snapshot = XlsxEditor::reference_birth().unwrap()().unwrap();
+    let interaction = protocol::InteractionState::default();
+    for row in fixture.as_array().unwrap() {
+        let text = |field: &str, repeats: &str| row[field].as_str().unwrap().repeat(row[repeats].as_u64().unwrap_or(1) as usize);
+        let sheet_name = text("sheet", "sheetRepeats");
+        let value = text("value", "valueRepeats");
+        let range = row["range"].as_str().unwrap().to_owned();
+        let kind = row["tool"].as_str().unwrap();
+        let command = if kind == "create-array-formula" {
+            XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value }
+        } else {
+            let revision = text("revision", "revisionRepeats");
+            let r = row["row"].as_u64().unwrap() as u32;
+            let column = row["column"].as_u64().unwrap() as u32;
+            if kind == "set-cell" { XlsxEditorCommand::SetCell { sheet_name, row: r, column, revision, value } }
+            else { XlsxEditorCommand::SetArrayFormula { sheet_name, row: r, column, revision, value, range } }
+        };
+        let command = SnapshotEditingCommand::Native(command);
+        let expected = row["bytes"].as_u64().unwrap() as usize;
+        assert_eq!(command.encode_op().unwrap().len(), expected, "{kind}");
+        assert_eq!(XlsxEditor::native_edit_encoded_size(&command), Some(expected), "{kind}");
+        use store::os_store::one_item::{ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS};
+        let row_limit = if kind == "create-array-formula" {
+            ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS
+        } else {
+            ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS
+        };
+        assert_eq!(XlsxEditor::native_edit_maximum_work_items(kind), row_limit);
+        let extent = (expected <= XlsxEditor::NATIVE_MAXIMUM_RAW_BYTES).then_some(row_limit);
+        assert_eq!(XlsxEditor::native_edit_extent(&command, &snapshot, &interaction), extent, "{kind}");
+    }
+}
+
+#[test]
+fn original_array_fields_move_once_after_a_funded_turn() {
+    use semio_s_artifact_stdio_xlsx_base_commands::array_input::ArrayCommandFields;
+    use semio_framework_value::RetainedCloneGrant;
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+    use semio_plugin::retained_command::__job::OriginalSourceBinding;
+
+    let mut fixture = OriginalWorkFixture::new();
+    let stock = OriginalWorkFixture::stock();
+    let binding = fixture.turn(stock, |cx| Ok(OriginalSourceBinding::borrow(cx))).unwrap();
+    let mut unrelated = OriginalWorkFixture::new();
+    let foreign = unrelated.turn(stock, |cx| Ok(OriginalSourceBinding::borrow(cx))).unwrap();
+    assert_ne!(binding, foreign);
+
+    let mut command = XlsxEditorCommand::CreateArrayFormula { sheet_name: "Schrödinger".into(), range: "B2:B4".into(), value: "=SUM(1)".into() };
+    let pointers = |command: &XlsxEditorCommand| {
+        let XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } = command else { panic!("array command") };
+        [sheet_name.as_ptr(), range.as_ptr(), value.as_ptr()]
+    };
+    let original = pointers(&command);
+    let mut fields = None;
+    let refused = fixture.work_turn(stock, 1, |cx| ArrayCommandFields::receive(&mut command, &mut fields, foreign, cx)).err().unwrap();
+    fixture.retire_owned(refused, stock);
+    assert_eq!(pointers(&command), original);
+    assert!(fields.is_none());
+
+    let demand = ArrayCommandFields::receive_demand();
+    let exact = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_depth: demand.depth, ..Default::default() };
+    let short = RetainedCloneGrant { maximum_copy_bytes: demand.copy_bytes - 1, ..exact };
+    assert!(!fixture.work_turn(short, 1, |cx| ArrayCommandFields::receive(&mut command, &mut fields, binding, cx)).unwrap());
+    assert_eq!(pointers(&command), original);
+    assert!(fields.is_none());
+
+    assert!(fixture.work_turn(exact, 1, |cx| ArrayCommandFields::receive(&mut command, &mut fields, binding, cx)).unwrap());
+    let mut fields = fields.unwrap();
+    assert_eq!([fields.sheet_name().as_ptr(), fields.range().as_ptr(), fields.value().as_ptr()], original);
+    assert!(matches!(command, XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } if sheet_name.is_empty() && range.is_empty() && value.is_empty()));
+
+    use semio_s_artifact_stdio_xlsx_base_commands::array_input::{ArrayFieldStatus, ArrayFieldValidation, formula::ArrayFormulaTransfer};
+    let mut validation = ArrayFieldValidation::new(fields.range(), fields.value());
+    let mut status = ArrayFieldStatus::Pending;
+    for _ in 0..100 {
+        status = fixture.work_turn(stock, 1, |cx| fields.validate(&mut validation, binding, cx)).unwrap();
+        if status != ArrayFieldStatus::Pending { break; }
+    }
+    assert_eq!(status, ArrayFieldStatus::Ready((2, 1, 4, 1)));
+    let mut transfer = None;
+    assert!(fixture.work_turn(stock, 1, |cx| ArrayFormulaTransfer::begin(&mut fields, &validation, &mut transfer, binding, cx)).unwrap());
+    assert!(fields.value().is_empty());
+    let mut transfer = transfer.unwrap();
+    assert_eq!(transfer.bounds(), (2, 1, 4, 1));
+    let mut expression = None;
+    assert!(!fixture.work_turn(stock, 1, |cx| transfer.take(&mut expression, cx)).unwrap());
+    let (quote, work) = transfer.copy_demand(0, 0);
+    assert_eq!(work, 1);
+    let short = RetainedCloneGrant { maximum_copy_bytes: quote.copy_bytes - 1, ..stock };
+    assert!(!fixture.work_turn(short, 1, |cx| transfer.advance(cx)).unwrap());
+    for byte in 0.."SUM(1)".len() {
+        let done = fixture.work_turn(stock, 1, |cx| transfer.advance(cx)).unwrap();
+        assert_eq!(done, byte + 1 == "SUM(1)".len());
+    }
+    assert!(fixture.work_turn(stock, 1, |cx| transfer.take(&mut expression, cx)).unwrap());
+    let expression = expression.unwrap();
+    assert_eq!((expression.as_str(), expression.as_ptr()), ("SUM(1)", original[2]));
+    fixture.retire_owned(expression, stock);
+    fixture.retire_owned(transfer, stock);
+    fixture.retire_owned(fields, stock);
+    fixture.finish();
+    unrelated.finish();
+}
+
+#[test]
+fn retained_array_validation_has_one_unit_parity_and_preserves_expression() {
+    use semio_s_artifact_stdio_xlsx_base_commands::array_input::{ArrayFieldStatus, ArrayFieldValidation};
+
+    let cases = include_str!("../🧫️fixtures/🧮️array-field-validation/🧾️.tsv");
+    for line in cases.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        let mut cursor = ArrayFieldValidation::new(fields[0], fields[1]);
+        let result = loop {
+            assert_eq!(cursor.advance(fields[0], fields[1], 0), (0, ArrayFieldStatus::Pending));
+            let (work, status) = cursor.advance(fields[0], fields[1], 1);
+            assert_eq!(work, 1);
+            if status != ArrayFieldStatus::Pending { break status; }
+        };
+        match fields[2] {
+            "RANGE" => assert_eq!(result, ArrayFieldStatus::InvalidRange),
+            "FORMULA" => assert_eq!(result, ArrayFieldStatus::InvalidFormula),
+            expected => {
+                let ArrayFieldStatus::Ready((r, c, last_r, last_c)) = result else { panic!("ready array fields") };
+                assert_eq!(format!("{r},{c},{last_r},{last_c}"), expected);
+                assert_eq!(&fields[1][1..], fields[3]);
+            }
+        }
+        let mut cold = ArrayFieldValidation::new(fields[0], fields[1]);
+        assert_eq!(cold.advance(fields[0], fields[1], usize::MAX).1, result);
+    }
+    let range = String::from("B2:B4");
+    let formula = "=1";
+    let mut cursor = ArrayFieldValidation::new(&range, formula);
+    assert_eq!(cursor.advance(&range.clone(), formula, 1), (0, ArrayFieldStatus::ChangedSource));
+}
+
+#[test]
+fn retained_array_input_delivers_then_retires_its_original_owners() {
+    use semio_s_artifact_stdio_xlsx_base_commands::array_input::lifecycle::{ArrayInputStatus, RetainedArrayInput};
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+    use semio_plugin::artifact_app_laws::OriginalWorkFixture;
+    use semio_plugin::retained_command::__job::OriginalSourceBinding;
+
+    for stop in 0..=48 {
+        let mut fixture = OriginalWorkFixture::new();
+        let stock = OriginalWorkFixture::stock();
+        let binding = fixture.turn(stock, |cx| Ok(OriginalSourceBinding::borrow(cx))).unwrap();
+        let mut command = SnapshotEditingCommand::Native(XlsxEditorCommand::CreateArrayFormula {
+            sheet_name: "Schrödinger".into(), range: " B2:B4 ".into(), value: "= 1+2".into(),
+        });
+        let (sheet_ptr, formula_ptr) = match &command {
+            SnapshotEditingCommand::Native(XlsxEditorCommand::CreateArrayFormula { sheet_name, value, .. }) =>
+                (sheet_name.as_ptr(), value.as_ptr()),
+            _ => unreachable!(),
+        };
+        let mut input = RetainedArrayInput::new(binding);
+        assert!(fixture.work_turn(stock, 1, |cx| input.receive(&mut command, cx)).unwrap());
+        let mut finished = false;
+        for _ in 0..stop {
+            if let ArrayInputStatus::Ready(bounds) = fixture.work_turn(stock, 1, |cx| input.advance(cx)).unwrap() {
+                assert_eq!(bounds, (2, 1, 4, 1));
+                assert_eq!(input.sheet_name().unwrap().as_ptr(), sheet_ptr);
+                let mut formula = None;
+                assert!(fixture.work_turn(stock, 1, |cx| input.take_formula(&mut formula, cx)).unwrap());
+                let formula = formula.unwrap();
+                assert_eq!((formula.as_str(), formula.as_ptr()), (" 1+2", formula_ptr));
+                fixture.retire_owned(formula, stock);
+                finished = true;
+                break;
+            }
+        }
+        if stop == 48 { assert!(finished); }
+        for _ in 0..1000 {
+            if input.terminal_is_empty() { break; }
+            fixture.turn(stock, |cx| cx.with_original_retirement(|current| input.close_step(current))).unwrap();
+        }
+        assert!(input.terminal_is_empty());
+        fixture.finish();
+    }
+}

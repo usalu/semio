@@ -1,0 +1,17 @@
+{
+  "rows":[
+    {"id":"25/12/31/CHILD","title":"Prior year"},
+    {"id":"26/01/01/FIRST/CHILD","title":"Earlier in January"},
+    {"id":"26/02/03/ALPHA/CHILD","title":"First on the latest valid day"},
+    {"id":"26/02/03/ZETA/CHILD","title":"Latest valid match"},
+    {"id":"26/02/04/BAD/CHILD","invalid":true},
+    {"id":"26/02/04/INVALID","invalid":true}
+  ],
+  "queries":[
+    {"slug":"CHILD","title":"Latest valid match"},
+    {"slug":"ALPHA/CHILD","title":"First on the latest valid day"},
+    {"slug":"FIRST/CHILD","title":"Earlier in January"},
+    {"slug":"MISSING","title":null}
+  ],
+  "latest":"Latest valid match"
+}

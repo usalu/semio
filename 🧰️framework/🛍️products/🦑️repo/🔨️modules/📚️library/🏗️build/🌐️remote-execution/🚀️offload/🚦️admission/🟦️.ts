@@ -10,6 +10,7 @@ import {readRemoteExecutionPolicyV1,remoteExecutionPlatformMatchesV1,type Remote
 import {unitPeakKeyV1} from "../🪪️profile/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMillisecondsV1,offloadFamilyPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadCostRecordV1,type OffloadRunMeasureV1,offloadModeV1,offloadPeakMegabytesV1,offloadUnitPeakMegabytesV1,type OffloadExpenseV1} from "../📐️policy/🟦️.ts";
 import {parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const limits=OFFLOAD_POLICY_V1.limits;
 /** 🚦️ The machine's own answer to "may one more compiler unit start here now": the host capacity decision, and `warden` while the host warden stands at `guard` or `danger` (the compiler broker holds every unit it did not grant at those levels, so a unit started here would only queue). */
@@ -22,7 +23,10 @@ export async function localUnitAdmissionV1(ports:OffloadAdmissionPortsV1={}):Pro
  const now=(ports.now??Date.now)(),policy=ports.policy??(await import("../../../🌡️host-capacity/🎛️control/🟦️.ts")).BUILD_HOST_CAPACITY_POLICY_V1;
  const signal=ports.signal,probe=ports.probe??currentHostProbeV1(signal);
  signal?.throwIfAborted();
- const record=await readHostSampleV1(policy,signal===undefined||probe.signal===signal?probe:{...probe,signal:probe.signal===undefined?signal:AbortSignal.any([probe.signal,signal])},undefined,()=>now),host:HostSampleV1=record.host;
+ const sampling=new AbortController(),releases=signal===undefined||probe.signal===signal||probe.signal===undefined?[]:[followAbort(sampling,probe.signal),followAbort(sampling,signal)];
+  let record:Awaited<ReturnType<typeof readHostSampleV1>>;
+  try{record=await readHostSampleV1(policy,signal===undefined||probe.signal===signal?probe:{...probe,signal:probe.signal===undefined?signal:sampling.signal},undefined,()=>now);}finally{for(const release of releases)release();}
+  const host:HostSampleV1=record.host;
  signal?.throwIfAborted();
  const request:HostRequestV1={id:"offload-"+process.pid,operation:"rustc",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:limits.unitMegabytes,cpuPerJob:1};
  const level=ports.warden!==undefined?ports.warden():(await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenStateV1(undefined,now)?.level;
@@ -95,9 +99,9 @@ async function fleetSchedulerGetV1<T>(environment:Readonly<Record<string,string|
   const scheduler=await resolveRemoteExecutionSchedulerV1({environment,...root===undefined?{}:{root}},published);
   if(scheduler===undefined)return undefined;
   const call=ports.fleet?.fetch??(root===undefined?fetch:fleet.remoteCacheFetchV1({...environment,SEMIO_WORKSPACE_ROOT:root},{root,audience:"execution",roleOf:()=>"submit"})),own=root===undefined?"":remoteExecutionOriginV1(root,environment);
-  const response=await call(scheduler.url.replace(/\/+$/u,"")+route(own),{signal:AbortSignal.any([...ports.signal?[ports.signal]:[],AbortSignal.timeout(ports.fleet?.timeoutMilliseconds??limits.fleetStatusMilliseconds)])});
+  return await withDeadline(ports.fleet?.timeoutMilliseconds??limits.fleetStatusMilliseconds,ports.signal,async bounded=>{const response=await call(scheduler.url.replace(/\/+$/u,"")+route(own),{signal:bounded});
   if(!response.ok){await response.body?.cancel();return undefined;}
-  return await response.json() as T;
+  return await response.json() as T;});
  }catch{return undefined;}
 }
 
@@ -170,7 +174,7 @@ export async function fleetLinkedSlotsV1(environment:Readonly<Record<string,stri
 
 /** 🌊️ Returns the fleet fanout ceiling when offloading can relieve this machine: a scheduler is published, at least one other machine has headroom (`fleetHeadroomV1`), and either the door refused the whole build (`doorRefused`, the one verdict the build then hands to every compiler call through `SEMIO_OFFLOAD_PRESSURE`) or a local unit would queue. `undefined` keeps the caller waiting as before: no scheduler, nobody with headroom, or a calm machine. Under `pin` every unit goes to the named machine, so the ceiling is granted without pressure. */
 export async function offloadFanOutJobsV1(environment:Readonly<Record<string,string|undefined>>,ports:OffloadAdmissionPortsV1={}):Promise<number|undefined>{
- if(offloadModeV1(environment)==="never")return undefined;
+ if(["never","finals"].includes(offloadModeV1(environment)))return undefined;
  const fleet=await import("../../../🌐️remote-cache/🛰️fleet/🟦️.ts"),{resolveRemoteExecutionEndpointV1}=await import("../../🧭️endpoint/🟦️.ts"),root=environment.SEMIO_WORKSPACE_ROOT??fleet.fleetCacheRootV1(environment)??workspaceRootFromV1(process.cwd());
  const published=resolveRemoteExecutionEndpointV1({environment,...root===undefined?{}:{root}})?.endpoint;
  if(!published)return undefined;
@@ -278,11 +282,11 @@ export function worthARoundTripV1(root:string,crate:string):OffloadWorthV1{
 
 /** 🏁️ Whether a worker has room for an expensive unit placed with `peakMegabytes`, waiting for one for up to `waitMilliseconds` (asked every `pollMilliseconds`, the scheduler's own idle counting at that peak: `fleetIdleSlotsV1`, so the answer already counts the units that run on workers now). `false` at once when offloading is off or no scheduler answers; never throws.
  * @see ../🧪️tests/🏁️finals/🟦️.ts */
-export async function awaitFleetFitV1(environment:Readonly<Record<string,string|undefined>>,ports:OffloadAdmissionPortsV1&Readonly<{waitMilliseconds:number;pollMilliseconds:number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):Promise<boolean>{
- const now=ports.now??Date.now,sleep=ports.sleep??((milliseconds,signal)=>new Promise<void>(resolve=>{const timer=setTimeout(resolve,milliseconds);signal?.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});})),until=now()+ports.waitMilliseconds;
+export async function awaitFleetFitV1(environment:Readonly<Record<string,string|undefined>>,ports:OffloadAdmissionPortsV1&Readonly<{waitMilliseconds:number;pollMilliseconds:number;onUnavailable?:()=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>):Promise<boolean>{
+ const now=ports.now??Date.now,sleep=ports.sleep??sleepUnlessAborted,until=now()+ports.waitMilliseconds;
  for(;;){
   const slots=await fleetLinkedSlotsV1(environment,ports);
-  if(slots===null)return false;
+  if(slots===null){try{ports.onUnavailable?.();}catch{}return false;}
   if(slots>0)return true;
   if(ports.signal?.aborted===true||now()+ports.pollMilliseconds>until)return false;
   await sleep(ports.pollMilliseconds,ports.signal);

@@ -8,6 +8,7 @@ import { buildCommandCategoryTree, buildCommandCategoryTabs, encodeEffectActionI
 import "../🧰️engine-contract-helpers/🟦️.ts";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
 import { applyDispatchActionEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts";
+import { decodeOneMp4Frame } from "../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import documentLoad from "./🔣️document-load.json" with { type: "json" };
 
 describe("a dispatched host effect and its document load", () => {
@@ -398,6 +399,7 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     Object.defineProperty(video, "videoWidth", { value: width, configurable: true });
     Object.defineProperty(video, "videoHeight", { value: height, configurable: true });
     Object.defineProperty(video, "readyState", { value: 1, configurable: true });
+    Object.defineProperty(video, "load", { value: () => {}, configurable: true, writable: true });
     Object.defineProperty(video, "currentTime", {
       configurable: true,
       get() {
@@ -488,5 +490,48 @@ describe("host effect dispatch (D2 DispatchAction, D3 RequestFileOpen.multiple, 
     expect(await run(true, 2)).toEqual({ outcome: "cancelled", dispatched: ["frame", "frame", "importAbort"] });
     expect(await run(false, 1)).toEqual({ outcome: "cancelled", dispatched: ["frame"] });
     expect(await run(true, "before")).toEqual({ outcome: "cancelled", dispatched: [] });
+  });
+
+  it("runMediaFramesV1 (D5): the `<video>` element lets go of its media after Tier 2, whether it finished or failed", async () => {
+    mockCanvasCapture();
+    const payload = "data:video/mp4;base64," + btoa("not a real mp4 but bytes exist");
+    const args = { frameAction: "frame", doneAction: "done", fallbackAction: "fallback", sampleStride: 1, maxFrames: 2, maxLongEdgePx: 0, fpsHint: 30 } as const;
+    for (const fails of [false, true]) {
+      const video = mockVideoElement(1000, 16, 16);
+      if (fails) Object.defineProperty(video, "currentTime", { configurable: true, get: () => 0, set: () => { throw new Error("decode failed"); } });
+      const load = vi.spyOn(video, "load").mockImplementation(() => {});
+      expect(await runMediaFramesV1(args, (await requestMediaFramesSourceV1("video/mp4", payload))!, vi.fn().mockResolvedValue(undefined), { actions: [] }, new AbortController().signal, undefined, () => video)).toBe("done");
+      expect(video.hasAttribute("src"), `fails=${fails}`).toBe(false);
+      expect(load, `fails=${fails}`).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("decodeOneMp4Frame (D5): every VideoDecoder is closed, after a captured frame and after a configure, decode or flush failure", async () => {
+    mockCanvasCapture();
+    const decoders: { closed: boolean }[] = [];
+    const install = (fail: "none" | "configure" | "decode" | "flush") => {
+      (window as unknown as Record<string, unknown>).EncodedVideoChunk = class { constructor(readonly init: unknown) {} };
+      (window as unknown as Record<string, unknown>).VideoDecoder = class {
+        readonly record = { closed: false };
+        constructor(readonly init: { output: (frame: unknown) => void; error: (error: unknown) => void }) { decoders.push(this.record); }
+        configure() { if (fail === "configure") throw new Error("configure failed"); }
+        decode() { if (fail === "decode") throw new Error("decode failed"); this.init.output({ codedWidth: 2, codedHeight: 2, close: () => {} }); }
+        flush() { return fail === "flush" ? Promise.reject(new Error("flush failed")) : Promise.resolve(); }
+        close() { if (this.record.closed) throw new Error("closed twice"); this.record.closed = true; }
+      };
+    };
+    const track = { width: 2, height: 2, codec: "avc1" as const, description: new Uint8Array([1, 0x42, 0, 0x1e]), samples: [{ offset: 0, size: 1, timestampMs: 0, isSync: true }, { offset: 1, size: 1, timestampMs: 33, isSync: false }] };
+    try {
+      install("none");
+      expect(await decodeOneMp4Frame(track, new Uint8Array(2), 1)).toMatchObject({ width: 2, height: 2 });
+      for (const fail of ["configure", "decode", "flush"] as const) {
+        install(fail);
+        await expect(decodeOneMp4Frame(track, new Uint8Array(2), 1)).rejects.toThrow(`${fail} failed`);
+      }
+      expect(decoders.map((decoder) => decoder.closed)).toEqual([true, true, true, true]);
+    } finally {
+      delete (window as unknown as Record<string, unknown>).VideoDecoder;
+      delete (window as unknown as Record<string, unknown>).EncodedVideoChunk;
+    }
   });
 });

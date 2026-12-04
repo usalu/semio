@@ -1,0 +1,4 @@
+[
+  {"publication": "rename", "earlier": "old-ready", "later": "new-ready"},
+  {"publication": "refused-rename", "earlier": "old-memory", "later": "new-memory"}
+]

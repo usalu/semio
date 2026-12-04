@@ -1,0 +1,40 @@
+//! 🧪️ Reuses the independent native runner vectors at the Rust selector boundary.
+
+use super::{cargo,case_feature,go,Selection};
+use serde_json::{json,Value};
+
+fn read(files:&Value,name:&str) -> Option<Option<String>> {
+    Some(files[name].as_str().map(str::to_owned))
+}
+
+fn selected(value:Option<Option<Selection>>,refusal:&str)->Value {
+    match value{
+        Some(Some(selection))=>serde_json::to_value(selection).unwrap(),
+        Some(None)=>json!({"refusal":refusal}),
+        None=>json!({"deferred":true}),
+    }
+}
+
+#[test]
+fn direct_native_selections_use_the_shared_runner_facts(){
+    let retained:Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let direct:Value=serde_json::from_str(include_str!("🧫️fixtures/direct-native.json")).unwrap();
+    for row in direct["caseFeatures"].as_array().unwrap() {
+        assert_eq!(case_feature(row["file"].as_str().unwrap(),"🧪️tests").as_deref(),row["feature"].as_str());
+    }
+    let rules=&retained["rules"]["native"];
+    for (row,expected)in retained["go"]["cases"].as_array().unwrap().iter().zip(direct["go"].as_array().unwrap()){
+        let test=row["file"].as_str().unwrap();
+        let selection=go(test,rules["go"]["manifest"].as_str().unwrap(),&mut |name|read(&retained["go"]["files"],name));
+        assert_eq!(&selected(selection,"runner.go-module"),expected);
+    }
+    for row in direct["cargo"].as_array().unwrap(){
+        let result=selected(cargo(row["file"].as_str().unwrap(),&rules["cargo"],&mut |name|read(&row["files"],name),&||false),"runner.cargo-manifest");
+        let expected=if row["deferred"]==true {json!({"deferred":true})}
+            else {row.get("selection").cloned().unwrap_or_else(||json!({"refusal":row["refusal"]}))};
+        assert_eq!(result,expected);
+    }
+    for (group,file)in [("cargo","crates/a/🧪️tests/conditional.rs"),("cargoSibling","domain/tests/feature.rs")]{
+        assert!(cargo(file,&rules["cargo"],&mut |name|read(&retained[group]["files"],name),&||false).is_none());
+    }
+}

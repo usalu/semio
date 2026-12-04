@@ -20,6 +20,10 @@ test("broker history uses the consumed profile and separates LTO choices", () =>
       expect(() => repositoryCargoHistoryProfileV1(["build", "--profile", row.mode === "prototype" ? "release" : "prototype"], rendered)).toThrow();
       expect(() => repositoryCargoHistoryProfileV1(args, null)).toThrow();
     }
+    const browser = renderCargoProfileConfigurationV1({ version: 1, mode: "release", target: "wasm32-unknown-unknown", producer: "browser-module", operation: "build", selectedManifest: "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml" }, "Cargo.toml", "repository");
+    expect(browser.plan.target.lto).toBe("off");
+    expect(repositoryCargoHistoryProfileV1(cargoProfileInvocationArgumentsV1(["build"], browser), browser)).toBe("release+lto-off");
+    expect(() => repositoryCargoHistoryProfileV1(["build", "--profile", "prototype"], browser)).toThrow();
     const native = renderCargoProfileConfigurationV1({ version: 1, mode: "prototype", target: "aarch64-apple-darwin", producer: "artifact", operation: "build" }, "Cargo.toml", "repository");
     expect(native.plan.target.lto).toBe("off");
     expect(repositoryCargoHistoryProfileV1(cargoProfileInvocationArgumentsV1(["build"], native), native)).toBe("prototype");

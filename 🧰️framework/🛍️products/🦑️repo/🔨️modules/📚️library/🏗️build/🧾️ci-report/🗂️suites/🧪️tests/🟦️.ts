@@ -33,7 +33,7 @@ const hosts:readonly CiSuiteHostV1[]=["darwin","linux","win32"];
 test("the policy, a plan and a report are closed documents of the schema and the schema refuses what it must",()=>{
  check("Policy",policyDocument);
  expect(readCiSuitePolicyV1()).toEqual(policyDocument as never);
- const plan=planCiShardV1(tables,"linux","process",1,2);check("Plan",plan);
+ const plan=planCiShardV1(tables,"linux","process",1,3);check("Plan",plan);
  for(const row of fixture.verdicts)for(const outcome of row.outcomes)check("Outcome",outcome);
  for(const row of fixture.samples)for(const sample of row)check("Sample",sample);
  expect(()=>check("Policy",{...policyDocument,extra:1})).toThrow();
@@ -73,12 +73,12 @@ test("a plan names the table, project and target of every suite and flags the pl
  expect(plan.rows.every(row=>row.project==="repo"&&/^test-/u.test(row.target))).toBe(true);
  const declared=structuredClone(tables.find(table=>table.id==="process")!),first=declared.table.suites[0]!;
  const tagged={...declared,table:{...declared.table,suites:[{...first,platforms:["darwin"]},...declared.table.suites.slice(1)]}};
- const rows=planCiShardV1([tagged as never,...tables.filter(table=>table.id!=="process")],"linux","process",1,2).rows.concat(planCiShardV1([tagged as never,...tables.filter(table=>table.id!=="process")],"linux","process",2,2).rows);
+ const rows=planCiShardV1([tagged as never,...tables.filter(table=>table.id!=="process")],"linux","process",1,3).rows.concat(planCiShardV1([tagged as never,...tables.filter(table=>table.id!=="process")],"linux","process",2,3).rows);
  expect(rows.find(row=>row.suite===first.id)!.runsHere).toBe(false);
  expect(rows.filter(row=>row.suite!==first.id).every(row=>row.runsHere)).toBe(true);
  const missing={...tables[0]!,targets:new Map<string,string>()};
- expect(planCiShardV1([missing,...tables.slice(1)],"linux","process",1,2).unrouted.length).toBeGreaterThan(0);
- expect(()=>planCiShardV1(tables,"linux","process",1,3)).toThrow();
+ expect(planCiShardV1([missing,...tables.slice(1)],"linux","process",1,3).unrouted.length).toBeGreaterThan(0);
+ expect(()=>planCiShardV1(tables,"linux","process",1,2)).toThrow();
  expect(parseCiShardV1("caching:2/3")).toEqual({table:"caching",index:2,count:3});
  for(const bad of ["caching:2/2","caching:4/3","nothing:1/1","process:0/2","process:1-2","process"])expect(()=>parseCiShardV1(bad),bad).toThrow();
 });
@@ -249,9 +249,9 @@ test("a must-run sweep fails when a suite that has to run on the host was skippe
 
 test("the command line plans and refuses what it cannot run, in English and German, and prints the Markdown report of a run",async()=>{
  const output:string[]=[],write=(text:string)=>{output.push(text);};
- expect(await runCiSuitesCommandV1(["plan","--shard","process:1/2","--host","linux"],{SEMIO_LANGUAGE:"en"},write,undefined)).toBe(0);
- const plan=JSON.parse(output.join(""));check("Plan",plan);expect(plan.label).toBe("process-1of2");
- for(const [argv,language,expected] of [[["plan"],"en","Name either"],[["plan","--shard","process:1/2","--must-run"],"en","Name either"],[["plan","--shard","bogus"],"en","Shard"],[["plan","--bogus"],"en","Unknown or incomplete option"],[["plan","--shard","process:1/2","--lang","de","--bogus"],"de","Unbekannte"],[["run","--shard","process:1/2"],"en","--tool"],[["plan","--must-run","--host","plan9"],"en","--host"]] as const){
+ expect(await runCiSuitesCommandV1(["plan","--shard","process:1/3","--host","linux"],{SEMIO_LANGUAGE:"en"},write,undefined)).toBe(0);
+ const plan=JSON.parse(output.join(""));check("Plan",plan);expect(plan.label).toBe("process-1of3");
+ for(const [argv,language,expected] of [[["plan"],"en","Name either"],[["plan","--shard","process:1/3","--must-run"],"en","Name either"],[["plan","--shard","bogus"],"en","Shard"],[["plan","--bogus"],"en","Unknown or incomplete option"],[["plan","--shard","process:1/3","--lang","de","--bogus"],"de","Unbekannte"],[["run","--shard","process:1/3"],"en","--tool"],[["plan","--must-run","--host","plan9"],"en","--host"]] as const){
   output.length=0;
   expect(await runCiSuitesCommandV1(argv,{SEMIO_LANGUAGE:language},write,undefined),argv.join(" ")).toBe(2);
   expect(output.join(""),argv.join(" ")).toContain(expected);

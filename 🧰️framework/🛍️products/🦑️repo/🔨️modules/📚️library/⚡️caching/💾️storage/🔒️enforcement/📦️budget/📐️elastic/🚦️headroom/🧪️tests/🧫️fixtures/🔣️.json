@@ -1,0 +1,120 @@
+{
+  "$comment": "Language-agnostic headroom gate scenarios (bytes). liveGraph: the refused run of 2026-12-03 (repo run semio-hub-note-component:component:prototype): the 3 GiB graph image held 1027203072 free bytes of the 1073741824 the publication needs while the host disk had 87 GiB free; it must grow, never refuse. hostTight: the host cannot give the space. imageMaximum: the host could, the image maximum is reached.",
+  "rule": {
+    "needBytes": 3221225472,
+    "floorBytes": 3221225472,
+    "headroomPercent": 300,
+    "hostFreeReservePercent": 92,
+    "growHostFreeFloorBytes": 25769803776,
+    "growHostFreeFloorPercent": 5,
+    "alignBytes": 1073741824,
+    "automatic": true,
+    "pressureFreeBytes": 1073741824,
+    "reclaimFloorBytes": 2147483648,
+    "reclaimRatioPercent": 300,
+    "reclaimTightHostFreeBytes": 51539607552,
+    "minimumBytes": 6442450944,
+    "maximumBytes": 34359738368
+  },
+  "cases": [
+    {
+      "id": "liveGraph",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 1027203072,
+        "imageBytes": 3220176896,
+        "hostFreeBytes": 93415538688,
+        "allocatedBytes": 2224574464
+      },
+      "expected": {
+        "kind": "grow",
+        "needBytes": 46538752,
+        "targetBytes": 5367660544,
+        "addedBytes": 2147483648,
+        "hostFreeBytes": 93415538688,
+        "imageMaximumBytes": 34359738368
+      }
+    },
+    {
+      "id": "admitted",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 1073741824,
+        "imageBytes": 3220176896,
+        "hostFreeBytes": 93415538688,
+        "allocatedBytes": 0
+      },
+      "expected": {
+        "kind": "admit"
+      }
+    },
+    {
+      "id": "hostTight",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 1027203072,
+        "imageBytes": 3220176896,
+        "hostFreeBytes": 21474836480,
+        "allocatedBytes": 2224574464
+      },
+      "expected": {
+        "kind": "refuse",
+        "reason": "host-free",
+        "needBytes": 46538752,
+        "hostFreeBytes": 21474836480,
+        "imageMaximumBytes": 34359738368
+      }
+    },
+    {
+      "id": "imageMaximum",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 1027203072,
+        "imageBytes": 34358689792,
+        "hostFreeBytes": 93415538688,
+        "allocatedBytes": 34359738368
+      },
+      "expected": {
+        "kind": "refuse",
+        "reason": "image-maximum",
+        "needBytes": 46538752,
+        "hostFreeBytes": 93415538688,
+        "imageMaximumBytes": 34359738368
+      }
+    },
+    {
+      "id": "hostUnknown",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 0,
+        "imageBytes": 3220176896,
+        "hostFreeBytes": null,
+        "allocatedBytes": 0
+      },
+      "expected": {
+        "kind": "refuse",
+        "reason": "host-unknown",
+        "needBytes": 1073741824,
+        "imageMaximumBytes": 34359738368
+      }
+    },
+    {
+      "id": "minimumOnly",
+      "facts": {
+        "requiredBytes": 1073741824,
+        "availableBytes": 0,
+        "imageBytes": 3220176896,
+        "hostFreeBytes": 30064771072,
+        "allocatedBytes": 0
+      },
+      "expected": {
+        "kind": "grow",
+        "needBytes": 1073741824,
+        "targetBytes": 4293918720,
+        "addedBytes": 1073741824,
+        "hostFreeBytes": 30064771072,
+        "imageMaximumBytes": 34359738368
+      }
+    }
+  ]
+}

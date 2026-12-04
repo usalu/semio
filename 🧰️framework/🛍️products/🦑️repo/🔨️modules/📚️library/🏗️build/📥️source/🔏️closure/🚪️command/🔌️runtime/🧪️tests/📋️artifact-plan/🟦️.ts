@@ -38,7 +38,7 @@ async function sessionV1(original:IssuedScriptInvocationV1){
  return{area,invoke,run,validate:new Ajv({strict:true}).compile(schema)};
 }
 test("two plans of one workspace in distinct receiver processes share one identity with the public provider, consuming nothing",()=>withBuildTestInvocationV1(async original=>{
- expect(fixture).toEqual({version:1,positive:["plan-a","plan-b","produce","pending"],edits:["source-change","manifest-change"],samePlan:["plan-a","plan-b"],recipeIndependentSource:true,cargoFeatures:["trim-paths"]});
+ expect(fixture).toEqual({version:1,positive:["plan-a","plan-b","produce","pending"],edits:["source-change","manifest-change"],samePlan:["plan-a","plan-b"],inspectionProduction:"inspect-produce",recipeIndependentSource:true,cargoFeatures:["trim-paths"]});
  const {area,invoke,validate}=await sessionV1(original),shared=await workspace(area,"shared"),pair:Awaited<ReturnType<typeof invoke>>[]=[];
  for(const mode of fixture.samePlan)pair.push(await invoke(shared,mode));
  for(const {result,output}of pair){expect(result.status,result.stderr).toBe(0);expect(validate(output.plan),JSON.stringify(validate.errors)).toBe(true);expect(output.consumed).toBe(0);}
@@ -49,6 +49,9 @@ test("two plans of one workspace in distinct receiver processes share one identi
 test("a produced plan consumes its Source once and a pending plan finishes inside its input and storage scope",()=>withBuildTestInvocationV1(async original=>{
  const {run,validate}=await sessionV1(original),produced=[await run("produce"),await run("pending")];
  for(const {mode,result,output} of produced){expect(result.status,result.stderr).toBe(0);expect(validate(output.plan),JSON.stringify(validate.errors)).toBe(true);expect(output.consumed).toBe(mode==="produce"?1:0);if(mode==="pending")expect(output.pendingFinished).toBe(true);if(mode==="produce"){expect(typeof output.buildScriptOutDir).toBe("string");const oracle=new Database(":memory:");try{expect(oracle.query("select substr($path,1,length($root))=$root as inside").get({$path:output.buildScriptOutDir as string,$root:(output.buildDirectory as string)+(process.platform==="win32"?"\\":"/")})).toEqual({inside:1});}finally{oracle.close();}}}
+ const inspection=await run(fixture.inspectionProduction);
+ expect(inspection.result.status).not.toBe(0);
+ expect(inspection.output).toMatchObject({refused:true,consumed:0,entered:1,message:"Cargo artifact production requires a declared producing plan"});
 }),290000);
 test("an edit between the plan and its production refuses that snapshot before anything is consumed, and the retaken snapshot consumes the edited Source once",()=>withBuildTestInvocationV1(async original=>{
  const {run,validate}=await sessionV1(original),editRuns:Awaited<ReturnType<typeof run>>[]=[];for(const mode of fixture.edits)editRuns.push(await run(mode));

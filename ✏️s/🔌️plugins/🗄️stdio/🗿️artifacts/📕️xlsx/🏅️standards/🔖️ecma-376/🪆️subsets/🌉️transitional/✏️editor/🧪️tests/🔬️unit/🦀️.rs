@@ -164,3 +164,21 @@ async fn array_creation_action_uses_its_native_tool_id() {
     assert!(XlsxTransitionalEditor::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == "create-array-formula"));
     assert!(<XlsxTransitionalEditor as BoundedNativeEditingEditor>::native_edit_extent(&command, &fixture(), &protocol::InteractionState::default()).is_some());
 }
+
+#[test]
+fn retained_array_worker_uses_editor_admission() {
+    use semio_plugin::retained_command::ArtifactCommandWork;
+    use semio_s_artifact_stdio_contract::editing::{BoundedNativeEditingEditor, SnapshotEditingCommand};
+    use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::array_command_job::XlsxArrayCreationCommandWork;
+
+    let work = XlsxArrayCreationCommandWork::<XlsxTransitionalEditor>::default();
+    let command = SnapshotEditingCommand::Native(XlsxTransitionalEditorCommand::CreateArrayFormula {
+        sheet_name: "Sheet 1".into(), range: "B2:B4".into(), value: "=1".into(),
+    });
+    let interaction = protocol::InteractionState::default();
+    assert_eq!(work.tool_id(), "create-array-formula");
+    assert_eq!(work.extent(&command, &fixture(), &interaction, None),
+        Some(XlsxTransitionalEditor::native_edit_maximum_work_items(work.tool_id())));
+    let wire = protocol::OpBinary::encode_op(&command).unwrap();
+    assert!(matches!(work.original_wire_demands(&wire, wire.len()), Ok(Some(_))));
+}

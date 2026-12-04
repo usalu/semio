@@ -13,7 +13,7 @@ use semio_framework_pack_json::ArtifactCanonicalJsonTree;
 
 pub struct NativeEditDigest{record:ArtifactCanonicalRecordDigest,chains:[[u8;32];3],lane:usize,row:usize,phase:u8,offset:usize,hash:Sha256,result:Option<[u8;32]>}
 /// 🎟️ The most framed digest bytes one edit digest unit hashes inside its 64-byte demand.
-const NATIVE_EDIT_DIGEST_UNIT_BYTES:usize=64;
+pub(crate) const NATIVE_EDIT_DIGEST_UNIT_BYTES:usize=64;
 impl Default for NativeEditDigest{fn default()->Self{Self{record:Default::default(),chains:[[0;32];3],lane:0,row:0,phase:0,offset:0,hash:Sha256::new(),result:None}}}
 pub(crate) fn framed_byte(domain:&[u8],parts:&[&[u8]],mut at:usize)->Option<u8>{
  for bytes in [b"semio.artifact.cursor.v2".as_slice(),&(domain.len()as u64).to_be_bytes(),domain]{if at<bytes.len(){return Some(bytes[at])}at-=bytes.len()}

@@ -87,7 +87,21 @@ pub(super) fn prepare_result_demand(registry: &mut Registry, render: AppRenderOp
         let child = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes - bytes, ..grant };
         return match registry.requests.prepare_request(render.app_instance_id, key, source, child) { Ok(mut step) => { if step.ready && step.fault.is_none() { registry.verified_sources[consumer_index] = Some((version, key)); step.progress.copied_items = step.progress.copied_items.max(1); step.progress.copied_bytes += bytes; } step.progress }, Err(_) => Default::default() };
     }
-    if registry.requests.live_binding(render.app_instance_id, consumer) != Some(owner) { return registry.requests.admit_controlled(render.app_instance_id, consumer, key, grant).map_or(Default::default(), |step| step.progress); }
+    if registry.requests.live_binding(render.app_instance_id, consumer) != Some(owner) {
+        let app_slot = registry.app_slots.lookup(render.app_instance_id).unwrap().index();
+        let refresh = matches!(consumer, ConsumerKey::Window(_)) && !registry.ui_refresh_pending[app_slot]
+            && (registry.current[owner.index()].is_some_and(|current| current.matches(render))
+                || registry.requests.terminal(owner, source_version(render)).is_some());
+        let bytes = if refresh { size_of::<bool>() } else { 0 };
+        let Some(maximum_copy_bytes) = grant.maximum_copy_bytes.checked_sub(bytes) else { return Default::default() };
+        let control = RetainedCloneGrant { maximum_copy_bytes, ..grant };
+        let Some(mut step) = registry.requests.admit_controlled(render.app_instance_id, consumer, key, control) else { return Default::default() };
+        if refresh {
+            registry.ui_refresh_pending[app_slot] = true;
+            step.progress.copied_bytes += bytes;
+        }
+        return step.progress;
+    }
     Default::default()
 }
 
@@ -378,18 +392,12 @@ impl Fem3dResultBorrow<'_> {
 pub(super) fn select_result_shell(current: Option<u16>, retained: Option<u16>) -> Option<u16> { current.or(retained) }
 
 pub(super) fn same_result_source(old: &Fem3dSnapshot, old_request: Fem3dResultRequest, new: &Fem3dSnapshot, new_request: Fem3dResultRequest) -> bool {
-    fn identity(doc: &Fem3dSnapshot, source: Fem3dResultSource) -> Option<(&str, &str)> {
-        match source {
-            Fem3dResultSource::FirstCase => doc.load_cases.first().map(|case| ("loadCase", case.id.as_str())),
-            Fem3dResultSource::Case(index) => doc.load_cases.get(index).map(|case| ("loadCase", case.id.as_str())),
-            Fem3dResultSource::Combination(index) => doc.combinations.get(index).map(|combination| ("combination", combination.id.as_str())),
-        }
-    }
-    old_request.mode == new_request.mode && old_request.buckling == new_request.buckling && (old_request.mode.is_some() || identity(old, old_request.source).is_some_and(|source| Some(source) == identity(new, new_request.source)))
+    old_request.mode == new_request.mode && old_request.buckling == new_request.buckling
+        && physical_parts(old, old_request).is_some_and(|source| Some(source) == physical_parts(new, new_request))
 }
 
 /// 🧵️ Rendering borrows completed pages; pending or stale generations never trigger a solver.
-pub fn with_result_fields<R>(render: Option<AppRenderOperationContext>, _snapshot: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest, read: impl FnOnce(Option<Fem3dResultBorrow<'_>>) -> R) -> R {
+pub fn with_result_fields<R>(render: Option<AppRenderOperationContext>, snapshot: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest, read: impl FnOnce(Option<Fem3dResultBorrow<'_>>) -> R) -> R {
     let Some(render) = render else { return read(None) };
     let shell = MOUNTED.with(|registry| {
         let registry = registry.borrow();
@@ -399,8 +407,9 @@ pub fn with_result_fields<R>(render: Option<AppRenderOperationContext>, _snapsho
             if current.app_instance_id != render.app_instance_id || (require_revision && !current.matches(render)) { return None; }
             let owner = registry.shells[current.shell as usize].try_borrow().ok()?;
             let state = owner.as_ref()?;
-            let _child = state.numerical.as_ref()?;
-            let _original = state.snapshot.as_ref()?;
+            let child = state.numerical.as_ref()?;
+            let original = state.snapshot.as_ref()?;
+            if !same_result_source(original, child.request, snapshot, request) { return None; }
             (state.numerical_done && (require_revision || state.done) && state.solver.as_ref().is_some_and(Fem3dSolverView::ready) && registry.shell_request[current.shell as usize] == Some(request_owner)).then_some(current.shell)
         };
         let current = registry.current[slot].and_then(|current| ready(current, true));
@@ -411,17 +420,18 @@ pub fn with_result_fields<R>(render: Option<AppRenderOperationContext>, _snapsho
     let Ok(owner) = shell.try_borrow() else { return read(None) };
     let Some(state) = owner.as_ref() else { return read(None) };
     let (Some(solver), Some(child), Some(snapshot)) = (state.solver.as_ref(), state.numerical.as_ref(), state.snapshot.as_ref()) else { return read(None) };
-    if (request.mode.is_some() || request.buckling.is_some()) && (child.request.mode != request.mode || child.request.buckling != request.buckling) { return read(None) }
     read(Some(Fem3dResultBorrow { solver, child, snapshot, current_revision }))
 }
 
 /// 🏷️ Lends the addressed original numerical stage also published through StepContext's shared trace port.
-pub fn result_stage(render: Option<AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str> {
+pub fn result_stage(render: Option<AppRenderOperationContext>, snapshot: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest) -> Option<&'static str> {
     let render = render?;
+    let (spec, source) = physical_parts(snapshot, request)?;
     MOUNTED.with(|registry| {
         let registry = registry.borrow();
         let request_owner = registry.requests.live_binding(render.app_instance_id, authority.map_or(ConsumerKey::Model, ConsumerKey::Window))?;
         let slot = request_owner.index();
+        if registry.request_specs[slot] != Some(spec) || (spec.namespace != 2 && registry.requests.request_name(request_owner) != Some(source)) { return None; }
         if let Some((owner, _, _)) = registry.requests.at(slot) { if let Some(terminal) = registry.requests.terminal(owner, source_version(render)) { match terminal.kind { semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Faulted => return Some("fem3d.failed"), semio_framework_value_registry::fixed_request_owners::RequestTerminalKind::Cancelled => return Some("fem3d.cancelled"), _ => {} } } }
         let current = registry.current[slot]?;
         if !current.matches(render) { return None; }
@@ -473,7 +483,7 @@ impl Fem3dResultFields for Fem3dResultBorrow<'_> {
 }
 
 impl Fem3dLiveSession for Fem3dMountedLive {
-    fn result_stage(&self, operation: Option<AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>) -> Option<&'static str> { result_stage(operation, authority) }
+    fn result_stage(&self, operation: Option<AppRenderOperationContext>, doc: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest) -> Option<&'static str> { result_stage(operation, doc, authority, request) }
     fn with_result_fields(&self, operation: Option<AppRenderOperationContext>, doc: &Fem3dSnapshot, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, request: Fem3dResultRequest, read: &mut dyn FnMut(Option<&dyn Fem3dResultFields>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
         with_result_fields(operation, doc, authority, request, |fields| read(fields.as_ref().map(|fields| fields as &dyn Fem3dResultFields)))
     }

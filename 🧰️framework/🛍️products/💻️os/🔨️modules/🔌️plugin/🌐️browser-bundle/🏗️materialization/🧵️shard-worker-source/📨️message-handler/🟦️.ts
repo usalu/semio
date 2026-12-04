@@ -81,6 +81,7 @@ self.addEventListener("message", async (event) => {
   faultPhase = kind;
   faultActorId = actorId;
   let leaveTurn;
+  let requestActor;
   try {
     if (kind === "activate") {
       const entry = await loadActor(actorId, msg.activationGeneration, msg.moduleUrl, msg.component ?? null, msg.originalAdmission, msg.coreModules, msg.guestTrace === true);
@@ -105,6 +106,7 @@ self.addEventListener("message", async (event) => {
     if (["turn", "codec", "frame"].includes(kind) && actor.activationGeneration !== msg.activationGeneration) {
       throw new Error("actor-lifecycle.activation-mismatch");
     }
+    requestActor = actor;
     leaveTurn = await enterActorTurn(actorId);
     if (actors.get(actorId) !== actor || actor.disposeRequested) throw new Error("actor-lifecycle.activation-mismatch");
     switch (kind) {
@@ -253,7 +255,10 @@ self.addEventListener("message", async (event) => {
     const retryableLifecycle = kind === "turn" && retryableLifecycleTurn(error, msg.events, msg.commandPage);
     if (retryableLifecycle) console.log(\`shard worker: retryable lifecycle deadline on \${faultPhase} for actor \${actorId}; receipt retained, replaying next tick\`);
     else reportWorkerFault("handler", error, null);
-    replyError(requestId, error, msg.events, retryableLifecycle);
+    const terminalActor = !retryableLifecycle && (kind === "turn" || kind === "frame") && requestActor && actors.get(actorId) === requestActor && requestActor.activationGeneration === msg.activationGeneration && requestActor.api.isTerminalPollError?.(error)
+      ? { actorId, activationGeneration: requestActor.activationGeneration }
+      : undefined;
+    replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
     const traced = actors.get(actorId);
     if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {
       const trace = traced.api.guestTrace();

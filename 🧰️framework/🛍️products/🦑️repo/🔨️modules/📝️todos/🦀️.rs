@@ -19,7 +19,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_identity as identity;
+use std::sync::atomic::AtomicBool;
 
 pub use semio_framework_repo_model::{Draft, Location, Todo, TodoChangeInput, TodoCreateInput};
 
@@ -80,13 +82,19 @@ pub const TODO_MARKDOWN_NAME: &str = ".todos.md";
 pub const TODO_MARKDOWN_PREFIX: &str = "- TODO ";
 
 /// 🗂️ The file extensions a scan reads todo comments out of.
-pub const TODO_SCAN_EXTENSIONS: &[&str] = &[".ts", ".js", ".tsx", ".jsx", ".go", ".cs", ".py", ".md", ".json"];
+pub const TODO_SCAN_EXTENSIONS: &[&str] = &[".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".json"];
 
 /// 💬️ The comment openers a todo comment may start with.
 pub const TODO_COMMENT_OPENERS: &[&str] = &["//", "#", "--"];
 
 /// 📉️ The directory names a scan never descends into.
 pub const TODO_SKIPPED_DIRECTORIES: &[&str] = &["node_modules", "dist", "build"];
+
+fn markdown_item(line: &str) -> Option<(&str, &str)> {
+    let rest = line.trim().strip_prefix(TODO_MARKDOWN_PREFIX)?;
+    let (name, description) = rest.split_once(':').unwrap_or((rest, ""));
+    Some((name.trim(), description.trim()))
+}
 
 /// 📰️ Parses a `.todos.md` document. Every `- TODO ` item becomes a todo whose name is the text
 /// before the first `:` and whose description is everything after it; an item without a `:` has a
@@ -95,11 +103,7 @@ pub fn parse_todo_markdown(content: &str, parent_path: &str) -> Vec<Todo> {
     content
         .split('\n')
         .filter_map(|line| {
-            let rest = line.trim().strip_prefix(TODO_MARKDOWN_PREFIX)?;
-            let (name, description) = match rest.split_once(':') {
-                Some((name, description)) => (name.trim(), description.trim()),
-                None => (rest.trim(), ""),
-            };
+            let (name, description) = markdown_item(line)?;
             Some(Todo {
                 id: identity::slugify(name),
                 name: name.to_string(),
@@ -204,11 +208,13 @@ pub struct TreeEntry {
 /// 🌲️ The tree a scan reads and a rewrite writes back to.
 pub trait TodoTree {
     /// 🚶️ Every entry, in pre-order: a directory before everything it contains.
-    fn walk(&self) -> Vec<TreeEntry>;
+    fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_>;
+    /// 📋️ Collects the ordered traversal when a caller needs every entry.
+    fn walk(&self) -> Vec<TreeEntry> { self.entries().collect() }
     /// 📖️ The content of one file.
     fn read(&self, path: &str) -> Option<String>;
-    /// 💾️ Replaces or creates one file.
-    fn write(&self, path: &str, content: &str) -> Result<(), TodoError>;
+    /// 💾️ Publishes only against the observed content or an observed absence.
+    fn replace_observed(&self, path: &str, expected: Option<&str>, content: &str) -> Result<(), TodoError>;
     /// 📇️ Whether a path is a directory that exists.
     fn is_dir(&self, path: &str) -> bool;
     /// 📂️ Whether a path exists at all.
@@ -216,8 +222,8 @@ pub trait TodoTree {
 
     /// ➕️ Appends to a file, creating it when it does not exist.
     fn append(&self, path: &str, text: &str) -> Result<(), TodoError> {
-        let existing = self.read(path).unwrap_or_default();
-        self.write(path, &format!("{existing}{text}"))
+        let existing = self.read(path);
+        self.replace_observed(path, existing.as_deref(), &format!("{}{text}", existing.as_deref().unwrap_or_default()))
     }
 }
 
@@ -254,20 +260,22 @@ impl MemoryTodoTree {
 }
 
 impl TodoTree for MemoryTodoTree {
-    fn walk(&self) -> Vec<TreeEntry> {
+    fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_> {
         let mut entries: Vec<TreeEntry> = vec![TreeEntry { path: String::new(), is_dir: true }];
         entries.extend(self.directories.borrow().iter().map(|path| TreeEntry { path: path.clone(), is_dir: true }));
         entries.extend(self.files.borrow().keys().map(|path| TreeEntry { path: path.clone(), is_dir: false }));
         entries.sort_by(|left, right| left.path.cmp(&right.path).then(right.is_dir.cmp(&left.is_dir)));
-        entries
+        Box::new(entries.into_iter())
     }
 
     fn read(&self, path: &str) -> Option<String> {
         self.files.borrow().get(path).cloned()
     }
 
-    fn write(&self, path: &str, content: &str) -> Result<(), TodoError> {
-        self.files.borrow_mut().insert(path.to_string(), content.to_string());
+    fn replace_observed(&self, path: &str, expected: Option<&str>, content: &str) -> Result<(), TodoError> {
+        let mut files = self.files.borrow_mut();
+        if files.get(path).map(String::as_str) != expected { return Err(TodoError::Port(format!("Source changed: {path}"))); }
+        files.insert(path.to_string(), content.to_string());
         Ok(())
     }
 
@@ -284,61 +292,66 @@ impl TodoTree for MemoryTodoTree {
 /// except the repository meta root, and none of [`TODO_SKIPPED_DIRECTORIES`].
 #[derive(Debug, Clone)]
 pub struct FsTodoTree {
+    workspace: Result<Workspace, semio_framework_filesystem_workspace::Error>,
     root: PathBuf,
 }
 
 impl FsTodoTree {
     /// 🏠️ The tree rooted at a directory.
     pub fn new(root: &Path) -> Self {
-        Self { root: root.to_path_buf() }
+        Self { root: root.to_path_buf(), workspace: Workspace::new(root) }
     }
 
     fn absolute(&self, path: &str) -> PathBuf {
         path.split('/').filter(|segment| !segment.is_empty()).fold(self.root.clone(), |current, segment| current.join(segment))
     }
 
-    fn descend(&self, relative: &str, found: &mut Vec<TreeEntry>) {
-        let Ok(entries) = std::fs::read_dir(self.absolute(relative)) else { return };
-        let mut names: Vec<(String, bool)> = entries
-            .flatten()
-            .map(|entry| (entry.file_name().to_string_lossy().to_string(), entry.path().is_dir()))
-            .collect();
-        names.sort();
-        for (name, is_dir) in names {
-            let path = join_path(relative, &name);
-            if !is_dir {
-                found.push(TreeEntry { path, is_dir: false });
-                continue;
-            }
-            if TODO_SKIPPED_DIRECTORIES.contains(&name.as_str()) {
-                continue;
-            }
-            if name.starts_with('.') && name != semio_framework_repo_workspace::SEMIO_DIR_NAME {
-                continue;
-            }
-            found.push(TreeEntry { path: path.clone(), is_dir: true });
-            self.descend(&path, found);
-        }
+    fn children(&self, parent: &str) -> Vec<TreeEntry> {
+        let Ok(entries) = std::fs::read_dir(self.absolute(parent)) else { return Vec::new() };
+        let mut children: Vec<_> = entries.flatten().filter_map(|entry| {
+            let kind = entry.file_type().ok()?;
+            if !kind.is_dir() && !kind.is_file() { return None; }
+            let name = entry.file_name().into_string().ok()?;
+            if kind.is_dir() && (TODO_SKIPPED_DIRECTORIES.contains(&name.as_str())
+                || name.starts_with('.') && name != semio_framework_repo_workspace::SEMIO_DIR_NAME) { return None; }
+            Some(TreeEntry { path: join_path(parent, &name), is_dir: kind.is_dir() })
+        }).collect();
+        children.sort_unstable_by(|a, b| b.path.cmp(&a.path));
+        children
     }
 }
 
 impl TodoTree for FsTodoTree {
-    fn walk(&self) -> Vec<TreeEntry> {
-        let mut found = vec![TreeEntry { path: String::new(), is_dir: true }];
-        self.descend("", &mut found);
-        found
+    fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_> {
+        let mut pending = vec![TreeEntry { path: String::new(), is_dir: true }];
+        let mut parent: Option<String> = None;
+        Box::new(std::iter::from_fn(move || {
+            if let Some(directory) = parent.take() { pending.extend(self.children(&directory)); }
+            let entry = pending.pop()?;
+            if entry.is_dir && self.workspace.is_ok() { parent = Some(entry.path.clone()); }
+            Some(entry)
+        }))
     }
 
     fn read(&self, path: &str) -> Option<String> {
-        std::fs::read_to_string(self.absolute(path)).ok()
+        let workspace = self.workspace.as_ref().ok()?;
+        let mut bytes = Vec::new();
+        let found = workspace.observe_optional_bytes(path, u64::MAX, &|| false, &mut |chunk| bytes.extend_from_slice(chunk)).ok()?;
+        found.then(|| String::from_utf8(bytes).ok()).flatten()
     }
 
-    fn write(&self, path: &str, content: &str) -> Result<(), TodoError> {
-        let target = self.absolute(path);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(|error| TodoError::Port(error.to_string()))?;
-        }
-        std::fs::write(target, content).map_err(|error| TodoError::Port(error.to_string()))
+    fn replace_observed(&self, path: &str, expected: Option<&str>, content: &str) -> Result<(), TodoError> {
+        let map_error = |error: semio_framework_filesystem_workspace::Error| TodoError::Port(error.to_string());
+        let workspace = self.workspace.as_ref().map_err(|error| TodoError::Port(error.to_string()))?;
+        let cancel = AtomicBool::new(false);
+        let result = if let Some(expected) = expected {
+            let current = workspace.load(path, &cancel, &mut |_| {}).map_err(map_error)?;
+            if current.text != expected { return Err(TodoError::Port(format!("Source changed: {path}"))); }
+            workspace.save(path, &current.revision, content, &cancel, &mut |_| {})
+        } else {
+            workspace.create_file(path, content, &cancel, &mut |_| {})
+        };
+        result.map(|_| ()).map_err(map_error)
     }
 
     fn is_dir(&self, path: &str) -> bool {
@@ -353,27 +366,19 @@ impl TodoTree for FsTodoTree {
 /// 🎯️ Every todo the tree carries: each directory's `.todos.md` items when the directory is
 /// entered, and each scanned file's todo comments when the file is reached.
 pub fn scan_todos(tree: &dyn TodoTree) -> Vec<Todo> {
-    let mut found: Vec<Todo> = Vec::new();
-    for entry in tree.walk() {
-        if entry.is_dir {
-            let markdown = join_path(&entry.path, TODO_MARKDOWN_NAME);
-            if let Some(content) = tree.read(&markdown) {
-                found.extend(parse_todo_markdown(&content, &entry.path));
-            }
-            continue;
-        }
-        if entry.path.ends_with(TODO_MARKDOWN_NAME) {
-            continue;
-        }
-        let extension = extension_of(&entry.path);
-        if !TODO_SCAN_EXTENSIONS.contains(&extension.as_str()) {
-            continue;
-        }
-        if let Some(content) = tree.read(&entry.path) {
-            found.extend(parse_todo_comments(&content, &entry.path));
-        }
-    }
-    found
+    tree.entries().filter_map(|entry| todo_document(tree, &entry)).flat_map(|(_, todos)| todos).collect()
+}
+
+fn todo_document(tree: &dyn TodoTree, entry: &TreeEntry) -> Option<(String, Vec<Todo>)> {
+    let (path, markdown) = if entry.is_dir {
+        (join_path(&entry.path, TODO_MARKDOWN_NAME), true)
+    } else {
+        if entry.path.rsplit('/').next() == Some(TODO_MARKDOWN_NAME) || !TODO_SCAN_EXTENSIONS.contains(&extension_of(&entry.path).as_str()) { return None; }
+        (entry.path.clone(), false)
+    };
+    let document = tree.read(&path)?;
+    let todos = if markdown { parse_todo_markdown(&document, &entry.path) } else { parse_todo_comments(&document, &entry.path) };
+    Some((document, todos))
 }
 
 /// 🔎️ Every todo whose name or description contains the term, case-insensitively.
@@ -392,9 +397,8 @@ pub fn search_todos(tree: &dyn TodoTree, term: &str) -> Vec<Todo> {
 /// ✏️ Rewrites the `- TODO <old name>:` item of a markdown document with a new name and
 /// description, leaving every other line untouched.
 pub fn replace_in_markdown(document: &str, old_name: &str, new_name: &str, new_description: &str) -> Result<String, TodoError> {
-    let prefix = format!("{TODO_MARKDOWN_PREFIX}{old_name}:");
     let mut lines: Vec<String> = document.split('\n').map(str::to_string).collect();
-    let Some(index) = lines.iter().position(|line| line.trim_start().starts_with(&prefix)) else {
+    let Some(index) = lines.iter().position(|line| markdown_item(line).is_some_and(|(name, _)| name == old_name)) else {
         return Err(TodoError::NotFound);
     };
     lines[index] = format!("{TODO_MARKDOWN_PREFIX}{new_name}: {new_description}");
@@ -403,8 +407,7 @@ pub fn replace_in_markdown(document: &str, old_name: &str, new_name: &str, new_d
 
 /// ➖️ Removes the `- TODO <name>:` item of a markdown document.
 pub fn remove_from_markdown(document: &str, name: &str) -> String {
-    let prefix = format!("{TODO_MARKDOWN_PREFIX}{name}:");
-    document.split('\n').filter(|line| !line.trim_start().starts_with(&prefix)).collect::<Vec<_>>().join("\n")
+    document.split('\n').filter(|line| markdown_item(line).is_none_or(|(item, _)| item != name)).collect::<Vec<_>>().join("\n")
 }
 
 /// 🔄️ Rewrites the todo comment on a one-based line, keeping its indentation and comment opener.
@@ -475,30 +478,64 @@ pub struct Todos<'a> {
     tree: &'a dyn TodoTree,
     emitter: &'a dyn semio_framework_repo_events::Emitter,
     author: String,
+    observe: &'a dyn Fn(&str) -> bool,
 }
 
 impl<'a> Todos<'a> {
     /// 🖊️ Binds the aggregate to a tree, an emitter and an author alias.
     pub fn new(tree: &'a dyn TodoTree, emitter: &'a dyn semio_framework_repo_events::Emitter, author: &str) -> Self {
-        Self { tree, emitter, author: author.to_string() }
+        Self { tree, emitter, author: author.to_string(), observe: &|_| true }
+    }
+
+    /// 📈️ Reports the current repository path and stops when the observer requests cancellation.
+    pub fn with_observer(mut self, observe: &'a dyn Fn(&str) -> bool) -> Self {
+        self.observe = observe;
+        self
+    }
+
+    fn checkpoint(&self, path: &str) -> Result<(), TodoError> {
+        if (self.observe)(path) { Ok(()) } else { Err(TodoError::Port("request cancelled".into())) }
+    }
+
+    fn visit_documents<R>(&self, mut visit: impl FnMut(String, Vec<Todo>) -> Option<R>) -> Result<Option<R>, TodoError> {
+        for entry in self.tree.entries() {
+            self.checkpoint(&entry.path)?;
+            if let Some((document, todos)) = todo_document(self.tree, &entry) {
+                if let Some(result) = visit(document, todos) { return Ok(Some(result)); }
+            }
+        }
+        Ok(None)
     }
 
     /// 📋️ Every todo the tree carries.
-    pub fn list(&self) -> Vec<Todo> {
-        scan_todos(self.tree)
+    pub fn list(&self) -> Result<Vec<Todo>, TodoError> {
+        let mut found = Vec::new();
+        self.visit_documents(|_, todos| { found.extend(todos); None::<()> })?;
+        Ok(found)
     }
 
     /// ⏮️ The first todo carrying an identifier.
     pub fn find(&self, id: &str) -> Result<Todo, TodoError> {
-        self.list().into_iter().find(|todo| todo.id == id).ok_or(TodoError::NotFound)
+        self.find_document(id).map(|(todo, _)| todo)
+    }
+
+    fn find_document(&self, id: &str) -> Result<(Todo, String), TodoError> {
+        self.visit_documents(|document, todos| {
+            todos.into_iter().find(|todo| todo.id == id).map(|todo| (todo, document))
+        })?.ok_or(TodoError::NotFound)
     }
 
     /// 🔨️ Writes a todo: an item appended to the parent directory's `.todos.md`, or a comment
     /// appended to the parent file in that file's comment style.
     pub fn create(&self, input: &TodoCreateInput) -> Result<Todo, TodoError> {
+        self.checkpoint(&input.parent_id)?;
         let todo = if self.tree.is_dir(&input.parent_id) {
             let path = join_path(&input.parent_id, TODO_MARKDOWN_NAME);
-            self.tree.append(&path, &format!("{TODO_MARKDOWN_PREFIX}{}: {}\n", input.name, input.description))?;
+            let source = self.tree.read(&path);
+            let current = source.as_deref().unwrap_or_default();
+            let separator = if current.is_empty() || current.ends_with('\n') { "" } else { "\n" };
+            let document = format!("{current}{separator}{TODO_MARKDOWN_PREFIX}{}: {}\n", input.name, input.description);
+            self.tree.replace_observed(&path, source.as_deref(), &document)?;
             Todo {
                 id: identity::slugify(&input.name),
                 name: input.name.clone(),
@@ -528,19 +565,19 @@ impl<'a> Todos<'a> {
 
     /// ♻️ Rewrites the source line a todo is, in place.
     pub fn change(&self, input: &TodoChangeInput) -> Result<Todo, TodoError> {
-        let todo = self.find(&input.id)?;
+        let (todo, document) = self.find_document(&input.id)?;
         let Some(location) = todo.location.clone() else { return Err(TodoError::NoLocation) };
         let name = input.name.clone().unwrap_or_else(|| todo.name.clone());
         let description = input.description.clone().unwrap_or_else(|| todo.description.clone());
-        let document = self.tree.read(&location.file_path).ok_or(TodoError::NotFound)?;
-        let rewritten = if location.file_path.ends_with(TODO_MARKDOWN_NAME) {
+        let rewritten = if location.file_path.rsplit('/').next() == Some(TODO_MARKDOWN_NAME) {
             replace_in_markdown(&document, &todo.name, &name, &description)?
         } else if location.line > 0 {
             replace_in_file(&document, location.line, &name, &description)?
         } else {
             return Err(TodoError::NoLocation);
         };
-        self.tree.write(&location.file_path, &rewritten)?;
+        self.checkpoint(&location.file_path)?;
+        self.tree.replace_observed(&location.file_path, Some(&document), &rewritten)?;
         let updated = Todo { id: identity::slugify(&name), name: name.clone(), description, parent_id: todo.parent_id.clone(), location: Some(location) };
         self.emit(
             semio_framework_repo_events::TODO_CHANGE_ENDED,
@@ -557,17 +594,17 @@ impl<'a> Todos<'a> {
 
     /// 🗑️ Removes the source line a todo is.
     pub fn delete(&self, id: &str) -> Result<bool, TodoError> {
-        let todo = self.find(id)?;
+        let (todo, document) = self.find_document(id)?;
         let Some(location) = todo.location.clone() else { return Err(TodoError::NoLocation) };
-        let document = self.tree.read(&location.file_path).ok_or(TodoError::NotFound)?;
-        let rewritten = if location.file_path.ends_with(TODO_MARKDOWN_NAME) {
+        let rewritten = if location.file_path.rsplit('/').next() == Some(TODO_MARKDOWN_NAME) {
             remove_from_markdown(&document, &todo.name)
         } else if location.line > 0 {
             remove_from_file(&document, location.line)
         } else {
             return Err(TodoError::NoLocation);
         };
-        self.tree.write(&location.file_path, &rewritten)?;
+        self.checkpoint(&location.file_path)?;
+        self.tree.replace_observed(&location.file_path, Some(&document), &rewritten)?;
         self.emit(
             semio_framework_repo_events::TODO_DELETE_ENDED,
             &semio_framework_repo_events::TodoPayload { id: todo.id.clone(), parent_id: todo.parent_id.clone(), name: todo.name, author: self.author.clone() },

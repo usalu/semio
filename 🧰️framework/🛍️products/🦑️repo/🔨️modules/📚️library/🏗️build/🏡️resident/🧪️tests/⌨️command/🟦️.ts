@@ -1,3 +1,6 @@
+import Ajv from "ajv";
+import missing from "../🩺️status-native/missing.json" with {type:"json"};
+import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {afterAll,describe,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -33,6 +36,12 @@ describe("repo service host",()=>{
   expect((await run(["frobnicate"],["en"])).err).toContain("Usage");
   const elsewhere=shortTempDirectory("sr-");cleanups.push(()=>cleanup(elsewhere));
   const down=await run(["status"],["en"],{...s.environment,XDG_RUNTIME_DIR:elsewhere,TMPDIR:elsewhere,LOCALAPPDATA:elsewhere});expect(down.exit).toBe(1);expect(down.out.length).toBeGreaterThan(0);
+  const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/HostStatusObservation",definitions:schema.definitions});
+  expect(validate(document)).toBe(true);
+  for(const flag of ["--output=json","--json"]){
+   const observation=await run(["status",flag],["de"],{...s.environment,XDG_RUNTIME_DIR:elsewhere,TMPDIR:elsewhere,LOCALAPPDATA:elsewhere});
+   expect(observation.exit).toBe(1);const value=JSON.parse(observation.out);expect(validate(value)).toBe(true);expect(value).toEqual(missing);
+  }
   expect((await run(["run"],["en"])).exit).toBe(0);
  });
 

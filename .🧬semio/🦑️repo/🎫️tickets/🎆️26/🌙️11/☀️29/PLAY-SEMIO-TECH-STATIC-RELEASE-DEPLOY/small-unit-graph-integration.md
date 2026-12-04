@@ -1,0 +1,3 @@
+# Small Cargo Unit-Graph Integration
+
+An offline three-crate workspace was prepared under the ticket generated folder: two roots select different features of a shared dependency. No graph was run. The normal repo Cargo tool query was blocked behind machine capacity admission; the sampled host had approximately 3147 MB available, a negative 6768 MB admission spare and critical warden state. The investigation cancelled only its own queued query rather than bypassing admission or competing with the active release. The fixture has no external dependencies and can be used once capacity is genuinely available. The feature-difference and reusable-identity result remains unverified.

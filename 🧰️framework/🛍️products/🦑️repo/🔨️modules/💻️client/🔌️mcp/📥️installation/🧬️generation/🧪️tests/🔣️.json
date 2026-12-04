@@ -1,0 +1,47 @@
+{
+  "releaseIdentities": [
+  {
+    "platform": "darwin",
+    "binary": "1",
+    "receipt": "2",
+    "generation": "f041ac90008c0c080374d8d561a4dae0550f263c7b45b70202267388b3cb8173"
+  },
+  {
+    "platform": "darwin",
+    "binary": "1",
+    "receipt": "3",
+    "generation": "5b1cf436d155ee9f10a03ab38cadfbf48d8d8f11783560e24050bcd72d3e475e"
+  },
+  {
+    "platform": "linux",
+    "binary": "1",
+    "receipt": "2",
+    "generation": "730a08d1775e9d28fe0dd64c5e1cbf4f99702f45f0ebaf4b3d13740f4d58c481"
+  },
+  {
+    "platform": "win32",
+    "binary": "1",
+    "receipt": "2",
+    "generation": "f8104598deae10921556b88e5204113cf1ae5036b3962bd7fbb3e0e48e364f83"
+  }
+],
+ "identities":[
+  {"platform":"darwin","frontend":"a","backend":"b","generation":"3d9dcdcf87468847679bf36c0c2078e8aae4e04b945184c6a4c7e4836b2f4f61"},
+  {"platform":"linux","frontend":"a","backend":"b","generation":"a4ce9c9958fe15db4bec55fb15e809d475bdbcfb4804c729ff6cc6b8d4d95a4d"},
+  {"platform":"win32","frontend":"a","backend":"b","generation":"000b2be6790e4b04f9e7a7c530e53413de1a9866df501d43270dbf7edf4fccbc"},
+  {"platform":"win32","frontend":"a","backend":"c","generation":"d608bcebe0a1705169f806bb1e924b69be141e4a1c8ea031d11b031a5cd51170"},
+  {"platform":"darwin","frontend":"a","backend":null,"generation":"bfa3b7cf2bed0df2eff4e6cacfd3c828238cf65de88672ab464ee7faf78fd0a8"},
+  {"platform":"linux","frontend":"a","backend":null,"generation":"d41b2dca4f6cc30729ac32b96b57874cdb12d0b17c1a495137e37c5a5c74579c"},
+  {"platform":"win32","frontend":"a","backend":null,"generation":"7224c6085042d0d38d18a9d76349e1381912ed4d96230a761c61fbdeb18ae2dc"}
+ ],
+ "activationModes":[
+  {"receipt":false,"mode":"prototype","executable":true},
+  {"receipt":false,"mode":"release","executable":false},
+  {"receipt":true,"mode":"prototype","executable":false},
+  {"receipt":true,"mode":"release","executable":true}
+ ],
+ "interruptions":[
+  {"phase":"backend","active":"old","retry":"new"},
+  {"phase":"activating","active":"old","retry":"new"}
+ ]
+}

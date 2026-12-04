@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retained XML Node Equality Cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "left",
+      "right",
+      "equal"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "left": {
+        "type": "string"
+      },
+      "right": {
+        "type": "string"
+      },
+      "equal": {
+        "type": "boolean"
+      }
+    }
+  }
+}

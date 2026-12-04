@@ -5,7 +5,7 @@ G=$PWD/🗑️generated
 mkdir -p "$G"
 V=${V:-wu-$(date +%Y%m%d%H%M%S)-$$}
 PORT=${BIDI_PORT:-9579}
-BUN=${WU_BUN:-/Users/ueli/Documents/semio/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun}
+BUN=${WU_BUN:-${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)}} || exit $?
 S="$G/$V-chain-status.txt"
 : > "$S"
 fail=0

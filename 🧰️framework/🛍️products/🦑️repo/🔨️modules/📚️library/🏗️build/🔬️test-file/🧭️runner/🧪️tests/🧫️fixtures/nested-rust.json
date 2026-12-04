@@ -1,0 +1,18 @@
+{
+  "files": {
+    "p/Cargo.toml": "[package]\nname = \"one\"\n[lib]\npath = \"lib.rs\"",
+    "p/lib.rs": "#[path = \"mirror/root.rs\"] mod mirror;",
+    "p/mirror/root.rs": "#[path = \".\"] mod group { #[cfg(test)] #[path = \"../test.rs\"] mod test; #[cfg(feature = \"x\")] #[path = \"../skip.rs\"] mod skip; #[path = \"../lib.rs\"] mod cycle; }",
+    "p/second/Cargo.toml": "[package]\nname = \"two\"\n[lib]\npath = \"lib.rs\"",
+    "p/second/lib.rs": "#[cfg(test)] #[path = \"../test.rs\"] mod test;"
+  },
+  "target": "p/test.rs",
+  "excluded": "p/skip.rs",
+  "single": [
+    "p/Cargo.toml"
+  ],
+  "ambiguous": [
+    "p/Cargo.toml",
+    "p/second/Cargo.toml"
+  ]
+}

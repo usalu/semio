@@ -38,9 +38,14 @@ impl SettleState {
 
     /// 🐢️ Declares dirt without taking a refresh pass — the ONE way a producer (a dispatched action's
     /// `InvocationResult::ui_scope`, a command's, an extension answer's, or a host-effect fold) says
-    /// what it invalidated. The next [`Self::refresh_ui`] drains the union.
+    /// what it invalidated. The next refresh takes the union when it starts.
     pub fn owe_refresh(&mut self, scope: UiDirtyScope) {
-        self.owed_refresh_scope = core::mem::replace(&mut self.owed_refresh_scope, UiDirtyScope::None).merged_with(scope);
+        self.owed_refresh_scope = self.take_owed_refresh().merged_with(scope);
+    }
+
+    /// 📥️ Transfers only the scope owed when a refresh starts.
+    pub fn take_owed_refresh(&mut self) -> UiDirtyScope {
+        core::mem::replace(&mut self.owed_refresh_scope, UiDirtyScope::None)
     }
 }
 

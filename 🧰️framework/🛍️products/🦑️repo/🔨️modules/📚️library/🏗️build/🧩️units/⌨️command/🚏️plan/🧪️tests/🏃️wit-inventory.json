@@ -1,0 +1,36 @@
+{
+  "files": {
+    ".gitignore": "/ignored/\n",
+    "types/base.wit": "package fixture:base; interface data {}",
+    "gone/old.wit": "package fixture:old; interface gone {}",
+    "replaced": "not a directory",
+    "ignored/hidden.wit": "package fixture:hidden; world hidden {}",
+    "untracked/present.wit": "package fixture:present; world present {}",
+    "local/.gitignore": "*.wit\n!keep.wit\n",
+    "local/skip.wit": "package fixture:skip; world skip {}",
+    "local/keep.wit": "package fixture:keep; world keep {}",
+    "nested/inside.wit": "package fixture:nested; world nested {}"
+  },
+  "tracked": [
+    "types/base.wit",
+    "gone/old.wit",
+    "replaced/old.wit",
+    "ignored/hidden.wit"
+  ],
+  "initial": [
+    "gone/old.wit",
+    "ignored/hidden.wit",
+    "local/keep.wit",
+    "types/base.wit",
+    "untracked/present.wit"
+  ],
+  "updated": [
+    "ignored/hidden.wit",
+    "local/keep.wit",
+    "new/moved.wit",
+    "types/base.wit",
+    "untracked/present.wit"
+  ],
+  "removed": "gone/old.wit",
+  "added": "new/moved.wit"
+}

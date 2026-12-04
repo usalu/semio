@@ -81,7 +81,7 @@ pub fn project_defined_names(snapshot: &XlsxSnapshot) -> Result<Vec<XlsxDefinedN
             let name = attribute_value(node, &scope, &[""], "name").map_err(&bad)?.ok_or_else(|| bad("defined name is missing its name".into()))?.to_string();
             let local_sheet = attribute_value(node, &scope, &[""], "localSheetId").map_err(&bad)?.map(|value| value.parse::<usize>().map_err(|_| bad("invalid localSheetId".into()))).transpose()?;
             let XmlNode::Element { children, .. } = node else { unreachable!() };
-            let expression = children.iter().filter_map(|child| match child { XmlNode::Text { text } => Some(text.as_str()), _ => None }).collect();
+            let expression = children.iter().filter_map(|child| match child { XmlNode::Text { text } | XmlNode::CData { text } => Some(text.as_str()), _ => None }).collect();
             names.push(XlsxDefinedName { name, local_sheet, expression });
         }
     }
@@ -172,6 +172,7 @@ fn extract_typed_value(children: &[XmlNode], cell_scope: &[(String, String)], na
         }
         Some("e") => Ok(XlsxCellValue::Error(child_text("v")?.unwrap_or_default())),
         None | Some("n") => match child_text("v")? {
+            Some(v) if v.is_empty() => Ok(XlsxCellValue::Empty),
             Some(v) => v.trim().parse::<f64>().map(XlsxCellValue::Number).map_err(|_| XlsxError::Malformed(format!("cell in {part}: invalid numeric value {v:?}"))),
             None => Ok(XlsxCellValue::Empty),
         },
@@ -241,7 +242,7 @@ fn record_shared_master(masters: &mut SharedFormulas, node: &XmlNode, scope: &[(
 
 /// 🔎️ Resolves one `<c>` element's full value — a `<f>` child present makes this a `Formula`
 /// cell (ECMA-376 §18.3.1.40); its `cached` is the SAME `<v>`/`t` pair, re-typed by
-/// `extract_typed_value` (absent `<v>` = uncalculated, `cached: None`). A dependent shared-formula
+/// `extract_typed_value` (absent or empty `<v>` = uncalculated, `cached: None`). A dependent shared-formula
 /// cell (`<f t="shared" si/>` without text) spells its master's formula translated to `position`
 /// (an orphan or an unknown position keeps the empty text).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -254,7 +255,7 @@ pub fn extract_cell_value(children: &[XmlNode], cell_scope: &[(String, String)],
                 expr = expand_shared_formula(master, row, col);
             }
         }
-        let cached = if child_text(children, cell_scope, namespace, "v").map_err(bad)?.is_some() { Some(Box::new(extract_typed_value(children, cell_scope, namespace, t, sst_len, part)?)) } else { None };
+        let cached = if child_text(children, cell_scope, namespace, "v").map_err(bad)?.is_some_and(|text| !text.is_empty()) { Some(Box::new(extract_typed_value(children, cell_scope, namespace, t, sst_len, part)?)) } else { None };
         return Ok(XlsxCellValue::Formula { expr, cached });
     }
     extract_typed_value(children, cell_scope, namespace, t, sst_len, part)

@@ -1,6 +1,7 @@
 //! ⚡️ The deterministic executor: execution errors, query, entity and mutation resolvers and the `Executor` front.
 
 use super::*;
+use std::cell::OnceCell;
 
 //#region ⚡️Execution
 
@@ -122,11 +123,21 @@ struct Execution<'a> {
     pub(crate) context: &'a dyn RepoContext,
     pub(crate) variables: Map<String, Json>,
     pub(crate) root_dir: String,
-    pub(crate) statutes: Vec<StatuteMeta>,
-    pub(crate) technologies: Vec<Technology>,
+    statutes: OnceCell<Vec<StatuteMeta>>,
+    technologies: OnceCell<Vec<Technology>>,
 }
 
 impl Execution<'_> {
+    /// 📚️ Loads the statute catalogue only when a resolver requests it.
+    fn statute_catalogue(&self) -> &[StatuteMeta] {
+        self.statutes.get_or_init(|| self.context.statutes())
+    }
+
+    /// 🏗️ Loads technologies only when a resolver requests them.
+    fn technology_catalogue(&self) -> &[Technology] {
+        self.technologies.get_or_init(|| self.context.technologies())
+    }
+
     /// ▶️ Resolves every selection of one object, honouring aliases, defaults and `__typename`.
     fn execute_selections(&self, source: &Json, object: &ObjectType, selections: &[Selection]) -> Result<Map<String, Json>, ExecutionError> {
         let mut result = Map::new();
@@ -148,7 +159,7 @@ impl Execution<'_> {
                 };
             }
             let value = match &field.resolver {
-                Some(key) => self.dispatch(key, source, &args).map_err(|error| error.under(&selected.name))?,
+                Some(key) => self.dispatch(key, source, &args, &selected.fields).map_err(|error| error.under(&selected.name))?,
                 None => resolve_default(source, &selected.name),
             };
             let projected = self.project(value, &field.ty, &selected.fields).map_err(|error| error.under(&selected.name))?;
@@ -213,12 +224,13 @@ impl Execution<'_> {
     /// 📜️ Every technology, filtered and sorted by name.
     pub(crate) fn technologies(&self, args: &Map<String, Json>) -> Json {
         let filter = self.filter_of(args);
-        let mut technologies = self.technologies.clone();
+        let catalogue = self.technology_catalogue();
+        let mut technologies: Vec<&Technology> = catalogue.iter().collect();
         technologies.sort_by(|left, right| left.name.cmp(&right.name));
         let rows = technologies
-            .iter()
+            .into_iter()
             .filter(|technology| matches_filter(&technology.name, filter.as_ref()) || matches_filter(&technology_id(technology), filter.as_ref()))
-            .map(|technology| technology_source(technology, &self.technologies, &self.root_dir))
+            .map(|technology| technology_source(technology, catalogue, &self.root_dir))
             .collect();
         Json::Array(rows)
     }
@@ -231,13 +243,13 @@ impl Execution<'_> {
                 .bundles()
                 .iter()
                 .filter(|bundle| matches_filter(&bundle.name, filter.as_ref()))
-                .map(|bundle| bundle_source(bundle, &self.technologies, &self.root_dir))
+                .map(|bundle| bundle_source(bundle, self.technology_catalogue(), &self.root_dir))
                 .collect(),
         )
     }
 
     /// 🎫️ Every ticket matching the date, status and text filters.
-    pub(crate) fn tickets(&self, args: &Map<String, Json>) -> Result<Json, ExecutionError> {
+    pub(crate) fn tickets(&self, args: &Map<String, Json>, selections: &[Selection]) -> Result<Json, ExecutionError> {
         let integer = |name: &str| args.get(name).and_then(Json::as_i64);
         let status = args.get("status").and_then(Json::as_str).and_then(|wire| match wire {
             "open" => Some(TicketStatus::Open),
@@ -245,8 +257,8 @@ impl Execution<'_> {
             _ => None,
         });
         let filter = self.filter_of(args);
-        let tickets = self.context.tickets(integer("year"), integer("month"), integer("day"), status)?;
-        Ok(Json::Array(tickets.iter().filter(|ticket| matches_filter(&ticket.slug, filter.as_ref())).map(|ticket| ticket_source(ticket, &self.root_dir)).collect()))
+        let tickets = self.context.tickets_matching(integer("year"), integer("month"), integer("day"), status, &|slug| matches_filter(slug, filter.as_ref()))?;
+        Ok(Json::Array(tickets.iter().map(|ticket| selected_ticket_source(ticket, &self.root_dir, selections)).collect()))
     }
 
     /// 🌿️ Routes one artifact identifier to the aggregate it names.
@@ -263,13 +275,14 @@ impl Execution<'_> {
             }
             value.strip_prefix(&prefix).map(ToString::to_string)
         };
-        if let Some(bundle) = self.context.bundles().iter().find(|bundle| bundle_id(bundle, &self.technologies).replace(['\u{FE0E}', '\u{FE0F}'], "") == clean) {
-            return Ok(bundle_source(bundle, &self.technologies, &self.root_dir));
+        if let Some(bundle) = self.context.bundles().iter().find(|bundle| bundle_id(bundle, self.technology_catalogue()).replace(['\u{FE0E}', '\u{FE0F}'], "") == clean) {
+            return Ok(bundle_source(bundle, self.technology_catalogue(), &self.root_dir));
         }
         for kind in ["technology-user", "technology-infrastructure", "technology-research", "technology-mono"] {
             if let Some(rest) = strip(&clean, entity(kind)) {
-                let matched = self.technologies.iter().find(|technology| flat(&technology.name) == rest || technology.name == rest);
-                return Ok(matched.map_or(Json::Null, |technology| technology_source(technology, &self.technologies, &self.root_dir)));
+                let catalogue = self.technology_catalogue();
+                let matched = catalogue.iter().find(|technology| flat(&technology.name) == rest || technology.name == rest);
+                return Ok(matched.map_or(Json::Null, |technology| technology_source(technology, catalogue, &self.root_dir)));
             }
         }
         for kind in ["folder-organization", "folder-required", "folder-root"] {
@@ -327,8 +340,9 @@ impl Execution<'_> {
     /// 📦️ One bundle by name or identifier.
     fn bundle_by_name(&self, name: &str) -> Json {
         let bundles = self.context.bundles();
-        match bundles.iter().find(|bundle| bundle.name == name || bundle_id(bundle, &self.technologies) == name) {
-            Some(bundle) => bundle_source(bundle, &self.technologies, &self.root_dir),
+        let catalogue = self.technology_catalogue();
+        match bundles.iter().find(|bundle| bundle.name == name || bundle_id(bundle, catalogue) == name) {
+            Some(bundle) => bundle_source(bundle, catalogue, &self.root_dir),
             None => bundle_source(
                 &Bundle {
                     name: name.to_string(),
@@ -340,7 +354,7 @@ impl Execution<'_> {
                     emoji: String::new(),
                     packages: Vec::new(),
                 },
-                &self.technologies,
+                catalogue,
                 &self.root_dir,
             ),
         }
@@ -385,10 +399,10 @@ impl Execution<'_> {
     fn policy_by_id(&self, id: &str) -> Json {
         let policies = self.context.policies();
         match policies.iter().find(|policy| policy.name == id || policy.id == id || policy.name.eq_ignore_ascii_case(id) || policy.id.eq_ignore_ascii_case(id)) {
-            Some(policy) => policy_source(policy, &self.statutes),
+            Some(policy) => policy_source(policy, self.statute_catalogue()),
             None => policy_source(
                 &Policy { id: format!("repo/policy/{id}"), name: id.to_string(), description: None, scopes: Some(Vec::new()), groups: Some(Vec::new()), statutes: Some(Vec::new()) },
-                &self.statutes,
+                self.statute_catalogue(),
             ),
         }
     }
@@ -530,7 +544,7 @@ impl Execution<'_> {
 impl Execution<'_> {
     /// 🏃️ Runs one named resolver.
     #[allow(clippy::too_many_lines)]
-    fn dispatch(&self, key: &str, source: &Json, args: &Map<String, Json>) -> Result<Json, ExecutionError> {
+    fn dispatch(&self, key: &str, source: &Json, args: &Map<String, Json>, selections: &[Selection]) -> Result<Json, ExecutionError> {
         let text = |name: &str| args.get(name).and_then(Json::as_str).unwrap_or_default().to_string();
         let optional_text = |name: &str| args.get(name).and_then(Json::as_str).map(ToString::to_string);
         let input = || args.get("input").cloned().unwrap_or(Json::Null);
@@ -547,15 +561,15 @@ impl Execution<'_> {
                 Ok(Json::Array(self.context.contributors()?.iter().filter(|contributor| matches_filter(&contributor.github, filter.as_ref())).map(contributor_source).collect()))
             }
             "goals" => Ok(Json::Array(self.context.goals()?.iter().map(goal_source).collect())),
-            "tickets" => self.tickets(args),
+            "tickets" => self.tickets(args, selections),
             "policies" => {
                 let filter = self.filter_of(args);
-                Ok(Json::Array(self.context.policies().iter().filter(|policy| matches_filter(&policy.name, filter.as_ref())).map(|policy| policy_source(policy, &self.statutes)).collect()))
+                Ok(Json::Array(self.context.policies().iter().filter(|policy| matches_filter(&policy.name, filter.as_ref())).map(|policy| policy_source(policy, self.statute_catalogue())).collect()))
             }
-            "statutes" => Ok(Json::Array(self.statutes.iter().map(statute_source).collect())),
+            "statutes" => Ok(Json::Array(self.statute_catalogue().iter().map(statute_source).collect())),
             "breachs" => {
                 let result = self.context.analyze(optional_text("scope").as_deref())?;
-                Ok(Json::Array(result.breachs.unwrap_or_default().iter().map(|breach| breach_source(breach, &self.statutes)).collect()))
+                Ok(Json::Array(result.breachs.unwrap_or_default().iter().map(|breach| breach_source(breach, self.statute_catalogue())).collect()))
             }
             "checkpoints" => Ok(Json::Array(self.context.checkpoints(args.get("limit").and_then(Json::as_i64))?.iter().map(checkpoint_source).collect())),
             "folder.children" => {
@@ -608,9 +622,10 @@ impl Execution<'_> {
                     groups: Some(Vec::new()),
                     statutes: Some(Vec::new()),
                 },
-                &self.statutes,
+                self.statute_catalogue(),
             )),
             "ticket.author" => self.ticket_author_of(source),
+            "ticket.files" => Ok(ticket_files_source(source, &self.root_dir)),
             "contributor.contributions" => self.contributions(source),
             "query.node" => self.node(args),
             "query.repo" => Ok(self.repo()),
@@ -671,16 +686,19 @@ impl Execution<'_> {
             "query.ticket" => {
                 let integer = |name: &str| args.get(name).and_then(Json::as_i64);
                 let slug = text("slug");
-                let tickets = self.context.tickets(integer("year"), integer("month"), integer("day"), None)?;
-                Ok(tickets.iter().find(|ticket| ticket.slug == slug).map_or(Json::Null, |ticket| ticket_source(ticket, &self.root_dir)))
+                let ticket = match (integer("year"), integer("month"), integer("day")) {
+                    (Some(year), Some(month), Some(day)) => self.context.ticket(year, month, day, &slug)?,
+                    (year, month, day) => self.context.first_ticket(year, month, day, &slug)?,
+                };
+                Ok(ticket.as_ref().map_or(Json::Null, |ticket| selected_ticket_source(ticket, &self.root_dir, selections)))
             }
             "query.policy" => Ok(self.policy_by_id(&text("id"))),
             "query.statute" => {
                 let id = text("id");
-                Ok(statute_source(&statute_meta_of(&Statute(id), &self.statutes)))
+                Ok(statute_source(&statute_meta_of(&Statute(id), self.statute_catalogue())))
             }
-            "query.analyze" => Ok(analyze_result_source(&self.context.analyze(optional_text("scope").as_deref())?, &self.statutes)),
-            "mutation.fix" => Ok(fix_result_source(&self.context.fix(optional_text("scope").as_deref())?, &self.statutes)),
+            "query.analyze" => Ok(analyze_result_source(&self.context.analyze(optional_text("scope").as_deref())?, self.statute_catalogue())),
+            "mutation.fix" => Ok(fix_result_source(&self.context.fix(optional_text("scope").as_deref())?, self.statute_catalogue())),
             "mutation.syncManagement" => Ok(Json::Bool(self.context.sync_management()?)),
             "mutation.goalCreate" => Ok(goal_source(&self.context.goal_create(decode_input(&input())?)?)),
             "mutation.goalChange" => {
@@ -774,8 +792,8 @@ impl<'a> Executor<'a> {
             context: self.context,
             variables: variables.clone(),
             root_dir: self.context.root_dir(),
-            statutes: self.context.statutes(),
-            technologies: self.context.technologies(),
+            statutes: OnceCell::new(),
+            technologies: OnceCell::new(),
         };
         execution
             .execute_selections(&Json::Null, root, &document.selections)

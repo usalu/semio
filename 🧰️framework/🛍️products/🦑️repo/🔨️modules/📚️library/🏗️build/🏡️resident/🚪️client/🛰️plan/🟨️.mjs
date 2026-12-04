@@ -9,13 +9,14 @@ import {join} from "node:path";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
 import {profileRoundTripV1} from "../../../⏱️profile/🟨️.mjs";
 import {mintCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
-import {canonicalRootV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
+import {canonicalRootV1,readServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
 import {hostEndpointsV1,workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
 import {HOST_POLICY_V1,renderBothV1,renderTextV1,validatorV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import waitSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {preparePrivateDirectoryV1} from "../../📨️protocol/📍️endpoint/🔐️directory/🟨️.mjs";
 import {ownedSliceReportSinkV1} from "../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import {LEASE_OWNER_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
+import {snapshotPlanRootsV1} from "../../../📸️snapshot/📌️read/🟦️.ts";
 
 /** 🚨 The host service could not answer; `reason` is a refusal code or `down`, `timeout`, `protocol`. */
 export class HostUnavailableErrorV1 extends Error{
@@ -170,7 +171,7 @@ export async function connectHostV1({implementation,identify,environment=process
    for(const candidate of[...candidates].reverse()){const found=await attach(candidate,started);if(found)return found;}
    if(identify!==undefined&&performance.now()-asked.at>=waitSchema.definitions.Policy.const.identifyMilliseconds){
     asked.at=performance.now();
-    try{const next=identify();if(typeof next==="string"&&!candidates.some(candidate=>candidate.implementation===next)){candidates.push({implementation:next,runtime:hostEndpointsV1(next,environment,platform),logOffset:0});movedAt=performance.now();onProgress({phase:"start",done:0,total:0,message:waitMessagesV1("moved",{seen:candidates.length},languages)});}}catch{}
+    try{const next=await identify();if(typeof next==="string"&&!candidates.some(candidate=>candidate.implementation===next)){candidates.push({implementation:next,runtime:hostEndpointsV1(next,environment,platform),logOffset:0});movedAt=performance.now();onProgress({phase:"start",done:0,total:0,message:waitMessagesV1("moved",{seen:candidates.length},languages)});}}catch{}
    }
    const refused=consentRefusalOfExitV1(runtime,startedAt,ignorePids);
    if(refused)throw refused;
@@ -215,7 +216,7 @@ export async function probeServiceV1({runtime,implementation,agent,workspace,ser
   const finish=value=>{if(done)return;done=true;clearTimeout(timer);socket.destroy();resolve(value);},timer=setTimeout(()=>finish(lives()?"starved":"dead"),milliseconds);
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,onFrame:message=>{if(message?.t==="welcome")finish("answered");},onError:()=>finish("dead")});
   socket.on("data",chunk=>decoder.push(chunk));socket.on("error",()=>finish("dead"));socket.on("close",()=>finish(lives()?"starved":"dead"));
-  try{socket.write(encodeFrameV1({t:"hello",v:1,client:{name:"repo-probe",pid:process.pid,lane:agent},languages:["en"],cap:mintCapabilityV1(readFileSync(runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]),implementation}));}catch{finish("dead");}
+  try{socket.write(encodeFrameV1({t:"hello",v:1,client:{name:"repo-probe",pid:process.pid,lane:agent},languages:["en"],cap:mintCapabilityV1(readServiceKeyV1(runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]),implementation}));}catch{finish("dead");}
  });
 }
 
@@ -246,7 +247,7 @@ function exchange({socket,runtime,implementation,frame,agent,workspace,languages
    },tick);watch.unref?.();}
   const abort=()=>{try{socket.write(encodeFrameV1({t:"cancel",id:frame.id}));}catch{}end(reject,signal.reason??new Error("aborted"));};
   let token;
-  try{token=mintCapabilityV1(readFileSync(runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]);}catch(error){end(reject,Object.assign(new HostUnavailableErrorV1("key"),{missing:error?.code==="ENOENT"}));return;}
+  try{token=mintCapabilityV1(readServiceKeyV1(runtime.key),[{k:"scope",v:["query"]},{k:"notAfter",v:Date.now()+HOST_POLICY_V1.capabilityLifetimeMilliseconds},{k:"worktree",v:workspace},{k:"agent",v:agent}]);}catch(error){end(reject,Object.assign(new HostUnavailableErrorV1("key"),{missing:error?.code==="ENOENT"}));return;}
   const decoder=createFrameDecoderV1({maximumFrameBytes:HOST_POLICY_V1.maximumFrameBytes,
    onFrame:message=>{
     if(finished||message===null||typeof message!=="object")return;
@@ -308,9 +309,10 @@ export function planKeyActionV1(error,waited,restarted){
  * A client never loses a plan to a change of the service generation: a lost connection, a silent service or a hand-over refusal after the job reported progress follows the successor (the read keeps what it finished on disk) up to `generationFollowMaximum` times without using up the attempts; the silence of a plan counts only while the service itself does not answer (`probeServiceV1`).
  * @see ../../🧪️tests/💓️keepalive/🟦️.ts */
 export async function requestPlanV1(options){
- const{root,implementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1}=options;
- const canonical=canonicalRootV1(root),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
- const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true}};
+ const{root,implementation:initialImplementation,targets,agent,priority=5,revision,parent,dirty,arguments:invocation,tool,graphPolicy,batch,language,signal,onProgress=()=>{},environment=process.env,platform=process.platform,spawnService,attempts=3,deadlineMs,ignorePids,silenceMilliseconds,identify,probe,quietHoldMilliseconds,lostStarts=HOST_LOST_START_RESTARTS_V1,settled,wardenCause=wardenCauseOfServiceV1}=options;
+ let implementation=initialImplementation;
+ const {root:canonical,snapshot}=await snapshotPlanRootsV1(environment,canonicalRootV1(root)),workspace=workspaceIdV1(canonical),languages=[language,...["en","de"].filter(other=>other!==language)],sliceReport=ownedSliceReportSinkV1(canonical,environment);
+ const frame={t:"plan",id:1,workspace,root:canonical,targets:[...new Set(targets)],agent,priority,language,...(revision?{revision}:{}),...(parent?{parent}:{}),...(dirty?{dirty:{...dirty,paths:[...dirty.paths]}}:{}),...(invocation?{arguments:[...invocation]}:{}),...(tool?{tool}:{}),...(graphPolicy?{graphPolicy}:{}),...(batch?{batch}:{}),...(deadlineMs?{deadlineMs}:{}),...(/^[A-Za-z0-9_-]{8,32}$/u.test(environment.SEMIO_HOST_CAPACITY_GRANT??"")?{grant:environment.SEMIO_HOST_CAPACITY_GRANT}:{}),...(/^[A-Za-z0-9:._-]{1,128}$/u.test(environment[LEASE_OWNER_ENVIRONMENT_V1]??"")?{owner:environment[LEASE_OWNER_ENVIRONMENT_V1]}:{}),...sliceReport===undefined?{}:{sliceReport:true},...snapshot===undefined?{}:{snapshot}};
  let last,reattached=0,followed=0,capabilityRetries=0,keyWaits=0,keyRestarted=false,previous,lostRestarts=0;
  const releasePrevious=()=>previous?.release();
  const retainForRetry=(socket,endpoint,milliseconds)=>{
@@ -363,6 +365,7 @@ export async function requestPlanV1(options){
     if(["lost","silent","handover"].includes(error.reason)&&error.progressed===true){
      const current=await(async()=>{try{return await(settled??identify)?.();}catch{return undefined;}})(),cause=serviceEndCauseV1({reason:error.reason,connected:connected??implementation,settled:current,warden:error.reason==="handover"?undefined:await wardenCause(error.servicePid).catch(()=>undefined),exit:error.message.replace(/^Host graph service unavailable \(\w+\): /u,"").split("\n")[0].slice(0,300)}),moved=cause.kind==="replaced";
      if(moved&&followed<HOST_POLICY_V1.generationFollowMaximum){
+      if(error.reason==="handover"&&typeof current==="string"&&/^[0-9a-f]{64}$/u.test(current))implementation=current;
       followed++;attempt--;
       onProgress({phase:"start",done:0,total:0,message:serviceEndMessageV1(cause,{count:followed,limit:HOST_POLICY_V1.generationFollowMaximum})});
       await sleep(HOST_POLICY_V1.generationFollowMilliseconds,signal);

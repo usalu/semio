@@ -22,7 +22,7 @@ const meshWait = Number(process.env.SEMIO_PROBE_MESH_WAIT ?? 60);
 mkdirSync(outDir, { recursive: true });
 const lines = [];
 const t0 = Date.now();
-const browser = await chromium.launch({ headless: true, args: process.env.SEMIO_PROBE_WEBGPU === "0" ? [] : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--use-angle=metal"] });
+const browser = await chromium.launch({ headless: true, args: process.env.SEMIO_PROBE_WEBGPU === "0" ? [] : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on("console", (m) => lines.push(`${Date.now() - t0} ${m.type()} ${m.text().slice(0, 1500)}`));
 page.on("pageerror", (e) => lines.push(`${Date.now() - t0} pageerror ${String(e).slice(0, 1500)}`));
@@ -196,7 +196,7 @@ for (const text of options) {
   await waitMeshes(`edit:${text}`, meshWait, EXPECTED_WIDGETS[text], text, undefined, "window:procedural-preview");
 }
 if (options.includes("Rectangle Extrude Volume")) await pick("Rectangle Extrude Volume");
-await page.keyboard.press("Meta+Alt+ArrowRight");
+await page.keyboard.press("ControlOrMeta+Alt+ArrowRight");
 await waitMeshes("generate-mode", 10, undefined, undefined, null, "window:generation3d-generate-preview");
 const generationControls = { added: [], renamed: null, removed: [], error: null };
 const rowSelector = '[role="treeitem"][id*=".generation."]';
@@ -250,9 +250,9 @@ try {
   writeFileSync(join(outDir, "generation-controls.json"), JSON.stringify(generationControls, null, 2));
   if (generationControls.error) console.log("[DEBUG] generation controls", generationControls.error);
 }
-await page.keyboard.press("Meta+Alt+ArrowLeft");
+await page.keyboard.press("ControlOrMeta+Alt+ArrowLeft");
 await waitMeshes("back-to-edit", 5);
-await page.keyboard.press("Meta+Alt+V");
+await page.keyboard.press("ControlOrMeta+Alt+V");
 s = await waitMeshes("viewer-role", meshWait, undefined, undefined, undefined, "window:procedural-view-preview");
 for (const text of await listOptions()) {
   await pick(text);

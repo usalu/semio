@@ -12,6 +12,14 @@ use semio_framework_artifact_flow_flow::{SynapseSpec, Widget};
 use semio_os_store_test_support as test_support;
 use store::os_store::store_schema::ArtifactCommand;
 
+#[test]
+fn persisted_receiver_accepts_the_full_pack_value_operation() {
+    let mutation = change_schema("flow.host_snapshot".into());
+    let wire = <Generation2dMutation as store::ArtifactPersistedOperation>::install_persisted_receiving(store::ArtifactOperationWire::canonical());
+    assert!(wire.original_pack_value(&mutation).is_some());
+    assert_eq!(decode_op(&encode_op(&mutation).unwrap()).unwrap(), mutation);
+}
+
 //#region 🔖️OpTextTests
 #[test]
 fn op_text_round_trip_create_widget() {

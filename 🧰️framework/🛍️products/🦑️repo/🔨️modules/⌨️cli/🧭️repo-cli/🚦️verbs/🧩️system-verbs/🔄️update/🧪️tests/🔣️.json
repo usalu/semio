@@ -1,0 +1,11 @@
+{
+  "declarations": [
+    {"package-ecosystem":"cargo","directories":["/crates/*","/crates/one"]},
+    {"package-ecosystem":"gomod","directory":"/go"},
+    {"package-ecosystem":"bun","directories":["/js"]},
+    {"package-ecosystem":"uv","directories":["/py"]},
+    {"package-ecosystem":"nuget","directories":["/net"]}
+  ],
+  "files": ["crates/one/Cargo.toml","crates/two/Cargo.toml","go/go.mod","js/package.json","py/pyproject.toml","net/app.csproj","crates/unrelated/README.md"],
+  "expectedRustDirectories": ["crates/one","crates/two"]
+}

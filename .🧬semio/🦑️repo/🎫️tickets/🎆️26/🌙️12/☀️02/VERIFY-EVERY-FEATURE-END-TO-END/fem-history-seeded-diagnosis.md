@@ -1,0 +1,53 @@
+# Seeded FEM History diagnosis
+
+The seeded React run logged two region mutations and an editor with 13 controls. The textbox changed the region ID by appending x and committing with Tab; the spinbutton changed an outline coordinate from 20 to 21 using ArrowUp. Both role observations were reported as passing. The generic journey stopped before its separate draft, replay and finalize checks. Withdraw, Restore and Exit on the other mutation passed. The run did not establish the five required draft-through-finalize outcomes.
+
+The cumulative notice record timestamps timeTravel.illegal at 212.1 seconds, before the textbox verdict at 213.9 seconds and the spinbutton verdict and reopen note at 239.9 seconds. It contains no corresponding event name, target, stage or keyboard trace; the timestamp does not attribute the notice to the spinbutton or to the failed reopen. Role acknowledgement samples visible notices at the time of the settled control and is distinct from the cumulative harvested notice.
+
+In the universal probe, each role attempt calls discard, waits 900 milliseconds, exits if the band remains, and invokes beginEditOf again. It does not record discard or exit outcomes or the reopen result. The subsequent u4-not-reached note reads the original begun value, so its editing stage and action route refer to the first successful editor open, not the failed reopen. In the English chord locale, pressBand defaults to Alt+Backspace for discard and Alt+Shift+Backspace for exit. prepareChord first blurs the focused input. A blur-triggered draft commit overlapping the discard is a possible ordering to investigate, not an observed event. The records do not distinguish keyboard routing from native session rejection.
+
+The native time-travel reducer checks event generation before its state match. It rejects Discard when the stage is not Editing or pending is absent, rejects Exit when Inactive, rejects Draft outside Editing, and begin_refusal returns Illegal while replaying, choosing or finalizing. Beginning another edit with an actually changed pending draft returns Blocked instead. Any malformed event is Illegal too. A separate retained discard cursor also checks Editing and pending. These are candidate guards, not a proven source of this notice.
+
+A discriminating replay should record the actual band stage and target and the returned action or refusal after field blur, each discard, exit and subsequent Begin, then compare the direct button path with the default chord path while keeping the same seeded mutation. The independently owned name-edit and finalize run is already in progress. This audit changed no product source and started no browser.
+
+
+## Accepted FEM name draft and canonical replacement
+
+A separate authored-button scenario changed a FEM 2D region name and accepted the draft. The UI remained at replaying, and the worker reported that the replacement input was not the admitted canonical operation wire, followed by an original-job closing refusal. This is a real replay failure on the cited preview guest, not evidence that replay reached review.
+
+TimeTravelStoreState::rebuild constructs a typed mutation from the validated editor value and serializes its InputReplacement payload with Mu::encode_op. The replay receiver retains the original byte vector, decodes a typed projection, and OriginalOperationWireComparison re-encodes that projection through the installed paged encoder. The exact reported error is the length mismatch check at phase 3; a same-length byte mismatch has a separate refusal. The exact emitted length and the differing fields were not recorded.
+
+Both FEM mutation declarations currently select the binary persisted operation registration while their authored OpBinary is full Pack Value; the generic persisted-operation installation can replace the editor owner wire. The pack-value persisted operation macro is available through the existing semio_os_kernel alias and is already used by other artifact mutations. The narrow canonical-comparison native test uses the neutral original fixture and serde_json, but its codec is synthetic and cannot establish the real FEM registration. The FEM 2D binary mutation tests separately cover OpBinary round trip and semio protocol conformance; an actual registration regression should exercise FEM mutation projection and replacement comparison together against an independent neutral fixture. A possible bounded native command is the shared-store prototype cargo test of semio-s-artifact-fem-2d-mutations with --lib and the exact new test filter, under ordinary host admission. No cargo build or product edit was started by this audit.
+
+## Pack Value registration and replay evidence
+
+The exact button-driven retry accepted the region name draft and entered replaying with one accepted change. It stayed there through the 90-second review deadline. The worker reported a canonical operation length mismatch and subsequent native job settlement errors. No overwrite or alternative result was produced.
+
+FEM 2D and 3D both implement their persisted mutation OpBinary using full Pack Value encoding. Their mutation schemas registered the plain binary receiving macro, whose installed comparison uses the semantic paged encoder. The generic ArtifactPlayApp persisted-store constructor and ingress both install the vocabulary registration, replacing the more specific editor store-owner override. A cross-dimension fixture and independent SQLite check reproduced the 2D mismatch. Both vocabularies now use the existing Pack Value registration macro, which installs the typed Pack Value comparison. The Windows source suite passed all three tests and 19 assertions. Both existing native mutation round-trip tests now also assert the installed Pack Value comparator. The focused native run is queued.
+
+The comparator's unequal-length refusal also allocated and read a full payload into an unused buffer. It now refuses without that diagnostic allocation, and its existing native heap-accounting test includes a wire with a different extent. The focused native comparator test is queued. The shared UI harness now reports the actual reopen result and whether the previous exit settled. The published browser guest still needs a fresh build before the browser replay can validate the repair.
+
+
+## Fresh issued browser watcher
+
+The ticket-owned fem-await-fresh-history.mjs watcher is running under repo tools exec, session 74449. It waits for the genuine browser receipt and excludes both ab5449a29bb1148e044108270549516367b2ba755b08ae8d8bb5c5c4482d569c and bb6167a461b5acafaca99ebb9bee2c1516c2c56c3a6e66245200e6b9481b93e2 from the issued component and the observed core digest. The current 6086 receipt is the older ab5449 artifact and was rejected. Before running, the watcher requires the complete issued and served receipt objects to match, hashes the local and served core streams, checks equal digest and byte count, and re-reads the unchanged local receipt. It launches the registered exact-name History scenario on the existing React port 6086, English locale and steps 24 and 9; afterward it repeats receipt and core checks and reports failure if the scenario fails or the package drifts. Evidence and logs are under the ticket generated folder. No pass is claimed while it waits.
+
+The registered browser iteration left prerequirement inventory and started its warm Generation wDisue8 component build with eight local compiler slots. A separate watcher validates the issued browser receipt and streamed React Wasm core on port 6086, excludes both known pre-fix digests, and runs the actual name-edit and finalize journey only on fresh bytes. Neither a fresh browser receipt nor the native FEM registration and unequal-length comparator results were present at this checkpoint.
+
+## Receipt-bound 3D replay
+
+The second browser scenario uses the same registered time-travel harness and replay assertions as 2D. In 3D it authors two solids through the real Add Solid form, selects the earlier Create Solid entry, edits its Name field, and exercises replay, overwrite, and two-way named alternative switching. Both scenario modules import successfully under the repository launcher, and the 3D previews on ports 6239 and 6087 returned HTTP 200.
+
+The 3D baseline uses the existing direct React preview on port 6239 and is active as session 51006. The receipt-bound 3D watcher is active as session 86746 on the managed React port 6087. It verifies the local and served receipts and Wasm core before and after the scenario, and excludes the three known pre-fix component digests. The 2D watcher remains active independently. Neither 3D replay run has produced a verdict yet.
+
+The plugin-composition project already declares the fixture, plugin sources, and framework sources as inputs. Its registered `@semio-tech/s-plugin-composition:test` target is active as session 26443. Direct file invocation is rejected by the normal script because it requires the parent invocation issued by the project target.
+
+## FEM 3D desktop readiness
+
+The existing-component baseline mounted the FEM 3D editor with two windows, two canvases and shell chrome. The shared harness continued waiting because it requires three desktop windows by default. The scenario now declares its two-window desktop shape. Other scenarios inherit their device defaults. The old browser runner was stopped after its exact PID, parent and arguments were verified. The baseline was restarted through the registered time-travel command as session 96413. Receipt-bound managed verification remains pending.
+
+The corrected FEM 3D baseline passed its real Playwright boot verdict with two windows, two canvases and shell chrome on port 6239. The runner is now inside the 3D scenario. Its mutation seeding and replay verdicts are pending. The 3D managed receipt watcher remains active independently.
+
+## FEM 3D reproduces the pre-fix replay refusal
+
+The corrected baseline seeded two solids, opened the older creation in the real History editor, and recorded a Name draft from `Solid` to `Edited solid`. Accept left the band in replay with one accepted change for the full 90-second review window. Chromium reported zero uncaught errors and zero hard faults. The diagnostic confirms the actor refused `replacement input is not the admitted canonical operation wire` and reported refused History input and Accept operations. This is the same failure already reproduced in 2D. The baseline uses the existing direct React preview, and its failure is the expected red result before the managed component with the codec fix is available. See `🗑️generated/fem3d-history-baseline-two-boards/probe-react-2026-12-03T22-32-54-en-s24-failure.json`.

@@ -1,5 +1,6 @@
-import {mkdirSync, readFileSync, readdirSync, rmSync} from "node:fs";
+import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync} from "node:fs";
 import {join} from "node:path";
+import actionSchema from "./🏃️execution/🔣️.json" with {type:"json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {compareCodePointsV1, sortedCodePointsV1, type UnitDependencyV1, type UnitGraphV1, type UnitsPolicyV1, type UnitV1} from "../🕸️graph/🟦️.ts";
 import type {ExecuteOutcomeV1, ExecuteRequestV1} from "../🏃️engine/🟦️.ts";
@@ -33,6 +34,16 @@ export function parseCsprojV1(text: string): CsprojFactsV1 {
 
 const normalize = (path: string): string => {const out: string[] = []; for (const part of path.split("\\").join("/").split("/")) {if (part === "" || part === ".") continue; if (part === "..") out.pop(); else out.push(part);} return out.join("/");};
 const joinPath = (...parts: readonly string[]): string => normalize(parts.filter(part => part !== "").join("/"));
+function compilePath(directory: string, item: string): string | undefined {
+  if (/^[\\/]|[:\0]|[$@%]\(/u.test(item)) return undefined;
+  const parts = directory ? directory.split("/") : [];
+  for (const part of item.split(/[\\/]/u)) {
+    if (!part || part === ".") continue;
+    if (part === "..") {if (parts.pop() === undefined) return undefined;}
+    else parts.push(part);
+  }
+  return parts.length ? parts.join("/") : undefined;
+}
 /** 🔨️ A MSBuild glob (`*`, `?`, `**`) as an expression over normalized workspace paths. */
 export function msbuildGlobV1(glob: string): RegExp {
   const parts = normalize(glob).split("/"), pieces = parts.map((part, index) => part === "**" ? (index === parts.length - 1 ? ".*" : "(?:[^/]+/)*") : part.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]") + (index === parts.length - 1 ? "" : "/"));
@@ -58,9 +69,11 @@ export function planDotnetUnitsV1(snapshot: DotnetWorkspaceSnapshotV1, options: 
       if (directories.some(other => other !== directory && other.length > directory.length && (other === "" ? false : path.startsWith(other + "/")))) continue;
       compile.add(path);
     }
-    for (const include of facts.compileIncludes) {
-      const absolute = joinPath(directory, include);
-      if (/[*?]/.test(include)) {const expression = msbuildGlobV1(absolute); for (const path of snapshot.files) if (expression.test(path)) compile.add(path);} else if (fileSet.has(absolute)) compile.add(absolute);
+    for (const include of facts.compileIncludes.flatMap(items => items.split(";").map(item => item.trim()))) {
+      const path = compilePath(directory, include);
+      if (!path) continue;
+      if (/[*?]/.test(include)) {const expression = msbuildGlobV1(path); for (const source of snapshot.files) if (expression.test(source)) compile.add(source);}
+      else if (path.endsWith(".cs") || fileSet.has(path)) compile.add(path);
     }
     for (const remove of facts.compileRemoves) {const expression = msbuildGlobV1(joinPath(directory, remove)); for (const path of [...compile]) if (expression.test(path)) compile.delete(path);}
     const test = facts.packageReferences.some(row => row.id.toLowerCase() === "microsoft.net.test.sdk") || (facts.properties.IsTestProject ?? "").toLowerCase() === "true";
@@ -102,6 +115,28 @@ const findFiles = (root: string, pattern: RegExp): string[] => {
   walk(root);
   return found.sort();
 };
+const standaloneRules = actionSchema.definitions.Rules.const;
+const graphElement = new RegExp(`<(?:${standaloneRules.graphElements.join("|")})\\b`, "iu");
+function directoryImports(unit: UnitV1, workspace: string): string[] {
+  const project = unit.action.argv[2];
+  if (!project || unit.dependencies.length !== 0) return [];
+  for (const input of unit.inputs) {
+    if (!/\.(?:csproj|props|targets)$/iu.test(input)) continue;
+    const path = join(workspace, input);
+    if (existsSync(path) && graphElement.test(readFileSync(path, "utf8").replace(/<!--[\s\S]*?-->/gu, ""))) return [];
+  }
+  const inputs = new Set(unit.inputs);
+  const imports = standaloneRules.directoryImports.map(rule => {
+    let directory = project;
+    for (let slash; (slash = directory.lastIndexOf("/")) >= 0;) {
+      directory = directory.slice(0, slash);
+      const candidate = directory + "/" + rule.file;
+      if (inputs.has(candidate)) return `-p:${rule.path}=${join(workspace, candidate)}`;
+    }
+    return inputs.has(rule.file) ? `-p:${rule.path}=${join(workspace, rule.file)}` : `-p:${rule.enabled}=false`;
+  });
+  return [...standaloneRules.standaloneArguments, ...imports];
+}
 /** 🏭️ The process effect of the .NET executor. */
 export type DotnetRunnerV1 = (argv: readonly string[], options: {readonly cwd: string; readonly env: Readonly<Record<string, string>>; readonly signal: AbortSignal}) => Promise<{readonly code: number; readonly output: string}>;
 /** 🏗️ Executes a .NET unit with `dotnet build` into private obj and bin directories (`ProduceReferenceAssembly`, deterministic): the interface digest is the SHA-256 of the reference assembly (metadata of the public surface only, so a private edit leaves it unchanged), the output digest that of the implementation assembly. A test project runs `dotnet test` and its output digest is the verdict. */
@@ -109,7 +144,7 @@ export function dotnetUnitExecutorV1(options: {readonly workspace: string; reado
   return async request => {
     const {unit} = request, out = join(options.outputRoot, sha256V1(unit.id).slice(0, 24));
     rmSync(out, {recursive: true, force: true}); mkdirSync(out, {recursive: true});
-    const started = performance.now(), argv = [...unit.action.argv.map(part => part.split("{out}").join(out)), `-p:PathMap=${options.workspace}=/src`], result = await options.run(argv, {cwd: options.workspace, env: {...unit.action.env, DOTNET_CLI_HOME: join(out, "home")}, signal: request.signal}), milliseconds = Math.round(performance.now() - started);
+    const started = performance.now(), argv = [...unit.action.argv.map(part => part.split("{out}").join(out)), `-p:PathMap=${options.workspace}=/src`, ...directoryImports(unit, options.workspace)], result = await options.run(argv, {cwd: options.workspace, env: {...unit.action.env, DOTNET_CLI_HOME: join(out, "home")}, signal: request.signal}), milliseconds = Math.round(performance.now() - started);
     if (unit.kind === "test") return {ok: result.code === 0, diagnostics: result.code === 0 ? "" : result.output.trim(), outputs: sha256V1(result.code === 0 ? "ok" : "fail"), interface: null, milliseconds};
     if (result.code !== 0) return {ok: false, diagnostics: result.output.trim(), outputs: sha256V1("failed:" + result.output), interface: null, milliseconds};
     const assembly = unit.action.env.SEMIO_DOTNET_ASSEMBLY ?? "", implementation = findFiles(join(out, "bin"), new RegExp(`/${assembly.replace(/[.+^${}()|[\]\\]/g, "\\$&")}\\.dll$`, "u"))[0], reference = findFiles(join(out, "obj"), new RegExp(`/ref/${assembly.replace(/[.+^${}()|[\]\\]/g, "\\$&")}\\.dll$`, "u"))[0];

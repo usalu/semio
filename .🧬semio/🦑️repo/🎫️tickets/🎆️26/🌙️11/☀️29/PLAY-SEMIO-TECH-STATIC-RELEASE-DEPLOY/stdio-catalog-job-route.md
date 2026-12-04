@@ -1,0 +1,5 @@
+# Stdio Catalog Job Route
+
+Release run `wPcUvvs` sent `composition prepare-catalog-definition` to the Stdio package router, which accepts only contribution and removal checks. The dedicated `🛠️prepare/📜️script.ts` owns this command and delegates to `runStdioPreparationV1`; its catalog preparation writes `🌎️hub/🧩️compositions/🗄️stdio/🤖️generated/📜️catalog/🗜️.bin` and records its output through the preparation protocol. The Play job now uses the preparation project as its root, preserving its command and reserved-worker protocol.
+
+The added entry-point regression failed on the old job root in source snapshot `ea7e138871c7` (expected the preparation script, received the package router). The corrected live-tree focused test passed with 70 assertions using `repo tools exec --light bun -- test ./🌎️hub/🧩️compositions/🗄️stdio/📦️packages/🦀️rust/🛠️prepare/🧪️tests/🟦️.ts`. A subsequent `repo test-file` run reused stale source snapshot `ea7e138871c7` and therefore repeated the old failure; release source captures must be checked for the corrected job root.

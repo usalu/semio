@@ -107,7 +107,7 @@ export async function runBenchCommandV1(live:string,args:readonly string[],ports
  const scratch=copy?await ports.scratch():root;
  let files:Promise<readonly string[]>|undefined;
  try{
-  const host:BenchHostPortsV1={live,root,script,executable:process.execPath,scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:()=>files??=ports.files(live,ports.signal),now:ports.now,check:ports.check,progress:ports.progress,fresh:parsed.prepare,catalog,commandPorts:ports,...ports.overrides};
+  const host:BenchHostPortsV1={live,root,...(ports.repoExecutable?{repoExecutable:ports.repoExecutable}:{}),scratch,signal:ports.signal,environment:ports.environment,run:ports.run,nxRecord:ports.nxRecord,adapter:ports.adapter,inventory:()=>files??=ports.files(live,ports.signal),now:ports.now,check:ports.check,progress:ports.progress,fresh:parsed.prepare,catalog,commandPorts:ports,...ports.overrides};
   const report=await benchRunV1(set,pairs,{override:parsed.runs??null,tools:parsed.tools,maxLoad:parsed.maxLoad??null,baseline},benchCliPortsV1(host,ports.signal));
   await emit(report,report.comparison);
   if(report.tally.blockingFailed)throw Error(both(`${report.tally.blockingFailed} blocking performance objectives failed`,`${report.tally.blockingFailed} verbindliche Leistungsziele verletzt`));
@@ -121,10 +121,12 @@ export async function benchCommandPortsV1(root:string,invocation:import("../../.
  return Object.freeze({...base,now:()=>performance.now(),progress:(stage:string)=>routing.advanceScriptInvocation(invocation,"bench:"+stage,"running"),readText:(path:string)=>readFile(resolve(path),"utf8"),list:async(folder:string)=>readdir(resolve(folder)).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return [];throw error;}),remove:async(path:string)=>{await rm(resolve(path),{force:true});},writeText:async(path:string,text:string)=>{const target=resolve(path);if(target.length>policy.maximumPathLength)throw Error(`Path exceeds ${policy.maximumPathLength} characters: ${target}`);await mkdir(dirname(target),{recursive:true});await writeFile(target,text);}});
 }
 
-/** 🍜️ The entry the build CLI calls for `repo bench`; `repo bench acceptance` and `repo bench latency` are their modules' own commands. */
+/** 🍜️ The entry the build CLI calls for `repo bench`; `repo bench acceptance`, `repo bench latency`, `repo bench preview` and `repo bench fanout` are their modules' own commands. */
 export async function runBenchV1(root:string,args:readonly string[],invocation:import("../../../../../../../..//🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation):Promise<void>{
  const rest=args.slice(args[0]==="bench"?1:0);
  if(rest[0]==="acceptance"){const{runAcceptanceV1}=await import("../🛂️acceptance/⌨️command/🟦️.ts");await runAcceptanceV1(root,rest.slice(1),invocation);return;}
  if(rest[0]==="latency"){const{runLatencyEntryV1}=await import("../⏲️latency/⌨️command/🟦️.ts");await runLatencyEntryV1(root,rest.slice(1),invocation);return;}
+ if(rest[0]==="preview"){const{runPreviewEntryV1}=await import("../🔁️preview/⌨️command/🟦️.ts");await runPreviewEntryV1(root,rest.slice(1),invocation);return;}
+ if(rest[0]==="fanout"){const{runFanOutEntryV1}=await import("../🕸️fanout/⌨️command/🟦️.ts");await runFanOutEntryV1(root,rest.slice(1),invocation);return;}
  await runBenchCommandV1(root,args,await benchCommandPortsV1(root,invocation));
 }

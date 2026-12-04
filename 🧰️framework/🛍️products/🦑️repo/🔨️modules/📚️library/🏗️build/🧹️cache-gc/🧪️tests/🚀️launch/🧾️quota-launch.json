@@ -1,0 +1,5 @@
+[
+  {"used":1073741716,"target":536870912,"lastLaunchAgeMs":null,"expected":"launch"},
+  {"used":536870912,"target":536870912,"lastLaunchAgeMs":null,"expected":"enough"},
+  {"used":1073741716,"target":536870912,"lastLaunchAgeMs":1000,"expected":"throttled"}
+]

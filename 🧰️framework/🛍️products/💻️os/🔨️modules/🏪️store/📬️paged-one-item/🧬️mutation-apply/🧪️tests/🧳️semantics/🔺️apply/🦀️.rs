@@ -97,7 +97,7 @@ impl RetainedDiffApply<Document,Diff> for Plan{
  fn preflight_work_demand(&self,d:RetainedCloneRef<'_,Diff>,p:RetainedCloneRef<'_,Document>,post:RetainedCloneRef<'_, Document>,body:usize,max:u64)->Result<u64,ValueError>{self.preflight_demand(d,p,post,body,max)?;let work=match self.phase{
   1=>1,
   2|15=>match self.list_admission.as_ref(){None=>1,Some(a)=>if a.terminal_is_empty(){1}else if a.phase()=="ready"{1}else{a.advance_work_demand()?}},
-  4|5=>{let field=usize::from(self.phase==5);match self.source(d,field){Some(s)=>if self.fields[field].value().is_some(){1}else{self.fields[field].advance_work_demand(s,body,max)?},None=>1}},
+  4|5=>{let field=usize::from(self.phase==5);match self.source(d,field){Some(s)=>if self.fields[field].value().is_some(){2}else{self.fields[field].advance_work_demand(s,body,max)?},None=>if field==0{if let Some(Op::SetText{index,..})=self.op(d.get()){self.list_source.as_ref().unwrap().try_borrow()?.get().get(*index).unwrap().id.duplicate_work_demand()?.checked_add(1).ok_or_else(out_of_range)?}else{1}}else{1}}},
   10=>match self.row_admission.as_ref(){None=>1,Some(a)=>if a.terminal_is_empty(){1}else if a.phase()=="ready"{1}else{a.advance_work_demand()?}},
   12=>PersistentList::<Node>::page_birth_work_demand(),
   14=>match self.cleanup_work_demand(body)?{Some(w)=>w,None=>1},

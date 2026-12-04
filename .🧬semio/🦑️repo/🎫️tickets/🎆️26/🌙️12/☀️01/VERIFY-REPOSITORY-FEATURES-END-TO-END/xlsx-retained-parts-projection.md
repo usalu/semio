@@ -1,0 +1,13 @@
+# XLSX Retained XML Field Projections
+
+The model diff module now exposes fixed native field witnesses for `XlsxSnapshot.xml_parts` and `XlsxXmlPart.document`. Each selects an actual field without cloning, and its framework type provides original-source-funded alias admission and explicit retained-alias closure. The selected vector and document are inputs to a future retained worksheet diff owner.
+
+`audit-xlsx-retained-parts-projection.py` compiled the live witnesses against a shaped field-projection type and verified the exact vector and second document addresses. It also checked the real framework witness source for its original-source admission and owned projection delegation. This does not execute a real Store-issued alias, cancellation, or modified-survivor application. The framework has a separate real-issued-source field projection law, but it was not run here. `repo limits` reported no over-limit unit; the model has 3900/4000 active test lines.
+
+XLSX currently has no `RetainedDiff` or `RetainedMutation` implementation and no corresponding usable retained Store factory. These witnesses are genuine reusable inputs, not registration of an incomplete apply path. Recursive XML modifications, structural commit, inverse, validation, and exact cancellation of all owned staging remain to be implemented and integrated.
+
+## Runtime Part Index
+
+`RetainedXmlPartIndex` now captures the original vector reference identity, Work Source issuer and selected physical index under a two-work funded birth. It quotes the framework alias and pointer admission, rejects under-grants and changed vector or issuer, and lends the exact selected part to `RetainedOwnedProjectionAdmission`. Its recovery method delegates the existing admission recovery without repeating selection. The metadata frame has a separately funded, issuer-checked retirement; the admitted alias remains a separate framework-owned responsibility. The caller must enforce exact invocation/recovery coordination and close the admission or transferred projection using its original retirement authority.
+
+`audit-xlsx-retained-part-index.py` passed a shaped-contract Rust law and an independent SQLite row-selection fixture. It checks short grants, a foreign source, an invalid index, selected pointer identity, wrong retirement issuer, and paid metadata retirement. Its admission and alias release are stubs; it does not prove a real Store-issued alias, moved projection, close receipt, or cancellation under an original retirement controller. The actual contract is patterned on the framework's native array-index projection. `repo limits` reported no over-limit unit, with the model at 3955/4000 active test lines. Real-source integration and full retained diff behavior remain open.

@@ -142,6 +142,15 @@ func TestProvisioningPrefersToolsPartition(t *testing.T) {
 	if err != nil || install.Origin != "tools-partition" || fake.requests.Load() != 0 {
 		t.Fatalf("%+v %v requests=%d", install, err, fake.requests.Load())
 	}
+	request.Runtime.Download.MaximumExtractedBytes = int64(len(syntheticRuntime(syntheticVersion)))
+	if _, present, err := request.Locate(); err != nil || !present {
+		t.Fatalf("runtime at the extraction ceiling: present=%v err=%v", present, err)
+	}
+	request.Runtime.Download.MaximumExtractedBytes--
+	if _, present, err := request.Locate(); err != nil || present {
+		t.Fatalf("oversized cached runtime: present=%v err=%v", present, err)
+	}
+	request.Runtime.Download.MaximumExtractedBytes++
 	_ = os.WriteFile(filepath.Join(tools, receiptName), []byte(`{"archive":"0000"}`), 0o644)
 	if _, present, _ := request.Locate(); present {
 		t.Fatal("a receipt of another archive must not be trusted")

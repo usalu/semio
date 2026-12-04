@@ -7,7 +7,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as pack;
 use semio_plugin_ownership::bounded_ownership::{ARTIFACT_LIVE_OUTPUT_SLOTS, ArtifactFixedRegistry, PluginLifecycleStep, plugin_retirement_fault, plugin_turn_admitted};
 use semio_plugin_instance_stores::stores_components::{ActionIngress, InstanceStores, LocalInteraction, PeerRoster};
-use semio_plugin_document_media::{ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoadState, ArtifactStoreReplacementPublicationGuard, ArtifactStoreReplacementRefusal, CompositionPinsRetirement, publish_boxed_document_store_candidate_if_authoritative};
+use semio_plugin_document_media::{ActiveArtifactEnvelopeIngress, ActiveArtifactStoreReplacement, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactStoreReplacementPublicationGuard, ArtifactStoreReplacementRefusal, CompositionPinsRetirement, publish_boxed_document_store_candidate_if_authoritative};
 use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, document_load_fault};
 use semio_plugin_store_lifecycle::store_lifecycle::{ArtifactDisposal, ArtifactDocumentStoreDisposer, ArtifactOwnedDisposer, ArtifactSnapshotCloseRetention};
 use pack::snapshot::ArtifactPack;
@@ -671,6 +671,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
             return Ok(PluginLifecycleStep::Complete(empty));
         };
         if grant.maximum_items == 0 {
+            if !closing { self.maintenance.archive_stall.starve("items"); }
             return Ok(PluginLifecycleStep::Progress(empty));
         }
         let cursor = if closing { &mut self.close.close_document_archive_cursor } else { &mut self.maintenance.maintenance_document_archive_cursor };
@@ -679,8 +680,11 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         if closing && !active.terminal() {
             active.request_terminal(ActiveDocumentArchiveLoadState::Cancelled);
         }
-        let funded = self.ingest.document_archive_load_demands(&active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault).and_then(|demand| plugin_turn_admitted(demand, grant));
+        let quoted = self.ingest.document_archive_load_demands(&active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
+        let unfunded_axis = quoted.as_ref().ok().and_then(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(*demand, grant)).map_or("turn admission", |(resource, _, _)| resource);
+        let funded = quoted.and_then(|demand| plugin_turn_admitted(demand, grant));
         if !matches!(funded, Ok(true)) {
+            if !closing && funded.is_ok() { self.maintenance.archive_stall.starve(unfunded_axis); }
             self.ingest.document_archive_loads.insert_admitted(operation, active);
             return funded.map(|_| PluginLifecycleStep::Progress(empty)).map_err(Into::into);
         }
@@ -709,7 +713,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     }
 }
 
-pub use ladders_archive_stall_policy::{ArchiveGate, DOCUMENT_ARCHIVE_STARVED_CEILING_US, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_wait_ceiling_us, archive_wait_expired};
+pub use ladders_archive_stall_policy::{ArchiveGate, ArchiveStallObservation, ArchiveStallTracker, ArchiveWaitOwner, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_starved_cause, archive_wait_cause, archive_wait_expired, archive_wait_owner};
 
 impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LadderRef<'v, A, M, X> {
     /// 🌡️ Pressure beats fairness: a displaced-owner or child retirement queue a quarter full is drained out of turn.
@@ -1013,10 +1017,21 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
                 let worker = replacement.session.as_ref().map(|session| session.poll());
-                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} worker={worker:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
+                lines.push(format!("replacement op={operation} state={:?} wait={:?} window_reset_wait=[{}] refusal={:?} cancelled={} committed={} mounted_genesis={} member_ingress={} member_open={} member_ordinal={} member_detail={:?} worker={worker:?} outcome_pending={} resume_pending={} terminal_target={:?} terminal_empty={} store_close={} roots=[{}] demand={demand:?} funded={funded:?}", replacement.state, replacement.wait_gate, replacement.wait_gate.map_or_else(String::new, |_| self.tools.document_window_reset_wait(&*self.pending)), replacement.refusal, replacement.cancelled(), replacement.committed, replacement.mounted_genesis.is_some(), replacement.member_ingress.is_some(), replacement.member_open_witness(), replacement.member_open_ordinal(), replacement.member_open_detail(), replacement.outcome_pending, replacement.resume_pending, replacement.terminal_target, replacement.terminal_is_empty(), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| format!("{} leases_empty={}", store.close_owned_phase_witness(), store.snapshot_read_leases_terminal_is_empty())), replacement.retained_store.as_ref().map_or_else(|| "none".to_string(), |store| store.close_owned_roots_witness())));
             }
         }
         format!("grant={grant:?} archive_target={:?} replacement_target={:?} waits_for_host={} [{}]", self.document_archive_target(false), self.store_replacement_target(false), self.document_archive_waits_for_host(), lines.join("; "))
+    }
+
+    /// 🛡️ Whether any archive load still has work to finish, so a turn without its progress is a stalled turn: a load that already ended or only retires what it held is not.
+    pub fn document_archive_load_is_live(&self) -> bool {
+        (0..ARTIFACT_LIVE_OUTPUT_SLOTS).any(|index| self.ingest.document_archive_loads.entry(index).is_some_and(|(_, load)| !load.terminal() && load.terminal_target.is_none()))
+    }
+
+    /// 🪪️ The owner the first live archive load waits on while its quote is funded and nothing moves.
+    pub fn document_archive_wait_owner(&self) -> ArchiveWaitOwner {
+        let phase = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|index| self.ingest.document_archive_loads.entry(index).filter(|(_, load)| !load.terminal() && load.terminal_target.is_none()).map(|(_, load)| load.phase)).unwrap_or(ActiveDocumentArchiveLoadPhase::Terminal);
+        archive_wait_owner(phase, self.document_archive_waits_for_host())
     }
 
     pub fn document_archive_waits_for_host(&self) -> bool {
@@ -1048,15 +1063,18 @@ pub(crate) fn store_replacement_commit_capacity() -> usize {
 pub(crate) fn store_replacement_unit_demands<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static>(active: &ActiveArtifactStoreReplacement<A::Snapshot, A::Mutation, M>, closing: bool, body: usize) -> Result<RetirementDemand, ValueError> {
     use ActiveArtifactStoreReplacementState as State;
     let live = matches!(active.state, State::AwaitingMembers | State::OpeningMembers | State::ClosingRejectedMember | State::ValidatingClosure | State::PreparingCandidateViews | State::CandidateReady);
+    let at = |scope| move |error: ValueError| {
+        if error.scope().is_some() { error } else { error.with_scope(scope) }
+    };
     Ok(match active.state {
-        State::Initializing => active.initializer_demands_for_turn(body, closing)?,
+        State::Initializing => active.initializer_demands_for_turn(body, closing).map_err(at("store-replacement.initializer"))?,
         _ if live && (closing || active.cancelled()) => item_demand(),
         State::AwaitingMembers if active.mounted_genesis.is_some() && active.candidate_children.is_none()=>ChildMemberRegistry::<M>::birth_demands()?,
         State::AwaitingMembers | State::ClosingRejectedMember => item_demand(),
-        State::OpeningMembers => active.member_open_demands(body)?,
+        State::OpeningMembers => active.member_open_demands(body).map_err(at("store-replacement.member-open"))?,
         State::ValidatingClosure => active.closure_demands(),
         State::PreparingCandidateViews => active.candidate_views_demands(),
-        State::RetiringRejectedMembers | State::RetiringCommittedMembers | State::RetiringCommittedStore | State::RetiringRejectedCandidate => active.retirement_demands(body)?,
+        State::RetiringRejectedMembers | State::RetiringCommittedMembers | State::RetiringCommittedStore | State::RetiringRejectedCandidate => active.retirement_demands(body).map_err(at("store-replacement.retirement"))?,
         State::CandidateReady => RetirementDemand { capacity_bytes: store_replacement_commit_capacity(), depth: 1, ..Default::default() },
         State::Complete => if closing { item_demand() } else { RetirementDemand::default() },
     })

@@ -1,0 +1,4 @@
+[
+  {"diagnostic":"error[E0001]: invalid input","terminal":"OwnedCommandFailure: cargo:selected-dependencies failed (101)"},
+  {"diagnostic":"SyntaxError: Export named 'schedulerProof' not found","terminal":"OwnedCommandFailure: cargo:owner-preparation failed (1)"}
+]

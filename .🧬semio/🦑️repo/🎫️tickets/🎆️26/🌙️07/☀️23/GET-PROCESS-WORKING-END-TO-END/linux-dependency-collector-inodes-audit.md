@@ -1,0 +1,17 @@
+# Linux Dependency Collector Inode Audit
+
+Read-only, bounded inspection on 2026-12-03. No remote action, build, new collection or broad remote scan was started.
+
+The readiness recovery row `dependency-generations` invokes the ledger collector `repo cache gc --area=dependencies`; `realDiskWritersV1` calls `runLedgerCollectorV1`, which starts this owned command with a sanitized environment and ignored stdio (`🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts:53-60,123-126,223`). That process may incur normal launcher, cache-ledger, lease or bookkeeping writes; the source inspected does not establish that its entire startup is inode-free, and the ignored output prevents attribution of its detailed result from the reported phase line alone.
+
+The selected dependency-specific path in `🏗️build/🧹️cache-gc/⌨️command/🟦️.ts:279-289,347-351` uses `collectUnpinnedDependencyGenerationsV1` under the image shared-read and per-generation nonblocking exclusive pin leases. Its planner reads current, bound, held and process facts. `⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts:161-175,178-233` unlinks the ready marker, renames a chosen generation to a tombstone, and removes entries in bounded unlink/rmdir batches. It does not populate, extract, copy or rebuild generation contents. The return is success for a completed collector invocation, including a benign refusal/no candidates; it does not by itself prove a positive number of removed inodes or measure its own exclusive effect.
+
+The user's reported phase delta was 60,228 to 46,046 free inodes. A later mirrored status shows additional free inode decreases during other small collector intervals: `closure-layers` 39,406→39,306; `stale-waves` 39,306→39,296; `footprint-logs` 39,296→39,194; `read-verdicts` 39,193→39,167. This repeated decline across separate phases supports concurrent inode consumption on the measured volume, though it does not identify a writer or rule out incidental launcher writes. The sample was still in dependencies disk collection with 39,166 free versus 142,215 required; it is a snapshot while work continues.
+
+No deterministic collector defect or safe corrective action is proven. Identifying the writer needs existing owner-side process/operation or generation provenance tied to the same interval; do not infer it from before/after filesystem-wide counts or run a competing cleanup. The direct retirement algorithm is deletion-oriented, while the complete external command's small bookkeeping and concurrent non-collector writers remain outside this observation.
+
+## Dependency stage resumed under normal admission
+
+At 16:26 UTC the authoritative Linux readiness record reported an adopted running dependency stage on attempt 51 with no active refusal. The stage log records a normal managed 3,768 MB reservation and 172,582 free inodes. It began source admission and reported obsolete dependency generations. This establishes that the previous inode refusal cleared far enough to start the stage. It does not identify which collector or concurrent owner freed the inodes. Linux remains unready and the signed native test watcher has no execution verdict.
+
+The Linux dependency-stage timing record later reported exit 0 on attempt 51 at 16:36:40 UTC after 638 seconds. The next workspace attempt started, and its own log still reported 119,918 free inodes and a pending project-graph slice. The readiness flag is false. No signed native run has started.

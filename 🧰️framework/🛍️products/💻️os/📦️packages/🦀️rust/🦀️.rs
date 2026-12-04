@@ -52,6 +52,77 @@ extern crate semio_framework_async as wasm_bindgen_futures;
 
 include!("📥️mounts/🌱️wp1-leaves/🦀️.rs");
 
+/// 🪢️ Installs the same authored tagged protocol for receiving and bounded persisted comparison.
+#[macro_export]
+macro_rules! artifact_persisted_tagged_binary_operation {
+    ($operation:ty, $protocol:expr) => {
+        $crate::original_tagged_operation_receiving!($operation, $protocol);
+        $crate::artifact_persisted_tagged_binary_operation!(@wire $operation, $protocol);
+    };
+    ($operation:ty, $protocol:expr, decoded_receiver) => {
+        $crate::original_decoded_operation_receiving!($operation);
+        $crate::artifact_persisted_tagged_binary_operation!(@wire $operation, $protocol);
+    };
+    (@wire $operation:ty, $protocol:expr) => {
+        impl $crate::os_store::ArtifactPersistedOperation for $operation {
+            fn install_persisted_receiving(
+                mut wire: $crate::os_store::ArtifactOperationWire<Self>,
+            ) -> $crate::os_store::ArtifactOperationWire<Self> {
+                const VARIANTS: &[(&str, fn() -> $crate::os_dsl::original_receiving::BorrowedRecordSpec)] =
+                    <$operation as $crate::os_dsl::original_receiving::BorrowedDslVariants>::VARIANTS;
+                const TAGS: [u64; VARIANTS.len()] =
+                    $crate::os_dsl::protocol_record::variant_tags($protocol, VARIANTS);
+                wire.source = |operation| $crate::os_store::tagged_pack_source(operation, &TAGS);
+                wire.with_original_binary_receiving()
+            }
+        }
+    };
+}
+
+
+
+/// 🏷️ Installs the original receiver and canonical comparison for a protocol-tagged external Value key.
+#[macro_export]
+macro_rules! artifact_persisted_tagged_key_value_operation {
+    ($operation:ty, $protocol:expr) => {
+        $crate::original_pack_value_operation_receiving!($operation, tagged_key = $protocol);
+        impl $crate::os_store::ArtifactPersistedOperation for $operation {
+            fn install_persisted_receiving(mut wire: $crate::os_store::ArtifactOperationWire<Self>) -> $crate::os_store::ArtifactOperationWire<Self> {
+                wire.source = |operation| $crate::os_store::tagged_key_pack_value_source(operation, |key|
+                    $crate::os_dsl::tagged_value_binary::value_variant_tag($protocol,key));
+                wire.with_original_binary_receiving()
+            }
+        }
+    };
+}
+
+/// 🏷️ Installs the original receiver and canonical comparison for a protocol-tagged Value discriminator field.
+#[macro_export]
+macro_rules! artifact_persisted_tagged_field_value_operation {
+    ($operation:ty, $protocol:expr, $field:literal) => {
+        $crate::original_pack_value_operation_receiving!($operation, tagged_field = ($protocol,$field));
+        impl $crate::os_store::ArtifactPersistedOperation for $operation {
+            fn install_persisted_receiving(mut wire: $crate::os_store::ArtifactOperationWire<Self>) -> $crate::os_store::ArtifactOperationWire<Self> {
+                wire.source = |operation| $crate::os_store::tagged_field_pack_value_source(operation,$field,|key|
+                    $crate::os_dsl::tagged_value_binary::value_variant_tag($protocol,key));
+                wire.with_original_binary_receiving()
+            }
+        }
+    };
+}
+
+/// 🧾️ Installs the authored bare Pack Value receiver and bounded wire comparison together.
+#[macro_export]
+macro_rules! artifact_persisted_wire_value_operation {
+    ($operation:ty) => {
+        $crate::original_pack_value_operation_receiving!($operation, raw);
+        impl $crate::os_store::ArtifactPersistedOperation for $operation {
+            fn install_persisted_receiving(wire: $crate::os_store::ArtifactOperationWire<Self>) -> $crate::os_store::ArtifactOperationWire<Self> {
+                wire.with_original_wire_value_receiving()
+            }
+        }
+    };
+}
 
 pub use semio_ui_locale::{AppLabels, Label, LabelText, Locale, LocalizedLabel, Terminology};
 
@@ -134,6 +205,8 @@ pub use protocol::retained::{Done as RetainedDone,Flight as RetainedFlight,Reply
 pub use protocol::retained::patch::RetainedPatchEmpty;
 pub use protocol::retained_routed;
 pub use crate::os_spr::*;
+#[cfg(feature="mutation-testing")]
+pub use semio_os_store_engine::lifted_store::replay_census;
 pub use crate::os_store::*;
 
 

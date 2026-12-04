@@ -1,0 +1,6 @@
+[
+  {"id":"no-elapsed","elapsed":0,"sleep":1000},
+  {"id":"short-sweep","elapsed":250,"sleep":750},
+  {"id":"same-deadline","elapsed":1000,"sleep":0},
+  {"id":"overdue","elapsed":1200,"sleep":0}
+]

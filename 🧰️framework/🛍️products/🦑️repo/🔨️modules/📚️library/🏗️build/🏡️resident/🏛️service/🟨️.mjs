@@ -6,9 +6,9 @@ import {randomBytes} from "node:crypto";
 import {dirname} from "node:path";
 import {ProtocolErrorV1,createFrameDecoderV1,encodeFrameV1} from "../📨️protocol/🟨️.mjs";
 import {POLICY_V1,SUPPORTED_LANGUAGES_V1,renderBothV1,renderTextV1,validatorV1} from "../📨️protocol/🎚️policy/🟨️.mjs";
-import {attenuateCapabilityV1,authorizeCapabilityV1,capabilityIdV1,createRevocationRegistryV1,createRootKeyV1,mintCapabilityV1,verifyCapabilityV1} from "../📨️protocol/🔑️capability/🟨️.mjs";
+import {attenuateCapabilityV1,authorizeCapabilityV1,capabilityIdV1,createRevocationRegistryV1,mintCapabilityV1,verifyCapabilityV1} from "../📨️protocol/🔑️capability/🟨️.mjs";
 import {keepRootKeyV1} from "../📨️protocol/🔑️capability/🛟️keeper/🟨️.mjs";
-import {canonicalRootV1,worktreeIdV1} from "../📨️protocol/📍️endpoint/🟨️.mjs";
+import {canonicalRootV1,openServiceKeyV1,worktreeIdV1} from "../📨️protocol/📍️endpoint/🟨️.mjs";
 import {appendAuditV1} from "../../📥️caller/🛰️service/🔑️session/🟨️.mjs";
 import {agentSessionEnvironmentV1,agentSessionRegistryRootV1,agentSessionStoreV1,currentAgentSessionV1,setAgentSessionCapabilityV1,writeAgentSessionTokenV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import coreSchema from "../../📥️caller/🛰️service/🧬️schema/🔣️.json" with {type:"json"};
@@ -480,8 +480,7 @@ export function createResidentServiceV1(options){
    const phases={};let mark=performance.now();
    const lap=name=>{const at=performance.now();phases[name]=Math.round((at-mark)*1000)/1000;mark=at;};
    preparePrivateDirectoryV1(dirname(runtime.directory));preparePrivateDirectoryV1(runtime.directory);
-   if(existsSync(runtime.key))rootKey=readFileSync(runtime.key);
-   else{rootKey=createRootKeyV1();try{writeFileSync(runtime.key,rootKey,{flag:"wx",mode:0o600});}catch{rootKey=readFileSync(runtime.key);}}
+   rootKey=openServiceKeyV1(runtime.key);
    keeper=keepRootKeyV1({path:runtime.key,key:rootKey,touch:[runtime.descriptor],refreshMilliseconds:policy.keyRefreshMilliseconds,now});
    revocations=createRevocationRegistryV1(runtime.revoked,now);
    await listen();lap("listen");

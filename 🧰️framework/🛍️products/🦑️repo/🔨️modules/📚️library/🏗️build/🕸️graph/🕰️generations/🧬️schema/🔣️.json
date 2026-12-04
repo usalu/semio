@@ -385,6 +385,23 @@
         }
       }
     },
+    "CatalogueUnavailable": {
+      "type": "array",
+      "maxItems": 65536,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "source", "sha256", "reason"],
+        "properties": {
+          "root": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "source": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "project": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "reason": {"type": "string", "maxLength": 4096},
+          "missing": {"type": "array", "maxItems": 65536, "items": {"type": "string", "maxLength": 4096}}
+        }
+      }
+    },
     "Manifest": {
       "type": "object",
       "additionalProperties": false,
@@ -403,6 +420,7 @@
         "built"
       ],
       "properties": {
+        "catalogueUnavailable": {"$ref": "#/definitions/CatalogueUnavailable"},
         "version": {
           "const": 1
         },

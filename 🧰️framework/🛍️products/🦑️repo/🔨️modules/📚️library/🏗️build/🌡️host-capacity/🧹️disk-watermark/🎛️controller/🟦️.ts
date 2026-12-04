@@ -1,5 +1,6 @@
 import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import {DISK_WATERMARK_POLICY_V1,decideDiskImagesV1,decideDiskWatermarkV1,diskImageReclaimV1,diskImageReclaimableBytesV1,diskWatermarkReclaimV1,diskWatermarkTextV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkLanguageV1,type DiskWatermarkLevelV1,type DiskWatermarkMarksV1,type DiskWatermarkMemoryV1,type DiskWatermarkOutcomeV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1,type DiskWatermarkScopeV1,type DiskWatermarkStateV1} from "../🟦️.ts";
+import {withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🚚️ One reclaim the controller asks the host to run: the level and scope, the exact `repo` argument vector, the signal that cancels it and where its progress lines go. */
 export type DiskWatermarkRunRequestV1=Readonly<{level:"soft"|"hard";scope:DiskWatermarkScopeV1;image?:string;arguments:readonly string[];environment?:Readonly<Record<string,string>>;signal:AbortSignal;spawned(pid:number):void;progress(line:string):void}>;
@@ -38,8 +39,7 @@ export function createDiskWatermarkV1(ports:DiskWatermarkPortsV1):DiskWatermarkC
   ports.write(job.line);
   row.promise=(async()=>{
    let exitCode:number|null=null,failed=false;
-   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(policy.runMaximumMilliseconds)]);
-   try{exitCode=(await ports.run({level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},arguments:job.arguments,environment:{...job.environment,[policy.priorityEnvironment]:policy.levels[job.level].priority},signal,spawned:pid=>{try{ports.holdLease?.(pid);}catch{}},progress:line=>{const clipped=clip(line);if(clipped==="")return;row.progress=clipped;publish();}})).exitCode;}
+   try{exitCode=(await withDeadline(policy.runMaximumMilliseconds,controller.signal,signal=>ports.run({level:job.level,scope:job.scope,...job.image===undefined?{}:{image:job.image},arguments:job.arguments,environment:{...job.environment,[policy.priorityEnvironment]:policy.levels[job.level].priority},signal,spawned:pid=>{try{ports.holdLease?.(pid);}catch{}},progress:line=>{const clipped=clip(line);if(clipped==="")return;row.progress=clipped;publish();}}))).exitCode;}
    catch{failed=!controller.signal.aborted;}
    finally{release();}
    const after=job.measure(),freedBytes=Math.max(0,(after??job.startFreeBytes)-job.startFreeBytes);

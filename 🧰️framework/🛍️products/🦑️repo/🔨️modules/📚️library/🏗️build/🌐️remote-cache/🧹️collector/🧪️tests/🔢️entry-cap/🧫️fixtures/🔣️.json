@@ -1,0 +1,27 @@
+{
+ "description": "Collection plans of one store with an entry cap: rows (key, size, accessed), the time each sidecar stored its entry, staleness verdicts, claimed and dangling keys, the bounds and the expected drops in order as [key, reason].",
+ "requests": [
+  {
+   "name": "the bytes fit but six entries exceed a cap of five: the least valuable go until four remain (nine tenths of five), the claimed one and the one within the grace stay",
+   "rows": [{"key": "main/ac/00/a", "size": 10, "accessed": 100}, {"key": "main/ac/00/b", "size": 10, "accessed": 200}, {"key": "main/ac/00/c", "size": 10, "accessed": 50}, {"key": "main/ac/00/d", "size": 10, "accessed": 40}, {"key": "main/ac/00/e", "size": 10, "accessed": 300}, {"key": "main/ac/00/f", "size": 10, "accessed": 10}],
+   "storedAt": {"main/ac/00/e": 990, "main/ac/00/b": 100},
+   "verdicts": {"main/ac/00/b": "live", "main/ac/00/a": "undeclared"},
+   "claimed": ["main/ac/00/f"],
+   "dangling": [],
+   "graceMilliseconds": 100,
+   "bounds": {"maximumBytes": 1000, "maximumAgeMilliseconds": 0, "now": 1000, "maximumEntries": 5},
+   "expected": [["main/ac/00/d", "budget"], ["main/ac/00/c", "budget"]]
+  },
+  {
+   "name": "without a cap the same store keeps every entry, and a dangling entry goes whatever the cap",
+   "rows": [{"key": "main/ac/00/a", "size": 10, "accessed": 100}, {"key": "main/ac/00/b", "size": 10, "accessed": 200}],
+   "storedAt": {},
+   "verdicts": {},
+   "claimed": [],
+   "dangling": ["main/ac/00/b"],
+   "graceMilliseconds": 100,
+   "bounds": {"maximumBytes": 1000, "maximumAgeMilliseconds": 0, "now": 1000},
+   "expected": [["main/ac/00/b", "dangling"]]
+  }
+ ]
+}

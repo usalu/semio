@@ -1,0 +1,26 @@
+{
+  "nowMs": 1800000000000,
+  "census": {
+    "version": 1,
+    "atMs": 1799999990000,
+    "objects": 21,
+    "bytes": 96636764160,
+    "classes": {
+      "pinned": {"objects": 1, "bytes": 1073741824},
+      "held": {"objects": 5, "bytes": 51539607552},
+      "leased": {"objects": 4, "bytes": 4294967296},
+      "linked": {"objects": 0, "bytes": 0},
+      "young": {"objects": 0, "bytes": 0},
+      "expired": {"objects": 2, "bytes": 2147483648},
+      "unreferenced": {"objects": 9, "bytes": 37580963840}
+    },
+    "holders": [{"kind":"units","holder":"a","label":"A {note}","entries":5,"objects":5,"bytes":51539607552}]
+  },
+  "cases": [
+    {"name":"unmeasurable","language":"en","effectiveCapBytes":274877906944,"holders":0},
+    {"name":"small-volume","language":"de","partition":{"partition":"/small","totalBytes":21474836480,"freeBytes":5368709120,"role":"worker"},"effectiveCapBytes":4294967296,"holders":0},
+    {"name":"host-store","language":"de","partition":{"partition":"/store","totalBytes":536870912000,"freeBytes":6442450944,"role":"cache-host","hostTotalBytes":1073741824000},"census":true,"hint":{"version":1,"atMs":1799999980000,"bytes":64424509440,"measuredAtMs":1799999999000,"measuredBytes":75161927680},"effectiveCapBytes":17179869184,"holders":2},
+    {"name":"invalid-hint","language":"en","partition":{"partition":"/big","totalBytes":1073741824000,"freeBytes":536870912000,"role":"builder"},"hint":{"version":1,"atMs":0,"bytes":0},"effectiveCapBytes":64424509440,"holders":0},
+    {"name":"equal-age","language":"en","partition":{"partition":"/near","totalBytes":214748364800,"freeBytes":2147483648,"role":"builder"},"census":true,"hint":{"version":1,"atMs":1799999990000,"bytes":0},"effectiveCapBytes":1073741824,"holders":2}
+  ]
+}

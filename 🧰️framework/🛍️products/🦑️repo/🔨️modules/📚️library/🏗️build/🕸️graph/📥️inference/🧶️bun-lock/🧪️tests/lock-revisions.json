@@ -1,0 +1,4 @@
+{
+  "lock": {"lockfileVersion":1,"workspaces":{},"packages":{"dep":["dep@1.2.3"]},"patchedDependencies":{"dep@1.2.3":"dep.patch"}},
+  "patches":["first","second"]
+}

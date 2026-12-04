@@ -1,0 +1,30 @@
+[
+  {
+    "id": "held-old",
+    "marked": true,
+    "held": true,
+    "ageHours": 7,
+    "eligible": false
+  },
+  {
+    "id": "retired-old",
+    "marked": true,
+    "held": false,
+    "ageHours": 7,
+    "eligible": true
+  },
+  {
+    "id": "unowned-old",
+    "marked": false,
+    "held": false,
+    "ageHours": 7,
+    "eligible": false
+  },
+  {
+    "id": "retired-young",
+    "marked": true,
+    "held": false,
+    "ageHours": 1,
+    "eligible": false
+  }
+]

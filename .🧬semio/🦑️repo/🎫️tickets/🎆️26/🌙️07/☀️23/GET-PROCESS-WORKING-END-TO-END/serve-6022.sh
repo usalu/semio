@@ -1,7 +1,9 @@
 #!/bin/zsh
 # 🌐️ Supervised Process 3D react prototype dev server on 6022 (env from native-dev-serve-recipe.md): restarts vite whenever it exits; stop with `touch 🗑️generated/serve-6022.STOP`.
-R=/Users/ueli/Documents/semio; T="$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END"; G=$T/🗑️generated
-B=$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
+T=${0:A:h}
+R=${T:h:h:h:h:h:h:h}
+G="$T/🗑️generated"
+B=${BUN_BINARY:-$(SEMIO_LANGUAGE=en repo tools exec --light bun -- -p process.execPath)} || exit $?
 export SEMIO_VITE_CACHE_DIRECTORY=$R/.cache/b/p/m/vite/state/process3d-react-prototype SEMIO_LANGUAGE=en SEMIO_PLUGIN=process3d SEMIO_RENDERER=react SEMIO_BUILD_MODE=prototype VITE_SEMIO_PLUGIN=process3d VITE_SEMIO_RENDERER=react S_OS_PORT=6022
 source "$T/wait-for-terminal.zsh"
 stop_file="$G/serve-6022.STOP"

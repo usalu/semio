@@ -679,3 +679,6 @@ where
 pub fn cold_projection_metadata_owner(cloned:bool)->Box<dyn SemanticProjection<u8>>{
  Box::new(ColdReplayProjection::<u8>{cloned,closing:true,..Default::default()})
 }
+
+#[cfg(feature="test-support")]
+pub fn cold_replay_frame_sizes<S: Clone + RetireOwned + Send + Sync + 'static,M: Mutation<S> + ColdMutation<S> + RetireOwned + Send + Sync + 'static>()->((&'static str,usize),(&'static str,usize)){((std::any::type_name::<ColdReplayEdit<S,M>>(),size_of::<ColdReplayEdit<S,M>>()),(std::any::type_name::<NativeSemanticPreparation<S,M,ColdReplayProjection<S>,ColdReplayEdit<S,M>>>(),size_of::<NativeSemanticPreparation<S,M,ColdReplayProjection<S>,ColdReplayEdit<S,M>>>()))}

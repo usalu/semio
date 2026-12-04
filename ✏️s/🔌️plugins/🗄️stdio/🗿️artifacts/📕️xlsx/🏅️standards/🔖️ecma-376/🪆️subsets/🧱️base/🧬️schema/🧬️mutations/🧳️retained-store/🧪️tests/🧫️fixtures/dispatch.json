@@ -1,0 +1,27 @@
+[
+  {
+    "operation": "insertCell",
+    "testOwner": 1,
+    "birthWork": 5
+  },
+  {
+    "operation": "setCell",
+    "testOwner": 2,
+    "birthWork": 6
+  },
+  {
+    "operation": "removeCell",
+    "testOwner": 3,
+    "birthWork": 7
+  },
+  {
+    "operation": "setContentType",
+    "testOwner": 5,
+    "birthWork": 9
+  },
+  {
+    "operation": "setRelationship",
+    "testOwner": 6,
+    "birthWork": 10
+  }
+]

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@semio-tech/framework-transient": "workspace:*",
-    "next": "^15.3.3",
+    "next": "15.5.28",
     "pg": "^8.16.0",
     "pg-boss": "^10.3.2"
   },

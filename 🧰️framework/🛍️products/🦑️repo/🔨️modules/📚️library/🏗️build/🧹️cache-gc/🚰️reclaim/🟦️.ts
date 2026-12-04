@@ -81,11 +81,11 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
  const text=(key:string,variables:Readonly<Record<string,string|number>>={})=>cacheTextV1(language,key,variables),reclaim=ledger.areas.find(row=>row.id==="graph-inference")?.reclaim;
  if(!reclaim)return text("gc.graph.undeclared");
  if(ports.exists&&!ports.exists())return text("gc.graph.absent");
- const lease=await ports.exclusive("repository-graph-optional-collector:"+workspace);
- if(!lease)return text("gc.graph.running");
- let image:Awaited<ReturnType<GraphReclaimPortsV1["open"]>>|undefined;
+ const image=await ports.open();
+ let lease:Awaited<ReturnType<GraphReclaimPortsV1["exclusive"]>>;
  try{
-  image=await ports.open();
+  lease=await ports.exclusive("repository-graph-optional-collector:"+workspace);
+  if(!lease)return text("gc.graph.running");
   const lines:string[]=[],finish=(line:string)=>[...lines,line].join("\n"),targetAvailableBytes=reclaim.targetAvailableBytes;
   const recovered=(before:number,after:number)=>finish(text("gc.graph.done",{freed:formatCacheBytesV1(Math.max(0,after-before)),free:formatCacheBytesV1(after),target:formatCacheBytesV1(targetAvailableBytes)}));
   const before=dryRun?undefined:await ports.free(image),pressed=before!==undefined&&before<targetAvailableBytes;
@@ -116,6 +116,6 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
   await ports.optional(image,{minimumAvailableBytes:targetAvailableBytes});
   return recovered(pressed?before:current,await ports.free(image));
  }finally{
-  try{await image?.close();}finally{lease.release();}
+  try{lease?.release();}finally{await image.close();}
  }
 }

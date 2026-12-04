@@ -1,0 +1,5 @@
+# Guest Runtime Source Boundary
+
+The connected release stopped before compilation because semio-plugin-host-guest-runtime exceeded 262144 source bytes. The backend-neutral JobFunds and JobCrossing owner now lives in existing semio-plugin-host-operation. GuestRuntimes keeps the guest adapter and the framework-specific self-issued Budget; its public root reexports remain unchanged. Settlement stays private in the moved owner and the exposed crossing settlement validates the original execution receipt before the original paid settlement. No Cargo dependency, workspace membership, lockfile, threshold or test assertion changed.
+
+The existing Rust source-closure parser with macOS/aarch64 production cfg reports guest-runtime 15 files, 260126 bytes and 2196 active lines, and host-operation 4 files, 22033 bytes and 243 active lines. The original guest-runtime adapter fell from 10410 to approximately 5.7 KiB. This is a structural check, not compiler verification. Rustfmt was unavailable in the pinned nightly. No Cargo was run; the managed release retry must verify the live compiler result and the exact selected cfg.

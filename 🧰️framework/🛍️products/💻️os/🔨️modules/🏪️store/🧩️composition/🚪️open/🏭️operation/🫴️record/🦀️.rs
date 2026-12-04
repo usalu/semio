@@ -220,6 +220,9 @@ impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+
 }
 impl<S:NativeReceive<RecordValue>+BorrowedDslRecord+pack::snapshot::ArtifactDsl+Send> MemberSnapshotOpenOperation for OriginalRecordMemberSnapshotOpen<S>{
  type Snapshot=S;
+ fn retirement_diagnostic(&self)->&'static str{
+  if !self.closing { "snapshot-open/start-close" } else if let Some(admission)=self.admission.as_ref() { if self.projection.close_quote(admission).is_ok_and(|quote|quote.is_some()) { "snapshot-open/projection" } else if admission.phase()=="ready" { "snapshot-open/admission-ready" } else { "snapshot-open/admission-return" } } else if let Some(receiver)=self.receiving.as_ref() { receiver.retirement_diagnostic() } else if self.source.is_some() { "snapshot-open/source" } else if self.record_close.is_some() { "snapshot-open/record-close" } else if self.record.is_some() { "snapshot-open/record" } else if self.parser.is_some() { "snapshot-open/parser" } else if self.snapshot_close.is_some() { "snapshot-open/snapshot-close" } else if self.snapshot.is_some() { "snapshot-open/snapshot" } else if self.request.is_some() { "snapshot-open/request" } else { "snapshot-open/terminal" }
+ }
  fn begin_birth_bytes(request:&MemberOpenRequest)->Result<usize,MemberOpenDiagnostic>{request.admitted_expected().map(|_|0)}
  fn begin(request:MemberOpenRequest)->Result<Self,MemberOpenAdmissionError>{
   if let Err(diagnostic)=request.admitted_expected(){return Err(MemberOpenAdmissionError{diagnostic,request})}

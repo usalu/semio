@@ -123,7 +123,7 @@ test("every other answer of the fleet is a local row with its reason, never a fa
 
 const commandIn=(directory:string,fleet:typeof typecheckViaFleetV1,compiled:string[],status=0)=>{
  const out:string[]=[],notes:string[]=[];
- const run=async(args:string[],environment:Record<string,string>={},language="en")=>{out.length=0;notes.length=0;return runTypecheckCliV1(directory,args,{SEMIO_LANGUAGE:language,SEMIO_TYPECHECK_CACHE:join(directory,"cache"),...environment},line=>out.push(line),{directory,notice:line=>notes.push(line),fleet,run:{ensureCompiler:undefined,compile:async request=>{compiled.push(request.configuration);return {status,output:""};}}});};
+ const run=async(args:string[],environment:Record<string,string>={},language="en")=>{out.length=0;notes.length=0;return runTypecheckCliV1(directory,args,{SEMIO_LANGUAGE:language,SEMIO_TYPECHECK_CACHE:join(directory,"cache"),...environment},line=>out.push(line),{directory,notice:line=>notes.push(line),fleet,run:{ensureCompiler:undefined,compile:async request=>{if(request.listOnly)return{status:0,output:""};compiled.push(request.configuration);return{status,output:""};}}});};
  return {run,out,notes};
 };
 

@@ -59,4 +59,5 @@ def variant(input, row):
         changed = {**changed, "normalized": [row["to"] if argument == row["from"] else argument for argument in changed["normalized"]]}
     return changed
 
-print(json.dumps({"base": components(fixture["input"], fixture["extra"]), "variants": [components(variant(fixture["input"], row), row.get("extra", fixture["extra"])) for row in fixture["variants"]]}, ensure_ascii=False))
+root_digests = [part(json.dumps(view["realPaths"], separators=(",", ":"), ensure_ascii=False)) for view in fixture["localScope"]["views"]]
+print(json.dumps({"base": components(fixture["input"], fixture["extra"]), "variants": [components(variant(fixture["input"], row), row.get("extra", fixture["extra"])) for row in fixture["variants"]], "rootDigests": root_digests}, ensure_ascii=False))

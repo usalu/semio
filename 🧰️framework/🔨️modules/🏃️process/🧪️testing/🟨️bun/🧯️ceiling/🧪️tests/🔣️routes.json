@@ -1,0 +1,15 @@
+[
+  {"arguments": ["test", "./affected file.ts"], "direct": true, "files": ["affected file.ts"]},
+  {"arguments": ["test", "--smol", "--timeout=30000", "./Teil mit Ü.ts", "-t", "selected branch"], "direct": true, "files": ["Teil mit Ü.ts"]},
+  {"arguments": ["test", "--timeout", "20", "./file.ts", "./other.ts"], "direct": true, "files": ["file.ts", "other.ts"]},
+  {"arguments": ["test", "file.ts"], "direct": false, "files": ["file.ts"]},
+  {"arguments": ["test", "/repo/file.ts"], "direct": false},
+  {"arguments": ["test", "./"], "direct": false},
+  {"arguments": ["test", "./missing.ts"], "direct": false},
+  {"arguments": ["test"], "direct": false},
+  {"arguments": ["test", "--timeout", "./file.ts"], "direct": false, "files": ["file.ts"]},
+  {"arguments": ["test", "./file.ts", "--test-name-pattern="], "direct": false, "files": ["file.ts"]},
+  {"arguments": ["test", "--preload=entry.ts", "./file.ts"], "direct": false, "files": ["file.ts"]},
+  {"arguments": ["test", "./file.ts", "--watch"], "direct": false, "files": ["file.ts"]},
+  {"arguments": ["test", "./file.ts", "--reporter=junit"], "direct": false, "files": ["file.ts"]}
+]

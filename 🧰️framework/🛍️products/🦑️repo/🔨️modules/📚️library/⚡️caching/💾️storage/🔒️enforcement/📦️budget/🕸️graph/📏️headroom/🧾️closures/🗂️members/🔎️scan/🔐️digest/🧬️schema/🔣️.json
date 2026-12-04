@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Physical graph member verification / Physische Graphprüfung",
+  "definitions": {
+    "Protocol": {"const": {"argument":"--verify-graph-members-v1","environment":"SEMIO_GRAPH_VERIFY_EXECUTABLE","maximumFrameBytes":8192}},
+    "Begin": {
+      "type":"object","additionalProperties":false,"required":["version","root","identity"],
+      "properties":{
+        "version":{"const":1},
+        "root":{"type":"string","minLength":1,"maxLength":256},
+        "identity":{
+          "type":"object","additionalProperties":false,"required":["device","index"],
+          "properties":{
+            "device":{"type":"string","pattern":"^[0-9]{1,20}$"},
+            "index":{"type":"string","pattern":"^[0-9]{1,20}$"}
+          }
+        }
+      }
+    },
+    "Read": {
+      "type":"object","additionalProperties":false,"required":["path","stamp"],
+      "properties":{
+        "path":{"type":"string","minLength":1,"maxLength":256},
+        "stamp":{"type":["string","null"],"pattern":"^[0-9]{1,20}:[0-9]{1,20}:-?[0-9]{1,22}$"}
+      }
+    },
+    "Response": {
+      "oneOf":[
+        {
+          "type":"object","additionalProperties":false,"required":["status","digest"],
+          "properties":{"status":{"const":"hashed"},"digest":{"type":"string","pattern":"^[0-9a-f]{64}$"}}
+        },
+        {
+          "type":"object","additionalProperties":false,"required":["status"],
+          "properties":{"status":{"enum":["missing","stale","refused"]}}
+        }
+      ]
+    }
+  }
+}

@@ -3,6 +3,8 @@
  "$id": "https://semio.tech/framework/repo/shared-worktree/attest/v1",
  "title": "Shared worktree attestation: what one worker holds, the fleet verdict over all workers and the language-agnostic fixture",
  "definitions": {
+  "GapReadPolicy": {"const":{"events":50000,"segments":8}},
+  "ViewReadPolicy": {"const":{"parallelOrigins":4}},
   "Hlc": {"type": "string", "pattern": "^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
   "OriginId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"},
   "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -142,6 +144,10 @@
    "required": ["commit", "ref"],
    "properties": {"ref": {"type": "string", "minLength": 1, "maxLength": 1024}, "commit": {"$ref": "#/definitions/Oid"}}
   },
+  "UnobservedLatency": {"const":{
+   "publishMs":{"p50":null,"p95":null},"applyMs":{"p50":null,"p95":null},"samples":{"publish":0,"apply":0},
+   "tiers":{"hot":{"passes":0,"lastMs":null,"dutyPercent":null},"sweep":{"passes":0,"lastMs":null,"dutyPercent":null},"file":{"passes":0,"lastMs":null,"dutyPercent":null},"walk":{"passes":0,"lastMs":null,"dutyPercent":null},"view":{"passes":0,"lastMs":null,"dutyPercent":null}}
+  }},
   "Attestation": {
    "type": "object",
    "additionalProperties": false,

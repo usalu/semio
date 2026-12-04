@@ -4,6 +4,12 @@
 
 use super::*;
 
+#[path = "🗂️path-page/🦀️.rs"]
+pub mod path_page;
+
+#[path = "🎫️ticket-page/🦀️.rs"]
+pub mod ticket_page;
+
 //#region 🗄️Repository
 
 /// 🪪️ The per-agent-client surface selected by `SEMIO_REPO_MCP_CLIENT`.
@@ -102,7 +108,11 @@ pub trait Repository: Send + Sync {
     /// ☎️ Runs one tool. `arguments` is the raw, already-validated-as-object `arguments` member.
     fn call(&self, context: &Context, name: &str, arguments: &serde_json::Value) -> Result<RepositoryResult, HandlerError>;
     /// 📚️ Reads one resource URI.
-    fn read(&self, context: &Context, uri: &str) -> Result<ResourceContent, HandlerError>;
+    fn read(&self, context: &Context, uri: &str, budget: usize, progress: &Progress<'_>) -> Result<ResourceContent, HandlerError>;
+    /// 📑️ Reads a bounded page of the file or folder inventory.
+    fn read_collection_page(&self, _context: &Context, _uri: &str, _budget: usize, _progress: &Progress<'_>) -> Result<ResourceContent, HandlerError> {
+        Err(path_page::invalid("resource not found"))
+    }
     /// 💬️ Renders one prompt.
     fn prompt(&self, context: &Context, name: &str, arguments: &BTreeMap<String, String>) -> Result<GetPromptResult, HandlerError>;
 }
@@ -137,7 +147,7 @@ impl Repository for RecordingRepository {
         Ok(RepositoryResult { text: name.to_string(), structured: Some(serde_json::to_string(arguments).unwrap_or_else(|_| "null".to_string())), is_error: false })
     }
 
-    fn read(&self, _context: &Context, uri: &str) -> Result<ResourceContent, HandlerError> {
+    fn read(&self, _context: &Context, uri: &str, _budget: usize, _progress: &Progress<'_>) -> Result<ResourceContent, HandlerError> {
         if !RESOURCE_URIS.contains(&uri) {
             return Err(HandlerError::tool("resource not found"));
         }
@@ -212,9 +222,9 @@ pub fn tool_schemas(profile: Profile) -> Vec<Tool> {
         }
         Profile::Cursor | Profile::Generic => {}
     }
-    let tool = |name: &str, schema: Schema| Tool { name: name.to_string(), title: String::new(), description: describe(profile, &format!("tool_{name}")), input_schema: schema, output_schema: Some(Tool::result_output_schema()) };
+    let tool = |name: &str, schema: Schema| Tool { name: name.to_string(), description: describe(profile, &format!("tool_{name}")), input_schema: schema, output_schema: Some(Tool::result_output_schema()), ..Default::default() };
     vec![
-        Tool { name: "ticket_page".to_string(), title: String::new(), description: "Read the next bounded page of the ticket listing; restart when the listing changes.".to_string(), input_schema: Schema::object(vec![("cursor", Schema::string("Cursor from the preceding page."))], &["cursor"]), output_schema: Some(Tool::result_output_schema()) },
+        tool("ticket_page", Schema::object(vec![("cursor", Schema::string("Cursor from the preceding page."))], &["cursor"])),
         tool("ticket_open", Schema::object(open, &["emoji", "title", "prompt", "goal"])),
         tool(
             "ticket_close",
@@ -293,9 +303,26 @@ pub fn prompt_schemas(profile: Profile) -> Vec<Prompt> {
 
 /// 📄️ Returns a bounded ticket page and rejects cursors after the listing changes.
 fn ticket_page(text: &str, cursor: &str, size: usize) -> Result<(String, String), HandlerError> {
-    let digest = sha256_hex(text.as_bytes());
-    let offset = if cursor.is_empty() { 0 } else { let (hash, offset) = cursor.split_once(':').ok_or_else(|| HandlerError::tool("invalid ticket cursor"))?; if hash != digest { return Err(HandlerError::tool("ticket listing changed or cursor is invalid")); } offset.parse::<usize>().map_err(|_| HandlerError::tool("invalid ticket cursor"))? };
-    let chars: Vec<char> = text.chars().collect(); if offset > chars.len() || size == 0 { return Err(HandlerError::tool("invalid ticket cursor")); } let end = offset.saturating_add(size).min(chars.len()); let next = if end < chars.len() { format!("{digest}:{end}") } else { String::new() }; Ok((chars[offset..end].iter().collect(), next))
+    let invalid = || HandlerError::tool("invalid ticket cursor");
+    if size == 0 { return Err(invalid()); }
+    let digest = || sha256_hex(text.as_bytes());
+    let (offset, hash) = if cursor.is_empty() {
+        (0usize, None)
+    } else {
+        let (expected, offset) = cursor.split_once(':').ok_or_else(invalid)?;
+        let hash = digest();
+        if expected != hash { return Err(HandlerError::tool("ticket listing changed or cursor is invalid")); }
+        (offset.parse::<usize>().map_err(|_| invalid())?, Some(hash))
+    };
+    let start = if offset == 0 { 0 } else {
+        text.char_indices().nth(offset - 1).map(|(byte, value)| byte + value.len_utf8()).ok_or_else(invalid)?
+    };
+    let remaining = &text[start..];
+    let Some((end, _)) = remaining.char_indices().nth(size) else {
+        return Ok((remaining.to_string(), String::new()));
+    };
+    let hash = hash.unwrap_or_else(digest);
+    Ok((remaining[..end].to_string(), format!("{hash}:{}", offset + size)))
 }
 
 /// 🏭️ Builds the production server for one repository and one profile.
@@ -307,8 +334,18 @@ pub fn repository_server(repository: impl Repository + 'static, profile: Profile
         instructions: "Use repository tools and resources through their owned schemas. Build, test and inspect through the build tools (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): each maps one to one onto an operation of the tool-neutral repo catalogue (repo run <project>:<target>, repo tools setup all, ...), returns a structured result, reports progress and stops when cancelled, so never start the underlying build tools yourself. The build policy chooses the default build tool; select another with the tool argument (--tool=nx|bazel) and read the tool from the result. Nested tasks inherit SEMIO_BUILD_TOOL. Pass agent to attribute leases, capacity grants and cache lanes to one agent; queries read the sealed graph (graph_policy=current) and never wait for a rebuild; pass language=en|de, no language is assumed. Deutsch: Bauen, Testen und Untersuchen laufen über die Build-Werkzeuge (run, test, run_many, affected, show_projects, graph, leases_status, capacity_status, cache_status, ...): jedes bildet genau eine Operation des werkzeugneutralen repo-Katalogs ab, liefert ein strukturiertes Ergebnis, meldet Fortschritt und endet bei Abbruch; die zugrunde liegenden Build-Werkzeuge nie selbst starten. Die Build-Richtlinie wählt das Standardwerkzeug; ein anderes wählt das Argument tool (--tool=nx|bazel), das ausgeführte Werkzeug steht im Ergebnis. Mit agent werden Leases, Kapazitätszusagen und Cache-Lanes einem Agenten zugeordnet; Abfragen lesen den versiegelten Graphen (graph_policy=current) und warten nie auf einen Neuaufbau; language=en|de angeben, es wird keine Sprache angenommen.".to_string(),
         limits,
     })?;
+    let resource_budget = server.config.limits.max_payload_bytes;
+    let page_size = (if limits.max_payload_bytes == 0 { Limits::default().max_payload_bytes } else { limits.max_payload_bytes } / 16).clamp(1, 16384);
     for schema in tool_schemas(profile) {
-        if schema.name == "ticket_page" { continue; }
+        if schema.name == "ticket_page" {
+            let owned = Arc::clone(&repository);
+            server.register_tool(schema, Box::new(move |context, params, _progress| {
+                let cursor = params.arguments.get("cursor").and_then(serde_json::Value::as_str).filter(|value| !value.is_empty()).ok_or_else(|| HandlerError::tool("ticket cursor required"))?;
+                let content = owned.read(context, "repo://tickets", resource_budget, _progress)?; let (page, next) = ticket_page(&content.text, cursor, page_size)?; let text = serde_json::json!({"text": page, "nextCursor": next}).to_string();
+                Ok(CallToolResult { content: vec![Content::text(&text)], structured_content: Some(text), is_error: false, output_schema_declared: true })
+            }))?;
+            continue;
+        }
         let name = schema.name.clone();
         let declared = schema.output_schema.is_some();
         let owned = Arc::clone(&repository);
@@ -322,13 +359,6 @@ pub fn repository_server(repository: impl Repository + 'static, profile: Profile
             }),
         )?;
     }
-    let page_size = (if limits.max_payload_bytes == 0 { Limits::default().max_payload_bytes } else { limits.max_payload_bytes } / 16).clamp(1, 16384);
-    let owned = Arc::clone(&repository);
-    server.register_tool(Tool { name: "ticket_page".to_string(), title: String::new(), description: "Read the next bounded page of the ticket listing; restart when the listing changes.".to_string(), input_schema: Schema::object(vec![("cursor", Schema::string("Cursor from the preceding page."))], &["cursor"]), output_schema: Some(Tool::result_output_schema()) }, Box::new(move |context, params, _progress| {
-        let cursor = params.arguments.get("cursor").and_then(serde_json::Value::as_str).filter(|value| !value.is_empty()).ok_or_else(|| HandlerError::tool("ticket cursor required"))?;
-        let content = owned.read(context, "repo://tickets")?; let (page, next) = ticket_page(&content.text, cursor, page_size)?; let text = serde_json::json!({"text": page, "nextCursor": next}).to_string();
-        Ok(CallToolResult { content: vec![Content::text(&text)], structured_content: Some(text), is_error: false, output_schema_declared: true })
-    }))?;
     for schema in resource_schemas(profile) {
         let uri = schema.uri.clone();
         let owned = Arc::clone(&repository);
@@ -336,11 +366,20 @@ pub fn repository_server(repository: impl Repository + 'static, profile: Profile
             schema,
             Box::new(move |context, _requested, progress| {
                 progress.report(context, 0.0, None, "started").map_err(|_| HandlerError::tool("progress failed"))?;
-                let mut content = owned.read(context, &uri)?;
+                let mut content = owned.read(context, &uri, resource_budget, progress)?;
                 if uri == "repo://tickets" { let (page, next) = ticket_page(&content.text, "", page_size)?; content.text = page; if !next.is_empty() { content.text.push_str(&format!("\nNext page: call ticket_page with cursor {next}")); } }
                 Ok(vec![content])
             }),
         )?;
+    }
+    let payload = server.config.limits.max_payload_bytes;
+    let templates = path_page::templates().map(|template| (template, path_page::page_budget(payload)))
+        .chain(std::iter::once((ticket_page::template(), ticket_page::budget(payload))));
+    for (template, budget) in templates {
+        let owned = Arc::clone(&repository);
+        server.register_query_resource(template, Box::new(move |context, requested, progress| {
+            owned.read_collection_page(context, requested, budget, progress).map(|content| vec![content])
+        }))?;
     }
     for schema in prompt_schemas(profile) {
         let name = schema.name.clone();
@@ -355,11 +394,11 @@ pub fn repository_server(repository: impl Repository + 'static, profile: Profile
 pub fn contract_server(limits: Limits) -> Result<Server, Error> {
     let mut server = Server::new(Config { server_name: "repo".to_string(), server_version: "1.0.0".to_string(), instructions: "owned".to_string(), limits })?;
     server.register_tool(
-        Tool { name: "echo".to_string(), title: String::new(), description: String::new(), input_schema: Schema { kind: "object".to_string(), ..Schema::default() }, output_schema: None },
+        Tool { name: "echo".to_string(), input_schema: Schema { kind: "object".to_string(), ..Schema::default() }, ..Default::default() },
         Box::new(|context, params, progress| {
             let text = params.arguments.get("text").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
             progress.report(context, 1.0, None, "echo").map_err(|_| HandlerError::tool("progress failed"))?;
-            Ok(CallToolResult { content: vec![Content::text(&text)], structured_content: Some(text), is_error: false, output_schema_declared: true })
+            Ok(CallToolResult { content: vec![Content::text(&text)], structured_content: None, is_error: false, output_schema_declared: false })
         }),
     )?;
     server.register_resource(
@@ -394,7 +433,7 @@ mod ticket_page_tests {
     struct LargeRepository;
     impl Repository for LargeRepository {
         fn call(&self, _: &Context, _: &str, _: &serde_json::Value) -> Result<RepositoryResult, HandlerError> { Err(HandlerError::tool("unused")) }
-        fn read(&self, _: &Context, uri: &str) -> Result<ResourceContent, HandlerError> { Ok(ResourceContent { uri: uri.to_string(), mime_type: "text/plain".to_string(), text: "🐙\n".repeat(20000), blob: String::new() }) }
+        fn read(&self, _: &Context, uri: &str, _: usize, _: &Progress<'_>) -> Result<ResourceContent, HandlerError> { Ok(ResourceContent { uri: uri.to_string(), mime_type: "text/plain".to_string(), text: "🐙\n".repeat(20000), blob: String::new() }) }
         fn prompt(&self, _: &Context, _: &str, _: &BTreeMap<String, String>) -> Result<GetPromptResult, HandlerError> { Err(HandlerError::tool("unused")) }
     }
 

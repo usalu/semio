@@ -29,16 +29,6 @@ pub mod standards {
                     #[path = "."]
                     pub mod snapshot {
                         pub use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::*;
-                        #[cfg(test)]
-                        #[path = "../../📸️snapshot/🧪️tests/🔬️unit/🦀️.rs"]
-                        mod tests;
-                        #[path = "."]
-                        pub mod retained {
-                            pub use semio_s_artifact_stdio_xml_snapshot::standards::v1_0::subsets::base::schema::snapshot::retained::*;
-                            #[cfg(test)]
-                            #[path = "../../📸️snapshot/🧬️retained/🧪️tests/🔬️unit/🦀️.rs"]
-                            mod tests;
-                        }
                     }
                     #[path = "."]
                     pub mod diff {

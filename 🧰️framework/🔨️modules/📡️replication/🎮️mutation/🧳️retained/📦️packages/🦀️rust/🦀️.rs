@@ -6,6 +6,7 @@ use semio_framework_replication_mutation_messages::MutationMessageLedgerRetireme
 
 pub use semio_framework_mutation_diff::ApplyCapability;
 pub use semio_framework_value as value;
+pub use semio_framework_replication_retained_field::retained_routed;
 
 /// 🔏️ Required granular semantic preparation and central grant admission.
 #[path = "../../🦀️.rs"]

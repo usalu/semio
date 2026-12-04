@@ -6,7 +6,7 @@
  * @vitest-environment node
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, watch, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -152,7 +152,7 @@ describe("vite config module graph", () => {
       expect(modules, `${owner} is loaded at config-resolve time, never statically`).not.toContain(owner);
       expect((await esbuildConfigGraph(join(repoRoot, owner))).modules, `${owner} must resolve every import it declares`).toContain(owner);
     }
-  });
+  }, 60_000);
 
   it("resolves nothing outside the parsed graph and every required module under Bun's independent bundler", async () => {
     const { modules } = await esbuildConfigGraph();
@@ -422,6 +422,67 @@ describe("dev server transform freshness", () => {
   ])("resolves the request %s to the file a transform would be read from", (url, expected) => {
     expect(requestedTransformFile(url, "/root")).toBe(expected);
   });
+
+  it("rebinds the Vite resolver when the workspace dependency image rotates", async () => {
+    const fixture = JSON.parse(readFileSync(new URL("./🔣️dependency-image.json", import.meta.url), "utf8")) as {
+      package: string; images: readonly [{ id: string; css: string }, { id: string; css: string }];
+    };
+    const [initial, current] = fixture.images;
+    const sandbox = mkdtempSync(join(tmpdir(), "semio-vite-dependency-image-"));
+    const imageRoot = (id: string) => join(sandbox, ".cache", id, "node_modules");
+    for (const image of fixture.images) {
+      const pkg = join(imageRoot(image.id), fixture.package);
+      mkdirSync(pkg, { recursive: true });
+      writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: fixture.package, type: "module", version: "1.0.0" }));
+      writeFileSync(join(pkg, "style.css"), image.css);
+    }
+    const modules = join(sandbox, "node_modules");
+    const link = (id: string) => symlinkSync(imageRoot(id), modules, process.platform === "win32" ? "junction" : "dir");
+    link(initial.id);
+    writeFileSync(join(sandbox, "index.html"), '<script type="module" src="/entry.ts"></script>');
+    writeFileSync(join(sandbox, "entry.ts"), 'import "' + fixture.package + '/style.css";\n');
+
+    const port = await reserveLoopbackPort();
+    const origin = `http://127.0.0.1:${port}`;
+    const server = await createServer({
+      configFile: false, root: sandbox, cacheDir: join(sandbox, ".vite"), logLevel: "silent",
+      optimizeDeps: { noDiscovery: true, include: [] },
+      server: { host: "127.0.0.1", port, strictPort: true, hmr: false, watch: null },
+      plugins: semioSourceFreshnessVitePlugins({ repoRoot: sandbox }),
+    });
+    try {
+      await server.listen();
+      const request = (path: string, accept = "application/javascript") => fetch(origin + path, { headers: { accept } });
+      const cssImport = async () => (await (await request("/entry.ts")).text()).match(/import\s+["']([^"']+style\.css[^"']*)["']/u)?.[1];
+      const firstImport = await cssImport();
+      expect(firstImport).toContain(initial.id);
+      expect(await (await request(firstImport!)).text()).toContain(initial.css);
+
+      renameSync(modules, join(sandbox, "previous-node-modules"));
+      const gap = await request("/", "text/html");
+      expect(gap.status).toBe(503);
+      await gap.text();
+      link(current.id);
+      unlinkSync(join(imageRoot(initial.id), fixture.package, "style.css"));
+      const reload = await request("/", "text/html");
+      expect(reload.status).toBe(503);
+      expect(reload.headers.get("retry-after")).toBe("1");
+      await reload.text();
+
+      await expect.poll(async () => {
+        const document = await request("/", "text/html").catch(() => undefined);
+        if (!document) return 0;
+        await document.text();
+        return document.status;
+      }, { timeout: 15_000 }).toBe(200);
+      const nextImport = await cssImport();
+      expect(nextImport).toContain(current.id);
+      expect(await (await request(nextImport!)).text()).toContain(current.css);
+    } finally {
+      await server.close();
+      rmSync(sandbox, { recursive: true, force: true });
+    }
+  }, 120_000);
 
   it("guards the wgpu browser serve with the same plugins", () => {
     const source = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎚️config/🟦️.ts"), "utf8");

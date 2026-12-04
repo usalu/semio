@@ -64,7 +64,7 @@ export function registryCatalogGitlinkBoundaries(repoRoot: string): ReadonlySet<
   if (cached) return cached;
   let boundaries: ReadonlySet<string>;
   try {
-    const stdout = runToolSyncV1("git", ["ls-files", "--stage", "-z"], { check: true, cwd: repoRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).stdout;
+    const stdout = runToolSyncV1("git", ["-c", "core.fsmonitor=false", "ls-files", "--stage", "-z"], { check: true, cwd: repoRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }).stdout;
     const found = new Set<string>();
     for (const row of stdout.split("\0")) {
       if (!row) continue;
@@ -86,7 +86,7 @@ export type RegistryCatalogOwnerIndex = Readonly<{ known: ReadonlySet<string>; c
 export function registryCatalogOwnerIndex(repoRoot: string, packagesDirName: string): RegistryCatalogOwnerIndex | undefined {
   let stdout: string;
   try {
-    stdout = runToolSyncV1("git", ["ls-files", "-z", "--cached"], { check: true, cwd: repoRoot, encoding: "utf8", maxBuffer: 1024 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).stdout;
+    stdout = runToolSyncV1("git", ["-c", "core.fsmonitor=false", "ls-files", "-z", "--cached"], { check: true, cwd: repoRoot, encoding: "utf8", maxBuffer: 1024 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).stdout;
   } catch { return undefined; }
   const marker = `/${packagesDirName}/`, known = new Set<string>([""]), candidates = new Set<string>([""]);
   const include = (into: Set<string>, directory: string): void => {

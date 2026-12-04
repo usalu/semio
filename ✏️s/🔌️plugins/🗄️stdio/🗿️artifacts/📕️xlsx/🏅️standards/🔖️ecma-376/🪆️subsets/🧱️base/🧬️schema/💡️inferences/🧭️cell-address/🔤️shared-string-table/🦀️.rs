@@ -90,6 +90,11 @@ impl Default for RevisionSharedStringEntryCursor {
 }
 
 impl RevisionSharedStringEntryCursor {
+    pub(super) fn untouched_entry(&self) -> Option<(usize, usize)> {
+        if self.phase != 1 { return None; }
+        Some((self.table.part.part_index()?, self.table.entry.child_index()?))
+    }
+
     /// 🏷️ Borrows the child name whose namespace could not be resolved during lookup.
     pub(super) fn offending_name<'a>(&self, snapshot: &'a XlsxSnapshot) -> Option<&'a str> { self.table.offending_name(snapshot) }
 
@@ -108,14 +113,17 @@ impl RevisionSharedStringEntryCursor {
                         SharedStringTableStatus::Complete => {
                             if self.table.entry(snapshot).is_none() { self.phase = 2; return Ok((used, S::Complete)); }
                             self.phase = 1;
+                            return Ok((used, S::Progress));
                         },
                         SharedStringTableStatus::Progress if work == 0 => return Ok((used, S::Progress)),
                         SharedStringTableStatus::Progress => {},
                     }
                 },
-                1 => {
+                1 | 3 => {
                     let entry = self.table.entry(snapshot).ok_or("shared-string entry changed")?;
-                    let (work, status) = self.tree.advance(stream, entry, storage.frames, grant - used)?;
+                    let receipt = self.tree.advance(stream, entry, storage.frames, grant - used);
+                    if receipt.as_ref().map_or(true, |(work, _)| *work != 0) { self.phase = 3; }
+                    let (work, status) = receipt?;
                     used += work;
                     return Ok((used, match status {
                         RevisionTreeStatus::Progress => S::Progress,

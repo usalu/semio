@@ -15,6 +15,12 @@ describe("generated source ingress preparation",()=>{
   expect(tokens.args).toEqual(["./📜️script.ts","generate"]);
   expect(tokens.cwd).toBe(styling);
  });
+ test("an icon consumer gets the owned asset producer",()=>{
+  const icons="🧰️framework/🔨️modules/🖼️assets/🔣️icons/🧬️schema/📦️packages/🦀️rust";
+  const producer=generatedSourceProducersV1(root,join(root,icons,"Cargo.toml")).find(row=>row.id==="assets-build");
+  expect(producer?.target).toBe("@semio-tech/assets:build");
+  expect(producer?.args).toEqual(["./📜️script.ts","build"]);
+ });
  test("a contract without the opt-in flag is not prepared",()=>{
   const contracts=Object.fromEntries(Object.entries(readGeneratorContractsV1(root)).map(([id,contract])=>[id,{...contract,ingressPreparation:undefined}]));
   expect(generatedSourceProducersV1(root,join(root,styling,"Cargo.toml"),contracts)).toEqual([]);

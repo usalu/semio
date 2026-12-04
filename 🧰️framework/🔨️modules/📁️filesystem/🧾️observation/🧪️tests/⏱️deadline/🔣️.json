@@ -1,0 +1,66 @@
+{
+  "content": "ab",
+  "chunkBytes": 1,
+  "operations": [
+    {
+      "checkpoints": [
+        "before-path-stat",
+        "after-path-stat",
+        "after-admit-progress",
+        "before-open",
+        "after-open",
+        "before-opened-stat",
+        "after-opened-stat",
+        "after-opened-progress"
+      ]
+    },
+    {
+      "perChunk": true,
+      "checkpoints": [
+        "before-read",
+        "after-read",
+        "after-read-progress"
+      ]
+    },
+    {
+      "checkpoints": [
+        "before-final-stat",
+        "after-final-stat",
+        "before-final-path-stat",
+        "after-final-path-stat",
+        "after-close",
+        "after-complete-progress"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "check": 1,
+      "checkpoint": "before-path-stat"
+    },
+    {
+      "check": 5,
+      "checkpoint": "after-open"
+    },
+    {
+      "check": 10,
+      "checkpoint": "after-read"
+    },
+    {
+      "check": 14,
+      "checkpoint": "after-read-progress"
+    },
+    {
+      "check": 18,
+      "checkpoint": "after-final-path-stat"
+    },
+    {
+      "check": 19,
+      "checkpoint": "after-close"
+    },
+    {
+      "check": 20,
+      "checkpoint": "after-complete-progress"
+    }
+  ]
+}

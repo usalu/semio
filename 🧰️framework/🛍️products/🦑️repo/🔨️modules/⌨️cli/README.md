@@ -2,7 +2,7 @@
 
 The repo command surface: the command framework and its verb tree, the engine and its event stream,
 the NDJSON / human / markdown renderers, the usage text, and the `mcp` verb that serves the protocol.
-Both native implementations expose one executable, `repo`. Repository verbs stay native; build verbs enter the owned build implementation through its tool-independent process port, which is the `🚀️launcher` module: it provisions the pinned JavaScript runtime from its registry, so no runtime has to be installed, and `repo --version` names the launcher, the runtime and the implementation. `repo mcp` serves stdio with the profile selected by `SEMIO_REPO_MCP_CLIENT`. Human developers open `repo dashboard`; agents run declared owner targets and never start the dashboard. The terminal viewer remains a separately built implementation owned by `🎛️dashboard` and is prepared lazily through its authored target.
+The installed `repo` command starts in Rust. Repository verbs, the dashboard, agent sessions, catalogue queries and the MCP server run in process. Plain builds can use the resident service. Scripts, workspace commands and local builds can launch a verified, pinned runtime directly. Rust can install the pinned runtime from the local fleet archive and publish workspace package links on a cold checkout. The adjacent `repo-build` executable handles routes that still need the build bootstrap. `repo --version` reports the launcher, runtime and build implementation.
 
 ## 📦️ Packages
 
@@ -12,7 +12,7 @@ Both native implementations expose one executable, `repo`. Repository verbs stay
 - `🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust` — `semio-framework-repo-cli-tree-source-and-search`
 - `🔌️mcp-verb/📦️packages/🦀️rust` — `semio-framework-repo-cli-mcp-verb`
 - `🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust` — `semio-framework-repo-cli-verbs`
-- `📦️packages/🐹️go` — `github.com/usalu/semio/repo/cli`, the canonical Go entry point is owned by `💻️client/🔌️mcp/🧩️component`
+- `📦️packages/🐹️go` — `github.com/usalu/semio/repo/cli`, the Go backend entry point is owned by `💻️client/🔌️mcp/🧩️component`
 - `📦️packages/🟦️typescript` — the binary-resolution and invocation helpers
 
 ## 🧱️ Rust layout

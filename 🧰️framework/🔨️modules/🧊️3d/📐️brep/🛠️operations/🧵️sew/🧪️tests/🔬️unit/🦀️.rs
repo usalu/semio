@@ -71,3 +71,45 @@ async fn sew_single_face_rejects() {
     let mut rec = OpRecorder::new();
     assert!(sew_faces(&mut body, &[f], 1e-6, &mut rec).is_err());
 }
+
+#[test]
+fn sew_vertex_tolerance_vectors() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🔣️vertex-tolerance.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let point = |name: &str| {
+            let values = row[name].as_array().unwrap();
+            Pnt3::new(values[0].as_f64().unwrap(), values[1].as_f64().unwrap(), values[2].as_f64().unwrap())
+        };
+        let mut body = Body::new();
+        let mut rec = OpRecorder::new();
+        let mut map = HashMap::new();
+        let tolerance = row["tolerance"].as_f64().unwrap();
+        let tol = Tol::new(tolerance);
+        let first = get_or_create_vertex(&mut body, point("a"), 1.0 / tolerance, tol, &mut map, &mut rec);
+        let second = get_or_create_vertex(&mut body, point("b"), 1.0 / tolerance, tol, &mut map, &mut rec);
+        assert_eq!(first == second, row["same"].as_bool().unwrap(), "{}", row["id"]);
+    }
+}
+
+#[test]
+fn sew_faces_joins_nearby_vertices_across_cells() {
+    let mut body = Body::new();
+    let first = make_loose_quad(&mut body, Pnt3::new(-3.0, 0.0, 0.0), Pnt3::new(0.0049, 0.0, 0.0), Pnt3::new(0.0049, 3.0, 0.0), Pnt3::new(-3.0, 3.0, 0.0), Vec3::Z);
+    let second = make_loose_quad(&mut body, Pnt3::new(0.0101, 0.0, 0.0), Pnt3::new(3.0, 0.0, 0.0), Pnt3::new(3.0, 3.0, 0.0), Pnt3::new(0.0101, 3.0, 0.0), Vec3::Z);
+    let mut rec = OpRecorder::new();
+    let solid = sew_faces(&mut body, &[first, second], 0.01, &mut rec).unwrap();
+    assert_eq!(unique_edges_on_solid(&body, solid), 7);
+}
+
+#[test]
+fn sew_vertex_cell_preserves_multiple_representatives() {
+    let mut body = Body::new();
+    let mut rec = OpRecorder::new();
+    let mut map = HashMap::new();
+    let tol = Tol::new(1.0);
+    let first = get_or_create_vertex(&mut body, Pnt3::new(0.01, 0.01, 0.01), 1.0, tol, &mut map, &mut rec);
+    let second = get_or_create_vertex(&mut body, Pnt3::new(0.99, 0.99, 0.99), 1.0, tol, &mut map, &mut rec);
+    let third = get_or_create_vertex(&mut body, Pnt3::new(0.98, 0.98, 0.98), 1.0, tol, &mut map, &mut rec);
+    assert_ne!(first, second);
+    assert_eq!(second, third);
+}

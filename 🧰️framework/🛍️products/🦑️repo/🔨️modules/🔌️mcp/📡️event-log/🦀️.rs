@@ -26,31 +26,47 @@ pub struct Event {
 impl Event {
     /// ✍️ Renders the record exactly as the Go implementation does, so both chains agree bit for bit.
     pub fn text(&self, hash: &str) -> String {
-        let mut out = String::new();
+        let mut out = String::with_capacity(self.payload.len());
+        self.write_record(&mut out, hash);
+        out
+    }
+
+    fn write_record(&self, out: &mut String, hash: &str) {
+        self.write_prefix(out);
+        go_string(hash, out);
+        out.push('}');
+    }
+
+    fn write_prefix(&self, out: &mut String) {
         out.push_str("{\"schema\":");
-        go_string(&self.schema, &mut out);
+        go_string(&self.schema, out);
         out.push_str(",\"sequence\":");
         out.push_str(&self.sequence.to_string());
         out.push_str(",\"kind\":");
-        go_string(&self.kind, &mut out);
+        go_string(&self.kind, out);
         out.push_str(",\"peer\":");
-        go_string(&self.peer, &mut out);
+        go_string(&self.peer, out);
         out.push_str(",\"generation\":");
         out.push_str(&self.generation.to_string());
         if !self.request_id.is_empty() {
             out.push_str(",\"requestId\":");
-            go_string(&self.request_id, &mut out);
+            go_string(&self.request_id, out);
         }
         out.push_str(",\"payload\":");
         out.push_str(&self.payload);
         if !self.previous.is_empty() {
             out.push_str(",\"previous\":");
-            go_string(&self.previous, &mut out);
+            go_string(&self.previous, out);
         }
         out.push_str(",\"hash\":");
-        go_string(hash, &mut out);
-        out.push('}');
-        out
+    }
+
+    /// 🔏️ Seals the record and returns its JSONL length including the ASCII digest and newline.
+    fn seal(&mut self, scratch: &mut String) -> usize {
+        scratch.clear();
+        self.write_record(scratch, "");
+        self.hash = sha256_hex(scratch.as_bytes());
+        scratch.len() + self.hash.len() + 1
     }
 
     /// 🔏️ The chain digest of this record, taken over its own rendering with an empty `hash`.
@@ -86,7 +102,7 @@ pub struct EventLog {
 #[derive(Debug, Default)]
 pub(super) struct EventLogState {
     events: Vec<Event>,
-    pub(super) data: String,
+    bytes: usize,
 }
 
 impl EventLog {
@@ -96,6 +112,15 @@ impl EventLog {
 
     /// ✅️ Appends a whole batch or nothing at all.
     pub fn commit(&self, inputs: &[EventInput]) -> Result<(), Error> {
+        self.commit_payloads(inputs, |text| compact(text.as_bytes()))
+    }
+
+    /// 🧾️ Commits wire payloads already normalized by the router, with ordinary event validation.
+    pub(super) fn commit_compacted(&self, inputs: &[EventInput]) -> Result<(), Error> {
+        self.commit_payloads(inputs, str::to_owned)
+    }
+
+    fn commit_payloads(&self, inputs: &[EventInput], payload: impl Fn(&str) -> String) -> Result<(), Error> {
         if inputs.is_empty() {
             return Ok(());
         }
@@ -105,7 +130,8 @@ impl EventLog {
         }
         let mut previous = state.events.last().map(|event| event.hash.clone()).unwrap_or_default();
         let mut staged_events = Vec::with_capacity(inputs.len());
-        let mut staged = String::new();
+        let mut encoded = String::new();
+        let mut bytes = state.bytes;
         for (index, input) in inputs.iter().enumerate() {
             if input.kind.is_empty() || serde_json::from_str::<serde_json::Value>(&input.payload).is_err() {
                 return Err(Error::Invalid("invalid event".to_string()));
@@ -117,27 +143,31 @@ impl EventLog {
                 peer: input.peer.clone(),
                 generation: input.generation,
                 request_id: input.request_id.clone(),
-                payload: compact(input.payload.as_bytes()),
-                previous: previous.clone(),
+                payload: payload(&input.payload),
+                previous,
                 hash: String::new(),
             };
-            event.hash = event.digest();
-            staged.push_str(&event.text(&event.hash));
-            staged.push('\n');
+            bytes = bytes.checked_add(event.seal(&mut encoded)).ok_or(Error::Limit)?;
             previous = event.hash.clone();
             staged_events.push(event);
         }
-        if self.max_bytes > 0 && state.data.len() + staged.len() > self.max_bytes {
+        if self.max_bytes > 0 && bytes > self.max_bytes {
             return Err(Error::Limit);
         }
         state.events.extend(staged_events);
-        state.data.push_str(&staged);
+        state.bytes = bytes;
         Ok(())
     }
 
     /// 📄️ The whole log as JSONL.
     pub fn snapshot(&self) -> String {
-        self.state.lock().unwrap_or_else(|poison| poison.into_inner()).data.clone()
+        let state = self.state.lock().unwrap_or_else(|poison| poison.into_inner());
+        let mut out = String::with_capacity(state.bytes);
+        for event in &state.events {
+            event.write_record(&mut out, &event.hash);
+            out.push('\n');
+        }
+        out
     }
 
     /// 📋️ Every committed record.

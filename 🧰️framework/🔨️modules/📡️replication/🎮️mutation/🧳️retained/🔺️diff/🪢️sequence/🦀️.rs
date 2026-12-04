@@ -1,7 +1,10 @@
 //! 🪢️ Ordered sparse children settle on genuine unpublished originals before root publication.
+use semio_framework_replication_retained_field::retained_routed;
 use super::{RetainedDiffFragment,RetainedDiffOwner,RetainedDiffPreflightAdvance,RetainedDiffPreflightStep,retained_diff_birth_demand,begin_retained_diff,preflight_retained_diff_into,recover_preflight_retained_diff_into,commit_retained_diff};
-use super::super::{binding_demand,conclude,native_child,retained_mutation_demand_fits,settle,Done,Flight,Reply};
-use super::super::super::{ApplyCapability,MutationMessage};
+use semio_framework_replication_retained_field::{binding_demand,conclude,native_child,retained_mutation_demand_fits,settle};
+use semio_framework_replication_retained_field::field::{Done,Flight,Reply};
+use semio_framework_mutation_diff::ApplyCapability;
+use semio_framework_replication_mutation::MutationMessage;
 use semio_framework_value::{OriginalRetirementFailure, OriginalRetirementOutcome, OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkOutcome, RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind, retained_clone::{RetainedCloneRef, RetainedCloneBinding, RetainedCloneClose, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep}};
 use semio_framework_value_snapshot_projection::snapshot_projection::{SnapshotProjection, ProjectionField, ProjectionOutput, post::{OriginalPostRead,PagedOneItemPostMode}};
 use semio_framework_value_persistent::original_vector_concat::OriginalVectorConcat;

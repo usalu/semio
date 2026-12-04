@@ -19,3 +19,9 @@ test("each preparer gets its own global rows before the verdict, once per judge,
  expect(prepared).toEqual([["c"]]);
  registerGlobalFactV1("gr22-prepared",()=>true);prepared.length=0;await prepareGlobalFactsV1([row("gr22-prepared","d",1)]);expect(prepared).toEqual([]);
 });
+
+test("a plain file observation settles when the graph component has been imported before wiring",async()=>{
+ await import("../../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs");
+ const observed={kind:"file",path:"document.json",fact:{size:4}};
+ await expect(settleClosureRowsV1([observed],undefined)).resolves.toBeUndefined();
+});

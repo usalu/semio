@@ -27,6 +27,39 @@ func ParseCodeSections(content string, languageName string) []model.Section {
 	return lang.ParseSections(content)
 }
 
+// 📜 MarkdownHeadingScan tracks Markdown code fences between lines.
+type MarkdownHeadingScan struct {
+	marker byte
+	width  int
+}
+
+// 🔖 HeadingLine returns an ATX heading candidate outside code blocks.
+func (scan *MarkdownHeadingScan) HeadingLine(line string) string {
+	text := strings.TrimLeft(line, " ")
+	if len(line)-len(text) > 3 || len(text) == 0 {
+		return ""
+	}
+	first := text[0]
+	width := 1
+	for width < len(text) && text[width] == first {
+		width++
+	}
+	if scan.width > 0 {
+		if first == scan.marker && width >= scan.width && strings.TrimSpace(text[width:]) == "" {
+			scan.width = 0
+		}
+		return ""
+	}
+	if (first == '`' || first == '~') && width >= 3 && (first != '`' || strings.IndexByte(text[width:], '`') < 0) {
+		scan.marker, scan.width = first, width
+		return ""
+	}
+	if first == '#' {
+		return text
+	}
+	return ""
+}
+
 // 📰️ParseMarkdownSectionsInternal MUST return an error when the input is malformed.
 // 📰️ParseMarkdownSectionsInternal parses the input and returns the markdown sections internal result.
 func ParseMarkdownSectionsInternal(content string) []model.Section {
@@ -47,9 +80,10 @@ func ParseMarkdownSectionsInternal(content string) []model.Section {
 		}
 	}
 	charIndex := 0
+	var headings MarkdownHeadingScan
 	for i, line := range lines {
 		lineStart := charIndex
-		if match := headerRe.FindStringSubmatch(line); match != nil {
+		if match := headerRe.FindStringSubmatch(headings.HeadingLine(line)); match != nil {
 			level := len(match[1])
 			name := strings.TrimSpace(match[2])
 			for len(stack) > 0 && stack[len(stack)-1].level >= level {

@@ -39,6 +39,15 @@ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-tes
 semio-framework-async-macros = { workspace = true }
 serde_json = { workspace = true }
 
+pack = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-os-store-member-open = { package = "semio-os-store-member-open", path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📦️packages/🦀️rust" }
+semio-os-store-owned-schema-decode = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📦️packages/🦀️rust" }
+semio-os-store-engine-owners = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🏗️initialization/🏠️owners/📦️packages/🦀️rust" }
+semio-os-spr = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+
 [[test]]
 name = "inverse_laws"
 path = "../../🧪️tests/🔬️inverses/🦀️.rs"
@@ -50,3 +59,7 @@ path = "../../🧪️tests/🔬️codecs/🦀️.rs"
 [[test]]
 name = "catalog_laws"
 path = "../../🧪️tests/🔬️catalog/🦀️.rs"
+
+[[test]]
+name = "original-ordinal"
+path = "../../🧪️tests/🔬️ordinal/🦀️.rs"

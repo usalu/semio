@@ -1,0 +1,118 @@
+[
+  {
+    "shape": "default-insert",
+    "rows": [
+      [
+        "xml",
+        "type/old"
+      ],
+      [
+        "rels",
+        "type/rel"
+      ]
+    ],
+    "expect": [
+      [
+        "xml",
+        "type/old"
+      ],
+      [
+        "bin",
+        "type/bin"
+      ],
+      [
+        "rels",
+        "type/rel"
+      ]
+    ]
+  },
+  {
+    "shape": "default-remove",
+    "rows": [
+      [
+        "xml",
+        "type/old"
+      ],
+      [
+        "rels",
+        "type/rel"
+      ]
+    ],
+    "expect": [
+      [
+        "rels",
+        "type/rel"
+      ]
+    ]
+  },
+  {
+    "shape": "override-update",
+    "rows": [
+      [
+        "/xl/a.xml",
+        "type/old"
+      ],
+      [
+        "/xl/b.xml",
+        "type/second"
+      ]
+    ],
+    "expect": [
+      [
+        "/xl/a.xml",
+        "type/new"
+      ],
+      [
+        "/xl/b.xml",
+        "type/second"
+      ]
+    ]
+  },
+  {
+    "shape": "override-move",
+    "rows": [
+      [
+        "/xl/a.xml",
+        "type/old"
+      ],
+      [
+        "/xl/b.xml",
+        "type/second"
+      ]
+    ],
+    "expect": [
+      [
+        "/xl/b.xml",
+        "type/second"
+      ],
+      [
+        "/xl/a.xml",
+        "type/old"
+      ]
+    ]
+  },
+  {
+    "shape": "empty"
+  },
+  {
+    "shape": "both-lists"
+  },
+  {
+    "shape": "mixed-edits"
+  },
+  {
+    "shape": "two-removals"
+  },
+  {
+    "shape": "empty-modification"
+  },
+  {
+    "shape": "part-change"
+  },
+  {
+    "shape": "relationship-change"
+  },
+  {
+    "shape": "comment-change"
+  }
+]

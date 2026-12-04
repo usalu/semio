@@ -1,6 +1,6 @@
 /** 🔁️ Contract: an inventory that follows a live tree pays for the dirty owners only, and a path that keeps changing seals as volatile within a bound instead of repeating forever. */
 import {expect,test} from "bun:test";
-import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
+import {cp,mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {followBoundV1,settleInventoryRoundsV1} from "../🟦️.ts";
@@ -151,3 +151,38 @@ test("the budget is exact: below the limit the owners are followed, at it the re
   for(let round=0;round<3*limits.repairRounds;round++)for(const sealable of[true,false])expect(followBoundV1({round,limit:limits.repairRounds,sealable})).toBe(round<limits.repairRounds?"follow":sealable?"seal":"fail");
 });
 
+
+test("a held snapshot is walked and hashed once while the live tree is edited all the time: one attempt, the membership digest of the cut, no owner forgotten (real walk and hash)",async()=>{
+  const base=await mkdtemp(join(tmpdir(),"inventory-held-")),live=join(base,"live"),cut=join(base,"cut"),reference=join(base,"reference");
+  try{
+    for(let at=0;at<40;at++){await mkdir(join(live,"owner-"+at),{recursive:true});await writeFile(join(live,"owner-"+at,"package.json"),"{}");}
+    await cp(live,cut,{recursive:true});await cp(live,reference,{recursive:true});
+    let edits=0,running=true;
+    const editor=(async()=>{for(let at=0;running;at++){const name=join(live,"owner-"+(at%40));await rm(name,{recursive:true,force:true});await mkdir(name,{recursive:true});await writeFile(join(name,"package.json"),String(at));edits++;await new Promise(accept=>setTimeout(accept,1));}})();
+    const attempts:number[]=[],forgotten:string[]=[];
+    const outcome=await settleInventoryRoundsV1({
+      limits,orNothing:false,immutable:true,
+      attempt:async round=>{attempts.push(round);const files=await workspaceBuildFilesV1(cut);await new Promise(accept=>setTimeout(accept,40));return buildGraphMembershipV1(cut,files);},
+      follow:error=>({membership:(error as {code?:string}).code==="BUILD_MEMBERSHIP_CHANGED",paths:(error as {paths?:string[]}).paths??[]}),
+      forget:paths=>{forgotten.push(...paths);return [];},
+    });
+    running=false;await editor;
+    expect(edits,"the live tree really changed during the read").toBeGreaterThan(10);
+    expect(attempts).toEqual([1]);expect(forgotten).toEqual([]);expect(outcome.volatile).toEqual({paths:[],owners:[]});
+    expect(outcome.value).toBe(await buildGraphMembershipV1(reference,await workspaceBuildFilesV1(reference)));
+  }finally{await rm(base,{recursive:true,force:true});}
+});
+
+test("a failure of a read of a held snapshot that names no path is a defect and ends the read at once: nothing is followed, forgotten or waited for",async()=>{
+  const {state,ports}=world({"noise.txt":["owner-2"]},()=>["noise.txt"]);
+  await expect(settleInventoryRoundsV1({...ports,immutable:true,follow:()=>({membership:false,paths:[]})})).rejects.toThrow("moved");
+  expect(state.rounds).toBe(1);expect(state.lines).toEqual([]);
+  expect(state.checks).toBe(OWNERS);
+});
+
+test("a membership change of a held snapshot that keeps naming the same path is followed once with only its readers observed again, then ends the read",async()=>{
+  const {state,ports}=world({"noise.txt":["owner-2"]},()=>["noise.txt"]);
+  await expect(settleInventoryRoundsV1({...ports,immutable:true})).rejects.toThrow("moved");
+  expect(state.rounds).toBe(2);expect(state.lines).toHaveLength(1);
+  expect(state.checks).toBe(OWNERS+1);
+});

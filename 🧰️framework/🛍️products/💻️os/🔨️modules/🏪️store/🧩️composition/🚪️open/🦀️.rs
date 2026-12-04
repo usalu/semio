@@ -136,6 +136,7 @@ pub trait MemberOpenOperation {
     fn step(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<MemberOpenStep<Self::Member>,OriginalTurnFailure>;
     fn close_step(&mut self, parent:&semio_framework_job::OriginalCallerSourceParent, cx: &mut StepContext<'_>) -> Result<RetainedCloneStep, OriginalTurnFailure>;
     fn terminal_is_empty(&self) -> bool;
+    fn close_diagnostic(&self) -> &'static str { "member-open" }
     fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
     fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError>;
     fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;

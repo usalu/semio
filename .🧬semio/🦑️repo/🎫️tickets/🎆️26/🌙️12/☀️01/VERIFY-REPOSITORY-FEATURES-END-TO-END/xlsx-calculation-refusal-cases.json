@@ -1,0 +1,36 @@
+[
+  {
+    "reason": "wrong_part",
+    "message": "calculation properties require the workbook part"
+  },
+  {
+    "reason": "missing_root",
+    "message": "missing workbook element"
+  },
+  {
+    "reason": "invalid_root",
+    "message": "invalid workbook element"
+  },
+  {
+    "reason": "duplicate",
+    "message": "duplicate workbook calculation properties"
+  },
+  {
+    "reason": "invalid_authored",
+    "message": "expected a workbook calculation properties element"
+  },
+  {
+    "reason": "position",
+    "message": "workbook calculation properties position is out of bounds"
+  },
+  {
+    "reason": "unbound",
+    "name": "表:计算",
+    "message": "unbound XML namespace prefix in element 表:计算"
+  },
+  {
+    "reason": "unbound",
+    "name": "表表表表表表表表表表表表表表表表表表表表表表表表表表表表表表表:计算",
+    "message": "unbound XML namespace prefix in element 表表表表表表表表表表表表表表表表表表表表表表表表表表表表表表表:计算"
+  }
+]

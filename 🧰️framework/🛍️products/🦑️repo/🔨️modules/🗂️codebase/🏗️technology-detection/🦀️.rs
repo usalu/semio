@@ -1,6 +1,52 @@
 //! 🏗️ Technology detection of the codebase: the technology and bundle detection that gives every path its owning bundle. See [`super`].
 
 use super::*;
+use std::sync::Arc;
+
+const TECHNOLOGY_GROUPS: &[&str] = &["🔨️modules", "🛍️products", "🔌️plugins"];
+const BUNDLE_GROUPS: &[&str] = &["🔨️modules", "🗿️artifacts", "sites"];
+
+pub(super) struct TechnologyInventory {
+    technologies: Vec<Technology>,
+    by_name: HashMap<String, usize>,
+    by_root: HashMap<String, (usize, usize)>,
+}
+
+impl TechnologyInventory {
+    fn new(technologies: Vec<Technology>) -> Self {
+        let mut inventory = Self { technologies, by_name: HashMap::new(), by_root: HashMap::new() };
+        for (ti, technology) in inventory.technologies.iter().enumerate() {
+            inventory.by_name.entry(technology.name.clone()).or_insert(ti);
+            for (bi, bundle) in technology.bundles.iter().flatten().enumerate() {
+                let root = normalize_path(&bundle.root);
+                if !root.is_empty() { inventory.by_root.entry(root).or_insert((ti, bi)); }
+            }
+        }
+        inventory
+    }
+
+    fn owner(&self, path: &str) -> Option<&Bundle> {
+        let normalized = normalize_path(path);
+        let mut ancestor = normalized.as_str();
+        loop {
+            if let Some(&(technology, bundle)) = self.by_root.get(ancestor) {
+                return self.technologies[technology].bundles.as_ref()?.get(bundle);
+            }
+            ancestor = ancestor.rsplit_once('/')?.0;
+        }
+    }
+
+    fn bundle_id(&self, bundle: &Bundle) -> String {
+        let (technology, code) = split_bundle_name(&bundle.name);
+        let emoji = self.by_name.get(technology)
+            .map_or_else(|| emoji_text(derive_technology_kind(technology).as_str()), |&index| technology_kind_emoji(&self.technologies[index]));
+        format!("{emoji}{}{}{}", flat(technology), bundle_kind_emoji(bundle), flat(code))
+    }
+}
+
+fn visible(name: &str) -> bool {
+    !name.starts_with('.') && !matches!(name, "node_modules" | "target" | "temp")
+}
 
 //#region 🗂️Codebase
 //#region 🏗️Technologies
@@ -32,7 +78,7 @@ impl Codebase {
 
     /// 🧬️ Infers a bundle kind from a bundle's own `package.json` or `project.json`.
     pub fn derive_bundle_kind(&self, root: &str) -> BundleKind {
-        for config in ["package.json", "project.json"] {
+        for config in ["package.json", "project.json", "📋️project.json"] {
             let Some(content) = self.read_text(&format!("{root}/{config}")) else { continue };
             let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) else { continue };
             let Some(raw) = value.get("bundleKind").and_then(serde_json::Value::as_str) else { continue };
@@ -61,10 +107,8 @@ impl Codebase {
 
     /// 🧱️ Reads the `sourceRoot` and `tags` a bundle's project or package manifest declares.
     fn apply_manifest(&self, bundle: &mut Bundle) {
-        let mut config = format!("{}/project.json", bundle.root);
-        if !self.exists(&config) {
-            config = format!("{}/package.json", bundle.root);
-        }
+        let Some(config) = ["project.json", "📋️project.json", "package.json"].into_iter()
+            .map(|name| format!("{}/{}", bundle.root, name)).find(|path| self.exists(path)) else { return };
         let Some(content) = self.read_text(&config) else { return };
         let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) else { return };
         bundle.source_root = value.get("sourceRoot").and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
@@ -84,31 +128,81 @@ impl Codebase {
 
     /// 🏠️ Walks the repository root and returns every technology with its bundles.
     pub fn technologies(&self) -> Vec<Technology> {
+        self.technology_inventory().technologies.clone()
+    }
+
+    fn technology_inventory(&self) -> Arc<TechnologyInventory> {
         let mut cache = self.technologies.lock().expect("technology cache");
-        if let Some(cached) = cache.as_ref() {
-            return cached.clone();
-        }
-        let loaded = self.load_technologies();
-        *cache = Some(loaded.clone());
-        loaded
+        Arc::clone(cache.get_or_insert_with(|| Arc::new(TechnologyInventory::new(self.load_technologies()))))
     }
 
     /// 🔃️ Every bundle of every technology, in technology order.
     pub fn bundles(&self) -> Vec<Bundle> {
-        self.technologies().into_iter().flat_map(|technology| technology.bundles.unwrap_or_default()).collect()
+        self.technology_inventory().technologies.iter().flat_map(|technology| technology.bundles.iter().flatten().cloned()).collect()
+    }
+
+    fn physical_dirs(&self, root: &str) -> Vec<String> {
+        let mut directories: Vec<_> = std::fs::read_dir(self.root_dir.join(root)).into_iter().flatten().flatten()
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| visible(name)).collect();
+        directories.sort();
+        directories
+    }
+
+    fn technology_groups(&self, parent: &str, candidates: &mut Vec<(String, bool)>) {
+        for folder in self.physical_dirs(parent).into_iter().filter(|name| TECHNOLOGY_GROUPS.contains(&name.as_str())) {
+            let group = format!("{parent}/{folder}");
+            candidates.push((group.clone(), true));
+            for child in self.physical_dirs(&group) {
+                let path = format!("{group}/{child}");
+                if self.root_dir.join(&path).to_string_lossy().encode_utf16().count() > 256 { continue; }
+                candidates.push((path.clone(), true));
+                self.technology_groups(&path, candidates);
+            }
+        }
+    }
+
+    fn bundle_roots(&self, technology: &str, modern: bool) -> Vec<(String, String, bool)> {
+        let mut roots = Vec::new();
+        for child in self.physical_dirs(technology) {
+            let root = format!("{technology}/{child}");
+            if child == "sites" || modern && BUNDLE_GROUPS.contains(&child.as_str()) {
+                for member in self.physical_dirs(&root) {
+                    roots.push((format!("{root}/{member}"), member, child == "sites"));
+                }
+            } else if !modern || !matches!(child.as_str(), "📦️packages" | "🧪️tests" | "🧫️fixtures" | "🔮️oracles" | "🧬️schema") {
+                roots.push((root, child, false));
+            }
+        }
+        roots
     }
 
     /// 📖️ The uncached technology walk.
     fn load_technologies(&self) -> Vec<Technology> {
         let mut technologies = Vec::new();
-        for name in read_dir_names(&self.root_dir, true) {
-            if !self.is_technology_dir(&name) {
-                continue;
-            }
-            let raw_name = name.strip_prefix('@').unwrap_or(&name).to_string();
+        let mut candidates = Vec::new();
+        for name in self.physical_dirs("") {
+            self.technology_groups(&name, &mut candidates);
+            candidates.push((name, false));
+        }
+        candidates.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+        let roots: Vec<_> = candidates.into_iter().filter_map(|(name, modern)| {
+            let matter = self.front_matter(&format!("{name}/README.md"));
+            if modern {
+                let marker = matter.as_ref()?;
+                if marker["name"].as_str().is_none_or(str::is_empty)
+                    || !matches!(marker["kind"].as_str().map(str::to_ascii_lowercase).as_deref(), Some("user" | "infrastructure" | "research"))
+                { return None; }
+            } else if !self.is_technology_dir(&name) { return None; }
+            Some((name, modern, matter))
+        }).collect();
+        let owners: BTreeSet<_> = roots.iter().map(|(root, _, _)| root.as_str()).collect();
+        for (name, modern, matter) in &roots {
+            let raw_name = name.strip_prefix('@').unwrap_or(name).to_string();
             let mut technology_name = raw_name.clone();
             let mut technology_kind = derive_technology_kind(&raw_name);
-            if let Some(matter) = self.front_matter(&format!("{name}/README.md")) {
+            if let Some(matter) = matter {
                 if let Some(declared) = matter.get("name").and_then(serde_json::Value::as_str) {
                     if !declared.is_empty() {
                         technology_name = declared.to_string();
@@ -128,61 +222,25 @@ impl Codebase {
                 .and_then(|matter| matter.get("emoji").and_then(serde_json::Value::as_str).map(str::to_string))
                 .unwrap_or_default();
             let mut bundles = Vec::new();
-            for sub in read_dir_names(&self.root_dir.join(&name), true) {
-                if sub.starts_with('.') || sub == "node_modules" {
-                    continue;
-                }
-                if sub == "sites" {
-                    for site in read_dir_names(&self.root_dir.join(&name).join(&sub), true) {
-                        if site.starts_with('.') || site == "node_modules" {
-                            continue;
-                        }
-                        let root = format!("{name}/{sub}/{site}");
-                        let mut bundle = Bundle {
-                            name: format!("{technology_name}/{site}"),
-                            root: root.clone(),
-                            source_root: String::new(),
-                            technology_name: technology_name.clone(),
-                            tags: Vec::new(),
-                            kind: BundleKind::Site,
-                            emoji: self.bundle_emoji(&root),
-                            packages: self.load_packages(&root),
-                        };
-                        self.apply_manifest(&mut bundle);
-                        bundles.push(bundle);
-                    }
-                    continue;
-                }
-                let root = format!("{name}/{sub}");
+            for (root, sub, site) in self.bundle_roots(name, *modern) {
+                if owners.contains(root.as_str()) { continue; }
+                let code = if *modern { sub.trim_start_matches(|character: char| !character.is_alphanumeric()) } else { &sub };
                 let mut bundle = Bundle {
-                    name: format!("{technology_name}/{sub}"),
+                    name: format!("{technology_name}/{}", if code.is_empty() { &sub } else { code }),
                     root: root.clone(),
                     source_root: String::new(),
                     technology_name: technology_name.clone(),
                     tags: Vec::new(),
-                    kind: self.derive_bundle_kind(&root),
+                    kind: if site { BundleKind::Site } else { self.derive_bundle_kind(&root) },
                     emoji: self.bundle_emoji(&root),
                     packages: self.load_packages(&root),
                 };
                 self.apply_manifest(&mut bundle);
                 bundles.push(bundle);
             }
-            technologies.push(Technology { name: technology_name, root: name, kind: technology_kind, emoji, bundles: Some(bundles) });
+            technologies.push(Technology { name: technology_name, root: name.clone(), kind: technology_kind, emoji, bundles: Some(bundles) });
         }
         technologies
-    }
-
-    /// 🔎️ The emoji a technology code resolves to, falling back to its derived kind.
-    fn resolve_technology_emoji(&self, technology_code: &str) -> String {
-        for technology in self.technologies() {
-            if technology.name == technology_code {
-                if !technology.emoji.is_empty() {
-                    return technology.emoji;
-                }
-                break;
-            }
-        }
-        derive_technology_kind(technology_code).as_str().to_string()
     }
 
     /// 🆔️ The emoji id of a technology.
@@ -192,25 +250,23 @@ impl Codebase {
 
     /// 🎁️ The emoji id of a bundle.
     pub fn bundle_id(&self, bundle: &Bundle) -> String {
-        let (technology_code, bundle_code) = split_bundle_name(&bundle.name);
-        let technology_emoji = self.resolve_technology_emoji(&technology_code);
-        format!("{}{}{}{}", emoji_text(&technology_emoji), flat(&technology_code), bundle_kind_emoji(bundle), flat(&bundle_code))
+        self.technology_inventory().bundle_id(bundle)
+    }
+
+    /// 📍️ The id of the deepest bundle containing the path.
+    pub fn bundle_id_by_path(&self, path: &str) -> Option<String> {
+        let inventory = self.technology_inventory();
+        inventory.owner(path).map(|bundle| inventory.bundle_id(bundle))
     }
 
     /// 📂️ The bundle owning a path — the deepest matching bundle root.
     pub fn bundle_by_path(&self, path: &str) -> Option<Bundle> {
-        let normalized = normalize_path(path);
-        let mut best: Option<Bundle> = None;
-        let mut matched = 0usize;
-        for bundle in self.bundles() {
-            let root = normalize_path(&bundle.root);
-            if (normalized.starts_with(&format!("{root}/")) || normalized == root) && root.len() > matched {
-                matched = root.len();
-                best = Some(bundle);
-            }
-        }
-        best
+        self.technology_inventory().owner(path).cloned()
     }
 }
 //#endregion 🏗️Technologies
 //#endregion 🗂️Codebase
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

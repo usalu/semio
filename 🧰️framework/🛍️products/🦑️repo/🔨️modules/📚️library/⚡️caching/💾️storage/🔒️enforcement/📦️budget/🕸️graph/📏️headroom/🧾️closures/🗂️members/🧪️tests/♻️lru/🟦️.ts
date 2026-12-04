@@ -1,4 +1,6 @@
 import{afterAll,expect,test}from"bun:test";
+import openingCheckpointCases from "./🧾️opening-checkpoint.json" with {type:"json"};
+import cancellationCases from "./🧾️cancellation.json" with {type:"json"};
 import{closeSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync,writeSync}from"node:fs";
 import{createHash}from"node:crypto";
 import{tmpdir}from"node:os";
@@ -52,11 +54,25 @@ test("a dry run plans without leases or removals, the own namespace is excluded 
  const now=Date.now(),specs:Spec[]=[{group:"contexts/"+"e".repeat(64),leaves:[{name:leaf(6,0),bytes:700}],ageMs:9*HOUR},{group:"selections/"+"f".repeat(64),leaves:[{name:leaf(7,0),bytes:800}],ageMs:8*HOUR},{group:"contexts/"+"0".repeat(64),leaves:[{name:leaf(8,0),bytes:900}],ageMs:7*HOUR}],root=image(specs,now),before=files(root),taken:string[]=[];
  const plan=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),taken,{count:0}),control(),{targetBytes:1000,dryRun:true,exclude:["contexts/"+"e".repeat(64)],now});
  expect(plan).toMatchObject({usedBytes:2400,retiredGroups:2,retiredBytes:1700,remainingBytes:700,excluded:1,retiredFiles:0});expect(taken).toEqual([]);expect(files(root)).toEqual(before);
- let calls=0;const cut=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],{count:0}),control(()=>calls++>0),{targetBytes:0,now});
+ const released={count:0};const cut=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],released),control(()=>released.count>0),{targetBytes:0,now});
  expect(cut).toMatchObject({retiredGroups:1,cancelled:true,remainingBytes:1700});
  const within=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),taken,{count:0}),control(),{now});
  expect(within).toMatchObject({usedBytes:1700,targetBytes:policy.lowWaterBytes,retiredGroups:0,remainingBytes:1700});expect(taken).toEqual([]);
  await expect(scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],{count:0}),control(),{targetBytes:-1})).rejects.toThrow("exact-optional-graph-target-bytes-required");
+});
+
+for(const row of cancellationCases)test(`cancellation during optional ${row.scope} inventory leaves the cache intact`,async()=>{
+ const now=Date.now(),group="canonical",leaves=Array.from({length:row.leafCount},(_,i)=>({name:leaf(i,3),bytes:1}));
+ const root=image([{group,leaves,ageMs:HOUR}],now),before=files(root),controller=new AbortController(),taken:string[]=[];
+ const port=control(()=>controller.signal.aborted),options={targetBytes:row.targetBytes,now};
+ const work=row.scope==="groups"
+  ?scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),taken,{count:0}),port,options)
+  :scan.retireBuildGraphOptionalEntriesLruV1(root,group,port,options);
+ controller.abort();
+ const result=await work;
+ expect(result).toMatchObject({cancelled:true,retiredFiles:0});
+ expect(taken).toEqual([]);
+ expect(files(root)).toEqual(before);
 });
 
 test("the retired groups and the remaining bytes equal the independent Python model on 120 seeded caches",async()=>{
@@ -197,4 +213,26 @@ test("a pin dies with its holder: the pin file of a pid that is gone is removed 
  expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
  expect(readdirSync(join(root,"inflight"))).toEqual([]);release();
  const live=scan.pinInflightOptionalGroupV1(root,group);expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(true);live();expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
+});
+
+test("a held selected graph retains its checkpoints before the reader publishes its pin",async()=>{
+ const now=Date.now(),group="selections/"+"9".repeat(64),rows=[
+  {name:ocPack(0),bytes:100,ageMs:40*HOUR},{name:ocPack(1),bytes:45,ageMs:35*HOUR},
+  {name:record(1),bytes:29,ageMs:30*HOUR},{name:pack(1,"pack"),bytes:12,ageMs:30*HOUR}];
+ for(const row of openingCheckpointCases){
+  const root=agedImage(group,rows,now);
+  expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
+  const pins=scan.pinnedOptionalUnitsV1(root,row.held?group:undefined);
+  const result=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:0,now,pins});
+  const retained=files(root).filter(name=>name.startsWith("inference/"+group+"/oc/")).map(name=>name.slice(("inference/"+group+"/").length));
+  const leaves=rows.map(({name,bytes,ageMs})=>({name,bytes,newest:now-ageMs}));
+  const request=join(root,"oracle.json");
+  writeFileSync(request,JSON.stringify({cases:[{leaves,otherBytes:0,targetBytes:0,now,protectedMs:3600000,pinned:row.held}]}));
+  const reference=runToolSyncV1("python",["-I",oracle,request,"entries"],{encoding:"utf8"});
+  expect(reference.status,reference.stderr).toBe(0);
+  expect(JSON.parse(reference.stdout)[0].remainingBytes).toBe(row.remaining);
+  expect(result.remainingBytes).toBe(row.remaining);
+  expect(result.retiredFiles).toBe(rows.length-row.expected.length);
+  expect(retained).toEqual(row.expected);
+ }
 });

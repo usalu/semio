@@ -1,4 +1,8 @@
 {
+ "cooldown": [
+  {"mode": "between", "startMilliseconds": 1000, "pauseMilliseconds": 92383},
+  {"mode": "settled", "startMilliseconds": 1000, "pauseMilliseconds": 92383}
+ ],
  "decide": [
   {
    "name": "m07 swapped out: resident 1.0 GB, heap 2.5 GB, external 1.6 GB",

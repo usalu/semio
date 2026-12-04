@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "log",
+      "result"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "log": {
+        "type": "string"
+      },
+      "result": {
+        "enum": [
+          "pending",
+          "refused",
+          "found"
+        ]
+      }
+    }
+  }
+}

@@ -229,7 +229,7 @@ impl<'ctx> PointerCtx<'ctx> {
         #[cfg(not(target_arch = "wasm32"))]
         let parked = !self.plugins.pending_extension_invocations.is_empty();
         let armed_work = !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
-            || self.input.suggestion_search.is_some() || self.settle.deferred_document_load.is_some() || !self.settle.held_host_effects.is_empty();
+            || self.input.suggestion_search.is_some() || self.settle.deferred_document_load.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
         self.opening.icon_export.as_ref().is_some_and(|batch|batch.running()) || self.opening.video_render_running() || semio_renderer_wgpu_ui_engine::retained_ui_engine::ui_document_close_pending() || settle_pump_owes(self.settle.settling, self.docs.session.is_some(), armed_work, &self.settle.owed_refresh_scope, self.settle.settle_pump.owed, computing)
     }
@@ -305,13 +305,23 @@ impl<'ctx> PointerCtx<'ctx> {
     /// block2d session in a debug build, then still ~0.75 s for the three section reads alone (ticket
     /// 26/09/23 slice WG8).
     pub async fn advance_owed_refresh(&mut self) {
-        if let Some(rendering) = self.settle.settle_pump.rendering.as_ref() {
-            let Some(rendered) = rendering.take() else { return };
-            self.settle.settle_pump.rendering = None;
-            if let Err(error) = self.as_window_actions().refresh_ui_rendered(UiDirtyScope::None, Some(rendered)).await {
+        if let Some((scope, rendering)) = self.settle.settle_pump.rendering.take() {
+            let Some(rendered) = rendering.take() else {
+                self.settle.settle_pump.rendering = Some((scope, rendering));
+                return;
+            };
+            if semio_framework_job::runtime_diagnostics_enabled() {
+                semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+                    "[TRACE] wgpu-shell refresh ready instance={} surfaces={} successor_owed={}",
+                    rendered.instance_id, rendered.surfaces.len(), !self.settle.owed_refresh_scope.asks_for_nothing()
+                ));
+            }
+            if let Err(error) = self.as_window_actions().refresh_ui_rendered(scope, Some(rendered)).await {
                 debug_log(&format!("[TRACE] wgpu-shell settle pump refresh failed: {error}"));
             }
-            return;
+            if self.settle.owed_refresh_scope.asks_for_nothing() {
+                return;
+            }
         }
         let Some(session) = self.docs.session.clone() else {
             if let Err(error) = self.as_window_actions().refresh_ui(UiDirtyScope::None).await {
@@ -322,7 +332,7 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).cloned() else { return };
         self.docs.drain_retained_document_arenas();
         self.as_session().sync_dock();
-        let scope = self.settle.owed_refresh_scope.clone();
+        let scope = self.settle.take_owed_refresh();
         let view_state = semio_renderer_wgpu_shell_session::LiveViewState(self.as_session().live_view_state(&session));
         let mut jobs = Vec::new();
         for (window_id, window_kind_id) in self.dock.dock.window_instances() {
@@ -349,7 +359,13 @@ impl<'ctx> PointerCtx<'ctx> {
             measures: scope.wants_section(UiDirtySection::Measures),
             tools: scope.wants_section(UiDirtySection::Tools) && !self.docs.tool_panel_tabs(&self.prefs).is_empty(),
         };
-        self.settle.settle_pump.rendering = Some(ShellDetached::spawn(render_refresh_detached(program, session.instance_id, jobs, sections, panel_view, view_state)));
+        if semio_framework_job::runtime_diagnostics_enabled() {
+            semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!(
+                "[TRACE] wgpu-shell refresh start instance={} surfaces={} full={}",
+                session.instance_id, jobs.len(), matches!(&scope, UiDirtyScope::Full)
+            ));
+        }
+        self.settle.settle_pump.rendering = Some((scope, ShellDetached::spawn(render_refresh_detached(program, session.instance_id, jobs, sections, panel_view, view_state))));
     }
 
     pub async fn open_context_menu(&mut self, x: f32, y: f32, hit: Option<HitTarget<ActionDescriptor>>) {

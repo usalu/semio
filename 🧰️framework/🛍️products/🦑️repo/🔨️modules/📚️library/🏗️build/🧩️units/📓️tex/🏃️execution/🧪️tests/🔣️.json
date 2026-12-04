@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "aux": [
+    {"text":"\\relax\n  \\newlabel{b}{{2}{2}}\r\n\\bibcite{p}{1}\n\\@writefile{toc}{a}\n\\newlabel{a}{{1}{1}}\n\\@writefile{toc}{b}\n\\bibdata{x}\n\\gdef\\ignored{value}\n", "expected":"\\newlabel{a}{{1}{1}}\n\\newlabel{b}{{2}{2}}\n\\bibcite{p}{1}\n\\@writefile{toc}{a}\n\\@writefile{toc}{b}\n\\bibdata{x}"},
+    {"text":"\\relax\n\\@writefile{foo}{ignored}\n", "expected":""},
+    {"text":"\\bibcite{z}{2}\n\\bibstyle{plain}\n\\bibcite{a}{1}\n\\@writefile{lof}{figure}", "expected":"\\bibcite{a}{1}\n\\bibcite{z}{2}\n\\bibstyle{plain}\n\\@writefile{lof}{figure}"}
+  ],
+  "files": {
+    "notes/base.tex": "\\documentclass{article}\n\\begin{document}\n\\section{Base}\\label{base}\nBibliography-free source.\n\\end{document}\n",
+    "notes/ref.tex": "\\documentclass{article}\n\\usepackage{xr}\n\\externaldocument{base}\n\\makeatletter\n\\@ifundefined{r@base}{\\PackageError{unit-fixture}{Missing base auxiliary}{The declared base dependency should be available.}}{}\n\\makeatother\n\\begin{document}\nReference \\ref{base}.\n\\end{document}\n"
+  },
+  "documents": ["tex:notes/base", "tex:notes/ref"],
+  "runCases": [
+    {"name": "cold", "edit": null, "changed": [true, true], "cutoff": 0},
+    {"name": "warm", "edit": null, "changed": [false, false], "cutoff": 0},
+    {"name": "body", "edit": ["Bibliography-free source.", "The document body changed."], "changed": [true, false], "cutoff": 1},
+    {"name": "bodyWarm", "edit": null, "changed": [false, false], "cutoff": 0},
+    {"name": "label", "edit": ["\\section{Base}", "\\section{Updated heading}"], "changed": [true, true], "cutoff": 1},
+    {"name": "labelWarm", "edit": null, "changed": [false, false], "cutoff": 0}
+  ],
+  "packageClosure": {
+    "files": {
+      "book.tex": "\\documentclass{local-book}\n\\begin{document}\n\\Demo\n\\end{document}\n",
+      "local-book.cls": "\\LoadClassWithOptions{base-book}\n\\RequirePackage{local-demo}\n",
+      "base-book.cls": "\\LoadClass{article}\n",
+      "local-demo.sty": "\\RequirePackage{local-demo}\n\\input{_.tex}\n",
+      "_.tex": "\\newcommand{\\Demo}{The project’s package was loaded.}\n"
+    },
+    "inputs": [
+      "_.tex",
+      "base-book.cls",
+      "local-book.cls",
+      "local-demo.sty"
+    ]
+  }
+}

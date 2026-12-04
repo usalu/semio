@@ -70,6 +70,21 @@
         "pressure": {"type": "boolean"}
       }
     },
+    "Inspection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "pinStatus", "candidates", "tombstones", "kept", "pressure"],
+      "properties": {
+        "version": {"const": 1},
+        "mode": {"const": "read-only"},
+        "pinStatus": {"const": "unverified"},
+        "candidates": {"$ref": "#/$defs/Retirement"},
+        "tombstones": {"type": "array", "items": {"$ref": "#/$defs/Key"}},
+        "kept": {"type": "integer", "minimum": 0},
+        "pressure": {"type": "boolean"},
+        "refused": {"type": "string"}
+      }
+    },
     "Retirement": {
       "type": "array",
       "items": {

@@ -38,11 +38,11 @@ export function prepareDocumentSurfaceV1(ports) {
 /** 👁️ CAD viewer journey through the shell's in-place viewer and editor role switch.
  * Usage: `bun cad-journey-viewer.ts [en|de ...]`.
  * @see ./journey-kit.ts */
-async function journey(browser: Browser, language: "en" | "de") {
+export async function runCadViewer(browser: Browser, language: "en" | "de", diagnostics = false) {
   const s = await session(browser, language);
   const { page, step, eventually } = s;
   const n = names[language], c = cad(page);
-  const captureArchive = process.env.CAD_CAPTURE_ROLE_ARCHIVE === "1";
+  const captureArchive = diagnostics && process.env.CAD_CAPTURE_ROLE_ARCHIVE === "1";
   const preparationRoutes: string[] = [], preparationFaults: string[] = [];
   const switchFailure = Promise.withResolvers<string>();
   page.on("console", message => {
@@ -92,7 +92,7 @@ async function journey(browser: Browser, language: "en" | "de") {
     };
   }, undefined, { timeout: 15_000 });
   try {
-    await observeRolePreparation(page, captureArchive);
+    if (diagnostics) await observeRolePreparation(page, captureArchive);
     await boot(s);
     await c.awaitDocumentLoaded();
     await eventually(async () => assert.ok((await objectIds()).length > 0), 30_000);
@@ -132,7 +132,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await search.fill(n.addObject, { timeout: 15_000 });
       await commandRow("addObject").first().waitFor({ state: "visible", timeout: 15_000 });
       await page.keyboard.press("Escape");
-      assert.equal(preparationRoutes.length, 2, "both role switches must prepare the existing document");
+      if (diagnostics) assert.equal(preparationRoutes.length, 2, "both role switches must prepare the existing document");
       return { before, edited, meshCount: scene.meshes.length, preparationRoutes };
     });
     if (captureArchive) {
@@ -154,4 +154,4 @@ async function journey(browser: Browser, language: "en" | "de") {
   }
 }
 
-await runJourneys("cad-journey-viewer", journey);
+if (import.meta.main) await runJourneys("cad-journey-viewer", (browser, language) => runCadViewer(browser, language, true));

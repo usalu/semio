@@ -601,3 +601,30 @@ fn an_empty_context_projects_nothing_but_the_repository_fallback_bundle() {
     let _ = std::fs::remove_dir_all(&empty);
 }
 //#endregion 🧱️Aggregates
+
+#[test]
+fn cursors_cancel_and_prune_physical_scope_inventory() {
+    let source = fixture("path-inventory.json");
+    let repository = Repository::new("cursor-inventory");
+    let root = repository.0.join("inventory");
+    for path in strings(&source, "files") {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "value").unwrap();
+    }
+    std::fs::write(root.join(".gitignore"),strings(&source, "ignore").join("\n")).unwrap();
+    #[cfg(unix)] std::os::unix::fs::symlink(&root,root.join("loop")).unwrap();
+    let codebase = Codebase::new(root);
+    for row in rows(&source, "cases") {
+        let mut files = Vec::new();
+        codebase.visit_scope_files_after(text(row,"directory"), text(row,"after"), &mut || true, &mut |path| {
+            files.push(path.to_owned());
+            files.len() < row["limit"].as_u64().unwrap() as usize
+        });
+        assert_eq!(files, strings(row,"paths"), "{row}");
+    }
+    let mut folders = Vec::new();
+    codebase.visit_scope_folders_after("", "a", &mut || true, &mut |path| { folders.push(path.to_owned()); true });
+    assert_eq!(folders, ["a/nested", "b"]);
+    assert!(!codebase.visit_scope_files_after("", "", &mut || false, &mut |_| panic!("cancelled visit")));
+}

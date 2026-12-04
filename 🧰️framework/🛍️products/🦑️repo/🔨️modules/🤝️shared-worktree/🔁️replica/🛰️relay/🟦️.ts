@@ -4,6 +4,7 @@ import {blobPathV1,copyVerifiedV1,ensureStoreDirectoryV1,largeBlobBytesV1,listOr
 import {hashFileV1} from "../../🚧️boundary/🟦️.ts";
 import {readRetirementV1} from "../../🩺️attest/🟦️.ts";
 import {aheadOf,gone,messageOf,pool,requireReplicaShapeV1,segmentName,storeReachableV1,throttled,token,type ReplicaSinkV1} from "../🟦️.ts";
+import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🚚️ What one relay round copied. */
 export type RelayResultV1=Readonly<{origins:number;blobs:number;segments:number;bytes:number}>;
@@ -197,10 +198,7 @@ export async function relayV1(options:RelayOptionsV1,signal:AbortSignal,sink:Rep
   }));
   ownSeen=ownSeen||await storeReachableV1(options.ownStore);
   }
-  await new Promise<void>(done=>{
-   const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
-   const timer=setTimeout(finish,interval);signal.addEventListener("abort",finish,{once:true});
-  });
+  await sleepUnlessAborted(interval,signal);
  }
  sink({version:1,event:"stopped",stage:"relay"});
 }

@@ -1,5 +1,6 @@
 import{fileURLToPath}from"node:url";
 import{relative}from"node:path";
+import * as path from "node:path";
 import{physicalSourceOriginV1}from"../../../../📥️inputs/🔏️revision/🟨️.mjs";
 import{captureCompilerBuildSourceClosureV1}from"../../🏗️compiler/🟦️.ts";
 import{test,expect}from"bun:test";
@@ -13,6 +14,7 @@ import ts from"typescript";
 import{withRepositoryTestArtifactsV1,repositoryTestArtifactRootV1}from"../../../../../../🧪️test/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import schema from"../../🧬️schema/🔣️.json";
 import fixture from"./🔣️.json";
+import diagnosticCases from"./🧫️diagnostic.json";
 import{buildSourceClosureStreamLoaderV1,buildSourceClosureIdentityV1,type BuildSourceClosureV1}from"../../🟦️.ts";
 import{closureRefusalV1,closureRefusalMessagesV1}from"../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
 import{runOwnedCommand}from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
@@ -57,6 +59,13 @@ const builtinTargetsV1=new Map([["node:fs","./.semio-captured-fs"],["fs","./.sem
 const referenceRedirectV1=(source:string,commonJs=false)=>{const parser=new Bun.Transpiler({loader:'js',target:'bun'}),targets=builtinTargetsV1,expected=parser.scan(source).imports.filter(row=>targets.has(row.path)).length,changes:{start:number;end:number;value:string}[]=[];let previous='',prior='';const token=(value:string)=>{prior=previous;previous=value;};for(let at=0;at<source.length;){const char=source[at]!;if(/\s/.test(char)){at++;continue;}if(char==='/'&&source[at+1]==='/'){at=source.indexOf('\n',at+2);if(at<0)break;continue;}if(char==='/'&&source[at+1]==='*'){const end=source.indexOf('*/',at+2);if(end<0)throw Error('Closed compiler comment required');at=end+2;continue;}if(char===String.fromCharCode(96)){at++;while(at<source.length){if(source[at]==='\\'){at+=2;continue;}if(source[at++]===String.fromCharCode(96))break;}token('literal');continue;}if(char==='"'||char==="'"){const start=at++,quote=char;while(at<source.length){if(source[at]==='\\'){at+=2;continue;}if(source[at++]===quote)break;}const raw=source.slice(start,at),value=raw.slice(1,-1);if(targets.has(value)&&(previous==='from'||previous==='import'||previous==='('&&(prior==='import'||!commonJs&&['require','__require'].includes(prior))))changes.push({start,end:at,value:JSON.stringify(targets.get(value))});token('literal');continue;}if(/[A-Za-z_$]/.test(char)){const start=at++;while(/[A-Za-z0-9_$]/.test(source[at]??''))at++;token(source.slice(start,at));continue;}token(char);at++;}if(changes.length!==expected)throw Error('Closed compiler builtin-read import coverage refused');let result=source;for(const change of changes.reverse())result=result.slice(0,change.start)+change.value+result.slice(change.end);if(parser.scan(result).imports.some(row=>targets.has(row.path)))throw Error('Mutable compiler builtin read remained');return result;};
 /** 🌳️ The module specifiers of a built-in read that the TypeScript syntax tree finds: static imports and re-exports, `import()` and (outside CommonJS) `require()` with a string literal. */
 const syntaxTreeSpecifiersV1=(text:string,commonJs:boolean)=>{const found:string[]=[],file=ts.createSourceFile("x.js",text,ts.ScriptTarget.ESNext,true,ts.ScriptKind.JS),visit=(node:ts.Node)=>{if((ts.isImportDeclaration(node)||ts.isExportDeclaration(node))&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier))found.push(node.moduleSpecifier.text);else if(ts.isCallExpression(node)&&node.arguments.length===1&&ts.isStringLiteral(node.arguments[0]!)&&(node.expression.kind===ts.SyntaxKind.ImportKeyword||!commonJs&&ts.isIdentifier(node.expression)&&["require","__require"].includes(node.expression.text)))found.push((node.arguments[0] as ts.StringLiteral).text);ts.forEachChild(node,visit);};visit(file);return found.filter(name=>builtinTargetsV1.has(name));};
+test("coverage refusal identifies the captured owner and matched count",()=>{
+ const parser={scan:()=>({imports:[{path:"node:fs"}]})};
+ for(const language of ["en","de"]){
+  const run=()=>redirectCapturedBuiltinReadsV1('const label="node:fs";',false,parser,builtinTargetsV1,(code,fields)=>closureRefusalV1(code,fields,{SEMIO_LANGUAGE:language}),"tools/sample.js");
+  expect(run).toThrow(/tools\/sample\.js.*1.*0/u);
+ }
+});
 const redirectCasesV1=[
  'import fs from"node:fs";import{readFileSync}from\'fs\';export*from"fs/promises";import"node:module";const a=await import("node:fs");const r=require("fs");const q=require ( \'module\' );',
  '// import x from "fs"\n/* import y from \'node:fs\' */import z from "fs";\nconst text=`import x from "fs"`;const s="import q from \'fs\'";x.from("fs");',
@@ -86,6 +95,27 @@ test("the built-in read redirect gives the tokenizer's result on every library f
  expect(changed).toBeGreaterThan(100);expect(agreed).toBeGreaterThan(300);expect(onlyNew).toBeLessThan(40);
  expect(()=>redirectCapturedBuiltinReadsV1('/* never closed\nimport x from "fs"',false,parser,builtinTargetsV1,closureRefusalV1)).toThrow();
  expect(redirectCapturedBuiltinReadsV1('const answer=42;',false,parser,builtinTargetsV1,closureRefusalV1)).toBe('const answer=42;');
+});
+
+
+test("builtin count refusal preserves its original cause and names the bounded captured module",()=>{
+ for(const row of diagnosticCases){
+  expect(syntaxTreeSpecifiersV1(row.source,row.commonJs)).toHaveLength(1);
+  const parser={scan:()=>({imports:[{path:"fs"},{path:"fs"}]})},original=Object.assign(new Error("original refusal"),{code:"original-code"});
+  let received:unknown;try{redirectCapturedBuiltinReadsV1(row.source,row.commonJs,parser,builtinTargetsV1,()=>original,row.module);}catch(error){received=error;}
+  expect(received).toBe(original);expect(original.code).toBe("original-code");
+  expect(original.message).toBe("original refusal [module="+JSON.stringify(row.module)+" mode="+row.mode+"]");
+ }
+});
+
+
+test("the captured loader supplies a relative module to both source modes",()=>{
+ const loader=buildSourceClosureStreamLoaderV1,start=loader.indexOf("const redirectParser="),end=loader.indexOf("const orderedSourceFiles=",start);
+ expect(start).toBeGreaterThan(0);expect(end).toBeGreaterThan(start);
+ const Parser=class{scan(){return{imports:[{path:"fs"},{path:"fs"}]}}},original=Object.assign(new Error("original refusal"),{code:"original-code"}),wrapper=new Function("Bun","redirectCapturedBuiltinReadsV1","refusal","path","value",loader.slice(start,end)+";return redirect")({Transpiler:Parser},redirectCapturedBuiltinReadsV1,()=>original,path,{root:path.join("root","workspace")});
+ for(const row of diagnosticCases){original.message="original refusal";expect(()=>wrapper(row.source,path.join("root","workspace",row.module),row.commonJs)).toThrow("original refusal [module="+JSON.stringify(row.module)+" mode="+row.mode+"]");}
+ expect(loader).toContain("redirect(transformed,name)");expect(loader).toContain("),name,true)");
+ const long="x".repeat(300);original.message="original refusal";expect(()=>wrapper('import x from "fs";',path.join("root","workspace",long),false)).toThrow("module="+JSON.stringify(long.slice(0,256))+" mode=esm");
 });
 
 const snapshotRowsV1=()=>{

@@ -137,6 +137,13 @@
     },
     {
       "scope": "prefix",
+      "action": "stop-group",
+      "keys": [
+        "T"
+      ]
+    },
+    {
+      "scope": "prefix",
       "action": "kill-task",
       "keys": [
         "k"
@@ -161,6 +168,13 @@
       "action": "copy-selection",
       "keys": [
         "y"
+      ]
+    },
+    {
+      "scope": "prefix",
+      "action": "filter-rows",
+      "keys": [
+        "i"
       ]
     },
     {

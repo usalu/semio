@@ -1,7 +1,8 @@
 import {expect,test} from "bun:test";
+import {Command,CommanderError,InvalidArgumentError,Option} from "commander";
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {ComponentsScript} from "../🟦️.ts";
+import {ComponentsScript,parseComponentIterationV1} from "../🟦️.ts";
 import {createNativeBuildCallerCapabilitiesV1} from "../../../🏗️build/📥️caller/🟦️.ts";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import law from "./🔣️.json" with {type:"json"};
@@ -20,6 +21,29 @@ test("component iteration retains its browser facet when opting into a managed s
  const command=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8");
  const materialization=readFileSync(new URL("../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/📦️materialization/🟦️.ts",import.meta.url),"utf8");
  expect(command).toContain(law.iterateSnapshot.flag);
- expect(command).toContain("iterateComponentV1(this.repoRoot, invocation, rest[0]!, control, network, snapshotSources)");
+ expect(command).toContain("iterateComponentV1(this.repoRoot, invocation, iteration!.pluginId, control, network, iteration!.snapshotSources)");
  expect(materialization).toContain(`facet:"${law.iterateSnapshot.facet}",invocation,control,network,${law.iterateSnapshot.buildOption}`);
+});
+
+test("component iteration parses the language-agnostic snapshot routing cases",()=>{
+ for(const c of law.iterateSnapshot.cases){
+  const parsed=parseComponentIterationV1(c.args);
+  const command=new Command().exitOverride().configureOutput({writeErr:()=>{}})
+   .allowExcessArguments(false).argument("<plugin-id>")
+   .addOption(new Option("--snapshot-sources").conflicts("sourceSnapshot"))
+   .option("--source-snapshot <path>","",value=>{
+    if(!value.trim()||value.startsWith("-"))throw new InvalidArgumentError("A source snapshot path is required");
+    return value;
+   });
+  let reference:ReturnType<typeof parseComponentIterationV1>;
+  try{
+   command.parse(c.args,{from:"user"});
+   const {snapshotSources,sourceSnapshot}=command.opts<{snapshotSources?:true;sourceSnapshot?:string}>();
+   const source=sourceSnapshot??snapshotSources;
+   reference={pluginId:command.args[0]!,...(source===undefined?{}:{snapshotSources:source})};
+  }catch(error){if(!(error instanceof CommanderError))throw error;}
+  const expected="invalid" in c?undefined:{pluginId:c.args[0],...(c.snapshot==null?{}:{snapshotSources:c.snapshot})};
+  expect(parsed).toEqual(expected);
+  expect(reference).toEqual(expected);
+ }
 });

@@ -2,6 +2,30 @@
 
 use super::*;
 use semio_framework::Fault;
+use semio_framework_job::{NativeEncoderWork, StepContext};
+use semio_framework_value::{NativeEncodeControl, ValueError};
+use semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender;
+
+/// 🧮️ Posts completed encoder Work to the turn when interaction revalidation ends.
+struct ReprojectionWorkSettlement<'turn, 'step> {
+    context: &'turn mut StepContext<'step>,
+    work: NativeEncoderWork,
+}
+
+impl Drop for ReprojectionWorkSettlement<'_, '_> {
+    fn drop(&mut self) {
+        self.context.consume_fuel(self.work.performed());
+    }
+}
+
+/// 🪢️ Lends the adopting turn's Work to the original forwarded encoder.
+struct ReprojectionIdentityWork<'work>(&'work mut NativeEncoderWork);
+
+impl IdentityWorkLender for ReprojectionIdentityWork<'_> {
+    fn lend(&mut self, control: &mut NativeEncodeControl<'_>, operation: &mut dyn FnMut(&mut NativeEncodeControl<'_>) -> Result<(), ValueError>) -> Result<(), ValueError> {
+        self.0.lend(control, |control| operation(control))
+    }
+}
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TimeTravelCtx<'ctx, A, M, X> {
     /// ⏭️ One budget of the waiting reprojection (design §16.6, gap N17), a remote change or this replica's own history
@@ -34,7 +58,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if self.stores.store.generation() != generation {
                     self.history.invalidate_cache();
                     self.as_dispatch().queue_base_moved();
-                    self.as_render().revalidate_interaction_on_document_change(identity).await?;
+                    if identity.needs_forwarded_work_lender() {
+                        let work = cx.native_encoder_work();
+                        let mut settlement = ReprojectionWorkSettlement { context: cx, work };
+                        identity.with_forwarded_work_lender(Box::new(ReprojectionIdentityWork(&mut settlement.work)), async |scoped| {
+                            self.as_render().revalidate_interaction_on_document_change(scoped).await
+                        }).await.map_err(|error| error.into_fault())??;
+                    } else {
+                        self.as_render().revalidate_interaction_on_document_change(identity).await?;
+                    }
                 }
                 self.note_time_travel_changed(true, true);
             }

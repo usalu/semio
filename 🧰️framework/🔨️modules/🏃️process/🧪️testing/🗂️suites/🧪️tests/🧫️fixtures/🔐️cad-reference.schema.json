@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 4096,
+  "not": {
+    "anyOf": [
+      {
+        "pattern": "[\\\\:\\u0000-\\u001f\\u007f]"
+      },
+      {
+        "pattern": "^/"
+      },
+      {
+        "pattern": "(^|/)(\\.\\.?|)(/|$)"
+      }
+    ]
+  }
+}

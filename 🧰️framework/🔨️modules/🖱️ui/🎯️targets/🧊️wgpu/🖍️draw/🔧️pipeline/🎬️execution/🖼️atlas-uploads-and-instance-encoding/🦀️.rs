@@ -63,7 +63,7 @@ impl UiPipelines {
 
     /// 🔹 Encodes one retained UI instance without collecting or traversing sibling layers.
     #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
-    pub fn encode_prepared_ui_scalar<'a>(
+    pub fn encode_prepared_ui_instances<'a>(
         &'a self,
         device: &gpu_device::Device,
         queue: &gpu_device::Queue,
@@ -72,15 +72,16 @@ impl UiPipelines {
         depth_view: &'a gpu_device::TextureView,
         frame_buffers: &'a mut FrameBuffers,
         raster_store: &'a RasterTextureTable,
-        instance: &UiInstance,
+        instances: &[UiInstance],
         raster_key: Option<&str>,
         scissor: Option<ScissorRect>,
         width: f32,
         height: f32,
         time_seconds: f32,
     ) -> Result<(), &'static str> {
+        let count = u32::try_from(instances.len()).map_err(|_| "prepared UI instance count overflowed")?;
         self.update_globals(queue, width, height, time_seconds);
-        let Some(buffer) = frame_buffers.ui_instances.upload(device, queue, std::slice::from_ref(instance), gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_ui_scalar") else {
+        let Some(buffer) = frame_buffers.ui_instances.upload(device, queue, instances, gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_ui_scalar") else {
             return Err("prepared UI scalar buffer admission failed");
         };
         let bind_group = match raster_key {
@@ -100,7 +101,7 @@ impl UiPipelines {
         pass.set_bind_group(0, bind_group, &[]);
         pass.set_vertex_buffer(0, self.resources.quad_vertex_buffer.slice(..));
         pass.set_vertex_buffer(1, buffer);
-        pass.draw(0..6, 0..1);
+        pass.draw(0..6, 0..count);
         Ok(())
     }
 

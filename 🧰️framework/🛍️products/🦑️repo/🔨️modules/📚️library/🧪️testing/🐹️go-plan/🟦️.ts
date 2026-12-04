@@ -8,7 +8,7 @@ const GO_OVERLAY_PROTOCOL=overlaySchema.definitions.Protocol.const;
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
-import { canonicalGoLanguageDirectoryV1, readCanonicalGoLayoutV1 as canonicalGoLayout, type CanonicalGoLayout } from "../../🔍️discovery/🐹️go-layout/🟦️.ts";
+import { canonicalGoHostAdapterPackageV1, canonicalGoLanguageDirectoryV1, readCanonicalGoLayoutV1 as canonicalGoLayout, type CanonicalGoLayout } from "../../🔍️discovery/🐹️go-layout/🟦️.ts";
 import { runOwnedCommand, OwnedCommandFailure } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { prepareTestCommandV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🚦️protocol/🟦️.ts";
 import { type CompilerAdmissionControl, requestedCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -31,7 +31,7 @@ export type CanonicalGoPlan = Readonly<{
 }>;
 
 const GO_LANGUAGE_DIRECTORY = canonicalGoLanguageDirectoryV1();
-const GO_HOST_ADAPTER_PACKAGE = "adapter";
+const GO_HOST_ADAPTER_PACKAGE = canonicalGoHostAdapterPackageV1();
 
 /** 🧭️Reads the package clause that opens one Go source, skipping leading whitespace, line comments and block comments. */
 function goPackageClause(source: string): string | null {

@@ -1,0 +1,6 @@
+[
+  {"operation":"exclusive","source":"first","destination":"second","error":"exists","after":["first","second"]},
+  {"operation":"exclusive","source":"first","destination":null,"error":null,"after":[null,"first"]},
+  {"operation":"exchange","source":"first","destination":"second","error":null,"after":["second","first"]},
+  {"operation":"exchange","source":"first","destination":null,"error":"missing","after":["first",null]}
+]

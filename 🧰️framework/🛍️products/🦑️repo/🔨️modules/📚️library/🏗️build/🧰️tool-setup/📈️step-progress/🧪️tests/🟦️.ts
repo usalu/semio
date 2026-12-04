@@ -3,11 +3,12 @@ import {expect,setDefaultTimeout,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {createIssuedResourceControlV1,createScriptProcessEnvelope,withRequestedIssuedResourceControlV1,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {readyStepOfV1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
 import tree from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧬️schema/🔣️.json" with {type:"json"};
 import {setupToolsV1,type ToolContextV1,type ToolRowV1} from "../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
-import {TOOL_STEP_POLICY_V1,ToolStepStalledV1,retryToolStepV1,runToolStepV1,toolStepAttemptsV1,toolStepLineV1,watchToolStepV1,type ToolStepNameV1,type ToolStepPortsV1} from "../🟦️.ts";
+import {TOOL_STEP_POLICY_V1,ToolStepStalledV1,retryToolStepV1,runToolStepV1,toolStepAttemptsV1,toolStepLineV1,watchDependencyPreparationV1,watchToolStepV1,type ToolStepNameV1,type ToolStepPortsV1} from "../🟦️.ts";
 
 setDefaultTimeout(30000);
 const python=testPythonV1(),here=import.meta.dir;
@@ -24,11 +25,12 @@ const signal=()=>new AbortController().signal;
 
 test("the oracle in Python agrees with the table on every stall decision, attempt count and heartbeat line, and the supervisor reads every line as the step it names",()=>{
  if(python===null)throw new Error("A Python 3 interpreter is required for the independent implementation");
- const run=spawnSync(python,["-I",join(here,"🐍️.py")],{input:JSON.stringify({policy:join(here,"../🧬️schema/🔣️.json"),patterns,stalled:fixture.stalled,attempts:fixture.attempts,lines:fixture.lines}),encoding:"utf8"});
+ const run=spawnSync(python,["-I",join(here,"🐍️.py")],{input:JSON.stringify({policy:join(here,"../🧬️schema/🔣️.json"),sdkSource:join(here,"../../../../⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🔗️derivative/🧬️schema/🔣️.json"),patterns,stalled:fixture.stalled,attempts:fixture.attempts,lines:fixture.lines,dependencyActivity:fixture.dependencyActivity}),encoding:"utf8"});
  if(run.status!==0)throw new Error(run.stderr);
- const oracle=JSON.parse(run.stdout) as {stalled:boolean[];attempts:number[];lines:{en:string;de:string}[];parsed:Record<"en"|"de",{step:string;done:number;bound:number}|null>[]};
+ const oracle=JSON.parse(run.stdout) as {stalled:boolean[];attempts:number[];lines:{en:string;de:string}[];parsed:Record<"en"|"de",{step:string;done:number;bound:number}|null>[];dependencyActivity:boolean[]};
  expect(oracle.stalled).toEqual(fixture.stalled.map(row=>row.expect));
  expect(oracle.attempts).toEqual(fixture.attempts.map(row=>row.expect));
+ expect(oracle.dependencyActivity).toEqual(fixture.dependencyActivity.map(row=>row.counts));
  fixture.stalled.forEach((row,index)=>expect(row.quiet>=TOOL_STEP_POLICY_V1.steps[row.step as ToolStepNameV1].stallSeconds,String(index)).toBe(row.expect));
  fixture.attempts.forEach(row=>expect(toolStepAttemptsV1(row.kind)).toBe(row.expect));
  fixture.lines.forEach((row,index)=>{
@@ -107,6 +109,63 @@ test("a watched phase ends when it says so and refuses with the typed refusal wh
  hung.advance(1800);hung.tick();
  const failure=(await refusal) as ToolStepStalledV1;
  expect(failure).toBeInstanceOf(ToolStepStalledV1);expect(failure.tool).toBe("dependencies");expect(failure.step).toBe("prepare");
+});
+
+test("the dependency prepare watchdog counts advancing issued counters and cancels its actual operation on silence",async()=>{
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:dependency-watch",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"dependency-prepare",0),time=clock();
+  const watch=watchDependencyPreparationV1(control,time.ports);
+  let ownedSignal:AbortSignal|undefined;
+  const running=watch.run(async owned=>{
+   ownedSignal=owned.signal;
+   await control.publish({resource:"javascript-installed-paths:900000",mode:"shared",elapsedMs:0});
+   await control.publish({resource:"nx:source-verification:200000",mode:"shared",elapsedMs:0});
+   for(const row of fixture.dependencyActivity){
+    time.advance(10);
+    await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:row.resource,mode:("mode" in row?row.mode:"shared") as "shared"|"exclusive",elapsedMs:0}));
+    time.tick();
+    expect(time.lines.at(-2)?.includes("): 0 of")).toBe(row.counts);
+   }
+   await new Promise<void>((_,reject)=>owned.signal.addEventListener("abort",()=>reject(owned.signal.reason),{once:true}));
+  }).catch(error=>error);
+  await settle();
+  for(let turn=0;turn<fixture.dependencyActivity.length*4&&time.lines.length<fixture.dependencyActivity.length*2;turn++)await settle();
+  expect(time.lines.length).toBe(fixture.dependencyActivity.length*2);
+  time.advance(1800);time.tick();
+  const error=await running;
+  expect(error).toBeInstanceOf(ToolStepStalledV1);
+  expect(ownedSignal?.reason).toBe(error);
+  expect(control.signal.aborted).toBe(false);
+  await watch.settled.catch(()=>undefined);
+  expect(time.beats).toEqual([]);
+ });
+});
+
+test("the dependency prepare heartbeat names the counted steps and their total instead of no size known",async()=>{
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:dependency-units",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"dependency-prepare",0),time=clock(),watch=watchDependencyPreparationV1(control,time.ports);
+  let release:()=>void=()=>undefined;
+  const running=watch.run(async owned=>{
+   await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:"native-artifact-input-read:16386",mode:"exclusive",elapsedMs:0}));time.tick();
+   await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:"native-artifact-input-verification:1525/9000",mode:"exclusive",elapsedMs:0}));time.tick();
+   await new Promise<void>(resolve=>{release=resolve;});return "done";
+  });
+  for(let turn=0;turn<8&&time.lines.length<4;turn++)await settle();
+  expect(time.lines).toEqual(["[tools] dependencies: preparing the stores / Vorbereitung der Speicher (16386 steps counted): 0 of 1800 s; no progress counted since the last byte, file or line","[tools] dependencies: preparing the stores / Vorbereitung der Speicher (16386 Schritte gezählt): 0 von 1800 s; kein Fortschritt seit dem letzten Byte, der letzten Datei oder Zeile","[tools] dependencies: preparing the stores / Vorbereitung der Speicher (1525 of 9000 steps): 0 of 1800 s; no progress counted since the last byte, file or line","[tools] dependencies: preparing the stores / Vorbereitung der Speicher (1525 von 9000 Schritten): 0 von 1800 s; kein Fortschritt seit dem letzten Byte, der letzten Datei oder Zeile"]);
+  release();expect(await running).toBe("done");watch.finish();
+ });
+});
+
+test("the open store ends the dependency watchdog while the owned operation continues",async()=>{
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:dependency-open",maximumElapsedMilliseconds:0},{},Date.now()),async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"dependency-prepare",0),time=clock(),watch=watchDependencyPreparationV1(control,time.ports);
+  let release:()=>void=()=>undefined,ownedSignal:AbortSignal|undefined;
+  const running=watch.run(async owned=>{ownedSignal=owned.signal;watch.finish();await new Promise<void>(resolve=>{release=resolve;});return "opened";});
+  await settle();await watch.settled;
+  time.advance(1800);time.tick();
+  expect(ownedSignal?.aborted).toBe(false);expect(time.beats).toEqual([]);
+  release();expect(await running).toBe("opened");
+ });
 });
 
 test("a stalled step is tried again up to the attempts of its kind with the backoff, told in both languages; the last stall, other failures and cancellations end the call unchanged",async()=>{

@@ -1,0 +1,1 @@
+{"initial":2,"grown":4,"requests":[{"name":"low","priority":8},{"name":"high","priority":1},{"name":"cancelled","priority":0},{"name":"medium","priority":4}],"expected":["high","medium"],"remaining":"low"}

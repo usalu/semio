@@ -12,6 +12,68 @@
   "iterateSnapshot": {
     "flag": "--snapshot-sources",
     "facet": "browser",
-    "buildOption": "snapshotSources"
+    "buildOption": "snapshotSources",
+    "cases": [
+      {
+        "args": [
+          "draw"
+        ],
+        "snapshot": null
+      },
+      {
+        "args": [
+          "draw",
+          "--snapshot-sources"
+        ],
+        "snapshot": true
+      },
+      {
+        "args": [
+          "draw",
+          "--source-snapshot",
+          "/retained/checkout"
+        ],
+        "snapshot": "/retained/checkout"
+      },
+      {
+        "args": [
+          "draw",
+          "--source-snapshot"
+        ],
+        "invalid": true
+      },
+      {
+        "args": [
+          "draw",
+          "--source-snapshot",
+          ""
+        ],
+        "invalid": true
+      },
+      {
+        "args": [
+          "draw",
+          "--source-snapshot",
+          "--snapshot-sources"
+        ],
+        "invalid": true
+      },
+      {
+        "args": [
+          "draw",
+          "--snapshot-sources",
+          "--source-snapshot",
+          "/retained/checkout"
+        ],
+        "invalid": true
+      },
+      {
+        "args": [
+          "draw",
+          "--unknown"
+        ],
+        "invalid": true
+      }
+    ]
   }
 }

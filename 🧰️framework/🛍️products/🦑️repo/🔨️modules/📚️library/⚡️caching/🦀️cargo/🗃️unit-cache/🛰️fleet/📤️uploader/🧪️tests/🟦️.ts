@@ -1,15 +1,16 @@
-import {afterAll,expect,test} from "bun:test";
+import {afterAll,expect,spyOn,test} from "bun:test";
 import Ajv from "ajv";
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
-import {cargoScratchBaseV1} from "../../../🧪️tests/🏖️scratch/🟦️.ts";
+import {tmpdir} from "node:os";
 import {publishUnitV1} from "../../../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1} from "../../📡️client/🟦️.ts";
 import {FLEET_POLICY_V1} from "../../🪪️identity/🟦️.ts";
 import {readBuildCountersV1} from "../../📊️counters/🟦️.ts";
 import {drainUploadsV1,enqueueUploadV1,retryJobV1,startUploaderV1,uploaderSpawnOptionsV1,type SpoolJobV1} from "../🟦️.ts";
-import {spoolBoundV1,spoolLengthV1} from "../../📏️spool-size/🟦️.ts";
+import {dropSpooledJobsV1,spoolBoundV1,spoolLengthV1,spooledLocalKeysV1} from "../../📏️spool-size/🟦️.ts";
+import {offeredV1} from "../🟦️.ts";
 import {claimHeldV1} from "../../../🔒️lock/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../../../../../../🏗️build/🔣️policy.json" with {type:"json"};
@@ -22,8 +23,8 @@ import {fleetCacheLocalPathV1} from "../../../../../../🏗️build/🌐️remot
 import {keyGapV1,registryCrateDirectoryV1} from "../../../🔏️key/🔗️sources/🟦️.ts";
 
 /** 🔁️ A unit the fleet cache did not take is queued again with a growing delay and given up after the declared attempts; a unit another machine stored meanwhile is not uploaded twice. */
-const fleet=FLEET_POLICY_V1,base=cargoScratchBaseV1(),scratch:string[]=[],servers:RemoteCacheServerV1[]=[],proxies:{stop(force?:boolean):void}[]=[];
-const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(base,"up-"+label+"-")));scratch.push(path);return path;};
+const fleet=FLEET_POLICY_V1,base=process.env.SEMIO_TEST_ARTIFACT_DIR||tmpdir(),scratch:string[]=[],servers:RemoteCacheServerV1[]=[],proxies:{stop(force?:boolean):void}[]=[];
+const directory=(label:string)=>{mkdirSync(base,{recursive:true});const path=realpathSync(mkdtempSync(join(base,"up-"+label+"-")));scratch.push(path);return path;};
 afterAll(async()=>{for(const proxy of proxies)proxy.stop(true);for(const server of servers)await server.stop().catch(()=>{});if(!process.env.SEMIO_TEST_KEEP)for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
 const platform={version:1,os:"darwin",arch:"arm64",host:"h",rustc:"3".repeat(64),toolchain:"",linker:"",cpu:""} as const;
@@ -57,8 +58,13 @@ test("a cache that refuses the upload (disk full on the server: PUT 500) gets th
  expect(enqueueUploadV1(root,job({key,localKey,cwd:out,queuedMs:Date.now()}))).toBe(true);
  const client=createFleetClientV1(readFleetSettingsV1(root,environment)!);
  const spooled=()=>readdirSync(state).filter(name=>name.endsWith(".json")).map(name=>({name,job:JSON.parse(readFileSync(join(state,name),"utf8")) as SpoolJobV1}));
- const first=await drainUploadsV1(root,environment,{idleMilliseconds:0});
- expect(first).toMatchObject({uploaded:0,failed:0,retried:1});expect(refusals).toBeGreaterThan(0);
+ const stop=new AbortController(),collect=spyOn(Bun,"gc").mockImplementation(()=>0);
+ const deadline=setTimeout(()=>stop.abort(),fleet.uploader.waitingPollMilliseconds+500);
+ try{
+  const first=await drainUploadsV1(root,environment,{idleMilliseconds:fleet.uploader.idleMilliseconds,signal:stop.signal});
+  expect(first).toMatchObject({uploaded:0,failed:0,retried:1});expect(refusals).toBeGreaterThan(0);
+  expect(collect).toHaveBeenCalledTimes(1);
+ }finally{clearTimeout(deadline);collect.mockRestore();}
  expect(spooled().length).toBe(1);expect(spooled()[0]!.job.attempts).toBe(1);expect(spooled()[0]!.job.notBeforeMs!).toBeGreaterThan(Date.now());expect(spooled()[0]!.job.claimed).toBe(false);
  const before=refusals;
  expect(await drainUploadsV1(root,environment,{idleMilliseconds:0}),"a job that is not due is left alone").toMatchObject({uploaded:0,failed:0});expect(refusals).toBe(before);expect(spoolLengthV1(root)).toBe(1);
@@ -296,3 +302,20 @@ test("the detached upload worker starts in the cache root, never in the working 
  const options=uploaderSpawnOptionsV1("/cache/root",{A:"1"});
  expect(options).toEqual({cwd:"/cache/root",env:{A:"1"},detached:true,stdio:"ignore",windowsHide:true});expect(options.cwd).not.toBe(process.cwd());
 });
+
+test("an offer whose entry is gone ends once as upload-entry-gone and is settled, so the next local hit does not offer it again; a retired entry takes its waiting job with it, counted once as upload-entry-retired",async()=>{
+ const cache=await startRemoteCacheServerV1({directory:directory("srv6"),host:"127.0.0.1",port:0,maximumBytes:2**30,maximumEntryBytes:2**28,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"w-token"}});servers.push(cache);
+ const cas=directory("cas6"),root=directory("cache6"),workspace=directory("work6");
+ const environment={SEMIO_REMOTE_CACHE_ENDPOINT:cache.url,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w-token",SEMIO_CAS_ROOT:cas,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:workspace};
+ const key="e".repeat(64),localKey="f".repeat(64);
+ expect(offeredV1(root,key)).toBe(false);
+ expect(enqueueUploadV1(root,job({key,localKey,offer:true,claimed:false,queuedMs:Date.now()}))).toBe(true);
+ expect(await drainUploadsV1(root,environment,{idleMilliseconds:0})).toMatchObject({uploaded:0,failed:1});
+ expect(spoolLengthV1(root)).toBe(0);expect(offeredV1(root,key)).toBe(true);
+ expect(readBuildCountersV1(workspace).skipReasons).toEqual({"upload-entry-gone":1});
+ const other="9".repeat(64);
+ expect(enqueueUploadV1(root,job({key:"8".repeat(64),localKey:other,claimed:false,queuedMs:Date.now()}))).toBe(true);
+ expect([...spooledLocalKeysV1(root)]).toEqual([other]);
+ expect(dropSpooledJobsV1(root,new Set(["0".repeat(64)]))).toBe(0);expect(spoolLengthV1(root)).toBe(1);
+ expect(dropSpooledJobsV1(root,new Set([other]))).toBe(1);expect(spoolLengthV1(root)).toBe(0);
+},60000);

@@ -12,10 +12,20 @@ const extensionVendorPrefix = "/🧩️extension-modules/🪞️vendor/🤝️by
 const productVendorPrefix = "/🔌️plugin-modules/🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/";
 
 const candidateFiles = (directory: string, base: string) => {
-  if (!["🧾️native-compiler-evidence.json", ".semio-artifact.json"].some(name => existsSync(join(directory, name)))) return;
+  const witness = join(directory, "🧾️diagnostic-provider.json");
+  let pinned: Set<string> | undefined;
+  if (existsSync(witness)) {
+    const owner = /^semio_s_plugin_flow_(brep|math)_component$/u.exec(base)?.[1];
+    const record = JSON.parse(readFileSync(witness, "utf8"));
+    if (!owner || record.version !== 1 || record.extensionId !== "flow-extension-" + owner ||
+        !Array.isArray(record.files) || !record.files.every((name: unknown) => typeof name === "string")) {
+      throw Error("Unexpected diagnostic provider identity");
+    }
+    pinned = new Set(record.files);
+  } else if (!["🧾️native-compiler-evidence.json", ".semio-artifact.json"].some(name => existsSync(join(directory, name)))) return;
   const support = new Set(["🌉️bridge.js", "🟨️.js", "🛂️.descriptor.semio", "🔣️.json", "🧾️receipt.json", base + ".js"]);
   const files = new Set(readdirSync(directory).filter(name =>
-    support.has(name) || (name.startsWith(base) && /^\.core[0-9]*\.wasm$/u.test(name.slice(base.length)))));
+    (!pinned || pinned.has(name)) && (support.has(name) || (name.startsWith(base) && /^\.core[0-9]*\.wasm$/u.test(name.slice(base.length))))));
   for (const name of ["🌉️bridge.js", base + ".js", base + ".core.wasm"]) {
     if (!files.has(name)) throw Error("Incomplete local component module " + name);
   }

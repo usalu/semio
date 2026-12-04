@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "manifests": [
+    "📦️packages/🦀️rust/Cargo.toml",
+    "🔌️plugin/📇️catalog/📦️packages/🦀️rust/Cargo.toml",
+    "🔌️plugin/📇️catalog/📜️definition/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🔢️binary/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🔺️mesh/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/💼️office/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🔤️text/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🖼️image/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🎵️media/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🧿️semio/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/📘️pdf/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🏠️bim/📦️packages/🦀️rust/Cargo.toml"
+  ],
+  "cadOutputs": [
+    "🧩️extensions/🛠️cad/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🦀️.rs",
+    "🧩️extensions/🛠️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🧩️component/🦀️.rs",
+    "🧩️extensions/🛠️cad/🧩️apps/✏️editors/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🧩️apps/✏️editors/🦀️.rs",
+    "🧩️extensions/🛠️cad/🧩️apps/✏️editors/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🧩️apps/✏️editors/🪪️registration/🦀️.rs",
+    "🧩️extensions/🛠️cad/🧩️apps/👁️viewers/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🧩️apps/👁️viewers/🦀️.rs",
+    "🧩️extensions/🛠️cad/🧩️apps/👁️viewers/🪪️registration/📦️packages/🦀️rust/Cargo.toml",
+    "🧩️extensions/🛠️cad/🧩️apps/👁️viewers/🪪️registration/🦀️.rs"
+  ],
+  "cases": [
+    {
+      "args": [
+        "prepare"
+      ],
+      "expected": "prepare"
+    },
+    {
+      "args": [
+        "prepare-catalog-definition"
+      ],
+      "expected": "prepare-catalog-definition"
+    },
+    {
+      "args": [
+        "contribution-check"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "prepare",
+        "extra"
+      ],
+      "expected": null
+    },
+    {
+      "args": [],
+      "expected": null
+    },
+    {
+      "args": [
+        "prepare-owner",
+        "stdio-cad"
+      ],
+      "expected": "prepare-owner"
+    },
+    {
+      "args": [
+        "prepare-owner",
+        "../escape"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "prepare-owner",
+        "STDIO"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "prepare-owner",
+        "stdio-cad",
+        "extra"
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        "prepare-owner"
+      ],
+      "expected": null
+    }
+  ]
+}

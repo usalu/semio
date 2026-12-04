@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RetainedActorChildRowQueryLaw",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "lifecycle"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "index",
+          "funded",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "result": {
+            "enum": [
+              "pending",
+              "end",
+              "ready",
+              "refused"
+            ]
+          }
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stagedReadable",
+        "publishedReadable",
+        "deniedClearRetains",
+        "paidClearEmpty",
+        "samePlacement"
+      ],
+      "properties": {
+        "stagedReadable": {
+          "const": false
+        },
+        "publishedReadable": {
+          "const": true
+        },
+        "deniedClearRetains": {
+          "const": true
+        },
+        "paidClearEmpty": {
+          "const": true
+        },
+        "samePlacement": {
+          "const": true
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,8 @@ import{Database}from"bun:sqlite";
 import handoff from"./🔣️.json"with{type:"json"};
 import Ajv from"ajv";
 import{afterAll,expect,test}from"bun:test";
-import{appendFileSync,chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{appendFileSync,chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+import{runGraphReadRunnerV1}from"../../../🕸️graph/🏃️runner/🟦️.ts";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{stretchedBudgetMillisecondsV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
@@ -58,6 +59,19 @@ test("the cancellation of the server lets go of the read and does not stop it; t
  expect(await adopted!.done).toMatchObject({ok:true,status:0,generation:8});
  expect(count(repo.starts),"no double read").toBe(1);
  expect(adoptGraphReadV1(input(repo,directory)),"nothing left to attach to once the answer was given").toBeUndefined();
+},60000);
+
+test("a runner stops its read at the hard maximum of its environment even while a server keeps touching the watch file, and records the end",async()=>{
+ const repo=fake("maximum",'echo start >> "$(dirname "$0")/starts"\necho "graph: waiting" >&2\nexec sleep 120'),directory=temp("maximum-dir");
+ const files=[join(directory,GRAPH_READ_FILES_V1.record),join(directory,GRAPH_READ_FILES_V1.log),join(directory,GRAPH_READ_FILES_V1.watch)] as const;
+ const keep=setInterval(()=>{try{utimesSync(files[2],new Date(),new Date());}catch{}},200);
+ try{
+  writeFileSync(files[2],"");
+  const code=await runGraphReadRunnerV1([files[0],files[1],files[2],"600000","200",directory,"refresh",repo.path],{...process.env,SEMIO_GRAPH_READ_MAXIMUM_MILLISECONDS:"1500"});
+  expect(code).toBe(0);const record=recordOf(directory)!;
+  expect(record.status,"the read ended by the maximum, not by itself").not.toBeNull();expect(record.status).not.toBe(0);expect(alive(record.read!)).toBe(false);
+  expect(record.endedMs!-record.startedMs).toBeLessThan(30_000);
+ }finally{clearInterval(keep);}
 },60000);
 
 test("a runner nobody watches stops its read after the orphan time and records the end; a later process is given that result, not a new read",async()=>{

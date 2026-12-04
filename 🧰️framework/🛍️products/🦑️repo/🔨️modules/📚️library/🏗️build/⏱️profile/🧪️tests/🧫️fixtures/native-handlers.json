@@ -1,0 +1,32 @@
+[
+  {
+    "args": [
+      "doctor",
+      "--build-routes",
+      "--json"
+    ],
+    "owner": "doctor",
+    "handler": "build_queries::show_fast_build_query"
+  },
+  {
+    "args": [
+      "tools",
+      "list",
+      "--json"
+    ],
+    "owner": "tools",
+    "handler": "tools::show_fast_tools_list"
+  },
+  {
+    "args": [
+      "tools",
+      "exec",
+      "--light",
+      "bun",
+      "--",
+      "--version"
+    ],
+    "owner": "tools",
+    "handler": "tools::try_light_exec"
+  }
+]

@@ -27,9 +27,12 @@ struct Unit {
     crate_types: Vec<String>,
     out_dir: String,
     extra_filename: String,
+    codegen_units: Option<u32>,
+    lto: Option<String>,
     source: String,
     manifest_dir: String,
     primary: bool,
+    emits_link: bool,
     build_script_out_dir: Option<String>,
     externs: Vec<String>,
 }
@@ -53,6 +56,10 @@ fn expand_admission_arguments(args: &[OsString]) -> Result<Vec<String>, String> 
 /// 🔎️ Reads the unit a compile invocation builds, returning `None` for probes (`-vV`, `--print`).
 fn parse_unit(args: &[String], var: &dyn Fn(&str) -> Option<String>) -> Option<Unit> {
     let mut crate_name = None;
+    let mut emits_link = false;
+    let mut has_emit = false;
+    let mut codegen_units = None;
+    let mut lto = None;
     let (mut crate_types, mut externs) = (Vec::new(), Vec::new());
     let (mut target, mut out_dir, mut extra, mut source) = (None, None, String::new(), None);
     let mut index = 0;
@@ -69,9 +76,10 @@ fn parse_unit(args: &[String], var: &dyn Fn(&str) -> Option<String>) -> Option<U
             ("--crate-name", Some(value)) => crate_name = Some(value),
             ("--crate-type", Some(value)) => crate_types.extend(value.split(',').map(str::to_string)),
             ("--target", Some(value)) => target = Some(value),
+            ("--emit", Some(value)) => { has_emit = true; emits_link |= value.split(',').any(|part| part.split('=').next() == Some("link")); }
             ("--out-dir", Some(value)) => out_dir = Some(value),
             ("--extern", Some(value)) => { if let Some((_, path)) = value.split_once('=') { externs.push(path.to_string()); } }
-            (flag, Some(value)) if flag.starts_with("-C") => { if let Some(name) = value.strip_prefix("extra-filename=") { extra = name.to_string(); } }
+            (flag, Some(value)) if flag.starts_with("-C") => { if let Some(name) = value.strip_prefix("extra-filename=") { extra = name.to_string(); } if let Some(units) = value.strip_prefix("codegen-units=") { codegen_units = Some(units.parse::<u32>().ok().filter(|value| *value > 0).unwrap_or(0)); } if value == "lto" || value.starts_with("lto=") { lto = Some(match value.as_str() { "lto=off" => "off", "lto=thin" => "thin", _ => "other" }.to_string()); } }
             (other, None) if !other.starts_with('-') && other.ends_with(".rs") => source = Some(other.to_string()),
             _ => {}
         }
@@ -87,9 +95,12 @@ fn parse_unit(args: &[String], var: &dyn Fn(&str) -> Option<String>) -> Option<U
         crate_types,
         out_dir: out_dir.unwrap_or_default(),
         extra_filename: extra,
+        codegen_units,
+        lto,
         source: source.unwrap_or_default(),
         manifest_dir: var("CARGO_MANIFEST_DIR").unwrap_or_default(),
         primary: var("CARGO_PRIMARY_PACKAGE").is_some(),
+        emits_link: !has_emit || emits_link,
         build_script_out_dir: var("OUT_DIR"),
         externs,
     })
@@ -126,11 +137,13 @@ fn admit_request(unit: &Unit, pass: &str, pid: u32) -> String {
     let local_input = env::var("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").ok()
         .filter(|key| key.len() == 64 && key.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
         .map(|key| format!(",\"localInputKey\":{}", json_string(&key))).unwrap_or_default();
+    let codegen = unit.codegen_units.map(|count| format!(",\"codegenUnits\":{count}")).unwrap_or_default();
+    let lto = unit.lto.as_deref().map(|value| format!(",\"lto\":{}", json_string(value))).unwrap_or_default();
     format!(
-        "{{\"v\":1,\"op\":\"admit\",\"pass\":{},\"pid\":{},\"crate\":{},\"package\":{},\"version\":{},\"target\":{},\"crateTypes\":[{}],\"outDir\":{},\"extraFilename\":{},\"source\":{},\"manifestDir\":{},\"primary\":{},\"buildScriptOutDir\":{},\"externs\":[{}]{}}}\n",
+        "{{\"v\":1,\"op\":\"admit\",\"pass\":{},\"pid\":{},\"crate\":{},\"package\":{},\"version\":{},\"target\":{},\"crateTypes\":[{}],\"outDir\":{},\"extraFilename\":{},\"source\":{},\"manifestDir\":{},\"primary\":{},\"emitsLink\":{},\"buildScriptOutDir\":{},\"externs\":[{}]{}{}{}}}\n",
         json_string(pass), pid, json_string(&unit.crate_name), json_string(&unit.package), json_string(&unit.version), json_string(&unit.target), list(&unit.crate_types),
-        json_string(&unit.out_dir), json_string(&unit.extra_filename), json_string(&unit.source), json_string(&unit.manifest_dir), unit.primary,
-        unit.build_script_out_dir.as_deref().map(json_string).unwrap_or_else(|| "null".to_string()), list(&unit.externs), local_input
+        json_string(&unit.out_dir), json_string(&unit.extra_filename), json_string(&unit.source), json_string(&unit.manifest_dir), unit.primary, unit.emits_link,
+        unit.build_script_out_dir.as_deref().map(json_string).unwrap_or_else(|| "null".to_string()), list(&unit.externs), local_input, codegen, lto
     )
 }
 
@@ -369,12 +382,14 @@ const ADMISSION_SILENCE: Duration = Duration::from_millis(180_000);
 const ADMISSION_ATTEMPTS: u32 = 5;
 
 impl Broker {
-    /// 🔌️ Connects to the broker endpoint, waiting out a momentarily full pipe.
-    fn connect(endpoint: &str) -> std::io::Result<Broker> {
+    /// 🔌️ Sends the admission request before reading the verdict. The reader stops at the terminal reply so it cannot block writes on a synchronous Windows pipe.
+    fn connect(endpoint: &str, request: &str) -> std::io::Result<Broker> {
         #[cfg(unix)]
-        let stream = std::os::unix::net::UnixStream::connect(endpoint)?;
+        let mut stream = std::os::unix::net::UnixStream::connect(endpoint)?;
         #[cfg(windows)]
-        let stream = retry_while(|| std::fs::OpenOptions::new().read(true).write(true).open(endpoint), pipe_busy, PIPE_BUSY_ATTEMPTS, PIPE_BUSY_DELAY)?;
+        let mut stream = retry_while(|| std::fs::OpenOptions::new().read(true).write(true).open(endpoint), pipe_busy, PIPE_BUSY_ATTEMPTS, PIPE_BUSY_DELAY)?;
+        stream.write_all(request.as_bytes())?;
+        stream.flush()?;
         let reader = stream.try_clone()?;
         #[cfg(unix)]
         let closer = stream.try_clone()?;
@@ -391,7 +406,7 @@ impl Broker {
                     Ok(_) => Ok(line),
                     Err(error) => Err(error),
                 };
-                let last = item.is_err();
+                let last = item.as_ref().map_or(true, |line| !matches!(decode_verdict(line.trim_end()), Ok(false)));
                 if sender.send(item).is_err() || last { break; }
             }
         });
@@ -449,6 +464,7 @@ fn decode_verdict(line: &str) -> std::io::Result<bool> {
         if let Some((predicted, allowance)) = value.split_once(r#","allowanceBytes":"#).and_then(|(peak, limit)| Some((peak.parse::<u64>().ok()?, limit.parse::<u64>().ok()?))) {
             let mib = 1 << 20;
             let message = match reason {
+                "physical-memory" => Some(format!("compiler needs an estimated {} MiB but measured physical headroom is {} MiB or the host is under pressure; retry when memory pressure subsides / Der Compiler benötigt geschätzt {} MiB, der gemessene physische Spielraum beträgt {} MiB oder der Host steht unter Druck; bei geringerem Speicherdruck erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "parent-memory" => Some(format!("{PARENT_MEMORY_TAG}compiler needs an estimated {} MiB but its parent memory grant allows {} MiB; retry with a larger active grant, a fleet worker, or a smaller compiler unit / Der Compiler benötigt geschätzt {} MiB, die übergeordnete Speicherzuteilung erlaubt {} MiB; mit größerer aktiver Zuteilung, einem Flotten-Worker oder einer kleineren Compiler-Einheit erneut versuchen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "beyond-host" => Some(format!("compiler needs an estimated {} MiB but this host can hold at most {} MiB beside its reserves; the unit belongs to a larger machine of the fleet and is queued there, never compiled here / Der Compiler benötigt geschätzt {} MiB, dieser Host kann neben seinen Reserven höchstens {} MiB halten; die Einheit gehört auf eine größere Maschine der Flotte, wird dort eingereiht und hier nie kompiliert", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
                 "no-host-fits" => Some(format!("compiler needs an estimated {} MiB but the largest host of the fleet can hold at most {} MiB; no machine can run this unit / Der Compiler benötigt geschätzt {} MiB, der größte Host der Flotte kann höchstens {} MiB halten; keine Maschine kann diese Einheit ausführen", predicted.div_ceil(mib), allowance / mib, predicted.div_ceil(mib), allowance / mib)),
@@ -644,9 +660,10 @@ fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>) -> std::i
     Ok(())
 }
 
-/// 🔌️ The typed notice (English, then German) of a scheduler that could not reach its broker in `ADMISSION_ATTEMPTS` tries. A refused or missing endpoint is a broker that ended or stopped accepting: the broker replaces its listener within its check interval (`Policy.bounds.listenerCheckMilliseconds`), which the pauses of `admit_with_retries` outlast, so a refusal that persists means the build that owned the endpoint is gone.
+/// 🔌️ The typed notice (English, then German) of a scheduler that could not reach its broker in `ADMISSION_ATTEMPTS` tries; a refusal (`PermissionDenied`) is no unreachable broker and is reported as the broker's own bilingual answer, never as a number of attempts. A refused or missing endpoint is a broker that ended or stopped accepting: the broker replaces its listener within its check interval (`Policy.bounds.listenerCheckMilliseconds`), which the pauses of `admit_with_retries` outlast, so a refusal that persists means the build that owned the endpoint is gone.
 /// @see ./🧬️schema/🔣️.json (`Policy.bounds`)
 fn unreachable_broker(crate_name: &str, target: &str, endpoint: &str, error: &std::io::Error) -> String {
+    if error.kind() == std::io::ErrorKind::PermissionDenied { return format!("{crate_name} ({target}): compiler broker refused admission: {error}"); }
     let gone = matches!(error.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::NotFound);
     let (en, de) = if gone { ("the broker does not accept connections (its build may have ended; rerun the build)", "der Broker nimmt keine Verbindungen an (sein Build ist womöglich beendet; den Build erneut starten)") } else { ("the broker did not answer", "der Broker antwortete nicht") };
     format!("{crate_name} ({target}): compiler broker admission failed at {endpoint} after up to {ADMISSION_ATTEMPTS} attempts: {error}; {en} / Zulassung beim Compiler-Broker unter {endpoint} nach bis zu {ADMISSION_ATTEMPTS} Versuchen gescheitert: {error}; {de}")
@@ -655,8 +672,7 @@ fn unreachable_broker(crate_name: &str, target: &str, endpoint: &str, error: &st
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
 fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, pass: &str) -> Result<ExitCode, String> {
     let broker = admit_with_retries(|| {
-        let broker = Arc::new(Broker::connect(endpoint)?);
-        broker.send(&admit_request(unit, pass, std::process::id()))?;
+        let broker = Arc::new(Broker::connect(endpoint, &admit_request(unit, pass, std::process::id()))?);
         await_admission(|| broker.verdict(ADMISSION_SILENCE))?;
         Ok(broker)
     }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
@@ -706,6 +722,11 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
 
 /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
 fn main() -> ExitCode {
+    let mut arguments = env::args_os().skip(1);
+    if matches!(arguments.next().as_deref(), Some(value) if value == "--semio-scheduler-source") {
+        println!("{}", option_env!("SEMIO_SCHEDULER_SOURCE_DIGEST").unwrap_or(""));
+        return ExitCode::SUCCESS;
+    }
     let mut arguments = env::args_os().skip(1);
     let Some(rustc) = arguments.next() else {
         eprintln!("semio-build-scheduler: expected <rustc> <arguments…>");
@@ -776,6 +797,48 @@ mod tests {
         assert_eq!(unit.externs, vec!["/b/deps/libalpha-9f.rmeta".to_string()]);
         assert_eq!(unit.build_script_out_dir.as_deref(), Some("/b/build/beta-1/out"));
         assert!(!unit.primary);
+    }
+
+    /// 🔗️ The broker receives the actual link intent for split, inline and default emit arguments.
+    #[test]
+    fn reads_link_intent() {
+        let env = |name: &str| if name == "CARGO_PRIMARY_PACKAGE" { Some(String::new()) } else { None };
+        for (extra, expected) in [(vec!["--emit=dep-info,link"], true), (vec!["--emit", "metadata"], false), (vec!["--emit=link=out"], true), (vec![], true)] {
+            let args = [vec!["--crate-name", "app", "--crate-type", "bin", "src/main.rs"], extra].concat().into_iter().map(str::to_string).collect::<Vec<_>>();
+            let unit = parse_unit(&args, &env).unwrap();
+            assert!(unit.primary);
+            assert_eq!(unit.emits_link, expected);
+            assert!(admit_request(&unit, "pass", 1).contains(&format!("\"emitsLink\":{expected}")));
+        }
+    }
+
+    /// 🧮️ The effective codegen count follows the shared compiler-argument vectors.
+    #[test]
+    fn parses_codegen_units() {
+        for row in include_str!("🧪️tests/🔣️codegen.tsv").lines() {
+            let (arguments, expected) = row.split_once('\t').unwrap();
+            let args = arguments.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+            let unit = parse_unit(&args, &|_| None).unwrap();
+            let count = if expected == "-" { None } else if expected == "!" { Some(0) } else { Some(expected.parse::<u32>().unwrap()) };
+            assert_eq!(unit.codegen_units, count, "{arguments}");
+            let request = admit_request(&unit, "pass", 1);
+            assert_eq!(request.contains("\"codegenUnits\""), count.is_some());
+            if let Some(value) = count { assert!(request.contains(&format!("\"codegenUnits\":{value}"))); }
+        }
+    }
+
+    /// 🎚️ The actual compiler LTO recipe follows the shared vectors.
+    #[test]
+    fn parses_lto() {
+        for row in include_str!("🧪️tests/🔣️lto.tsv").lines() {
+            let (arguments, expected) = row.split_once('\t').unwrap();
+            let args = arguments.split_whitespace().map(str::to_string).collect::<Vec<_>>();
+            let unit = parse_unit(&args, &|_| None).unwrap();
+            assert_eq!(unit.lto.as_deref(), if expected == "-" { None } else { Some(expected) }, "{arguments}");
+            let request = admit_request(&unit, "pass", 1);
+            assert_eq!(request.contains("\"lto\""), expected != "-");
+            if expected != "-" { assert!(request.contains(&format!("\"lto\":\"{expected}\""))); }
+        }
     }
 
     /// 📋️ Response-file units receive the same broker identity and dependencies as direct arguments.
@@ -872,8 +935,7 @@ mod tests {
         let mut attempts = 0;
         let result = admit_with_retries(|| {
             attempts += 1;
-            let broker = Broker::connect(&endpoint)?;
-            broker.send("{\"v\":1,\"op\":\"admit\"}\n")?;
+            let broker = Broker::connect(&endpoint, "{\"v\":1,\"op\":\"admit\"}\n")?;
             await_admission(|| broker.verdict(Duration::from_millis(300)))?;
             Ok(())
         }, 5, |_| Duration::ZERO);
@@ -918,22 +980,35 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let listener = std::os::unix::net::UnixListener::bind(&path).unwrap();
         let accepted = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut seen = Vec::new();
-            let mut byte = [0u8; 1];
-            let closed = std::io::Read::read(&mut stream, &mut byte).map(|count| count == 0).unwrap_or(true);
-            seen.push(closed);
-            seen
+            let (stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream);
+            let mut request = String::new();
+            reader.read_line(&mut request).unwrap();
+            let mut next = String::new();
+            (request, reader.read_line(&mut next).unwrap())
         });
-        let broker = Broker::connect(path.to_str().unwrap()).unwrap();
+        let request = "{\"v\":1,\"op\":\"admit\"}\n";
+        let broker = Broker::connect(path.to_str().unwrap(), request).unwrap();
         drop(broker);
-        assert_eq!(accepted.join().unwrap(), vec![true]);
+        assert_eq!(accepted.join().unwrap(), (request.to_owned(), 0));
         let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    /// 🚫️ A refusal is the broker's own bilingual answer, never reported as a number of connection attempts.
+    #[test]
+    fn reports_a_refusal_as_the_brokers_answer_not_as_attempts() {
+        let refused = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "compiler needs an estimated 6144 MiB / Der Compiler benötigt geschätzt 6144 MiB");
+        let message = unreachable_broker("unit", "wasm32-wasip2", "/tmp/semio-broker-1.sock", &refused);
+        assert!(message.contains("refused admission") && message.contains("6144 MiB") && !message.contains("attempts"), "{message}");
+        let gone = std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused");
+        assert!(unreachable_broker("unit", "host", "/tmp/semio-broker-1.sock", &gone).contains("after up to 5 attempts"));
     }
 
     /// 🧱️ Terminal parent and placement refusals prevent execution and keep actionable diagnostics.
     #[test]
     fn decodes_terminal_admission_refusals() {
+        let physical = decode_verdict(r#"{"v":1,"op":"refused","reason":"physical-memory","predictedBytes":2147483648,"allowanceBytes":1073741824}"#).unwrap_err();
+        assert!(physical.to_string().contains("physical headroom"));
         let parent = decode_verdict(r#"{"v":1,"op":"refused","reason":"parent-memory","predictedBytes":2469606196,"allowanceBytes":2147483648}"#).unwrap_err();
         assert_eq!(parent.kind(), std::io::ErrorKind::PermissionDenied);
         assert!(parent.to_string().contains("2356 MiB") && parent.to_string().contains("2048 MiB") && parent.to_string().starts_with(PARENT_MEMORY_TAG));

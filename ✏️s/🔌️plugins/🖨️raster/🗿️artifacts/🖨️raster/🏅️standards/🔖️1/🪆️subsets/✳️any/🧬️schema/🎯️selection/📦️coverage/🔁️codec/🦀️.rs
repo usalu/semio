@@ -31,5 +31,3 @@ impl semio_framework_pack_json::ArtifactCanonicalJsonTree for RasterSelectionSpa
     fn canonical_tree_node(&self)->Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>,ValueError>{Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Array(self.len()))}
     fn canonical_tree_child(&self,ordinal:usize)->Result<&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree,ValueError>{self.get(ordinal).map(|row|row as&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree).ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"selection array ordinal is absent"))}
 }
-
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

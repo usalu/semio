@@ -119,7 +119,7 @@ test("on Linux each member is priced by its smaps_rollup, one that cannot be rea
 });
 
 test("on Windows the private commit of the native process walk prices the tree, a walk without private figures falls back to the working set once in every language, and a blind host observes nothing",async()=>{
- const rowsOf=(withPrivate:boolean):WindowsMemoryPortV1=>({memory:()=>blind,processes:()=>({known:true,unreadable:0,rows:parseProcessTableV1(fixture.win32.table).map(row=>({pid:row.pid,parent:row.parent,name:"p.exe",workingSetBytes:row.rssKilobytes*1024,privateBytes:withPrivate?row.rssKilobytes*1024:null}))})});
+ const rowsOf=(withPrivate:boolean):WindowsMemoryPortV1=>({memory:()=>blind,processes:()=>({known:true,unreadable:0,rows:parseProcessTableV1(fixture.win32.table).map(row=>({pid:row.pid,parent:row.parent,name:"p.exe",commandLine:null,workingSetBytes:row.rssKilobytes*1024,privateBytes:withPrivate?row.rssKilobytes*1024:null}))})});
  const blind:WindowsMemoryUnknownV1={known:false,reason:"host-call",call:"CreateToolhelp32Snapshot",error:5,detail:"",text:{en:"the Windows call CreateToolhelp32Snapshot failed (error 5)",de:"der Windows-Aufruf CreateToolhelp32Snapshot schlug fehl (Fehler 5)"}};
  for(const [index,root] of fixture.win32.roots.entries()){
   expect(await observeTreeMegabytesV1(root,undefined,"win32",undefined,noNotice,"footprint",rowsOf(true)),String(root)).toBe(fixture.expect.win32[index]);

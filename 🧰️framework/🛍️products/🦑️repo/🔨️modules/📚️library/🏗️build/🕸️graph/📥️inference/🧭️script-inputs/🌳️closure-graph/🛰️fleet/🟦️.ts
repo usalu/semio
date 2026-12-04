@@ -24,20 +24,20 @@ export async function offerClosureGraphV1(input:Readonly<{client:GraphFleetClien
  try{
   if(!client.settings.upload)return{stored:false,chunks:0,uploaded,requests,reason:"no-upload"};
   if(!client.usable())return{stored:false,chunks:0,uploaded,requests,reason:"breaker"};
-  const text=await readFile(join(directory,"head.json"),"utf8"),head=sha(text),chunks=((parsed:{chunks:(string|null)[];pool:string|null})=>[...parsed.chunks,parsed.pool])(JSON.parse(text)).filter((digest):digest is string=>digest!==null),key=closureGraphFleetKeyV1(head);
+  const text=await readFile(join(directory,"head.json"),{encoding:"utf8",signal:input.signal}),head=sha(text),chunks=((parsed:{chunks:(string|null)[];pool:string|null})=>[...parsed.chunks,parsed.pool])(JSON.parse(text)).filter((digest):digest is string=>digest!==null),key=closureGraphFleetKeyV1(head);
   requests++;const held=await client.getResult(key,input.signal);
   if(held instanceof Uint8Array&&sha(Buffer.from(decodeProtobufV1(REAPI_V1.actionResult,held).stdout_raw as Uint8Array))===head)return{stored:true,head,chunks:chunks.length,uploaded,requests,reason:"current"};
   const files:{path:string;digest:{hash:string;size_bytes:number}}[]=[];
   for(const[at,digest]of chunks.entries()){
    input.signal?.throwIfAborted();
-   const bytes=await readFile(join(directory,"c",digest+EXTENSION)),hash=sha(bytes);
-   requests++;if(await client.hasBlob(hash)!==true){requests++;const put=await client.putBlob(hash,bytes);if(!put.stored)return{stored:false,head,chunks:chunks.length,uploaded,requests,reason:"blob: "+put.refusal.text.slice(0,100)};uploaded++;}
+   const bytes=await readFile(join(directory,"c",digest+EXTENSION),{signal:input.signal}),hash=sha(bytes);
+   requests++;if(await client.hasBlob(hash,input.signal)!==true){requests++;const put=await client.putBlob(hash,bytes,input.signal);if(!put.stored)return{stored:false,head,chunks:chunks.length,uploaded,requests,reason:"blob: "+put.refusal.text.slice(0,100)};uploaded++;}
    files.push({path:"c/"+digest+EXTENSION,digest:{hash,size_bytes:bytes.length}});
    await input.progress?.({done:at+1,total:chunks.length});
   }
   const kept=graphRetentionManifestV1();
-  requests++;if(await client.hasBlob(kept.hash)!==true){requests++;const put=await client.putBlob(kept.hash,kept.bytes);if(!put.stored)return{stored:false,head,chunks:chunks.length,uploaded,requests,reason:"blob: "+put.refusal.text.slice(0,100)};}
-  requests++;const put=await client.putResult(key,encodeProtobufV1(REAPI_V1.actionResult,{output_files:[...files,{path:policy.retentionManifest,digest:{hash:kept.hash,size_bytes:kept.bytes.length}}],stdout_raw:Buffer.from(text)}),closureGraphFleetSlotV1(input.scope));
+  requests++;if(await client.hasBlob(kept.hash,input.signal)!==true){requests++;const put=await client.putBlob(kept.hash,kept.bytes,input.signal);if(!put.stored)return{stored:false,head,chunks:chunks.length,uploaded,requests,reason:"blob: "+put.refusal.text.slice(0,100)};}
+  requests++;const put=await client.putResult(key,encodeProtobufV1(REAPI_V1.actionResult,{output_files:[...files,{path:policy.retentionManifest,digest:{hash:kept.hash,size_bytes:kept.bytes.length}}],stdout_raw:Buffer.from(text)}),closureGraphFleetSlotV1(input.scope),undefined,input.signal);
   return put.stored?{stored:true,head,chunks:chunks.length,uploaded,requests}:{stored:false,head,chunks:chunks.length,uploaded,requests,reason:"head: "+put.refusal.text.slice(0,100)};
  }catch(error){input.signal?.throwIfAborted();return{stored:false,chunks:0,uploaded,requests,reason:"failed: "+String((error as Error)?.message??error).slice(0,120)};}
 }
@@ -103,9 +103,9 @@ export async function adoptClosureGraphV1(input:Readonly<{client:GraphFleetClien
 }
 
 /** 🌳️ The graph exchange of one checkout for a selection read (`../../../../📥️load/🤝️selected-exchange`): `offer` saves this process's changed graphs into the machine's graph directory and offers that graph (answers its head digest, undefined when it is not stored), `adopt` takes the graph a head names into the machine's graph by digests and saves it, so every later process of the machine starts from it. */
-export function machineClosureGraphExchangeV1(input:Readonly<{client:GraphFleetClientV1;workspaceRoot:string;scope:string}>):Readonly<{offer():Promise<string|undefined>;adopt(head:string):Promise<Readonly<{outcome:"adopted"|"miss"|"fault";confirmed:number;refused:number;downloaded:number;requests:number}>>}>{
+export function machineClosureGraphExchangeV1(input:Readonly<{client:GraphFleetClientV1;workspaceRoot:string;scope:string}>):Readonly<{offer(signal?:AbortSignal):Promise<string|undefined>;adopt(head:string):Promise<Readonly<{outcome:"adopted"|"miss"|"fault";confirmed:number;refused:number;downloaded:number;requests:number}>>}>{
  return{
-  async offer(){const scripts=await import("../../🟨️.mjs");await scripts.flushClosureGraphsV1();const offered=await offerClosureGraphV1({client:input.client,directory:scripts.closureGraphDirectoryV1(input.workspaceRoot),scope:input.scope});return offered.stored?offered.head:undefined;},
+  async offer(signal){const scripts=await import("../../🟨️.mjs");await scripts.flushClosureGraphsV1(signal);const offered=await offerClosureGraphV1({client:input.client,directory:scripts.closureGraphDirectoryV1(input.workspaceRoot),scope:input.scope,signal});return offered.stored?offered.head:undefined;},
   async adopt(head){
    const scripts=await import("../../🟨️.mjs"),directory=scripts.closureGraphDirectoryV1(input.workspaceRoot),graph=await loadClosureGraphV1(directory).catch(()=>undefined)??createClosureGraphV1();
    if((graph as{head?:string}).head===head)return{outcome:"adopted",confirmed:0,refused:0,downloaded:0,requests:0};

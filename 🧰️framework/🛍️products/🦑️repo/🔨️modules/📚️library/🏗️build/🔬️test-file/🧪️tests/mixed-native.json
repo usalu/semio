@@ -1,0 +1,15 @@
+{
+  "inputs": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🦀️.rs",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/recipe_test.go",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🐹️.go"
+  ],
+  "files": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🥒️.feature",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/recipe_test.go"
+  ],
+  "modes": [
+    "case",
+    "go"
+  ]
+}

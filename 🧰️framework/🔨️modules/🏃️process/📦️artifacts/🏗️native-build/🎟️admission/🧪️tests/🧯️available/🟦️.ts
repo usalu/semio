@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
-import {ADMISSION_POLICY_V1,availableAdmissionV1,formatAdmissionHeldV1} from "../../🟦️.ts";
+import {ADMISSION_POLICY_V1,availableAdmissionV1,formatAdmissionHeldV1,strictNativeLinkV1,strictWasmLinkV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
@@ -40,4 +40,21 @@ test("the held-back lines exist in English and German for every kind and fill ev
   expect(line).not.toMatch(/\{[a-z]+\}/u);
  }
  expect(formatAdmissionHeldV1("en","available",values)).not.toBe(formatAdmissionHeldV1("de","available",values));
+});
+
+test("only linked primary native bins require strict room",()=>{
+ const base={primary:true,crate:"app",crateTypes:["bin"],emitsLink:true,target:"host"};
+ expect(strictNativeLinkV1(base)).toBe(true);
+ expect(strictNativeLinkV1({...base,target:"aarch64-apple-darwin"})).toBe(true);
+ expect(strictNativeLinkV1({...base,target:"wasm32-wasip2"})).toBe(false);
+ expect(strictNativeLinkV1({...base,crate:"build_script_build"})).toBe(false);
+ expect(strictNativeLinkV1({...base,primary:false})).toBe(false);
+ expect(strictNativeLinkV1({...base,emitsLink:false})).toBe(false);
+ expect(strictNativeLinkV1({...base,crateTypes:["rlib"]})).toBe(false);
+});
+
+test("primary Wasm and native finals never bypass insufficient physical room",()=>{
+ const base={primary:true,crate:"app",crateTypes:["bin"],emitsLink:true,target:"host"};
+ expect(strictNativeLinkV1(base)).toBe(true);expect(strictWasmLinkV1({...base,crateTypes:["cdylib"],target:"wasm32-wasip2"})).toBe(true);
+ expect(availableAdmissionV1({predictedBytes:6000,availableBytes:1000,totalBytes:10000,runningUnrealizedBytes:0,runningUnits:0,waitedMilliseconds:policy.waitMilliseconds*10,strictPhysicalRoom:true,requirePhysicalRoom:true,forced:true,granted:true,wardenLevel:"calm",policy})).toEqual({admit:false,reason:"available"});
 });

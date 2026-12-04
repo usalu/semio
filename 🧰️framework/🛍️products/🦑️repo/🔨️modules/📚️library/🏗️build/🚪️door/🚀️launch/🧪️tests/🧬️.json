@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "root",
+      "args",
+      "binary",
+      "prefix",
+      "ambient",
+      "kind"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "root": {
+        "type": "string",
+        "minLength": 1
+      },
+      "args": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "binary": {
+        "type": "string",
+        "minLength": 1
+      },
+      "prefix": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "ambient": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "script",
+          "build"
+        ]
+      }
+    }
+  }
+}

@@ -257,3 +257,188 @@ Concrete, Robotic, Interactions, Cancel Load, Load Trace and Role Cycle all pass
 World chains 1 and 2 finished `done fail=0` with clean reports for all six utility probes and both 77-step World cases. Chain 3's first utility probe executed all 16 steps and produced two StreamMux connection errors. The chain stopped at that probe. The composite reports all 19 cases clean and round 3 as the only failed chain. A new retained-grant controller is repeating only round 3 under `d1202cut9-chain3-clean`, then rechecking the full composite and stopping the owned preview before native release.
 
 While the last chain waited for admission, available disk fell to 8.54 GiB. I removed 181 inactive pre-December 2 WASI intermediate units with one-link regular files, no open handles and newer siblings matching the library fingerprint name. The scan excluded Process, Robotic and Hub crates. The removal reclaimed 3.50 GiB and left 12.04 GiB free. Both exact raw publication identities and the served activation verified after cleanup. The repeat fleet discovery produced no verified ready worker. A fresh strict TypeScript check requested a small backfill grant while the browser replay remained queued.
+
+At about 19:28 CET the replay acquired its grant and independently verified the exact publications and activation. The chain's own initial identity check then exited before opening Firefox and left an empty diagnostic stream. There is no scenario result for this attempt. A fresh controller will give up to three distinct startup attempts under the same retained grant. Each attempt rechecks the exact pair and the full composite still requires a genuine passing third chain. The backfilled strict native TypeScript 7.0.2 check of both Process entry points and five test sources passed with exit 0.
+
+At 19:45 CET the fresh controller passed the complete browser composite with all 19 cases and all three World chains clean on the exact cut9 pair. Round 3 used `d1202cut9-chain3-final-2` after its first startup-only check exited. The exact composite is `d1202cut9-chain3-final-2-composite.json` before generated cleanup. The owned preview stopped and port 6022 was closed. The controller returned `native-resumed status=0`, and the 3,072 MB descriptor regeneration stage was admitted. The earlier paused workspace attempt recorded its intentional cancelled result and did not compile. Native validation is in progress.
+
+The browser evidence contains 930 scenario steps and 375 repeated World-chain steps. The native scripts work in the live repository. A read-only comparison at the start of native validation found 61 live Process dependency inputs and 60 live Robotic inputs differ from the sealed cut, primarily in shared SDK and Store code. The compared Process3D editor inputs match the sealed source. Native results will therefore describe the live source at execution, while browser results retain the separate exact cut9 identities. [Cut9 browser acceptance](cut9-browser-acceptance.md)
+
+
+## Native Process descriptor recovery
+
+The 19:45 native descriptor run compiled 768 entries. At 20:16 Warden terminated the Process Cargo tree after a 7,211 MB peak under a 3,072 MB grant. Cargo reported exit 143 before it could print the test executable path. The original 1,596,334,624-byte arm64 Mach-O had been linked by 20:15:48 and independently listed its single test. The unfinished rust-objcopy output remained separate. The original executable ran within a separate 1,536 MB reservation against the live Process component. Its first exact test emitted a descriptor pair and exited 101 because the repository descriptor was stale. After installing the emitted pair, the same exact test passed 1/1 with emission disabled. Both installed files matched their emitted bytes. The recovery exited zero at 20:24. [Native descriptor linker investigation](native-descriptor-memory-options.md)
+
+The original descriptor controller then reached Demonstrator and exited nonzero with two live Store Space compile errors for a missing `try_publish_authority` method on `&ManuallyDrop<SnapshotReadLeaseRegistryOwner>`. The original controller terminal marker released the Hub queue. The Demonstrator failure was before its linker and requires a separate retry.
+
+
+The live Hub attempt rebuilt `semio-os-store-space-member` successfully around 20:25 and proceeded beyond that dependency. The Store call sites and the newly present typed snapshot-read authority API were edited during the earlier Demonstrator compile. No Store source change was needed in this ticket. Demonstrator retry waiter 14549 is queued after the native Process3D workspace with a ticket-local Darwin linker wrapper. The pinned real tiny test verified compatible SDK selection and linker-side debug stripping with one thread and no extra objcopy process. The heavy Demonstrator run remains unverified. [Demonstrator retry design and smoke test](native-demo-descriptor-retry.md)
+
+The native LocalQuery-close law now lives in `semio-plugin-native-identity-tests` as `identity::actual_native_app_closes_with_an_unconsumed_local_query`. The unadmitted original waiter 88177 used the instance app library, which did not own this test. Its replacement 12644 waits on the same census marker, runs the test exactly, requires its named successful result and one passed test, then runs the full native Process3D workspace. The workspace keeps its existing receipt label. [Native tail runner](native-process-tail.sh)
+
+At 20:28 the publisher independently rehashed both installed browser bundles and worker support files against their sealed source, raw component and provenance receipts. Process and Robotic both returned the original cut9 identities and the sequential check exited zero.
+
+
+The two previous full Process3D workspace attempts terminated rustc by SIGTERM at `process3d_panels_artifact` and `process3d_interaction_behavior`. To reduce repeat memory risk, the native runner now enables linker-side stripping only for those Darwin test targets. It preserves the former stripping behavior when a compatible linker and SDK are unavailable. The exact selection and fallback matrix passed, and both target names passed tiny actual native tests. Their full executable size and peak memory remain unmeasured. The idle LocalQuery/workspace waiter was requeued as PID 23858 before its prerequisites completed, preserving the exact LocalQuery target and full-workspace command. [Linker option validation](native-descriptor-memory-options.md)
+
+The installed browser bundles live in the repository browser cache. Both remain independent of ticket output cleanup. Inspection found zero symlinks into the generated directory and zero JavaScript import paths naming it.
+
+
+## Native Hub gate
+
+The live native Hub gate exited zero at 20:41 CET after 19 minutes of build work. Router registration dispatch passed for every registered app and refused unknown apps. The registered manifest matched the shared fixture. The editor and viewer packages compiled and executed their empty unit suites. All three doctest targets completed successfully with zero cases. The archive result-publication stage requested its own grant immediately after Hub completed.
+
+
+## Native archive result publication
+
+Five live `result_publication::tests` passed by 20:48 CET. They verified original and partial destination custody during cancellation, eight original loans through funded receiving, destination custody before acknowledgment after cancellation, temporary versus permanent budget shortfall, and pending-page close under a temporary short loan. The crate compiled and linked in 6 minutes and 3 seconds. The command exited zero and 23 other cases were outside the focused filter.
+
+
+## Native archive stall checks
+
+Both scoped runtime-instances tests passed at 20:54 CET. `underfunded_result_pages_do_not_hide_permanent_or_funded_stalls` preserved the distinction among loan shortage, funded progress and permanent failure. `close_progress_yields_without_publishing_a_checkpoint` verified that a yielded close did not publish a checkpoint. The actual command exited zero, with 12 unrelated cases filtered. The owner-census check requested memory immediately afterward.
+
+
+## Native archive owner census
+
+The `semio-plugin-tests-10` companion passed `close_stall_diagnostic_identifies_an_absent_original_owner` at 21:05 CET. The filtered gate ran one actual test and exited zero after rebuilding the companion graph. The corrected native app query-close waiter can now proceed.
+
+
+## Actual native app close
+
+`semio-plugin-native-identity-tests` ran the exact `identity::actual_native_app_closes_with_an_unconsumed_local_query` law. Its named test passed 1/1 and the corrected waiter exited zero for that gate. This exercises the actual native app and leaves the LocalQuery unread before invoking close. The live Process3D workspace requested its own 3,072 MB grant after this pass.
+
+
+## First live full Process3D workspace run
+
+The workspace was admitted at about 21:25 after a 13-minute memory wait. It compiled the live graph and linked several test binaries. The first formerly interrupted target, `process3d_panels_artifact`, used the opt-in compatible LLD options and produced a complete 1,607,887,424-byte executable at 21:48:37. Cargo did not reach test execution. At 22:00:20 Warden cancelled rustc for `process3d_panels_inspection` at 4,414 MB against 3,072 MB under critical memory pressure and a reported 373.74 MB/s swap rate. There was no completed Inspector binary and Cargo exited 101. The Inspector received the same narrowly scoped linker option for the next run. The Demonstrator waiter was released, followed by full workspace warm retry waiter 24970 with a 4,608 MB reservation and the same cache and workspace membership. The earlier conditional finish estimate depends on these two native legs.
+
+
+## Demonstrator retry and warm workspace admission
+
+The first Demonstrator retry compiled past the prior Store change. At 22:13 CET it stopped in the live XLSX inference crate with E0433, an undeclared `store` crate name in the scratch selection import. The source now names its already-declared `semio_os_kernel` dependency, which reexports the same snapshot-read type. An isolated import compile reproduced the original E0433 and passed after the repair. A full workspace or Demonstrator compile of the repaired path is still pending. The next Demonstrator-only run is queued after the warm workspace, using a 4,096 MB reservation and the compatible linker-side strip. [XLSX snapshot read import](xlsx-snapshot-read-import.md)
+
+The warm native workspace retry was admitted immediately after the Demonstrator terminal at a 4,608 MB reservation. Its first output replayed cached warnings and compiled the editor, showing that the command reused most of the existing dependency graph. This is a new full workspace attempt using the same profile and target directories.
+
+
+## Full Process3D workspace execution
+
+The 4,608 MB warm run linked every target and executed the full live workspace. 69 test summaries reported 490 passes and six failures across six targets. The editor library passed all 56 tests, including both expensive history sweeps. The new Inspector law `canonical_stock_faces_render_the_stock_fields` passed, the utility law `face_drag_uses_the_rendered_utility_default` passed, and the History archive door passed all eight tests.
+
+Four tests used retired assertions for the current mounted operation document-load effect. The real typed-operation publisher stamps an origin and upgrades a pending `LoadDocument` to `LoadOperationDocument` before host handoff. The native tests now recognize the mounted effect and validate its origin. The example archive test uses the existing settling fixture, requires its exact mounted document effect and still sends the same archive with no members. The Undo fixture keeps its original elapsed, turn and work bounds. The pane retains its model and volume checks. The fifth failing test was testing stock-limit refusal through the action route, although `addStep` is a declared command. It now reaches the real addressed command and still requires the same whole-domain refusal and unchanged document. These five integration targets are queued after the Demonstrator retry.
+
+The last gate is a real resident layout regression. A compiler layout probe against warm artifacts independently reproduced 10,320 B and 10,304 B for the owned String and u8 native receive slots, above the 9,968 B limit. The current frame initializes a 656 B backing close state and a 624 B retirement state even though the close path performs them sequentially. The forest seed, row receiver and lifetime fuel tests already passed. The layout work is preserving their existing limits and the original custody protocol.
+
+[Pane import law](pane-import-load-effect.md) · [Stock argument law](stock-argument-form-repair.md) · [Undo latency law](undo-latency-load-repair.md) · [Workshop stock-limit law](workshop-stock-limit-dispatch.md)
+
+
+## Shared native close reply
+
+The first staged compaction passed the original-Source recovery law and measured 9,696 B and 9,680 B in the real compiler. It also introduced a 656 B indivisible transition, which could prevent a close using a smaller grant from advancing. I chose the shared-reply design instead. The backing and typed retirement drivers already retire sequentially. Both now borrow the same persisted 400 B reply, with the selected original invocation retaining its identity across unwind and recovery. The backing driver keeps its own selected metadata, the typed retirement driver only lends an idle reply slot, and the original quote and work rules are preserved. The owning backing API still serves its other clients. The staged backing implementation passed a protocol crate source type-check before application.
+
+At 23:12 CET Demonstrator released the shared target after a later XLSX worksheet-source compile error. The live patch for the shared reply was then installed in seven exact source and test files. The focused run is queued for retirement reply guards, backing and header laws, and original-Source recovery at the unchanged layout ceiling. It gates the next full Process3D workspace run. I replaced the previously queued fixture-only run so those fixtures and all untouched laws execute together against the revised framework.
+
+[Shared close reply design](native-receiver-shared-close-reply.md) · [Typed retirement reply guards](shared-reply-slot-design.md) · [Staged overlay investigation](native-receiver-slot-overlay.md)
+
+
+The live shared-reply code compiled. Five real native receiver tests passed across the custody, backing and closed-header binaries. They included interrupted original-Source recovery, exact header release, destructor count and foreign Source rejection. An independent Rust layout probe against that build measured the final slots at 9,920 B for String and 9,904 B for u8. This removes 400 B from both and preserves the 9,968 B ceiling. The 256 B backing state retains only its selected invocation and Work identity.
+
+The first focused guard filter selected the reexporting retirement library and ran zero cases. I reran the named law in the defining `semio-framework-value-retirement-contract` crate, where it passed 1/1. This completed the focused native gate. The portable concrete forest budget twin passed all four tests and 13 assertions. The full Process3D workspace is back in the memory queue. A new Demonstrator retry follows that workspace. Both XLSX APIs from the latest failed Demonstrator build are present in the live sources and match their caller. Their fresh rebuild remains pending. [XLSX worksheet-source API audit](xlsx-worksheet-source-live-api.md)
+
+
+## Late native linking recovery
+
+The full shared-reply rerun rebuilt its dependency graph and linked several test targets. Warden measured 4,134 MB during the Catalogue link, then cancelled its rustc process at 6,336 MB under a 4,608 MB grant at 23:55 CET. The journal recorded critical memory pressure and 731.18 MB/s swap-out. The workspace exited 101 before Cargo reached its test phase. The new Catalogue executable was unavailable. The earlier Catalogue output was outside this run's source interval.
+
+The Darwin verification opt-in now covers the same twelve editor integration tests that already use the native linker wrapper. It performs debug and local-symbol stripping in the compatible linker, and keeps the existing SDK fallback. Its selection was checked against the Cargo manifest. The warm workspace retry follows the running Demonstrator check. While Demonstrator compiles, I requested a separate small grant to execute three complete binaries from the interrupted workspace against their exact repaired Interaction, Workshop and Undo laws. The runner requires new executable timestamps and one named passing case per test.
+
+
+At 00:02 CET on December 3, the independent small grant ran all three exact native laws from complete binaries emitted after the shared-reply change. Stock argument form and Workshop installable machine refusal passed. Undo latency passed the unchanged memoized mesh bounds. The measured cold demo mesh took 662 ms, while Undo and Redo memoized mesh each reported 0 ms at millisecond resolution. The end-to-end typed operations took 47 ms for Undo and 57 ms for Redo in that run. Each exact test exited zero with one named case. This scoped run did not execute the still-unlinked pane, example archive and examples library targets.
+
+## December 3 browser recheck and native queue
+
+At 00:15 CET both installed browser bundles verified with the previous exact WASM and provenance digests. All 31 accepting browser reports matched their prior SHA-256 values, and their case and scenario identities are retained in the browser acceptance note.
+
+The Demonstrator retry compiled past the prior XML visibility and revision lookup failures, then reported five E0282 and E0283 errors in XLSX retained-source call sites using a newly generic retirement API. Three closures now declare the existing `ValueError` result. The other two calls already have a concrete result and now pass it directly. The lightweight source checks passed. The full Process3D retry is using the single native lane, and a fresh Demonstrator check is queued to follow it.
+
+[Browser report identities](cut9-browser-acceptance.md) · [Retained-source inference repair](xlsx-worksheet-source-type-inference.md)
+
+The independent late native audit compared all five fixture fixes and the shared-close ownership laws. It confirmed the main assertions and existing Undo timing ratios, and recorded the Example settlement harness and Stock effect ordering changes. [Late native repair audit](late-native-repair-audit-2026-12-03.md)
+
+## December 3 TypeScript entry points
+
+The direct live-source rerun of the four authored Process TypeScript suites passed 11 tests and 35 assertions. The independent retained-route oracle passed all 34 declared routes, including 27 bounded routes, one file import and six resumable routes. The preceding strict native compiler run passed both Process entry points and five test sources. The packages had already been installed and independently verified.
+
+The standard local typecheck identified five requested files and six generated owners older than their inputs, then waited for the graph service while trying to refresh those owners. The owner-only `repo run` still plans a graph slice and was observed scanning its source inventory. The standalone script launcher refused execution without the original script process envelope. The full graph-based commands have separate status from the successful direct checks.
+
+## Standard TypeScript reports and Catalogue recovery
+
+At 00:46 CET I interrupted the owned standard typecheck client after 25 minutes waiting for its generated-output owners via the graph service. It exited 130 before compiler diagnostics. The owner-only standard Process test exited 1 after Nx refused `build.graph.publication-source-stale` with 58 changed paths. No failed test target was named. The repository reported 167 source observations had changed across its full command. The direct TypeScript compiler and authored test results remain independently verified.
+
+At 00:47 CET the same Catalogue output path that previously had an old executable received a fresh 1,612,295,168-byte Mach-O from the current workspace linker. The active linker command used `-S -x`. This passes the earlier link-blocking point. The current workspace test execution remains a separate gate.
+
+## Full Process3D runtime and isolated documentation rerun
+
+The warmed native workspace linked all runnable targets and ran 47 unit and integration test suites. Their 496 cases passed with zero failures. This confirmed all six earlier failures, including the native Examples library's original 9,968 B receive slot law. The pane import suite passed all 17, the Example archive passed both, the History archive door passed all eight, and the editor library passed all 56. Both stock-face Inspector rendering and the utility face-drag law passed. The linked Catalogue suite passed all seven.
+
+The full Cargo command exited 101 during documentation testing. I launched Demonstrator during the native execution phase after checking that the first Cargo process had released its target directory locks. The standalone executables could run during that overlap, but rustdoc still needed the shared versioned dependencies. Twenty-one documentation targets failed, with 19 directly citing E0460. The emitted error paths showed the same composition-admission rmeta and rlib rewritten at 00:52:19 CET, during Demonstrator compilation, alongside the older Process3D kernel rmeta from 00:17:09 CET. The compound run therefore provides the full runtime evidence and one passing documentation summary. A serial `--workspace --doc` run is queued after Demonstrator to check every documentation target again.
+
+## Latest Demonstrator and strict TypeScript updates
+
+Demonstrator passed the previous retirement type-inference sites. It failed a single unresolved import for `RetainedXmlCaptureProducer` in the same XLSX crate. The live public XLSX model re-export and its consumer were updated at 01:05:56 CET, after that run had compiled the model. The live XML provider has the required constructor and producer contract. Independent inspection found a matching module route and no justified product edit for that failure. A fresh rebuild with the current model is queued after the isolated Process3D documentation gate.
+
+The new strict TypeScript compiler found a shared Hub dev capability return annotation incompatible with its actual factory. The function now uses the existing concrete capability type with a type-only import. The factory call, object identity, and runtime placement are unchanged. The strict scoped compiler rerun is running under its own 768 MB grant request.
+
+[Demonstrator import provenance](native-demo-retained-xml-producer.md) · [Hub dev capability type](native-hub-capability-type.md)
+
+At 01:09 CET the scoped native TypeScript 7.0.2 compiler reran the repository-configured check for both Process entry points and five test sources. It exited zero with no compiler diagnostics after the Hub capability type repair.
+
+## Runtime and TypeScript receipt identities
+
+- Process3D runtime and overlapping docs command `5c498f033cf48ed8fa9b126a81117db4698e2e26661152f8b0c0cc8c2f19a364`
+- Live scoped TypeScript suites and route oracle `09f4699a3f84479c35370d65a004b6a16a1463f1e235586cac0a71cf5fa4ebd7`
+- Live strict TypeScript compiler after the Hub type repair `c0e5de3819fe74a39daccb73ad9b7d22b981f262d102ee9191347177c2ca88ac`
+
+## Serial documentation acceptance
+
+At 01:26 CET `cargo test --no-fail-fast --workspace --doc` completed under a separate 3,072 MB grant after Demonstrator's earlier failed job exited. It rebuilt 529 crates and passed all 22 documentation targets. The target names exactly match the earlier full workspace inventory. All 22 Rustdoc summaries had zero failures and contained zero runnable doctests. The 47 runtime suites, with 496 passing cases, remain covered by the separate native run. Serial command output SHA-256 `d946268d5a943ee579d5926ec238b8ab82413094316efc23ee68cd18b4fb1799`.
+
+## Demonstrator causal API and sealed validation fallback
+
+The 01:27 Demonstrator run stopped during Store engine compilation while the shared causal provider was being updated. The live provider now defines and publicly re-exports `RetainedDagObservation` through the SPR causal facade. Its lifetime and constructor match the Store caller. The latest warm attempt started after that update and is using the sole native build lane. No new Store source edit was applied for this failure.
+
+The repo snapshot holder now supports an independent tagged Demonstrator run. The fallback runs the native test from that source lane while the holder retains its lease. It stages the emitted binary expectation only for the exact freshness test, restores the sealed expectation even when the test fails, and keeps its output in the ticket. Live descriptor installation is a separate step. A lightweight fixture checked the verification, failure restoration and wrong-holder refusal paths, and exercised a numbered lane. This fallback has not compiled the real Demonstrator yet.
+
+The installed Process and Robotic packages verified again at 01:28 CET with their previous exact WASM and provenance identities.
+
+[Store causal API audit](native-demo-causal-observation.md)
+
+## Demonstrator XLSX owned tool context import
+
+At 01:48 CET the fresh warm build compiled through the Store causal and XLSX worksheet-source blockers and reached the XLSX base package. The package still imported `ArtifactOwnedToolJobContext` from the plugin crate root after that type moved behind the public app contract. The array command now imports the existing type from `semio_plugin::app`. The provider, request and operation are unchanged. Static resolution was verified. The next Demonstrator run is using the tagged repo source holder to avoid further live API mixing during compilation.
+
+[XLSX owned tool context import](native-demo-owned-tool-context.md)
+
+## Held Demonstrator source
+
+The isolated Demonstrator command is bound to source `sha256:70c9be8ac2aa491c3f67a21e8001ec674282de122d5c777ce46af67e24457524` with 176,603 files. A direct content check confirmed the captured XLSX array command uses `app::ArtifactOwnedToolJobContext` and matched the live repair at capture. The holder keeps the source lane leased for the full child invocation. Cargo waits for a one-job 4,096 MB grant. Disk headroom after capture was about 24.3 GiB. While the command was waiting, the peer graph plan was using about 4.3 GB and the host reported warning-level memory pressure.
+
+## Final acceptance evidence
+
+Firefox accepted all 19 Process scenarios and all three World chains on sealed Cut9, with 1,305 reported steps and zero console errors. The installed Process and Robotic package and runtime files verified again after the final descriptor installation. Browser report hash `ddd92a7314bce688129d8d07dbbf08c92a1f1ff702e5a057c781e28f0e77471b`. [Browser acceptance and artifact identities](cut9-browser-acceptance.md)
+
+Native macOS Process3D passed 496 unit and integration cases across 47 suites. After the overlapping run left Rustdoc with mixed shared artifacts, the serial documentation gate passed all 22 targets. The native Process Hub registration, archive, custody and earlier scoped bridge and extension receipts are recorded above. The Process descriptor freshness test passed 1/1 after native regeneration. Its installed JSON is `6828f4f307142eff19c8c661c4a4ffe00c667587440abd6ca9ccac566522b399` and its installed binary descriptor is `43374e7e061bc78d95c40af570c98559ca9cf19592df346b2aec2fa4572ad046`.
+
+At 02:24 CET the held Demonstrator build compiled 883 crates and linked with the one-thread Darwin linker and in-link symbol stripping. Its first test emitted both files and identified the old descriptor as stale. The same executable passed the exact freshness test 1/1 using the regenerated expectation, which was restored after the test in the held lane. The emitted pair came from source `sha256:70c9be8ac2aa491c3f67a21e8001ec674282de122d5c777ce46af67e24457524`, which contains 176,603 files. Freshness output hash `a750a812bf0ebb35d2a1d2890afe1bd6ba27e3687c107f59d3c27eae5d13d9cf`.
+
+Before installing the pair, I independently matched all 97 authored Process editor files and all 21 authored Demonstrator files selected by the native source comparison against the same snapshot. The existing live pair still matched the captured expectation. A full JSON comparison confirmed only two existing Process editor fields changed. The select utility now permits actions while active, and the workpiece window declares select as its initial utility. The installed JSON is `dd64f72ba1eb3bca7684fb55a2c8fd36a0c79093b88228ffad60ccc65df77456` and the installed binary descriptor is `657dd3639017c1a11ac13b32ddf79c89383398c688123787b4f9e9dc61943e39`. Both hashes matched the emitted and verified pair after installation.
+
+The final strict TypeScript compiler and all 11 authored tests plus the 34-route oracle passed directly against the live tree. The standard Nx test stopped at graph publication before execution, and the standard typecheck was interrupted during generated-owner refresh. Browser acceptance, native live-tree validation and the later held Demonstrator validation have the source scopes above. Direct native execution used macOS.
+
+[Independent late native fixture audit](late-native-repair-audit-2026-12-03.md) · [Development speed and capacity](progress-and-development-speed-2026-12-02.md)
+
+The held lanes were released, the preview port was clear, and ticket-generated files were removed after the final artifact and evidence verification. The 52 tracked legacy test outputs removed outside the generated directory are listed in the [closure file inventory](closure-file-inventory.md).
+
+## Ticket closure
+
+The repository ticket is closed. The ticket MCP resolved its root to the filesystem root and did not find the ticket. I used the repository CLI from the actual workspace with all 1,096 attributed paths, including the 52 deleted tracked outputs. Repository metadata confirmed the closed state. The CLI reported that the optional linked GitHub issue comment and close could not be applied because its subprocess could not find `gh`.

@@ -9,6 +9,7 @@
 package graphql
 
 import (
+	path "path"
 	sort "sort"
 
 	model "github.com/usalu/semio/repo/model"
@@ -215,7 +216,7 @@ func ticketSource(ticket *model.Ticket, rootDir string) interface{} {
 		prompt = ticket.Interactions[0].Prompt
 	}
 	fields["prompt"] = prompt
-	fields["summary"] = nil
+	fields["summary"] = optional(ticketSummary(ticket))
 	fields["status"] = string(ticket.Status)
 	fields["llm"] = optional(ticketLatest(ticket, func(value *model.Interaction) string { return value.LLM }, func(value *model.TicketAgent) string { return value.LLM }))
 	fields["effort"] = optional(ticketLatest(ticket, func(value *model.Interaction) string { return value.Effort }, func(value *model.TicketAgent) string { return value.Effort }))
@@ -230,6 +231,40 @@ func ticketSource(ticket *model.Ticket, rootDir string) interface{} {
 	fields["interactions"] = interactions
 	fields["dates"] = tagged(map[string]interface{}{"started": ticketStarted(ticket), "finished": ticketFinished(ticket)}, "TicketDate")
 	return tagged(fields, "Ticket")
+}
+
+// 🗂️ticketFilesSource projects the unique file references in recorded order.
+func ticketFilesSource(source interface{}, rootDir string) []interface{} {
+	fields, _ := source.(map[string]interface{})
+	interactions, _ := fields["interactions"].([]interface{})
+	seen := map[string]bool{}
+	rows := make([]interface{}, 0)
+	for _, value := range interactions {
+		interaction, _ := value.(map[string]interface{})
+		files, _ := interaction["files"].([]interface{})
+		for _, value := range files {
+			file, _ := value.(map[string]interface{})
+			recorded, _ := file["path"].(string)
+			normalized := path.Clean(workspace.NormalizePath(recorded))
+			if normalized == "." || seen[normalized] {
+				continue
+			}
+			seen[normalized] = true
+			id, _ := file["id"].(string)
+			if id == "" {
+				id = "file:" + normalized
+			}
+			uri, _ := file["uri"].(string)
+			if uri == "" {
+				uri = fileURI(rootDir, normalized)
+			}
+			name := path.Base(normalized)
+			rows = append(rows, fileSource(&model.File{
+				ID: id, Path: normalized, URI: uri, Name: name, Extension: path.Ext(name), Kind: model.DeriveFileKind(name),
+			}))
+		}
+	}
+	return rows
 }
 
 /** 🎯️ The goal source object. */
@@ -258,7 +293,6 @@ func draftSource(draft *model.Draft) interface{} {
 /** ✅️ The todo source object. */
 func todoSource(todo *model.Todo) interface{} {
 	fields := body(todo)
-	fields["id"] = model.EmojiText(entityEmoji("todo")) + workspace.Flat(todo.ID)
 	fields["description"] = optional(todo.Description)
 	if todo.Location == nil {
 		fields["location"] = nil

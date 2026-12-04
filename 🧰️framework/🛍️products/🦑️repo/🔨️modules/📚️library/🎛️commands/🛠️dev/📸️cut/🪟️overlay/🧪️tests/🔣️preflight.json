@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"rootLength":240,"relative":"abcdefghijklmno","allowed":true},{"rootLength":240,"relative":"abcdefghijklmnop","allowed":false},{"rootLength":250,"relative":"a","allowed":true}]}

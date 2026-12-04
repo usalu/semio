@@ -13,7 +13,7 @@ const lane=(parent:string,hash:string,liveRoot:string|undefined,owner?:number)=>
  const old=new Date(Date.now()-3600_000);for(const path of [join(base,"repo"),join(base,"repo.receipt.json"),base,join(parent,hash)])if(existsSync(path))utimesSync(path,old,old);
 };
 
-test("orphan snapshot folders go, held and live ones stay",()=>{
+test("orphan snapshot folders go, held and live ones stay",async()=>{
  const parent=mkdtempSync(join(tmpdir(),"semio-orphans-")),alive=join(parent,"alive-root");mkdirSync(alive);
  try{
   lane(parent,"aaaa",join(parent,"gone-root"));
@@ -21,7 +21,7 @@ test("orphan snapshot folders go, held and live ones stay",()=>{
   lane(parent,"cccc",join(parent,"gone-root"),process.pid);
   lane(parent,"dddd",undefined);
   mkdirSync(join(parent,"eeee","s"),{recursive:true});utimesSync(join(parent,"eeee"),new Date(0),new Date(0));
-  const gone=[...snapshotPruneOrphansV1(parent,Date.now())].sort();
+  const gone=[...(await snapshotPruneOrphansV1(parent,Date.now()))].sort();
   expect(gone).toEqual(["aaaa","dddd","eeee"]);
   expect(existsSync(join(parent,"bbbb"))).toBe(true);
   expect(existsSync(join(parent,"cccc"))).toBe(true);

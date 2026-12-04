@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-plugin-decl-child-row"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Bounded typed child row projection for plugin surfaces"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-decl-child-row"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../../📋️child-row.rs"
+
+[dependencies]
+semio-framework-composition-admission = { path = "../../../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+semio-framework-schema-composition = { path = "../../../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value-testing-effect-bank = { path = "../../../../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

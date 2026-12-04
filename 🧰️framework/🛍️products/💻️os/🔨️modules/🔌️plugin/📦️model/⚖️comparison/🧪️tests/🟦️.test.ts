@@ -8,3 +8,4 @@ async function run(mode:string){
 }
 test("comparison retains both profile generations under the actual release invocation",async()=>{expect(await run("release")).toContain("profile-independence sample: equal");});
 test("comparison accepts a prototype Original and closes both readers on disagreement",async()=>{await run("prototype");});
+test("comparison verifies both held profiles against the requested checkout",async()=>{await run("snapshot");});

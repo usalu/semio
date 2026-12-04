@@ -247,7 +247,8 @@
       "retainedKeepMegabytes": 256,
       "retainedKeepBasisPoints": 12500,
       "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
-      "childStartMegabytes": 512, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
+      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "keepMegabytes": 512, "keepBasisPoints": 20000},
+      "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
     },
     "swap": {
       "ceilingBasisPoints": 2500,

@@ -1,7 +1,6 @@
 //! 📊️ Code metric verbs: the mermaid charts, `loc`, technologies, bundles and `benchmark`.
 
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
-use semio_framework_repo_graphql::RepoContext;
 use semio_framework_repo_cli_event_stream::{format_markdown_result, Format};
 use semio_framework_repo_cli_tree_source_and_search::{status_filter, StreamOptions};
 use semio_framework_repo_codebase::{Codebase, Scope as CodebaseScope};
@@ -9,6 +8,9 @@ use semio_framework_repo_model::{TicketStatus};
 use semio_framework_repo_model_entity::entity;
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet};
+
+#[path = "📚️documents/🦀️.rs"]
+mod documents;
 
 /// 📄️ Every considered source file with its physical line count, the treemaps' input.
 fn counted_files(root: &std::path::Path) -> Vec<(String, i64)> {
@@ -104,15 +106,14 @@ pub fn loc(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
 }
 
 pub fn technology(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
-    if invocation.args().len() == 3 && invocation.arg(1) == "generate" {
-        return match invocation.arg(2).as_str() {
-            kind @ ("requirements" | "docs" | "todos") => Err(CliError::Message(format!("technology {} generate {kind}: the 🏃️test-runner Rust twin carries no technology document generator", invocation.arg(0)))),
-            kind => Err(CliError::Message(format!("unknown generate kind {kind:?} (use requirements, docs, or todos)"))),
-        };
+    let kind = invocation.arg(2);
+    if invocation.args().is_empty() {
+        invocation.show_help()
+    } else if invocation.args().len() == 3 && invocation.arg(1) == "generate" && matches!(kind.as_str(), "todos" | "requirements" | "docs") {
+        documents::generate(invocation, &kind)
+    } else {
+        invocation.invalid_usage()
     }
-    let help = invocation.parsed.selected().help();
-    invocation.print(&help);
-    Ok(())
 }
 
 /// 📜️ Every technology the stream options keep.
@@ -138,37 +139,31 @@ fn filtered_bundles(invocation: &Invocation<'_>) -> Vec<semio_framework_repo_mod
     let root = invocation.root();
     let codebase = Codebase::new(&root);
     let status = status_filter(invocation);
-    let open_bundles: BTreeSet<String> = match &status {
-        Some(_) => invocation
-            .context()
-            .tickets(None, None, None, Some(TicketStatus::Open))
-            .unwrap_or_default()
-            .iter()
-            .flat_map(|ticket| ticket.interactions.iter().flat_map(|interaction| interaction.files.iter()))
-            .filter_map(|file| {
-                let parts: Vec<&str> = file.path.split('/').collect();
-                (parts.len() >= 2 && parts[0].starts_with('@')).then(|| format!("{}/{}", parts[0], parts[1]))
-            })
-            .collect(),
-        None => BTreeSet::new(),
-    };
-    codebase
-        .bundles()
-        .into_iter()
-        .filter(|bundle| options.matches_filter(&bundle.name) && options.matches_query(&format!("{} {}", bundle.name, bundle.kind.as_str())) && options.includes_bundle_kind(bundle.kind.as_str()))
-        .filter(|bundle| {
-            if options.include_kinds.is_empty() && options.exclude_kinds.is_empty() {
-                return true;
+    let mut open_bundles = BTreeSet::new();
+    if status.is_some() {
+        invocation.context().visit_ticket_page([None; 3], None, || true, |ticket| {
+            if ticket.status == TicketStatus::Open {
+                for file in ticket.interactions.iter().flat_map(|interaction| &interaction.files) {
+                    if let Some(bundle) = codebase.bundle_by_path(&file.path) {
+                        open_bundles.insert(bundle.root);
+                    }
+                }
             }
-            let kinds: BTreeSet<String> = codebase.glob_by_extension(&format!("{}/**/*", bundle.root), &[], &[], true).iter().map(|path| semio_framework_repo_model::derive_file_kind(&semio_framework_repo_identity::base_of(path)).as_str().to_string()).collect();
-            (options.include_kinds.is_empty() || options.include_kinds.iter().any(|kind| kinds.contains(kind))) && !options.exclude_kinds.iter().any(|kind| kinds.contains(kind))
-        })
+            true
+        });
+    }
+    let mut bundles: Vec<_> = codebase.bundles().into_iter()
+        .filter(|bundle| options.matches_filter(&bundle.name) && options.matches_query(&format!("{} {}", bundle.name, bundle.kind.as_str())) && options.includes_bundle_kind(bundle.kind.as_str()))
         .filter(|bundle| match status.as_deref() {
-            Some("open") => open_bundles.contains(&bundle.name),
-            Some("closed") => !open_bundles.contains(&bundle.name),
+            Some("open") => open_bundles.contains(&bundle.root),
+            Some("closed") => !open_bundles.contains(&bundle.root),
             _ => true,
-        })
-        .collect()
+        }).collect();
+    if !options.include_kinds.is_empty() || !options.exclude_kinds.is_empty() {
+        let roots = codebase.bundles_with_file_kinds(&bundles, &options.include_kinds, &options.exclude_kinds);
+        bundles.retain(|bundle| roots.contains(&bundle.root));
+    }
+    bundles
 }
 
 pub fn bundle_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {

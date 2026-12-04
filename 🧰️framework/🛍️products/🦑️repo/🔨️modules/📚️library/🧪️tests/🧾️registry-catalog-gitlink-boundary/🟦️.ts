@@ -67,7 +67,7 @@ test("registry catalog gitlink boundaries parses only stage-zero 160000 index ro
     expect([...boundaries].sort()).toEqual([vector.boundary, decomposedPath.normalize("NFC")].sort());
     expect(decomposedPath.normalize("NFC")).not.toBe(decomposedPath);
     expect(boundaries.has(decomposedPath)).toBe(false);
-    expect(calls).toEqual([{ command: "git", args: ["ls-files", "--stage", "-z"], cwd: repoRoot }]);
+    expect(calls).toEqual([{ command: "git", args: ["-c", "core.fsmonitor=false", "ls-files", "--stage", "-z"], cwd: repoRoot }]);
     expect(implementation(repoRoot)).toBe(boundaries);
     expect(calls).toHaveLength(1);
   }
@@ -93,7 +93,7 @@ test("registry catalog owner index keeps every owner ancestor and prunes tracked
     const index = new Function("runToolSyncV1", `${compiled}\nreturn registryCatalogOwnerIndex;`)(execFileSyncStub)(repoRoot, packagesDirName);
     expect([...index.known].sort()).toEqual([...known].sort());
     expect([...index.candidates].sort()).toEqual([...candidates].sort());
-    expect(calls).toEqual([{ command: "git", args: ["ls-files", "-z", "--cached"], cwd: repoRoot }]);
+    expect(calls).toEqual([{ command: "git", args: ["-c", "core.fsmonitor=false", "ls-files", "-z", "--cached"], cwd: repoRoot }]);
     const unavailable = new Function("runToolSyncV1", `${compiled}\nreturn registryCatalogOwnerIndex;`)(() => { throw new Error("no git"); })(repoRoot, packagesDirName);
     expect(unavailable).toBeUndefined();
   }

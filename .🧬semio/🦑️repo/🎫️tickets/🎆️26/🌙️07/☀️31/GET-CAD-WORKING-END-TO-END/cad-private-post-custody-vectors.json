@@ -1,0 +1,62 @@
+[
+  {
+    "name": "unchanged",
+    "browser": 0,
+    "stage": "same",
+    "reference": "same",
+    "server": "live",
+    "served": 0,
+    "exit": 0,
+    "checks": 1
+  },
+  {
+    "name": "browser failure",
+    "browser": 7,
+    "stage": "same",
+    "reference": "same",
+    "server": "live",
+    "served": 0,
+    "exit": 7,
+    "checks": 0
+  },
+  {
+    "name": "stage drift",
+    "browser": 0,
+    "stage": "changed",
+    "reference": "same",
+    "server": "live",
+    "served": 0,
+    "exit": 2,
+    "checks": 0
+  },
+  {
+    "name": "core drift",
+    "browser": 0,
+    "stage": "same",
+    "reference": "changed",
+    "server": "live",
+    "served": 0,
+    "exit": 2,
+    "checks": 0
+  },
+  {
+    "name": "server exited",
+    "browser": 0,
+    "stage": "same",
+    "reference": "same",
+    "server": "dead",
+    "served": 0,
+    "exit": 2,
+    "checks": 0
+  },
+  {
+    "name": "endpoint changed",
+    "browser": 0,
+    "stage": "same",
+    "reference": "same",
+    "server": "live",
+    "served": 1,
+    "exit": 1,
+    "checks": 1
+  }
+]

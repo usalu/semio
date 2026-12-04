@@ -1,3 +1,4 @@
+import capture from "./📥️capture/🔣️.json";
 import { constants } from "node:os";
 import { createToolAdmissionV1, findToolV1, resolveRegisteredToolV1, runToolV1, setDefaultToolAdmissionV1, toolLanguageV1, toolCommandNameV1, toolForCommandV1, toolMessageV1, toolRootV1, ToolErrorV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolResolutionV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { BUILD_HOST_CAPACITY_POLICY_V1 } from "../../🌡️host-capacity/🟦️.ts";
@@ -40,6 +41,12 @@ async function exec(head: readonly string[], tail: readonly string[], context: T
   const language = toolLanguageV1(context.environment), id = head.find((word, index) => !word.startsWith("--") && head[index - 1] !== "--cwd"), entry = id === undefined ? undefined : findToolV1(id) ?? toolForCommandV1(id);
   if (id === undefined) throw new Error(toolMessageV1("execUsage", {}, language));
   if (entry === undefined) throw new ToolErrorV1("unknown-tool", id, toolMessageV1("unknownTool", { tool: id, known: TOOL_REGISTRY_V1.tools.map(tool => tool.id).join(", ") }, language));
+  const captured = head.includes("--capture-tool-v1"), probeLine=flag(head,"expect-tool-probe-line"), wholeProbe=flag(head,"expect-tool-probe"), expectedProbe=wholeProbe??probeLine;
+  if ((captured && head.includes("--light")) ||
+      (wholeProbe!==undefined&&probeLine!==undefined) ||
+      (expectedProbe !== undefined && (!captured || expectedProbe.length === 0 || expectedProbe.length > capture.definitions.Limits.const.maximumProbeCharacters))) {
+    throw new Error(toolMessageV1("execUsage", {}, language));
+  }
   const controller = new AbortController(), stop = (): void => controller.abort(context.signal?.aborted?context.signal.reason:undefined), cwd = flag(head, "cwd") ?? process.cwd();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
@@ -49,8 +56,13 @@ async function exec(head: readonly string[], tail: readonly string[], context: T
   if(!managed)setDefaultToolAdmissionV1(createToolAdmissionV1(BUILD_HOST_CAPACITY_POLICY_V1, { environment: context.environment, write: line => process.stderr.write(line + "\n") }));
   try {
     if(controller.signal.aborted)throw controller.signal.reason;
-    const run=(environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,owned:boolean)=>runToolV1(entry.id,tail,{root,cwd,command:entry.id===id?undefined:id,env:environment,signal,check:false,heavy:!head.includes("--light"),...(owned?{admission:false as const}:{}),stdout:"inherit",trusted:true,onProgress:event=>{if(event.phase==="admitting")process.stderr.write(toolMessageV1("admitting",{tool:event.tool},language)+"\n");}});
+    const run=(environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,owned:boolean)=>runToolV1(entry.id,tail,{root,cwd,command:entry.id===id?undefined:id,env:environment,signal,check:false,heavy:!head.includes("--light"),...(owned?{admission:false as const}:{}),...(captured?{capture:true,expectedProbe,firstProbeLine:probeLine!==undefined,maxBuffer:capture.definitions.Limits.const.maximumStreamBytes,timeout:capture.definitions.Limits.const.executionMilliseconds}:{stdout:"inherit" as const}),trusted:true,onProgress:event=>{if(event.phase==="admitting")process.stderr.write(toolMessageV1("admitting",{tool:event.tool},language)+"\n");}});
     const result=managed?await(async()=>{if(!context.issued)throw Error("Original issued native toolchain invocation required");const control=createRequestedIssuedResourceControlV1(context.issued.control,0,controller.signal),{withRepositoryNativeToolchainV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛠️native-toolchain/🟦️.ts");return withRepositoryNativeToolchainV1(root,context.issued.original,control,context.environment,(scope,actual)=>run(scope.environment,actual.signal,true));})():await run(context.environment,controller.signal,false);
+    if (captured) {
+      const {status,signal,stdout,stderr}=result;
+      context.write(JSON.stringify({version:1,status,signal,stdout,stderr}));
+      return 0;
+    }
     return toolCommandExitStatusV1(result.status, result.signal, constants.signals);
   } finally {
     process.removeListener("SIGINT", stop);

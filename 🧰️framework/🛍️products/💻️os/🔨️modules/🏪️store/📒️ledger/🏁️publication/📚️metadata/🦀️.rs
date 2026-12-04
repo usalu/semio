@@ -1,5 +1,5 @@
 //! 📚️ A completed replay prepares its cursor and revision metadata without changing visible history.
-use crate::{CursorRevisionAccumulator,CursorRevisionRecord,native_digest::{NativeEditDigest,NativeEffectiveDigest,framed_byte,with_operation_identity}};
+use crate::{CursorRevisionAccumulator,CursorRevisionRecord,native_digest::{NativeEditDigest,NativeEffectiveDigest,framed_byte,with_operation_identity,NATIVE_EDIT_DIGEST_UNIT_BYTES}};
 use semio_os_spr::{Edit,Mutation,MutationId};
 use semio_os_vcs::{ArtifactHistoryKey,HistoryPageStack};
 use semio_framework_value::{RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
@@ -18,7 +18,63 @@ struct OriginalIdDigest{hash:semio_framework_hash::Sha256,offset:usize,result:Op
 impl Default for OriginalIdDigest{fn default()->Self{Self{hash:semio_framework_hash::Sha256::new(),offset:0,result:None}}}
 impl OriginalIdDigest{
  fn digest(&self)->Option<[u8;32]>{self.result}
- fn advance(&mut self,id:&[u8],grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{let mut work=0;let result=(||{if self.result.is_some(){return Ok(Default::default())}let extent=id.len().checked_add(b"semio.artifact.cursor.v2".len()+8+b"edit-id".len()+8).ok_or_else(||invalid("edit identity digest extent overflow"))?;let has_byte=self.offset<extent;let d=RetirementDemand{copy_bytes:if has_byte{1}else{size_of::<semio_framework_hash::Sha256>()+32},depth:1,..Default::default()};if !permits(grant,d){return Ok(Default::default())}work=1;if has_byte{let byte=framed_byte(b"edit-id",&[id],self.offset).ok_or_else(||invalid("edit identity digest source changed"))?;self.hash.update(&[byte]);self.offset+=1}else{self.result=Some(self.hash.clone().finalize())}Ok(p(d))})();semio_framework_value::RetainedWorkOutcome{result,work}}
+ fn advance(&mut self,id:&[u8],grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress>{
+  let mut work=0;
+  let result=(||{
+   if self.result.is_some(){return Ok(Default::default());}
+   let extent=id.len().checked_add(b"semio.artifact.cursor.v2".len()+8+b"edit-id".len()+8)
+    .ok_or_else(||invalid("edit identity digest extent overflow"))?;
+   let remaining=extent.checked_sub(self.offset).ok_or_else(||invalid("edit identity digest source changed"))?;
+   let count=remaining.min(grant.maximum_copy_bytes).min(NATIVE_EDIT_DIGEST_UNIT_BYTES);
+   if self.offset<extent && count==0{return Ok(Default::default());}
+   let copy_bytes=if count==0{size_of::<semio_framework_hash::Sha256>()+32}else{count};
+   let demand=RetirementDemand{copy_bytes,depth:1,..Default::default()};
+   if !permits(grant,demand){return Ok(Default::default());}
+   work=1;
+   if count==0{self.result=Some(self.hash.clone().finalize());}
+   for _ in 0..count {
+    let byte=framed_byte(b"edit-id",&[id],self.offset).ok_or_else(||invalid("edit identity digest source changed"))?;
+    self.hash.update(&[byte]);
+    self.offset+=1;
+   }
+   Ok(p(demand))
+  })();
+  semio_framework_value::RetainedWorkOutcome{result,work}
+ }
+}
+#[cfg(test)]
+mod original_id_digest_tests{
+ use super::*;
+ #[test]fn the_original_edit_id_digest_is_bounded_and_matches_its_framed_wire_digest(){
+  for row in include_str!("🧪️tests/replay-edit-id.tsv").lines(){
+   let [id,extent,expected]:[&str;3]=row.split('\t').collect::<Vec<_>>().try_into().unwrap();
+   let extent=extent.parse::<usize>().unwrap();
+   for size in [1,17,64,100]{
+    let mut cursor=OriginalIdDigest::default();
+    let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size,maximum_depth:1,..Default::default()};
+    let denied=cursor.advance(id.as_bytes(),RetainedCloneGrant{maximum_copy_bytes:0,..grant});
+    assert_eq!(denied.work,0);
+    assert_eq!(cursor.offset,0);
+    let mut expected_offset=0;
+    while expected_offset<extent{
+     let advanced=(extent-expected_offset).min(size).min(64);
+     let turn=cursor.advance(id.as_bytes(),grant);
+     let progress=turn.result.unwrap();
+     expected_offset+=advanced;
+     assert_eq!(turn.work,1);
+     assert_eq!(progress.copied_bytes,advanced);
+     assert_eq!(cursor.offset,expected_offset);
+    }
+    let final_grant=RetainedCloneGrant{maximum_copy_bytes:size_of::<semio_framework_hash::Sha256>()+32,..grant};
+    let finalized=cursor.advance(id.as_bytes(),final_grant);
+    assert_eq!(finalized.work,1);
+    assert_eq!(finalized.result.unwrap().copied_bytes,final_grant.maximum_copy_bytes);
+    let actual=cursor.digest().unwrap().iter().map(|byte|format!("{byte:02x}")).collect::<String>();
+    assert_eq!(actual,expected);
+    assert_eq!(cursor.advance(id.as_bytes(),final_grant).work,0);
+   }
+  }
+ }
 }
 impl OriginalReplayMetadata{
  /// 🌱️ Retains empty destinations and the original document identity digest without scanning history.

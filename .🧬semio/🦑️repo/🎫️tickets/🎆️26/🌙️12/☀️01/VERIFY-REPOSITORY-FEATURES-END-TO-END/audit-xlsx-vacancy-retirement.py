@@ -38,7 +38,7 @@ const XLSX_MAX_ROW: u32 = 1_048_576;
 #[derive(Default)] struct ArrayVacancy { target: Rectangle }
 #[derive(Default)] struct ArrayGroupCursor {
     overlap: ArrayOverlapSweep,
-    failure: Option<String>,
+    failure: Option<&'static str>,
     vacancy: Option<ArrayVacancy>,
 }
 """

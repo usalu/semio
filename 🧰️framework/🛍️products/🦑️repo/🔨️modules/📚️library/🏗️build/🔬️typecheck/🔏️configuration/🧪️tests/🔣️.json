@@ -1,0 +1,13 @@
+{
+  "project": { "id": "test", "tsconfig": "base.json" },
+  "files": {
+    "a.ts": "export const a: number = 1;\n",
+    "b.ts": "export const b: number = false;\n"
+  },
+  "expectedDiagnostic": "TS2322",
+  "typeRoots": "types",
+  "selections": [
+    { "file": "a.ts", "aliases": {}, "fingerprint": "1b292889e37dc2d68ce695eb" },
+    { "file": "a.ts", "aliases": { "\ue000": ["control"], "🧪": ["experiment"] }, "fingerprint": "09585fe8e1e7b18455fe916c" }
+  ]
+}

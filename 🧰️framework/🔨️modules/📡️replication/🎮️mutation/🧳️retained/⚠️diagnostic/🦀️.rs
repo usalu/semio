@@ -1,6 +1,7 @@
 //! ⚠️ Semantic refusal rows are constructed from fixed diagnostic declarations and genuine target sources.
-use super::{Done,Flight,Reply,RetainedFieldPreparation,conclude,native_child,retained_mutation_demand_fits,};
-use super::super::{MutationMessage,MutationMessageLedgerRetirement,MUTATION_MESSAGE_ENTRY_BYTES};
+use semio_framework_replication_retained_field::{field::{Done,Flight,Reply},RetainedFieldPreparation,conclude,native_child,retained_mutation_demand_fits,retained_routed};
+use semio_framework_replication_mutation::{MutationMessage,MUTATION_MESSAGE_ENTRY_BYTES};
+use semio_framework_replication_mutation_messages::MutationMessageLedgerRetirement;
 use semio_framework_diagnostic::{Severity,FaultCode};
 use semio_framework_value::{OriginalRetirementFailure,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetirementDemand,RetirementPollExit,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneClose,RetainedCloneBinding,RetainedCloneRef,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep}};
 use std::mem::{size_of,ManuallyDrop};

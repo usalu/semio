@@ -1,0 +1,118 @@
+[
+  {"usage": "mcp [kind]", "summary": {"en": "Run MCP server (optional kind: client, cursor, copilot, claude, codex, kiro)", "de": "MCP-Server starten (optional für client, cursor, copilot, claude, codex oder kiro)"}},
+  {"usage": "graphql [query]", "summary": {"en": "Execute a GraphQL query", "de": "Eine GraphQL-Abfrage ausführen"}},
+  {"usage": "test [path-or-entity]...", "summary": {"en": "Run affected tests for paths or test the selected entities. Use ./name or -- name for an extensionless path.", "de": "Betroffene Tests für Pfade oder Tests für ausgewählte Elemente ausführen. Für Pfade ohne Erweiterung ./name oder -- name verwenden."}, "invalidOperand": {"en": "unknown test selector: {operand}", "de": "Unbekannter Testselektor: {operand}"}},
+  {"usage": "ticket", "summary": {"en": "Ticket management commands", "de": "Tickets verwalten"}, "children": [
+    {"usage": "change <path>", "summary": {"en": "Change a ticket", "de": "Ein Ticket ändern"}},
+    {"usage": "open [emoji] [goal] [title] [prompt] [client] [llm]", "summary": {"en": "Open a new ticket", "de": "Ein Ticket öffnen"}},
+    {"usage": "close [path] [summary] [files...]", "summary": {"en": "Close a ticket", "de": "Ein Ticket schließen"}},
+    {"usage": "reopen [path] [prompt] [client] [llm]", "summary": {"en": "Reopen a ticket", "de": "Ein Ticket erneut öffnen"}},
+    {"usage": "purge-artifacts [path]", "summary": {"en": "Plan the removal of generated output above 5 MiB (files) or 10 MiB (folders) from closed tickets; only --apply removes it", "de": "Die Bereinigung generierter Ausgaben geschlossener Tickets planen (Dateien über 5 MiB, Ordner über 10 MiB). Mit --apply werden sie entfernt."}},
+    {"usage": "list", "summary": {"en": "List tickets", "de": "Tickets auflisten"}},
+    {"usage": "show [path]", "summary": {"en": "Show one ticket", "de": "Ein Ticket anzeigen"}},
+    {"usage": "files [path]", "summary": {"en": "List the files of one ticket", "de": "Die Dateien eines Tickets auflisten"}}
+  ]},
+  {"usage": "todo", "summary": {"en": "Todo management commands", "de": "Aufgaben verwalten"}, "children": [
+    {"usage": "create [parent-id] [name] [description]", "summary": {"en": "Create a todo", "de": "Eine Aufgabe erstellen"}},
+    {"usage": "change [id] --name <new-name> --description <new-description>", "summary": {"en": "Change a todo", "de": "Eine Aufgabe ändern"}},
+    {"usage": "delete [id]", "summary": {"en": "Delete a todo", "de": "Eine Aufgabe löschen"}},
+    {"usage": "search [search-string]", "summary": {"en": "Search todos", "de": "Aufgaben durchsuchen"}},
+    {"usage": "list", "summary": {"en": "List todos", "de": "Aufgaben auflisten"}}
+  ]},
+  {"usage": "goal", "summary": {"en": "Goal management commands", "de": "Ziele verwalten"}, "children": [
+    {"usage": "change <SLUG>", "summary": {"en": "Change a goal", "de": "Ein Ziel ändern"}},
+    {"usage": "open [title] [description] [prompt] [client] [llm]", "summary": {"en": "Open a new goal", "de": "Ein Ziel öffnen"}},
+    {"usage": "close [id] [summary]", "summary": {"en": "Close a goal", "de": "Ein Ziel schließen"}},
+    {"usage": "reopen [id] [prompt] [client] [llm]", "summary": {"en": "Reopen a goal", "de": "Ein Ziel erneut öffnen"}},
+    {"usage": "list", "summary": {"en": "List goals", "de": "Ziele auflisten"}},
+    {"usage": "tree", "summary": {"en": "Show the goal and ticket tree", "de": "Ziele und Tickets als Baum anzeigen"}}
+  ]},
+  {"usage": "contributor", "summary": {"en": "Contributor management commands", "de": "Mitwirkende verwalten"}, "children": [
+    {"usage": "add", "summary": {"en": "Add a contributor", "de": "Mitwirkende hinzufügen"}},
+    {"usage": "remove", "summary": {"en": "Remove a contributor", "de": "Mitwirkende entfernen"}},
+    {"usage": "list", "summary": {"en": "List contributors", "de": "Mitwirkende auflisten"}}
+  ]},
+  {"usage": "folder", "summary": {"en": "Folder management commands", "de": "Ordner verwalten"}, "children": [
+    {"usage": "create", "summary": {"en": "Create a folder", "de": "Einen Ordner erstellen"}},
+    {"usage": "move", "summary": {"en": "Move a folder", "de": "Einen Ordner verschieben"}},
+    {"usage": "delete", "summary": {"en": "Delete a folder", "de": "Einen Ordner löschen"}},
+    {"usage": "list", "summary": {"en": "List folders", "de": "Ordner auflisten"}}
+  ]},
+  {"usage": "file", "summary": {"en": "File management commands", "de": "Dateien verwalten"}, "children": [
+    {"usage": "create", "summary": {"en": "Create a file", "de": "Eine Datei erstellen"}},
+    {"usage": "move", "summary": {"en": "Move a file", "de": "Eine Datei verschieben"}},
+    {"usage": "delete", "summary": {"en": "Delete a file", "de": "Eine Datei löschen"}},
+    {"usage": "list", "summary": {"en": "List files", "de": "Dateien auflisten"}}
+  ]},
+  {"usage": "section", "summary": {"en": "Section management commands", "de": "Quelltextabschnitte verwalten"}, "children": [
+    {"usage": "create", "summary": {"en": "Create a section", "de": "Einen Abschnitt erstellen"}},
+    {"usage": "move", "summary": {"en": "Move a section", "de": "Einen Abschnitt verschieben"}},
+    {"usage": "delete", "summary": {"en": "Delete a section", "de": "Einen Abschnitt löschen"}},
+    {"usage": "integrate", "summary": {"en": "Integrate source code into a target file section", "de": "Quelltext in einen Abschnitt der Zieldatei einfügen"}},
+    {"usage": "extract", "summary": {"en": "Extract a section from a source file into a target file", "de": "Einen Quelltextabschnitt in eine Zieldatei auslagern"}},
+    {"usage": "list", "summary": {"en": "List the sections of a file", "de": "Die Abschnitte einer Datei auflisten"}}
+  ]},
+  {"usage": "move <source> <target>", "summary": {"en": "Move an artifact from source to target", "de": "Ein Artefakt vom Quellpfad zum Zielpfad verschieben"}},
+  {"usage": "integrate [source] [target]", "summary": {"en": "Integrate source code into a target file section", "de": "Quelltext in einen Abschnitt der Zieldatei einfügen"}},
+  {"usage": "extract [source] [target]", "summary": {"en": "Extract a section from a source file into a target file", "de": "Einen Quelltextabschnitt in eine Zieldatei auslagern"}},
+  {"usage": "rename <old> <new> [scope]", "summary": {"en": "Rename a token across non-gitignored files (all case variants)", "de": "Ein Token in allen von Git berücksichtigten Dateien umbenennen, einschließlich Varianten der Groß- und Kleinschreibung"}},
+  {"usage": "sync", "summary": {"en": "Synchronize monorepo artifacts", "de": "Artefakte im Monorepo synchronisieren"}, "children": [
+    {"usage": "github", "summary": {"en": "Synchronize local state with GitHub", "de": "Den lokalen Stand mit GitHub synchronisieren"}},
+    {"usage": "management", "summary": {"en": "Synchronize local state with management provider", "de": "Den lokalen Stand mit dem Verwaltungsdienst synchronisieren"}}
+  ]},
+  {"usage": "search [query]", "summary": {"en": "Search monorepo tree", "de": "Den Monorepo-Baum durchsuchen"}},
+  {"usage": "list [query]", "summary": {"en": "Stream a flat list of monorepo items", "de": "Elemente des Monorepos als flache Liste ausgeben"}},
+  {"usage": "query [keywords]", "summary": {"en": "Keyword search across monorepo resources", "de": "Ressourcen des Monorepos nach Stichwörtern durchsuchen"}},
+  {"usage": "tree", "summary": {"en": "Show a repository tree", "de": "Einen Repository-Baum anzeigen"}, "children": [
+    {"usage": "monorepo [query]", "summary": {"en": "Show the monorepo tree", "de": "Den Monorepo-Baum anzeigen"}},
+    {"usage": "goal", "summary": {"en": "Show the goal and ticket tree", "de": "Ziele und Tickets als Baum anzeigen"}},
+    {"usage": "statute", "summary": {"en": "Show the statute tree", "de": "Regelwerke als Baum anzeigen"}},
+    {"usage": "territory", "summary": {"en": "Show the territory tree", "de": "Zuständigkeitsbereiche als Baum anzeigen"}}
+  ]},
+  {"usage": "export [output]", "summary": {"en": "Export repo data to an event log", "de": "Repository-Daten als Ereignisprotokoll exportieren"}},
+  {"usage": "hook <event> <client>", "summary": {"en": "Run a lifecycle hook (git or agent)", "de": "Einen Lebenszyklus-Hook für Git oder einen Agenten ausführen"}},
+  {"usage": "mermaid <visualization>", "summary": {"en": "Generate mermaid diagram strings", "de": "Mermaid-Diagramme erzeugen"}, "children": [
+    {"usage": "loc-by-technologies-bundles-folders-files", "summary": {"en": "LOC treemap grouped by technology, bundle, folder, file", "de": "Codezeilen nach Technologie, Bundle, Ordner und Datei als Treemap darstellen"}},
+    {"usage": "loc-by-contributors", "summary": {"en": "LOC treemap grouped by contributor (via git blame)", "de": "Codezeilen anhand von Git-Blame nach Mitwirkenden als Treemap darstellen"}},
+    {"usage": "loc-by-language", "summary": {"en": "LOC treemap grouped by programming language", "de": "Codezeilen nach Programmiersprache als Treemap darstellen"}}
+  ]},
+  {"usage": "loc", "summary": {"en": "Tracked-file LOC (code, markup, data) plus git deltas; internal scan (no cloc)", "de": "Code-, Markup- und Datenzeilen in versionierten Dateien sowie Änderungen in Git zählen"}},
+  {"usage": "technology [<name> generate <docs|requirements|todos>]", "summary": {"en": "Manage technologies", "de": "Technologien verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List technologies", "de": "Technologien auflisten"}},
+    {"usage": "tree", "summary": {"en": "Show technology tree Structure", "de": "Technologien als Baum anzeigen"}}
+  ]},
+  {"usage": "bundle", "summary": {"en": "Bundle management commands", "de": "Bundles verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List bundles", "de": "Bundles auflisten"}},
+    {"usage": "tree", "summary": {"en": "Show bundle tree", "de": "Bundles als Baum anzeigen"}}
+  ]},
+  {"usage": "analyze [scope]", "summary": {"en": "Analyze codebase for breachs", "de": "Den Quelltext auf Regelverstöße prüfen"}},
+  {"usage": "entity-emojis", "summary": {"en": "List all entity-identifying emojis", "de": "Alle Emojis anzeigen, die Entitäten kennzeichnen"}},
+  {"usage": "configure", "summary": {"en": "Remove blocking git hooks; repo config files are edited manually", "de": "Blockierende Git-Hooks entfernen"}},
+  {"usage": "micro-commit [subcommand] [args...]", "summary": {"en": "Micro-commit workflow (reset, prepare-commit-msg, stage, diff, prepare)", "de": "Micro-Commits vorbereiten und prüfen"}},
+  {"usage": "benchmark", "summary": {"en": "Run benchmarks for all ecosystems", "de": "Benchmarks für alle Ökosysteme ausführen"}},
+  {"usage": "update [target]", "summary": {"en": "Plan or apply updates for configured package managers", "de": "Aktualisierungen für konfigurierte Paketmanager planen oder anwenden"}},
+  {"usage": "auth", "summary": {"en": "Server authentication", "de": "Authentifizierung am Server prüfen"}, "children": [
+    {"usage": "whoami", "summary": {"en": "Show current authenticated developer", "de": "Den aktuell angemeldeten Entwickler anzeigen"}},
+    {"usage": "status", "summary": {"en": "Show server connection status", "de": "Den Verbindungsstatus des Servers anzeigen"}}
+  ]},
+  {"usage": "autofix [scope]", "summary": {"en": "Apply autofixes for breachs", "de": "Regelverstöße automatisch beheben"}},
+  {"usage": "statute", "summary": {"en": "Statute management commands", "de": "Regelwerke verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List statutes", "de": "Regelwerke auflisten"}},
+    {"usage": "tree", "summary": {"en": "Show statute tree", "de": "Regelwerke als Baum anzeigen"}}
+  ]},
+  {"usage": "checkpoint", "summary": {"en": "Checkpoint management commands", "de": "Kontrollpunkte verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List checkpoints", "de": "Kontrollpunkte auflisten"}}
+  ]},
+  {"usage": "interaction", "summary": {"en": "Interaction management commands", "de": "Interaktionen verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List all interactions", "de": "Alle Interaktionen auflisten"}},
+    {"usage": "tree", "summary": {"en": "Show interactions within goal/ticket tree", "de": "Interaktionen im Ziel- und Ticketbaum anzeigen"}}
+  ]},
+  {"usage": "draft", "summary": {"en": "Draft management commands", "de": "Entwürfe verwalten"}, "children": [
+    {"usage": "create [title]", "summary": {"en": "Create a new draft", "de": "Einen Entwurf erstellen"}},
+    {"usage": "delete [slug]", "summary": {"en": "Delete a draft", "de": "Einen Entwurf löschen"}},
+    {"usage": "list", "summary": {"en": "List drafts", "de": "Entwürfe auflisten"}}
+  ]},
+  {"usage": "definition", "summary": {"en": "Definition management commands", "de": "Definitionen verwalten"}, "children": [
+    {"usage": "list", "summary": {"en": "List definitions", "de": "Definitionen auflisten"}}
+  ]}
+]

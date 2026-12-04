@@ -1,6 +1,6 @@
 {
   "remainingCloseCopyBytes": 26704,
-  "lastAssemblyPhase": 26,
+  "lastAssemblyPhase": 27,
   "cases": [
     {
       "cancelAt": "final-allocation-before-service-initialization",
@@ -29,6 +29,14 @@
         "published": false,
         "balanced": true
       }
+    },
+    {
+      "cancelAt": "before-member-control-slot",
+      "expected": {"published": false, "balanced": true}
+    },
+    {
+      "cancelAt": "after-member-control-slot",
+      "expected": {"published": false, "balanced": true}
     }
   ]
 }

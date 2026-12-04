@@ -80,3 +80,14 @@ fn original_completed_preview_progress_phases_preserve_actual_geometry_admission
  let schema:serde_json::Value=serde_json::from_str(read_node("../🧩️extensions/🕸️wasm/🧬️schema/📐️tessellation/📈️progress/🔣️.json")).unwrap();
  for tag in schema["properties"]["phase"]["enum"].as_array().unwrap(){let tag=tag.as_str().unwrap();let phase=PreviewTessellatePhase::from_tag(tag);assert_eq!(phase.tag(),tag);assert!(phase.is_cancellable());let(en,de)=phase.labels();assert!(!en.is_empty()&&!de.is_empty());assert_ne!(en,de);}
 }
+
+#[test]
+fn concurrent_completed_previews_revalidate_their_cache_insertions(){
+ let law:serde_json::Value=serde_json::from_str(read_node("📥️preview/🧪️tests/🧫️fixtures/🔀️concurrent.json")).unwrap();let mut fixtures=[fixture(),fixture()];
+ for (i,fixture) in fixtures.iter_mut().enumerate(){fixture["handle"]=law["handles"][i].clone();fixture["nodeHash"]=law["nodeHashes"][i].clone();}
+ let mut callers=[preview_finite_caller(),preview_finite_caller()];let mut session=FlowEvalSession::new();
+ let mut receivers:Vec<_>=fixtures.iter().zip(callers.iter_mut()).map(|(fixture,caller)|caller.turn(preview_finite_grant(64),|cx|Ok(FlowPreviewCompletedReceiver::new(dto(fixture),cx).unwrap_or_else(|_|panic!("preview intake")))).unwrap()).collect();
+ for i in 0..2{let f=&fixtures[i];let address=FlowPreviewCompletedAddress{window_id:f["windowId"].as_str().unwrap(),window_kind_id:f["windowKindId"].as_str().unwrap(),handle:f["handle"].as_str().unwrap(),node_hash:f["nodeHash"].as_u64().unwrap(),tolerance:f["tolerance"].as_f64().unwrap()};for turn in 0..65536{if receivers[i].test_diagnostic().phase==9{break}let d=session.next_preview_tessellate_demands(&receivers[i],64).unwrap();callers[i].turn(preview_close_grant(64,d.copy_bytes),|cx|session.resolve_preview_tessellate(&mut receivers[i],&address,cx)).unwrap();assert!(turn<65535)}}
+ for i in 0..2{let f=&fixtures[i];let address=FlowPreviewCompletedAddress{window_id:f["windowId"].as_str().unwrap(),window_kind_id:f["windowKindId"].as_str().unwrap(),handle:f["handle"].as_str().unwrap(),node_hash:f["nodeHash"].as_u64().unwrap(),tolerance:f["tolerance"].as_f64().unwrap()};for turn in 0..65536{if receivers[i].terminal_is_empty(){break}let d=session.next_preview_tessellate_demands(&receivers[i],64).unwrap();callers[i].turn(preview_close_grant(64,d.copy_bytes),|cx|session.resolve_preview_tessellate(&mut receivers[i],&address,cx)).unwrap();assert!(turn<65535)}assert!(receivers[i].test_diagnostic().received&&receivers[i].test_diagnostic().committed);}
+ assert_eq!(session.preview_mesh_by_handle.len(),law["expectedMeshes"].as_u64().unwrap() as usize);for f in &fixtures{let mesh=session.preview_mesh(f["handle"].as_str().unwrap()).unwrap();assert_eq!(wire_canonical(&mesh.to_value()),canonical(&f["mesh"]))}let _=preview_finite_close(&mut receivers[0],&mut session,&mut callers[0],64);for caller in callers{let stock=caller.stock();caller.retire(stock)}
+}

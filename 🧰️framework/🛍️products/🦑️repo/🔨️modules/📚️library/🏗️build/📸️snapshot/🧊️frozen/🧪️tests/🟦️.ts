@@ -1,11 +1,12 @@
+import {snapshotTestRepoV1} from "../../🧪️tests/🚪️gate/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import policy from "../../🔣️.json" with {type:"json"};
-import {snapshotCaptureV1,snapshotDueV1,snapshotRunV1,readSnapshotPolicyV1,validateSnapshotDocumentV1} from "../../🟦️.ts";
-import {frozenDecisionV1,frozenVerdictV1,snapshotLedgerAppendV1,snapshotJudgeV1,snapshotLedgerSummaryV1,snapshotReadUsedV1,snapshotRecordUsedV1,snapshotWatchV1} from "../🟦️.ts";
+import {snapshotCaptureV1,snapshotDueV1,snapshotRunV1,snapshotSeedV1,readSnapshotPolicyV1,validateSnapshotDocumentV1} from "../../🟦️.ts";
+import {frozenDecisionV1,frozenVerdictV1,snapshotLedgerAppendV1,snapshotCutV1,snapshotJudgeV1,snapshotLedgerSummaryV1,snapshotReadUsedV1,snapshotRecordUsedV1,snapshotWatchV1} from "../🟦️.ts";
 import {snapshotUsedOfOperationV1} from "../📋️used/🟦️.ts";
 import {typecheckCompileV1,typecheckSplitFileListV1} from "../../../🔬️typecheck/🟦️.ts";
 import {USED_RECORD_ENVIRONMENT_V1,depInfoFilesOfV1,depInfoSourcesV1,recordDepInfoUsedV1,recordUsedAbsoluteV1,usedRelativeV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
@@ -53,8 +54,26 @@ test("the record of used files merges, sorts and is only written inside a snapsh
  expect(snapshotRecordUsedV1({SEMIO_SOURCE_SNAPSHOT_USED:file},["b/x.ts","a.ts"])).toBe(true);
  expect(snapshotRecordUsedV1({SEMIO_SOURCE_SNAPSHOT_USED:file},["a.ts","c.ts"])).toBe(true);
  expect(snapshotReadUsedV1(file)).toEqual(["a.ts","b/x.ts","c.ts"]);
- writeFileSync(file,"{not json");
+ writeFileSync(join(file,"crashed.tmp"),"{");
  expect(snapshotReadUsedV1(file)).toBeUndefined();
+ rmSync(join(file,"crashed.tmp"));
+ writeFileSync(join(file,"broken.json"),"{not json");
+ expect(snapshotReadUsedV1(file)).toBeUndefined();
+}));
+
+test("overlapping frozen source producers preserve every committed path",scratch(directory=>{
+ const file=join(directory,"used"),environment={SEMIO_SOURCE_SNAPSHOT_USED:file},row=fixture.concurrentReceipts;
+ function* input(){
+  yield row.outer;
+  const worker=spawnSync(process.execPath,["-e",`import {recordUsedV1} from ${JSON.stringify(import.meta.resolve("../../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts"))};recordUsedV1(process.env,${JSON.stringify([row.inner])});`],{env:{...process.env,...environment},encoding:"utf8"});
+  expect(worker.status,worker.stderr).toBe(0);
+ }
+ snapshotRecordUsedV1(environment,input());
+ const query="import json,sqlite3,sys; print(json.dumps([r[0] for r in sqlite3.connect(':memory:').execute('select ? as path union select ? order by path',sys.argv[1:])]))";
+ const oracle=spawnSync("python3",["-I","-c",query,row.outer,row.inner],{encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(row.expected);
+ expect(snapshotReadUsedV1(file)).toEqual(row.expected);
 }));
 
 test("the ledger counts valid, void and unknown runs per command, drops invalid rows and is cut to the newest rows",scratch(directory=>{
@@ -67,12 +86,12 @@ test("the ledger counts valid, void and unknown runs per command, drops invalid 
  expect(snapshotLedgerSummaryV1(join(directory,"none.jsonl")).runs).toBe(0);
 }));
 
-const entry=`import {existsSync,readFileSync,writeFileSync} from "node:fs";
+const entry=`import {existsSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 const root=process.env.SEMIO_WORKSPACE_ROOT,probe=JSON.parse(process.env.PROBE);
 const lock=join(root,"Cargo.lock");
 writeFileSync(lock,"# lock v2 written by the command\\n");
-if(probe.used!==null)writeFileSync(process.env.SEMIO_SOURCE_SNAPSHOT_USED,JSON.stringify({version:1,paths:probe.used}));
+if(probe.used!==null){mkdirSync(process.env.SEMIO_SOURCE_SNAPSHOT_USED,{recursive:true});writeFileSync(join(process.env.SEMIO_SOURCE_SNAPSHOT_USED,"probe.json"),JSON.stringify({version:1,paths:probe.used}));}
 writeFileSync(probe.ready,"1");
 for(let index=0;index<500&&!existsSync(probe.go);index++)await new Promise(done=>setTimeout(done,10));
 writeFileSync(probe.seen,JSON.stringify({entry:process.argv[1],source:readFileSync(process.argv[1],"utf8").length,x:readFileSync(join(root,"🧰️framework/a/x.ts"),"utf8"),tool:JSON.parse(readFileSync(process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT,"utf8")).tool,root}));
@@ -94,7 +113,7 @@ const run=async(directory:string,used:readonly string[]|null,peer:(root:string)=
  const environment={...process.env,PROBE:JSON.stringify(probe)} as NodeJS.ProcessEnv;
  delete environment.SEMIO_SOURCE_SNAPSHOT;delete environment.SEMIO_LANGUAGE;delete environment.SEMIO_SOURCE_SNAPSHOT_MODE;
  const timer=setInterval(()=>{if(existsSync(probe.ready)){clearInterval(timer);peer(root);writeFileSync(probe.go,"1");}},10);
- const base=join(directory,"base"),outcome=await snapshotRunV1({root,cwd:root,operation,mode:"root",entry:join(root,"repo.mjs"),arguments:args,environment,lane:"h332"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{},notice:line=>lines.push(line)});
+ const base=join(directory,"base"),outcome=await snapshotRunV1({root,cwd:root,operation,mode:"root",entry:join(root,"repo.mjs"),arguments:args,environment,lane:"h332"},{repoCommand:snapshotTestRepoV1,base,heavyMembers:[],link:async()=>{},sleep:async()=>{},notice:line=>lines.push(line)});
  clearInterval(timer);
  return {root,base,lines,outcome,seen:existsSync(probe.seen)?JSON.parse(readFileSync(probe.seen,"utf8")):undefined};
 };
@@ -189,6 +208,15 @@ test("the used files of a test file equal an independent Python walk of its impo
  expect(snapshotUsedOfOperationV1({root:directory,cwd:directory,operation:["cargo"],arguments:["cargo","--","check"]})).toEqual([]);
 }));
 
+test("the used files of a test file stay complete when its member directory or closure exceeds the bounds of a reuse key",scratch(directory=>{
+ write(directory,"m/🧪️tests/a.test.ts","import {b} from \"../b.ts\";\nexport const a=b;\n");
+ write(directory,"m/b.ts","export const b=1;\n");write(directory,"m/🐍️oracle.py","print(1)\n");write(directory,"m/📋️cases.json","{}\n");
+ for(let index=0;index<600;index++)write(directory,`m/fixtures/f${index}.json`,"{}\n");
+ const mine=snapshotUsedOfOperationV1({root:directory,cwd:directory,operation:["test-file"],arguments:["test-file","m/🧪️tests/a.test.ts"]});
+ expect(mine).toEqual(python(closureOracle,directory,"m/🧪️tests/a.test.ts"));
+ expect(mine).toContain("m/🐍️oracle.py");expect(mine).toContain("m/fixtures/f599.json");expect(mine.length).toBeGreaterThan(600);
+}));
+
 test("cargo's consumed sources become checkout-relative used files; outside, build output and dependency folders are dropped",scratch(directory=>{
  const file=join(directory,"used.json"),environment={SEMIO_SOURCE_SNAPSHOT_USED:file};
  expect(recordUsedAbsoluteV1({},directory,[join(directory,"a.rs")])).toBe(0);
@@ -196,6 +224,7 @@ test("cargo's consumed sources become checkout-relative used files; outside, bui
  expect(snapshotReadUsedV1(file)).toEqual(["✏️s/a/Cargo.toml","✏️s/a/src/lib.rs"]);
  expect(usedRelativeV1(directory,join(directory,".cache/b/x"))).toBeUndefined();
  expect(usedRelativeV1(directory,directory)).toBeUndefined();
+ expect(usedRelativeV1(directory,join(directory,"..model.ts"))).toBe("..model.ts");
 }));
 
 test("the typecheck compiler is asked for its file list inside a frozen command: the listed files are recorded as used and leave the output",scratch(async directory=>{
@@ -209,6 +238,54 @@ test("the typecheck compiler is asked for its file list inside a frozen command:
   expect(snapshotReadUsedV1(file)).toEqual(["p/a.ts","p/b.ts"]);
   expect(typecheckSplitFileListV1("keep\n"+join(directory,"missing.ts"),directory,{})).toContain("missing.ts");
  }finally{for(const key of ["SEMIO_SOURCE_SNAPSHOT_USED","LIST_A","LIST_B"])if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key];}
+}));
+
+test("donor manifests are parsed under their lease and only until the newest sealed candidate",scratch(async base=>{
+ for(const donor of fixture.donors){
+  mkdirSync(join(base,donor.name));
+  const path=join(base,donor.name+"."+policy.storage.manifestFile);
+  writeFileSync(path,JSON.stringify({version:1,open:donor.open,entries:{[donor.name]:["print","hash"]}}));
+  utimesSync(path,donor.time,donor.time);
+  if(donor.held)write(base,donor.name+".lock/owner",String(process.ppid));
+ }
+ const reads:{name:string;leased:boolean}[]=[],parse=JSON.parse;
+ let selected:Awaited<ReturnType<typeof snapshotSeedV1>>;
+ try{
+  JSON.parse=(text,reviver)=>{
+   const value=parse(text,reviver);
+   if(value?.entries&&typeof value.entries==="object"){
+    const name=Object.keys(value.entries)[0]!;
+    reads.push({name,leased:existsSync(join(base,name+".lock/owner"))});
+   }
+   return value;
+  };
+  selected=await snapshotSeedV1(base,"next",join(base,"next"),{clone:async()=>{}});
+ }finally{JSON.parse=parse;}
+ expect(Object.keys(selected!.entries)).toEqual([oracle().donor]);
+ expect(reads).toEqual([{name:"open",leased:true},{name:"best",leased:true}]);
+ expect(existsSync(join(base,"open.lock"))).toBe(false);
+ expect(existsSync(join(base,"best.lock"))).toBe(false);
+}));
+
+test("a cancelled donor clone unpins both lanes and leaves the sealed donor reusable",scratch(async directory=>{
+ const root=tree(directory),base=join(directory,"base"),ports={base,heavyMembers:[] as string[],link:async()=>{},sleep:async()=>{}};
+ const donor=await snapshotCaptureV1({root,lane:"donor"},ports);
+ const target=join(base,"cancelled"),control=new AbortController(),reason=Error("cancel donor clone");
+ let forwarded:AbortSignal|undefined,held:string[]=[];
+ await expect(snapshotCaptureV1({root,lane:"cancelled"},{...ports,signal:control.signal,clone:async(_source,next,signal)=>{
+  forwarded=signal;
+  write(next,"partial","work in progress");
+  control.abort(reason);
+  await Promise.resolve();
+  held=["donor","cancelled"].filter(name=>existsSync(join(base,name+".lock")));
+  signal?.throwIfAborted();
+ }})).rejects.toBe(reason);
+ expect(forwarded).toBe(control.signal);
+ expect(held).toEqual(["donor","cancelled"]);
+ expect(existsSync(target)).toBe(false);
+ expect(["donor","cancelled"].some(name=>existsSync(join(base,name+".lock")))).toBe(false);
+ const retry=await snapshotCaptureV1({root,lane:"cancelled"},ports);
+ expect(retry).toMatchObject({consistent:true,digest:donor.digest,copied:0});
 }));
 
 test("a new lane starts from a clone of the newest lane nobody holds and copies only what changed since; a held lane is no donor",scratch(async directory=>{
@@ -233,13 +310,14 @@ test("a command that keeps running in this process is judged when it exits, only
  const root=tree(directory),base=join(directory,"base");
  const receipt=await snapshotCaptureV1({root,lane:"main"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});
  let clock=1000;const keys:string[]=[];
- const make=(command:string)=>snapshotWatchV1({liveRoot:root,base,lane:"main",command,digest:receipt.digest,heavyMembers:[],notice:key=>keys.push(key),now:()=>clock},readSnapshotPolicyV1());
- const shortRun=make("run");
- clock+=5_000;shortRun();
+ const manifest=join(base,"main."+policy.storage.manifestFile);
+ const make=(command:string)=>snapshotWatchV1({liveRoot:root,base,manifest,files:receipt.files,command,digest:receipt.digest,heavyMembers:[],notice:key=>keys.push(key),now:()=>clock},readSnapshotPolicyV1());
+ const shortRun=make("run"),longRun=make("run-many");
+ rmSync(manifest);
+ clock+=5_000;shortRun.exit();
  expect(keys).toEqual([]);expect(snapshotLedgerSummaryV1(join(base,"voids.jsonl")).runs).toBe(0);
- const longRun=make("run-many");
  write(root,"🧰️framework/a/y.ts","export const y=EDITED;\n");
- clock+=61_000;longRun();
+ clock+=61_000;await longRun.finish();longRun.exit();
  expect(keys).toEqual(["verdict.void"]);
  expect(snapshotLedgerSummaryV1(join(base,"voids.jsonl"))).toMatchObject({runs:1,void:1,byCommand:{"run-many":{runs:1,void:1}}});
 }));
@@ -269,10 +347,48 @@ test("the environment names of the low-level recorder and of the original-worksp
  expect(["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT"]).toEqual([policy.environment.marker,policy.environment.receipt]);
 });
 
-test("a memo of the offload in the live root never counts as a used file: it is excluded from the closure, so its rewrite voids no result",scratch(directory=>{
+test("recorded verdicts compare frozen, live and adopted files and honor cancellation",scratch(async directory=>{
+ const {recorded}=fixture,liveRoot=join(directory,"live"),snapshotRoot=join(directory,"frozen"),usedFile=join(directory,"used");
+ for(const [name,value] of Object.entries(recorded.frozen))write(snapshotRoot,name,value);
+ for(const [name,value] of Object.entries(recorded.live))write(liveRoot,name,value);
+ snapshotRecordUsedV1({SEMIO_SOURCE_SNAPSHOT_USED:usedFile},recorded.used);
+ const adopted=new Map(Object.entries(recorded.adopted).map(([name,value])=>[name,sha(value)]));
+ const request={liveRoot,snapshotRoot,usedFile,adopted,readCut:()=>({prints:new Map(),hashes:new Map()}),heavyMembers:[]};
+ const expected=oracle().recorded;
+ expect(expected.changed).toEqual(recorded.changed);
+ expect(await snapshotJudgeV1(request)).toEqual({...expected,used:new Set(recorded.used).size});
+ await expect(snapshotJudgeV1(request,undefined,AbortSignal.abort(Error("stop recorded verdict")))).rejects.toThrow("stop recorded verdict");
+}));
+
+test("a memo of the offload in the live root never counts as a used file: it is excluded from the closure, so its rewrite voids no result",scratch(async directory=>{
  const live=join(directory,"live"),frozen=join(directory,"frozen"),used=join(directory,"used.json");
  for(const [root,memo] of [[live,'{"atMs":2}'],[frozen,'{"atMs":1}']] as const){write(root,"a.ts","same");write(root,"offload-reachable.json",memo);write(root,"offload-declined.json",memo);}
  snapshotRecordUsedV1({SEMIO_SOURCE_SNAPSHOT_USED:used},["a.ts","offload-reachable.json","offload-declined.json"]);
- const verdict=snapshotJudgeV1({liveRoot:live,snapshotRoot:frozen,usedFile:used,adopted:new Map(),cut:{prints:new Map(),hashes:new Map()},heavyMembers:[]});
+ const verdict=await snapshotJudgeV1({liveRoot:live,snapshotRoot:frozen,usedFile:used,adopted:new Map(),readCut:()=>({prints:new Map(),hashes:new Map()}),heavyMembers:[]});
  expect(verdict).toEqual({kind:"valid",used:1,changed:[]});
+}));
+
+test("a held cut keeps its original source when its path is replaced during native observation",scratch(async directory=>{
+ const file=join(directory,"source.json"),doc=(hash:string)=>JSON.stringify({version:1,open:false,entries:{"one.rs":["identity",hash]}});
+ writeFileSync(file,doc("original"));
+ const {snapshotHoldCutV1}=await import("../🟦️.ts");
+ const reference=snapshotHoldCutV1(file);
+ try{
+  expect(await reference.inspect(async path=>{rmSync(path);writeFileSync(path,doc("replaced"));return "wrong generation";})).toBeUndefined();
+  expect(await reference.inspect(async()=>{throw Error("replaced source should bypass native reader");})).toBeUndefined();
+  expect(reference.read().hashes.get("one.rs")).toBe("original");
+  expect(reference.read().prints.get("one.rs")).toBe("identity");
+ }finally{reference.close();}
+}));
+
+test("an in-place change to a held cut cannot supply a fallback verdict",scratch(async directory=>{
+ const file=join(directory,"source.json"),doc=(hash:string)=>JSON.stringify({version:1,open:false,entries:{"one.rs":["identity",hash]}});
+ writeFileSync(file,doc("original"));
+ const {snapshotHoldCutV1}=await import("../🟦️.ts");
+ const reference=snapshotHoldCutV1(file);
+ try{
+  writeFileSync(file,doc("different fingerprint contents"));
+  expect(()=>reference.read()).toThrow();
+ }finally{reference.close();}
+ await expect(reference.inspect(async()=>true)).rejects.toThrow();
 }));

@@ -1,0 +1,24 @@
+ready to land: /Users/ueli/semio-wave-sp/1203/X1/stage
+
+# X1: resumable acceptance in the journeys runner
+
+The standard e2e/acceptance runner is `repo journeys <suite.json>` (os/dev/testing/🧭️journeys, `JourneysScript`, journeys run through `repo test-file`). The ad-hoc coordinator in ticket 26/07/23 (acceptance.sh, browser-serial-batch.py, composite-browser-oracle.py) is replaced by a first-class feature of that runner.
+
+## What landed in the stage
+- New module `🧭️journeys/🧾️receipts/`: schema `🧬️schema/🔣️.json` (Receipt, Plan, Policy with attempt ceiling 3 and the attribution signatures), bilingual `📖️texts/🔣️.json`, `🟦️.ts`.
+- Receipt per case: suite, case, status (passed/failed/cancelled), completed, attribution (none/product/transport/cancelled) with evidence, attempts, exact `sourceDigest` (hash of path+content of every file below the case's trigger paths) and `publicationDigest` (canonical digest of the activation receipt), step list, errors, phases (rebuildMs, serveStartMs, relayMs, admissionWaitMs, browserStartupMs, previewSuspendedMs, scenarioMs), finishedAt. Written atomically, one file per case, beside `plan.json` (every case, its file, its source digest, its receipt location, the exact resume command).
+- Resume decision table (`decideCaseV1`): --fresh runs; missing/unreadable/other-identity receipt runs; passed is kept (never re-run on the same identity); cancelled runs; transport failure runs until attempt 3 then is kept as exhausted; product failure is kept unless `--retry-product`.
+- Fault attribution (`attributeFaultV1`): product signature (assertion, page faults, shell failed) proves product; else transport signature (ECONNRESET, browser closed/launch failure, capacity grant, preview cancelled/suspended, receipt preflight, serve timeout); a failure with no step line and no signature (exit at preflight without scenario report) is transport; unattributed with steps is product (never silently retried).
+- Wiring: `JourneysScript` now rebuilds, computes the publication and per-case source digests, calls `resumeCampaignV1`, and only then starts/stages the serve instance and `repo test-file` for the cases that must run (nothing to run means no serve start). New flags `--receipts <dir>` (default beside the serve instance), `--fresh`, `--retry-product`, `--cases <id,...>`; usage text bilingual. Receipts are written per outcome; abort writes cancelled receipts for unfinished cases. Phase timing: rebuild/serve/relay/run measured by the runner; `osDevJourneyTestsV1` emits `semio-phase browserStartupMs=<ms>` on stderr which receipts parse (scenarioMs excludes browser startup and preview suspension; admission wait is taken from the verdict's optional `waitSeconds`).
+
+## Proof (real-copy mirror, nice 10, no symlinks, mirror and nothing else removed)
+- `bun test 🧾️receipts/🧪️tests/🟦️.ts`: 43 pass, 0 fail, 289 expects.
+- Language-neutral fixture `🧫️fixtures/🔣️.json`: 15 decision vectors, 11 attribution vectors, phase/step vectors, and campaigns on a fake scenario set (pass, product failure, transport failure, cancelled): round 1 runs a,b,c,d; resume replays only c,d; retry-product replays only b; new publication runs all; changed source of one case runs that case; fresh runs all; aborted run leaves a cancelled receipt; executor that reports nothing leaves a transport failure without scenario report; attempt ceiling keeps an exhausted transport failure without running; corrupt receipt runs. Same campaigns run against the memory store and the file store (files = receipts + plan.json, plan lists locations).
+- Independent Python oracle `🧪️tests/🐍️.py` re-derives all decisions, attributions, extraction and every campaign round (found a real attempts-reset-on-stale bug in my first TS draft together with the test); Ajv and the in-repo validator agree on valid/invalid receipts and plans; every message en/de with equal placeholders.
+- tsc (strict) over the receipts module and its test: zero errors. The execution file was type-checked with unresolved framework imports only (no new errors besides those); not run against a live serve instance.
+
+## Not done / caveats
+- Receipts are written when `repo test-file` returns its verdict (batch spread over the fleet), so a kill of the runner mid-batch loses that batch; abort (SIGINT/cancel) is handled. Per-file streaming would need a streaming verdict from test-file.
+- Preview suspension has a parser and a field but no emitter yet (no component reports it); admission wait depends on test-file reporting `waitSeconds`.
+- Existing journeys selection tests and the journeys execution file itself were not run in the mirror (full framework tree needed); the change to journeys 🟦️.ts is one import and one stderr line.
+- Stage is based on live hashes recorded in stage.json (3 modified files, 6 new). Queued after U1b,U3.

@@ -1,0 +1,26 @@
+[
+  {
+    "argv": [
+      "dev",
+      "hub"
+    ],
+    "mode": null
+  },
+  {
+    "argv": [
+      "dev",
+      "time-travel",
+      "--universal"
+    ],
+    "mode": "prototype"
+  },
+  {
+    "argv": [
+      "dev",
+      "time-travel",
+      "--universal"
+    ],
+    "input": "release",
+    "mode": "release"
+  }
+]

@@ -23,3 +23,9 @@
 8. Frozen source per build, because live edits by peers broke or invalidated several of today's builds.
 9. Journey kit that reads stable ids and totals (aria-setsize, data-command-item-id), never rendered rows or names; most red browser steps of the day were test errors.
 10. One coordinator rule for agents: verify by running before claiming, read the memory the kernel charges, never percent free; stop on the first pressure alarm.
+
+## Member History verification boundary (2026-12-02)
+
+The Flow two-replica law lives in `semio-s-artifact-flow-flow-unit-tests-2`; its manifest directly depends on the Flow runtime, infinite presentation, UI/plugin framework and the unit-test fixture crate. The law constructs two real Flow apps, authors a drag and History alternative, ticks the peer and compares journal transitions and each viewed head. Filtering its name does not remove that compile/link closure.
+
+A concrete smaller first gate already exists in `semio-os-store-backbone`, `original-outbox/🧪️.rs::original_local_queue_donation_preserves_pages_and_all_denied_axes`. Its neutral fixture checks Memory and Channel queues, exact member lane, original paged backing, every denied grant axis, wake and paid disposal. Its manifest owns backbone/SPR/value dependencies without the Flow editor or infinite/UI closure. A complementary narrow test in the time-travel turns owner could use a minimal member/store fixture to drive the actual finalize producer through the same donor and force small grants, retries and cancellation. This second boundary requires a real producer-to-queue witness; the existing donor test alone cannot prove it. Keep the current Flow two-replica law for actual drag, peer fold, Commit/Branch/Supersede, journal and independent viewed heads, and separate Hub tests for network authorization, persistence and reconnect. No compile time or savings were measured in this source-only review.

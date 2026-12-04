@@ -397,11 +397,14 @@ impl FocusState {
                 previous_node.state.slider_readout_click_at = None;
                 let refusal = if matches!(previous_node.spec.0, UiNode::Slider(_)) { previous_node.state.number_refusal.clone() } else { edit_refusal(previous_node) };
                 previous_node.state.number_refusal = refusal.clone();
+                let submitted = std::mem::take(&mut previous_node.state.submitted_edit);
                 let buffer = if refusal.is_some() { None } else { previous_node.state.edit.take() };
                 let press = matches!(previous_node.spec.0, UiNode::Input(_) | UiNode::NumberStepper(_)).then(|| previous_node.state.scrub_gesture.take()).flatten();
                 let offered = previous_node.state.scrub_offered.take();
                 if let Some(edit) = buffer.as_ref().filter(|_| commits_on_blur(&previous_node.spec.0)) {
-                    committed = edit_commit_action(previous_node, &edit.text).map(|fired| (previous, fired));
+                    if !submitted {
+                        committed = edit_commit_action(previous_node, &edit.text).map(|fired| (previous, fired));
+                    }
                 } else if let Some(gesture) = press {
                     let value = buffer.and_then(|edit| edit_commit_action(previous_node, &edit.text)).and_then(|mut fired| fired.input.take()).or(offered);
                     committed = match value {
@@ -422,6 +425,7 @@ impl FocusState {
                 next_node.flags.set(NodeFlags::FOCUSED, true);
                 next_node.flags.set(NodeFlags::FOCUS_VISIBLE, focus_visible);
                 if next_node.state.edit.is_none() {
+                    next_node.state.submitted_edit = false;
                     if let Some(value) = editable_value(&next_node.spec.0) {
                         let value = next_node.state.date_display.clone().filter(|_| matches!(&next_node.spec.0, UiNode::Input(input) if input.input_kind == "date")).unwrap_or(value);
                         let caret = value.len();

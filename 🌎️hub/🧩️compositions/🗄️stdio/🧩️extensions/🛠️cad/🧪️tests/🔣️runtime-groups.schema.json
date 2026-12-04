@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 20,
+  "maxItems": 20,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "ordinal",
+      "role",
+      "type",
+      "factory",
+      "appId",
+      "marker"
+    ],
+    "properties": {
+      "ordinal": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 19
+      },
+      "role": {
+        "enum": [
+          "editor",
+          "viewer"
+        ]
+      },
+      "type": {
+        "type": "string",
+        "minLength": 1
+      },
+      "factory": {
+        "type": "string",
+        "minLength": 1
+      },
+      "appId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "marker": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

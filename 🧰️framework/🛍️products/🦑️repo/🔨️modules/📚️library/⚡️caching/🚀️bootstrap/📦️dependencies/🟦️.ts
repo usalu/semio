@@ -4,17 +4,20 @@ import { spawn, spawnSync } from "node:child_process";
 import {join} from "node:path";
 import { requireIssuedResourceControlInvocationV1,checkScriptInvocation,receiveScriptProcessInvocation,createIssuedResourceControlV1,type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {runOwnedCommand} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import {type NativeCallerPhaseV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {type NativeCallerPhaseV1,sameCallerCheckoutV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { prepareCargoWorkspaceInvocation,cargoWorkspacePreparationInvocationV1 } from "../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import {cargoPreparationControlV1,withRepositoryCargoPreparationV1} from "../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
-import {withPreparedCargoDependencyPairV1} from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
+import {withPreparedCargoDependencyPairV1,withPreparedCargoDependencyBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import {fileURLToPath} from "node:url";
 import { getWorkspaceRoot } from "../../../🗂️workspaces/🟦️.ts";
 
 /** 🏃️ Runs one tool with progress, bounded optional output and cancellation of its process tree. */
-export async function runTool(command: string, args: string[], cwd: string, signal: AbortSignal, capture: boolean | "ignore", environment: NodeJS.ProcessEnv, storage:CargoPreparationStorageV1): Promise<string> {
-    signal.throwIfAborted();parseCargoPreparationStorageV1(storage);
-    if(command==="cargo")return receiveScriptProcessInvocation(environment,original=>withRepositoryCargoPreparationV1(getWorkspaceRoot(environment),getWorkspaceRoot(environment),original,createIssuedResourceControlV1(original,"native:cargo-tool-entry",0),environment,async(bounded,phase,store)=>{await admitRepositoryCargoStorageArgumentsV1(args,{version:1,compilerConfiguration:join(getWorkspaceRoot(bounded),".cargo/config.toml"),buildDirectory:store.buildDirectory,targetDirectory:bounded.CARGO_TARGET_DIR!},store.storage,phase.leaseControl,null);await prepareCargoWorkspaceInvocation(storage,getWorkspaceRoot(bounded),args,cwd,bounded,phase.leaseControl);return executeTool(command,args,cwd,phase.leaseControl.signal,capture,{...bounded});}));
+export async function runTool(command: string, args: string[], cwd: string, signal: AbortSignal, capture: boolean | "ignore", environment: NodeJS.ProcessEnv, storage:CargoPreparationStorageV1|(()=>CargoPreparationStorageV1)): Promise<string> {
+    signal.throwIfAborted();
+    if(command==="cargo"){
+        const cargoStorage=parseCargoPreparationStorageV1(typeof storage==="function"?storage():storage);
+        return receiveScriptProcessInvocation(environment,original=>withRepositoryCargoPreparationV1(getWorkspaceRoot(environment),getWorkspaceRoot(environment),original,createIssuedResourceControlV1(original,"native:cargo-tool-entry",0),environment,async(bounded,phase,store)=>{await admitRepositoryCargoStorageArgumentsV1(args,{version:1,compilerConfiguration:join(getWorkspaceRoot(bounded),".cargo/config.toml"),buildDirectory:store.buildDirectory,targetDirectory:bounded.CARGO_TARGET_DIR!},store.storage,phase.leaseControl,null);await prepareCargoWorkspaceInvocation(cargoStorage,getWorkspaceRoot(bounded),args,cwd,bounded,phase.leaseControl);return executeTool(command,args,cwd,phase.leaseControl.signal,capture,{...bounded});}));
+    }
     return executeTool(command,args,cwd,signal,capture,environment);
 }
 
@@ -55,6 +58,14 @@ export async function runPreparedCargoDependencyPairV1(root:string,manifest:stri
  requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);checkScriptInvocation(invocation);if(phase.authority.original!==invocation.capabilities)throw Error("Original native pair control required");await phase.advance("cargo:prepared-pair");
  const execute=runner===runNativeDependencyToolV1?runBoundedNativeDependencyToolV1:runner;
  await withPreparedCargoDependencyPairV1(storage,root,manifest,phase.leaseControl,async(args,cwd,signal)=>{await phase.advance("cargo:"+args[0]);await execute("cargo",args,cwd,signal,false,process.env,storage,phase);phase.budget();},async(cwd,signal)=>{await phase.advance("cargo:identity");const result=await execute("cargo",["--version"],cwd,signal,true,process.env,storage,phase);phase.budget();return result;},cargoPreparationControlV1(phase),[fileURLToPath(import.meta.url),fileURLToPath(new URL("./🏗️native/📜️script.ts",import.meta.url))]);
+}
+
+/** 📚️ Runs a selected preparation batch using the original bounded Cargo owner. */
+export async function withPreparedNativeCargoBatchV1<T>(root:string,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[],invocation:ScriptInvocation,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,body:(held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);checkScriptInvocation(invocation);
+ if(phase.authority.original!==invocation.capabilities||!sameCallerCheckoutV1(phase.authority.original,root))throw Error("Original native batch control required");
+ await phase.advance("cargo:prepared-batch");
+ return withPreparedCargoDependencyBatchV1(storage,root,selections,phase.leaseControl,async(args,cwd,signal)=>{await phase.advance("cargo:"+args[0]);await runBoundedNativeDependencyToolV1("cargo",args,cwd,signal,false,process.env,storage,phase);phase.budget();},async(cwd,signal)=>{await phase.advance("cargo:identity");const result=await runBoundedNativeDependencyToolV1("cargo",["--version"],cwd,signal,true,process.env,storage,phase);phase.budget();return result;},cargoPreparationControlV1(phase),body);
 }
 
 /** 🔌️ Receives the original native phase for each actual bounded dependency tool. */

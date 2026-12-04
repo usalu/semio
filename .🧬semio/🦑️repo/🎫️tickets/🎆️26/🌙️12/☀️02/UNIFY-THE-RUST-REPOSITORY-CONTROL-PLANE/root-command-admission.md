@@ -1,0 +1,7 @@
+# Foreground Root Command Admission
+
+A root script waited for the machine grant through a helper shared with background resident servers and edit health. The helper deliberately represents an unsuccessful optional request as an absent grant, but the foreground invocation also treated absence as permission to start its command body. Both a cancelled request and an unavailable physical capacity store reproduced this behavior.
+
+The foreground caller now requires admission. The reservation forwards the original admission error and the foreground path checks cancellation again before entering its body. The background resident still starts its handshake while waiting for capacity, and edit health retains its existing optional result. The admitted body holds its original grant until completion or failure.
+
+The neutral fixture covers a granted command, cancellation before and during the wait, and an unavailable store. SQLite independently reproduced all four body decisions. The root and background resident suites passed 12 tests with 68 assertions. The installed macOS public `repo ./📜️script.ts` returned status 1 and exposed the original `ENOTDIR` with an isolated unavailable gate under both English and German environment; its requested command produced no output. [Red cases](🗑️generated/root-capacity-admission-red.log) · [Passing suites](🗑️generated/root-capacity-admission-green.log) · [SQLite oracle](🗑️generated/root-capacity-admission-oracle.log) · [Actual public process](🗑️generated/root-capacity-admission-public.log)

@@ -18,6 +18,7 @@ pub struct Registry {
     pub(super) catalog_configured: bool,
     pub(super) graph_unpublished: bool,
     pub(super) definitions: Vec<String>,
+    pub(super) ticket_sources: HashMap<String, [(String, Option<Fingerprint>); 2]>,
     pub(super) basis: std::sync::Mutex<Option<GraphBasis>>,
 }
 

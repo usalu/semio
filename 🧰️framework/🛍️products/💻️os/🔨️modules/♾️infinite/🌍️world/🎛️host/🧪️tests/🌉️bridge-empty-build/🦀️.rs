@@ -212,6 +212,46 @@ fn sealed_bridge_snapshot_applies_without_another_scene_sync() {
     retire(state);
 }
 
+#[test]
+fn new_snapshot_waits_for_the_previous_draw_owner() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture = scene_bridge_fixture();
+    let mut scene = scene_from_bridge_fixture(&fixture);
+    let mut state = World3dState::new("draw-wait".into(), "fixture".into());
+    sync_world3d_state(&mut state, &scene, bounds());
+    assert_eq!(drive_bridge_to_terminal(&mut state), World3dSceneBridgeStep::Complete);
+    for turn in 0..8192 {
+        if with_world_step_context(64, |cx| step_world3d_snapshot(&mut state, cx)) == World3dSnapshotApplyStep::Complete { break; }
+        assert!(turn < 8191);
+    }
+    assert!(state.scene.draw_rebuild.is_some());
+    assert_eq!(drive_bridge_to_terminal(&mut state), World3dSceneBridgeStep::Idle);
+    let world = scene.world_3d.as_mut().unwrap();
+    let mut instances: serde_json::Value = serde_json::from_str(&world.instances_json).unwrap();
+    instances[0]["position"][0] = 1.into();
+    world.instances_json = instances.to_string();
+    sync_world3d_state(&mut state, &scene, bounds());
+    assert_eq!(drive_bridge_to_terminal(&mut state), World3dSceneBridgeStep::Complete);
+    let lease = state.bridge.scene_bridge_lease;
+    assert_eq!(with_world_step_context(64, |cx| step_world3d_snapshot(&mut state, cx)), World3dSnapshotApplyStep::Pending);
+    assert_eq!(state.session.snapshot_fault, None);
+    assert_eq!(state.bridge.scene_bridge_lease, lease);
+    assert!(state.bridge.snapshot_apply.as_ref().is_some_and(|cursor| cursor.page == 0 && cursor.item == 0 && !cursor.draw_started));
+    for _ in 0..8192 {
+        let step = with_world_step_context(64, |cx| step_world3d_draw_rebuild(&mut state.session, &mut state.authority, &mut state.scene, cx));
+        if step == WorldDrawRebuildStep::Complete { break; }
+    }
+    for turn in 0..8192 {
+        match with_world_step_context(64, |cx| step_world3d_snapshot(&mut state, cx)) {
+            World3dSnapshotApplyStep::Complete => break,
+            World3dSnapshotApplyStep::Pending => {},
+            other => panic!("new snapshot faulted: {other:?}"),
+        }
+        assert!(turn < 8191);
+    }
+    retire(state);
+}
+
 /// 🩸️ The republication the guest emits while it recomputes — same camera, so no camera page
 /// can carry the build, which is exactly the shape that used to fault.
 #[test]

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { ToolRunMachine } from "@semio-tech/framework-tool-run-ts/lifecycle";
 
 /** 📖️ Third-party twin of the READ-ONLY RUN LAW (`🧫️fixtures/⏯️tool-run/🔣️.json`, `readOnlyRun`) — an
@@ -17,8 +16,7 @@ import { ToolRunMachine } from "@semio-tech/framework-tool-run-ts/lifecycle";
  * (`📓️preview-rearm-after-inspector-edit-2026-09-14.md`, ticket 26/09/09/PROCEDURAL-3D-END-TO-END). */
 
 export function testToolRunReadOnlyRun(): void {
-  const here = fileURLToPath(new URL(".", import.meta.url));
-  const fixture = JSON.parse(readFileSync(`${here}/../../🧫️fixtures/⏯️tool-run/🔣️.json`, "utf8")) as {
+  const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/⏯️tool-run/🔣️.json", import.meta.url), "utf8")) as {
     schema: string;
     readOnlyRun: { toolId: string; units: number; note: string; stateAfterJobCompletes: string; startsAgainWithoutAnyFinalizeAction: boolean };
   };

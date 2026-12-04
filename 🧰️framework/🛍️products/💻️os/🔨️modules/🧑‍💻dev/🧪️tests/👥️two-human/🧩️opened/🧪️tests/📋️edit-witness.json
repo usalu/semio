@@ -1,0 +1,211 @@
+[
+  {
+    "stages": [
+      {
+        "stage": "initial",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-redo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "reload",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": true
+  },
+  {
+    "stages": [
+      {
+        "stage": "initial",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b",
+        "spaceId": "space",
+        "documentId": "other",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-redo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "reload",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  },
+  {
+    "stages": [
+      {
+        "stage": "initial",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-redo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "reload",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  },
+  {
+    "stages": [
+      {
+        "stage": "initial",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-a-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-undo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      },
+      {
+        "stage": "after-b-redo",
+        "spaceId": "space",
+        "documentId": "doc",
+        "a": [],
+        "b": []
+      }
+    ],
+    "pass": false
+  }
+]

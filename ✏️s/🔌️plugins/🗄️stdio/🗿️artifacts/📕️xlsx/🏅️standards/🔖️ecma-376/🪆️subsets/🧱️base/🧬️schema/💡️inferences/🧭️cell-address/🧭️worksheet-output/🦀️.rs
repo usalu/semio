@@ -57,6 +57,19 @@ impl WorksheetAddressOutput {
         }
     }
 
+    /// 📏 Quotes only a first allocation for the active output field.
+    pub fn fresh_capacity_demand(&self, capacity: usize) -> Option<usize> {
+        let width = match self.phase {
+            0 if self.part_path.capacity() == 0 => 1,
+            1 if self.node_path.capacity() == 0 => std::mem::size_of::<usize>(),
+            2 if self.namespace_uri.capacity() == 0 => 1,
+            3 if self.local_name.capacity() == 0 => 1,
+            4 if self.revision.capacity() == 0 => 1,
+            _ => return None,
+        };
+        capacity.checked_mul(width).filter(|bytes| *bytes != 0)
+    }
+
     /// 💾️ Admits capacity for the field currently requesting it.
     pub fn try_reserve_path(&mut self, capacity: usize) -> Result<(), std::collections::TryReserveError> {
         match self.phase {
@@ -149,8 +162,10 @@ mod tests {
         for (phase, capacity, bytes) in [(0, 7, 7), (1, 1, std::mem::size_of::<usize>()), (2, 8, 8), (3, 9, 9), (4, 16, 16)] {
             output.phase = phase;
             assert_eq!(output.pending_capacity_bytes(capacity), bytes);
+            assert_eq!(output.fresh_capacity_demand(capacity), Some(bytes));
             output.try_reserve_path(capacity).unwrap();
             assert_eq!(output.pending_capacity_bytes(capacity), 0);
+            assert_eq!(output.fresh_capacity_demand(capacity), None);
         }
         let mut retained = output.retained_bytes();
         while retained > 0 {

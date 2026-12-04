@@ -26,6 +26,8 @@ export type InboundRequestDrive = {
   readonly submit: (events: readonly { readonly kind: string; readonly payload: unknown }[]) => Promise<InboundRequestTurn>;
   readonly turnBudget?: number;
   readonly signal?: AbortSignal;
+  readonly timersPending?: () => boolean;
+  readonly nextTimer?: (signal?: AbortSignal) => Promise<{ readonly id: bigint; readonly complete: () => void; readonly fail: (error: unknown) => void; readonly release: () => void } | undefined>;
   readonly onProgress?: (progress: { readonly capability: string; readonly turns: number; readonly budget: number }) => void;
 };
 
@@ -91,8 +93,13 @@ export async function driveInboundRequest(drive: InboundRequestDrive): Promise<I
     }
     drive.onProgress?.({ capability: drive.capability, turns, budget });
     if (cancelled()) return { status: "cancelled", turns };
-    if (turns === budget || wireTurnStatusTag(turn.status) !== "more-work") return { status: "unanswered", turns };
-    turn = await drive.submit([]);
+    if (turns === budget) return { status: "unanswered", turns };
+    if (wireTurnStatusTag(turn.status) === "more-work") { turn = await drive.submit([]); continue; }
+    if (!drive.timersPending?.() || !drive.nextTimer) return { status: "unanswered", turns };
+    const timer = await drive.nextTimer(drive.signal);
+    if (cancelled()) { timer?.release(); return { status: "cancelled", turns }; }
+    if (!timer) return { status: "unanswered", turns };
+    try { turn = await drive.submit([{ kind: "timer", payload: { id: timer.id } }]); timer.complete(); } catch (error) { timer.fail(error); throw error; }
   }
   return { status: "unanswered", turns: budget };
 }

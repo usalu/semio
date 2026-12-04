@@ -33,7 +33,7 @@ pub use crate::progress::ProgressState;
 pub use crate::scrollable::ScrollableState;
 pub use crate::table::{TableAlign, TableColumn, TableRow, TableState};
 pub use crate::toggle::ToggleState;
-pub use crate::tree::{TreeItem, TreeState};
+pub use crate::tree::{TreeItem, TreeModel, TreeState};
 pub use crate::wizard::WizardState;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,10 +1,11 @@
+import { assertMoveHistory, runAddHistory } from "./cad-journey-history.ts";
 import { assert, boot, cad, names, panelNames, observeArchiveLoads, readArchiveLoads, runJourneys, session, type Browser } from "./journey-kit.ts";
 
 /** ✏️ Cad editing journey (6020): add object, gumball drag moves and persists, duplicate, delete, one construct interaction to commit; English and German.
  * Usage: `bun cad-journey-editing.ts [en|de ...]`. Writes `cad-journey-editing.json` under `🗑️generated/journey`.
  * @see ./journey-kit.ts */
 
-async function journey(browser: Browser, language: "en" | "de") {
+export async function runCadEditing(browser: Browser, language: "en" | "de") {
   const s = await session(browser, language);
   const { page, step, eventually, settle } = s;
   const n = names[language], c = cad(page);
@@ -25,6 +26,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       await eventually(async () => assert.equal(await c.treeCount(), base + 1), 15_000);
       return { before: base, after: await c.treeCount() };
     });
+    await runAddHistory(s, c, base, language);
     const buildingInstances = async (): Promise<{ id: string; label: string }[]> => {
       const world = c.window(n.windows[1]).locator("[data-instances-json]").first();
       const instances = JSON.parse((await world.getAttribute("data-instances-json")) ?? "[]") as { id: string; label: string }[];
@@ -32,6 +34,7 @@ async function journey(browser: Browser, language: "en" | "de") {
       return instances;
     };
     let originalSlab: { rowId: string; objectId: string } | undefined;
+    let movement: { before: string; after: string; slab: { rowId: string; objectId: string } } | undefined;
     const selectSlab = async (original?: { rowId: string; objectId: string }) => {
       const other = c.buildingObject(n.buildingObjects[1]);
       const candidates = page.getByRole("treeitem").and(page.locator('[aria-level="1"]')).filter({ has: page.getByText(n.buildingObjects[0], { exact: true }) });
@@ -93,10 +96,23 @@ async function journey(browser: Browser, language: "en" | "de") {
         await eventually(async () => assert.equal(await selected.getAttribute("aria-selected"), "true"));
         await c.openPanel(panelNames[language].inspection);
         await eventually(async () => assert.equal(await c.selectedPosition(n.position), after, "position snapped back after reselecting"));
+        movement = { before, after, slab };
         return { before, after, gumball };
       } finally {
         await c.openPanel(panelNames[language].artifact);
       }
+    });
+    await step("undo and redo restore the positions of a gumball move", async () => {
+      assert.ok(movement, "the original gumball move must finish first");
+      const { before, after, slab } = movement;
+      try {
+        await assertMoveHistory(s, c, language, before, after, async () => {
+          await c.openPanel(panelNames[language].artifact);
+          await selectSlab(slab);
+          await c.openPanel(panelNames[language].inspection);
+        });
+        return { before, moved: after, objectId: slab.objectId };
+      } finally { await c.openPanel(panelNames[language].artifact); }
     });
     await step("duplicate adds a copy", async () => {
       originalSlab = await selectSlab();
@@ -204,4 +220,4 @@ async function journey(browser: Browser, language: "en" | "de") {
     });
   } finally { await s.context.close(); }
 }
-await runJourneys("cad-journey-editing", journey);
+if (import.meta.main) await runJourneys("cad-journey-editing", runCadEditing);

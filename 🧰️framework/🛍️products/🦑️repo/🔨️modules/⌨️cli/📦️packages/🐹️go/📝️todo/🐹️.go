@@ -143,7 +143,7 @@ func todoCommand(factory EngineFactory, config *Config) *Command {
 				input["description"] = description
 			}
 			variables := map[string]interface{}{"input": input}
-			query := `mutation TodoChange($input: TodoUpdateInput!) { todoChange(input: $input) { id name description } }`
+			query := `mutation TodoChange($input: TodoChangeInput!) { todoChange(input: $input) { id name description } }`
 			return runGraphQL(cmd, factory, config, query, variables)
 		},
 	}

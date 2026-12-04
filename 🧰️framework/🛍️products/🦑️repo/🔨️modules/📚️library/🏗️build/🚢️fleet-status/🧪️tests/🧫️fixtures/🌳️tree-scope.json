@@ -1,0 +1,11 @@
+{
+  "reference": "g1-server",
+  "equal": "g1-m01",
+  "target": "g1-m02",
+  "unavailable": "g1-m03",
+  "referenceLines": " M a/x.rs\n M b/y.rs",
+  "targetLines": " M a/x.rs\n M b/y.rs\n M c/z.rs",
+  "missingLines": " M a/x.rs",
+  "difference": {"files":1,"onlyThere":1,"onlyHere":0},
+  "scope": ["g1-m02"]
+}

@@ -159,6 +159,49 @@ fn the_properties_tree_lists_declared_unset_inputs_as_empty_rows_without_touchin
 }
 
 #[test]
+fn empty_case_action_collections_preserve_shape_without_arena_reservations() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("empty-collections.json")).unwrap();
+    let before = semio_ui_contract_values::ui_value_headroom();
+    let list = ui_value_of(&DslValue::Array(vec![])).unwrap();
+    let map = ui_value_of(&DslValue::object(vec![])).unwrap();
+    let after = semio_ui_contract_values::ui_value_headroom();
+    assert_eq!(serde_json::to_value(&list).unwrap(), fixture["list"]);
+    assert_eq!(serde_json::to_value(&map).unwrap(), fixture["map"]);
+    assert_eq!(before.collections - after.collections, fixture["collectionsUsed"].as_u64().unwrap() as usize);
+    assert_eq!(before.items - after.items, fixture["itemsUsed"].as_u64().unwrap() as usize);
+}
+
+#[test]
+fn case_insert_action_retains_exact_payload_with_bounded_collections() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("case-action-payload.json")).unwrap();
+    let case = semio_framework_pack_json::from_json_str::<DslValue>(&fixture.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let edit = NormEdit::InsertItem { path: "cases".into(), index: 2, value: Some(case.clone()) };
+    let before = semio_ui_contract_values::ui_value_headroom();
+    let args = edit_args(&edit).unwrap();
+    let after = semio_ui_contract_values::ui_value_headroom();
+    assert_eq!(before.collections - after.collections, 2);
+    let args_json = serde_json::to_string(&args).unwrap();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(&args_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let reconstructed = value_arg_json(Some(&args));
+    assert_eq!(semio_framework_pack_json::from_json_str::<DslValue>(&reconstructed, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), case);
+}
+
+#[test]
+fn case_insert_action_chunks_utf8_without_changing_json() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let case = DslValue::object(vec![("label".into(), DslValue::String("ä🏗️".repeat(200)))]);
+    let edit = NormEdit::InsertItem { path: "cases".into(), index: 0, value: Some(case.clone()) };
+    let args = edit_args(&edit).unwrap();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(&serde_json::to_string(&args).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let chunks = match args.get("valueJsonChunks").unwrap() { DslValue::Array(chunks) => chunks, _ => panic!("chunks expected") };
+    assert!(chunks.len() > 1 && chunks.iter().all(|chunk| chunk.as_str().unwrap().len() <= ui::UI_TEXT_MAX_BYTES));
+    let json = value_arg_json(Some(&args));
+    assert_eq!(semio_framework_pack_json::from_json_str::<DslValue>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), case);
+}
+
+#[test]
 fn edits_become_the_actions_the_browser_binds() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let rows = [row("c1")];

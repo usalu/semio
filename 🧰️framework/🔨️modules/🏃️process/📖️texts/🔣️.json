@@ -30,6 +30,10 @@
       "en": "Test suite launcher is not provided by the route: {launcher}",
       "de": "Der Starter der Testsuite wird von der Route nicht bereitgestellt: {launcher}"
     },
+    "script.suite-native-missing": {
+      "en": "Test suite {suite} names native binaries built from this tree ({variables}) but the route provides no builder; the tests would never run against them",
+      "de": "Die Testsuite {suite} nennt aus diesem Baum gebaute native Binärdateien ({variables}), die Route stellt aber keinen Bauer bereit; die Tests liefen nie gegen sie"
+    },
     "script.suite-unknown": {
       "en": "Unknown test suite {suite}; the route table declares: {known}",
       "de": "Unbekannte Testsuite {suite}; die Routentabelle deklariert: {known}"

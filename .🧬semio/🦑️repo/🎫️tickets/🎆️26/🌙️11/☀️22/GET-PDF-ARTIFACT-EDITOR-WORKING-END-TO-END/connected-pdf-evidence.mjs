@@ -1,3 +1,4 @@
+import { editorCoreNames, verifiedCoreReceipts } from "./core-receipts.mjs";
 import { isDeepStrictEqual } from "node:util";
 
 export const CONNECTED_TEXT = "Shared PDF caret probe";
@@ -17,9 +18,10 @@ export function connectedPdfVerdicts(report, product, exportVerified, agentExpor
   const rosters = Array.isArray(peers) && peers.length === 2 && peers.every(peer => Array.isArray(peer.peers)
     && peer.peers.length === 2 && peer.peers[0] !== peer.peers[1]);
   const samePair = rosters && [...peers[0].peers].sort().join() === [...peers[1].peers].sort().join();
-  const files = report.served;
-  const served = Array.isArray(files) && files.length === 2 && files.every(browser =>
-    Array.isArray(browser) && browser.some(file => file.name.endsWith(".wasm") && product[file.name] === file.sha256));
+  const cores = editorCoreNames(product);
+  const served = Array.isArray(report.served) && report.served.length === 2 && report.served.every(browser =>
+    browser && browser.verified === true && browser.redirected === false && Array.isArray(browser.errors) && browser.errors.length === 0
+    && verifiedCoreReceipts(product, cores, browser.served));
   const agent = report.agent;
   const phase = value => typeof value?.head === "string" && digest.test(value.digest) && Array.isArray(value.peerDigests) && value.peerDigests.length === 2 && value.peerDigests.every(hash => hash === value.digest) && Array.isArray(value.peers) && value.peers.length === 2 && value.peers.every(peer => peer === true);
   const native = agent?.pass === true && agent.channel === "shell" && agent.peerChannel === "shell" && agent.audience === "agent" && agent.status === "SUCCEEDED"
@@ -44,13 +46,13 @@ export function connectedPdfVerdicts(report, product, exportVerified, agentExpor
   const chrome = report.export;
   const exported = shared && exportVerified && chrome?.pass === true && chrome.audience === "chrome"
     && chrome.action === "saveArtifactFile" && chrome.declaration === "exportMediaFile"
-    && chrome.hidden === true && chrome.outputPort === "artifact:native" && digest.test(chrome.sha256)
+    && chrome.outputPort === "artifact:native" && digest.test(chrome.sha256)
     && chrome.markers?.length === 2 && chrome.markers.includes(CONNECTED_TEXT) && chrome.markers.includes(CONNECTED_AGENT_TEXT);
   return [
     ["authenticated PDF peer sees the pointer on its page", observed(report.pointer)],
     ["authenticated PDF peer pointer disappears after the pointer leaves", observed(report.pointer) && report.pointer.cleared === true],
     ["authenticated PDF peer sees the caret on its text surface", observed(report.caret)],
     ["authenticated PDF peer caret disappears after the text surface blurs", observed(report.caret) && report.caret.cleared === true],
-    ["chrome Save runs the hidden native export and both readers verify the edited PDF", exported],
+    ["chrome Save runs the native PDF export and both readers verify the edited PDF", exported],
   ].map(([step, pass]) => ({ suite: "connected", step, pass: pass === true }));
 }

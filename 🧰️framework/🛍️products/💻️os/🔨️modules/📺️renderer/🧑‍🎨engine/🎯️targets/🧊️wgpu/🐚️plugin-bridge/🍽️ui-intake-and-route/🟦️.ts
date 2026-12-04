@@ -310,14 +310,18 @@ export class WgpuOwnedUiInstanceRoute {
 }
 
 /** 🚪️ Opens one captured lifecycle only after binding its exact host UI retirement owner. */
-export async function settleInstanceLifecycle(lifecycle: ShardInstanceLifecycleLease, route: WgpuOwnedUiInstanceRoute, initial: WireTurnResult, execute: WgpuActorExecutor, instanceId: number): Promise<void> {
-  let current = initial;
+export async function settleInstanceLifecycle(lifecycle: ShardInstanceLifecycleLease, route: WgpuOwnedUiInstanceRoute, initial: WireTurnResult | readonly WireTurnResult[], execute: WgpuActorExecutor, instanceId: number): Promise<void> {
+  const pending = Array.isArray(initial) ? [...initial] : [initial as WireTurnResult];
+  let current = pending.shift();
+  if (!current) throw new Error("wgpu-ui.open-turn-required");
   const turns: WireTurnResult[] = [];
   const settle = (): void => {
     stashLeftoverEffects(instanceId, turns);
   };
-  for (let opportunity = 0; opportunity < RETAINED_DOCUMENT_OPPORTUNITIES; opportunity += 1) {
+  const limit = RETAINED_DOCUMENT_OPPORTUNITIES + pending.length;
+  for (let opportunity = 0; opportunity < limit; opportunity += 1) {
     turns.push(current, ...await route.accept(current, execute));
+    if (pending.length) { current = pending.shift()!; continue; }
     const receipt = lifecycle.pendingReceipt;
     if (receipt !== null) {
       if (receipt.kind !== "captured") throw new Error("wgpu-ui.open-receipt-kind");

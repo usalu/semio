@@ -14,7 +14,6 @@ export async function runTransactionV2(repoRoot: string, segments: string[]): Pr
   const artifactRoot = repoTestArtifactEnvironment(repoRoot, "transaction-v2").SEMIO_TEST_ARTIFACT_DIR!;
   const bundleRoot = transactionV2BundleRoot(artifactRoot, runId);
   const runRoot = dirname(bundleRoot);
-  console.error(`[TRACE] Transaction v2 run owner ${runRoot}`);
   const bundle = join(bundleRoot, "🟦️.test.js");
   const identityPaths = transactionV2IdentityPaths(repoRoot);
   const beforeIdentities = transactionV2Identities(identityPaths);

@@ -1,0 +1,8 @@
+[
+  {"platform":"darwin","route":"launchd","location":"runtime","same":true,"expected":true},
+  {"platform":"darwin","route":"direct","location":"runtime","same":true,"expected":false},
+  {"platform":"linux","route":"launchd","location":"runtime","same":true,"expected":false},
+  {"platform":"darwin","route":"launchd","location":"outside","same":true,"expected":false},
+  {"platform":"darwin","route":"launchd","location":"runtime","same":false,"expected":false},
+  {"platform":"darwin","route":"launchd","location":"bad-name","same":true,"expected":false}
+]

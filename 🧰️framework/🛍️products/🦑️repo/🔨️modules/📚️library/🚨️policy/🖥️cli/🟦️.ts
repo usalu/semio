@@ -24,8 +24,8 @@ export function resolveCliBin(root = getWorkspaceRoot(), mode: SemioBuildMode = 
   return defaultCliBin(root, readBuildMode(mode));
 }
 
-/** 🗃️ The MCP server is build output, so it lives in the marked repository cache and never in the tree. */
-function defaultMcpBin(root: string, mode: SemioBuildMode): string {
+/** 🗃️ The repository-owned publication path of the unified executable. */
+export function canonicalMcpBinV1(root: string, mode: SemioBuildMode): string {
   const win = process.platform === "win32";
   return join(root, ".🧬semio", "🦑️repo", "⚡️cache", "🗃️bin", mode, "repo", win ? "repo.exe" : "repo");
 }
@@ -34,7 +34,7 @@ function defaultMcpBin(root: string, mode: SemioBuildMode): string {
 export function resolveMcpBin(root = getWorkspaceRoot(), mode: SemioBuildMode = readBuildMode(process.env.SEMIO_BUILD_MODE ?? "prototype")): string {
   const fromEnv = process.env.REPO_MCP_BIN?.trim();
   if (fromEnv) return resolve(fromEnv);
-  return defaultMcpBin(root, readBuildMode(mode));
+  return canonicalMcpBinV1(root, readBuildMode(mode));
 }
 
 /** 📡️Runs repo client with `--json` and returns parsed GraphQL payload (`data` object). */

@@ -1682,7 +1682,9 @@
       "feature": "Export PDF File",
       "action": true,
       "steps": [
-        "^connected: chrome Save runs the hidden native export and both readers verify the edited PDF$"
+        "^connected: chrome Save runs the native PDF export and both readers verify the edited PDF$",
+        "^document: en: the export command downloads the edited PDF$",
+        "^document: de: the export command downloads the edited PDF$"
       ]
     },
     {
@@ -2079,7 +2081,9 @@
         "^document: de: open the bachelor thesis",
         "^document: de: thesis title edit saves incrementally",
         "^document: en: the saved thesis reopens with the new title$",
-        "^document: de: the saved thesis reopens with the new title$"
+        "^document: de: the saved thesis reopens with the new title$",
+        "^document: en: the predecessor completes its instance close$",
+        "^document: de: the predecessor completes its instance close$"
       ]
     },
     {

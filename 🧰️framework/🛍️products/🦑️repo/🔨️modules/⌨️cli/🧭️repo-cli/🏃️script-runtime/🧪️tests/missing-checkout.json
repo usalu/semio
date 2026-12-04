@@ -1,0 +1,26 @@
+{
+  "commands": [
+    [
+      "run",
+      "fixture:build"
+    ],
+    [
+      "probe.ts"
+    ],
+    [
+      "dev",
+      "mcp",
+      "stdio",
+      "os"
+    ],
+    [
+      "tools",
+      "list"
+    ]
+  ],
+  "required": [
+    "No repository found",
+    "Kein Repository gefunden",
+    "SEMIO_WORKSPACE_ROOT"
+  ]
+}

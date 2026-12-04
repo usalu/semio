@@ -1,0 +1,11 @@
+import { strict as assert } from "node:assert";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const [root, output] = process.argv.slice(2);
+const modules = join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules");
+const { canonicalGoPlan } = await import(pathToFileURL(join(modules,"📚️library/🧪️testing/🐹️go-plan/🟦️.ts")).href);
+const source = join(modules,"💻️client/🔌️mcp");
+const plan = canonicalGoPlan(source);
+assert.ok(Object.values(plan.sourceReplacements).includes(join(source,"🗂️catalog/🔨️build/🐹️.go")));
+writeFileSync(output,JSON.stringify({Replace:plan.replacements}));

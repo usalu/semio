@@ -14,7 +14,7 @@ import (
 	errors "errors"
 	fmt "fmt"
 	io "io"
-	strconv "strconv"
+	ticketspkg "github.com/usalu/semio/repo/tickets"
 	strings "strings"
 	time "time"
 
@@ -46,19 +46,24 @@ func projectionListCommand(short string, query string, factory EngineFactory, co
 
 // 📃️projectionTicketListCommand is `ticket list` with the status and date filters the reference
 // ticket verbs already accept elsewhere.
+const ticketListQuery = "query Tickets($year: Int, $month: Int, $day: Int, $status: TicketStatus) { repo { tickets(year: $year, month: $month, day: $day, status: $status) { id slug title status prompt } } }"
+
 func projectionTicketListCommand(factory EngineFactory, config *Config) *Command {
-	command := projectionListCommand("List tickets", "query Tickets { repo { tickets { id slug title status prompt } } }", factory, config)
+	command := projectionListCommand("List tickets", ticketListQuery, factory, config)
 	command.RunE = func(cmd *Command, args []string) error {
 		variables := map[string]interface{}{}
 		for _, name := range []string{"year", "month", "day"} {
 			if value, _ := cmd.Flags().GetInt(name); value > 0 {
+				if name == "year" && value >= 2000 && value < 2100 { value -= 2000 }
 				variables[name] = value
 			}
 		}
 		if status, _ := cmd.Flags().GetString("status"); status != "" {
-			variables["status"] = strings.ToUpper(status)
+			status = strings.ToUpper(status)
+			if status != "OPEN" && status != "CLOSED" { return fmt.Errorf("expected ticket status open or closed") }
+			variables["status"] = status
 		}
-		return runGraphQL(cmd, factory, config, "query Tickets { repo { tickets { id slug title status prompt } } }", variables)
+		return runGraphQL(cmd, factory, config, ticketListQuery, variables)
 	}
 	command.Flags().String("status", "", "Filter by status (open or closed)")
 	command.Flags().Int("year", 0, "Ticket year")
@@ -85,18 +90,23 @@ func singleTicketCommand(name string, short string, query string, factory Engine
 			day, _ := cmd.Flags().GetInt("day")
 			slug, _ := cmd.Flags().GetString("slug")
 			if len(args) > 0 {
-				parts := strings.Split(args[0], "/")
-				if len(parts) >= 4 {
-					tail := len(parts) - 4
-					year, _ = strconv.Atoi(parts[tail])
-					month, _ = strconv.Atoi(parts[tail+1])
-					day, _ = strconv.Atoi(parts[tail+2])
-					slug = parts[tail+3]
-				}
-			}
+                path := strings.TrimPrefix(args[0], "repo://ticket/")
+                if _, tail, ok := strings.Cut(path, "🎫️tickets/"); ok { path = tail }
+                var err error
+                year, month, day, slug, err = parseTicketPath(path)
+                if err != nil { return err }
+            }
 			if slug == "" {
 				return fmt.Errorf("missing ticket path or --slug")
 			}
+            if year == 0 && month == 0 && day == 0 {
+                ticket, err := ticketspkg.FindTicketBySlug(slug)
+                if err != nil { return err }
+                year, month, day, slug = ticket.Year, ticket.Month, ticket.Day, ticket.Slug
+            } else if year == 0 || month == 0 || day == 0 {
+                return fmt.Errorf("supply the whole ticket date or --slug alone")
+            }
+            if year >= 2000 && year < 2100 { year -= 2000 }
 			return runGraphQL(cmd, factory, config, query, map[string]interface{}{"year": year, "month": month, "day": day, "slug": slug})
 		},
 	}
@@ -447,7 +457,11 @@ func TestVerbLines(snapshotJSON string, operands []string) (string, error) {
 		return "", err
 	}
 	identity := testrunner.PendingIdentity{}
-	scopes := snapshot.ResolveTestScopes(operands, identity, identity)
+	scopes, scopeErr := snapshot.ResolveTestScopes(operands, identity, identity)
+	if scopeErr != nil {
+		encoded, err := json.Marshal(map[string]interface{}{"lines": []string{}, "problems": []string{scopeErr.Error()}})
+		return string(encoded), err
+	}
 	plan := snapshot.PlanScopes(scopes)
 	lines := []string{}
 	for _, invocation := range plan.Invocations {

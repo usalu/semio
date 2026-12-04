@@ -10,6 +10,9 @@ import fixture from "./🔣️.json";
 import{implementationProcessEnvironmentV1}from"../../../🏛️sealed/📥️execution/🟦️.ts";
 import{graphChildEnvironmentV1}from"../../../🧠️memory/🐏️child-environment/🟨️.mjs";
 import{existsSync as existsRootV1}from"node:fs";import{dirname as dirnameRootV1,join as joinRootV1}from"node:path";
+import{streamSnapshotPortsV1}from"../../../📥️source/🔏️closure/🧱️materialization/🧪️tests/stream-ports.ts";
+import{declareLibraryBuildTestEnvelopeV1}from"../../../../🧪️testing/🪪️native-birth/🟦️.ts";
+declareLibraryBuildTestEnvelopeV1({suite:"build-cpu-profile"});
 const repositoryRootV1=(()=>{let directory=import.meta.dir;while(!existsRootV1(joinRootV1(directory,"MODULE.bazel"))&&dirnameRootV1(directory)!==directory)directory=dirnameRootV1(directory);return directory;})();
 
 /** 📊️ Compares the closed cross-platform profile request and fixed driver flags to Ajv and SQLite. */
@@ -47,6 +50,7 @@ test("both launcher ports retain exact custody and add only the closed profiler 
   const environment:Record<string,string>={SEMIO_LANGUAGE:"en",SEMIO_SEALED_PARTITION_PIN:"pin",SEMIO_SEALED_DOOR_DIGEST:"door",...(enabled?{SEMIO_REPO_CPU_PROFILE:'{"version":1,"directory":"/tmp/generated"}'}:{})},calls:{command:string;args:readonly string[];options:Record<string,unknown>;budget:number}[]=[];
   const profile=(env:Readonly<Record<string,string|undefined>>)=>{expect(env).toBe(environment);return repoCpuProfileArgumentsV1(env,{platform:"linux",pid:123,sequence:1});};
   const ports={
+   ...streamSnapshotPortsV1,
    requireIssuedScriptInvocationV1:(value:unknown)=>expect(value).toBe(original),
    requireIssuedResourceControlInvocationV1:(phase:unknown,value:unknown)=>{expect(phase).toBe(control);expect(value).toBe(original);},
    withIssuedResourceOperationV1:async(phase:unknown,run:()=>Promise<unknown>)=>{expect(phase).toBe(control);return run();},

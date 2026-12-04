@@ -27,6 +27,15 @@ test("a request that names a manifest, selects no package, a glob, a registry pa
  expect(cargoOwnedRequestV1(root,["check","-p","lib","-p","serde"])).toEqual(["check","--manifest-path",join(root,oracle.crates.lib!.workspace),"-p","lib","-p","serde"]);
 }));
 
+test("explicit manifests skip discovery while a selected package discovers the oracle workspace",scratch(root=>{
+ let calls=0;
+ const discover=(path:string)=>{calls++;return rustReadCratesV1(path);};
+ for(const cargo of [["metadata","--no-deps","--manifest-path","🌎️hub/Cargo.toml"],["check","-p","lib","--manifest-path=🌎️hub/Cargo.toml"],["check","--workspace"]])expect(cargoOwnedRequestV1(root,cargo,undefined,discover)).toEqual(cargo);
+ expect(calls).toBe(0);
+ expect(cargoOwnedRequestV1(root,["check","-p","lib"],undefined,discover)).toEqual(["check","--manifest-path",join(root,oracle.crates.lib!.workspace),"-p","lib"]);
+ expect(calls).toBe(1);
+}));
+
 test("a name defined in two workspaces is refused with both workspaces named",scratch(root=>{
  writeFileSync(join(root,"🌎️hub/api/Cargo.toml"),fixture.files["🌎️hub/api/Cargo.toml"].replace('name="hubapi"','name="lib"'));
  expect(()=>cargoOwnedRequestV1(root,["check","-p","lib"])).toThrow(/2 workspaces.*🌎️hub\/Cargo\.toml.*2 Workspaces/su);

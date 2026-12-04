@@ -12,7 +12,8 @@ import { resolveTestLevel } from "../../../../🔨️modules/🏃️process/📦
 //#endregion 🧲️Header
 
 import { runMutationInventoryProviderChecksV1 } from "./🏭️inventory/🔌️providers/🧪️tests/🟦️.ts";
-import { join } from "node:path";
+import { join,relative,sep } from "node:path";
+import {workspaceCallerV1} from "../📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import { orchestratorBudgetOpts, runCmd, runRepoScriptMain } from "../📚️library/📦️packages/🟦️typescript/🏃️process/🟦️.ts";
 import { Script, ScriptRouter,createIssuedResourceControlV1 } from "../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withRepositoryTestArtifactsV1} from "./💾️storage/🟦️.ts";
@@ -110,4 +111,8 @@ const router = new ScriptRouter(import.meta.dirname)
   .register("manifest", ManifestScript)
   .register("acceptance", AcceptanceScript);
 
-await runRepoScriptMain(router, import.meta.url,{beforeDispatch:async(argv,invocation)=>{await withRepositoryTestArtifactsV1(router.repoRoot,invocation,createIssuedResourceControlV1(invocation,"test:artifacts",0),()=>router.run([...argv],invocation),argv[0]==="clean"||argv[0]==="gc"?"exclusive":"shared");return true;}});
+await runRepoScriptMain(router, import.meta.url,{freshCapabilities:async argv=>{
+  if(!["cases","run","test","oracle","subject","parity"].includes(argv[0]??""))return workspaceCallerV1(router.repoRoot,process.env);
+  const {createNativeBuildCallerCapabilitiesV1}=await import("../📚️library/🏗️build/📥️caller/🟦️.ts");
+  return createNativeBuildCallerCapabilitiesV1(router.repoRoot,["./"+relative(router.repoRoot,import.meta.path).split(sep).join("/"),...argv],"nx",process.env);
+},beforeDispatch:async(argv,invocation)=>{await withRepositoryTestArtifactsV1(router.repoRoot,invocation,createIssuedResourceControlV1(invocation,"test:artifacts",0),()=>router.run([...argv],invocation),argv[0]==="clean"||argv[0]==="gc"?"exclusive":"shared");return true;}});

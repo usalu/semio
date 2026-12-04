@@ -15,7 +15,9 @@ import { checkScriptInvocation, readIssuedScriptProcessEnvelopeV1, scriptProcess
 import type { BuildExecutionV1, BuildGraphV1 } from "../🕸️graph/📋️model/🟦️.ts";
 import type { selectBuildTasksV1 } from "../🧭️selection/🟦️.ts";
 import { resolve } from "node:path";
+import {frozenOriginOfV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {createRequire} from "node:module";
+import {sameWorkspaceCheckoutV1} from "../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 /** 🪶️ Loads the Cargo execution contract only when a native owner command asks for it, so no other command pays for the Cargo test harness, its sandbox and the native build storage. */
 const issueCargoExecutionBackendV1=(...call:Parameters<typeof import("../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts").issueRepositoryCargoExecutionBackendV1>)=>(createRequire(import.meta.url)("../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts") as typeof import("../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts")).issueRepositoryCargoExecutionBackendV1(...call);
 
@@ -30,17 +32,17 @@ export function createNativeBuildCallerCapabilitiesV1(root:string,args:readonly 
   const policyErrors=validateJsonSchemaSubset(nativeSchema.$defs.NativeOwnerExecutionPolicyV1,executionPolicy);if(policyErrors.length)throw nativeCapabilityRefusalV1("Build native execution policy refused",policyErrors);
   const canonical=canonicalArchitectureEnvironment(root,environment),offline=canonical.CARGO_NET_OFFLINE??"false";
   if(!["true","false"].includes(offline))throw Error("Build native network selection refused");
-  const capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),arguments:["repo",...args],selection:["repo",...args],buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[["repo",...args]]};
+  const original=frozenOriginOfV1(root,environment),capabilities={tool,workspaceRoot:resolve(root),codeRoot:resolve(root),...original===undefined||original===resolve(root)?{}:{originalRoot:original},arguments:["repo",...args],selection:["repo",...args],buildMode:(environment.SEMIO_BUILD_MODE??"prototype") as "prototype"|"release",native:{artifactDirectory:canonical.CARGO_TARGET_DIR!,transport:executionPolicy.transport,child:executionPolicy.child,network:{offline:offline==="true"}},launches:[["repo",...args]]};
   const issues=validateJsonSchemaSubset(schema,capabilities);if(issues.length)throw nativeCapabilityRefusalV1("Build native caller capabilities refused",issues);
   return capabilities;
 }
 
 /** 📝️ Admits explicit editor resource grants before an original process envelope is created. */
-export function readBuildAuthoringCapabilitiesV1(root:string,args:readonly string[],tool:string,value:unknown):NativeBuildCallerCapabilitiesV1 {
+export function readBuildAuthoringCapabilitiesV1(root:string,args:readonly string[],tool:string,value:unknown,environment:NodeJS.ProcessEnv={}):NativeBuildCallerCapabilitiesV1 {
   if(validateJsonSchemaSubset(authoringSchema,value).length)throw Error("Build authoring capabilities refused");
   const declared=value as NativeBuildCallerCapabilitiesV1,request=["repo",...args],workspaceRoot=resolve(root);
   if(resolve(workspaceRoot,declared.workspaceRoot)!==workspaceRoot||resolve(workspaceRoot,declared.codeRoot)!==workspaceRoot||declared.tool!==undefined&&declared.tool!==tool||JSON.stringify(declared.arguments)!==JSON.stringify(request)||JSON.stringify(declared.selection)!==JSON.stringify(request)||!declared.launches.some(launch=>JSON.stringify(launch)===JSON.stringify(request)))throw Error("Original authored build request changed");
-  const capabilities={...declared,tool,workspaceRoot,codeRoot:workspaceRoot,native:{...declared.native,artifactDirectory:resolve(workspaceRoot,declared.native.artifactDirectory)}};
+  const original=frozenOriginOfV1(workspaceRoot,environment),capabilities={...declared,tool,workspaceRoot,codeRoot:workspaceRoot,...original===undefined||original===workspaceRoot?{}:{originalRoot:original},native:{...declared.native,artifactDirectory:resolve(workspaceRoot,declared.native.artifactDirectory)}};
   if(validateJsonSchemaSubset(schema,capabilities).length)throw Error("Initial build caller capabilities refused");
   return capabilities;
 }
@@ -61,7 +63,7 @@ export function issueBuildTaskEnvironmentV1(root:string,invocation:ScriptInvocat
 function buildTaskEnvironmentV1(root:string,invocation:ScriptInvocation,execution:BuildExecutionV1,args:readonly string[],environment:NodeJS.ProcessEnv,orchestration?:object):NodeJS.ProcessEnv {
   readIssuedScriptProcessEnvelopeV1(invocation);
   const capabilities=declaredCapabilitiesV1(invocation.capabilities as NativeBuildCallerCapabilitiesV1);
-  if(validateJsonSchemaSubset(schema,capabilities).length||resolve(capabilities.workspaceRoot)!==resolve(root))throw Error("Original build caller authority required");
+  if(validateJsonSchemaSubset(schema,capabilities).length||!sameWorkspaceCheckoutV1(capabilities,root))throw Error("Original build caller authority required");
   const canonical=canonicalArchitectureEnvironment(root,{...environment,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline)});
   if(resolve(capabilities.native.artifactDirectory)!==canonical.CARGO_TARGET_DIR)throw Error("Build native artifact authority changed");
   const request=execution.nativeOwnerCommand,effective=buildExecutionArgumentsV1(execution,args);
@@ -70,7 +72,7 @@ function buildTaskEnvironmentV1(root:string,invocation:ScriptInvocation,executio
   if(request!==undefined){
     if(validateJsonSchemaSubset(nativeSchema.properties.command,request).length)throw Error("Discovered native build command required");
     const declared=request as NativeOwnerCapabilities["command"],command={...declared,arguments:[...declared.arguments,...effective]},cargoExecutionBackend=issueCargoExecutionBackendV1(root,command,capabilities.native.transport);
-    selected=readNativeOwnerCapabilities({version:1,buildMode:capabilities.buildMode,repositoryRoot:root,codeRoot:capabilities.codeRoot,artifactDirectory:capabilities.native.artifactDirectory,command,transport:capabilities.native.transport,child:capabilities.native.child,network:capabilities.native.network,...(cargoExecutionBackend?{cargoExecutionBackend}:{})});
+    selected=readNativeOwnerCapabilities({version:1,buildMode:capabilities.buildMode,repositoryRoot:root,...capabilities.originalRoot===undefined||capabilities.originalRoot===root?{}:{originalRoot:capabilities.originalRoot},codeRoot:capabilities.codeRoot,artifactDirectory:capabilities.native.artifactDirectory,command,transport:capabilities.native.transport,child:capabilities.native.child,network:capabilities.native.network,...(cargoExecutionBackend?{cargoExecutionBackend}:{})});
   }
   const result=scriptProcessEnvironment({...readIssuedScriptProcessEnvelopeV1(invocation),capabilities:selected},{...canonical,SEMIO_BUILD_TOOL:capabilities.tool,SEMIO_WORKSPACE_ROOT:root});
   delete result.SEMIO_SCRIPT_CAPABILITIES;
@@ -87,7 +89,7 @@ export type BuildOrchestrationPlannerV1=(graph:BuildGraphV1,request:Awaited<Retu
 /** 🧭️ Keeps actual pinned graph custody while issuing only a reachable neutral task's declared descendants. */
 export async function withBuildOrchestrationTaskEnvironmentV1<T>(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,execution:BuildExecutionV1,args:readonly string[],environment:NodeJS.ProcessEnv,context:object,planner:BuildOrchestrationPlannerV1,body:(environment:NodeJS.ProcessEnv,actual:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);const original=readIssuedScriptProcessEnvelopeV1(invocation),caller=declaredCapabilitiesV1(original.capabilities as NativeBuildCallerCapabilitiesV1);
- if(validateJsonSchemaSubset(schema,caller).length||resolve(caller.workspaceRoot)!==resolve(root)||caller.selection[0]!=="repo")throw Error("Original selected Repo orchestration required");
+ if(validateJsonSchemaSubset(schema,caller).length||!sameWorkspaceCheckoutV1(caller,root)||caller.selection[0]!=="repo")throw Error("Original selected Repo orchestration required");
  const processPin={path:process.env.SEMIO_BUILD_GRAPH_PATH,digest:process.env.SEMIO_BUILD_GRAPH_DIGEST},check=()=>{checkScriptInvocation(invocation);if(environment.SEMIO_BUILD_GRAPH_PATH!==processPin.path||environment.SEMIO_BUILD_GRAPH_DIGEST!==processPin.digest||process.env.SEMIO_BUILD_GRAPH_PATH!==processPin.path||process.env.SEMIO_BUILD_GRAPH_DIGEST!==processPin.digest)throw Error("Original process orchestration graph binding changed");};check();
  const [{withRepositoryBuildGraphPublicationV1,resolveBuildTargetV1},{parseBuildInvocationV1,resolveBuildInvocationV1},{selectBuildTasksV1}]=await Promise.all([import("../🕸️graph/🟦️.ts"),import("../🧭️invocation/🟦️.ts"),import("../🧭️selection/🟦️.ts")]);check();
  return withRepositoryBuildGraphPublicationV1(root,phaseControl,async(graph,_digest,actual)=>{

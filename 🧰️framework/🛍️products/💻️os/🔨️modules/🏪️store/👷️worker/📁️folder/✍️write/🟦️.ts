@@ -36,6 +36,7 @@ export async function writeFolder(state: ArtifactState, binding: Extract<Persist
     { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
   );
   if (!response.ok) throw new Error(`folder backbone write failed (${response.status})`);
+  await response.text();
   state.folderArchive = bytes;
   state.folderBootstrapped = true;
   emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });

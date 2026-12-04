@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-bench-comparison"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Closed performance report comparison and presentation"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-bench-comparison"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-schema-validator = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

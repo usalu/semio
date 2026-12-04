@@ -117,7 +117,6 @@
      "^graph: \\d+ projects served from the memo",
      "^graph: \\d+ Projekte aus dem Memo"
     ],
-    "door": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
     "tool": "bazel",
     "statuses": [
      "pass",

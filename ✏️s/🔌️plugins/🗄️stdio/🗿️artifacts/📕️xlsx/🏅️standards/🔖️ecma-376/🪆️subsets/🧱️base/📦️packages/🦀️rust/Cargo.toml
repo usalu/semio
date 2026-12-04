@@ -31,6 +31,10 @@ semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 semio-s-artifact-stdio-zip = { workspace = true }
 serde_json = { workspace = true }
+semio-s-artifact-stdio-xlsx-base-commands = { path = "../../✏️editor/🎮️commands/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-store-preparation = { path = "../../✏️editor/🏭️store-preparation/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-io = { path = "../../🚪️io/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-inferences = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-model = { workspace = true }
 semio-s-artifact-stdio-xlsx-base-mutations = { workspace = true }
 semio-framework-pack = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
@@ -64,3 +68,7 @@ path = "../../🧬️schema/🧬️mutations/🧪️tests/🔬️formula-laws/�
 [[test]]
 name = "mounted_store"
 path = "../../✏️editor/🧪️tests/🔌️mounted-store/🦀️.rs"
+
+[[test]]
+name = "editor_laws"
+path = "../../✏️editor/🧪️tests/🔬️unit/🦀️.rs"

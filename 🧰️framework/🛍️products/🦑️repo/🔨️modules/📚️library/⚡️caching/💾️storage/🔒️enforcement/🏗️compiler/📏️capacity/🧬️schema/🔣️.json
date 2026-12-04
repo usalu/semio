@@ -49,11 +49,11 @@
         "messages": {
           "en": {
             "waiting": "[repo cargo] waiting {seconds} s for compiler image space: {available} GiB free of the {required} GiB a compile needs; other compiles or maintenance may still free it",
-            "refused": "Insufficient physical compiler initial headroom: {available} GiB free of the {required} GiB a compile needs after {seconds} s"
+            "refused": "Insufficient physical compiler initial headroom: {available} GiB free of the {required} GiB a compile needs after {seconds} s; the host disk has {hostFree} GiB free and the image maximum is {imageMaximum} GiB"
           },
           "de": {
             "waiting": "[repo cargo] wartet seit {seconds} s auf Platz im Compiler-Image: {available} GiB frei von den {required} GiB, die ein Compile braucht; andere Compiles oder die Wartung geben vielleicht noch Platz frei",
-            "refused": "Unzureichender physischer Compiler-Startplatz: {available} GiB frei von den {required} GiB, die ein Compile braucht, nach {seconds} s"
+            "refused": "Unzureichender physischer Compiler-Startplatz: {available} GiB frei von den {required} GiB, die ein Compile braucht, nach {seconds} s; die Host-Platte hat {hostFree} GiB frei und das Abbild-Maximum beträgt {imageMaximum} GiB"
           }
         }
       }

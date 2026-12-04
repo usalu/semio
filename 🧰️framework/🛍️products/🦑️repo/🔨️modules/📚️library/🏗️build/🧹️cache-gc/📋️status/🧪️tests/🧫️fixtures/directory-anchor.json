@@ -1,0 +1,11 @@
+{
+  "filesystemBytes": 33554432,
+  "maximumPhysicalBytes": 34603008,
+  "usageBytes": 4101,
+  "cases": [
+    { "id": "attached", "mutation": "none", "acceptable": true },
+    { "id": "substituted-bytes", "mutation": "noncanonical-whitespace", "acceptable": false },
+    { "id": "extra-hard-link", "mutation": "hard-link", "acceptable": false },
+    { "id": "wrong-mode", "mutation": "mode", "acceptable": false }
+  ]
+}

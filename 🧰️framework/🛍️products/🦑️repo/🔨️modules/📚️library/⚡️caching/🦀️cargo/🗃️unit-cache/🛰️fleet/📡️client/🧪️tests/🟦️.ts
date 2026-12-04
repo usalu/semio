@@ -4,7 +4,7 @@ import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fleetCacheLocalPathV1} from "../../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
-import {readFleetSettingsV1} from "../🟦️.ts";
+import {createFleetClientV1,readFleetSettingsV1} from "../🟦️.ts";
 
 test("a leftover instance of the environment never wins over the instance the fleet facts name, the operator's override does, and no facts leave the environment and the default as they were",()=>{
  const root=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"unit-instance-")));
@@ -17,5 +17,16 @@ test("a leftover instance of the environment never wins over the instance the fl
   expect(readFleetSettingsV1(root,{...base,SEMIO_REMOTE_CACHE_INSTANCE:"semio"})!.instance,"a leftover profile value loses").toBe("main");
   expect(readFleetSettingsV1(root,base)!.instance,"facts without an instance of the environment").toBe("main");
   expect(readFleetSettingsV1(root,{...base,SEMIO_REMOTE_CACHE_INSTANCE:"semio",SEMIO_REMOTE_CACHE_ENDPOINT_OVERRIDE:"1"})!.instance,"the operator's override").toBe("semio");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("uploads byte arrays and blobs",async()=>{
+ const root=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"fleet-upload-"))),bodies:number[][]=[];
+ try{
+  const settings=readFleetSettingsV1(root,{SEMIO_REMOTE_CACHE_ENDPOINT:"https://fleet.invalid",SEMIO_REMOTE_CACHE_ACCESS:"read-write"})!;
+  const client=createFleetClientV1(settings,{fetch:async (_url,init)=>{bodies.push(Array.from(new Uint8Array(await new Response(init?.body).arrayBuffer())));return new Response(null,{status:200});}});
+  expect(await client.storeBlob("a".repeat(64),new Uint8Array([1,2,3]))).toBe("stored");
+  expect(await client.storeBlob("b".repeat(64),new Blob([new Uint8Array([4,5])]))).toBe("stored");
+  expect(bodies).toEqual([[1,2,3],[4,5]]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

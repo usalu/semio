@@ -121,12 +121,12 @@ test("Law: a read is watched by its progress, not by a budget: waves, in English
  for(let generation=7;time<9500;generation++){time+=900;watch.feed(`graph: generation ${generation} published\n`);expect(watch.verdict()).toBe("go");}
  time=10000;watch.feed("graph: generation 99 published\n");expect(watch.verdict(),"the maximum ends even a read that makes progress").toBe("too-long");
  expect(graphReadEndTextV1("stalled","en")).toContain("nothing advanced for 25 min");expect(graphReadEndTextV1("stalled","de")).toContain("seit 25 min");
- expect(graphReadEndTextV1("too-long","en")).toContain("12 h");expect(graphReadEndTextV1("too-long","de")).toContain("12 h");
+ expect(graphReadEndTextV1("too-long","en")).toContain("4 h");expect(graphReadEndTextV1("too-long","de")).toContain("4 h");
 });
 
 test("Law: the policy no longer holds a fixed budget for a read: 25 minutes without a wave, 12 hours at most",()=>{
  expect("inferTimeoutMilliseconds" in wantedServerPolicyV1).toBe(false);
- expect(wantedServerPolicyV1.inferStallMilliseconds).toBe(1_500_000);expect(wantedServerPolicyV1.inferMaximumMilliseconds).toBe(43_200_000);
+ expect(wantedServerPolicyV1.inferStallMilliseconds).toBe(1_500_000);expect(wantedServerPolicyV1.inferMaximumMilliseconds).toBe(14_400_000);
  expect(wantedServerPolicyV1.inferStallMilliseconds,"a cold first wave (about 5 minutes here) fits several times").toBeGreaterThan(4*300_000);
 });
 

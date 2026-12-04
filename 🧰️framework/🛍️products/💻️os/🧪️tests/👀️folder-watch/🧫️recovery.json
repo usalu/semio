@@ -1,0 +1,1 @@
+[{"status":204,"prior":"folder-unreadable","expected":null},{"status":404,"prior":"folder-unreadable","expected":null},{"status":204,"prior":"external-divergence","expected":"external-divergence"},{"status":404,"prior":"external-divergence","expected":"external-divergence"}]

@@ -106,7 +106,7 @@ export function useSwitchPluginAppState({ pluginOpInFlightRef, admitProgramRetir
                   },
                 });
               },
-              retire: async retired => { if (retirement === null) return retireSessionInstance(retired as ActiveSession); if (!await retirement.retire()) throw new Error("program-retirement.owner-stale"); },
+              retire: async retired => { try { if (globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS") === "1" || globalThis.localStorage?.getItem("SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT") === "1") { const name = "semio.session.predecessor.retiring"; if (performance.getEntriesByName(name, "mark").length >= 128) performance.clearMarks(name); performance.mark(name, { detail: { pluginId: retired.pluginId, instanceId: retired.instanceId } }); } } catch {} if (retirement === null) return retireSessionInstance(retired as ActiveSession); if (!await retirement.retire()) throw new Error("program-retirement.owner-stale"); },
               defaultViewState,
               publish: (next) => {
                 dispatch({ type: "SET_SESSION", value: { ...next, documentInitialized: documentSource !== undefined || prepared !== undefined } });

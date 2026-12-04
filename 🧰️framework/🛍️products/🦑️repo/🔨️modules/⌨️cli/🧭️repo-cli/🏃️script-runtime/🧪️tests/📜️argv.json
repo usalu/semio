@@ -1,0 +1,6 @@
+{
+  "tail": ["two words", "a\"b", "\\x\\", "", "ü/🧪", "--cwd=literal", "--exit"],
+  "stdin": "native stdin\n",
+  "marker": "path + quotes ✓",
+  "exitCode": 27
+}

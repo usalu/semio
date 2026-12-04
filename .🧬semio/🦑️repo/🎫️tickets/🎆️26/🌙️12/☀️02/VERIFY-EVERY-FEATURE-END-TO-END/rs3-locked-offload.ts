@@ -1,0 +1,43 @@
+import { receiveOrOpenScriptProcessInvocationV1, createIssuedResourceControlV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+import { acquirePhysicalFileLocksV1, preparePersistentPhysicalLockV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+import { lstatSync, realpathSync, readdirSync, statfsSync, mkdirSync, copyFileSync, constants, createReadStream, unlinkSync, appendFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join, relative, dirname, resolve, sep } from "node:path";
+const lane = process.argv[2] ?? "rs3";
+if (!["rs3", "3db", "redo-o2", "replace"].includes(lane)) throw Error("Unexpected retired compiler lane");
+const root = "C:/t/" + lane, source = join(root, "debug/build");
+const dest = "E:/t/codex-fem-retired-authority-scratch/" + lane;
+const log = join(import.meta.dir, "🗑️generated/" + lane + "-locked-offload.jsonl");
+const owner = "retired-" + lane + ":locked-offload";
+function directory(p:string){const s=lstatSync(p);if(!s.isDirectory()||s.isSymbolicLink()||resolve(realpathSync(p)).toLowerCase()!==resolve(p).toLowerCase())throw Error("Unexpected directory identity: "+p);}
+function free(p:string){const s=statfsSync(p);return Number(s.bavail)*Number(s.bsize);}
+async function hash(p:string){const h=createHash("sha256");for await(const chunk of createReadStream(p))h.update(chunk);return h.digest("hex");}
+function same(a:any,b:any){return a.isFile()&&!a.isSymbolicLink()&&a.nlink===1&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeMs===b.mtimeMs;}
+await receiveOrOpenScriptProcessInvocationV1(process.env,owner,async original=>{
+ const control=createIssuedResourceControlV1(original,owner,0);
+ for (const p of ["C:/t", root, join(root, "debug"), source]) directory(p);
+ const lockPaths = [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"].map(name => join(root, "debug", name));
+ for (const path of lockPaths) {
+   if (!existsSync(path)) preparePersistentPhysicalLockV1(path).close();
+ }
+ const locks = await acquirePhysicalFileLocksV1(lockPaths, control, { version: 1, wait: false });
+ try{
+  for(const p of ["C:/t",root,join(root,"debug"),source,"E:/t","E:/t/codex-fem-retired-authority-scratch"])directory(p);
+  mkdirSync(dest,{recursive:true});directory(dest);if(free("E:/")<24*1024**3)throw Error("Archive volume below reserve");
+  const files:{path:string;size:number}[]=[];
+  function scan(p:string){directory(p);for(const d of readdirSync(p,{withFileTypes:true})){const n=join(p,d.name);if(d.isSymbolicLink())throw Error("Unexpected source link: "+n);if(d.isDirectory())scan(n);else if(d.isFile()&&(/\.(?:rlib|rmeta|pdb|lib)$/u.test(d.name)) ){const s=lstatSync(n);if(s.mtimeMs<Date.parse("2026-12-02T00:00:00Z")&&s.nlink===1)files.push({path:n,size:s.size});}}}
+  scan(source);files.sort((a,b)=>b.size-a.size);let count=0,bytes=0;
+  for(const f of files){
+   locks.check();if(free("C:/")>=16*1024**3)break;
+   const rel=relative(root,f.path),target=join(dest,rel);if(rel.startsWith("..")||f.path.length>256||target.length>256)throw Error("Unsafe path: "+f.path);
+   let p=dest;for(const part of relative(dest,dirname(target)).split(sep)){if(!part)continue;p=join(p,part);if(!existsSync(p))mkdirSync(p,{recursive:false});directory(p);}
+   if(existsSync(target))continue;
+   const before=lstatSync(f.path);if(!same(before,before)||before.size!==f.size||before.mtimeMs>=Date.parse("2026-12-02T00:00:00Z"))throw Error("Source changed: "+f.path);
+   copyFileSync(f.path,target,constants.COPYFILE_EXCL);const sourceHash=await hash(f.path),targetHash=await hash(target);locks.check();
+   if(sourceHash!==targetHash||lstatSync(target).size!==before.size||!same(lstatSync(f.path),before))throw Error("Verification failed: "+f.path);
+   unlinkSync(f.path);appendFileSync(log,JSON.stringify({source:f.path,destination:target,bytes:before.size,sha256:sourceHash})+"\n");count++;bytes+=before.size;
+  }
+  console.log(JSON.stringify({count,bytes,free:free("C:/")}));
+ }finally{locks.close();}
+});
+

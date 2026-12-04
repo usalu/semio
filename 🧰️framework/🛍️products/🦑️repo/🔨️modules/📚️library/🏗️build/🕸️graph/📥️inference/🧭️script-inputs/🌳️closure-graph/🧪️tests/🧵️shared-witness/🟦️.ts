@@ -1,7 +1,9 @@
 /** 🧵️ Contract: a loaded graph holds one tuple per distinct typed row of its witnesses, however many nodes carry it: equal rows of different witnesses are the same array, different rows are different arrays, the content of every witness is exactly what was stored, and nothing but `typed` is touched. The count of arrays is checked against an independent count of distinct rows.
  * @see ../../🟨️.mjs `createWitnessSharingV1` */
 import {expect,test} from "bun:test";
-import {createWitnessSharingV1} from "../../🟨️.mjs";
+import {createClosureGraphV1,createWitnessSharingV1} from "../../🟨️.mjs";
+import {observationWitnessV1} from "../../../../../../👁️observation/🟨️.mjs";
+import fixture from "./🔣️.json";
 
 const witnessOf=(seed:number,nodes:number)=>Array.from({length:nodes},(_,node)=>({paths:["/p/"+node],tuples:["1:2:3:4:5"],typed:Array.from({length:20},(_,at)=>["lstat","/w/dir"+((node+at)%30)+"/file.ts",at%3===0?true:"fact"+(at%2)]),code:[],live:[]}));
 
@@ -24,4 +26,19 @@ test("two loads never share a tuple, so a released graph leaves nothing behind i
  const first=createWitnessSharingV1(),second=createWitnessSharingV1(),row=["lstat","/w/a.ts",true] as const;
  expect(first.tuple([...row])).toBe(first.tuple([...row]));
  expect(second.tuple([...row])).not.toBe(first.tuple([...row]));
+});
+
+test("fresh owner witnesses share typed rows within their actual graph, with exact bytes and fact types",()=>{
+ const graph=createClosureGraphV1(),separate=createClosureGraphV1();
+ const prepare=()=>JSON.parse(JSON.stringify(fixture.observed));
+ const plain=observationWitnessV1(prepare())!,first=observationWitnessV1(prepare(),{typedRow:graph.witnessTuple})!;
+ const second=observationWitnessV1(prepare(),{typedRow:graph.witnessTuple})!,other=observationWitnessV1(prepare(),{typedRow:separate.witnessTuple})!;
+ const expected=fixture.typed.map(([kind,path,fact])=>{if(typeof kind!=="string"||typeof path!=="string")throw Error("invalid witness fixture");return [kind,path,fact] as const;});
+ expect(first.typed).toEqual(expected);
+ expect(JSON.stringify(first)).toBe(JSON.stringify(plain));
+ expect(JSON.stringify(second)).toBe(JSON.stringify(plain));
+ expect(second.typed[0]).toBe(first.typed[0]);
+ expect(other.typed[0]).not.toBe(first.typed[0]);
+ const sharing=createWitnessSharingV1();
+ expect(sharing.tuple(["exists","/tree/a",true])).not.toBe(sharing.tuple(["exists","/tree/a","true"]));
 });

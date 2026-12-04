@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "id": "fragmented-mixed-unicode",
+      "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé🙂漢bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "repeat": 30,
+      "pageBytes": 17,
+      "bodyBytes": 80
+    },
+    {
+      "id": "truncated-utf8",
+      "hex": "f09f"
+    }
+  ]
+}

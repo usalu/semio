@@ -24,7 +24,8 @@
     { "id": "genesis-with-chain", "documentId": "doc:tokyo", "headEditOrdinal": 0, "headEditId": "", "lastCommitSeq": 0, "chainHash": "3333333333333333333333333333333333333333333333333333333333333333", "accepted": false },
     { "id": "edited-with-empty-head", "documentId": "doc:tokyo", "headEditOrdinal": 1, "headEditId": "", "lastCommitSeq": 1, "chainHash": "3333333333333333333333333333333333333333333333333333333333333333", "accepted": false },
     { "id": "edited-with-zero-commit", "documentId": "doc:tokyo", "headEditOrdinal": 1, "headEditId": "edit:1", "lastCommitSeq": 0, "chainHash": "3333333333333333333333333333333333333333333333333333333333333333", "accepted": false },
-    { "id": "edited-with-zero-chain", "documentId": "doc:tokyo", "headEditOrdinal": 1, "headEditId": "edit:1", "lastCommitSeq": 1, "chainHash": "0000000000000000000000000000000000000000000000000000000000000000", "accepted": false }
+    { "id": "edited-with-zero-chain", "documentId": "doc:tokyo", "headEditOrdinal": 1, "headEditId": "edit:1", "lastCommitSeq": 1, "chainHash": "0000000000000000000000000000000000000000000000000000000000000000", "accepted": false },
+    { "id": "edited-commit-ahead", "documentId": "doc:tokyo", "headEditOrdinal": 1, "headEditId": "edit:1", "lastCommitSeq": 2, "chainHash": "3333333333333333333333333333333333333333333333333333333333333333", "accepted": false }
   ],
   "hostile": [
     { "id": "selection-unknown-member", "member": "selection", "mutation": { "locator": "private" }, "stage": "contract", "result": "rejected", "code": "unknown-member" },

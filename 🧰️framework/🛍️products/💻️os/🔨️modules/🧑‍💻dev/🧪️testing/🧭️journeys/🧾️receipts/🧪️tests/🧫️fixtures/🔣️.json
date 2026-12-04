@@ -1,0 +1,962 @@
+{
+ "version": 1,
+ "maximumAttempts": 3,
+ "decisions": [
+  {
+   "name": "no receipt runs",
+   "lookup": {
+    "state": "missing"
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-missing"
+  },
+  {
+   "name": "unreadable receipt runs",
+   "lookup": {
+    "state": "corrupt"
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-corrupt"
+  },
+  {
+   "name": "passed on the same identity is kept",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "passed",
+     "attribution": "none",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "keep-passed"
+  },
+  {
+   "name": "passed on another source runs",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "passed",
+     "attribution": "none",
+     "attempts": 1,
+     "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-stale"
+  },
+  {
+   "name": "passed on another publication runs",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "passed",
+     "attribution": "none",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-stale"
+  },
+  {
+   "name": "fresh ignores a passed receipt",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "passed",
+     "attribution": "none",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": true,
+    "retryProduct": false
+   },
+   "action": "run-fresh"
+  },
+  {
+   "name": "cancelled runs",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "cancelled",
+     "attribution": "cancelled",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-cancelled"
+  },
+  {
+   "name": "transport failure runs again",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "transport",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-transport"
+  },
+  {
+   "name": "transport failure before the ceiling runs again",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "transport",
+     "attempts": 2,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-transport"
+  },
+  {
+   "name": "transport failure at the ceiling is kept",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "transport",
+     "attempts": 3,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "keep-exhausted"
+  },
+  {
+   "name": "product failure is kept",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "product",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "keep-product"
+  },
+  {
+   "name": "product failure replays on request",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "product",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": true
+   },
+   "action": "run-product"
+  },
+  {
+   "name": "stale product failure runs",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "product",
+     "attempts": 1,
+     "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": false
+   },
+   "action": "run-stale"
+  },
+  {
+   "name": "retry-product leaves a passed case",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "passed",
+     "attribution": "none",
+     "attempts": 1,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": true
+   },
+   "action": "keep-passed"
+  },
+  {
+   "name": "retry-product does not exceed the transport ceiling",
+   "lookup": {
+    "state": "found",
+    "receipt": {
+     "status": "failed",
+     "attribution": "transport",
+     "attempts": 3,
+     "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+   },
+   "identity": {
+    "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "publicationDigest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+   },
+   "options": {
+    "fresh": false,
+    "retryProduct": true
+   },
+   "action": "keep-exhausted"
+  }
+ ],
+ "attributions": [
+  {
+   "name": "passed 'step 1/2'",
+   "kind": "passed",
+   "tail": "step 1/2",
+   "steps": 1,
+   "attribution": "none"
+  },
+  {
+   "name": "cancelled ''",
+   "kind": "cancelled",
+   "tail": "",
+   "steps": 0,
+   "attribution": "cancelled"
+  },
+  {
+   "name": "failed 'Error: read ECONNRESET'",
+   "kind": "failed",
+   "tail": "Error: read ECONNRESET",
+   "steps": 0,
+   "attribution": "transport"
+  },
+  {
+   "name": "failed 'preview was cancelled before t'",
+   "kind": "failed",
+   "tail": "preview was cancelled before the receipt preflight",
+   "steps": 0,
+   "attribution": "transport"
+  },
+  {
+   "name": "failed 'browser has been closed'",
+   "kind": "failed",
+   "tail": "browser has been closed",
+   "steps": 3,
+   "attribution": "transport"
+  },
+  {
+   "name": "failed 'error: expect(received).toBe(e'",
+   "kind": "failed",
+   "tail": "error: expect(received).toBe(expected)\nReceived: 3",
+   "steps": 3,
+   "attribution": "product"
+  },
+  {
+   "name": "failed 'the page reported faults: net:'",
+   "kind": "failed",
+   "tail": "the page reported faults: net::ERR_CONNECTION_RESET",
+   "steps": 3,
+   "attribution": "product"
+  },
+  {
+   "name": "failed 'die Seite meldete Fehler: x'",
+   "kind": "failed",
+   "tail": "die Seite meldete Fehler: x",
+   "steps": 0,
+   "attribution": "product"
+  },
+  {
+   "name": "failed 'Boom'",
+   "kind": "failed",
+   "tail": "Boom",
+   "steps": 0,
+   "attribution": "transport"
+  },
+  {
+   "name": "failed 'Boom'",
+   "kind": "failed",
+   "tail": "Boom",
+   "steps": 2,
+   "attribution": "product"
+  },
+  {
+   "name": "failed 'capacity grant timeout after 1'",
+   "kind": "failed",
+   "tail": "capacity grant timeout after 120 s",
+   "steps": 0,
+   "attribution": "transport"
+  }
+ ],
+ "campaigns": [
+  {
+   "name": "pass, product failure, transport failure, cancelled",
+   "cases": [
+    {
+     "id": "a",
+     "file": "a.test.ts"
+    },
+    {
+     "id": "b",
+     "file": "b.test.ts"
+    },
+    {
+     "id": "c",
+     "file": "c.test.ts"
+    },
+    {
+     "id": "d",
+     "file": "d.test.ts"
+    }
+   ],
+   "sources": {
+    "a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "b": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "c": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "d": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+   },
+   "rounds": [
+    {
+     "note": "first run executes every case",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "a": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "b": {
+       "kind": "failed",
+       "tail": "step 1/3\nerror: expect(received).toBe(expected)"
+      },
+      "c": {
+       "kind": "failed",
+       "tail": "Error: read ECONNRESET"
+      },
+      "d": {
+       "kind": "cancelled",
+       "tail": ""
+      }
+     },
+     "ran": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "failed",
+      "c": "failed",
+      "d": "cancelled"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "product",
+      "c": "transport",
+      "d": "cancelled"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "resume replays only the transport failure and the cancelled case",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "c": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "d": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "c",
+      "d"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "failed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "product",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 2,
+      "d": 2
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "retry-product replays the product failure alone",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {
+      "retryProduct": true
+     },
+     "outcomes": {
+      "b": {
+       "kind": "failed",
+       "tail": "step 1/3\nerror: expect(received).toBe(expected)"
+      }
+     },
+     "ran": [
+      "b"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "failed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "product",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 2,
+      "c": 2,
+      "d": 2
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "a new publication runs every case",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {},
+     "outcomes": {
+      "a": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "b": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "c": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "d": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 0
+    },
+    {
+     "note": "everything passed: nothing runs",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {},
+     "outcomes": {},
+     "ran": [],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 0
+    },
+    {
+     "note": "a changed source of one case runs that case alone",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {},
+     "sourceChange": [
+      "b"
+     ],
+     "outcomes": {
+      "b": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "b"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 0
+    },
+    {
+     "note": "fresh runs every case",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {
+      "fresh": true
+     },
+     "outcomes": {
+      "a": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "b": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "c": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      },
+      "d": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "passed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "none",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 0
+    },
+    {
+     "note": "an aborted run leaves a cancelled receipt",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {},
+     "sourceChange": [
+      "c"
+     ],
+     "abort": true,
+     "outcomes": {},
+     "ran": [
+      "c"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "cancelled",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "cancelled",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 1,
+      "d": 1
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "an executor that reports nothing leaves a transport failure without scenario report",
+     "publication": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+     "options": {},
+     "outcomes": {},
+     "ran": [
+      "c"
+     ],
+     "statuses": {
+      "a": "passed",
+      "b": "passed",
+      "c": "failed",
+      "d": "passed"
+     },
+     "attributions": {
+      "a": "none",
+      "b": "none",
+      "c": "transport",
+      "d": "none"
+     },
+     "attempts": {
+      "a": 1,
+      "b": 1,
+      "c": 2,
+      "d": 1
+     },
+     "exitCode": 1
+    }
+   ]
+  },
+  {
+   "name": "transport failure stops at the attempt ceiling",
+   "cases": [
+    {
+     "id": "x",
+     "file": "x.test.ts"
+    },
+    {
+     "id": "y",
+     "file": "y.test.ts"
+    }
+   ],
+   "sources": {
+    "x": "1111111111111111111111111111111111111111111111111111111111111111",
+    "y": "2222222222222222222222222222222222222222222222222222222222222222"
+   },
+   "rounds": [
+    {
+     "note": "first attempt",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "x": {
+       "kind": "failed",
+       "tail": "Error: read ECONNRESET"
+      },
+      "y": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "x",
+      "y"
+     ],
+     "statuses": {
+      "x": "failed",
+      "y": "passed"
+     },
+     "attributions": {
+      "x": "transport",
+      "y": "none"
+     },
+     "attempts": {
+      "x": 1,
+      "y": 1
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "second attempt",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "x": {
+       "kind": "failed",
+       "tail": "Error: read ECONNRESET"
+      }
+     },
+     "ran": [
+      "x"
+     ],
+     "statuses": {
+      "x": "failed",
+      "y": "passed"
+     },
+     "attributions": {
+      "x": "transport",
+      "y": "none"
+     },
+     "attempts": {
+      "x": 2,
+      "y": 1
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "third attempt",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "x": {
+       "kind": "failed",
+       "tail": "Error: read ECONNRESET"
+      }
+     },
+     "ran": [
+      "x"
+     ],
+     "statuses": {
+      "x": "failed",
+      "y": "passed"
+     },
+     "attributions": {
+      "x": "transport",
+      "y": "none"
+     },
+     "attempts": {
+      "x": 3,
+      "y": 1
+     },
+     "exitCode": 1
+    },
+    {
+     "note": "the ceiling keeps the failure without running",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "x": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [],
+     "statuses": {
+      "x": "failed",
+      "y": "passed"
+     },
+     "attributions": {
+      "x": "transport",
+      "y": "none"
+     },
+     "attempts": {
+      "x": 3,
+      "y": 1
+     },
+     "exitCode": 1
+    }
+   ]
+  },
+  {
+   "name": "an unreadable receipt runs",
+   "cases": [
+    {
+     "id": "z",
+     "file": "z.test.ts"
+    }
+   ],
+   "sources": {
+    "z": "3333333333333333333333333333333333333333333333333333333333333333"
+   },
+   "seed": {
+    "z": "corrupt"
+   },
+   "rounds": [
+    {
+     "note": "corrupt seed",
+     "publication": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "options": {},
+     "outcomes": {
+      "z": {
+       "kind": "passed",
+       "tail": "step 1/2\nstep 2/2"
+      }
+     },
+     "ran": [
+      "z"
+     ],
+     "statuses": {
+      "z": "passed"
+     },
+     "attributions": {
+      "z": "none"
+     },
+     "attempts": {
+      "z": 1
+     },
+     "exitCode": 0
+    }
+   ]
+  }
+ ],
+ "phases": {
+  "tail": "semio-phase browserStartupMs=800\nsemio-phase browserStartupMs=200\nsemio-phase previewSuspendedMs=500\nnoise",
+  "seconds": 4,
+  "waitSeconds": 1.5,
+  "expected": {
+   "browserStartupMs": 1000,
+   "previewSuspendedMs": 500,
+   "scenarioMs": 2500,
+   "admissionWaitMs": 1500
+  }
+ },
+ "steps": {
+  "tail": "x\nmount 1/2 ready\nplain\nhover 2/2",
+  "expected": [
+   "mount 1/2 ready",
+   "hover 2/2"
+  ]
+ }
+}

@@ -330,24 +330,10 @@ func ticketCommand(factory EngineFactory, config *Config) *Command {
 		Short: "Change a ticket",
 		Args:  ExactArgs(1),
 		RunE: func(cmd *Command, args []string) error {
-			path := args[0]
-			parts := strings.Split(path, "/")
-			if len(parts) < 4 {
-				return fmt.Errorf("invalid ticket path format: expected YYYY/MM/DD/SLUG")
-			}
-			y, err := strconv.Atoi(parts[0])
+			y, m, d, slug, err := parseTicketPath(args[0])
 			if err != nil {
-				return fmt.Errorf("invalid year")
+				return fmt.Errorf("invalid ticket path format: expected YYYY/MM/DD/SLUG: %w", err)
 			}
-			m, err := strconv.Atoi(parts[1])
-			if err != nil {
-				return fmt.Errorf("invalid month")
-			}
-			d, err := strconv.Atoi(parts[2])
-			if err != nil {
-				return fmt.Errorf("invalid day")
-			}
-			slug := strings.Join(parts[3:], "/")
 
 			title, _ := cmd.Flags().GetString("title")
 			prompt, _ := cmd.Flags().GetString("prompt")

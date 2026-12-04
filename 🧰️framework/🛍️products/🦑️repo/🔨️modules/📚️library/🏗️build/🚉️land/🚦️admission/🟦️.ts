@@ -1,6 +1,7 @@
 import {dirname,join,relative,sep} from "node:path";
 import {sidecarClosureIgnoredV1} from "../../🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts";
 import {graphReadCodeWatchV1} from "../../🕸️graph/🪪️read-identity/🟦️.ts";
+import custody from "../../🕸️graph/🕰️generations/🔐️custody/🧬️schema/🔣️.json" with {type:"json"};
 import type {LandPolicyV1} from "../🟦️.ts";
 
 /** 🏃️ A long operation that reads the code of the build system while it runs (a graph read holding the door): the staged paths inside its closure make a landing wait for it. `etaMs` is the estimated end (epoch milliseconds) or `null` when its progress allows no estimate. */
@@ -75,16 +76,24 @@ export async function landAwaitAdmissionV1(ports:LandAwaitPortsV1):Promise<LandV
 /** 🔌️ The seams of the reader of running operations: the door directory of the graph claims, the reader of its holders and the closure of the code a read runs (repository-relative paths); tests replace all three. */
 export type LandRunningPortsV1=Readonly<{door?:string;read?:(directory:string)=>readonly Readonly<{holder?:Readonly<{pid:number;command:string;startedMs:number}>;progress?:Readonly<{done:number;total:number}>}>[];closure?:(root:string)=>ReadonlySet<string>;now?:()=>number}>;
 
-/** 👀 The long operations that read the build system right now: the live holders of the graph door, each with the import closure of the code a graph read runs and its estimated end; an empty list when none runs, `undefined` when they cannot be read (the landing then follows the fixed window).
- * @see ../../🕸️graph/🪪️read-identity/🟦️.ts the closure
- * @see ../../🕸️graph/🕰️generations/🪧️door-board/🟨️.mjs the holders */
-export async function landRunningReadsV1(root:string,ports:LandRunningPortsV1={}):Promise<readonly LandRunningV1[]|undefined>{
+/** 📡 The live graph holders and their progress estimates as displayed by the status command. */
+export async function landReadSummariesV1(root:string,ports:LandRunningPortsV1={}):Promise<readonly Omit<LandRunningV1,"closure">[]|undefined>{
  try{
-  const door=ports.door??join(dirname((await import("../../🕸️graph/📜️contract/🟦️.ts")).buildGraphPathV1(root)),"generations"),read=ports.read??(await import("../../🕸️graph/🕰️generations/🪧️door-board/🟨️.mjs")).readDoorV1 as NonNullable<LandRunningPortsV1["read"]>;
-  const holders=read(door).filter(row=>row.holder!==undefined);
-  if(!holders.length)return [];
-  const closure=(ports.closure??landReadClosureV1)(root),now=(ports.now??Date.now)();
-  return holders.map(row=>({id:"pid "+row.holder!.pid,command:row.holder!.command,closure,etaMs:row.progress===undefined?null:landEtaMsV1(row.holder!.startedMs,row.progress.done,row.progress.total,now)}));
+  const door=ports.door??join(dirname((await import("../../🕸️graph/📜️contract/🟦️.ts")).buildGraphPathV1(root)),"generations",custody.definitions.Policy.const.directory);
+  const rows=ports.read?ports.read(door):(await import("../../🕸️graph/🕰️generations/🪧️door-board/🟨️.mjs")).readDoorV1(door,{requireReadable:true});
+  const now=(ports.now??Date.now)();
+  return rows.flatMap(({holder,progress})=>holder?[{id:"pid "+holder.pid,command:holder.command,etaMs:progress?landEtaMsV1(holder.startedMs,progress.done,progress.total,now):null}]:[]);
+ }catch{return undefined;}
+}
+
+/** 👀 Joins live holders to the shared read closure for a landing decision. */
+export async function landRunningReadsV1(root:string,ports:LandRunningPortsV1={}):Promise<readonly LandRunningV1[]|undefined>{
+ const reads=await landReadSummariesV1(root,ports);
+ if(!reads)return undefined;
+ if(!reads.length)return [];
+ try{
+  const closure=(ports.closure??landReadClosureV1)(root);
+  return reads.map(row=>({...row,closure}));
  }catch{return undefined;}
 }
 

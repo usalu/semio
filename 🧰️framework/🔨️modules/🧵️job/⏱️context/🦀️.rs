@@ -655,6 +655,8 @@ impl<'a> StepContext<'a> {
     pub fn reserved_return_progress(&self)->RetainedCloneProgress{self.reserved_return_progress}
     /// 🏠️ Marks this Source's return budget as served by a host that never hands published headers back, so settled return rows are acknowledged locally.
     pub fn acknowledge_return_rows_locally(&mut self){if let Some(budget)=self.return_budget.as_mut(){budget.get_mut().local_acknowledgement=true}}
+    /// 🛡️ Checks the requested return-row acknowledgement against the Source's established delivery.
+    pub fn select_original_return_acknowledgement(&mut self,local:bool)->Result<(),ValueError>{let budget=self.return_budget.as_mut().ok_or_else(||ValueError::invariant("original return budget absent"))?.get_mut();if local!=budget.local_acknowledgement&&(budget.local_acknowledgement||budget.delivery==semio_framework_job_return_budget::OriginalReturnDelivery::CoreWireSnapshot){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original return acknowledgement choice changed"))}if local{budget.local_acknowledgement=true}Ok(())}
     /// 🏁️ The aggregate physical progress of the context when this call's external recipient was bound, before any birth or refresh paid for the call.
     pub fn original_call_start_progress(&self)->Option<RetainedCloneProgress>{self.original_physical_recipient.as_ref().map(|(_,start)|*start)}
     pub fn reserved_return_work(&self)->u64{self.reserved_return_work}

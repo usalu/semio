@@ -1,0 +1,50 @@
+[
+  {
+    "id": "same",
+    "afterGiB": 11,
+    "needSecondGiB": 4,
+    "failed": false,
+    "volumeChanged": false,
+    "expectedRuns": 1
+  },
+  {
+    "id": "worse",
+    "afterGiB": 10.9,
+    "needSecondGiB": 4,
+    "failed": false,
+    "volumeChanged": false,
+    "expectedRuns": 2
+  },
+  {
+    "id": "stricter",
+    "afterGiB": 11,
+    "needSecondGiB": 5,
+    "failed": false,
+    "volumeChanged": false,
+    "expectedRuns": 2
+  },
+  {
+    "id": "incomplete",
+    "afterGiB": 11,
+    "needSecondGiB": 4,
+    "failed": true,
+    "volumeChanged": false,
+    "expectedRuns": 2
+  },
+  {
+    "id": "changed-volume",
+    "afterGiB": 11,
+    "needSecondGiB": 4,
+    "failed": false,
+    "volumeChanged": true,
+    "expectedRuns": 2
+  },
+  {
+    "id": "hard-floor",
+    "afterGiB": 1,
+    "needSecondGiB": 4,
+    "failed": false,
+    "volumeChanged": false,
+    "expectedRuns": 2
+  }
+]

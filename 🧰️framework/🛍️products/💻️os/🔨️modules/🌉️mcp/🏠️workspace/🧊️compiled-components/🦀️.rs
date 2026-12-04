@@ -40,9 +40,20 @@ struct PluginRuntimeOrigin{identity:u64,runtime:Arc<GuestRuntimes>}
 
 /// 🏠️ The actual immutable process cache lends its selected compiled parent without issuing aliases.
 #[cfg(not(target_arch="wasm32"))]
-pub fn native_instance_origin(package_hash:[u8;32])->Result<semio_plugin_host::GuestRelayNativeOrigin,semio_framework_job::OriginalTurnFailure>{
- let runtime=plugin_runtime_origin().get().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"native origin requires its initialized immutable process cache"))?;
- Ok(semio_plugin_host::GuestRelayNativeOrigin{cache_identity:runtime.identity,package_hash,acquire:acquire_native_instance_origin,resolve:resolve_native_instance_origin,release:release_native_instance_origin})
+pub fn native_instance_origin(selected_runtime:&Arc<GuestRuntimes>,selected_compiled:&semio_plugin_host::CompiledHandle,scope:&ActivationScope)->Result<semio_plugin_host::GuestRelayNativeOrigin,semio_framework_job::OriginalTurnFailure>{
+ use semio_framework_value::{ValueError,ValueRefusalKind};
+ let refuse=||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"native origin differs from the selected immutable runtime or compiled parent");
+ let runtime=plugin_runtime_origin().get().ok_or_else(refuse)?;
+ if !Arc::ptr_eq(&runtime.runtime,selected_runtime){return Err(refuse().into())}
+ let deadline=std::time::Instant::now()+std::time::Duration::from_secs(30);
+ loop {
+  if scope.checkpoint().is_err(){return Err(ValueError::literal(ValueRefusalKind::Canceled,"native origin selection cancelled").into())}
+  match compiled_components().try_lock() {
+   Ok(cache)=>{let parent=cache.get(&selected_compiled.package_hash).ok_or_else(refuse)?;if !parent.compiled.same_origin(selected_compiled){return Err(refuse().into())}return Ok(semio_plugin_host::GuestRelayNativeOrigin{cache_identity:runtime.identity,package_hash:selected_compiled.package_hash,acquire:acquire_native_instance_origin,resolve:resolve_native_instance_origin,release:release_native_instance_origin})},
+   Err(std::sync::TryLockError::Poisoned(_))=>return Err(refuse().into()),
+   Err(std::sync::TryLockError::WouldBlock)=>{if std::time::Instant::now()>=deadline{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native origin cache remained busy").into())}std::thread::sleep(std::time::Duration::from_millis(5));}
+  }
+ }
 }
 #[cfg(not(target_arch="wasm32"))]
 fn resolve_native_instance_origin(cache_identity:u64,hash:[u8;32],run:&mut dyn FnMut(&GuestRuntimes,&semio_plugin_host::CompiledHandle)->Result<(),semio_framework_job::OriginalTurnFailure>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

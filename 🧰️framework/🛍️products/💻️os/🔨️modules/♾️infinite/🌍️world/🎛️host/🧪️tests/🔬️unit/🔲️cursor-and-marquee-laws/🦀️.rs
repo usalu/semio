@@ -400,6 +400,7 @@ fn world_marquee_overlay_points_reads_authority_gesture() {
 fn world_marquee_click_retires_points_before_exact_release_retry() {
     let _gate = semio_os_infinite_world_host::world_test_gate();
     let mut state = World3dState::new("surface".into(), "controller".into());
+    state.session.set_window_utility(Some("select"));
     state.interaction.interaction_objects.revision = state.session.interaction_revision;
     let modifiers = PointerModifiers::default();
     let mut down = WorldInteractionIntent::pointer_button(0.0, 0.0, true, 0, &modifiers);

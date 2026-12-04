@@ -1,0 +1,180 @@
+{
+  "cases": [
+    {
+      "name": "single finals",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": true,
+      "dependencies": 0
+    },
+    {
+      "name": "dependency fleet disabled",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 3,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "no parent",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": false,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "two tokens",
+      "mode": "finals",
+      "tokens": 2,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "two passes",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 2,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "auxiliary job",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 1,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "default distribute",
+      "mode": "distribute",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "never",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": true,
+      "dependencies": 0
+    },
+    {
+      "name": "pinned",
+      "mode": "pin",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "auxiliary stage dependency",
+      "mode": "finals",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "dependencies": 1,
+      "remote": 0,
+      "parent": true,
+      "eligible": false
+    },
+    {
+      "name": "never remote",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 1,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "never two tokens",
+      "mode": "never",
+      "tokens": 2,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "never no parent",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": false,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "never auxiliary",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 1,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    },
+    {
+      "name": "never dependency",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 1,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 1
+    },
+    {
+      "name": "never two passes",
+      "mode": "never",
+      "tokens": 1,
+      "passes": 2,
+      "jobs": 0,
+      "remote": 0,
+      "parent": true,
+      "eligible": false,
+      "dependencies": 0
+    }
+  ]
+}

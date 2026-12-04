@@ -9,6 +9,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -107,6 +108,30 @@ func TestClosingASessionCancelsItsWorkingTasksOnly(t *testing.T) {
 	store.CancelOwner(owner, errors.New("closed"))
 	if mine.task.Status != TaskCancelled || theirs.task.Status != TaskWorking {
 		t.Fatalf("%s %s", mine.task.Status, theirs.task.Status)
+	}
+}
+
+func TestTaskViewsAreScopedToSession(t *testing.T) {
+	store, _ := clockedStore(4)
+	server := &Server{tasks: store}
+	first, second := &Session{server: server}, &Session{server: server}
+	mine, err := store.create(first, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.create(second, nil); err != nil {
+		t.Fatal(err)
+	}
+	visible := store.list(first)
+	if len(visible) != 1 || visible[0].TaskID != mine.task.TaskID {
+		t.Fatalf("unexpected owned list: %v", visible)
+	}
+	raw, err := json.Marshal(TaskIDParams{TaskID: mine.task.TaskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, failure := second.taskOf(raw); failure == nil || failure.Message != "task not found" {
+		t.Fatalf("unexpected peer task result: %v", failure)
 	}
 }
 

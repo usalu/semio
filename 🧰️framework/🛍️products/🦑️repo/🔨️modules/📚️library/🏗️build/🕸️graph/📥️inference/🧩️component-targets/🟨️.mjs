@@ -1,3 +1,4 @@
+import{projectSourcePathV1}from"../../../📥️inputs/💾️storage/🟨️.mjs";
 import{isOpaqueSourcePathV1}from"../../../📥️inputs/👻️opaque-source/🟨️.mjs";
 /** 🧩️ Projects Cargo, component, release-pipeline, print and root-command targets. */
 import managersV1 from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
@@ -63,7 +64,7 @@ export async function printDocumentTargets(project, root, workspaceRoot, scripts
 export async function cargoTargets(root, workspaceRoot, commandInputs,scripts) {
   const manifest = join(workspaceRoot, root, "Cargo.toml");
   if (!existsSync(manifest) || !readToml(manifest).package) return {};
-  const script = buildPath(relative(workspaceRoot, join(LIBRARY_ROOT, "⚡️caching/🦀️cargo/📜️script.ts")));
+  const script = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "⚡️caching/🦀️cargo/📜️script.ts"))));
   commandInputs ??= [];
   return Object.fromEntries(["build", "check", "test"].map((target) => [target, loaded.targetBuildModes(target, executionTargetV1("native", {
     executor: DEFAULT_EXECUTOR,
@@ -90,7 +91,7 @@ export function componentBuildTargets(root, workspaceRoot) {
   if (!metadata?.component?.package || !["plugin", "extension"].includes(metadata.semio?.["component-kind"])) return {};
   if (manifest.lib?.["crate-type"]?.length !== 1 || manifest.lib["crate-type"][0] !== "cdylib") throw new Error(`Component ${metadata.component.package} must be a cdylib-only component crate: ${path}`);
   const script = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts", owner = buildPath(join(root, "..", "..")), toolchain = POLICY.toolchains.cargo;
-  const binaryen = buildPath(relative(workspaceRoot, join(LIBRARY_ROOT, "⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🧬️schema/🔣️.json")));
+  const binaryen = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🧬️schema/🔣️.json"))));
   return { component: withCacheDecision(executionTargetV1("orchestration", {
     executor: DEFAULT_EXECUTOR,
     cache: true,

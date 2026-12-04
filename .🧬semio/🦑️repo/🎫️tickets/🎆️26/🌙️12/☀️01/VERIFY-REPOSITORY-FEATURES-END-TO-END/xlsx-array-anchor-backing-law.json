@@ -1,0 +1,18 @@
+{
+  "xml": "<s:c xmlns:s=\"urn:worksheet\" r=\"B2\"><s:f t=\"array\" ref=\"B2:B4\">A2:A4*3</s:f></s:c>",
+  "names": [
+    "s:c",
+    "s:f"
+  ],
+  "expression": "A2:A4*3",
+  "rows": [
+    {
+      "parent": "sheetData",
+      "xml": "<row xmlns=\"urn:worksheet\" r=\"52\"/>"
+    },
+    {
+      "parent": "s:sheetData",
+      "xml": "<s:row xmlns:s=\"urn:worksheet\" r=\"1048576\"/>"
+    }
+  ]
+}

@@ -54,6 +54,18 @@ registerIsolatedBuildTestV1(import.meta.path,"one local compiler can start a sha
  checkpoint();
 });
 
+registerIsolatedBuildTestV1(import.meta.path,"final-only single pass starts under verified parent without whole-pass growth or fleet jobserver tokens",{bodyMilliseconds:30000,scope:{kind:"body"}},async checkpoint=>{
+ const {parentMiB:grant,wholePassMiB:peak,packages,cargoInvocations}=unitGrowthCase,directory=mkdtempSync(join(artifacts,"pf-")),ledger=join(directory,"ledger"),id="native_finals_unit_growth";
+ mkdirSync(join(ledger,"grants"),{recursive:true});
+ writeFileSync(join(ledger,"grants",id+".json"),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:grant,admittedAtMs:Date.now(),observedMegabytes:null,pid:process.pid,bootAtMs:Math.round((Date.now()-uptime()*1000)/1000)*1000}));
+ const environment={SEMIO_OFFLOAD:"finals",SEMIO_HOST_CAPACITY_DIRECTORY:ledger,SEMIO_HOST_CAPACITY_GRANT:id,SEMIO_HOST_CAPACITY_PLAN:JSON.stringify({version:1,id,jobs:1,cpu:1,memoryMegabytes:grant,fixedMegabytes:256,floorMegabytes:2048})};
+ const cargo=stubCargo(directory),pass={...stubWorkspace(directory,".",packages,"prototype"),id:"prototype-00"};let fleetQueries=0;
+ const result=await runStub(directory,{version:1,passes:[pass]},cargo,{environment,tokens:1,localJobs:{maximum:1,peakMegabytes:()=>peak},parentGrowth:async()=>{throw Error("Whole-pass growth requested");},unitGrowth:{local:()=>undefined,fleet:()=>undefined,acquire:async()=>{throw Error("Unexpected unit growth");}},fleetJobs:async()=>{fleetQueries++;return {jobs:4,local:1,remote:3,reason:"fleet-all" as const};}});
+ expect(result.staged).toHaveLength(packages.length);expect(fleetQueries).toBe(0);
+ const calls=readFileSync(cargo.calls,"utf8").trim().split("\n").map(line=>JSON.parse(line));expect(calls.filter(row=>row.at!==undefined)).toHaveLength(cargoInvocations);
+ checkpoint();
+});
+
 registerIsolatedBuildTestV1(import.meta.path,"a compiler unit above the parent grant of a shared pass asks the host to grow the grant instead of being refused",{bodyMilliseconds:30000,scope:{kind:"body"}},async checkpoint=>{
  const {parentMiB:grant}=unitGrowthCase,directory=mkdtempSync(join(artifacts,"pu-")),ledger=join(directory,"ledger"),id="native_pass_unit_above";
  mkdirSync(join(ledger,"grants"),{recursive:true});

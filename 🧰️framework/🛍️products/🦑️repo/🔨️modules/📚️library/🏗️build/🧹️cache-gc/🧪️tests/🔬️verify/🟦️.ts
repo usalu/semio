@@ -44,8 +44,8 @@ const target=ledger.areas.find(area=>area.id==="graph-inference")!.reclaim!.targ
 test("the reclaim indexes first and reports it, even when there is nothing to reclaim, and never indexes in a dry run",async()=>{
  const log:string[]=[],work={groups:3,indexed:12,busy:1,refused:2,compacted:1,cancelled:false};
  expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([target+1],log,async()=>work))).toBe("Indexed 12 optional graph leaves in 3 groups (1 groups busy, 2 leaves refused, 1 indexes compacted)\nThe graph image has 2.00 GiB free, at least the target of 2.00 GiB; nothing to reclaim");
- expect(log).toEqual(["index","close","release"]);
+ expect(log).toEqual(["index","release","close"]);
  const planned:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,true,"de",fake([GIB],planned,async()=>work))).toBe("Das Graph-Image hat 1.00 GiB frei bei einem Ziel von 2.00 GiB; würde optionale Caches zurückgewinnen");expect(planned).not.toContain("index");
  const quiet:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([target+1],quiet,async()=>({groups:3,indexed:0,busy:0,refused:0,compacted:0,cancelled:false})))).toBe("The graph image has 2.00 GiB free, at least the target of 2.00 GiB; nothing to reclaim");
- const cancelled:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([GIB],cancelled,async()=>({...work,cancelled:true})))).toBe("Indexed 12 optional graph leaves in 3 groups (1 groups busy, 2 leaves refused, 1 indexes compacted)\nCache collection cancelled");expect(cancelled).toEqual(["selected","optional","index","close","release"]);
+ const cancelled:string[]=[];expect(await reclaimGraphOptionalV1("/w",ledger,false,"en",fake([GIB],cancelled,async()=>({...work,cancelled:true})))).toBe("Indexed 12 optional graph leaves in 3 groups (1 groups busy, 2 leaves refused, 1 indexes compacted)\nCache collection cancelled");expect(cancelled).toEqual(["selected","optional","index","release","close"]);
 });

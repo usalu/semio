@@ -301,6 +301,18 @@ test("a lean load names projects, targets and unavailable projects from the mani
   mock.events.length=0;mock.expanded.length=0;const lean=(await loadGenerationGraphV1(mock.host,{policy:"current",lean:true})).graph as any;
   expect(mock.events).toEqual(["shared"]);expect(mock.expanded).toEqual([]);expect(lean.lean).toBe(true);expect(Object.keys(lean.projects).sort()).toEqual(Array.from({length:10},(_,i)=>"p"+i).sort());
   expect(lean.unavailable.map((row:any)=>row.project).sort()).toEqual(["p10","p11"]);
+  const normalReader=mock.host.withShared;
+  let reader=false;
+  mock.host.withShared=async body=>normalReader(async(store,control)=>{
+   reader=true;try{return await body(store,control);}finally{reader=false;}
+  });
+  const result=await loadGenerationGraphV1(mock.host,{policy:"current",lean:true,async catalogue(listing){
+   expect(reader).toBe(true);
+   return{names:listing.projects.map(row=>row.name).sort(),withheld:listing.unavailable.map(row=>row.project)};
+  }});
+  expect(reader).toBe(false);expect(mock.expanded).toEqual([]);
+  expect(result.graph).toEqual({names:Object.keys(lean.projects).sort(),withheld:["p10","p11"]});
+
  }finally{clean(dir);}
 },60000);
 

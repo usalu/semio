@@ -1,0 +1,30 @@
+{
+  "requests": [
+    {
+      "payload": 11,
+      "answer": 11
+    },
+    {
+      "payload": 22,
+      "answer": 22
+    }
+  ],
+  "lateReplies": [
+    {
+      "name": "retired",
+      "replyId": "1",
+      "accepted": true
+    },
+    {
+      "name": "future",
+      "replyId": "99",
+      "accepted": false
+    },
+    {
+      "name": "unowned-effect",
+      "replyId": "99",
+      "accepted": false,
+      "effect": "notify"
+    }
+  ]
+}

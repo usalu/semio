@@ -46,21 +46,21 @@ const {writeFileSync}=require("node:fs"),{join}=require("node:path"),args=proces
 if(args.includes("--print"))process.exit(0);
 if(args.includes("-vV")){console.log("rustc 1.0.0\nhost: test-host");process.exit(0);}
 const name=args[args.indexOf("--crate-name")+1],out=args[args.indexOf("--out-dir")+1];
-const dep=join(out,name+".d"),artifact=join(out,"lib"+name+".rlib");
+const dep=join(out,name+".d"),artifact=join(out,args.includes("cdylib")?name+".wasm":"lib"+name+".rlib");
 writeFileSync(dep,name+".d: lib.rs\n");
 writeFileSync(artifact,name==="rooted"?process.env.CARGO_MANIFEST_DIR:"portable");
 for(const [emit,path] of [["dep-info",dep],["link",artifact]])console.log(JSON.stringify({emit,artifact:path}));
 `;
 
-async function compile(cwd:string,cache:string,lane:string,crate:string,remote:Readonly<Record<string,string>>={}){
- const out=join(cwd,"target"),artifact=join(out,"lib"+crate+".rlib");
+async function compile(cwd:string,cache:string,lane:string,crate:string,remote:Readonly<Record<string,string>>={},final=false){
+ const out=join(cwd,"target"),artifact=join(out,final?crate+".wasm":"lib"+crate+".rlib");
  rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});writeFileSync(join(cwd,"lib.rs"),"pub fn answer() -> u32 { 42 }\n");
  const environment={...process.env,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:lane,SEMIO_UNIT_CACHE_LANE_ROOT:undefined,SEMIO_UNIT_CACHE_WORKSPACE_ROOT:cwd,SEMIO_UNIT_CACHE_INNER:JSON.stringify([process.execPath,"-e",compiler,"--"]),SEMIO_UNIT_CACHE_TOOLCHAIN:"fake-compiler",SEMIO_OFFLOAD:"never",SEMIO_REMOTE_CACHE_ENDPOINT:undefined,SEMIO_UNIT_CACHE_SLOTS:"0",CARGO_MANIFEST_DIR:cwd,CARGO_PKG_NAME:crate,CARGO_PKG_VERSION:"0.1.0",PWD:cwd,...remote};
- const args=["--crate-name",crate,"--crate-type","lib","--emit=dep-info,link","--json=artifacts","--out-dir",out,"--remap-path-prefix="+cwd+"=.","lib.rs"];
+ const args=["--crate-name",crate,"--crate-type",final?"cdylib":"lib","--emit=dep-info,link","--json=artifacts","--out-dir",out,...final?["--target","wasm32-wasip2"]:[],"--remap-path-prefix="+cwd+"=.","lib.rs"];
  expect(await wrapRustcV1(args,environment,cwd)).toBe(0);
  const result=readLookupsV1(cache).findLast(entry=>entry.crate===crate&&entry.lane===lane);
  expect(result).toBeDefined();
- expect(JSON.parse(readFileSync(producerKeyFileV1(artifact),"utf8")).key).toBe(result!.key);
+ if(!final)expect(JSON.parse(readFileSync(producerKeyFileV1(artifact),"utf8")).key).toBe(result!.key);
  return {result:result!,artifact,environment};
 }
 
@@ -111,4 +111,38 @@ for(const localFirst of [false,true])test("the rooted fleet result of a "+(local
   await server.stop();
   if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;
  }
+},20000);
+
+test("final-only primary linked units restore a local hit before considering fleet execution",async()=>{
+ const previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-local-hit"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");
+ try{
+  const cold=await compile(cwd,cache,"first","app",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"never"},true);
+  expect(cold.result.outcome).toBe("miss");
+  let diagnostic="";const write=process.stderr.write;
+  let warm:Awaited<ReturnType<typeof compile>>;
+  try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;warm=await compile(cwd,cache,"second","app",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_REMOTE_EXECUTION_ENDPOINT:"http://127.0.0.1:1"},true);}finally{process.stderr.write=write;}
+  expect(warm.result.outcome).toBe("local-hit");expect(warm.result.key).toBe(cold.result.key);
+  const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"app",primary:true,linked:true,outcome:"local-cache"});
+ }finally{if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+});
+
+
+test("final-only nonprimary component reports ineligibility before local compilation",async()=>{
+ const previousCas=process.env.SEMIO_CAS_ROOT,previousPrimary=process.env.CARGO_PRIMARY_PACKAGE,root=join(base,"finals-ineligible"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");delete process.env.CARGO_PRIMARY_PACKAGE;let diagnostic="";const write=process.stderr.write;
+ try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","component",{SEMIO_OFFLOAD:"finals"},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previousCas===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previousCas;if(previousPrimary===undefined)delete process.env.CARGO_PRIMARY_PACKAGE;else process.env.CARGO_PRIMARY_PACKAGE=previousPrimary;}
+ const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"component",primary:false,linked:true,outcome:"ineligible-primary"});
+});
+
+
+test("final-only expensive component reports the worker-fit gate before local compilation",async()=>{
+ const offload=await import("../../../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-gate"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");offload.writeUnitCostV1(cache,"finalunit",offload.OFFLOAD_POLICY_V1.finals.minimumMilliseconds);let diagnostic="";const write=process.stderr.write;
+ try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","finalunit",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+ const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"finalunit",primary:true,linked:true,outcome:"gate:fleet-unavailable"});
+},20000);
+
+
+test("final-only offered unit reports the exact fallback reason",async()=>{
+ const previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-offer"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");let diagnostic="";const write=process.stderr.write;
+ try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","offered",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_BUILD_PASS_PLACEMENT:"fleet-only",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+ const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"offered",primary:true,linked:true,outcome:"offer:toolchain-missing"});
 },20000);

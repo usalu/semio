@@ -8,7 +8,15 @@ import { POLICY_SPLIT_SOURCE_ROOTS, policyModuleTreeFiles, policyReadFileSafe, p
 import { isAbsolute, posix, sep } from "node:path";
 import { listSourceFamily } from "../../../../../../../🔨️modules/📚️compiler/📦️packages/🟦️typescript/📖️syntax/🌳️module-tree/🟦️.ts";
 import { WORKSPACE_ROOT } from "../../../🗂️workspaces/📍️checkout-root/🟦️.ts";
-import { INTERACTIVITY_AUDIT_SHELL_FILE, INTERACTIVITY_AUDIT_UI_RECONCILE_CURSOR_FILE, INTERACTIVITY_AUDIT_UI_RECONCILE_FILE, INTERACTIVITY_AUDIT_UI_RECONCILE_PRIMITIVES_FILE } from "../../../⚖️laws/🔬️interactivity-audit/🗂️files/🟦️.ts";
+
+/** 🦀️ Canonical Rust source root the evidence reader partitions or mounts specially. */
+export const POLICY_RUST_SHELL_SOURCE_FILE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs";
+/** 🦀️ Canonical Rust source root the evidence reader partitions or mounts specially. */
+export const POLICY_RUST_UI_RECONCILE_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/♻️reconcile/🦀️.rs";
+/** 🦀️ Canonical Rust source root the evidence reader partitions or mounts specially. */
+export const POLICY_RUST_UI_RECONCILE_CURSOR_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/⏭️cursor/🦀️.rs";
+/** 🦀️ Canonical Rust source root the evidence reader partitions or mounts specially. */
+export const POLICY_RUST_UI_RECONCILE_PRIMITIVES_FILE = "🧰️framework/🔨️modules/🖱️ui/🧠️runtime/🧱️primitives/🦀️.rs";
 
 type PolicyRustSourceEntry = Readonly<{ path: string; source: string }>;
 export type PolicyRustSourceEvidence = Readonly<{ production: PolicyRustSourceEntry; tests: readonly PolicyRustSourceEntry[] }>;
@@ -86,10 +94,10 @@ export function policyReadRustSourceEvidence(repoRoot: string, sourcePath: strin
       tests.push({ path: target, source: POLICY_SPLIT_SOURCE_ROOTS.includes(target) ? policyReadModuleTreeSource(repoRoot, target) : targetSource });
     }
   }
-  const partitionCrates = normalizedSourcePath === INTERACTIVITY_AUDIT_SHELL_FILE ? { crates: true } : {};
+  const partitionCrates = normalizedSourcePath === POLICY_RUST_SHELL_SOURCE_FILE ? { crates: true } : {};
   const shellChromeOverlays = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪧️shell-view-chrome-overlays/🦀️.rs";
   const production = split ? policyReadModuleTreeSource(repoRoot, normalizedSourcePath, partitionCrates) : source;
-  const withOverlays = normalizedSourcePath === INTERACTIVITY_AUDIT_SHELL_FILE ? `${production}\n${policyReadModuleTreeSource(repoRoot, shellChromeOverlays, { crates: true })}` : production;
+  const withOverlays = normalizedSourcePath === POLICY_RUST_SHELL_SOURCE_FILE ? `${production}\n${policyReadModuleTreeSource(repoRoot, shellChromeOverlays, { crates: true })}` : production;
   return { production: { path: normalizedSourcePath, source: withOverlays }, tests };
 }
 
@@ -110,7 +118,7 @@ export const POLICY_RUST_TEST_EVIDENCE_BOUNDARY = "\n//#region 🧪️DeclaredCa
 
 /** ♻️ The live reconcile as the one text the unsplit module held: production of the authority, cursor and primitives roots with their mounted children, then every declared test. */
 export function policyReadUiReconcileSource(repoRoot: string): string {
-  return policyReadRustPolicyFamily(repoRoot, [INTERACTIVITY_AUDIT_UI_RECONCILE_FILE, INTERACTIVITY_AUDIT_UI_RECONCILE_CURSOR_FILE, INTERACTIVITY_AUDIT_UI_RECONCILE_PRIMITIVES_FILE]);
+  return policyReadRustPolicyFamily(repoRoot, [POLICY_RUST_UI_RECONCILE_FILE, POLICY_RUST_UI_RECONCILE_CURSOR_FILE, POLICY_RUST_UI_RECONCILE_PRIMITIVES_FILE]);
 }
 
 /** 🧩️ Source of a crate family: the production source of every crate root of one carved db module first, then the test evidence of all of them. */

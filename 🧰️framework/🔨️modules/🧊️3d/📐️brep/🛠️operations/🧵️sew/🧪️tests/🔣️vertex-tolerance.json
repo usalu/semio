@@ -1,0 +1,92 @@
+[
+  {
+    "id": "adjacent-cell-close",
+    "a": [
+      0.49,
+      0,
+      0
+    ],
+    "b": [
+      0.51,
+      0,
+      0
+    ],
+    "tolerance": 1,
+    "same": true
+  },
+  {
+    "id": "same-cell-far",
+    "a": [
+      -0.49,
+      -0.49,
+      -0.49
+    ],
+    "b": [
+      0.49,
+      0.49,
+      0.49
+    ],
+    "tolerance": 1,
+    "same": false
+  },
+  {
+    "id": "adjacent-cell-diagonal-far",
+    "a": [
+      0.49,
+      0.49,
+      0
+    ],
+    "b": [
+      1.01,
+      1.01,
+      0.9
+    ],
+    "tolerance": 1,
+    "same": false
+  },
+  {
+    "id": "exact-tolerance",
+    "a": [
+      0,
+      0,
+      0
+    ],
+    "b": [
+      1,
+      0,
+      0
+    ],
+    "tolerance": 1,
+    "same": true
+  },
+  {
+    "id": "cross-origin-exact-tolerance",
+    "a": [
+      -0.5,
+      0,
+      0
+    ],
+    "b": [
+      0.5,
+      0,
+      0
+    ],
+    "tolerance": 1,
+    "same": true
+  },
+  {
+    "id": "floor-cell-distinct",
+    "a": [
+      0.01,
+      0.01,
+      0.01
+    ],
+    "b": [
+      0.99,
+      0.99,
+      0.99
+    ],
+    "tolerance": 1,
+    "same": false
+  }
+]

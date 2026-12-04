@@ -15,20 +15,25 @@ const cases = {
     [resolve(terrain, "verify-terrain-exchange-browser.mjs"), "http://127.0.0.1:6083/?example=demo"],
     ...[[], ["--nodata"], ["--repair-nodata"]].map(flags => [resolve(terrain, "verify-terrain-maximum-grid-browser.mjs"), "http://127.0.0.1:6083/?example=demo", ...flags]),
   ],
-  shell: [[resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href]],
-  "shell-first": [[resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href]],
+  shell: [[resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href, "--exchange", "--capture-map-viewer"]],
+  "shell-first": [
+    [resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href, "--map-only", "--capture-map-viewer"],
+    [resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href, "--capture-map-viewer"],
+  ],
+  "shell-map": [[resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href, "--map-only", "--capture-map-viewer"]],
   "shell-index": [[resolve(terrain, "verify-s-shell-terrain.mjs"), shellBase.href, "--space-index"]],
 };
 const selected = process.argv[2];
-if (!Object.hasOwn(cases, selected) || process.argv.length !== 3) throw new Error("usage: repo tools exec node -- browser-acceptance.mjs <gis2d|gis3d|shell|shell-first|shell-index>");
-if (selected === "shell-first") process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS = "7200000";
+if (!Object.hasOwn(cases, selected) || process.argv.length !== 3) throw new Error("usage: repo tools exec node -- browser-acceptance.mjs <gis2d|gis3d|shell|shell-first|shell-map|shell-index>");
+if (selected === "shell-first" || selected === "shell-map") process.env.SEMIO_GIS_FIRST_OPEN_TIMEOUT_MS ??= "7200000";
 const health = await fetch(cases[selected][0][1], { signal: AbortSignal.timeout(5000) });
 if (!health.ok) throw new Error(`Playground returned HTTP ${health.status}`);
 await health.body?.cancel();
 let failures = 0;
 const originalArgs = process.argv;
 for (const [index, args] of cases[selected].entries()) {
-  console.log(JSON.stringify({ event: "start", stage: selected, test: args[0], args: args.slice(1) }));
+  const flow = args.includes("--map-only") ? "signed-map" : selected === "shell-first" ? "signed-full" : selected;
+  console.log(JSON.stringify({ event: "start", stage: selected, flow, test: args[0], args: args.slice(1) }));
   process.argv = [originalArgs[0], ...args];
   process.exitCode = 0;
   let failed = false;
@@ -40,7 +45,7 @@ for (const [index, args] of cases[selected].entries()) {
     console.error(error);
   }
   if (failed) failures++;
-  console.log(JSON.stringify({ event: "finish", stage: selected, test: args[0], status: failed ? 1 : 0 }));
+  console.log(JSON.stringify({ event: "finish", stage: selected, flow, test: args[0], status: failed ? 1 : 0 }));
 }
 process.argv = originalArgs;
 process.exitCode = failures ? 1 : 0;

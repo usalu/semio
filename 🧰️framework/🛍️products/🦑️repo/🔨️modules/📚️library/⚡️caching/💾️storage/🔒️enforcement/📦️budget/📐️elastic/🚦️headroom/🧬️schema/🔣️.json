@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "overheadBytes": 1048576,
+        "growWaitMilliseconds": 120000,
+        "maximumGrowAttempts": 3
+      }
+    },
+    "Reason": {
+      "enum": ["host-free", "image-maximum", "host-unknown", "image-unknown", "grow-unsupported", "held"]
+    },
+    "Messages": {
+      "const": {
+        "host-free": {
+          "en": "The \"{partition}\" cache image holds {availableBytes} free bytes but {requiredBytes} are required. The host disk cannot provide the missing space: it has {hostFreeBytes} free bytes (the image may grow only while the host keeps its reserve) and the image maximum is {imageMaximumBytes} bytes. Free host disk space and retry.",
+          "de": "Das Cache-Abbild \"{partition}\" hat {availableBytes} freie Bytes, benötigt werden {requiredBytes}. Die Host-Platte kann den fehlenden Platz nicht liefern: sie hat {hostFreeBytes} freie Bytes (das Abbild darf nur wachsen, solange der Host seine Reserve behält), das Abbild-Maximum beträgt {imageMaximumBytes} Bytes. Speicherplatz auf der Host-Platte freigeben und erneut versuchen."
+        },
+        "image-maximum": {
+          "en": "The \"{partition}\" cache image holds {availableBytes} free bytes but {requiredBytes} are required. The host disk could provide the space ({hostFreeBytes} free bytes) but the image maximum of {imageMaximumBytes} bytes is reached. Raise the elastic maximum of the partition in the cache budget policy.",
+          "de": "Das Cache-Abbild \"{partition}\" hat {availableBytes} freie Bytes, benötigt werden {requiredBytes}. Die Host-Platte könnte den Platz liefern ({hostFreeBytes} freie Bytes), aber das Abbild-Maximum von {imageMaximumBytes} Bytes ist erreicht. Das elastische Maximum der Partition in der Cache-Budget-Richtlinie erhöhen."
+        },
+        "host-unknown": {
+          "en": "The \"{partition}\" cache image holds {availableBytes} free bytes but {requiredBytes} are required and the free bytes of the host disk cannot be measured (host free: {hostFreeBytes}, image maximum {imageMaximumBytes} bytes). Retry once the host disk is readable.",
+          "de": "Das Cache-Abbild \"{partition}\" hat {availableBytes} freie Bytes, benötigt werden {requiredBytes}, und die freien Bytes der Host-Platte lassen sich nicht messen (Host frei: {hostFreeBytes}, Abbild-Maximum {imageMaximumBytes} Bytes). Erneut versuchen, sobald die Host-Platte lesbar ist."
+        },
+        "image-unknown": {
+          "en": "The \"{partition}\" cache image holds {availableBytes} free bytes but {requiredBytes} are required and the image has no readable receipt to grow from (host free {hostFreeBytes} bytes, image maximum {imageMaximumBytes} bytes).",
+          "de": "Das Cache-Abbild \"{partition}\" hat {availableBytes} freie Bytes, benötigt werden {requiredBytes}, und das Abbild hat keine lesbare Quittung, aus der es wachsen könnte (Host frei {hostFreeBytes} Bytes, Abbild-Maximum {imageMaximumBytes} Bytes)."
+        },
+        "grow-unsupported": {
+          "en": "The \"{partition}\" cache image holds {availableBytes} free bytes but {requiredBytes} are required. The host disk has {hostFreeBytes} free bytes and the image maximum is {imageMaximumBytes} bytes, but this platform cannot grow the mounted image in place. Run \"repo cache gc\" or recreate the image.",
+          "de": "Das Cache-Abbild \"{partition}\" hat {availableBytes} freie Bytes, benötigt werden {requiredBytes}. Die Host-Platte hat {hostFreeBytes} freie Bytes und das Abbild-Maximum beträgt {imageMaximumBytes} Bytes, aber diese Plattform kann das eingehängte Abbild nicht an Ort und Stelle vergrössern. \"repo cache gc\" ausführen oder das Abbild neu anlegen."
+        },
+        "held": {
+          "en": "The \"{partition}\" cache image needs {requiredBytes} free bytes (it holds {availableBytes}) and the host disk can provide them ({hostFreeBytes} free bytes, image maximum {imageMaximumBytes} bytes), but running commands kept the image attached for the whole bounded wait. Retry when they finish.",
+          "de": "Das Cache-Abbild \"{partition}\" benötigt {requiredBytes} freie Bytes (es hat {availableBytes}) und die Host-Platte kann sie liefern ({hostFreeBytes} freie Bytes, Abbild-Maximum {imageMaximumBytes} Bytes), aber laufende Befehle hielten das Abbild während der ganzen begrenzten Wartezeit eingehängt. Erneut versuchen, sobald sie fertig sind."
+        }
+      }
+    },
+    "PlanCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rule", "facts", "expected"],
+      "properties": {
+        "id": {"type": "string"},
+        "rule": {"type": "object"},
+        "facts": {"type": "object"},
+        "expected": {"type": "object"}
+      }
+    }
+  }
+}

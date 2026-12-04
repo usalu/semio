@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Frozen native repo release",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source", "lock", "configuration", "toolchain", "toolchainIdentity", "recipe", "plan", "observation", "binary"],
+  "properties": {
+    "version": {"const": 1},
+    "source": {"$ref": "#/definitions/digest"},
+    "lock": {"$ref": "#/definitions/digest"},
+    "configuration": {"$ref": "#/definitions/digest"},
+    "toolchain": {"$ref": "#/definitions/digest"},
+    "toolchainIdentity": {"$ref": "#/definitions/digest"},
+    "recipe": {"$ref": "#/definitions/digest"},
+    "plan": {"$ref": "#/definitions/digest"},
+    "observation": {"$ref": "#/definitions/digest"},
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "sha256", "bytes"],
+      "properties": {
+        "name": {"enum": ["repo", "repo.exe"]},
+        "sha256": {"$ref": "#/definitions/digest"},
+        "bytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    }
+  },
+  "definitions": {
+    "publication": {"const": {"filename": "release-source.json", "maximumReceiptBytes": 8192}},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

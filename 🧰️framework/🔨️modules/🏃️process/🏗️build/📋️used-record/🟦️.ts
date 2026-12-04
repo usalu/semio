@@ -1,7 +1,8 @@
-import {existsSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync} from "node:fs";
+import {randomUUID} from "node:crypto";
+import {existsSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {basename,dirname,extname,isAbsolute,join,relative,resolve,sep} from "node:path";
 
-/** 📋️ The name of the environment variable that names the file a frozen command records the files it used in; set by the snapshot run, absent otherwise. */
+/** 📋️ The name of the environment variable that names the directory for a frozen command’s source receipts; set by the snapshot run, absent otherwise. */
 export const USED_RECORD_ENVIRONMENT_V1="SEMIO_SOURCE_SNAPSHOT_USED";
 
 const hidden=new Set(["node_modules","target",".cache",".git"]);
@@ -11,28 +12,39 @@ const bytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),
 export function usedRelativeV1(root:string,path:string):string|undefined{
  for(const base of new Set([root,(()=>{try{return realpathSync(root);}catch{return root;}})()])){
   const part=relative(base,path);
-  if(part===""||part.startsWith("..")||isAbsolute(part))continue;
+  if(part===""||(part===".."||part.startsWith(".."+sep))||isAbsolute(part))continue;
   const segments=part.split(sep);
   return segments.some(segment=>hidden.has(segment))?undefined:segments.join("/");
  }
  return undefined;
 }
 
-/** 🔖️ Reads the record of used files (`{version:1,paths}`); nothing when there is none or it is malformed. */
-export function readUsedRecordV1(file:string):readonly string[]|undefined{
- try{const value=JSON.parse(readFileSync(file,"utf8"));return value?.version===1&&Array.isArray(value.paths)&&value.paths.every((path:unknown)=>typeof path==="string"&&path!==""&&!path.includes("\\"))?value.paths as string[]:undefined;}catch{return undefined;}
+/** 🔖️ Projects atomically published source receipts, sorted by UTF-8 bytes. */
+export function readUsedRecordV1(directory:string):readonly string[]|undefined{
+ try{
+  const paths=new Set<string>(),records=readdirSync(directory,{withFileTypes:true});
+  if(records.length===0)return undefined;
+  for(const entry of records){
+   if(!entry.isFile()||!entry.name.endsWith(".json"))return undefined;
+   const value=JSON.parse(readFileSync(join(directory,entry.name),"utf8"));
+   if(value?.version!==1||Object.keys(value).length!==2||!Array.isArray(value.paths)||!value.paths.every((path:unknown)=>typeof path==="string"&&path!==""&&!path.includes("\\")))return undefined;
+   for(const path of value.paths)paths.add(path);
+  }
+  return [...paths].sort(bytes);
+ }catch{return undefined;}
 }
 
-/** ✍️ Adds checkout-relative paths to the record named in `environment`, merged and sorted by UTF-8 bytes, written atomically; false outside a frozen run. */
+/** ✍️ Publishes one immutable receipt of checkout-relative paths in a frozen run. */
 export function recordUsedV1(environment:Readonly<Record<string,string|undefined>>,paths:Iterable<string>):boolean{
- const file=environment[USED_RECORD_ENVIRONMENT_V1];
- if(file===undefined)return false;
- const known=new Set(readUsedRecordV1(file)??[]);
- for(const path of paths)known.add(path);
- mkdirSync(dirname(file),{recursive:true});
- const temporary=`${file}.${process.pid}.tmp`;
- writeFileSync(temporary,JSON.stringify({version:1,paths:[...known].sort(bytes)}));
- renameSync(temporary,file);
+ const directory=environment[USED_RECORD_ENVIRONMENT_V1];
+ if(directory===undefined)return false;
+ const record=JSON.stringify({version:1,paths:[...new Set(paths)].sort(bytes)});
+ mkdirSync(directory,{recursive:true});
+ const id=randomUUID(),temporary=join(directory,id+".tmp");
+ try{
+  writeFileSync(temporary,record,{flag:"wx",mode:0o600});
+  renameSync(temporary,join(directory,id+".json"));
+ }finally{rmSync(temporary,{force:true});}
  return true;
 }
 

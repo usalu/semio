@@ -1,0 +1,11 @@
+{
+  "sample": {"version":1,"platform":"darwin","cores":8,"totalMegabytes":16384,"availableMegabytes":8192,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":2,"openFiles":10,"openFilesMaximum":1000,"attachedImages":0},
+  "owner": {"id":"owned-test","operation":"command","jobs":1,"cpu":1,"reservedMegabytes":2048,"observedMegabytes":null,"retainReservation":true},
+  "stats": {"peakMegabytes":1600,"observations":6,"deviationMegabytes":20},
+  "foreign": {"id":"foreign-test","format":9,"reservedMegabytes":512},
+  "missingFormat": {"id":"unknown-test","malformed":true},
+  "stale": {"id":"stale-test","ageMilliseconds":86400000},
+  "request": {"id":"waiting-test","operation":"command","priority":"batch","minimumJobs":1,"preferredJobs":1,"fixedMegabytes":256,"perJobMegabytes":512,"cpuPerJob":1},
+  "waiterStaleMilliseconds":600000,
+  "bootAtMs":10000
+}

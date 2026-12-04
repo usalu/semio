@@ -10,6 +10,9 @@ runs:
     - uses: ./.github/actions/repo-launcher
       with:
         node-version: ${{ inputs.node-version }}
+    - name: Prepare the Pinned Rust Toolchain
+      shell: bash
+      run: repo tools setup toolchains rust
     - name: Publish the Native Command on Unix
       if: ${{ runner.os != 'Windows' }}
       shell: bash

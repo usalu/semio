@@ -42,6 +42,7 @@ function setup(segmented = false, hostMode = true) {
   const worker = { postMessage: vi.fn((_message: unknown) => {}) };
   const onAction = vi.fn(async (action: { action: string }) => { calls.push(action.action); return { kind: "applied" }; });
   const core = {
+    treeWindowSchedulerRef: { current: { deferResourceContinuations: vi.fn(() => vi.fn()) } },
     pluginOpInFlightRef: { current: new Set<string>() },
     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
     openSecretPrompts: { request: vi.fn(async () => null) },
@@ -144,6 +145,66 @@ it("reports the archive failure while the imported instance is still retiring", 
   expect(view.core.documentTransferFlightRef.current).toBe(false);
 });
 
+it("correlates a cancelled guest archive operation to its actual task", async () => {
+  expect(new Ajv().validate(fixture.archiveTaskWitnessSchema, fixture.archiveTaskWitness)).toBe(true);
+  const view = setup();
+  selection.files = [new File([encodeDocumentArchiveBytes(archive).slice().buffer], "fixture.semio-archive")];
+  const seen: { id: string; archiveLoad: unknown }[] = [];
+  const transfers = view.core.documentTransfersRef.current as Map<string, { abort: AbortController }>;
+  (view.core.taskManagerListenersRef.current as Set<() => void>).add(() => {
+    const tasks = view.core.documentTransferTasksRef.current as { id: string; archiveLoad?: { instanceId: number; operation: number; state: string } }[];
+    for (const task of tasks) if (task.archiveLoad) {
+      if (!seen.some(row => row.id === task.id && (row.archiveLoad as { state: string }).state === task.archiveLoad!.state)) seen.push({ id: task.id, archiveLoad: task.archiveLoad });
+      if (task.archiveLoad.state === "running") transfers.get(task.id.slice("documentTransfer:".length))?.abort.abort();
+    }
+  });
+  view.handle.loadAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
+    const signal = args[2] as AbortSignal;
+    const report = args[3] as (value: { operation: number; state: string; completed: number; total: number; ahead: number; fault: number[] }) => void;
+    report({ operation: 23, state: "running", completed: 3, total: 9, ahead: 0, fault: [] });
+    expect(signal.aborted).toBe(true);
+    report({ operation: 23, state: "cancelled", completed: 3, total: 9, ahead: 0, fault: [] });
+    throw signal.reason;
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await view.state.importDocumentArchive();
+  expect(seen.map(row => row.archiveLoad)).toEqual(fixture.archiveTaskWitness);
+  expect(new Set(seen.map(row => row.id)).size).toBe(1);
+  expect(seen[0]?.id).toMatch(/^documentTransfer:/u);
+  expect(view.calls).toContain("shell.documentTransfer.import-cancelled");
+  expect(view.handle.destroyApp).toHaveBeenCalledWith(7);
+  expect(view.core.documentTransferTasksRef.current).toEqual([]);
+});
+
+it("retires an unpublished ready archive when the task was cancelled", async () => {
+  expect(new Ajv().validate(fixture.archiveTaskWitnessSchema, fixture.archiveReadyAfterCancelWitness)).toBe(true);
+  const view = setup(), original = view.core.sessionRef.current;
+  selection.files = [new File([encodeDocumentArchiveBytes(archive).slice().buffer], "fixture.semio-archive")];
+  const seen: { instanceId: number; operation: number; state: string }[] = [];
+  const transfers = view.core.documentTransfersRef.current as Map<string, { abort: AbortController }>;
+  (view.core.taskManagerListenersRef.current as Set<() => void>).add(() => {
+    const tasks = view.core.documentTransferTasksRef.current as { id: string; archiveLoad?: { instanceId: number; operation: number; state: string } }[];
+    for (const task of tasks) if (task.archiveLoad && !seen.some(row => row.state === task.archiveLoad!.state)) {
+      seen.push(task.archiveLoad);
+      if (task.archiveLoad.state === "running") transfers.get(task.id.slice("documentTransfer:".length))?.abort.abort();
+    }
+  });
+  view.handle.loadAppDocumentArchive.mockImplementation(async (...args: unknown[]) => {
+    const signal = args[2] as AbortSignal;
+    const report = args[3] as (value: { operation: number; state: string; completed: number; total: number; ahead: number; fault: number[] }) => void;
+    report({ operation: 23, state: "running", completed: 3, total: 9, ahead: 0, fault: [] });
+    expect(signal.aborted).toBe(true);
+    report({ operation: 23, state: "ready", completed: 9, total: 9, ahead: 0, fault: [] });
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  await view.state.importDocumentArchive();
+  expect(seen).toEqual(fixture.archiveReadyAfterCancelWitness);
+  expect(view.calls).toEqual(fixture.archiveReadyAfterCancelCleanup);
+  expect(view.core.sessionRef.current).toBe(original);
+  expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled();
+  expect(view.core.documentTransferTasksRef.current).toEqual([]);
+});
+
 it("cancels an archive between file slices before creating a program", async () => {
   const view = setup(), chunkBytes = NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1;
   const file = new File([new Uint8Array(chunkBytes + 1)], "cancelled.semio-archive");
@@ -211,23 +272,34 @@ function setupSave(bound = true, segmented = false) {
   return { ...view, entry, observer, requests };
 }
 it("Save waits for exact fresh archive readback; persisted and older content do not permit download", async () => {
-  const view = setupSave();
+  const view = setupSave(), stale = deferred<Response>(), fresh = deferred<Response>();
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: document.target }] });
+  const fetchFolder = vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => stale.promise).mockImplementationOnce(() => fresh.promise);
+  const response = (bytes: Uint8Array) => ({ ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(bytes).buffer }) as Response;
   const saving = view.state.saveNaturalFile();
   await vi.waitFor(() => expect(view.observer()).toBeDefined());
   expect(view.requests().filter(request => request.kind === "send").map(request => request.kind === "send" && request.message.kind)).toEqual(fixture.saveRequests);
   const count = view.requests().length;
-  view.observer().status(false); expect(view.requests()).toHaveLength(count);
-  view.observer().status(true); await vi.waitFor(() => expect(view.requests()).toHaveLength(count + 1));
-  view.observer().archive(encodeDocumentArchiveBytes({ ...archive, parent_pack: [9] }));
-  await Promise.resolve();
+  view.observer().status(false);
+  expect(view.requests()).toHaveLength(count);
+  expect(fetchFolder).not.toHaveBeenCalled();
+  view.observer().status(true);
+  await vi.waitFor(() => expect(fetchFolder).toHaveBeenCalledTimes(1));
+  expect(fetchFolder.mock.calls[0]![0]).toBe(`/semio-backbone?uri=${encodeURIComponent(`folder://${document.target}`)}&documentId=${encodeURIComponent(document.documentId)}`);
+  expect(view.requests()).toHaveLength(count);
+  stale.resolve(response(encodeDocumentArchiveBytes({ ...archive, parent_pack: [9] })));
+  await vi.waitFor(() => expect(fetchFolder).toHaveBeenCalledTimes(2));
   expect(view.handle.exportAppMedia).not.toHaveBeenCalled();
   expect(selection.downloads).toEqual([]);
   expect(view.calls).not.toContain("shell.documentTransfer.file-saved");
-  view.observer().archive(encodeDocumentArchiveBytes(archive));
+  expect(view.requests()).toHaveLength(count);
+  fresh.resolve(response(encodeDocumentArchiveBytes(archive)));
   await saving;
   expect(selection.downloads).toHaveLength(1);
   expect(view.calls.slice(-2)).toEqual(fixture.savePublished);
   expect(view.core.localDocumentOwnersRef.current.size).toBe(0);
+  expect(view.core.documentTransfersRef.current.size).toBe(0);
+  expect(view.requests()).toHaveLength(count);
 });
 it("Save refuses unfinished history and resumes from the completed document", async () => {
   const view = setupSave();
@@ -427,6 +499,8 @@ for (const outcome of fixture.segmentedSave) it("Save delivers staged native out
   expect(submitted).not.toHaveBeenCalled();
   view.observer().archive(encodeDocumentArchiveBytes(archive));
   await saving;
+  expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations).toHaveBeenCalledOnce();
+  expect(view.core.treeWindowSchedulerRef.current.deferResourceContinuations.mock.results[0]!.value).toHaveBeenCalledOnce();
   expect(submitted).toHaveBeenCalledExactlyOnceWith(view.target.instanceId, portId, document.documentId, 3n);
   expect(view.handle.exportAppMedia).not.toHaveBeenCalled();
   expect(selection.segmented).toEqual(outcome.chunks);

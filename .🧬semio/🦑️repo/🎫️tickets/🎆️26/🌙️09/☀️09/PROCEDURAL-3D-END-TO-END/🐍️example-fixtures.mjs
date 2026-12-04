@@ -14,6 +14,24 @@ const REPO_ROOT = resolve(import.meta.dirname ?? import.meta.dir, "..", "..", ".
 const EXAMPLES_SEGMENTS = ["✏️s", "🔌️plugins", "🌀️procedural", "🗿️artifacts", "🧊️generation3d", "🏅️standards", "🔖️1", "🪆️subsets", "✳️any", "📚️examples"];
 
 export const EXAMPLES_DIR = join(REPO_ROOT, ...EXAMPLES_SEGMENTS);
+
+/** 📒️ Reads the browser descriptor's authored Generation3D dialect and English picker labels. */
+export function loadGeneration3dCatalogue() {
+  const descriptor = JSON.parse(readFileSync(join(REPO_ROOT, "🌎️hub", "🧩️compositions", "🌀️procedural", "🧩️component", "🔣️.json"), "utf8"));
+  return descriptor.manifest.examples
+    .filter(({ dialect }) => dialect.artifactKind === "s.procedural.generation3d" && dialect.standard === "1" && dialect.subset === "*")
+    .map(({ id, label }) => ({ id, label: label.native.en }));
+}
+
+/** 📋️ Checks that the mounted picker lists each authored example exactly once. */
+export function gradeExampleRoster(authored, listed) {
+  const expected = new Set(authored);
+  const observed = new Set(listed);
+  const missing = authored.filter(label => !observed.has(label));
+  const unexpected = [...observed].filter(label => !expected.has(label));
+  const duplicates = [...observed].filter(label => listed.indexOf(label) !== listed.lastIndexOf(label));
+  return { ok: authored.length > 0 && expected.size === authored.length && !missing.length && !unexpected.length && !duplicates.length, missing, unexpected, duplicates };
+}
 const { EXAMPLE_FIXTURE_PATH } = await import(pathToFileURL(join(EXAMPLES_DIR, "🧪️tests", "🧩️geometry", "🟦️.ts")).href);
 
 /** 📥️ The parsed fixture of one example directory entry, or `null` when it carries none. */

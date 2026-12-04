@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "copyBytes",
+    "work",
+    "expected",
+    "failedCandidate",
+    "missingReadyCandidate"
+  ],
+  "properties": {
+    "copyBytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "work": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "replyRetained",
+        "cancellation",
+        "recoveredCopyBytes",
+        "childBytesAfter",
+        "scopeOpenAfter",
+        "sameWork"
+      ],
+      "properties": {
+        "replyRetained": {
+          "type": "boolean"
+        },
+        "cancellation": {
+          "type": "boolean"
+        },
+        "recoveredCopyBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "childBytesAfter": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scopeOpenAfter": {
+          "type": "boolean"
+        },
+        "sameWork": {
+          "type": "boolean"
+        }
+      }
+    },
+    "failedCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cancelled",
+        "unfundedClose",
+        "foreignClose",
+        "sameCandidate",
+        "paidClose"
+      ],
+      "properties": {
+        "cancelled": {
+          "type": "boolean"
+        },
+        "unfundedClose": {
+          "const": "pending"
+        },
+        "foreignClose": {
+          "const": "refused"
+        },
+        "sameCandidate": {
+          "type": "boolean"
+        },
+        "paidClose": {
+          "const": "closed"
+        }
+      }
+    },
+    "missingReadyCandidate": {
+      "const": "refused"
+    }
+  }
+}

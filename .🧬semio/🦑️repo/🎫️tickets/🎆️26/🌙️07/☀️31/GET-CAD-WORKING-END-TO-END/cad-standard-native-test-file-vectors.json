@@ -1,0 +1,44 @@
+[
+  {
+    "scope": "paid",
+    "count": 10,
+    "remote": false,
+    "bound": true,
+    "pass": true
+  },
+  {
+    "scope": "paid",
+    "count": 10,
+    "remote": true,
+    "bound": true,
+    "pass": false
+  },
+  {
+    "scope": "paid",
+    "count": 0,
+    "remote": false,
+    "bound": true,
+    "pass": false
+  },
+  {
+    "scope": "paid",
+    "count": 10,
+    "remote": false,
+    "bound": false,
+    "pass": false
+  },
+  {
+    "scope": "obj",
+    "count": 3,
+    "remote": false,
+    "bound": true,
+    "pass": true
+  },
+  {
+    "scope": "obj",
+    "count": 2,
+    "remote": false,
+    "bound": true,
+    "pass": false
+  }
+]

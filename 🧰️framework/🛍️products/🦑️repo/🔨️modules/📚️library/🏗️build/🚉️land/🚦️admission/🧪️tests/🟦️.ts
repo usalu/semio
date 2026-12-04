@@ -115,3 +115,24 @@ test("the admission decision equals the independent CPython oracle on 600 seeded
   });
 expect(opened).toBeGreaterThan(60);expect(closed).toBeGreaterThan(60);expect(waited).toBeGreaterThan(30);
 });
+
+test("land status reports active reads independently of graph import resolution",async()=>{
+ const {runLandCliV1}=await import("../../⌨️command/🟦️.ts");
+ const {default:fixture}=await import("./status-holders.json");
+ const {buildGraphPathV1}=await import("../../../🕸️graph/📜️contract/🟦️.ts");
+ const {CUSTODY_POLICY_V1}=await import("../../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs");
+ const expected=join(dirname(buildGraphPathV1(import.meta.dir)),"generations",CUSTODY_POLICY_V1.directory);
+ const read=(door:string)=>door===expected?fixture.rows:[],now=()=>fixture.now;
+ let resolved=0;
+ const closure=():never=>{resolved++;throw Error("unavailable source graph");};
+ const lines:string[]=[];
+ expect(await runLandCliV1(import.meta.dir,["--lang=en","--json","status"],{},line=>lines.push(line),{reads:{read,now,closure}})).toBe(0);
+ expect(JSON.parse(lines[0]!).reads).toEqual(fixture.reads);
+ expect(resolved).toBe(0);
+});
+
+test("the land reader distinguishes an absent door from an unreadable board",async()=>{
+ const {landReadSummariesV1}=await import("../🟦️.ts");
+ expect(await landReadSummariesV1(import.meta.dir,{door:join(import.meta.dir,"absent")})).toEqual([]);
+ expect(await landReadSummariesV1(import.meta.dir,{door:join(import.meta.dir,"status-holders.json")})).toBeUndefined();
+});

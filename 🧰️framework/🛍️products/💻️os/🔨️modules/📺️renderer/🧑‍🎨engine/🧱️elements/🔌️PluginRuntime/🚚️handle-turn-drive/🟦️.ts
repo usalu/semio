@@ -39,8 +39,7 @@ import {
   pendingCompletionEffects,
   pendingTurnEffects,
   PLUGIN_OPERATION_DRAIN_BUDGET,
-  PLUGIN_OPERATION_EFFECT_CAPACITY,
-  PLUGIN_OPERATION_WAKE_MAX_MS
+  PLUGIN_OPERATION_EFFECT_CAPACITY
 } from "../🏁️operation-completion/🟦️.ts";
 import { encodedFrameReplySequence, inspectEncodedAppCommand, promoteShellSendMessages } from "../📥️invocation-frames/🟦️.ts";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
@@ -112,6 +111,29 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
   const finishedReservedJobs = new Set<string>();
   /** 🏃️ The jobs the guest still owns: admitted by `start-job` and not yet terminal, in the actor's own ingress order. */
   const runningJobs = new Set<string>();
+  const publishOpeningTurn = (instanceId: number, settled: WireTurnResult): void => {
+    const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
+    for (const effect of routeHostEffects(instanceId, settled.effects, undefined, "opening")) { const frame = shellFrameBytes(effect, instanceId); if (frame) frames.push(frame); else leftover.push(effect); }
+    if (leftover.length) { const pending = [...(pendingTurnEffects.get(instanceId) ?? []), ...leftover]; if (pending.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-timer.opening-effect-capacity"); pendingTurnEffects.set(instanceId, pending); }
+    if (frames.length) turnOutcomes.push({ instanceId, frames });
+  };
+  const deliverTimer = async (instanceId: number, actorId: string, activation: ReturnType<typeof shardClient.captureActorActivation>, id: bigint): Promise<void> => {
+    await serializeCommandIngressForActor(actorId, async () => {
+      if (state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId) throw new Error("actor-timer.retired");
+      activation.assertActive();
+      const port = documentBindings.get(instanceId)?.port.acquireTurn();
+      try {
+        const settled = await withTypedOperationCall(actorId, `timer#${instanceId}`, async call => settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call));
+        const frames: Uint8Array[] = [], leftover: WireVariant[] = [];
+        for (const effect of routeHostEffects(instanceId, settled.effects, port ?? undefined, "timer")) { const frame = shellFrameBytes(effect, instanceId); if (frame) frames.push(frame); else leftover.push(effect); }
+        const pending = frames.some(frame => "OperationCompleted" in decodeAppFrame(frame)) ? pendingCompletionEffects : pendingTurnEffects;
+        if (leftover.length) { const combined = [...(pending.get(instanceId) ?? []), ...leftover]; if (combined.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error("actor-timer.effect-capacity"); pending.set(instanceId, combined); }
+        if (frames.length) turnOutcomes.push({ instanceId, frames });
+        if (wireTurnStatusTag(settled.status) === "more-work") void turns.drainTypedOperations(instanceId);
+      } finally { port?.release(); }
+    });
+    await flushReservedJobDrives();
+  };
   /** 🛑️ Cancels a job only while the guest owns it, as `ShardLoop::pump` does with its `running_jobs`: a terminal reached ahead
    * of the cancel in the actor's ingress order already released the job, and the guest refuses a cancel without an owner. */
   const cancelOwnedJob = (actorId: string, job: bigint): Promise<boolean> => serializeCommandIngressForActor(actorId, async () => {
@@ -352,7 +374,7 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     if (!port.send(port.uri, documentPortHotBytes(value.payload))) throw new Error(`actor-document-port.retired:${route}:${port.sendRefusal() ?? "unknown"}`);
     return false;
   });
-  return { routeHostEffects, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress };
+  return { routeHostEffects, deliverTimer, publishOpeningTurn, flushReservedJobDrives, commitReservedToolSpawnsWhileSerialized, subscribeSpawnedJobProgress };
 }
 
 /** 🛑️ The framework command that stops one running operation by its exact identity. */
@@ -563,12 +585,14 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
     if (!live()) return;
     if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
     drainingInstances.add(instanceId);
+    let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
     try {
       do {
         rearmedDrains.delete(instanceId);
-        const outcome = await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {
+        await drainTypedOperationBatches(PLUGIN_OPERATION_DRAIN_BUDGET, live, async () => {
           const actorId = requireActorId(instanceId);
           const activation = shardClient.captureActorActivation(actorId);
+          pollActivation = activation;
           const documentPort = documentBindings.get(instanceId)?.port;
           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
             serializeCommandIngressForActor(actorId, async () => {
@@ -588,12 +612,16 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
           return { status: settled.status, nextWake: settled.nextWake };
         }, yieldPluginUiContinuation);
-        if (outcome.stopped === "idle" && outcome.nextWake !== null && live()) {
-          hostContinuations.schedule(() => void drainTypedOperations(instanceId), Math.min(Math.max(outcome.nextWake, 0), PLUGIN_OPERATION_WAKE_MAX_MS), `operation-wake#${instanceId}`);
-        }
       } while (rearmedDrains.has(instanceId) && live());
     } catch (error) {
       if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);
+      else if (error instanceof Error && pollActivation && live() &&
+        actorIdByInstance.get(instanceId) === pollActivation.actorId &&
+        shardClient.takeTerminalActorFailure(error, pollActivation)) {
+        publishOperationFault(instanceId, new SemioFaultError({
+          origin: "plugin", code: "actor.poll.failed", severity: "error", message: error.message, scope: {}, retryable: false,
+        }));
+      }
       turnOutcomes.push({ instanceId, error });
     } finally {
       drainingInstances.delete(instanceId);

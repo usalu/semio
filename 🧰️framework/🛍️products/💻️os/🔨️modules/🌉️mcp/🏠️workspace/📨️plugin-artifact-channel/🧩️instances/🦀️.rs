@@ -88,7 +88,7 @@ impl PluginArtifactChannel {
         let assets = find_repo_root()
             .map_err(|error| Fault { code: "package-assets.root".to_string(), message: error.to_string() })
             .and_then(|root| semio_plugin_host::package_assets::package_file_assets(&root, &self.descriptor.assets).map_err(|message| Fault { code: "package-assets.refused".to_string(), message }))?;
-        let origin = crate::compiled_components::native_instance_origin(self.compiled.package_hash).map_err(|error| Self::not_wired("guest poll origin", format!("{error:?}")))?;
+        let origin = crate::compiled_components::native_instance_origin(&self.runtime, &self.compiled, scope).map_err(|error| scope.checkpoint().err().unwrap_or_else(|| Self::not_wired("guest poll origin", format!("{error:?}"))))?;
         let mut guest = self.issue_native_poll(actor, origin, source_scope)?;
         let request = ActorInstanceOpenRequest { activation_generation: 1, instance_id: instance, request_sequence: 1 };
         let mut owed = Some(Event::InstanceOpen {

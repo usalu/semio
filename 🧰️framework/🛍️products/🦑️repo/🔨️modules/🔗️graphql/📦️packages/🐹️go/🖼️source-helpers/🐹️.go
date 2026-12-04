@@ -344,6 +344,20 @@ func ticketLatest(ticket *model.Ticket, pick func(*model.Interaction) string, fa
 	return ""
 }
 
+// 📝️ticketSummary chooses the stored summary or the most recent nonempty closing summary.
+func ticketSummary(ticket *model.Ticket) string {
+	if ticket.Summary != "" {
+		return ticket.Summary
+	}
+	for index := len(ticket.Interactions) - 1; index >= 0; index-- {
+		interaction := ticket.Interactions[index]
+		if isTicketInteractionKind(interaction.Kind, "ticket.close") && interaction.Summary != "" {
+			return interaction.Summary
+		}
+	}
+	return ""
+}
+
 /** 🎫️ The author of a ticket: its first interaction's, then its first agent's. */
 func ticketAuthor(ticket *model.Ticket) string {
 	if len(ticket.Interactions) > 0 {

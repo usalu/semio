@@ -66,8 +66,8 @@ export async function mergeIntoHeadV1(port,{base,mine,patch,verified,signal}){
   if(unsupportedDerivedV1(index).length)return count({conflict:"derived"});
   const packed=port.pack(index),kept=await port.keep(packed.bytes);
   const next={...mine,generation:head.pointer.generation+1,parent:head.pointer.manifest,owners:found.owners,global:found.global,membership:found.membership,frontier:found.frontier,factIndex:kept.digest,built:{kind:"delta",base:head.manifest.generation,dirty:mine.built.dirty}};
-  const outcome=await port.publish({manifestDigest:await port.writeManifest(next),expectedGeneration:head.pointer.generation,verified:found.verified,signal});
-  if(outcome.published)return count({outcome,next,index,packed,kept,theirs:found.theirs,rounds:round});
+  const written=await port.writeManifest(next),outcome=await port.publish({manifestDigest:written.digest,expectedGeneration:head.pointer.generation,verified:found.verified,signal});
+  if(outcome.published)return count({outcome,next:written.manifest,index,packed,kept,theirs:found.theirs,rounds:round});
  }
  return count({conflict:"rounds"});
 }

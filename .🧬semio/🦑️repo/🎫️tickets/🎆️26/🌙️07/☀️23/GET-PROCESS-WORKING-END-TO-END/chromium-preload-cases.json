@@ -1,0 +1,6 @@
+[
+  {"name":"exact", "capture":"KClcezsgfQ==", "probe":"KClcezsgfQ==", "valid":true},
+  {"name":"changed-byte", "capture":"KClcezsgfQ==", "probe":"KClcezsgfSE=", "valid":false},
+  {"name":"truncated", "capture":"KClcezsgfQ==", "probe":"KClcezsg", "valid":false},
+  {"name":"invalid-utf8", "capture":"/w==", "probe":"/w==", "valid":false}
+]

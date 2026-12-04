@@ -19,7 +19,7 @@
         "bufferCopies": 3,
         "softBufferPercent": 25,
         "peerBufferBytes": 134217728,
-        "streamBytes": 1048576
+        "streamBytes": 1048576, "indexPercentOfSoft": 40
       }
     },
     "Texts": {

@@ -180,6 +180,8 @@ func (run *execution) dispatch(key string, source interface{}, args map[string]i
 		}, run.statutes), nil
 	case "ticket.author":
 		return run.ticketAuthorOf(source)
+	case "ticket.files":
+		return ticketFilesSource(source, run.rootDir), nil
 	case "contributor.contributions":
 		return run.contributions(source)
 	case "query.node":
@@ -253,7 +255,22 @@ func (run *execution) dispatch(key string, source interface{}, args map[string]i
 		return run.contributorByID(text("id"))
 	case "query.ticket":
 		slug := text("slug")
-		tickets, err := run.repo.GetTickets(argInt(args, "year"), argInt(args, "month"), argInt(args, "day"), nil)
+		year, month, day := argInt(args, "year"), argInt(args, "month"), argInt(args, "day")
+		if year != nil && month != nil && day != nil {
+			if dated, ok := run.repo.(interface {
+				GetTicket(int, int, int, string) (*model.Ticket, error)
+			}); ok {
+				ticket, err := dated.GetTicket(*year, *month, *day, slug)
+				if err != nil {
+					return nil, lift(err)
+				}
+				if ticket == nil {
+					return nil, nil
+				}
+				return ticketSource(ticket, run.rootDir), nil
+			}
+		}
+		tickets, err := run.repo.GetTickets(year, month, day, nil)
 		if err != nil {
 			return nil, lift(err)
 		}

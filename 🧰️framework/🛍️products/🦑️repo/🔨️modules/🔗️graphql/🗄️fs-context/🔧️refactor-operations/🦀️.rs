@@ -1,6 +1,8 @@
 //! 🔧️ Refactor operations of the production context: the move, integrate, extract and rename refactors, the cached breaches and the autofix. See [`super`].
 
 use super::*;
+use semio_framework_filesystem_workspace::{Error, Workspace};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 //#region 🗄️FsRepoContext
 impl FsRepoContext {
@@ -28,14 +30,32 @@ impl FsRepoContext {
         self.apply(semio_framework_repo_move::plan_rename(&workspace, old_token, new_token, scope))
     }
 
-    /// 📂️ Every breach the repository's breach cache records.
-    pub fn cached_breachs(&self) -> Result<Vec<Breach>, ContextError> {
+    /// 📂️ Reads cached breaches in document order, retaining the selected scope.
+    pub(super) fn cached_breachs(&self, scope: &AnalyzeScope) -> Result<Vec<Breach>, ContextError> {
         let directory = semio_framework_repo_workspace::repo_meta_path_for_root(&self.root, "⚡️cache/breaches");
-        let Ok(entries) = std::fs::read_dir(&directory) else { return Ok(Vec::new()) };
-        let mut names: Vec<std::path::PathBuf> = entries.flatten().map(|entry| entry.path()).filter(|path| path.is_file() && path.extension().is_some_and(|extension| extension == "json")).collect();
+        let entries = match std::fs::read_dir(&directory) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(ContextError::new(error.to_string())),
+        };
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|error| ContextError::new(error.to_string()))?;
+            if entry.path().extension().is_some_and(|extension| extension == "json")
+                && entry.file_type().map_err(|error| ContextError::new(error.to_string()))?.is_file() {
+                names.push(entry.path());
+            }
+        }
         names.sort();
-        let documents = names.iter().map(|path| std::fs::read_to_string(path).map_err(|error| ContextError::new(format!("{}: {error}", path.display())))).collect::<Result<Vec<String>, ContextError>>()?;
-        semio_framework_repo_statutes::breachs_from_cache(&documents).map_err(ContextError::new)
+        let mut matches = Vec::new();
+        for path in names {
+            if !self.may_read() { return Err(ContextError::new("request cancelled")); }
+            let document = std::fs::read_to_string(&path).map_err(|error| ContextError::new(format!("{}: {error}", path.display())))?;
+            let envelope = semio_framework_repo_statutes::parse_breach_cache(&document)
+                .map_err(|error| ContextError::new(format!("{}: {error}", path.display())))?;
+            matches.extend(envelope.breachs.into_iter().filter(|breach| scope.matches(breach)));
+        }
+        Ok(matches)
     }
 
     /// 🩹️ Applies every autofix to the files of one scope and reports how many breaches it cleared.
@@ -44,22 +64,38 @@ impl FsRepoContext {
         let files = self.codebase.scope_to_files(&match &scope {
             AnalyzeScope::Repo => CodebaseScope::Repo,
             AnalyzeScope::Technology(name) => CodebaseScope::Technology(name.clone()),
-            AnalyzeScope::Folder(path) => CodebaseScope::Folder(if path.ends_with('/') { path.clone() } else { format!("{path}/") }),
+            AnalyzeScope::Folder(path) => CodebaseScope::Folder(path.clone()),
             AnalyzeScope::File(path) | AnalyzeScope::Section(path) | AnalyzeScope::Definition(path) => CodebaseScope::File(path.clone()),
         });
-        let sources: Vec<SourceFile> = files.iter().filter_map(|path| self.read(path).map(|content| SourceFile { path: path.clone(), content })).collect();
-        let before = semio_framework_repo_statutes::filter_ignored(semio_framework_repo_statutes::analyze(&SourceSet::new(sources.clone())), &SourceSet::new(sources.clone()));
-        let mut fixed_sources = Vec::with_capacity(sources.len());
-        for source in &sources {
-            let fixed = semio_framework_repo_statutes::autofix(source);
+        let failure = |error: Error| match &error.recovery_path {
+            Some(path) => ContextError::new(format!("{error} ({path})")),
+            None => ContextError::new(error.to_string()),
+        };
+        let workspace = Workspace::new(&self.root).map_err(failure)?;
+        let cancel = AtomicBool::new(!self.may_read());
+        let mut observe = |_| cancel.store(!self.may_read(), Ordering::Release);
+        let mut before = 0;
+        let mut fixed_sources = Vec::with_capacity(files.len());
+        let mut changes = Vec::new();
+        for path in files {
+            let document = workspace.load(&path, &cancel, &mut observe).map_err(failure)?;
+            let source = SourceFile { path, content: document.text };
+            let fixed = semio_framework_repo_statutes::autofix(&source);
             if fixed.content != source.content {
-                std::fs::write(self.root.join(&source.path), &fixed.content).map_err(|error| ContextError::new(format!("{}: {error}", source.path)))?;
+                changes.push((fixed_sources.len(), document.revision));
             }
-            fixed_sources.push(SourceFile { path: source.path.clone(), content: fixed.content });
+            let original = SourceSet::new(vec![source]);
+            before += semio_framework_repo_statutes::filter_ignored(semio_framework_repo_statutes::analyze(&original), &original).len();
+            fixed_sources.push(SourceFile { path: fixed.path, content: fixed.content });
+        }
+        for (index, revision) in changes {
+            let source = &fixed_sources[index];
+            cancel.store(!self.may_read(), Ordering::Release);
+            workspace.save(&source.path, &revision, &source.content, &cancel, &mut observe).map_err(failure)?;
         }
         let set = SourceSet::new(fixed_sources);
         let after = semio_framework_repo_statutes::filter_ignored(semio_framework_repo_statutes::analyze(&set), &set);
-        Ok(FixResult { fixed: before.len().saturating_sub(after.len()) as i64, remaining: after.len() as i64, breachs: Some(after) })
+        Ok(FixResult { fixed: before.saturating_sub(after.len()) as i64, remaining: after.len() as i64, breachs: Some(after) })
     }
 }
 //#endregion 🗄️FsRepoContext

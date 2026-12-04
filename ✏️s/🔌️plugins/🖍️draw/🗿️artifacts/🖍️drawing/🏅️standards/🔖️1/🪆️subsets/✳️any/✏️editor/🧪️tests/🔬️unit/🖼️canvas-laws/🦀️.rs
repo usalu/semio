@@ -252,7 +252,7 @@ async fn export_document_downloads_a_real_pdf_of_the_document() {
     assert_eq!(encoding.as_deref(), Some("base64"));
     let bytes = base64_codec::base64_standard_decode(data).expect("base64 body");
     assert!(bytes.starts_with(b"%PDF-1.4\n"));
-    let read = semio_s_artifact_stdio_pdf::standards::v1_4::subsets::base::io::decode_pdf(&bytes).expect("stdio's reader opens the download");
+    let read = semio_s_artifact_stdio_pdf_graph_projection::standards::v1_4::subsets::base::io::decode_pdf(&bytes).expect("stdio's reader opens the download");
     assert_eq!(read.pages.len(), 1);
     let (_result, receipt) = settled(&mut app, DrawingCommand::ExportDocument(export_document::ExportDocument { format: "svg".into(), ..Default::default() }), &meta).await;
     let [download] = receipt.downloads.as_slice() else { panic!("one segmented SVG download required") };

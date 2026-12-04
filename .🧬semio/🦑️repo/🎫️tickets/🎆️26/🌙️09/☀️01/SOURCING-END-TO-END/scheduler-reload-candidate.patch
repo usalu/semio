@@ -1,0 +1,21 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🌱️birth/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🌱️birth/🟦️.ts
+@@ -22,5 +22,5 @@
+ 
+ /** 🔁️ Allows a new Original only for standalone, restartable native commands with the same argv. */
+ export function rootCommandRetriesFreshBuildV1(argv:readonly string[]):boolean {
+-  return rootDevPlaygroundRequestV1(argv) !== null || argv[0] === "components" && argv[1] === "describe" && argv.length > 2;
++  return rootDevPlaygroundRequestV1(argv)?.sourceCut === true || argv[0] === "components" && argv[1] === "describe" && argv.length > 2;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🟦️.ts
+@@ -380,7 +380,8 @@
+   const attempts = db.query("SELECT CASE WHEN ?1='fresh' AND ?2='source' THEN 2 ELSE 1 END AS count");
+   try {
+     delete process.env[SCRIPT_PROCESS_INVOCATION_ENV];
+-    expect(rootCommandRetriesFreshBuildV1(argv)).toBe(true);
++    expect(rootCommandRetriesFreshBuildV1(argv)).toBe(false);
++    expect(rootCommandRetriesFreshBuildV1(["dev", "playground", "s", "react", "prototype", "--source-cut"])).toBe(true);
+     expect(rootCommandRetriesFreshBuildV1(["components", "describe", "raster"])).toBe(true);
+     expect(rootCommandRetriesFreshBuildV1(["components", "iterate", "raster"])).toBe(false);
+     expect(rootCommandRetriesFreshBuildV1([...argv, "--port", "9000"])).toBe(false);

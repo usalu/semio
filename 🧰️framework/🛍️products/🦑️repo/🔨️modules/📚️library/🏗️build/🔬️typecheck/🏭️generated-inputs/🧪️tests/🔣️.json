@@ -1,0 +1,8 @@
+{
+  "generatorContracts": {
+    "external": {"target": null, "ownerPath": null, "inputPatterns": [], "outputRoots": [{"path": "external"}]},
+    "missing": {"outputRoots": [{"path": "missing"}]},
+    "producer": {"target": "project:generate", "ownerPath": "project", "inputPatterns": ["project/*"], "outputRoots": [{"path": "internal"}]}
+  },
+  "source": "import './external/item'; import './internal/item'; import './missing/item';"
+}

@@ -1,0 +1,67 @@
+[
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"A1\"/><ignored/><c s=\"4\"/></row></sheetData></worksheet>",
+    "insert": false,
+    "operation": 0,
+    "successor": 2,
+    "attribute": "B1",
+    "expected": "<row><ignored/><c s=\"4\" r=\"B1\"/></row>"
+  },
+  {
+    "xml": "<worksheet><sheetData><row><ignored/><c s=\"4\" r=\"B1\"/></row></sheetData></worksheet>",
+    "insert": true,
+    "operation": 0,
+    "successor": 1,
+    "attribute": null,
+    "expected": "<row><c r=\"A1\"/><ignored/><c s=\"4\"/></row>"
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"B1\"/></row></sheetData></worksheet>",
+    "insert": true,
+    "operation": 0,
+    "successor": 0,
+    "attribute": null,
+    "expected": "<row><c r=\"A1\"/><c/></row>"
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"A1\"/><c r=\"B1\"/></row></sheetData></worksheet>",
+    "insert": false,
+    "operation": 1,
+    "successor": 0,
+    "attribute": "A1",
+    "expected": null
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"A1\"/><c/></row></sheetData></worksheet>",
+    "insert": false,
+    "operation": 0,
+    "successor": 0,
+    "attribute": "B1",
+    "expected": null
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"B1\"/></row></sheetData></worksheet>",
+    "insert": true,
+    "operation": 2,
+    "successor": 0,
+    "attribute": null,
+    "expected": null
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"A1\"/></row></sheetData></worksheet>",
+    "insert": false,
+    "operation": 0,
+    "successor": 1,
+    "attribute": "B1",
+    "expected": null
+  },
+  {
+    "xml": "<worksheet><sheetData><row><c r=\"A1\"/><c/></row></sheetData></worksheet>",
+    "insert": false,
+    "operation": 0,
+    "successor": 1,
+    "attribute": "B1",
+    "extra": true,
+    "expected": null
+  }
+]

@@ -1,0 +1,198 @@
+"""🔎 AU2 read-only audit of the H403 landing queue: staleness, missing bases, overlaps and manifest flags."""
+import hashlib
+import json
+import os
+import re
+import sys
+import unicodedata
+
+TICKET = sys.argv[1]
+REPO = "/Users/ueli/Documents/semio"
+QUEUE = os.path.join(TICKET, "🧰️scripts", "H403", "queue.txt")
+LOG = os.path.join(TICKET, "🗑️generated", "H403", "train.log")
+OUT = os.path.join(TICKET, "wave-1127", "audit-AU2.md")
+TITLE_LIMIT = 200
+LANDED_RE = re.compile(r"\b(?:END|DONE) (\S+) rc=0\b")
+
+
+def nfc(p):
+    return unicodedata.normalize("NFC", p)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def parse_queue():
+    rows = []
+    with open(QUEUE, encoding="utf-8") as f:
+        for line in f:
+            parts = line.split()
+            if not parts:
+                continue
+            sid, spath = parts[0], parts[1]
+            after = [a for a in (parts[2].split(",") if len(parts) > 2 else []) if a]
+            rows.append((sid, spath, after))
+    return rows
+
+
+def landed_ids():
+    ids = set()
+    with open(LOG, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            for m in LANDED_RE.finditer(line):
+                ids.add(m.group(1))
+    return ids
+
+
+def symlinks_in_tree(stage_dir):
+    found = []
+    tree = os.path.join(stage_dir, "tree")
+    if not os.path.isdir(tree):
+        return found
+    for root, dirs, files in os.walk(tree, followlinks=False):
+        for name in dirs + files:
+            full = os.path.join(root, name)
+            if os.path.islink(full):
+                found.append(os.path.relpath(full, stage_dir))
+    return found
+
+
+def main():
+    queue = parse_queue()
+    queued = {sid for sid, _, _ in queue}
+    landed = landed_ids()
+
+    manifests = {}
+    for sid, spath, _ in queue:
+        mpath = os.path.join(spath, "stage.json")
+        if os.path.isfile(mpath):
+            with open(mpath, encoding="utf-8") as f:
+                manifests[sid] = json.load(f)
+        else:
+            manifests[sid] = None
+
+    base_owners = {}
+    stage_bases = {}
+    for sid, _, _ in queue:
+        m = manifests[sid]
+        bases = {}
+        if m is not None:
+            for path, digest in m.get("bases", {}).items():
+                bases[nfc(path)] = digest
+        stage_bases[sid] = bases
+        for p in bases:
+            base_owners.setdefault(p, set()).add(sid)
+
+    rows = []
+    for sid, spath, after in queue:
+        m = manifests[sid]
+        bases = stage_bases[sid]
+        stale, missing, stale_list, missing_list = 0, 0, [], []
+        for p, digest in sorted(bases.items()):
+            live = os.path.join(REPO, p)
+            if not os.path.isfile(live):
+                missing += 1
+                missing_list.append(p)
+            elif sha256(live) != digest:
+                stale += 1
+                stale_list.append(p)
+        overlaps = sorted({o for p in bases for o in base_owners[p] if o != sid})
+
+        flags = []
+        if m is None:
+            flags.append("no stage.json")
+        else:
+            title = m.get("title", "")
+            if len(title) > TITLE_LIMIT:
+                flags.append(f"title {len(title)} chars")
+        if m is not None and not bases:
+            flags.append("empty bases")
+        links = symlinks_in_tree(spath)
+        if links:
+            flags.append(f"{len(links)} symlink(s) in tree/")
+        unresolved = [a for a in after if a not in queued and a not in landed]
+        if unresolved:
+            flags.append("unresolved after: " + ",".join(unresolved))
+        pending_after = [a for a in after if a not in landed]
+        rows.append({
+            "id": sid, "path": spath, "after": after, "bases": len(bases),
+            "stale": stale, "missing": missing, "stale_list": stale_list,
+            "missing_list": missing_list, "overlaps": overlaps, "flags": flags,
+            "links": links, "unresolved": unresolved, "pending_after": pending_after,
+        })
+
+    landable = [r["id"] for r in rows if r["stale"] == 0 and r["missing"] == 0
+                and not r["pending_after"] and not r["unresolved"]
+                and r["bases"] > 0 and r["id"] not in landed]
+    fresh_no_after = [r["id"] for r in rows if r["stale"] == 0 and r["missing"] == 0
+                      and not r["after"] and r["bases"] > 0 and r["id"] not in landed]
+
+    total_stale = sum(1 for r in rows if r["stale"])
+    total_missing = sum(1 for r in rows if r["missing"])
+    total_flagged = sum(1 for r in rows if r["flags"])
+    already_landed = [r["id"] for r in rows if r["id"] in landed]
+
+    out = []
+    out.append("# AU2 Audit: Landing Queue Staleness, Overlaps and Manifest Flags\n")
+    out.append("Read-only audit of `🧰️scripts/H403/queue.txt` against the live tree at "
+               f"`{REPO}` and the landed set in `🗑️generated/H403/train.log`. "
+               "Generated by `wave-1127/au2/audit_au2.py`; no queue, stage or live file was modified.\n")
+    out.append("## Rules\n")
+    out.append("- Stale: a base whose live sha256 differs from the value in `stage.json`.")
+    out.append("- Missing: a base whose live file does not exist.")
+    out.append("- Overlap: another queued stage that lists the same base path.")
+    out.append("- Flags: title over 200 characters, symlinks under `tree/`, an `after` id that is neither queued nor landed, or a missing `stage.json`.")
+    out.append("- Landed: `END <id> rc=0` or `DONE <id> rc=0` in `train.log`.")
+    out.append("- Landable now: queued, not yet landed, at least one base, zero stale, zero missing, and every `after` id landed.\n")
+    out.append("## Table\n")
+    out.append("| ID | Bases | Stale | Missing | Overlaps | Flags |")
+    out.append("|---|---:|---:|---:|---|---|")
+    for r in rows:
+        ov = ", ".join(r["overlaps"]) if r["overlaps"] else "-"
+        fl = "; ".join(r["flags"]) if r["flags"] else "-"
+        out.append(f"| {r['id']} | {r['bases']} | {r['stale']} | {r['missing']} | {ov} ({len(r['overlaps'])}) | {fl} |")
+    out.append("")
+    out.append("## Landable now\n")
+    if landable:
+        out.extend(f"- {sid}" for sid in landable)
+    else:
+        out.append("None.")
+    out.append("")
+    out.append("Stages with no `after` entries and zero stale or missing bases: "
+               + (", ".join(fresh_no_after) if fresh_no_after else "none") + ".\n")
+    out.append("## Details\n")
+    for r in rows:
+        if not (r["stale_list"] or r["missing_list"] or r["links"] or r["unresolved"]):
+            continue
+        out.append(f"### {r['id']}\n")
+        for p in r["stale_list"]:
+            out.append(f"- stale: `{p}`")
+        for p in r["missing_list"]:
+            out.append(f"- missing: `{p}`")
+        for p in r["links"]:
+            out.append(f"- symlink: `{p}`")
+        for a in r["unresolved"]:
+            out.append(f"- unresolved after id: `{a}`")
+        out.append("")
+    out.append("## Totals\n")
+    out.append(f"- Stages: {len(rows)}; already landed and still queued: {', '.join(already_landed) or 'none'}")
+    out.append(f"- Stages with stale bases: {total_stale}; with missing bases: {total_missing}; with flags: {total_flagged}")
+    out.append("")
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write("\n".join(out))
+
+    print(f"stages={len(rows)} stale_stages={total_stale} missing_stages={total_missing} "
+          f"flagged={total_flagged} landable={len(landable)} landed_queued={len(already_landed)}")
+    for r in rows:
+        if r["stale"] or r["missing"] or r["flags"]:
+            print(r["id"], r["bases"], r["stale"], r["missing"], len(r["overlaps"]), "; ".join(r["flags"]) or "-")
+    print("LANDABLE", ",".join(landable))
+
+
+if __name__ == "__main__":
+    main()

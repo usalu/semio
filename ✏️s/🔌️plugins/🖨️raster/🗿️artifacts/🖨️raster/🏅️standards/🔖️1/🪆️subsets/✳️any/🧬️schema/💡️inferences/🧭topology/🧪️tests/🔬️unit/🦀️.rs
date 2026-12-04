@@ -1,5 +1,7 @@
-use super::*;
-use crate::{RasterTransform, RASTER_DOCUMENT_SCHEMA};
+use semio_s_artifact_raster_raster_model::{
+    inferences::topology::compute_raster_topology, snapshot::RasterSnapshot,
+    RasterLayerNode, RasterTransform, RASTER_DOCUMENT_SCHEMA,
+};
 
 fn pixel_layer(id: &str) -> RasterLayerNode {
     RasterLayerNode::Pixel { id: id.into(), name: id.into(), visible: true, locked: false, opacity: 1.0, blend_mode: "normal".into(), transform: RasterTransform::default(), mask: None, width: None, height: None, image_key: None }

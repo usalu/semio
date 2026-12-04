@@ -1,0 +1,358 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️vite-cut/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️vite-cut/🟦️.ts
+@@ -1,23 +1,23 @@
+ import {readOwnedBuildInvocationV1} from "../../../../🏗️build/📥️caller/🟦️.ts";
+-import {rootDevPlaygroundRequestV1} from "../../🌱️birth/🟦️.ts";
+-import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+-import { createServer } from "node:http";
+-import { randomBytes, timingSafeEqual } from "node:crypto";
+-import type { ScriptInvocation } from "@semio-tech/process/routing";
+-import { requireReceivedPlaygroundCutV1, requireReceivedPlaygroundExecutionRootV1, type PlaygroundSourceCutV1 } from "../../📸️cut/🟦️.ts";
+-import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+-
+-const protocol = schema.definitions.Protocol.const;
+-type Channel = Readonly<{name:string;endpoint:string;secret:string}>;
+-
+-/** 🛂️ Admits only the exact authenticated cut query. */
+-export function sourceCutViteRequestAdmittedV1(method: string | undefined, path: string | undefined, supplied: unknown, secret: string): boolean {
+-  return method === "POST" && path === protocol.path && typeof supplied === "string" && /^[0-9a-f]{64}$/u.test(supplied) && /^[0-9a-f]{64}$/u.test(secret) && timingSafeEqual(Buffer.from(supplied),Buffer.from(secret));
+-}
+-
+-/** 🎯️ Selects the GIS renderer facet only from the actual received Original request. */
+-export function receivedCutEngineFacetV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1):"renderer"|"default"{
+- requireReceivedPlaygroundCutV1(invocation,cut);const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv);readOwnedBuildInvocationV1(workspace,invocation,argv);if(!request||request.variant!=="s"||request.renderer!=="react")throw Error("Exact original playground request required");return request.sourceCutComponent==="gis"?"renderer":"default";
++import {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1} from "../../🌱️birth/🟦️.ts";
++import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
++import { createServer } from "node:http";
++import { randomBytes, timingSafeEqual } from "node:crypto";
++import type { ScriptInvocation } from "@semio-tech/process/routing";
++import { requireReceivedPlaygroundCutV1, requireReceivedPlaygroundExecutionRootV1, type PlaygroundSourceCutV1 } from "../../📸️cut/🟦️.ts";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++const protocol = schema.definitions.Protocol.const;
++type Channel = Readonly<{name:string;endpoint:string;secret:string}>;
++
++/** 🛂️ Admits only the exact authenticated cut query. */
++export function sourceCutViteRequestAdmittedV1(method: string | undefined, path: string | undefined, supplied: unknown, secret: string): boolean {
++  return method === "POST" && path === protocol.path && typeof supplied === "string" && /^[0-9a-f]{64}$/u.test(supplied) && /^[0-9a-f]{64}$/u.test(secret) && timingSafeEqual(Buffer.from(supplied),Buffer.from(secret));
++}
++
++/** 🎯️ Selects the GIS renderer facet only from the actual received Original request. */
++export function receivedCutEngineFacetV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1):"renderer"|"default"{
++ requireReceivedPlaygroundCutV1(invocation,cut);const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv);const original=readOwnedBuildInvocationV1(workspace,invocation,argv);if(!request||!isPreparedPlaygroundRequestV1(request)||JSON.stringify(original.arguments)!==JSON.stringify(["repo",...argv]))throw Error("Exact original playground request required");return request.sourceCutComponent==="gis"?"renderer":"default";
+ }
+ 
+ /** 📸️ Lends the received, still-held cut to the one Vite child for this callback. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts
+@@ -66,8 +66,11 @@
+   async runWithReceivedPlaygroundV1(args:string[],cut:unknown,control:ResourceLeaseControl):Promise<void>{
+     const {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundExecutionRootV1,requireReceivedPlaygroundDemandChannelV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");
+     const {readNativeCallerAuthorityV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+-    requireReceivedPlaygroundCutControlV1(this.invocation,cut,control);const held=requireReceivedPlaygroundCutV1(this.invocation,cut),executionRoot=requireReceivedPlaygroundExecutionRootV1(this.invocation,cut),demand=requireReceivedPlaygroundDemandChannelV1(this.invocation,cut),local=relative(executionRoot,resolve(this.root));
+-    if(resolve(this.repoRoot)!==readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||args[0]!=="s"||args[1]!=="react"||(args[2]!=="prototype"&&args[2]!=="release")||args[2]!==readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode)throw Error("Exact received playground source and workspace required");
++    const {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts");
++    const {readOwnedBuildInvocationV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts");
++    requireReceivedPlaygroundCutControlV1(this.invocation,cut,control);const held=requireReceivedPlaygroundCutV1(this.invocation,cut),executionRoot=requireReceivedPlaygroundExecutionRootV1(this.invocation,cut),demand=requireReceivedPlaygroundDemandChannelV1(this.invocation,cut),local=relative(executionRoot,resolve(this.root));
++    const authority=readNativeCallerAuthorityV1(this.invocation.capabilities),argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(authority.repositoryRoot,this.invocation,argv);
++    if(resolve(this.repoRoot)!==authority.repositoryRoot||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!request||!isPreparedPlaygroundRequestV1(request)||JSON.stringify(original.arguments)!==JSON.stringify(["repo",...argv])||args[0]!==request.variant||args[1]!==request.renderer||args[2]!==request.profile||request.profile!==original.buildMode)throw Error("Exact received playground source and workspace required");
+     const sourceCut={version:1 as const,sourceDigest:held.sourceDigest},modules=builtPluginModulesRootIn(this.repoRoot,args[2] as "prototype"|"release",sourceCut);
+     if(!existsSync(join(modules,PREVIEW2_VENDOR_RELATIVE,".semio-artifact.json"))||!existsSync(join(modules,MODULE_SHARD_DIRECTORY,SHARD_WORKER_FILE))){const {SupportScript}=await import("../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");const support=join(executionRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");await new SupportScript(support,this.repoRoot,this.invocation).runWithSourceCutV1([],held);}
+     const {withSourceCutViteChannelV1,receivedCutEngineFacetV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️vite-cut/🟦️.ts");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts
+@@ -1,30 +1,46 @@
+ import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
+-import {existsSync} from "node:fs";
+-import {join} from "node:path";
+-import type {ScriptInvocation} from "@semio-tech/process/routing";
+-import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+-import {FONT_ASSET} from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
+-import {withPreparedInfiniteFontArtifactV1} from "../../../♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
+-import {requirePreparedComponentCutV1,type PreparedComponentCutV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
+-import {stagePreparedCutPlaygroundSessionV1} from "../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
+-import {artifactFiles} from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+-import {MODULE_SHARD_DIRECTORY,componentOwnerRootV1} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+-import {PREVIEW2_VENDOR_RELATIVE} from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
+-import {activationFilesDigest,collectActivationArtifactsV1} from "../🔖️identity/🟦️.ts";
+-import {stagedComponentFacts} from "../🔍️freshness/🟦️.ts";
+-import {publishActivatedExtension} from "../📥️installation/🟦️.ts";
+-import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginModulesRootIn,developmentRuntimeRoot,healthyPreparedComponents,nextActivationReceipt,preparedComponentVerdict,publishActivationReceipt,readActivationReceipt} from "../🟦️.ts";
+-
+-/** 📸️ Publishes the selected session and activation receipt from one prepared source cut. */
+-export async function publishPreparedPlaygroundActivationV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,profile:"prototype"|"release",catalogDirectory:string,selected:ReadonlySet<string>):Promise<void>{
+- const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!==profile)throw Error("Exact prepared activation workspace and mode required");
+- const check=()=>requirePreparedComponentCutV1(proof,invocation,control),cut=check(),identity={version:1 as const,sourceDigest:cut.sourceDigest},runtime=developmentRuntimeRoot(workspace,variant,profile,"react",identity),moduleRoot=builtPluginModulesRootIn(workspace,profile,identity),receiptRoot=join(runtime,"activation");
+- const {session,projection}=await stagePreparedCutPlaygroundSessionV1(workspace,invocation,control,proof,variant,catalogDirectory,selected);check();const catalog=new Map(projection.entries.map(row=>[row.pluginId,row]));
+- const verdicts=session.plugins.map(row=>preparedComponentVerdict(stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot))),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
+- const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);
+- const supportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(support,control.signal);});check();
+- const completed=await collectActivationArtifactsV1(healthy.prepared.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,files:artifactFiles(join(moduleRoot,target.directoryName)),sourceRoot:join(cut.sourceRoot,componentOwnerRootV1(target.cratePath)),freshnessDirectory:activationSourceFreshnessDirectory(runtime,pluginId)};}),supportDigest,control.signal);
+- const previous=existsSync(join(receiptRoot,ACTIVATION_RECEIPT_FILE))?readActivationReceipt(receiptRoot):undefined,receipt=nextActivationReceipt(variant,profile,completed,previous);
+- for(const row of receipt.plugins){check();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");if(target.role==="extension")await publishActivatedExtension(workspace,invocation,target,join(moduleRoot,target.directoryName),join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,control.signal);}
+- check();publishActivationReceipt(receiptRoot,receipt);
++import {runtimeComponentClosure} from "@semio-tech/repo-lib/inventory/tooling";
++import {isPreparedPlaygroundRequestV1,rootDevPlaygroundRequestV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts";
++import {readOwnedBuildInvocationV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts";
++import {createHash} from "node:crypto";
++import {existsSync} from "node:fs";
++import {join} from "node:path";
++import type {ScriptInvocation} from "@semio-tech/process/routing";
++import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {FONT_ASSET} from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
++import {withPreparedInfiniteFontArtifactV1} from "../../../♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
++import {requirePreparedComponentCutV1,type PreparedComponentCutV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
++import {stagePreparedCutPlaygroundSessionV1} from "../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
++import {artifactFiles} from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
++import {MODULE_SHARD_DIRECTORY,componentOwnerRootV1} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
++import {PREVIEW2_VENDOR_RELATIVE} from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
++import {activationFilesDigest,collectActivationArtifactsV1} from "../🔖️identity/🟦️.ts";
++import {stagedComponentFacts} from "../🔍️freshness/🟦️.ts";
++import {publishActivatedExtension} from "../📥️installation/🟦️.ts";
++import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginModulesRootIn,developmentRuntimeRoot,healthyPreparedComponents,nextActivationReceipt,preparedComponentVerdict,publishActivationReceipt,readActivationReceipt} from "../🟦️.ts";
++
++const sourcingIdsV1=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"];
++const sameIdsV1=(left:readonly string[],right:readonly string[])=>left.length===right.length&&new Set(left).size===left.length&&new Set(right).size===right.length&&left.every(id=>right.includes(id));
++
++/** 🩺️ Requires the whole captured Sourcing closure and its exact healthy staging. */
++export function requireSourcingPreparedSelectionV1(selected:readonly string[],closure:readonly string[],sessionIds:readonly string[],prepared:readonly string[]):void{
++ if(!sameIdsV1(selected,sourcingIdsV1)||!sameIdsV1(closure,selected)||new Set(sessionIds).size!==sessionIds.length||selected.some(id=>!sessionIds.includes(id))||!sameIdsV1(prepared,selected))throw Error("Complete prepared Sourcing closure required");
++}
++
++/** 📸️ Publishes the selected session and activation receipt from one prepared source cut. */
++export async function publishPreparedPlaygroundActivationV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,profile:"prototype"|"release",catalogDirectory:string,selected:ReadonlySet<string>):Promise<void>{
++ const authority=readNativeCallerAuthorityV1(invocation.capabilities),argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(workspace,invocation,argv);if(!sameCallerCheckoutV1(authority.original,workspace)||!request||!isPreparedPlaygroundRequestV1(request)||JSON.stringify(original.arguments)!==JSON.stringify(["repo",...argv])||request.variant!==variant||request.profile!==profile||original.buildMode!==profile)throw Error("Exact prepared activation workspace and mode required");
++ const check=()=>requirePreparedComponentCutV1(proof,invocation,control),cut=check(),identity={version:1 as const,sourceDigest:cut.sourceDigest},runtime=developmentRuntimeRoot(workspace,variant,profile,"react",identity),moduleRoot=builtPluginModulesRootIn(workspace,profile,identity),receiptRoot=join(runtime,"activation");
++ const {session,projection}=await stagePreparedCutPlaygroundSessionV1(workspace,invocation,control,proof,variant,catalogDirectory,selected);check();const catalog=new Map(projection.entries.map(row=>[row.pluginId,row]));
++ const strict=variant==="sourcing",sessionIds=session.plugins.map(row=>row.pluginId),facts=sessionIds.map(id=>stagedComponentFacts(moduleRoot,id,cut.sourceRoot)),verdicts=facts.map(row=>preparedComponentVerdict(row)),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
++ if(strict){if(session.variant!==variant||session.registryPluginId!==variant)throw Error("Exact Sourcing session required");const closure=runtimeComponentClosure(projection.entries,[{id:session.registryPluginId,appScoped:true}]),prepared=facts.filter(row=>row.sourceVerdict?.kind==="current"&&preparedComponentVerdict(row).kind==="prepared").map(row=>row.pluginId);requireSourcingPreparedSelectionV1([...selected],closure,sessionIds,prepared.filter(id=>selected.has(id)));}
++ const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);
++ const supportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(support,control.signal);});check();
++ const componentIds=strict?[...selected]:healthy.prepared;
++ const completed=await collectActivationArtifactsV1(componentIds.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,files:artifactFiles(join(moduleRoot,target.directoryName)),sourceRoot:join(cut.sourceRoot,componentOwnerRootV1(target.cratePath)),freshnessDirectory:activationSourceFreshnessDirectory(runtime,pluginId)};}),supportDigest,control.signal);
++ const previous=existsSync(join(receiptRoot,ACTIVATION_RECEIPT_FILE))?readActivationReceipt(receiptRoot):undefined,receipt=nextActivationReceipt(variant,profile,completed,previous);
++ if(strict&&!sameIdsV1(receipt.plugins.map(row=>row.pluginId),[...selected]))throw Error("Complete Sourcing activation receipt required");
++ for(const row of receipt.plugins){check();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");if(target.role==="extension")await publishActivatedExtension(workspace,invocation,target,join(moduleRoot,target.directoryName),join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,control.signal);}
++ if(strict){check();const finalSupport=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))finalSupport.set(join(directory,name),path);const finalSupportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{finalSupport.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(finalSupport,control.signal);});if(finalSupportDigest!==supportDigest)throw Error("Prepared Sourcing support changed before activation");for(const row of receipt.plugins){control.signal.throwIfAborted();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");const digest=await activationFilesDigest(artifactFiles(join(moduleRoot,target.directoryName)),control.signal),actual=createHash("sha256").update(supportDigest+digest).digest("hex"),facts=stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot);if(actual!==row.artifactSha256||facts.sourceVerdict?.kind!=="current"||preparedComponentVerdict(facts).kind!=="prepared")throw Error("Prepared Sourcing artifact changed before activation");}}
++ check();control.signal.throwIfAborted();publishActivationReceipt(receiptRoot,receipt);
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🧪️tests/🟦️.ts
+@@ -1,11 +1,17 @@
+ import {expect,test} from "bun:test";
+ import {stagePreparedCutPlaygroundSessionV1,requirePreparedSessionSelectionV1} from "../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
+-import {publishPreparedPlaygroundActivationV1} from "../🟦️.ts";
+-import fixture from "./🔣️.json" with {type:"json"};
+-
+-test("forged cut authority cannot stage a session or activation",async()=>{
+- await expect(stagePreparedCutPlaygroundSessionV1("/invalid",{} as never,{} as never,{} as never,fixture.variant,fixture.catalog,new Set(["s"]))).rejects.toThrow();
+- await expect(publishPreparedPlaygroundActivationV1("/invalid",{} as never,{} as never,{} as never,fixture.variant,fixture.mode as "prototype",fixture.catalog,new Set(["s"]))).rejects.toThrow();
++import {publishPreparedPlaygroundActivationV1,requireSourcingPreparedSelectionV1} from "../🟦️.ts";
++import Ajv from "ajv";
++import fixture from "./🔣️.json" with {type:"json"};
++
++test("forged cut authority cannot stage a session or activation",async()=>{
++ await expect(stagePreparedCutPlaygroundSessionV1("/invalid",{} as never,{} as never,{} as never,fixture.variant,fixture.catalog,new Set(["s"]))).rejects.toThrow();
++ await expect(publishPreparedPlaygroundActivationV1("/invalid",{} as never,{} as never,{} as never,fixture.variant,fixture.mode as "prototype",fixture.catalog,new Set(["s"]))).rejects.toThrow();
++});
++
++test("Sourcing activation requires the complete captured selection",()=>{
++ const schema={type:"array",items:{type:"object",additionalProperties:false,required:["selected","closure","session","prepared","accepted"],properties:{selected:{type:"array",items:{type:"string"}},closure:{type:"array",items:{type:"string"}},session:{type:"array",items:{type:"string"}},prepared:{type:"array",items:{type:"string"}},accepted:{type:"boolean"}}}};expect(new Ajv().validate(schema,fixture.sourcingCases)).toBe(true);
++ const db=new Database(":memory:");try{db.run("create table edge(parent text,child text)");db.run("insert into edge values ('sourcing','sourcing-module-beams'),('sourcing','sourcing-module-slabs'),('sourcing','sourcing-module-windows')");const closure=(db.query("with recursive c(id) as (select 'sourcing' union select edge.child from edge join c on edge.parent=c.id) select id from c").all() as {id:string}[]).map(row=>row.id).sort();for(const row of fixture.sourcingCases){expect([...row.closure].sort()).toEqual(closure);let accepted=true;try{requireSourcingPreparedSelectionV1(row.selected,row.closure,row.session,row.prepared);}catch{accepted=false;}expect(accepted).toBe(row.accepted);}}finally{db.close();}
+ });
+ 
+ import {Database} from "bun:sqlite";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🧪️tests/🔣️.json
+@@ -45,5 +45,191 @@
+       ],
+       "accepted": false
+     }
++  ],
++  "sourcingCases": [
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "accepted": true
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "accepted": false
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "accepted": false
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-windows"
++      ],
++      "accepted": false
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs"
++      ],
++      "accepted": false
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs"
++      ],
++      "accepted": false
++    },
++    {
++      "selected": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "closure": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "session": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows",
++        "sourcing"
++      ],
++      "prepared": [
++        "sourcing",
++        "sourcing-module-beams",
++        "sourcing-module-slabs",
++        "sourcing-module-windows"
++      ],
++      "accepted": false
++    }
+   ]
+ }

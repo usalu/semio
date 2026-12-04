@@ -1,9 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
+import { EventEmitter } from "node:events";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { liveAgentBridgeOfferFor } from "../🟦️.ts";
+import { liveAgentBridgeOfferFor, semioAgentBridgeRendezvousVitePlugin } from "../🟦️.ts";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -41,4 +42,27 @@ test("only dead, malformed, foreign-version or non-json offer files mean no offe
 
 test("a missing rendezvous directory is the ordinary no-offer answer", () => {
   expect(liveAgentBridgeOfferFor(null, join(tmpdir(), "semio-offers-absent-xyz"))).toBeNull();
+});
+
+test("closing the superseded server preserves the current rendezvous record", () => {
+  const root = rendezvous({});
+  const file = join(root, "sessions", `${process.pid}.json`);
+  const start = () => {
+    const plugin = semioAgentBridgeRendezvousVitePlugin({ shellKind: "react", rendezvousRoot: root, sessionId: "same-session" });
+    const httpServer = new EventEmitter();
+    plugin.configureServer({ middlewares: { use() {} }, httpServer });
+    return { close: () => { httpServer.emit("close"); plugin.closeBundle(); } };
+  };
+  const initialExitListeners = process.listenerCount("exit");
+  const previous = start();
+  try {
+    const current = start();
+    try {
+      previous.close();
+      expect(existsSync(file)).toBe(true);
+      expect(process.listenerCount("exit")).toBe(initialExitListeners + 1);
+    } finally { current.close(); }
+    expect(existsSync(file)).toBe(false);
+    expect(process.listenerCount("exit")).toBe(initialExitListeners);
+  } finally { previous.close(); }
 });

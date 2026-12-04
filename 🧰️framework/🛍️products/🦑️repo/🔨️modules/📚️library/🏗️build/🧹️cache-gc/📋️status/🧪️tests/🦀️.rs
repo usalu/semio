@@ -1,0 +1,86 @@
+//! 🧪️ Exercises the shared ledger fixture on a real, private filesystem.
+
+use super::*;
+
+pub(super) struct Scratch(pub(super) PathBuf);
+impl Drop for Scratch { fn drop(&mut self) { let _=fs::remove_dir_all(&self.0); } }
+
+#[test]
+fn shallow_report_preserves_sizes_retires_and_loose_totals() {
+    let input: Value = serde_json::from_str(include_str!("🧫️fixtures/shallow-ledger.json")).unwrap();
+    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    fs::create_dir_all(&parent).unwrap();
+    let scratch=Scratch(parent.join(format!("cache-status-{}-{}",std::process::id(),now_ms())));
+    fs::create_dir(&scratch.0).unwrap();
+    let repository=scratch.0.join(".🧬semio/🦑️repo/⚡️cache");
+    fs::create_dir_all(&repository).unwrap();
+    for path in input["directories"].as_array().unwrap() { fs::create_dir_all(scratch.0.join(path.as_str().unwrap())).unwrap(); }
+    let file=repository.join(RUNTIME["sizeLedgerFile"].as_str().unwrap());
+    fs::write(&file,json!({"version":1,"records":input["records"]}).to_string()).unwrap();
+    let args:Vec<String>=serde_json::from_value(input["args"].clone()).unwrap();
+    let request=parse(&args).unwrap().unwrap();
+    let report=build_report(&scratch.0,&scratch.0.join("home"),&request,&||false,&|_,_|{}).unwrap();
+    let partitions:Vec<_>=report.partitions.iter().map(|row|json!([row.id,row.state,row.measure.used_bytes,row.measure.source])).collect();
+    let areas:Vec<_>=report.areas.iter().map(|row|json!([row.id,row.measure.used_bytes,row.measure.partial])).collect();
+    let totals:Vec<_>=report.roots.iter().map(|row|json!([row.id,row.used_bytes,row.partial])).collect();
+    let entries=|rows:&[EntryRow]|rows.iter().map(|row|json!([row.path,row.measure.used_bytes])).collect::<Vec<_>>();
+    assert_eq!(json!({"partitions":partitions,"areas":areas,"totals":totals,"retired":entries(&report.retired),"undeclared":entries(&report.undeclared)}),input["expected"]);
+    let loose=report.machine.stores.iter().find(|row|row.id=="loose").unwrap();
+    assert_eq!(loose.used_bytes,157);
+    for language in ["en","de"] {
+        let text=render::format(language,&report);
+        assert!(text.contains(&render::text(language,"status.partitions",&[])));
+        assert!(text.contains(&render::text(language,"status.retired",&[])));
+    }
+    fs::write(&file,r#"{"version":1,"records":{"fleet-state":{"usedBytes":33,"partial":false,"atMs":0,"bad":true}}}"#).unwrap();
+    let malformed=build_report(&scratch.0,&scratch.0.join("home"),&request,&||false,&|_,_|{}).unwrap();
+    assert!(malformed.partitions.iter().all(|row|row.measure.used_bytes.is_none()));
+    assert!(matches!(build_report(&scratch.0,&scratch.0.join("home"),&request,&||true,&|_,_|{}),Err(ProbeError::Cancelled)));
+}
+
+
+#[cfg(unix)]
+#[test]
+fn deep_loose_records_physical_bytes_once_and_never_publishes_after_cancellation() {
+    use std::{os::unix::fs::{symlink,MetadataExt},sync::atomic::{AtomicBool,Ordering}};
+    let input:Value=serde_json::from_str(include_str!("🧫️fixtures/deep-loose.json")).unwrap();
+    let parent=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    fs::create_dir_all(&parent).unwrap();
+    let scratch=Scratch(parent.canonicalize().unwrap().join(format!("cache-deep-{}-{}",std::process::id(),now_ms())));
+    fs::create_dir(&scratch.0).unwrap();
+    let root=scratch.0.join(".cache").join(input["area"].as_str().unwrap());
+    fs::create_dir_all(&root).unwrap();
+    for file in input["files"].as_array().unwrap() {
+        let path=root.join(file[0].as_str().unwrap());
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path,file[1].as_str().unwrap()).unwrap();
+    }
+    fs::hard_link(root.join(input["hardlink"][0].as_str().unwrap()),root.join(input["hardlink"][1].as_str().unwrap())).unwrap();
+    let outside=scratch.0.join("potential-outside");fs::write(&outside,"file outside charged area").unwrap();
+    symlink(outside,root.join(input["symlink"].as_str().unwrap())).unwrap();
+    let file=scratch.0.join(LEDGER.roots[0].1.directory.as_str()).join(RUNTIME["sizeLedgerFile"].as_str().unwrap());
+    let args=["status".to_owned(),"--deep".into(),format!("--area={}",input["area"].as_str().unwrap()),"--budget=48GiB".into()];
+    let request=parse(&args).unwrap().unwrap();
+    let stop=AtomicBool::new(false);
+    let mark=|_:&str,_|stop.store(true,Ordering::Relaxed);
+    let cancelled=||stop.load(Ordering::Relaxed);
+    assert!(matches!(build_report(&scratch.0,&scratch.0,&request,&cancelled,&mark),Err(ProbeError::Cancelled)));
+    assert!(!file.exists());
+    let expected:u64=input["filesToCharge"].as_array().unwrap().iter().map(|name|{
+        let facts=root.join(name.as_str().unwrap()).metadata().unwrap();
+        if facts.blocks()==0 {facts.len()} else {facts.blocks()*512}
+    }).sum();
+    let report=build_report(&scratch.0,&scratch.0,&request,&||false,&|_,_|{}).unwrap();
+    let row=&report.areas[0];
+    assert_eq!(json!(row.entries),input["entries"]);
+    assert_eq!(row.measure.used_bytes,Some(expected));
+    assert_eq!(row.measure.source,"walked");
+    let published=read_sizes(&file);
+    assert_eq!(published[input["area"].as_str().unwrap()].used_bytes,expected);
+    let shallow=parse(&[args[0].clone(),args[2].clone(),args[3].clone()]).unwrap().unwrap();
+    let recorded=build_report(&scratch.0,&scratch.0,&shallow,&||false,&|_,_|{}).unwrap();
+    assert_eq!(recorded.areas[0].measure.used_bytes,Some(expected));
+    assert_eq!(recorded.areas[0].measure.source,"recorded");
+    let guarded=parse(&["status".into(),"--deep".into(),"--area=rust".into()]).unwrap().unwrap();
+    assert!(matches!(build_report(&scratch.0,&scratch.0,&guarded,&||false,&|_,_|{}),Err(ProbeError::Unavailable)));
+}

@@ -17,6 +17,7 @@ export type TimeTravelScenarioV1<Context extends object = object> = Readonly<{
   variant: string;
   defaultServes: Readonly<Record<Renderer, string>>;
   bootWindowPrefix: string;
+  desktopBootWindows?: number;
   editorNumbers: readonly string[];
   paletteQuery: Readonly<Record<Locale, string>>;
   stepNumbers: readonly number[];

@@ -1,16 +1,22 @@
 /** 🧺️ Contract: `repo fleet collect` writes a signed request that names closed classes for one worker, the worker's own role verifies it and runs its own collectors, and the requester waits a bounded time for the signed result; the leaked-image class removes only what its decision table releases; an independent Python oracle judges the table and the state machine.
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
 import{createHash}from"node:crypto";
 import{spawnSync}from"node:child_process";
 import{existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
-import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
 import{collectLeakedImagesV1,decideLeakedImageV1,scanLeakedImagesV1,type LeakedImageFactsV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
-import{attachedImagesFromLosetupV1,attachedImagesFromPlistV1,imageHoldersFromLsofV1}from"../🔌️real/🟦️.ts";
+import{attachedImagesFromLosetupV1,attachedImagesFromPlistV1,cacheHostFleetCollectorsV1,imageHoldersFromLsofV1,realFleetCollectorsV1}from"../🔌️real/🟦️.ts";
+import{createCasStoreV1}from"../../🗄️cas/🗃️store/🟦️.ts";
+import{collectCasV1}from"../../🗄️cas/🧹️collector/🟦️.ts";
+import{CAS_POLICY_V1}from"../../🗄️cas/🧬️schema/🟦️.ts";
+import Ajv from "ajv";
 import{fleetCollectArgumentsV1,fleetCollectLinesV1,runFleetCollectCliV1}from"../⌨️command/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
+import ownerVectors from"./🧫️fixtures/owner-observation.json"with{type:"json"};
 import corpus from"../../🚢️fleet-status/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 import{formatFleetReportV1,formatFleetSummaryV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSummaryV1,type FleetFactsV1}from"../../🚢️fleet-status/🟦️.ts";
 
@@ -23,13 +29,102 @@ const oracle=(work:Record<string,unknown>):{decisions:{action:string;reason:stri
 
 const memory=()=>{
  const dirs=new Map<string,Map<string,string>>(),dir=(origin:string)=>{if(!dirs.has(origin))dirs.set(origin,new Map());return dirs.get(origin)!;};
- const io:FleetCollectIoV1={origins:()=>[...dirs.keys()].sort(),files:origin=>[...dir(origin).keys()].sort(),read:(origin,name)=>dirs.get(origin)?.get(name),write:(origin,name,text)=>{dir(origin).set(name,text);},remove:(origin,name)=>{dirs.get(origin)?.delete(name);}};
+ const io:FleetCollectIoV1={origins:()=>[...dirs.keys()].sort(),files:origin=>[...dir(origin).keys()].sort(),read:(origin,name)=>dirs.get(origin)?.get(name),present:(origin,name)=>dirs.get(origin)?.has(name)??false,write:(origin,name,text)=>{dir(origin).set(name,text);},remove:(origin,name)=>{dirs.get(origin)?.delete(name);}};
  return{io,dir};
 };
 const signingOf=(origin:string):FleetCollectSigningV1=>{
  const mark=(who:string,role:string,label:string,text:string)=>`sig:${who}:${role}:${label}:${createHash("sha256").update(text).digest("hex")}`;
  return{sign:(role,label,text)=>({origin,signature:mark(origin,role,label,text)}),verify:async(who,role,label,text,signature)=>signature===mark(who,role,label,text)};
 };
+
+test("source snapshot namespace is kept by real overlay preview and explicit cleanup",async()=>{
+ const {landOverlayBaseV1}=await import("../../🚉️land/🟦️.ts"),{cleanRemoteRootsV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),{readSnapshotPolicyV1}=await import("../../📸️snapshot/🟦️.ts"),db=new Database(":memory:");
+ const root=mkdtempSync(join(tmpdir(),"fleet-snapshot-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),snapshot=readSnapshotPolicyV1().storage.directory;
+ try{
+  const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️fixtures/snapshot-namespace.json")).text()) as {name:string;protected:boolean}[];
+  for(const row of rows){expect(row.protected).toBe((db.query("select lower(?) = lower(?) as protected").get(row.name,snapshot) as {protected:number}).protected===1);if(row.name==="S")continue;mkdirSync(join(base,row.name),{recursive:true});writeFileSync(join(base,row.name,"file"),"x");const old=(Date.now()-7*HOUR)/1000;utimesSync(join(base,row.name),old,old);}
+  const out=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:true,signal:new AbortController().signal,report:()=>{},advance:()=>{}});
+  expect(out.items?.map(row=>row.path)).not.toContain(snapshot);expect(out.keptItems).toContainEqual({path:snapshot,bytes:0,reason:"protected"});
+  const cleaned=await cleanRemoteRootsV1({base,checkout:root,stores:[],names:[snapshot,snapshot.toUpperCase()]});expect(cleaned.removed).toEqual([]);expect(cleaned.kept).toEqual([{name:snapshot,reason:"protected"},{name:snapshot.toUpperCase(),reason:"protected"}]);expect(existsSync(join(base,snapshot,"file"))).toBe(true);
+  const actual=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:false,signal:new AbortController().signal,report:()=>{},advance:()=>{}});expect(actual.items?.map(row=>row.path).sort()).toEqual(["lane-a"]);expect(existsSync(join(base,snapshot,"file"))).toBe(true);
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("worker overlay custody protects held and unowned roots while retired roots can be collected",async()=>{
+ const {cleanRemoteRootsV1,remoteOverlayClaimV1,remoteOverlayMarkV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),root=mkdtempSync(join(tmpdir(),"fleet-owner-"));
+ try{
+  const name="w-0123456789ab",path=join(root,name),unowned="w-111111111111";mkdirSync(path);mkdirSync(join(root,unowned));const release=await remoteOverlayClaimV1(root,name);expect(release).toBeDefined();remoteOverlayMarkV1(path);
+  const held=await cleanRemoteRootsV1({base:root,checkout:"/elsewhere",stores:[],names:[name,unowned]});expect(held.removed).toEqual([]);expect(existsSync(path)).toBe(true);expect(existsSync(join(root,unowned))).toBe(true);
+  release!();const preview=await cleanRemoteRootsV1({base:root,checkout:"/elsewhere",stores:[],names:[name,unowned],dryRun:true});expect(preview.removed).toEqual([name]);expect(existsSync(path)).toBe(true);
+  const retired=await cleanRemoteRootsV1({base:root,checkout:"/elsewhere",stores:[],names:[name,unowned]});expect(retired.removed).toEqual([name]);expect(existsSync(path)).toBe(false);expect(existsSync(join(root,unowned))).toBe(true);
+  const partial="w-222222222222",partialPath=join(root,partial),birth=await remoteOverlayClaimV1(root,partial);expect(birth).toBeDefined();remoteOverlayMarkV1(partialPath);mkdirSync(partialPath);writeFileSync(join(partialPath,"partial"),"x");birth!();const recovered=await cleanRemoteRootsV1({base:root,checkout:"/elsewhere",stores:[],names:[partial]});expect(recovered.removed).toEqual([partial]);expect(existsSync(partialPath)).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("real overlay preview follows ownership and age vectors",async()=>{
+ const {landOverlayBaseV1}=await import("../../🚉️land/🟦️.ts"),{remoteOverlayClaimV1,remoteOverlayMarkV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),db=new Database(":memory:"),root=mkdtempSync(join(tmpdir(),"fleet-age-")),env={SEMIO_LAND_CACHE:join(root,"land")},base=landOverlayBaseV1(root,env),releases:(()=>void)[]=[];
+ try{
+  const rows=JSON.parse(await Bun.file(join(import.meta.dir,"🧫️fixtures/overlay-lifetime.json")).text()) as {id:string;marked:boolean;held:boolean;ageHours:number;eligible:boolean}[];
+  for(const row of rows){const name="w-"+row.id;mkdirSync(join(base,name),{recursive:true});if(row.marked)remoteOverlayMarkV1(join(base,name));if(row.held){const release=await remoteOverlayClaimV1(base,name);expect(release).toBeDefined();releases.push(release!);}const age=(Date.now()-row.ageHours*HOUR)/1000;utimesSync(join(base,name),age,age);const expected=(db.query("select ? and not ? and ?>=6 as eligible").get(row.marked,row.held,row.ageHours) as {eligible:number}).eligible===1;expect(row.eligible).toBe(expected);}
+  const result=await realFleetCollectorsV1({root,environment:env}).overlays!({dryRun:true,signal:new AbortController().signal,report:()=>{},advance:()=>{}});expect(result.items?.map(row=>row.path)).toEqual(["w-retired-old"]);
+ }finally{for(const release of releases)release();db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("real worker holds its overlay through disposal",async()=>{
+ const {landWorkerOverlayV1}=await import("../../🚉️land/👷️remote-worker/🟦️.ts"),{cleanRemoteRootsV1,remoteOverlayClaimV1}=await import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),root=mkdtempSync(join(tmpdir(),"fleet-real-worker-")),env={SEMIO_LAND_CACHE:join(root,"land")};
+ try{
+  const overlay=await landWorkerOverlayV1(root,env)({nonce:"0123456789ab0123456789ab",entries:[],read:async()=>new Uint8Array()}),base=dirname(overlay.directory),name=overlay.directory.slice(base.length+1);
+  const held=await cleanRemoteRootsV1({base,checkout:root,stores:[],names:[name]});expect(held.removed).toEqual([]);expect(existsSync(overlay.directory)).toBe(true);overlay.dispose();overlay.dispose();expect(existsSync(overlay.directory)).toBe(false);
+  let replacement:(()=>void)|undefined;for(let i=0;i<100&&!replacement;i++){replacement=await remoteOverlayClaimV1(base,name);if(!replacement)await Bun.sleep(10);}expect(replacement).toBeDefined();mkdirSync(overlay.directory);overlay.dispose();expect(existsSync(overlay.directory)).toBe(true);replacement!();
+  const collision=join(base,"w-abcdefabcdef.remote-owned");writeFileSync(collision,"previous");await expect(landWorkerOverlayV1(root,env)({nonce:"abcdefabcdef0123456789ab",entries:[],read:async()=>new Uint8Array()})).rejects.toThrow();expect(await Bun.file(collision).text()).toBe("previous");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the signed cache-host pickup plans only the served content store",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-cas-"));
+ try{
+  const host=createCasStoreV1({root:join(root,"served-cas")});
+  const retained=await host.put(new Uint8Array([5,4,3]));
+  await host.pin("collector-law",[retained.hash]);
+  const {io}=memory(),requester="g1-m14",origin="g1-server";
+  const request=createFleetCollectRequestV1({requester,target:origin,classes:vectors.cacheHost.map(row=>row.class),dryRun:true,nowMs:NOW});
+  writeFleetCollectRequestV1(io,signingOf(requester),request,NOW);
+  const pickup=createFleetCollectPickupV1({origin,io,signing:signingOf(origin),now:()=>NOW,busy:()=>null,
+   collectors:cacheHostFleetCollectorsV1(host.root,join(root,"other-home")),report:()=>{}});
+  expect(await pickup.tick()).toBe(1);
+  const result=await readFleetCollectResultV1(io,signingOf(requester),request);
+  const schema=JSON.parse(await Bun.file(SCHEMA).text());
+  const validate=new Ajv({strict:true}).compile({definitions:schema.definitions,$ref:"#/definitions/Result"});
+  expect(validate(result),JSON.stringify(validate.errors)).toBe(true);
+  expect<unknown>(result?.classes.map(({class:name,state})=>({class:name,state}))).toEqual(vectors.cacheHost);
+  expect(await host.has([retained.hash])).toEqual([true]);
+  expect(existsSync(join(root,"other-home"))).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the cache host waits for the current collector before starting its signed dry run",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-cas-lock-"));
+ const entered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();
+ const host=createCasStoreV1({root});
+ const bytes=new Uint8Array([5,4,3]),retained={hash:createHash("sha256").update(bytes).digest("hex")},object=host.objectPath(retained.hash);
+ mkdirSync(dirname(object),{recursive:true});writeFileSync(object,bytes);
+ const holding=collectCasV1({root,policy:{...CAS_POLICY_V1,checkEvery:1,progressMs:0},dryRun:true,progress:async()=>{
+  entered.resolve();await release.promise;
+ }});
+ let planned:ReturnType<FleetCollectCollectorV1>|undefined;
+ try{
+  await Promise.race([entered.promise,holding.then(result=>{throw Error(`Initial CAS collector ended before the progress barrier: ${JSON.stringify(result)}`);})]);
+  expect(existsSync(join(root,"v1","gc.lock"))).toBe(true);
+  planned=cacheHostFleetCollectorsV1(root)["content-store"]!({dryRun:true,signal:new AbortController().signal,advance:()=>{},report:()=>{}});
+  const first=await Promise.race([planned.then(()=> "collected",()=> "failed"),new Promise(resolve=>setTimeout(resolve,35,"waiting"))]);
+  expect(first).toBe("waiting");
+  release.resolve();
+  await expect(planned).resolves.toEqual({bytes:0});
+  expect(await host.has([retained.hash])).toEqual([true]);
+ }finally{
+  release.resolve();await Promise.allSettled([holding,planned]);rmSync(root,{recursive:true,force:true});
+ }
+},12000);
 
 test("the leaked-image decision table equals its fixture and an independent Python oracle on 3000 random facts",()=>{
  for(const row of vectors.decisions)expect(decideLeakedImageV1(row.facts as LeakedImageFactsV1),row.name).toEqual(row.expect as {action:"keep"|"remove";reason:never});
@@ -187,6 +282,58 @@ test("a failing collector fails only its class; a withdrawn request ends as canc
  expect(result.state).toBe("cancelled");expect(result.classes.map(row=>row.class)).toEqual(["overlays"]);
 });
 
+test("genuine collection progress renews the signed running result without completing its class",async()=>{
+ const oracle=new Ajv({strict:true}).compile({type:"object",additionalProperties:false,required:["elapsed","updated"],properties:{elapsed:{type:"integer",minimum:0},updated:{type:"integer",minimum:0}}});
+ let afterFinish:()=>void=()=>{};
+ const w=world({collectors:{"content-store":async({advance})=>{
+  afterFinish=advance;
+  for(const sample of vectors.activeProgress){
+   expect(oracle(sample)).toBe(true);
+   w.clock.at=NOW+sample.elapsed;
+   advance();
+   const row=await w.answer(request);
+   expect(row?.updatedAtMs).toBe(NOW+sample.updated);
+   expect(row?.progress).toEqual({done:0,total:1,current:"content-store"});
+   expect(await w.state(request)).toBe("running");
+  }
+  return{bytes:7};
+ }}});
+ const request=w.send(["content-store"]);
+ await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ const finished=await w.answer(request);
+ expect(finished?.state).toBe("done");
+ expect(finished?.bytes).toBe(7);
+ w.clock.at+=P.pollMilliseconds;
+ afterFinish();
+ expect(await w.answer(request)).toEqual(finished);
+});
+
+test("withdrawing a live collection reaches the active collector's cancellation signal",async()=>{
+ const w=world({collectors:{"content-store":async({advance,signal})=>{
+  w.store.io.remove(request.requester,fleetCollectNamesV1.request(request.id));
+  advance();
+  expect(signal.aborted).toBe(true);
+  return{bytes:7};
+ }}});
+ const request=w.send(["content-store"]);
+ await pickUpFleetCollectV1(w.ports("g1-m07"),createFleetCollectWorkerStateV1());
+ const finished=await w.answer(request);
+ expect(finished?.state).toBe("cancelled");
+ expect(finished?.classes.map(row=>row.state)).toEqual(["cancelled"]);
+});
+
+test("an unavailable fleet store observation does not revoke the active collector",async()=>{
+ const w=world({collectors:{"content-store":async({advance,signal})=>{
+  advance();
+  expect(signal.aborted).toBe(false);
+  return{bytes:7};
+ }}});
+ const request=w.send(["content-store"]);
+ const ports=w.ports("g1-m07");
+ await pickUpFleetCollectV1({...ports,io:{...ports.io,present:()=>undefined}},createFleetCollectWorkerStateV1());
+ expect((await w.answer(request))?.bytes).toBe(7);
+});
+
 test("the pickup is throttled to its poll interval and a worker never publishes after a final state",async()=>{
  const w=world(),pickup=createFleetCollectPickupV1(w.ports("g1-m07")),request=w.send(["overlays"]);
  expect(await pickup.tick()).toBe(1);expect(await w.state(request)).toBe("done");
@@ -262,4 +409,35 @@ test("every kept item travels with its size and reason, at most the declared max
  expect(result.state).toBe("done");expect(row.keptItems).toHaveLength(P.maximumKeptItems);
  expect(row.keptItems?.[0]).toEqual({path:"x".repeat(300),bytes:5,reason:"r".repeat(60)});expect(row.keptItems?.[1]).toEqual({path:"p0",bytes:0,reason:"young"});
  expect(fleetCollectProblemV1("Result",result)).toBeUndefined();expect(fleetCollectProblemV1("Result",{...result,classes:[{...row,keptItems:[{path:"p",bytes:1}]}]})).toBeDefined();
+});
+
+
+test("pickup owner observations are signed, request-bound and never assert a terminal or exclusive owner",async()=>{
+ const {io,dir}=memory(),requester="g1-m14",origin="g1-server",request=createFleetCollectRequestV1({requester,target:origin,classes:["content-store"],dryRun:true,nowMs:NOW});
+ const atomic={...io,writeNew:(who:string,name:string,text:string)=>{if(dir(who).has(name))return false;dir(who).set(name,text);return true;}};
+ writeFleetCollectRequestV1(atomic,signingOf(requester),request,NOW);
+ const pickup=createFleetCollectPickupV1({origin,io:atomic,signing:signingOf(origin),now:()=>NOW,busy:()=>null,ownerIdentity:()=>({pid:42,startMs:NOW-1000}),collectors:{"content-store":async()=>({bytes:0})},report:()=>{}});
+ expect(await pickup.tick()).toBe(1);
+ const observation=await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request);
+ expect<string>(observation.state).toBe(ownerVectors.oneValid);expect(observation.owners).toHaveLength(1);expect(observation.owners[0].pid).toBe(42);expect(observation.owners[0].startMs).toBe(NOW-1000);
+ const schema=JSON.parse(await Bun.file(SCHEMA).text()),validate=new Ajv({strict:true}).compile({definitions:schema.definitions,$ref:"#/definitions/PickupOwner"});
+ expect(validate(observation.owners[0]),JSON.stringify(validate.errors)).toBe(true);
+ expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),{...request,createdAtMs:request.createdAtMs+1})).state).toBe(ownerVectors.wrongRequest);
+ const name=atomic.files(origin).find(x=>x.startsWith("collect-owner-"))!,original=atomic.read(origin,name)!;
+ const lines:string[]=[];await runFleetCollectCliV1("/root",["collect","status",request.id,"--json","--lang","en"],{},line=>lines.push(line),{io:atomic,signing:signingOf(requester),machine:{originId:requester} as never,now:()=>NOW});expect(JSON.parse(lines[0]).ownerObservation.state).toBe(ownerVectors.oneValid);
+ const first=JSON.parse(original),owner={...first.owner,nonce:"f".repeat(32)},canonical=JSON.stringify(owner,Object.keys(owner).sort()),signature=signingOf(origin).sign(P.resultRole,P.ownerLabel,canonical)!.signature;
+ const second=`collect-owner-${request.id}-${owner.nonce}.json`;atomic.write(origin,second,JSON.stringify({owner,signature}));
+ expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.twoValid);atomic.remove(origin,second);
+
+ atomic.write(origin,name,original.replace("\"pid\":42","\"pid\":43"));
+ expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.tampered);
+ atomic.remove(origin,name);expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.unknown);
+});
+
+
+test("pickup observation failure preserves the independently signed result",async()=>{
+ const {io}=memory(),requester="g1-m14",origin="g1-server",request=createFleetCollectRequestV1({requester,target:origin,classes:["content-store"],dryRun:true,nowMs:NOW});
+ const atomic={...io,writeNew:()=>{throw Error("unavailable");}};writeFleetCollectRequestV1(atomic,signingOf(requester),request,NOW);
+ const pickup=createFleetCollectPickupV1({origin,io:atomic,signing:signingOf(origin),now:()=>NOW,busy:()=>null,ownerIdentity:()=>({pid:42,startMs:NOW-1000}),collectors:{"content-store":async()=>({bytes:0})},report:()=>{}});
+ expect(await pickup.tick()).toBe(1);expect<string>((await readFleetCollectPickupOwnersV1(atomic,signingOf(requester),request)).state).toBe(ownerVectors.unknown);expect((await readFleetCollectResultV1(atomic,signingOf(requester),request))?.state).toBe("done");
 });

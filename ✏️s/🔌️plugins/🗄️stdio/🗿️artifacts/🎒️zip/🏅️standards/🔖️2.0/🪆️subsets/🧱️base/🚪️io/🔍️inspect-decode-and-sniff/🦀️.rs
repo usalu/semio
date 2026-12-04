@@ -18,16 +18,11 @@ pub struct ZipCentralEntryHeader {
 /// values. Does not decompress payloads — only enough structure to validate ISO/IEC 21320-1 header
 /// policy against wire bytes.
 pub fn inspect_zip_central_entry_headers(data: &[u8]) -> Result<Vec<ZipCentralEntryHeader>, ZipError> {
-    let eocd = find_eocd(data)?;
-    let loc = resolve_central_directory(data, eocd)?;
-    let cd_end = loc.cd_offset.checked_add(loc.cd_size).ok_or_else(|| ZipError::Malformed("central-directory range overflows".into()))?;
-    if cd_end > data.len() {
-        return Err(ZipError::Malformed("central directory out of range".into()));
-    }
-
-    let mut out = Vec::with_capacity(loc.count);
-    let mut pos = loc.cd_offset;
-    for _ in 0..loc.count {
+    let directory = open_zip_directory(data)?;
+    let data = &data[..directory.end];
+    let mut out = Vec::with_capacity(directory.count);
+    let mut pos = directory.offset;
+    for _ in 0..directory.count {
         if read_u32(data, pos)? != SIG_CENTRAL {
             return Err(ZipError::BadSignature { what: "central directory header", at: pos });
         }
@@ -62,21 +57,64 @@ pub const SIG_EOCD: u32 = 0x0605_4b50;
 const SIG_EOCD64_LOCATOR: u32 = 0x0706_4b50;
 
 const SIG_EOCD64_RECORD: u32 = 0x0606_4b50;
+const ZIP64_RECORD_PREFIX_BYTES: usize = 12;
+const ZIP64_RECORD_PAYLOAD_MIN_BYTES: usize = 44;
+const CENTRAL_HEADER_BYTES: usize = 46;
 
 pub const SIG_DATA_DESCRIPTOR: u32 = 0x0807_4b50;
 
-fn find_eocd(data: &[u8]) -> Result<usize, ZipError> {
-    if data.len() < 22 {
-        return Err(ZipError::Truncated("archive shorter than a bare EOCD record"));
+/// 🧭️ Searches from the end of one immutable ZIP byte image for its end-of-central-directory record.
+pub struct ZipDirectoryLocator {
+    length: usize,
+    candidates: std::ops::RangeInclusive<usize>,
+    located: Option<usize>,
+}
+
+impl ZipDirectoryLocator {
+    /// 📏️ Bounds the search to the largest end record and archive comment permitted by ZIP.
+    pub fn new(length: usize) -> Result<Self, ZipError> {
+        let last = length.checked_sub(22).ok_or(ZipError::Truncated("archive shorter than a bare EOCD record"))?;
+        let first = last.saturating_sub(usize::from(u16::MAX));
+        Ok(Self { length, candidates: first..=last, located: None })
     }
-    let max_comment = 65535usize;
-    let start = data.len().saturating_sub(22 + max_comment);
-    for i in (start..=data.len() - 22).rev() {
-        if read_u32(data, i)? == SIG_EOCD && i + 22 + read_u16(data, i + 20)? as usize == data.len() {
-            return Ok(i);
+
+    /// ⏱️ Examines at most one possible end-record position per work unit.
+    pub fn advance(&mut self, data: &[u8], maximum_work: usize) -> Result<(usize, bool), ZipError> {
+        self.check_length(data)?;
+        let mut used = 0;
+        while used < maximum_work && self.located.is_none() {
+            let Some(at) = self.candidates.next_back() else { break };
+            used += 1;
+            if read_u32(data, at)? == SIG_EOCD && self.length - at - 22 == usize::from(read_u16(data, at + 20)?) {
+                self.located = Some(at);
+            }
         }
+        Ok((used, self.located.is_some() || self.candidates.is_empty()))
     }
-    Err(ZipError::BadSignature { what: "EOCD", at: data.len() })
+
+    /// 📂️ Reads the located directory once the scan succeeds, or reports an exhausted search.
+    pub fn directory(&self, data: &[u8]) -> Result<Option<ZipDirectory>, ZipError> {
+        self.check_length(data)?;
+        self.offset()?.map(|offset| open_zip_directory_at(data, offset)).transpose()
+    }
+
+    fn check_length(&self, data: &[u8]) -> Result<(), ZipError> {
+        if data.len() == self.length { return Ok(()); }
+        Err(ZipError::Malformed("archive extent changed during central-directory search".into()))
+    }
+
+    fn offset(&self) -> Result<Option<usize>, ZipError> {
+        if self.located.is_none() && self.candidates.is_empty() {
+            return Err(ZipError::BadSignature { what: "EOCD", at: self.length });
+        }
+        Ok(self.located)
+    }
+}
+
+fn find_eocd(data: &[u8]) -> Result<usize, ZipError> {
+    let mut locator = ZipDirectoryLocator::new(data.len())?;
+    locator.advance(data, usize::MAX)?;
+    locator.offset()?.ok_or(ZipError::BadSignature { what: "EOCD", at: data.len() })
 }
 
 /// 📍 Resolved central-directory location, disambiguated from ZIP64 records when the classic
@@ -85,6 +123,7 @@ struct CentralDirLocation {
     pub(super) count: usize,
     pub(super) cd_size: usize,
     pub(super) cd_offset: usize,
+    pub(super) end_record_offset: usize,
     pub(super) comment: String,
     pub(super) comment_utf8: bool,
 }
@@ -109,28 +148,36 @@ fn resolve_central_directory(data: &[u8], eocd: usize) -> Result<CentralDirLocat
 
     let needs_zip64 = count16 == 0xFFFF || cd_size32 == 0xFFFF_FFFF || cd_offset32 == 0xFFFF_FFFF;
     if !needs_zip64 {
-        return Ok(CentralDirLocation { count: count16 as usize, cd_size: cd_size32 as usize, cd_offset: cd_offset32 as usize, comment, comment_utf8 });
+        return Ok(CentralDirLocation { count: count16 as usize, cd_size: cd_size32 as usize, cd_offset: cd_offset32 as usize, end_record_offset: eocd, comment, comment_utf8 });
     }
 
     if eocd < 20 || read_u32(data, eocd - 20)? != SIG_EOCD64_LOCATOR {
         return Err(ZipError::Malformed("ZIP64 sentinel in EOCD but no ZIP64 locator record precedes it".into()));
     }
     let locator = eocd - 20;
-    let record_offset = read_u64(data, locator + 8)? as usize;
-    if read_u32(data, record_offset)? != SIG_EOCD64_RECORD {
+    let record_offset = usize_from_u64(read_u64(data, locator + 8)?, "ZIP64 end record offset")?;
+    let record = data.get(record_offset..locator).ok_or(ZipError::Truncated("ZIP64 end record"))?;
+    if record.len() < ZIP64_RECORD_PREFIX_BYTES + ZIP64_RECORD_PAYLOAD_MIN_BYTES {
+        return Err(ZipError::Truncated("ZIP64 end record"));
+    }
+    if read_u32(record, 0)? != SIG_EOCD64_RECORD {
         return Err(ZipError::BadSignature { what: "EOCD64 record", at: record_offset });
     }
-    if read_u32(data, record_offset + 16)? != 0 || read_u32(data, record_offset + 20)? != 0 || read_u32(data, locator + 4)? != 0 || read_u32(data, locator + 16)? != 1 {
+    let payload_length = usize_from_u64(read_u64(record, 4)?, "ZIP64 end record payload length")?;
+    if !(ZIP64_RECORD_PAYLOAD_MIN_BYTES..=record.len() - ZIP64_RECORD_PREFIX_BYTES).contains(&payload_length) {
+        return Err(ZipError::Malformed("ZIP64 end record payload length is out of range".into()));
+    }
+    if read_u32(record, 16)? != 0 || read_u32(record, 20)? != 0 || read_u32(data, locator + 4)? != 0 || read_u32(data, locator + 16)? != 1 {
         return Err(ZipError::UnsupportedMultiDisk);
     }
-    let disk_entries = read_u64(data, record_offset + 24)?;
-    let total_entries = read_u64(data, record_offset + 32)?;
-    let cd_size = read_u64(data, record_offset + 40)?;
-    let cd_offset = read_u64(data, record_offset + 48)?;
+    let disk_entries = read_u64(record, 24)?;
+    let total_entries = read_u64(record, 32)?;
+    let cd_size = read_u64(record, 40)?;
+    let cd_offset = read_u64(record, 48)?;
     if disk_entries != total_entries || total_entries > usize::MAX as u64 || cd_size > usize::MAX as u64 || cd_offset > usize::MAX as u64 {
         return Err(ZipError::UnsupportedZip64Write);
     }
-    Ok(CentralDirLocation { count: total_entries as usize, cd_size: cd_size as usize, cd_offset: cd_offset as usize, comment, comment_utf8 })
+    Ok(CentralDirLocation { count: total_entries as usize, cd_size: cd_size as usize, cd_offset: cd_offset as usize, end_record_offset: record_offset, comment, comment_utf8 })
 }
 //#endregion Eocd
 
@@ -147,10 +194,13 @@ pub struct ZipDirectory {
 
 /// 🔭️ Locates and bounds the central directory without touching any member payload.
 pub fn open_zip_directory(data: &[u8]) -> Result<ZipDirectory, ZipError> {
-    let eocd = find_eocd(data)?;
+    open_zip_directory_at(data, find_eocd(data)?)
+}
+
+fn open_zip_directory_at(data: &[u8], eocd: usize) -> Result<ZipDirectory, ZipError> {
     let loc = resolve_central_directory(data, eocd)?;
     let cd_end = loc.cd_offset.checked_add(loc.cd_size).ok_or_else(|| ZipError::Malformed("central-directory range overflows".into()))?;
-    if cd_end > data.len() {
+    if cd_end > loc.end_record_offset || loc.count > loc.cd_size / CENTRAL_HEADER_BYTES {
         return Err(ZipError::Malformed("central directory out of range".into()));
     }
     Ok(ZipDirectory { count: loc.count, offset: loc.cd_offset, end: cd_end, comment: loc.comment, comment_utf8: loc.comment_utf8 })

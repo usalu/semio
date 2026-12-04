@@ -218,6 +218,9 @@ def analyze(policy, facts):
                 add("capacity.wait-long", "error", w["operation"])
             elif w["waitedSeconds"] >= c["waitWarnSeconds"]:
                 add("capacity.wait-long", "warn", w["operation"])
+        for g in cap_grants:
+            if "orphaned" in g:
+                add("capacity.grant-orphaned", "warn", g["operation"])
         if cap_waiters:
             for g in cap_grants:
                 if g["heldSeconds"] >= c["idleGrantSeconds"] and g["observedMegabytes"] is not None and g["reservedMegabytes"] > 0 and g["observedMegabytes"] * 100 < g["reservedMegabytes"] * c["idleObservedPercent"]:

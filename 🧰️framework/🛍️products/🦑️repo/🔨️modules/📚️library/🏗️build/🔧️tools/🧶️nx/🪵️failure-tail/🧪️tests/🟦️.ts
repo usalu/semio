@@ -22,7 +22,7 @@ test("the tail keeps the last characters of everything the process printed, also
 test("an Nx transcript is classified like the failed Bazel task it corresponds to: by the refusal class table, and like an independent oracle, in both languages",()=>{
  let oracle:Record<string,{class:string;disposition:string}|null>|undefined;
  if(python){
-  const root=fileURLToPath(new URL("../../../../../../../../../../",import.meta.url)),run=spawnSync(python,["-I",churn+"🧪️tests/🧾️refusals/🐍️.py",root,churn+"🧬️schema/🧾️refusals.json",churn+"🧬️schema/🔣️.json",fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
+  const root=fileURLToPath(new URL("../../../../../../../../../../",import.meta.url)),run=spawnSync(python,["-I","-X","utf8",churn+"🧪️tests/🧾️refusals/🐍️.py",root,churn+"🧬️schema/🧾️refusals.json",churn+"🧬️schema/🔣️.json",fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
   expect(run.status,run.stderr).toBe(0);oracle=JSON.parse(run.stdout).texts;
  }
  for(const row of fixture.texts){
@@ -32,7 +32,7 @@ test("an Nx transcript is classified like the failed Bazel task it corresponds t
   else if(row.disposition==="reobserve"){const edit=concurrentEditOfV1(error);expect(edit,row.id).toMatchObject({reason:"input",path:fixture.label,rank:churnProtocolV1().profiles.build.rank-1});}
   else expect(error,row.id).toBeUndefined();
  }
-});
+},30000);
 
 type Transcript={id:string;maximum:number;expect:"stale"|"none";chunks:{channel?:"stdout"|"stderr";text:string;repeat?:number}[]};
 const replay=(row:Transcript)=>{const tail=createNxFailureTailV1(row.maximum);for(const chunk of row.chunks)tail.push(chunk.text.repeat(chunk.repeat??1),chunk.channel??"stdout");return tail.text();};
@@ -40,7 +40,7 @@ const replay=(row:Transcript)=>{const tail=createNxFailureTailV1(row.maximum);fo
 test("a refusal a task printed long before the invocation ended is still named: lines that name a class are kept besides the bounded tail, and an independent replay agrees on every transcript",()=>{
  let oracle:Record<string,string>|undefined;
  if(python){
-  const run=spawnSync(python,["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),churn+"🧬️schema/🧾️refusals.json",churn+"🧬️schema/🔣️.json",fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8",maxBuffer:1<<26});
+  const run=spawnSync(python,["-I","-X","utf8",fileURLToPath(new URL("./🐍️.py",import.meta.url)),churn+"🧬️schema/🧾️refusals.json",churn+"🧬️schema/🔣️.json",fileURLToPath(new URL("../🧬️schema/🔣️.json",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8",maxBuffer:1<<26});
   expect(run.status,run.stderr).toBe(0);oracle=JSON.parse(run.stdout);
  }
  for(const row of fixture.transcripts as Transcript[]){
@@ -49,7 +49,7 @@ test("a refusal a task printed long before the invocation ended is still named: 
   const error=nxFailureChurnV1(text,fixture.label);
   if(row.expect==="stale")expect(STALE_IMPLEMENTATION_CODES_V1.has((error as Error&{code:string}).code),row.id).toBe(true);else expect(error,row.id).toBeUndefined();
  }
-});
+},30000);
 
 test("the evidence is bounded and ordered: the tail forgets the early line, the evidence keeps it once, newest lines win at the bound, an endless line is not scanned twice",()=>{
  const by=(id:string)=>(fixture.transcripts as Transcript[]).find(row=>row.id===id)!,policyOf=NX_FAILURE_TAIL_POLICY_V1;

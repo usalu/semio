@@ -80,12 +80,16 @@ impl Registry {
             Self::tools(&mut scope, &mut entries, &declaration.tools, &owner, &keys, &|id| format!("ticket:{}/{id}", ticket.id), Kind::Ticket);
             Self::compounds(&mut scope, &mut entries, &declaration.compounds, &owner, &keys, &|id| format!("ticket:{}/{id}", ticket.id), Kind::Ticket);
         }
-        let fixed = [("goals", "list", RepoAction::GoalsList), ("goals", "tree", RepoAction::GoalsTree), ("tree", "monorepo", RepoAction::TreeMonorepo), ("tree", "goal", RepoAction::TreeGoal), ("tree", "statute", RepoAction::TreeStatute), ("tree", "territory", RepoAction::TreeTerritory), ("statutes", "catalog", RepoAction::StatutesCatalog), ("draft", "start", RepoAction::DraftStart { title: String::new() }), ("draft", "discard", RepoAction::DraftDiscard { slug: String::new() })];
+        let fixed = [("tickets", "open", RepoAction::TicketOpen { title: String::new(), goal: String::new(), prompt: String::new(), client: String::new() }), ("goals", "list", RepoAction::GoalsList), ("goals", "tree", RepoAction::GoalsTree), ("tree", "monorepo", RepoAction::TreeMonorepo), ("tree", "goal", RepoAction::TreeGoal), ("tree", "statute", RepoAction::TreeStatute), ("tree", "territory", RepoAction::TreeTerritory), ("statutes", "catalog", RepoAction::StatutesCatalog), ("draft", "start", RepoAction::DraftStart { title: String::new() }), ("draft", "discard", RepoAction::DraftDiscard { slug: String::new() })];
         let scopes = dashboard_repo_domain::ANALYZE_SCOPES.iter().map(|(scope, _)| ("analyze", *scope, RepoAction::Analyze { scope: (*scope).to_string(), policy: None }));
         for (verb, key, action) in fixed.into_iter().chain(scopes) {
             let mutating = action.mutates();
             let mut entry = Entry::new(Draft { id: format!("repo:{}", dashboard_repo_domain::action_key(&action)), kind: Kind::Repo, verb: verb.into(), path: vec![segment(key, key)], owner: Vec::new(), subject: key.into(), qualifier: String::new(), long_running: false, source: "", own: Vec::new(), action: Action::Repo(action) });
             entry.mutating = mutating;
+            if key == "open" {
+                entry.title = Some(LocalizedText::of("Open Ticket", "Ticket Öffnen"));
+                entry.description = Some(LocalizedText::of("Create a repository ticket with its first work request.", "Erstelle ein Repository-Ticket mit seinem ersten Arbeitsauftrag."));
+            }
             match key { "start" => { entry.title = Some(LocalizedText { en: "Start Draft".into(), de: "Entwurf Beginnen".into() }); }, "discard" => { entry.title = Some(LocalizedText { en: "Discard Draft".into(), de: "Entwurf Verwerfen".into() }); }, _ => {} }
             match key { "start" => entry.description = Some(LocalizedText { en: "Create an empty local draft for notes and unfinished work.".into(), de: "Erstelle einen leeren lokalen Entwurf für Notizen und laufende Arbeit.".into() }), "discard" => entry.description = Some(LocalizedText { en: "Remove the selected draft and its contents after confirmation.".into(), de: "Entferne den ausgewählten Entwurf samt Inhalt nach Bestätigung.".into() }), _ => {} }
             entries.push(entry);
@@ -101,7 +105,7 @@ impl Registry {
         let mut definitions: Vec<String> = facts.projects.iter().filter(|project| !project.manifest.is_empty()).map(|project| project.manifest.clone()).chain(GRAPH_OWNERS.iter().map(|owner| (*owner).to_string())).collect();
         definitions.sort(); definitions.dedup();
         let mut source_projects = facts.projects.iter().filter(|project| source_path(&project.root)).map(|project| (project.name.clone(), project.root.clone())).collect::<Vec<_>>(); source_projects.sort(); source_projects.dedup();
-        let mut registry = Self { root: root.to_path_buf(), source_projects, source_discovery: std::sync::Mutex::new(HashMap::new()), source_cancelled: std::sync::Mutex::new(HashSet::new()), entries, index, axes, axes_source, problems, catalog_configured: facts.catalog_configured || !facts.playgrounds.is_empty(), graph_unpublished: facts.graph_unpublished, definitions, basis: std::sync::Mutex::new(None) };
+        let mut registry = Self { root: root.to_path_buf(), source_projects, source_discovery: std::sync::Mutex::new(HashMap::new()), source_cancelled: std::sync::Mutex::new(HashSet::new()), entries, index, axes, axes_source, problems, catalog_configured: facts.catalog_configured || !facts.playgrounds.is_empty(), graph_unpublished: facts.graph_unpublished, definitions, ticket_sources: HashMap::new(), basis: std::sync::Mutex::new(None) };
         registry.settle();
         registry
     }

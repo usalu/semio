@@ -1,0 +1,69 @@
+# Mounted retained-source cancellation
+
+Added the cancellation law to the same registered fixture as the native scalar Store smoke. It opens the neutral 64-sheet workbook through the real mounted document archive route. The test binds the cursor to the Store root, takes a native original read from that Store, and passes the typed read and its lease/generation/revision predicate into the live retained cursor.
+
+The driver cancels after a revision page has been allocated and a further unit of frame work has completed. It asserts exact cursor and source identity, a balanced frame release receipt, rejection of further cursor use, and return of the original lease into the Store registry. It also checks that the original root, generation, revision, and applied mutation history stay unchanged and that Calamine reads the expected empty sheet in the encoded workbook. The mounted fixture's close still drives the real Store close, including queued returned-read maintenance.
+
+This tests a mounted original source with a fixture-driven revision poll. The production array action still needs to take the read through its real retained command source turn, finance its polls with the native StepContext, dispatch the registered cancellation, and verify exact terminal ownership. The read-only audit identifies why the existing operation-progress view alone cannot prove which Store lease was captured.
+
+The test parsed with the pinned Rust formatter and passed a scoped Git diff check. The running managed suites were sealed before this edit. A fresh registered run is still required.
+
+
+## Exact Store reclamation
+
+The registered law now funds typed-to-erased transfer and uses the active erased read's paid return operation. That call produces an exact slot and generation witness. The test pumps the actual mounted Store's returned-read issuer and closes each admitted retirement frame through the original fixture context. It requires the exact witness to become terminal while the Store is alive. Then it admits and retires the witness itself under the same context. The test releases its separate snapshot alias before the pump, and checks the Store's generation and revision again after reclamation.
+
+The live snapshot-read package includes the paid erased method and the witness retirement implementation through an explicit path module. The typed return operation is separate. The managed package run still needs to execute this test; the worksheet future's manual fixture mailbox still leaves the production command scheduler and its paid poll integration open.
+
+## Registered array action cancellation and recovery law
+
+The registered mounted Store target now includes an acceptance law that seeds worksheet precedent cells through the normal scalar action, starts create-array-formula through the registry and waits for at least two visible completed units under bounded mounted turns. It reads the exact operation and generation from the mounted worksheet's rendered Cancel binding, verifies that a stale generation cannot cancel the observed live operation, and dispatches the exact binding through the same fixture action door. The law requires a Terminal lane, no fault, unchanged snapshot and history, and the original outstanding Store read count. It then drives fresh host publication turns and checks for late results. The separate issuer law covers the returned read's exact identity and funded retirement.
+
+The resulting cancellation archive is independently reopened by Calamine to check that the precedent cells remain and the array formula is absent. An identical retry must commit once. Calamine checks the anchor formula and all three cached values from the new archive. SQLite independently derived 6, 9 and 12 from the neutral fixture's source values 2, 3 and 4 and multiplier 3. Rust parsing, scoped whitespace checks and focused repo limits succeeded. The mounted cancellation law has not run. The Base factory still uses the default bounded reducer, which cannot satisfy the two-unit assertion; the final worker must tie the visible progress to valid retained work.
+
+The original read owner now lends a crate-private borrowed issuer only for the same physical StepContext and actual Store lease, generation, revision and snapshot address. A stale read is refused for active work and remains available to the matching retirement source. The isolated live-source harness passed all of those cases, including foreign binding and drained ownership. The scratch dispatcher will consume this boundary.
+
+## Mounted worksheet ingress and source-ordered close
+
+The live commands package now composes typed array input, bounded validation and expression compaction, captured Store read, and cursor backing publication. Each ingress call either yields or drives one admitted child action. The resident ingress also reports its next operation and close demand. It keeps the original worksheet lease and cursor allocation identity together and rejects a substituted owner. The Store's borrowed snapshot suffices for cursor retirement, so operation teardown can use the live issuer read directly without asking the generic command close method for another Arc. Close releases cursor backing before returning the original Store read, then retires remaining command fields.
+
+The mounted issued-read test now drives this composition through capped one-item turns. It returns cursor and read from the pinned revision into the same ingress ownership slots, then verifies complete retirement and unchanged workbook contents. The same test also drives the live shared poll-control lifecycle. The mounted source now uses the real future backing, control and one-item revision driver for the cancelled traversal and owner handback. The mounted source subsequently replaced its fixture scratch reserve with the same issued-source allocation, copy, installation, and retirement path used by the command owner. The public registered array cancellation law remains a separate acceptance test.
+
+The isolated ingress harness builds the actual field parser, input lifecycle and ingress composition against shaped Store and cursor children. It exercises short grants and closure at 64 frontiers, including successful formula handoff and a foreign snapshot refusal. The separate cursor birth harness compiles the live framework backing and actual cursor adapter. The live read-owner harness covers exact issuer identity and stale retirement. The managed library and mounted test run in progress sealed before these changes, so a fresh managed run is still required.
+
+The formula work admission now quotes its minimum one-byte transfer plus offset. Actual compaction uses the available fuel and copy grant after admission. The latest shaped input suite passed five tests, including a 256-byte formula accepted under the one-byte entry and refusal to close while the original owners are in flight. The separate real backing harness passed both cursor birth laws.
+
+Receipt refusal retains physical owners, which remain eligible for their original retirement sequence. Framework StepContext records observed progress and attempts the Source return-budget record before returning a refusal. The isolated cursor test now mirrors that ordering and verifies the recorded capacity of the retained backing. A blanket repost would risk charging the same work twice. Genuine ledger failures remain framework-level refusal paths.
+
+
+## Issued scratch and worksheet authority
+
+The command package now captures a scratch request only for the cursor that ingress published with the same Store-issued lease. It lends the actual read to the scratch owner, keeps any newly allocated backing resident after refusal, and uses one-item turns for allocation, each copy, installation, release of the original backing and selection retirement. A stale epoch refuses ordinary progress but the exact issuer can still fund close. Output buffers use a separate first-allocation guard and report the actual allocation marker. The mounted issued-read case no longer calls its fixture-only scratch allocator.
+
+The address handoff now issues the completed worksheet authority in a paid original turn, moves the existing buffers, and lets preview borrow its exact authorized output slot. Its cancellation first removes the weak snapshot binding while the original Store read is live, then uses the Store retirement owner to release the address fields. Error paths at this boundary use static diagnostics.
+
+The independent wrapper harness compiled the live commands scratch and authority adapters together with actual scratch selection and growth, using shaped host and worksheet output fixtures. Four tests passed, including denial of a foreign physical source and a different cursor on the same snapshot, short grants, release across all scratch cuts, exact fresh output allocation, and transfer of the original address pointer followed by stale-epoch retirement. The inner scratch harness covered all four scratch buffer types and measured the allocation and release witness. Rust parsing and focused source checks passed. The managed native seal predates these changes.
+
+Ten public array calculation laws now run under the existing calculation_laws integration target. Their test names, expected values, and neutral fixture references are preserved. This brings the Base model test closure from 3,998 to 3,836 active lines. The moved target still needs a current native run.
+
+## Resident discovery and revision completion witness
+
+The live commands package now drives lookup, scratch selection and growth, first output capacity, and address authority through a single discovery owner. It holds each outcome until its next paid action or original retirement. A parked revision outcome counts as live even when scratch and authority are empty. Close requires the same issued cursor and Store lease, releases scratch or authority first, and then clears that outcome under the same source.
+
+Revision acknowledgement requires the next retained completion count on the exact returned cursor and current issuer read. Only successful installation by the paid revision worker increments this count. Merely beginning a cold traversal or cancelling the retained worker does not make the frontier acknowledgeable. The registered worksheet cursor law now checks the count through both the sheetData and shared-string revisions and still compares their final address with the cold canonical result.
+
+The resident revision session is mounted in commands. It derives its next operation from the actual control, allocation, future, driver, and retirement owners. Its shaped host law exercised normal completion and cancellation cuts 0–24 with exact one-item quotes and zero-item denials. The extracted actual revision traversal matched the independent XML hash 009ca3bd353c381b. The discovery and scratch adapter harness passed five tests, including premature acknowledgement and completion through funded output allocation. That harness shapes the outer worksheet host while compiling the live command wrappers and scratch primitives.
+
+The mounted Store target now has a positive session case as well as the existing cancellation case. The positive case waits for the real issued workbook cursor, drives paid session birth, successful handback and session release, resumes discovery to worksheet authority, and closes the original read. The cancellation case rejects acknowledgement after handback and funds retirement of the parked outcome before closing the original read. Neither new mounted case has run natively. The existing managed invocation remains active on an earlier source seal.
+
+Current inferences test closure is 3,991 of 4,000 active lines. The current commands closure is 3,202 of 4,000. Scoped parse and whitespace checks passed.
+
+## Array worksheet command work and preview close
+
+The commands crate now composes typed input, worksheet discovery, a resident retained revision session, exact handback, and preview admission in the same work owner. It accepts a typed original command and provides immutable work and close quotes. Once a revision has moved the cursor and read into the pinned future, close uses its retained authority and needs no external snapshot Arc or operation metadata. Formula and address owners remain resident and retire through their original source. Store-bound lookup progress is distinct from input progress, revision allocation and metadata progress. The eventual hosted command must use the lookup result to count completed traversal units.
+
+The preview retirement adapter captures the exact Store lease and snapshot allocation, admits stale-issuer close, pays each scratch release, and retires the address/formula and strong Store alias through the Store's owned and shared retirement paths. The mounted Store target now includes one case that cancels while the read is inside the revision and one that completes preview and retires it before closing the original work. Both use a one-item loan for each action. They are authored and parsed, with fresh native execution pending.
+
+The shaped worksheet-worker harness compiled the new coordinator and live discovery, scratch, and authority adapters. Six tests passed, including short-grant denial and closure at 64 prefixes, normal formula pointer and worksheet authority handoff, and rejection of a foreign physical source. The direct session harness separately exercised actual pinned child work and owner-independent stale retirement. The preview adapter's detached law uses shaped preview and Store helpers. Scoped diff and source policy checks passed, with commands at 3,614 of 4,000 active test lines.
+
+The managed Base run reached XLSX compilation on its earlier source seal and remains active. Registration, bounded overlap completion, numeric evaluation and atomic mutation publication are still required for the end-to-end array command gate.

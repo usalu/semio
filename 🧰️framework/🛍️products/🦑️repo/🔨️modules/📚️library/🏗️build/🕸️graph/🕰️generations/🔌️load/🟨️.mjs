@@ -1,3 +1,4 @@
+import {profileMarkV1,profilePhaseV1} from "../../../⏱️profile/🟨️.mjs";
 import{createBoundedCacheV1}from"../../../🧊️bounded/🟨️.mjs";
 import{buildRepairCommandV1}from"../../../⚙️operations/🔤️options/🟦️.ts";
 import{createHash}from"node:crypto";
@@ -415,9 +416,9 @@ export async function expandInChunksV1(projects,expand,{maximumProjects,maximumB
 }
 
 /** 🌊️ The streaming twin of {@link expandInChunksV1}: the same fixed project and UTF8 byte groups, formed from `[name, node]` pairs as they arrive, so the raw nodes of a group are released as soon as the group is expanded and only the expanded projects accumulate. */
-export async function expandStreamV1(entries,expand,{maximumProjects,maximumBytes}){
+export async function expandStreamV1(entries,expand,{maximumProjects,maximumBytes},consume){
  const result={};
- const pass=async group=>{Object.assign(result,await expand(Object.fromEntries(group)));};
+ const pass=async group=>{const expanded=await expand(Object.fromEntries(group));if(consume)await consume(expanded);else Object.assign(result,expanded);};
  let group=[],bytes=0;
  for await(const entry of entries){const size=Buffer.byteLength(JSON.stringify(entry[1]));if(group.length&&(group.length>=maximumProjects||bytes+size>maximumBytes)){await pass(group);group=[];bytes=0;}group.push(entry);bytes+=size;}
  if(group.length)await pass(group);
@@ -559,10 +560,12 @@ export function generationAgeTextV1(seconds){
  return[days?days+" d":"",days||hours?hours+" h":"",minutes+" min"].filter(Boolean).join(" ");
 }
 
-/** 🕰️ The age in seconds of the sealed generation whose manifest is `digest`: the modification time of its manifest file, the moment a builder published it; undefined when the file cannot be listed. */
+/** 🕰️ Reads the publication time through the retained port for the selected immutable manifest. */
 export async function generationAgeSecondsV1(fs,root,digest,nowMs){
- const rows=await fs.list(join(root,GENERATION_POLICY_V1.manifests)).catch(()=>undefined),row=rows?.find(file=>file.name===digest+".json");
- return row?.modifiedMs===undefined?undefined:Math.max(0,Math.round((nowMs-row.modifiedMs)/1000));
+ if(!/^[a-f0-9]{64}$/u.test(digest))return undefined;
+ const directory=join(root,GENERATION_POLICY_V1.manifests),filename=digest+".json";
+ const modified=fs.modifiedAt?await fs.modifiedAt(join(directory,filename)).catch(()=>undefined):(await fs.list(directory).catch(()=>undefined))?.find(file=>file.name===filename)?.modifiedMs;
+ return modified===undefined?undefined:Math.max(0,Math.round((nowMs-modified)/1000));
 }
 
 /** 🔭️ Words, in `language`, how far the whole read of this machine is: `builder` is the holder of the graph builder custody (`{phase,done,total,heldSeconds}`) or null when none runs. */
@@ -658,13 +661,24 @@ async function smallPlanFromRecordsV1(host,{implementation,load,roots}){
 /** 🕰️ Loads the all-workspace graph (a command whose front door offered a yield ticket and that only waits for a peer's build ends instead of waiting: see `../🛌️yield`), the closure of some projects, or the slice of a selected scope (tasks or literal owners) from the newest sealed generation; `lean` answers only project and target names. A shared reader verifies and serves it without ever taking a writer; only a stale or missing generation enters the builder custody, where a holder that finds the work done by a peer serves that generation. Complete derived answers stay within this load and store root; each fresh attempt rechecks their support and compares them to its current rows.
  * `host` binds the repository: `release()` (optional: drops the in-process caches a construction filled, called once the graph is assembled so a process that goes on to run for hours keeps only the graph), `identity()`, `implementationRows()`, `withShared(body)`, `withBuilder(body)`, `storeOptions(store, control)`, `membership(previous, signal)`, `discoverPart(spec, signal)`, `expand(projects, control)`, `expansionLimits`, `readGraph(value)`, `readLean(value)`, `clock(control)`, `say(key, fields)` and the constants `workspaceRoot`, `namedInputs`, `registryDigest`, `signal`.
  */
-export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,externalInputs=[],rowsOnly=false,seed}={}){
- externalInputs=readGenerationExternalInputsV1(externalInputs);
- await host.preflight?.();
- const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await host.identity(),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await host.implementationRows():[],implementation=implementationDigestV1(rows),scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes};
- const wholeCurrent=policy==="current"&&roots===undefined&&pin===undefined;
- if(sealedOnly&&(policy!=="current"||closure===undefined||slice!==undefined||pin!==undefined))throw Error("A current unpinned generation closure is required");
- host.scope?.(roots===undefined&&pin===undefined);
+export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedOnly=false,selection,slice,lean,pin,catalogue,project,assembleCurrent,headOnly=false,externalInputs=[],rowsOnly=false,seed,overlayOnly=false}={}){
+ const catalogueRead=policy==="current"&&lean&&catalogue!==undefined;
+ const currentPhase=(name,body)=>catalogueRead?profilePhaseV1("graph.current."+name,body):body();
+ if(overlayOnly){
+  const tasks=selection?.kind==="tasks"&&Array.isArray(selection.tasks)?selection.tasks:[],valid=tasks.length>0&&tasks.every(task=>task&&typeof task.project==="string"&&task.project&&typeof task.target==="string"&&task.target);
+  const roots=valid?[...new Set(tasks.map(task=>task.project))].sort(compareCodePointsV1):[];
+  if(policy!=="fresh"||sealedOnly||rowsOnly||lean||pin!==undefined||!valid||!slice||!Array.isArray(slice.roots)||canonicalJsonV1(slice.selection)!==canonicalJsonV1(selection)||canonicalJsonV1([...new Set(slice.roots)].sort(compareCodePointsV1))!==canonicalJsonV1(roots)||typeof host.withOverlay!=="function")throw Object.assign(Error("A fresh selected task overlay is required"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+ }
+ let initial;
+ try{
+  externalInputs=readGenerationExternalInputsV1(externalInputs);await currentPhase("preflight",()=>host.preflight?.());
+  const requestedAt=graphQueueRequestedAtV1()??Date.now(),identity=await currentPhase("identity",()=>host.identity()),roots=slice?[...new Set(slice.roots)]:closure?[...new Set(closure)]:undefined,rows=pin===undefined?await currentPhase("implementation",()=>host.implementationRows()):[],implementation=implementationDigestV1(rows),scoped=scopeImplementationRowsV1(rows),limits=host.expansionLimits??{maximumProjects:GENERATION_POLICY_V1.expansionMaximumProjects,maximumBytes:GENERATION_POLICY_V1.expansionMaximumBytes},wholeCurrent=policy==="current"&&roots===undefined&&pin===undefined;
+  if(assembleCurrent&&(!wholeCurrent||lean||selection!==undefined||headOnly||rowsOnly||overlayOnly||externalInputs.length))throw Error("Whole current generation assembly required");
+  if(headOnly&&(!wholeCurrent||lean||project!==undefined||selection!==undefined||rowsOnly||overlayOnly||externalInputs.length))throw Error("Whole current generation head required");
+  if(sealedOnly&&(policy!=="current"||closure===undefined||slice!==undefined||pin!==undefined))throw Error("A current unpinned generation closure is required");
+  host.scope?.(roots===undefined&&pin===undefined);initial={requestedAt,identity,roots,rows,implementation,scoped,limits,wholeCurrent};
+ }catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
+ const{requestedAt,identity,roots,rows,implementation,scoped,limits,wholeCurrent}=initial;
  const answersByRoot=new Map(),deniedRepairs=new Set();let pointer,published=false,repairs=0,carried,sealedAgeSeconds,fetchOnly=false;
  const attempt=async(builder,store,control,expectedHead,repair,localHead,overlay=false)=>{
   const options=host.storeOptions(store,control),writer=builder&&!fetchOnly;
@@ -673,9 +687,9 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
    const current=bytes&&readGenerationPointerV1(bytes);
    if(current?.generation!==localHead.generation||current.manifest!==localHead.manifest)return;
   }
-  if(!localHead&&!sealedOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
+  if(!localHead&&!sealedOnly&&!overlayOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
   let answers=answersByRoot.get(options.root);if(!answers)answersByRoot.set(options.root,answers=createAnswersV1({root:options.root,fs:options.fs,durable:options.durableAnswers!==false,workspaceRoot:host.workspaceRoot}));
-  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:records.onWave,liveParts:records.liveParts,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
+  const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...overlayOnly?{}:fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:overlayOnly?undefined:records.onWave,liveParts:records.liveParts,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
    const closeStore={root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,progress:(done,total)=>done%64===0||done===total?progress({phase:"closures",done,total}):undefined},verifyClosure=host.verifyClosure?.bind(host);
    let stagedDelta;
    const prepare=async(expected,missing)=>{
@@ -698,13 +712,14 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   const restored=builder&&!overlay&&host.exchange?await restoreRemoteGenerationV1(host,options,implementation,builder,fetchOnly,expectedHead):undefined;
   if(fetchOnly){const missing=restored?.closures?.missing[0];if(missing)throw closureMissingErrorV1(missing);}
    else if(!overlay)await settleRestoredClosuresV1(host,engine,restored,implementation,builder,prepare);
+  let sealed;
   if(wholeCurrent||sealedOnly){
-   const fs=options.fs??createNodeFilePortV1(),sealed=await engine.read(host.signal);
+   const fs=options.fs??createNodeFilePortV1();sealed=await currentPhase("seal",()=>engine.read(host.signal));
    if(sealed?.manifest?.identity!==identity){
-    const ahead=wholeCurrent&&!builder&&host.exchange?.ahead?await host.exchange.ahead({root:options.root,fs,signal:host.signal,implementation}).catch(()=>false):false;
+    const ahead=wholeCurrent&&!builder&&host.exchange?.ahead?await profilePhaseV1("graph.current.fleet-probe",()=>host.exchange.ahead({root:options.root,fs,signal:host.signal,implementation})).catch(()=>false):false;
     return{needsBuild:true,fleetHolds:ahead===true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
    }
-   if(wholeCurrent)sealedAgeSeconds=await generationAgeSecondsV1(fs,options.root,sealed.pointer.manifest,Date.now());
+   if(wholeCurrent)sealedAgeSeconds=await profilePhaseV1("graph.current.manifest-age",()=>generationAgeSecondsV1(fs,options.root,sealed.pointer.manifest,Date.now()));
   }
   const ownerProgress=typeof builder==="object"&&typeof builder.progress==="function"?async(done,total,phase="inference")=>{try{await builder.progress({phase,done,total});}catch{}}:undefined;
   let reached=0;const owners=(done,total,more)=>progress({phase:"owners",done:reached=Math.max(reached,done),total,...more});
@@ -727,7 +742,13 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   const closeFn=slice?async(current)=>{const global=await engine.readGlobal(current.manifest);return sliceClosureV1({owners:Object.fromEntries(Object.entries(current.manifest.owners).map(([name,row])=>[name,row.root])),external:Object.keys(global.externalNodes??{}),fragment:name=>engine.readFragment(current.manifest.owners[name]).then(value=>{if(!value)throw Object.assign(Error("Fragment of "+name+" is missing"),{code:"GENERATION_INCOMPLETE"});return sliceViewV1(value);}),selection:slice.selection,roots:slice.roots,providers:slice.providers??[]});}:undefined;
    const started=Date.now();
    let result;
-   try{result=pin!==undefined?await readPinnedGenerationV1({engine,pin,identity,roots,closure:closeFn,signal:host.signal}):roots?await engine.refreshClosure({...base,roots,closure:closeFn}):await engine.refresh(base);}
+   try{
+    if(sealed){
+     const names=sealedOnly?await engine.closureOf(sealed,roots,{signal:host.signal}):undefined;
+     result={current:sealed,served:"current",built:false,published:false,computed:0,names};
+    }else if(pin!==undefined)result=await readPinnedGenerationV1({engine,pin,identity,roots,closure:closeFn,signal:host.signal});
+    else result=roots?await engine.refreshClosure({...base,roots,closure:closeFn}):await engine.refresh(base);
+   }
    catch(error){
     if(delta===undefined||error?.code!=="GENERATION_CLOSURE_REPAIR_UNQUALIFIED")throw error;
     host.signal?.throwIfAborted();
@@ -753,8 +774,24 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   else if(host.verbose||lean)host.say(roots?"closure":"verified",roots?{count:result.names.size}:{generation,checked:result.plan?.checked??0});
   for(const path of result.plan?.pending??[])if(!pendingCratesReportedV1.has(path)){pendingCratesReportedV1.set(path,true);host.say("pendingCrate",{path,command:buildRepairCommandV1("build-owners-sync")});}
   if(result.plan?.cutoff?.questions)host.say("cutoff",{questions:result.plan.cutoff.questions,rows:result.plan.stale??0,held:result.plan.cutoff.held,changed:result.plan.cutoff.changed});
-  if(lean){const listing=await engine.catalog(result.current,{signal:host.signal});return{graph:host.readLean({version:1,lean:true,projects:Object.fromEntries(listing.projects.map(row=>[row.name,{name:row.name,root:row.root,targets:Object.fromEntries(row.targets.map(target=>[target,{}]))}])),dependencies:[],...(listing.unavailable.length?{unavailable:listing.unavailable}:{})}),result};}
-  const stream=engine.assembleStream(result.current,{names:result.names&&[...result.names],externalInputs,compare:(a,b)=>a.localeCompare(b),signal:host.signal,progress});
+  if(headOnly)return{graph:true,result};
+   if(lean){const listing=await currentPhase("catalogue",()=>engine.catalog(result.current,{signal:host.signal}));if(catalogue)return{graph:await catalogue(listing,control),result};return{graph:host.readLean({version:1,lean:true,projects:Object.fromEntries(listing.projects.map(row=>[row.name,{name:row.name,root:row.root,targets:Object.fromEntries(row.targets.map(target=>[target,{}]))}])),dependencies:[],...(listing.unavailable.length?{unavailable:listing.unavailable}:{})}),result};}
+  const prepareStream=()=>engine.assembleStream(result.current,{names:result.names&&[...result.names],externalInputs,compare:(a,b)=>a.localeCompare(b),signal:host.signal,progress});
+  const retain=()=>{if(!sealedOnly&&!overlayOnly&&!result.ephemeral&&host.sealed){const manifest=result.current.manifest,owners=Object.keys(manifest.owners).sort(compareCodePointsV1);host.sealed({generation:manifest.generation,manifest:result.current.pointer.manifest,owners,covered:pin!==undefined?decodeVerifiedScopeV1(owners,pin.covered):result.names,atMs:pin!==undefined?pin.covered.atMs:requestedAt});}};
+  if(assembleCurrent){
+   const witness=engine.witness(result.current);
+   if(witness){
+    const read=async accept=>{
+     const stream=prepareStream();
+     try{await expandStreamV1(stream.nodes(),chunk=>host.expand(chunk,control),limits,accept);}
+     catch(error){const missing=missingClosureOfV1(error);if(missing===undefined||error.code==="closure-missing")throw error;throw closureMissingErrorV1({namespace:error.missingNamespace??"build-input-closures",key:missing,projects:error.missingProjects??[],cause:error});}
+     return stream.finish();
+    };
+    const accepted=await assembleCurrent({witness,owners:result.current.manifest.owners,registry:host.registryDigest,namedInputs:host.namedInputs,read},control);
+    if(accepted){retain();return{graph:undefined,result,stats:generationLoadStatsV1(result,Date.now()-started)};}
+   }
+  }
+  const stream=prepareStream();
   let projects;
   try{projects=await expandStreamV1(stream.nodes(),chunk=>host.expand(chunk,control),limits);}
   catch(error){
@@ -768,12 +805,26 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   const assembled=await stream.finish(),externalRoots=[...new Set(externalInputs.map(name=>resolveGenerationExternalInputV1(assembled.externalNodes,name)))].sort(compareCodePointsV1);
   const closureDigest=selection?createHash("sha256").update(canonicalJsonV1([assembled.membership,[...result.names].sort(),...externalRoots.length?[externalRoots]:[]])).digest("hex"):assembled.membership;
   const graph=host.readGraph({version:1,projects,dependencies:assembled.dependencies,namedInputs:host.namedInputs,externalNodes:assembled.externalNodes,...(assembled.unavailable.length?{unavailable:assembled.unavailable}:{}),admission:{selection:selection??{kind:"all"},registry:host.registryDigest,closure:closureDigest,...externalRoots.length?{externalInputs:externalRoots}:{}}});
-  if(!sealedOnly&&!result.ephemeral&&host.sealed){const manifest=result.current.manifest,owners=Object.keys(manifest.owners).sort(compareCodePointsV1);host.sealed({generation:manifest.generation,manifest:result.current.pointer.manifest,owners,covered:pin!==undefined?decodeVerifiedScopeV1(owners,pin.covered):result.names,atMs:pin!==undefined?pin.covered.atMs:requestedAt});}
-  return{graph,result,stats:generationLoadStatsV1(result,Date.now()-started)};
+  retain();
+  return{graph:project?await project(graph,control):graph,result,stats:generationLoadStatsV1(result,Date.now()-started)};
  };
- const readerAt=Date.now(),readShared=local=>host.withShared((store,control)=>attempt(false,store,control,undefined,undefined,local));
- let first=await readShared();
+  const readerAt=Date.now(),readShared=local=>currentPhase("shared",()=>host.withShared((store,control)=>{
+   if(catalogueRead)profileMarkV1("graph.current.shared-open");
+   return attempt(false,store,control,undefined,undefined,local);
+  }));
+ let first;
+ try{first=await readShared();}catch(error){if(overlayOnly)try{await host.release?.();}finally{throw error;}throw error;}
  carriedStagesV1["start.reader"]=(carriedStagesV1["start.reader"]??0)+Date.now()-readerAt;
+ if(overlayOnly){
+  try{
+   if(!first.needsBuild)return{graph:first.graph,stats:first.stats};
+   if(first.generation<0||first.repair||first.pending?.structural!==false||!first.pending?.dirty?.length)throw Object.assign(Error("Selected overlay requires a sealed nonstructural cut"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+   const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));
+   host.signal?.throwIfAborted();
+   if(overlaid.needsBuild)throw Object.assign(Error("Selected overlay requires a structural build"),{code:"GENERATION_OVERLAY_ONLY_REFUSED"});
+   return{graph:overlaid.graph,stats:overlaid.stats};
+  }finally{await host.release?.();}
+ }
  if(first.repair&&host.refetchClosure){
   const tried=new Set();
   for(let round=0;first.repair&&round<CLOSURE_REPAIR_ROUNDS_V1;round++){
@@ -791,16 +842,17 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   if(first.needsBuild){const overlaid=await host.withOverlay((store,control)=>attempt(true,store,control,undefined,undefined,undefined,true));if(overlaid.needsBuild)throw Object.assign(Error("The owner rows of "+(roots??[]).length+" owners need a structural build"),{code:"GENERATION_ROWS_STRUCTURAL"});await host.release?.();return{result:overlaid.result};}
   await host.release?.();return{result:first.result};
  }
- if(!first.needsBuild){await host.release?.();if(!sealedOnly)await publishRemoteGenerationV1(host,true);return{graph:first.graph,stats:first.stats};}
+ if(headOnly&&!first.needsBuild)return{graph:true};
+  if(!first.needsBuild){await currentPhase("release",()=>host.release?.());if(!sealedOnly&&!wholeCurrent)await publishRemoteGenerationV1(host,true);return{graph:first.graph,stats:first.stats};}
  if(wholeCurrent||sealedOnly){
   if(first.fleetHolds&&await currentMayFetchV1(host,implementation)){
    fetchOnly=true;
-   try{const fetched=await host.withBuilder((store,control,claim)=>attempt(claim??true,store,control),{dirty:[],structural:true},undefined,"restore");if(!fetched.needsBuild){await host.release?.();return{graph:fetched.graph,stats:fetched.stats};}}finally{fetchOnly=false;}
+   try{const fetched=await host.withBuilder((store,control,claim)=>attempt(claim??true,store,control),{dirty:[],structural:true},undefined,"restore");if(!fetched.needsBuild){if(headOnly)return{graph:true};await host.release?.();return{graph:fetched.graph,stats:fetched.stats};}}finally{fetchOnly=false;}
   }
   if(sealedOnly)throw Object.assign(Error(renderGenerationMessageV1("projectNeverSealed",{project:(closure??[]).join(", ")},host.language)),{code:"GENERATION_NONE_SEALED"});
-  const progress=await Promise.resolve(host.wholeReadProgress?.()).catch(()=>undefined);throw Object.assign(Error(renderGenerationMessageV1("neverSealed",{fleet:first.fleetHolds?renderGenerationMessageV1("fleetHolds",{},host.language):"",progress:progress??""},host.language)),{code:"GENERATION_NONE_SEALED"});}
+  const progress=await profilePhaseV1("graph.current.progress",()=>Promise.resolve(host.wholeReadProgress?.())).catch(()=>undefined);throw Object.assign(Error(renderGenerationMessageV1("neverSealed",{fleet:first.fleetHolds?renderGenerationMessageV1("fleetHolds",{},host.language):"",progress:progress??""},host.language)),{code:"GENERATION_NONE_SEALED"});}
  let laneRefused=false;
- if(roots!==undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.generation>=0&&first.pending?.structural!==true&&roots.length<=READ_BUDGET_POLICY_V1.fastLane.maximumRoots&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){
+ if(roots!==undefined&&slice===undefined&&pin===undefined&&!sealedOnly&&policy==="fresh"&&host.withOverlay&&host.wholeBusy&&first.generation>=0&&first.pending?.structural!==true&&roots.length<=READ_BUDGET_POLICY_V1.fastLane.maximumRoots&&await Promise.resolve(host.wholeBusy()).catch(()=>false)){
   const answered=await smallPlanFromRecordsV1(host,{implementation,roots,load:(signal,options)=>loadGenerationGraphV1(signal?{...host,signal}:host,options)});
   if(answered){await host.release?.();return answered;}
   laneRefused=answered===null;

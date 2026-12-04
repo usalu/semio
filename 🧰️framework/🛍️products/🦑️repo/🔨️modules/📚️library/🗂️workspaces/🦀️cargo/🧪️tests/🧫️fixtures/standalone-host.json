@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty workspace",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\n\n[workspace]\n",
+    "allowed": true
+  },
+  {
+    "name": "workspace metadata",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\n\n[workspace.metadata.semio.repository]\nschema-version = 1\n",
+    "allowed": false
+  },
+  {
+    "name": "implicit parent",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\n\n\n",
+    "allowed": false
+  },
+  {
+    "name": "member workspace",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\n\n[workspace]\nmembers = [\"other\"]\n",
+    "allowed": false
+  },
+  {
+    "name": "redirected package",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\nworkspace = \"..\"\n[workspace]\n",
+    "allowed": false
+  },
+  {
+    "name": "repository preparation",
+    "manifest": "[package]\nname = \"host\"\nversion = \"0.0.0\"\n\n[workspace]\n[package.metadata.semio.preparation]\nscript = \"prepare.ts\"\n",
+    "allowed": false
+  }
+]

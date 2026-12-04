@@ -2064,6 +2064,10 @@
         ]
       },
       {
+        "id": "skips",
+        "series": []
+      },
+      {
         "id": "exec",
         "series": [
           {
@@ -2827,6 +2831,10 @@
             ]
           }
         ]
+      },
+      {
+        "id": "declines",
+        "series": []
       },
       {
         "id": "graph",

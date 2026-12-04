@@ -74,6 +74,7 @@ import {publishBuildBootstrapSourcesV1 as publishBootstrapSources} from "../../�
 import { isMainModuleV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {sayBootstrapV1} from "./📖️texts/🟦️.ts";
+import {closeLingeringNxPipesV1} from "../../🏗️build/🔧️tools/🧶️nx/🧷️pipe-linger/🟦️.ts";
 
 /** 📂️ One directory the admission walk descended into: its identity stamp, the child directories it queues and the admitted manifest names it holds. */
 type NxAdmissionDirectory = { readonly dev: number; readonly ino: number; readonly mtimeMs: number; readonly ctimeMs: number; readonly children: readonly string[]; readonly manifests: readonly string[] };
@@ -511,6 +512,7 @@ export class NxScript extends Script {
       const spooled = Boolean(outputLog) && !capture && !invocation.watch;
       const monitored = !invocation.watch;
       const child = spawnNxProcess(tooling.bun, [nxCli, ...args], {windowsHide:true, cwd: this.root, env: {...nxChildEnvironment(ownedEnvironment, args, Boolean(invocation.watch)),SEMIO_BUILD_INVOCATION_PIDS:leaseInvocationChainV1(ownedEnvironment)}, stdio: spooled || monitored ? ["inherit", "pipe", "pipe"] : capture ? ["inherit", "pipe", "inherit"] : "inherit", detached: process.platform !== "win32" });
+      closeLingeringNxPipesV1(child);
       if (monitored) {
         const state = { changed: false, slotsTaken: false, executing: false, tail: "", output: createNxFailureTailV1() }; graphChanges.set(child, state);
         const nxCache = createNxCacheCounterV1(this.root);child.once("close", () => nxCache.flush());

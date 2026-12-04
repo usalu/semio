@@ -29,6 +29,17 @@ export function buildBooleanOptionV1(args:readonly string[],name:string|readonly
   return selected;
 }
 
+/** 🔭️ A task request that only produces the plan and never executes task arguments. */
+export function planOnlyInvocationV1(args:readonly string[]):boolean {
+  const boundary=args.indexOf("--"),head=boundary<0?args:args.slice(0,boundary);
+  return buildBooleanOptionV1(head,"dry-run")===true||head.some(argument=>argument==="--graph"||argument.startsWith("--graph="));
+}
+
+/** 📋️ The Semio backend plans these verbs from the admitted graph without installing task dependencies. */
+export function semioTaskPlanOnlyV1(tool:string,args:readonly string[]):boolean {
+  return tool==="semio"&&["run","run-many","affected"].includes(args[0]??"")&&planOnlyInvocationV1(args);
+}
+
 /** 🧵️ Matches project selectors using literal text and portable wildcards. */
 export function buildPatternV1(pattern:string,value:string):boolean { return buildSelectorPatternV1(pattern,value); }
 
@@ -55,6 +66,15 @@ export function buildChangedFilesCommandsV1(head:readonly string[]):readonly (re
   if(!untracked||uncommitted)commands.push(["-c","core.fsmonitor=false","diff","--no-renames","--name-only","-z",uncommitted?"HEAD":base,...(revision&&!uncommitted?[revision]:[])]);
   if(untracked||!uncommitted&&!revision)commands.push(["-c","core.fsmonitor=false","ls-files","--others","--exclude-standard","-z"]);
   return commands;
+}
+
+/** 📥️ Reads explicit changes or captures Git's changes through the original build invocation. */
+export async function buildAffectedFilesV1(root:string,head:readonly string[],invocation:ScriptInvocation):Promise<readonly string[]> {
+  const files=buildOptionsV1(head,["files"]).flatMap(value=>value.split(",").filter(Boolean));
+  if(files.length||(buildBooleanOptionV1(head,"all")??false))return files;
+  const control=scriptCompilerAdmissionControlV1(invocation,"build:affected-files",30_000);
+  const results=await Promise.all(buildChangedFilesCommandsV1(head).map(command=>captureOwnedCommandV1("git",command,root,{control})));
+  return [...new Set(results.flatMap(output=>output.split("\0").filter(Boolean)))];
 }
 
 /** 🧭️ Maps changed files to the projects they touch directly (the deepest owning root, projects whose target inputs name a changed `{workspaceRoot}/…` file with named inputs expanded, and every project when `nx.json` changes) and keeps one or more touching files per project; the one rule every build tool shares before it closes over dependents. */
@@ -91,13 +111,26 @@ export async function unknownBuildTaskV1(graph:BuildGraphV1,project:string,task:
   return Error(describeUnavailableProjectV1(withheld as never,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language));
 }
 
+/** 🧰️ Validates portable job and worker options for execution and planning. */
+export function buildDispatchOptionsV1(head:readonly string[]):{parallel:number|undefined;workers:boolean|undefined}{
+  const parallelValue=buildOptionV1(head,"parallel")??process.env.SEMIO_BUILD_PARALLEL,parallel=parallelValue===undefined?undefined:Number(parallelValue);
+  if(parallel!==undefined&&(!Number.isSafeInteger(parallel)||parallel<1))throw Error("Build parallelism must be a positive integer");
+  const workers=readWorkerSwitchV1(process.env.SEMIO_BUILD_WORKERS);
+  return {parallel,workers};
+}
+
 /** 🧮️ Resolves portable execution selections and forwards literal task arguments. */
-export async function selectBuildTasksV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,affectedProjects:(files:readonly string[])=>Promise<readonly string[]>|readonly string[]=files=>affectedBuildProjectsV1(graph,files)):Promise<{tasks:string[];args:string[];parallel?:number;workers?:boolean;skipCache:boolean;skipRemoteCache:boolean;excludeDependencies:boolean;bail:boolean;verbose:boolean;outputStyle?:"stream"|"stream-without-prefixes"|"static"}> {
+export async function selectBuildTasksV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,affectedProjects:(files:readonly string[])=>Promise<readonly string[]>|readonly string[]=files=>affectedBuildProjectsV1(graph,files),readAffectedFiles:()=>Promise<readonly string[]>=()=>buildAffectedFilesV1(root,args,invocation),control?:ResourceLeaseControl):Promise<{tasks:string[];args:string[];parallel?:number;workers?:boolean;skipCache:boolean;skipRemoteCache:boolean;excludeDependencies:boolean;bail:boolean;verbose:boolean;outputStyle?:"stream"|"stream-without-prefixes"|"static"}> {
   checkScriptInvocation(invocation);
   const boundary=args.indexOf("--"),head=args.slice(0,boundary<0?undefined:boundary),forwarded=boundary<0?[]:args.slice(boundary+1),operation=head[0];
   const enabled=(names:string[])=>buildBooleanOptionV1(head,names.map(name=>name.slice(2)))??false;
   const configuration=buildOptionV1(head,"configuration","c"),projectOptions=buildOptionsV1(head,["projects","p"]).flatMap(value=>value.split(",").filter(Boolean)),excluded=buildOptionsV1(head,["exclude"]).flatMap(value=>value.split(",").filter(Boolean));
-  let projects=selectBuildProjectsV1(graph,projectOptions,excluded),tasks:string[]=[];
+  const targets=buildOptionsV1(head,["targets","target","t"]).flatMap(value=>value.split(",").filter(Boolean));
+  const selection=operation==="run-many"&&control&&targets.length
+    ?await (await import("../🕸️graph/🔍️projection/📡️worker/🟦️.ts")).nativeRunManySelectionV1(root,graph,{selection:{operation,projects:projectOptions,exclude:excluded,targets,mode:process.env.SEMIO_BUILD_MODE},configuration},invocation,control)
+    :undefined;
+  let projects=selection===undefined?selectBuildProjectsV1(graph,projectOptions,excluded):[];
+  let tasks=selection??[];
   if(operation==="run"){
     const parts=head[1]?.split(":")??[];
     if(parts.length<2||parts.length>3||parts.some(part=>!part))throw Error("Expected repo run project:target[:configuration]");
@@ -112,29 +145,28 @@ export async function selectBuildTasksV1(root:string,graph:BuildGraphV1,args:rea
       graph.projects[project]!.targets["repo-exec"]={execution:{kind:"command",program:forwarded[0]!,args:forwarded.slice(1),cwd:graph.projects[project]!.root,forwardAllArgs:true},cache:false,outputs:[]};
       tasks.push(project+":repo-exec");
     }
-  }else if(operation==="run-many"||operation==="affected"){
+  }else if((operation==="run-many"||operation==="affected")&&selection===undefined){
     if(operation==="affected"){
-      let files=buildOptionsV1(head,["files"]).flatMap(value=>value.split(",").filter(Boolean));
-      if(!files.length&&!enabled(["--all"])){
-        const control=scriptCompilerAdmissionControlV1(invocation,"build:affected-files",30_000);
-        files=[...new Set((await Promise.all(buildChangedFilesCommandsV1(head).map(command=>captureOwnedCommandV1("git",[...command],root,{control})))).flatMap(output=>output.split("\0").filter(Boolean)))];
+      if(!enabled(["--all"])){
+        const affected=new Set(await affectedProjects(await readAffectedFiles()));
+        projects=projects.filter(project=>affected.has(project));
       }
-      const affected=new Set(enabled(["--all"])?[]:await affectedProjects(files));
-      if(!enabled(["--all"]))projects=projects.filter(project=>affected.has(project));
     }
-    const targetOptions=buildOptionsV1(head,["targets","target","t"]).flatMap(value=>value.split(",").filter(Boolean));
-    for(const pattern of targetOptions)buildPatternV1(pattern,"");
-    if(!targetOptions.length)throw Error(`Expected repo ${operation} --targets=<targets>`);
-    for(const project of projects)for(const target of Object.keys(graph.projects[project]!.targets).sort())if(targetOptions.some(pattern=>buildPatternV1(pattern,target))){const mode=configuration??(process.env.SEMIO_BUILD_MODE&&graph.projects[project]!.targets[target]!.configurations?.[process.env.SEMIO_BUILD_MODE]?process.env.SEMIO_BUILD_MODE:undefined);tasks.push(project+":"+target+(mode?":"+mode:""));}
-  }else throw Error(`Unknown repository build command: ${operation??""}`);
-  const parallelValue=buildOptionV1(head,"parallel")??process.env.SEMIO_BUILD_PARALLEL,parallel=parallelValue===undefined?undefined:Number(parallelValue);
-  if(parallel!==undefined&&(!Number.isSafeInteger(parallel)||parallel<1))throw Error("Build parallelism must be a positive integer");
-  const workers=readWorkerSwitchV1(process.env.SEMIO_BUILD_WORKERS);
+    for(const pattern of targets)buildPatternV1(pattern,"");
+    if(!targets.length)throw Error(`Expected repo ${operation} --targets=<targets>`);
+    for(const project of projects)for(const target of Object.keys(graph.projects[project]!.targets).sort())if(targets.some(pattern=>buildPatternV1(pattern,target))){const mode=configuration??(process.env.SEMIO_BUILD_MODE&&graph.projects[project]!.targets[target]!.configurations?.[process.env.SEMIO_BUILD_MODE]?process.env.SEMIO_BUILD_MODE:undefined);tasks.push(project+":"+target+(mode?":"+mode:""));}
+  }else if(operation!=="run-many")throw Error(`Unknown repository build command: ${operation??""}`);
+  const {parallel,workers}=buildDispatchOptionsV1(head);
   return {bail:buildBooleanOptionV1(head,"bail")??false,verbose:buildBooleanOptionV1(head,"verbose")??process.env.SEMIO_BUILD_VERBOSE==="true",outputStyle:(buildOptionV1(head,"output")??buildOptionV1(head,"output-style")) as "stream"|"stream-without-prefixes"|"static"|undefined,tasks,args:operation==="exec"?[]:[...forwarded],...(parallel?{parallel}:{}),...(workers===undefined?{}:{workers}),skipCache:enabled(["--skip-cache"]),skipRemoteCache:enabled(["--skip-remote-cache"]),excludeDependencies:enabled(["--exclude-dependencies","--exclude-task-dependencies"])};
 }
 
+/** 🔁️ Watches the checkout and runs the target as an owned public Repo child on each change. */
+export function watchBuildTargetV1(root:string,graph:BuildGraphV1,target:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,child:BuildWatchChildPortV1):Promise<void>{
+ return watchBuildInvocationV1(root,graph,["watch","--all","--include-global-files","--","repo","run",target,"--output=stream"],invocation,phase,{initial:true,child});
+}
+
 /** 👁️ Watches source events beneath the exact active issued phase through descendant drainage. */
-export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{initial?:boolean;readonly child:BuildWatchChildPortV1}):Promise<void> {
+export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args:readonly string[],invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:{initial?:boolean;readonly child:BuildWatchChildPortV1;readonly openWatch?:typeof openWatchSetV1}):Promise<void> {
   requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);
   const controller=new AbortController(),control=createRequestedIssuedResourceControlV1(phaseControl,0,controller.signal),check=()=>checkResourceLeaseControl(control);
   const boundary=args.indexOf("--"),command=boundary<0?[]:args.slice(boundary+1);
@@ -149,7 +181,7 @@ export async function watchBuildInvocationV1(root:string,graph:BuildGraphV1,args
    if(child){await options.child.runOwnedBuildChildInvocationV1(root,child,invocation,control,changes);check();}
    else{await progress();const milliseconds=compilerAdmissionBudgetV1(control);await runOwnedCommand(command[0]!,command.slice(1),root,"build:watch",scriptInvocationBudget(invocation,milliseconds),{signal:control.signal,env:scriptInvocationEnvironment(invocation,{...process.env,...buildWatchChangesEnvironmentV1(changes)}),onProgress:progress});check();}
   }).catch(error=>{failure??={error};controller.abort(failure.error);stop();}).finally(()=>{busy=false;if(!stopped&&changed.size)pending=setTimeout(flush,200);});};
-  check();const watcher=openWatchSetV1({root,layout:watchLayoutV1("nx"),onError:error,listener:(_event,filename)=>{
+  check();const watcher=(options.openWatch??openWatchSetV1)({root,layout:watchLayoutV1("nx"),onError:error,listener:(_event,filename)=>{
     if(stopped||!filename)return;try{check();}catch(fault){error(fault);return;}const path=filename.toString().replaceAll("\\","/");
     if(isOpaqueSourcePathV1(path)||path.split("/").some(part=>[...cachePolicy.generatedDirectories,".git",".🧬semio","temp"].includes(part)))return;
     if(path.split("/").some((part,index,parts)=>ownership.collections.names.includes(part)&&parts[index-1]!==ownership.collections.moduleMember))return;

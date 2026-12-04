@@ -30,6 +30,9 @@
     }
   },
   "definitions": {
+    "WorkspaceProject": {
+      "const": {"basename": "📋️project.json", "maximumBytes": 131072}
+    },
     "Policy": {
       "const": {
         "maximumSourceBytes": 8388608,
@@ -376,6 +379,120 @@
           "maximumAncestors": "Die meisten Verzeichnisebenen zwischen Basis und erfasster Quelle.",
           "settleMilliseconds": "Wie lange eine Quelle unverändert sein muss, bevor ihre Revision unter der Dateiidentität gemerkt wird.",
           "maximumSettledRevisions": "Die meisten gleichzeitig gemerkten beruhigten Revisionen."
+        }
+      }
+    },
+    "LoadedImageCase": {
+      "description": "A scenario of reads and peer edits of the reader's own module or schema; every read must complete with the bytes it asks for, whatever was edited before, between or after. / Ein Ablauf aus Lesungen und Änderungen des eigenen Moduls oder Schemas durch andere; jede Lesung muss mit den erfragten Bytes enden, gleich was vorher, dazwischen oder danach geändert wurde.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pinned",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "edit",
+                  "kind"
+                ],
+                "properties": {
+                  "edit": {
+                    "enum": [
+                      "module",
+                      "schema"
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "append",
+                      "shorten",
+                      "same-size",
+                      "remove",
+                      "touch"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "read",
+                  "maximumBytes"
+                ],
+                "properties": {
+                  "read": {
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "maximumBytes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8388608
+                  },
+                  "text": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "LoadedImageFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "files",
+        "scenarios"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "a",
+            "b"
+          ],
+          "properties": {
+            "a": {
+              "type": "string"
+            },
+            "b": {
+              "type": "string"
+            }
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/LoadedImageCase"
+          }
         }
       }
     }

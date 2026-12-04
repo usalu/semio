@@ -1,0 +1,13 @@
+# Stop a Task Group From the Dashboard
+
+The launcher already started compounds, and the daemon already supported a typed group stop. The Tasks view exposed only the stop action for one session. In the baseline pseudo-terminal, a second view showed three running tasks and filtered to the selected compound member. It timed out waiting for a group control even though two members belonged to the same live launch.
+
+The Tasks footer now shows the selected group’s configured stop chord and the number of running or pending members. Filtering the list leaves that count tied to the whole group. The task output menu offers the same action, and a connected view sends the existing typed group stop to the workspace daemon. The daemon keeps authority over the launch queue, task relationships and termination. A member restarted after its group has ended keeps its session and output history and starts as an independent task.
+
+The language-neutral fixture launches an independent-stop compound with two members and keeps a separate task alive. A second dashboard attaches and filters down to one member. It stops the group using the default English chord or the customized German chord shown at 80 columns. Both views see every original member end. The separate task keeps the same PID. A restart of the selected member retains its session identifier and has no ended group attached. The focused macOS run observed both views update in 128 ms in English and 136 ms in German.
+
+Ajv and the independent source-fixture suite passed 17 assertions. The current portable journey code cross-checked under Linux ARM64 musl and Windows x64 GNU. The signed checkout reader found zero ready Linux ARM64, Linux x64 and Windows x64 workers. The prior queued Linux receipt guest had no live process or pass marker, so this run did not restart that older proof.
+
+The first full run exposed a default chord conflict with the ready-address journey’s existing custom `j` binding. The production default is now `Ctrl+B T`, with the group journey also testing a separate custom binding. Output panes retain ready-address hint priority. The preference and terminal laws passed 143 tests with one existing ignored law.
+
+The final standalone executable `42928c88d342cd31abc838dc542c460694a690f300c7ff2a0a3da6ee83ecee06` passed all 49 macOS terminal journeys in 150.03 seconds. Both attached views observed the group stop in 131 ms in each language, and the original ready-address remap also passed. After a concurrent shared Bun module export failure, the final check used the pinned native leaf verifier with the managed Bun directory on PATH so the fixture retained the normal terminal child environment.

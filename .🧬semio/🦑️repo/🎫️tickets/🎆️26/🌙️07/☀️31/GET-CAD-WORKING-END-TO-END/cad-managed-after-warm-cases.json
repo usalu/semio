@@ -1,0 +1,44 @@
+[
+  {
+    "name": "hub-passed",
+    "phase": "hub",
+    "outcome": "passed",
+    "accepted": true
+  },
+  {
+    "name": "hub-skipped",
+    "phase": "hub",
+    "outcome": "skipped",
+    "accepted": false
+  },
+  {
+    "name": "hub-unknown",
+    "phase": "hub",
+    "outcome": "unknown",
+    "accepted": false
+  },
+  {
+    "name": "browser-passed",
+    "phase": "browser",
+    "outcome": "passed",
+    "accepted": true
+  },
+  {
+    "name": "browser-zero",
+    "phase": "browser",
+    "outcome": "zero",
+    "accepted": false
+  },
+  {
+    "name": "browser-skipped",
+    "phase": "browser",
+    "outcome": "skipped",
+    "accepted": false
+  },
+  {
+    "name": "browser-shared",
+    "phase": "browser",
+    "outcome": "shared",
+    "accepted": false
+  }
+]

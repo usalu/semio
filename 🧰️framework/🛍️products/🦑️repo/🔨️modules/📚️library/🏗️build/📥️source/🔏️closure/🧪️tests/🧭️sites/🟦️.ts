@@ -5,7 +5,7 @@ import{createHash}from"node:crypto";
 import{createRequire}from"node:module";
 import{mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
-import{dirname,join}from"node:path";
+import{dirname,join,relative,sep}from"node:path";
 import{buildSourceClosureIdentityV1,buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
 import{captureNxAuthorizerSourcesV1,nxAuthorizerCapturedBytesV1,nxAuthorizerCapturedImportsV1}from"../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
 import{closureRefusalCatalogPathV1,closureRefusalMessagesV1}from"../../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
@@ -38,7 +38,7 @@ test("captures explicitly attached packages by version and refuses unattached an
    expect(realpathSync(native.resolve(name))).toBe(join(packageRoot,mountFixture.entry));
    expect(native(name)).toBe(mountFixture.value);
    const capture=()=>captureNxAuthorizerSourcesV1(root,entry,signal,{installed:true,memo:{file:memo,served:mode=>served.push(mode)}});
-   if(!row.accepted){await expect(capture()).rejects.toThrow("Closed authorizer relative source path required");continue;}
+   if(!row.accepted){const attempted=relative(root,join(packageRoot,mountFixture.entry)).split(sep).join("/");await expect(capture()).rejects.toThrow("Closed authorizer relative source path required: "+JSON.stringify(attempted));continue;}
    for(const version of [mountFixture.version,mountFixture.version,mountFixture.changedVersion]){
     manifest(version);
     const captured=await capture();

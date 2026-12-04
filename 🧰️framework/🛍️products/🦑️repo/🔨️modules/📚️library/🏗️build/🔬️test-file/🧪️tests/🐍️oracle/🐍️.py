@@ -5,7 +5,7 @@ import re
 import sys
 
 VALUED = ["--lang"]
-PLAIN = ["--json", "--bail", "--dry-run", "--affected"]
+PLAIN = ["--json", "--bail", "--dry-run", "--affected", "--remote-only"]
 REFUSE = "refusal"
 
 
@@ -44,7 +44,7 @@ def parse(args):
     if not files:
         return {REFUSE: "usage"}
     unique = list(dict.fromkeys(files))
-    return {"files": unique, "json": "--json" in flags, "bail": "--bail" in flags, "dryRun": "--dry-run" in flags, "affected": "--affected" in flags, "language": language}
+    return {"files": unique, "json": "--json" in flags, "bail": "--bail" in flags, "dryRun": "--dry-run" in flags, "affected": "--affected" in flags, **({"remoteOnly": True} if "--remote-only" in flags else {}), "language": language}
 
 
 def owners(table, module):
@@ -164,4 +164,7 @@ def main():
         sys.exit(2)
 
 
-main()
+if __name__ == "__main__":
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

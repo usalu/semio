@@ -1,0 +1,7 @@
+# Process V9 Shared Cargo Custody Review
+
+The active Process and Robotic builds share the target directory, but their top-level Wasm, dependency files, and build-start markers have different package names. At this check Process had a V9 build-start marker before its Wasm and dependency file; its completed build status was `exit 0`. A read-only independent shell-token parse found 10,850 distinct path spellings in the Process dependency output, all present and none newer than its build-start marker. These are path spellings before normalization, not unique source-file counts. The held configuration, toolchain, workspace manifest, and lockfile also predate that marker.
+
+The Robotic top-level Wasm and existing build-start marker still belong to an older source digest (`sha256:36c5d9e62ebe3d40082613b1914e490d564af7cfb94f6966aefe26467b0e732a`); a newer pending start file exists for the active build. The publisher checks the marker digest against V9, so it must reject the old artifact until the active build finishes and advances the marker. The controller builds sequentially and publishes only after both build commands succeed. This check did not establish an overwrite or retry defect and did not verify eventual completion, Wasm behavior, or a publication receipt.
+
+Safe next action: leave the current owner running, then verify both publication identities and the paired receipt against V9 after the Robotic build succeeds. Do not reuse the older Robotic artifact or infer acceptance before those gates complete.

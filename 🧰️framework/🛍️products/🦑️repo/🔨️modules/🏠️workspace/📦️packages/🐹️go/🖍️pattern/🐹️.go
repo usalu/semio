@@ -238,34 +238,60 @@ func FilepathGlob(pattern string) ([]string, error) {
 
 // 🚦️FilepathGlobContext walks the static prefix of the pattern with cancellation and progress reporting.
 func FilepathGlobContext(ctx context.Context, pattern string, progress func(int)) ([]string, error) {
-	root := traversalRoot(pattern)
-	if _, err := os.Stat(root); err != nil {
-		return nil, nil
+	found := make(map[string]bool)
+	visited := 0
+	for _, alternative := range expandBraces(pattern) {
+		expression, err := compile(alternative)
+		if err != nil {
+			return nil, err
+		}
+		root := alternative
+		depth := 0
+		if index := strings.IndexAny(alternative, "*?["); index >= 0 {
+			root = traversalRoot(alternative)
+			tail := filepath.ToSlash(alternative[index:])
+			depth = strings.Count(tail, "/") + 1
+			if strings.Contains(tail, "**") {
+				depth = -1
+			}
+		}
+		if _, err := os.Lstat(root); os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			visited++
+			if progress != nil {
+				progress(visited)
+			}
+			if expression.MatchString(filepath.ToSlash(path)) {
+				found[path] = true
+			}
+			if entry.IsDir() && depth >= 0 {
+				relative, err := filepath.Rel(root, path)
+				if err != nil {
+					return err
+				}
+				if depth == 0 || (relative != "." && strings.Count(filepath.ToSlash(relative), "/")+1 >= depth) {
+					return filepath.SkipDir
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
 	}
 	var matches []string
-	visited := 0
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		visited++
-		if progress != nil {
-			progress(visited)
-		}
-		matched, err := Match(pattern, path)
-		if err != nil {
-			return err
-		}
-		if matched {
-			matches = append(matches, path)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
+	for path := range found {
+		matches = append(matches, path)
 	}
 	sort.Strings(matches)
 	return matches, nil
@@ -398,6 +424,115 @@ func GlobByExtension(root string, patternBase string, exts []string, ignorePatte
 		return nil, err
 	}
 	return results, nil
+}
+
+// 📑️ VisitConsideredPaths reads scoped inventory paths in lexical component order after the last returned path.
+func VisitConsideredPaths(root, directory, after string, folders bool, check func() bool, visit func(string) bool) error {
+	patterns, err := LoadGitignore(root)
+	if err != nil {
+		return err
+	}
+	ignore := CompileIgnoreLines(patterns...)
+	patterns = append([]string{"**/node_modules/**", "**/.venv/**"}, patterns...)
+	admitted := func(path string, isDirectory bool) bool {
+		if IsRepoExcludedPath(path) || ignore.MatchesPath(path) {
+			return false
+		}
+		for _, pattern := range patterns {
+			if matchesIgnorePattern(path, isDirectory, pattern) {
+				return false
+			}
+		}
+		return true
+	}
+	child := func(parent, name string) string {
+		if parent == "" {
+			return name
+		}
+		return parent + "/" + name
+	}
+	prefix := ""
+	for _, name := range strings.Split(directory, "/") {
+		if name == "" {
+			continue
+		}
+		prefix = child(prefix, name)
+		if strings.HasPrefix(name, ".") || !admitted(prefix, true) {
+			return nil
+		}
+	}
+	compare := func(left, right string) int {
+		for {
+			a, aRest, _ := strings.Cut(left, "/")
+			b, bRest, _ := strings.Cut(right, "/")
+			if order := strings.Compare(a, b); order != 0 || aRest == "" || bRest == "" {
+				if order != 0 {
+					return order
+				}
+				return strings.Compare(aRest, bRest)
+			}
+			left, right = aRest, bRest
+		}
+	}
+	eligible := func(path string, entry os.DirEntry) bool {
+		if !entry.Type().IsRegular() {
+			return false
+		}
+		switch strings.ToLower(filepath.Ext(entry.Name())) {
+		case ".ts", ".tsx", ".py", ".cs", ".go", ".rs":
+			return admitted(path, false)
+		default:
+			return false
+		}
+	}
+	var walk func(string) (bool, error)
+	walk = func(parent string) (bool, error) {
+		if !check() {
+			return false, nil
+		}
+		entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(parent)))
+		if err != nil {
+			if os.IsNotExist(err) || os.IsPermission(err) {
+				return true, nil
+			}
+			return false, err
+		}
+		if folders && parent != "" && compare(parent, after) > 0 {
+			for _, entry := range entries {
+				if !check() {
+					return false, nil
+				}
+				if eligible(child(parent, entry.Name()), entry) {
+					if !visit(parent) {
+						return false, nil
+					}
+					break
+				}
+			}
+		}
+		for _, entry := range entries {
+			if !check() {
+				return false, nil
+			}
+			name := entry.Name()
+			path := child(parent, name)
+			order := compare(path, after)
+			if entry.IsDir() {
+				if strings.HasPrefix(name, ".") || !admitted(path, true) ||
+					(order < 0 && !strings.HasPrefix(after, path+"/")) {
+					continue
+				}
+				if next, err := walk(path); !next || err != nil {
+					return next, err
+				}
+			} else if !folders && order > 0 && eligible(path, entry) && !visit(path) {
+				return false, nil
+			}
+		}
+		return true, nil
+	}
+	_, err = walk(directory)
+	return err
 }
 
 // #endregion 🖍️Pattern

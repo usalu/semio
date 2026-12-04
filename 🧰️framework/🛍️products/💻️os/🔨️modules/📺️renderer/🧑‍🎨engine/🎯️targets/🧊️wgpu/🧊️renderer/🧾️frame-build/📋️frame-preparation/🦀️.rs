@@ -76,6 +76,9 @@ impl AppFramePreparation {
             let mut cancel = None;
             let admitted = cx.admit_original_cancel_alias(&mut cancel);
             if let Some(cancel) = cancel {
+                if semio_framework_job::runtime_diagnostics_enabled() {
+                    semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!("[TRACE] renderer frame preparation start generation={} items={}", self.generation.0, cx.retained_grant().maximum_items));
+                }
                 if let Some(job)=self.job.as_mut(){job.bind_business_generation(cx.generation().0);}
                 self.params = Some(semio_framework_job_worker_authority::BatchJobParams { operation:cx.operation(),generation:cx.generation(),cancel,config:semio_framework_job_worker_authority::BatchDriveConfig { retained:self.retained,site:"os_renderer.prepare.worker",stage:semio_framework_job::InteractiveStage::BackgroundStep,fuel_per_step:1,step_budget_us:1000 },now_us:cx.clock_source() });
             }
@@ -98,6 +101,9 @@ impl AppFramePreparation {
                 return Ok(FramePreparationStep::Pending);
             }
             self.terminal=true;
+            if semio_framework_job::runtime_diagnostics_enabled() {
+                semio_renderer_wgpu_host_base::log_debug_diagnostic(&format!("[TRACE] renderer frame preparation done generation={} complete={} items={}", self.generation.0, outcome==FramePreparationStep::Complete, cx.retained_grant().maximum_items));
+            }
             return Ok(outcome);
         }
         if !self.worker_semantic_pending {
@@ -230,8 +236,8 @@ impl AppFramePreparation {
         if self.job_progress.is_some() { return frame_receive_close(frame_unpriced_child(),cx); }
         if let Some(packets) = self.engine_packets.as_mut() {
             if !packets.terminal_is_empty() {
-                if !packets.is_empty() { return frame_receive_close(frame_unpriced_child(),cx); }
-                return frame_receive_close(frame_child_step(packets.close_backing_step(grant), grant, packets.terminal_is_empty()),cx);
+                let step = packets.close_step(cx);
+                return frame_received_child(step, grant, packets.terminal_is_empty());
             }
             let bytes = std::mem::size_of::<Option<FrameEnginePackets>>();
             if let Some(step) = frame_inline_gate(grant, bytes).map_err(|error|semio_framework_job::OriginalTurnFailure::debit_original(error,cx))? { return Ok(step); }
@@ -295,6 +301,11 @@ impl AppFramePresentation {
 
     /// 🎟️ Closes one discarded presentation child under its original caller's effect.
     pub fn close_step_on_original(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        if self.input_candidate.is_none() && self.packet.is_none() && !self.engine_packets.terminal_is_empty() {
+            let grant = cx.retained_grant();
+            let step = self.engine_packets.close_step(cx);
+            return frame_received_child(step, grant, self.engine_packets.terminal_is_empty());
+        }
         let demand = self.next_close_demands(cx.retained_grant().maximum_copy_bytes)?;
         frame_prepared_close(cx, demand, |effect| self.close_step(effect))
     }

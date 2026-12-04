@@ -131,6 +131,9 @@ fn staged(reference: &directory::os_directory::ArtifactBlobRef) -> StagedArtifac
 }
 
 fn exact_checkpoint(checkpoint: &ArtifactCheckpoint) -> Result<(), RebootstrapError> {
+    if !canonical_pair_frontier_is_exact(&checkpoint.scope, &checkpoint.baseline_frontier) {
+        return Err(RebootstrapError::Integrity);
+    }
     let encoded = checkpoint_id_encoding_v1(checkpoint).map_err(map_authority)?;
     if checkpoint.checkpoint_id != ArtifactHash(Sha256::digest(&encoded)) {
         return Err(RebootstrapError::Integrity);
@@ -428,7 +431,7 @@ fn append_frame(output: &mut Vec<u8>, payload: &[u8]) -> Result<(), RebootstrapE
 }
 
 fn canonical_pair_frontier_is_exact(scope: &DocumentScope, frontier: &ArtifactFrontier) -> bool {
-    frontier.is_genesis_for(scope) || frontier.is_edited_for(scope)
+    frontier.last_commit_seq <= frontier.head_edit_ordinal && (frontier.is_genesis_for(scope) || frontier.is_edited_for(scope))
 }
 
 fn canonical_pair_header_payload_unchecked(selection: &CanonicalCheckpointPairSelection) -> Result<Vec<u8>, RebootstrapError> {

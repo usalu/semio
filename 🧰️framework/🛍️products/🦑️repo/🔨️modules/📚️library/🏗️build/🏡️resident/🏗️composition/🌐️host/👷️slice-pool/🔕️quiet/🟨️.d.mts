@@ -6,3 +6,15 @@ export function implementationStampsV1(paths:Iterable<string>,stat?:(path:string
 export function implementationQuietV1(input:{stamps:Iterable<readonly [string,number|undefined]>;nowMs:number;quietMilliseconds:number}):ImplementationQuietVerdictV1;
 export function implementationPathShownV1(root:unknown,path:string|undefined):string;
 export function awaitImplementationQuietV1(input:{paths:Iterable<string>;policy:ImplementationQuietPolicyV1;heartbeatMilliseconds:number;signal?:AbortSignal;announce?:(verdict:ImplementationQuietVerdictV1,waitedMilliseconds:number)=>void;stamps?:(paths:Iterable<string>)=>Map<string,number|undefined>;now?:()=>number}):Promise<number>;
+/** 🧩️ An import that a restart cause names as not there yet. */
+export type MissingImportV1=Readonly<{specifier:string;importer:string;target:string}>;
+/** 🧩️ The import a worker's restart cause says is not there; nothing for any other cause. */
+export function missingImportOfV1(cause:unknown):MissingImportV1|undefined;
+/** 🛬️ Whether a file the missing import names exists now. */
+export function missingImportLandedV1(missing:MissingImportV1,stat?:(path:string)=>{isFile():boolean}):boolean;
+/** 🕰️ The last change of the importer and of the directory the missing file lands in. */
+export function missingImportStampsV1(missing:MissingImportV1,stat?:(path:string)=>{ctimeMs:number}):Map<string,number|undefined>;
+/** ⏳️ Waits for a missing import to land, settle or run out of budget. */
+export function awaitMissingImportV1(input:{missing:MissingImportV1;policy:Pick<ImplementationQuietPolicyV1,"milliseconds"|"maximumMilliseconds">;heartbeatMilliseconds:number;signal?:AbortSignal;announce?:(quietForMilliseconds:number,waitedMilliseconds:number)=>void;stat?:(path:string)=>{ctimeMs:number;isFile():boolean};now?:()=>number}):Promise<Readonly<{outcome:"landed"|"gone"|"settled"|"exhausted"|"aborted";waited:number;quietFor?:number}>>;
+/** 🖋️ Who last changed a file and when, as far as this machine knows. */
+export function lastChangeOfV1(path:string,ports?:{stat?:(path:string)=>{ctimeMs:number};git?:(path:string)=>string}):Readonly<{at?:string;author?:string}>;

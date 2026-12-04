@@ -1,0 +1,9 @@
+# Graph admission lookahead and progress units
+
+Owner admission used to sort every queued owner in the active pass each time a worker requested the next 16 names. The frontier now takes and restores at most that many entries from its existing priority queue. SQLite ordered queries and the independent Python closure model checked consumption order, repeated lookahead, deferred passes and dependency closure. The two suites passed 1,794 assertions across 16 tests.
+
+On a deterministic 3,600-owner benchmark the old median was 439.64 ms and the bounded lookup took 13.48 ms. Both produced identical SHA-256 output for every consumed owner and every speculative list. This measures the frontier alone. The ongoing developer-client run's actual number of owners must be read from its owner ledger.
+
+A separate defect dropped the timed-step marker between a graph worker and its host. The public progress line therefore printed elapsed and deadline seconds as if they were completed and total work items. The worker's schema declares a 600-second inventory inactivity limit and a 3,600-second owner-round limit. The pool now preserves the marker for the existing bilingual formatter. Its failing regression passed after the repair, along with 16 related tests and 191 assertions in total. The installed binary's earlier concurrent public typecheck, graph catalogue and scoped typecheck passed under one 4 GiB allocation, observing the same release generation throughout.
+
+The live developer-client command subsequently emitted “2 s, expected 3600 s” for the owner round, confirming that the repaired distinction reached the production worker and host. Its plan continued waiting for additional memory and the end-to-end command remains open. Scoped typechecking of the frontier, its SQL regression and the worker progress test passed with three files, zero errors and zero drift. The public command took 434.57 seconds including admission.

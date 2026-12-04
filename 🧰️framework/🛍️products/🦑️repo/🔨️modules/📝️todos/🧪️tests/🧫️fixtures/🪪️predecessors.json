@@ -1,0 +1,44 @@
+[
+  {
+    "expected": "// TODO First: old\n",
+    "current": "// TODO Other: new\n",
+    "applied": false,
+    "final": "// TODO Other: new\n"
+  },
+  {
+    "expected": null,
+    "current": "another entry",
+    "applied": false,
+    "final": "another entry"
+  },
+  {
+    "expected": "",
+    "current": null,
+    "applied": false,
+    "final": null
+  },
+  {
+    "expected": null,
+    "current": "",
+    "applied": false,
+    "final": ""
+  },
+  {
+    "expected": null,
+    "current": null,
+    "applied": true,
+    "final": "changed"
+  },
+  {
+    "expected": "",
+    "current": "",
+    "applied": true,
+    "final": "changed"
+  },
+  {
+    "expected": "same",
+    "current": "same",
+    "applied": true,
+    "final": "changed"
+  }
+]

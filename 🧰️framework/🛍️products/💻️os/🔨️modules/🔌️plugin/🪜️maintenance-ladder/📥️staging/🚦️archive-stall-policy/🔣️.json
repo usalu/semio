@@ -1,15 +1,420 @@
 {
-  "rows": [
-    { "id": "idle-ladder-runs-any-unit", "gate": { "pending": false, "archive": false, "dependency": false, "items": 0 }, "expect": "run" },
-    { "id": "archive-below-minimum-is-starved", "gate": { "pending": true, "archive": true, "dependency": false, "items": 15 }, "expect": "starved" },
-    { "id": "archive-at-minimum-runs", "gate": { "pending": true, "archive": true, "dependency": false, "items": 16 }, "expect": "run" },
-    { "id": "archive-without-items-is-starved", "gate": { "pending": true, "archive": true, "dependency": false, "items": 0 }, "expect": "starved" },
-    { "id": "unrelated-unit-at-minimum-is-deferred", "gate": { "pending": true, "archive": false, "dependency": false, "items": 16 }, "expect": "deferred" },
-    { "id": "unrelated-unit-above-minimum-runs", "gate": { "pending": true, "archive": false, "dependency": false, "items": 17 }, "expect": "run" },
-    { "id": "archive-dependency-runs-at-minimum", "gate": { "pending": true, "archive": false, "dependency": true, "items": 1 }, "expect": "run" },
-    { "id": "starved-wait-expires-at-thirty-seconds", "wait": { "waitedUs": 30000000, "starved": true }, "expect": true },
-    { "id": "starved-wait-below-thirty-seconds-holds", "wait": { "waitedUs": 29999999, "starved": true }, "expect": false },
-    { "id": "unstarved-wait-holds-at-thirty-seconds", "wait": { "waitedUs": 30000000, "starved": false }, "expect": false },
-    { "id": "unstarved-wait-expires-at-one-hundred-twenty-seconds", "wait": { "waitedUs": 120000000, "starved": false }, "expect": true }
-  ]
+ "rows": [
+  {
+   "id": "idle-ladder-runs-any-unit",
+   "gate": {
+    "pending": false,
+    "archive": false,
+    "dependency": false,
+    "items": 0
+   },
+   "expect": "run"
+  },
+  {
+   "id": "archive-below-minimum-is-starved",
+   "gate": {
+    "pending": true,
+    "archive": true,
+    "dependency": false,
+    "items": 15
+   },
+   "expect": "starved"
+  },
+  {
+   "id": "archive-at-minimum-runs",
+   "gate": {
+    "pending": true,
+    "archive": true,
+    "dependency": false,
+    "items": 16
+   },
+   "expect": "run"
+  },
+  {
+   "id": "archive-without-items-is-starved",
+   "gate": {
+    "pending": true,
+    "archive": true,
+    "dependency": false,
+    "items": 0
+   },
+   "expect": "starved"
+  },
+  {
+   "id": "unrelated-unit-at-minimum-is-deferred",
+   "gate": {
+    "pending": true,
+    "archive": false,
+    "dependency": false,
+    "items": 16
+   },
+   "expect": "deferred"
+  },
+  {
+   "id": "unrelated-unit-above-minimum-runs",
+   "gate": {
+    "pending": true,
+    "archive": false,
+    "dependency": false,
+    "items": 17
+   },
+   "expect": "run"
+  },
+  {
+   "id": "archive-dependency-runs-at-minimum",
+   "gate": {
+    "pending": true,
+    "archive": false,
+    "dependency": true,
+    "items": 1
+   },
+   "expect": "run"
+  },
+  {
+   "id": "wait-expires-at-thirty-seconds",
+   "wait": {
+    "waitedUs": 30000000
+   },
+   "expect": true
+  },
+  {
+   "id": "wait-below-thirty-seconds-holds",
+   "wait": {
+    "waitedUs": 29999999
+   },
+   "expect": false
+  }
+ ],
+ "owners": [
+  {
+   "id": "idle-host-poll",
+   "phase": "AwaitReplacement",
+   "awaitsHost": true,
+   "owner": "host"
+  },
+  {
+   "id": "members-await-the-replacement-owner",
+   "phase": "AwaitingMembers",
+   "awaitsHost": false,
+   "owner": "replacement"
+  },
+  {
+   "id": "replacement-awaits-its-owner",
+   "phase": "AwaitReplacement",
+   "awaitsHost": false,
+   "owner": "replacement"
+  },
+  {
+   "id": "parent-decode-awaits-the-decoder",
+   "phase": "DecodeParent",
+   "awaitsHost": false,
+   "owner": "decoder"
+  },
+  {
+   "id": "hydrate-is-guest-internal",
+   "phase": "HydrateParent",
+   "awaitsHost": false,
+   "owner": "guest"
+  },
+  {
+   "id": "merge-is-guest-internal",
+   "phase": "MergeParent",
+   "awaitsHost": false,
+   "owner": "guest"
+  },
+  {
+   "id": "fill-member-is-guest-internal",
+   "phase": "FillMember",
+   "awaitsHost": false,
+   "owner": "guest"
+  },
+  {
+   "id": "seal-is-guest-internal",
+   "phase": "SealMembers",
+   "awaitsHost": false,
+   "owner": "guest"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "zero-items-in-the-outer-ladder-exit",
+   "expectAxis": "items",
+   "expectObservation": 3,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "items",
+     "nowUs": 1000
+    },
+    {
+     "axis": "items",
+     "nowUs": 15000000
+    },
+    {
+     "axis": "items",
+     "nowUs": 30001000
+    }
+   ]
+  },
+  {
+   "id": "zero-items-in-the-unit-step-exit",
+   "expectAxis": "items",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "items",
+     "nowUs": 5000
+    },
+    {
+     "axis": "items",
+     "nowUs": 30005000
+    }
+   ]
+  },
+  {
+   "id": "zero-items-in-the-archive-driver-exit",
+   "expectAxis": "items",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "items",
+     "nowUs": 1
+    },
+    {
+     "axis": "items",
+     "nowUs": 30000001
+    }
+   ]
+  },
+  {
+   "id": "turn-fuel-exhausted-before-the-archive-runs",
+   "expectAxis": "turn fuel",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "turn fuel",
+     "nowUs": 10
+    },
+    {
+     "axis": "turn fuel",
+     "nowUs": 30000010
+    }
+   ]
+  },
+  {
+   "id": "turn-deadline-passed-before-the-archive-runs",
+   "expectAxis": "turn time",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "turn time",
+     "nowUs": 10
+    },
+    {
+     "axis": "turn time",
+     "nowUs": 30000010
+    }
+   ]
+  },
+  {
+   "id": "unfunded-copy-bytes",
+   "expectAxis": "copy bytes",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "copy bytes",
+     "nowUs": 10
+    },
+    {
+     "axis": "copy bytes",
+     "nowUs": 30000010
+    }
+   ]
+  },
+  {
+   "id": "unfunded-capacity-bytes-keeps-the-first-axis",
+   "expectAxis": "capacity bytes",
+   "expectObservation": 2,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "capacity bytes",
+     "nowUs": 10
+    },
+    {
+     "axis": "capacity bytes",
+     "nowUs": 30000010
+    }
+   ]
+  },
+  {
+   "id": "funded-but-empty-owner-wait-has-no-axis",
+   "expectAxis": null,
+   "expectObservation": 3,
+   "slackUs": 1,
+   "turns": [
+    {
+     "nowUs": 100
+    },
+    {
+     "nowUs": 29000100
+    },
+    {
+     "nowUs": 30000100
+    }
+   ]
+  },
+  {
+   "id": "progress-restarts-the-wait-and-the-next-stall-expires",
+   "expectAxis": "items",
+   "expectObservation": 4,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "items",
+     "nowUs": 1000
+    },
+    {
+     "axis": "items",
+     "nowUs": 20000000
+    },
+    {
+     "progress": true
+    },
+    {
+     "axis": "items",
+     "nowUs": 21000000
+    },
+    {
+     "axis": "items",
+     "nowUs": 51000000
+    }
+   ]
+  },
+  {
+   "id": "no-clock-starved-on-turn-time-arms-by-observation-count",
+   "expectAxis": "turn time",
+   "expectObservation": 30001,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "turn time",
+     "nowUs": null,
+     "repeat": 30001
+    }
+   ]
+  },
+  {
+   "id": "no-clock-funded-but-empty-arms-by-observation-count",
+   "expectAxis": null,
+   "expectObservation": 30001,
+   "slackUs": 1,
+   "turns": [
+    {
+     "nowUs": null,
+     "repeat": 30001
+    }
+   ]
+  },
+  {
+   "id": "no-clock-zero-items-arms-by-observation-count",
+   "expectAxis": "items",
+   "expectObservation": 30001,
+   "slackUs": 1,
+   "turns": [
+    {
+     "axis": "items",
+     "nowUs": null,
+     "repeat": 30001
+    }
+   ]
+  },
+  {
+   "id": "status-polls-end-a-load-whose-ladder-turns-are-never-armed",
+   "expectAxis": null,
+   "expectObservation": 3,
+   "slackUs": 1,
+   "turns": [
+    {
+     "pollCompleted": 5,
+     "nowUs": 1000
+    },
+    {
+     "pollCompleted": 5,
+     "nowUs": 15000000
+    },
+    {
+     "pollCompleted": 5,
+     "nowUs": 30001000
+    }
+   ]
+  },
+  {
+   "id": "status-polls-without-a-clock-arm-by-observation-count",
+   "expectAxis": null,
+   "expectObservation": 30001,
+   "slackUs": 1,
+   "turns": [
+    {
+     "pollCompleted": 5,
+     "nowUs": null,
+     "repeat": 30001
+    }
+   ]
+  }
+ ],
+ "holds": [
+  {
+   "id": "stall-just-below-the-ceiling-then-progress",
+   "turns": [
+    {
+     "nowUs": 1000
+    },
+    {
+     "nowUs": 29999999
+    },
+    {
+     "progress": true
+    },
+    {
+     "nowUs": 40000000
+    }
+   ]
+  },
+  {
+   "id": "no-clock-just-below-the-ceiling",
+   "turns": [
+    {
+     "nowUs": null,
+     "repeat": 30000
+    }
+   ]
+  },
+  {
+   "id": "status-polls-of-a-moving-load-never-expire",
+   "turns": [
+    {
+     "pollCompleted": 1,
+     "nowUs": 1000
+    },
+    {
+     "pollCompleted": 2,
+     "nowUs": 40000000
+    },
+    {
+     "pollCompleted": 3,
+     "nowUs": 80000000
+    },
+    {
+     "pollCompleted": 3,
+     "nowUs": 100000000
+    }
+   ]
+  }
+ ]
 }

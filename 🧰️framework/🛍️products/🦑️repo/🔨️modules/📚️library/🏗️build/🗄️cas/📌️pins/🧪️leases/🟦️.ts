@@ -75,3 +75,33 @@ test("dropping the cache forgets the state and the next read rebuilds the same a
   expect(new Map(await readCasTransientsV1(root,REQUESTER,undefined,now+2000,0))).toEqual(before);
  });
 });
+
+test.skipIf(!python)("concurrent reads of one root never skip lines: a segment that grew between two reads in flight is read once, and a later read still equals the independent Python model on every line",async()=>{
+ const now=1_800_000_000_000,lines=history(20261204,600,40,now),expected=model([lines])[0]!;
+ await withRoot(async root=>{
+  const third=Math.floor(lines.length/3);
+  write(root,"w.jsonl",lines.slice(0,third));
+  await readCasTransientsV1(root,REQUESTER,undefined,now-20000,0);
+  write(root,"w.jsonl",lines.slice(third,2*third));
+  const [left,right]=await Promise.all([readCasTransientsV1(root,REQUESTER,undefined,now-1000,0),readCasTransientsV1(root,REQUESTER,undefined,now-1000,0)]);
+  expect(Object.fromEntries(left)).toEqual(Object.fromEntries(right));
+  write(root,"w.jsonl",lines.slice(2*third));
+  expect(Object.fromEntries(await readCasTransientsV1(root,REQUESTER,undefined,now+1500,0))).toEqual(expected);
+ });
+});
+
+test("the settled digests stay bounded: a digest whose lease ended longer ago than the retention of the segments is forgotten, as compaction forgets its lines",async()=>{
+ await withRoot(async root=>{
+  const now=1_800_000_000_000,retention=2*1_800_000;
+  write(root,"w.jsonl",Array.from({length:500},(_,index)=>({d:digest(index),u:now+500,a:now-400,h:"x"+index})));
+  await readCasTransientsV1(root,REQUESTER,undefined,now,0);
+  write(root,"w.jsonl",[{d:digest(1000),u:now+5200,a:now+5000,h:"tick"}]);
+  await readCasTransientsV1(root,REQUESTER,undefined,now+5000,0);
+  expect(casTransientsCacheSizeV1(root)).toEqual({digests:1,settled:500});
+  write(root,"w.jsonl",[{d:digest(1001),u:now+retention+90_000,a:now+retention+60_000,h:"later"}]);
+  const later=await readCasTransientsV1(root,REQUESTER,undefined,now+retention+60_000,0);
+  expect(casTransientsCacheSizeV1(root)).toEqual({digests:1,settled:0});
+  expect(later.has(digest(7))).toBe(false);
+  expect(later.get(digest(1001))).toBe(now+retention+60_000+REQUESTER);
+ });
+});

@@ -1,0 +1,6 @@
+{
+  "files":["src/a.rs","src/nested/b.py","src/nested/c.ts","src/z.ts","src/types.d.ts","src/target/ghost.rs","src/🗑️generated/ghost.rs","Cargo.toml","src/Cargo.toml","src/nested/Cargo.toml","unrelated.py"],
+  "paths":["src/z.ts","src/link.py","src/linked/ghost.py","src/nested","./src","src/./a.rs","Cargo.toml","src","../outside/ghost.py"],
+  "maximumFiles":5,
+  "expected":{"files":["src/a.rs","src/nested/b.py"],"manifests":["Cargo.toml","src/Cargo.toml","src/nested/Cargo.toml"],"truncated":true}
+}

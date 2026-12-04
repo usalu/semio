@@ -853,7 +853,7 @@ test("a plan on an empty worktree extracts nothing, and a tree that the script e
   expect(Bun.spawnSync(["tar","-cf",archive,"-C",source,launcher,"a.txt"]).exitCode).toBe(0);
   const block=provisionShell.slice(provisionShell.indexOf('say "step 1: canonical worktree'),provisionShell.indexOf("\nrelease_foreign_namespace() {"));
   const step=(variables:string=""):Readonly<{out:string;code:number}>=>{
-   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nfail(){ printf 'FAIL %s\\n' "$*"; exit 3; }\nrun_as(){ "$@"; }\ninstall_nfs_client(){ :; }\nfetch_archive(){ printf 'FETCH\\n'; cp "$ARCHIVE_FILE" "$2"; EXPECTED_FILES=2; }\nWORKTREE=$TREE; LAUNCHER_INSTALL=${launcher}; PLATFORM=linux; UTF8_LOCALE=C; ARCHIVE=/given; SERVER=0; FIRST_MACHINE=0; RELOCATE=0; JOINED=0; PLAN=0; NEEDS_NATIVE=0; ${variables}\n${block}\n[ -z "\${CLEANUP_DIRECTORY:-}" ] || rm -rf "$CLEANUP_DIRECTORY"\nprintf 'ADOPT=%s SETTLE=%s NATIVE=%s\\n' "$ADOPT" "$SETTLE" "$NEEDS_NATIVE"`],{env:{...process.env,TREE:tree,ARCHIVE_FILE:archive},stdout:"pipe",stderr:"pipe"});
+   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nfail(){ printf 'FAIL %s\\n' "$*"; exit 3; }\nrun_as(){ "$@"; }\ninstall_nfs_client(){ :; }\nfetch_archive(){ printf 'FETCH\\n'; cp "$ARCHIVE_FILE" "$2"; EXPECTED_FILES=2; }\nWORKTREE=$TREE; NATIVE_BOOTSTRAP=${launcher}; PLATFORM=linux; UTF8_LOCALE=C; ARCHIVE=/given; SERVER=0; FIRST_MACHINE=0; RELOCATE=0; JOINED=0; PLAN=0; NEEDS_NATIVE=0; ${variables}\n${block}\n[ -z "\${CLEANUP_DIRECTORY:-}" ] || rm -rf "$CLEANUP_DIRECTORY"\nprintf 'ADOPT=%s SETTLE=%s NATIVE=%s\\n' "$ADOPT" "$SETTLE" "$NEEDS_NATIVE"`],{env:{...process.env,TREE:tree,ARCHIVE_FILE:archive},stdout:"pipe",stderr:"pipe"});
    return {out:run.stdout.toString()+run.stderr.toString(),code:run.exitCode};
   };
   const plan=step("PLAN=1");
@@ -881,7 +881,7 @@ test("a plan on an empty worktree extracts nothing, and a tree that the script e
  const settle=provisionShell.indexOf('replica bootstrap-settle --store "$STORE_ROOT"'),joinAt=provisionShell.indexOf('replica join --group "$GROUP_ID" --origin "$ORIGIN_ID" --store "$STORE_ROOT"\n'),cleared=provisionShell.indexOf('run_as rm -f "$EXTRACT_MARKER"');
  expect(settle).toBeGreaterThan(0);expect(joinAt).toBeGreaterThan(settle);expect(cleared).toBeGreaterThan(joinAt);
  expect(provisionShell).toContain("would settle the tree that this script extracted and join");
- const windows=["$extractMarker = Join-Path $Worktree '.cache\\f\\bootstrap-extract'","if ($extract -and $Plan) {","Set-Content -LiteralPath $extractMarker -Value 'started'","& $tar -xf $local -C $Worktree","Set-Content -LiteralPath $extractMarker -Value 'complete'","Say 'step 5: standalone repo launcher","Invoke-Replica @('bootstrap-settle', '--store', $StoreRoot)","Remove-Item -LiteralPath $extractMarker -Force -ErrorAction SilentlyContinue"].map(part=>provisionPowerShell.indexOf(part));
+ const windows=["$extractMarker = Join-Path $Worktree '.cache\\f\\bootstrap-extract'","if ($extract -and $Plan) {","Set-Content -LiteralPath $extractMarker -Value 'started'","& $tar -xf $local -C $Worktree","Set-Content -LiteralPath $extractMarker -Value 'complete'","Say 'step 5: native repo seed","Invoke-Replica @('bootstrap-settle', '--store', $StoreRoot)","Remove-Item -LiteralPath $extractMarker -Force -ErrorAction SilentlyContinue"].map(part=>provisionPowerShell.indexOf(part));
  expect(windows.every(index=>index>=0)).toBe(true);expect(windows).toEqual([...windows].sort((left,right)=>left-right));
  expect(provisionPowerShell).toContain("plan: the worktree is empty: nothing was extracted");expect(provisionPowerShell).toContain("it is settled, not adopted");
 });
@@ -902,8 +902,8 @@ test("the shell script repeats a native bootstrap that has no completion marker 
  expect(provisionShell).toContain('run_as tee "$BOOTSTRAP_MARKER"');
 });
 
-test("joining the fleet does not depend on the native build: the standalone launcher, mounts, limits, environment, clock, services and join come first, the native bootstrap is the last step and the exit codes are documented",()=>{
- const order=["bash \"$WORKTREE/$LAUNCHER_INSTALL\" \"$LAUNCHER_BIN\"","FACTS=$(fleet facts",'say "step 4: system limits','say "step 4b: clock"','say "step 5: machine environment (the cache endpoint comes from the fleet facts, never from a profile)"','say "step 6: replica and compact services','replica join --group','systemctl enable --now "${STARTED[@]}" "$TIMER"','for target in "$SERVICE_TARGET" "$COMPACT_TARGET"; do load_agent','native_bootstrap\nif [ "$ACCESS_PENDING" = 1 ]'].map(part=>provisionShell.indexOf(part));
+test("fleet enrollment uses the native seed, then mounts, limits, environment, clock and services before full developer setup",()=>{
+ const order=["bash \"$WORKTREE/$NATIVE_BOOTSTRAP\" launcher \"$LAUNCHER_BIN\"","FACTS=$(fleet facts",'say "step 4: system limits','say "step 4b: clock"','say "step 5: machine environment (the cache endpoint comes from the fleet facts, never from a profile)"','say "step 6: replica and compact services','replica join --group','systemctl enable --now "${STARTED[@]}" "$TIMER"','for target in "$SERVICE_TARGET" "$COMPACT_TARGET"; do load_agent','native_bootstrap\nif [ "$ACCESS_PENDING" = 1 ]'].map(part=>provisionShell.indexOf(part));
  expect(order.every(index=>index>=0)).toBe(true);
  expect(order).toEqual([...order].sort((a,b)=>a-b));
  expect(provisionShell.split('exec bash "$2" setup\' sh "$environment" "$WORKTREE/$NATIVE_BOOTSTRAP"').length-1).toBe(1);
@@ -914,7 +914,7 @@ test("joining the fleet does not depend on the native build: the standalone laun
  expect(provisionShell).toContain("3 fleet ready, native build pending");
  expect(provisionPowerShell).toContain("$ExitNativePending = 3");
  expect(provisionPowerShell).toContain("# Exit codes: 0 fleet ready and native build complete; 1 error");
- const powerShellOrder=["$LauncherInstall) -Destination $LauncherBin","Invoke-Fleet @('facts'","Register-ScheduledTask -TaskName $taskName","Invoke-Replica @('join', '--group'","Start-ScheduledTask -TaskName $startTask","step 11: native bootstrap"].map(part=>provisionPowerShell.indexOf(part));
+ const powerShellOrder=["$NativeBootstrap) launcher -Destination $LauncherBin","Invoke-Fleet @('facts'","Register-ScheduledTask -TaskName $taskName","Invoke-Replica @('join', '--group'","Start-ScheduledTask -TaskName $startTask","step 11: native bootstrap"].map(part=>provisionPowerShell.indexOf(part));
  expect(powerShellOrder.every(index=>index>=0)).toBe(true);
  expect(powerShellOrder).toEqual([...powerShellOrder].sort((a,b)=>a-b));
  expect(provisionPowerShell.split("-File $nativeScript setup").length-1).toBe(2);

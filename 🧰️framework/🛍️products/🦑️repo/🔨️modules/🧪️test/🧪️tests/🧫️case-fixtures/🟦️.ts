@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { dirname, join } from "node:path";
 import glob from "fast-glob";
 import { minimatch } from "minimatch";
-import { discoverTestCases, repoRootFromHere } from "../../🧭️case-discovery/🟦️.ts";
+import { discoverExactTestCase, discoverTestCases, repoRootFromHere } from "../../🧭️case-discovery/🟦️.ts";
 import { testTaxonomy } from "../../🗂️taxonomy/🟦️.ts";
 import { validateCaseContract } from "../../📃️case-contract/🟦️.ts";
 import { type OracleRegistry } from "../../🤝️contributions/🟦️.ts";
@@ -36,6 +36,10 @@ for (const row of examples.cases) test(row.id, () => {
     const actual = discoverTestCases(root);
     expect(oracle).toEqual([...row.expected].sort());
     expect(actual.map(row => row.caseDir).sort()).toEqual(oracle);
+    for (const entry of actual) expect(discoverExactTestCase(root,entry.owner,entry.case)).toEqual(entry);
+    for (const directory of row.features.filter(path=>!oracle.includes(path))) expect(discoverExactTestCase(root,dirname(dirname(directory)),directory.split("/").at(-1)!)).toBeUndefined();
+    expect(discoverExactTestCase(root,"../escape","invalid")).toBeUndefined();
+    expect(discoverExactTestCase(root,".","../escape")).toBeUndefined();
     expect(discoverCaseDirs(root)).toEqual(oracle);
     const unknown = actual.flatMap(entry => validateCaseContract(root, entry, registry).filter(finding => finding.id === "unknown-case-child").map(finding => finding.scope)).sort();
     expect(unknown).toEqual([...row.unknown].sort());

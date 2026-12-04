@@ -16,10 +16,10 @@ import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️proc
 
 const oracle=join(import.meta.dir,"🐍️.py"),ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions;
 const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
-type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;lane?:string;cancelAt?:number;topAt?:number}[];starts:[string,number][]};
+type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;class?:JobRequestV1["class"];lane?:string;cancelAt?:number;topAt?:number}[];starts:[string,number][]};
 const scenarios=corpus.scenarios as unknown as Scenario[];
 const policyOf=(overrides:Record<string,unknown>):SchedulerPolicyV1=>({...SCHEDULER_POLICY_V1,...overrides}) as SchedulerPolicyV1;
-const requestOf=(job:Scenario["jobs"][number]):JobRequestV1=>({id:job.ticket,agent:job.agent,workspace:"w",class:"compile",priority:job.priority,depth:job.depth,key:job.key,...job.lane===undefined?{}:{lane:job.lane},estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:job.peakMegabytes,limitMegabytes:job.peakMegabytes}});
+const requestOf=(job:Scenario["jobs"][number]):JobRequestV1=>({id:job.ticket,agent:job.agent,workspace:"w",class:job.class??"compile",priority:job.priority,depth:job.depth,key:job.key,...job.lane===undefined?{}:{lane:job.lane},estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:job.peakMegabytes,limitMegabytes:job.peakMegabytes}});
 
 function simulate(scenario:Scenario):[string,number][]{
  const policy=policyOf(scenario.policy),state=emptySchedulerStateV1(),starts:[string,number][]=[],ends=new Map<string,number>(),host={budgetMegabytes:scenario.budgetMegabytes,...scenario.availableMegabytes===undefined?{}:{availableMegabytes:scenario.availableMegabytes}};
@@ -138,9 +138,9 @@ test("cancellation: a queued job vanishes, a running runner is told to stop, wat
  replaySchedulerV1(policy,decideTickV1(policy,state,2,{...host,budgetMegabytes:600}),state);
  expect(schedulerTicketStateV1(policy,state,"two",2).status).toBe("queued");
  replaySchedulerV1(policy,[{type:"cancelled",at:3,ticket:"two"}],state);
- expect(state.jobs.two).toBeUndefined();expect(schedulerTicketStateV1(policy,state,"two",3)).toEqual({status:"finished",exit:"cancelled"});
+ expect(state.jobs.two).toBeUndefined();expect(schedulerTicketStateV1(policy,state,"two",3)).toEqual({status:"cancelled"});
  replaySchedulerV1(policy,[{type:"cancelled",at:4,ticket:"three"}],state);
- expect(schedulerTicketStateV1(policy,state,"one",4).stopping).toBeUndefined();
+ expect(schedulerTicketStateV1(policy,state,"one",4).stopping).toBeUndefined();expect(schedulerTicketStateV1(policy,state,"three",4)).toEqual({status:"cancelled"});
  replaySchedulerV1(policy,[{type:"cancelled",at:5,ticket:"one"}],state);
  expect(schedulerTicketStateV1(policy,state,"one",5)).toMatchObject({status:"running",stopping:true});
  replaySchedulerV1(policy,[{type:"completed",at:6,jobId:"one",exit:"cancelled"}],state);
@@ -279,7 +279,7 @@ test("`repo scheduler status` and `cancel` read and change the same store",async
 test("`repo scheduler run -- <command>` queues a child process and returns its exit code",async()=>{
  const t=tempStore({maxConcurrent:1}),home=mkdtempSync(join(tmpdir(),"scheduler-home-"));
  try{
-  const environment={...process.env,SEMIO_LANGUAGE:"en",HOME:home,XDG_CACHE_HOME:join(home,"cache")},lines:string[]=[];
+  const environment={...process.env,SEMIO_LANGUAGE:"en",HOME:home,XDG_CACHE_HOME:join(home,"cache"),SEMIO_HOST_CAPACITY_DIRECTORY:join(home,"capacity")},lines:string[]=[];
   expect(await runSchedulerCliV1("/w",["run","--key=ok-run","--peak-mb=1024","--","node","-e","process.exit(0)"],environment,line=>lines.push(line),{store:t.store})).toBe(0);
   expect(await runSchedulerCliV1("/w",["run","--key=bad-run","--","node","-e","process.exit(3)"],environment,line=>lines.push(line),{store:t.store})).toBe(1);
   const after=await t.store.snapshot();expect(after.running.length).toBe(0);
@@ -317,7 +317,7 @@ test("a limited run that exceeds its memory fails alone with a typed outcome and
  const store=createFileSchedulerStoreV1(t.directory,t.policy,{host:()=>({budgetMegabytes:100000}),onEvents:(events,state)=>{learned.push(...schedulerLearnedPeaksV1(events,state));}});
  try{
   const limited=async(job:{job:string;policy:{memoryMegabytes:number}})=>({kind:"memory-exceeded" as const,enforcement:"fake" as const,limitMegabytes:job.policy.memoryMegabytes,peakMegabytes:job.policy.memoryMegabytes+50,exitCode:null,signal:"SIGKILL",durationMilliseconds:5});
-  const code=await runSchedulerCliV1("/w",["run","--key=hog","--peak-mb=256","--","never"],{...process.env,SEMIO_LANGUAGE:"de",HOME:t.directory},line=>lines.push(line),{store,limited:limited as never});
+  const code=await runSchedulerCliV1("/w",["run","--key=hog","--peak-mb=256","--","never"],{...process.env,SEMIO_LANGUAGE:"de",HOME:t.directory,SEMIO_HOST_CAPACITY_DIRECTORY:join(t.directory,"capacity")},line=>lines.push(line),{store,limited:limited as never});
   expect(code).toBe(1);expect(lines.join(" ")).toContain("256");
   expect(learned).toEqual([{class:"phase:compile",peakMegabytes:320,exit:"memory-exceeded"}]);
   expect((await store.snapshot()).finished.at(-1)).toMatchObject({key:"hog",exit:"memory-exceeded",estimateClass:"phase:compile"});
@@ -370,16 +370,32 @@ test("`repo scheduler prioritize` marks a waiting job by ticket or by dedupe key
 
 test("a watcher sees the progress of the shared run and is told once that it joined; a cancelled watcher leaves the run to the runner",async()=>{
  const t=tempStore(),seen:(string|undefined)[]=[];
+ const started=Promise.withResolvers<void>(),leavingAttached=Promise.withResolvers<void>(),firstSeen=Promise.withResolvers<void>();
+ const advance=Promise.withResolvers<void>(),finalSeen=Promise.withResolvers<void>();
+ const controller=new AbortController();let joins=0;
  try{
-  const work=async(context:{progress:(p:{phase:string;done:number;total:number})=>void})=>{context.progress({phase:"compile",done:1,total:4});await new Promise(resolve=>setTimeout(resolve,60));context.progress({phase:"compile",done:3,total:4});await new Promise(resolve=>setTimeout(resolve,60));return{exit:"ok" as const};};
+  const work=async(context:{progress:(p:{phase:string;done:number;total:number})=>void})=>{
+   context.progress({phase:"compile",done:1,total:4});started.resolve();
+   await advance.promise;
+   context.progress({phase:"compile",done:3,total:4});
+   await finalSeen.promise;
+   return{exit:"ok" as const};
+  };
   const runner=runScheduledV1(t.store,requestOf(job("w1","a",{key:"shared"})),work);
-  await new Promise(resolve=>setTimeout(resolve,20));
-  const controller=new AbortController(),leaving=runScheduledV1(t.store,requestOf(job("w2","b",{key:"shared"})),work,{signal:controller.signal});
-  const staying=runScheduledV1(t.store,requestOf(job("w3","c",{key:"shared"})),work,{onWatching:progress=>seen.push(progress===undefined?undefined:`${progress.done}/${progress.total}`)});
-  await new Promise(resolve=>setTimeout(resolve,30));controller.abort();
-  expect((await Promise.all([runner,leaving,staying])).map(row=>row.exit)).toEqual(["ok","cancelled","ok"]);
-  const shown=seen.filter(Boolean);expect(shown[0]).toBe("1/4");expect(shown).toContain("3/4");expect(new Set(seen).size).toBe(seen.length);
- }finally{t.dispose();}
+  await started.promise;
+  const leaving=runScheduledV1(t.store,requestOf(job("w2","b",{key:"shared"})),work,{signal:controller.signal,onAttached:()=>leavingAttached.resolve()});
+  const staying=runScheduledV1(t.store,requestOf(job("w3","c",{key:"shared"})),work,{onAttached:()=>{joins++;},onWatching:progress=>{
+   seen.push(progress===undefined?undefined:`${progress.done}/${progress.total}`);
+   if(progress?.done===1)firstSeen.resolve();
+   if(progress?.done===3)finalSeen.resolve();
+  }});
+  await Promise.all([leavingAttached.promise,firstSeen.promise]);
+  controller.abort();expect((await leaving).exit).toBe("cancelled");
+  advance.resolve();
+  expect((await Promise.all([runner,staying])).map(row=>row.exit)).toEqual(["ok","ok"]);
+  expect(joins).toBe(1);
+  expect(seen.filter(Boolean)).toEqual(["1/4","3/4"]);expect(new Set(seen).size).toBe(seen.length);
+ }finally{controller.abort();advance.resolve();finalSeen.resolve();t.dispose();}
 });
 
 test("when the runner of a shared job is cancelled by its own agent or lost, the watchers ask again instead of failing and one of them runs the work",async()=>{
@@ -410,11 +426,11 @@ test("`repo scheduler prioritize` also marks a waiting memory request of the hos
   writeFileSync(join(gate,"queue","waiter.json"),JSON.stringify({request:{id:requestId,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:100,perJobMegabytes:0,cpuPerJob:1,label:"core:build"},arrivedAtMs:Date.now(),...ownProcessIdentityV1()}));
   expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--lang=en"],environment,write,{store:t.store})).toBe(0);
   expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual([requestId]);
-  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--priority=agent","--lang=en"],environment,write,{store:t.store})).toBe(0);
+  expect(await runSchedulerCliV1("/w",["prioritize",requestId,"--priority=agent","--lang=en"],environment,write,{store:t.store})).toBe(0);expect(lines.at(-1)).toBe(`Memory request ${requestId}: top override cleared; original priority restored`);
   expect(await runSchedulerCliV1("/w",["prioritize","core:build","--lang=en"],environment,write,{store:t.store})).toBe(0);
   expect(lines.at(-1)).toBe("Memory request core:build now has priority top");expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["core:build"]);
   expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=de"],environment,write,{store:t.store})).toBe(0);
-  expect(lines.at(-1)).toBe("Speicheranfrage core:build hat jetzt die Priorität agent");expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
+  expect(lines.at(-1)).toBe("Speicheranfrage core:build: Vorrang aufgehoben; ursprüngliche Priorität wiederhergestellt");expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
  }finally{t.dispose();}
 });
 

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "normal",
+    "cancelled": false,
+    "resubmitted": false
+  },
+  {
+    "id": "cancelled",
+    "cancelled": true,
+    "resubmitted": false
+  },
+  {
+    "id": "resubmitted",
+    "cancelled": false,
+    "resubmitted": true
+  }
+]

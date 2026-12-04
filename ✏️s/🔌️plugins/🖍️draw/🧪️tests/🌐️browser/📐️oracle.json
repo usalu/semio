@@ -40,7 +40,107 @@
           "malformed": {
             "const": true
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "same PDF"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "left",
+                "right"
+              ],
+              "properties": {
+                "malformed": false,
+                "left": {},
+                "right": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "metadata only"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "left",
+                "right"
+              ],
+              "properties": {
+                "malformed": false,
+                "left": {},
+                "right": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "edited rectangle"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "left",
+                "right"
+              ],
+              "properties": {
+                "malformed": false,
+                "left": {},
+                "right": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "empty page"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "left"
+              ],
+              "properties": {
+                "right": false,
+                "malformed": false,
+                "left": {}
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "name": {
+                  "const": "malformed document"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "malformed"
+              ],
+              "properties": {
+                "left": false,
+                "right": false,
+                "malformed": {}
+              }
+            }
+          }
+        ]
       },
       "maxItems": 5,
       "allOf": [

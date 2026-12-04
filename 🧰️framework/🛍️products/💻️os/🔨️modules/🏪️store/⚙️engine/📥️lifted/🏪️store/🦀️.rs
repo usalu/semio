@@ -10,6 +10,9 @@ use semio_os_spr::{Edit, MutationMeta, OpBinary, OpText};
 use semio_os_spr::{ColdMutation};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
+#[cfg(feature="replay-census")]
+#[path="replay-census.rs"]
+pub mod replay_census;
 use semio_os_store_read::{ArtifactDerivedHistoryPreview, ArtifactDerivedReplay, ArtifactDerivedSnapshot, ErasedSnapshotRead, SnapshotRead};
 use semio_os_store_engine_owners::DocumentStoreOwners;
 use semio_os_store_read::{ARTIFACT_STORE_UNSCHEDULED_CLOSE_STEPS, ArtifactStoreCursorDisposerPhase, ArtifactStoreDisplacedRetirements, ArtifactStoreStringVectorRetirement, SnapshotReadLeaseRegistryOwner};
@@ -57,6 +60,7 @@ use semio_os_store_initialization_runtime::lifted_store::artifact_initial_digest
 use semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationOwnerCatalog;
 use semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationRuntime;
 pub use semio_os_store_engine_core::lifted_store::StoreLog;
+pub use semio_os_store_engine_core::lifted_store::RetainedTransitionKeySearch;
 pub use semio_os_store_engine_core::lifted_store::StoreOwners;
 use semio_os_store_engine_core::lifted_store::StoreWire;
 use semio_os_store_engine_core::lifted_store::StoreCursor;
@@ -201,7 +205,11 @@ where
         let (mut spent,mut prepared,mut work_left)=(RetainedCloneProgress::default(),0u64,maximum_work);
         loop{
             let remaining=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(spent.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(spent.released_bytes),..grant};
+            #[cfg(feature="replay-census")]
+            let census=replay_census::before(owner,control);
             let step=self.step_derived_report_replay(owner,remaining,control,work_left,deadline);
+            #[cfg(feature="replay-census")]
+            replay_census::after(census,owner);
             let own=owner.preparation_receipt;
             if matches!(step,Ok(ReplayStep::Pending(_)))&&own!=RetainedCloneProgress::default()&&remaining.maximum_items>own.copied_items&&work_left>=2*UNIT_WORK&&owner.replay.as_ref().is_some_and(|fold|!fold.finished){
                 spent=spent.saturating_add(owner.take_preparation_receipt());prepared=prepared.saturating_add(owner.take_preparation_work().unwrap_or(0));work_left-=UNIT_WORK;continue;

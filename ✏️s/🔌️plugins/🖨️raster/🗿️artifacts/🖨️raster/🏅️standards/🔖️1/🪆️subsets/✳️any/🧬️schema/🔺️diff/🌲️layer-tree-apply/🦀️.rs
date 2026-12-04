@@ -480,7 +480,8 @@ impl protocol::ColdMutationDiff<RasterSnapshot> for RasterDiff {
         })
     
         })(&*unpublished)?;
-        *unpublished = applied;
+        let displaced = std::mem::replace(unpublished, applied);
+        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(displaced);
         Ok(())
     }
 }

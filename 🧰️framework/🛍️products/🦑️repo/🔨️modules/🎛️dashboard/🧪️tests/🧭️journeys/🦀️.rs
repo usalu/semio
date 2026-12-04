@@ -10,6 +10,9 @@ mod steps;
 mod terminal;
 #[path = "🏗️workspace/🦀️.rs"]
 mod workspace;
+#[cfg(unix)]
+#[path = "📡️relay/🦀️.rs"]
+mod relay;
 
 use std::time::Duration;
 use steps::{SLOW, assert_repaint_consistent, command_id, open, parse_load_average, restore, scaled, shows_end, start, tasks, time_scale, wait_task};
@@ -52,6 +55,531 @@ fn tab_chip(text: &str, label: &str, right: bool, bottom: bool) -> Option<(usize
         }
     }
     None
+}
+
+fn vertical_frame_edges(screen: &str) -> Vec<usize> {
+    screen.lines().nth(16).unwrap_or_default().chars().enumerate()
+        .filter_map(|(column, ch)| matches!(ch, '┃' | '│' | '║' | '|').then_some(column)).collect()
+}
+
+fn same_tab_chip(actual: &(usize, usize, Vec<String>), expected: &(usize, usize, Vec<String>)) -> bool {
+    actual.0 == expected.0 && actual.1 == expected.1 && actual.2[1] == expected.2[1]
+}
+
+#[test]
+fn a_selected_overview_task_can_be_stopped_in_both_languages() {
+    stop_selected_overview_task(false, false);
+}
+
+#[test]
+fn a_failed_task_can_be_restarted_with_its_visible_overview_shortcut() {
+    let fixture = workspace::journey_fixture();
+    let monitoring = &fixture["taskMonitoring"];
+    let restart = &monitoring["restartTask"];
+    let command = restart["commandId"].as_str().unwrap();
+    let name = restart["taskName"].as_str().unwrap();
+    let key = restart["key"].as_str().unwrap();
+    let receipt = restart["receipt"].as_str().unwrap();
+    let code = restart["exitCode"].as_i64().unwrap();
+    let binding = serde_json::json!({"prefix.restart-task": [key]}).to_string();
+    for locale in ["en", "de"] {
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let labels = &monitoring["labels"][locale];
+        let ws = Workspace::new("restart from tasks");
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale, "--bindings", &binding], &ws.root, &ws.env(), steps::ROWS, 80);
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        let start = form["start"].as_str().unwrap();
+        let screen = term.wait_until("failed task form or output", SLOW, |screen| screen.contains(receipt) || screen.contains(start)).unwrap();
+        if !screen.contains(receipt) { term.send(terminal::ENTER); }
+        term.wait_for(receipt, SLOW).unwrap();
+        let first = wait_task(&ws, "failed check", |task| command_id(task) == command && task["code"] == code);
+        let session = first["session"].as_str().unwrap();
+        term.leader("h");
+        let ended = labels["exited"].as_str().unwrap();
+        term.wait_until("failed overview row", SLOW, |screen| screen.lines().any(|line| line.contains(name) && line.contains(ended))).unwrap();
+        term.send(b"\x1b[F");
+        let hint = restart["hints"][locale].as_str().unwrap();
+        term.wait_for(hint, scaled(Duration::from_millis(monitoring["deadlineMilliseconds"].as_u64().unwrap()))).unwrap();
+        let started = std::time::Instant::now();
+        term.leader(key);
+        let retried = wait_task(&ws, "same failed check after restart", |task| {
+            task["session"] == session && task["code"] == code && task["startedMs"].as_u64() > first["endedMs"].as_u64()
+        });
+        assert_eq!(tasks(&ws).into_iter().filter(|task| command_id(task) == command).collect::<Vec<_>>(), vec![retried]);
+        assert_eq!(ws.ok(&["logs", session]).lines().filter(|line| line.trim() == receipt).count(), 2);
+        term.wait_for(hint, SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_until("both attempts in the task output", SLOW, |screen| screen.matches(receipt).count() == 2).unwrap();
+        term.checkpoint(&format!("overview-restart-{locale}"));
+        eprintln!("{locale} overview restart to exact repeated receipt {:?}", started.elapsed());
+        ws.assert_paths();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_selected_overview_task_can_be_stopped_during_disconnection() {
+    stop_selected_overview_task(true, false);
+}
+
+#[test]
+fn a_second_dashboard_can_stop_only_the_selected_task_group() {
+    let fixture = workspace::journey_fixture();
+    let monitoring = &fixture["taskMonitoring"];
+    let flow = &monitoring["stopGroup"];
+    let members: Vec<_> = flow["members"].as_array().unwrap().iter().map(|member| member.as_str().unwrap()).collect();
+    let outside = flow["outside"].as_str().unwrap();
+    let name = flow["selectedName"].as_str().unwrap();
+    let selected = members.iter().copied().find(|command| command.rsplit('/').next() == Some(name)).unwrap();
+    let filter = fixture["listFilter"]["key"].as_str().unwrap();
+    let deadline = scaled(Duration::from_millis(monitoring["deadlineMilliseconds"].as_u64().unwrap()));
+    for (locale, key_field) in [("en", "key"), ("de", "alternateKey")] {
+        let key = flow[key_field].as_str().unwrap();
+        let ws = Workspace::new("stop selected group");
+        ws.ok(&["run", outside, "--detach"]);
+        let separate = wait_task(&ws, "independent task", |task| command_id(task) == outside && task["status"] == "running");
+        let mut bindings = serde_json::json!({"prefix.filter-rows": [filter]});
+        if key_field == "alternateKey" { bindings["prefix.stop-group"] = serde_json::json!([key]); }
+        let bindings = bindings.to_string();
+        let open_view = || terminal::Terminal::spawn(&workspace::binary(), &["--language", locale, "--bindings", &bindings], &ws.root, &ws.env(), steps::ROWS, 80);
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let labels = &monitoring["labels"][locale];
+        let mut first = open_view();
+        first.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        first.leader("n");
+        first.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        first.type_text(flow["commandId"].as_str().unwrap());
+        first.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        first.send(terminal::ENTER);
+        let start = form["start"].as_str().unwrap();
+        let marker = flow["marker"].as_str().unwrap();
+        let screen = first.wait_until("group launch form or output", SLOW, |screen| screen.contains(marker) || screen.contains(start)).unwrap();
+        if !screen.contains(marker) { first.send(terminal::ENTER); }
+        first.wait_for(marker, SLOW).unwrap();
+        let initial: Vec<_> = members.iter().map(|command| wait_task(&ws, "running group member", |task| command_id(task) == *command && task["status"] == "running")).collect();
+        let group = initial[0]["group"].as_str().unwrap();
+        assert!(initial.iter().all(|member| member["group"] == group));
+        first.leader("h");
+        let mut second = open_view();
+        second.wait_for(name, SLOW).unwrap();
+        second.leader("h");
+        second.leader(filter);
+        second.wait_for(fixture["listFilter"]["placeholders"][locale]["tasks"].as_str().unwrap(), SLOW).unwrap();
+        second.type_text(name);
+        second.send(terminal::ENTER);
+        let hint = flow["hints"][locale].as_str().unwrap().replace("{key}", key);
+        second.wait_for(&hint, deadline).unwrap();
+        let stop = std::time::Instant::now();
+        second.leader(key);
+        let exited = labels["exited"].as_str().unwrap();
+        second.wait_until("selected group member exited", deadline, |screen| screen.lines().any(|line| line.contains(name) && line.contains(exited))).unwrap();
+        first.wait_until("first view sees every member exit", deadline, |screen| members.iter().all(|command| {
+            let member = command.rsplit('/').next().unwrap();
+            screen.lines().any(|line| line.contains(member) && line.contains(exited))
+        })).unwrap();
+        let elapsed = stop.elapsed();
+        for member in &initial {
+            let ended = wait_task(&ws, "same group member exited", |task| task["session"] == member["session"] && task["status"] == "exited");
+            assert_eq!(ended["startedMs"], member["startedMs"]);
+        }
+        assert_eq!(wait_task(&ws, "unrelated task keeps running", |task| task["session"] == separate["session"] && task["status"] == "running")["pid"], separate["pid"]);
+        second.leader("r");
+        let restarted = wait_task(&ws, "selected member restarts independently", |task| command_id(task) == selected && task["status"] == "running");
+        assert!(restarted["group"].is_null());
+        assert!(initial.iter().any(|member| member["session"] == restarted["session"]));
+        second.checkpoint(&format!("overview-stop-group-{locale}"));
+        eprintln!("{locale} group stop to both views {elapsed:?}");
+        ws.assert_paths();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_launch_stranded_before_the_daemon_reaches_the_same_task_after_reconnect() {
+    let fixture = workspace::journey_fixture();
+    let flow = &fixture["taskMonitoring"];
+    let delivery: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+    let launch: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌀️control-plane/📨️launch-recovery.json")).unwrap();
+    let command = flow["commandId"].as_str().unwrap();
+    let marker = flow["marker"].as_str().unwrap();
+    for (locale, withdrawn) in [("en", false), ("de", false), ("en", true), ("de", true)] {
+        let labels = &flow["labels"][locale];
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let ws = Workspace::new("recover one launch");
+        let relay = relay::Relay::start(&ws);
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
+        let connected = format!(" · {}", delivery["stops"]["connected"][locale].as_str().unwrap());
+        term.wait_for(&connected, SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        relay.drop_next_start(&ws.root);
+        term.send(terminal::ENTER);
+        if term.wait_for(form["start"].as_str().unwrap(), Duration::from_millis(300)).is_ok() { term.send(terminal::ENTER); }
+        let dropped = relay.dropped_start(&ws.root);
+        assert_eq!(dropped["receipt"]["sequence"], 1);
+        assert!(dropped["receipt"]["epoch"].is_string());
+        let id = dropped["members"][0]["session_id"].as_str().unwrap();
+        term.wait_until("offline launch", SLOW, |screen| !screen.contains(&connected)).unwrap();
+        assert!(!term.text().contains(marker));
+        if withdrawn {
+            term.leader("c");
+            term.wait_for(launch["withdrawn"][locale].as_str().unwrap(), SLOW).unwrap();
+            relay.resume(&ws.root);
+            term.wait_for(&connected, SLOW).unwrap();
+            term.leader("h");
+            let name = flow["taskName"].as_str().unwrap();
+            let exited = labels["exited"].as_str().unwrap();
+            term.wait_until("withdrawn launch settled", SLOW, |screen| screen.lines().any(|line| line.contains(name) && line.contains(exited))).unwrap();
+            assert!(!tasks(&ws).iter().any(|task| command_id(task) == command));
+            term.checkpoint(&format!("launch-withdrawn-{locale}"));
+            continue;
+        }
+        let resumed = std::time::Instant::now();
+        relay.resume(&ws.root);
+        term.wait_for(marker, SLOW).unwrap();
+        let running = wait_task(&ws, "recovered running task", |task| task["session"] == id && task["status"] == "running");
+        assert_eq!(command_id(&running), command);
+        assert_eq!(tasks(&ws).iter().filter(|task| command_id(task) == command).count(), 1);
+        term.checkpoint(&format!("launch-reconnect-{locale}"));
+        eprintln!("{locale} recovered launch to output {:?}", resumed.elapsed());
+    }
+}
+
+fn stop_selected_overview_task(disconnect: bool, filtered: bool) {
+    let fixture = workspace::journey_fixture();
+    let delivery: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
+    let flow = &fixture["taskMonitoring"];
+    let command = flow["commandId"].as_str().unwrap();
+    let marker = flow["marker"].as_str().unwrap();
+    let name = flow["taskName"].as_str().unwrap();
+    let deadline = scaled(Duration::from_millis(flow["deadlineMilliseconds"].as_u64().unwrap()));
+    for locale in ["en", "de"] {
+        let labels = &flow["labels"][locale];
+        let label = |key: &str| labels[key].as_str().unwrap();
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let ws = Workspace::new("overview stop");
+        #[cfg(unix)]
+        let relay = disconnect.then(|| relay::Relay::start(&ws));
+        let filters = &fixture["listFilter"];
+        let decoy = filters["decoyTask"].as_str().unwrap();
+        if filtered { ws.ok(&["run", decoy, "--detach"]); }
+        let bindings = serde_json::json!({"prefix.filter-rows": [filters["key"].as_str().unwrap()]}).to_string();
+        let opened = std::time::Instant::now();
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale, "--bindings", &bindings], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        let first_frame = opened.elapsed();
+        term.leader("n");
+        term.wait_for(label("launcher"), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(label("matched"), SLOW).unwrap();
+        let started_at = std::time::Instant::now();
+        term.send(terminal::ENTER);
+        let start = form["start"].as_str().unwrap();
+        let screen = term.wait_until("task form or output", SLOW, |screen| screen.contains(marker) || screen.contains(start)).unwrap();
+        if !screen.contains(marker) { term.send(terminal::ENTER); }
+        term.wait_for(marker, SLOW).unwrap();
+        let ready = started_at.elapsed();
+        term.type_text(flow["input"].as_str().unwrap());
+        term.send(terminal::ENTER);
+        term.wait_for(flow["echo"].as_str().unwrap(), SLOW).unwrap();
+        let task = wait_task(&ws, "overview task running", |task| command_id(task) == command && task["status"] == "running");
+        term.leader("h");
+        let row_has = |screen: &str, status: &str| screen.lines().any(|line| line.contains(name) && line.contains(status));
+        term.wait_until("running overview row", SLOW, |screen| row_has(screen, label("running"))).unwrap();
+        if filtered {
+            let typed = std::time::Instant::now();
+            term.leader(filters["key"].as_str().unwrap());
+            term.wait_for(filters["placeholders"][locale]["tasks"].as_str().unwrap(), SLOW).unwrap();
+            term.type_text(&format!("{} {name}", label("running")));
+            term.send(terminal::ENTER);
+            term.wait_until("filter selects the matching task", deadline, |screen| row_has(screen, label("running")) && !screen.lines().any(|line| line.contains("ticker") && line.contains(label("running")))).unwrap();
+            eprintln!("{locale} selected task filter {:?}", typed.elapsed());
+        } else { term.send(b"\x1b[F"); }
+        term.wait_for(label("stopHint"), SLOW).unwrap();
+        #[cfg(unix)]
+        if let Some(relay) = &relay {
+            let connected = format!(" · {}", delivery["stops"]["connected"][locale].as_str().unwrap());
+            term.wait_for(&connected, SLOW).unwrap();
+            relay.pause(&ws.root);
+            term.wait_until("offline task overview", SLOW, |screen| !screen.contains(&connected)).unwrap();
+        }
+        let stop = std::time::Instant::now();
+        term.leader("c");
+        if disconnect {
+            term.wait_for(delivery["stops"]["waiting"][locale].as_str().unwrap(), SLOW).unwrap();
+            assert!(process_alive(task["pid"].as_u64().unwrap()));
+            #[cfg(unix)]
+            relay.as_ref().unwrap().resume(&ws.root);
+        }
+        if filtered {
+            term.wait_for(if locale == "de" { "Keine Treffer" } else { "No matches" }, deadline).unwrap();
+            term.send(terminal::ESCAPE);
+        }
+        term.wait_until("stopped overview row", deadline, |screen| row_has(screen, label("exited")))
+            .unwrap_or_else(|screen| panic!("{locale}: selected task was still running after {:?}\n{screen}", stop.elapsed()));
+        eprintln!("{locale} first frame {first_frame:?}, launch to process output {ready:?}, overview stop to exited {:?}", stop.elapsed());
+        let ended = wait_task(&ws, "overview task exited", |ended| ended["session"] == task["session"] && ended["status"] == "exited");
+        assert_eq!(command_id(&ended), command);
+        if filtered { assert!(tasks(&ws).iter().any(|task| command_id(task) == decoy && task["status"] == "running")); }
+        term.checkpoint(&format!("overview-stop-{disconnect}-{locale}"));
+        ws.assert_paths();
+    }
+}
+
+#[test]
+fn the_fleet_shows_live_detail_and_store_loss_in_both_languages() { watch_fleet(false); }
+
+#[test]
+fn a_custom_filter_selects_the_right_task_and_fleet_origin_in_both_languages() {
+    stop_selected_overview_task(false, true);
+    watch_fleet(true);
+}
+
+#[test]
+fn a_full_retained_history_reopens_and_filters_from_the_keyboard() {
+    let fixture = workspace::journey_fixture();
+    let history = &fixture["retainedSessions"];
+    let id = history["idPrefix"].as_str().unwrap();
+    let title = history["titlePrefix"].as_str().unwrap();
+    let count = history["count"].as_u64().unwrap();
+    let index = history["matchingIndex"].as_u64().unwrap();
+    let budget = scaled(Duration::from_millis(history["interactionMilliseconds"].as_u64().unwrap()));
+    for language in ["en", "de"] {
+        let ws = Workspace::with_fixture_tool("history", "terminalReceipt");
+        let labels = &history["languages"][language];
+        let journal = ws.root.join(".🧬semio/🦑️repo/⚡️cache/🎛️dashboard");
+        let logs = journal.join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        let log_bytes = history["archiveBytes"].as_u64().unwrap() as usize;
+        let archive_label = history["archiveMarker"].as_str().unwrap();
+        let mut events = String::new();
+        for item in 0..count {
+            let event = serde_json::json!({"type":"session_changed","session":{
+                "session_id":format!("{id}{item:03}"),"command":{"cmd":format!("{title}{item:03}"),"args":[],"cwd":ws.root,"env":[],"cols":80,"rows":24},
+                "status":"exited","pid":null,"code":0,"started_ms":1000+item,"ended_ms":2000+item
+            }});
+            events.push_str(&event.to_string());
+            events.push('\n');
+            let suffix = format!("\r\n{archive_label}-{item:03}\r\n");
+            let mut output = vec![b'x'; log_bytes - suffix.len()];
+            output.extend_from_slice(suffix.as_bytes());
+            let hash = history["archivePathHashes"][item as usize].as_str().unwrap();
+            std::fs::write(logs.join(format!("{id}{item:03}-{hash}.0.log")), output).unwrap();
+        }
+        std::fs::write(journal.join("events.jsonl"), events).unwrap();
+        let mut environment = ws.env();
+        environment.retain(|(key, _)| key != "SEMIO_LANGUAGE");
+        environment.push(("SEMIO_LANGUAGE".into(), language.into()));
+        let start = std::time::Instant::now();
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &[], &ws.root, &environment, steps::ROWS, steps::COLS);
+        term.wait_for(labels["first"].as_str().unwrap(), budget).unwrap();
+        let first = start.elapsed();
+        eprintln!("{language} first frame {first:?}");
+        term.leader("h");
+        term.leader("i");
+        term.wait_for(labels["filter"].as_str().unwrap(), budget.saturating_sub(start.elapsed())).unwrap();
+        term.type_text(&format!("{id}{index:03}"));
+        term.send(terminal::ENTER);
+        let row = format!("{title}{index:03}");
+        term.wait_until("selected retained session", budget.saturating_sub(start.elapsed()), |screen| screen.lines().any(|line| line.contains(&row) && line.contains(labels["exited"].as_str().unwrap()))).unwrap();
+        let filtered = start.elapsed();
+        eprintln!("{language} filtered {filtered:?}");
+        term.send(terminal::ENTER);
+        let receipt = format!("{archive_label}-{index:03}");
+        term.wait_for(&receipt, SLOW).unwrap();
+        eprintln!("{language} {count} retained tasks and {} MiB logs, first frame {first:?}, filtered in {filtered:?}, selected receipt in {:?}", count as usize * log_bytes / (1024 * 1024), start.elapsed());
+        assert_eq!(tasks(&ws).len(), count as usize);
+        let receipt_flow = &fixture["terminalReceipt"];
+        let command = receipt_flow["commandId"].as_str().unwrap();
+        let marker = receipt_flow["marker"].as_str().unwrap();
+        let launch = std::time::Instant::now();
+        term.leader("n");
+        term.wait_for(fixture["taskMonitoring"]["labels"][language]["launcher"].as_str().unwrap(), budget).unwrap();
+        term.type_text(command);
+        term.wait_for(fixture["taskMonitoring"]["labels"][language]["matched"].as_str().unwrap(), budget).unwrap();
+        term.send(terminal::ENTER);
+        let start = fixture["localizedForm"]["labels"][language]["start"].as_str().unwrap();
+        let screen = term.wait_until("task registered or start form", budget, |screen| screen.contains(marker) || screen.contains(start)).unwrap();
+        if !screen.contains(marker) { term.send(terminal::ENTER); }
+        term.wait_for(marker, SLOW).unwrap();
+        eprintln!("{language} new task ready after {:?}", launch.elapsed());
+        let running = wait_task(&ws, "new task beside history", |task| command_id(task) == command && task["status"] == "running");
+        let cancellation = std::time::Instant::now();
+        term.leader("c");
+        let ended = wait_task(&ws, "the exact new task stopped", |task| task["session"] == running["session"] && task["status"] == "exited");
+        assert_eq!(ended["code"], 23);
+        assert_eq!(ended["startedMs"], running["startedMs"]);
+        assert!(ws.ok(&["logs", &format!("{id}{index:03}")]).contains(&receipt));
+        eprintln!("{language} exact new task stopped after {:?}", cancellation.elapsed());
+    }
+}
+
+fn watch_fleet(filtered: bool) {
+    let fixture = workspace::journey_fixture();
+    let flow = &fixture["taskMonitoring"];
+    let origin = flow["origin"].as_str().unwrap();
+    let observation: serde_json::Value = serde_json::from_str(include_str!("../../📊️fleet/🧪️tests/🧫️fixtures/observation.json")).unwrap();
+    for locale in ["en", "de"] {
+        let labels = &flow["labels"][locale];
+        let label = |key: &str| labels[key].as_str().unwrap();
+        let overview = fixture["localizedForm"]["labels"][locale]["newTask"].as_str().unwrap();
+        let ws = Workspace::new("fleet watch");
+        let store = ws.root.join("s");
+        let directory = store.join("v1/origins").join(origin);
+        std::fs::create_dir_all(&directory).unwrap();
+        let updated = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        std::fs::write(directory.join("ready.json"), serde_json::to_vec(&serde_json::json!({"state":"ready","ready":true,"updatedMs":updated,"platform":"linux"})).unwrap()).unwrap();
+        let filters = &fixture["listFilter"];
+        let decoy = filters["decoyOrigin"].as_str().unwrap();
+        let total = if filtered { filters["decoyOrigins"].as_u64().unwrap() + 1 } else { 1 };
+        for entry in 1..total { std::fs::create_dir_all(store.join("v1/origins").join(format!("{decoy}-{entry:03}"))).unwrap(); }
+        let bindings = serde_json::json!({"prefix.filter-rows": [filters["key"].as_str().unwrap()]}).to_string();
+        let mut environment = ws.env();
+        environment.push(("SEMIO_FLEET_STORE_ROOT".into(), store.display().to_string()));
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale, "--bindings", &bindings], &ws.root, &environment, steps::ROWS, steps::COLS);
+        term.wait_for(overview, SLOW).unwrap();
+        let split = std::env::var_os("SEMIO_TEST_FLEET_SEPARATE_DAEMON").is_some();
+        let build_skew = observation["daemonSkewLabels"][locale].as_str().unwrap();
+        term.wait_until("fleet keyboard hint or known mixed-build connection", SLOW, |screen|
+            screen.contains(label("fleetHint")) || (split && screen.contains(build_skew))).unwrap();
+        let ready = label("ready").replace("1/1", &format!("1/{total}"));
+        let live = |screen: &str| screen.contains(label("fleet")) && screen.contains(&ready) && screen.contains(origin);
+        let opened = std::time::Instant::now();
+        term.leader("W");
+        term.wait_until("live fleet summary", SLOW, |screen| if filtered { screen.contains(&ready) && screen.contains(decoy) } else { live(screen) }).unwrap();
+        let overview_ready = opened.elapsed();
+        let origin_title = format!("{origin} ·");
+        let detail_state = format!("· {}", label("detailState"));
+        let detail = std::time::Instant::now();
+        if filtered {
+            term.leader(filters["key"].as_str().unwrap());
+            term.wait_for(filters["placeholders"][locale]["fleet"].as_str().unwrap(), SLOW).unwrap();
+            term.type_text(filters["originQuery"].as_str().unwrap());
+            term.send(terminal::ENTER);
+            term.wait_until("fleet filter keeps the total and matches the origin", SLOW, |screen| live(screen) && !screen.contains(decoy)).unwrap();
+            eprintln!("{locale} selected fleet filter {:?}", detail.elapsed());
+            term.send(terminal::ENTER);
+        } else { term.send(b"\x1b[F\r"); }
+        term.wait_until("fresh origin detail", SLOW, |screen| screen.lines().any(|line| line.contains(&origin_title) && line.contains(&detail_state))).unwrap();
+        let detail_ready = detail.elapsed();
+        term.checkpoint(&format!("fleet-detail-{locale}"));
+        term.send(terminal::ESCAPE);
+        term.wait_for(label("fleet"), SLOW).unwrap();
+        if filtered {
+            term.wait_until("filtered fleet restored", SLOW, |screen| live(screen) && !screen.contains(decoy)).unwrap();
+            term.send(terminal::ENTER);
+            term.wait_until("selected origin restored", SLOW, |screen| screen.contains(&origin_title) && screen.contains(&detail_state)).unwrap();
+            term.send(terminal::ESCAPE);
+            term.wait_for(label("fleet"), SLOW).unwrap();
+        }
+        let saved = ws.root.join(".cache/f/dashboard-observations/overview.json");
+        let writing = std::time::Instant::now();
+        while !saved.is_file() && writing.elapsed() < SLOW { std::thread::sleep(Duration::from_millis(10)); }
+        assert!(saved.is_file(), "{saved:?}");
+        let label = observation["cachedLabels"][locale].as_str().unwrap();
+        if !filtered {
+            let ready_file = directory.join("ready.json");
+            let published = std::fs::read(&ready_file).unwrap();
+            let peer = directory.with_file_name("healthy-peer");
+            std::fs::create_dir(&peer).unwrap();
+            std::fs::write(peer.join("ready.json"), &published).unwrap();
+            let interrupted = std::time::Instant::now();
+            std::fs::write(&ready_file, observation["interruption"]["malformed"].as_str().unwrap()).unwrap();
+            term.wait_until("existing view marks retained readiness stale during a torn read", SLOW, |screen| screen.contains(label) && screen.contains(origin)).unwrap();
+            let stale_painted = interrupted.elapsed();
+            std::fs::remove_dir_all(peer).unwrap();
+            std::fs::write(ready_file, published).unwrap();
+            term.wait_until("the same view recovers readiness after publication", SLOW, |screen| live(screen) && !screen.contains(label)).unwrap();
+            eprintln!("{locale} torn readiness publication shown as saved after {stale_painted:?}, recovered after {:?}", interrupted.elapsed());
+        }
+        drop(term);
+        let offline = ws.root.join("s-offline");
+        std::fs::rename(&store, &offline).unwrap();
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale, "--bindings", &bindings], &ws.root, &environment, steps::ROWS, steps::COLS);
+        term.wait_for(overview, SLOW).unwrap();
+        let reopened = std::time::Instant::now();
+        term.leader("W");
+        term.wait_until("saved fleet shows its age and retained rows", SLOW, |screen| screen.contains(label) && screen.contains(if filtered { decoy } else { origin })).unwrap();
+        let last_painted = reopened.elapsed();
+        if filtered {
+            term.leader(filters["key"].as_str().unwrap());
+            term.wait_for(filters["placeholders"][locale]["fleet"].as_str().unwrap(),SLOW).unwrap();
+            term.type_text(filters["originQuery"].as_str().unwrap());
+            term.send(terminal::ENTER);
+            term.wait_until("saved fleet still supports origin filtering",SLOW, |screen| screen.contains(label) && screen.contains(origin) && !screen.contains(decoy)).unwrap();
+        }
+        term.checkpoint(&format!("fleet-unavailable-{locale}"));
+        term.leader("h");
+        term.wait_for(overview, SLOW).unwrap();
+        let restored = std::time::Instant::now();
+        std::fs::rename(offline, store).unwrap();
+        term.leader("W");
+        term.wait_until("fleet recovers after the store comes back", SLOW, |screen| screen.contains(&ready) && screen.contains(origin) && !screen.contains(label)).unwrap();
+        eprintln!("{locale} live fleet {overview_ready:?}, detail {detail_ready:?}, saved first paint {last_painted:?}, live recovery {:?}", restored.elapsed());
+        ws.assert_paths();
+    }
+}
+
+#[test]
+fn fleet_detail_tracks_readiness_failures_and_live_stage_outcomes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📊️fleet/🧪️tests/🧫️fixtures/readiness.json")).unwrap();
+    let origin = fixture["status"]["origin"].as_str().unwrap();
+    let baseline = fixture["nowMs"].as_i64().unwrap();
+    let journey = workspace::journey_fixture();
+    for locale in ["en", "de"] {
+        let labels = &fixture["labels"][locale];
+        let ws = Workspace::new("fleet worker journal");
+        let store = ws.root.join("s");
+        let directory = store.join("v1/origins").join(origin);
+        std::fs::create_dir_all(&directory).unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+        let move_time = |row: &mut serde_json::Value, key: &str| row[key] = (row[key].as_i64().unwrap() - baseline + now).into();
+        let mut status = fixture["status"].clone();
+        for key in ["startedMs", "updatedMs", "nextAttemptMs"] { move_time(&mut status,key); }
+        std::fs::write(directory.join("ready.json"),status.to_string()).unwrap();
+        let mut journal = fixture["timings"].clone();
+        move_time(&mut journal,"updatedMs");
+        let move_run = |run: &mut serde_json::Value| for key in ["startedMs","endedMs"] { move_time(run,key); };
+        for run in journal["runs"].as_array_mut().unwrap() { move_run(run); }
+        let timing_file = directory.join("ready-timings.json");
+        std::fs::write(&timing_file,journal.to_string()).unwrap();
+        let mut environment = ws.env();
+        environment.push(("SEMIO_FLEET_STORE_ROOT".into(),store.display().to_string()));
+        let mut term = terminal::Terminal::spawn(&workspace::binary(),&["--language",locale],&ws.root,&environment,steps::ROWS,steps::COLS);
+        let overview = journey["localizedForm"]["labels"][locale]["newTask"].as_str().unwrap();
+        term.wait_for(overview,SLOW).unwrap();
+        let started = std::time::Instant::now();
+        term.leader("W");
+        term.wait_for(origin,SLOW).unwrap();
+        term.send(b"\x1b[F\r");
+        term.wait_for(labels["refusal"].as_str().unwrap(),SLOW).unwrap();
+        let tail = labels["refusalTail"].as_str().unwrap();
+        term.wait_until("wrapped refusal ends with its remedy",SLOW,|screen| {
+            screen.lines().map(|line| line.trim_matches(|cell: char| cell=='┃' || cell.is_whitespace()))
+                .collect::<Vec<_>>().join(" ").contains(tail)
+        }).unwrap();
+        term.wait_for(labels["initial"].as_str().unwrap(),SLOW).unwrap();
+        let first = started.elapsed();
+        let mut next = fixture["nextRun"].clone();
+        move_run(&mut next);
+        journal["runs"].as_array_mut().unwrap().push(next);
+        let changed = std::time::Instant::now();
+        std::fs::write(&timing_file,journal.to_string()).unwrap();
+        term.wait_for(labels["after"].as_str().unwrap(),SLOW).unwrap();
+        let refreshed = changed.elapsed();
+        term.send(terminal::ESCAPE);
+        term.leader("h");
+        term.wait_for(overview,SLOW).unwrap();
+        eprintln!("{locale} worker diagnostic {first:?}, journal event {refreshed:?}, returned to tasks");
+        ws.assert_paths();
+    }
 }
 
 #[test]
@@ -104,6 +632,220 @@ fn domain_form(term: &mut terminal::Terminal, command: &str, label: &str) {
     term.send(terminal::ENTER);
     term.wait_for(label, SLOW).unwrap();
     assert!(term.text().contains(command));
+}
+
+fn read_ticket_open_event(listener: &std::net::TcpListener) -> serde_json::Value {
+    use std::io::{BufRead, Read, Write};
+    let deadline = std::time::Instant::now() + SLOW;
+    let mut socket = loop {
+        match listener.accept() {
+            Ok((socket, _)) => break socket,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(std::time::Instant::now() < deadline, "the ticket writer emitted no coordinator event");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => panic!("private coordinator listener: {error}"),
+        }
+    };
+    socket.set_nonblocking(false).unwrap();
+    socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut reader = std::io::BufReader::new(&mut socket);
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    assert_eq!(line.trim_end(), "POST /api/v1/events HTTP/1.1");
+    let mut size = None;
+    loop {
+        line.clear();
+        assert!(reader.read_line(&mut line).unwrap() > 0);
+        if line == "\r\n" { break; }
+        if let Some(value) = line.strip_prefix("Content-Length: ") { size = Some(value.trim().parse::<usize>().unwrap()); }
+    }
+    let mut body = vec![0; size.filter(|size| *size <= 16_384).expect("bounded event body")];
+    reader.read_exact(&mut body).unwrap();
+    socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+    serde_json::from_slice(&body).unwrap()
+}
+
+#[test]
+fn two_dashboard_clients_open_the_first_ticket_without_overwriting() {
+    let fixture = workspace::journey_fixture();
+    let flow = &fixture["newTicket"];
+    let ws = Workspace::new("first-ticket");
+    let meta = ws.root.join(".🧬semio/🦑️repo");
+    let goal_id = flow["goal"].as_str().unwrap();
+    let goals = meta.join("🎯️goals");
+    for id in [goal_id.split('/').next().unwrap(), goal_id] {
+        let folder = goals.join(id);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("🎯️goal.json"), br#"{"title":"Dashboard Creation","status":"open"}"#).unwrap();
+    }
+    let tickets = meta.join("🎫️tickets");
+    assert!(!tickets.exists());
+    let command = flow["commandId"].as_str().unwrap();
+    let coordinator = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    coordinator.set_nonblocking(true).unwrap();
+    let address = coordinator.local_addr().unwrap().to_string();
+    let open_view = |locale: &str| {
+        let mut env = ws.env();
+        env.push(("COMPOSE_SERVER_ADDR".into(), address.clone()));
+        env.push(("COMPOSE_SERVER_TOKEN".into(), String::new()));
+        terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &env, steps::ROWS, steps::COLS)
+    };
+    let mut english = open_view("en");
+    let mut german = open_view("de");
+    let ready = std::time::Instant::now();
+    for (locale, term) in [("en", &mut english), ("de", &mut german)] {
+        let labels = &fixture["taskMonitoring"]["labels"][locale];
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let row = &flow["launches"][locale];
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), Duration::from_secs(8)).unwrap_or_else(|screen| panic!("the empty dashboard offered no ticket creation: {screen}"));
+        term.send(terminal::ENTER);
+        term.wait_for(row["titleLabel"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(flow["title"].as_str().unwrap());
+        term.send(b"\x1b[B");
+        term.type_text(goal_id);
+        term.send(b"\x1b[B");
+        term.type_text(row["prompt"].as_str().unwrap());
+        term.send(b"\x1b[B");
+        for _ in 0..row["clientSteps"].as_u64().unwrap() { term.send(b"\x1b[C"); }
+        term.wait_for(row["client"].as_str().unwrap(), SLOW).unwrap();
+        term.send(b"\x1b[B\x1b[B\x1b[B\r");
+        let confirmation = row["confirmation"].as_str().unwrap();
+        term.wait_for(confirmation, SLOW).unwrap();
+        term.send(terminal::ESCAPE);
+        term.wait_until("escape returns to the unsent ticket form", SLOW, |screen|
+            screen.contains(row["titleLabel"].as_str().unwrap()) && screen.contains(flow["title"].as_str().unwrap()) && !screen.contains(confirmation)).unwrap();
+        assert!(!tickets.exists());
+        assert!(tasks(&ws).is_empty());
+        assert_eq!(coordinator.accept().unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
+        term.send(terminal::ENTER);
+        term.wait_for(confirmation, SLOW).unwrap();
+    }
+    eprintln!("two first-ticket launch forms ready after {:?}", ready.elapsed());
+    assert!(tasks(&ws).is_empty());
+    let confirmed = std::time::Instant::now();
+    english.send(terminal::ENTER);
+    german.send(terminal::ENTER);
+    let envelope = read_ticket_open_event(&coordinator);
+    let deadline = std::time::Instant::now() + SLOW;
+    let (created, refused) = loop {
+        let launches: Vec<_> = tasks(&ws).into_iter().filter(|task| command_id(task) == command && task["status"] == "exited").collect();
+        if launches.len() == 2 {
+            let created = launches.iter().find(|task| task["code"] == 0).expect("one ticket creation succeeded");
+            let refused = launches.iter().find(|task| task["code"] == 1).expect("the competing launch failed");
+            break (created.clone(), refused.clone());
+        }
+        assert!(std::time::Instant::now() < deadline, "both supervised opens did not finish: {launches:?}");
+        std::thread::sleep(Duration::from_millis(40));
+    };
+    eprintln!("two confirmed ticket opens settled after {:?}", confirmed.elapsed());
+    assert_ne!(created["session"], refused["session"]);
+    assert_eq!(coordinator.accept().unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
+    let directories = |path: &std::path::Path| std::fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.is_dir()).collect::<Vec<_>>();
+    let folders: Vec<_> = directories(&tickets).iter().flat_map(|year| directories(year)).flat_map(|month| directories(&month)).flat_map(|day| directories(&day)).collect();
+    assert_eq!(folders.len(), 1);
+    let folder = &folders[0];
+    assert_eq!(folder.file_name().unwrap(), flow["slug"].as_str().unwrap());
+    let document = wait_json(&folder.join("🎫️ticket.json"), "first canonical ticket document");
+    assert_eq!(document["status"], "open");
+    assert_eq!(document["title"], flow["title"]);
+    assert_eq!(document["goal"], flow["goal"]);
+    assert_eq!(document["emoji"], flow["emoji"]);
+    assert_eq!(std::fs::read(folder.join("📌️important/📝️.md")).unwrap(), b"");
+    let interactions = document["interactions"].as_array().unwrap();
+    assert_eq!(interactions.len(), 1);
+    let event = &interactions[0];
+    assert_eq!(event["kind"], "ticket.open");
+    assert_eq!(envelope["kind"], "ticket.open.ended");
+    assert_eq!(envelope["source"], "repo-cli");
+    for (name, value) in [("title", &document["title"]), ("goal", &document["goal"]), ("slug", &flow["slug"]), ("prompt", &event["prompt"]), ("client", &event["client"]), ("author", &event["author"])] { assert_eq!(&envelope["payload"][name], value, "{name}"); }
+    assert!(event["date"].as_str().is_some_and(|date| !date.is_empty()));
+    assert!(event["system"].as_str().is_some_and(|system| matches!(system, "mac" | "linux" | "windows")));
+    let (language, winner, loser) = if event["client"] == flow["launches"]["en"]["client"] { ("en", &mut english, &mut german) } else { ("de", &mut german, &mut english) };
+    assert_eq!(event["client"], flow["launches"][language]["client"]);
+    assert_eq!(event["prompt"], flow["launches"][language]["prompt"]);
+    winner.wait_for(flow["launches"][language]["opened"].as_str().unwrap(), SLOW).unwrap();
+    loser.wait_for("ticket folder already exists", SLOW).unwrap();
+    loser.leader("n");
+    loser.type_text(&format!("ticket.show: {}", flow["slug"].as_str().unwrap()));
+    loser.wait_until("the other client sees the opened ticket", SLOW, |screen| screen.contains("ticket.show:") && screen.contains(flow["slug"].as_str().unwrap()) && screen.lines().any(|line| line.contains("repo:ticket.show:"))).unwrap();
+    ws.assert_paths();
+}
+
+#[test]
+fn a_new_ticket_task_becomes_launchable_in_the_running_dashboard() {
+    let fixture = workspace::journey_fixture();
+    let ticket = &fixture["ticketTask"];
+    let flow = &fixture["taskMonitoring"];
+    let command = ticket["commandId"].as_str().unwrap();
+    for language in ["en", "de"] {
+        let ws = Workspace::new("live-ticket-task");
+        let folder = ws.root.join(ticket["folder"].as_str().unwrap());
+        std::fs::create_dir_all(folder.parent().unwrap()).unwrap();
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", language], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
+        let labels = &flow["labels"][language];
+        let form = &fixture["localizedForm"]["labels"][language];
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        let cache = ws.root.join(".🧬semio/🦑️repo/⚡️cache/🎛️dashboard/commands.json");
+        assert_eq!(wait_json(&cache, "initial command inventory")["complete"], true);
+        std::fs::create_dir(&folder).unwrap();
+        let mut document = fixture["domainLifecycle"]["reopen"]["document"].clone();
+        document["title"] = ticket["title"].clone();
+        document["status"] = "open".into();
+        document["interactions"].as_array_mut().unwrap().truncate(1);
+        let state = folder.join("🎫️ticket.json");
+        std::fs::write(&state, serde_json::to_vec(&document).unwrap()).unwrap();
+        let mut declaration = ticket["declaration"].clone();
+        declaration["tools"][0]["command"][1] = workspace::fixture_script().display().to_string().into();
+        std::fs::write(folder.join("🎮️commands.json"), serde_json::to_vec(&declaration).unwrap()).unwrap();
+        let discovering = std::time::Instant::now();
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), Duration::from_secs(8)).unwrap_or_else(|screen| panic!("the new ticket did not reach the running launcher: {screen}"));
+        eprintln!("{language} ticket discovered and selected {:?}", discovering.elapsed());
+        term.send(terminal::ENTER);
+        let marker = flow["marker"].as_str().unwrap();
+        let start = form["start"].as_str().unwrap();
+        let screen = term.wait_until("ticket launch form or output", SLOW, |screen| screen.contains(marker) || screen.contains(start)).unwrap();
+        if !screen.contains(marker) { term.send(terminal::ENTER); }
+        term.wait_for(marker, SLOW).unwrap();
+        let task = wait_task(&ws, "ticket task running", |task| command_id(task) == command && task["status"] == "running");
+        term.type_text(flow["input"].as_str().unwrap());
+        term.send(terminal::ENTER);
+        term.wait_for(flow["echo"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("c");
+        let session = &task["session"];
+        assert!(session.is_string());
+        wait_task(&ws, "ticket task exited", |found| &found["session"] == session && found["status"] == "exited");
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(start, SLOW).unwrap();
+        document["status"] = "closed".into();
+        std::fs::write(&state, serde_json::to_vec(&document).unwrap()).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(ticket["changed"][language].as_str().unwrap(), SLOW).unwrap();
+        term.wait_for(ticket["noMatch"][language].as_str().unwrap(), SLOW).unwrap();
+        let deadline = std::time::Instant::now() + SLOW;
+        while !wait_json(&cache, "command inventory")["tickets"].as_array().unwrap().iter().any(|entry| entry["facts"]["id"] == ticket["ticketId"] && entry["facts"]["open"] == false) {
+            assert!(std::time::Instant::now() < deadline, "the inventory did not see the ticket close");
+            std::thread::sleep(Duration::from_millis(40));
+        }
+        assert!(!ws.ok(&["commands", "--json"]).contains(command));
+        let history = tasks(&ws);
+        assert_eq!(history.iter().filter(|found| command_id(found) == command).count(), 1);
+        assert!(history.iter().any(|found| &found["session"] == session && found["status"] == "exited"));
+        term.leader("d");
+        assert_eq!(term.exit_code(SLOW), Some(0));
+        ws.assert_paths();
+    }
 }
 
 #[test]
@@ -192,12 +934,16 @@ fn a_workspace_terminal_streams_shell_input_and_exits_inside_the_dashboard() {
 }
 
 #[test]
-fn a_german_form_submits_choices_flags_quoted_arguments_and_environment() {
+fn a_localized_form_submits_choices_flags_quoted_arguments_and_environment() {
+    for (locale, other) in [("en", "de"), ("de", "en")] { submit_localized_form(locale, other); }
+}
+
+fn submit_localized_form(locale: &str, other: &str) {
     let fixture = workspace::journey_fixture();
     let form = &fixture["localizedForm"];
-    let labels = &form["labels"]["de"];
-    let ws = Workspace::with_form_tool("German configured form");
-    let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", "de"], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
+    let labels = &form["labels"][locale];
+    let ws = Workspace::with_form_tool("localized configured form");
+    let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
     term.wait_for(labels["newTask"].as_str().unwrap(), SLOW).unwrap();
     term.leader("n");
     term.wait_for(labels["commands"].as_str().unwrap(), SLOW).unwrap();
@@ -220,9 +966,10 @@ fn a_german_form_submits_choices_flags_quoted_arguments_and_environment() {
     let screen = term.wait_for(labels["start"].as_str().unwrap(), SLOW).unwrap();
     assert!(screen.contains(labels["extraArguments"].as_str().unwrap()) && screen.contains(labels["extraEnvironment"].as_str().unwrap()));
     for key in ["title", "description", "message", "flavor", "enabled"] { assert!(screen.contains(labels[key].as_str().unwrap()), "missing localized {key}: {screen}"); }
-    assert!(!screen.contains("required") && !screen.contains("Extra arguments"));
-    for key in ["title", "description", "message", "flavor", "enabled"] { assert!(!screen.contains(form["labels"]["en"][key].as_str().unwrap()), "English {key} leaked into German form: {screen}"); }
-    term.checkpoint("form-before-start");
+    for key in ["required", "extraArguments", "title", "description", "message", "flavor", "enabled"] {
+        assert!(!screen.contains(form["labels"][other][key].as_str().unwrap()), "{other} {key} leaked into {locale} form: {screen}");
+    }
+    term.checkpoint(&format!("form-before-start-{locale}"));
     term.send(terminal::ENTER);
     term.wait_for("CONFIGURED", SLOW).unwrap();
     let task = wait_task(&ws, "configured form exited", |task| command_id(task) == form["commandId"].as_str().unwrap() && task["status"] == "exited");
@@ -230,8 +977,164 @@ fn a_german_form_submits_choices_flags_quoted_arguments_and_environment() {
     let actual: serde_json::Value = serde_json::from_str(logs.lines().find_map(|line| line.strip_prefix("CONFIGURED ")).expect("configured receipt").trim()).unwrap();
     assert_eq!(actual, form["expected"]);
     assert_eq!(tasks(&ws).iter().filter(|task| command_id(task) == form["commandId"].as_str().unwrap()).count(), 1);
-    term.checkpoint("form-received");
+    term.checkpoint(&format!("form-received-{locale}"));
     ws.assert_paths();
+}
+
+#[test]
+fn a_person_can_launch_an_exact_repository_test_file_from_the_keyboard() {
+    let fixture = workspace::journey_fixture();
+    let route = &fixture["testFileLaunch"];
+    for locale in ["en", "de"] {
+        let wording = &route["cases"][locale];
+        let labels = &fixture["localizedForm"]["labels"][locale];
+        let workspace = Workspace::with_test_file_tool();
+        let command = route["commandId"].as_str().unwrap();
+        let marker = route["marker"].as_str().unwrap();
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &workspace.root, &workspace.env(), steps::ROWS, steps::COLS);
+        term.wait_for(labels["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(labels["commands"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(wording["file"].as_str().unwrap(), SLOW).unwrap();
+        term.wait_for(wording["title"].as_str().unwrap(), SLOW).unwrap();
+        if wording["mode"] == "preview" {
+            term.send(b"\x1b[A\x1b[C\x1b[B");
+            term.wait_for("preview", SLOW).unwrap();
+        }
+        term.type_text(route["path"].as_str().unwrap());
+        term.send(b"\x1b[B\x1b[B\x1b[B");
+        term.wait_for(labels["start"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(marker, SLOW).unwrap();
+        let session = wait_task(&workspace, "exact test file task exited", |task| command_id(task) == command && task["status"] == "exited");
+        assert_eq!(session["code"], 0);
+        let logs = workspace.ok(&["logs", session["session"].as_str().unwrap()]);
+        let actual: serde_json::Value = serde_json::from_str(logs.lines().find_map(|line| line.strip_prefix(marker)).unwrap().trim()).unwrap();
+        assert_eq!(actual, wording["argv"]);
+        workspace.assert_paths();
+    }
+}
+
+#[test]
+fn a_person_can_preview_a_file_through_the_actual_native_repo_gate() {
+    let fixture = workspace::journey_fixture();
+    let route = &fixture["testFileLaunch"];
+    let command = route["commandId"].as_str().unwrap();
+    let path = route["path"].as_str().unwrap();
+    for locale in ["en", "de"] {
+        let labels = &fixture["localizedForm"]["labels"][locale];
+        let wording = &route["cases"][locale];
+        let (workspace, environment) = Workspace::native_test_file(path);
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &workspace.root, &environment, steps::ROWS, steps::COLS);
+        term.wait_for(labels["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(labels["commands"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(wording["file"].as_str().unwrap(), SLOW).unwrap();
+        term.send(b"\x1b[A\x1b[C\x1b[B");
+        term.wait_for("preview", SLOW).unwrap();
+        term.type_text(path);
+        term.send(b"\x1b[B\x1b[B\x1b[B");
+        term.wait_for(labels["start"].as_str().unwrap(), SLOW).unwrap();
+        let launched = std::time::Instant::now();
+        term.send(terminal::ENTER);
+        term.wait_for("go-test", SLOW).unwrap();
+        let visible = launched.elapsed();
+        let task = wait_task(&workspace, "native test file preview exited", |task| command_id(task) == command && task["status"] == "exited");
+        assert_eq!(task["code"], 0);
+        let logs = workspace.ok(&["logs", task["session"].as_str().unwrap()]);
+        assert!(logs.contains(route["previewReceipt"][locale].as_str().unwrap()), "{logs}");
+        assert!(logs.contains(route["previewReceipt"]["nativeHandler"].as_str().unwrap()), "{logs}");
+        eprintln!("{locale} native Test File preview to visible plan {visible:?}, terminal receipt {:?}", launched.elapsed());
+        workspace.assert_paths();
+    }
+}
+
+#[test]
+fn a_person_can_launch_monitor_and_cancel_one_fleet_test_from_the_keyboard() {
+    let fixture = workspace::journey_fixture();
+    let route = &fixture["testFileLaunch"];
+    let remote = &route["fleet"];
+    let origin = remote["origin"].as_str().unwrap();
+    let ready_marker = remote["readyMarker"].as_str().unwrap();
+    let stop_marker = remote["stopMarker"].as_str().unwrap();
+    let command = route["commandId"].as_str().unwrap();
+    let observation: serde_json::Value = serde_json::from_str(include_str!("../../📊️fleet/🧪️tests/🧫️fixtures/observation.json")).unwrap();
+    let decoy = fixture["listFilter"]["decoyOrigin"].as_str().unwrap();
+    for locale in ["en", "de"] {
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let labels = &fixture["taskMonitoring"]["labels"][locale];
+        let workspace = Workspace::with_test_file_tool();
+        let store = workspace.root.join("s");
+        let worker = store.join("v1/origins").join(origin);
+        std::fs::create_dir_all(&worker).unwrap();
+        std::fs::create_dir(worker.with_file_name(decoy)).unwrap();
+        let updated = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+        std::fs::write(worker.join("ready.json"), serde_json::json!({"state":"ready","ready":true,"updatedMs":updated,"platform":"linux"}).to_string()).unwrap();
+        let mut environment = workspace.env();
+        environment.push(("SEMIO_FLEET_STORE_ROOT".into(), store.display().to_string()));
+        environment.push(("JOURNEY_TEST_WORKER".into(), origin.into()));
+        let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &workspace.root, &environment, steps::ROWS, steps::COLS);
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.leader("n");
+        term.wait_for(form["commands"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(form["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(route["cases"][locale]["file"].as_str().unwrap(), SLOW).unwrap();
+        term.send(b"\x1b[A\x1b[C\x1b[C\x1b[B");
+        term.wait_for("‹fleet›", SLOW).unwrap();
+        term.type_text(route["path"].as_str().unwrap());
+        term.send(b"\x1b[B\x1b[B\x1b[B");
+        term.wait_for(form["start"].as_str().unwrap(), SLOW).unwrap();
+        let started = std::time::Instant::now();
+        term.send(terminal::ENTER);
+        term.wait_for(&format!("[{origin}] {ready_marker}"), SLOW).unwrap();
+        let started_time = started.elapsed();
+        let running = wait_task(&workspace, "fleet test running", |task| command_id(task) == command && task["status"] == "running");
+        term.leader("W");
+        let ready = labels["ready"].as_str().unwrap().replace("1/1", "1/2");
+        term.wait_until("fleet worker and readiness source", SLOW, |screen| screen.contains(origin) && screen.contains(decoy) && screen.contains(&ready)).unwrap();
+        term.leader("i");
+        term.wait_for(fixture["listFilter"]["placeholders"][locale]["fleet"].as_str().unwrap(),SLOW).unwrap();
+        term.type_text(origin);
+        term.send(terminal::ENTER);
+        term.wait_until("filter isolates reported worker", SLOW, |screen| screen.contains(origin) && screen.contains(&ready) && !screen.contains(decoy)).unwrap();
+        term.send(terminal::ENTER);
+        term.wait_for(&format!("{origin} ·"), SLOW).unwrap();
+        term.send(terminal::ESCAPE);
+        term.wait_for(&ready,SLOW).unwrap();
+        let saved = workspace.root.join(".cache/f/dashboard-observations/overview.json");
+        let saving = std::time::Instant::now();
+        while !saved.is_file() && saving.elapsed() < SLOW { std::thread::sleep(Duration::from_millis(10)); }
+        assert!(saved.is_file());
+        std::fs::rename(&store, workspace.root.join("s-offline")).unwrap();
+        let stale=observation["cachedLabels"][locale].as_str().unwrap();
+        term.wait_until("reported worker remains visible with saved evidence", SLOW, |screen| screen.contains(origin) && screen.contains(stale) && !screen.contains(decoy)).unwrap();
+        assert_eq!(tasks(&workspace).into_iter().find(|task| task["session"] == running["session"]).unwrap()["status"], "running");
+        term.leader("h");
+        term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+        term.send(b"\x1b[F");
+        term.wait_for(labels["stopHint"].as_str().unwrap(), SLOW).unwrap();
+        let stopped = std::time::Instant::now();
+        term.leader("c");
+        let exited = wait_task(&workspace, "exact fleet test stopped", |task| task["session"] == running["session"] && task["status"] == "exited");
+        assert_eq!(exited["code"], remote["stopCode"]);
+        assert_eq!(exited["startedMs"], running["startedMs"]);
+        let logs = workspace.ok(&["logs", exited["session"].as_str().unwrap()]);
+        let argv_log = route["marker"].as_str().unwrap();
+        let argv: serde_json::Value = serde_json::from_str(logs.lines().find_map(|line| line.strip_prefix(argv_log)).unwrap().trim()).unwrap();
+        assert_eq!(argv, remote["argv"]);
+        assert!(logs.lines().any(|line| line.trim() == format!("[{origin}] {stop_marker}")));
+        assert_eq!(tasks(&workspace).into_iter().filter(|task| command_id(task) == command).count(), 1);
+        workspace.assert_paths();
+        eprintln!("{locale} fleet test reached output in {started_time:?}, same task stopped in {:?}", stopped.elapsed());
+    }
 }
 
 #[test]
@@ -390,7 +1293,9 @@ fn tabs_occupy_every_corner_and_own_fullscreen_and_close_controls() {
         assert_eq!(chip.2.len(), preview["rows"].as_u64().unwrap() as usize);
         for control in preview["controls"].as_array().unwrap() { assert!(chip.2[1].contains(control.as_str().unwrap()), "missing preview control: {proposed}"); }
         term.send(format!("\x1b[<0;{x};{y}m").as_bytes());
-        term.wait_until("the committed corner tab agrees with its preview", SLOW, |text| !text.contains("Esc cancels") && tab_chip(text, preview["label"].as_str().unwrap(), right, bottom).as_ref() == Some(&chip)).unwrap();
+        term.wait_until("the committed corner tab agrees with its preview", SLOW, |text| {
+            !text.contains("Esc cancels") && tab_chip(text, preview["label"].as_str().unwrap(), right, bottom).is_some_and(|actual| same_tab_chip(&actual, &chip))
+        }).unwrap();
     }
     let (x, y) = locate(&term, "Tasks", None);
     term.send(format!("\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m").as_bytes());
@@ -442,16 +1347,16 @@ fn tabs_dock_with_a_preview_and_escape_cancels_the_drag() {
     term.send(held.as_bytes());
     term.wait_until("the right split tab preview", SLOW, |text| tab_chip(text, preview["label"].as_str().unwrap(), true, false).as_ref() == Some(&chip)).unwrap();
     term.send(format!("\x1b[<0;{drop_x};{drop_y}m").as_bytes());
-    let borders = |text: &str| -> Vec<usize> { text.lines().nth(16).unwrap_or_default().chars().enumerate().filter_map(|(x, c)| matches!(c, '┃' | '│' | '║' | '|').then_some(x)).collect() };
-    let split = term.wait_until("two independently tiled windows", SLOW, |text| borders(text).len() == 4).unwrap();
-    assert_eq!(tab_chip(&split, preview["label"].as_str().unwrap(), true, false), Some(chip));
-    let divider = borders(&split)[2];
-    term.send(format!("\x1b[<0;{divider};17M").as_bytes());
+    let split = term.wait_until("two independently tiled windows", SLOW, |screen| !screen.contains("Esc cancels") && vertical_frame_edges(screen).len() == 3).unwrap();
+    let committed = tab_chip(&split, preview["label"].as_str().unwrap(), true, false).unwrap();
+    assert!(same_tab_chip(&committed, &chip), "{committed:?} differs from {chip:?}");
+    let divider = vertical_frame_edges(&split)[1];
+    term.send(format!("\x1b[<0;{};17M", divider + 1).as_bytes());
     for delta in [3, 7, 5] {
-        term.send(format!("\x1b[<32;{};17M", divider + delta).as_bytes());
-        term.wait_until("the divider following its held pointer", SLOW, |text| borders(text).get(2) == Some(&(divider + delta))).unwrap();
+        term.send(format!("\x1b[<32;{};17M", divider + delta + 1).as_bytes());
+        term.wait_until("the divider following its held pointer", SLOW, |screen| vertical_frame_edges(screen).get(1) == Some(&(divider + delta))).unwrap();
     }
-    term.send(format!("\x1b[<0;{};17m", divider + 5).as_bytes());
+    term.send(format!("\x1b[<0;{};17m", divider + 6).as_bytes());
     assert_repaint_consistent(&mut term, &["connect", "running", "◐", "◑", "◒", "◓"]);
 }
 
@@ -471,7 +1376,7 @@ fn a_live_server_moves_between_split_axes_and_tabs_without_restarting() {
     hold(&mut term, 118, 17);
     term.wait_for("split right", SLOW).unwrap();
     term.send(b"\x1b[<0;118;17m");
-    term.wait_until("the server beside the task overview", SLOW, |text| text.lines().any(|line| line.contains("Tasks") && line.contains("serve-a")) && text.lines().nth(16).unwrap_or_default().chars().filter(|c| matches!(*c, '┃' | '│' | '║' | '|')).count() == 4).unwrap();
+    term.wait_until("the server beside the task overview", SLOW, |screen| screen.lines().any(|line| line.contains("Tasks") && line.contains("serve-a")) && vertical_frame_edges(screen).len() == 3).unwrap();
     hold(&mut term, 30, 5);
     term.wait_for("split above", SLOW).unwrap();
     term.send(b"\x1b[<0;30;5m");
@@ -506,7 +1411,7 @@ fn the_terminal_driver_reports_physical_emoji_widths() {
     let mut term = terminal::Terminal::spawn(&workspace::which("bun"), &[script.to_str().unwrap(), "width-probe"], &ws.root, &environment, 20, 240);
     let fixture = workspace::journey_fixture();
     let mut measurements = Vec::new();
-    let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|folder| folder.join("nx.json").is_file()).unwrap();
+    let repository = repo_root!();
     let widths: serde_json::Value = serde_json::from_slice(&std::fs::read(repository.join(fixture["widthProbe"]["fixture"].as_str().unwrap())).unwrap()).unwrap();
     for sample in widths["cases"].as_array().unwrap() {
         for model in ["scalar", "cluster"] {
@@ -574,7 +1479,7 @@ fn launcher_text_editing_follows_the_visible_hardware_cursor() {
     assert!(shown, "a text editor must show its hardware cursor: {}", term.text());
     let row = &term.rows()[usize::from(end.0)];
     let (prefix, _) = row.split_once("A界e\u{301}").expect("the visible input row contains the typed text");
-    let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|folder| folder.join("nx.json").is_file()).unwrap();
+    let repository = repo_root!();
     let fixture = workspace::journey_fixture();
     let widths: serde_json::Value = serde_json::from_slice(&std::fs::read(repository.join(fixture["widthProbe"]["fixture"].as_str().unwrap())).unwrap()).unwrap();
     let combining = widths["cases"].as_array().unwrap().iter().find(|sample| sample["id"] == "combining").unwrap();
@@ -730,6 +1635,78 @@ fn detaching_leaves_the_task_running_and_attaching_restores_its_output() {
 }
 
 #[test]
+fn a_cancelled_task_replays_its_exact_terminal_receipt_after_reattaching() {
+    let fixture = workspace::journey_fixture();
+    let contract = &fixture["terminalReceipt"];
+    let command = contract["commandId"].as_str().unwrap();
+    let marker = contract["marker"].as_str().unwrap();
+    let code: i64 = contract["tool"]["command"][3].as_str().unwrap().parse().unwrap();
+    for locale in ["en", "de"] {
+        let ws = Workspace::with_fixture_tool("task receipt", "terminalReceipt");
+        let labels = &fixture["taskMonitoring"]["labels"][locale];
+        let form = &fixture["localizedForm"]["labels"][locale];
+        let case = &contract["cases"][locale];
+        let open_view = || {
+            let term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &ws.env(), steps::ROWS, steps::COLS);
+            term.wait_for(form["newTask"].as_str().unwrap(), SLOW).unwrap();
+            term
+        };
+        let mut term = open_view();
+        term.leader("n");
+        term.wait_for(labels["launcher"].as_str().unwrap(), SLOW).unwrap();
+        term.type_text(command);
+        term.wait_for(labels["matched"].as_str().unwrap(), SLOW).unwrap();
+        term.send(terminal::ENTER);
+        let start = form["start"].as_str().unwrap();
+        let screen = term.wait_until("receipt task or its form", SLOW, |screen| screen.contains(marker) || screen.contains(start)).unwrap();
+        if !screen.contains(marker) { term.send(terminal::ENTER); }
+        term.wait_for(marker, SLOW).unwrap();
+        let task = wait_task(&ws, "receipt task running", |task| command_id(task) == command && task["status"] == "running");
+        let session = task["session"].as_str().unwrap();
+        term.type_text(case["input"].as_str().unwrap());
+        term.send(terminal::ENTER);
+        term.wait_for(case["echo"].as_str().unwrap(), SLOW).unwrap();
+        let stopped = std::time::Instant::now();
+        term.leader("c");
+        let receipt = case["receipt"].as_str().unwrap();
+        let exit = case["exit"].as_str().unwrap();
+        let has_receipt = |screen: &str| screen.lines().any(|line| line.trim_end_matches([' ', '┃', '│']).contains(receipt)) && screen.contains(exit);
+        term.wait_until("terminal receipt and exit code", SLOW, has_receipt).unwrap();
+        let stop_elapsed = stopped.elapsed();
+        let ended = wait_task(&ws, "receipt task exited", |ended| ended["session"] == session && ended["status"] == "exited");
+        assert_eq!(ended["code"], code);
+        assert_eq!(ended["startedMs"], task["startedMs"]);
+        assert!(ended["endedMs"].as_u64().unwrap() >= task["startedMs"].as_u64().unwrap());
+        term.leader("d");
+        assert_eq!(term.exit_code(SLOW), Some(0));
+        drop(term);
+        let assert_recorded = || {
+            assert!(ws.ok(&["logs", session]).lines().any(|line| line.trim() == receipt));
+            assert_eq!(tasks(&ws).into_iter().filter(|row| command_id(row) == command).collect::<Vec<_>>(), vec![ended.clone()]);
+        };
+        let reattach = || {
+            let attaching = std::time::Instant::now();
+            let mut view = open_view();
+            view.leader("s");
+            view.wait_until("replayed terminal receipt and exit code", SLOW, has_receipt).unwrap();
+            (view, attaching.elapsed())
+        };
+        let (mut restored, attach_elapsed) = reattach();
+        assert_recorded();
+        restored.leader("d");
+        assert_eq!(restored.exit_code(SLOW), Some(0));
+        drop(restored);
+        ws.ok(&["daemon", "stop"]);
+        assert_recorded();
+        let (restored, restart_elapsed) = reattach();
+        assert_recorded();
+        restored.checkpoint(&format!("cancelled-receipt-{locale}"));
+        ws.assert_paths();
+        eprintln!("{locale} selected task cancellation receipt {stop_elapsed:?}, fresh reattachment {attach_elapsed:?}, restarted daemon {restart_elapsed:?}");
+    }
+}
+
+#[test]
 fn two_views_of_one_workspace_show_the_same_tasks() {
     let ws = Workspace::new("two-views");
     let mut first = open(&ws);
@@ -809,8 +1786,8 @@ fn rendered_form_text_remains_inside_its_window() {
     term.wait_for("BORDER-CHECK", SLOW).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     let rows = term.rows();
-    let first = rows.iter().position(|row| row.starts_with('┣')).unwrap() + 1;
-    let last = rows.iter().rposition(|row| row.starts_with('┗')).unwrap();
+    let first = rows.iter().position(|row| row.contains("Commands") && row.contains('✕')).unwrap() + 1;
+    let last = rows.iter().rposition(|row| row.starts_with('┻')).unwrap();
     assert!(last > first);
     for (row, text) in rows.iter().enumerate().take(last).skip(first) {
         assert!(text.starts_with('┃') && text.trim_end().ends_with('┃'), "form row {row} escaped its window: {text:?}\n{}", term.text());

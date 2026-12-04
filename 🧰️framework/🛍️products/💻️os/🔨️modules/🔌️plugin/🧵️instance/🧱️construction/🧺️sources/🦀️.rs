@@ -3,7 +3,7 @@ use super::*;
 #[path="📦️stores/🦀️.rs"]
 mod store_fields;
 pub(crate) use store_fields::OriginalInstanceStoreFields;
-use semio_plugin_instance_app::{OriginalTypingDispatch, OriginalEmissionSource};
+use semio_plugin_instance_app::{MountedMemberReadSlot, OriginalTypingDispatch, OriginalEmissionSource};
 
 /// 🧷️ The private native Store receipt binds this entire constructor input to its actual original caller.
 pub struct OriginalArtifactInstanceSources<A:OriginalArtifactAppBirth,M:ReferenceSpaceMember+MemberFactory+Send+'static>{pub app:Option<A>,pub(crate) stores:OriginalInstanceStoreFields<A>,pub services:OriginalInstanceServiceSources<A,M>}
@@ -68,6 +68,7 @@ impl<A:OriginalArtifactAppBirth,M:ReferenceSpaceMember+MemberFactory+Send+'stati
  23=>RetirementDemand{copy_bytes:2*field::<VcsArtifactApp<A,M>,_>(|owner|&owner.tool_runs),depth:1,..Default::default()},
  24=>TimeTravelLedger::<A>::initial_field_demands(component_field,component_byte,body)?,
  25=>ToolMachineRuntime::<A::Snapshot,A::Mutation,A::Config,A::ConfigMutation>::initial_field_demands(component_field,component_byte,body)?,
+ 26=>RetirementDemand{copy_bytes:2*field::<VcsArtifactApp<A,M>,_>(|owner|&owner.member_read_slot),depth:1,..Default::default()},
  _=>RetirementDemand{copy_bytes:2*size_of::<Box<VcsArtifactApp<A,M>>>()+size_of::<Option<OriginalArtifactInstanceSources<A,M>>>()+size_of::<Option<Box<std::mem::MaybeUninit<VcsArtifactApp<A,M>>>>>()+size_of::<Option<Box<VcsArtifactApp<A,M>>>>(),depth:1,..Default::default()},
  };let donor=match phase{0=>size_of::<Option<A>>(),22=>size_of::<Option<semio_plugin_instance_app::CloseCursors<A,M>>>(),_=>0};demand.copy_bytes+=Self::INITIALIZATION_CURSOR_BYTES+donor;if !backing{demand.capacity_bytes=0;}Ok(demand)}
  /// 📋️ Counts independently funded fields at a mounted assembly phase.
@@ -77,7 +78,7 @@ impl<A:OriginalArtifactAppBirth,M:ReferenceSpaceMember+MemberFactory+Send+'stati
  fn staged_initial_fields(phase:u8)->Option<usize>{match phase{3=>Some(ConstructorState::<A>::INITIAL_FIELDS),4=>Some(OriginalInstanceStoreFields::<A>::FIELDS),7=>Some(OriginalTypingDispatch::<A>::INITIAL_FIELDS),8=>Some(OriginalEmissionSource::<A>::INITIAL_FIELDS),9=>Some(4),14=>Some(HostEvents::INITIAL_FIELDS),17=>Some(PendingReserved::<A>::INITIAL_FIELDS),18=>Some(ToolOperations::<A>::INITIAL_FIELDS),19=>Some(MediaTransfers::<A>::INITIAL_FIELDS),24=>Some(TimeTravelLedger::<A>::INITIAL_FIELDS),25=>Some(ToolMachineRuntime::<A::Snapshot,A::Mutation,A::Config,A::ConfigMutation>::INITIAL_FIELDS),_=>None}}
  /// 🖋️ Partial metadata remains private; cancellation finishes absent slots without admitting unused service backing.
  fn initialize_component(&mut self,count:usize,backing:bool)->Result<(),ValueError>{
-  if self.phase==26{let mut frame=self.frame.take().ok_or_else(||invalid("native final allocation absent"))?;let owners=self.owners.take().ok_or_else(||invalid("native final owner allocations absent"))?;unsafe{owners.install(frame.as_mut_ptr())};let complete=unsafe{frame.assume_init()};let VcsArtifactApp{app:_,mounted_policy:_,original_controller_close:_,constructor:_,stores:_,roster:_,ingress:_,original_typing:_,original_emission:_,original_typed_command:_,original_host_event_command:_,original_command_scope:_,original_host_event_scope:_,original_typed_tag:_,original_typed_tag_close:_,interaction:_,history:_,host_events:_,txn:_,child_composition:_,pending:_,tools:_,media:_,ingest:_,maintenance:_,close:_,tool_runs:_,time_travel:_,tool_machines:_}=complete.as_ref();*self.candidate=Some(complete);self.sources.take();self.component_field=0;self.component_byte=0;self.phase+=1;return Ok(())}
+  if self.phase==27{let mut frame=self.frame.take().ok_or_else(||invalid("native final allocation absent"))?;let owners=self.owners.take().ok_or_else(||invalid("native final owner allocations absent"))?;unsafe{owners.install(frame.as_mut_ptr())};let complete=unsafe{frame.assume_init()};let VcsArtifactApp{app:_,mounted_policy:_,original_controller_close:_,member_read_slot:_,constructor:_,stores:_,roster:_,ingress:_,original_typing:_,original_emission:_,original_typed_command:_,original_host_event_command:_,original_command_scope:_,original_host_event_scope:_,original_typed_tag:_,original_typed_tag_close:_,interaction:_,history:_,host_events:_,txn:_,child_composition:_,pending:_,tools:_,media:_,ingest:_,maintenance:_,close:_,tool_runs:_,time_travel:_,tool_machines:_}=complete.as_ref();*self.candidate=Some(complete);self.sources.take();self.component_field=0;self.component_byte=0;self.phase+=1;return Ok(())}
   let target=self.frame.as_mut().ok_or_else(||invalid("native final allocation absent"))?.as_mut_ptr();let source=self.sources.as_mut().ok_or_else(||invalid("native final sources absent"))?;let owners=self.owners.as_mut().ok_or_else(||invalid("native final owner allocations absent"))?;
   let staged_fields=Self::staged_initial_fields(self.phase);
   let field_complete=if let Some(_)=staged_fields{unsafe{match self.phase{
@@ -109,6 +110,7 @@ impl<A:OriginalArtifactAppBirth,M:ReferenceSpaceMember+MemberFactory+Send+'stati
   21=>{std::ptr::addr_of_mut!((*target).maintenance).write(MaintenanceCursors::new());},
   22=>{std::ptr::addr_of_mut!((*target).close).write(source.services.close.take().ok_or_else(||invalid("native close ports absent"))?);},
   23=>{std::ptr::addr_of_mut!((*target).tool_runs).write(ToolRunLedger::default());},
+  26=>{std::ptr::addr_of_mut!((*target).member_read_slot).write(MountedMemberReadSlot::empty());},
   _=>return Err(invalid("native component cursor exceeds the final field inventory")),
   }}true};
   if let Some(fields)=staged_fields{if field_complete{self.component_field+=1;self.component_byte=0;}else{self.component_byte=self.component_byte.checked_add(count).ok_or_else(||invalid("native component byte cursor overflow"))?;}if self.component_field<fields{return Ok(())}}

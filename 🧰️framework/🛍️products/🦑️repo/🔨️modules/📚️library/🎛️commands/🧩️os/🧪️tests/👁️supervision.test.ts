@@ -62,12 +62,12 @@ test("unexpected watcher and runner exits report failure and clean up their peer
   exit(code:number){this.exitCode=code;this.stdout.end();this.emit("close",code,null);}
   kill(){this.exit(1);return true;}
  }
- for(const failing of ["watcher","runner"]){
+ for(const failing of ["watcher","runner","runner-zero"]){
   const watcher=new Fake(),runner=new Fake(),controller=new AbortController();let started=false;
   const run=superviseStudioWatchV1({watcher:"/watcher",executable:"/runner",bundle:"/bundle.studio",cwd:"/",args:["--watch"],env:{},signal:controller.signal,spawnProcess:((name:string)=>{if(name==="/runner")started=true;return name==="/watcher"?watcher:runner;}) as never});
-  if(failing==="runner"){watcher.stdout.write(JSON.stringify(cases[0]!.frame)+"\n");await new Promise(resolve=>setTimeout(resolve,10));expect(started).toBe(true);runner.exit(7);}
+  if(failing!=="watcher"){watcher.stdout.write(JSON.stringify(cases[0]!.frame)+"\n");await new Promise(resolve=>setTimeout(resolve,10));expect(started).toBe(true);runner.exit(failing==="runner"?7:0);}
   else watcher.exit(3);
-  await expect(run).rejects.toThrow(failing==="runner"?"OS runner exited: 7":"Native watcher exited");
-  if(failing==="runner")expect(watcher.exitCode).toBe(0);else expect(started).toBe(false);
+  await expect(run).rejects.toThrow(failing==="watcher"?"Native watcher exited":"OS runner exited: "+(failing==="runner"?7:0));
+  if(failing!=="watcher")expect(watcher.exitCode).toBe(0);else expect(started).toBe(false);
  }
 });

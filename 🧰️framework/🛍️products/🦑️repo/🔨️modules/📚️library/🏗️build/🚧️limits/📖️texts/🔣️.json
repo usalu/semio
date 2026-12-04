@@ -35,8 +35,8 @@
       "de": "Grenzen: nichts nahe oder darüber (Quellzeilen ab {warnLines} % von {lines}, Speicher ab {warnMemory} % von {memory} MB, vorhergesagte Einheiten ab {warnEstimate} %; {files} Dateien, {manifests} Manifeste, {crates} Kompilationseinheiten)."
     },
     "truncated": {
-      "en": "Limits: more than {maximum} rows, the largest are shown.",
-      "de": "Grenzen: mehr als {maximum} Zeilen, die größten werden gezeigt."
+      "en": "Limits: the check reached an inventory or report limit. Use a narrower set of paths for a complete check.",
+      "de": "Grenzen: Die Prüfung hat eine Inventar- oder Ausgabegrenze erreicht. Für eine vollständige Prüfung weniger Pfade wählen."
     },
     "usage": {
       "en": "Expected: repo limits [--all | <path>... | --watch] [--page <number>] [--strict] [--json] [--lang en|de] (a path is a file or a folder; --all looks at every source and manifest of the checkout, crates 200 at a time by --page; --watch stays resident and warns about what this machine saves)",
@@ -45,6 +45,22 @@
     "path.missing": {
       "en": "Limits: {path} does not exist.",
       "de": "Grenzen: {path} existiert nicht."
+    },
+    "path.outside": {
+      "en": "Limits: {path} is outside the checkout.",
+      "de": "Grenzen: {path} liegt außerhalb der Arbeitskopie."
+    },
+    "inventory.native": {
+      "en": "Limits: reading physical source paths.",
+      "de": "Grenzen: physische Quellpfade werden gelesen."
+    },
+    "inventory.listing": {
+      "en": "Limits: {visited} paths inspected.",
+      "de": "Grenzen: {visited} Pfade gesichtet."
+    },
+    "inventory.checking": {
+      "en": "Limits: {visited} sources checked.",
+      "de": "Grenzen: {visited} Quellen geprüft."
     },
     "machine.missing": {
       "en": "Limits: no machine record found, memory peaks of the fleet are not read (line limits are still checked).",
@@ -57,6 +73,14 @@
     "row.crate": {
       "en": "{status} crate {subject}: {value} of {limit} active lines ({percent} %, read from {unit} as {set}; largest {largest}) - plan the split before the compiler admission refuses the crate",
       "de": "{status} Crate {subject}: {value} von {limit} aktiven Zeilen ({percent} %, gelesen ab {unit} als {set}; größte {largest}) - die Aufteilung planen, bevor die Compiler-Zulassung das Crate ablehnt"
+    },
+    "row.source-files": {
+      "en": "{status} crate {subject}: {value} of {limit} source files ({percent} %, read from {unit} as {set})",
+      "de": "{status} Crate {subject}: {value} von {limit} Quelldateien ({percent} %, gelesen ab {unit} als {set})"
+    },
+    "row.source-bytes": {
+      "en": "{status} crate {subject}: {value} of {limit} physical source bytes ({percent} %, read from {unit} as {set}; largest {largest})",
+      "de": "{status} Crate {subject}: {value} von {limit} physischen Quellbytes ({percent} %, gelesen ab {unit} als {set}; größte {largest})"
     },
     "row.predict": {
       "en": "{status} crate {subject}: predicted compile peak {value} MB of the {limit} MB budget ({percent} %, {source} for {class}, {lines} active lines, {dependencies} dependencies) - split it into {parts} crates of about {partLines} active lines (each below {target} MB), starting with {largest}",
@@ -133,6 +157,18 @@
     "pages": {
       "en": "Limits: page {page} of {pages} ({maximum} crates per page); the other pages are looked at with --page <number>.",
       "de": "Grenzen: Seite {page} von {pages} ({maximum} Crates je Seite); die anderen Seiten werden mit --page <Nummer> angesehen."
+    },
+    "watch.ready": {
+      "en": "Limits: watching saves from {origin}.",
+      "de": "Grenzen: Änderungen von {origin} werden überwacht."
+    },
+    "watch.error": {
+      "en": "Limits: could not read or publish the watch report ({reason}).",
+      "de": "Grenzen: der Überwachungsbericht konnte nicht gelesen oder veröffentlicht werden ({reason})."
+    },
+    "watch.publish.error": {
+      "en": "Limits could not publish the watch report ({reason}).",
+      "de": "Grenzen konnte den Überwachungsbericht nicht veröffentlichen ({reason})."
     },
     "progress": {
       "en": "Limits: {measured} of {total} crates measured.",

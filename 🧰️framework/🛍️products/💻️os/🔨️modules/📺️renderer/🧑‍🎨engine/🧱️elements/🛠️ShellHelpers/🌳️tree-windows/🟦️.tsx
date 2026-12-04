@@ -170,6 +170,7 @@ export type TreeWindowSchedulerV1 = {
   readonly openStatesFor: (bodyKey: string) => Readonly<Record<string, boolean>>;
   readonly viewStateFields: () => { readonly treeWindows?: readonly ViewTreeWindowRequest[]; readonly treeViewportRows?: number };
   readonly settled: (bodyKey: string) => void;
+  readonly deferResourceContinuations: (bodyKeys: readonly string[]) => () => void;
   readonly reset: () => void;
 };
 
@@ -195,6 +196,11 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
   const pending = new Set<string>();
   const inFlight = new Set<string>();
   const deferredResources = new Set<string>();
+  const resourceBodies = new Map<string, string>();
+  const inFlightResources = new Map<string, string>();
+  const completedResources = new Map<string, string>();
+  const resourceLeases = new Map<string, number>();
+  const resourceTimers = new Map<string, unknown>();
   let resourceEpoch = 0;
   let resourceScheduled = false;
   const unsendable = new Set<string>();
@@ -219,18 +225,32 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       if (inFlight.has(bodyKey) || deferredResources.has(bodyKey)) continue;
       pending.delete(bodyKey);
       inFlight.add(bodyKey);
+      const resource = resourceBodies.get(bodyKey);
+      if (resource !== undefined) { resourceBodies.delete(bodyKey); inFlightResources.set(bodyKey, resource); }
       options.refresh(bodyKey);
     }
   };
-  const deferResource = (bodyKey: string) => {
+  const deferResource = (bodyKey: string, resource: string) => {
     deferredResources.add(bodyKey);
+    resourceBodies.set(bodyKey, resource);
+    if (resourceLeases.has(bodyKey) && completedResources.get(bodyKey) === resource) {
+      if (!resourceTimers.has(bodyKey)) resourceTimers.set(bodyKey, setTimer(() => {
+        resourceTimers.delete(bodyKey);
+        deferredResources.delete(bodyKey);
+        flush();
+      }, 20_000));
+      return;
+    }
+    const timer = resourceTimers.get(bodyKey);
+    if (timer !== undefined) clearTimer(timer);
+    resourceTimers.delete(bodyKey);
     if (resourceScheduled) return;
     resourceScheduled = true;
     const epoch = resourceEpoch;
     queueMicrotask(() => {
       if (epoch !== resourceEpoch) return;
       resourceScheduled = false;
-      deferredResources.clear();
+      for (const body of deferredResources) if (!resourceTimers.has(body)) deferredResources.delete(body);
       flush();
     });
   };
@@ -250,8 +270,8 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       if (page === 0) state.formPages.delete(windowId);
       else state.formPages.set(windowId, page);
       pending.add(bodyKey);
-      if (windowId.startsWith(WINDOW_RESOURCE.prefix)) deferResource(bodyKey);
-      else { deferredResources.delete(bodyKey); flush(); }
+      if (windowId.startsWith(WINDOW_RESOURCE.prefix)) deferResource(bodyKey, windowId);
+      else { const timer = resourceTimers.get(bodyKey); if (timer !== undefined) clearTimer(timer); resourceTimers.delete(bodyKey); deferredResources.delete(bodyKey); flush(); }
     },
     setOpen: (bodyKey, nodeKey, open) => {
       const state = bodyState(bodyKey);
@@ -262,6 +282,9 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
         state.windows.delete(nodeKey);
       }
       pending.add(bodyKey);
+      const timer = resourceTimers.get(bodyKey);
+      if (timer !== undefined) clearTimer(timer);
+      resourceTimers.delete(bodyKey);
       deferredResources.delete(bodyKey);
       flush();
     },
@@ -282,6 +305,10 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       for (const [nodeKey, window] of next) state.windows.set(nodeKey, window);
       viewportRows = Math.max(viewportRows ?? 0, rows) || undefined;
       pending.add(bodyKey);
+      const timer = resourceTimers.get(bodyKey);
+      if (timer !== undefined) clearTimer(timer);
+      resourceTimers.delete(bodyKey);
+      deferredResources.delete(bodyKey);
       arm();
     },
     openStatesFor: (bodyKey) => Object.fromEntries(bodies.get(bodyKey)?.open ?? []),
@@ -311,13 +338,46 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
     },
     settled: (bodyKey) => {
       inFlight.delete(bodyKey);
+      const resource = inFlightResources.get(bodyKey);
+      if (resource !== undefined) { inFlightResources.delete(bodyKey); completedResources.set(bodyKey, resource); }
       if (pending.has(bodyKey)) flush();
+    },
+    deferResourceContinuations: (bodyKeys) => {
+      const epoch = resourceEpoch;
+      for (const bodyKey of new Set(bodyKeys)) {
+        resourceLeases.set(bodyKey, (resourceLeases.get(bodyKey) ?? 0) + 1);
+        const resource = resourceBodies.get(bodyKey);
+        if (resource !== undefined && pending.has(bodyKey)) deferResource(bodyKey, resource);
+      }
+      let released = false;
+      return () => {
+        if (released || epoch !== resourceEpoch) return;
+        released = true;
+        for (const bodyKey of new Set(bodyKeys)) {
+          const count = resourceLeases.get(bodyKey) ?? 0;
+          if (count > 1) resourceLeases.set(bodyKey, count - 1);
+          else {
+            resourceLeases.delete(bodyKey);
+            const timer = resourceTimers.get(bodyKey);
+            if (timer !== undefined) clearTimer(timer);
+            resourceTimers.delete(bodyKey);
+            deferredResources.delete(bodyKey);
+          }
+        }
+        flush();
+      };
     },
     reset: () => {
       cancelTimer();
       resourceEpoch += 1;
       resourceScheduled = false;
       deferredResources.clear();
+      for (const timer of resourceTimers.values()) clearTimer(timer);
+      resourceTimers.clear();
+      resourceBodies.clear();
+      inFlightResources.clear();
+      completedResources.clear();
+      resourceLeases.clear();
       bodies.clear();
       pending.clear();
       inFlight.clear();

@@ -1,8 +1,9 @@
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
+import {randomBytes} from "node:crypto";
 import {readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
-import {mkdirSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
@@ -27,13 +28,13 @@ export function hostCapacityDirectoryV1(environment:Readonly<Record<string,strin
 const bootAnchors=new Map<string,HostBootAnchorV1>();
 const readBootAnchor=(value:unknown):HostBootAnchorV1|undefined=>{const row=value as Partial<HostBootAnchorV1>|undefined;return Number.isSafeInteger(row?.bootAtMs)&&Number.isSafeInteger(row?.uptimeMs)?{bootAtMs:row!.bootAtMs!,uptimeMs:row!.uptimeMs!}:undefined;};
 /** ⚓️ The boot instant of the grants in `directory`: read from the anchor of the boot (see `hostBootAnchorV1`), written when this is the first process of the boot, and kept for the life of this process, so the wall clock is read once and never moves it. */
-export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.floor(uptime()*1000)):number{
+export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.floor(uptime()*1000),persist=true):number{
  let anchor=bootAnchors.get(directory);
  if(anchor===undefined){
   const path=join(directory,protocol.bootFile),stored=readBootAnchor(readJson(path));
   anchor=hostBootAnchorV1(stored,nowMs,uptimeMs);
-  if(anchor!==stored)try{writeJson(path,anchor);}catch{}
-  bootAnchors.set(directory,anchor);
+  if(persist&&anchor!==stored)try{writeJson(path,anchor);}catch{}
+  if(persist)bootAnchors.set(directory,anchor);
  }
  return anchor.bootAtMs;
 }
@@ -73,9 +74,19 @@ export function names(directory:string,child:string,ports:HostRosterScanPortsV1=
 /** 📋️ What the gate currently knows. */
 export type HostCapacityStatusV1=Readonly<{host:HostSampleV1;grants:readonly HostGrantV1[];waiters:readonly HostWaiterV1[];evaluation:HostEvaluationV1}>;
 
-export function writeJson(path:string,value:unknown):void{
+/** 📝️ Stages one complete host-capacity record in an owned file beside its published name. */
+export function stageJsonV1(path:string,value:unknown):string{
  const text=JSON.stringify(value);if(text.length>protocol.maximumFileBytes)throw hostCapacityErrorV1("recordTooLarge");
- const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,text);renameSync(temporary,path);
+ const temporary=`${path}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`,file=openSync(temporary,"wx");
+ try{try{writeFileSync(file,text);}finally{closeSync(file);}}
+ catch(error){try{remove(temporary);}catch{}throw error;}
+ return temporary;
+}
+
+export function writeJson(path:string,value:unknown):void{
+ const temporary=stageJsonV1(path,value);
+ try{renameSync(temporary,path);}
+ catch(error){try{remove(temporary);}catch{}throw error;}
 }
 
 export function prepare(directory:string):string{
@@ -99,7 +110,7 @@ export function hostGrantPidReusedV1(facts:Readonly<{grant:Pick<HostGrantV1,"adm
 }
 
 export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=processStartMillisecondsV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
- const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now);
+ const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now,undefined,reclaim);
  for(const name of names(directory,"grants",{retry:{signal}})){
   const path=join(directory,"grants",name),modifiedAtMs=modified(path),value=readJson(path),heartbeatAgeMs=now-modifiedAtMs,id=name.slice(0,-5);
   if(modifiedAtMs===0)continue;
@@ -130,10 +141,35 @@ export function readHostTopMarksV1(directory:string,now:number):readonly HostTop
  }catch{return[];}
 }
 
-/** 📌️ Marks one target top (`marked` true) or takes its mark away; the file is replaced atomically and the newest `maximumTopMarks` marks stay. */
-export function writeHostTopMarkV1(directory:string,target:string,marked:boolean,now:number):void{
- const rest=readHostTopMarksV1(directory,now).filter(row=>row.target!==target),next=marked?[...rest,{target,atMs:now}]:rest,path=join(directory,protocol.topMarksFile),temporary=path+"."+process.pid+".tmp";
- mkdirSync(directory,{recursive:true});writeFileSync(temporary,JSON.stringify({version:1,marks:next.slice(-protocol.maximumTopMarks)}));renameSync(temporary,path);
+async function updateTopMarksV1<T>(directory:string,now:number,plan:(live:readonly HostTopMarkV1[])=>Readonly<{targets:readonly string[];marked:boolean;result:T}>,signal?:AbortSignal):Promise<T>{
+ const {preparePersistentPhysicalLockV1}=await import("../../../../🔒️leases/📁️physical/🟦️.ts"),writer=preparePersistentPhysicalLockV1(join(directory,protocol.topMarksLockFile)),deadline=performance.now()+protocol.topMarksLockWaitMilliseconds;
+ try{
+  while(!writer.tryLock()){
+   signal?.throwIfAborted();if(performance.now()>=deadline)throw Error("Host priority writer is busy / Die Host-Priorisierung ist belegt");
+   await new Promise(resolve=>setTimeout(resolve,12));
+  }
+  signal?.throwIfAborted();writer.verify();
+  const live=readHostTopMarksV1(directory,now),change=plan(live),targets=new Set(change.targets);
+  if(targets.size===0)return change.result;
+  const rest=live.filter(row=>!targets.has(row.target)),next=change.marked?[...rest,...[...targets].map(target=>({target,atMs:now}))]:rest;
+  const file=join(directory,protocol.topMarksFile),temporary=file+"."+process.pid+".tmp";
+  writeFileSync(temporary,JSON.stringify({version:1,marks:next.slice(-protocol.maximumTopMarks)}));renameSync(temporary,file);
+  return change.result;
+ }finally{writer.close();}
+}
+
+/** 📌️ Updates a mark under the same kernel lock as the native scheduler. */
+export function writeHostTopMarkV1(directory:string,target:string,marked:boolean,now:number):Promise<void>{
+ return updateTopMarksV1(directory,now,()=>({targets:[target],marked,result:undefined}));
+}
+
+/** 🪢️ Applies the scheduler's job mark and a matching live capacity waiter as one publication. */
+export function prioritizeHostCapacityRequestV1(directory:string,policy:HostCapacityPolicyV1,now:number,target:string,marked:boolean,jobId?:string,signal?:AbortSignal):Promise<boolean>{
+ return updateTopMarksV1(directory,now,live=>{
+  const waiting=(()=>{try{return readWaiters(directory,now,policy,signal,false);}catch{return[];}})();
+  const named=waiting.some(waiter=>waiter.request.id===target||waiter.session===target||waiter.request.label===target)||live.some(row=>row.target===target);
+  return{targets:[...jobId?[jobId]:[],...named?[target]:[]],marked,result:named};
+ },signal);
 }
 
 export function readWaiters(directory:string,now:number,policy:HostCapacityPolicyV1,signal?:AbortSignal,reclaim=true):HostWaiterV1[]{
@@ -148,20 +184,22 @@ export function readWaiters(directory:string,now:number,policy:HostCapacityPolic
  return applyHostTopMarksV1(rows,readHostTopMarksV1(directory,now).map(row=>row.target));
 }
 
-export async function currentSample(directory:string,policy:HostCapacityPolicyV1,control:ResourceLeaseControl,ports:HostCapacityPortsV1,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<HostSampleV1>{
+export async function currentSample(directory:string,policy:HostCapacityPolicyV1,control:ResourceLeaseControl,ports:HostCapacityPortsV1,environment:Readonly<Record<string,string|undefined>>=process.env,persist=true):Promise<HostSampleV1>{
  const now=ports.now??Date.now,path=join(directory,"sample.json"),prior=readJson(path) as HostSampleRecordV1|undefined,cached=isHostCapacityV1("Host",prior?.host)?prior!.host:undefined,declared=hostDeclarationKeyV1(environment);
  if(cached&&(prior!.declared??"")===declared&&now()>=cached.atMs&&now()-cached.atMs<=policy.wait.sampleMaximumAgeMilliseconds)return cached;
  const known=cached&&(prior!.declared??"")===declared?cached:undefined,previous=cached?{atMs:cached.atMs,swappedOutMegabytes:prior!.swappedOutMegabytes}:undefined;
  const record=await(async()=>ports.sample?ports.sample(previous):readHostSampleV1(policy,currentHostProbeV1(control.signal),previous,now,environment))().catch((error:unknown)=>{if(known===undefined||control.signal.aborted)throw error;return undefined;});
  if(record===undefined)return agedHostSampleV1(known!,now());
  requireHostCapacityV1<HostSampleV1>("Host",record.host);
- try{writeJson(path,{...record,declared});}catch{}
+ if(persist)try{writeJson(path,{...record,declared});}catch{}
  return record.host;
 }
 
 /** 🚥️ Reads the gate without joining its queue: the sample, the live grants, the waiters and what the next request would get. */
 export async function readHostCapacityStatusV1(options:HostCapacityPortsV1&Readonly<{directory:string;policy:HostCapacityPolicyV1;control:ResourceLeaseControl;environment?:Readonly<Record<string,string|undefined>>}>):Promise<HostCapacityStatusV1>{
- const now=options.now??Date.now,directory=prepare(options.directory),host=await currentSample(directory,options.policy,options.control,options,options.environment),grants=readGrants(directory,now(),options.policy,undefined,options.control.signal,false),waiters=readWaiters(directory,now(),options.policy,options.control.signal,false);
+ const now=options.now??Date.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,options.policy,options.control,options,options.environment,false);
+ const missing=<T>(read:()=>T[]):T[]=>{try{return read();}catch(error){if(absentV1(error))return[];throw error;}};
+ const grants=missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false)),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
  const foreign=(await import("../../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined))?.foreignHostMegabytesV1(directory,now())??0;
  return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants,foreign),grants,waiters,now())});
 }

@@ -1,5 +1,12 @@
 {
   "targets": ["build"],
+  "replacement": {
+    "project": "p1",
+    "path": "pkg/p1/src/added.ts",
+    "body": "export const added = 1;\n",
+    "pointerReads": 1,
+    "manifestReads": 1
+  },
   "cases": [
     {"name":"current-projects","args":["show","projects","--graph-policy=current","--json"],"environment":{},"pinned":false},
     {"name":"current-targets","args":["show","targets","--graph-policy=current","--json"],"environment":{},"pinned":false},

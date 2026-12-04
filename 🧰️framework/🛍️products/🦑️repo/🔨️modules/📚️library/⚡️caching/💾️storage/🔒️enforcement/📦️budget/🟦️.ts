@@ -8,6 +8,7 @@ import {effectiveCapacityV1,imageCapBytesV1,imageOversizeV1,elasticBelowFloorDue
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {requireMaterializedPathV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {nativeImageUsableBytesV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📏️capacity/🟦️.ts";
+import {elasticHeadroomPlanV1,type ElasticHeadroomPlanV1} from "./📐️elastic/🚦️headroom/🟦️.ts";
 import {repositoryStrictStorageV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import policy from "./🔣️policy.json" with {type:"json"};
@@ -97,6 +98,14 @@ export function repositoryPartitionReclaimDueV1(workspace:string,partition:Repos
 export function repositoryPartitionGrowthTargetV1(workspace:string,partition:ElasticPartitionIdV1):number{
  const rule=policy.elastic?.[partition];if(!rule?.automatic)return 0;
  try{const declared=policy.partitions[partition],directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),declared.directory),image=statfsSync(join(directory,"m"));if(image.bavail*image.bsize>=rule.pressureFreeBytes)return 0;const host=statfsSync(dirname(directory)),capacity=effectiveCapacityV1(directory,rule.minimumBytes,rule),grown=elasticGrowthV1(rule,capacity,host.bavail*host.bsize,statSync(join(directory,"fixed.dmg")).blocks*512);return grown>capacity?grown:0;}catch{return 0;}
+}
+/** 🛗️ Plans the free bytes a gate requires of the mounted image of an elastic partition against the live host (its free bytes, the host allocation of the image and its receipt), so every gate asks the one question: admit, grow to a target, or refuse because the host cannot give the space or the image maximum is reached. @see ./📐️elastic/🚦️headroom/🟦️.ts */
+export function repositoryPartitionHeadroomPlanV1(workspace:string,partition:ElasticPartitionIdV1,availableBytes:number,requiredBytes:number):ElasticHeadroomPlanV1{
+ const rule=policy.elastic[partition] as ElasticRuleV1,directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory),receipt=readImageReceiptBytesV1(directory);
+ let hostFreeBytes:number|undefined,allocatedBytes=0;
+ try{const host=statfsSync(dirname(directory));hostFreeBytes=host.bavail*host.bsize;allocatedBytes=statSync(join(directory,"fixed.dmg")).blocks*512;}catch{}
+ if(typeof receipt!=="number")return Object.freeze({kind:"refuse",reason:"image-unknown",needBytes:Math.max(0,requiredBytes-availableBytes),hostFreeBytes,imageMaximumBytes:rule.maximumBytes});
+ return elasticHeadroomPlanV1(rule,{availableBytes,requiredBytes,imageBytes:receipt-1048576,hostFreeBytes,allocatedBytes});
 }
 /** 📝️ Records the size the next image of a pressed elastic partition is born with (the image that is about to be recreated has less free space than the pressure floor), so the recreation grows instead of repeating the same size; answers the recorded bytes, or 0 when the image is not pressed or cannot grow. */
 export function repositoryPartitionGrowthRecordV1(workspace:string,partition:ElasticPartitionIdV1):number{

@@ -1,7 +1,7 @@
-import {lstat,opendir,readlink} from "node:fs/promises";
+import {lstat,opendir,readdir,readlink} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {join,resolve} from "node:path";
-import {readPhysicalFileV1,observePhysicalFileV1,type PhysicalFileClaimV1,type FileObservationControlV1} from "../🟦️.ts";
+import {readPhysicalFileV1,observePhysicalFileV1,readBoundedRecordV1,type PhysicalFileClaimV1,type FileObservationControlV1} from "../🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditV1} from "../🔁️churn/🟦️.ts";
 import {digestMemoV1,type DigestMemoV1,type FileIdentityV1} from "./🧠️memo/🟦️.ts";
 
@@ -27,6 +27,24 @@ export async function mapBoundedV1<T,R>(items:readonly T[],limit:number,run:(ite
  await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
  if(failed)throw failure;
  return results;
+}
+
+/** 🗂️ Reads one named JSON record per child with bounded I/O, preserving directory order for every published partial snapshot. */
+export async function readBoundedRecordSetV1<T>(directory:string,name:string,maximum:number,decode:(value:unknown)=>T|undefined,options:Readonly<{signal?:AbortSignal;physical?:boolean;publish?:(records:readonly T[])=>void}>={}):Promise<readonly T[]>{
+ if(options.signal?.aborted)return [];
+ const names=await readdir(directory).catch(()=>[] as string[]),observed=new Map<string,T>();
+ names.sort();
+ const snapshot=()=>names.flatMap(origin=>{const row=observed.get(origin);return row===undefined?[]:[row];});
+ await mapBoundedV1(names,CURRENT_PHYSICAL_CONCURRENCY_V1,async origin=>{
+  const record=await readBoundedRecordV1(join(directory,origin,name),maximum,options);
+  if(record===undefined||options.signal?.aborted)return;
+  let value:unknown;try{value=JSON.parse(record.text);}catch{return;}
+  const decoded=decode(value);
+  if(decoded===undefined)return;
+  observed.set(origin,decoded);
+  options.publish?.(snapshot());
+ });
+ return snapshot();
 }
 
 /** 🌲️ One exact physical child identity independent of compiler or application schemas. */
@@ -97,6 +115,8 @@ export class CurrentPhysicalOwnerV1 implements CurrentPhysicalPortV1 {
  }
  /** 📐️ Rechecks this owner's own structural observations: every directory roster and every absent path. */
  async recheckStructure(keep:(path:string)=>boolean=()=>true):Promise<void>{for(const [path,sha256]of this.directories){if(!keep(path))continue;await this.checkpoint();const entries=await this.directoryEntries(path);if(!entries||createHash("sha256").update(JSON.stringify(entries.map(entry=>[entry.path.slice(path.length+1),entry.kind,entry.symlinkTarget]))).digest("hex")!==sha256)throw concurrentEditV1("roster",path,"Current directory changed before transfer","snapshot");}for(const path of this.missing){if(!keep(path))continue;await this.checkpoint();try{await lstat(path);this.check();throw concurrentEditV1("appeared",path,"Current physical absent input appeared before transfer","snapshot");}catch(error){this.check();if((error as {code?:string}).code!=="ENOENT"&&(error as {code?:string}).code!=="ENOTDIR")throw error;}}this.progress();}
+ /** 🔁️ Replays the original structural facts under one bounded continuation. */
+ async recheckStructureContinuedV1(control:FileObservationControlV1,keep:(path:string)=>boolean=()=>true):Promise<void>{const next=new CurrentPhysicalOwnerV1(this.root,control,this.custody);for(const[path,hash]of this.directories)next.directories.set(path,hash);for(const path of this.missing)next.missing.add(path);await next.recheckStructure(keep);}
  async recheck():Promise<void>{await this.custody.recheck(()=>this.observation());await this.recheckStructure();}
 }
 

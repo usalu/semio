@@ -118,7 +118,7 @@ pub(super) struct Pipe {
 }
 
 #[derive(Default)]
-struct PipeState {
+pub(super) struct PipeState {
     pub(super) bytes: VecDeque<u8>,
     pub(super) closed: bool,
 }

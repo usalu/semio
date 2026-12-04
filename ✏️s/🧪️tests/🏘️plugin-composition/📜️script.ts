@@ -8,7 +8,7 @@ import { runRepositoryCommand } from "../../../🧰️framework/🔨️modules/�
 /** 🧪️ Executes the composition laws with the repository's owned command runner. */
 class CompositionTestScript extends BundleScript {
   async run(): Promise<void> {
-    const tests = ["🔱️trinity-graph-child/🟦️.ts", "🌀️procedural-formats/🧪️laws/🟦️.ts", "🖨️raster-decoded-image/🟦️.ts", "🚢️stdio-shipped-fleet/🟦️.ts", "🚀️procedural-renderer-boot/🟦️.ts", "🎯️raster-pixel-selection/🟦️.ts", "🎨️draw-canvas-svg-agreement/🟦️.ts", "📷️camera-presence/🟦️.ts", "🗺️gismap-shell-history-route/🟦️.ts"].map((file) => join(import.meta.dir, file));
+    const tests = ["🔱️trinity-graph-child/🟦️.ts", "🌀️procedural-formats/🧪️laws/🟦️.ts", "🖨️raster-decoded-image/🟦️.ts", "🚢️stdio-shipped-fleet/🟦️.ts", "🚀️procedural-renderer-boot/🟦️.ts", "🎯️raster-pixel-selection/🟦️.ts", "🎨️draw-canvas-svg-agreement/🟦️.ts", "📷️camera-presence/🟦️.ts", "🗺️gismap-shell-history-route/🟦️.ts", "⏪️history-ordinal-wire/🟦️.ts", "⏪️history-tagged-wire/🟦️.ts", "⏪️history-value-wire/🟦️.ts"].map((file) => join(import.meta.dir, file));
     await runRepositoryCommand(this.invocation, process.execPath, ["test", ...tests], this.repoRoot, "plugin-composition", { version: 1, maximumElapsedMilliseconds: 0, output: null });
     await runVitest(this.root, [], "./🎚️renderer-contract/🟦️.ts");
   }

@@ -17,7 +17,7 @@
   },
   "bundleKind": "application",
   "dependencies": {
-    "next": "^15.3.3",
+    "next": "15.5.28",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "pg": "^8.16.0",

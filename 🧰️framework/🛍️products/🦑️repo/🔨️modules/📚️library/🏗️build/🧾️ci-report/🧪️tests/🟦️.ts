@@ -314,6 +314,16 @@ test("the workflow sets the language explicitly and exercises German once",()=>{
  expect(german[0]!.run).toContain("repo preflight");
 });
 
+test("the public native process smoke runs on Linux and Windows using the installed command",()=>{
+ const job=workflow.jobs["native-public"]!;
+ expect(job.strategy?.matrix.include).toEqual([{name:"linux",os:"ubuntu-latest"},{name:"windows",os:"windows-latest"}]);
+ expect(job.steps.some(step=>step.uses==="./.github/actions/native-repo")).toBe(true);
+ const probe=job.steps.find(step=>step.name==="Probe public native process entry")?.run??"";
+ expect(probe).toMatch(/^repo tools exec --light bun -- test ["].*public-process/u);
+ const [path]=probe.match(/"([^"]+)"/u)?.slice(1)??[];
+ expect(path!==undefined&&existsSync(join(repositoryRoot,path))).toBe(true);
+});
+
 test("every action is pinned to a full commit SHA and every job is bounded",()=>{
  const uses=[...workflow.jobs.plan!.steps,...Object.values(workflow.jobs).flatMap(job=>job.steps),...Object.values(actions).flatMap(action=>action.runs.steps)].map(step=>step.uses).filter((value):value is string=>value!==undefined);
  expect(uses.length).toBeGreaterThan(8);

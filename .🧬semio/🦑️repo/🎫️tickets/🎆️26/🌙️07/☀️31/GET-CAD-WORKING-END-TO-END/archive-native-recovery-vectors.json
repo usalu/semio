@@ -1,0 +1,107 @@
+[
+  {
+    "id": "success",
+    "shape": "passed",
+    "expected": "passed"
+  },
+  {
+    "id": "typed full",
+    "shape": "full",
+    "expected": "retry"
+  },
+  {
+    "id": "headroom warning",
+    "shape": "warning",
+    "expected": "refuse"
+  },
+  {
+    "id": "executed",
+    "shape": "executed",
+    "expected": "refuse"
+  },
+  {
+    "id": "test result",
+    "shape": "test-result",
+    "expected": "refuse"
+  },
+  {
+    "id": "error diagnostic",
+    "shape": "rust-error",
+    "expected": "refuse"
+  },
+  {
+    "id": "old full",
+    "shape": "stale",
+    "expected": "refuse"
+  },
+  {
+    "id": "missing snapshot",
+    "shape": "no-snapshot",
+    "expected": "refuse"
+  },
+  {
+    "id": "multiple snapshots",
+    "shape": "two-snapshot",
+    "expected": "refuse"
+  },
+  {
+    "id": "duplicate terminal",
+    "shape": "two-terminal",
+    "expected": "refuse"
+  },
+  {
+    "id": "zero without witness",
+    "shape": "zero",
+    "expected": "refuse"
+  },
+  {
+    "id": "typed full with direct OS error",
+    "shape": "full-enospc",
+    "expected": "retry"
+  },
+  {
+    "id": "typed full with Cargo wrapper error",
+    "shape": "full-wrapped",
+    "expected": "retry"
+  },
+  {
+    "id": "generic compile error",
+    "shape": "generic-error",
+    "expected": "refuse"
+  },
+  {
+    "id": "real heartbeat interleave",
+    "shape": "passed-interleaved",
+    "expected": "passed"
+  },
+  {
+    "id": "wrong test interleave",
+    "shape": "wrong-interleaved",
+    "expected": "refuse"
+  },
+  {
+    "id": "unknown output interleave",
+    "shape": "bad-heartbeat",
+    "expected": "refuse"
+  },
+  {
+    "id": "failed interleaved test",
+    "shape": "failure-interleaved",
+    "expected": "refuse"
+  },
+  {
+    "id": "extra test start",
+    "shape": "extra-test",
+    "expected": "refuse"
+  },
+  {
+    "id": "extra test run",
+    "shape": "extra-run",
+    "expected": "refuse"
+  },
+  {
+    "id": "result before test",
+    "shape": "wrong-order",
+    "expected": "refuse"
+  }
+]

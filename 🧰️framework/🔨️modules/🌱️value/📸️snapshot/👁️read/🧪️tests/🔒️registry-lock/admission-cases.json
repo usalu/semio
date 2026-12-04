@@ -1,0 +1,13 @@
+{
+  "lease": [
+    { "state": "busy", "kind": "ownershipLimit" },
+    { "state": "full", "kind": "ownershipLimit" },
+    { "state": "generation-exhausted", "kind": "invariantViolated" },
+    { "state": "released", "kind": "invariantViolated" }
+  ],
+  "authority": [
+    { "state": "busy", "kind": "ownershipLimit" },
+    { "state": "revoked", "kind": "invariantViolated" },
+    { "state": "exhausted", "kind": "invariantViolated" }
+  ]
+}

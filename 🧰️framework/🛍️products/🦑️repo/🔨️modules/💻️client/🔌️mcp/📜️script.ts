@@ -8,7 +8,7 @@ import { DevScript } from "../../📚️library/🎛️commands/🛠️dev/🟦�
 import { InstallScript } from "./📥️installation/🟦️.ts";
 
 class InstallationTestScript extends BundleScript {
- async run():Promise<void>{const {runRepositoryTestCommand}=await import("../../📚️library/📦️packages/🟦️typescript/🧪️testing/🎛️repository-command/🟦️.ts");await runRepositoryTestCommand(process.execPath,["test",join(this.root,"📥️installation/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🔍️discovery/🐹️go-layout/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🧪️testing/🐹️go-plan/🧪️tests/🔒️lease/🟦️.ts")],{cwd:this.repoRoot});}
+ async run():Promise<void>{const {runRepositoryTestCommand}=await import("../../📚️library/📦️packages/🟦️typescript/🧪️testing/🎛️repository-command/🟦️.ts");await runRepositoryTestCommand(process.execPath,["test",join(this.root,"📥️installation/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/🎚️ui-inputs/🧪️tests/🟦️.ts"),join(this.root,"🔨️build/📦️release/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🔍️discovery/🐹️go-layout/🧪️tests/🟦️.ts"),join(this.root,"../../📚️library/🧪️testing/🐹️go-plan/🧪️tests/🔒️lease/🟦️.ts")],{cwd:this.repoRoot});}
 }
 
 class BuildScript extends BundleScript {

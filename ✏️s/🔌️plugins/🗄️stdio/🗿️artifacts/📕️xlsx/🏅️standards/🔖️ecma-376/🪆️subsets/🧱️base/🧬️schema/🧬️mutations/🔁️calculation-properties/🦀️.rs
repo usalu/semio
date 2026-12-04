@@ -3,6 +3,10 @@
 use super::{plan_inverse, plan_outcome, root_edits_diff, XlsxDiff, XlsxMutation, XlsxPlan, XlsxSnapshot, XmlAttr, XmlNode};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::{expanded_element_name, namespace_scope, SML_NS, SML_NS_STRICT};
 use semio_s_artifact_stdio_xml::schema::diff::{XmlChildAdded, XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff};
+use semio_s_artifact_stdio_xlsx_base_retained_calculation::{
+    draft_source::{CalculationMutationFields, CalculationMutationSource},
+    CalculationInverse,
+};
 
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -16,8 +20,24 @@ pub struct SetCalculationProperties {
     pub index: Option<usize>,
 }
 
+impl CalculationMutationSource for XlsxMutation {
+    fn calculation_fields(&self) -> Option<CalculationMutationFields<'_>> {
+        let Self::SetCalculationProperties(operation) = self else { return None; };
+        Some(CalculationMutationFields {
+            path: &operation.part_path, node: operation.node.as_ref(), index: operation.index,
+        })
+    }
+}
+
+impl CalculationInverse for XlsxMutation {
+    fn inverse_calculation(part_path: String, node: Option<XmlNode>, index: Option<usize>) -> Self {
+        Self::SetCalculationProperties(SetCalculationProperties { part_path, node, index })
+    }
+}
+
 struct CalculationProperties<'a> {
     workbook_name: &'a str,
+    stored_path: &'a str,
     namespace: String,
     scope: Vec<(String, String)>,
     existing: Option<(usize, &'a XmlNode)>,
@@ -29,7 +49,8 @@ fn properties<'a>(snapshot: &'a XlsxSnapshot, part_path: &str) -> Result<Calcula
     if snapshot.workbook_part_path().as_deref() != Some(part_path) {
         return Err("calculation properties require the workbook part".into());
     }
-    let Some(root @ XmlNode::Element { name, children, .. }) = snapshot.xml_part(part_path).and_then(|part| part.document.root.as_ref()) else {
+    let part = snapshot.xml_part(part_path).ok_or("missing workbook element")?;
+    let Some(root @ XmlNode::Element { name, children, .. }) = part.document.root.as_ref() else {
         return Err("missing workbook element".into());
     };
     let scope = namespace_scope(&[], root);
@@ -55,7 +76,7 @@ fn properties<'a>(snapshot: &'a XlsxSnapshot, part_path: &str) -> Result<Calcula
             _ => {}
         }
     }
-    Ok(CalculationProperties { workbook_name: name, namespace, scope, existing, insertion, child_count: children.len() })
+    Ok(CalculationProperties { workbook_name: name, stored_path: &part.path, namespace, scope, existing, insertion, child_count: children.len() })
 }
 
 /// 🔄️ Requests calculation on open while respecting a workbook's manual mode.
@@ -116,7 +137,7 @@ impl SetCalculationProperties {
         let Some(children) = children else { return Ok(XlsxPlan { diff: XlsxDiff::default(), inverse: Vec::new() }) };
         let root = XmlNodeDiff::Element(XmlElementDiff { children: Some(children), ..Default::default() });
         let inverse = include_inverse.then(|| XlsxMutation::SetCalculationProperties(Self { part_path: self.part_path.clone(), node: previous.map(|(_, node)| node.clone()), index: previous.map(|(index, _)| index) }));
-        Ok(XlsxPlan { diff: root_edits_diff(vec![(self.part_path.clone(), root)]), inverse: inverse.into_iter().collect() })
+        Ok(XlsxPlan { diff: root_edits_diff(vec![(properties.stored_path.to_owned(), root)]), inverse: inverse.into_iter().collect() })
     }
 }
 

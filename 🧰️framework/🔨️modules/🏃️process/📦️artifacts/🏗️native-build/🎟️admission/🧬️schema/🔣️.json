@@ -67,7 +67,7 @@
           "progressMilliseconds": 30000
         },
         "bounds": {
-          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; when the whole budget is held by work outside the queue (exclusive units, the driver's own processes: the budget is 0) that wait is a real state the queue cannot shorten, so only the first unit pays `stallMilliseconds`: as long as that hold lasts, every next unit in the order of the queue runs alone as soon as nothing runs, one after the other, never after a timeout of its own; a unit that waits longer than `queueMilliseconds` is refused; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The listener of the broker is kept alive: every `listenerCheckMilliseconds` the broker connects to its own endpoint (answered within `listenerProbeMilliseconds`), and a listener that stopped, whose socket file vanished or that refuses its own probe is replaced by a new one on the same endpoint, so a scheduler that retries (its pauses add up to more than a check and a probe) finds a live endpoint again; `backlog` is the queue of connections the listener holds while the broker is busy (macOS refuses a connection beyond its own limit of 128 instead of waiting). Socket files of ended brokers are removed when a broker starts. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
+          "description": "Every client-to-broker request ends in a verdict, never in silence: a unit that waits in the broker queue is told so every `heartbeatMilliseconds` (the wrapper treats `silenceMilliseconds` without any line as a lost broker, drops the connection, and sends the request again, at most `attempts` times with a growing pause, so a request survives a broker that restarted); estimating the memory of a unit is bounded by `predictMilliseconds` and never fails the unit: a stalled estimate is replaced by a conservative forecast (the unit ceiling of its class, or its recorded peak when higher) and the unit is queued as a cold one, so the connection is never closed for it; a grant growth by its own wait plus `growthGraceMilliseconds`; a unit that waits with nothing running for `stallMilliseconds` runs alone beside the budget it cannot get; when the whole budget is held by work outside the queue (exclusive units, the driver's own processes: the budget is 0) that wait is a real state the queue cannot shorten, so only the first unit pays `stallMilliseconds`: as long as that hold lasts, every next unit in the order of the queue runs alone as soon as nothing runs, one after the other, never after a timeout of its own; a unit that waits longer than `queueMilliseconds` is refused only when it can never run: its estimate is above the whole physical memory of the machine (refused at once, reason `beyond-host`) or the memory grant of its build cannot carry it (reason `parent-memory`); a unit that fits the machine is never refused for memory that is only not free now: at the bound (and after the stall) it runs alone, it holds the admission door (no other unit is admitted, the running ones drain) and waits, cancellable and with a progress line, until the free memory reaches its estimate; a running unit whose scheduler sends no report (its resident memory is reported every second) for `runningSilenceMilliseconds` is taken for lost, its connection is closed and its memory booking is given back, so a wedged wrapper cannot hold the budget for ever. The listener of the broker is kept alive: every `listenerCheckMilliseconds` the broker connects to its own endpoint (answered within `listenerProbeMilliseconds`), and a listener that stopped, whose socket file vanished or that refuses its own probe is replaced by a new one on the same endpoint, so a scheduler that retries (its pauses add up to more than a check and a probe) finds a live endpoint again; `backlog` is the queue of connections the listener holds while the broker is busy (macOS refuses a connection beyond its own limit of 128 instead of waiting). Socket files of ended brokers are removed when a broker starts. The Rust scheduler keeps `silenceMilliseconds` and `attempts` as constants and a test compares them.",
           "heartbeatMilliseconds": 30000,
           "silenceMilliseconds": 180000,
           "attempts": 5,
@@ -112,6 +112,20 @@
               "target": "host",
               "measuredMegabytes": 3127,
               "budgetMegabytes": 3440,
+              "action": "split-families"
+            },
+            {
+              "crate": "semio_hub_note_component",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 4814,
+              "budgetMegabytes": 5290,
+              "action": "split-component"
+            },
+            {
+              "crate": "semio_hub_note",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 2338,
+              "budgetMegabytes": 2570,
               "action": "split-families"
             },
             {
@@ -1184,8 +1198,10 @@
             "exclusive": "unit {unit} waits in the broker queue (place {place} of {count}) behind work the queue does not order: {foreign} MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the {running} running unit(s) hold {held} MB; it starts by its place when that work ends, nothing is wrong; waited {seconds} s",
             "idle": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: it needs about {predicted} MB, the budget is {budget} MB and the grant {grant} MB; waited {seconds} s",
             "growth": "unit {unit} waits for a wider memory grant: it needs about {predicted} MB; waited {seconds} s",
-            "stalled": "unit {unit} waited {seconds} s with nothing running although it needs about {predicted} MB and the budget is {budget} MB: it runs alone now so that the build cannot stand still",
-            "expired": "unit {unit} waited {seconds} s in the broker queue, longer than the bound of {minutes} min: it is refused so that the build ends instead of waiting for ever; retry on a quieter host or a fleet worker",
+            "stalled": "unit {unit} waited {seconds} s with no unit running (estimated {predicted} MB, budget {budget} MB) and is selected for the next solo admission check",
+            "expired": "unit {unit} waited {seconds} s in the broker queue, longer than the bound of {minutes} min, and the memory grant of its build cannot carry it: it is refused so that the build requeues it with a larger grant or on a fleet worker",
+            "alone": "unit {unit} waited {seconds} s in the broker queue and fits this machine ({total} MB in all, it needs about {predicted} MB): it is never refused for memory that is only not free now, it now holds the admission door, no other unit is admitted, and it compiles alone as soon as the running units are done and {predicted} MB are free",
+            "beyond": "unit {unit} needs about {predicted} MB but this machine carries {total} MB in all: it can never run here and is refused at once so that a larger machine of the fleet takes it",
             "late": "unit {unit}: the broker did not finish estimating its memory within {seconds} s (stuck at {stage}), the unit is admitted on a conservative forecast",
             "silent": "unit {unit} sent no report for {seconds} s while it should be running: its scheduler is taken for lost, the connection is closed and its memory booking is given back",
             "row": "[capacity]   unit wait, pid {pid}: {text}"
@@ -1226,8 +1242,10 @@
             "exclusive": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}) hinter Arbeit, die die Warteschlange nicht ordnet: {foreign} MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die {running} laufenden Einheiten halten {held} MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; {seconds} s gewartet",
             "idle": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: sie braucht etwa {predicted} MB, das Budget beträgt {budget} MB und die Zuteilung {grant} MB; {seconds} s gewartet",
             "growth": "Einheit {unit} wartet auf eine größere Speicherzuteilung: sie braucht etwa {predicted} MB; {seconds} s gewartet",
-            "stalled": "Einheit {unit} wartete {seconds} s, obwohl nichts lief: sie braucht etwa {predicted} MB und das Budget beträgt {budget} MB; sie läuft jetzt allein, damit der Bau nicht stillsteht",
-            "expired": "Einheit {unit} wartete {seconds} s in der Warteschlange des Brokers, länger als die Grenze von {minutes} min: sie wird abgelehnt, damit der Bau endet, statt ewig zu warten; auf einem ruhigeren Host oder einem Flotten-Worker erneut versuchen",
+            "stalled": "Einheit {unit} wartete {seconds} s ohne laufende Einheit (geschätzt {predicted} MB, Budget {budget} MB) und wird für die nächste Einzelzulassung ausgewählt",
+            "expired": "Einheit {unit} wartete {seconds} s in der Warteschlange des Brokers, länger als die Grenze von {minutes} min, und die Speicherzuteilung ihres Baus kann sie nicht tragen: sie wird abgelehnt, damit der Bau sie mit größerer Zuteilung oder auf einem Flotten-Worker erneut einreiht",
+            "alone": "Einheit {unit} wartete {seconds} s in der Warteschlange des Brokers und passt auf diese Maschine ({total} MB insgesamt, sie braucht etwa {predicted} MB): wegen Speicher, der nur jetzt nicht frei ist, wird sie nie abgelehnt, sie hält jetzt die Zulassungstür, keine andere Einheit wird zugelassen, und sie wird allein gebaut, sobald die laufenden Einheiten fertig sind und {predicted} MB frei sind",
+            "beyond": "Einheit {unit} braucht etwa {predicted} MB, diese Maschine hat aber insgesamt {total} MB: sie kann hier nie laufen und wird sofort abgelehnt, damit eine größere Maschine der Flotte sie übernimmt",
             "late": "Einheit {unit}: der Broker hat die Speicherschätzung nicht innerhalb von {seconds} s abgeschlossen (hängt bei {stage}), die Einheit wird mit einer konservativen Prognose zugelassen",
             "silent": "Einheit {unit} hat seit {seconds} s nichts gemeldet, obwohl sie laufen sollte: ihr Scheduler gilt als verloren, die Verbindung wird geschlossen und ihre Speicherbuchung zurückgegeben",
             "row": "[capacity]   Einheit wartet, pid {pid}: {text}"
@@ -1280,10 +1298,19 @@
         "source",
         "manifestDir",
         "primary",
+        "emitsLink",
         "buildScriptOutDir",
         "externs"
       ],
       "properties": {
+        "lto": {
+          "enum": ["off", "thin", "other"]
+        },
+        "codegenUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
         "v": {
           "const": 1
         },
@@ -1364,6 +1391,9 @@
           "items": {
             "$ref": "#/definitions/Path"
           }
+        },
+        "emitsLink": {
+          "type": "boolean"
         }
       }
     },
@@ -1425,12 +1455,21 @@
         "source",
         "manifestDir",
         "primary",
+        "emitsLink",
         "buildScriptOutDir",
         "externs",
         "cacheKey",
         "provenance"
       ],
       "properties": {
+        "lto": {
+          "enum": ["off", "thin", "other"]
+        },
+        "codegenUnits": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
         "v": {
           "const": 1
         },
@@ -1521,6 +1560,9 @@
               "type": "null"
             }
           ]
+        },
+        "emitsLink": {
+          "type": "boolean"
         }
       }
     },
@@ -1666,7 +1708,7 @@
       "properties": {
         "v": {"const": 1},
         "op": {"const": "refused"},
-        "reason": {"enum": ["parent-memory", "fleet-placement", "beyond-host", "no-host-fits"]},
+        "reason": {"enum": ["parent-memory", "physical-memory", "fleet-placement", "beyond-host", "no-host-fits"]},
         "predictedBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
         "allowanceBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
       }

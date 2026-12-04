@@ -67,14 +67,27 @@
         "removed": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "OutcomeCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "record", "birth", "bootAtMs", "outcome"],
+      "properties": {
+        "name": { "type": "string" },
+        "record": { "$ref": "#/definitions/Record" },
+        "birth": { "oneOf": [{ "type": "integer", "minimum": 1 }, { "enum": ["gone", "unknown"] }] },
+        "bootAtMs": { "type": "integer", "minimum": 0 },
+        "outcome": { "enum": ["finished", "lost", "unverified"] }
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "ids", "selections"],
+      "required": ["version", "ids", "selections", "outcomes"],
       "properties": {
         "version": { "const": 1 },
         "ids": { "type": "array", "items": { "$ref": "#/definitions/IdCase" } },
-        "selections": { "type": "array", "items": { "$ref": "#/definitions/SelectCase" } }
+        "selections": { "type": "array", "items": { "$ref": "#/definitions/SelectCase" } },
+        "outcomes": { "type": "array", "items": { "$ref": "#/definitions/OutcomeCase" } }
       }
     }
   }

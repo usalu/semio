@@ -83,6 +83,23 @@ test("a stage that lacks disk does not start, says why every minute and starts w
  expect(w.said.some(line=>line.includes("inodes")&&line.includes(" / "))).toBe(true);
 });
 
+test("readiness recovers inodes on the short volume and remeasures before launching",async()=>{
+ const path=join(tmpdir(),"ready-inode-volume"),needed=100_000;
+ let available=4_543;
+ const w=world({disk:stage=>stage==="workspace"&&available<needed?{path,resource:"inodes",needed,available}:null,stopAfterSleeps:6});
+ const sweeps:unknown[]=[];
+ (w.ports as {sweep:ReadyPortsV1["sweep"]}).sweep=async request=>{
+  sweeps.push(request.inodeTarget);
+  expect(w.calls).not.toContain("workspace");
+  available=137_665;
+  return {fits:false,consumers:[]};
+ };
+ await runReadyV1(w.ports,w.controller.signal);
+ expect(sweeps).toEqual([{path,needed}]);
+ expect(w.calls.filter(stage=>stage==="workspace")).toEqual(["workspace"]);
+ expect(w.updates.some(update=>update.ready===true)).toBe(true);
+});
+
 test("a stage that dies with a raw database error on a full disk is recorded as store-full and names the path",async()=>{
  const short={path:"/home/deck/.cache",resource:"inodes" as const,needed:150000,available:0};
  let stagesRun=0;

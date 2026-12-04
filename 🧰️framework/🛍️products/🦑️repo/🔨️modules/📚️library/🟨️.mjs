@@ -10,6 +10,8 @@ import {classifyModuleReferencesV1} from "./🏗️build/🧮️task-model/🔎�
 import {nxBuildDependencySourceIdentityV1,nxBuildDependencySourceChangesV1,nxBuildDependencySourceRevisionsV1,nxBuildDependencySourceChangesFromV1,nxBuildDependencySourceProbeV1,nxEngineNamedInputV1 as engineNamedInput,nxEngineNativeNamedInputV1 as engineNativeNamedInput} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs";
 import {nxEngineIdentityV1,nxEngineSurfaceV1,nxEngineFamilyV1,nxEnginePolicyV1,nxEngineSpawnOnlyV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟦️.ts";
 import {openNxEngineReferencesMemoV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧊️engine-references/🟨️.mjs";
+import {formatStampProtocolV1} from "./🏗️build/🧷️format-stamps/🟨️.mjs";
+import {implementationPinnedV1,pinnedAuthorityReadV1} from "./🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
 import {withNxBuildGraphPublicationV1} from "./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📌️graph-pin/🟨️.mjs";
 import { isRuntimeBuiltinSpecifierV1, runtimeIdsV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
@@ -29,16 +31,18 @@ export function nxBuildDependencyImplementationProbeV1(options){return nxBuildDe
  * @see ./🏗️build/🧮️task-model/🔎️module-references/🧬️schema/🔣️.json */
 export function nxBuildEngineReferencesV1(source){return classifyModuleReferencesV1(source).map(({kind,specifier})=>({kind,specifier}));}
 
-/** 📄️ Resolves actual engine modules, retaining directory-index imports and missing-file refusals. */
+const engineImportSuffixes=Object.freeze([...formatStampProtocolV1().loadFailure.importMissing.suffixes]);
+/** 📄️ Resolves actual engine modules, retaining directory-index imports and missing-file refusals. A refusal names the importer, the specifier and the resolved path (`importer`, `specifier`, `target`), so a peer's half-landed edit is told from a standing fault by the waiter that reads the text.
+ * @see ./🏗️build/🧷️format-stamps/🧬️schema/🔣️.json `importMissing` */
 export function nxBuildEngineSourceFileV1(owner,specifier){
  const path=resolve(dirname(owner),specifier);
  let occupied=false;
- for(const suffix of ["",".ts",".mjs",".js",".json","/index.ts","/index.mjs","/index.js"]){
+ for(const suffix of engineImportSuffixes){
   const candidate=path+suffix,entry=lstatSync(candidate,{throwIfNoEntry:false});
   if(entry?.isFile())return candidate;
   if(entry)occupied=true;
  }
- const error=Error(`Private Nx engine import missing: ${specifier} from ${owner}`);
+ const error=Object.assign(Error(`Private Nx engine import missing: ${specifier} from ${owner}`),{importer:owner,specifier,target:path});
  if(!occupied)error.name="PrivateEngineImportMissingError";
  throw error;
 }
@@ -58,9 +62,11 @@ const defaultEngineRoot=fileURLToPath(new URL("../../../../../",import.meta.url)
 /** 🧮️ Closes only the private executor's actual source imports behind a string-only parser port: the workspace-relative files and the npm packages they name. */
 const engineClosureMemoV1=new Map();
 const engineStampV1=path=>{const row=lstatSync(path,{bigint:true,throwIfNoEntry:false});return row===undefined?"-":row.dev+":"+row.ino+":"+row.size+":"+row.mtimeNs;};
-/** 🧊️ The closure of the private executor, answered again in the same process while every file it read still has the stamp it was read at (a few thousand `lstat` instead of reading and scanning them all again for each family and each caller); any moved, replaced or removed file recomputes it. */
+/** 🧊️ The closure of the private executor: inside a pinned invocation it is read once per pin (`pinnedAuthorityReadV1`) and every later call answers that first reading, so a peer's edit that lands after the command captured its implementation never reaches the run; outside a pin it is answered again in the same process while every file it read still has the stamp it was read at (a few thousand `lstat` instead of reading and scanning them all again for each family and each caller); any moved, replaced or removed file recomputes it. */
 export function nxBuildEngineClosureV1(policy=nxEnginePolicyV1()){
- const key=JSON.stringify(policy),known=engineClosureMemoV1.get(key);
+ const key=JSON.stringify(policy);
+ if(implementationPinnedV1()){const pinned=pinnedAuthorityReadV1("nx-engine-closure:"+key,()=>computeNxBuildEngineClosureV1(policy,()=>undefined));return{files:[...pinned.files],packages:[...pinned.packages]};}
+ const known=engineClosureMemoV1.get(key);
  if(known!==undefined&&known.stamps.every(([path,stamp])=>engineStampV1(path)===stamp))return{files:[...known.value.files],packages:[...known.value.packages]};
  const stamps=[],value=computeNxBuildEngineClosureV1(policy,path=>stamps.push([path,engineStampV1(path)]));
  engineClosureMemoV1.set(key,{value,stamps});return{files:[...value.files],packages:[...value.packages]};

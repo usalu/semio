@@ -1,4 +1,5 @@
-import{profilePhaseV1}from"../../../../../🏗️build/⏱️profile/🟨️.mjs";
+import{profilePhaseV1,repoProfileV1}from"../../../../../🏗️build/⏱️profile/🟨️.mjs";
+import{profileRegistryIntegrityV1}from"./⏱️.ts";
 import{machinePathV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {cargoRegistryReadSelectionV1} from "../📋️selection/🟦️.ts";
 import {AsyncLocalStorage} from "node:async_hooks";
@@ -151,7 +152,23 @@ export function withRepositoryCargoRegistryReadyV1<T>(options:ReadyOptions,custo
 async function withRepositoryCargoRegistryReadyOnceV1<T>(options:ReadyOptions,custody:(body:()=>Promise<void>)=>Promise<void>,fetch:()=>Promise<void>,body:()=>Promise<T>):Promise<T>{
  const {control,storage}=options;requireNativeStorageReservationV1(storage,control);const held=registryReadersV1.getStore();if(held)return registryReadOperationV1(held,options,body);if(storage.allocation.kind!=="compiler-workspace"||options.home!==options.environment.CARGO_HOME||options.requests.length<1||options.requests.length>64)throw Error("Original bounded Cargo ready storage and selection required");await storage.recheck();const directory=machinePathV1(options.workspace,".cache/b/l/m/data"),resource="cargo:registry:"+options.home,lease={directory,resource,signal:control.signal,control},identity=requestIdentity(options),fetchLease={directory,resource:"cargo:registry-fetch:"+options.home+":"+(identity??"-"),signal:control.signal,control},namespace=requireNativeStoragePathV1(storage.backing.root,join(options.home,protocol.namespace)),file=identity?requireNativeStoragePathV1(storage.backing.root,join(namespace,String(Number.parseInt(identity.slice(0,8),16)%protocol.slots)+protocol.entrySuffix)):undefined;
  const fetchedFile=identity?requireNativeStoragePathV1(storage.backing.root,join(namespace,fetchedEntryNameV1(Number.parseInt(identity.slice(0,8),16)%protocol.slots))):undefined,fetchedPort=fetchedPortV1(options);
- const sourcesIntact=(repair:boolean):Promise<boolean>=>profilePhaseV1("cargo.registry.sources-intact",async()=>{let rows;try{rows=await fetchedLockedOfV1(options.requests.map(row=>ownedSource(options.workspace,row.manifest)),fetchedPort.read);}catch(error){if(error instanceof UnsupportedReadySource)return true;throw error;}try{return rows===undefined||await fetchedSourcesV1(options.home,fetchedPort,rows,repair);}finally{flushDigestMemoV1(options.storage.backing.root);}},repair?"repair":"check");
+ const sourcesIntact=(repair:boolean):Promise<boolean>=>profilePhaseV1("cargo.registry.sources-intact",async()=>{
+  const profile=repoProfileV1();
+  let rows;
+  try {
+   rows=await profile.phase("cargo.registry.lock-preparation",()=>fetchedLockedOfV1(
+    options.requests.map(row=>ownedSource(options.workspace,row.manifest)),fetchedPort.read,
+   ));
+  } catch(error) {
+   if(error instanceof UnsupportedReadySource)return true;
+   throw error;
+  }
+  return profileRegistryIntegrityV1(
+   profile,
+   async()=>rows===undefined||await fetchedSourcesV1(options.home,fetchedPort,rows,repair),
+   ()=>flushDigestMemoV1(options.storage.backing.root),
+  );
+ },repair?"repair":"check");
  const readFetched=():Promise<FetchedReceiptV1|undefined>=>profilePhaseV1("cargo.registry.fetched-receipt",async()=>{if(!identity||!fetchedFile)return;const bytes=await readPhysicalCargoSourceV1(fetchedFile,{expectedBytes:null,version:1,root:storage.backing.root,maximumBytes:protocol.maximumReceiptBytes,remainingFiles:1},options.control);if(!bytes)return;const receipt=readFetchedReceiptV1(Buffer.from(bytes).toString("utf8"),identity);return receipt&&await fetchedHoldsV1(receipt,options.home,fetchedPort)?receipt:undefined;});
  const consume=async()=>{const reader=await acquireQueuedResourceLease({...lease,owner:randomBytes(8).toString("base64url"),mode:"shared",sharedCohort:true});try{await storage.recheck();const receipt=identity&&file?await readReady(options,file,identity):undefined,fetched=receipt?undefined:await readFetched();const rows=fetched?await fetchedReceiptRowsV1(fetched,fetchedPort):undefined;if((receipt||rows)&&await sourcesIntact(false)){const value=await withRegistryReadScopeV1(options,body);if(receipt&&!await readyInputs(options,receipt))throw cargoInputsMovedV1(options,"Original Cargo ready inputs changed during consumption");if(fetched&&rows&&!await fetchedArchivesHoldV1(fetched,rows,options.home,fetchedPort))throw cargoInputsMovedV1(options,"Original Cargo fetched registry changed during consumption");await storage.recheck();return{hit:true as const,value};}return{hit:false as const};}finally{reader.release();}};
  if(identity){const ready=await consume();if(ready.hit)return ready.value;}

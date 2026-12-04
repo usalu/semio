@@ -90,3 +90,34 @@ func TestWorkspaceRootStart(t *testing.T) {
 }
 
 // #endregion 🧭️Root
+
+// 📍️The leading selector preserves every operand in the shared startup vectors.
+func TestInvocationRepositoryPrefix(t *testing.T) {
+	var rows []struct {
+		Args, Remaining []string
+		Root            *string
+		Error           string
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧫️fixtures/🚪️entrypoint/repo-prefix.json", &rows)
+	for _, row := range rows {
+		root, remaining, err := invocationRootPrefix(row.Args)
+		if row.Error != "" {
+			if err == nil || !strings.Contains(err.Error(), row.Error) {
+				t.Fatalf("%q: %v", row.Args, err)
+			}
+			continue
+		}
+		value := ""
+		if row.Root != nil {
+			value = *row.Root
+		}
+		if err != nil || root != value || len(remaining) != len(row.Remaining) {
+			t.Fatalf("%q: %q %q %v", row.Args, root, remaining, err)
+		}
+		for i, argument := range remaining {
+			if argument != row.Remaining[i] {
+				t.Fatalf("%q: %q", row.Args, remaining)
+			}
+		}
+	}
+}

@@ -1,0 +1,44 @@
+{
+  "example": "two-room-corridor",
+  "cases": [
+    {
+      "id": "unconstrained",
+      "pins": [],
+      "solutions": 2
+    },
+    {
+      "id": "center-corridor",
+      "pins": [
+        {
+          "id": "corridor",
+          "tileId": "corridor"
+        }
+      ],
+      "solutions": 1
+    },
+    {
+      "id": "center-room",
+      "pins": [
+        {
+          "id": "corridor",
+          "tileId": "room"
+        }
+      ],
+      "solutions": 1
+    },
+    {
+      "id": "equal-neighbor-pins",
+      "pins": [
+        {
+          "id": "corridor",
+          "tileId": "corridor"
+        },
+        {
+          "id": "room-a",
+          "tileId": "corridor"
+        }
+      ],
+      "solutions": 0
+    }
+  ]
+}

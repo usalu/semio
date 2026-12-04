@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "journey-receipts",
+  "languages": ["en", "de"],
+  "messages": {
+    "plan": {"en": "{app}: {run} of {total} cases to run, {kept} kept; resume at {first}; receipts in {directory}", "de": "{app}: {run} von {total} Fällen laufen, {kept} bleiben erhalten; Wiederaufnahme bei {first}; Quittungen in {directory}"},
+    "none-to-run": {"en": "{app}: every case holds a receipt for this identity; nothing runs", "de": "{app}: jeder Fall hat eine Quittung für diese Identität; nichts läuft"},
+    "action.keep-passed": {"en": "kept: passed on this identity", "de": "behalten: auf dieser Identität bestanden"},
+    "action.keep-product": {"en": "kept: product failure on this identity (--retry-product replays it)", "de": "behalten: Produktfehler auf dieser Identität (--retry-product spielt ihn erneut ab)"},
+    "action.keep-exhausted": {"en": "kept: transport failure after the last allowed attempt", "de": "behalten: Transportfehler nach dem letzten erlaubten Versuch"},
+    "action.run-fresh": {"en": "runs: --fresh ignores receipts", "de": "läuft: --fresh ignoriert Quittungen"},
+    "action.run-missing": {"en": "runs: no receipt yet", "de": "läuft: noch keine Quittung"},
+    "action.run-corrupt": {"en": "runs: the receipt is unreadable or invalid", "de": "läuft: die Quittung ist unlesbar oder ungültig"},
+    "action.run-stale": {"en": "runs: the receipt belongs to another source or publication", "de": "läuft: die Quittung gehört zu einer anderen Quelle oder Veröffentlichung"},
+    "action.run-cancelled": {"en": "runs: the last attempt was cancelled", "de": "läuft: der letzte Versuch wurde abgebrochen"},
+    "action.run-transport": {"en": "runs: the last attempt failed by transport, not by the product", "de": "läuft: der letzte Versuch scheiterte am Transport, nicht am Produkt"},
+    "action.run-product": {"en": "runs: --retry-product replays the product failure", "de": "läuft: --retry-product spielt den Produktfehler erneut ab"},
+    "case": {"en": "  {case}: {text}", "de": "  {case}: {text}"},
+    "receipt": {"en": "  {case}: {status} ({attribution}), attempt {attempts}, {steps} steps, scenario {scenario} ms, browser {browser} ms, admission {admission} ms, preview suspended {preview} ms", "de": "  {case}: {status} ({attribution}), Versuch {attempts}, {steps} Schritte, Szenario {scenario} ms, Browser {browser} ms, Zulassung {admission} ms, Vorschau ausgesetzt {preview} ms"},
+    "phases": {"en": "{app}: rebuild {rebuild} ms, serve start {serve} ms, relay {relay} ms, run {run} ms", "de": "{app}: Neubau {rebuild} ms, Serve-Start {serve} ms, Relay {relay} ms, Lauf {run} ms"},
+    "summary": {"en": "{app}: {passed} passed, {product} product failures, {transport} transport failures, {cancelled} cancelled of {total} cases", "de": "{app}: {passed} bestanden, {product} Produktfehler, {transport} Transportfehler, {cancelled} abgebrochen von {total} Fällen"},
+    "resume-hint": {"en": "{app}: resume with: {command}", "de": "{app}: Wiederaufnahme mit: {command}"},
+    "cancelled": {"en": "{app}: cancelled; {count} cases hold a cancelled receipt and run again on resume", "de": "{app}: abgebrochen; {count} Fälle halten eine Abbruch-Quittung und laufen bei der Wiederaufnahme erneut"}
+  }
+}

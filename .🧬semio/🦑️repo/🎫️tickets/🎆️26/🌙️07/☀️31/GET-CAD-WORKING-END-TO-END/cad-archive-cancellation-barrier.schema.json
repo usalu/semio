@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "initial",
+          "answer",
+          "relation",
+          "held",
+          "terminal"
+        ],
+        "properties": {
+          "initial": {
+            "enum": [
+              "pending",
+              "running",
+              "ready"
+            ]
+          },
+          "answer": {
+            "enum": [
+              "cancelled",
+              "ready",
+              "fault",
+              "running"
+            ]
+          },
+          "relation": {
+            "enum": [
+              "owner",
+              "other-signal",
+              "other-operation",
+              "other-instance"
+            ]
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "terminal": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

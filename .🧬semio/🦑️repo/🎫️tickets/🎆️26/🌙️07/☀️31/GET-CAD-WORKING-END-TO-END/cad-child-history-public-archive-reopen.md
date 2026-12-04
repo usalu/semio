@@ -1,0 +1,7 @@
+# Canonical CAD Child History Archive Reopen
+
+The full CAD browser entry calls the child-History journey in English and German. The journey still imported archive-observation functions that the current kit no longer exports. Its older observation path rewrote the browser app channel. The probe now uses the existing managed locale fixture and waits for the exact public archive-open notice for the file basename submitted to the real chooser.
+
+The shell emits that success notice only after the archive loader returns, ownership and cancellation checks pass, and the newly opened program is published. The real app channel returns success only after the matching Ready terminal is acknowledged. The journey still checks the exact reopened Building IDs, selected ID, translation, and each authored alternative through switch and switch-back. It no longer reads the protocol's numeric progress counters. The browser observation does not expose the selected child's internal committed revision.
+
+The canonical source-wiring test failed on the old interception call and now passes with the full 14-test roster suite. A direct Bun import loaded the actual probe and its shared fixture. The app-channel load-host suite passed four tests and 326 assertions, and the managed CAD contract and archive checks passed three tests and 50 assertions. A browser session and new staged component are still required for runtime acceptance.

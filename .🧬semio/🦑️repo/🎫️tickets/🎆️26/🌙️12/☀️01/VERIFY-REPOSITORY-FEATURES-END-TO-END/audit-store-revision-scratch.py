@@ -1,0 +1,62 @@
+"""Exercise Store revision scratch ownership against the actual funded growth source."""
+import ast, subprocess, shutil, tempfile
+from pathlib import Path
+ticket=Path(__file__).parent
+previous=ast.parse((ticket/'audit-xlsx-scratch-funded.py').read_text())
+assigns=[node for node in previous.body if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id in ('source','head') for target in node.targets)]
+base={'Path':Path};exec(compile(ast.Module(body=assigns,type_ignores=[]),str(ticket/'audit-xlsx-scratch-funded.py'),'exec'),base)
+head=base['head'].split('#[path = ')[0]
+head=head.replace('#[derive(Debug,Default)]pub struct RetirementDemand','#[derive(Clone,Copy,Debug,Default)]pub struct RetirementDemand')
+head=head.replace("pub fn invariant(_:&str)->Self{Self}", "pub fn invariant(_:&str)->Self{Self}pub fn with_retained_progress(self,_:RetainedCloneProgress)->Self{self}pub fn retained_progress(&self)->RetainedCloneProgress{Default::default()}")
+head=head.replace("pub fn performed_boundary(&self)->u64{self.work}", "pub fn performed_work(&self)->u128{self.work as u128}pub fn work_source_turn(&self)->Option<retained_clone::OriginalSourceTurnIdentity>{Some(retained_clone::OriginalSourceTurnIdentity(self.turn))}pub fn performed_boundary(&self)->u64{self.work}")
+head=head.replace("maximum:u64}", "maximum:u64,turn:u8}")
+source=Path(base['source'])
+owner=next(source.parents[3].rglob('source-revision-scratch.rs')).resolve()
+stubs=r"""
+pub mod growth { GROWTH }
+pub mod retained_clone{
+ use super::*;
+ #[derive(Clone,Copy,PartialEq,Eq)]pub struct OriginalSourceTurnIdentity(pub u8);
+ #[derive(Clone,Copy,PartialEq,Eq)]pub struct OriginalSourceTurnIssuerIdentity(pub u8);
+ impl OriginalSourceTurnIdentity{pub fn issuer(self)->OriginalSourceTurnIssuerIdentity{OriginalSourceTurnIssuerIdentity(self.0 % 10)}}
+ pub struct RetainedCloneRef<'a,T>{pub value:&'a T,pub id:(u64,usize,usize,usize)}impl<T> Copy for RetainedCloneRef<'_,T>{}impl<T> Clone for RetainedCloneRef<'_,T>{fn clone(&self)->Self{*self}}
+ impl<T> RetainedCloneRef<'_,T>{pub fn reference_identity(self)->(u64,usize,usize,usize){self.id}}
+ pub fn retained_clone_grant_admits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.maximum_copy_bytes>=d.copy_bytes&&g.maximum_capacity_bytes>=d.capacity_bytes&&g.maximum_release_bytes>=d.release_bytes&&g.maximum_depth>=d.depth}
+}
+pub mod xlsx_model{pub mod snapshot{pub struct XlsxSnapshot;}pub mod vocabulary{pub mod revision{#[derive(Clone,Copy,Default,Debug,PartialEq,Eq)]pub struct RevisionTreeFrame{pub slot:u32}}}}
+pub mod xlsx_inferences{pub mod cell_address{pub struct XlsxWorksheetAddress;pub use crate::growth as scratch_growth;}}
+pub struct StoreWorksheetRevisionScratch<'a>{pub frames:&'a mut [xlsx_model::vocabulary::revision::RevisionTreeFrame],pub workbook_path:&'a mut [u8],pub shared_string_path:&'a mut [u8]}
+#[path = "OWNER"] mod owner;
+use owner::{StoreRevisionScratchKind,StoreRevisionScratchOwner};
+pub struct StoreWorksheetLocation;
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum StoreWorksheetRevisionStep{Progress,NeedWork(usize),NeedGrant,NeedFrames(usize),NeedWorkbookPath(usize),NeedSharedStringPath(usize),Complete(bool)}
+pub struct StoreWorksheetRevisionAdvance{pub step:StoreWorksheetRevisionStep,pub progress:RetainedCloneProgress}
+pub struct StoreWorksheetRevision{phase:u8}
+impl StoreWorksheetRevision{pub fn birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:8,depth:1,..Default::default()}}pub fn advance_demand(_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:64,depth:1,..Default::default()})}pub fn receive(_: &StoreWorksheetLocation,_:RetainedCloneRef<'_,xlsx_model::snapshot::XlsxSnapshot>,_:RetainedCloneRef<'_,xlsx_inferences::cell_address::XlsxWorksheetAddress>,out:&mut Option<Self>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{e.performed(1).unwrap();*out=Some(Self{phase:0});RetainedWorkOutcome{result:Ok(Some(Default::default())),work:1}}pub fn advance(&mut self,_:&StoreWorksheetLocation,_:RetainedCloneRef<'_,xlsx_model::snapshot::XlsxSnapshot>,_:RetainedCloneRef<'_,xlsx_inferences::cell_address::XlsxWorksheetAddress>,scratch:StoreWorksheetRevisionScratch<'_>,_:usize,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<StoreWorksheetRevisionAdvance>{e.performed(2).unwrap();let step=match self.phase{0 if scratch.frames.len()<3=>StoreWorksheetRevisionStep::NeedFrames(3),0=>{scratch.frames[0].slot=17;self.phase=1;StoreWorksheetRevisionStep::Progress},1 if scratch.workbook_path.len()<3=>StoreWorksheetRevisionStep::NeedWorkbookPath(3),1=>{scratch.workbook_path[0]=42;self.phase=2;StoreWorksheetRevisionStep::Progress},2 if scratch.shared_string_path.len()<3=>StoreWorksheetRevisionStep::NeedSharedStringPath(3),2=>{scratch.shared_string_path[0]=77;self.phase=3;StoreWorksheetRevisionStep::Progress},_=>{assert_eq!(scratch.frames[0].slot,17);assert_eq!(scratch.workbook_path[0],42);assert_eq!(scratch.shared_string_path[0],77);StoreWorksheetRevisionStep::Complete(true)}};RetainedWorkOutcome{result:Ok(StoreWorksheetRevisionAdvance{step,progress:Default::default()}),work:2}}pub fn retire(out:&mut Option<Self>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{e.performed(1).unwrap();*out=None;RetainedWorkOutcome{result:Ok(Some(Default::default())),work:1}}}
+impl RetainedCloneStep{pub fn progress(self)->RetainedCloneProgress{match self{Self::Progress(p)|Self::Complete(p)=>p}}}
+#[path = "CONTROLLER"] mod controller;
+use retained_clone::RetainedCloneRef;
+use owner::{StoreRevisionScratchKind as Kind,StoreRevisionScratchOwner as Scratch};
+fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:8}}
+fn effect<'a>(g:RetainedCloneGrant,w:u64,a:&'a mut Option<usize>,turn:u8)->RetainedAllocationEffect<'a>{RetainedAllocationEffect{grant:g,actual:a,work:0,maximum:w,turn}}
+fn main(){
+ let snapshot=xlsx_model::snapshot::XlsxSnapshot;let address=xlsx_inferences::cell_address::XlsxWorksheetAddress;
+ let s=RetainedCloneRef{value:&snapshot,id:(1,0,0,0)};let a=RetainedCloneRef{value:&address,id:(2,0,0,0)};let wrong=RetainedCloneRef{value:&snapshot,id:(3,0,0,0)};
+ let mut controller=None;let mut marker=None;controller::StoreWorksheetRevisionController::receive(s,a,&mut controller,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();let owned=controller.as_mut().unwrap();let location=StoreWorksheetLocation;assert!(owned.advance(&location,wrong,a,16,&mut effect(grant(),16,&mut marker,1)).result.is_err());let mut done=false;for _ in 0..128{let prior=owned.stage();if prior!=controller::StoreWorksheetRevisionStage::Complete{let mut short=grant();short.maximum_copy_bytes=0;assert_eq!(owned.advance(&location,s,a,16,&mut effect(short,16,&mut marker,1)).result.unwrap().step,StoreWorksheetRevisionStep::NeedGrant);assert_eq!(owned.stage(),prior);assert!(owned.advance(&location,s,a,16,&mut effect(grant(),16,&mut marker,2)).result.is_err());assert_eq!(owned.stage(),prior)}let turn=owned.advance(&location,s,a,16,&mut effect(grant(),16,&mut marker,11)).result.unwrap();marker=None;if turn.step==StoreWorksheetRevisionStep::Complete(true){done=true;break}}assert!(done&&owned.result()==Some(true));owned.begin_close(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();for _ in 0..32{if owned.terminal_is_empty(){break}owned.close(s,a,&mut effect(grant(),16,&mut marker,1)).result.unwrap();marker=None}assert!(owned.terminal_is_empty());controller::StoreWorksheetRevisionController::retire(s,a,&mut controller,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();assert!(controller.is_none());let mut canceled=None;controller::StoreWorksheetRevisionController::receive(s,a,&mut canceled,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();let owner=canceled.as_mut().unwrap();let mut reached=false;for _ in 0..32{if owner.stage()==controller::StoreWorksheetRevisionStage::Growth{owner.advance(&location,s,a,16,&mut effect(grant(),16,&mut marker,1)).result.unwrap();marker=None;reached=true;break}owner.advance(&location,s,a,16,&mut effect(grant(),16,&mut marker,1)).result.unwrap();marker=None}assert!(reached&&owner.result().is_none());assert!(owner.begin_close_owned(&mut effect(grant(),1,&mut marker,2)).result.is_err());owner.begin_close_owned(&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();for _ in 0..32{if owner.terminal_is_empty(){break}assert!(owner.close_owned(&mut effect(grant(),16,&mut marker,2)).result.is_err());owner.close_owned(&mut effect(grant(),16,&mut marker,21)).result.unwrap();marker=None}assert!(owner.terminal_is_empty()&&owner.result().is_none());assert!(controller::StoreWorksheetRevisionController::retire_owned(&mut canceled,&mut effect(grant(),1,&mut marker,2)).result.is_err());controller::StoreWorksheetRevisionController::retire_owned(&mut canceled,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();assert!(canceled.is_none());let mut slot=None;let mut marker=None;let mut denied=effect(grant(),0,&mut marker,1);assert!(Scratch::receive(s,a,&mut slot,&mut denied).result.unwrap().is_none());
+ Scratch::receive(s,a,&mut slot,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();let owner=slot.as_mut().unwrap();assert!(owner.borrow(wrong,a,&effect(grant(),1,&mut marker,1)).is_err());
+ for kind in [Kind::Frames,Kind::WorkbookPath,Kind::SharedStringPath]{
+  owner.select(s,a,kind,3,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();assert!(owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).is_err());
+  for _ in 0..32{if owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).is_ok(){break}let mut short=grant();short.maximum_copy_bytes=0;assert_eq!(owner.advance(s,a,&mut effect(short,1,&mut marker,1)).work,0);assert!(owner.advance(s,a,&mut effect(grant(),1,&mut marker,2)).result.is_err());let turn=owner.advance(s,a,&mut effect(grant(),1,&mut marker,11));turn.result.unwrap();marker=None;}
+  let scratch=owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).unwrap();match kind{Kind::Frames=>{assert_eq!(scratch.frames.len(),3);scratch.frames[0].slot=17},Kind::WorkbookPath=>{assert_eq!(scratch.workbook_path.len(),3);scratch.workbook_path[0]=42},Kind::SharedStringPath=>{assert_eq!(scratch.shared_string_path.len(),3);scratch.shared_string_path[0]=77}}
+ }
+ owner.select(s,a,Kind::Frames,6,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();for _ in 0..32{if owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).is_ok(){break}owner.advance(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap();marker=None}let scratch=owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).unwrap();assert_eq!(scratch.frames[0].slot,17);assert_eq!(scratch.workbook_path[0],42);assert_eq!(scratch.shared_string_path[0],77);
+ owner.select(s,a,Kind::WorkbookPath,12,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();owner.advance(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap();marker=None;owner.advance(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap();assert!(owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).is_err());
+ owner.begin_close(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap().unwrap();assert!(owner.borrow(s,a,&effect(grant(),1,&mut marker,1)).is_err());for _ in 0..32{if owner.terminal_is_empty(){break}let mut short=grant();short.maximum_release_bytes=0;let _=owner.close(s,a,&mut effect(short,1,&mut marker,1));owner.close(s,a,&mut effect(grant(),1,&mut marker,1)).result.unwrap();marker=None}assert!(owner.terminal_is_empty());Scratch::retire(s,a,&mut slot,&mut effect(grant(),1,&mut marker,31)).result.unwrap().unwrap();assert!(slot.is_none());
+}
+"""
+generated=ticket/('\U0001f5d1\ufe0fgenerated')
+with tempfile.TemporaryDirectory(dir=generated) as d:
+ d=Path(d);src=d/'law.rs';growth=source.read_text().replace('//!','//',1).replace('#[path = "native-validation.rs"]\npub mod native_validation;','');src.write_text(head+stubs.replace('GROWTH',growth).replace('OWNER',str(owner)).replace('CONTROLLER',str(owner.with_name('source-revision-controller.rs'))))
+ subprocess.run([shutil.which('rustc'),'--edition=2021','-A','warnings',str(src),'-o',str(d/'law')],check=True,timeout=30)
+ subprocess.run([str(d/'law')],check=True,timeout=10)
+print('Store revision scratch preserves prefixes and blocks borrowing during growth and cancellation')

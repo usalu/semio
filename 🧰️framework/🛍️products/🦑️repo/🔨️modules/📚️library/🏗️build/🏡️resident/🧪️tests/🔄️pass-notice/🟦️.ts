@@ -32,3 +32,19 @@ test("a round message of the worker reaches the progress callback at once, with 
  const row=progress.find(detail=>detail?.decision?.key==="round");
  expect(row).toMatchObject({phase:"round",running:[],decision:{key:"round",used:2,budget:19,kind:"3"}});
 });
+
+test("the pool preserves elapsed seconds and the step deadline as a timed step",async()=>{
+ let receive:(message:unknown)=>void=()=>{};
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,heartbeatMilliseconds:5,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+  reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
+  createWorker:()=>({pid:undefined,stderrTail:()=>"",on:(event:string,listener:(value:unknown)=>void)=>{
+   if(event==="message"){receive=listener;queueMicrotask(()=>receive({type:"progress",phase:"owner round",done:31,total:3600,step:true}));}
+  },terminate:async()=>0})});
+ let recorded:unknown;
+ try{
+  await pool.run({root:"/x"},{onProgress:(_ms:number,detail:{phase?:string}|undefined)=>{
+   if(detail?.phase==="owner round"){recorded=detail;receive({type:"done",graph:{}});}
+  }});
+  expect(recorded).toMatchObject({phase:"owner round",done:31,total:3600,step:true});
+ }finally{await pool.close();}
+});

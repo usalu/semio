@@ -16,7 +16,7 @@
 # Re-running is safe: when .cache/f/machine.json exists, its origin and group must equal the arguments (otherwise the script stops before it changes anything); `join` is then skipped, while the mounts, limits and services are installed again.
 # Linux workers get /etc/sysctl.d/90-semio-fleet.conf with fs.inotify.max_user_watches >= 1048576 and max_user_instances, applied and verified (the tree has ~122k directories).
 # Steps: canonical worktree, bootstrap archive (verify its sha256 against manifest.json, extract with the OS tar), the standalone `repo` launcher (built from the checkout by the launcher installer; it needs no compiler and no package), system limits, store mount and NFS client, clock synchronisation check, cache environment, replica and compact services (daily compaction timer or task), `bootstrap-settle`, `join`, service start, and only then, as the last step, the repository's native bootstrap (build tools, Node.js, Rust, .NET, uv, `repo-mcp:install`, `workspace:setup`).
-# Joining the fleet never depends on the native build: a fix for a broken build arrives through the shared worktree itself, so the machine must already be syncing when the native bootstrap runs. The native bootstrap runs last with its output in .cache/f/native-bootstrap.log (ignored local state); a completion marker .cache/f/native-bootstrap.done is written only after it succeeded. When it fails (or the build tools are missing and cannot be installed), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
+# Fleet enrollment uses a small native seed. The machine is already syncing when full developer setup runs, so a fix for a broken build can arrive through the shared worktree. The native bootstrap runs last with its output in .cache/f/native-bootstrap.log (ignored local state); a completion marker .cache/f/native-bootstrap.done is written only after it succeeded. When it fails (or the build tools are missing and cannot be installed), the script prints in English the failing command and the log, leaves the marker absent so that the next run retries it, and exits with code 3; the fleet setup stays as it is. `preflight` shows the same state as the warning `native-build`.
 # Exit codes: 0 fleet ready and native build complete; 1 error (usage errors 2), nothing after the failing step ran; 3 fleet ready, native build pending (the machine syncs; run the script again after the cause is fixed or the fix has arrived); 4 fleet ready but the macOS agents wait for the consent to read the worktree folder (accept the prompt in the logged-in session, then run `preflight`); 5 the fleet code of the checkout is older than this script and the store offers no newer sealed code (a fleet command failed on an unknown option or a missing module; the message names the checkout; nothing after that step ran).
 # Fleet code is never older than this script: before its first `fleet` or `replica` call on a checkout that has not joined yet (an old checkout to adopt, a tree just extracted from the bootstrap archive, a relocation target), the script reads the digest that the group server attests from the store, verifies the sealed code snapshot of that digest (`v1/bootstrap/code/<digest>/sealed.json`: size and sha256 of every file) and copies each sealed file into the worktree as the worker account; every replaced file that differs is kept under .cache/f/lost/provision-code-<stamp>/<path>, nothing is deleted, and the counts replaced / added / identical are printed. --plan does the same (the plan cannot run on older code). A joined machine, a server and the first machine are skipped: their replica keeps the code current. The kit this script comes from is published by the group server from the same sealed files (`v1/bootstrap/kit`, receipt `published`).
 # macOS services that run `repo` (replica, compact, relay, cache) are LaunchAgents of the account in its graphical session: a launchd job cannot read ~/Documents without a consent, the consent is given once to the launcher (the process that launchd starts stays the responsible binary after it execs the runtime, so a runtime update does not ask again) and a LaunchDaemon has no session to ask in. The store mounts stay LaunchDaemons.
@@ -27,7 +27,6 @@ set -euo pipefail
 
 MODULES="🧰️framework/🛍️products/🦑️repo/🔨️modules"
 NATIVE_BOOTSTRAP="$MODULES/🔩️native/🥾️bootstrap/🐚️.sh"
-LAUNCHER_INSTALL="$MODULES/🚀️launcher/📥️install/🐚️.sh"
 EXIT_NATIVE_PENDING=3
 EXIT_CONSENT=4
 EXIT_FLEET_CODE_OLD=5
@@ -730,11 +729,11 @@ if [ "$EXTRACT_STATE" = complete ]; then
   SETTLE=1; say "the worktree holds the tree that an earlier run of this script extracted: it is settled, not adopted, the archive is skipped"
 elif [ -n "$EXTRACT_STATE" ]; then
   EXTRACT=1; say "an earlier run stopped while it extracted the bootstrap archive: the archive is extracted again over it"
-elif [ -f "$WORKTREE/$LAUNCHER_INSTALL" ]; then
+elif [ -f "$WORKTREE/$NATIVE_BOOTSTRAP" ]; then
   if [ "$JOINED" = 0 ] && [ "$RELOCATE" = 0 ] && [ -n "$(ls -A "$WORKTREE" | grep -vx '\.cache')" ]; then ADOPT=1; say "the worktree already holds a repository: it is adopted into the fleet (nothing is refused, every difference is kept in .cache/f/lost and reported), the archive is skipped"
   else say "the worktree already holds a checkout: the archive is skipped"; fi
 elif [ -n "$(ls -A "$WORKTREE" | grep -vx '\.git')" ]; then
-  fail "$WORKTREE holds files but no fleet module ($LAUNCHER_INSTALL is missing): update that repository to a revision that contains the fleet module, or move it away. The bootstrap archive is only for a machine without any checkout"
+  fail "$WORKTREE holds files but no native bootstrap ($NATIVE_BOOTSTRAP is missing): update that repository to a revision that contains the fleet module, or move it away. The bootstrap archive is only for a machine without any checkout"
 elif [ "$FIRST_MACHINE" = 1 ]; then
   fail "--first-machine needs a complete checkout at $WORKTREE: the first machine has no archive to extract"
 else
@@ -788,11 +787,11 @@ release_foreign_namespace() {
 
 release_foreign_namespace "$WORKTREE/node_modules" "$WORKTREE"
 overlay_code
-say "step 3: standalone repo launcher (built from the checkout; the native bootstrap comes last)"
+say "step 3: native repo seed (full developer setup comes last)"
 if [ -x "$WORKER_HOME/.local/bin/repo" ]; then
   say "repo launcher present for $WORKER_USER"
 else
-  run_as env "XDG_DATA_HOME=$WORKER_HOME/.local/share" bash "$WORKTREE/$LAUNCHER_INSTALL" "$LAUNCHER_BIN" || fail "the repo launcher could not be built by $WORKTREE/$LAUNCHER_INSTALL: the machine cannot join without it, fix the cause and run again"
+  run_as env "XDG_DATA_HOME=$WORKER_HOME/.local/share" bash "$WORKTREE/$NATIVE_BOOTSTRAP" launcher "$LAUNCHER_BIN" || fail "the repo launcher could not be built by $WORKTREE/$NATIVE_BOOTSTRAP: the machine cannot join without it, fix the cause and run again"
   [ -x "$LAUNCHER_BIN/repo" ] || fail "the launcher installer did not install $LAUNCHER_BIN/repo"
   run_as mkdir -p "$WORKER_HOME/.local/bin"
   run_as ln -sfn "$LAUNCHER_BIN/repo" "$WORKER_HOME/.local/bin/repo"

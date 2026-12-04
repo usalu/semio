@@ -8,6 +8,8 @@ async fn op_binary_round_trips_and_agrees_with_text() {
     semio_os_store_test_support::assert_op_text_binary_equivalence(&operation);
     let bytes = encode_op(&operation).expect("encode");
     assert_eq!(decode_op(&bytes).expect("decode"), operation);
+    protocol::os_dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation))
+        .expect("native cursor receives the authored raw Pack record");
 }
 
 /// 📄️ Full `print_document_text`/`parse_document_text` round trip through a live `ArtifactStore`

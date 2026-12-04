@@ -6,15 +6,15 @@ use super::*;
 /// 🗂️ A repository root plus the caches the Go twin keeps in package-level globals.
 pub struct Codebase {
     pub(super) root_dir: PathBuf,
-    pub(super) technologies: Mutex<Option<Vec<Technology>>>,
+    pub(super) technologies: Mutex<Option<std::sync::Arc<technology_detection::TechnologyInventory>>>,
     pub(super) folder_kinds: Mutex<HashMap<String, FolderKind>>,
-    pub(super) gitignore: Mutex<Option<Option<semio_framework_repo_workspace::GitIgnore>>>,
+    pub(super) gitignore: std::sync::OnceLock<Option<semio_framework_repo_workspace::GitIgnore>>,
 }
 
 impl Codebase {
     /// 🆕️ Binds a codebase to one repository root.
     pub fn new(root_dir: impl Into<PathBuf>) -> Self {
-        Self { root_dir: root_dir.into(), technologies: Mutex::new(None), folder_kinds: Mutex::new(HashMap::new()), gitignore: Mutex::new(None) }
+        Self { root_dir: root_dir.into(), technologies: Mutex::new(None), folder_kinds: Mutex::new(HashMap::new()), gitignore: std::sync::OnceLock::new() }
     }
 
     /// 🏠️ The repository root this codebase walks.

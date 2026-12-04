@@ -83,6 +83,12 @@ test("a unit owns manifest-relative inputs and the token output it emits, while 
   expect(emitted).toEqual(["derive/lib.rs:include_str"]);
   await expect(readRustSourceClosureV1(["derive/lib.rs"], root, [], read)).rejects.toThrow("explicit generated-input observer");
   await expect(readRustSourceClosureV1(["generated/lib.rs"], root, [], read, owner("generated"))).rejects.toThrow("source.generated-needs-compiler");
+  const pending: string[] = [];
+  const compilerOwner = { ...owner("generated"), compilerGenerated: (path: string) => pending.push(path) };
+  expect((await readRustSourceClosureV1(["generated/lib.rs"], root, [], read, compilerOwner)).map(row => row.path)).toEqual(["generated/lib.rs"]);
+  expect(pending).toEqual(["bindings.rs"]);
+  fixture.set(join(root,"generated/lib.rs"), 'include!(concat!(env!("OUT_DIR"), "/../foreign.rs"));');
+  await expect(readRustSourceClosureV1(["generated/lib.rs"], root, [], read, compilerOwner)).rejects.toThrow("Unsupported Rust compile expression");
 });
 
 for(const row of corpus.closures)test(row.name,async()=>{

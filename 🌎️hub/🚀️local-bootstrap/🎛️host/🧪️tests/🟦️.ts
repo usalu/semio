@@ -6,7 +6,7 @@ import ts from "typescript";
 function collabE2eSource():string{const directory=join(process.cwd(),"🌎️hub/🧪️tests/🤝️dev-collaboration");return[join(directory,"🟦️.ts"),...readdirSync(directory,{withFileTypes:true}).filter(entry=>entry.isDirectory()).map(entry=>join(directory,entry.name,"🟦️.ts"))].map(file=>readFileSync(file,"utf8")).join("\n");}
 const readerPath="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📥️published/🟦️.ts";
 test("neutral Hub Host binary reader carries actual incoming phase without root regrant",()=>{
- const source=readFileSync(join(process.cwd(),readerPath),"utf8"),tree=ts.createSourceFile(readerPath,source,ts.ScriptTarget.Latest,true),owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withRepositoryPublishedCargoExecutableV1");if(!owner||!ts.isFunctionDeclaration(owner))throw Error("Actual published reader owner required");expect(owner.parameters.map(row=>row.name.getText(tree))).toEqual(["manifest","name","workspace","mode","invocation","phaseControl","body"]);expect(owner.getText(tree)).not.toContain("scriptCompilerAdmissionControlV1(");expect(owner.getText(tree)).toContain("requireIssuedResourceControlInvocationV1(phaseControl,invocation)");expect(owner.getText(tree)).toContain("body({path:executable,receipt,environment:store.environment},control)");
+ const source=readFileSync(join(process.cwd(),readerPath),"utf8"),tree=ts.createSourceFile(readerPath,source,ts.ScriptTarget.Latest,true),owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withRepositoryPublishedCargoExecutableV1");if(!owner||!ts.isFunctionDeclaration(owner))throw Error("Actual published reader owner required");expect(owner.parameters.map(row=>row.name.getText(tree))).toEqual(["manifest","name","workspace","mode","invocation","phaseControl","body","options"]);expect(owner.parameters[7]?.initializer?.getText(tree)).toBe("{}");for(const required of ["requireCheckoutSnapshotRootV1(snapshot,root)","holdCheckoutSnapshotV1(root,id)","publishedCargoSourceOwnerV1(snapshot,source)"])expect(owner.getText(tree)).toContain(required);expect(owner.getText(tree)).not.toContain("scriptCompilerAdmissionControlV1(");expect(owner.getText(tree)).toContain("requireIssuedResourceControlInvocationV1(phaseControl,invocation)");expect(owner.getText(tree)).toContain("body({path:executable,receipt,environment:store.environment},control)");
 });
 
 test("neutral Hub Host actual start refuses raw executable and free temporary allocation",()=>{
@@ -51,7 +51,9 @@ test("development Hub produces its executable before retaining persistent state"
  for(const free of["spawn(","mkdirSync(","hubDevBinaryPath(","options.binaryPath"])expect(owner).not.toContain(free);
  const source=readFileSync(join(workspace,"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8");
  const build=source.slice(source.indexOf("export async function withBuiltLocalHubHostV1"),source.indexOf("export function withCapturedLocalHubHostV1"));
- expect(build.indexOf("withRepositoryDevelopmentStateV1(")).toBeGreaterThan(build.indexOf("withRepositoryPublishedCargoExecutableV1(manifest"));
+ const reader=build.indexOf("withRepositoryPublishedCargoExecutableV1(snapshotOnly?sourceManifest:manifest");
+ expect(reader).toBeGreaterThanOrEqual(0);
+ expect(build.indexOf("withRepositoryDevelopmentStateV1(")).toBeGreaterThan(reader);
  expect(build).toContain("withDevelopmentLocalHubHostStorageV1(");
 });
 
@@ -69,12 +71,24 @@ test("private development Hub verifies its snapshot source under the published r
  const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8");
  const build=source.slice(source.indexOf("export async function withBuiltLocalHubHostV1"),source.indexOf("export function withCapturedLocalHubHostV1"));
  expect(build).toContain("captureCheckoutSnapshotV1(");
- expect(build).toContain("liveSourceOrigin:{workspace,control:phaseControl}");
- const reader=build.indexOf("withRepositoryPublishedCargoExecutableV1(manifest");
- const recheck=build.indexOf("await recheckCargoLiveOriginV1(");
- expect(reader).toBeGreaterThanOrEqual(0);
+ expect(build).toContain("producer:\"artifact\",invocation,control:attemptControl");
+ expect(build).toContain("liveSourceOrigin:{workspace,control:attemptControl}");
+ expect(build).toContain("view.owner!==owner");
+ expect(build).toContain("withContainedIssuedResourceControlV1(phaseControl,control=>build(snapshot.root,control))");
+ const producer=build.indexOf("await buildAdmittedCargoArtifactsV1(sourceManifest");
+ const reader=build.indexOf("withRepositoryPublishedCargoExecutableV1(snapshotOnly?sourceManifest:manifest");
+ expect(build).toContain("invocation,readPhase,async(artifact,control)=>");
+ expect(build).toContain("snapshotOnly?{sourceRoot}:undefined");
+ expect(build).toContain("withRepositoryDevelopmentStateV1(invocation,attemptControl,(state,statePhase)=>read(statePhase,state))");
+ expect(build).toContain(":read(attemptControl)");
+ const recheck=build.indexOf("await recheckCargoLiveOriginV1(expected.liveOrigin,control,expected.observationSha256)");
+ expect(producer).toBeGreaterThanOrEqual(0);
+ expect(reader).toBeGreaterThan(producer);
  expect(recheck).toBeGreaterThan(reader);
  expect(recheck).toBeLessThan(build.indexOf("withLocalHubHostStorageV1("));
+ expect(build).toContain("await holdCheckoutSnapshotV1(workspace,id)");
+ expect(build).toContain("await requireCheckoutSnapshotRootV1(source,workspace);await holdCheckoutSnapshotV1(workspace,id);await requireCheckoutSnapshotRootV1(source,workspace);return build(source)");
+ expect(build).toContain("return build(source)");
 });
 
 test("Hub commands that always build a trusted catalog issue release compiler authority",async()=>{
@@ -123,4 +137,12 @@ test("local I/O matrix builds its Hub from a sealed source snapshot",()=>{
  expect(call.arguments).toHaveLength(4);const options=call.arguments[3];expect(options&&ts.isObjectLiteralExpression(options)).toBe(true);if(!options||!ts.isObjectLiteralExpression(options))throw Error("Literal snapshot options required");
  expect(options.properties).toHaveLength(1);const property=options.properties[0];expect(property&&ts.isPropertyAssignment(property)&&property.name.getText(tree)==="snapshotSources"&&property.initializer.kind===ts.SyntaxKind.TrueKeyword).toBe(true);
  const matrix=readFileSync(join(workspace,"🌎️hub/🧪️tests/🚪️io-matrix/🟦️.ts"),"utf8");expect(matrix).toContain("if (localHub) await withLocalIoMatrixHubV1(invocation, phaseControl, repoRoot, outDir, locale, run)");
+});
+
+test("live Hub owner prepares before a new source capture",()=>{const fixture=JSON.parse(readFileSync(new URL("./📸️preparation.json",import.meta.url),"utf8"));expect(new Ajv().validate({type:"object",required:["version","owner","args","before","prepare"],properties:{version:{const:1},owner:{type:"string"},args:{type:"array",items:{type:"string"}},before:{type:"string"},prepare:{type:"string"}},additionalProperties:false},fixture)).toBe(true);const path="🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts",source=readFileSync(join(process.cwd(),path),"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withBuiltLocalHubHostV1");if(!fn)throw Error("Hub owner required");const text=fn.getText(tree),original=text.indexOf("if(originalSource!==workspace)"),prepare=text.indexOf(fixture.prepare+"("),capture=text.indexOf(fixture.before+"(");expect(original).toBeGreaterThan(0);expect(prepare).toBeGreaterThan(original);expect(prepare).toBeLessThan(capture);expect(text).toContain(JSON.stringify(fixture.owner));expect(text.replaceAll(" ","")).toContain("[\"build\",\"--manifest-path\",manifest,\"--bin\",\"os-hub\"]");});
+
+test("authenticated CAD root builds its real Hub from a held native checkout snapshot",()=>{
+ const path="🌎️hub/🧪️tests/🤝️two-client-document/📐️cad-authenticated-root/🟦️.ts",source=readFileSync(join(process.cwd(),path),"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),calls:ts.CallExpression[]=[];
+ function visit(node:ts.Node):void{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="withBuiltLocalHubHostV1")calls.push(node);ts.forEachChild(node,visit);}visit(tree);
+ expect(calls).toHaveLength(1);const call=calls[0]!;expect(call.arguments).toHaveLength(4);expect(call.arguments[3]!.getText(tree)).toBe("{ snapshotSources: true }");
 });

@@ -16,7 +16,7 @@ macro_rules! __semio_plugin_descriptor_fresh_test {
             assert!($crate::plugin_runtime::extension_terminal_is_empty());
             __SEMIO_PLUGIN_RUNTIME.with(|runtime| $crate::plugin_runtime::dispose_plugin_bundle_cold(runtime, &mut cx)).expect("original descriptor caller retires the installed native definitions");
             let expected_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🛂️.descriptor.semio");
-            const DESCRIPTOR_MIGRATED_PLUGINS: &[&str] = &["note", "sequence", "vcs", "forms", "sourcing", "dag", "mathematical", "writer", "reasoning", "animate", "draw", "energy", "layout"];
+            const DESCRIPTOR_MIGRATED_PLUGINS: &[&str] = &["note", "sequence", "vcs", "forms", "sourcing", "dag", "mathematical", "writer", "reasoning", "animate", "draw", "energy", "layout", "stdio-cad"];
             match std::fs::read(expected_path) {
                 Ok(expected) => {
                     if let Some(fault) = $crate::describe::descriptor_freshness_fault(&assembled, &expected) {
@@ -25,6 +25,13 @@ macro_rules! __semio_plugin_descriptor_fresh_test {
                 }
                 Err(_) => {
                     assert!(!DESCRIPTOR_MIGRATED_PLUGINS.contains(&plugin_id.as_str()), "{expected_path} is missing but {plugin_id:?} is listed in DESCRIPTOR_MIGRATED_PLUGINS — run `repo run workspace:components describe <plugin-id>` and commit 🛂️.descriptor.semio + 🔣️.json");
+                }
+            }
+            if plugin_id == "stdio-cad" {
+                let json_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🔣️.json");
+                let committed_json = std::fs::read(json_path).unwrap_or_else(|error| panic!("{json_path}: committed descriptor JSON is unreadable: {error}"));
+                if let Some(fault) = $crate::describe::descriptor_json_freshness_fault(&assembled, &committed_json) {
+                    panic!("{json_path}: {fault} — run `repo run workspace:components describe <plugin-id>` and commit the refreshed descriptor pair");
                 }
             }
             let fuel=cx.fuel_remaining();drop(cx);original_caller.retire(fuel).expect("original descriptor source close");

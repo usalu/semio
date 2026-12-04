@@ -48,6 +48,9 @@ use db::storage::PayloadStorage as _;
 use protocol::ArtifactId as ProtocolArtifactId;
 use semio_hub_route_models::document_socket::{AGENT_COMMAND_PATIENCE_MS, AdmittedCommandsV1, ClientFrameStepV1, DOCUMENT_SOCKET_FRAME_DEADLINE, DocumentPlanBootstrapV1, DocumentWsV1Query, HUB_CATCH_UP_ORIGIN, SocketRebootstrapControl, admit_writes, best_effort_frontier, close_socket, credential_from_protocol_header, document_socket_gate, encode, error_frame, messages_for_error, plan_seeded_hello_frontier, socket_grant_from_protocol_header, submit_commands, transient_apply_refusal_messages, undeclared_batch_refusal, wire_frontier_to_db, wire_rebootstrap};
 
+#[path = "🔒️member-query/🦀️.rs"]
+mod member_query;
+
 //#region 🔖️WebSocket
 
 /// 🧭️ The authority a document-open plan's socket holds for its whole life, re-proven before every

@@ -1,13 +1,16 @@
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import recovery from "./recovery.json";
+import verification from "./verified-execution.json";
 import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import buildPolicy from "../../../🔣️policy.json";
-import {hostFloorMegabytesV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,recordHostPhasesV1,updateHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {hostFloorMegabytesV1,readHostCapacityPolicyV1,readHostEstimateStoreV1,recordHostPhasesV1,sizeHostRequestV1,updateHostEstimateStoreV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import protocolSchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json";
 import {runCapacityCommandV1} from "../../⌨️command/🟦️.ts";
-import {buildRebuildSlotsV1,withBuildCapacityV1} from "../../🟦️.ts";
+import {buildCapacityAskV1,buildRebuildSlotsV1,withBuildCapacityV1} from "../../🟦️.ts";
 import {markBuildCapacityPhaseV1} from "../../🚏️marks/🟦️.ts";
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hq-"));roots.push(root);return root;};
@@ -47,7 +50,11 @@ test("repo capacity status names the phase a grant is in, in English, in German 
   const file=join(directory,"grants",readdirSync(join(directory,"grants")).find(name=>name.endsWith(".json"))!);writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),phase:"rebuild"}));
   await runCapacityCommandV1(["status"],context({LANG:"en_US.UTF-8"},line=>english.push(line)));await runCapacityCommandV1(["status"],context({LANG:"de_DE.UTF-8"},line=>german.push(line)));await runCapacityCommandV1(["status","--json"],context({LANG:"en_US.UTF-8"},line=>json.push(line)));
  },{directory,policy:learning,strip,sample,pid:process.pid});
- expect(english[1]).toBe("Memory guard: no warden is running on this machine");expect(german[1]).toBe("Speicherwächter: auf diesem Rechner läuft kein Wächter");expect(english[2]).toMatch(/pid \d+, since \d+s \[rebuild\]$/u);expect(german[2]).toMatch(/\[rebuild\]$/u);expect(JSON.parse(json.join("\n")).grants[0].phase).toBe("rebuild");
+ expect(english).toContain("Memory guard: no warden is running on this machine");
+ expect(german).toContain("Speicherwächter: auf diesem Rechner läuft kein Wächter");
+ expect(english.some(line=>/pid \d+, since \d+s \[rebuild\]$/u.test(line))).toBe(true);
+ expect(german.some(line=>/\[rebuild\]$/u.test(line))).toBe(true);
+ expect(JSON.parse(json.join("\n")).grants[0].phase).toBe("rebuild");
 });
 
 test("The compute slots of a rebuild follow the learned rebuild size, a forced count is not touched by it, and a missing marks switch costs nothing",async()=>{
@@ -70,6 +77,35 @@ test("a client of the host service never reserves for a planner: planner phase c
  expect(reserved[0]!,"an invocation that plans itself inherits the learned plan floor").toBeGreaterThan(reserved[1]!);
 });
 
+test("verified task execution discards the old planner floor and still reserves measured execution memory",async()=>{
+ const database=new Database(":memory:");
+ const observed:number[]=[];
+ try{
+  for(const execution of verification.executionMegabytes){
+   const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},now=Date.now();
+   const oracle=database.query("select max(?1,?2) as selfPlanned, ?2 as verified").get(verification.planMegabytes,execution) as {selfPlanned:number;verified:number};
+   const ask=buildCapacityAskV1(args,environment,learning)!;
+   const baseline=sizeHostRequestV1(learning,{id:"fixture01",...ask})!;
+   await updateHostEstimateStoreV1(directory,learning,store=>{
+    for(let index=0;index<verification.observations;index++)store=recordHostPhasesV1(learning,store,ask.lineage,ask.operation,baseline.fixedMegabytes+baseline.perJobMegabytes,{jobs:1,peakMegabytes:oracle.selfPlanned,activeMilliseconds:2000,peakAtMilliseconds:100,endedAtMs:now,phases:[{phase:"plan",peakMegabytes:oracle.selfPlanned,startMilliseconds:0,activeMilliseconds:1000,peakAtMilliseconds:100},{phase:"execution",peakMegabytes:oracle.verified,startMilliseconds:1000,activeMilliseconds:1000,peakAtMilliseconds:1100}],keepPeak:true});
+    return store;
+   });
+   const plannerHistory=readHostEstimateStoreV1(directory).classes["phase:plan"],ports={directory,policy:learning,strip,now:()=>now,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>execution,write:()=>undefined};
+   const capture=(verifiedTaskExecution:boolean)=>withBuildCapacityV1(args,environment,async granted=>{
+    expect(granted.handle?.bypassed).toBe(false);
+    expect(granted.handle?.jobs).toBe(1);
+    return granted.handle!.reservedMegabytes;
+   },{...ports,verifiedTaskExecution});
+   const first=await capture(false),second=await capture(true);
+   expect(first).toBeGreaterThan(second);
+   expect(second).toBeGreaterThan(512);
+   expect(readHostEstimateStoreV1(directory).classes["phase:plan"]).toEqual(plannerHistory);
+   observed.push(second);
+  }
+ }finally{database.close();}
+ expect(observed[1]!).toBeGreaterThan(observed[0]!);
+});
+
 test("a dry run that plans itself executes nothing: it reserves the fixed part only",async()=>{
  const directory=fresh(),reserved:number[]=[];
  for(const extra of [[],["--dry-run"]])await withBuildCapacityV1([...args,...extra],{LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},async granted=>{reserved.push(granted.handle!.reservedMegabytes);await sleep(120);},{directory,policy:learning,strip,plannedByService:false,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>600});
@@ -80,4 +116,29 @@ test("a dry run that the host service plans reserves nothing; the same dry run t
  const directory=fresh(),dry=[...args,"--dry-run"],granted:(boolean)[]=[];
  for(const planned of [false,true])await withBuildCapacityV1(dry,{LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},async capacity=>{granted.push(capacity.handle!==undefined);},{directory,policy:learning,strip,plannedByService:planned,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>800});
  expect(granted).toEqual([true,false]);
+});
+
+
+test("authored native recovery keeps its execution grant without reserving for graph work",async()=>{
+ const now=Date.now(),db=new Database(":memory:");
+ try{
+  const reference=db.query(`SELECT value->>'args' AS args FROM json_each(?) WHERE json_extract(value,'$.args[0]')='run' AND json_extract(value,'$.args[1]') IN ('repo-mcp:install','repo-mcp:build') AND json_array_length(value->'args')=3`).all(JSON.stringify(recovery));
+  expect(reference).toEqual(recovery.filter(row=>row.graphless).map(row=>({args:JSON.stringify(row.args)})));
+ }finally{db.close();}
+ for(const row of recovery){
+  const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory};
+  await updateHostEstimateStoreV1(directory,learning,store=>{
+   let next=store;
+   for(let index=0;index<8;index++)next=recordHostPhasesV1(learning,next,["run"],"run",1024,{jobs:1,peakMegabytes:9000,activeMilliseconds:1000,peakAtMilliseconds:100,endedAtMs:now,phases:[{phase:"plan",peakMegabytes:9000,startMilliseconds:0,activeMilliseconds:1000,peakAtMilliseconds:100}]});
+   return next;
+  });
+  const ports={directory,policy:learning,strip,now:()=>now,sample:async()=>({host:host(),swappedOutMegabytes:0}),observe:async()=>800,write:()=>undefined};
+  const capture=async (repositoryRoot?:string)=>withBuildCapacityV1(row.args,environment,async granted=>{
+   expect(granted.handle?.jobs).toBe(1);
+   expect(granted.handle?.bypassed).toBe(false);
+   return granted.handle!.reservedMegabytes;
+  },{...ports,repositoryRoot});
+  const unbound=await capture(),bound=await capture(process.cwd());
+  expect(bound<unbound,row.args.join(" ")).toBe(row.graphless);
+ }
 });

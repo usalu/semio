@@ -17,6 +17,38 @@ use semio_plugin_host_wit::retained_turn_wire as turn_wire;
 /// ⛽️ Every one of these is pure by the WIT's own contract: it reads no storage, opens no window,
 /// emits no effect, and runs on a throwaway instance the runtime creates and drops per call.
 impl GuestRuntimes {
+    fn observed_owned(&self) -> Result<&OwnedRuntime, TurnFault> {
+        match self {
+            Self::Owned(runtime) => Ok(runtime),
+            _ => Err(TurnFault::Trapped("observed codec requires the owned runtime".into())),
+        }
+    }
+
+    /// 📈️ Verifies a schema with the owned caller's progress and cancellation.
+    pub async fn codec_pack_schema_hash_observed(&self, compiled: &CompiledHandle, schema: &str, budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation) -> Result<[u8; 32], TurnFault> {
+        self.observed_owned()?.codec_pack_schema_hash_observed(owned_compiled(compiled)?, schema, budget, progress, cancellation).await
+    }
+
+    /// 🌱️ Produces genesis with the owned caller's progress and cancellation.
+    pub async fn codec_genesis_observed(&self, compiled: &CompiledHandle, schema: &str, document: &str, budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation) -> Result<GuestDocumentPair, TurnFault> {
+        self.observed_owned()?.codec_genesis_observed(owned_compiled(compiled)?, schema, document, budget, progress, cancellation).await
+    }
+
+    /// 📥️ Validates a pair with the owned caller's progress and cancellation.
+    pub async fn codec_print_mirror_observed(&self, compiled: &CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation) -> Result<GuestDocumentMirror, TurnFault> {
+        self.observed_owned()?.codec_print_mirror_observed(owned_compiled(compiled)?, schema, pack, spr, budget, progress, cancellation).await
+    }
+
+    /// 🧩️ Applies operations with the owned caller's progress and cancellation.
+    pub async fn codec_apply_ops_observed(&self, compiled: &CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], ops: &[u8], budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation, identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<GuestDocumentPair, TurnFault> {
+        self.observed_owned()?.codec_apply_ops_observed(owned_compiled(compiled)?, schema, pack, spr, ops, budget, progress, cancellation, identity).await
+    }
+
+    /// 📜️ Replays envelopes with the owned caller's progress and cancellation.
+    pub async fn codec_replay_envelopes_observed(&self, compiled: &CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], envelopes: &[u8], budget: Budget, progress: impl FnMut(u64, std::time::Duration), cancellation: &GuestCallCancellation) -> Result<GuestDocumentPair, TurnFault> {
+        self.observed_owned()?.codec_replay_envelopes_observed(owned_compiled(compiled)?, schema, pack, spr, envelopes, budget, progress, cancellation).await
+    }
+
     /// ♻️ `package`'s compiled code when this runtime already has it on disk, without compiling.
     pub async fn load_compiled(&self, package: &PackageRef) -> Option<CompiledHandle> {
         let Self::Wasmtime(runtime) = self else { return None };

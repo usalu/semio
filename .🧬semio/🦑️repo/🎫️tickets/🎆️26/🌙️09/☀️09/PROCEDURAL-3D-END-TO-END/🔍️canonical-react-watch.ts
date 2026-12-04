@@ -1,17 +1,19 @@
 /** 🕸️ Starts the ticket's Chromium journey when the canonical Generation3d React route accepts connections. */
 import { join } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { deadlineMs, runId } from "./🔍️watch-evidence.mjs";
+import { canonicalReactInput, canonicalReactLease, canonicalReactOrigin } from "./🔍️canonical-react-lease.mjs";
 
 const id = runId(process.env.SEMIO_PROBE_RUN_ID);
+const input = canonicalReactInput(process.env);
 const started = Date.now();
 const deadline = started + deadlineMs(process.env.SEMIO_PROBE_DEADLINE);
 const evidence = join(import.meta.dir, "🗑️generated");
 mkdirSync(evidence, { recursive: true });
-writeFileSync(join(evidence, `canonical-react-${id}.started.json`), JSON.stringify({ id, started, deadline }), { flag: "wx" });
+const marker = join(evidence, `canonical-react-${id}.started.json`);
+writeFileSync(marker, JSON.stringify({ id, started, deadline, input }), { flag: "wx" });
 
-const url = "http://127.0.0.1:6018/?plugin=generation3d";
-async function serves() {
+async function serves(url: string) {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
     const html = response.headers.get("content-type")?.includes("text/html");
@@ -21,10 +23,23 @@ async function serves() {
     return false;
   }
 }
-while (!await serves()) {
-  if (Date.now() >= deadline) throw Error("Canonical route did not become ready before the deadline");
+let selected: ReturnType<typeof canonicalReactLease>;
+let lastError: unknown;
+let url = "";
+while (true) {
+  try {
+    selected = canonicalReactLease(process.cwd(), input);
+    if (selected) {
+      url = canonicalReactOrigin(selected.lease) + "/?plugin=generation3d";
+      if (await serves(url)) break;
+    }
+  } catch (error) { lastError = error; }
+  if (Date.now() >= deadline) throw Error(`Canonical owner route did not become ready: ${String(lastError ?? "no serving lease")}`);
   await Bun.sleep(Math.min(5000, Math.max(1, deadline - Date.now())));
 }
+const staged = `${marker}.stage`;
+writeFileSync(staged, JSON.stringify({ id, started, deadline, input, selected }), { flag: "wx" });
+renameSync(staged, marker);
 console.log("[DEBUG] Canonical React HTTP route is accepting requests");
 const child = Bun.spawn([
   "repo", "tools", "exec", "--light", "bun", "--", join(import.meta.dir, "🔍️browser-probe.ts"),
@@ -36,4 +51,6 @@ let expired = false;
 const timer = setTimeout(() => { expired = true; child.kill("SIGTERM"); setTimeout(() => child.kill("SIGKILL"), 5000).unref(); }, Math.max(1, deadline - Date.now()));
 const code = await child.exited;
 clearTimeout(timer);
+if (!canonicalReactLease(process.cwd(), input, selected)) throw Error("Canonical React lease vanished during the first probe");
+if (!expired && code === 0) { writeFileSync(staged, JSON.stringify({ id, started, deadline, input, selected, firstComplete: true }), { flag: "wx" }); renameSync(staged, marker); }
 process.exitCode = expired ? 1 : code;

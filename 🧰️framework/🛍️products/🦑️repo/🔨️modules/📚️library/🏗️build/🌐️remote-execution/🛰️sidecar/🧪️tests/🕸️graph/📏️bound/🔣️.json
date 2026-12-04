@@ -14,6 +14,8 @@
   "parentBoundBasisPoints": 1800,
   "parentBoundMinimumMegabytes": 3072,
   "parentBoundMaximumMegabytes": 6144,
+  "parentHardMegabytes": 9216,
+  "parentHardDecisions": 3,
   "hostShortAvailableMegabytes": 1024,
   "decisionMilliseconds": 30000,
   "reportMilliseconds": 300000
@@ -544,6 +546,41 @@
     ],
     "boundMegabytes": 3072,
     "headroomWorkers": 0,
+    "swapDepth": 0
+   }
+  },
+  {
+   "name": "a parent past its hard budget on a calm host is refused as heap-bound at the minimum width",
+   "sample": {
+    "pressure": "normal",
+    "availableMegabytes": 20000,
+    "parentMegabytes": 14336,
+    "grantedMegabytes": 0,
+    "children": [
+     {
+      "pid": 201,
+      "megabytes": 900
+     },
+     {
+      "pid": 202,
+      "megabytes": 700
+     }
+    ],
+    "totalMegabytes": 32768,
+    "swapUsedMegabytes": 500,
+    "swapOutMegabytesPerSecond": null
+   },
+   "workerPeakMegabytes": null,
+   "cores": 12,
+   "currentWidth": 4,
+   "expected": {
+    "action": "refuse",
+    "code": "heap-bound",
+    "width": 1,
+    "hold": false,
+    "shed": [],
+    "boundMegabytes": 5898,
+    "headroomWorkers": 15,
     "swapDepth": 0
    }
   }

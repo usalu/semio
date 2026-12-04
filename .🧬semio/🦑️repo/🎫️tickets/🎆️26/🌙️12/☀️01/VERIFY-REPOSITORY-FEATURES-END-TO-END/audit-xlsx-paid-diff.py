@@ -1,0 +1,11 @@
+# Test actual-source paid sparse diff publication with shaped framework effects.
+from pathlib import Path
+import runpy,tempfile,shutil,subprocess
+prior=runpy.run_path(str(Path(__file__).parent/'audit-xlsx-diff-backing.py'));s=prior['s'];s=s.replace('#[derive(Default)]pub struct RetainedCloneProgress','#[derive(Clone,Copy,Default)]pub struct RetainedCloneProgress');start=s.index('mod actual {');end=s.index('\nuse actual::*;',start);actual=next(Path('✏️s').rglob('🧳️retained-insert/🧩️typed-diff/🦀️.rs')).read_text().replace('//!','//',1);s=s[:start]+'mod actual {\n'+actual+'\n}\n'+s[end:]
+s+="""
+fn effect<'a>(marker:&'a mut Option<usize>,paid:bool)->RetainedAllocationEffect<'a>{RetainedAllocationEffect{grant:Grant{maximum_copy_bytes:if paid{usize::MAX}else{0},maximum_capacity_bytes:if paid{usize::MAX}else{0},maximum_release_bytes:if paid{usize::MAX}else{0}},marker,work:if paid{8}else{0}}}
+fn main(){for site in [I::Row{sheet_data:0,row:1},I::Cell{sheet_data:0,row:1,cell:2}]{let root=XmlNode(0);let source=RetainedCloneRef{value:&root,id:7};let proof=ScalarVacancyProof{site:Some(site),source:7};let mut inputs=ScalarDiffInputs{part_path:Some("sheet.xml".into()),node:Some(XmlNode(7)),added:Vec::with_capacity(1),inner:Vec::with_capacity(1),outer:Vec::with_capacity(1),parts:Vec::with_capacity(1)};let mut output=None;let mut marker=None;let mut denied=effect(&mut marker,false);let step=frame_scalar_insertion_paid(&proof,source,&mut inputs,&mut output,&mut denied).unwrap();assert!(matches!(step,RetainedCloneStep::Progress(_)));assert!(output.is_none()&&inputs.node.is_some());let mut paid=effect(&mut marker,true);let step=frame_scalar_insertion_paid(&proof,source,&mut inputs,&mut output,&mut paid).unwrap();let RetainedCloneStep::Complete(receipt)=step else{panic!()};assert_eq!(receipt.copied_bytes,scalar_diff_frame_demand().copy_bytes);assert!(inputs.node.is_none()&&output.is_some());}}
+"""
+with tempfile.TemporaryDirectory(prefix='paid-diff-',dir=Path(__file__).parent/'🗑️generated') as d:
+ d=Path(d);src=d/'law.rs';exe=d/'law';src.write_text(s);subprocess.run([shutil.which('rustc'),'--edition=2021','-Awarnings',str(src),'-o',str(exe)],check=True,timeout=60);subprocess.run([str(exe)],check=True,timeout=30)
+print('Paid typed sparse diff output and custody passed')

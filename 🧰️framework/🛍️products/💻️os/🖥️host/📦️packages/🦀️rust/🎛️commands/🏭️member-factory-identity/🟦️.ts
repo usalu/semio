@@ -133,7 +133,6 @@ export class MemberFactoryIdentityScript extends BundleScript {
       state.holder = "retiring"; while (remaining) { const bytes = Math.min(grant, remaining); remaining -= bytes; retired += bytes; } state.holder = "terminal";
       assert.equal(retired, row.retiredBytes, row.id);
     }
-    console.log(`[TRACE] selected MemberFactory identity oracle: exact18 source-owned declarations,21 selection rows +7 selection/5 semantic lifecycle traces x3 grants,9 persisted schema/dialect/owner cases with literal input/close bytes; caller schema denied; no native/public opening claim`);
     const source = readFileSync(join(owner, "🦀️.rs"), "utf8");
     assert(source.includes("M::OPEN_DECLARATIONS") && source.includes("VerifiedMemberHistoryInput"));
     assert(source.includes("MemberHistoryDictionaryOwner::begin(input, self.declaration.schema"));

@@ -80,5 +80,79 @@
     "/ws/a"
    ]
   }
+ ],
+ "runtimeCases": [
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun /work/semio/script.ts repo capacity run -- repo tools exec --light bun -- /work/semio/node_modules/vite/bin/vite.js",
+   "kind": null
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun /work/semio/script.ts repo tools exec bun -- /work/semio/node_modules/typescript/lib/tsc.js",
+   "kind": null
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun /work/semio/script.ts test /work/semio/node_modules/vitest/vitest.mjs",
+   "kind": null
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun /work/semio/script.ts /work/semio/node_modules/vitest/dist/workers/forks.js",
+   "kind": null
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --conditions node /work/semio/node_modules/vite/bin/vite.js --host",
+   "kind": "vite"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --conditions=node /work/semio/node_modules/typescript/lib/tsc.js -p /work",
+   "kind": "tsc"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --preload \"./some module.ts\" /work/semio/node_modules/vitest/vitest.mjs run",
+   "kind": "vitest"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --conditions node /work/semio/node_modules/vitest/dist/workers/forks.js",
+   "kind": "vitest-worker"
+  },
+  {
+   "command": "\"C:\\Users\\A User\\semio\\runtimes\\bun\\abc\\bun.exe\" --conditions node \"C:\\Work Space\\node_modules\\vite\\bin\\vite.js\" --host",
+   "kind": "vite"
+  },
+  {
+   "command": "\"C:\\Users\\A User\\semio\\runtimes\\bun\\abc\\bun.exe\" \"C:\\Work Space\\script.ts\" -- \"C:\\Work Space\\node_modules\\vite\\bin\\vite.js\"",
+   "kind": null
+  },
+  {
+   "command": "\"C:\\Users\\A User\\semio\\runtimes\\bun\\abc\\bun.exe\" \"C:\\Work Space\\node_modules\\typescript\\bin\\tsc\"",
+   "kind": "tsc"
+  },
+  {
+   "command": "\"C:\\Users\\A User\\semio\\runtimes\\bun\\abc\\bun.exe\" \"C:\\Work Space\\node_modules\\vitest\\vitest.mjs\"",
+   "kind": "vitest"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --eval \"/work/semio/node_modules/vite/bin/vite.js\"",
+   "kind": "bun-eval"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --import /work/semio/node_modules/vite/bin/vite.js /work/semio/script.ts",
+   "kind": null
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --smol -- /work/semio/node_modules/vite/bin/vite.js",
+   "kind": "vite"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --max-old-space-size 4096 /work/semio/node_modules/typescript/lib/tsc.js",
+   "kind": "tsc"
+  },
+  {
+   "command": "/work/semio/.cache/b/t/m/bun/h0/bun --max-old-space-size /work/semio/node_modules/vite/bin/vite.js /work/semio/script.ts",
+   "kind": null
+  },
+  {
+   "command": "'/work/semio/.cache/b/t/m/bun/h0/bun' '/work/semio/node_modules/vitest/vitest.mjs'",
+   "kind": "vitest"
+  }
  ]
 }

@@ -1,10 +1,15 @@
+import nativePathRefusals from "./native-path-refusals.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
+import {createTestFileCapacityV1,prepareTestFileCapacityV1,type TestFileCapacityPortsV1} from "../🛂️capacity/🟦️.ts";
+import {readHostEstimateStoreV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
+import hostSchema from "../../🏡️resident/🧬️schema/🔣️.json" with {type:"json"};
+
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
-import {dirname,join,posix as unix,relative,resolve,sep} from "node:path";
+import {basename,dirname,join,posix as unix,relative,resolve,sep} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {testFileChildEnvironmentV1} from "../🏃️run/🟦️.ts";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
@@ -14,6 +19,7 @@ import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import nativePhasePlans from "./🧾️cad-native-phase-plan.json" with {type:"json"};
 import catalogue from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import {readTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,renderTestFileResultV1,resolveTestFilesV1,routeTestFilesV1,testFileArgumentsV1,testFileBunCountsV1,testFileDeclaresTestsV1,testFileRanNothingV1,testFileEnvelopeArgumentsV1,testFileOptionNamesV1,testFileOracleArgumentsV1,testFileOracleOwnerV1,testFileResultV1,testFileTailV1,testFileWantsPythonV1,validateTestFileDocumentV1} from "../🟦️.ts";
 import {TEST_FILE_TEXTS_V1} from "../📖️texts/🟦️.ts";
@@ -81,7 +87,7 @@ test("the argument vectors parse as the corpus says, and the independent Python 
   expect(oracleRows[at],row.id).toEqual(row.refusal!==undefined?{refusal:row.refusal}:row.expected as never);
  }
  expect(refusal(()=>testFileArgumentsV1(Array.from({length:policy.limits.maximumFiles+1},(_,at)=>"f"+at+".ts")))).toBe("files.too-many");
- expect(testFileOptionNamesV1()).toEqual({valued:["--lang"],plain:["--json","--bail","--dry-run","--affected"]});
+ expect(testFileOptionNamesV1()).toEqual({valued:["--lang"],plain:["--json","--bail","--dry-run","--affected","--remote-only"]});
 });
 
 test("the catalogue row of the operation names exactly the options the parser accepts and a synopsis that starts with its name",()=>{
@@ -98,13 +104,16 @@ test("the catalogue row of the operation names exactly the options the parser ac
 test("every test file of the three suite tables routes to the same suites as the independent Python reading",()=>{
  const tables=readTestFileTablesV1(root),files=policy.tables.flatMap(row=>discoverProcessTestFilesV1(join(root,row.root)).map(file=>row.root+"/"+file));
  expect(files.length).toBeGreaterThan(500);
- const theirs=python(["routes",root,join(import.meta.dir,"..","🔣️.json")],files) as Record<string,"helper"|{table:string|null;suite:string}[]>,helpers=files.filter(file=>theirs[file]==="helper"),tests=files.filter(file=>theirs[file]!=="helper");
+ const featureOf=(file:string):string|undefined=>{const directory=join(root,dirname(file));return basename(dirname(directory))==="🧪️tests"?readdirSync(directory).find(name=>name.endsWith(".feature")):undefined;};
+ const theirs=python(["routes",root,join(import.meta.dir,"..","🔣️.json")],files) as Record<string,"helper"|{table:string|null;suite:string}[]>,helpers=files.filter(file=>theirs[file]==="helper"),measured=files.filter(file=>theirs[file]!=="helper"),owned=measured.filter(file=>featureOf(file)!==undefined),tests=measured.filter(file=>featureOf(file)===undefined);
  expect(helpers.length,"the tables declare helpers").toBeGreaterThan(0);
  for(const file of helpers.slice(0,10))expect(refusal(()=>routeTestFilesV1(root,[file],tables,undefined,process.platform,()=>"")),file).toBe("file.helper");
  const routes=routeTestFilesV1(root,tests,tables,undefined,process.platform,()=>"import {it} from \"bun:test\";"),mine=new Map<string,string[]>();
  for(const row of routes)mine.set(row.file,[...(mine.get(row.file)??[]),(row.table??"null")+":"+row.suite]);
  const differing=tests.filter(file=>JSON.stringify([...(mine.get(file)??[])].sort())!==JSON.stringify((theirs[file] as {table:string|null;suite:string}[]).map(row=>(row.table??"null")+":"+row.suite).sort()));
  expect(differing.slice(0,5)).toEqual([]);
+ const cases=routeTestFilesV1(root,owned,tables,undefined,process.platform,()=>"import {it} from \"bun:test\";");
+ expect(owned.filter(file=>!cases.some(row=>row.mode==="case"&&row.runner==="repo-case"&&row.file===dirname(file)+"/"+featureOf(file))).slice(0,5),"a test beside an authored feature routes to its case").toEqual([]);
 });
 
 test("the corpus routes land on the suite, strictness, launcher and Python binding their tables declare, and an unowned file runs plain",()=>{
@@ -112,7 +121,7 @@ test("the corpus routes land on the suite, strictness, launcher and Python bindi
  expect(expected["build-file-in-tree"]!.map(row=>row.table+":"+row.suite)).toEqual(["build:build-test-file"]);
  expect(expected["build-door"]![0]).toMatchObject({mode:"suite",table:"build",owner:"build",python:false,launcher:null,runsOnHost:true});
  expect(expected["caching-suite-table"]![0]).toMatchObject({mode:"suite",table:"caching",owner:"cache"});
- expect(expected["process-routing"]![0]).toMatchObject({mode:"suite",table:"process",owner:"process"});
+ expect(expected["process-conditional-retirement"]![0]).toMatchObject({mode:"suite",table:"process",owner:"process"});
  expect(expected["plain-law"]).toEqual([expect.objectContaining({mode:"plain",runner:"bun-test",environment:"node",table:null,suite:"plain",python:true,typecheck:"none",budgetMs:policy.plain.budgetMs})]);
  const fake=new Map([["build",{version:1 as const,codeSuites:[],helpers:[],suites:[{id:"strict",budgetMs:1000,typecheck:"strict-indexed" as const,files:["x/🧪️tests/🟦️.ts"],tools:["python"],platforms:["win32" as const],fileLaunchers:{"x/🧪️tests/🟦️.ts":"genuine"}}]}]]);
  const row=routeTestFilesV1(root,[policy.tables[0]!.root+"/x/🧪️tests/🟦️.ts"],fake as never,undefined,"darwin",()=>"")[0]!;
@@ -133,6 +142,10 @@ test("files resolve against the caller's directory first and the checkout second
   expect(refusal(()=>resolveTestFilesV1(base,base,["pkg"]))).toBe("file.not-file");
   expect(refusal(()=>resolveTestFilesV1(base,base,["pkg/note.md"]))).toBe("file.not-test");
  }finally{rmSync(base,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true});}
+});
+
+test("native path refusal fixtures agree with checkout resolution",()=>{
+ for(const row of nativePathRefusals)expect(refusal(()=>resolveTestFilesV1(root,root,[row.file])),row.file).toBe(row.key);
 });
 
 test("on a source snapshot a heavy member linked from the live checkout resolves, and a file outside both roots is still refused",()=>{
@@ -191,8 +204,10 @@ test("the JSON verdict goes to its own channel when the environment names a file
   expect(validateTestFileDocumentV1("Result",verdict)).toEqual([]);
   expect(verdict.status).toBe("passed");
   expect(existsSync(channel+".part")).toBe(false);
+  writeFileSync(channel+".part","neighbor");
   expect(await call(here+"/🔴️failing/🟦️.ts",{[policy.result.variable]:channel})).toBe(1);
   expect(JSON.parse(readFileSync(channel,"utf8")).status).toBe("failed");
+  expect(readFileSync(channel+".part","utf8")).toBe("neighbor");
   expect(await call(here+"/🟢️passing/🟦️.ts",{})).toBe(0);
   expect(JSON.parse(lines.join("\n")).status,"without the variable the verdict is the standard output").toBe("passed");
  }finally{rmSync(directory,{recursive:true,force:true});}
@@ -270,7 +285,7 @@ test("a file that outlives the deadline of its envelope is a failed row with the
 test("a file is born under the declared selection of its suite's own contract target: the arguments are the neutral run of `test-<suite>` of the table's project, the capabilities declare exactly that launch, a third-party schema validator admits them, and the process project declares the target",async()=>{
  const tables=readTestFileTablesV1(root),{createBuildBootstrapCapabilitiesV1}=await import("../../📥️caller/📤️child/🟦️.ts"),callerSchema=(await import("../../🧬️schema/📥️caller.json")).default,admits=ajv.compile(callerSchema as never),processTargets=Object.keys((JSON.parse(readFileSync(join(root,"🧰️framework/🔨️modules/🏃️process/📋️project.json"),"utf8")) as {targets:Record<string,unknown>}).targets);
  const environment={...process.env,SEMIO_BUILD_MODE:"prototype",SEMIO_WORKSPACE_ROOT:root} as NodeJS.ProcessEnv;delete environment.SEMIO_SCRIPT_CAPABILITIES;
- for(const id of ["build-door","caching-suite-table","process-routing"]){
+ for(const id of ["build-door","caching-suite-table","process-conditional-retirement"]){
   const route=routeTestFilesV1(root,[(corpus.routes as {id:string;file:string}[]).find(row=>row.id===id)!.file],tables,undefined,"darwin")[0]!,owner=policy.tables.find(row=>row.id===route.table)!,args=testFileEnvelopeArgumentsV1(owner.project,route.suite);
   expect(args).toEqual(["run",owner.project+":test-"+route.suite]);
   if(route.table==="process")expect(processTargets).toContain("test-"+route.suite);
@@ -281,6 +296,28 @@ test("a file is born under the declared selection of its suite's own contract ta
   expect(admits(capabilities),JSON.stringify(admits.errors?.slice(0,2))).toBe(true);
  }
 },120000);
+
+test("a signed suite admits its exact nested run target and refuses every other selection",async()=>{
+ const {readProcessTestTableV1,processTestSuiteLaunchesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{createNativeBuildCallerCapabilitiesV1,readOwnedBuildInvocationV1}=await import("../../📥️caller/🟦️.ts");
+ const target="@semio-tech/framework-os-dev:dev-cad-react-prototype",launch={command:"run",arguments:[target],paths:[]},table=readProcessTestTableV1({version:1,suites:[{id:"cad-law",budgetMs:300000,typecheck:"none",files:["fixture.ts"],launches:[launch]}],codeSuites:[],helpers:[]});
+ const issued=processTestSuiteLaunchesV1(table.suites[0]!,root),base=createNativeBuildCallerCapabilitiesV1(root,["run","fixture:test"],"nx",{...process.env,SEMIO_BUILD_MODE:"prototype"});
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-run-law",maximumElapsedMilliseconds:10000},{...base,launches:[...base.launches,...issued]},Date.now()),async invocation=>{
+  expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",target])).not.toThrow();
+  for(const args of [["run",target,"--exclude-dependencies"],["run","@semio-tech/framework-os-dev:dev-other-react-prototype"],["run",target,"--","--port","1"],["cargo","--","check"]]) expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("Undeclared original Repo build selection");
+ });
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-run-refusal",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,["run",target])).toThrow("Undeclared original Repo build selection"));
+});
+
+test("the signed CAD publication reader admits only its declared catalog and exact command",async()=>{
+ const {readProcessTestTableV1,processTestSuiteLaunchesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{createNativeBuildCallerCapabilitiesV1,readOwnedBuildInvocationV1}=await import("../../📥️caller/🟦️.ts");
+ const table=readProcessTestTableV1({version:1,suites:[{id:"cad-reader-law",budgetMs:300000,typecheck:"none",files:["fixture.ts"],launches:[{command:"cad-reference",arguments:[],paths:[]}]}],codeSuites:[],helpers:[]});
+ const issued=processTestSuiteLaunchesV1(table.suites[0]!,root),args=issued[0]!.slice(1),base=createNativeBuildCallerCapabilitiesV1(root,["run","fixture:test"],"nx",{...process.env,SEMIO_BUILD_MODE:"prototype"});
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"signed-cad-reader-law",maximumElapsedMilliseconds:10000},{...base,launches:[...base.launches,...issued]},Date.now()),async invocation=>{
+  expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).not.toThrow();
+  for(const other of [[...args.slice(0,-1),join(root,"other-catalog")],args.map(value=>value==="cad"?"other":value),[...args,"--extra"],args.map(value=>value==="--configuration=prototype"?"--configuration=release":value)])expect(()=>readOwnedBuildInvocationV1(root,invocation,other)).toThrow("Undeclared original Repo build selection");
+ });
+ await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"unsigned-cad-reader-law",maximumElapsedMilliseconds:10000},base,Date.now()),async invocation=>expect(()=>readOwnedBuildInvocationV1(root,invocation,args)).toThrow("Undeclared original Repo build selection"));
+});
 
 test("a suite row's declared nested launches reach every file under both runners and admit exactly their own argument shape: the same fixture sees its launch admitted when the row declares it and refused when it does not, under the suite runner and under `repo test-file`, and no other shape is ever admitted",async()=>{
  const {readProcessTestTableV1,processTestSuiteLaunchesV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts"),{runProcessTestSuiteV1}=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{withProcessTestOutputV1}=await import("../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🏃️run/🟦️.ts"),{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),{createBuildBootstrapCapabilitiesV1}=await import("../../📥️caller/📤️child/🟦️.ts"),{testFileNarrowedSuiteV1}=await import("../🟦️.ts");
@@ -387,18 +424,56 @@ test("identical envelope: a file run by test-file and by the suite runner under 
  }
 },300000);
 
-test("only nested Cargo orchestration opens the physical machine state, and no child inherits the verdict channel",()=>{
+test("a declared nested build reserves planner memory before its test child starts",()=>{
+ const environment={SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384",SEMIO_HOST_CAPACITY_DIRECTORY:join(root,"missing-test-file-capacity-fixture")};
+ const ordinary=prepareTestFileCapacityV1("cad-managed-browser",environment)!;
+ const floor=hostSchema.definitions.HostPolicy.const.sliceHostElasticity.minimumMegabytes;
+ using oracle=new Database(":memory:");
+ for(const row of corpus.nestedGraphCapacity){
+  const nested=prepareTestFileCapacityV1("cad-managed-browser",environment,row.arguments.length?row.arguments:undefined)!;
+  const reference=oracle.query<{minimum:number},[number,string,number]>("SELECT ?1 + (?2 = 'run') * ?3 AS minimum");
+  const expected=reference.get(ordinary.request.minimumMegabytes,row.arguments[0]??"",floor)!.minimum;
+  expect(nested.request.minimumMegabytes).toBe(expected);
+  expect(nested.request.fixedMegabytes).toBeGreaterThanOrEqual(expected);
+  expect(nested.request.minimumMegabytes>ordinary.request.minimumMegabytes).toBe(row.graph);
+ }
+});
+
+test("test-file learns a declared nested minimum even after a failed browser run",async()=>{
+ using oracle=new Database(":memory:");
+ const peak=oracle.query<{megabytes:number|null},[string,number,number|null,number]>(
+  "SELECT CASE WHEN ?4 = 1 THEN NULL WHEN ?3 > ?2 THEN ?3 WHEN ?1 = 'ok' THEN ?2 END AS megabytes");
+ for(const row of corpus.nestedGraphLearning){
+  const directory=mkdtempSync(join(tmpdir(),"test-file-need-")),suite="cad-managed-browser",now=Date.now();
+  const hold:NonNullable<TestFileCapacityPortsV1["hold"]>=async(options,body)=>{
+   try{return await body({environment:{},plan:{memoryMegabytes:row.peakMegabytes}} as never);}
+   finally{await options.learn?.({status:row.status as "failed"|"ok",jobs:1,peakMegabytes:row.peakMegabytes,activeMilliseconds:100,peakAtMilliseconds:50,endedAtMs:now,pressured:row.pressured,...row.needMegabytes===null?{}:{needMegabytes:row.needMegabytes}});}
+  };
+  try{
+   const admit=createTestFileCapacityV1({directory,totalMegabytes:16384,now:()=>now,hold});
+   const run=admit(suite,{SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},async()=>{if(row.status==="failed")throw Error("browser exited");},["run","@semio-tech/framework-os-dev:dev-cad-react-prototype"]);
+   if(row.status==="failed")await expect(run).rejects.toThrow("browser exited");else await run;
+   const observed=readHostEstimateStoreV1(directory).classes["test-file:"+suite]?.samples[0]?.peakMegabytes;
+   expect(observed??null,row.name).toBe(peak.get(row.status,row.peakMegabytes,row.needMegabytes,row.pressured?1:0)!.megabytes);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ }
+});
+
+test("nested repository commands open the physical machine state, and no child inherits the verdict channel",()=>{
  const name=MACHINE_STATE_PROTOCOL_V1.environment;
  expect(policy.childScrub).toEqual([name,policy.result.variable]);
  const ordinary={SEMIO_LANGUAGE:"en",PATH:"/bin"};
  const environment={...ordinary,[name]:"/live/.cache",[policy.result.variable]:"/verdict.json"};
  const database=new Database(":memory:");
  try{
-  const scrub=database.query<{value:string},[string,string,string,string]>("SELECT CASE ?1 WHEN 'cargo' THEN json_remove(?2, ?3) ELSE json_remove(?2, ?3, ?4) END AS value");
+  const scrub=database.query<{value:string},[string,string,string,string,string]>("SELECT CASE WHEN ?1 IN ('cargo','case') OR (?1='suite' AND EXISTS (SELECT 1 FROM json_each(?5) WHERE value='run')) THEN json_remove(?2, ?3) ELSE json_remove(?2, ?3, ?4) END AS value");
   for(const row of corpus.childEnvironment){
-   const child=testFileChildEnvironmentV1(environment,policy,row.mode as Parameters<typeof testFileChildEnvironmentV1>[2]);
+   const launches=("launchCommands" in row ? row.launchCommands ?? [] : []).map(command=>command==="run"
+    ? {command:"run",arguments:["@semio-tech/framework-os-dev:dev-cad-react-prototype"],paths:[]} as const
+    : {command:"cad-reference",arguments:[],paths:[]} as const);
+   const child=testFileChildEnvironmentV1(environment,policy,row.mode as Parameters<typeof testFileChildEnvironmentV1>[2],{launches});
    expect(child,row.mode).toEqual(row.machineState?{...ordinary,[name]:(environment as Record<string,string>)[name]}:ordinary);
-   expect(child,row.mode).toEqual(JSON.parse(scrub.get(row.mode,JSON.stringify(environment),`$.${policy.result.variable}`,`$.${name}`)!.value));
+   expect(child,row.mode).toEqual(JSON.parse(scrub.get(row.mode,JSON.stringify(environment),`$.${policy.result.variable}`,`$.${name}`,JSON.stringify(launches?.map(row=>row.command)??[]))!.value));
   }
  }finally{database.close();}
  expect(testFileChildEnvironmentV1({PATH:"/bin"})).toEqual({PATH:"/bin"});
@@ -549,7 +624,7 @@ test("a cargo-routed file declares the nested repo cargo launch its original env
  const {testFileDeclareLaunchesV1}=await import("../🏃️run/🟦️.ts"),base={launches:[["repo","run","plain:cargo-test"]]},selection={crate:"c",kind:"test" as const,target:"t",manifest:"c/Cargo.toml",program:"repo" as const,arguments:["cargo","--store=shared","--configuration=prototype","--","test","-p","c","--test","t"]};
  const declared=await testFileDeclareLaunchesV1(base,{mode:"cargo",selection});
  expect(declared.launches).toHaveLength(2);
- expect(declared.launches[1]).toEqual(["repo",...selection.arguments]);
+ expect(declared.launches[1]).toEqual(["repo",...selection.arguments,"--message-format=json-render-diagnostics"]);
  expect((await testFileDeclareLaunchesV1(declared,{mode:"cargo",selection})).launches).toHaveLength(2);
  expect((await testFileDeclareLaunchesV1(base,{mode:"plain",selection:undefined})).launches).toEqual(base.launches);
 });
@@ -574,4 +649,38 @@ test("a suite books the peak its earlier local runs measured, never below the mi
  expect(measured).toBeGreaterThanOrEqual(2000);
  expect(testFileBookingV1(capacityPolicy,lineage,input(learned(100,4),16384))).toBe(operation.minimumMegabytes!);
  expect(testFileBookingV1(capacityPolicy,lineage,input(learned(20000,4),4000))).toBeLessThanOrEqual(Math.floor(4000*capacityPolicy.estimates.maximumShareBasisPoints/10000));
+});
+
+test("CAD native test plans disclose the funded Cargo preparation separately",()=>{
+ using db=new Database(":memory:");
+ const elapsed=db.query("select (?1+?2)/1000 as seconds");
+ const files=routeTestFilesV1(root,nativePhasePlans.map(row=>row.file),new Map(),policy as never);
+ expect(files).toHaveLength(nativePhasePlans.length);
+ for(const [index,row] of nativePhasePlans.entries()){
+  const route=files[index]!;
+  expect(route).toMatchObject({mode:"cargo",suite:row.suite,file:row.file,budgetMs:row.budgetMs,preparationMs:row.preparationMs});
+  expect(elapsed.get(route.preparationMs??0,route.budgetMs)).toEqual({seconds:row.totalSeconds});
+ }
+ expect(validator("Plan")({version:1,files})).toBe(true);
+});
+
+test("feature and adapter changes select one exact repository case",()=>{
+ const feature=JSON.parse(readFileSync(join(import.meta.dir,"case-selection.json"),"utf8"));
+ const directory=[feature.owner,policy.affected.testDirectory,feature.name].join("/");
+ const paths=feature.members.map((name:string)=>directory+"/"+name);
+ const routes=routeTestFilesV1(root,resolveTestFilesV1(root,root,paths),new Map());
+ expect(routes).toHaveLength(1);
+ const route=routes[0]!;
+ expect(route.mode).toBe("case");
+ expect(route.file).toBe(directory+"/"+feature.feature);
+ expect(route.caseTarget?.project).toBe(feature.project);
+ expect(route.caseTarget?.arguments).toEqual([feature.entry,"cases",feature.owner,feature.level,"--case",feature.name]);
+ const valid=validator("Plan");
+ expect(valid({version:1,files:routes})).toBe(true);
+ const {caseTarget,...ordinary}=route;
+ for(const invalid of [ordinary,{...route,mode:"cargo"},{...route,runner:"cargo-test"},{...route,caseTarget:{...caseTarget,arguments:["run",feature.project+":test","--","quick","--case",feature.name]}}]){
+  const plan={version:1,files:[invalid]};
+  expect(valid(plan)).toBe(false);
+  expect(validateTestFileDocumentV1("Plan",plan).length).toBeGreaterThan(0);
+ }
 });

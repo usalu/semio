@@ -105,10 +105,23 @@ test("a parent above its bound is held at the minimum width for as long as it st
  expect(Object.keys(policy).filter(key=>/restart/iu.test(key))).toEqual([]);expect(Object.keys(GRAPH_READ_BOUND_TEXTS_V1.en)).not.toContain("restart");
 });
 
+test("the incident of 12/02: a parent that keeps growing to 14 GB while owners finish is ended after three decisions in a row past the hard budget with the typed bilingual reason, a dip below the budget resets the count, and it is decided once",()=>{
+ const h=harness("de"),over=sampleOf({parentMegabytes:14336,swapUsedMegabytes:5000,totalMegabytes:8192});
+ expect(policy.parentHardMegabytes).toBeGreaterThan(policy.parentBoundMaximumMegabytes);
+ h.bound.step(over,{done:2000,total:5170});h.bound.step(over,{done:2001,total:5170});h.bound.step(sampleOf({parentMegabytes:3000}),{done:2002,total:5170});
+ expect(h.stops.length,"two in a row then a dip: no end").toBe(0);
+ for(let step=0;step<3;step++)h.bound.step(over,{done:2090,total:5170});
+ expect(h.stops.length).toBe(1);
+ const fields={parent:14336,bound:policy.parentBoundMaximumMegabytes,hard:policy.parentHardMegabytes,decisions:3,available:20000,swap:5000,total:8192,done:2090,owners:5170};
+ expect(h.stops[0]!.en).toBe(graphReadBoundTextV1("heapRefusal",fields,"en"));expect(h.stops[0]!.de).toBe(graphReadBoundTextV1("heapRefusal",fields,"de"));
+ expect(h.stops[0]!.de).toContain("14336 MB");expect(h.stops[0]!.en).toContain("hard budget of 9216 MB");
+ expect(h.bound.step(over,undefined),"decided once").toBeUndefined();expect(h.stops.length).toBe(1);
+});
+
 test("the texts: every code has a reason in both languages, the lines carry the same fields in both, and no text is a default",()=>{
  const{en,de}=GRAPH_READ_BOUND_TEXTS_V1,codes=schema.definitions.Verdict.properties.code.enum;
  expect(Object.keys(en.why).sort()).toEqual([...codes].sort());expect(Object.keys(de.why).sort()).toEqual([...codes].sort());
- for(const key of["line","refusal"]as const)expect([...en[key].matchAll(/\{([a-z]+)\}/gu)].map(hit=>hit[1]).sort(),key).toEqual([...de[key].matchAll(/\{([a-z]+)\}/gu)].map(hit=>hit[1]).sort());
+ for(const key of["line","refusal","heapRefusal"]as const)expect([...en[key].matchAll(/\{([a-z]+)\}/gu)].map(hit=>hit[1]).sort(),key).toEqual([...de[key].matchAll(/\{([a-z]+)\}/gu)].map(hit=>hit[1]).sort());
  const verdict=graphReadBoundV1({sample:sampleOf({}),workerPeakMegabytes:undefined,cores:12,currentWidth:undefined});
  const facts={peakMegabytes:1118,sample:sampleOf({}),done:1,owners:2};
  expect(graphReadBoundLineV1(verdict,facts,"en")).not.toBe(graphReadBoundLineV1(verdict,facts,"de"));expect(graphReadBoundLineV1(verdict,facts,"en")).not.toMatch(/\{[a-z]+\}/u);expect(graphReadBoundLineV1(verdict,facts,"de")).not.toMatch(/\{[a-z]+\}/u);

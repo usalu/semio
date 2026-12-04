@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{"Policy":{"const":{"version":1,"maximumPathCharacters":256,"maximumBindings":65536,"maximumReceiptBytes":67108864,"progressEvery":256,"minimumFreeBytes":21474836480}}}}

@@ -19,6 +19,9 @@ use db_artifact_history::{HistoryEnvelopeCursor, HistoryEnvelopeField, HistoryFr
 #[cfg(test)]
 use std::pin::Pin;
 
+#[path = "🔒️member-commit/🦀️.rs"]
+mod member_commit;
+
 #[path = "🧾️wal-batch-state-retirement-and-document-state/🦀️.rs"]
 mod wal_batch_state_retirement_and_document_state;
 pub use wal_batch_state_retirement_and_document_state::{

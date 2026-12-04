@@ -14,7 +14,7 @@ pub fn validate_mesh_surface_assets(materials:&HistoryFoldIndex<String,pack::val
     Ok(())
 }
 
-pub(crate) fn validate_mesh_material_field(id:&str,name:&str,value:&pack::value::DslValue,textures:&HistoryFoldIndex<String,MeshTexture>)->Result<(),String> {
+pub fn validate_mesh_material_field(id:&str,name:&str,value:&pack::value::DslValue,textures:&HistoryFoldIndex<String,MeshTexture>)->Result<(),String> {
             if name.ends_with("Texture") && value.as_str().is_none_or(|name|!textures.contains_key(name)) {return Err(format!("mesh material '{id}' references an undefined texture"));}
             let range=|value:&pack::value::DslValue|value.as_f64().is_some_and(|number|number.is_finite() && (0.0..=1.0).contains(&number));
             let valid=match name {
@@ -44,13 +44,13 @@ pub fn validate_mesh_attribute(name:&str,attribute:&MeshAttribute,vertex_count:u
     Ok(())
 }
 
-pub(crate) fn mesh_name_valid(name:&str)->bool {!name.is_empty() && name.chars().take(129).count()<=128}
+pub fn mesh_name_valid(name:&str)->bool {!name.is_empty() && name.chars().take(129).count()<=128}
 
 fn mesh_attribute_numeric(value:&pack::value::DslValue)->Option<usize> {
     if value.as_f64().is_some_and(|number|number.is_finite() && number.abs()<=f32::MAX as f64) {return Some(0);}
     let tuple=value.as_array()?;(!tuple.is_empty() && tuple.len()<=16 && tuple.iter().all(|value|value.as_f64().is_some_and(|number|number.is_finite() && number.abs()<=f32::MAX as f64))).then_some(tuple.len())
 }
-pub(crate) fn validate_mesh_attribute_sample(name:&str,attribute:&MeshAttribute,value:&pack::value::DslValue,materials:&HistoryFoldIndex<String,pack::value::DslValue>)->Result<(),String> {
+pub fn validate_mesh_attribute_sample(name:&str,attribute:&MeshAttribute,value:&pack::value::DslValue,materials:&HistoryFoldIndex<String,pack::value::DslValue>)->Result<(),String> {
     let numeric=mesh_attribute_numeric;
     if attribute.interpolation==MeshAttributeInterpolation::Linear {let width=attribute.values.first().and_then(numeric).ok_or_else(||format!("linear mesh attribute '{name}' requires finite numeric values"))?;if numeric(value)!=Some(width) {return Err(format!("linear mesh attribute '{name}' requires compatible numeric dimensions"));}}
     let width=match attribute.semantic {MeshAttributeSemantic::Normal=>3,MeshAttributeSemantic::Uv=>2,MeshAttributeSemantic::Color=>4,_=>0};

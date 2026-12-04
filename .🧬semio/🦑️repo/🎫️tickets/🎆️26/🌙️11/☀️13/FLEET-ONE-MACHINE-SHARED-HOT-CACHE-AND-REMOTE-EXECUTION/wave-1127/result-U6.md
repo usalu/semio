@@ -1,0 +1,7 @@
+ready to land: /Users/ueli/semio-wave-sp/1203/U6/stage (queued as U6 after U1b; touches process suites 🟦️.ts, texts, suites test)
+
+Finding: the live os/dev table 🗂️suites/🔣️.json is VALID against the live process schema today (reads clean). The refusal in land-L6/H488 (08:28) came from land overlays carrying the stale schema (10275 B, 07:47) while the new table needed `preparationMs` and `run`/`cad-reference` launches (schema edited live 08:26). Against the old schema the exact violations are: /suites/0/launches/0/command and /1/command not an allowed enum value, /suites/0/preparationMs is not allowed. No land log after 08:29 shows route-table-invalid (land-W1 15:28 clean); U1's refusal is a different fault (missing export testFileSuiteMembershipV1).
+Note: the schema/ts/tests edits (and the os/dev table) are uncommitted in live; the table is untracked in git.
+
+Fix: readProcessTestTableV1 now throws testing.route-table-invalid with {violations} (first 8 JSON-pointer violations, "; "-joined, "+N" tail); both en/de texts carry ({violations}). Tests added: scratch and preparationMs violations are named.
+Proof (real-copy mirror /Users/ueli/semio-wave-sp/1203/U6/mirror, find -type l empty): process suites test 9/10 pass; the 1 fail (suite project-target lookup "cargo-assertion-custody") is mirror incompleteness (no project.json files), unrelated. os/dev table reads clean with the stage reader; a bogus launch now reports "/suites/0/launches/0 must match exactly one oneOf branch".

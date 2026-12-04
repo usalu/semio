@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["GOOS", "GOARCH", "CGO_ENABLED"],
+  "properties": {
+    "GOOS": { "type": "string", "pattern": "^[a-z0-9]+$", "maxLength": 24 },
+    "GOARCH": { "type": "string", "pattern": "^[a-z0-9]+$", "maxLength": 24 },
+    "CGO_ENABLED": { "enum": ["0", "1"] }
+  },
+  "definitions": {
+    "Limits": {
+      "const": { "configurationBytes": 4096, "taxonomyBytes": 8388608, "defaultFileBytes": 16384 }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "snapshot": {
+    "hostBudgetMegabytes": 2048, "reservedMegabytes": 512,
+    "running": [{"key":"build","class":"compile","priority":"agent","depth":1,"agents":["a","z"],"tickets":2,"reserveMegabytes":512,"waitedMs":1500,"runMs":7200000,"progress":{"phase":"link","done":1,"total":3},"stopping":true}],
+    "queued": [{"key":"test","class":"test","priority":"agent","depth":2,"agents":["z"],"tickets":1,"reserveMegabytes":256,"waitedMs":119999,"position":1}],
+    "perAgentShare":{"a":{"running":1,"queued":0,"served":1,"share":0.125},"z":{"running":0,"queued":1,"served":7,"share":0.875}}
+  },
+  "expected":{"running":1,"queued":1,"waiting":1,"sharedTickets":1,"longestWaitSeconds":119,"percent":[13,88]}
+}

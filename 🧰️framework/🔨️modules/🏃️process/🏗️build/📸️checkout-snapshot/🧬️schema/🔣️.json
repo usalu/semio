@@ -13,6 +13,16 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
     },
+    "StepRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "owner", "ownerStartMs"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "owner": { "type": "integer", "minimum": 1 },
+        "ownerStartMs": { "type": "integer", "minimum": 1 }
+      }
+    },
     "Row": {
       "oneOf": [
         {
@@ -105,6 +115,9 @@
         }
       }
     },
+    "VerificationPolicy": {
+      "const": { "maximumBatchFiles": 4096 }
+    },
     "Protocol": {
       "const": {
         "version": 1,
@@ -116,6 +129,7 @@
         "receiptName": ".snapshot.json",
         "progressEvery": 4096,
         "hashInMemoryBytes": 8388608,
+        "generatedOutputLinkDirectories": ["dist", "📤️dist"],
         "environment": {
           "root": "SEMIO_WORKSPACE_ROOT",
           "state": "SEMIO_MACHINE_STATE_DIRECTORY",

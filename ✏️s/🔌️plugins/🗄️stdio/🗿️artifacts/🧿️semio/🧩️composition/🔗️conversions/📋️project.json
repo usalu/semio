@@ -1,0 +1,52 @@
+{
+  "name": "@semio-tech/stdio-semio-conversions",
+  "$schema": "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
+  "targets": {
+    "prepare": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": {
+        "cwd": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🧩️composition/🔗️conversions",
+        "command": "repo ./📜️script.ts prepare"
+      },
+      "outputs": [
+        "{projectRoot}/../../📜️artifact-definition.json",
+        "{projectRoot}/../📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../🦀️.rs",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🎞️animation/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🎞️animation/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔊️audio/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔊️audio/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📑️document/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📑️document/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖼️image/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🏛️model/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🏛️model/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔢️value/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🔢️value/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🎬️video/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🎬️video/🚪️io/📤️export/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust/Cargo.toml",
+        "{projectRoot}/../../🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust/Cargo.toml"
+      ],
+      "metadata": {
+        "semio": {
+          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Graph source-fact verification progress
+
+The existing graph `facts-hold` step now passes the observation owner's verified-row callback into its existing step diagnostics. Each actual verification call owns its own counter, including a separate exhaustive retry; the bilingual step text displays only a positive, monotonic verified count. The elapsed step seconds, declared bound, actual hold verdict, cancellation and seal logic remain unchanged. Partial verification is diagnostic, not a seal or plan receipt.
+
+The schema declares the bilingual count text. A fixture-backed SQLite oracle checked initial silence, monotonic counts across repeated and lower samples, bilingual text and reset at the next step. This test failed before the reporter change and passed after it. A separate test uses the real observation verifier, confirms positive monotonic emitted counts and cancellation, and checks step retirement. All 11 slice-step tests passed with 194 assertions; the existing exhaustive/default hold tests passed with 14 assertions. No live graph worker was restarted; existing workers retain their captured source, and no new graph or runtime test was launched.

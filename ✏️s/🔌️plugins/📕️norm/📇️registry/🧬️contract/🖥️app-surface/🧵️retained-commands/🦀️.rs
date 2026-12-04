@@ -130,6 +130,13 @@ pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, Co
     fn dispatch_retained(command: &Self::Command, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> NormRetainedCommandResult<Self::Mutation>;
 }
 
+/// 🎯️ Declares the Results owner selected by the same resolver used for publication.
+pub fn norm_window_config_target<'a, A: NormRetainedEditor>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+    if verb != "setSelectedCheckIndex" { return Ok(None); }
+    let view = view.ok_or_else(|| Fault::from("norm-results-window-view-required"))?;
+    semio_s_plugin_norm_results_config::target::<A::ResultsWindowConfigOwner>(view).map(Some)
+}
+
 /// 🎯️ Routes ordinary and retained commands through the same exact Results-window address.
 pub fn dispatch_norm_command<A: NormRetainedEditor>(
     command: &A::Command,

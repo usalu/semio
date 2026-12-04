@@ -17,10 +17,10 @@ for profile in ("strict", "transitional"):
         subprocess.run(["repo", "tools", "exec", "--light", "bun", "--", str(reference), str(cleared), output], check=True)
         for name, refusal in (("repacked", None), ("changed", "redo changed workbook part xl/workbook.xml"), ("extra", "redo changed the workbook part inventory")):
             baseline = Path(output) / f"{name}.xlsx"
-            command = [sys.executable, "-B", str(oracle), "--profile", profile, "--clear-shared-formula-master", "--cleared-before-undo", str(baseline), str(source), str(cleared)]
+            command = [sys.executable, "-B", str(oracle), "--profile", profile, "--clear-shared-formula-master", "--before-undo", str(baseline), str(source), str(cleared)]
             result = subprocess.run(command, capture_output=True, text=True)
             if refusal is None:
-                assert result.returncode == 0 and "redo parts match the original clear" in result.stdout, result.stderr
+                assert result.returncode == 0 and "redo parts match the original edit" in result.stdout, result.stderr
             else:
                 assert result.returncode != 0 and refusal in result.stderr, result.stderr
             print(profile, name, "PASS")

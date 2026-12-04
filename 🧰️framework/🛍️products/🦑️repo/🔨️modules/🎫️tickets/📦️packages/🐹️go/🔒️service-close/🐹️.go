@@ -155,7 +155,13 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 	if err != nil {
 		return TicketOutcome{}, err
 	}
-	ticket, err := service.Read(id)
+	if err := service.validateID(id); err != nil {
+		return TicketOutcome{}, err
+	}
+	if err := service.validateAncestors(id); err != nil {
+		return TicketOutcome{}, err
+	}
+	ticket, original, err := service.readDocumentWithText(id)
 	if err != nil {
 		return TicketOutcome{}, err
 	}
@@ -174,19 +180,7 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 			slug = parent + "/" + slug
 		}
 		nextID = NewTicketID(id.Year, id.Month, id.Day, slug)
-		if nextID.Slug != id.Slug {
-			target := service.Layout.TicketDir(nextID)
-			if err:=service.validateID(nextID);err!=nil {return TicketOutcome{},err}
-			if StoreExists(service.Store, target) {
-				return TicketOutcome{}, errConflict("ticket folder already exists: " + target)
-			}
-			nodes:=0
-			if err:=service.inspectProjection(service.Layout.TicketDir(id),target,0,&nodes);err!=nil {return TicketOutcome{},err}
-			if err := service.Store.Rename(service.Layout.TicketDir(id), target); err != nil {
-				return TicketOutcome{}, err
-			}
-			journal.Record("rename", target, "ok")
-		}
+
 		ticket.Title = title
 	}
  if request.Description != nil {
@@ -206,7 +200,12 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
 		ticket.Parent = *request.Parent
 	}
 	service.hydrate(ticket, nextID)
-	if err := service.Save(ticket); err != nil {
+	if nextID == id {
+		err = service.Save(ticket)
+	} else {
+		err = service.retitle(id, nextID, ticket, original, &journal)
+	}
+	if err != nil {
 		return TicketOutcome{}, err
 	}
 	journal.Record("save", ticket.JsonPath, "ok")
@@ -216,6 +215,84 @@ func (service *TicketService) Change(request TicketChangeRequest) (TicketOutcome
  }
  service.emitTicketEvent(string(events.EventTicketChangeEnded),nextID,map[string]interface{}{"title":ticket.Title,"goal":ticket.Goal})
  return service.outcome(nextID,ticket,journal,warnings),nil
+}
+
+func (service *TicketService) retitle(id, next TicketID, ticket *model.Ticket, original string, journal *TransactionJournal) error {
+	if err := service.validateID(next); err != nil {
+		return err
+	}
+	if err := service.validateAncestors(next); err != nil {
+		return err
+	}
+	source, target := service.Layout.TicketDir(id), service.Layout.TicketDir(next)
+	if StoreExists(service.Store, target) {
+		return errConflict("ticket folder already exists: " + target)
+	}
+	nodes := 0
+	if err := service.inspectProjection(source, target, 0, &nodes); err != nil {
+		return err
+	}
+	type update struct{ former, path, original, updated string }
+	var writes []update
+	var failure error
+	if _, err := service.ReadListed(id); err == nil {
+		service.visitVisible(id, "", true, true, func() bool { return true }, func(child TicketID, decoded *model.Ticket) bool {
+			if decoded == nil {
+				return true
+			}
+			row, original, err := service.readDocumentWithText(child)
+			if err != nil {
+				failure = err
+				return false
+			}
+			former := row.JsonPath
+			if row.Parent != decoded.Parent {
+				failure = errConflict("ticket parent changed during rename: " + former)
+				return false
+			}
+			moved := NewTicketID(id.Year, id.Month, id.Day, next.Slug+strings.TrimPrefix(child.Slug, id.Slug))
+			row.Parent, _ = moved.ParentSlug()
+			service.hydrate(row, moved)
+			writes = append(writes, update{former, row.JsonPath, original, EncodeTicketDocument(row)})
+			return true
+		})
+	}
+	if failure != nil {
+		return failure
+	}
+	former := service.Layout.DocumentPath(id)
+	writes = append(writes, update{former, ticket.JsonPath, original, EncodeTicketDocument(ticket)})
+	if err := service.Store.Rename(source, target); err != nil {
+		return err
+	}
+	journal.Record("rename", target, "ok")
+	attempted := 0
+	for _, row := range writes {
+		failure = errConflict("ticket changed during rename: " + row.path)
+		if StoreIsFile(service.Store, row.path) {
+			if current, err := service.Store.Read(row.path); err == nil && current == row.original {
+				attempted++
+				failure = service.Store.Write(row.path, row.updated)
+			}
+		}
+		if failure == nil {
+			continue
+		}
+		if err := service.Store.Rename(target, source); err != nil {
+			return errStore(fmt.Sprintf("%v; rollback rename: %v", failure, err))
+		}
+		var repairs []string
+		for _, row := range writes[:attempted] {
+			if err := service.Store.Write(row.former, row.original); err != nil {
+				repairs = append(repairs, err.Error())
+			}
+		}
+		if len(repairs) > 0 {
+			return errStore(fmt.Sprintf("%v; restore ticket documents: %s", failure, strings.Join(repairs, ", ")))
+		}
+		return failure
+	}
+	return nil
 }
 
 // 💧️hydrate fills in every derived path of a ticket.
@@ -278,34 +355,6 @@ func (service *TicketService) datedChildren(path, prefix string, pinned *int) []
 	}
 	sort.Ints(values)
 	return values
-}
-
-// 🔤️slugsUnder returns every ticket slug under a day directory.
-func (service *TicketService) slugsUnder(dayPath, prefix string) []string {
-	root := dayPath
-	if prefix != "" {
-		root = JoinPath(dayPath, prefix)
-	}
-	entries, err := service.Store.Entries(root)
-	if err != nil {
-		return nil
-	}
-	slugs := make([]string, 0)
-	for _, entry := range entries {
-		if entry.Kind != NodeDirectory || strings.HasPrefix(entry.Name, ".") || containsTicketString(SkippedWalkDirs, entry.Name) {
-			continue
-		}
-		slug := entry.Name
-		if prefix != "" {
-			slug = prefix + "/" + entry.Name
-		}
-		if StoreExists(service.Store, JoinPath(JoinPath(dayPath, slug), TicketDocumentName)) {
-			slugs = append(slugs, slug)
-			continue
-		}
-		slugs = append(slugs, service.slugsUnder(dayPath, slug)...)
-	}
-	return slugs
 }
 
 // 🔎️containsTicketString reports whether a slice carries a value.

@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["trait","owner","method","expectedOwner"],"properties":{"trait":{"type":"string"},"owner":{"type":"string"},"method":{"type":"string"},"expectedOwner":{"type":"boolean"}}}

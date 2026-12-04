@@ -1,0 +1,13 @@
+[
+  {"name":"clear","priority":"gone","warden":"clear","producer":false,"expected":true,"available":100,"required":100},
+  {"name":"birth-still-live","priority":"same","warden":"clear","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"pid-reused","priority":"reused","warden":"clear","producer":false,"expected":true,"available":100,"required":100},
+  {"name":"active-producer","priority":"gone","warden":"clear","producer":true,"expected":false,"available":100,"required":100},
+  {"name":"warden-stale","priority":"gone","warden":"stale","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"warden-hold","priority":"gone","warden":"hold","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"warden-observe","priority":"gone","warden":"observe","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"warden-dead","priority":"gone","warden":"dead","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"warden-future","priority":"gone","warden":"future","producer":false,"expected":false,"available":100,"required":100},
+  {"name":"disk-short","priority":"gone","warden":"clear","producer":false,"available":99,"required":100,"expected":false},
+  {"name":"disk-surplus","priority":"gone","warden":"clear","producer":false,"available":101,"required":100,"expected":true}
+]

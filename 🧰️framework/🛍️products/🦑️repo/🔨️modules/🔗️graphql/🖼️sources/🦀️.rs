@@ -1,6 +1,8 @@
 //! 🖼️ The source shapers: domain values serialised into the JSON objects the executor reads fields off.
 
 use super::*;
+use semio_framework_repo_identity::{base_of, clean_path, ext_of, normalize_path};
+use std::collections::HashSet;
 
 //#region 🖼️Sources
 
@@ -167,6 +169,16 @@ fn ticket_finished(ticket: &Ticket) -> Option<String> {
     ticket.interactions.iter().rev().find(|interaction| is_ticket_interaction_kind(&interaction.kind, "ticket.close")).and_then(|interaction| to_rfc3339(&interaction.date))
 }
 
+/// 📝️ The stored ticket summary or its most recent nonempty closing summary.
+fn ticket_summary(ticket: &Ticket) -> String {
+    if !ticket.summary.is_empty() {
+        return ticket.summary.clone();
+    }
+    ticket.interactions.iter().rev()
+        .find(|interaction| is_ticket_interaction_kind(&interaction.kind, "ticket.close") && !interaction.summary.is_empty())
+        .map(|interaction| interaction.summary.clone()).unwrap_or_default()
+}
+
 /// 🔚️ The last interaction's field, then the last agent's, then blank.
 fn ticket_latest(ticket: &Ticket, pick: fn(&Interaction) -> &str, fallback: fn(&TicketAgent) -> &str) -> String {
     if let Some(interaction) = ticket.interactions.last() {
@@ -243,6 +255,37 @@ pub(crate) fn folder_source(folder: &Folder) -> Json {
 /// 📄️ The file source object.
 pub(crate) fn file_source(file: &File) -> Json {
     tagged(body(file), "File")
+}
+
+/// 🗂️ The unique file references in a ticket's recorded interactions, in recorded order.
+pub(crate) fn ticket_files_source(source: &Json, root_dir: &str) -> Json {
+    let files = source["interactions"].as_array().into_iter().flatten()
+        .flat_map(|interaction| interaction["files"].as_array().into_iter().flatten());
+    let mut seen = HashSet::new();
+    let mut rows = Vec::new();
+    for file in files {
+        let text = |name| file.get(name).and_then(Json::as_str).filter(|value| !value.is_empty());
+        let Some(recorded) = text("path") else { continue };
+        let path = clean_path(&normalize_path(recorded));
+        if path == "." || !seen.insert(path.clone()) {
+            continue;
+        }
+        let name = base_of(&path);
+        rows.push(file_source(&File {
+            id: text("id").map_or_else(|| format!("file:{path}"), str::to_owned),
+            uri: text("uri").map_or_else(|| file_uri(root_dir, &path), str::to_owned),
+            extension: ext_of(&name),
+            kind: semio_framework_repo_model::derive_file_kind(&name).as_str().to_string(),
+            path,
+            name,
+            folder_id: None,
+            bundle_id: None,
+            emoji: String::new(),
+            ignored: false,
+            generated: false,
+        }));
+    }
+    Json::Array(rows)
 }
 
 /// 📐️ The line range of a start/end pair.
@@ -353,34 +396,63 @@ pub(crate) fn interaction_resource_source(resource: &InteractionResource) -> Jso
     tagged(fields, "InteractionResource")
 }
 
-/// 🧬️ The ticket source object, with every derived field the reference resolvers compute.
+/// 🧬️ The ticket source object, including derived fields and the dependencies of nested resolvers.
 pub(crate) fn ticket_source(ticket: &Ticket, root_dir: &str) -> Json {
-    let mut fields = body(ticket);
-    fields.insert("id".to_string(), Json::String(emoji_text(entity("ticket")) + &flat(&ticket.slug)));
-    fields.insert("year".to_string(), Json::from(ticket.year));
-    fields.insert("month".to_string(), Json::from(ticket.month));
-    fields.insert("day".to_string(), Json::from(ticket.day));
-    fields.insert("slug".to_string(), Json::String(ticket.slug.clone()));
-    let path = if ticket.folder_path.is_empty() { ticket.json_path.clone() } else { ticket.folder_path.clone() };
-    fields.insert("path".to_string(), Json::String(path));
-    fields.insert("uri".to_string(), Json::String(file_uri(root_dir, &ticket.folder_path)));
-    fields.insert("title".to_string(), Json::String(ticket.title.clone()));
-    fields.insert("emoji".to_string(), optional(ticket.emoji.clone()));
-    let prompt = if ticket.description.is_empty() { ticket.interactions.first().map(|interaction| interaction.prompt.clone()).unwrap_or_default() } else { ticket.description.clone() };
-    fields.insert("prompt".to_string(), Json::String(prompt));
-    fields.insert("summary".to_string(), Json::Null);
-    fields.insert("status".to_string(), Json::String(ticket.status.as_str().to_string()));
-    fields.insert("llm".to_string(), optional(ticket_latest(ticket, |interaction| &interaction.llm, |agent| &agent.llm)));
-    fields.insert("effort".to_string(), optional(ticket_latest(ticket, |interaction| &interaction.effort, |agent| &agent.effort)));
-    fields.insert("client".to_string(), optional(ticket_latest(ticket, |interaction| &interaction.client, |agent| &agent.client)));
-    fields.insert("checkpoint".to_string(), optional(ticket_checkpoint(ticket)));
-    fields.insert("goal".to_string(), optional(ticket.goal.clone()));
-    fields.insert("parent".to_string(), optional(ticket.parent.clone()));
-    fields.insert("interactions".to_string(), Json::Array(ticket.interactions.iter().map(interaction_source).collect()));
-    let mut dates = Map::new();
-    dates.insert("started".to_string(), Json::String(ticket_started(ticket)));
-    dates.insert("finished".to_string(), ticket_finished(ticket).map_or(Json::Null, Json::String));
-    fields.insert("dates".to_string(), tagged(dates, "TicketDate"));
+    selected_ticket_source(ticket, root_dir, &[])
+}
+
+pub(crate) fn selected_ticket_source(ticket: &Ticket, root_dir: &str, selections: &[Selection]) -> Json {
+    let full = selections.is_empty();
+    let mut fields = if full { body(ticket) } else { Map::new() };
+    let wants = |key| full || selections.iter().any(|field| field.name == key);
+    macro_rules! field {
+        ($name:literal, $value:expr) => {
+            if wants($name) { fields.insert($name.to_string(), $value); }
+        };
+    }
+    field!("id", Json::String(emoji_text(entity("ticket")) + &flat(&ticket.slug)));
+    field!("year", Json::from(ticket.year));
+    field!("month", Json::from(ticket.month));
+    field!("day", Json::from(ticket.day));
+    field!("slug", Json::String(ticket.slug.clone()));
+    field!("path", Json::String(if ticket.folder_path.is_empty() { ticket.json_path.clone() } else { ticket.folder_path.clone() }));
+    field!("uri", Json::String(file_uri(root_dir, &ticket.folder_path)));
+    field!("title", Json::String(ticket.title.clone()));
+    field!("emoji", optional(ticket.emoji.clone()));
+    field!("prompt", Json::String(if ticket.description.is_empty() { ticket.interactions.first().map(|value| value.prompt.clone()).unwrap_or_default() } else { ticket.description.clone() }));
+    field!("summary", optional(ticket_summary(ticket)));
+    field!("status", Json::String(ticket.status.as_str().to_string()));
+    field!("llm", optional(ticket_latest(ticket, |interaction| &interaction.llm, |agent| &agent.llm)));
+    field!("effort", optional(ticket_latest(ticket, |interaction| &interaction.effort, |agent| &agent.effort)));
+    field!("client", optional(ticket_latest(ticket, |interaction| &interaction.client, |agent| &agent.client)));
+    field!("checkpoint", optional(ticket_checkpoint(ticket)));
+    field!("goal", optional(ticket.goal.clone()));
+    field!("parent", optional(ticket.parent.clone()));
+    field!("dates", {
+        let mut dates = Map::new();
+        dates.insert("started".to_string(), Json::String(ticket_started(ticket)));
+        dates.insert("finished".to_string(), ticket_finished(ticket).map_or(Json::Null, Json::String));
+        tagged(dates, "TicketDate")
+    });
+    let interaction_selections: Vec<_> = selections.iter().filter(|selection| selection.name == "interactions").collect();
+    if full || interaction_selections.iter().any(|selection| selection.fields.is_empty()) {
+        fields.insert("interactions".to_string(), Json::Array(ticket.interactions.iter().map(interaction_source).collect()));
+    } else if !interaction_selections.is_empty() || wants("author") || wants("files") {
+        let selected = |key| interaction_selections.iter().flat_map(|selection| &selection.fields).any(|field| field.name == key);
+        let interactions = ticket.interactions.iter().map(|interaction| {
+            let mut row = Map::new();
+            for (key, value) in [
+                ("author", &interaction.author), ("checkpoint", &interaction.checkpoint), ("client", &interaction.client),
+                ("date", &interaction.date), ("effort", &interaction.effort), ("kind", &interaction.kind),
+                ("llm", &interaction.llm), ("prompt", &interaction.prompt), ("system", &interaction.system),
+            ] {
+                if selected(key) || key == "author" && wants("author") { row.insert(key.to_string(), Json::String(value.clone())); }
+            }
+            if wants("files") { row.insert("files".to_string(), to_json(&interaction.files)); }
+            tagged(row, "Interaction")
+        }).collect();
+        fields.insert("interactions".to_string(), Json::Array(interactions));
+    }
     tagged(fields, "Ticket")
 }
 
@@ -407,7 +479,6 @@ pub(crate) fn draft_source(draft: &Draft) -> Json {
 /// ✅️ The todo source object.
 pub(crate) fn todo_source(todo: &Todo) -> Json {
     let mut fields = body(todo);
-    fields.insert("id".to_string(), Json::String(emoji_text(entity("todo")) + &flat(&todo.id)));
     fields.insert("description".to_string(), optional(todo.description.clone()));
     fields.insert("location".to_string(), todo.location.as_ref().map_or(Json::Null, |location| tagged(body(location), "Location")));
     tagged(fields, "Todo")

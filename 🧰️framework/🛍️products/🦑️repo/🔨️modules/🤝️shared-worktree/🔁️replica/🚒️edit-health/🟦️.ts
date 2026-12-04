@@ -4,6 +4,7 @@ import{join}from"node:path";
 import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import{listOriginsV1,replaceOriginFileV1,storePathsV1}from"../../📒️journal/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import{followAbort}from"../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🚒️ What the replica checks after a burst of local edits and how long a verdict counts: the lanes with their file kinds, the coalescing window, the minimum gap between two checks of a lane, the load a check tolerates, and the age after which a record no longer counts.
  * @see ./🧬️schema/🔣️.json */
@@ -21,11 +22,11 @@ export type EditHealthRecordV1=Readonly<{version:1;origin:string;atMs:number;sta
 export type EditDeferralRowV1=Readonly<{origin:string;agent:string;lane:EditLaneV1;files:readonly string[];sinceMs:number;ageMs:number}>;
 export type EditHealthEventV1=Readonly<{event:"edit-health";reason:"broken"|"recovered";stage:EditLaneV1;path:string;winner:string;origin:string;count:number;message:string}>;
 export type EditHealthPortsV1=Readonly<{
- check:(lane:EditLaneV1,files:readonly string[],signal:AbortSignal)=>Promise<EditOutcomeV1>;
+ check:(lane:EditLaneV1,files:readonly string[],signal:AbortSignal,environment?:NodeJS.ProcessEnv)=>Promise<EditOutcomeV1>;
  editors:(files:readonly string[])=>readonly string[];
  publish:(record:EditHealthRecordV1)=>Promise<void>;
  say:(event:EditHealthEventV1)=>void;
- grant?:<T>(label:string,body:()=>Promise<T>,signal:AbortSignal)=>Promise<T>;
+ grant?:<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal)=>Promise<T>;
  after:(milliseconds:number,run:()=>void)=>()=>void;
  now:()=>number;
 }>;
@@ -122,16 +123,37 @@ export async function readEditHealthV1(storeRoot:string,limits:EditHealthPolicyV
 /** ⛑ Lets a peer wait before it starts a long build or a landing on a tree that a record states as broken: it polls every `pollMilliseconds` for at most `maximumWaitMilliseconds` and then goes on (local-first: an unreadable store, a cancel or the end of the wait never stop the caller for good), saying why once in both languages.
  * @see ./🧪️tests/🟦️.ts */
 export async function awaitHealthyTreeV1(input:Readonly<{read:()=>Promise<readonly EditHealthRecordV1[]>;now:()=>number;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;say:(line:string)=>void;signal?:AbortSignal;languages?:readonly string[];limits?:EditHealthPolicyV1}>):Promise<"healthy"|"gave-up"|"cancelled">{
- const limits=input.limits??policy,begin=input.now();
- let announced=false;
- for(;;){
-  if(input.signal?.aborted)return"cancelled";
-  let rows:readonly EditDeferralRowV1[]=[];
-  try{rows=editHealthDeferralV1(await input.read(),input.now(),limits);}catch{return"healthy";}
-  if(rows.length===0)return"healthy";
-  if(input.now()-begin>=limits.maximumWaitMilliseconds){input.say(editHealthTextV1("defer.gaveup",{seconds:Math.round((input.now()-begin)/1000)},input.languages));return"gave-up";}
-  if(!announced){announced=true;for(const row of rows.slice(0,3))input.say(editHealthTextV1("wait.broken",{origin:row.origin,files:listed(row.files),agent:row.agent},input.languages));input.say(editHealthTextV1("defer.waiting",{seconds:Math.round(limits.maximumWaitMilliseconds/1000)},input.languages));}
-  await input.sleep(limits.pollMilliseconds,input.signal);
+ if(input.signal?.aborted)return"cancelled";
+ const limits=input.limits??policy,begin=input.now(),timer=new AbortController();
+ const cancelled=Promise.withResolvers<"cancelled">(),onAbort=()=>cancelled.resolve("cancelled");
+ const expired=sleepV1(limits.maximumWaitMilliseconds,"gave-up" as const,{signal:timer.signal}).catch(()=>"gave-up" as const);
+ const boundary=Promise.race([cancelled.promise,expired]);
+ const wait=new AbortController(),release=followAbort(wait,input.signal),signal=wait.signal;
+ const finish=(reason:"gave-up"|"cancelled")=>{
+  if(reason==="gave-up")input.say(editHealthTextV1("defer.gaveup",{seconds:Math.round((input.now()-begin)/1000)},input.languages));
+  return reason;
+ };
+ input.signal?.addEventListener("abort",onAbort,{once:true});
+ try{
+  let announced=false;
+  for(;;){
+   let records:readonly EditHealthRecordV1[]|"gave-up"|"cancelled";
+   try{records=await Promise.race([input.read(),boundary]);}catch{return input.signal?.aborted?"cancelled":"healthy";}
+   if(typeof records==="string")return finish(records);
+   const now=input.now(),rows=editHealthDeferralV1(records,now,limits);
+   if(rows.length===0)return"healthy";
+   const remaining=limits.maximumWaitMilliseconds-(now-begin);
+   if(remaining<=0)return finish("gave-up");
+   if(!announced){announced=true;for(const row of rows.slice(0,3))input.say(editHealthTextV1("wait.broken",{origin:row.origin,files:listed(row.files),agent:row.agent},input.languages));input.say(editHealthTextV1("defer.waiting",{seconds:Math.round(limits.maximumWaitMilliseconds/1000)},input.languages));}
+   try{
+    const waited=await Promise.race([input.sleep(Math.min(limits.pollMilliseconds,remaining),signal),boundary]);
+    if(waited!==undefined)return finish(waited);
+   }catch(error){if(!input.signal?.aborted)throw error;}
+   if(input.signal?.aborted)return"cancelled";
+  }
+ }finally{
+  input.signal?.removeEventListener("abort",onAbort);
+  release();wait.abort();timer.abort();
  }
 }
 
@@ -156,7 +178,7 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
   cancel=ports.after(delay,()=>{cancel=undefined;start();});
  };
  const attempt=async(lane:EditLaneV1,files:readonly string[]):Promise<EditOutcomeV1|undefined>=>{
-  const signal=controller.signal,run=():Promise<EditOutcomeV1>=>ports.check(lane,files,signal);
+  const signal=controller.signal,run=(environment?:NodeJS.ProcessEnv):Promise<EditOutcomeV1>=>ports.check(lane,files,signal,environment);
   try{return await(ports.grant===undefined?run():ports.grant(`edit-health ${lane}`,run,signal));}
   catch(error){return signal.aborted?undefined:{status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};}
  };

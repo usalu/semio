@@ -1,0 +1,57 @@
+[
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference"
+    ],
+    "background": "1",
+    "queue": true
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference"
+    ],
+    "background": null,
+    "queue": false
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference",
+      "--dry-run"
+    ],
+    "background": "1",
+    "queue": false
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=tools"
+    ],
+    "background": "1",
+    "queue": false
+  },
+  {
+    "args": [
+      "cache",
+      "status",
+      "--area=graph-inference"
+    ],
+    "background": "1",
+    "queue": false
+  },
+  {
+    "args": [
+      "cache",
+      "gc",
+      "--area=graph-inference"
+    ],
+    "background": "0",
+    "queue": false
+  }
+]

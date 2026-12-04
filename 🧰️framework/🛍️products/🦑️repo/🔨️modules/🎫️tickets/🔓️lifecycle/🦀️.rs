@@ -159,16 +159,70 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
 
     /// 📖️ Reads one ticket, filling in every derived path.
     pub fn read(&self, id: &TicketId) -> TicketResult<Ticket> {
+        self.read_ticket(id, false)
+    }
+
+    /// 📍️ Reads an addressed ticket visible to a collection listing, without opening sibling documents.
+    pub fn read_listed(&self, id: &TicketId) -> TicketResult<Ticket> {
+        self.read_ticket(id, true)
+    }
+
+    fn read_ticket(&self, id: &TicketId, listed: bool) -> TicketResult<Ticket> {
         let directory = drafts::owned_ticket_path(&self.layout, id)?;
         drafts::existing_ancestry(self.store, &directory)?;
+        if listed { self.read_visible_document(id) } else { self.read_document(id) }
+    }
+
+    fn read_document(&self, id: &TicketId) -> TicketResult<Ticket> {
+        self.read_document_with_text(id).map(|(ticket, _)| ticket)
+    }
+
+    fn read_document_with_text(&self, id: &TicketId) -> TicketResult<(Ticket, String)> {
         let document_path = self.layout.document_path(id);
-        if !self.store.exists(&document_path) {
-            return Err(TicketError::not_found(format!("ticket not found: {document_path}")));
+        match self.store.metadata(&document_path) {
+            None => return Err(TicketError::not_found(format!("ticket not found: {document_path}"))),
+            Some(metadata) if metadata.kind != NodeKind::File => return Err(TicketError::invalid("physical ticket document required")),
+            Some(_) => {}
         }
-        if !self.store.is_file(&document_path) { return Err(TicketError::invalid("physical ticket document required")); }
-        let mut ticket = decode_ticket_document(&self.store.read(&document_path)?)?;
+        let document = self.store.read(&document_path)?;
+        let mut ticket = decode_ticket_document(&document)?;
         self.hydrate(&mut ticket, id);
-        Ok(ticket)
+        Ok((ticket, document))
+    }
+
+    fn read_visible_document(&self, id: &TicketId) -> TicketResult<Ticket> {
+        let missing = || TicketError::not_found(format!("ticket not found: {}", self.layout.document_path(id)));
+        let mut path = self.layout.day_dir(id.year, id.month, id.day);
+        let mut prefix = TicketId::new(id.year, id.month, id.day, "");
+        let mut parent_is_ticket = false;
+        let mut parent_verified = false;
+        let mut current = None;
+        for segment in id.slug.split('/') {
+            if !visible_ticket_segment(segment) || !self.store.entries(&path).is_ok_and(|rows| {
+                rows.iter().any(|entry| entry.kind == NodeKind::Directory && entry.name == segment)
+            }) {
+                return Err(missing());
+            }
+            let candidate = TicketId::new(id.year, id.month, id.day, join_path(&prefix.slug, segment));
+            let document = self.store.metadata(&self.layout.document_path(&candidate));
+            current = None;
+            if parent_is_ticket {
+                if !document.as_ref().is_some_and(|row| row.kind == NodeKind::File) { return Err(missing()); }
+                let ticket = self.read_document(&candidate).map_err(|_| missing())?;
+                if !declares_parent(&ticket.parent, &prefix.slug)
+                    || (!parent_verified && self.read_document(&prefix).is_err()) {
+                    return Err(missing());
+                }
+                current = Some(ticket);
+            } else if document.as_ref().is_some_and(|row| row.kind != NodeKind::File) {
+                return Err(missing());
+            }
+            parent_is_ticket = document.is_some();
+            parent_verified = current.is_some();
+            prefix = candidate;
+            path = join_path(&path, segment);
+        }
+        current.map_or_else(|| self.read_document(id), Ok)
     }
 
     /// 💾️ Writes one ticket back, refusing a status the vocabulary does not carry.
@@ -183,48 +237,142 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
 
     /// ▪️ Every ticket, optionally narrowed to a year, a month and a day.
     pub fn list(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>) -> TicketResult<Vec<Ticket>> {
-        let tickets_dir = self.layout.tickets_dir();
-        if !self.store.exists(&tickets_dir) {
-            return Ok(Vec::new());
+        self.list_matching(year, month, day, |_| true)
+    }
+
+    /// 🧹️ Reads only the documents whose declared slugs pass the collection's filter.
+    pub fn list_matching(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, matches: impl Fn(&str) -> bool) -> TicketResult<Vec<Ticket>> {
+        Ok(self.list_matching_while(year, month, day, matches, || true).unwrap_or_default())
+    }
+
+    /// 🛑️ Returns the matching tickets or stops at the next record boundary when permission to continue ends.
+    pub fn list_matching_while(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, matches: impl Fn(&str) -> bool, permit: impl Fn() -> bool) -> Option<Vec<Ticket>> {
+        let mut tickets = Vec::new();
+        if !permit() { return None; }
+        let stopped = self.visit_ticket_days(year, month, day, false, |y, m, d, path| {
+            if !permit() { return Some(()); }
+            let mut visit = |id: &TicketId, decoded: Option<Ticket>| {
+                if matches(&id.slug) {
+                    if let Some(ticket) = decoded.or_else(|| self.read(id).ok()) { tickets.push(ticket); }
+                }
+                true
+            };
+            let root = TicketId::new(y, m, d, "");
+            if drafts::existing_ancestry(self.store, path).is_ok()
+                && !self.visit_visible(&root, "", None, &mut || permit(), &mut visit) { return Some(()); }
+
+            None
+        });
+        (stopped.is_none() && permit()).then_some(tickets)
+    }
+
+    /// 🏷️ Finds the first listed document with an exact slug in chronological listing order.
+    pub fn first_listed(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, slug: &str) -> Option<Ticket> {
+        self.visit_ticket_days(year, month, day, false, |y, m, d, _| {
+            self.read_listed(&TicketId::new(y, m, d, slug)).ok()
+        })
+    }
+
+    /// 🗂️ Visits dated tickets after a key in chronological and slug-component order.
+    pub fn visit_page(&self, date: [Option<i64>; 3], after: Option<&TicketId>, mut permit: impl FnMut() -> bool, mut visit: impl FnMut(Ticket) -> bool) {
+        let minimum = after.map(|after| [after.year, after.month, after.day]).unwrap_or_default();
+        self.visit_ticket_days_from(date[0], date[1], date[2], false, minimum, |year, month, day, path| {
+            if !permit() { return Some(()); }
+            if drafts::existing_ancestry(self.store, path).is_err() { return None; }
+            let after = after.filter(|_| [year, month, day] == minimum).map_or("", |id| id.slug.as_str());
+            let mut visit_document = |id: &TicketId, decoded: Option<Ticket>| {
+                decoded.or_else(|| self.read(id).ok()).is_none_or(&mut visit)
+            };
+            let root = TicketId::new(year, month, day, "");
+            (!self.visit_visible(&root, after, None, &mut permit, &mut visit_document)).then_some(())
+        });
+    }
+
+    fn visit_visible(&self, parent: &TicketId, after: &str, mut admitted_parent: Option<bool>, permit: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&TicketId, Option<Ticket>) -> bool) -> bool {
+        if !permit() { return false; }
+        let directory = if parent.slug.is_empty() { self.layout.day_dir(parent.year, parent.month, parent.day) } else { self.layout.ticket_dir(parent) };
+        let Ok(entries) = self.store.entries(&directory) else { return true; };
+        for entry in entries {
+            if !permit() { return false; }
+            if entry.kind != NodeKind::Directory || !visible_ticket_segment(&entry.name) { continue; }
+            let slug = if parent.slug.is_empty() { entry.name } else { format!("{}/{}", parent.slug, entry.name) };
+            let ordering = slug.split('/').cmp(after.split('/'));
+            if ordering.is_lt() && !after.strip_prefix(&slug).is_some_and(|tail| tail.starts_with('/')) { continue; }
+            let id = TicketId::new(parent.year, parent.month, parent.day, slug);
+            if drafts::owned_ticket_path(&self.layout, &id).is_err() { continue; }
+            let document = self.store.metadata(&self.layout.document_path(&id));
+            let (decoded, ticket_namespace) = if let Some(known) = admitted_parent.as_mut() {
+                if !document.is_some_and(|row| row.kind == NodeKind::File) { continue; }
+                let Some(ticket) = self.read(&id).ok().filter(|row| declares_parent(&row.parent, &parent.slug)) else { continue; };
+                if !*known {
+                    if self.read(parent).is_err() { return true; }
+                    *known = true;
+                }
+                (Some(ticket), Some(true))
+            } else {
+                match document {
+                    None => (None, None),
+                    Some(row) if row.kind == NodeKind::File => (None, Some(false)),
+                    Some(_) => continue,
+                }
+            };
+            if ticket_namespace.is_some() && ordering.is_gt() && !visit(&id, decoded) { return false; }
+            if !self.visit_visible(&id, after, ticket_namespace, permit, visit) { return false; }
         }
-        let mut tickets: Vec<Ticket> = Vec::new();
-        for year_value in self.dated_children(&tickets_dir, EMOJI_YEAR, year) {
-            let year_path = join_path(&tickets_dir, &format_year_dir(year_value));
-            for month_value in self.dated_children(&year_path, EMOJI_MONTH, month) {
-                let month_path = join_path(&year_path, &format_month_dir(month_value));
-                for day_value in self.dated_children(&month_path, EMOJI_DAY, day) {
-                    let day_path = join_path(&month_path, &format_day_dir(day_value));
-                    for slug in self.slugs_under(&day_path, "") {
-                        let id = TicketId::new(year_value, month_value, day_value, slug);
-                        if let Ok(ticket) = self.read(&id) {
-                            tickets.push(ticket);
-                        }
-                    }
+        true
+    }
+
+    fn visit_ticket_days<R>(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, newest: bool, visit: impl FnMut(i64, i64, i64, &str) -> Option<R>) -> Option<R> {
+        self.visit_ticket_days_from(year, month, day, newest, [i64::MIN; 3], visit)
+    }
+
+    fn visit_ticket_days_from<R>(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, newest: bool, minimum: [i64; 3], mut visit: impl FnMut(i64, i64, i64, &str) -> Option<R>) -> Option<R> {
+        let dates = |path: &str, prefix, pinned| {
+            let mut values = self.dated_children(path, prefix, pinned);
+            if newest { values.reverse(); }
+            values
+        };
+        let tickets = self.layout.tickets_dir();
+        for y in dates(&tickets, EMOJI_YEAR, year).into_iter().filter(|y| *y >= minimum[0]) {
+            let years = join_path(&tickets, &format_year_dir(y));
+            for m in dates(&years, EMOJI_MONTH, month).into_iter().filter(|m| [y, *m] >= [minimum[0], minimum[1]]) {
+                let months = join_path(&years, &format_month_dir(m));
+                for d in dates(&months, EMOJI_DAY, day).into_iter().filter(|d| [y, m, *d] >= minimum) {
+                    if let Some(result) = visit(y, m, d, &join_path(&months, &format_day_dir(d))) { return Some(result); }
                 }
             }
         }
-        Ok(tickets)
+        None
     }
 
-    /// 🔎️ The most recently created ticket whose slug matches, searched newest first.
+    fn newest_ticket(&self, matches: impl Fn(&str) -> bool) -> Option<Ticket> {
+        self.visit_ticket_days(None, None, None, true, |y, m, d, path| {
+            if drafts::existing_ancestry(self.store, path).is_err() { return None; }
+            let mut candidates = Vec::new();
+            self.visit_visible(&TicketId::new(y, m, d, ""), "", None, &mut || true, &mut |id, decoded| {
+                if matches(&id.slug) { candidates.push((id.clone(), decoded)); }
+                true
+            });
+            candidates.sort_unstable_by(|(left, _), (right, _)| left.slug.cmp(&right.slug));
+            candidates.into_iter().rev().find_map(|(id, decoded)| decoded.or_else(|| self.read(&id).ok()))
+        })
+    }
+
+    /// 🔎️ Reads the newest matching ticket, verifying the links of nested candidates.
     pub fn find_by_slug(&self, slug: &str) -> TicketResult<Ticket> {
-        let tickets = self.list(None, None, None)?;
-        for ticket in tickets.iter().rev() {
-            if ticket.slug == slug || base_name(&ticket.slug) == slug {
-                return Ok(ticket.clone());
-            }
-        }
-        Err(TicketError::not_found(format!("ticket not found: {slug}")))
+        let found = if slug.contains('/') {
+            self.visit_ticket_days(None, None, None, true, |y, m, d, _| {
+                self.read_listed(&TicketId::new(y, m, d, slug)).ok()
+            })
+        } else {
+            self.newest_ticket(|candidate| candidate == slug || base_name(candidate) == slug)
+        };
+        found.ok_or_else(|| TicketError::not_found(format!("ticket not found: {slug}")))
     }
 
     /// 🕰️ The newest ticket by date, then by slug.
     pub fn latest(&self) -> TicketResult<Ticket> {
-        let mut tickets = self.list(None, None, None)?;
-        if tickets.is_empty() {
-            return Err(TicketError::not_found("no tickets found"));
-        }
-        tickets.sort_by(|left, right| (right.year, right.month, right.day, &right.slug).cmp(&(left.year, left.month, left.day, &left.slug)));
-        Ok(tickets.remove(0))
+        self.newest_ticket(|_| true).ok_or_else(|| TicketError::not_found("no tickets found"))
     }
 
     /// 🔍️ Every ticket a query keeps, in listing order.
@@ -243,13 +391,16 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         let client = semio_framework_repo_model::resolve_allowed_client(&request.client).map_err(|error| TicketError::invalid(error.to_string()))?;
 
         let (mut year, mut month, mut day) = self.clock.today();
-        if !request.parent.trim().is_empty() {
+        let parent = if request.parent.trim().is_empty() {
+            String::new()
+        } else {
             let parent = self.find_by_slug(request.parent.trim())?;
             year = parent.year;
             month = parent.month;
             day = parent.day;
             slug = format!("{}/{slug}", parent.slug);
-        }
+            parent.slug
+        };
         let id = TicketId::new(year, month, day, slug);
         let ticket_dir = drafts::owned_ticket_path(&self.layout, &id)?;
         drafts::existing_ancestry(self.store, &ticket_dir)?;
@@ -257,11 +408,6 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             return Err(TicketError::conflict(format!("ticket folder already exists: {ticket_dir}")));
         }
         let draft = drafts::prepare(self.store, &self.layout, &id, &request.draft)?;
-        self.store.create_directory(&ticket_dir)?;
-        let mut journal = TransactionJournal::default();
-        self.store.write(&self.layout.important_path(&id), "")?;
-        journal.record("create-important", &self.layout.important_path(&id), "ok");
-
         let mut ticket = Ticket {
             year,
             month,
@@ -274,7 +420,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             summary: String::new(),
             management: None,
             goal: request.goal.clone(),
-            parent: request.parent.clone(),
+            parent,
             plan: None,
             sessions: Vec::new(),
             interactions: vec![Interaction {
@@ -298,6 +444,10 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         append_session_id(&mut ticket, &request.session);
         apply_ticket_plan_from_ids(self.store, &self.roots, &mut ticket, self.mcp_client, &request.plan_id, &request.spec_id)?;
 
+        self.store.create_directory_exclusive(&ticket.folder_path)?;
+        let mut journal = TransactionJournal::default();
+        self.store.write(&ticket.important_path, "")?;
+        journal.record("create-important", &ticket.important_path, "ok");
         drafts::attach(self.store, draft)?;
         let mut warnings: Vec<String> = Vec::new();
         if !request.no_issue && !request.no_management {
@@ -309,7 +459,7 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         self.emit_ticket_event(
             semio_framework_repo_events::TICKET_OPEN_ENDED,
             &id,
-            serde_json::json!({ "title": ticket.title, "prompt": request.prompt, "llm": llm, "effort": effort, "client": client, "goal": request.goal, "parent": request.parent }),
+            serde_json::json!({ "title": ticket.title, "prompt": request.prompt, "llm": llm, "effort": effort, "client": client, "goal": request.goal, "parent": ticket.parent }),
         );
         Ok(self.outcome(&id, &ticket, journal, warnings))
     }
@@ -447,7 +597,9 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         let llm = request.llm.as_ref().map(|value| resolve_optional(value, semio_framework_repo_model::resolve_allowed_llm)).transpose()?;
         let effort = request.effort.as_ref().map(|value| resolve_optional(value, semio_framework_repo_model::resolve_allowed_effort)).transpose()?;
         let client = request.client.as_ref().map(|value| semio_framework_repo_model::resolve_allowed_client(value).map_err(|error| TicketError::invalid(error.to_string()))).transpose()?;
-        let mut ticket = self.read(&id)?;
+        let directory = drafts::owned_ticket_path(&self.layout, &id)?;
+        drafts::existing_ancestry(self.store, &directory)?;
+        let (mut ticket, original) = self.read_document_with_text(&id)?;
         let mut journal = TransactionJournal::default();
         let mut next_id = id.clone();
         if let Some(title) = request.title.as_ref() {
@@ -456,15 +608,6 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             let mut slug = ticket_slug_from_title(title)?;
             if let Some(parent) = id.parent_slug() { slug = format!("{parent}/{slug}"); }
             next_id = TicketId::new(id.year, id.month, id.day, slug);
-            if next_id.slug != id.slug {
-                let target = drafts::owned_ticket_path(&self.layout, &next_id)?;
-                drafts::existing_ancestry(self.store, &target)?;
-                if self.store.exists(&target) { return Err(TicketError::conflict(format!("ticket folder already exists: {target}"))); }
-                let source = drafts::owned_ticket_path(&self.layout, &id)?;
-                drafts::projection(self.store, &source, &target)?;
-                self.store.rename(&source, &target)?;
-                journal.record("rename", &target, "ok");
-            }
             ticket.title = title.to_string();
         }
         if let Some(description) = request.description.as_ref() { ticket.description = description.clone(); }
@@ -476,7 +619,9 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
             if let Some(value) = effort { interaction.effort = value; }
             if let Some(value) = client { interaction.client = value; }
         }
-        self.hydrate(&mut ticket, &next_id); self.save(&ticket)?;
+        self.hydrate(&mut ticket, &next_id);
+        if next_id == id { self.save(&ticket)?; }
+        else { self.retitle(&id, &next_id, &ticket, original, &mut journal)?; }
         journal.record("save", &ticket.json_path, "ok");
         let mut warnings = Vec::new();
         if request.title.is_some() && !request.no_management {
@@ -486,6 +631,53 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         }
         self.emit_ticket_event(semio_framework_repo_events::TICKET_CHANGE_ENDED, &next_id, serde_json::json!({ "title": ticket.title, "goal": ticket.goal }));
         Ok(self.outcome(&next_id, &ticket, journal, warnings))
+    }
+
+    fn retitle(&self, id: &TicketId, next: &TicketId, ticket: &Ticket, original: String, journal: &mut TransactionJournal) -> TicketResult<()> {
+        let source = drafts::owned_ticket_path(&self.layout, id)?;
+        let target = drafts::owned_ticket_path(&self.layout, next)?;
+        drafts::existing_ancestry(self.store, &target)?;
+        if self.store.exists(&target) { return Err(TicketError::conflict(format!("ticket folder already exists: {target}"))); }
+        drafts::projection(self.store, &source, &target)?;
+        let mut writes = Vec::new();
+        let mut failure = None;
+        if self.read_listed(id).is_ok() {
+            self.visit_visible(id, "", Some(true), &mut || true, &mut |child, decoded| {
+                let Some(decoded) = decoded else { return true; };
+                let (mut row, original) = match self.read_document_with_text(child) {
+                    Ok(current) if current.0.parent == decoded.parent => current,
+                    Ok(_) => { failure = Some(TicketError::conflict(format!("ticket parent changed during rename: {}", decoded.json_path))); return false; }
+                    Err(error) => { failure = Some(error); return false; }
+                };
+                let suffix = child.slug.strip_prefix(&id.slug).expect("owned descendant");
+                let moved = TicketId::new(id.year, id.month, id.day, format!("{}{suffix}", next.slug));
+                let former = row.json_path.clone();
+                row.parent = moved.parent_slug().expect("descendant has immediate parent");
+                self.hydrate(&mut row, &moved);
+                writes.push((former, row.json_path.clone(), original, encode_ticket_document(&row)));
+                true
+            });
+        }
+        if let Some(error) = failure { return Err(error); }
+        let former = self.layout.document_path(id);
+        writes.push((former, ticket.json_path.clone(), original, encode_ticket_document(ticket)));
+        self.store.rename(&source, &target)?;
+        journal.record("rename", &target, "ok");
+        let mut attempted = 0;
+        for (_, path, original, updated) in &writes {
+            let result = if self.store.is_file(path) && self.store.read(path).is_ok_and(|text| text == *original) {
+                attempted += 1;
+                self.store.write(path, updated)
+            } else {
+                Err(TicketError::conflict(format!("ticket changed during rename: {path}")))
+            };
+            if let Err(error) = result {
+                self.store.rename(&target, &source).map_err(|rollback| TicketError::store(format!("{error}; rollback rename: {rollback}")))?;
+                let repairs: Vec<String> = writes[..attempted].iter().filter_map(|(path, _, text, _)| self.store.write(path, text).err().map(|error| error.message)).collect();
+                return if repairs.is_empty() { Err(error) } else { Err(TicketError::store(format!("{error}; restore ticket documents: {}", repairs.join(", ")))) };
+            }
+        }
+        Ok(())
     }
 
     /// 🗑️ Deletes the remote issue before removing this exact owned ticket subtree.
@@ -536,23 +728,16 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         values
     }
 
-    fn slugs_under(&self, day_path: &str, prefix: &str) -> Vec<String> {
-        let root = if prefix.is_empty() { day_path.to_string() } else { join_path(day_path, prefix) };
-        let Ok(entries) = self.store.entries(&root) else { return Vec::new() };
-        let mut slugs: Vec<String> = Vec::new();
-        for entry in entries {
-            if entry.kind != NodeKind::Directory || entry.name.starts_with('.') || SKIPPED_WALK_DIRS.contains(&entry.name.as_str()) {
-                continue;
-            }
-            let slug = if prefix.is_empty() { entry.name.clone() } else { format!("{prefix}/{}", entry.name) };
-            if self.store.exists(&join_path(&join_path(day_path, &slug), TICKET_DOCUMENT_NAME)) {
-                slugs.push(slug);
-            } else {
-                slugs.extend(self.slugs_under(day_path, &slug));
-            }
-        }
-        slugs
-    }
+}
+
+fn visible_ticket_segment(segment: &str) -> bool {
+    drafts::segment(segment) && !segment.starts_with('.') && segment != TICKET_GENERATED_DIRECTORY
+        && segment != IMPORTANT_DIR_NAME && !SKIPPED_WALK_DIRS.contains(&segment)
+}
+
+fn declares_parent(declared: &str, parent: &str) -> bool {
+    let declared = declared.trim();
+    declared == parent || parent.rsplit_once('/').is_some_and(|(_, name)| declared == name)
 }
 
 fn resolve_optional(value: &str, resolve: fn(&str) -> Result<String, semio_framework_repo_model::ModelError>) -> TicketResult<String> {

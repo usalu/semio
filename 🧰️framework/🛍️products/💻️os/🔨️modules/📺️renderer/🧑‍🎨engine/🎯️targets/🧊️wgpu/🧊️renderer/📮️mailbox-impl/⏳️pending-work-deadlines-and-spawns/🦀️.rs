@@ -259,6 +259,11 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                     semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).settle_pump_step().await;
                 }
             }
+            if let Some(owner) = execution.owner_mut() {
+                if let (Some(cursor), Some(interaction)) = (owner.cursor.as_mut(), owner.interaction.as_mut()) {
+                    cursor.observe_pending_settle(|| semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).settle_pump_pending());
+                }
+            }
             if !execution.finish() {
                 mailbox.record_frame_fault("frame deferred execution handback faulted");
             }

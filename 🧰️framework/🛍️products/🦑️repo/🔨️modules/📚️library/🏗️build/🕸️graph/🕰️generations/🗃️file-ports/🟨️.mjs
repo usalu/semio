@@ -16,6 +16,7 @@ export function createNodeFilePortV1(){
    return true;
   },
   async names(directory){try{return await readdir(directory);}catch(error){if(error?.code==="ENOENT")return[];throw error;}},
+  async modifiedAt(path){try{const status=await lstat(path);return status.isFile()?status.mtimeMs:undefined;}catch(error){if(error?.code==="ENOENT"||error?.code==="ENOTDIR")return undefined;throw error;}},
   async list(directory){
    let names;try{names=await readdir(directory);}catch(error){if(error?.code==="ENOENT")return[];throw error;}
    const rows=await Promise.all(names.map(async name=>{try{const status=await lstat(join(directory,name));return status.isFile()?{name,modifiedMs:status.mtimeMs,bytes:status.size}:undefined;}catch(error){if(error?.code==="ENOENT")return undefined;throw error;}}));

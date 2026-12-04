@@ -1,0 +1,20 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Native repository installation generation",
+ "$defs":{
+  "Protocol":{"const":{"version":1,"domain":"semio.repo.installation.v1","releaseDomain":"semio.repo.installation.release.v1","directory":"g","receipt":"pair.json","pointer":"current.json","dispatch":"dispatch.json","nativeDispatch":"dispatch-native.json","pendingDispatch":"dispatch-pending.json","publishFlag":"--semio-publish-installation","userPathFlag":"--user-path","lock":"install.lock","stage":"stage","maximumRecordBytes":4096}},
+  "Digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+  "Pair":{"type":"object","additionalProperties":false,"required":["version","platform","frontend","backend"],"properties":{
+   "version":{"const":1},"platform":{"enum":["darwin","linux","win32"]},"frontend":{"$ref":"#/$defs/Digest"},"backend":{"anyOf":[{"$ref":"#/$defs/Digest"},{"type":"null"}]}
+  }},
+  "ReleasePair":{"type":"object","additionalProperties":false,"required":["version","platform","frontend","backend","release"],"properties":{
+   "version":{"const":1},"platform":{"enum":["darwin","linux","win32"]},"frontend":{"$ref":"#/$defs/Digest"},"backend":{"type":"null"},"release":{"$ref":"#/$defs/Digest"}
+  }},
+  "Activation":{"type":"object","additionalProperties":false,"required":["version","generation","source","mode"],"properties":{
+   "version":{"const":1},"generation":{"$ref":"#/$defs/Digest"},"source":{"type":"string","minLength":1,"maxLength":256},"mode":{"enum":["prototype","release"]}
+  }},
+  "Dispatch":{"type":"object","additionalProperties":false,"required":["version","generation","digest"],"properties":{
+   "version":{"const":1},"generation":{"$ref":"#/$defs/Digest"},"digest":{"$ref":"#/$defs/Digest"}
+  }}
+ }
+}

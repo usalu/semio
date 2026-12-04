@@ -1,0 +1,48 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-hub-stdio-cad-viewers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Owned Stdio CAD viewer runtime instances"
+
+[lints]
+workspace = true
+
+[package.metadata.semio]
+role = "hub"
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+# 🧩️ Composition Dependencies
+semio-s-artifact-stdio-step = { workspace = true }
+semio-s-artifact-stdio-step-snapshot = { workspace = true }
+semio-s-artifact-stdio-step-mutations = { workspace = true }
+semio-s-artifact-stdio-step-base-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc1 = { workspace = true }
+semio-s-artifact-stdio-step-cc2 = { workspace = true }
+semio-s-artifact-stdio-step-cc3 = { workspace = true }
+semio-s-artifact-stdio-step-cc4 = { workspace = true }
+semio-s-artifact-stdio-step-cc5 = { workspace = true }
+semio-s-artifact-stdio-step-cc6 = { workspace = true }
+semio-s-artifact-stdio-step-cc1-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc2-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc3-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc4-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc5-editor = { workspace = true }
+semio-s-artifact-stdio-step-cc6-editor = { workspace = true }
+semio-s-artifact-stdio-dwg = { workspace = true }
+semio-s-artifact-stdio-dwg-editor = { workspace = true }
+semio-s-artifact-stdio-dwg-editor-ac1018 = { workspace = true }
+semio-s-artifact-stdio-dwg-snapshot = { workspace = true }
+semio-s-artifact-stdio-dwg-mutations = { workspace = true }
+semio-s-artifact-stdio-dxf = { workspace = true }
+# /🧩️ Composition Dependencies

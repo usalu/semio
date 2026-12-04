@@ -1,12 +1,12 @@
 //! 🧮️ Recalculation of formula caches after an edit — the one shared helper every cell-editing path (typed draft, details pane) appends to its user mutations, so a single command carries the edit and the caches it makes stale.
 
 use super::*;
-pub use super::canonical_edit::ArrayCreationPreview;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::calculation::{affected_array_formula_evaluations, recalculate_after_edit_with_refreshed_arrays, XlsxArrayFormulaRange};
-use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{array_groups::array_formula_groups, xlsx_worksheet_root_for_cell};
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxWorkbook;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_defined_names;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::shared_formula::rewrite_sheet_references;
+pub use super::canonical_edit::{ArrayAnchorPlacement, ArrayCreationPreview};
+use semio_s_artifact_stdio_xlsx_base_calculation::{affected_array_formula_evaluations, recalculate_after_edit_with_refreshed_arrays, XlsxArrayFormulaRange};
+use xlsx_inferences::cell_address::{array_groups::array_formula_groups, xlsx_worksheet_root_for_cell};
+use xlsx_model::snapshot::XlsxWorkbook;
+use xlsx_model::inferences::workbook::project_defined_names;
+use xlsx_model::shared_formula::rewrite_sheet_references;
 
 /// 🧮️ Appends one `SetCell` per formula whose cache the `mutations` make stale, each addressed in the state its predecessors leave behind; a sequence that cannot be applied or projected is returned unchanged.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -250,7 +250,3 @@ pub fn xlsx_remove_sheet_mutations(snapshot: &XlsxSnapshot, name: &str) -> Resul
     Ok(vec![remove])
 }
 //#endregion 🔖️SheetReferences
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

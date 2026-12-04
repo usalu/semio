@@ -16,6 +16,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -243,3 +244,132 @@ func TestRegistryOfALaterContractIsRefusedWithTheInstallCommand(t *testing.T) {
 }
 
 // #endregion 🗂️Registry
+
+// 🗂️ The retained launcher reports which live revisions its decoder accepts.
+func TestRegistryNativeRevisionOracle(t *testing.T) {
+	var rows []struct {
+		Name, Op string
+		Path     []any
+		Value    any
+		Go       bool
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🧪️tests/🔣️.json", &rows)
+	raw, err := os.ReadFile(filepath.Join(testRoot(t), RegistryPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		t.Run(row.Name, func(t *testing.T) {
+			var registry any
+			if err := json.Unmarshal(raw, &registry); err != nil {
+				t.Fatal(err)
+			}
+			if row.Op == "set" || row.Op == "remove" {
+				target := registry
+				for _, step := range row.Path[:len(row.Path)-1] {
+					if key, ok := step.(string); ok {
+						target = target.(map[string]any)[key]
+					} else {
+						target = target.([]any)[int(step.(float64))]
+					}
+				}
+				last := row.Path[len(row.Path)-1]
+				if row.Op == "remove" {
+					delete(target.(map[string]any), last.(string))
+				} else if key, ok := last.(string); ok {
+					target.(map[string]any)[key] = row.Value
+				} else {
+					target.([]any)[int(last.(float64))] = row.Value
+				}
+			}
+			encoded, err := json.Marshal(registry)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if row.Op == "duplicate" {
+				encoded = append([]byte(`{"contract":1,`), encoded[1:]...)
+			}
+			if _, err := DecodeRegistry("fixture", encoded); (err == nil) != row.Go {
+				t.Fatalf("unexpected retained launcher decoding: %v", err)
+			}
+		})
+	}
+}
+
+// 🤝 The retained launcher decodes the handoff's exact bytes only under its bound checkout.
+func TestRegistryVerifiedHandoff(t *testing.T) {
+	var rows []struct {
+		Name, Source string
+		Accepted     bool
+	}
+	readFixture(t, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🧪️tests/handoff.json", &rows)
+	source, err := os.ReadFile(filepath.Join(testRoot(t), RegistryPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		t.Run(row.Name, func(t *testing.T) {
+			folder := t.TempDir()
+			root := filepath.Join(folder, "sealed")
+			authority := filepath.Join(root, RegistryPath)
+			place := func(path string, data []byte) {
+				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, data, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			place(authority, source)
+			digest := sha256.Sum256(source)
+			envelope, err := json.Marshal(registryHandoff{Root: root, SHA256: hex.EncodeToString(digest[:])})
+			if err != nil {
+				t.Fatal(err)
+			}
+			proof, err := parseRegistryHandoff(string(envelope))
+			if err != nil {
+				t.Fatal(err)
+			}
+			current := root
+			placeLink := func(from, to string) {
+				if err := os.Symlink(from, to); err != nil {
+					if runtime.GOOS == "windows" {
+						t.Skip("symbolic link privilege required")
+					}
+					t.Fatal(err)
+				}
+			}
+			switch row.Source {
+			case "alias":
+				current = filepath.Join(folder, "alias")
+				placeLink(root, current)
+			case "foreign":
+				current = filepath.Join(folder, "foreign")
+				place(filepath.Join(current, RegistryPath), source)
+			case "reformatted":
+				mutated := append([]byte("\n"), source...)
+				if err := os.WriteFile(authority, mutated, 0600); err != nil {
+					t.Fatal(err)
+				}
+			case "symlink":
+				target := filepath.Join(folder, "registry.json")
+				place(target, source)
+				if err := os.Remove(authority); err != nil {
+					t.Fatal(err)
+				}
+				placeLink(target, authority)
+			}
+			_, err = decodeRegistryAt(current, proof)
+			if row.Accepted {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				var failure RegistryError
+				if !errors.As(err, &failure) || failure.Kind != "changed" {
+					t.Fatalf("unbound registry was accepted: %v", err)
+				}
+			}
+		})
+	}
+}

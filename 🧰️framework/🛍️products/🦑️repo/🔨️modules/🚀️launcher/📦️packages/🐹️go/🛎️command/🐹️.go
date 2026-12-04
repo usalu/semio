@@ -22,6 +22,9 @@ import (
 
 // 🏡️Root selects the same explicit or nearest paired workspace for every native launcher frontend.
 func (h Host) Root() (string, error) {
+	if start := SelectedRoot(); start != "" {
+		return resolveRoot(start, 1)
+	}
 	start, err := StartDirectory(h.Env, h.Getwd)
 	if err != nil {
 		return "", err
@@ -41,6 +44,16 @@ func (h Host) ReportRoot(err error) int {
 	default:
 		h.Stderr(builtin(Builtin["unexpected"], map[string]string{"reason": err.Error()}))
 	}
+	return 2
+}
+
+// 📣️ReportInvocation prints a selector or registry-binding refusal.
+func (h Host) ReportInvocation(err error) int {
+	var registry RegistryError
+	if errors.As(err, &registry) {
+		return h.ReportRegistry(err)
+	}
+	h.Stderr(err.Error())
 	return 2
 }
 

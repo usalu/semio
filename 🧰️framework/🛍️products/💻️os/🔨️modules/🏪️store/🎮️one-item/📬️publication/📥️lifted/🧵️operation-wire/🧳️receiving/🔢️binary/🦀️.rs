@@ -214,5 +214,5 @@ fn admit<M:OpBinaryReceiving+Sync+Send+'static>(wire:&mut Option<RetainedOwnedPr
 }
 impl<M:OpBinaryReceiving+Sync+Send+'static> OriginalOperationReceivingAdmission<M> where M::Receiving:Send{
  /// 🔢️ The admission of a vocabulary whose persisted operations are binary-encoded.
- pub fn binary(batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer<M>)->Self{Self{batch_retirement,demands:demands::<M>,admit:admit::<M>,pack_value:None}}
+ pub fn binary(batch_retirement:crate::lifted_member_owned_batch::BatchRetirementIssuer<M>)->Self{Self{batch_retirement,demands:demands::<M>,admit:admit::<M>,pack_value:None,raw_pack_value:false}}
 }

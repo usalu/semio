@@ -31,11 +31,11 @@ test("a stage that waits for the fleet leaves a want with its arguments and the 
  await loop([...cases.evidence[0]!.lines],{ceilingMegabytes:6553,self:"g1-m07",peers:()=>peers,want:()=>{throw Error("store gone");}},2);
 });
 
-test("the production ports write the want into the group store and read the group server as a peer",()=>{
+test("the production ports write the want into the group store and read the group server as a peer",async()=>{
  const store=mkdtempSync(join(tmpdir(),"ready-pp-store-"));scratch.push(store);
  const origins=join(store,"v1","origins");
  for(const[origin,rows]of Object.entries({"g1-server":{"memory.json":{version:1,atMs:Date.now(),host:{totalMegabytes:32768}}},"g1-m01":{"memory.json":{version:1,atMs:Date.now(),host:{totalMegabytes:16384}},"ready.json":{ready:true,updatedMs:Date.now()}}})){mkdirSync(join(origins,origin),{recursive:true});for(const[name,value]of Object.entries(rows))writeFileSync(join(origins,origin,name),JSON.stringify(value));}
- const written:{file:string;text:string}[]=[],ports=createReadyPortsV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m07",group:"g1",writer:{write:(file,text)=>{written.push({file,text});},flush:async()=>undefined,pending:()=>0},say:()=>undefined});
+ const written:{file:string;text:string}[]=[],ports=await createReadyPortsV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store},origin:"g1-m07",group:"g1",writer:{write:(file,text)=>{written.push({file,text});},flush:async()=>undefined,pending:()=>0},say:()=>undefined});
  expect(ports.plan!.peers().map(row=>[row.origin,row.ceilingMegabytes,row.ready]).sort()).toEqual([["g1-m01",6553,true],["g1-server",8192,true]]);
  ports.plan!.want!({neededMegabytes:7242,arguments:["run","a:build"]});
  expect(written.length).toBe(1);

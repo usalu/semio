@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 )
 
 // #region 📖️CatalogueModel
@@ -45,10 +46,11 @@ type CatalogueFlag struct {
 
 // 🧩️CatalogueSubcommand is one subcommand row; `Flags` is nil when the catalogue names no flags for it.
 type CatalogueSubcommand struct {
-	Name     string    `json:"name"`
-	Synopsis string    `json:"synopsis"`
-	Summary  Text      `json:"summary"`
-	Flags    *[]string `json:"flags"`
+	Name     string       `json:"name"`
+	Synopsis string       `json:"synopsis"`
+	Summary  Text         `json:"summary"`
+	Flags    *[]string    `json:"flags"`
+	Remote   *FleetRemote `json:"remote"`
 }
 
 // ⚙️CatalogueOperation is one operation row.
@@ -63,6 +65,7 @@ type CatalogueOperation struct {
 	Cancellable     bool                  `json:"cancellable"`
 	Flags           []string              `json:"flags"`
 	Subcommands     []CatalogueSubcommand `json:"subcommands"`
+	Remote          *FleetRemote          `json:"remote"`
 }
 
 // 📖️Catalogue is the neutral operations catalogue; members the model does not read are ignored so the catalogue may grow.
@@ -259,6 +262,7 @@ type Policy struct {
 	Limits       PolicyLimits                 `json:"limits"`
 	Tools        []PolicyTool                 `json:"tools"`
 	Excluded     []PolicyExcluded             `json:"excluded"`
+	Fleet        *FleetPolicy                 `json:"fleet"`
 }
 
 // 🏗️ParsePolicy reads the exposure policy; an unknown member is refused because the policy is authored here.
@@ -305,6 +309,8 @@ type Input struct {
 	Description string
 	Variable    string
 	Agent       bool
+	RemoteList  string
+	MaxLength   int
 }
 
 // 📌️Bound is a flag the server fixes: it is not an input.
@@ -327,6 +333,7 @@ type BuildTool struct {
 	Limits           PolicyLimits
 	Priority         string
 	PriorityVariable string
+	Remote           string
 }
 
 // 🌐️flagProperty names the input of a flag: `--dry-run` is `dry_run`.
@@ -387,7 +394,6 @@ func enumOf(valueName string) []string {
 	}
 	return values
 }
-
 
 // 🧮️Derive builds every exposed tool from the catalogue and the policy, and refuses a policy that names something the catalogue does not have, a flag no row accepts, or a row that is neither exposed nor excluded.
 func Derive(catalogue Catalogue, policy Policy) ([]BuildTool, error) {
@@ -576,6 +582,18 @@ func Derive(catalogue Catalogue, policy Policy) ([]BuildTool, error) {
 	if err := checkCoverage(catalogue, policy, tools); err != nil {
 		return nil, err
 	}
+	remote, _, err := deriveFleet(catalogue, policy)
+	if err != nil {
+		return nil, err
+	}
+	for _, tool := range remote {
+		if seen[tool.Name] {
+			return nil, fmt.Errorf("mcp: duplicate tool %q", tool.Name)
+		}
+		seen[tool.Name] = true
+		tools = append(tools, tool)
+	}
+
 	sort.Slice(tools, func(left, right int) bool { return tools[left].Name < tools[right].Name })
 	return tools, nil
 }
@@ -626,6 +644,12 @@ func flagInput(row CatalogueFlag, override PolicyFlagType, required bool, fallba
 	case override.Type == "integer":
 		input.Kind, input.Minimum, input.Maximum = InputInteger, override.Minimum, override.Maximum
 		schema.Type, schema.Minimum, schema.Maximum = "integer", override.Minimum, override.Maximum
+	case override.Type == "enum":
+		if len(override.Items) == 0 {
+			return Input{}, Schema{}, fmt.Errorf("mcp: flag %s has no closed value set", row.Name)
+		}
+		input.Kind, input.Items = InputEnum, override.Items
+		schema.Type, schema.Enum = "string", override.Items
 	case override.Type == "list":
 		items := override.Items
 		if override.Closed {
@@ -709,6 +733,11 @@ func checkCoverage(catalogue Catalogue, policy Policy, tools []BuildTool) error 
 	accounted := map[row]string{}
 	for _, tool := range tools {
 		accounted[row{tool.Operation, tool.Subcommand}] = "exposed"
+	}
+	if policy.Fleet != nil {
+		if operation, ok := catalogue.operation("fleet"); ok && slices.ContainsFunc(operation.Subcommands, func(sub CatalogueSubcommand) bool { return sub.Name == "run" }) {
+			accounted[row{"fleet", "run"}] = "typed fleet routes"
+		}
 	}
 	for _, exclusion := range policy.Excluded {
 		key := row{exclusion.Operation, exclusion.Subcommand}
@@ -806,7 +835,22 @@ func (tool BuildTool) Plan(raw json.RawMessage) (Invocation, error) {
 		sort.Strings(names)
 		return Invocation{}, refuse("unknown arguments: %s (accepted: %s)", strings.Join(unknown, ", "), strings.Join(names, ", "))
 	}
+	if tool.Remote != "" {
+		for _, value := range values {
+			if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+				return Invocation{}, refuse("fleet argument values cannot be null")
+			}
+		}
+		var worker string
+		_ = json.Unmarshal(values["worker"], &worker)
+		if _, present := values["headroom_megabytes"]; present && worker != "any" {
+			return Invocation{}, refuse("headroom_megabytes requires worker any")
+		}
+	}
 	invocation := Invocation{Environment: map[string]string{}, Values: values}
+	if tool.Remote != "" {
+		invocation.Environment["SEMIO_FLEET_RUN_WIRE"] = "1"
+	}
 	if tool.Priority != "" {
 		invocation.Environment[tool.PriorityVariable] = tool.Priority
 	}
@@ -826,6 +870,12 @@ func (tool BuildTool) Plan(raw json.RawMessage) (Invocation, error) {
 			continue
 		}
 		switch {
+		case input.RemoteList != "":
+			words, err := fleetList(value, input, tool.Schema.InputSchema.Properties[input.Name], tool.Limits.MaxArgumentBytes)
+			if err != nil {
+				return Invocation{}, err
+			}
+			trailing = append(trailing, words...)
 		case input.Positional && input.Kind == InputArgv:
 			var words []string
 			if err := json.Unmarshal(value, &words); err != nil || len(words) == 0 || len(words) > tool.Limits.MaxArguments {
@@ -890,6 +940,9 @@ func (tool BuildTool) Plan(raw json.RawMessage) (Invocation, error) {
 	if tool.Subcommand != "" {
 		argv = append(argv, tool.Subcommand)
 	}
+	if tool.Remote != "" {
+		argv = append(argv, strings.Fields(tool.Remote)...)
+	}
 	argv = append(argv, positional...)
 	for _, bound := range tool.Bound {
 		if bytes.Equal(bytes.TrimSpace(bound.Value), []byte("true")) {
@@ -916,7 +969,7 @@ func decodeText(value json.RawMessage, input Input, limit int) (string, error) {
 	if err := json.Unmarshal(value, &text); err != nil {
 		return "", refuse("%s must be a string", input.Name)
 	}
-	if text == "" || checkWord(text, limit) != nil {
+	if text == "" || checkWord(text, limit) != nil || (input.MaxLength != 0 && len(utf16.Encode([]rune(text))) > input.MaxLength) {
 		return "", refuse("%s must be a non-empty string without control characters, at most %d bytes", input.Name, limit)
 	}
 	if input.Kind == InputEnum && !contains(input.Items, text) {

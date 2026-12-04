@@ -5,6 +5,7 @@ export interface TakenMemoStatsV1{readonly entries:number;readonly remembered:nu
 export interface TakenMemoV1{
  remember(name:string,entry:{key:string;project:unknown;rows:readonly unknown[]}):boolean;
  evictReferencing(paths:readonly string[],options?:{exact?:boolean}):number;
+ countReferencing(paths:readonly string[]):number;
  replay(wanted:Iterable<{name:string;key:string}>,options?:{signal?:AbortSignal}):Promise<TakenOwnerV1[]>;
  trustSurvivors():number;
  distrust():number;

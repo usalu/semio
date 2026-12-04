@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "owner": "compile-cache-products",
+  "maximumUnits": 32,
+  "maximumDepth": 64,
+  "environment": "SEMIO_CACHE_INODE_PRESSURE_V1",
+  "developmentEnvironment": "SEMIO_INODE_PRESSURE_DEVELOPMENT",
+  "vectors": [
+    {"id":"eligible", "sameDevice":true, "free":4, "floor":10, "held":false, "quiet":true, "pinned":false, "mounted":false, "select":true},
+    {"id":"floor", "sameDevice":true, "free":10, "floor":10, "held":false, "quiet":true, "pinned":false, "mounted":false, "select":false},
+    {"id":"device", "sameDevice":false, "free":4, "floor":10, "held":false, "quiet":true, "pinned":false, "mounted":false, "select":false},
+    {"id":"unknown", "sameDevice":true, "free":null, "floor":10, "held":false, "quiet":true, "pinned":false, "mounted":false, "select":false},
+    {"id":"held", "sameDevice":true, "free":4, "floor":10, "held":true, "quiet":true, "pinned":false, "mounted":false, "select":false},
+    {"id":"recent", "sameDevice":true, "free":4, "floor":10, "held":false, "quiet":false, "pinned":false, "mounted":false, "select":false},
+    {"id":"pinned", "sameDevice":true, "free":4, "floor":10, "held":false, "quiet":true, "pinned":true, "mounted":false, "select":false},
+    {"id":"mount", "sameDevice":true, "free":4, "floor":10, "held":false, "quiet":true, "pinned":false, "mounted":true, "select":false}
+  ]
+}

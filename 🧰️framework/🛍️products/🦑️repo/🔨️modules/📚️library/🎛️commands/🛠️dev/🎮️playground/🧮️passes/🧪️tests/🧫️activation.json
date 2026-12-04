@@ -1,0 +1,77 @@
+{
+  "required": [
+    "host",
+    "extension"
+  ],
+  "cases": [
+    {
+      "id": "warm-partial",
+      "receipt": {
+        "variant": "selected",
+        "profile": "prototype",
+        "plugins": [
+          {
+            "pluginId": "host"
+          }
+        ]
+      },
+      "shouldActivate": true
+    },
+    {
+      "id": "warm-complete",
+      "receipt": {
+        "variant": "selected",
+        "profile": "prototype",
+        "plugins": [
+          {
+            "pluginId": "extension"
+          },
+          {
+            "pluginId": "host"
+          },
+          {
+            "pluginId": "other"
+          }
+        ]
+      },
+      "shouldActivate": false
+    },
+    {
+      "id": "wrong-variant",
+      "receipt": {
+        "variant": "alternate",
+        "profile": "prototype",
+        "plugins": [
+          {
+            "pluginId": "extension"
+          },
+          {
+            "pluginId": "host"
+          }
+        ]
+      },
+      "shouldActivate": true
+    },
+    {
+      "id": "wrong-mode",
+      "receipt": {
+        "variant": "selected",
+        "profile": "release",
+        "plugins": [
+          {
+            "pluginId": "extension"
+          },
+          {
+            "pluginId": "host"
+          }
+        ]
+      },
+      "shouldActivate": true
+    },
+    {
+      "id": "missing",
+      "receipt": null,
+      "shouldActivate": true
+    }
+  ]
+}

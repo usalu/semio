@@ -430,6 +430,8 @@ export const stepU = async (_ctx: object) => {
     const describe = (row: UniversalControl) => `${row.role} "${row.name}" [${row.pointer}] value=${row.value ?? ""}${row.min !== null ? ` min=${row.min}` : ""}${row.max !== null ? ` max=${row.max}` : ""}${row.step !== null ? ` step=${row.step}` : ""}${row.options !== null ? ` options=${row.options}` : ""}${row.disabled ? " [read-only]" : ""}`;
     verdict("u3-edit-opens-an-editor-with-contract-controls", begun.band?.stage === "editing" && inventory.length > 0, { mutation: target.label, via: begun.via, band: begun.band?.text?.slice(0, 140) ?? null, controls: inventory.length, inventory: inventory.map(describe), offers: offers.slice(0, 8), reading: "Edit on a mutation row opens the session (band `editing`) and the history editor with at least one input control of a contract role; the inventory is the per-editor evidence that the leaf's inputs carry UI metadata" });
     let open = begun.band?.stage === "editing" && inventory.length > 0;
+    let lastOpen = begun;
+    let previousExit: boolean | null = null;
     const roles = [...new Set(inventory.filter((row) => !row.disabled).map((row) => row.role))];
     for (const role of open ? roles : []) {
       const name = `u-control-${role.replace(/\s+/gu, "-")}`;
@@ -462,8 +464,9 @@ export const stepU = async (_ctx: object) => {
           await pressBand("discard");
           await sleep(900);
         }
-        if (await band()) await exitSession();
-        open = (await beginEditOf(target.key)).band?.stage === "editing";
+        previousExit = (await band()) ? (await exitSession()).ok : null;
+        lastOpen = await beginEditOf(target.key);
+        open = lastOpen.band?.stage === "editing";
       }
       operated[role] = { acknowledged, attempts: attemptsOfRole };
       const refused = attemptsOfRole.some((row) => Array.isArray(row.refusedWith));
@@ -471,7 +474,7 @@ export const stepU = async (_ctx: object) => {
       else if (role === "reference list" && !acknowledged && !refused) note(`${name}-NOT-OPERABLE`, { attempts: attemptsOfRole, reading: "the reference list holds no chip to remove and Use selection took nothing (the editor has no selection of the referenced kind at this point): the role is inventoried, its operation is not judged" });
       else verdict(name, acknowledged, { attempts: attemptsOfRole, reading: "a control of the role is operated by the smallest step the role offers (up to three controls of the role are tried); it counts when the editor republishes it with the new value, the band stays `editing` and the session raises no refusal notice — a value the session refuses (`timeTravel.invalid-input`) is not a draft, whatever the field shows. The draft is discarded afterwards so the next role starts from the recorded inputs" });
       if (!open) {
-        note("u-control-loop-stopped-the-session-did-not-reopen", { after: role });
+        note("u-control-loop-stopped-the-session-did-not-reopen", { after: role, previousExit, via: lastOpen.via, stage: lastOpen.band?.stage ?? null, target: lastOpen.band?.target ?? null, row: lastOpen.row?.label ?? null });
         break;
       }
     }
@@ -512,7 +515,7 @@ export const stepU = async (_ctx: object) => {
         const edited = await waitUntil(async () => documentEntries(await allHistoryRows()).find((row) => Number(row.key) > seqBefore && isHistoryEdit(row)) ?? null, (row) => row !== null, 20000, 800);
         verdict("u6-finalize-offers-overwrite-and-new-alternative-and-overwrites", dialog.ok && offered.overwrite !== null && offered.newAlternative !== null && gone.ok && edited.ok, { via: viaFinalize, offered, sessionClosed: gone.ok, row: edited.value?.label ?? null, reading: "Finalize opens the prompt with the destructive Overwrite AND New alternative (with its name field); Overwrite closes the session and History lists the history-edit row" });
       } else note("u6-NOT-REACHED-the-review-is-not-ready", { path, review: resolved?.review ?? null, text: resolved?.text?.slice(0, 180) ?? null });
-    } else note("u4-NOT-REACHED-the-editor-did-not-open", { band: begun.band?.stage ?? null, via: begun.via });
+    } else note("u4-NOT-REACHED-the-editor-did-not-open", { band: lastOpen.band?.stage ?? null, via: lastOpen.via });
   }
   if (await band()) await exitSession();
   await sleep(800);

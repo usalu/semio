@@ -197,7 +197,7 @@ impl RasterMutationCandidateAuthority {
             return Ok(false);
         }
         let clone = self.clone.as_mut().ok_or("raster-store.mutation-clone")?;
-        if !clone.terminal{clone.step(current,cx)?;return Ok(false);}
+        if !clone.is_complete(){clone.step(current,cx)?;return Ok(false);}
         if !admit_clone(cx,size_of::<RasterSnapshot>(),0,size_of::<RasterSnapshotCloneAuthority>()) {
             return Ok(false);
         }
@@ -277,7 +277,7 @@ impl RasterMutationCandidateAuthority {
             return Ok(false);
         }
         let clone = self.layer_clone.as_mut().expect("Raster create layer clone remains retained");
-        if !clone.terminal{clone.step(&value.layer,cx)?;return Ok(false);}
+        if !clone.is_complete(){clone.step(&value.layer,cx)?;return Ok(false);}
         if !admit_clone(cx,size_of::<RasterLayerNode>(),0,size_of::<RasterLayerCloneAuthority>()) {
             return Ok(false);
         }

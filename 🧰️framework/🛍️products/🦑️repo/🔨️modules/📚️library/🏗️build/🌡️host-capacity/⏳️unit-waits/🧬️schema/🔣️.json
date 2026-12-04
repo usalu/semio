@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:unit-waits:v1",
+  "title": "Compile unit wait publication",
+  "type": "object",
+  "required": [
+    "v",
+    "pid",
+    "brokerId",
+    "atMs",
+    "rows"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "startMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "atMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "unit",
+          "reason",
+          "predictedMegabytes",
+          "seconds",
+          "place",
+          "count",
+          "running",
+          "heldMegabytes",
+          "budgetMegabytes",
+          "grantMegabytes",
+          "foreignMegabytes"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "growth",
+              "queue",
+              "exclusive",
+              "idle"
+            ]
+          },
+          "predictedMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "place": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "running": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "heldMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "budgetMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "grantMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "foreignMegabytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "brokerId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    }
+  }
+}

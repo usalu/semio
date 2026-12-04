@@ -55,9 +55,9 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
     {
         let demand=Self::native_snapshot_read_demand();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(None);}
         let revision=self.revision.revision(self.current_checkpoint_id.as_deref());
-        if !self.read_registry.publish_authority(generation,revision){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"initialization read registry authority is busy"));}
+        self.read_registry.try_publish_authority(generation,revision).map_err(|refusal|{let error=refusal.into_value_error();if error.kind==ValueRefusalKind::OwnershipLimit{ValueError::literal(ValueRefusalKind::WorkLimit,"initialization read registry authority is busy")}else{error}})?;
         let current=self.current.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"initialization original current absent"))?;
-        let lease=self.read_registry.try_issue(Arc::clone(current)).map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"initialization original read registry is full"))?;
+        let lease=self.read_registry.try_issue_original(Arc::clone(current)).map_err(|(refusal,_)|{let error=refusal.into_value_error();if error.kind==ValueRefusalKind::OwnershipLimit{ValueError::literal(ValueRefusalKind::WorkLimit,"initialization original read registry is full")}else{error}})?;
         Ok(Some((semio_framework_value_snapshot_read::SnapshotRead::new(Arc::clone(current),lease),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))
     }
     /// 📏️ Quotes the actual returned current owner before native replay proceeds to another input.

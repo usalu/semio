@@ -1,0 +1,142 @@
+[
+  {
+    "id": "workspace-junction",
+    "raw": "\\\\?\\c:\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": "/packages/example"
+  },
+  {
+    "id": "nt-volume-substitute",
+    "raw": "\\??\\Volume{12345678-9abc-4def-8123-456789abcdef}\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "nt-drive-substitute",
+    "raw": "\\??\\C:\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": "/packages/example"
+  },
+  {
+    "id": "drive-path",
+    "raw": "C:/checkout/packages/example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": "/packages/example"
+  },
+  {
+    "id": "scope-root",
+    "raw": "C:\\checkout",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": ""
+  },
+  {
+    "id": "other-drive",
+    "raw": "E:\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "sibling",
+    "raw": "C:/checkout-copy/packages/example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "case-sensitive-component",
+    "raw": "C:/CHECKOUT/packages/example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "dot-escape",
+    "raw": "C:/checkout/../external",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "empty-segment",
+    "raw": "C:/checkout//packages/example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "drive-relative",
+    "raw": "C:packages/example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "root-relative",
+    "raw": "\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "device",
+    "raw": "\\\\.\\C:\\checkout\\packages\\example",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "unc",
+    "raw": "\\\\server\\share\\checkout\\pkg",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "extended-unc",
+    "raw": "\\\\?\\UNC\\server\\share\\checkout\\pkg",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "alternate-stream",
+    "raw": "C:/checkout/pkg:stream",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "trailing-dot",
+    "raw": "C:/checkout/pkg.",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "reserved-device",
+    "raw": "C:/checkout/COM1.txt",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  },
+  {
+    "id": "relative-sibling",
+    "raw": "../other",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": null
+  },
+  {
+    "id": "relative-escape",
+    "raw": "../../../other",
+    "root": "C:/checkout",
+    "link": "node_modules/@semio-tech/example",
+    "suffix": false
+  }
+]

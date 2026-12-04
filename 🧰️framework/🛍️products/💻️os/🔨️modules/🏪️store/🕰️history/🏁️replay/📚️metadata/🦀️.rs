@@ -18,11 +18,50 @@ struct OriginalIdentityCompare{source:Option<(usize,usize,usize,usize)>,offset:u
 impl OriginalIdentityCompare{
  fn copy_bytes()->usize{2*size_of::<Self>()}
  fn complete(&self)->bool{self.complete}
- fn advance(&mut self,left:&str,right:&str,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(bool,RetainedCloneProgress)>{let source=(left.as_ptr()as usize,left.len(),right.as_ptr()as usize,right.len());if self.source.is_some_and(|held|held!=source){return semio_framework_value::RetainedWorkOutcome{result:Err(invalid("original history identity source changed")),work:0}}if self.complete{return semio_framework_value::RetainedWorkOutcome{result:Ok((true,Default::default())),work:0}}if fuel==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<Self::copy_bytes(){return semio_framework_value::RetainedWorkOutcome{result:Ok((false,Default::default())),work:0}}if left.len()!=right.len(){return semio_framework_value::RetainedWorkOutcome{result:Err(invalid("original history identities differ")),work:1}}self.source=Some(source);let p=RetainedCloneProgress{copied_items:1,copied_bytes:Self::copy_bytes(),..Default::default()};if self.offset<left.len(){if left.as_bytes()[self.offset]!=right.as_bytes()[self.offset]{return semio_framework_value::RetainedWorkOutcome{result:Err(invalid("original history identities differ").with_retained_progress(p)),work:1}}self.offset+=1}self.complete=self.offset==left.len();semio_framework_value::RetainedWorkOutcome{result:Ok((self.complete,p)),work:1}}
+ fn advance(&mut self,left:&str,right:&str,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(bool,RetainedCloneProgress)>{
+  use semio_framework_value::RetainedWorkOutcome;
+  const MAX_COMPARISON_BYTES:u64=64;
+  let source=(left.as_ptr()as usize,left.len(),right.as_ptr()as usize,right.len());
+  if self.source.is_some_and(|held|held!=source){
+   return RetainedWorkOutcome{result:Err(invalid("original history identity source changed")),work:0};
+  }
+  if self.complete{return RetainedWorkOutcome{result:Ok((true,Default::default())),work:0};}
+  if fuel==0||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<Self::copy_bytes(){
+   return RetainedWorkOutcome{result:Ok((false,Default::default())),work:0};
+  }
+  if left.len()!=right.len(){return RetainedWorkOutcome{result:Err(invalid("original history identities differ")),work:1};}
+  self.source=Some(source);
+  let progress=RetainedCloneProgress{copied_items:1,copied_bytes:Self::copy_bytes(),..Default::default()};
+  let count=(left.len()-self.offset).min(fuel.min(MAX_COMPARISON_BYTES) as usize);
+  let range=self.offset..self.offset+count;
+  let mismatch=left.as_bytes()[range.clone()].iter().zip(&right.as_bytes()[range]).position(|(a,b)|a!=b);
+  if let Some(position)=mismatch{
+   self.offset+=position;
+   return RetainedWorkOutcome{result:Err(invalid("original history identities differ").with_retained_progress(progress)),work:(position+1) as u128};
+  }
+  self.offset+=count;
+  self.complete=self.offset==left.len();
+  RetainedWorkOutcome{result:Ok((self.complete,progress)),work:count.max(1) as u128}
+ }
 }
 #[cfg(test)]
 mod original_identity_tests{
  use super::*;
+ #[test]fn original_identity_only_charges_one_cursor_copy_per_bounded_comparison(){
+  for row in include_str!("🧪️tests/replay-identity.tsv").lines(){
+   let [left,right,start,fuel,work,end,status]:[&str;7]=row.split('\t').collect::<Vec<_>>().try_into().unwrap();
+   let start=start.parse().unwrap();let fuel=fuel.parse().unwrap();let work=work.parse::<u128>().unwrap();let end=end.parse::<usize>().unwrap();
+   let mut cursor=OriginalIdentityCompare{offset:start,..Default::default()};
+   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:OriginalIdentityCompare::copy_bytes(),maximum_depth:1,..Default::default()};
+   let turn=cursor.advance(left,right,grant,fuel);
+   assert_eq!(turn.work,work,"{row}");assert_eq!(cursor.offset,end,"{row}");
+   match status{
+    "different"=>assert!(turn.result.is_err(),"{row}"),
+    "done"|"pending"=>{let(done,receipt)=turn.result.unwrap();assert_eq!(done,status=="done","{row}");assert_eq!(receipt.copied_bytes,if work==0{0}else{OriginalIdentityCompare::copy_bytes()},"{row}");}
+    _=>panic!("invalid replay identity fixture status {status}")
+   }
+  }
+ }
  #[test]fn original_identity_pages_one_byte_and_refuses_source_substitution(){
   for(left,right,equal)in[("","",true),("edit-λ🙂","edit-λ🙂",true),("edit-a","edit-b",false),("edit","edit-long",false)]{let left=left.to_owned();let right=right.to_owned();let mut cursor=OriginalIdentityCompare::default();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:OriginalIdentityCompare::copy_bytes(),maximum_depth:1,..Default::default()};let denied=cursor.advance(&left,&right,grant,0);assert_eq!(denied.work,0);assert!(!denied.result.unwrap().0);let mut accepted=true;for _ in 0..128{let turn=cursor.advance(&left,&right,grant,1);assert!(turn.work<=1);match turn.result{Ok((done,p))=>{assert!(p.fits(grant));if done{break}},Err(_)=>{accepted=false;break}}}assert_eq!(accepted&&cursor.complete(),equal);}
   let left="original".to_owned();let other=left.clone();let right=left.clone();let mut cursor=OriginalIdentityCompare::default();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:OriginalIdentityCompare::copy_bytes(),maximum_depth:1,..Default::default()};assert!(!cursor.advance(&left,&right,grant,1).result.unwrap().0);let saved=cursor;assert!(cursor.advance(&other,&right,grant,1).result.is_err());assert_eq!(cursor,saved);

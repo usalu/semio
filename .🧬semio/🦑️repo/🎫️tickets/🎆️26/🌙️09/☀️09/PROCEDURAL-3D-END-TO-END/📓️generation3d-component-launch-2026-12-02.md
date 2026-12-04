@@ -27,3 +27,17 @@ The browser-only wire-rewrite diagnostic was cancelled while it was waiting for 
 ## Canonical driver memory retry
 
 Execution 59991 passed host admission and reached the actual component driver. The scheduler watchdog stopped its startup at an 848 MB observation against the 768 MB limit, before any completed publication. The same canonical command was requeued with 3,328 MB in both the scheduler and host governor, using the same verified emitter and full catalog. New handle 74614; output `🗑️generated/codex-components-2026-12-01/canonical-full-closure-3328-2026-12-02.log`.
+
+## Terminal retry and requester recovery
+
+The 3,328 MB full-closure retry ended with memoryUnreachable. The capacity gate observed at most 1,165 MB possible above the 2,048 MB host floor during the terminal window. No canonical package was published. WGPU bindgen also still requires a host able to admit its 6,144 MB reservation. No lower-memory canonical bindgen run has succeeded, and the fleet status command showed no active offload during the latest check.
+
+The standalone managed requester Cargo run succeeded. Its lane was removed, but the exact artifact was recovered from the unit CAS, verified, materialized and installed as a diagnostic under the ticket. That does not supply the canonical source witnesses required by either browser acceptance job. See [the requester recovery](requester-component-cas-recovery.md) and [the example action comparison](📓️example-command-ownership-2026-12-02.md).
+
+## Post-fix closure attempt
+
+The same canonical launcher and emitter pin were queued against the fixed route with a 4,096 MB scheduler limit and a separate 1,536 MB initial host admission. The smaller initial grant covers the previously observed 848 MB driver startup while allowing the issued compiler to seek more host admission when needed. This is a new bounded attempt at the declared closure, with no browser or canonical output asserted. Log: canonical-full-closure-post-route-2026-12-02.log under the ticket’s generated component directory.
+
+## Scheduler handoff
+
+The reduced-startup closure attempt stayed in host admission for more than seven minutes and emitted no build work. It was cancelled to release the scheduler slot. The post-fix requester moved into managed Cargo, and lane pa8a840 is publishing Rust units. The first app-command comparison then hit a shared tool export mismatch before running Node. The export is present in the current live source and the 1,024 MB retry reached host admission. No end-to-end pass or canonical publication is established by these checks.

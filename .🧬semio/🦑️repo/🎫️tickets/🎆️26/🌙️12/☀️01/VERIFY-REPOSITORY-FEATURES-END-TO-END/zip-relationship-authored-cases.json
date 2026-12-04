@@ -1,0 +1,70 @@
+[
+  {
+    "kind": "insert",
+    "id": "rId漢",
+    "authored": {
+      "type": "urn:ü/type",
+      "target": "π/target",
+      "mode": "External"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {}
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "type": "urn:ü/type"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "target": "π/target"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "type": "urn:ü/type",
+      "target": "π/target"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "mode": "External"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "type": "urn:ü/type",
+      "mode": "External"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "target": "π/target",
+      "mode": "External"
+    }
+  },
+  {
+    "kind": "modify",
+    "id": "rId漢",
+    "authored": {
+      "type": "urn:ü/type",
+      "target": "π/target",
+      "mode": "External"
+    }
+  }
+]

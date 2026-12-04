@@ -1,13 +1,13 @@
 import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🟦️.ts";
-import {runToolHookBoundedV1} from "../⏱️hook-bound/🟦️.ts";
+import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1} from "../⏱️hook-bound/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
 import {createHash} from "node:crypto";
 import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
 import {rm} from "node:fs/promises";
 import {homedir} from "node:os";
 import {delimiter, dirname, join} from "node:path";
-import {captureOwnedCommandV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import {createIssuedResourceControlV1, scriptResourceProcessEnvironmentV1, withRequestedIssuedResourceControlV1, type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {captureOwnedCommandV1,withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {createIssuedResourceControlV1, withContainedScriptInvocationV1, scriptResourceProcessEnvironmentV1, withRequestedIssuedResourceControlV1, type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {requireNativeStorageReservationV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {nativeStorageWindowsProgramPathV1, pinNativeStorageProgramV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧰️programs/🟦️.ts";
@@ -24,10 +24,11 @@ import {ownedNativeToolPortV1} from "../../../⚡️caching/🚀️bootstrap/�
 import {bunDistribution, prepareBun} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🟦️.ts";
 import {binaryenDirectory, prepareBinaryen} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {bazelDistribution} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🏗️bazel/📜️script.ts";
-import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, verifyToolsV1, warmToolStepsV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepRunnerV1} from "../🟦️.ts";
+import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, toolWarmScopeV1, toolWarmStepsForScopeV1, verifyToolsV1, warmToolStepsV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepV1, type ToolStepRunnerV1} from "../🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {checkToolDiskV1, measureToolTemporaryV1, sweepToolTemporaryV1, systemToolTemporaryPortsV1} from "../💽️disk-preflight/🟦️.ts";
 import {toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
+import {nativeToolVerificationReportV1} from "../📋️report/🟦️.ts";
 import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
 
 const executableSuffix = (platform: NodeJS.Platform): string => platform === "win32" ? ".exe" : "";
@@ -80,24 +81,42 @@ function provisionedLocation(root: string, toolsRoot: string, platform: NodeJS.P
 /** 🔌️ The context of the running machine: real files, real child programs under the caller's control, and the layouts the repository provisions into. */
 export function systemToolContextV1(root: string, control: ResourceLeaseControl, environment: Readonly<Record<string, string | undefined>> = process.env): ToolContextV1 {
   const toolsRoot = repositoryCachePartitionRootV1(root, "tools"), host = toolchainHostV1();
+  const capture = (command: string, args: readonly string[], cwd: string, signal: AbortSignal, env: Readonly<Record<string, string | undefined>>) => {
+    const run = (phase: ResourceLeaseControl) => captureOwnedCommandV1(command,args,cwd,{
+      control:phase,signal:phase.signal,env:scriptResourceProcessEnvironmentV1(phase,env),output:{maximumBytes:65536,maximumLines:256},
+    });
+    return signal===control.signal ? run(control) : withRequestedIssuedResourceControlV1(control,0,run,signal);
+  };
   const hooks: ToolContextV1["hook"] = async (row, pin, signal) => {
     if (row.setup.kind === "script" && row.setup.verify !== undefined) {
       const {script, verify} = row.setup;
-      return runToolHookBoundedV1({tool: row.id, step: "verify", script, signal}, bounded =>
-        withRequestedIssuedResourceControlV1(control, 0, async phase => {
+      return runToolHookBoundedV1({tool: row.id, step: "verify", script, signal}, bounded => {
+        const parentPhase=(index:0|1|2|3)=>{if(row.id==="tectonic")process.stderr.write(toolHookParentPhaseV1(index)+"\n");};
+        parentPhase(0);
+        return withRequestedIssuedResourceControlV1(control, row.id==="tectonic"?TOOL_HOOK_POLICY_V1.steps.verify.boundMilliseconds:0, async phase => {
+          parentPhase(1);
           try {
-            await captureOwnedCommandV1(process.execPath, [join(root, ...script.split("/")), ...verify], root, {control: phase, env: scriptResourceProcessEnvironmentV1(phase, environment), output: {maximumBytes: 65536, maximumLines: 256}});
+            const args=[join(root, ...script.split("/")), ...verify],env=scriptResourceProcessEnvironmentV1(phase, environment),output={maximumBytes:65536,maximumLines:256};
+            if(row.id==="tectonic"){
+              const result=await withOwnedCommandChannelV1(process.execPath,args,root,{control:phase,env,output,onSpawn:()=>parentPhase(2)},async channel=>{
+                parentPhase(3);
+                while(true){const line=await readOwnedCommandChannelLineV1(channel);if(line===null)break;const safe=toolHookSafePhaseV1(row.id,"verify",line);if(safe!==undefined)process.stderr.write(safe+"\n");}
+                return readOwnedCommandChannelTerminalV1(channel);
+              });
+              if(result.value.status!==0||result.value.signal!==null)throw Error("Tectonic verification hook failed");
+            }else await captureOwnedCommandV1(process.execPath,args,root,{control:phase,env,output});
             return {found: pin, location: script};
           } catch (error) {
             phase.signal.throwIfAborted();
             return {found: null, location: null, reason: (error instanceof Error ? error.message : String(error)).slice(0, 600)};
           }
-        }, bounded));
+        }, bounded);
+      });
     }
     const browsers = environment.PLAYWRIGHT_BROWSERS_PATH ?? repoPlaywrightBrowsersPath(root), directory = join(browsers, "chromium-" + pin);
     try {
       const registry=join(dirname(resolveSiblingPackageV1(root,"playwright-core","playwright")),"lib/coreBundle.js");
-      await captureOwnedCommandV1(process.execPath,["--eval",browserExecutableProbeV1(registry)],root,{control,signal,env:{...scriptResourceProcessEnvironmentV1(control,environment),PLAYWRIGHT_BROWSERS_PATH:browsers},output:{maximumBytes:65536,maximumLines:256}});
+      await capture(process.execPath,["--eval",browserExecutableProbeV1(registry)],root,signal,{...environment,PLAYWRIGHT_BROWSERS_PATH:browsers});
       return {found:pin,location:directory};
     } catch {signal.throwIfAborted();return {found:null,location:null};}
 
@@ -108,7 +127,7 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
     exists: (path: string) => existsSync(path),
     list: (directory: string) => { try { return readdirSync(directory); } catch { return []; } },
     resolvePackage: (name: string, from: string) => resolveSiblingPackageV1(root, name, from),
-    capture: (command: string, args: readonly string[], cwd: string, signal: AbortSignal) => captureOwnedCommandV1(command, args, cwd, {control, signal, env: withPinnedNativePathV1(/(?:^|[\\/])rustup(?:\.exe)?$/iu.test(command)?{...environment,RUSTUP_AUTO_INSTALL:"0"}:environment, host, toolsRoot, ["go", "uv", "cmake", "ninja"]), output: {maximumBytes: 65536, maximumLines: 256}}),
+    capture: (command: string, args: readonly string[], cwd: string, signal: AbortSignal) => capture(command,args,cwd,signal,withPinnedNativePathV1(/(?:^|[\\/])rustup(?:\.exe)?$/iu.test(command)?{...environment,RUSTUP_AUTO_INSTALL:"0"}:environment,host,toolsRoot,["go","uv","cmake","ninja"])),
     provisioned: (locate, pin) => provisionedLocation(root, toolsRoot, process.platform, process.arch, host, locate, pin),
     hook: (row, pin, signal) => hooks(row, pin, signal),
   });
@@ -117,8 +136,11 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
 /** 🩺️ Runs `repo tools verify [tool…]`: prints the report and returns the exit code, 1 when any tool differs from its pin. */
 export async function runToolsVerifyV1(root: string, control: ResourceLeaseControl, names: readonly string[], write: (line: string) => void = writeResultLineV1): Promise<number> {
   const context = systemToolContextV1(root, control), reports = await verifyToolsV1(selectToolRowsV1(names, [], context.environment), context, control.signal);
+  const running = (process.versions as {bun?: string}).bun;
+  const native=await nativeToolVerificationReportV1(root,control,reports,running===undefined?null:{version:running,path:process.execPath},context.environment);
+  if(native!==undefined){for(const line of native.lines)write(line);return native.exit;}
   for (const line of renderToolReportV1(reports, context.environment)) write(line);
-  const running = (process.versions as {bun?: string}).bun, warning = runtimeWarningV1(reports, running, context.environment);
+  const warning = runtimeWarningV1(reports, running, context.environment);
   if (running !== undefined) write(runningRuntimeLineV1(reports, running, process.execPath, context.environment));
   if (warning !== undefined) write(warning);
   return reports.every(report => report.status === "ok") ? 0 : 1;
@@ -163,9 +185,19 @@ export function meteredNativeToolPortV1(inner: NativeToolPortV1, report: ToolSte
   return Object.freeze({...inner, log: (text: string) => { inner.log(text); report.advance(); }, step: (name, total) => report.enter(name, total), progress: (received: number) => report.advance({received})});
 }
 
+/** 🧱️ Keeps optional helper failures inside their owned invocation while draining all accepted work. */
+export async function runOwnedToolStepV1(invocation:ScriptInvocation,step:ToolStepV1,signal:AbortSignal,run:(invocation:ScriptInvocation,control:ResourceLeaseControl)=>Promise<void>):Promise<void>{
+  signal.throwIfAborted();
+  const execute=(inner:ScriptInvocation)=>run(inner,createIssuedResourceControlV1(inner,"cargo:helpers",0,signal));
+  if(!step.optional)return execute(invocation);
+  const result=await withContainedScriptInvocationV1(invocation,execute);
+  if(result.status==="failed")throw result.error;
+}
+
 /** 🔧️ Runs `repo tools setup toolchains|all [role]`: provisions every pinned tool of the selection (with a role: the tools its groups name) that differs from its pin below the tools partition (or through its owning installer), then verifies it again; every step is watched and named in its heartbeat, a step without progress for its bound is stopped with a typed refusal, a tool is refused before its download when the volume is short and abandoned download areas of killed runs are removed; returns the final report. */
 export async function runToolchainsSetupV1(root: string, invocation: ScriptInvocation, control: ResourceLeaseControl, names: readonly string[], excluded: readonly string[], offline: boolean, role?: string): Promise<readonly ToolReportV1[]> {
   const context = systemToolContextV1(root, control), host = toolchainHostV1(), selection = role === undefined ? names : toolIdsForRoleV1(role, process.platform, TOOL_SETUP_V1), rows = selectToolRowsV1(selection, excluded, context.environment), port = systemNativeToolPortV1(root, offline);
+  const warmScope=toolWarmScopeV1(context.environment);
   console.log(toolSetupMessageV1("starting", {count: rows.length}, context.environment));
   if (role !== undefined) for (const line of toolScopeSkippedLinesV1(role, toolIdsOutsideRoleV1(role, process.platform, TOOL_SETUP_V1))) console.log(line);
   const entry = (label: string): ResourceLeaseControl => createIssuedResourceControlV1(invocation, label, 0);
@@ -175,7 +207,7 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
     return body(store, actual);
   });
   const pinned = (extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => withPinnedNativePathV1({...scriptResourceProcessEnvironmentV1(control, process.env), ...extra}, host, context.toolsRoot, ["go", "uv", "cmake", "ninja"]) as NodeJS.ProcessEnv;
-  const execute = (command: string, args: string[], env: NodeJS.ProcessEnv, signal: AbortSignal): Promise<void> => runTool(command, args, root, signal, false, env, repositoryCargoPreparationStorageV1(root)).then(() => undefined);
+  const execute = (command: string, args: string[], env: NodeJS.ProcessEnv, signal: AbortSignal): Promise<void> => runTool(command, args, root, signal, false, env, () => repositoryCargoPreparationStorageV1(root)).then(() => undefined);
   const provision: ToolProvisionerV1 = async (row, pin, signal, report) => {
     const setup = row.setup;
     if (setup.kind === "native") await inStore((store, actual) => provisionNativeToolsV1([setup.tool], store.root, meteredNativeToolPortV1(ownedNativeToolPortV1(store.environment, actual), report), actual.signal));
@@ -207,10 +239,9 @@ export async function runToolchainsSetupV1(root: string, invocation: ScriptInvoc
   if (names.length === 0 && reports.every(report => report.status === "ok" || report.status === "deferred")) {
     const prepare: ToolStepRunnerV1 = async (step, signal) => {
       const {prepareRepositoryCargoHelpersV1} = await import("../../../🏃️process/🦀️cargo/🧰️native-helpers/🟦️.ts");
-      signal.throwIfAborted();
-      await prepareRepositoryCargoHelpersV1(invocation, entry("cargo:helpers"), root, step.configuration, process.env, step.timeoutSeconds * 1000);
+      await runOwnedToolStepV1(invocation,step,signal,(inner,actual)=>prepareRepositoryCargoHelpersV1(inner,actual,root,step.configuration,process.env,step.timeoutSeconds * 1000).then(()=>undefined));
     };
-    await warmToolStepsV1(toolStepsV1(process.platform), prepare, control.signal, line => console.log(line), context.environment);
+    await warmToolStepsV1(toolWarmStepsForScopeV1(toolStepsV1(process.platform),warmScope), prepare, control.signal, line => console.log(line), context.environment);
   }
   return reports;
 }

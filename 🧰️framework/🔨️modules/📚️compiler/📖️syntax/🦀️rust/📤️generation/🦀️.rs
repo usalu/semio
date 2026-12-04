@@ -134,6 +134,3 @@ pub fn inspect_rust_generated_token_outputs(source: &str) -> Result<Vec<RustGene
     Ok(outputs)
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

@@ -1,0 +1,240 @@
+{
+  "replacement": {
+    "old": "<c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c>",
+    "expected": "<c r=\"A1\"><v>9</v></c><c r=\"B1\"><v>2</v></c>",
+    "expectedValues": [
+      9,
+      2
+    ]
+  },
+  "compound": {
+    "old": "<c r=\"A1\"><v>1</v></c><c><v>2</v></c>",
+    "expected": "<c r=\"B1\"><v>2</v></c>",
+    "expectedValues": [
+      null,
+      2
+    ]
+  },
+  "wholeCell": {
+    "old": "<c r=\"A1\"><v>1</v></c><c><v>2</v></c>",
+    "authored": "<c><v>9</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c><c><v>9</v></c>",
+    "expectedValues": [
+      1,
+      9
+    ]
+  },
+  "empty": {
+    "old": "<c r=\"A1\"><v>1</v></c><c><v>2</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c><c><v>2</v></c>",
+    "expectedValues": [
+      1,
+      2
+    ]
+  },
+  "wholeBoolean": {
+    "old": "<c r=\"A1\"><v>1</v></c><c s=\"0\"><v>2</v></c>",
+    "authored": "<c s=\"0\" t=\"b\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c><c s=\"0\" t=\"b\"><v>1</v></c>",
+    "expectedValues": [
+      1,
+      true
+    ]
+  },
+  "wholeStyledEmpty": {
+    "old": "<c r=\"A1\"><v>1</v></c><c s=\"0\" t=\"b\"><v>1</v></c>",
+    "authored": "<c s=\"0\"/>",
+    "expected": "<c r=\"A1\"><v>1</v></c><c s=\"0\"/>",
+    "expectedValues": [
+      1,
+      null
+    ]
+  },
+  "compoundRestore": {
+    "old": "<c s=\"0\" r=\"B1\"><v>2</v></c>",
+    "authored": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c><c s=\"0\"><v>2</v></c>",
+    "expectedValues": [
+      1,
+      2
+    ]
+  },
+  "contentTypeMove": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "defaults": ["semioa", "semiob", "semioc", "semiod"],
+    "expectedDefaults": ["semiod", "semioa", "semiob", "semioc"]
+  },
+  "contentTypeRemove": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "defaults": [
+      "semioa",
+      "semiob",
+      "semioc",
+      "semiod"
+    ],
+    "expectedDefaults": [
+      "semioa",
+      "semioc",
+      "semiod"
+    ],
+    "removedIndex": 1
+  },
+  "contentTypeInsert": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "defaults": [
+      "semioa",
+      "semiob",
+      "semioc",
+      "semiod"
+    ],
+    "expectedDefaults": [
+      "semioa",
+      "semionew",
+      "semiob",
+      "semioc",
+      "semiod"
+    ],
+    "insert": {
+      "index": 1,
+      "name": "semionew",
+      "value": "application/x-semio-new"
+    }
+  },
+  "contentTypeModify": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "defaults": [
+      "semioa",
+      "semiob",
+      "semioc",
+      "semiod"
+    ],
+    "expectedDefaults": [
+      "semioa",
+      "semiob",
+      "semioc",
+      "semiod"
+    ],
+    "modify": {
+      "name": "semiob",
+      "value": "application/x-semio-change"
+    }
+  },
+  "relationshipMove": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/sharedStrings.xml",
+    "otherOwner": "",
+    "relationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ],
+    "selected": "rLast",
+    "from": 3,
+    "to": 0,
+    "expectedRelationships": [
+      "rLast",
+      "rFirst",
+      "rSecond",
+      "rThird"
+    ]
+  },
+  "relationshipRemove": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/sharedStrings.xml",
+    "otherOwner": "",
+    "relationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ],
+    "selected": "rSecond",
+    "from": 1,
+    "expectedRelationships": [
+      "rFirst",
+      "rThird",
+      "rLast"
+    ]
+  },
+  "relationshipModify": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/sharedStrings.xml",
+    "otherOwner": "",
+    "relationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ],
+    "selected": "rSecond",
+    "target": "https://example.invalid/modifié?a=1&b=2",
+    "from": 1,
+    "expectedRelationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ]
+  },
+  "relationshipInsert": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/sharedStrings.xml",
+    "otherOwner": "",
+    "relationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ],
+    "selected": "rNew",
+    "target": "https://example.invalid/新?a=1&b=2",
+    "from": 1,
+    "expectedRelationships": [
+      "rFirst",
+      "rNew",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ]
+  },
+  "relationshipOwnerRemove": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/sharedStrings.xml",
+    "otherOwner": "",
+    "relationships": [
+      "rFirst",
+      "rSecond",
+      "rThird",
+      "rLast"
+    ]
+  },
+  "relationshipOwnerInsert": {
+    "old": "<c r=\"A1\"><v>1</v></c>",
+    "expected": "<c r=\"A1\"><v>1</v></c>",
+    "owner": "xl/metadata/author.xml",
+    "relationships": [
+      {
+        "id": "rInternal",
+        "type": "https://example.invalid/relationships/fixture",
+        "target": "../sharedStrings.xml",
+        "external": false
+      },
+      {
+        "id": "rExternal",
+        "type": "https://example.invalid/relationships/fixture",
+        "target": "https://example.invalid/ä",
+        "external": true
+      }
+    ]
+  }
+}

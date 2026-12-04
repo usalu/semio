@@ -1,0 +1,12 @@
+{
+  "objectCount": 4,
+  "objectBytes": 4096,
+  "capBytes": 8192,
+  "expectedProgress": [
+    5,
+    6,
+    7,
+    8
+  ],
+  "abortAt": 2
+}

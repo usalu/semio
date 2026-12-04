@@ -1,0 +1,61 @@
+[
+  {
+    "args": [
+      "--version"
+    ],
+    "version": true
+  },
+  {
+    "args": [
+      "--lang=de",
+      "--version"
+    ],
+    "version": true
+  },
+  {
+    "args": [
+      "--lang",
+      "en",
+      "-V"
+    ],
+    "version": true
+  },
+  {
+    "args": [
+      "--repo-script",
+      "--version"
+    ],
+    "version": false
+  },
+  {
+    "args": [
+      "tools",
+      "exec",
+      "--",
+      "--version"
+    ],
+    "version": false
+  },
+  {
+    "args": [
+      "--lang",
+      "--version"
+    ],
+    "version": false
+  },
+  {
+    "args": [
+      "probe.ts",
+      "--version"
+    ],
+    "version": false
+  },
+  {
+    "args": [
+      "--lang=en",
+      "--",
+      "-V"
+    ],
+    "version": false
+  }
+]

@@ -70,3 +70,25 @@ The sole owner-only Hub invocation remains owned by PowerShell PID 36816, repo P
 A neutral installed-tool fixture reproduced the Vite classification failure. The owned installed-package list now includes `vite`, which is declared by the root package and lock, and the snapshot compiler applies that same list when retaining native external imports. This leaves workspace source path rejection and the separate installed-mode package provenance checks intact. The direct focused capture test passed after failing before the change. A separate snapshot compiler test, using mocked resource-control checks, compiled and executed the fixture and matched an esbuild external-bundle oracle (one test, three assertions). The stronger test using an actual issued parent and Node is present but its managed `repo tools exec bun` launcher repeatedly failed while a concurrently edited `🌡️host-capacity/🪆️nested-extension/🟦️.ts` was missing; direct invocation correctly refuses the missing original parent. The existing Hub invocation remains alive and continued scanning the graph inventory; the complete Hub workflow has not yet been established.
 
 After the repository launcher recovered, managed-light Bun passed the installed-Vite source-capture fixture. The stronger Node replay still required an issued parent, which the light tool launcher does not provide. It therefore did not exercise the compiler under original custody. The previous long-lived Hub process IDs were absent at a later check and its last log entry was graph inventory with no terminal result and no server readiness.
+
+## December 3 continuation
+
+A current Vitest run passed the two route tests and three XLSX package tests together. The managed owner-only browser matrix restarted after verifying the prior owner and listeners were absent. This run selects only stdio-office/xlsx with its private local Hub, locale en, and generated output inside the existing ticket. Session 11020 is live at source capture. Runtime results remain pending.
+
+The first resumed owner exited 1 before dispatch because the Hub matrix target fixes release and the surrounding FEM environment selected prototype. The sole replacement explicitly selects the target's release mode, retains the same managed scope, and logs in generated/hub-owner-current-release.log.
+
+Release-mode owner 3282 captured digest bcfb6a0db8b0 for 177,188 source files and continued to the one-target project graph scan, which observed more than 58,000 source facts. The prior build-mode conflict did not recur. No service startup, browser edit, or workbook round trip has been observed in this run.
+
+The current Hub owner's graph service took another pass when the shared build-owners manifest changed. Its replacement round admitted the exact owner and is still alive at the graph handoff. No browser result is claimed.
+
+Owner 3282 subsequently exited with a generic code 1 after reporting changes to 281 files in the 177,188-file source snapshot. It produced no workbook round-trip result. Session 5070 started the same scoped release matrix after this terminal exit, with the typed stale-publication restart fix present and a separate log at generated/hub-owner-typed-refresh.log.
+
+## 12:42 CET release retry
+
+The last ordinary XLSX matrix ran the native plugin descriptor Cargo recipe and printed its phase receipts. Its graph publication rejected the stale source manifest. Automatic restart 2 then hit `snapshot-base-lock-busy` and fell back to the live tree before the nested capture failed again. The final log recorded 60 changed paths among 177,270 observed source files, including unrelated WFC sources. The process handle was gone and a targeted process-table scan found no actual matrix command.
+
+The lease contention fix now avoids writing speculative lease directories during a live incumbent's turn. The Windows and Linux physical regressions passed. The ordinary release matrix restarted via its owner-only target with a single parallel task, PID 31052. The existing managed prerequisites and actual private Hub browser route remain the acceptance path. Workbook results are pending.
+
+## 16:50 CET local authenticated matrix
+
+The release owner using the earlier snapshot path exited 1 after the nested snapshot base lock timed out and real source changes invalidated planning. The authored entry point requires an issued parent, as confirmed by its direct invocation rejecting ordinary shell context. A fresh ordinary release target now skips the optional top-level snapshot capture using the repository's existing opt-out. The target still waits on the repository graph service and retains its exact native release admission and private local Hub path. The current request is scoped to the XLSX workbook and writes its artifacts under the ticket.

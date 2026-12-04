@@ -29,6 +29,11 @@ function managerFilesV1(ecosystem:string,role:"locks"|"scope",environment:Readon
 /** 🏷️ Resolves semantic manager roles through the defining accessor, retaining every selected file. */
 export function sealedStampedFilesV1(policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{const files:string[]=[];for(const entry of policy.stampedFiles){if(typeof entry==="string"){files.push(entry);continue;}if(entry.role!=="locks"&&entry.role!=="scope")throw Error("Closed selected manager file role required");const names=managerFilesV1(entry.ecosystem,entry.role,environment);for(const name of names){if(!name||name.includes("\\")||/[!*?{}]/u.test(name)||name.split("/").some(part=>!part||part==="."||part===".."))throw Error("Relative selected manager file required");files.push(name);}}return Object.freeze([...new Set(files)]);}
 
+/** 🧷️ The selected manager files a receipt must name as present or absent before it can establish freshness. */
+export function sealedManagerStampedFilesV1(policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
+ return sealedStampedFilesV1({...policy,stampedFiles:policy.stampedFiles.filter(entry=>typeof entry!=="string")},environment);
+}
+
 
 /** 🧬️ One captured file of the live tree: its repository path, content digest and the stat stamp it had when it was captured. */
 export type SealedFileStampV1=readonly[path:string,sha256:string,stamp:string];
@@ -178,7 +183,7 @@ function listedV1(path:string):string|undefined{
 }
 /** 📢️ Tells whether the live tree still is the tree a snapshot was captured from, without reading a file that did not change: every file keeps its stat stamp (a changed stamp is settled by hashing that one file, so a touch or a restored checkout is no drift), every ancestor directory keeps its identity, every remembered listing and every remembered absence holds. */
 export function sealedTreeDriftV1(workspace:string,tree:SealedTreeV1,policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):Readonly<{fresh:boolean;changed:readonly string[]}>{
- const root=resolve(workspace),changed:string[]=[];for(const path of sealedStampedFilesV1({...policy,stampedFiles:policy.stampedFiles.filter(entry=>typeof entry!=="string")},environment))if(!tree.files.some(row=>row[0]===path)&&!tree.absent.includes(path))changed.push(path);
+ const root=resolve(workspace),changed:string[]=[];for(const path of sealedManagerStampedFilesV1(policy,environment))if(!tree.files.some(row=>row[0]===path)&&!tree.absent.includes(path))changed.push(path);
  for(const[path,sha256,recorded] of tree.files){
   const row=facts(absolute(root,path));if(!row||!row.isFile()){changed.push(path);continue;}
   if(stampOf(row)===recorded)continue;

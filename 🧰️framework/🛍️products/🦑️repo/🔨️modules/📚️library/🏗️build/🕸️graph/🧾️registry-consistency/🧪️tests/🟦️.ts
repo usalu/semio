@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import Ajv from "ajv";
 import consistencySchema from "../../../🧬️schema/🧾️owner-consistency.json" with { type: "json" };
 import registrySchema from "../../../🧬️schema/📋️owners.json" with { type: "json" };
-import { BUILD_OWNER_REGISTRY_FILE, cargoPackageName, explainOwnerlessRoot, ownerlessCrateManifests, checkBuildOwnerRegistry, findOwnerFindings, memoryOwnerTree, moveOwnerScopes, reconcileBuildOwnerRegistry, syncOwnerRegistry, type OwnerFinding, type OwnerRow, type OwnerTreePolicy } from "../🟦️.ts";
+import { BUILD_OWNER_REGISTRY_FILE, cargoPackageName, explainOwnerlessRoot, ownerlessCrateManifests, checkBuildOwnerRegistry, findOwnerFindings, memoryOwnerTree, readOwnerTree, moveOwnerScopes, reconcileBuildOwnerRegistry, syncOwnerRegistry, type OwnerFinding, type OwnerRow, type OwnerTreePolicy } from "../🟦️.ts";
 import { readBuildOwnerRegistryV1 } from "../../🚪️admission/🟦️.ts";
 import { createOwnerRegistryTextV1, updateBuildOwnerRegistryV1, withOwnerRegistryLockV1 } from "../🔏️writer/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
@@ -298,4 +298,32 @@ test("only the shared writer writes the registry: no other source of the library
     const source = readFileSync(join(library, path), "utf8");
     expect(source, path).not.toMatch(/renameSync\(|writeFileSync\([^)]*build-owners|copyFileSync\([^)]*build-owners/);
   }
+});
+
+test("ignore checks preserve Git results without invoking fsmonitor", () => {
+  const root = mkdtempSync(join(tmpdir(), "owners-ignore-"));
+  const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+  const corpus = require("./🔣️ignore.json") as { rules: string; paths: { path: string; ignored: boolean }[] };
+  try {
+    expect(git("init", "-q").exitCode).toBe(0);
+    writeFileSync(join(root, ".gitignore"), corpus.rules);
+    writeFileSync(join(root, "tracked.txt"), "tracked");
+    expect(git("add", "-f", "tracked.txt").exitCode).toBe(0);
+    const tree = readOwnerTree(root, policy);
+    writeFileSync(join(root, "monitor.sh"), "#!/bin/sh\necho invoked >> .git/fsmonitor-invoked\nprintf \"0\\0\"\n");
+    chmodSync(join(root, "monitor.sh"), 0o755);
+    expect(git("config", "core.fsmonitor", "./monitor.sh").exitCode).toBe(0);
+    expect(git("update-index", "--fsmonitor").exitCode).toBe(0);
+    git("check-ignore", "-q", "--", corpus.paths[0]!.path);
+    expect(existsSync(join(root, ".git/fsmonitor-invoked"))).toBe(true);
+    for (const row of corpus.paths) {
+      const status = git("-c", "core.fsmonitor=false", "check-ignore", "-q", "--", row.path).exitCode;
+      expect([0, 1], row.path).toContain(status);
+      const oracle = status === 0;
+      expect(oracle, row.path).toBe(row.ignored);
+      rmSync(join(root, ".git/fsmonitor-invoked"), { force: true });
+      expect(tree.ignored(row.path), row.path).toBe(oracle);
+      expect(existsSync(join(root, ".git/fsmonitor-invoked")), row.path).toBe(false);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

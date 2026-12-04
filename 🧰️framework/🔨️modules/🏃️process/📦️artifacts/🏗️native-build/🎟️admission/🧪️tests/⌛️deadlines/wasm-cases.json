@@ -1,0 +1,24 @@
+[
+  {
+    "name": "parent budget exhausted",
+    "grant": 512,
+    "overhead": 500,
+    "available": 14000,
+    "reason": "parent-memory"
+  },
+  {
+    "name": "physical room exhausted",
+    "grant": 1024,
+    "overhead": 0,
+    "available": 0,
+    "reason": "alone"
+  },
+  {
+    "name": "physical room exhausted after supplementary grant",
+    "grant": 512,
+    "overhead": 500,
+    "available": 0,
+    "growthMegabytes": 244,
+    "reason": "alone"
+  }
+]

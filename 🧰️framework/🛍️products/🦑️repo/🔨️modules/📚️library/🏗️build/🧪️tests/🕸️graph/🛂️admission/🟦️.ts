@@ -150,13 +150,22 @@ test("playground preparation shares native prerequisites and observes original c
  const put=async(path:string,text:string)=>{expect(join(root,path).length).toBeLessThanOrEqual(256);await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),text);};
  await mkdir(root);
  try{await put("Cargo.toml","[workspace]\nmembers=['components/a','components/b']\nresolver='2'\n");await put(wgpu+"/📋️project.json",JSON.stringify({name:"renderer",targets:{wasm:{configurations:{prototype:{env:{SEMIO_BUILD_MODE:"prototype"}},release:{env:{SEMIO_BUILD_MODE:"release"}}}}}}));await put(flow+"/📋️project.json",JSON.stringify({name:"flow",targets:{wasm:{}}}));for(const[index,owner]of frameworkOsEngineSourceOwnersV1("distribution").entries())await put(owner+"/📋️project.json",JSON.stringify({name:"engine"+index,targets:{wasm:{}}}));
-  for(const component of row.components){const manifest={package:{name:component.id,version:"0.0.0",metadata:{component:{package:"semio:"+component.id},semio:{"component-kind":"plugin","depends-on":component.dependencies,playground:component.id==="a"?row.variants.map(variant=>({variant,ports:{wgpu:12345}})):[]}}},dependencies:Object.fromEntries(component.dependencies.map(id=>[id,{path:"../"+id}]))};await put("components/"+component.id+"/Cargo.toml",toml.stringify(manifest));expect(toml.parse(await readFile(join(root,"components/"+component.id+"/Cargo.toml"),"utf8"))).toEqual(manifest);}
+  for(const component of row.components){const manifest={package:{name:component.id,version:"0.0.0",metadata:{component:{package:"semio:"+component.id},semio:{"component-kind":"plugin","depends-on":component.dependencies,playground:component.id==="a"?row.variants.map(variant=>({variant,ports:{wgpu:12345},distDir:`dist/${variant}`})):[]}}},dependencies:Object.fromEntries(component.dependencies.map(id=>[id,{path:"../"+id}]))};await put("components/"+component.id+"/Cargo.toml",toml.stringify(manifest));expect(toml.parse(await readFile(join(root,"components/"+component.id+"/Cargo.toml"),"utf8"))).toEqual(manifest);}
   const expected:Record<string,string[]|undefined>={};for(const variant of row.variants){for(const profile of row.profiles)for(const item of row.rows)expected[template(item.name)({variant,profile})]=item.outputs?.map(output=>template(output)({variant,profile}));for(const renderer of ["react","wgpu"])expected[`prepare-${variant}-${renderer}`]=[];expected[`build-${variant}-react-release`]=[`{projectRoot}/.🧾️store/build-${variant}-react-release.json`];expected[`build-${variant}-react`]=[`{projectRoot}/.🧾️store/build-${variant}-react.json`];}
+  expected[row.aggregate]=[];
   await withCommandSourceControlV1(root,"playground-preparation-test",10000,Error("unused positive stop"),async control=>{
    const targets=await api.playgroundPreparationTargets(files,root,row.owner,{generator:row.generator},contributions,{workspaceRoot:root,invocation:control.invocation,phaseControl:control.phaseControl});
    expect(Object.fromEntries(Object.entries(targets).map(([name,target])=>[name,target.outputs]))).toEqual(expected);
    expect(control.events.filter(name=>name==="build:playground-native").length).toBe(row.components.length);
    expect(control.events).toContain("build:playground-variants");
+   const before=control.events.filter(name=>name==="build:playground-variants").length;
+   const scoped=await api.playgroundPreparationTargets(files,root,row.owner,{generator:row.generator},contributions,{workspaceRoot:root,invocation:control.invocation,phaseControl:control.phaseControl},[row.selected.target]);
+   const family=Object.fromEntries(Object.entries(targets).filter(([name])=>name.includes(`-${row.selected.variant}-`)));
+   expect(scoped).toEqual(family);
+   expect(control.events.filter(name=>name==="build:playground-variants")).toHaveLength(before+1);
+   const aggregate=await api.playgroundPreparationTargets(files,root,row.owner,{generator:row.generator},contributions,{workspaceRoot:root,invocation:control.invocation,phaseControl:control.phaseControl},[row.aggregate]);
+   expect(aggregate).toEqual(targets);
+   expect(aggregate[row.aggregate]?.dependsOn).toEqual(row.variants.map(variant=>`build-${variant}-react`));
    for(const variant of row.variants)for(const profile of row.profiles){
     expect(testValueV1(targets[`prepare-${variant}-native-${profile}`]).dependsOn).toEqual([`@semio-tech/plugin-registry:session-${variant}`,...row.prerequisites]);
     const dependencies=testValueV1(targets[`prepare-${variant}-react-${profile}`]).dependsOn;

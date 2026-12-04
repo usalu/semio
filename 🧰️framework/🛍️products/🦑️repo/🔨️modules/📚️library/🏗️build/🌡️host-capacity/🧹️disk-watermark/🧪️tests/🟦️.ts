@@ -315,10 +315,11 @@ test("a waiting admission reports its progress, ends on cancellation and is neve
 
 test("the reclaim runs as a child process: its lines are progress, the signal ends it, and a clean exit is answered",async()=>{
  const directory=fresh(),script=join(directory,"child.ts");
- writeFileSync(script,`console.log("args "+process.argv.slice(2).join(" "));console.error("scanning");if(process.argv.includes("--reclaim=1"))process.exit(3);if(process.argv.includes("--reclaim=2"))process.exit(0);setInterval(()=>{},1000);`);
- const lines:string[]=[],run=(arguments_:readonly string[],signal:AbortSignal=new AbortController().signal)=>runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,script},{level:"hard",scope:"host",arguments:arguments_,signal,spawned:()=>undefined,progress:line=>{lines.push(line);}});
+ writeFileSync(script,`console.log("args "+process.argv.slice(2).join(" "));console.log("workspace "+process.env.SEMIO_WORKSPACE_ROOT+" "+process.env.REPO_ROOT);console.error("scanning");if(process.argv.includes("--reclaim=1"))process.exit(3);if(process.argv.includes("--reclaim=2"))process.exit(0);setInterval(()=>{},1000);`);
+ const lines:string[]=[],run=(arguments_:readonly string[],signal:AbortSignal=new AbortController().signal)=>runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,command:[process.execPath,script]},{level:"hard",scope:"host",arguments:arguments_,signal,spawned:()=>undefined,progress:line=>{lines.push(line);}});
  expect(await run(["cache","gc","--reclaim=2"])).toEqual({exitCode:0});
- expect(lines).toContain("args repo cache gc --reclaim=2");
+ expect(lines).toContain("args cache gc --reclaim=2");
+ expect(lines).toContain("workspace "+directory+" "+directory);
  expect(lines).toContain("scanning");
  expect(await run(["cache","gc","--reclaim=1"])).toEqual({exitCode:3});
  const controller=new AbortController(),started=run(["cache","gc","--reclaim=9"],controller.signal);
@@ -490,7 +491,7 @@ test("the hard reclaim runs as an interactive request and every reclaim leaves a
  expect(seen[1]?.[DISK_WATERMARK_POLICY_V1.priorityEnvironment]).toBe("batch");
  const directory=fresh(),script=join(directory,"child.ts"),log=join(directory,"reclaim.log");
  writeFileSync(script,'console.log("scanning");console.error("freed nothing");process.exit(0);');
- await runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,script,log},{level:"hard",scope:"host",arguments:["cache","gc","--reclaim=1"],signal:new AbortController().signal,spawned:()=>undefined,progress:()=>undefined});
+ await runDiskWatermarkReclaimV1({workspace:directory,environment:process.env,command:[process.execPath,script],log},{level:"hard",scope:"host",arguments:["cache","gc","--reclaim=1"],signal:new AbortController().signal,spawned:()=>undefined,progress:()=>undefined});
  const text=readFileSync(log,"utf8");
  expect(text).toContain("start host hard");expect(text).toContain("repo cache gc --reclaim=1");expect(text).toContain("scanning");expect(text).toContain("freed nothing");expect(text).toContain("end exit 0");
 });

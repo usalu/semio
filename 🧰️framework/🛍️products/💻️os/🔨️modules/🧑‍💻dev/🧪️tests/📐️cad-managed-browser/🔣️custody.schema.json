@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "change",
+      "pass"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "change": {
+        "enum": [
+          "none",
+          "core",
+          "receipt",
+          "owner"
+        ]
+      },
+      "pass": {
+        "type": "boolean"
+      }
+    }
+  }
+}

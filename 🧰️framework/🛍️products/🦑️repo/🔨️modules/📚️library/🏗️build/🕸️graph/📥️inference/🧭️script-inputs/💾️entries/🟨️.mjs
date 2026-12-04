@@ -1,8 +1,10 @@
-import{brotliCompressSync,brotliDecompressSync,constants}from"node:zlib";
+import{brotliCompressSync,brotliDecompressSync,createBrotliCompress,constants}from"node:zlib";
 import{createHash}from"node:crypto";
 import{mkdir,readFile,readdir,rename,rm,stat,utimes,writeFile}from"node:fs/promises";
-import{existsSync,readFileSync,statSync}from"node:fs";
+import{createWriteStream,existsSync,readFileSync,statSync}from"node:fs";
 import{join}from"node:path";
+import{Readable}from"node:stream";
+import{pipeline}from"node:stream/promises";
 import{collectClosureStoreV1}from"../🧹️retention/🟨️.mjs";
 import{createBoundedCacheV1}from"../../../../🧊️bounded/🟨️.mjs";
 import{INFERENCE_LIMITS_V1}from"../../🧬️schema/🟨️.mjs";
@@ -16,18 +18,65 @@ const recentLayers=new Map(),RECENT_LIMIT=262144,rememberLayer=(digest,layer)=>{
 export function closureValueChargeBytesV1(value,limits=INFERENCE_LIMITS_V1){const item=limits.closureEntryValueItemBytes,part=each=>typeof each==="string"?item+limits.closureEntryValueStringBytes+each.length:item;let sum=0;if(Array.isArray(value)){for(const each of value)sum+=part(each);return sum;}sum=item;for(const each of Object.values(value??{})){if(Array.isArray(each)){for(const inner of each)sum+=part(inner);}else sum+=part(each);}return sum;}
 const sha=text=>createHash("sha256").update(text).digest("hex"),EXTENSION=".json.br",MAXIMUM_RECORD_BYTES=268435456;
 
+/** 🔢️ Emits the same canonical row list for content addressing and durable publication. */
+function* rowParts(rows){
+ yield "[";
+ for(let at=0;at<rows.length;at++){if(at)yield ",";yield observationRowJsonV1(rows[at]);}
+ yield "]";
+}
+
+/** 🧾️ Hashes canonical row bytes and reports their character count for closure cache accounting. */
+function rowImage(rows,suffix,signal){
+ const hash=createHash("sha256");let characters=0;
+ for(const part of rowParts(rows)){signal?.throwIfAborted();hash.update(part);characters+=part.length;}
+ hash.update(suffix);
+ return {digest:hash.digest("hex"),characters};
+}
+
+/** 🌊️ Emits bounded UTF-8 buffers without splitting a surrogate pair. */
+function* publicationChunks(parts,maximum){
+ const characters=Math.floor(maximum/3);let pending="";
+ for(const part of parts){
+  if(pending.length+part.length<=characters){pending+=part;continue;}
+  if(pending.length){yield Buffer.from(pending);pending="";}
+  let at=0;
+  while(at+characters<part.length){
+   let end=at+characters;const previous=part.charCodeAt(end-1);
+   if(previous>=0xd800&&previous<=0xdbff)end--;
+   yield Buffer.from(part.slice(at,end));at=end;
+  }
+  pending=part.slice(at);
+ }
+ if(pending.length)yield Buffer.from(pending);
+}
+
 /**
  * 💾️ Creates the durable store of closure entries: one memo node per recipe (`e/<sha256 of the recipe id>`: recipe, digest of its value, observed rows, digest of the observed inputs) whose shared row layers (`l/<sha256 of the layer>`) and whose value (`v/<sha256 of the value>`, the file list of a closure) are content addressed nodes shared by every entry that names them: thousands of targets that run the same script name one value, which is stored and parsed once; layers are streamed from disk when needed, never cached parsed. A damaged, missing or foreign record answers `undefined`, so a damaged store only costs a derivation; whether a loaded entry still holds is decided by the caller with the row-hold check.
  * @see ../../🧬️schema/🔣️.json
  */
-export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readOnly=false,write=writeFile}){
+export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readOnly=false,write}){
  const entries=join(directory,"e"),layers=join(directory,"l"),values=join(directory,"v"),stamps=join(directory,"s"),stampPath=digest=>join(stamps,digest+EXTENSION),entryPath=id=>join(entries,sha(id)+EXTENSION),layerPath=digest=>join(layers,digest+EXTENSION),valuePath=digest=>join(values,digest+EXTENSION);
- const listText=rows=>"["+rows.map(observationRowJsonV1).join(",")+"]",listDigest=rows=>{const hash=createHash("sha256");hash.update("[");for(let at=0;at<rows.length;at++){if(at>0)hash.update(",");hash.update(observationRowJsonV1(rows[at]));}hash.update("]");return hash.digest("hex");};
  const written=createBoundedCacheV1({maxEntries:65536,maxBytes:65536}),parsedValues=createBoundedCacheV1({name:"inference:closure-values",maxEntries:limits.closureValueCacheEntries,maxBytes:limits.closureValueCacheBytes,sizeOf:value=>closureValueChargeBytesV1(value,limits)}),valueImages=new WeakMap();
- const pack=text=>brotliCompressSync(Buffer.from(text,"utf8"),{params:{[constants.BROTLI_PARAM_QUALITY]:limits.closureStoreCompressionQuality}}),unpack=bytes=>brotliDecompressSync(bytes,{maxOutputLength:MAXIMUM_RECORD_BYTES}).toString("utf8");
- const attempt=async(path,text)=>{const temporary=path+"."+process.pid+"."+Math.random().toString(36).slice(2)+".tmp";try{await write(temporary,pack(text));await rename(temporary,path);}catch(error){await rm(temporary,{force:true});throw error;}};
+ const encoding={params:{[constants.BROTLI_PARAM_QUALITY]:limits.closureStoreCompressionQuality}},unpack=bytes=>brotliDecompressSync(bytes,{maxOutputLength:MAXIMUM_RECORD_BYTES}).toString("utf8");
+ const chunkBytes=INFERENCE_LIMITS_V1.closureStoreWriteChunkBytes;
+ const attempt=async(path,source,signal,characters)=>{
+  const temporary=path+"."+process.pid+"."+Math.random().toString(36).slice(2)+".tmp";
+  signal?.throwIfAborted();
+  try{
+   const parts=typeof source==="string"?[source]:source();
+   if(write!==undefined||characters<=chunkBytes/3){
+    await(write??writeFile)(temporary,brotliCompressSync(Buffer.from([...parts].join("")),encoding));
+   }else{
+    const stream=Readable.from(publicationChunks(parts,chunkBytes),{objectMode:false,highWaterMark:chunkBytes});
+    await pipeline(stream,createBrotliCompress({...encoding,chunkSize:chunkBytes}),createWriteStream(temporary,{flags:"wx",highWaterMark:chunkBytes}),{signal});
+   }
+   signal?.throwIfAborted();
+   await rename(temporary,path);
+  }catch(error){await rm(temporary,{force:true});signal?.throwIfAborted();throw error;}
+ };
  let relief;const relieve=()=>relief??=collectClosureStoreV1({directory,graceMilliseconds:limits.closureStoreEmergencyGraceMilliseconds}).finally(()=>{relief=undefined;});
- const place=async(path,text)=>{try{await attempt(path,text);}catch(error){if(error?.code!=="ENOSPC")throw error;await relieve();await attempt(path,text);}};
+ const place=async(path,source,signal,characters=typeof source==="string"?source.length:Infinity)=>{try{await attempt(path,source,signal,characters);}catch(error){if(error?.code!=="ENOSPC")throw error;await relieve();await attempt(path,source,signal,characters);}};
+ const rememberTravel=async(name,key)=>{const run=async()=>{await mkdir(join(directory,"travel"),{recursive:true});await(write??writeFile)(join(directory,"travel",name),key);};try{await run();}catch(error){if(error?.code!=="ENOSPC")throw error;await relieve();await run();}};
  let pruned;const images=new WeakMap(),questions=new Map(),intern=text=>{const known=questions.get(text);if(known!==undefined)return known;questions.set(text,text);return text;};
  const sweep=async(directoryPath,maximum)=>{
   const names=(await readdir(directoryPath).catch(()=>[])).filter(name=>name.endsWith(EXTENSION));
@@ -48,9 +97,9 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
  };
  const trusted=(digest,path)=>{const at=written.get(digest);return typeof at==="number"&&Date.now()-at<limits.closureStoreGraceMilliseconds/4&&existsSync(path);};
  const reuse=async path=>{const info=await stat(path).catch(()=>undefined);if(info&&Date.now()-info.mtimeMs>limits.closureStoreGraceMilliseconds/4){const now=new Date();await utimes(path,now,now).catch(()=>undefined);}return info!==undefined;};
- const keep=async(digest,text)=>{
+ const keep=async({digest,characters},rows,signal)=>{
   if(trusted(digest,layerPath(digest)))return;
-  if(!await reuse(layerPath(digest)))await place(layerPath(digest),text());
+  if(!await reuse(layerPath(digest)))await place(layerPath(digest),()=>rowParts(rows),signal,characters);
   written.set(digest,Date.now());
  };
  const collect=async()=>{
@@ -62,21 +111,26 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
  };
  return Object.freeze({
   /** 💾️ Stores the entry of `id`; answers the size of its own record in characters, without the shared layers (what the in-process cache charges for it), the digests of its layers and the digest of the entry (the key of its verification stamp). */
-  async save(id,{recipe,value,rows,layers:shared,sidecar=null}){
+  async save(id,{recipe,value,rows,layers:shared,sidecar=null,signal}){
+   signal?.throwIfAborted();
    if(readOnly)return{bytes:JSON.stringify([value,rows]).length+8*shared.length,digests:undefined};
    await Promise.all([mkdir(entries,{recursive:true}),mkdir(layers,{recursive:true}),mkdir(values,{recursive:true})]);
    const digests=[];
-   shared.forEach(layer=>{if(!images.has(layer))images.set(layer,{digest:listDigest(layer)});});
-   const pending=[];
-   shared.forEach(layer=>{const image=images.get(layer);digests.push(image.digest);rememberLayer(image.digest,layer);if(!trusted(image.digest,layerPath(image.digest)))pending.push(keep(image.digest,()=>listText(layer)));});
-   await Promise.all(pending);
+   for(const layer of shared){
+    signal?.throwIfAborted();
+    let image=images.get(layer);if(!image){image=rowImage(layer,"",signal);images.set(layer,image);}
+    digests.push(image.digest);rememberLayer(image.digest,layer);await keep(image,layer,signal);
+   }
    let image=value!==null&&typeof value==="object"?valueImages.get(value):undefined,valueText;
    if(!image){valueText=JSON.stringify(value);image={digest:sha(valueText)};if(value!==null&&typeof value==="object")valueImages.set(value,image);}
-   if(!trusted(image.digest,valuePath(image.digest))){if(!await reuse(valuePath(image.digest)))await place(valuePath(image.digest),valueText??JSON.stringify(value));written.set(image.digest,Date.now());}
-   const rowsText=listText(rows),text='{"version":3,"id":'+JSON.stringify(id)+',"digest":"'+sha(rowsText+digests.join(",")+image.digest)+'","recipe":'+JSON.stringify(recipe)+',"valueDigest":"'+image.digest+'","rows":'+rowsText+',"layers":'+JSON.stringify(digests)+',"sidecar":'+JSON.stringify(sidecar)+"}";
-   await place(entryPath(id),text);
+   if(!trusted(image.digest,valuePath(image.digest))){if(!await reuse(valuePath(image.digest)))await place(valuePath(image.digest),valueText??JSON.stringify(value),signal);written.set(image.digest,Date.now());}
+   const own=rowImage(rows,digests.join(",")+image.digest,signal);
+   const start='{"version":3,"id":'+JSON.stringify(id)+',"digest":"'+own.digest+'","recipe":'+JSON.stringify(recipe)+',"valueDigest":"'+image.digest+'","rows":';
+   const end=',"layers":'+JSON.stringify(digests)+',"sidecar":'+JSON.stringify(sidecar)+"}";
+   const characters=start.length+own.characters+end.length;
+   await place(entryPath(id),function*(){yield start;yield*rowParts(rows);yield end;},signal,characters);
    pruned??=collect().catch(()=>undefined).then(()=>Promise.all([sweep(entries,limits.closureStoreMaximumEntries),sweep(layers,limits.closureStoreMaximumLayers),sweep(values,limits.closureStoreMaximumValues),sweep(stamps,limits.closureStoreMaximumEntries)]));
-   return{bytes:text.length+8*digests.length,digests,digest:sha(rowsText+digests.join(",")+image.digest)};
+   return{bytes:characters+8*digests.length,digests,digest:own.digest};
   },
   /** 📖️ The stored entry of `id` (recipe, value, rows, shared layers, size), or undefined while it is absent, damaged or of another format; a layer it names that is lost is found when the layer is read, which every verification of the entry does, so loading never probes the layers one by one. */
   /** 🔍️ Why `load(id)` answers `undefined`, in the words of the first failing step: no entry file (with the directory), unreadable, other format, other id, malformed, digest mismatch or a lost value; `loads` when the entry loads. A diagnosis only, it never changes the store. */
@@ -149,11 +203,11 @@ export function createClosureStoreV1({directory,limits=INFERENCE_LIMITS_V1,readO
    return this.save(id,{recipe:bundle.recipe,value:bundle.value,rows:bundle.rows,layers:bundle.layers,sidecar:bundle.sidecar??null});
   },
   /** 🧷️ Remembers that the entry stored under the recipe key `key` of this store was taken from the fleet document of digest `source`, so a later record that names the same document does not download it again. */
-  async remember(source,key){await mkdir(join(directory,"travel"),{recursive:true});await write(join(directory,"travel",source),key);},
+  async remember(source,key){await rememberTravel(source,key);},
   /** 🧷️ The recipe key of the entry that was taken from the fleet document of digest `source`, or undefined. */
   async travelled(source){try{return(await readFile(join(directory,"travel",source),"utf8")).trim();}catch{return undefined;}},
   /** 🧷️ Remembers that the entry stored under the recipe key `key` is the local form of the fleet document named `neutral` (the digest of its recipe with the root token), whatever bytes that document had when it was taken: the shared entries an entry names travel inside every entry that names them, each time with other bytes. */
-  async rememberNeutral(neutral,key){await mkdir(join(directory,"travel"),{recursive:true});await write(join(directory,"travel","n-"+neutral),key);},
+  async rememberNeutral(neutral,key){await rememberTravel("n-"+neutral,key);},
   /** 🧷️ The recipe key of the entry that was taken from the fleet document named `neutral` (or that the document was refused for, because it does not hold here) and how long ago, or undefined. */
   async travelledNeutral(neutral){try{const path=join(directory,"travel","n-"+neutral),[text,info]=await Promise.all([readFile(path,"utf8"),stat(path)]);return{key:text.trim(),ageMilliseconds:Date.now()-info.mtimeMs};}catch{return undefined;}},
   /** 🔒️ Claims the intake of the fleet document named `name` for the process that asks: the answer is the release of the claim, or undefined while another process holds a claim younger than `staleMilliseconds` (a claim of a process that died is taken over after that time); a store that cannot hold claims answers a release that does nothing, so the caller goes on and takes the document itself. */

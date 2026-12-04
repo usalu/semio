@@ -10,6 +10,9 @@ const record=(value:unknown):Record<string,unknown>=>typeof value==="object"&&va
 /** 🐹️Reads the authored Go language directory from its closed compiler-layout protocol. */
 export function canonicalGoLanguageDirectoryV1():string{return protocol.languageDirectory;}
 
+/** 🧰️ Identifies Go host adapters that do not compile in the domain's package. */
+export function canonicalGoHostAdapterPackageV1():string{return protocol.hostAdapterPackage;}
+
 /** 🧮️Projects only Go compiler-layout data; source basenames retain their authored order and strict uniqueness. */
 export function canonicalGoLayoutFromTaxonomyV1(document:unknown):CanonicalGoLayout{
  const taxonomy=record(document),kindId=record(taxonomy.testAdapterFileKinds)[protocol.languageDirectory],kind=typeof kindId==="string"?record(taxonomy.fileKinds)[kindId]:undefined,source=record(record(taxonomy.semanticDirectoryMemberKinds)[protocol.sourceDirectoryKind]).memberNames;

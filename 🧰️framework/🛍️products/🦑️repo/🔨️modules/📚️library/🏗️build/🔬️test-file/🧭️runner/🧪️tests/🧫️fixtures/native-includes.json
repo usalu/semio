@@ -1,0 +1,32 @@
+{
+  "files": {
+    "p/Cargo.toml": "[package]\nname = \"one\"\n[lib]\npath = \"lib.rs\"",
+    "p/lib.rs": "#[cfg(all(test, not(target_arch = \"wasm32\")))] #[path = \"suite.rs\"] mod suite;\n#[cfg(all(test, target_arch = \"wasm32\"))] #[path = \"wasm.rs\"] mod wasm;\n#[cfg(all(test, feature = \"mystery\"))] #[path = \"unknown.rs\"] mod unknown;\n#[cfg(all(test, not(feature = \"mystery\")))] #[path = \"negative-unknown.rs\"] mod negative_unknown;\n",
+    "p/suite.rs": "// include!(\"comment.rs\");\nconst TEXT: &str = \"include!(\\\"string.rs\\\")\";\ninclude!(\"inner.rs\");\ninclude!(concat!(\"dynamic\", \".rs\"));\n\n#[cfg(target_arch = \"wasm32\")] include!(\"wasm-include.rs\");\n#[cfg(not(feature = \"mystery\"))] include!(\"unknown-include.rs\");\n",
+    "p/inner.rs": "include!(\"leaf.rs\");\ninclude!(\"suite.rs\");\n",
+    "p/second/Cargo.toml": "[package]\nname = \"two\"\n[lib]\npath = \"lib.rs\"",
+    "p/second/lib.rs": "#[cfg(test)] #[path = \"../suite.rs\"] mod suite;"
+  },
+  "single": [
+    "p/Cargo.toml"
+  ],
+  "ambiguous": [
+    "p/Cargo.toml",
+    "p/second/Cargo.toml"
+  ],
+  "owned": [
+    "p/suite.rs",
+    "p/inner.rs",
+    "p/leaf.rs"
+  ],
+  "excluded": [
+    "p/wasm.rs",
+    "p/unknown.rs",
+    "p/negative-unknown.rs",
+    "p/comment.rs",
+    "p/string.rs",
+    "p/dynamic.rs",
+    "p/wasm-include.rs",
+    "p/unknown-include.rs"
+  ]
+}

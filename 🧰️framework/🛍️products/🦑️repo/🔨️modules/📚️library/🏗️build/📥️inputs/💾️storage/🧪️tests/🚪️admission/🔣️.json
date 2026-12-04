@@ -132,6 +132,19 @@
       "censuses": 1,
       "maintenance": 0,
       "opens": 1
+    },
+    {
+      "name": "retired optional accounting drift",
+      "usedBytes": 1073741716,
+      "ledgerBytes": 1073741716,
+      "physicalBytes": 535924197,
+      "availableBytes": 1140850688,
+      "afterCensusAvailableBytes": 1140850688,
+      "dirty": false,
+      "interrupt": "none",
+      "censuses": 1,
+      "maintenance": 0,
+      "opens": 1
     }
   ]
 }

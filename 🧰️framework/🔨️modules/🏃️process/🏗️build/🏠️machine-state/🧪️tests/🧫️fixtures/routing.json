@@ -1,0 +1,13 @@
+[
+  {"root":"work/tree","state":"machines/one","segments":[".cache","f","claims"],"expected":"$state/f/claims"},
+  {"root":"work/tree","state":"machines/one","segments":["./.cache//f/"],"expected":"$state/f"},
+  {"root":"work/tree","state":"machines/one","segments":[".cache/../.nx","workspace-data"],"expected":"$state/nx/workspace-data"},
+  {"root":"work/tree","state":"machines/one","segments":["src",".cache"],"expected":"$root/src/.cache"},
+  {"root":"machines/one","state":"machines/one/unused/..","segments":[".cache","b","t","m"],"expected":"$root/.cache/b/t/m"},
+  {"root":"machines/one","state":"machines/one","segments":[".cache","f"],"expected":"$root/.cache/f"},
+  {"root":"machines/one/test/r1","state":"machines/one/inside/..","segments":[".nx","f"],"expected":"$root/.nx/f"},
+  {"root":"machines/onetwo","state":"machines/one","segments":[".cache","f"],"expected":"$state/f"},
+  {"root":"work/tree","state":"relative","relative":true,"segments":[".cache","f"],"expected":"$root/.cache/f"},
+  {"root":"work/tree","stateLength":120,"segments":[".cache","f"],"expected":"$state/f"},
+  {"root":"work/tree","stateLength":121,"segments":[".cache","f"],"expected":"$root/.cache/f"}
+]

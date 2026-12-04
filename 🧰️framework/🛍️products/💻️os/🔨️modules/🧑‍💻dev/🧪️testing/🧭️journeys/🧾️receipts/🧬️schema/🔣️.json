@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio.os.dev.testing.journeys.receipts.v1",
+  "description": "🧾️ The receipts of a resumable acceptance run: one independent receipt per case with the exact source and publication digests it ran against, its step list, errors, completion status, fault attribution and phase timing, and the plan that publishes every case together with the location of its receipt so the next agent resumes at the first case that has no valid receipt. A case with a passed receipt of the same identity never runs again; a proven transport failure is retried independently of a product failure.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "languages": ["en", "de"],
+        "maximumAttempts": 3,
+        "maximumSteps": 256,
+        "maximumErrors": 16,
+        "maximumMessageCharacters": 600,
+        "phaseLinePrefix": "semio-phase",
+        "planFile": "plan.json",
+        "receiptSuffix": ".receipt.json",
+        "transportSignatures": [
+          "econnreset", "econnrefused", "etimedout", "ehostunreach", "epipe", "socket hang up",
+          "connection refused", "connection reset", "websocket closed", "target closed",
+          "browser has been closed", "browser closed", "failed to launch", "failed to start the browser",
+          "net::err_", "capacity grant", "no-idle-machine", "no idle machine", "queue-timeout",
+          "fleet worker", "preview was cancelled", "preview cancelled", "preview suspended",
+          "receipt preflight", "did not answer within"
+        ],
+        "productSignatures": [
+          "expect(", "assertionerror", "the page reported faults", "die seite meldete fehler",
+          "the shell failed", "die shell schlug fehl", "received:", "expected:"
+        ]
+      }
+    },
+    "Digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "CaseId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "Status": { "enum": ["passed", "failed", "cancelled"] },
+    "Attribution": { "enum": ["none", "product", "transport", "cancelled"] },
+    "Action": {
+      "enum": ["keep-passed", "keep-product", "keep-exhausted", "run-fresh", "run-missing", "run-corrupt", "run-stale", "run-cancelled", "run-transport", "run-product"]
+    },
+    "Phases": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rebuildMs": { "type": "integer", "minimum": 0 },
+        "serveStartMs": { "type": "integer", "minimum": 0 },
+        "relayMs": { "type": "integer", "minimum": 0 },
+        "admissionWaitMs": { "type": "integer", "minimum": 0 },
+        "browserStartupMs": { "type": "integer", "minimum": 0 },
+        "previewSuspendedMs": { "type": "integer", "minimum": 0 },
+        "scenarioMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["message"],
+      "properties": { "message": { "type": "string", "maxLength": 600 } }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "suite", "case", "status", "completed", "attribution", "evidence", "attempts", "sourceDigest", "publicationDigest", "steps", "errors", "phases", "finishedAt"],
+      "properties": {
+        "version": { "const": 1 },
+        "suite": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "case": { "$ref": "#/definitions/CaseId" },
+        "status": { "$ref": "#/definitions/Status" },
+        "completed": { "type": "boolean" },
+        "attribution": { "$ref": "#/definitions/Attribution" },
+        "evidence": { "type": "string", "maxLength": 120 },
+        "attempts": { "type": "integer", "minimum": 1 },
+        "sourceDigest": { "$ref": "#/definitions/Digest" },
+        "publicationDigest": { "$ref": "#/definitions/Digest" },
+        "steps": { "type": "array", "maxItems": 256, "items": { "type": "string", "maxLength": 600 } },
+        "errors": { "type": "array", "maxItems": 16, "items": { "$ref": "#/definitions/Error" } },
+        "phases": { "$ref": "#/definitions/Phases" },
+        "finishedAt": { "type": "string", "minLength": 20, "maxLength": 40 }
+      }
+    },
+    "PlanCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case", "file", "sourceDigest", "receipt"],
+      "properties": {
+        "case": { "$ref": "#/definitions/CaseId" },
+        "file": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "sourceDigest": { "$ref": "#/definitions/Digest" },
+        "receipt": { "type": "string", "minLength": 1, "maxLength": 240 }
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "suite", "directory", "publicationDigest", "cases", "resume"],
+      "properties": {
+        "version": { "const": 1 },
+        "suite": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "directory": { "type": "string", "minLength": 1 },
+        "publicationDigest": { "$ref": "#/definitions/Digest" },
+        "cases": { "type": "array", "minItems": 1, "maxItems": 128, "items": { "$ref": "#/definitions/PlanCase" } },
+        "resume": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$ref": "#/definitions/Receipt"
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "sameRuntime",
+      "sameCompiled",
+      "accepted",
+      "cancelled"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "sameRuntime": {
+        "type": "boolean"
+      },
+      "sameCompiled": {
+        "type": "boolean"
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      }
+    }
+  }
+}

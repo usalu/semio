@@ -1,4 +1,4 @@
-/** 📌️ Contract: a run commits to the implementation it started with: a format stamp edited while a pinned run holds a producer lease never makes it yield, it completes and publishes what it loaded, so the edit reaches the next run only; a refusal of a store that is newer than the loaded code stays, and an unpinned process still yields. */
+/** 📌️ Contract: a run commits to the implementation it started with: a format stamp edited while a pinned run holds a producer lease never makes it yield, it completes and publishes what it loaded, so the edit reaches the next run only; no stamp check of any kind (yield or refuse) compares a pinned run with the live tree; an unpinned process still yields and refuses. */
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,realpathSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";

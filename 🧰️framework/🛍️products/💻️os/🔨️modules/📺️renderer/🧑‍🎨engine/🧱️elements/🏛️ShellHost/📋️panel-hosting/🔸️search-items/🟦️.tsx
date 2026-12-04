@@ -40,7 +40,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
     }
     for (const { definition, address } of resolvedCommands) {
       if (!definition.inPalette) continue;
-      const argCarrying = (definition.args?.length ?? 0) > 0;
+      const argCarrying = actionRequiresStagedForm(definition);
       items.push({
         id: `command.${commandAddressKey(address).replaceAll(":", ".")}`,
         label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? `${resolved}…` : resolved; })(),

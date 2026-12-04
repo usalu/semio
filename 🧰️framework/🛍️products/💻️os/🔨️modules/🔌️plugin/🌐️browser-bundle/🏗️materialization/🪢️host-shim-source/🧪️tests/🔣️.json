@@ -33,6 +33,37 @@
       ]
     },
     {
+      "name": "byte returns use capacity while collections use items",
+      "clock": [10],
+      "turn": { "deadlineUs": 1000, "cancelled": false, "maximumCapacityBytes": 64, "maximumItems": 3 },
+      "steps": [
+        { "call": "checkout", "expect": "ok" },
+        { "call": "operationReserveReturn", "args": ["bytes", 64], "expect": 0 },
+        { "call": "operationReserveReturn", "args": ["string-bytes", 64], "expect": 0 },
+        { "call": "operationReserveReturn", "args": ["bytes", 65], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["string-bytes", 65], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["u64-list", 3], "expect": 0 },
+        { "call": "operationReserveReturn", "args": ["u64-list", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["ui-patch-list", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["patch-op-list", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["effect-list", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["presence-update-list", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["string-pair-list", 4], "expect": 2 }
+      ]
+    },
+    {
+      "name": "small byte capacity does not limit collection items",
+      "clock": [10],
+      "turn": { "deadlineUs": 1000, "cancelled": false, "maximumCapacityBytes": 3, "maximumItems": 64 },
+      "steps": [
+        { "call": "checkout", "expect": "ok" },
+        { "call": "operationReserveReturn", "args": ["bytes", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["string-bytes", 4], "expect": 2 },
+        { "call": "operationReserveReturn", "args": ["effect-list", 64], "expect": 0 },
+        { "call": "operationReserveReturn", "args": ["effect-list", 65], "expect": 2 }
+      ]
+    },
+    {
       "name": "the deadline refuses once the clock reaches it",
       "clock": [999, 1000],
       "steps": [

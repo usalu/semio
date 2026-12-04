@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Standalone seed ingress of the native launcher registry binding",
+  "description": "The first argument carries the native producer's compact JSON in ordered root, sha256 fields. The canonical checkout and registry digest match the seed's install-time binding and current physical registry bytes. One leading --repo may select that same checkout. The marker is reserved and never reaches the child.",
+  "definitions": {
+    "Proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "sha256"],
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "marker", "selector", "registry", "exit"],
+      "properties": {
+        "name": { "type": "string" },
+        "marker": { "enum": ["direct", "valid", "malformed", "stale", "wrong-root", "duplicate", "duplicate-field", "misplaced"] },
+        "selector": { "enum": ["none", "separate", "inline", "relative", "nested", "wrong", "twice", "environment", "cwd"] },
+        "registry": { "enum": ["original", "changed", "malformed", "changed-with-new-proof", "missing", "symlink"] },
+        "route": { "enum": ["script"] },
+        "exit": { "enum": [0, 2] }
+      }
+    }
+  },
+  "type": "array",
+  "items": { "$ref": "#/definitions/Case" }
+}

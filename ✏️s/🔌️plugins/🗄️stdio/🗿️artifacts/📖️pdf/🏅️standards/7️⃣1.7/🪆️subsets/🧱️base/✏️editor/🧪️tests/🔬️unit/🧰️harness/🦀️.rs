@@ -405,6 +405,10 @@ pub async fn shard_hide_declared_surfaces<PA: semio_plugin::PluginApp>(runtime: 
 }
 /// 📂️ Opens a fresh instance of the hosted app, requests every declared window surface in `locales` before any document is mounted, then (for `bytes`) sends `AppCommand::MediaIn` exactly as `openNaturalFile` does (command pages one per turn, then continuation turns without input), requests every declared window surface again on the mounted document, hands the mounted app to `mounted` (edits and Saves of the opened file) and returns the turn log; `mounted_at` is the first turn the import operation is live. The open must complete or fault within `turn_limit` turns.
 pub async fn shard_media_in_open<PA: semio_plugin::PluginApp>(host: fn() -> ShardHost<PA>, bytes: Option<&[u8]>, turn_limit: usize, interactive_grant: bool, locales: &[semio_ui_locale::Locale], pages: fn(&mut PA) -> usize, mounted: impl AsyncFnOnce(&mut PA, &mut semio_plugin::artifact_app_laws::OriginalFixtureScope)) -> ShardOpen {
+    shard_media_in_open_with_wall(host, bytes, turn_limit, interactive_grant, locales, pages, std::time::Duration::from_secs(120), mounted).await
+}
+/// ⏱️ Drives the same MediaIn lifecycle with an explicit fixture wall budget and unchanged logical turn limit.
+pub async fn shard_media_in_open_with_wall<PA: semio_plugin::PluginApp>(host: fn() -> ShardHost<PA>, bytes: Option<&[u8]>, turn_limit: usize, interactive_grant: bool, locales: &[semio_ui_locale::Locale], pages: fn(&mut PA) -> usize, wall_limit: std::time::Duration, mounted: impl AsyncFnOnce(&mut PA, &mut semio_plugin::artifact_app_laws::OriginalFixtureScope)) -> ShardOpen {
     use semio_plugin::{app::{MediaArtifactDescriptor, MediaWireFormat}, kernel::{CommandBatch, CommandBatchDriver, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus}};
     use semio_plugin::{artifact_app_laws as laws, PluginApp as _};
     let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
@@ -440,7 +444,7 @@ pub async fn shard_media_in_open<PA: semio_plugin::PluginApp>(host: fn() -> Shar
     let mut delivered = std::collections::BTreeSet::<Vec<u8>>::new();
     let mut patch_acks = std::collections::VecDeque::<semio_plugin::kernel::Event>::new();
     let started = std::time::Instant::now();
-    while open.log.len() < turn_limit && started.elapsed() < std::time::Duration::from_secs(120) {
+    while open.log.len() < turn_limit && started.elapsed() < wall_limit {
         drop(command_lifetime.take());
         command_lifetime = Some(laws::arm_host_lifetime(scope.cx()));
         let mut shell_event = patch_acks.pop_front().or_else(|| acks.pop_front().map(|payload| semio_plugin::kernel::Event::Message { source: semio_plugin::kernel::MessageEndpoint::Shell { instance: semio_plugin::kernel::PluginInstanceId(instance.to_string()) }, payload }));
@@ -540,6 +544,11 @@ pub async fn save_natural_bytes(app: &mut semio_plugin::VcsArtifactApp<semio_plu
 }
 /// 💾️ Runs one registered Save to its downloaded bytes; with `browser` every submission and poll turn is issued the browser's fresh fuel and the shipped interactive grants instead of the fixture's lifetime stock.
 pub async fn save_natural_bytes_under(app: &mut semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Pdf17Editor>>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, instance_id: u32, format_kind: &str, media_type: &str, upkeep: bool, browser: Option<(u64, semio_framework_value::RetainedCloneGrant)>) -> Vec<u8> {
+    save_natural_bytes_with_checkpoints(app, scope, instance_id, format_kind, media_type, upkeep, browser).await.0
+}
+
+/// 📊️ Returns the distinct applied checkpoint byte counts observed on the registered Original Save.
+pub async fn save_natural_bytes_with_checkpoints(app: &mut semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Pdf17Editor>>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, instance_id: u32, format_kind: &str, media_type: &str, upkeep: bool, browser: Option<(u64, semio_framework_value::RetainedCloneGrant)>) -> (Vec<u8>, Vec<u64>) {
     use semio_plugin::{artifact_app_laws as laws, PluginApp};
     let revision = app.document_base_revision().expect("edited document revision");
     let document = app.document_identity().expect("edited document identity");
@@ -556,10 +565,15 @@ pub async fn save_natural_bytes_under(app: &mut semio_plugin::VcsArtifactApp<sem
     let handle = submitted.unwrap_or_else(|| panic!("registered PDF Save handle after {save_turns} turns: {}", app.typed_operation_diagnostic()));
     assert_eq!(handle.parent_document_id.as_str(), document.as_str());
     let mut completed = None;
+    let mut checkpoints = Vec::new();
     for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
         if browser.is_some() { laws::fixture_renew_turn(scope.cx(), save_fuel, save_grant).expect("PDF Save poll turn is funded"); }
         match laws::poll_fixture_media_export(app, &handle, scope.cx()).await.expect("registered PDF Save poll") {
-            semio_plugin::ArtifactMediaExportPoll::Running { .. } => {},
+            semio_plugin::ArtifactMediaExportPoll::Running { applied_progress, .. } => {
+                if applied_progress != 0 && checkpoints.last().copied() != Some(applied_progress) {
+                    checkpoints.push(applied_progress);
+                }
+            },
             semio_plugin::ArtifactMediaExportPoll::Complete(result) => { completed = Some(result); break },
             other => panic!("registered PDF Save did not produce its segmented output: {other:?}"),
         }
@@ -584,7 +598,7 @@ pub async fn save_natural_bytes_under(app: &mut semio_plugin::VcsArtifactApp<sem
     assert_eq!(bytes.len() as u64, status.total_bytes);
     assert_eq!(app.document_base_revision().unwrap(), revision);
     assert_eq!(app.document_identity().as_deref(), Some(document.as_str()));
-    bytes
+    (bytes, checkpoints)
 }
 pub type PdfApp = semio_plugin::VcsArtifactApp<semio_plugin::EditorApp<Pdf17Editor>>;
 pub type PdfEdit = (&'static str, semio_framework_value::DslValue);

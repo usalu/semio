@@ -14,7 +14,7 @@ import { admitWgpuPluginModules, assertWgpuPluginPlan, createWgpuOnDemandActivat
 import { componentPackageReceiptSource } from "@semio-tech/framework-plugin/receipt";
 import { admitWgpuPluginRegistrySelection } from "../../🧩️plugin-modules/🛂️admission/🟦️.ts";
 import { frameOriginalWorkOwner } from "../../🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts";
-import { OriginalBrowserFrameSource } from "../🎟️original/🟦️.ts";
+import { OriginalBrowserFrameSource, rendererMemoryFromInit } from "../🎟️original/🟦️.ts";
 import { FrameTurnScheduler, WorkerTurnTaskQueue } from "../../🧵️frame-turn-scheduler/🟦️.ts";
 import { runAssetDecodeTurn, runFrameTurn } from "../🎞️frame-and-introspection/🟦️.ts";
 import { INTERACTIVE_WORKER_DESCRIPTORS, InteractiveWorkerScheduler } from "../../📇️interactive-job-registry/🟦️.ts";
@@ -95,24 +95,23 @@ async function compileRendererModule(url: string): Promise<{ readonly module: We
  * IndexedDB (`../🗄️wasm-module-cache/🟦️.ts`) so the second boot on an unchanged artifact skips the compile
  * entirely and goes straight to instantiation. A cache miss costs one `HEAD`; a browser that cannot cache
  * a `WebAssembly.Module` at all costs the same `HEAD` and nothing else. */
-async function instantiateRendererWasm(bindings: RendererBindings, url: string): Promise<void> {
+async function instantiateRendererWasm(bindings: RendererBindings, url: string): Promise<WebAssembly.Memory> {
   const tag = await monitoredSuspension("wasm-artifact", () => rendererArtifactTag(url), suspensionLedger);
   const cached = tag ? await monitoredSuspension("wasm-cache-read", () => readCachedRendererModule(url, tag), suspensionLedger) : undefined;
   if (cached) {
     progress(`wasm-instantiate:cached ${(cached.byteLength / 1_048_576).toFixed(1)} MB`, 0.18);
-    await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: cached.module }), suspensionLedger);
-    return;
+    return rendererMemoryFromInit(await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: cached.module }), suspensionLedger));
   }
   progress("wasm-compile", 0.06);
   const compiled = await monitoredSuspension("wasm-compile", () => compileRendererModule(url), suspensionLedger);
   progress("wasm-instantiate", 0.18);
   if (!compiled) {
-    await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: url }), suspensionLedger);
-    return;
+    return rendererMemoryFromInit(await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: url }), suspensionLedger));
   }
-  await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: compiled.module }), suspensionLedger);
+  const originalMemory=rendererMemoryFromInit(await monitoredSuspension("wasm-instantiate", () => bindings.default!({ module_or_path: compiled.module }), suspensionLedger));
   if (tag) void writeCachedRendererModule(url, tag, compiled.module, compiled.byteLength, performance.now());
   else void evictCachedRendererModule(url);
+  return originalMemory;
 }
 
 export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot" }>): Promise<void> {
@@ -125,7 +124,8 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     progress("renderer-module", 0.05);
     const loaded = await monitoredSuspension("renderer-module", () => import(/* @vite-ignore */ message.bindingsModuleUrl) as Promise<RendererBindings>, suspensionLedger);
     setBindings(loaded);
-    if (loaded.default) await instantiateRendererWasm(loaded, message.bindingsWasmUrl);
+    if (!loaded.default) throw new Error("renderer bindings missing wasm initialization");
+    const originalMemory=await instantiateRendererWasm(loaded, message.bindingsWasmUrl);
     if (!loaded.semioWgpuWorkerBootstrap) throw new Error("renderer bindings missing semioWgpuWorkerBootstrap");
     ownedStep("runtime-environment", () => {
       const nativeCatalog=readNativeCatalogV1(message.nativeCatalog??emptyNativeCatalogV1());
@@ -193,7 +193,7 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
     let bootstrap = await monitoredSuspension("gpu-platform", () => loaded.semioWgpuWorkerBootstrap!(message.canvas, plugins, bootPlan.variant, message.width, message.height, message.dpr, () => frameTurns?.requestRuntimeWake()), suspensionLedger);
     const originalFrameOwner=frameOriginalWorkOwner();
     const originalFrameAdmission=await originalFrameOwner.admit();
-    setOriginalFrameSource(new OriginalBrowserFrameSource(bootstrap,originalFrameOwner,originalFrameAdmission,()=>BigInt(Math.floor(performance.now()*1000))));
+    setOriginalFrameSource(new OriginalBrowserFrameSource(bootstrap,originalFrameOwner,originalFrameAdmission,()=>BigInt(Math.floor(performance.now()*1000)),originalMemory));
     (scope as unknown as {semioOriginalFrameClockUs:()=>bigint}).semioOriginalFrameClockUs=()=>originalFrameSource!.operationClockUs();
     await originalFrameSource!.admit();
     while (true) {
@@ -214,6 +214,7 @@ export async function boot(message: Extract<BrowserFrameUiMessage, { kind: "boot
       setFrameInput(undefined);
       return true;
     }, runAssetDecodeTurn), suspensionLedger));
+    originalFrameSource!.setReceiptWake(() => frameTurns?.requestRuntimeWake());
     setInteractiveJobs(declaredStep("interactive-job-registry", () => new InteractiveWorkerScheduler(lifecycle, INTERACTIVE_WORKER_DESCRIPTORS, post, (callback) => setTimeout(callback, 0), () => performance.now(), (detail) => fault("interactive-job-fault", detail)), suspensionLedger));
     progress("ready", 1);
     setBootDeclarationsOpen(false);

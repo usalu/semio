@@ -51,7 +51,7 @@ export type ToolRegistryV1 = Readonly<{
   tools: readonly ToolEntryV1[];
 }>;
 /** 🧱️ The names of every registry message. */
-export type ToolMessageKeyV1 = "unknownTool" | "toolMissing" | "callerRefused" | "cancelled" | "failed" | "execUsage" | "listHeader" | "admitting" | "running" | "finished";
+export type ToolMessageKeyV1 = "unknownTool" | "toolMissing" | "callerRefused" | "outputLimit" | "cancelled" | "failed" | "execUsage" | "listHeader" | "admitting" | "running" | "finished";
 
 const freeze = <T>(value: T): T => {
   if (typeof value === "object" && value !== null && !Object.isFrozen(value)) { Object.freeze(value); for (const child of Object.values(value)) freeze(child); }

@@ -5,6 +5,7 @@ import {createConnection} from "node:net";
 import {admissionSiblingHistoryV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type UnitObservationV1} from "../../🟦️.ts";
 import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
+import codegen from "./🔣️codegen.json" with {type:"json"};
 
 const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1;
 const row=(key:string,lines:number,peakMiB:number):UnitObservationV1=>({v:1,key,peakRssBytes:peakMiB*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines});
@@ -34,5 +35,31 @@ test("a unit with a measured sibling is admitted by that measurement and refused
    const reply=await new Promise<Record<string,unknown>>((accept,reject)=>{socket.once("error",reject);socket.once("data",chunk=>accept(JSON.parse(String(chunk).split("\n")[0]!)));socket.write(JSON.stringify(unit)+"\n");});
    expect(reply.op==="refused"?"refused":"admitted",item.name).toBe(item.expected);
   }finally{socket.destroy();await broker.close();}
+ }
+});
+
+
+test("CGU recipe is part of exact and sibling history",()=>{
+ const oracle=new Database(":memory:");
+ try{for(const item of codegen.cases){
+  const request=(units:number|null)=>({...base,crate:"cgu_unit",package:"cgu_unit",target:"host",crateTypes:["bin"],...(units===null?{}:{codegenUnits:units})});
+  const key=unitKeyV1(request(item.units),"release"),other=unitKeyV1(request(item.siblingUnits),"check"),rows=new Map([[other,[row(other,10,11339)]]]);
+  const expected=oracle.query("select ?1 IS ?2 as same").get(item.units,item.siblingUnits) as {same:number};
+  expect(Boolean(expected.same),item.name).toBe(item.match);
+  expect(admissionSiblingHistoryV1(key,10,rows).length>0,item.name).toBe(item.match);
+  expect(unitKeyV1(request(item.units),"release")===unitKeyV1(request(item.siblingUnits),"release"),item.name).toBe(item.match);
+ }}finally{oracle.close();}
+});
+
+
+test("the broker forecasts an eight-CGU unit without inheriting a one-CGU peak",async()=>{
+ for(const measured of [false,true]){
+  const crate="cgu_broker",unit:AdmitRequestV1={...base,pass:"check-00",crate,package:crate,crateTypes:["bin"],target:"host",externs:[],pid:1,source:"/nonexistent/cgu.rs",manifestDir:"/nonexistent",primary:true,emitsLink:true,codegenUnits:8};
+  const stale=unitKeyV1({...unit,codegenUnits:1},"release"),own=unitKeyV1(unit,"release"),history=new Map([[stale,[row(stale,0,11339)]]]);
+  if(measured)history.set(own,[row(own,0,1024)]);
+  const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,history,parentMemoryAllowanceBytes:10500*MiB,available:()=>undefined,warden:()=>"calm",cancels:()=>[]});
+  broker.registerPass({id:"check-00",profile:"release",target:"host"});
+  const socket=createConnection(broker.endpoint);
+  try{const reply=await new Promise<Record<string,unknown>>((accept,reject)=>{socket.once("error",reject);socket.once("data",chunk=>accept(JSON.parse(String(chunk).split("\n")[0]!)));socket.write(JSON.stringify(unit)+"\n");});expect(reply.op,`own measurement ${measured}`).not.toBe("refused");}finally{socket.destroy();await broker.close();}
  }
 });

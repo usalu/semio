@@ -618,14 +618,6 @@
     ],
     "dependencyOutput": "**/🎚️ui-axes/🟦️.ts",
     "externalDependencies": [
-      "@semio-tech/framework",
-      "@semio-tech/framework-actor",
-      "@semio-tech/framework-canvas-ts",
-      "@semio-tech/framework-os",
-      "@semio-tech/plugin-registry",
-      "@semio-tech/ui",
-      "@semio-tech/ui-contract",
-      "@semio-tech/ui-locale-rs",
       "ajv",
       "typescript"
     ]

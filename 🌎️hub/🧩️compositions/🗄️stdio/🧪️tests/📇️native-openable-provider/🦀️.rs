@@ -224,35 +224,46 @@ fn native_catalog_commitment_covers_all_definition_semantics_and_codec_authoriti
 }
 
 /// 🧬️ Generator and law of `🔌️plugin/📇️catalog/📜️native-codec-factories.json`'s `pack_schema_hash` column: each value is
-/// the artifact owner's live opaque pack identity, independently of its protocol source SHA-256. With
-/// `SEMIO_NATIVE_CODEC_PROJECTION=write` (the stdio `native-codec-projection` verb) the committed values are
-/// rewritten in place; otherwise the committed projection must already equal the live receipts byte for byte.
+/// the artifact owner's live opaque pack identity, independently of its protocol source SHA-256.
+/// The projection command can request the live receipts for publication by the owning task.
 #[test]
 fn native_codec_projection_pack_schema_hashes_equal_live_receipts() {
     let path = fixture_path!("../../🔌️plugin/📇️catalog/📜️native-codec-factories.json");
     let committed = std::fs::read_to_string(&path).unwrap();
-    let mut generated = committed.clone();
     use sha2::Digest;
     let projection: serde_json::Value = serde_json::from_str(&committed).unwrap();
+    let rows = projection["receipts"].as_array().unwrap();
+    let emit = std::env::var("SEMIO_NATIVE_CODEC_PROJECTION").as_deref() == Ok("receipts");
     let repo_root = fixture_path!("../../../../..");
-    for row in projection["receipts"].as_array().unwrap() {
+    for row in rows {
         let source = std::fs::read(repo_root.join(row["protocol_path"].as_str().unwrap())).unwrap();
         assert_eq!(format!("{:x}", sha2::Sha256::digest(&source)), row["protocol_source_sha256"].as_str().unwrap());
         assert_eq!(semio_framework_hash::Sha256::digest(&source).iter().map(|byte| format!("{byte:02x}")).collect::<String>(), row["protocol_source_sha256"].as_str().unwrap());
         let definition: serde_json::Value = serde_json::from_slice(&std::fs::read(repo_root.join(row["definition_path"].as_str().unwrap())).unwrap()).unwrap();
         let declared = definition["codecs"].as_array().unwrap().iter().find(|codec| codec["native_factory"]["factory_id"] == row["factory_id"]).unwrap();
-        assert_eq!(declared["native_factory"]["pack_schema_hash"], row["pack_schema_hash"]);
+        if !emit {
+            assert_eq!(declared["native_factory"]["pack_schema_hash"], row["pack_schema_hash"]);
+        }
     }
-    let key = "\"pack_schema_hash\": \"";
-    for receipt in semio_hub_stdio_catalog::live_native_codec_factory_receipts().expect("live artifact-owned native codec receipts") {
-        let row = generated.find(&format!("\"factory_id\": \"{}\"", receipt.factory_id)).unwrap_or_else(|| panic!("projection omits {}", receipt.factory_id));
-        let start = row + generated[row..].find(key).expect("projection row carries pack_schema_hash") + key.len();
-        generated.replace_range(start..start + 64, &receipt.pack_schema_hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
-    }
-    if std::env::var("SEMIO_NATIVE_CODEC_PROJECTION").as_deref() == Ok("write") {
-        std::fs::write(&path, &generated).unwrap();
-    } else {
-        assert_eq!(generated, committed, "stdio native codec projection is stale: run the stdio native-codec-projection verb");
+    let live = semio_hub_stdio_catalog::live_native_codec_factory_receipts().expect("live artifact-owned native codec receipts");
+    assert_eq!(live.len(), rows.len());
+    for receipt in live {
+        let row = rows.iter().find(|row| row["factory_id"] == receipt.factory_id)
+            .unwrap_or_else(|| panic!("projection omits {}", receipt.factory_id));
+        let hash: String = receipt.pack_schema_hash.iter().map(|byte| format!("{byte:02x}")).collect();
+        if emit {
+            println!("native-codec-publication={}", serde_json::json!({
+                "schemaVersion": 1,
+                "artifactKind": receipt.artifact_kind,
+                "artifactSchema": receipt.schema,
+                "factoryId": receipt.factory_id,
+                "extension": receipt.extension,
+                "packSchemaHash": hash,
+                "protocolSourceSha256": row["protocol_source_sha256"]
+            }));
+        } else {
+            assert_eq!(row["pack_schema_hash"], hash, "stdio native codec projection is stale: run the stdio native-codec-projection verb");
+        }
     }
 }
 

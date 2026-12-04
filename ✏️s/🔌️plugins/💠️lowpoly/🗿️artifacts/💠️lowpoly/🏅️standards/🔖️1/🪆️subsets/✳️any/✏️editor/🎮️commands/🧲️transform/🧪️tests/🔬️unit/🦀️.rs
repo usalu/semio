@@ -159,12 +159,14 @@ async fn use_selection_retargets_a_vertex_move_onto_the_selected_vertices() {
 fn mesh_rows_name_the_references_of_their_granularity() {
     use semio_s_artifact_lowpoly_lowpoly_editor::LowpolyPlayApp;
     use semio_plugin::ArtifactEditor;
+    let snapshot: <LowpolyPlayApp as ArtifactEditor>::Snapshot = Default::default();
     let kinds = |kind: &str| vec![kind.to_string()];
     let row = |object: &str, granularity: &str, id: u32| semio_s_artifact_lowpoly_lowpoly_view::document_target_row_id(object, granularity, id);
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("vertex"), &row("obj-1", "vertex", 12)), Some("12".to_string()));
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("face"), &row("obj-1", "face", 3)), Some("3".to_string()));
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("vertex"), &row("obj-1", "face", 3)), None, "a face row names no vertex");
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("object"), "lowpoly-document.obj-1"), Some("obj-1".to_string()));
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("vertex"), "lowpoly-document.obj-1"), None, "an object row names no vertex");
-    assert_eq!(LowpolyPlayApp::selection_reference_id(&kinds("object"), "obj-1"), None, "a row outside the mesh domain names nothing");
+    let pick = |kinds: &[String], row: &str| LowpolyPlayApp::selection_reference_id(&snapshot, kinds, row, "/id", &semio_framework_value::DslValue::Null).map(|value| value.0);
+    assert_eq!(pick(&kinds("vertex"), &row("obj-1", "vertex", 12)), Some("12".to_string()));
+    assert_eq!(pick(&kinds("face"), &row("obj-1", "face", 3)), Some("3".to_string()));
+    assert_eq!(pick(&kinds("vertex"), &row("obj-1", "face", 3)), None, "a face row names no vertex");
+    assert_eq!(pick(&kinds("object"), "lowpoly-document.obj-1"), Some("obj-1".to_string()));
+    assert_eq!(pick(&kinds("vertex"), "lowpoly-document.obj-1"), None, "an object row names no vertex");
+    assert_eq!(pick(&kinds("object"), "obj-1"), None, "a row outside the mesh domain names nothing");
 }

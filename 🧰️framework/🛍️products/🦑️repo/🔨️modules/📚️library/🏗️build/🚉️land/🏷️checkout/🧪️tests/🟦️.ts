@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {existsSync,readdirSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -73,4 +74,31 @@ test("the overlay build leaves the record beside its overlays, and the land-over
  expect(existsSync(gone)).toBe(false);
  for(const directory of [held,legacy,kept,base])expect(existsSync(directory),directory).toBe(true);
  expect(existsSync(landCheckoutRecordPathV1(gone))).toBe(false);expect(existsSync(landCheckoutRecordPathV1(kept))).toBe(true);expect(existsSync(landCheckoutRecordPathV1(join(cache,"ffff")))).toBe(false);
+});
+
+
+test("age and orphan collection preserve separately owned roots",async()=>{
+ const home=fresh(),cache=join(home,".l"),now=Date.now(),old=new Date(now-30*24*3600*1000);
+ const roots=[{name:"live",snapshot:"s",orphaned:false},{name:"orphan",snapshot:"S",orphaned:true}];
+ const db=new Database(":memory:");
+ try{
+  const owner=db.query<{protected:number},[string]>("select case when lower(?1) = 's' or lower(?1) like 'w-%' then 1 else 0 end as protected");
+  const writer=(dryRun:boolean)=>realDiskWritersV1({workspace:home,home,tmp:home,uid:501,environment:{},now:()=>now,alive:never,dryRun}).find(item=>item.row.id==="land-overlays")!;
+  for(const {name,snapshot,orphaned} of roots){
+   const checkout=fresh(),base=join(cache,name);
+   for(const lane of [snapshot,"w-unleased","H1","H2","H3"]){
+    const folder=join(base,lane);mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"file"),"owner");
+    if(lane!=="H2"&&lane!=="H3"){utimesSync(join(folder,"file"),old,old);utimesSync(folder,old,old);}
+   }
+   writeLandCheckoutRecordV1(base,checkout);
+   if(orphaned)rmSync(checkout,{recursive:true});
+  }
+  expect(await writer(true).collect!({needBytes:1})).toBeGreaterThan(0);
+  for(const {name,snapshot} of roots)expect(existsSync(join(cache,name,snapshot,"file"))).toBe(true);
+  await writer(false).collect!({needBytes:1});
+  for(const {name,snapshot} of roots){
+   for(const lane of [snapshot,"w-unleased","H1"])expect(existsSync(join(cache,name,lane,"file")),name+"/"+lane).toBe(Boolean(owner.get(lane)!.protected));
+   expect(existsSync(landCheckoutRecordPathV1(join(cache,name)))).toBe(true);
+  }
+ }finally{db.close();}
 });

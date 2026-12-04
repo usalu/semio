@@ -1,0 +1,9 @@
+# Early English Document Rerun
+
+A fresh isolated run-suite host at http://127.0.0.1:63738/ ran sweep-document.ts docA-en invalid-en inline-en under its normal 2048 MB capacity grant after the async facade repair. All 16 staged proof files matched both local SHA-256 and HTTP 200 response hashes before the browser work, including all three PDF 1.7 editor cores. The run exited 1: 76 of 85 verdicts passed and 9 failed. The runner shut down its own host after completion. Full evidence is in 🗑️generated/early-english-repair-1204/journey.json.
+
+The invalid-input step passed 22/22. In docA, clear author changed Author=Sweep to empty, but undoGap retained that difference; redoGap was empty and the separate saved cleared-author oracle passed. Set-entry catalog had an empty undoGap and redoGap missing Marker2=Yes. The following set-entry info had a residual Marker2=Yes undoGap and empty redoGap. Alerts were only local only; covered is not recorded by these verdicts. The combined, all-redone, and second-generation saved-file semantic oracle checks each failed because FitWindow=true was expected but absent from the viewer preferences; all-undone and reopened UI passed. These observations do not establish the underlying cause.
+
+Inline fields passed their 15 individual entry checks, but the language undo/redo readback was fr-CH after undo and empty after redo. The saved semantic oracle found /Lang absent versus expected fr-CH and reopened UI language was empty. These three failures are related observations, not proof of a root cause. The invalid inline layout alert passed.
+
+Independent journey-oracle.py all, using PyMuPDF and strict pypdf, passed all six PDFs for readability, rendered pages and exact xref offsets. Three files produced pypdf non-zero-indexed xref warnings. These structural checks do not establish the missing semantic values; the semantic failures remain open.

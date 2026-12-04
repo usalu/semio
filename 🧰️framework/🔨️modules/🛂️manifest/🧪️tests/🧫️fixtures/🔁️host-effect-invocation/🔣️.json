@@ -107,6 +107,23 @@
       }
     },
     {
+      "why": "Grid 2D completes into the preview that started the solver while the grid pane is focused.",
+      "scope": { "pluginId": "wfc", "appId": "s.wfc.grid2d@1/*#editor", "windowKindId": "wfc-grid2d-grid", "windowInstanceId": "grid-1" },
+      "windowInstances": [
+        { "id": "grid-1", "windowKindId": "wfc-grid2d-grid" },
+        { "id": "preview-1", "windowKindId": "wfc-grid2d-preview" }
+      ],
+      "action": "commit-fill",
+      "args": { "windowId": "preview-1", "windowKindId": "wfc-grid2d-preview" },
+      "expect": {
+        "kind": "action",
+        "invocation": {
+          "address": { "pluginId": "wfc", "appId": "s.wfc.grid2d@1/*#editor", "modeId": "edit", "windowKindId": "wfc-grid2d-preview", "windowInstanceId": "preview-1", "actionId": "commit-fill" },
+          "arguments": { "windowId": "preview-1", "windowKindId": "wfc-grid2d-preview" }
+        }
+      }
+    },
+    {
       "why": "The generation3d editor declares the preview tick as an app command with a window target in its arguments.",
       "appCommandIds": ["flowEvalTick"],
       "scope": { "windowKindId": "procedural-main", "windowInstanceId": "procedural-main" },

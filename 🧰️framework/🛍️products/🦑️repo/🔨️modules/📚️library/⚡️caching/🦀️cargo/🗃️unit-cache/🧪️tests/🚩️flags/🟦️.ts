@@ -1,5 +1,8 @@
 import {expect,test} from "bun:test";
-import {buildKeyEnvironmentV1,keyEnvironmentV1,normalizeRustcArgumentsV1,unitKeyV1} from "../../🔏️key/🟦️.ts";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {admitFactsV1,buildKeyEnvironmentV1,keyEnvironmentV1,normalizeRustcArgumentsV1,unitKeyV1} from "../../🔏️key/🟦️.ts";
+import codegen from "./🔣️codegen.json" with {type:"json"};
 import {rustSourceRemapArgumentsV1} from "../../🧭️remap/🟦️.ts";
 import {unitThreadsArgumentsV1,unitThreadsVerdictV1} from "../../🧵️threads/🟦️.ts";
 
@@ -39,4 +42,21 @@ test("the flags a build script run observes are the same on every host, with the
  const remapped=(home:string)=>flagsOf("-Z\u001fthreads=0\u001f--remap-path-prefix="+home+"/.cargo/registry/src=\u001f-C\u001flink-arg=-zstack-size=8388608");
  expect(remapped("/Users/ueli")).toEqual(remapped("/home/deck"));
  expect(remapped("/Users/ueli"),"the link arguments are inputs").not.toEqual(reference);
+});
+
+
+test("broker facts carry the last declared compiler CGU recipe",()=>{
+ for(const row of codegen){const facts=admitFactsV1([...cargoArguments(calm,[]),...row.args],{},calm.checkout);expect(facts?.codegenUnits??null,JSON.stringify(row.args)).toBe(row.units);}
+});
+
+
+test("probe flags agree with the scheduler neutral fixture",()=>{
+ const fixture=resolve(import.meta.dir,"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔣️codegen.tsv");
+ for(const row of readFileSync(fixture,"utf8").trim().split("\n")){const [command,expected]=row.split("\t"),facts=admitFactsV1(command!.split(" "),{},calm.checkout);expect(facts?.codegenUnits??null,command).toBe(expected==="-"?null:expected==="!"?0:Number(expected));}
+});
+
+
+test("probe LTO agrees with the scheduler neutral fixture",()=>{
+ const fixture=resolve(import.meta.dir,"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔣️lto.tsv");
+ for(const row of readFileSync(fixture,"utf8").trim().split("\n")){const [command,expected]=row.split("\t"),facts=admitFactsV1(command!.split(" "),{},calm.checkout);expect(facts?.lto??null,command).toBe(expected==="-"?null:expected);}
 });

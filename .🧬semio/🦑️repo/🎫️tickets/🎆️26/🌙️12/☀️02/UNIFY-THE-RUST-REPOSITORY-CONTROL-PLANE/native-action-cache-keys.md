@@ -1,0 +1,13 @@
+# Native Semio Action Cache Keys
+
+Ordinary Semio task execution now assembles action keys in Rust. The admitted worker sorts the file, environment and dependency rows in UTF-16 order and streams the established canonical field order through the existing first-party SHA-256 implementation. TypeScript supplies its canonical execution and output fragments and the facts the scheduler already observed. The existing cache key version, local store layout, remote key prefix and artifact digest are unchanged.
+
+The scheduler waits for prerequisite outcomes before submitting a key, and output changes flow into dependent keys. The first cacheable task opens an owned worker channel under the original build. The channel handles concurrent requests in order and drains after the scheduler. Individual requests are bounded to 4 MiB and the channel reserves its final frame for shutdown. Cache-skipped builds and builds with no eligible keys do not spawn the worker. Requests beyond the frame budget or containing unpaired UTF-16 data retain the existing key calculation. Cancellation stops pending work, interrupts source and output digest streams and checks the task’s live signal before publishing entries.
+
+## Independent Contract Checks
+
+The language-neutral fixture records SHA-256 digests computed with Python’s standard hash library, including Unicode ordinal differences, repeated environment names, quotes and control characters. The Rust graph suite passed 14 tests. The retained TypeScript implementation, Ajv schema, admitted channel and existing scheduler, cache, declared input and graph projection suites passed 50 tests with 546 assertions. The channel fixture exercised 300 concurrent lookups across the finite frame budget and reused the same digest after falling back. The full CLI cross-check passed for `x86_64-pc-windows-gnu`.
+
+## Public Cache Reuse
+
+A public Rust `repo run` on an isolated, admitted sealed graph populated both prerequisite and dependent actions. After their prerequisite output was removed, the retained Go and TypeScript frontend restored it and reused the dependent action without launching either task. Changing the prerequisite’s observed input rebuilt both tasks through the retained frontend. The public Rust executable then restored both new actions and the new prerequisite output. The fixture verified literal Unicode arguments, the task completion order, the cache disposition and native progress. It passed 26 assertions in 4.12 seconds across the four invocations. This fixture verified cache identity and reuse across implementations. It did not isolate per-key latency savings.

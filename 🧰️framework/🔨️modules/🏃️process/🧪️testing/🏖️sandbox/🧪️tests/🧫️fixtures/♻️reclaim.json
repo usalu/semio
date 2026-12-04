@@ -1,0 +1,9 @@
+[
+ {"pid":1,"alive":false,"heartbeatAgeMilliseconds":0,"directoryAgeMilliseconds":0,"abandoned":true},
+ {"pid":1,"alive":true,"heartbeatAgeMilliseconds":0,"directoryAgeMilliseconds":0,"abandoned":false},
+ {"pid":1,"alive":true,"heartbeatAgeMilliseconds":3600000,"directoryAgeMilliseconds":0,"abandoned":false},
+ {"pid":1,"alive":true,"heartbeatAgeMilliseconds":3600001,"directoryAgeMilliseconds":0,"abandoned":true},
+ {"pid":null,"alive":false,"heartbeatAgeMilliseconds":0,"directoryAgeMilliseconds":59999,"abandoned":false},
+ {"pid":null,"alive":false,"heartbeatAgeMilliseconds":0,"directoryAgeMilliseconds":60000,"abandoned":false},
+ {"pid":null,"alive":false,"heartbeatAgeMilliseconds":0,"directoryAgeMilliseconds":60001,"abandoned":true}
+]

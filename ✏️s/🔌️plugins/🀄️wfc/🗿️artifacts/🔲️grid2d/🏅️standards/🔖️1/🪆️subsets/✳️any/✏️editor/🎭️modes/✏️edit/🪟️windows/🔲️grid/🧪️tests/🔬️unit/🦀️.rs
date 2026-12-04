@@ -104,7 +104,7 @@ fn the_scene_camera_is_the_one_the_pick_inverts() {
 fn the_rendered_surface_is_non_empty_for_every_example() {
     for source in crate::examples::grid2d::sources() {
         let document = <Grid2dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&source.document()).expect("example parses");
-        render(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT).unwrap_or_else(|error| panic!("{}: the grid pane must render: {error:?}", source.id()));
+        render(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT, semio_ui_locale::Locale::En).unwrap_or_else(|error| panic!("{}: the grid pane must render: {error:?}", source.id()));
         let published = scene(&document, &Grid2dWindowConfig::default(), UTILITY_SELECT);
         assert!(published.layers_json.len() > 64, "{}: the canvas carries no cells", source.id());
         assert!(published.layers_json.contains("cell-0-0"), "{}: the canvas carries no addressed cell", source.id());

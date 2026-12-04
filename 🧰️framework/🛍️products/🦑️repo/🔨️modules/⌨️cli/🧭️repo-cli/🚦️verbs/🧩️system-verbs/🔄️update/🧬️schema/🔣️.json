@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "target",
+      "ecosystem",
+      "manifest",
+      "commands"
+    ],
+    "properties": {
+      "target": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "ecosystem": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "manifest": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9.*_-]+$"
+      },
+      "commands": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "steps"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "enum": [
+            "plan",
+            "apply"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "manifest",
+              "tool",
+              "args"
+            ],
+            "properties": {
+              "manifest": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tool": {
+                "type": "string",
+                "minLength": 1
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "exitCode": {
+          "type": "integer"
+        }
+      },
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "apply"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "exitCode"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "exitCode"
+          ]
+        }
+      }
+    }
+  }
+}

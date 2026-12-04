@@ -151,9 +151,9 @@ test.skipIf(bash===null)("every bash script of a step and of a composite action 
 });
 
 test("the suite sweep of the workflow is the sweep of the policy: one row per operating system, table and shard, every row blocking, the devcontainer on the mount-bound tables",()=>{
- const rows=build.jobs.suites!.strategy!.matrix.include,expected=["linux","macos","windows"].flatMap(name=>CI_SUITE_POLICY_V1.tables.flatMap(table=>Array.from({length:table.shards},(_,index)=>({name,table:table.id,index:index+1,count:table.shards}))));
+ const rows=build.jobs.suites!.strategy!.matrix.include,shards=CI_SUITE_POLICY_V1.tables.reduce((sum,table)=>sum+table.shards,0),expected=["linux","macos","windows"].flatMap(name=>CI_SUITE_POLICY_V1.tables.flatMap(table=>Array.from({length:table.shards},(_,index)=>({name,table:table.id,index:index+1,count:table.shards}))));
  expect(rows.map(row=>({name:row.name,table:row.table,index:row.index,count:row.count}))).toEqual(expected);
- expect(Object.fromEntries(["linux","macos","windows"].map(name=>[name,rows.filter(row=>row.name===name).map(row=>row.os)]))).toEqual({linux:Array(7).fill("ubuntu-latest"),macos:Array(7).fill("macos-latest"),windows:Array(7).fill("windows-latest")});
+ expect(Object.fromEntries(["linux","macos","windows"].map(name=>[name,rows.filter(row=>row.name===name).map(row=>row.os)]))).toEqual({linux:Array(shards).fill("ubuntu-latest"),macos:Array(shards).fill("macos-latest"),windows:Array(shards).fill("windows-latest")});
  for(const row of rows)expect(Object.keys(row).sort(),`${row.name} ${row.table} ${row.index} has no advisory flag`).toEqual(["count","index","name","os","table"]);
  expect(build.jobs.suites!["continue-on-error"],"the sweep is blocking on every operating system").toBeUndefined();
  expect(build.jobs.suites!.needs).toEqual(["smoke"]);

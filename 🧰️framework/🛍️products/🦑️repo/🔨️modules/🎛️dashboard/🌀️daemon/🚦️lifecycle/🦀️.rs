@@ -46,7 +46,9 @@ pub fn usable_endpoint(path: &Path) -> std::io::Result<()> {
 pub fn spawn_daemon(root: &Path, executable: &Path) -> std::io::Result<u32> {
     #[cfg(unix)]
     usable_endpoint(&ipc::socket_path(root))?;
-    let spawned = semio_ui_tui_terminal::pty::spawn_detached(&executable.to_string_lossy(), &["daemon", "serve", "--root", &root.display().to_string()], &["SEMIO_BUILD_INVOCATION_PID"], root).map_err(|error| std::io::Error::other(error.message))?;
+    let root_argument = root.to_string_lossy();
+    let args = [dashboard_core::args::child_prefix(executable), &["daemon", "serve", "--root", &root_argument]].concat();
+    let spawned = semio_ui_tui_terminal::pty::spawn_detached(&executable.to_string_lossy(), &args, &["SEMIO_BUILD_INVOCATION_PID"], root).map_err(|error| std::io::Error::other(error.message))?;
     let deadline = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {
         if let Ok(connection) = Connection::connect(root) { return Ok(connection.daemon_pid()); }

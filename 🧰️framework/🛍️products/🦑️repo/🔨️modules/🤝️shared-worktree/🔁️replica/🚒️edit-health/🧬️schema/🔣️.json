@@ -10,6 +10,7 @@
         "debounceMilliseconds": 1500,
         "heartbeatMilliseconds": 60000,
         "staleMilliseconds": 180000,
+        "typescriptCapacityMegabytes": 3600,
         "maximumPaths": 2000,
         "maximumFiles": 20,
         "maximumDiagnostics": 10,

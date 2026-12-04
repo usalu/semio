@@ -10,7 +10,8 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// 🔢 The wire revision both ends state when a connection opens; a mismatch is reported, never tolerated silently.
-pub const PROTOCOL: u32 = 2;
+pub const PROTOCOL: u32 = 4;
+pub const MAX_ATTACH_RESUME: usize = 128;
 pub const KIND_CONTROL: u8 = 1;
 pub const KIND_OUTPUT: u8 = 2;
 pub const KIND_INPUT: u8 = 3;
@@ -65,17 +66,25 @@ pub fn canonical_path(path: &Path) -> PathBuf {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ClientMsg {
     Hello { client_id: String, protocol: u32, build_id: String, #[serde(default)] env: Vec<(String, String)> },
-    Attach { client_id: String },
+    Attach {
+        client_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
+        resume: Option<Vec<String>>,
+    },
     Watch {},
     Subscribe { session_id: String },
     Unsubscribe { session_id: String },
     Detach {},
     Spawn { session_id: String, command: Box<SessionCommand> },
-    SpawnGroup { group_id: String, stop: GroupStop, members: Vec<GroupMember>, #[serde(default)] requires: Vec<GroupMember> },
+    SpawnGroup {
+        group_id: String, stop: GroupStop, members: Vec<GroupMember>, #[serde(default)] requires: Vec<GroupMember>,
+        #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")] receipt: Option<LaunchReceipt>,
+    },
     Input { session_id: String, data: Vec<u8> },
     Resize { session_id: String, cols: u16, rows: u16 },
     Kill { session_id: String },
     Stop { session_id: String },
+    StopRun { session_id: String, pid: u32, started_ms: u64 },
     Restart { session_id: String },
     StopGroup { group_id: String },
     KillGroup { group_id: String },
@@ -92,6 +101,7 @@ pub enum ClientMsg {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ServerMsg {
     Attached { daemon_pid: u32, protocol: u32, build_id: String },
+    LaunchEpoch { epoch: String },
     SessionChanged { session: Box<SessionInfo> },
     SessionRemoved { session_id: String },
     Sessions { sessions: Vec<SessionInfo>, #[serde(default)] more: bool },
@@ -108,16 +118,16 @@ pub enum ServerMsg {
 /// 🚨 The kinds of failure an error message names; the schema lists the same words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ErrorCode { Protocol, Decode, Invalid, HelloRequired, UnknownSession, UnknownGroup, AlreadyRunning, Limit, ViewLimit, Spawn, NotRunning, InputBacklog }
+pub enum ErrorCode { Protocol, Decode, Invalid, HelloRequired, UnknownSession, UnknownGroup, AlreadyRunning, Limit, ViewLimit, Spawn, NotRunning, StaleTask, StaleLaunch, InputBacklog }
 
 impl ErrorCode {
-    pub const ALL: [Self; 12] = [Self::Protocol, Self::Decode, Self::Invalid, Self::HelloRequired, Self::UnknownSession, Self::UnknownGroup, Self::AlreadyRunning, Self::Limit, Self::ViewLimit, Self::Spawn, Self::NotRunning, Self::InputBacklog];
+    pub const ALL: [Self; 14] = [Self::Protocol, Self::Decode, Self::Invalid, Self::HelloRequired, Self::UnknownSession, Self::UnknownGroup, Self::AlreadyRunning, Self::Limit, Self::ViewLimit, Self::Spawn, Self::NotRunning, Self::StaleTask, Self::StaleLaunch, Self::InputBacklog];
 
     /// 🔤 The word the wire and the schema use for the kind.
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Protocol => "protocol", Self::Decode => "decode", Self::Invalid => "invalid", Self::HelloRequired => "hello_required", Self::UnknownSession => "unknown_session", Self::UnknownGroup => "unknown_group",
-            Self::AlreadyRunning => "already_running", Self::Limit => "limit", Self::ViewLimit => "view_limit", Self::Spawn => "spawn", Self::NotRunning => "not_running", Self::InputBacklog => "input_backlog",
+            Self::AlreadyRunning => "already_running", Self::Limit => "limit", Self::ViewLimit => "view_limit", Self::Spawn => "spawn", Self::NotRunning => "not_running", Self::StaleTask => "stale_task", Self::StaleLaunch => "stale_launch", Self::InputBacklog => "input_backlog",
         }
     }
 }
@@ -140,6 +150,8 @@ pub mod code {
     pub const VIEW_LIMIT: ErrorCode = ErrorCode::ViewLimit;
     pub const SPAWN: ErrorCode = ErrorCode::Spawn;
     pub const NOT_RUNNING: ErrorCode = ErrorCode::NotRunning;
+    pub const STALE_TASK: ErrorCode = ErrorCode::StaleTask;
+    pub const STALE_LAUNCH: ErrorCode = ErrorCode::StaleLaunch;
     pub const INPUT_BACKLOG: ErrorCode = ErrorCode::InputBacklog;
 }
 
@@ -155,6 +167,16 @@ pub struct GroupMember {
     pub session_id: String,
     pub command: SessionCommand,
 }
+
+/// 📬️ An original view's increasing intent number in a daemon-issued launch epoch.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct LaunchReceipt {
+    pub epoch: String,
+    pub sequence: u64,
+}
+
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(value: D) -> Result<Option<T>, D::Error> { T::deserialize(value).map(Some) }
 
 /// 🧬️ A launch as the daemon starts it: the services that must be ready first, then the processes of
 /// the launch in order, all under one group identifier.
@@ -194,10 +216,44 @@ impl SpawnGroup {
         Self { group_id, stop: if launch.stop == Stop::Together { GroupStop::Together } else { GroupStop::Independent }, members, requires }
     }
 
+    /// 🔒️ Resolves an integrated client's Repo actions to the exact executable that owns its dashboard.
+    pub fn from_host_launch(launch: &Launch, client_env: &[(String, String)]) -> Self {
+        let mut group = Self::from_launch(launch, client_env);
+        if let Ok(executable) = std::env::current_exe() { group.bind_repo_gate(&executable); }
+        group
+    }
+
+    fn bind_repo_gate(&mut self, executable: &Path) {
+        if !executable.is_absolute() || dashboard_core::args::child_prefix(executable).is_empty() { return; }
+        let Some(program) = executable.to_str() else { return };
+        for member in self.members.iter_mut().chain(self.requires.iter_mut()) {
+            if member.command.cmd == "repo" { member.command.cmd = program.to_owned(); }
+        }
+    }
+
     /// 🎬️ The control message that asks the daemon to start the group.
     pub fn message(self) -> ClientMsg {
-        ClientMsg::SpawnGroup { group_id: self.group_id, stop: self.stop, members: self.members, requires: self.requires }
+        ClientMsg::SpawnGroup { group_id: self.group_id, stop: self.stop, members: self.members, requires: self.requires, receipt: None }
     }
+}
+
+#[test]
+fn integrated_launch_pins_members_and_dependencies_to_the_client_gate() {
+    let member = |cmd: &str| GroupMember {
+        session_id: cmd.into(),
+        command: SessionCommand { cmd: cmd.into(), args: vec!["test-file".into(), "--".into(), "--draft/prüf suite_test.go".into()], ..SessionCommand::default() },
+    };
+    let mut group = SpawnGroup { group_id: "case".into(), stop: GroupStop::Independent, members: vec![member("repo"), member("bun")], requires: vec![member("repo")] };
+    let parent = std::env::temp_dir();
+    group.bind_repo_gate(&parent.join("semio"));
+    assert_eq!(group.members[0].command.cmd, "repo");
+    let gate = parent.join(if cfg!(windows) { "repo.exe" } else { "repo" });
+    group.bind_repo_gate(&gate);
+    assert_eq!(group.members[0].command.cmd, gate.to_str().unwrap());
+    assert_eq!(group.requires[0].command.cmd, gate.to_str().unwrap());
+    assert_eq!(group.members[1].command.cmd, "bun");
+    assert_eq!(group.members[0].command.args, ["test-file", "--", "--draft/prüf suite_test.go"]);
+    assert!(group.members[0].command.uses_build_tool(&parent));
 }
 
 /// ▶️ The exact task invocation retained for restart and restored views.
@@ -352,8 +408,12 @@ impl ClientMsg {
         match self {
             Self::Hello { env, .. } => if env.len() > MAX_ENVIRONMENT_PAIRS || !validate_environment(env) { Err(invalid("invalid client environment")) } else { Ok(()) },
             Self::Spawn { session_id, command } => { validate_id(session_id)?; command.validate() }
-            Self::SpawnGroup { group_id, members, requires, .. } => {
+            Self::SpawnGroup { group_id, members, requires, receipt, .. } => {
                 validate_id(group_id)?;
+                if let Some(receipt) = receipt {
+                    validate_id(&receipt.epoch)?;
+                    if !(1..=9_007_199_254_740_991).contains(&receipt.sequence) { return Err(invalid("invalid launch sequence")); }
+                }
                 if members.is_empty() || members.len() + requires.len() > MAX_GROUP_MEMBERS { return Err(invalid("invalid group size")); }
                 let mut seen = std::collections::BTreeSet::new();
                 for member in members.iter().chain(requires) {
@@ -365,13 +425,29 @@ impl ClientMsg {
             }
             Self::FleetWatch { request } => request.validate(),
             Self::StopGroup { group_id } | Self::KillGroup { group_id } => validate_id(group_id),
+            Self::StopRun { session_id, pid, started_ms } => {
+                if *pid == 0 || !(1..=9_007_199_254_740_991).contains(started_ms) { return Err(invalid("invalid running task identity")); }
+                validate_id(session_id)
+            }
             Self::Input { session_id, .. } | Self::Stop { session_id } | Self::Kill { session_id } | Self::Restart { session_id } | Self::Subscribe { session_id } | Self::Unsubscribe { session_id } | Self::Forget { session_id } => validate_id(session_id),
             Self::Resize { session_id, cols, rows } => {
                 validate_id(session_id)?;
                 if *cols == 0 || *rows == 0 || *cols > 32767 || *rows > 32767 { return Err(invalid("invalid terminal size")); }
                 Ok(())
             }
-            Self::Attach { .. } | Self::Watch {} | Self::Detach {} | Self::List {} | Self::FleetUnwatch {} | Self::Shutdown {} | Self::Ping {} => Ok(()),
+            Self::Attach { client_id, resume } => {
+                validate_id(client_id)?;
+                if let Some(ids) = resume {
+                    if ids.len() > MAX_ATTACH_RESUME { return Err(invalid("too many sessions to resume")); }
+                    let mut unique = std::collections::BTreeSet::new();
+                    for id in ids {
+                        validate_id(id)?;
+                        if !unique.insert(id) { return Err(invalid("duplicate session to resume")); }
+                    }
+                }
+                Ok(())
+            }
+            Self::Watch {} | Self::Detach {} | Self::List {} | Self::FleetUnwatch {} | Self::Shutdown {} | Self::Ping {} => Ok(()),
         }
     }
 }
@@ -380,6 +456,7 @@ impl ServerMsg {
     pub fn validate(&self) -> std::io::Result<()> {
         match self {
             Self::Attached { daemon_pid: 0, .. } => Err(invalid("invalid daemon pid")),
+            Self::LaunchEpoch { epoch } => validate_id(epoch),
             Self::SessionChanged { session } => session.validate(),
             Self::SessionRemoved { session_id } | Self::ReplayStart { session_id, .. } => validate_id(session_id),
             Self::ReplayComplete { session_id: Some(session_id) } => validate_id(session_id),

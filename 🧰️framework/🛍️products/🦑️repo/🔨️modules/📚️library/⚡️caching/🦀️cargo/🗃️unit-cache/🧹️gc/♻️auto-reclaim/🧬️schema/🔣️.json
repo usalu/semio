@@ -172,14 +172,63 @@
         }
       }
     },
+    "FollowerVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "stampAgeMilliseconds",
+        "restored",
+        "cancelled",
+        "outcome",
+        "collections",
+        "releases"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stampAgeMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "restored": {
+          "type": "boolean"
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "cooling",
+            "nothing",
+            "joined",
+            "cancelled"
+          ]
+        },
+        "collections": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "releases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
     "Vectors": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "vectors",
-        "shares"
+        "shares",
+        "followers"
       ],
       "properties": {
+        "followers": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/FollowerVector"}},
         "vectors": {
           "type": "array",
           "minItems": 1,

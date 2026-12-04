@@ -1,0 +1,37 @@
+[
+  {
+    "id": "expired",
+    "text": "Readiness/preflight wait ended; no browser submitted\n",
+    "state": "pending"
+  },
+  {
+    "id": "done",
+    "text": "Submitting signed browser test: []\nFleet browser operation exited 0; inspect signed result and test counts for browser verdict\n",
+    "state": "completed"
+  },
+  {
+    "id": "done-failed",
+    "text": "Submitting signed browser test: []\nFleet browser operation exited 2; inspect signed result and test counts for browser verdict\n",
+    "state": "completed"
+  },
+  {
+    "id": "active",
+    "text": "Submitting signed browser test: []\n",
+    "state": "invalid"
+  },
+  {
+    "id": "contradiction",
+    "text": "Submitting signed browser test: []\nReadiness/preflight wait ended; no browser submitted\n",
+    "state": "invalid"
+  },
+  {
+    "id": "duplicate",
+    "text": "Submitting signed browser test: []\nSubmitting signed browser test: []\nFleet browser operation exited 0; inspect signed result and test counts for browser verdict\n",
+    "state": "invalid"
+  },
+  {
+    "id": "trailing",
+    "text": "Readiness/preflight wait ended; no browser submitted\nunknown\n",
+    "state": "invalid"
+  }
+]

@@ -808,6 +808,13 @@
       },
       "maxItems": 1048576
     },
+    "sealedFiles": {
+     "description": "Foreign files read by an observed owner whose owner is not admitted: path to content digest, sealed inputs whose digest change invalidates, never an admission.",
+     "type": "object",
+     "maxProperties": 1048576,
+     "propertyNames": {"type": "string", "minLength": 1, "maxLength": 256},
+     "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 128}
+    },
     "observedFiles": {
       "description": "The members of files that admit no owner: file facts of foreign owners, observed with their digest, invalidating, never admitting.",
       "type": "array",

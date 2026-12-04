@@ -79,6 +79,8 @@ macro_rules! bounded_native_editing_editor {
         tools: [$($tool:literal),+ $(,)?],
         payload_schema: $payload_schema:literal,
         reduce: |$command:ident, $snapshot:ident| $reduce:block
+        $(, encoded_size: $encoded_size:path)?
+        $(, work_items: $work_items:path)?
         $(, host_tools: [$($host_tool:literal),+ $(,)?])?
         $(, transient_tools: [$($transient_tool:literal),+ $(,)?])?
         $(, work: $work:path)?
@@ -98,6 +100,8 @@ macro_rules! bounded_native_editing_editor {
             ];
             const NATIVE_PAYLOAD_SCHEMA: &'static str = $payload_schema;
             $(const NATIVE_CHECKPOINT_RESUME: bool = $checkpoint_resume;)?
+            $(fn native_edit_encoded_size(command: &Self::Command) -> Option<usize> { $encoded_size(command) })?
+            $(fn native_edit_maximum_work_items(tool_id: &str) -> usize { $work_items(tool_id) })?
             $(fn native_edit_execution_contract() -> semio_plugin::ToolExecutionContract { $contract })?
 
             fn native_edit_mutations(

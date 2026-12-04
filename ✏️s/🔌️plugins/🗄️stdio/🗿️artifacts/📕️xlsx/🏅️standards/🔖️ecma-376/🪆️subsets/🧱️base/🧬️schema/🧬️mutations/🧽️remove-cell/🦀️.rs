@@ -13,6 +13,20 @@ pub struct RemoveCell {
     pub keep_row: bool,
 }
 
+impl semio_s_artifact_stdio_xlsx_base_retained_remove::NumericRemoveMutationSource for RemoveCell {
+    fn remove_cell_fields(&self) -> (&cell_address::XlsxCellAddress, bool) { (&self.address, self.keep_row) }
+}
+
+impl semio_s_artifact_stdio_xlsx_base_retained_store::NumericRemovalMutation for XlsxMutation {
+    type Remove = RemoveCell;
+    fn numeric_removal(&self) -> Option<&Self::Remove> {
+        match self { XlsxMutation::RemoveCell(remove) => Some(remove), _ => None }
+    }
+    fn numeric_removal_inverse(address: cell_address::XlsxCellVacancyAddress, value: XlsxCellValue) -> Self {
+        XlsxMutation::InsertCell(insert_cell::InsertCell { address, value, node: None })
+    }
+}
+
 impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for RemoveCell {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "cell", kind: "remove-cell", record: "RemoveCell" };
 

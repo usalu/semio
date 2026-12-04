@@ -5,7 +5,7 @@ import {BundleScript,requireIssuedScriptInvocationV1,withContainedScriptInvocati
 import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";
 import {frameworkOsEngineDeliveriesV1} from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import {repositoryCachePartitionRootDataV1} from "../../../../../📦️packages/🟦️typescript/💾️storage/🟦️.ts";
-import {readNativeCallerAuthorityV1} from "../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {withRepositoryWasmPackageV1,withCheckedWasmPackageFileV1,type RepositoryWasmPackageV1} from "../../../../../⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts";
 import {withLazyProducerServiceV1} from "../🟦️.ts";
 
@@ -31,7 +31,7 @@ function missing(root:string,files:readonly string[]):boolean{
 /** 🧩️ Runs the catalogued Puzzle producer only on demand and retains its exact publication. */
 export function withLazyPuzzleProducerV1<T>(workspace:string,invocation:ScriptInvocation,body:(channel:Channel)=>Promise<T>):Promise<T>{
   const authority=readNativeCallerAuthorityV1(invocation.capabilities);
-  if(authority.repositoryRoot!==workspace)throw Error("Original Puzzle workspace required");
+  if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Original Puzzle workspace required");
   const mode=authority.original.buildMode;
   if(mode!=="prototype"&&mode!=="release")throw Error("Original Puzzle build mode required");
   const deliveries=frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(workspace,"products"),{version:1,mode,facet:"play"});

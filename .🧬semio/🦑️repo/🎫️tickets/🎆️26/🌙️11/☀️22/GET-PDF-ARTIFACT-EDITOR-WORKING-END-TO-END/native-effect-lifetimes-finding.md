@@ -1,0 +1,3 @@
+# Native Effect Lifetimes
+
+The resumed wasm prerequisite log reports lifetime errors in the prior `Action<'t, 'source, S, M>`: its invariant source lifetime tied an action to the receiving control in a higher-ranked callback. The live mutation-apply source now uses `Action<'t, S, M>` and separately stores `NativeDecodeControl<'s>` in `Call<'t, 's, S, M>`, removing that specific coupling while retaining the actual original effect drive and scoped control. The log therefore does not establish a current failure. The queued fresh native acceptance must verify the live source. No source was changed or Cargo run for this finding.

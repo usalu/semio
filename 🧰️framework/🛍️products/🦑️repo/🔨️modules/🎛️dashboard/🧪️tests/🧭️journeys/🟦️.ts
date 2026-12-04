@@ -42,8 +42,45 @@ describe("cli journeys", () => {
     const schema = JSON.parse(readFileSync(join(import.meta.dir, "../../🧬️schema/🧭️journeys/🔣️.json"), "utf8"));
     const validate = new Ajv().compile(schema);
     expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
+    const newTicket = fixture.newTicket;
+    const actionSchema = JSON.parse(readFileSync(join(import.meta.dir, "../../🧬️schema/🏛️repo-action/🔣️.json"), "utf8"));
+    const openAction = new Ajv().compile(actionSchema);
+    for (const language of ["en", "de"]) {
+      const { prompt, client } = newTicket.launches[language];
+      const value = { title: newTicket.title, goal: newTicket.goal, prompt, client };
+      expect(openAction({ TicketOpen: value }), JSON.stringify(openAction.errors)).toBe(true);
+      expect(openAction({ TicketOpen: { ...value, goal: " " } })).toBe(false);
+      expect(openAction({ TicketOpen: { ...value, noManagement: false } })).toBe(false);
+    }
+    const ticket = fixture.ticketTask;
+    const registry = JSON.parse(readFileSync(join(import.meta.dir, "../../🧬️schema/🎮️registry/🔣️.json"), "utf8"));
+    const declaration = new Ajv().compile(registry);
+    expect(declaration(ticket.declaration), JSON.stringify(declaration.errors)).toBe(true);
+    const identity = new Ajv().compile({ ...registry, $ref: "#/$defs/CommandId" });
+    expect(identity(newTicket.commandId)).toBe(true);
+    const reference = new Ajv().compile({ ...registry, $ref: "#/$defs/Reference" });
+    expect(reference(newTicket.commandId)).toBe(false);
+    expect(identity(ticket.commandId)).toBe(true);
+    expect(identity(`ticket:${ticket.ticketId}/CHILD/observe`)).toBe(true);
+    expect(identity(`ticket:${ticket.ticketId}/../observe`)).toBe(false);
+    const tool = ticket.declaration.tools[0];
+    expect(ticket.commandId).toBe(`ticket:${ticket.ticketId}/${tool.id}`);
+    expect(ticket.folder.endsWith(`/${ticket.ticketId.split("/").at(-1)}`)).toBe(true);
+    expect(tool.continuous).toBe(true);
+    expect(tool.title.en).not.toBe(tool.title.de);
+    const monitoring = fixture.taskMonitoring;
+    const project = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🧭️journeys/🏗️workspace/📋️project.json"), "utf8"));
+    const ordinaryTask = project.metadata.semio.dashboard.tools.find((tool: { id: string }) => tool.id === monitoring.taskName);
+    expect(ordinaryTask?.continuous).toBe(true);
+    expect(monitoring.commandId).toBe(`tool:${project.name}/${ordinaryTask.id}`);
+    expect(monitoring.echo).toBe(`ECHO:${monitoring.input}`);
+    for (const key of Object.keys(monitoring.labels.en)) expect(monitoring.labels.de[key]).not.toBe(monitoring.labels.en[key]);
     const shipped = JSON.parse(readFileSync(join(import.meta.dir, "../../⚙️preferences/⌨️keymap/🔣️.json"), "utf8")).bindings.filter((binding: { scope: string }) => binding.scope === "prefix").flatMap((binding: { keys: string[] }) => binding.keys);
     for (const key of [fixture.readyLifecycle.remappedOpenPrefix, fixture.readyLifecycle.remappedCancelPrefix]) expect(shipped, `remapped prefix key ${key} collides with a shipped binding and would be ignored`).not.toContain(key);
+    expect(shipped).not.toContain(fixture.listFilter.key);
+    expect(fixture.listFilter.decoyTask).not.toBe(monitoring.commandId);
+    expect(fixture.listFilter.decoyOrigin).not.toBe(monitoring.origin);
+    for (const key of ["tasks", "fleet"]) expect(fixture.listFilter.placeholders.en[key]).not.toBe(fixture.listFilter.placeholders.de[key]);
     expect(fixture.localizedForm.tool.parameters.map((parameter: { kind: string }) => parameter.kind)).toEqual(["text", "choice", "flag"]);
     expect(fixture.localizedForm.expected.args).toEqual(["--label", "wide value"]);
     for (const locale of ["en", "de"]) {
@@ -51,6 +88,44 @@ describe("cli journeys", () => {
       expect(fixture.localizedForm.tool.description[locale]).toBe(fixture.localizedForm.labels[locale].description);
       for (const parameter of fixture.localizedForm.tool.parameters) expect(parameter.title[locale]).toBe(fixture.localizedForm.labels[locale][parameter.id]);
     }
+  });
+  test("The launcher graph workload has the same final command as SQLite",()=>{
+    const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).launcherGraphPreview;
+    const db=new Database(":memory:");
+    try {
+      const read=db.query(`WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n+1 < ?1)
+        SELECT 'repo run '||?2||printf('%03d',max(n))||':build' AS command,count(*) AS projects FROM seq`);
+      expect(read.get(vector.projects,vector.prefix)).toEqual({command:"repo run "+vector.prefix+String(vector.projects-1).padStart(3,"0")+":build",projects:vector.projects});
+    } finally {db.close();}
+  });
+  test("The large fleet keyboard workload has the same first and last origin as SQLite",()=>{
+    const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).fleetNavigation;
+    const db=new Database(":memory:");
+    try {
+      const read=db.query(`WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n+1 < ?1)
+        SELECT min(?2||printf('%03d',n)) AS first, max(?2||printf('%03d',n)) AS last, count(*)*?3 AS seriesPoints FROM seq`);
+      const identities=Array.from({length:vector.origins},(_,index)=>vector.originPrefix+String(index).padStart(3,"0")).sort();
+      expect(read.get(vector.origins,vector.originPrefix,vector.seriesColumns)).toEqual({
+        first:identities[0],last:identities.at(-1),seriesPoints:vector.origins*vector.seriesColumns,
+      });
+    } finally {db.close();}
+  });
+  test("Cold preference journal bounds agree with an independent SQLite event projection",()=>{
+    const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).coldPreferences;
+    const db=new Database(":memory:");
+    try {
+      const read=db.query(`WITH RECURSIVE revisions(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM revisions WHERE n < ?1),
+        events AS (SELECT n,json_object('version',1,'revision',n,'change',json(CASE WHEN n=?1 THEN json_object('language',?2) ELSE json_object('layout','tabs') END)) AS record FROM revisions)
+        SELECT (SELECT sum(length(cast(record AS blob))+1) FROM events) AS bytes,
+          (SELECT json_extract(record,'$.change.language') FROM events ORDER BY n DESC LIMIT 1) AS language`);
+      for (const locale of ["en","de"]) {
+        const records=Array.from({length:vector.eventsPerJournal},(_,index)=>JSON.stringify({version:1,revision:index+1,change:index+1===vector.eventsPerJournal?{language:locale}:{layout:"tabs"}})+"\n");
+        const expected={bytes:Buffer.byteLength(records.join("")),language:locale};
+        expect(read.get(vector.eventsPerJournal,locale)).toEqual(expected);
+        expect(expected.bytes).toBeLessThanOrEqual(vector.maximumJournalBytes);
+        expect(vector.labels[locale].loading).not.toBe(vector.labels[locale].ready);
+      }
+    } finally {db.close();}
   });
   test("Maximum editor performance data has exact UTF8 bytes and an independent SQLite plan",()=>{
     const vector=JSON.parse(readFileSync(join(import.meta.dir,"../🧫️fixtures/🧭️journeys/🔣️.json"),"utf8")).nativeEditor.performance,tail=vector.tail+"x".repeat(vector.removedAscii),available=vector.bytes-Buffer.byteLength(vector.prefix)-Buffer.byteLength(tail),repeats=Math.floor(available/Buffer.byteLength(vector.line)),padding=available-repeats*Buffer.byteLength(vector.line),text=vector.prefix+vector.line.repeat(repeats)+".".repeat(padding)+tail,db=new Database(":memory:");try{const oracle=db.query("SELECT cast((?1-length(cast(?2 AS blob))-length(cast(?3 AS blob)))/length(cast(?4 AS blob)) AS integer) repeats, (?1-length(cast(?2 AS blob))-length(cast(?3 AS blob)))%length(cast(?4 AS blob)) padding, length(cast(?5 AS blob)) inserted").get(vector.bytes,vector.prefix,tail,vector.line,vector.insert)as{repeats:number;padding:number;inserted:number};expect({repeats,padding}).toEqual({repeats:oracle.repeats,padding:oracle.padding});expect(Buffer.byteLength(text)).toBe(vector.bytes);expect(vector.bytes-vector.removedAscii+oracle.inserted).toBeLessThanOrEqual(vector.bytes);expect([vector.entries,vector.loadMilliseconds,vector.interactionMilliseconds]).toEqual([4096,5000,1000]);}finally{db.close();}

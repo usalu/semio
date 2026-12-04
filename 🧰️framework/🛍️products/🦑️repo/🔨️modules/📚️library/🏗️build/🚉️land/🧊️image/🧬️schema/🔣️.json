@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/land/image/v1",
+  "title": "Land tool image: the modules a landing runs, captured once at its start",
+  "definitions": {
+    "Text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "roots",
+        "loaders",
+        "skipDirectories",
+        "resolution",
+        "capture",
+        "short",
+        "texts"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "roots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "loaders": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "enum": [
+              "ts",
+              "tsx",
+              "js",
+              "json"
+            ]
+          }
+        },
+        "skipDirectories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "resolution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "extensions",
+            "index",
+            "rewrites"
+          ],
+          "properties": {
+            "extensions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^\\.[a-z]+$"
+              }
+            },
+            "index": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rewrites": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^\\.[a-z]+$"
+              }
+            }
+          }
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attempts",
+            "readAttempts",
+            "brokenWaitMilliseconds",
+            "brokenPollMilliseconds",
+            "maximumFiles",
+            "maximumBytes"
+          ],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "readAttempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "brokenWaitMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "brokenPollMilliseconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maximumFiles": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maximumBytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "short": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "texts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "captured",
+            "unsettled",
+            "broken",
+            "still-broken",
+            "unseen"
+          ],
+          "properties": {
+            "captured": {
+              "$ref": "#/definitions/Text"
+            },
+            "unsettled": {
+              "$ref": "#/definitions/Text"
+            },
+            "broken": {
+              "$ref": "#/definitions/Text"
+            },
+            "still-broken": {
+              "$ref": "#/definitions/Text"
+            },
+            "unseen": {
+              "$ref": "#/definitions/Text"
+            }
+          }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "entry",
+        "files",
+        "closure"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "closure": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "root",
+        "cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        }
+      }
+    }
+  }
+}

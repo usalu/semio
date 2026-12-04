@@ -1,0 +1,6 @@
+[
+  "undo by keyboard removes the added object",
+  "redo by keyboard restores it",
+  "undo and redo by palette",
+  "undo and redo restore the positions of a gumball move"
+]

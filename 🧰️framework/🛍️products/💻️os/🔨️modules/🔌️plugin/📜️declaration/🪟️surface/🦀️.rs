@@ -173,6 +173,8 @@ pub use artifact_editor_trait::*;
 mod artifact_codec_table_and_replay;
 pub use artifact_codec_table_and_replay::*;
 
+pub use semio_plugin_decl_child_row::*;
+
 #[path = "👁️artifact-viewer-trait/🦀️.rs"]
 mod artifact_viewer_trait;
 pub use artifact_viewer_trait::*;

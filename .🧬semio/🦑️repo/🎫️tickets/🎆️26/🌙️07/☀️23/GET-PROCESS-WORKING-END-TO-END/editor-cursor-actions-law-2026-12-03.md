@@ -1,0 +1,5 @@
+# Editor Cursor Action Law
+
+`public_cursor_actions_step_and_clamp_the_mounted_editor` dispatches the public `setCursor`, `stepCursor`, `stepCursorBack`, and `stepCursorForward` actions through the registry-backed mounted Editor and checks the actual workpiece stepper values and bounds, including lower and upper clamping. The document is checked unchanged. The language-neutral vector is independently validated with Ajv and a JavaScript arithmetic oracle at timeline lengths 3, 5 and 37; the Bun test passed all 25 assertions. The Rust law in `process3d_interaction_behavior` awaits the managed test run.
+
+The live combined Editor verifier is `full-d1203-editor-action-laws-v2`, PID 45669, tool session 16654. It requires the public cursor law in addition to host events, snapshot loading and Add Step cancellation across the same two locked Cargo targets. The previous verifier was retired while it still had no compiler child. The three independent fixture files passed together with four tests and 32 assertions. The native Rust test results remain pending.

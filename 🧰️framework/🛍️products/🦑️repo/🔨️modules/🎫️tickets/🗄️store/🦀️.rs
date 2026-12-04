@@ -42,6 +42,8 @@ pub trait TicketStore {
     fn create_exclusive(&self, path: &str, mode: u32) -> TicketResult<()>;
     /// 🗂️ Creates a directory and every missing ancestor.
     fn create_directory(&self, path: &str) -> TicketResult<()>;
+    /// 🏁️ Claims a new leaf directory after creating its missing ancestors.
+    fn create_directory_exclusive(&self, path: &str) -> TicketResult<()>;
     /// 🗑️ Removes one file.
     fn remove_file(&self, path: &str) -> TicketResult<()>;
     /// ➖️ Removes one directory, which must be empty.
@@ -220,6 +222,11 @@ impl TicketStore for MemoryTicketStore {
         Ok(())
     }
 
+    fn create_directory_exclusive(&self, path: &str) -> TicketResult<()> {
+        if self.exists(path) { return Err(TicketError::conflict(format!("ticket folder already exists: {path}"))); }
+        self.create_directory(path)
+    }
+
     fn remove_file(&self, path: &str) -> TicketResult<()> {
         let path = normalize_separators(path);
         match self.nodes.borrow_mut().remove(&path) {
@@ -335,6 +342,16 @@ impl TicketStore for FileTicketStore {
 
     fn create_directory(&self, path: &str) -> TicketResult<()> {
         std::fs::create_dir_all(path).map_err(|error| TicketError::store(format!("create {path}: {error}")))
+    }
+
+    fn create_directory_exclusive(&self, path: &str) -> TicketResult<()> {
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            std::fs::create_dir_all(parent).map_err(|error| TicketError::store(format!("create {}: {error}", parent.display())))?;
+        }
+        std::fs::create_dir(path).map_err(|error| match error.kind() {
+            std::io::ErrorKind::AlreadyExists => TicketError::conflict(format!("ticket folder already exists: {path}")),
+            _ => TicketError::store(format!("create {path}: {error}")),
+        })
     }
 
     fn remove_file(&self, path: &str) -> TicketResult<()> {

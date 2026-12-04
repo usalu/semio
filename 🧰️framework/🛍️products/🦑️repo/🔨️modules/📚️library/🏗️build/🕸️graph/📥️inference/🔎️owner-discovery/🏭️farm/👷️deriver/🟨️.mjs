@@ -1,4 +1,7 @@
-/** 👷️ The deriver of an owner discovery child: answers `owner-facts` requests with the admission facts of one owner and the rows its discovery observed (the discovery runs inside one observation round, as in the parent), exactly what the parent would have observed itself; any refusal (another registry, another admission format, an owner failure) is the child's failure and the parent discovers the owner itself.
+import {withScratchDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
+import {withBuildGraphStagingV1} from "../../../../../📥️inputs/💾️storage/🟨️.mjs";
+
+/** 👷️ Answers `owner-facts` with the admission facts and observed source rows of one owner. Optional receipts stay in private scratch for the observation round. A refused job returns its failure to the parent for local discovery.
  * @see ../🟨️.mjs */
 export async function openDeriverV1(workspaceRoot){
  const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryTextV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
@@ -17,7 +20,9 @@ export async function openDeriverV1(workspaceRoot){
   if(request.epoch!==epoch){epoch=request.epoch;caches={native:new Map(),closures:new Map()};}
   const {registry,owners}=registryOf(request.registryDigest),owner=owners.get(request.owner);
   if(owner===undefined)throw refuse("OWNER_FARM_OWNER","The owner is unknown to the child: "+request.owner);
-  const {value,observations}=await withObservationRoundV1(()=>captureObservedSourceInputsV1(()=>producer.discoverBuildOwnerAdmissionFactsV1(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request.inputs),undefined,false));
+  const {value,observations}=await withScratchDirectoryV1("owner-facts",root=>withBuildGraphStagingV1({root},()=>withObservationRoundV1(()=>captureObservedSourceInputsV1(
+   ()=>producer.discoverBuildOwnerAdmissionFactsV1(owner,request.targets,registry,{workspaceRoot,selection:request.selection,nativeCache:caches.native,nativeClosures:caches.closures,preparationControl:{advance:async()=>{}}},request.inputs),undefined,false
+  ))),{root:workspaceRoot});
   return {fact:{facts:value,rows:observations},parts:[]};
  };
 }

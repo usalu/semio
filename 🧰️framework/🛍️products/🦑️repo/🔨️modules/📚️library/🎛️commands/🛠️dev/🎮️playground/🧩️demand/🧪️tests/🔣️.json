@@ -1,0 +1,20 @@
+{
+  "declared": [
+    "gis",
+    "terrain"
+  ],
+  "cases": [
+    {
+      "id": "gis",
+      "status": 204
+    },
+    {
+      "id": "missing",
+      "status": 404
+    },
+    {
+      "id": "../gis",
+      "status": 400
+    }
+  ]
+}

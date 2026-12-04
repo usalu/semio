@@ -20,7 +20,7 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["integer", "list"] },
+        "type": { "enum": ["integer", "list", "enum"] },
         "minimum": { "type": "integer" },
         "maximum": { "type": "integer" },
         "items": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
@@ -78,6 +78,35 @@
       "required": ["operation", "reason"],
       "properties": { "operation": { "type": "string", "minLength": 1 }, "subcommand": { "type": "string", "minLength": 1 }, "reason": { "$ref": "#/$defs/Text" } }
     },
+    "FleetControl": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "flag", "type", "description"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "flag": {"$ref": "#/$defs/FlagName"},
+        "type": {"enum": ["string", "integer"]}, "required": {"type": "boolean"},
+        "pattern": {"type": "string"}, "enum": {"type": "array", "items": {"type": "string"}},
+        "minimum": {"type": "integer"}, "maximum": {"type": "integer"}, "description": {"$ref": "#/$defs/Text"}
+      }
+    },
+    "FleetRoute": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "arguments"],
+      "properties": {"kind": {"enum": ["query", "execute", "maintain"]},
+        "name": {"type": "string", "pattern": "^fleet_run_[a-z0-9_]+$"}, "summary": {"$ref": "#/$defs/Text"},
+        "arguments": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "bind": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "Fleet": {
+      "type": "object", "additionalProperties": false,
+      "required": ["controls", "maximumArgumentCharacters", "maximumWords", "maximumPaths", "wordPattern", "pathPattern", "namePattern", "listDescription", "note", "reviewRequired", "routes", "excluded"],
+      "properties": {
+        "controls": {"type": "array", "items": {"$ref": "#/$defs/FleetControl"}},
+        "maximumArgumentCharacters": {"type": "integer", "minimum": 1}, "maximumWords": {"type": "integer", "minimum": 1}, "maximumPaths": {"type": "integer", "minimum": 1},
+        "wordPattern": {"type": "string"}, "pathPattern": {"type": "string"}, "namePattern": {"type": "string"},
+        "listDescription": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Text"}}, "note": {"$ref": "#/$defs/Text"}, "reviewRequired": {"$ref": "#/$defs/Text"},
+        "routes": {"type": "object", "additionalProperties": {"$ref": "#/$defs/FleetRoute"}}, "excluded": {"type": "object", "additionalProperties": {"$ref": "#/$defs/Text"}}
+      }
+    },
     "Policy": {
       "type": "object",
       "additionalProperties": false,
@@ -95,6 +124,7 @@
           "required": ["variable"],
           "properties": { "variable": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" } }
         },
+        "fleet": {"$ref": "#/$defs/Fleet"},
         "identity": {
           "type": "object",
           "additionalProperties": false,

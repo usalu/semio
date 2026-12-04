@@ -3,8 +3,10 @@ import {afterAll,expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import verdictCases from "./🧬️verdict-bounds.json" with {type:"json"};
 import collectorStarts from "./🧰️collector-starts.json" with {type:"json"};
+import snapshotPressure from "./snapshot-pressure-vectors.json" with {type:"json"};
+import {snapshotBaseV1,snapshotTakeLaneV1} from "../../../📸️snapshot/🟦️.ts";
 import consumerCensus from "./📊️consumer-census.json" with {type:"json"};
-import {mkdirSync,mkdtempSync,existsSync,rmSync,symlinkSync,utimesSync,writeFileSync,readdirSync} from "node:fs";
+import {mkdirSync,mkdtempSync,existsSync,rmSync,symlinkSync,utimesSync,writeFileSync,readdirSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -19,7 +21,7 @@ import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1} from "../../../🗄�
 import {admitBuildDiskV1,expectedDiskGrowthBytesV1} from "../../💽️disk/🟦️.ts";
 import {DISK_WRITERS_V1,consumersOfV1,judgeDiskV1,machineDiskBudgetV1,recoverDiskV1,recoverNeedV1,refuseDiskRecoveryV1,sweepDiskV1,requireDiskWritersV1,type DiskFactsV1,type DiskWriterRowV1,type DiskWriterV1} from "../🟦️.ts";
 import {applyBoundV1,DISK_BOUNDS_V1,finishedReadVerdictV1,selectExpiredV1,selectRotatedV1,selectTemporaryV1} from "../🧺️bounds/🟦️.ts";
-import {collectMachineBoundsV1,realDiskWritersV1} from "../🔌️real/🟦️.ts";
+import {collectMachineBoundsV1,realDiskWritersV1,runLedgerCollectorV1} from "../🔌️real/🟦️.ts";
 import {RUN_RECORD_POLICY_V1,runIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
 import {CACHE_SIZE_FILE_V1,readCacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import {readMachinePolicyV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -398,12 +400,89 @@ test("the run records and the ticket output are registered writers: old finished
  const make=(id:string,record:object,seconds:number)=>{const dir=join(runs,id);mkdirSync(dir,{recursive:true});writeFileSync(join(dir,"run.json"),JSON.stringify(record));writeFileSync(join(dir,"output.log"),"x".repeat(9000));for(const path of [join(dir,"output.log"),join(dir,"run.json"),dir])utimesSync(path,seconds,seconds);};
  const old=(now-30*86400000)/1000;
  for(let index=0;index<count;index++){const id=runIdV1(now-30*86400000+index*1000,100+index,"abcdef");make(id,{version:1,id,command:"x",pid:100+index,startedAtMs:0,state:"finished",exitCode:0},old+index);}
- const live=runIdV1(now-31*86400000,process.pid,"live00");make(live,{version:1,id:live,command:"x",pid:process.pid,startedAtMs:0,state:"running"},old-86400);
+ const live=runIdV1(now,process.pid,"live00");make(live,{version:1,id:live,command:"x",pid:process.pid,startedAtMs:now,state:"running"},old-86400);
+ const earlier=now-31*86400000,reused=runIdV1(earlier,process.pid,"lost00");make(reused,{version:1,id:reused,command:"x",pid:process.pid,startedAtMs:earlier,state:"running"},old-86400);
  const tickets=join(workspace,".🧬semio","🦑️repo","🎫️tickets","🎆️26","🌙️11","☀️30"),oldTime=(now-30*86400000)/1000;
  for(const[name,status]of[["OPEN","open"],["DONE","closed"]]as const){const folder=join(tickets,name,"🗑️generated");mkdirSync(folder,{recursive:true});writeFileSync(join(folder,"a.bin"),"x".repeat(9000));writeFileSync(join(tickets,name,"🎫️ticket.json"),JSON.stringify({status}));for(const path of[join(folder,"a.bin"),folder,join(tickets,name)])utimesSync(path,oldTime,oldTime);}
  const real=realDiskWritersV1({workspace,home:fresh(),tmp:fresh(),uid:501,environment:{},imageBacked:false});
  expect(await real.find(item=>item.row.id==="run-records")!.collect!({needBytes:1})).toBeGreaterThan(0);
- const left=readdirSync(runs);expect(left.length).toBe(count+1-8);expect(left).toContain(live);
+ const left=readdirSync(runs);expect(left.length).toBe(count+2-9);expect(left).toContain(live);expect(left).not.toContain(reused);
  await real.find(item=>item.row.id==="ticket-output")!.collect!({needBytes:1});
  expect(existsSync(join(tickets,"OPEN","🗑️generated","a.bin"))).toBe(true);expect(existsSync(join(tickets,"DONE","🗑️generated"))).toBe(false);
+});
+
+
+test("recovery verdict follows the original volume after asynchronous census",async()=>{
+ const total=256*GIB,need=4*GIB,threshold=need+casPartitionBudgetV1(total).cushionBytes;
+ for(const [same,expected] of [[true,"admit"],[false,"refuse"]] as const){
+  let free=threshold-1,partition="/cache";
+  const writer:DiskWriterV1={row:row("late-census",1),root:"/cache",collect:async()=>0,measure:async()=>{free=threshold+1;partition=same?"/cache":"/foreign";return 100;}};
+  const result=await recoverDiskV1({facts:()=>({partition,totalBytes:total,freeBytes:free}),needBytes:need,writers:[writer],language:"en"});
+  expect(result.verdict).toBe(expected);expect(result.facts?.partition).toBe("/cache");
+ }
+});
+
+
+test("inode collector results retain before and after counts and match the SQLite oracle",async()=>{
+ const fixture=JSON.parse(await Bun.file(join(import.meta.dir,"inode-progress.json")).text()) as {needed:number;initial:number;collectors:{id:string;after:number|null;failure:string|null}[]};
+ let free:number|null=fixture.initial;const lines:string[]=[],base=DISK_WRITERS_V1.find(row=>row.relief==="host"&&row.collector!=="manual")!;
+ const writers:DiskWriterV1[]=fixture.collectors.map((row,index)=>({row:{...base,id:row.id,priority:index,inodeRank:index},root:"/test",measure:()=>0,collect:async()=>{free=row.after;if(row.failure!==null)throw Error(row.failure);return 0;}}));
+ await sweepDiskV1({facts:()=>({partition:"v",totalBytes:100,freeBytes:50}),needBytes:0,writers,language:"en",scarce:"inodes",inodeTarget:{needed:fixture.needed,free:()=>free},report:line=>lines.push(line)});
+ const oracle=new Database(":memory:");
+ const query=oracle.query("SELECT CASE WHEN ? IS NULL THEN printf('Collector %s completed: inodes %s -> %s (need %d).', ?, ?, ?, ?) ELSE printf('Collector %s failed: inodes %s -> %s (need %d): %s', ?, ?, ?, ?, ?) END AS line");
+ let before:number|null=fixture.initial;const expected:string[]=[];
+ for(const row of fixture.collectors){const b=String(before??"?"),a=String(row.after??"?");expected.push((query.get(row.failure,row.id,b,a,fixture.needed,row.id,b,a,fixture.needed,row.failure) as {line:string}).line);before=row.after;}
+ const opening=oracle.query("SELECT printf('Partition %s needs %d free inodes. Current reading: %d. Running collectors in inode priority order.', ?, ?, ?) AS line").get("v",fixture.needed,fixture.initial) as {line:string};
+ oracle.close();expect(lines[0]).toBe(opening.line);expect(lines.filter(line=>line.includes("inodes "))).toEqual(expected);
+});
+
+
+test("inode reporting preserves the stop at the required floor and both languages",async()=>{
+ let free=12;const calls:string[]=[],lines:string[]=[],base=DISK_WRITERS_V1.find(row=>row.relief==="host"&&row.collector!=="manual")!;
+ const writers:DiskWriterV1[]=["first","second"].map((id,index)=>({row:{...base,id,priority:index,inodeRank:index},root:"/test",measure:()=>0,collect:async()=>{calls.push(id);free=100000;return 0;}}));
+ const result=await sweepDiskV1({facts:()=>({partition:"v",totalBytes:100,freeBytes:50}),needBytes:0,writers,language:"both",scarce:"inodes",inodeTarget:{needed:100000,free:()=>free},report:line=>lines.push(line)});
+ expect(result.verdict).toBe("admit");expect(calls).toEqual(["first"]);
+ expect(lines[0]).toContain("needs 100000 free inodes. Current reading: 12.");
+ expect(lines[0]).toContain("braucht 100000 freie Inodes. Aktueller Messwert: 12.");
+ expect(lines.some(line=>line.includes("inodes 12 -> 100000")&&line.includes("Inodes 12 -> 100000")&&line.includes(" / "))).toBe(true);
+});
+
+
+test("dependency writer forwards its dry-run intent to the owned ledger",async()=>{
+ const root=fresh(),calls:boolean[]=[],row=DISK_WRITERS_V1.find(item=>item.id==="dependency-generations")!;
+ for(const dryRun of[true,false]){const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},imageBacked:false,dryRun,ledger:async(_signal,_need,area,dry)=>{expect(area).toBe("dependencies");calls.push(dry===true);}},[row])[0]!;await writer.collect!({needBytes:10});}
+ expect(calls).toEqual([true,false]);
+});
+
+test("the compile-cache inode child starts only for a fresh verified shortfall",async()=>{
+ const root=fresh(),row=DISK_WRITERS_V1.find(item=>item.id==="compile-caches")!,target={path:root,device:"1",floor:10};
+ for(const [free,expected] of [[null,0],[10,0],[9,1]] as const){let ordinary=0,pressure=0;const writer=realDiskWritersV1({workspace:root,home:root,tmp:root,uid:0,environment:{},imageBacked:false,ledger:async()=>{ordinary++;},inodeFacts:()=>free,inodeLedger:async actual=>{expect(actual).toEqual(target);pressure++;}},[row])[0]!;await writer.collect!({needBytes:0,inodePressure:target});expect(ordinary).toBe(1);expect(pressure).toBe(expected);}
+});
+
+test("the owned inode child receives the exact demand without a byte target",async()=>{
+ const root=fresh(),out=join(root,"child.json"),target={path:root,device:"123",floor:100};
+ await runLedgerCollectorV1(root,{},undefined,undefined,"compile-cache-products",{},[process.execPath,join(import.meta.dir,"🔢️inode-child.mjs"),out],false,target);
+ const captured=JSON.parse(readFileSync(out,"utf8"));expect(captured.args).toEqual(["cache","gc","--area=compile-cache-products"]);expect(JSON.parse(captured.pressure)).toEqual(target);expect(captured.enabled).toBe("1");
+});
+
+test("host disk recovery reclaims quiet same-volume snapshots and preserves the base and held lanes",async()=>{
+ using oracle=new Database(":memory:");
+ const removed=oracle.query<{remove:number},[number,number,number]>("SELECT (?1 < 10 AND ?2 = 1 AND ?3 = 0) AS remove");
+ const declaration=DISK_WRITERS_V1.find(row=>row.id==="source-snapshots");
+ expect(declaration).toBeDefined();
+ for(const input of snapshotPressure){
+  const root=fresh(),environment={SEMIO_LAND_CACHE:root,SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT:root},base=await snapshotBaseV1(root,environment),at=Date.now(),old=new Date(at-3600_000);
+  for(const name of ["main","idle","held"]){const directory=join(base,name);mkdirSync(directory,{recursive:true});utimesSync(directory,old,old);}
+  const held=await snapshotTakeLaneV1(base,"held");
+  try{
+   const collector=realDiskWritersV1({workspace:join(root,"captured"),home:root,tmp:root,uid:0,environment,now:()=>at,dryRun:Boolean(input.dry),pressure:{path:input.exists?root:join(root,"missing"),requiredFreeBytes:10},free:()=>existsSync(join(base,"idle"))?input.free:10},[declaration!])[0]!;
+   expect(await collector.describe!()).toEqual({root:base});
+   const result=await recoverNeedV1({facts:()=>({partition:root,totalBytes:GIB,freeBytes:existsSync(join(base,"idle"))?input.free:10}),needBytes:10,writers:[collector],language:"en"});
+   expect(result.steps[0]?.freedBytes??0).toBe(input.expected);
+   expect(result.verdict).toBe(input.free>=10||input.expected===1?"admit":"refuse");
+   expect(Number(!existsSync(join(base,"idle")))).toBe(removed.get(input.free,input.exists,input.dry)!.remove);
+   expect(existsSync(join(base,"main"))).toBe(true);
+   expect(existsSync(join(base,"held"))).toBe(true);
+  }finally{held.release();}
+ }
 });

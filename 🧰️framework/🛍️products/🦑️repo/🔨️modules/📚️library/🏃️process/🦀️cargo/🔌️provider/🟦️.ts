@@ -24,5 +24,5 @@ export const provider: CargoAdmissionProviderV1 = {
     return body(Object.freeze({...store,withCargoInputs}),phase);
   })),
   buildArtifacts: (manifest, args, root, request) => buildRepositoryCargoArtifacts(manifest, args, root, { ...request, network: repositoryCargoNetworkV1(request.invocation, root) }),
-  withArtifactPlan: (manifest,args,root,request,body) => withRepositoryCargoArtifactPlanV1(manifest,args,root,{...request,network:repositoryCargoNetworkV1(request.invocation,root)},body),
+  withArtifactPlan: (manifest,args,root,request,purpose,body) => withRepositoryCargoArtifactPlanV1(manifest,args,root,{...request,network:repositoryCargoNetworkV1(request.invocation,root)},purpose,body),
 };

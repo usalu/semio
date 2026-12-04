@@ -8,8 +8,9 @@ struct OriginalRecord{text:String,items:Vec<String>}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:100000,maximum_copy_bytes:64<<20,maximum_capacity_bytes:64<<20,maximum_release_bytes:64<<20,maximum_depth:128}}
 fn wire(expected:&OriginalRecord)->Vec<u8>{let body=semio_os_pack::record::encode_document(&OriginalRecord::__dsl_spec(),&expected.__dsl_to_record(),&Default::default()).unwrap();let envelope=semio_os_semio::SemioEnvelope::from_envelope_id("test.original",semio_os_semio::Component::Pack,1).unwrap();semio_os_semio::wrap_binary(&envelope,&body)}
 fn step_once(owner:&mut OriginalSnapshotRecordReceiving<OriginalRecord>,source:&[u8],native:&mut NativeDecodeControl<'_>)->(RetainedCloneProgress,usize,usize){
- let(turn,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step(source,native,4096,effect)));
- (turn.result.unwrap(),born,released)
+ let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_poll(source,native,4096,effect)));
+ let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),RetainedWorkPoll::Pending{..}=>Default::default()};
+ (progress,born,released)
 }
 fn close_once(owner:&mut OriginalSnapshotRecordReceiving<OriginalRecord>)->(RetainedCloneProgress,usize,usize){
  let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));
@@ -52,4 +53,34 @@ fn original_owned_record_receiving_moves_text_backing_into_the_typed_result(){
  for turn in 0..100000{if owner.is_ready(){break}step_once(&mut owner,&source,&mut native);assert!(turn<99999,"owned field receiving did not settle")}
  let mut output=None;owner.take_into(&mut output,stock()).unwrap();let output=output.expect("typed output");assert_eq!(output,expected);assert_eq!(output.text.as_ptr(),original,"owned binding must transfer the actual string allocation");
  while !owner.terminal_is_empty(){close_once(&mut owner);}retire(output,stock());
+}
+
+#[derive(semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+struct PendingRecord{text:String}
+#[derive(Default)]
+struct PendingCursor;
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField for PendingRecord{
+ type Cursor=PendingCursor;
+ fn receiving_cursor()->Self::Cursor{PendingCursor}
+}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord for PendingRecord{}
+impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<PendingRecord> for PendingCursor{
+ fn demands(&self,_:&Option<FieldValue>,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn select_advance(&self,_:&Option<FieldValue>,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:7})}
+ fn advance_local(&mut self,_:&mut Option<FieldValue>,_:usize,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedPoll{RetainedWorkPoll::Pending{work:7}}
+ fn is_ready(&self)->bool{false}
+ fn take_into(&mut self,_:&mut Option<PendingRecord>,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedTake{RetainedWorkPoll::Pending{work:0}}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(0)}
+ fn close_step(&mut self,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedClose{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}
+ fn terminal_is_empty(&self)->bool{true}
+}
+#[test]
+fn local_snapshot_relay_preserves_pending_work(){
+ let expected=OriginalRecord{text:"pending".into(),items:Vec::new()};let source=wire(&expected);let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
+ let(mut owner,_)=OriginalSnapshotRecordReceiving::<PendingRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();
+ owner.phase=3;*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_poll(&source,&mut native,4096,effect)));
+ assert!(matches!(poll,RetainedWorkPoll::Pending{work:7}));assert_eq!((born,released),(0,0));assert_eq!(owner.phase,3);
+ retire(owner,stock());
 }

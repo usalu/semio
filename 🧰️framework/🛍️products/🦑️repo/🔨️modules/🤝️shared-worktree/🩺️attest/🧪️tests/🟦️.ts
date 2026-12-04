@@ -3,13 +3,15 @@ import observationFixture from "./🔭️git-observation/🔣️.json" with {typ
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import Ajv from "ajv";
 import {createHash} from "node:crypto";
-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync,readdirSync,statSync} from "node:fs";
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync,readdirSync,statSync,renameSync,symlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {testPythonV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import reloadFixture from "./🕰️reload-coalescing/🔣️.json" with {type:"json"};
+import headFixture from "./🧫️fixtures/head.json" with {type:"json"};
+import journalSchema from "../../📒️journal/🧬️schema/🔣️.json" with {type:"json"};
 import {listOriginsV1} from "../../📒️journal/🟦️.ts";
 import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
 import {platformV1} from "../../🗺️topology/🟦️.ts";
@@ -17,7 +19,7 @@ import {parseGitViewV1} from "../../🌿️git/🟦️.ts";
 import {closeReplicaV1,CompactTableV1,fullWalkDueV1,stateIdleMillisecondsV1,compactV1,joinV1,openReplicaV1,publishOnceV1,ReplicaBookV1,runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaV1,type ReplicaOptionsV1} from "../../🔁️replica/🟦️.ts";
 import {homedOriginsV1,relayOnceV1} from "../../🔁️replica/🛰️relay/🟦️.ts";
 import {runReplicaCommandV1} from "../../🔁️replica/⌨️command/🟦️.ts";
-import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,fleetReportV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
+import {attestPathV1,bucketMaskV1,bucketOfV1,codeDigestV1,compareCheckpointsV1,gitPathV1,recomputeBucketsV1,viewBucketsV1,type GapWindowV1,type FleetGuardsV1,createAttesterV1,fleetReportV1,fleetViewStatusV1,judgeFleetV1,readAttestationV1,readAttestationsV1,readRetirementV1,readViewLinesV1,recomputeManifestV1,viewDiffV1,viewPathV1,writeAttestationV1,type AttesterGitV1,type AttesterViewV1,type FleetAttestationV1,type FleetReportV1,type FleetTermV1,type RetirementV1} from "../🟦️.ts";
 
 setDefaultTimeout(60_000);
 const ajv=new Ajv({strict:true,allowUnionTypes:true}),validator=(definition:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${definition}`});
@@ -1008,6 +1010,35 @@ test("the relay copies view.txt with attest.json and a compaction keeps it",asyn
  expect(existsSync(viewPathV1(two,"a1"))).toBe(true);
 });
 
+test("current fleet heads validate one physical publication, including replacement and a separate store revision",async()=>{
+ const journal=await import("../../📒️journal/🟦️.ts"),{definitions}=journalSchema;
+ const validate=ajv.compile({definitions,$ref:"#/definitions/Head"}),at=(store:string)=>join(store,"v1","origins","a1","head.json"),first=temp("current-head"),second=temp("other-head");
+ const {prior,replacement:next,invalid}=headFixture;
+ for(const row of [prior,next])expect(validate(row)).toBe(true);
+ expect(await journal.readCurrentHeadV1(first,"a1")).toBeUndefined();
+ for(const store of [first,second]){
+  const path=at(store);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,JSON.stringify(prior));
+ }
+ expect(await journal.readCurrentHeadV1(first,"a1")).toEqual(prior);
+ const path=at(first),replacement=path+".tmp";
+ writeFileSync(replacement,JSON.stringify(next));renameSync(replacement,path);
+ expect(await journal.readCurrentHeadV1(first,"a1")).toEqual(next);
+ expect(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
+ expect(validate(invalid)).toBe(false);
+ writeFileSync(path,JSON.stringify(invalid));
+ await expect(journal.readCurrentHeadV1(first,"a1")).rejects.toThrow();
+ writeFileSync(path," ".repeat(definitions.CurrentHeadPolicy.const.maximumBytes)+JSON.stringify(next));
+ await expect(journal.readCurrentHeadV1(first,"a1")).rejects.toThrow();
+ rmSync(path);
+ if(process.platform!=="win32"){
+  symlinkSync(at(second),path);
+  await expect(journal.readCurrentHeadV1(first,"a1")).rejects.toThrow();
+ }
+ const abort=new AbortController();abort.abort();
+ await expect(journal.readCurrentHeadV1(first,"a1",abort.signal)).rejects.toThrow();
+ expect(await journal.readCurrentHeadV1(second,"a1")).toEqual(prior);
+});
+
 test("a store file replaced under the reader is read again, a missing or always replaced one answers undefined and every other failure is thrown",async()=>{
  const {readThroughReplacementV1,REPLACED_READ_V1}=await import("../../📒️journal/🟦️.ts"),failure=(code:string)=>Object.assign(Error(code),{code}),waits:number[]=[],wait=async(milliseconds:number)=>{waits.push(milliseconds);};
  for(const code of ["EBADF","ESTALE"]){
@@ -1152,4 +1183,41 @@ test("a restart from a fresh state does not walk the whole tree again, a restart
  };
  expect(await scans({fullWalkAfterGapMilliseconds:900_000})).toBe(0);
  expect(await scans({fullWalkAfterGapMilliseconds:0})).toBeGreaterThan(0);
+});
+
+
+test("a worker verdict reads one closed request snapshot and still checks the current view digest",async()=>{
+ const store=temp("request-attestations"),now=Date.now(),origins=["g1-a","g1-b"] as const;
+ const write=async(origin:string,lines:string[])=>{
+  const {lines: published,...view}=viewOf(lines),attestation:FleetAttestationV1={version:1,originId:origin,groupId:"g1",platform:"linux",wallMs:now,hlc:`${now}-000000-${origin}`,sync:true,code:"a".repeat(64),cursors:{},files:1,manifest:"b".repeat(64),head:null,indexTree:null,view,guards:null,latency:silent,queue:{incoming:0}};
+  expect(validator("Attestation")(attestation)).toBe(true);
+  mkdirSync(dirname(attestPathV1(store,origin)),{recursive:true});
+  writeFileSync(viewPathV1(store,origin),published.join("\n"));
+  await writeAttestationV1(store,attestation);
+ };
+ await write("g1-a",[" M own"]);
+ await write("g1-b",[" M peer"]);
+ const observed=await readAttestationsV1(store),input={origins:Promise.resolve(origins),records:Promise.resolve(observed)};
+ for(const origin of origins)rmSync(attestPathV1(store,origin));
+ const query=()=>fleetViewStatusV1(store,"g1-a",now,undefined,undefined,undefined,undefined,undefined,input);
+ expect((await query())?.diff.get("g1-b")).toEqual({files:2,onlyHere:1,onlyThere:1});
+ let releaseHeads!:()=>void,markViews!:()=>void;
+ const heldHeads=new Promise<void>(resolve=>{releaseHeads=resolve;}),startedViews=new Promise<void>(resolve=>{markViews=resolve;});
+ const progress=await fleetViewStatusV1(store,"g1-a",now,undefined,undefined,undefined,undefined,undefined,input);
+ const staged=fleetViewStatusV1(store,"g1-a",now,undefined,undefined,undefined,async(phase,read)=>{
+  if(phase==="plan.heads")await heldHeads;
+  if(phase==="views")markViews();
+  return read();
+ },undefined,input);
+ let resultBeforeHeads=false;
+ const completing=staged.then(result=>{resultBeforeHeads=true;return result;});
+ try{
+  await startedViews;
+  await new Promise(resolve=>setTimeout(resolve,10));
+  expect(resultBeforeHeads).toBe(false);
+ }finally{releaseHeads();}
+ expect(await completing).toEqual(progress);
+ expect(await fleetViewStatusV1(store,"g1-a",now)).toBeUndefined();
+ await write("g1-b",[" M own"]);
+ expect((await query())?.diff.get("g1-b")).toBeNull();
 });

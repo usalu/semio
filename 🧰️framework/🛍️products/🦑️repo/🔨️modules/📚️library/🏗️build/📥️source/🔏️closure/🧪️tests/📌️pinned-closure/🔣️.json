@@ -1,0 +1,5 @@
+{
+  "description": "Language-agnostic contract of a pinned command that runs the real implementation closure of the Source revision reader under the closure loader: every admitted path, the reader module itself, its schema and its dependencies included, is answered with the admitted digest after the live copy of every one of them was overwritten, whichever loader generation started the command. `loaders` are the generations: `current` defines the pinned reader, `sealed` is a loader that predates it and defines nothing but the physical selection.",
+  "loaders": ["current", "sealed"],
+  "overwrite": "OVERWRITTEN AFTER ADMISSION\n"
+}

@@ -1,24 +1,18 @@
 import { strict as assert } from "node:assert";
 import { join, resolve, relative } from "node:path";
 import { EventEmitter } from "node:events";
-import ts from "typescript";
 import { watchBuildChangeLimitsV1 } from "../../../🟦️.ts";
 import { readFile, writeFile, access, mkdir } from "node:fs/promises";
-import { receiveScriptProcessInvocation, readIssuedScriptProcessEnvelopeV1, withScriptInvocationSignalV1, acknowledgeScriptInvocationSignalStopV1, checkScriptInvocation, scriptInvocationBudget, advanceScriptInvocation, createIssuedResourceControlV1, createRequestedIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { compilerAdmissionBudgetV1 } from "@semio-tech/process/compiler-capacity";
-import { checkResourceLeaseControl } from "@semio-tech/process/leases";
+import { receiveScriptProcessInvocation, readIssuedScriptProcessEnvelopeV1, withScriptInvocationSignalV1, acknowledgeScriptInvocationSignalStopV1, checkScriptInvocation, scriptInvocationBudget, advanceScriptInvocation, createIssuedResourceControlV1 } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runOwnedCommand } from "@semio-tech/process/execution";
 import { projectOwnedBuildChildEnvironmentV1, runOwnedBuildChildInvocationV1 } from "../../../../../📥️caller/📤️child/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../../../📥️caller/🟦️.ts";
-import { watchBuildInvocationV1, selectBuildProjectsV1, buildOptionV1, buildOptionsV1, buildBooleanOptionV1 } from "../../../../🟦️.ts";
-import * as watchModule from "../../../🟦️.ts";
+import { watchBuildInvocationV1 } from "../../../../🟦️.ts";
 import corpus from "../../🔣️.json";
-import { dirname as scriptModuleDirname, resolve as scriptModuleResolve } from "node:path";
-import { pathToFileURL as scriptModulePathToFileUrl } from "node:url";
+import { resolve as scriptModuleResolve } from "node:path";
 
 /** 📍️ Location of the former `📜️script.ts` of this module, kept for code that resolves siblings of its entry. */
 const scriptModulePath = scriptModuleResolve(import.meta.dir, "../../📜️script.ts");
-const scriptModuleUrl = scriptModulePathToFileUrl(scriptModulePath).href;
 
 
 /** 🏃️ Program of the sibling router: the former top-level body of its `📜️script.ts`, kept verbatim. */
@@ -39,7 +33,7 @@ export async function runScriptProgram(): Promise<void> {
    assert.equal(JSON.stringify(readIssuedScriptProcessEnvelopeV1(original).capabilities),before);
    for(const args of corpus.refused)await assert.rejects(projectOwnedBuildChildEnvironmentV1(root,args,original,phaseControl));
    await runOwnedCommand(process.execPath,[scriptModulePath,'receive',directory],root,'watch:strict-receiver',scriptInvocationBudget(original,10000),{env:environment,signal:original.control.signal,onProgress:()=>advanceScriptInvocation(original,'watch:strict-receiver','running')});
-   const received=JSON.parse(await readFile(join(directory,'receiver.json'),'utf8'));assert.deepEqual(received.envelope.policy,{...envelope.policy});assert.equal(received.envelope.deadlineEpochMilliseconds,envelope.deadlineEpochMilliseconds);assert.deepEqual(received.envelope.capabilities.native,(envelope.capabilities as any).native);assert.deepEqual(received.envelope.capabilities.selection,['repo',...child]);assert.deepEqual(received.files,['app/source.ts']);assert.deepEqual(received.projects,['app']);
+   const received=JSON.parse(await readFile(join(directory,'receiver.json'),'utf8'));assert.deepEqual(received.envelope.policy,{...envelope.policy});assert.equal(received.envelope.deadlineEpochMilliseconds,envelope.deadlineEpochMilliseconds);assert.deepEqual(received.envelope.capabilities.native,JSON.parse(JSON.stringify((envelope.capabilities as any).native)));assert.deepEqual(received.envelope.capabilities.selection,['repo',...child]);assert.deepEqual(received.files,['app/source.ts']);assert.deepEqual(received.projects,['app']);
    }
    const watchRoot=join(directory,'sources');await mkdir(join(watchRoot,'app'),{recursive:true});await mkdir(join(watchRoot,'.🧬semio'));
    if(!faultMode){
@@ -56,13 +50,12 @@ export async function runScriptProgram(): Promise<void> {
    checkScriptInvocation(original);assert.equal(original.control.signal.aborted,false);
    }
    if(faultMode){
-   const source=await readFile(new URL("../../🟦️.ts",scriptModuleUrl),'utf8'),ast=ts.createSourceFile('watch.ts',source,ts.ScriptTarget.Latest,true),declaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='watchBuildInvocationV1');if(!declaration)throw new Error('Actual watch declaration required');
-   const body=declaration.getText(ast).replace(/^export /u,'').replace('await import("./👁️watch/🟦️.ts")','watchModule'),compiled=ts.transpileModule(body,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-   const cachePolicy=(await import("../../../../../../⚡️caching/🔣️policy.json")).default,ownership=(await import("../../../../../../🗂️workspaces/🔣️policy.json")).default;
    for(const fault of [faultMode]){
     const receipt=join(watchRoot,'.🧬semio','failure-'+fault),code=`require('node:fs').writeFileSync(process.argv[1],String(process.pid));setInterval(()=>{},20)`;let emit:((event:string,path:string)=>void)|undefined,closed=0;const actual=new EventEmitter() as EventEmitter&{close:()=>void};actual.close=()=>{closed++;};
-    const owned=new Function('createRequestedIssuedResourceControlV1','requireIssuedResourceControlInvocationV1','checkResourceLeaseControl','compilerAdmissionBudgetV1','checkScriptInvocation','selectBuildProjectsV1','buildOptionV1','buildOptionsV1','buildBooleanOptionV1','runOwnedCommand','scriptInvocationBudget','scriptInvocationEnvironment','advanceScriptInvocation','cachePolicy','ownership','watch','watchModule',compiled+';return watchBuildInvocationV1;')(createRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,checkResourceLeaseControl,compilerAdmissionBudgetV1,checkScriptInvocation,selectBuildProjectsV1,buildOptionV1,buildOptionsV1,buildBooleanOptionV1,runOwnedCommand,scriptInvocationBudget,scriptInvocationEnvironment,advanceScriptInvocation,cachePolicy,ownership,(_root:unknown,_options:unknown,callback:(event:string,path:string)=>void)=>{emit=callback;return actual;},watchModule);
-    const watching=owned(watchRoot,{projects:{app:{root:'app',targets:{}}}},['watch','--projects=app','--',process.execPath,'-e',code,receipt],original,createIssuedResourceControlV1(original,"watch:failure-fixture",0),{initial:true,child:{readOwnedBuildInvocationV1,runOwnedBuildChildInvocationV1}});void watching.catch(()=>{});
+    const watching=watchBuildInvocationV1(watchRoot,{projects:{app:{root:'app',targets:{}}}} as any,['watch','--projects=app','--',process.execPath,'-e',code,receipt],original,createIssuedResourceControlV1(original,"watch:failure-fixture",0),{
+     initial:true,child:{readOwnedBuildInvocationV1,runOwnedBuildChildInvocationV1},
+     openWatch:({listener,onError})=>{emit=listener;actual.on("error",onError);return{roots:()=>[watchRoot],close:actual.close};}
+    });void watching.catch(()=>{});
     const reason=fault==='undefined'?undefined:Object.freeze(Error('actual watcher failure'));
     let caught=false,observed:unknown;try{
      await wait(async()=>{try{await access(receipt);return Boolean(emit);}catch{return false;}});

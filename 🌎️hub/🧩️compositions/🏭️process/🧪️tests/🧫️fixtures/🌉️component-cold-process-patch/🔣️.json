@@ -1,0 +1,10 @@
+{
+  "documentId": "shared-process",
+  "stock": { "id": "stock", "label": "Acceptance stock", "width": 1.0, "depth": 1.0, "height": 1.0 },
+  "steps": [
+    { "id": "cold-cut-a", "label": "Cold cut A", "width": 0.1, "depth": 0.1, "height": 0.1 },
+    { "id": "cold-cut-b", "label": "Cold cut B", "width": 0.2, "depth": 0.2, "height": 0.2 }
+  ],
+  "action": { "id": "moveStep", "stepId": "cold-cut-b", "index": 0 },
+  "expectedOrder": ["cold-cut-b", "cold-cut-a"]
+}

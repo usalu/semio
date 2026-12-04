@@ -54,7 +54,7 @@ export function createClaimTableV1(options:ClaimTableOptionsV1={}):ClaimTableV1{
  const cool=(address:string,owner:string,untilMs:number):void=>{capped.set(address,{owner,untilMs});journal?.record({t:"cool",address,owner,untilMs});};
  if(journal){
   for(const row of journal.restored.claims)claims.set(row.address,{owner:row.owner,grantedMs:row.grantedMs,untilMs:row.untilMs,ttlMs:row.ttlMs,expectedMs:row.expectedMs});
-  for(const row of journal.restored.cooling)capped.set(row.address,{owner:row.owner,untilMs:row.untilMs});
+  for(const row of journal.restored.cooling)if(row.untilMs>now())capped.set(row.address,{owner:row.owner,untilMs:row.untilMs});
  }
  const wake=(address:string,state:AwaitOutcomeV1["state"])=>{
   const set=waiters.get(address);if(!set)return;waiters.delete(address);
@@ -65,7 +65,7 @@ export function createClaimTableV1(options:ClaimTableOptionsV1={}):ClaimTableV1{
   if(claim.untilMs>at)return claim;
   drop(address);wake(address,"lapsed");return undefined;
  };
- const sweep=()=>{const at=now();for(const address of[...claims.keys()])live(address,at);};
+ const sweep=()=>{const at=now();for(const address of[...claims.keys()])live(address,at);for(const [address,row] of capped)if(row.untilMs<=at)capped.delete(address);};
  const sweepMilliseconds=options.sweepMilliseconds??policy.sweepMilliseconds,timer=sweepMilliseconds>0?setInterval(sweep,sweepMilliseconds):undefined;
  timer?.unref?.();
  const table:ClaimTableV1=Object.freeze<ClaimTableV1>({

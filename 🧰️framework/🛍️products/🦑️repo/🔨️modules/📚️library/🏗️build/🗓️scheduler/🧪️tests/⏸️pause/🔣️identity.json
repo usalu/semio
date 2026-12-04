@@ -1,0 +1,1 @@
+{"timeout":1000,"cases":[{"name":"paused runner","paused":true,"lost":false},{"name":"unpaused runner","paused":false,"lost":true}]}

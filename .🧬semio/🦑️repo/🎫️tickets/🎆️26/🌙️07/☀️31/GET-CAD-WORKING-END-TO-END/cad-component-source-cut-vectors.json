@@ -1,0 +1,23 @@
+[
+  {
+    "name": "current-cut",
+    "ready": "new",
+    "after": "new",
+    "status": 0,
+    "accepted": true
+  },
+  {
+    "name": "source-moved",
+    "ready": "new",
+    "after": "later",
+    "status": 0,
+    "accepted": false
+  },
+  {
+    "name": "preflight-refused",
+    "ready": "new",
+    "after": "new",
+    "status": 1,
+    "accepted": false
+  }
+]

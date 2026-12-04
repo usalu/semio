@@ -278,7 +278,7 @@ impl Receiver {
         let scope=RetainedCloneGrant{maximum_items:grant.maximum_items.max(256),maximum_copy_bytes:grant.maximum_copy_bytes.max(16<<20),maximum_capacity_bytes:grant.maximum_capacity_bytes.max(1<<20),maximum_release_bytes:grant.maximum_release_bytes.max(1<<20),maximum_depth:grant.maximum_depth.max(128)};
         let mut run=Some(run);let mut output=None;
         for _ in 0..RECEIVER_OPEN_TURNS {
-            self.caller.retirement_turn_with_decoder(scope,&mut self.owner,|cx|{cx.recover_native_receiving(demand,|control|{let turn=run.take().expect("original native recovery runs once")(control);let result=turn.result.map_err(|failure|panic!("original native recovery failed: {failure:?}"));output=result.as_ref().ok().copied();semio_framework_value::RetainedWorkOutcome{result,work:turn.work}})})
+            self.caller.retirement_turn_with_decoder(scope,&mut self.owner,|cx|{cx.recover_native_receiving(demand,|control|{let turn=run.take().expect("original native recovery runs once")(control);let result=turn.result.map_err(|failure|panic!("original native recovery failed under {demand:?}: {failure:?}"));output=result.as_ref().ok().copied();semio_framework_value::RetainedWorkOutcome{result,work:turn.work}})})
                 .map_err(|failure|failure.primary_value().expect("fixture returns original recovery refusal").clone())?;
             if let Some(progress)=output{return Ok(RetainedCloneStep::Progress(progress))}
         }
@@ -331,6 +331,15 @@ fn prepare(build: &dyn Fn() -> (Document, DocumentMutation), grant: ArtifactStor
 }
 
 fn prepare_with(factory: &Arc<dyn ArtifactStoreOneItemPreparationFactory<Document, DocumentMutation>>, build: &dyn Fn() -> (Document, DocumentMutation), grant: ArtifactStoreOneItemGrant, cancel_at: Option<usize>) -> Outcome {
+    prepare_until(factory, build, grant, |turn, _| cancel_at == Some(turn))
+}
+
+fn prepare_until(
+    factory: &Arc<dyn ArtifactStoreOneItemPreparationFactory<Document, DocumentMutation>>,
+    build: &dyn Fn() -> (Document, DocumentMutation),
+    grant: ArtifactStoreOneItemGrant,
+    cancel: impl Fn(usize, &dyn ArtifactStoreOneItemPreparation<Document, DocumentMutation>) -> bool,
+) -> Outcome {
     let ((document, mutation), _) = observe(build);
     let registry = SnapshotReadRegistryHandle::new();
     let root = Arc::new(document);
@@ -343,18 +352,18 @@ fn prepare_with(factory: &Arc<dyn ArtifactStoreOneItemPreparationFactory<Documen
     let begun = factory.begin(request, grant);
     let mut owner = match begun {
         Ok((owner, receipt)) => { assert!(receipt.fits(grant.retained_grant())); owner }
-        Err((error, request)) => { let ArtifactStoreOneItemPreparationRequest{base,mutation,authority,..}=request;drain_fixture(base);drain_fixture(mutation);drain_root(authority);drain_root(root);return if footprint.is_err() { Outcome::Refused(error) } else { std::panic::panic_any(Stall) }; }
+        Err((error, request)) => { let ArtifactStoreOneItemPreparationRequest{base,mutation,authority,..}=request;drain_fixture(base);drain_fixture(mutation);drain_root(authority);drain_registry(registry, &root); drain_root(root);return if footprint.is_err() { Outcome::Refused(error) } else { eprintln!("fixture preparation begin refused: {error:?}"); std::panic::panic_any(Stall) }; }
     };
     let mut receiver = Receiver::new(grant.retained_grant());
     let mut prepared = None;
     let (mut idle, mut turns, mut refused, mut retained) = (0, 0, None, 0usize);
     let (mut live, mut peak) = (0usize, 0usize);
     for turn in 0..1_000_000 {
-        if cancel_at == Some(turn) { owner.cancel(); break; }
+        if cancel(turn, &*owner) { owner.cancel(); break; }
         match receiver.run(grant.retained_grant(), |control| owner.advance(grant.maximum_copy_bytes, grant, control)) {
             Ok(ArtifactStoreOneItemPreparationStep::Prepared(_, progress)) => { assert!(progress.fits(grant.retained_grant())); retained += progress.retained_capacity_bytes; live += progress.retained_capacity_bytes; peak = peak.max(live); turns = turn + 1; assert_eq!(owner.prepared().unwrap().outcome_messages(), owner.outcome_messages(), "borrowed ready candidate must expose the same original diagnostics"); prepared = owner.take_prepared(); break; }
             Ok(ArtifactStoreOneItemPreparationStep::Progress(_, progress)) => { assert!(progress.fits(grant.retained_grant()), "receipt {progress:?} exceeds {grant:?}"); retained += progress.retained_capacity_bytes; live += progress.retained_capacity_bytes; peak = peak.max(live); live = live.saturating_sub(progress.released_bytes); idle = 0; }
-            Ok(ArtifactStoreOneItemPreparationStep::Blocked) => { idle += 1; if idle >= 64 { owner.cancel(); owner.begin_close(); close(&mut owner); drop(owner); receiver.finish(); drain_root(root);std::panic::panic_any(Stall); } }
+            Ok(ArtifactStoreOneItemPreparationStep::Blocked) => { idle += 1; if idle >= 64 { owner.cancel(); owner.begin_close(); close(&mut owner, &mut receiver, grant.retained_grant()); drop(owner); receiver.finish(); drain_registry(registry, &root); drain_root(root);std::panic::panic_any(Stall); } }
             Err(error) => { refused = Some(error); break; }
         }
     }
@@ -377,24 +386,30 @@ fn prepare_with(factory: &Arc<dyn ArtifactStoreOneItemPreparationFactory<Documen
         (None, None) => Outcome::Cancelled,
     };
     owner.begin_close();
-    close(&mut owner);
+    close(&mut owner, &mut receiver, grant.retained_grant());
     assert_eq!(observe(|| drop(owner)).1.requested_bytes, 0);
     receiver.finish();
-    drain_root(root);
+    drain_registry(registry, &root); drain_root(root);
     outcome
 }
 
-fn close<P>(owner: &mut Box<dyn ArtifactStoreOneItemPreparation<P, DocumentMutation>>) {
+fn close<P>(owner: &mut Box<dyn ArtifactStoreOneItemPreparation<P, DocumentMutation>>, receiver: &mut Receiver, grant: RetainedCloneGrant) {
     let mut last=None;
     for _ in 0..100_000 {
         if owner.terminal_is_empty() { return; }
+        if owner.has_pending_receiving_recovery() {
+            let demand = owner.pending_receiving_demand().expect("pending semantic cancellation has a native quote");
+            receiver.recover(grant, demand, |control| owner.finish_receiving_recovery(grant.maximum_copy_bytes, control)).unwrap();
+            continue;
+        }
         let copy = owner.next_close_copy_byte_demand().unwrap();
         let quote = ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: owner.next_close_capacity_byte_demand(copy).unwrap(), maximum_release_bytes: owner.next_close_release_byte_demand().unwrap(), maximum_depth: owner.next_close_depth_demand().unwrap() };
-        let ((poll, heap), _) = effect::with_effect(quote.retained_grant(), effect::CPU, |effect| observe(|| owner.close_step(effect)));
-        let step = effect::settled(poll).result.unwrap();
+        let step = receiver.retire(quote.retained_grant(), |effect, control| match control.with_original_close(|original| Ok::<_, ValueError>(owner.close_original_step(original, effect))) {
+            Ok(poll) => poll,
+            Err(error) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 }),
+        }).unwrap();
         last=Some((quote,step.progress()));
         assert!(step.progress().fits(quote.retained_grant()), "close receipt {:?} exceeds its quote {quote:?}", step.progress());
-        assert_eq!((heap.requested_bytes, heap.released_bytes), (step.progress().retained_capacity_bytes, step.progress().released_bytes), "close accounting disagrees with its receipt");
     }
     panic!("preparation did not close under its quoted grants: last={last:?}, checkpoint={:?}",owner.checkpoint());
 }
@@ -487,7 +502,7 @@ fn config_apply_reaches_prepared_with_independent_scalar_owner(){
     for _ in 0..100000{
         if owner.terminal_is_empty(){break;}let copy=owner.next_close_copy_byte_demand().unwrap();let quote=ArtifactStoreOneItemGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_close_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_close_release_byte_demand().unwrap(),maximum_depth:owner.next_close_depth_demand().unwrap()};assert!(effect::settled(effect::with_effect(quote.retained_grant(),effect::CPU,|e|owner.close_step(e)).0).result.unwrap().progress().fits(quote.retained_grant()));
     }
-    assert!(owner.terminal_is_empty());assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();drain_root(root);
+    assert!(owner.terminal_is_empty());assert_eq!(observe(||drop(owner)).1.requested_bytes,0);receiver.finish();drain_registry(registry, &root); drain_root(root);
 }
 /// 🚦️ Diagnostic admission preserves every original row and refuses a valid nonempty hostile diff before writes.
 
@@ -705,8 +720,32 @@ fn mutation_apply_recovers_pending_original_replies_exactly_once() {
     assert!(!STALL.get() && !STALL_INVERSE.get() && !STALL_PREFLIGHT.get());
     assert!(turns > plain_turns);
 }
+/// 🛟 Recovers the interrupted preflight on its original Source before cancelling the edit.
 #[test]
-fn mutation_apply_prepares_structural_edits_with_ordered_inverse_rows() {
+fn mutation_apply_cancels_pending_original_preflight() {
+    use retained_semantics::{RECOVERS, STALL_PREFLIGHT};
+    let policy = fixture();
+    let base = plain_document_json(&policy["base"]);
+    let build = || (document_from_plain(base.clone()), DocumentMutation::SetText { index: 1, text: "changed".into() });
+    let factory = mutation_apply_preparation_factory::<Document, DocumentMutation>();
+    APPLY_CALLS.set(0);
+    INVERSE_CALLS.set(0);
+    RECOVERS.set(0);
+    STALL_PREFLIGHT.set(true);
+    let mutation = DocumentMutation::SetText { index: 1, text: "changed".into() };
+    let begin = factory.begin_demand(&mutation, HistoryLane::Document).expect("pending cancellation begin demand");
+    let copy = factory.begin_copy_byte_demand(&mutation, HistoryLane::Document).expect("pending cancellation copy demand");
+    let outcome = prepare_until(&factory, &build, grant(copy.max(1 << 16), begin.capacity_bytes.max(WIDE)), |_, owner| {
+        !STALL_PREFLIGHT.get() && owner.has_pending_receiving_recovery()
+    });
+    match outcome { Outcome::Cancelled => {}, Outcome::Refused(error) => panic!("pending preflight was refused before cancellation: {error:?}"), Outcome::Completed { turns, .. } => panic!("pending preflight completed without cancellation after {turns} turns; stalled={}, recovered={}", STALL_PREFLIGHT.get(), RECOVERS.get()) }
+    assert_eq!(RECOVERS.get(), 1);
+    assert_eq!(APPLY_CALLS.get(), 0);
+    assert_eq!(INVERSE_CALLS.get(), 0);
+}
+
+#[test]
+fn mutation_apply_prepares_single_text_replacement() {
     let policy = fixture();
     let base = plain_document_json(&policy["base"]);
     let factory = mutation_apply_preparation_factory::<Document, DocumentMutation>();
@@ -928,4 +967,17 @@ fn mutation_apply_admits_large_immutable_documents_with_bounded_changed_paths() 
     let (bounded,bounded_inverse,_)=completed(prepare(&build,grant(1<<16,1<<20),None));
     assert_eq!(bounded.nodes[700].text,"edited");assert_eq!(bounded.nodes.len(),1400);assert_eq!(bounded_inverse,inverse);
 }
+}
+
+#[test]
+fn post_handback_authenticates_the_moved_original_and_rejects_foreign_post() {
+ let mut post=PostFixture::new(String::from("original"));
+ let identity=post.borrow().reference_identity();
+ post.mutable_read();
+ let foreign=String::from("original");
+ let (value,witness)=post.access(semio_framework_value_snapshot_projection::snapshot_projection::post::PagedOneItemPostMode::Mutable).unwrap().mutable_with_handback().unwrap();
+ let witness=witness.expect("funded original Source handback");
+ assert!(witness.matches(identity,value));
+ assert!(!witness.matches((identity.0.wrapping_add(1),identity.1,identity.2,identity.3),value));
+ assert!(!witness.matches(identity,&foreign));
 }

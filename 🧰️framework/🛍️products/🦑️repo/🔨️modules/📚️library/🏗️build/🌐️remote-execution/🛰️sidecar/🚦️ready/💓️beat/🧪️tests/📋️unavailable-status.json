@@ -1,0 +1,11 @@
+[
+  {"age":400000,"heartbeat":300000,"loop":0,"pid":42,"action":"wait"},
+  {"age":400000,"heartbeat":5000,"loop":300000,"pid":42,"action":"restart"},
+  {"age":400000,"heartbeat":15000,"loop":300000,"pid":42,"action":"wait"},
+  {"age":400000,"heartbeat":5000,"loop":0,"pid":42,"action":"wait"},
+  {"age":400000,"heartbeat":300000,"loop":0,"pid":8,"action":"wait"},
+  {"age":400000,"heartbeat":500000,"loop":0,"pid":42,"action":"wait"},
+  {"age":100000,"heartbeat":5000,"loop":300000,"pid":42,"action":"wait"},
+  {"age":400000,"heartbeat":null,"loop":0,"pid":42,"action":"wait"},
+  {"age":400000,"heartbeat":-1,"loop":300000,"pid":42,"action":"wait"}
+]

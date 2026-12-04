@@ -1,0 +1,11 @@
+{
+  "files": {
+    "go.mod": "module example.test/admitted\n\ngo 1.24\n",
+    "model/model.go": "package model\nfunc Value() int { return 7 }\n",
+    "use/use.go": "package use\nimport \"example.test/admitted/model\"\nfunc Read() int { return model.Value() }\n"
+  },
+  "units": ["go:example.test/admitted/model", "go:example.test/admitted/use"],
+  "archiveMembers": ["__.PKGDEF"],
+  "invalidConsumer": "package use\nimport \"example.test/admitted/model\"\nfunc Read() int { return model.Missing() }\n",
+  "diagnostic": "undefined: model.Missing"
+}

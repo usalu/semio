@@ -141,32 +141,46 @@ function bindScrollBand(band: HTMLDivElement | null) {
  *
  * @see https://developer.mozilla.org/docs/Web/API/ResizeObserver */
 function useBandClearance(rootRef: React.RefObject<HTMLDivElement | null>, enabled: boolean, bands: string) {
-  const shellRoot = useShellScopeOptional()?.rootRef.current ?? undefined;
+  const shellRootRef = useShellScopeOptional()?.rootRef;
   const key = `layout-band:${React.useId()}`;
   React.useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || !enabled) return;
     const bands = (edge: string) => [...root.querySelectorAll<HTMLElement>(`:scope > [data-layout-band="${edge}"]`)];
     const boxes = [...bands("start").map((band) => ["top-middle", band] as const), ...bands("end").map((band) => ["bottom-middle", band] as const)];
+    let owner: HTMLElement | undefined;
+    let published = false;
+    let mounted = true;
+    const retract = () => {
+      if (published) boxes.forEach(([anchor], index) => publishShellChromePanelBox(owner, key + ":" + index, anchor, null));
+    };
     const publish = () => {
-      boxes.forEach(([anchor, band], index) => publishShellChromePanelBox(shellRoot, `${key}:${index}`, anchor, safeAreaBoxFromRect(band.getBoundingClientRect())));
+      const shellRoot = shellRootRef?.current ?? undefined;
+      if (!shellRootRef || shellRoot) {
+        if (owner !== shellRoot) retract();
+        owner = shellRoot;
+        boxes.forEach(([anchor, band], index) => publishShellChromePanelBox(owner, key + ":" + index, anchor, safeAreaBoxFromRect(band.getBoundingClientRect())));
+        published = true;
+      }
       root.style.setProperty("--layout-clearance-top", `${bands("start").reduce((sum, band) => sum + band.offsetHeight, 0)}px`);
       root.style.setProperty("--layout-clearance-bottom", `${bands("end").reduce((sum, band) => sum + band.offsetHeight, 0)}px`);
       root.style.setProperty("--layout-subfooter-height", `${root.querySelector<HTMLElement>(':scope > [data-slot="layout-subfooter"]')?.offsetHeight ?? 0}px`);
     };
     publish();
+    if (shellRootRef && !shellRootRef.current) queueMicrotask(() => { if (mounted) publish(); });
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(publish) : undefined;
     for (const band of [...bands("start"), ...bands("end"), ...root.querySelectorAll<HTMLElement>(':scope > [data-slot="layout-subfooter"]')]) observer?.observe(band);
     window.addEventListener("resize", publish);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", publish);
-      boxes.forEach(([anchor], index) => publishShellChromePanelBox(shellRoot, `${key}:${index}`, anchor, null));
+      mounted = false;
+      retract();
       root.style.removeProperty("--layout-clearance-top");
       root.style.removeProperty("--layout-clearance-bottom");
       root.style.removeProperty("--layout-subfooter-height");
     };
-  }, [rootRef, enabled, bands, shellRoot, key]);
+  }, [rootRef, enabled, bands, shellRootRef, key]);
 }
 
 const bleedStyle: React.CSSProperties = { insetInline: 0, top: 0, bottom: "var(--layout-subfooter-height, 0px)" };

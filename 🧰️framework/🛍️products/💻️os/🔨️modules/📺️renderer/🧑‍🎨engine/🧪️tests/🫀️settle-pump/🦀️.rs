@@ -45,6 +45,70 @@ fn scope_named(name: &str) -> UiDirtyScope {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn applying_a_detached_refresh_preserves_newly_owed_scope() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../🧫️fixtures/🫀️settle-pump/🧫️refresh-custody.json")).expect("refresh custody fixture");
+    let runtime = tokio::runtime::Builder::new_current_thread().build().expect("shell test runtime");
+    runtime.block_on(async {
+        for row in rows {
+            let mut shell = semio_renderer_wgpu_fixtures::shell::host_test_shell();
+            shell.settle.owe_refresh(scope_named(row["captured"].as_str().expect("captured scope")));
+            let captured = shell.settle.take_owed_refresh();
+            for scope in row["during"].as_array().expect("scopes published while reading") {
+                shell.settle.owe_refresh(scope_named(scope.as_str().expect("published scope")));
+            }
+            let instance_id = shell.docs.session.as_ref().expect("active fixture session").instance_id;
+            if row["synchronous"].as_bool().unwrap_or(false) {
+                let reading = semio_renderer_wgpu_shell_surfaces::ShellDetached { answer: std::sync::Arc::new(std::sync::Mutex::new(None)) };
+                shell.settle.settle_pump.rendering = Some((captured, reading));
+                shell.docs.session = None;
+                semio_renderer_wgpu_shell_window_actions::WindowActionsCtx::of(&mut shell)
+                    .refresh_ui(UiDirtyScope::None).await.expect("synchronous refresh");
+                assert!(shell.settle.settle_pump.rendering.as_ref().expect("the detached read is retained").0.asks_for_nothing());
+            } else {
+                let matching = row["matchingInstance"].as_bool().unwrap_or(false);
+                shell.plugins.space_mode = false;
+                shell.plugins.app_catalogue_instance = Some(instance_id);
+                let completed = semio_renderer_wgpu_shell_surfaces::ShellRenderedRefresh::empty(if matching { instance_id } else { instance_id + 1 });
+                semio_renderer_wgpu_shell_window_actions::WindowActionsCtx::of(&mut shell)
+                    .refresh_ui_rendered(captured, Some(completed)).await.expect("apply completed read");
+            }
+            let next = shell.settle.take_owed_refresh();
+            let expected = scope_named(row["next"].as_str().expect("next scope"));
+            assert_eq!(next, expected, "{}", row["id"]);
+        }
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_completed_detached_refresh_admits_the_next_owed_scope() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../🧫️fixtures/🫀️settle-pump/🧫️refresh-custody.json")).expect("refresh custody fixture");
+    let runtime = tokio::runtime::Builder::new_current_thread().build().expect("shell test runtime");
+    runtime.block_on(async {
+        for row in rows.iter().filter(|row| row["synchronous"] != true) {
+            let mut shell = semio_renderer_wgpu_fixtures::shell::host_test_shell();
+            let instance_id = shell.docs.session.as_ref().expect("active fixture session").instance_id;
+            let matching = row["matchingInstance"].as_bool().unwrap_or(false);
+            shell.plugins.space_mode = false;
+            shell.plugins.app_catalogue_instance = Some(instance_id);
+            for scope in row["during"].as_array().expect("scopes published while reading") {
+                shell.settle.owe_refresh(scope_named(scope.as_str().expect("published scope")));
+            }
+            let captured = scope_named(row["captured"].as_str().expect("captured scope"));
+            let completed = semio_renderer_wgpu_shell_surfaces::ShellRenderedRefresh::empty(if matching { instance_id } else { instance_id + 1 });
+            let reading = semio_renderer_wgpu_shell_surfaces::ShellDetached { answer: std::sync::Arc::new(std::sync::Mutex::new(Some(completed))) };
+            shell.settle.settle_pump.rendering = Some((captured, reading));
+            semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut shell).advance_owed_refresh().await;
+            assert!(shell.settle.owed_refresh_scope.asks_for_nothing(), "{}", row["id"]);
+            let expected = scope_named(row["next"].as_str().expect("next scope"));
+            let admitted = shell.settle.settle_pump.rendering.as_ref().map(|(scope, _)| scope);
+            assert_eq!(admitted, (!expected.asks_for_nothing()).then_some(&expected), "{}", row["id"]);
+        }
+    });
+}
+
 #[test]
 fn the_frame_owes_a_settle_step_exactly_while_a_chain_is_live() {
     let fixture = fixture();
@@ -100,6 +164,28 @@ fn a_producer_is_funded_while_it_advances_and_driven_to_a_terminal_state_when_it
         assert_eq!(terminals, expect["terminals"].as_u64().expect("terminals"), "{id}: terminal drives");
         assert_eq!(stands, expect["stands"].as_u64().expect("stands"), "{id}: steps the pump stood down for");
         assert_eq!(first_terminal, expect["firstTerminalAtStep"].as_u64(), "{id}: the step the watchdog first drove the run");
+    }
+}
+
+#[test]
+fn returned_frame_work_observes_new_settle_demand_once() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("../🧫️fixtures/🫀️settle-pump/🧫️resample-settle.json")).expect("settle resampling fixture");
+    for row in rows {
+        let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+        let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), true, false, false, row["initial"].as_bool().expect("initial demand"), 1, caller.alias());
+        assert!(matches!(cursor.take_next(), Some(FrameDeferredWork::PumpSync)));
+        cursor.observe_pending_settle(|| row["afterSync"].as_bool().expect("post-sync demand"));
+        let actual = u64::from(matches!(cursor.take_next(), Some(FrameDeferredWork::Settle)));
+        assert_eq!(actual, row["settles"].as_u64().expect("settle count"), "{}", row["id"]);
+        cursor.observe_pending_settle(|| panic!("an exhausted frame cannot sample another settle"));
+        assert!(cursor.take_next().is_none());
+        cursor.begin_close();
+        for _ in 0..32768 {
+            if cursor.terminal_is_empty() { break; }
+            caller.turn(|cx| cursor.close_step(cx)).unwrap();
+        }
+        caller.finish();
+        assert!(cursor.terminal_is_empty());
     }
 }
 

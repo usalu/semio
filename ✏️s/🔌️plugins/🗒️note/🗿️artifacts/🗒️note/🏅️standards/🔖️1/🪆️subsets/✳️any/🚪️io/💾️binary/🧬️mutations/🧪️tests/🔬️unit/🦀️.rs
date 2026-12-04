@@ -54,3 +54,15 @@ fn original_note_mutation_receiving_keeps_declared_payload_and_refuses_foreign_i
   let mut output=ControlledRetirement::new(output.take().unwrap()).ok().unwrap();for _ in 0..10000{if output.terminal_is_empty(){break}assert!(output.step(grant).unwrap().progress().fits(grant));}assert!(output.terminal_is_empty());
  }
 }
+
+#[test]
+fn persisted_history_uses_the_authored_ordinal_wire() {
+    let operation = crate::schema::mutations::change_grid_spacing(Some(24.0));
+    let bytes = protocol::OpBinary::encode_op(&operation).expect("encode persisted operation");
+    let wire = <NoteMutation as protocol::os_store::ArtifactPersistedOperation>::install_persisted_receiving(protocol::os_store::ArtifactOperationWire::canonical());
+    let Some(protocol::os_store::ArtifactPreparedOperationSource::Pack { tag, .. }) = wire.source(&operation) else {
+        panic!("persisted history must re-encode the original ordinal layout");
+    };
+    assert_eq!(bytes[..2], [1, u8::try_from(tag).expect("fixture tag fits one byte")]);
+    assert_eq!(<NoteMutation as protocol::OpBinary>::decode_op(&bytes).expect("decode persisted operation"), operation);
+}

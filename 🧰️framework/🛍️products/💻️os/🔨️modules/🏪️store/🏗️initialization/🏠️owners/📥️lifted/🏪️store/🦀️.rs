@@ -23,6 +23,7 @@ where
     Mutation: ToValue + FromValue + self::Mutation<P>,
 {
     fn close_host_member_inbox_capacity(&self) -> usize;
+    fn close_host_member_inbound_active(&self) -> bool;
     fn close_host_backbone_attached(&self) -> bool;
     fn close_host_prefix_ring_is_empty(&self) -> bool;
     fn close_host_snapshot_read_leases(&self) -> &SnapshotReadLeaseRegistryOwner;
@@ -51,7 +52,9 @@ where
 {
     /// 🎟️ Quotes the original transport retirement frame without detaching a queue or channel.
     pub fn backbone_retirement_birth_demand(&self) -> semio_framework_value::RetirementDemand {
-        if self.store.close_host_member_inbox_capacity() != 0 || self.store.close_host_backbone_attached() {
+        if self.store.close_host_member_inbound_active() {
+            ArtifactStoreBackboneRetirement::member_active_birth_demands()
+        } else if self.store.close_host_member_inbox_capacity() != 0 || self.store.close_host_backbone_attached() {
             semio_framework_value::RetirementDemand { capacity_bytes: ArtifactStoreBackboneRetirement::constructor_capacity_bytes(), depth: 1, ..Default::default() }
         } else { Default::default() }
     }
@@ -143,7 +146,7 @@ where
                     ArtifactStoreCursorDisposerPhase::PrefixSnapshots if store.close_host_prefix_ring_is_empty() => ArtifactStoreCursorDisposerPhase::TailSnapshot,
                     ArtifactStoreCursorDisposerPhase::TailSnapshot => ArtifactStoreCursorDisposerPhase::CurrentSnapshot,
                     ArtifactStoreCursorDisposerPhase::CurrentSnapshot => ArtifactStoreCursorDisposerPhase::Backbone,
-                    ArtifactStoreCursorDisposerPhase::Backbone if store.close_host_member_inbox_capacity() == 0 && !store.close_host_backbone_attached() => ArtifactStoreCursorDisposerPhase::Causal,
+                    ArtifactStoreCursorDisposerPhase::Backbone if !store.close_host_member_inbound_active() && store.close_host_member_inbox_capacity() == 0 && !store.close_host_backbone_attached() => ArtifactStoreCursorDisposerPhase::Causal,
                     ArtifactStoreCursorDisposerPhase::Causal => ArtifactStoreCursorDisposerPhase::Envelope,
                     ArtifactStoreCursorDisposerPhase::Envelope => ArtifactStoreCursorDisposerPhase::Complete,
                     phase => phase,
@@ -195,7 +198,17 @@ where
     }
 
     fn close_phase_witness(&self) -> String {
-        format!("{:?}/started={}/active={}/active_demand={:?}", self.phase, self.started, self.active.is_some(), self.active.as_ref().map(|active| artifact_retirement_box_demands(active, 1 << 20)))
+        let detail = self.active.as_ref().and_then(|active| (active.as_ref() as &dyn std::any::Any).downcast_ref::<semio_os_store_read::ArtifactStoreEnvelopeRetirement<P, Mutation>>()).map(|envelope| {
+            let vcs = envelope.vcs.as_ref().map(|vcs| {
+                let genesis = vcs.active.as_ref().and_then(|active| (active.as_ref() as &dyn std::any::Any).downcast_ref::<semio_os_store_read::ArtifactGenesisRetirement<P>>()).map(|genesis| {
+                    let pack = genesis.pack.as_ref().map(|pack| if pack.contiguous().is_some() { "contiguous" } else { "paged" });
+                    format!("snapshot={} pack={pack:?} active={}", genesis.snapshot.is_some(), genesis.active.is_some())
+                });
+                format!("phase={:?} active={} genesis={genesis:?}", vcs.phase, vcs.active.is_some())
+            });
+            format!("vcs={vcs:?} messages={} metadata={} active={}", envelope.messages.is_some(), envelope.metadata.is_some(), envelope.active.is_some())
+        });
+        format!("{:?}/started={}/active={}/active_demand={:?}/envelope={detail:?}", self.phase, self.started, self.active.is_some(), self.active.as_ref().map(|active| artifact_retirement_box_demands(active, 1 << 20)))
     }
 }
 

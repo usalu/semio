@@ -1,0 +1,23 @@
+# Native archive once-after-terminal recovery
+
+`watch-native-archive-recovery.py` is prepared and not launched. It waits for the exact archive owner chain 68368, 68441 and 71237 to be absent, retains original log file identity and SHA-256, and requires one source snapshot plus exactly one stable terminal `Exact native CAD cancellation exit N`. The PID-to-log and original command binding comes from the coordinator direct live-process inspection; the original log does not itself spell out the complete command.
+
+A successful original result must show the exact `cad_editor_import_media` Running binary, exactly one named `load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload ... ok`, and one `1 passed; 0 failed` result. Otherwise only exit 1 or 101 with the exact emitted final `reportUnitCacheStillFullV1` line near the terminal can be eligible. It refuses headroom warnings, missing or duplicate snapshot or terminal, test execution or test result, compiler type errors, generic unbound errors, cancellation, timeout, signal exit and stale marker. Explicit ENOSPC diagnostics may accompany the typed final refusal, including the conventional `could not compile` wrapper. This is intentionally a small recognized subset; other resource failures require review rather than retry.
+
+Once an eligible original terminates, the watcher waits for warm Wasm PIDs 91944/91905, private follower 99635, paid-root 6723 and paid-root one-shot recovery 79442, plus any explicitly added PIDs. It requires a fresh positively live enforcing clear warden and host free bytes at least the native image policy `criticalHostFreeBytes` (currently 8 GiB), sampled on the parent of the compiler image. It rechecks original log identity, bytes and classification before exclusively creating a fixed one-shot claim. It then invokes the exact original standard `repo cargo --store=shared --configuration=prototype --parallelism=1 -- test ... --exact --test-threads=1 --nocapture` with `RUST_MIN_STACK=67108864` and English output, once, in a unique log. A retry pass requires a fresh unique source snapshot and the same exact named passing test evidence; it does not claim the retry snapshot equals the original. A claimed but interrupted attempt is not automatically repeated.
+
+Fourteen schema-validated neutral cases matched the SQLite oracle, including typed full, direct ENOSPC, warning-only, duplicate/missing receipt, actual test execution, generic/compiler failures and stale marker. Six focused tests additionally cover owner retirement gating, exact command and one-shot claim, positive warden and host floor, and contradictory named test results. The shared paid-root recovery suite passed 6/6 and process-state suite 4/4; AJV validated the fixture. The current live nonterminal log was read and refused. These are fixture and orchestration checks; no native archive result, Cargo launch, watcher launch or live owner mutation is claimed.
+
+Exact arming command, if chosen by the coordinator:
+
+```text
+repo tools exec --light python -- '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/watch-native-archive-recovery.py' --label warm-priority-1
+```
+
+Repeated `--wait-pid PID` only adds priority owners. Default total waiting bound is 43,200 seconds; the reused normal owned-child helper has its own 21,600-second cleanup limit and does not change Cargo admission. Its Windows cleanup and actual Windows liveness are not verified on native Windows.
+
+## Original terminal pass and progress interleaving
+
+The original exact owner completed exit 0 after its built-in linker ENOSPC retry. Its one `cad_editor_import_media` run executed exactly `load_budget::cancelling_the_demo_load_preserves_the_document_and_allows_reload`, with `1 passed; 0 failed`. The named test output was interleaved as `test <exact name> ... [repo] still working after 16789 s; last phase started: source.inventory.imports` followed by `ok` on the next line. The old watcher treated this genuine terminal as ambiguous, so it did not start a recovery.
+
+The success recognizer now permits that exact repository heartbeat placement and still requires one ordered target binary, one `running 1 test`, one exact named passing row, one matching result and no additional test row or result. Unknown interleaving, wrong name, failed status, extra test/run or wrong ordering refuse. The schema-validated neutral vectors matched SQLite; all six focused tests passed, and the actual retained original log now classifies `passed` without launching a watcher. The recorded result is bound to source snapshot `sha256:4d7ead24372f`; the source receipt reports 877 of 177,024 used files changed on the live tree, first `Cargo.lock`, so this is not a current-live-tree pass.

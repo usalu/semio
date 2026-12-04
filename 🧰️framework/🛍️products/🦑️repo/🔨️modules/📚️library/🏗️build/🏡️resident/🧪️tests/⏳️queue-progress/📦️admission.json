@@ -1,0 +1,10 @@
+{
+  "hostMegabytes": 16384,
+  "availableMegabytes": 2048,
+  "requests": [
+    {"name": "heavy", "minimumMegabytes": 4608},
+    {"name": "fitting", "minimumMegabytes": 1024},
+    {"name": "later", "minimumMegabytes": 1536}
+  ],
+  "startOrder": ["fitting", "later"]
+}

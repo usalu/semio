@@ -1,0 +1,22 @@
+# Native Installation Generations
+
+The paired generation recorded below demonstrated atomic publication. The registered installer now publishes the native-only generation. [Current native installation](native-only-installation.md)
+
+The supported installation command publishes a verified Rust frontend and Go companion into an immutable generation selected by both SHA-256 digests. The installer holds the same artifact-directory lease used by the build publisher while it hashes and stages the candidate. A companion-only update changes the generation identity. Each generation carries its pair receipt, and a single atomic record selects the active pair and source provenance.
+
+The public PATH executable is a stable native dispatcher. It finds its own store from its execution path, reads the activation once and launches the frontend in the selected directory. That frontend selects its sibling companion. Linux and macOS use the existing user bin directory. The Windows bootstrap selects the stable bin directory and verifies its dispatcher digest. Installed SDK provenance records and verifies the stable dispatcher and the selected frontend and companion. The first upgrade from a managed pair establishes the dispatcher and retains the old companion for legacy frontend processes; subsequent upgrades leave the dispatcher in place.
+
+The writer uses a per-installation OS file lock. A process exit releases the lock, so the next installer can retry. Each binary is streamed through a bounded descriptor, checked against its platform header and expected digest, and synced before publishing. The commit never overwrites a generation directory. A foreign activation or generation is refused. Repeating the same successful install keeps its activation record. Cancellation checkpoints cover lock waits, both binary streams, and activation. Windows replacement applies only to the small activation record, with a bounded retry for sharing violations. [Rust file locking](https://doc.rust-lang.org/std/fs/struct.File.html)
+
+Retired generations remain available to readers that already selected them. Process crashes can leave inactive staging files, and retrying selects a fresh staging name. This work used isolated synthetic installation homes and PATH values.
+
+## Verification
+
+- Six Rust tests in isolated installation roots covered neutral digests, refusal of foreign files, cancellation with idempotent retry, real process termination during staging and immediately before activation, and concurrent child installers while a reader checked both digests. The old backend remained open throughout the concurrent update.
+- An independent Python SHA-256 implementation agreed with all four neutral generation identities, including the two Windows vectors with an unchanged frontend and a changed companion.
+- The Rust CLI compiled successfully. The installer module also passed Windows GNU and Linux GNU metadata compilation. Windows and Linux execution still need host coverage.
+- Eight TypeScript contract tests passed, including the installer's authenticated invocation, shared artifact lease and probe order, with independent SQLite and schema checks among the tested contracts.
+- The registered installer script completed under an issued invocation on macOS. Isolated production tests also verified a fresh install, a managed legacy upgrade, a companion-only update that kept the public executable and its inode unchanged, dispatcher execution after a HOME override, active pair provenance, and refusal to replace an unmanaged executable.
+- Two independent native reader processes launched their own generation's companion across activation. The already-running reader completed with the first companion and the later reader selected the second.
+
+A private graph or materialization invocation now passes through the stable installed dispatcher before the frontend examines its protocol argument or reads standard input. A regression reproduced the prior behavior in an isolated managed home with no active generation. The old graph worker consumed its input while the ordinary public command correctly refused the unavailable installation. With the new ordering, both private workers and the public command return the same managed-installation diagnostic. The real-process suite passed all three cases and 21 assertions on macOS. [Independent worker dispatch check](verify-worker-dispatch.py)

@@ -89,7 +89,12 @@ where
         artifact_app_laws::fixture_renew_turn(cx, fuel, grant)
             .map_err(|error| AcceptanceError::from(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(error)).context("renewing the original fixture turn".into()))?;
         semio_plugin_testing_laws::with_authoring_identity!(|identity| app.advance_typed_operation_publication(&mut identity,cx).await)
-            .map_err(|error| AcceptanceError::from(error).context(format!("advancing typed operation publication at {} with history {:?} ({})", cx.stage(), app.time_travel.status().map(|status| status.stage), app.typed_operation_diagnostic())))?;
+            .map_err(|error| AcceptanceError::from(error).context(format!(
+                "advancing typed operation publication with history {:?} ({}) [{}]",
+                app.time_travel.status().map(|status| status.stage),
+                app.typed_operation_diagnostic(),
+                artifact_app_laws::fixture_document_load_diagnostic(app, cx),
+            )))?;
         while app.take_typed_operation_ui_progress().is_some() {}
         artifact_app_laws::retain_original_ownership_receipts(app, acceptance_policy(), &mut Vec::new())
             .map_err(|error| AcceptanceError::from(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from(error)).context("retaining original ownership receipts".into()))?;

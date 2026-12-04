@@ -93,7 +93,6 @@
         },
         "headEditId": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 512
         },
         "lastCommitSeq": {
@@ -101,9 +100,56 @@
           "minimum": 0
         },
         "chainSha256": {
-          "$ref": "#/definitions/hash"
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
         }
-      }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "headEditOrdinal": {
+              "const": 0
+            },
+            "headEditId": {
+              "const": ""
+            },
+            "lastCommitSeq": {
+              "const": 0
+            },
+            "chainSha256": {
+              "items": {
+                "const": 0
+              },
+              "type": "array"
+            }
+          }
+        },
+        {
+          "properties": {
+            "headEditOrdinal": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "headEditId": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "lastCommitSeq": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "chainSha256": {
+              "$ref": "#/definitions/hash"
+            }
+          }
+        }
+      ]
     },
     "applied": {
       "type": "object",

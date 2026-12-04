@@ -489,6 +489,11 @@ def main():
     kinds = fixture.get("policy", {}).get("interfaceKinds")
     if command == "graph":
         out = {c["name"]: answer_graph(c, kinds) for c in fixture["graphs"]}
+    elif command == "depth":
+        from graphlib import TopologicalSorter
+        count = fixture["units"]
+        dependencies = {i: (i-1,) if i else () for i in reversed(range(count))}
+        out = list(TopologicalSorter(dependencies).static_order())
     elif command == "keys":
         out = {c["name"]: answer_keys(c, kinds) for c in fixture["keys"]}
     elif command == "scenarios":

@@ -14,7 +14,7 @@ const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(
 const body=(lines:number)=>Array.from({length:lines},(_,at)=>`pub const x${at}:u8=1;`).join("\n")+"\n";
 const manifest=(name:string,limit:number)=>`[package]\nname="${name}"\nversion="0.1.0"\n\n[package.metadata.semio.rust-source-boundary]\nmaxSourceBytes=262144\nmaxSourceFiles=32\nmaxActiveLines=${limit}\n`;
 const empty:LimitsReportV1={version:1,rows:[],counts:{near:0,over:0},files:0,manifests:0,aggregates:0,crates:0,peaks:0};
-const feed=(batches:readonly (readonly {origin:string;atMs:number;path:string;operation:string}[])[])=>{let at=0;return (_store:string,cursor:JournalCursorV1)=>({events:batches[at++]??[],cursor});};
+const feed=(batches:readonly (readonly {origin:string;atMs:number;path:string;operation:string}[])[])=>{let at=0;return (_store:string,cursor:JournalCursorV1|undefined)=>({events:batches[at++]??[],cursor:cursor??{}});};
 const ME={root:"/r",origin:"g1-m01",store:"/s"};
 
 test("only Rust sources and manifests can change a crate's closure",()=>{

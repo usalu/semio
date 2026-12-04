@@ -1,0 +1,187 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checkpoint",
+    "cases",
+    "sessions",
+    "creationCases",
+    "exchangeCases"
+  ],
+  "properties": {
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "frontier"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "frontier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentId",
+            "revision"
+          ],
+          "properties": {
+            "documentId": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "firstClientId",
+          "reloadClientId",
+          "firstToken",
+          "reloadToken",
+          "otherToken",
+          "firstActor",
+          "reloadActor",
+          "otherActor",
+          "checkpointMatches",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "firstClientId": {
+            "type": "string"
+          },
+          "reloadClientId": {
+            "type": "string"
+          },
+          "firstToken": {
+            "type": "string"
+          },
+          "reloadToken": {
+            "type": "string"
+          },
+          "otherToken": {
+            "type": "string"
+          },
+          "firstActor": {
+            "type": "string"
+          },
+          "reloadActor": {
+            "type": "string"
+          },
+          "otherActor": {
+            "type": "string"
+          },
+          "checkpointMatches": {
+            "type": "boolean"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "actual",
+          "expectedActor",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "expectedActor": {
+            "type": "string"
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "creationCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "replayId",
+          "replayArtifact",
+          "peerStatus",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "replayId": {
+            "type": "string"
+          },
+          "replayArtifact": {
+            "type": "string"
+          },
+          "peerStatus": {
+            "type": "integer"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "exchangeCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "foreign",
+          "owner",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "foreign": {
+            "type": "integer"
+          },
+          "owner": {
+            "type": "integer"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

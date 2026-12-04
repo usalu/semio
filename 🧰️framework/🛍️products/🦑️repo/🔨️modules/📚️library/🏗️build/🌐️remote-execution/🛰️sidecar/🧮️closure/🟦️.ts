@@ -29,8 +29,8 @@ export type SidecarClosureV1=Readonly<{files:ReadonlyMap<string,string>;digest:s
 
 export type Known=Readonly<{stamp:string;sha256:string;imports:readonly Readonly<{specifier:string;dynamic:boolean}>[]}>;
 
-/** 💾️ Where a watch keeps what it hashed and scanned between processes, keyed by absolute path and file stamp (size and modification time): a short-lived reader such as `repo fleet status` then hashes only the files that changed since the last look instead of the whole closure. A missing or damaged record is no record. */
-export type SidecarClosureMemoryV1=Readonly<{read():Readonly<Record<string,Known>>|undefined;write(records:Readonly<Record<string,Known>>):void}>;
+/** 💾️ Where a watch keeps what it hashed and scanned between processes, keyed by absolute path and file stamp (size and modification time): A reader may reuse known hashes without publishing its own observation. A missing or damaged record is no record. */
+export type SidecarClosureMemoryV1=Readonly<{read():Readonly<Record<string,Known>>|undefined;write?(records:Readonly<Record<string,Known>>):void}>;
 
 /** 🧬️ A watch over the code one sidecar actually runs: the closure of its entry modules over relative imports, hashed by content. `staticOnly` modules contribute their static imports only (the dispatcher of the roles names every role by a dynamic import, which must not make the other roles part of this one). `options.exclude` names files that are neither read nor followed (a service around the code, not part of it). `changed()` is true only when a byte of a file in the closure, or the set of files in it, differs from the closure at creation: a touched, rewritten-identically or unrelated file never counts. The digest names each file by its path below `root` with `/` separators, so the same files give the same digest on Windows, Linux and macOS and `repo fleet status` can compare the code of every worker with the tree's. Cheap: a file is re-read only when its size or modification time moved. */
 export function createSidecarClosureWatchV1(entries:readonly string[],staticOnly:readonly string[],root:string,memory?:SidecarClosureMemoryV1,options:Readonly<{exclude?:(path:string)=>boolean;own?:(path:string)=>boolean}>={}):Readonly<{baseline:string;ownBaseline:string;closure():SidecarClosureV1;changed():boolean;changes():readonly string[]}>{
@@ -58,7 +58,7 @@ export function createSidecarClosureWatchV1(entries:readonly string[],staticOnly
   return {files,digest:hash(rows.map(([,line])=>line)),ownDigest:options.own===undefined?hash(rows.map(([,line])=>line)):hash(rows.filter(([path])=>options.own!(path)).map(([,line])=>line))};
  };
  const first=build();
- if(memory!==undefined&&dirty)try{const used:Record<string,Known>={};for(const path of first.files.keys())used[path]=known.get(path)!;memory.write(used);}catch{}
+ if(memory?.write!==undefined&&dirty)try{const used:Record<string,Known>={};for(const path of first.files.keys())used[path]=known.get(path)!;memory.write(used);}catch{}
  const relative=(path:string):string=>path.startsWith(root)?path.slice(root.length).replace(/^[\\/]+/u,""):path;
  const changes=():readonly string[]=>{
   const now=build().files,names:string[]=[];

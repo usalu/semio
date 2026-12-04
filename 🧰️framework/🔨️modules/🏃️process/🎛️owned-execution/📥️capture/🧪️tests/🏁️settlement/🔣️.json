@@ -1,0 +1,9 @@
+[
+  {"kind":"closed","code":0,"signal":null,"incomplete":false},
+  {"kind":"closed","code":7,"signal":null,"incomplete":false},
+  {"kind":"closed","code":null,"signal":"SIGTERM","incomplete":false},
+  {"kind":"force","code":0,"signal":null,"incomplete":true},
+  {"kind":"force","code":2,"signal":null,"incomplete":true},
+  {"kind":"force","code":null,"signal":"SIGTERM","incomplete":true},
+  {"kind":"lost","code":null,"signal":null,"incomplete":false}
+]

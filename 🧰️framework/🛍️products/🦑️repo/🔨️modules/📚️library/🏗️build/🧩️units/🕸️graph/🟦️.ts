@@ -28,6 +28,7 @@ export type UnitInterfaceKindV1 = {readonly language: UnitLanguageV1; readonly a
 export type UnitsPolicyV1 = {
   readonly version: 1;
   readonly languages: readonly UnitLanguageV1[];
+  readonly sources: Readonly<Record<"go" | "python" | "dotnet" | "cpp" | "wit" | "tex", {readonly names: readonly string[]; readonly suffixes: readonly string[]; readonly foldedSuffixes: readonly string[]}>>;
   readonly interfaceKinds: Readonly<Record<string, UnitInterfaceKindV1>>;
   readonly key: {readonly version: 1; readonly order: "code-point"; readonly text: string};
   readonly go: {readonly goos: readonly string[]; readonly goarch: readonly string[]; readonly unix: readonly string[]; readonly auxiliaryExtensions: readonly string[]; readonly skipDirectories: readonly string[]; readonly cgoDefault: boolean};
@@ -156,20 +157,38 @@ export function planUnitsV1(graph: UnitGraphV1): UnitPlanV1 {
   const byId = new Map(graph.units.map(unit => [unit.id, unit] as const)), layer: Record<string, number> = {}, dependents: Record<string, string[]> = {};
   for (const unit of graph.units) dependents[unit.id] = [];
   for (const unit of graph.units) for (const dependency of unit.dependencies) dependents[dependency.unit]!.push(unit.id);
-  const visit = (id: string, trail: Set<string>): number => {
-    const known = layer[id];
-    if (known !== undefined) return known;
-    if (trail.has(id)) throw Error("dependency cycle at " + id);
-    trail.add(id);
-    let height = 0;
-    for (const dependency of byId.get(id)!.dependencies) height = Math.max(height, visit(dependency.unit, trail) + 1);
-    trail.delete(id);
-    return layer[id] = height;
-  };
-  for (const unit of graph.units) visit(unit.id, new Set());
-  for (const id of Object.keys(dependents)) dependents[id] = sortedCodePointsV1(dependents[id]!);
-  const order = sortedCodePointsV1(byId.keys()).sort((a, b) => layer[a]! - layer[b]!);
+  const remaining = new Map(graph.units.map(unit => [unit.id, unit.dependencies.length]));
+  const order: string[] = [];
+  let ready = graph.units.filter(unit => !unit.dependencies.length).map(unit => unit.id);
+  for (let height = 0; ready.length; height++) {
+    const next: string[] = [];
+    for (const id of ready.sort(compareCodePointsV1)) {
+      layer[id] = height;
+      order.push(id);
+      for (const dependent of dependents[id]!) {
+        const count = remaining.get(dependent)! - 1;
+        remaining.set(dependent, count);
+        if (!count) next.push(dependent);
+      }
+    }
+    ready = next;
+  }
+  if (order.length !== graph.units.length) throw Error("dependency cycle at " + graph.units.find(unit => remaining.get(unit.id))!.id);
+  for (const list of Object.values(dependents)) list.sort(compareCodePointsV1);
   return {graph, byId, order, layer, dependents};
+}
+
+/** 📐️ Reconstitutes the domain plan from native depths indexed in graph order. */
+export async function projectUnitPlanV1(graph: UnitGraphV1, project: (edges: readonly (readonly number[])[]) => Promise<readonly number[] | undefined>): Promise<UnitPlanV1> {
+  const ids = graph.units.map(unit => unit.id), indices = new Map(ids.map((id, i) => [id, i]));
+  const depths = await project(graph.units.map(unit => unit.dependencies.map(edge => indices.get(edge.unit)!)));
+  if (!depths) return planUnitsV1(graph);
+  const dependents: Record<string, string[]> = {}, layer: Record<string, number> = {};
+  const byId = new Map(graph.units.map(unit => [unit.id, unit] as const));
+  for (const [i, id] of ids.entries()) { layer[id] = depths[i]!; dependents[id] = []; }
+  const sorted = sortedCodePointsV1(ids);
+  for (const id of sorted) for (const edge of byId.get(id)!.dependencies) dependents[edge.unit]!.push(id);
+  return {graph, byId, layer, dependents, order: sorted.sort((a, b) => layer[a]! - layer[b]!)};
 }
 
 /** 🎯️ The units a set of changed files can affect: owners of the files and every unit that depends on them, directly or not (edges of every use select). */
@@ -191,6 +210,6 @@ export function criticalPathV1(plan: UnitPlanV1, weight: (id: string) => number)
   let tail: string | undefined, longest = -1;
   for (const id of plan.order) {const row = best.get(id)!; if (row.milliseconds > longest) {longest = row.milliseconds; tail = id;}}
   const path: string[] = [];
-  for (let at = tail; at !== undefined; at = best.get(at)!.previous) path.unshift(at);
-  return {milliseconds: Math.max(longest, 0), path};
+  for (let at = tail; at !== undefined; at = best.get(at)!.previous) path.push(at);
+  return {milliseconds: Math.max(longest, 0), path: path.reverse()};
 }

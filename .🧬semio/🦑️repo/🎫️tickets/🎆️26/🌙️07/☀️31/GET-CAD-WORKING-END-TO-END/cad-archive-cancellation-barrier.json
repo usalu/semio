@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "initial": "pending",
+      "answer": "cancelled",
+      "relation": "owner",
+      "held": true,
+      "terminal": true
+    },
+    {
+      "initial": "running",
+      "answer": "cancelled",
+      "relation": "other-signal",
+      "held": true,
+      "terminal": false
+    },
+    {
+      "initial": "running",
+      "answer": "cancelled",
+      "relation": "other-operation",
+      "held": true,
+      "terminal": false
+    },
+    {
+      "initial": "ready",
+      "answer": "cancelled",
+      "relation": "owner",
+      "held": false,
+      "terminal": false
+    },
+    {
+      "initial": "running",
+      "answer": "running",
+      "relation": "owner",
+      "held": true,
+      "terminal": false
+    },
+    {
+      "initial": "running",
+      "answer": "ready",
+      "relation": "owner",
+      "held": true,
+      "terminal": true
+    },
+    {
+      "initial": "running",
+      "answer": "fault",
+      "relation": "owner",
+      "held": true,
+      "terminal": true
+    },
+    {
+      "initial": "running",
+      "answer": "cancelled",
+      "relation": "other-instance",
+      "held": true,
+      "terminal": false
+    }
+  ]
+}

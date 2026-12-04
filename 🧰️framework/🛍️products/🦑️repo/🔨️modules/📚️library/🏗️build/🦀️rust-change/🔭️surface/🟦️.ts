@@ -9,9 +9,10 @@ export type RustSurfaceV1=Readonly<{items:readonly RustItemV1[];globs:readonly s
 const KEYWORDS=new Set(["fn","struct","enum","union","trait","type","const","static","mod","use"]),MODIFIERS=new Set(["unsafe","async","const","extern","default","safe","auto"]),SKIPPED=new Set(["pub","fn","mut","impl","for","where","dyn","unsafe","crate","self","super","as","in","ref","Self"]);
 const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
 const word=/[A-Za-z_\u0080-￿][A-Za-z0-9_\u0080-￿]*/gu;
+type Token=NonNullable<ReturnType<typeof lexRustV1>>[number];
 const NONE:RustSurfaceV1=Object.freeze({items:[],globs:[],unreadable:true});
 
-/** 🔭️ Reads the items of a Rust source: every item of a keyword kind (public or not, so a private type that a public one holds is seen), `impl` block (its header names are its names), `macro_rules!` and member, as the tokens of its text joined with one space, so comments, spacing and the bodies the interface mask removes never change a digest. An item is exposed when it is `pub` (not `pub(crate)` and the like), an `impl` or a macro. Names made by item-position macros are not seen. */
+/** 🔭️ Reads the items of a Rust source: every item of a keyword kind (public or not, so a private type that a public one holds is seen; a private `use` is not an item, no dependant can see it), `impl` block (its header names are its names), `macro_rules!` and member, as the tokens of its text joined with one space, so comments, spacing and every function body (observable or not) is left out of a digest, so a body edit, a comment or spacing never changes it; attributes and visibility are part of it. An item is exposed when it is `pub` (not `pub(crate)` and the like), an `impl` or a macro. Names made by item-position macros are not seen. */
 export function rustSurfaceV1(text:string):RustSurfaceV1{
  const masked=maskRustSourceV1(text),tokens=lexRustV1(masked.void?text:masked.masked);
  if(tokens===undefined)return NONE;
@@ -34,8 +35,22 @@ export function rustSurfaceV1(text:string):RustSurfaceV1{
   return tokens.length-1;
  };
  const items:RustItemV1[]=[],globs:string[]=[];
+ const signature=(from:number,to:number):readonly Token[]=>{
+  while(is(from-1,"]")&&is(partner[from-1]!-1,"#"))from=partner[from-1]!-1;
+  const kept:Token[]=[];
+  for(let at=from;at<=to;at++){
+   kept.push(tokens[at]!);
+   if(id(at)!=="fn"||id(at+1)===undefined)continue;
+   let stop=at+2;
+   while(stop<=to&&!is(stop,"{")&&!is(stop,";"))stop=is(stop,"(")||is(stop,"[")?partner[stop]!+1:stop+1;
+   if(stop>to)continue;
+   for(let k=at+1;k<=stop;k++)kept.push(tokens[k]!);
+   if(is(stop,"{")){kept.push(tokens[partner[stop]!]!);at=partner[stop]!;}else at=stop;
+  }
+  return kept;
+ };
  const push=(kind:string,exposed:boolean,names:readonly string[],from:number,to:number,members:readonly string[]=[]):void=>{
-  const slice=tokens.slice(from,to+1),digest=sha(slice.map(t=>t.text).join(" ")),mentions=[...new Set(slice.filter(t=>t.kind==="id").map(t=>t.text))];
+  const slice=signature(from,to),digest=sha(slice.map(t=>t.text).join(" ")),mentions=[...new Set(slice.filter(t=>t.kind==="id").map(t=>t.text))];
   for(const name of new Set(names))items.push({name,kind,exposed,digest,members,mentions});
  };
  const members=(kind:string,from:number,to:number):readonly string[]=>{
@@ -75,12 +90,12 @@ export function rustSurfaceV1(text:string):RustSurfaceV1{
   if(head==="use"){
    const names:string[]=[],first=id(at+1);
    for(let k=at+1;k<=last;k++){const name=id(k);if(name!==undefined&&!SKIPPED.has(name))names.push(name);if(exposed&&is(k,"*")&&is(k-1,":")&&first!==undefined&&!SKIPPED.has(first))globs.push(first);}
-   push("use",exposed,names,at,last);
+   if(exposed)push("use",true,names,back+1,last);
    continue;
   }
   const name=id(id(at+1)==="mut"?at+2:at+1);
   if(name===undefined)continue;
-  push(head,exposed,[name],at,last,members(head,at,last));
+  push(head,exposed,[name],back+1,last,members(head,at,last));
  }
  return {items,globs:[...new Set(globs)].sort(),unreadable:false};
 }

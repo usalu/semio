@@ -1,0 +1,13 @@
+{
+  "ignore": "/units/\n/🧰️framework/🔨️modules/alpha/hidden/\n/🧰️framework/🔨️modules/blocked/\n",
+  "source": [
+    ["🧰️framework/🔨️modules/alpha/🧬️schema/🔣️.json", "https://x.example/alpha"],
+    ["🧰️framework/🔨️modules/alpha/units/🧬️schema/🔣️.json", "https://x.example/nested-units"]
+  ],
+  "ignored": [
+    ["units/sealed/123/🔨️modules/ghost/🧬️schema/🔣️.json", "https://x.example/sealed"],
+    ["🧰️framework/🔨️modules/alpha/hidden/🧬️schema/🔣️.json", "https://x.example/hidden"],
+    ["🧰️framework/🔨️modules/blocked/🧬️schema/🔣️.json", "https://x.example/blocked"]
+  ],
+  "expectedIds": ["https://x.example/alpha", "https://x.example/nested-units"]
+}

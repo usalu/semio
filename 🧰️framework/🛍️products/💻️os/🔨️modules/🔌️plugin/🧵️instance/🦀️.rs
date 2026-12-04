@@ -22,6 +22,7 @@ pub struct VcsArtifactApp<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactor
     pub app: A,
     pub mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1,
     pub original_controller_close:Option<semio_plugin_instance_initialization::services::OriginalControllerClose<A>>,
+    pub member_read_slot: MountedMemberReadSlot<A::Snapshot>,
     pub constructor: Box<ConstructorState<A>>,
     pub stores: Box<InstanceStores<A>>,
     pub roster: PeerRoster<A>,
@@ -131,6 +132,7 @@ pub use semio_plugin_instance_docs::docs_components::{MediaTransfers, EnvelopeJo
 pub use semio_plugin_instance_ladders::ladders_components::{MaintenanceCursors, CloseCursors};
 #[path = "📥️staging/🧬️composer-api/🦀️.rs"]
 mod app_composer_api;
+pub use app_composer_api::{MountedMemberReadSlot, OwnedChildQueryFrame, OwnedMemberRead, OwnedMemberReadBirth, OwnedPagedChildQuery, OwnedRootRead};
 pub use semio_plugin_instance_render::render_bundle::{RenderCtx, RenderRef};
 pub use semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx;
 pub use semio_plugin_instance_typed_ops::typed_bundle::TypedCtx;

@@ -29,6 +29,7 @@ import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import {remoteExecutionDiskNeedBytesV1} from "../🛰️agent/💽️disk/🟦️.ts";
 import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦️.ts";
 import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
+import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -511,12 +512,12 @@ export async function collectRemoteExecutionForLedgerV1(workspace:string,dryRun:
 /** 📮️ Talks to the scheduler's worker API. */
 function schedulerClient(base:string,token:string|undefined,call:typeof fetch=fetch){
  const root=base.replace(/\/+$/u,"");
- return async<T>(method:string,path:string,body:unknown,signal:AbortSignal,timeout=30000):Promise<T|undefined>=>{
-  const response=await call(root+path,{method,signal:AbortSignal.any([signal,AbortSignal.timeout(timeout)]),headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ return async<T>(method:string,path:string,body:unknown,signal:AbortSignal,timeout=30000):Promise<T|undefined>=>withDeadline(timeout,signal,async bounded=>{
+  const response=await call(root+path,{method,signal:bounded,headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(response.status===204){await response.body?.cancel();return undefined;}
   if(!response.ok){const text=await response.text().catch(()=>"");throw Error(`Scheduler answered ${response.status}: ${text.trim()}`);}
-  return await response.json() as T;
- };
+    return await response.json() as T;
+ });
 }
 
 /** 👷️ Runs a worker agent until its signal aborts: registers with the scheduler, long-polls for work while it has free slots, executes each action in its own private root and sandbox, heartbeats, honours cancellations, reports results and deregisters on the way out. */
@@ -605,11 +606,11 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  };
  try{
   while(!options.signal.aborted){
-   if(running.size>=options.concurrency){refusing=false;publish();await new Promise<void>(resolve=>{wake=resolve;options.signal.addEventListener("abort",()=>{resolve();},{once:true});});continue;}
+   if(running.size>=options.concurrency){refusing=false;publish();await sleepUnlessAborted(Infinity,options.signal,woken=>{wake=woken;});continue;}
    if(options.admit){
      const verdict=await admit({stage:"poll",held:heldUnits([...demands.keys()])});
     refusing=!verdict.admit;publish();
-    if(!verdict.admit){await new Promise<void>(resolve=>{const timer=setTimeout(resolve,options.admitRetryMilliseconds??2000);wake=()=>{clearTimeout(timer);resolve();};options.signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});});continue;}
+    if(!verdict.admit){await sleepUnlessAborted(options.admitRetryMilliseconds??2000,options.signal,woken=>{wake=woken;});continue;}
    }
    let answer:RemoteExecutionPollAnswerV1|undefined;
    try{answer=await call<RemoteExecutionPollAnswerV1>("POST",`/v1/workers/${registered.id}/poll?wait=${registered.pollSeconds*1000}`,{version:1},options.signal,registered.pollSeconds*1000+15000);}

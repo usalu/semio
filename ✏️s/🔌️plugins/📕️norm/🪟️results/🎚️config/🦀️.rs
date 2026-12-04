@@ -71,15 +71,21 @@ pub fn addressed<O>(
 where
     O: semio_plugin::WindowConfigOwner<State = NormResultsWindowConfig, Mutation = NormResultsWindowConfigMutation>,
 {
+    let (id, _) = target::<O>(view)?;
+    Ok(semio_plugin::WindowConfigMutation::of::<O>(id, mutation))
+}
+
+/// 🎯️ Resolves the same concrete Results instance for capture and publication.
+pub fn target<O>(view: &semio_plugin::ViewModel) -> Result<(&str, &'static str), semio_plugin::Fault>
+where
+    O: semio_plugin::WindowConfigOwner<State = NormResultsWindowConfig, Mutation = NormResultsWindowConfigMutation>,
+{
     let owner = |window: &&semio_plugin::ViewWindowInstance| window.window_kind_id == O::WINDOW_KIND_ID;
     let named = view.window_id.as_deref().into_iter().chain(view.focused_window_id.as_deref());
-    let id = named
-        .filter_map(|id| view.window_instances.iter().find(|window| window.id == id))
-        .find(owner)
-        .or_else(|| view.window_instances.iter().find(owner))
-        .map(|window| window.id.as_str())
+    let id = named.filter_map(|id| view.window_instances.iter().find(|window| window.id == id)).find(owner)
+        .or_else(|| view.window_instances.iter().find(owner)).map(|window| window.id.as_str())
         .ok_or_else(|| semio_plugin::Fault::from(if view.window_instances.is_empty() { "norm-results-window-required" } else { "norm-results-window-stale" }))?;
-    Ok(semio_plugin::WindowConfigMutation::of::<O>(id, mutation))
+    Ok((id, O::WINDOW_KIND_ID))
 }
 
 //#region 🧪️Tests

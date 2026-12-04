@@ -14,8 +14,8 @@ export type WindowsMemoryUnknownV1=Readonly<{known:false;reason:"platform"|"host
  * @see https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-memorystatusex */
 export type WindowsMemoryFactsV1=Readonly<{known:true;totalBytes:number;availableBytes:number;commitLimitBytes:number;commitAvailableBytes:number;loadPercent:number}>|WindowsMemoryUnknownV1;
 
-/** 🧾️ One process of the toolhelp snapshot with the memory of its kernel counters (`null` when the process cannot be opened). */
-export type WindowsProcessRowV1=Readonly<{pid:number;parent:number;name:string;workingSetBytes:number|null;privateBytes:number|null}>;
+/** 🧾️ One process of the toolhelp snapshot with its command line and the memory of its kernel counters (`null` when the process cannot be opened). */
+export type WindowsProcessRowV1=Readonly<{pid:number;parent:number;name:string;commandLine:string|null;workingSetBytes:number|null;privateBytes:number|null}>;
 
 /** 🗂️ The process table of the machine; `unreadable` counts the processes whose memory the kernel refused.
  * @see https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-createtoolhelp32snapshot */
@@ -36,14 +36,18 @@ type Kernel = Readonly<{
  K32GetProcessMemoryInfo(handle: bigint, counters: Buffer, size: number): number;
  CloseHandle(handle: bigint): number;
  GetLastError(): number;
+ NtQueryInformationProcess(handle: bigint, informationClass: number, buffer: Buffer, length: number, returned: null): number;
+ address(buffer: Buffer): bigint;
 }>;
 type MemoryKernel = Pick<Kernel, "GlobalMemoryStatusEx" | "GetLastError">;
 type ProcessCountersKernel = Pick<Kernel, "OpenProcess" | "K32GetProcessMemoryInfo" | "CloseHandle">;
+type CommandLineKernel = Pick<Kernel, "NtQueryInformationProcess" | "address">;
 type ProcessTableKernel = Omit<Kernel, "GlobalMemoryStatusEx">;
 
 const loadKernel=():Kernel=>{
- const{dlopen,FFIType:T}=createRequire(import.meta.url)("bun:ffi") as typeof import("bun:ffi");
- return dlopen("kernel32.dll",{
+ const{dlopen,ptr,FFIType:T}=createRequire(import.meta.url)("bun:ffi") as typeof import("bun:ffi");
+ const ntdll=dlopen("ntdll.dll",{NtQueryInformationProcess:{args:[T.u64,T.u32,T.ptr,T.u32,T.ptr],returns:T.i32}}).symbols as unknown as Pick<Kernel,"NtQueryInformationProcess">;
+ return{...ntdll,address:(buffer:Buffer)=>BigInt(ptr(buffer)),...dlopen("kernel32.dll",{
   GlobalMemoryStatusEx:{args:[T.ptr],returns:T.i32},
   CreateToolhelp32Snapshot:{args:[T.u32,T.u32],returns:T.u64},
   Process32FirstW:{args:[T.u64,T.ptr],returns:T.i32},
@@ -52,7 +56,7 @@ const loadKernel=():Kernel=>{
   K32GetProcessMemoryInfo:{args:[T.u64,T.ptr,T.u32],returns:T.i32},
   CloseHandle:{args:[T.u64],returns:T.i32},
   GetLastError:{args:[],returns:T.u32}
- }).symbols as unknown as Kernel;
+ }).symbols as unknown as Omit<Kernel,"NtQueryInformationProcess"|"address">};
 };
 
 const fail=(kernel:Pick<Kernel,"GetLastError">,call:string):WindowsMemoryUnknownV1=>windowsMemoryUnknownV1("host-call",call,kernel.GetLastError());
@@ -65,7 +69,17 @@ export function readWindowsMemoryV1(kernel:MemoryKernel):WindowsMemoryFactsV1{
  return Object.freeze({known:true,totalBytes:big(L.memoryStatus.totalPhysical),availableBytes:big(L.memoryStatus.availablePhysical),commitLimitBytes:big(L.memoryStatus.totalPageFile),commitAvailableBytes:big(L.memoryStatus.availablePageFile),loadPercent:Math.min(100,view.getUint32(L.memoryStatus.load,true))});
 }
 
-function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number):Readonly<{workingSetBytes:number;privateBytes:number}>|undefined{
+/** 🧵️ Reads the command line of an open process through `NtQueryInformationProcess(ProcessCommandLineInformation)` into the caller's reusable `buffer`: the answer is a UNICODE_STRING whose characters follow it inside the buffer; null when the kernel refuses or the answer points outside the buffer.
+ * @see https://learn.microsoft.com/en-us/windows/win32/procthread/zwqueryinformationprocess */
+export function readWindowsCommandLineV1(kernel:CommandLineKernel,handle:bigint,buffer:Buffer):string|null{
+ const C=L.commandLine;
+ if(kernel.NtQueryInformationProcess(handle,C.informationClass,buffer,buffer.length,null)!==0)return null;
+ const length=buffer.readUInt16LE(C.length),offset=Number(buffer.readBigUInt64LE(C.buffer)-kernel.address(buffer));
+ if(length===0)return"";
+ return offset<C.unicodeStringSize||offset+length>buffer.length?null:buffer.toString("utf16le",offset,offset+length);
+}
+
+function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number,line?:Readonly<{kernel:CommandLineKernel;buffer:Buffer}>):Readonly<{workingSetBytes:number;privateBytes:number;commandLine:string|null}>|undefined{
  if(!Number.isInteger(pid)||pid<1||pid>0xffffffff)return undefined;
  const handle=kernel.OpenProcess(L.queryLimitedInformation,0,pid);
  if(handle===0n)return undefined;
@@ -73,7 +87,8 @@ function readWindowsProcessCountersV1(kernel:ProcessCountersKernel,pid:number):R
   const counters=Buffer.alloc(L.memoryCounters.size),view=new DataView(counters.buffer,counters.byteOffset,counters.byteLength);
   view.setUint32(0,L.memoryCounters.size,true);
   if(!kernel.K32GetProcessMemoryInfo(handle,counters,L.memoryCounters.size))return undefined;
-  return{workingSetBytes:Number(view.getBigUint64(L.memoryCounters.workingSet,true)),privateBytes:Number(view.getBigUint64(L.memoryCounters.privateUsage,true))};
+  const commandLine=line===undefined?null:readWindowsCommandLineV1(line.kernel,handle,line.buffer);
+  return{workingSetBytes:Number(view.getBigUint64(L.memoryCounters.workingSet,true)),privateBytes:Number(view.getBigUint64(L.memoryCounters.privateUsage,true)),commandLine};
  }finally{kernel.CloseHandle(handle);}
 }
 
@@ -92,11 +107,11 @@ export function systemWindowsProcessWorkingSetV1(pid:number):number|undefined{
  try{return readWindowsProcessWorkingSetV1(workingSetKernel,pid);}catch{return undefined;}
 }
 
-/** 🗂️ Walks the toolhelp snapshot of an already loaded kernel32 and reads the memory counters of every process it may open. */
+/** 🗂️ Walks the toolhelp snapshot of an already loaded kernel32 and reads the memory counters and the command line of every process it may open (one reusable command-line buffer per walk). */
 export function readWindowsProcessesV1(kernel:ProcessTableKernel):WindowsProcessTableV1{
  const invalid=BigInt(L.invalidHandle),snapshot=kernel.CreateToolhelp32Snapshot(L.snapshotProcesses,0);
  if(snapshot===invalid||snapshot===0n)return fail(kernel,"CreateToolhelp32Snapshot");
- const entry=Buffer.alloc(L.processEntry.size),view=new DataView(entry.buffer,entry.byteOffset,entry.byteLength),rows:WindowsProcessRowV1[]=[];let unreadable=0;
+ const entry=Buffer.alloc(L.processEntry.size),view=new DataView(entry.buffer,entry.byteOffset,entry.byteLength),line={kernel,buffer:Buffer.alloc(L.commandLine.bufferBytes)},rows:WindowsProcessRowV1[]=[];let unreadable=0;
  try{
   view.setUint32(0,L.processEntry.size,true);
   let more=kernel.Process32FirstW(snapshot,entry);
@@ -104,9 +119,9 @@ export function readWindowsProcessesV1(kernel:ProcessTableKernel):WindowsProcess
   while(more){
    const pid=view.getUint32(L.processEntry.processId,true),parent=view.getUint32(L.processEntry.parentProcessId,true);
    let name="";for(let index=0;index<L.processEntry.executableNameCharacters;index++){const unit=view.getUint16(L.processEntry.executableName+index*2,true);if(unit===0)break;name+=String.fromCharCode(unit);}
-   const counters=readWindowsProcessCountersV1(kernel,pid);
+   const counters=readWindowsProcessCountersV1(kernel,pid,line);
    if(counters===undefined)unreadable++;
-   rows.push(Object.freeze({pid,parent,name,workingSetBytes:counters?.workingSetBytes??null,privateBytes:counters?.privateBytes??null}));
+   rows.push(Object.freeze({pid,parent,name,commandLine:counters?.commandLine??null,workingSetBytes:counters?.workingSetBytes??null,privateBytes:counters?.privateBytes??null}));
    view.setUint32(0,L.processEntry.size,true);more=kernel.Process32NextW(snapshot,entry);
   }
  }finally{kernel.CloseHandle(snapshot);}

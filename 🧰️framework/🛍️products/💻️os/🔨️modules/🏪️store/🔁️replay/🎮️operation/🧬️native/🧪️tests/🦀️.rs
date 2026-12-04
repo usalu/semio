@@ -124,7 +124,7 @@ fn original_semantic_factory_matches_neutral_outputs_and_exact_physical_turns(){
   let snapshots:Arc<dyn ArtifactOwnedValueRetirementFactory<u64>>=Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<u64>::default());let mutations:Arc<dyn ArtifactOwnedValueRetirementFactory<u64>>=Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<u64>::default());
   let factory=RetainedClonePreparationFactory::new(Arc::new(ScalarEdit),Arc::clone(&mutations),Arc::new(semio_framework_value_factory::SharedValueRetirementFactory::<u64>::default()),64).unwrap();
   let before=case["base"]["n"].as_u64().unwrap();let after=case["after"]["n"].as_u64().unwrap();let accepted=case["accepted"].as_bool().unwrap();let mut original=Some(if accepted{after}else{0});let(mut source,_)=ArtifactMutationSource::admit(&mut original,&mutations,grant(ArtifactMutationSource::<u64>::constructor_demand())).unwrap().unwrap();
-  let mut input=None;let mut steps=0;for _ in 0..=64{if source.ready(){source.take(&mut input,grant(source.demands(4096).unwrap())).unwrap();break;}steps+=1;let d=source.demands(4096).unwrap();let g=grant(d);let((step,heap),_)=with_effect(&mut bank,g,1<<20,|e|observe(||source.advance(e).unwrap()));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
+  let mut input=None;let mut steps=0;for _ in 0..=64{if source.ready(){let d=source.demands(4096).unwrap();let receipt=source.take(&mut input,grant(d)).unwrap().expect("funded projection handoff");assert_eq!((receipt.copied_items,receipt.copied_bytes),(1,d.copy_bytes));steps+=1;break;}steps+=1;let d=source.demands(4096).unwrap();let g=grant(d);let((step,heap),_)=with_effect(&mut bank,g,1<<20,|e|observe(||source.advance(e).unwrap()));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));}
   assert_eq!(steps,MUTATION_SOURCE_STEPS);
   let address=input.as_ref().unwrap().borrow().unwrap().get()as*const u64;
   let registry=SnapshotReadRegistryHandle::new();let root=Arc::new(before);let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("original read registry"));let context=ArtifactReplayPreparationContext{mode:super::super::ArtifactReplayPreparationMode::Prefix,operation_index:0,generation:7,base_revision:[9;32]};
@@ -144,7 +144,7 @@ fn original_semantic_factory_matches_neutral_outputs_and_exact_physical_turns(){
 
 
 #[test]
-fn pending_original_post_cancels_with_its_receiving_work() {
+fn settled_original_post_receipt_cancels_with_its_receiving_work() {
     use super::post::{PostCustody, PostWant};
 
     const BODY: usize = 4096;
@@ -169,14 +169,16 @@ fn pending_original_post_cancels_with_its_receiving_work() {
         assert!(value.is_none());
 
         let mode = PagedOneItemPostMode::Original;
+        let mut received = false;
         for _ in 0..MAX_TURNS {
             let (demand, _) = custody.due(mode, BODY).unwrap().expect("unpaid original post frontier");
-            poll(&mut caller, &mut custody, PostWant::Edit(mode), &mut value, grant(demand));
-            if custody.has_pending_callback() {
+            let (progress, work) = poll(&mut caller, &mut custody, PostWant::Edit(mode), &mut value, grant(demand));
+            if custody.transfer_ready() && progress.is_some() && work > 0 {
+                received = true;
                 break;
             }
         }
-        assert!(custody.has_pending_callback(), "the original Post callback must have started without replying");
+        assert!(received, "an original Post action must retain its paid receiving receipt before transfer");
 
         let mut denied_transfer = false;
         for _ in 0..MAX_TURNS {
@@ -196,7 +198,7 @@ fn pending_original_post_cancels_with_its_receiving_work() {
             }).unwrap();
         }
         assert!(denied_transfer, "cancellation must exercise the unpaid transfer frontier");
-        assert!(!custody.has_pending_callback(), "the original Post response must settle during cancellation");
+        assert!(!custody.pending_receiving_recovery(), "the original Post receipt must settle during cancellation");
         assert_eq!(serde_json::json!({"returned": value, "terminal": custody.terminal_is_empty()}), row["expected"]);
         caller.finish();
     }
@@ -223,21 +225,22 @@ fn original_zero_work_loan_preserves_native_constructor_and_transfer_owners(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/birth-work.json")).unwrap();
  for cancel_projection in [false,true]{
  let snapshots:Arc<dyn ArtifactOwnedValueRetirementFactory<u64>>=Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<u64>::default());let mutations:Arc<dyn ArtifactOwnedValueRetirementFactory<u64>>=Arc::new(semio_framework_value_factory::OwnedValueRetirementFactory::<u64>::default());let edit=Arc::new(ScalarEdit);
- let mut input_value=Some(2);let(mut source,_)=ArtifactMutationSource::admit(&mut input_value,&mutations,grant(ArtifactMutationSource::<u64>::constructor_demand())).unwrap().unwrap();let mut input=None;let mut steps=0;for _ in 0..=64{if source.ready(){source.take(&mut input,grant(source.demands(4096).unwrap())).unwrap();break}steps+=1;{let g=grant(source.demands(4096).unwrap());fx(&mut bank,g,|e|source.advance(e)).unwrap();}}assert_eq!(steps,MUTATION_SOURCE_STEPS);let input=input.unwrap();let address=input.borrow().unwrap().get()as*const u64;
+ let mut input_value=Some(2);let(mut source,_)=ArtifactMutationSource::admit(&mut input_value,&mutations,grant(ArtifactMutationSource::<u64>::constructor_demand())).unwrap().unwrap();let mut input=None;let mut steps=0;for _ in 0..=64{if source.ready(){let d=source.demands(4096).unwrap();let receipt=source.take(&mut input,grant(d)).unwrap().expect("funded projection handoff");assert_eq!((receipt.copied_items,receipt.copied_bytes),(1,d.copy_bytes));steps+=1;break}steps+=1;{let g=grant(source.demands(4096).unwrap());fx(&mut bank,g,|e|source.advance(e)).unwrap();}}assert_eq!(steps,MUTATION_SOURCE_STEPS);let input=input.unwrap();let address=input.borrow().unwrap().get()as*const u64;
  let registry=SnapshotReadRegistryHandle::new();let root=Arc::new(1);let lease=registry.try_issue(Arc::clone(&root)).unwrap_or_else(|_|panic!("original scalar read registry"));let context=ArtifactReplayPreparationContext{mode:super::super::ArtifactReplayPreparationMode::Prefix,operation_index:0,generation:7,base_revision:[9;32]};let request=ArtifactReplayPreparationRequest{base:SnapshotRead::new(Arc::clone(&root),lease),input,context,snapshots:Arc::clone(&snapshots),mutations:Arc::clone(&mutations)};
  type Producer=NativeSemanticPreparation<u64,u64,drivers::ClonedProjection<u64>,drivers::ClonedSemanticEdit<u64,u64,ScalarEdit>>;
  let d=RetirementDemand{copy_bytes:size_of::<Producer>()+size_of::<ArtifactReplayPreparationRequest<u64,u64>>(),capacity_bytes:size_of::<Producer>(),depth:1,..Default::default()};let g=grant(d);let mut caller=OriginalLawCaller::new();let mut cursor=caller.native(g,|control|{assert!(control.prepare_work(1).unwrap());control.admit_turn_capacity(g.maximum_capacity_bytes).unwrap();control.charge(g.maximum_capacity_bytes).unwrap();let owner=Box::new(Producer::new(request,drivers::ClonedProjection::new(RetainedCloneBirthDemand{capacity_bytes:0,depth:1}),drivers::ClonedSemanticEdit::new(edit)));control.commit_work(1).unwrap();(owner,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()},1)});
- let mut denied=0;let mut projection_denied=0;let mut edit_denied=0;let mut trace:Vec<u8>=Vec::with_capacity(512);
+ let mut denied=0;let mut projection_denied=0;let mut edit_denied=0;let mut transfer_paid=false;let mut trace:Vec<u8>=Vec::with_capacity(512);
  for _ in 0..10000{
   let d=cursor.demands(4096,OriginalLawCaller::WORK).unwrap();let g=grant(d);
   if cursor.stage==Stage::Projection&&projection_denied==0{let stage=cursor.stage;caller.native_work(g,OriginalLawCaller::STARVED,|control|{let step=cursor.advance(4096,g,control).unwrap();assert!(matches!(step,ArtifactReplayPreparationStep::Blocked));assert!(cursor.stage==stage);assert_eq!(cursor.last_turn_work(),law["deniedWork"].as_u64().unwrap());assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!(cursor.input.as_ref().unwrap().borrow().unwrap().get()as*const u64,address);((),step.progress(),cursor.last_turn_work())});assert_eq!(cursor.demands(4096,OriginalLawCaller::WORK).unwrap(),d);projection_denied+=1;}
   if cancel_projection&&cursor.stage==Stage::Projection{cursor.cancel();break;}
-  if cursor.stage==Stage::Edit&&edit_denied==0{let stage=cursor.stage;caller.native_work(g,OriginalLawCaller::STARVED,|control|{let owned=control.owned_bytes();let step=cursor.advance(4096,g,control).unwrap();assert_eq!(step.progress(),RetainedCloneProgress::default());assert!(cursor.stage==stage);assert_eq!(control.owned_bytes(),owned,"a fuel-starved edit turn must not charge the ownership ledger");((),step.progress(),cursor.last_turn_work())});assert_eq!(cursor.demands(4096,OriginalLawCaller::WORK).unwrap(),d);edit_denied+=1;}
+  if cursor.stage==Stage::Edit&&!transfer_paid&&cursor.custody.transfer_ready(){let demand=cursor.custody.transfer_demand().unwrap();let transfer_work=cursor.custody.transfer_work();assert!(transfer_work+semio_framework_value::ORIGINAL_INVOCATION_WORK<=OriginalLawCaller::STARVED);caller.native_work(g,OriginalLawCaller::STARVED,|control|{let before=control.owned_bytes();let step=cursor.advance(4096,g,control).unwrap();assert_eq!(step.progress().copied_items,1);assert_eq!(step.progress().copied_bytes,demand.copy_bytes);assert_eq!(step.progress().retained_capacity_bytes,0);assert_eq!(control.owned_bytes(),before);assert!(cursor.last_turn_work()>=transfer_work);((),step.progress(),cursor.last_turn_work())});transfer_paid=true;continue;}
+  if cursor.stage==Stage::Edit&&edit_denied==0&&cursor.custody.due(cursor.edit.post_mode(),4096).unwrap().is_none(){let stage=cursor.stage;caller.native_work(g,OriginalLawCaller::STARVED,|control|{let owned=control.owned_bytes();let step=cursor.advance(4096,g,control).unwrap();assert_eq!(step.progress(),RetainedCloneProgress::default());assert!(cursor.stage==stage);assert_eq!(control.owned_bytes(),owned,"a fuel-starved edit turn must not charge the ownership ledger");((),step.progress(),cursor.last_turn_work())});assert_eq!(cursor.demands(4096,OriginalLawCaller::WORK).unwrap(),d);edit_denied+=1;}
   let quote=match cursor.stage{Stage::ProjectionBirth=>Some((cursor.projection.birth_work_demand().unwrap(),"projectionBirth")),Stage::TakeProjection=>Some((cursor.projection.take_work_demand().unwrap(),"projectionTake")),Stage::EditBirth=>Some((cursor.edit.birth_work_demand(),"editBirth")),_=>None};
   if let Some((work,key))=quote{assert_eq!(work,law[key].as_u64().unwrap());let stage=cursor.stage;caller.native_work(g,OriginalLawCaller::STARVED,|control|{let step=cursor.advance(4096,g,control).unwrap();assert!(matches!(step,ArtifactReplayPreparationStep::Blocked));assert!(cursor.stage==stage);assert_eq!(cursor.last_turn_work(),law["deniedWork"].as_u64().unwrap());assert_eq!(step.progress().copied_items,law["deniedItems"].as_u64().unwrap()as usize);assert_eq!(step.progress().retained_capacity_bytes,law["deniedCapacity"].as_u64().unwrap()as usize);assert_eq!(cursor.input.as_ref().unwrap().borrow().unwrap().get()as*const u64,address);((),step.progress(),cursor.last_turn_work())});denied+=1;}
   let step=caller.native(g,|control|{let step=cursor.advance(4096,g,control).unwrap();(step,step.progress(),cursor.last_turn_work())});if matches!(step,ArtifactReplayPreparationStep::Prepared(_)){break}
  }
- assert_eq!(denied,if cancel_projection{1}else{3});assert_eq!(edit_denied,u32::from(!cancel_projection));assert_eq!(projection_denied,law["projectionAdvanceDenials"].as_u64().unwrap());if !cancel_projection{let mut output=cursor.take().unwrap();assert_eq!(**output.next.as_ref().unwrap(),2);assert_eq!(output.inverse.as_ref().unwrap().first(),Some(&1));caller.close(Arc::into_inner(output.next.take().unwrap()).unwrap());caller.close(output.inverse.unwrap());caller.close(output.messages);}
+ assert_eq!(denied,if cancel_projection{1}else{3});assert_eq!(transfer_paid,!cancel_projection);assert_eq!(edit_denied,u32::from(!cancel_projection));assert_eq!(projection_denied,law["projectionAdvanceDenials"].as_u64().unwrap());if !cancel_projection{let mut output=cursor.take().unwrap();assert_eq!(**output.next.as_ref().unwrap(),2);assert_eq!(output.inverse.as_ref().unwrap().first(),Some(&1));caller.close(Arc::into_inner(output.next.take().unwrap()).unwrap());caller.close(output.inverse.unwrap());caller.close(output.messages);}
  cursor.begin_close();if cancel_projection{let before=cursor.close_demand(4096).unwrap();let g=grant(before);assert!(caller.retire(g,OriginalLawCaller::STARVED,|effect,receiving|cursor.close_step(effect,receiving)).is_none(),"a starved close turn opens no effect");assert_eq!(cursor.close_demand(4096).unwrap(),before);}for _ in 0..10000{if cursor.terminal_is_empty(){break}let g=grant(cursor.close_demand(4096).unwrap());caller.retire(g,OriginalLawCaller::WORK,|effect,receiving|cursor.close_step(effect,receiving)).unwrap().result.unwrap();}assert!(cursor.terminal_is_empty());type Retirement=super::super::ArtifactReplayPreparationRetirement<u64,u64>;let d=RetirementDemand{copy_bytes:size_of::<Retirement>()+size_of::<Box<dyn super::super::ArtifactReplayPreparation<u64,u64>>>(),depth:1,..Default::default()};let mut retirement=caller.native(grant(d),|control|{assert!(control.prepare_work(1).unwrap());let owner=Retirement::new(cursor);control.commit_work(1).unwrap();(owner,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()},1)});
  let d=retirement.next_demand(4096).unwrap();let g=grant(d);assert!(caller.retire(g,OriginalLawCaller::STARVED,|effect,receiving|retirement.close_step(effect,receiving)).is_none(),"a starved close turn opens no effect");assert!(retirement.cursor.is_some());assert_eq!(retirement.next_demand(4096).unwrap(),d);
  let shell=caller.retire_with(g,OriginalLawCaller::WORK,Some(law["preparationShellWork"].as_u64().unwrap()),|effect,receiving|retirement.close_step(effect,receiving)).unwrap();assert_eq!(shell.work,u128::from(law["preparationShellWork"].as_u64().unwrap()));assert_eq!(shell.result.unwrap().progress().released_bytes,size_of::<Producer>());assert!(retirement.terminal_is_empty());

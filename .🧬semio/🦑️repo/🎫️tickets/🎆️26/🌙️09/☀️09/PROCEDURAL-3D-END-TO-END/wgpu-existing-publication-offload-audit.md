@@ -1,0 +1,7 @@
+# Existing WGPU Publication and Offload Audit
+
+The canonical prototype renderer publication exists under `.cache/b/p/m/renderer/513017abe154c7333be5/prototype/wasm`: the owner marker names `wgpu-renderer:prototype` and the directory contains JS and a 106359709-byte Wasm. That marker proves publication ownership only. The current lane pool `.cache/b/r/m/u/l` was empty at inspection, and the shared prototype/release build provenance directories were absent, so no current exact renderer Cargo/transformation witness was found. The existing bytes cannot be asserted to match current source from this evidence. A fleet-wide absence was not proven.
+
+The remote command-offload policy currently allow-lists wasm-opt, node, native-transpile, descriptor-emitter and build-script, not wasm-bindgen. The canonical renderer invokes its binding tool as a local owned command after Cargo; no wired exact bindgen offload or cache retrieval was found in that owner. The current shell has remote execution endpoint and scheduler environment variables unset; a remote cache endpoint is configured, which does not establish a matching current renderer publication.
+
+`repo remote-execution status` unexpectedly began implementation-source capture. The audit cancelled that owned status command immediately; no status result, remote work or build was obtained. No existing output was modified and no current-source publication or fleet-wide cache miss is claimed.

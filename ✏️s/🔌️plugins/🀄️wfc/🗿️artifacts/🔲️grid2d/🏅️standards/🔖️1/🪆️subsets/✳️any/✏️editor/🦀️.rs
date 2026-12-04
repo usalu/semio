@@ -563,7 +563,8 @@ impl Grid2dEditor {
                 return Self::config_emit(view_state, window::Grid2dWindowConfigMutation::SetGridFactor(window::Grid2dWindowConfigSetGridFactor { factor: if *factor > 0.0 { *factor } else { 1.0 } }));
             }
             Grid2dEditorCommand::Solve => {
-                return Ok(Emit::effect(fill_tool::start_effect()));
+                let window_id = view_state.and_then(|view| view.window_id.as_deref()).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
+                return Ok(Emit::effect(fill_tool::start_effect(window_id)));
             }
             Grid2dEditorCommand::CommitFill { solve_json, source_revision } => {
                 if !doc.operation_optional().is_some_and(|operation| source_revision.as_slice() == operation.canonical_base_revision.as_slice()) {
@@ -677,7 +678,8 @@ impl ArtifactEditor for Grid2dEditor {
         if request.tool_id != fill_tool::TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
             return Ok(None);
         }
-        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, request.snapshot, request.port))))
+        let window_id = request.window_id.ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("wfc.grid2d.window.required"), "wfc.grid2d.window.required"))?;
+        Ok(Some(Box::new(fill_tool::Grid2dFillRunJob::new(request.identity, window_id, request.snapshot, request.port))))
     }
 
     semio_plugin::bounded_first_step_tool_proofs! {

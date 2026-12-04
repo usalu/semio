@@ -1,14 +1,35 @@
 import os
-exec(open('actions-lib.py').read())
+import struct
+from pathlib import Path
+exec(Path("actions-lib.py").read_text(encoding="utf-8"))
 J=lambda v: json.dumps(v)
-G=os.path.abspath("🗑️generated"); os.makedirs(G,exist_ok=True)
-ARCHIVE=G+"/x-transfer-document.semio-archive"
-BOXSTEP=G+"/x-transfer-box.step"
-BIG=G+"/x-transfer-oversized.step"
-GARBAGE=G+"/x-transfer-garbage.step"
+G = Path(os.environ.get("PROCESS_BROWSER_FIXTURE_DIRECTORY", "🗑️generated"))
+G.mkdir(parents=True, exist_ok=True)
+ARCHIVE="@run/x-transfer-document.semio-archive"
+BOXSTEP="@run/x-transfer-box.step"
+BIG="🗑️generated/x-transfer-oversized.step"
+GARBAGE="🗑️generated/x-transfer-garbage.step"
+OPEN_GLB="🗑️generated/x-transfer-open.glb"
+positions = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+gltf = json.dumps({
+    "asset": {"version": "2.0"},
+    "scene": 0,
+    "scenes": [{"nodes": [0]}],
+    "nodes": [{"mesh": 0}],
+    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+    "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3,
+                   "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]}],
+    "bufferViews": [{"buffer": 0, "byteLength": len(positions), "target": 34962}],
+    "buffers": [{"byteLength": len(positions)}],
+}, separators=(",", ":")).encode()
+gltf += b" " * (-len(gltf) % 4)
+with (G / Path(OPEN_GLB).name).open("wb") as target:
+    target.write(struct.pack("<4sII", b"glTF", 2, 28 + len(gltf) + len(positions)))
+    target.write(struct.pack("<I4s", len(gltf), b"JSON") + gltf)
+    target.write(struct.pack("<I4s", len(positions), b"BIN\0") + positions)
 LIMIT=24576
-open(BIG,"wb").write(b"ISO-10303-21;\n"+b"X"*(LIMIT+1000))
-open(GARBAGE,"wb").write(b"this is not a model file\n"*4)
+(G / Path(BIG).name).write_bytes(b"ISO-10303-21;\n"+b"X"*(LIMIT+1000))
+(G / Path(GARBAGE).name).write_bytes(b"this is not a model file\n"*4)
 LABEL="document.querySelector('[role=combobox][aria-label=Example]').innerText.trim()"
 SETUP=("window.__doc=async()=>{const h=window.__h;await h.actions();const s=h.steps();await h.panel('Artifact');return {steps:s,rows:h.labels(),picker:"+LABEL+"}};"
 "window.__dlNew=async(from,ext,ms)=>{const h=window.__h;let e;await h.until(()=>{e=window.__dl.slice(from).find(d=>d.name.toLowerCase().endsWith(ext)&&d.bytes&&d.bytes.length>0);return e},ms||90000,'download '+ext);return e};"
@@ -35,7 +56,7 @@ step("X11 Import Document opens the document file request","const b=window.__fil
 S[-1]["files"]={"selectorJs":fileinput("semio-archive"),"paths":[ARCHIVE]}
 step("X12 Import Document restored the exported document: Timber Beam, 4 steps, 0.1740 m3",SETTLE("d.steps&&d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam')&&d.rows.includes('Cut Lap Joint')","restored demo")+"h.ok(d.steps.n===4&&Math.abs(d.steps.vol-0.174)<1e-3&&d.rows.includes('Timber Beam'),'restored '+h.json(d));h.ok(h.json(d.rows)===h.json(window.__demo.rows),'rows differ '+h.json(d.rows)+' vs '+h.json(window.__demo.rows));return h.json({d,notices:h.notices()})",timeoutMs=170000,capture=True,minCanvasPixels=200)
 step("X13 Set Stock Cylinder before Load Model","await h.form('Set Stock…');await h.pick('Cylinder');await h.exec();await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-0.2827)/0.2827<0.03,120000,'cylinder stock');return h.json(h.steps())",timeoutMs=170000)
-step("X14 Load Model opens the model file request","const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);return h.json(window.__fileReq.slice(b))",timeoutMs=60000)
+step("X14 Load Model opens a picker for all supported formats","const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);const req=window.__fileReq.at(-1);const accepted=String(req.accept).split(',').map(x=>x.trim());for(const ext of ['.stp','.step','.obj','.stl','.glb','.json','.txt'])h.ok(accepted.includes(ext),'missing '+ext+' in '+h.json(accepted));return h.json(window.__fileReq.slice(b))",timeoutMs=60000)
 S[-1]["files"]={"selectorJs":fileinput(".stp"),"paths":[BOXSTEP]}
 step("X15 Load Model replaced the stock with the imported box solid (1 m3)",SETTLE("d.steps&&Math.abs(d.steps.vol-1.0)<0.03","imported box volume")+"h.ok(Math.abs(d.steps.vol-1.0)<0.03&&!d.rows.includes('Timber Beam'),'imported '+h.json(d));window.__loaded=d;return h.json({d,notices:h.notices()})",timeoutMs=170000,capture=True,minCanvasPixels=200)
 step("X16 Set Stock Sphere to get a distinct document before failures","await h.form('Set Stock…');await h.pick('Sphere');await h.exec();await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-0.5236)/0.5236<0.03,120000,'sphere stock');const d=await window.__doc();window.__before=d;return h.json(d)",timeoutMs=170000)
@@ -43,5 +64,12 @@ for tag,path,name in [("oversized",BIG,"an oversized file (>%d bytes)"%LIMIT),("
     step("F%s-a Load Model request for %s"%(tag,name),"const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.stp',b);window.__errBefore=window.__fileReq.length;return 'requested'",timeoutMs=60000)
     S[-1]["files"]={"selectorJs":fileinput(".stp"),"paths":[path]}
     step("F%s-b %s is refused with a visible notice and the document stays unchanged"%(tag,name),"let n=[];const t0=Date.now();while(Date.now()-t0<60000){n=h.notices().filter(t=>/cannot be imported|nicht importieren|exceeds the size limit|Gr\\u00f6\\u00dfenbegrenzung/.test(t));if(n.length)break;await h.wait(500)}h.ok(n.length,'no import-refusal notice: '+h.json(h.notices())+' body '+document.body.innerText.slice(-300));await h.wait(1500);const d=await window.__doc();h.ok(h.json(d)===h.json(window.__before),'document changed '+h.json(d)+' vs '+h.json(window.__before));return h.json({n,d})",timeoutMs=120000)
+step("X17 Load the open GLB triangle through the file picker",
+     "const b=window.__fileReq.length;await h.actions();await h.click('Load Model…');await window.__pickFile('.glb',b);return 'GLB requested'",
+     timeoutMs=60000)
+S[-1]["files"]={"selectorJs":fileinput(".glb"),"paths":[OPEN_GLB]}
+step("X18 The GLB renders as display-only geometry without a solid volume",
+     "await h.actions();const status=await h.until(()=>[...document.querySelectorAll('span,div')].find(e=>e.childElementCount===0&&/0\\/0 Steps.*Display-only mesh/i.test(e.textContent||'')),90000,'display-only GLB');const world=document.querySelector('.semio-world-3d-host');const instances=JSON.parse(world?.dataset.instancesJson||'[]');h.ok(instances.some(x=>x.label==='Imported GLB'),'GLB scene '+h.json(instances));h.ok(!/Preview failed/i.test(status.textContent),'GLB preview failed');return h.json({status:status.textContent,instances})",
+     timeoutMs=110000,capture=True,minCanvasPixels=200)
 step("Z the app stays usable after the refused imports: Set Stock Box still works","await h.form('Set Stock…');await h.pick('Box');await h.exec();const s=await h.stepsNow(s=>s.n===0&&Math.abs(s.vol-1.0)<0.03,120000,'box stock');return h.json(s)",timeoutMs=170000,capture=True,minCanvasPixels=200)
 save("process-actions-transfer.json")

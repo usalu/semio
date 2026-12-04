@@ -2,6 +2,7 @@ import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/
 import {hostCapacityDirectoryV1,readHostCapacityStatusV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/📋️status/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import {join} from "node:path";
+import {idleHostGrantReportV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import type {DoctorPortsV1} from "../../🔌️ports/🟦️.ts";
 import type {DoctorProbeV1,DoctorRepairRunV1} from "../📋️contract/🟦️.ts";
 
@@ -31,7 +32,7 @@ export const capacityProbeV1:DoctorProbeV1=Object.freeze({
    host:{cores:host.cores,totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,floorMegabytes:status.evaluation.floorMegabytes,pressure:host.pressure,swapUsedMegabytes:host.swapUsedMegabytes,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,load:host.load,openFiles:host.openFiles,openFilesMaximum:host.openFilesMaximum,attachedImages:host.attachedImages,governor:ports.environment.SEMIO_HOST_CAPACITY==="off"?"off" as const:"on" as const},
    capacity:{
     headroomMegabytes:status.evaluation.headroomMegabytes,
-    grants:(status.grants as readonly GrantRow[]).map(grant=>({operation:grant.operation,pid:grant.pid,jobs:grant.jobs,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,heldSeconds:Math.max(0,Math.floor((now-grant.admittedAtMs)/1000))})),
+    grants:(status.grants as readonly GrantRow[]).map(grant=>{const idle=idleHostGrantReportV1(BUILD_HOST_CAPACITY_POLICY_V1,grant as never,now);return {operation:grant.operation,pid:grant.pid,jobs:grant.jobs,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,heldSeconds:Math.max(0,Math.floor((now-grant.admittedAtMs)/1000)),...idle?.kind==="orphaned"?{orphaned:{idleSeconds:Math.floor(idle.idleMilliseconds/1000),chargedMegabytes:idle.chargedMegabytes}}:{}};}),
     waiters:(status.waiters as readonly WaiterRow[]).map(waiter=>({operation:waiter.request.operation,pid:waiter.pid,needMegabytes:waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes,waitedSeconds:Math.max(0,Math.floor((now-waiter.arrivedAtMs)/1000)),reason:reasons.get(waiter.request.id)??"queue-order",...blockerOf(waiter.request.id)})),
    },
   }};

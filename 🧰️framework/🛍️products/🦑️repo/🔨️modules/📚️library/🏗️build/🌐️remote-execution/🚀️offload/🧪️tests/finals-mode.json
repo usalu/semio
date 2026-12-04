@@ -1,0 +1,193 @@
+{
+  "cases": [
+    {
+      "name": "primary wasm final",
+      "mode": "finals",
+      "linked": true,
+      "primary": true,
+      "buildScript": false,
+      "allowed": true,
+      "args": [
+        "--crate-name",
+        "app",
+        "--crate-type",
+        "cdylib",
+        "--emit",
+        "link",
+        "--target",
+        "wasm32-wasip2",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "primary native executable",
+      "mode": "finals",
+      "linked": true,
+      "primary": true,
+      "buildScript": false,
+      "allowed": true,
+      "args": [
+        "--crate-name",
+        "app",
+        "--crate-type",
+        "bin",
+        "--emit",
+        "link",
+        "src/main.rs"
+      ]
+    },
+    {
+      "name": "dependency linked procedural macro",
+      "mode": "finals",
+      "linked": true,
+      "primary": false,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "macro_dep",
+        "--crate-type",
+        "proc-macro",
+        "--emit",
+        "link",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "dependency library",
+      "mode": "finals",
+      "linked": false,
+      "primary": false,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "dep",
+        "--crate-type",
+        "rlib",
+        "--emit",
+        "link",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "primary library",
+      "mode": "finals",
+      "linked": false,
+      "primary": true,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "app",
+        "--crate-type",
+        "rlib",
+        "--emit",
+        "link",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "primary build script",
+      "mode": "finals",
+      "linked": true,
+      "primary": true,
+      "buildScript": true,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "build_script_build",
+        "--crate-type",
+        "bin",
+        "--emit",
+        "link",
+        "build.rs"
+      ]
+    },
+    {
+      "name": "distribute dependency",
+      "mode": "distribute",
+      "linked": false,
+      "primary": false,
+      "buildScript": false,
+      "allowed": true,
+      "args": [
+        "--crate-name",
+        "dep",
+        "--crate-type",
+        "rlib",
+        "--emit",
+        "link",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "pin build script",
+      "mode": "pin",
+      "linked": true,
+      "primary": false,
+      "buildScript": true,
+      "allowed": true,
+      "args": [
+        "--crate-name",
+        "build_script_build",
+        "--crate-type",
+        "bin",
+        "--emit",
+        "link",
+        "build.rs"
+      ]
+    },
+    {
+      "name": "never final",
+      "mode": "never",
+      "linked": true,
+      "primary": true,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "app",
+        "--crate-type",
+        "cdylib",
+        "--emit",
+        "link",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "metadata-only primary cdylib",
+      "mode": "finals",
+      "linked": false,
+      "primary": true,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "app",
+        "--crate-type",
+        "cdylib",
+        "--emit",
+        "metadata",
+        "src/lib.rs"
+      ]
+    },
+    {
+      "name": "nonprimary binary",
+      "mode": "finals",
+      "linked": true,
+      "primary": false,
+      "buildScript": false,
+      "allowed": false,
+      "args": [
+        "--crate-name",
+        "dependency_tool",
+        "--crate-type",
+        "bin",
+        "--emit",
+        "link",
+        "src/main.rs"
+      ]
+    }
+  ]
+}

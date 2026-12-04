@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "caseFeatures": [
+    {"file": "owner/🧪️tests/🧭️route/🦀️.rs", "feature": "owner/🧪️tests/🧭️route/🥒️.feature"},
+    {"file": "🧪️tests/🧭️route/🐹️.go", "feature": "🧪️tests/🧭️route/🥒️.feature"},
+    {"file": "owner/🧪️tests/🧭️route/test_example.go", "feature": null},
+    {"file": "owner/🧪️tests/🧭️route/pkg/🦀️.rs", "feature": null},
+    {"file": "owner/tests/🧭️route/🦀️.rs", "feature": null}
+  ],
+  "cargo": [
+    {
+      "file": "isolated/custom.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = [\".\"]\n[[test]]\nname = \"entry\"\npath = \"custom.rs\"\n"
+      },
+      "selection": {
+        "crate": "example",
+        "kind": "test",
+        "target": "entry",
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--test",
+          "entry"
+        ]
+      }
+    },
+    {
+      "file": "isolated/src/lib.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = [\".\"]\n",
+        "isolated/src/lib.rs": ""
+      },
+      "selection": {
+        "crate": "example",
+        "kind": "lib",
+        "target": null,
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--lib"
+        ]
+      }
+    },
+    {
+      "file": "isolated/tests/journey/main.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\n",
+        "isolated/tests/journey/main.rs": ""
+      },
+      "selection": {
+        "crate": "example", "kind": "test", "target": "journey", "manifest": "isolated/Cargo.toml", "program": "repo",
+        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--test", "journey"]
+      }
+    },
+    {
+      "file": "isolated/tests/disabled.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\nautotests = false\n[workspace]\n",
+        "isolated/src/lib.rs": "",
+        "isolated/tests/disabled.rs": ""
+      },
+      "deferred": true,
+      "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "isolated/src/checks/sample.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\n",
+        "isolated/src/lib.rs": "#[cfg(test)] mod checks;\n",
+        "isolated/src/checks.rs": "mod sample;\n",
+        "isolated/src/checks/sample.rs": "#[test] fn sample() {}\n"
+      },
+      "moduleOwners": {"isolated/src/lib.rs": ["isolated/src/checks/sample.rs"]},
+      "selection": {
+        "crate": "example", "kind": "lib", "target": null, "manifest": "isolated/Cargo.toml", "program": "repo",
+        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--lib"]
+      },
+      "deferred": true
+    },
+    {
+      "file": "isolated/loose.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\n",
+        "isolated/src/lib.rs": "",
+        "isolated/loose.rs": ""
+      },
+      "deferred": true,
+      "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "isolated/tests/demo.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[workspace]\n[[test]]\nname = \"other\"\npath = \"tests/demo.rs\"\n",
+        "isolated/tests/demo.rs": ""
+      },
+      "selection": {
+        "crate": "example", "kind": "test", "target": "other", "manifest": "isolated/Cargo.toml", "program": "repo",
+        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--test", "other"]
+      }
+    },
+    {
+      "file": "isolated/tests/demo.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\n[[test]]\nname = \"other\"\npath = \"explicit.rs\"\n",
+        "isolated/tests/demo.rs": "",
+        "isolated/explicit.rs": ""
+      },
+      "deferred": true,
+      "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "isolated/tests/.hidden.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\n",
+        "isolated/src/lib.rs": "",
+        "isolated/tests/.hidden.rs": ""
+      },
+      "deferred": true,
+      "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "isolated/conditional.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\n[workspace]\n[lib]\npath = \"lib.rs\"\n",
+        "isolated/lib.rs": "#[cfg(feature = \"unknown\")] #[path = \"conditional.rs\"] mod feature;\n"
+      },
+      "deferred": true
+    },
+    {
+      "file": "missing/test.rs",
+      "files": {},
+      "refusal": "runner.cargo-manifest"
+    },
+    {
+      "file": "isolated/custom.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"example\"\nversion = \"0.1.0\"\n[workspace]\nmembers = []\n[[test]]\nname = \"entry\"\npath = \"custom.rs\"\n"
+      },
+      "deferred": true
+    }
+  ],
+  "go": [
+    {
+      "directory": "tools",
+      "manifest": "tools/go.mod",
+      "program": "go",
+      "arguments": [
+        "test",
+        "."
+      ]
+    },
+    {
+      "directory": "tools",
+      "manifest": "tools/go.mod",
+      "program": "go",
+      "arguments": [
+        "test",
+        "./pkg/sub"
+      ]
+    },
+    {
+      "directory": "tools/deep/er",
+      "manifest": "tools/deep/er/go.mod",
+      "program": "go",
+      "arguments": [
+        "test",
+        "./pkg"
+      ]
+    },
+    {
+      "refusal": "runner.go-module"
+    }
+  ]
+}

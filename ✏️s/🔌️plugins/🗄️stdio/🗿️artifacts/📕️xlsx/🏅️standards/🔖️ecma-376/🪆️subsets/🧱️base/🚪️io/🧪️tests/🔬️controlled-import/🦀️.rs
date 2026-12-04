@@ -117,6 +117,35 @@ fn calamine_grid(bytes: &[u8]) -> Vec<(String, Vec<Vec<String>>)> {
 }
 
 #[test]
+fn contiguous_open_spends_a_bounded_turn_searching_a_long_archive_comment() {
+    let source = zip::ZipArchive::new(std::io::Cursor::new(SMALL_WORKBOOK)).unwrap();
+    let end = SMALL_WORKBOOK.len() - source.comment().len();
+    let mut bytes = SMALL_WORKBOOK[..end].to_vec();
+    bytes[end - 2..].copy_from_slice(&u16::MAX.to_le_bytes());
+    bytes.resize(end + usize::from(u16::MAX), b'a');
+    let reference = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
+    assert_eq!(reference.comment().len(), usize::from(u16::MAX));
+    assert_eq!(reference.len(), source.len());
+
+    let contract = contract(bytes.len());
+    let mut scope = OriginalWorkFixture::hosted(1 << 44);
+    let NaturalFileDecodeOwner::Controlled(mut decoder) = claim(&bytes, contract, accept_every_workbook, &Intake::Contiguous, &mut scope) else {
+        panic!("the maximum-length archive comment requires multiple turns");
+    };
+    let stock = OriginalWorkFixture::stock();
+    for _ in 0..2 {
+        let NaturalFileDecodeStep::Progress(progress) = scope.turn(stock, |cx| Ok(decoder.advance(cx))).unwrap().unwrap() else {
+            panic!("a funded locator advances its search without finishing the directory");
+        };
+        assert_eq!(progress.consumed_input_bytes, 0);
+        assert!(progress.completed_work_units > 0);
+    }
+    retire(&mut decoder, &mut scope);
+    drop(decoder);
+    scope.finish();
+}
+
+#[test]
 fn the_large_grid_exceeds_one_scheduler_step_by_a_wide_margin() {
     assert!(LARGE_GRID.len() > 8 * 4_096);
     assert_eq!(witness()["packageBytes"].as_u64().unwrap() as usize, LARGE_GRID.len());

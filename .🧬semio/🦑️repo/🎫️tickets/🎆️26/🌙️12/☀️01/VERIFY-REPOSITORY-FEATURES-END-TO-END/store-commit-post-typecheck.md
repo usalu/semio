@@ -1,0 +1,5 @@
+# Store Commit Post Shaped Typecheck
+
+`audit-commit-post-full.py` loads the complete current Store `commit-post.rs` source, rather than a rewritten excerpt, and compiles it with ticket-local shaped definitions corresponding to the live and closing native effect APIs, producer callback, retained proof lifetimes, tracked Post fields and transfer outcome. It initially found that the closing branch called `has_live_actions()` on `OriginalEffectAuthority`, whose real API is `has_pending_action()`. After the Store owner corrected that call, the full-source shaped Rust typecheck passed. A prior reduced probe also demonstrated that the capturing acknowledgement closure needs a mutable binding.
+
+This confirms Rust type and borrow consistency only against the shaped signatures. It is not a native Store crate build, does not execute actual source authorities or prove receipt accounting, and does not replace the scheduled native tests. Store source changed concurrently during the audit, and the harness rereads it on each run.

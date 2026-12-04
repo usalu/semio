@@ -2,7 +2,7 @@ import {LANGUAGE_PROTOCOL_V1} from "../../../../../../../../📦️packages/🟦
 import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import progressSchema from "../../../🧬️schema/📈️progress.json";
-import { createScriptProcessEnvelope, withScriptProcessEnvelope, createIssuedResourceControlV1, createRenewableIssuedResourceControlV1 } from "../../../🟦️.ts";
+import { createScriptProcessEnvelope, withScriptProcessEnvelope, createIssuedResourceControlV1, createRenewableIssuedResourceControlV1, createRequestedIssuedResourceControlV1, withRequestedIssuedResourceControlV1 } from "../../../🟦️.ts";
 import { noteScriptProcessActivityV1, enterScriptProcessWaitV1, createScriptProcessActivitySamplerV1, scriptProcessActivityIdleMillisecondsV1 } from "../../../🐕️watchdog/🟦️.ts";
 import { buildPreparationBudgetMs, progressDeadlinePolicyV1, ProgressDeadlineExpiredV1 } from "../../../../../../⏱️budget/🟦️.ts";
 import budgets from "../../../../../../⏱️budget/🧪️tests/🧫️fixtures/🔣️.json";
@@ -59,11 +59,18 @@ test("the release loan outlives generic preparation and still obeys its earlier 
       const release = createRenewableIssuedResourceControlV1(parent, policy, fixture.units);
       const finiteParent = createIssuedResourceControlV1(original, "fixture:release-parent", parentMaximum);
       const nested = createRenewableIssuedResourceControlV1(finiteParent, policy, fixture.units);
+      const genericCargo = createRequestedIssuedResourceControlV1(generic, 0);
       advance(genericMaximum + 1);
       expect(() => generic.remainingMilliseconds()).toThrow(/maximum duration of 360 min/u);
+      expect(() => genericCargo.remainingMilliseconds()).toThrow(/maximum duration of 360 min/u);
       const query = oracle.query("SELECT min(?1 - ?3, ?2 - ?3, ?4) AS remaining");
       const oracleRemaining = (maximum: number) => (query.get(fixture.expected!.maximumMilliseconds, maximum, elapsed, fixture.expected!.idleMilliseconds) as { remaining: number }).remaining;
       expect(release.remainingMilliseconds()).toBeCloseTo(oracleRemaining(fixture.expected!.maximumMilliseconds), 3);
+      const cargo = createRequestedIssuedResourceControlV1(release, 0);
+      await withRequestedIssuedResourceControlV1(parent, 0, async following => {
+        expect(cargo.remainingMilliseconds()).toBeCloseTo(oracleRemaining(fixture.expected!.maximumMilliseconds), 3);
+        expect(following.remainingMilliseconds()).toBeCloseTo(oracleRemaining(fixture.expected!.maximumMilliseconds), 3);
+      }, undefined, cargo);
       expect(nested.remainingMilliseconds()).toBeCloseTo(oracleRemaining(parentMaximum), 3);
       advance(parentMaximum + 1);
       expect(() => nested.remainingMilliseconds()).toThrow(/deadline/iu);

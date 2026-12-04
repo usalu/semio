@@ -21,7 +21,8 @@
       "additionalVersions": "9.0 10.0"
     },
     "ghcr.io/devcontainers/features/rust:1": {
-      "version": "none"
+      "version": "none",
+      "components": "none"
     },
     "ghcr.io/devcontainers/features/git:1": {
       "version": "2.53"

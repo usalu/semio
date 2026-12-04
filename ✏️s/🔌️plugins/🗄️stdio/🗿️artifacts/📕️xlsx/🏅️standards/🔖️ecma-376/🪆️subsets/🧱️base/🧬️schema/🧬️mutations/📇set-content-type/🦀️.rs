@@ -18,6 +18,26 @@ pub struct SetContentType {
     pub index: Option<usize>,
 }
 
+impl semio_s_artifact_stdio_xlsx_base_retained_store::ContentTypeMutationSource for XlsxMutation {
+    fn content_type_fields(&self) -> Option<semio_s_artifact_stdio_xlsx_base_retained_store::ContentTypeFields<'_>> {
+        use semio_s_artifact_stdio_xlsx_base_retained_store::ContentTypeFields;
+        match self {
+            Self::SetContentType(value) => Some(ContentTypeFields { is_override: value.is_override, name: &value.name, value: Some(&value.content_type), index: value.index }),
+            Self::RemoveContentType(value) => Some(ContentTypeFields { is_override: value.is_override, name: &value.name, value: None, index: None }),
+            _ => None,
+        }
+    }
+}
+
+impl semio_s_artifact_stdio_xlsx_base_retained_store::ContentTypeInverseMutation for XlsxMutation {
+    fn inverse_remove(is_override: bool, name: String) -> Self {
+        Self::RemoveContentType(remove_content_type::RemoveContentType { is_override, name })
+    }
+    fn inverse_set(is_override: bool, name: String, content_type: String, index: usize) -> Self {
+        Self::SetContentType(SetContentType { is_override, name, content_type, index: Some(index) })
+    }
+}
+
 impl protocol::MutationKind<XlsxSnapshot, XlsxMutation> for SetContentType {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "content-type", kind: "set-content-type", record: "SetContentType" };
 

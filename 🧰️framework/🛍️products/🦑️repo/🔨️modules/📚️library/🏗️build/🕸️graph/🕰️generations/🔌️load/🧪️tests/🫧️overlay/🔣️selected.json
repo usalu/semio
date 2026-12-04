@@ -1,0 +1,62 @@
+{
+  "selection": {
+    "kind": "tasks",
+    "tasks": [
+      {
+        "project": "a",
+        "target": "build"
+      }
+    ]
+  },
+  "roots": [
+    "a"
+  ],
+  "expectedOwners": [
+    "a",
+    "b",
+    "c"
+  ],
+  "changes": [
+    {
+      "op": "write",
+      "path": "pkg/c/src/index.ts",
+      "content": "export const v=3;\n"
+    },
+    {
+      "op": "write",
+      "path": "pkg/e/src/index.ts",
+      "content": "export const v=5;\n"
+    }
+  ],
+  "structuralChanges": [
+    {
+      "op": "write",
+      "path": "pkg/f/project.json",
+      "content": "{\"name\": \"f\", \"package\": \"@syn/f\", \"uses\": []}"
+    },
+    {
+      "op": "write",
+      "path": "pkg/f/src/index.ts",
+      "content": "export const v=1;\n"
+    }
+  ],
+  "expandedChanges": [
+    {
+      "op": "write",
+      "path": "pkg/c/src/index.ts",
+      "content": "import \"@syn/d\";\nexport const v=4;\n"
+    },
+    {
+      "op": "write",
+      "path": "pkg/e/src/index.ts",
+      "content": "export const v=5;\n"
+    }
+  ],
+  "expandedOwners": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+  ]
+}

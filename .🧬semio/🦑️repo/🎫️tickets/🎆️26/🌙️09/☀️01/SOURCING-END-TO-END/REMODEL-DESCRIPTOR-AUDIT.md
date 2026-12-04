@@ -1,0 +1,7 @@
+# Remodel Descriptor Audit
+
+The Sourcing development registry reports `invalid descriptor: /manifest/label must be object` for the Remodel component. The live declaration in `🌎️hub/🧩️compositions/📸️remodel/🦀️.rs:28-30` calls `.label(semio_plugin::LocalizedLabel::native("Remodel", "Umbau"))`. The component entry at `🌎️hub/🧩️compositions/📸️remodel/🧩️component/🦀️.rs:3` exports that plugin; its package manifest names `semio-hub-remodel-component`.
+
+`🧰️framework/🔨️modules/🛂️manifest/🧾️plugin-manifest/🦀️.rs:38-44` defines the serialized manifest label as `LocalizedLabel`. `🧰️framework/🔨️modules/🖱️ui/🌐️locale/🏷️label/🦀️.rs:116-125,148-155` implements canonical JSON as an object keyed by terminology, with locale-keyed object rows, and constructs the English and German labels. The current declaration has the expected object shape.
+
+The registry resolves its descriptor relative to the crate according to the taxonomy's `descriptorRelativePath` rule. The exact JSON at `🌎️hub/🧩️compositions/📸️remodel/🧩️component/🔣️.json` stores `manifest.label` as the string `"Remodel"`. The checked-in declaration and the descriptor therefore disagree. The file timestamps do not establish which binary emitted the descriptor. Produce the descriptor through the Remodel component's normal producer, then check the new label shape and verify that the registry admits it. This audit inspected the source and retained descriptor, with no rebuild or descriptor modification.

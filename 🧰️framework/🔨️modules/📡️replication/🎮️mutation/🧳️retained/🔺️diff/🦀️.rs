@@ -1,8 +1,13 @@
 //! 🔺️ The required central retained diff owner separates immutable preflight from authorized unpublished commit.
-use super::{Done,Flight,Reply,conclude,retained_mutation_demand_fits,binding_demand,settle_value};
-use super::super::{ApplyCapability,MutationDiff,MutationMessage,MutationMessageLedgerRetirement};
+use semio_framework_replication_retained_field::{retained_routed,conclude,retained_mutation_demand_fits,binding_demand,settle_value};
+use semio_framework_replication_retained_field::field::{Done,Flight,Reply};
+use semio_framework_mutation_diff::{ApplyCapability,MutationDiff};
+use semio_framework_replication_mutation::MutationMessage;
+use semio_framework_replication_mutation::Severity;
+use semio_framework_replication_mutation_messages::MutationMessageLedgerRetirement;
 use semio_framework_value::{OriginalRetirementFailure,OriginalRetirementOutcome,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetirementDemand,RetirementPollExit,ValueError,ValueRefusalKind,retained_clone::{RetainedCloneRef,RetainedCloneBinding,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,admit_retained_clone_progress,admit_retained_clone_close}};
 use std::mem::{size_of,ManuallyDrop};
+use semio_framework_value_native_owned::native_decoding::OriginalConstructionPostProof;
 
 /// 🧬️ A typed technology diff supplies its mandatory retained central apply cursor.
 pub trait RetainedDiff<P>:MutationDiff<P>+semio_framework_value::retirement::RetireOwned+Send+Sync+'static{
@@ -30,15 +35,38 @@ pub trait RetainedDiffApply<P,D:RetainedDiffFragment<P>>:Send+'static{
  fn preflight_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:RetainedCloneRef<'_,P>,body:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>;
  fn preflight_work_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:RetainedCloneRef<'_,P>,body:usize,maximum_work_units:u64)->Result<u64,ValueError>;
  fn preflight_reply<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:RetainedCloneRef<'_,P>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,reply:Reply<'r,RetainedDiffPreflightAdvance>,recover:bool)->Result<Done<'r,RetainedDiffPreflightAdvance>,ValueError>;
+ /// 🎛️ Quotes a preflight turn that owns its own original native Work action.
+ fn preflight_control_demand(&self,_:RetainedCloneRef<'_,D>,_:RetainedCloneRef<'_,P>,_:usize,_:u64)->Result<Option<(RetirementDemand,u64)>,ValueError>{Ok(None)}
+ /// 🧭 Advances the selected native action after the enclosing effect has settled.
+ fn advance_preflight_control(&mut self,_:RetainedCloneRef<'_,D>,_:RetainedCloneRef<'_,P>,_:usize,_:u64,_:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<(),ValueError>{Err(ValueError::invariant("typed diff has no native preflight turn"))}
+ /// 📩️ Quotes an opened native preflight action that must settle before retirement.
+ fn pending_preflight_close_demand(&self)->Option<RetirementDemand>{None}
+ /// 🛟 Recovers the already-owned preflight action through its original control.
+ fn recover_preflight_close(&mut self,_:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->Result<RetainedCloneProgress,ValueError>{Err(ValueError::invariant("typed diff has no resident native preflight action"))}
  fn take_messages(&mut self)->Vec<MutationMessage>;
  fn commit_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<RetirementDemand,ValueError>;
  fn commit_work_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<u64,ValueError>;
  fn commit(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,effect:&mut RetainedAllocationEffect<'_>,capability:ApplyCapability)->OriginalRetirementOutcome;
+ /// 🧾️ Quotes the separately funded receipt acknowledgement for the selected commit step.
+ fn commit_post_demand(&self)->Option<(RetirementDemand,u64)>{None}
+ /// ⏳️ Reports whether a physical edit actually recorded a Post that still needs acknowledgement.
+ fn commit_post_pending(&self)->bool{false}
+ /// ✅️ Records the exact original Post once before the next commit step or publication. On recovery, return the recorded progress for the same Post without applying it again. Default progress leaves the same Post pending and all acknowledgement state untouched.
+ fn acknowledge_commit_post(&mut self,_:RetainedCloneRef<'_,D>,_:RetainedCloneRef<'_,P>,_:&mut P,_:&OriginalConstructionPostProof<'_>,_:&mut RetainedAllocationEffect<'_>,_:bool)->Result<RetainedCloneProgress,ValueError>{
+  Err(ValueError::invariant("typed diff commit has no Post acknowledgement"))
+ }
+ fn commit_requires_reply(&self)->bool{false}
+ fn commit_reply<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,_:usize,_:u64,effect:&mut RetainedAllocationEffect<'_>,capability:ApplyCapability,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{if recover{return Err(ValueError::invariant("synchronous typed diff commit cannot recover"))}Ok(reply.complete(self.commit(diff,original,post,effect,capability).result))}
+ fn commit_requires_original_birth(&self)->bool{false}
+ fn commit_requires_original_control(&self)->bool{false}
+ fn commit_original_birth_step(&mut self,_:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,_:RetainedCloneGrant)->OriginalRetirementPoll{semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("typed diff commit has no original Birth").into()),work:0})}
+ fn commit_original_reply<'r>(&mut self,_:RetainedCloneRef<'_,D>,_:RetainedCloneRef<'_,P>,_:&mut P,_:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,_:usize,_:u64,_:&mut RetainedAllocationEffect<'_>,_:ApplyCapability,reply:Reply<'r>,_:bool)->Result<Done<'r>,ValueError>{Ok(reply.complete(Err(ValueError::invariant("typed diff commit has no original control").into())))}
  fn begin_close(&mut self);
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>;
  fn close_work_demand(&self,body:usize)->Result<u64,ValueError>;
  fn requires_original_birth(&self)->bool{false}
  fn requires_original_control(&self)->bool{false}
+ fn close_original_birth_demand(&self,_:usize)->Result<RetirementDemand,ValueError>{Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed diff plan has no original Birth quote"))}
  fn close_original_birth_step(&mut self,_:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,_:RetainedCloneGrant)->OriginalRetirementPoll{semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("typed diff plan has no original Birth").into()),work:0})}
  fn close_reply<'r>(&mut self,original:Option<&mut semio_framework_value::OriginalRetirementCloseLoan<'_>>,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>;
  fn terminal_is_empty(&self)->bool;
@@ -90,7 +118,7 @@ impl<P,D:RetainedDiffFragment<P>> RetainedDiffOwner<P,D>{
   if self.post_identity.is_none(){return Ok(RetirementDemand{copy_bytes:size_of::<Option<(u64,usize,usize,usize)>>(),depth:1,..Default::default()});}
   if self.pending_preflight.is_some(){
    if let Some(messages)=self.messages.as_ref(){
-    return Ok(RetirementDemand{copy_bytes:if self.message_index<messages.retained_messages().len(){size_of::<semio_framework_diagnostic::Severity>()+size_of::<usize>()+size_of::<bool>()}else{size_of::<Vec<MutationMessage>>()+size_of::<bool>()*2},depth:1,..Default::default()});
+    return Ok(RetirementDemand{copy_bytes:if self.message_index<messages.retained_messages().len(){size_of::<Severity>()+size_of::<usize>()+size_of::<bool>()}else{size_of::<Vec<MutationMessage>>()+size_of::<bool>()*2},depth:1,..Default::default()});
    }
    return Ok(RetirementDemand{copy_bytes:size_of::<Vec<MutationMessage>>()*2+size_of::<MutationMessageLedgerRetirement>(),depth:1,..Default::default()});
   }
@@ -98,6 +126,28 @@ impl<P,D:RetainedDiffFragment<P>> RetainedDiffOwner<P,D>{
  }
  /// ⛽️ Quotes the exact selected original binding, diagnostic or preflight child action.
  pub fn preflight_work_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:RetainedCloneRef<'_,P>,body:usize,maximum_work_units:u64)->Result<u64,ValueError>{self.preflight_demand(diff,original,post,body,maximum_work_units)?;if self.diff.is_some()&&!diff.check_binding(&self.diff)?||self.original.is_some()&&!original.check_binding(&self.original)?{return Err(ValueError::invariant("central diff preflight original source changed"))}if maximum_work_units==0{return Ok(0)}if self.diff.is_none(){let work=diff.binding_work_demand(&self.diff)?;return Ok(if work<=maximum_work_units{work}else{0})}if self.original.is_none(){let work=original.binding_work_demand(&self.original)?;return Ok(if work<=maximum_work_units{work}else{0})}if self.post_identity.is_none()||self.pending_preflight.is_some(){return Ok(1)}self.apply.as_ref().ok_or_else(||ValueError::invariant("original typed diff plan is absent"))?.preflight_work_demand(diff,original,post,body,maximum_work_units)}
+ /// 🎚️ Drives an independent native preflight turn only after the actual central bindings have settled.
+ pub fn advance_preflight_control(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:RetainedCloneRef<'_,P>,body:usize,maximum:u64,grant:RetainedCloneGrant,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<bool,ValueError>{
+  if self.closing||self.admitted||self.refused||self.pending_preflight.is_some()||self.post_identity.is_none()||!self.flight.idle(){return Ok(false)}
+  let apply=self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff plan is absent"))?;
+  let Some((demand,work))=apply.preflight_control_demand(diff,original,body,maximum)? else{return Ok(false)};
+  if !diff.check_binding(&self.diff)?||!original.check_binding(&self.original)?||self.post_identity!=Some(post.reference_identity()){
+   return Err(ValueError::invariant("central diff native preflight source changed"))
+  }
+  if work<=maximum&&retained_mutation_demand_fits(demand,grant){apply.advance_preflight_control(diff,original,body,maximum,control)?;}
+  Ok(true)
+ }
+  /// 📏 Reads the body of the original preflight callback before closure begins.
+  pub fn pending_original_preflight_body(&self)->Option<usize>{if !self.closing&&self.flight.route()==Some(1){self.flight.body()}else{None}}
+ /// 📩️ Quotes the selected original preflight receipt before releasing any owner.
+ pub fn pending_preflight_close_demand(&self)->Option<RetirementDemand>{self.apply.as_ref()?.pending_preflight_close_demand()}
+ /// 🛟 Settles the typed preflight owner while keeping the original Work delta visible to Store.
+ pub fn recover_preflight_close(&mut self,control:&mut semio_framework_value_native_owned::native_decoding::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value_native_owned::native_decoding::OriginalReceivingPrimary>{
+  let before=control.actual_work();
+  let result=self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff plan is absent")).and_then(|apply|apply.recover_preflight_close(control));
+  let work=control.actual_work().checked_sub(before).expect("native preflight Work cannot regress");
+  RetainedWorkOutcome{result:result.map_err(Into::into),work}
+ }
  /// 🔏️ Commit requires the original admitted preflight and its still-live sources.
  pub fn commit_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<RetirementDemand,ValueError>{
   if !self.admitted||self.refused||self.finished||self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"central diff commit lacks live admitted preflight"));}
@@ -105,10 +155,56 @@ impl<P,D:RetainedDiffFragment<P>> RetainedDiffOwner<P,D>{
  }
  /// ⛽️ Quotes the selected admitted typed commit without changing its original sources.
  pub fn commit_work_demand(&self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&P,body:usize)->Result<u64,ValueError>{self.commit_demand(diff,original,post,body)?;if !diff.check_binding(&self.diff)?||!original.check_binding(&self.original)?{return Err(ValueError::invariant("central diff commit lost original preflight bindings"))}self.apply.as_ref().ok_or_else(||ValueError::invariant("original typed diff plan is absent"))?.commit_work_demand(diff,original,post,body.saturating_sub(size_of::<bool>()))}
+ /// 👶️ Reports the selected commit's original-controller Birth.
+ pub fn commit_requires_original_birth(&self)->bool{!self.closing&&self.admitted&&!self.finished&&self.flight.idle()&&self.apply.as_ref().is_some_and(|a|a.commit_requires_original_birth())}
+ /// 🪪️ Reports the selected or pending commit's original-controller requirement.
+ pub fn commit_requires_original_control(&self)->bool{if let Some(loaned)=self.flight.loaned(){return self.flight.route()==Some(3)&&loaned} !self.closing&&self.admitted&&!self.finished&&self.apply.as_ref().is_some_and(|a|a.commit_requires_original_control())}
+ /// 🛰️ Reports a commit that requires a retained reply without an original loan.
+ pub fn commit_requires_reply(&self)->bool{if self.flight.route()==Some(3){return true} !self.closing&&self.admitted&&!self.finished&&self.apply.as_ref().is_some_and(|a|a.commit_requires_reply())}
+ /// 📋️ Quotes the typed receipt handoff before Store opens the physical commit turn.
+ pub fn commit_post_demand(&self)->Option<(RetirementDemand,u64)>{
+  if self.closing||!self.admitted||self.finished||!self.flight.idle(){return None}
+  self.apply.as_ref()?.commit_post_demand()
+ }
+ /// ⏳️ Observes the typed effect's Post frontier after native commit has run.
+ pub fn commit_post_pending(&self)->bool{self.apply.as_ref().is_some_and(|apply|apply.commit_post_pending())}
+ /// 🧷️ Acknowledges the settled Post on the same admitted original diff and snapshot.
+ pub fn acknowledge_commit_post(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,proof:&OriginalConstructionPostProof<'_>,effect:&mut RetainedAllocationEffect<'_>,recover:bool)->Result<RetainedCloneProgress,ValueError>{
+  if self.closing||!self.admitted||!self.flight.idle()||!diff.check_binding(&self.diff)?||!original.check_binding(&self.original)?{
+   return Err(ValueError::invariant("central diff Post lost its admitted commit bindings"))
+  }
+  self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff plan is absent"))?.acknowledge_commit_post(diff,original,post,proof,effect,recover)
+ }
+ /// 📏️ Borrows the body retained by an unresolved original commit.
+ pub fn pending_original_commit_body(&self)->Option<usize>{if self.flight.route()==Some(3){self.flight.body()}else{None}}
+ /// 🌱️ Continues commit Birth on the exact original controller.
+ pub fn commit_original_birth_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{if !self.commit_requires_original_birth(){return semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("central diff commit Birth is not selected").into()),work:0})}self.apply.as_mut().expect("selected typed diff plan").commit_original_birth_step(original,grant)}
+ /// ▶️ Starts the selected original-controller commit under its original effect.
+ pub fn commit_original_into<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,loan:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Result<Done<'r>,ValueError>{self.commit_reply(diff,original,post,None,Some(loan),body,maximum_work_units,effect,reply,false)}
+ /// 🔁️ Recovers the exact pending original-controller commit.
+ pub fn recover_commit_original_into<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,loan:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Result<Done<'r>,ValueError>{self.commit_reply(diff,original,post,None,Some(loan),body,maximum_work_units,effect,reply,true)}
+ /// ▶️ Starts a reply-driven commit without an original loan.
+ pub fn commit_into<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Result<Done<'r>,ValueError>{self.commit_reply(diff,original,post,None,None,body,maximum_work_units,effect,reply,false)}
+ /// 🔁️ Recovers the exact pending commit without an original loan.
+ pub fn recover_commit_into<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Result<Done<'r>,ValueError>{self.commit_reply(diff,original,post,None,None,body,maximum_work_units,effect,reply,true)}
+ /// 🪪 Starts or recovers a commit with the exact source-owner handback.
+ pub fn commit_handback_into<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,handback:Option<semio_framework_value_snapshot_projection::snapshot_projection::post::OriginalPostHandback<'_>>,loan:Option<&mut semio_framework_value::OriginalRetirementCloseLoan<'_>>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{self.commit_reply(diff,original,post,handback,loan,body,maximum_work_units,effect,reply,recover)}
+ fn commit_reply<'r>(&mut self,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,handback:Option<semio_framework_value_snapshot_projection::snapshot_projection::post::OriginalPostHandback<'_>>,loan:Option<&mut semio_framework_value::OriginalRetirementCloseLoan<'_>>,body:usize,maximum_work_units:u64,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>,recover:bool)->Result<Done<'r>,ValueError>{
+  let grant=effect.grant();let base=effect.performed_work();let mut work:u128=0;let result:Result<RetainedCloneStep,RetirementPollExit>=(||{
+   if !diff.check_binding(&self.diff)?||!original.check_binding(&self.original)?{return Err(ValueError::invariant("central diff commit lost original preflight bindings").into())}
+   if !self.post_identity.is_some_and(|identity|identity.2==post as *mut P as usize||handback.is_some_and(|witness|witness.matches(identity,post))){return Err(ValueError::invariant("central diff commit changed the preflight post").into())}
+   if !recover{if !self.flight.idle()||(loan.is_some()&&!self.commit_requires_original_control())||(loan.is_none()&&(!self.commit_requires_reply()||self.commit_requires_original_control()))||self.commit_requires_original_birth(){return Err(ValueError::invariant("central diff original commit is not selected").into())}let demand=self.commit_demand(diff,original,post,body)?;let required=self.commit_work_demand(diff,original,post,body)?;if !retained_mutation_demand_fits(demand,grant)||required>maximum_work_units{return Ok(RetainedCloneStep::Progress(Default::default()))}}
+   if grant.maximum_depth==0||grant.maximum_copy_bytes<size_of::<bool>(){return Err(ValueError::invariant("central diff commit recovery grant changed").into())}
+   let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<bool>(),maximum_depth:grant.maximum_depth-1,..grant};let child_body=body.saturating_sub(size_of::<bool>());
+   let step=if let Some(loan)=loan{retained_routed!(self.flight,effect,recover,3,body,maximum_work_units,Some(&mut *loan),work,|r| semio_framework_mutation_diff::diff::with_retained_apply_capability::<D,_>(diff,grant,|capability|self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff apply is absent"))?.commit_original_reply(diff,original,post,loan,child_body,maximum_work_units,&mut effect.nested(child),capability,r,false)),semio_framework_mutation_diff::diff::with_retained_apply_capability::<D,_>(diff,grant,|capability|self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff apply is absent"))?.commit_original_reply(diff,original,post,loan,child_body,maximum_work_units,&mut effect.nested(child),capability,r,true)))}else{retained_routed!(self.flight,effect,recover,3,body,maximum_work_units,None,work,|r| semio_framework_mutation_diff::diff::with_retained_apply_capability::<D,_>(diff,grant,|capability|self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff apply is absent"))?.commit_reply(diff,original,post,child_body,maximum_work_units,&mut effect.nested(child),capability,r,false)),semio_framework_mutation_diff::diff::with_retained_apply_capability::<D,_>(diff,grant,|capability|self.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff apply is absent"))?.commit_reply(diff,original,post,child_body,maximum_work_units,&mut effect.nested(child),capability,r,true)))}.map_err(|error|if work==0{error}else{let mut progress=error.retained_progress();progress.copied_bytes=progress.copied_bytes.saturating_add(size_of::<bool>());error.with_retained_progress(progress)})?;
+   let mut receipt=step.progress();receipt.copied_bytes=receipt.copied_bytes.checked_add(size_of::<bool>()).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"central diff commit receipt overflow"))?;let receipt=admit_retained_clone_progress(grant,receipt,"retained central diff commit")?;if matches!(step,RetainedCloneStep::Complete(_)){self.finished=true;Ok(RetainedCloneStep::Complete(receipt))}else{Ok(RetainedCloneStep::Progress(receipt))}
+  })();if self.closing&&self.flight.idle(){if let Some(apply)=self.apply.as_mut(){apply.begin_close()}}conclude(effect,base,result,work,|step|step.progress(),reply)
+ }
  /// 🛑️ Closure never destroys original D or P; their source issuers retain that authority.
- pub fn begin_close(&mut self){self.closing=true;if let Some(apply)=self.apply.as_mut(){apply.begin_close();}}
+ pub fn begin_close(&mut self){self.closing=true;if self.flight.route()!=Some(3){if let Some(apply)=self.apply.as_mut(){apply.begin_close();}}}
  /// ♻️ Staged/displaced fragments close before original aliases and the separately paid plan body.
  pub fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
+  if self.flight.route()==Some(3){return Err(ValueError::invariant("central diff pending commit must recover before close"))}
   let Some(apply)=self.apply.as_ref()else{return Ok(Default::default());};
   if !apply.terminal_is_empty(){return apply.close_demand(body);}
   if let Some(messages)=self.messages.as_ref(){return semio_framework_value::ErasedSnapshotRetirement::next_demand(messages,body);}
@@ -123,6 +219,8 @@ impl<P,D:RetainedDiffFragment<P>> RetainedDiffOwner<P,D>{
  pub fn requires_original_birth(&self)->bool{if !self.closing||!self.flight.idle(){return false}self.apply.as_ref().is_some_and(|a|!a.terminal_is_empty()&&a.requires_original_birth())}
  /// 🪪️ Reports that the selected child close needs the original controller loan.
  pub fn requires_original_control(&self)->bool{if let Some(loaned)=self.flight.loaned(){return loaned}self.apply.as_ref().is_some_and(|a|!a.terminal_is_empty()&&a.requires_original_control())}
+ /// 📏️ Quotes the selected original-controller Birth separately from ordinary close.
+ pub fn close_original_birth_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.requires_original_birth(){return Err(ValueError::invariant("central diff close Birth is not selected"))}self.apply.as_ref().ok_or_else(||ValueError::invariant("original typed diff plan is absent"))?.close_original_birth_demand(body)}
  /// 👶️ Continues the selected child Birth on the original controller.
  pub fn close_original_birth_step(&mut self,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>,grant:RetainedCloneGrant)->OriginalRetirementPoll{match self.apply.as_mut(){Some(a)=>a.close_original_birth_step(original,grant),None=>semio_framework_value::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("central diff Birth is not selected").into()),work:0})}}
  pub fn close_into<'r>(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>,reply:Reply<'r>)->Result<Done<'r>,ValueError>{self.close_reply(None,body,effect,reply,false)}
@@ -168,7 +266,7 @@ fn preflight_reply<'r,P,D:RetainedDiffFragment<P>>(owner:&mut RetainedDiffOwner<
    let receipt=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};
    if owner.messages.is_none(){let messages=owner.apply.as_mut().expect("original typed diff plan").take_messages();*owner.messages=Some(MutationMessageLedgerRetirement::new(String::new(),messages));return Ok(RetainedDiffPreflightStep::Progress(receipt));}
    let messages=owner.messages.as_mut().expect("original preflight diagnostic ledger");
-   if let Some(message)=messages.retained_messages().get(owner.message_index){owner.message_refusal|=matches!(message.level,semio_framework_diagnostic::Severity::Error|semio_framework_diagnostic::Severity::Fatal);owner.message_index+=1;return Ok(RetainedDiffPreflightStep::Progress(receipt));}
+   if let Some(message)=messages.retained_messages().get(owner.message_index){owner.message_refusal|=matches!(message.level,Severity::Error|Severity::Fatal);owner.message_index+=1;return Ok(RetainedDiffPreflightStep::Progress(receipt));}
    owner.admitted=requested&&!owner.message_refusal;owner.refused=!owner.admitted;
    let remaining=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<bool>()*2,..grant};let(rows,_)=messages.take_messages_controlled(remaining)?.expect("admitted original preflight message transfer");
    return Ok(if owner.admitted{RetainedDiffPreflightStep::Admitted(receipt,rows)}else{RetainedDiffPreflightStep::Refused(receipt,rows)});
@@ -182,6 +280,7 @@ fn preflight_reply<'r,P,D:RetainedDiffFragment<P>>(owner:&mut RetainedDiffOwner<
 }
 /// 🔑️ Only the shared central applier issues capability after original preflight and inverse preparation.
 pub fn commit_retained_diff<P,D:RetainedDiffFragment<P>>(owner:&mut RetainedDiffOwner<P,D>,diff:RetainedCloneRef<'_,D>,original:RetainedCloneRef<'_,P>,post:&mut P,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementOutcome{let grant=effect.grant();let base=effect.performed_work();let mut work:u128=0;let result:Result<RetainedCloneStep,OriginalRetirementFailure>=(||{
+ if !owner.flight.idle()||owner.commit_requires_original_birth()||owner.commit_requires_original_control()||owner.commit_requires_reply(){return Err(ValueError::invariant("central diff commit requires original controller or recovery").into())}
  let demand=owner.commit_demand(diff,original,post,grant.maximum_copy_bytes)?;if !retained_mutation_demand_fits(demand,grant){return Ok(RetainedCloneStep::Progress(Default::default()))}
  let turn=diff.bind(&mut owner.diff,effect);work+=turn.work;if turn.result?.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"central diff commit lost original preflight bindings").into())}let turn=original.bind(&mut owner.original,effect);work+=turn.work;if turn.result?.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"central diff commit lost original preflight bindings").into())}
  let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<bool>(),maximum_depth:grant.maximum_depth-1,..grant};let turn=semio_framework_mutation_diff::diff::with_retained_apply_capability::<D,_>(diff,grant,|capability|{let apply=owner.apply.as_mut().ok_or_else(||ValueError::invariant("original typed diff apply is absent"))?;Ok(apply.commit(diff,original,post,&mut effect.nested(child),capability))})?;work+=turn.work;let step=turn.result.map_err(|error|if turn.work==0{error}else{let mut progress=error.retained_progress();progress.copied_bytes=progress.copied_bytes.saturating_add(size_of::<bool>());error.with_retained_progress(progress)})?;let mut receipt=step.progress();receipt.copied_bytes=receipt.copied_bytes.checked_add(size_of::<bool>()).ok_or_else(||ValueError::literal(ValueRefusalKind::WorkLimit,"central diff commit receipt overflow"))?;let receipt=admit_retained_clone_progress(grant,receipt,"retained central diff commit")?;if matches!(step,RetainedCloneStep::Complete(_)){owner.finished=true;Ok(RetainedCloneStep::Complete(receipt))}else{Ok(RetainedCloneStep::Progress(receipt))}
@@ -191,6 +290,3 @@ impl<P,D:RetainedDiffFragment<P>> Drop for RetainedDiffOwner<P,D>{fn drop(&mut s
 #[path="🪢️sequence/🦀️.rs"]
 mod sequence;
 pub use sequence::RetainedDiffSequence;
-#[cfg(test)]
-#[path="🧪️tests/🦀️.rs"]
-pub(crate) mod tests;

@@ -190,7 +190,7 @@ func schemaTicket() []NamedType {
 			NewField("goal", Ty("String")),
 			NewField("parent", Ty("String")),
 			NewField("bundles", NNList(Ty("Bundle"))),
-			NewField("files", NNList(Ty("File"))),
+			ResolvedField("files", NNList(Ty("File")), "ticket.files"),
 		}},
 		&ObjectType{Name: "TicketDay", Fields: []Field{NewField("day", NN(Ty("Int"))), NewField("tickets", NNList(Ty("Ticket")))}},
 		&ObjectType{Name: "TicketMonth", Fields: []Field{NewField("month", NN(Ty("Int"))), NewField("days", NNList(Ty("TicketDay")))}},

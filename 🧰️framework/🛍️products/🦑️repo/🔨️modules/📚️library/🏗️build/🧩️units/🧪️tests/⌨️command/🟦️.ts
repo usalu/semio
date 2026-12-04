@@ -64,12 +64,21 @@ describe("repo units: plan, run, emit, exec with real python", () => {
     const root = temporary();
     try {
       write(root, files);
-      for (const [lang, expected] of [["en", "Planning 4 compilation units: 2 edges, 3 layers"], ["de", "Plane 4 Kompilationseinheiten: 2 edges, 3 layers"]] as const) {
+      for (const [lang, expected] of [["en", "Compilation units: 4, edges: 2, layers: 3"], ["de", "Kompilationseinheiten: 4, Kanten: 2, Ebenen: 3"]] as const) {
         const lines: string[] = [];
         await runUnitsCommandV1(root, ["units", "plan", "--for=python", `--lang=${lang}`, "--file=graph.json"], portsFor(Object.keys(files), {lines}));
         expect(lines).toEqual([expected]);
       }
       expect(unitsSchemaFailuresV1("Graph", JSON.parse(readFileSync(join(root, "graph.json"), "utf8")))).toEqual([]);
+    } finally {rmSync(root, {recursive: true, force: true});}
+  });
+  test("JSON run emits one result and still publishes unit progress", async () => {
+    const root = temporary(), lines: string[] = [], progress: string[] = [];
+    try {
+      write(root, files);
+      await runUnitsCommandV1(root, ["run", "--for=python", "--json"], portsFor(Object.keys(files), {lines, progress}));
+      expect(JSON.parse(lines.join("\n")).ran).toBe(4);
+      expect(progress.some(stage => stage.includes("python:"))).toBe(true);
     } finally {rmSync(root, {recursive: true, force: true});}
   });
   test("run shares receipts: cold, hot, then a body edit is cut off at the edited unit", async () => {

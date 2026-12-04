@@ -3,17 +3,18 @@ import Ajv from "ajv";
 import {createHash} from "node:crypto";
 import {mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {join} from "node:path";
+import {tmpdir} from "node:os";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../../../../🏗️build/🌐️remote-cache/🖥️server/🟦️.ts";
-import {cargoScratchBaseV1} from "../../../🧪️tests/🏖️scratch/🟦️.ts";
+import {readNativeKeyComparisonV1} from "../../../../../../🏗️build/🚢️fleet-status/📝️worker-report/🔑️keys/🟦️.ts";
 import {recordLookupV1,type UnitLookupV1} from "../../../💾️store/🟦️.ts";
 import {createFleetClientV1,readFleetSettingsV1} from "../../📡️client/🟦️.ts";
 import {readBuildCountersV1} from "../../📊️counters/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
-import {safeKeyValueV1,collectKeySamplesV1,inCommonKeySampleV1,compareKeySamplesV1,isKeySamplesV1,publishKeySamplesV1,readKeyComparisonV1,readKeySamplesRefV1,type KeySamplesV1} from "../🟦️.ts";
+import {safeKeyValueV1,collectKeySamplesV1,inCommonKeySampleV1,compareKeySamplesV1,isKeySamplesV1,publishKeySamplesV1,readKeyComparisonV1,readKeySampleBodyV1,readKeySamplesRefV1,type KeySamplesV1} from "../🟦️.ts";
 
 /** 🔑️ Key samples are digests of the most recent misses; a difference between origins names the component. */
-const base=cargoScratchBaseV1(),scratch:string[]=[],servers:RemoteCacheServerV1[]=[];
-const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(base,"ks-"+label+"-")));scratch.push(path);return path;};
+const scratch:string[]=[],servers:RemoteCacheServerV1[]=[];
+const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"ks-"+label+"-")));scratch.push(path);return path;};
 afterAll(async()=>{for(const server of servers)await server.stop().catch(()=>{});for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const slot=(text:string)=>createHash("sha256").update(text).digest("hex"),digest=(text:string)=>createHash("sha256").update(text).digest("hex").slice(0,12);
 const row=(crate:string,atMs:number,components:Record<string,string>,outcome:UnitLookupV1["outcome"]="miss",slotId=slot(crate)):UnitLookupV1=>({version:1,atMs,lane:"l",pid:1,crate,key:"k"+atMs,outcome,slot:slotId,components});
@@ -68,6 +69,14 @@ test("an origin publishes its sample once as a blob of the fleet cache, republis
  expect(await publishKeySamplesV1(client,{root,workspace}),"nothing changed: the same reference").toEqual(first);
  recordLookupV1(root,{lane:"l",crate:"alpha",key:"k2",outcome:"miss",slot:slot("alpha"),components:{source:"bbbb",toolchain:"a1a1"}});
  const second=await publishKeySamplesV1(client,{root,workspace});expect(second?.blob).not.toBe(first!.blob);
+ const executable=process.env.SEMIO_TEST_FLEET_KEYS_WORKER;
+ if(executable!==undefined){
+  const signal=AbortSignal.timeout(2000);
+  const comparison=await readNativeKeyComparisonV1({executable,root:workspace,nowMs:Date.now(),signal},{m1:first!,m2:second!},async blob=>
+   readKeySampleBodyV1(await fetch(server.url+"/main/cas/"+blob,{headers:{authorization:"Bearer w-token"},signal}),signal));
+  expect(comparison?.origins).toBe(2);
+  expect(comparison?.diffs.map(row=>[row.crate,row.differs,row.sameSource])).toEqual([["alpha",["source"],false]]);
+ }
  const readOnly=createFleetClientV1(readFleetSettingsV1(root,{...environment,SEMIO_REMOTE_CACHE_ACCESS:"read-only"})!);
  expect(await publishKeySamplesV1(readOnly,{root,workspace:directory("work2")}),"a read-only machine publishes nothing").toBeUndefined();
 });
@@ -91,4 +100,37 @@ test("flag texts are published without any directory, differing directories stay
  expect(isKeySamplesV1({...one,samples:[{...one.samples[0]!,values:{"args.diagnostics":"/Users/me"}}]})).toBe(false);
  const result=compareKeySamplesV1({m1:one,m2:two});
  expect(result.diffs[0]!.values).toEqual({"args.diagnostics":{m1:"--json=a",m2:"--json=a,b"}});
+});
+
+test("a digest is read once with bounded parallelism while all of its publishers remain in the comparison",async()=>{
+ const documents=Array.from({length:16},(_,index)=>collectKeySamplesV1([row("shared",index+1,{source:index.toString(16).padStart(4,"0")})],100));
+ expect(documents.every(document=>validator()(document))).toBe(true);
+ const blobs=new Map(documents.map(document=>{const bytes=new TextEncoder().encode(JSON.stringify(document));return [createHash("sha256").update(bytes).digest("hex"),bytes] as const;}));
+ const refs=Object.fromEntries([...blobs.keys()].map((blob,index)=>[`m${index}`,{blob,count:1,atMs:100}]));
+ refs.duplicate=refs.m0!;
+ let calls=0,active=0,peak=0;
+ const result=await readKeyComparisonV1(refs,async blob=>{
+  calls++;peak=Math.max(peak,++active);
+  await Promise.resolve();
+  active--;
+  return blobs.get(blob);
+ });
+ expect(calls).toBe(blobs.size);
+ expect(peak).toBeLessThanOrEqual(8);
+ expect(result?.origins).toBe(17);
+ expect(result?.units).toBe(1);
+});
+
+
+test("key sample response chunks stop at the byte cap and cancellation interrupts a stalled transfer",async()=>{
+ let pulled=0,ended=false;
+ const oversized=new Response(new ReadableStream<Uint8Array>({pull(controller){pulled++;controller.enqueue(new Uint8Array(600_000));},cancel(){ended=true;}}));
+ expect(await readKeySampleBodyV1(oversized,new AbortController().signal)).toBeUndefined();
+ expect(pulled).toBeLessThanOrEqual(3);
+ expect(ended).toBe(true);
+ const writing=new AbortController();let cancelled=false;
+ const waiting=readKeySampleBodyV1(new Response(new ReadableStream({cancel(){cancelled=true;}})),writing.signal);
+ writing.abort();
+ expect(await waiting.catch(error=>(error as Error).name)).toBe("AbortError");
+ expect(cancelled).toBe(true);
 });

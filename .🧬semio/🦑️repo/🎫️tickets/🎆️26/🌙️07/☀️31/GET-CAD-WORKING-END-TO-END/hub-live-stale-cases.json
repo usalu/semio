@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "typed-only",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": true
+    },
+    {
+      "id": "exhausted",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Pass --verbose to see the stacktrace.",
+        "[units] 0 restored local, 1 restored fleet, 16 compiled (21 stored, 0 not shared)",
+        "Stale graph publication source manifest; restart required",
+        "The stamps moved again after the restart: run the command again."
+      ],
+      "code": 75,
+      "accept": true
+    },
+    {
+      "id": "prior-reexec",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required",
+        "Restarting with the current implementation (2 of 6).",
+        "Capturing a consistent source snapshot for repo run ..."
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "unrelated-terminal",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required",
+        "Error: unrelated terminal"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "post-test",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        " RUN v1.0",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "bad-json",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "unrelated-code",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 1,
+      "accept": false
+    },
+    {
+      "id": "bad-manifest",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"z03f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "observed-bounded-tail",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Pass --verbose to see the stacktrace.",
+        "[nx] no failed task is named; the last 3 output lines of the run follow / Keine fehlgeschlagene Aufgabe ist benannt; es folgen die letzten 3 Ausgabezeilen des Laufs",
+        "Stale graph publication source manifest; restart required",
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a",
+        "Pass --verbose to see the stacktrace.",
+        "[units] 0 restored local, 1 restored fleet, 16 compiled (21 stored, 0 not shared)",
+        "[units] 0 lokal wiederhergestellt, 1 aus der Flotte wiederhergestellt, 16 kompiliert (21 gespeichert, 0 nicht geteilt)",
+        "Stale graph publication source manifest; restart required (run os-hub-ts:two-client-e2e --configuration=release --parallel=2 -- sqlite long --testNamePattern=authenticated CAD root --reporter=verbose)",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": true
+    },
+    {
+      "id": "stale-then-new-phase",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required",
+        "Restarting with the current implementation (2 of 6).",
+        "[script] new phase",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "stale-then-other-error",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required",
+        "Error: unrelated terminal",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "zero-count",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":0,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    },
+    {
+      "id": "different-echo",
+      "lines": [
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02f39a6a35f49b6921109c7625e8f6fe92aa3b66e3e3\",\"count\":244,\"files\":\"Cargo.lock, Cargo.toml\"}",
+        " NX   stale build.graph.publication-source-stale {\"manifest\":\"703f93a9d5e23a674daa02fother",
+        "Stale graph publication source manifest; restart required"
+      ],
+      "code": 79,
+      "accept": false
+    }
+  ]
+}

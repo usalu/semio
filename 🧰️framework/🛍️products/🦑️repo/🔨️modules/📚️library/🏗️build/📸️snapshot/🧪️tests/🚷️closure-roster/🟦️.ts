@@ -29,7 +29,7 @@ test("the closure listing and the journal rule drop the roster names, keep the r
  const root=mkdtempSync(join(tmpdir(),"semio-roster-"));
  try{
   for(const file of tree)put(root,file);
-  const rule={...(JSON.parse(JSON.stringify({roots:["🧰️framework",".storybook"],rustRoots:["✏️s"],excludedSegments:["node_modules","target",".cache",".git","🗑️generated","🤖️generated"]})))};
+  const rule={...(JSON.parse(JSON.stringify({roots:["🧰️framework",".storybook"],rustRoots:["✏️s"],rootInputs:[".cargo/config",".cargo/config.toml"],excludedSegments:["node_modules","target",".cache",".git","🗑️generated","🤖️generated"]})))};
   const listed=[...snapshotEnumerateV1(root,[],{...rule,rootFiles:"*"} as never).keys()].sort();
   expect(listed).toEqual(["package.json",".storybook/📖️stories/a.ts","🧰️framework/local-first/c.ts","🧰️framework/retarget/c.ts","🧰️framework/src/a.ts"].sort());
   for(const file of tree)expect(snapshotInClosureV1(file,[],rule as never),file).toBe(listed.includes(file));

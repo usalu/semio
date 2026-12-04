@@ -37,7 +37,7 @@ func ScopeToFiles(rootDir string, scope workspace.Scope, bundles []Bundle) ([]st
 		}
 	case workspace.ScopeFolder:
 		if scope.FilePath != "" {
-			files, err = workspace.GlobByExtension(rootDir, scope.FilePath+"**/*", []string{"ts", "tsx", "py", "cs", "go", "rs"}, ignorePatterns, true)
+			files, err = workspace.GlobByExtension(rootDir, strings.TrimRight(scope.FilePath, "/")+"/**/*", []string{"ts", "tsx", "py", "cs", "go", "rs"}, ignorePatterns, true)
 		}
 	case workspace.ScopeFile, workspace.ScopeSection, workspace.ScopeDefinition:
 		if scope.FilePath != "" {

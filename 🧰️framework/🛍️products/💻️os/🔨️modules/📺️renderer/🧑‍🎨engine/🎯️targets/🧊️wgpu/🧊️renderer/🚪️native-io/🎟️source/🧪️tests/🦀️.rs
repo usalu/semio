@@ -127,3 +127,37 @@ fn renderer_directory_publication_keeps_paid_header_until_next_turn(){
  }).unwrap_or(false));
  let path=with_node(slot,generation,|node|node.published_path.take()).flatten().unwrap();assert_eq!(path.path(),expected);drop(handle);drop(path);wait_until(||generation_closed(slot,generation));std::fs::remove_file(expected).unwrap();std::fs::remove_dir(root).unwrap();
 }
+
+#[test]
+fn renderer_path_admission_survives_a_paid_pending_turn_and_closes(){
+ let _serial=SOURCE_LAWS.lock().unwrap();install_launch();let law:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();let law=&law["pathAdmissionResume"];let text=law["path"].as_str().unwrap();let path=RendererIoPath::new([text,"",""]);let handle=claim_renderer_source(RendererSourceIoMode::World,true).unwrap();let(slot,generation)=(handle.slot,handle.generation);
+ wait_until(||with_node(slot,generation,|node|node.caller.ready()).unwrap_or(false));
+ with_node(slot,generation,|node|{let request=&mut node.request;let admission=&mut node.request_admission;let call=node.caller.dispatch_step(|cx|{let before=cx.retained_progress();let fuel=cx.fuel_remaining();let status=semio_framework_job::admit_original_construction_resumable_step(cx,request,admission,OriginalConstructionDemand{items:1,copy_bytes:text.len(),capacity_bytes:text.len(),release_bytes:0,depth:1},1,|_,_|panic!("binding turn cannot construct"))?;assert!(matches!(status,semio_framework_job::OriginalConstructionStatus::Pending));Ok((false,cx.retained_progress()!=before||cx.fuel_remaining()!=fuel))});node.finish_prepare(call);assert!(node.prepare_wake);assert!(!node.request_admission.terminal_is_empty());assert!(node.request.is_none());assert!(node.pump());assert!(!node.prepare_wake);}).unwrap();
+ wait_until(||with_node(slot,generation,|node|{node.prepare(path);assert!(node.failure.is_none());node.request_committed}).unwrap_or(false));
+ assert!(with_node(slot,generation,|node|!node.request_admission.settling()&&!node.request_admission.is_failed()&&matches!(node.request.as_ref(),Some(NativeIoRequest::ReadBytes(value)) if value.as_os_str().as_encoded_bytes()==text.as_bytes())).unwrap());drop(handle);wait_until(||generation_closed(slot,generation));assert_eq!(law["closed"],true);
+}
+
+#[test]
+fn renderer_path_admission_without_business_progress_refuses_without_waking(){
+ let _serial=SOURCE_LAWS.lock().unwrap();install_launch();let handle=claim_renderer_source(RendererSourceIoMode::World,true).unwrap();let(slot,generation)=(handle.slot,handle.generation);wait_until(||with_node(slot,generation,|node|node.caller.ready()).unwrap_or(false));
+ with_node(slot,generation,|node|{let call=node.caller.dispatch_step(|_|Ok((false,false)));node.finish_prepare(call);assert!(!node.prepare_wake);assert_eq!(node.failure,Some(RendererSourceIoFailureKind::Source));assert_eq!(node.refusals.iter().flatten().next().unwrap().kind,ValueRefusalKind::WorkLimit);}).unwrap();drop(handle);wait_until(||generation_closed(slot,generation));
+}
+
+#[test]
+fn renderer_contiguous_restarts_after_the_old_page_result_is_retired(){
+ let _serial=SOURCE_LAWS.lock().unwrap();install_launch();let fixture:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();let law=&fixture["contiguousRestart"];let length=law["length"].as_u64().unwrap()as usize;let data:Vec<u8>=(0..length).map(|index|(index%251)as u8).collect();let path=std::env::temp_dir().join(format!("semio-restart-page-{}",std::process::id()));std::fs::write(&path,&data).unwrap();
+ let handle=claim_renderer_source(RendererSourceIoMode::Contiguous{maximum:length as u64},true).unwrap();let(slot,generation)=(handle.slot,handle.generation);wait_until(||with_node(slot,generation,|node|node.caller.ready()).unwrap_or(false));
+ with_node(slot,generation,|node|{let deadline=std::time::Instant::now()+std::time::Duration::from_secs(120);let mut crossed=false;while !node.ready{assert!(std::time::Instant::now()<deadline);if !node.request_committed{node.prepare(RendererIoPath::from_path(&path));}let restart=node.contiguous_stage==ContiguousStage::Restarting&&node.invocation.outcome_is_acknowledged()&&node.invocation.result_status().is_none();node.pump();if restart{crossed=true;assert_eq!(law["missingOldResult"],"resumeRestart");assert_ne!(node.failure,Some(RendererSourceIoFailureKind::WrongResult));}assert!(node.failure.is_none(),"contiguous restart refused: {:?}",node.failure);std::thread::yield_now();}assert!(crossed,"must cross the paid result-retirement frontier");assert_eq!(node.published_bytes.as_ref().unwrap().bytes(),data);}).unwrap();
+ let bytes=with_node(slot,generation,|node|node.published_bytes.take()).flatten().unwrap();drop(handle);drop(bytes);wait_until(||generation_closed(slot,generation));std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn contiguous_restart_requires_its_explicit_resident_stage(){
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();let law=&fixture["contiguousRestart"];
+ for row in law["missingStatus"].as_array().unwrap(){let stage=match row["stage"].as_str().unwrap(){"awaitingPage"=>ContiguousStage::AwaitingPage,"consumed"=>ContiguousStage::Consumed,"restarting"=>ContiguousStage::Restarting,_=>panic!("unknown stage")};assert_eq!(stage.restarting(),row["restart"].as_bool().unwrap());}
+}
+
+#[test]
+fn wrong_result_retains_the_typed_contiguous_frontier_without_payload(){
+ let _serial=SOURCE_LAWS.lock().unwrap();install_launch();let fixture:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();let handle=claim_renderer_source(RendererSourceIoMode::Contiguous{maximum:16385},true).unwrap();let(slot,generation)=(handle.slot,handle.generation);let error=handle.failure(RendererSourceIoFailureKind::WrongResult);let message=error.to_string();for part in fixture["wrongResultDiagnostics"].as_array().unwrap(){assert!(message.contains(part.as_str().unwrap()),"missing {part}: {message}");}drop(error);wait_until(||generation_closed(slot,generation));
+}

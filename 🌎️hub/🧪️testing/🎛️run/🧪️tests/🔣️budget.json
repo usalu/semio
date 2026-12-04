@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "name": "exact authenticated CAD",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "testMs": 2400000,
+      "phaseMs": 3000000
+    },
+    {
+      "name": "flag absent",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": false,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "broader selection",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "duplicate selector",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root",
+        "other"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "different scenario",
+      "scenario": "unit",
+      "backend": null,
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "unrelated exhaustive",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "exhaustive",
+      "enabled": false,
+      "patterns": [],
+      "testMs": 1800000,
+      "phaseMs": 1800000
+    },
+    {
+      "name": "canonical verbose reporter",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "extraArgs": [
+        "--reporter=verbose"
+      ],
+      "testMs": 2400000,
+      "phaseMs": 3000000
+    },
+    {
+      "name": "short selector override",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "extraArgs": [
+        "-t",
+        "other"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "split selector override",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "extraArgs": [
+        "--testNamePattern",
+        "other"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    },
+    {
+      "name": "extra path selection",
+      "scenario": "two-client-document",
+      "backend": "sqlite",
+      "level": "long",
+      "enabled": true,
+      "patterns": [
+        "authenticated CAD root"
+      ],
+      "extraArgs": [
+        "other"
+      ],
+      "testMs": 900000,
+      "phaseMs": 900000
+    }
+  ]
+}

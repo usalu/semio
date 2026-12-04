@@ -3,7 +3,6 @@ import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
-import {interfaceDigestV1} from "../../⚡️caching/🦀️cargo/🗃️unit-cache/🔭️interface/🟦️.ts";
 import {rustFamilyArgumentsV1,rustFamilyGroupsV1,rustFamilyPassesV1,type RustFamilyPassV1} from "./🌗️families/🟦️.ts";
 import {rustChangedNamesV1,rustExposedNamesV1,rustMentionsV1,rustSurfaceV1,rustTaintedNamesV1,type RustItemV1} from "./🔭️surface/🟦️.ts";
 
@@ -117,7 +116,7 @@ export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly 
  const changes:RustChangeV1[]=[];
  for(const [crate,paths] of [...files].sort((a,b)=>a[0]<b[0]?-1:1)){
   const dir=input.graph.directories.get(crate)!,reasons:string[]=[],before:RustItemV1[]=[],after:RustItemV1[]=[];
-  let resolved=true,observable=false;
+  let resolved=true,observable=false;const pending:string[]=[];
   for(const path of [...paths].sort()){
    const relative=posix.relative(dir,path),name=posix.basename(path),was=input.before(path),now=input.after(path);
    if(same(was,now))continue;
@@ -125,11 +124,12 @@ export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly 
    if(!path.endsWith(limits.rustExtension)||(limits.observableExclusions as readonly string[]).includes(relative.split("/")[0]!))continue;
    const text=(bytes:Uint8Array|null)=>bytes===null?"":decoder.decode(bytes),one=rustSurfaceV1(text(was)),two=rustSurfaceV1(text(now));
    if(one.unreadable||two.unreadable){resolved=false;observable=true;reasons.push("unreadable:"+relative);continue;}
-   const digest=(bytes:Uint8Array|null)=>interfaceDigestV1([{name:relative,bytes}]).digest;
-   if(was!==null&&now!==null&&digest(was)===digest(now))continue;
-   observable=true;reasons.push("interface:"+relative);before.push(...one.items);after.push(...two.items);
+   if(rustChangedNamesV1(one.items,two.items).length===0&&one.globs.join()===two.globs.join())continue;
+   pending.push(relative);before.push(...one.items);after.push(...two.items);if(one.globs.join()!==two.globs.join())observable=true;
   }
   const everything=input.items(crate),names=resolved?rustExposedNamesV1(rustTaintedNamesV1(rustChangedNamesV1(before,after),[...everything,...before]),[...everything,...before]):[];
+  if(resolved&&names.length>0)observable=true;
+  if(observable)for(const relative of pending)reasons.push("interface:"+relative);
   changes.push({crate,files:[...paths].sort(),bodyOnly:!observable,resolved,names,reasons});
  }
  return changes;

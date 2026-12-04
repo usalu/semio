@@ -1,7 +1,7 @@
 //! 🗺️ gismap → txt — `s.stdio.txt` is a carrier: its body is this artifact's own canonical DSL text,
 //! verbatim, so the hop is `IoFidelity::Exact`.
 use crate::GisMapSnapshot;
-use semio_s_artifact_stdio_txt::TxtSnapshot;
+use semio_s_artifact_stdio_txt_schema::TxtSnapshot;
 
 pub fn register() {}
 

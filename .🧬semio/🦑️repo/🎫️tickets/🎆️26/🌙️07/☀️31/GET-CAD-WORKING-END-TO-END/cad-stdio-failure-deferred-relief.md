@@ -1,0 +1,11 @@
+# Stdio Failure and Deferred Disk Relief
+
+After the frozen registration Cargo failed with `E0261`, the outer repository owner remained active with child `repo cache gc --area=source-snapshots --reclaim=5017653248`. The log has no observed `ENOSPC` or out-of-space compiler diagnostic; it reports the host partition had 11.3 GiB free against a 16 GiB target.
+
+The source explains the sequence without a false error classifier: build-capacity admission obtains `relief` from `admitBuildDiskV1` and wraps the command body in `finally { await relief(); }`. The documented deferred relief runs after the body regardless of whether the body succeeds or fails. Thus the original compiler error can be followed by an awaited pressure cleanup before the outer owner returns, and the log does not establish a Cargo retry. This is the current declared cleanup policy and it delays the failure verdict; no concrete out-of-space classifier defect was demonstrated. No running process, collector or build was changed.
+
+The original source-snapshot collector PID 23900 subsequently exited. Outer PID 22782 advanced to its existing image-slack relief step and spawned PID 56666 for the standard Rust image reclaim target. The outer terminal was still absent, so the exact registration recovery watcher continued to wait and no second compiler started.
+
+The Rust image-reclaim waiter 56666, its fallback image-regrow waiter 86311, and the references-only dependencies collector waiter 89553 were cancelled after confirming each belonged to the failed Stdio wrapper, was unadmitted, and had no descendant. The first relief pass finished at 10.62 GiB free and the same outer owner immediately began a second 16 GiB relief pass at that free-space reading. No new Cargo process started in between.
+
+The exact old Stdio wrapper PID 22782 was retired with SIGTERM after confirming the logged E0261, the unchanged corrected live input, and that its only remaining descendant was its reaper. Neither the Wasm owner nor the graph service was signalled. The original owner then returned the real `Cargo proof exit 101` on `79f73f34537c…`, retaining the compiler failure and the explicit result that the three registration tests were not established. The corrected registration watcher still owns the single recovery dispatch.

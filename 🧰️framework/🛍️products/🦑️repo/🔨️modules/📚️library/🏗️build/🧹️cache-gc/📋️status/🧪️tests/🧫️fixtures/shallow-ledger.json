@@ -1,0 +1,104 @@
+{
+  "directories": [
+    ".cache/f",
+    ".cache/boot-recovery",
+    ".cache/test-admission",
+    ".cache/unowned",
+    ".cache/b/t/m",
+    "home/.l/missing-measurement"
+  ],
+  "records": {
+    "fleet-state": {
+      "usedBytes": 33,
+      "partial": false,
+      "atMs": 1700000000000
+    },
+    "boot-recovery": {
+      "usedBytes": 40,
+      "partial": true,
+      "atMs": 1700000000000
+    },
+    "retired:native:test-admission": {
+      "usedBytes": 12,
+      "partial": false,
+      "atMs": 1700000000000
+    },
+    "undeclared:native:unowned": {
+      "usedBytes": 72,
+      "partial": false,
+      "atMs": 1700000000000
+    },
+    "undeclared:host:stale-but-absent": {
+      "usedBytes": 9999,
+      "partial": false,
+      "atMs": 1700000000000
+    }
+  },
+  "args": [
+    "status",
+    "--budget=48GiB",
+    "--area=fleet-state,boot-recovery,tools,retired,undeclared",
+    "--json"
+  ],
+  "expected": {
+    "partitions": [
+      [
+        "tools",
+        "directory",
+        null,
+        "unknown"
+      ],
+      [
+        "fleet-state",
+        "directory",
+        33,
+        "recorded"
+      ]
+    ],
+    "areas": [
+      [
+        "boot-recovery",
+        40,
+        true
+      ]
+    ],
+    "totals": [
+      [
+        "repository",
+        0,
+        false
+      ],
+      [
+        "native",
+        157,
+        true
+      ],
+      [
+        "rust",
+        0,
+        false
+      ],
+      [
+        "host",
+        0,
+        true
+      ]
+    ],
+    "retired": [
+      [
+        "native:test-admission",
+        12
+      ]
+    ],
+    "undeclared": [
+      [
+        "native:unowned",
+        72
+      ],
+      [
+        "host:missing-measurement",
+        null
+      ]
+    ]
+  }
+}

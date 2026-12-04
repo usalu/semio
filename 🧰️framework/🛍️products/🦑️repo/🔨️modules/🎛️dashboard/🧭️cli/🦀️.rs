@@ -12,7 +12,6 @@
 use dashboard_daemon::control::{self as daemon_control, Action, Followed, RunError, Wait};
 use dashboard_labels::DashboardLabels;
 use dashboard_registry::{Locale, ParameterKind, Registry, Request, RunPolicy};
-use dashboard_repo_domain::RepoImplementation;
 use dashboard_wire::client::Connection;
 use dashboard_wire::ipc::{self, ClientMsg, SessionCommand, SessionInfo, SessionStatus, SpawnGroup};
 use std::io::{IsTerminal, Write};
@@ -330,7 +329,7 @@ pub fn run(root: &Path, argv: &[String], voice: &Voice) -> i32 {
     let request = match arguments.request(&|name| accepted.iter().find(|parameter| parameter.id == name).map(|parameter| parameter.kind), voice) { Ok(request) => request, Err(error) => return refuse(&error) };
     let launch = match registry.resolve(id, &request) { Ok(launch) => launch, Err(error) => return refuse(&error) };
     if arguments.has("dry-run") { println!("{}", registry.launch_plan_json(&launch)); return 0; }
-    let result = connect_or_start(&root, voice).and_then(|mut connection| start(&mut connection, SpawnGroup::from_launch(&launch, &voice.task_environment()), &arguments, voice));
+    let result = connect_or_start(&root, voice).and_then(|mut connection| start(&mut connection, SpawnGroup::from_host_launch(&launch, &voice.task_environment()), &arguments, voice));
     result.unwrap_or_else(|error| refuse(&error))
 }
 

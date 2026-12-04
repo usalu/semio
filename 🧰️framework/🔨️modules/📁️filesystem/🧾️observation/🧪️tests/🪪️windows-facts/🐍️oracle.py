@@ -19,4 +19,4 @@ for row in fixture["rows"]:
         if a!=b:differences.append({"field":field if "role" not in row else row["role"]+"."+field,"expected":show(field,a),"actual":show(field,b)})
     texts={language:fill(p["texts"][language]["message"],{"refusal":p["refusals"][row["refusal"]][language],"directory":bound(row["directory"],p["maximumDirectoryPoints"],True),"differences":p["separator"].join(fill(p["texts"][language]["difference"],d) for d in differences)}) for language in ("en","de")} if differences else None
     out[row["id"]]={"differences":differences,"texts":texts}
-print(json.dumps(out,ensure_ascii=False))
+print(json.dumps(out))

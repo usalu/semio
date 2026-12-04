@@ -1,5 +1,16 @@
 use std::sync::OnceLock;
 
+use semio_framework_repo_library_build_unit_planner as unit_graph;
+
+#[path = "../🔍️projection/🦀️.rs"]
+pub mod projection;
+
+#[path = "../🔐️authority/🦀️.rs"]
+pub mod authority;
+
+#[path = "../🔍️projection/📡️worker/🦀️.rs"]
+pub mod worker;
+
 /// 🗂️ Resolves the neutral graph publication from its declared partition, mounted namespace and filename.
 pub fn graph_file() -> &'static str {
     static PATH: OnceLock<String> = OnceLock::new();

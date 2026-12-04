@@ -1,0 +1,58 @@
+{
+  "starts": [
+    { "name": "withdrawn before delivery", "queued": true, "event": "stop", "expected": "exited" },
+    { "name": "daemon rejected the request", "queued": false, "event": "error", "expected": "failed" },
+    { "name": "restored task confirms delivery", "queued": false, "event": "session_changed", "expected": "running" },
+    { "name": "replay omitted the unconfirmed request", "queued": false, "event": "replay_complete", "expected": "interrupted" },
+    { "name": "replay leaves a queued request alone", "queued": true, "event": "replay_complete", "expected": "pending" }
+  ],
+  "stops": {
+    "message": {"type":"stop_run","session_id":"fixture-task","pid":442,"started_ms":1723129856000},
+    "invalid": [
+      {"type":"stop_run","session_id":"fixture-task","pid":0,"started_ms":1723129856000},
+      {"type":"stop_run","session_id":"fixture-task","pid":442,"started_ms":0},
+      {"type":"stop_run","session_id":"fixture-task","pid":442}
+    ],
+    "waiting": {"en":"Stop will be sent when the daemon reconnects.","de":"Stopp wird nach der Wiederverbindung gesendet."},
+    "connected": {"en":"connected","de":"verbunden"},
+    "unrelatedError":{"type":"error","code":"input_backlog","message":"the process could not accept input","session_id":"fixture-task"},
+    "cases": [
+      {"name":"same running task","replay":"same","sent":true},
+      {"name":"same task after unacknowledged send","replay":"same","previouslySent":true,"sent":true},
+      {"name":"replacement process","replay":"replacement","sent":false},
+      {"name":"omitted task","replay":"missing","sent":false},
+      {"name":"already stopping","replay":"stopping","sent":false}
+    ]
+  },
+  "taskReplay": [
+    { "message": { "type": "replay_start", "session_id": "initial", "truncated": false }, "blocksStart": true },
+    { "message": { "type": "replay_complete", "session_id": "initial" }, "blocksStart": true },
+    { "message": { "type": "replay_complete" }, "blocksStart": false },
+    { "message": { "type": "replay_start", "session_id": "running", "truncated": false }, "blocksStart": false },
+    { "message": { "type": "replay_complete", "session_id": "running" }, "blocksStart": false }
+  ],
+  "fleet": {
+    "origin": "g1-m01",
+    "loading": { "en": "Waiting for the fleet snapshot", "de": "Warte auf den Flottenstand" },
+    "sharing": {
+      "request": {"range":"5m","columns":16},
+      "source":"same",
+      "requester":1,
+      "watches":[
+        {"id":1,"source":"same","request":{"range":"5m","columns":16},"due":false},
+        {"id":2,"source":"same","request":{"range":"5m","columns":16},"due":true},
+        {"id":3,"source":"same","request":{"range":"5m","columns":16,"origin":"g1-m09"},"due":true},
+        {"id":4,"source":"other","request":{"range":"5m","columns":16},"due":true},
+        {"id":5,"source":"same","request":{"range":"5m","columns":16},"due":false}
+      ],
+      "receives":[1,2]
+    },
+    "missing": {
+      "request": { "range": "1h", "columns": 24, "origin": "g1-m09" },
+      "differentOrigin": "g1-m10",
+      "detail": { "origin": "g1-m09", "groups": [] }
+    }
+  },
+  "gate": { "program": "repo", "arguments": ["run", "@fx/quiz:build"], "graphReuse": false },
+  "terminal": ["present", "copy", "wait"]
+}

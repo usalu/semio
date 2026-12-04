@@ -1,6 +1,6 @@
 //! 🔎️ Retained document-order enumeration of physical worksheet cells.
 
-use super::{WorksheetAttributeCursor, WorksheetAxis, WorksheetCoordinateCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode, SPREADSHEETML_NAMESPACES};
+use super::{MaterializedRevisionView, XmlRevisionView, WorksheetAttributeCursor, WorksheetAxis, WorksheetCoordinateCursor, WorksheetNamespaceCursor, WorksheetQualifiedNameCursor, XmlNode, SPREADSHEETML_NAMESPACES};
 
 /// 📍️ The raw child path and logical position of a physical worksheet cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,23 +49,30 @@ impl WorksheetCellCursor {
     }
 
     /// 📍️ Returns the canonical sheetData already discovered by the completed scan.
-    pub fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, String> {
-        if self.phase != 5 { return Err("worksheet cell scan is incomplete".into()); }
-        let XmlNode::Element { name, .. } = root else { return Err("worksheet root is not an element".into()) };
+    pub fn sheet_data_index(&self, root: &XmlNode) -> Result<usize, &'static str> {
+        if self.phase != 5 { return Err("worksheet cell scan is incomplete"); }
+        let XmlNode::Element { name, .. } = root else { return Err("worksheet root is not an element") };
         let (_, local) = self.root_name.parts(name).ok_or("invalid worksheet name")?;
         let namespace = self.root_namespace.namespace(&[root]).unwrap_or("");
         if local != "worksheet" || !SPREADSHEETML_NAMESPACES.contains(&namespace) {
-            return Err("worksheet root is not a SpreadsheetML worksheet element".into());
+            return Err("worksheet root is not a SpreadsheetML worksheet element");
         }
-        self.has_data.then_some(self.data).ok_or_else(|| "worksheet has no SpreadsheetML sheetData element".into())
+        self.has_data.then_some(self.data).ok_or_else(|| "worksheet has no SpreadsheetML sheetData element")
     }
 
     /// ⏭️ Advances over an unchanged tree, charging name and declaration scans and each raw child.
     /// Explicit coordinate attributes are parsed by byte under the same grant.
-    pub fn advance(&mut self, root: &XmlNode, grant: usize) -> Result<(usize, WorksheetCellStatus), String> {
+    pub fn advance(&mut self, root: &XmlNode, grant: usize) -> Result<(usize, WorksheetCellStatus), &'static str> {
+        self.advance_in(&MaterializedRevisionView::new(root), grant)
+    }
+
+    /// 🧭 Traverses the effective child order used by revision hashing.
+    pub fn advance_in<V: XmlRevisionView>(&mut self, view: &V, grant: usize) -> Result<(usize, WorksheetCellStatus), &'static str> {
+        let root_handle = view.root();
+        let root = view.header(root_handle).0;
         let mut used = 0;
         while used < grant {
-            let XmlNode::Element { name: root_name, children: root_children, .. } = root else { return Err("worksheet root is not an element".into()) };
+            let XmlNode::Element { name: root_name, .. } = root else { return Err("worksheet root is not an element") };
             if self.phase == 0 {
                 let (work, done) = self.root_name.advance(root_name, grant - used);
                 used += work;
@@ -77,15 +84,18 @@ impl WorksheetCellCursor {
                 let (work, done) = self.root_namespace.advance(&[root], prefix, grant - used);
                 used += work;
                 if !done { break; }
-                if self.root_namespace.namespace(&[root]).is_none() && !prefix.is_empty() { return Err(format!("unbound XML namespace prefix in element {root_name}")); }
+                if self.root_namespace.namespace(&[root]).is_none() && !prefix.is_empty() { return Err("unbound XML namespace prefix in worksheet root"); }
                 self.phase = 2;
             }
             if self.phase == 5 { return Ok((used, WorksheetCellStatus::Complete)); }
             if used == grant { break; }
-            let data = root_children.get(self.data);
-            let row = match data { Some(XmlNode::Element { children, .. }) => children.get(self.row_index), _ => None };
-            let cell = match row { Some(XmlNode::Element { children, .. }) => children.get(self.cell_index), _ => None };
-            let node = match self.phase { 2 => data, 3 => row, 4 => cell, _ => return Err("worksheet cursor state is invalid".into()) };
+            let data_handle = view.child(root_handle, self.data);
+            let row_handle = data_handle.and_then(|node| view.child(node, self.row_index));
+            let cell_handle = row_handle.and_then(|node| view.child(node, self.cell_index));
+            let data = data_handle.map(|node| view.header(node).0);
+            let row = row_handle.map(|node| view.header(node).0);
+            let cell = cell_handle.map(|node| view.header(node).0);
+            let node = match self.phase { 2 => data, 3 => row, 4 => cell, _ => return Err("worksheet cursor state is invalid") };
             let Some(node) = node else {
                 used += 1;
                 match self.phase { 2 | 3 => self.phase = 5, 4 => { self.phase = 3; self.next(); }, _ => unreachable!() }
@@ -97,7 +107,7 @@ impl WorksheetCellCursor {
                 self.stage = 1;
                 if used == grant { break; }
             }
-            let XmlNode::Element { name, attrs, .. } = node else { return Err("worksheet child changed".into()) };
+            let XmlNode::Element { name, .. } = node else { return Err("worksheet child changed") };
             let data = data.ok_or("worksheet data changed")?;
             let ancestors: &[&XmlNode] = match self.phase {
                 2 => &[root, node],
@@ -116,7 +126,7 @@ impl WorksheetCellCursor {
                 let (work, done) = self.namespace.advance(ancestors, prefix, grant - used);
                 used += work;
                 if !done { break; }
-                let uri = match self.namespace.namespace(ancestors) { Some(uri) => uri, None if prefix.is_empty() => "", None => return Err(format!("unbound XML namespace prefix in element {name}")) };
+                let uri = match self.namespace.namespace(ancestors) { Some(uri) => uri, None if prefix.is_empty() => "", None => return Err("unbound XML namespace prefix in worksheet element") };
                 let expected = match self.phase { 2 => "sheetData", 3 => "row", 4 => "c", _ => unreachable!() };
                 if local != expected || uri.len() != self.namespace(root).ok_or("worksheet namespace missing")?.len() { self.next(); continue; }
                 self.stage = 5;
@@ -139,12 +149,7 @@ impl WorksheetCellCursor {
                 self.stage = 3;
             }
             if self.stage == 3 {
-                let (work, done) = self.attribute.advance_for(ancestors, "r", &[""], grant - used).map_err(|error| {
-                    if error == "unbound XML namespace prefix in sheet attribute" {
-                        let name = attrs.get(self.attribute.index).map_or("", |attr| attr.name.as_str());
-                        format!("unbound XML namespace prefix in attribute {name}")
-                    } else { error.into() }
-                })?;
+                let (work, done) = self.attribute.advance_for(ancestors, "r", &[""], grant - used)?;
                 used += work;
                 if !done { break; }
                 self.stage = 4;
@@ -164,8 +169,8 @@ impl WorksheetCellCursor {
                 }
                 used += 1;
                 let position = match reference {
-                    Some(reference) => self.coordinate.position(axis, reference)?,
-                    None => axis.coordinate(None, previous)?,
+                    Some(reference) => self.coordinate.position_static(axis, reference)?,
+                    None => axis.implicit_static(previous)?,
                 };
                 let explicit = reference.is_some();
                 if self.phase == 3 {

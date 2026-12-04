@@ -22,6 +22,11 @@
       "description": "Bounds temporary retry delays after large outbound preparations lose their verified source or blob.",
       "const": {"retryMilliseconds": 5000, "retainedRetries": 64}
     },
+    "BookCompaction": {"description": "Bounds the path book, which keeps every path the replica ever met and is persisted with the state: when at least deadShare of at least minimumPaths interned paths are held by no table (no file row, manifest row, queue entry, case fold or present directory), the daemon restarts at its next maintenance check (every checkMilliseconds) and the open drops those paths, gives the rest dense ids in their old order, remaps every table and writes a checkpoint before anything else holds an id. The book then holds at most live / (1 - deadShare) paths.", "const": {"deadShare": 0.2, "minimumPaths": 65536, "checkMilliseconds": 600000}},
+    "Fsmonitor": {
+      "description": "Bounds git's file system monitor daemon of the worktree (macOS and Windows, where the replica sets core.fsmonitor=true): every checkMilliseconds the daemon measures the footprint of the fsmonitor daemon that serves its worktree and stops it above maximumBytes; the next git query starts a fresh one.",
+      "const": {"maximumBytes": 268435456, "checkMilliseconds": 300000}
+    },
     "OriginId": {
       "description": "Unique per machine; the only writer below origins/<id>/ in its home store.",
       "type": "string",

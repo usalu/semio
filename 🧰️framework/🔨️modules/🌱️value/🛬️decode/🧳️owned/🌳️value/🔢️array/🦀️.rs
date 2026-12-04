@@ -36,6 +36,7 @@ fn select_advance(&self,input:RetainedCloneRef<'_,I>,body:usize,maximum_work_uni
   let work=if !input.check_binding(&self.binding)?{input.binding_work_demand(&self.binding)?}else{match self.phase{0|1|2|7|8=>1,3=>if self.child.ready(){1}else{return Ok(NativeAdvanceSelection::Nested)},4=>self.child.take_work_demand()?,5=>6,6=>if self.child.terminal_is_empty(){1}else{self.child_close_work(body)?},_=>return Err(invalid())}};
   if work>maximum_work_units{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native array action exceeds its original work ceiling"))}Ok(NativeAdvanceSelection::Local{work})
  }
+ fn advance_work_demand(&self,input:RetainedCloneRef<'_,I>,body:usize)->Result<u64,ValueError>{match self.select_advance(input,body,u64::MAX)?{NativeAdvanceSelection::Local{work}=>Ok(work),NativeAdvanceSelection::Nested=>self.child.advance_work_demand(self.source(input)?,body)}}
  fn advance_nested(&mut self,input:RetainedCloneRef<'_,I>,control:&mut NativeDecodeControl<'_>,witness:semio_framework_value_control_contract::OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant)->crate::RetainedWorkPoll<RetainedCloneStep,crate::native_decoding::NativeReceivingFailure>{
   if self.closing||self.failed||self.phase!=3||self.child.ready()||self.binding.is_none(){return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid().into()),work:0})}
   let source=match self.source(input){Ok(source)=>source,Err(error)=>return crate::RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})};

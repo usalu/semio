@@ -16,11 +16,36 @@ pub enum RowAction { None, Files, NewTask, Settings, Help, Refresh, CancelDiscov
 
 /// 🪧️ The rows of one list window and where the selection and the visible slice are.
 #[derive(Default)]
-pub struct Pane { pub rows: Vec<(String, RowAction)>, pub selected: usize, pub offset: usize, pub page: usize }
+pub struct Pane {
+    pub(super) filter: Filter,
+    pub rows: Vec<(String, RowAction)>,
+    pub selected: usize,
+    pub offset: usize,
+    pub page: usize,
+    fleet_projection: Option<super::fleet::FleetProjection>,
+}
+
+#[derive(Default)]
+pub(super) struct Filter { query: String, original: Option<String>, terms: Vec<String> }
+
+impl Filter {
+    pub(super) fn editing(&self) -> bool { self.original.is_some() }
+    fn set(&mut self, query: String) {
+        self.terms = query.split_whitespace().map(str::to_lowercase).collect();
+        self.query = query;
+    }
+    pub(super) fn active(&self) -> bool { !self.terms.is_empty() }
+    pub(super) fn matches(&self, fields: &[&str]) -> bool {
+        if !self.active() { return true; }
+        let fields = fields.iter().map(|value| value.to_lowercase()).collect::<Vec<_>>();
+        self.terms.iter().all(|term| fields.iter().any(|field| field.contains(term)))
+    }
+}
 
 impl Pane {
     fn reveal(&mut self) {
         let page = self.page.max(1);
+        self.offset = self.offset.min(self.rows.len().saturating_sub(page));
         if self.selected < self.offset { self.offset = self.selected; } else if self.selected >= self.offset + page { self.offset = self.selected + 1 - page; }
     }
 
@@ -30,6 +55,10 @@ impl Pane {
     }
 
     pub fn current(&self) -> Option<&RowAction> { self.rows.get(self.selected).map(|(_, action)| action) }
+
+    fn first_result(&self) -> Option<usize> {
+        self.rows.iter().position(|(_, action)| matches!(action, RowAction::Session(_) | RowAction::FleetOrigin(_)))
+    }
 }
 
 pub struct PreferenceJob { pub receiver:std::sync::mpsc::Receiver<(Change,std::io::Result<u64>)>, pub cancel:std::sync::Arc<std::sync::atomic::AtomicBool> }
@@ -82,6 +111,38 @@ impl Dashboard {
         self.refresh_pane(tui,index);true
     }
 
+    pub(super) fn can_filter_rows(&self, index: usize) -> bool {
+        match self.windows.get(index).map(|window| &window.body) { Some(Body::Overview) => true, Some(Body::Fleet(view)) => view.drill.is_none(), _ => false }
+    }
+
+    pub(super) fn edit_filter(&mut self, tui: &mut Tui, index: usize) {
+        if !self.can_filter_rows(index) { return; }
+        let window = &mut self.windows[index];
+        if window.pane.filter.editing() { return; }
+        window.pane.filter.original = Some(window.pane.filter.query.clone());
+        self.refresh_pane(tui, index);
+        tui.set_focus(self.windows[index].input);
+    }
+
+    pub(super) fn close_filter(&mut self, tui: &mut Tui, index: usize, cancel: bool) -> bool {
+        let window = &mut self.windows[index];
+        let filter = &mut window.pane.filter;
+        if let Some(original) = filter.original.take() {
+            if cancel { filter.set(original); }
+        } else if cancel && filter.active() { filter.set(String::new()); }
+        else { return false; }
+        tui.set_focus(Some(window.list));
+        self.refresh_pane(tui, index);
+        true
+    }
+
+    pub(super) fn change_filter(&mut self, tui: &mut Tui, index: usize, mut value: String) {
+        const MAX_BYTES: usize = 256;
+        if value.len() > MAX_BYTES { value.truncate(semio_ui_tui_core::text::boundary_at_or_before(&value, MAX_BYTES)); }
+        self.windows[index].pane.filter.set(value);
+        self.refresh_pane(tui, index);
+    }
+
     fn pane_rows(&self, index: usize, width:u16) -> Vec<(String, RowAction)> {
         let text = self.text();
         match &self.windows[index].body {
@@ -90,10 +151,15 @@ impl Dashboard {
                 if self.inventory.is_some() { rows.push((text.row_cancel_discovery.as_str().into(), RowAction::CancelDiscovery)); }
                 if self.sessions.is_empty() { rows.push((text.row_no_tasks.as_str().into(), RowAction::None)); }
                 if self.opening_url.is_some() { rows.push((text.action_cancel_open_ready.as_str().into(), RowAction::CancelOpenReady)); }
+                let filter = &self.windows[index].pane.filter;
+                if filter.active() { rows.clear(); }
                 for session in self.sessions.values() {
-                    rows.push((self.session_row(session), RowAction::Session(session.session_id.clone())));
+                    let rendered = self.session_row(session);
+                    if !filter.matches(&[&rendered, &session.session_id, &session.command.label.subject, &session.command.cmd]) { continue; }
+                    rows.push((rendered, RowAction::Session(session.session_id.clone())));
                     if let Some(url) = dashboard_cli::browser::ready_url(session.status, session.ready_url.as_deref()) { rows.push((format!("  {}: {url}", text.action_open_ready.as_str()), RowAction::OpenReady(session.session_id.clone()))); }
                 }
+                if rows.is_empty() { rows.push((text.filter_no_matches.as_str().into(), RowAction::None)); }
                 rows
             }
             Body::Settings => {
@@ -172,13 +238,44 @@ impl Dashboard {
 
     pub fn refresh_pane(&mut self, tui: &mut Tui, index: usize) {
         if !matches!(self.windows[index].body, Body::Overview | Body::Settings | Body::Help | Body::Diagnostics | Body::KeymapEditor(_) | Body::Fleet(_)) { return; }
-        let rows = self.pane_rows(index,tui.scene.rect(self.windows[index].list).width);
-        let page = usize::from(tui.scene.rect(self.windows[index].list).height).max(1);
+        let text = self.text();
+        let filterable = self.can_filter_rows(index);
+        let window = &self.windows[index];
+        if let Some(input) = window.input {
+            let filter = &window.pane.filter;
+            let visible = filterable && (filter.active() || filter.editing());
+            let placeholder = (if matches!(window.body, Body::Overview) { text.filter_tasks } else { text.filter_fleet }).as_str();
+            if tui.scene.node(input).visible != visible { tui.scene.node_mut(input).set_visible(visible); }
+            if matches!(&tui.scene.node(input).content, semio_ui_tui_frame::scene::NodeContent::Widget(WidgetState::Input(state)) if state.value != filter.query || state.placeholder != placeholder) {
+                if let Some(WidgetState::Input(state)) = tui.scene.node_mut(input).widget() {
+                    state.placeholder = placeholder.into();
+                    if state.value != filter.query { state.set_value(filter.query.clone()); }
+                }
+            }
+        }
+        let area = tui.scene.rect(window.list);
+        let fleet_projection = self.fleet_projection(index, &window.pane.filter.query, area.width);
+        let rows = (fleet_projection.is_none() || fleet_projection != window.pane.fleet_projection)
+            .then(|| self.pane_rows(index, area.width));
+        let age = rows.is_none().then(|| self.fleet_observation_age(index)).flatten();
+        let page = usize::from(area.height).max(1);
         let window = &mut self.windows[index];
-        let keep = window.pane.current().cloned();
-        window.pane.rows = rows;
+        if let Some(rows) = rows {
+            let keep = window.pane.current().cloned();
+            window.pane.rows = rows;
+            window.pane.fleet_projection = fleet_projection;
+            let restored = keep.filter(|action| *action != RowAction::None).and_then(|action| window.pane.rows.iter().position(|(_, candidate)| *candidate == action));
+            let origin = if let Body::Fleet(view) = &mut window.body {
+                view.back_to.as_ref().and_then(|origin| window.pane.rows.iter().position(|(_, candidate)| matches!(candidate, RowAction::FleetOrigin(id) if id == origin))).inspect(|_| { view.back_to = None; })
+            } else { None };
+            window.pane.selected = origin.or(restored).or_else(|| if window.pane.filter.active() { window.pane.first_result() } else { None }).unwrap_or_else(|| window.pane.selected.min(window.pane.rows.len().saturating_sub(1)));
+        } else if let Some((position, age)) = age {
+            if let Some((line, _)) = window.pane.rows.get_mut(position) { *line = age; }
+        }
+        if window.pane.filter.active() && matches!(window.pane.current(), None | Some(RowAction::None)) {
+            if let Some(first) = window.pane.first_result() { window.pane.selected = first; }
+        }
         window.pane.page = page;
-        window.pane.selected = keep.filter(|action| *action != RowAction::None).and_then(|action| window.pane.rows.iter().position(|(_, candidate)| *candidate == action)).unwrap_or_else(|| window.pane.selected.min(window.pane.rows.len().saturating_sub(1)));
         window.pane.reveal();
         let (offset, selected) = (window.pane.offset, window.pane.selected);
         let items: Vec<String> = window.pane.rows.iter().skip(offset).take(page).map(|(text, _)| text.clone()).collect();

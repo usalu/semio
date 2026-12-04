@@ -320,7 +320,10 @@ describe("cross-platform bootstrap", () => {
     const registryPath = join(repoRoot, rules.launcherRegistry);
     expect(nativePinsPath(shell, /^LAUNCHER_REGISTRY="\$REPO_ROOT\/(.*)"$/mu, "/")).toBe(registryPath);
     expect(nativePinsPath(windows, /^\$script:PinsFile = Join-Path \$repoRoot "(.*)"$/mu, "\\")).toBe(pins.path);
-    expect(shell).toContain('bash "$LAUNCHER_INSTALL" "$LAUNCHER_BIN"');
+    expect(shell).toContain('node "$LAUNCHER_INSTALL" "$LAUNCHER_BIN"');
+    expect(windows).toContain('@($script:LauncherInstall, $script:LauncherBin)');
+    const launcher = nativePinsPath(shell, /^LAUNCHER_INSTALL="\$REPO_ROOT\/(.*)"$/mu, "/");
+    expect(nativePinsPath(windows, /^\$script:LauncherInstall = Join-Path \$repoRoot "(.*)"$/mu, "\\")).toBe(launcher);
     expect(windows).not.toContain("BunPinsFile");
     const rowLines = readFileSync(pins.path, "utf8").split("\n").filter((line) => line.trim().startsWith('{"tool":'));
     expect(rowLines.length).toBe(pins.assets.length);
